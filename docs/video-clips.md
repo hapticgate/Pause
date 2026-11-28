@@ -20,4 +20,4 @@ marketing folder (HapticGate-brand/marketing/pause/video/raw), outside the game.
 removing it is a separate, optional size cleanup).
 
 ## Gate-opening sound and the logo
-See docs/hapticgate-splash.md ("Opening clip", "Brand mark").
+See docs/intro.md ("Haptics and sound", "The credits' gate").

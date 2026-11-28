@@ -140,7 +140,7 @@ SpeedCapTest 1.0
 SpeedRampTest 1.0
 RailMatchTest 0.9
 RamKillTest 0.9
-SplashViolentGateTest 0.9
+HomeIntroTest 20
 AtomSpacingTest 0.8
 CloakShieldTest 0.8
 ScoreMultiplierTest 0.8
@@ -161,7 +161,7 @@ ShoveCrashTest 0.6
 SoundMuteTest 0.6
 SpaceEliteTest 0.6
 SpaceStationTest 0.6
-SplashLayoutTest 0.6
+IntroSimTest 0.5
 StormEliteTest 0.6
 TideEliteTest 0.6
 AtomClarityTest 0.5

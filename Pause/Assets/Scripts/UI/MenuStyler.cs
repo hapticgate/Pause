@@ -73,6 +73,7 @@ public class MenuStyler : MonoBehaviour
     void Update()
     {
         if (primary.Count == 0) return;
+        if (IntroLaunch.Holding) return;   // the PLAY flash starts when the cold start's intro has handed over
         // Two ticks AMBER on each beat; BONE the rest of the time.
         float k = Mathf.Repeat(Time.unscaledTime, BeatSeconds) * 24f;
         Color c = k < 2f ? AkiraPalette.Amber : AkiraPalette.Bone;

@@ -1,0 +1,435 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+// The home intro built over the real home scene (startS4) on phone-shaped
+// screens (ScreenFitRig), driven by a fake clock: what is on screen while the
+// gate is shut, the seams landing on the logo's pause bars, the lit sign being
+// the logo itself, the menu held until the hand-off, and the end state: the
+// logo exactly at its authored / laid-out pose, the buttons in place and
+// clickable, the rolled backdrop back, nothing of the intro left. Also the
+// boot scene and the build's scene order, the cues and the haptics.
+// Replaces the old splash suites (SplashLayoutTest, SplashViolentGateTest).
+public static class HomeIntroTest
+{
+    static int fails;
+    static void Check(string what, bool ok)
+    {
+        Debug.Log((ok ? "[INTRO] PASS  " : "[INTRO] FAIL  ") + what);
+        if (!ok) fails++;
+    }
+
+    public static void Run() { TestHarness.Exit(Execute()); }
+
+    const float Dt = 1f / 60f;
+    const string LogoPath = "Assets/Art/UI/Title/pause_title_2.png";
+
+    public static int Execute()
+    {
+        fails = 0;
+        using var sandbox = new TestHarness.Sandbox();
+        bool simWas = GateAudio.Simulate;
+        var muteWas = GateAudio.MutedSource;
+        var loadWas = BootScene.LoadScene;
+        try
+        {
+            GateAudio.Simulate = true;
+            GateAudio.MutedSource = () => false;
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);
+            PlayerPrefs.SetString("HasDoneTut", "true");
+            BuildAndBoot();
+            FullRun("and-1080x2340-notch", "Frost", true);
+            FullRun("and-1080x2340-notch", "Space", false);
+            foreach (string device in new[] { "and-1080x1920", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
+                FullRun(device, "Ember", false);
+            FastForwardOnTheScene();
+            Allocations();
+            Sources();
+        }
+        finally
+        {
+            GateAudio.Simulate = simWas; GateAudio.MutedSource = muteWas; GateAudio.Reset();
+            BootScene.LoadScene = loadWas;
+            Haptics.ResetHooks();
+            IntroLaunch.Reset();
+            MenuBackdropSelection.ResetForTests();
+        }
+        Debug.Log("[INTRO] failures: " + fails);
+        return fails;
+    }
+
+    // ---- the build: boot scene first, the old splash gone ---------------------------
+
+    static void BuildAndBoot()
+    {
+        var scenes = EditorBuildSettings.scenes;
+        Check("bootS0 is the first scene of the build, the home screen the second",
+              scenes.Length >= 2 && scenes[0].enabled && scenes[0].path == "Assets/Scenes/bootS0.unity" &&
+              scenes[1].enabled && scenes[1].path == "Assets/Scenes/startS4.unity");
+        bool splash = false;
+        foreach (var s in scenes) splash |= s.path.Contains("spashS7");
+        Check("the old splash scene is out of the build and deleted", !splash && !File.Exists("Assets/Scenes/spashS7.unity"));
+
+        EditorSceneLoader.Open("bootS0");
+        var boot = Object.FindFirstObjectByType<BootScene>();
+        var cam = Camera.main;
+        Check("the boot scene is a black camera and the boot component, nothing else",
+              boot != null && cam != null && cam.clearFlags == CameraClearFlags.SolidColor && cam.backgroundColor == Color.black &&
+              UnityEngine.SceneManagement.SceneManager.GetActiveScene().rootCount == 2);
+        if (boot == null) return;
+        var loads = new List<string>();
+        BootScene.LoadScene = loads.Add;
+        boot.Go(); boot.Go();
+        Check("it loads the home screen, once", loads.Count == 1 && loads[0] == "startS4" && boot.LoadCount == 1);
+    }
+
+    // ---- staging ----------------------------------------------------------------------
+
+    struct Reference
+    {
+        public Vector3 logoPos, logoScale;
+        public Vector2[] rows;
+        public string[] names;
+    }
+
+    // The home screen as it is with no intro at all: where the logo and every row belong.
+    static Reference Plain(string device)
+    {
+        EditorSceneLoader.Open("startS4");
+        var r = new Reference();
+        using (var rig = new ScreenFitRig(FitDevice.Find(device), 2.85f))
+        {
+            UiScaleFloor.AttachScene();
+            rig.Sync();
+            ScreenFitScreens.HomeLayout(rig);
+            rig.Sync();
+            var logo = GameObject.Find("menuTitle").transform;
+            r.logoPos = logo.position; r.logoScale = logo.localScale;
+            var list = Rows();
+            r.rows = new Vector2[list.Count]; r.names = new string[list.Count];
+            for (int i = 0; i < list.Count; i++) { r.rows[i] = list[i].anchoredPosition; r.names[i] = list[i].name; }
+        }
+        return r;
+    }
+
+    static List<RectTransform> Rows()
+    {
+        var list = new List<RectTransform>();
+        var panel = GameObject.Find("UIPanel");
+        foreach (Transform child in panel.transform) if (child.gameObject.activeSelf) list.Add((RectTransform)child);
+        foreach (string name in HomeIntro.FooterRows)
+        {
+            var go = SceneUtil.FindAny(name);
+            if (go != null && go.activeInHierarchy) list.Add((RectTransform)go.transform);
+        }
+        return list;
+    }
+
+    static bool Close(Vector3 a, Vector3 b, float eps = 1e-4f) { return (a - b).sqrMagnitude <= eps * eps; }
+    static bool Near(float a, float b, float eps) { return Mathf.Abs(a - b) <= eps; }
+    static bool RectNear(Rect a, Rect b, float eps)
+    {
+        return Near(a.xMin, b.xMin, eps) && Near(a.xMax, b.xMax, eps) && Near(a.yMin, b.yMin, eps) && Near(a.yMax, b.yMax, eps);
+    }
+
+    static void RunTo(HomeIntro intro, float open) { ScreenFitScreens.IntroRunTo(intro, IntroSim.OpenAt + open); }
+
+    // ---- one whole intro on one device ---------------------------------------------------
+
+    static void FullRun(string device, string world, bool detailed)
+    {
+        string tag = device + " / " + world + ": ";
+        var want = Plain(device);
+
+        EditorSceneLoader.Open("startS4");
+        var heard = new List<string>();
+        var pulses = new List<Haptics.Pulse>();
+        System.Action<string> cueHook = heard.Add;
+        System.Action<Haptics.Pulse> pulseHook = pulses.Add;
+        HomeIntro.SoundCue += cueHook;
+        Haptics.Played += pulseHook;
+        Haptics.SupportedSource = () => true;
+        DeathHaptics.Enabled = true;
+        GateAudio.Reset();
+        using (var rig = new ScreenFitRig(FitDevice.Find(device), 2.85f))
+        try
+        {
+            UiScaleFloor.AttachScene();
+            rig.Sync();
+            var intro = ScreenFitScreens.IntroStage(rig, world);
+            TestHarness.Send(intro, "Start");   // the first frame's cue (Build is idempotent)
+            var logo = GameObject.Find("menuTitle").GetComponent<SpriteRenderer>();
+            var canvas = GameObject.Find("MainMenuCanvas");
+            var mb = intro.backdrop;
+            Rect view = rig.WorldView;
+            bool spaceRolled = world == "Space";
+
+            // ---- the gate shut
+            ScreenFitScreens.IntroRunTo(intro, 1.0f);
+            Check(tag + "the real logo is only hidden: enabled, white, its transform where the home layout put it",
+                  logo.forceRenderingOff && logo.enabled && logo.color == Color.white && Close(logo.transform.position, want.logoPos) && Close(logo.transform.localScale, want.logoScale));
+            Check(tag + "the menu is held: invisible and not clickable", intro.MenuGroup != null && intro.MenuGroup.alpha == 0f && !intro.MenuGroup.blocksRaycasts);
+            Bounds l = intro.Door(0).bounds, r = intro.Door(1).bounds;
+            Check(tag + "the two door panels cover the whole view and meet at its centre",
+                  l.min.x <= view.xMin && r.max.x >= view.xMax && l.min.y <= view.yMin && l.max.y >= view.yMax && r.min.y <= view.yMin && r.max.y >= view.yMax &&
+                  Near(l.max.x, view.center.x, 1e-3f) && Near(r.min.x, view.center.x, 1e-3f));
+            Bounds gl = intro.DoorArt(0).bounds, gr = intro.DoorArt(1).bounds;
+            Check(tag + "the gate's halves meet at the centre, level with each other, inside the view",
+                  Near(gl.max.x, view.center.x, 1e-3f) && Near(gr.min.x, view.center.x, 1e-3f) && Near(gl.center.y, gr.center.y, 1e-4f) &&
+                  gl.min.x >= view.xMin - 1e-3f && gr.max.x <= view.xMax + 1e-3f && Near(gl.size.x + gr.size.x, intro.Layout.gateWidth, 1e-3f));
+            Rect seam = intro.SeamRect(0);
+            Check(tag + "the red seam stands on the join, beating; the second seam is not there yet",
+                  intro.Seam(0).enabled && Near(seam.center.x, view.center.x, 1e-3f) && Near(seam.height, intro.Layout.seamSize.y, 1e-3f) &&
+                  intro.Seam(0).color.a >= .55f && !intro.Seam(1).enabled && seam.yMin >= gl.min.y && seam.yMax <= gl.max.y);
+            Rect safe = rig.WorldSafe;
+            Bounds w = intro.Wordmark.bounds;
+            Check(tag + "the HapticGate wordmark is up, under the gate, inside the safe area",
+                  intro.Wordmark.enabled && intro.Wordmark.color.a == 1f && w.max.y < gl.min.y && w.min.x >= safe.xMin && w.max.x <= safe.xMax && w.min.y >= safe.yMin);
+            Check(tag + "the prompt is hidden", intro.Prompt.canvasRenderer.GetAlpha() == 0f && intro.Prompt.text == "TAP TO START" && !intro.Prompt.raycastTarget);
+            if (spaceRolled)
+                Check(tag + "Space was rolled: the menu's own backdrop is the one behind the gate (no second set)",
+                      intro.SharesSpace && intro.Cover == null && mb.Set.Root.gameObject.activeSelf && mb.Pick.world == "Space");
+            else
+            {
+                bool lifted = intro.Cover != null;
+                if (lifted)
+                    foreach (var sr in intro.Cover.Root.GetComponentsInChildren<SpriteRenderer>(true))
+                        lifted &= sr.sortingOrder > BackdropCatalog.BaseOrder + 60 && sr.sortingOrder < HomeIntro.VeilOrder;
+                Check(tag + "a Space backdrop of the intro's own covers the rolled " + world + ", which waits hidden",
+                      lifted && intro.Cover.Spec.world == "Space" && !mb.Set.Root.gameObject.activeSelf && mb.Pick.world == world);
+            }
+            Check(tag + "the moon is a dark silhouette at the top centre",
+                  Near(intro.Moon.color.a, .5f, .001f) && Near(intro.Moon.bounds.center.x, view.center.x, 1e-3f) && intro.Moon.bounds.center.y > view.center.y + view.height * .2f);
+
+            // ---- the seams become the bars
+            RunTo(intro, 1.33f);
+            Rect sign = intro.SignRect;
+            float eps = sign.width * .004f;
+            Check(tag + "at 1.33 s the seam lies exactly on the logo's first pause bar",
+                  RectNear(intro.SeamRect(0), IntroLayout.BarRect(0, sign.center, sign.size), eps) && intro.Seam(0).enabled);
+            RunTo(intro, 1.37f);
+            sign = intro.SignRect;
+            Check(tag + "at 1.36 s the second seam lies on the second bar",
+                  RectNear(intro.SeamRect(1), IntroLayout.BarRect(1, sign.center, sign.size), eps) && intro.Seam(1).enabled);
+            Check(tag + "the doors are off the screen and switched off", !intro.Door(0).enabled && !intro.Door(1).enabled && !intro.DoorArt(0).enabled && !intro.Wordmark.enabled);
+            RunTo(intro, 1.75f);
+            Check(tag + "by 1.7 s both seams are gone and the lit bars have taken over",
+                  !intro.Seam(0).enabled && !intro.Seam(1).enabled && intro.LitPart(0).enabled && intro.LitPart(0).color.a == 1f && !intro.LitPart(1).enabled);
+
+            // ---- the sign
+            RunTo(intro, 2.5f);
+            Check(tag + "half lit at 2.5 s: bars and P on, E still dark, the unlit copy under them",
+                  intro.LitPart(1).enabled && intro.LitPart(1).color.a == 1f && !intro.LitPart(5).enabled && intro.UnlitLogo.enabled && intro.UnlitLogo.color.a == 1f);
+            RunTo(intro, 3.6f);
+            bool same = !intro.UnlitLogo.enabled;
+            for (int i = 0; i <= IntroSim.Letters; i++)
+            {
+                var part = intro.LitPart(i);
+                same &= part.enabled && part.color == Color.white && part.sprite == logo.sprite && part.sortingOrder == 1 &&
+                        Close(part.transform.position, intro.LitPart(0).transform.position) && Close(part.transform.localScale, intro.LitPart(0).transform.localScale);
+            }
+            Check(tag + "lit: six clipped copies of the one protected sprite, all on, white, in one pose; the unlit copy is gone",
+                  same && AssetDatabase.GetAssetPath(logo.sprite) == LogoPath && intro.Sim.SignBrightness == 1f);
+            sign = intro.SignRect;
+            Check(tag + "the sign sits at the centre of the screen, inside the view",
+                  Near(sign.center.x, view.center.x, 1e-3f) && Near((view.yMax - sign.center.y) / view.height, 390f / 844f, .002f) &&
+                  sign.xMin + sign.width * .148f >= view.xMin && sign.xMin + sign.width * .925f <= view.xMax);
+            Check(tag + "the moon is lit", intro.Moon.color.a == 1f);
+
+            // ---- TAP TO START
+            RunTo(intro, IntroSim.BlinkAt + .05f);
+            rig.Sync();
+            Check(tag + "TAP TO START is up, in the home label style, and the menu is still held",
+                  intro.Sim.stage == IntroSim.Stage.Ready && intro.Prompt.canvasRenderer.GetAlpha() == 1f && intro.Prompt.color == AkiraPalette.Bone &&
+                  intro.Prompt.GetComponent<Outline>() != null && intro.MenuGroup.alpha == 0f && logo.forceRenderingOff);
+            if (detailed)
+            {
+                Rect glyphs; float fontPx; bool truncated;
+                bool measured = rig.MeasureText(intro.Prompt, out glyphs, out fontPx, out truncated);
+                Rect sp = rig.PixelRect(Rect.MinMaxRect(sign.xMin + sign.width * .148f, sign.yMax - sign.height * .642f, sign.xMin + sign.width * .925f, sign.yMax - sign.height * .342f));
+                Check(tag + "the prompt fits the screen, under the sign (" + glyphs + ")",
+                      measured && !truncated && glyphs.xMin >= 0f && glyphs.xMax <= rig.W && glyphs.yMax < sp.yMin && glyphs.yMin > rig.H * .1f);
+            }
+
+            // ---- the hand-off
+            Check(tag + "the tap starts the hand-off", intro.Tap() && intro.Sim.stage == IntroSim.Stage.HandOff);
+            Canvas.ForceUpdateCanvases();
+            intro.ApplyRows();
+            float rollPx = ((RectTransform)canvas.transform).rect.height * HomeIntro.RollShare;
+            bool below = intro.RowCount == want.rows.Length && intro.RowCount >= 6;
+            for (int i = 0; below && i < intro.RowCount; i++)
+                below &= intro.Row(i).name == want.names[i] && Near(intro.Row(i).anchoredPosition.y, want.rows[i].y - rollPx, .5f) && Near(intro.Row(i).anchoredPosition.x, want.rows[i].x, .01f);
+            Check(tag + "the menu is visible again but not clickable, every row (" + intro.RowCount + ") waits a roll below its place",
+                  below && intro.MenuGroup.alpha == 1f && !intro.MenuGroup.blocksRaycasts);
+            bool tinted = false;
+            foreach (var row in Rows()) { var b = row.GetComponent<Button>(); if (b != null) tinted |= !b.IsInteractable(); }
+            Check(tag + "... and no button is drawn in its Disabled tint while it rolls", !tinted);
+            if (!spaceRolled)
+                Check(tag + "the rolled " + world + " is shown under Space for the wipe", mb.Set.Root.gameObject.activeSelf && intro.Cover != null);
+
+            for (int i = 0; i < 36; i++) intro.Step(Dt);   // 0.6 s in
+            Canvas.ForceUpdateCanvases();
+            intro.ApplyRows();
+            Debug.Log("[INTRO] mid: row0 " + intro.Row(0).anchoredPosition.y + " want " + want.rows[0].y + " roll " + rollPx + " last " + intro.Row(intro.RowCount - 1).anchoredPosition.y + " / " + want.rows[intro.RowCount - 1].y
+                      + " sign " + intro.SignRect.center.y + " from " + sign.center.y + " moon a " + intro.Moon.color.a + " x " + intro.Moon.bounds.center.x + " h " + intro.Sim.handOff);
+            Check(tag + "mid hand-off: the first row is rolling, the last has not started, the logo is on its way up, the moon is leaving",
+                  intro.Row(0).anchoredPosition.y > want.rows[0].y - rollPx + 1f && Near(intro.Row(intro.RowCount - 1).anchoredPosition.y, want.rows[intro.RowCount - 1].y - rollPx, .5f) &&
+                  intro.SignRect.center.y > sign.center.y + 1e-3f && intro.Moon.color.a < 1f && intro.Moon.bounds.center.x > view.center.x && !logo.enabled == false && logo.forceRenderingOff);
+
+            // a re-layout in the middle of the roll must not strand a row
+            Object.FindFirstObjectByType<startMenu>().LayoutHome();
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)GameObject.Find("UIPanel").transform);
+            Canvas.ForceUpdateCanvases();
+
+            for (int i = 0; i < 600 && !intro.Ended; i++) { intro.Step(Dt); }
+            Check(tag + "the intro ended and deleted itself", intro == null && Object.FindFirstObjectByType<HomeIntro>() == null && HomeIntro.Instance == null);
+
+            // ---- the home screen is itself again
+            Check(tag + "the logo is today's menuTitle: shown, same sprite, authored position and scale, white, sorting 0, enabled",
+                  !logo.forceRenderingOff && logo.enabled && logo.color == Color.white && logo.sortingOrder == 0 && logo.sortingLayerID == 0 &&
+                  AssetDatabase.GetAssetPath(logo.sprite) == LogoPath && logo.sharedMaterial != null && logo.sharedMaterial.shader.name == "Sprites/Default" &&
+                  Close(logo.transform.position, want.logoPos) && Close(logo.transform.localScale, want.logoScale) && logo.transform.rotation == Quaternion.identity);
+            var now = Rows();
+            bool placed = now.Count == want.rows.Length;
+            for (int i = 0; placed && i < now.Count; i++) placed &= now[i].name == want.names[i] && Close(now[i].anchoredPosition, want.rows[i], .01f);
+            for (int i = 0; i < now.Count && i < want.rows.Length; i++)
+                if (!Close(now[i].anchoredPosition, want.rows[i], .01f)) Debug.Log("[INTRO] row " + now[i].name + " at " + now[i].anchoredPosition.ToString("F3") + " want " + want.rows[i].ToString("F3"));
+            Check(tag + "every row is exactly where the home layout puts it", placed);
+            bool clickable = canvas.GetComponent<CanvasGroup>() == null;
+            foreach (var row in now)
+            {
+                var button = row.GetComponent<Button>();
+                if (button != null) clickable &= button.IsInteractable();
+            }
+            Check(tag + "the buttons are clickable (the hold is gone)", clickable);
+            Check(tag + "the menu's backdrop is the rolled " + world + ", shown, unscaled; no intro backdrop, mask, veil or prompt is left",
+                  mb.Set != null && mb.Pick.world == world && mb.Set.Root.gameObject.activeSelf && mb.transform.localScale == Vector3.one &&
+                  GameObject.Find("IntroSpace") == null && Object.FindFirstObjectByType<SpriteMask>() == null && GameObject.Find("~HomeIntroPrompt") == null);
+            Check(tag + "the home screen is released: the traffic may start", !IntroLaunch.Holding);
+            TitleScreenTrafficBootstrap.Attach();
+            var traffic = Object.FindFirstObjectByType<TitleScreenTraffic>();
+            Check(tag + "... and it does: ships fly in", traffic != null);
+            if (traffic != null)
+            {
+                traffic.plungeInterval = new Vector2(1e6f, 1e6f);
+                traffic.Init();
+                for (int i = 0; i < 30 * 8; i++) traffic.Step(1f / 30f);
+                Check(tag + "... " + traffic.ActiveCount + " in the air, the logo still untouched",
+                      traffic.ActiveCount > 0 && Close(logo.transform.position, want.logoPos) && logo.color == Color.white && logo.enabled && !logo.forceRenderingOff);
+                traffic.Shutdown();
+            }
+
+            if (detailed)
+            {
+                Check("cues: the gate rattles at the start and cracks when the doors open; the neon hooks fire (bars + 5 letters, one surge)",
+                      heard.Count > 0 && heard[0] == HomeIntro.RattleCue && Count(heard, HomeIntro.RattleCue) == 1 && Count(heard, HomeIntro.DoorsCue) == 1 &&
+                      Count(heard, HomeIntro.NeonBuzzCue) == 6 && Count(heard, HomeIntro.NeonSurgeCue) == 1 && heard.Count == 9);
+                Check("GateAudio played the two cues it has clips for and ignored the neon hooks (" + GateAudio.Played + ")", GateAudio.Played == 2);
+                int light = 0, medium = 0, firm = 0;
+                foreach (var p in pulses) { if (p == Haptics.Pulse.Light) light++; else if (p == Haptics.Pulse.Medium) medium++; else firm++; }
+                Check("haptics: a light pulse per heartbeat (2) and per letter (5), a firm thud for the doors, one medium pulse on the surge",
+                      light == 7 && firm == 1 && medium == 1 && pulses[0] == Haptics.Pulse.Light && pulses[2] == Haptics.Pulse.Firm && pulses[pulses.Count - 1] == Haptics.Pulse.Medium);
+            }
+        }
+        finally
+        {
+            HomeIntro.SoundCue -= cueHook;
+            Haptics.Played -= pulseHook;
+            Haptics.ResetHooks();
+        }
+    }
+
+    static int Count(List<string> l, string s) { int n = 0; foreach (var x in l) if (x == s) n++; return n; }
+
+    // ---- taps on the built intro ---------------------------------------------------------
+
+    static void FastForwardOnTheScene()
+    {
+        EditorSceneLoader.Open("startS4");
+        using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
+        {
+            UiScaleFloor.AttachScene();
+            rig.Sync();
+            var intro = ScreenFitScreens.IntroStage(rig, "Verdant");
+            var logo = GameObject.Find("menuTitle").GetComponent<SpriteRenderer>();
+            for (int i = 0; i < 6; i++) intro.Step(Dt);   // 0.1 s
+            Check("a tap in the first 0.15 s does nothing", !intro.Tap() && intro.Sim.Speed == 1f);
+            for (int i = 0; i < 6; i++) intro.Step(Dt);
+            Check("taps speed the intro up (2.5x, 4x, capped) and never open the menu",
+                  intro.Tap() && intro.Sim.Speed == 2.5f && intro.Tap() && intro.Tap() && intro.Tap() && intro.Sim.Speed == 4f &&
+                  intro.Sim.stage == IntroSim.Stage.Closed && intro.MenuGroup.alpha == 0f && intro.Door(0).enabled);
+            Check("Android Back is a tap too, and is consumed (no 'press back again to quit')", intro.OnBackPressed() && intro.Sim.Speed == 4f);
+            float real = 0f;
+            bool everLit = false;
+            while (intro.Sim.stage != IntroSim.Stage.Ready && real < 10f) { intro.Step(Dt); real += Dt; everLit |= intro.LitPart(3).enabled && !intro.LitPart(5).enabled; }
+            Check("fast-forwarded it reaches TAP TO START in " + real.ToString("F2") + " s, having lit the letters one by one",
+                  intro.Sim.stage == IntroSim.Stage.Ready && real < 1.6f && real > 1.0f && everLit && intro.MenuGroup.alpha == 0f && logo.forceRenderingOff);
+            Check("Back on TAP TO START starts the hand-off like a tap", intro.OnBackPressed() && intro.Sim.stage == IntroSim.Stage.HandOff);
+            Check("taps during the hand-off are ignored", !intro.Tap());
+
+            // the scene going away mid-intro lets go of everything it held
+            TestHarness.Send(intro, "OnDestroy");   // edit mode does not call it by itself
+            Object.DestroyImmediate(intro.gameObject);
+            var canvas = GameObject.Find("MainMenuCanvas");
+            var group = canvas.GetComponent<CanvasGroup>();
+            Check("destroyed mid hand-off: the logo shows, the menu is usable, the hold is released",
+                  !logo.forceRenderingOff && (group == null || (group.blocksRaycasts && group.alpha == 1f)) && !IntroLaunch.Holding && HomeIntro.Instance == null);
+        }
+    }
+
+    static void Allocations()
+    {
+        EditorSceneLoader.Open("startS4");
+        using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
+        {
+            UiScaleFloor.AttachScene();
+            rig.Sync();
+            var intro = ScreenFitScreens.IntroStage(rig, "Frost");
+            for (int i = 0; i < 30; i++) intro.Step(Dt);
+            long control;
+            bool meter = TestHarness.AllocMeterWorks(out control);
+            long shut = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 40; i++) intro.Step(Dt); });
+            long open = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 260; i++) intro.Step(Dt); });
+            Check("the allocation meter works (control " + control + " B)", meter);
+            Check("no allocation per frame with the gate shut (" + shut + " B / 40 frames) or through the ignition (" + open + "B / 260 frames)",
+                  meter && shut == 0 && open == 0 && intro.Sim.stage == IntroSim.Stage.Ready);
+            intro.Tap();
+            for (int i = 0; i < 5; i++) intro.Step(Dt);
+            long handOff = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 40; i++) intro.Step(Dt); });
+            Check("... or during the hand-off (" + handOff + " B / 40 frames)", meter && handOff == 0 && intro.Sim.stage == IntroSim.Stage.HandOff);
+            intro.Finish();
+        }
+    }
+
+    // ---- what must stay true in the files ---------------------------------------------------
+
+    static void Sources()
+    {
+        Check("the intro's art is installed: two gate doors, the wordmark, the moon, the neon shader",
+              Resources.Load<Sprite>(HomeIntro.DoorLeftPath) != null && Resources.Load<Sprite>(HomeIntro.DoorRightPath) != null &&
+              Resources.Load<Sprite>(HomeIntro.WordmarkPath) != null && Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + HomeIntro.MoonName) != null &&
+              Resources.Load<Shader>(HomeIntro.ShaderPath) != null);
+        var left = Resources.Load<Sprite>(HomeIntro.DoorLeftPath);
+        var right = Resources.Load<Sprite>(HomeIntro.DoorRightPath);
+        Check("the two doors are the same size (they meet edge to edge)", left != null && right != null && left.rect.size == right.rect.size);
+        foreach (string path in new[] { "Assets/Resources/HapticGate/gate_door_left.png", "Assets/Resources/HapticGate/gate_door_right.png" })
+        {
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            Check(Path.GetFileName(path) + " imports as a point-filtered sprite without mipmaps, ASTC on phones",
+                  ti != null && ti.textureType == TextureImporterType.Sprite && !ti.mipmapEnabled && ti.filterMode == FilterMode.Point && !ti.isReadable &&
+                  AndroidTextureDiet.IsAstc(ti.GetPlatformTextureSettings("Android").format) && AndroidTextureDiet.IsAstc(ti.GetPlatformTextureSettings("iPhone").format));
+        }
+        string intro = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/Intro/HomeIntro.cs"));
+        Check("the intro never writes the real logo's transform, colour, sprite or enabled flag",
+              !System.Text.RegularExpressions.Regex.IsMatch(intro, @"realLogo\.(transform\.(position|localPosition|localScale|rotation)|color|sprite|enabled|sortingOrder|sharedMaterial|material)\s*=[^=]"));
+        Check("it reads no Escape itself (BackNavigatorRunner is the only reader) and uses unscaled time only",
+              !intro.Contains("KeyCode.Escape") && !intro.Contains("Time.deltaTime") && !intro.Contains("Time.time "));
+        string sim = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/Intro/IntroSim.cs"));
+        Check("the sim is pure: no Time, no GameObject, no scene", !sim.Contains("Time.") && !sim.Contains("GameObject") && !sim.Contains("SceneManager"));
+        Check("iOS has the pulse entry point next to the death haptic",
+              File.ReadAllText("Assets/Plugins/iOS/PauseHaptics.mm").Contains("void PauseHapticPulse(int strength)") &&
+              File.ReadAllText("Assets/Plugins/iOS/PauseHaptics.mm").Contains("void PauseHapticDeath(void)"));
+    }
+}

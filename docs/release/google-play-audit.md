@@ -64,7 +64,7 @@ All developer code is compile-gated; none is reachable in the release build.
 | DEV badge | `PAUSE_DEV` only; `PAUSE_DEV` is passed per build by `BuildScript` (`extraScriptingDefines`), not stored in Player Settings (test asserts this) |
 | Shield debug warnings | `UNITY_EDITOR \|\| DEVELOPMENT_BUILD \|\| PAUSE_DEV` |
 | Development Build flag | `BuildOptions.None` in `BuildScript.Run`/`Build`; the release method sets none |
-| Test scenes in Build Settings | None: exactly 7 shipping scenes (`spashS7`, `startS4`, `leaderboardS3`, `gameS1`, `shopS6`, `creditsS7`, `tutorialS5`), asserted by the new test |
+| Test scenes in Build Settings | None: exactly 7 shipping scenes (`bootS0`, `startS4`, `leaderboardS3`, `gameS1`, `shopS6`, `creditsS7`, `tutorialS5`), asserted by the new test |
 | Logging | About 37 `Debug.Log*` calls in runtime scripts (sign-in, cloud save, leaderboard diagnostics); harmless, no personal data, no secrets. Left as is. |
 | Stub ad ids | `AdMob.cs` comment contains a retired AdMob unit id (being removed by `feature/no-ads`) |
 

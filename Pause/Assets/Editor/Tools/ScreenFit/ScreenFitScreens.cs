@@ -76,7 +76,8 @@ public static class ScreenFitScreens
 
     public static readonly FitScreen[] All =
     {
-        new FitScreen { id = "splash", scene = "spashS7", title = "Splash (HapticGate)", fullBleed = true, stage = Splash },
+        new FitScreen { id = "intro", scene = "startS4", title = "Home intro: the gate shut (HapticGate)", fullBleed = true, stage = r => Intro(r, false) },
+        new FitScreen { id = "intro-ready", scene = "startS4", title = "Home intro: the sign lit, TAP TO START", fullBleed = true, stage = r => Intro(r, true) },
         new FitScreen { id = "home", fullBleed = true, scene = "startS4", title = "Title / main menu", stage = r => Home(r, false) },
         new FitScreen { id = "home-signin", fullBleed = true, scene = "startS4", title = "Home + SIGN IN button (launch sign-in failed)", stage = r => HomeBase(r, true) },
         new FitScreen { id = "home-toasts", fullBleed = true, scene = "startS4", title = "Home + quit / account toasts", stage = r => Home(r, true) },
@@ -170,21 +171,79 @@ public static class ScreenFitScreens
         if (r != null && r.enabled && r.gameObject.activeInHierarchy) rig.AddBleed(name, rig.PixelRect(r));
     }
 
-    // ---- splash ---------------------------------------------------------------
+    // ---- home intro (the cold start's gate over the home screen) ------------------
 
-    static void Splash(ScreenFitRig rig)
+    // The home screen laid out with no traffic (the intro holds it), a menu backdrop of `world` (null: Space)
+    // and the intro built over it, at its first frame. Advance it with intro.Step / Tap.
+    public static HomeIntro IntroStage(ScreenFitRig rig, string world = null)
     {
-        var splash = UnityEngine.Object.FindFirstObjectByType<splashScene>();
-        splash.ApplyLayout(rig.W, rig.H, rig.device.Safe);
-        rig.Sync();   // the words' canvas keeps the constant scale ApplyLayout chose
-        Bleed(rig, "splash backdrop", splash.GetComponent<Renderer>());
-        if (splash.logo != null) rig.AddImportant("HapticGate mark", rig.TightPixelRect(splash.logo));
+        HomeLayout(rig);
+        var picks = new List<MenuBackdropSelection.Pick>();
+        MenuBackdropSelection.Candidates(WorldManager.Worlds.Length - 1, picks);
+        var pick = new MenuBackdropSelection.Pick();
+        foreach (var p in picks) if (p.world == (world ?? "Space")) { pick = p; break; }
+        var mb = new GameObject("~MenuBackdrop").AddComponent<MenuBackdrop>();
+        if (pick.Valid) mb.Build(pick);
+        var intro = new GameObject("~HomeIntro").AddComponent<HomeIntro>();
+        intro.backdrop = mb;
+        if (!intro.Build()) throw new InvalidOperationException("HomeIntro could not be built (art, shader or logo missing)");
+        rig.Sync();
+        intro.Step(1e-4f);
+        rig.Sync();
+        return intro;
+    }
+
+    // Steps the intro to `seconds` on its own clock at 60 fps (no taps).
+    public static void IntroRunTo(HomeIntro intro, float seconds)
+    {
+        for (int i = 0; i < 4000 && intro != null && !intro.Ended && intro.Sim.time < seconds; i++) intro.Step(1f / 60f);
+    }
+
+    static void Intro(ScreenFitRig rig, bool ready)
+    {
+        var intro = IntroStage(rig);
+        IntroRunTo(intro, ready ? IntroSim.OpenAt + IntroSim.BlinkAt + .05f : 1.0f);
+        rig.Sync();
+        if (!ready)
+        {
+            // the two door panels together cover the view (art under the cutouts too)
+            Rect a = rig.PixelRect(intro.Door(0)), b = rig.PixelRect(intro.Door(1));
+            rig.AddBleed("intro doors", Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax)));
+            rig.AddImportant("HapticGate wordmark", rig.TightPixelRect(intro.Wordmark));
+            rig.AddImportant("gate, left door", rig.PixelRect(intro.DoorArt(0)));
+            rig.AddImportant("gate, right door", rig.PixelRect(intro.DoorArt(1)));
+        }
+        else
+        {
+            // the sign's solid letters (pause_title_2.png: x 0.148..0.925, y 0.342..0.642 of the image)
+            Rect sign = intro.SignRect;
+            rig.AddImportant("PAUSE sign", rig.PixelRect(Rect.MinMaxRect(sign.xMin + sign.width * .148f, sign.yMax - sign.height * .642f,
+                                                                         sign.xMin + sign.width * .925f, sign.yMax - sign.height * .342f)));
+        }
         DevBadge(rig);
     }
 
     // ---- home -------------------------------------------------------------------
 
     public static startMenu HomeBase(ScreenFitRig rig, bool signedOutAfterLaunch = false)
+    {
+        var menu = HomeLayout(rig, signedOutAfterLaunch);
+
+        var traffic = new GameObject("~TitleScreenTraffic").AddComponent<TitleScreenTraffic>();
+        traffic.plungeInterval = new Vector2(1e6f, 1e6f);
+        UnityEngine.Random.InitState(2026);
+        traffic.Init();
+        for (int i = 0; i < 30 * 10; i++) traffic.Step(1f / 30f);
+
+        var title = GameObject.Find("menuTitle");
+        var logo = title != null ? title.GetComponent<SpriteRenderer>() : null;
+        if (logo != null) rig.AddImportant("PAUSE title logo", rig.TightPixelRect(logo));
+        DevBadge(rig);
+        return menu;
+    }
+
+    // The home screen's menu, styled and laid out like a phone does it (no traffic, no badge).
+    public static startMenu HomeLayout(ScreenFitRig rig, bool signedOutAfterLaunch = false)
     {
         // Every home screen starts from "nothing happened this launch": no SIGN IN button, unless asked for.
         AccountLink.ResetSession();
@@ -201,17 +260,6 @@ public static class ScreenFitScreens
         var panel = GameObject.Find("UIPanel");
         if (panel != null) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)panel.transform);
         Canvas.ForceUpdateCanvases();
-
-        var traffic = new GameObject("~TitleScreenTraffic").AddComponent<TitleScreenTraffic>();
-        traffic.plungeInterval = new Vector2(1e6f, 1e6f);
-        UnityEngine.Random.InitState(2026);
-        traffic.Init();
-        for (int i = 0; i < 30 * 10; i++) traffic.Step(1f / 30f);
-
-        var title = GameObject.Find("menuTitle");
-        var logo = title != null ? title.GetComponent<SpriteRenderer>() : null;
-        if (logo != null) rig.AddImportant("PAUSE title logo", rig.TightPixelRect(logo));
-        DevBadge(rig);
         return menu;
     }
 

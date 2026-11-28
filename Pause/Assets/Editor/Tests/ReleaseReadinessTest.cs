@@ -31,7 +31,7 @@ public static class ReleaseReadinessTest
 
     static readonly string[] ShippingScenes =
     {
-        "Assets/Scenes/spashS7.unity", "Assets/Scenes/startS4.unity", "Assets/Scenes/leaderboardS3.unity",
+        "Assets/Scenes/bootS0.unity", "Assets/Scenes/startS4.unity", "Assets/Scenes/leaderboardS3.unity",
         "Assets/Scenes/gameS1.unity", "Assets/Scenes/shopS6.unity", "Assets/Scenes/creditsS7.unity",
         "Assets/Scenes/tutorialS5.unity",
     };

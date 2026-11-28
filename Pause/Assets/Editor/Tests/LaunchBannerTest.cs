@@ -58,7 +58,7 @@ public static class LaunchBannerTest
             int n = Regex.Matches(File.ReadAllText(path), @"m_Font: \{fileID: 10102, guid: 0000000000000000e000000000000000").Count;
             Check(scene + " has only the " + allowed + " known built-in-font template Text(s) (" + n + ")", n == allowed);
         }
-        foreach (var scene in new[] { "startS4", "spashS7", "shopS6", "leaderboardS3", "creditsS7" })
+        foreach (var scene in new[] { "startS4", "bootS0", "shopS6", "leaderboardS3", "creditsS7" })
         {
             string path = Path.Combine(Application.dataPath, "Scenes", scene + ".unity");
             if (!File.Exists(path)) continue;

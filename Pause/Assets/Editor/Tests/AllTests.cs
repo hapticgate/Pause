@@ -22,7 +22,7 @@ using Debug = UnityEngine.Debug;
 //                       in TestHarness.Slow(...) -- quick iteration, not a sign-off
 //
 // Keep graphics on (no -nographics): CodexTest, ShopTest, HomePauseTest,
-// SplashLayoutTest, ScreenFitTest, HostileProjectileTest, Rails*Test and more
+// HomeIntroTest, ScreenFitTest, HostileProjectileTest, Rails*Test and more
 // read pixels back from Camera.Render() / Graphics.Blit. Startup is the
 // editor's own launch plus its asset refresh / script compile, which is only
 // long after a pull or branch switch touched assets or scripts.
@@ -378,8 +378,8 @@ public static class AllTests
         ("WorldSpeedResetTest", WorldSpeedResetTest.Execute),
         ("HitSpeedBossScoreTest", HitSpeedBossScoreTest.Execute),
         ("SpinWindTest", SpinWindTest.Execute),
-        ("SplashLayoutTest", SplashLayoutTest.Execute),
-        ("SplashViolentGateTest", SplashViolentGateTest.Execute),
+        ("IntroSimTest", IntroSimTest.Execute),
+        ("HomeIntroTest", HomeIntroTest.Execute),
         ("GameMediaTest", GameMediaTest.Execute),
         ("GateAudioTest", GateAudioTest.Execute),
         ("StarDustPersistenceTest", StarDustPersistenceTest.Execute),

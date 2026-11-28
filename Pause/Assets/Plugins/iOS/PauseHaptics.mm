@@ -21,3 +21,21 @@ extern "C" void PauseHapticDeath(void)
         });
     });
 }
+
+// One short pulse for Haptics.cs (the home intro): 0 light, 1 medium, 2 firm.
+// The generators are created once and kept prepared.
+extern "C" void PauseHapticPulse(int strength)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static UIImpactFeedbackGenerator* pulses[3];
+        if (strength < 0) return;
+        int i = strength > 2 ? 2 : strength;
+        if (pulses[i] == nil)
+        {
+            UIImpactFeedbackStyle style = i == 0 ? UIImpactFeedbackStyleLight : i == 1 ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleHeavy;
+            pulses[i] = [[UIImpactFeedbackGenerator alloc] initWithStyle:style];
+        }
+        [pulses[i] impactOccurred];
+        [pulses[i] prepare];
+    });
+}

@@ -47,7 +47,7 @@ numbers and data-driven selection need manual review. The tool never deletes.
 | Boss impact / damaged poses | 25.07 | Runtime-selected attack/damage states; no removal established in this pass. |
 | Bosses | 15.89 | World/pose-derived paths. Retain. |
 | ShipArt | 15.01 | Includes PNG `.bytes` skin sheets selected by ship and skin. Retain. |
-| Splash film | 12.44 | `GateFilm.Kept` explicitly selects the 60 installed images. No unused frames established. |
+| Splash film | 0 | Removed 2026-11-28 with the splash scene (was 12.44 MB): the home intro (`docs/intro.md`) uses two door sprites instead. |
 | Weapons | 10.82 | Includes dynamically named powers; no removal established. |
 | Enemies / elites | 16.62 | World/roster/state-derived paths. No large unused group established. |
 

@@ -389,7 +389,7 @@ Not yet restyled (still 512 x 1024, a queue item, in progress by other agents): 
 |---|---|---|
 | PAUSE title logo | `Pause/Assets/Art/UI/Title/pause_title_2.png` (guid `a2e075ab7763def46a6d6d3587b47678`) | `Scenes/startS4.unity` |
 | PAUSE logo (README) | `docs/pause-title.png` | `README.md` |
-| HapticGate splash mark | `Pause/Assets/Art/UI/Splash/HapticGate.png` (guid `4f7e65d7e0d48dd48a9a0f0b5c456d93`) | `Scenes/spashS7.unity` |
+| HapticGate splash mark | `Pause/Assets/Art/UI/Splash/HapticGate.png` (guid `4f7e65d7e0d48dd48a9a0f0b5c456d93`) | nothing ships it (the user's original; the home intro shows `HapticGate_title_red.png`, see `docs/intro.md`) |
 
 - Don't redraw, recolour, filter or re-export these.
 - Nothing glowing may sit inside the logo's bounding box.

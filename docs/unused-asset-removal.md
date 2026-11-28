@@ -84,7 +84,7 @@ Resources loader or a test-pinned tool input.
 | `Art/Backgrounds/Resources/Worlds/Space/Backdrop/anim.png` + `anim.json` | 1.52 MB | **yes** | Only the fallback of `BackdropSet.LoadAnimAtlas` (`anim_hires` exists), but `WorldBackdropTest` requires it and `SpacePlanetSheetTest` compares the 1x and 2x sheets. Removing it means rewriting those tests and the fallback, not a pure delete. |
 | `Art/Enemies/Staging/{Space,Frost,Verdant}/*_concept.png` (27) | 30.97 MB | no | Free-layout pose sheets that `src~/recell.py` cuts strips from; may still be the source of today's Space/Frost/Verdant strips. Obsolete once those worlds get the Tide-method repaint (as Ember's do in #28). |
 | `Art/Enemies/Elite/*/*_concept.png` (33), `contact_sheet.png` (4), `preview.gif` (4) | 54.4 MB | no | Codex sources / review aids of the current elites. `EliteArtSync` skips them; nothing reads them. |
-| `Art/UI/Splash/HapticGate.png` | 14 KB | no | The user's original splash mark; ArtRestyleTest / SplashLayoutTest pin its bytes. |
+| `Art/UI/Splash/HapticGate.png` | 14 KB | no | The user's original splash mark; ArtRestyleTest pins its bytes. |
 | Identical frames in `Art/Resources/Pickups/Atoms` (`cooldown_idle_{0,2,4,6,8}` = `_{1,3,5,7,9}`, the four `*_burst_0`), `PauseGlowFx/pausedGlow_{a,b}_2` = `PauseGlow/pausedGlow_{a,b}` | < 0.1 MB | yes | Duplicates by md5, but the loaders address every frame by name; sharing them needs a code change, not a delete. |
 
 ## Delete after the in-flight PRs merge
