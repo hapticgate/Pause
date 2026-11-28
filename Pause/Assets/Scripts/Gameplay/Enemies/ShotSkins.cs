@@ -88,7 +88,10 @@ public static class ShotSkins
         if (c == null) return kind != EliteShots.Kind.Orb && kind != EliteShots.Kind.Slab;
         return System.Array.IndexOf(c, kind) >= 0;
     }
-    static bool CoversPool(int world) => world >= 0 && world < Covers.Length && Covers[world] == null;
+    // The worlds whose shots atlas paints its landed pool (cells 8 / 9): Verdant's own, and the user-approved Ember kiln pool, Tide tide pool,
+    // Storm static cloud (the Anvil Cloud's landed glob) and Desert quicksand (Nov 28, no borders). The pool's hit radius is unchanged.
+    public static readonly bool[] PoolWorlds = { false, false, true, true, true, true, true };
+    static bool CoversPool(int world) => world >= 0 && world < PoolWorlds.Length && PoolWorlds[world];
 
     static readonly ShotSkin[] procedural = new ShotSkin[Worlds * 16];
     static readonly ShotSkin[] themed = new ShotSkin[Worlds * 16];

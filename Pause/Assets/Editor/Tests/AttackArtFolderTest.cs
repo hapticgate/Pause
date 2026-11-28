@@ -13,6 +13,8 @@ using UnityEngine;
 //   Misc  the user-approved Frost freezing fog (frost_attack_jet), glacier plates (frost_attack_plate) and every world's impact
 //       burst (<w>_attack_impact): the fog cone is drawn over its unchanged hit cone (1x .. 2x at the far end, at least the hit at the
 //       nozzle), the plates hang from their apex, and EliteFx.Sparks throws the world's burst under its spark pixels.
+//   Pools the user-approved landed pools (Ember kiln pool, Tide tide pool, Storm static cloud, Desert quicksand) are the shots atlas's
+//       pool cells 8 / 9; Space and Frost keep the puddle; a landed glob's hit radius is unchanged by the art.
 public static class AttackArtFolderTest
 {
     static int fails;
@@ -29,7 +31,7 @@ public static class AttackArtFolderTest
         fails = 0;
         using (new TestHarness.Sandbox())
         {
-            try { Folders(); Flags(); Slabs(); Painted(); Misc(); }
+            try { Folders(); Flags(); Slabs(); Painted(); Misc(); Pools(); }
             finally { AttackArt.Clear(); AttackHazardArt.Forget(); }
         }
         Debug.Log("[AAF] failures: " + fails);
@@ -189,6 +191,45 @@ public static class AttackArtFolderTest
         WorldManager.CurrentIndex = was;
         EliteSystem.Clear(); AttackPools.Forget(); AttackHazard.ForgetAll();
         AttackArt.Clear(); AttackHazardArt.Forget();
+    }
+
+    // the approved pools (Nov 28)
+    static void Pools()
+    {
+        AttackArt.Clear(); ShotSkins.ResetForTests();
+        bool own = true; string bad = "";
+        for (int w = 0; w < ShotSkins.Worlds; w++) ShotSkins.Enable(w);
+        for (int w = 3; w <= 6; w++)
+        {
+            Sprite b; var a = ShotSkins.PoolSprite(w, out b);
+            bool ok = a != null && a != EliteFxArt.Pool && a.texture == AttackArt.Atlas(w, "shots") && b != null && b.texture == a.texture &&
+                      a == AttackArt.ShotCell(w, AttackArt.ShotCellName.PoolA) && b == AttackArt.ShotCell(w, AttackArt.ShotCellName.PoolB);
+            if (!ok) { own = false; bad += " " + AttackArt.KeyOf(w); }
+        }
+        Sprite b0, b1; var space = ShotSkins.PoolSprite(0, out b0); var frost = ShotSkins.PoolSprite(1, out b1);
+        Check("Ember, Tide, Storm and Desert land their globs as their own painted pools (shots cells 8 / 9, two frames)" + bad, own);
+        Check("... Space and Frost keep the puddle", space == EliteFxArt.Pool && frost == EliteFxArt.Pool && b0 == null && b1 == null);
+        // a landed Storm glob (the Anvil Cloud's static cloud): the painted cloud, the hit radius the size's as before
+        EliteCatalog.Reload();
+        EliteDef anvil = null;
+        foreach (var d in EliteCatalog.All) if (d.WorldIndex == 5 && d.attack == "static_field") anvil = d;
+        Check("a Storm static_field elite def is in the catalog", anvil != null);
+        if (anvil != null)
+        {
+            var shot = EliteSystem.Shots.Fire(null, anvil, EliteShots.Kind.Glob, new Vector2(0f, 1f), Vector2.zero, false);
+            Check("... its glob fires", shot != null);
+            if (shot != null)
+            {
+                shot.Lob(new Vector2(0f, 0f), .2f);
+                for (int i = 0; i < 30 && shot.Airborne; i++) EliteSystem.Shots.Step(1f / 30f);
+                var sr = shot.GetComponent<SpriteRenderer>();
+                Check("... and lands as the painted static cloud, its hit radius .42 x its drawn size (" + shot.Radius.ToString("F3") + ")",
+                      shot.Pooled && sr.sprite != null && sr.sprite.texture == AttackArt.Atlas(5, "shots") &&
+                      Mathf.Abs(shot.Radius - shot.PoolRadius) < 1e-4f);
+            }
+        }
+        EliteSystem.Clear();
+        ShotSkins.ResetForTests(); AttackArt.Clear();
     }
 
     static bool AllImpacts()
