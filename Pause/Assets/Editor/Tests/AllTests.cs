@@ -440,6 +440,7 @@ public static class AllTests
         ("EmberBakedTest", EmberBakedTest.Execute),
         ("TideBackdropTest", TideBackdropTest.Execute),
         ("TidePropsTest", TidePropsTest.Execute),
+        ("TideBakedTest", TideBakedTest.Execute),
         ("StormBackdropTest", StormBackdropTest.Execute),
         ("StormPropsTest", StormPropsTest.Execute),
         ("StormLifeTest", StormLifeTest.Execute),

@@ -1,0 +1,45 @@
+{
+ "world": "tide",
+ "layout": 3,
+ "tile": "baked/tide_v3/tile.png -> Tide/Backdrop3/v3/mid.png",
+ "S": 1.1812500000000001,
+ "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)",
+ "overlays": [
+  {
+   "overlay": 0,
+   "kind": "cliffs",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 1,
+   "kind": "stack",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 2,
+   "kind": "cliffs",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 3,
+   "kind": "stack",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 4,
+   "kind": "cliffs",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 5,
+   "kind": "stack",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  }
+ ]
+}

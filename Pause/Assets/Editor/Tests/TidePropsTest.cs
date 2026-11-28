@@ -16,6 +16,10 @@ using UnityEngine;
 //   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out; pieces, clusters, launch sites, crests and
 //     smoke palls forced onto a planted prop are refused, nothing is placed in it; a prop is not placed where a pall will drift;
 //   * dt 0 is a still frame; no allocation per frame.
+// 2026-11-28 (placement r3): a BAKED layout (TideBaked.cs: its static props painted into the ground, only their animated overlays live;
+// TideBakedTest holds them -- today all four) deals only the marine life, so LIVE asks there for whales and mantas alone (every rule
+// above still holds for them) and nothing else; FORCED plants its test props on open ground clear of the baked props' keep-out discs
+// (planting into a disc is TideBakedTest's forced-overlap check).
 public static class TidePropsTest
 {
     static int fails;
@@ -295,7 +299,14 @@ public static class TidePropsTest
         audit();
         opening = false;
         Run(wb, 240f, audit);
-        Check("v" + v + ": " + seen + " props over 240 s (" + kinds.Count + " kinds)", seen >= 10 && kinds.Count >= 7);   // (the ground creeps at .49: ~10 copies in four minutes, as Desert's)
+        if (d.Baked)
+        {
+            bool marineOnly = true;
+            foreach (int k in kinds) marineOnly &= TidePropsTuning.Marine(k);
+            Check("v" + v + " (baked): " + seen + " props over 240 s, only the marine life (" + kinds.Count + " kinds: " + string.Join(",", kinds) + "): the static props are in the ground",
+                  seen >= 1 && marineOnly && d.Bigs.ActiveCount == 0);
+        }
+        else Check("v" + v + ": " + seen + " props over 240 s (" + kinds.Count + " kinds)", seen >= 10 && kinds.Count >= 7);   // (the ground creeps at .49: ~10 copies in four minutes, as Desert's)
         Check("v" + v + ": every prop on its own ground (water / shoal; deep-water kinds on water), marine life only in water, none on a painted deck / block / feature (" +
               offContext + " off, " + onPainted + " painted, " + marineDry + " dry) " + bad, offContext == 0 && onPainted == 0 && marineDry == 0);
         Check("v" + v + ": no two keep-outs overlap (" + keepOverlap + ")", keepOverlap == 0);
@@ -321,11 +332,13 @@ public static class TidePropsTest
             d.ClearProps(); d.HoldProps(1e6f);
             float hw = d.ViewHalfWidth;
             bool openSea = TideTuning.OpenSea[v];
+            float x0 = 0f;
+            if (d.Baked && !OpenGround(wb, d, out x0)) { Check("v" + v + ": open ground clear of the baked props for the forced-overlap props", false); Object.DestroyImmediate(wb.gameObject); continue; }
             double gy = d.Planner.GroundY(0f);
             // a prop cannot be planted into another's keep-out
-            var a = d.PlantProp(TidePropsTuning.Atoll, 0f, gy);
-            var b = d.PlantProp(TidePropsTuning.Lighthouse, d.PropKeep(TidePropsTuning.Atoll) * .5f, gy + d.PropKeep(TidePropsTuning.Atoll) * .3f);
-            var c = d.PlantProp(TidePropsTuning.Lighthouse, d.PropKeep(TidePropsTuning.Atoll) + d.PropKeep(TidePropsTuning.Lighthouse) + .01f, gy);
+            var a = d.PlantProp(TidePropsTuning.Atoll, x0, gy);
+            var b = d.PlantProp(TidePropsTuning.Lighthouse, x0 + d.PropKeep(TidePropsTuning.Atoll) * .5f, gy + d.PropKeep(TidePropsTuning.Atoll) * .3f);
+            var c = d.PlantProp(TidePropsTuning.Lighthouse, x0 + d.PropKeep(TidePropsTuning.Atoll) + d.PropKeep(TidePropsTuning.Lighthouse) + .01f, gy);
             Check("v" + v + ": a prop cannot be planted into another's keep-out (" + (a != null) + ", into it " + (b != null) + ", beside it " + (c != null) + ")", a != null && b == null && c != null);
             if (a == null) { Object.DestroyImmediate(wb.gameObject); continue; }
             planted++;
@@ -403,6 +416,28 @@ public static class TidePropsTest
               planted == 4 && clusterBad == 0 && sitesBad == 0 && columnBad == 0 && pallBad == 0);
         Check("OVERLAP (forced): " + crestsAsked + " crests asked for round the props (" + crestsTaken + " taken, " + crestsIn + " of them on a prop), none in a keep-out (" + crestsOut + "); " +
               refused + " of " + refusedAsked + " props planted on a live crest were refused", crestsOut == 0 && crestsIn == 0 && crestsTaken >= 1 && refused == refusedAsked);
+    }
+
+    // A baked layout: scrolls the ground so that a spot of open ground -- the planted atoll, the lighthouses beside it and the crests
+    // asked for round it all clear of every baked prop's keep-out disc -- lies at the view's centre row; x0 its x.
+    static bool OpenGround(WorldBackdrop wb, TideDirector d, out float x0)
+    {
+        x0 = 0f;
+        float keep = d.PropKeep(TidePropsTuning.Atoll);
+        float room = Mathf.Max(keep + 2f * d.PropKeep(TidePropsTuning.Lighthouse), keep + TideTuning.CrestMax * (.7f + TideTuning.CrestKeep)) + .02f;
+        float reach = d.ViewHalfWidth - room;
+        for (float ty = 0f; ty < d.BakedTileH; ty += 8f)
+            for (float tx = 0f; tx < d.BakedTileW; tx += 8f)
+            {
+                float x; double g;
+                d.TexelToGround(tx, ty, out x, out g);
+                if (Mathf.Abs(x) > reach || d.InKeepout(x, g, room, room)) continue;
+                d.Planner.Tile.travel = g;
+                wb.Current.Tick(0f, 0f);
+                x0 = x;
+                return !d.InKeepout(x0, d.Planner.GroundY(0f), room, room);
+            }
+        return false;
     }
 
     // ---- still frame, allocation ----------------------------------------------------------------------------------------------

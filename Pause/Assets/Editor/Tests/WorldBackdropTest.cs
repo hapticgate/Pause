@@ -46,7 +46,11 @@ public static class WorldBackdropTest
     // 2026-10: Tide's sky / far / mid / flow tiles are 896x1792 (ASTC 6x6, 0.72 MB each, was 0.24 MB at 512x1024): the variant set grew ~1.9 MB, 10 -> 12 MB.
     // 2026-11-28 r1 (the .49 altitude): the living props atlas (Backdrop3/props, 4096 x 2876 ASTC 4x4, ~11.2 MB) joins the world's resident
     // atlases (4096 x 4000 with the landmarks, ASTC 6x6 ~7.3 MB; 4x4 would be ~16 MB): 12 -> 20 MB (CI measured 22.8 MB with the 11.5 MB 4x4 atlas).
-    public const long TideTextureBudgetBytes = 20L * 1024 * 1024;
+    // 2026-11-28 placement r3 (TideBaked): the 20 MB above was measured while v1's 896 x 4096 mid still imported clamped to 2048 (448 x 2048:
+    // the hidden downscale BackdropResolutionTest forbids; 18.1 MB measured then). At its own size the mid is ASTC 6x6 ~1.6 MB, +1.2 MB
+    // (19.3 MB), and the baked layouts' live overlays (v<n>/overlays, RGBA32 like Ember's: exact lamp pixels; v1 768 x 584, 1.75 MB, the
+    // largest) join the set: 21.1 MB measured. 22 MB, an Ember-sized props + overlays world (Desert holds 32).
+    public const long TideTextureBudgetBytes = 22L * 1024 * 1024;
     // Desert carries the same shared 1024 atlases as Tide (landmarks, pipes, fires, sites, weather)
     // plus fourteen loop sheets' worth of dust, shimmer, leaks and lights, and the worms'
     // two 2048 sheets (worm, worm_giant), besides one 4-tile variant set.
@@ -73,7 +77,8 @@ public static class WorldBackdropTest
     const float PixelGridSeamTolerance = 0.06f;
     static float SeamLimit(string asset)
     {
-        if (System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/((Storm|Desert|Ember)/Backdrop3/v[1234]|Tide/Backdrop3/v1)/mid\\.png$")) return StormR3SeamTolerance;   // (Desert / Ember r1: the same stitched format)
+        if (System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/(Storm|Desert|Ember)/Backdrop3/v[1234]/mid\\.png$")) return StormR3SeamTolerance;   // (Desert / Ember r1: the same stitched format)
+        if (System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/Tide/Backdrop3/v[1234]/mid\\.png$")) return TideR3SeamTolerance;
         if (System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/Verdant/Backdrop3/v[1234]/(mid|sky)\\.png$")) return VerdantR1SeamTolerance;   // (Verdant r1: the quilted ground and its half-size copy)
         return System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/Desert/Backdrop3/v[1234]/(sky|far|mid)\\.png$") ? PixelGridSeamTolerance : SeamTolerance;
     }
@@ -81,6 +86,11 @@ public static class WorldBackdropTest
     // a fine-grained cloud deck whose OWN neighbouring rows differ by .024 - .031 on average (p95 .037 - .045); the wrap rows differ
     // .012 - .032, inside that. The limit is the worst interior p95.
     const float StormR3SeamTolerance = .045f;
+    // 2026-11-28 Tide's r3 grounds (896 x 4096, the approved placement baked into the quilted r1 sea, pl/placement_lead): Storm's rule
+    // measured on Tide's own tiles. Their neighbouring rows differ by .042 - .053 on average, p95 .052 (v4, the calmest) - .066; the wrap
+    // rows differ .038 - .048, inside every tile's own spread. The limit is the LEAST interior p95 of the four (stricter than Storm's
+    // "worst p95" rule would give, .066).
+    const float TideR3SeamTolerance = .052f;
     // 2026-11-28 Verdant's r1 ground (896 x 4096, PixelLab repaints quilted along minimum-error cuts and wrapped both ways, pl/verdant/r1/ground.py)
     // is a fine-grained canopy whose OWN neighbouring rows differ by .033 - .046 on average (p95 .043 - .057); the wrap rows differ .027 - .044 (its
     // half-size sky .031 - .042), inside that. The limit is the worst interior p95.
@@ -699,9 +709,9 @@ public static class WorldBackdropTest
                     assetBytes = assetBytes * 4 / 3;
                     assetAstc = ((tex.width + 3) / 4) * ((tex.height + 3) / 4) * 16L * 4 / 3;
                 }
-                // Ember's baked-prop overlays (EmberBaked: the 1-3 px lamps and windows drawn ungraded, one strip px a screen px, exact to the
-                // approved frames) stay RGBA32, cropped and packed so a layout's sheet is smaller than the ASTC props atlas it replaces.
-                bool emberOverlays = WorldBackdropImport.IsEmberOverlays(asset);
+                // Ember's and Tide's baked-prop overlays (EmberBaked / TideBaked: the 1-3 px lamps and windows drawn ungraded, one strip px a
+                // screen px, exact to the approved frames) stay RGBA32, cropped and packed so a layout's sheet is small.
+                bool emberOverlays = WorldBackdropImport.IsBakedOverlays(asset);
                 if (emberOverlays) assetAstc = (long)tex.width * tex.height * 4;
                 if (planetSheet)
                     Check(asset + " is mipmapped and trilinear (planet sheet)",
@@ -709,7 +719,7 @@ public static class WorldBackdropTest
                 else
                     Check(asset + " has no mipmaps", imp != null && !imp.mipmapEnabled);
                 if (emberOverlays)
-                    Check(asset + " stays uncompressed (Ember's baked-prop overlays: exact lamp pixels)", imp != null && imp.textureCompression == TextureImporterCompression.Uncompressed);
+                    Check(asset + " stays uncompressed (baked-prop overlays: exact lamp pixels)", imp != null && imp.textureCompression == TextureImporterCompression.Uncompressed);
                 else
                     Check(asset + " is compressed", imp != null && imp.textureCompression != TextureImporterCompression.Uncompressed);
 

@@ -20,6 +20,9 @@ using UnityEngine;
 //              piece, PlumeBoxTouchesProp) rises through one. A prop is NEVER razed.
 //   VARIANTS   each copy's variant is a hash of its spawn count and kind, never the previous copy's of that kind; each copy starts at
 //              its own animation phase, at its kind's frame time.
+//   BAKED      a layout whose ground set carries Backdrop3/v<n>/overlays.json (TideBaked.cs, placement r3: today all four) has its
+//              static props painted into the ground tile: none is dealt here, only the whales and mantas (at their own rate, in open
+//              water, never in a baked prop's keep-out disc); the props' animated pixels are TideBaked's overlays.
 //   LIGHT      the lamps are baked into the frames; the props are drawn at PropTint (under the shots' full-strength cores), and darker
 //              and cooler on the night side (NightTint), so they are never brighter than the ground.
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
@@ -87,6 +90,8 @@ public static class TidePropsTuning
     public const int Pool = 26, BigPool = 6;
     public const int Tries = 40;
     public static float TotalPerThree(bool big) { float t = 0f; foreach (var k in Kinds) if (k.big == big) t += k.perThree; return t; }
+    // the kinds a BAKED layout still deals (TideBaked: its static props are painted into the ground): the marine life
+    public static float MarinePerThree() { float t = 0f; foreach (var k in Kinds) if (k.on == Place.Marine) t += k.perThree; return t; }
 
     // ---- look --------------------------------------------------------------------------------------------------------------
     public static readonly Color PropTint = new Color(.92f, .92f, .92f, 1f);   // a touch under painted (the art itself is graded toward the sea, with a wet base and a contact shadow baked in)
@@ -131,8 +136,11 @@ public partial class TideDirector
     public BackdropPool Bigs => bigs;
     public int PropsSpawned { get; private set; }
     public float ViewHalfWidth => HalfW;
-    // v1's repainted ground (2026-11-28) writes its shoals as B in mask.txt: there they are no painted deck
-    public bool ShoalBuilt => set.Variant == 1;
+    // v1's repainted ground (2026-11-28) writes its shoals as B in mask.txt: there they are no painted deck (and so do the r1 grounds
+    // every baked layout stands on, TideBaked)
+    public bool ShoalBuilt => set.Variant == 1 || baked;
+    // copies per three screens the spawner deals: every kind, or on a baked layout only the marine life (none of the landmarks)
+    float PerThree(bool big) { return baked ? (big ? 0f : TidePropsTuning.MarinePerThree()) : TidePropsTuning.TotalPerThree(big); }
 
     float PRand(float a, float b) { return a + (float)propRng.NextDouble() * (b - a); }
 
@@ -141,6 +149,7 @@ public partial class TideDirector
         // its own stream, a new one each landing (BackdropVariants.Picks): deterministic under a test seed
         landing = BackdropVariants.For("Tide").Picks;
         propRng = new System.Random((SeedOverride > 0 ? SeedOverride : 1990 + landing * 7919) * 53 + 29);
+        BuildBaked();             // a layout with its props painted into the ground (TideBaked) deals only its marine life
         propArt = set.Atlas(TidePropsTuning.Atlas);
         int n = TidePropsTuning.Count;
         propStrips = new Sprite[n][][];
@@ -164,8 +173,8 @@ public partial class TideDirector
         props = Pool(TidePropsTuning.Layer, TidePropsTuning.Pool, false, -3);
         Grade(bigs, TidePropsTuning.Layer);
         Grade(props, TidePropsTuning.Layer);
-        propGap = PRand(.3f, 1f) * 6f * HalfH / TidePropsTuning.TotalPerThree(false);
-        bigGap = PRand(.2f, .8f) * 6f * HalfH / TidePropsTuning.TotalPerThree(true);
+        propGap = PRand(.3f, 1f) * 6f * HalfH / PerThree(false);
+        bigGap = baked ? float.MaxValue : PRand(.2f, .8f) * 6f * HalfH / PerThree(true);
     }
 
     public bool HasPropArt(int kind) { return propStrips != null && kind >= 0 && kind < propStrips.Length && propStrips[kind] != null; }
@@ -178,9 +187,9 @@ public partial class TideDirector
     {
         if (props == null || !planner.Ready) return;
         double t = planner.Travel;
-        int m = Mathf.RoundToInt(TidePropsTuning.TotalPerThree(true) / 3f * 1.3f + (float)propRng.NextDouble());
+        int m = baked ? 0 : Mathf.RoundToInt(PerThree(true) / 3f * 1.3f + (float)propRng.NextDouble());
         for (int i = 0; i < m; i++) SpawnProp(-1, t - HalfH * .7, t + HalfH * 1.2, -1, TidePropsTuning.Tries, false, true);   // the big ones first
-        int n = Mathf.RoundToInt(TidePropsTuning.TotalPerThree(false) / 3f * 1.3f);
+        int n = Mathf.RoundToInt(PerThree(false) / 3f * 1.3f + (baked ? (float)propRng.NextDouble() : 0f));
         for (int i = 0; i < n; i++) SpawnProp(-1, t - HalfH * .9, t + HalfH * 1.3);
     }
 
@@ -198,12 +207,12 @@ public partial class TideDirector
         float total = 0f;
         var ks = TidePropsTuning.Kinds;
         for (int i = 0; i < ks.Length; i++)
-            if (ks[i].big == big && i != not && (big || i != lastPropKind) && HasPropArt(i)) total += ks[i].perThree;
+            if (ks[i].big == big && i != not && (big || i != lastPropKind) && HasPropArt(i) && (!baked || TidePropsTuning.Marine(i))) total += ks[i].perThree;
         if (total <= 0f) return -1;
         float r = PRand(0f, total);
         for (int i = 0; i < ks.Length; i++)
         {
-            if (ks[i].big != big || i == not || (!big && i == lastPropKind) || !HasPropArt(i)) continue;
+            if (ks[i].big != big || i == not || (!big && i == lastPropKind) || !HasPropArt(i) || (baked && !TidePropsTuning.Marine(i))) continue;
             r -= ks[i].perThree;
             if (r <= 0f) return i;
         }
@@ -342,22 +351,23 @@ public partial class TideDirector
     void StepProps(float dt, float scrolled)
     {
         if (props == null) return;
+        StepBaked();
         propTravel += scrolled;
         bigTravel += scrolled;
         if (planner.Ready)
         {
             double lo = planner.Travel + HalfH, hi = lo + TideTuning.SpawnBand;
             // the landmarks first: their ground is taken before the smaller props look for theirs
-            if (bigTravel >= bigGap)
+            if (!baked && bigTravel >= bigGap)
             {
                 if (SpawnProp(-1, lo, hi, -1, TidePropsTuning.Tries, true, true))
-                { bigTravel = 0f; bigGap = PRand(.6f, 1.4f) * 6f * HalfH / TidePropsTuning.TotalPerThree(true); }
+                { bigTravel = 0f; bigGap = PRand(.6f, 1.4f) * 6f * HalfH / PerThree(true); }
                 else bigGap = bigTravel + TideTuning.SpawnRetry;
             }
             if (propTravel >= propGap)
             {
                 if (SpawnProp(-1, lo, hi, -1, TidePropsTuning.Tries, true))
-                { propTravel = 0f; propGap = PRand(.6f, 1.4f) * 6f * HalfH / TidePropsTuning.TotalPerThree(false); }
+                { propTravel = 0f; propGap = PRand(.6f, 1.4f) * 6f * HalfH / PerThree(false); }
                 else propGap = propTravel + TideTuning.SpawnRetry;
             }
         }
@@ -386,10 +396,10 @@ public partial class TideDirector
 
     // ---- keep-out queries ---------------------------------------------------------------------------------------------------
 
-    // Is there a live prop whose keep-out box meets the box (x, gy, rx, ry)?
+    // Is there a live prop (or a prop painted into the ground, TideBaked) whose keep-out meets the box (x, gy, rx, ry)?
     public bool TouchesProp(float x, double gy, float rx, float ry)
     {
-        return TouchesIn(bigs, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry);
+        return InKeepout(x, gy, rx, ry) || TouchesIn(bigs, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry);
     }
 
     bool TouchesIn(BackdropPool pool, float x, double gy, float rx, float ry)
@@ -483,6 +493,6 @@ public partial class TideDirector
     public void HoldProps(float ground)
     {
         propTravel = 0f; propGap = ground;
-        bigTravel = 0f; bigGap = ground;
+        bigTravel = 0f; bigGap = baked ? float.MaxValue : ground;
     }
 }
