@@ -8,17 +8,17 @@ using UnityEngine;
 //         BOSS INCOMING warning) and the world sinks into slow motion
 //         (EntranceSlowScale, eased in over SlowInSeconds). The pilot is
 //         untouchable from here to the fight (BossEncounter.ShieldsShip).
-//   0.35  the boss rises out of the world's own backdrop (BossEmergence: a
+//   0.10  the boss rises out of the world's own backdrop (BossEmergence: a
 //         landing site on one of the backdrop's set pieces -- a station's
 //         hangar, a planet's surface, a ground hatch; else a far point in the
 //         sky) and grows into the play field, drawn behind the near
 //         backdrop layers at first, hazed like the far scenery (BossActor).
-//   3.75  it lands (LandAt): the shockwave (BossShockwave) sweeps from it
+//   1.30  it lands (LandAt): the shockwave (BossShockwave) sweeps from it
 //         past every edge of the view and clears the board -- hazards burst
 //         as friendly fire, hostile shots pop, area hazards and rail-mine
 //         lasers go.
-//   4.00  the slow motion eases back to 1x over SlowOutSeconds ...
-//   4.80  ... and the fight begins at full speed (IntroSeconds).
+//   1.40  the slow motion eases back to 1x over SlowOutSeconds ...
+//   2.00  ... and the fight begins at full speed (IntroSeconds).
 //
 // The slow motion is not stored anywhere: moveBackGround asks
 // BossEncounter.EntranceTimeScale every frame while the intro runs, so

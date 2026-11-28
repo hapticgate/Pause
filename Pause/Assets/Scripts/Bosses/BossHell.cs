@@ -48,7 +48,7 @@ public static class BossHell
         return null;
     }
 
-    // The three signature bullet patterns (BossSignatureTables) as attacks. Resolved like any pattern attack; kept out of the
+    // The signature bullet patterns (BossSignatureTables) as attacks. Resolved like any pattern attack; kept out of the
     // rotation (BossDef.signatures), fired by BossSpecials.
     public static BossAttack[] SignaturesFor(BossDef boss, int world)
     {
@@ -66,7 +66,7 @@ public static class BossHell
             {
                 name = sl.name, kind = BossAttackKind.Pattern, tell = sl.pose, tellSeconds = sl.tell, fireFrame = sl.fireFrame,
                 emitters = names.ToArray(), pattern = sl.pattern, cooldown = sl.cooldown, minPhase = sl.minPhase,
-                signature = true, telegraph = 1,
+                signature = true, telegraph = 1, anim = sl.anim,
             };
         }
         return table;

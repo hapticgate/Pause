@@ -11,6 +11,11 @@ public enum MotionKind
     Curve,     // the heading turns `a` deg/s for `sec` seconds (a tornado's swirl), speed x `b` over that time
     Accel,     // speed x 1 -> `a` over `sec` seconds (slow then fast)
     Orbit,     // a figure-8 round `anchor` for `sec` seconds, then released outward at speed `a`
+    // ---- the trig library (BossTrigPatterns) ----
+    Surge,     // sine offset ALONG the heading (amp u, hz): a ring that breathes out, back in, and out again
+    Epi,       // an epicycle: the shot circles (amp u, hz, turning the way of `a`'s sign) about its straight line -- a trochoid / spirograph loop
+    Lissa,     // a Lissajous offset: x = amp sin(hz t + phase), y = amp * b * sin(hz * a t)
+    Fork,      // the heading snaps `a` degrees at the delay and `b` degrees `sec` seconds later (a lightning fork, a branching vine)
 }
 
 public struct PMotion
@@ -32,6 +37,12 @@ public struct PMotion
 public static class PatternMotion
 {
     public const float RampSeconds = .45f;   // a sway / bob eases in over this long, so a shot leaves its muzzle straight
+
+    static Vector2 Turn(Vector2 v, float deg)
+    {
+        float r = deg * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
+        return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
 
     static float Ramp(float t) { float x = Mathf.Clamp01(t / RampSeconds); return x * x * (3f - 2f * x); }
 
@@ -58,6 +69,39 @@ public static class PatternMotion
                 p += now - m.last;
                 m.last = now;
                 return false;
+            }
+            case MotionKind.Surge:
+            {
+                float off = m.amp * Ramp(t) * Mathf.Sin(6.2831853f * m.hz * t + m.phase);
+                float sp = v.magnitude;
+                var now = (sp > 1e-4f ? v / sp : Vector2.down) * off;
+                p += now - m.last;
+                m.last = now;
+                return false;
+            }
+            case MotionKind.Epi:
+            {
+                float th = (m.a < 0f ? -1f : 1f) * 6.2831853f * m.hz * t + m.phase;
+                var now = new Vector2(Mathf.Cos(th), Mathf.Sin(th)) * (m.amp * Ramp(t));
+                p += now - m.last;
+                m.last = now;
+                return false;
+            }
+            case MotionKind.Lissa:
+            {
+                float w = 6.2831853f * m.hz * t, r = m.amp * Ramp(t);
+                var now = new Vector2(r * Mathf.Sin(w + m.phase), r * m.b * Mathf.Sin(w * m.a));
+                p += now - m.last;
+                m.last = now;
+                return false;
+            }
+            case MotionKind.Fork:
+            {
+                // m.mult counts the snaps made (0, 1, 2)
+                bool turned = false;
+                if (m.mult < .5f) { v = Turn(v, m.a); m.mult = 1f; turned = true; }
+                if (m.mult < 1.5f && m.sec > 0f && t >= m.sec) { v = Turn(v, m.b); m.mult = 2f; turned = true; }
+                return turned;
             }
             case MotionKind.Curve:
             {

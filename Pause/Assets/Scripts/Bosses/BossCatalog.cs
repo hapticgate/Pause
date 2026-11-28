@@ -142,7 +142,7 @@ public sealed class BossDef
     // The bullet-hell table (BossPatternTables): the boss's rotation since the overhaul. Fights with it unless
     // overhaulAttacks is off (the old default / themed tables, kept for their tests).
     public BossAttack[] hell;
-    // The signature bullet patterns (BossSignatureTables): 3 pattern attacks that come IN ADDITION to the rotation above, fired by
+    // The signature bullet patterns (BossSignatureTables): 5 pattern attacks that come IN ADDITION to the rotation above, fired by
     // BossSpecials between its own specials. Never part of `attacks`, so every original attack, unlock and cadence stays as it was.
     public BossAttack[] signatures;
     public bool overhaulAttacks = true;

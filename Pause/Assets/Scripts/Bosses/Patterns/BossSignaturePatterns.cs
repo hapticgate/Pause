@@ -61,7 +61,7 @@ public sealed partial class BossPatternRunner
     bool Room(PatternStream s)
     {
         if (!BossPatternScaling.Scaled || mh == null) return true;
-        bool big = s.kind == StreamKind.Rose || s.kind == StreamKind.Halo || s.kind == StreamKind.WaveWall;
+        bool big = s.kind == StreamKind.Rose || s.kind == StreamKind.Halo || s.kind == StreamKind.WaveWall || s.kind == StreamKind.Pulse;
         return mh.ActiveMusicShots + (big ? Big : Small) <= BossSignatureTuning.MaxLive;
     }
 
@@ -87,6 +87,8 @@ public sealed partial class BossPatternRunner
         v *= emitSpeed;
         var sh = shot[i];
         sh.motion = m;
+        var st = pat.streams[i];
+        sh.depth = st.depth; sh.depthHz = st.depthHz; sh.depthPhase = depthPhase;
         host.Fire(at, v, ref sh);
         Fired++;
     }
@@ -147,6 +149,7 @@ public sealed partial class BossPatternRunner
     {
         if (!Room(s)) return;
         sigTime = s.start + ts;
+        depthPhase = 0f;
         float saved = emitSpeed;
         emitSpeed *= BossPatternScaling.Speed;
         EmitSignatureShots(i, s, ts, k);
@@ -217,6 +220,7 @@ public sealed partial class BossPatternRunner
                 {
                     float h = theta + a * armDeg;
                     if (Mathf.Sin(h * Mathf.Deg2Rad) > -.15f) continue;
+                    depthPhase = a * Mathf.PI;
                     FireM(i, from, Heading(h) * s.speed, m);
                 }
                 break;
@@ -232,6 +236,7 @@ public sealed partial class BossPatternRunner
                 {
                     float h = theta + a * 360f / arms;
                     if (Mathf.Sin(h * Mathf.Deg2Rad) > -.15f) continue;
+                    depthPhase = a * Mathf.PI;
                     FireM(i, from, Heading(h) * s.speed, default);
                 }
                 break;
@@ -261,6 +266,7 @@ public sealed partial class BossPatternRunner
                     float h = -90f + 360f * j / c;
                     if (Mathf.Sin(h * Mathf.Deg2Rad) > -.1f) continue;
                     if (Mathf.Abs(Mathf.DeltaAngle(h, g)) < s.gap * .5f) continue;
+                    depthPhase = h * Mathf.Deg2Rad;
                     FireM(i, from, Heading(h) * s.speed, default);
                 }
                 break;
@@ -297,6 +303,9 @@ public sealed partial class BossPatternRunner
                 }
                 break;
             }
+            default:
+                EmitTrig(i, s, ts, k);
+                break;
         }
     }
 

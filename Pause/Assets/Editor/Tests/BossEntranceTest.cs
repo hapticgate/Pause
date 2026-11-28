@@ -136,8 +136,11 @@ public static class BossEntranceTest
         Check("the entrance slows the game right down (x" + slow + ")", slow > 0f && slow <= .5f);
         Check("it starts from full speed and is fully slowed after the ease in",
               BossEntrance.TimeScaleAt(0f) == 1f && Mathf.Approximately(BossEntrance.TimeScaleAt(BossConfig.SlowInSeconds + .01f), slow));
-        Check("the slow motion holds for about four seconds (" + BossConfig.SlowOutAt + " s)",
-              BossConfig.SlowOutAt >= 3.5f && BossConfig.SlowOutAt <= 4.5f &&
+        // (user, 2026-11-28: no wind-up longer than 2 s -- the entrance used to hold its slow motion ~4 s of a 4.8 s intro)
+        Check("the whole entrance is no longer than " + BossConfig.MaxWindUpSeconds + " s (" + BossConfig.IntroSeconds + " s) and the first attack follows within half a second (" + BossConfig.FirstAttackDelay + " s)",
+              BossConfig.IntroSeconds <= BossConfig.MaxWindUpSeconds + 1e-4f && BossConfig.FirstAttackDelay <= .5f);
+        Check("the slow motion holds through the rise and the landing (" + BossConfig.SlowOutAt + " s)",
+              BossConfig.SlowOutAt >= 1f && BossConfig.SlowOutAt < BossConfig.IntroSeconds &&
               Mathf.Approximately(BossEntrance.TimeScaleAt(BossConfig.SlowOutAt - .01f), slow));
         bool rising = true;
         float prev = slow;
