@@ -139,8 +139,15 @@ def sky():
 GAIN_BANK, GAIN = .50, .55      # tuned like Tide's (.6 / .85): the ceiling's lift 2.1 and alpha thickening multiply the cloud, so the atlas AS DRAWN stays under WorldBackdropTest's .80 (measured .772)
 
 
-def gain(a, k):
-    o = a.copy(); o[..., :3] *= k; return o
+def gain(a, k, alpha=1.0):
+    o = a.copy(); o[..., :3] *= k; o[..., 3] *= alpha; return o
+
+
+# The cloud-cover meter (CloudCoverMeter: a cell is covered once the cloud's opacity, art alpha x draw alpha, reaches .1) holds the old art's reach:
+# the old banks' alpha peaked at .31 (lifted by the ceiling's x6 thickening to .89), the wisps' at .25, the mist's at .19, the pollen's at .19; the
+# soft paintings peak at .88 / .78 / .39 / .78, so their alpha is scaled to keep the reach (CI: 10 s ceiling cover .104 > .10, a wisp parked over the
+# lane 3.7 s > 2.5 s). The colour stays as painted.
+ALPHA = dict(bank=.5, rain=.33, mist=.45, pollen=.6)
 
 
 def wx(name, i): return load(f'{OUT}/bd_verdant_wx_{name}/r1_{i}.png')
@@ -150,11 +157,11 @@ def weather():
     js = json.load(open(f'{D}/weather.json')); sheet = load(f'{D}/weather.png'); H = sheet.shape[0]
     cells = {}
     for i in range(4):
-        cells[f'cloud_bank_{i:02d}'] = gain(wx('bank', i), GAIN_BANK)
-        cells[f'cloud_wisp_{i:02d}'] = gain(wx('rain', i), GAIN)
-    for i in range(3): cells[f'mist_{i:02d}'] = gain(wx('mist', i), GAIN)
-    cells['pollen_00'] = wx('pollen', 0); cells['pollen_01'] = wx('pollen', 1)
-    cells['spore_00'] = wx('pollen', 3)
+        cells[f'cloud_bank_{i:02d}'] = gain(wx('bank', i), GAIN_BANK, ALPHA['bank'])
+        cells[f'cloud_wisp_{i:02d}'] = gain(wx('rain', i), GAIN, ALPHA['rain'])
+    for i in range(3): cells[f'mist_{i:02d}'] = gain(wx('mist', i), GAIN, ALPHA['mist'])
+    cells['pollen_00'] = gain(wx('pollen', 0), 1.0, ALPHA['pollen']); cells['pollen_01'] = gain(wx('pollen', 1), 1.0, ALPHA['pollen'])
+    cells['spore_00'] = gain(wx('pollen', 3), 1.0, ALPHA['pollen'])
     for s in js['sprites']:
         if s['n'] not in cells: continue
         c = box_premul(cells[s['n']], s['w'], s['h']); y = H - s['y'] - s['h']

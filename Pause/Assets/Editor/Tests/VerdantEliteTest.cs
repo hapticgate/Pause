@@ -1231,7 +1231,8 @@ public static class VerdantEliteTest
         {
             int before = Count(x.Item2), spawned = d.SitesSpawned;
             bool ok = false;
-            for (int i = 0; i < 60 && !ok; i++) { ok = d.BringHome(x.Item1); if (!ok) for (int k = 0; k < 30; k++) wb.Step(Dt); }
+            // (at the .49 altitude the ground creeps by half as fast: a stretch of river the pad cannot stand on, or the three sites already out, stays twice as long)
+            for (int i = 0; i < 160 && !ok; i++) { ok = d.BringHome(x.Item1); if (!ok) for (int k = 0; k < 30; k++) wb.Step(Dt); }
             Check("BringHome(" + x.Item1 + "): a " + x.Item1 + " is in view or on its way (" + before + " -> " + Count(x.Item2) + ", " + (d.SitesSpawned - spawned) + " spawned)", ok && Count(x.Item2) >= 1);
             int again = d.SitesSpawned;
             Check("... asked again it spawns no second one", d.BringHome(x.Item1) && d.SitesSpawned == again);
