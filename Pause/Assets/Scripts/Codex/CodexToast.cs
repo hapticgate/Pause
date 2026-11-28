@@ -19,7 +19,7 @@ using UnityEngine.UI;
 // itself off when idle. Queues a few names if several arrive at once.
 public class CodexToast : MonoBehaviour
 {
-    public const float Width = 480f, Height = 52f;
+    public const float Width = 480f, Height = 56f;
     public const float TopMargin = 236f;   // outside a run: clears the HUD stat panel (top-left)
     public const float InDuration = .2f, HoldDuration = 2f, OutDuration = .3f;   // 2.5 s (was 2.8)
 
@@ -32,6 +32,8 @@ public class CodexToast : MonoBehaviour
     public const float PeakAlpha = .9f;       // the whole strip, at rest: the play area shows through
     public const float PlateAlpha = .6f;      // its plate on top of that
     const int QueueSize = 4;
+    // The smallest type on the toast, in canvas units: the canvas's own text floor (CodexUi.TextUnits).
+    public static readonly int MinType = Mathf.CeilToInt(CodexUi.TextUnits);
 
     static CodexToast instance;
 
@@ -124,20 +126,20 @@ public class CodexToast : MonoBehaviour
         irt.sizeDelta = new Vector2(iconSize, iconSize);
 
         float left = pad + iconSize + gap;
-        heading = CodexUi.NewText("Heading", box, font, EntryHeading, 15, CodexUi.Accent, TextAnchor.MiddleLeft, true);
-        heading.verticalOverflow = VerticalWrapMode.Truncate;
-        heading.resizeTextForBestFit = true;
-        heading.resizeTextMinSize = 13;
-        heading.resizeTextMaxSize = 15;
+        // Both lines stay at or over the canvas's TextUnits (UiScaleFloor holds those units at >= 7 dp on any phone): a
+        // best fit that shrank under it came to 6.7 dp at 480x854. The heading is one fixed-size line; the name may shrink
+        // to the floor and no further.
+        heading = CodexUi.NewText("Heading", box, font, EntryHeading, MinType, CodexUi.Accent, TextAnchor.MiddleLeft);
+        heading.resizeTextForBestFit = false;
         CodexUi.AddOutline(heading.gameObject, CodexUi.Ink, 1f);
-        Span(heading.rectTransform, 1f, left, padRight, -25f, -6f);
+        Span(heading.rectTransform, 1f, left, padRight, -25f, -4f);
         nameText = CodexUi.NewText("Name", box, font, "", 20, CodexUi.Title, TextAnchor.MiddleLeft, true);
         nameText.verticalOverflow = VerticalWrapMode.Truncate;
         nameText.resizeTextForBestFit = true;
-        nameText.resizeTextMinSize = 14;
+        nameText.resizeTextMinSize = MinType;
         nameText.resizeTextMaxSize = 20;
         CodexUi.AddOutline(nameText.gameObject, CodexUi.Ink, 1.5f);
-        Span(nameText.rectTransform, 0f, left, padRight, 4f, 27f);
+        Span(nameText.rectTransform, 0f, left, padRight, 3f, 31f);
     }
 
     // A row across the box from `left` to `right` of its sides, `y0`..`y1` from its bottom (anchorY 0) or top (1).

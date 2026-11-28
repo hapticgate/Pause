@@ -154,6 +154,14 @@ public static class CodexToastStripTest
 
             Passthrough(toast);
 
+            // type never under the canvas's text floor (>= 7 dp by UiScaleFloor): 6.7 dp at 480x854 once
+            var headingText = box.Find("Heading").GetComponent<Text>();
+            var nameLine = box.Find("Name").GetComponent<Text>();
+            Check("the heading is a fixed line at the text floor (" + headingText.fontSize + " >= " + CodexUi.TextUnits + ", best fit " + headingText.resizeTextForBestFit + ")",
+                  headingText.fontSize >= CodexUi.TextUnits && (!headingText.resizeTextForBestFit || headingText.resizeTextMinSize >= CodexUi.TextUnits));
+            Check("the name never shrinks under the text floor (min " + nameLine.resizeTextMinSize + ")",
+                  !nameLine.resizeTextForBestFit || nameLine.resizeTextMinSize >= CodexUi.TextUnits);
+
             // a finger on the strip: the UI raycast rules see nothing of it ...
             var corners = new Vector3[4];
             box.GetWorldCorners(corners);
