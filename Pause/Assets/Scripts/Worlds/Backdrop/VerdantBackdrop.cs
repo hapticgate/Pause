@@ -54,6 +54,9 @@ public static class VerdantTuning
     public const float PieceScale = GroundZoom * PieceFit;
     public const float GroundRate = .024f * GroundZoom;               // the mid tile's (and everything pinned to it) parallax rate
     // where a new piece is looked for: a band SpawnBand tall starting SpawnAbove over the top of the view
+    // where on the tile (a share of its height) each layout's flight BEGINS: the opening view is the stretch of the baked ground with the fewest props
+    // under it (VerdantBaked discs), so the first seconds show the calm canopy and the pickups / shots of the opening read on plain ground
+    public static readonly float[] StartV = { 0f, .953f, .507f, .84f, .472f };   // index = variant (0 none)
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
 
     // ---- ground pieces (the wildfires: the only round-1 pieces kept besides the sites) -------------------------------------------
@@ -196,6 +199,7 @@ public partial class VerdantDirector : PlanetDirector
         VerdantTuning.LightBoostNow = night ? VerdantTuning.NightLightBoost : 1f;
         ambient = new AmbientEmitters(set, VerdantAmbientCatalog.Table) { Wind = VerdantTuning.Wind };
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Verdant", set.Variant), 96);
+        if (planner.Tile != null) planner.Tile.travel = VerdantTuning.StartV[Mathf.Clamp(set.Variant, 0, VerdantTuning.StartV.Length - 1)] * planner.Tile.TileHeight;
 
         siteClosed = Sprites(siteArt, VerdantTuning.SiteClosed);
         dockTints = DockGrade.Tints("Verdant", set.Variant, VerdantTuning.SiteClosed);
