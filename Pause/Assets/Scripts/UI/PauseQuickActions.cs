@@ -44,7 +44,7 @@ public class PauseQuickActions : MonoBehaviour
 
     // The pair sits in one slot at the band's right end that mirrors the score
     // board (same top edge and height): home left of replay, each a ButtonSize
-    // tap square, the thin hollow glyphs drawn straight over the backdrop (no
+    // tap square, the pixel-art glyphs drawn straight over the backdrop (no
     // frame or backing). The slot's width hugs the pair plus PanelPad each side.
     public const float PanelPad = 5f;
     public const float PanelWidthUnits = 2f * ButtonSize + ButtonGap + 2f * PanelPad;
@@ -268,7 +268,7 @@ public class PauseQuickActions : MonoBehaviour
         SetGlyph(leaveClone, HudSkin.HomeGlyph(skinWorld), HudSkin.HudHome(skinWorld), skinWorld, 0f);
     }
 
-    // tapSprite stays on the (invisible) tap square; the Glyph child draws the thin hollow art.
+    // tapSprite stays on the (invisible) tap square; the Glyph child draws the pixel art.
     static void SetGlyph(GameObject go, Sprite tapSprite, Sprite drawn, int world, float drop)
     {
         if (go == null || tapSprite == null) return;
@@ -295,7 +295,7 @@ public class PauseQuickActions : MonoBehaviour
         else if (outline != null) outline.enabled = false;
     }
 
-    // The drawn glyphs are outline-only and tinted per world.
+    // The drawn glyphs are full-colour pixel art, drawn untinted (HudSkin.IconTint is white).
     public const float GlyphAlpha = 1f;
 
     // The visible glyph is a child drawn at GlyphScale of the tap square,
@@ -304,10 +304,10 @@ public class PauseQuickActions : MonoBehaviour
     public const float GlyphScale = .8f;
     const string GlyphName = "Glyph";
 
-    // The two sprites have different art bounds on their 256 px tiles: the house's drawn bottom is row 230,
-    // the replay arrow's 214. The replay glyph is drawn this many canvas units lower so the two drawn
+    // The two sprites have different art bounds on their 256 px tiles: the hangar's drawn bottom is row 236,
+    // the orbit ring's 232. The replay glyph is drawn this many canvas units lower so the two drawn
     // bottoms share one baseline (side by side).
-    public const int HomeArtBottomRow = 230, ReplayArtBottomRow = 214, GlyphTile = 256;
+    public const int HomeArtBottomRow = 236, ReplayArtBottomRow = 232, GlyphTile = 256;
     public const float ReplayGlyphDrop = (HomeArtBottomRow - ReplayArtBottomRow) / (float)GlyphTile * ButtonSize * GlyphScale;
 
     static Image GlyphImage(GameObject go)

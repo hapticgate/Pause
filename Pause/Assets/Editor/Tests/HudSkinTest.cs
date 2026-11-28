@@ -54,7 +54,7 @@ public static class HudSkinTest
         return fails;
     }
 
-    // One shared white hud_home / hud_replay pair for every world, tinted per world in code;
+    // One shared full-colour pixel-art hud_home / hud_replay pair for every world, drawn untinted;
     // no per-world copies are left behind.
     static void SharedIcons()
     {
@@ -71,12 +71,8 @@ public static class HudSkinTest
             string name = WorldManager.Worlds[w].displayName;
             foreach (string leaf in new[] { "hud_home", "hud_replay" })
                 Check(name + ": no per-world " + leaf + " copy", Resources.Load<Sprite>("HudSkins/" + name + "/" + leaf) == null);
-            var tint = HudSkin.IconTint(w);
-            Check(name + ": has an opaque icon tint", tint.a > .99f);
-            float l = .2126f * Mathf.GammaToLinearSpace(tint.r) + .7152f * Mathf.GammaToLinearSpace(tint.g) + .0722f * Mathf.GammaToLinearSpace(tint.b);
-            // Frost and Verdant wear a neon colour (HudButtonsTest measures it against their backdrops); every other world a light one
-            bool neon = w == 1 || w == 2;
-            Check(name + ": icon tint " + (neon ? "neon" : "light") + " for its backdrop (luma " + l.ToString("0.00") + ")", neon ? l > .45f : l > .6f);
+            // full-colour pixel art: drawn untinted in every world (HudButtonsTest checks the art itself)
+            Check(name + ": icon drawn untinted (white, opaque)", HudSkin.IconTint(w) == Color.white);
         }
     }
 
@@ -104,7 +100,10 @@ public static class HudSkinTest
         if (original) return;   // Space's glyphs are the original art, imported as they always were
         Check(world + ": " + path + " max size <= 1024", importer.maxTextureSize <= 1024);
         bool dp = path.EndsWith("dp_panel");
-        var want = dp ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
+        bool glyph = path == HudSkin.SharedHomePath || path == HudSkin.SharedReplayPath;
+        // the quick-action glyphs are hard pixel art: point-filtered and uncompressed (ASTC blocks smear the 4x pixels)
+        var want = glyph ? TextureImporterFormat.RGBA32 : dp ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
+        if (glyph) Check(world + ": " + path + " is point-filtered and uncompressed", importer.filterMode == FilterMode.Point && importer.textureCompression == TextureImporterCompression.Uncompressed);
         foreach (string platform in new[] { "Android", "iOS" })
         {
             var ps = importer.GetPlatformTextureSettings(platform);

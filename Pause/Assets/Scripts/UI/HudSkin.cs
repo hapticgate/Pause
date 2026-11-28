@@ -11,9 +11,10 @@ using UnityEngine;
 //                    left/right and 60 px top/bottom, 200 ppu; the dark backing
 //                    fill is 70% opaque (Tools/hud_art_pass.py); drawn 351 x 131
 //                    plus the per-world BoardOuts growth, outside the layout rect
-//   (HudSkins/hud_home and hud_replay, one shared white pair for every world:
-//   256 px outline-only glyphs for the quick actions, drawn by Tools/hud_icons.py
-//   and tinted per world with IconTint / IconHalo)
+//   (HudSkins/hud_home and hud_replay, one shared pair for every world: full-colour
+//   PixelLab pixel art, a hangar-bay mouth and a lime orbit ring round a small moon,
+//   64 px masters in HudSkins/src~ drawn 4x nearest on the 256 px tile, point-filtered,
+//   shown untinted with no halo)
 //   dp_panel         600x900 px, the FLIGHT COMPLETE panel, border 100 px
 //   qa_home_glyph / qa_replay_glyph   the solid glyphs the death panel's buttons use
 // The growth along the top and bottom edges is drawn at its real size (not
@@ -86,48 +87,19 @@ public static class HudSkin
     public static float BoardTextExtraLeft(int world) { return TextExtraLeft[Mathf.Clamp(world, 0, TextExtraLeft.Length - 1)]; }
 
     public static string FramePath(int world) { return Dir(world) + "hud_board"; }
-    // The in-run quick-action glyphs are shared by every world (white; tinted by IconTint).
+    // The in-run quick-action glyphs are shared by every world (full-colour pixel art, drawn untinted).
     public const string SharedHomePath = "HudSkins/hud_home";
     public const string SharedReplayPath = "HudSkins/hud_replay";
     public static string HudHomePath(int world) { return SharedHomePath; }
     public static string HudReplayPath(int world) { return SharedReplayPath; }
 
-    // Per-world glyph colour. Frost and Verdant (brighter, cloud-shadowed backdrops) wear a neon colour with a dark halo; the rest are picked from each backdrop's measured brightness
-    // (Tools/hud_icons.py; HudVetCapture renders): the other worlds' mid/dark backdrops get a light tint.
-    // Order = world index (Space, Frost, Verdant, Ember, Tide, Storm, Desert).
-    // The neon glyph colours of the two worlds whose backdrops swallowed a dark tint, and the dark soft shadow that hugs
-    // their strokes (UI Outline, no ring / disc) so the neon separates from bright cloud and from dark shadowed patches alike.
-    public static readonly Color32 FrostNeon = new Color32(200, 255, 30, 255);
-    public static readonly Color32 VerdantNeon = new Color32(255, 236, 0, 255);
-    public static readonly Color32 NeonHalo = new Color32(2, 8, 22, 235);
-    public const float DefaultHaloDistance = 1.5f, NeonHaloDistance = 2f;
-
-    static readonly Color[] IconTints =
-    {
-        new Color32(190, 240, 255, 255),   // Space
-        FrostNeon,                         // Frost: neon lime (the dark navy vanished into Frost's dark cloud gaps, ~1:1)
-        VerdantNeon,                       // Verdant: neon yellow (forest green vanished into the jungle)
-        new Color32(255, 232, 196, 255),   // Ember
-        new Color32(255, 255, 255, 255),   // Tide
-        new Color32(228, 232, 255, 255),   // Storm
-        new Color32(255, 238, 176, 255),   // Desert
-    };
-    // A soft under-halo (UI Outline) where the tinted line alone can't hold 3:1 against the backdrop's brightest
-    // or darkest patches; alpha 0 = none. The halo is the opposite brightness of the tint.
-    static readonly Color[] IconHalos =
-    {
-        new Color32(0, 0, 0, 0),           // Space
-        NeonHalo,                          // Frost
-        NeonHalo,                          // Verdant
-        new Color32(0, 0, 0, 0),           // Ember
-        new Color32(6, 28, 30, 150),       // Tide
-        new Color32(0, 0, 0, 0),           // Storm
-        new Color32(0, 0, 0, 0),           // Desert
-    };
-    public static Color IconTint(int world) { return IconTints[Mathf.Clamp(world, 0, IconTints.Length - 1)]; }
-    // Reach of the halo's shadow, canvas units.
-    public static float IconHaloDistance(int world) { return world == 1 || world == 2 ? NeonHaloDistance : DefaultHaloDistance; }
-    public static Color IconHalo(int world) { return IconHalos[Mathf.Clamp(world, 0, IconHalos.Length - 1)]; }
+    // The quick-action glyphs carry their own colours and dark pixel keyline (full-colour pixel art), so every world
+    // draws them untinted (white) with no halo. PauseQuickActions keeps the halo path for a world that ever needs one.
+    public const float DefaultHaloDistance = 1.5f;
+    public static Color IconTint(int world) { return Color.white; }
+    // Reach of the halo's shadow, canvas units (unused while IconHalo is clear).
+    public static float IconHaloDistance(int world) { return DefaultHaloDistance; }
+    public static Color IconHalo(int world) { return new Color(0f, 0f, 0f, 0f); }
     public static string DeathPanelPath(int world) { return Dir(world) + "dp_panel"; }
     public static string HomeGlyphPath(int world) { var f = Folder(world); return f == null ? SpaceHomeGlyph : f + "qa_home_glyph"; }
     public static string ReplayGlyphPath(int world) { var f = Folder(world); return f == null ? SpaceReplayGlyph : f + "qa_replay_glyph"; }
