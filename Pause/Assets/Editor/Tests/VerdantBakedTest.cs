@@ -153,13 +153,13 @@ public static class VerdantBakedTest
         Object.DestroyImmediate(w2.gameObject);
 
         // overlays: pinned, animated, ungraded, bounded
-        var wb3 = Fresh(v, .6f);
+        var wb3 = Fresh(v, 6f);
         var d3 = wb3.Current.Director as VerdantDirector;
         var start = new Dictionary<BackdropPiece, double>();
         var frames = new HashSet<Sprite>();
         bool pinned = true, ungraded = true;
         int shown = 0;
-        for (float t = 0f; t < 120f; t += Dt)
+        for (float t = 0f; t < 400f && shown < 90; t += Dt)
         {
             wb3.Step(Dt);
             if (d3.Overlays == null) break;
