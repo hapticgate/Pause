@@ -1492,8 +1492,11 @@ public class IcicleBarrageAttack : ArmourShatterAttack
         glyphs = new EliteMarks(ship, (MaxLanes + 1) * Glyphs, art ? FrostIcicleArt.Glyph : EliteFxArt.Icicle, art);
         if (art)
         {
+            // (an attack mark like the lane glyphs: under a "Marks" node, drawn over the rails -- EliteFightZoneTest's hull-under-rails rule skips marks)
+            var marks = new GameObject("Marks").transform;
+            marks.SetParent(ship.transform, false);
             var go = new GameObject("IcicleForming");
-            go.transform.SetParent(ship.transform, false);
+            go.transform.SetParent(marks, false);
             forming = go.AddComponent<SpriteRenderer>();
             forming.sortingOrder = EliteMarks.Order + 1;
             forming.enabled = false;
