@@ -35,10 +35,12 @@ public static class HudSkinTest
                 var sprite = Resources.Load<Sprite>(path);
                 Check(name + ": " + path + " loads", sprite != null);
                 if (sprite == null) continue;
-                bool glyph = path.EndsWith("glyph");
-                bool own = w > 0 || !path.EndsWith("glyph");
+                bool glyph = path == HudSkin.HomeGlyphPath(w) || path == HudSkin.ReplayGlyphPath(w);
+                bool own = !glyph;   // the panel glyphs are the one shared pixel-art pair in every world
                 if (own)
                     Check(name + ": " + path + " is the world's own art", path.StartsWith("HudSkins/" + name + "/"));
+                else
+                    Check(name + ": " + path + " is the shared pixel-art glyph", path == HudSkin.SharedHomePath || path == HudSkin.SharedReplayPath);
                 if (glyph) Check(name + ": " + path + " is square", Mathf.Approximately(sprite.rect.width, sprite.rect.height));
                 CheckImport(name, path, sprite, !own);
             }

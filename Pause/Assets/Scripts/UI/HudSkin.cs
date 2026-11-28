@@ -2,11 +2,12 @@ using UnityEngine;
 
 // The in-run read-outs' per-world skins: the score board and the FLIGHT
 // COMPLETE panel wear their world's frame, and the home / replay quick actions
-// are thin hollow glyphs floating over the backdrop (no panel behind them);
+// are pixel-art glyphs floating over the backdrop (no panel behind them);
 // they swap when the run enters the next world.
 //
-// Space's death-panel glyphs are the original QuickActions ones; every world has
-// a folder, Resources/HudSkins/<WorldTheme.displayName>/, holding:
+// Every world's quick actions and death / tutorial panel buttons wear the one shared
+// pixel-art glyph pair below; every world has a folder,
+// Resources/HudSkins/<WorldTheme.displayName>/, holding:
 //   hud_board        702x310 px, the score board's frame: sliced, border 50 px
 //                    left/right and 60 px top/bottom, 200 ppu; the dark backing
 //                    fill is 70% opaque (Tools/hud_art_pass.py); drawn 351 x 131
@@ -16,13 +17,12 @@ using UnityEngine;
 //   64 px masters in HudSkins/src~ drawn 4x nearest on the 256 px tile, point-filtered,
 //   shown untinted with no halo)
 //   dp_panel         600x900 px, the FLIGHT COMPLETE panel, border 100 px
-//   qa_home_glyph / qa_replay_glyph   the solid glyphs the death panel's buttons use
 // The growth along the top and bottom edges is drawn at its real size (not
 // stretched), so each row's edge keeps an irregular rhythm.
 public static class HudSkin
 {
     // Space's frames are skinned too (HudSkins/Space); the originals are the
-    // fallback, and Space's glyphs stay the original QuickActions ones.
+    // fallback. The QuickActions *_glyph files carry the shared pixel-art pair too (the glyphs' fallback).
     public const string SpaceFrame = "Hud/hud_panel";
     public const string SpaceDeathPanel = "DeathPanel/dp_panel";
     public const string SpaceHomeGlyph = PauseQuickActions.HomeIconPath + "_glyph";
@@ -101,8 +101,10 @@ public static class HudSkin
     public static float IconHaloDistance(int world) { return DefaultHaloDistance; }
     public static Color IconHalo(int world) { return new Color(0f, 0f, 0f, 0f); }
     public static string DeathPanelPath(int world) { return Dir(world) + "dp_panel"; }
-    public static string HomeGlyphPath(int world) { var f = Folder(world); return f == null ? SpaceHomeGlyph : f + "qa_home_glyph"; }
-    public static string ReplayGlyphPath(int world) { var f = Folder(world); return f == null ? SpaceReplayGlyph : f + "qa_replay_glyph"; }
+    // The death panel's / tutorial panel's glyphs are the same shared pixel-art pair in every world (no per-world qa_ copies);
+    // Space's QuickActions *_glyph files hold the same art as the fallback.
+    public static string HomeGlyphPath(int world) { return SharedHomePath; }
+    public static string ReplayGlyphPath(int world) { return SharedReplayPath; }
 
     // A world's sprite, falling back to Space's when a file is missing.
     public static Sprite Load(string path, string spacePath)

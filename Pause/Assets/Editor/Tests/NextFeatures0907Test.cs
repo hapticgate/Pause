@@ -215,13 +215,13 @@ public static class NextFeatures0907Test
         }
         Check("replay clone is anchored top-right", replay.GetComponent<RectTransform>().anchorMin == new Vector2(1f, 1f));
 
-        // Icons: matched square SVG-sourced sprites, never stretched.
-        foreach (var (action, path) in new[] { (replay, HudSkin.SpaceReplayGlyph), (leave, HudSkin.SpaceHomeGlyph) })
+        // Icons: the shared square pixel-art sprites, never stretched.
+        foreach (var (action, path) in new[] { (replay, HudSkin.SharedReplayPath), (leave, HudSkin.SharedHomePath) })
         {
             var img = action.GetComponent<UnityEngine.UI.Image>();
             var expected = Resources.Load<Sprite>(path);
             Check(action.name + " icon sprite loads from Resources", expected != null);
-            Check(action.name + " uses the SVG-sourced icon", img != null && expected != null && img.sprite == expected);
+            Check(action.name + " uses the shared pixel-art icon", img != null && expected != null && img.sprite == expected);
             Check(action.name + " preserves aspect", img != null && img.preserveAspect);
             var size = action.GetComponent<RectTransform>().sizeDelta;
             Check(action.name + " is a square tap target of ButtonSize", size == new Vector2(PauseQuickActions.ButtonSize, PauseQuickActions.ButtonSize));

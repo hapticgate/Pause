@@ -29,6 +29,7 @@ public static class HudButtonsTest
         Designs();
         Baseline();
         FullColour();
+        EveryWorld();
         Layout();
         WorldFrames();
         Debug.Log("[HBT] failures: " + fails);
@@ -117,6 +118,41 @@ public static class HudButtonsTest
         string src = File.ReadAllText("Assets/Scripts/UI/PauseQuickActions.cs");
         Check("PauseQuickActions adds only the Outline halo to the glyph (no backing disc / ring)", CountOf(src, "AddComponent<") == 2 && src.Contains("AddComponent<Outline>()"));
         Check("glyph child is a single Image (typeof(RectTransform), typeof(Image))", src.Contains("new GameObject(GlyphName, typeof(RectTransform), typeof(Image))"));
+    }
+
+    // Every world resolves the quick actions AND the death / tutorial panel buttons to the one shared pixel-art pair,
+    // and the Space fallback glyphs (QuickActions/*_glyph, the tutorial's HOME) hold byte-identical art.
+    static string Md5(string path)
+    {
+        if (!File.Exists(path)) return "missing";
+        using (var md5 = System.Security.Cryptography.MD5.Create())
+            return System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
+    }
+
+    static void EveryWorld()
+    {
+        Sprite home = Resources.Load<Sprite>(HudSkin.SharedHomePath), replay = Resources.Load<Sprite>(HudSkin.SharedReplayPath);
+        Check("shared pixel-art pair loads", home != null && replay != null);
+        for (int w = 0; w < HudSkin.WorldCount; w++)
+        {
+            string name = WorldManager.Worlds[w].displayName;
+            Check(name + ": quick-action home is the new art", HudSkin.HudHome(w) == home);
+            Check(name + ": quick-action replay is the new art", HudSkin.HudReplay(w) == replay);
+            Check(name + ": death-panel MENU glyph is the new art", HudSkin.HomeGlyph(w) == home);
+            Check(name + ": death-panel REPLAY glyph is the new art", HudSkin.ReplayGlyph(w) == replay);
+            Check(name + ": no per-world qa_ glyph copies left", Resources.Load<Sprite>("HudSkins/" + name + "/qa_home_glyph") == null && Resources.Load<Sprite>("HudSkins/" + name + "/qa_replay_glyph") == null);
+        }
+        string root = "Assets/Art/Resources/";
+        Check("Space fallback home glyph (and the tutorial's HOME) is the new art", Md5(root + PauseQuickActions.HomeIconPath + "_glyph.png") == Md5(root + HudSkin.SharedHomePath + ".png"));
+        Check("Space fallback replay glyph is the new art", Md5(root + PauseQuickActions.ReplayIconPath + "_glyph.png") == Md5(root + HudSkin.SharedReplayPath + ".png"));
+        foreach (string path in new[] { PauseQuickActions.HomeIconPath + "_glyph", PauseQuickActions.ReplayIconPath + "_glyph", HudSkin.SharedHomePath, HudSkin.SharedReplayPath })
+        {
+            var imp = UnityEditor.AssetImporter.GetAtPath(root + path + ".png") as UnityEditor.TextureImporter;
+            bool ok = imp != null && imp.filterMode == FilterMode.Point && !imp.mipmapEnabled && imp.textureCompression == UnityEditor.TextureImporterCompression.Uncompressed;
+            foreach (string platform in new[] { "Android", "iOS" })
+                if (imp != null) { var ps = imp.GetPlatformTextureSettings(platform); ok &= ps.overridden && ps.format == UnityEditor.TextureImporterFormat.RGBA32; }
+            Check(path + " imports point-filtered, mip-free, uncompressed (RGBA32 on mobile)", ok);
+        }
     }
 
     static int CountOf(string s, string what)
