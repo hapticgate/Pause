@@ -651,9 +651,10 @@ public partial class StormDirector : PlanetDirector
         FlashLevel = level;
     }
 
-    // A lightning-rod platform (the RODS ground prop) on screen where a strike would read.
+    // A lightning-rod platform (the RODS ground prop, or the one painted into a baked layout: StormBaked) on screen where a strike would read.
     BackdropPiece FindMast()
     {
+        if (baked) return BakedMast();
         if (Props == null) return null;
         foreach (var p in Props.items)
         {

@@ -1,0 +1,216 @@
+{
+ "world": "storm",
+ "layout": 2,
+ "S": 1.1812500000000001,
+ "tile": "baked/storm_v2/tile.png -> Storm/Backdrop3/v2/mid.png",
+ "overlays": [
+  {
+   "site": "platform",
+   "kind": "refinery",
+   "var": 1,
+   "ground_index": 0,
+   "site_texel": [
+    510,
+    1883
+   ],
+   "strip": "baked/storm_v2/ov_platform_0.png",
+   "frames": 8,
+   "frame_px": [
+    148,
+    148
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[0]",
+   "draw": true,
+   "anim_px_per_frame": 239,
+   "frame_topleft_screen_px": [
+    528.4,
+    2150.3
+   ]
+  },
+  {
+   "site": "platform",
+   "kind": "rods",
+   "var": 1,
+   "ground_index": 7,
+   "site_texel": [
+    630,
+    1893
+   ],
+   "strip": "baked/storm_v2/ov_platform_1.png",
+   "frames": 8,
+   "frame_px": [
+    131,
+    131
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[7]",
+   "draw": true,
+   "anim_px_per_frame": 406,
+   "frame_topleft_screen_px": [
+    678.7,
+    2170.6
+   ]
+  },
+  {
+   "site": "gunship",
+   "kind": "gunship",
+   "var": 1,
+   "ground_index": 5,
+   "site_texel": [
+    658,
+    112
+   ],
+   "strip": "baked/storm_v2/ov_gunship_0.png",
+   "frames": 8,
+   "frame_px": [
+    287,
+    287
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[5]",
+   "draw": true,
+   "anim_px_per_frame": 3073,
+   "frame_topleft_screen_px": [
+    633.8,
+    -11.2
+   ]
+  },
+  {
+   "site": "mooring",
+   "kind": "tug",
+   "var": 1,
+   "ground_index": 6,
+   "site_texel": [
+    85,
+    637
+   ],
+   "strip": "baked/storm_v2/ov_mooring_0.png",
+   "frames": 8,
+   "frame_px": [
+    239,
+    239
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[6]",
+   "draw": true,
+   "anim_px_per_frame": 991,
+   "frame_topleft_screen_px": [
+    -19.1,
+    633.0
+   ]
+  },
+  {
+   "site": "mooring",
+   "kind": "buoys",
+   "var": 1,
+   "ground_index": 8,
+   "site_texel": [
+    200,
+    637
+   ],
+   "strip": "baked/storm_v2/ov_mooring_1.png",
+   "frames": 8,
+   "frame_px": [
+    143,
+    143
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[8]",
+   "draw": true,
+   "anim_px_per_frame": 83,
+   "frame_topleft_screen_px": [
+    164.8,
+    681.0
+   ]
+  },
+  {
+   "site": "mast",
+   "kind": "mast",
+   "var": 1,
+   "ground_index": 1,
+   "site_texel": [
+    448,
+    3297
+   ],
+   "strip": "baked/storm_v2/ov_mast_0.png",
+   "frames": 8,
+   "frame_px": [
+    110,
+    110
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[1]",
+   "draw": true,
+   "anim_px_per_frame": 105,
+   "frame_topleft_screen_px": [
+    474.2,
+    3839.6
+   ]
+  },
+  {
+   "site": "skimmer",
+   "kind": "skimmer",
+   "var": 1,
+   "ground_index": 9,
+   "site_texel": [
+    503,
+    1162
+   ],
+   "strip": "baked/storm_v2/ov_skimmer_0.png",
+   "frames": 8,
+   "frame_px": [
+    153,
+    153
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[9]",
+   "draw": true,
+   "anim_px_per_frame": 88,
+   "frame_topleft_screen_px": [
+    517.7,
+    1296.1
+   ]
+  },
+  {
+   "site": "skimmer",
+   "kind": "buoys",
+   "var": 2,
+   "ground_index": 8,
+   "site_texel": [
+    628,
+    1167
+   ],
+   "strip": "baked/storm_v2/ov_skimmer_1.png",
+   "frames": 8,
+   "frame_px": [
+    143,
+    143
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[8]",
+   "draw": true,
+   "anim_px_per_frame": 80,
+   "frame_topleft_screen_px": [
+    670.3,
+    1307.0
+   ]
+  },
+  {
+   "site": "wreck",
+   "kind": "wreck",
+   "var": 1,
+   "ground_index": 2,
+   "site_texel": [
+    651,
+    2415
+   ],
+   "strip": "baked/storm_v2/ov_wreck_0.png",
+   "frames": 8,
+   "frame_px": [
+    153,
+    153
+   ],
+   "frame_ms": "StormPropsTuning.GroundMs[2]",
+   "draw": true,
+   "anim_px_per_frame": 32,
+   "frame_topleft_screen_px": [
+    692.5,
+    2776.2
+   ]
+  }
+ ],
+ "units": "site_texel = tile texels (896x4096, wraps both ways); screen px from the tile top-left"
+}

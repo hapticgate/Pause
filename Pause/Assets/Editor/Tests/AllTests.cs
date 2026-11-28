@@ -443,6 +443,7 @@ public static class AllTests
         ("TideBakedTest", TideBakedTest.Execute),
         ("StormBackdropTest", StormBackdropTest.Execute),
         ("StormPropsTest", StormPropsTest.Execute),
+        ("StormBakedTest", StormBakedTest.Execute),
         ("StormLifeTest", StormLifeTest.Execute),
         ("DesertBackdropTest", DesertBackdropTest.Execute),
         ("DesertPropsTest", DesertPropsTest.Execute),

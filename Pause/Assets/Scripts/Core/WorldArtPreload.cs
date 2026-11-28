@@ -314,7 +314,8 @@ public static class WorldArtPreload
     public static string[] VariantAtlasesOf(string world)
     {
         return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
-               world == "Tide" ? new[] { TideBaked.Atlas } : new string[0];   // (Tide: a baked layout's overlays, TideBaked; v3 has none)
+               world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3 has none)
+               world == "Storm" ? new[] { StormBaked.Atlas } : new string[0];   // (Storm: its baked sites' overlays, StormBaked)
     }
 
     public static void QueuePlanetfall(PlanetfallDef def, bool staticPlanet = false)

@@ -19,6 +19,10 @@ using UnityEngine;
 //   USER RULE (2026-11-28): "I don't want things flying around if the player cannot shoot them down; it has to be trapped or
 //          something somewhere." No vehicle moves on its own: the moored / tethered ones only bob and sway on their lines
 //          (Bob*, Sway*), the wrecks are stuck; only the creatures (jellies, manta rays) drift, slowly.
+//   BAKED  (placement r1, StormBaked.cs, 2026-11-28 user-approved): a layout with its six designed sites painted into its ground (its
+//          v<n>/overlays.json exists; all four do) deals no refinery, mast, wreck, gunship, tug, rods, buoys or skimmer: the tile holds
+//          them, only their animated pixels are live overlays. The vortex and the lightning cell are still dealt, at their old rate (an
+//          accent slot that rolls a painted kind stays empty), and never on a painted site (the planner's KeepOut).
 //   2026-11-28 approved additions (all 4 liveries each): ground -- a storm TUG moored by cable to its buoy (W|C), a lightning-ROD
 //          platform (O; tip lamps blink, an arc jumps once a second), a BUOY chain (W|C; lamps chase down it); aloft -- a school
 //          of manta RAYS (creatures: they flap and drift like the jellies).
@@ -214,6 +218,7 @@ public partial class StormDirector
         Grade(aloft, StormPropsTuning.AloftLayer);
         propGap = PRand(StormPropsTuning.GroundGapMin, StormPropsTuning.GroundGapMax);
         aloftGap = StormPropsTuning.AloftFirst;
+        BuildBaked();
     }
 
     static Sprite[][][] Strips(BackdropAtlas atlas, string[] kinds, int[] variants)
@@ -239,6 +244,7 @@ public partial class StormDirector
     {
         if (props == null || !planner.Ready) return;
         double t = planner.Travel;
+        if (RollsBaked()) return;                          // (a baked layout: this accent is a painted site)
         SpawnProp(-1, t + HalfH * .05f, t + HalfH * .6f);
     }
 
@@ -261,7 +267,32 @@ public partial class StormDirector
     bool Pickable(int kind, bool ground)
     {
         if (!ground) return HasAloftArt(kind);
-        return HasGroundArt(kind) && (kind != StormPropsTuning.Vortex || !VortexInView());
+        return HasGroundArt(kind) && (!baked || StormBaked.Live(kind)) && (kind != StormPropsTuning.Vortex || !VortexInView());
+    }
+
+    // A baked layout keeps the live kinds' old rate: the accent slot rolls over every ground kind as before, and a painted kind's roll
+    // leaves it empty (true). Always false on a layout that deals its ground props.
+    bool RollsBaked()
+    {
+        if (!baked) return false;
+        int vset = Mathf.Clamp(set.Variant, 0, StormPropsTuning.GroundWeights.Length - 1);
+        var w = StormPropsTuning.GroundWeights[vset];
+        int total = 0;
+        for (int i = 0; i < w.Length; i++) if (i != lastGroundKind && HasGroundArt(i)) total += w[i];
+        if (total <= 0) return false;
+        int r = propRng.Next(total);
+        for (int i = 0; i < w.Length; i++)
+        {
+            if (i == lastGroundKind || !HasGroundArt(i)) continue;
+            r -= w[i];
+            if (r < 0)
+            {
+                if (StormBaked.Live(i)) return false;
+                lastGroundKind = i;
+                return true;
+            }
+        }
+        return false;
     }
 
     bool VortexInView()
@@ -275,6 +306,7 @@ public partial class StormDirector
     public bool SpawnProp(int kind, double lo, double hi, int variant = -1, int tries = StormPropsTuning.Tries)
     {
         if (props == null || !planner.Ready) return false;
+        if (baked && kind >= 0 && !StormBaked.Live(kind)) return false;   // painted into this layout's ground (StormBaked)
         int vset = Mathf.Clamp(set.Variant, 0, StormPropsTuning.GroundWeights.Length - 1);
         int tried = -1;
         for (int k = 0; k < 3; k++)
@@ -388,11 +420,11 @@ public partial class StormDirector
         return prop ? h * StormPropsTuning.KeepK[p.kind] : h;
     }
 
-    // true when a box (centre x, y; half-extents hx, hy; screen units) touches no pinned piece but `except`
+    // true when a box (centre x, y; half-extents hx, hy; screen units) touches no pinned piece but `except` (nor a painted prop: StormBaked)
     public bool ClearOfPinned(float x, float y, float hx, float hy, BackdropPiece except = null)
     {
         return ClearIn(Ground, false, x, y, hx, hy, except) && ClearIn(Sites, false, x, y, hx, hy, except) &&
-               ClearIn(props, true, x, y, hx, hy, except) && ClearIn(cells, true, x, y, hx, hy, except);
+               ClearIn(props, true, x, y, hx, hy, except) && ClearIn(cells, true, x, y, hx, hy, except) && ClearOfBaked(x, y, hx, hy, except);
     }
 
     bool ClearIn(BackdropPool pool, bool prop, float x, float y, float hx, float hy, BackdropPiece except)
@@ -421,7 +453,8 @@ public partial class StormDirector
     public bool StretchClear(float x, float y, float h, float slide)
     {
         return StretchIn(Ground, false, x, y, h, slide) && StretchIn(Sites, false, x, y, h, slide) &&
-               StretchIn(props, true, x, y, h, slide) && StretchIn(cells, true, x, y, h, slide);
+               StretchIn(props, true, x, y, h, slide) && StretchIn(cells, true, x, y, h, slide) &&
+               ClearOfBaked(x, y - slide * .5f, h, h + slide * .5f);      // (the stretch y - slide - h .. y + h)
     }
 
     bool StretchIn(BackdropPool pool, bool prop, float x, float y, float h, float slide)
@@ -606,11 +639,12 @@ public partial class StormDirector
         if (planner.Ready && propTravel >= propGap)
         {
             double lo = planner.Travel + HalfH + StormTuning.SpawnAbove + StormPropsTuning.SpawnAhead, hi = lo + StormTuning.SpawnBand;
-            if (SpawnProp(-1, lo, hi)) { propTravel = 0f; propGap = PRand(StormPropsTuning.GroundGapMin, StormPropsTuning.GroundGapMax); }
+            if (RollsBaked() || SpawnProp(-1, lo, hi)) { propTravel = 0f; propGap = PRand(StormPropsTuning.GroundGapMin, StormPropsTuning.GroundGapMax); }
             else propGap = propTravel + StormTuning.SpawnRetry;
         }
         StepGroundProps(props, dt);
         StepGroundProps(cells, dt);
+        if (baked) StepBaked();
 
         // the gap runs only while the sky is empty: the next one comes AloftGapMin..Max of scroll after the last one left
         if (aloft.ActiveCount == 0) aloftTravel += set.Spec.Rate(StormPropsTuning.AloftLayer) * v * dt;

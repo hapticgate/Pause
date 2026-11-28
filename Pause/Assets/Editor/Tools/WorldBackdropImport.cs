@@ -103,7 +103,8 @@ public class WorldBackdropImport : AssetPostprocessor
     // lamps, windows, fire, the crater's glow -- packed frame by frame, ~1024 x 1400): drawn UNSCALED and UNGRADED (user rule: lamps stay
     // bright), so they stay UNCOMPRESSED (RGBA32: ASTC's 4x4 / 6x6 blocks smear a 1 - 3 px lamp into its transparent surround and dim it),
     // point-sampled, never clamped. (~5.7 MB a layout at most, under the 4096 x 5332 ASTC 6x6 props atlas it replaces, ~9.7 MB.)
-    // Tide's baked props (TideBaked, Backdrop3/v<n>/overlays.png, placement r3: lamps, smoke, flares, turbine blades) are the same format.
+    // Tide's baked props (TideBaked, Backdrop3/v<n>/overlays.png, placement r3: lamps, smoke, flares, turbine blades) are the same format,
+    // and so are Storm's baked sites' (StormBaked: beacons, nav lights, windows, intakes, the rods' arc).
     public static bool IsBakedOverlays(string path) { return path.Contains("/Backdrop3/v") && path.EndsWith("/overlays.png"); }
     public static bool IsTideProps(string path) { return path.Contains("/Worlds/Tide/Backdrop3/props.png"); }
     public static bool IsStormProps(string path)

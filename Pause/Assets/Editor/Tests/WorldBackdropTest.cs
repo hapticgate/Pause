@@ -711,6 +711,7 @@ public static class WorldBackdropTest
                 }
                 // Ember's and Tide's baked-prop overlays (EmberBaked / TideBaked: the 1-3 px lamps and windows drawn ungraded, one strip px a
                 // screen px, exact to the approved frames) stay RGBA32, cropped and packed so a layout's sheet is small.
+                // Storm's baked sites' overlays (StormBaked: beacons, nav lights, windows, rod arcs) likewise, cropped per chunk (~1.4 MB a layout).
                 bool emberOverlays = WorldBackdropImport.IsBakedOverlays(asset);
                 if (emberOverlays) assetAstc = (long)tex.width * tex.height * 4;
                 if (planetSheet)

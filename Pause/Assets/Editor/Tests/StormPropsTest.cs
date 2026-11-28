@@ -17,6 +17,15 @@ using UnityEngine;
 //   * COLOUR: no pink anywhere (WorldCue.IsPink), as painted and as drawn; brightness inside the landmark rules, the aloft
 //     pieces dimmer than every shot;
 //   * no allocation per frame.
+// 2026-11-28 placement r1 (StormBaked.cs, StormBakedTest): a layout with its six sites PAINTED into its ground (its v<n>/overlays.json
+// exists: all four now) deals only the live kinds (vortex, cell), so on those layouts the checks follow the principle, not the old dealing:
+//   * LIVE: the kinds dealt are the live ones (at their unchanged accent rate, so the count floor is one a run, not three: the painted
+//     kinds' share of the rolls is provably never dealt); the painted kinds count as seen (they are in the ground) for the whole-flight
+//     variety check;
+//   * FORCED: a painted kind is forced only on a layout that still deals it; with none left, it is refused on every layout (its art is
+//     still in the props atlas: Art; its animated overlay is StormBakedTest's); the allocation check runs on the first kind placed;
+//   * MOORINGS: a painted mooring stands beside its companion in the same designed site (the baked data, within MoorReach);
+//   * OVERLAP: the painted props' discs are pinned pieces too: no pinned piece stands in a keep-out, nothing moving touches a disc.
 public static class StormPropsTest
 {
     static int fails;
@@ -84,6 +93,10 @@ public static class StormPropsTest
     }
 
     static StormDirector Director(WorldBackdrop wb) { return wb.Current != null ? wb.Current.Director as StormDirector : null; }
+
+    // a layout whose sites are painted into its ground (StormBaked): only the live kinds are dealt there
+    static bool Baked(int v) { return File.Exists(ArtDir + "v" + v + "/" + StormBaked.Atlas + ".json"); }
+    static bool DealtOn(int kind, int v) { return !Baked(v) || StormBaked.Live(kind); }
 
     // "<kind>_<variant>_<frame>" -> kind, variant, frame
     static bool Parse(string sprite, out string kind, out int variant, out int frame)
@@ -418,6 +431,8 @@ public static class StormPropsTest
             var d = Director(wb);
             if (d == null || d.Props == null || d.AloftPool == null || d.Planner == null || d.Planner.Mask == null) { Check("v" + v + ": Storm director with its prop pools and a ground mask", false); continue; }
             runs++;
+            if (d.Baked)
+                for (int o = 0; o < d.OverlayCount; o++) { kinds.Add(d.OverlayDef(o).kind + " (painted)"); AllKinds.Add(d.OverlayDef(o).kind); }
             var set = wb.Current;
             var seen = new Dictionary<BackdropPiece, double>();
             var aloftSeen = new HashSet<BackdropPiece>();
@@ -438,7 +453,7 @@ public static class StormPropsTest
                         seen[p] = p.gy;
                         dealt++;
                         int k = p.kind;
-                        if (k < 0 || k >= StormPropsTuning.Ground.Length) { wrong++; continue; }
+                        if (k < 0 || k >= StormPropsTuning.Ground.Length || !DealtOn(k, v)) { wrong++; if (k >= 0 && k < StormPropsTuning.Ground.Length && bad.Length < 200) bad += StormPropsTuning.Ground[k] + "(painted here) "; continue; }
                         kinds.Add(StormPropsTuning.Ground[k]); AllKinds.Add(StormPropsTuning.Ground[k]);
                         if (!d.Planner.Accepts(StormPropsTuning.GroundRule(k), p.x, p.gy, p.size)) { wrong++; if (bad.Length < 200) bad += StormPropsTuning.Ground[k] + "@" + d.Planner.ClassAt(p.x, p.gy) + " "; }
                         if (StormPropsTuning.Claims(k)) overlaps += Overlaps(d, p);
@@ -463,8 +478,9 @@ public static class StormPropsTest
         }
         StormDirector.SeedOverride = 0;
         float mean = frames > 0 ? inViewSum / (float)frames : 0f, aloftShare = frames > 0 ? aloftFrames / (float)frames : 1f;
-        Check("v" + v + ": " + runs + " runs dealt " + dealt + " ground props (" + string.Join(", ", kinds) + "), none on ground its rule forbids (" + wrong + " " + bad + ")",
-              runs == Runs && dealt >= Runs * 3 && wrong == 0);
+        // (a baked layout deals only the live kinds, at their old rate: at least one a run)
+        Check("v" + v + ": " + runs + " runs dealt " + dealt + " ground props (" + string.Join(", ", kinds) + "), none on ground its rule forbids nor of a kind painted into this layout (" + wrong + " " + bad + ")",
+              runs == Runs && dealt >= Runs * (Baked(v) ? 1 : 3) && wrong == 0);
         Check("v" + v + ": no ground prop overlaps a landmark, a dock or another prop (" + overlaps + "), never two vortices in view (" + twoVortex + ")", overlaps == 0 && twoVortex == 0);
         Check("v" + v + ": every ground prop stays pinned to its spot of the ground (" + drift + " frames drifted)", drift == 0);
         // (4.5 on average at .41: from closer up the same ground spacing is ZoomK further apart on screen, so fewer in view)
@@ -533,6 +549,18 @@ public static class StormPropsTest
                         }
                     }
                 }
+            // pinned vs the painted props (StormBaked): no landmark, site, vortex or cell stands in a keep-out
+            if (d.Baked)
+                foreach (var pool in pinned)
+                {
+                    bool prop = pool == d.Props || pool == d.Cells;
+                    foreach (var b in pool.items)
+                    {
+                        if (!b.active || b.sr.sprite == null || !InViewY(b.y, b.size, hh)) continue;
+                        float hb = (prop ? d.PinnedHalf(b, true) : d.PinnedHalf(b, false)) * .97f;
+                        if (d.InKeepout(b.x, b.gy, hb, hb * .8f)) { pinnedHits++; if (bad.Length < 240) bad += "keepout:" + b.sr.sprite.name + " "; }
+                    }
+                }
             // moving vs pinned (boxes shrunk 8 %: bob, sway and a frame's step)
             foreach (var p in d.AloftPool.items)
             {
@@ -570,6 +598,7 @@ public static class StormPropsTest
 
     static bool Touches(StormDirector d, List<BackdropPool> pinned, float x, float y, float hx, float hy, BackdropPiece except)
     {
+        if (!d.ClearOfBaked(x, y, hx, hy, except)) return true;      // a painted prop (StormBaked) is a pinned piece too
         foreach (var pool in pinned)
         {
             bool prop = pool == d.Props || pool == d.Cells;
@@ -593,6 +622,7 @@ public static class StormPropsTest
             for (int seed = 0; seed < 4; seed++)
             {
                 StormDirector.SeedOverride = 61 + seed * 7 + k;
+                if (!DealtOn(k, 1 + seed % 4)) { PaintedMoorings(k, 1 + seed % 4, ref placed, ref lonely); continue; }
                 var wb = Fresh(1 + seed % 4, .25f);
                 var d = Director(wb);
                 if (d == null || d.Props == null) { if (wb != null) Object.DestroyImmediate(wb.gameObject); continue; }
@@ -624,10 +654,41 @@ public static class StormPropsTest
         }
     }
 
+    // a layout's painted moorings (StormBaked): each prop of `kind` stands in its designed site beside a companion of the same rule
+    // (Companion), their keep-out discs' edges within MoorReach
+    static void PaintedMoorings(int k, int v, ref int placed, ref int lonely)
+    {
+        var wb = Fresh(v, .25f);
+        var d = Director(wb);
+        if (d == null || !d.Baked) { lonely++; if (wb != null) Object.DestroyImmediate(wb.gameObject); return; }
+        float perUnit = StormBaked.TileW / Mathf.Max(.01f, d.Planner.Tile.TileWidth);     // texels per world unit
+        for (int o = 0; o < d.OverlayCount; o++)
+        {
+            var a = d.OverlayDef(o);
+            if (StormBaked.Kind(a.kind) != k) continue;
+            placed++;
+            bool near = false;
+            for (int q = 0; q < d.OverlayCount; q++)
+            {
+                var b = d.OverlayDef(q);
+                int bk = StormBaked.Kind(b.kind);
+                bool fits = k == StormPropsTuning.Buoys ? (bk == StormPropsTuning.Tug || bk == StormPropsTuning.Skimmer) : bk == StormPropsTuning.Companion(k, true);
+                if (q == o || !fits || b.site != a.site) continue;
+                float ra = 0f, rb = 0f;
+                foreach (var disc in d.KeepoutDiscs) { if (disc.x == a.x && disc.y == a.y) ra = disc.r; if (disc.x == b.x && disc.y == b.y) rb = disc.r; }
+                float gap = Mathf.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) - ra - rb;
+                if (ra > 0f && rb > 0f && gap <= StormPropsTuning.MoorReach * perUnit + 1f) near = true;
+            }
+            if (!near) lonely++;
+        }
+        Object.DestroyImmediate(wb.gameObject);
+    }
+
     // ---- each ground kind forced into view: its own strip, every cell, a still frame at dt 0, no allocation ----
 
     static void Forced()
     {
+        bool allocChecked = false;
         for (int k = 0; k < StormPropsTuning.Ground.Length; k++)
         {
             string name = StormPropsTuning.Ground[k];
@@ -635,8 +696,33 @@ public static class StormPropsTest
             StormDirector d = null;
             BackdropPiece p = null;
             int v = 0;
+            bool anyLayout = false;
+            foreach (int vv in new[] { 2, 1, 4, 3 }) anyLayout |= DealtOn(k, vv);
+            if (!anyLayout)
+            {
+                // painted into every layout's ground: refused wherever it is forced
+                int refused = 0;
+                foreach (int vv in new[] { 2, 1, 4, 3 })
+                {
+                    StormDirector.SeedOverride = 91 + k;
+                    var w0 = Fresh(vv, .25f);
+                    var d0 = Director(w0);
+                    if (d0 != null && d0.Props != null)
+                    {
+                        d0.ClearProps();
+                        d0.HoldProps(1e6f, 1e6f);
+                        double t0 = d0.Planner.Travel;
+                        float h0 = w0.Current.HalfHeight;
+                        if (d0.Baked && !d0.SpawnProp(k, t0 - h0 * .5f, t0 + h0 * .6f, -1, 800)) refused++;
+                    }
+                    Object.DestroyImmediate(w0.gameObject);
+                }
+                Check(name + ": painted into every layout's ground (StormBaked; its overlay: StormBakedTest), refused when forced on each (" + refused + " of 4)", refused == 4);
+                continue;
+            }
             foreach (int vv in new[] { 2, 1, 4, 3 })
             {
+                if (!DealtOn(k, vv)) continue;
                 StormDirector.SeedOverride = 91 + k;
                 wb = Fresh(v = vv, .25f);
                 d = Director(wb);
@@ -677,8 +763,9 @@ public static class StormPropsTest
             for (int i = 0; i < 30; i++) wb.Step(0f);
             Check(name + ": dt 0 (paused) is a still frame -- cell, spot, spin, light",
                   p.sr.sprite == sprite && Mathf.Approximately(p.age, age) && Mathf.Approximately(p.y, y) && p.body.localRotation == rot && p.sr.color == col);
-            if (k == 0)
+            if (!allocChecked)
             {
+                allocChecked = true;
                 long bytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 60; i++) wb.Step(1f / 60f); });
                 Check("no allocation per frame with props live (" + bytes + " B over 60 steps, <= 256)", bytes <= 256);
             }
