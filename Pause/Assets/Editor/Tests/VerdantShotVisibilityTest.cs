@@ -25,7 +25,9 @@ public static class VerdantShotVisibilityTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     public const int MinWorst = 8;
-    public const int RegradeFloor = 60;   // the regrade measures 137+ locally, 88+ on CI (thorn was 16): a repaint that loses most of it fails
+    // the regrade measured 137+ locally, 88+ on CI over the round-1 grounds (thorn was 16). The r1 grounds (2026-11-28: the repainted, brighter, finer canopy at the .49
+    // altitude, bright pixels 2 - 4 x as many) hold the thorn, the green bolt, at 25 - 48 px worst on CI (spore 393+, gourd 151+): 3 x the real bound (MinWorst) -- a repaint of the shot that loses most of it still fails
+    public const int RegradeFloor = 20;
     static readonly int[] Offsets = { 600, 1200, 1800, 2400, 3000, 3600 };
     static readonly string[] ShotNames = { "thorn", "spore", "gourd" };
     static readonly BossShotStyle[] Styles = { BossShotStyle.Bolt, BossShotStyle.Shard, BossShotStyle.Shard };
