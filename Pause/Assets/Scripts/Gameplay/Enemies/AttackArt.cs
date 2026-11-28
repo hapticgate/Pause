@@ -13,10 +13,10 @@ using UnityEngine;
 // null -- never an exception -- and the caller keeps its procedural drawing
 // (ShotSkins.Procedural, the EliteFx particles), so code ships and passes its
 // tests before the art does, and a world whose art is half delivered still
-// plays. Space has no files at all (its attacks are procedural by design).
+// plays. (Space ships its laser kit and, since Nov 28, its painted neon shots.)
 //
 // Files and grids (docs/world-attacks-art.md section 3):
-//   shots   8 x 2 cells of 128         ShotCellName: row 0 bolt a,b shard a,b shell a,b slag a,b; row 1 pool a,b sigA sigB sigC
+//   shots   8 x 2 cells of 128         ShotCellName: row 0 bolt a,b shard a,b shell a,b slag a,b; row 1 pool a,b sigA sigB sigC (sigC = the orb outside Verdant; ShotSkins.Covered)
 //   fx      8 x 2 cells of 128
 //   strike  6 x 128x384 + 6 x 128x128 (Storm, Tide painted; Ember from its kit): glyph a,b, burst x3, foot (Tide)
 //   jet     Ember 6 x 128x256 + 6 x 128; Tide 6 x 128x320 + 6 x 128

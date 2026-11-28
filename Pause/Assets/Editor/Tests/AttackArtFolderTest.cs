@@ -88,9 +88,12 @@ public static class AttackArtFolderTest
     {
         var dune = EnemyRoster.Find("desert_rock_dune");
         var duneArt = dune != null ? EnemyArt.Frame(dune, 0) : null;
+        ShotSkins.ResetForTests();
         var desert = ShotSkins.Slab(6);
-        Check("the Desert's slab is its own sandstone boulder (desert_rock_dune), not Frost's ice block",
-              duneArt != null && desert.a == duneArt && desert.a != EliteFxArt.Slab);
+        var boulder = AttackArt.Cell(6, ShotSkins.BoulderFile, 0, 0);
+        Check("the Desert's slab is its own painted sandstone boulder (desert_attack_boulder, drawn " + ShotSkins.OrbDrawScale + "x), not Frost's ice block",
+              boulder != null && desert.a == boulder && desert.a != EliteFxArt.Slab && Mathf.Approximately(desert.drawScale, ShotSkins.OrbDrawScale));
+        Check("... and without the painted file it falls back to the Desert's rock (desert_rock_dune), still not ice", duneArt != null && EliteFxArt.SlabFor(6) == duneArt);
         Check("... Frost's slab is still its ice chunk", ShotSkins.Slab(1).a == EliteFxArt.Slab);
         // a launched Desert slab wears it (the Scorpion Skiff's boulder roll)
         EliteCatalog.Reload();
@@ -100,7 +103,7 @@ public static class AttackArtFolderTest
         Check("a Desert elite def is in the catalog", skiff != null);
         if (skiff == null) return;
         var shot = EliteSystem.Shots.Fire(null, skiff, EliteShots.Kind.Slab, Vector2.zero, Vector2.down, false);
-        Check("... a slab it launches is drawn as the Desert boulder", shot != null && shot.Skin != null && shot.Skin.a == duneArt);
+        Check("... a slab it launches is drawn as the Desert boulder", shot != null && shot.Skin != null && shot.Skin.a == boulder);
         EliteSystem.Clear();
     }
 

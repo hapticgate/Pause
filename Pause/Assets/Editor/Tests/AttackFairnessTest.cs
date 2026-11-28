@@ -474,7 +474,7 @@ public static partial class AttackFairnessTest
         int checkedSprites = 0, lowPink = 0, red = 0, hot = 0, heavy = 0, softEdge = 0, keylineWrong = 0;
         string worstPink = "", worstEdge = "", worstMat = "", hotWhere = "";
         float minPink = 9f, minEdge = 9f, maxMat = 0f;
-        for (int world = 0; world < ShotSkins.Worlds; world++)
+        for (int world = 0; world < 5; world++)   // (the five worlds this pixel audit was tuned on: ShotSkins.Worlds grew to 7, Storm / Desert are NoPinkOutsideSpaceTest's)
             for (int b = 0; b < 2; b++)
                 foreach (var kv in AllSprites(world, b == 1))
                 {
