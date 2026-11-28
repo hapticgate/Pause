@@ -116,8 +116,9 @@ public partial class VerdantDirector
             p.color = Color.white;
             var fr = overlayFrames[i / 6];
             if (fr.Length > 0) p.sr.sprite = fr[0];
-            p.Show(false);
         }
+        // (every piece is taken before any is hidden: Spawn hands out the first idle one)
+        foreach (var p in overlayPieces) if (p != null) p.Show(false);
     }
 
     void DestroyProps()
