@@ -148,8 +148,8 @@ public partial class VerdantDirector
                 {
                     var p = overlayPieces[o * 6 + c * 2 + s];
                     if (p == null) continue;
-                    double k = System.Math.Ceiling((travel - HalfH - reach - g0) / th) + s;
-                    double gy = g0 + k * th;
+                    double row = System.Math.Ceiling((travel - HalfH - reach - g0) / th) + s;
+                    double gy = g0 + row * th;
                     float y = (float)(gy - travel);
                     float x = x0 + (c - 1) * tw;
                     bool vis = y > -HalfH - reach && y < HalfH + reach && Mathf.Abs(x) < HalfW + reach;
