@@ -46,6 +46,7 @@ public static class FrostSitesTest
         {
             for (int v = 1; v <= 4; v++) Data(v);
             for (int v = 1; v <= 4; v++) Live(v);
+            for (int v = 1; v <= 4; v++) Desk(v);
             for (int v = 1; v <= 4; v++) Capture(v);
         }
         finally
@@ -62,19 +63,21 @@ public static class FrostSitesTest
         return fails;
     }
 
-    static WorldBackdrop Fresh(int variant, float speed)
+    static WorldBackdrop Fresh(int variant, float speed) { return Fresh(variant, speed, W, H, 11); }
+
+    static WorldBackdrop Fresh(int variant, float speed, int w, int h, int seed)
     {
         EliteSystem.Clear();
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         Time.timeScale = 1f;
         moveBackGround.speed = speed;
         FrostBackdropSelection.Reset();
-        FrostBackdropSelection.Seed(11);
+        FrostBackdropSelection.Seed(seed);
         FrostBackdropSelection.Force = variant;
         var cam = Camera.main;
         cam.orthographic = true;
-        cam.aspect = W / (float)H;
-        cam.orthographicSize = CameraFit.ComputeSize(5f, CameraFit.GameplayHalfWidth, W, H);
+        cam.aspect = w / (float)h;
+        cam.orthographicSize = CameraFit.ComputeSize(5f, CameraFit.GameplayHalfWidth, w, h);
         var wb = WorldBackdrop.Create("Frost");
         wb.Show("Frost", false);
         return wb;
@@ -185,6 +188,43 @@ public static class FrostSitesTest
             if (bad) { crit++; where += c.name + "@" + c.x + "," + c.y + " "; }
         }
         Check("v" + v + ": no creature spot (" + (file != null ? file.creatures.Length : 0) + ", " + (file != null ? file.Dropped : 0) + " authored in a site dropped on load) inside a decal box or keep-out disc " + where, file != null && crit == 0);
+    }
+
+    // A desktop window (short and wide: ScreenFit's desk-1280x720 / desk-1440x900): the tile copy is taller than the view, so the
+    // opening site's nearest copy can hold it wholly below the view. Building and running Frost there never throws, and a
+    // site shown is in the view or above it, never stranded below.
+    static void Desk(int v)
+    {
+        var sizes = new[] { new Vector2Int(1280, 720), new Vector2Int(1440, 900), new Vector2Int(2560, 1080) };
+        int built = 0, runs = 0, shown = 0, stranded = 0;
+        string err = "";
+        foreach (var sz in sizes)
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                runs++;
+                WorldBackdrop wb = null;
+                try
+                {
+                    wb = Fresh(v, 2f, sz.x, sz.y, seed);
+                    var d = Director(wb);
+                    if (d == null || !d.HasSites) continue;
+                    built++;
+                    for (int i = 0; i < 600; i++)
+                    {
+                        wb.Step(Dt);
+                        var p = d.Decal;
+                        if (p == null) continue;
+                        shown++;
+                        float hh = p.sr.bounds.extents.y;
+                        if (p.y + hh < -wb.Current.HalfHeight - .1f) stranded++;
+                    }
+                }
+                catch (System.Exception e) { err += sz.x + "x" + sz.y + "/" + seed + ": " + e.GetType().Name + " " + e.Message + " "; }
+                finally { if (wb != null) Object.DestroyImmediate(wb.gameObject); }
+            }
+        Check("v" + v + " DESK (1280x720, 1440x900, 2560x1080; 6 seeds each): Frost builds and runs 30 s with no exception (" + built + "/" + runs + " built) " + err,
+              err.Length == 0 && built == runs);
+        Check("v" + v + " DESK: a shown site is never stranded below the view (" + shown + " frames with a site, " + stranded + " stranded)", stranded == 0);
     }
 
     // Diagnostics for a ring that fails: where the decal sits against the tile copy under it, in texels

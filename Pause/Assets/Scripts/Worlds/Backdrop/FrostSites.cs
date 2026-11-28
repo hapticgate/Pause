@@ -296,11 +296,11 @@ public partial class FrostDirector
                 if (Mathf.Abs(x) < Mathf.Abs(bestX)) { bestX = x; bestCol = col; }
                 if (Mathf.Abs(x) > HalfW - hw) continue;
                 any = true;
-                if (DecalClear(x, gy, hw, hh)) { ShowDecal(s, x, gy, hw, hh); return true; }
+                if (DecalClear(x, gy, hw, hh)) { ShowDecal(s, x, gy, hw, hh); if (shownSite >= 0) return true; }
             }
             if (any) continue;
             DecalAt(s, row, bestCol, out x, out gy);
-            if (DecalClear(x, gy, hw, hh)) { ShowDecal(s, x, gy, hw, hh); return true; }
+            if (DecalClear(x, gy, hw, hh)) { ShowDecal(s, x, gy, hw, hh); if (shownSite >= 0) return true; }
         }
         return false;
     }
@@ -423,7 +423,9 @@ public partial class FrostDirector
         {
             int s = NextSite(not);
             if (s < 0) return;
-            if (PlaceDecal(s, t + HalfH * .2f, false, 0.0) && Mathf.Abs(Decal.y) < HalfH * .7f) { decalTravel = 0f; return; }
+            // (a short, wide view -- a desktop window -- has a tile copy taller than the view: the copy nearest may hold
+            // the site wholly below it, and ShowDecal's first step has already taken it down again)
+            if (PlaceDecal(s, t + HalfH * .2f, false, 0.0) && Decal != null && Mathf.Abs(Decal.y) < HalfH * .7f) { decalTravel = 0f; return; }
             if (shownSite >= 0) HideDecal();
             not = s;
         }
@@ -477,7 +479,7 @@ public partial class FrostDirector
                     }
                 }
         ShowDecal(s, x, gy, hw, hh);
-        return true;
+        return shownSite >= 0;
     }
 
     // Tests / previews: the drawn site gone, its ground released.
