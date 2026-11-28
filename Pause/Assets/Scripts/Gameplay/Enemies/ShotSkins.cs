@@ -129,6 +129,18 @@ public static class ShotSkins
         return s;
     }
 
+    // A world's slab (EliteFxArt.SlabFor): per world over all seven (For / Procedural clamp to this class's five slots, which put the
+    // Desert on Tide's): Frost's ice chunk, the Desert's sandstone boulder. EliteShot.Launch uses it for a procedural slab skin.
+    static readonly ShotSkin[] slabSkins = new ShotSkin[8];
+    public static ShotSkin Slab(int world)
+    {
+        int w = Mathf.Clamp(world, 0, slabSkins.Length - 1);
+        var s = slabSkins[w];
+        if (s == null) s = slabSkins[w] = new ShotSkin { world = w, kind = EliteShots.Kind.Slab, drawScale = 1f, procedural = true };
+        if (s.a == null || s.b == null || s.a.texture == null) s.a = s.b = EliteFxArt.SlabFor(w);
+        return s;
+    }
+
     // The EliteFxArt drawing a kind has always used (a landed glob swaps to Pool in EliteShot.Land).
     public static Sprite FallbackSprite(EliteShots.Kind kind)
     {

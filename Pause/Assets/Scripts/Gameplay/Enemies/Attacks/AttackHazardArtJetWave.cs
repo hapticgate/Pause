@@ -31,7 +31,7 @@ public static partial class AttackHazardArt
     // Does the world ship a jet atlas?
     public static bool JetArt(int world)
     {
-        int key = -100 - world;
+        int key = FlagJet - world;
         bool b;
         if (flags.TryGetValue(key, out b)) return b;
         b = AttackArt.JetBody(world, 0) != null;
@@ -214,7 +214,7 @@ public static partial class AttackHazardArt
     // Does the world ship a wave atlas?
     public static bool WaveArt(int world)
     {
-        int key = -200 - world;
+        int key = FlagWave - world;
         bool b;
         if (flags.TryGetValue(key, out b)) return b;
         b = OwnWaveFolder(world) && AttackArt.WaveBody(world, 0) != null;
@@ -222,8 +222,8 @@ public static partial class AttackHazardArt
         return b;
     }
 
-    // AttackArt.PathOf clamps a world past ShotSkins.WorldKeys (Storm 5, Desert 6) to Tide's folder: without this their scan
-    // lines would wear Tide's surf (tide_attack_wave.png). Only a world whose own Attacks/<World> folder is searched uses wave art.
+    // (AttackArt.PathOf used to clamp Storm 5 and Desert 6 to Tide's folder, so their scan lines wore Tide's surf; every world has its own
+    // folder now and this stays as a guard: only a world whose own Attacks/<World> folder is searched uses wave art.)
     static bool OwnWaveFolder(int world) =>
         world >= 0 && world < EnemyRoster.WorldKeys.Length && AttackArt.KeyOf(world) == EnemyRoster.WorldKeys[world];
 

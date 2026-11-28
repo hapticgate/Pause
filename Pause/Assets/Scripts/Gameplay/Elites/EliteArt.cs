@@ -264,6 +264,21 @@ public static class EliteFxArt
         }
     }
     public const string SlabArtKey = "frost_rock_chunk";
+
+    // The slab of a world (a skid / floe hazard, EliteShots.Kind.Slab): Frost's ice chunk everywhere it was designed for, but the
+    // Desert's own sandstone boulder (desert_rock_dune) for the Scorpion Skiff's boulder roll -- it used to throw Frost's ice block.
+    public static string SlabArtKeyOf(int world) => world == 6 ? "desert_rock_dune" : SlabArtKey;
+    static readonly Sprite[] slabs = new Sprite[8];
+    public static Sprite SlabFor(int world)
+    {
+        int w = Mathf.Clamp(world, 0, slabs.Length - 1);
+        string key = SlabArtKeyOf(w);
+        if (key == SlabArtKey) return Slab;
+        if (slabs[w] != null && slabs[w].texture != null) return slabs[w];
+        var d = EnemyRoster.Find(key);
+        var s = d != null ? EnemyArt.Frame(d, 0) : null;
+        return slabs[w] = s != null ? s : Slab;
+    }
     // frost_bloom's cryo orb: a spiked ice urchin (ten short spikes round a
     // hot core) -- never a smooth disc, which reads as an atom (PickupGlow).
     public static Sprite Orb => orb != null ? orb : (orb = Burr("EliteOrb", 21, 10));

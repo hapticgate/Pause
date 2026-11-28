@@ -1479,13 +1479,50 @@ public class IcicleBarrageAttack : ArmourShatterAttack
     int columns, safe, lanes, dropped;
     float next;
     bool planned;
+    // the painted barrage (FrostIcicleArt, user-approved "crystal spears"): the lane glyph, the icicle forming at the top of the next
+    // lane, the falling spear and its shatter. Without the file: the procedural glyph and the generic shell, as before.
+    bool art;
+    SpriteRenderer forming;
 
     public IcicleBarrageAttack() { Id = "icicle_barrage"; }
     protected override void OnBind()
     {
         base.OnBind();
-        glyphs = new EliteMarks(ship, (MaxLanes + 1) * Glyphs, EliteFxArt.Icicle);
+        art = FrostIcicleArt.Has && FrostIcicleArt.Glyph != null && FrostIcicleArt.Spear != null;
+        glyphs = new EliteMarks(ship, (MaxLanes + 1) * Glyphs, art ? FrostIcicleArt.Glyph : EliteFxArt.Icicle, art);
+        if (art)
+        {
+            var go = new GameObject("IcicleForming");
+            go.transform.SetParent(ship.transform, false);
+            forming = go.AddComponent<SpriteRenderer>();
+            forming.sortingOrder = EliteMarks.Order + 1;
+            forming.enabled = false;
+        }
     }
+
+    public bool Painted => art;
+    public bool FormingShown => forming != null && forming.enabled;
+
+    // The icicle growing at the top of `column`, `left` seconds before it drops (hidden outside the last FormSeconds).
+    void ShowForming(int column, float left)
+    {
+        if (forming == null) return;
+        if (column < 0 || left > FrostIcicleArt.FormSeconds || left < 0f) { forming.enabled = false; return; }
+        int n = FrostIcicleArt.FormCount;
+        int k = Mathf.Clamp(Mathf.FloorToInt((1f - left / FrostIcicleArt.FormSeconds) * n), 0, n - 1);
+        var sp = FrostIcicleArt.Form(k);
+        if (sp == null) { forming.enabled = false; return; }
+        // drawn to the falling spear's scale, hanging from the top of the view
+        var spear = FrostIcicleArt.Spear;
+        float sc = FrostIcicleArt.SpearLength / Mathf.Max(.01f, spear != null ? spear.bounds.size.y : 1f);
+        forming.sprite = sp;
+        forming.transform.localScale = Vector3.one * sc;
+        forming.transform.rotation = Quaternion.identity;
+        forming.transform.position = new Vector3(ColumnX(column), EliteSystem.ViewTop - sp.bounds.size.y * sc * .5f, 0f);
+        forming.enabled = true;
+    }
+
+    void HideForming() { if (forming != null) forming.enabled = false; }
 
     public override bool HoldsDuringTell => Stripped;
     public override float TellSeconds => Stripped ? BaseTell * BarrageTell : base.TellSeconds;
@@ -1546,7 +1583,7 @@ public class IcicleBarrageAttack : ArmourShatterAttack
                 int slot = c * Glyphs + g;
                 if (!marked[c] || LaneDone(c)) { glyphs.Hide(slot); continue; }
                 float y = Mathf.Lerp(top, low, g / (Glyphs - 1f));
-                glyphs.Set(slot, new Vector2(ColumnX(c), y), GlyphWidth, def.ShotColor, fast);
+                glyphs.Set(slot, new Vector2(ColumnX(c), y), art ? FrostIcicleArt.GlyphWidth * .5f : GlyphWidth, def.ShotColor, fast);
             }
         }
     }
@@ -1570,12 +1607,17 @@ public class IcicleBarrageAttack : ArmourShatterAttack
     public override void StepTell(float dt)
     {
         t += dt;
-        if (Stripped && planned) ShowGlyphs(t > TellSeconds * Mathf.Min(.6f, def.aimCommit));
+        if (Stripped && planned)
+        {
+            ShowGlyphs(t > TellSeconds * Mathf.Min(.6f, def.aimCommit));
+            if (art && lanes > 0) ShowForming(order[0], TellSeconds - t);
+        }
     }
 
     public override void Cancel()
     {
         glyphs.HideAll();
+        HideForming();
         planned = false;
     }
 
@@ -1599,17 +1641,21 @@ public class IcicleBarrageAttack : ArmourShatterAttack
             // out of the sky over its lane
             var ic = FireFrom(new Vector2(ColumnX(c), EliteSystem.ViewTop + SkyAbove), -90f, Fall, EliteShots.Kind.Shell);
             if (ic != null) EliteSystem.Fx.Sparks(new Vector2(ColumnX(c), EliteSystem.ViewTop - .1f), def.ShotCore, 4);
+            // the painted spear and its shatter (drawing only: kind, hit radius and speed are the shell's)
+            if (ic != null && art) ic.Reskin(FrostIcicleArt.SpearSkin(def.shotSize), FrostIcicleArt.Break, FrostIcicleArt.BreakSize, FrostIcicleArt.BreakFps);
             dropped++;
             next += Gap;
             ShowGlyphs(true);
         }
         if (dropped < lanes) ShowGlyphs(true);
+        if (art) { if (dropped < lanes) ShowForming(order[dropped], next - t); else HideForming(); }
         return dropped >= lanes && t >= def.actionSeconds;
     }
 
     public override void End()
     {
         glyphs.HideAll();
+        HideForming();
         planned = false;
     }
 

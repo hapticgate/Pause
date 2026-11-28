@@ -119,6 +119,7 @@ public static class AllTests
         ("BossLaserArtTest", BossLaserArtTest.Execute),
         ("BossAttackShotArtTest", BossAttackShotArtTest.Execute),
         ("MineFlameArtTest", MineFlameArtTest.Execute),
+        ("AttackArtFolderTest", AttackArtFolderTest.Execute),
         ("VerdantAttackArtTest", VerdantAttackArtTest.Execute),
         ("AtomFlightTest", AtomFlightTest.Execute),
         ("BossDroneLingerTest", BossDroneLingerTest.Execute),

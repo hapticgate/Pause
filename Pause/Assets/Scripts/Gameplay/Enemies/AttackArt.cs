@@ -37,8 +37,9 @@ public static class AttackArt
         PoolA, PoolB, SigAA, SigAB, SigBA, SigBB, SigCA, SigCB,
     }
 
-    // world keys, matching ShotSkins.WorldKeys; Space has no atlases
-    public static string KeyOf(int world) => ShotSkins.WorldKeys[Mathf.Clamp(world, 0, ShotSkins.WorldKeys.Length - 1)];
+    // world keys: every world's own (EnemyRoster.WorldKeys, all seven). It used to clamp to ShotSkins.WorldKeys (five), which sent Storm (5)
+    // and Desert (6) to Tide's folder for every file but the laser kit and the mine beam (AttackArtFolderTest guards this).
+    public static string KeyOf(int world) => EnemyRoster.WorldKeys[Mathf.Clamp(world, 0, EnemyRoster.WorldKeys.Length - 1)];
     public static string FolderOf(int world) => Folder + "/" + char.ToUpperInvariant(KeyOf(world)[0]) + KeyOf(world).Substring(1);
     public static string PathOf(int world, string file)
     {

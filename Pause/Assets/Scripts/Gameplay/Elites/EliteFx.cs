@@ -162,7 +162,11 @@ public sealed class EliteFx
         if (i < 0) return;
         parts[i].frames = frames;
         parts[i].fps = fps;
+        Flipbooks++;
     }
+
+    // Flipbooks started (tests: an icicle's shatter)
+    public int Flipbooks { get; private set; }
 
     // The seed pod's open husk (verdant_attack_shots.png sigC a,b), left where a pod burst or landed: a two-frame flip for about a third of a
     // second, drawn only when the world's shot skins are on and its art delivered. Returns false with nothing emitted otherwise.
