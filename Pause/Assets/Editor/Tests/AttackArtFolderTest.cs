@@ -10,6 +10,9 @@ using UnityEngine;
 //       sandstone boulder; Frost's floe slabs are unchanged.
 //   Painted  the user-approved Storm / Tide lane strikes and the Desert ring of grit load from their own folders, in the
 //       documented cells, with Tide's splash foot under its column (no borders: the art carries no outline ring).
+//   Misc  the user-approved Frost freezing fog (frost_attack_jet), glacier plates (frost_attack_plate) and every world's impact
+//       burst (<w>_attack_impact): the fog cone is drawn over its unchanged hit cone (1x .. 2x at the far end, at least the hit at the
+//       nozzle), the plates hang from their apex, and EliteFx.Sparks throws the world's burst under its spark pixels.
 public static class AttackArtFolderTest
 {
     static int fails;
@@ -26,7 +29,7 @@ public static class AttackArtFolderTest
         fails = 0;
         using (new TestHarness.Sandbox())
         {
-            try { Folders(); Flags(); Slabs(); Painted(); }
+            try { Folders(); Flags(); Slabs(); Painted(); Misc(); }
             finally { AttackArt.Clear(); AttackHazardArt.Forget(); }
         }
         Debug.Log("[AAF] failures: " + fails);
@@ -141,6 +144,57 @@ public static class AttackArtFolderTest
         st.Cancel();
         EliteSystem.Clear(); AttackPools.Forget(); AttackHazard.ForgetAll();
         AttackArt.Clear(); AttackHazardArt.Forget();
+    }
+
+    // the approved fog, plates and impact bursts (Nov 28)
+    static void Misc()
+    {
+        AttackArt.Clear(); AttackHazardArt.Forget();
+        Check("Frost ships its fog jet (768 x 448) and plate rims (384 x 128); every world its 128 x 128 impact burst",
+              Size(AttackArt.Atlas(1, "jet"), 768, 448) && Size(AttackArt.Atlas(1, AttackArt.PlateFile), 384, 128) && AllImpacts());
+        Check("... the fog jet is seen (JetArt(Frost), a 320 px body = 2.5 u) and Ember still draws its procedural flame",
+              AttackHazardArt.JetArt(1) && AttackArt.JetBodyPx(1) == 320 && !AttackHazardArt.JetArt(3));
+        bool rims = true;
+        for (int i = 0; i < 3; i++)
+        {
+            var r = AttackArt.PlateRim(1, i);
+            rims &= r != null && Mathf.Abs(r.pivot.y - r.rect.height) < .01f && Mathf.Abs(r.bounds.size.x - 1f) < .01f;
+        }
+        Check("... the three plate rims are 1 u cells hung from their apex (pivot at the top, as the chevron's)", rims && AttackArt.PlateRim(2, 0) == null);
+        // the Tender's fog, live: its painted body over the unchanged hit cone
+        AttackTestKit.Fresh();
+        var spec = TenderRigAttack.FogSpec(1);
+        var fog = AttackJet.Arm(spec, new Vector2(0f, 3f), new Vector2(0f, 3f - TenderRigAttack.FogLength), 1f, null);
+        Check("a Frost fog jet arms", fog != null);
+        if (fog != null)
+        {
+            fog.Ignite();
+            AttackTestKit.Advance(.05f);
+            var body = fog.BodyRenderer;
+            float sx = body.transform.lossyScale.x, len = body.sprite != null ? body.sprite.bounds.size.y * body.transform.lossyScale.y : 0f;
+            // (the painted cone is 64 px across at its far end and 26 at the nozzle, of a 128 px cell)
+            float tipW = 64f / AttackArt.PixelsPerUnit * sx, baseW = 26f / AttackArt.PixelsPerUnit * sx;
+            Check("... live, it wears frost_attack_jet: " + len.ToString("F2") + " u long on a " + fog.Length.ToString("F2") + " hit, " + tipW.ToString("F2") + " u at the far end on a " +
+                  (fog.TipHalf * 2f).ToString("F2") + " hit (1x .. 2x), " + baseW.ToString("F2") + " at the nozzle on a " + (TenderRigAttack.FogBase * 2f).ToString("F2"),
+                  body.sprite != null && body.sprite.texture == AttackArt.Atlas(1, "jet") && Mathf.Abs(len - fog.Length) < .06f &&
+                  tipW >= fog.TipHalf * 2f && tipW <= fog.TipHalf * 4f + .02f && baseW >= TenderRigAttack.FogBase * 2f && baseW <= TenderRigAttack.FogBase * 4f + .02f);
+            fog.Cancel();
+        }
+        // a spark burst throws the world's painted impact
+        int was = WorldManager.CurrentIndex;
+        WorldManager.CurrentIndex = 5;
+        int n0 = EliteSystem.Fx.Impacts;
+        EliteSystem.Fx.Sparks(Vector2.zero, Color.white, 6);
+        Check("EliteFx.Sparks in Storm throws Storm's painted impact burst under its sparks (" + (EliteSystem.Fx.Impacts - n0) + ")", EliteSystem.Fx.Impacts == n0 + 1);
+        WorldManager.CurrentIndex = was;
+        EliteSystem.Clear(); AttackPools.Forget(); AttackHazard.ForgetAll();
+        AttackArt.Clear(); AttackHazardArt.Forget();
+    }
+
+    static bool AllImpacts()
+    {
+        for (int w = 0; w < EnemyRoster.WorldKeys.Length; w++) if (!Size(AttackArt.Atlas(w, AttackArt.ImpactFile), 128, 128) || AttackArt.Impact(w) == null) return false;
+        return true;
     }
 
     static bool Size(Texture2D t, int w, int h) => t != null && t.width == w && t.height == h;

@@ -450,6 +450,8 @@ public static partial class AttackFairnessTest
                 yield return new KeyValuePair<string, Sprite>(st + " tip", AttackHazardArt.ColumnProcedural(world, st, 0, bold, true));
         }
         // the jet (every preset spec at its nominal and its reaching length, every frame), its flare and sparks, and the wave's strips
+        // (a world with a painted jet atlas -- Frost's freezing fog -- serves its non-readable art there: NoPinkOutsideSpaceTest audits that file)
+        if (!AttackHazardArt.JetArt(world))
         foreach (var spec in new[] { JetSpec.Flame(world), JetSpec.Pressure(world), JetSpec.Ray(world), JetSpec.Lance(world) })
             foreach (float len in new[] { spec.length, spec.maxLength })
             {

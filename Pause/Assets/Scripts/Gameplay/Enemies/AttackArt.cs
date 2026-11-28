@@ -291,6 +291,39 @@ public static class AttackArt
         return s;
     }
 
+    // <w>_attack_plate.png (384 x 128; Frost, user-approved "glacier plates", Nov 28): armour_shatter's three ice plate rims, innermost (0)
+    // to outermost (2), each a 1 u cell with the plate's apex at the TOP centre (the pivot, as EliteFxArt.Plate's chevron). Null if missing.
+    public const string PlateFile = "plate";
+    public static Sprite PlateRim(int world, int i)
+    {
+        var tex = Atlas(world, PlateFile);
+        if (tex == null || tex.width < 384 || tex.height < 128) return null;
+        i = Mathf.Clamp(i, 0, 2);
+        string key = PathOf(world, PlateFile) + "#rim" + i;
+        Sprite s;
+        if (cells.TryGetValue(key, out s) && s != null) return s;
+        tex.filterMode = FilterMode.Point;
+        s = Sprite.Create(tex, new Rect(i * 128, tex.height - 128, 128, 128), new Vector2(.5f, 1f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+        s.name = key;
+        cells[key] = s;
+        return s;
+    }
+
+    // <w>_attack_impact.png (128 x 128, every world; user-approved "impact sparks", Nov 28): the world's painted impact burst, drawn
+    // under EliteFx.Sparks' spark pixels (a broken plate, a shot ending on a hull). Null if missing (the spark pixels alone).
+    public const string ImpactFile = "impact";
+    // (cached per world without a string key: EliteFx.Sparks asks on every hit, inside the elites' no-allocation frames)
+    static readonly Sprite[] impacts = new Sprite[8];
+    static readonly bool[] impactAsked = new bool[8];
+    public static Sprite Impact(int world)
+    {
+        if (world < 0 || world >= impacts.Length) return null;
+        var s = impacts[world];
+        if (impactAsked[world] && (ReferenceEquals(s, null) || s != null)) return s;
+        impactAsked[world] = true;
+        return impacts[world] = Cell(world, ImpactFile, 0, 0);
+    }
+
     // Ember's eruption column ships no strike sheet of its own: it is assembled from the kit already resident for the fight (the
     // attack-art memory budget, MineFlameArtTest, has no room for a 768 x 512 copy of it). Body = ember_attack_laserbody's four
     // 128 x 256 beam frames (2 u tiles, seamless top to bottom) played 0, 1, 2, 3, 0, 1 with StrikeFrameLook's ignite pinch and
@@ -319,6 +352,8 @@ public static class AttackArt
     public static Sprite LashDash(int world, int i) => Cell(world, "lash", 6 + Mathf.Clamp(i, 0, 1), 0);
     // verdant_attack_log.png (1024 x 256, 4 x 2 cells of 256 x 128, art spec 3.9): eight frames of a trunk rolling, lying horizontal (1.1 u long); the Roll hazard's body (AttackLog)
     public static Sprite LogFrame(int world, int i) { i = ((i % 8) + 8) % 8; return Cell(world, "log", i % 4, i / 4, 256, 128); }
+    // (Frost ships frost_attack_jet.png, 768 x 448, user-approved "freezing fog", Nov 28: the Tender's fog cone, 26 px at the nozzle to
+    // 64 px at the far end, body 320 px; the only Frost jet in play, the roster's thin ray is a test fixture.)
     // <w>_attack_jet.png (768 x (body + 128)): row 0 six body frames 128 x body (Ember 256, Tide 320; apex at the TOP centre, 12 fps loop);
     // row 1 (from y = body) six 128 x 128 cells: nozzle x3 (the flare that grows through the tell) then tip x3 (sparks / splash at the far end)
     public static int JetBodyPx(int world)
@@ -344,7 +379,7 @@ public static class AttackArt
 
     // ---- tests --------------------------------------------------------------------
 
-    public static void Inject(int world, string file, Texture2D tex) { injected[PathOf(world, file)] = tex; }
+    public static void Inject(int world, string file, Texture2D tex) { injected[PathOf(world, file)] = tex; System.Array.Clear(impactAsked, 0, impactAsked.Length); }
 
     public static void Clear()
     {
@@ -352,5 +387,7 @@ public static class AttackArt
         System.Array.Clear(lasers, 0, lasers.Length);
         cells.Clear();
         atlases.Clear();
+        System.Array.Clear(impacts, 0, impacts.Length);
+        System.Array.Clear(impactAsked, 0, impactAsked.Length);
     }
 }

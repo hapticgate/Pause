@@ -1006,7 +1006,7 @@ public class ArmourShatterAttack : EliteAttack
         for (int i = 0; i < plateArt.Length; i++)
         {
             if (!plateArt[i].enabled) continue;
-            Color c = def.ShotCore;
+            Color c = plateArt[i].sprite == EliteFxArt.Plate ? def.ShotCore : Color.white;   // (the painted plates carry their own ice colours)
             c.a = (i == plates - 1 && plateGrace > 0f) ? 1f : Mathf.FloorToInt((clock + i * .2f) / (8f * EliteArt.Tick)) % 2 == 0 ? .8f : .6f;
             plateArt[i].color = c;
         }
@@ -1046,10 +1046,12 @@ public class ArmourShatterAttack : EliteAttack
         {
             var go = new GameObject("Plate" + i);
             go.transform.SetParent(ship.HullTransform, false);
-            go.transform.localPosition = tip + Vector2.up * (.035f + i * .07f);
+            // (the painted glacier plates, frost_attack_plate.png, when shipped: each outer plate a hair behind the one inside it)
+            var rim = AttackArt.PlateRim(1, i);
+            go.transform.localPosition = (Vector3)(tip + Vector2.up * (.035f + i * .07f)) + Vector3.forward * (rim != null ? .001f * i : 0f);
             go.transform.localScale = Vector3.one * def.cellWorldSize * (.42f + i * .1f);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = EliteFxArt.Plate;
+            sr.sprite = rim != null ? rim : EliteFxArt.Plate;
             sr.sortingOrder = EliteShip.PlayOrder + 1;
             sr.enabled = i < plates;
             plateArt[i] = sr;
