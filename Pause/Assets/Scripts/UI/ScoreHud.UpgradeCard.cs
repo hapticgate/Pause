@@ -5,6 +5,9 @@ public partial class ScoreHud
 {
     public const float UpgradeCardWidth = 340f, UpgradeCardHeight = 72f;
     public const int UpgradeHeaderSize = 16, UpgradeBenefitSize = 22;
+    // Upgrade card plate: Indigo0 at about half opacity, with a soft cyan keyline.
+    public static readonly Color CardBacking = new Color(AkiraPalette.Indigo0.r, AkiraPalette.Indigo0.g, AkiraPalette.Indigo0.b, .5f);
+    public static readonly Color CardKeyline = new Color(AkiraPalette.Cyan.r, AkiraPalette.Cyan.g, AkiraPalette.Cyan.b, .45f);
     sealed class UpgradeCard
     {
         public RectTransform root;
@@ -29,7 +32,10 @@ public partial class ScoreHud
             var card = new UpgradeCard { root = go.GetComponent<RectTransform>(), group = go.GetComponent<CanvasGroup>() };
             card.root.anchorMin = card.root.anchorMax = card.root.pivot = Vector2.one * .5f;
             card.root.sizeDelta = new Vector2(UpgradeCardWidth, UpgradeCardHeight);
-            var backing = go.GetComponent<Image>(); backing.color = new Color(.025f, .035f, .065f, .92f); backing.raycastTarget = false;
+            // The backing is a see-through indigo glass plate with a thin neon keyline,
+            // in the HUD's Akira palette, so the world still shows through (the user found the old near-black .92 plate too dark).
+            var backing = go.GetComponent<Image>(); backing.color = CardBacking; backing.raycastTarget = false;
+            CardEdge("EdgeTop", card.root, new Vector2(0f, 1f)); CardEdge("EdgeBottom", card.root, new Vector2(0f, 0f));
             card.group.blocksRaycasts = false; card.group.interactable = false;
             card.drone = CardIcon("Drone", card.root, new Vector2(-145f, 20f));
             card.drone.sprite = DockLoadoutArt.Drone;
@@ -38,6 +44,14 @@ public partial class ScoreHud
             card.upgrade = CardLabel("Upgrade", card.root, new Vector2(12f, 20f), 143f);
             go.SetActive(false); upgradeCards[i] = card;
         }
+    }
+    // A 1.5 px neon keyline along the card's top or bottom edge (a child Image, not an Outline, which would tint the see-through plate).
+    void CardEdge(string name, Transform parent, Vector2 anchorY)
+    {
+        var edge = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        edge.transform.SetParent(parent, false); edge.raycastTarget = false; edge.color = CardKeyline;
+        var rt = edge.rectTransform; rt.anchorMin = new Vector2(0f, anchorY.y); rt.anchorMax = new Vector2(1f, anchorY.y);
+        rt.pivot = new Vector2(.5f, anchorY.y); rt.sizeDelta = new Vector2(0f, 1.5f); rt.anchoredPosition = Vector2.zero;
     }
     Image CardIcon(string name, Transform parent, Vector2 at)
     {
