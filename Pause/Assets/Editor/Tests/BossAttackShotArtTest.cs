@@ -37,7 +37,7 @@ public static class BossAttackShotArtTest
                 Files();
                 PaleRims();
             }
-            finally { BossArt.InjectAttackShots(null); BossEncounter.ResetRun(); BossRails.Reset(); }
+            finally { BossArt.InjectAttackShots(null); BossArt.InjectSpinShots(null); BossEncounter.ResetRun(); BossRails.Reset(); }
         }
         Debug.Log("[SHOTART] failures: " + fails);
         return fails;
@@ -75,6 +75,8 @@ public static class BossAttackShotArtTest
         var boss = BossCatalog.ForWorld(5);   // Storm
         var empty = new Texture2D(2, 2, TextureFormat.RGBA32, false);   // a sheet of the wrong size: no variants (as if the file were missing)
         BossArt.InjectAttackShots(empty);
+        // (the 2-frame rows are tested on their own first: no spin sheet, as for a boss that has none)
+        BossArt.InjectSpinShots(empty);
         var pool = new BossProjectilePool(8, 1);
         Check("without a file there are no variants and an art id falls back to the shared pair",
               BossArt.AttackShot(boss, 1, 0) == null && BossArt.AttackShotVariants(boss) == 0);
@@ -107,12 +109,43 @@ public static class BossAttackShotArtTest
             Check(style + " variant: its two frames alternate", seen.Count == 2 && seen.Contains(BossArt.AttackShot(boss, 2, 0)) && seen.Contains(BossArt.AttackShot(boss, 2, 1)));
             s.Recycle();
         }
+        // the lit 3D look's spin sheet (<Key>_spinshots: 8 rotation frames a row) takes a row over where it has one, at the same
+        // size and hit radius; the flat look keeps the 2-frame row
+        var spinTex = new Texture2D(BossArt.SpinShotColumns * 128, 2 * 128, TextureFormat.RGBA32, false);
+        var spinPx = new Color32[spinTex.width * spinTex.height];
+        for (int i = 0; i < spinPx.Length; i++) spinPx[i] = new Color32((byte)(i % spinTex.width / 128 * 30), 90, 200, 255);
+        spinTex.SetPixels32(spinPx); spinTex.Apply();
+        BossArt.InjectSpinShots(spinTex);
+        var look = BossShotDepth.Look;
+        try
+        {
+            BossShotDepth.Look = BossShotLook.Lit3D;
+            var q = new PShot { style = BossShotStyle.Shard, art = 2, rail = BossRailMode.Pass };
+            var s = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -1f), ref q, false);
+            var sr = s.GetComponent<SpriteRenderer>();
+            bool first = s.Spinning && sr.sprite == BossArt.SpinShot(boss, 2, 0) && Mathf.Abs(s.transform.localScale.x - BossConfig.ShardWorldSize) < 1e-5f && Mathf.Abs(s.Radius - BossConfig.ShardHitRadius) < 1e-6f;
+            var seen = new HashSet<Sprite>();
+            for (int i = 0; i < 60; i++) { pool.Step(Dt); seen.Add(sr.sprite); }
+            Check("lit 3D look: a row the spin sheet has is drawn from it (" + BossArt.SpinShotVariants(boss) + " rows), launched at the style's size and hit radius, turning through its " + seen.Count + " rotation frames",
+                  first && BossArt.SpinShotVariants(boss) == 2 && seen.Count == BossArt.SpinShotColumns && !seen.Contains(a));
+            s.Recycle();
+            var q3 = new PShot { style = BossShotStyle.Shard, art = 3, rail = BossRailMode.Pass };
+            var s3 = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -1f), ref q3, false);
+            Check("lit 3D look: a row the spin sheet lacks keeps its 2-frame art", !s3.Spinning && s3.GetComponent<SpriteRenderer>().sprite == BossArt.AttackShot(boss, 3, 0));
+            s3.Recycle();
+            BossShotDepth.Look = BossShotLook.Flat2D;
+            var s2 = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -1f), ref q, false);
+            Check("flat 2D look: the same shot keeps the 2-frame row", !s2.Spinning && s2.GetComponent<SpriteRenderer>().sprite == a);
+            s2.Recycle();
+        }
+        finally { BossShotDepth.Look = look; BossArt.InjectSpinShots(empty); }
         var far = new PShot { style = BossShotStyle.Bolt, art = 9, rail = BossRailMode.Pass };
         var f = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -1f), ref far, false);
         Check("an art id past the file's rows falls back to the shared pair, radius " + boltR, f.Art == 0 && Mathf.Abs(f.Radius - boltR) < 1e-6f);
         f.Recycle();
         pool.Dispose();
         BossArt.InjectAttackShots(null);
+        BossArt.InjectSpinShots(null);
         Object.DestroyImmediate(tex); Object.DestroyImmediate(empty);
     }
 
