@@ -193,7 +193,7 @@ public static class TideBackdropTest
             var mask = GroundMask.Load("Tide", v);
             Check("v" + v + " has its affinity mask (" + (mask != null ? mask.Cols + "x" + mask.Rows + ", water " +
                   mask.Share(GroundClass.Water).ToString("F2") + ", built " + mask.Share(GroundClass.Built).ToString("F2") : "-") + ")",
-                  mask != null && mask.Cols == 32 && mask.Rows == 64 && mask.Share(GroundClass.Water) > .5f);
+                  mask != null && ((mask.Cols == 32 && mask.Rows == 64) || (v == 1 && mask.Cols == 64 && mask.Rows == 292)) && mask.Share(GroundClass.Water) > .5f);   // (v1: the repainted 896 x 4096 ground, shoals written B)
         }
         bool any = true;   // (an elite with no launchFrom: every def names its homes now, so the rule is asked of an empty one)
         foreach (var k in TideTuning.SiteKinds) any &= LandingSite.Accepts(null, k);

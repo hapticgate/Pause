@@ -88,7 +88,7 @@ public class WorldBackdropImport : AssetPostprocessor
     public static bool IsStormR3Tile(string path, bool tile)
     {
         // Ember's r1 ground (2026-11-28, the PixelLab repaint, EmberTuning.TileZoom) is the same format, and so is Verdant's (VerdantTuning.TileZoom)
-        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")));
+        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || path.EndsWith("/Worlds/Tide/Backdrop3/v1/mid.png"));
     }
     public const float StormFlowPixelsPerUnit = 512f / 6f;
     // Storm's living props (StormProps.cs): props (ground, ASTC 4x4) and aloft (hazed, ASTC 6x6). Painted, soft: bilinear; their
