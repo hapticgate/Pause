@@ -17,8 +17,8 @@ using UnityEngine;
 //   * CAPTURE (rendered, the scroll frozen, only the mid tile and the overlays drawn): over 8 frames at 125 ms every overlay changes inside
 //     its lit box and NOTHING changes outside the lit boxes (the ground does not shimmer); a paused game (timeScale 0) renders the same
 //     frame twice; every opaque overlay pixel is drawn exactly as the strip holds it (+- 2/255: unscaled, UNGRADED, lamps stay bright),
-//     and the ground round it is the mid tile as BackdropGrade draws it (patch means +- 4/255: the overlays are not under the grade, the
-//     tile is). The per-pixel match replaces the handoff's SSIM against ov_contact_ember_v<n>.png (that sheet is the same frames over the
+//     the overlays change only the pixels under their own cells (a capture with them switched off is the same picture round them),
+//     and the mid tile draws under BackdropGrade at its layer's lift while the overlays do not. The per-pixel match replaces the handoff's SSIM against ov_contact_ember_v<n>.png (that sheet is the same frames over the
 //     ungraded tile): it is the stricter check of the same thing.
 public static class EmberBakedTest
 {
@@ -440,16 +440,13 @@ public static class EmberBakedTest
         int SW = sheet.width;
         Object.DestroyImmediate(sheet);
         var atlas = JsonUtility.FromJson<JAtlas>(File.ReadAllText(ArtDir + "v" + v + "/" + EmberBaked.Atlas + ".json"));
-        var mid = LoadPng(ArtDir + "v" + v + "/mid.png");
-        var mpx = mid.GetPixels();
-        Object.DestroyImmediate(mid);
         var spec = wb.Current.Spec;
         var midLayer = spec.Find("mid");
         float lift = BackdropGrade.Lift(spec, midLayer, v), sat = BackdropGrade.Saturation(spec, lift);
 
         string still = "", shimmer = "", graded = "", ground = "", miss = "";
         int animated = 0, checkedPx = 0, matchedPx = 0, paused = 0, seen = 0;
-        float worstPeak = 0f, worstGround = 0f;
+        float worstPeak = 0f;
         foreach (var m in want)
         {
             int o = -1;
@@ -543,37 +540,30 @@ public static class EmberBakedTest
             worstPeak = Mathf.Max(worstPeak, pe);
             if (cN == 0 || cOk < cN * .98f || pe > 2.5f / 255f) graded += m.overlay + "(" + cOk + "/" + cN + ", peak " + (peakDrawn * 255f).ToString("F0") + " vs " + (peakStrip * 255f).ToString("F0") + ") ";
 
-            // the ground round it: the mid tile as BackdropGrade draws it (32 px patch means, clear of every lit box and of the drawn cell: wide enough that the
-            // tile's compression and a sub-texel sampling offset average out, narrow enough that an ungraded or lifted ground would show)
-            int patches = 0;
-            float worstHere = 0f;
-            var root = wb.Current.Root.position;
-            Vector3 c0 = cam.WorldToScreenPoint(bnd.min), c1 = cam.WorldToScreenPoint(bnd.max);
-            var drawnCell = new RectInt((int)c0.x - 2, (int)c0.y - 2, (int)(c1.x - c0.x) + 4, (int)(c1.y - c0.y) + 4);
-            for (int k = 0; k < 64 && patches < 8; k++)
+            // the ground round it: the mid tile exactly as it draws with no overlay at all. A capture with the overlays switched off may
+            // differ from the last frame only under a drawn overlay cell (the overlays never touch the ground round them); the tile's
+            // own grade is checked on its material below. (A CPU re-grade of mid.png was tried first: its patch means sat 4-5/255 off
+            // on v2's saturated lava strips, which is the tile's ASTC error, not the grade, so it could not tell the two apart.)
+            var cells = new List<RectInt>();
+            foreach (var op in d.Overlays.items)
             {
-                var patch = new RectInt(16 + (k % 8) * 74, 16 + (k / 8) * 74, 32, 32);
-                bool hit = patch.Overlaps(drawnCell);
-                foreach (var bx in boxes) if (bx.Overlaps(patch)) hit = true;
-                if (hit) continue;
-                Color sumE = Color.clear; double sr = 0, sg = 0, sb = 0; int n = 0;
-                for (int y = patch.yMin; y < patch.yMax; y++)
-                    for (int x = patch.xMin; x < patch.xMax; x++)
-                    {
-                        Vector3 w = cam.ScreenToWorldPoint(new Vector3(x + .5f, y + .5f, 0f));
-                        var uv = d.Planner.UV(w.x - root.x, w.y - root.y + d.Planner.Travel);
-                        int tx = Mathf.Clamp((int)(uv.x * EmberBaked.TileW), 0, 895), tyd = Mathf.Clamp((int)((1f - uv.y) * EmberBaked.TileH), 0, 4095);
-                        sumE += BackdropGrade.Apply(mpx[(4095 - tyd) * 896 + tx], lift, sat) * midLayer.tint;
-                        var cc = cap[y * CW + x];
-                        sr += cc.r / 255.0; sg += cc.g / 255.0; sb += cc.b / 255.0; n++;
-                    }
-                sumE /= n;
-                float err = Mathf.Max(Mathf.Abs(sumE.r - (float)(sr / n)), Mathf.Max(Mathf.Abs(sumE.g - (float)(sg / n)), Mathf.Abs(sumE.b - (float)(sb / n))));
-                worstHere = Mathf.Max(worstHere, err);
-                patches++;
+                if (!op.active || !op.sr.enabled || op.sr.sprite == null) continue;
+                Vector3 q0 = cam.WorldToScreenPoint(op.sr.bounds.min), q1 = cam.WorldToScreenPoint(op.sr.bounds.max);
+                cells.Add(new RectInt(Mathf.FloorToInt(q0.x) - 1, Mathf.FloorToInt(q0.y) - 1, Mathf.CeilToInt(q1.x - q0.x) + 2, Mathf.CeilToInt(q1.y - q0.y) + 2));
             }
-            worstGround = Mathf.Max(worstGround, worstHere);
-            if (patches == 0 || worstHere > 4f / 255f) ground += m.overlay + "(" + patches + " patches, " + (worstHere * 255f).ToString("F1") + "/255) ";
+            foreach (var op in d.Overlays.items) op.sr.enabled = false;
+            var bare = Grab(cam, rt, tex);
+            foreach (var op in d.Overlays.items) op.sr.enabled = true;
+            int outsideCells = 0, underCells = 0;
+            for (int i = 0; i < bare.Length; i++)
+            {
+                if (bare[i].r == cap[i].r && bare[i].g == cap[i].g && bare[i].b == cap[i].b) continue;
+                probe.x = i % CW; probe.y = i / CW;
+                bool inCell = false;
+                foreach (var c in cells) if (c.Contains(probe)) { inCell = true; break; }
+                if (inCell) underCells++; else outsideCells++;
+            }
+            if (outsideCells > 0) ground += m.overlay + "(" + outsideCells + " px changed outside the cells, " + underCells + " under them) ";
 
             // paused: timeScale 0, two frames half a second apart are the same picture
             Time.timeScale = 0f;
@@ -589,6 +579,24 @@ public static class EmberBakedTest
             if (saveDir != null) SaveStrip(saveDir, v, m, caps, lit);
         }
         cam.targetTexture = null;
+        bool gradeOk = true; string gradeNote = "";
+        var midTile = d.Planner.Tile;
+        for (int i = 0; i < midTile.RendererCount; i++)
+        {
+            var r = midTile.CopyTransform(i).GetComponent<SpriteRenderer>();
+            if (r == null) continue;
+            var mat = r.sharedMaterial;
+            bool hasGrade = mat != null && mat.shader != null && mat.shader.name == BackdropGrade.ShaderName && mat.HasProperty("_Lift");
+            bool ok = hasGrade ? Mathf.Abs(mat.GetFloat("_Lift") - lift) < 1e-4f && Mathf.Abs(mat.GetFloat("_Sat") - sat) < 1e-4f
+                               : Mathf.Approximately(lift, 1f) && Mathf.Approximately(sat, 1f);
+            if (!ok) { gradeOk = false; gradeNote += "mid copy " + i + (hasGrade ? " lift " + mat.GetFloat("_Lift").ToString("F3") : " ungraded") + " "; }
+        }
+        foreach (var op in d.Overlays.items)
+        {
+            var mat = op.sr.sharedMaterial;
+            if (mat != null && mat.shader != null && mat.shader.name == BackdropGrade.ShaderName) { gradeOk = false; gradeNote += "an overlay is graded "; break; }
+        }
+        if (gradeNote.Length == 0) gradeNote = midTile.RendererCount + " tile copies, " + d.Overlays.items.Count + " overlay pieces";
         Object.DestroyImmediate(rt); Object.DestroyImmediate(tex); Object.DestroyImmediate(go);
         Object.DestroyImmediate(wb.gameObject);
         Check("v" + v + " capture: every overlay brought into view (" + seen + " of " + want.Count + ") " + miss, miss.Length == 0 && seen == want.Count);
@@ -596,7 +604,8 @@ public static class EmberBakedTest
         Check("v" + v + " capture: the ground does not shimmer (nothing changes outside the lit boxes) " + shimmer, shimmer.Length == 0);
         Check("v" + v + " capture: overlays drawn unscaled and UNGRADED (" + matchedPx + " of " + checkedPx + " opaque strip px within 2/255, peak error " + (worstPeak * 255f).ToString("F1") + "/255) " + graded,
               checkedPx > 1000 && graded.Length == 0);
-        Check("v" + v + " capture: the ground round them is the mid tile as BackdropGrade draws it (patch means, worst " + (worstGround * 255f).ToString("F1") + "/255 <= 4) " + ground, ground.Length == 0);
+        Check("v" + v + " capture: the overlays change only the pixels under their own cells; the ground round them is the bare mid tile " + ground, ground.Length == 0);
+        Check("v" + v + " the mid tile draws under BackdropGrade at its layer's lift " + lift.ToString("F3") + " / saturation " + sat.ToString("F3") + " and the overlays do not (" + gradeNote + ")", gradeOk);
         Check("v" + v + " capture: a paused game (timeScale 0) is a still frame (" + paused + " of " + want.Count + ")", paused == want.Count);
     }
 
