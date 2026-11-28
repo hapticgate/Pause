@@ -19,7 +19,7 @@ using UnityEngine;
 // EnemyFlipbook plays it in place of the 7-cell strip's drawings when the enemy has one (Has): its timing, tell and
 // hit logic and CurrentFrame stay the strip's (the cells 0-6 the brain, the tests and the codex speak); only the
 // drawing shown is picked from here (Pick). The 7-cell strip / mine atlas stay for the codex, the burst and fallbacks.
-// Verdant's Bloom Maw is not here yet (its flap is being redrawn): it keeps its strip.
+// Verdant's Bloom Maw flaps PixelLab-drawn wings (8 generated flap drawings) under its rigged body and chewing jaw.
 public static class EnemyAnim
 {
     public const int IdleFrames = 12, TellFrames = 8, FireFrames = 4, RecoilFrames = 4, ArmFrames = 8;
@@ -38,7 +38,7 @@ public static class EnemyAnim
     // The enemies that have a sheet (the user approved each, 2026-11-28).
     public static readonly string[] Keys =
     {
-        "space_big", "frost_big", "ember_big", "tide_big", "storm_big", "desert_big",
+        "space_big", "frost_big", "verdant_big", "ember_big", "tide_big", "storm_big", "desert_big",
         "space_mine", "frost_mine", "verdant_mine", "ember_mine", "tide_mine", "storm_mine", "desert_mine",
     };
 

@@ -164,18 +164,21 @@ public static class EliteArt
             }
             frames = all;
         }
-        // the anim grid continues them: square cells of the strip's own size, row by row from the top
+        // the anim grid continues them: square cells of the def's cell size (the grid's own pixels: a strip wider than 4096 px, like
+        // Space's, is downscaled on import, the grid is not), row by row from the top, the same world size as the strip's
         var grid = animPath != null ? Resources.Load<Texture2D>(animPath) : null;
         if (grid != null)
         {
-            int cell = tex.height, cols = Mathf.Max(1, grid.width / cell), rows = Mathf.Max(1, grid.height / cell);
+            int cell = def.cellPixels > 0 && grid.height % def.cellPixels == 0 ? def.cellPixels : tex.height;
+            int cols = Mathf.Max(1, grid.width / cell), rows = Mathf.Max(1, grid.height / cell);
+            float gppu = cell / Mathf.Max(.01f, def.cellWorldSize);
             int n0 = frames.Length;
             var all = new Sprite[n0 + cols * rows];
             System.Array.Copy(frames, all, n0);
             for (int i = 0; i < cols * rows; i++)
             {
                 int r = i / cols, c = i % cols;
-                all[n0 + i] = Sprite.Create(grid, new Rect(c * cell, grid.height - (r + 1) * cell, cell, cell), new Vector2(.5f, .5f), ppu, 0, SpriteMeshType.FullRect);
+                all[n0 + i] = Sprite.Create(grid, new Rect(c * cell, grid.height - (r + 1) * cell, cell, cell), new Vector2(.5f, .5f), gppu, 0, SpriteMeshType.FullRect);
                 all[n0 + i].name = def.key + "_" + (n0 + i);
             }
             frames = all;

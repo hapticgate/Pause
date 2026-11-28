@@ -128,8 +128,13 @@ def elite(key):
 
 
 def big(world):
-    s = specs.SPECS[world + '_big']()
-    seq = anim.Anim(s).sequence()
+    if world == 'verdant':
+        import vmaw_build                   # Bloom Maw r2: PixelLab flap frames under the rigged body (user-approved)
+        s = vmaw_build.spec()
+        seq = vmaw_build.MawAnim(s).sequence()
+    else:
+        s = specs.SPECS[world + '_big']()
+        seq = anim.Anim(s).sequence()
     assert len(seq) == 29 and seq[0][3].shape[0] == 320
     d = f'{RES}/Enemies/Anim'
     folder(d)
@@ -151,7 +156,7 @@ ELITES = ['space_elite_orbit_reaver', 'space_elite_singularity_hauler', 'frost_e
           'verdant_elite_thornlash', 'verdant_elite_leafblade', 'ember_elite_kilnback', 'ember_elite_brass_vulture',
           'tide_elite_thunderfin', 'tide_elite_trawler', 'storm_elite_skyhook_harrier', 'storm_elite_rod_dancer',
           'desert_elite_scorpion_walker', 'desert_elite_dune_stalker']
-BIGS = ['space', 'frost', 'ember', 'tide', 'storm', 'desert']          # verdant_big: regen (PixelLab flap frames)
+BIGS = ['space', 'frost', 'verdant', 'ember', 'tide', 'storm', 'desert']
 MINES = ['space', 'frost', 'verdant', 'ember', 'tide', 'storm', 'desert']
 
 if __name__ == '__main__':

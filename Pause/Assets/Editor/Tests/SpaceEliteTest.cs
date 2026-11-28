@@ -154,7 +154,7 @@ public static class SpaceEliteTest
             var frames = EliteArt.Frames(d);
             var c = d.cells;
             Check(x.key + ": the engine-burn strip (parked, pilot lights, ignition, an 8-drawing burn cycle, a 6-drawing damaged burn loop, two 3-drawing bank loops) is installed",
-                  frames != null && frames.Length == 23 && c.parked == 0 && c.parkedIdle == 1 && c.liftoff == 2 && c.Flight0 == 3 &&
+                  frames != null && frames.Length == 23 + EnemyAnimTest.AnimCellsOf(d) && c.parked == 0 && c.parkedIdle == 1 && c.liftoff == 2 && c.Flight0 == 3 &&
                   c.flight.Length == 8 && c.damaged == 11 && c.HasDamagedLoop && c.damagedLoop.Length == 6 && c.damagedLoop[0] == 11 && c.damagedLoop[5] == 16);
             Check(x.key + ": banks with its own drawings (Oct 25: Codex bank-left masters, bank right mirrored): animated bank loops 17-19 / 20-22, no extra tilt, the codex loop is the burn cycle (" + c.CodexLoop.Length + " drawings)",
                   c.Banks && c.bankLeft == 17 && c.bankRight == 20 && c.bankLeftLoop != null && c.bankLeftLoop.Length == 3 && c.bankLeftLoop[0] == 17 && c.bankLeftLoop[2] == 19 &&

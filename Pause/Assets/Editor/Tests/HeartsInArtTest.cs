@@ -137,7 +137,7 @@ public static class HeartsInArtTest
             var tex = Load(EliteArt.StripPath(def));
             if (tex == null) { Check(def.key + ": strip readable", false); continue; }
             // the real silhouette radius: the furthest opaque pixel of any drawing (the strip and the companions EliteArt appends to it:
-            // the damaged burn loop, Space's bank loops)
+            // the damaged burn loop, Space's bank loops, the anim grid)
             float pw = def.cellWorldSize / tex.height, far = 0f;
             foreach (string suffix in new[] { "" }.Concat(EliteArt.Companions))
             {
@@ -151,6 +151,21 @@ public static class HeartsInArtTest
                         if (tpx[y * t.width + x].a < 128) continue;
                         float dx = (x % tcell) + .5f - tcell * .5f, dy = y + .5f - th * .5f;
                         far = Mathf.Max(far, Mathf.Sqrt(dx * dx + dy * dy));
+                    }
+            }
+            // and the many-frame anim grid after them (7 x 4 cells of the def's cell size, in strip pixels here)
+            var grid = Load(EliteArt.AnimPath(def));
+            if (grid != null && def.cellPixels > 0)
+            {
+                int gc = def.cellPixels;
+                float k = tex.height / (float)gc;
+                var gpx = grid.GetPixels32();
+                for (int y = 0; y < grid.height / gc * gc; y++)
+                    for (int x = 0; x < grid.width / gc * gc; x++)
+                    {
+                        if (gpx[y * grid.width + x].a < 128) continue;
+                        float dx = (x % gc) + .5f - gc * .5f, dy = (y % gc) + .5f - gc * .5f;
+                        far = Mathf.Max(far, Mathf.Sqrt(dx * dx + dy * dy) * k);
                     }
             }
             float silhouette = far * pw;

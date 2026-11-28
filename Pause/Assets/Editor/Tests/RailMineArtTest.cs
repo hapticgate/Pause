@@ -244,8 +244,11 @@ public static class RailMineArtTest
             // the dormant key pose (any idle step on a dormant frame)
             for (int i = 0; i < 40 && fb.CurrentFrame != 0; i++) fb.Advance(EnemyFlipbook.TickSeconds);
             var sprite = sr.sprite;
-            Check(def.key + " draws from the neon atlas", sprite != null && sprite.texture == atlasTex);
-            if (sprite != null)
+            // (a mine with a many-frame sheet idles on its sheet's drawing instead: EnemyAnimTest holds its look and clamp to the atlas)
+            bool animated = fb.Animated && fb.AnimFrame >= 0;
+            Check(def.key + (animated ? " draws its idle from its many-frame sheet (" + EnemyAnim.PathFor(def) + ")" : " draws from the neon atlas"),
+                  sprite != null && (animated ? sprite == EnemyAnim.Frames(def)[fb.AnimFrame] : sprite.texture == atlasTex));
+            if (sprite != null && !animated)
             {
                 var want = RailMineArt.PixelRect(w, RailMineArt.Dormant);
                 var got = sprite.rect;

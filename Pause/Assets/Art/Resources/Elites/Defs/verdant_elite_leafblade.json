@@ -31,7 +31,7 @@
   },
   "cellWorldSize": 2.03,
   "hullRadius": 0.436,
-  "silhouetteShare": 0.4685,
+  "silhouetteShare": 0.5001,
   "noseDeg": 90,
   "turnsToFace": true,
   "maxBank": 3,

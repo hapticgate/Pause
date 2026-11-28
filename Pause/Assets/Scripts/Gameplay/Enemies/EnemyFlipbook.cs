@@ -118,8 +118,8 @@ public class EnemyFlipbook : MonoBehaviour
         step = def.role == EnemyRole.Alien ? 0 : Random.Range(0, idleTicks.Length);
         hold = idleTicks[step] * TickSeconds;
         untilTell = Random.Range(tellGap.x, tellGap.y);
-        // (neighbours' idle loops desynchronised too)
-        idleT = def.role == EnemyRole.Alien ? 0f : Random.Range(0, EnemyAnim.IdleFrames) * EnemyAnim.IdleTicks * TickSeconds;
+        // (neighbours' idle loops desynchronised too, by the object, not Random: the brains' and spawners' random draws stay as they were)
+        idleT = def.role == EnemyRole.Alien ? 0f : ((GetInstanceID() * 7919) & 0x7fffffff) % EnemyAnim.IdleFrames * EnemyAnim.IdleTicks * TickSeconds;
         Show(step);
     }
 

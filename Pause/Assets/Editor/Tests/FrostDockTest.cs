@@ -143,7 +143,7 @@ public static class FrostDockTest
                   File.Exists("Assets/Art/Enemies/Elite/Frost/new_docks_lights~/" + x.key + "_lights.png") &&
                   File.ReadAllBytes("Assets/Art/Enemies/Elite/Frost/new_docks_lights~/" + x.key + "_lights.png").Length == File.ReadAllBytes("Assets/Art/Resources/Elites/Frost/" + x.key + "_lights.png").Length);
             if (lights == null || hull == null) continue;
-            bool aligned = lights.Length == hull.Length && lights.Length == 15 && lights[0].texture.width == hull[0].texture.width && lights[0].texture.height == hull[0].texture.height;
+            bool aligned = lights.Length == hull.Length && lights.Length == 15 + EnemyAnimTest.AnimCellsOf(d) && lights[0].texture.width == hull[0].texture.width && lights[0].texture.height == hull[0].texture.height;
             for (int i = 0; i < Mathf.Min(lights.Length, hull.Length); i++)
                 aligned &= Mathf.Approximately(lights[i].rect.width, hull[i].rect.width) && Mathf.Approximately(lights[i].rect.height, hull[i].rect.height) &&
                            Mathf.Approximately(lights[i].textureRect.x, hull[i].textureRect.x) && Mathf.Approximately(lights[i].textureRect.y, hull[i].textureRect.y) &&
@@ -334,9 +334,9 @@ public static class FrostDockTest
             var hull = EliteArt.Frames(d);
             var lights = EliteArt.ExtraFrames(d, EliteArt.Extra.Lights);
             Check(x.key + ": a 6-drawing damaged loop starting at the damaged cell (" + c.damaged + ") and continuing in the companion strip (cells 10..14)",
-                  c.HasDamagedLoop && c.damagedLoop.Length == 6 && c.damagedLoop[0] == c.damaged && c.damagedLoop[5] == 14 && c.Count == 15);
+                  c.HasDamagedLoop && c.damagedLoop.Length == 6 && c.damagedLoop[0] == c.damaged && c.damagedLoop[5] == 14 && c.Count == 15 + EnemyAnimTest.AnimCellsOf(d));
             Check(x.key + ": hull and lights strips both load all 15 cells (" + (hull != null ? hull.Length : 0) + " / " + (lights != null ? lights.Length : 0) + ")",
-                  hull != null && lights != null && hull.Length == 15 && lights.Length == 15 && hull[14] != null && lights[14] != null &&
+                  hull != null && lights != null && hull.Length == 15 + EnemyAnimTest.AnimCellsOf(d) && lights.Length == 15 + EnemyAnimTest.AnimCellsOf(d) && hull[14] != null && lights[14] != null &&
                   Mathf.Approximately(hull[14].rect.width, d.cellPixels) && Mathf.Approximately(lights[14].rect.width, d.cellPixels));
             // the loop plays while damaged: several distinct loop cells, no procedural bob over it
             Fresh(.05f);

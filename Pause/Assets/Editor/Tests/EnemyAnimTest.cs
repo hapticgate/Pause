@@ -43,6 +43,9 @@ public static class EnemyAnimTest
         "tide_elite_thunderfin", "tide_elite_trawler", "storm_elite_skyhook_harrier", "storm_elite_rod_dancer",
         "desert_elite_scorpion_walker", "desert_elite_dune_stalker",
     };
+    // The anim grid's cells an elite's frames carry after its strip and companions (0: none).
+    public static int AnimCellsOf(EliteDef d) => d != null && d.cells != null && d.cells.HasAnim ? EliteCells : 0;
+
     const int EliteCells = 28, EliteColumns = 7, EliteFlight = 16, EliteTell = 6, EliteAction = 3, EliteRecoil = 3;
     // every world's anim sheets at their Android format (measured: ~10.2 MB with two elites' hull + lights grids)
     public const long MaxWorldBytes = 12L * 1024 * 1024;
@@ -183,8 +186,7 @@ public static class EnemyAnimTest
             if (d == null) continue;
             if (d.role == EnemyRole.Big) bigs++; else mines++;
         }
-        // (Verdant's Bloom Maw keeps its strip until its redrawn flap is approved)
-        Check("6 bigs and all 7 mines have a sheet (" + bigs + ", " + mines + ")", bigs == 6 && mines == 7);
+        Check("all 7 bigs and all 7 mines have a sheet (" + bigs + ", " + mines + ")", bigs == 7 && mines == 7);
         Check("the layouts: a big 29 cells (12 + 8 + 4 + 4 + 1), a mine 20 (12 + 8)", EnemyAnim.BigFrames == 29 && EnemyAnim.MineFrames == 20 &&
               EnemyAnim.Hit0 == 28 && EnemyAnim.Arm0 == 12);
     }
@@ -530,21 +532,29 @@ public static class EnemyAnimTest
         var c = e.Def.cells;
         for (int g = 0; g < 100 && e.State == EliteState.Join; g++) EliteSystem.Step(Dt);
         var hover = new HashSet<int>();
-        bool glows = true, lights = true;
+        bool glows = true, lights = true, settled = false;
+        string badGlow = "";
         Step(1.6f, () =>
         {
             e.SetSeen(e.Position + Vector2.down * 2f);
             e.Velocity = Vector2.zero;
-            if (e.State != EliteState.Follow) return;
+            // (sampled before the step: the first step in Follow still wears the lift-off's drawing)
+            bool follow = e.State == EliteState.Follow, was = settled;
+            settled = follow;
+            if (!follow || !was) return;
             hover.Add(e.CurrentFrame);
             for (int i = 0; i < e.NozzleCount; i++)
-                glows &= (e.GlowLocal(i) - e.Def.NozzleLocal(i, e.CurrentFrame)).sqrMagnitude < 1e-8f && e.MountedCell == e.CurrentFrame;
+                if ((e.GlowLocal(i) - e.Def.NozzleLocal(i, e.CurrentFrame)).sqrMagnitude >= 1e-8f || e.MountedCell != e.CurrentFrame)
+                {
+                    if (glows) badGlow = "cell " + e.CurrentFrame + ", mounted " + e.MountedCell + ", glow " + i + " " + e.GlowLocal(i) + " vs " + e.Def.NozzleLocal(i, e.CurrentFrame);
+                    glows = false;
+                }
             if (e.HasLights && e.LightCell >= 0) lights &= e.LightCell == e.CurrentFrame;
         });
         bool inLoop = hover.Count > 0;
         foreach (int f in hover) inLoop &= System.Array.IndexOf(c.animFlight, f) >= 0;
-        Check(key + ": flies its 16-cell hover loop (" + hover.Count + " cells seen)", inLoop && hover.Count >= 12);
-        Check(key + ": the engine glows sit on the shown cell's engines", glows);
+        Check(key + ": flies its 16-cell hover loop (" + hover.Count + " cells seen: " + string.Join(",", hover) + ")", inLoop && hover.Count >= 12);
+        Check(key + ": the engine glows sit on the shown cell's engines " + badGlow, glows);
         Check(key + ": the lights wear the shown cell", lights);
 
         // an attack: the drawn tell, the drawn fire, then the recoil
