@@ -116,6 +116,7 @@ public static class BuildScript
     // files must never be uploaded.
     public static void BuildAndroidRelease()
     {
+        if (!SeasonReady(false, PlayerSettings.Android.bundleVersionCode)) { EditorApplication.Exit(1); return; }
         string dir = Path.Combine(OutputRoot, "Android/Release");
         Directory.CreateDirectory(dir);
         bool signed = ConfigureReleaseSigning();
@@ -140,6 +141,15 @@ public static class BuildScript
             UnityEditor.Android.UserBuildSettings.DebugSymbols.level = symbolsWas;
         }
         EditorApplication.Exit(0);
+    }
+
+    // Season 2 release gate (SeasonConfig.ReleaseProblems, docs/season-2-boards.md): no store build while a Season 2
+    // board id is still a placeholder, or while the version code would not count as Season 2.
+    static bool SeasonReady(bool ios, int versionCode)
+    {
+        var problems = SeasonConfig.ReleaseProblems(ios, versionCode);
+        foreach (string p in problems) Debug.LogError("[BUILD] ERROR Season 2 not ready: " + p + " (docs/season-2-boards.md)");
+        return problems.Count == 0;
     }
 
     // NOTE: ProjectSettings.asset keeps AndroidKeystoreName empty on purpose (it used to
@@ -211,6 +221,8 @@ public static class BuildScript
         EditorApplication.Exit(1);
         return;
 #else
+        int iosBuild;
+        if (!SeasonReady(true, int.TryParse(IosReleaseBuildNumber(), out iosBuild) ? iosBuild : 0)) { EditorApplication.Exit(1); return; }
         AdsManifestGuard.DevBuild = false;
         Environment.SetEnvironmentVariable(IosReleaseMarkerEnv, "1");
         Debug.Log("[BUILD] iOS release: CFBundleVersion=" + IosReleaseBuildNumber()

@@ -7,7 +7,8 @@ using UnityEngine.UI;
 // FINAL (straight to the end of the final world's boss and the portal back
 // round; see BossDev), and a FUSION TEST button (cycles the combos; only that
 // combo's atoms spawn: FusionTestMode), +1000 STARDUST and a two-tap WIPE DUST &
-// COLLECTION (DeveloperDustTools; they sit above LEADERBOARD SETTINGS).
+// COLLECTION (DeveloperDustTools; they sit above LEADERBOARD SETTINGS), and above them SIMULATE SEASON 2
+// (Season2Migration.Simulate: the migration run on a fake Season 1 save, logged, and its message shown).
 //
 // Built at runtime from the screen's own "Tutorial" button, so it shares the
 // screen's font, size and transparent-button look; the labels are tinted
@@ -19,12 +20,14 @@ public class DeveloperOptions : MonoBehaviour
 
     const float RowH = 88f;   // rows are 90 apart (47, -43, -133)
 
-    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel;
-    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow;
+    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel;
+    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow;
 
     // Row y for the two dust tools: one pitch above LEADERBOARD SETTINGS (340), so they join the
     // Options column (and its scroll on short screens) without touching any existing row.
     const float DustToolsY = 437f;
+    // One pitch above the dust tools.
+    const float SeasonToolY = DustToolsY + 90f;
     const float FeedbackSeconds = 1.6f;
     float wipeArmedAt = -1f, feedbackUntil = -1f, wipedUntil = -1f;
     string dustFeedback;
@@ -81,6 +84,10 @@ public class DeveloperOptions : MonoBehaviour
                         new Vector2(140f, DustToolsY), new Vector2(270f, RowH), WipeDust);
         wipeLabel = Label(wipeRow);
 
+        seasonRow = Clone(template, parent, "DeveloperSeason2",
+                          new Vector2(0f, SeasonToolY), new Vector2(540f, RowH), SimulateSeason);
+        seasonLabel = Label(seasonRow);
+
         Refresh();
     }
 
@@ -91,6 +98,7 @@ public class DeveloperOptions : MonoBehaviour
         if (feedbackUntil >= 0f && now >= feedbackUntil) { feedbackUntil = -1f; dustFeedback = null; changed = true; }
         if (wipedUntil >= 0f && now >= wipedUntil) { wipedUntil = -1f; changed = true; }
         if (wipeArmedAt >= 0f && now - wipeArmedAt > DeveloperDustTools.ConfirmSeconds) { wipeArmedAt = -1f; changed = true; }
+        if (seasonUntil >= 0f && now >= seasonUntil) { seasonUntil = -1f; seasonFeedback = null; changed = true; }
         if (changed) Refresh();
     }
 
@@ -112,6 +120,17 @@ public class DeveloperOptions : MonoBehaviour
             if (DeveloperDustTools.Wipe()) wipedUntil = Time.unscaledTime + FeedbackSeconds;
         }
         else wipeArmedAt = armed;
+        Refresh();
+    }
+
+    string seasonFeedback;
+    float seasonUntil = -1f;
+
+    void SimulateSeason()
+    {
+        long refund = Season2Migration.Simulate();
+        seasonFeedback = refund < 0 ? null : "SIMULATED  +" + refund.ToString("N0");
+        seasonUntil = Time.unscaledTime + FeedbackSeconds;
         Refresh();
     }
 
@@ -183,6 +202,8 @@ public class DeveloperOptions : MonoBehaviour
         if (fusionRow != null) fusionRow.SetActive(on);
         if (dustRow != null) dustRow.SetActive(on);
         if (wipeRow != null) wipeRow.SetActive(on);
+        if (seasonRow != null) seasonRow.SetActive(on);
+        if (seasonLabel != null) seasonLabel.text = seasonFeedback ?? "SIMULATE SEASON 2";
         if (dustLabel != null) dustLabel.text = dustFeedback ?? "+1000 STARDUST";
         if (wipeLabel != null)
             wipeLabel.text = wipedUntil >= 0f ? "WIPED" : wipeArmedAt >= 0f ? "TAP AGAIN TO WIPE" : "WIPE DUST & COLLECTION";

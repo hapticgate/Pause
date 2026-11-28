@@ -253,7 +253,10 @@ public static class NewBestTest
             restored.scoreSystemVersion == NewBestReset.CurrentScoreSystem && RunScore.SavedBest == 123 && !NewBestReset.Run());
         PlayerPrefs.SetInt(LeaderboardService.NormalBestKey, 234);
         PlayerPrefs.SetInt(LeaderboardService.BoostedBestKey, 345);
+        // "Modern" is a device already in game Season 2 (Season2Migration stamps it at launch).
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
         PlayerPrefs.DeleteKey(LeaderboardService.SeasonKey); LeaderboardService.MigrateSeason();
+        PlayerPrefs.DeleteKey(Season2Migration.SeasonKey);
         Check("a missing season stamp cannot wipe modern route bests", PlayerPrefs.GetInt(LeaderboardService.NormalBestKey) == 234 && PlayerPrefs.GetInt(LeaderboardService.BoostedBestKey) == 345);
         var old = new ProgressSnapshot { bestScore = 9999 };
         Check("legacy cloud scores cannot replace new-system records", ProgressMerge.Merge(modern, old).bestScore == 123 && ProgressMerge.Merge(old, modern).bestScore == 123);

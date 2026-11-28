@@ -25,6 +25,8 @@ using System.Collections.Generic;
 //                                    (max, not sum) nor bring back a used one. A
 //                                    purchase only the OTHER side knows is paid
 //                                    for from the newer balance (UnpaidBoosters).
+//   season markers                   season / lastVersionCode max, season2Refunded OR
+//                                    (a Season 1 save meeting a Season 2 one: Season2Migration.Merge)
 //   fusion log (COMBOS)              per fusion: larger count, larger best chain,
 //                                    earlier first day (FusionDiscoveryStore.Merge)
 //   currency, spawnShip,             from whichever side has the newer
@@ -119,6 +121,12 @@ public static class ProgressMerge
             boostHomingBought5m = Math.Max(local.boostHomingBought5m, cloud.boostHomingBought5m),
             boostRushBought = Math.Max(local.boostRushBought, cloud.boostRushBought),
             boostRushUsed = Math.Max(local.boostRushUsed, cloud.boostRushUsed),
+            // Season markers: the later season, the newer writer, a refund granted on either side stays granted.
+            // Merging across seasons (a Season 1 save into a Season 2 one) is Season2Migration.Merge's job; this
+            // rule is for two saves of the same season.
+            season = Math.Max(local.season, cloud.season),
+            lastVersionCode = Math.Max(local.lastVersionCode, cloud.lastVersionCode),
+            season2Refunded = local.season2Refunded || cloud.season2Refunded,
         };
         return result;
     }
@@ -153,7 +161,7 @@ public static class ProgressMerge
                Math.Max(0, other.boostHomingBought5m - newer.boostHomingBought5m) * Boosters.HomingPrice;
     }
 
-    static float ShipDustPrice(int id)
+    public static float ShipDustPrice(int id)
     {
         if (id <= shopingShips.StarterShip || id >= shopingShips.Prices.Length) return 0f;
         if (PremiumShips.IsPremium(id)) return 0f;

@@ -309,11 +309,10 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         {
             string uid = UserId;
             var user = auth.CurrentUser;
-            var tasks = new[]
-            {
-                db.Collection(SharedBoardLimits.Collection(SharedTable.Main)).Document(uid).DeleteAsync(),
-                db.Collection(SharedBoardLimits.Collection(SharedTable.Power)).Document(uid).DeleteAsync(),
-            };
+            // Every season's rows (Season 1 history included): delete means all of it.
+            var tasks = new List<Task>();
+            foreach (string collection in SeasonConfig.AllSharedCollections)
+                tasks.Add(db.Collection(collection).Document(uid).DeleteAsync());
             Task.WhenAll(tasks).ContinueWithOnMainThread(t =>
             {
                 if (t.IsFaulted || t.IsCanceled) { done(false, false); return; }

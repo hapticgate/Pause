@@ -137,7 +137,7 @@ public static class PowerUpsLeaderboardTest
         Check("real table: the Power-Ups board exists, last, powered-up only", real != null && real.poweredUpOnly
               && LeaderboardBoards.All[LeaderboardBoards.All.Length - 1] == real);
         Check("real table: its Android id is the Play Console id and its iOS id is the Game Center id, so it is on for both stores",
-              real.androidId == "CgkIopqxqbAPEAIQQg" && real.iosId == "me.hapticgate.pause.boosted_runs" && real.EnabledOn(false) && real.EnabledOn(true));
+              real.androidId == SeasonConfig.PlayGamesBoardIds.BoostedRuns && real.iosId == SeasonConfig.GameCenterBoardIds.BoostedRuns && real.EnabledOn(false) && real.EnabledOn(true));
         Check("real table: no other board is powered-up only", CountPoweredOnly() == 1);
         Check("real table: just two native boards, Top Score then Power-Ups", LeaderboardBoards.All.Length == 2 && LeaderboardBoards.All[0].id == LeaderboardBoards.TopScore);
         bool iosTab = false;

@@ -35,7 +35,8 @@ public static class SharedBoardLimits
     // Boards are public: get is open, a list needs a limit of 25 or less, signed in or not.
     public static bool AllowList(int limit) { return limit >= 1 && limit <= MaxListLimit; }
 
-    public static string Collection(SharedTable table) { return table == SharedTable.Power ? "power" : "main"; }
+    // The current season's collections (SeasonConfig: Season 2 is s2_main / s2_power; Season 1's main / power stay readable).
+    public static string Collection(SharedTable table) { return SeasonConfig.SharedCollection(table); }
 
     // The top-level number each tab orders by.
     public static string Field(SharedColumn column)

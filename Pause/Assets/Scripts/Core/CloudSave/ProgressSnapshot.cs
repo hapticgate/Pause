@@ -106,6 +106,15 @@ public class ProgressSnapshot
     // older build still reads them). Purchases since the 5-minute change (Nov 2026) go here instead. Additive, no schema bump (an
     // older blob lacks them = 0), merged by MAX like the rest.
     public int boostDustBought5m, boostHomingBought5m;
+    // Season markers (Season2Migration, SeasonConfig). Additive, no schema bump. `season` is the game season this
+    // progress is in: a blob WITHOUT the field (every save written before Season 2) parses as 0 (TryParse), i.e.
+    // Season 1; a snapshot built in code starts in the current season. `lastVersionCode` is the newest app version
+    // code that wrote it. `season2Refunded`: the account's one Season 2 refund was granted (never cleared, merged by
+    // OR), so no device and no merge can grant it again. Older builds drop all three when they rewrite a blob;
+    // leaderboardSeason (max-merged by every build since 2026-11-26) still carries the Season 2 board generation.
+    public int season = SeasonConfig.CurrentSeason;
+    public int lastVersionCode;
+    public bool season2Refunded;
 
     // Hard cap per list: the Codex has ~95 entries (+ achievement acks), so this
     // only guards the cloud blob against a corrupt pref.
@@ -214,6 +223,10 @@ public class ProgressSnapshot
         s.boostHomingUsedMs = PlayerPrefs.GetInt(Boosters.HomingUsedMsKey, 0);
         s.boostRushBought = PlayerPrefs.GetInt(Boosters.RushBoughtKey, 0);
         s.boostRushUsed = PlayerPrefs.GetInt(Boosters.RushUsedKey, 0);
+        // Stamped at launch (Season2Migration.RunAtBoot) before anything is captured for the cloud.
+        s.season = PlayerPrefs.GetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
+        s.lastVersionCode = PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0);
+        s.season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0;
 
         var counters = new List<Counter>();
         foreach (string key in CounterKeys())
@@ -292,6 +305,10 @@ public class ProgressSnapshot
         SetOrDelete(Boosters.RushBoughtKey, boostRushBought);
         SetOrDelete(Boosters.RushUsedKey, boostRushUsed);
         Boosters.Reload();
+        // Season markers only ever move forward on a device.
+        if (season > PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0)) PlayerPrefs.SetInt(Season2Migration.SeasonKey, season);
+        if (lastVersionCode > PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0)) PlayerPrefs.SetInt(Season2Migration.LastVersionKey, lastVersionCode);
+        if (season2Refunded) PlayerPrefs.SetInt(Season2Migration.RefundedKey, 1);
         Codex.OnExternalChange();   // drop the cached sets so the next write can't undo this
     }
 
@@ -410,6 +427,8 @@ public class ProgressSnapshot
         }
         if (snapshot == null || snapshot.schemaVersion <= 0) { snapshot = null; return ParseResult.Invalid; }
         if (snapshot.schemaVersion > CurrentSchemaVersion) { snapshot = null; return ParseResult.NewerSchema; }
+        // A blob from before Season 2 has no season field: it is Season 1, whatever the field's initializer says.
+        if (json.IndexOf("\"season\"", StringComparison.Ordinal) < 0) snapshot.season = 0;
         if (snapshot.boughtShips == null) snapshot.boughtShips = new int[0];
         if (snapshot.counters == null) snapshot.counters = new Counter[0];
         if (snapshot.ownedSkins == null) snapshot.ownedSkins = new int[0];

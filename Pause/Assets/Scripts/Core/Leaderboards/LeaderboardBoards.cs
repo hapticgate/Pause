@@ -128,7 +128,9 @@ public static class LeaderboardBoards
     // "Season reset"). When the stored season is behind this, the device forgets its submitted / pending scores and local
     // bests once (LeaderboardService.MigrateSeason), so nothing from the old boards is offered to the new ones.
     // Season 1 is where every existing player already is: no stored season counts as 1, so 1 changes nothing.
-    public const int CurrentSeason = 2;
+    // Generation 3 is game Season 2 (SeasonConfig): its ids are SeasonConfig.PlayGamesBoardIds / GameCenterBoardIds,
+    // and Season2Migration does the device wipe for Season 1 saves (MigrateSeason then finds the stamp in place).
+    public const int CurrentSeason = SeasonConfig.LeaderboardGeneration;
     public const int FirstSeason = 1;
     static int? overrideSeason;
     public static int Season { get { return overrideSeason ?? CurrentSeason; } }
@@ -144,7 +146,7 @@ public static class LeaderboardBoards
     public const string RunStarDust = "run_star_dust";
     public const string FurthestWorld = "furthest_world";
     // Runs that used a booster (Dust x2 / Hazard Clear), ranked by run score. Its star dust, worlds and power-ups
-    // columns ride in the score tag. Store ids: Play Console CgkIopqxqbAPEAIQQg, Game Center me.hapticgate.pause.boosted_runs.
+    // columns ride in the score tag. Store ids: SeasonConfig (Season 2).
     public const string BoostedRuns = "boosted_runs";
 
     // The board the game used to have for speed. Speed is capped now
@@ -176,10 +178,11 @@ public static class LeaderboardBoards
 
     static readonly LeaderboardBoard[] table =
     {
-        // The primary board. Android id from Play Console (Get resources).
+        // The primary board. Season 2 ids (SeasonConfig; Season 1 was CgkIopqxqbAPEAIQRA / me.hapticgate.pause.top_score,
+        // and before it CgkIopqxqbAPEAIQPg, all kept as history).
         new LeaderboardBoard(TopScore,
-            "CgkIopqxqbAPEAIQRA",   // Play Console id (Season 2 board; Season 1 was CgkIopqxqbAPEAIQPg, retired)
-            AchievementIds.IosPrefix + "top_score",
+            SeasonConfig.PlayGamesBoardIds.TopScore,
+            SeasonConfig.GameCenterBoardIds.TopScore,
             "Top Score",
             "Best score in a single run.",
             LeaderboardSort.HigherIsBetter,
@@ -190,8 +193,8 @@ public static class LeaderboardBoards
         // Powered-up runs only (docs/leaderboards.md, "Power-Ups board"). Live on Android and iOS. Game Center carries no score
         // tag, so on iOS other players' rows show the score only (the own row is filled from the device record).
         new LeaderboardBoard(BoostedRuns,
-            "CgkIopqxqbAPEAIQQg",   // Play Console id
-            AchievementIds.IosPrefix + "boosted_runs",   // App Store Connect "Boosted" (BEST_SCORE, high to low)
+            SeasonConfig.PlayGamesBoardIds.BoostedRuns,    // Season 1: CgkIopqxqbAPEAIQQg
+            SeasonConfig.GameCenterBoardIds.BoostedRuns,   // Season 1: me.hapticgate.pause.boosted_runs (BEST_SCORE, high to low)
             "Power-Ups",
             "Best score in a run that used Dust x2 or Hazard Clear.",
             LeaderboardSort.HigherIsBetter,

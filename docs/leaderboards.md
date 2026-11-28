@@ -168,6 +168,8 @@ The panel has **two tabs**: **MAIN** (non-boosted runs) and **POWER-UPS** (the B
 
 ## Season reset (live: Season 2)
 
+**Game Season 2 (2026-11) is board generation 3:** new Top Score and Power-Ups ids in `SeasonConfig`, a one-time reset of purchases and records with a 65% star dust refund, and new shared-board collections. See `docs/season-2-boards.md`. `LeaderboardBoards.CurrentSeason` follows `SeasonConfig.LeaderboardGeneration` (3); "Season 2" in the paragraphs below is board generation 2.
+
 A leaderboard "season" is a set of store boards. The plan for a fresh start with no carryover and only the latest build able to see it: **new store boards with new ids**; old builds keep writing to the old boards and cannot see the new ones (there is no force-update). Season 2 is live: it shipped with the new Top Score board `CgkIopqxqbAPEAIQRA` (Season 1 board `CgkIopqxqbAPEAIQPg` is renamed "Top Score (Season 1)" and retired; the Power-Ups board kept its id because it had no scores).
 
 * `LeaderboardBoards.CurrentSeason = 2` (`FirstSeason = 1`). This version identifies a leaderboard generation, not an app release or build number. Installing another build on the same scoreboard generation preserves scores.

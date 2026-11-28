@@ -103,7 +103,10 @@ jj --no-pager git push --bookmark chore/version-code-<N>
 gh pr create --repo Wintersina/Pause --base master --head chore/version-code-<N> \
   --title "Bump Android version code to <N>" --body "Version code <N> for the next Play upload."
 ```
-`jj --no-pager diff --stat` must show only ProjectSettings.asset. If jj push is blocked by the
+Season 2 (`docs/season-2-boards.md`): the release's code must equal `SeasonConfig.Season2VersionCode` (10035, set as the
+code after 10034). If the release gets another code, change that constant in the same PR (then the diff shows that file
+too). The build refuses a code below it, and refuses while a Season 2 board id is still a placeholder.
+`jj --no-pager diff --stat` must show only ProjectSettings.asset (plus SeasonConfig.cs in that case). If jj push is blocked by the
 sandbox, fall back to the GitHub API for that ONE file (`gh api -X PUT repos/Wintersina/Pause/contents/...`
 on a new branch, as done for PR #213), never the whole tree. Wait for CI green
 (`gh pr checks <n> --watch`), then merge (pre-approved for this PR only):

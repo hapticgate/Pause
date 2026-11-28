@@ -519,6 +519,8 @@ public static class TestHarness
         keys.Add(LeaderboardService.NormalBestKey);
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
+        // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
+        keys.AddRange(Season2Migration.AllKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

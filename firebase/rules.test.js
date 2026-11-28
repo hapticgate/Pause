@@ -45,6 +45,29 @@ for (const v of vectors) {
   });
 }
 
+// Season 2 (SeasonConfig.SharedMain / SharedPower): the same vectors hold on the new collections.
+for (const v of vectors) {
+  const table = `s2_${v.table}`;
+  test(`season 2: ${v.name} [${table} ${v.op}]`, async () => {
+    if (v.hasExisting) await seed(table, OWNER, v.existing, v.sinceLastSeconds);
+    const db = asUser(v.owner ? OWNER : 'uid-other', v.provider || PROVIDERS[v.doc.platform] || 'custom');
+    const write = setDoc(doc(db, table, OWNER), { ...v.doc, updatedAt: serverTimestamp() });
+    if (v.expect === 'allow') await assertSucceeds(write); else await assertFails(write);
+  });
+}
+
+test('season 2 tables are public to read, owner-only to delete, and Season 1 stays readable', async () => {
+  await seed('s2_main', OWNER, vectors[0].doc, 100);
+  await seed('main', OWNER, vectors[0].doc, 100);
+  const anon = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(anon, 's2_main', OWNER)));
+  await assertSucceeds(getDoc(doc(anon, 'main', OWNER)));
+  await assertSucceeds(getDocs(query(collection(anon, 's2_main'), orderBy('score', 'desc'), limit(10))));
+  await assertFails(getDocs(query(collection(anon, 's2_power'), orderBy('score', 'desc'))));
+  await assertFails(deleteDoc(doc(env.authenticatedContext('uid-other').firestore(), 's2_main', OWNER)));
+  await assertSucceeds(deleteDoc(doc(env.authenticatedContext(OWNER).firestore(), 's2_main', OWNER)));
+});
+
 test('a string or fractional score is refused', async () => {
   const db = asUser(OWNER, 'playgames.google.com');
   const withScore = (score) => ({

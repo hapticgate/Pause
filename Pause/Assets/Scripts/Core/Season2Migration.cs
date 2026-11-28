@@ -1,0 +1,429 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// The one-time Season 2 migration (SeasonConfig, docs/season-2-boards.md).
+//
+// WHO. Only progress that is still in Season 1: a save whose last-run version code is below
+// SeasonConfig.Season2VersionCode, or that has no version marker at all (every existing player: the marker is new)
+// but does have save data (HasData: real progress, or at least the finished tutorial). A save at or above the
+// threshold, or already stamped Season 2, is untouched. A fresh install (no save data) is only stamped Season 2:
+// no refund, no popup.
+//
+// WHAT RESETS (ResetToStock) -- everything bought with star dust goes back to stock, and the scoreboard records go:
+//   ships           every dust ship; the starter stays (it is free)
+//   hull skins      every bought colour and Special, Paragon's included (they cost 50,000 dust each); the weapon
+//                   level, skin hearts and drone slots follow the skins, so they go back to stock with them
+//   equipped        the flown ship goes back to the starter (Paragon stays flown if it was), every skin to Stock
+//   boosters        Dust x2, Hazard Clear, Homing Atoms, Atom Rush: bought / used counters to 0 (nothing held)
+//   scores          best score, best speed, the leaderboard bests / queues / submitted marks, the shared-board
+//                   queue and cache (NewBestReset.Keys); the store boards are NEW ids (board generation 3)
+// WHAT IS KEPT -- not bought with star dust, or earned progress that is not score:
+//   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP), worlds
+//   reached and the START WORLD pick, the tutorial flag, codex discoveries / NEW marks / collected rewards / kill
+//   tallies, combo (fusion) discoveries, achievements (unlocks, claims, counters), play time, settings, sign-in and
+//   account links, the shared-board sharing switch and name, the last-stand replay.
+//
+// REFUND. The game keeps no reliable lifetime "dust spent" total (the achievement counter misses boosters, purchases
+// made outside the menus and everything bought before it existed), so it is computed from what the save owns:
+//   spent  = sum over owned dust ships of shopingShips.Prices[id]          (starter and Paragon cost 0)
+//          + sum over owned skins of ShipSkins.PriceOf(id, skin)          (first colour 50, Paragon 50,000)
+//          + Boosters bought x price: (Dust x2 legacy + 5 min) x 600 + Hazard Clear x 200
+//                                     + (Homing legacy + 5 min) x 1,000 + Atom Rush x 500
+//   refund = floor(spent x 65 / 100), added to the current balance.
+// Today's price tables are used (a few prices were rescaled since launch).
+//
+// ONCE. The device keeps season / lastVersionCode / s2Refunded keys, and the cloud save carries them
+// (ProgressSnapshot). The cloud merge (Merge, from CloudSync.Reconcile) handles a Season 1 save meeting Season 2:
+//   both Season 1 (or a fresh device restoring a Season 1 cloud save)  merge as Season 1, then migrate once
+//   Season 2 + Season 1, refund already granted   Season 2 wins the economy and the scores; the Season 1 side only
+//                                                 adds what is kept (codex, achievements, worlds, IAP); no refund
+//   this device migrated its own Season 1 save at launch, and the account's cloud save is still Season 1
+//                                                 the Season 1 merge it would have had is replayed on top (dust the
+//                                                 cloud side earned or spent, and 65% of what only it owned)
+//   Season 2 that never had Season 1 data + a Season 1 account save   separate histories: both balances, one refund
+// season2Refunded is merged by OR and never cleared, so the refund is granted once per account.
+public static class Season2Migration
+{
+    const string Tag = "[Season2] ";
+
+    // Synced (ProgressSnapshot: season, lastVersionCode, season2Refunded).
+    public const string SeasonKey = "season_current";
+    public const string LastVersionKey = "season_lastVersionCode";
+    public const string RefundedKey = "season_s2Refunded";
+    // Device-local.
+    public const string PopupPendingKey = "season_s2PopupPending";
+    public const string PopupAmountKey = "season_s2PopupAmount";
+    public const string S1BackupKey = "season_s1Backup";
+    public const string S1BackupAccountKey = "season_s1BackupAccount";
+
+    public static readonly string[] AllKeys =
+    {
+        SeasonKey, LastVersionKey, RefundedKey, PopupPendingKey, PopupAmountKey, S1BackupKey, S1BackupAccountKey,
+    };
+
+    // ---------------------------------------------------------------- what the save spent
+
+    public struct Spent
+    {
+        public long ships, skins, boosters;
+        public long Total { get { return ships + skins + boosters; } }
+        public long Refund { get { return Total * SeasonConfig.RefundPercent / 100; } }   // whole dust, rounded down
+    }
+
+    static long Whole(float price) { return price > 0f ? (long)Math.Round(price) : 0L; }
+
+    public static Spent SpentOf(ProgressSnapshot s)
+    {
+        var spent = new Spent();
+        if (s == null) return spent;
+        foreach (int id in new HashSet<int>(s.boughtShips ?? new int[0]))
+            spent.ships += Whole(ProgressMerge.ShipDustPrice(id));
+        foreach (int code in new HashSet<int>(s.ownedSkins ?? new int[0]))
+            spent.skins += Whole(ShipSkins.PriceOf(code / ProgressSnapshot.SkinCode, code % ProgressSnapshot.SkinCode));
+        spent.boosters = (long)(Math.Max(0, s.boostDustBought) + Math.Max(0, s.boostDustBought5m)) * Whole(Boosters.DustBoosterPrice)
+                       + (long)Math.Max(0, s.boostClearBought) * Whole(Boosters.HazardClearPrice)
+                       + (long)(Math.Max(0, s.boostHomingBought) + Math.Max(0, s.boostHomingBought5m)) * Whole(Boosters.HomingPrice)
+                       + (long)Math.Max(0, s.boostRushBought) * Whole(Boosters.AtomRushPrice);
+        return spent;
+    }
+
+    public static long RefundFor(ProgressSnapshot s) { return SpentOf(s).Refund; }
+
+    // ---------------------------------------------------------------- which season a save is in
+
+    // Save data worth migrating (a fresh install has none).
+    public static bool HasData(ProgressSnapshot s) { return s != null && (s.HasProgress() || s.hasDoneTut); }
+
+    // The season the save is in. An older build that rewrites a Season 2 blob drops the new fields but keeps
+    // leaderboardSeason (max-merged since 2026-11-26), so the board generation still marks it Season 2.
+    public static int EffectiveSeason(ProgressSnapshot s)
+    {
+        if (s == null) return SeasonConfig.CurrentSeason;
+        if (s.season >= SeasonConfig.CurrentSeason || s.lastVersionCode >= SeasonConfig.Season2VersionCode
+            || s.leaderboardSeason >= SeasonConfig.LeaderboardGeneration) return SeasonConfig.CurrentSeason;
+        return 1;
+    }
+
+    public static bool IsBehind(ProgressSnapshot s) { return HasData(s) && EffectiveSeason(s) < SeasonConfig.CurrentSeason; }
+
+    // The account's refund is known to be granted. A Season 2 marker that survived only through an older build's
+    // rewrite (season field gone, board generation kept) counts as granted: only a Season 2 build stamps it.
+    public static bool RefundSettled(ProgressSnapshot s)
+    {
+        if (s == null) return false;
+        return s.season2Refunded || (s.season < SeasonConfig.CurrentSeason && EffectiveSeason(s) >= SeasonConfig.CurrentSeason);
+    }
+
+    // ---------------------------------------------------------------- the migration (pure, on a snapshot)
+
+    // Everything bought with star dust back to stock, scores cleared, stamped Season 2. No refund, balance untouched.
+    public static void ResetToStock(ProgressSnapshot s)
+    {
+        var ships = new SortedSet<int> { ShipId.Starter };
+        foreach (int id in s.boughtShips ?? new int[0])
+            if (PremiumShips.IsPremium(id)) ships.Add(id);   // real money: kept
+        s.boughtShips = new List<int>(ships).ToArray();
+        s.spawnShip = PremiumShips.IsPremium(s.spawnShip) && ships.Contains(s.spawnShip) ? s.spawnShip : ShipId.Starter;
+        s.ownedSkins = new int[0];
+        s.equippedSkins = new int[0];
+        s.boostDustBought = s.boostDustBought5m = s.boostDustUsedMs = 0;
+        s.boostClearBought = s.boostClearUsed = 0;
+        s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
+        s.boostRushBought = s.boostRushUsed = 0;
+        s.bestScore = 0;
+        s.highestSpeed = 0f;
+        s.scoreSystemVersion = Math.Max(s.scoreSystemVersion, NewBestReset.CurrentScoreSystem);
+        s.leaderboardSeason = Math.Max(s.leaderboardSeason, SeasonConfig.LeaderboardGeneration);
+        Stamp(s);
+    }
+
+    // Reset to stock and add the refund (65% of everything spent, rounded down). Returns the refund.
+    public static long Migrate(ProgressSnapshot s)
+    {
+        long refund = RefundFor(s);
+        ResetToStock(s);
+        s.currency = Mathf.Max(0f, s.currency) + refund;
+        s.season2Refunded = true;
+        return refund;
+    }
+
+    static void Stamp(ProgressSnapshot s)
+    {
+        s.season = Math.Max(s.season, SeasonConfig.CurrentSeason);
+        s.lastVersionCode = Math.Max(s.lastVersionCode, SeasonConfig.RunningVersionCode);
+        s.leaderboardSeason = Math.Max(s.leaderboardSeason, SeasonConfig.LeaderboardGeneration);
+    }
+
+    public static ProgressSnapshot Clone(ProgressSnapshot s)
+    {
+        return s == null ? null : JsonUtility.FromJson<ProgressSnapshot>(s.ToJson());
+    }
+
+    // ---------------------------------------------------------------- cloud merge across seasons
+
+    public struct MergeOutcome
+    {
+        public bool migrated;       // Season 1 progress was migrated with a refund in this merge (show the message)
+        public long refund;         // dust granted by this merge
+        public bool usedS1Backup;   // the device's pre-migration save was replayed
+        public string rule;
+    }
+
+    // CloudSync.Reconcile's merge. `localS1` is this device's own Season 1 save as it was before the launch-time
+    // migration (LoadS1Backup), or null. Same-season saves merge exactly as before (ProgressMerge.Merge).
+    public static ProgressSnapshot Merge(ProgressSnapshot local, ProgressSnapshot cloud, ProgressSnapshot localS1, out MergeOutcome outcome)
+    {
+        outcome = new MergeOutcome { rule = "same season" };
+        if (local == null && cloud == null) return null;
+        if (local == null || cloud == null)
+        {
+            var only = local ?? cloud;
+            if (!IsBehind(only)) return only;
+            var restored = Clone(only);
+            outcome.refund = Migrate(restored);
+            outcome.migrated = true;
+            outcome.rule = "season 1 restore";
+            return restored;
+        }
+
+        bool behindLocal = IsBehind(local), behindCloud = IsBehind(cloud);
+        if (!behindLocal && !behindCloud) return ProgressMerge.Merge(local, cloud);
+
+        var current = behindLocal ? cloud : local;
+        var old = behindLocal ? local : cloud;
+        if ((behindLocal && behindCloud) || !HasData(current))
+        {
+            // One Season 1 account (or a fresh device restoring it): merge it as Season 1, then migrate it once.
+            var m1 = ProgressMerge.Merge(local, cloud);
+            outcome.refund = Migrate(m1);
+            outcome.migrated = true;
+            outcome.rule = behindLocal && behindCloud ? "both season 1" : "season 1 restore";
+            return m1;
+        }
+
+        // Season 2 progress meets Season 1 progress: Season 2 owns the economy, the selections and the scores.
+        var stripped = Clone(old);
+        ResetToStock(stripped);
+        var m = behindLocal ? ProgressMerge.Merge(stripped, current) : ProgressMerge.Merge(current, stripped);
+        m.currency = current.currency;
+        m.spawnShip = current.spawnShip;
+        m.startWorld = current.startWorld;
+        m.currentWorld = Math.Min(current.currentWorld, m.highestWorld);
+        m.equippedSkins = (int[])(current.equippedSkins ?? new int[0]).Clone();
+        m.bestScore = current.bestScore;
+        m.highestSpeed = current.highestSpeed;
+
+        if (localS1 != null && !behindLocal)
+        {
+            // This device migrated its own Season 1 save at launch, before the account's (still Season 1) cloud save
+            // was read. Replay the Season 1 merge that save would have had: the cloud side's dust (earned or spent)
+            // and 65% of what only the cloud side owned. Both are deltas, so the launch refund is not paid twice.
+            var s1 = ProgressMerge.Merge(localS1, old);
+            long topUp = Math.Max(0L, RefundFor(s1) - RefundFor(localS1));
+            float dust = s1.currency - localS1.currency;
+            m.currency = Mathf.Max(0f, m.currency + dust + topUp);
+            outcome.refund = topUp;
+            outcome.migrated = topUp > 0;
+            outcome.usedS1Backup = true;
+            outcome.rule = "season 1 cloud replayed onto this device's migration";
+        }
+        else if (RefundSettled(current))
+        {
+            outcome.rule = "season 2 wins (refund already granted)";
+        }
+        else
+        {
+            // Season 2 progress that never had Season 1 data (a new device played before signing in) and an
+            // account whose save is still Season 1: separate histories, so both balances, and the one refund.
+            long pay = RefundFor(old);
+            m.currency = Mathf.Max(0f, current.currency) + Mathf.Max(0f, old.currency) + pay;
+            m.season2Refunded = true;
+            outcome.refund = pay;
+            outcome.migrated = true;
+            outcome.rule = "separate histories";
+        }
+        Stamp(m);
+        return m;
+    }
+
+    // ---------------------------------------------------------------- launch
+
+    public enum BootResult { AlreadyCurrent, FreshInstall, Migrated }
+
+    // Runs once per launch before anything reads progress for the leaderboards or the cloud
+    // (LeaderboardRunTracker.Init, BeforeSceneLoad). Migrates this device's Season 1 save at most once.
+    public static BootResult RunAtBoot()
+    {
+        int season = PlayerPrefs.GetInt(SeasonKey, 0);
+        int last = PlayerPrefs.GetInt(LastVersionKey, 0);
+        if (season >= SeasonConfig.CurrentSeason || last >= SeasonConfig.Season2VersionCode)
+        {
+            StampDevice();
+            return BootResult.AlreadyCurrent;
+        }
+
+        var local = ProgressSnapshot.Capture(CloudSync.LocalSavedAt());
+        local.season = 0;   // no marker on the device: Season 1 (Capture defaults a missing key to the current season)
+        if (!HasData(local))
+        {
+            StampDevice();
+            PrefsSaver.SaveNow();
+            Debug.Log(Tag + "fresh install: stamped season " + SeasonConfig.CurrentSeason + ", nothing to migrate.");
+            return BootResult.FreshInstall;
+        }
+
+        var before = Clone(local);
+        long refund = Migrate(local);
+        PlayerPrefs.SetString(S1BackupKey, before.ToJson());
+        PlayerPrefs.SetString(S1BackupAccountKey, PlayerPrefs.GetString(CloudSync.LastAccountKey, ""));
+        local.Apply();
+        WipeLocalScores();
+        PlayerPrefs.SetInt(RefundedKey, 1);
+        StampDevice();
+        FlagPopup(refund, false);
+        PrefsSaver.SaveNow();
+        Log("migrated this device (last version " + (last > 0 ? last.ToString() : "unknown") + ")", before, local, refund);
+        return BootResult.Migrated;
+    }
+
+    static void StampDevice()
+    {
+        if (PlayerPrefs.GetInt(SeasonKey, 0) < SeasonConfig.CurrentSeason) PlayerPrefs.SetInt(SeasonKey, SeasonConfig.CurrentSeason);
+        int running = SeasonConfig.RunningVersionCode;
+        if (PlayerPrefs.GetInt(LastVersionKey, 0) < running) PlayerPrefs.SetInt(LastVersionKey, running);
+        PrefsSaver.MarkDirty();
+    }
+
+    // The device's own score records (not in the cloud save): local bests, the native and shared queues, submitted
+    // marks and caches. Pinned at 0 and stamped with the new board generation, so LeaderboardService.MigrateSeason
+    // has nothing left to do and nothing from Season 1 is offered to a Season 2 board.
+    public static void WipeLocalScores()
+    {
+        foreach (string k in NewBestReset.Keys()) PlayerPrefs.DeleteKey(k);
+        PlayerPrefs.SetInt(LeaderboardService.NormalBestKey, 0);
+        PlayerPrefs.SetInt(LeaderboardService.BoostedBestKey, 0);
+        PlayerPrefs.SetInt(LeaderboardService.SeasonKey, SeasonConfig.LeaderboardGeneration);
+        PlayerPrefs.SetInt(NewBestReset.FlagKey, NewBestReset.CurrentScoreSystem);
+        PrefsSaver.MarkDirty();
+    }
+
+    // ---------------------------------------------------------------- the device's Season 1 backup
+
+    // This device's pre-migration Season 1 save, if it belongs to `accountId` (or to no account yet).
+    public static ProgressSnapshot LoadS1Backup(string accountId)
+    {
+        string json = PlayerPrefs.GetString(S1BackupKey, "");
+        if (string.IsNullOrEmpty(json)) return null;
+        string owner = PlayerPrefs.GetString(S1BackupAccountKey, "");
+        if (owner.Length > 0 && owner != (accountId ?? "")) return null;
+        ProgressSnapshot s;
+        if (ProgressSnapshot.TryParse(json, out s) != ProgressSnapshot.ParseResult.Ok) return null;
+        s.season = 0;
+        return s;
+    }
+
+    public static void ClearS1Backup()
+    {
+        PlayerPrefs.DeleteKey(S1BackupKey);
+        PlayerPrefs.DeleteKey(S1BackupAccountKey);
+    }
+
+    // CloudSync, after a reconcile was applied.
+    public static void AfterReconcile(MergeOutcome outcome, bool usedBackupSlot)
+    {
+        // The account's save has now been read once: the backup has done its job (or can no longer apply).
+        if (usedBackupSlot) ClearS1Backup();
+        if (outcome.migrated) FlagPopup(outcome.refund, true);
+        if (outcome.migrated || outcome.usedS1Backup || outcome.rule != "same season")
+            Debug.Log(Tag + "cloud merge: " + outcome.rule + ", refund +" + outcome.refund + ", balance now "
+                      + Mathf.FloorToInt(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey, 0f)));
+    }
+
+    // ---------------------------------------------------------------- the message
+
+    public static bool PopupPending { get { return PlayerPrefs.GetInt(PopupPendingKey, 0) != 0; } }
+
+    public static long PopupAmount
+    {
+        get
+        {
+            long v;
+            return long.TryParse(PlayerPrefs.GetString(PopupAmountKey, "0"), out v) ? Math.Max(0L, v) : 0L;
+        }
+    }
+
+    // `add`: a second migration source in the same launch (the cloud merge after the launch migration) adds to the
+    // amount the message will show; it is still one message.
+    public static void FlagPopup(long amount, bool add)
+    {
+        long total = Math.Max(0L, amount) + (add && PopupPending ? PopupAmount : 0L);
+        PlayerPrefs.SetInt(PopupPendingKey, 1);
+        PlayerPrefs.SetString(PopupAmountKey, total.ToString());
+        PrefsSaver.MarkDirty();
+    }
+
+    public static void PopupShown()
+    {
+        PlayerPrefs.DeleteKey(PopupPendingKey);
+        PlayerPrefs.DeleteKey(PopupAmountKey);
+        PrefsSaver.SaveNow();
+    }
+
+    // ---------------------------------------------------------------- developer tools
+
+    // A made-up Season 1 save: three dust ships, Paragon (IAP), colours on two hulls and one on Paragon, boosters,
+    // a best score, Remove Ads.
+    public static ProgressSnapshot FakeOldSave()
+    {
+        return new ProgressSnapshot
+        {
+            season = 0,
+            savedAtUtc = 1,
+            currency = 1234f,
+            boughtShips = new[] { ShipId.Starter, 2, 3, 5, PremiumShips.Paragon },
+            spawnShip = 5,
+            ownedSkins = new[] { 2 * ProgressSnapshot.SkinCode + 1, 2 * ProgressSnapshot.SkinCode + 2,
+                                 3 * ProgressSnapshot.SkinCode + 1, PremiumShips.Paragon * ProgressSnapshot.SkinCode + 1 },
+            equippedSkins = new[] { 2 * ProgressSnapshot.SkinCode + 2 },
+            boostDustBought5m = 2, boostClearBought = 3, boostClearUsed = 1, boostRushBought = 1,
+            bestScore = 45678, highestSpeed = 30f, highestWorld = 3, currentWorld = 2, hasDoneTut = true, adFree = true,
+        };
+    }
+
+    // Developer mode only: runs the migration on FakeOldSave (never on the real progress), logs before / after and
+    // shows the Season 2 message with that refund. Returns the refund, or -1 when developer mode is off.
+    public static long Simulate()
+    {
+        if (!DeveloperUnlocks.Enabled) return -1;
+        var fake = FakeOldSave();
+        var before = Clone(fake);
+        long refund = Migrate(fake);
+        Log("SIMULATED on a fake Season 1 save (real progress untouched)", before, fake, refund);
+        if (Application.isPlaying) Season2Popup.Show(refund);
+        return refund;
+    }
+
+    // ---------------------------------------------------------------- logging
+
+    static string Ids(int[] ids) { return "[" + string.Join(",", Array.ConvertAll(ids ?? new int[0], i => i.ToString())) + "]"; }
+
+    public static string Describe(ProgressSnapshot before, ProgressSnapshot after, long refund)
+    {
+        var spent = SpentOf(before);
+        return "dust " + Mathf.FloorToInt(before.currency) + " -> " + Mathf.FloorToInt(after.currency)
+             + " (+" + refund + " = " + SeasonConfig.RefundPercent + "% of " + spent.Total + " spent: ships " + spent.ships
+             + ", skins " + spent.skins + ", boosters " + spent.boosters + ")"
+             + "; ships " + Ids(before.boughtShips) + " -> " + Ids(after.boughtShips)
+             + "; flown " + before.spawnShip + " -> " + after.spawnShip
+             + "; skins " + (before.ownedSkins ?? new int[0]).Length + " -> " + (after.ownedSkins ?? new int[0]).Length
+             + "; best score " + before.bestScore + " -> " + after.bestScore
+             + "; boosters held " + (before.boostClearBought - before.boostClearUsed) + " clear / "
+             + (before.boostRushBought - before.boostRushUsed) + " rush -> 0";
+    }
+
+    static void Log(string what, ProgressSnapshot before, ProgressSnapshot after, long refund)
+    {
+        Debug.Log(Tag + what + ": " + Describe(before, after, refund));
+    }
+}

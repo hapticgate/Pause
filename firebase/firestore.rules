@@ -84,6 +84,31 @@ service cloud.firestore {
       allow delete: if ownerOnly(uid);
     }
 
+    // Season 2 (SeasonConfig.SharedMain / SharedPower in the game): the same rules on fresh collections, so the
+    // scoreboard starts empty for the new season. `main` / `power` above are Season 1: still readable (history), and
+    // still writable because older builds keep submitting there.
+    match /s2_main/{uid} {
+      // Public read: names and scores only (the website shows the top scores without sign-in).
+      allow get: if true;
+      allow list: if request.query.limit <= 25;
+      allow create: if ownerOnly(uid) && validDoc(request.resource.data, false);
+      allow update: if ownerOnly(uid) && validDoc(request.resource.data, false)
+                    && improves(request.resource.data, resource.data)
+                    && request.time > resource.data.updatedAt + duration.value(15, 's');
+      allow delete: if ownerOnly(uid);
+    }
+
+    match /s2_power/{uid} {
+      // Public read: names and scores only (the website shows the top scores without sign-in).
+      allow get: if true;
+      allow list: if request.query.limit <= 25;
+      allow create: if ownerOnly(uid) && validDoc(request.resource.data, true);
+      allow update: if ownerOnly(uid) && validDoc(request.resource.data, true)
+                    && improves(request.resource.data, resource.data)
+                    && request.time > resource.data.updatedAt + duration.value(15, 's');
+      allow delete: if ownerOnly(uid);
+    }
+
     match /{other=**} {
       allow read, write: if false;
     }

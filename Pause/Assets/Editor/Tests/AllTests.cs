@@ -290,6 +290,7 @@ public static class AllTests
         ("ScoreMultiplierTest", ScoreMultiplierTest.Execute),
         ("NewRecordTest", NewRecordTest.Execute),
         ("NewBestTest", NewBestTest.Execute),
+        ("Season2MigrationTest", Season2MigrationTest.Execute),
         ("DustEconomyTest", DustEconomyTest.Execute),
         ("BoostersTest", BoostersTest.Execute),
         ("ShipPriceTest", ShipPriceTest.Execute),
