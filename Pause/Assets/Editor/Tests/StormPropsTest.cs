@@ -19,9 +19,10 @@ using UnityEngine;
 //   * no allocation per frame.
 // 2026-11-28 placement r1 (StormBaked.cs, StormBakedTest): a layout with its six sites PAINTED into its ground (its v<n>/overlays.json
 // exists: all four now) deals only the live kinds (vortex, cell), so on those layouts the checks follow the principle, not the old dealing:
-//   * LIVE: the kinds dealt are the live ones (at their unchanged accent rate, so the count floor is one a run, not three: the painted
-//     kinds' share of the rolls is provably never dealt); the painted kinds count as seen (they are in the ground) for the whole-flight
-//     variety check;
+//   * LIVE: the kinds dealt are the live ones, at their unchanged accent rate (an accent slot that rolls a painted kind stays empty: the
+//     vortex and the cell are ~1 in 5 - 8 of the rolls, e.g. v4's weights 3 of 26), so the floor is one over the runs instead of three a
+//     run -- the painted kinds' share of it is provably never dealt; the painted kinds count as seen (they are in the ground) for the
+//     whole-flight variety check;
 //   * FORCED: a painted kind is forced only on a layout that still deals it; with none left, it is refused on every layout (its art is
 //     still in the props atlas: Art; its animated overlay is StormBakedTest's); the allocation check runs on the first kind placed;
 //   * MOORINGS: a painted mooring stands beside its companion in the same designed site (the baked data, within MoorReach);
@@ -480,7 +481,7 @@ public static class StormPropsTest
         float mean = frames > 0 ? inViewSum / (float)frames : 0f, aloftShare = frames > 0 ? aloftFrames / (float)frames : 1f;
         // (a baked layout deals only the live kinds, at their old rate: at least one a run)
         Check("v" + v + ": " + runs + " runs dealt " + dealt + " ground props (" + string.Join(", ", kinds) + "), none on ground its rule forbids nor of a kind painted into this layout (" + wrong + " " + bad + ")",
-              runs == Runs && dealt >= Runs * (Baked(v) ? 1 : 3) && wrong == 0);
+              runs == Runs && dealt >= (Baked(v) ? 1 : Runs * 3) && wrong == 0);
         Check("v" + v + ": no ground prop overlaps a landmark, a dock or another prop (" + overlaps + "), never two vortices in view (" + twoVortex + ")", overlaps == 0 && twoVortex == 0);
         Check("v" + v + ": every ground prop stays pinned to its spot of the ground (" + drift + " frames drifted)", drift == 0);
         // (4.5 on average at .41: from closer up the same ground spacing is ZoomK further apart on screen, so fewer in view)

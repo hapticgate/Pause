@@ -19,7 +19,8 @@ using UnityEngine;
 //     over one GroundMs cycle -- every overlay changes inside its lit box, NOTHING changes outside the lit boxes (the ground does not
 //     shimmer); every opaque strip pixel is drawn exactly as the strip holds it (+- 2/255: unscaled and UNGRADED, peak = strip peak) and
 //     every translucent one is the strip over the ground capture (+- 3/255); the ground round them is the mid tile as BackdropGrade draws
-//     it (patch means +- 4/255); a paused game (timeScale 0) renders the same frame twice. The per-pixel match is the strict form of the
+//     it (patch means +- 4/255, from the texture as imported and sampled bilinearly: the PNG's own texels differ from the imported,
+//     compressed and possibly size-capped texture by more than the grade's tolerance); a paused game (timeScale 0) renders the same frame twice. The per-pixel match is the strict form of the
 //     handoff's visual reference (r1_1.png's AFTER panels are these frames over this ground).
 public static class StormBakedTest
 {
@@ -560,9 +561,9 @@ public static class StormBakedTest
         int SW = sheet.width;
         Object.DestroyImmediate(sheet);
         var atlas = LoadAtlas(v);
-        var mid = LoadPng(ArtDir + "v" + v + "/mid.png");
-        var mpx = mid.GetPixels();
-        Object.DestroyImmediate(mid);
+        // the ground as IMPORTED (the texture the tile draws: its import size and compression), read back from the GPU
+        int MW, MH;
+        var mpx = Imported(d, out MW, out MH);
         var spec = wb.Current.Spec;
         var midLayer = spec.Find("mid");
         float lift = BackdropGrade.Lift(spec, midLayer, v), sat = BackdropGrade.Saturation(spec, lift);
@@ -695,8 +696,7 @@ public static class StormBakedTest
                     {
                         Vector3 w = cam.ScreenToWorldPoint(new Vector3(x + .5f, y + .5f, 0f));
                         var uv = d.Planner.UV(w.x - setRoot.x, w.y - setRoot.y + d.Planner.Travel);
-                        int tx = Mathf.Clamp((int)(uv.x * StormBaked.TileW), 0, 895), tyd = Mathf.Clamp((int)((1f - uv.y) * StormBaked.TileH), 0, 4095);
-                        sumE += BackdropGrade.Apply(mpx[(4095 - tyd) * 896 + tx], lift, sat) * midLayer.tint;
+                        sumE += BackdropGrade.Apply(Bilinear(mpx, MW, MH, uv.x, uv.y), lift, sat) * midLayer.tint;
                         var cc = caps[caps.Count - 1][y * CW + x];
                         sr += cc.r / 255.0; sg += cc.g / 255.0; sb += cc.b / 255.0; n++;
                     }
@@ -734,6 +734,38 @@ public static class StormBakedTest
         Check("v" + v + " capture: translucent overlay px are the strip alpha-blended over the ground (" + blendOk + " of " + blendN + " within 3/255) " + blend, blendN > 1000 && blend.Length == 0);
         Check("v" + v + " capture: the ground round them is the mid tile as BackdropGrade draws it (patch means, worst " + (worstGround * 255f).ToString("F1") + "/255 <= 4) " + ground, ground.Length == 0);
         Check("v" + v + " capture: a paused game (timeScale 0) is a still frame (" + paused + " of " + want.Count + ")", paused == want.Count);
+    }
+
+    // The mid tile's texture as imported (size, compression), read back through a blit: the ground the capture must show, before the grade.
+    static Color[] Imported(StormDirector d, out int w, out int h)
+    {
+        var tile = d.Planner.Tile;
+        Texture2D src = null;
+        for (int i = 0; i < tile.RendererCount && src == null; i++) { var sr = tile.CopyTransform(i).GetComponent<SpriteRenderer>(); if (sr != null && sr.sprite != null) src = sr.sprite.texture; }
+        w = src != null ? src.width : 1; h = src != null ? src.height : 1;
+        if (src == null) return new Color[1];
+        var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(src, rt);
+        var old = RenderTexture.active;
+        RenderTexture.active = rt;
+        var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+        t.Apply();
+        RenderTexture.active = old;
+        RenderTexture.ReleaseTemporary(rt);
+        var px = t.GetPixels();
+        Object.DestroyImmediate(t);
+        return px;
+    }
+
+    // the texture's bilinear sample at uv (wrapping both ways, rows bottom-up), as the tile's sampler draws it
+    static Color Bilinear(Color[] px, int w, int h, float u, float v)
+    {
+        float fx = u * w - .5f, fy = v * h - .5f;
+        int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+        float ax = fx - x0, ay = fy - y0;
+        System.Func<int, int, Color> at = (x, y) => px[(((y % h) + h) % h) * w + ((x % w) + w) % w];
+        return Color.Lerp(Color.Lerp(at(x0, y0), at(x0 + 1, y0), ax), Color.Lerp(at(x0, y0 + 1), at(x0 + 1, y0 + 1), ax), ay);
     }
 
     // frames 0 / 2 / 4 / 6 of the capture round the lit box (+ 90 px), side by side

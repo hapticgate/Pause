@@ -144,14 +144,25 @@ public partial class StormDirector
         return false;
     }
 
-    // A screen box (centre x, y; half-extents hx, hy, screen units) touches no painted prop's disc (but `except`'s own): the moving
-    // pieces keep clear of the painted props as of the live ones (ClearOfPinned, StretchClear).
+    // A screen box (centre x, y; half-extents hx, hy, screen units) touches no painted prop (but `except`'s own): the moving pieces keep
+    // clear of a painted prop by exactly the box they kept from the live one (StormDirector.PinnedHalf: its drawn width x its footprint
+    // core x KeepK, x .8 tall), so fork bolts, debris, the aloft pieces' slide and a strike on the rods pass them as before (ClearOfPinned,
+    // StretchClear). (The placement keep-out, InKeepout, is the wider disc + site window.)
     public bool ClearOfBaked(float x, float y, float hx, float hy, BackdropPiece except = null)
     {
-        if (discs.Length == 0 || planner == null || !planner.Ready) return true;
+        if (overlayDefs.Length == 0 || planner == null || !planner.Ready) return true;
         float tx, ty, kx, ky;
         ToTexels(x, planner.GroundY(y), hx, hy, out tx, out ty, out kx, out ky);
-        return !InDiscs(tx, ty, kx, ky, except);
+        int skip = except != null && OverlayPieceOf(except) is int eo ? eo : -1;
+        for (int o = 0; o < overlayDefs.Length; o++)
+        {
+            if (o == skip) continue;
+            var d = overlayDefs[o];
+            int k = overlayKind[o];
+            float h = d.w / StormBaked.S * Mathf.Max(StormPropsTuning.GroundCore[k], GroundPlanner.MinCore) * StormPropsTuning.KeepK[k];   // texels
+            if (Wrapped(tx, d.x, StormBaked.TileW) < kx + h && Wrapped(ty, d.y, StormBaked.TileH) < ky + h * .8f) return false;
+        }
+        return true;
     }
 
     // Called from BuildProps: a baked layout loads its overlays and keep-outs (false: it deals its ground props).
