@@ -181,7 +181,7 @@ public sealed class PatternSim : IMusicPatternHost
             if (s.mo.kind != MotionKind.None)
             {
                 PatternMotion.Apply(ref s.mo, ref p, ref s.v, s.age, dt);
-                if (s.rail != BossRailMode.Pass) p.x = Mathf.Clamp(p.x, -(railEdge - s.r), railEdge - s.r);
+                if (s.rail != BossRailMode.Pass && PatternMotion.HeldInRails(s.mo.kind)) p.x = Mathf.Clamp(p.x, -(railEdge - s.r), railEdge - s.r);
             }
             if (driftVx != 0f)
             {

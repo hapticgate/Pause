@@ -419,7 +419,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
             var q = new Vector2(p.x, p.y);
             if (PatternMotion.Apply(ref motion, ref q, ref velocity, age, dt)) Face();
             p.x = q.x; p.y = q.y;
-            if (rail != BossRailMode.Pass) p.x = Mathf.Clamp(p.x, -(BossRails.InnerEdge - radius), BossRails.InnerEdge - radius);
+            if (rail != BossRailMode.Pass && PatternMotion.HeldInRails(motion.kind)) p.x = Mathf.Clamp(p.x, -(BossRails.InnerEdge - radius), BossRails.InnerEdge - radius);
         }
 
         // The rails' inner faces: the shot's edge touching one, moving into it.

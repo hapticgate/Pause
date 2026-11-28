@@ -27,7 +27,7 @@ public static class BossShotDepth
     public const float ScalePerHeight = .24f, MinScale = .9f, MaxScale = 1.38f;
     public const float BaseHeight = .35f;       // the play plane floats this far above the ground the shadows fall on
     public const float MinShadowHeight = .12f;  // the shadow never slides fully under the shot: it always reads as a shadow beside it
-    public const float ShadowX = .16f, ShadowY = -.26f;   // world u of shadow offset per unit of height (the light is up and to the left)
+    public const float ShadowX = .10f, ShadowY = -.17f;   // world u of shadow offset per unit of height (the light is up and to the left)
     public const float ShadowAlpha = .34f, ShadowSize = 2.7f;   // x the hit radius: about the art's body, never the hit core
     public const float FarDim = .2f;            // how much a shot at the far side of its ring is dimmed (never its alpha)
     public const int ShadowOrder = 27;          // under every shot, its rim (HostileGlow.SortBehindShots) and its cue

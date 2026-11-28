@@ -38,6 +38,10 @@ public static class PatternMotion
 {
     public const float RampSeconds = .45f;   // a sway / bob eases in over this long, so a shot leaves its muzzle straight
 
+    // Is a shot on this motion HELD inside the rails (its offset swings it back: a weave, a bob, a loop), or does it meet a rail
+    // like a straight shot (its velocity carries it there: a curve, an accelerating fan, a surge, a fork, an epicycle; it splashes on the rail instead of sliding down it)?
+    public static bool HeldInRails(MotionKind k) => k == MotionKind.Sway || k == MotionKind.Bob || k == MotionKind.Orbit || k == MotionKind.Lissa;
+
     static Vector2 Turn(Vector2 v, float deg)
     {
         float r = deg * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
