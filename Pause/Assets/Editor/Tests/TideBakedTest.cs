@@ -21,8 +21,9 @@ using UnityEngine;
 //   * CAPTURE (rendered, the scroll frozen, only the mid tile and the overlays drawn, a dedicated camera whose pixel grid is the
 //     overlay's strip grid): over 8 frames at the overlay's frame time every overlay changes inside its lit box and NOTHING changes
 //     outside the lit boxes (the ground does not shimmer); every opaque strip pixel of all 8 frames is drawn exactly as the strip holds
-//     it (+- 2/255: unscaled, UNGRADED, lamps stay bright; the peak too), and the ground round it is the mid tile as BackdropGrade draws
-//     it (patch means +- 4/255: the overlays are not under the grade, the tile is); a paused game (timeScale 0) renders the same frame
+//     it (+- 2/255: unscaled, UNGRADED, lamps stay bright; the peak too), the overlays change only the pixels under their own cells (a capture
+//     with them switched off is the same picture round them) and the mid tile draws under BackdropGrade at its lift while the overlays
+//     do not; a paused game (timeScale 0) renders the same frame
 //     twice. The per-pixel strip match replaces the handoff's SSIM against ov_contact_tide_v<n>.png (that sheet is the same frames over
 //     the ungraded tile): it is the stricter check of the same thing.
 public static class TideBakedTest
@@ -516,10 +517,6 @@ public static class TideBakedTest
         int SW = sheet.width;
         Object.DestroyImmediate(sheet);
         var atlas = Sheet(v);
-        var mid = LoadPng(ArtDir + "v" + v + "/mid.png");
-        var mpx = mid.GetPixels();
-        int MW = mid.width, MH = mid.height;
-        Object.DestroyImmediate(mid);
         var spec = wb.Current.Spec;
         var midLayer = spec.Find("mid");
         float lift = BackdropGrade.Lift(spec, midLayer, v), sat = BackdropGrade.Saturation(spec, lift);
@@ -527,7 +524,7 @@ public static class TideBakedTest
 
         string still = "", shimmer = "", graded = "", ground = "", miss = "";
         int animated = 0, checkedPx = 0, matchedPx = 0, paused = 0, seen = 0;
-        float worstPeak = 0f, worstGround = 0f;
+        float worstPeak = 0f;
         foreach (var m in want)
         {
             int o = -1;
@@ -622,35 +619,32 @@ public static class TideBakedTest
             worstPeak = Mathf.Max(worstPeak, pe);
             if (cN == 0 || cN < expect || cOk < cN * .98f || pe > 2.5f / 255f) graded += m.overlay + "(" + cOk + "/" + cN + " of " + expect + ", peak " + (peakDrawn * 255f).ToString("F0") + " vs " + (peakStrip * 255f).ToString("F0") + ") ";
 
-            // the ground round it: the mid tile as BackdropGrade draws it (16 px patch means, clear of every lit box and of the drawn frame)
-            int patches = 0;
-            float worstHere = 0f;
-            var root = wb.Current.Root.position;
-            var frameBox = ScreenBox(cam, new Vector2(frameL, frameT), u, 0f, 0f, def.w, def.h, 2);
-            for (int k = 0; k < 64 && patches < 8; k++)
+            // the ground round it: the mid tile exactly as it draws with no overlay at all. A capture with the overlays switched off may
+            // differ from the last frame only under a drawn overlay cell (the overlays never touch the ground round them); the tile's
+            // own grade is checked on its material below. (A CPU re-grade of mid.png was tried first: its 16 px patch means sat 4-21/255
+            // off. Tide's foam and shore edges run to value 1.0 under a strong darkening curve (lift .55 - .7), and a half-texel bilinear
+            // offset alone moves such a patch mean by up to 19-22/255 offline, so that reference measured sampling, not the grade.)
+            var last = caps[caps.Count - 1];
+            var cells = new List<RectInt>();
+            foreach (var op in d.Overlays.items)
             {
-                var patch = new RectInt(24 + (k % 8) * 74, 24 + (k / 8) * 74, 16, 16);
-                bool hit = patch.Overlaps(frameBox);
-                foreach (var bx in boxes) if (bx.Overlaps(patch)) hit = true;
-                if (hit) continue;
-                Color sumE = Color.clear; double sr = 0, sg = 0, sb = 0; int n = 0;
-                for (int y = patch.yMin; y < patch.yMax; y++)
-                    for (int x = patch.xMin; x < patch.xMax; x++)
-                    {
-                        Vector3 w = cam.ScreenToWorldPoint(new Vector3(x + .5f, y + .5f, 0f));
-                        var uv = d.Planner.UV(w.x - root.x, w.y - root.y + d.Planner.Travel);
-                        int tx = Mathf.Clamp((int)(uv.x * MW), 0, MW - 1), tyd = Mathf.Clamp((int)((1f - uv.y) * MH), 0, MH - 1);
-                        sumE += BackdropGrade.Apply(mpx[(MH - 1 - tyd) * MW + tx], lift, sat) * midLayer.tint;
-                        var cc = caps[caps.Count - 1][y * CW + x];
-                        sr += cc.r / 255.0; sg += cc.g / 255.0; sb += cc.b / 255.0; n++;
-                    }
-                sumE /= n;
-                float err = Mathf.Max(Mathf.Abs(sumE.r - (float)(sr / n)), Mathf.Max(Mathf.Abs(sumE.g - (float)(sg / n)), Mathf.Abs(sumE.b - (float)(sb / n))));
-                worstHere = Mathf.Max(worstHere, err);
-                patches++;
+                if (!op.active || !op.sr.enabled || op.sr.sprite == null) continue;
+                Vector3 q0 = cam.WorldToScreenPoint(op.sr.bounds.min), q1 = cam.WorldToScreenPoint(op.sr.bounds.max);
+                cells.Add(new RectInt(Mathf.FloorToInt(q0.x) - 1, Mathf.FloorToInt(q0.y) - 1, Mathf.CeilToInt(q1.x - q0.x) + 2, Mathf.CeilToInt(q1.y - q0.y) + 2));
             }
-            worstGround = Mathf.Max(worstGround, worstHere);
-            if (patches == 0 || worstHere > 4f / 255f) ground += m.overlay + "(" + patches + " patches, " + (worstHere * 255f).ToString("F1") + "/255) ";
+            foreach (var op in d.Overlays.items) op.sr.enabled = false;
+            var bare = Grab(cam, rt, tex);
+            foreach (var op in d.Overlays.items) op.sr.enabled = true;
+            int outsideCells = 0, underCells = 0;
+            for (int i = 0; i < bare.Length; i++)
+            {
+                if (bare[i].r == last[i].r && bare[i].g == last[i].g && bare[i].b == last[i].b) continue;
+                probe.x = i % CW; probe.y = i / CW;
+                bool inCell = false;
+                foreach (var c in cells) if (c.Contains(probe)) { inCell = true; break; }
+                if (inCell) underCells++; else outsideCells++;
+            }
+            if (outsideCells > 0) ground += m.overlay + "(" + outsideCells + " px changed outside the cells, " + underCells + " under them) ";
 
             // paused: timeScale 0, two frames half a second apart are the same picture
             Time.timeScale = 0f;
@@ -666,6 +660,27 @@ public static class TideBakedTest
             if (saveDir != null) SaveStrip(saveDir, v, m, caps, lit);
         }
         cam.targetTexture = null;
+        // (BackdropGrade.ShaderName is the shader's Resources path; the shader itself is named "Pause/BackdropGrade", so materials are
+        // matched against the loaded shader object. It must load here: a missing shader would leave every tile ungraded unnoticed.)
+        var gradeShader = WorldArtPreload.Load<Shader>(BackdropGrade.ShaderName);
+        bool gradeOk = gradeShader != null; string gradeNote = gradeShader != null ? "" : "the grade shader " + BackdropGrade.ShaderName + " does not load ";
+        var midTile = d.Planner.Tile;
+        for (int i = 0; i < midTile.RendererCount; i++)
+        {
+            var r = midTile.CopyTransform(i).GetComponent<SpriteRenderer>();
+            if (r == null) continue;
+            var mat = r.sharedMaterial;
+            bool hasGrade = gradeShader != null && mat != null && mat.shader == gradeShader && mat.HasProperty("_Lift");
+            bool ok = hasGrade ? Mathf.Abs(mat.GetFloat("_Lift") - lift) < 1e-4f && Mathf.Abs(mat.GetFloat("_Sat") - sat) < 1e-4f
+                               : Mathf.Approximately(lift, 1f) && Mathf.Approximately(sat, 1f);
+            if (!ok) { gradeOk = false; gradeNote += "mid copy " + i + (hasGrade ? " lift " + mat.GetFloat("_Lift").ToString("F3") : " ungraded") + " "; }
+        }
+        foreach (var op in d.Overlays.items)
+        {
+            var mat = op.sr.sharedMaterial;
+            if (mat != null && gradeShader != null && mat.shader == gradeShader) { gradeOk = false; gradeNote += "an overlay is graded "; break; }
+        }
+        if (gradeNote.Length == 0) gradeNote = midTile.RendererCount + " tile copies" + (midTile.GradeMaterial != null ? " at lift " + midTile.GradeMaterial.GetFloat("_Lift").ToString("F3") : " ungraded") + ", " + d.Overlays.items.Count + " overlay pieces ungraded";
         Object.DestroyImmediate(rt); Object.DestroyImmediate(tex); Object.DestroyImmediate(go);
         Object.DestroyImmediate(wb.gameObject);
         Check("v" + v + " capture: every overlay brought into view (" + seen + " of " + want.Count + ") " + miss, miss.Length == 0 && seen == want.Count);
@@ -673,7 +688,8 @@ public static class TideBakedTest
         Check("v" + v + " capture: the ground does not shimmer (nothing changes outside the lit boxes) " + shimmer, shimmer.Length == 0);
         Check("v" + v + " capture: overlays drawn unscaled and UNGRADED (" + matchedPx + " of " + checkedPx + " opaque strip px of the 8 frames within 2/255, peak error " + (worstPeak * 255f).ToString("F1") + "/255) " + graded,
               checkedPx > 0 && graded.Length == 0);
-        Check("v" + v + " capture: the ground round them is the mid tile as BackdropGrade draws it (patch means, worst " + (worstGround * 255f).ToString("F1") + "/255 <= 4) " + ground, ground.Length == 0);
+        Check("v" + v + " capture: the overlays change only the pixels under their own cells; the ground round them is the bare mid tile " + ground, ground.Length == 0);
+        Check("v" + v + " the mid tile draws under BackdropGrade at its layer's lift " + lift.ToString("F3") + " / saturation " + sat.ToString("F3") + " and the overlays do not (" + gradeNote + ")", gradeOk);
         Check("v" + v + " capture: a paused game (timeScale 0) is a still frame (" + paused + " of " + want.Count + ")", paused == want.Count);
     }
 
