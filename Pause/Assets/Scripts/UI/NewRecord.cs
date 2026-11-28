@@ -121,7 +121,8 @@ public sealed class NewRecordTracker
 // The short "NEW HIGH SCORE!" popup, one wording per leaderboard. Text only (ink outline + a soft glow, the HUD's
 // own look), no box, no sound. It drops in under the HUD band where the codex toast does (clear of the play
 // area's centre), pops, holds and fades in about 2 s, never blocks input and never touches the game clock.
-// Boards that fire together queue; it waits while a codex toast is up rather than cover it.
+// Boards that fire together queue; it waits while a codex toast is up in the top slot rather than cover it (in a run the
+// codex toast is a strip at the bottom of the screen, so they never meet and it does not wait).
 public class NewRecordPopup : MonoBehaviour
 {
     public const string Generic = "NEW RECORD REACHED!";
@@ -255,9 +256,9 @@ public class NewRecordPopup : MonoBehaviour
     public void Tick(float now)
     {
         if (shownAt < 0f) return;
-        // a codex toast shares this slot: it goes first
+        // a codex toast in this slot (outside a run) goes first; the run's bottom strip is out of the way
         var toast = CodexToast.Current;
-        if (toast != null && toast.Showing && toast.gameObject.activeInHierarchy)
+        if (toast != null && toast.Showing && !toast.AtBottom && toast.gameObject.activeInHierarchy)
         {
             shownAt = now;
             group.alpha = 0f;

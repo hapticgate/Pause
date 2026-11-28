@@ -1771,26 +1771,15 @@ public static class ScreenFitScreens
                         var box = toast.transform.Find("Toast") as RectTransform;
                         if (box != null)
                         {
-                            // at rest, with no boss warning up: clear of the read-out and the quick actions
-                            ClearOfBand(rig, styler, "codex toast", rig.PixelRect(box), false, false);
-                            // and with BOSS INCOMING's banner, then its chip, up: dropped in under them
-                            var warn = BossWarningHud.ComputeLayout(rig.device.Safe, new Vector2(rig.W, rig.H),
-                                styler != null && styler.HudRoot != null ? rig.PixelRect(styler.HudRoot) : default(Rect), Band(rig));
-                            var canvas = toast.GetComponent<Canvas>();
-                            float sf = Mathf.Max(canvas.scaleFactor, .0001f);
-                            float safeTop = (rig.H - rig.device.Safe.yMax) / sf;
-                            Vector2 rest = box.anchoredPosition;
-                            foreach (var up in new[] { "banner", "chip" })
-                            {
-                                float top = CodexToast.TopOffset(safeTop, rig.H, sf, up == "banner" ? warn.banner : default(Rect),
-                                                                 up == "chip" ? warn.chip : default(Rect));
-                                box.anchoredPosition = new Vector2(0f, -top);
-                                Canvas.ForceUpdateCanvases();
-                                Rect r = rig.PixelRect(box);
-                                ClearOfBand(rig, styler, "codex toast (boss " + up + " up)", r, up == "banner", up == "chip");
-                                rig.AddImportant("codex toast (boss " + up + " up)", r);
-                            }
-                            box.anchoredPosition = rest;
+                            // in a run it is the bottom strip: clear of the top band, inside the safe area (the rig's
+                            // "content" check: screen, safe area, cutouts, rounded corners), with or without a boss warning
+                            Rect r = rig.PixelRect(box);
+                            ClearOfBand(rig, styler, "codex toast", r, true, true);
+                            rig.AddImportant("codex toast", r);
+                            if (!toast.AtBottom)
+                                rig.Fail("PLACE", "codex toast", "not the bottom strip in a run", r);
+                            else if (r.center.y > rig.H * .25f)
+                                rig.Fail("PLACE", "codex toast", "the run's strip is not at the bottom of the screen", r);
                         }
                     }
                     break;

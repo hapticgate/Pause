@@ -168,6 +168,7 @@ public static class AllTests
         ("CoverBoulderTest", CoverBoulderTest.Execute),
         ("CodexTest", CodexTest.Execute),
         ("CodexWhiteSpriteTest", CodexWhiteSpriteTest.Execute),
+        ("CodexToastStripTest", CodexToastStripTest.Execute),
         ("CooldownAtomTest", CooldownAtomTest.Execute),
         ("MagnetAtomTest", MagnetAtomTest.Execute),
         ("PickupArtTest", PickupArtTest.Execute),

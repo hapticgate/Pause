@@ -2,18 +2,35 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// "NEW CODEX ENTRY" toast: a small angular ink-outlined cel that drops in under the
-// top of the safe area during a run the first time something is discovered,
-// then fades away. It never blocks play -- no raycaster on its canvas and no
-// raycast targets -- and queues a few names if several arrive at once.
+// "NEW CODEX ENTRY" toast, the first time something is discovered, then gone.
 //
-// Runs on unscaled time (the world freezes at timeScale 0 between touches)
-// and allocates nothing per frame; it switches itself off when idle.
+// IN A RUN (gameS1) it is a low, see-through strip at the BOTTOM of the screen, just above the safe area's bottom
+// (the home indicator / gesture bar) and any banner ad, centred and narrower than the safe area on any phone: the top
+// of the screen is the HUD and the threats coming in, and a card dropping in there was too much. The finger usually sits
+// at the bottom, so the strip is short, wide and translucent: it reads past a thumb and the play area shows through it.
+// Outside a run (the dock's ALL SKINS: +2 HEARTS, a menu-side achievement) it keeps the top slot under the HUD band.
+//
+// IT NEVER TOUCHES INPUT: its canvas has no GraphicRaycaster, no Graphic in it is a raycast target, its CanvasGroup
+// blocks no raycasts and is not interactable, nothing in it is a Selectable, and it never moves the camera, the time
+// scale or the EventSystem's selection. Steering reads TouchInput (raw touches) and PauseQuickActions' own rect, never
+// the EventSystem, so a finger on the strip steers exactly as anywhere else (CodexToastStripTest).
+//
+// Runs on unscaled time (the world freezes at timeScale 0 between touches) and allocates nothing per frame; it switches
+// itself off when idle. Queues a few names if several arrive at once.
 public class CodexToast : MonoBehaviour
 {
-    public const float Width = 460f, Height = 76f;
-    public const float TopMargin = 236f;   // clears the HUD stat panel (top-left)
-    public const float InDuration = .25f, HoldDuration = 2.2f, OutDuration = .35f;
+    public const float Width = 480f, Height = 52f;
+    public const float TopMargin = 236f;   // outside a run: clears the HUD stat panel (top-left)
+    public const float InDuration = .2f, HoldDuration = 2f, OutDuration = .3f;   // 2.5 s (was 2.8)
+
+    // The run's bottom strip, in canvas units.
+    public const string RunScene = "gameS1";
+    public const float BottomMargin = 12f;    // over the safe area's bottom (home indicator / gesture bar)
+    public const float MinFromEdge = 28f;     // from the screen's bottom edge even with no inset (Android's rounded corners)
+    public const float SideMargin = 16f;      // from the safe area's sides on a narrow phone
+    public const float Rise = 14f;            // it rises this far into place as it fades in
+    public const float PeakAlpha = .9f;       // the whole strip, at rest: the play area shows through
+    public const float PlateAlpha = .6f;      // its plate on top of that
     const int QueueSize = 4;
 
     static CodexToast instance;
@@ -40,6 +57,10 @@ public class CodexToast : MonoBehaviour
     public bool Showing { get { return shownAt >= 0f; } }
     public string ShowingName { get { return nameText != null ? nameText.text : null; } }
     public string ShowingHeading { get { return heading != null ? heading.text : null; } }
+    // Where the toast showing now sits: the run's bottom strip, or the top slot (any other scene).
+    public bool AtBottom { get { return atBottom; } }
+    public RectTransform Box { get { return box; } }
+    bool atBottom;
 
     [RuntimeInitializeOnLoadMethod]
     static void Init()
@@ -87,29 +108,46 @@ public class CodexToast : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        var bg = CodexUi.NewImage("Background", box, CodexUi.CodexSprite("cx_toast"), Color.white, true);
+        // The cel plate, thin (its 48 px corners drawn at a third less) and see-through.
+        var bg = CodexUi.NewImage("Background", box, CodexUi.CodexSprite("cx_toast"), new Color(1f, 1f, 1f, PlateAlpha), true);
+        bg.pixelsPerUnitMultiplier = 1.5f;
         CodexUi.Stretch(bg.rectTransform);
 
-        const float iconSize = 50f;
+        // Laid out from the box's edges, so a narrower strip (a narrow phone) keeps every piece inside it.
+        const float pad = 12f, iconSize = 32f, gap = 10f, padRight = 16f;
         icon = CodexUi.NewImage("Icon", box, null, Color.white);
         icon.preserveAspect = true;
-        CodexUi.Place(icon.rectTransform, CodexUi.Centered(-Width * .5f + 34f + iconSize * .5f, 0f, iconSize, iconSize));
+        var irt = icon.rectTransform;
+        irt.anchorMin = irt.anchorMax = new Vector2(0f, .5f);
+        irt.pivot = new Vector2(0f, .5f);
+        irt.anchoredPosition = new Vector2(pad, 0f);
+        irt.sizeDelta = new Vector2(iconSize, iconSize);
 
-        float left = -Width * .5f + 34f + iconSize + 14f;
-        float textWidth = Width * .5f - 24f - left;
-        heading = CodexUi.NewText("Heading", box, font, EntryHeading, 17, CodexUi.Accent, TextAnchor.MiddleLeft);
+        float left = pad + iconSize + gap;
+        heading = CodexUi.NewText("Heading", box, font, EntryHeading, 15, CodexUi.Accent, TextAnchor.MiddleLeft, true);
+        heading.verticalOverflow = VerticalWrapMode.Truncate;
         heading.resizeTextForBestFit = true;
-        heading.resizeTextMinSize = 10;
-        heading.resizeTextMaxSize = 17;   // scaled down on a small phone: 15 came to 6.7 dp at 480x854
-        CodexUi.Place(heading.rectTransform, new Rect(left, 2f, textWidth, 24f));
-        nameText = CodexUi.NewText("Name", box, font, "", 24, CodexUi.Title, TextAnchor.MiddleLeft);
-        nameText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        heading.resizeTextMinSize = 13;
+        heading.resizeTextMaxSize = 15;
+        CodexUi.AddOutline(heading.gameObject, CodexUi.Ink, 1f);
+        Span(heading.rectTransform, 1f, left, padRight, -25f, -6f);
+        nameText = CodexUi.NewText("Name", box, font, "", 20, CodexUi.Title, TextAnchor.MiddleLeft, true);
         nameText.verticalOverflow = VerticalWrapMode.Truncate;
         nameText.resizeTextForBestFit = true;
         nameText.resizeTextMinSize = 14;
-        nameText.resizeTextMaxSize = 24;
+        nameText.resizeTextMaxSize = 20;
         CodexUi.AddOutline(nameText.gameObject, CodexUi.Ink, 1.5f);
-        CodexUi.Place(nameText.rectTransform, new Rect(left, -30f, textWidth, 32f));
+        Span(nameText.rectTransform, 0f, left, padRight, 4f, 27f);
+    }
+
+    // A row across the box from `left` to `right` of its sides, `y0`..`y1` from its bottom (anchorY 0) or top (1).
+    static void Span(RectTransform rt, float anchorY, float left, float right, float y0, float y1)
+    {
+        rt.anchorMin = new Vector2(0f, anchorY);
+        rt.anchorMax = new Vector2(1f, anchorY);
+        rt.pivot = new Vector2(.5f, .5f);
+        rt.offsetMin = new Vector2(left, y0);
+        rt.offsetMax = new Vector2(-right, y1);
     }
 
     // A one-off announcement in the toast's style, in any scene (the dock's
@@ -152,6 +190,8 @@ public class CodexToast : MonoBehaviour
         heading.text = item.heading;
         nameText.text = item.entry != null ? item.entry.name : item.name;
         if (warning == null) warning = FindFirstObjectByType<BossWarningHud>();
+        // Decided once per toast (Scene.name allocates): the run's bottom strip, else the top slot.
+        atBottom = InRun();
         icon.sprite = item.entry != null ? item.entry.Sprite : item.sprite;
         icon.enabled = icon.sprite != null;
         shownAt = Time.unscaledTime;
@@ -172,19 +212,63 @@ public class CodexToast : MonoBehaviour
         if (t < InDuration) a = CodexUi.EaseOutCubic(t / InDuration);
         else if (t < InDuration + HoldDuration) a = 1f;
         else a = 1f - Mathf.Clamp01((t - InDuration - HoldDuration) / OutDuration);
-        group.alpha = a;
+        float ease = CodexUi.EaseOutCubic(Mathf.Clamp01(t / InDuration));
+        float sf = Mathf.Max(canvas.scaleFactor, .0001f);
 
+        if (atBottom)
+        {
+            group.alpha = a * PeakAlpha;
+            // Rises into place from just below, over the safe area's bottom.
+            Rect r = StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, sf, AdManager.BannerReserveUnits(sf));
+            SetAnchor(0f);
+            box.sizeDelta = r.size;
+            box.anchoredPosition = new Vector2(r.center.x, r.yMin - (1f - ease) * Rise);
+            return;
+        }
+
+        group.alpha = a;
         // Drop in from just above, under the top of the safe area.
         float safeTop = SafeTopInset();
-        float slide = (1f - CodexUi.EaseOutCubic(t / InDuration)) * 24f;
-        float sf = Mathf.Max(canvas.scaleFactor, .0001f);
+        float slide = (1f - ease) * 24f;
         bool warn = warning != null;
         var portal = PortalPressureHud.Instance;
         float top = TopOffset(safeTop, ScreenInfo.Height, sf,
             warn && warning.BannerVisible ? warning.CurrentLayout.banner : default(Rect),
             warn && warning.ChipVisible ? warning.CurrentLayout.chip : default(Rect),
             portal != null && portal.Showing ? portal.ChipRect : default(Rect));
+        SetAnchor(1f);
+        box.sizeDelta = new Vector2(Mathf.Min(Width, Mathf.Max(0f, ScreenInfo.SafeArea.width / sf - 2f * SideMargin)), Height);
         box.anchoredPosition = new Vector2(0f, -UnderCard(top, ScreenInfo.Height, sf, WorldBanner.ScreenRect) + slide);
+    }
+
+    void SetAnchor(float y)
+    {
+        if (box.anchorMin.y == y) return;
+        box.anchorMin = box.anchorMax = new Vector2(.5f, y);
+        box.pivot = new Vector2(.5f, y);
+    }
+
+    static bool InRun() { return SceneManager.GetActiveScene().name == RunScene; }
+
+    // THE RUN'S STRIP, pure (CodexToastStripTest): its rect at rest in canvas units, x from the screen's centre and y
+    // from its bottom (the box's anchor, bottom-centre). Centred on the safe area, at most Width wide and SideMargin in
+    // from its sides; its bottom BottomMargin over the safe area's bottom, never under MinFromEdge from the screen's
+    // edge, and over `reserveUnits` (a banner ad, AdManager.BannerReserveUnits) when one is up.
+    public static Rect StripUnits(Vector2 screenPx, Rect safePx, float sf, float reserveUnits)
+    {
+        sf = Mathf.Max(sf, .0001f);
+        float w = Mathf.Min(Width, Mathf.Max(0f, safePx.width / sf - 2f * SideMargin));
+        float bottom = Mathf.Max(safePx.yMin / sf + BottomMargin, MinFromEdge) + Mathf.Max(0f, reserveUnits);
+        float cx = (safePx.center.x - screenPx.x * .5f) / sf;
+        return new Rect(cx - w * .5f, bottom, w, Height);
+    }
+
+    // The same strip in screen pixels (origin bottom-left).
+    public static Rect StripScreenRect(Vector2 screenPx, Rect safePx, float sf, float reserveUnits)
+    {
+        Rect u = StripUnits(screenPx, safePx, sf, reserveUnits);
+        sf = Mathf.Max(sf, .0001f);
+        return new Rect(screenPx.x * .5f + u.x * sf, u.y * sf, u.width * sf, u.height * sf);
     }
 
     // A centre-screen card (WorldBanner: ENTER THE PORTAL, a world's name)
