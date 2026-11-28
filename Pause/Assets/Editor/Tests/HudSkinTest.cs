@@ -104,7 +104,8 @@ public static class HudSkinTest
         bool dp = path.EndsWith("dp_panel");
         bool glyph = path == HudSkin.SharedHomePath || path == HudSkin.SharedReplayPath;
         // the quick-action glyphs are hard pixel art: point-filtered and uncompressed (ASTC blocks smear the 4x pixels)
-        var want = glyph ? TextureImporterFormat.RGBA32 : dp ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6;
+        // frames and death panels are soft painted art: ASTC 6x6 on phones (AndroidTextureDiet; the panels' metas are 6x6, the old 8x8 expectation predates the diet)
+        var want = glyph ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_6x6;
         if (glyph) Check(world + ": " + path + " is point-filtered and uncompressed", importer.filterMode == FilterMode.Point && importer.textureCompression == TextureImporterCompression.Uncompressed);
         foreach (string platform in new[] { "Android", "iOS" })
         {
