@@ -143,6 +143,7 @@ public partial class VerdantDirector : PlanetDirector
     Sprite lampsOff, lampsOn;
     float groundTravel, groundGap, siteTravel, siteGap, ceilingTravel;
     bool night;
+    int lastSiteA = -1, lastSiteB = -1;                // the kinds of the last two docks dealt (SpawnSite)
     float mistIn = 2.5f, wispIn = 6f;
     readonly Timer gustTimer = new Timer(VerdantTuning.PollenEveryMin, VerdantTuning.PollenEveryMax, VerdantTuning.PollenFirst);
     int sheetsLeft;
@@ -566,12 +567,16 @@ public partial class VerdantDirector : PlanetDirector
         if (DockGrade.AnyOnGround(sites, HalfH)) return false;      // one dock at a time: the next comes once this one has scrolled off
         if (kind < 0)
         {
+            // the docks come from a rotation: never the kind of either of the last two (every pad shows up in turn, whatever the dice)
             int total = 0;
-            foreach (int w in VerdantTuning.SiteWeights) total += w;
-            int r = rng.Next(total);
-            for (kind = 0; kind < VerdantTuning.SiteWeights.Length - 1; kind++)
+            for (int w = 0; w < VerdantTuning.SiteWeights.Length; w++) if (w != lastSiteA && w != lastSiteB) total += VerdantTuning.SiteWeights[w];
+            int r = rng.Next(Mathf.Max(1, total));
+            kind = 0;
+            for (int w = 0; w < VerdantTuning.SiteWeights.Length; w++)
             {
-                r -= VerdantTuning.SiteWeights[kind];
+                if (w == lastSiteA || w == lastSiteB) continue;
+                kind = w;
+                r -= VerdantTuning.SiteWeights[w];
                 if (r < 0) break;
             }
         }
@@ -595,6 +600,7 @@ public partial class VerdantDirector : PlanetDirector
         p.life = 0f;
         int i = sites.items.IndexOf(p);
         if (i >= 0 && lamps[i] != null) { lamps[i].sprite = lampsOff; lamps[i].enabled = lampsOff != null; }
+        lastSiteB = lastSiteA; lastSiteA = kind;
         SitesSpawned++;
         return true;
     }
