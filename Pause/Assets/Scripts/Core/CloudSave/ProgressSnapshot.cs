@@ -47,6 +47,11 @@ public class ProgressSnapshot
     public float highestSpeed;
     // Best run score (RunScore). Older saves lack it (= 0); merged as max.
     public int bestScore;
+
+    // Season resets (Season2Migration): the records go together, the legacy highestSpeed field with the best score,
+    // so the retired field is only named here.
+    public void ClearRecords() { bestScore = 0; highestSpeed = 0f; }
+    public void CopyRecordsFrom(ProgressSnapshot other) { bestScore = other.bestScore; highestSpeed = other.highestSpeed; }
     // Additive format markers: preserve modern score saves across reinstalls/cloud restores.
     // Absent in legacy snapshots; independent of the app version and general save schema.
     public int scoreSystemVersion;

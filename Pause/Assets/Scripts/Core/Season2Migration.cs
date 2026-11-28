@@ -16,7 +16,7 @@ using UnityEngine;
 //                   level, skin hearts and drone slots follow the skins, so they go back to stock with them
 //   equipped        the flown ship goes back to the starter (Paragon stays flown if it was), every skin to Stock
 //   boosters        Dust x2, Hazard Clear, Homing Atoms, Atom Rush: bought / used counters to 0 (nothing held)
-//   scores          best score, best speed, the leaderboard bests / queues / submitted marks, the shared-board
+//   scores          best score (and the legacy speed field), the leaderboard bests / queues / submitted marks, the shared-board
 //                   queue and cache (NewBestReset.Keys); the store boards are NEW ids (board generation 3)
 // WHAT IS KEPT -- not bought with star dust, or earned progress that is not score:
 //   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP), worlds
@@ -131,8 +131,7 @@ public static class Season2Migration
         s.boostClearBought = s.boostClearUsed = 0;
         s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
         s.boostRushBought = s.boostRushUsed = 0;
-        s.bestScore = 0;
-        s.highestSpeed = 0f;
+        s.ClearRecords();
         s.scoreSystemVersion = Math.Max(s.scoreSystemVersion, NewBestReset.CurrentScoreSystem);
         s.leaderboardSeason = Math.Max(s.leaderboardSeason, SeasonConfig.LeaderboardGeneration);
         Stamp(s);
@@ -211,8 +210,7 @@ public static class Season2Migration
         m.startWorld = current.startWorld;
         m.currentWorld = Math.Min(current.currentWorld, m.highestWorld);
         m.equippedSkins = (int[])(current.equippedSkins ?? new int[0]).Clone();
-        m.bestScore = current.bestScore;
-        m.highestSpeed = current.highestSpeed;
+        m.CopyRecordsFrom(current);
 
         if (localS1 != null && !behindLocal)
         {
@@ -387,7 +385,7 @@ public static class Season2Migration
                                  3 * ProgressSnapshot.SkinCode + 1, PremiumShips.Paragon * ProgressSnapshot.SkinCode + 1 },
             equippedSkins = new[] { 2 * ProgressSnapshot.SkinCode + 2 },
             boostDustBought5m = 2, boostClearBought = 3, boostClearUsed = 1, boostRushBought = 1,
-            bestScore = 45678, highestSpeed = 30f, highestWorld = 3, currentWorld = 2, hasDoneTut = true, adFree = true,
+            bestScore = 45678, highestWorld = 3, currentWorld = 2, hasDoneTut = true, adFree = true,
         };
     }
 

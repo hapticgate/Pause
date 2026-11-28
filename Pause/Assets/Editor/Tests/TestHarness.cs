@@ -519,6 +519,12 @@ public static class TestHarness
         keys.Add(LeaderboardService.NormalBestKey);
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
+        // Leaderboard season stamp and the scoring-format reset (its flag and the route bests it clears).
+        keys.Add(LeaderboardService.SeasonKey);
+        keys.Add(NewBestReset.FlagKey);
+        keys.AddRange(NewBestReset.Keys());
+        // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
+        keys.Add(AdFree.Key);
         // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
         keys.AddRange(Season2Migration.AllKeys);
 
