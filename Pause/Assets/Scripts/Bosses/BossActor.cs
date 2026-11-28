@@ -95,6 +95,9 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     public SpriteRenderer DamageArcs => arcs;
     public int AttacksStarted { get; private set; }
     public int VolleysFired => volleysFired;
+    // Every volley this boss has fired since it spawned (VolleysFired restarts with each attack: a difference of two
+    // readings of it depends on where in an attack each one falls).
+    public int VolleysTotal { get; private set; }
     public bool HazardPhase => phase == AttackPhase.Hazards;
     public int ArmedHazards => armedCount;
     // Bullet-hell patterns (BossPatternRunner): the runner, the telegraph markers, and what the host answers while one plays.
@@ -821,6 +824,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     {
         playerNow = player;
         volleysFired++;
+        VolleysTotal++;
         Fire();
         int frame = FiringFrame;
         var parts = current.parts;

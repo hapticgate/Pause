@@ -1098,20 +1098,20 @@ public static class ShipReachTest
         // two read 4.3 - 6.3 KB either way round from run to run; ten seconds
         // of fight, per volley fired, compares like with like.)
         const int Window = 600;
-        int firedBefore = e.Actor.VolleysFired;
+        int firedBefore = e.Actor.VolleysTotal;
         Action fight = () => { for (int i = 0; i < Window; i++) e.Step(Dt, 1f); };
         for (int i = 0; i < 600; i++) e.Step(Dt, 1f);
-        firedBefore = e.Actor.VolleysFired;
+        firedBefore = e.Actor.VolleysTotal;
         long fightBytes = TestHarness.AllocatedBytes(fight);
-        int fightVolleys = e.Actor.VolleysFired - firedBefore;
+        int fightVolleys = e.Actor.VolleysTotal - firedBefore;
         BossConfig.FitToView = false;
         ShipReach.FitToView = false;
         var old = Fight(1, 2, new Vector3(0f, -4f, 0f));
         for (int i = 0; i < 690; i++) old.Step(Dt, 1f);
-        int oldBefore = old.Actor.VolleysFired;
+        int oldBefore = old.Actor.VolleysTotal;
         Action oldFight = () => { for (int i = 0; i < Window; i++) old.Step(Dt, 1f); };
         long oldBytes = TestHarness.AllocatedBytes(oldFight);
-        int oldVolleys = old.Actor.VolleysFired - oldBefore;
+        int oldVolleys = old.Actor.VolleysTotal - oldBefore;
         BossConfig.FitToView = true;
         ShipReach.FitToView = true;
         float fitPer = fightBytes / (float)Mathf.Max(1, fightVolleys), oldPer = oldBytes / (float)Mathf.Max(1, oldVolleys);
