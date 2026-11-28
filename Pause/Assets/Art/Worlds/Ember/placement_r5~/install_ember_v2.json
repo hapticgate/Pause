@@ -1,0 +1,343 @@
+{
+ "world": "ember",
+ "layout": 2,
+ "tile": "baked/ember_v2/tile.png -> Ember/Backdrop3/v2/mid.png",
+ "S": 1.1812500000000001,
+ "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)",
+ "overlays": [
+  {
+   "overlay": 0,
+   "kind": "bunker",
+   "var": 0,
+   "what": "small flicker",
+   "mix": {
+    "smoke": 0.0,
+    "lava": 0.0,
+    "lamp": 0.0,
+    "fire": 0.0,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_0.png",
+   "frames": 8,
+   "frame_px": [
+    262,
+    239
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    560,
+    512
+   ],
+   "frame_topleft_screen_px": [
+    574.0,
+    527.3
+   ],
+   "lit_box_screen_px": [
+    641.0,
+    572.3,
+    646.0,
+    584.3
+   ],
+   "anim_px_per_frame": 22,
+   "mean_frame_to_frame_change": 0.0,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 1,
+   "kind": "geoplant",
+   "var": 2,
+   "what": "lava glow, lamps / windows, fire / flare",
+   "mix": {
+    "smoke": 0.01,
+    "lava": 0.5,
+    "lamp": 0.25,
+    "fire": 0.22,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_1.png",
+   "frames": 8,
+   "frame_px": [
+    315,
+    309
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    785,
+    532
+   ],
+   "frame_topleft_screen_px": [
+    820.8,
+    523.9
+   ],
+   "lit_box_screen_px": [
+    823.8,
+    526.9,
+    1000.8,
+    647.9
+   ],
+   "anim_px_per_frame": 243,
+   "mean_frame_to_frame_change": 0.003,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 2,
+   "kind": "domes",
+   "var": 3,
+   "what": "smoke / steam, lava glow",
+   "mix": {
+    "smoke": 0.31,
+    "lava": 0.19,
+    "lamp": 0.11,
+    "fire": 0.11,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_2.png",
+   "frames": 8,
+   "frame_px": [
+    295,
+    259
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    345,
+    567
+   ],
+   "frame_topleft_screen_px": [
+    309.0,
+    582.3
+   ],
+   "lit_box_screen_px": [
+    430.0,
+    613.3,
+    465.0,
+    668.3
+   ],
+   "anim_px_per_frame": 29,
+   "mean_frame_to_frame_change": 0.0003,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 4,
+   "kind": "geoplant",
+   "var": 1,
+   "what": "lava glow, lamps / windows, fire / flare",
+   "mix": {
+    "smoke": 0.06,
+    "lava": 0.49,
+    "lamp": 0.22,
+    "fire": 0.2,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_4.png",
+   "frames": 8,
+   "frame_px": [
+    315,
+    309
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    755,
+    1506
+   ],
+   "frame_topleft_screen_px": [
+    785.3,
+    1674.5
+   ],
+   "lit_box_screen_px": [
+    788.3,
+    1676.5,
+    960.3,
+    1798.5
+   ],
+   "anim_px_per_frame": 276,
+   "mean_frame_to_frame_change": 0.0034,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 5,
+   "kind": "springs",
+   "var": 1,
+   "what": "smoke / steam, lava glow, lamps / windows",
+   "mix": {
+    "smoke": 0.18,
+    "lava": 0.42,
+    "lamp": 0.15,
+    "fire": 0.08,
+    "cyan": 0.01
+   },
+   "draw": true,
+   "strip": "ov_5.png",
+   "frames": 8,
+   "frame_px": [
+    262,
+    261
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    520,
+    1656
+   ],
+   "frame_topleft_screen_px": [
+    526.8,
+    1868.7
+   ],
+   "lit_box_screen_px": [
+    543.8,
+    1926.7,
+    656.8,
+    2002.7
+   ],
+   "anim_px_per_frame": 360,
+   "mean_frame_to_frame_change": 0.0064,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 8,
+   "kind": "foundry",
+   "var": 1,
+   "what": "lava glow, lamps / windows, fire / flare",
+   "mix": {
+    "smoke": 0.04,
+    "lava": 0.32,
+    "lamp": 0.4,
+    "fire": 0.25,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_8.png",
+   "frames": 8,
+   "frame_px": [
+    288,
+    298
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    560,
+    2640
+   ],
+   "frame_topleft_screen_px": [
+    565.0,
+    3018.0
+   ],
+   "lit_box_screen_px": [
+    593.0,
+    3079.0,
+    717.0,
+    3155.0
+   ],
+   "anim_px_per_frame": 698,
+   "mean_frame_to_frame_change": 0.008,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 9,
+   "kind": "quarry",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 10,
+   "kind": "miningrig",
+   "var": 3,
+   "what": "smoke / steam, lava glow",
+   "mix": {
+    "smoke": 0.17,
+    "lava": 0.28,
+    "lamp": 0.12,
+    "fire": 0.12,
+    "cyan": 0.01
+   },
+   "draw": true,
+   "strip": "ov_10.png",
+   "frames": 8,
+   "frame_px": [
+    277,
+    274
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    665,
+    2865
+   ],
+   "frame_topleft_screen_px": [
+    693.0,
+    3291.8
+   ],
+   "lit_box_screen_px": [
+    715.0,
+    3294.8,
+    858.0,
+    3434.8
+   ],
+   "anim_px_per_frame": 267,
+   "mean_frame_to_frame_change": 0.0027,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 11,
+   "kind": "starship",
+   "var": 2,
+   "what": "lava glow",
+   "mix": {
+    "smoke": 0.1,
+    "lava": 0.23,
+    "lamp": 0.05,
+    "fire": 0.0,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_11.png",
+   "frames": 8,
+   "frame_px": [
+    517,
+    456
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    380,
+    3464
+   ],
+   "frame_topleft_screen_px": [
+    276.4,
+    3939.3
+   ],
+   "lit_box_screen_px": [
+    317.4,
+    4004.3,
+    585.4,
+    4186.3
+   ],
+   "anim_px_per_frame": 611,
+   "mean_frame_to_frame_change": 0.0017,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
+  }
+ ]
+}

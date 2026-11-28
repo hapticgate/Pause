@@ -310,9 +310,10 @@ public static class WorldArtPreload
     }
 
     // The atlases a world keeps PER GROUND SET (<folder>v<n>/<name>, BackdropSet.VariantAtlas), queued from the reserved set's folder.
+    // (Ember: a layout holds either its scattered props atlas (v4) or its baked props' overlays (v1 - v3, EmberBaked); the other is missing.)
     public static string[] VariantAtlasesOf(string world)
     {
-        return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas } : new string[0];
+        return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } : new string[0];
     }
 
     public static void QueuePlanetfall(PlanetfallDef def, bool staticPlanet = false)

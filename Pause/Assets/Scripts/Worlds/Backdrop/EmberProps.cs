@@ -25,6 +25,8 @@ using UnityEngine;
 //              its own animation phase.
 //   LIGHT      the lamps, windows and lava are baked into the 8 frames (beacons blink at 1 Hz, strobes once a second, lava shimmers,
 //              nothing flashes the whole field); the props are drawn at PropTint (under the shots' full-strength cores).
+//   BAKED      layouts v1 - v3 (EmberBaked.cs, placement r4 / r5): the props are painted into the ground tile, none is dealt here; only
+//              their animated pixels are live overlays, and the planner keeps every piece off their keep-out discs. v4 deals as below.
 //   SCAR       the starship drags a crash scar (scar atlas, scar_0..3 one per livery): a ground decal child of its body, feathered
 //              into the ground, its keep-out boxes (ScarBoxes) claimed on the planner beside the wreck's own.
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
@@ -181,7 +183,8 @@ public partial class EmberDirector
         // its own stream, a new one each landing (BackdropVariants.Picks): the ground is dealt afresh, deterministic under a test seed
         landing = BackdropVariants.For("Ember").Picks;
         propRng = new System.Random((SeedOverride > 0 ? SeedOverride : 1990 + landing * 7919) * 53 + 29);
-        propArt = set.VariantAtlas(EmberPropsTuning.Atlas);
+        // a layout with its props painted into the ground (EmberBaked: v1 - v3) deals none: only their animated overlays are live
+        propArt = BuildBaked() ? null : set.VariantAtlas(EmberPropsTuning.Atlas);
         int n = EmberPropsTuning.Count;
         propStrips = new Sprite[n][][];
         lastPropVariant = new int[n];
@@ -465,6 +468,7 @@ public partial class EmberDirector
     void StepProps(float dt, float scrolled)
     {
         if (props == null) return;
+        if (baked) { StepBaked(); return; }
         propTravel += scrolled;
         mountainTravel += scrolled;
         float screens3 = 6f * HalfH;
@@ -494,6 +498,7 @@ public partial class EmberDirector
     // Is there a live prop (or mountain, or a wreck's scar) whose keep-out box meets the box (x, gy, rx, ry)?
     public bool TouchesProp(float x, double gy, float rx, float ry)
     {
+        if (InKeepout(x, gy, rx, ry)) return true;           // a prop painted into the ground (EmberBaked)
         if (TouchesIn(mountains, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry)) return true;
         if (propScar == null) return false;
         for (int i = 0; i < propScar.Length; i++)

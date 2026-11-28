@@ -18,6 +18,8 @@ using UnityEngine;
 //   * FORCED OVERLAP (as DesertPropsTest / FrostPropsTest): a prop cannot be planted into another's keep-out or an eruption's cell, an
 //     eruption cannot be dealt into a prop, the scar's boxes are kept out of;
 //   * dt 0 is a still frame; no allocation per frame.
+// 2026-11-28: layouts v1 - v3 are BAKED (EmberBaked.cs: the props painted into the ground, only their animated overlays live; EmberBakedTest),
+// so the art and live checks run on the layouts that still deal their props (v4, until its remake lands), and so do forced / scar / still.
 public static class EmberPropsTest
 {
     static int fails;
@@ -44,8 +46,8 @@ public static class EmberPropsTest
         try
         {
             Table();
-            for (int v = 1; v <= 4; v++) Art(v);
-            for (int v = 1; v <= 4; v++) Live(v);
+            for (int v = 1; v <= 4; v++) if (!Baked(v)) Art(v);
+            for (int v = 1; v <= 4; v++) if (!Baked(v)) Live(v);
             Forced();
             Scar();
             Still();
@@ -86,6 +88,11 @@ public static class EmberPropsTest
     {
         for (float t = 0f; t < seconds; t += Dt) { wb.Step(Dt); if (each != null) each(); }
     }
+
+    // A layout whose props are painted into its ground (EmberBaked: v1 - v3, EmberBakedTest holds them): no atlas, nothing dealt.
+    public static bool Baked(int v) { return File.Exists(ArtDir + "v" + v + "/" + EmberBaked.Atlas + ".json"); }
+    // the layout the live checks (forced overlap, the scar, the still frame) run on: the first that still deals its props
+    static int LiveLayout() { for (int v = 1; v <= 4; v++) if (!Baked(v)) return v; return 4; }
 
     static BackdropAtlas Atlas(int v)
     {
@@ -131,6 +138,11 @@ public static class EmberPropsTest
               EmberPropsTuning.On(EmberPropsTuning.Place.Lava) == GroundClass.Water);
         for (int v = 1; v <= 4; v++)
         {
+            if (Baked(v))
+            {
+                Check("v" + v + " is baked (its props painted into the ground): no props atlas left to scatter", !File.Exists(ArtDir + "v" + v + "/" + EmberPropsTuning.Atlas + ".png"));
+                continue;
+            }
             var a = Atlas(v);
             bool strips = true;
             string bad = "";
@@ -399,7 +411,7 @@ public static class EmberPropsTest
 
     static void Forced()
     {
-        var wb = Fresh(1, .25f);
+        var wb = Fresh(LiveLayout(), .25f);
         var d = Director(wb);
         Run(wb, 14f);
         d.ClearEruptions(); d.ClearProps(); d.HoldProps(1e6f); d.HoldGround(1e6f);
@@ -433,7 +445,7 @@ public static class EmberPropsTest
 
     static void Scar()
     {
-        var wb = Fresh(2, 1.5f);
+        var wb = Fresh(LiveLayout(), 1.5f);
         var d = Director(wb);
         Run(wb, 14f);
         d.ClearEruptions(); d.ClearProps(); d.HoldProps(1e6f); d.HoldGround(1e6f);
@@ -465,7 +477,7 @@ public static class EmberPropsTest
 
     static void Still()
     {
-        var wb = Fresh(3, .8f);
+        var wb = Fresh(LiveLayout(), .8f);
         var d = Director(wb);
         Run(wb, 30f);
         var pos = new List<Vector3>(); var spr = new List<Sprite>();

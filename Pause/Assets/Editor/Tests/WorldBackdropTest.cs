@@ -698,12 +698,19 @@ public static class WorldBackdropTest
                     assetBytes = assetBytes * 4 / 3;
                     assetAstc = ((tex.width + 3) / 4) * ((tex.height + 3) / 4) * 16L * 4 / 3;
                 }
+                // Ember's baked-prop overlays (EmberBaked: the 1-3 px lamps and windows drawn ungraded, one strip px a screen px, exact to the
+                // approved frames) stay RGBA32, cropped and packed so a layout's sheet is smaller than the ASTC props atlas it replaces.
+                bool emberOverlays = WorldBackdropImport.IsEmberOverlays(asset);
+                if (emberOverlays) assetAstc = (long)tex.width * tex.height * 4;
                 if (planetSheet)
                     Check(asset + " is mipmapped and trilinear (planet sheet)",
                           imp != null && imp.mipmapEnabled && imp.filterMode == FilterMode.Trilinear);
                 else
                     Check(asset + " has no mipmaps", imp != null && !imp.mipmapEnabled);
-                Check(asset + " is compressed", imp != null && imp.textureCompression != TextureImporterCompression.Uncompressed);
+                if (emberOverlays)
+                    Check(asset + " stays uncompressed (Ember's baked-prop overlays: exact lamp pixels)", imp != null && imp.textureCompression == TextureImporterCompression.Uncompressed);
+                else
+                    Check(asset + " is compressed", imp != null && imp.textureCompression != TextureImporterCompression.Uncompressed);
 
                 var px = ReadPixels(path);
                 string file = Path.GetFileNameWithoutExtension(path);

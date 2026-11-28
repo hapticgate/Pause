@@ -539,6 +539,7 @@ public partial class EmberDirector : PlanetDirector
         var rule = EmberTuning.Rule(name);
         float rx = pool == fires ? size * EmberTuning.FireKeepShare : GroundPlanner.HalfX(rule, size);
         float ry = pool == fires ? size * EmberTuning.FireKeepShare : GroundPlanner.HalfY(rule, size);
+        if (InKeepout(x, gy, rx, ry)) return null;           // never over a prop painted into the ground (EmberBaked)
         int foot = planner.Claim(x, gy, rx, ry);
         if (foot < 0) return null;
         var p = pool.Spawn();

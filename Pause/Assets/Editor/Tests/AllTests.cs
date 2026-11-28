@@ -436,6 +436,7 @@ public static class AllTests
         ("VerdantBakedTest", VerdantBakedTest.Execute),
         ("EmberBackdropTest", EmberBackdropTest.Execute),
         ("EmberPropsTest", EmberPropsTest.Execute),
+        ("EmberBakedTest", EmberBakedTest.Execute),
         ("TideBackdropTest", TideBackdropTest.Execute),
         ("TidePropsTest", TidePropsTest.Execute),
         ("StormBackdropTest", StormBackdropTest.Execute),

@@ -99,6 +99,11 @@ public class WorldBackdropImport : AssetPostprocessor
     // Verdant's baked props' animated overlays (v<n>/ov_<i>.png: 8 frames side by side at screen scale, up to ~4500 px wide) are drawn unscaled and soft: never clamped, bilinear, ASTC 6x6
     public static bool IsVerdantProps(string path) { return path.Contains("/Worlds/Verdant/Backdrop3/v") && System.IO.Path.GetFileName(path).StartsWith("ov_"); }
     public static bool IsEmberProps(string path) { return path.Contains("/Worlds/Ember/Backdrop3/") && (path.EndsWith("/props.png") || path.EndsWith("/scar.png")); }
+    // Ember's BAKED props' live overlays (EmberBaked, Backdrop3/v<n>/overlays.png: every animated pixel of the layout's props -- smoke,
+    // lamps, windows, fire, the crater's glow -- packed frame by frame, ~1024 x 1400): drawn UNSCALED and UNGRADED (user rule: lamps stay
+    // bright), so they stay UNCOMPRESSED (RGBA32: ASTC's 4x4 / 6x6 blocks smear a 1 - 3 px lamp into its transparent surround and dim it),
+    // point-sampled, never clamped. (~5.7 MB a layout at most, under the 4096 x 5332 ASTC 6x6 props atlas it replaces, ~9.7 MB.)
+    public static bool IsEmberOverlays(string path) { return path.Contains("/Worlds/Ember/Backdrop3/v") && path.EndsWith("/overlays.png"); }
     public static bool IsTideProps(string path) { return path.Contains("/Worlds/Tide/Backdrop3/props.png"); }
     public static bool IsStormProps(string path)
     {
@@ -264,7 +269,9 @@ public class WorldBackdropImport : AssetPostprocessor
         bool stormHd = IsStormHdTile(assetPath, tile);
         ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
             sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
-        ti.textureCompression = sunDisc ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
+        bool emberOverlays = IsEmberOverlays(assetPath);
+        if (emberOverlays) ti.maxTextureSize = 2048;
+        ti.textureCompression = sunDisc || emberOverlays ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
         ti.sRGBTexture = true;
 
         if (tile || IsStandaloneSprite(file))
@@ -308,6 +315,7 @@ public class WorldBackdropImport : AssetPostprocessor
                 sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
             ps.format = sunDisc ? TextureImporterFormat.RGBA32 : stormProps ? (file == "aloft" || IsTideProps(assetPath) || IsEmberProps(assetPath) || IsVerdantProps(assetPath) ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4) : stormHd ? TextureImporterFormat.ASTC_6x6 : sun || planetSheet || IsContinuousTone(assetPath) ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
             ps.textureCompression = sunDisc ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
+            if (emberOverlays) { ps.maxTextureSize = 2048; ps.format = TextureImporterFormat.RGBA32; ps.textureCompression = TextureImporterCompression.Uncompressed; }
             ti.SetPlatformTextureSettings(ps);
         }
     }

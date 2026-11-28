@@ -349,9 +349,14 @@ public class GroundPlanner
     public readonly double[] LaneLo = new double[4], LaneHi = new double[4];
     public int Lanes;
 
-    // Room for a footprint (half-sizes) at x, gy: no overlap with any remembered one, outside every lane.
+    // Ground the art itself holds (props painted into the tile: EmberBaked's keep-out discs): a footprint (x, gy, half-sizes) it
+    // touches is never free. Null: none.
+    public System.Func<float, double, float, float, bool> KeepOut;
+
+    // Room for a footprint (half-sizes) at x, gy: no overlap with any remembered one, outside every lane and every KeepOut.
     public bool Free(float x, double gy, float rx, float ry, int ignore = -1)
     {
+        if (KeepOut != null && KeepOut(x, gy, rx, ry)) return false;
         for (int i = 0; i < Lanes; i++)
             if (Mathf.Abs(LaneX[i] - x) < LaneR[i] + rx && gy + ry > LaneLo[i] && gy - ry < LaneHi[i]) return false;
         for (int i = 0; i < feet.Length; i++)
