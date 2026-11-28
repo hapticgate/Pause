@@ -343,9 +343,11 @@ public static class EnemyAnimTest
         if (px == null) return;
         Imported(file, false);
         var frames = EliteArt.Frames(d);
-        Check(key + ": the strip, its companions and the grid slice into " + c.Count + " cells of the strip's size",
+        // (the world size within 1%: a strip wider than 4096 px, Space's, imports downscaled and its cells round a little)
+        Check(key + ": the strip, its companions and the grid slice into " + c.Count + " cells of the strip's size (" + (frames != null ? frames.Length + " cells, the last " +
+              frames[frames.Length - 1].rect.width + " px / " + frames[frames.Length - 1].bounds.size.x.ToString("0.000") + " u vs " + frames[0].bounds.size.x.ToString("0.000") + " u" : "none") + ")",
               frames != null && frames.Length == c.Count && Mathf.Approximately(frames[frames.Length - 1].rect.width, cell) &&
-              Mathf.Approximately(frames[frames.Length - 1].bounds.size.x, frames[0].bounds.size.x));
+              Mathf.Abs(frames[frames.Length - 1].bounds.size.x - frames[0].bounds.size.x) <= frames[0].bounds.size.x * .01f);
         string lfile = Res + EliteArt.AnimLightsPath(d) + ".png";
         bool hasLights = File.Exists(EliteDir(d) + key + "_lights.png");
         var lights = EliteArt.ExtraFrames(d, EliteArt.Extra.Lights);

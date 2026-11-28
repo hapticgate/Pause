@@ -370,6 +370,7 @@ public static class RailMineArtTest
                 var burst = RailMineArt.Frame(w, RailMineArt.Burst);
                 var mine = EnemyFactory.Create(EnemyRoster.One(w, EnemyRole.Mine), new Vector3(0f, 1f, 0f), Quaternion.identity);
                 var fb = mine.GetComponent<RailBombAnimator>();
+                StripOnly(fb);   // (the strip's state machine and timing; the many-frame sheet over it is EnemyAnimTest's)
                 var sr = mine.GetComponent<SpriteRenderer>();
 
                 // far away: dormant with a waking blink of the core, never charging or burst
@@ -428,6 +429,12 @@ public static class RailMineArtTest
             playerField.SetValue(null, null);
             Object.DestroyImmediate(playerGo);
         }
+    }
+
+    // The flipbook without its many-frame sheet: it shows the strip / atlas drawings its states pick.
+    static void StripOnly(EnemyFlipbook fb)
+    {
+        typeof(EnemyFlipbook).GetField("animFrames", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(fb, null);
     }
 
     static int RunLength(List<Sprite> list, int from)
