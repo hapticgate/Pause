@@ -617,7 +617,7 @@ public static class BossSignatureTest
         LitLook();
     }
 
-    // The round-1 look, kept behind the switch (BossShotDepth.Look = Lit3D): every pattern shot rises, lands and casts a ground
+    // The lit 3D look (BossShotDepth.Look = Lit3D, the default): every pattern shot rises, lands and casts a ground
     // shadow. The gameplay is the flat look's: same path, same hit circle.
     static void LitLook()
     {
@@ -627,7 +627,7 @@ public static class BossSignatureTest
         var look = BossShotDepth.Look;
         try
         {
-            Check("the default look is the flat 2D one", look == BossShotLook.Flat2D);
+            Check("the default look is the lit 3D one (the flat 2D look is the switch's other side)", look == BossShotLook.Lit3D);
             BossShotDepth.Enabled = true;
             BossShotDepth.Look = BossShotLook.Lit3D;
             var ps = new PShot { style = BossShotStyle.Shard, rail = BossRailMode.Pass };

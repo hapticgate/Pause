@@ -2,14 +2,14 @@ using UnityEngine;
 
 // HOW THE BOSS SHOTS' DEPTH IS DRAWN. Two looks, ONE SWITCH (Look), the gameplay identical under both:
 //
-//   Flat2D (the default; user, 2026-11-28: "the bullets i want still be 2d art ... i meant the attack pattern to feel 3d")
+//   Flat2D (the alternative, one line away)
 //     The bullet is the same flat sprite everywhere. Only a shot riding a 3D FORMATION (BossFormations3D: its projected depth
 //     PMotion.z, -1 the far side of its ring / globe / cube .. 1 the near side) is drawn differently, and only as the projection
 //     says: x Scale(z) (the authored size on the far side, up to NearScale on the near side -- NEVER smaller than authored, so
 //     the hit circle is never larger than the art shows), the near side in front of the far side (a z offset), the far side a
 //     touch darker (never its alpha). No shadow, no shading, no rise or landing of single sprites, no extra renderer.
 //
-//   Lit3D (round 1, kept whole and switchable while the user decides: "maybe the 3d attacks are fine?")
+//   Lit3D (THE DEFAULT; user, 2026-11-28: both -- the lit 3D-look bullets AND the 3D-moving formations)
 //     Every pattern shot has a HEIGHT above the play plane: it rises out of the boss and lands on the plane (RiseSeconds,
 //     LandSeconds), a bomb or thrown mine flies a lob, a 3D formation's shot adds its projected depth. The height shows as
 //     perspective scale, a soft ground SHADOW (one pooled renderer per shot, made the first time a shot is launched under this
@@ -23,7 +23,7 @@ public enum BossShotLook { Flat2D, Lit3D }
 public static class BossShotDepth
 {
     public static bool Enabled = true;          // dev / test switch: false = every shot at its authored size and order
-    public static BossShotLook Look = BossShotLook.Flat2D;
+    public static BossShotLook Look = BossShotLook.Lit3D;
     public static bool Lit => Enabled && Look == BossShotLook.Lit3D;
 
     // ---- Flat2D: a 3D formation's shot ----

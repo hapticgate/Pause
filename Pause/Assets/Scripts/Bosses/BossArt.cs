@@ -704,6 +704,7 @@ public static class BossArt
         into.Add(Folder + boss.artKey);
         into.Add(Folder + boss.artKey + "_shots");
         into.Add(Folder + boss.artKey + AttackShotsSuffix);
+        if (SpinShotVariants(boss) > 0) into.Add(Folder + boss.artKey + SpinShotsSuffix);
         into.Add(Folder + boss.artKey + "_card");
         if (HasDamageArt(boss))
         {
@@ -729,6 +730,7 @@ public static class BossArt
         BossAnim.QueueWarm(boss, k);   // the many-frame animation the fight draws (after the body: its cell size comes from it)
         FirstUseWarm.Add(k + "shots", Folder + boss.artKey + "_shots", typeof(Texture2D), () => Shot(boss, 0));
         FirstUseWarm.Add(k + "attackshots", Folder + boss.artKey + AttackShotsSuffix, typeof(Texture2D), () => AttackShotSheet(boss));
+        if (SpinShotVariants(boss) > 0) FirstUseWarm.Add(k + "spinshots", Folder + boss.artKey + SpinShotsSuffix, typeof(Texture2D), () => SpinShotSheet(boss));
         // (both styles: the level may start under Space's dark sky and reach the boss over a bright backdrop)
         FirstUseWarm.Add(k + "rim", () => ShotRim(boss, 0, false));
         FirstUseWarm.Add(k + "rimbold", () => ShotRim(boss, 0, true));

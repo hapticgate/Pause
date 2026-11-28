@@ -21,11 +21,11 @@ using UnityEngine;
 // reverses its spin each bar.
 //
 //   Void Archon          twin helix (Helix) | armillary rings (Ring3D) | orbital spirograph (Spiro) | void cube (Cube) | twin eight (Orbit)
-//   Hoarfrost Leviathan  glacier breath (Pulse) | snow globe (Globe) | frost fracture (Fork) | blizzard vortex (Tornado) | icicle maw (AccelFan+Hook)
+//   Hoarfrost Leviathan  glacier breath (Pulse) | snow globe (Globe+Vortex) | frost fracture (Fork) | blizzard vortex (Tornado) | icicle maw (AccelFan+Hook)
 //   Bloom Queen          sunflower spores (Phyllo) | vine knot (Knot) | thorn briar (Fork) | bloom rose (Rose) | acid pincers (Hook)
 //   Cinder Drake         wing sweep (Hook) | fire tunnel (Vortex) | heat wave (WaveWall) | cinder wheel (Arms) | ember ram (AccelFan+Hook)
 //   Iron Kraken          whirlpool torus (Ring3D) | ebb and flow (Pulse) | riptide braid (Braid) | tentacle lash (Lissa) | maelstrom (Spiro)
-//   Tempest Engine       forked lightning (Fork) | plasma globe (Globe) | tesla lissajous (Lissa) | storm eye (Halo) | ball lightning (Phyllo)
+//   Tempest Engine       forked lightning (Fork) | plasma globe (Globe+Vortex) | tesla lissajous (Lissa) | storm eye (Halo) | ball lightning (Phyllo)
 //   Dune-Eater           sand serpent (Sine) | scarab pincers (Hook) | sand funnel (Vortex) | sirocco spiral (Phyllo) | dune surge (WaveWall)
 public static class BossSignatureTables
 {
@@ -80,9 +80,10 @@ public static class BossSignatureTables
             // a gapped ring out of the maw whose radius is v t + .55 sin(wt): it breathes; squashed .72 so it reads as a tilted ring
             S("glacier breath", 1, 0, -1,
                 new PatternStream { kind = StreamKind.Pulse, emitters = E("Jaw"), beats = 2.6f, duration = 4f, interval = 1f, count = 30, gap = 62, spread = 38, rotStep = 70, speed = 2.5f, amp = .55f, hz = .55f, squash = .72f, swell = 2, art = 3, style = H }),
-            // a Fibonacci sphere of 20 turning 60 deg/s about an axis leaned 25 deg, swelling .34 u/s: a wireframe globe whose meridians cross
+            // a Fibonacci sphere of 20 turning 60 deg/s about an axis leaned 25 deg, swelling .34 u/s (a wireframe globe whose meridians cross), shedding a corkscrew stream
             S("snow globe", 1, 2, -1,
-                new PatternStream { kind = StreamKind.Globe, emitters = E("Crown"), beats = 8, duration = 4f, interval = 2.3f, count = 20, orbitR = .5f, grow = .34f, spin = 60, tilt = 25, speed = 2.3f, art = 3, style = H }),
+                new PatternStream { kind = StreamKind.Globe, emitters = E("Crown"), beats = 8, duration = 4f, interval = 2.3f, count = 20, orbitR = .5f, grow = .34f, spin = 60, tilt = 25, speed = 2.3f, art = 3, style = H },
+                new PatternStream { kind = StreamKind.Vortex, emitters = E("Crown"), start = .8f, duration = 3f, interval = .3f, count = 1, orbitR = .1f, grow = .4f, spin = 110, tilt = 76, rotStep = 40, speed = 3f, art = 1, style = B, persp = 5 }),
             // 3 shards that crack in two (+-22 deg) at .55 s and again (+-11 deg) at 1.1 s: a binary ice fracture
             S("frost fracture", 2, 0, -1,
                 new PatternStream { kind = StreamKind.Fork, emitters = E("Jaw"), beats = 3, duration = 4f, interval = .8f, count = 3, spread = 70, amp = 12, speed = 3f, turnDeg = 44, turnSeconds = .55f, burst = 4, swell = 1, barTurn = 14, art = 1, style = B }),
@@ -158,9 +159,10 @@ public static class BossSignatureTables
             // bolts from alternating coils that fork +-25 deg at .42 s and +-12.5 deg at .84 s
             S("forked lightning", 1, 2, -1,
                 new PatternStream { kind = StreamKind.Fork, emitters = E("CoilL", "CoilR"), beats = 2, alternate = true, duration = 4f, interval = .42f, count = 3, spread = 56, amp = 10, speed = 3.6f, turnDeg = 50, turnSeconds = .42f, burst = 4, swell = 1, barTurn = 16, art = 1, style = B }),
-            // Fibonacci spheres of 26 turning 85 deg/s (the other way each bar) about a leaned axis, swelling .3 u/s out of the eye
+            // Fibonacci spheres of 22 turning 85 deg/s (the other way each bar) about a leaned axis, swelling .3 u/s out of the eye, shedding a corkscrew stream down their axis
             S("plasma globe", 1, 0, -1,
-                new PatternStream { kind = StreamKind.Globe, emitters = E("Core"), beats = 8, duration = 4.2f, interval = 2.3f, count = 26, orbitR = .45f, grow = .3f, spin = 85, tilt = 35, barFlip = true, speed = 2.6f, art = 3, style = B }),
+                new PatternStream { kind = StreamKind.Globe, emitters = E("Core"), beats = 8, duration = 4.2f, interval = 2.3f, count = 22, orbitR = .45f, grow = .3f, spin = 85, tilt = 35, barFlip = true, speed = 2.6f, art = 3, style = B },
+                new PatternStream { kind = StreamKind.Vortex, emitters = E("Core"), start = .6f, duration = 3.4f, interval = .26f, count = 1, orbitR = .1f, grow = .5f, spin = 160, tilt = 76, rotStep = 34, speed = 3.4f, art = 1, style = B, persp = 5 }),
             // Lissajous 2:3 arcs off the rods: x = .6 sin(wt + phi), y = .36 sin(1.5 wt)
             S("tesla lissajous", 2, 1, -1,
                 new PatternStream { kind = StreamKind.Lissa, emitters = E("Rods"), duration = 4.2f, interval = .15f, count = 2, spread = 30, speed = 3.4f, amp = .6f, hz = .9f, petals = 1.5f, gain = .6f, rotStep = 40, barTurn = 14, swell = 1, art = 3, style = B }),
