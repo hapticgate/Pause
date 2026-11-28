@@ -456,7 +456,7 @@ public partial class FrostDirector
         if (!HasSites || s < 0 || s >= siteDefs.Length || decalArt[s] == null || !planner.Ready) return false;
         HideDecal();
         double want = planner.GroundY(y);
-        if (PlaceDecal(s, want, false, 0.0)) return true;
+        // (always the copy nearest y, in the column nearest the middle: a test / preview wants the site where it asked)
         var def = siteDefs[s];
         float t = Texel, hw = def.w * t * .5f, hh = def.h * t * .5f, x0;
         double g0;

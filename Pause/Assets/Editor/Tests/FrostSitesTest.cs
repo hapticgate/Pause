@@ -246,6 +246,23 @@ public static class FrostSitesTest
         return "align ?";
     }
 
+    // Every other enabled renderer the decal's box touches (what the decal could be covering besides the tile).
+    static string Under(BackdropTile tile, BackdropPiece p, Bounds b)
+    {
+        var copies = new HashSet<Renderer>();
+        for (int i = 0; i < tile.RendererCount; i++) { var c = tile.CopyTransform(i).GetComponent<Renderer>(); if (c != null) copies.Add(c); }
+        string o = "under[";
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (!r.enabled || !r.gameObject.activeInHierarchy || r == p.sr || copies.Contains(r) || !r.bounds.Intersects(b)) continue;
+            var sr = r as SpriteRenderer;
+            o += r.name + "/" + r.GetType().Name + " o" + r.sortingOrder + " L" + r.sortingLayerName + (sr != null && sr.sprite != null ? " " + sr.sprite.name : "") +
+                 " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "-") + "; ";
+        }
+        return o + "] decal o" + p.sr.sortingOrder + " " + (p.sr.sharedMaterial != null ? p.sr.sharedMaterial.name : "-") + " c" + p.sr.color +
+               " tile c" + tile.CopyTransform(0).GetComponent<SpriteRenderer>().color + " " + tile.CopyTransform(0).GetComponent<SpriteRenderer>().sharedMaterial.name;
+    }
+
     // The ring's bad pixels with the decal nudged by a fraction of a texel (which way the drawn decal is off, if it is).
     static string Scan(Camera cam, BackdropPiece p, FrostSites.Site def, Color32[] dpx, RectInt r, float texelPx, Color32[] without)
     {
@@ -572,7 +589,7 @@ public static class FrostSitesTest
             if (ring > 100 && ringBad == 0) ringOk++;
             else
             {
-                notes += def.name + ":ring " + ringBad + "/" + ring + " worst " + (worst * 255f).ToString("F1") + " " + Alignment(tile, def, b) + " ";
+                notes += def.name + ":ring " + ringBad + "/" + ring + " worst " + (worst * 255f).ToString("F1") + " " + Alignment(tile, def, b) + " " + Under(tile, p, b) + " ";
                 if (ringBad > 0 && !scanned) { scanned = true; notes += Scan(cam, p, def, dpx, r, texelPx, without) + " "; }
             }
             if (outBad == 0) outsideOk++; else notes += def.name + ":outside " + outBad + " ";
