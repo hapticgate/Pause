@@ -249,6 +249,7 @@ public static class AllTests
         ("NoAdsGuardTest", NoAdsGuardTest.Execute),
         ("NextFeatures0907Test", NextFeatures0907Test.Execute),
         ("HudButtonsTest", HudButtonsTest.Execute),
+        ("HudSkinTest", HudSkinTest.Execute),
         ("OpenPortalTest", OpenPortalTest.Execute),
         ("EscapeWaveTest", EscapeWaveTest.Execute),
         ("PlanetfallTest", PlanetfallTest.Execute),
