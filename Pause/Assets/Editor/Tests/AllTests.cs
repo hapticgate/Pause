@@ -379,6 +379,7 @@ public static class AllTests
         ("SpeedRampTest", SpeedRampTest.Execute),
         ("WorldSpeedResetTest", WorldSpeedResetTest.Execute),
         ("HitSpeedBossScoreTest", HitSpeedBossScoreTest.Execute),
+        ("HitSlowdownTest", HitSlowdownTest.Execute),
         ("SpinWindTest", SpinWindTest.Execute),
         ("IntroSimTest", IntroSimTest.Execute),
         ("HomeIntroTest", HomeIntroTest.Execute),

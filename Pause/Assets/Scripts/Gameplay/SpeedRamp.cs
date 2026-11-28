@@ -88,6 +88,7 @@ public static class SpeedRamp
     public static void SetNatural(float natural)
     {
         boost = Mathf.Min(boost, Mathf.Max(0f, moveBackGround.speed));
+        HitSlowdown.Clear();   // a start or arrival speed replaces any hit ease
         moveBackGround.speed = Mathf.Clamp(natural, 0f, Cap) + boost;
     }
 
@@ -169,6 +170,7 @@ public static class SpeedRamp
         float cap = CapOf(max);
         if (natural < cap && dt > 0f && ratePerSecond > 0f)
             natural = Mathf.Min(Mathf.Max(natural, SpeedAfter(natural, ratePerSecond, cap, dt)), cap);
+        natural = HitSlowdown.Step(natural, dt);   // a hit's eased slowdown (HitSlowdown)
         boost = StepBoost(dt);
         moveBackGround.speed = natural + boost;
         return true;

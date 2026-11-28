@@ -474,7 +474,12 @@ public class HudStyler : MonoBehaviour
         }
 
         if (speedText != null)
+        {
             speedText.text = ResumeSpeedRow.SpeedLabel(ResumeSpeedRow.HudSpeed);
+            // a hit's slowdown: the SPEED number flashes red and fades back to cyan (HitSlowdown)
+            float since = Time.unscaledTime - HitSlowdown.FlashAt;
+            speedText.color = since >= 0f && since < 1f ? Color.Lerp(AkiraPalette.RedHi, Speed, since) : Speed;
+        }
     }
 }
 
