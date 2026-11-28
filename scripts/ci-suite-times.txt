@@ -218,8 +218,8 @@ SpawnSpaceTest 42.3
 SpeedCapTest 1.9
 SpeedRampTest 1.9
 SpinWindTest 0.1
-SplashLayoutTest 0.7
-SplashViolentGateTest 1.6
+IntroSimTest 0.5
+HomeIntroTest 20
 StarDustPersistenceTest 0.1
 StartGlideTest 0.1
 StormBackdropTest 5.7

@@ -1,0 +1,726 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// The one-shot intro that plays ON TOP of the home screen at a cold start
+// ("the seam becomes the bars", docs/intro.md): the HapticGate gate stands
+// shut over the real Space backdrop, its red seam beats, the doors part, the
+// seam travels onto the PAUSE logo's pause bars, the sign flickers on like
+// neon, the moon lights, TAP TO START blinks, and the tap hands the screen
+// over: the moon leaves, the rolled world wipes up, the logo docks to its
+// authored pose and the buttons roll in. Then this object deletes itself and
+// the home screen is exactly what it always was.
+//
+// IntroSim is the clock and every curve (pure, fake-clock tested); this class
+// only builds the sprites and places them each frame. All time is unscaled.
+// Nothing in the scene is edited: the real menuTitle is only hidden
+// (forceRenderingOff) while a stand-in built from the SAME sprite plays the
+// ignition, the menu canvas is held by a CanvasGroup, and the rolled backdrop
+// waits under a Space set until the wipe.
+public class HomeIntro : MonoBehaviour
+{
+    public const string ShaderPath = "Intro/IntroNeon";
+    public const string DoorLeftPath = "HapticGate/gate_door_left";
+    public const string DoorRightPath = "HapticGate/gate_door_right";
+    public const string WordmarkPath = "HapticGate/HapticGate_title_red";
+    public const string MoonName = "luna_moon";
+    public const string PromptText = "TAP TO START";
+
+    // Sound. The gate's own cues are reused (GateAudio); the neon has no clip yet:
+    // these two names are the hook for it (GateAudio ignores names it has no clip for).
+    public const string RattleCue = "gate_rattle";
+    public const string DoorsCue = "gate_crack";
+    public const string NeonBuzzCue = "intro_neon_buzz";      // TODO(audio): the sign buzzing on (bars, then each letter)
+    public const string NeonSurgeCue = "intro_neon_surge";    // TODO(audio): the surge at 3.0 s
+    public static event System.Action<string> SoundCue;
+
+    // Where presses come from (legacy Input by default; tests replace it).
+    public static System.Func<bool> InputSource = ReadPress;
+
+    public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
+    public static readonly Color GlowRed = new Color32(0xff, 0x28, 0x28, 0xff);
+
+    // Sorting: the veil, glow and moon sit just above the backdrops (-500..-400, the intro's Space set lifted
+    // by CoverLift) and below the far traffic (-300); the stand-in logo is where the real one is (0); the doors
+    // cover everything in the world.
+    public const int CoverLift = 100;
+    public const int VeilOrder = -350, GlowOrder = -345, MoonOrder = -340, LogoOrder = 0, DoorOrder = 2000;
+
+    public static HomeIntro Instance { get; private set; }
+
+    public IntroSim Sim { get { return sim; } }
+    public IntroLayout Layout { get { return layout; } }
+    public bool Built { get { return built; } }
+    public bool Ended { get { return ended; } }
+    public SpriteRenderer RealLogo { get { return realLogo; } }
+    public SpriteRenderer UnlitLogo { get { return unlit; } }
+    public SpriteRenderer LitPart(int i) { return lit[i]; }          // 0 bars, 1..5 P A U S E
+    public SpriteRenderer Seam(int i) { return seams[i]; }
+    public SpriteRenderer Door(int i) { return doorPanels[i]; }      // the black panels
+    public SpriteRenderer DoorArt(int i) { return doorArt[i]; }
+    public SpriteRenderer Moon { get { return moon; } }
+    public SpriteRenderer Wordmark { get { return word; } }
+    public Text Prompt { get { return prompt; } }
+    public BackdropSet Cover { get { return cover; } }               // the intro's own Space set (null when Space was rolled)
+    public bool SharesSpace { get { return sharedSpace; } }
+    public int RowCount { get { return rows.Count; } }
+    public RectTransform Row(int i) { return rows[i]; }
+    public CanvasGroup MenuGroup { get { return menuGroup; } }
+
+    // Optional: the menu backdrop to work with (edit-mode tests / previews; at runtime MenuBackdrop.Instance).
+    public MenuBackdrop backdrop;
+
+    readonly IntroSim sim = new IntroSim();
+    IntroLayout layout;
+    bool built, ended, wired;
+    int lastTapFrame = -1;
+
+    Camera cam;
+    SpriteRenderer realLogo, unlit, moon, glow, veil, word;
+    readonly SpriteRenderer[] lit = new SpriteRenderer[IntroSim.Letters + 1];
+    readonly SpriteRenderer[] seams = new SpriteRenderer[2], seamGlows = new SpriteRenderer[2];
+    readonly SpriteRenderer[] doorPanels = new SpriteRenderer[2], doorArt = new SpriteRenderer[2];
+    Material neon;
+    MaterialPropertyBlock block;
+    Texture2D whiteTex, softTex, ringTex;
+    Sprite white, soft, ring;
+    Vector2 logoNative;
+
+    Canvas promptCanvas;
+    CanvasScaler promptScaler;
+    Text prompt;
+    CanvasRenderer promptRenderer;
+    int promptW = -1, promptH = -1;
+
+    CanvasGroup menuGroup;
+    bool addedMenuGroup;
+    RectTransform menuCanvas;
+    readonly List<RectTransform> rows = new List<RectTransform>();
+    Vector2[] rowBase, rowApplied;
+    bool rolling;
+
+    MenuBackdrop menuBackdrop;
+    BackdropSet cover;
+    Transform coverRoot;
+    SpriteMask wipeMask;
+    bool sharedSpace, wiping;
+
+    static readonly int ClipId = Shader.PropertyToID("_Clip");
+    static readonly int GreyId = Shader.PropertyToID("_Grey");
+    static readonly int BrightId = Shader.PropertyToID("_Bright");
+
+    // The cold start's home screen just loaded: play.
+    public static HomeIntro Begin()
+    {
+        if (Instance != null) return Instance;
+        return new GameObject("~HomeIntro").AddComponent<HomeIntro>();
+    }
+
+    void Awake()
+    {
+        Instance = this;
+        gameObject.layer = 2;   // Ignore Raycast
+        // The intro is the first thing the player sees: re-assert the 60 fps target (cheap, idempotent).
+        if (Application.isPlaying) FrameRateBootstrap.Apply();
+    }
+
+    // Start, not Awake: MenuBackdrop (added by its own sceneLoaded listener) exists by now whatever the listener order.
+    void Start()
+    {
+        if (!Build()) { End(true); return; }
+        Cue(RattleCue);
+        Apply(0f);
+    }
+
+    void OnEnable() { if (Application.isPlaying) BackNavigator.Register(this, OnBackPressed); }
+    void OnDisable() { BackNavigator.Unregister(this); }
+
+    // Android Back does what a tap does, and never reaches the home screen's "press back again to quit".
+    public bool OnBackPressed()
+    {
+        Tap();
+        return true;
+    }
+
+    // A press is discrete: only the frame a button / finger goes DOWN counts, and any number of fingers (and the
+    // mouse that touch emulates) in one frame are one press. Escape is BackNavigatorRunner's alone; if a key
+    // press and Back land in the same frame, Tap() counts them once.
+    public static bool ReadPress()
+    {
+        bool press = Input.GetMouseButtonDown(0);
+        for (int i = 0; i < Input.touchCount; i++)
+            if (Input.GetTouch(i).phase == TouchPhase.Began) press = true;
+        if (!press && Input.anyKeyDown) press = true;
+        return press;
+    }
+
+    void Update()
+    {
+        if (!built || ended) return;
+        if (InputSource != null && InputSource()) Tap();
+        // Unscaled and clamped: a leftover timeScale of 0 cannot stall it, a loading hitch cannot skip the show.
+        sim.Advance(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+    }
+
+    // LateUpdate: CameraFit and startMenu have settled the camera size and the logo's home pose for this frame.
+    void LateUpdate()
+    {
+        if (!built || ended) return;
+        Apply(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+    }
+
+    // One discrete press. Before TAP TO START it only speeds the intro up; on it, it starts the hand-off.
+    public bool Tap()
+    {
+        if (!built || ended) return false;
+        int frame = Application.isPlaying ? Time.frameCount : lastTapFrame + 1;
+        if (frame == lastTapFrame) return false;
+        lastTapFrame = frame;
+        return sim.Tap();
+    }
+
+    // Advance and redraw by dt seconds (tests and previews; Update / LateUpdate do the same while playing).
+    public void Step(float dt)
+    {
+        if (!built || ended) return;
+        dt = Mathf.Min(dt, 0.1f);
+        sim.Advance(dt);
+        if (ended) return;
+        Apply(dt);
+        if (!Application.isPlaying) ApplyRows();
+    }
+
+    static void Cue(string name)
+    {
+        GateAudio.Play(name);
+        if (SoundCue != null) SoundCue(name);
+    }
+
+    // ------------------------------------------------------------------ build
+
+    // Idempotent; public so the edit-mode tests and previews can build it without Play. False when the art,
+    // the shader or the scene's logo is missing: the home screen then simply shows as it is.
+    public bool Build()
+    {
+        if (built) return true;
+        cam = Camera.main;
+        var title = GameObject.Find("menuTitle");
+        realLogo = title != null ? title.GetComponent<SpriteRenderer>() : null;
+        var shader = Resources.Load<Shader>(ShaderPath);
+        var doorL = Resources.Load<Sprite>(DoorLeftPath);
+        var doorR = Resources.Load<Sprite>(DoorRightPath);
+        var wordSprite = Resources.Load<Sprite>(WordmarkPath);
+        var moonSprite = Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + MoonName);
+        if (cam == null || realLogo == null || realLogo.sprite == null || shader == null || !shader.isSupported ||
+            doorL == null || doorR == null || wordSprite == null || moonSprite == null)
+        {
+            Debug.LogWarning("[HomeIntro] art, shader or logo missing: the intro is skipped");
+            return false;
+        }
+        built = true;
+
+        MakeUtilitySprites();
+        neon = new Material(shader) { name = "IntroNeon", hideFlags = HideFlags.HideAndDontSave };
+        block = new MaterialPropertyBlock();
+        logoNative = realLogo.sprite.bounds.size;
+
+        veil = Make("veil", white, VeilOrder, null);
+        veil.color = Color.black;
+        glow = Make("moon glow", ring, GlowOrder, null);
+        moon = Make("moon", moonSprite, MoonOrder, neon);
+        unlit = Make("logo unlit", realLogo.sprite, LogoOrder, neon);
+        for (int i = 0; i < lit.Length; i++) lit[i] = Make("logo lit " + i, realLogo.sprite, LogoOrder + 1, neon);
+        for (int i = 0; i < 2; i++)
+        {
+            doorPanels[i] = Make(i == 0 ? "door left" : "door right", white, DoorOrder, null);
+            doorPanels[i].color = Color.black;
+            doorArt[i] = Make(i == 0 ? "gate left" : "gate right", i == 0 ? doorL : doorR, DoorOrder + 1, null);
+        }
+        word = Make("wordmark", wordSprite, DoorOrder + 5, null);
+        for (int i = 0; i < 2; i++)
+        {
+            seamGlows[i] = Make("seam glow " + i, soft, DoorOrder + 10, null);
+            seams[i] = Make("seam " + i, white, DoorOrder + 11, null);
+        }
+        BuildPrompt();
+        HoldMenu();
+        BuildBackdrop();
+        realLogo.forceRenderingOff = true;
+
+        sim.Beat = () => Haptics.Play(Haptics.Pulse.Light);
+        sim.DoorsOpened = () => { Haptics.Play(Haptics.Pulse.Firm); Cue(DoorsCue); };
+        sim.BarsOn = () => Cue(NeonBuzzCue);
+        sim.LetterLit = i => { Haptics.Play(Haptics.Pulse.Light); Cue(NeonBuzzCue); };
+        sim.Surge = () => { Haptics.Play(Haptics.Pulse.Medium); Cue(NeonSurgeCue); };
+        sim.HandOffBegan = BeginHandOff;
+        sim.Finished = () => End(true);
+        wired = true;
+        return true;
+    }
+
+    SpriteRenderer Make(string name, Sprite sprite, int order, Material material)
+    {
+        var go = new GameObject(name) { layer = 2 };
+        go.transform.SetParent(transform, false);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.sortingOrder = order;
+        if (material != null) sr.sharedMaterial = material;
+        return sr;
+    }
+
+    void MakeUtilitySprites()
+    {
+        whiteTex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };
+        var wp = new Color32[16];
+        for (int i = 0; i < 16; i++) wp[i] = new Color32(255, 255, 255, 255);
+        whiteTex.SetPixels32(wp); whiteTex.Apply(false, true);
+        white = Sprite.Create(whiteTex, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 4f, 0, SpriteMeshType.FullRect);
+
+        // soft: a round falloff (the seam's glow). ring: nothing inside the moon's disc, brightest at its rim
+        // (0.72 of the half size), fading out to the edge (the lit moon's red glow).
+        const int n = 64;
+        softTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        ringTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        var sp = new Color32[n * n];
+        var rp = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float d = Mathf.Sqrt((x - n / 2 + .5f) * (x - n / 2 + .5f) + (y - n / 2 + .5f) * (y - n / 2 + .5f)) / (n / 2f);
+                float a = Mathf.Clamp01(1f - d); a *= a;
+                sp[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                float r = d < MoonInGlow ? Mathf.Clamp01((d - MoonInGlow * .8f) / (MoonInGlow * .2f)) : Mathf.Clamp01((1f - d) / (1f - MoonInGlow));
+                rp[y * n + x] = new Color32(255, 255, 255, (byte)(r * r * 255f));
+            }
+        softTex.SetPixels32(sp); softTex.Apply(false, true);
+        ringTex.SetPixels32(rp); ringTex.Apply(false, true);
+        soft = Sprite.Create(softTex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
+        ring = Sprite.Create(ringTex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
+    }
+
+    // The moon's radius as a share of its glow sprite's half size.
+    public const float MoonInGlow = 0.72f;
+
+    void BuildPrompt()
+    {
+        var go = new GameObject("~HomeIntroPrompt", typeof(Canvas), typeof(CanvasScaler)) { layer = 5 };
+        go.transform.SetParent(transform, false);
+        promptCanvas = go.GetComponent<Canvas>();
+        promptCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        promptCanvas.sortingOrder = 50;
+        promptScaler = go.GetComponent<CanvasScaler>();
+        promptScaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+
+        var textGo = new GameObject("TapToStart", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text)) { layer = 5 };
+        textGo.transform.SetParent(go.transform, false);
+        prompt = textGo.GetComponent<Text>();
+        // the home screen's own label: PLAY's font, then the shared menu style (bone type, ink outline, red cel drop)
+        var play = SceneUtil.FindAny(MenuStyler.PrimaryButton);
+        var playLabel = play != null ? play.GetComponentInChildren<Text>(true) : null;
+        if (playLabel != null) { prompt.font = playLabel.font; prompt.fontStyle = playLabel.fontStyle; }
+        prompt.text = PromptText;
+        prompt.alignment = TextAnchor.MiddleCenter;
+        prompt.horizontalOverflow = HorizontalWrapMode.Overflow;
+        prompt.verticalOverflow = VerticalWrapMode.Overflow;
+        prompt.raycastTarget = false;
+        prompt.fontSize = Mathf.RoundToInt(layout.promptPx > 0f ? layout.promptPx : 17f);
+        MenuStyler.StyleLabel(prompt);
+        // StyleLabel's offsets are sized for the menu's 38-unit labels: scale them to this type size.
+        float k = prompt.fontSize / 38f;
+        foreach (var s in textGo.GetComponents<Shadow>()) s.effectDistance *= k;
+        promptRenderer = textGo.GetComponent<CanvasRenderer>();
+        promptRenderer.SetAlpha(0f);
+    }
+
+    // The menu waits, unseen and untouchable, until the hand-off.
+    void HoldMenu()
+    {
+        var canvas = SceneUtil.FindAny("MainMenuCanvas");
+        if (canvas == null) return;
+        menuCanvas = canvas.transform as RectTransform;
+        menuGroup = canvas.GetComponent<CanvasGroup>();
+        if (menuGroup == null) { menuGroup = canvas.AddComponent<CanvasGroup>(); addedMenuGroup = true; }
+        // Raycasts off is what makes it untouchable. `interactable` stays on: switching it off would draw every
+        // button in its Disabled tint (a grey plate) while the rows roll in.
+        menuGroup.alpha = 0f;
+        menuGroup.blocksRaycasts = false;
+    }
+
+    // Space behind the gate. If the menu rolled Space, that very backdrop is used (and kept); otherwise a Space
+    // set of the intro's own covers the rolled one, which waits (hidden) for the wipe.
+    void BuildBackdrop()
+    {
+        menuBackdrop = backdrop != null ? backdrop : MenuBackdrop.Instance;
+        if (menuBackdrop == null || menuBackdrop.Set == null) return;   // no menu backdrop: the scene keeps its own
+        if (menuBackdrop.Pick.world == "Space") { sharedSpace = true; return; }
+        var pick = MenuBackdropSelection.DockPick(menuBackdrop.Pick);
+        if (!pick.Valid) return;
+        coverRoot = new GameObject("IntroSpace").transform;
+        coverRoot.SetParent(transform, false);
+        float hw, hh;
+        ViewExtents(out hw, out hh);
+        var set = new BackdropSet(pick.world, coverRoot, hw, hh,
+            new BackdropSet.MenuOptions { variant = pick.variant, halfTurn = pick.halfTurn, dim = MenuBackdrop.Dim });
+        if (!set.Complete) { set.Destroy(); BackdropAtlas.Kill(coverRoot.gameObject); coverRoot = null; return; }
+        cover = set;
+        foreach (var sr in coverRoot.GetComponentsInChildren<SpriteRenderer>(true)) sr.sortingOrder += CoverLift;
+        menuBackdrop.Set.Root.gameObject.SetActive(false);
+
+        var maskGo = new GameObject("wipe") { layer = 2 };
+        maskGo.transform.SetParent(transform, false);
+        wipeMask = maskGo.AddComponent<SpriteMask>();
+        wipeMask.sprite = white;
+        wipeMask.enabled = false;
+        cover.Tick(0f, MenuBackdrop.Velocity);
+    }
+
+    void ViewExtents(out float halfW, out float halfH)
+    {
+        if (cam != null && cam.orthographic) { halfH = cam.orthographicSize; halfW = halfH * cam.aspect; }
+        else { halfW = CameraFit.GameplayHalfWidth; halfH = halfW * 19.5f / 9f; }
+    }
+
+    // ------------------------------------------------------------------ hand-off
+
+    void BeginHandOff()
+    {
+        if (menuGroup != null) menuGroup.alpha = 1f;   // seen again, still not clickable
+        rows.Clear();
+        var panel = SceneUtil.FindAny("UIPanel");
+        if (panel != null)
+            foreach (Transform child in panel.transform)
+                if (child.gameObject.activeSelf && child is RectTransform) rows.Add((RectTransform)child);
+        foreach (string name in FooterRows)
+        {
+            var go = SceneUtil.FindAny(name);
+            if (go != null && go.activeInHierarchy && go.transform is RectTransform) rows.Add((RectTransform)go.transform);
+        }
+        sim.buttons = Mathf.Max(1, rows.Count);
+        rowBase = new Vector2[rows.Count];
+        rowApplied = new Vector2[rows.Count];
+        for (int i = 0; i < rows.Count; i++) { rowBase[i] = rows[i].anchoredPosition; rowApplied[i] = new Vector2(float.NaN, float.NaN); }
+        rolling = true;
+        // After the layout pass, so a rebuild in the same frame cannot put a row back in place early.
+        if (Application.isPlaying) Canvas.willRenderCanvases += ApplyRows;
+        ApplyRows();
+
+        if (cover != null && menuBackdrop != null && menuBackdrop.Set != null)
+        {
+            menuBackdrop.Set.Root.gameObject.SetActive(true);
+            foreach (var sr in coverRoot.GetComponentsInChildren<SpriteRenderer>(true))
+                sr.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
+            wipeMask.enabled = true;
+            wiping = true;
+        }
+    }
+
+    // The footer under the menu column, in the order it rolls in after the column's rows.
+    public static readonly string[] FooterRows = { startMenu.PrivacyButtonName, HomeSignIn.ButtonName, "QuitButton" };
+
+    // How far below its place a row starts, as a share of the canvas height (the mock's 520 of 844 px).
+    public const float RollShare = 520f / IntroLayout.MockH;
+
+    // Each row sits (1 - k) of the roll distance below its laid-out place. Whatever lays the menu out (the
+    // column's layout group, startMenu.LayoutHome) keeps owning the real positions: when one of them moves a
+    // row, that becomes its new base.
+    public void ApplyRows()
+    {
+        if (!rolling) return;
+        float distance = menuCanvas != null ? menuCanvas.rect.height * RollShare : 800f;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var rt = rows[i];
+            if (rt == null) continue;
+            Vector2 at = rt.anchoredPosition;
+            if (Moved(at, rowApplied[i])) rowBase[i] = at;
+            Vector2 to = rowBase[i] + new Vector2(0f, -(1f - sim.ButtonK(i)) * distance);
+            rowApplied[i] = to;
+            rt.anchoredPosition = to;
+        }
+    }
+
+    void SettleRows()
+    {
+        if (!rolling) return;
+        rolling = false;
+        Canvas.willRenderCanvases -= ApplyRows;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var rt = rows[i];
+            if (rt == null) continue;
+            if (!Moved(rt.anchoredPosition, rowApplied[i])) rt.anchoredPosition = rowBase[i];
+        }
+    }
+
+    // Someone else placed the row since the intro last did (an anchoredPosition read back is only equal to what
+    // was written to within float rounding; a layout pass moves a rolling row by far more than this).
+    static bool Moved(Vector2 at, Vector2 applied)
+    {
+        return !(Mathf.Abs(at.x - applied.x) <= RowEpsilon && Mathf.Abs(at.y - applied.y) <= RowEpsilon);
+    }
+    const float RowEpsilon = 0.02f;
+
+    // ------------------------------------------------------------------ draw
+
+    void Apply(float dt)
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null) return;
+        float hw, hh;
+        ViewExtents(out hw, out hh);
+        layout = IntroLayout.Compute(hw * 2f, hh * 2f);
+        Vector3 c3 = cam.transform.position;
+        Vector2 c = new Vector2(c3.x, c3.y);
+        transform.position = new Vector3(c.x, c.y, 0f);
+        float u = layout.unit;
+        float ws = sim.WorldScale;
+
+        // ---- backdrop -------------------------------------------------------
+        if (cover != null)
+        {
+            coverRoot.localScale = new Vector3(ws, ws, 1f);
+            cover.Layout(hw, hh);
+            cover.Tick(Mathf.Min(dt, Time.maximumDeltaTime), MenuBackdrop.Velocity);
+            if (wiping)
+            {
+                float h = Mathf.Clamp01(sim.WipeK) * hh * 2f * 1.02f;
+                Place(wipeMask.transform, new Vector2(c.x, c.y - hh * 1.01f + h * .5f), new Vector2(hw * 2.2f, Mathf.Max(h, 0.0001f)));
+            }
+        }
+        else if (sharedSpace && menuBackdrop != null) menuBackdrop.transform.localScale = new Vector3(ws, ws, 1f);
+
+        Place(veil.transform, c, new Vector2(hw * 2f * 1.4f, hh * 2f * 1.4f));
+        SetAlpha(veil, sim.VeilAlpha);
+
+        // ---- moon -------------------------------------------------------------
+        float leave = sim.MoonLeaveK;
+        Vector2 moonRest = c + layout.moonCentre * ws;
+        Vector2 moonAt = moonRest + new Vector2(260f, 320f) * (u * leave);
+        float moonSize = layout.moonSize * ws * (1f - .5f * leave);
+        Size(moon, moonAt, moonSize);
+        moon.transform.localRotation = Quaternion.Euler(0f, 0f, -sim.MoonAngle);
+        SetAlpha(moon, sim.MoonAlpha);
+        Neon(moon, 0f, 2f, 0f, sim.MoonBrightness);
+        Place(glow.transform, moonRest, Vector2.one * (layout.moonSize * ws / MoonInGlow * sim.GlowScale));
+        glow.color = new Color(GlowRed.r, GlowRed.g, GlowRed.b, sim.GlowAlpha);
+
+        // ---- the sign -----------------------------------------------------------
+        // Centre pose, pushed in with the world; docks to wherever the real menuTitle is laid out right now.
+        float dock = sim.DockK;
+        Vector2 introCentre = c + layout.logoCentre * ws;
+        float introScale = Mathf.Min(layout.logoSize, SignFit(hw)) * ws / Mathf.Max(logoNative.x, 0.0001f);
+        Vector3 homeScale = realLogo.transform.lossyScale;
+        Vector3 homePos = realLogo.transform.position;
+        Vector3 logoScale = Vector3.LerpUnclamped(new Vector3(introScale, introScale, 1f), homeScale, dock);
+        Vector3 logoPos = Vector3.LerpUnclamped(new Vector3(introCentre.x, introCentre.y, homePos.z), homePos, dock);
+        float bright = sim.SignBrightness;
+        float unlitAlpha = sim.UnlitAlpha;
+        Pose(unlit, logoPos, logoScale);
+        unlit.enabled = unlitAlpha > 0f;
+        SetAlpha(unlit, unlitAlpha);
+        Neon(unlit, 0f, 2f, 1f, IntroSim.UnlitBrightness);
+        for (int i = 0; i < lit.Length; i++)
+        {
+            float a = i == 0 ? sim.BarsAlpha : sim.LetterAlpha(i - 1);
+            lit[i].enabled = a > 0f;
+            Pose(lit[i], logoPos, logoScale);
+            SetAlpha(lit[i], a);
+            Neon(lit[i], IntroLayout.Columns[i], IntroLayout.Columns[i + 1], 0f, bright * (i == 0 ? sim.BarsHum : 1f));
+        }
+
+        // ---- doors, wordmark, seams ----------------------------------------------
+        bool doors = !sim.DoorsGone;
+        float shift = layout.DoorShift(sim.DoorShiftPx);
+        Vector2 gate = c + layout.gateCentre;
+        for (int i = 0; i < 2; i++)
+        {
+            float side = i == 0 ? -1f : 1f;
+            doorPanels[i].enabled = doors;
+            doorArt[i].enabled = doors;
+            if (!doors) continue;
+            Place(doorPanels[i].transform, new Vector2(c.x + side * (layout.panelWidth * .5f + shift), c.y),
+                  new Vector2(layout.panelWidth, hh * 2f * 1.04f));
+            Vector2 native = doorArt[i].sprite.bounds.size;
+            float s = layout.gateWidth * .5f / Mathf.Max(native.x, 0.0001f);
+            doorArt[i].transform.position = new Vector3(c.x + side * (layout.gateWidth * .25f + shift), gate.y, 0f);
+            doorArt[i].transform.localScale = new Vector3(s, s, 1f);
+        }
+        float wordAlpha = sim.WordAlpha;
+        word.enabled = wordAlpha > 0f;
+        if (word.enabled)
+        {
+            Vector2 native = word.sprite.bounds.size;
+            float s = layout.wordWidth / Mathf.Max(native.x, 0.0001f);
+            word.transform.position = new Vector3(c.x + layout.wordCentre.x, c.y + layout.wordCentre.y - sim.WordDropPx * u, 0f);
+            word.transform.localScale = new Vector3(s, s, 1f);
+            SetAlpha(word, wordAlpha);
+        }
+        Vector2 drawn = new Vector2(logoNative.x * logoScale.x, logoNative.y * logoScale.y);
+        for (int i = 0; i < 2; i++)
+        {
+            float a = sim.SeamAlpha(i);
+            seams[i].enabled = seamGlows[i].enabled = a > 0f;
+            if (a <= 0f) continue;
+            float k = sim.SeamTravel(i);
+            Rect bar = IntroLayout.BarRect(i, logoPos, drawn);
+            Vector2 at = Vector2.Lerp(gate, bar.center, k);
+            Vector2 size = Vector2.Lerp(layout.seamSize, bar.size, k);
+            Place(seams[i].transform, at, size);
+            seams[i].color = new Color(SeamRed.r, SeamRed.g, SeamRed.b, a);
+            // the glow tightens as the seam becomes a bar, so nothing glows over the sign once it has landed
+            float pad = Mathf.Lerp(56f, 14f, k) * u;
+            Place(seamGlows[i].transform, at, size + new Vector2(pad, pad));
+            seamGlows[i].color = new Color(SeamRed.r, SeamRed.g, SeamRed.b, a * Mathf.Lerp(.7f, .35f, k));
+        }
+
+        // ---- TAP TO START ----------------------------------------------------------
+        int w = ScreenInfo.Width, h2 = ScreenInfo.Height;
+        if (w != promptW || h2 != promptH)
+        {
+            promptW = w; promptH = h2;
+            float px = Mathf.Max(0.01f, Mathf.Min(w / IntroLayout.MockW, h2 / IntroLayout.MockH));
+            promptScaler.scaleFactor = px;
+            promptCanvas.scaleFactor = px;
+            var rt = prompt.rectTransform;
+            rt.anchorMin = new Vector2(0f, 1f - layout.promptY);
+            rt.anchorMax = new Vector2(1f, 1f - layout.promptY);
+            rt.pivot = new Vector2(.5f, .5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0f, 40f);
+        }
+        promptRenderer.SetAlpha(sim.PromptAlpha);
+    }
+
+    // The sign's letters reach 0.425 of the image to the right of its centre (the E's top bar): the largest image
+    // size that keeps them, and a small margin, inside the safe area's sides (waterfall edges, a landscape notch).
+    public const float SignReach = 0.425f, SignMargin = 0.012f;
+    static float SignFit(float halfW)
+    {
+        float w = ScreenInfo.Width;
+        if (w <= 0f) return float.MaxValue;
+        Rect safe = ScreenInfo.SafeArea;
+        float inset = Mathf.Clamp(Mathf.Max(safe.xMin, w - safe.xMax), 0f, w * .25f);
+        return halfW * (1f - 2f * inset / w) / (SignReach + SignMargin);
+    }
+
+    static void Place(Transform t, Vector2 centre, Vector2 size)
+    {
+        t.position = new Vector3(centre.x, centre.y, 0f);
+        t.localScale = new Vector3(size.x, size.y, 1f);
+    }
+
+    // A square sprite drawn `size` wide, centred.
+    static void Size(SpriteRenderer sr, Vector2 centre, float size)
+    {
+        float s = size / Mathf.Max(sr.sprite.bounds.size.x, 0.0001f);
+        sr.transform.position = new Vector3(centre.x, centre.y, 0f);
+        sr.transform.localScale = new Vector3(s, s, 1f);
+    }
+
+    static void Pose(SpriteRenderer sr, Vector3 position, Vector3 scale)
+    {
+        sr.transform.position = position;
+        sr.transform.localScale = scale;
+    }
+
+    static void SetAlpha(SpriteRenderer sr, float a)
+    {
+        Color c = sr.color;
+        if (c.a == a) return;
+        c.a = a;
+        sr.color = c;
+    }
+
+    void Neon(SpriteRenderer sr, float clipMin, float clipMax, float grey, float bright)
+    {
+        sr.GetPropertyBlock(block);
+        block.SetVector(ClipId, new Vector4(clipMin, clipMax, 0f, 0f));
+        block.SetFloat(GreyId, grey);
+        block.SetFloat(BrightId, bright);
+        sr.SetPropertyBlock(block);
+    }
+
+    // The stand-in sign's drawn rect right now (world), and seam i's (tests).
+    public Rect SignRect
+    {
+        get
+        {
+            Vector3 p = unlit.transform.position, s = unlit.transform.localScale;
+            return new Rect(p.x - logoNative.x * s.x * .5f, p.y - logoNative.y * s.y * .5f, logoNative.x * s.x, logoNative.y * s.y);
+        }
+    }
+    public Rect SeamRect(int i)
+    {
+        Vector3 p = seams[i].transform.position, s = seams[i].transform.localScale;
+        return new Rect(p.x - s.x * .5f, p.y - s.y * .5f, s.x, s.y);
+    }
+
+    // ------------------------------------------------------------------ end
+
+    // Hands the home screen over (the sim finished, or the intro could not be built): everything the intro
+    // held is released, the real logo shows again, the traffic starts, and this object goes.
+    void End(bool handOver)
+    {
+        if (ended) return;
+        ended = true;
+        Release();
+        IntroLaunch.Finish();
+        if (handOver && Application.isPlaying) TitleScreenTrafficBootstrap.Attach();
+        if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject);
+    }
+
+    // Skip to the end now (tests; also the safe way out if something else needs the screen).
+    public void Finish() { End(true); }
+
+    void Release()
+    {
+        SettleRows();
+        if (menuGroup != null)
+        {
+            menuGroup.alpha = 1f; menuGroup.blocksRaycasts = true;
+            if (addedMenuGroup) BackdropAtlas.Kill(menuGroup);
+            menuGroup = null;
+        }
+        if (realLogo != null) realLogo.forceRenderingOff = false;
+        if (cover != null)
+        {
+            cover.Destroy();
+            cover = null;
+            if (menuBackdrop != null && menuBackdrop.Set != null && !menuBackdrop.DockActive) menuBackdrop.Set.Root.gameObject.SetActive(true);
+        }
+        if (sharedSpace && menuBackdrop != null) menuBackdrop.transform.localScale = Vector3.one;
+        BackdropAtlas.Kill(neon);
+        BackdropAtlas.Kill(white); BackdropAtlas.Kill(soft); BackdropAtlas.Kill(ring);
+        BackdropAtlas.Kill(whiteTex); BackdropAtlas.Kill(softTex); BackdropAtlas.Kill(ringTex);
+        neon = null; white = soft = ring = null; whiteTex = softTex = ringTex = null;
+        if (wired) { sim.Beat = null; sim.DoorsOpened = null; sim.BarsOn = null; sim.LetterLit = null; sim.Surge = null; sim.HandOffBegan = null; sim.Finished = null; }
+    }
+
+    // The scene went away under the intro (it cannot normally: nothing is clickable): let go without a hand-over.
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        if (ended) return;
+        ended = true;
+        Release();
+        IntroLaunch.Finish();
+    }
+}
+
+// Plays the intro on the cold start's home screen (IntroLaunch decides which load that is).
+public static class HomeIntroBootstrap
+{
+    [RuntimeInitializeOnLoadMethod]
+    static void Init()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (IntroLaunch.SceneLoaded(scene.name)) HomeIntro.Begin();
+    }
+}

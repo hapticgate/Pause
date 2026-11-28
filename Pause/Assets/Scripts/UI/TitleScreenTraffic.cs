@@ -1747,7 +1747,15 @@ public static class TitleScreenTrafficBootstrap
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != "startS4") return;
+        if (scene.name != IntroLaunch.HomeScene) return;
+        // The cold start's intro (HomeIntro) owns the home screen first: it calls Attach when it hands over.
+        if (IntroLaunch.Holding) return;
+        Attach();
+    }
+
+    public static void Attach()
+    {
+        if (SceneManager.GetActiveScene().name != IntroLaunch.HomeScene) return;
         if (Object.FindFirstObjectByType<TitleScreenTraffic>() != null) return;
         new GameObject("~TitleScreenTraffic").AddComponent<TitleScreenTraffic>();
     }

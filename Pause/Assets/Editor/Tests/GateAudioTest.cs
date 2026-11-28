@@ -1,11 +1,9 @@
-using System.Collections.Generic;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The HapticGate splash sounds (GateAudio): the right cue at the right sim
-// event, clips load and are imported like the death cues, mute respected,
-// no allocation per cue, a voice cap, the smash cutting the rattle.
+// The HapticGate gate sounds (GateAudio): clips load and are imported like the
+// death cues, mute respected, no allocation per cue, a voice cap, the smash
+// cutting the rattle. Which cue the home intro fires when is HomeIntroTest's.
 public static class GateAudioTest
 {
     static int fails;
@@ -27,8 +25,6 @@ public static class GateAudioTest
         bool sim = GateAudio.Simulate;
         var savedClock = GateAudio.Clock;
         var savedMute = GateAudio.MutedSource;
-        var loadWas = splashScene.LoadScene;
-        var inputWas = splashScene.InputSource;
         try
         {
             GateAudio.Simulate = true;
@@ -39,16 +35,12 @@ public static class GateAudioTest
             Voices();
             Muted();
             Allocations();
-            SceneCues();
             OpenClip();
             Import();
         }
         finally
         {
             GateAudio.Simulate = sim; GateAudio.Clock = savedClock; GateAudio.MutedSource = savedMute;
-            splashScene.LoadScene = loadWas; splashScene.InputSource = inputWas;
-            splashScene.BuildGateInEditMode = false;
-            Time.timeScale = 1f;
             GateAudio.Reset();
         }
         Debug.Log("[GATESND] failures: " + fails);
@@ -143,141 +135,25 @@ public static class GateAudioTest
         Check("no allocation per cue (" + a + " bytes)", a == 0);
     }
 
-    // The real card with a fake clock: which cue fires at which sim event.
-    static void SceneCues()
-    {
-        EditorSceneLoader.Open("spashS7", OpenSceneMode.Single);
-        splashScene.BuildGateInEditMode = true;
-        var card = Object.FindFirstObjectByType<splashScene>();
-        card.ApplyLayout(1080, 2340, new Rect(0, 0, 1080, 2340));
-        int loads = 0;
-        splashScene.LoadScene = n => loads++;
-        var heard = new List<string>();
-        System.Action<string> hook = heard.Add;
-        splashScene.SoundCue += hook;
-        try
-        {
-            // natural run: rattle once, then one step per film shove, no crack / smash
-            GateAudio.Reset(); clock += 10; heard.Clear();
-            card.Restart();
-            card.SendMessage("Start");   // the first frame in play mode
-            for (int i = 0; i < 600 && loads == 0; i++) { clock += Dt; card.Step(Dt); }
-            Check("natural run cues: 1 rattle, " + GateSim.StepCount + " steps, no crack / smash (" + string.Join(",", heard) + ")",
-                  Count(heard, "gate_rattle") == 1 && Count(heard, "gate_step") == GateSim.StepCount && Count(heard, "gate_crack") == 0 && Count(heard, "gate_smash") == 0 && heard[0] == "gate_rattle");
-            Check("... every cue reached the player or was replaced by the opening clip (" + GateAudio.Played + "+" + GateAudio.Suppressed + " of " + heard.Count + ")",
-                  GateAudio.Played + GateAudio.Suppressed == heard.Count && GateAudio.Suppressed == 1 + GateSim.StepCount);
-
-            // three taps: crack, crack, smash
-            loads = 0; GateAudio.Reset(); clock += 10; heard.Clear();
-            card.Restart(); card.SendMessage("Start");
-            float[] at = { .3f, .5f, .7f };
-            int k = 0; double smashAt = -1, loadAt = -1;
-            for (int i = 0; i < 600 && loads == 0; i++)
-            {
-                if (k < 3 && card.Sim.time >= at[k]) { card.Tap(); k++; }
-                clock += Dt; card.Step(Dt);
-                if (smashAt < 0 && heard.Contains("gate_smash")) smashAt = clock;
-            }
-            loadAt = clock;
-            Check("three taps: 2 cracks then exactly 1 smash (" + string.Join(",", heard) + ")",
-                  Count(heard, "gate_crack") == 2 && Count(heard, "gate_smash") == 1 && heard.IndexOf("gate_smash") > heard.LastIndexOf("gate_crack"));
-            Check("the smash plays before the scene change and keeps ringing after it", smashAt > 0 && loadAt - smashAt > 0.2 && GateAudio.ActiveVoices() >= 1);
-            Check("steps stopped by the smash: at most " + GateSim.StepCount + " (" + Count(heard, "gate_step") + ")", Count(heard, "gate_step") <= GateSim.StepCount);
-        }
-        finally { splashScene.SoundCue -= hook; }
-    }
-
-    static int Count(List<string> l, string s) { int n = 0; foreach (var x in l) if (x == s) n++; return n; }
-
-    // ---- the user's gate-opening clip ---------------------------------------------
-
-    static splashScene OpenCard(out int[] loads, out List<string> heard)
-    {
-        EditorSceneLoader.Open("spashS7", OpenSceneMode.Single);
-        splashScene.BuildGateInEditMode = true;
-        var card = Object.FindFirstObjectByType<splashScene>();
-        card.ApplyLayout(1080, 2340, new Rect(0, 0, 1080, 2340));
-        var count = new int[1];
-        splashScene.LoadScene = n => count[0]++;
-        var list = new List<string>();
-        splashScene.SoundCue += list.Add;
-        loads = count; heard = list;
-        return card;
-    }
-
     static void OpenClip()
     {
         var clip = GateAudio.OpenClip();
         Check("gate_open clip is assigned (" + (clip != null ? clip.length.ToString("F2") + " s, " + clip.channels + " ch, " + clip.frequency + " Hz" : "missing") + ")",
               clip != null && Mathf.Abs(clip.length - 5.6f) < 0.1f);
-        Check("the hit offset sits inside the clip and the start delay lines it up with the film's first split (" + GateFilm.FirstSplit.ToString("F3") + " s)",
-              clip != null && GateAudio.OpenImpactSeconds < clip.length
-              && Mathf.Abs(splashScene.OpenClipStart + GateAudio.OpenImpactSeconds - GateFilm.FirstSplit) < 0.011f);
+        Check("the hit offset sits inside the clip", clip != null && GateAudio.OpenImpactSeconds < clip.length);
 
-        // natural run: plays exactly once, at the start delay, then fades on leaving
-        var card = OpenCard(out var loads, out var heard);
-        try
-        {
-            GateAudio.Reset(); clock += 10; heard.Clear(); loads[0] = 0;
-            card.Restart(); card.SendMessage("Start");
-            float startedAt = -1f; bool activeMid = false;
-            for (int i = 0; i < 600 && loads[0] == 0; i++)
-            {
-                clock += Dt; card.Step(Dt);
-                if (startedAt < 0 && GateAudio.OpenStarts > 0) startedAt = card.Sim.time;
-                if (card.Sim.time > 1.2f && card.Sim.time < 1.3f && GateAudio.OpenActive) activeMid = true;
-            }
-            Check("natural run: the opening clip starts once, at " + startedAt.ToString("F2") + " s (want " + splashScene.OpenClipStart.ToString("F2") + ")",
-                  GateAudio.OpenStarts == 1 && Count(heard, "gate_open") == 1 && Mathf.Abs(startedAt - splashScene.OpenClipStart) < 0.03f);
-            Check("... it is playing when the leaves split (1.2 s) and replaces rattle + steps (suppressed " + GateAudio.Suppressed + ")",
-                  activeMid && GateAudio.Suppressed == 1 + GateSim.StepCount);
-            Check("... leaving naturally fades it over " + GateAudio.OpenLeaveFade + " s (stops: " + GateAudio.OpenStops + ")",
-                  GateAudio.OpenStops == 1 && Mathf.Abs(GateAudio.OpenLastFade - GateAudio.OpenLeaveFade) < 0.001f);
-            clock += 1.0;
-            Check("... and it is silent a second after the scene change", !GateAudio.OpenActive);
-
-            // muted: not started
-            GateAudio.Reset(); clock += 10; heard.Clear(); loads[0] = 0;
-            GateAudio.MutedSource = () => true;
-            card.Restart(); card.SendMessage("Start");
-            for (int i = 0; i < 600 && loads[0] == 0; i++) { clock += Dt; card.Step(Dt); }
-            Check("muted: the opening clip never plays", GateAudio.OpenStarts == 0 && !GateAudio.OpenActive);
-            GateAudio.MutedSource = () => false;
-
-            // smash during the clip: stopped within 0.1 s, the card leaves on the usual schedule
-            GateAudio.Reset(); clock += 10; heard.Clear(); loads[0] = 0;
-            card.Restart(); card.SendMessage("Start");
-            float[] at = { .3f, .5f, .7f };
-            int k = 0; float smashTime = -1f, loadTime = -1f, clipActiveAtSmash = -1f;
-            double smashClock = -1;
-            for (int i = 0; i < 600 && loads[0] == 0; i++)
-            {
-                if (k < 3 && card.Sim.time >= at[k]) { card.Tap(); k++; }
-                clock += Dt; card.Step(Dt);
-                if (smashTime < 0 && card.Sim.smashed) { smashTime = card.Sim.time; smashClock = clock; clipActiveAtSmash = GateAudio.OpenActive ? 1f : 0f; }
-            }
-            loadTime = card.Sim.time;
-            Check("smash during the clip: it was playing, started once (" + GateAudio.OpenStarts + ")", GateAudio.OpenStarts == 1 && clipActiveAtSmash >= 0f);
-            Check("... the smash fades it out in <= 0.1 s (fade " + GateAudio.OpenLastFade.ToString("F2") + ")",
-                  GateAudio.OpenStops == 1 && GateAudio.OpenLastFade <= 0.1001f);
-            clock = smashClock + 0.11;
-            Check("... and 0.11 s after the smash it is stopped", !GateAudio.OpenActive);
-            Check("... the splash advances on the old schedule: scene change " + (loadTime - smashTime).ToString("F3") + " s after the smash (want "
-                  + GateSim.SmashLeaveDelay.ToString("F2") + "), nothing waits for the 5.6 s clip",
-                  Mathf.Abs(loadTime - smashTime - GateSim.SmashLeaveDelay) < 0.03f && loadTime < 1.5f && loads[0] == 1);
-
-            // smash before the clip would start: it never starts
-            GateAudio.Reset(); clock += 10; heard.Clear(); loads[0] = 0;
-            card.Restart(); card.SendMessage("Start");
-            for (int i = 0; i < 10; i++) { clock += Dt; card.Step(Dt); }   // 0.17 s: past the tap lockout
-            // the lockout is 0.15 s and the clip starts at 0.03 s, so only a queued burst can beat it:
-            card.Restart(); GateAudio.Reset(); heard.Clear(); loads[0] = 0;
-            var sim = card.Sim;
-            sim.Advance(0.2f); sim.Tap(); sim.Tap(); sim.Tap();   // three taps queued before the card's first Step
-            clock += 10; card.Step(Dt);
-            Check("three taps queued before the clip's start: it never starts (" + GateAudio.OpenStarts + ")", GateAudio.OpenStarts == 0);
-        }
-        finally { splashScene.SoundCue -= heard.Add; GateAudio.Reset(); }
+        GateAudio.Reset(); clock += 10;
+        GateAudio.PlayOpen();
+        Check("it plays once when asked", GateAudio.OpenStarts == 1 && GateAudio.OpenActive);
+        GateAudio.StopOpen(GateAudio.OpenSmashFade);
+        clock += 0.11;
+        Check("... and a stop fades it out in <= 0.1 s", GateAudio.OpenStops == 1 && !GateAudio.OpenActive);
+        GateAudio.Reset(); clock += 10;
+        GateAudio.MutedSource = () => true;
+        GateAudio.PlayOpen();
+        Check("muted: the opening clip never plays", GateAudio.OpenStarts == 0 && !GateAudio.OpenActive);
+        GateAudio.MutedSource = () => false;
+        GateAudio.Reset();
     }
 
     static void Import()

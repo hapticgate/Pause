@@ -186,7 +186,7 @@ public static class PickupArtTest
         Object.DestroyImmediate(canvas.gameObject);
 
         // Sources of the sites that need a scene to run
-        foreach (var site in new[] { "Assets/Scripts/UI/GateView.cs", "Assets/Scripts/UI/DeathPanelView.cs", "Assets/Scripts/Shop/ShopDustFx.cs" })
+        foreach (var site in new[] { "Assets/Scripts/UI/DeathPanelView.cs", "Assets/Scripts/Shop/ShopDustFx.cs" })
             Check(Path.GetFileName(site) + " draws StarDustArt.Mixed", File.ReadAllText(site).Contains("StarDustArt.Mixed("));
         string credits = File.ReadAllText("Assets/Scripts/Gameplay/spawnWithoutTouchNewBehaviourScript.cs");
         var creditMed = Resources.Load<GameObject>(spawnWithoutTouchNewBehaviourScript.MediumPrefab);

@@ -111,11 +111,27 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/HapticGate/GateOpen/gate_open_67.png",
         "Assets/Art/Resources/HapticGate/GateOpen/gate_open_68.png",
         // The splash's procedural steel door (2026-10-12): replaced by the approved gate-opening
-        // film (Resources/HapticGate/Film, GateFilm); its debris / steam effect sheets stay.
+        // film (itself removed since, see below).
         "Assets/Resources/HapticGate/industrial_gate_v4.png",
         "Assets/Resources/HapticGate/gate_cracks_1.png",
         "Assets/Resources/HapticGate/gate_cracks_2.png",
         "Assets/Resources/HapticGate/gate_cracks_3.png",
+        // The HapticGate splash (2026-11-28): the scene, its film frames, effect sheet, code and material went when
+        // the home intro (HomeIntro, docs/intro.md) replaced it.
+        "Assets/Scenes/spashS7.unity",
+        "Assets/Scenes/spashS7Settings.lighting",
+        "Assets/Resources/HapticGate/Film/gate_film_000.jpg",
+        "Assets/Resources/HapticGate/Film/gate_film_100.jpg",
+        "Assets/Resources/HapticGate/gate_steam.png",
+        "Assets/Art/UI/Splash/Black.mat",
+        "Assets/Art/UI/Splash/HapticGate_title_red.png",   // moved to Resources/HapticGate (same guid)
+        "Assets/Scripts/UI/splashScene.cs",
+        "Assets/Scripts/UI/GateFilm.cs",
+        "Assets/Scripts/UI/GateSim.cs",
+        "Assets/Scripts/UI/GateView.cs",
+        "Assets/Scripts/UI/GateArt.cs",
+        "Assets/Scripts/UI/SplashInput.cs",
+        "Assets/Editor/Importers/GateFilmImporter.cs",
         "Assets/Resources/prefabs/explosion_0.prefab",
         "Assets/Art/Animation/explosion_0.controller",
         "Assets/Art/Animation/explotion2.anim",
@@ -204,8 +220,8 @@ public static class UnusedAssetGuardTest
         if (path.EndsWith(".cs") || path.EndsWith(".md") || path.EndsWith(".txt") ||
             path.EndsWith(".asmdef") || path.Contains("/Editor/"))
             return true;
-        // The original splash mark: protected art (ArtRestyleTest / SplashLayoutTest pin its bytes), no scene shows it any more
-        // (the splash uses HapticGate_title_red.png), so nothing ships it; it stays in the repo as the user's original.
+        // The original HapticGate mark: protected art (ArtRestyleTest pins its bytes), nothing shows it any more
+        // (the home intro uses HapticGate_title_red.png), so nothing ships it; it stays in the repo as the user's original.
         if (path == "Assets/Art/UI/Splash/HapticGate.png") return true;
         if (path == "Assets/link.xml") return true;   // the IL2CPP linker reads it, nothing references it
         if (path.Contains("/Staging/") || path.Contains("/staging/")) return true;

@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/spashS7.unity
-    guid: 7cd7f63fda6a915498b9ab42d6b3548f
+    path: Assets/Scenes/bootS0.unity
+    guid: c5f4f79d77958479babfb564273915b3
   - enabled: 1
     path: Assets/Scenes/startS4.unity
     guid: 41a07f22984004b4a8cc38565703a7fe

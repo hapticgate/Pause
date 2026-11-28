@@ -111,7 +111,7 @@ BossRedAtomCapTest 0.9
 BugBatch0907Test 0.9
 ShotMotionTest 0.9
 SpeedRampTest 0.9
-SplashViolentGateTest 0.9
+HomeIntroTest 20
 DeathDominoTest 0.8
 PlayerZoneTopTest 0.8
 TutorialParityTest 0.8
@@ -152,7 +152,7 @@ GateAudioTest 0.4
 LeaderboardTest 0.4
 PrivacyLinkTest 0.4
 SpaceEliteTest 0.4
-SplashLayoutTest 0.4
+IntroSimTest 0.5
 StormEliteTest 0.4
 TideEliteTest 0.4
 AccountCloudSaveTest 0.3

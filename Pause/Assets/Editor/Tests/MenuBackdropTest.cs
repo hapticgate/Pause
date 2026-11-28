@@ -139,7 +139,7 @@ public static class MenuBackdropTest
         Check("returning home from a run rolls a new one, different from the last (" + home + " -> " + next + ")",
               MenuBackdropSelection.Rolls == rolls + 1 && !next.Same(home));
 
-        MenuBackdropSelection.Leave("spashS7");
+        MenuBackdropSelection.Leave(IntroLaunch.BootScene);
         var third = MenuBackdropSelection.Enter("startS4", rng);
         Check("an app start rolls again, never repeating (" + next + " -> " + third + ")", !third.Same(next));
 
