@@ -119,6 +119,8 @@ Nothing in `startS4.unity` is edited.
 * **Layout** (`IntroLayout.Compute`): sizes scale with the smaller of width / 390 and
   height / 844, centres keep the mock's fractions of the screen height, the door panels
   are always half the view wide and travel more than their own width.
+  The sign is drawn smaller when its letters (which reach 0.425 of the image right of its
+  centre) would leave the safe area's sides (`HomeIntro.SignFit`: waterfall edges).
 
 If the logo, the shader or any intro sprite is missing, the intro is skipped and the home
 screen shows as it is.
@@ -152,6 +154,9 @@ for and ignores the rest. To add the neon buzz, author the clips and play them f
 `SoundCue`). `GateAudio`'s other clips (`gate_step`, `gate_smash`, the 5.6 s
 `gate_open.wav`) are no longer played by anything and were left in place.
 
+Launch-time overlay toasts (Codex back-pay, the account hint, the pre-registration reward)
+are their own overlay canvases; one firing during the intro draws over the gate (not handled).
+
 Menu music is untouched: it starts when `startS4` loads, so it now plays under the gate.
 
 Haptics: Android `VibrationEffect.createOneShot` (12 / 22 / 34 ms, amplitude 70 / 150 /
@@ -163,7 +168,7 @@ medium / heavy. Both obey OPTIONS > VIBRATION (`vibrationEnabled`).
 * `IntroSimTest` (pure, fake clock): the mock's timings, events in order, tap
   fast-forward and its cap, the 0.15 s lockout, never skipping, the hand-off's end
   state, layout fractions, cold start only, the haptics gate, zero allocations.
-* `HomeIntroTest` (the real `startS4` on eight screen shapes): the boot scene and scene
+* `HomeIntroTest` (the real `startS4` on eight devices): the boot scene and scene
   order, doors covering the view, seams landing on the bars, the lit sign, the held menu,
   the hand-off, and the end state (logo at its pose, rows in place and clickable, rolled
   backdrop back, traffic flying, nothing of the intro left), taps and Back, cues and

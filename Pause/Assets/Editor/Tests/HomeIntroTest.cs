@@ -42,7 +42,7 @@ public static class HomeIntroTest
             BuildAndBoot();
             FullRun("and-1080x2340-notch", "Frost", true);
             FullRun("and-1080x2340-notch", "Space", false);
-            foreach (string device in new[] { "and-1080x1920", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
+            foreach (string device in new[] { "and-1080x1920", "and-1080x2340-waterfall", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
                 FullRun(device, "Ember", false);
             FastForwardOnTheScene();
             Allocations();
@@ -235,7 +235,7 @@ public static class HomeIntroTest
             sign = intro.SignRect;
             Check(tag + "the sign sits at the centre of the screen, inside the view",
                   Near(sign.center.x, view.center.x, 1e-3f) && Near((view.yMax - sign.center.y) / view.height, 390f / 844f, .002f) &&
-                  sign.xMin + sign.width * .148f >= view.xMin && sign.xMin + sign.width * .925f <= view.xMax);
+                  sign.xMin + sign.width * .148f >= safe.xMin && sign.xMin + sign.width * .925f <= safe.xMax);
             Check(tag + "the moon is lit", intro.Moon.color.a == 1f);
 
             // ---- TAP TO START

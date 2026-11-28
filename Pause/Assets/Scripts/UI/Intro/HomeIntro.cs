@@ -510,7 +510,7 @@ public class HomeIntro : MonoBehaviour
         // Centre pose, pushed in with the world; docks to wherever the real menuTitle is laid out right now.
         float dock = sim.DockK;
         Vector2 introCentre = c + layout.logoCentre * ws;
-        float introScale = layout.logoSize * ws / Mathf.Max(logoNative.x, 0.0001f);
+        float introScale = Mathf.Min(layout.logoSize, SignFit(hw)) * ws / Mathf.Max(logoNative.x, 0.0001f);
         Vector3 homeScale = realLogo.transform.lossyScale;
         Vector3 homePos = realLogo.transform.position;
         Vector3 logoScale = Vector3.LerpUnclamped(new Vector3(introScale, introScale, 1f), homeScale, dock);
@@ -591,6 +591,18 @@ public class HomeIntro : MonoBehaviour
             rt.sizeDelta = new Vector2(0f, 40f);
         }
         promptRenderer.SetAlpha(sim.PromptAlpha);
+    }
+
+    // The sign's letters reach 0.425 of the image to the right of its centre (the E's top bar): the largest image
+    // size that keeps them, and a small margin, inside the safe area's sides (waterfall edges, a landscape notch).
+    public const float SignReach = 0.425f, SignMargin = 0.012f;
+    static float SignFit(float halfW)
+    {
+        float w = ScreenInfo.Width;
+        if (w <= 0f) return float.MaxValue;
+        Rect safe = ScreenInfo.SafeArea;
+        float inset = Mathf.Clamp(Mathf.Max(safe.xMin, w - safe.xMax), 0f, w * .25f);
+        return halfW * (1f - 2f * inset / w) / (SignReach + SignMargin);
     }
 
     static void Place(Transform t, Vector2 centre, Vector2 size)
