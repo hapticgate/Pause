@@ -18,10 +18,10 @@ using UnityEngine;
 // Files and grids (docs/world-attacks-art.md section 3):
 //   shots   8 x 2 cells of 128         ShotCellName: row 0 bolt a,b shard a,b shell a,b slag a,b; row 1 pool a,b sigA sigB sigC
 //   fx      8 x 2 cells of 128
-//   strike  6 x 128x384 + 6 x 128x128 (Frost, Ember, Tide)
+//   strike  6 x 128x384 + 6 x 128x128 (Storm, Tide painted; Ember from its kit): glyph a,b, burst x3, foot (Tide)
 //   jet     Ember 6 x 128x256 + 6 x 128; Tide 6 x 128x320 + 6 x 128
 //   wave    512 x 384 (three 512x96 bodies looped 0,1,2,1, one 96 cell row)
-//   ring    8 x 128 (Frost)
+//   ring    8 x 128 (Desert's ring of grit)
 //   beam    8 x 128 (every themed world): the mine laser's skin
 //   lash    8 x 128 (Verdant, Tide)
 //   log     4 x 2 cells of 256x128 (Verdant)
@@ -270,6 +270,25 @@ public static class AttackArt
         i = Mathf.Clamp(i, 0, 2);
         if (!KitStrike(world)) return Cell(world, "strike", 2 + i, 3, 128, 128);
         return i < 2 ? CellAt(world, "mineflame", 512 + i * 128, 512, 128, 128) : CellAt(world, "mineflame", 0, 640, 128, 128);
+    }
+
+    // The splash a painted column stands on (Tide's sea lightning): row 1's last cell (x 640, y 384, 128 x 128), pivoted at its
+    // FOOT so AttackStrike draws it from the impact line up and tiles the body on from its top (ColumnTip). Only the worlds in
+    // StrikeFootWorlds ship one; the cell is empty on the others (Storm). The hit rectangle is the column's, unchanged.
+    public static readonly bool[] StrikeFootWorlds = { false, false, false, false, true, false, false };
+    public static Sprite StrikeFoot(int world)
+    {
+        if (world < 0 || world >= StrikeFootWorlds.Length || !StrikeFootWorlds[world]) return null;
+        var tex = Atlas(world, "strike");
+        if (tex == null || tex.width < 768 || tex.height < 512) return null;
+        string key = PathOf(world, "strike") + "#foot";
+        Sprite s;
+        if (cells.TryGetValue(key, out s) && s != null) return s;
+        tex.filterMode = FilterMode.Point;
+        s = Sprite.Create(tex, new Rect(640, tex.height - 384 - 128, 128, 128), new Vector2(.5f, 0f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+        s.name = key;
+        cells[key] = s;
+        return s;
     }
 
     // Ember's eruption column ships no strike sheet of its own: it is assembled from the kit already resident for the fight (the

@@ -8,6 +8,8 @@ using UnityEngine;
 //       was asked first answered for both. Asked in either order, each family answers for itself.
 //   B3  The Desert Scorpion Skiff's boulder roll (EliteShots.Kind.Slab) drew Frost's ice block: the Desert's slab is its own
 //       sandstone boulder; Frost's floe slabs are unchanged.
+//   Painted  the user-approved Storm / Tide lane strikes and the Desert ring of grit load from their own folders, in the
+//       documented cells, with Tide's splash foot under its column (no borders: the art carries no outline ring).
 public static class AttackArtFolderTest
 {
     static int fails;
@@ -24,7 +26,7 @@ public static class AttackArtFolderTest
         fails = 0;
         using (new TestHarness.Sandbox())
         {
-            try { Folders(); Flags(); Slabs(); }
+            try { Folders(); Flags(); Slabs(); Painted(); }
             finally { AttackArt.Clear(); AttackHazardArt.Forget(); }
         }
         Debug.Log("[AAF] failures: " + fails);
@@ -101,4 +103,42 @@ public static class AttackArtFolderTest
         Check("... a slab it launches is drawn as the Desert boulder", shot != null && shot.Skin != null && shot.Skin.a == duneArt);
         EliteSystem.Clear();
     }
+
+    // the approved painted strikes and ring (Nov 28)
+    static void Painted()
+    {
+        AttackArt.Clear(); AttackHazardArt.Forget();
+        Check("Storm and Tide ship their own strike sheets (768 x 512), Desert its ring strip (1024 x 128)",
+              Size(AttackArt.Atlas(5, "strike"), 768, 512) && Size(AttackArt.Atlas(4, "strike"), 768, 512) && Size(AttackArt.Atlas(6, "ring"), 1024, 128));
+        Check("... and the strike draws them: StrikeArt(Storm) and StrikeArt(Tide), Frost and Desert still procedural",
+              AttackHazardArt.StrikeArt(5) && AttackHazardArt.StrikeArt(4) && !AttackHazardArt.StrikeArt(1) && !AttackHazardArt.StrikeArt(6));
+        var sb = AttackArt.StrikeBody(5, 0); var tb = AttackArt.StrikeBody(4, 0);
+        Check("... column frames are 1 x 3 u tiles from each world's own sheet",
+              sb != null && tb != null && sb.texture == AttackArt.Atlas(5, "strike") && tb.texture == AttackArt.Atlas(4, "strike") && Mathf.Abs(sb.bounds.size.y - 3f) < .01f);
+        var foot = AttackArt.StrikeFoot(4);
+        Check("Tide's column stands on its splash foot (1 u cell, pivot at its foot); Storm has none",
+              foot != null && Mathf.Abs(foot.pivot.y) < .01f && Mathf.Abs(foot.bounds.size.y - 1f) < .01f && AttackArt.StrikeFoot(5) == null &&
+              AttackHazardArt.ColumnTip(4, StrikeStyle.Thunder, false) == foot && AttackHazardArt.ColumnTip(5, StrikeStyle.Thunder, false) == null);
+        var ring = AttackArt.Atlas(6, "ring");
+        Check("Desert's ring bars, crack markers and glyph are its painted cells",
+              AttackHazardArt.RingBar(6, 0, false).texture == ring && AttackHazardArt.GapMarker(6, 0, false).texture == ring && AttackHazardArt.RingGlyph(6, 0, false).texture == ring);
+        // a live Tide strike: the foot drawn at the hit's foot, the body tiled above it, the hit rectangle unchanged
+        AttackTestKit.Fresh();   // a clean scene, pools and camera (the hazard suites' fixture)
+        foot = AttackArt.StrikeFoot(4);
+        var spec = StrikeSpec.Standard(4);
+        var st = AttackStrike.Arm(spec, 0f, -1.5f, 1f, null);
+        Check("a Tide strike arms", st != null);
+        if (st == null) return;
+        var hit = st.Footprint.Bounds();
+        st.Ignite();
+        var tip = st.transform.Find("Tip").GetComponent<SpriteRenderer>();
+        Check("... live, its splash foot is drawn at the hit's foot (" + tip.bounds.min.y.ToString("F2") + " vs " + hit.yMin.ToString("F2") + ") and the column tiles on above it",
+              tip.enabled && tip.sprite == foot && Mathf.Abs(tip.bounds.min.y - hit.yMin) < .06f && st.TilesShown >= 1 && st.BodyRenderer(0).bounds.min.y >= tip.bounds.max.y - .01f);
+        Check("... the hit rectangle is the standard one (.36 u wide)", Mathf.Abs(hit.width - .36f) < .02f);
+        st.Cancel();
+        EliteSystem.Clear(); AttackPools.Forget(); AttackHazard.ForgetAll();
+        AttackArt.Clear(); AttackHazardArt.Forget();
+    }
+
+    static bool Size(Texture2D t, int w, int h) => t != null && t.width == w && t.height == h;
 }

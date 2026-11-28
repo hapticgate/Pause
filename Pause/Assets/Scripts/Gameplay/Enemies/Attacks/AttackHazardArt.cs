@@ -248,8 +248,11 @@ public static partial class AttackHazardArt
     public static bool HasTip(StrikeStyle style) => style == StrikeStyle.Icicle;
 
     // The spear point at the impact end (Icicle). Null for the styles with a flat foot.
+    // A painted strike's own foot (Tide's splash, AttackArt.StrikeFoot) takes its place whatever the style.
     public static Sprite ColumnTip(int world, StrikeStyle style, bool bold)
     {
+        var foot = StrikeArt(world) ? AttackArt.StrikeFoot(world) : null;
+        if (foot != null) return foot;
         if (!HasTip(style)) return null;
         int key = Key(Kind.Tip, world, (int)style, 0, bold);
         Sprite s;
