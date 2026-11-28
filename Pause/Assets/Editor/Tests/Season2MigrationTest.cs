@@ -334,11 +334,11 @@ public static class Season2MigrationTest
         // Once: the next launch changes nothing, even after new Season 2 purchases and a new best.
         PlayerPrefs.SetString(ShipId.OwnedKey(2), "True");
         PlayerPrefs.SetInt(RunScore.BestScoreKey, 77);
-        float dust = Dust();
+        float dustNow = Dust();
         Season2Migration.PopupShown();
-        var again = Season2Migration.RunAtBoot();
+        var boot = Season2Migration.RunAtBoot();
         Check("once: a second launch is already current and changes nothing",
-              again == Season2Migration.BootResult.AlreadyCurrent && Owns(2) && RunScore.SavedBest == 77 && Dust() == dust && !Season2Migration.PopupPending);
+              boot == Season2Migration.BootResult.AlreadyCurrent && Owns(2) && RunScore.SavedBest == 77 && Dust() == dustNow && !Season2Migration.PopupPending);
         // An old version code on the device (an earlier build stamped one) still migrates.
         SeedOldSave();
         PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season2VersionCode - 1);
