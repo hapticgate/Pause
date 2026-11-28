@@ -37,6 +37,51 @@ public static class FrostSitesTest
     const float Tol = 2f / 255f + 1e-4f;
     const int W = 1080, H = 2400;
 
+    // Preview (unity-tests.yml preview=FrostSitesTest.Probe): the v1 / v4 captures with each decal's box written out as PNGs
+    // (with, without, |diff| x 8, ring map: bad ring pixels red, good ring pixels green) to $SHOWCASE_DIR.
+    static string dumpDir;
+    public static void Probe()
+    {
+        dumpDir = System.Environment.GetEnvironmentVariable("SHOWCASE_DIR");
+        if (string.IsNullOrEmpty(dumpDir)) dumpDir = "Builds/Showcase";
+        Directory.CreateDirectory(dumpDir);
+        fails = 0;
+        try { using (new TestHarness.Sandbox()) { Capture(1); Capture(4); } }
+        finally
+        {
+            dumpDir = null;
+            Time.timeScale = 1f;
+            FrostBackdropSelection.Reset();
+            if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
+        }
+        Debug.Log("[FST] probe failures: " + fails);
+    }
+
+    static void Dump(string name, RectInt r, Color32[] a, Color32[] b, bool[] ringMap, bool[] badMap)
+    {
+        if (dumpDir == null) return;
+        int x0 = Mathf.Max(0, r.xMin - 4), y0 = Mathf.Max(0, r.yMin - 4), x1 = Mathf.Min(W, r.xMax + 4), y1 = Mathf.Min(H, r.yMax + 4);
+        int w = x1 - x0, h = y1 - y0;
+        var ta = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        var tb = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        var td = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        var tm = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = (y + y0) * W + x + x0;
+                ta.SetPixel(x, y, a[i]); tb.SetPixel(x, y, b[i]);
+                var d = new Color(Mathf.Abs(a[i].r - b[i].r) * 8f / 255f, Mathf.Abs(a[i].g - b[i].g) * 8f / 255f, Mathf.Abs(a[i].b - b[i].b) * 8f / 255f, 1f);
+                td.SetPixel(x, y, d);
+                tm.SetPixel(x, y, badMap[i] ? Color.red : ringMap[i] ? Color.green : (Color)a[i] * .4f + new Color(0, 0, 0, .6f));
+            }
+        File.WriteAllBytes(Path.Combine(dumpDir, name + "_with.png"), ta.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(dumpDir, name + "_without.png"), tb.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(dumpDir, name + "_diff8.png"), td.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(dumpDir, name + "_ring.png"), tm.EncodeToPNG());
+        Object.DestroyImmediate(ta); Object.DestroyImmediate(tb); Object.DestroyImmediate(td); Object.DestroyImmediate(tm);
+    }
+
     public static int Execute()
     {
         fails = 0;
@@ -560,6 +605,8 @@ public static class FrostSitesTest
             float hh = cam.orthographicSize, hw = hh * cam.aspect;
             Vector3 cc = cam.transform.position;
             int ring = 0, ringBad = 0, outBad = 0;
+            var ringMap = dumpDir != null ? new bool[W * H] : null;
+            var badMap = dumpDir != null ? new bool[W * H] : null;
             float worst = 0f;
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -585,7 +632,9 @@ public static class FrostSitesTest
                     float df = Diff(withDecal[i], without[i]);
                     worst = Mathf.Max(worst, df);
                     if (df > Tol) ringBad++;
+                    if (ringMap != null) { ringMap[i] = true; badMap[i] = df > Tol; }
                 }
+            if (ringMap != null) Dump("v" + v + "_" + def.name, r, withDecal, without, ringMap, badMap);
             if (ring > 100 && ringBad == 0) ringOk++;
             else
             {
