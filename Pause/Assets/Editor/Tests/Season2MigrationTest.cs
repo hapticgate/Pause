@@ -5,7 +5,8 @@ using UnityEngine;
 
 // The one-time Season 2 migration (Season2Migration, SeasonConfig, docs/season-2-boards.md):
 //   an old-version save with purchases: everything bought with dust back to stock, 65% of the spend refunded on top
-//     of the balance, the IAP Paragon and Remove Ads kept, local bests and records cleared, the message flagged
+//     of the balance, the IAP Paragon and Remove Ads kept, local bests and records cleared, the codex fresh (reward
+//     marks and achievements kept), the worlds back to Space, the message flagged
 //   a save at the threshold version or above, or already in Season 2: untouched
 //   a fresh install: stamped Season 2, no refund, no message
 //   it runs once (a second launch, a second merge)
@@ -75,11 +76,13 @@ public static class Season2MigrationTest
         var keys = new List<string>
         {
             StarDustLedger.CurrencyKey, ShipId.SelectedKey, ProgressSnapshot.TutorialKey, RunScore.BestScoreKey,
-            ProgressSnapshot.HighestSpeedKey, ProgressSnapshot.HighestWorldKey, ProgressSnapshot.CurrentWorldKey, ProgressSnapshot.StartWorldKey,
+            ProgressSnapshot.HighestSpeedKey, PlayerStartWorld.HintKey, ProgressSnapshot.HighestWorldKey, ProgressSnapshot.CurrentWorldKey, ProgressSnapshot.StartWorldKey,
             Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, AdFree.Key,
             LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
             LeaderboardService.SeasonKey, LeaderboardService.BoundPlayerKey, NewBestReset.FlagKey, AccountLink.DisconnectedKey,
             CloudSync.LastAccountKey, CloudSync.LocalSavedAtKey, CloudSync.LocalHashKey, CloudSync.BackupsKey,
+            Codex.BackPaidKey, DamageLog.KilledKey, DamageLog.HurtKey, FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey,
+            KillCamArchive.PrefsKey,
         };
         keys.AddRange(Season2Migration.AllKeys);
         keys.AddRange(NewBestReset.Keys());
@@ -93,8 +96,19 @@ public static class Season2MigrationTest
         foreach (string k in keys) PlayerPrefs.DeleteKey(k);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         Boosters.Reload();
+        DamageLog.Reload();
+        FusionDiscoveryStore.Reload();
         Codex.OnExternalChange();
     }
+
+    // Real codex entries that only a discovery lights (no live progress behind them): A was paid, B was never
+    // collected, C was never met.
+    static CodexEntry[] Found()
+    {
+        return Codex.Entries.Where(e => e.category == CodexCategory.Enemies && CodexPayout.For(e) > 0).Take(3).ToArray();
+    }
+    const string AchAck = Codex.AchievementAckPrefix + "s2test";
+    const string FusionLog = "s2test_fusion:3:2:20260101";
 
     // An existing player on an older build: dust ships, colours (and one on Paragon, which costs dust), boosters,
     // the IAP Paragon and Remove Ads, records, codex and world progress. No Season 2 marker.
@@ -127,10 +141,57 @@ public static class Season2MigrationTest
         PlayerPrefs.SetString(ProgressSnapshot.TutorialKey, "true");
         PlayerPrefs.SetInt(ProgressSnapshot.HighestWorldKey, 3);
         PlayerPrefs.SetInt(ProgressSnapshot.CurrentWorldKey, 2);
-        PlayerPrefs.SetString(Codex.PrefsKey, "s2test_a,s2test_b");
+        PlayerPrefs.SetInt(ProgressSnapshot.StartWorldKey, 2);
+        PlayerPrefs.SetInt(PlayerStartWorld.HintKey, 1);
+        var found = Found();
+        PlayerPrefs.SetString(Codex.PrefsKey, found[0].id + "," + found[1].id + ",music_ember");
+        PlayerPrefs.SetString(Codex.NewKey, found[1].id);
+        PlayerPrefs.SetString(Codex.AckKey, found[0].id + "," + AchAck);
+        PlayerPrefs.SetString(Codex.PaidKey, found[0].id);
+        PlayerPrefs.SetInt(Codex.BackPaidKey, 1);
+        PlayerPrefs.SetString(DamageLog.KilledKey, found[0].id + ":4");
+        PlayerPrefs.SetString(DamageLog.HurtKey, found[1].id + ":9");
+        PlayerPrefs.SetString(FusionDiscoveryStore.PrefsKey, FusionLog);
+        PlayerPrefs.SetInt(FusionDiscoveryStore.UnseenKey, 1);
+        PlayerPrefs.SetString(KillCamArchive.PrefsKey, "s2test");
         PlayerPrefs.SetInt(AdFree.Key, 1);
         Boosters.Reload();
+        DamageLog.Reload();
+        FusionDiscoveryStore.Reload();
         Codex.OnExternalChange();
+    }
+
+    // After the migration: no discovery, NEW mark, tab dot, tally, combo or replay left from SeedOldSave; achievements
+    // and their tab's acks untouched.
+    static void CodexIsFresh(string when)
+    {
+        var found = Found();
+        Check("codex (" + when + "): no discovery left (entries, songs), nothing NEW",
+              !PlayerPrefs.HasKey(Codex.PrefsKey) && !PlayerPrefs.HasKey(Codex.NewKey)
+              && !Codex.IsDiscovered(found[0]) && !Codex.IsDiscovered(found[1]) && !Codex.IsTrackHeard("music_ember")
+              && !Codex.IsNew(found[1].id));
+        Check("codex (" + when + "): the entry tab dots go, the achievement tab's ack stays",
+              PlayerPrefs.GetString(Codex.AckKey, "") == AchAck);
+        Check("codex (" + when + "): killed-by / hurt-by tallies, the combo log and its dot, the last-stand replay are gone",
+              !PlayerPrefs.HasKey(DamageLog.KilledKey) && !PlayerPrefs.HasKey(DamageLog.HurtKey)
+              && PlayerPrefs.GetString(FusionDiscoveryStore.PrefsKey, "") == "" && PlayerPrefs.GetInt(FusionDiscoveryStore.UnseenKey, 0) == 0
+              && !PlayerPrefs.HasKey(KillCamArchive.PrefsKey));
+    }
+
+    // The note at Season2Popup.NoteMinSize: every character the box would show with overflow is shown with truncation.
+    static bool NoteFits(UnityEngine.UI.Text t)
+    {
+        var size = t.rectTransform.rect.size;
+        var gs = t.GetGenerationSettings(size);
+        gs.resizeTextForBestFit = false;
+        gs.fontSize = Season2Popup.NoteMinSize;
+        var whole = new TextGenerator();
+        gs.verticalOverflow = VerticalWrapMode.Overflow;
+        whole.Populate(t.text, gs);
+        var boxed = new TextGenerator();
+        gs.verticalOverflow = VerticalWrapMode.Truncate;
+        boxed.Populate(t.text, gs);
+        return size.y > 0f && whole.characterCountVisible > 0 && boxed.characterCountVisible == whole.characterCountVisible;
     }
 
     // The spend of SeedOldSave, from the price tables (the documented formula).
@@ -235,10 +296,27 @@ public static class Season2MigrationTest
         Check("records: the leaderboard queue, submitted marks and the shared cache are gone",
               !PlayerPrefs.HasKey(LeaderboardService.PendingKey) && !PlayerPrefs.HasKey(LeaderboardService.SubmittedKey)
               && !PlayerPrefs.HasKey(SharedLeaderboardService.CachePrefix + "0_0"));
-        Check("kept: Remove Ads, tutorial, worlds reached, codex discoveries",
-              AdFree.IsActive && PlayerPrefs.GetString(ProgressSnapshot.TutorialKey, "") == "true"
-              && PlayerPrefs.GetInt(ProgressSnapshot.HighestWorldKey, 0) == 3 && PlayerPrefs.GetInt(ProgressSnapshot.CurrentWorldKey, 0) == 2
-              && PlayerPrefs.GetString(Codex.PrefsKey, "") == "s2test_a,s2test_b");
+        Check("kept: Remove Ads, tutorial", AdFree.IsActive && PlayerPrefs.GetString(ProgressSnapshot.TutorialKey, "") == "true");
+        Check("worlds: back to Space like a fresh install (worlds reached, resume world, START WORLD pick and its hint)",
+              !PlayerPrefs.HasKey(ProgressSnapshot.HighestWorldKey) && !PlayerPrefs.HasKey(ProgressSnapshot.CurrentWorldKey)
+              && !PlayerPrefs.HasKey(ProgressSnapshot.StartWorldKey) && !PlayerPrefs.HasKey(PlayerStartWorld.HintKey)
+              && PlayerStartWorld.Highest == 0);
+        Check("worlds: what world progress unlocks re-locks (START WORLD setting, title backdrop worlds)",
+              !PlayerStartWorld.Unlocked && PlayerStartWorld.Chosen() == -1 && MenuBackdropSelection.HighestWorld() == 0);
+        CodexIsFresh("launch");
+        Check("codex: no world or portal entry lit any more; the IAP Paragon's entry stays (owned), the Pilot's Log is open",
+              !Codex.IsDiscovered(Codex.WorldId(1)) && !Codex.IsDiscovered(Codex.WorldId(3)) && !Codex.IsDiscovered(CodexCatalogue.PortalId)
+              && Codex.IsDiscovered(CodexCatalogue.All.First(e => e.category == CodexCategory.Ships && CodexCatalogue.ShipIndex(e.id) == Paragon))
+              && Codex.IsDiscovered(CodexCatalogue.All.First(e => e.category == CodexCategory.Log)));
+        Check("codex: the reward marks stay, so the reset cannot be farmed for star dust",
+              PlayerPrefs.GetString(Codex.PaidKey, "") == Found()[0].id && Codex.BackPayDone);
+        var found = Found();
+        float dust = Dust();
+        bool again = Codex.Discover(found[0].id);
+        Check("codex: an entry paid in Season 1 is found again in Season 2 but pays nothing twice", again && Mathf.Approximately(Dust(), dust));
+        Codex.Discover(found[2].id);
+        Check("codex: a never-paid entry pays its reward on discovery as usual",
+              Mathf.Approximately(Dust(), dust + CodexPayout.For(found[2])));
         Check("markers: season 2, version code, refund granted, board generation 3",
               PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 2 && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season2VersionCode
               && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 1 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3);
@@ -354,6 +432,52 @@ public static class Season2MigrationTest
                   && m.boughtShips.SequenceEqual(new[] { 1, 2 }) && m.ownedSkins.SequenceEqual(new[] { 201 })
                   && m.bestScore == 300 && m.season == 2 && m.season2Refunded);
         }
+
+        // Codex across seasons: the Season 2 side wins, a Season 1 save adds nothing back (only its reward marks and
+        // achievement acks, which are kept).
+        var f = Found();
+        var s2Codex = Snap(2000, 10f, new[] { 1 }, null, 2, true);
+        s2Codex.codexSeen = new[] { f[2].id };
+        var s1Codex = Snap(1999, 10f, new[] { 1 }, null, 1, false);
+        s1Codex.codexSeen = new[] { f[0].id, f[1].id, "music_ember" };
+        s1Codex.codexNew = new[] { f[1].id };
+        s1Codex.codexNewAck = new[] { f[0].id, AchAck };
+        s1Codex.codexPaid = new[] { f[0].id };
+        s1Codex.codexKilled = f[0].id + ":4";
+        s1Codex.codexHurt = f[1].id + ":9";
+        s1Codex.fusionLog = FusionLog;
+        s1Codex = Parse(OldJson(s1Codex));
+        foreach (bool cloudIsOld in new[] { true, false })
+        {
+            var m = cloudIsOld ? Season2Migration.Merge(s2Codex, s1Codex, null, out o) : Season2Migration.Merge(s1Codex, s2Codex, null, out o);
+            Check("codex: S1 into S2 (" + (cloudIsOld ? "cloud" : "local") + " is the old one): only the S2 discoveries, no S1 tally or combo",
+                  m.codexSeen.SequenceEqual(new[] { f[2].id }) && m.codexNew.Length == 0 && m.codexNewAck.SequenceEqual(new[] { AchAck })
+                  && m.codexKilled == "" && m.codexHurt == "" && m.fusionLog == "" && m.codexPaid.SequenceEqual(new[] { f[0].id }));
+        }
+        // Worlds across seasons: the Season 2 side wins, Season 1's worlds (merged by max) never come back.
+        var s2Worlds = Snap(3000, 10f, new[] { 1 }, null, 2, true);
+        s2Worlds.highestWorld = 1; s2Worlds.currentWorld = 1; s2Worlds.startWorld = 1;
+        var s1Worlds = Snap(2999, 10f, new[] { 1 }, null, 1, false);
+        s1Worlds.highestWorld = 5; s1Worlds.currentWorld = 4; s1Worlds.startWorld = 4;
+        s1Worlds = Parse(OldJson(s1Worlds));
+        foreach (bool cloudIsOld in new[] { true, false })
+        {
+            var m = cloudIsOld ? Season2Migration.Merge(s2Worlds, s1Worlds, null, out o) : Season2Migration.Merge(s1Worlds, s2Worlds, null, out o);
+            Check("worlds: S1 into S2 (" + (cloudIsOld ? "cloud" : "local") + " is the old one, further): the S2 worlds stand",
+                  m.highestWorld == 1 && m.currentWorld == 1 && m.startWorld == 1);
+        }
+        var s1WorldsRestored = Season2Migration.Merge(new ProgressSnapshot(), s1Worlds, null, out o);
+        Check("worlds: a S1 cloud save restored on a fresh device starts from Space",
+              o.migrated && s1WorldsRestored.highestWorld == 0 && s1WorldsRestored.currentWorld == 0 && s1WorldsRestored.startWorld == 0);
+
+        var s1Restored = Season2Migration.Merge(new ProgressSnapshot(), s1Codex, null, out o);
+        Check("codex: a S1 cloud save restored on a fresh device arrives with a fresh codex (reward marks kept)",
+              o.migrated && s1Restored.codexSeen.Length == 0 && s1Restored.codexKilled == "" && s1Restored.fusionLog == ""
+              && s1Restored.codexPaid.SequenceEqual(new[] { f[0].id }) && s1Restored.codexNewAck.SequenceEqual(new[] { AchAck }));
+        var s2Pair = Snap(2001, 10f, new[] { 1 }, null, 2, true);
+        s2Pair.codexSeen = new[] { f[0].id };
+        Check("codex: two S2 saves still union their discoveries (ordinary merge)",
+              Season2Migration.Merge(s2Codex, s2Pair, null, out o).codexSeen.Length == 2);
 
         // Two Season 2 saves merge exactly as before (ProgressMerge), refund mark ORed.
         var a = Snap(10, 100f, new[] { 1, 2 }, null, 2, true);
@@ -487,6 +611,10 @@ public static class Season2MigrationTest
         popup.Tick();
         Check("message: shows once the cloud has settled, with the full amount", popup.Showing && popup.Amount == 12445
               && popup.RefundText.text == "+12,445 STARDUST REFUNDED" && popup.MessageText.text == SeasonConfig.PopupMessage);
+        Check("message: the note says the journey restarts from Space, the codex started fresh and achievements are kept",
+              popup.NoteText.text == SeasonConfig.PopupNote && SeasonConfig.PopupNote.Contains("STARTS AGAIN FROM SPACE")
+              && SeasonConfig.PopupNote.Contains("CODEX") && SeasonConfig.PopupNote.Contains("ACHIEVEMENTS ARE KEPT"));
+        Check("message: the note fits its box whole at its smallest size (nothing truncated)", NoteFits(popup.NoteText));
         Check("message: AkiraPalette styling (amber refund line, bone message)",
               popup.RefundText.color == AkiraPalette.Amber && popup.MessageText.color == AkiraPalette.Bone);
         popup.OkButton.onClick.Invoke();
@@ -545,8 +673,9 @@ public static class Season2MigrationTest
         var fake = Season2Migration.FakeOldSave();
         Check("dev simulation: the fake save is a Season 1 save with data", Season2Migration.IsBehind(fake));
         long refund = Season2Migration.Migrate(fake);
-        Check("dev simulation: the fake save migrates (refund, stock, Paragon kept)", refund > 0
-              && fake.boughtShips.SequenceEqual(new[] { 1, Paragon }) && fake.adFree);
+        Check("dev simulation: the fake save migrates (refund, stock, Paragon kept, codex fresh)", refund > 0
+              && fake.boughtShips.SequenceEqual(new[] { 1, Paragon }) && fake.adFree && fake.codexSeen.Length == 0 && fake.codexKilled == ""
+              && fake.highestWorld == 0 && fake.currentWorld == 0);
         SeedOldSave();
         float before = Dust();
         DeveloperUnlocks.SetEnabled(true);

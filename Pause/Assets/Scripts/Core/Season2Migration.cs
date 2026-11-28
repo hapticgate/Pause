@@ -18,11 +18,23 @@ using UnityEngine;
 //   boosters        Dust x2, Hazard Clear, Homing Atoms, Atom Rush: bought / used counters to 0 (nothing held)
 //   scores          best score (and the legacy speed field), the leaderboard bests / queues / submitted marks, the shared-board
 //                   queue and cache (NewBestReset.Keys); the store boards are NEW ids (board generation 3)
-// WHAT IS KEPT -- not bought with star dust, or earned progress that is not score:
-//   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP), worlds
-//   reached and the START WORLD pick, the tutorial flag, codex discoveries / NEW marks / collected rewards / kill
-//   tallies, combo (fusion) discoveries, achievements (unlocks, claims, counters), play time, settings, sign-in and
-//   account links, the shared-board sharing switch and name, the last-stand replay.
+//   codex           (ResetCodex / WipeLocalCodex) every discovery (enemies, elites, bosses, hazards, pickups, atoms,
+//                   songs heard, backdrops seen), its NEW marks and tab dots, the killed-by / hurt-by tallies, the
+//                   combo (fusion) log and the last-stand replay (it is the kill cam of a best score, which resets)
+//   worlds          (ResetWorlds) the journey starts again from Space, as on a fresh install: worlds reached, the
+//                   world a run resumes in and the START WORLD pick (with its one-time hint). What reads worlds
+//                   reached re-locks with it: the START WORLD setting (unlocked once Frost is reached), the codex's
+//                   Worlds entries and the portal, the title screen's backdrop worlds, and each planetfall plays as
+//                   a first arrival again. No world or world unlock is sold for real money, so nothing here is kept.
+// WHAT IS KEPT -- real-money purchases, and what is not progress:
+//   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP), the tutorial
+//   flag, achievements (unlocks, claims, counters, and their tab's "seen" marks; a "world reached" achievement stays
+//   unlocked), play time, settings, sign-in and account links, the shared-board sharing switch and name.
+//   Codex entries that are not discovery records but read live progress follow that progress: the Ships entries
+//   (ships owned: the starter and Paragon after the reset), the Worlds entries (worlds reached, reset with them),
+//   the Pilot's Log (always open). The codex reward marks (codexPaid,
+//   codexBackPaid) are kept too: they are what stops an entry paying its star dust twice, so rediscovering an
+//   entry in Season 2 pays nothing again (an entry discovered but never collected pays when it is found again).
 //
 // REFUND. The game keeps no reliable lifetime "dust spent" total (the achievement counter misses boosters, purchases
 // made outside the menus and everything bought before it existed), so it is computed from what the save owns:
@@ -132,9 +144,33 @@ public static class Season2Migration
         s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
         s.boostRushBought = s.boostRushUsed = 0;
         s.ClearRecords();
+        ResetCodex(s);
+        ResetWorlds(s);
         s.scoreSystemVersion = Math.Max(s.scoreSystemVersion, NewBestReset.CurrentScoreSystem);
         s.leaderboardSeason = Math.Max(s.leaderboardSeason, SeasonConfig.LeaderboardGeneration);
         Stamp(s);
+    }
+
+    // The codex's discovery records back to a fresh install's. The reward marks and the achievement tab's acks stay
+    // (see the header). In a cross-season merge the Season 1 side goes through this first, so it adds nothing back.
+    public static void ResetCodex(ProgressSnapshot s)
+    {
+        s.codexSeen = new string[0];
+        s.codexNew = new string[0];
+        s.codexNewAck = Array.FindAll(s.codexNewAck ?? new string[0],
+                                      id => id != null && id.StartsWith(Codex.AchievementAckPrefix, StringComparison.Ordinal));
+        s.codexKilled = "";
+        s.codexHurt = "";
+        s.fusionLog = "";
+    }
+
+    // Back to Space, the fresh-install world state. In a cross-season merge the Season 1 side goes through this first,
+    // so its worlds (merged by max) never come back.
+    public static void ResetWorlds(ProgressSnapshot s)
+    {
+        s.highestWorld = 0;
+        s.currentWorld = 0;
+        s.startWorld = 0;
     }
 
     // Reset to stock and add the refund (65% of everything spent, rounded down). Returns the refund.
@@ -277,6 +313,8 @@ public static class Season2Migration
         PlayerPrefs.SetString(S1BackupAccountKey, PlayerPrefs.GetString(CloudSync.LastAccountKey, ""));
         local.Apply();
         WipeLocalScores();
+        WipeLocalCodex();
+        PlayerPrefs.DeleteKey(PlayerStartWorld.HintKey);   // the START WORLD hint shows again when it unlocks again
         PlayerPrefs.SetInt(RefundedKey, 1);
         StampDevice();
         FlagPopup(refund, false);
@@ -303,6 +341,21 @@ public static class Season2Migration
         PlayerPrefs.SetInt(LeaderboardService.BoostedBestKey, 0);
         PlayerPrefs.SetInt(LeaderboardService.SeasonKey, SeasonConfig.LeaderboardGeneration);
         PlayerPrefs.SetInt(NewBestReset.FlagKey, NewBestReset.CurrentScoreSystem);
+        PrefsSaver.MarkDirty();
+    }
+
+    // The codex records Apply cannot lower (the tallies merge by max with the device's) and the device-only ones:
+    // the killed-by / hurt-by tallies, the combos' unseen dot and the last-stand replay. Discoveries and NEW marks
+    // were already overwritten by Apply. In-memory copies are dropped so nothing writes the old sets back.
+    public static void WipeLocalCodex()
+    {
+        PlayerPrefs.DeleteKey(DamageLog.KilledKey);
+        PlayerPrefs.DeleteKey(DamageLog.HurtKey);
+        PlayerPrefs.DeleteKey(FusionDiscoveryStore.UnseenKey);
+        KillCamArchive.Clear();
+        DamageLog.Reload();
+        FusionDiscoveryStore.Reload();
+        Codex.OnExternalChange();
         PrefsSaver.MarkDirty();
     }
 
@@ -386,6 +439,7 @@ public static class Season2Migration
             equippedSkins = new[] { 2 * ProgressSnapshot.SkinCode + 2 },
             boostDustBought5m = 2, boostClearBought = 3, boostClearUsed = 1, boostRushBought = 1,
             bestScore = 45678, highestWorld = 3, currentWorld = 2, hasDoneTut = true, adFree = true,
+            codexSeen = new[] { "music_ember" }, codexKilled = "unknown_source:2",
         };
     }
 
@@ -416,6 +470,8 @@ public static class Season2Migration
              + "; flown " + before.spawnShip + " -> " + after.spawnShip
              + "; skins " + (before.ownedSkins ?? new int[0]).Length + " -> " + (after.ownedSkins ?? new int[0]).Length
              + "; best score " + before.bestScore + " -> " + after.bestScore
+             + "; worlds reached " + before.highestWorld + " -> " + after.highestWorld
+             + "; codex " + (before.codexSeen ?? new string[0]).Length + " -> " + (after.codexSeen ?? new string[0]).Length
              + "; boosters held " + (before.boostClearBought - before.boostClearUsed) + " clear / "
              + (before.boostRushBought - before.boostRushUsed) + " rush -> 0";
     }

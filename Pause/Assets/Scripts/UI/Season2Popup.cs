@@ -15,6 +15,7 @@ public class Season2Popup : MonoBehaviour
     public const string OkName = "Season2Ok";
     public const float Width = 640f, Height = 520f, GlowMargin = 20f;
     const float ButtonW = 300f, ButtonH = 96f, PopIn = .22f;
+    public const int NoteMinSize = 13;
     // A sign-in or cloud read that never answers is given up by CloudSync after 30 s; never wait longer than this.
     public const float MaxWaitSeconds = 40f;
     public const int SortingOrder = 700;
@@ -34,6 +35,7 @@ public class Season2Popup : MonoBehaviour
     public Button OkButton { get; private set; }
     public Text RefundText { get; private set; }
     public Text MessageText { get; private set; }
+    public Text NoteText { get; private set; }
 
     [RuntimeInitializeOnLoadMethod]
     static void Init()
@@ -117,9 +119,11 @@ public class Season2Popup : MonoBehaviour
         UpgradeOfferCard.Place(RefundText.rectTransform, UpgradeOfferCard.Centered(0f, -36f, 580f, 56f));
         UpgradeOfferCard.Outline(RefundText.gameObject, AkiraPalette.Ink, 2f);
 
-        var note = NewText("Note", panel, "SHIPS, COLOURS AND BOOSTERS ARE BACK TO STOCK", 18, AkiraPalette.Muted);
-        UpgradeOfferCard.Fit(note, 15, 18);
-        UpgradeOfferCard.Place(note.rectTransform, UpgradeOfferCard.Centered(0f, -86f, 560f, 28f));
+        NoteText = NewText("Note", panel, SeasonConfig.PopupNote, 18, AkiraPalette.Muted);
+        UpgradeOfferCard.Fit(NoteText, NoteMinSize, 18);
+        NoteText.verticalOverflow = VerticalWrapMode.Truncate;
+        // Two or three lines between the refund line (down to -64) and the button (from -128).
+        UpgradeOfferCard.Place(NoteText.rectTransform, UpgradeOfferCard.Centered(0f, -95f, 560f, 60f));
 
         OkButton = NewButton(OkName, SeasonConfig.PopupButton, AkiraPalette.Cyan, UpgradeOfferCard.Centered(0f, -176f, ButtonW, ButtonH));
     }
