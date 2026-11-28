@@ -89,6 +89,9 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     CircleCollider2D col;
     float size = 1f, depthScale = 1f;
     bool deep;
+    // the Lit3D look only (BossShotDepth.Look): its ground shadow (made on the first launch under that look), its spin art
+    SpriteRenderer shadow;
+    bool lit, spin;
 
     public bool Active { get; private set; }
     public Vector2 Velocity => velocity;
@@ -117,6 +120,9 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     public float Depth => deep ? motion.z : 0f;   // -1 the far side of its 3D formation .. 1 the near side (0: not in one)
     public float DepthScale => depthScale;
     public bool Deep => deep;
+    public bool Lit => lit;
+    public bool Spinning => spin;
+    public SpriteRenderer Shadow => shadow;
     public float AuthoredSize => size;
 
     // IHostileShot (HostileShots: shot vs shot)
@@ -239,7 +245,11 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         size = BossConfig.ShotWorldSizeFor(def, style);
         depthScale = 1f;
         // only a shot of a 3D formation is drawn with depth (its projection's own); every other shot is as flat as ever
-        deep = patterned && BossShotDepth.Enabled && PatternMotion.Is3D(motion.kind);
+        // (the Lit3D look draws EVERY pattern shot with height: BossShotDepth)
+        lit = patterned && BossShotDepth.Lit;
+        deep = patterned && BossShotDepth.Enabled && (lit || PatternMotion.Is3D(motion.kind));
+        if (lit && shadow == null) shadow = BossShotDepth.Attach(transform);
+        if (shadow != null) { shadow.enabled = lit; if (lit) shadow.sprite = BossShotDepth.Shadow; }
         transform.localScale = Vector3.one * size;
         transform.rotation = Quaternion.identity;
         Face();
@@ -284,7 +294,9 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         Pulse();
         Active = true;
         gameObject.SetActive(true);
-        sr.sprite = Drawing(0);
+        spin = lit && art > 0 && BossArt.SpinShot(boss, art, 0) != null;
+        sr.sprite = spin ? BossArt.SpinShot(boss, art, 0) : Drawing(0);
+        if (lit) PoseDepth();
     }
 
     void Pulse()
@@ -301,8 +313,17 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     // its world radius whatever the scale (the collider's local radius is divided by the root's scale).
     void PoseDepth()
     {
-        float z = motion.z;
-        float k = BossShotDepth.Scale(z);
+        float z = PatternMotion.Is3D(motion.kind) ? motion.z : 0f;
+        float k = BossShotDepth.Scale(z), height = 0f;
+        if (lit)
+        {
+            // a bomb arcs over its whole fuse; a mine over its throw, then lies on the plane
+            float lob = -1f;
+            if (fuseTotal > 0f)
+                lob = burst > 0 ? 1f - fuseLeft / fuseTotal : turnLeft > 0f ? 1f - turnLeft / Mathf.Max(.01f, BossPatternRunner.MineThrow) : 1f;
+            height = BossShotDepth.Height(age, z, lob);
+            k = BossShotDepth.LitScale(height);
+        }
         if (k != depthScale)
         {
             depthScale = k;
@@ -310,7 +331,17 @@ public class BossProjectile : MonoBehaviour, IHostileShot
             transform.localScale = new Vector3(sc, sc, sc);
             if (col != null) col.radius = radius / sc;
         }
-        sr.color = BossShotDepth.Tint(z);
+        sr.color = BossShotDepth.Tint(lit ? height : z);
+        if (lit && shadow != null)
+        {
+            var off = BossShotDepth.ShadowOffset(height);
+            var p = transform.position;
+            var st = shadow.transform;
+            st.position = new Vector3(p.x + off.x, p.y + off.y, p.z);
+            float w = BossShotDepth.ShadowWidth(radius, height) / (size * depthScale);
+            st.localScale = new Vector3(w, w, 1f);
+            shadow.color = new Color(1f, 1f, 1f, BossShotDepth.ShadowAlphaAt(height));
+        }
     }
 
     // Art points down the screen; turn it to face along its velocity.
@@ -433,10 +464,10 @@ public class BossProjectile : MonoBehaviour, IHostileShot
             }
         }
         // (a 3D formation's shot: its near side a hair toward the camera, so the front of a ring is drawn over its back)
-        if (deep) p.z = BossShotDepth.ZOffset(motion.z);
+        if (deep && PatternMotion.Is3D(motion.kind)) p.z = BossShotDepth.ZOffset(motion.z);
         transform.position = p;
         int frame = BossArt.FrameAt(art > 0 && boss != null && boss.artKey == "Verdant" ? VerdantShotTuning.FlipTicks : BossArt.ShotTicks, age, true);
-        sr.sprite = Drawing(frame);
+        sr.sprite = spin ? BossArt.SpinShot(boss, art, Mathf.FloorToInt(age * BossArt.SpinShotFps)) : Drawing(frame);
         if (rimmed) glow.sprite = frame == 0 ? rim0 : rim1;   // the rim follows the drawing
         if (deep) PoseDepth();
         Pulse();
@@ -487,6 +518,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         Active = false;
         bouncy = false;
         if (cue != null) cue.enabled = false;
+        if (shadow != null) shadow.enabled = false;
         gameObject.SetActive(false);
     }
 }

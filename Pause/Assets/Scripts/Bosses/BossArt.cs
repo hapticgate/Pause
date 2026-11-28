@@ -462,6 +462,53 @@ public static class BossArt
         return s != null && i >= 0 && i < s.Length ? s[i] : null;
     }
 
+    // ---- per-attack SPIN art (the LIT 3D sprite look, BossShotDepth.Look = Lit3D; unused by the flat 2D look) ----
+    //
+    // Resources/Bosses/<Key>_spinshots.png (optional): SpinShotColumns (8) rotation frames x N rows of 128 px cells, row k-1 being
+    // attack variant k drawn as a lit, turning 3D object (a faceted ice shard catching the light, a tumbling scarab, a spinning
+    // disc). Where a boss has the file and the row, a pattern shot plays its 8 frames (SpinShotFps) instead of the 2-frame
+    // _attackshots row; a missing file or row keeps the 2-frame art, so the game plays before the art lands (the sheets are
+    // installed once the user has approved them). The hitbox never depends on the art.
+    public const string SpinShotsSuffix = "_spinshots";
+    public const int SpinShotColumns = 8;
+    public const float SpinShotFps = 12f;
+    static readonly Dictionary<string, Sprite[]> spinShots = new Dictionary<string, Sprite[]>();
+    static BossDef lastSpinBoss;
+    static Sprite[] lastSpinSheet;
+    static Texture2D injectedSpinShots;   // tests: served in place of the file for every boss
+
+    public static void InjectSpinShots(Texture2D tex) { injectedSpinShots = tex; lastSpinBoss = null; lastSpinSheet = null; spinShots.Clear(); }
+
+    static Sprite[] SpinShotSheet(BossDef boss)
+    {
+        if (boss == null) return null;
+        if (ReferenceEquals(boss, lastSpinBoss) && lastSpinSheet != null && (lastSpinSheet.Length == 0 || lastSpinSheet[0] != null)) return lastSpinSheet;
+        string path = Folder + boss.artKey + SpinShotsSuffix;
+        Sprite[] sheet;
+        if (!spinShots.TryGetValue(path, out sheet) || sheet == null || (sheet.Length > 0 && sheet[0] == null))
+        {
+            var tex = injectedSpinShots != null ? injectedSpinShots : Resources.Load<Texture2D>(path);
+            int rows = tex != null ? tex.height / AttackShotCell : 0;
+            sheet = tex == null || tex.width != SpinShotColumns * AttackShotCell || rows <= 0
+                ? new Sprite[0] : Slice(tex, SpinShotColumns, rows, AttackShotCell);
+            spinShots[path] = sheet;
+        }
+        lastSpinBoss = boss; lastSpinSheet = sheet;
+        return sheet;
+    }
+
+    public static int SpinShotVariants(BossDef boss) { var s = SpinShotSheet(boss); return s == null ? 0 : s.Length / SpinShotColumns; }
+
+    // Rotation frame `frame` (wrapped into 0..7) of variant `art` (1-based); null when the boss has no spin art for it.
+    public static Sprite SpinShot(BossDef boss, int art, int frame)
+    {
+        if (art <= 0) return null;
+        var s = SpinShotSheet(boss);
+        if (s == null || s.Length == 0) return null;
+        int i = (art - 1) * SpinShotColumns + ((frame % SpinShotColumns) + SpinShotColumns) % SpinShotColumns;
+        return i >= 0 && i < s.Length ? s[i] : null;
+    }
+
     // ---- the shots' rim ----------------------------------------------------
     //
     // A boss shot's glow: a light "shadow" that hugs the drawing's own
@@ -708,6 +755,7 @@ public static class BossArt
         shots.Clear();
         singles.Clear();
         attackShots.Clear();
+        spinShots.Clear(); lastSpinBoss = null; lastSpinSheet = null;
         attackStagesLoaded.Clear();
         lastBodyBoss = null; lastBodySheet = null;
         lastShotBoss = null; lastShotSheet = null;

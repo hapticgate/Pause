@@ -561,9 +561,11 @@ public static class BossSignatureTest
         var boss = BossCatalog.ForWorld(1);
         var pool = new BossProjectilePool(8, 2);
         bool was = BossShotDepth.Enabled;
+        var look = BossShotDepth.Look;
         try
         {
             BossShotDepth.Enabled = true;
+            BossShotDepth.Look = BossShotLook.Flat2D;
             var ps = new PShot { style = BossShotStyle.Shard, rail = BossRailMode.Pass,
                                  motion = new PMotion { kind = MotionKind.Spin3D, p0 = new Vector3(1f, 0f, 0f), amp = .8f, spin = 150f, tilt = 20f, persp = 7f } };
             var s = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -2f), ref ps, false);
@@ -611,7 +613,50 @@ public static class BossSignatureTest
                   && weave.transform.position.z == 0f && s.transform.childCount == children && children == legacy.transform.childCount
                   && s.GetComponentsInChildren<SpriteRenderer>(true).Length == legacy.GetComponentsInChildren<SpriteRenderer>(true).Length && !off3.Deep && Mathf.Abs(off3.transform.lossyScale.x - size) < 1e-5f);
         }
-        finally { BossShotDepth.Enabled = was; pool.Dispose(); }
+        finally { BossShotDepth.Enabled = was; BossShotDepth.Look = look; pool.Dispose(); }
+        LitLook();
+    }
+
+    // The round-1 look, kept behind the switch (BossShotDepth.Look = Lit3D): every pattern shot rises, lands and casts a ground
+    // shadow. The gameplay is the flat look's: same path, same hit circle.
+    static void LitLook()
+    {
+        var boss = BossCatalog.ForWorld(1);
+        var pool = new BossProjectilePool(8, 2);
+        bool was = BossShotDepth.Enabled;
+        var look = BossShotDepth.Look;
+        try
+        {
+            Check("the default look is the flat 2D one", look == BossShotLook.Flat2D);
+            BossShotDepth.Enabled = true;
+            BossShotDepth.Look = BossShotLook.Lit3D;
+            var ps = new PShot { style = BossShotStyle.Shard, rail = BossRailMode.Pass };
+            var s = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -2f), ref ps, false);
+            var col = s.Hitbox.GetComponent<CircleCollider2D>();
+            float size = BossConfig.ShotWorldSizeFor(boss, BossShotStyle.Shard);
+            float worstHit = 0f, maxScale = 0f, maxOff = 0f, pathErr = 0f;
+            bool shadowOk = s.Lit && s.Shadow != null && s.Shadow.enabled;
+            for (int f = 1; f <= 120 && shadowOk; f++)
+            {
+                pool.Step(1f / 60f);
+                worstHit = Mathf.Max(worstHit, Mathf.Abs(col.radius * s.transform.lossyScale.x - BossConfig.ShardHitRadius));
+                maxScale = Mathf.Max(maxScale, s.transform.lossyScale.x / size);
+                var off = (Vector2)(s.Shadow.transform.position - s.transform.position);
+                maxOff = Mathf.Max(maxOff, off.magnitude);
+                shadowOk &= s.Shadow.sortingOrder < HostileGlow.SortBehindShots && s.Shadow.GetComponent<Collider2D>() == null && off.y < 0f && s.Shadow.color.a <= BossShotDepth.ShadowAlpha + 1e-4f;
+                pathErr = Mathf.Max(pathErr, Mathf.Abs(s.transform.position.x) + Mathf.Abs(s.transform.position.y - (3f - 2f * f / 60f)));
+            }
+            Check("Lit3D look (switchable): a pattern shot rises and lands (drawn up to x" + maxScale.ToString("F2") + "), casts a soft shadow beside it (up to " + maxOff.ToString("F2") + " u, no collider, behind every shot), on the same flat path (off by " + pathErr.ToString("F4") + " u) with the same hit circle (worst error " + worstHit.ToString("E1") + " u)",
+                  shadowOk && maxScale > 1.1f && maxScale <= BossShotDepth.MaxScale + 1e-4f && maxOff > .1f && maxOff < 1f && pathErr < 1e-3f && worstHit < 1e-5f);
+            // back to the flat look: the same pooled shot, relaunched, is flat again and its shadow is off
+            pool.RecycleAll();
+            BossShotDepth.Look = BossShotLook.Flat2D;
+            var again = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -2f), ref ps, false);
+            pool.Step(.2f);
+            Check("... and switching back to Flat2D relaunches the same shot flat, its shadow off",
+                  ReferenceEquals(again, s) && !again.Lit && !again.Deep && !again.Shadow.enabled && Mathf.Abs(again.transform.lossyScale.x - size) < 1e-5f);
+        }
+        finally { BossShotDepth.Enabled = was; BossShotDepth.Look = look; pool.Dispose(); }
     }
 
     // ---- 6 ----
