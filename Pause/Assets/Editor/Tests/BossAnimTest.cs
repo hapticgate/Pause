@@ -181,21 +181,24 @@ public static class BossAnimTest
     {
         ForBoss(b);
         if (!BossAnim.Has(b) || b.artKey == "Space") return;
+        // the drawn sheets themselves (the PNGs): the GPU copy is block-compressed, and ASTC smears a violet glow's
+        // edge texels a few degrees either way (Storm: 1 texel in 1900 after compression, none in the art)
         long pink = 0, opaque = 0;
-        for (int i = 0, n = BossAnim.FramesFor(b); i < n; i++)
+        for (int t = 0, n = BossAnim.SheetsFor(b); t < n; t++)
         {
-            int w, h;
-            var px = Read(BossAnim.Sprite(b, i), out w, out h);
-            if (px == null) continue;
-            foreach (var c in px)
+            string path = "Assets/Art/Resources/Bosses/" + b.artKey + BossAnim.Suffix + t + ".png";
+            if (!System.IO.File.Exists(path)) { opaque = 0; break; }
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            tex.LoadImage(System.IO.File.ReadAllBytes(path));
+            foreach (var c in tex.GetPixels32())
             {
                 if (c.a < 128) continue;
                 opaque++;
                 if (WorldCue.IsPink(c)) pink++;
             }
+            Object.DestroyImmediate(tex);
         }
-        // (the GPU texture is block-compressed: a few edge texels may drift a degree or two; the art itself has none)
-        Check(b.artKey + ": no pink in any frame (" + pink + " of " + opaque + " texels)", opaque > 0 && pink * 2000 <= opaque);
+        Check(b.artKey + ": no pink in any frame (" + pink + " of " + opaque + " texels, in the drawn sheets)", opaque > 0 && pink == 0);
     }
 
     // The anatomy really moves: the tell's last drawing differs from its first over a good share of the body, the
