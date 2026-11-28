@@ -423,6 +423,7 @@ public static class AllTests
         ("FrostBackdropTest", FrostBackdropTest.Execute),
         ("FrostGroundLightsTest", FrostGroundLightsTest.Execute),
         ("FrostPropsTest", FrostPropsTest.Execute),
+        ("FrostSitesTest", FrostSitesTest.Execute),
         ("CloudShadowTest", CloudShadowTest.Execute),
         ("BackdropAnchorTest", BackdropAnchorTest.Execute),
         ("BackdropCellBleedTest", BackdropCellBleedTest.Execute),

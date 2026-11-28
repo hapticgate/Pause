@@ -49,6 +49,8 @@ using UnityEngine;
 //              translucent diagonal sheets sweeping across every so often.
 //   PROPS      rare living accents on the same ground plane (FrostProps.cs): whales and orcas surfacing in the leads, an
 //              icebreaker churning through, a research station, an abandoned lab, a crashed plane, their lamps lit.
+//   SITES      the designed sites (FrostSites.cs, r1): decals painted into the mid tile's ground, one in view at a time, pinned
+//              congruent to the tile, with their animated overlays; on these layouts they replace the static props.
 //   AURORA     a faint animated overlay; strong only over the glacier night.
 //
 // Everything sits far below gameplay (BackdropCatalog.BaseOrder), so no

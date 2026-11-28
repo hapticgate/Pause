@@ -26,9 +26,10 @@ using UnityEngine;
 //   boss-damaged-attack.png   through OnShipAttackHit), idle and attacking
 //   frost_v1_frames/NNN.png   24 frames at 15 fps of v1 gameplay (CI turns
 //                             each *_frames folder into <name>.gif)
-//   props-<a>-<b>.png         the living props (FrostProps.cs) two at a time, placed
-//   props_<a>_<b>_frames/     in view by their own rules, + 30 frames at 15 fps
-//                             (a whale / orca surfacing, the loops and lamps)
+//   site-v<n>-<site>.png      every layout's designed sites (FrostSites.cs: the decal
+//   site_v1_<site>_frames/    and its animated overlays) with a live creature, + 24
+//                             frames at 15 fps of v1's first (FrostLevelShowcase.Sites
+//                             runs only these)
 //
 //   SHOWCASE_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod FrostLevelShowcase.Run
 //   (default dir Builds/Showcase; see FrostBackdropPreview for the scene setup this reuses)
@@ -446,51 +447,61 @@ public static class FrostLevelShowcase
 
     // ---- the living props ------------------------------------------------------------
 
+    // Only the sites section (a CI `preview` run: FrostLevelShowcase.Sites).
+    public static void Sites()
+    {
+        dir = System.Environment.GetEnvironmentVariable("SHOWCASE_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "Builds/Showcase";
+        Directory.CreateDirectory(dir);
+        int failures;
+        using (new TestHarness.Sandbox())
+        {
+            try { failures = Section("props", Props); }
+            finally
+            {
+                Clean();
+                FrostBackdropSelection.Reset();
+                SpawnSpace.ClockOverride = null;
+                EliteSystem.PlayerOverride = null;
+                PortalPressure.Reset();
+                BossRails.Reset();
+                PlayField.Reset();
+                buttonClicks.playerDied = false;
+            }
+        }
+        Debug.Log("[SHOWCASE] done, " + failures + " section(s) failed -> " + dir);
+        EditorApplication.Exit(failures == 0 ? 0 : 1);
+    }
+
+    // Every layout's designed sites (FrostSites.cs: the decal pinned congruent to the tile, its animated overlays): one shot each,
+    // in the upper middle of the view, with a live creature dealt on open water; v1's first site also as 24 frames at 15 fps.
     static void Props()
     {
-        // (variant, two kinds): the water props on v2's leads, the structures on v1's ice plates
-        var shots = new[]
+        for (int v = 1; v <= FrostBackdropSelection.MaxVariants; v++)
         {
-            new[] { 2, FrostPropsTuning.Whale, FrostPropsTuning.Icebreaker },
-            new[] { 1, FrostPropsTuning.Station, FrostPropsTuning.Plane },
-            new[] { 2, FrostPropsTuning.Orca, FrostPropsTuning.Lab },
-        };
-        foreach (var shot in shots)
-        {
-            Scene(shot[0]);
-            director.ClearProps();
+            Scene(v);
+            if (!director.HasSites) { Debug.Log("[SHOWCASE] v" + v + " has no designed sites"); continue; }
             float h = cam.orthographicSize;
-            double tr = director.Planner.Travel;
-            string tag = FrostPropsTuning.Names[shot[1]] + "-" + FrostPropsTuning.Names[shot[2]];
-            for (int j = 1; j <= 2; j++)
+            for (int s = 0; s < director.SiteDefs.Length; s++)
             {
-                bool ok = false;
-                // the first in the upper half, the second in the lower half; any variant's ground if this one has no room
-                double lo = j == 1 ? tr - h * .05f : tr - h * .6f, hi = j == 1 ? tr + h * .6f : tr + h * .05f;
-                for (int a = 0; a < 6 && !ok; a++) ok = director.SpawnProp(shot[j], lo, hi, 800);
-                if (!ok) for (int a = 0; a < 6 && !ok; a++) ok = director.SpawnProp(shot[j], tr - h * .8f, tr + h * .8f, 800);
-                Debug.Log("[SHOWCASE] props v" + shot[0] + " " + FrostPropsTuning.Names[shot[j]] + " placed " + ok);
-            }
-            director.SurfaceNow();
-            Steps(.45f);
-            Capture("props-" + tag + ".png");
-            foreach (var p in director.Props.items)
-            {
-                if (!p.active) continue;
-                // (the camera renders into a W x H target only inside Capture: map world -> capture pixels by hand)
-                Vector3 rel = p.root.position - cam.transform.position;
-                float ppu = H / (2f * cam.orthographicSize);
-                Debug.Log("[SHOWCASE] prop " + p.sr.sprite.name + " at capture px " + Mathf.RoundToInt(W * .5f + rel.x * ppu) + "," + Mathf.RoundToInt(H * .5f - rel.y * ppu) +
-                          " size " + Mathf.RoundToInt(p.size * W / (2f * cam.orthographicSize * cam.aspect)) + " px");
-            }
-            string frames = Path.Combine(dir, "props_" + tag.Replace('-', '_') + "_frames");
-            if (Directory.Exists(frames)) Directory.Delete(frames, true);
-            Directory.CreateDirectory(frames);
-            director.SurfaceNow();
-            for (int f = 0; f < 30; f++)
-            {
-                if (f > 0) for (int s2 = 0; s2 < 4; s2++) Step(Dt);
-                Capture(Path.Combine(Path.GetFileName(frames), f.ToString("000") + ".png"));
+                var def = director.SiteDefs[s];
+                bool ok = director.ShowSiteAt(s, h * .15f);
+                if (s == 0) for (int a = 0; a < 6 && director.Props.ActiveCount == 0; a++) director.SpawnPropAt(FrostPropsTuning.Whale + a % 2, -h * .45f);
+                director.SurfaceNow();
+                Steps(.45f);
+                Capture("site-v" + v + "-" + def.name + ".png");
+                var d = director.Decal;
+                Debug.Log("[SHOWCASE] site v" + v + " " + def.name + " shown " + ok + (d != null ? " at x " + d.x.ToString("F2") + " y " + d.y.ToString("F2") : "") +
+                          ", " + def.props.Length + " props, creatures " + director.Props.ActiveCount);
+                if (v != 1 || s != 0) continue;
+                string frames = Path.Combine(dir, "site_v1_" + def.name + "_frames");
+                if (Directory.Exists(frames)) Directory.Delete(frames, true);
+                Directory.CreateDirectory(frames);
+                for (int f = 0; f < 24; f++)
+                {
+                    if (f > 0) for (int s2 = 0; s2 < 4; s2++) Step(Dt);
+                    Capture(Path.Combine(Path.GetFileName(frames), f.ToString("000") + ".png"));
+                }
             }
         }
     }

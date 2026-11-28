@@ -222,6 +222,7 @@ public static class WorldBackdropTest
         float lift = 1f, alphaLift = 1f, satScale = 1f;
         if (atlas == "landmarks" || atlas == "sites") lift = BackdropGrade.Lift(spec, spec.Find("landmarks"));
         else if (atlas == FrostPropsTuning.Atlas || atlas == FrostPropsTuning.ScarAtlas) lift = BackdropGrade.Lift(spec, spec.Find(FrostPropsTuning.Layer));
+        else if (atlas.StartsWith("decal_", System.StringComparison.Ordinal)) lift = BackdropGrade.Lift(spec, spec.Find("mid"));     // a designed site's decal is ground (FrostSites.cs)
         else if (atlas == "aurora") lift = BackdropGrade.Lift(spec, spec.Find("aurora"));
         else if (FrostAmbientCatalog.Lifted(atlas)) lift = BackdropGrade.Lift(spec, FrostTuning.PlumeShare);
         else if (atlas == "weather")
@@ -927,7 +928,9 @@ public static class WorldBackdropTest
     // 1..4 for a file in a Frost variant folder (".../v3/mid.png"), else 0.
     static int VariantOf(string path)
     {
-        string d = Path.GetFileName(Path.GetDirectoryName(path.Replace('\\', '/')));
+        string dir = Path.GetDirectoryName(path.Replace('\\', '/'));
+        string d = Path.GetFileName(dir);
+        if (d == "sites") d = Path.GetFileName(Path.GetDirectoryName(dir));     // Frost's designed sites (v<n>/sites/, FrostSites.cs) belong to their set
         if (d != null && d.Length == 2 && d[0] == 'v' && char.IsDigit(d[1])) return d[1] - '0';
         return 0;
     }

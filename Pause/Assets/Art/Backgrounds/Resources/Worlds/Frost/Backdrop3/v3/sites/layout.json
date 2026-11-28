@@ -1,0 +1,159 @@
+{
+ "S": 1.18125,
+ "sites": [
+  {
+   "name": "lab",
+   "x0": 264,
+   "y0": 704,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 3,
+     "name": "lab",
+     "var": 0,
+     "x": 372,
+     "y": 800,
+     "dx": 108,
+     "dy": 96,
+     "px": 34.5,
+     "py": 34.5,
+     "fw": 69,
+     "fh": 69,
+     "strip": "ov_lab_0",
+     "draw": true,
+     "mirror": false
+    },
+    {
+     "kind": 6,
+     "name": "snowcat",
+     "var": 2,
+     "x": 318,
+     "y": 770,
+     "dx": 54,
+     "dy": 66,
+     "px": 36.0,
+     "py": 36.0,
+     "fw": 72,
+     "fh": 72,
+     "strip": "ov_lab_1",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 108,
+     "dy": 96,
+     "r": 36.2
+    },
+    {
+     "dx": 54,
+     "dy": 66,
+     "r": 38.1
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "flares",
+   "x0": 142,
+   "y0": 244,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 9,
+     "name": "flares",
+     "var": 1,
+     "x": 222,
+     "y": 324,
+     "dx": 80,
+     "dy": 80,
+     "px": 38.5,
+     "py": 38.5,
+     "fw": 77,
+     "fh": 77,
+     "strip": "ov_flares_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 80,
+     "dy": 80,
+     "r": 40.6
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "heli",
+   "x0": 184,
+   "y0": 390,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 15,
+     "name": "heli",
+     "var": 1,
+     "x": 262,
+     "y": 470,
+     "dx": 78,
+     "dy": 80,
+     "px": 38.5,
+     "py": 38.5,
+     "fw": 77,
+     "fh": 77,
+     "strip": "ov_heli_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 78,
+     "dy": 80,
+     "r": 40.6
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "runway",
+   "x0": 221,
+   "y0": 520,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 5,
+     "name": "plane",
+     "var": 0,
+     "x": 300,
+     "y": 600,
+     "dx": 79,
+     "dy": 80,
+     "px": 33.5,
+     "py": 33.5,
+     "fw": 67,
+     "fh": 67,
+     "strip": "ov_runway_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 79,
+     "dy": 80,
+     "r": 35.6
+    }
+   ],
+   "hide": []
+  }
+ ],
+ "creatures": []
+}

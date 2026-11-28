@@ -208,6 +208,17 @@ public sealed class FrostGroundLights
         }
     }
 
+    // A designed site's decal (FrostSites.cs) painting over some lamps: those points (flags per point, null: none) stay dark
+    // inside its box (centre x, ground y; half-sizes), on that one copy of the tile.
+    bool[] masked;
+    float maskX, maskHX, maskHY;
+    double maskGy;
+    public void Mask(bool[] points, float x, float hx, double gy, float hy) { masked = points; maskX = x; maskHX = hx; maskGy = gy; maskHY = hy; }
+    bool Masked(int i, float x, float y, double travel)
+    {
+        return masked != null && i < masked.Length && masked[i] && Mathf.Abs(x - maskX) < maskHX && System.Math.Abs(y + travel - maskGy) < maskHY;
+    }
+
     public void Step(float dt)
     {
         clock += dt;
@@ -247,7 +258,7 @@ public sealed class FrostGroundLights
                     // last lamp's spot (Probe reports where it is; FrostGroundLightsTest held every in-use renderer to its point)
                     var t = sr.transform;
                     t.localPosition = new Vector3(x, y, 0f);
-                    if (a <= .004f) { if (sr.enabled) sr.enabled = false; continue; }
+                    if (a <= .004f || Masked(i, x, y, travel)) { if (sr.enabled) sr.enabled = false; continue; }
                     float s = size * FrostGroundLightsTuning.Scale[pt.kind] * (pt.k == 'r' || pt.k == 's' ? .85f + .15f * lvl : 1f);
                     t.localScale = new Vector3(s, s, 1f);
                     Color col = FrostGroundLightsTuning.ColorOf(pt.k);

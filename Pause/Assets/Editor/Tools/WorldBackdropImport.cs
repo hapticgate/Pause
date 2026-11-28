@@ -122,6 +122,12 @@ public class WorldBackdropImport : AssetPostprocessor
     // never clamped (the 1024 cap would halve the cells and break the JSON rects), crisp like the landmarks, ASTC 6x6.
     // The starship's crash-scar decals (Backdrop3/scar, 1536 x 1536, FrostProps.cs) take the same rules.
     public static bool IsFrostProps(string path) { return path.Contains("/Worlds/Frost/Backdrop3/") && (path.EndsWith("/props.png") || path.EndsWith("/scar.png")); }
+    // Frost's designed sites (FrostSites.cs, Backdrop3/v<n>/sites/): never clamped (the starship's overlay strip is 3816 px wide), ASTC 6x6 like
+    // the tile. The decals (decal_*) are GROUND drawn over the bilinear mid tile on its exact texel grid: bilinear too (point sampling would
+    // step where the tile is smooth, a visible seam at the ring), and their clear texels hold the tile's own colour, so alphaIsTransparency
+    // must not dilate over them. The animated overlays (ov_*) are drawn 1:1 at screen px: point, so a 1 px lamp keeps its peak.
+    public static bool IsFrostSite(string path) { return path.Contains("/Worlds/Frost/Backdrop3/v") && path.Contains("/sites/"); }
+    public static bool IsFrostSiteDecal(string path) { return IsFrostSite(path) && System.IO.Path.GetFileName(path).StartsWith("decal_"); }
 
     // Backdrop3 art is pixel art drawn near 1:1 (landmarks, sites, lights)
     // or ~2x (tiles): point-sampled so it stays crisp. Its soft atlases
@@ -262,12 +268,12 @@ public class WorldBackdropImport : AssetPostprocessor
         bool crisp = sharpSpaceSky || (IsBackdrop3(assetPath) && (!IsSoftAtlas(file) || IsTidePixelLoop(assetPath, file)));
         bool frostGround = tile && IsFrostHdTile(assetPath);     // seen from high up: halved, bilinear (FrostHdPixelsPerUnit)
         bool stormR3 = IsStormR3Tile(assetPath, tile), stormProps = IsStormProps(assetPath);
-        ti.filterMode = sun ? (sunDisc ? FilterMode.Point : FilterMode.Bilinear) : frostGround || stormR3 || stormProps ? FilterMode.Bilinear : crisp ? FilterMode.Point : planetSheet ? FilterMode.Trilinear : FilterMode.Bilinear;
-        ti.alphaIsTransparency = true;
+        ti.filterMode = sun ? (sunDisc ? FilterMode.Point : FilterMode.Bilinear) : frostGround || stormR3 || stormProps || IsFrostSiteDecal(assetPath) ? FilterMode.Bilinear : crisp ? FilterMode.Point : planetSheet ? FilterMode.Trilinear : FilterMode.Bilinear;
+        ti.alphaIsTransparency = !IsFrostSiteDecal(assetPath);
         ti.isReadable = false;
         ti.npotScale = TextureImporterNPOTScale.None;
         bool stormHd = IsStormHdTile(assetPath, tile);
-        ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
+        ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
             sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
         bool emberOverlays = IsEmberOverlays(assetPath);
         if (emberOverlays) ti.maxTextureSize = 2048;
@@ -311,7 +317,7 @@ public class WorldBackdropImport : AssetPostprocessor
         {
             var ps = ti.GetPlatformTextureSettings(platform);
             ps.overridden = true;
-            ps.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
+            ps.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
                 sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
             ps.format = sunDisc ? TextureImporterFormat.RGBA32 : stormProps ? (file == "aloft" || IsTideProps(assetPath) || IsEmberProps(assetPath) || IsVerdantProps(assetPath) ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4) : stormHd ? TextureImporterFormat.ASTC_6x6 : sun || planetSheet || IsContinuousTone(assetPath) ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
             ps.textureCompression = sunDisc ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;

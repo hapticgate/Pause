@@ -24,6 +24,9 @@ using UnityEngine;
 //     grade) and the lights; brightness inside the landmark rules (as drawn: mean luminance under the set-piece ceiling,
 //     close to the landmarks' own);
 //   * no allocation per frame.
+// Since the designed sites (FrostSites.cs, r1 2026-11-28) every installed layout draws its static props as decals and deals only the
+// live creatures here; the scatter above is the path of a layout without sites/layout.json, so it is run with FrostSites.Off (the
+// sites themselves: FrostSitesTest).
 public static class FrostPropsTest
 {
     static int fails;
@@ -45,6 +48,7 @@ public static class FrostPropsTest
         float savedSpeed = moveBackGround.speed;
         try
         {
+            FrostSites.Off = true;     // the random scatter (a layout without designed sites); FrostSitesTest covers the sites
             Table();
             Art();
             AllKinds.Clear();
@@ -58,6 +62,7 @@ public static class FrostPropsTest
         finally
         {
             FrostDirector.SeedOverride = 0;
+            FrostSites.Off = false;
             moveBackGround.speed = savedSpeed;
             Time.timeScale = 1f;
             FrostBackdropSelection.Reset();

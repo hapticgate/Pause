@@ -45,6 +45,9 @@ using UnityEngine;
 // Art: Backdrop3/props (128 px cells -- the starship's 256 --, <name>_00..07 or <name>_<v>_00..07 for a variant, 2048 x 3840;
 // frost_redraw/props/build_props_atlas.py from the approved strips).
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
+// DESIGNED SITES (r1, 2026-11-28, FrostSites.cs): a layout with Backdrop3/v<n>/sites/layout.json (all four) draws its static props as
+// decals painted into the ground with their animated overlays; on it only the whales, orcas and narwhals are dealt here, never in a
+// site's box or disc. The scatter below is the path of a layout without sites (tests run it with FrostSites.Off).
 public static class FrostPropsTuning
 {
     public const string Atlas = "props";
@@ -381,6 +384,7 @@ public partial class FrostDirector
     void BuildProps()
     {
         propRng = new System.Random((SeedOverride > 0 ? SeedOverride : 1989) * 53 + 11);
+        BuildSites();     // the designed sites (FrostSites.cs): on their layouts only the live creatures are dealt here
         var art = set.Atlas(FrostPropsTuning.Atlas);
         int kinds = FrostPropsTuning.Names.Length;
         propFrames = new Sprite[kinds][][];
@@ -464,11 +468,13 @@ public partial class FrostDirector
         if (propGlowTex != null) BackdropAtlas.Kill(propGlowTex);
         propGlow = null;
         propGlowTex = null;
+        TeardownSites();
     }
 
     // the opening view: one prop already standing in the upper middle of the view (the landmarks are dealt around it)
     void OpeningProp()
     {
+        if (HasSites) { OpeningDecal(); return; }     // a designed site instead (FrostSites.cs)
         double t = planner.Travel;
         SpawnProp(-1, t - HalfH * .15f, t + HalfH * .55f);
     }
@@ -484,7 +490,8 @@ public partial class FrostDirector
 
     bool CanPick(int i, int not, int host)
     {
-        return i != lastProp && i != not && propFrames[i] != null && FrostPropsTuning.Fits(i, set.Variant) && (!FrostPropsTuning.NeedsHost(i) || host >= 0);
+        return i != lastProp && i != not && propFrames[i] != null && FrostPropsTuning.Fits(i, set.Variant) && (!FrostPropsTuning.NeedsHost(i) || host >= 0) &&
+               (!HasSites || FrostSites.IsCreature(i));     // a sites layout: the static props are in the decals, only the creatures swim
     }
 
     int PickProp(int not)
@@ -557,7 +564,7 @@ public partial class FrostDirector
                 float m = q.size * (Mathf.Max(q.core, GroundPlanner.MinCore) + FrostPropsTuning.SiteKeepOut);
                 if (Hit(x, gy, hx, hy, q.x, q.gy, m, m * .8f)) return false;
             }
-        return true;
+        return !DecalHit(x, gy, hx, hy);     // nor a designed site's decal / discs (FrostSites.cs)
     }
 
     // Would landmark `piece` (size, mirrored, at x, gy) send a plume column through a prop's claimed box? (SpawnLandmark)
@@ -573,7 +580,7 @@ public partial class FrostDirector
                 float h = FrostPropsTuning.ClaimHalf(p.size);
                 if (Hit(cx, cy, hx, hy, p.x, p.gy, h, h * .8f)) return true;
             }
-            if (ScarHit(cx, cy, hx, hy)) return true;
+            if (ScarHit(cx, cy, hx, hy) || DecalHit(cx, cy, hx, hy)) return true;
         }
         return false;
     }
@@ -603,7 +610,7 @@ public partial class FrostDirector
             float h = FrostPropsTuning.ClaimHalf(p.size);
             if (Hit(x, gy, m, m * .8f, p.x, p.gy, h, h * .8f)) return true;
         }
-        return ScarHit(x, gy, m, m * .8f);
+        return ScarHit(x, gy, m, m * .8f) || DecalHit(x, gy, m, m * .8f);
     }
 
     // A candidate centre for `kind`: anywhere in the band, or (the outfit) in a ring just outside its host's drawing.
@@ -634,7 +641,7 @@ public partial class FrostDirector
         for (int k = 0; k < 3; k++)
         {
             int kd = kind >= 0 ? kind : PickProp(tried);
-            if (kd < 0 || !FrostPropsTuning.Fits(kd, set.Variant) || propFrames[kd] == null) return false;
+            if (kd < 0 || !FrostPropsTuning.Fits(kd, set.Variant) || propFrames[kd] == null || (HasSites && !FrostSites.IsCreature(kd))) return false;
             tried = kd;
             int host = FrostPropsTuning.NeedsHost(kd) ? HostSlot() : -1;
             if (FrostPropsTuning.NeedsHost(kd) && host < 0) { if (kind >= 0) return false; continue; }
@@ -665,6 +672,7 @@ public partial class FrostDirector
                 float cx; double cy;
                 if (!PropCandidate(kd, size, host, blo, bhi, out cx, out cy)) continue;
                 if (!planner.Free(cx, cy, rx, ry) || !planner.Accepts(rule, cx, cy, size) || !PropClear(cx, cy, rx, ry)) continue;
+                if (InSiteKeepout(cx, cy, rx)) continue;     // a creature never touches a designed site (any copy of the tile)
                 if (!massive) { x = cx; gy = cy; found = true; break; }
                 if (FrostPropsTuning.HasScar(kd) && !ScarClear(sv, size, mirror, cx, cy)) continue;
                 // the wreck: the most ice under it, a lead / broken edge beside it preferred
@@ -735,6 +743,7 @@ public partial class FrostDirector
             Despawn(p);
         }
         for (int i = 0; i < props.items.Count; i++) ReleaseScar(i);
+        ClearSites();
     }
 
     // Are the scar's furrow boxes free on the planner and clear of plume columns and dock margins?
@@ -842,6 +851,7 @@ public partial class FrostDirector
     void StepProps(float dt, float scrolled)
     {
         if (props == null) return;
+        if (HasSites) { DealDecal(scrolled); StepDecal(dt); }
         propTravel += scrolled;
         if (planner.Ready && propTravel >= propGap && props.ActiveCount < props.Capacity)
         {
