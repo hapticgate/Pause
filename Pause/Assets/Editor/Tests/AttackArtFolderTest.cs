@@ -183,9 +183,9 @@ public static class AttackArtFolderTest
         // a spark burst throws the world's painted impact
         int was = WorldManager.CurrentIndex;
         WorldManager.CurrentIndex = 5;
-        int n0 = EliteSystem.Fx.Impacts;
+        int n0 = EliteSystem.Fx.ImpactBursts;
         EliteSystem.Fx.Sparks(Vector2.zero, Color.white, 6);
-        Check("EliteFx.Sparks in Storm throws Storm's painted impact burst under its sparks (" + (EliteSystem.Fx.Impacts - n0) + ")", EliteSystem.Fx.Impacts == n0 + 1);
+        Check("EliteFx.Sparks in Storm throws Storm's painted impact burst under its sparks (" + (EliteSystem.Fx.ImpactBursts - n0) + ")", EliteSystem.Fx.ImpactBursts == n0 + 1);
         WorldManager.CurrentIndex = was;
         EliteSystem.Clear(); AttackPools.Forget(); AttackHazard.ForgetAll();
         AttackArt.Clear(); AttackHazardArt.Forget();
