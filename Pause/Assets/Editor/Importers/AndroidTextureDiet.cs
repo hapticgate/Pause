@@ -39,10 +39,18 @@ public class AndroidTextureDiet : AssetPostprocessor
             !path.StartsWith("Assets/Art/UI/Splash/", StringComparison.Ordinal)) return false;   // UI keeps its (test-guarded) import settings; only the big title / splash art is diet material
         // The Options volume icons / slider sprites: tiny pixel art that must stay uncompressed (ASTC blurs the 2x2 pixels).
         if (path.StartsWith("Assets/Art/Resources/Options/", StringComparison.Ordinal)) return false;
+        // The home / replay glyphs: 64 px PixelLab pixel art drawn 4x on a 256 tile; ASTC blocks smear the 4x4 pixels, so they stay RGBA32 (HudButtonsTest).
+        if (IsQuickActionGlyph(path)) return false;
         // Small crisp logo with text: stays uncompressed (a few KB; ASTC at 6x6 would smear the lettering).
         if (path == "Assets/Art/UI/Splash/HapticGate.png") return false;
         string ext = Path.GetExtension(path).ToLowerInvariant();
         return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".tga";
+    }
+
+    public static bool IsQuickActionGlyph(string path)
+    {
+        return path == "Assets/Art/Resources/HudSkins/hud_home.png" || path == "Assets/Art/Resources/HudSkins/hud_replay.png" ||
+               path == "Assets/Art/Resources/QuickActions/QuickAction_home_glyph.png" || path == "Assets/Art/Resources/QuickActions/QuickAction_replay_glyph.png";
     }
 
     // 6x6 for soft painted art, 4x4 for everything else.
