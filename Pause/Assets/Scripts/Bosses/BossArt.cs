@@ -704,8 +704,9 @@ public static class BossArt
         into.Add(Folder + boss.artKey);
         into.Add(Folder + boss.artKey + "_shots");
         into.Add(Folder + boss.artKey + AttackShotsSuffix);
-        if (SpinShotVariants(boss) > 0) into.Add(Folder + boss.artKey + SpinShotsSuffix);
         into.Add(Folder + boss.artKey + "_card");
+        // (the lit 3D look's spin sheet, after the body, shots and card the entrance needs first)
+        if (SpinShotVariants(boss) > 0) into.Add(Folder + boss.artKey + SpinShotsSuffix);
         if (HasDamageArt(boss))
         {
             into.Add(Folder + boss.damageKey + "_damage");
