@@ -64,6 +64,16 @@ public class EliteCells
     public int hit = 6;         // a hit; -1: the current frame flashes
     public int damaged = -1;    // after its first lost heart, replaces the flight / bank cells (the first drawing of damagedLoop when there is one)
     public int[] damagedLoop;   // optional: the damaged burn loop (every engine's flames drawn weak and ragged on the damaged hull), played in place of the one held `damaged` cell
+    // Optional: the many-frame animation (<World>/Anim/<key>_anim.png, appended after the strip's cells: EliteArt). The approved
+    // hover drawing part-rigged -- claws, wings, whips and turrets moving, every engine's flame burning live -- by
+    // Art/Enemies/src~/anim/. animFlight is the hover loop played in place of `flight` while whole (AnimFlightTicks a drawing);
+    // animTell winds up over the attack's tell (by its progress, the last two trembling once it is held), animAction plays from
+    // the action's start (AnimActionTicks, then held), animRecoil once after the attack (AnimRecoilTicks). A damaged hull keeps
+    // its burn loop, a banking one its bank drawings. tell / action / hit stay -1: the muzzle charge glows and flashes still show.
+    public int[] animFlight;
+    public int[] animTell;
+    public int[] animAction;
+    public int[] animRecoil;
 
     public int Count
     {
@@ -74,12 +84,29 @@ public class EliteCells
             if (damagedLoop != null) foreach (int c in damagedLoop) n = Mathf.Max(n, c + 1);
             if (bankLeftLoop != null) foreach (int c in bankLeftLoop) n = Mathf.Max(n, c + 1);
             if (bankRightLoop != null) foreach (int c in bankRightLoop) n = Mathf.Max(n, c + 1);
+            foreach (var loop in new[] { animFlight, animTell, animAction, animRecoil })
+                if (loop != null) foreach (int c in loop) n = Mathf.Max(n, c + 1);
             foreach (int c in new[] { parked, parkedIdle, liftoff, bankLeft, bankRight, tell, action, hit, damaged }) n = Mathf.Max(n, c + 1);
             return n;
         }
     }
 
     public int Flight0 => flight != null && flight.Length > 0 ? flight[0] : 0;
+    public bool HasAnimFlight => animFlight != null && animFlight.Length > 1;
+    public bool HasAnimTell => animTell != null && animTell.Length > 0;
+    public bool HasAnimAction => animAction != null && animAction.Length > 0;
+    public bool HasAnimRecoil => animRecoil != null && animRecoil.Length > 0;
+    public bool HasAnim => HasAnimFlight || HasAnimTell || HasAnimAction || HasAnimRecoil;
+    // A cell of the hover drawings: the flight loop or the animated hover loop.
+    public bool IsHoverCell(int cell) => cell >= 0 && (Array.IndexOf(flight, cell) >= 0 || (animFlight != null && Array.IndexOf(animFlight, cell) >= 0));
+    // A cell of the many-frame animation (any of its loops).
+    public bool IsAnimCell(int cell)
+    {
+        if (cell < 0) return false;
+        foreach (var loop in new[] { animFlight, animTell, animAction, animRecoil })
+            if (loop != null && Array.IndexOf(loop, cell) >= 0) return true;
+        return false;
+    }
     public int Parked => parked >= 0 ? parked : Flight0;
     // The drawing the debris is cut from.
     public int Debris => damaged >= 0 ? damaged : hit >= 0 ? hit : Flight0;

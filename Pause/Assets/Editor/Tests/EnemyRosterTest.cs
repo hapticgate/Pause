@@ -157,13 +157,15 @@ public static class EnemyRosterTest
                     var go = EnemyFactory.Create(d, Vector3.zero, Quaternion.identity);
                     var sr = go.GetComponent<SpriteRenderer>();
                     string path = sr.sprite != null ? AssetDatabase.GetAssetPath(sr.sprite.texture) : "";
+                    // (an enemy with a many-frame sheet shows its drawings in the strip's place: EnemyAnim)
+                    bool animated = EnemyAnim.Has(d) && path.EndsWith("/" + EnemyAnim.PathFor(d) + ".png") && Array.IndexOf(EnemyAnim.Frames(d), sr.sprite) >= 0;
                     if (d.role == EnemyRole.Mine)
-                        Check(W(w) + " " + d.key + " draws from its own row of the neon mine atlas",
-                              path.EndsWith("/" + RailMineArt.AtlasPathFor(w) + ".png") &&
-                              Array.IndexOf(EnemyArt.Frames(d), sr.sprite) >= 0 && EnemyArt.Frames(d)[0] == RailMineArt.Frame(w, RailMineArt.Dormant));
+                        Check(W(w) + " " + d.key + " draws from its own row of the neon mine atlas (or its anim sheet)",
+                              (animated || (path.EndsWith("/" + RailMineArt.AtlasPathFor(w) + ".png") && Array.IndexOf(EnemyArt.Frames(d), sr.sprite) >= 0)) &&
+                              EnemyArt.Frames(d)[0] == RailMineArt.Frame(w, RailMineArt.Dormant));
                     else
-                        Check(W(w) + " " + d.key + " draws from its own strip",
-                              path.EndsWith("/Enemies/" + d.key + ".png") ||
+                        Check(W(w) + " " + d.key + " draws from its own strip (or its anim sheet)",
+                              animated || path.EndsWith("/Enemies/" + d.key + ".png") ||
                               // The obsidian shard is drawn in one of five glass colours: the roster strip or a re-hued copy (ObsidianShards).
                               (ObsidianShards.Applies(d) && path.Contains("/Enemies/Variants/" + d.key + "_")));
                     UnityEngine.Object.DestroyImmediate(go);

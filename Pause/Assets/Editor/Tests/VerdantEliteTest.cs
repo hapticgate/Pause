@@ -28,6 +28,8 @@ public static class VerdantEliteTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     const float Dt = 1f / 30f;
+    // the anim grid's cells, appended after the strip's (EliteArt.AnimPath: 7 x 4)
+    const int EliteAnimCells = 28;
     static Transform pilot;
 
     // key -> brain, attack, shot motion, the one pad it launches from, hearts, hides when hurt
@@ -201,7 +203,7 @@ public static class VerdantEliteTest
             var frames = EliteArt.Frames(d);
             var c = d.cells;
             Check(x.key + ": the flight strip slices into 7 square cells of the def's cell size and the cell map is the flight layout",
-                  frames != null && frames.Length == 7 + c.flight.Length - 1 && Mathf.Approximately(frames[0].rect.width, d.cellPixels) && Mathf.Approximately(frames[0].rect.height, d.cellPixels) &&
+                  frames != null && frames.Length == 7 + c.flight.Length - 1 + (c.HasAnim ? EliteAnimCells : 0) && Mathf.Approximately(frames[0].rect.width, d.cellPixels) && Mathf.Approximately(frames[0].rect.height, d.cellPixels) &&
                   c.parked == 0 && c.parkedIdle == 1 && c.liftoff == 2 && c.Flight0 == 3 && c.bankLeft == 4 && c.bankRight == 5 && c.damaged == 6 &&
                   c.tell < 0 && c.action < 0 && c.hit < 0 && EliteHdResolution.CellOk(d));
             var death = EliteArt.ExtraFrames(d, EliteArt.Extra.Death);

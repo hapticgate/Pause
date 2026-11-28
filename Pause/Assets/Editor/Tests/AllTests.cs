@@ -40,7 +40,7 @@ public static class AllTests
     // cleans up after itself through TestHarness.Sandbox.
     static readonly HashSet<string> TimingPinned = new HashSet<string>
     {
-        "EliteTest", "EliteBankTest", "EliteFoundationTest", "EliteScriptTest", "EliteEvasionTest", "SpaceEliteTest", "FrostEliteTest", "TideEliteTest", "EmberEliteTest", "VerdantEliteTest", "StormEliteTest", "DesertEliteTest",
+        "EliteTest", "EliteBankTest", "EnemyAnimTest", "EliteFoundationTest", "EliteScriptTest", "EliteEvasionTest", "SpaceEliteTest", "FrostEliteTest", "TideEliteTest", "EmberEliteTest", "VerdantEliteTest", "StormEliteTest", "DesertEliteTest",
     };
 
     static readonly (string name, Func<int> execute)[] Suites =
@@ -131,6 +131,7 @@ public static class AllTests
         ("BossAttackTest", BossAttackTest.Execute),
         ("BossDamageTest", BossDamageTest.Execute),
         ("BossAnimTest", BossAnimTest.Execute),
+        ("EnemyAnimTest", EnemyAnimTest.Execute),
         ("BossImpactTest", BossImpactTest.Execute),
         ("NukeBossDamageTest", NukeBossDamageTest.Execute),
         ("FxLinksTest", FxLinksTest.Execute),

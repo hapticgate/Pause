@@ -13,7 +13,7 @@ public static class EnemyArt
     public static Sprite[] Frames(EnemyDef def) { return Frames(def, 0); }
 
     // WorldArtCaches: the strips sliced so far are let go (enemies still flying keep their own drawings).
-    public static void Release() { cache.Clear(); }
+    public static void Release() { cache.Clear(); EnemyAnim.Release(); }
     public static int CachedStrips { get { return cache.Count; } }
 
     // `variant` > 0: a re-coloured copy of the strip (ObsidianShards); anything else has none and gets its own strip.
@@ -60,6 +60,7 @@ public static class EnemyArt
             into.Add(def.StripPath);
             into.Add("Enemies/Death/" + def.key);
         }
+        EnemyAnim.WarmPaths(world, into);   // the bigs' and the mine's many-frame sheets
     }
 
     public static Sprite Frame(EnemyDef def, int index)

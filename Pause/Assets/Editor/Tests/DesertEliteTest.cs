@@ -244,7 +244,7 @@ public static class DesertEliteTest
             Check(x.key + ": the lift-off cell is shown on the way up (" + string.Join(",", seen) + ")", seen.Contains(def.cells.liftoff) || seen.Contains(def.cells.parkedIdle));
             e.AttackCooldown = 99f;
             Step(2f, () => seen.Add(e.CurrentFrame));
-            Check(x.key + ": then it flies on the hover cell", seen.Contains(def.cells.Flight0));
+            Check(x.key + ": then it flies on the hover cell", seen.Contains(def.cells.Flight0) || (def.cells.HasAnimFlight && seen.Contains(def.cells.animFlight[0])));   // (the anim's hover loop: EliteCells.animFlight)
             e.TakeHit(EliteDamage.Teleport, e.Position, 1);
             Step(.6f);
             Check(x.key + ": the damaged cell replaces the flight cell after the first lost heart", e.Damaged && (def.hurtHide || e.CurrentFrame == def.cells.damaged || (def.cells.HasDamagedLoop && System.Array.IndexOf(def.cells.damagedLoop, e.CurrentFrame) >= 0)));

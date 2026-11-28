@@ -332,7 +332,8 @@ public static class EliteTest
     static bool IsFlightCell(EliteDef d, int frame)
     {
         var c = d.cells;
-        return System.Array.IndexOf(c.flight, frame) >= 0 || frame == c.bankLeft || frame == c.bankRight || frame == c.damaged;
+        // (the anim's hover loop and its drawn tell / action / recoil are flight drawings too: EliteCells.animFlight ..)
+        return c.IsHoverCell(frame) || c.IsAnimCell(frame) || frame == c.bankLeft || frame == c.bankRight || frame == c.damaged;
     }
 
     // ---- personalities ---------------------------------------------------------
@@ -563,7 +564,7 @@ public static class EliteTest
             Step(.3f, () => e.Velocity = new Vector2(def.speed * .1f, def.speed));
             int ahead = e.CurrentFrame;
             Check(k + "flies on its hover cell, banks left / right when sliding sideways (" + straight + "," + left + "," + right + "," + ahead + ")",
-                  System.Array.IndexOf(c.flight, straight) >= 0 && left == c.bankLeft && right == c.bankRight && System.Array.IndexOf(c.flight, ahead) >= 0);
+                  c.IsHoverCell(straight) && left == c.bankLeft && right == c.bankRight && c.IsHoverCell(ahead));
 
             // a hit: the current frame flashes; the damaged cell for good
             e.Velocity = Vector2.zero;
