@@ -9,7 +9,7 @@ public static partial class BossPatternTables
         return new[]
         {
             Slot("coil lightning", 1, 2, 0.7f, 1.2f, P("coil lightning", new PatternStream
-            { kind = StreamKind.Fan, emitters = E("CoilL", "CoilR"), duration = 1.3f, interval = .65f, count = 3, spread = 54f, amp = 10f, speed = 2.6f, art = 1, style = BossShotStyle.Bolt, rail = BossRailMode.Bounce, bounces = 1 }), true),
+            { kind = StreamKind.Fan, emitters = E("CoilL", "CoilR"), duration = 1.3f, interval = .65f, count = 4, spread = 66f, amp = 10f, speed = 2.6f, art = 1, style = BossShotStyle.Bolt, rail = BossRailMode.Bounce, bounces = 1 }), true),
             Slot("crown fan", 1, 1, .9f, 1.3f, P("crown fan", new PatternStream
             { kind = StreamKind.Fan, emitters = E("Rods"), duration = 1.2f, interval = .6f, count = 6, spread = 100f, amp = 6f, speed = 2.9f, art = 2, style = BossShotStyle.Shard })),
             Slot("storm rain", 2, 1, 1.0f, 1.3f, P("storm rain", new PatternStream

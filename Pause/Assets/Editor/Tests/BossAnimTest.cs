@@ -40,6 +40,7 @@ public static class BossAnimTest
         }
         finally
         {
+            sheetPx.Clear(); cachedFor = null;
             BossEncounter.ResetRun();
             BossRails.Reset();
             PlayField.Reset();
@@ -87,6 +88,7 @@ public static class BossAnimTest
 
     static void AtlasComplete(BossDef b)
     {
+        ForBoss(b);
         int frames = BossAnim.FramesFor(b);
         Check(b.artKey + ": has its animation atlas (" + BossAnim.FrameCount(b) + " of " + frames + " frames, " + BossAnim.PosesFor(b) + " poses)",
               BossAnim.Has(b) && BossAnim.FrameCount(b) == frames && frames >= BossAnim.Frames);
@@ -101,10 +103,11 @@ public static class BossAnimTest
             drawn &= Opaque(s) > cell * cell / 32f;
         }
         Check(b.artKey + ": every frame is one square cell, " + BossAnim.Margin + " units across (the body cell and its margin) and drawn", size && drawn);
-        // the same registration as the body: the hover's first frame covers the idle drawing's own box (+-2% of a body
-        // cell), the anim frame's box taken back to body-cell shares (its margin off each side)
+        // the same registration as the body: the rest drawing (a recoil's last frame, settled: the hover itself never
+        // stops -- the Kraken's tentacles thrash through it) covers the idle drawing's own box (+-2% of a body cell),
+        // the anim frame's box taken back to body-cell shares (its margin off each side)
         var ib = Frac(BossArt.Body(b, BossArt.IdleStart(b)));
-        var ab = Frac(BossAnim.Sprite(b, BossAnim.Idle0));
+        var ab = Frac(BossAnim.Sprite(b, BossAnim.Recoil(0, BossAnim.RecoilFrames - 1)));
         bool reg = ib != null && ab != null;
         float m = (BossAnim.Margin - 1f) * .5f;
         if (ab != null) for (int k = 0; k < 4; k++) ab[k] = ab[k] * BossAnim.Margin - m;
@@ -176,12 +179,13 @@ public static class BossAnimTest
 
     static void NoPinkOutsideSpace(BossDef b)
     {
+        ForBoss(b);
         if (!BossAnim.Has(b) || b.artKey == "Space") return;
         long pink = 0, opaque = 0;
         for (int i = 0, n = BossAnim.FramesFor(b); i < n; i++)
         {
             int w, h;
-            var px = ShieldContour.ReadPixels(BossAnim.Sprite(b, i), out w, out h);
+            var px = Read(BossAnim.Sprite(b, i), out w, out h);
             if (px == null) continue;
             foreach (var c in px)
             {
@@ -198,6 +202,7 @@ public static class BossAnimTest
     // hover's frames are not all one drawing, and a turn leans.
     static void MovesReallyMove(BossDef b)
     {
+        ForBoss(b);
         if (!BossAnim.Has(b)) return;
         bool tells = true;
         string why = "";
@@ -372,10 +377,53 @@ public static class BossAnimTest
 
     // ---- pixels -----------------------------------------------------------
 
+    // One GPU read per sheet texture, sliced per frame (a 3600 px sheet read back once per frame under software GL
+    // took this suite past an hour); the cache is dropped per boss.
+    static readonly Dictionary<Texture2D, Color32[]> sheetPx = new Dictionary<Texture2D, Color32[]>();
+    static BossDef cachedFor;
+
+    static Color32[] Read(Sprite s, out int w, out int h)
+    {
+        w = h = 0;
+        if (s == null) return null;
+        var tex = s.texture;
+        Rect r = s.textureRect;
+        int x = Mathf.RoundToInt(r.x), y = Mathf.RoundToInt(r.y);
+        w = Mathf.RoundToInt(r.width); h = Mathf.RoundToInt(r.height);
+        if (w <= 0 || h <= 0) return null;
+        if (tex.width * tex.height <= 1 << 21 || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            return ShieldContour.ReadPixels(s, out w, out h);
+        Color32[] all;
+        if (!sheetPx.TryGetValue(tex, out all))
+        {
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            var prev = RenderTexture.active;
+            Graphics.Blit(tex, rt);
+            RenderTexture.active = rt;
+            var copy = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false, true);
+            copy.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0, false);
+            copy.Apply(false);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            all = copy.GetPixels32();
+            Object.DestroyImmediate(copy);
+            sheetPx[tex] = all;
+        }
+        var o = new Color32[w * h];
+        for (int j = 0; j < h; j++) System.Array.Copy(all, (y + j) * tex.width + x, o, j * w, w);
+        return o;
+    }
+
+    static void ForBoss(BossDef b)
+    {
+        if (ReferenceEquals(b, cachedFor)) return;
+        sheetPx.Clear(); cachedFor = b;
+    }
+
     static int Opaque(Sprite s)
     {
         int w, h;
-        var px = ShieldContour.ReadPixels(s, out w, out h);
+        var px = Read(s, out w, out h);
         if (px == null) return 0;
         int n = 0;
         foreach (var c in px) if (c.a > 24) n++;
@@ -386,8 +434,8 @@ public static class BossAnimTest
     static float Diff(Sprite x, Sprite y)
     {
         int w1, h1, w2, h2;
-        var p = ShieldContour.ReadPixels(x, out w1, out h1);
-        var q = ShieldContour.ReadPixels(y, out w2, out h2);
+        var p = Read(x, out w1, out h1);
+        var q = Read(y, out w2, out h2);
         if (p == null || q == null || w1 != w2 || h1 != h2) return 0f;
         int union = 0, diff = 0;
         for (int i = 0; i < p.Length; i++)
@@ -403,7 +451,7 @@ public static class BossAnimTest
     static int[] Box(Sprite sp)
     {
         int w, h;
-        var px = ShieldContour.ReadPixels(sp, out w, out h);
+        var px = Read(sp, out w, out h);
         if (px == null) return null;
         int x0 = w, y0 = h, x1 = -1, y1 = -1;
         for (int y = 0; y < h; y++)

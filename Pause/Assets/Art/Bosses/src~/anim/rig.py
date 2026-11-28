@@ -409,7 +409,7 @@ def shard(img, k, cx, cy, length, ang, col, edge, strength=1.):
     return img
 
 
-def no_pink(img):
+def no_pink(img, lo=285., hi=352., smin=.25, vmin=.3):
     """Pull any pink (hue 285..352, s > .25, v > .3) the FX might have mixed back to violet / orange (safety net)."""
     a = img.astype(np.float32) / 255.
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -417,14 +417,16 @@ def no_pink(img):
     d = mx - mn + 1e-6
     h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
     s = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0)
-    pink = (h >= 285) & (h <= 352) & (s > .25) & (mx > .3) & (img[..., 3] > 0)
+    pink = (h >= lo) & (h <= hi) & (s > smin) & (mx > vmin) & (img[..., 3] > 0)
     return pink
 
 
 def clamp_pink(img, to=270.):
     """Every pink pixel (WorldCue.IsPink) turned back to violet at hue `to`, same saturation / value. Only Space
-    may wear pink; the FX screen-blend can push a violet storm glow over 285."""
-    m = no_pink(img)
+    may wear pink; the FX screen-blend can push a violet storm glow over 285. A margin round the band (hue 276..358,
+    s > .2, v > .24): the GPU's block compression drifts a texel or two by a few degrees (Storm's glow measured 1/1900
+    pink after ASTC with no margin)."""
+    m = no_pink(img, 276., 358., .2, .24)
     if not m.any():
         return img
     a = img[m].astype(np.float32) / 255.
