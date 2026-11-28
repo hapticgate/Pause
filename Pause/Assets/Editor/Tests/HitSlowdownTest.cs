@@ -94,7 +94,7 @@ public static class HitSlowdownTest
         Check("hit after hit: " + log + "(30 down to the floor of 5, never under)", ok);
         Begin(33);
         for (int i = 0; i < 20; i++) HitSlowdown.OnHit();
-        Fly(2f, 0f);
+        Fly(3f, 0f);   // (a 28 HUD drop eases at 5 per .4 s: 2.24 s)
         Check("hits stacked inside one ease still floor at 5 (33 -> 5)", Hud() == 5);
     }
 
