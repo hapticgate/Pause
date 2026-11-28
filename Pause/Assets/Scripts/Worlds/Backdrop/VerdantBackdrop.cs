@@ -13,8 +13,8 @@ using UnityEngine;
 //              clusters (SpawnCluster: a burn front with patches / beds downwind and a smoke pall over it). Their loops -- flames,
 //              wildfire smoke, beacons, spore bursts -- sit on MEASURED points (VerdantAmbientCatalog), all leaning with the one wind.
 //              The round-1 landmarks, pipes and their clusters (refineries, towers, relays, silos, domes, barges, bridges, pipe runs)
-//              RETIRED 2026-11-28: the new living props replace them (art: Backdrop3/v<n>/props, VerdantPropsArt; NOT drawn yet:
-//              VerdantTuning.PropsEnabled, the placement is another agent's).
+//              RETIRED 2026-11-28: the new props replace them, PAINTED INTO each ground tile (VerdantBaked: only their animated pixels
+//              are live overlays; keep-out discs keep every piece off them).
 //   SITES      the elites' launch sites on the same pinned plane (root hangar, river bay, pod pad, tower bay, hatch), shut until the
 //              launch tell opens them.
 //   WEATHER    the CEILING of spore cloud (soft painted banks), thick at the start (continuing the planetfall's cloud break), held
@@ -55,11 +55,6 @@ public static class VerdantTuning
     public const float GroundRate = .024f * GroundZoom;               // the mid tile's (and everything pinned to it) parallax rate
     // where a new piece is looked for: a band SpawnBand tall starting SpawnAbove over the top of the view
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
-
-    // The LIVING PROPS (11 kinds x 4 variants x 8 frames + the beast walkers, Backdrop3/v<n>/props, VerdantPropsArt) are installed as ART
-    // only. Nothing draws them until the placement lands (it flips this flag): the director does not even load the atlas (and
-    // WorldArtPreload does not queue it) while it is false.
-    public static bool PropsEnabled = false;
 
     // ---- ground pieces (the wildfires: the only round-1 pieces kept besides the sites) -------------------------------------------
     public static float FireMin = 1.4f * PieceScale, FireMax = 1.75f * PieceScale, SatelliteMin = 1.05f * PieceScale, SatelliteMax = 1.35f * PieceScale;
@@ -175,6 +170,7 @@ public partial class VerdantDirector : PlanetDirector
     {
         foreach (var m in mats) BackdropAtlas.Kill(m);
         mats.Clear();
+        DestroyProps();
         if (ambient != null) ambient.Destroy();
     }
 
@@ -214,7 +210,7 @@ public partial class VerdantDirector : PlanetDirector
         sporeArt = weather.Frames("spore");
         flyFrames = lights.Frames("fireflies");
 
-        // ground plane, back to front: (the living props: a placement pool belongs here, VerdantPropsArt), fires (-2), sites (0). The
+        // ground plane, back to front: the baked props' animated overlays (-3, VerdantBaked), fires (-2), sites (0). The
         // landmarks and pipes of round 1 are retired (2026-11-28).
         fires = LandmarkPool("ground", 6, -2);
         sites = LandmarkPool("ground", 3);
@@ -451,6 +447,7 @@ public partial class VerdantDirector : PlanetDirector
         if (sprite == null) return null;
         var rule = VerdantTuning.Rule(name);
         float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
+        if (InKeepout(x, gy, Mathf.Max(rx, ry) * 1.2f)) return null;      // never over a baked prop (VerdantBaked: keepout.json)
         int foot = planner.Claim(x, gy, rx, ry);
         if (foot < 0) return null;
         var p = pool.Spawn();

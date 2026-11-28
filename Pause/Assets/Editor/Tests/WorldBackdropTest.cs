@@ -30,9 +30,9 @@ public static class WorldBackdropTest
     // sizes); 7 MB leaves room for one more sheet.
     // 2026-10: Verdant's sky / far / mid / flow tiles are 896x1792 (ASTC 6x6, ~0.72 MB each, was ~0.24 MB at 512x1024): the variant set grew ~1.9 MB (~7.4 MB), 7 -> 9 MB (estimate, CI measures).
     // 2026-11-28 r1 (the .49 altitude): the landmarks and pipes atlases and the far / flow tiles retired (-1.7 MB resident, -.7 MB a set); a set
-    // gains the repainted mid (896 x 4096, ASTC 6x6, ~1.6 MB), a half-size sky (448 x 2048, ~.4 MB) and its living props atlas (v<n>/props,
-    // 4096 x 2552 ASTC 6x6, ~4.7 MB; art only until the placement lands): ~10.9 MB (estimate, CI measures).
-    public const long VerdantTextureBudgetBytes = 12L * 1024 * 1024;
+    // gains the repainted mid with the props baked in (896 x 4096, ASTC 6x6, ~1.6 MB), a half-size sky (448 x 2048, ~.4 MB) and the
+    // animated overlays of its baked props (v<n>/ov_<i>, up to four strips ~.3 - 1 MB each): ~9 MB (estimate, CI measures).
+    public const long VerdantTextureBudgetBytes = 10L * 1024 * 1024;
     // Ember carries the same ten shared 1024 atlases (landmarks, pipes, fires,
     // sites, weather and five ambient-loop sheets) as Verdant besides one
     // 4-tile variant set (~5.5 MB measured, ASTC 6x6 sizes).
@@ -238,7 +238,7 @@ public static class WorldBackdropTest
     static Color[] VerdantAtlasAsDrawn(BackdropCatalog.Spec spec, string atlas, Color[] px)
     {
         float lift = 1f, alphaLift = 1f, sat = 1f;
-        if (atlas == "sites" || atlas == "fires" || atlas == VerdantPropsArt.Atlas) lift = BackdropGrade.Lift(spec, spec.Find("ground"), 1);
+        if (atlas == "sites" || atlas == "fires") lift = BackdropGrade.Lift(spec, spec.Find("ground"), 1);
         else if (atlas == "smoke" || atlas == "firesmoke") lift = VerdantTuning.PlumeLift;
         else if (atlas == "weather") { alphaLift = VerdantTuning.CeilingThicken; lift = VerdantTuning.CeilingLift; sat = VerdantTuning.CeilingSaturation; }
         return BackdropGrade.Apply(px, lift, sat, alphaLift);

@@ -312,7 +312,7 @@ public static class WorldArtPreload
     // The atlases a world keeps PER GROUND SET (<folder>v<n>/<name>, BackdropSet.VariantAtlas), queued from the reserved set's folder.
     public static string[] VariantAtlasesOf(string world)
     {
-        return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas } : world == "Verdant" && VerdantTuning.PropsEnabled ? new[] { VerdantPropsArt.Atlas } : new string[0];
+        return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas } : new string[0];
     }
 
     public static void QueuePlanetfall(PlanetfallDef def, bool staticPlanet = false)

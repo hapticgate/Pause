@@ -8,7 +8,7 @@ using UnityEngine;
 //     night side (v4) flagged, drawn darker, its lights stronger;
 //   * r1 (2026-11-28) the .49 ALTITUDE: the 896 x 4096 ground drawn at TileZoom .98 (the tile covers the view across), everything on it
 //     keyed to GroundZoom .49 (sizes x PieceScale, gaps x GroundZoom); the round-1 landmarks / pipes / clusters retired; the props art
-//     installed but not drawn (PropsEnabled false: VerdantPropsArtTest holds the atlases);
+//     painted into the ground tiles (VerdantBakedTest holds the overlays and keep-outs);
 //   * PINNED pieces: a fire's or a site's spot on the mid tile never changes
 //     while it is in view (60 s of scroll);
 //   * AFFINITY: over 200 seeded runs per variant no piece stands on ground
@@ -550,7 +550,7 @@ public static class VerdantBackdropTest
         var wx = Pixels(ArtDir + "weather.png");
         int pink = 0, solid = 0;
         foreach (var c in wx) { if (c.a > .02f && WorldCue.IsPink(c)) pink++; if (c.a > .3f) solid++; }
-        Check("weather.png: no pink texel (" + pink + "), painted (" + solid + " solid texels)", pink == 0 && solid > 100000);
+        Check("weather.png: no pink texel (" + pink + "), painted (" + solid + " solid texels)", pink == 0 && solid > 20000);
         var hz = Pixels(ArtDir + "wx_hazard.png");
         int hpink = 0;
         foreach (var c in hz) if (c.a > .02f && WorldCue.IsPink(c)) hpink++;

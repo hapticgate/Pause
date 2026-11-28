@@ -96,8 +96,8 @@ public class WorldBackdropImport : AssetPostprocessor
     // Desert's living props (DesertProps.cs, Backdrop3/v<n>/props: 4096 x ~2200, one per ground set) take the same rules (ASTC 4x4).
     // (4096 x 4000 with the landmarks: ASTC 6x6 ~7 MB, not 4x4 ~16 MB, to keep Tide inside its budget)
     // Ember's props (v<n>/props: 4096 x 5332, one per ground set) and scar decals import ASTC 6x6 (4x4 would be ~22 MB a set)
-    // Verdant's living props (v<n>/props: 4096 wide, one per ground set; art only until the placement lands) import ASTC 6x6 too
-    public static bool IsVerdantProps(string path) { return path.Contains("/Worlds/Verdant/Backdrop3/v") && path.EndsWith("/props.png"); }
+    // Verdant's baked props' animated overlays (v<n>/ov_<i>.png: 8 frames side by side at screen scale, up to ~4500 px wide) are drawn unscaled and soft: never clamped, bilinear, ASTC 6x6
+    public static bool IsVerdantProps(string path) { return path.Contains("/Worlds/Verdant/Backdrop3/v") && System.IO.Path.GetFileName(path).StartsWith("ov_"); }
     public static bool IsEmberProps(string path) { return path.Contains("/Worlds/Ember/Backdrop3/") && (path.EndsWith("/props.png") || path.EndsWith("/scar.png")); }
     public static bool IsTideProps(string path) { return path.Contains("/Worlds/Tide/Backdrop3/props.png"); }
     public static bool IsStormProps(string path)

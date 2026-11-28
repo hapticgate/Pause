@@ -285,8 +285,8 @@ public static class BackdropCatalog
         // NIGHT side's bioluminescent forest (VerdantTuning.Night; one of four variant sets per landing). The 896 px repainted ground tile
         // is drawn at 2 x GroundZoom of the view (VerdantTuning.TileZoom: two columns side by side), so everything standing on it is keyed
         // to VerdantTuning.GroundZoom (.49). The wildfires and the elite launch sites stand on the ground, PINNED to the mid tile
-        // (GroundPlanner: same rate, same scroll) and placed where its affinity mask says they belong; the living props (art installed,
-        // not drawn yet: VerdantTuning.PropsEnabled) will stand on the same plane. The art is painted lit and lush (value p90 ~.5) and
+        // (GroundPlanner: same rate, same scroll) and placed where its affinity mask says they belong; the props are painted into the ground
+        // (VerdantBaked: their animated overlays and keep-outs ride the same plane). The art is painted lit and lush (value p90 ~.5) and
         // drawn as painted on the day side (the night side is drawn darker, variantBrightness).
         new Spec { world = "Verdant", folder = "Worlds/Verdant/Backdrop3/", keyAtlas = "sites",
                    variantSets = BackdropVariants.MaxVariants, groundZoom = VerdantTuning.TileZoom, pieceZoom = VerdantTuning.GroundZoom,
