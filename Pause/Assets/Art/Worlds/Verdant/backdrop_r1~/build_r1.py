@@ -289,9 +289,35 @@ def pack(v):
     print(f'v{v} props: {len(sprites)} sprites, {len(uniq)} unique cells, {width} x {H}, ASTC 6x6 {width * H / 1048576 * 16 / 36:.2f} MB / 4x4 {width * H / 1048576:.2f} MB, pink {pink}, margin {moved}')
 
 
+# ---------------------------------------------------------------- the SHOT LINE (Desert's idea, VerdantShotVisibilityTest)
+# The bright texels of the finer r1 canopy (foam, sunlit crowns, pale water) held the Bloom Queen's green thorn shot at 25 - 48 px worst on CI (the
+# regrade floor is 60; the round-1 grounds gave 88+): a shot's core stands 3:1 over ground only up to a linear luminance of ~.2. Every layout's mid tile
+# takes a soft knee in LINEAR light -- luminance over KNEE_T is compressed to KNEE_S of its excess, hue and saturation kept -- so only the highlights
+# move (the mean barely does); grade.json "knee" marks it done (idempotent). Run AFTER the baked tiles are installed, then `sky`.
+KNEE_T, KNEE_S = .12, .35
+
+
+def knee():
+    for v in (1, 2, 3, 4):
+        gp = f'{D}/v{v}/grade.json'
+        g = json.load(open(gp)) if os.path.exists(gp) else {}
+        if g.get('knee') == [KNEE_T, KNEE_S]: continue
+        a = load(f'{D}/v{v}/mid.png')
+        rgb = a[..., :3]
+        lin = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+        y = lin @ np.array([.2126, .7152, .0722])
+        f = np.where(y > KNEE_T, (KNEE_T + (y - KNEE_T) * KNEE_S) / np.maximum(y, 1e-6), 1.0)[..., None]
+        lin = lin * f
+        a[..., :3] = np.where(lin <= .0031308, lin * 12.92, 1.055 * np.power(np.maximum(lin, 0), 1 / 2.4) - .055)
+        save(a, f'{D}/v{v}/mid.png'); depink(f'{D}/v{v}/mid.png')
+        g['knee'] = [KNEE_T, KNEE_S]; json.dump(g, open(gp, 'w'))
+        print(f'v{v}: highlights over linear {KNEE_T} compressed to {KNEE_S}')
+
+
 if __name__ == '__main__':
-    what = [a for a in sys.argv[1:] if a in ('ground', 'sky', 'weather', 'props', 'guard')] or ['sky', 'weather', 'props']
+    what = [a for a in sys.argv[1:] if a in ('ground', 'sky', 'weather', 'props', 'guard', 'knee')] or ['sky', 'weather', 'props']
     if 'ground' in what: ground()
+    if 'knee' in what: knee()
     if 'sky' in what: sky()
     if 'weather' in what: weather()
     if 'props' in what:
