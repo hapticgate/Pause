@@ -220,9 +220,11 @@ public static class ShotSkins
             case EliteShots.Kind.Orb: a = AttackArt.ShotCellName.SigCA; b = AttackArt.ShotCellName.SigCB; scale = OrbDrawScale; break;
             default: return null;   // slabs are the world's own rock / ice (Slab)
         }
+        // a missing atlas or cell is null, never an exception: the caller then draws the procedural skin
         var sa = AttackArt.ShotCell(world, a);
-        if (sa == null) return null;
-        var sb = AttackArt.ShotCell(world, b) ?? sa;
+        if (sa == null || sa.texture == null) return null;
+        var sb = AttackArt.ShotCell(world, b);
+        if (sb == null || sb.texture == null) sb = sa;   // (Unity's null check, not ??: a destroyed sprite is not a C# null)
         return new ShotSkin { world = world, kind = kind, a = sa, b = sb, drawScale = scale, procedural = false };
     }
 

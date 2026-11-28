@@ -241,9 +241,13 @@ public static class ShotSkinTest
         Texture2D tex = null;
         Sprite cell = null;
         Sprite[] beam = null;
-        try { tex = AttackArt.Atlas(3, "shots"); cell = AttackArt.ShotCell(3, AttackArt.ShotCellName.BoltA); beam = AttackArt.Beam(3); }
+        // (every world ships its shots atlas since Nov 28: a file no world ships -- "fx" -- is the real Resources miss, and Ember's
+        // shots atlas is withheld for the cell, as the no-art checks above do)
+        AttackArt.Inject(3, "shots", null);
+        try { tex = AttackArt.Atlas(3, "fx"); cell = AttackArt.ShotCell(3, AttackArt.ShotCellName.BoltA); beam = AttackArt.Beam(3); }
         catch (System.Exception e) { noThrow = false; Debug.Log("[SHOTSKIN] " + e.Message); }
-        Check("a missing atlas is null for the file, the cell and the beam skin, never an exception", noThrow && tex == null && cell == null && beam == null && !AttackArt.Has(3, "shots"));
+        Check("a missing atlas is null for the file, the cell and the beam skin, never an exception", noThrow && tex == null && cell == null && beam == null && !AttackArt.Has(3, "shots") && !AttackArt.Has(3, "fx"));
+        AttackArt.Clear();
         Check("the paths follow the art list: Attacks/Frost/frost_attack_shots", AttackArt.PathOf(1, "shots") == "Attacks/Frost/frost_attack_shots" &&
               AttackArt.PathOf(2, "beam") == "Attacks/Verdant/verdant_attack_beam");
         AttackArt.Inject(2, "shots", Atlas(new Color(1f, .31f, .85f), Color.white));
