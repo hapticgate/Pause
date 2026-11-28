@@ -18,12 +18,10 @@ using UnityEngine;
 // stream SWELLS on the bar line (`swell` more shots; on every beat of a drop / peak), TURNS bar by bar (`barTurn`) and may
 // reverse its spin each bar (`barFlip`). With no song the same shapes are counted on the nominal half-second beat.
 //
-// DEPTH (drawing only): each shot carries a depth phase (its place round the ring, its strand of the helix, its arm), so the
-// renderer (BossShotDepth) can swing it toward and away from the camera; the path and the hitbox never leave the plane.
+// (The formations that turn in space -- rings, globes, funnels, knots, cubes -- are BossFormations3D.)
 public sealed partial class BossPatternRunner
 {
     public const float GoldenDeg = 137.50776f;
-    float depthPhase;
 
     int Swell(PatternStream s) => downbeat || hot ? s.swell : 0;
     // a heading that keeps turning bar after bar (rotating shapes) ...
@@ -57,7 +55,6 @@ public sealed partial class BossPatternRunner
                     float n = j < c0 ? k * c0 + j : k * c0 + (j - c0) + .5f;
                     float h = s.baseDeg + BarSpin(s) + n * GoldenDeg;
                     if (Mathf.Sin(h * Mathf.Deg2Rad) > -.15f) continue;
-                    depthPhase = n * 2.3999632f;
                     FireM(i, from, Heading(h) * s.speed, default);
                 }
                 break;
@@ -76,7 +73,6 @@ public sealed partial class BossPatternRunner
                         kind = MotionKind.Epi, amp = s.amp * lane, hz = s.hz, a = (a & 1) == 0 ? 1f : -1f,
                         phase = s.phaseDeg * Mathf.Deg2Rad + a * Mathf.PI,
                     };
-                    depthPhase = a * Mathf.PI;
                     FireM(i, from, Heading(h) * s.speed, m);
                 }
                 break;
@@ -98,7 +94,6 @@ public sealed partial class BossPatternRunner
                     for (int j = 0; j < c; j++)
                     {
                         var m = LissaMotion(s, k, j, c, lane);
-                        depthPhase = m.phase;
                         FireRaw(i, from, Heading(Wrap(hh + LissaOff(s, j, c))) * s.speed, m);
                     }
                     break;
@@ -119,7 +114,6 @@ public sealed partial class BossPatternRunner
                     if (Mathf.Abs(Mathf.DeltaAngle(h, g)) < s.gap * .5f) continue;
                     var v = Heading(h) * s.speed;
                     v.y *= Mathf.Clamp(s.squash, .4f, 1f);
-                    depthPhase = h * Mathf.Deg2Rad;
                     FireM(i, from, v, m);
                 }
                 break;
@@ -140,7 +134,6 @@ public sealed partial class BossPatternRunner
                             kind = MotionKind.Fork, delay = s.turnSeconds, sec = leaves == 4 ? s.turnSeconds : 0f,
                             a = ((l & 1) == 0 ? .5f : -.5f) * s.turnDeg, b = leaves == 4 ? ((l & 2) == 0 ? .25f : -.25f) * s.turnDeg : 0f,
                         };
-                        depthPhase = l * 1.5707963f;
                         FireM(i, from, Heading(h0 + off) * s.speed, m);
                     }
                 }
@@ -160,7 +153,6 @@ public sealed partial class BossPatternRunner
                         // (the swell widens the claw at the authored pitch between its talons)
                         float splay = s.angle + (c0 == 1 ? s.spread * j : s.spread * j / (c0 - 1));
                         var m = new PMotion { kind = MotionKind.Curve, a = -side * s.turnDeg, sec = s.turnSeconds, b = s.gain, delay = s.holdSeconds };
-                        depthPhase = j * .7f + (side > 0 ? Mathf.PI : 0f);
                         FireM(i, from, Heading(h0 + side * splay) * s.speed, m);
                     }
                 }
@@ -182,7 +174,6 @@ public sealed partial class BossPatternRunner
                     {
                         float h = s.baseDeg + sgn * (th + a * s.armDeg);
                         if (Mathf.Sin(h * Mathf.Deg2Rad) > -.15f) continue;
-                        depthPhase = set * Mathf.PI + a * 1.5707963f;
                         FireM(i, from, Heading(h) * s.speed, s.amp > 0f ? Sway(s, s.phaseDeg + set * 180f) : default);
                     }
                 }
@@ -194,7 +185,6 @@ public sealed partial class BossPatternRunner
                     for (int j = 0; j < rung; j++)
                     {
                         float off = rung == 1 ? 0f : -s.spread * .5f + s.spread * j / (rung - 1);
-                        depthPhase = 1.5707963f;
                         FireM(i, from, Heading(s.baseDeg + off) * (s.speed * .85f), default);
                     }
                 }

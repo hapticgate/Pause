@@ -40,6 +40,12 @@ public enum StreamKind
     Fork,      // a fan of `count` whose every shot forks in two after turnSeconds (turnDeg apart) and, with burst 4, in two again
     Hook,      // mirror-symmetric claws: `count` shots a side splayed `angle` degrees outward that hook back inward (turnDeg deg/s for turnSeconds) after holdSeconds
     Helix,     // two counter-rotating arm sets (`count` arms each, spin deg/s), mirror images of each other: a double helix / corkscrew
+    // ---- the 3D formations (BossFormations3D): rigid bodies of bullets turning in space, PROJECTED onto the play plane ----
+    Ring3D,    // a tilted ring of `count` turning about its axis as it comes down and widens: a hoop / torus seen in perspective
+    Globe,     // a Fibonacci sphere of `count` turning about a leaning axis as it comes down and swells: a wireframe globe
+    Vortex,    // a stream wound on a widening cone (rotStep degrees a shot): a corkscrew / funnel opening toward the player
+    Knot,      // a stream riding a trefoil knot that turns in space, projected down
+    Cube,      // the corners and edge points of a cube tumbling about two axes as it comes down and grows
 }
 
 // One shot's extras on top of its position and velocity (BossProjectile.Launch).
@@ -50,9 +56,6 @@ public struct PShot
     public BossRailMode rail;
     public int bounces;
     public PMotion motion;               // the signature library's parametric motion (PatternMotion); None for every older shot
-    // DEPTH (drawing only, BossShotDepth): the shot's height above the play plane swings depth * sin(depthHz t + depthPhase), so a
-    // ring reads as tilted and a spiral as a corkscrew. The hitbox and the path stay on the 2D plane.
-    public float depth, depthHz, depthPhase;
     public bool bouncy;                  // a RICOCHET shot (BossBounce): picked to bounce off the rails, wears the ricochet cue
     public float homeDeg, homeSeconds;   // seeds: turn rate and how long it homes
     public float fuse;                   // > 0: it ends (or bursts) after this long
@@ -110,7 +113,11 @@ public sealed class PatternStream
     public int swell;                   // extra shots a volley on a DOWNBEAT (and on every beat of a drop / peak): the density swells with the bar
     public float barTurn;               // degrees the stream's heading / gap turns each BAR (it alternates sides bar by bar when barFlip)
     public bool barFlip;                // the spin reverses every bar
-    public float depth, depthHz = .8f;  // drawing only: how far the shots swing toward / away from the camera (PShot.depth)
+    // the 3D formations (BossFormations3D): bullets ride a rigid body turning in space, projected onto the play plane
+    public float grow;                  // the formation's radius grows this many u a second (it starts small and far, and swells)
+    public float tilt = 55f;            // degrees the formation's spin axis leans toward the camera (0: seen edge-on, 90: face-on)
+    public float tiltRate;              // degrees a second the lean itself turns (a tumbling cube)
+    public float persp = 7f;            // the camera's distance in u (the near side is drawn larger and wider); 0 = no perspective
 
     public float End => start + duration;
 }

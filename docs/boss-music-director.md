@@ -105,45 +105,45 @@ scripts/unity-batch.sh -executeMethod AllTests.RunSuites \
 
 The old `BossLadder.Measure` describes the fallback timer rotation, not this director. Passing these simulations proves timing and bounded population in the measured scenarios, not human dodgeability or perfect musical interpretation. Listening and gameplay review should refine section labels, trajectories, and density.
 
-## Signature trig patterns (`BossSignatureTables`, `BossTrigPatterns`, `BossShotDepth`)
+## Signature trig patterns (`BossSignatureTables`, `BossTrigPatterns`, `BossFormations3D`)
 
 Five bullet-hell patterns a boss, on top of the waves and the specials: two from the first bar, two more at phase 2, the last at phase 3. `BossSpecials` lands the first one `OpenerBars` (3) bars into the fight and the rest half a cadence after its own specials; the waves stop `SignatureHoldBeats` (4) beats before one lands and no wave still in the air at the landing is fired. Every stream leaves a muzzle, flies a `PatternMotion` the test sim flies too, and is dropped before it is fired if it would cross the guaranteed lane (`BossPatternRunner.Fits`): `BossSignatureTest` measures the free run, the live cap (`BossSignatureTuning.MaxLive`), the pool and the maths of every one.
 
 | Boss | Pattern (phase) | Stream | Maths |
 |---|---|---|---|
 | Void Archon | twin helix (1) | Helix from PodL/PodR | two strands at +-38 sin(2 pi t / 2) deg about straight down, one per pod arm: a double helix; a 3-shot rung on each bar line |
-| Void Archon | pulsar bloom (1) | Rose from Core | rose curve: speed = v (.38 + .62 |cos(3 theta)|), turned 18 deg a burst |
+| Void Archon | armillary rings (1) | Ring3D from Core | hoops of 14 turning 80 deg/s about an axis leaned 58 deg, alternately leaned the other way (a gyroscope), widening .32 u/s as they come: the far side crawls, the near side sweeps |
 | Void Archon | orbital spirograph (2) | Spiro from Core | 3 arms turning 55 deg/s, every shot on an epicycle .45 u at .9 Hz (a trochoid); the spin reverses each bar |
-| Void Archon | lissajous gate (2) | Lissa from PodL/PodR | x = .7 sin(wt + phi), y = .35 sin(2 wt): figure-8 ribbons from alternating pods, phi + 24 deg a shot |
+| Void Archon | void cube (2) | Cube from Chin | a cube of 20 (corners + edge middles) tumbling on two axes (70 and 45 deg/s), growing as it comes down |
 | Void Archon | twin eight (3) | Orbit from PodL/PodR | 6 shots circle each pod on a figure-8 for 1.3 s, then fly out |
 | Hoarfrost Leviathan | glacier breath (1) | Pulse from Jaw | a gapped ring out of the maw whose radius is v t + .55 sin(wt): it breathes; squashed .72 so it reads as a tilted ring |
-| Hoarfrost Leviathan | glacier halo (1) | Halo from Crown | rings of 30 with a 60 deg gap sweeping +-40 deg |
+| Hoarfrost Leviathan | snow globe (1) | Globe from Crown | a Fibonacci sphere of 20 turning 60 deg/s about an axis leaned 25 deg, swelling .34 u/s: a wireframe globe whose meridians cross |
 | Hoarfrost Leviathan | frost fracture (2) | Fork from Jaw | 3 shards that crack in two (+-22 deg) at .55 s and again (+-11 deg) at 1.1 s: a binary ice fracture |
 | Hoarfrost Leviathan | blizzard vortex (2) | Tornado from Crown | 3 arms spinning 70 deg/s, each shot curving 38 deg/s for 1.6 s |
 | Hoarfrost Leviathan | icicle maw (3) | AccelFan + Hook from Jaw + EyeL/EyeR | an aimed fan that starts slow and speeds up x3.2, inside two claws that hook inward |
 | Bloom Queen | sunflower spores (1) | Phyllo from Bulb | golden-angle spiral: shot n leaves at n * 137.508 deg -- a sunflower head; 3 more seeds on each bar line |
-| Bloom Queen | vine weave (1) | Sine from Stinger | a stream weaving .8 sin(pi t) about its line |
+| Bloom Queen | vine knot (1) | Knot from Stinger | a stream riding a trefoil knot (sin u + 2 sin 2u, cos u - 2 cos 2u, -sin 3u) that turns 40 deg/s in space, projected down |
 | Bloom Queen | thorn briar (2) | Fork from Stinger | 2 thorns that branch +-30 deg at .5 s and +-15 deg at 1 s: a growing briar |
 | Bloom Queen | bloom rose (2) | Rose from Bulb | rose curve with 5 petals: speed = v (.38 + .62 |cos(5 theta)|) |
 | Bloom Queen | acid pincers (3) | Hook from CannonL/CannonR | mirror-symmetric: 3 globs a cannon splayed 25..61 deg outward that curve back in at 62 deg/s |
 | Cinder Drake | wing sweep (1) | Hook from CannonL/CannonR | mirror-symmetric wing beats: 3 flames a wing splayed outward, hooking in at 58 deg/s |
-| Cinder Drake | fire whirl (1) | Tornado from Furnace | 4 arms spinning 60 deg/s, shots curving 42 deg/s and speeding up x1.3 |
+| Cinder Drake | fire tunnel (1) | Vortex from Furnace | two strands wound on a cone that widens .45 u/s, turning 120 deg/s, seen almost down its axis: a corkscrew tunnel opening toward the ship |
 | Cinder Drake | heat wave (2) | WaveWall from Jaw | a wall bobbing .38 sin(wt + 70 deg x): a travelling heat shimmer with a stepping gap |
 | Cinder Drake | cinder wheel (2) | Arms from Furnace | 5 evenly spaced arms at 46 deg/s that wind back the way they came at 2.2 s |
 | Cinder Drake | ember ram (3) | AccelFan + Hook from Furnace + CannonL/CannonR | slag slugs that start slow and ram x3.5, under the wings' hooks |
-| Iron Kraken | tidal swell (1) | WaveWall from Beak | a wall bobbing in a travelling sine with a stepping gap |
+| Iron Kraken | whirlpool torus (1) | Ring3D from Beak | hoops of 14 turning 95 deg/s, leaned 64 deg, one behind the other and widening .36 u/s: a torus / whirlpool wall coming at the camera |
 | Iron Kraken | ebb and flow (1) | Pulse from Beak | rings that surge out, are pulled back and surge again: r = v t + .7 sin(wt) |
 | Iron Kraken | riptide braid (2) | Braid from LeftA/RightA | two anti-phase sine streams (+-.85 u) braided, from alternating arms |
 | Iron Kraken | tentacle lash (2) | Lissa from LeftB/RightB | Lissajous 1:2 ribbons thrashing from alternating tentacles, the lash swinging side to side bar by bar |
 | Iron Kraken | maelstrom (3) | Spiro from Beak | 4 arms at 62 deg/s, shots looping on a .5 u epicycle at 1 Hz; reverses each bar |
 | Tempest Engine | forked lightning (1) | Fork from CoilL/CoilR | bolts from alternating coils that fork +-25 deg at .42 s and +-12.5 deg at .84 s |
-| Tempest Engine | cyclone (1) | Tornado from Core | 4 arms at 85 deg/s, shots curving 45 deg/s |
+| Tempest Engine | plasma globe (1) | Globe from Core | Fibonacci spheres of 26 turning 85 deg/s (the other way each bar) about a leaned axis, swelling .3 u/s out of the eye |
 | Tempest Engine | tesla lissajous (2) | Lissa from Rods | Lissajous 2:3 arcs off the rods: x = .6 sin(wt + phi), y = .36 sin(1.5 wt) |
 | Tempest Engine | storm eye (2) | Halo from Core | rings of 34 with a 52 deg gap sweeping +-45 deg |
 | Tempest Engine | ball lightning (3) | Phyllo from Core | a dense golden-angle spiral out of the eye, 3 more on each bar line |
 | Dune-Eater | sand serpent (1) | Sine from Maw | a stream slithering .85 sin(wt), swept 8 deg/s |
 | Dune-Eater | scarab pincers (1) | Hook from Maw | two mirrored claws of 3 scarabs splayed 30..64 deg that snap shut at 66 deg/s |
-| Dune-Eater | dust devil (2) | Tornado from Maw | 5 arms at 75 deg/s, shots curving 50 deg/s |
+| Dune-Eater | sand funnel (2) | Vortex from Maw | three strands on a cone widening .5 u/s, turning 140 deg/s: a dust funnel that opens toward the ship |
 | Dune-Eater | sirocco spiral (2) | Phyllo from Lens | golden-angle sand spray off the sail lens, turned 30 deg a bar |
 | Dune-Eater | dune surge (3) | WaveWall from Boom | dune walls bobbing in a travelling sine with a stepping gap |
 
@@ -151,4 +151,4 @@ Five bullet-hell patterns a boss, on top of the waves and the specials: two from
 
 **No wind-up.** The entrance is `BossConfig.IntroSeconds` = 2 s (`MaxWindUpSeconds`), the first wave leaves on the first beat after it, a signature pattern's telegraph is `BossSignatureTables.Tell` (.7 s: the lane it leaves free and the muzzle winding up).
 
-**The 3D feel (drawing only).** Every pattern shot has a height above the play plane that only its drawing reads (`BossShotDepth`): it rises out of the boss and lands on the plane within a second, a pattern may swing its shots toward and away from the camera (`depth`, phased by the shot's place round its ring or strand of its helix, so a ring reads as tilted and a spiral as a corkscrew), bombs and thrown mines fly a lob. The height shows as perspective scale, a soft ground shadow and a slight dimming on the far side. Position, path and hit circle never change (the collider's local radius is divided by the same scale). Optional `Resources/Bosses/<Key>_spinshots.png` (8 rotation frames x rows of 128 px) replaces the 2-frame attack-shot rows with lit, turning 3D sprites once the art is approved.
+**The 3D formations (flat bullets, 3D patterns).** The bullets are flat 2D sprites. `Ring3D`, `Globe`, `Vortex`, `Knot` and `Cube` are rigid bodies of bullets turning in space: each shot is a point of the body, spun about the body's axis, that axis leaned toward the camera, the body's radius growing as it comes, the lot projected onto the play plane with a bounded perspective (`PatternMotion.Project`), while the body's centre flies the shot's straight velocity. The projected position is the shot: its path, its hit circle (the style's world radius, unchanged), what the fairness tests measure. A formation is steered past the guaranteed lane as one body (`Course3D`: the first course on which every point clears the lane), so no ring gets a bite taken out of it; anything still in the way is dropped shot by shot as ever. The drawing only follows the projection (`BossShotDepth`): a shot on the near side is drawn up to 1.3x and in front, the far side at its authored size and a touch darker; never smaller than authored, no shadow, no shading.

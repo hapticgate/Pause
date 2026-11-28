@@ -197,6 +197,8 @@ public sealed class PatternSim : IMusicPatternHost
             {
                 float edge = railEdge - s.r;
                 int side = p.x > edge && s.v.x > 0f ? 1 : p.x < -edge && s.v.x < 0f ? -1 : 0;
+                // (a 3D formation's shot: its projected position meets the rail, whatever its body's centre is doing)
+                if (side == 0 && PatternMotion.Is3D(s.mo.kind) && Mathf.Abs(p.x) > edge) { s.alive = false; live--; continue; }
                 if (side != 0)
                 {
                     if (s.bounces > 0)

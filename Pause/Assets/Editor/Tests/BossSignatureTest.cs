@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE BOSS SIGNATURE BULLET PATTERNS (BossSignatureTables, ShotMotion, BossSignatureTuning, BossTrigPatterns): five patterns a boss,
+// THE BOSS SIGNATURE BULLET PATTERNS (BossSignatureTables, ShotMotion, BossSignatureTuning, BossTrigPatterns, BossFormations3D): five patterns a boss,
 // IN ADDITION to its own rotation.
 //
 //   1  assignment  every boss has 5 signature patterns (two from phase 1, two more at phase 2, the last at phase 3), built from the
@@ -17,7 +17,8 @@ using UnityEngine;
 //                  lands OpenerBars bars into the fight
 //   8  trig        the new motions are the maths they say (surge, epicycle, Lissajous, fork); the golden angle; mirror symmetry
 //   9  beat        with a beat clock the volleys land on the grid, swell on the bar line and turn bar by bar
-//   10 depth       the 3D feel is drawing only: the hit circle keeps its world radius at every height, the shadow is no hitbox
+//   10 depth       the 3D formations: a shot IS its projected position (path, hit circle); the flat sprite is only drawn larger and
+//                  in front on the near side, never smaller than authored; no shadow, no shading; other shots are untouched
 public static class BossSignatureTest
 {
     static int fails;
@@ -34,7 +35,7 @@ public static class BossSignatureTest
     static readonly (int w, int h)[] Screens = { (1080, 1920), (1080, 2520), (2400, 1080) };
 
     static bool IsNew(StreamKind k) => BossPatternRunner.IsSignature(k);
-    const int Kinds = 16;   // 9 signature + 7 trig stream kinds
+    const int Kinds = 21;   // 9 signature + 7 trig + 5 3D-formation stream kinds
 
     public static int Execute()
     {
@@ -520,49 +521,95 @@ public static class BossSignatureTest
 
     static void Depth()
     {
+        // the projection: a hoop leaned 60 deg, seen from 7 u -- its near side wider and nearer the camera than its far side
+        var near = PatternMotion.Project(new Vector3(0f, 0f, 1f), 1f, 0f, 60f, 7f, out float zNear);
+        var far = PatternMotion.Project(new Vector3(0f, 0f, -1f), 1f, 0f, 60f, 7f, out float zFar);
+        var side = PatternMotion.Project(new Vector3(1f, 0f, 0f), 1f, 0f, 60f, 7f, out float zSide);
+        Check("projection: a leaned hoop's near point is drawn " + near.magnitude.ToString("F2") + " u from its centre (depth " + zNear.ToString("F2") + "), its far point " + far.magnitude.ToString("F2") + " u (depth " + zFar.ToString("F2") + "), its side point 1 u across (depth 0): perspective, bounded",
+              near.y < 0f && far.y > 0f && near.magnitude > far.magnitude * 1.1f && zNear > .4f && zFar < -.4f && Mathf.Abs(zSide) < 1e-4f && Mathf.Abs(side.x - 1f) < 1e-4f
+              && near.magnitude <= PatternMotion.MaxNear + 1e-4f && far.magnitude >= PatternMotion.MinFar * Mathf.Sin(60f * Mathf.Deg2Rad) - 1e-4f);
+        // without perspective a turning hoop's point stays on its ellipse (R across, R sin(lean) high)
+        var hoop = new PMotion { kind = MotionKind.Spin3D, p0 = new Vector3(1f, 0f, 0f), amp = .8f, spin = 120f, tilt = 30f };
+        var hp = Vector2.zero; var hv = new Vector2(0f, -2f);
+        float worstEllipse = 0f, zMin = 9f, zMax = -9f;
+        for (float t = .01f; t < 4f; t += .01f)
+        {
+            hp += hv * .01f; PatternMotion.Apply(ref hoop, ref hp, ref hv, t, .01f);
+            if (t <= PatternMotion.RampSeconds) continue;
+            float ox = hp.x / .8f, oy = (hp.y + 2f * t) / (.8f * Mathf.Sin(30f * Mathf.Deg2Rad));
+            worstEllipse = Mathf.Max(worstEllipse, Mathf.Abs(ox * ox + oy * oy - 1f));
+            zMin = Mathf.Min(zMin, hoop.z); zMax = Mathf.Max(zMax, hoop.z);
+        }
+        Check("hoop: a point of a turning, leaned hoop rides its ellipse round the falling centre (off by " + worstEllipse.ToString("F4") + "), its depth swinging " + zMin.ToString("F2") + ".." + zMax.ToString("F2"),
+              worstEllipse < 2e-3f && zMin < -.7f && zMax > .7f && Mathf.Abs(hv.y + 2f) < 1e-5f);
+        // the trefoil closes: a lap later the shot is back at the same place on its knot
+        var knot = new PMotion { kind = MotionKind.Knot3D, amp = .6f, hz = .5f, tilt = 20f, persp = 6f };
+        var kp = Vector2.zero; var kv = new Vector2(0f, -2f);
+        Vector2 at1 = Vector2.zero, at3 = Vector2.zero; float reach = 0f;
+        for (int f = 1; f <= 300; f++)
+        {
+            float t = f * .01f;
+            kp += kv * .01f; PatternMotion.Apply(ref knot, ref kp, ref kv, t, .01f);
+            var off = kp + new Vector2(0f, 2f * t);
+            reach = Mathf.Max(reach, off.magnitude);
+            if (f == 100) at1 = off;
+            if (f == 300) at3 = off;
+        }
+        Check("knot: the trefoil is a closed curve (a lap later the shot is " + (at1 - at3).magnitude.ToString("F4") + " u from where it was), never further than its radius x the near limit (" + reach.ToString("F2") + " u)",
+              (at1 - at3).magnitude < 2e-3f && reach > .3f && reach <= .6f * PatternMotion.MaxNear + 1e-3f);
+
         var boss = BossCatalog.ForWorld(1);
         var pool = new BossProjectilePool(8, 2);
         bool was = BossShotDepth.Enabled;
         try
         {
             BossShotDepth.Enabled = true;
-            var ps = new PShot { style = BossShotStyle.Shard, rail = BossRailMode.Pass, depth = .9f, depthHz = .8f };
+            var ps = new PShot { style = BossShotStyle.Shard, rail = BossRailMode.Pass,
+                                 motion = new PMotion { kind = MotionKind.Spin3D, p0 = new Vector3(1f, 0f, 0f), amp = .8f, spin = 150f, tilt = 20f, persp = 7f } };
             var s = pool.FireShot(boss, new Vector3(0f, 3f, 0f), new Vector2(0f, -2f), ref ps, false);
             var col = s.Hitbox.GetComponent<CircleCollider2D>();
+            var art = s.GetComponent<SpriteRenderer>();
             float size = BossConfig.ShotWorldSizeFor(boss, BossShotStyle.Shard);
             bool launchFlat = Mathf.Abs(s.transform.lossyScale.x - size) < 1e-5f;
-            float worstHit = 0f, minScale = 9f, maxScale = 0f, maxOff = 0f, minOff = 9f, pathErr = 0f; bool shadowOk = s.Shadow != null && s.Shadow.enabled;
-            float sAlpha = 0f;
+            float worstHit = 0f, minScale = 9f, maxScale = 0f, pathErr = 0f, orderErr = 0f, dimmest = 1f;
+            bool follows = true;
+            int children = s.transform.childCount;
             for (int f = 1; f <= 150; f++)
             {
                 pool.Step(1f / 60f);
                 if (!s.Active) break;
-                float scale = s.transform.lossyScale.x;
-                worstHit = Mathf.Max(worstHit, Mathf.Abs(col.radius * scale - BossConfig.ShardHitRadius));
-                minScale = Mathf.Min(minScale, scale / size); maxScale = Mathf.Max(maxScale, scale / size);
-                var off = (Vector2)(s.Shadow.transform.position - s.transform.position);
-                maxOff = Mathf.Max(maxOff, off.magnitude); minOff = Mathf.Min(minOff, off.magnitude);
-                sAlpha = Mathf.Max(sAlpha, s.Shadow.color.a);
-                shadowOk &= s.Shadow.sortingOrder < HostileGlow.SortBehindShots && s.Shadow.GetComponent<Collider2D>() == null && off.y < 0f;
-                pathErr = Mathf.Max(pathErr, Mathf.Abs(s.transform.position.x) + Mathf.Abs(s.transform.position.y - (3f - 2f * f / 60f)));
+                float t = f / 60f, scale = s.transform.lossyScale.x / size;
+                worstHit = Mathf.Max(worstHit, Mathf.Abs(col.radius * s.transform.lossyScale.x - BossConfig.ShardHitRadius));
+                minScale = Mathf.Min(minScale, scale); maxScale = Mathf.Max(maxScale, scale);
+                follows &= Mathf.Abs(scale - BossShotDepth.Scale(s.Depth)) < 1e-4f;
+                orderErr = Mathf.Max(orderErr, Mathf.Abs(s.transform.position.z - BossShotDepth.ZOffset(s.Depth)));
+                dimmest = Mathf.Min(dimmest, art.color.r);
+                follows &= art.color.a == 1f;
+                if (t > PatternMotion.RampSeconds + .02f)
+                {
+                    var want = new Vector2(0f, 3f - 2f * t) + PatternMotion.Project(new Vector3(1f, 0f, 0f), .8f, 150f * t, 20f, 7f, out _);
+                    pathErr = Mathf.Max(pathErr, ((Vector2)s.transform.position - want).magnitude);
+                }
             }
-            Check("depth: a pattern shot leaves at its authored size, then is drawn x" + minScale.ToString("F2") + ".." + maxScale.ToString("F2") + " (perspective), on its flat 2D path (off by " + pathErr.ToString("F4") + " u)",
-                  launchFlat && s.Deep && minScale >= BossShotDepth.MinScale - 1e-4f && maxScale <= BossShotDepth.MaxScale + 1e-4f && maxScale > 1.1f && minScale < .99f && pathErr < 1e-3f);
-            Check("depth: the hit circle keeps its world radius at every height (worst error " + worstHit.ToString("E1") + " u)", worstHit < 1e-5f && Mathf.Abs(s.Radius - BossConfig.ShardHitRadius) < 1e-6f);
-            Check("depth: the shadow is a dark soft blob under and beside the shot (" + minOff.ToString("F2") + ".." + maxOff.ToString("F2") + " u away, alpha <= " + sAlpha.ToString("F2") + "), behind every shot, with no collider",
-                  shadowOk && maxOff > .15f && maxOff < 1f && sAlpha <= BossShotDepth.ShadowAlpha + 1e-4f && sAlpha < .5f);
-            // a legacy volley stays flat, and the switch turns the feel off
-            var flat = pool.Fire(boss, BossShotStyle.Bolt, new Vector3(1f, 3f, 0f), Vector2.down);
-            pool.Step(.2f);
+            Check("depth: a 3D formation's shot IS its projected position (off by " + pathErr.ToString("F4") + " u), its hit circle the style's world radius at every depth (worst error " + worstHit.ToString("E1") + " u)",
+                  s.Deep && pathErr < 2e-3f && worstHit < 1e-5f && Mathf.Abs(s.Radius - BossConfig.ShardHitRadius) < 1e-6f);
+            Check("depth: the flat sprite leaves at its authored size and is drawn x" + minScale.ToString("F2") + ".." + maxScale.ToString("F2") + " after (never under 1: the hit circle is never larger than the art shows; never over " + BossShotDepth.NearScale + "), following its depth",
+                  launchFlat && follows && minScale >= 1f - 1e-4f && minScale < 1.04f && maxScale > 1.2f && maxScale <= BossShotDepth.NearScale + 1e-4f);
+            Check("depth: the near side is drawn in front (z off by " + orderErr.ToString("E1") + "), the far side a touch darker (" + dimmest.ToString("F2") + ") and never transparent",
+                  orderErr < 1e-5f && dimmest < .9f && dimmest >= 1f - BossShotDepth.FarDim - 1e-4f);
+            // every other shot is untouched; and the switch turns it off
+            var ps2 = new PShot { style = BossShotStyle.Bolt, rail = BossRailMode.Pass, motion = new PMotion { kind = MotionKind.Sway, amp = .5f, hz = .5f } };
+            var weave = pool.FireShot(boss, new Vector3(-1f, 3f, 0f), new Vector2(0f, -2f), ref ps2, false);
+            var legacy = pool.Fire(boss, BossShotStyle.Bolt, new Vector3(1f, 3f, 0f), Vector2.down);
+            pool.Step(.3f);
             BossShotDepth.Enabled = false;
-            var ps2 = new PShot { style = BossShotStyle.Bolt, rail = BossRailMode.Pass };
-            var plain = pool.FireShot(boss, new Vector3(-1f, 3f, 0f), new Vector2(0f, -2f), ref ps2, false);
-            pool.Step(.2f);
+            var off3 = pool.FireShot(boss, new Vector3(0f, 2f, 0f), new Vector2(0f, -2f), ref ps, false);
+            pool.Step(.3f); pool.Step(.3f);
             float bolt = BossConfig.ShotWorldSizeFor(boss, BossShotStyle.Bolt);
-            Check("depth: a legacy volley shot is drawn flat (no shadow), and BossShotDepth.Enabled = false turns it off for pattern shots too",
-                  !flat.Deep && !flat.Shadow.enabled && Mathf.Abs(flat.transform.lossyScale.x - bolt) < 1e-5f && !plain.Deep && !plain.Shadow.enabled && Mathf.Abs(plain.transform.lossyScale.x - bolt) < 1e-5f);
-            Check("depth: rise and land -- height 0 at the muzzle, " + BossShotDepth.Launch01(BossShotDepth.RiseSeconds).ToString("F2") + " at its top, 0 again " + (BossShotDepth.RiseSeconds + BossShotDepth.LandSeconds) + " s on, well before the ship's rows",
-                  BossShotDepth.Launch01(0f) == 0f && BossShotDepth.Launch01(BossShotDepth.RiseSeconds) > .95f && BossShotDepth.Launch01(BossShotDepth.RiseSeconds + BossShotDepth.LandSeconds) < 1e-4f && BossShotDepth.RiseSeconds + BossShotDepth.LandSeconds < 1.2f);
+            Check("depth: a shot that is not in a 3D formation (a weave, a legacy volley) is drawn exactly as before (and a formation's shot has no shadow or renderer they lack), and BossShotDepth.Enabled = false flattens the formations too",
+                  !weave.Deep && !legacy.Deep && Mathf.Abs(weave.transform.lossyScale.x - bolt) < 1e-5f && Mathf.Abs(legacy.transform.lossyScale.x - bolt) < 1e-5f
+                  && weave.transform.position.z == 0f && s.transform.childCount == children && children == legacy.transform.childCount
+                  && s.GetComponentsInChildren<SpriteRenderer>(true).Length == legacy.GetComponentsInChildren<SpriteRenderer>(true).Length && !off3.Deep && Mathf.Abs(off3.transform.lossyScale.x - size) < 1e-5f);
         }
         finally { BossShotDepth.Enabled = was; pool.Dispose(); }
     }
