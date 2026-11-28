@@ -579,14 +579,17 @@ public static class EmberBakedTest
             if (saveDir != null) SaveStrip(saveDir, v, m, caps, lit);
         }
         cam.targetTexture = null;
-        bool gradeOk = true; string gradeNote = "";
+        // (BackdropGrade.ShaderName is the shader's Resources path; the shader itself is named "Pause/BackdropGrade", so materials are
+        // matched against the loaded shader object. It must load here: a missing shader would leave every tile ungraded unnoticed.)
+        var gradeShader = WorldArtPreload.Load<Shader>(BackdropGrade.ShaderName);
+        bool gradeOk = gradeShader != null; string gradeNote = gradeShader != null ? "" : "the grade shader " + BackdropGrade.ShaderName + " does not load ";
         var midTile = d.Planner.Tile;
         for (int i = 0; i < midTile.RendererCount; i++)
         {
             var r = midTile.CopyTransform(i).GetComponent<SpriteRenderer>();
             if (r == null) continue;
             var mat = r.sharedMaterial;
-            bool hasGrade = mat != null && mat.shader != null && mat.shader.name == BackdropGrade.ShaderName && mat.HasProperty("_Lift");
+            bool hasGrade = gradeShader != null && mat != null && mat.shader == gradeShader && mat.HasProperty("_Lift");
             bool ok = hasGrade ? Mathf.Abs(mat.GetFloat("_Lift") - lift) < 1e-4f && Mathf.Abs(mat.GetFloat("_Sat") - sat) < 1e-4f
                                : Mathf.Approximately(lift, 1f) && Mathf.Approximately(sat, 1f);
             if (!ok) { gradeOk = false; gradeNote += "mid copy " + i + (hasGrade ? " lift " + mat.GetFloat("_Lift").ToString("F3") : " ungraded") + " "; }
@@ -594,9 +597,9 @@ public static class EmberBakedTest
         foreach (var op in d.Overlays.items)
         {
             var mat = op.sr.sharedMaterial;
-            if (mat != null && mat.shader != null && mat.shader.name == BackdropGrade.ShaderName) { gradeOk = false; gradeNote += "an overlay is graded "; break; }
+            if (mat != null && gradeShader != null && mat.shader == gradeShader) { gradeOk = false; gradeNote += "an overlay is graded "; break; }
         }
-        if (gradeNote.Length == 0) gradeNote = midTile.RendererCount + " tile copies, " + d.Overlays.items.Count + " overlay pieces";
+        if (gradeNote.Length == 0) gradeNote = midTile.RendererCount + " tile copies" + (midTile.GradeMaterial != null ? " at lift " + midTile.GradeMaterial.GetFloat("_Lift").ToString("F3") : " ungraded") + ", " + d.Overlays.items.Count + " overlay pieces ungraded";
         Object.DestroyImmediate(rt); Object.DestroyImmediate(tex); Object.DestroyImmediate(go);
         Object.DestroyImmediate(wb.gameObject);
         Check("v" + v + " capture: every overlay brought into view (" + seen + " of " + want.Count + ") " + miss, miss.Length == 0 && seen == want.Count);
