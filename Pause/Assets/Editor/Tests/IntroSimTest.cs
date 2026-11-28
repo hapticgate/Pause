@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The home intro's pure parts on a fake clock (IntroSim, IntroLayout,
-// IntroLaunch, Haptics): the mock's timings, the tap fast-forward and its cap,
-// the 0.15 s lockout, "never skips", the hand-off's end state, cold start
-// only, and no allocation per frame. The built intro over the real home scene
+// IntroLaunch, Haptics): the N3 mock's timings and order, the sound cues on
+// that timeline (the HapticGate clip once, its hit on the doors, the music at
+// the surge), a tap opening the shut gate (N3) and fast-forwarding after
+// that, the 0.15 s lockout, the hand-off's end state, cold start only, and no
+// allocation per frame. The built intro over the real home scene
 // is HomeIntroTest's.
 public static class IntroSimTest
 {
@@ -85,10 +87,12 @@ public static class IntroSimTest
         public readonly List<string> events = new List<string>();
         public readonly List<float> at = new List<float>();
         public IntroSim sim;
+        public float gateFrom = -1f;
         public Log(IntroSim s)
         {
             sim = s;
             s.Beat = () => Add("beat");
+            s.GateSound = from => { Add("gate"); gateFrom = from; };
             s.DoorsOpened = () => Add("doors");
             s.BarsOn = () => Add("bars");
             s.LetterLit = i => Add("letter" + i);
@@ -102,7 +106,7 @@ public static class IntroSimTest
         public float At(string e) { for (int i = 0; i < events.Count; i++) if (events[i] == e) return at[i]; return -1f; }
     }
 
-    const string NaturalOrder = "beat,beat,doors,bars,letter0,letter1,letter2,letter3,letter4,surge,ready";
+    const string NaturalOrder = "beat,gate,beat,doors,bars,letter0,letter1,letter2,letter3,letter4,surge,ready";
 
     static void NaturalRun()
     {
@@ -121,9 +125,14 @@ public static class IntroSimTest
         while (sim.stage == IntroSim.Stage.Open) sim.Advance(Dt);
         Check("TAP TO START at open + 3.7 s = 5.3 s (" + sim.time.ToString("F3") + ")", sim.stage == IntroSim.Stage.Ready && Near(sim.time, 5.3f, Dt * 1.01f));
         Check("events in order: " + string.Join(",", log.events), string.Join(",", log.events) == NaturalOrder);
-        Check("two heartbeats before the doors (0.13 s, 1.23 s)", Near(log.at[0], .132f, Dt * 1.01f) && Near(log.at[1], 1.232f, Dt * 1.01f));
-        Check("bars at open + 1.45, surge at open + 3.0",
-              Near(log.At("bars"), 1.6f + 1.45f, Dt * 1.01f) && Near(log.At("surge"), 1.6f + 3.0f, Dt * 1.01f) && Near(log.At("letter2"), 1.6f + 2.35f, Dt * 1.01f));
+        Check("two heartbeats before the doors (0.13 s, 1.23 s)", Near(log.at[0], .132f, Dt * 1.01f) && Near(log.at[2], 1.232f, Dt * 1.01f));
+        Check("the HapticGate clip starts once at 0.49 s, from its start, so its latch hit (1.11 s in) lands on the doors at 1.6 s (" + log.At("gate").ToString("F3") + ", from " + log.gateFrom.ToString("F4") + ")",
+              log.Count("gate") == 1 && Near(log.At("gate"), .49f, Dt * 1.01f) && log.gateFrom >= 0f && log.gateFrom < Dt * 1.01f &&
+              Near(log.At("gate") - log.gateFrom + IntroSim.GateHit, log.At("doors"), Dt * 1.01f) && IntroSim.GateHit == GateAudio.OpenImpactSeconds);
+        bool timeline = Near(log.At("doors"), 1.6f, .05f) && Near(log.At("bars"), 1.6f + 1.45f, .05f) && Near(log.At("surge"), 1.6f + 3.0f, .05f) && Near(log.At("ready"), 1.6f + 3.7f, .05f);
+        float[] letterAt = { 2.0f, 2.2f, 2.35f, 2.55f, 2.7f };
+        for (int i = 0; i < IntroSim.Letters; i++) timeline &= Near(log.At("letter" + i), 1.6f + letterAt[i], .05f);
+        Check("the N3 timeline within 50 ms: doors 1.6, bars open + 1.45, P A U S E open + 2.0 / 2.2 / 2.35 / 2.55 / 2.7, surge (music) open + 3.0, TAP TO START open + 3.7", timeline);
         Check("at TAP TO START the doors, wordmark and seams are gone and the whole sign is lit",
               sim.DoorsGone && sim.WordAlpha == 0f && sim.SeamAlpha(0) == 0f && sim.SeamAlpha(1) == 0f &&
               sim.BarsAlpha == 1f && sim.LetterAlpha(4) == 1f && sim.SignBrightness == 1f && sim.UnlitAlpha == 0f && sim.WorldScale == 1f);
@@ -148,18 +157,28 @@ public static class IntroSimTest
         var sim = new IntroSim();
         var log = new Log(sim);
         sim.Advance(.1f);
-        Check("a tap in the first 0.15 s is ignored", !sim.Tap() && sim.Speed == 1f && sim.tapsTaken == 0);
+        Check("a tap in the first 0.15 s is ignored", !sim.Tap() && sim.Speed == 1f && sim.tapsTaken == 0 && sim.stage == IntroSim.Stage.Closed);
         sim.Advance(.1f);
-        Check("the first tap raises the speed to 2.5x", sim.Tap() && sim.Speed == 2.5f && sim.stage == IntroSim.Stage.Closed);
-        Check("the second to 4x", sim.Tap() && sim.Speed == 4f);
-        Check("further taps stay at 4x (capped)", sim.Tap() && sim.Speed == 4f && sim.Tap() && sim.Speed == 4f);
-        Check("a tap never opens the doors or skips ahead", sim.stage == IntroSim.Stage.Closed && Near(sim.time, .2f, .001f));
+        Check("a tap on the shut gate opens it at once (N3), at normal speed",
+              sim.Tap() && sim.stage == IntroSim.Stage.Open && sim.time == IntroSim.OpenAt && sim.Speed == 1f && log.Count("doors") == 1);
+        Check("... the HapticGate clip starts right on its latch hit, before the doors' event, once",
+              string.Join(",", log.events) == "beat,gate,doors" && log.gateFrom == IntroSim.GateHit && sim.GateSoundStarted);
+        Check("taps on the open gate raise the speed to 2.5x, then 4x, capped", sim.Tap() && sim.Speed == 2.5f && sim.Tap() && sim.Speed == 4f && sim.Tap() && sim.Speed == 4f);
         float real = sim.real;
         while (sim.stage != IntroSim.Stage.Ready && sim.real < 20f) { sim.Advance(Dt); real = sim.real; }
-        Check("fast-forwarded, every beat of the intro still plays, in order (" + string.Join(",", log.events) + ")",
-              string.Join(",", log.events) == NaturalOrder);
-        Check("... it only takes less time: " + real.ToString("F2") + " s instead of 5.3 s", Near(real, .2f + (5.3f - .2f) / 4f, .03f));
+        Check("fast-forwarded, the rest still plays once each, in order (" + string.Join(",", log.events) + ")",
+              string.Join(",", log.events) == "beat,gate,doors,bars,letter0,letter1,letter2,letter3,letter4,surge,ready");
+        Check("... it only takes less time: " + real.ToString("F2") + " s instead of 5.3 s", Near(real, .2f + 3.7f / 4f, .03f));
         Check("TAP TO START is back at normal speed", sim.Speed == 1f && sim.stage == IntroSim.Stage.Ready);
+
+        // the tap after the clip has begun: no second clip (the view moves the one playing to the hit)
+        sim = new IntroSim();
+        log = new Log(sim);
+        while (sim.time < 1.0f) sim.Advance(Dt);
+        Check("a tap at 1.0 s opens the doors; the clip that began at 0.49 s is not started again",
+              sim.Tap() && sim.stage == IntroSim.Stage.Open && log.Count("gate") == 1 && log.Count("doors") == 1 && log.Count("beat") == 1);
+        while (sim.stage != IntroSim.Stage.Ready) sim.Advance(Dt);
+        Check("... and every later event fires once", log.Count("surge") == 1 && log.Count("letter4") == 1 && log.Count("gate") == 1 && log.Count("doors") == 1);
 
         // a tap in the middle of the ignition
         sim = new IntroSim();
@@ -175,7 +194,7 @@ public static class IntroSimTest
         sim = new IntroSim();
         log = new Log(sim);
         sim.Advance(30f);
-        Check("one enormous step still fires everything once", string.Join(",", log.events) == NaturalOrder && sim.stage == IntroSim.Stage.Ready);
+        Check("one enormous step still fires everything once, in order", string.Join(",", log.events) == NaturalOrder && sim.stage == IntroSim.Stage.Ready && log.gateFrom == IntroSim.GateHit);
     }
 
     static void HandOff()
@@ -229,6 +248,8 @@ public static class IntroSimTest
         Check("mock shape: one mock pixel is the same on both axes", Near(l.unit, .01f, 1e-6f));
         Check("the gate is 320 px wide around the seam at 40 % of the height; the seam is 6 x 190 px",
               Near(l.gateWidth, 3.2f, 1e-4f) && Near(l.gateCentre.y, 4.22f - 3.4f, 1e-4f) && Near(l.seamSize.x, .06f, 1e-5f) && Near(l.seamSize.y, 1.9f, 1e-4f));
+        Check("the gate image (the HapticGate gate frame) is 320 x 320 px from 220 px down, centred on the seam's column",
+              Near(l.gateArtCentre.y, 4.22f - 3.8f, 1e-4f) && l.gateArtCentre.x == 0f && l.gateCentre.x == 0f);
         Check("the moon is 56 % of the width at the top centre", Near(l.moonSize / 3.9f, .564f, .001f) && Near(l.moonCentre.y, 4.22f - 1.5f, 1e-4f) && l.moonCentre.x == 0f);
         Check("the sign starts at the centre of the screen", l.logoCentre.x == 0f && Near(l.logoCentre.y, 4.22f - 3.9f, 1e-4f) && Near(l.logoSize, 4.2f, 1e-4f));
         // the mock's seam targets: left 49 top 361 8 x 88, left 64 top 361 8 x 63 (px)

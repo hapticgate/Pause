@@ -21,18 +21,25 @@ using UnityEngine.UI;
 public class HomeIntro : MonoBehaviour
 {
     public const string ShaderPath = "Intro/IntroNeon";
-    public const string DoorLeftPath = "HapticGate/gate_door_left";
-    public const string DoorRightPath = "HapticGate/gate_door_right";
+    // The HapticGate gate itself: the closed frame of the approved gate-opening animation (the credits' flipbook,
+    // 512 x 512, transparent), the mock's "HapticGate gate" image. Each door carries one half of it, cut at runtime.
+    public const string GateFramePath = GateOpenFrames.Folder + "/" + GateOpenFrames.Prefix + "00";
     public const string WordmarkPath = "HapticGate/HapticGate_title_red";
     public const string MoonName = "luna_moon";
     public const string PromptText = "TAP TO START";
 
-    // Sound. The gate's own cues are reused (GateAudio); the neon has no clip yet:
-    // these two names are the hook for it (GateAudio ignores names it has no clip for).
-    public const string RattleCue = "gate_rattle";
-    public const string DoorsCue = "gate_crack";
-    public const string NeonBuzzCue = "intro_neon_buzz";      // TODO(audio): the sign buzzing on (bars, then each letter)
-    public const string NeonSurgeCue = "intro_neon_surge";    // TODO(audio): the surge at 3.0 s
+    // Sound (docs/intro.md). Every cue is also raised on SoundCue (tests).
+    //   GateCue      the user's HapticGate clip (GateAudio.PlayOpen), once, its latch hit on the doors
+    //   GateFadeCue  it fades out under the music at the surge (GateFadeSeconds)
+    //   NeonBuzzCue  the bars buzzing on (IntroAudio.PlayBars)
+    //   NeonTickCue  each letter striking: a tick and a short buzz (IntroAudio.PlayLetter)
+    //   MusicCue     the home music starts (MenuMusic.ReleaseIntro): at the surge, when PAUSE is fully lit
+    public const string GateCue = "gate_open";
+    public const string GateFadeCue = "gate_open_fade";
+    public const string NeonBuzzCue = "intro_neon_buzz";
+    public const string NeonTickCue = "intro_neon_tick";
+    public const string MusicCue = "menu_music";
+    public const float GateFadeSeconds = .8f;
     public static event System.Action<string> SoundCue;
 
     // Where presses come from (legacy Input by default; tests replace it).
@@ -81,6 +88,8 @@ public class HomeIntro : MonoBehaviour
     readonly SpriteRenderer[] lit = new SpriteRenderer[IntroSim.Letters + 1];
     readonly SpriteRenderer[] seams = new SpriteRenderer[2], seamGlows = new SpriteRenderer[2];
     readonly SpriteRenderer[] doorPanels = new SpriteRenderer[2], doorArt = new SpriteRenderer[2];
+    readonly Sprite[] gateHalves = new Sprite[2];
+    bool musicStarted;
     Material neon;
     MaterialPropertyBlock block;
     Texture2D whiteTex, softTex, ringTex;
@@ -129,7 +138,6 @@ public class HomeIntro : MonoBehaviour
     void Start()
     {
         if (!Build()) { End(true); return; }
-        Cue(RattleCue);
         Apply(0f);
     }
 
@@ -193,8 +201,27 @@ public class HomeIntro : MonoBehaviour
 
     static void Cue(string name)
     {
-        GateAudio.Play(name);
         if (SoundCue != null) SoundCue(name);
+    }
+
+    // The home music, once: at the surge, or when the intro ends without reaching it.
+    void StartMusic()
+    {
+        if (musicStarted) return;
+        musicStarted = true;
+        MenuMusic.ReleaseIntro();
+        Cue(MusicCue);
+    }
+
+    // One half (0 left, 1 right) of the gate frame, as its own sprite; the two meet edge to edge on the seam.
+    static Sprite GateHalf(Sprite frame, int i)
+    {
+        Rect r = frame.rect;
+        float w = r.width * .5f;
+        var half = Sprite.Create(frame.texture, new Rect(r.x + i * w, r.y, w, r.height), new Vector2(.5f, .5f), frame.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        half.name = i == 0 ? "gate half left" : "gate half right";
+        half.hideFlags = HideFlags.HideAndDontSave;
+        return half;
     }
 
     // ------------------------------------------------------------------ build
@@ -208,12 +235,11 @@ public class HomeIntro : MonoBehaviour
         var title = GameObject.Find("menuTitle");
         realLogo = title != null ? title.GetComponent<SpriteRenderer>() : null;
         var shader = Resources.Load<Shader>(ShaderPath);
-        var doorL = Resources.Load<Sprite>(DoorLeftPath);
-        var doorR = Resources.Load<Sprite>(DoorRightPath);
+        var gateFrame = Resources.Load<Sprite>(GateFramePath);
         var wordSprite = Resources.Load<Sprite>(WordmarkPath);
         var moonSprite = Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + MoonName);
         if (cam == null || realLogo == null || realLogo.sprite == null || shader == null || !shader.isSupported ||
-            doorL == null || doorR == null || wordSprite == null || moonSprite == null)
+            gateFrame == null || wordSprite == null || moonSprite == null)
         {
             Debug.LogWarning("[HomeIntro] art, shader or logo missing: the intro is skipped");
             return false;
@@ -221,6 +247,7 @@ public class HomeIntro : MonoBehaviour
         built = true;
 
         MakeUtilitySprites();
+        for (int i = 0; i < 2; i++) gateHalves[i] = GateHalf(gateFrame, i);
         neon = new Material(shader) { name = "IntroNeon", hideFlags = HideFlags.HideAndDontSave };
         block = new MaterialPropertyBlock();
         logoNative = realLogo.sprite.bounds.size;
@@ -235,7 +262,7 @@ public class HomeIntro : MonoBehaviour
         {
             doorPanels[i] = Make(i == 0 ? "door left" : "door right", white, DoorOrder, null);
             doorPanels[i].color = Color.black;
-            doorArt[i] = Make(i == 0 ? "gate left" : "gate right", i == 0 ? doorL : doorR, DoorOrder + 1, null);
+            doorArt[i] = Make(i == 0 ? "gate left" : "gate right", gateHalves[i], DoorOrder + 1, null);
         }
         word = Make("wordmark", wordSprite, DoorOrder + 5, null);
         for (int i = 0; i < 2; i++)
@@ -248,11 +275,13 @@ public class HomeIntro : MonoBehaviour
         BuildBackdrop();
         realLogo.forceRenderingOff = true;
 
+        if (!GateAudio.Simulate) IntroAudio.Make();
         sim.Beat = () => Haptics.Play(Haptics.Pulse.Light);
-        sim.DoorsOpened = () => { Haptics.Play(Haptics.Pulse.Firm); Cue(DoorsCue); };
-        sim.BarsOn = () => Cue(NeonBuzzCue);
-        sim.LetterLit = i => { Haptics.Play(Haptics.Pulse.Light); Cue(NeonBuzzCue); };
-        sim.Surge = () => { Haptics.Play(Haptics.Pulse.Medium); Cue(NeonSurgeCue); };
+        sim.GateSound = from => { GateAudio.PlayOpen(from); Cue(GateCue); };
+        sim.DoorsOpened = () => { Haptics.Play(Haptics.Pulse.Firm); GateAudio.AlignOpen(IntroSim.GateHit); };
+        sim.BarsOn = () => { IntroAudio.PlayBars(); Cue(NeonBuzzCue); };
+        sim.LetterLit = i => { Haptics.Play(Haptics.Pulse.Light); IntroAudio.PlayLetter(); Cue(NeonTickCue); };
+        sim.Surge = () => { Haptics.Play(Haptics.Pulse.Medium); GateAudio.StopOpen(GateFadeSeconds); Cue(GateFadeCue); StartMusic(); };
         sim.HandOffBegan = BeginHandOff;
         sim.Finished = () => End(true);
         wired = true;
@@ -544,7 +573,7 @@ public class HomeIntro : MonoBehaviour
                   new Vector2(layout.panelWidth, hh * 2f * 1.04f));
             Vector2 native = doorArt[i].sprite.bounds.size;
             float s = layout.gateWidth * .5f / Mathf.Max(native.x, 0.0001f);
-            doorArt[i].transform.position = new Vector3(c.x + side * (layout.gateWidth * .25f + shift), gate.y, 0f);
+            doorArt[i].transform.position = new Vector3(c.x + side * (layout.gateWidth * .25f + shift), c.y + layout.gateArtCentre.y, 0f);
             doorArt[i].transform.localScale = new Vector3(s, s, 1f);
         }
         float wordAlpha = sim.WordAlpha;
@@ -676,6 +705,10 @@ public class HomeIntro : MonoBehaviour
 
     void Release()
     {
+        // Ended before the surge (could not build, a test's Finish, the scene going): no gate sound left
+        // ringing, and the home music still starts, once.
+        if (!sim.SurgeFired) GateAudio.StopOpen(GateAudio.OpenSmashFade);
+        StartMusic();
         SettleRows();
         if (menuGroup != null)
         {
@@ -694,8 +727,9 @@ public class HomeIntro : MonoBehaviour
         BackdropAtlas.Kill(neon);
         BackdropAtlas.Kill(white); BackdropAtlas.Kill(soft); BackdropAtlas.Kill(ring);
         BackdropAtlas.Kill(whiteTex); BackdropAtlas.Kill(softTex); BackdropAtlas.Kill(ringTex);
+        for (int i = 0; i < 2; i++) { BackdropAtlas.Kill(gateHalves[i]); gateHalves[i] = null; }
         neon = null; white = soft = ring = null; whiteTex = softTex = ringTex = null;
-        if (wired) { sim.Beat = null; sim.DoorsOpened = null; sim.BarsOn = null; sim.LetterLit = null; sim.Surge = null; sim.HandOffBegan = null; sim.Finished = null; }
+        if (wired) { sim.Beat = null; sim.GateSound = null; sim.DoorsOpened = null; sim.BarsOn = null; sim.LetterLit = null; sim.Surge = null; sim.HandOffBegan = null; sim.Finished = null; }
     }
 
     // The scene went away under the intro (it cannot normally: nothing is clickable): let go without a hand-over.

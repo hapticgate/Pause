@@ -23,6 +23,12 @@ using UnityEngine.SceneManagement;
 // at runtime (the Credits scene itself ships no AudioSource) and dies with the
 // scene.
 //
+// Cold start: the home intro (HomeIntro, docs/intro.md) plays the HapticGate
+// gate first, so the first home load's music is held (stopped before it is
+// heard) while IntroLaunch holds the home screen, and ReleaseIntro starts it
+// once: when the PAUSE sign surges (fully lit), or when the intro goes away
+// without getting there. It never plays under the gate.
+//
 // Volume stays under SoundSettings (the source is registered as music there, so
 // the MUSIC toggle/slider keep applying); pausing on app focus loss is the
 // platform's, as before. The Codex MUSIC tab still finds the source by name and
@@ -55,6 +61,12 @@ public static class MenuMusic
     static AudioSource keeper;
     static AudioSource credits;
     static bool menuPaused;
+    static bool introHeld;
+
+    /// <summary>True while the cold start's intro holds the home music back.</summary>
+    public static bool IntroHeld { get { return introHeld; } }
+    /// <summary>How many times the held music was started (tests: exactly once per cold start).</summary>
+    public static int IntroReleases { get; private set; }
 
     /// <summary>The carried home music source, or null when none is being carried.</summary>
     public static AudioSource Keeper { get { return keeper; } }
@@ -64,7 +76,7 @@ public static class MenuMusic
 
     public static void Reset()
     {
-        keeper = null; menuPaused = false; Persist = DefaultPersist; Play = DefaultPlay;
+        keeper = null; menuPaused = false; introHeld = false; IntroReleases = 0; Persist = DefaultPersist; Play = DefaultPlay;
         if (credits != null) UnityEngine.Object.DestroyImmediate(credits.gameObject);
         credits = null;
     }
@@ -72,7 +84,7 @@ public static class MenuMusic
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Init()
     {
-        keeper = null; credits = null; menuPaused = false;
+        keeper = null; credits = null; menuPaused = false; introHeld = false; IntroReleases = 0;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -143,5 +155,22 @@ public static class MenuMusic
         if (src == null) return;
         Persist(own);
         keeper = src;
+        if (IntroLaunch.Holding)
+        {
+            // The scene's source started on Awake this very frame: stop it before a sample is heard.
+            src.Stop();
+            introHeld = true;
+        }
+    }
+
+    /// <summary>The intro reached the lit sign (or ended early): start the held home music, once.
+    /// False when nothing was held (no cold-start intro, or already started).</summary>
+    public static bool ReleaseIntro()
+    {
+        if (!introHeld) return false;
+        introHeld = false;
+        IntroReleases++;
+        if (keeper != null && !menuPaused) Play(keeper);
+        return true;
     }
 }

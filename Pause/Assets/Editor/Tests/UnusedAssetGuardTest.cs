@@ -125,6 +125,10 @@ public static class UnusedAssetGuardTest
         "Assets/Resources/HapticGate/gate_steam.png",
         "Assets/Art/UI/Splash/Black.mat",
         "Assets/Art/UI/Splash/HapticGate_title_red.png",   // moved to Resources/HapticGate (same guid)
+        // The intro's first doors (cut from Art/HapticGate~/industrial_gate_v3.png) were not the HapticGate gate: the
+        // doors now carry the two halves of the gate-opening animation's closed frame (HomeIntro.GateFramePath).
+        "Assets/Resources/HapticGate/gate_door_left.png",
+        "Assets/Resources/HapticGate/gate_door_right.png",
         "Assets/Scripts/UI/splashScene.cs",
         "Assets/Scripts/UI/GateFilm.cs",
         "Assets/Scripts/UI/GateSim.cs",

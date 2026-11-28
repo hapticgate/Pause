@@ -14,7 +14,7 @@ public static class TextureDietPreview
     {
         "ShipArt/Ninja/Ninja", "ShipArt/UFO/UFO", "ShipArt/CrimsonHalo/CrimsonHalo",
         "Elites/Frost/frost_elite_rimebreaker", "Bosses/Space", "Worlds/Space/rail_space_wide_v1",
-        "ShipArt/Ninja/Ninja_flame", "Pickups/heal_atom_green", "HapticGate/gate_door_left", "HapticGate/HapticGate_title_red",
+        "ShipArt/Ninja/Ninja_flame", "Pickups/heal_atom_green", "HapticGate/GateOpen/gate_open_00", "HapticGate/HapticGate_title_red",
         "Bosses/Frost_shots", "Enemies/frost_alien", "Weapons/Explosions", "Vfx/teleport_portal_atlas",
         "Bosses/Tide_damage_fx", "Bosses/Ember", "Worlds/Ember/Backdrop3/v1/mid", "Worlds/Frost/Backdrop3/v1/sky", "Worlds/Ember/Backdrop3/v1/far", "Elites/Tide/tide_elite_riptide",
         "Assets/Art/UI/Title/pause_title_2.png",
