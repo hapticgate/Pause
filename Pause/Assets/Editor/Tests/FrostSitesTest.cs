@@ -184,7 +184,59 @@ public static class FrostSitesTest
             foreach (var s in sites) bad |= FrostSites.Inside(s, c.x, c.y, 0f);
             if (bad) { crit++; where += c.name + "@" + c.x + "," + c.y + " "; }
         }
-        Check("v" + v + ": no creature spot (" + (file != null ? file.creatures.Length : 0) + ") inside a decal box or keep-out disc " + where, file != null && crit == 0);
+        Check("v" + v + ": no creature spot (" + (file != null ? file.creatures.Length : 0) + ", " + (file != null ? file.Dropped : 0) + " authored in a site dropped on load) inside a decal box or keep-out disc " + where, file != null && crit == 0);
+    }
+
+    // Diagnostics for a ring that fails: where the decal sits against the tile copy under it, in texels
+    // (0, 0 = congruent: its box's corner on (x0, y0) of the copy).
+    static string Alignment(BackdropTile tile, FrostSites.Site def, Bounds b)
+    {
+        float texel = tile.TileWidth / FrostSites.TileW;
+        for (int i = 0; i < tile.RendererCount; i++)
+        {
+            var sr = tile.CopyTransform(i).GetComponent<SpriteRenderer>();
+            if (sr == null || !sr.enabled) continue;
+            var cb = sr.bounds;
+            if (b.center.x < cb.min.x || b.center.x >= cb.max.x || b.max.y < cb.min.y || b.max.y >= cb.max.y) continue;
+            float ex = Mathf.Repeat((b.min.x - cb.min.x) / texel - def.x0 + FrostSites.TileW * .5f, FrostSites.TileW) - FrostSites.TileW * .5f;
+            float ey = Mathf.Repeat((cb.max.y - b.max.y) / texel - def.y0 + FrostSites.TileH * .5f, FrostSites.TileH) - FrostSites.TileH * .5f;
+            return "align " + ex.ToString("F3") + "," + ey.ToString("F3") + " size " + (b.size.x / texel).ToString("F2") + "x" + (b.size.y / texel).ToString("F2") +
+                   " copy " + (cb.size.x / texel).ToString("F2") + "x" + (cb.size.y / texel).ToString("F2");
+        }
+        return "align ?";
+    }
+
+    // The ring's bad pixels with the decal nudged by a fraction of a texel (which way the drawn decal is off, if it is).
+    static string Scan(Camera cam, BackdropPiece p, FrostSites.Site def, Color32[] dpx, RectInt r, float texelPx, Color32[] without)
+    {
+        string o = "scan";
+        var home = p.root.localPosition;
+        float[] steps = { -.5f, -.25f, .25f, .5f };
+        for (int axis = 0; axis < 2; axis++)
+            foreach (float st in steps)
+            {
+                p.root.localPosition = home + (axis == 0 ? new Vector3(st * texelPx, 0f, 0f) : new Vector3(0f, st * texelPx, 0f));
+                var img = Render(cam);
+                int bad = 0;
+                for (int y = r.yMin + 4; y < r.yMax - 4; y++)
+                    for (int x = r.xMin + 4; x < r.xMax - 4; x++)
+                        if (Diff(img[y * W + x], without[y * W + x]) > Tol) bad++;
+                o += " " + (axis == 0 ? "x" : "y") + st.ToString("+0.00;-0.00") + ":" + bad;
+            }
+        p.root.localPosition = home;
+        var img0 = Render(cam);
+        int bad0 = 0;
+        for (int y = r.yMin + 4; y < r.yMax - 4; y++)
+            for (int x = r.xMin + 4; x < r.xMax - 4; x++)
+                if (Diff(img0[y * W + x], without[y * W + x]) > Tol) bad0++;
+        return o + " 0:" + bad0;
+    }
+
+    static string OverlayState(BackdropPiece o, Bounds ob, RectInt ro)
+    {
+        var sp = o.sr.sprite;
+        return "[active " + o.active + " go " + o.root.gameObject.activeInHierarchy + " sprite " + (sp != null ? sp.name + " " + sp.rect : "null") +
+               " colour " + o.sr.color + " order " + o.sr.sortingOrder + " bounds " + ob.center + "/" + ob.size + " px " + ro + "]";
     }
 
     // Is a clear texel within r texels (taxicab: the decal builder's 3 px ring) of decal texel (i, j)? (i right, j down)
@@ -422,6 +474,7 @@ public static class FrostSitesTest
             sr.sprite = midExact;
         }
         int ringOk = 0, outsideOk = 0, animOk = 0, peakOk = 0, stillOk = 0, n = 0;
+        bool scanned = false;
         string notes = "";
         for (int s = 0; s < d.SiteDefs.Length; s++)
         {
@@ -476,7 +529,12 @@ public static class FrostSitesTest
                     worst = Mathf.Max(worst, df);
                     if (df > Tol) ringBad++;
                 }
-            if (ring > 100 && ringBad == 0) ringOk++; else notes += def.name + ":ring " + ringBad + "/" + ring + " worst " + (worst * 255f).ToString("F1") + " ";
+            if (ring > 100 && ringBad == 0) ringOk++;
+            else
+            {
+                notes += def.name + ":ring " + ringBad + "/" + ring + " worst " + (worst * 255f).ToString("F1") + " " + Alignment(tile, def, b) + " ";
+                if (ringBad > 0 && !scanned) { scanned = true; notes += Scan(cam, p, def, dpx, r, texelPx, without) + " "; }
+            }
             if (outBad == 0) outsideOk++; else notes += def.name + ":outside " + outBad + " ";
 
             // the overlays: each on its brightest frame drawn from the PNG -> the brightest pixel it changes is the strip's peak (ungraded)
@@ -506,15 +564,23 @@ public static class FrostSitesTest
                 made.Add(sp);
                 o.sr.sprite = sp;
                 var with = Render(cam);
+                var ob = o.sr.bounds;
                 o.sr.enabled = false;
-                var ro = PixelRect(cam, o.sr.bounds);
+                var ro = PixelRect(cam, ob);
+                // the brightest pixel the overlay paints where its strip texel is opaque (a translucent glow over
+                // bright snow can outshine the strip, so only the opaque texels count)
                 float capPeak = 0f;
                 for (int y = ro.yMin; y < ro.yMax; y++)
                     for (int x = ro.xMin; x < ro.xMax; x++)
                     {
                         int ii = y * W + x;
-                        if (Diff(with[ii], withDecal[ii]) > Tol) capPeak = Mathf.Max(capPeak, Peak(with[ii]));
+                        float wx = cc.x - hw + (x + .5f) / W * 2f * hw, wy = cc.y - hh + (y + .5f) / H * 2f * hh;
+                        int sx = Mathf.FloorToInt((wx - ob.min.x) / ob.size.x * pr.fw), sy = Mathf.FloorToInt((ob.max.y - wy) / ob.size.y * pr.fh);
+                        if (sx < 0 || sy < 0 || sx >= pr.fw || sy >= pr.fh) continue;
+                        if (spx[(pr.fh - 1 - sy) * strip.width + best * pr.fw + sx].a < 253) continue;
+                        capPeak = Mathf.Max(capPeak, Peak(with[ii]));
                     }
+                if (capPeak <= 0f) notes += def.name + ":" + pr.name + " overlay " + OverlayState(o, ob, ro) + " ";
                 bool ok = bestPeak <= 0f || Mathf.Abs(capPeak - bestPeak) <= Tol;
                 if (!ok) notes += def.name + ":" + pr.name + " peak " + (capPeak * 255f).ToString("F0") + " vs strip " + (bestPeak * 255f).ToString("F0") + " ";
                 peaks &= ok;

@@ -39,7 +39,7 @@ public static class FrostSites
     [System.Serializable] public class Disc { public float dx, dy, r; }
     [System.Serializable] public class Site { public string name; public int x0, y0, w, h; public Prop[] props; public Disc[] discs; public int[] hide; }
     [System.Serializable] public class Creature { public int kind; public string name; public int var; public float x, y; }
-    [System.Serializable] public class LayoutFile { public float S; public Site[] sites; public Creature[] creatures; }
+    [System.Serializable] public class LayoutFile { public float S; public Site[] sites; public Creature[] creatures; [System.NonSerialized] public int Dropped; }
 
     // Tests: build the next directors as if no layout had sites (the random scatter of FrostProps, kept for a layout without them).
     public static bool Off;
@@ -62,6 +62,17 @@ public static class FrostSites
             if (s.hide == null) s.hide = new int[0];
         }
         if (f.creatures == null) f.creatures = new Creature[0];
+        // an authored creature spot that falls in a site's box or disc (v1 / v2: a narwhal in the seals' box) is
+        // dropped -- the creatures swim on open water only (the same keep-out the live ones are dealt round)
+        var open = new System.Collections.Generic.List<Creature>(f.creatures.Length);
+        foreach (var c in f.creatures)
+        {
+            bool inside = false;
+            foreach (var s in f.sites) inside |= Inside(s, c.x, c.y, 0f);
+            if (!inside) open.Add(c);
+        }
+        f.Dropped = f.creatures.Length - open.Count;
+        f.creatures = open.ToArray();
         return f;
     }
 
