@@ -10,7 +10,8 @@ using UnityEngine;
 // art pipeline writes next to it). A sprite pivots on the middle of its rect.
 public class BackdropAtlas
 {
-    // px / py: optional pivot inside the rect, 0..1 (0.5 when absent: py == 0 && px == 0 means centre).
+    // px / py: optional pivot, 0..1 inside the rect (0.5 when absent: an exact 0 means centre). It may lie OUTSIDE the rect (< 0 or > 1):
+    // a cropped overlay frame (EmberBaked) pivots on its site point, which can sit beyond its own pixels.
     [System.Serializable] class Rect { public string n; public int x, y, w, h; public float px, py; }
     // Optional, for re-renders at more pixels per cell (anim_hires):
     //   pixelScale  sheet pixels per pixel of the original 1x art (2 for a
@@ -42,7 +43,7 @@ public class BackdropAtlas
         foreach (var r in m.sprites)
         {
             var s = Sprite.Create(texture, new UnityEngine.Rect(r.x * fx, r.y * fy, r.w * fx, r.h * fy),
-                                  new Vector2(r.px > 0f ? r.px : 0.5f, r.py > 0f ? r.py : 0.5f), PixelsPerUnit * PixelScale, 0, SpriteMeshType.FullRect);
+                                  new Vector2(r.px != 0f ? r.px : 0.5f, r.py != 0f ? r.py : 0.5f), PixelsPerUnit * PixelScale, 0, SpriteMeshType.FullRect);
             s.name = r.n;
             sprites[r.n] = s;
         }

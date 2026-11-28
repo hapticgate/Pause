@@ -104,6 +104,7 @@ public static class EmberBackdropTest
     static IEnumerable<BackdropPool> PinnedPools(EmberDirector d)
     {
         yield return d.Fires; yield return d.Sites; yield return d.Props; yield return d.Mountains;
+        if (d.Overlays != null) yield return d.Overlays;     // a baked layout's live overlays (EmberBaked) ride the same tile
     }
 
     // ---- the layer stack -----------------------------------------------------
@@ -276,7 +277,18 @@ public static class EmberBackdropTest
 
     // ---- affinity and room, over many seeded runs -----------------------------------
 
+    // Run under the GAME's dock rules (DockGrade.Strict, as FrostBackdropTest does): the suites switch them off to place any dock kind
+    // anywhere, and a launch site the 'anywhere' fallback put on lava is no evidence of where the game puts one. (Since the baked layouts
+    // (EmberBaked) the painted props' keep-out discs take land, so the relaxed fallback is reached and the 'anywhere' one with it.)
     static void Affinity()
+    {
+        bool strict = DockGrade.Strict;
+        DockGrade.Strict = true;
+        try { AffinityChecks(); }
+        finally { DockGrade.Strict = strict; }
+    }
+
+    static void AffinityChecks()
     {
         for (int v = 1; v <= TestHarness.SweepVariants(4); v++)
         {

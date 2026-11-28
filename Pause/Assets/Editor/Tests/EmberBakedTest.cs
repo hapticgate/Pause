@@ -543,7 +543,8 @@ public static class EmberBakedTest
             worstPeak = Mathf.Max(worstPeak, pe);
             if (cN == 0 || cOk < cN * .98f || pe > 2.5f / 255f) graded += m.overlay + "(" + cOk + "/" + cN + ", peak " + (peakDrawn * 255f).ToString("F0") + " vs " + (peakStrip * 255f).ToString("F0") + ") ";
 
-            // the ground round it: the mid tile as BackdropGrade draws it (16 px patch means, clear of every lit box and of the drawn cell)
+            // the ground round it: the mid tile as BackdropGrade draws it (32 px patch means, clear of every lit box and of the drawn cell: wide enough that the
+            // tile's compression and a sub-texel sampling offset average out, narrow enough that an ungraded or lifted ground would show)
             int patches = 0;
             float worstHere = 0f;
             var root = wb.Current.Root.position;
@@ -551,7 +552,7 @@ public static class EmberBakedTest
             var drawnCell = new RectInt((int)c0.x - 2, (int)c0.y - 2, (int)(c1.x - c0.x) + 4, (int)(c1.y - c0.y) + 4);
             for (int k = 0; k < 64 && patches < 8; k++)
             {
-                var patch = new RectInt(24 + (k % 8) * 74, 24 + (k / 8) * 74, 16, 16);
+                var patch = new RectInt(16 + (k % 8) * 74, 16 + (k / 8) * 74, 32, 32);
                 bool hit = patch.Overlaps(drawnCell);
                 foreach (var bx in boxes) if (bx.Overlaps(patch)) hit = true;
                 if (hit) continue;
