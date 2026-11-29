@@ -26,8 +26,6 @@ public static class AchievementIds
 
     // The Game Center achievements exist in App Store Connect (created 2026-11-20) with the ids above.
     public static bool IosIdsConfirmed = true;
-    // Added after that and not yet created in App Store Connect: never reported from iOS until created (then drop it here).
-    public static readonly HashSet<string> IosPending = new HashSet<string> { "meta_target_practice" };
 
     static Dictionary<string, string> android;
 
@@ -59,8 +57,8 @@ public static class AchievementIds
     static Dictionary<string, string> Table()
     {
         if (android != null) return android;
-        var map = new Dictionary<string, string>(AchievementCatalog.All.Length);
-        foreach (var d in AchievementCatalog.All) map[d.id] = Placeholder(d.id);
+        var map = new Dictionary<string, string>(AchievementCatalog.StoreDefs.Length);
+        foreach (var d in AchievementCatalog.StoreDefs) map[d.id] = Placeholder(d.id);   // in-game-only ones have no id
         var file = Resources.Load<TextAsset>(OverrideResource);
         if (file != null) ApplyOverrides(map, file.text);
         android = map;
@@ -106,8 +104,8 @@ public static class AchievementIds
     // Whether a report for this achievement may be sent from this platform.
     public static bool IsReportable(AchievementDef def, bool ios)
     {
-        if (def == null) return false;
-        if (ios) return IosIdsConfirmed && !IsPlaceholder(IosId(def)) && !IosPending.Contains(def.id);
+        if (def == null || !AchievementCatalog.InStores(def)) return false;   // in game only: never a store report
+        if (ios) return IosIdsConfirmed && !IsPlaceholder(IosId(def));
         return !IsPlaceholder(AndroidId(def));
     }
 }

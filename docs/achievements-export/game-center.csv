@@ -55,7 +55,7 @@ Pause dust_spent_10000,me.hapticgate.pause.ach_dust_spent_10000,15,No,No,Big Spe
 Pause score_10k,me.hapticgate.pause.ach_score_10k,5,No,No,Rookie Score,Score 5000 points in a run.,Score 5000 points in a run.,score_10k_1024.png
 Pause score_50k,me.hapticgate.pause.ach_score_50k,20,No,No,Ace Score,Score 20000 points in a run.,Score 20000 points in a run.,score_50k_1024.png
 Pause score_150k,me.hapticgate.pause.ach_score_150k,35,No,No,Legend Score,Score 80000 points in a run.,Score 80000 points in a run.,score_150k_1024.png
-Pause score_1m,me.hapticgate.pause.ach_score_1m,30,No,No,Million Score,Score 1000000 points in a run.,Score 1000000 points in a run.,score_1m_1024.png
+Pause score_1m,me.hapticgate.pause.ach_score_1m,35,No,No,Million Score,Score 1000000 points in a run.,Score 1000000 points in a run.,score_1m_1024.png
 Pause speed_flash,me.hapticgate.pause.ach_speed_flash,15,No,No,Flash,Reach the speed cap.,Reach the speed cap.,speed_flash_1024.png
 Pause speed_speedster,me.hapticgate.pause.ach_speed_speedster,20,No,No,Speedster,Break the speed limit.,Break the speed limit.,speed_speedster_1024.png
 Pause speed_super_sonic,me.hapticgate.pause.ach_speed_super_sonic,35,No,No,Super Sonic,Max out the limit break.,Max out the limit break.,speed_super_sonic_1024.png
@@ -68,4 +68,3 @@ Pause pause_no_pause_world,me.hapticgate.pause.ach_pause_no_pause_world,20,No,No
 Pause pause_hoarder,me.hapticgate.pause.ach_pause_hoarder,10,No,No,Time Banker,Hold 15 pauses at once.,Hold 15 pauses at once.,pause_hoarder_1024.png
 Pause pause_perfect_dodge,me.hapticgate.pause.ach_pause_perfect_dodge,25,Yes,No,Perfect Pause,Blink out of a hostile shot's path.,Blink out of a hostile shot's path.,pause_perfect_dodge_1024.png
 Pause escape_danger_10,me.hapticgate.pause.ach_escape_danger_10,5,No,No,Hot Escape,Survive 10 portal danger levels in a single escape.,Survive 10 portal danger levels in a single escape.,escape_danger_10_1024.png
-Pause meta_target_practice,me.hapticgate.pause.ach_meta_target_practice,5,No,No,Target Practice,Destroy 10 ships on the home screen.,Destroy 10 ships on the home screen.,meta_target_practice_1024.png

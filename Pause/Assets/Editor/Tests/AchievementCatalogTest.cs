@@ -43,7 +43,11 @@ public static class AchievementCatalogTest
         Check("titles <= 24 chars and unique", all.All(d => d.title.Length > 0 && d.title.Length <= 24) && all.Select(d => d.title).Distinct().Count() == 70);
         Check("descriptions <= 100 chars", all.All(d => d.description.Length > 0 && d.description.Length <= 100));
         Check("points are multiples of 5 within 5..40", all.All(d => d.points % 5 == 0 && d.points >= 5 && d.points <= 40));
-        Check("points total exactly " + AchievementCatalog.TotalPoints + " and never above the Play Games cap of 1000 (" + all.Sum(d => d.points) + ")", all.Sum(d => d.points) == AchievementCatalog.TotalPoints && AchievementCatalog.TotalPoints <= 1000);
+        var store = AchievementCatalog.StoreDefs;
+        Check("store points total exactly " + AchievementCatalog.TotalPoints + " and never above the Play Games cap of 1000 (" + store.Sum(d => d.points) + ")", store.Sum(d => d.points) == AchievementCatalog.TotalPoints && AchievementCatalog.TotalPoints <= 1000);
+        Check("in game only: exactly Target Practice; the stores have the other 69",
+              AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice" }) && store.Length == AchievementCatalog.StoreCount && store.Length == 69
+              && !AchievementCatalog.InStores(AchievementCatalog.Find("meta_target_practice")) && all.Count(AchievementCatalog.InStores) == 69);
         // Reward table: 5 star dust for routine milestones (Bronze / Silver badges), 25 for the hard ones (Gold / Platinum).
         string[] hard =
         {
@@ -149,15 +153,18 @@ public static class AchievementCatalogTest
 
     static void StoreIds()
     {
-        var defs = AchievementCatalog.All;
+        var defs = AchievementCatalog.StoreDefs;
         var android = defs.Select(AchievementIds.AndroidId).ToList();
         var ios = defs.Select(AchievementIds.IosId).ToList();
-        Check("store ids: 70 unique Android ids", android.Distinct().Count() == 70 && android.All(s => !string.IsNullOrEmpty(s)));
-        Check("store ids: 70 unique iOS ids", ios.Distinct().Count() == 70);
-        string[] pending = { "world_storm_reached", "world_desert_reached", "boss_storm", "boss_desert", "elite_tide_all", "elite_storm_all", "elite_desert_all", "escape_danger_10", "score_1m", "meta_target_practice" };
+        Check("store ids: 69 unique Android ids", android.Distinct().Count() == 69 && android.All(s => !string.IsNullOrEmpty(s)));
+        Check("store ids: 69 unique iOS ids", ios.Distinct().Count() == 69);
+        var tp = AchievementCatalog.Find("meta_target_practice");
+        Check("store ids: the in-game-only Target Practice has no Android id and is never reportable on either platform",
+              AchievementIds.AndroidId(tp) == null && !AchievementIds.IsReportable(tp, false) && !AchievementIds.IsReportable(tp, true));
+        string[] pending = { "world_storm_reached", "world_desert_reached", "boss_storm", "boss_desert", "elite_tide_all", "elite_storm_all", "elite_desert_all", "escape_danger_10", "score_1m" };
         Check("store ids: the 60 original achievements have a real Android id from AchievementStoreIds.csv",
               defs.Where(d => !pending.Contains(d.id)).All(d => AchievementIds.AndroidId(d).StartsWith("CgkI")));
-        Check("store ids: the 10 new ones are still placeholders (not yet created in Play Console) and are never reported from Android",
+        Check("store ids: the 9 new ones are still placeholders (not yet created in Play Console) and are never reported from Android",
               pending.All(id => AchievementIds.IsPlaceholder(AchievementIds.AndroidId(AchievementCatalog.Find(id))) && !AchievementIds.IsReportable(AchievementCatalog.Find(id), false)));
         Check("store ids: the override table fills in real ids and ignores junk",
               Override("loop_1,CgkIfake\nunknown_id,CgkIx\n#c\nloop_2,TODO_x\n").Equals("CgkIfake|" + AchievementIds.Placeholder("loop_2")));
@@ -201,8 +208,8 @@ public static class AchievementCatalogTest
         string play = AchievementStoreExport.PlayConsoleCsv(), gc = AchievementStoreExport.GameCenterCsv();
         var playLines = play.Split('\n').Where(l => l.Length > 0).ToArray();
         var gcLines = gc.Split('\n').Where(l => l.Length > 0).ToArray();
-        Check("export: Play CSV has a header and 70 rows", playLines.Length == 71 && playLines[0].StartsWith("Order,Name,Description,Points"));
-        Check("export: Game Center CSV has a header and 70 rows", gcLines.Length == 71 && gcLines[0].StartsWith("Reference name,Achievement ID"));
+        Check("export: Play CSV has a header and 69 rows (no in-game-only row)", playLines.Length == 70 && playLines[0].StartsWith("Order,Name,Description,Points"));
+        Check("export: Game Center CSV has a header and 69 rows (no in-game-only row)", gcLines.Length == 70 && gcLines[0].StartsWith("Reference name,Achievement ID"));
         Check("export: no commas inside store text (Play import forbids them)", play.Contains(",Hundredfold,Destroy 2000 enemies.,") && play.Contains(",Rookie Score,Score 5000 points in a run.,") &&
               playLines.Skip(1).All(l => l.Split(',').Length == 7) && gcLines.Skip(1).All(l => l.Split(',').Length == 9));
         Check("in-game text keeps the separator", AchievementCatalog.Find("score_10k").description == "Score 5,000 points in a run.");
@@ -214,8 +221,9 @@ public static class AchievementCatalogTest
               File.Exists(Path.Combine(dir, "play-console.csv")) && File.Exists(Path.Combine(dir, "game-center.csv")) &&
               File.ReadAllText(Path.Combine(dir, "play-console.csv")) == play);
         var csvIds = File.ReadAllLines(Path.Combine(dir, "game-center.csv")).Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',')[1]).ToList();
-        var catIds = AchievementCatalog.All.Select(AchievementIds.IosId).ToList();
-        Check("export: committed game-center.csv ids == catalog iOS ids (70, none extra or missing)",
-              csvIds.Count == 70 && catIds.Count == 70 && csvIds.Distinct().Count() == 70 && !csvIds.Except(catIds).Any() && !catIds.Except(csvIds).Any());
+        var catIds = AchievementCatalog.StoreDefs.Select(AchievementIds.IosId).ToList();
+        Check("export: committed game-center.csv ids == the store achievements' iOS ids (69, none extra or missing)",
+              !play.Contains("meta_target_practice") && !gc.Contains("meta_target_practice") &&
+              csvIds.Count == 69 && catIds.Count == 69 && csvIds.Distinct().Count() == 69 && !csvIds.Except(catIds).Any() && !catIds.Except(csvIds).Any());
     }
 }

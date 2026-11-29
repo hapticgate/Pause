@@ -45,7 +45,7 @@ public static class AchievementSync
     {
         if (def.storeSteps <= 0) return;
         var store = AchievementStores.Current;
-        if (!store.CanReport(def)) return;
+        if (!AchievementCatalog.InStores(def) || !store.CanReport(def)) return;
         pending[def] = AchievementStore.Percent(def);
     }
 
@@ -65,7 +65,7 @@ public static class AchievementSync
     static void Send(AchievementDef def, double percent, bool requeueOnFailure = false)
     {
         var store = AchievementStores.Current;
-        if (!store.Available || !store.CanReport(def)) return;
+        if (!AchievementCatalog.InStores(def) || !store.Available || !store.CanReport(def)) return;
         if (Confirmed(def) >= (int)Math.Min(100.0, Math.Floor(percent + 1e-6))) return;
         store.Report(def, percent, ok =>
         {
@@ -83,7 +83,7 @@ public static class AchievementSync
         if (!store.Available) return sent;
         foreach (var def in AchievementCatalog.All)
         {
-            if (!AchievementCatalog.IsActive(def) || !store.CanReport(def)) continue;
+            if (!AchievementCatalog.IsActive(def) || !AchievementCatalog.InStores(def) || !store.CanReport(def)) continue;
             if (AchievementStore.IsUnlocked(def))
             {
                 if (Confirmed(def) >= 100) continue;

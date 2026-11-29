@@ -39,7 +39,7 @@ public static class AchievementStoreExport
         string play = Path.Combine(dir, "play-icons-512"), gc = Path.Combine(dir, "gamecenter-1024");
         Directory.CreateDirectory(play); Directory.CreateDirectory(gc);
         int n = 0;
-        foreach (var d in AchievementCatalog.All)
+        foreach (var d in AchievementCatalog.StoreDefs)
         {
             string master = Path.Combine(src, d.id + "_1024.png");
             if (!File.Exists(master)) { Debug.LogError("[Achievements] missing master " + master); continue; }
@@ -87,7 +87,7 @@ public static class AchievementStoreExport
         var sb = new StringBuilder();
         sb.Append("Order,Name,Description,Points,Incremental steps (blank = standard),Initial state,Icon file (512x512)\n");
         int n = 0;
-        foreach (var d in AchievementCatalog.All)
+        foreach (var d in AchievementCatalog.StoreDefs)
         {
             n++;
             sb.Append(n).Append(',').Append(Field(StoreText(d.title))).Append(',').Append(Field(StoreText(d.description))).Append(',')
@@ -101,7 +101,7 @@ public static class AchievementStoreExport
     {
         var sb = new StringBuilder();
         sb.Append("Reference name,Achievement ID,Point value,Hidden,Achievable more than once,Title,Pre-earned description,Earned description,Image\n");
-        foreach (var d in AchievementCatalog.All)
+        foreach (var d in AchievementCatalog.StoreDefs)
         {
             sb.Append("Pause ").Append(d.id).Append(',').Append(AchievementIds.IosId(d)).Append(',').Append(d.points).Append(',')
               .Append(HiddenInStore(d) ? "Yes" : "No").Append(",No,").Append(Field(StoreText(d.title))).Append(',')
@@ -114,7 +114,7 @@ public static class AchievementStoreExport
     {
         var sb = new StringBuilder();
         sb.Append("internal_id,android_id\n");
-        foreach (var d in AchievementCatalog.All) sb.Append(d.id).Append(',').Append(AchievementIds.AndroidId(d)).Append('\n');
+        foreach (var d in AchievementCatalog.StoreDefs) sb.Append(d.id).Append(',').Append(AchievementIds.AndroidId(d)).Append('\n');
         return sb.ToString();
     }
 }

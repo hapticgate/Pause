@@ -705,8 +705,8 @@ public static class TitleScreenCombatTest
             Check("developer mode: a tap kill counts nothing", h != null && !h.active && AchievementStore.Counter(AchievementCatalog.CHomeKills) == 11);
             Done(u);
 
-            Check("not reported to Game Center until it is created there; the Play id is a placeholder (never sent)",
-                  !AchievementIds.IsReportable(def, true) && AchievementIds.IsPlaceholder(AchievementIds.AndroidId(def)) && !AchievementIds.IsReportable(def, false));
+            Check("in game only: no store id, never reportable to Play Games or Game Center",
+                  !AchievementCatalog.InStores(def) && AchievementIds.AndroidId(def) == null && !AchievementIds.IsReportable(def, true) && !AchievementIds.IsReportable(def, false));
         }
         finally
         {

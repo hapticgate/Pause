@@ -12,7 +12,7 @@ class AchievementMapping(unittest.TestCase):
         cls.rows = M.load_achievements()
 
     def test_count_and_points(self):
-        self.assertEqual(len(self.rows), 70)
+        self.assertEqual(len(self.rows), 69)
         self.assertEqual(sum(r["points"] for r in self.rows), 1000)
 
     def test_no_problems_all_images_exist(self):
@@ -29,10 +29,8 @@ class AchievementMapping(unittest.TestCase):
         self.assertIn("20000", by["score_50k"]["beforeEarnedDescription"])
         self.assertIn("80000", by["score_150k"]["beforeEarnedDescription"])
         self.assertIn("1000000", by["score_1m"]["beforeEarnedDescription"])
-        self.assertEqual(by["score_1m"]["points"], 30)   # 35 -> 30 (2026-11-29) to fit Target Practice under the cap
-        self.assertEqual(by["meta_target_practice"]["points"], 5)
-        self.assertEqual(by["meta_target_practice"]["name"], "Target Practice")
-        self.assertTrue(os.path.exists(by["meta_target_practice"]["image"]))
+        self.assertEqual(by["score_1m"]["points"], 35)
+        self.assertNotIn("meta_target_practice", by)   # Target Practice is in game only: never a Game Center row
 
     def test_attrs_shape(self):
         a = M.achievement_attrs(self.rows[0])

@@ -1,11 +1,8 @@
 # Achievements store setup (Google Play Games Services and Game Center)
 
-> **Update 2026-11-29 (70 achievements, 1000 points).** New: `meta_target_practice` "Target Practice" ("Destroy 10 ships on the home screen.",
-> 5 points, Revealed, Bronze; Play: **incremental, 10 steps**; icon `play-icons-512/meta_target_practice.png`, Game Center
-> `gamecenter-1024/meta_target_practice.png`, id `me.hapticgate.pause.ach_meta_target_practice`). To stay at the 1000-point cap,
-> `score_1m` "Million Score" went 35 -> 30 points (edit it in App Store Connect; create it at 30 in Play Console). Until created:
-> the Play id stays `TODO_android_meta_target_practice` (paste the CgkI... id into `Resources/AchievementStoreIds.csv`), and iOS
-> skips it while it is in `AchievementIds.IosPending` (remove it there once created). Nothing is reported before then.
+> **Update 2026-11-29.** The game has 70 achievements, but `meta_target_practice` "Target Practice" (destroy 10 ships on
+> the home screen) is **in game only** (`AchievementCatalog.InGameOnly`): it has no Play Games or Game Center row, no id,
+> and is never reported. The stores still have 69 achievements and 1000 points; nothing to create.
 
 > **Update (68 achievements, 1000 points).** `escape_danger_10` "Hot Escape" (10 points, Revealed, standard, icon `play-icons-512/escape_danger_10.png`)
 > is new and still needs creating in Play Console and App Store Connect; until its id is pasted into `Resources/AchievementStoreIds.csv` it is never reported.
