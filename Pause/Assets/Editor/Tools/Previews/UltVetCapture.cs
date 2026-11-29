@@ -8,6 +8,8 @@ using UnityEngine;
 //
 //   scripts/unity-batch.sh -projectPath Pause -executeMethod UltVetCapture.Run
 //   ($ULTVET_DIR: output folder, default Builds/UltVet; $ULTVET_SHIPS: comma separated ids, default all)
+//   CI: preview=UltVetCapture.RunShowcase renders CrimsonHalo, UFO, VoltViper and Saboteur (the redrawn weapon strips in play)
+//   into $SHOWCASE_DIR/<Key>_ult_frames, which the workflow turns into GIFs.
 public static class UltVetCapture
 {
     const float Dt = 1f / 60f;
@@ -33,7 +35,27 @@ public static class UltVetCapture
         EditorApplication.Exit(0);
     }
 
-    static void Job(string root, int id, int level, string tag)
+    public static void RunShowcase()
+    {
+        string root = System.Environment.GetEnvironmentVariable("SHOWCASE_DIR");
+        if (string.IsNullOrEmpty(root)) root = "Builds/UltVet";
+        var keys = new[] { "CrimsonHalo", "UFO", "VoltViper", "Saboteur" };
+        using (var sandbox = new TestHarness.Sandbox())
+        {
+            foreach (int id in ShipId.All)
+            {
+                string key = ShipId.KeyOf(id);
+                if (System.Array.IndexOf(keys, key) < 0) continue;
+                string dir = Job(root, id, ShipWeaponUpgrades.MaxLevel, "");
+                string to = Path.Combine(root, key + "_ult_frames");
+                if (Directory.Exists(to)) Directory.Delete(to, true);
+                Directory.Move(dir, to);
+            }
+        }
+        EditorApplication.Exit(0);
+    }
+
+    static string Job(string root, int id, int level, string tag)
     {
         string dir = Path.Combine(root, id.ToString("00") + "-" + ShipId.NameOf(id).Replace(' ', '_') + (tag != "" ? "-" + tag : ""));
         Directory.CreateDirectory(dir);
@@ -104,6 +126,7 @@ public static class UltVetCapture
         ShotFeelTest.Teardown(new ShotFeelTest.Rig { ship = ship, power = power, gun = gun, battery = battery });
         foreach (var e in enemies) if (e != null) Object.DestroyImmediate(e);
         ShotAtoms.BeginRun();
+        return dir;
     }
 
     static TextMesh Label(Vector3 at)
