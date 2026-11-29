@@ -130,3 +130,48 @@ SHIPS.update({
 })
 for _k in ('JadePhantom', 'Ligher', 'Lightning', 'Paranoid'):
     SHIPS[_k].setdefault('impact_anim', '')
+
+SHIPS.update({
+ 'Saboteur': dict(
+   pal='violet purple, dark gunmetal steel, electric cyan and a scarlet red warning light (not pink)',
+   ind='Top-down game UI charge indicator, fully charged: a round revolver-drum bomb dispenser seen from above, six round chambers around a glowing cyan crystal core, each chamber loaded with a glowing violet sticky bomb with a small red blinking light, gunmetal drum rim.',
+   dormant='Make it unloaded and dark: the six chambers become empty dark holes, no bombs, no red lights, the core a dim dark crystal. Keep the exact same drum shape and size.',
+   shot='A sticky time-bomb projectile flying straight UP: a compact violet spiked limpet mine with a blinking red light and a cyan glow, a short sparking fuse trail below it. Vertical, slim.',
+   shot_anim='the red light blinks, the fuse sparks flicker and the bomb wobbles',
+   impact='Hit impact burst: a white-hot detonation flash, a violet and scarlet red shock blast, gunmetal shrapnel and cyan electric circuit sparks flying outward.',
+   flash='A radial muzzle flash of light: white-hot core, violet and cyan star rays and short red streaks.',
+   ring='An expanding shockwave ring of violet light with a cyan inner glow and six short light ticks, thin, empty centre.',
+   trail='A tiny glowing fuse spark particle, cyan and white with a red glint.'),
+ 'SolarFang': dict(
+   pal='solar gold, blazing orange, white-hot yellow and a little sky blue',
+   ind='Top-down game UI charge indicator, fully charged: a blazing sun disc with a white-hot core, ringed by eight sharp curved fang-shaped flame rays of gold and orange, a thin blue corona glint.',
+   dormant='Make it cold and dark: the sun becomes a dim dark cinder disc, the fang rays dull dark bronze stubs with no glow. Keep the exact same shape and size.',
+   shot='A solar fang projectile flying straight UP: a sharp curved white-hot crescent fang of sunfire pointing up, gold and orange flame trailing below in a short tail. Vertical, slim.',
+   shot_anim='the sunfire fang shimmers and its flame tail flickers',
+   impact='Hit impact burst: a white-gold solar flare flash, curved fang-shaped flame rays slashing outward, orange embers and gold sparks.',
+   flash='A radial muzzle flash of sunlight: white-hot core, gold and orange star rays and short blue-tipped streaks.',
+   ring='An expanding shockwave ring of gold sunlight with an orange inner glow and eight short fang-shaped ticks, thin, empty centre.',
+   trail='A tiny glowing gold sun ember particle, white core.'),
+ 'UFO': dict(
+   pal='violet purple, glowing cyan crystal, warm gold lights',
+   ind='Top-down game UI charge indicator, fully charged: a round flying saucer seen from slightly above, violet hull rim with a ring of eight glowing gold lights, a big glowing cyan crystal dome in the centre, a soft cyan tractor-beam glow beneath.',
+   dormant='Make it powered down: the gold rim lights all off and dark, the crystal dome dim dark blue, no beam glow. Keep the exact same saucer shape and size.',
+   shot='A small flying saucer projectile flying straight UP: a tiny violet saucer with a cyan dome and gold lights at the top, a cone of cyan tractor-beam light trailing below it. Vertical, slim.',
+   shot_anim='the saucer lights chase round its rim and the tractor beam shimmers',
+   impact='Hit impact burst: a white-cyan flash with a cyan abduction-beam ring burst, violet hull fragments and gold light sparks flying outward.',
+   flash='A radial muzzle flash of light: white-hot core, cyan and violet star rays and short gold streaks.',
+   ring='An expanding shockwave ring of cyan light with a violet inner glow and eight small gold light dots, thin, empty centre.',
+   trail='A tiny glowing cyan beam sparkle particle with a gold glint.'),
+ 'VoltViper': dict(
+   pal='electric blue, cyan, white and a little gold',
+   ind='Top-down game UI charge indicator, fully charged: a coiled electric viper seen from above, a spiral coil of glossy blue scales with crackling cyan lightning along its back, its head in the middle with glowing gold eyes and white fangs.',
+   dormant='Make it unpowered: the snake scales dark navy, no lightning, the eyes dim. Keep the exact same coil shape and size.',
+   shot='A lightning viper projectile striking straight UP: a slim snake made of cyan and white electricity, its fanged head with gold eyes at the top, its body a zigzag of crackling blue lightning trailing below. Vertical, slim, fills the image height.',
+   shot_anim='the electric snake body writhes and crackles, the head stays fixed',
+   impact='Hit impact burst: a white-cyan flash with two fang-shaped lightning arcs biting inward, blue electric crackles and gold sparks flying outward.',
+   flash='A radial muzzle flash of light: white-hot core, cyan and blue star rays and short zigzag electric streaks.',
+   ring='An expanding shockwave ring of cyan electric light with a blue inner glow and short zigzag ticks, thin, empty centre.',
+   trail='A tiny glowing cyan electric scale spark particle, white core.'),
+})
+for _k in ('Saboteur', 'SolarFang', 'UFO', 'VoltViper'):
+    SHIPS[_k].setdefault('impact_anim', '')

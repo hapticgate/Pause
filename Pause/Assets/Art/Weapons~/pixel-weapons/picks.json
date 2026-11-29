@@ -761,5 +761,274 @@
   "core_r": 0,
   "ready": "flash",
   "frac_scale": 0.42
+ },
+ "Saboteur": {
+  "ind": "ind_full_13",
+  "dormant": "dormant_13_0",
+  "shot": [
+   "shotloop_7_f0",
+   "shotloop_7_f1",
+   "shotloop_7_f2",
+   "shotloop_7_f3"
+  ],
+  "impact": [
+   [
+    "flash_7",
+    0.7,
+    1
+   ],
+   [
+    "impact_12",
+    0.8,
+    1
+   ],
+   "impact_0",
+   "impact_4",
+   [
+    "impact_0",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_4",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_12",
+    0.4,
+    1
+   ],
+   [
+    "flash_11",
+    0.75,
+    1
+   ],
+   [
+    "flash_15",
+    0.95,
+    1
+   ],
+   [
+    "flash_15",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_7",
+  "ring": "ring_9",
+  "trail": [
+   "trail_11",
+   "trail_9"
+  ],
+  "plates": 6,
+  "core_r": 0
+ },
+ "SolarFang": {
+  "ind": "ind_full_11",
+  "dormant": "dormant_11_0",
+  "shot": [
+   "shotloop_3_f0",
+   "shotloop_3_f1",
+   "shotloop_3_f2",
+   "shotloop_3_f3"
+  ],
+  "impact": [
+   [
+    "flash_2",
+    0.7,
+    1
+   ],
+   [
+    "impact_9",
+    0.8,
+    1
+   ],
+   "impact_11",
+   "impact_14",
+   [
+    "impact_11",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_14",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_10",
+    0.4,
+    1
+   ],
+   [
+    "flash_15",
+    0.75,
+    1
+   ],
+   [
+    "flash_12",
+    0.95,
+    1
+   ],
+   [
+    "flash_12",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_2",
+  "ring": "ring_11",
+  "trail": [
+   "trail_14",
+   "trail_12"
+  ],
+  "core_r": 14,
+  "ready": "flash"
+ },
+ "UFO": {
+  "ind": "ind_full_4",
+  "dormant": "dormant_4_0",
+  "shot": [
+   "shotloop_3_f0",
+   "shotloop_3_f1",
+   "shotloop_3_f2",
+   "shotloop_3_f3"
+  ],
+  "impact": [
+   [
+    "flash_13",
+    0.7,
+    1
+   ],
+   [
+    "impact_11",
+    0.8,
+    1
+   ],
+   "impact_9",
+   "impact_14",
+   [
+    "impact_9",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_14",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_15",
+    0.4,
+    1
+   ],
+   [
+    "flash_8",
+    0.75,
+    1
+   ],
+   [
+    "flash_13",
+    0.95,
+    1
+   ],
+   [
+    "flash_13",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_13",
+  "ring": "ring_10",
+  "trail": [
+   "trail_9",
+   "trail_12"
+  ],
+  "core_r": 14,
+  "ready": "flash"
+ },
+ "VoltViper": {
+  "ind": "ind_full_8",
+  "dormant": "dormant_8_0",
+  "shot": [
+   "shotloop_9_f0",
+   "shotloop_9_f1",
+   "shotloop_9_f2",
+   "shotloop_9_f3"
+  ],
+  "impact": [
+   [
+    "flash_9",
+    0.7,
+    1
+   ],
+   [
+    "impact_2",
+    0.8,
+    1
+   ],
+   "impact_6",
+   "impact_10",
+   [
+    "impact_6",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_10",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_11",
+    0.4,
+    1
+   ],
+   [
+    "flash_5",
+    0.75,
+    1
+   ],
+   [
+    "flash_10",
+    0.95,
+    1
+   ],
+   [
+    "flash_10",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_9",
+  "ring": "ring_11",
+  "trail": [
+   "trail_11",
+   "trail_3"
+  ],
+  "mode": "in",
+  "core_r": 0,
+  "ready": "flash"
  }
 }

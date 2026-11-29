@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 SW = os.path.dirname(os.path.abspath(__file__))
-WS = '/Users/sina/Developer/Pause-worktrees/ship-weapons/Pause/Assets/Art'
+WS = '/Users/sina/Developer/Pause/Pause/Assets/Art'
 RES = WS + '/Resources'
 CELL, COLS, ROWS = 128, 16, 3
 DARK = (14, 20, 36)

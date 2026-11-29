@@ -18,7 +18,7 @@ def ref(im, use=None):
     if use: d['usage_description'] = use
     return d
 
-START = 2200.0  # balance when this batch began (other agents share the balance)
+START = 1897.0  # balance when batch 3 began (other agents share the balance)
 
 def spent():
     return START - gens()

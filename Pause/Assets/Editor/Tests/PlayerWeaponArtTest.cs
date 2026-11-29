@@ -27,7 +27,7 @@ public static class PlayerWeaponArtTest
 
     const int Cell = 128;
     // Strips redrawn in the Paragon style: these must carry no pink at all (< .1 % of painted pixels).
-    public static readonly HashSet<string> Redrawn = new HashSet<string> { "Paragon", "NeonComet", "Ninja", "Turtle", "CrimsonHalo", "Dove", "GoldWarden", "IonLancer", "JadePhantom", "Ligher", "Lightning", "Paranoid" };
+    public static readonly HashSet<string> Redrawn = new HashSet<string> { "Paragon", "NeonComet", "Ninja", "Turtle", "CrimsonHalo", "Dove", "GoldWarden", "IonLancer", "JadePhantom", "Ligher", "Lightning", "Paranoid", "Saboteur", "SolarFang", "UFO", "VoltViper" };
     public const float MaxPinkShare = .001f;
 
     public static int Execute()
