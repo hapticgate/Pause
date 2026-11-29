@@ -50,6 +50,7 @@ public sealed class ColdOpenSim
     public const float BossInSeconds = .6f, BossAwaySeconds = .8f, BossAlpha = .75f;
     public const float SnapSeconds = 2.8f, PipsAt = .9f, PipStagger = .09f, ShatterSeconds = .5f;
     public const float SignFlickerSeconds = .5f, FreezeBuzzSeconds = .5f;
+    public const float RelightSeconds = 6f;       // a sign tapped away comes back if the beat is still waiting on the pilot
     public const int Pips = 5;
 
     public Beat beat { get; private set; }
@@ -87,7 +88,7 @@ public sealed class ColdOpenSim
     public Action<Cue> Raise;
 
     Vector2 target, finger;
-    float curtainSpeed;
+    float curtainSpeed, dismissedAt;
     bool slowRaised;
 
     public ColdOpenSim() { Begin(MockW * .5f, MockH * .5f, 1f); }
@@ -198,7 +199,7 @@ public sealed class ColdOpenSim
     }
 
     // A tap on the sign puts it out (every prompt can be tapped away); the next word lights as usual.
-    public void DismissSign() { wordDismissed = true; }
+    public void DismissSign() { if (!wordDismissed) { wordDismissed = true; dismissedAt = clock; } }
 
     void Freeze(bool self)
     {
@@ -292,6 +293,14 @@ public sealed class ColdOpenSim
 
         float wdt = Running ? dt * timeScale : 0f;
         worldTime += wdt;
+
+        // A sign that was tapped away, in a beat that only the pilot can end, lights again after a while.
+        if (wordDismissed && word != Word.None && (beat == Beat.Hold || beat == Beat.TapPast) && clock - dismissedAt >= RelightSeconds)
+        {
+            wordDismissed = false;
+            wordAt = clock;
+            if (Raise != null) Raise(Cue.Sign);
+        }
 
         // The ship follows the finger while the world runs (real time: the drag never slows the pilot's own hand).
         if (!frozen)

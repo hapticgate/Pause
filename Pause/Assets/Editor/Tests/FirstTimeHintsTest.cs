@@ -415,7 +415,9 @@ public static class FirstTimeHintsTest
         Step(runner, .2f, true, new Vector2(100f, h * .7f));
         Check("finger high (above 46 % of the screen): the chip moves to the bottom strip, never under the finger", runner.AtBottom && runner.Box.anchorMin.y == 0f);
         Rect strip = CodexToast.StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, Mathf.Max(runner.Ui.scaleFactor, .0001f), AdManager.BannerReserveUnits(Mathf.Max(runner.Ui.scaleFactor, .0001f)));
-        Check("... exactly CodexToast's strip", Mathf.Abs(runner.Box.anchoredPosition.y - strip.yMin) < .5f && Mathf.Abs(runner.Box.sizeDelta.x - strip.width) < .5f);
+        Check("... CodexToast's strip, lifted by its tap reach so the whole tap area stays over the safe area's bottom",
+              Mathf.Abs(runner.Box.anchoredPosition.y - (strip.yMin + FirstTimeHintsRunner.BottomLift)) < .5f && Mathf.Abs(runner.Box.sizeDelta.x - strip.width) < .5f &&
+              CodexToast.BottomMargin + FirstTimeHintsRunner.BottomLift >= FirstTimeHintsRunner.TapReach);
         Step(runner, .2f, false, new Vector2(100f, h * .7f));
         Check("the finger lifts: it stays where it was (no jumping about while paused)", runner.AtBottom);
         Step(runner, .2f, true, new Vector2(100f, h * .3f));

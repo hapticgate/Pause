@@ -67,6 +67,7 @@ public class ColdOpen : MonoBehaviour
     public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;
     public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
+    public const float SkipMargin = SkipPad + 6f;                           // from the safe area's top and right
 
     public static readonly Color Red = HomeIntro.SeamRed;
     public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
@@ -563,12 +564,13 @@ public class ColdOpen : MonoBehaviour
 
         // ---- the five pips: the sign's bars, split, landing where the run's HUD keeps the pause count (top left)
         float safeTop = ScreenInfo.Height > 0 ? Mathf.Max(0f, ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / ScreenInfo.Height * hh * 2f : 0f;
+        float safeLeft = ScreenInfo.Width > 0 ? Mathf.Max(0f, ScreenInfo.SafeArea.xMin) / ScreenInfo.Width * hw * 2f : 0f;
         for (int i = 0; i < ColdOpenSim.Pips; i++)
         {
             float k = sim.PipK(i);
             bool on = k > 0f;
             Vector2 from = new Vector2((i - 2) * 9f * u, sim.Y(238f));
-            Vector2 to = new Vector2(-hw + (20f + i * 17f) * u, sim.Y(112f) - safeTop);
+            Vector2 to = new Vector2(-hw + safeLeft + (20f + i * 17f) * u, sim.Y(112f) - safeTop);
             Vector2 at = Vector2.LerpUnclamped(from, to, k);
             float lit = i < sim.pipsLit ? 1f : .5f;
             for (int b = 0; b < 2; b++)
@@ -634,9 +636,10 @@ public class ColdOpen : MonoBehaviour
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
         Rect safe = ScreenInfo.SafeArea;
         float safeTop = Mathf.Max(0f, ScreenInfo.Height - safe.yMax) / sf, safeBottom = Mathf.Max(0f, safe.yMin) / sf;
-        float safeRight = Mathf.Max(0f, ScreenInfo.Width - safe.xMax) / sf;
+        float safeRight = Mathf.Max(0f, ScreenInfo.Width - safe.xMax) / sf, safeLeft = Mathf.Max(0f, safe.xMin) / sf;
 
-        skipRect.anchoredPosition = new Vector2(-(safeRight + 20f), -(safeTop + 20f));
+        // (its whole tap area, the pill and its reach, stays inside the safe area)
+        skipRect.anchoredPosition = new Vector2(-(safeRight + SkipMargin), -(safeTop + SkipMargin));
 
         bool on = sim.SignVisible;
         if (signGroup.gameObject.activeSelf != on) signGroup.gameObject.SetActive(on);
@@ -648,13 +651,15 @@ public class ColdOpen : MonoBehaviour
         signGroup.alpha = sim.SignAlpha * .92f;
 
         // The top band (the mock's 150 of 844 px down, never under SKIP), or the bottom when the finger is high.
-        float w = Mathf.Max(120f, area.width - 48f), h = SignUnits * 1.15f + SubUnits + 8f;
+        // (as wide as the safe area lets it be, centred on it: a waterfall edge or a landscape notch never clips a word)
+        float w = Mathf.Max(120f, area.width - safeLeft - safeRight - 48f), h = SignUnits * 1.15f + SubUnits + 8f;
+        float cx = (safeLeft - safeRight) * .5f;
         bool bottom = sim.SignAtBottom;
         signRect.anchorMin = signRect.anchorMax = new Vector2(.5f, bottom ? 0f : 1f);
         signRect.pivot = new Vector2(.5f, bottom ? 0f : 1f);
         signRect.sizeDelta = new Vector2(w, h);
-        float top = Mathf.Max(area.height * ColdOpenSim.ShipTopLimit / ColdOpenSim.MockH, safeTop + 20f + SkipH + 12f);
-        signRect.anchoredPosition = bottom ? new Vector2(0f, safeBottom + area.height * 70f / ColdOpenSim.MockH) : new Vector2(0f, -top);
+        float top = Mathf.Max(area.height * ColdOpenSim.ShipTopLimit / ColdOpenSim.MockH, safeTop + SkipMargin + SkipH + 12f);
+        signRect.anchoredPosition = bottom ? new Vector2(cx, safeBottom + area.height * 70f / ColdOpenSim.MockH) : new Vector2(cx, -top);
     }
 
     static void Show(SpriteRenderer sr, bool on) { if (sr.enabled != on) sr.enabled = on; }

@@ -37,6 +37,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public const float InDuration = .2f, OutDuration = .25f;
     public const float RingUnits = 1.15f;
     public const float TapReach = 22f;                   // extra reach of the chip's tap, canvas units (56 + 2 x 22 >= 96)
+    public const float BottomLift = TapReach - CodexToast.BottomMargin + 2f;   // the bottom strip, lifted so the tap reach clears the home indicator
     public const int ChipType = 20;                      // the line's largest size, canvas units
 
     // Seams (tests): the clock, whether the world is running right now, whether a scripted moment owns it.
@@ -232,6 +233,8 @@ public class FirstTimeHintsRunner : MonoBehaviour
             {
                 if (go == null || !go.activeInHierarchy || !InView(cam, go.transform.position)) continue;
                 PickupKind kind;
+                ShotAtomPickup shotCoin;
+                if (shot && go.TryGetComponent(out shotCoin)) { shot = false; Fire(HintId.ShotAtom, SpriteOf(go)); continue; }
                 if (!PickupArt.TryKindOf(go, out kind)) continue;
                 if (dust && (kind == PickupKind.Dust || kind == PickupKind.DustSmall || kind == PickupKind.DustMedium)) { dust = false; Fire(HintId.StarDust, SpriteOf(go)); }
                 else if (shield && kind == PickupKind.Shield) { shield = false; Fire(HintId.Shield, SpriteOf(go)); }
@@ -499,7 +502,8 @@ public class FirstTimeHintsRunner : MonoBehaviour
             float lift = toast != null && toast.Showing && toast.AtBottom ? CodexToast.Height + 8f : 0f;
             SetAnchor(0f);
             box.sizeDelta = new Vector2(r.width, CodexToast.Height);
-            box.anchoredPosition = new Vector2(r.center.x, r.yMin + lift - (1f - ease) * CodexToast.Rise);
+            // (a little higher than the toast's own strip: the chip's tap reach stays inside the safe area too)
+            box.anchoredPosition = new Vector2(r.center.x, r.yMin + BottomLift + lift - (1f - ease) * CodexToast.Rise);
             return;
         }
         // The top band, under the HUD and under whatever warning is hanging there (CodexToast's own rule).

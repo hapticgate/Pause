@@ -1743,7 +1743,8 @@ public static class ScreenFitScreens
                     foreach (var key in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(key);
                     Rect chip = rig.PixelRect(runner.Box);
                     if (!runner.Showing) rig.Fail("PLACE", "hint chip", "the chip is not showing");
-                    ClearOfBand(rig, styler, "hint chip", chip, true, true);
+                    // (the top chip drops under a live BOSS INCOMING banner / chip by CodexToast.TopOffset, as the toast's top slot does)
+                    ClearOfBand(rig, styler, "hint chip", chip, shot == GameShot.HintLow, shot == GameShot.HintLow);
                     rig.AddImportant("hint chip", chip);
                     float reach = FirstTimeHintsRunner.TapReach * runner.Ui.scaleFactor;
                     rig.AddTap("hint chip", Rect.MinMaxRect(chip.xMin, chip.yMin - reach, chip.xMax, chip.yMax + reach));

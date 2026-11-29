@@ -379,7 +379,14 @@ public static class ColdOpenSimTest
         sim.DismissSign();
         Check("a tap on a sign puts it out", !sim.SignVisible && sim.SignAlpha == 0f && sim.word == ColdOpenSim.Word.Hold);
         Run(sim, .5f);
-        Check("... and it stays out (the same word does not relight)", !sim.SignVisible);
+        Check("... and it stays out (the same word does not relight at once)", !sim.SignVisible);
+        var stuck = New();
+        Run(stuck, ColdOpenSim.BarsDropSeconds + .05f);
+        stuck.DismissSign();
+        Run(stuck, ColdOpenSim.RelightSeconds - .5f);
+        bool dark = !stuck.SignVisible;
+        Run(stuck, 1f);
+        Check("... but a pilot still waiting on HOLD six seconds later gets the word back", dark && stuck.SignVisible && stuck.word == ColdOpenSim.Word.Hold && stuck.beat == ColdOpenSim.Beat.Hold);
         Vector2 finger = sim.ship - new Vector2(0f, ColdOpenSim.Off * U);
         sim.Press(finger);
         for (int i = 0; i < 300 && sim.beat == ColdOpenSim.Beat.Hold; i++) { finger.x += 1.5f * U; sim.Move(finger); sim.Advance(Dt); }

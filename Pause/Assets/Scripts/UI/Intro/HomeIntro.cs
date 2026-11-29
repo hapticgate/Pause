@@ -152,7 +152,13 @@ public class HomeIntro : MonoBehaviour
     // Start, not Awake: MenuBackdrop (added by its own sceneLoaded listener) exists by now whatever the listener order.
     void Start()
     {
-        if (!Build()) { End(true); return; }
+        if (!Build())
+        {
+            // No intro, so no TAP TO START to play the cold open from: it must not stand between the pilot and PLAY.
+            if (PlayDue != null && PlayDue()) ColdOpen.Completed?.Invoke();
+            End(true);
+            return;
+        }
         // A replay of the cold open (Options > Tutorial): the sign is already lit, TAP TO START is up.
         if (IntroLaunch.Replay) { sim.JumpToReady(); StartMusic(); }
         Apply(0f);
@@ -456,8 +462,16 @@ public class HomeIntro : MonoBehaviour
         if (sim.toPlay)
         {
             // Into play: the menu stays held and Space stays up; the cold open takes the screen from here.
-            coldOpen = ColdOpen.Begin(this);
-            return;
+            try { coldOpen = ColdOpen.Begin(this); }
+            catch (System.Exception e) { Debug.LogException(e); }
+            if (coldOpen != null && coldOpen.Built) return;
+            // It could not be built: never leave the pilot on an empty screen. The tutorial counts as passed (PLAY
+            // then goes to a run, where the first-time hints still teach) and the home menu comes in as usual.
+            Debug.LogWarning("[HomeIntro] the cold open could not be built: handing the home menu over instead");
+            if (coldOpen != null) BackdropAtlas.Kill(coldOpen.gameObject);
+            coldOpen = null;
+            ColdOpen.Completed?.Invoke();
+            sim.toPlay = false;
         }
         if (menuGroup != null) menuGroup.alpha = 1f;   // seen again, still not clickable
         rows.Clear();
