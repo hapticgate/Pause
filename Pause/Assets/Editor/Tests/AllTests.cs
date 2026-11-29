@@ -448,6 +448,7 @@ public static class AllTests
         ("StormLifeTest", StormLifeTest.Execute),
         ("DesertBackdropTest", DesertBackdropTest.Execute),
         ("DesertPropsTest", DesertPropsTest.Execute),
+        ("SpaceSitesTest", SpaceSitesTest.Execute),
         ("WorldGatingTest", WorldGatingTest.Execute),
         ("WorldLeakTest", WorldLeakTest.Execute),
         ("PerfSoakTest", PerfSoakTest.Execute),

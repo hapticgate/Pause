@@ -2195,7 +2195,7 @@ public static class WorldBackdropTest
             // A long run: every sphere turns.
             const float step = 1f / 30f;
             int spheres = 0, still = 0, purplePlanets = 0;
-            int outpostViews = 0, outpostStill = 0, outpostNear = 0, wreckViews = 0, wreckStill = 0, debrisViews = 0, debrisStill = 0;
+            int outpostViews = 0, outpostStill = 0, outpostNear = 0, debrisViews = 0, debrisStill = 0;
             bool twinkleAnimated = false, blinkClockAdvances = false;
             float blinkFirst = sd.BlinkMaterial != null ? sd.BlinkMaterial.GetFloat("_Blink") : 0f;
             Sprite twinkleFirst = sd.Twinkles != null ? sd.Twinkles.items[0].sr.sprite : null;
@@ -2232,9 +2232,6 @@ public static class WorldBackdropTest
                             if (!p.planet || p.turnRate == 0f || p.sr.sharedMaterial != sd.OutpostMaterial) outpostStill++;
                             if (p.tier > SpaceDirector.OutpostMaxTier || p.size > SpaceDirector.OutpostMaxWidth) outpostNear++;
                         }
-                                if (sd.Wrecks != null)
-                    foreach (var w in sd.Wrecks.items)
-                        if (w.active) { wreckViews++; if (w.spin == 0f || w.sr.sharedMaterial != sd.BlinkMaterial) wreckStill++; }
                 if (sd.Debris != null)
                     foreach (var d in sd.Debris.items)
                         if (d.active) { debrisViews++; if (d.spin == 0f || d.sr.sharedMaterial != sd.BlinkMaterial) debrisStill++; }
@@ -2287,8 +2284,9 @@ public static class WorldBackdropTest
             Check("Space outpost moons (modest-resolution art) stay in the far field, small on screen (tier <= " +
                   SpaceDirector.OutpostMaxTier + ", width <= " + SpaceDirector.OutpostMaxWidth + " u; " + outpostNear + " too near / big)",
                   outpostNear == 0 && outpostViews > 0);
-            Check("Space wrecks tumble and blink their lamps (" + wreckViews + " samples, " + wreckStill + " static)",
-                  wreckViews > 0 && wreckStill == 0);
+            // (the random grey wrecks retired 2026-11-28: the story sites carry the wrecks now, SpaceSitesTest)
+            Check("Space's retired random wrecks atlas is gone (story sites instead)",
+                  Resources.Load<Texture2D>(BackdropCatalog.Folder("Space") + "wrecks") == null);
             Check("Space debris tumbles and blinks its glints (" + debrisViews + " samples, " + debrisStill + " static)",
                   debrisViews > 0 && debrisStill == 0);
             Check("Space twinkle stars play their 8 frames and the lamp clock runs on scaled time", twinkleAnimated && blinkClockAdvances);

@@ -9,13 +9,15 @@ using UnityEngine;
 //   twinkle  animated four-point stars (4 colours x 8 frames), on the stars layer
 //   nebula   big, faint painted gas clouds drifting on the wisps layer
 //   debris   small cratered rock / scrap fragments drifting past on the deep layer
-//   wrecks   a rare derelict capital-ship hulk crossing on the far layer
 //   outposts the two dark moons (a half-built scaffolded sphere, a cratered moon with a domed
 //            outpost): part of the planet art pool (Enter), the far field only. They turn with
 //            the BackdropPlanet shader like the giants and their lamps blink on their own
 //            clocks (shader _BlinkAmount).
-//   lamps    the wrecks' and debris' little lights blink (BackdropBlink shader on a shared
-//            material whose clock is the director's scaled time); wrecks tumble slowly.
+//   lamps    the debris' little lights blink (BackdropBlink shader on a shared material whose
+//            clock is the director's scaled time).
+//
+// (The random grey derelict hulks that crossed the far layer -- `wrecks`, 8 cells -- retired 2026-11-28: the story sites
+// (SpaceSites: the Salvage Line's broken freighter, the Picket's crashed fighter...) carry the wrecks now, placed by story.)
 //
 // Nothing here spawns while Planetfall / Lift-off hold the sky quiet, so the
 // arriving planet and the interlude stay clean.
@@ -30,20 +32,18 @@ public partial class SpaceDirector
     public const float OutpostMaxWidth = 1.4f;        // world units on screen (the view is ~7.4 wide)
 
     readonly System.Random xrng = new System.Random(7741);
-    BackdropPool twinkles, nebulae, debris, wrecks;
+    BackdropPool twinkles, nebulae, debris;
     Sprite[][] twinkleArt;
-    Sprite[] nebulaArt, debrisArt, wreckArt, outpostArt;
+    Sprite[] nebulaArt, debrisArt, outpostArt;
     Material outpostMat, blinkMat;
     static readonly int IdBlink = Shader.PropertyToID("_Blink");
     readonly System.Collections.Generic.HashSet<Sprite> outpostSet = new System.Collections.Generic.HashSet<Sprite>();
     Timer debrisTimer = new Timer(2.5f, 5.5f, 3f);
-    Timer wreckTimer = new Timer(45f, 80f, 20f);
     Timer nebulaTimer = new Timer(16f, 26f, 9f);
 
     public BackdropPool Twinkles { get { return twinkles; } }
     public BackdropPool Nebulae { get { return nebulae; } }
     public BackdropPool Debris { get { return debris; } }
-    public BackdropPool Wrecks { get { return wrecks; } }
     public bool HasOutposts { get { return outpostArt != null && outpostArt.Length > 0; } }
 
     public Material OutpostMaterial { get { return outpostMat; } }
@@ -66,7 +66,6 @@ public partial class SpaceDirector
         }
         nebulaArt = set.Atlas("nebula").Frames("neb");
         debrisArt = set.Atlas("debris").Frames("dbr");
-        wreckArt = set.Atlas("wrecks").Frames("wreck");
         outpostArt = set.Atlas("outposts").Frames("outpost");
         var blinkShader = Resources.Load<Shader>("BackdropShaders/BackdropBlink");
         if (blinkShader != null) blinkMat = new Material(blinkShader) { name = "SpaceBlink" };
@@ -80,7 +79,6 @@ public partial class SpaceDirector
         if (anyTwinkle) twinkles = Pool("stars", TwinkleCount, false, 1);
         if (nebulaArt.Length > 0) nebulae = Pool("wisps", NebulaCount);
         if (debrisArt.Length > 0) debris = Pool("deep", DebrisCount);
-        if (wreckArt.Length > 0) wrecks = Pool("far", 1);
 
         if (twinkles != null)
         {
@@ -167,17 +165,6 @@ public partial class SpaceDirector
                 Paint(d, 1f);
             }
         }
-
-        if (wrecks != null)
-        {
-            if (wreckTimer.Tick(dt, xrng) && !Quiet && WreckLaneClear()) SpawnWreck();
-            foreach (var w in wrecks.items)
-            {
-                if (!w.active || !Drift(w, dt, v)) continue;
-                w.root.localRotation = Quaternion.Euler(0f, 0f, w.phase + w.age * w.spin);
-                Paint(w, 1f);
-            }
-        }
     }
 
     void SpawnDebris()
@@ -190,34 +177,16 @@ public partial class SpaceDirector
         d.y = SpawnY(d.size);
         d.rate = set.Spec.Rate("deep") * XRand(0.8f, 1.3f);
         d.vx = XRand(-0.05f, 0.05f);
+        // never through a story site's keep-out (SpaceSites): its sideways drift over the crossing is the slack
+        float slack = Mathf.Abs(d.vx) * (2f * HalfH + d.size * 2f + 2f) / Mathf.Max(.05f, d.rate * WorldBackdrop.ScrollVelocity(0f));   // (the slowest the run scrolls)
+        if (!StoryFit(d.x, d.y, d.size * .5f, d.rate, slack))
+        {
+            d.x = -d.x;
+            if (!StoryFit(d.x, d.y, d.size * .5f, d.rate, slack)) { d.Show(false); return; }
+        }
         d.spin = XRand(4f, 16f) * (xrng.NextDouble() < 0.5 ? 1f : -1f);
         d.phase = XRand(0f, 360f);
         // Dim and hazed: background rubble, never a target.
         d.color = new Color(0.62f, 0.64f, 0.82f, XRand(0.55f, 0.8f));
-    }
-
-    // A wreck is a rare landmark: only when the lone-structure lane is clear at the top.
-    bool WreckLaneClear()
-    {
-        foreach (var pool in bodies)
-            foreach (var e in pool.items)
-                if (e.active && e.parent == null && e.kind != Planet && e.y > HalfH - 4.5f) return false;
-        return true;
-    }
-
-    void SpawnWreck()
-    {
-        var w = wrecks.Spawn();
-        if (w == null) return;
-        SetSprite(w, wreckArt[xrng.Next(wreckArt.Length)], XRand(0.95f, 1.35f));
-        float side = xrng.NextDouble() < 0.5 ? -1f : 1f;
-        w.x = side * XRand(1.1f, 1.9f);
-        w.y = SpawnY(w.size * 2f);
-        w.rate = set.Spec.Rate("far");
-        w.phase = XRand(-30f, 30f);
-        w.spin = XRand(2f, 5f) * (xrng.NextDouble() < 0.5 ? 1f : -1f);
-        w.root.localRotation = Quaternion.Euler(0f, 0f, w.phase);
-        if (blinkMat != null) w.sr.sharedMaterial = blinkMat;
-        w.color = new Color(0.78f, 0.8f, 0.95f, 0.9f);
     }
 }

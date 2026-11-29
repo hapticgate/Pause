@@ -20,7 +20,7 @@ effect. It stays; the new ambient layer sits on top and reacts to hazards.
 
 | World | Existing backdrop weather (kept as is) |
 | --- | --- |
-| Space | nebula clouds, twinkling stars, drifting debris / wrecks (`SpaceExtras`) |
+| Space | nebula clouds, twinkling stars, drifting debris (`SpaceExtras`); the story sites (salvage freighter, gas rig, picket, observatory) float on their sky (`SpaceSites`) |
 | Frost | snow fields at three depths, cloud ceiling, BLIZZARD gusts (`FrostBackdrop`) |
 | Verdant | spore-cloud ceiling, POLLEN GUSTS, drifting spores, fireflies (`VerdantBackdrop`) |
 | Ember | ash-cloud ceiling, smoke palls, lava fire, eruptions (`EmberBackdrop`, `EmberAmbient`) |

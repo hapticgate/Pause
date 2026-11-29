@@ -143,6 +143,12 @@ public partial class SpaceDirector
             x = dockSide * lane;
             if (!Fits(x, y, reach, rate, false) && !force) return false;
         }
+        // even a summoned dock never enters a story site's keep-out (SpaceSites): it takes whichever side is clear, else none comes
+        if (!StoryFit(x, y, reach, rate))
+        {
+            x = -x;
+            if (!StoryFit(x, y, reach, rate)) return false;
+        }
         var p = docks.Spawn();
         if (p == null) return false;
         int i = docks.items.IndexOf(p);

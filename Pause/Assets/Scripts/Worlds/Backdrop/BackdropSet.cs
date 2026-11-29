@@ -15,6 +15,13 @@ public static class SpaceSkySelection
         HalfTurn = Random.Range(0, 2) == 1;
     }
 
+    // Tests and previews: fly this sky (and orientation) until the next BeginRun.
+    public static void Force(int variant, bool halfTurn)
+    {
+        Variant = Mathf.Clamp(variant, 1, VariantCount);
+        HalfTurn = halfTurn;
+    }
+
     public static string TextureFor(int variant) { return "sky_0" + Mathf.Clamp(variant, 1, VariantCount); }
 
     public static string Texture

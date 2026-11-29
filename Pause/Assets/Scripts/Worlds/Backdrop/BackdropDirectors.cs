@@ -325,6 +325,7 @@ public partial class SpaceDirector : BackdropDirector
         bodies.AddRange(new[] { planets, stations, planetoids, moons });
         setPieces.AddRange(bodies);
         setPieces.AddRange(new[] { wisps, galaxies });
+        BuildStory();
         BuildStationLights();
         BuildStationPuffs();
         BuildAsteroidDrift();
@@ -391,6 +392,7 @@ public partial class SpaceDirector : BackdropDirector
 
     protected override void Step(float dt, float v)
     {
+        StepStory(dt, v);
         foreach (var w in wisps.items)
         {
             if (!w.active) continue;
@@ -598,8 +600,8 @@ public partial class SpaceDirector : BackdropDirector
                 float scroll = (e.y + HalfH + e.size * 0.9f + 1f) / e.rate;     // until e is recycled (see Drift)
                 if (gap - (rate - e.rate) * scroll < reach + er + Clearance) return false;
             }
-        // (the launch docks, SpaceDocks, are structures too)
-        return planetClass || DocksFit(x, y, reach, rate);
+        // (the launch docks, SpaceDocks, are structures too; no body of either class enters a story site's keep-out, SpaceSites)
+        return (planetClass || DocksFit(x, y, reach, rate)) && StoryFit(x, y, reach, rate);
     }
 
     // Bring the planned body in at the top (or at `y`, for the opening one).
@@ -623,6 +625,12 @@ public partial class SpaceDirector : BackdropDirector
         {
             x = side * lane;
             if (!Fits(x, y, n.reach, rate, planetClass)) return false;
+        }
+        // the opening body is placed, not fitted: it still keeps off a story site (the other side, else none)
+        if (opening && !StoryFit(x, y, n.reach, rate))
+        {
+            x = -x;
+            if (!StoryFit(x, y, n.reach, rate)) return false;
         }
 
         // after a boss the planet is the next world's turning planet (ForcedFrames)

@@ -526,7 +526,7 @@ public class SpaceAsteroidDrift
             else if (fate == FatePlanet) y = aimPlanet.y + Rand(-0.3f, 0.3f);
             if (entering) x = -dir * (HalfW + reach + SpaceDirector.AsteroidEnterMargin);
             else x = Rand(-HalfW + reach * 0.5f, HalfW - reach * 0.5f);
-            placed = Clear(x, y, reach, tier, slot, fate);
+            placed = Clear(x, y, reach, tier, slot, fate) && director.StoryClearPath(x, y, reach, vx);   // (its whole crossing: SpaceSites)
         }
         if (!placed) { SpawnRejects++; return false; }
 
@@ -664,6 +664,7 @@ public class SpaceAsteroidDrift
     // (At spawn every body counts; in flight only its own depth, see Steer.)
     bool Clear(float x, float y, float reach, int tier, int self, int fate)
     {
+        if (!director.StoryClearAt(x, y, reach)) return false;
         if (!ClearOf(director.DriftStations, x, y, reach)) return false;
         if (fate != FatePlanet && !ClearOf(director.DriftPlanetoids, x, y, reach)) return false;
         for (int i = 0; i < Rocks.Count; i++)
@@ -900,6 +901,7 @@ public class SpaceAsteroidDrift
         Repel(director.DriftStations, r, reach, ref ax, ref ay);
         Repel(director.DriftPlanetoids, r, reach, ref ax, ref ay);
         Repel(director.DriftPlanets, r, reach, ref ax, ref ay);
+        director.StoryPush(r.baseX, r.baseY, reach, ref ay);     // (a story site's keep-out, every depth)
         for (int i = 0; i < Rocks.Count; i++)
         {
             var o = Rocks[i];
