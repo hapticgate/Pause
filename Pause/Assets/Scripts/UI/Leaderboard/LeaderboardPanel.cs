@@ -1471,29 +1471,13 @@ public class LeaderboardPanel : MonoBehaviour
     {
         if (text.font == null || string.IsNullOrEmpty(text.text)) return text.preferredWidth;
         var rt = text.rectTransform;
-        var settings = text.GetGenerationSettings(rt.rect.size);
-        if (scale > 0f && text.font.dynamic) settings.scaleFactor = scale;
-        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
-        settings.verticalOverflow = VerticalWrapMode.Overflow;
-        settings.resizeTextForBestFit = false;
-        float unitsPerPixel = 1f / Mathf.Max(settings.scaleFactor, .0001f);
-        Font.textureRebuilt -= OnFontRebuilt;
-        Font.textureRebuilt += OnFontRebuilt;
-        try
-        {
-            for (int pass = 0; pass < 3; pass++)
-            {
-                fontRebuilt = false;
-                measureGen.Invalidate();
-                measureGen.Populate(text.text, settings);
-                if (!fontRebuilt) break;
-            }
-        }
-        finally { Font.textureRebuilt -= OnFontRebuilt; }
-        float width = measureGen.rectExtents.width * unitsPerPixel;
+        // The advance as Text.preferredWidth takes it (no extents: the line's own width), the ink laid out in the box.
+        var advance = MeasureSettings(text, Vector2.zero, scale);
+        float unitsPerPixel = 1f / Mathf.Max(advance.scaleFactor, .0001f);
+        float width = MeasurePopulate(text.text, advance).rectExtents.width * unitsPerPixel;
         if (!ink) return width;
+        var verts = MeasurePopulate(text.text, MeasureSettings(text, rt.rect.size, scale)).verts;
         float right = float.MinValue;
-        var verts = measureGen.verts;
         for (int i = 0; i + 3 < verts.Count; i += 4)
         {
             Vector3 a = verts[i].position, c = verts[i + 2].position;
@@ -1502,6 +1486,35 @@ public class LeaderboardPanel : MonoBehaviour
         }
         if (right == float.MinValue) return width;
         return Mathf.Max(width, right * unitsPerPixel - rt.rect.xMin);
+    }
+
+    static TextGenerationSettings MeasureSettings(Text text, Vector2 extents, float scale)
+    {
+        var settings = text.GetGenerationSettings(extents);
+        if (scale > 0f && text.font.dynamic) settings.scaleFactor = scale;
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        settings.verticalOverflow = VerticalWrapMode.Overflow;
+        settings.resizeTextForBestFit = false;
+        return settings;
+    }
+
+    // measureGen laid out afresh, again while the font's texture rebuilt under it.
+    static TextGenerator MeasurePopulate(string s, TextGenerationSettings settings)
+    {
+        Font.textureRebuilt -= OnFontRebuilt;
+        Font.textureRebuilt += OnFontRebuilt;
+        try
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                fontRebuilt = false;
+                measureGen.Invalidate();
+                measureGen.Populate(s, settings);
+                if (!fontRebuilt) break;
+            }
+        }
+        finally { Font.textureRebuilt -= OnFontRebuilt; }
+        return measureGen;
     }
 
     // One line at NameSize .. NameMinSize; a name too long even at the
