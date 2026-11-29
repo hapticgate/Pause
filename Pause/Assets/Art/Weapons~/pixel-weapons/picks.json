@@ -76,7 +76,8 @@
    0,
    48,
    22
-  ]
+  ],
+  "blend_core": true
  },
  "Ninja": {
   "ind": "ind_full_1",
@@ -144,7 +145,8 @@
   ],
   "offset": -45,
   "core_r": 12,
-  "steps": 4
+  "steps": 4,
+  "blend_core": true
  },
  "Turtle": {
   "ind": "ind_full_10",
@@ -215,6 +217,277 @@
   "core_frac": 0.999,
   "ready": "flash",
   "steps": 6,
-  "plates": 6
+  "plates": 6,
+  "blend_core": true
+ },
+ "CrimsonHalo": {
+  "ind": "ind_full_15",
+  "dormant": "dormant_15_0",
+  "shot": [
+   "shotloop_15_f0",
+   "shotloop_15_f1",
+   "shotloop_15_f2",
+   "shotloop_15_f3"
+  ],
+  "impact": [
+   [
+    "flash_1",
+    0.7,
+    1
+   ],
+   [
+    "impact_3",
+    0.8,
+    1
+   ],
+   "impact_8",
+   "impact_12",
+   [
+    "impact_8",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_12",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_3",
+    0.4,
+    1
+   ],
+   [
+    "flash_0",
+    0.75,
+    1
+   ],
+   [
+    "flash_10",
+    0.95,
+    1
+   ],
+   [
+    "flash_10",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_6",
+  "ring": "ring_6",
+  "trail": [
+   "trail_9",
+   "trail_13"
+  ],
+  "core_r": 16
+ },
+ "Dove": {
+  "ind": "ind_full_9",
+  "dormant": "dormant_9_0",
+  "shot": [
+   "shotloop_14_f0",
+   "shotloop_14_f1",
+   "shotloop_14_f2",
+   "shotloop_14_f3"
+  ],
+  "impact": [
+   [
+    "flash_4",
+    0.7,
+    1
+   ],
+   [
+    "impact_11",
+    0.8,
+    1
+   ],
+   "impact_9",
+   "impact_10",
+   [
+    "impact_9",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_10",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_12",
+    0.4,
+    1
+   ],
+   [
+    "flash_1",
+    0.75,
+    1
+   ],
+   [
+    "flash_8",
+    0.95,
+    1
+   ],
+   [
+    "flash_8",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_0",
+  "ring": "ring_8",
+  "trail": [
+   "trail_10",
+   "trail_13"
+  ],
+  "offset": -95,
+  "span": 190,
+  "core_r": 12
+ },
+ "GoldWarden": {
+  "ind": "ind_full_12",
+  "dormant": "dormant_12_0",
+  "shot": [
+   "shotloop_6_f0",
+   "shotloop_6_f1",
+   "shotloop_6_f2",
+   "shotloop_6_f3"
+  ],
+  "impact": [
+   [
+    "flash_9",
+    0.7,
+    1
+   ],
+   [
+    "impact_0",
+    0.8,
+    1
+   ],
+   "impact_10",
+   "impact_13",
+   [
+    "impact_10",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_13",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_8",
+    0.4,
+    1
+   ],
+   [
+    "flash_6",
+    0.75,
+    1
+   ],
+   [
+    "flash_14",
+    0.95,
+    1
+   ],
+   [
+    "flash_14",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_9",
+  "ring": "ring_10",
+  "trail": [
+   "trail_2",
+   "trail_12"
+  ],
+  "mode": "x",
+  "core_r": 0,
+  "slots": 4
+ },
+ "IonLancer": {
+  "ind": "ind_full_14",
+  "dormant": "dormant_14_0",
+  "shot": [
+   "shotloop_7_f0",
+   "shotloop_7_f1",
+   "shotloop_7_f0|m",
+   "shotloop_7_f1|m"
+  ],
+  "impact": [
+   [
+    "flash_0",
+    0.7,
+    1
+   ],
+   [
+    "impact_12",
+    0.8,
+    1
+   ],
+   "impact_0",
+   "impact_7",
+   [
+    "impact_0",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_7",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_0",
+    0.4,
+    1
+   ],
+   [
+    "flash_4",
+    0.75,
+    1
+   ],
+   [
+    "flash_13",
+    0.95,
+    1
+   ],
+   [
+    "flash_13",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_3",
+  "ring": "ring_7",
+  "trail": [
+   "trail_1",
+   "trail_6"
+  ],
+  "mode": "in",
+  "core_r": 10,
+  "ready": "flash"
  }
 }

@@ -18,7 +18,7 @@ def ref(im, use=None):
     if use: d['usage_description'] = use
     return d
 
-START = 3825.0  # balance when this job began (upper bound of what it spent: other agents share the balance)
+START = 2958.0  # balance when this batch began (other agents share the balance)
 
 def spent():
     return START - gens()

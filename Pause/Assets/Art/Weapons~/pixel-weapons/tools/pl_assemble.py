@@ -68,7 +68,7 @@ def over(*cells):
     for c in cells: out.alpha_composite(c)
     return out
 
-def sweep(dormant, lit, frac, offset_deg, core_r, core_frac, centre=None):
+def sweep(dormant, lit, frac, offset_deg, core_r, core_frac, centre=None, mode='angle', span=360, blend_core=False):
     """charge frame: the lit drawing revealed clockwise from the top (offset) up to frac of the turn; the core inside
     core_r (cell px) shown lit from core_frac on; both 128 cells"""
     d = np.array(dormant).astype(np.float32); l = np.array(lit).astype(np.float32)
@@ -76,14 +76,28 @@ def sweep(dormant, lit, frac, offset_deg, core_r, core_frac, centre=None):
     yy, xx = np.mgrid[0:C, 0:C] + .5
     ang = (np.degrees(np.arctan2(xx - cx, -(yy - cy))) - offset_deg) % 360
     r = np.hypot(xx - cx, yy - cy)
-    m = (ang < frac * 360) & (r > core_r)
+    if mode == 'x':          # left to right (a rack loading)
+        bb = lit.getbbox() or (0, 0, C, C)
+        m = (xx < bb[0] + frac * (bb[2] - bb[0]) + .5) & (r > core_r)
+    elif mode == 'y':        # bottom to top
+        bb = lit.getbbox() or (0, 0, C, C)
+        m = (yy > bb[3] - frac * (bb[3] - bb[1]) - .5) & (r > core_r)
+    elif mode == 'in':       # from the rim in toward the core (energy converging)
+        R = r[np.array(lit)[..., 3] > 0].max() if (np.array(lit)[..., 3] > 0).any() else C / 2
+        m = (r >= R * (1 - frac) - .5) & (r > core_r)
+    else:
+        m = (ang < frac * span) & (r > core_r)
     if frac >= 1: m = r > core_r
     out = d.copy()
     out[m] = l[m]
     if frac >= core_frac:
         k = min(1, (frac - core_frac) / max(1e-6, 1 - core_frac) * .7 + .3)
-        cm = r <= core_r
-        out[cm] = d[cm] * (1 - k) + l[cm] * k
+        if blend_core:
+            cm = r <= core_r
+            out[cm] = d[cm] * (1 - k) + l[cm] * k
+        else:  # the core grows out from the centre, crisp (no muddy cross-fade)
+            cm = r <= core_r * k
+            out[cm] = l[cm]
     # alpha union so nothing disappears where the dormant drawing is empty
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
@@ -110,19 +124,27 @@ def key_dark(im, v=70):
     a[a[..., :3].max(-1) < v] = 0
     return Image.fromarray(a)
 
-def scarlet(strip):
+def scarlet(strip, broad=False):
     """player reds must stay out of the hostile pink band (hue 285-352): raspberry / rose reds are turned to scarlet"""
     a = np.array(strip).astype(np.float32) / 255
     rgb = a[..., :3]; mx = rgb.max(-1); mn = rgb.min(-1); d = np.maximum(mx - mn, 1e-6)
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
     sat = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0)
-    m = (h >= 280) & (h < 357) & (sat > .2) & (a[..., 3] > 0)
-    # rebuild those pixels at hue 359 with the same value and saturation
-    v = mx[m]; sm = sat[m]
-    lo = v * (1 - sm)
     out = rgb.copy()
-    out[m] = np.stack([v, lo + (v - lo) * 0.0, lo + (v - lo) * (1 / 60.0)], -1)
+    if broad:  # the NeonComet pass: every raspberry red turned scarlet
+        m = (h >= 280) & (h < 357) & (sat > .2) & (a[..., 3] > 0)
+        v = mx[m]; lo = v * (1 - sat[m])
+        out[m] = np.stack([v, lo, lo + (v - lo) / 60.0], -1)
+        a[..., :3] = out
+        return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+    band = (sat > .25) & (mx > .3) & (a[..., 3] > 0)             # the test's pink band only
+    m = (h >= 318) & (h <= 352) & band   # rose / raspberry -> scarlet (hue 359)
+    v = mx[m]; lo = v * (1 - sat[m])
+    out[m] = np.stack([v, lo, lo + (v - lo) / 60.0], -1)
+    m = (h >= 285) & (h < 318) & band   # magenta-violet -> blue-violet (hue 274)
+    v = mx[m]; lo = v * (1 - sat[m])
+    out[m] = np.stack([lo + (v - lo) * (14 / 60.0), lo, v], -1)
     a[..., :3] = out
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
 
@@ -168,6 +190,21 @@ def plate_masks(dorm, n_outer):
     grow = lambda m: nd.binary_dilation(m, iterations=3)
     return [grow(c[3]) for c in outer], grow(centre[3])
 
+def slot_masks(dorm, n, lit):
+    """the n missiles of the lit rack (what changed from the empty one), left to right, as whole columns"""
+    import scipy.ndimage as nd
+    d = np.array(dorm).astype(int); l = np.array(lit).astype(int)
+    ch = (np.abs(l[..., :3] - d[..., :3]).sum(-1) > 90) & (l[..., 3] > 0)
+    xs = np.nonzero(ch.any(0))[0]
+    cols = ch.sum(0).astype(float)
+    x0, x1 = xs.min(), xs.max() + 1
+    edges = [x0 + round(k * (x1 - x0) / n) for k in range(n + 1)]
+    out = []
+    for k in range(n):
+        m = np.zeros_like(ch); m[:, edges[k]:edges[k + 1]] = ch[:, edges[k]:edges[k + 1]]
+        out.append(nd.binary_dilation(m, iterations=1) & (l[..., 3] > 0))
+    return out
+
 def build(ship, p):
     cells = {}
     lit = place(centred(L(ship, p['ind'])))
@@ -177,8 +214,9 @@ def build(ship, p):
         ring64, comet = comet_split(centred(L(ship, p['ind'])), p['orbit'])
         ring = ring64.resize((C, C), Image.NEAREST)
         lit = over(ring, comet_at(comet, 0))
-    if p.get('plates'):
-        outer, centre_m = plate_masks(dorm, p['plates'])
+    if p.get('plates') or p.get('slots'):
+        if p.get('slots'): outer = slot_masks(dorm, p['slots'], lit)
+        else: outer, centre_m = plate_masks(dorm, p['plates'])
         d = np.array(dorm); l = np.array(lit)
         for i in range(16):
             fr = d.copy()
@@ -190,12 +228,12 @@ def build(ship, p):
                 fr[rest] = (d[rest] * (1 - k) + l[rest] * k).astype(np.uint8)
             if i == 15: fr = l.copy()
             cells[(0, i)] = Image.fromarray(fr)
-    for i in range(16 if not p.get('plates') else 0):
+    for i in range(16 if not (p.get('plates') or p.get('slots')) else 0):
         f = i / 15
         st = p.get('steps')
         if st:  # whole plates / blades light one at a time; the core takes the last frames
             f = min(1.0, math.floor(i * st / 12) / st) if i < 15 else 1.0
-        fr = sweep(dorm, lit, f, p.get('offset', 0), p.get('core_r', 14), 2 if st else p.get('core_frac', .55))
+        fr = sweep(dorm, lit, f, p.get('offset', 0), p.get('core_r', 14), 2 if st else p.get('core_frac', .55), mode=p.get('mode', 'angle'), span=p.get('span', 360), blend_core=p.get('blend_core', False))
         if st and i >= 12:  # the core fills over the last four frames
             k = (i - 11) / 4
             d = np.array(fr).astype(np.float32); l = np.array(lit).astype(np.float32)
@@ -204,7 +242,7 @@ def build(ship, p):
             d[cm] = d[cm] * (1 - k) + l[cm] * k
             fr = Image.fromarray(d.astype(np.uint8))
         if comet is not None:
-            fr = sweep(dorm, ring, f, p.get('offset', 0), p.get('core_r', 14), p.get('core_frac', .55))
+            fr = sweep(dorm, ring, f, p.get('offset', 0), p.get('core_r', 14), p.get('core_frac', .55), blend_core=p.get('blend_core', False))
             fr = over(fr, comet_at(comet, f * 360 + p.get('offset', 0)))
         elif p.get('glint'): fr = glint(fr, f, p.get('offset', 0), p['glint'])
         cells[(0, i)] = fr
@@ -243,7 +281,7 @@ def build(ship, p):
         cells[(2, 8 + i)] = place(t, scale=3, max_frac=.8)
     strip = Image.new('RGBA', (2048, 384))
     for (r, c), im in cells.items(): strip.paste(im, (c * C, r * C))
-    if p.get('scarlet'): strip = scarlet(strip)
+    strip = scarlet(strip, bool(p.get('scarlet')))  # every strip: no hostile pink band
     return strip
 
 if __name__ == '__main__':

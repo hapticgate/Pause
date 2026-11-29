@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import swlib
 from pl_ships import SHIPS, COMMON
-swlib.CAP = 1000
+swlib.CAP = 700
 SW = swlib.SW
 P = lambda n: Image.open(f'{SW}/refs/pcell/{n}_64.png')
 
@@ -21,7 +21,7 @@ def jobs(ship):
         ('ring', s['ring'] + pal + COMMON, (64, 64), P('ring3'), []),
         ('trail', s['trail'] + pal + COMMON, (32, 32), P('trail0').resize((32, 32), Image.BOX), []),
     ]
-    return [(ship,) + j for j in out]
+    return [(ship,) + j for j in out if not os.path.exists(f'{swlib.RAW}/{ship}/{j[0]}_0.png')]
 
 def run(j):
     ship, tag, prompt, size, style, refs = j
