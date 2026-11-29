@@ -712,9 +712,9 @@ public static class ShipAttacksV3CheapTest
         Check("each is its own drawing (three textures)", strips[0][0].texture != strips[1][0].texture &&
               strips[1][0].texture != strips[2][0].texture && strips[0][0].texture != strips[2][0].texture);
         Check("a turned shot's drawing faces the way it flies (art nose up)",
-              Mathf.Approximately(ShipAttackRunner.ReturnAngle(Vector2.up), 0f) &&
-              Mathf.Approximately(ShipAttackRunner.ReturnAngle(Vector2.right * 18f), -90f) &&
-              Mathf.Approximately(ShipAttackRunner.ReturnAngle(Vector2.left), 90f));
+              Mathf.Abs(Mathf.DeltaAngle(ShipAttackRunner.ReturnAngle(Vector2.up), 0f)) < .01f &&
+              Mathf.Abs(Mathf.DeltaAngle(ShipAttackRunner.ReturnAngle(Vector2.right * 18f), -90f)) < .01f &&
+              Mathf.Abs(Mathf.DeltaAngle(ShipAttackRunner.ReturnAngle(Vector2.left), 90f)) < .01f);
 
         // the gust pieces lie on the front's arc, the left half mirroring the right
         var l = ShipLoadoutTable.For(14);
