@@ -67,7 +67,8 @@ public static class NewBestTest
         var s = SharedLeaderboardService.Instance;
         // Seed through the real upload path of the fake: a committed upload fills the submitted store.
         var fake = (FakeSharedBoard)s.Backend;
-        var doc = new SharedDoc();
+        // A row written this season (a Season 1 row is replaced by the first Season 2 upload, so it judges nothing).
+        var doc = new SharedDoc { season = SeasonConfig.CurrentSeason };
         doc.Offer(store);
         fake.Seed(table, "uid-local", doc);
         PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey, JsonSubmitted(table, doc));
