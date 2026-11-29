@@ -50,7 +50,7 @@ public static class FrostSitesTest
         try
         {
             using (new TestHarness.Sandbox())
-                for (probeMode = 0; probeMode < 4; probeMode++) { Debug.Log("[FST] probe mode " + probeMode + " (0 as is, 1 decal Repeat, 2 both linear, 3 mid substitute painted red)"); Capture(1); }
+                for (probeMode = 0; probeMode < 6; probeMode++) { Debug.Log("[FST] probe mode " + probeMode + " (0 as is, 1 decal Repeat, 2 both linear, 3 mid substitute painted red, 4 decal rebuilt from the mid substitute, 5 decal painted green)"); Capture(1); }
         }
         finally
         {
@@ -602,6 +602,21 @@ public static class FrostSitesTest
             var exact = Like(p.sr.sprite, decalTex);
             made.Add(exact);
             p.sr.sprite = exact;
+            if (probeMode == 4)
+            {
+                // the decal's ring rebuilt from the mid substitute itself (alpha kept): any ring miss left is the renderer's
+                var mpx = midTex.GetPixels32();
+                var dp = decalTex.GetPixels32();
+                for (int j = 0; j < def.h; j++)
+                    for (int i = 0; i < def.w; i++)
+                    {
+                        int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = 448, th = 896; int mi = (th - 1 - (ay0 + def.h - 1 - j) % th) * tw + (ax0 + i) % tw;
+                        var c = mpx[mi]; c.a = dp[j * def.w + i].a; dp[j * def.w + i] = c;
+                    }
+                decalTex.SetPixels32(dp); decalTex.Apply(false);
+            }
+            if (probeMode == 5) { var g = decalTex.GetPixels32(); for (int i = 0; i < g.Length; i++) if (g[i].a > 0) g[i] = new Color32(0, 255, 0, 255); decalTex.SetPixels32(g); decalTex.Apply(false); }
+            Debug.Log("[FST] probe decal " + def.name + ": sprite is the substitute " + (p.sr.sprite == exact) + ", texture " + p.sr.sprite.texture.name + " " + p.sr.sprite.texture.width + "x" + p.sr.sprite.texture.height + " " + p.sr.sprite.texture.filterMode + " " + p.sr.sprite.texture.wrapMode + " graphicsFormat " + p.sr.sprite.texture.graphicsFormat + "; mid " + midTex.filterMode + " " + midTex.graphicsFormat);
             var dpx = decalTex.GetPixels32();
             // the overlays off for the ring / ground compares
             foreach (var o in d.Overlays.items) if (o.active) o.sr.enabled = false;
