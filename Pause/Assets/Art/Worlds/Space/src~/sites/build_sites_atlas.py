@@ -39,7 +39,7 @@ SKY_W, SKY_H = 448, 896
 SKY_TINT = np.array([.84, .84, .94])        # BackdropCatalog: the Space sky layer's tint
 CellPerSkyPx = 2.4                          # a phone draws a sky px ~2.4 px wide (1080 px / 448)
 LampOff = .30                               # a blinking lamp's OFF brightness
-PAD, SHEET_W = 6, 1024
+PAD, SHEET_W = 6, 720
 TETHER_RGB = (.30, .31, .36)
 
 # kind, art index, centre (sky px), width (sky px); parent: index of the part it hangs from (-1 free); pivot: the tether end on
@@ -52,9 +52,9 @@ def P(kind, i, x, y, w, parent=-1, pivot=None, near=None, sway=(0.3, 23.0), lamp
 LAYOUTS = {
     1: dict(sky=1, under=False, parts=[
         P('freighter', 0, 25, 455, 150, sway=(0.25, 27.0)),
-        P('tug', 0, 70, 575, 38, parent=0, pivot=(66, 532), near=(70, 560), sway=(2.0, 9.5)),
-        P('containers', 0, 42, 650, 78, parent=1, pivot=(64, 590), near=(78, 628), sway=(1.4, 12.5), flip=True),
-        P('buoy', 3, 18, 712, 22, parent=2, pivot=(6, 680), near=(16, 702), sway=(2.6, 7.5), lamps='blink'),
+        P('tug', 0, 70, 575, 38, parent=0, pivot=(66, 532), near=(70, 560), sway=(1.2, 12.0)),
+        P('containers', 0, 42, 650, 78, parent=1, pivot=(64, 590), near=(78, 628), sway=(0.9, 14.0), flip=True),
+        P('buoy', 3, 18, 712, 22, parent=2, pivot=(6, 680), near=(16, 702), sway=(1.6, 9.0), lamps='blink'),
         P('buoy', 0, 82, 330, 15, sway=(2.4, 6.8), lamps='blink', bob=.7),
         P('buoy', 0, 84, 770, 15, sway=(2.2, 7.9), lamps='blink', bob=.7),
         P('buoy', 1, 80, 860, 15, sway=(2.5, 8.6), lamps='blink', bob=.7)]),

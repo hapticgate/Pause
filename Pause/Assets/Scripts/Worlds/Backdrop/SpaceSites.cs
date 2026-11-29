@@ -62,9 +62,9 @@ public partial class SpaceDirector
     public static readonly StoryPart[] StoryParts =
     {
         new StoryPart { layout = 1, kind = "freighter", x = 25f, y = 455f, w = 150f, h = 137f, parent = -1, pivotX = 25f, pivotY = 455f, tether = false, nearX = 0f, nearY = 0f, swayDeg = 0.25f, swaySeconds = 27f, bob = 0f, blink = false, order = 0 },
-        new StoryPart { layout = 1, kind = "tug", x = 70f, y = 575f, w = 38f, h = 41f, parent = 0, pivotX = 66f, pivotY = 532f, tether = true, nearX = 70f, nearY = 560f, swayDeg = 2f, swaySeconds = 9.5f, bob = 0f, blink = false, order = 0 },
-        new StoryPart { layout = 1, kind = "containers", x = 42f, y = 650f, w = 78f, h = 66f, parent = 1, pivotX = 64f, pivotY = 590f, tether = true, nearX = 78f, nearY = 628f, swayDeg = 1.4f, swaySeconds = 12.5f, bob = 0f, blink = false, order = 0 },
-        new StoryPart { layout = 1, kind = "buoy", x = 18f, y = 712f, w = 22f, h = 28f, parent = 2, pivotX = 6f, pivotY = 680f, tether = true, nearX = 16f, nearY = 702f, swayDeg = 2.6f, swaySeconds = 7.5f, bob = 0f, blink = true, order = 0 },
+        new StoryPart { layout = 1, kind = "tug", x = 70f, y = 575f, w = 38f, h = 41f, parent = 0, pivotX = 66f, pivotY = 532f, tether = true, nearX = 70f, nearY = 560f, swayDeg = 1.2f, swaySeconds = 12f, bob = 0f, blink = false, order = 0 },
+        new StoryPart { layout = 1, kind = "containers", x = 42f, y = 650f, w = 78f, h = 66f, parent = 1, pivotX = 64f, pivotY = 590f, tether = true, nearX = 78f, nearY = 628f, swayDeg = 0.9f, swaySeconds = 14f, bob = 0f, blink = false, order = 0 },
+        new StoryPart { layout = 1, kind = "buoy", x = 18f, y = 712f, w = 22f, h = 28f, parent = 2, pivotX = 6f, pivotY = 680f, tether = true, nearX = 16f, nearY = 702f, swayDeg = 1.6f, swaySeconds = 9f, bob = 0f, blink = true, order = 0 },
         new StoryPart { layout = 1, kind = "buoy", x = 82f, y = 330f, w = 15f, h = 22f, parent = -1, pivotX = 82f, pivotY = 330f, tether = false, nearX = 0f, nearY = 0f, swayDeg = 2.4f, swaySeconds = 6.8f, bob = 0.7f, blink = true, order = 0 },
         new StoryPart { layout = 1, kind = "buoy", x = 84f, y = 770f, w = 15f, h = 22f, parent = -1, pivotX = 84f, pivotY = 770f, tether = false, nearX = 0f, nearY = 0f, swayDeg = 2.2f, swaySeconds = 7.9f, bob = 0.7f, blink = true, order = 0 },
         new StoryPart { layout = 1, kind = "buoy", x = 80f, y = 860f, w = 15f, h = 23f, parent = -1, pivotX = 80f, pivotY = 860f, tether = false, nearX = 0f, nearY = 0f, swayDeg = 2.5f, swaySeconds = 8.6f, bob = 0.7f, blink = true, order = 0 },

@@ -264,6 +264,16 @@ public static class SpaceSitesTest
     }
 
     static readonly Vector3[] discs = new Vector3[64];
+    // the run's opening planet (on screen at the start; the one body exempt from the keep-out) until it leaves
+    static readonly HashSet<BackdropPiece> openers = new HashSet<BackdropPiece>();
+
+    static void NoteOpeners(SpaceDirector sd)
+    {
+        openers.Clear();
+        foreach (var pool in sd.Bodies)
+            foreach (var b in pool.items)
+                if (b.active) openers.Add(b);
+    }
 
     // Bodies inside a visible keep-out disc right now (centre distance < disc radius + the body's reach).
     static int Intrusions(SpaceDirector sd, ref string where)
@@ -273,7 +283,8 @@ public static class SpaceSitesTest
         foreach (var pool in sd.Bodies)
             foreach (var b in pool.items)
             {
-                if (!b.active || b.parent != null || b.sr.sprite == null) continue;
+                if (!b.active) { openers.Remove(b); continue; }
+                if (b.parent != null || b.sr.sprite == null || openers.Contains(b)) continue;
                 bad += Inside(discs, n, b.x, b.y, sd.BodyReach(b), pool.name, ref where);
             }
         if (sd.Docks != null)
@@ -310,6 +321,7 @@ public static class SpaceSitesTest
         if (sd == null) { Check(tag + ": Space runs the SpaceDirector", false); Object.DestroyImmediate(wb.gameObject); return; }
         Check(tag + ": the director flies sky_0" + v + "'s site", sd.StoryLayout == v && sd.StoryPieces != null);
         if (sd.StoryLayout != v || sd.StoryPieces == null) { Object.DestroyImmediate(wb.gameObject); return; }
+        NoteOpeners(sd);
         int parts = SpaceDirector.StoryPartCount(v);
         var drawn = new bool[parts];
         var lampLo = new float[parts]; var lampHi = new float[parts];
@@ -410,6 +422,7 @@ public static class SpaceSitesTest
             var wb = Fresh(v, false, .3f);
             var sd = wb.Current.Director as SpaceDirector;
             if (sd == null || sd.Docks == null) { Object.DestroyImmediate(wb.gameObject); continue; }
+            NoteOpeners(sd);
             for (int round = 0; round < 12; round++)
             {
                 foreach (var d in sd.Docks.items) d.Show(false);
@@ -432,6 +445,7 @@ public static class SpaceSitesTest
                 st.children = null;
                 st.x = discs[0].x; st.y = discs[0].y; st.size = .5f;
                 string dummy = "";
+                openers.Clear();
                 caught = Intrusions(sd, ref dummy);
                 st.Show(false);
             }

@@ -626,8 +626,10 @@ public partial class SpaceDirector : BackdropDirector
             x = side * lane;
             if (!Fits(x, y, n.reach, rate, planetClass)) return false;
         }
-        // the opening body is placed, not fitted: it still keeps off a story site (the other side, else none)
-        if (opening && !StoryFit(x, y, n.reach, rate))
+        // the opening body is placed, not fitted. The opening planet stays where the run's opening puts it (the one exemption
+        // from the story keep-out: it is already on screen when the run starts and scrolls away, and the openings stay as
+        // SpaceAsteroidFieldTest pins them); any other opening body keeps off a story site (the other side, else none)
+        if (opening && !planetClass && !StoryFit(x, y, n.reach, rate))
         {
             x = -x;
             if (!StoryFit(x, y, n.reach, rate)) return false;
