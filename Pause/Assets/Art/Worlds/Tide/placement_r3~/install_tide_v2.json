@@ -544,6 +544,47 @@
    "mean_frame_to_frame_change": 0.0,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
    "repeat": "every tile period (4096 texels = 4838 screen px)"
+  },
+  {
+   "overlay": 20,
+   "kind": "starship",
+   "var": 0,
+   "what": "smoke / steam",
+   "mix": {
+    "smoke": 0.9,
+    "lava": 0.01,
+    "lamp": 0.03,
+    "fire": 0.02,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_20.png",
+   "frames": 8,
+   "frame_px": [
+    515,
+    510
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    470,
+    650
+   ],
+   "frame_topleft_screen_px": [
+    383.2,
+    597.8
+   ],
+   "lit_box_screen_px": [
+    396.2,
+    604.8,
+    682.2,
+    898.8
+   ],
+   "anim_px_per_frame": 2409,
+   "mean_frame_to_frame_change": 0.0168,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 4838 screen px)"
   }
  ]
 }

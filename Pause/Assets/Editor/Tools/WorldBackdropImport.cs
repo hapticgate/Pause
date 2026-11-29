@@ -97,7 +97,8 @@ public class WorldBackdropImport : AssetPostprocessor
     // (4096 x 4000 with the landmarks: ASTC 6x6 ~7 MB, not 4x4 ~16 MB, to keep Tide inside its budget)
     // Ember's props (v<n>/props: 4096 x 5332, one per ground set) and scar decals import ASTC 6x6 (4x4 would be ~22 MB a set)
     // Verdant's baked props' animated overlays (v<n>/ov_<i>.png: 8 frames side by side at screen scale, up to ~4500 px wide) are drawn unscaled and soft: never clamped, bilinear, ASTC 6x6
-    public static bool IsVerdantProps(string path) { return path.Contains("/Worlds/Verdant/Backdrop3/v") && System.IO.Path.GetFileName(path).StartsWith("ov_"); }
+    // and so is the glade's herd (VerdantBeasts, v<n>/beasts.png: the walkers' 8-frame walk cycles, one row each, 66 px cells)
+    public static bool IsVerdantProps(string path) { string f = System.IO.Path.GetFileName(path); return path.Contains("/Worlds/Verdant/Backdrop3/v") && (f.StartsWith("ov_") || f == "beasts.png"); }
     public static bool IsEmberProps(string path) { return path.Contains("/Worlds/Ember/Backdrop3/") && (path.EndsWith("/props.png") || path.EndsWith("/scar.png")); }
     // Ember's BAKED props' live overlays (EmberBaked, Backdrop3/v<n>/overlays.png: every animated pixel of the layout's props -- smoke,
     // lamps, windows, fire, the crater's glow -- packed frame by frame, ~1024 x 1400): drawn UNSCALED and UNGRADED (user rule: lamps stay

@@ -1,13 +1,14 @@
 using UnityEngine;
 
 // Verdant's PROPS (r1, user-approved 2026-11-28, "round 3 ... blending approved"): the static props -- ridge, karst, waterfall, starship wreck, outposts,
-// terraces, flowers, beasts, stilt villages, crashed plane -- are PAINTED INTO each layout's ground tile (Backdrop3/v<n>/mid.png, 896 x 4096: the
+// terraces, flowers, stilt villages, rope bridges, crashed plane -- are PAINTED INTO each layout's ground tile (Backdrop3/v<n>/mid.png, 896 x 4096: the
 // placement lead baked the approved art into the ground with the ground's own light, shadow and edge; there is no prop sprite to place, no random scatter).
 // What stays live is only the ANIMATED pixels (a wreck's fires and sparks, a stilt village's lamps, a crashed plane's beacon): Backdrop3/v<n>/ov_<i>.png,
 // 8 frames side by side at screen-px scale, listed in overlays.json (i, kind, tile texel x / y of the site point, px / py the site point's offset in the
 // frame, w / h one frame), drawn unscaled and ungraded (lamps stay bright), PINNED to the ground (no parallax, no bob) and repeated every tile height
 // and across the tile's columns. Keep-outs: keepout.json, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size): no wildfire, burn
-// piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop.
+// piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd
+// (the beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";
@@ -84,6 +85,7 @@ public partial class VerdantDirector
         string folder = BackdropCatalog.TileFolder("Verdant", set.Variant);
         discs = VerdantBaked.LoadDiscs(folder);
         overlayDefs = VerdantBaked.LoadOverlays(folder);
+        BuildBeasts(folder);      // the glade's live herd (VerdantBeasts.cs)
         int n = overlayDefs.Length;
         overlayFrames = new Sprite[n][];
         overlayTex = new Texture2D[n];
@@ -126,11 +128,13 @@ public partial class VerdantDirector
         foreach (var fr in overlayFrames) if (fr != null) foreach (var s in fr) BackdropAtlas.Kill(s);
         foreach (var t in overlayTex) if (t != null) Resources.UnloadAsset(t);
         overlayFrames = new Sprite[0][]; overlayTex = new Texture2D[0];
+        DestroyBeasts();
     }
 
     // Each frame: the overlays ride the ground (their ground coordinate is constant), repeated every tile height and in the tile's columns.
     void StepProps(float dt, float scrolled)
     {
+        StepBeasts(dt);
         if (overlayDefs.Length == 0 || planner == null || !planner.Ready) return;
         float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
         int frame = (int)(clock * 1000f / VerdantBaked.FrameMs) % VerdantBaked.Frames;
