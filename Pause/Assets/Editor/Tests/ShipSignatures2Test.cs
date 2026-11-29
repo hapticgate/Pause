@@ -329,7 +329,8 @@ public static class ShipSignatures2Test
         var enemy = Hazard(0f, -1.5f);
         enemy.AddComponent<FakeBoss>();
         gold.Runner.Fire();
-        Steps(gold.Runner, 1.5f);
+        // (3 s: at the Warden's .6 shots/s per pod the first bolt leaves ~1.7 s after the deploy; the pods live 6 s)
+        Steps(gold.Runner, 3f);
         var tur = gold.Runner.SentryTurretOf(0);
         Check("a deployed sentry has a turret", tur != null && tur.Visible);
         if (tur != null)

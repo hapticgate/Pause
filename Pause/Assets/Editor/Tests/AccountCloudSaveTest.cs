@@ -799,7 +799,10 @@ public static class AccountCloudSaveTest
 
     static void AchievementIdTable()
     {
-        var defs = AchievementCatalog.All;
+        // the store-side table: in-game-only achievements (AchievementCatalog.InGameOnly) have no console ids
+        var defs = AchievementCatalog.StoreDefs;
+        Check("ids: in-game-only achievements carry no store id",
+              AchievementCatalog.All.Where(d => !AchievementCatalog.InStores(d)).All(d => string.IsNullOrEmpty(AchievementIds.AndroidId(d))));
         var android = defs.Select(AchievementIds.AndroidId).ToList();
         var ios = defs.Select(AchievementIds.IosId).ToList();
         Check("ids: every achievement has an Android and an iOS id",

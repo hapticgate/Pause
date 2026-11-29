@@ -52,52 +52,15 @@ public sealed class SentryTurret
 
     // The open turret as ONE drawing (the head straight up over the base, as Show draws it): what a single-image
     // preview shows of the deployed sentry (the dock's attack preview, the title screen's sentries:
-    // ShipFxArt.UltimatePart.Turret). The two cells are not readable, so each is read back through a temporary
-    // RenderTexture and laid head over base once; rebuilt if the editor destroyed it. Null when the art is missing.
+    // ShipFxArt.UltimatePart.Turret). Baked offline (GoldWarden_turret_open = turret_head alpha-composited over
+    // turret_base, same 256 px cell); no texture is read back at runtime. Null when the art is missing.
     public static Sprite Assembled
     {
         get
         {
-            if (assembled != null) return assembled;
-            var b = Resources.Load<Texture2D>("Weapons/Powers2/GoldWarden_turret_base");
-            var h = Resources.Load<Texture2D>("Weapons/Powers2/GoldWarden_turret_head");
-            if (b == null || h == null) return null;
-            int w = b.width, ht = b.height;
-            var under = ReadBack(b, w, ht);
-            var over = ReadBack(h, w, ht);
-            var px = new Color32[w * ht];
-            for (int i = 0; i < px.Length; i++)
-            {
-                Color lo = under[i], hi = over[i];
-                float a = hi.a + lo.a * (1f - hi.a);
-                Color c = a > 0f ? (hi * hi.a + lo * lo.a * (1f - hi.a)) / a : Color.clear;
-                c.a = a;
-                px[i] = c;
-            }
-            var tex = new Texture2D(w, ht, TextureFormat.RGBA32, false);
-            tex.filterMode = b.filterMode;
-            tex.wrapMode = TextureWrapMode.Clamp;
-            tex.SetPixels32(px);
-            tex.Apply();
-            assembled = Sprite.Create(tex, new Rect(0, 0, w, ht), new Vector2(.5f, .5f), CellPixels, 0, SpriteMeshType.FullRect);
+            if (assembled == null) assembled = Cell("GoldWarden_turret_open");
             return assembled;
         }
-    }
-
-    static Color32[] ReadBack(Texture2D tex, int w, int h)
-    {
-        var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
-        var prev = RenderTexture.active;
-        Graphics.Blit(tex, rt);
-        RenderTexture.active = rt;
-        var read = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        read.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-        read.Apply();
-        RenderTexture.active = prev;
-        RenderTexture.ReleaseTemporary(rt);
-        var px = read.GetPixels32();
-        Object.DestroyImmediate(read);
-        return px;
     }
 
     void Build()
