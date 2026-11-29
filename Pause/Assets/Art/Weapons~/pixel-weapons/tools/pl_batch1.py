@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import swlib
 from pl_ships import SHIPS, COMMON
-swlib.CAP = 700
+swlib.CAP = 600
 SW = swlib.SW
 P = lambda n: Image.open(f'{SW}/refs/pcell/{n}_64.png')
 

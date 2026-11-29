@@ -85,3 +85,48 @@ SHIPS.update({
 })
 for _k in ('CrimsonHalo', 'Dove', 'GoldWarden', 'IonLancer'):
     SHIPS[_k].setdefault('impact_anim', '')
+
+SHIPS.update({
+ 'JadePhantom': dict(
+   pal='jade green, mint, pale ghostly white and a little gold (no pink, no magenta)',
+   ind='Top-down game UI charge indicator, fully charged: a glowing jade-green ghost-fire orb of swirling ectoplasm with a white-hot core and thin mint lightning crackles inside it, held in a ring of dashed gold segments.',
+   dormant='Make it unpowered and dark: the orb becomes a tiny dim dark-green ember, the gold ring segments dull dark bronze. Keep the exact same ring shape and size.',
+   shot='A phantom spirit bolt flying straight UP: a glowing jade-green ghost orb with a white core at the top and two long wavy mint wisp tails trailing below it. Vertical, slim.',
+   shot_anim='the ghost wisp tails wave and flicker, the orb pulses',
+   impact='Hit impact burst: a white-mint flash with jade ghost-fire wisps curling outward and small green spirit sparks and gold flecks.',
+   flash='A radial muzzle flash of light: white-hot core, jade and mint star rays and short wispy streaks.',
+   ring='An expanding shockwave ring of jade-green ghost light with a mint inner glow and short dashed gold ticks, thin, empty centre.',
+   trail='A tiny glowing jade-green ghost wisp particle with a white core.'),
+ 'Ligher': dict(
+   pal='fire red, orange, yellow flame and dark steel (no pink)',
+   ind='Top-down game UI charge indicator, fully charged: a small red steel lighter seen from the front with a tall roaring orange and yellow flame with a white-hot core rising from its top.',
+   dormant='Make it unlit: remove the flame completely, only the red steel lighter with its closed dark top remains, no glow. Keep the exact same lighter shape, size and position.',
+   shot='A fireball projectile flying straight UP: a teardrop of fire with a white-yellow hot core at the top and orange and red flame licking down into a short flickering tail. Vertical, slim.',
+   shot_anim='the flame tail flickers and licks, the hot core pulses',
+   impact='Hit impact burst: a white-yellow flash, an orange fireball bloom with red flame tongues and ember sparks flying outward.',
+   flash='A radial muzzle flash of fire light: white-hot core, orange and yellow star rays and short ember streaks.',
+   ring='An expanding shockwave ring of orange fire light with a yellow inner glow and small ember ticks, thin, empty centre.',
+   trail='A tiny glowing orange ember spark particle with a yellow core.'),
+ 'Lightning': dict(
+   pal='electric yellow, white, cyan and a little red',
+   ind='Top-down game UI charge indicator, fully charged: a tesla coil seen from the front, a slim gold rod with four glowing cyan coil rings stacked along it and a crackling white-yellow electric star spark at its tip.',
+   dormant='Make it unpowered: the coil rings dim dark navy, no spark at the tip, the rod dull bronze. Keep the exact same coil shape and size.',
+   shot='A lightning bolt projectile flying straight UP: a jagged zigzag bolt of white-hot electricity with a yellow glow and cyan edges, a bright spark at its leading tip. Vertical, slim, fills the image height.',
+   shot_anim='the lightning bolt flickers and re-forks, crackling',
+   impact='Hit impact burst: a white-yellow flash with forked cyan and yellow lightning arcs branching outward and small electric sparks.',
+   flash='A radial muzzle flash of light: white-hot core, yellow and cyan star rays and short zigzag electric streaks.',
+   ring='An expanding shockwave ring of yellow electric light with a cyan inner glow and short zigzag ticks, thin, empty centre.',
+   trail='A tiny glowing yellow electric zigzag spark particle, white core.'),
+ 'Paranoid': dict(
+   pal='toxic green, cyan, white and a scarlet red iris (no pink)',
+   ind='Top-down game UI charge indicator, fully charged: a wide open all-seeing eye, a white almond eye with a glowing cyan iris and a black slit pupil, thin scarlet veins, green armoured eyelids with short spikes along the top lid.',
+   dormant='Make the eye shut: the green armoured eyelids fully closed into a thin dark line, no iris visible, no glow. Keep the exact same width and position.',
+   shot='An eyeball projectile flying straight UP: a small glowing white eyeball with a cyan iris looking up, trailing two wavy green and scarlet nerve tendrils below it. Vertical, slim.',
+   shot_anim='the eyeball pupil twitches and the nerve tendrils wriggle',
+   impact='Hit impact burst: a white flash with a cyan iris-shaped ring burst, green toxic splatter droplets and cyan shards flying outward.',
+   flash='A radial muzzle flash of light: white-hot core, cyan and toxic green star rays and short streaks.',
+   ring='An expanding shockwave ring of cyan light shaped like an iris with a green inner glow and short lash ticks, thin, empty centre.',
+   trail='A tiny glowing cyan and green toxic droplet particle.'),
+})
+for _k in ('JadePhantom', 'Ligher', 'Lightning', 'Paranoid'):
+    SHIPS[_k].setdefault('impact_anim', '')

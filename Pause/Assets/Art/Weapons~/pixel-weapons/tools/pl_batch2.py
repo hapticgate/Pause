@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import swlib
 from pl_ships import SHIPS
-swlib.CAP = 700
+swlib.CAP = 600
 
 def centred(im, size=64):
     bb = im.getbbox(); a = im.crop(bb); out = Image.new('RGBA', (size, size))
