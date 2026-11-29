@@ -564,10 +564,10 @@ public partial class SpaceDirector : BackdropDirector
     // distance scrolled and the answer doesn't depend on how the speed
     // changes later. The other class is at a very different depth and is
     // free to pass in front of / behind it.
-    // tier: the body's depth tier (-1: not a planet-class body; the docks). A planet of a farther tier than the near one
-    // draws on planet_deep..planet_mid, under the story sites (SpaceSites sorts above every planet layer bar planet_near),
-    // so it can never cover one: only near planets keep off them.
-    bool Fits(float x, float y, float reach, float rate, bool planetClass, int tier = -1)
+    // Every planet and its moon draws under the story sites (planet_deep..planet_mid, and a near planet sunk NearPlanetSink
+    // under planet_near), so it may pass behind one: only the structures and docks keep off them (StoryFit).
+    public const int NearPlanetSink = -4;
+    bool Fits(float x, float y, float reach, float rate, bool planetClass)
     {
         float spacing = planetClass ? PlanetSpacing : MinSpacing;
         foreach (var pool in bodies)
@@ -581,9 +581,8 @@ public partial class SpaceDirector : BackdropDirector
                 float scroll = (e.y + HalfH + e.size * 0.9f + 1f) / e.rate;     // until e is recycled (see Drift)
                 if (gap - (rate - e.rate) * scroll < reach + er + Clearance) return false;
             }
-        // (the launch docks, SpaceDocks, are structures too; no structure, dock or near planet enters a story site's keep-out, SpaceSites)
-        bool underSites = planetClass && tier >= 0 && tier < Tiers.Length - 1;
-        return (planetClass || DocksFit(x, y, reach, rate)) && (underSites || StoryFit(x, y, reach, rate));
+        // (the launch docks, SpaceDocks, are structures too; no structure or dock enters a story site's keep-out, SpaceSites)
+        return planetClass || (DocksFit(x, y, reach, rate) && StoryFit(x, y, reach, rate));
     }
 
     // Bring the planned body in at the top (or at `y`, for the opening one).
@@ -600,14 +599,13 @@ public partial class SpaceDirector : BackdropDirector
         float lane = Rand(Mathf.Min(0.7f + 0.35f * n.reach, 1.6f), 1.9f);
         // Alternate sides; take the other one if this lane would overtake.
         float x = -side * lane;
-        if (!opening && !Fits(x, y, n.reach, rate, planetClass, n.tier))
+        if (!opening && !Fits(x, y, n.reach, rate, planetClass))
         {
             x = side * lane;
-            if (!Fits(x, y, n.reach, rate, planetClass, n.tier)) return false;
+            if (!Fits(x, y, n.reach, rate, planetClass)) return false;
         }
-        // the opening body is placed, not fitted. The opening planet stays where the run's opening puts it (the one exemption
-        // from the story keep-out: it is already on screen when the run starts and scrolls away, and the openings stay as
-        // SpaceAsteroidFieldTest pins them); any other opening body keeps off a story site (the other side, else none)
+        // the opening body is placed, not fitted: a planet may sit behind a story site like any planet; any other opening
+        // body keeps off one (the other side, else none)
         if (opening && !planetClass && !StoryFit(x, y, n.reach, rate))
         {
             x = -x;
@@ -694,7 +692,9 @@ public partial class SpaceDirector : BackdropDirector
         p.tier = tier;
         string layer = LayerOf(tier, planetClass);
         p.rate = set.Spec.Rate(layer);
-        p.sr.sortingOrder = set.Spec.Order(layer) + orderOffset;
+        // (a near planet sinks NearPlanetSink under its layer's base, still above planet_mid, so the story sites -- sorted
+        // just above planet_near, under the cover boulders -- draw over every planet: SpaceSites)
+        p.sr.sortingOrder = set.Spec.Order(layer) + orderOffset + (planetClass && tier == Tiers.Length - 1 ? NearPlanetSink : 0);
         if (p.blend != null) p.blend.sortingOrder = p.sr.sortingOrder + 1;
 
         bool sphere = planetMat != null &&

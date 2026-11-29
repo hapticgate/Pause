@@ -11,8 +11,7 @@ using UnityEngine;
 //   * LANES: composited on each sky as the mock was (sky tint, lamps on), the lane (20 - 80 %) mean / p90 luminance unchanged,
 //     almost no prop pixel inside it, the props' own luminance under the set-piece limits (.34 mean / .72 p90);
 //   * LIVE (every sky, both orientations): the director flies its sky's site, every part turns up, floating calmly (never more
-//     than a few sky px off its rest pose, never a jump), lamps fading, a paused frame still; NO drifting body (near planets and their
-//     companions, planetoids, docks, debris, asteroids) inside a part's keep-out disc over a long seeded run;
+//     than a few sky px off its rest pose, never a jump), lamps fading, a paused frame still; NO drifting body (planetoids, docks, debris, asteroids) inside a part's keep-out disc over a long seeded run;
 //   * FORCED: docks summoned again and again while a site is in view never land in a disc; and the control: a body put inside a
 //     disc IS caught by the same check;
 //   * the random grey wrecks are retired; StepStory allocates nothing.
@@ -285,8 +284,8 @@ public static class SpaceSitesTest
             {
                 if (!b.active) { openers.Remove(b); continue; }
                 if (b.parent != null || b.sr.sprite == null || openers.Contains(b)) continue;
-                // a farther-tier planet (and its moon) draws under the sites, on planet_deep..planet_mid: it may pass behind one
-                if (b.kind == SpaceDirector.Planet && b.tier < SpaceDirector.Tiers.Length - 1) continue;
+                // a planet (and its moon) draws under the sites: it may pass behind one (checked: Planets() below)
+                if (b.kind == SpaceDirector.Planet) continue;
                 bad += Inside(discs, n, b.x, b.y, sd.BodyReach(b), pool.name, ref where);
             }
         if (sd.Docks != null)
@@ -299,6 +298,21 @@ public static class SpaceSitesTest
             foreach (var r in sd.AsteroidDrift.Rocks)
                 if (r.active) bad += Inside(discs, n, r.piece.x, r.piece.y, SpaceAsteroidDrift.Reach(r), "rock", ref where);
         return bad;
+    }
+
+    // Planets and their moons (and a turning planet's blend layer) sorted at or above the site's lowest renderer.
+    static int PlanetsOver(SpaceDirector sd)
+    {
+        int lowest = int.MaxValue, over = 0;
+        foreach (var pool in new[] { sd.StoryPieces, sd.StoryTethers })
+            foreach (var p in pool.items) lowest = System.Math.Min(lowest, p.sr.sortingOrder);
+        foreach (var pool in sd.Bodies)
+            foreach (var b in pool.items)
+            {
+                if (!b.active || SpaceDirector.Group(b).kind != SpaceDirector.Planet) continue;
+                if (b.sr.sortingOrder >= lowest || (b.blend != null && b.blend.enabled && b.blend.sortingOrder >= lowest)) over++;
+            }
+        return over;
     }
 
     static int Inside(Vector3[] d, int n, float x, float y, float reach, string what, ref string where)
@@ -331,7 +345,7 @@ public static class SpaceSitesTest
         var last = new Vector3[sd.StoryPieces.items.Count];
         var lastOn = new bool[last.Length];
         float worstStep = 0f, worstOff = 0f, k = 0f;
-        int bad = 0, framesInView = 0;
+        int bad = 0, framesInView = 0, planetsOver = 0;
         string where = "";
         float halfW = wb.Current.HalfWidth;
         int lanePokes = 0;
@@ -342,6 +356,7 @@ public static class SpaceSitesTest
             wb.Step(Dt);
             if (i % 2 != 0) continue;
             bad += Intrusions(sd, ref where);
+            planetsOver += PlanetsOver(sd);
             bool any = false;
             for (int s = 0; s < last.Length; s++)
             {
@@ -386,6 +401,7 @@ public static class SpaceSitesTest
         Check(tag + ": lamps fade on and off (beacons blink, work lights breathe)", lampsMove);
         Check(tag + ": the parts stay out of the lane but for the mock's tips (" + lanePokes + " samples)", lanePokes == 0);
         Check(tag + ": nothing drifting entered a keep-out disc over 4 minutes (" + bad + " samples: " + where + ")", bad == 0);
+        Check(tag + ": every planet and moon draws under the site (they pass behind it; " + planetsOver + " samples over)", planetsOver == 0);
         // a paused frame is a still image
         var before = sd.StoryPieces.items[0].root.localPosition;
         float a0 = sd.StoryLamps.items[0].sr.color.a;

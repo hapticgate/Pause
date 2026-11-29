@@ -55,8 +55,9 @@ public partial class SpaceDirector
     public const float LampOff = .30f;              // the baked OFF brightness of a lamp (build_sites_atlas.py)
     public const float BlinkSecondsMin = 2.8f, BlinkSecondsMax = 4.0f, GlowSeconds = 4.6f, GlowLow = .72f;
     public const int StoryCopies = 3;               // tile copies a part can be drawn in at once (pool slots per part)
-    // Sorting: above every planet layer (keep-out keeps them apart anyway), under the cover boulders (BoulderOrder) and every
-    // structure layer (deep..near), so gameplay always draws over a site.
+    // Sorting: above every planet (a near planet sinks SpaceDirector.NearPlanetSink under planet_near, so planets and their
+    // moons pass BEHIND a site and need no keep-out), under the cover boulders (BoulderOrder) and every structure layer
+    // (deep..near), so gameplay always draws over a site.
     public const int StoryTetherUnderOffset = -2, StoryPartOffset = -1, StoryTetherOverOffset = 1, StoryLampOffset = 2;   // from Order("planet_near") + 1
 
     public static readonly StoryPart[] StoryParts =
