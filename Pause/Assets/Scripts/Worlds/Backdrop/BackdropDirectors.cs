@@ -564,7 +564,10 @@ public partial class SpaceDirector : BackdropDirector
     // distance scrolled and the answer doesn't depend on how the speed
     // changes later. The other class is at a very different depth and is
     // free to pass in front of / behind it.
-    bool Fits(float x, float y, float reach, float rate, bool planetClass)
+    // tier: the body's depth tier (-1: not a planet-class body; the docks). A planet of a farther tier than the near one
+    // draws on planet_deep..planet_mid, under the story sites (SpaceSites sorts above every planet layer bar planet_near),
+    // so it can never cover one: only near planets keep off them.
+    bool Fits(float x, float y, float reach, float rate, bool planetClass, int tier = -1)
     {
         float spacing = planetClass ? PlanetSpacing : MinSpacing;
         foreach (var pool in bodies)
@@ -578,8 +581,9 @@ public partial class SpaceDirector : BackdropDirector
                 float scroll = (e.y + HalfH + e.size * 0.9f + 1f) / e.rate;     // until e is recycled (see Drift)
                 if (gap - (rate - e.rate) * scroll < reach + er + Clearance) return false;
             }
-        // (the launch docks, SpaceDocks, are structures too; no body of either class enters a story site's keep-out, SpaceSites)
-        return (planetClass || DocksFit(x, y, reach, rate)) && StoryFit(x, y, reach, rate);
+        // (the launch docks, SpaceDocks, are structures too; no structure, dock or near planet enters a story site's keep-out, SpaceSites)
+        bool underSites = planetClass && tier >= 0 && tier < Tiers.Length - 1;
+        return (planetClass || DocksFit(x, y, reach, rate)) && (underSites || StoryFit(x, y, reach, rate));
     }
 
     // Bring the planned body in at the top (or at `y`, for the opening one).
@@ -596,10 +600,10 @@ public partial class SpaceDirector : BackdropDirector
         float lane = Rand(Mathf.Min(0.7f + 0.35f * n.reach, 1.6f), 1.9f);
         // Alternate sides; take the other one if this lane would overtake.
         float x = -side * lane;
-        if (!opening && !Fits(x, y, n.reach, rate, planetClass))
+        if (!opening && !Fits(x, y, n.reach, rate, planetClass, n.tier))
         {
             x = side * lane;
-            if (!Fits(x, y, n.reach, rate, planetClass)) return false;
+            if (!Fits(x, y, n.reach, rate, planetClass, n.tier)) return false;
         }
         // the opening body is placed, not fitted. The opening planet stays where the run's opening puts it (the one exemption
         // from the story keep-out: it is already on screen when the run starts and scrolls away, and the openings stay as

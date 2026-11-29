@@ -287,6 +287,29 @@ public partial class SpaceDirector
         }
     }
 
+    // The hard backstop for a drifting asteroid (after its spawn check and the steering push): a rock whose centre line
+    // has come inside a disc (+ its reach and bob) is slid vertically to the disc's edge on the side it is on, so the disc
+    // (scrolling slowly with the sky) shoulders it along instead of the rock ever crossing a part. Allocation-free.
+    internal void StoryResolve(float x, ref float y, float reach)
+    {
+        if (storyLayout == 0 || storySky == null || storySky.TileHeight <= 0f) return;
+        float k = StoryPxToWorld;
+        for (int j = 0; j < storyCount; j++)
+        {
+            var p = StoryParts[storyFirst + j];
+            float r = StoryRadiusPx(p) * k + reach + .02f;
+            int c0 = StoryCopyNear(p.y, y);
+            for (int c = c0 - 1; c <= c0 + 1; c++)
+            {
+                Vector2 w = StoryWorld(p.x, p.y, c);
+                float dx = x - w.x, dy = y - w.y;
+                if (dx * dx + dy * dy >= r * r) continue;
+                float h = Mathf.Sqrt(Mathf.Max(0f, r * r - dx * dx));
+                y = w.y + (dy >= 0f ? h : -h);
+            }
+        }
+    }
+
     // The keep-out discs of the parts drawn this frame (x, y, radius; world units): tests and previews. Fills `into`, returns the count.
     public int StoryDiscs(Vector3[] into)
     {

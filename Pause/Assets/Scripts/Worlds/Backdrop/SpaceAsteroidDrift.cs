@@ -816,6 +816,7 @@ public class SpaceAsteroidDrift
             p.age += dt;
             r.baseX += p.vx * dt;
             r.baseY += p.vy * dt;          // (zero: purely horizontal)
+            if (dt > 0f) director.StoryResolve(r.baseX, ref r.baseY, Reach(r) + r.swayAmp);   // never across a story site (SpaceSites)
             r.rot += r.spin * dt;
             Pose(r, dt);
             if (dt > 0f && Meet(r)) continue;

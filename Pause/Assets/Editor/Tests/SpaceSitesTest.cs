@@ -11,7 +11,7 @@ using UnityEngine;
 //   * LANES: composited on each sky as the mock was (sky tint, lamps on), the lane (20 - 80 %) mean / p90 luminance unchanged,
 //     almost no prop pixel inside it, the props' own luminance under the set-piece limits (.34 mean / .72 p90);
 //   * LIVE (every sky, both orientations): the director flies its sky's site, every part turns up, floating calmly (never more
-//     than a few sky px off its rest pose, never a jump), lamps fading, a paused frame still; NO drifting body (planets and their
+//     than a few sky px off its rest pose, never a jump), lamps fading, a paused frame still; NO drifting body (near planets and their
 //     companions, planetoids, docks, debris, asteroids) inside a part's keep-out disc over a long seeded run;
 //   * FORCED: docks summoned again and again while a site is in view never land in a disc; and the control: a body put inside a
 //     disc IS caught by the same check;
@@ -285,6 +285,8 @@ public static class SpaceSitesTest
             {
                 if (!b.active) { openers.Remove(b); continue; }
                 if (b.parent != null || b.sr.sprite == null || openers.Contains(b)) continue;
+                // a farther-tier planet (and its moon) draws under the sites, on planet_deep..planet_mid: it may pass behind one
+                if (b.kind == SpaceDirector.Planet && b.tier < SpaceDirector.Tiers.Length - 1) continue;
                 bad += Inside(discs, n, b.x, b.y, sd.BodyReach(b), pool.name, ref where);
             }
         if (sd.Docks != null)
@@ -379,7 +381,7 @@ public static class SpaceSitesTest
             if (sd.StoryLampArt(j) != null && lampHi[j] >= 0f) lampsMove &= lampHi[j] - lampLo[j] > .2f;
         }
         Check(tag + ": every part of the site turned up (" + framesInView + " sampled frames with the site in view)", allDrawn);
-        Check(tag + ": floating calmly: never more than 6 sky px off its rest pose (worst " + worstOff.ToString("F2") + ")", worstOff <= 6f && worstOff > 0f);
+        Check(tag + ": floating calmly: never more than 8 sky px off its rest pose (the Salvage Line's three-link chain end swings ~7; worst " + worstOff.ToString("F2") + ")", worstOff <= 8f && worstOff > 0f);
         Check(tag + ": no jitter: at most .08 u/s relative to the sky (worst " + worstStep.ToString("F3") + ")", worstStep <= .08f);
         Check(tag + ": lamps fade on and off (beacons blink, work lights breathe)", lampsMove);
         Check(tag + ": the parts stay out of the lane but for the mock's tips (" + lanePokes + " samples)", lanePokes == 0);
@@ -443,7 +445,7 @@ public static class SpaceSitesTest
                 st.Show(true);
                 st.parent = null;
                 st.children = null;
-                st.x = discs[0].x; st.y = discs[0].y; st.size = .5f;
+                st.x = discs[0].x; st.y = discs[0].y; st.size = .5f; st.kind = SpaceDirector.Planetoid;
                 string dummy = "";
                 openers.Clear();
                 caught = Intrusions(sd, ref dummy);
