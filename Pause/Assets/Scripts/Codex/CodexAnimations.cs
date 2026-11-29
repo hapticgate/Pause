@@ -224,9 +224,21 @@ public static class CodexAnimations
 
     static Sprite healBase;
 
+    // A heart entry plays the layer's own idle flipbook (HeartArt), at the orbit's rate.
+    public static CodexAnimation HeartLoop(int layer)
+    {
+        var frames = HeartArt.Idle(layer);
+        var holds = new float[frames.Length];
+        for (int i = 0; i < holds.Length; i++) holds[i] = 1f / HeartArt.IdleFps;
+        var a = CodexAnimation.Loop(CodexAnimKind.Atom, frames, holds);
+        return a == null ? null : a.Finish();
+    }
+
     public static CodexAnimation Atom(CodexEntry e)
     {
         PickupKind kind;
+        int heartLayer = e == null ? -1 : HeartCodex.LayerOf(e.id);
+        if (heartLayer >= 0) return HeartLoop(heartLayer);
         if (e == null || !TryPickupKind(e.id, out kind)) return null;
         var ticks = PickupArt.IdleTicks(kind);
         var frames = PickupArt.Frames(PickupArt.IdleName(kind), ticks.Length);

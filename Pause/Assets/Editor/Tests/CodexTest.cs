@@ -721,11 +721,12 @@ public static class CodexTest
             Check("pickup " + kind + " idle art has every frame", Array.TrueForAll(frames, f => f != null));
             if (id != null) accounted.Add(id);
         }
-        Check("every atoms entry is a pickup kind", Array.TrueForAll(Codex.Entries, e =>
+        Check("every atoms entry is a pickup kind (or one of the three enemy heart layers)", Array.TrueForAll(Codex.Entries, e =>
         {
             PickupKind k;
-            return e.category != CodexCategory.Atoms || CodexAnimations.TryPickupKind(e.id, out k);
+            return e.category != CodexCategory.Atoms || CodexAnimations.TryPickupKind(e.id, out k) || HeartCodex.IsHeartId(e.id);
         }));
+        foreach (string id in HeartCodex.Ids) accounted.Add(id);
         // What each pickup does, as the game does it.
         string red = Codex.Find("atom_red").lore, blue = Codex.Find("atom_blue").lore, green = Codex.Find("atom_green").lore;
         var violet = Codex.Find(CodexCatalogue.VioletAtomId);
@@ -1774,7 +1775,9 @@ public static class CodexTest
             case CodexAnimKind.Atom:
             {
                 PickupKind kind;
-                if (CodexAnimations.TryPickupKind(e.id, out kind))
+                if (HeartCodex.IsHeartId(e.id))
+                    foreach (var s in HeartArt.Idle(HeartCodex.LayerOf(e.id))) drawings.Add(s);
+                else if (CodexAnimations.TryPickupKind(e.id, out kind))
                     foreach (var s in PickupArt.Frames(PickupArt.IdleName(kind), PickupArt.IdleTicks(kind).Length)) drawings.Add(s);
                 break;
             }

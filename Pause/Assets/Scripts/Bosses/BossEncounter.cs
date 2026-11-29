@@ -313,6 +313,7 @@ public class BossEncounter : MonoBehaviour
         WorldMusic.BeginBoss(WorldManager.Worlds[Mathf.Clamp(world, 0, WorldManager.Worlds.Length - 1)]);
         // First sight unlocks the secret codex entry.
         Codex.Discover(boss.id);
+        HeartCodex.Meet(Shell);   // and the heart layers it carries
     }
 
     void TickIntro(float realDt)

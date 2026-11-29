@@ -504,6 +504,7 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         var p = EliteSystem.Player;
         if (p != null) { seen = p.position; lastPlayer = seen; follow = seen; aimSeen = seen; havePlayer = true; lost = false; }
         Codex.Discover(gameObject);
+        HeartCodex.Meet(Shell);   // its heart layers, now that its hearts show
         Brain.OnJoin();
         Script.Begin();
     }

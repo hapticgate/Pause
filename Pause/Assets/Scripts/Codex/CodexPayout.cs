@@ -10,6 +10,8 @@ using System.Collections.Generic;
 //   Atoms: blue, red                  8
 //   Atoms: green, violet              10
 //   Atoms: magnetic                   12
+//   Atoms: shot atoms, drone cores,
+//          the three heart layers     5   (like every atom: they wait for COLLECT)
 //   Hazards: rocks                    5   (incl. Space's four falling hazard-rock types: no roster def, the same Rock payout)
 //   Hazards: mines                    5 + world / 2   (Space 5 ... Desert 8)
 //   Enemies (roster)                  5 + world index (Space 5 ... Desert 11); enemies, elites and bosses wait for COLLECT

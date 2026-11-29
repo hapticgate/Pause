@@ -211,6 +211,12 @@ public static class CodexCatalogue
                 "RECRUIT  Joins active in your latest chosen firing mode, with half the squad's average modifier levels.\n" +
                 "CAP  Six drones; an extra recruit pays five dust.", new[] { Codex.Normalise("bossDroneReward") }),
 
+            // The enemy heart layers (HeartTiers.cs): listed as "???" until a real run meets an enemy, elite or boss carrying that
+            // layer (HeartCodex.Meet, at spawn / entry). Red, blue, crystal: the order they are met in.
+            HeartCodex.Entry(HeartLayer.Red),
+            HeartCodex.Entry(HeartLayer.Blue),
+            HeartCodex.Entry(HeartLayer.Crystal),
+
             // ------------------------------------------------------------- Worlds
             new CodexEntry(PortalId, "Wormhole Portal", CodexCategory.Worlds, () => TeleportPortalSprites.FrameAt(0),
                 "Fly long enough and the wormhole inside you tears a door in space. Dive through it to jump to " +
@@ -392,7 +398,7 @@ public static class CodexCatalogue
     // Whether an entry's lore is shown as a bullet list.
     public static bool IsBulleted(CodexEntry e)
     {
-        return BulletsEnabled && e != null && (e.category == CodexCategory.Ships || IsShotAtomId(e.id) || e.id.StartsWith("drone_core_") || e.id == "boss_drone");
+        return BulletsEnabled && e != null && (e.category == CodexCategory.Ships || IsShotAtomId(e.id) || e.id.StartsWith("drone_core_") || e.id == "boss_drone" || HeartCodex.IsHeartId(e.id));
     }
 
     // What the ship fights with, from ShipLoadoutTable: its attack (fires when
@@ -788,5 +794,80 @@ public static class CodexCatalogue
         float side = Mathf.Min(tex.width, tex.height);
         var rect = new Rect((tex.width - side) * .5f, (tex.height - side) * .5f, side, side);
         return Sprite.Create(tex, rect, new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+    }
+}
+
+// The codex's three HEART entries (Atoms tab): one per enemy heart layer of HeartTiers.cs (red, blue, crystal). Each is found the first
+// time a REAL run meets an enemy, elite or boss whose hearts include that layer. Meet is called once per entity, where its hearts are
+// planned or shown (EnemyHearts.Init, EliteShip.EnterPlay, BossEncounter.StartIntro): no searching, no per-frame work. The tutorial,
+// menus, fixtures and developer mode never count (HeartTierRun.Live, then Codex.Discover's own tutorial / developer guards).
+public static class HeartCodex
+{
+    public static readonly string[] Ids = { "heart_red", "heart_blue", "heart_crystal" };
+    public static readonly string[] Names = { "Red Hearts", "Blue Hearts", "Crystal Hearts" };
+
+    public static string IdFor(HeartLayer layer) { return Ids[Mathf.Clamp((int)layer, 0, 2)]; }
+
+    public static bool IsHeartId(string id) { return LayerOf(id) >= 0; }
+
+    // 0 red, 1 blue, 2 crystal; -1 when the id is not a heart entry.
+    public static int LayerOf(string id)
+    {
+        if (id == null) return -1;
+        for (int i = 0; i < Ids.Length; i++) if (Ids[i] == id) return i;
+        return -1;
+    }
+
+    // An entity with red hearts and this shell came into play: discover every layer it carries (red always).
+    public static void Meet(HeartShell shell)
+    {
+        if (!HeartTierRun.Live || startMenu.youAreInTutorial) return;
+        Codex.Discover(Ids[0]);
+        if (shell.blueMax > 0) Codex.Discover(Ids[1]);
+        if (shell.crystalMax > 0) Codex.Discover(Ids[2]);
+    }
+
+    public static CodexEntry Entry(HeartLayer layer)
+    {
+        int l = Mathf.Clamp((int)layer, 0, 2);
+        return new CodexEntry(Ids[l], Names[l], CodexCategory.Atoms, () => HeartArt.Full(l), Lore(layer));
+    }
+
+    static string Num(float v) { return v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture); }
+
+    // One bullet per line (CodexBulletMarks). Numbers come from HeartTierTuning, so the page follows the tuning.
+    public static string Lore(HeartLayer layer)
+    {
+        string order = "ORDER  crystal breaks first, then blue, then red. It only dies when its red hearts are gone";
+        string overflow = "OVERFLOW  a hit that empties a layer carries its leftover damage into the next one";
+        int pct = Mathf.RoundToInt((HeartTierTuning.GEnemy - 1f) * 100f);
+        switch (layer)
+        {
+            case HeartLayer.Blue:
+                return string.Join("\n", new[]
+                {
+                    "BLUE  a second bar in front of the red hearts, holding up to as many hearts as the red bar",
+                    order, overflow,
+                    "WHY  enemies grow with your ship: every drone, its core levels, the shot atoms fitted to it and your ship's upgrades add power, and each level makes them about " + pct + "% tougher. A growing squad meets blue",
+                    "NO LUCK  set when it appears: the same ship always meets the same hearts",
+                });
+            case HeartLayer.Crystal:
+                return string.Join("\n", new[]
+                {
+                    "CRYSTAL  the diamond outer bar: everything a strong ship adds past the blue bar",
+                    order, overflow,
+                    "ONE PIP, SEVERAL HEARTS  when the crystal bar is bigger than the red one, each crystal pip stands for several hearts, so the ring stays readable",
+                    "STRONG SHIPS  a well-upgraded squad always meets crystal. Capped at " + Num(HeartTierTuning.EnemyMultCap) + "x the red hearts for an enemy, " +
+                        Num(HeartTierTuning.EliteMultCap) + "x for an elite, " + Num(HeartTierTuning.BossMultCap) + "x for a boss; later loops push harder",
+                });
+            default:
+                return string.Join("\n", new[]
+                {
+                    "RED  the base hearts every enemy, elite and boss flies with: exactly what a fresh ship meets",
+                    order, overflow,
+                    "HEART DAMAGE  25% = one quarter, 100% = one heart; the same for enemies, elites and bosses",
+                    "TOUGHER LAYERS  a stronger ship meets blue, then crystal hearts in front of the red ones",
+                });
+        }
     }
 }
