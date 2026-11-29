@@ -144,7 +144,11 @@ public static class DesertTuning
     // worm is ship-sized, a medium a few ships, a giant takes most of the screen.
     public static bool WormsEnabled = true;
     public static bool RidgeOnly = false;                       // the low-quality kill switch: the trail without the eruption
-    public static readonly float[] WormCell = { 1.25f * PieceScale, 2.1f * PieceScale, 4.2f * PieceScale };   // small, medium, giant (x PieceScale: seen from the new height)
+    // Every worm drawn this much bigger (user, 2026-11-29: "like 20% bigger"). Everything sized from the worm follows WormCell
+    // (its ridge trail and eruption spray are drawn in the worm's own scaled root; its footprints, the props' and sites'
+    // keep-out against it and the spawn-fit checks read WormCell / WormFoot), and WormMargin scales with it. Speed does not.
+    public const float WormSizeScale = 1.2f;
+    public static readonly float[] WormCell = { 1.25f * PieceScale * WormSizeScale, 2.1f * PieceScale * WormSizeScale, 4.2f * PieceScale * WormSizeScale };   // small, medium, giant (x PieceScale: seen from the new height)
     public static readonly float[] WormWeight = { 5f, 3f, 1f };               // (the giant is also rate-limited: GiantEvery)
     public static float WormFirst = 12f;                        // never in the first seconds
     public static float WormGapMin = 9f, WormGapMax = 18f;      // calm between one worm's end and the next one's start
@@ -164,7 +168,7 @@ public static class DesertTuning
     // PINNED ITEMS vs the worm: its ridge trail and eruption keep clear of every claimed footprint (sites, props and their keep-outs,
     // wanderers) by this margin (world units, on top of the footprints). A worm never razes anything (2026-11-28: the props replace
     // the razable landmarks): one that still meets a site or a prop dives and fades. Backdrop only: no collider.
-    public static float WormMargin = .14f * PieceScale;
+    public static float WormMargin = .14f * PieceScale * WormSizeScale;
 
     // ---- weather (the atlas bakes its translucency in) ----
     // CLOUD COVER: the knobs (CloudCover documents the timeline). How much

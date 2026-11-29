@@ -1083,6 +1083,12 @@ public static class DesertBackdropTest
               (gap == float.MaxValue ? "-" : gap.ToString("F0")) + " s)", giants <= sizes.Count / 2 && (gap == float.MaxValue || gap >= DesertTuning.GiantEvery - 1f));
         Object.DestroyImmediate(wb.gameObject);
 
+        // the worms are 20% bigger (user, 2026-11-29), their margin with them; small < medium < giant
+        float pk = DesertTuning.PieceScale * DesertTuning.WormSizeScale;
+        Check("worm sizes are x" + DesertTuning.WormSizeScale + " (" + string.Join(", ", DesertTuning.WormCell) + " units), the margin too",
+              Mathf.Approximately(DesertTuning.WormSizeScale, 1.2f) && Mathf.Approximately(DesertTuning.WormCell[0], 1.25f * pk) &&
+              Mathf.Approximately(DesertTuning.WormCell[1], 2.1f * pk) && Mathf.Approximately(DesertTuning.WormCell[2], 4.2f * pk) &&
+              Mathf.Approximately(DesertTuning.WormMargin, .14f * pk));
         // forced: each size runs its whole eruption, giant takes the screen
         for (int size = 0; size < 3; size++)
         {
