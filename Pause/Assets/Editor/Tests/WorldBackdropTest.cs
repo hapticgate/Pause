@@ -1765,7 +1765,9 @@ public static class WorldBackdropTest
         if (planetClass) planetRateMax = Mathf.Max(planetRateMax, p.rate);
         else structureRateMin = Mathf.Min(structureRateMin, p.rate);
         if (!Mathf.Approximately(p.rate, spec.Rate(layer))) tierMismatches++;
-        if (Mathf.Abs(p.sr.sortingOrder - spec.Order(layer)) > 4) tierMismatches++;
+        // (a near planet and its moon sit NearPlanetSink under planet_near, so the story sites draw over every planet: SpaceSites)
+        int expectOrder = spec.Order(layer) + (planetClass && p.tier == SpaceDirector.Tiers.Length - 1 ? SpaceDirector.NearPlanetSink : 0);
+        if (Mathf.Abs(p.sr.sortingOrder - expectOrder) > 4) tierMismatches++;
         if (p.parent != null && (p.parent.tier != p.tier || p.parent.rate != p.rate || p.size >= p.parent.size))
             tierMismatches++;
     }
