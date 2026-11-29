@@ -118,6 +118,9 @@ public static class EmberTuning
     // (x PieceScale / x GroundZoom: the same docks, seen from the new height, as often per ground scrolled)
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale, SiteFirst = 3f * GroundZoom, SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f, SiteMinSize = 1.2f * PieceScale;
+    // how much further up the ground BringHome may place the dock it is asked for when the band over the view has no room
+    // (EmberDirector.SpawnSite's `ahead`: past the widest baked keep-out, v1's volcano, ~5.2 u across)
+    public static float HomeAhead = 8f;
     // Entries 0-4 are the old two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
     // SiteClosed / SiteOpen name the idle and the open cell (Rule picks the ground by the name).
     public static readonly string[] SiteNames = { "foundryhangar", "magmabay", "slagpad", "furnacebay", "hatch", "crucible", "bunker", "brassgantry", "kilnmouth" };
@@ -711,7 +714,10 @@ public partial class EmberDirector : PlanetDirector
     // ----------------------------------------------------------- launch sites --
 
     // A launch site entering at the top (or at screen `y`), where its rule fits.
-    public bool SpawnSite(float y, int kind = -1)
+    // ahead (a site entering at the top only): when the band just over the view has no room for it (a baked prop's keep-out disc spans
+    // the lane there: v1's volcano blocks ~5 u of ground), the next bands further up the ground are tried, up to `ahead` u more, so the
+    // site is placed where the ground first has room and scrolls in from there (BringHome: "on its way").
+    public bool SpawnSite(float y, int kind = -1, float ahead = 0f)
     {
         if (!planner.Ready) return false;
         if (DockGrade.AnyOnGround(sites, HalfH)) return false;      // one dock at a time: the next comes once this one has scrolled off
@@ -731,10 +737,13 @@ public partial class EmberDirector : PlanetDirector
         float size = Rand(EmberTuning.SiteMin, EmberTuning.SiteMax) * EmberTuning.SiteWidthK[kind];
         double lo = float.IsNaN(y) ? planner.Travel + HalfH + .95f : planner.GroundY(y) - .3f;
         double hi = lo + (float.IsNaN(y) ? .9f : .6f);
-        float x; double gy;
-        if (!planner.Find(EmberTuning.DockGround, size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
-            !planner.Find(EmberTuning.DockGroundRelaxed, size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
-            (DockGrade.Strict || !planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy))) return false;   // solid crust only, never lava
+        float x = 0f; double gy = 0.0;
+        bool found = false;
+        for (float up = 0f; !found && up <= (float.IsNaN(y) ? ahead : 0f) + 1e-3f; up += .9f)
+            found = planner.Find(EmberTuning.DockGround, size, XMin(size), XMax(size), lo + up, hi + up, rng, out x, out gy) ||
+                    planner.Find(EmberTuning.DockGroundRelaxed, size, XMin(size), XMax(size), lo + up, hi + up, rng, out x, out gy) ||
+                    (!DockGrade.Strict && planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo + up, hi + up, rng, out x, out gy));   // solid crust only, never lava
+        if (!found) return false;
         var p = Put(sites, siteLaunch[kind] != null ? dockArt : siteArt, EmberTuning.SiteClosed[kind], size, x, gy, false);   // (doors face the viewer: never mirrored)
         if (p == null) return false;
         p.dockTint = dockTints[kind];
@@ -869,7 +878,7 @@ public partial class EmberDirector : PlanetDirector
             var p = sites.items[i];
             if (p.active && (DockGrade.Strict || want.Contains(p.kind)) && p.y >= -HalfH * .15f) return true;   // (a dock in view, or still on its way in from the top: the one dock)
         }
-        return SpawnSite(float.NaN, want[rng.Next(want.Count)]);
+        return SpawnSite(float.NaN, want[rng.Next(want.Count)], EmberTuning.HomeAhead);
     }
 
     // --------------------------------------------------------------- weather --
