@@ -735,7 +735,7 @@ public class enmiesOnBoard : MonoBehaviour {
                / Mathf.Max(0.1f, RunFactor())
                / (adaptive ? AdaptiveDifficulty.EnemyScale : 1f)   // pilot's flow, x0.75..x1.25 (rails stay out: they are rides)
                / (adaptive ? PowerCreep.SpawnScale : 1f)           // shot-atom power creep: up to x1.7 at power 60 (PowerCreep)
-               / FirstFlightRamp.RateScale                         // the first run's gentle start: x0.4 rising to x1 over 75 s (1 in every other run)
+               / (adaptive ? FirstFlightRamp.RateScale : 1f)       // the first run's gentle start: x0.4 rising to x1 over 75 s (1 in every other run; rails stay out)
                / LaneMetrics.Density;                              // a wide lane: spawns in proportion to its width (1 on phones)
     }
 
@@ -772,6 +772,7 @@ public class enmiesOnBoard : MonoBehaviour {
     // is 0 outside Play mode.
     void spawn(float dt)
     {
+        FirstFlightRamp.Advance(dt);   // (the first run's gentle start counts from here: after the calm window)
         // spawns that found no clear spot get first go at the board
         RetryDeferred(dt);
 
@@ -811,7 +812,7 @@ public class enmiesOnBoard : MonoBehaviour {
         }
         if (bigEnmDelayTimer <= 0)
         {
-            if (phase.bigEnemy && FirstFlightRamp.Allows(FirstFlightRamp.Held.Heavy)) spawnAstroid1();
+            if (phase.bigEnemy) spawnAstroid1();
             bigEnmDelayTimer = Roll(phase.heavyInterval);
         }
         if (smallAstroidDelayTimer <= 0)

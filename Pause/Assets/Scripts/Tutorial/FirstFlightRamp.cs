@@ -6,7 +6,12 @@ using UnityEngine;
 //   - enemies arrive one at a time and far apart at first (the spawn rate and the number of threats allowed on the
 //     board both start low), and both rise smoothly to the normal curve over RampSeconds;
 //   - the things a first-time hint has to introduce are held back until there is room for that hint to land alone:
-//     heavy enemies, the asteroid field and world hazards, rail mines (and their lasers), then elites.
+//     the asteroid field and world hazards, rail mines (and their lasers), then elites.
+//
+// THE CALM ARRIVAL IS NOT TOUCHED. enmiesOnBoard's own opening rule stays exactly as it is: 8 s with nothing spawning
+// (skipped by a ship that launches at SPEED 10+), then the board filling one slot at a time, opening heavy first. The
+// ramp is added on top and its clock only runs while the spawn director is spawning (Advance, from its spawn step):
+// it starts where the calm window ends, or at once for a fast ship.
 //
 // It is not a separate mode. It multiplies into the spawn director's own roll (enmiesOnBoard.RollWith, next to the
 // adaptive flow and the power creep), lowers EnemyDensity's own threat ceiling, and adds a "not yet" to the gates the
@@ -17,7 +22,7 @@ using UnityEngine;
 // later run -- a Replay after a death, PLAY from the menu -- is today's run, unchanged.
 public static class FirstFlightRamp
 {
-    // ---- tuning (everything in one place; seconds are seconds flown in World 1's level clock) -------------------
+    // ---- tuning (everything in one place; seconds are seconds of spawning in World 1: from the calm window's end) ----
     //
     // RampSeconds 75: the normal Space level reaches its "Asteroid field" phase at ~60 s and its boss warning at
     // 130 s (boss at 160 s), so by 75 s the run is on the normal curve with 55 s of ordinary play before the warning.
@@ -29,13 +34,12 @@ public static class FirstFlightRamp
     // board is clear: singles, no formations. ~1.5 at 10 s, ~4.5 at 30 s, ~10 at 60 s, normal from 75 s.
     public const float StartThreats = 1f;
     // What is held back, and until when (each after the hint before it has had its time; a chip lasts 3 s):
-    public const float HeavyAt = 15f;    // heavy enemies: after the first single enemy and the blink hint (~8 - 12 s)
     public const float HazardAt = 40f;   // the asteroid field and world hazards: after star dust and the first shot atom
     public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
     public const float EliteAt = 85f;    // elites: last, on the normal curve, 45 s before the boss warning (normal: from 20 s)
 
     public const string PrefsKey = "first_flight_ramp_due";
-    public enum Held { Heavy, Hazard, Mine, Elite }
+    public enum Held { Hazard, Mine, Elite }
 
     public static bool Active { get; private set; }
     // Tests: the ramp's clock (seconds), instead of the world's level clock.
@@ -55,13 +59,26 @@ public static class FirstFlightRamp
     public static void BeginRun(bool realRun)
     {
         Active = false;
+        clock = 0f;
         if (!realRun || !Armed) return;
         PlayerPrefs.DeleteKey(PrefsKey);
         PrefsSaver.MarkDirty();
         Active = true;
     }
 
-    public static void Reset() { Active = false; SecondsOverride = null; }
+    public static void Reset() { Active = false; SecondsOverride = null; clock = 0f; }
+
+    static float clock;
+
+    // One step of the spawn director's spawning (enmiesOnBoard.spawn: only after its calm window, never while a boss or
+    // a transition suspends it): the ramp's clock.
+    public static void Advance(float dt)
+    {
+        if (Active && dt > 0f && InWorldOne) clock += dt;
+    }
+
+    // World 1 on the first pass (boards without a world -- probes, tests -- count as it).
+    static bool InWorldOne { get { return WorldManager.Instance == null || (WorldManager.SpawnWorld == 0 && RunLoop.Index == 0); } }
 
     // Seconds into the ramp, or RampSeconds and over when nothing is eased (not the first run, not World 1, a later loop).
     public static float Seconds
@@ -70,10 +87,7 @@ public static class FirstFlightRamp
         {
             if (!Active) return float.MaxValue;
             if (SecondsOverride != null) return SecondsOverride();
-            var wm = WorldManager.Instance;
-            if (wm == null) return float.MaxValue;
-            if (WorldManager.SpawnWorld != 0 || RunLoop.Index != 0) return float.MaxValue;
-            return wm.HasLevelClock ? wm.LevelClockSeconds : 0f;
+            return InWorldOne ? clock : float.MaxValue;
         }
     }
 
@@ -102,7 +116,6 @@ public static class FirstFlightRamp
     {
         switch (what)
         {
-            case Held.Heavy: return HeavyAt;
             case Held.Hazard: return HazardAt;
             case Held.Mine: return MineAt;
             default: return EliteAt;

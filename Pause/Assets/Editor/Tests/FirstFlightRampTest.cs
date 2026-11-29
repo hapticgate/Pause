@@ -8,8 +8,11 @@ using UnityEngine;
 //     run after it (a replay, PLAY from the menu) is not eased;
 //   - the curve: spawn rate x0.4 and one threat on the board at the first second, both below normal at 10 / 30 / 60 s
 //     and exactly normal from 75 s, smooth and never falling;
-//   - held back: heavies until 15 s, the asteroid field and world hazards until 40 s, rail mines until 50 s, elites
-//     until 85 s, through the directors' own gates;
+//   - held back: the asteroid field and world hazards until 40 s, rail mines until 50 s, elites until 85 s, through
+//     the directors' own gates;
+//   - the calm arrival is untouched and comes first: a starter ship (also one arriving from the cold open's hand-off)
+//     gets its full 8 s with nothing spawning, the opening heavy still leads, and the ramp's clock starts where the
+//     window ends; a fast ship skips the window as ever and is eased from its first second;
 //   - on the real spawn director (gameS1, the same seeds with and without the ramp): fewer spawns and fewer threats on
 //     the board at 10 / 30 / 60 s, the normal rate again after the ramp, no mine before its window;
 //   - outside the eased run nothing changes: every factor is exactly 1, every gate open; no allocation per frame.
@@ -39,6 +42,7 @@ public static class FirstFlightRampTest
             WhichRun();
             Gates();
             OnTheBoard();
+            CalmArrivalFirst();
             Unchanged();
         }
         finally
@@ -49,6 +53,9 @@ public static class FirstFlightRampTest
             SpawnSpace.ClockOverride = null;
             EnemyDensityProbe.Clear();
             EnemyDensityProbe.RestoreView();
+            ShipStartSpeed.EquippedHudOverride = null;
+            ColdOpenHandOff.Clear();
+            WorldManager.ClearReplayWorld();
         }
         Debug.Log("[RAMP] failures: " + fails);
         return fails;
@@ -91,10 +98,10 @@ public static class FirstFlightRampTest
         }
         Check("smooth: it never falls and never steps (largest change in a frame " + biggest.ToString("F5") + ")", smooth && biggest < .001f);
         Check("a ceiling already at or under one threat is left alone", FirstFlightRamp.ThreatsAt(5f, .5f) == .5f);
-        Check("held back in the order the hints come: heavies 15 s, hazards 40 s, mines 50 s, elites 85 s, all before the boss warning (130 s)",
-              FirstFlightRamp.HeavyAt == 15f && FirstFlightRamp.HazardAt == 40f && FirstFlightRamp.MineAt == 50f && FirstFlightRamp.EliteAt == 85f &&
-              FirstFlightRamp.HeavyAt < FirstFlightRamp.HazardAt && FirstFlightRamp.HazardAt < FirstFlightRamp.MineAt && FirstFlightRamp.MineAt < FirstFlightRamp.EliteAt &&
-              FirstFlightRamp.EliteAt + 30f < 130f && FirstFlightRamp.EliteAt >= EliteDirector.FirstSeconds);
+        Check("held back in the order the hints come: hazards 40 s, mines 50 s, elites 85 s after the calm window, all before the boss warning (130 s)",
+              FirstFlightRamp.HazardAt == 40f && FirstFlightRamp.MineAt == 50f && FirstFlightRamp.EliteAt == 85f &&
+              FirstFlightRamp.HazardAt < FirstFlightRamp.MineAt && FirstFlightRamp.MineAt < FirstFlightRamp.EliteAt &&
+              FirstFlightRamp.EliteAt + enmiesOnBoard.CalmArrivalSeconds + 30f < 130f && FirstFlightRamp.EliteAt >= EliteDirector.FirstSeconds);
     }
 
     static void WhichRun()
@@ -123,10 +130,11 @@ public static class FirstFlightRampTest
         // only World 1: with no world (or another one, or a later loop) nothing is eased
         FirstFlightRamp.Arm();
         FirstFlightRamp.BeginRun(true);
-        Check("eased only inside World 1's level: with no world running the factors are 1", FirstFlightRamp.Active && WorldManager.Instance == null &&
-              FirstFlightRamp.RateScale == 1f && FirstFlightRamp.Allows(FirstFlightRamp.Held.Elite));
+        Check("before anything has spawned its clock stands at 0: the gentlest point", FirstFlightRamp.Active && FirstFlightRamp.Seconds == 0f && Near(FirstFlightRamp.RateScale, FirstFlightRamp.StartRate));
+        FirstFlightRamp.Advance(2.5f);
+        Check("it runs on the spawn director's own spawning time", Near(FirstFlightRamp.Seconds, 2.5f));
         string src = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Tutorial/FirstFlightRamp.cs"));
-        Check("... and on the world's own level clock, in Space, on the first pass", src.Contains("WorldManager.SpawnWorld != 0 || RunLoop.Index != 0") && src.Contains("wm.LevelClockSeconds"));
+        Check("... only in Space, on the first pass", src.Contains("WorldManager.SpawnWorld == 0 && RunLoop.Index == 0"));
         string run = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Core/score.cs"));
         Check("every run asks at its start", run.Contains("FirstFlightRamp.BeginRun(paysRealDust)"));
         FirstFlightRamp.Reset();
@@ -135,12 +143,12 @@ public static class FirstFlightRampTest
     static void Gates()
     {
         Ease(49f);
-        Check("49 s: no rail mine yet, no elite; heavies and hazards are in", !FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine) && !FirstFlightRamp.Allows(FirstFlightRamp.Held.Elite) &&
-              FirstFlightRamp.Allows(FirstFlightRamp.Held.Heavy) && FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard));
+        Check("49 s: no rail mine yet, no elite; hazards are in", !FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine) && !FirstFlightRamp.Allows(FirstFlightRamp.Held.Elite) &&
+              FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard));
         rampClock = 50f;
         Check("50 s: rail mines may come", FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine) && !FirstFlightRamp.Allows(FirstFlightRamp.Held.Elite));
         rampClock = 10f;
-        Check("10 s: nothing but single enemies", !FirstFlightRamp.Allows(FirstFlightRamp.Held.Heavy) && !FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard) &&
+        Check("10 s: nothing but single enemies", !FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard) &&
               !FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine) && !FirstFlightRamp.Allows(FirstFlightRamp.Held.Elite));
 
         // through the directors' own gates
@@ -248,6 +256,99 @@ public static class FirstFlightRampTest
         EnemyDensityProbe.RestoreView();
     }
 
+    // The spawn director's own opening rule is untouched, and the ramp comes after it.
+    static void CalmArrivalFirst()
+    {
+        const System.Reflection.BindingFlags Inst = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        var spawn = typeof(enmiesOnBoard).GetMethod("spawn", Inst, null, new[] { typeof(float) }, null);
+        var calm = typeof(enmiesOnBoard).GetMethod("StepCalmArrival", Inst);
+        var select = typeof(enmiesOnBoard).GetMethod("SelectPhase", Inst);
+        var calmEnds = typeof(enmiesOnBoard).GetField("calmEndsAt", Inst);
+        const float Dt = EnemyDensityProbe.Dt;
+        EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);
+        EnemyDensityProbe.SetAuthoredView();
+        Check("the rule itself is as it was: 8 s, skipped from SPEED 10", enmiesOnBoard.CalmArrivalSeconds == 8f && enmiesOnBoard.FastArrivalHudSpeed == 10);
+
+        for (int pass = 0; pass < 2; pass++)
+        {
+            bool handOff = pass == 1;
+            string tag = handOff ? "arriving from the cold open's hand-off: " : "a starter ship's first run: ";
+            EnemyDensityProbe.Clear();
+            buttonClicks.playerDied = false;
+            score.pauseCounter = 0;
+            LoopDifficulty.Reset();
+            ShipStartSpeed.EquippedHudOverride = () => ShipStartSpeed.StockHud;
+            moveBackGround.speed = 0f;
+            WorldManager.ClearReplayWorld();
+            ColdOpenHandOff.Clear();
+            if (handOff)
+            {
+                // what the hand-off leaves for the run: a plan, the run pinned to Space with no entry
+                ColdOpenHandOff.Set(new ColdOpenHandOff.Plan { hasShip = true, shipViewport = new Vector2(.5f, .3f) });
+                WorldManager.PinStartWorld(0);
+            }
+            FirstFlightRamp.Reset();
+            FirstFlightRamp.Arm();
+            FirstFlightRamp.BeginRun(true);
+            Random.InitState(11);
+            var board = EnemyDensityProbe.NewBoard();
+            float t = 0f;
+            // enmiesOnBoard.Update, with an explicit dt
+            System.Action<float> fly = seconds =>
+            {
+                for (float until = t + seconds; t < until; t += Dt)
+                {
+                    EnemyDensityProbe.Elapsed.SetValue(board, t);
+                    select.Invoke(board, null);
+                    calm.Invoke(board, null);
+                    if (!board.InCalmWindow) spawn.Invoke(board, new object[] { Dt });
+                }
+            };
+            if (handOff)
+                Check(tag + "the run has no entry to wait out (pinned to Space) and nothing suspends its spawning, so the window is the first thing in it",
+                      WorldEntry.Plan(0, WorldManager.PinnedReplayWorld >= 0) == WorldEntry.Kind.None && !WorldEntry.Active && !PortalArrival.SuspendsSpawning && !Planetfall.SuspendsSpawning);
+            Check(tag + "the calm window is open from the run's first frame and ends 8 s of flight later (the cold open's own seconds are not in it)",
+                  board.InCalmWindow && board.CalmWindows == 1 && (float)calmEnds.GetValue(board) == enmiesOnBoard.CalmArrivalSeconds && (float)EnemyDensityProbe.Elapsed.GetValue(board) == 0f);
+            fly(enmiesOnBoard.CalmArrivalSeconds - .1f);
+            Check(tag + "the full 8 s calm: nothing spawned, and the ramp has not started (its clock is still 0)",
+                  board.InCalmWindow && board.SpawnedCount == 0 && board.PendingCount == 0 && FirstFlightRamp.Seconds == 0f);
+            fly(.2f);
+            int atEnd = board.SpawnedCount;
+            float rampAtEnd = FirstFlightRamp.Seconds;
+            fly(1.3f);
+            int opening = board.SpawnedCount;
+            Check(tag + "the window ends on time, the opening enemy still leads within a second or so, one at a time (" + atEnd + " at the instant, " + opening + " after 1.3 s)",
+                  !board.InCalmWindow && atEnd == 0 && opening >= 1 && opening <= 2);
+            Check(tag + "the ramp starts where the calm window ends (" + rampAtEnd.ToString("F2") + " s at the instant, " + FirstFlightRamp.Seconds.ToString("F2") + " s 1.3 s later)",
+                  rampAtEnd < .15f && Near(FirstFlightRamp.Seconds, t - enmiesOnBoard.CalmArrivalSeconds, .1f) && FirstFlightRamp.RateScale < .45f);
+            EnemyDensityProbe.Clear();
+        }
+
+        // a fast ship: no calm window (as ever), eased from its first second
+        EnemyDensityProbe.Clear();
+        ColdOpenHandOff.Clear();
+        WorldManager.ClearReplayWorld();
+        ShipStartSpeed.EquippedHudOverride = () => enmiesOnBoard.FastArrivalHudSpeed;
+        FirstFlightRamp.Reset();
+        FirstFlightRamp.Arm();
+        FirstFlightRamp.BeginRun(true);
+        var fast = EnemyDensityProbe.NewBoard();
+        Check("a ship launching at SPEED 10 still skips the calm window", !fast.InCalmWindow);
+        for (float t = 0f; t < 1f; t += Dt)
+        {
+            EnemyDensityProbe.Elapsed.SetValue(fast, t);
+            select.Invoke(fast, null);
+            calm.Invoke(fast, null);
+            if (!fast.InCalmWindow) spawn.Invoke(fast, new object[] { Dt });
+        }
+        Check("... and on its first run is eased from t = 0 (ramp clock " + FirstFlightRamp.Seconds.ToString("F2") + " s after 1 s)",
+              Near(FirstFlightRamp.Seconds, 1f, .05f) && FirstFlightRamp.RateScale < .45f && FirstFlightRamp.Easing);
+        ShipStartSpeed.EquippedHudOverride = null;
+        EnemyDensityProbe.Clear();
+        EnemyDensityProbe.RestoreView();
+        FirstFlightRamp.Reset();
+    }
+
     static void Unchanged()
     {
         FirstFlightRamp.Reset();
@@ -260,7 +361,7 @@ public static class FirstFlightRampTest
         string board = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Gameplay/Spawning/enmiesOnBoard.cs"));
         string manager = File.ReadAllText("Assets/Scripts/Worlds/WorldManager.cs");
         Check("it works inside the spawn director's own roll, and the world's length (the boss clock) does not know it exists",
-              board.Contains("/ FirstFlightRamp.RateScale") && !manager.Contains("FirstFlightRamp"));
+              board.Contains("(adaptive ? FirstFlightRamp.RateScale : 1f)") && board.Contains("FirstFlightRamp.Advance(dt)") && !manager.Contains("FirstFlightRamp"));
 
         Ease(20f);
         long control;
