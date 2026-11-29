@@ -14,7 +14,7 @@ public static class SeasonConfig
 
     // The version code of the release that ships Season 2. A save whose last-run version code is BELOW this (or that
     // has no version marker but does have save data: every existing player) is migrated once; a save at or above it
-    // is untouched. 10034 is the current AndroidBundleVersionCode (ProjectSettings.asset), so the Season 2 release is
+    // is untouched. 10035 is the AndroidBundleVersionCode (ProjectSettings.asset, version 1.2.0), so the Season 2 release is
     // 10035. THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the release ends up with another code,
     // set this to that code in the same version-bump PR. BuildScript refuses a release build whose
     // bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number (BuildScript.IosReleaseBuildNumber).
