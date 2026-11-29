@@ -12,6 +12,17 @@ using UnityEngine;
 // colour, +2 with its third, +2 more on every ship once every skin of every
 // ship is owned) -- Max.
 //
+// Every ship has a heart CAP (Cap) that Max never goes past, by its POSITION
+// in the dock (1 = first berth, the cheapest; SpaceDock.BayOrder):
+//   positions 1-2 (Neon Comet, Volt Viper)    3 hearts at most
+//   positions 3-4 (Lightning, Ligher)         4 hearts at most
+//   every other standard ship                 StandardCap (10)
+//   a premium hull (Paragon, the cheat ship)  PremiumCap  (12)
+// The cheap ships stay fragile however many colours they wear; nobody flies
+// with a wall of hearts. Everything that shows hearts (dock badge and hearts
+// line, the upgrade offer, the codex) reads Max / SkinHearts.GainIfBought, so
+// a colour or the set never promises a heart the cap takes away.
+//
 // A run's numbers: collisionDetection.MAXLIFE is the flown ship's Max(),
 // set when the ship spawns (collisionDetection.Start); lifeCounter counts the
 // hits taken since (0 = full health). Heals (the green atom, Mending) undo a
@@ -19,15 +30,46 @@ using UnityEngine;
 public static class ShipLives
 {
     public const int Fewest = 1;
+
+    // ---- caps (see the header) ----
+    // The cap by dock position: entry 0 is position 1 (the first berth).
+    // Positions past the table get StandardCap.
+    static readonly int[] CapByPosition = { 3, 3, 4, 4 };
+    // No standard ship ever flies with more than this.
+    public const int StandardCap = 10;
+    // No premium hull ever flies with more than this (its top tier).
+    public const int PremiumCap = 12;
+
+    // The ship's position in the dock, 1 = first berth (top-left, the
+    // cheapest). Derived from the berth order, so it can't drift from what's
+    // on screen. 0 for an unknown ship.
+    public static int Position(int id)
+    {
+        int slot = ShipId.IsValid(id) ? SpaceDock.SlotOf(id) : -1;
+        return slot < 0 ? 0 : slot + 1;
+    }
+
+    // The most hearts ship `id` can ever fly with, whatever it owns.
+    public static int Cap(int id)
+    {
+        if (PremiumShips.IsPremium(id)) return PremiumCap;
+        int position = Position(id);
+        if (position >= 1 && position <= CapByPosition.Length) return CapByPosition[position - 1];
+        return StandardCap;
+    }
+
+    // What ship `id` would fly with on `uncapped` hearts: no more than its cap.
+    public static int Capped(int id, int uncapped) { return Mathf.Clamp(uncapped, 1, Cap(id)); }
+
     // The most hearts any hull has of its own: the bottom row of the grid.
     public static int MostBase { get { return Rows; } }
-    // The most any ship can fly with: a bottom-row hull with every colour and
-    // the complete set (the heart orbit is built for this many).
-    public static int Most { get { return MostBase + SkinHearts.MostFromColours + SkinHearts.AllSkinsBonus; } }
+    // The most any standard ship can fly with: a bottom-row hull with every
+    // colour and the complete set, never past StandardCap.
+    public static int Most { get { return Mathf.Min(StandardCap, MostBase + SkinHearts.MostFromColours + SkinHearts.AllSkinsBonus); } }
 
     // The most hearts the heart orbit must have room for: the standard
     // ships' Most, or a premium hull's top tier when that is more.
-    public static int MostHearts { get { return Mathf.Max(Most, PremiumShips.MostHearts); } }
+    public static int MostHearts { get { return Mathf.Max(Most, Mathf.Min(PremiumCap, PremiumShips.MostHearts)); } }
 
     // Rows in the dock grid (the roster over the dock's column count).
     public static int Rows
@@ -52,11 +94,15 @@ public static class ShipLives
     }
 
     // What ship `id` flies with right now: its hull plus what the colours
-    // owned add (SkinHearts). Which skin is equipped doesn't matter.
+    // owned add (SkinHearts), never past its cap. Which skin is equipped
+    // doesn't matter.
     public static int Max(int id)
     {
-        return Mathf.Clamp(Base(id) + SkinHearts.Bonus(id), 1, MostHearts);
+        return Capped(id, Uncapped(id));
     }
+
+    // Hull plus colours plus set, before the cap.
+    public static int Uncapped(int id) { return Base(id) + SkinHearts.Bonus(id); }
 
     // The flown ship's maximum this run (falls back to the equipped ship's
     // before collisionDetection has set it).

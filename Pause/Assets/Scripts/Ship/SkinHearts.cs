@@ -19,12 +19,22 @@ using UnityEngine;
 // AllSkinsBonus more hearts on top. The dock announces it once, on the
 // purchase that completes the set (SpaceDock.BuySkin -> CodexToast).
 //
-//   dock row (base)   stock  1-2 colours  3-4 colours  + all skins
-//   1 (3 ships)         1        2            3             5
-//   2                   2        3            4             6
-//   3                   3        4            5             7
-//   4                   4        5            6             8
-//   5                   5        6            7             9
+// Never past the ship's cap (ShipLives.Cap, by dock position: 3 on the first
+// two ships, 4 on the next two, 10 on every other, 12 on Paragon):
+//
+//   ship (dock position)        stock  1-2 colours  3-4 colours  + all skins
+//   1 Neon Comet, 2 Volt Viper    1        2            3             3 (cap 3)
+//   3 Lightning                   1        2            3             4 (cap 4)
+//   4 Ligher                      2        3            4             4 (cap 4)
+//   5-6 (rest of row 2)           2        3            4             6
+//   row 3                         3        4            5             7
+//   row 4                         4        5            6             8
+//   row 5                         5        6            7             9
+//   Paragon (by skin tier 0..4)   10, 10, 11, 11, 12 (PremiumShips, cap 12)
+//
+// Every number the player reads (GainIfBought, HeartsLine, BuyLine, the
+// codex) is worked out AFTER the cap, so a colour a capped ship can't use
+// shows no "+1 HEART".
 //
 // Nothing is saved for it: the bonus is worked out from the owned-skin keys
 // every time, so old saves, cloud restores and restored purchases all get it
@@ -102,21 +112,33 @@ public static class SkinHearts
     public static int Bonus(int id) { return FromColours(id) + (PremiumShips.IsPremium(id) ? 0 : SetBonus); }
 
     // What buying skin `skin` of ship `id` would add to that ship's hearts:
-    // its colour step, plus the set bonus if it is the last skin missing.
+    // its colour step, plus the set bonus if it is the last skin missing --
+    // after the ship's cap (ShipLives.Cap), so a capped ship gains nothing.
+    // `completesSet` is about the set (every ship), not this ship's gain.
     public static int GainIfBought(int id, int skin, out bool completesSet)
     {
-        completesSet = false;
+        int fromColour, fromSet;
+        return GainsIfBought(id, skin, out fromColour, out fromSet, out completesSet);
+    }
+
+    // The same split in two: what the colour step adds and what the set
+    // bonus adds to this ship, both after its cap.
+    public static int GainsIfBought(int id, int skin, out int fromColour, out int fromSet, out bool completesSet)
+    {
+        fromColour = 0; fromSet = 0; completesSet = false;
         if (!ShipSkins.Has(id, skin) || skin == ShipSkins.Stock || ShipSkins.IsOwned(id, skin)) return 0;
         int n = ColoursOwned(id);
+        int now = ShipLives.Max(id);
         if (PremiumShips.IsPremium(id))
         {
-            completesSet = false;
-            return PremiumShips.Tier(id, n + 1).hearts - PremiumShips.Tier(id, n).hearts;
+            fromColour = Mathf.Max(0, ShipLives.Capped(id, PremiumShips.Tier(id, n + 1).hearts) - now);
+            return fromColour;
         }
-        int gain = ForColours(n + 1) - ForColours(n);
+        int hull = ShipLives.Base(id) + ForColours(n + 1);
         completesSet = SkinsMissing == 1;
-        if (completesSet) gain += AllSkinsBonus;
-        return gain;
+        fromColour = Mathf.Max(0, ShipLives.Capped(id, hull + SetBonus) - now);
+        if (completesSet) fromSet = Mathf.Max(0, ShipLives.Capped(id, hull + AllSkinsBonus) - now - fromColour);
+        return fromColour + fromSet;
     }
 
     public static int GainIfBought(int id, int skin)
@@ -138,14 +160,19 @@ public static class SkinHearts
 
     // The one-time announcement when the set is completed.
     public const string AllSkinsHeading = "EVERY SKIN OWNED";
-    public static string AllSkinsTitle { get { return "ALL SKINS: +" + AllSkinsBonus + " HEARTS"; } }
+    // "UP TO": a ship already at its cap (ShipLives.Cap) gets less, or none.
+    public static string AllSkinsTitle { get { return "ALL SKINS: UP TO +" + AllSkinsBonus + " HEARTS"; } }
 
     // The dock's hearts line for ship `id`: "HEARTS 3", "HEARTS 4: 3 +1 COLOURS",
-    // "HEARTS 9: 5 +2 COLOURS +2 SET".
+    // "HEARTS 9: 5 +2 COLOURS +2 SET", and at the ship's cap (ShipLives.Cap)
+    // "HEARTS 3: THIS SHIP'S MAX" (no breakdown that would add up past it).
+    public const string AtCapNote = "THIS SHIP'S MAX";
     public static string HeartsLine(int id)
     {
         int b = ShipLives.Base(id), c = FromColours(id), s = PremiumShips.IsPremium(id) ? 0 : SetBonus;
-        string line = "HEARTS " + ShipLives.Max(id);
+        int max = ShipLives.Max(id);
+        string line = "HEARTS " + max;
+        if (max >= ShipLives.Cap(id)) return line + ": " + AtCapNote;
         if (c == 0 && s == 0) return line;
         line += ": " + b;
         if (c > 0) line += " +" + c + " COLOURS";
@@ -153,16 +180,17 @@ public static class SkinHearts
         return line;
     }
 
-    // The dock's line while an unbought colour is previewed: what it adds.
+    // The dock's line while an unbought colour is previewed: what it adds to
+    // this ship after its cap ("" when nothing: the hearts line shows then).
     public static string BuyLine(int id, int skin)
     {
+        int colour, fromSet;
         bool set;
-        int gain = GainIfBought(id, skin, out set);
+        int gain = GainsIfBought(id, skin, out colour, out fromSet, out set);
         if (gain <= 0) return "";
-        if (!set) return "BUY: +" + gain + " " + HeartsWord(gain);
-        int colour = gain - AllSkinsBonus;
-        return colour > 0 ? "BUY: +" + colour + " " + HeartsWord(colour) + " +" + AllSkinsBonus + " ALL SKINS"
-                          : "BUY: +" + AllSkinsBonus + " HEARTS ALL SKINS";
+        if (fromSet <= 0) return "BUY: +" + colour + " " + HeartsWord(colour);
+        return colour > 0 ? "BUY: +" + colour + " " + HeartsWord(colour) + " +" + fromSet + " ALL SKINS"
+                          : "BUY: +" + fromSet + " " + HeartsWord(fromSet) + " ALL SKINS";
     }
 
     // The codex's line: when the colours add their hearts.
@@ -173,6 +201,6 @@ public static class SkinHearts
             if (ByColoursOwned[n] > ByColoursOwned[n - 1])
                 parts.Add("+" + ByColoursOwned[n] + " at " + n + (n == 1 ? " colour" : " colours"));
         return "COLOUR HEARTS  " + string.Join(", ", parts) + "\n" +
-               "ALL SKINS  +" + AllSkinsBonus + " hearts on every ship once every skin is owned";
+               "ALL SKINS  +" + AllSkinsBonus + " hearts on every ship once every skin is owned, never past its max";
     }
 }

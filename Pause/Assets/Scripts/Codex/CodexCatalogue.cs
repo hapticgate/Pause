@@ -404,16 +404,19 @@ public static class CodexCatalogue
     // What the ship fights with, from ShipLoadoutTable: its attack (fires when
     // the charge meter fills) and its secret power (its own meter, fills from
     // star dust and kills, fires itself at the right moment).
-    // How many hearts the hull flies with (ShipLives: its row in the dock grid) and
-    // what its colours add (SkinHearts).
+    // How many hearts the hull flies with (ShipLives: its row in the dock grid),
+    // what its colours add (SkinHearts) and its cap (ShipLives.Cap): every
+    // "up to" is after the cap, and the set's clause only shows when the set
+    // still adds a heart to this ship.
     public static string LivesLore(int ship)
     {
         int lives = ShipLives.Base(ship);
         if (PremiumShips.IsPremium(ship))
-            return "HULL  " + lives + " HEARTS (up to " + PremiumShips.MostHearts + " with its skins)";
-        int most = lives + SkinHearts.MostFromColours;
-        return "HULL  " + lives + " " + SkinHearts.HeartsWord(lives) + " (up to " + most + " with its colours, " +
-               (most + SkinHearts.AllSkinsBonus) + " with every skin)\n" + SkinHearts.LoreLine();
+            return "HULL  " + lives + " HEARTS (up to " + ShipLives.Capped(ship, PremiumShips.MostHearts) + " with its skins, its max)";
+        int most = ShipLives.Capped(ship, lives + SkinHearts.MostFromColours);
+        int every = ShipLives.Capped(ship, lives + SkinHearts.MostFromColours + SkinHearts.AllSkinsBonus);
+        return "HULL  " + lives + " " + SkinHearts.HeartsWord(lives) + " (up to " + most + " with its colours" +
+               (every > most ? ", " + every + " with every skin" : "") + "; max " + ShipLives.Cap(ship) + ")\n" + SkinHearts.LoreLine();
     }
 
     // Its colours (ShipSkins), what each one bought adds to the attack

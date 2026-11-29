@@ -40,6 +40,7 @@ public static class ShipLivesTest
         for (int n = 1; n < ShipSkins.PerShip; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(ShipId.Starter, n));
 
         TiersByPrice();
+        HeartCaps();
         FirstColourAddsAHeart();
         HitsAndHealsAgainstTheShipsOwnMax();
         DamageStates();
@@ -80,6 +81,66 @@ public static class ShipLivesTest
         Check("hearts never go down as the price goes up", monotonic);
     }
 
+    // Heart caps by dock position (ShipLives.Cap): 3 / 3 / 4 / 4 for the first
+    // four berths, 10 for every other standard ship, 12 for Paragon; and the
+    // full-set hearts every ship flies with under those caps.
+    static void HeartCaps()
+    {
+        Check("caps: standard 10, premium 12", ShipLives.StandardCap == 10 && ShipLives.PremiumCap == 12);
+        Check("caps: the orbit has room for 12 (" + ShipLives.MostHearts + "), standard ships top out at 9 (" + ShipLives.Most + ")",
+              ShipLives.MostHearts == 12 && ShipLives.Most == 9);
+        var wantCap = new System.Collections.Generic.Dictionary<string, int>
+        {
+            { "NeonComet", 3 }, { "VoltViper", 3 }, { "Lightning", 4 }, { "Ligher", 4 }, { "Paragon", 12 },
+        };
+        var position = new System.Collections.Generic.Dictionary<string, int>
+        {
+            { "NeonComet", 1 }, { "VoltViper", 2 }, { "Lightning", 3 }, { "Ligher", 4 },
+        };
+        foreach (int id in ShipId.All)
+        {
+            string key = ShipId.KeyOf(id);
+            int pos = ShipLives.Position(id);
+            Check(key + ": dock position " + pos + " is its berth slot + 1", pos == SpaceDock.SlotOf(id) + 1 && pos >= 1);
+            int wantPos;
+            if (position.TryGetValue(key, out wantPos)) Check(key + " is dock position " + wantPos, pos == wantPos);
+            int cap;
+            if (!wantCap.TryGetValue(key, out cap)) cap = 10;
+            Check(key + " (position " + pos + ") is capped at " + cap + " (" + ShipLives.Cap(id) + ")", ShipLives.Cap(id) == cap);
+        }
+        // by position, straight from the dock order
+        for (int slot = 0; slot < SpaceDock.BayOrder.Length; slot++)
+        {
+            int id = SpaceDock.ShipAt(slot);
+            int want = PremiumShips.IsPremium(id) ? 12 : slot < 2 ? 3 : slot < 4 ? 4 : 10;
+            if (ShipLives.Cap(id) != want) Check("position " + (slot + 1) + " (" + ShipId.KeyOf(id) + ") cap " + want, false);
+        }
+        Check("caps follow the dock order: 3, 3, 4, 4, then 10 (Paragon 12)", true);
+        Check("an unknown ship gets the standard cap", ShipLives.Position(0) == 0 && ShipLives.Cap(0) == ShipLives.StandardCap);
+
+        // Everything owned (developer mode): hull + colours + set, capped.
+        var full = new System.Collections.Generic.Dictionary<string, int>
+        {
+            { "NeonComet", 3 }, { "VoltViper", 3 }, { "Lightning", 4 },
+            { "Ligher", 4 }, { "Paranoid", 6 }, { "SolarFang", 6 },
+            { "Ninja", 7 }, { "Saboteur", 7 }, { "UFO", 7 },
+            { "CrimsonHalo", 8 }, { "Dove", 8 }, { "Turtle", 8 },
+            { "IonLancer", 9 }, { "JadePhantom", 9 }, { "GoldWarden", 9 },
+            { "Paragon", 12 },
+        };
+        DeveloperUnlocks.SetEnabled(true);
+        foreach (int id in ShipId.All)
+        {
+            string key = ShipId.KeyOf(id);
+            int want;
+            full.TryGetValue(key, out want);
+            Check("everything owned: " + key + " flies with " + want + " (" + ShipLives.Max(id) + ", uncapped " + ShipLives.Uncapped(id) + ")",
+                  ShipLives.Max(id) == want && ShipLives.Max(id) <= ShipLives.Cap(id) && ShipLives.Max(id) <= ShipLives.MostHearts);
+            Check("  " + key + ": nothing more to gain from a colour", SkinHearts.GainIfBought(id, 1) == 0);
+        }
+        DeveloperUnlocks.SetEnabled(false);
+    }
+
     // (Was the starter's own "3 once it wears a colour" rule; SkinHearts made
     // it every ship's, so Volt Viper's colour now lifts Volt Viper too, and
     // developer mode -- every skin owned -- flies the full bonus.)
@@ -110,11 +171,12 @@ public static class ShipLivesTest
         PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(comet, 1));
         ShipSkins.Equip(comet, ShipSkins.Stock);
 
-        // Developer mode owns every colour of every ship: hull +2 +2 (the
-        // starter 5, Gold Warden 9) -- and back to 1 when switched off.
+        // Developer mode owns every colour of every ship: hull +2 +2, never
+        // past the cap (the starter 1+4 -> 3, Gold Warden 9) -- and back to 1
+        // when switched off.
         DeveloperUnlocks.SetEnabled(true);
-        Check("developer mode: the starter has 5 (every colour, every skin)", ShipLives.Max(comet) == 5);
-        Check("developer mode: Gold Warden 9, Volt Viper 5", ShipLives.Max(7) == 9 && ShipLives.Max(2) == 5);
+        Check("developer mode: the starter has its cap, 3 (every colour, every skin)", ShipLives.Max(comet) == 3);
+        Check("developer mode: Gold Warden 9, Volt Viper 3", ShipLives.Max(7) == 9 && ShipLives.Max(2) == 3);
         DeveloperUnlocks.SetEnabled(false);
         Check("developer mode off: back to 1", ShipLives.Max(comet) == 1);
     }

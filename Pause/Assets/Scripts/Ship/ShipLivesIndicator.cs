@@ -2,10 +2,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // The ship's lives as small hearts orbiting it, on every hull: one heart per
-// life the ship flies with (ShipLives -- the hull's 2 on the starter, 3 on
-// the cheap ships, 4 on the dear ones, 5 on Gold Warden, plus up to +2 from
-// its colours and +2 for owning every skin: SkinHearts; up to ShipLives.Most,
-// 9). A crowd flies a wider orbit (HeartOrbit.CrowdGrow).
+// life the ship flies with (ShipLives -- the hull's dock row, 1 .. 5, plus up
+// to +2 from its colours and +2 for owning every skin: SkinHearts; never past
+// the ship's cap, ShipLives.Cap: 3 / 4 on the first dock positions, 10 on any
+// other standard ship, 12 on Paragon; the orbit has room for
+// ShipLives.MostHearts, 12). A crowd flies a wider orbit (HeartOrbit.CrowdGrow).
 //
 // The orbit, the shield-dart and the crumble are HeartOrbit's (shared with
 // the elite ships' hearts, EliteHearts). This is the player's side of it:

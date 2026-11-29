@@ -175,7 +175,7 @@ public class SpaceDock : MonoBehaviour
             RefreshStatuses();
             LastPurchaseMessage = SkinHearts.PurchaseMessage(gain) + (DroneSquad.StartingFor(index) > dronesBefore ? " +1 DRONE" : "");
             popup.ShowMessage(LastPurchaseMessage, DockArt.Cyan, gain > 0 ? 1.6f : 1.2f);
-            // The last skin of the set: every ship gets its +2, said once.
+            // The last skin of the set: every ship gets up to +2 (never past its cap), said once.
             if (completesSet) CodexToast.Announce(SkinHearts.AllSkinsHeading, SkinHearts.AllSkinsTitle,
                                                   Resources.Load<Sprite>("Vfx/lifeHeart"));
         }

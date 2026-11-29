@@ -167,7 +167,8 @@ Assemble with scripts only (no hand painting):
    `ShipWeaponUpgrades` track (4 steps), runner cases, title-traffic case, `ShipFxArt.Rows`,
    `UltimateGun` slot clamp, codex lore.
 5. Premium extras: `PremiumShips` tiers (hearts / speed / missile cadence + count / shield cadence + seconds, one
-   row per skin tier -- keep strictly increasing), `ParagonMissiles` (timed homing missiles through
+   row per skin tier -- every number strictly better per tier except hearts, which never decrease and stop at
+   `ShipLives.PremiumCap`, 12; a standard ship's hearts are capped by its dock position, `ShipLives.Cap`), `ParagonMissiles` (timed homing missiles through
    `ShipAttackRunner.FireMissiles`), `SecretPower.AegisShield` (timer-filled meter, `PowerTrigger.Always`,
    `collisionDetection.RaiseShield` = the blue-atom shield without its boost), `ShipDamageTable.StateFor`
    wrecks on the last two hearts of a 10+ heart hull.
