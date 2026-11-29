@@ -105,7 +105,7 @@ public static class UnusedAssetGuardTest
     public static readonly string[] ReplacedAssets =
     {
         // 2026-11: the old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
-        // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit, song and wall material are gone.
+        // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit and wall material are gone (its song plays under the cold open now: Resources/Audio/Tutorial).
         "Assets/Scenes/tutorialS5.unity",
         "Assets/Scenes/tutorialS5Settings.lighting",
         "Assets/Scripts/Tutorial/Hints.cs",
@@ -144,7 +144,6 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/Tutorial/tut_ring.png",
         "Assets/Art/Resources/Tutorial/tut_robot.png",
         "Assets/Art/Resources/Tutorial/tut_tail.png",
-        "Assets/Audio/Music/Tutorial.wav",
         "Assets/Art/Walls/right_6.mat",
         // Elites and bosses share the player's Vfx/lifeHeart; the retired sprite is archived.
         "Assets/Art/Resources/Vfx/eliteHeart.png",

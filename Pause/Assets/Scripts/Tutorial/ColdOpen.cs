@@ -53,7 +53,32 @@ public class ColdOpen : MonoBehaviour
         startMenu.youAreInTutorial = false;
         moveBackGround.speed = 0f;
         score.totalCurrency = 0;
-        MenuNav.Load(RunScene);
+        // The run carries straight on in Space with no portal arrival: pinned like a replay (the pin goes when the
+        // pilot next goes home, GameStateReset).
+        WorldManager.PinStartWorld(0);
+        if (preload != null) { preload.allowSceneActivation = true; preload = null; }
+        else MenuNav.Load(RunScene);
+    }
+
+    // gameS1 is read and built in the background while the cold open plays, activation held: the hand-off then only
+    // has to switch it on. Tests replace it (and count); out of play nothing loads.
+    static AsyncOperation preload;
+    public static bool Preloading { get { return preload != null; } }
+    public static System.Action<string> BeginPreload = DefaultBeginPreload;
+    public static void DefaultBeginPreload(string scene)
+    {
+        if (!Application.isPlaying || preload != null) return;
+        preload = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
+        if (preload != null) preload.allowSceneActivation = false;
+    }
+
+    // The zoom from the home screen's view out to the run's, over the bars' drop.
+    public const float ZoomSeconds = ColdOpenSim.BarsDropSeconds;
+    public static float ZoomK(float clock) { return IntroSim.Ease.InOut(Mathf.Clamp01(clock / ZoomSeconds)); }
+    // The run's camera size on this screen (CameraFit's rule for the gameplay scenes).
+    public static float RunCameraSize()
+    {
+        return CameraFit.ComputeSize(CameraFit.AuthoredSize, CameraFit.GameplayHalfWidth, ScreenInfo.Width, ScreenInfo.Height);
     }
 
     // Every cue the sim raised, after its sound and haptic (tests).
@@ -64,7 +89,7 @@ public class ColdOpen : MonoBehaviour
     // Sorting, inside the intro's world: over the stand-in sign (0..1), under the doors (2000).
     public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
     public const int Shots = 13;
-    public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;
+    public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;   // (ShipPx: the mock's; the ship is drawn at the run's own size, ShipShare)
     public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
     // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
@@ -94,6 +119,14 @@ public class ColdOpen : MonoBehaviour
     Camera cam;
     bool built, left, wasDown;
     float rate, drain;
+    float menuSize, runSize, shipShare = ShipPx / ColdOpenSim.MockW;
+    int shipId = ShipId.Starter;
+
+    // The ship's drawn width as a share of the view's width: the flown ship's in the run.
+    public float ShipShare { get { return shipShare; } }
+    public int ShipFlown { get { return shipId; } }
+    public float MenuCameraSize { get { return menuSize; } }
+    public float RunSize { get { return runSize; } }
 
     SpriteRenderer ship, ghost, boss, bossGlow, ring, ringPulse, strip, stripGlow, drainVeil, edge;
     readonly SpriteRenderer[] bars = new SpriteRenderer[2], barGlows = new SpriteRenderer[2];
@@ -163,13 +196,17 @@ public class ColdOpen : MonoBehaviour
             shards[i] = Make("curtain shard " + i, white, CurtainOrder + 2, null);
         }
 
-        ghost = Make("ship ghost", ShipHullArt.StockRest(ShipId.Starter), ShipOrder - 2, null);
+        // The ship is the one the run will fly (the starter on a first launch), at the run's own size on screen.
+        shipId = ShipId.Equipped();
+        Sprite hull = shopingShips.SpriteFor(shipId);
+        if (hull == null) { shipId = ShipId.Starter; hull = ShipHullArt.StockRest(ShipId.Starter); }
+        ghost = Make("ship ghost", hull, ShipOrder - 2, null);
         for (int i = 0; i < 2; i++)
         {
             barGlows[i] = Make("bar glow " + i, soft, BarOrder - 7, null);
             bars[i] = Make("bar " + i, white, BarOrder - 6, null);
         }
-        ship = Make("ship", ShipHullArt.StockRest(ShipId.Starter), ShipOrder, null);
+        ship = Make("ship", hull, ShipOrder, null);
 
         ringPulse = Make("ring pulse", ringSprite, RingOrder, null);
         ring = Make("ring", ringSprite, RingOrder + 1, null);
@@ -189,9 +226,28 @@ public class ColdOpen : MonoBehaviour
 
         float hw, hh;
         ViewExtents(out hw, out hh);
+
+        // The run's view, ship size and perch, so nothing changes scale or place when the run takes over.
+        menuSize = cam != null && cam.orthographic ? cam.orthographicSize : hh;
+        runSize = Mathf.Max(menuSize, RunCameraSize());
+        float aspect = hh > 0f ? hw / hh : 9f / 19.5f;
+        float runViewW = runSize * aspect * 2f;
+        if (hull != null && runViewW > 0f)
+            shipShare = hull.bounds.size.x * shopingShips.NormalizedHullScale(hull) * ShipScale.Main / runViewW;
+        float perch = (ShipReach.BaseFingerOffset + ShipReach.MmToWorld(ShipReach.ExtraFingerMm, ScreenInfo.Dpi, ScreenInfo.Height, runSize * 2f)) * PerchSettings.Scale;
+        if (runViewW > 0f)
+            sim.SetPerch(perch * PerchSettings.SinTilt / runViewW * ColdOpenSim.MockW, perch * PerchSettings.CosTilt / runViewW * ColdOpenSim.MockW);
+
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
         Apply(0f);
+        if (Application.isPlaying)
+        {
+            var menu = Object.FindFirstObjectByType<startMenu>();
+            if (menu != null) menu.enabled = false;   // (the held menu need not re-lay itself out as the view zooms)
+        }
+        ColdOpenMusic.Begin();
+        if (BeginPreload != null) BeginPreload(RunScene);
         return true;
     }
 
@@ -339,6 +395,12 @@ public class ColdOpen : MonoBehaviour
     public void Step(float dt)
     {
         if (!built || left) return;
+        // out to the run's field of view while the bars drop (the logo is letting go of the screen)
+        if (cam != null && cam.orthographic && runSize > menuSize)
+        {
+            float size = Mathf.Lerp(menuSize, runSize, ZoomK(sim.clock + dt));
+            if (!Mathf.Approximately(cam.orthographicSize, size)) cam.orthographicSize = size;
+        }
         float hw, hh;
         ViewExtents(out hw, out hh);
         float unit = IntroLayout.Compute(hw * 2f, hh * 2f).unit;
@@ -457,18 +519,81 @@ public class ColdOpen : MonoBehaviour
         if (left) return;
         left = true;
         if (intro != null) intro.WorldRate = 1f;
+        var plan = PlanHandOff();
+        if (Application.isPlaying && isActiveAndEnabled) { StartCoroutine(HandOff(plan)); return; }
+        ColdOpenHandOff.Set(plan);
         if (LoadRun != null) LoadRun();
+    }
+
+    // The last frame, held over the switch to the run (ColdOpenHandOff): SKIP and the pips are taken out of it (the
+    // cover draws the pips itself, so they can fly on to the run's pause counter).
+    System.Collections.IEnumerator HandOff(ColdOpenHandOff.Plan plan)
+    {
+        if (skipRect != null) skipRect.gameObject.SetActive(false);
+        for (int i = 0; i < pips.Length; i++) Show(pips[i], false);
+        yield return new WaitForEndOfFrame();
+        Texture2D frame = null;
+        try { frame = ScreenCapture.CaptureScreenshotAsTexture(); }
+        catch (System.Exception e) { Debug.LogException(e); }
+        ColdOpenHandOff.Set(plan);
+        ColdOpenHandOff.Begin(frame);
+        if (LoadRun != null) LoadRun();
+    }
+
+    // What the run picks up: where the ship is in the view, the sky and how far each of its layers has scrolled, the
+    // speed, and where the pips landed.
+    public ColdOpenHandOff.Plan PlanHandOff()
+    {
+        var plan = new ColdOpenHandOff.Plan();
+        float hw = sim.halfW, hh = sim.halfH;
+        plan.hasShip = sim.beat != ColdOpenSim.Beat.BarsDrop && !(sim.skipped && !sim.started && sim.clock < ColdOpenSim.BarsDropSeconds);
+        plan.shipViewport = new Vector2(.5f + sim.ship.x / (2f * hw), .5f + sim.ship.y / (2f * hh));
+        plan.speed = RunSpeed;
+        var mb = intro != null && intro.backdrop != null ? intro.backdrop : MenuBackdrop.Instance;
+        if (mb != null && mb.Set != null && mb.Pick.world == "Space")
+        {
+            plan.sky = true;
+            plan.skyVariant = mb.Pick.variant;
+            plan.skyHalfTurn = mb.Pick.halfTurn;
+            int n = mb.Set.Tiles.Count;
+            plan.tileLayers = new string[n];
+            plan.tileTravel = new double[n];
+            for (int i = 0; i < n; i++) { plan.tileLayers[i] = mb.Set.Tiles[i].layer.name; plan.tileTravel[i] = mb.Set.Tiles[i].travel; }
+        }
+        if (sim.passed)
+        {
+            plan.pipViewport = new Vector2[ColdOpenSim.Pips];
+            for (int i = 0; i < ColdOpenSim.Pips; i++)
+            {
+                Vector2 at = PipAt(i, sim.PipK(i));
+                plan.pipViewport[i] = new Vector2(.5f + at.x / (2f * hw), .5f + at.y / (2f * hh));
+            }
+            plan.pipSizeViewport = new Vector2(8f * sim.unit / (2f * hw), 11f * sim.unit / (2f * hh));
+        }
+        return plan;
+    }
+
+    // Pip i's centre (view frame) at flight k: from under the sign to the top left, where the run's HUD is.
+    Vector2 PipAt(int i, float k)
+    {
+        float u = sim.unit, hw = sim.halfW, hh = sim.halfH;
+        float safeTop = ScreenInfo.Height > 0 ? Mathf.Max(0f, ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / ScreenInfo.Height * hh * 2f : 0f;
+        float safeLeft = ScreenInfo.Width > 0 ? Mathf.Max(0f, ScreenInfo.SafeArea.xMin) / ScreenInfo.Width * hw * 2f : 0f;
+        Vector2 from = new Vector2((i - 2) * 9f * u, sim.Y(238f));
+        Vector2 to = new Vector2(-hw + safeLeft + (20f + i * 17f) * u, sim.Y(112f) - safeTop);
+        return Vector2.LerpUnclamped(from, to, k);
     }
 
     // ------------------------------------------------------------------ draw
 
     // The backdrop's pace against the menu's slow drift while the cold open flies: a run's opening speed.
+    public static float RunSpeed { get { float v = ShipStartSpeed.EquippedSpeed(); return v > 0f ? Mathf.Min(v, SpeedRamp.Cap) : .15f; } }
     public static float PlayRate
     {
         get
         {
             float rest = WorldBackdrop.ScrollVelocity(0f);
-            return rest <= 1e-5f ? 1f : Mathf.Clamp(WorldBackdrop.ScrollVelocity(.15f) / rest, 1f, 10f);
+            return rest <= 1e-5f ? 1f : Mathf.Clamp(WorldBackdrop.ScrollVelocity(RunSpeed) / rest, 1f, 10f);
         }
     }
 
@@ -512,8 +637,9 @@ public class ColdOpen : MonoBehaviour
         // ---- the ship, its two bars, a blink's afterimage
         Vector2 s = sim.ship;
         Show(ship, ship.sprite != null);
-        if (ship.sprite != null) Size(ship, s, ShipPx * u);
-        float shipHalfH = ship.sprite != null ? ShipPx * u * ship.sprite.bounds.size.y / Mathf.Max(ship.sprite.bounds.size.x, .0001f) * .5f : 25f * u;
+        float shipW = shipShare * hw * 2f;
+        if (ship.sprite != null) Size(ship, s, shipW);
+        float shipHalfH = ship.sprite != null ? shipW * ship.sprite.bounds.size.y / Mathf.Max(ship.sprite.bounds.size.x, .0001f) * .5f : 25f * u;
         for (int i = 0; i < 2; i++)
         {
             // the exhaust they become: two short bars under the hull, flickering while the world runs
@@ -521,6 +647,13 @@ public class ColdOpen : MonoBehaviour
             Vector2 size = new Vector2(5f * u, 22f * u * flick);
             Vector2 slot = new Vector2(s.x + (i == 0 ? -6f : 6f) * u, s.y - shipHalfH - size.y * .5f + 6f * u);
             float k = sim.BarK(i);
+            if (k < 1f && intro != null && intro.Built)
+            {
+                // (the view is zooming out: the sign's bars are wherever the sign is drawn right now)
+                Rect r = intro.BarRect(i);
+                Vector3 o = intro.transform.position;
+                barFrom[i] = new Rect(r.x - o.x, r.y - o.y, r.width, r.height);
+            }
             Vector2 at = Vector2.LerpUnclamped(barFrom[i].center, slot, k);
             Vector2 sz = Vector2.LerpUnclamped(barFrom[i].size, size, k);
             Show(bars[i], true); Show(barGlows[i], true);
@@ -534,7 +667,7 @@ public class ColdOpen : MonoBehaviour
         Show(ghost, since < .35f && ghost.sprite != null);
         if (ghost.enabled)
         {
-            Size(ghost, sim.lastBlinkFrom, ShipPx * u);
+            Size(ghost, sim.lastBlinkFrom, shipW);
             ghost.color = new Color(1f, 1f, 1f, .5f * (1f - since / .35f));
         }
 
@@ -564,15 +697,11 @@ public class ColdOpen : MonoBehaviour
         }
 
         // ---- the five pips: the sign's bars, split, landing where the run's HUD keeps the pause count (top left)
-        float safeTop = ScreenInfo.Height > 0 ? Mathf.Max(0f, ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / ScreenInfo.Height * hh * 2f : 0f;
-        float safeLeft = ScreenInfo.Width > 0 ? Mathf.Max(0f, ScreenInfo.SafeArea.xMin) / ScreenInfo.Width * hw * 2f : 0f;
         for (int i = 0; i < ColdOpenSim.Pips; i++)
         {
             float k = sim.PipK(i);
             bool on = k > 0f;
-            Vector2 from = new Vector2((i - 2) * 9f * u, sim.Y(238f));
-            Vector2 to = new Vector2(-hw + safeLeft + (20f + i * 17f) * u, sim.Y(112f) - safeTop);
-            Vector2 at = Vector2.LerpUnclamped(from, to, k);
+            Vector2 at = PipAt(i, k);
             float lit = i < sim.pipsLit ? 1f : .5f;
             for (int b = 0; b < 2; b++)
             {

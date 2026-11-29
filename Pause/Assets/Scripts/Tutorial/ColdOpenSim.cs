@@ -28,7 +28,7 @@ public sealed class ColdOpenSim
 
     // The mock's frame (C-first-pause.html, engine.js): every length below is in its pixels.
     public const float MockW = 390f, MockH = 844f;
-    public const float Off = 64f;                 // the ship rides this far above the finger
+    public const float Off = 64f;                 // the ship rides this far above the finger (the mock's; the view sets the run's own perch)
     public const float ShipRestTop = MockH * .74f;
     public const float ShipTopLimit = 150f, ShipBottomMargin = 40f, ShipSideMargin = 30f;
     // Until the curtain is passed the ship FLIES only in the lower part of the screen (a blink may land above it):
@@ -88,6 +88,13 @@ public sealed class ColdOpenSim
     public Action<Cue> Raise;
 
     Vector2 target, finger;
+    Vector2 perchPx = new Vector2(0f, Off);
+
+    // Where the ship rides relative to the finger, in mock px (x sideways, y up). The view sets the run's own perch
+    // (ShipReach: 1.25 u + 1 mm, the pilot's SHIP PERCH setting) so the ship does not shift when the run takes over.
+    public void SetPerch(float xPx, float yPx) { perchPx = new Vector2(xPx, Mathf.Max(8f, yPx)); }
+    // The same, in this view's units.
+    public Vector2 Perch { get { return perchPx * unit; } }
     float curtainSpeed, dismissedAt;
     bool slowRaised;
 
@@ -110,7 +117,7 @@ public sealed class ColdOpenSim
         frozeAt = -1f; lastBlinkAt = -1f;
         ship = new Vector2(0f, -this.halfH - 60f * this.unit);
         target = RestPoint;
-        finger = RestPoint - new Vector2(0f, Off * this.unit);
+        finger = RestPoint - Perch;
         if (Raise != null) Raise(Cue.BarsDrop);
     }
 
@@ -143,9 +150,9 @@ public sealed class ColdOpenSim
     }
 
     // Where the ship sits for a finger at `at`: above it, never under it.
-    public Vector2 PerchFor(Vector2 at) { return Clamp(at + new Vector2(0f, Off * unit)); }
+    public Vector2 PerchFor(Vector2 at) { return Clamp(at + Perch); }
     // Where a blink past the curtain lands for a finger at `at`: the same perch, with the whole band open.
-    public Vector2 LandFor(Vector2 at) { return Clamp(at + new Vector2(0f, Off * unit), ShipTop); }
+    public Vector2 LandFor(Vector2 at) { return Clamp(at + Perch, ShipTop); }
 
     // ---- input ------------------------------------------------------------------------------------------------
 
@@ -388,9 +395,9 @@ public sealed class ColdOpenSim
         get
         {
             if (beat == Beat.TapPast)
-                return new Vector2(Mathf.Clamp(ship.x, -halfW + 40f * unit, halfW - 40f * unit),
-                                   Mathf.Min(curtainY + (RingAbovePx - Off) * unit, ShipTop - Off * unit));
-            return ship - new Vector2(0f, Off * unit);
+                return new Vector2(Mathf.Clamp(ship.x - Perch.x, -halfW + 40f * unit, halfW - 40f * unit),
+                                   Mathf.Min(curtainY + RingAbovePx * unit - Perch.y, ShipTop - Perch.y));
+            return ship - Perch;
         }
     }
 

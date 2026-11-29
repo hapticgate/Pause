@@ -41,6 +41,30 @@ Rules:
 The Season 2 message waits for TAP TO START (`HomeIntro.HoldsMessages`) and never shows over the gate or the cold
 open; a tap on it is not a tap to start.
 
+### The hand-off into the run (`ColdOpenHandOff`, `RailFlight`, `ColdOpenMusic`)
+
+The cold open still plays in the home scene and the run still lives in `gameS1`, but the switch is not a visible
+scene change: it reads as one flight, with the run's rails flying in as the transition.
+
+| What used to jump | What carries it across |
+|---|---|
+| The load hitch | `gameS1` is preloaded from the cold open's first frame with its activation held. The one frame that runs its `Awake` / `Start` shows the cold open's last frame (a screenshot over everything). |
+| The field of view (menus 2.85 u half-width, runs 3.72 u) | The cold open zooms the home camera out to the run's view during the bars' drop. |
+| The sky | The run flies the same Space variant and orientation, each tile layer from the scroll it had reached, at the same speed. |
+| The ship | Same hull (the equipped ship), same size on screen, same place in the view, same perch above the finger. |
+| Portal arrival, READY / GO, the SPACE banner | None of them on a hand-off: the run is pinned to Space like a replay, the countdown is skipped, the banner is not shown. |
+| The rails | Stand-ins of the two rails (their own mesh and material) fly in from above the view over 0.9 s. The real rails never move. |
+| The HUD | It fades in as the screenshot dissolves (0.55 s); the five pips fly onto the HUD's pause counter. |
+| The music | See below. |
+
+Music: the old tutorial's song (`Resources/Audio/Tutorial`) plays under the cold open at 42 % of full music level. It
+rises over 1.2 s while the home music falls away, and at the hand-off falls over 1.5 s while the run's song rises on
+its own swap curve. It is on the music bus: the MUSIC switch and slider apply, the effects volume does not.
+
+Why not move the cold open into `gameS1`: the bars drop out of the logo the intro has just lit, on the home scene's
+own objects, so the cold open would then need the same hand-off at its start instead of its end, and it would put
+tutorial switches into every run system (spawners, score, hearts, boss clock).
+
 ## 2. First-time hints (`FirstTimeHints`, `FirstTimeHintsRunner`)
 
 `FirstTimeHints.Table` is the whole design: id, save key, trigger, icon, line, self-pause seconds.
@@ -66,6 +90,8 @@ open; a tap on it is not a tap to start.
 - The chip is the CodexToast strip (same plate, width, type floor). Top band under the HUD; the bottom strip while
   the finger is high. Hides after 3 s. A tap on it puts it out and is nothing else: the world is held, no pause is
   spent, the ship is not steered.
+- Reading time: a chip's 3 s (and a queued chip's wait) count only while the game is running. Pause and the chip
+  stays at full strength until the game resumes, then finishes its remaining time. Its fade-in runs on real time.
 - A self-pause only starts when the world is running and no scripted moment owns it. It is free, a blink ends it
   early, and there are at most 6 a run.
 - The run asks three questions: `FirstTimeHints.HoldsWorld` (moveBackGround), `FreePress` (score, movePlayer,
@@ -82,5 +108,5 @@ open; a tap on it is not a tap to start.
 ## Tests
 
 `ColdOpenSimTest` (the rules on a fake clock), `ColdOpenTest` (the built cold open over `startS4`),
-`FirstTimeHintsTest`, `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
+`ColdOpenHandOffTest` (the hand-off, measured), `FirstTimeHintsTest`, `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
 `game-hint*` screens of `ScreenFitTest`.

@@ -126,6 +126,7 @@ public class WorldBackdrop : MonoBehaviour
             CodexBackdrops.SeenInPlay(next.Spec.world, next.Spec.world == "Space" ? SpaceSkySelection.Variant : next.Variant);
         HideSceneStarfield();
         FixWallQueue();
+        ColdOpenHandOff.ApplyTiles(next);   // (the cold open's sky carries on from where it had scrolled to)
         next.Tick(0f, ScrollVelocity(moveBackGround.speed));
     }
 

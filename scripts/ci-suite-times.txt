@@ -225,6 +225,7 @@ IntroSimTest 0.5
 HomeIntroTest 20
 ColdOpenSimTest 0.5
 ColdOpenTest 14
+ColdOpenHandOffTest 12
 FirstTimeHintsTest 2
 StarDustPersistenceTest 0.1
 StartGlideTest 0.1

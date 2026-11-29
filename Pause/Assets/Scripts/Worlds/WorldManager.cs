@@ -378,6 +378,10 @@ public class WorldManager : MonoBehaviour
 
     public static void ClearReplayWorld() { replayWorld = -1; }
 
+    // The next run starts on `world` at once, with no entry, like a replay: the cold open hands its flight over to a
+    // run already in Space (ColdOpenHandOff). Cleared with the replay pin (GameStateReset).
+    public static void PinStartWorld(int world) { replayWorld = Mathf.Clamp(world, 0, Worlds.Length - 1); }
+
     // -1: none (the next run uses the normal start rule).
     public static int PinnedReplayWorld { get { return replayWorld; } }
 
@@ -454,7 +458,8 @@ public class WorldManager : MonoBehaviour
             WorldBackdrop.Apply(Current, false);
         }
         // The planetfall shows the banner after its clouds (ShowEntryWorld).
-        if (entryKind != WorldEntry.Kind.Planetfall) WorldBanner.Show(Current.displayName);
+        // (not when the cold open hands its flight over: the pilot is already flying, a banner would read as a restart)
+        if (entryKind != WorldEntry.Kind.Planetfall && !ColdOpenHandOff.Active) WorldBanner.Show(Current.displayName);
         Codex.Discover(Codex.WorldId(CurrentIndex));
         AchievementTracker.OnWorldEntered(CurrentIndex);
     }

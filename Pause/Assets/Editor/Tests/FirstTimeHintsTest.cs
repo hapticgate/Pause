@@ -27,7 +27,7 @@ public static class FirstTimeHintsTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     static float now;
-    static bool worldRunning, scripted;
+    static bool worldRunning, scripted, gamePaused;
 
     public static int Execute()
     {
@@ -45,6 +45,7 @@ public static class FirstTimeHintsTest
             Store();
             OptionsReplay();
             ChipLife();
+            PausedReading();
             Queue();
             Urgent();
             SelfPause();
@@ -80,8 +81,9 @@ public static class FirstTimeHintsTest
         ClearBits();
         var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
         runner.SendMessage("Awake");
-        now = 100f; worldRunning = true; scripted = false;
+        now = 100f; worldRunning = true; scripted = false; gamePaused = false;
         runner.Now = () => now;
+        runner.Paused = () => gamePaused;
         runner.WorldRunning = () => worldRunning;
         runner.Scripted = () => scripted;
         IntroAudio.Reset();
@@ -231,6 +233,60 @@ public static class FirstTimeHintsTest
         Check("... and never again, in this run or the next (the bit is saved)", !runner.Fire(HintId.StarDust) && !NewRunnerKeepingBits().Fire(HintId.StarDust));
     }
 
+    // A chip is something to read: its time only counts while the game is running.
+    static void PausedReading()
+    {
+        var runner = NewRunner();
+        runner.Tick(now, true, Low);
+        runner.Fire(HintId.StarDust);
+        Step(runner, 1f, true, Low);
+        Check("one second in: the chip is up at full strength", runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        gamePaused = true;
+        float read = runner.ReadClock;
+        Step(runner, 10f, false, Low);
+        Check("the pilot pauses for ten seconds: the chip is still up, still at full strength, and none of its time has passed",
+              runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f && runner.ReadClock == read);
+        gamePaused = false;
+        Step(runner, 1.5f, true, Low);
+        Check("resumed: 1.5 s later it is still there (2.5 of its 3 s read)", runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        Step(runner, 1f, true, Low);
+        Check("... and it hides after the time that was left", !runner.Showing);
+
+        // paused while it was already fading out: back to full, and the fade starts over on resume
+        runner.SeenForTests(HintId.Shield, false);
+        runner.Fire(HintId.Shield);
+        Step(runner, FirstTimeHints.ChipSeconds + FirstTimeHintsRunner.OutDuration * .5f, true, Low);
+        bool fading = runner.Showing && runner.ChipAlpha < CodexToast.PeakAlpha * .9f;
+        gamePaused = true;
+        Step(runner, 5f, false, Low);
+        Check("paused mid fade-out: the chip comes back to full and waits", fading && runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        gamePaused = false;
+        Step(runner, FirstTimeHintsRunner.OutDuration + .1f, true, Low);
+        Check("... then fades out once the game runs again", !runner.Showing);
+
+        // a chip that arrives while the game is paused still fades in (real time), and waits
+        gamePaused = true;
+        runner.SeenForTests(HintId.FirstHit, false);
+        runner.Fire(HintId.FirstHit);
+        Step(runner, 6f, false, Low);
+        Check("a chip shown during a pause appears and stays for the whole pause", runner.Showing && runner.Shown == HintId.FirstHit && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        gamePaused = false;
+        Step(runner, FirstTimeHints.ChipSeconds + .5f, true, Low);
+        Check("... then gets its full three seconds of play", !runner.Showing);
+
+        // a queued chip's wait is reading time too
+        runner.SeenForTests(HintId.BossWarning, false);
+        runner.Fire(HintId.BossWarning, null, null, FirstTimeHintsRunner.BossDelay);
+        gamePaused = true;
+        Step(runner, 3f, false, Low);
+        Check("a delayed chip does not arrive during a pause", !runner.Showing && runner.Queued == 1);
+        gamePaused = false;
+        Step(runner, 1f, true, Low);
+        Check("... it arrives once the game has run its delay", runner.Showing && runner.Shown == HintId.BossWarning);
+        Check("the default is the game's own clock: paused means time is frozen",
+              TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Tutorial/FirstTimeHintsRunner.cs")).Contains("Paused = () => Time.timeScale <= 0f"));
+    }
+
     static FirstTimeHintsRunner NewRunnerKeepingBits()
     {
         var bits = new Dictionary<string, int>();
@@ -240,6 +296,7 @@ public static class FirstTimeHintsTest
         foreach (var kv in bits) if (kv.Value != 0) PlayerPrefs.SetInt(kv.Key, kv.Value);
         runner.SendMessage("Awake");
         runner.Now = () => now;
+        runner.Paused = () => gamePaused;
         runner.WorldRunning = () => worldRunning;
         runner.Scripted = () => scripted;
         return runner;

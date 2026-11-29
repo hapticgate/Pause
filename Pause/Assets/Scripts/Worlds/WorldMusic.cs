@@ -430,7 +430,7 @@ public class WorldMusic : MonoBehaviour
             tail.Play();
             runner.StartCoroutine(FadeOutAndDie(tail, fade));
         }
-        else fadeIn = false;   // nothing was playing (the run's first track): no crossfade to make
+        else fadeIn = fadeIn && ColdOpenHandOff.TakeMusicRise();   // nothing was playing (the run's first track): no crossfade to make, unless the cold open's song is fading out under it
         if (fadeIn) { FadeGain = 0f; main.volume = 0f; }
 
         main.clip = next;

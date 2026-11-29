@@ -96,7 +96,23 @@ public class movePlayer : MonoBehaviour
         playoneshot = true;
 
         startTimer.text = LaunchLabel(startTimerCounter);
+        // The cold open hands its flight over (ColdOpenHandOff): the pilot is already flying, so there is no READY /
+        // GO. A finger that is down keeps the ship (it eases onto the perch, as a launch does); a lift is a pause.
+        if (ColdOpenHandOff.TakeSkipCountdown()) SkipCountdown();
 
+    }
+
+    public bool CountdownSkipped { get; private set; }
+    public void SkipCountdown()
+    {
+        CountdownSkipped = true;
+        startTimerCounter = 0f;
+        goTimer = 0f;
+        playoneshot = false;
+        gliding = true;
+        glideElapsed = 0f;
+        launchHeld = true;
+        if (startTimer != null) startTimer.gameObject.SetActive(false);
     }
 
     // Update is called once per frame

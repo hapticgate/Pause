@@ -21,7 +21,11 @@ using UnityEngine.UI;
 // the hint's seconds, a ring marks the thing, and a blink (lift, press somewhere else) ends it early. It is free --
 // no pause is spent on it or on the press that ends it -- and there are at most FirstTimeHints.SelfPauseCap a run.
 //
-// Unscaled time throughout; nothing allocated per frame except the 5 Hz scan while a hint it feeds is still unseen.
+// READING TIME: a chip's 3 s (and a queued chip's wait) count only while the game is running. Pause, and the chip
+// stays up at full strength for as long as the pause lasts, then finishes what was left of its time; a self-pause
+// holds it the same way. Only its fade-in and the self-pause itself run on real time.
+//
+// Unscaled time throughout otherwise; nothing allocated per frame except the 5 Hz scan while a hint it feeds is still unseen.
 [DefaultExecutionOrder(-500)]
 public class FirstTimeHintsRunner : MonoBehaviour
 {
@@ -43,6 +47,8 @@ public class FirstTimeHintsRunner : MonoBehaviour
     // Seams (tests): the clock, whether the world is running right now, whether a scripted moment owns it.
     public System.Func<float> Now = () => Time.unscaledTime;
     public System.Func<bool> WorldRunning = () => TouchInput.IsPressed || score.pauseCounter <= 0;
+    // The game is paused (the finger is up with pauses left, or time is frozen for any other reason): the chip waits.
+    public System.Func<bool> Paused = () => Time.timeScale <= 0f;
     public System.Func<bool> Scripted = () =>
         BossEncounter.ScriptedEntrance || WorldEntry.Active || Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip;
 
@@ -60,6 +66,10 @@ public class FirstTimeHintsRunner : MonoBehaviour
     bool showing, atBottom, chipPress, freePressHeld, fingerWasDown, subscribed;
     HintId shown;
     float shownAt, hideAt, selfPauseUntil = -1f, nextScan;
+    float read, lastTick = -1f;     // reading time: seconds of unpaused game (hideAt and the queue's waits are in it)
+    bool paused;
+    public float ReadClock { get { return read; } }
+    public float ChipAlpha { get { return group != null ? group.alpha : 0f; } }
     int selfPausesUsed, lastLife = -1;
     Transform ringTarget;
 
@@ -284,13 +294,13 @@ public class FirstTimeHintsRunner : MonoBehaviour
         if (showing && shown == id) return false;
         for (int i = 0; i < queue.Count; i++) if (queue[i].id == id) return false;
         var def = FirstTimeHints.Def(id);
-        var p = new Pending { id = id, due = Now() + Mathf.Max(0f, delay), icon = iconSprite, target = target };
+        var p = new Pending { id = id, due = read + Mathf.Max(0f, delay), icon = iconSprite, target = target };
         bool urgent = def.selfPause > 0f;
         if (urgent && delay <= 0f)
         {
             // Something to read before reacting: it takes the chip now. A chip it cuts off early comes back after it.
             if (showing && Now() - shownAt < Requeue && FirstTimeHints.Def(shown).selfPause <= 0f)
-                queue.Insert(0, new Pending { id = shown, due = Now(), again = true });
+                queue.Insert(0, new Pending { id = shown, due = read, again = true });
             Show(p);
             return true;
         }
@@ -307,7 +317,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
         showing = true;
         shown = p.id;
         shownAt = now;
-        hideAt = now + FirstTimeHints.ChipSeconds;
+        hideAt = read + FirstTimeHints.ChipSeconds;
         seen[IndexOf(p.id)] = true;
         FirstTimeHints.MarkSeen(p.id);
 
@@ -318,7 +328,6 @@ public class FirstTimeHintsRunner : MonoBehaviour
         {
             selfPausesUsed++;
             selfPauseUntil = now + def.selfPause;
-            hideAt = Mathf.Max(hideAt, selfPauseUntil + 1.2f);
             if (def.ring) ringTarget = p.target;
             ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch);
             Haptics.Play(Haptics.Pulse.Light);
@@ -354,6 +363,13 @@ public class FirstTimeHintsRunner : MonoBehaviour
     // One frame: the finger, the self-pause, the chip's life and place.
     public void Tick(float now, bool pressed, Vector2 screen)
     {
+        // reading time only runs while the game does
+        float dt = lastTick >= 0f ? Mathf.Max(0f, now - lastTick) : 0f;
+        lastTick = now;
+        paused = Paused();
+        if (!paused) read += dt;
+        else if (showing && read > hideAt) hideAt = read;   // paused mid fade-out: back to full, the fade starts over on resume
+
         bool began = pressed && !fingerWasDown;
         if (began)
         {
@@ -371,12 +387,12 @@ public class FirstTimeHintsRunner : MonoBehaviour
         if (selfPauseUntil >= 0f && now >= selfPauseUntil) selfPauseUntil = -1f;
         if (selfPauseUntil < 0f) ringTarget = null;
 
-        if (showing && now >= hideAt + OutDuration) Hide();
+        if (showing && !paused && read >= hideAt + OutDuration) Hide();
         if (!showing && queue.Count > 0)
         {
             for (int i = 0; i < queue.Count; i++)
             {
-                if (queue[i].due > now) continue;
+                if (queue[i].due > read) continue;
                 var p = queue[i];
                 queue.RemoveAt(i);
                 if (p.again || !IsSeen(p.id)) Show(p);
@@ -489,7 +505,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     void ApplyChip(float now)
     {
         float t = now - shownAt;
-        float a = t < InDuration ? CodexUi.EaseOutCubic(t / InDuration) : now <= hideAt ? 1f : 1f - Mathf.Clamp01((now - hideAt) / OutDuration);
+        float a = t < InDuration ? CodexUi.EaseOutCubic(t / InDuration) : paused || read <= hideAt ? 1f : 1f - Mathf.Clamp01((read - hideAt) / OutDuration);
         group.alpha = a * CodexToast.PeakAlpha;
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
         float ease = CodexUi.EaseOutCubic(Mathf.Clamp01(t / InDuration));

@@ -391,6 +391,7 @@ public static class AllTests
         ("HomeIntroTest", HomeIntroTest.Execute),
         ("ColdOpenSimTest", ColdOpenSimTest.Execute),
         ("ColdOpenTest", ColdOpenTest.Execute),
+        ("ColdOpenHandOffTest", ColdOpenHandOffTest.Execute),
         ("FirstTimeHintsTest", FirstTimeHintsTest.Execute),
         ("GameMediaTest", GameMediaTest.Execute),
         ("GateAudioTest", GateAudioTest.Execute),

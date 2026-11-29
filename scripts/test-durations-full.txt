@@ -112,6 +112,7 @@ SpeedRampTest 0.9
 HomeIntroTest 20
 ColdOpenSimTest 0.5
 ColdOpenTest 14
+ColdOpenHandOffTest 12
 FirstTimeHintsTest 2
 DeathDominoTest 0.8
 PlayerZoneTopTest 0.8

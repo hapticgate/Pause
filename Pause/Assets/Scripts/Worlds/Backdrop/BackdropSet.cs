@@ -11,6 +11,9 @@ public static class SpaceSkySelection
 
     public static void BeginRun()
     {
+        // The cold open hands its flight over: the run flies the very sky it flew (ColdOpenHandOff).
+        int carried; bool carriedTurn;
+        if (ColdOpenHandOff.TakeSky(out carried, out carriedTurn)) { Force(carried, carriedTurn); return; }
         Variant = Random.Range(1, VariantCount + 1);
         HalfTurn = Random.Range(0, 2) == 1;
     }
