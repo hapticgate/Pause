@@ -111,7 +111,7 @@ public static class ShipFxArt
     // is a null remembered in `strips`, so the fight never looks for it on disk.
     public static readonly string[] ExtraStrips =
     {
-        "attack_shot", "attack_mark", "attack_shockwave", "attack_mushroom", "attack_ice", "stun", "flare", "feather", "pack",
+        "attack_shot", "attack_mark", "attack_shockwave", "attack_mushroom", "attack_ice", "attack_gust", "stun", "flare", "feather", "pack",
     };
 
     // FirstUseWarm: the flown ship's attack strip, its secret power's strip, its extra strips and the shared badge
@@ -202,11 +202,14 @@ public static class ShipFxArt
     {
         Main,        // the ship's own attack strip: loop cells 0-7, burst cells 8-15
         Mark,        // the Arcane Eye's rune marks and their detonation (attack_mark)
-        Shot,        // the bolt of the chain spark and the Warden's sentries (attack_shot)
+        Shot,        // the bolt of the chain spark and the Warden's sentries, the shot Gale Wings turns back (attack_shot: its
+                     // loop the turned shot flying home, its burst the deflect whirl where the gust caught it)
         Shockwave,   // the nuke's expanding ring (attack_shockwave, 16 cells)
         Mushroom,    // the nuke's mushroom cloud (attack_mushroom, 16 cells)
         Ice,         // the frost nova's ice crust on what it froze: the crust loop, then it cracks (attack_ice)
         Turret,      // the Warden's deployed sentry: the open turret, one drawing (SentryTurret.Assembled, not a strip)
+        Gust,        // Gale Wings' gust front: the feathered gust pieces laid along it (loop), each breaking into drifting
+                     // feathers when the gust is spent (burst) (attack_gust)
     }
 
     // The Warden's open turret is two 256 px cells (SentryTurret), not a strip: its UltimateStrip name only marks the part.
@@ -223,16 +226,18 @@ public static class ShipFxArt
         {
             case UltimatePart.Mark:      return attack == ShipAttack.ArcaneEye ? "attack_mark" : null;
             case UltimatePart.Shot:
-                return attack == ShipAttack.ChainLightning || attack == ShipAttack.SkyJavelins || attack == ShipAttack.WardenSentries ? "attack_shot" : null;
+                return attack == ShipAttack.ChainLightning || attack == ShipAttack.SkyJavelins || attack == ShipAttack.WardenSentries ||
+                       attack == ShipAttack.GaleWings ? "attack_shot" : null;
             case UltimatePart.Shockwave: return attack == ShipAttack.Nuke ? "attack_shockwave" : null;
             case UltimatePart.Mushroom:  return attack == ShipAttack.Nuke ? "attack_mushroom" : null;
             case UltimatePart.Ice:       return attack == ShipAttack.FrostNova ? "attack_ice" : null;
             case UltimatePart.Turret:    return attack == ShipAttack.WardenSentries ? TurretStrip : null;
+            case UltimatePart.Gust:      return attack == ShipAttack.GaleWings ? "attack_gust" : null;
         }
         return null;
     }
 
-    // Cell `i` of a part: loop (0-7) or burst (0-7 of cells 8-15) for Main, Mark, Shot and Ice; cell 0-15 of the
+    // Cell `i` of a part: loop (0-7) or burst (0-7 of cells 8-15) for Main, Mark, Shot, Ice and Gust; cell 0-15 of the
     // strip for Shockwave and Mushroom; the one turret drawing for Turret. Null when the ship has no such part or
     // its strip is missing.
     public static Sprite UltimateCell(int ship, UltimatePart part, bool burst, int i)

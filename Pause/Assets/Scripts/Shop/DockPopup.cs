@@ -507,7 +507,7 @@ public partial class DockPopup : MonoBehaviour
         previewArt.enabled = sprite != null;
         // the wave and the gust travel up the frame instead of sitting as a thin smudge
         if (!previewPower && PowerPreview.Rises(ShipIndex))
-            previewArtRect.anchoredPosition = previewArtAt + Vector2.up * PowerPreview.RiseOffset(tick, PreviewArtHeight);
+            previewArtRect.anchoredPosition = previewArtAt + Vector2.up * PowerPreview.RiseOffset(ShipIndex, tick, PreviewArtHeight);
     }
     // ---- END power preview ------------------------------------------------
 
@@ -1253,6 +1253,17 @@ public static class PowerPreview
                     };
                 }
                 break;
+            case ShipAttack.GaleWings:   // the gust wings rise and break into feathers, a shot is caught in a whirl, flies home and crashes
+                {
+                    string gust = Strip(attack, ShipFxArt.UltimatePart.Gust), shot = Strip(attack, ShipFxArt.UltimatePart.Shot);
+                    plan.parts = new[]
+                    {
+                        new Part("attack", 0, 8, LoopCycles, ShipFxArt.LoopTicks), new Part(gust, 8, 8, 1, ShipFxArt.BurstTicks),
+                        new Part(shot, 8, 8, 1, ShipFxArt.BurstTicks), new Part(shot, 0, 8, 1, ShipFxArt.LoopTicks),
+                        new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
+                    };
+                }
+                break;
             case ShipAttack.Nuke:   // the warhead, the core flash, the red shockwave, the mushroom cloud
                 plan.parts = new[]
                 {
@@ -1308,6 +1319,19 @@ public static class PowerPreview
     public static float RiseOffset(int tick, float panelHeight)
     {
         return Mathf.Lerp(-.32f, .32f, Mathf.Clamp01(tick / (float)(LoopCycles * ShipFxArt.LoopFrames))) * panelHeight;
+    }
+
+    // The same for a ship: the Dove's gust breaks up at the top, then its turned shot plays in the middle of the frame.
+    public static float RiseOffset(int ship, int tick, float panelHeight)
+    {
+        int rise = LoopCycles * ShipFxArt.LoopFrames;
+        if (ship == 14 && tick >= rise + DoveBreakTicks) return 0f;
+        return RiseOffset(tick, panelHeight);
+    }
+
+    static int DoveBreakTicks
+    {
+        get { int n = 0; foreach (int t in ShipFxArt.BurstTicks) n += t; return n; }
     }
 
     // The default sequence (the loop twice, the burst) of ship-agnostic callers.

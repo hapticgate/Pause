@@ -34,6 +34,7 @@ public static class ShipAttacksV3CheapTest
         AbductLiftsAndHurls();
         GaleShovesAndCollides();
         GaleTurnsShots();
+        GaleDrawsItsArt();
         UpgradesScale();
 
         AttackPool.StopAll();
@@ -662,6 +663,93 @@ public static class ShipAttacksV3CheapTest
               !ShipAttackRunner.InGust(ship, new Vector2(0f, -3f), .3f, 6f, 4f, 60f));
         Check("a return shot is worth a whole boss hit and half a hit elsewhere",
               ShipAttackRunner.ReturnBossWeight >= 1f && ShipAttackRunner.ReturnWeight <= .5f);
+    }
+
+    // A hostile shot the gust can turn (the boss's / an elite's), for the art checks.
+    sealed class GaleShot : MonoBehaviour, IHostileShot
+    {
+        public Vector2 pos; public bool popped;
+        public bool ShotCollidable => !popped;
+        public Vector2 ShotPosition => pos;
+        public float ShotRadius => .1f;
+        public int ShotOwner => 7;
+        public float ShotAge => 1f;
+        public int ShotMass => HostileShots.Light;
+        public Color ShotTint => Color.white;
+        public void ShotPop(Vector2 at) { popped = true; }
+        public bool ShotShovable => !popped;
+        public void ShotShove(Vector2 by) { pos += by; }
+    }
+
+    static int Showing(Sprite cell)
+    {
+        int n = 0;
+        foreach (var fx in Object.FindObjectsByType<AttackSprite>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (fx.Active && cell != null && fx.CurrentSprite == cell) n++;
+        return n;
+    }
+
+    // Gale Wings' art (Powers2/Dove_attack, _attack_gust, _attack_shot): every strip resolves, 16 cells one world unit
+    // across, each its own texture; in flight the gust front is drawn as its feathered gust pieces, a caught shot gets
+    // the deflect whirl and flies home as the turned-shot drawing facing its way, and the spent gust breaks into feathers.
+    static void GaleDrawsItsArt()
+    {
+        var gale = ShipAttack.GaleWings;
+        Check("Gale Wings names its gust and turned-shot strips (ShipFxArt.UltimateStrip)",
+              ShipFxArt.UltimateStrip(gale, ShipFxArt.UltimatePart.Gust) == "attack_gust" &&
+              ShipFxArt.UltimateStrip(gale, ShipFxArt.UltimatePart.Shot) == "attack_shot" &&
+              System.Array.IndexOf(ShipFxArt.ExtraStrips, "attack_gust") >= 0);
+        var strips = new[] { ShipFxArt.Strip(14, "attack"), ShipFxArt.Strip(14, "attack_gust"), ShipFxArt.Strip(14, "attack_shot") };
+        bool cells = true;
+        foreach (var st in strips)
+        {
+            cells &= st != null && st.Length == ShipFxArt.StripCells;
+            if (st == null) continue;
+            foreach (var c in st) cells &= c != null && Mathf.Abs(c.bounds.size.x - 1f) < .01f && Mathf.Abs(c.bounds.size.y - 1f) < .01f;
+        }
+        Check("the Dove's attack, gust and turned-shot strips resolve: 16 cells each, one world unit across", cells);
+        if (!cells) return;
+        Check("each is its own drawing (three textures)", strips[0][0].texture != strips[1][0].texture &&
+              strips[1][0].texture != strips[2][0].texture && strips[0][0].texture != strips[2][0].texture);
+        Check("a turned shot's drawing faces the way it flies (art nose up)",
+              Mathf.Approximately(ShipAttackRunner.ReturnAngle(Vector2.up), 0f) &&
+              Mathf.Approximately(ShipAttackRunner.ReturnAngle(Vector2.right * 18f), -90f) &&
+              Mathf.Approximately(ShipAttackRunner.ReturnAngle(Vector2.left), 90f));
+
+        // the gust pieces lie on the front's arc, the left half mirroring the right
+        var l = ShipLoadoutTable.For(14);
+        bool arc = true;
+        for (int j = 0; j < ShipAttackRunner.GustPieces; j++)
+        {
+            Vector3 at, scale; float deg;
+            ShipAttackRunner.GustPiece(j, l, Vector3.zero, 4f, out at, out scale, out deg);
+            Vector3 mat, mscale; float mdeg;
+            ShipAttackRunner.GustPiece((j + ShipAttackRunner.GustPieces / 2) % ShipAttackRunner.GustPieces, l, Vector3.zero, 4f, out mat, out mscale, out mdeg);
+            arc &= at.magnitude < 4f + .01f && at.magnitude > 4f - ShipAttackRunner.GustPieceEdge * scale.y - .01f && at.y > 0f &&
+                   Mathf.Approximately(at.x, -mat.x) && Mathf.Approximately(scale.x, -mscale.x) && Mathf.Approximately(deg, -mdeg);
+        }
+        Check("the gust pieces lie along the front's arc inside the cone, mirrored left and right", arc);
+
+        FreshScene();
+        var ship = Ship(14);
+        var go = new GameObject("~galeShot");
+        var shot = go.AddComponent<GaleShot>();
+        shot.pos = new Vector2(0f, -1f);
+        HostileShots.Register(shot);
+        ship.Runner.Fire();
+        Steps(ship.Runner, .04f);
+        Check("the gust front is drawn as its " + ShipAttackRunner.GustPieces + " gust pieces (attack_gust), not the old smeared main loop (" +
+              Showing(strips[1][0]) + ")", Showing(strips[1][0]) == ShipAttackRunner.GustPieces && Showing(strips[0][0]) == 0);
+        for (float t = 0f; t < 1f && !shot.popped; t += .02f) Steps(ship.Runner, .02f);
+        Check("the gust caught the shot", shot.popped);
+        Check("where it turned, the deflect whirl plays (attack_shot's burst)", Showing(strips[2][ShipFxArt.LoopFrames]) >= 1);
+        Check("and it flies home as the turned-shot drawing (attack_shot's loop)", Showing(strips[2][0]) >= 1);
+        for (float t = 0f; t < 1f && Showing(strips[1][ShipFxArt.LoopFrames]) == 0; t += .02f) Steps(ship.Runner, .02f);
+        Check("the spent gust breaks into drifting feathers (attack_gust's burst) at every other piece (" + Showing(strips[1][ShipFxArt.LoopFrames]) + ")",
+              Showing(strips[1][ShipFxArt.LoopFrames]) == ShipAttackRunner.GustPieces / 2);
+        HostileShots.Unregister(shot);
+        Object.DestroyImmediate(go);
+        Teardown(ship);
     }
 
     static void UpgradesScale()

@@ -469,7 +469,8 @@ public partial class TitleScreenTraffic
                 break;
             case ShipAttack.GaleWings:
                 {
-                    u.held = Play(FxSource.Loop, f.id, nose + Dir(f.heading) * (1.2f * s), new Vector3(3.2f * s, .6f * s, 1f), deg,
+                    // the pair of gust wings (Dove_attack's loop), drawn square so its pixels stay crisp
+                    u.held = Play(FxSource.Loop, f.id, nose + Dir(f.heading) * (1.2f * s), Vector3.one * (4.4f * s), deg,
                                   ShipFxArt.LoopTicks, true, .8f, f, ReferenceHull * s * .5f + 1.2f * s, f.layer, 1);
                     // ships in the cone are shoved up and out (Step)
                     int n = Pick(f, nose, 5f * s, 4);

@@ -257,9 +257,7 @@ public partial class ShipAttackRunner
                 break;
 
             case ShipAttack.GaleWings:
-                if (Application.isPlaying) ShieldShockwave.Prewarm();   // the clock that drives EnemyShove
-                v.fx[0] = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, nose, GustScale(l, 0f, view), 0f,
-                    ShipFxArt.LoopTicks, true, GustSeconds, null, Vector3.zero, 69).Owned(run);
+                StartGale(run, v, nose);
                 break;
         }
     }
@@ -1091,11 +1089,30 @@ public partial class ShipAttackRunner
 
     // ------------------------------------------------------- gale wings
 
-    static Vector3 GustScale(ShipLoadout l, float k, Rect view)
+    // The drawing of the gust front (visual only: the hits use InGust's cone): GustPieces feathered gust pieces
+    // (attack_gust, one world unit across at scale 1, the piece's leading edge GustPieceEdge above its middle)
+    // laid along the arc the front has reached, half each side of the nose's up, so the drawn front is the hit cone's
+    // edge. Each piece is turned out along the arc and tilted GustPieceTilt further outward (the wind spilling off up
+    // and out, the way bodies are knocked); the left half is the right one mirrored. The pieces grow with the front
+    // (GustPieceSpan of its radius) but never below GustPieceMin, so the launch reads as a wing beat at the nose.
+    public const int GustPieces = 8;
+    public const float GustPieceSpan = .5f, GustPieceMin = .7f, GustPieceEdge = .2f, GustPieceTilt = 14f, GustFrontMin = .35f;
+
+    public static void GustPiece(int j, ShipLoadout l, Vector3 origin, float front, out Vector3 at, out Vector3 scale, out float deg)
     {
-        float w = view.width < 100f ? view.width : 6f;
-        return new Vector3(w * Mathf.Lerp(.5f, 1.1f, k), 1.1f, 1f);
+        int half = GustPieces / 2;
+        float side = j < half ? 1f : -1f;
+        float theta = side * l.width * ((j % half) + .5f) / half;
+        float r = Mathf.Max(front, GustFrontMin);
+        float s = Mathf.Max(GustPieceMin, r * GustPieceSpan);
+        float reach = r - GustPieceEdge * s;
+        at = origin + new Vector3(Mathf.Sin(theta * Mathf.Deg2Rad), Mathf.Cos(theta * Mathf.Deg2Rad), 0f) * reach;
+        scale = new Vector3(s * side, s, 1f);
+        deg = -theta - side * GustPieceTilt;
     }
+
+    // Gale Wings' extras are drawings only: the gust pieces' feather break-up, the deflect whirl and the turned shot.
+    public const float DeflectWhirlScale = .7f;
 
     // The displacement a body at `p` gets from a gust blown from `origin` (before any lane / screen limit).
     public static Vector2 GaleKnock(Vector2 origin, Vector2 p, float mass)
@@ -1141,12 +1158,36 @@ public partial class ShipAttackRunner
             Vector2 p = s.ShotPosition;
             if (!InGust(origin, p, s.ShotRadius, l.range, front, l.width)) continue;
             Vector2 vel = GaleReturn(origin, p, hasBoss, boss);
-            AddReturn(run, v, p, vel);
+            DeflectShot(run, v, p, vel);
             // Dove signature (top level): every turned shot comes back as a pair, fanned either side
             if (ShipSignaturesG3.DoveTwins(l.weaponLevel) && v.rCount < AttackV3.ReturnMax)
                 AddReturn(run, v, p, (Vector2)(Quaternion.Euler(0f, 0f, ((i & 1) == 0 ? 1f : -1f) * ShipSignaturesG3.DoveTwinSpread) * (Vector3)vel));
             s.ShotPop(p);
         }
+    }
+
+    // GALE WINGS STARTS (the one place the gust goes out; its launch cue belongs here): the gust front's
+    // GustPieces feathered gust pieces (attack_gust) laid along it, mirrored on the left.
+    void StartGale(AttackRun run, AttackV3 v, Vector3 nose)
+    {
+        var l = run.loadout;
+        if (Application.isPlaying) ShieldShockwave.Prewarm();   // the clock that drives EnemyShove
+        for (int j = 0; j < GustPieces; j++)
+        {
+            Vector3 at, scale; float deg;
+            GustPiece(j, l, nose, 0f, out at, out scale, out deg);
+            v.fx[j] = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, at, scale, deg,
+                ShipFxArt.LoopTicks, true, GustSeconds, null, Vector3.zero, 69).Owned(run).Strip("gust");
+        }
+    }
+
+    // A HOSTILE SHOT IS DEFLECTED (the one place the gust turns a shot, once per shot caught; its deflect cue belongs
+    // here): a whirl of wind where it turned (attack_shot's burst), then the shot flies home (AddReturn).
+    void DeflectShot(AttackRun run, AttackV3 v, Vector2 p, Vector2 vel)
+    {
+        AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, p, Vector3.one * DeflectWhirlScale, 0f,
+            OneShot, false, 0f, null, Vector3.zero, 72).Strip("shot");
+        AddReturn(run, v, p, vel);
     }
 
     // One returned shot: position, velocity and drawing (bigger with the Dove's weapon level).
@@ -1156,9 +1197,16 @@ public partial class ShipAttackRunner
         v.rPos[k] = p;
         v.rVel[k] = vel;
         v.rAge[k] = 0f;
+        // the turned shot (attack_shot's loop, drawn nose up with its wind trail below) faces the way it flies
         v.rFx[k] = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, p,
-            Vector3.one * ShipSignaturesG3.DoveReturnScale(run.loadout.weaponLevel), 0f,
-            ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 71).Owned(run);
+            Vector3.one * ShipSignaturesG3.DoveReturnScale(run.loadout.weaponLevel), ReturnAngle(vel),
+            ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 71).Owned(run).Strip("shot");
+    }
+
+    // The drawing's turn for a shot flying `vel` (the art points up).
+    public static float ReturnAngle(Vector2 vel)
+    {
+        return vel.sqrMagnitude > 1e-6f ? Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg - 90f : 0f;
     }
 
     // The returned shots fly; the first target one meets takes the crash and the shot pops. Anything hostile in
@@ -1199,15 +1247,29 @@ public partial class ShipAttackRunner
     void StepGale(AttackRun run, AttackV3 v, float dt)
     {
         var l = run.loadout;
-        Rect view = ShipTargets.View();
         Vector3 origin = Nose;
         float k = Mathf.Clamp01(run.t / GustSeconds);
         float front = l.range * k;
-        var gust = v.fx[0];
-        if (gust != null && gust.Active && gust.Run == run)
+        for (int j = 0; j < GustPieces; j++)
         {
-            gust.transform.position = origin + Vector3.up * (front * .85f);
-            gust.transform.localScale = GustScale(l, k, view);
+            var piece = v.fx[j];
+            if (piece == null) continue;
+            Vector3 at, scale; float deg;
+            GustPiece(j, l, origin, front, out at, out scale, out deg);
+            if (piece.Active && piece.Run == run)
+            {
+                piece.transform.position = at;
+                piece.transform.localScale = scale;
+                piece.transform.rotation = Quaternion.Euler(0f, 0f, deg);
+            }
+            // the gust is spent: every other piece breaks into drifting feathers (attack_gust's burst) where it stood
+            // (v.n marks the ones that did; the gust's own drawings time out on their own GustSeconds)
+            if (run.t + dt >= GustSeconds && (j & 1) == 0 && v.n[j] == 0)
+            {
+                v.n[j] = 1;
+                AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, at, scale, deg,
+                    OneShot, false, 0f, null, Vector3.zero, 69).Strip("gust");
+            }
         }
         float top = CameraFit.ViewTop, bottom = CameraFit.ViewBottom;
         int kills = 0;
