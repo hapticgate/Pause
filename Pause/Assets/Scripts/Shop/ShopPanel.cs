@@ -492,6 +492,16 @@ public class ShopPanel : MonoBehaviour
         return Mathf.Clamp(h + 6f, size * 1.6f, size * 6f);
     }
 
+    // The text's wrapped height (canvas units) at `size` in a column `width` wide, without best fit.
+    static float WrappedHeight(Text t, float width, int size)
+    {
+        if (string.IsNullOrEmpty(t.text) || t.font == null) return 0f;
+        var settings = t.GetGenerationSettings(new Vector2(width, 0f));
+        settings.resizeTextForBestFit = false;
+        settings.fontSize = size;
+        return t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, settings) / Mathf.Max(.01f, t.pixelsPerUnit);
+    }
+
     // Positions a row's parts inside its band; returns the band's height.
     float LayoutRow(RowView v, float width)
     {
@@ -510,6 +520,12 @@ public class ShopPanel : MonoBehaviour
         float titleH = 44f;
         float statusH = booster ? StatusHeight : 0f;
         float subTop = RowPad + titleH + statusH + 2f;
+        if (paragon)
+        {
+            // the Paragon line shrinks to its floor first, then the band grows (narrow / low-dpi views: a skinny column)
+            float need = WrappedHeight(v.sub, textW, v.sub.resizeTextMinSize) + 4f;
+            h = Mathf.Max(h, subTop + need + RowPad + noticeH);
+        }
         float subH = Mathf.Max(24f, h - subTop - RowPad - noticeH);
         if (!pack || string.IsNullOrEmpty(v.sub.text))
         {
