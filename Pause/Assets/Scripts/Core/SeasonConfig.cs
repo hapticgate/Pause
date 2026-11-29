@@ -74,17 +74,8 @@ public static class SeasonConfig
     // Every collection a player's row can be in, for DELETE MY DATA.
     public static readonly string[] AllSharedCollections = { SharedMain, SharedPower };
 
-    // The season filters the shared panel offers, in order: 0 = every season, then the current season down to 1.
-    public static int[] SharedSeasonFilters()
-    {
-        var list = new int[CurrentSeason + 1];
-        list[0] = 0;
-        for (int i = 1; i <= CurrentSeason; i++) list[i] = CurrentSeason + 1 - i;
-        return list;
-    }
-
-    // The short tag of a season ("S1"), and the filter label ("ALL" for 0).
-    public static string SeasonTag(int season) { return season <= 0 ? "ALL" : "S" + season; }
+    // The short tag of a season ("S1"): the shared board's past-season row badge. A row with no season is Season 1.
+    public static string SeasonTag(int season) { return "S" + (season <= 0 ? 1 : season); }
 
     // ---- placeholders and the release gate ----
 

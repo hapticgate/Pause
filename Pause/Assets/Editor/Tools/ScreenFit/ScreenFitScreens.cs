@@ -603,9 +603,8 @@ public static class ScreenFitScreens
     // down the list (rank 0: no number) with a long name of their own.
     static FakeSharedBoard StageShared(ScreenFitRig rig)
     {
-        foreach (int season in SeasonConfig.SharedSeasonFilters())
-            for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c, season));
-        PlayerPrefs.DeleteKey(SharedLeaderboardService.SeasonFilterKey);   // the default filter: ALL
+        for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c));
+        SharedLeaderboardService.ForgetSeasonFilter();
         PlayerPrefs.SetInt(SharedLeaderboardService.SharingKey, 1);
         var fakeShared = new FakeSharedBoard();
         for (int table = 0; table < 2; table++)
@@ -680,19 +679,9 @@ public static class ScreenFitScreens
             SharedRowChecks(rig, panel);
             // Own row off the page: no rank number.
             if (!panel.PlayerRowShown || panel.PlayerRankText != "#--") rig.Fail("STAGE", "shared board", "own row off the page should show no rank number (" + panel.PlayerRankText + ")");
-            // The season filter: ALL by default, then S2 and S1 on the main tab, each with the same row checks.
-            SeasonChecks(rig, panel, "ALL", true);
+            // Seasons: one board, the Season 1 rows badged.
+            SeasonChecks(rig, panel);
             panel.SelectBoard(LeaderboardBoards.TopScore);
-            foreach (string tag in new[] { "S2", "S1" })
-            {
-                panel.NextSeasonFilter();
-                rig.Sync();
-                panel.SendMessage("Update");
-                rig.Ignore("Canvas");
-                LeaderboardChecks(rig, panel);
-                SeasonChecks(rig, panel, tag, tag == "S1");
-            }
-            panel.NextSeasonFilter();   // back to ALL for the screenshot
             rig.Sync();
             panel.SendMessage("Update");
             rig.Ignore("Canvas");
@@ -716,31 +705,10 @@ public static class ScreenFitScreens
         SettingsChecks(rig, modal, shot);
     }
 
-    // The SEASON chip: a 100-unit target, its two labels whole inside the plate at 16 units or more, showing `tag`; and the
-    // S1 badges: present exactly when the filter can show Season 1 rows, inside their row, clear of the name.
-    static void SeasonChecks(ScreenFitRig rig, LeaderboardPanel panel, string tag, bool expectBadges)
+    // No SEASON filter chip (removed 2026-11-29), and the S1 badges: on the Season 1 rows, inside their row, clear of the name.
+    static void SeasonChecks(ScreenFitRig rig, LeaderboardPanel panel)
     {
-        var chip = panel.SeasonButton;
-        if (chip == null) { rig.Fail("STAGE", "season filter", "no SEASON chip in shared mode"); return; }
-        var rt = (RectTransform)chip.transform;
-        Rect plate = rig.PixelRect(rt);
-        if (rt.rect.height + 2f * LeaderboardPanel.TabTouchMargin < LeaderboardPanel.MinTapUnits - .1f || rt.rect.width < LeaderboardPanel.MinTapUnits - .1f)
-            rig.Fail("LEADERBOARD", "SeasonFilter", "tap target under 100 units", plate);
-        if (panel.SeasonChipText != tag) rig.Fail("STAGE", "season filter", "the chip shows " + panel.SeasonChipText + ", expected " + tag);
-        foreach (var t in chip.GetComponentsInChildren<Text>())
-        {
-            Rect glyphs; float fontPx; bool truncated;
-            if (!rig.MeasureText(t, out glyphs, out fontPx, out truncated)) continue;
-            if (t.resizeTextForBestFit ? t.resizeTextMinSize < 16 : t.fontSize < 16)
-                rig.Fail("LEADERBOARD", "SeasonFilter " + t.name, "label under the 16-unit floor", glyphs);
-            if (glyphs.xMin < plate.xMin - 1f || glyphs.xMax > plate.xMax + 1f || glyphs.yMin < plate.yMin - 1f || glyphs.yMax > plate.yMax + 1f)
-                rig.Fail("LEADERBOARD", "SeasonFilter " + t.name + " \"" + t.text + "\"", "label runs out of its plate", glyphs);
-        }
-        foreach (var tab in panel.Tabs)
-        {
-            Rect r = rig.PixelRect((RectTransform)tab.transform);
-            if (r.xMax > plate.xMin + 1f && r.xMin < plate.xMax - 1f) rig.Fail("LEADERBOARD", "SeasonFilter", "overlaps the tab " + tab.name, r);
-        }
+        if (panel.PanelRoot.Find("SeasonFilter") != null) rig.Fail("STAGE", "season", "a SEASON filter chip is back");
         int badges = 0;
         foreach (var t in panel.GetComponentsInChildren<Text>())
         {
@@ -761,8 +729,7 @@ public static class ScreenFitScreens
                 && glyphs.yMin < b.yMax && glyphs.yMax > b.yMin)
                 rig.Fail("LEADERBOARD", "season badge " + row.name, "sits on the name", glyphs);
         }
-        if (expectBadges ? badges < 3 : badges > 0)
-            rig.Fail("STAGE", "season filter", tag + " shows " + badges + " S1 badges");
+        if (badges < 3) rig.Fail("STAGE", "season", "the board shows only " + badges + " S1 badges");
     }
 
     // Every shared row carries a platform mark that sits clear of the name.

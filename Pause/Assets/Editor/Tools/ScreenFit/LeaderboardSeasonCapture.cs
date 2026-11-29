@@ -2,8 +2,8 @@ using System;
 using System.IO;
 using UnityEngine;
 
-// Renders the shared leaderboard panel with the SEASON chip and the S1 badges (the ScreenFit "leaderboard-shared"
-// stage: two in five rows are Season 1, the filter back on ALL) on a small, a mid and a large phone.
+// Renders the shared leaderboard panel with the S1 badges (the ScreenFit "leaderboard-shared" stage: two in five rows
+// are Season 1; no season filter since 2026-11-29) on a small, a mid and a large phone.
 //   SHOWCASE_DIR (CI preview) or SCREEN_FIT_DIR = output folder
 //   gh workflow run unity-tests.yml -f preview=LeaderboardSeasonCapture.Run   (needs a GPU: no -nographics)
 public static class LeaderboardSeasonCapture

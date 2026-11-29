@@ -226,19 +226,12 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     // ---- read ----
 
-    // A season filter: Season 2 and later are an equality filter on `season` (composite indexes in
-    // firebase/firestore.indexes.json). Season 1 rows mostly have no `season` field (older builds never write it), and
-    // Firestore cannot match a missing field, so Season 1 is read as the unfiltered order and filtered here, a page of
-    // 25 at a time, scanning at most ScanCap rows per call.
-    public const int ScanCap = 100;
-
-    static bool ServerFilter(int season) { return season >= 2; }
-
-    Query Ordered(SharedTable table, SharedColumn column, int season, bool withId)
+    // One order across seasons (2026-11-29: the panel's season filter, and its `season` equality queries, are gone; the
+    // season composite indexes in firebase/firestore.indexes.json are no longer used).
+    Query Ordered(SharedTable table, SharedColumn column, bool withId)
     {
         string field = SharedBoardLimits.Field(column);
         Query q = db.Collection(SharedBoardLimits.Collection(table));
-        if (ServerFilter(season)) q = q.WhereEqualTo("season", (long)season);
         // Every player is in every tab: no other filter, only the order. Ties on dust / worlds fall back to the score,
         // which needs the composite indexes in firebase/firestore.indexes.json.
         q = q.OrderByDescending(field);
@@ -247,13 +240,12 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         return q;
     }
 
-    // Reads rows in sort order after `after` (none: from the top), keeps those in the season filter, and stops at
-    // `count` kept rows, the end of the board, or ScanCap rows read. `page.entries` is ranked from `rank`.
-    void Collect(SharedTable table, SharedColumn column, int season, SharedCursor? after, int count, int rank, int scanned,
+    // Reads `count` rows in sort order after `after` (none: from the top). `page.entries` is ranked from `rank`.
+    void Collect(SharedTable table, SharedColumn column, SharedCursor? after, int count, int rank,
                  LeaderboardPage page, string uid, Action<LeaderboardPage> done)
     {
-        int batch = Math.Min(SharedBoardLimits.MaxListLimit, ServerFilter(season) || season <= 0 ? count : SharedBoardLimits.MaxListLimit);
-        Query q = Ordered(table, column, season, after.HasValue);
+        int batch = Math.Min(SharedBoardLimits.MaxListLimit, count);
+        Query q = Ordered(table, column, after.HasValue);
         if (after.HasValue)
         {
             var c = after.Value;
@@ -263,25 +255,17 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         q.GetSnapshotAsync().ContinueWithOnMainThread(t =>
         {
             if (t.IsFaulted || t.IsCanceled) { done(LeaderboardPage.Failed(Status(Classify(t.Exception)))); return; }
-            int read = 0;
-            SharedCursor? last = null;
             foreach (var snap in t.Result.Documents)
             {
-                read++;
                 var doc = DocFromSnapshot(snap);
-                if (doc == null) continue;
-                last = new SharedCursor { uid = snap.Id, primary = doc.Metric(column), score = doc.score };
-                if (!SharedBoardLimits.InSeason(doc, season) || page.entries.Count >= count) continue;
+                if (doc == null || page.entries.Count >= count) continue;
                 page.entries.Add(SharedBoardRows.ToEntry(rank++, snap.Id, doc, column, snap.Id == uid));
             }
-            scanned += read;
-            bool more = read >= batch && last.HasValue && page.entries.Count < count && scanned < ScanCap && !ServerFilter(season) && season > 0;
-            if (more) { Collect(table, column, season, last, count, rank, scanned, page, uid, done); return; }
             done(page);
         });
     }
 
-    public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
+    public void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done)
     {
         if (!IsAvailable) { done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable)); return; }
         if (!IsSignedIn) { done(LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn)); return; }
@@ -289,17 +273,16 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         {
             string uid = UserId;
             string collection = SharedBoardLimits.Collection(table);
-            Collect(table, column, season, null, count, 1, 0, new LeaderboardPage { status = LeaderboardStatus.Ok }, uid, page =>
+            Collect(table, column, null, count, 1, new LeaderboardPage { status = LeaderboardStatus.Ok }, uid, page =>
             {
                 if (!page.Ok) { done(page); return; }
                 foreach (var e in page.entries) if (e.isLocalPlayer) { page.player = e; page.hasPlayer = true; }
                 if (page.hasPlayer) { done(page); return; }
-                // The own row outside the page: one read of the own document; no rank (no count query yet). Shown only
-                // when it is in the season filter.
+                // The own row outside the page: one read of the own document; no rank (no count query yet).
                 db.Collection(collection).Document(uid).GetSnapshotAsync().ContinueWithOnMainThread(own =>
                 {
                     var mine = own.IsFaulted || own.IsCanceled ? null : DocFromSnapshot(own.Result);
-                    if (mine != null && SharedBoardLimits.InSeason(mine, season)) { page.player = SharedBoardRows.ToEntry(0, uid, mine, column, true); page.hasPlayer = true; }
+                    if (mine != null) { page.player = SharedBoardRows.ToEntry(0, uid, mine, column, true); page.hasPlayer = true; }
                     done(page);
                 });
             });
@@ -309,13 +292,13 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     // The next page: cursor queries (orderBy the tab's number, score, document id; startAfter the last row's values).
     // Each limit <= MaxListLimit so the rules accept it. No own-row read.
-    public void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
+    public void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
     {
         if (!IsAvailable) { done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable)); return; }
         if (!IsSignedIn) { done(LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn)); return; }
         try
         {
-            Collect(table, column, season, after, Math.Min(count, SharedBoardLimits.MaxListLimit), startRank, 0,
+            Collect(table, column, after, Math.Min(count, SharedBoardLimits.MaxListLimit), startRank,
                     new LeaderboardPage { status = LeaderboardStatus.Ok }, UserId, done);
         }
         catch (Exception) { done(LeaderboardPage.Failed(LeaderboardStatus.Error)); }

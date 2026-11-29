@@ -99,9 +99,8 @@ public static class SharedLeaderboardTest
     static void Context()
     {
         foreach (string k in Keys) PlayerPrefs.DeleteKey(k);
-        foreach (int season in SeasonConfig.SharedSeasonFilters())
-            for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c, season));
-        PlayerPrefs.DeleteKey(SharedLeaderboardService.SeasonFilterKey);
+        for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c));
+        SharedLeaderboardService.ForgetSeasonFilter();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         PlayerPrefs.SetString("HasDoneTut", "true");
         startMenu.youAreInTutorial = false;
@@ -693,9 +692,8 @@ public static class SharedLeaderboardTest
     static void Seasons()
     {
         int cur = SeasonConfig.CurrentSeason;
-        Check("seasons: the current season is 2 and the filters are ALL, S2, S1",
-              cur == 2 && string.Join(",", SeasonConfig.SharedSeasonFilters()) == "0,2,1"
-              && SeasonConfig.SeasonTag(0) == "ALL" && SeasonConfig.SeasonTag(1) == "S1" && SeasonConfig.SeasonTag(2) == "S2");
+        Check("seasons: the current season is 2; the badge tags read S1 / S2 (no season: S1)",
+              cur == 2 && SeasonConfig.SeasonTag(0) == "S1" && SeasonConfig.SeasonTag(1) == "S1" && SeasonConfig.SeasonTag(2) == "S2");
         Check("seasons: a row without a season (an older build) is Season 1", new SharedDoc().EffectiveSeason == 1 && Row(1, 0, 0, 0).EffectiveSeason == 1);
 
         // The merge (what the transaction writes).
@@ -748,46 +746,38 @@ public static class SharedLeaderboardTest
               && LeaderboardPanel.PastSeason(SharedBoardRows.ToEntry(1, "x", Row(5, 0, 0, 0), SharedColumn.Score, false))
               && !LeaderboardPanel.PastSeason(new LeaderboardEntry()));
 
-        // Reads: the filter.
+        // Reads: one board across seasons (2026-11-29: the season filter was removed); a Season 1 row keeps its score
+        // and its S1 badge.
         svc = Service();
         for (int i = 0; i < 30; i++) fake.Seed(SharedTable.Main, "r" + i.ToString("D2"), Row(10000 - i * 100, 100 + i, i % 7, i % 3 == 0 ? 0 : cur));
         Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var all);
-        SharedLeaderboardService.Loaded s2 = null, s1 = null;
-        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, cur, false, l => s2 = l);
-        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, 1, false, l => s1 = l);
-        bool s2Only = s2 != null && s2.page.Ok && s2.page.entries.Count == 10, s1Only = s1 != null && s1.page.Ok && s1.page.entries.Count == 10;
-        if (s2Only) for (int i = 0; i < s2.page.entries.Count; i++) s2Only &= s2.page.entries[i].season == cur && s2.page.entries[i].rank == i + 1;
-        if (s1Only) for (int i = 0; i < s1.page.entries.Count; i++) s1Only &= s1.page.entries[i].season == 1 && s1.page.entries[i].rank == i + 1;
-        int s1InAll = 0; foreach (var e in all.page.entries) if (e.season == 1) s1InAll++;
-        Check("seasons: ALL mixes both seasons, the untouched Season 1 rows keep their scores", all.page.entries.Count == 10 && s1InAll == 4
-              && all.page.entries[0].playerId == "r00" && all.page.entries[0].value == 10000);
-        Check("seasons: S2 lists only Season 2 rows, ranked from #1", s2Only && s2.page.entries[0].playerId == "r01");
-        Check("seasons: S1 lists only Season 1 rows, ranked from #1", s1Only && s1.page.entries[0].playerId == "r00" && s1.page.entries[1].playerId == "r03");
-        Check("seasons: the backend was asked for each filter", fake.LoadSeasons.Contains(0) && fake.LoadSeasons.Contains(cur) && fake.LoadSeasons.Contains(1));
-        int calls = fake.LoadCalls;
-        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, 1, false, l => s1 = l);
-        Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var allAgain);
-        Check("seasons: each filter has its own cached page", fake.LoadCalls == calls && s1.fromCache && allAgain.fromCache
-              && PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score, 1))
+        int s1InAll = 0, badged = 0;
+        bool ranked = true;
+        for (int i = 0; i < all.page.entries.Count; i++)
+        {
+            var e = all.page.entries[i];
+            if (e.season == 1) s1InAll++;
+            if (LeaderboardPanel.PastSeason(e)) badged++;
+            ranked &= e.rank == i + 1;
+        }
+        Check("seasons: the board mixes both seasons in one order, the untouched Season 1 rows keep their scores", all.page.entries.Count == 10 && s1InAll == 4
+              && ranked && all.page.entries[0].playerId == "r00" && all.page.entries[0].value == 10000 && all.page.entries[1].playerId == "r01");
+        Check("seasons: exactly the Season 1 rows carry the S1 badge", badged == 4);
+        Check("seasons: one cached page per sort (no per-season keys)",
+              PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score))
               && SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score) == SharedLeaderboardService.CachePrefix + "0_0");
         SharedLeaderboardService.Loaded more = null;
-        svc.LoadMore(SharedTable.Main, SharedColumn.Score, 1, SharedCursor.From(s1.page.entries[s1.page.entries.Count - 1]), 11, l => more = l);
-        Check("seasons: the next page keeps the filter and continues the ranks",
-              more != null && more.page.Ok && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == 1 && more.page.entries.Count == 0);
-        svc.OfferRun(Stats(5000, 1f, 1));
-        Advance(svc, 3f);
-        Check("seasons: an own upload drops every filter's cached pages",
-              !PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score, 1))
-              && !PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score)));
-        Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var withMe);
-        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, 1, false, l => s1 = l);
-        Check("seasons: the own (Season 2) row is in ALL and not in S1", withMe.page.hasPlayer && !s1.page.hasPlayer);
+        svc.LoadMore(SharedTable.Main, SharedColumn.Score, SharedCursor.From(all.page.entries[all.page.entries.Count - 1]), 11, l => more = l);
+        Check("seasons: the next page continues the same order and ranks",
+              more != null && more.page.Ok && more.page.entries.Count == 20 && more.page.entries[0].rank == 11 && more.page.entries[0].playerId == "r10");
 
-        SharedLeaderboardService.SeasonFilter = 7;
-        Check("seasons: an unknown stored filter reads as ALL", SharedLeaderboardService.SeasonFilter == 0);
-        SharedLeaderboardService.SeasonFilter = 1;
-        Check("seasons: the filter is stored", SharedLeaderboardService.SeasonFilter == 1);
-        PlayerPrefs.DeleteKey(SharedLeaderboardService.SeasonFilterKey);
+        // the retired filter's device-local keys are forgotten
+        PlayerPrefs.SetInt(SharedLeaderboardService.LegacySeasonFilterKey, 1);
+        string legacyPage = SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score) + "_s1";
+        PlayerPrefs.SetString(legacyPage, "{}");
+        SharedLeaderboardService.ForgetSeasonFilter();
+        Check("seasons: the old SEASON filter setting and its per-season pages are dropped",
+              !PlayerPrefs.HasKey(SharedLeaderboardService.LegacySeasonFilterKey) && !PlayerPrefs.HasKey(legacyPage));
     }
 
     // ---- 6 the hook ----

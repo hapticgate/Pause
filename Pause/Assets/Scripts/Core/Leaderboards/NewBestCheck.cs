@@ -96,10 +96,9 @@ public static class NewBestReset
             LeaderboardService.PendingKey, LeaderboardService.SubmittedKey,
             SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
         };
-        foreach (int season in SeasonConfig.SharedSeasonFilters())   // every season filter's cached page too
-            foreach (SharedTable t in new[] { SharedTable.Main, SharedTable.Power })
-                foreach (SharedColumn c in SharedDoc.Columns)
-                    keys.Add(SharedLeaderboardService.CacheKey(t, c, season));
+        foreach (SharedTable t in new[] { SharedTable.Main, SharedTable.Power })
+            foreach (SharedColumn c in SharedDoc.Columns)
+                keys.Add(SharedLeaderboardService.CacheKey(t, c));
         return keys.ToArray();
     }
 
