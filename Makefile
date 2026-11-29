@@ -33,7 +33,7 @@ ADB_DEVICE = $(ADB) $(if $(ANDROID_SERIAL),-s $(ANDROID_SERIAL))
 # machine-wide (a queue), helpers cleaned up, a unique log per run.
 UNITY_CMD = UNITY="$(UNITY)" scripts/unity-batch.sh -projectPath "$(PROJECT)"
 
-.PHONY: test test-fast help mac-build mac-run mac-dev-build mac-dev-run \
+.PHONY: test test-fast help mac-build mac-run mac-dev-build mac-dev-run mac-fresh mac-fresh-open \
 	apk-share android-build android-release android-release-signed android-deploy android-run android-dev-build android-dev-deploy android-log \
 	ios-release ios-release-build ios-archive ios-export ios-upload \
 	ios-build ios-deploy ios-run ios-dev-build ios-dev-deploy ios-dev-run ios-devices \
@@ -46,6 +46,8 @@ help:
 	@echo "  make test-fast            Same minus the slow checks (SUITES=A,B to pick suites)"
 	@echo "  make mac-run              Build and launch the Mac app"
 	@echo "  make mac-dev-run          Build and launch the developer Mac app"
+	@echo "  make mac-fresh            Build, wipe every local save, launch as a first-time player"
+	@echo "  make mac-fresh-open       Same without building (wipes and relaunches the last build)"
 	@echo "  make android-deploy       Build, install, and launch on an Android device"
 	@echo "  make android-dev-deploy   Same, with the PAUSE_DEV developer build"
 	@echo "  make apk-share            Debug-key-signed release-style APK for friends -> build/share/ (NOT the release key; not for Play)"
@@ -89,6 +91,12 @@ mac-build:
 
 mac-run: mac-build
 	open "$(MAC_APP)"
+
+mac-fresh: mac-build
+	scripts/mac-fresh.sh "$(MAC_APP)"
+
+mac-fresh-open:
+	scripts/mac-fresh.sh "$(MAC_APP)"
 
 mac-dev-build:
 	$(UNITY_CMD) -executeMethod BuildScript.BuildMacDev
