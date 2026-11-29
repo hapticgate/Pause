@@ -34,7 +34,7 @@ using UnityEngine;
 //   (ships owned: the starter and Paragon after the reset), the Worlds entries (worlds reached, reset with them),
 //   the Pilot's Log (always open). The codex reward marks (codexPaid,
 //   codexBackPaid) are kept too: they are what stops an entry paying its star dust twice, so rediscovering an
-//   entry in Season 2 pays nothing again (an entry discovered but never collected pays when it is found again).
+//   entry in Season 2 pays nothing again (an entry discovered but never collected can be collected once found again).
 //
 // REFUND. The game keeps no reliable lifetime "dust spent" total (the achievement counter misses boosters, purchases
 // made outside the menus and everything bought before it existed), so it is computed from what the save owns:

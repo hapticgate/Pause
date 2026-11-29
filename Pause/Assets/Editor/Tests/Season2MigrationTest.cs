@@ -313,10 +313,12 @@ public static class Season2MigrationTest
         var found = Found();
         float dust = Dust();
         bool again = Codex.Discover(found[0].id);
-        Check("codex: an entry paid in Season 1 is found again in Season 2 but pays nothing twice", again && Mathf.Approximately(Dust(), dust));
+        Check("codex: an entry paid in Season 1 is found again in Season 2 but has nothing to collect",
+              again && !Codex.IsRewardPending(found[0]) && Codex.CollectReward(found[0].id) == 0 && Mathf.Approximately(Dust(), dust));
         Codex.Discover(found[2].id);
-        Check("codex: a never-paid entry pays its reward on discovery as usual",
-              Mathf.Approximately(Dust(), dust + CodexPayout.For(found[2])));
+        int collected = Codex.CollectReward(found[2].id);
+        Check("codex: a never-paid entry, found, has its reward to COLLECT as usual",
+              collected == CodexPayout.For(found[2]) && Mathf.Approximately(Dust(), dust + collected));
         Check("markers: season 2, version code, refund granted, board generation 3",
               PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 2 && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season2VersionCode
               && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 1 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3);

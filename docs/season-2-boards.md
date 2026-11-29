@@ -125,8 +125,8 @@ tokens, the tutorial flag, achievements (unlocks, claims, counters, and the achi
 "world reached" or codex achievement stays unlocked, so already-claimed dust is not paid again), play time,
 settings, sign-in and account links, and the shared-board sharing switch and name. The codex reward marks
 (`codexPaid`, `codexBackPaid`) are kept as well, because they stop an entry from paying its star dust twice. An
-entry paid in Season 1 pays nothing when it is found again. An entry found but never collected pays when it is found
-again. Codex entries that read live progress follow it: Ships (the starter and Paragon after the reset), Worlds
+entry paid in Season 1 pays nothing when it is found again. An entry found but never collected has its reward to
+collect again once it is found again. Codex entries that read live progress follow it: Ships (the starter and Paragon after the reset), Worlds
 (reset with the worlds), and the Pilot's Log (always open).
 
 The message's small line says: "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, BOOSTERS AND THE CODEX START
