@@ -67,7 +67,8 @@ public class ColdOpen : MonoBehaviour
     public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;
     public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
-    public const float SkipMargin = SkipPad + 6f;                           // from the safe area's top and right
+    // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
+    public const float SkipMargin = SkipPad + 30f;
 
     public static readonly Color Red = HomeIntro.SeamRed;
     public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
