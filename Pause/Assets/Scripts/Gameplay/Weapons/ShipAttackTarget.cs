@@ -62,6 +62,10 @@ public static class ShipAttackHits
 
     public static float ScaleFor(HitKind kind) { return kind == HitKind.Ultimate || kind == HitKind.Power ? UltimateBossDamageScale : 1f; }
 
+    // Set by the Gold Warden's sentry bolts around their hit (ShipAttackRunner.StepBolts): a kill made meanwhile scores
+    // ShipLoadoutTable.WardenSentryScoreScale of its points (RunScore.OnKill / OnElite).
+    public static bool SentryBoltHit;
+
     // Counters for tests and previews.
     public static int Kills;
     public static int AttackTargetHits;

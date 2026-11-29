@@ -138,6 +138,17 @@ public static class TestHarness
     // Source text without comments: `//...` to end of line and `/* ... */`, string and char literals kept
     // intact (a "//" inside "http://x" is not a comment). For source-text assertions that must not break on
     // a reworded or added comment (count call sites, check ordering) -- never on layout, never on distance.
+    // Marks every Codex backdrop seen in play (the menus only offer unlocked ones: MenuBackdropSelection.Unlocked), for
+    // suites that roll the menu backdrop across worlds. Callers run inside a Sandbox (it restores Codex.PrefsKey).
+    public static void SeeAllBackdrops()
+    {
+        var ids = new List<string>();
+        foreach (var b in CodexBackdrops.All) ids.Add(b.id);
+        string had = PlayerPrefs.GetString(Codex.PrefsKey, "");
+        PlayerPrefs.SetString(Codex.PrefsKey, (had.Length > 0 ? had + "," : "") + string.Join(",", ids));
+        Codex.Reload();
+    }
+
     public static string StripComments(string src)
     {
         var sb = new System.Text.StringBuilder(src.Length);

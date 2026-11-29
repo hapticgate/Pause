@@ -11,7 +11,7 @@ using UnityEngine.UI;
 // comet streaks, chain lightning, the fireball, the rail, javelins from
 // above, the blowtorch cone, seeker eyes, the ricochet star, the gatling,
 // the tractor beam, the feather fan, the shell disc, the ion laser's sweep,
-// the frost nova's ring, two warden sentries, the nuke -- no slow motion,
+// the frost nova's ring, two warden sentry turrets, the nuke -- no slow motion,
 // Time.timeScale is never touched). Every drawing is the ship's own (WeaponArt shots,
 // ShipFxArt attack loops and bursts, WeaponStyleTable colours), scaled to
 // the layer; ShipFxArt.UltimateCell is the one table of which strip each part draws (the Arcane Eye's marks,
@@ -391,12 +391,13 @@ public partial class TitleScreenTraffic
                 break;
             case ShipAttack.WardenSentries:
                 {
-                    // two sentries hover off the wings for a couple of seconds, shooting the nearest ship
+                    // two sentry turrets stand off the wings for a share of their in-game life, shooting the nearest ship
+                    // (the open turret as play draws it once deployed: ShipFxArt.UltimatePart.Turret)
                     Vector2 fwd = Dir(f.heading), side = new Vector2(-fwd.y, fwd.x);
                     u.held = Play(FxSource.Loop, f.id, f.pos + fwd * 2.2f * s - side * 1.5f * s, Vector3.one * .8f * s, 0f,
-                                  ShipFxArt.LoopTicks, true, SentrySeconds, null, 0f, f.layer, 1);
+                                  ShipFxArt.LoopTicks, true, SentrySeconds, null, 0f, f.layer, 1, ShipFxArt.UltimatePart.Turret);
                     u.disc = Play(FxSource.Loop, f.id, f.pos + fwd * 2.2f * s + side * 1.5f * s, Vector3.one * .8f * s, 0f,
-                                  ShipFxArt.LoopTicks, true, SentrySeconds, null, 0f, f.layer, 1);
+                                  ShipFxArt.LoopTicks, true, SentrySeconds, null, 0f, f.layer, 1, ShipFxArt.UltimatePart.Turret);
                 }
                 break;
             case ShipAttack.Nuke:
@@ -742,7 +743,7 @@ public partial class TitleScreenTraffic
                 if (u.held == null || !u.held.on) { Done(u); break; }
                 if (u.t >= u.next)
                 {
-                    u.next = u.t + .5f;
+                    u.next = u.t + SentryGap(l);   // each pod's in-game rate (the row's speed: shots a second)
                     ShootFromSentry(f, u.held);
                     ShootFromSentry(f, u.disc);
                 }
@@ -780,7 +781,13 @@ public partial class TitleScreenTraffic
     }
 
     const float NukeShockArtRadius = .39f, NukeMushroomSize = 3.6f;   // ShipAttackRunner's ShockArtRadius / MushroomSize
-    const float IonSweepSeconds = 1f, NovaSweepSeconds = .9f, SentrySeconds = 2.4f, NukeFlightSeconds = .45f;
+    const float IonSweepSeconds = 1f, NovaSweepSeconds = .9f, NukeFlightSeconds = .45f;
+
+    // The warden's sentries stand for this share of their in-game life (ShipLoadoutTable.WardenSentryLifetime) and fire
+    // at the row's rate, so a gameplay retune shows here too.
+    public const float TitleSentryShare = .4f;
+    public static float SentrySeconds { get { return ShipLoadoutTable.WardenSentryLifetime * TitleSentryShare; } }
+    public static float SentryGap(ShipLoadout l) { return 1f / Mathf.Max(.1f, l.speed); }
 
     // A sentry bolt: the nearest ship in reach, shot down.
     void ShootFromSentry(Flyer f, Fx sentry)

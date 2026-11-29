@@ -449,6 +449,7 @@ public static class DockPlanetTest
     static void Backdrop(Transform root)
     {
         PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 3);
+        TestHarness.SeeAllBackdrops();   // the menu only rolls unlocked backdrops
         MenuBackdropSelection.ResetForTests();
         var rng = new System.Random(11);
         for (int i = 0; i < 40 && MenuBackdropSelection.Current.world != "Frost" && MenuBackdropSelection.Current.world != "Verdant" && MenuBackdropSelection.Current.world != "Ember"; i++)

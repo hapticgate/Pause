@@ -195,9 +195,9 @@ public static class ShipFxArt
     }
 
     // ---- the ultimate's parts ------------------------------------------------
-    // Which strip of a ship's art each piece of its ultimate draws. Gameplay (ShipAttacks*, the dock's
-    // PowerPreview plans) draws these strips; the home screen's flying ships (TitleScreenTraffic) read this
-    // table, so the title screen cannot show an older or plainer drawing than the flight does.
+    // Which strip of a ship's art each piece of its ultimate draws. Gameplay (ShipAttacks*) draws these strips and
+    // the dock's PowerPreview plans are built from this table (tests hold them to it); the home screen's flying
+    // ships (TitleScreenTraffic) read it too, so neither can show an older or plainer drawing than the flight does.
     public enum UltimatePart
     {
         Main,        // the ship's own attack strip: loop cells 0-7, burst cells 8-15
@@ -205,7 +205,12 @@ public static class ShipFxArt
         Shot,        // the bolt of the chain spark and the Warden's sentries (attack_shot)
         Shockwave,   // the nuke's expanding ring (attack_shockwave, 16 cells)
         Mushroom,    // the nuke's mushroom cloud (attack_mushroom, 16 cells)
+        Ice,         // the frost nova's ice crust on what it froze: the crust loop, then it cracks (attack_ice)
+        Turret,      // the Warden's deployed sentry: the open turret, one drawing (SentryTurret.Assembled, not a strip)
     }
+
+    // The Warden's open turret is two 256 px cells (SentryTurret), not a strip: its UltimateStrip name only marks the part.
+    public const string TurretStrip = "turret";
 
     // All 16 cells of a strip, one tick each (the nuke's shockwave and mushroom play as one animation).
     public static readonly int[] WholeStripTicks = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
@@ -221,17 +226,21 @@ public static class ShipFxArt
                 return attack == ShipAttack.ChainLightning || attack == ShipAttack.SkyJavelins || attack == ShipAttack.WardenSentries ? "attack_shot" : null;
             case UltimatePart.Shockwave: return attack == ShipAttack.Nuke ? "attack_shockwave" : null;
             case UltimatePart.Mushroom:  return attack == ShipAttack.Nuke ? "attack_mushroom" : null;
+            case UltimatePart.Ice:       return attack == ShipAttack.FrostNova ? "attack_ice" : null;
+            case UltimatePart.Turret:    return attack == ShipAttack.WardenSentries ? TurretStrip : null;
         }
         return null;
     }
 
-    // Cell `i` of a part: loop (0-7) or burst (0-7 of cells 8-15) for Main, Mark and Shot; cell 0-15 of the
-    // strip for Shockwave and Mushroom. Null when the ship has no such part or its strip is missing.
+    // Cell `i` of a part: loop (0-7) or burst (0-7 of cells 8-15) for Main, Mark, Shot and Ice; cell 0-15 of the
+    // strip for Shockwave and Mushroom; the one turret drawing for Turret. Null when the ship has no such part or
+    // its strip is missing.
     public static Sprite UltimateCell(int ship, UltimatePart part, bool burst, int i)
     {
         string strip = UltimateStrip(ShipLoadoutTable.For(ship).attack, part);
         if (part == UltimatePart.Main) return burst ? AttackBurst(ship, i) : AttackLoop(ship, i);
         if (strip == null) return null;
+        if (part == UltimatePart.Turret) return SentryTurret.Assembled;
         if (part == UltimatePart.Shockwave || part == UltimatePart.Mushroom) return Extra(ship, strip, i);
         var cells = Strip(ship, strip);   // the main strip when this one is missing, as Extra does
         if (cells == null) return burst ? AttackBurst(ship, i) : AttackLoop(ship, i);

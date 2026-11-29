@@ -258,6 +258,7 @@ public static class RunScore
         }
 
         int basePoints = BasePoints(target) + Mathf.Max(0, bonusPoints);
+        if (ShipAttackHits.SentryBoltHit) basePoints = SentryPoints(basePoints);   // a Warden sentry's kill pays half
         bool droneKill = DroneScoring.InProgress;
         int squad = DroneSquad.ActiveCount;
         chain = chainLeft > 0f ? chain + 1 : 1;
@@ -296,11 +297,20 @@ public static class RunScore
         if (m > 1) NoteMultiplier(m);
         // an elite finished by a drone's shot pays like any drone kill (DroneScoring.Scale); the pilot's own never does
         float droneScale = DroneScoring.InProgress ? DroneScoring.Scale(DroneSquad.ActiveCount) : 1f;
+        if (ShipAttackHits.SentryBoltHit) points = SentryPoints(points);   // finished by a Warden sentry: half
         points = ScoreMultiplier.Gain(Mathf.RoundToInt(points * m * droneScale));
         parts.kills += points;
         parts.killCount++;
         Raise(points, at, Source.Elite);
         return points;
+    }
+
+    // A kill's points before the multipliers when a Gold Warden sentry bolt made it: WardenSentryScoreScale of them,
+    // rounded, at least 1 (0 stays 0).
+    public static int SentryPoints(int points)
+    {
+        if (points <= 0) return points;
+        return Mathf.Max(1, Mathf.RoundToInt(points * ShipLoadoutTable.WardenSentryScoreScale));
     }
 
     // The chain and pause multiplier on the last elite reward (the ELITE DOWN popup's xN).

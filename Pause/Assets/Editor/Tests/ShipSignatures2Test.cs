@@ -215,7 +215,7 @@ public static class ShipSignatures2Test
             var gold = Ship(7, level);
             var row = new[] { Hazard(-1.2f, 3.5f), Hazard(0f, 3.5f), Hazard(1.2f, 3.5f) };
             gold.Runner.Fire();
-            Steps(gold.Runner, 4f);
+            Steps(gold.Runner, 6f);   // (.6 bolts a second per pod since the Warden nerf)
             bool pierces = ShipSignatures2.SentryPierceAt(level) > 0;
             Check("level " + level + ": bolts " + (pierces ? "carry on to another enemy (" + gold.Runner.PierceCount + ")" : "do not pierce"),
                   pierces ? gold.Runner.PierceCount > 0 : gold.Runner.PierceCount == 0);
@@ -454,7 +454,7 @@ public static class ShipSignatures2Test
         Check("timer: untouched sentries stand through their life (" + calm.Runner.SentriesNow + " of " + n + ")", n > 0 && calm.Runner.SentriesNow == n);
         float life = ShipWeaponUpgrades.LoadoutFor(7).duration;
         Steps(calm.Runner, life + 2f * ShipAttackRunner.DeploySeconds);
-        Check("timer: lifetime is 2x the original 6 s (" + life + ")", Mathf.Approximately(life, 12f) && Mathf.Approximately(life, ShipLoadoutTable.WardenSentryBaseLifetime * 2f));
+        Check("timer: lifetime is back to the original 6 s (" + life + ")", Mathf.Approximately(life, 6f) && Mathf.Approximately(life, ShipLoadoutTable.WardenSentryBaseLifetime));
         Check("timer: expiring plays no death explosion (" + calm.Runner.SentryBursts + ")", calm.Runner.SentryBursts == 0);
         Check("timer: they fold away on their timer (" + calm.Runner.SentriesNow + " left), none shot down",
               calm.Runner.SentriesNow == 0 && calm.Runner.SentriesShotDown == 0);

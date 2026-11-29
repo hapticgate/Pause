@@ -614,7 +614,8 @@ public partial class ShipAttackRunner
             s.fireClock = 0f;
             s.life = life;
             s.rate = rate;
-            s.weight = (run.quick ? 1f / n : 1f) / (rate * life);
+            // a fixed budget per pod spread over its shots, scaled down by the Warden nerf (WardenSentryDamageScale)
+            s.weight = (run.quick ? 1f / n : 1f) * ShipLoadoutTable.WardenSentryDamageScale / (rate * life);
             s.reach = l.range;
             s.pierce = ShipSignatures2.SentryPierceAt(l.weaponLevel);
             s.drift = ShipSignatures2.SentriesDriftAt(l.weaponLevel);
@@ -905,7 +906,10 @@ public partial class ShipAttackRunner
             int pierceLeft = b.pierce;
             bool special = IsSpecial(go);
             EndBolt(b);
-            ShipAttackHits.Hit(go, ship, w, ref run.budget, HitKind.Ultimate);
+            // a sentry bolt's kill scores WardenSentryScoreScale of its points (RunScore reads the flag)
+            ShipAttackHits.SentryBoltHit = true;
+            try { ShipAttackHits.Hit(go, ship, w, ref run.budget, HitKind.Ultimate); }
+            finally { ShipAttackHits.SentryBoltHit = false; }
             if (pierceLeft > 0 && !special) ContinueBolt(run, to, go, pierceLeft, w);
         }
     }
