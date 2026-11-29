@@ -1,0 +1,40 @@
+# name x baseline_y scale livery_shift      (the ground between the rails is texels ~71..825: one building row a bank)
+mole 610 548 .95
+mole 262 600 .9
+# The Towers (north, both banks)
+towers_a 204 762 .95
+towers_b 694 762 .95
+towers_b 200 968 .95
+towers_a 696 968 .95
+# upper town
+block_b 204 1172 .9
+block_c 694 1172 .9
+block_a 206 1376 .9
+block_b 692 1376 .9 1
+block_c 204 1580 .9 1
+block_a 694 1580 .9 1
+# the bridge (west abutment and first span; the centre span is gone), the east bank's street leading to it
+bridge 236 1800 1.0
+block_b 694 1786 .9
+# Old Town (west bank) round the hall
+hall 196 2010 1.0
+block_c 694 1990 .9 1
+block_a 204 2200 .9 1
+block_c 206 2404 .9
+block_a 204 2608 .9
+# Docklands (east bank): the quay on the basin, the mole at its mouth
+quay 716 2212 .95
+mole 580 2470 .8
+block_c 696 2620 .9
+# the south quarter
+block_b 204 2812 .9 1
+block_a 694 2812 .9
+block_c 206 3016 .9 1
+block_b 694 3016 .9
+block_a 204 3220 .9
+block_c 694 3220 .9 1
+block_b 206 3424 .9
+block_a 694 3424 .9 1
+# the outer breakwaters
+mole 300 3650 .95
+mole 630 3700 .95
