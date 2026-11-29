@@ -40,7 +40,6 @@ public static class FrostSitesTest
     // Preview (unity-tests.yml preview=FrostSitesTest.Probe): the v1 / v4 captures with each decal's box written out as PNGs
     // (with, without, |diff| x 8, ring map: bad ring pixels red, good ring pixels green) to $SHOWCASE_DIR.
     static string dumpDir;
-    static int probeMode;
     public static void Probe()
     {
         dumpDir = System.Environment.GetEnvironmentVariable("SHOWCASE_DIR");
@@ -49,13 +48,11 @@ public static class FrostSitesTest
         fails = 0;
         try
         {
-            using (new TestHarness.Sandbox())
-                for (probeMode = 0; probeMode < 6; probeMode++) { Debug.Log("[FST] probe mode " + probeMode + " (0 as is, 1 decal Repeat, 2 both linear, 3 mid substitute painted red, 4 decal rebuilt from the mid substitute, 5 decal painted green)"); Capture(1); }
+            using (new TestHarness.Sandbox()) { Capture(1); Capture(4); }
         }
         finally
         {
             dumpDir = null;
-            probeMode = 0;
             Time.timeScale = 1f;
             FrostBackdropSelection.Reset();
             if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
@@ -81,9 +78,6 @@ public static class FrostSitesTest
                 td.SetPixel(x, y, d);
                 tm.SetPixel(x, y, badMap[i] ? Color.red : ringMap[i] ? Color.green : (Color)a[i] * .4f + new Color(0, 0, 0, .6f));
             }
-        double rs = 0, gs = 0; int cnt = 0;
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { var c = b[(y + y0) * W + x + x0]; rs += c.r; gs += c.g; cnt++; }
-        Debug.Log("[FST] probe " + name + ": without mean r " + (rs / cnt).ToString("F1") + " g " + (gs / cnt).ToString("F1") + " (red substitute -> r high, g ~0)");
         File.WriteAllBytes(Path.Combine(dumpDir, name + "_with.png"), ta.EncodeToPNG());
         File.WriteAllBytes(Path.Combine(dumpDir, name + "_without.png"), tb.EncodeToPNG());
         File.WriteAllBytes(Path.Combine(dumpDir, name + "_diff8.png"), td.EncodeToPNG());
@@ -567,8 +561,7 @@ public static class FrostSitesTest
         // the mid tile drawn from its PNG (same sampling and wrap as imported), so the ring compares against the exact ground
         var tile = set.Tiles.Find(t => t.layer.name == "mid");
         var made = new List<Object>();
-        var midTex = Png(ArtDir + "v" + v + "/mid.png", FilterMode.Point, TextureWrapMode.Clamp, probeMode == 2);
-        if (probeMode == 3) { var blk = new Color32[midTex.width * midTex.height]; for (int i = 0; i < blk.Length; i++) blk[i] = new Color32(255, 0, 0, 255); midTex.SetPixels32(blk); midTex.Apply(false); }
+        var midTex = Png(ArtDir + "v" + v + "/mid.png");
         made.Add(midTex);
         Sprite midExact = null;
         for (int i = 0; i < tile.RendererCount; i++)
@@ -587,7 +580,7 @@ public static class FrostSitesTest
         }
         int ringOk = 0, outsideOk = 0, animOk = 0, peakOk = 0, stillOk = 0, n = 0;
         bool scanned = false;
-        string notes = "";
+        string notes = "", bareNotes = "";
         for (int s = 0; s < d.SiteDefs.Length; s++)
         {
             var def = d.SiteDefs[s];
@@ -597,30 +590,41 @@ public static class FrostSitesTest
             set.Tick(Dt, 0f);
             LampsDark(v, d, def);
             Quiet(set, midOrder);
-            var decalTex = Png(dir + "decal_" + def.name + ".png", p.sr.sprite.texture.filterMode, probeMode == 1 ? TextureWrapMode.Repeat : p.sr.sprite.texture.wrapMode, probeMode == 2);
+            var decalTex = Png(dir + "decal_" + def.name + ".png", p.sr.sprite.texture.filterMode, p.sr.sprite.texture.wrapMode);
             made.Add(decalTex);
             var exact = Like(p.sr.sprite, decalTex);
             made.Add(exact);
-            p.sr.sprite = exact;
-            if (probeMode == 4)
+            // the reference: the same decal cut from the mid tile's own texels (its alpha kept), drawn through the same quad.
+            // Software GL (the CI renderer) does not sample two quads over the same texels identically: a decal cut from the
+            // tile itself still differs from the bare tile by up to ~64 / 255 in ~10 % of its pixels, on texel-boundary lines
+            // (FrostSitesTest.Probe, run 46211272492). Against this reference only the art can differ, so the ring is held to
+            // 2 / 255 against it; the bare-tile compare is logged alongside.
+            var cutTex = Png(dir + "decal_" + def.name + ".png", p.sr.sprite.texture.filterMode, p.sr.sprite.texture.wrapMode);
+            made.Add(cutTex);
             {
-                // the decal's ring rebuilt from the mid substitute itself (alpha kept): any ring miss left is the renderer's
                 var mpx = midTex.GetPixels32();
-                var dp = decalTex.GetPixels32();
+                var cp = cutTex.GetPixels32();
+                int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = 448, th = 896;
                 for (int j = 0; j < def.h; j++)
                     for (int i = 0; i < def.w; i++)
                     {
-                        int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = 448, th = 896; int mi = (th - 1 - (ay0 + def.h - 1 - j) % th) * tw + (ax0 + i) % tw;
-                        var c = mpx[mi]; c.a = dp[j * def.w + i].a; dp[j * def.w + i] = c;
+                        var c = mpx[(th - 1 - (ay0 + def.h - 1 - j) % th) * tw + (ax0 + i) % tw];
+                        c.a = cp[j * def.w + i].a;
+                        cp[j * def.w + i] = c;
                     }
-                decalTex.SetPixels32(dp); decalTex.Apply(false);
+                cutTex.SetPixels32(cp);
+                cutTex.Apply(false);
             }
-            if (probeMode == 5) { var g = decalTex.GetPixels32(); for (int i = 0; i < g.Length; i++) if (g[i].a > 0) g[i] = new Color32(0, 255, 0, 255); decalTex.SetPixels32(g); decalTex.Apply(false); }
-            Debug.Log("[FST] probe decal " + def.name + ": sprite is the substitute " + (p.sr.sprite == exact) + ", texture " + p.sr.sprite.texture.name + " " + p.sr.sprite.texture.width + "x" + p.sr.sprite.texture.height + " " + p.sr.sprite.texture.filterMode + " " + p.sr.sprite.texture.wrapMode + " graphicsFormat " + p.sr.sprite.texture.graphicsFormat + "; mid " + midTex.filterMode + " " + midTex.graphicsFormat);
+            var cut = Like(p.sr.sprite, cutTex);
+            made.Add(cut);
+            p.sr.sprite = exact;
             var dpx = decalTex.GetPixels32();
             // the overlays off for the ring / ground compares
             foreach (var o in d.Overlays.items) if (o.active) o.sr.enabled = false;
             var withDecal = Render(cam);
+            p.sr.sprite = cut;
+            var reference = Render(cam);
+            p.sr.sprite = exact;
             p.sr.enabled = false;
             var without = Render(cam);
             p.sr.enabled = true;
@@ -629,7 +633,8 @@ public static class FrostSitesTest
             float texelPx = b.size.x / def.w;
             float hh = cam.orthographicSize, hw = hh * cam.aspect;
             Vector3 cc = cam.transform.position;
-            int ring = 0, ringBad = 0, outBad = 0;
+            int ring = 0, ringBad = 0, outBad = 0, bareBad = 0;
+            float bareWorst = 0f;
             var ringMap = dumpDir != null ? new bool[W * H] : null;
             var badMap = dumpDir != null ? new bool[W * H] : null;
             float worst = 0f;
@@ -654,12 +659,16 @@ public static class FrostSitesTest
                         }
                     if (!ground) continue;
                     ring++;
-                    float df = Diff(withDecal[i], without[i]);
+                    float df = Diff(withDecal[i], reference[i]);
                     worst = Mathf.Max(worst, df);
                     if (df > Tol) ringBad++;
+                    float bare = Diff(withDecal[i], without[i]);
+                    bareWorst = Mathf.Max(bareWorst, bare);
+                    if (bare > Tol) bareBad++;
                     if (ringMap != null) { ringMap[i] = true; badMap[i] = df > Tol; }
                 }
-            if (ringMap != null) Dump("m" + probeMode + "_v" + v + "_" + def.name, r, withDecal, without, ringMap, badMap);
+            if (ringMap != null) Dump("v" + v + "_" + def.name, r, withDecal, reference, ringMap, badMap);
+            bareNotes += def.name + " " + bareBad + "/" + ring + " (worst " + (bareWorst * 255f).ToString("F0") + ") ";
             if (ring > 100 && ringBad == 0) ringOk++;
             else
             {
@@ -760,7 +769,8 @@ public static class FrostSitesTest
 
         }
         string tag = "v" + v + " CAPTURE (" + n + "/" + d.SiteDefs.Length + " sites shown): ";
-        Check(tag + "every decal's ring matches the tile under it within 2 / 255 (" + ringOk + "), the ground outside it unchanged (" + outsideOk + ") " + notes,
+        Debug.Log("[FST] v" + v + " capture: ring vs the bare tile (software GL's sampling of two quads, logged, not held): " + bareNotes);
+        Check(tag + "every decal's ring matches the tile under it within 2 / 255 -- against the same decal cut from the tile's own texels, drawn through the same quad (" + ringOk + "), the ground outside it unchanged (" + outsideOk + ") " + notes,
               n == d.SiteDefs.Length && ringOk == n && outsideOk == n);
         Check(tag + "overlays ungraded -- brightest changed pixel = the strip's peak +- 2 / 255 (" + peakOk + "), animated over 8 x 125 ms (" + animOk + "), dt 0 still (" + stillOk + ")",
               n == d.SiteDefs.Length && peakOk == n && animOk == n && stillOk == n);
