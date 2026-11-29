@@ -87,31 +87,29 @@ public static class AttackTestKit
     }
 
     // What a whip shows right now, as world extents: every enabled piece (links, tip, root bud, their rims, the arc's dashes) and
-    // its tell's dots, each cut by the whip's lane mask where it is masked (a masked renderer draws only inside a mask whose
-    // range holds its order). Widens maxAbsX / minY / maxY; counts pieces shown that the mask does not cut.
+    // its tell's dots, each cut to the lane clip's rect where it draws with the clip material (LashLaneClip). Widens
+    // maxAbsX / minY / maxY; counts pieces shown that the clip does not cut.
     public static void LashShown(AttackLash l, ref float maxAbsX, ref float minY, ref float maxY, ref int unmasked)
     {
         if (l == null || l.State == AttackHazard.Phase.Off) return;
-        var m = l.LaneMask;
-        bool on = m != null && m.enabled && m.gameObject.activeInHierarchy && m.sprite != null;
-        Bounds clip = on ? m.bounds : default;
-        foreach (var sr in l.GetComponentsInChildren<SpriteRenderer>(false)) Shown(sr, m, on, clip, ref maxAbsX, ref minY, ref maxY, ref unmasked);
+        bool on = l.LaneClipped;
+        Rect clip = LashLaneClip.Rect;
+        foreach (var sr in l.GetComponentsInChildren<SpriteRenderer>(false)) Shown(sr, on, clip, ref maxAbsX, ref minY, ref maxY, ref unmasked);
         var pv = l.Preview;
         if (pv != null && pv.Active)
-            for (int i = 0; i < pv.DotCount; i++) Shown(pv.DotAt(i), m, on, clip, ref maxAbsX, ref minY, ref maxY, ref unmasked);
+            for (int i = 0; i < pv.DotCount; i++) Shown(pv.DotAt(i), on, clip, ref maxAbsX, ref minY, ref maxY, ref unmasked);
     }
 
-    static void Shown(SpriteRenderer sr, SpriteMask m, bool on, Bounds clip, ref float maxAbsX, ref float minY, ref float maxY, ref int unmasked)
+    static void Shown(SpriteRenderer sr, bool on, Rect clip, ref float maxAbsX, ref float minY, ref float maxY, ref int unmasked)
     {
         if (sr == null || !sr.enabled || sr.sprite == null || !sr.gameObject.activeInHierarchy) return;
         Bounds b = sr.bounds;
         float x0 = b.min.x, x1 = b.max.x, y0 = b.min.y, y1 = b.max.y;
-        bool cut = on && sr.maskInteraction == SpriteMaskInteraction.VisibleInsideMask &&
-                   sr.sortingOrder > m.backSortingOrder && sr.sortingOrder <= m.frontSortingOrder;
+        bool cut = on && LashLaneClip.Cuts(sr);
         if (cut)
         {
-            x0 = Mathf.Max(x0, clip.min.x); x1 = Mathf.Min(x1, clip.max.x);
-            y0 = Mathf.Max(y0, clip.min.y); y1 = Mathf.Min(y1, clip.max.y);
+            x0 = Mathf.Max(x0, clip.xMin); x1 = Mathf.Min(x1, clip.xMax);
+            y0 = Mathf.Max(y0, clip.yMin); y1 = Mathf.Min(y1, clip.yMax);
             if (x0 > x1 || y0 > y1) return;   // (wholly behind a rail or off the view: nothing shows)
         }
         else unmasked++;

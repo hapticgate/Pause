@@ -19,10 +19,11 @@ using UnityEngine;
 // The fast whip is paid for with the long tell and the drawn arc, as the Warden's slug is.
 //
 // THE LANE MASK. The whip is aimed and swept exactly as above, wherever that takes it; only its DRAWING stops at the walls. Every
-// piece (links, tip, root bud, their rims, the arc's dashes) and the tell's dotted outline (AttackPreview, masked) show only inside
-// one SpriteMask per whip, a rectangle from rail to rail (BossRails.DrawnInnerEdge) and from the bottom of the view to its top, laid
-// once per take. A whip sweeping toward a rail runs on behind it, cut clean at its inner edge, and nothing pops. The mask's sorting
-// range holds only the preview's dots and the whip's own orders, so no other sprite is touched. The hit ribbon is not cut (the pilot
+// piece (links, tip, root bud, their rims, the arc's dashes) and the tell's dotted outline (AttackPreview, masked) draw with one
+// shared clip material (LashLaneClip: Sprites/Default cut to a world rect), the rect from rail to rail (BossRails.DrawnInnerEdge)
+// and from the bottom of the view to its top, laid once per take. A whip sweeping toward a rail runs on behind it, cut clean at its
+// inner edge, and nothing pops. Only the whips' pieces and their tells' dots carry the material, so no other sprite is touched, and
+// no SpriteMask is used (the flare's four are the board's whole mask budget, PerfSoakTest). The hit ribbon is not cut (the pilot
 // never stands past a rail): what it hits, and when, is unchanged.
 //
 // USE:  AttackLash.Arm(LashSpec.Standard(world), muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject)
@@ -60,7 +61,6 @@ public sealed class AttackLash : AttackHazard
     public const int PoolSize = 3;
     public const int SortLinks = 12, SortTip = 13, SortRoot = 14, SortDash = 11, SortRim = 10;
     public const float FlickerFps = 10f;
-    public const int MaskBackOrder = AttackPreview.SortingOrder - 1, MaskFrontOrder = SortRoot;   // the lane mask's range: (back, front]
     public const float MinCorridor = 1.4f, CorridorMargin = .25f;
     // the drawn chain is wider than it hits (the doc's 2x rule): the hit is HitHalf, the link tile .375 u
     public const float TipDraw = .75f;
@@ -87,9 +87,8 @@ public sealed class AttackLash : AttackHazard
         l.rootRim = Piece(l.rootBud.transform, "Rim", SortRim);
         l.dashes = new SpriteRenderer[MaxDashes];
         for (int i = 0; i < MaxDashes; i++) l.dashes[i] = Piece(go.transform, "Dash" + i, SortDash);
-        l.laneMask = LaneMaskFor(go.transform);
-        if (l.laneMask != null)
-            foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+        l.pieces = go.GetComponentsInChildren<SpriteRenderer>(true);
+        l.ApplyClip();
         l.Register();
         go.SetActive(false);
         return l;
@@ -105,35 +104,14 @@ public sealed class AttackLash : AttackHazard
         return sr;
     }
 
-    // The whip's lane mask (null where the player has no SpriteMask class -- HazardVisuals' build 10026 -- and the whip draws uncut).
-    static SpriteMask LaneMaskFor(Transform parent)
+    // Puts the lane clip on every piece (once, and again only if the shared material was rebuilt). Without the shader the
+    // pieces keep the default sprite material and the whip draws uncut.
+    void ApplyClip()
     {
-        var go = new GameObject("LaneMask");
-        go.transform.SetParent(parent, false);
-        SpriteMask m = null;
-        try { m = go.AddComponent<SpriteMask>(); } catch (System.Exception) { m = null; }
-        if (m == null) { Object.DestroyImmediate(go); return null; }
-        m.sprite = LaneSquare();
-        m.alphaCutoff = .5f;
-        m.isCustomRangeActive = true;
-        m.backSortingOrder = MaskBackOrder;
-        m.frontSortingOrder = MaskFrontOrder;
-        return m;
-    }
-
-    static Sprite laneSquare;
-    // A 1 x 1 u opaque square (made once).
-    static Sprite LaneSquare()
-    {
-        if (laneSquare != null && laneSquare.texture != null) return laneSquare;
-        var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "lash_lane_mask", hideFlags = HideFlags.DontSave };
-        var px = new Color32[16];
-        for (int i = 0; i < 16; i++) px[i] = new Color32(255, 255, 255, 255);
-        tex.SetPixels32(px);
-        tex.Apply();
-        laneSquare = Sprite.Create(tex, new Rect(0f, 0f, 4f, 4f), new Vector2(.5f, .5f), 4f);
-        laneSquare.hideFlags = HideFlags.DontSave;
-        return laneSquare;
+        var mat = LashLaneClip.Material;
+        if (mat == clipMat) return;
+        clipMat = mat;
+        foreach (var sr in pieces) if (sr != null) sr.sharedMaterial = mat != null ? mat : LashLaneClip.Plain(sr);
     }
 
     // The lane the whip is drawn in: rail to rail (the drawn inner edges), the bottom of the view to its top.
@@ -146,16 +124,10 @@ public sealed class AttackLash : AttackHazard
         return Rect.MinMaxRect(-edge, lo, edge, hi);
     }
 
-    void PlaceLaneMask()
+    void PlaceLaneClip()
     {
-        if (laneMask == null) return;
-        Rect r = LaneRect();
-        var tr = laneMask.transform;
-        Vector3 ps = tr.parent != null ? tr.parent.lossyScale : Vector3.one;
-        tr.position = new Vector3(r.center.x, r.center.y, 0f);
-        tr.rotation = Quaternion.identity;
-        tr.localScale = new Vector3(r.width / Mathf.Max(1e-4f, ps.x), r.height / Mathf.Max(1e-4f, ps.y), 1f);
-        laneMask.enabled = true;
+        ApplyClip();
+        if (clipMat != null) LashLaneClip.Set(LaneRect());
     }
 
     // Takes a lash from the pool and starts its tell: muzzle and target in world space. Null: all busy.
@@ -254,7 +226,8 @@ public sealed class AttackLash : AttackHazard
     readonly Sprite[] linkSprites = new Sprite[2], tipSprites = new Sprite[2], rootSprites = new Sprite[2], dashSprites = new Sprite[2];   // resolved once per take
     Transform follow;
     Vector2 followOffset;
-    SpriteMask laneMask;
+    SpriteRenderer[] pieces;
+    Material clipMat;
 
     public override float ThreatWeight => 1.5f;               // FR7: a lash counts as 1.5 shots
     protected override string Label => spec.world == 4 ? "tentacle lash" : "vine lash";
@@ -276,8 +249,8 @@ public sealed class AttackLash : AttackHazard
     public int DashesShown { get; private set; }
     public int LinksShown { get; private set; }
     public bool Retracting => State == Phase.After;
-    public SpriteMask LaneMask => laneMask;
-    protected override bool PreviewMasked => laneMask != null;
+    public bool LaneClipped => clipMat != null;                // its pieces (and its tell's dots) draw cut to LashLaneClip.Rect
+    protected override bool PreviewMasked => clipMat != null;
 
     void Setup(LashSpec s, Vector2 muzzle, Vector2 aimAt, float tellSeconds, GameObject by)
     {
@@ -302,7 +275,7 @@ public sealed class AttackLash : AttackHazard
             dashSprites[i] = AttackHazardArt.LashDash(s.world, i, bold);
         }
         ResolveRims(s.world);
-        PlaceLaneMask();
+        PlaceLaneClip();
         BeginTell(tellSeconds, by, s.world);
     }
 
@@ -559,4 +532,44 @@ public sealed class AttackLash : AttackHazard
     }
 
     protected override void ReturnToPool() { var p = AttackPools.Find<AttackLash>("lashes"); if (p != null) p.Release(this); }
+}
+
+// The lash's lane clip: one material (Pause/LashLaneClip, Sprites/Default cut to a world rect) shared by every whip's pieces and
+// their tells' dots, and the one rect it cuts to (a shader global, laid by AttackLash once per take). Material is null where the
+// shader is missing or unsupported; those renderers keep the default sprite material and draw uncut.
+public static class LashLaneClip
+{
+    public const string ShaderName = "LashLaneClip";
+    static readonly int RectId = Shader.PropertyToID("_PauseLaneClip");
+    static Material material, plain;
+    static bool missing;
+
+    public static Material Material
+    {
+        get
+        {
+            if (material != null || missing) return material;
+            var sh = Resources.Load<Shader>(ShaderName);
+            if (sh == null || !sh.isSupported) { missing = true; return null; }
+            material = new Material(sh) { name = "LashLaneClip", hideFlags = HideFlags.DontSave };
+            return material;
+        }
+    }
+
+    public static Rect Rect { get; private set; }
+
+    public static void Set(Rect r)
+    {
+        Rect = r;
+        Shader.SetGlobalVector(RectId, new Vector4(r.xMin, r.yMin, r.xMax, r.yMax));
+    }
+
+    // The default sprite material (remembered from the first renderer that still has it), for a renderer drawn uncut.
+    public static Material Plain(SpriteRenderer sr)
+    {
+        if (plain == null && sr != null && sr.sharedMaterial != null && sr.sharedMaterial != material) plain = sr.sharedMaterial;
+        return plain;
+    }
+
+    public static bool Cuts(SpriteRenderer sr) => sr != null && material != null && sr.sharedMaterial == material;
 }

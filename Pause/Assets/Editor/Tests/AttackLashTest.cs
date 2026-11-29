@@ -719,7 +719,7 @@ public static class AttackLashTest
     // Every whip the game throws (the vine, the tentacle, the Thornlash's reaches, the bosses' lashes, the widest / narrowest /
     // fixed-reach specs), from roots across the lane and hard by both rails, at pilots all round, a quarter of them dragged
     // toward a rail by their shooter: on every frame of the tell, the sweep and the draw-back, every piece shown is cut by the
-    // whip's lane mask, and what shows stays inside the rails' drawn inner edge and the view.
+    // whip's lane clip (LashLaneClip), and what shows stays inside the rails' drawn inner edge and the view.
     static void LaneMask()
     {
         Fresh();
@@ -746,10 +746,8 @@ public static class AttackLashTest
                         var l = AttackLash.Arm(spec, root, target, .75f, null);
                         if (l == null) { skipped++; continue; }
                         whips++;
-                        var m = l.LaneMask;
-                        Bounds mb = m != null ? m.bounds : default;
-                        if (m == null || !m.enabled || !m.isCustomRangeActive || m.backSortingOrder >= AttackPreview.SortingOrder || m.frontSortingOrder < AttackLash.SortRoot ||
-                            mb.max.x > edge + Eps || mb.min.x < -edge - Eps || mb.min.y < yLo - Eps || mb.max.y > yHi + Eps || mb.size.x < 2f * edge - .01f)
+                        Rect mb = LashLaneClip.Rect;
+                        if (!l.LaneClipped || mb.xMax > edge + Eps || mb.xMin < -edge - Eps || mb.yMin < yLo - Eps || mb.yMax > yHi + Eps || mb.width < 2f * edge - .01f)
                             badMask++;
                         GameObject mover = null;
                         float drift = 0f;
@@ -779,7 +777,7 @@ public static class AttackLashTest
                         if (l.State != AttackHazard.Phase.Off) l.Cancel();
                         if (mover != null) Object.DestroyImmediate(mover);
                     }
-        Check(whips + " whips (" + specs.Count + " specs, roots across the lane and by both rails, pilots all round; " + skipped + " skipped), " + frames + " frames of tell, sweep and draw-back: each has its lane mask, rail to rail and the height of the view (" +
+        Check(whips + " whips (" + specs.Count + " specs, roots across the lane and by both rails, pilots all round; " + skipped + " skipped), " + frames + " frames of tell, sweep and draw-back: each has its lane clip, rail to rail and the height of the view (" +
               badMask + " wrong), and every piece shown is cut by it (" + bare + " uncut)", whips > 1000 && skipped == 0 && badMask == 0 && bare == 0);
         Check("... so nothing shows past the rails' drawn inner edge " + edge.ToString("F3") + " (widest shown " + worstX.ToString("F3") + " at " + worstWhere + "; " + overX + " frames over) though " + past +
               " of the whips' chains ran on behind a rail", overX == 0 && past > whips / 4 && worstX > edge - .05f);

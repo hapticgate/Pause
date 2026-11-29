@@ -86,7 +86,7 @@ public abstract class AttackHazard : MonoBehaviour, IHostileZone, IAttackStep, I
     protected abstract void ReturnToPool();             // give this item back to its AttackPool
     protected virtual string Label => "attack";         // FriendlyFire "by" name
     protected virtual Color PreviewTint => HostileShotPalette.Body(EnemyBehaviours.SpaceShot, world);
-    // The preview's dots show only inside the hazard's own SpriteMask (AttackLash: the lane between the rails).
+    // The preview's dots draw cut to LashLaneClip's rect (AttackLash: the lane between the rails).
     protected virtual bool PreviewMasked => false;
 
     // ---- IHostileZone ----
