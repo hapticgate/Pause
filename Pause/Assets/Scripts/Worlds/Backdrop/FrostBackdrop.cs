@@ -817,6 +817,13 @@ public partial class FrostDirector : PlanetDirector
         float x = 0f; double gy = 0.0;
         // a dock keeps its margin clear of the living props (FrostPropsTuning.SiteKeepOut): a spot inside one is searched again
         bool placed = false;
+        // a designed site's box and discs keep the dock's margin too: the search itself steps round them (FrostSites
+        // DockPad), else its deterministic scan returns the same spot beside the decal every attempt and SiteHitsProp turns
+        // it down four times
+        decalPadX = size * FrostPropsTuning.SiteKeepOut * 1.01f;
+        decalPadY = decalPadX * .8f;
+        try
+        {
         for (int attempt = 0; attempt < 4 && !placed; attempt++)
         {
             rule = DockGrade.Strict ? FrostTuning.SiteRule(set.Variant, false) : FrostTuning.DockRule(kind, set.Variant);
@@ -838,6 +845,8 @@ public partial class FrostDirector : PlanetDirector
                 return false;
             placed = !SiteHitsProp(x, gy, size, rule.core);
         }
+        }
+        finally { decalPadX = decalPadY = 0f; }
         if (!placed) return false;
         var p = Put(sites, siteRules, closed, rule, size, x, gy, false);     // doors face the viewer: never mirrored
         if (p == null) return false;

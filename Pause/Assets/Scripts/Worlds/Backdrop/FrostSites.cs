@@ -152,6 +152,7 @@ public partial class FrostDirector
         var file = FrostSites.Off ? null : FrostSites.Load(set.Variant);
         siteDefs = file != null ? file.sites : null;
         if (!HasSites) return;
+        if (planner != null) planner.KeepOut = DockPad;
         string folder = FrostSites.FolderOf(set.Variant);
         int n = siteDefs.Length, most = 0, discs = 0;
         decalTex = new Texture2D[n];
@@ -237,6 +238,11 @@ public partial class FrostDirector
         r = def.discs[j].r * t;
         return true;
     }
+
+    // The planner's keep-out while a dock is searched for (FrostBackdrop.SpawnSite sets the pads, its SiteKeepOut margin
+    // past the dock's own footprint): a spot whose margin would touch the drawn decal is never offered.
+    float decalPadX, decalPadY;
+    bool DockPad(float x, double gy, float rx, float ry) { return decalPadX > 0f && DecalHit(x, gy, rx + decalPadX, ry + decalPadY); }
 
     // Does a box (centre, half-sizes) touch the drawn decal's box or one of its discs?
     bool DecalHit(float x, double gy, float hx, float hy)
