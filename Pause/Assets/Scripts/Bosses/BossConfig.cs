@@ -310,11 +310,15 @@ public static class BossConfig
         return Mathf.Min(f.At(FightCeilingShare), RestYFor(f) - ShipBelowBossFor(f, boss));
     }
 
-    // Scales one shot to this view (see ShotScale). gravity > 0: a lob.
-    public static void FitShot(ref Vector2 v, ref float gravity, ref float fall)
+    // Scales one shot to this view (see ShotScale). gravity > 0: a lob. fallOnly: a straight shot that keeps its speed across the lane
+    // and only falls faster, as a lob does -- a radial fan's ricochet (the Bloom Queen's spore bloom): its spores fly out nearly sideways
+    // and bounce once, so its time to the ship's row is decided by the lane's width (the same on every phone) as much as by the fall;
+    // scaled as a whole they crossed the lane 1.2 - 1.6x faster on tall phones and died on the far rail before the ship's row.
+    public static void FitShot(ref Vector2 v, ref float gravity, ref float fall, bool fallOnly = false)
     {
         float k = ShotScale;
         if (gravity > 0f) { v.y *= k; gravity *= k; fall *= k; }
+        else if (fallOnly) v.y *= k;
         else v *= k;
     }
 
