@@ -127,7 +127,8 @@ public static class CodexBackdropTest
         Check("WorldBackdrop.Show marks the shown backdrop (Space: the run's sky; planets: the picked variant)",
               src.Contains("CodexBackdrops.SeenInPlay(next.Spec.world, next.Spec.world == \"Space\" ? SpaceSkySelection.Variant : next.Variant)"));
         string menu = System.IO.File.ReadAllText("Assets/Scripts/Worlds/Backdrop/MenuBackdrop.cs");
-        Check("the menu backdrop records nothing", !menu.Contains("CodexBackdrops") && !menu.Contains("SeeBackdrop"));
+        // (it reads the unlocks to pick only unlocked skies, CodexBackdrops.Find / IsUnlocked; it never marks one seen)
+        Check("the menu backdrop records nothing", !menu.Contains("SeenInPlay") && !menu.Contains("SeeBackdrop") && !menu.Contains("Codex.Discover"));
 
         // a cloud restore / reset reaches it through the same key
         PlayerPrefs.SetString(Codex.PrefsKey, "");
