@@ -459,6 +459,7 @@ public partial class ShipAttackRunner
         var shattered = e;
         ReleaseFrozen(e, false);
         ShatterCount++;
+        UltimateAudio.Hit(ship, "shatter");
         if (run != null && run.active) CrackThrough(shattered, at, IceLinkReach + splash);
         AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, at, Vector3.one * Mathf.Max(.8f, radius * 2.6f), 0f,
             ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71);
@@ -673,6 +674,7 @@ public partial class ShipAttackRunner
                     s.sprite = null;
                     if (s.turret == null || !s.turret.Alive) s.turret = new SentryTurret();
                     s.turret.Show(s.to, SentryTurretSize);   // pops in, then turns toward what it shoots
+                    UltimateAudio.Hit(ship, "deploy");
                     break;
                 case 2:
                     s.turret.Unfold(s.t / DeploySeconds);
@@ -698,6 +700,7 @@ public partial class ShipAttackRunner
                     }
                     if (s.t < s.life) break;
                     s.stage = 4;
+                    UltimateAudio.Hit(ship, "fold");
                     s.t = 0f;
                     s.aim = null;
                     if (s.line != null) s.line.Hide();
@@ -773,6 +776,7 @@ public partial class ShipAttackRunner
         if (s.hp > 0) return;
         // shot down: a small burst (the bolt's own impact, faint) and a quick fold-away
         SentriesShotDown++;
+        UltimateAudio.Hit(ship, "fold");
         s.downed = true;
         s.stage = 4;
         s.t = 0f;
@@ -857,6 +861,7 @@ public partial class ShipAttackRunner
         Vector3 to = t.transform.position;
         b.on = true;
         b.run = s.run;
+        UltimateAudio.Hit(ship, "shot");
         b.target = t.gameObject;
         b.clear = t;
         b.from = muzzle;
@@ -1205,7 +1210,7 @@ public partial class ShipAttackRunner
         ReleaseLinks(w);
         w.stage = 3;
         w.t = 0f;
-        if (!w.mini) w.maxRadius = FarthestCorner(w.center);
+        if (!w.mini) { w.maxRadius = FarthestCorner(w.center); UltimateAudio.Hit(ship, "detonate"); }
         float scale = w.maxRadius / ShockArtRadius;
         // Paragon signature: a bigger core flash and mushroom from the mild level (ShipSignaturesG3)
         float blast = w.mini || w.run == null ? 1f : ShipSignaturesG3.NukeBlastScale(w.run.loadout.weaponLevel);

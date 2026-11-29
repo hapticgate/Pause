@@ -162,6 +162,7 @@ public static class FirstUseWarm
         ShipFxArt.QueueWarm(ship);
         ShipRotors.QueueWarm(ship);
         UltimateGun.QueueWarm(ship);
+        UltimateAudio.QueueWarm(ship);
     }
 
     // A world begins (ArtWarm.Begin): the death panel's frame for it.

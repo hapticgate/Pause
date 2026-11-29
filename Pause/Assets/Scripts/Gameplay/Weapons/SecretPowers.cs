@@ -358,7 +358,7 @@ public class SecretPowerController : MonoBehaviour
                 {
                     // the rail goes off right now, on top of the usual countdown
                     var runner = GetComponent<ShipAttackRunner>();
-                    if (runner != null && runner.Fire()) UltimateShotSound.Play(ship);
+                    if (runner != null) runner.Fire();   // its sound: UltimateAudio.Begin
                     PowerStrip(ShipFxArt.PowerStripName(SecretPower.CapacitorDump), 8, false, 1.2f, 0f, transform, 73, StripAlpha);
                 }
                 break;

@@ -167,7 +167,10 @@ public class ShipPowerController : MonoBehaviour
         // (a boss's entrance holds the charge too: nothing fires into its slow motion)
         bool transit = TransitionFrozen || BossEncounter.ScriptedEntrance;
 
+        float before = timer;
         if (running && timer > 0f && !transit) timer -= dt;
+        // the gun starts sliding out: a ship with a charge cue (the Ion Lancer's whine) starts it now
+        if (before > extendLeadSeconds && timer <= extendLeadSeconds && timer > 0f) UltimateAudio.Charge(shipIndex);
 
         float extendTarget = !transit && timer <= extendLeadSeconds
             ? 1f - Mathf.Clamp01(timer / Mathf.Max(0.01f, extendLeadSeconds))
@@ -238,7 +241,6 @@ public class ShipPowerController : MonoBehaviour
         if (!runner.FireFree()) return;
         pendingFree--;
         FreeShotsFired++;
-        UltimateShotSound.Play(shipIndex);
         if (indicator != null) indicator.FlashFree();
         var hud = ScoreHud.Current;
         if (hud != null) hud.ShowWord(FreeShotLabel, transform.position + Vector3.up * 1.1f, AkiraPalette.RedHi);
@@ -328,7 +330,7 @@ public class ShipPowerController : MonoBehaviour
         UltimatesFired++;
         if (gun != null) gun.Fire();
         if (indicator != null) indicator.Release();
-        UltimateShotSound.Play(shipIndex);
+        // (its sound plays as the attack starts: UltimateAudio.Begin from ShipAttackRunner.StartRun)
         if (runner == null) runner = ShipAttackRunner.Attach(gameObject, shipIndex);
         if (!loadout.IsTopTier)
         {

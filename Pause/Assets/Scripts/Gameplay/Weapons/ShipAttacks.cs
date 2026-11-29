@@ -204,6 +204,7 @@ public partial class ShipAttackRunner : MonoBehaviour
                     Vector3.zero, 72).Owned(run);
                 break;
         }
+        UltimateAudio.Begin(run);   // its sound: the Start cues and its loop (or the old sting when the clips are missing)
         // first volley of the timed attacks goes out on this frame
         Step(run, 0f);
     }
@@ -417,6 +418,7 @@ public partial class ShipAttackRunner : MonoBehaviour
             if (t == null || run.hops >= l.maxHits) { run.active = false; break; }
             Vector3 to = t.transform.position;
             VoltArcs.Begin(run.hops == 0 ? Nose : run.point, to);   // ship -> first target, then target -> next target
+            UltimateAudio.Hit(ship, "chain_hop");
             AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, to, Vector3.one * .5f, 0f,
                 ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71);
             var tgo = t.gameObject;   // read before the hit: a kill can destroy the object on the spot (edit-mode tests)
@@ -537,6 +539,7 @@ public partial class ShipAttackRunner : MonoBehaviour
     void DiscBounce(AttackRun run, Vector3 at)
     {
         run.hops++;
+        UltimateAudio.Hit(ship, "bounce");
         // the spark per bounce is bigger from the Turtle's mild signature level (ShipSignaturesG3)
         AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, at, Vector3.one * ShipSignaturesG3.DiscSparkScale(run.loadout.weaponLevel), 0f,
             ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 73);
@@ -1239,6 +1242,7 @@ public class AttackProjectile : MonoBehaviour
         if (tele != null && tele.Active)
             tele.Flash(FxLinks.JavelinFlashSeconds, Color.Lerp(FxLinks.ShipColor(sh, 1f), Color.white, .6f), FxLinks.JavelinFlashWidth);
         if (by == null || r == null) return;
+        UltimateAudio.Hit(sh, "strike");   // the javelin strikes down its lane
         // a small spark where the rocket opens into its javelin
         AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, sh, at, Vector3.one * .4f, 0f,
             ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71).Strip("attack_shot", ShipFxArt.LoopFrames);
@@ -1273,8 +1277,11 @@ public class AttackProjectile : MonoBehaviour
         target = null;
         lastSpecial = null;
         if (hit)
+        {
             AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, transform.position, Vector3.one * .5f, 0f,
                 ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71);
+            if (kind == Kind.Straight) UltimateAudio.Hit(ship, "impact");   // a comet streak's first hit
+        }
         gameObject.SetActive(false);
     }
 }

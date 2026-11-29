@@ -319,6 +319,7 @@ public static class AllTests
         ("ShipReachTest", ShipReachTest.Execute),
         ("PowersReworkTest", PowersReworkTest.Execute),
         ("ShipAttacksTest", ShipAttacksTest.Execute),
+        ("UltimateAudioTest", UltimateAudioTest.Execute),
         ("ShipAttacksV3CheapTest", ShipAttacksV3CheapTest.Execute),
         ("ShipAttackSparkTest", ShipAttackSparkTest.Execute),
         ("FxLinksBTest", FxLinksBTest.Execute),

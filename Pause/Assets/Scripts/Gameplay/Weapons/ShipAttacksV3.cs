@@ -339,6 +339,7 @@ public partial class ShipAttackRunner
             Vector3 at = t.transform.position;
             lines.Snap(eyePos, at, EyeSnapSeconds);
             Burst(run, at, blast * 2f, "mark");   // the mark burst, sized to the blast so its reach reads
+            UltimateAudio.Hit(ship, "mark_pop");
             ShipTargets.Collect(targets);
             for (int k = 0; k < targets.Count; k++)
             {
@@ -545,6 +546,7 @@ public partial class ShipAttackRunner
                 if (!SegmentHits(prev, now, t.transform.position, StarRadius + t.Radius * .7f, out along)) continue;
                 list.Add(t.gameObject);
                 Burst(run, t.transform.position, .6f);
+                UltimateAudio.Hit(ship, "hit");
                 if (ShipAttackHits.Hit(t.gameObject, ship, .5f, ref run.budget, HitKind.Ultimate)) kills++;
             }
         }
@@ -589,7 +591,7 @@ public partial class ShipAttackRunner
                 float k = Mathf.Clamp01(v.at[i] / MineFlight);
                 float e = 1f - (1f - k) * (1f - k);
                 v.pos[i] = Vector3.Lerp(v.from[i], v.to[i], e);
-                if (k >= 1f) v.phase[i] = 2;
+                if (k >= 1f) { v.phase[i] = 2; UltimateAudio.Hit(ship, "arm"); }
             }
             if (drawn) s.transform.position = v.pos[i];
 
@@ -616,6 +618,7 @@ public partial class ShipAttackRunner
             Vector3 at = v.pos[i];
             Fizzle(v, i);
             Burst(run, at, 1.8f * blastR / MineBlast);   // the burst drawing follows the blast radius
+            UltimateAudio.Hit(ship, "detonate");
             {
                 // the blast runs along the wires and sets off the armed mines on them, a beat apart (each still blows
                 // for its own share); the wire burns as it goes
@@ -765,6 +768,7 @@ public partial class ShipAttackRunner
         if (next >= 0 && ShipSignatures2.MinesChainAt(run.loadout.weaponLevel)) lines.Burn(at, v.pos[next], gap);
         Fizzle(v, i);
         Burst(run, at, 1f);
+        UltimateAudio.Hit(ship, "detonate");
         ShipAttackHits.Hit(host.gameObject, ship, LimpetWeight(run.loadout.shots), ref run.budget, HitKind.Ultimate);
         // ordinary bodies caught in the blast die as ever (the boss or elite itself took its one hit above)
         float blastR = ShipSignatures2.MineBlastAt(run.loadout.weaponLevel);
@@ -972,6 +976,7 @@ public partial class ShipAttackRunner
                     bool boss = Special(t.gameObject);
                     Vector3 impact = t.transform.position;
                     Burst(run, impact, .9f);
+                    UltimateAudio.Hit(ship, "hurl_impact");
                     ShipAttackHits.Hit(t.gameObject, ship, 1f, ref run.budget, HitKind.Ultimate);
                     if (!boss) HurlBlast(v, impact);
                     if (boss || --v.n[g] <= 0) done = true;
@@ -1163,6 +1168,7 @@ public partial class ShipAttackRunner
             if (ShipSignaturesG3.DoveTwins(l.weaponLevel) && v.rCount < AttackV3.ReturnMax)
                 AddReturn(run, v, p, (Vector2)(Quaternion.Euler(0f, 0f, ((i & 1) == 0 ? 1f : -1f) * ShipSignaturesG3.DoveTwinSpread) * (Vector3)vel));
             s.ShotPop(p);
+            UltimateAudio.Hit(ship, "deflect");   // the gust catches it and turns it back
         }
     }
 

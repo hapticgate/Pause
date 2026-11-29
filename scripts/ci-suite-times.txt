@@ -251,6 +251,7 @@ TransitionChargeTest 6.3
 UiScaleTest 0.0
 UnusedAssetGuardTest 2.0
 UpgradeHeartsSizeTest 0.8
+UltimateAudioTest 30.0
 VerdantAttackArtTest 39.6
 VerdantBackdropTest 17.7
 VerdantEliteTest 2.8
