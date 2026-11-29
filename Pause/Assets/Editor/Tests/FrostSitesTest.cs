@@ -40,16 +40,22 @@ public static class FrostSitesTest
     // Preview (unity-tests.yml preview=FrostSitesTest.Probe): the v1 / v4 captures with each decal's box written out as PNGs
     // (with, without, |diff| x 8, ring map: bad ring pixels red, good ring pixels green) to $SHOWCASE_DIR.
     static string dumpDir;
+    static int probeMode;
     public static void Probe()
     {
         dumpDir = System.Environment.GetEnvironmentVariable("SHOWCASE_DIR");
         if (string.IsNullOrEmpty(dumpDir)) dumpDir = "Builds/Showcase";
         Directory.CreateDirectory(dumpDir);
         fails = 0;
-        try { using (new TestHarness.Sandbox()) { Capture(1); Capture(4); } }
+        try
+        {
+            using (new TestHarness.Sandbox())
+                for (probeMode = 0; probeMode < 3; probeMode++) { Debug.Log("[FST] probe mode " + probeMode + " (0 as is, 1 decal Repeat, 2 both linear)"); Capture(1); }
+        }
         finally
         {
             dumpDir = null;
+            probeMode = 0;
             Time.timeScale = 1f;
             FrostBackdropSelection.Reset();
             if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
@@ -130,9 +136,9 @@ public static class FrostSitesTest
 
     static FrostDirector Director(WorldBackdrop wb) { return wb != null && wb.Current != null ? wb.Current.Director as FrostDirector : null; }
 
-    static Texture2D Png(string path, FilterMode filter = FilterMode.Point, TextureWrapMode wrap = TextureWrapMode.Clamp)
+    static Texture2D Png(string path, FilterMode filter = FilterMode.Point, TextureWrapMode wrap = TextureWrapMode.Clamp, bool linear = false)
     {
-        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, linear);
         t.LoadImage(File.ReadAllBytes(path));
         t.filterMode = filter;
         t.wrapMode = wrap;
@@ -558,7 +564,7 @@ public static class FrostSitesTest
         // the mid tile drawn from its PNG (same sampling and wrap as imported), so the ring compares against the exact ground
         var tile = set.Tiles.Find(t => t.layer.name == "mid");
         var made = new List<Object>();
-        var midTex = Png(ArtDir + "v" + v + "/mid.png");
+        var midTex = Png(ArtDir + "v" + v + "/mid.png", FilterMode.Point, TextureWrapMode.Clamp, probeMode == 2);
         made.Add(midTex);
         Sprite midExact = null;
         for (int i = 0; i < tile.RendererCount; i++)
@@ -587,7 +593,7 @@ public static class FrostSitesTest
             set.Tick(Dt, 0f);
             LampsDark(v, d, def);
             Quiet(set, midOrder);
-            var decalTex = Png(dir + "decal_" + def.name + ".png", p.sr.sprite.texture.filterMode, p.sr.sprite.texture.wrapMode);
+            var decalTex = Png(dir + "decal_" + def.name + ".png", p.sr.sprite.texture.filterMode, probeMode == 1 ? TextureWrapMode.Repeat : p.sr.sprite.texture.wrapMode, probeMode == 2);
             made.Add(decalTex);
             var exact = Like(p.sr.sprite, decalTex);
             made.Add(exact);
@@ -616,16 +622,13 @@ public static class FrostSitesTest
                     if (!inBox) { if (Diff(withDecal[i], without[i]) > 1f / 255f + 1e-4f) outBad++; continue; }
                     float wx = cc.x - hw + (x + .5f) / W * 2f * hw, wy = cc.y - hh + (y + .5f) / H * 2f * hh;
                     int ti = Mathf.FloorToInt((wx - b.min.x) / texelPx), tj = Mathf.FloorToInt((b.max.y - wy) / texelPx);
-                    if (ti < 2 || tj < 2 || ti >= def.w - 2 || tj >= def.h - 2) continue;
-                    // a ring pixel: its texel and every texel within 2 of it are opaque identical ground or clear, the texel
-                    // itself opaque. (The bilinear tap reaches 1 texel; the 2nd is margin for the rasterizer's sample point
-                    // against this analytic pixel -> texel map, 1.18 px a texel: with 1 the ring's inner edge caught the
-                    // repainted art in a few pixels, 1-10 % of the ring, while the decal sat exactly on its copy (align 0, 0)
-                    // and the Data check matches all 3 ring texels to the tile exactly.)
+                    if (ti < 1 || tj < 1 || ti >= def.w - 1 || tj >= def.h - 1) continue;
+                    // a ring pixel: its texel and every neighbour the bilinear tap can reach are opaque identical ground or clear,
+                    // the texel itself opaque
                     if (dpx[(def.h - 1 - tj) * def.w + ti].a == 0) continue;
                     bool ground = true;
-                    for (int bj = -2; bj <= 2 && ground; bj++)
-                        for (int bi = -2; bi <= 2 && ground; bi++)
+                    for (int bj = -1; bj <= 1 && ground; bj++)
+                        for (int bi = -1; bi <= 1 && ground; bi++)
                         {
                             int a = (def.h - 1 - (tj + bj)) * def.w + ti + bi;
                             ground = dpx[a].a == 0 || NearClear(dpx, def.w, def.h, ti + bi, tj + bj, 3);
@@ -637,7 +640,7 @@ public static class FrostSitesTest
                     if (df > Tol) ringBad++;
                     if (ringMap != null) { ringMap[i] = true; badMap[i] = df > Tol; }
                 }
-            if (ringMap != null) Dump("v" + v + "_" + def.name, r, withDecal, without, ringMap, badMap);
+            if (ringMap != null) Dump("m" + probeMode + "_v" + v + "_" + def.name, r, withDecal, without, ringMap, badMap);
             if (ring > 100 && ringBad == 0) ringOk++;
             else
             {
