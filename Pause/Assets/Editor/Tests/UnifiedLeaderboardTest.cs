@@ -366,7 +366,7 @@ public static class UnifiedLeaderboardTest
             pend.Save(LeaderboardService.PendingKey);
         };
 
-        // The shipped constant is board generation 3 (game Season 2, SeasonConfig: new Top Score and Power-Ups boards):
+        // The shipped constant is board generation 3 (game Season 2, SeasonConfig: same store boards as Season 1, fresh device records):
         // a device not yet in Season 2 is wiped once.
         Check("season: the shipped constant is game Season 2's board generation and Season follows it",
               LeaderboardBoards.CurrentSeason == SeasonConfig.LeaderboardGeneration && SeasonConfig.LeaderboardGeneration == 3

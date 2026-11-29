@@ -726,14 +726,17 @@ public static class Season2MigrationTest
             service.Flush();
             string top = ios ? SeasonConfig.GameCenterBoardIds.TopScore : SeasonConfig.PlayGamesBoardIds.TopScore;
             string boosted = ios ? SeasonConfig.GameCenterBoardIds.BoostedRuns : SeasonConfig.PlayGamesBoardIds.BoostedRuns;
-            var s1 = new[] { SeasonConfig.Season1BoardIds.PlayTopScore, SeasonConfig.Season1BoardIds.PlayBoostedRuns,
-                             SeasonConfig.Season1BoardIds.GameCenterTopScore, SeasonConfig.Season1BoardIds.GameCenterBoostedRuns };
-            Check((ios ? "Game Center" : "Play Games") + ": the run goes to the Season 2 Top Score board",
+            string s1Top = ios ? SeasonConfig.Season1BoardIds.GameCenterTopScore : SeasonConfig.Season1BoardIds.PlayTopScore;
+            string s1Boosted = ios ? SeasonConfig.Season1BoardIds.GameCenterBoostedRuns : SeasonConfig.Season1BoardIds.PlayBoostedRuns;
+            Check((ios ? "Game Center" : "Play Games") + ": Season 2 reuses the Season 1 store boards (no new boards)",
+                  top == s1Top && boosted == s1Boosted);
+            Check((ios ? "Game Center" : "Play Games") + ": the run goes to the Top Score board",
                   fake.Submissions.Any(x => x.board == top && x.score == 4321));
-            Check((ios ? "Game Center" : "Play Games") + ": the boosted run goes to the Season 2 Power-Ups board",
+            Check((ios ? "Game Center" : "Play Games") + ": the boosted run goes to the Power-Ups board",
                   fake.Submissions.Any(x => x.board == boosted && x.score == 999));
-            Check((ios ? "Game Center" : "Play Games") + ": nothing is sent to a Season 1 board",
-                  fake.Submissions.Count > 0 && !fake.Submissions.Any(x => s1.Contains(x.board)));
+            Check((ios ? "Game Center" : "Play Games") + ": each run is sent once, only to those two boards",
+                  fake.Submissions.Count(x => x.board == top) == 1 && fake.Submissions.Count(x => x.board == boosted) == 1
+                  && fake.Submissions.All(x => x.board == top || x.board == boosted));
         }
         Check("shared board: Season 2 writes to its own collections, Season 1's stay listed for delete",
               SharedBoardLimits.Collection(SharedTable.Main) == "s2_main" && SharedBoardLimits.Collection(SharedTable.Power) == "s2_power"
@@ -775,6 +778,8 @@ public static class Season2MigrationTest
         var ios = SeasonConfig.ReleaseProblems(true, SeasonConfig.Season2VersionCode);
         Check("release gate (iOS): blocked until the Game Center boards are confirmed created",
               ios.Count == (SeasonConfig.GameCenterBoardsCreated ? 0 : 1));
+        Check("release gate: passes on both platforms (Season 2 reuses the live Season 1 boards)",
+              android.Count == 0 && ios.Count == 0 && SeasonConfig.GameCenterBoardsCreated);
         Check("Season 2 is the release after 10034 (the release step confirms it)", SeasonConfig.Season2VersionCode == 10035);
     }
 }

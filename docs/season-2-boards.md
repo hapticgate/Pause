@@ -3,57 +3,37 @@
 Code: `Pause/Assets/Scripts/Core/SeasonConfig.cs` (the one config spot), `Core/Season2Migration.cs` (the migration),
 `UI/Season2Popup.cs` (the message), test `Editor/Tests/Season2MigrationTest.cs`.
 
-**A release is blocked until steps 1 to 3 are done.** `BuildScript.BuildAndroidRelease` refuses to build while a
-`SeasonConfig.PlayGamesBoardIds` id is still a `PLACEHOLDER_...`, and `BuildIOSRelease` refuses while
-`SeasonConfig.GameCenterBoardsCreated` is `false`. Both refuse a version code below `SeasonConfig.Season2VersionCode`.
-Until the ids are filled, a dev build on Android submits to the placeholder ids: Play Games refuses them, so the
-scores stay queued on the device and go out once a build with the real ids is installed.
+**Season 2 reuses the Season 1 store boards (the owner's choice: "use same score board just replace").** No new
+leaderboards are created in Play Console or App Store Connect. Season 2 posts to the same boards Season 1 used:
+
+| Board | Play Games | Game Center |
+|---|---|---|
+| Top Score | `CgkIopqxqbAPEAIQRA` | `me.hapticgate.pause.top_score` |
+| Power-Ups | `CgkIopqxqbAPEAIQQg` | `me.hapticgate.pause.boosted_runs` |
+
+`SeasonConfig.PlayGamesBoardIds` / `GameCenterBoardIds` point at `SeasonConfig.Season1BoardIds`, and
+`GameCenterBoardsCreated` is `true`. The release gate in `BuildScript` (`SeasonConfig.ReleaseProblems`) still runs. It
+now flags only a version code below `SeasonConfig.Season2VersionCode`.
+
+What that means:
+* The **in-game scoreboard is still reset**. The shared (Firestore) board moves to the new `s2_main` / `s2_power`
+  collections (step 3), and the device's own score records (local bests, queues, submitted marks) are wiped once
+  (`Season2Migration.WipeLocalScores`, board generation 3).
+* The **store boards are not reset**. They keep each player's best score (best-score boards), so the native Play
+  Games / Game Center screen still shows Season 1 scores, and a Season 2 run shows there only once it beats that
+  player's Season 1 best. Older builds still write to the same boards.
+* Nothing from Season 1 is sent again. The wipe empties the queue and the submitted marks before anything is sent,
+  and the boards already hold those scores anyway.
 
 ## What you need to do
 
-### 1. Play Console: two new leaderboards (Android)
+### 1. Play Console (Android): nothing
 
-Play Console > Pause > Grow users > Play Games Services > Setup and management > Leaderboards > **Add leaderboard**,
-twice. Copy each setting from the Season 1 board it replaces (open the old one next to it):
+Keep the Top Score and Power-Ups boards as they are. Do not rename them to "(Season 1)".
 
-| New board | Copy from (Season 1) | Name | Score format | Ordering | Limits |
-|---|---|---|---|---|---|
-| Season 2 Top Score | `CgkIopqxqbAPEAIQRA` "Top Score" | `Top Score` | Numeric, 0 decimals | Larger is better | lower limit 1 |
-| Season 2 Power-Ups | `CgkIopqxqbAPEAIQQg` "Power-Ups" | `Power-Ups` | Numeric, 0 decimals | Larger is better | lower limit 1 |
+### 2. App Store Connect (iOS): nothing
 
-Same icon as the old board. Do not reuse or delete the old boards. Rename them to `Top Score (Season 1)` and
-`Power-Ups (Season 1)`; older builds still write to them, and the Play Games "all leaderboards" screen keeps showing
-them as history.
-
-Then **Get resources** (top of the Leaderboards page). Copy the two new ids (they start with `CgkI`) into
-`SeasonConfig.cs`:
-
-```csharp
-public static class PlayGamesBoardIds
-{
-    public const string TopScore = "CgkI...";      // Season 2 Top Score
-    public const string BoostedRuns = "CgkI...";   // Season 2 Power-Ups
-}
-```
-
-Then **Review and publish** the Play Games Services changes. Leaderboards stay drafts until they are published, and
-only testers see drafts.
-
-### 2. App Store Connect: two new leaderboards (iOS)
-
-App Store Connect > Apps > Pause > Services (Features on older layouts) > Game Center > Leaderboards > **+** >
-**Classic leaderboard**, twice. Type these **Leaderboard IDs exactly** (the game already uses them):
-
-| Reference name | Leaderboard ID | Score format | Submission type | Sort | Range |
-|---|---|---|---|---|---|
-| `Top Score (Season 2)` | `me.hapticgate.pause.s2_top_score` | Integer | Best score | High to Low | 1 to 9,999,999,999 |
-| `Power-Ups (Season 2)` | `me.hapticgate.pause.s2_boosted_runs` | Integer | Best score | High to Low | 1 to 9,999,999,999 |
-
-Copy the localization (display name `Top Score` / `Power-Ups`, formatting, image) from the Season 1 boards
-`me.hapticgate.pause.top_score` and `me.hapticgate.pause.boosted_runs`. Add both new boards to the app version you
-submit (Game Center section of the version page). Leave the Season 1 boards as they are.
-
-Then set `public static readonly bool GameCenterBoardsCreated = true;` in `SeasonConfig.cs`.
+Keep `me.hapticgate.pause.top_score` and `me.hapticgate.pause.boosted_runs` as they are. They are already on the app.
 
 ### 3. Firebase: deploy the rules and indexes (shared board)
 
@@ -78,7 +58,8 @@ fails until then. If the website reads the top scores, point it at `s2_main` (ke
 * iOS: `CFBundleVersion` defaults to the Android version code (`BuildScript.IosReleaseBuildNumber`), so it is
   at or above the threshold too.
 * Check after install on a test device with an old save: the Season 2 message shows on the home screen with the
-  refunded amount, the ships and colours are stock, the dock balance went up, the leaderboard is empty.
+  refunded amount, the ships and colours are stock, the dock balance went up, the in-game (shared) leaderboard is
+  empty. The native store screen still shows Season 1 scores: the store boards are reused.
 * A developer build has **SIMULATE SEASON 2** in Options (developer mode on). It runs the migration on a fake Season 1
   save, never on the real progress, logs `[Season2] SIMULATED ...` and shows the message.
 
@@ -107,7 +88,7 @@ Reset (bought with star dust): every dust ship (the starter stays), every colour
 cost 50,000 dust each), and with them the weapon level, skin hearts and drone slots they unlock. The flown ship goes
 back to the starter (an owned Paragon stays flown if it was) and every hull to its stock colour. Boosters (Dust x2,
 Hazard Clear, Homing Atoms, Atom Rush) go to 0 held. Scores: best score, best speed, the route bests, the native and
-shared queues, submitted marks and caches. Season 2 also submits to new board ids.
+shared queues, submitted marks and caches. The store boards themselves are the same as Season 1's (see the top).
 
 Reset (a fresh start): the codex's discovery records, that is every enemy, elite, boss, hazard, pickup and atom
 discovered, every song heard and backdrop seen, their NEW marks and tab dots, the killed-by / hurt-by tallies, the
@@ -174,4 +155,5 @@ The dev console logs it as
 * The last-stand replay is a file on the device, so a Season 1 replay on a device that never runs the Season 2 build
   is not touched.
 * Prices are today's tables. Ships 03-15 were rescaled once, so a very early buyer's refund follows the new price.
-* The native "all leaderboards" screen keeps listing the Season 1 boards. That is the Season 1 history.
+* The store boards are shared with Season 1, so they have no separate Season 1 history and no Season 2 reset: a
+  player's store row stays at their Season 1 best until a Season 2 run beats it.

@@ -142,21 +142,22 @@ public static class LeaderboardTest
               AchievementCatalog.All.All(d => AchievementIds.AndroidId(d) != "CgkI3eXNjrQcEAIQAA"));
         var score = LeaderboardBoards.Get(LeaderboardBoards.TopScore);
         Check("Top Score is the first (primary) board", LeaderboardBoards.All.Length > 0 && LeaderboardBoards.All[0] == score);
-        Check("Top Score uses the Season 2 Game Center id on iOS (a NEW board: not Season 1's me.hapticgate.pause.top_score)",
-              score != null && score.iosId == SeasonConfig.GameCenterBoardIds.TopScore && score.iosId != SeasonConfig.Season1BoardIds.GameCenterTopScore);
+        Check("Top Score uses the Season 2 Game Center id on iOS (Season 1's me.hapticgate.pause.top_score, reused)",
+              score != null && score.iosId == SeasonConfig.GameCenterBoardIds.TopScore && score.iosId == SeasonConfig.Season1BoardIds.GameCenterTopScore
+              && score.iosId == "me.hapticgate.pause.top_score");
 
         // Star Dust and Worlds are retired as native boards: not in the table, so never enabled, queued or submitted.
         var dust = LeaderboardBoards.Get(LeaderboardBoards.RunStarDust);
         var world = LeaderboardBoards.Get(LeaderboardBoards.FurthestWorld);
         Check("native table: exactly Top Score and Power-Ups",
               LeaderboardBoards.All.Length == 2 && LeaderboardBoards.All[0].id == LeaderboardBoards.TopScore && LeaderboardBoards.All[1].id == LeaderboardBoards.BoostedRuns);
-        Check("Android ids: Top Score and Power-Ups are the Season 2 ids (SeasonConfig), not Season 1's",
+        Check("Android ids: Top Score and Power-Ups are the Season 2 ids (SeasonConfig), which reuse Season 1's boards",
               score.androidId == SeasonConfig.PlayGamesBoardIds.TopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId == SeasonConfig.PlayGamesBoardIds.BoostedRuns
-              && score.androidId != SeasonConfig.Season1BoardIds.PlayTopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId != SeasonConfig.Season1BoardIds.PlayBoostedRuns);
+              && score.androidId == "CgkIopqxqbAPEAIQRA" && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId == "CgkIopqxqbAPEAIQQg");
         var boosted = LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns);
-        Check("iOS: Top Score and Power-Ups both have a Game Center id; Power-Ups is the Season 2 id and is usable on iOS",
+        Check("iOS: Top Score and Power-Ups both have a Game Center id; Power-Ups is the Season 2 id (Season 1's, reused) and is usable on iOS",
               score.EnabledOn(true) && boosted.EnabledOn(true) && boosted.iosId == SeasonConfig.GameCenterBoardIds.BoostedRuns
-              && boosted.PlatformId(true) == SeasonConfig.GameCenterBoardIds.BoostedRuns && boosted.iosId != SeasonConfig.Season1BoardIds.GameCenterBoostedRuns);
+              && boosted.PlatformId(true) == SeasonConfig.GameCenterBoardIds.BoostedRuns && boosted.iosId == "me.hapticgate.pause.boosted_runs");
         Check("Star Dust / Worlds are column descriptors only: no store ids, never enabled, not in All",
               dust != null && world != null && !dust.EnabledOn(false) && !dust.EnabledOn(true) && !world.EnabledOn(false) && !world.EnabledOn(true)
               && !LeaderboardBoards.All.Contains(dust) && !LeaderboardBoards.All.Contains(world) && dust.androidId == "" && world.androidId == "");

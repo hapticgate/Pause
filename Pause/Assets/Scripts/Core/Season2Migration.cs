@@ -358,7 +358,8 @@ public static class Season2Migration
 
     // The device's own score records (not in the cloud save): local bests, the native and shared queues, submitted
     // marks and caches. Pinned at 0 and stamped with the new board generation, so LeaderboardService.MigrateSeason
-    // has nothing left to do and nothing from Season 1 is offered to a Season 2 board.
+    // has nothing left to do and nothing from Season 1 is offered again (Season 2 reuses the Season 1 store boards,
+    // which already hold those scores; the Season 2 shared collections start empty).
     public static void WipeLocalScores()
     {
         foreach (string k in NewBestReset.Keys()) PlayerPrefs.DeleteKey(k);
