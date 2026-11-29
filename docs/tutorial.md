@@ -55,6 +55,7 @@ scene change: it reads as one flight, with the run's rails flying in as the tran
 | Portal arrival, READY / GO, the SPACE banner | None of them on a hand-off: the run is pinned to Space like a replay, the countdown is skipped, the banner is not shown. |
 | The rails | Stand-ins of the two rails (their own mesh and material) fly in from above the view over 0.9 s. The real rails never move. |
 | The HUD | It fades in as the screenshot dissolves (0.55 s); the five pips fly onto the HUD's pause counter. |
+| The finger | A finger (or mouse button) that is down at the hand-off is still down in the run: the scene load clears Unity's input state, so the hold is carried over it (`TouchInput.CarryHold`, `HeldCarry`) until it is let go. The pilot never lifts and touches again; a lift is the pause and the next touch the blink, as ever. |
 | The music | See below. |
 
 Music: the old tutorial's song (`Resources/Audio/Tutorial`) plays under the cold open at 42 % of full music level. It

@@ -530,6 +530,8 @@ public class ColdOpen : MonoBehaviour
         var plan = PlanHandOff();
         if (Application.isPlaying && isActiveAndEnabled) { StartCoroutine(HandOff(plan)); return; }
         ColdOpenHandOff.Set(plan);
+        // a finger that is down stays down across the load (the run is being flown, not resumed); a tap on SKIP is no hold
+        if (!uiPress) TouchInput.CarryHold();
         if (LoadRun != null) LoadRun();
     }
 
@@ -545,6 +547,8 @@ public class ColdOpen : MonoBehaviour
         catch (System.Exception e) { Debug.LogException(e); }
         ColdOpenHandOff.Set(plan);
         ColdOpenHandOff.Begin(frame);
+        // a finger that is down stays down across the load (the run is being flown, not resumed); a tap on SKIP is no hold
+        if (!uiPress) TouchInput.CarryHold();
         if (LoadRun != null) LoadRun();
     }
 

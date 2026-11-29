@@ -20,6 +20,9 @@ using UnityEngine.UI;
 //                         ship's reach and the rail mines are exact from the first frame), over the same scrolling sky
 //   the HUD               it fades in under the screenshot as it dissolves (FadeSeconds); the five pips fly from where
 //                         they landed onto the HUD's own pause counter
+//   the finger            a finger (or mouse button) that is down at the hand-off is still down in the run: the load
+//                         clears Unity's input state, so the hold is carried over it (TouchInput.CarryHold) and the
+//                         pilot never has to lift and touch again; a lift is the pause, as ever
 //   the music             the cold open's song (ColdOpenMusic) fades out over the run's song rising (WorldMusic's own
 //                         swap rise, TakeMusicRise): a cross-fade, nothing is cut or restarted
 //
@@ -226,7 +229,7 @@ public class ColdOpenHandOff : MonoBehaviour
         {
             waited += dt;
             if (ActiveScene() == RunScene) Arrive();
-            else if (waited >= MaxWaitSeconds) Finish();
+            else if (waited >= MaxWaitSeconds) { TouchInput.EndCarry(); Finish(); }   // (no run to carry the hold into)
             return;
         }
         // the ship may spawn a frame after the scene (spawnShips.Start): it is placed the moment it exists
