@@ -84,7 +84,7 @@ public static class AttackLashTest
         {
             Vector2 a = sh.PolyAt(k, i), b = sh.PolyAt(k, (i + 1) % len);
             float cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-            if (Mathf.Abs(cross) < 1e-4f) continue;   // (on an edge, to float precision: the shared edge of two neighbours counts for neither)
+            if (Mathf.Abs(cross) < 1e-4f) return false;   // (on an edge, to float precision: a point on the shared edge of two neighbours lies in neither)
             if (sign == 0f) sign = cross; else if (cross * sign < 0f) return false;
         }
         return sign != 0f;
