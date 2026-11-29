@@ -285,6 +285,10 @@ public sealed class CloudSync
         {
             AchievementSync.ClearSyncMarks();
             ResetLocalOnlyKeys();
+            // The Season 2 refund flag is the account's, not the device's: Apply only ever raises it (the OR rule of a
+            // same-account merge), so on a switch it is set to exactly the incoming account's, or the previous account's
+            // granted refund would be captured into this one and settle (suppress) its own refund.
+            PlayerPrefs.SetInt(Season2Migration.RefundedKey, result.season2Refunded ? 1 : 0);
         }
         FusionDiscoveryStore.Reload();
         AchievementMigration.AfterCloudApply();   // merged counters / owned state may unlock more
