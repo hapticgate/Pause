@@ -57,6 +57,24 @@ public static class BossHell
         return null;
     }
 
+    // The boss's pause check (BossPauseCheck: the one sealed wall) as an attack, resolved like a signature pattern. BossSpecials
+    // schedules it in a signature pattern's place; it is in no table of the BossDef.
+    public static BossAttack PauseCheckFor(BossDef boss, int world)
+    {
+        var sl = BossPauseCheck.For(world);
+        if (boss == null || sl == null) return null;
+        var names = new List<string>();
+        foreach (var st in sl.pattern.streams)
+            foreach (var n in st.emitters) if (!names.Contains(n)) names.Add(n);
+        foreach (var st in sl.pattern.streams) st.parts = BossEmitters.Resolve(boss, st.emitters);
+        return new BossAttack
+        {
+            name = sl.name, kind = BossAttackKind.Pattern, tell = sl.pose, tellSeconds = sl.tell, fireFrame = sl.fireFrame,
+            emitters = names.ToArray(), pattern = sl.pattern, cooldown = sl.cooldown, minPhase = 1,
+            signature = true, telegraph = 1, anim = sl.anim,
+        };
+    }
+
     // The signature bullet patterns (BossSignatureTables) as attacks. Resolved like any pattern attack; kept out of the
     // rotation (BossDef.signatures), fired by BossSpecials.
     public static BossAttack[] SignaturesFor(BossDef boss, int world)

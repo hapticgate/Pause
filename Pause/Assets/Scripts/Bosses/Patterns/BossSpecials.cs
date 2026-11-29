@@ -74,6 +74,40 @@ public sealed class BossSpecials
     public const int SignatureHoldBeats = 4;
     bool sigOpener;
     double sigStart;
+    // THE DROP: a signature pattern that lands within DropBars bars of the song turning into a drop is one of the boss's FAST
+    // patterns (BossRhythmPatterns: the last BossSignatureTables.Fast of its table) when the fight's progress has unlocked one --
+    // out of turn, the rotation keeps its place. Never the opener (the fight's first pattern is the rotation's first shape).
+    public const int DropBars = 2;
+    public static bool PreferFastOnDrops = true;
+    readonly bool[] sigFast;
+    int sigFastNext;
+    public int FastOnDrops { get; private set; }
+    public bool LastSignatureOnDrop { get; private set; }
+
+    // The pause check (BossPauseCheck: the boss's one sealed wall), scheduled in a signature pattern's place.
+    readonly BossAttack pauseCheck;
+    readonly float pauseTell0;
+    int checkedPhase, checkPhaseSeen, sigInPhase;
+    public int PauseChecksFired { get; private set; }
+    public BossAttack PauseCheck => pauseCheck;
+
+    public static bool IsFast(BossAttack a)
+    {
+        if (a == null || a.pattern == null || a.pattern.streams == null) return false;
+        foreach (var st in a.pattern.streams) if (BossPatternRunner.IsRhythm(st.kind)) return true;
+        return false;
+    }
+
+    // Does the song turn into a drop in the DropBars bars before `landBeat`?
+    static bool DropAt(IBeatSource music, double landBeat)
+    {
+        if (!(music is IMusicBeatSource m)) return false;
+        double ahead = Math.Max(0, landBeat - music.BeatNow);
+        var at = m.MusicAhead(ahead);
+        if (at.kind != "drop") return false;
+        double back = DropBars * Math.Max(1, music.BeatsPerBar);
+        return m.MusicAhead(ahead - back).section != at.section;
+    }
 
     public BossSpecials(BossDef boss, int world, bool withSignatures = false)
     {
@@ -81,7 +115,10 @@ public sealed class BossSpecials
         this.world = world;
         var sigs = withSignatures && boss != null && boss.signatures != null ? boss.signatures : new BossAttack[0];
         sigPool = new BossAttack[sigs.Length]; sigTell0 = new float[sigs.Length];
-        for (int i = 0; i < sigs.Length; i++) { sigPool[i] = sigs[i].Copy(); sigTell0[i] = sigs[i].tellSeconds; }
+        sigFast = new bool[sigs.Length];
+        for (int i = 0; i < sigs.Length; i++) { sigPool[i] = sigs[i].Copy(); sigTell0[i] = sigs[i].tellSeconds; sigFast[i] = IsFast(sigs[i]); }
+        pauseCheck = sigs.Length > 0 ? BossHell.PauseCheckFor(boss, world) : null;
+        pauseTell0 = pauseCheck != null ? pauseCheck.tellSeconds : 0f;
         var table = boss != null ? boss.attacks : null;
         int n = 0;
         if (table != null) for (int i = 0; i < table.Length; i++) if (IsSpecial(table[i])) n++;
@@ -107,6 +144,7 @@ public sealed class BossSpecials
         activeLand = double.NaN;
         landBeat = BarLineAtOrAfter(music, directorStart + BarsBetween * Math.Max(1, music.BeatsPerBar));
         sigPending = false;
+        checkedPhase = checkPhaseSeen = sigInPhase = 0;
         sigStart = directorStart;
         sigOpener = sigPool.Length > 0 && OpenerBars > 0 && OpenerBars < BarsBetween;
         sigLand = sigPool.Length == 0 ? double.NaN
@@ -163,10 +201,26 @@ public sealed class BossSpecials
             if (sigPool[i].minPhase <= phase) pick = i;
         }
         if (pick < 0) { sigPending = false; return null; }
+        bool onDrop = false;
+        if (PreferFastOnDrops && !sigOpener && !sigFast[pick] && DropAt(music, sigLand))
+            for (int k = 0; k < sigPool.Length && !onDrop; k++)
+            {
+                int i = (sigFastNext + k) % sigPool.Length;
+                if (sigFast[i] && sigPool[i].minPhase <= phase) { pick = i; onDrop = true; }
+            }
+        // THE PAUSE CHECK takes this pattern's place: once a phase, on the first landing of the phase when the song has just turned
+        // into a drop, else on the phase's second; never the opener
+        if (phase != checkPhaseSeen) { checkPhaseSeen = phase; sigInPhase = 0; }
+        bool check = BossPauseCheck.Enabled && pauseCheck != null && !sigOpener && checkedPhase < phase
+                  && (sigInPhase >= 1 || DropAt(music, sigLand));
+        if (check) onDrop = false;
+        float tell0 = check ? pauseTell0 : sigTell0[pick];
         sigPending = true;
         double now = music.BeatNow, spb = music.SecondsPerBeat;
         int bar = Math.Max(1, music.BeatsPerBar);
-        double tellBeats = sigTell0[pick] / spb;
+        double tellBeats = tell0 / spb;
+        // (the wall's warning starts ON a beat: its klaxon is a cue of the song)
+        if (check) tellBeats = Math.Ceiling(tellBeats - 1e-6);
         if (now < sigLand - tellBeats) return null;
         double late = (now - (sigLand - tellBeats)) * spb;
         double allowed = Math.Max(Math.Max(0, realDt), BossMusicDirector.AudioStepSeconds);
@@ -176,9 +230,13 @@ public sealed class BossSpecials
             sigLand = BarLineAtOrAfter(music, now + tellBeats + 1e-6);
             return null;
         }
-        var a = sigPool[pick];
-        a.tellSeconds = (float)Math.Max(AttackHazard.MinTellSeconds, sigTell0[pick] - late);
-        sigNext = pick + 1;
+        var a = check ? pauseCheck : sigPool[pick];
+        a.tellSeconds = (float)Math.Max(AttackHazard.MinTellSeconds, tellBeats * spb - late);
+        if (check) { checkedPhase = phase; PauseChecksFired++; }   // (the rotation keeps its place)
+        else if (onDrop) { sigFastNext = pick + 1; FastOnDrops++; }
+        else sigNext = pick + 1;
+        sigInPhase++;
+        LastSignatureOnDrop = onDrop;
         SignaturesFired++;
         LastSignature = a;
         LastLanding = activeLand = sigLand;

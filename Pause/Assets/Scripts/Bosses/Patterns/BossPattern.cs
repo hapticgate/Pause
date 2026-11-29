@@ -46,6 +46,13 @@ public enum StreamKind
     Vortex,    // a stream wound on a widening cone (rotStep degrees a shot): a corkscrew / funnel opening toward the player
     Knot,      // a stream riding a trefoil knot that turns in space, projected down
     Cube,      // the corners and edge points of a cube tumbling about two axes as it comes down and grows
+    // ---- the rhythm library (BossRhythmPatterns): FAST streams counted in sixteenths of the song; signature streams too ----
+    Whirl,     // a fast spiral: `count` arms that step `rotStep` degrees every volley (so the spiral's shape is the song's, at any tempo)
+    FlipFan,   // rapid alternating fans: a fan of `count` leaning `angle` degrees left, the next one right, sixteenth after sixteenth
+    Stutter,   // beat-stutter bursts: an aimed fan fired on the `mask` sixteenths; a burst keeps its first hit's aim and opens `amp` degrees a hit
+    Sweep,     // a curtain sweep: a fast stream whose heading wipes `rotStep` degrees a volley across `spread` and back; the safe lane is its gap
+    // ---- the pause check (BossPauseCheck): the ONE attack with no gap ----
+    Seal,      // a wall rail to rail (pitch) that forms under the boss, hangs `holdSeconds` and falls: no lane. A pause-blink skips it, any player shot opens it, and its weak spot crumbles when the player has no pause left
 }
 
 // One shot's extras on top of its position and velocity (BossProjectile.Launch).
@@ -68,6 +75,7 @@ public struct PShot
     // lane; zero = a thrown mine settling on its spot). `then` is scaled with the launch velocity by the host.
     public float turnAt;
     public Vector2 then;
+    public int group;                    // > 0: the shot's place in a sealed wall (BossPauseCheck): the host can tell whether it is still in play
 }
 
 public sealed class PatternStream
@@ -118,6 +126,9 @@ public sealed class PatternStream
     public float tilt = 55f;            // degrees the formation's spin axis leans toward the camera (0: seen edge-on, 90: face-on)
     public float tiltRate;              // degrees a second the lean itself turns (a tumbling cube)
     public float persp = 7f;            // the camera's distance in u (the near side is drawn larger and wider); 0 = no perspective
+    // the rhythm library (BossRhythmPatterns)
+    public int mask;                    // which sixteenths of the bar the stream fires on (bit n = the n-th sixteenth, BossRhythm.Mask("x-x-..."); 0 = every one): the rests are part of the pattern
+    public int crash;                   // extra shots across the downward arc on a PHRASE line (every BossPatternRunner.PhraseBars bars): the big hit of the phrase change
 
     public float End => start + duration;
 }
@@ -173,6 +184,12 @@ public interface IPatternHost
     // The lane's width over a phone's (LaneMetrics.Density: 1 on phones, up to 2 on wide screens): fans, rain and mines
     // carry this many times their authored shots, at the authored pitch, so a wide lane is as busy and every gap stays.
     float LaneDensity => 1f;
+    // THE PAUSE CHECK (BossPauseCheck): can the player still spend a pause (freeze the world and blink)? When not, a sealed
+    // wall's weak spot crumbles by itself.
+    // A wall's shots carry their place in it (PShot.group, 1..n): is that shot still in play, and end it (with its usual pop).
+    bool PlayerCanPause => true;
+    bool ShotGroupAlive(int group) => true;
+    void BreakShotGroup(int group) { }
 }
 
 public sealed partial class BossPatternRunner
@@ -237,6 +254,7 @@ public sealed partial class BossPatternRunner
         double inBar = rel - System.Math.Floor(rel / bar + 1e-6) * bar;
         downbeat = inBar < .126;
         hot = false;
+        RhythmContextMusic(rel, bar, inBar);
         if (beat is IMusicBeatSource m)
         {
             string kind = m.MusicNow.kind;
@@ -267,6 +285,7 @@ public sealed partial class BossPatternRunner
         mh = h as IMusicPatternHost;
         rng = new System.Random(seed);
         InitCorridor();
+        ResetRhythm();
         rate = Mathf.Max(.2f, rateScale);
         clock = 0f;
         Fired = Emissions = 0;
@@ -378,6 +397,7 @@ public sealed partial class BossPatternRunner
     {
         if (pat == null) return true;
         clock += dt;
+        SealStep();
         if (beat != null && !started) BeginBeats();
         for (int i = 0; i < pat.streams.Length && i < MaxStreams; i++)
         {
@@ -394,12 +414,14 @@ public sealed partial class BossPatternRunner
             while (next[i] <= clock && (next[i] < s.End - 1e-4f || emitted[i] == 0))
             {
                 BeatContextTimed(next[i]);
+                // the rhythm library counts its own sixteenths; a rest of its mask fires nothing (and shows no fire pose)
+                if (IsRhythm(s.kind) && RhythmRestTimed(i, s)) { next[i] += step; continue; }
                 Emit(i, s, next[i]);
                 emitted[i]++;
                 next[i] += step;
                 Emissions++;
                 host.Emitted();
-                if (s.kind == StreamKind.Mines) { next[i] = 1e9f; break; }
+                if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { next[i] = 1e9f; break; }
             }
         }
         return clock >= pat.Duration;
@@ -458,20 +480,25 @@ public sealed partial class BossPatternRunner
         // is allowed, even for a stream that has not fired yet. Keep its original phase.
         double allowedLate = System.Math.Max(0, realDt) / spb + 1e-6;
         if (now - nextBeat[i] > allowedLate)
+        {
             nextBeat[i] += System.Math.Ceiling((now - nextBeat[i]) / step) * step;
+            RhythmSkipped(i);   // the volleys the game slept through are gone: a stutter burst cut short starts afresh (it re-aims)
+        }
         while (nextBeat[i] <= now)
         {
             float at = clock - (float)((now - nextBeat[i]) * spb);
             if (emitted[i] > 0 && at >= s.End - 1e-4f) { nextBeat[i] = 1e18; break; }
+            BeatContextMusic(nextBeat[i]);
+            // a rest of the stream's rhythm mask: this sixteenth stays silent
+            if (IsRhythm(s.kind) && RhythmRest(i, s)) { nextBeat[i] += step; continue; }
             LastScheduledBeat = nextBeat[i];
             LastEmitLateBeats = now - nextBeat[i];
-            BeatContextMusic(nextBeat[i]);
             Emit(i, s, Mathf.Max(s.start, at));
             emitted[i]++;
             nextBeat[i] += step;
             Emissions++;
             host.Emitted();
-            if (s.kind == StreamKind.Mines) { nextBeat[i] = 1e18; break; }
+            if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { nextBeat[i] = 1e18; break; }
         }
         emitSpeed = 1f;
     }

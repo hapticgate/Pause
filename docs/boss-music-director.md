@@ -2,6 +2,8 @@
 
 Mapped boss fights now use `BossMusicDirector`. The song schedules the encounter continuously; the old sequence of fixed-duration patterns, cooldowns, and repeated tells no longer runs while a mapped boss song is active.
 
+> See also [boss rhythm patterns and the pause check](boss-rhythm-patterns.md): two fast patterns per boss counted in sixteenths of the song (7 signature patterns a boss, not 5), a fast pattern on the song's drops, and one sealed wall per boss.
+
 ## Song analysis
 
 All seven entries in `BossBeatMaps.json` now include per-beat normalized energy, bass strength, and onset accents. Eight-beat analysis windows classify likely breakdowns, builds, driving sections, peaks, and drops; adjacent equal classifications merge into sections. These are measured heuristics, not hand-verified musical form. Beat-by-beat energy still controls intensity within those sections.

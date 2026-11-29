@@ -1,8 +1,9 @@
 using UnityEngine;
 
-// THE SIGNATURE BULLET PATTERNS: FIVE per boss, themed to its world and its body, IN ADDITION to the boss's own rotation (its
+// THE SIGNATURE BULLET PATTERNS: SEVEN per boss (five shapes and two FAST rhythm patterns), themed to its world and its body, IN ADDITION to the boss's own rotation (its
 // lasers, vines, flames and waves all stay). Phase 1 unlocks the first two, phase 2 the next two, phase 3 the last
-// (BossSignatureTuning). The shapes live here; the pace (AttackRate, phase rate, the live cap) in BossSignatureTuning; the maths
+// (BossSignatureTuning); the fast patterns (BossRhythmPatterns: whirls, flip fans, stutter bursts, curtain sweeps, counted in
+// sixteenths of the song) come one at phase 1 and one at phase 2, and BossSpecials prefers one on a drop / peak of the song. The shapes live here; the pace (AttackRate, phase rate, the live cap) in BossSignatureTuning; the maths
 // in BossSignaturePatterns (the first nine stream kinds) and BossTrigPatterns (the trig library: golden-angle spirals,
 // spirographs, Lissajous weaves, breathing rings, forks, mirrored claws, helices) and BossFormations3D (tilted hoops, globes,
 // funnels, a knot and a cube turning in space). No two bosses share a set.
@@ -27,14 +28,26 @@ using UnityEngine;
 //   Iron Kraken          whirlpool torus (Ring3D) | ebb and flow (Pulse) | riptide braid (Braid) | tentacle lash (Lissa) | maelstrom (Spiro)
 //   Tempest Engine       forked lightning (Fork) | plasma globe (Globe+Vortex) | tesla lissajous (Lissa) | storm eye (Halo) | ball lightning (Phyllo)
 //   Dune-Eater           sand serpent (Sine) | scarab pincers (Hook) | sand funnel (Vortex) | sirocco spiral (Phyllo) | dune surge (WaveWall)
+//
+// THE FAST PATTERNS (the last two of each row; every stream fires on the sixteenth grid, `mask` = the sixteenths of the bar it
+// plays, `crash` = the ring on a phrase line; speeds 4.3 u/s for the Archon to 5 u/s for the Dune-Eater: the first boss is no warm-up):
+//
+//   Void Archon          pulsar whirl (Whirl) | ion stutter (Stutter)
+//   Hoarfrost Leviathan  hail stutter (Stutter) | whiteout sweep (Sweep)
+//   Bloom Queen          pollen flurry (FlipFan) | thorn whirl (Whirl)
+//   Cinder Drake         spark flurry (FlipFan) | backdraft sweep (Sweep)
+//   Iron Kraken          sonar stutter (Stutter, a 3-3-2 tresillo) | undertow sweep (Sweep, mirrored)
+//   Tempest Engine       strobe stutter (Stutter) | cyclone whirl (Whirl)
+//   Dune-Eater           sandblast flurry (FlipFan) | haboob scissors (Sweep, mirrored)
 public static class BossSignatureTables
 {
     public const int Bosses = 7;
-    public const int PerBoss = 5;
+    public const int PerBoss = 7;
+    public const int Fast = 2;   // the last `Fast` of each boss are its rhythm patterns
     // the telegraph of every signature pattern (the lane it leaves free, the muzzle winding up): short, but never unread
     public const float Tell = .7f;
-    // phase of the i-th pattern: two from the first bar, two more at phase 2, the last at phase 3
-    public static readonly int[] Phases = { 1, 1, 2, 2, 3 };
+    // phase of the i-th pattern: two from the first bar, two more at phase 2, the last at phase 3; then the two fast ones (1, 2)
+    public static readonly int[] Phases = { 1, 1, 2, 2, 3, 1, 2 };
     static PatternSlot[][] all;
 
     public static PatternSlot[] For(int world)
@@ -50,6 +63,15 @@ public static class BossSignatureTables
     {
         return new PatternSlot { name = name, pattern = new BossPattern { name = name, streams = streams }, minPhase = phase, pose = pose, anim = anim, tell = Tell, cooldown = 1.3f, fireFrame = true };
     }
+
+    // A FAST stream (the rhythm library): a volley a sixteenth (beats .5 under every boss's beatsScale .5; the timed fallback's
+    // .15 s is a sixteenth of its nominal beat at the signature rate), straight shots, the boss's own art.
+    static PatternStream R(StreamKind kind, string[] emitters, float speed, string mask = null)
+    {
+        return new PatternStream { kind = kind, emitters = emitters, duration = 4.2f, interval = .15f, beats = .5f, speed = speed, mask = BossRhythm.Mask(mask) };
+    }
+
+    static PatternStream With(PatternStream st, System.Action<PatternStream> set) { set(st); return st; }
 
     static void Build()
     {
@@ -73,6 +95,12 @@ public static class BossSignatureTables
             // 6 shots circle each pod on a figure-8 for 1.3 s, then fly out
             S("twin eight", 3, 2, -1,
                 new PatternStream { kind = StreamKind.Orbit, emitters = E("PodL", "PodR"), duration = 4.6f, interval = 1.5f, count = 6, orbitR = 1.1f, hz = .42f, holdSeconds = 1.3f, speed = 3.4f, art = 2, style = H }),
+            // FAST: 4 arms stepping 13 deg a sixteenth, fourteen sixteenths on and two off, turning back each bar; a ring of 6 on the phrase line
+            S("pulsar whirl", 1, 1, -1,
+                With(R(StreamKind.Whirl, E("Core"), 4.3f, "xxxxxxxxxxxxxx--"), st => { st.count = 4; st.rotStep = 13; st.barFlip = true; st.swell = 1; st.crash = 6; st.art = 3; st.style = H; })),
+            // FAST: three triplet bursts a bar (xxx--xxx--xxx---) from alternating pods, each locked on where the ship was and opening 7 deg a hit
+            S("ion stutter", 2, 2, -1,
+                With(R(StreamKind.Stutter, E("PodL", "PodR"), 4.5f, "xxx--xxx--xxx---"), st => { st.alternate = true; st.count = 3; st.spread = 12; st.amp = 7; st.swell = 1; st.art = 1; st.style = B; })),
         };
         // ---- Frost: the Hoarfrost Leviathan
         all[1] = new[]
@@ -94,6 +122,12 @@ public static class BossSignatureTables
             S("icicle maw", 3, 0, -1,
                 new PatternStream { kind = StreamKind.AccelFan, emitters = E("Jaw"), duration = 4.4f, interval = 1.15f, count = 6, spread = 60, speed = 5.2f, gain = 3.2f, turnSeconds = 1.5f, art = 1, style = B },
                 new PatternStream { kind = StreamKind.Hook, emitters = E("EyeL", "EyeR"), start = .55f, duration = 3.6f, interval = 1.15f, count = 2, angle = 42, spread = 18, speed = 2.6f, turnDeg = 52, turnSeconds = 1.3f, holdSeconds = .35f, art = 2, style = H }),
+            // FAST: hail in threes and a two (xxx---xxx---xx--) out of the maw, each burst locked on the ship and opening 8 deg a hit
+            S("hail stutter", 1, 0, -1,
+                With(R(StreamKind.Stutter, E("Jaw"), 4.5f, "xxx---xxx---xx--"), st => { st.count = 3; st.spread = 16; st.amp = 8; st.art = 1; st.style = B; })),
+            // FAST: a curtain of sleet wiping 6 deg a sixteenth from the ship's side across the lane and back; the safe lane is its gap
+            S("whiteout sweep", 2, 2, -1,
+                With(R(StreamKind.Sweep, E("Crown"), 4.4f), st => { st.count = 1; st.spread = 120; st.rotStep = 6; st.swell = 1; st.crash = 8; st.art = 3; st.style = H; })),
         };
         // ---- Verdant: the Bloom Queen
         all[2] = new[]
@@ -113,6 +147,12 @@ public static class BossSignatureTables
             // mirror-symmetric: 3 globs a cannon splayed 25..61 deg outward that curve back in at 62 deg/s
             S("acid pincers", 3, 2, 5,
                 new PatternStream { kind = StreamKind.Hook, emitters = E("CannonL", "CannonR"), duration = 4.2f, beats = 2, interval = .42f, count = 3, angle = 25, spread = 36, speed = 3f, turnDeg = 62, turnSeconds = 1.2f, holdSeconds = .3f, gain = 1.15f, swell = 1, barTurn = 12, art = 3, style = H }),
+            // FAST: fans of 3 from alternating cannons, leaning 16 deg left then right, six sixteenths on and two off
+            S("pollen flurry", 1, 2, 5,
+                With(R(StreamKind.FlipFan, E("CannonL", "CannonR"), 4.5f, "xxxxxx--xxxxxx--"), st => { st.alternate = true; st.count = 3; st.spread = 30; st.angle = 16; st.swell = 1; st.barTurn = 8; st.art = 3; st.style = H; })),
+            // FAST: 4 thorn arms stepping 17 deg a sixteenth off the stinger, turning back each bar; a ring of 8 on the phrase line
+            S("thorn whirl", 2, 0, 3,
+                With(R(StreamKind.Whirl, E("Stinger"), 4.5f), st => { st.count = 4; st.rotStep = -17; st.barFlip = true; st.swell = 2; st.crash = 8; st.art = 1; st.style = B; })),
         };
         // ---- Ember: the Cinder Drake
         all[3] = new[]
@@ -133,6 +173,12 @@ public static class BossSignatureTables
             S("ember ram", 3, 0, -1,
                 new PatternStream { kind = StreamKind.AccelFan, emitters = E("Furnace"), duration = 4.4f, interval = 1.1f, count = 6, spread = 54, speed = 5.5f, gain = 3.5f, turnSeconds = 1.5f, art = 1, style = H },
                 new PatternStream { kind = StreamKind.Hook, emitters = E("CannonL", "CannonR"), start = .55f, beats = 3, duration = 3.6f, interval = .7f, count = 2, angle = 40, spread = 20, speed = 2.9f, turnDeg = 56, turnSeconds = 1.3f, holdSeconds = .3f, art = 3, style = B }),
+            // FAST: fans of 4 sparks out of the jaw, leaning 20 deg left then right, six sixteenths on and two off
+            S("spark flurry", 1, 0, -1,
+                With(R(StreamKind.FlipFan, E("Jaw"), 4.7f, "xxxxxx--xxxxxx--"), st => { st.count = 4; st.spread = 42; st.angle = 20; st.swell = 2; st.art = 3; st.style = B; })),
+            // FAST: a double curtain of flame (12 deg apart) wiping 7 deg a sixteenth from the ship's side across the lane and back
+            S("backdraft sweep", 2, 1, -1,
+                With(R(StreamKind.Sweep, E("Furnace"), 4.6f), st => { st.count = 2; st.armDeg = 12; st.spread = 126; st.rotStep = 7; st.swell = 1; st.crash = 8; st.art = 1; st.style = H; })),
         };
         // ---- Tide: the Iron Kraken
         all[4] = new[]
@@ -152,6 +198,12 @@ public static class BossSignatureTables
             // 4 arms at 62 deg/s, shots looping on a .5 u epicycle at 1 Hz; reverses each bar
             S("maelstrom", 3, 0, -1,
                 new PatternStream { kind = StreamKind.Spiro, emitters = E("Beak"), duration = 4.6f, interval = .11f, count = 5, spin = 62, amp = .5f, hz = 1f, speed = 3f, barFlip = true, swell = 1, art = 3, style = H }),
+            // FAST: sonar pings on a 3-3-2 tresillo (x--x--x-), a fan of 3 at the ship each; a ring of 10 on the phrase line
+            S("sonar stutter", 1, 0, -1,
+                With(R(StreamKind.Stutter, E("Beak"), 4.8f, "x--x--x-x--x--x-"), st => { st.count = 3; st.spread = 20; st.swell = 2; st.crash = 10; st.art = 3; st.style = H; })),
+            // FAST: two curtains, one from each arm, closing 6 deg a sixteenth like scissors, crossing and opening again
+            S("undertow sweep", 2, 1, -1,
+                With(R(StreamKind.Sweep, E("LeftA", "RightA"), 4.7f), st => { st.mirror = true; st.count = 1; st.spread = 110; st.rotStep = 6; st.swell = 1; st.art = 1; st.style = B; })),
         };
         // ---- Storm: the Tempest Engine
         all[5] = new[]
@@ -172,6 +224,12 @@ public static class BossSignatureTables
             // a dense golden-angle spiral out of the eye, 3 more on each bar line
             S("ball lightning", 3, 0, -1,
                 new PatternStream { kind = StreamKind.Phyllo, emitters = E("Core"), duration = 4.6f, interval = .11f, count = 6, speed = 3.3f, swell = 3, barTurn = 25, art = 2, style = H }),
+            // FAST: strobing bursts (xxxx----xx--xx--) from alternating coils, each locked on the ship and opening 9 deg a hit
+            S("strobe stutter", 1, 2, -1,
+                With(R(StreamKind.Stutter, E("CoilL", "CoilR"), 5f, "xxxx----xx--xx--"), st => { st.alternate = true; st.count = 3; st.spread = 14; st.amp = 9; st.swell = 1; st.art = 1; st.style = B; })),
+            // FAST: 5 arms stepping 19 deg a sixteenth out of the eye, turning back each bar; a ring of 10 on the phrase line
+            S("cyclone whirl", 2, 0, -1,
+                With(R(StreamKind.Whirl, E("Core"), 4.8f), st => { st.count = 5; st.rotStep = 19; st.barFlip = true; st.swell = 2; st.crash = 10; st.art = 2; st.style = H; })),
         };
         // ---- Desert: the Dune-Eater
         all[6] = new[]
@@ -191,6 +249,12 @@ public static class BossSignatureTables
             // dune walls bobbing in a travelling sine with a stepping gap
             S("dune surge", 3, 1, -1,
                 new PatternStream { kind = StreamKind.WaveWall, emitters = E("Boom"), duration = 4.4f, interval = 1.15f, pitch = .55f, gap = 1.7f, gapStep = 1.1f, amp = .42f, hz = .75f, spread = 65, speed = 3.2f, art = 2, style = H }),
+            // FAST: fans of 5 out of the maw, leaning 18 deg left then right, seven sixteenths on and one off, swung 10 deg a bar
+            S("sandblast flurry", 1, 0, -1,
+                With(R(StreamKind.FlipFan, E("Maw"), 5f, "xxxxxxx-xxxxxxx-"), st => { st.count = 5; st.spread = 56; st.angle = 18; st.swell = 2; st.barTurn = 10; st.art = 1; st.style = H; })),
+            // FAST: two curtains out of the maw closing 8 deg a sixteenth like jaws, crossing and opening again; a ring of 10 on the phrase line
+            S("haboob scissors", 2, 0, -1,
+                With(R(StreamKind.Sweep, E("Maw"), 5f), st => { st.mirror = true; st.count = 1; st.spread = 130; st.rotStep = 8; st.swell = 2; st.crash = 10; st.art = 2; st.style = B; })),
         };
     }
 }
