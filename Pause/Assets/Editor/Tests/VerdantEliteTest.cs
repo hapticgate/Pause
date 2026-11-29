@@ -28,6 +28,8 @@ public static class VerdantEliteTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     const float Dt = 1f / 30f;
+    // the anim grid's cells, appended after the strip's (EliteArt.AnimPath: 7 x 4)
+    const int EliteAnimCells = 28;
     static Transform pilot;
 
     // key -> brain, attack, shot motion, the one pad it launches from, hearts, hides when hurt
@@ -59,6 +61,7 @@ public static class VerdantEliteTest
             Warden();
             Sporebloom();
             Thornlash();
+            ThornlashInRails();
             Hauler();
             Allocations();
             BringHome();
@@ -201,7 +204,7 @@ public static class VerdantEliteTest
             var frames = EliteArt.Frames(d);
             var c = d.cells;
             Check(x.key + ": the flight strip slices into 7 square cells of the def's cell size and the cell map is the flight layout",
-                  frames != null && frames.Length == 7 + c.flight.Length - 1 && Mathf.Approximately(frames[0].rect.width, d.cellPixels) && Mathf.Approximately(frames[0].rect.height, d.cellPixels) &&
+                  frames != null && frames.Length == 7 + c.flight.Length - 1 + (c.HasAnim ? EliteAnimCells : 0) && Mathf.Approximately(frames[0].rect.width, d.cellPixels) && Mathf.Approximately(frames[0].rect.height, d.cellPixels) &&
                   c.parked == 0 && c.parkedIdle == 1 && c.liftoff == 2 && c.Flight0 == 3 && c.bankLeft == 4 && c.bankRight == 5 && c.damaged == 6 &&
                   c.tell < 0 && c.action < 0 && c.hit < 0 && EliteHdResolution.CellOk(d));
             var death = EliteArt.ExtraFrames(d, EliteArt.Extra.Death);
@@ -969,6 +972,60 @@ public static class VerdantEliteTest
 
     static int Sweeps(ThornLog L, int anchor) { return L.sweepsAt.TryGetValue(anchor, out int n) ? n : 0; }
 
+    // The Thornlash on measured walls, as in a fight (the rail it latches onto and the drawn inner edge are then one line): nothing
+    // drawn of any whip it throws from either rail -- tell dots, links, tip, dashes, rims -- shows past that edge at any frame.
+    static void ThornlashInRails()
+    {
+        Fresh(.05f);
+        var lp = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        lp.name = "leftPipe";
+        lp.transform.position = new Vector3(-3.15f, 0f, 1f);
+        lp.transform.localScale = new Vector3(1.43f, 10.75f, 1f);
+        var rp = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        rp.name = "rightPipe";
+        rp.transform.position = new Vector3(3.15f, 0f, 1f);
+        rp.transform.localScale = new Vector3(1.43f, 10.75f, 1f);
+        BossRails.Measure();
+        try
+        {
+            float edge = BossRails.DrawnInnerEdge;
+            var e = InPlay("verdant_elite_thornlash", new Vector2(1.3f, 1.5f));
+            var brain = (AnchorBrain)e.Brain;
+            var vs = (ThornSweepAttack)e.Attack;
+            e.AttackCooldown = 0f;
+            e.EngageLeft = 9999f;
+            float worst = 0f;
+            int whipFrames = 0, over = 0, left = 0, right = 0;
+            string at = "";
+            for (int i = 0, f = 0; i < 30 * 160 && Alive(e) && brain.Anchors < 5; i++)
+            {
+                pilot.position = Wander(f++, 1.6f);
+                EliteSystem.Step(Dt);
+                if (!Alive(e)) break;
+                var lash = vs.Lash;
+                if (lash == null || lash.State == AttackHazard.Phase.Off) continue;
+                float mx = 0f, lo = 99f, hi = -99f;
+                int bare = 0;
+                AttackTestKit.LashShown(lash, ref mx, ref lo, ref hi, ref bare);
+                if (bare > 0) over++;
+                whipFrames++;
+                if (brain.Side < 0) left++; else right++;
+                if (mx > edge + .002f) over++;
+                if (mx > worst) { worst = mx; at = lash.State + " root " + lash.Root + " pilot " + (Vector2)pilot.position; }
+            }
+            Check("Thornlash on measured walls (edge " + edge.ToString("F3") + "): " + whipFrames + " frames of whips from the left rail (" + left + ") and the right (" + right + "), none drawn past the rails' drawn inner edge (widest |x| shown " +
+                  worst.ToString("F3") + " at " + at + "; " + over + " frames over)",
+                  edge < 2.5f && left > 30 && right > 30 && over == 0);
+        }
+        finally
+        {
+            Object.DestroyImmediate(lp);
+            Object.DestroyImmediate(rp);
+            BossRails.Reset();
+            EliteSystem.Clear();
+        }
+    }
+
     static void Thornlash()
     {
         Fresh(.05f);
@@ -1231,7 +1288,8 @@ public static class VerdantEliteTest
         {
             int before = Count(x.Item2), spawned = d.SitesSpawned;
             bool ok = false;
-            for (int i = 0; i < 60 && !ok; i++) { ok = d.BringHome(x.Item1); if (!ok) for (int k = 0; k < 30; k++) wb.Step(Dt); }
+            // (at the .49 altitude the ground creeps by half as fast: a stretch of river the pad cannot stand on, or the three sites already out, stays twice as long)
+            for (int i = 0; i < 160 && !ok; i++) { ok = d.BringHome(x.Item1); if (!ok) for (int k = 0; k < 30; k++) wb.Step(Dt); }
             Check("BringHome(" + x.Item1 + "): a " + x.Item1 + " is in view or on its way (" + before + " -> " + Count(x.Item2) + ", " + (d.SitesSpawned - spawned) + " spawned)", ok && Count(x.Item2) >= 1);
             int again = d.SitesSpawned;
             Check("... asked again it spawns no second one", d.BringHome(x.Item1) && d.SitesSpawned == again);

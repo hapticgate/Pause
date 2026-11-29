@@ -143,6 +143,10 @@ public class enmiesOnBoard : MonoBehaviour {
     void StaggerAfterCalm()
     {
         railDelayTimer = Mathf.Max(railDelayTimer, .5f);
+        // the opening heavy and enemy (PrimeOpeningEncounter caps them at .75 / 1.5 s): a timer already
+        // nearly due must not fire them the instant the window ends either
+        bigEnmDelayTimer = Mathf.Max(bigEnmDelayTimer, .75f);
+        smEnmDelayTimer = Mathf.Max(smEnmDelayTimer, 1.5f);
         mineDelayTimer = Mathf.Max(mineDelayTimer, 4f);
         midAstroidDelayTimer = Mathf.Max(midAstroidDelayTimer, 5f);
         spawnAnimatedEnimeOneDelayTimer = Mathf.Max(spawnAnimatedEnimeOneDelayTimer, 6f);
@@ -644,7 +648,7 @@ public class enmiesOnBoard : MonoBehaviour {
         float wallX = wall != null ? wall.transform.position.x : (left ? -3.15f : 3.15f);
         float inner, outer;
         float railX = wall != null && WorldPainter.VisibleRailEdges(wall, out inner, out outer)
-            ? RailMineArt.MountX(inner, world) : LaneMetrics.Widen(RailMineArt.FallbackRailX);
+            ? RailMineArt.MountX(inner, world) : LaneMetrics.Widen(RailMineArt.FallbackRailX + RailInset.NarrowShift);
         var cam = CameraFit.Main;
         float visibleLimit = cam != null && cam.orthographic
             ? cam.orthographicSize * cam.aspect - .30f : railX;
@@ -731,6 +735,7 @@ public class enmiesOnBoard : MonoBehaviour {
                / Mathf.Max(0.1f, RunFactor())
                / (adaptive ? AdaptiveDifficulty.EnemyScale : 1f)   // pilot's flow, x0.75..x1.25 (rails stay out: they are rides)
                / (adaptive ? PowerCreep.SpawnScale : 1f)           // shot-atom power creep: up to x1.7 at power 60 (PowerCreep)
+               / (adaptive ? FirstFlightRamp.RateScale : 1f)       // the first run's gentle start: x0.4 rising to x1 over 75 s (1 in every other run; rails stay out)
                / LaneMetrics.Density;                              // a wide lane: spawns in proportion to its width (1 on phones)
     }
 
@@ -767,6 +772,7 @@ public class enmiesOnBoard : MonoBehaviour {
     // is 0 outside Play mode.
     void spawn(float dt)
     {
+        FirstFlightRamp.Advance(dt);   // (the first run's gentle start counts from here: after the calm window)
         // spawns that found no clear spot get first go at the board
         RetryDeferred(dt);
 
@@ -791,7 +797,7 @@ public class enmiesOnBoard : MonoBehaviour {
         }
         if (mineDelayTimer <= 0)
         {
-            if (phase.mines) spawnMine();
+            if (phase.mines && FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine)) spawnMine();
             mineDelayTimer = RollMine(phase.mineInterval);
         }
         if (chaserDelayTimer <= 0)
@@ -1227,6 +1233,11 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
         lockedX = targetRail != null ? targetRail.position.x : transform.position.x;
         mounted = targetRail != null;
         if (mounted) railOffsetY = transform.position.y - targetRail.position.y;
+        // Face the lane: the drawings put the clamp (the T) on the LEFT, the eye the beam leaves from on the right, so a
+        // right-hand mine is mirrored (RailMineArt; RailMineLaser.MuzzleOf mirrors its core the same way). Done here so
+        // every path that mounts a mine -- the spawner, previews, the level showcase -- grips the rail with its clamp.
+        var art = GetComponent<SpriteRenderer>();
+        if (art != null && mounted) art.flipX = lockedX > 0f;
         Board(targetRail);
 
         // EnemyFactory retains the legacy straight-line mover so prefab and

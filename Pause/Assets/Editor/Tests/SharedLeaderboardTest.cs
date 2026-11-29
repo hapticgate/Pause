@@ -10,6 +10,8 @@ using UnityEngine;
 //   4  reading: one row per player in every tab, true #1 per column, the caching rule, failures serve the cache
 //   5  sync now and delete my shared scores
 //   6  the hook in LeaderboardService.SubmitRun and the native SyncNow
+//   7  seasons: one row per player across seasons, tagged; the first Season 2 write replaces a Season 1 row; an old
+//      client never writes over a Season 2 row; the season filter (ALL / S2 / S1) on reads and the cache
 public static class SharedLeaderboardTest
 {
     static int failures;
@@ -51,6 +53,7 @@ public static class SharedLeaderboardTest
             Paging();
             SyncAndDelete();
             Hook();
+            Seasons();
             AdapterGuards();
         }
         finally
@@ -96,7 +99,9 @@ public static class SharedLeaderboardTest
     static void Context()
     {
         foreach (string k in Keys) PlayerPrefs.DeleteKey(k);
-        for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CachePrefix + t + "_" + c);
+        foreach (int season in SeasonConfig.SharedSeasonFilters())
+            for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c, season));
+        PlayerPrefs.DeleteKey(SharedLeaderboardService.SeasonFilterKey);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         PlayerPrefs.SetString("HasDoneTut", "true");
         startMenu.youAreInTutorial = false;
@@ -673,6 +678,116 @@ public static class SharedLeaderboardTest
         fake.DeleteFails = true;
         s.DeleteMyScores(r => report = r);
         Check("delete: offline changes nothing", !report.docsDeleted && fake.Get(SharedTable.Main, "uid-local") != null && SharedLeaderboardService.SharingOn);
+    }
+
+    // ---- 7 seasons ----
+
+    static SharedDoc Row(long score, long dust, int worlds, int season, int ship = 3)
+    {
+        var d = new SharedDoc { name = "P", platform = SharedBoardLimits.Android, season = season };
+        var r = SharedRun.Blank(); r.score = score; r.dust = dust; r.worlds = worlds; r.ship = ship; r.hearts = 4;
+        d.Offer(r);
+        return d;
+    }
+
+    static void Seasons()
+    {
+        int cur = SeasonConfig.CurrentSeason;
+        Check("seasons: the current season is 2 and the filters are ALL, S2, S1",
+              cur == 2 && string.Join(",", SeasonConfig.SharedSeasonFilters()) == "0,2,1"
+              && SeasonConfig.SeasonTag(0) == "ALL" && SeasonConfig.SeasonTag(1) == "S1" && SeasonConfig.SeasonTag(2) == "S2");
+        Check("seasons: a row without a season (an older build) is Season 1", new SharedDoc().EffectiveSeason == 1 && Row(1, 0, 0, 0).EffectiveSeason == 1);
+
+        // The merge (what the transaction writes).
+        bool ch;
+        var s1Row = Row(50000, 9000, 12, 0, 5);
+        var s2Overlay = Row(1200, 200, 1, cur, 1);
+        var first = SharedBoardMerge.Apply(s1Row, s2Overlay, "KANEDA", out ch);
+        Check("seasons: the first Season 2 write replaces a Season 1 row outright, even lower, tagged season 2",
+              ch && first.score == 1200 && first.dust == 200 && first.worlds == 1 && first.run.ship == 1 && first.season == cur && first.name == "KANEDA");
+        var lower = SharedBoardMerge.Apply(first, Row(900, 100, 1, cur, 2), "KANEDA", out ch);
+        Check("seasons: later Season 2 writes are best-of within the season", !ch && lower.score == 1200 && lower.run.ship == 1);
+        var higher = SharedBoardMerge.Apply(first, Row(3000, 100, 1, cur, 2), "KANEDA", out ch);
+        Check("seasons: a better Season 2 run improves the Season 2 row", ch && higher.score == 3000 && higher.dust == 200 && higher.season == cur);
+        var oldClient = SharedBoardMerge.Apply(first, Row(99999, 99999, 99, 0), "OLD", out ch);
+        Check("seasons: client guard: a write without a season (an old build) never writes over a Season 2 row",
+              !ch && oldClient.score == 1200 && oldClient.season == cur && oldClient.name == "KANEDA");
+        var created = SharedBoardMerge.Apply(null, s2Overlay, "NEW", out ch);
+        Check("seasons: a new player's first row is created in Season 2", ch && created.season == cur && created.score == 1200);
+        var sameS1 = SharedBoardMerge.Apply(s1Row, Row(60000, 0, 0, 0), "KANEDA", out ch);
+        Check("seasons: an old build still improves its own Season 1 row (and leaves it Season 1)", ch && sameS1.score == 60000 && sameS1.EffectiveSeason == 1);
+
+        // The rules mirror (firebase/firestore.rules seasonOk; the vectors check both against each other).
+        string prov = SharedBoardLimits.ProviderAndroid;
+        Check("seasons: rules: a lower best is allowed only when the season goes up",
+              SharedBoardLimits.AllowUpdate(s1Row, first, SharedTable.Main, 100, prov)
+              && !SharedBoardLimits.AllowUpdate(higher, first, SharedTable.Main, 100, prov));
+        var clobber = Row(99999, 99999, 99, 0);
+        clobber.platform = SharedBoardLimits.Android;
+        Check("seasons: rules: an old client's write (no season) onto a Season 2 row is refused, even every best higher",
+              !SharedBoardLimits.AllowUpdate(first, clobber, SharedTable.Main, 100, prov));
+        Check("seasons: rules: a season above the cap is refused", !SharedBoardLimits.AllowCreate(Row(1, 0, 0, SharedBoardLimits.MaxSeason + 1), SharedTable.Main, prov));
+
+        // The service: every upload carries the season; a Season 1 submitted record does not hold back the first run.
+        var svc = Service();
+        fake.Seed(SharedTable.Main, fake.Uid, Row(50000, 9000, 12, 0));
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey,
+            "{\"main\":{\"name\":\"KANEDA\",\"platform\":\"android\",\"score\":50000,\"dust\":9000,\"worlds\":12,\"season\":1},\"power\":{}}");
+        Check("seasons: a Season 1 submitted record beats nothing: the first Season 2 run is queued in every column",
+              svc.KnownBest(SharedTable.Main, SharedColumn.Score) == 0 && svc.OfferRun(Stats(1200, 2f, 1, 1)) == 3);
+        Advance(svc, 3f);
+        var mine = fake.Get(SharedTable.Main, fake.Uid);
+        Check("seasons: the upload says its season and replaces the Season 1 row",
+              fake.Uploads.Count == 1 && fake.Uploads[0].season == cur && mine.score == 1200 && mine.season == cur
+              && svc.Submitted(SharedTable.Main).season == cur && !svc.HasPending);
+        Check("seasons: the row reads back with its season (no S1 badge)", SharedBoardRows.ToEntry(1, fake.Uid, mine, SharedColumn.Score, true).season == cur
+              && !LeaderboardPanel.PastSeason(SharedBoardRows.ToEntry(1, fake.Uid, mine, SharedColumn.Score, true)));
+        Check("seasons: a Season 1 row reads as season 1 and gets the S1 badge",
+              SharedBoardRows.ToEntry(1, "x", Row(5, 0, 0, 0), SharedColumn.Score, false).season == 1
+              && LeaderboardPanel.PastSeason(SharedBoardRows.ToEntry(1, "x", Row(5, 0, 0, 0), SharedColumn.Score, false))
+              && !LeaderboardPanel.PastSeason(new LeaderboardEntry()));
+
+        // Reads: the filter.
+        svc = Service();
+        for (int i = 0; i < 30; i++) fake.Seed(SharedTable.Main, "r" + i.ToString("D2"), Row(10000 - i * 100, 100 + i, i % 7, i % 3 == 0 ? 0 : cur));
+        Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var all);
+        SharedLeaderboardService.Loaded s2 = null, s1 = null;
+        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, cur, false, l => s2 = l);
+        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, 1, false, l => s1 = l);
+        bool s2Only = s2 != null && s2.page.Ok && s2.page.entries.Count == 10, s1Only = s1 != null && s1.page.Ok && s1.page.entries.Count == 10;
+        if (s2Only) for (int i = 0; i < s2.page.entries.Count; i++) s2Only &= s2.page.entries[i].season == cur && s2.page.entries[i].rank == i + 1;
+        if (s1Only) for (int i = 0; i < s1.page.entries.Count; i++) s1Only &= s1.page.entries[i].season == 1 && s1.page.entries[i].rank == i + 1;
+        int s1InAll = 0; foreach (var e in all.page.entries) if (e.season == 1) s1InAll++;
+        Check("seasons: ALL mixes both seasons, the untouched Season 1 rows keep their scores", all.page.entries.Count == 10 && s1InAll == 4
+              && all.page.entries[0].playerId == "r00" && all.page.entries[0].value == 10000);
+        Check("seasons: S2 lists only Season 2 rows, ranked from #1", s2Only && s2.page.entries[0].playerId == "r01");
+        Check("seasons: S1 lists only Season 1 rows, ranked from #1", s1Only && s1.page.entries[0].playerId == "r00" && s1.page.entries[1].playerId == "r03");
+        Check("seasons: the backend was asked for each filter", fake.LoadSeasons.Contains(0) && fake.LoadSeasons.Contains(cur) && fake.LoadSeasons.Contains(1));
+        int calls = fake.LoadCalls;
+        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, 1, false, l => s1 = l);
+        Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var allAgain);
+        Check("seasons: each filter has its own cached page", fake.LoadCalls == calls && s1.fromCache && allAgain.fromCache
+              && PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score, 1))
+              && SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score) == SharedLeaderboardService.CachePrefix + "0_0");
+        SharedLeaderboardService.Loaded more = null;
+        svc.LoadMore(SharedTable.Main, SharedColumn.Score, 1, SharedCursor.From(s1.page.entries[s1.page.entries.Count - 1]), 11, l => more = l);
+        Check("seasons: the next page keeps the filter and continues the ranks",
+              more != null && more.page.Ok && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == 1 && more.page.entries.Count == 0);
+        svc.OfferRun(Stats(5000, 1f, 1));
+        Advance(svc, 3f);
+        Check("seasons: an own upload drops every filter's cached pages",
+              !PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score, 1))
+              && !PlayerPrefs.HasKey(SharedLeaderboardService.CacheKey(SharedTable.Main, SharedColumn.Score)));
+        Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var withMe);
+        svc.LoadBoard(SharedTable.Main, SharedColumn.Score, 1, false, l => s1 = l);
+        Check("seasons: the own (Season 2) row is in ALL and not in S1", withMe.page.hasPlayer && !s1.page.hasPlayer);
+
+        SharedLeaderboardService.SeasonFilter = 7;
+        Check("seasons: an unknown stored filter reads as ALL", SharedLeaderboardService.SeasonFilter == 0);
+        SharedLeaderboardService.SeasonFilter = 1;
+        Check("seasons: the filter is stored", SharedLeaderboardService.SeasonFilter == 1);
+        PlayerPrefs.DeleteKey(SharedLeaderboardService.SeasonFilterKey);
     }
 
     // ---- 6 the hook ----

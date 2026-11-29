@@ -63,8 +63,35 @@ public sealed class ShotSkin
 
 public static class ShotSkins
 {
-    public const int Worlds = 5;   // space, frost, verdant, ember, tide
-    public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide" };
+    // every world has its own row (it was five: Storm and Desert clamped onto Tide's and would have worn its painted shots)
+    public const int Worlds = 7;   // space, frost, verdant, ember, tide, storm, desert (EnemyRoster.WorldKeys)
+    public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
+
+    // What each world's painted shots atlas covers. An empty cell of a sheet is transparent -- never a skin -- so a kind outside its
+    // world's list keeps the procedural shot. null: the whole sheet (Verdant's 16 cells; its sigC is the pod husk, not an orb).
+    // The user-approved r2 "no borders" sets (Nov 28): Orb is the sigC pair, drawn OrbDrawScale x its size.
+    static readonly EliteShots.Kind[][] Covers =
+    {
+        new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Shell, EliteShots.Kind.Orb },   // space: neon darts, Warden shell, Bile Mite shard, mine
+        new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Orb },                          // frost: ice lance, hail, cryo urchin
+        null,                                                                                                 // verdant
+        new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Slag, EliteShots.Kind.Glob, EliteShots.Kind.Orb },    // ember: fire bolt, slag (+ the glob in the air), magma bomb
+        new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Orb },                          // tide: water bolt, nautilus pearl, foam mine
+        new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Orb },                                                  // storm: arc bolt, static ball
+        new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Orb },                          // desert: heat lance, glass shard, sand canister
+    };
+    public const float OrbDrawScale = 1.15f;   // a painted orb is drawn 1.15 x its size (its hit radius .4 x size is unchanged)
+    public static bool Covered(int world, EliteShots.Kind kind)
+    {
+        if (world < 0 || world >= Covers.Length) return false;
+        var c = Covers[world];
+        if (c == null) return kind != EliteShots.Kind.Orb && kind != EliteShots.Kind.Slab;
+        return System.Array.IndexOf(c, kind) >= 0;
+    }
+    // The worlds whose shots atlas paints its landed pool (cells 8 / 9): Verdant's own, and the user-approved Ember kiln pool, Tide tide pool,
+    // Storm static cloud (the Anvil Cloud's landed glob) and Desert quicksand (Nov 28, no borders). The pool's hit radius is unchanged.
+    public static readonly bool[] PoolWorlds = { false, false, true, true, true, true, true };
+    static bool CoversPool(int world) => world >= 0 && world < PoolWorlds.Length && PoolWorlds[world];
 
     static readonly ShotSkin[] procedural = new ShotSkin[Worlds * 16];
     static readonly ShotSkin[] themed = new ShotSkin[Worlds * 16];
@@ -75,7 +102,7 @@ public static class ShotSkins
     // The worlds whose shots atlas is delivered and approved: themed from the first frame of a real run (Verdant). A runtime-only hook, so
     // edit-mode tests keep the procedural default until they call Enable themselves.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void EnableDeliveredWorlds() { Enable(2); }
+    static void EnableDeliveredWorlds() { for (int w = 0; w < Worlds; w++) Enable(w); }   // every world's set is delivered and approved (Verdant; the rest Nov 28)
 
     public static bool Enabled(int world) => world >= 0 && world < Worlds && enabled[world];
 
@@ -129,6 +156,25 @@ public static class ShotSkins
         return s;
     }
 
+    // A world's slab (EliteFxArt.SlabFor): per world over all seven (For / Procedural clamp to this class's five slots, which put the
+    // Desert on Tide's): Frost's ice chunk, the Desert's sandstone boulder. EliteShot.Launch uses it for a procedural slab skin.
+    static readonly ShotSkin[] slabSkins = new ShotSkin[8];
+    public const string BoulderFile = "boulder";
+    public static ShotSkin Slab(int world)
+    {
+        int w = Mathf.Clamp(world, 0, slabSkins.Length - 1);
+        var s = slabSkins[w];
+        if (s == null) s = slabSkins[w] = new ShotSkin { world = w, kind = EliteShots.Kind.Slab, drawScale = 1f, procedural = true };
+        if (s.a == null || s.b == null || s.a.texture == null)
+        {
+            // the Desert's painted sandstone boulder (desert_attack_boulder.png, user-approved Nov 28), drawn 1.15 x its size; else the rock art
+            var painted = AttackArt.Cell(w, BoulderFile, 0, 0);
+            s.a = s.b = painted != null ? painted : EliteFxArt.SlabFor(w);
+            s.drawScale = painted != null ? OrbDrawScale : 1f;
+        }
+        return s;
+    }
+
     // The EliteFxArt drawing a kind has always used (a landed glob swaps to Pool in EliteShot.Land).
     public static Sprite FallbackSprite(EliteShots.Kind kind)
     {
@@ -149,7 +195,7 @@ public static class ShotSkins
     {
         world = Mathf.Clamp(world, 0, Worlds - 1);
         b = null;
-        if (enabled[world])
+        if (enabled[world] && CoversPool(world))
         {
             var art = AttackArt.ShotCell(world, AttackArt.ShotCellName.PoolA);
             if (art != null)
@@ -164,7 +210,9 @@ public static class ShotSkins
     // Themed skin from the world's shots atlas (AttackArt.ShotCell), or null when its art does not cover the kind.
     static ShotSkin BuildThemed(int world, EliteShots.Kind kind)
     {
+        if (!Covered(world, kind)) return null;
         AttackArt.ShotCellName a, b;
+        float scale = AttackArt.ThemedDrawScale;
         switch (kind)
         {
             case EliteShots.Kind.Bolt: a = AttackArt.ShotCellName.BoltA; b = AttackArt.ShotCellName.BoltB; break;
@@ -172,12 +220,15 @@ public static class ShotSkins
             case EliteShots.Kind.Shell: a = AttackArt.ShotCellName.ShellA; b = AttackArt.ShotCellName.ShellB; break;
             case EliteShots.Kind.Slag: a = AttackArt.ShotCellName.SlagA; b = AttackArt.ShotCellName.SlagB; break;
             case EliteShots.Kind.Glob: a = AttackArt.ShotCellName.SlagA; b = AttackArt.ShotCellName.SlagB; break;   // (the glob in the air; the landed pool is PoolSprite)
-            default: return null;   // slabs and orbs are the world's own ice already
+            case EliteShots.Kind.Orb: a = AttackArt.ShotCellName.SigCA; b = AttackArt.ShotCellName.SigCB; scale = OrbDrawScale; break;
+            default: return null;   // slabs are the world's own rock / ice (Slab)
         }
+        // a missing atlas or cell is null, never an exception: the caller then draws the procedural skin
         var sa = AttackArt.ShotCell(world, a);
-        if (sa == null) return null;
-        var sb = AttackArt.ShotCell(world, b) ?? sa;
-        return new ShotSkin { world = world, kind = kind, a = sa, b = sb, drawScale = AttackArt.ThemedDrawScale, procedural = false };
+        if (sa == null || sa.texture == null) return null;
+        var sb = AttackArt.ShotCell(world, b);
+        if (sb == null || sb.texture == null) sb = sa;   // (Unity's null check, not ??: a destroyed sprite is not a C# null)
+        return new ShotSkin { world = world, kind = kind, a = sa, b = sb, drawScale = scale, procedural = false };
     }
 
     // ---- tests -----------------------------------------------------------------
@@ -191,5 +242,6 @@ public static class ShotSkins
             enabled[w] = false;
             for (int k = 0; k < 16; k++) { overrides[(w) * 16 + (k)] = null; themed[(w) * 16 + (k)] = null; }
         }
+        for (int i = 0; i < slabSkins.Length; i++) slabSkins[i] = null;
     }
 }

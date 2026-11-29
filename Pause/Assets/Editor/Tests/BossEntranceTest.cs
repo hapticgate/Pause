@@ -136,8 +136,11 @@ public static class BossEntranceTest
         Check("the entrance slows the game right down (x" + slow + ")", slow > 0f && slow <= .5f);
         Check("it starts from full speed and is fully slowed after the ease in",
               BossEntrance.TimeScaleAt(0f) == 1f && Mathf.Approximately(BossEntrance.TimeScaleAt(BossConfig.SlowInSeconds + .01f), slow));
-        Check("the slow motion holds for about four seconds (" + BossConfig.SlowOutAt + " s)",
-              BossConfig.SlowOutAt >= 3.5f && BossConfig.SlowOutAt <= 4.5f &&
+        // (user, 2026-11-28: no wind-up longer than 2 s -- the entrance used to hold its slow motion ~4 s of a 4.8 s intro)
+        Check("the whole entrance is no longer than " + BossConfig.MaxWindUpSeconds + " s (" + BossConfig.IntroSeconds + " s) and the first attack follows within half a second (" + BossConfig.FirstAttackDelay + " s)",
+              BossConfig.IntroSeconds <= BossConfig.MaxWindUpSeconds + 1e-4f && BossConfig.FirstAttackDelay <= .5f);
+        Check("the slow motion holds through the rise and the landing (" + BossConfig.SlowOutAt + " s)",
+              BossConfig.SlowOutAt >= 1f && BossConfig.SlowOutAt < BossConfig.IntroSeconds &&
               Mathf.Approximately(BossEntrance.TimeScaleAt(BossConfig.SlowOutAt - .01f), slow));
         bool rising = true;
         float prev = slow;
@@ -156,12 +159,15 @@ public static class BossEntranceTest
               BossConfig.LandAt + BossConfig.ShockwaveSeconds <= BossConfig.IntroSeconds);
     }
 
+    // an instant in the held slow motion: after the ease in, before the landing and the ease out
+    static float MidSlowMotion => .5f * (BossConfig.SlowInSeconds + Mathf.Min(BossConfig.SlowOutAt, BossConfig.LandAt));
+
     static void SlowMotionEndsWithTheFight()
     {
         FreshScene();
         var bg = new GameObject("bg").AddComponent<moveBackGround>();
         var e = Begin();
-        RunTo(e, 1.5f);
+        RunTo(e, MidSlowMotion);
         bg.SendMessage("Update");
         Check("mid-entrance the world runs slowed (" + Time.timeScale.ToString("F2") + ")",
               BossEncounter.ScriptedEntrance && Mathf.Approximately(Time.timeScale, BossConfig.EntranceSlowScale));
@@ -581,7 +587,7 @@ public static class BossEntranceTest
             var e = BossEncounter.Instance;
             e.Step(.02f, 1f);
             bool slowed = BossEncounter.ScriptedEntrance && BossEncounter.ShieldsShip;
-            RunTo(e, 1.5f);
+            RunTo(e, MidSlowMotion);
             slowed &= Mathf.Approximately(BossEncounter.EntranceTimeScale, BossConfig.EntranceSlowScale);
             bool risen = e.Actor != null && e.Actor.State == BossActor.Mode.Arriving && e.Actor.ArrivalScale < 1f;
             RunWhile(e, BossEncounter.Phase.Intro);

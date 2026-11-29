@@ -487,7 +487,7 @@ public static class TestHarness
             "spawnShip", "HasDoneTut", "PlayerCurrecny", "HighestSpeed", RunScore.BestScoreKey,
             WorldManager.PrefsCurrentWorld, WorldManager.PrefsHighestWorld,
             DeveloperUnlocks.EnabledKey, DeveloperUnlocks.SelectedWorldKey, LeaderboardService.BoundPlayerKey,
-            DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
+            DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
             Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, Codex.BackPaidKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey,
         };
@@ -519,6 +519,19 @@ public static class TestHarness
         keys.Add(LeaderboardService.NormalBestKey);
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
+        // Leaderboard season stamp and the scoring-format reset (its flag and the route bests it clears).
+        keys.Add(LeaderboardService.SeasonKey);
+        keys.Add(NewBestReset.FlagKey);
+        keys.AddRange(NewBestReset.Keys());
+        keys.Add(SharedLeaderboardService.SeasonFilterKey);
+        // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
+        keys.Add(AdFree.Key);
+        // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.
+        keys.Add(IapDustLedger.PurchasesKey);
+        keys.Add(IapDustLedger.ResetSeasonKey);
+        keys.Add(SupportPurchase.GrantedKey);
+        // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
+        keys.AddRange(Season2Migration.AllKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

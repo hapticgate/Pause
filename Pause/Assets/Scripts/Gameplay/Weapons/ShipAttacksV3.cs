@@ -860,6 +860,7 @@ public partial class ShipAttackRunner
 
     public const float TractorWide = .4f, TractorNarrow = .14f, ShakeAmount = .07f, ShakeRate = 70f;
     static readonly Color TractorTint = new Color(.75f, 1f, .85f, 1f);
+    const string TractorCoreArt = "Vfx/Lines/UFO_tractor_core";   // the tiled beam art (AttackLink); TractorTint when it is missing
 
     void StartAbduct(AttackRun run, Vector3 nose)
     {
@@ -900,7 +901,7 @@ public partial class ShipAttackRunner
             v.n[s] = Mathf.Max(1, l.maxHits);
             v.fx[s] = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, nose, new Vector3(.4f, 1f, 1f), 0f,
                 ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 69).Owned(run);
-            if (v.link[s] == null || !v.link[s].Alive) v.link[s] = new AttackLink(TractorTint, 70);
+            if (v.link[s] == null || !v.link[s].Alive) v.link[s] = new AttackLink(TractorTint, 70, TractorCoreArt);
             v.link[s].Hide();
         }
         if (v.count > 0) return;

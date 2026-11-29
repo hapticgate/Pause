@@ -604,13 +604,7 @@ public static class CodexTest
             Check("count goes up by one per discovery", Codex.DiscoveredCount == before + 1);
             Check("count never exceeds the total", Codex.DiscoveredCount <= Codex.Total);
 
-            // The tutorial is practice: nothing met there counts.
-            EditorSceneManager.OpenScene("Assets/Scenes/tutorialS5.unity", OpenSceneMode.Single);
-            int evBefore = events;
-            Check("tutorial contact does not discover", !Codex.Discover("enemy_space_fighter_2") && !Codex.IsDiscovered("enemy_space_fighter_2"));
-            Check("tutorial contact raises no toast event", events == evBefore);
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Check("... and the same contact counts in a real run", Codex.Discover("enemy_space_fighter_2"));
+            Check("a contact in a run discovers its entry", Codex.Discover("enemy_space_fighter_2"));
 
             // Locked entries keep their secrets.
             var locked = Codex.Find("enemy_space_fighter_4");
@@ -721,11 +715,12 @@ public static class CodexTest
             Check("pickup " + kind + " idle art has every frame", Array.TrueForAll(frames, f => f != null));
             if (id != null) accounted.Add(id);
         }
-        Check("every atoms entry is a pickup kind", Array.TrueForAll(Codex.Entries, e =>
+        Check("every atoms entry is a pickup kind (or one of the three enemy heart layers)", Array.TrueForAll(Codex.Entries, e =>
         {
             PickupKind k;
-            return e.category != CodexCategory.Atoms || CodexAnimations.TryPickupKind(e.id, out k);
+            return e.category != CodexCategory.Atoms || CodexAnimations.TryPickupKind(e.id, out k) || HeartCodex.IsHeartId(e.id);
         }));
+        foreach (string id in HeartCodex.Ids) accounted.Add(id);
         // What each pickup does, as the game does it.
         string red = Codex.Find("atom_red").lore, blue = Codex.Find("atom_blue").lore, green = Codex.Find("atom_green").lore;
         var violet = Codex.Find(CodexCatalogue.VioletAtomId);
@@ -904,6 +899,16 @@ public static class CodexTest
             }
             var recruit = DroneRewardPickup.Spawn(Vector3.zero); temp.Add(recruit);
             Hook("boss_drone", "collecting a boss recruit", () => Codex.Discover(recruit), toasts);
+            // the heart layers: red from a plain enemy, then blue, then crystal (each meeting adds one new layer, one toast)
+            int[] heartTotals = { 3, 6, 12 };
+            bool wasLive = HeartTierRun.Live;
+            HeartTierRun.Live = true;
+            for (int hl = 0; hl < 3; hl++)
+            {
+                int heartTotal = heartTotals[hl];
+                Hook(HeartCodex.Ids[hl], "meeting an enemy carrying that heart layer", () => HeartCodex.Meet(HeartShell.FromTotal(3, heartTotal)), toasts);
+            }
+            HeartTierRun.Live = wasLive;
             var portal = new GameObject("~Portal");
             temp.Add(portal);
             Hook(CodexCatalogue.PortalId, "flying through the portal", () => Codex.Discover(portal), toasts);
@@ -1774,7 +1779,9 @@ public static class CodexTest
             case CodexAnimKind.Atom:
             {
                 PickupKind kind;
-                if (CodexAnimations.TryPickupKind(e.id, out kind))
+                if (HeartCodex.IsHeartId(e.id))
+                    foreach (var s in HeartArt.Idle(HeartCodex.LayerOf(e.id))) drawings.Add(s);
+                else if (CodexAnimations.TryPickupKind(e.id, out kind))
                     foreach (var s in PickupArt.Frames(PickupArt.IdleName(kind), PickupArt.IdleTicks(kind).Length)) drawings.Add(s);
                 break;
             }

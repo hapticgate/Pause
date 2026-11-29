@@ -18,6 +18,13 @@ using UnityEngine;
 //
 // Runs on scaled time, so it freezes with the world at timeScale 0 and slows
 // with the ultimate's slow motion like everything else on the board.
+//
+// An enemy with a many-frame sheet (EnemyAnim: the bigs, the rail mines) shows
+// its drawings in place of the strip's: the same states and CurrentFrame (the
+// strip's cells 0-6), but idle is the sheet's 12-frame loop, the tell / windup
+// winds up over 8 frames (a mine's arming loops its 8 arm frames), the release
+// fires and recoils (the recoil finishes even once the brain lets go) and a
+// big's hit is its flinch-flash frame.
 [DisallowMultipleComponent]
 public class EnemyFlipbook : MonoBehaviour
 {
@@ -45,6 +52,11 @@ public class EnemyFlipbook : MonoBehaviour
     ChaserEnemy chaser;
     DrivePhase drive;
     bool driveLoops;
+    // the many-frame sheet (EnemyAnim), null: the strip's own drawings
+    EnemyDef animDef;
+    Sprite[] animFrames;
+    EnemyAnim.Clip clip;
+    float clipT, idleT;
 
     // Its tell belongs to its attack: no timed / proximity tell.
     public bool BrainDriven { get; private set; }
@@ -54,6 +66,10 @@ public class EnemyFlipbook : MonoBehaviour
     public void SetBrainDriven(bool driven) { BrainDriven = driven; }
 
     public DrivePhase Driving => drive;
+    // The sheet's drawing shown (EnemyAnim order), -1: the strip's (no sheet, or a mine's burst).
+    public int AnimFrame { get; private set; } = -1;
+    public bool Animated => animFrames != null;
+    public EnemyAnim.Clip AnimClip => clip;
     public int CurrentFrame { get; private set; }
     public bool Telling => state == State.Tell;
     public bool HasFrames => frames != null && frames.Length >= EnemyRoster.FrameCount && frames[0] != null;
@@ -92,11 +108,18 @@ public class EnemyFlipbook : MonoBehaviour
         driveLoops = def.role == EnemyRole.Mine;
         drive = DrivePhase.None;
         state = State.Idle;
+        animDef = def;
+        animFrames = EnemyAnim.Frames(def);
+        clip = EnemyAnim.Clip.Idle;
+        clipT = 0f;
+        AnimFrame = -1;
         // Desynchronise neighbours, except aliens: a line of invaders
         // wiggling in lockstep is the point.
         step = def.role == EnemyRole.Alien ? 0 : Random.Range(0, idleTicks.Length);
         hold = idleTicks[step] * TickSeconds;
         untilTell = Random.Range(tellGap.x, tellGap.y);
+        // (neighbours' idle loops desynchronised too, by the object, not Random: the brains' and spawners' random draws stay as they were)
+        idleT = def.role == EnemyRole.Alien ? 0f : ((GetInstanceID() * 7919) & 0x7fffffff) % EnemyAnim.IdleFrames * EnemyAnim.IdleTicks * TickSeconds;
         Show(step);
     }
 
@@ -180,6 +203,18 @@ public class EnemyFlipbook : MonoBehaviour
     public void Advance(float dt)
     {
         if (!HasFrames || dt <= 0f) return;
+        if (animFrames != null) { clipT += dt; idleT += dt; }
+        AdvanceStrip(dt);
+        if (animFrames != null)
+        {
+            // a release's recoil plays out, then the idle loop
+            if (clip == EnemyAnim.Clip.Fire && state == State.Idle && clipT >= EnemyAnim.FireSeconds) clip = EnemyAnim.Clip.Idle;
+            Paint();
+        }
+    }
+
+    void AdvanceStrip(float dt)
+    {
         if (drive != DrivePhase.None && state != State.Hit)
         {
             // held by the brain; only a mine's windup animates (4 <-> 5)
@@ -265,8 +300,26 @@ public class EnemyFlipbook : MonoBehaviour
 
     void Show(int frame)
     {
+        int was = CurrentFrame;
         CurrentFrame = frame;
         if (sr != null && frames != null && frame < frames.Length) sr.sprite = frames[frame];
+        if (animFrames == null) return;
+        bool mine = EnemyAnim.IsMine(animDef);
+        var want = EnemyAnim.Clip.Idle;
+        if (state == State.Hit) want = EnemyAnim.Clip.Hit;
+        else if (state == State.Tell) want = mine ? EnemyAnim.Clip.Arm : frame == EnemyRoster.TellFrame ? EnemyAnim.Clip.Tell : EnemyAnim.Clip.Fire;
+        else if (clip == EnemyAnim.Clip.Fire && clipT < EnemyAnim.FireSeconds) want = EnemyAnim.Clip.Fire;   // (the recoil finishes)
+        // (a fresh release fires again even while the last one's recoil is still settling)
+        if (want != clip || (want == EnemyAnim.Clip.Fire && state == State.Tell && was != frame)) { clip = want; clipT = 0f; }
+        Paint();
+    }
+
+    // The sheet's drawing for the clip (a mine's hit keeps the strip's burst).
+    void Paint()
+    {
+        int i = EnemyAnim.Pick(animDef, clip, clipT, idleT);
+        AnimFrame = i;
+        if (i >= 0 && sr != null && i < animFrames.Length) sr.sprite = animFrames[i];
     }
 
     static Transform player;

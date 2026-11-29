@@ -175,6 +175,24 @@ public class spawnGoodStuff : MonoBehaviour {
             if (FusionTestMode.Due(dt, out devKind)) spawnDevAtom(devKind);
             return;
         }
+        // The boss fight's own atoms (BossFreeShotAtoms: the free shots and the fight's planned help): a due one
+        // waits out the spacing gap like any atom, but goes BEFORE the level's allowance below -- the allowance's
+        // atoms used to take the free slot first, frame after frame, and could push a planned free shot a gap or
+        // two past its place in the fight (BossFreeShotAtomsTest). Not part of the allowance.
+        if (BossEncounter.FreeAtomDue && AtomSpacing.Ready)
+        {
+            var kind = BossEncounter.FreeAtomKind;
+            BossEncounter.FreeAtomReleased();
+            BossAtomsReleased[(int)kind]++;
+            switch (kind)
+            {
+                case BossFreeShotAtoms.Kind.Shield: spawnAtom(); break;
+                case BossFreeShotAtoms.Kind.Capacitor: if (cooldownAtom != null) spawnCooldownAtom(); else spawnAtom(); break;
+                case BossFreeShotAtoms.Kind.Heal: if (Random.value <= HealScaling.Rate) spawnHealAtom(); break;
+                default: spawnRedAtom(); break;
+            }
+        }
+
         // Blue atoms used to arrive every 6-9 seconds, which made a shield and
         // boost routine. They are now a scarce, per-planet allowance.
         int reserve = blueGuaranteeUsed ? 0 : 1;   // always hold one back for the end
@@ -207,21 +225,6 @@ public class spawnGoodStuff : MonoBehaviour {
             redSpawned++;
         }
 
-        // The boss fight's free-shot atoms (BossFreeShotAtoms): a due one
-        // waits out the spacing gap like any atom. Not part of the allowance.
-        if (BossEncounter.FreeAtomDue && AtomSpacing.Ready)
-        {
-            var kind = BossEncounter.FreeAtomKind;
-            BossEncounter.FreeAtomReleased();
-            BossAtomsReleased[(int)kind]++;
-            switch (kind)
-            {
-                case BossFreeShotAtoms.Kind.Shield: spawnAtom(); break;
-                case BossFreeShotAtoms.Kind.Capacitor: if (cooldownAtom != null) spawnCooldownAtom(); else spawnAtom(); break;
-                case BossFreeShotAtoms.Kind.Heal: if (Random.value <= HealScaling.Rate) spawnHealAtom(); break;
-                default: spawnRedAtom(); break;
-            }
-        }
 
         if (cooldownAtom != null && cooldownAtomDelayTimer <= 0 && cooldownSpawned < cooldownBudget && AtomSpacing.Ready &&
             AtomSpawnBias.Allows(AtomKind.Capacitor))

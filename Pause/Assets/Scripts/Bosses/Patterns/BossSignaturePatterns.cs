@@ -61,7 +61,8 @@ public sealed partial class BossPatternRunner
     bool Room(PatternStream s)
     {
         if (!BossPatternScaling.Scaled || mh == null) return true;
-        bool big = s.kind == StreamKind.Rose || s.kind == StreamKind.Halo || s.kind == StreamKind.WaveWall;
+        bool big = s.kind == StreamKind.Rose || s.kind == StreamKind.Halo || s.kind == StreamKind.WaveWall || s.kind == StreamKind.Pulse
+                || s.kind == StreamKind.Ring3D || s.kind == StreamKind.Globe || s.kind == StreamKind.Cube;
         return mh.ActiveMusicShots + (big ? Big : Small) <= BossSignatureTuning.MaxLive;
     }
 
@@ -297,6 +298,16 @@ public sealed partial class BossPatternRunner
                 }
                 break;
             }
+            case StreamKind.Ring3D:
+            case StreamKind.Globe:
+            case StreamKind.Vortex:
+            case StreamKind.Knot:
+            case StreamKind.Cube:
+                Emit3D(i, s, ts, k);
+                break;
+            default:
+                EmitTrig(i, s, ts, k);
+                break;
         }
     }
 

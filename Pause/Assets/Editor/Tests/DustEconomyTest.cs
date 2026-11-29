@@ -177,7 +177,11 @@ public static class DustEconomyTest
         Object.DestroyImmediate(s.gameObject);
         StarDustLedger.EndRun(StarDustLedger.RunId);
 
-        // the tutorial: practice dust follows the same reward scale, the saved balance is untouched
+        // the rule (score.PaysRealDust): real dust only once the cold open was passed, never in a flagged practice run
+        Check("a normal run pays real dust; one before the cold open was passed, or flagged as practice, does not",
+              score.PaysRealDust("gameS1", true, false) && !score.PaysRealDust("gameS1", false, false) && !score.PaysRealDust("gameS1", true, true));
+
+        // a practice run: practice dust follows the same reward scale, the saved balance is untouched
         PlayerPrefs.SetString("HasDoneTut", "false");
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100f);
         s = MakeScore();

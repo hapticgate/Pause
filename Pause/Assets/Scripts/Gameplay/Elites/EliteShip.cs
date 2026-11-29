@@ -251,6 +251,8 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
     float ramBlock, ramDamage, shieldWordGap;   // a shielded ram's hit window left; its fraction of a heart banked so far
     float stateTime, cooldown, escapeLeft, grace, hitBlock, blinkGuard, hitFlash, frameHold, blinkCooldown, exhaustClock;
     int idleStep, attackPhase, damagedStep;
+    float animActionT, animRecoilT = -1f;   // the anim's action / recoil clocks (EliteCells.animAction / animRecoil)
+    bool animActing;
     float damagedHold, stunLeft;
     float thrust, lastDt;
     Vector2 seen, lastPlayer, follow, aimSeen;
@@ -502,6 +504,7 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         var p = EliteSystem.Player;
         if (p != null) { seen = p.position; lastPlayer = seen; follow = seen; aimSeen = seen; havePlayer = true; lost = false; }
         Codex.Discover(gameObject);
+        HeartCodex.Meet(Shell);   // its heart layers, now that its hearts show
         Brain.OnJoin();
         Script.Begin();
     }
@@ -1964,13 +1967,66 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         else if (hitFlash > 0f && c.hit >= 0) frame = c.hit;
         else if (State == EliteState.Attack && attackPhase == 0 && c.tell >= 0) frame = c.tell;
         else if (State == EliteState.Attack && attackPhase == 1 && c.action >= 0) frame = c.action;
-        else frame = FlightFrame(dt);
+        else frame = AnimAttackFrame(dt);
+        if (frame < 0) frame = FlightFrame(dt);
         CurrentFrame = frame;
         SetSprite(frames[Mathf.Min(frame, frames.Length - 1)]);
         MountNozzles(frame);
         // the lights wear the hull's cell, the damaged one and the burn cycle included; parked they are off until the pilot lights
         // blink on in the launch tell (the pilot-light cell)
         lightCell = State != EliteState.Parked || (c.parkedIdle >= 0 && frame == c.parkedIdle) ? frame : -1;
+    }
+
+    // Hold ticks (24 fps) of the many-frame animation's drawings (EliteCells.animFlight ..: the review GIFs' numbers).
+    public const int AnimFlightTicks = 2, AnimTellTicks = 3;
+    public static readonly int[] AnimActionTicks = { 1, 2, 2 };
+    public static readonly int[] AnimRecoilTicks = { 2, 3, 3 };
+
+    // The anim's attack drawing (tell by the tell's progress, action from its start, the recoil once after), -1: none (the flight
+    // frame). A damaged hull keeps its burn loop, so it plays none of it.
+    int AnimAttackFrame(float dt)
+    {
+        var c = Def.cells;
+        bool acting = State == EliteState.Attack && attackPhase == 1;
+        if (!c.HasAnim || Damaged) { animActing = false; animRecoilT = -1f; return -1; }
+        if (acting && !animActing) animActionT = 0f;
+        else if (acting) animActionT += dt;
+        if (animActing && !acting && c.HasAnimRecoil) animRecoilT = 0f;
+        animActing = acting;
+        if (State == EliteState.Attack && attackPhase == 0 && c.HasAnimTell)
+        {
+            animRecoilT = -1f;
+            int n = c.animTell.Length;
+            float k = attackClock / Mathf.Max(.05f, Attack.TellSeconds);
+            if (k < 1f) return c.animTell[Mathf.Min(n - 1, Mathf.FloorToInt(k * n))];
+            // held past its tell: the last two tremble
+            int tick = Mathf.FloorToInt((attackClock - Attack.TellSeconds) / (AnimTellTicks * EliteArt.Tick));
+            return c.animTell[Mathf.Max(0, n - 2 + tick % 2)];
+        }
+        if (acting && c.HasAnimAction)
+        {
+            int i = TickStep(animActionT, AnimActionTicks);
+            return c.animAction[Mathf.Min(i, c.animAction.Length - 1)];
+        }
+        if (animRecoilT >= 0f && State != EliteState.Attack)
+        {
+            int i = TickStep(animRecoilT, AnimRecoilTicks);
+            animRecoilT += dt;
+            if (i < c.animRecoil.Length) return c.animRecoil[i];
+            animRecoilT = -1f;
+        }
+        return -1;
+    }
+
+    static int TickStep(float t, int[] ticks)
+    {
+        float acc = 0f;
+        for (int i = 0; i < ticks.Length; i++)
+        {
+            acc += ticks[i] * EliteArt.Tick;
+            if (t < acc - 1e-5f) return i;
+        }
+        return ticks.Length;
     }
 
     // ---- the hull's lights (an optional <key>_lights strip: same cells as the hull, drawn additively over it) ----
@@ -2063,17 +2119,20 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
                 return loop[bankStep % loop.Length];
             }
         }
-        int n = c.flight.Length;
+        // (the many-frame hover loop, when it has one, at an even AnimFlightTicks a drawing)
+        bool anim = c.HasAnimFlight;
+        int[] hover = anim ? c.animFlight : c.flight;
+        int n = hover.Length;
         if (n <= 1) return c.Flight0;
         frameHold -= dt;
         if (frameHold <= 0f)
         {
             idleStep = (idleStep + 1) % n;
-            float hold = EliteArt.IdleTicks[idleStep % EliteArt.IdleTicks.Length] * EliteArt.Tick;
+            float hold = (anim ? AnimFlightTicks : EliteArt.IdleTicks[idleStep % EliteArt.IdleTicks.Length]) * EliteArt.Tick;
             frameHold += hold;
             if (frameHold <= 0f) frameHold = hold;
         }
-        return c.flight[idleStep % n];
+        return hover[idleStep % n];
     }
 
     public const float BankEnter = .35f, BankExit = .2f;

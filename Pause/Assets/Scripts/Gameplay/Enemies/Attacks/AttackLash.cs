@@ -18,6 +18,14 @@ using UnityEngine;
 // reach to the pilot's range, to get that), and stepping toward it is always a way out.
 // The fast whip is paid for with the long tell and the drawn arc, as the Warden's slug is.
 //
+// THE LANE MASK. The whip is aimed and swept exactly as above, wherever that takes it; only its DRAWING stops at the walls. Every
+// piece (links, tip, root bud, their rims, the arc's dashes) and the tell's dotted outline (AttackPreview, masked) draw with one
+// shared clip material (LashLaneClip: Sprites/Default cut to a world rect), the rect from rail to rail (BossRails.DrawnInnerEdge)
+// and from the bottom of the view to its top, laid once per take. A whip sweeping toward a rail runs on behind it, cut clean at its
+// inner edge, and nothing pops. Only the whips' pieces and their tells' dots carry the material, so no other sprite is touched, and
+// no SpriteMask is used (the flare's four are the board's whole mask budget, PerfSoakTest). The hit ribbon is not cut (the pilot
+// never stands past a rail): what it hits, and when, is unchanged.
+//
 // USE:  AttackLash.Arm(LashSpec.Standard(world), muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject)
 // (EnemyBrain does it for EnemyAttack.Lash and ignites it at its Release; .Follow() keeps the root on the shooter).
 [System.Serializable]
@@ -79,6 +87,8 @@ public sealed class AttackLash : AttackHazard
         l.rootRim = Piece(l.rootBud.transform, "Rim", SortRim);
         l.dashes = new SpriteRenderer[MaxDashes];
         for (int i = 0; i < MaxDashes; i++) l.dashes[i] = Piece(go.transform, "Dash" + i, SortDash);
+        l.pieces = go.GetComponentsInChildren<SpriteRenderer>(true);
+        l.ApplyClip();
         l.Register();
         go.SetActive(false);
         return l;
@@ -92,6 +102,32 @@ public sealed class AttackLash : AttackHazard
         sr.sortingOrder = order;
         sr.enabled = false;
         return sr;
+    }
+
+    // Puts the lane clip on every piece (once, and again only if the shared material was rebuilt). Without the shader the
+    // pieces keep the default sprite material and the whip draws uncut.
+    void ApplyClip()
+    {
+        var mat = LashLaneClip.Material;
+        if (mat == clipMat) return;
+        clipMat = mat;
+        foreach (var sr in pieces) if (sr != null) sr.sharedMaterial = mat != null ? mat : LashLaneClip.Plain(sr);
+    }
+
+    // The lane the whip is drawn in: rail to rail (the drawn inner edges), the bottom of the view to its top.
+    public static Rect LaneRect()
+    {
+        float edge = BossRails.DrawnInnerEdge;
+        if (edge <= 0f) edge = 1e4f;
+        float lo = CameraFit.ViewBottom, hi = CameraFit.ViewTop;
+        if (hi <= lo) { lo = -1e4f; hi = 1e4f; }
+        return Rect.MinMaxRect(-edge, lo, edge, hi);
+    }
+
+    void PlaceLaneClip()
+    {
+        ApplyClip();
+        if (clipMat != null) LashLaneClip.Set(LaneRect());
     }
 
     // Takes a lash from the pool and starts its tell: muzzle and target in world space. Null: all busy.
@@ -190,6 +226,8 @@ public sealed class AttackLash : AttackHazard
     readonly Sprite[] linkSprites = new Sprite[2], tipSprites = new Sprite[2], rootSprites = new Sprite[2], dashSprites = new Sprite[2];   // resolved once per take
     Transform follow;
     Vector2 followOffset;
+    SpriteRenderer[] pieces;
+    Material clipMat;
 
     public override float ThreatWeight => 1.5f;               // FR7: a lash counts as 1.5 shots
     protected override string Label => spec.world == 4 ? "tentacle lash" : "vine lash";
@@ -211,6 +249,8 @@ public sealed class AttackLash : AttackHazard
     public int DashesShown { get; private set; }
     public int LinksShown { get; private set; }
     public bool Retracting => State == Phase.After;
+    public bool LaneClipped => clipMat != null;                // its pieces (and its tell's dots) draw cut to LashLaneClip.Rect
+    protected override bool PreviewMasked => clipMat != null;
 
     void Setup(LashSpec s, Vector2 muzzle, Vector2 aimAt, float tellSeconds, GameObject by)
     {
@@ -235,6 +275,7 @@ public sealed class AttackLash : AttackHazard
             dashSprites[i] = AttackHazardArt.LashDash(s.world, i, bold);
         }
         ResolveRims(s.world);
+        PlaceLaneClip();
         BeginTell(tellSeconds, by, s.world);
     }
 
@@ -491,4 +532,44 @@ public sealed class AttackLash : AttackHazard
     }
 
     protected override void ReturnToPool() { var p = AttackPools.Find<AttackLash>("lashes"); if (p != null) p.Release(this); }
+}
+
+// The lash's lane clip: one material (Pause/LashLaneClip, Sprites/Default cut to a world rect) shared by every whip's pieces and
+// their tells' dots, and the one rect it cuts to (a shader global, laid by AttackLash once per take). Material is null where the
+// shader is missing or unsupported; those renderers keep the default sprite material and draw uncut.
+public static class LashLaneClip
+{
+    public const string ShaderName = "LashLaneClip";
+    static readonly int RectId = Shader.PropertyToID("_PauseLaneClip");
+    static Material material, plain;
+    static bool missing;
+
+    public static Material Material
+    {
+        get
+        {
+            if (material != null || missing) return material;
+            var sh = Resources.Load<Shader>(ShaderName);
+            if (sh == null || !sh.isSupported) { missing = true; return null; }
+            material = new Material(sh) { name = "LashLaneClip", hideFlags = HideFlags.DontSave };
+            return material;
+        }
+    }
+
+    public static Rect Rect { get; private set; }
+
+    public static void Set(Rect r)
+    {
+        Rect = r;
+        Shader.SetGlobalVector(RectId, new Vector4(r.xMin, r.yMin, r.xMax, r.yMax));
+    }
+
+    // The default sprite material (remembered from the first renderer that still has it), for a renderer drawn uncut.
+    public static Material Plain(SpriteRenderer sr)
+    {
+        if (plain == null && sr != null && sr.sharedMaterial != null && sr.sharedMaterial != material) plain = sr.sharedMaterial;
+        return plain;
+    }
+
+    public static bool Cuts(SpriteRenderer sr) => sr != null && material != null && sr.sharedMaterial == material;
 }

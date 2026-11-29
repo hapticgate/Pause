@@ -66,21 +66,11 @@ public class ShipPowerController : MonoBehaviour
     [Tooltip("Real seconds the closing ease-out lasts when the cinematic state ends.")]
     public float cinematicEaseOutSeconds = 0.2f;
 
-    // How the countdown runs. A real run is Timed. The tutorial (Hints)
-    // holds the charge while it teaches the rest, then arms it so that a
-    // few atoms -- and only pickups -- fill it, and the player sees the
-    // power go off once.
-    //   Timed        counts down on its own (running world time) and on pickups
-    //   Held         frozen: no ticking, pickups don't cut it, it never fires,
-    //                and red-atom free shots are dropped
-    //   PickupsOnly  only pickup cuts move it; it fires at zero as usual
-    // Whatever the mode, a world transition (WorldTransition.InProgress: the
-    // open portal, a planetfall, a lift-off) holds it the way Held does --
-    // see TransitionFrozen.
-    public enum ChargeMode { Timed, Held, PickupsOnly }
-    [System.NonSerialized] public ChargeMode chargeMode = ChargeMode.Timed;
+    // The countdown runs on its own (running world time) and on pickups. A world
+    // transition (WorldTransition.InProgress: the open portal, a planetfall, a
+    // lift-off) holds it -- see TransitionFrozen.
 
-    // Times the ultimate has gone off (the tutorial's power step waits on it).
+    // Times the ultimate has gone off.
     public int UltimatesFired { get; private set; }
 
     public static ShipPowerController Instance { get; private set; }
@@ -103,7 +93,6 @@ public class ShipPowerController : MonoBehaviour
     SecretPowerController secret;
     float timer;
     float cooldown;
-    bool armed;   // Arm set the countdown before Start ran: keep it
     UltimateGun gun;
     ChargeIndicator indicator;
     // Cinematic clear bookkeeping (see BeginCinematic / TickCinematic).
@@ -136,11 +125,8 @@ public class ShipPowerController : MonoBehaviour
         // (which flies the starter) can't hand the starter another's power.
         shipIndex = ShipId.Of(gameObject, ShipId.Equipped());
         loadout = ShipLoadoutTable.For(shipIndex);
-        if (!armed)
-        {
-            cooldown = RollCooldown();
-            timer = cooldown;
-        }
+        cooldown = RollCooldown();
+        timer = cooldown;
         gun = UltimateGun.Attach(gameObject);
         FloatieBattery.Attach(gameObject, shipIndex, gun);   // the floaties' small guns (FloatieGuns.cs)
         indicator = ChargeIndicator.Attach(this);
@@ -155,7 +141,7 @@ public class ShipPowerController : MonoBehaviour
     // While the world changes (WorldTransition.InProgress: the open portal,
     // a planetfall's approach and descent, a lift-off's climb and interlude,
     // until the new world is live and the pilot has control) the charge is
-    // frozen, as ChargeMode.Held freezes it: the countdown doesn't tick,
+    // frozen: the countdown doesn't tick,
     // pickups don't cut it, it never fires (the gun stays tucked in), a red
     // atom's free shot is dropped and one already queued waits. Whatever was
     // earned is kept and carries on the moment the transition is over. The
@@ -163,9 +149,8 @@ public class ShipPowerController : MonoBehaviour
     // points); only their charge is void.
     public static bool TransitionFrozen => WorldTransition.InProgress;
 
-    // The charge can't move or fire right now (the tutorial's hold, or a
-    // world transition).
-    bool ChargeHeld => chargeMode == ChargeMode.Held || TransitionFrozen;
+    // The charge can't move or fire right now (a world transition).
+    bool ChargeHeld => TransitionFrozen;
 
     void Update()
     {
@@ -182,14 +167,14 @@ public class ShipPowerController : MonoBehaviour
         // (a boss's entrance holds the charge too: nothing fires into its slow motion)
         bool transit = TransitionFrozen || BossEncounter.ScriptedEntrance;
 
-        if (running && timer > 0f && chargeMode == ChargeMode.Timed && !transit) timer -= dt;
+        if (running && timer > 0f && !transit) timer -= dt;
 
         float extendTarget = !transit && timer <= extendLeadSeconds
             ? 1f - Mathf.Clamp01(timer / Mathf.Max(0.01f, extendLeadSeconds))
             : 0f;
         if (gun != null) gun.Tick(extendTarget);
 
-        if (running && timer <= 0f && chargeMode != ChargeMode.Held && !transit)
+        if (running && timer <= 0f && !transit)
         {
             Fire();
             cooldown = RollCooldown();
@@ -286,15 +271,11 @@ public class ShipPowerController : MonoBehaviour
         if (indicator != null && !ChargeHeld) indicator.FlashAtom(colour);
     }
 
-    // The tutorial's power step: a fresh, empty charge of `seconds` that
-    // only pickups fill (ChargeMode.PickupsOnly), so it goes off after
-    // exactly the atoms it was sized for.
+    // A fresh, empty charge of `seconds` (the suites set a known charge with it).
     public void Arm(float seconds)
     {
         cooldown = Mathf.Max(.01f, seconds);
         timer = cooldown;
-        armed = true;
-        chargeMode = ChargeMode.PickupsOnly;
     }
 
     // Violet capacitor atom: a stronger, dedicated cut to the weapon charge.

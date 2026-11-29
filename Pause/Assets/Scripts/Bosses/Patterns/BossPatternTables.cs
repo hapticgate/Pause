@@ -29,6 +29,7 @@ public sealed class PatternSlot
     public float cooldown = 1.3f;
     public int minPhase = 1;
     public int pose;                   // which drawn tell pose (0..2)
+    public int anim = -1;              // its many-frame animation pose when not the tell's (BossAttack.anim, BossAnim.PoseFor)
     public bool fireFrame;
     public float Seconds => tell + (pattern != null ? pattern.Duration : est);
 }

@@ -240,20 +240,12 @@ public class collisionDetection : MonoBehaviour {
                         * (dust || bright ? AtomFusions.DustChargeMultiplier : 1f));
     }
 
-    // The tutorial scene can never end in a death: a hit that would take the
-    // last heart leaves it (Hints also tops the hearts back up between beats).
-    public static bool TutorialCannotDie(GameObject ship)
-    {
-        return ship != null && ship.scene.name == score.TutorialScene;
-    }
-
 	void Start () {
 
         // This ship's own lives (ShipLives: its hull's 1 to 5 by dock row,
-        // plus the hearts its colours add -- SkinHearts). The tutorial
-        // teaches on the bare hull.
+        // plus the hearts its colours add -- SkinHearts).
         int flown = ShipId.Of(gameObject, ShipId.Equipped());
-        MAXLIFE = gameObject.scene.name == score.TutorialScene ? ShipLives.TutorialMax(flown) : ShipLives.Max(flown);
+        MAXLIFE = ShipLives.Max(flown);
         // Fills the needed componets for this player.
         hypeText = GameObject.Find("hypeText").GetComponent<Text>();
         boostText = GameObject.Find("boostText").GetComponent<Text>();
@@ -283,12 +275,12 @@ public class collisionDetection : MonoBehaviour {
 
         // empty out any counters
         SpeedRamp.ResetBoost();
-        HitSpeedLoss.BeginRun();
+        HitSlowdown.BeginRun();
         SpeedMilestones.Reset();
         AchievementTracker.ResetRun();
         DamageLog.BeginRun();
-        // the kill cam's tape rolls from the first frame (the tutorial cannot be lost: no tape)
-        if (!startMenu.youAreInTutorial && !TutorialCannotDie(gameObject)) KillCamRecorder.BeginRun();
+        // the kill cam's tape rolls from the first frame (not in a practice run)
+        if (!startMenu.youAreInTutorial) KillCamRecorder.BeginRun();
         lifeCounter = 0;
         HealBank.Reset();            // a banked green atom is a run's
         HealDrone.Attach(gameObject);        // the green mini-drone that sprays the damage and spends the bank
@@ -366,10 +358,9 @@ public class collisionDetection : MonoBehaviour {
             // The last life: the ship breaks up and crashes into the rails
             // (DeathCrash), and the killer with it -- a mine tumbles into a
             // rail rather than bursting here.
-            // (the tutorial can never be lost: TutorialCannotDie)
             // a hazard hits harder as the run's power rises (HazardDamage: 1 heart at no power, up to ~1.75 on average)
             int heartCost = safe ? 1 : HazardDamage.Cost(hit.gameObject);
-            bool lastHeart = !safe && lifeCounter + heartCost >= MAXLIFE && !TutorialCannotDie(gameObject);
+            bool lastHeart = !safe && lifeCounter + heartCost >= MAXLIFE;
             // A banked green atom (HealBank) is the safety net: the healing drone spends it on this hit. The last heart is
             // absorbed outright; any other comes back after a short beat (ShipDamageFx restores it). Only an unshielded hit spends one.
             HealBank.Hit bankHit = safe ? HealBank.Hit.None : HealBank.OnHit(lastHeart);
@@ -417,11 +408,9 @@ public class collisionDetection : MonoBehaviour {
                 if (!PrefabName.Is(hit.gameObject, "mine")) EnemyDeathAudio.Play(hit.gameObject);
                 lifeCounter += heartCost;
                 if (bankHit == HealBank.Hit.Absorb) lifeCounter = MAXLIFE - 1;   // the banked atom took the last heart's hit
-                // the tutorial keeps its last heart whatever hits it
-                if (TutorialCannotDie(gameObject)) { Hints.NoteCrash(lifeCounter >= MAXLIFE); lifeCounter = Mathf.Min(lifeCounter, MAXLIFE - 1); }
                 AdaptiveDifficulty.OnHeartTaken();
                 ScoreMultiplier.OnHeartLost();   // the max-speed streak ends with the heart
-                if (!TutorialCannotDie(gameObject) && lifeCounter < MAXLIFE) HitSpeedLoss.OnHit();   // ...and the ship slows a little (diminishing)
+                if (lifeCounter < MAXLIFE) HitSlowdown.OnHit();   // ...and the ship slows (5 HUD a hit, floor 5)
                 // what took the heart (or the last one): the run summary's HURT BY / KILLED BY and the
                 // codex tallies. Tutorial and developer runs keep no lifetime counts (DamageLog).
                 DamageLog.Record(HurtBy.Resolve(hit.gameObject), fatal, score.paysRealDust && !DeveloperUnlocks.Enabled);
@@ -535,7 +524,7 @@ public class collisionDetection : MonoBehaviour {
                 bool healWasted = lifeCounter <= 0;   // full hearts: a second one is an OVERHEAL
                 // At full hearts the healing drone banks it for later (HealBank); below full it repairs one point of
                 // hull damage at once; lifeControler picks the sprite back up from lifeCounter on the next frame
-                var caught = HealBank.OnCatch(lifeCounter > 0, TutorialCannotDie(gameObject));
+                var caught = HealBank.OnCatch(lifeCounter > 0, false);
                 if (caught == HealBank.Catch.Heal) lifeCounter--;
                 if (hypeText != null) hypeText.text = caught == HealBank.Catch.Bank ? "BANKED" : "REPAIRED";
                 BoostUltimate(dust: false);

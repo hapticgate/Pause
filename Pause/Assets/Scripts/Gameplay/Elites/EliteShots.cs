@@ -164,6 +164,7 @@ public class EliteShot : MonoBehaviour, IHostileShot
     SpriteRenderer body, core, mark;
     SpriteRenderer glow;      // the visibility outline (ShotOutline): hugs the drawing, never a round halo
     Color glowTint;
+    bool bold;           // this shot's outline style (ShotOutline.UseBold, or EliteDef.boldShots), set at launch
     // the shot's colours: the def's, pulled into the hostile family (HostileShotPalette)
     Color tint = Color.white, coreTint = Color.white;
     int ownerId;
@@ -175,6 +176,9 @@ public class EliteShot : MonoBehaviour, IHostileShot
     ShotSkin skin;
     Sprite frameA, frameB, rimA, rimB;
     bool framed;
+    // a painted break played where the shot ends in view (Reskin: the Sentinel's icicle shatter); null for every other shot
+    Sprite[] breakFrames;
+    float breakSize, breakFps;
     Vector2 velocity;
     float age, radius, life;
     int pierce, bounces;
@@ -418,12 +422,15 @@ public class EliteShot : MonoBehaviour, IHostileShot
         bounces = Mathf.Max(0, d.shotBounces);
         Bounced = 0;
         if (mark != null) mark.enabled = false;
+        breakFrames = null;
         float size = Mathf.Max(.06f, kind == EliteShots.Kind.Slab || kind == EliteShots.Kind.Orb ? d.hazardSize : d.shotSize);
         // the drawing comes from the shot's skin (its world's, once that world is themed: ShotSkins);
         // the hit radius below never depends on it
         skin = ShotSkins.For(d, kind);
         // (a def may name the behaviour its shots have: the Verdant elites' log, spore pod and leaf blade)
         if (d.Motion != ShotMotion.None && skin.motion == ShotMotion.None) skin = d.MotionSkinFor(kind) ?? skin;
+        // (a slab is its own world's: the Desert's boulder, not Frost's ice -- ShotSkins.Slab sees all seven worlds)
+        if (kind == EliteShots.Kind.Slab && skin.procedural) skin = ShotSkins.Slab(d.WorldIndex);
         Sprite sprite = skin.a;
         switch (kind)
         {
@@ -465,12 +472,14 @@ public class EliteShot : MonoBehaviour, IHostileShot
         // planet reads hot pink, never lilac
         // (bold, on a bright world: paled further, ShotOutline.BoldTrace, so the
         // light ring reads over the mid-dark patches the dark keyline can't)
-        glowTint = ShotOutline.UseBold ? ShotOutline.BoldTrace(HostileShotPalette.Trace(tint)) : HostileShotPalette.Trace(tint);
+        // (or forced bold by its def, EliteDef.boldShots: a pale shot over its own pale world)
+        bold = ShotOutline.UseBold || d.boldShots;
+        glowTint = bold ? ShotOutline.BoldTrace(HostileShotPalette.Trace(tint)) : HostileShotPalette.Trace(tint);
         rimA = Outline(sprite, k);
         framed = skin.TwoFrames;
         frameA = skin.a;
         frameB = skin.b;
-        rimB = framed ? ShotOutline.For(frameB, frameB.bounds.size.y * k) : null;
+        rimB = framed ? ShotOutline.For(frameB, frameB.bounds.size.y * k, bold) : null;
         Pulse();
         SetupMotion(k);
         Active = true;
@@ -730,7 +739,7 @@ public class EliteShot : MonoBehaviour, IHostileShot
         frameA = pool;
         frameB = poolB;
         framed = poolB != null;
-        rimB = framed ? ShotOutline.For(poolB, poolB.bounds.size.y * k) : null;
+        rimB = framed ? ShotOutline.For(poolB, poolB.bounds.size.y * k, bold) : null;
         Pulse();
         mark.enabled = false;
         velocity = new Vector2(0f, -EliteSystem.Scroll);
@@ -768,7 +777,7 @@ public class EliteShot : MonoBehaviour, IHostileShot
     // per drawing and size: nothing is built per shot after the first).
     Sprite Outline(Sprite art, float k)
     {
-        var rim = ShotOutline.For(art, art.bounds.size.y * k);
+        var rim = ShotOutline.For(art, art.bounds.size.y * k, bold);
         glow.sprite = rim;
         glow.enabled = rim != null;
         glow.transform.localScale = Vector3.one;
@@ -1163,9 +1172,41 @@ public class EliteShot : MonoBehaviour, IHostileShot
         mark.transform.localScale = new Vector3(t, ShotMotions.SightThickness, 1f);
     }
 
+    // Swaps a launched shot's drawing for a painted skin (an attack's own art, e.g. FrostIcicleArt's falling spear), and optionally a
+    // break flipbook played where it ends in view. Only the drawing changes: the hit radius, speed, kind and mass are the launch's.
+    public void Reskin(ShotSkin s, Sprite[] breaks = null, float breakSpan = 1f, float fps = 12f)
+    {
+        if (!Active || s == null || s.a == null) return;
+        skin = s;
+        body.sprite = s.a;
+        core.sprite = s.a;
+        body.color = Color.white;
+        core.enabled = false;
+        float size = Mathf.Max(.06f, def != null ? def.shotSize : .3f);
+        float k = size * s.drawScale / Mathf.Max(.01f, s.a.bounds.size.y);
+        transform.localScale = Vector3.one * k;
+        if (hitCol != null) hitCol.radius = radius / k;   // (the nominal hit radius whatever the drawn size)
+        rimA = Outline(s.a, k);
+        framed = s.TwoFrames;
+        frameA = s.a;
+        frameB = s.b;
+        rimB = framed ? ShotOutline.For(frameB, frameB.bounds.size.y * k, bold) : null;
+        breakFrames = breaks;
+        breakSize = breakSpan;
+        breakFps = fps;
+    }
+
+    public bool HasBreak => breakFrames != null;
+
     public void Recycle()
     {
         if (!Active) return;
+        if (breakFrames != null && EndReason != 0)
+        {
+            Vector2 at = transform.position;
+            if (at.y > EliteSystem.ViewBottom - .5f && at.y < EliteSystem.ViewTop + .5f) EliteSystem.Fx.Flipbook(breakFrames, breakFps, at, Vector2.zero, breakSize, 0f);
+        }
+        breakFrames = null;
         Active = false;
         airborne = false;
         slung = false;

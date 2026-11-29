@@ -272,14 +272,23 @@ public sealed class CloudSync
         string last = PlayerPrefs.GetString(LastAccountKey, "");
         var backups = AccountBackups.Load();
         bool switched;
-        var result = Reconcile(local, pendingCloud, id, last, backups, clock(), out switched);
+        // This device's own Season 1 save from before the launch-time migration, when it belongs to this account
+        // (Season2Migration: the account's cloud save may still be Season 1 and has to be replayed, not dropped).
+        var s1Backup = Season2Migration.LoadS1Backup(id);
+        Season2Migration.MergeOutcome season;
+        var result = Reconcile(local, pendingCloud, id, last, backups, clock(), s1Backup, out switched, out season);
         backups.Save();
 
         result.Apply();
+        Season2Migration.AfterReconcile(season, s1Backup != null);
         if (switched)
         {
             AchievementSync.ClearSyncMarks();
             ResetLocalOnlyKeys();
+            // The Season 2 refund flag is the account's, not the device's: Apply only ever raises it (the OR rule of a
+            // same-account merge), so on a switch it is set to exactly the incoming account's, or the previous account's
+            // granted refund would be captured into this one and settle (suppress) its own refund.
+            PlayerPrefs.SetInt(Season2Migration.RefundedKey, result.season2Refunded ? 1 : 0);
         }
         FusionDiscoveryStore.Reload();
         AchievementMigration.AfterCloudApply();   // merged counters / owned state may unlock more
@@ -320,14 +329,25 @@ public sealed class CloudSync
     public static ProgressSnapshot Reconcile(ProgressSnapshot local, ProgressSnapshot cloud,
         string accountId, string lastAccountId, AccountBackups backups, long now, out bool switched)
     {
+        Season2Migration.MergeOutcome unused;
+        return Reconcile(local, cloud, accountId, lastAccountId, backups, now, null, out switched, out unused);
+    }
+
+    // The saves are combined by Season2Migration.Merge: two saves of the same season exactly by ProgressMerge, a
+    // Season 1 save meeting Season 2 by the season rules there (the Season 2 marker wins, the refund is granted
+    // once per account). `s1Backup`: this device's pre-migration Season 1 save, or null.
+    public static ProgressSnapshot Reconcile(ProgressSnapshot local, ProgressSnapshot cloud,
+        string accountId, string lastAccountId, AccountBackups backups, long now, ProgressSnapshot s1Backup,
+        out bool switched, out Season2Migration.MergeOutcome season)
+    {
         switched = !string.IsNullOrEmpty(lastAccountId) && !string.IsNullOrEmpty(accountId)
                    && lastAccountId != accountId;
         if (!switched)
-            return cloud == null ? local : ProgressMerge.Merge(local, cloud);
+            return Season2Migration.Merge(local, cloud, s1Backup, out season);
 
         backups.Put(lastAccountId, local);
         var parked = backups.Take(accountId);
-        var result = ProgressMerge.Merge(parked, cloud);
+        var result = Season2Migration.Merge(parked, cloud, s1Backup, out season);
         return result ?? ProgressSnapshot.Fresh(now);
     }
 

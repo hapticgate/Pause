@@ -366,21 +366,24 @@ public static class UnifiedLeaderboardTest
             pend.Save(LeaderboardService.PendingKey);
         };
 
-        // The shipped constant is Season 2 (new Top Score board for the free launch): an existing Season 1 device is wiped once.
-        Check("season: the shipped constant is Season 2 and Season follows it",
-              LeaderboardBoards.CurrentSeason == 2 && LeaderboardBoards.Season == 2 && LeaderboardBoards.FirstSeason == 1);
+        // The shipped constant is board generation 3 (game Season 2, SeasonConfig: new Play Games boards, fresh device records):
+        // a device not yet in Season 2 is wiped once.
+        Check("season: the shipped constant is game Season 2's board generation and Season follows it",
+              LeaderboardBoards.CurrentSeason == SeasonConfig.LeaderboardGeneration && SeasonConfig.LeaderboardGeneration == 3
+              && LeaderboardBoards.Season == 3 && LeaderboardBoards.FirstSeason == 1);
         {
             seed();
+            PlayerPrefs.DeleteKey(Season2Migration.SeasonKey);
             LeaderboardService.MigrateSeason();
-            Check("season 2 shipped: an existing device's old bests, marks and queue are cleared, personal best kept",
+            Check("generation 3 shipped: a device not in Season 2 has its old bests, marks and queue cleared, personal best kept",
                   LeaderboardService.ScoreTable.Load(LeaderboardService.SubmittedKey).entries.Count == 0
                   && LeaderboardService.ScoreTable.Load(LeaderboardService.PendingKey).entries.Count == 0
                   && LeaderboardService.LocalBest(false) == 0 && LeaderboardService.LocalBest(true) == 0
-                  && RunScore.SavedBest == Old && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 2);
+                  && RunScore.SavedBest == Old && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3);
             var f = new FakeLeaderboards();
             var sv = Service(f, false, "gp-A");
             sv.Flush();
-            Check("season 2 shipped: the old best is not resubmitted to the new Top Score board", f.Submissions.Count == 0);
+            Check("generation 3 shipped: the old best is not resubmitted to the new Top Score board", f.Submissions.Count == 0);
         }
 
         // Season 1 value (an override): Install changes nothing for an existing player.

@@ -1,0 +1,214 @@
+{
+ "S": 1.18125,
+ "sites": [
+  {
+   "name": "icebreaker",
+   "x0": 244,
+   "y0": 460,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 4,
+     "name": "icebreaker",
+     "var": 0,
+     "x": 336,
+     "y": 516,
+     "dx": 92,
+     "dy": 56,
+     "px": 34.5,
+     "py": 34.5,
+     "fw": 69,
+     "fh": 69,
+     "strip": "ov_icebreaker_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 92,
+     "dy": 56,
+     "r": 36.2
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "fishcamp",
+   "x0": 38,
+   "y0": 330,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 8,
+     "name": "fishcamp",
+     "var": 2,
+     "x": 118,
+     "y": 410,
+     "dx": 80,
+     "dy": 80,
+     "px": 38.5,
+     "py": 38.5,
+     "fw": 77,
+     "fh": 77,
+     "strip": "ov_fishcamp_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 80,
+     "dy": 80,
+     "r": 40.6
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "seals",
+   "x0": 212,
+   "y0": 782,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 14,
+     "name": "seals",
+     "var": 0,
+     "x": 292,
+     "y": 862,
+     "dx": 80,
+     "dy": 80,
+     "px": 28.5,
+     "py": 28.5,
+     "fw": 57,
+     "fh": 57,
+     "strip": "ov_seals_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 80,
+     "dy": 80,
+     "r": 30.0
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "bears",
+   "x0": 340,
+   "y0": 190,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 11,
+     "name": "bears",
+     "var": 1,
+     "x": 420,
+     "y": 270,
+     "dx": 80,
+     "dy": 80,
+     "px": 30.0,
+     "py": 30.0,
+     "fw": 60,
+     "fh": 60,
+     "strip": "ov_bears_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 80,
+     "dy": 80,
+     "r": 31.9
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "radar",
+   "x0": 122,
+   "y0": 192,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 7,
+     "name": "radar",
+     "var": 1,
+     "x": 178,
+     "y": 246,
+     "dx": 56,
+     "dy": 54,
+     "px": 37.0,
+     "py": 37.0,
+     "fw": 74,
+     "fh": 74,
+     "strip": "ov_radar_0",
+     "draw": true,
+     "mirror": false
+    },
+    {
+     "kind": 6,
+     "name": "snowcat",
+     "var": 1,
+     "x": 226,
+     "y": 300,
+     "dx": 104,
+     "dy": 108,
+     "px": 36.0,
+     "py": 36.0,
+     "fw": 72,
+     "fh": 72,
+     "strip": "ov_radar_1",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 56,
+     "dy": 54,
+     "r": 39.4
+    },
+    {
+     "dx": 104,
+     "dy": 108,
+     "r": 38.1
+    }
+   ],
+   "hide": []
+  }
+ ],
+ "creatures": [
+  {
+   "kind": 0,
+   "name": "whale",
+   "var": 0,
+   "x": 380,
+   "y": 800
+  },
+  {
+   "kind": 1,
+   "name": "orca",
+   "var": 1,
+   "x": 96,
+   "y": 510
+  },
+  {
+   "kind": 12,
+   "name": "narwhal",
+   "var": 2,
+   "x": 330,
+   "y": 40
+  }
+ ]
+}

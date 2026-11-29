@@ -166,7 +166,28 @@ The panel has **two tabs**: **MAIN** (non-boosted runs) and **POWER-UPS** (the B
 * **Platforms.** Same on Android and iOS: SCORE live, DUST and WORLDS disabled. **iOS:** Top Score and Boosted both have an id (the POWER-UPS tab shows); Game Center returns no tag for other players, so their rows have only the score (dashes in the other cells) and the own row is filled from the device record. The old plan to give Dust and Worlds Game Center ids is dropped.
 * **Tests:** `UnifiedLeaderboardTest` (tags, panel, season), plus the updated `LeaderboardTest` / `PowerUpsLeaderboardTest`.
 
+### Shared board seasons (SEASON chip, S1 badge)
+
+Shared mode only. The shared board keeps one row per player across seasons, tagged with the season that wrote it
+(`docs/season-2-boards.md`, step 3), so the panel:
+
+* **SEASON chip.** The tab row ends in a 150-unit chip (tab height, 80 art + 2 x 10 touch margin, like the tabs) with
+  "SEASON" small over the filter in cyan: **ALL** (default), **S2**, **S1**. A tap moves to the next filter and reloads
+  (`LeaderboardPanel.NextSeasonFilter` / `SetSeasonFilter`); the choice is kept between opens
+  (`SharedLeaderboardService.SeasonFilter`). The tabs share what is left of the row. Each filter has its own cached
+  page (`SharedLeaderboardService.CacheKey(table, column, season)`; ALL keeps the old key), and an own upload drops
+  every filter's pages. Ranks count within the filter; the own row shows only when it is in the filter (else "NO SCORE
+  YET"). The native panel has no chip.
+* **S1 badge.** A row written in an earlier season (`LeaderboardEntry.season` below `SeasonConfig.CurrentSeason`)
+  carries a small violet "S1" plate (34 x 22 units, 16-unit type) over the ship cell's lower-right corner, so it takes
+  no width from the name column (96.7 units at 320 dp, nothing to spare). Current-season rows have no badge.
+* **Checks.** `LeaderboardSettingsTest` (chip, cycling, persistence, badges, per-filter cache), `SharedLeaderboardTest`
+  (merge, rules mirror, filtered reads), and the ScreenFit `leaderboard-shared` sheet, which stages two in five rows as
+  Season 1 and checks the chip and the badges on every device under ALL, S2 and S1.
+
 ## Season reset (live: Season 2)
+
+**Game Season 2 (2026-11) is board generation 3:** new Play Games boards "Top Score (Season 2)" `CgkIopqxqbAPEAIQRQ` and "Power-Ups (Season 2)" `CgkIopqxqbAPEAIQRg` (Season 1's `CgkIopqxqbAPEAIQRA` / `CgkIopqxqbAPEAIQQg` stay as history), the existing Game Center boards `me.hapticgate.pause.top_score` / `boosted_runs` (iOS first ships with 1.2.0, so they start empty), a one-time wipe of the device's score records, a one-time reset of purchases and records with a 65% star dust refund, and a season tag on the shared board's rows (same collections; see "Shared board seasons" below). See `docs/season-2-boards.md`. `LeaderboardBoards.CurrentSeason` follows `SeasonConfig.LeaderboardGeneration` (3); "Season 2" in the paragraphs below is board generation 2.
 
 A leaderboard "season" is a set of store boards. The plan for a fresh start with no carryover and only the latest build able to see it: **new store boards with new ids**; old builds keep writing to the old boards and cannot see the new ones (there is no force-update). Season 2 is live: it shipped with the new Top Score board `CgkIopqxqbAPEAIQRA` (Season 1 board `CgkIopqxqbAPEAIQPg` is renamed "Top Score (Season 1)" and retired; the Power-Ups board kept its id because it had no scores).
 

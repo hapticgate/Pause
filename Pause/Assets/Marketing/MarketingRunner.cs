@@ -13,10 +13,15 @@ public struct MarketingJob { public int w, h; public bool video; public string s
 
 public class MarketingRunner : MonoBehaviour
 {
-    // Launch worlds only: Space, Frost, Verdant, Ember.
-    static readonly string[] WorldKey = { "space", "frost", "verdant", "ember" };
+    // All seven worlds (MC_WORLDS picks; default all).
+    static readonly string[] WorldKey = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
     // A ship with several hearts per world (the autopilot also refills hearts, so a stray hit never ends a take).
-    static readonly int[] WorldShip = { 5, 6, 7, 4 };
+    static readonly int[] WorldShip = { 5, 6, 7, 4, 9, 13, 16 };
+    // promo run: the fusion each world tries to show (indexes into AtomFusionTable)
+    static readonly int[] WorldFusion = { 1, 2, 3, 4, 5, 6, 7 };
+    static bool Promo { get { return Environment.GetEnvironmentVariable("MC_PROMO") == "1"; } }
+    // hype run: a full drone squad and levelled shot atoms, so the screen fills with fire
+    static bool Hype { get { return Environment.GetEnvironmentVariable("MC_HYPE") == "1"; } }
 
     MarketingJob job;
     string root;
@@ -40,6 +45,46 @@ public class MarketingRunner : MonoBehaviour
                               System.Globalization.CultureInfo.InvariantCulture, out v) ? v : fallback;
     }
 
+    // the developer flow readout (editor only) must never be in footage
+    GameObject flowOverlay;
+    void LateUpdate()
+    {
+        if (flowOverlay == null)
+        {
+            var o = UnityEngine.Object.FindFirstObjectByType<AdaptiveFlowOverlay>();
+            if (o != null) flowOverlay = o.gameObject;
+        }
+        if (flowOverlay != null && flowOverlay.activeSelf) flowOverlay.SetActive(false);
+    }
+
+    // Three drones (aimed, sweep, straight, cores levelled) and every shot atom part-way up.
+    static void ApplyHype()
+    {
+        ShotAtoms.SetDroneCount(3);
+        DroneMode[] modes = { DroneMode.Aimed, DroneMode.Alternating, DroneMode.Straight };
+        for (int i = 0; i < modes.Length; i++)
+            for (int k = 0; k < 3; k++) DroneSquad.CollectCore(modes[i]);
+        ShotAtoms.SetLevel(ShotAtom.Twin, 4);
+        ShotAtoms.SetLevel(ShotAtom.Split, 3);
+        ShotAtoms.SetLevel(ShotAtom.Pierce, 3);
+        ShotAtoms.SetLevel(ShotAtom.Arc, 2);
+        ShotAtoms.SetLevel(ShotAtom.Ricochet, 2);
+        ShotAtoms.SetLevel(ShotAtom.Rapid, 5);
+        Debug.Log("[MarketingCapture] hype loadout: drones " + DroneSquad.ActiveCount + "/" + DroneSquad.Slots);
+    }
+
+    // Boss fights: a lighter build, so the boss lives long enough for its bullet patterns to fill the screen.
+    static void ApplyBossLoadout()
+    {
+        ShotAtoms.SetDroneCount(2);
+        ShotAtoms.SetLevel(ShotAtom.Twin, 2);
+        ShotAtoms.SetLevel(ShotAtom.Split, 1);
+        ShotAtoms.SetLevel(ShotAtom.Pierce, 0);
+        ShotAtoms.SetLevel(ShotAtom.Arc, 0);
+        ShotAtoms.SetLevel(ShotAtom.Ricochet, 0);
+        ShotAtoms.SetLevel(ShotAtom.Rapid, 1);
+    }
+
     IEnumerator Run()
     {
         yield return null;
@@ -55,6 +100,8 @@ public class MarketingRunner : MonoBehaviour
         SoundSettings.SetSfxVolume(1f);
         SoundSettings.SetMusicVolume(1f);
         SoundSettings.SetMuted(false);
+        // the one-time Season 2 welcome card must never sit over a shot (prefs are restored by the script)
+        Season2Migration.PopupShown();
 
         if (Environment.GetEnvironmentVariable("MC_IAP") == "1")
         {
@@ -66,9 +113,12 @@ public class MarketingRunner : MonoBehaviour
             yield break;
         }
 
-        yield return MenuShots();
-        foreach (int w in MarketingEnv.ParseList("MC_WORLDS", new[] { 0, 1, 2, 3 }))
+        if (Environment.GetEnvironmentVariable("MC_INTRO") == "1") yield return IntroRun();
+        QuietHints();
+        if (Environment.GetEnvironmentVariable("MC_NO_MENUS") != "1") yield return MenuShots();
+        foreach (int w in MarketingEnv.ParseList("MC_WORLDS", new[] { 0, 1, 2, 3, 4, 5, 6 }))
             if (w >= 0) yield return WorldRun(w);
+        if (Environment.GetEnvironmentVariable("MC_ULTS") == "1") yield return UltReel();
 
         if (job.video)
             File.WriteAllText(Path.Combine(root, "video/raw/pause_moments.jsonl"), momentsJson.ToString());
@@ -137,6 +187,12 @@ public class MarketingRunner : MonoBehaviour
             dock.Select(7);
             yield return Frames(90);
             yield return Shot("shop_ship");
+            foreach (int id in new[] { 16, 13, 4, 12 })
+            {
+                dock.Select(id);
+                yield return Frames(90);
+                yield return Shot("shop_ship_" + ShipId.KeyOf(id));
+            }
         }
     }
 
@@ -205,6 +261,7 @@ public class MarketingRunner : MonoBehaviour
         DeveloperUnlocks.SelectWorld(w);
         BossDev.SetRushMode(BossDev.RushOff);
         PlayerPrefs.SetInt(ShipId.SelectedKey, WorldShip[w]);
+        StartVideo(key + "_entry");   // the arrival: the portal (Space) or the planetfall
         yield return Load("gameS1");
         pilot.Enabled = true;
 
@@ -213,10 +270,21 @@ public class MarketingRunner : MonoBehaviour
         while ((WorldManager.Instance == null || WorldManager.CurrentIndex != w) && t < 20f) { t += Time.unscaledDeltaTime; yield return null; }
         yield return Frames(30);
         t = 0f;
-        while (WorldEntry.Active && t < 45f) { t += Time.unscaledDeltaTime; yield return null; }
+        bool entryShot = false;
+        while (WorldEntry.Active && t < 45f)
+        {
+            t += Time.unscaledDeltaTime;
+            if (!entryShot && t > 1.2f) { entryShot = true; yield return Shot(key + "_entry"); }
+            yield return null;
+        }
+        yield return Frames(240);
+        StopVideo();
         // fly a while unrecorded so the speed and the board have built up (the first minute is sparse)
         yield return Frames(Mathf.RoundToInt(EnvFloat("MC_WARMUP_SECONDS", 50f) * 60f));
         Debug.Log("[MarketingCapture] world " + WorldManager.CurrentIndex + " flying, entry done after " + t.ToString("F1") + "s");
+        if (Hype) ApplyHype();
+
+        pUlt = pUlt2 = pFus = pFusDone = pElite = pEliteAtk = false; pFired = AtomFusions.Fired;
 
         // ---- gameplay clip: flying + freeze -> teleport moments (the game's whole point) ----
         yield return Segment(key + "_gameplay", playSeconds, w, true,
@@ -232,8 +300,10 @@ public class MarketingRunner : MonoBehaviour
                 new[] { .60f }, false);
         }
 
+        FusionTestMode.Reset();
         pilot.CancelPending();
         pilot.OnMoment = null;
+        if (Hype) ApplyBossLoadout();
 
         // ---- boss clip ----
         yield return Frames(20);
@@ -319,11 +389,181 @@ public class MarketingRunner : MonoBehaviour
                 for (int i = 0; i < 4; i++)
                     if (!shot[i] && frac >= at[i] && !pilot.PauseMovePending) { shot[i] = true; shotQueue.Enqueue(key + "_" + (i + 1)); }
             }
+            if (Promo && takeShots) PromoTick(w, frac);
             while (shotQueue.Count > 0) yield return Shot(shotQueue.Dequeue());
             yield return null;
         }
         StopVideo();
         yield return Frames(30);
+    }
+
+    // ---- promo extras: ultimate, fusion, elite dock / fight ----------------------------
+    bool pUlt, pUlt2, pFus, pFusDone, pElite, pEliteAtk;
+    float pUltAt, pEliteAt, pFusAt;
+    int pFired;
+
+    void PromoTick(int w, float frac)
+    {
+        string key = WorldKey[w];
+        var ctl = ShipPowerController.Instance;
+        // the ultimate: arm a short charge, grab the slide-out and the release
+        if (!pUlt && frac > .34f && ctl != null && !pilot.PauseMovePending)
+        {
+            pUlt = true; pUltAt = clipClock;
+            ctl.Arm(2.2f);   // a short, fresh charge: it fires on its own when the countdown runs out
+        }
+        if (pUlt && !pUlt2 && clipClock > pUltAt + 1.55f) { pUlt2 = true; shotQueue.Enqueue(key + "_ultimate_1"); }
+        if (pUlt2 && clipClock > pUltAt + 2.0f && clipClock < pUltAt + 2.05f) shotQueue.Enqueue(key + "_ultimate_2");
+        if (pUlt && clipClock > pUltAt + 2.9f && clipClock < pUltAt + 2.95f) shotQueue.Enqueue(key + "_ultimate_3");
+        // a fusion: only this combo's atoms are released until it fuses
+        if (!pFus && frac > .72f) { pFus = true; pFusAt = clipClock; FusionTestMode.SetForTest(WorldFusion[w]); }
+        if (pFus && !pFusDone && AtomFusions.Fired > pFired) { pFusDone = true; pFusAt = clipClock; }
+        if (pFusDone && clipClock > pFusAt + .3f && clipClock < pFusAt + .35f) shotQueue.Enqueue(key + "_fusion");
+        // elites: the parked dock, then the fight
+        if (pElite && !pEliteAtk && EliteShip.Live.Count > 0)
+        {
+            foreach (var e in EliteShip.Live)
+                if (e != null && e.State == EliteState.Attack) { pEliteAtk = true; shotQueue.Enqueue(key + "_elite_fight"); break; }
+        }
+        if (frac > .22f && !pElite) { pElite = true; pEliteAt = clipClock; }
+        if (pElite && clipClock > pEliteAt + .9f && clipClock < pEliteAt + .95f) shotQueue.Enqueue(key + "_elite_dock");
+    }
+
+    // ---- Season 2 extras: the cold-start intro + THE FIRST PAUSE, and every ship's ultimate ----------------
+
+    // Normal runs: the tutorial counts as done and every first-time hint as seen, so no card covers a shot.
+    static void QuietHints()
+    {
+        PlayerPrefs.SetString(ColdOpen.DoneKey, "true");
+        foreach (HintId id in Enum.GetValues(typeof(HintId))) FirstTimeHints.MarkSeen(id);
+    }
+
+    // MC_INTRO=1: a first launch, recorded from the boot scene: the gate, the neon sign and the turning moon,
+    // TAP TO START, then the cold open played through (hold, steer, let go at the curtain, blink past it) and its
+    // portal hand-off into the first run. The finger is fed straight into ColdOpenSim (the pilot is off).
+    IEnumerator IntroRun()
+    {
+        Debug.Log("[MarketingCapture] === intro");
+        pilot.Enabled = false;
+        DeveloperUnlocks.SetEnabled(false);
+        PlayerPrefs.DeleteKey(ColdOpen.DoneKey);
+        FirstTimeHints.ResetAll();
+        PlayerPrefs.SetInt(ShipId.SelectedKey, ShipId.Starter);
+        StartVideo("intro_coldopen");
+        yield return Load("bootS0");
+        float t = 0f;
+        HomeIntro intro = null;
+        while ((intro = HomeIntro.Instance) == null && t < 15f) { t += Time.unscaledDeltaTime; yield return null; }
+        if (intro == null) { Debug.LogWarning("[MarketingCapture] intro never started"); StopVideo(); yield break; }
+        yield return Frames(50);
+        yield return Shot("intro_gate");
+        t = 0f;
+        bool signShot = false;
+        while (intro != null && intro.Sim.stage < IntroSim.Stage.Ready && t < 25f)
+        {
+            t += Time.unscaledDeltaTime;
+            if (!signShot && t > 3.4f) { signShot = true; yield return Shot("intro_neon"); }
+            yield return null;
+        }
+        yield return Frames(80);
+        yield return Shot("intro_title");
+        yield return Frames(70);
+        if (intro == null || !intro.Tap()) { Debug.LogWarning("[MarketingCapture] intro tap refused"); StopVideo(); yield break; }
+
+        t = 0f;
+        ColdOpen open = null;
+        while (((open = ColdOpen.Instance) == null || !open.Built) && t < 10f) { t += Time.unscaledDeltaTime; yield return null; }
+        if (open == null) { Debug.LogWarning("[MarketingCapture] no cold open (tutorial flag set?)"); StopVideo(); yield break; }
+        var sim = open.Sim;
+        t = 0f;
+        while (open != null && sim.beat == ColdOpenSim.Beat.BarsDrop && t < 6f) { t += Time.unscaledDeltaTime; yield return null; }
+        yield return Frames(40);
+        Vector2 finger = sim.RingPoint;
+        float baseX = finger.x;
+        sim.Press(finger);
+        t = 0f;
+        while (open != null && !sim.near && t < 15f)
+        {
+            t += Time.unscaledDeltaTime;
+            finger.x = baseX + Mathf.Sin(t * 1.7f) * 55f * sim.unit;
+            sim.Move(finger);
+            yield return null;
+        }
+        yield return Frames(12);
+        yield return Shot("coldopen_letgo");
+        sim.Release();
+        t = 0f;
+        while (open != null && sim.beat != ColdOpenSim.Beat.TapPast && t < 4f) { t += Time.unscaledDeltaTime; yield return null; }
+        yield return Frames(45);
+        yield return Shot("coldopen_frozen");
+        yield return Frames(30);
+        sim.Press(sim.RingPoint);
+        yield return Frames(4);
+        sim.Release();
+        yield return Frames(70);
+        yield return Shot("coldopen_pause_lit");
+        t = 0f;
+        while (SceneManager.GetActiveScene().name != "gameS1" && t < 20f) { t += Time.unscaledDeltaTime; yield return null; }
+        // the first run (FIRST FLIGHT): the pilot takes the ship out of the portal and flies on
+        pilot.Enabled = true;
+        yield return Frames(150);
+        yield return Shot("first_flight");
+        yield return Frames(600);
+        StopVideo();
+        pilot.Enabled = false;
+        yield return Frames(30);
+    }
+
+    // MC_ULTS=1: every ship in the roster, one short run each over a different world, its ultimate fired on a fresh
+    // two-second charge and recorded (ult_<Key>.mp4) with three stills (ult_<Key>_1..3).
+    IEnumerator UltReel()
+    {
+        float warm = EnvFloat("MC_ULT_WARMUP_SECONDS", 14f);
+        foreach (int id in ShipId.All)
+        {
+            string key = ShipId.KeyOf(id);
+            int w = (id - 1) % WorldKey.Length;
+            Debug.Log("[MarketingCapture] === ultimate " + key + " over " + WorldKey[w]);
+            pilot.Enabled = false;
+            BossEncounter.ResetRun();
+            BossEncounter.ForgetDone();
+            Time.timeScale = 1f;
+            DeveloperUnlocks.SetEnabled(true);
+            DeveloperUnlocks.SelectWorld(w);
+            BossDev.SetRushMode(BossDev.RushOff);
+            PlayerPrefs.SetInt(ShipId.SelectedKey, id);
+            yield return Load("gameS1");
+            pilot.Enabled = true;
+            float t = 0f;
+            while ((WorldManager.Instance == null || WorldManager.CurrentIndex != w) && t < 20f) { t += Time.unscaledDeltaTime; yield return null; }
+            yield return Frames(30);
+            t = 0f;
+            while (WorldEntry.Active && t < 45f) { t += Time.unscaledDeltaTime; yield return null; }
+            yield return Frames(Mathf.RoundToInt(warm * 60f));
+            if (Hype) ApplyHype();
+            var dir = EliteDirector.Instance;
+            if (dir != null) dir.SpawnGroup(w, 1);
+            yield return Frames(90);
+            var ctl = ShipPowerController.Instance;
+            if (ctl == null) { Debug.LogWarning("[MarketingCapture] no ShipPowerController for " + key); continue; }
+            int fired = ctl.UltimatesFired;
+            StartVideo("ult_" + key);
+            yield return Frames(45);
+            ctl.Arm(2f);
+            float c = 0f;
+            bool s1 = false, s2 = false, s3 = false;
+            while (c < 8.5f)
+            {
+                c += Mathf.Min(Time.unscaledDeltaTime, .1f);
+                if (!s1 && c > 1.45f) { s1 = true; yield return Shot("ult_" + key + "_1"); }
+                if (!s2 && c > 2.35f) { s2 = true; yield return Shot("ult_" + key + "_2"); }
+                if (!s3 && c > 3.3f) { s3 = true; yield return Shot("ult_" + key + "_3"); }
+                yield return null;
+            }
+            StopVideo();
+            Debug.Log("[MarketingCapture] ultimate " + key + " fired " + (ctl != null ? ctl.UltimatesFired - fired : -1));
+        }
+        pilot.Enabled = false;
     }
 
     // ---- helpers ---------------------------------------------------------------
@@ -384,7 +624,7 @@ public static class MarketingEnv
         get
         {
             string v = System.Environment.GetEnvironmentVariable("MC_OUT");
-            return string.IsNullOrEmpty(v) ? "/Users/sina/Developer/HapticGate-brand/marketing/pause" : v;
+            return string.IsNullOrEmpty(v) ? "/Users/sina/Developer/marketing-and-releases/pause/marketing/captures" : v;
         }
     }
 

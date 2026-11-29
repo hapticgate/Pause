@@ -18,7 +18,7 @@ public class SafeAreaClamp : MonoBehaviour
     // BackdropNames): only elements that are centre-anchored with a big fixed
     // offset need it.
     public static readonly string[] Names = { "BackButton", "placeFingerHereText" };
-    public static readonly string[] Scenes = { "creditsS7", "leaderboardS3", "gameS1", "tutorialS5" };
+    public static readonly string[] Scenes = { "creditsS7", "leaderboardS3", "gameS1" };
     public const float Margin = 16f;
     // The Options column's top rows (LEADERBOARD SETTINGS, the headings...) keep this much clear below the safe
     // area / camera cutout, so a thumb tap on the first row never lands on the camera hole.

@@ -1,0 +1,200 @@
+{
+ "S": 1.18125,
+ "sites": [
+  {
+   "name": "starship",
+   "x0": 76,
+   "y0": 822,
+   "w": 448,
+   "h": 448,
+   "props": [
+    {
+     "kind": 16,
+     "name": "starship",
+     "var": 1,
+     "x": 300,
+     "y": 150,
+     "dx": 224,
+     "dy": 224,
+     "px": 238.5,
+     "py": 238.5,
+     "fw": 477,
+     "fh": 477,
+     "strip": "ov_starship_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 224,
+     "dy": 224,
+     "r": 252.5
+    }
+   ],
+   "hide": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    13
+   ]
+  },
+  {
+   "name": "station",
+   "x0": 190,
+   "y0": 644,
+   "w": 200,
+   "h": 200,
+   "props": [
+    {
+     "kind": 2,
+     "name": "station",
+     "var": 0,
+     "x": 336,
+     "y": 730,
+     "dx": 146,
+     "dy": 86,
+     "px": 37.0,
+     "py": 37.0,
+     "fw": 74,
+     "fh": 74,
+     "strip": "ov_station_0",
+     "draw": true,
+     "mirror": false
+    },
+    {
+     "kind": 6,
+     "name": "snowcat",
+     "var": 3,
+     "x": 268,
+     "y": 760,
+     "dx": 78,
+     "dy": 116,
+     "px": 36.0,
+     "py": 36.0,
+     "fw": 72,
+     "fh": 72,
+     "strip": "ov_station_1",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 146,
+     "dy": 86,
+     "r": 39.4
+    },
+    {
+     "dx": 78,
+     "dy": 116,
+     "r": 38.1
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "runway",
+   "x0": 21,
+   "y0": 474,
+   "w": 168,
+   "h": 168,
+   "props": [
+    {
+     "kind": 5,
+     "name": "plane",
+     "var": 0,
+     "x": 100,
+     "y": 556,
+     "dx": 79,
+     "dy": 82,
+     "px": 33.5,
+     "py": 33.5,
+     "fw": 67,
+     "fh": 67,
+     "strip": "ov_runway_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 79,
+     "dy": 82,
+     "r": 35.6
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "radar",
+   "x0": 432,
+   "y0": 16,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 7,
+     "name": "radar",
+     "var": 2,
+     "x": 64,
+     "y": 96,
+     "dx": 80,
+     "dy": 80,
+     "px": 37.0,
+     "py": 37.0,
+     "fw": 74,
+     "fh": 74,
+     "strip": "ov_radar_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 80,
+     "dy": 80,
+     "r": 39.4
+    }
+   ],
+   "hide": []
+  },
+  {
+   "name": "heli",
+   "x0": 330,
+   "y0": 372,
+   "w": 160,
+   "h": 160,
+   "props": [
+    {
+     "kind": 15,
+     "name": "heli",
+     "var": 2,
+     "x": 410,
+     "y": 452,
+     "dx": 80,
+     "dy": 80,
+     "px": 38.5,
+     "py": 38.5,
+     "fw": 77,
+     "fh": 77,
+     "strip": "ov_heli_0",
+     "draw": true,
+     "mirror": false
+    }
+   ],
+   "discs": [
+    {
+     "dx": 80,
+     "dy": 80,
+     "r": 40.6
+    }
+   ],
+   "hide": []
+  }
+ ],
+ "creatures": []
+}

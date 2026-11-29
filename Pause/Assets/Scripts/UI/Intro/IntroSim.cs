@@ -5,7 +5,7 @@ using UnityEngine;
 // simulation: no GameObjects, no Time, no scene. HomeIntro feeds it real
 // (unscaled) frame time and the player's taps; the editor tests and the
 // preview stills feed it a fake clock. Every number is the reference mockup's
-// CSS (Pause-N4-SpaceToWorld), see docs/intro.md.
+// CSS (Pause-N3-SeamBars; N4 adds the hand-off), see docs/intro.md.
 //
 //   Closed   0 .. OpenAt        the gate stands shut, the seam beats, the wordmark fades in
 //   Open     open = 0 .. 3.7    doors part, the seams travel to the pause bars, the sign lights, the moon lights
@@ -13,15 +13,24 @@ using UnityEngine;
 //   HandOff  the moon leaves, the rolled world wipes up, the logo docks, the buttons roll in
 //   Done     the home screen is itself again
 //
-// Taps before Ready never skip: each one raises the playback speed (Speeds),
-// so everything still plays, only quicker. Taps in the first TapLockout real
-// seconds are dropped (a stray tap carried over from the launch).
+// A tap on the shut gate opens it at once (N3: "at 1.6 s, or on a tap, the
+// doors part"); taps after that never skip: each one raises the playback speed
+// (Speeds), so everything still plays, only quicker (N4's note). Taps in the
+// first TapLockout real seconds are dropped (a stray tap carried over from the
+// launch).
+//
+// Sound (HomeIntro / IntroAudio play it): the user's HapticGate clip starts at
+// GateSoundAt so its latch hit (GateHit seconds into the clip) lands on the
+// doors; a tap that opens the doors early starts it, or moves it, to the hit.
+// It fades at the surge, where the home music starts.
 public sealed class IntroSim
 {
     public enum Stage { Closed, Open, Ready, HandOff, Done }
 
     // ---- the timeline (seconds; "open" clock = time - OpenAt) ----------------
     public const float OpenAt = 1.6f;
+    public const float GateHit = 1.11f;            // the latch hit inside the HapticGate clip (GateAudio.OpenImpactSeconds)
+    public const float GateSoundAt = OpenAt - GateHit;   // 0.49 s: the clip starts here so the hit lands on the doors
     public const float TapLockout = 0.15f;
     public static readonly float[] Speeds = { 1f, 2.5f, 4f };
 
@@ -46,7 +55,9 @@ public sealed class IntroSim
     public const float UnlitBrightness = 0.28f;
 
     public const float MoonSeconds = 0.9f, MoonDarkAlpha = 0.5f, MoonDarkBrightness = 0.12f, MoonPeakBrightness = 1.7f;
-    public const float MoonTurnSeconds = 40f;
+    // The moon turns on its axis like the backdrop's planets (BackdropPlanet shader): the surface slides east to
+    // west across the face while the outline and the lit side stay put. MoonTurnSeconds per half turn of longitude.
+    public const float MoonTurnSeconds = 40f, MoonLeaveTurn = 1.2f;
     public const float GlowSeconds = 1.4f, GlowRest = 0.6f;
     public const float VeilDark = 0.85f, VeilSeconds = 1.2f;   // the backdrop shows at 15 % until the surge
 
@@ -67,12 +78,17 @@ public sealed class IntroSim
     public int speedIndex { get; private set; }
     public int tapsTaken { get; private set; }
     public int buttons = 6;                        // rows that roll in (set by the view at the hand-off)
+    // The tap to start goes into PLAY, not to the home menu (the cold open, ColdOpen: a first launch, or a replay
+    // from Options): the prompt, the moon and its glow still leave, but nothing wipes, docks or rolls in, and the
+    // hand-off never finishes by itself (the cold open ends by loading the run).
+    public bool toPlay;
     public float Speed { get { return Speeds[speedIndex]; } }
     public float Open { get { return time - OpenAt; } }
     public bool Running { get { return stage != Stage.Done; } }
 
     // ---- events (haptics / sound hooks) --------------------------------------
     public Action Beat;            // each seam heartbeat while the gate is shut
+    public Action<float> GateSound; // once: start the HapticGate clip at this many seconds into it
     public Action DoorsOpened;
     public Action BarsOn;          // the pause bars buzz on
     public Action<int> LetterLit;  // 0..4 = P A U S E
@@ -82,7 +98,9 @@ public sealed class IntroSim
     public Action Finished;        // once
 
     int beats, letters;
-    bool barsFired, surgeFired;
+    bool barsFired, surgeFired, gateFired;
+    public bool GateSoundStarted { get { return gateFired; } }
+    public bool SurgeFired { get { return surgeFired; } }
 
     public IntroSim() { Reset(); }
 
@@ -91,7 +109,7 @@ public sealed class IntroSim
         stage = Stage.Closed;
         time = real = handOff = 0f;
         speedIndex = 0; tapsTaken = 0; beats = 0; letters = 0;
-        barsFired = surgeFired = false;
+        barsFired = surgeFired = gateFired = false;
     }
 
     // One discrete press (or Android Back). False when it was dropped.
@@ -107,8 +125,24 @@ public sealed class IntroSim
             if (HandOffBegan != null) HandOffBegan();
             return true;
         }
+        if (stage == Stage.Closed)
+        {
+            // N3: the tap opens the gate now; the clip starts on (or jumps to) its latch hit.
+            time = OpenAt;
+            stage = Stage.Open;
+            FireGateSound(GateHit);
+            if (DoorsOpened != null) DoorsOpened();
+            return true;
+        }
         if (speedIndex < Speeds.Length - 1) speedIndex++;
         return true;
+    }
+
+    void FireGateSound(float clipTime)
+    {
+        if (gateFired) return;
+        gateFired = true;
+        if (GateSound != null) GateSound(clipTime);
     }
 
     public void Advance(float dt)
@@ -119,7 +153,7 @@ public sealed class IntroSim
         {
             time += dt;
             handOff += dt;
-            if (handOff >= HandOffSeconds(buttons))
+            if (!toPlay && handOff >= HandOffSeconds(buttons))
             {
                 stage = Stage.Done;
                 if (Finished != null) Finished();
@@ -131,9 +165,12 @@ public sealed class IntroSim
         time += dt * Speed;
         while (stage == Stage.Closed && BeatTime(beats) <= time && BeatTime(beats) < OpenAt)
         {
+            // events in time order even on a long frame: the clip starts before a later beat
+            if (BeatTime(beats) >= GateSoundAt) FireGateSound(Mathf.Min(time - GateSoundAt, GateHit));
             beats++;
             if (Beat != null) Beat();
         }
+        if (stage == Stage.Closed && time >= GateSoundAt) FireGateSound(Mathf.Min(time - GateSoundAt, GateHit));
         if (stage == Stage.Closed && time >= OpenAt)
         {
             stage = Stage.Open;
@@ -154,6 +191,19 @@ public sealed class IntroSim
             speedIndex = 0;
             if (BecameReady != null) BecameReady();
         }
+    }
+
+    // Straight to the lit sign and TAP TO START, without the gate (a replay of the cold open: IntroLaunch.Replay).
+    // No event fires: nothing opens, buzzes or strikes.
+    public void JumpToReady()
+    {
+        if (stage == Stage.HandOff || stage == Stage.Done) return;
+        time = OpenAt + ReadyAt + VeilSeconds;     // the veil has lifted, the moon is lit
+        real = Mathf.Max(real, TapLockout);
+        stage = Stage.Ready;
+        speedIndex = 0;
+        letters = Letters;
+        barsFired = surgeFired = gateFired = true;
     }
 
     public static float BeatTime(int n) { return (n + BeatPeak) * BeatPeriod; }
@@ -296,7 +346,7 @@ public sealed class IntroSim
         }
     }
     float MoonK { get { return Mathf.Clamp01((Open - SurgeAt) / MoonSeconds); } }
-    public float MoonAngle { get { return real / MoonTurnSeconds * 360f + 220f * MoonLeaveK; } }   // degrees, clockwise
+    public float MoonTurn { get { return real / MoonTurnSeconds * Mathf.PI + MoonLeaveTurn * MoonLeaveK; } }   // radians of longitude
 
     // The red glow round the lit moon.
     public float GlowAlpha
@@ -342,13 +392,13 @@ public sealed class IntroSim
     // 0 at rest .. 1 gone off the top right (the view moves, turns, shrinks and fades it).
     public float MoonLeaveK { get { return Out < 0f ? 0f : Ease.Bezier(.5f, 0f, .8f, .4f, Out / MoonLeaveSeconds); } }
     // 0 .. 1: how much of the screen height the rolled world has wiped up over Space.
-    public float WipeK { get { return Out < 0f ? 0f : Ease.Bezier(.5f, 0f, .2f, 1f, (Out - WipeDelay) / WipeSeconds); } }
+    public float WipeK { get { return Out < 0f || toPlay ? 0f : Ease.Bezier(.5f, 0f, .2f, 1f, (Out - WipeDelay) / WipeSeconds); } }
     // 0 centre .. 1 the logo's authored home pose.
-    public float DockK { get { return Out < 0f ? 0f : Ease.Bezier(.2f, .9f, .25f, 1f, (Out - DockDelay) / DockSeconds); } }
+    public float DockK { get { return Out < 0f || toPlay ? 0f : Ease.Bezier(.2f, .9f, .25f, 1f, (Out - DockDelay) / DockSeconds); } }
     // Row i: 0 below the screen .. 1 in place (overshoots a little past 1 on the way).
     public float ButtonK(int i)
     {
-        if (Out < 0f) return 0f;
+        if (Out < 0f || toPlay) return 0f;
         return Ease.Bezier(.2f, 1.2f, .4f, 1f, (Out - ButtonsDelay - ButtonStagger * i) / ButtonSeconds);
     }
     public bool ButtonsLanded { get { return stage == Stage.Done; } }
@@ -401,8 +451,9 @@ public struct IntroLayout
     public Vector2 view;          // visible world width / height
     public float unit;            // world units per mock pixel
     public float panelWidth;      // each black door panel
-    public Vector2 gateCentre;    // where the two gate halves meet
-    public float gateWidth;       // both halves together
+    public Vector2 gateCentre;    // the seam: where the two gate halves meet (its centre)
+    public Vector2 gateArtCentre; // the centre of the HapticGate gate frame (both halves together)
+    public float gateWidth;       // both halves together (the whole 512 px frame, as the mock's 320 px image)
     public Vector2 seamSize;      // the seam at the gate
     public Vector2 wordCentre; public float wordWidth;
     public Vector2 moonCentre; public float moonSize;
@@ -418,6 +469,7 @@ public struct IntroLayout
         float u = l.unit = Mathf.Min(viewW / MockW, viewH / MockH);
         l.panelWidth = viewW * .5f * 1.01f;
         l.gateCentre = new Vector2(0f, Y(340f, viewH));
+        l.gateArtCentre = new Vector2(0f, Y(380f, viewH));   // the mock's gate image: 320 x 320 from top 220
         l.gateWidth = 320f * u;
         l.seamSize = new Vector2(6f * u, 190f * u);
         l.wordCentre = new Vector2(0f, Y(643.5f, viewH));
@@ -460,9 +512,13 @@ public static class IntroLaunch
     public const string BootScene = "bootS0";
     public const string HomeScene = "startS4";
 
-    static bool armed, begun, finished;
+    static bool armed, begun, finished, replay;
 
     public static bool Armed { get { return armed; } }
+    // The next home load replays the cold open (ColdOpen.Launch: Options > Tutorial, or PLAY before it was ever
+    // passed): the intro starts on its lit sign and TAP TO START, without the gate.
+    public static bool Replay { get { return replay; } }
+    public static void ArmReplay() { armed = true; begun = false; finished = false; replay = true; }
     // True from the boot scene until the intro has handed the home screen over.
     public static bool Holding { get { return armed && !finished; } }
 
@@ -476,12 +532,13 @@ public static class IntroLaunch
         if (scene == BootScene || !armed || finished) return false;
         if (scene == HomeScene && !begun) { begun = true; return true; }
         finished = true;
+        replay = false;
         return false;
     }
 
     // The intro handed over (or could not be built, or its scene went away).
-    public static void Finish() { finished = true; }
+    public static void Finish() { finished = true; replay = false; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void Reset() { armed = begun = finished = false; }
+    public static void Reset() { armed = begun = finished = replay = false; }
 }

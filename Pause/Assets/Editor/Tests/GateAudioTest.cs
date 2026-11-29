@@ -148,6 +148,17 @@ public static class GateAudioTest
         GateAudio.StopOpen(GateAudio.OpenSmashFade);
         clock += 0.11;
         Check("... and a stop fades it out in <= 0.1 s", GateAudio.OpenStops == 1 && !GateAudio.OpenActive);
+        // the home intro: start part-way in, keep in step with the picture, never a second voice
+        GateAudio.Reset(); clock += 10;
+        GateAudio.PlayOpen(.2f);
+        clock += .5;
+        Check("started .2 s in, .5 s later the playhead is at .7 s", GateAudio.OpenStarts == 1 && Mathf.Abs(GateAudio.OpenPosition() - .7f) < 1e-3f && GateAudio.OpenLastFrom == .2f);
+        Check("in step (within " + GateAudio.AlignTolerance + " s): AlignOpen leaves it alone", !GateAudio.AlignOpen(.73f) && GateAudio.OpenSeeks == 0);
+        Check("out of step: AlignOpen moves the playhead, the same voice (no second start)",
+              GateAudio.AlignOpen(GateAudio.OpenImpactSeconds) && GateAudio.OpenSeeks == 1 && GateAudio.OpenStarts == 1 && GateAudio.Played == 1 &&
+              Mathf.Abs(GateAudio.OpenPosition() - GateAudio.OpenImpactSeconds) < 1e-3f);
+        clock += 5.6;
+        Check("it ends with the clip; AlignOpen on a finished clip does nothing", GateAudio.OpenPosition() < 0f && !GateAudio.AlignOpen(1f) && !GateAudio.OpenActive);
         GateAudio.Reset(); clock += 10;
         GateAudio.MutedSource = () => true;
         GateAudio.PlayOpen();

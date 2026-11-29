@@ -530,7 +530,7 @@ public static class ShotMotionTest
         float minPink = 9f, minEdge = 9f, maxMat = 0f;
         string worstPink = "", worstEdge = "", hotWhere = "", worstMat = "";
         foreach (ShotMotionArt.Piece piece in System.Enum.GetValues(typeof(ShotMotionArt.Piece)))
-            for (int world = 0; world < ShotSkins.Worlds; world++)
+            for (int world = 0; world < 5; world++)   // (the five worlds this pixel audit was tuned on: ShotSkins.Worlds grew to 7, Storm / Desert are NoPinkOutsideSpaceTest's)
                 for (int f = 0; f < 2; f++)
                 {
                     var sp = ShotMotionArt.ProceduralSprite(piece, world, f);

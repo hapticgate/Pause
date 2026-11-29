@@ -1,9 +1,15 @@
 {
   "indexes": [
-    { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "dust",   "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
     { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
-    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "dust",   "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
-    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] }
+    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] }
   ],
   "fieldOverrides": []
 }

@@ -20,7 +20,7 @@ public enum BossEndRule { HitPointsOrSurvival }
 //
 // The flow (BossEncounter):
 //   level clock runs out -> Pending (waits out an ultimate cinematic)
-//   -> Intro   IntroSeconds of real time, the ENTRANCE (never a spent pause,
+//   -> Intro   IntroSeconds (2 s) of real time, the ENTRANCE (never a spent pause,
 //              the pilot untouchable): slow motion, the boss song, the boss
 //              rises out of the backdrop and lands with a board-clearing
 //              shockwave, its name card; speed eases to FightSpeed
@@ -34,6 +34,11 @@ public static class BossConfig
     public static BossEndRule EndRule = BossEndRule.HitPointsOrSurvival;
 
     // ---- intro: the boss's ENTRANCE (real time; BossEntrance) ----
+    // NO WIND-UP LONGER THAN 2 SECONDS (MaxWindUpSeconds; user, 2026-11-28: "no need for more than a 2 second wrap up you can
+    // just go in full guns blazing"): the whole entrance -- rise, landing shockwave, name card, slow motion -- is IntroSeconds
+    // = 2 s, the first wave leaves on the first beat after it (BossDifficulty.beatSyncFromStart) and the first signature
+    // pattern lands BossSpecials.OpenerBars bars later.
+    public const float MaxWindUpSeconds = 2f;
     // The world runs in slow motion (EntranceSlowScale) while the finger is
     // down -- frozen as ever while it is up -- the boss song starts on the
     // intro's first frame, the boss rises out of the world's backdrop (a
@@ -42,20 +47,20 @@ public static class BossConfig
     // clears the board (BossShockwave), and the slow motion eases back to
     // 1x by IntroSeconds, when the fight begins. The pilot cannot be hurt
     // from the first frame of the intro to the fight (BossEncounter.ShieldsShip).
-    public static float IntroSeconds = 4.8f;    // = SlowOutAt + SlowOutSeconds: the fight starts at full speed
-    public static float SpeedDrainSeconds = 2f; // the run's speed eases to FightSpeed over this
+    public static float IntroSeconds = 2.0f;    // = SlowOutAt + SlowOutSeconds: the fight starts at full speed
+    public static float SpeedDrainSeconds = 1.2f; // the run's speed eases to FightSpeed over this
     public static float WarningAt = 0.05f;      // warning slab + screen flash
-    public static float BossArriveAt = 0.35f;   // boss starts rising out of the backdrop
-    public static float BossArriveSeconds = 3.4f;
+    public static float BossArriveAt = 0.1f;    // boss starts rising out of the backdrop
+    public static float BossArriveSeconds = 1.2f;
     // The instant it lands in the play field: the shockwave.
     public static float LandAt => BossArriveAt + BossArriveSeconds;
-    public static float NameCardAt = 3.05f;
+    public static float NameCardAt = 0.55f;
     // Slow motion: in to EntranceSlowScale over SlowInSeconds, held until
-    // SlowOutAt (~4 s), then eased back to 1x over SlowOutSeconds.
+    // SlowOutAt (1.4 s), then eased back to 1x over SlowOutSeconds.
     public static float EntranceSlowScale = 0.3f;
     public static float SlowInSeconds = 0.3f;
-    public static float SlowOutAt = 4.0f;
-    public static float SlowOutSeconds = 0.8f;
+    public static float SlowOutAt = 1.4f;
+    public static float SlowOutSeconds = 0.6f;
     // The landing shockwave (BossShockwave): its front sweeps from the boss
     // past the farthest corner of the view in ShockwaveSeconds (real time).
     public static float ShockwaveSeconds = 0.6f;
@@ -64,7 +69,7 @@ public static class BossConfig
     // the letters drop one after another over NameStaggerSeconds, each
     // falling past the ship and off the bottom within NameFallSeconds. The
     // fall runs on into the first moments of the fight (purely visual).
-    public static float NameBreakAt = 3.95f;
+    public static float NameBreakAt = 1.35f;
     public static int NameCrackTicks = 2;
     public static float NameStaggerSeconds = 0.2f;
     public static float NameFallSeconds = 0.7f;
@@ -79,7 +84,7 @@ public static class BossConfig
     public const float EscapeSoonerSeconds = 15f;
     public const float EscapeSeconds = 120f - EscapeSoonerSeconds;
     public static float FightSeconds = EscapeSeconds;
-    public static float FirstAttackDelay = 1.2f;
+    public static float FirstAttackDelay = 0.3f;
     // Phase 3 (the last third) shortens every pattern's cooldown by this.
     public static float FinalPhaseCooldownScale = 0.75f;
 

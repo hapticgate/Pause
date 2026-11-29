@@ -332,7 +332,8 @@ public static class EliteTest
     static bool IsFlightCell(EliteDef d, int frame)
     {
         var c = d.cells;
-        return System.Array.IndexOf(c.flight, frame) >= 0 || frame == c.bankLeft || frame == c.bankRight || frame == c.damaged;
+        // (the anim's hover loop and its drawn tell / action / recoil are flight drawings too: EliteCells.animFlight ..)
+        return c.IsHoverCell(frame) || c.IsAnimCell(frame) || frame == c.bankLeft || frame == c.bankRight || frame == c.damaged;
     }
 
     // ---- personalities ---------------------------------------------------------
@@ -563,7 +564,7 @@ public static class EliteTest
             Step(.3f, () => e.Velocity = new Vector2(def.speed * .1f, def.speed));
             int ahead = e.CurrentFrame;
             Check(k + "flies on its hover cell, banks left / right when sliding sideways (" + straight + "," + left + "," + right + "," + ahead + ")",
-                  System.Array.IndexOf(c.flight, straight) >= 0 && left == c.bankLeft && right == c.bankRight && System.Array.IndexOf(c.flight, ahead) >= 0);
+                  c.IsHoverCell(straight) && left == c.bankLeft && right == c.bankRight && c.IsHoverCell(ahead));
 
             // a hit: the current frame flashes; the damaged cell for good
             e.Velocity = Vector2.zero;
@@ -1237,7 +1238,7 @@ public static class EliteTest
             var wb = WorldBackdrop.Create(world);
             wb.Show(world, false);
             var sites = new List<LandingSite>();
-            for (int i = 0; i < 1800 && LandingSites.Collect(sites) == 0; i++) wb.Step(1f / 15f);   // Frost landmarks ride the ground at 0.024 (was 0.030): the first site needs a longer flight
+            for (int i = 0; i < 1800 / (w == 1 ? FrostTuning.GroundZoom : 1f) && LandingSites.Collect(sites) == 0; i++) wb.Step(1f / 15f);   // Frost landmarks ride the ground at .024 x GroundZoom (was 0.030): the first site needs a longer flight
             bool background = sites.Count > 0;
             foreach (var st in sites) background &= st.order < 0 && st.scale < .5f && st.Valid && st.Position.y > -CameraFit.ViewTop * .5f;
             Check(world + ": its backdrop reports elite landing sites on its terrain, at background depth (" + sites.Count + ")", background);

@@ -65,8 +65,8 @@ public static class ShipReach
     public static float HullBelow => AuthoredHullBelow * ShipScale.Live;
     public static float HullAbove => AuthoredHullAbove * ShipScale.Live;
     // The ship's centre sits this far above the finger (HeartOrbit.ThumbBelow).
-    // The one number every touch controller uses (movePlayer, the tutorial's
-    // movePlayerInTut, Planetfall's hand-back): 1.25 u, 25% above the 1.0 u it
+    // The one number every touch controller uses (movePlayer,
+    // Planetfall's hand-back): 1.25 u, 25% above the 1.0 u it
     // was, so the thumb sits further from the hull. The reach itself (rail
     // clamps, floor, ceiling) does not depend on it.
     //
@@ -101,9 +101,10 @@ public static class ShipReach
     }
     // Sideways: the ship's centre stays within +/- this. It was the constant
     // 2.4 (LegacyHalfWidth), which let a 0.58 u hull poke 0.08 u into the
-    // drawn rails (inner edge 2.61); now the hull's side stops on the rails'
-    // inner edge: 2.21 (16:9) .. 2.45 (19.5:9 and taller, tablets) at the
-    // main game's 1.35x ship, 2.32 .. 2.56 at the normalised size.
+    // drawn rails (inner edge 2.61 then); now the hull's side stops on the
+    // rails' inner edge: 2.38 (16:9) .. 2.57 (19.5:9 and taller, tablets) at
+    // the main game's 1.35x ship, 2.49 .. 2.68 at the normalised size (the 80%
+    // rails: inner edge 3.02 .. 3.21).
     public const float LegacyHalfWidth = 2.4f;
     public static float HalfWidthFor(float railInnerEdge, float hullHalfWidth)
     {

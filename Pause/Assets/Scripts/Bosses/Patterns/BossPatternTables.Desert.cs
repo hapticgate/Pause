@@ -10,8 +10,10 @@ public static partial class BossPatternTables
         {
             Slot("grit fan", 1, 0, 0.65f, 1.2f, P("grit fan", new PatternStream
             { kind = StreamKind.Fan, emitters = E("Maw"), duration = 1.9f, interval = .6f, count = 7, spread = 96f, amp = 10f, speed = 2.6f, art = 1, style = BossShotStyle.Shard, rail = BossRailMode.Bounce, bounces = 1 }), true),
+            // (8 bolts over 120 deg, was 7: the last boss sits above the Tempest Engine on the bot ladder -- the coil lightning's
+            // 4-bolt fan lifted the Engine to 10.8 hits a minute against the Dune-Eater's 9.7; BossLadderBotTest)
             Slot("dune fan", 1, 1, .9f, 1.3f, P("dune fan", new PatternStream
-            { kind = StreamKind.Fan, emitters = E("Boom"), duration = 1.7f, interval = .55f, count = 7, spread = 120f, amp = 5f, speed = 3.0f, art = 2, style = BossShotStyle.Bolt })),
+            { kind = StreamKind.Fan, emitters = E("Boom"), duration = 1.7f, interval = .55f, count = 8, spread = 120f, amp = 5f, speed = 3.0f, art = 2, style = BossShotStyle.Bolt })),
             Slot("buried mines", 2, 1, 1.0f, 1.3f, P("buried mines",
                 new PatternStream { kind = StreamKind.Mines, emitters = E("Boom"), duration = 4.6f, interval = 9f, count = 9, gap = 1.4f, minSep = 1.3f, fuse = 4.6f, art = 3, style = BossShotStyle.Shard },
                 new PatternStream { kind = StreamKind.Aimed, emitters = E("Maw"), start = .8f, duration = 3.6f, interval = .45f, count = 2, spread = 12f, speed = 4.4f, art = 2, style = BossShotStyle.Bolt })),

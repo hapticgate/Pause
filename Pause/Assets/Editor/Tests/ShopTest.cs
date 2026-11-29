@@ -402,7 +402,7 @@ public static class ShopTest
         PlayerPrefs.SetString("HasDoneTut", "true");
         Check("launch continues to the game, like PLAY", SpaceDock.Destination == "gameS1");
         PlayerPrefs.SetString("HasDoneTut", "false");
-        Check("launch goes to the tutorial first, like PLAY", SpaceDock.Destination == "tutorialS5");
+        Check("launch goes to the tutorial first, like PLAY", SpaceDock.Destination == IntroLaunch.HomeScene);
 
         int saves = PrefsSaver.SaveCount;
         dock.Select(1);

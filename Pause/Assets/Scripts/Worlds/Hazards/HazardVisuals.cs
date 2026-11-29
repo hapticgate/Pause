@@ -85,6 +85,10 @@ public sealed class HazardVisuals
                 break;
             }
             m.sprite = WhiteSquare();
+            // (it cuts the flare's own art only: a mask with no range would also open every other masked renderer -- a whip's lane mask)
+            m.isCustomRangeActive = true;
+            m.frontSortingOrder = SortingOrder;
+            m.backSortingOrder = SortingOrder - 1;
             m.enabled = false;
             holeMasks[i] = m;
         }

@@ -122,6 +122,11 @@ public sealed class SharedDoc
     // Read from an old-shape server document (byScore/byDust/byWorlds). Not on the wire: it only makes the next
     // upload rewrite the document in the new shape.
     public bool legacy;
+    // The season that wrote the row (`season` on the server). 0 = not stated: a row written before Season 2 (older
+    // builds never send it), which counts as Season 1. The service stamps every upload with SeasonConfig.CurrentSeason.
+    public int season;
+
+    public int EffectiveSeason { get { return season < 1 ? 1 : season; } }
 
     public long Metric(SharedColumn c) { return c == SharedColumn.Score ? score : c == SharedColumn.Dust ? dust : worlds; }
 
@@ -195,17 +200,28 @@ public sealed class SharedDoc
 public static class SharedBoardMerge
 {
     // `server` is null when the player has no document yet. `overlay` holds the device's candidate bests, with
-    // the details of the run(s) behind them. Returns the document to write; `changed` is false when nothing
-    // improved (nothing is written).
+    // the details of the run(s) behind them, and the season it is written in (overlay.season). Returns the document
+    // to write; `changed` is false when nothing improved (nothing is written).
+    //
+    // Seasons (firebase/firestore.rules enforces the same):
+    //   the server row is from an OLDER season   the first write of the new season replaces it outright, even with a
+    //                                            lower score (the player's Season 1 row becomes their Season 2 row)
+    //   the same season                          best-of, as always
+    //   the server row is from a NEWER season    nothing is written (an old client never clobbers a newer row)
     public static SharedDoc Apply(SharedDoc server, SharedDoc overlay, string name, out bool changed, string platform = SharedBoardLimits.Android)
     {
-        var doc = server != null ? server.Clone() : new SharedDoc();
-        // Candidate runs rebuilt from the overlay: its bests, with its details attached to whichever it leads.
+        int season = overlay.EffectiveSeason;
         changed = false;
+        if (server != null && server.EffectiveSeason > season) return server.Clone();
+        bool newSeason = server != null && server.EffectiveSeason < season;
+        var doc = server != null && !newSeason ? server.Clone() : new SharedDoc();
+        // Candidate runs rebuilt from the overlay: its bests, with its details attached to whichever it leads.
         var cand = overlay.run;
         cand.score = overlay.score; cand.dust = overlay.dust; cand.worlds = overlay.worlds;
         if (doc.Offer(cand)) changed = true;
-        if (changed) { doc.name = name ?? ""; doc.platform = platform ?? ""; doc.legacy = false; }
+        if (newSeason && !doc.IsEmpty) changed = true;
+        if (changed) { doc.name = name ?? ""; doc.platform = platform ?? ""; doc.legacy = false; doc.season = overlay.season; }
+        else if (newSeason) return server.Clone();   // an empty overlay replaces nothing
         return doc;
     }
 }

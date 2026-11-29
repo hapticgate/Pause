@@ -169,13 +169,18 @@ public static class PremiumShipTest
         for (int t = 1; t < PremiumShips.TierCount(P); t++)
         {
             var a = PremiumShips.Tier(P, t - 1); var b = PremiumShips.Tier(P, t);
-            escalates &= b.hearts > a.hearts && b.startSpeedHud > a.startSpeedHud && b.missileEvery < a.missileEvery &&
+            escalates &= b.hearts >= a.hearts && b.startSpeedHud > a.startSpeedHud && b.missileEvery < a.missileEvery &&
                          b.shieldEvery < a.shieldEvery && b.missiles >= a.missiles && b.shieldSeconds >= a.shieldSeconds;
         }
-        Check("every skin tier is stronger than the last, in every number", escalates);
+        Check("every skin tier is stronger than the last (hearts never fewer, every other number better)", escalates);
+        var hearts = new int[PremiumShips.TierCount(P)];
+        for (int t = 0; t < hearts.Length; t++) hearts[t] = PremiumShips.Tier(P, t).hearts;
+        Check("hearts by tier: 10, 10, 11, 11, 12 (" + string.Join(", ", hearts) + ")", string.Join(",", hearts) == "10,10,11,11,12");
+        Check("Paragon's cap is 12: its top tier, the premium cap and the orbit's room",
+              ShipLives.Cap(P) == 12 && ShipLives.PremiumCap == 12 && PremiumShips.MostHearts == 12 && ShipLives.MostHearts == 12);
         Check("the top start speed stays under the speed cap", PremiumShips.Tier(P, 4).startSpeedHud < SpeedRamp.CapHud);
         Check("hearts: ShipLives.Max, Base and the orbit's room follow the tiers",
-              ShipLives.Base(P) == 10 && ShipLives.Max(P) == 10 && ShipLives.MostHearts >= PremiumShips.Tier(P, 4).hearts &&
+              ShipLives.Base(P) == 10 && ShipLives.Max(P) == 10 && ShipLives.MostHearts == PremiumShips.Tier(P, 4).hearts &&
               ShipLives.Most == 9 && ShipLives.Rows == 5);
         Check("start speed: ShipStartSpeed reads the tier", ShipStartSpeed.HudFor(P, 0) == 20 && ShipStartSpeed.HudFor(P, 4) == 28);
         Check("damage states: wreck on the last two hearts of a 10+ heart hull, the last one below",
@@ -213,13 +218,20 @@ public static class PremiumShipTest
         Check("owning the ship, a skin buys with 50,000 dust",
               ShipSkins.TryPurchase(P, 1) == ShipSkins.PurchaseResult.Bought &&
               Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 350000f) && ShipSkins.IsOwnedReal(P, 1));
-        Check("tier follows the skins owned: hearts 11, speed 22", ShipLives.Max(P) == 11 && ShipStartSpeed.EquippedHud() >= 0 &&
+        Check("tier follows the skins owned: hearts still 10, speed 22", ShipLives.Max(P) == 10 && ShipStartSpeed.EquippedHud() >= 0 &&
               PremiumShips.TierOf(P) == 1 && ShipStartSpeed.HudFor(P, PremiumShips.TierOf(P)) == 22);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 20000f);
         Check("too little dust: can't afford", ShipSkins.TryPurchase(P, 2) == ShipSkins.PurchaseResult.CantAfford);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1e6f);
-        for (int s = 2; s < ShipSkins.PerShip; s++) ShipSkins.TryPurchase(P, s);
-        Check("all four skins: tier 4, 14 hearts, speed 28", PremiumShips.TierOf(P) == 4 && ShipLives.Max(P) == 14 &&
+        Check("the second skin promises its heart, the third none (" + SkinHearts.BuyLine(P, 2) + " / " + SkinHearts.GainIfBought(P, 3) + ")",
+              SkinHearts.GainIfBought(P, 2) == 1 && SkinHearts.BuyLine(P, 2) == "BUY: +1 HEART");
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1e6f);   // (Check zeroes the balance)
+        ShipSkins.TryPurchase(P, 2);
+        Check("two skins: 11 hearts; the third skin adds none", ShipLives.Max(P) == 11 && SkinHearts.GainIfBought(P, 3) == 0 && SkinHearts.BuyLine(P, 3) == "");
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1e6f);
+        for (int s = 3; s < ShipSkins.PerShip; s++) ShipSkins.TryPurchase(P, s);
+        Check("all four skins: tier 4, 12 hearts (its max), speed 28", PremiumShips.TierOf(P) == 4 && ShipLives.Max(P) == 12 &&
+              SkinHearts.HeartsLine(P) == "HEARTS 12: " + SkinHearts.AtCapNote &&
               ShipStartSpeed.HudFor(P, 4) == 28);
         var l = ShipWeaponUpgrades.LoadoutFor(P);
         Check("the nuke grows with the skins (a faster warhead)", Mathf.Approximately(l.speed, 28f) && ShipWeaponUpgrades.CooldownScale(P) < 1f);

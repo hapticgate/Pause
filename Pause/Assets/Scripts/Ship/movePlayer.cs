@@ -96,7 +96,23 @@ public class movePlayer : MonoBehaviour
         playoneshot = true;
 
         startTimer.text = LaunchLabel(startTimerCounter);
+        // The cold open hands its flight over (ColdOpenHandOff): the pilot is already flying, so there is no READY /
+        // GO. The portal arrival brings the ship out onto a finger that is down (carried over the load); a lift is a pause.
+        if (ColdOpenHandOff.TakeSkipCountdown()) SkipCountdown();
 
+    }
+
+    public bool CountdownSkipped { get; private set; }
+    public void SkipCountdown()
+    {
+        CountdownSkipped = true;
+        startTimerCounter = 0f;
+        goTimer = 0f;
+        playoneshot = false;
+        gliding = true;
+        glideElapsed = 0f;
+        launchHeld = true;
+        if (startTimer != null) startTimer.gameObject.SetActive(false);
     }
 
     // Update is called once per frame
@@ -132,6 +148,8 @@ public class movePlayer : MonoBehaviour
             // guard, that same press was consumed as a teleport target before
             // the UI click completed, making the pause actions appear broken.
             if (PauseQuickActions.IsScreenPointOnAction(TouchInput.Position)) return;
+            // ... and so does the tap that dismisses a first-time hint chip (FirstTimeHints).
+            if (FirstTimeHints.PressOnChip) return;
 
             // show start timer, give player 1 second to prep. This used to
             // subtract Time.timeSinceLevelLoad (the whole time since load)
@@ -222,7 +240,8 @@ public class movePlayer : MonoBehaviour
                 // Arm before arrival damage, regardless of whether score.Update has spent
                 // this press's pause yet. Cooldown-only jumps with no pauses earn no window.
                 bool pauseAvailable = (score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0) &&
-                    !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress;
+                    !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress &&
+                    !FirstTimeHints.FreePress;
                 if (pauseAvailable || RunScore.PauseUsedThisFrame) RunScore.OnPauseUsed();
                 TeleportFx.Play(before, land);
                 // scored by the jump to the perch, as before the slide-back

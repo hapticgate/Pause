@@ -138,7 +138,8 @@ public static class EliteBankTest
             string bad = "";
             foreach (var nz in d.nozzles)
             {
-                sized &= nz.offsets != null && nz.offsets.Length == 2 * count;
+                // (the anim grid's cells follow the strip's: EliteCells.animFlight ..; EnemyAnimTest checks those mounts)
+                sized &= nz.offsets != null && nz.offsets.Length == 2 * (c.HasAnim ? c.Count : count);
                 foreach (int cell in check)
                 {
                     Vector2 p = nz.OnCell(cell);
@@ -291,7 +292,7 @@ public static class EliteBankTest
                 var back = new List<int>();
                 Step(.6f, () => { e.SetSeen(e.Position + Vector2.down * 2f); e.Velocity = Vector2.zero; back.Add(e.CurrentFrame); });
                 Check(k + ": flying straight again brings the hover drawings back (" + string.Join(",", back) + ")",
-                      !e.Damaged && back.Count > 0 && System.Array.IndexOf(c.flight, back[back.Count - 1]) >= 0);
+                      !e.Damaged && back.Count > 0 && c.IsHoverCell(back[back.Count - 1]));   // (the flight loop, or the anim's hover loop)
                 Object.DestroyImmediate(e.gameObject);
             }
         }

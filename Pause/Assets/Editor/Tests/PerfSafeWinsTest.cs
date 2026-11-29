@@ -177,7 +177,7 @@ public static class PerfSafeWinsTest
     // ---- the menu's music streams: no decompressed copy of a song in memory ----
     static void MenuMusic()
     {
-        foreach (var name in new[] { "MovingMusic", "StoreMusic", "Tutorial", "MainMenuMusic" })
+        foreach (var name in new[] { "MovingMusic", "StoreMusic", "MainMenuMusic" })
         {
             string path = "Assets/Audio/Music/" + name + ".wav";
             var imp = AssetImporter.GetAtPath(path) as AudioImporter;

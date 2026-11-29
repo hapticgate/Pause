@@ -127,6 +127,7 @@ public static class StartGlideTest
             LiftMidGlide();
             PauseTeleportAfterGlide();
             CooldownFollow();
+            CarriedHold();
             Constants();
         }
         finally
@@ -135,6 +136,8 @@ public static class StartGlideTest
             TouchInput.PressedOverride = null;
             TouchInput.PositionOverride = null;
             movePlayer.DeltaOverride = null;
+            TouchInput.EndCarry();
+            ColdOpenHandOff.Clear();
         }
         Debug.Log("[SG] failures: " + fails);
         return fails;
@@ -277,6 +280,111 @@ public static class StartGlideTest
         Frame();
         LandsOnFingerThenReturns("touching while paused after GO", sp2);
         Teardown();
+    }
+
+    // The cold open hands its flight to the run with the finger still down (ColdOpenHandOff). The scene load clears
+    // the device's state, so the pointer reads "up" although it never moved: the hold is carried (TouchInput.CarryHold)
+    // and the run is flown from its first frame, with no lift and no second touch. A lift is still the pause and the
+    // next touch still the blink.
+    static void CarriedHold()
+    {
+        float maxJump = movePlayer.GlideMaxSpeed * Dt + 1e-3f;
+        Vector2 sp = new Vector2(420, 760);
+
+        // ---- the rule itself (pure)
+        var rule = new HeldCarry();
+        Check("no carry: the device is the answer", !rule.Resolve(false, false) && rule.Resolve(true, false) && !rule.Active);
+        rule.Begin();
+        bool heldOver = rule.Resolve(true, false) && rule.Active;                   // still down before the load
+        for (int i = 0; i < 5; i++) heldOver &= rule.Resolve(false, false) && rule.Active && rule.Lost;   // the load's reset
+        Check("a carried hold stays down while the device reads up", heldOver);
+        Check("... until the release is seen: then it is up, and the device is the answer again",
+              !rule.Resolve(false, true) && !rule.Active && !rule.Resolve(false, false) && rule.Resolve(true, false));
+        rule.Begin();
+        rule.Resolve(false, false);
+        Check("the device reading down again after the reset takes over, still down", rule.Resolve(true, false) && !rule.Active && !rule.Resolve(false, false));
+        rule.Begin();
+        Check("a release with no reset (the touch was never lost) ends the carry on that frame", rule.Resolve(true, true) && !rule.Active);
+        rule.Begin();
+        Check("a carried hold is not ended by the device still reading down", rule.Resolve(true, false) && rule.Resolve(true, false) && rule.Active && !rule.Lost);
+
+        // ---- held at the hand-off: the run's ship flies at once
+        ColdOpenHandOff.Clear();
+        ColdOpenHandOff.Set(new ColdOpenHandOff.Plan());
+        pressed = true; screen = sp;
+        Check("a finger down at the hand-off is carried", TouchInput.CarryHold() && TouchInput.CarryActive);
+        pressed = false;                                    // the scene load: the device forgets the button is down
+        Build();                                            // the run's ship (movePlayer.Start)
+        Check("the hand-off skips READY / GO", mp.CountdownSkipped && !IsGo());
+        Check("the carried finger reads as down in the run", TouchInput.IsPressed && TouchInput.IsPressed && TouchInput.CarryActive);
+        Vector3 target = FingerTarget(sp), start0 = Pos, prev = Pos;
+        Check("the carried finger starts far from the ship", Vector3.Distance(start0, target) > 1f);
+        bool capped = true, arrived = false, monotonic = true;
+        float prevDist = Vector3.Distance(Pos, target);
+        for (int i = 0; i < 120 && !arrived; i++)
+        {
+            Frame();
+            float d = Vector3.Distance(Pos, target);
+            if (Vector3.Distance(Pos, prev) > maxJump) capped = false;
+            if (d > prevDist + 1e-4f) monotonic = false;
+            if (i == 0) Check("the ship moves on the run's first frame, with no new touch", Vector3.Distance(Pos, start0) > 1e-4f);
+            prev = Pos; prevDist = d;
+            arrived = d < 1e-4f;
+        }
+        Check("the carried hold flies the ship to the finger", arrived && monotonic);
+        Check("... gliding: nothing blinks on the first frame or after (no step over the speed cap)", capped);
+        Vector2 sp2 = new Vector2(180, 520); screen = sp2;
+        for (int i = 0; i < 3; i++) Frame();
+        Check("... and then follows the held finger 1:1", Vector3.Distance(Pos, FingerTarget(sp2)) < 1e-4f && TouchInput.CarryActive);
+
+        // ---- lift = pause, tap = blink, exactly as ever
+        TouchInput.EndCarry();                              // the release is heard (TouchHoldCarry / the device)
+        Check("letting go ends the carry: the finger is up", !TouchInput.IsPressed && !TouchInput.CarryActive);
+        Frame(); Vector3 held = Pos;
+        screen = new Vector2(60, 200);
+        Frame(); Frame();
+        Check("a lift after a carried hold is the pause (the ship stays)", Vector3.Distance(Pos, held) < 1e-4f);
+        Vector2 sp3 = new Vector2(70, 150);
+        pressed = true; screen = sp3; Frame();
+        LandsOnFingerThenReturns("the next touch after a carried hold", sp3);
+        Teardown();
+
+        // ---- the device reports again by itself (a new event for the same hold): it takes over without a lift
+        ColdOpenHandOff.Clear();
+        ColdOpenHandOff.Set(new ColdOpenHandOff.Plan());
+        pressed = true; screen = sp;
+        TouchInput.CarryHold();
+        pressed = false;
+        Build();
+        for (int i = 0; i < 80; i++) Frame();
+        pressed = true;
+        prev = Pos;
+        Frame();
+        Check("the device taking the hold back is seamless (no blink, the carry is over)",
+              !TouchInput.CarryActive && TouchInput.IsPressed && Vector3.Distance(Pos, prev) < 1e-4f && Vector3.Distance(Pos, target) < 1e-4f);
+        pressed = false; Frame(); held = Pos; Frame();
+        Check("... and a lift from there is the pause", !TouchInput.IsPressed && Vector3.Distance(Pos, held) < 1e-4f);
+        Teardown();
+
+        // ---- not held at the hand-off: nothing is carried, the run waits for the finger as it always did
+        ColdOpenHandOff.Clear();
+        ColdOpenHandOff.Set(new ColdOpenHandOff.Plan());
+        pressed = false; screen = sp;
+        Check("no finger at the hand-off: nothing is carried", !TouchInput.CarryHold() && !TouchInput.CarryActive && !TouchInput.IsPressed);
+        Build();
+        start0 = Pos;
+        for (int i = 0; i < 5; i++) Frame();
+        Check("... and the ship waits (paused) until a touch", Vector3.Distance(Pos, start0) < 1e-4f);
+        Teardown();
+        ColdOpenHandOff.Clear();
+        TouchInput.EndCarry();
+
+        // ---- wired: the cold open carries the hold on both of its ways out, before the run is asked for
+        string open = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Tutorial/ColdOpen.cs"));
+        int first = open.IndexOf("TouchInput.CarryHold();"), last = open.LastIndexOf("TouchInput.CarryHold();");
+        Check("the cold open carries the hold into the run (the coroutine's hand-off and the direct one)",
+              first > 0 && last > first && open.IndexOf("LoadRun();", first) > first && open.IndexOf("LoadRun();", last) > last &&
+              open.IndexOf("LoadRun();", first) < last);
     }
 
     static void PauseTeleportAfterGlide()

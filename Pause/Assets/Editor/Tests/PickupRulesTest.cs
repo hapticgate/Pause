@@ -41,7 +41,6 @@ public static class PickupRulesTest
             ShieldAtomsDoubleOthersUnchanged();
             DustFillsTheMeterFaster();
             DensityHookUntouched();
-            TutorialUntouched();
         }
         finally
         {
@@ -285,9 +284,4 @@ public static class PickupRulesTest
         Object.DestroyImmediate(go);
     }
 
-    static void TutorialUntouched()
-    {
-        string tut = File.ReadAllText("Assets/Scripts/Tutorial/spawnGoodStuffTut.cs");
-        Check("the tutorial spawner reads no PickupRules", !tut.Contains("PickupRules"));
-    }
 }

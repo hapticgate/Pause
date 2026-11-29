@@ -3,8 +3,8 @@ using UnityEngine;
 
 // The single owner of the difficulty ramp on moveBackGround.speed.
 //
-// moveBackGround sits on both side walls (leftPipe and rightPipe in gameS1 and
-// tutorialS5). Each instance used to add speedRampPerSecond * dt to the shared
+// moveBackGround sits on both side walls (leftPipe and rightPipe in gameS1).
+// Each instance used to add speedRampPerSecond * dt to the shared
 // static speed on its own, so the ramp ran once per wall per frame: twice the
 // intended rate. Every instance still calls Tick on its running frames, and
 // the frame guard makes sure only the first call in a frame counts. The ramp
@@ -88,6 +88,7 @@ public static class SpeedRamp
     public static void SetNatural(float natural)
     {
         boost = Mathf.Min(boost, Mathf.Max(0f, moveBackGround.speed));
+        HitSlowdown.Clear();   // a start or arrival speed replaces any hit ease
         moveBackGround.speed = Mathf.Clamp(natural, 0f, Cap) + boost;
     }
 
@@ -169,6 +170,7 @@ public static class SpeedRamp
         float cap = CapOf(max);
         if (natural < cap && dt > 0f && ratePerSecond > 0f)
             natural = Mathf.Min(Mathf.Max(natural, SpeedAfter(natural, ratePerSecond, cap, dt)), cap);
+        natural = HitSlowdown.Step(natural, dt);   // a hit's eased slowdown (HitSlowdown)
         boost = StepBoost(dt);
         moveBackGround.speed = natural + boost;
         return true;

@@ -374,38 +374,32 @@ public static class ScoringTest
 
     static void TutorialScoresNothing()
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/" + score.TutorialScene + ".unity", OpenSceneMode.Single);
+        // A flagged practice run scores nothing.
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         RealContext();
+        startMenu.youAreInTutorial = true;
         var s = MakeScore();
         Call(s, "Awake");
         Call(s, "Start");
-        Check("tutorial scene: the run does not score", !RunScore.Scoring);
+        Check("practice run: the run does not score", !RunScore.Scoring);
         RunScore.OnDust(true);
         RunScore.OnAtom(RunScore.Atom.Heal);
         RunScore.OnWorldCleared(0);
         RunScore.Tick(5f, .4f);
         Kill(Enemy(EnemyRoster.One(0, EnemyRole.Alien)));
-        Check("tutorial: nothing adds to the score", RunScore.Total == 0);
+        Check("practice run: nothing adds to the score", RunScore.Total == 0);
         Call(s, "OnDestroy");
-        Check("tutorial: BestScore is never written", !PlayerPrefs.HasKey(RunScore.BestScoreKey));
+        Check("practice run: BestScore is never written", !PlayerPrefs.HasKey(RunScore.BestScoreKey));
         Object.DestroyImmediate(s.gameObject);
+        startMenu.youAreInTutorial = false;
 
-        // A run before the tutorial was ever completed is practice too.
+        // A run before the cold open was ever passed is practice too.
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         PlayerPrefs.DeleteKey("HasDoneTut");
         s = MakeScore();
         Call(s, "Awake");
         Check("practice run (tutorial not done): no score", !RunScore.Scoring);
         Object.DestroyImmediate(s.gameObject);
-
-        // The tutorial's read-out has no SCORE row.
-        EditorSceneManager.OpenScene("Assets/Scenes/" + score.TutorialScene + ".unity", OpenSceneMode.Single);
-        var go = new GameObject("~HudTutTest");
-        var styler = go.AddComponent<HudStyler>();
-        styler.SendMessage("Start");
-        Check("tutorial HUD: no SCORE row, only the popups (ScoreHud popups-only)", SceneUtil.FindAny(ScoreHud.RowName) == null && go.GetComponent<ScoreHud>() != null && go.GetComponent<ScoreHud>().PopupsOnly);
-        Check("tutorial complete panel has no score", !System.IO.File.ReadAllText("Assets/Scripts/Tutorial/TutorialCompletePanel.cs").Contains("RunScore"));
-        Object.DestroyImmediate(go);
     }
 
     // ---- 6. developer mode -------------------------------------------------------------
@@ -795,8 +789,8 @@ public static class ScoringTest
         var all = LeaderboardBoards.All;
         var top = LeaderboardBoards.Get(LeaderboardBoards.TopScore);
         Check("top_score is the first (primary) board", all.Length > 0 && all[0].id == LeaderboardBoards.TopScore);
-        Check("Top Score: iOS id me.hapticgate.pause.top_score", top != null && top.iosId == "me.hapticgate.pause.top_score");
-        Check("Top Score: Play Console id filled in, enabled on both platforms", top != null && top.androidId == "CgkIopqxqbAPEAIQRA" && top.Enabled &&
+        Check("Top Score: iOS id is the Season 2 Game Center id", top != null && top.iosId == SeasonConfig.GameCenterBoardIds.TopScore);
+        Check("Top Score: the Season 2 Play Console id is set, enabled on both platforms", top != null && top.androidId == SeasonConfig.PlayGamesBoardIds.TopScore && top.Enabled &&
               top.PlatformId(true) == top.iosId && top.PlatformId(false) == top.androidId);
         Check("Top Score never reuses the retired speed board's ids",
               !top.iosId.EndsWith("highest_speed") && top.androidId != "CgkI3eXNjrQcEAIQAA");

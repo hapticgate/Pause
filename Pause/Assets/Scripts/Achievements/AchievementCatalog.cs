@@ -71,7 +71,7 @@ public static class AchievementCatalog
 
     public static readonly AchievementDef[] All =
     {
-        D("meta_first_flight", "First Flight", "Finish the tutorial and take your first real run.", 5, B, Meta, "Hints / TutorialSkip -> AchievementTracker.OnTutorialDone"),
+        D("meta_first_flight", "First Flight", "Finish the tutorial and take your first real run.", 5, B, Meta, "ColdOpen -> AchievementTracker.OnTutorialDone"),
         D("meta_logged_on", "Logged On", "Sign in to Google Play Games or Game Center.", 5, B, Meta, "CloudSync.OnSignedIn -> AchievementTracker.OnSignedIn"),
         D("world_frost_reached", "Cold Front", "Reach the Frost world.", 5, B, World, "WorldManager.Advance/Start -> OnWorldEntered(1)"),
         D("world_verdant_reached", "Into the Green", "Reach the Verdant world.", 5, S, World, "WorldManager.Advance/Start -> OnWorldEntered(2)"),

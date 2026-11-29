@@ -60,6 +60,7 @@ public class SpaceAsteroidFieldDirector : MonoBehaviour
     {
         if (SpaceAsteroidField.Disabled) return "disabled";
         if (startMenu.youAreInTutorial) return "tutorial";
+        if (!FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard)) return "first flight";
         if (worldIndex != SpaceAsteroidField.SpaceWorld) return "not space";
         if (buttonClicks.playerDied) return "dead";
         if (SpaceAsteroidField.Alive >= SpaceAsteroidField.MaxAlive) return "alive";

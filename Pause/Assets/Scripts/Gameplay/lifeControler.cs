@@ -58,7 +58,7 @@ public class lifeControler : MonoBehaviour {
         // even if that ordering were ever missed, and so it never gets the
         // fire/spark ShipDamageFx in the first place.
         string sceneName = SceneManager.GetActiveScene().name;
-        isLiveGameplay = sceneName == "gameS1" || sceneName == "tutorialS5";
+        isLiveGameplay = sceneName == "gameS1";
         hullAnimator = new ShipHullAnimator(shipIndex, transform,
                                             isLiveGameplay ? collisionDetection.lifeCounter : 0);
 

@@ -23,7 +23,7 @@ using UnityEngine;
 //              used). NO scroll with the backdrop parallax and no random
 //              heading: they never travel down (nor up) the screen. Only a tiny
 //              sideways-axis bob (AsteroidSwayMin..Max, zero net) and a gentle
-//              dodge round stations / planets keep them from being rulers.
+//              dodge round planets keep them from being rulers.
 //   presence   a steady few in flight (AsteroidDensity), recycled through a
 //              fixed pool once they have left the view. Space only (only
 //              SpaceDirector builds this).
@@ -45,7 +45,7 @@ using UnityEngine;
 //                  plays ON the planet's surface at the contact point, a smoke
 //                  plume leaves it, and a glowing crater mark fades over
 //                  MarkLife (it rides with the planet); the rock is consumed.
-//              Every other rock gives planets, planetoids, stations and the
+//              Every other rock gives planets, planetoids and the
 //              other rocks of its depth a wide berth (a vertical dodge).
 //   blink      only the cracks: an additive mask of the crack pixels
 //              (crack{i}_*, baked by build_asteroid_drift.py from the
@@ -201,8 +201,7 @@ public partial class SpaceDirector
     internal float DriftAlpha { get { return set.Alpha; } }
     internal BackdropCatalog.Spec DriftSpec { get { return set.Spec; } }
     internal Color DriftLit(int tier) { return Lit(DriftRockTint, Tiers[tier]); }
-    // Lone structures (stations, planetoids) the rocks keep clear of.
-    internal BackdropPool DriftStations { get { return stations; } }
+    // Lone structures (planetoids) the rocks keep clear of.
     internal BackdropPool DriftPlanetoids { get { return planetoids; } }
     internal BackdropPool DriftPlanets { get { return planets; } }
     internal float DriftReach(BackdropPiece p) { return Reach(p); }
@@ -516,7 +515,7 @@ public class SpaceAsteroidDrift
         float vx = dir * speed, vy = 0f;
 
         // Where: across the edge it crosses in from (just outside the view), or (the opening field) anywhere in
-        // view. A fated rock starts on its target's line. Clear of the stations and rocks at its depth.
+        // view. A fated rock starts on its target's line. Clear of the planetoids and rocks at its depth.
         float x = 0f, y = 0f;
         bool placed = false;
         for (int attempt = 0; attempt < 4 && !placed; attempt++)
@@ -526,7 +525,7 @@ public class SpaceAsteroidDrift
             else if (fate == FatePlanet) y = aimPlanet.y + Rand(-0.3f, 0.3f);
             if (entering) x = -dir * (HalfW + reach + SpaceDirector.AsteroidEnterMargin);
             else x = Rand(-HalfW + reach * 0.5f, HalfW - reach * 0.5f);
-            placed = Clear(x, y, reach, tier, slot, fate);
+            placed = Clear(x, y, reach, tier, slot, fate) && director.StoryClearPath(x, y, reach, vx);   // (its whole crossing: SpaceSites)
         }
         if (!placed) { SpawnRejects++; return false; }
 
@@ -664,7 +663,7 @@ public class SpaceAsteroidDrift
     // (At spawn every body counts; in flight only its own depth, see Steer.)
     bool Clear(float x, float y, float reach, int tier, int self, int fate)
     {
-        if (!ClearOf(director.DriftStations, x, y, reach)) return false;
+        if (!director.StoryClearAt(x, y, reach)) return false;
         if (fate != FatePlanet && !ClearOf(director.DriftPlanetoids, x, y, reach)) return false;
         for (int i = 0; i < Rocks.Count; i++)
         {
@@ -817,6 +816,7 @@ public class SpaceAsteroidDrift
             p.age += dt;
             r.baseX += p.vx * dt;
             r.baseY += p.vy * dt;          // (zero: purely horizontal)
+            if (dt > 0f) director.StoryResolve(r.baseX, ref r.baseY, Reach(r) + r.swayAmp);   // never across a story site (SpaceSites)
             r.rot += r.spin * dt;
             Pose(r, dt);
             if (dt > 0f && Meet(r)) continue;
@@ -890,16 +890,16 @@ public class SpaceAsteroidDrift
         return false;
     }
 
-    // Keep clear of the stations / planets / planetoids / rocks at the same depth by sliding up or down (a
+    // Keep clear of the planets / planetoids / rocks at the same depth by sliding up or down (a
     // rock only moves along its own horizontal line otherwise). A fated rock does not dodge its target.
     void Steer(Rock r, int self, float dt)
     {
         var p = r.piece;
         float reach = Reach(r);
         float ax = 0f, ay = 0f;
-        Repel(director.DriftStations, r, reach, ref ax, ref ay);
         Repel(director.DriftPlanetoids, r, reach, ref ax, ref ay);
         Repel(director.DriftPlanets, r, reach, ref ax, ref ay);
+        director.StoryPush(r.baseX, r.baseY, reach, ref ay);     // (a story site's keep-out, every depth)
         for (int i = 0; i < Rocks.Count; i++)
         {
             var o = Rocks[i];

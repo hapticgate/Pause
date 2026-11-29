@@ -4,7 +4,8 @@ using UnityEngine;
 
 // Base hearts by dock row (ShipLives.Base = the ship's row in the ship grid,
 // 1..5 top to bottom, derived from the berth layout: SpaceDock.RowOf), with
-// the colour step and the all-skins bonus on top; 1-heart and 5-heart ships
+// the colour step and the all-skins bonus on top, never past the ship's cap
+// (ShipLives.Cap: 3 / 3 / 4 / 4 for the first four berths); 1-heart and 5-heart ships
 // survive exactly 1 / 5 hits; the dock texts show the numbers.
 //
 //   scripts/unity-batch.sh -projectPath <p> -executeMethod AllTests.RunSuites -suites RowHeartsTest
@@ -77,7 +78,8 @@ public static class RowHeartsTest
         Check("hearts never go down as the price goes up",
               PremiumShips.StandardIds.All(a => PremiumShips.StandardIds.All(b => shopingShips.CostFor(a) >= shopingShips.CostFor(b) || ShipLives.Base(a) <= ShipLives.Base(b))));
         Check("an unknown ship has the fewest (" + ShipLives.Base(0) + ")", ShipLives.Base(0) == ShipLives.Fewest && ShipLives.Fewest == 1);
-        Check("the most: row 5 + colours + set = " + ShipLives.Most, ShipLives.Most == 5 + SkinHearts.MostFromColours + SkinHearts.AllSkinsBonus && ShipLives.Most == 9);
+        Check("the most: row 5 + colours + set = " + ShipLives.Most + ", under the standard cap",
+              ShipLives.Most == 5 + SkinHearts.MostFromColours + SkinHearts.AllSkinsBonus && ShipLives.Most == 9 && ShipLives.Most <= ShipLives.StandardCap);
     }
 
     static void BonusOnTop()
@@ -88,13 +90,16 @@ public static class RowHeartsTest
             for (int n = 0; n < ShipSkins.CountFor(id); n++)
             {
                 Own(id, n);
-                table &= ShipLives.Max(id) == ShipLives.Row(id) + SkinHearts.ByColoursOwned[n];
+                table &= ShipLives.Max(id) == Mathf.Min(ShipLives.Cap(id), ShipLives.Row(id) + SkinHearts.ByColoursOwned[n]);
                 if (n == ShipSkins.CountFor(id) - 1) Own(id, 0);   // (the last ship at 4 colours would complete the set)
             }
-        Check("colour step on top of the row for 0..4 colours, every ship", table);
+        Check("colour step on top of the row for 0..4 colours, every ship, capped", table);
         foreach (int id in PremiumShips.StandardIds) Own(id, ShipSkins.PerShip - 1);
-        bool set = PremiumShips.StandardIds.All(id => ShipLives.Max(id) == ShipLives.Row(id) + 4);
-        Check("full set: row + 2 + 2 on every ship (row 1 -> 5, row 5 -> 9)", set);
+        bool set = PremiumShips.StandardIds.All(id => ShipLives.Max(id) == Mathf.Min(ShipLives.Cap(id), ShipLives.Row(id) + 4));
+        Check("full set: row + 2 + 2 on every ship, capped (positions 1-2 -> 3, 3-4 -> 4, row 5 -> 9)", set);
+        Check("full set: the first four berths fly 3, 3, 4, 4",
+              ShipLives.Max(SpaceDock.ShipAt(0)) == 3 && ShipLives.Max(SpaceDock.ShipAt(1)) == 3 &&
+              ShipLives.Max(SpaceDock.ShipAt(2)) == 4 && ShipLives.Max(SpaceDock.ShipAt(3)) == 4);
         Clear();
     }
 

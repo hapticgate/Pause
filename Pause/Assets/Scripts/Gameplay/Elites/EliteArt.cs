@@ -41,12 +41,28 @@ public static class EliteArt
 
     public static string ExtraPath(EliteDef def, Extra e) => StripPath(def) + "_" + Suffix(e);
 
+    // The many-frame animation (EliteCells.animFlight ..): a GRID of the strip's square cells, 7 across, left to right and top to
+    // bottom, appended after the strip's cells and its companions -- <World>/Anim/<key>_anim (the hull) and <key>_anim_lights (its
+    // lights, the same cells). In its own folder: the hull strips' framing tests read every <World>/<key>*.png as a one-row strip.
+    public static string AnimPath(EliteDef def) => EliteCatalog.ArtFolder + "/" + WorldFolder(def) + "/Anim/" + def.key + "_anim";
+    public static string AnimLightsPath(EliteDef def) => AnimPath(def) + "_lights";
+
     public static string Suffix(Extra e) => e == Extra.Parked ? "parked" : e == Extra.Liftoff ? "liftoff" : e == Extra.Lights ? "lights" : "death";
 
     // Frames / ExtraFrames run per frame in flight (EliteArt.Frame on every drawing swap; the title
     // traffic's elite start), so each def's paths are built once, not on every call.
     static readonly Dictionary<EliteDef, string> stripPaths = new Dictionary<EliteDef, string>();
     static readonly Dictionary<EliteDef, string[]> extraPaths = new Dictionary<EliteDef, string[]>();
+    static readonly Dictionary<EliteDef, string[]> animPaths = new Dictionary<EliteDef, string[]>();
+
+    // [hull, lights] anim sheet paths; null when the def has no anim cells.
+    static string CachedAnimPath(EliteDef def, bool lights)
+    {
+        if (def.cells == null || !def.cells.HasAnim) return null;
+        string[] paths;
+        if (!animPaths.TryGetValue(def, out paths)) animPaths[def] = paths = new[] { AnimPath(def), AnimLightsPath(def) };
+        return paths[lights ? 1 : 0];
+    }
 
     static string CachedStripPath(EliteDef def)
     {
@@ -76,7 +92,7 @@ public static class EliteArt
     public static Sprite[] Frames(EliteDef def)
     {
         if (def == null) return null;
-        return Load(CachedStripPath(def), def, 0);
+        return Load(CachedStripPath(def), def, 0, CachedAnimPath(def, false));
     }
 
     public static Sprite Frame(EliteDef def, int i)
@@ -89,7 +105,7 @@ public static class EliteArt
     public static Sprite[] ExtraFrames(EliteDef def, Extra e)
     {
         if (def == null) return null;
-        return Load(CachedExtraPath(def, e), def, 0);
+        return Load(CachedExtraPath(def, e), def, 0, e == Extra.Lights ? CachedAnimPath(def, true) : null);
     }
 
     public static bool HasExtra(EliteDef def, Extra e) => ExtraFrames(def, e) != null;
@@ -105,13 +121,14 @@ public static class EliteArt
         into.Add(path);
         foreach (string suffix in Companions) into.Add(path + suffix);
         into.Add(ExtraPath(def, Extra.Lights));
+        if (def.cells != null && def.cells.HasAnim) { into.Add(AnimPath(def)); into.Add(AnimLightsPath(def)); }
         into.Add(ExtraPath(def, Extra.Death));
         into.Add(ExtraPath(def, Extra.Parked));
         into.Add(ExtraPath(def, Extra.Liftoff));
     }
 
     // count 0: as many square cells as the strip holds.
-    static Sprite[] Load(string path, EliteDef def, int count)
+    static Sprite[] Load(string path, EliteDef def, int count, string animPath)
     {
         Sprite[] frames;
         if (cache.TryGetValue(path, out frames) && frames != null && frames.Length > 0 && frames[0] != null) return frames;
@@ -143,6 +160,25 @@ public static class EliteArt
             for (int i = 0; i < m; i++)
             {
                 all[n0 + i] = Sprite.Create(more, new Rect(i * mw, 0, mw, more.height), new Vector2(.5f, .5f), mppu, 0, SpriteMeshType.FullRect);
+                all[n0 + i].name = def.key + "_" + (n0 + i);
+            }
+            frames = all;
+        }
+        // the anim grid continues them: square cells of the def's cell size (the grid's own pixels: a strip wider than 4096 px, like
+        // Space's, is downscaled on import, the grid is not), row by row from the top, the same world size as the strip's
+        var grid = animPath != null ? Resources.Load<Texture2D>(animPath) : null;
+        if (grid != null)
+        {
+            int cell = def.cellPixels > 0 && grid.height % def.cellPixels == 0 ? def.cellPixels : tex.height;
+            int cols = Mathf.Max(1, grid.width / cell), rows = Mathf.Max(1, grid.height / cell);
+            float gppu = cell / Mathf.Max(.01f, def.cellWorldSize);
+            int n0 = frames.Length;
+            var all = new Sprite[n0 + cols * rows];
+            System.Array.Copy(frames, all, n0);
+            for (int i = 0; i < cols * rows; i++)
+            {
+                int r = i / cols, c = i % cols;
+                all[n0 + i] = Sprite.Create(grid, new Rect(c * cell, grid.height - (r + 1) * cell, cell, cell), new Vector2(.5f, .5f), gppu, 0, SpriteMeshType.FullRect);
                 all[n0 + i].name = def.key + "_" + (n0 + i);
             }
             frames = all;
@@ -231,6 +267,21 @@ public static class EliteFxArt
         }
     }
     public const string SlabArtKey = "frost_rock_chunk";
+
+    // The slab of a world (a skid / floe hazard, EliteShots.Kind.Slab): Frost's ice chunk everywhere it was designed for, but the
+    // Desert's own sandstone boulder (desert_rock_dune) for the Scorpion Skiff's boulder roll -- it used to throw Frost's ice block.
+    public static string SlabArtKeyOf(int world) => world == 6 ? "desert_rock_dune" : SlabArtKey;
+    static readonly Sprite[] slabs = new Sprite[8];
+    public static Sprite SlabFor(int world)
+    {
+        int w = Mathf.Clamp(world, 0, slabs.Length - 1);
+        string key = SlabArtKeyOf(w);
+        if (key == SlabArtKey) return Slab;
+        if (slabs[w] != null && slabs[w].texture != null) return slabs[w];
+        var d = EnemyRoster.Find(key);
+        var s = d != null ? EnemyArt.Frame(d, 0) : null;
+        return slabs[w] = s != null ? s : Slab;
+    }
     // frost_bloom's cryo orb: a spiked ice urchin (ten short spikes round a
     // hot core) -- never a smooth disc, which reads as an atom (PickupGlow).
     public static Sprite Orb => orb != null ? orb : (orb = Burr("EliteOrb", 21, 10));

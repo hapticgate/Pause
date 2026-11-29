@@ -1,0 +1,160 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Season 2: the ONE config spot (docs/season-2-boards.md). The one-time migration that uses it is Season2Migration.
+//
+// Two different numbers are called "season" in this project:
+//   CurrentSeason          the GAME season (economy + scoreboard): 1 = everything before this release, 2 = now.
+//   LeaderboardGeneration  the set of store boards (LeaderboardBoards.CurrentSeason, docs/leaderboards.md
+//                          "Season reset"). Generation 2 is the board set Season 1 shipped on (the scoring-system
+//                          reset of 2026-11), so game Season 2 is board generation 3: new Play Games boards, and
+//                          Game Center's never-released boards. The shared (Firestore) board keeps one row per
+//                          player across seasons, tagged with the season that wrote it (SharedDoc.season).
+public static class SeasonConfig
+{
+    public const int CurrentSeason = 2;
+
+    // The version code of the release that ships Season 2. A save whose last-run version code is BELOW this (or that
+    // has no version marker but does have save data: every existing player) is migrated once; a save at or above it
+    // is untouched. 10035 is the AndroidBundleVersionCode (ProjectSettings.asset, version 1.2.0), so the Season 2 release is
+    // 10035. THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the release ends up with another code,
+    // set this to that code in the same version-bump PR. BuildScript refuses a release build whose
+    // bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number (BuildScript.IosReleaseBuildNumber).
+    public const int Season2VersionCode = 10035;
+
+    // Store-board generation for Season 2 (LeaderboardBoards.CurrentSeason follows it): the Season 2 store boards,
+    // and the stamp that resets the device's score records once and marks a save as Season 2
+    // (Season2Migration.EffectiveSeason).
+    public const int LeaderboardGeneration = 3;
+
+    // Share of all star dust ever spent that comes back, in percent, rounded down.
+    public const int RefundPercent = 65;
+
+    // ---- Season 2 store board ids: NEW Play Games boards (platform boards can't be wiped per player) ----
+
+    // Season 1's store boards (history). Old builds keep writing to them; the store's own leaderboard screen still lists them.
+    public static class Season1BoardIds
+    {
+        public const string PlayTopScore = "CgkIopqxqbAPEAIQRA";
+        public const string PlayBoostedRuns = "CgkIopqxqbAPEAIQQg";
+        public const string GameCenterTopScore = AchievementIds.IosPrefix + "top_score";
+        public const string GameCenterBoostedRuns = AchievementIds.IosPrefix + "boosted_runs";
+    }
+
+    // Google Play Games: "Top Score (Season 2)" and "Power-Ups (Season 2)", created and published in Play Console.
+    public static class PlayGamesBoardIds
+    {
+        public const string TopScore = "CgkIopqxqbAPEAIQRQ";
+        public const string BoostedRuns = "CgkIopqxqbAPEAIQRg";
+    }
+
+    // Game Center: the existing boards. The iOS app has never been released (it launches with 1.2.0), so these
+    // boards never went live and hold no Season 1 scores: they already start empty, no new boards needed.
+    public static class GameCenterBoardIds
+    {
+        public const string TopScore = Season1BoardIds.GameCenterTopScore;
+        public const string BoostedRuns = Season1BoardIds.GameCenterBoostedRuns;
+    }
+
+    // The Game Center boards above exist in App Store Connect.
+    public static readonly bool GameCenterBoardsCreated = true;
+
+    // ---- the shared (Firebase) board: one set of collections for every season ----
+    //
+    // Season 2 keeps writing to the same collections Season 1 used, one row per player. Each row carries the season
+    // that wrote it (`season`; a row without the field is Season 1). A Season 2 client's FIRST Season 2 write replaces
+    // the player's Season 1 row (even with a lower score); later writes are best-of within the season; a write from an
+    // older season never replaces a newer row (firebase/firestore.rules enforces both). A player who never plays
+    // Season 2 keeps the Season 1 row, shown with an S1 tag, and the panel can filter ALL / S2 / S1.
+    public const string SharedMain = "main";
+    public const string SharedPower = "power";
+
+    public static string SharedCollection(SharedTable table) { return table == SharedTable.Power ? SharedPower : SharedMain; }
+
+    // Every collection a player's row can be in, for DELETE MY DATA.
+    public static readonly string[] AllSharedCollections = { SharedMain, SharedPower };
+
+    // The season filters the shared panel offers, in order: 0 = every season, then the current season down to 1.
+    public static int[] SharedSeasonFilters()
+    {
+        var list = new int[CurrentSeason + 1];
+        list[0] = 0;
+        for (int i = 1; i <= CurrentSeason; i++) list[i] = CurrentSeason + 1 - i;
+        return list;
+    }
+
+    // The short tag of a season ("S1"), and the filter label ("ALL" for 0).
+    public static string SeasonTag(int season) { return season <= 0 ? "ALL" : "S" + season; }
+
+    // ---- placeholders and the release gate ----
+
+    public const string PlaceholderPrefix = "PLACEHOLDER_";
+
+    public static bool IsPlaceholder(string id) { return string.IsNullOrEmpty(id) || id.StartsWith(PlaceholderPrefix); }
+
+    // What still blocks a store release (BuildScript calls this before a release build; empty = ready).
+    public static List<string> ReleaseProblems(bool ios, int versionCode)
+    {
+        var problems = new List<string>();
+        if (versionCode < Season2VersionCode)
+            problems.Add("version code " + versionCode + " is below SeasonConfig.Season2VersionCode " + Season2VersionCode
+                         + ": this build would not count as Season 2 (fix one of the two)");
+        if (!ios)
+        {
+            if (IsPlaceholder(PlayGamesBoardIds.TopScore)) problems.Add("SeasonConfig.PlayGamesBoardIds.TopScore is a placeholder");
+            if (IsPlaceholder(PlayGamesBoardIds.BoostedRuns)) problems.Add("SeasonConfig.PlayGamesBoardIds.BoostedRuns is a placeholder");
+        }
+        else if (!GameCenterBoardsCreated)
+            problems.Add("SeasonConfig.GameCenterBoardsCreated is false (create " + GameCenterBoardIds.TopScore + " and "
+                         + GameCenterBoardIds.BoostedRuns + " in App Store Connect first)");
+        return problems;
+    }
+
+    // ---- the running build's version code ----
+
+    static int? runningVersionCode;
+
+    // Android: the installed package's versionCode. Elsewhere (Editor, iOS: Unity has no API for CFBundleVersion)
+    // this build's code is not readable at runtime, so it is Season2VersionCode: this code only ships in Season 2
+    // builds, which are at or above it.
+    public static int RunningVersionCode
+    {
+        get
+        {
+            if (runningVersionCode.HasValue) return runningVersionCode.Value;
+            int code = Season2VersionCode;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var pm = activity.Call<AndroidJavaObject>("getPackageManager"))
+                using (var info = pm.Call<AndroidJavaObject>("getPackageInfo", activity.Call<string>("getPackageName"), 0))
+                {
+                    int read = info.Get<int>("versionCode");
+                    if (read > 0) code = read;
+                }
+            }
+            catch (System.Exception e) { Debug.Log("[Season2] version code unreadable (" + e.Message + "); using " + code); }
+#endif
+            runningVersionCode = code;
+            return code;
+        }
+    }
+
+    // Tests: pretend this build has that version code (null: read it again).
+    public static void OverrideRunningVersionCodeForTests(int? code) { runningVersionCode = code; }
+
+    // ---- the message ----
+
+    public const string PopupTitle = "SEASON 2";
+    public const string PopupMessage = "Welcome to Season 2! Your stardust has been refunded and the scoreboard has been reset for the new season.";
+    public const string PopupButton = "LET'S GO";
+    // The small line under the refund: what else started fresh (Season2Migration.ResetToStock), and what did not.
+    public const string PopupNote = "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, BOOSTERS AND THE CODEX START FRESH. ACHIEVEMENTS ARE KEPT.";
+
+    public static string RefundLine(long amount)
+    {
+        return "+" + amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " STARDUST REFUNDED";
+    }
+}

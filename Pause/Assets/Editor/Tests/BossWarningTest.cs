@@ -377,7 +377,7 @@ public static class BossWarningTest
                 else never &= !rig.hud.Visible && !rig.hud.ChipVisible && !rig.hud.BannerVisible;
             }
             float bossAt = rig.flown;
-            Check(name + ": boss after the 180 s baseline flight (" + bossAt.ToString("F1") + ")", BossEncounter.Running && Mathf.Abs(bossAt - WorldManager.BaselineWorldSeconds) < 1f);
+            Check(name + ": boss after the 160 s baseline flight (" + bossAt.ToString("F1") + ")", BossEncounter.Running && Mathf.Abs(bossAt - WorldManager.BaselineWorldSeconds) < 1f);
             Check(name + ": nothing on screen for the first " + firedAt.ToString("F1") + " s", never && firedAt > 60f);
             Check(name + ": the warning starts 30 s of flight before the boss (" + (bossAt - firedAt).ToString("F2") + " s), once",
                   Mathf.Abs(bossAt - firedAt - 30f) < .25f && c.Triggers == 1);
@@ -655,7 +655,7 @@ public static class BossWarningTest
     static void Tutorial()
     {
         Check("the warning is only built in gameS1", BossWarningHud.ShouldAttach("gameS1") &&
-              !BossWarningHud.ShouldAttach(score.TutorialScene) && !BossWarningHud.ShouldAttach("startMenuS2"));
+              !BossWarningHud.ShouldAttach("startS4") && !BossWarningHud.ShouldAttach("startMenuS2"));
         var rig = Fly(0, .3f);
         SetDistance(rig, 20f);
         startMenu.youAreInTutorial = true;
@@ -665,11 +665,6 @@ public static class BossWarningTest
         startMenu.youAreInTutorial = false;
         Drop(rig);
 
-        EditorSceneLoader.Open(score.TutorialScene);
-        Check("the tutorial scene has no WorldManager, boss encounter or warning in it",
-              UnityEngine.Object.FindFirstObjectByType<WorldManager>() == null &&
-              UnityEngine.Object.FindFirstObjectByType<BossEncounter>() == null &&
-              UnityEngine.Object.FindFirstObjectByType<BossWarningHud>() == null);
         Check("no WorldManager: no boss ahead", BossWarning.Read(null) == BossWarningInput.None);
     }
 

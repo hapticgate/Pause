@@ -27,7 +27,6 @@ public static class AtomFusions
     static readonly AtomFusionState state = new AtomFusionState { WindowFor = WindowOf };
     static float clock;
     static Transform ship;
-    static bool tutorialScene;   // the ship flies the tutorial scene (read once: Scene.name allocates)
 
     // ---- effect state ----
     static float lifelineUntil, dustStormUntil, singularityUntil, bloomUntil, stasisUntil;
@@ -60,7 +59,7 @@ public static class AtomFusions
         {
             if (EnabledOverride.HasValue) return EnabledOverride.Value;
             // (only a run whose ship began it: BeginRun)
-            return ship != null && !tutorialScene && !startMenu.youAreInTutorial && !KillCam.Playing && !buttonClicks.playerDied;
+            return ship != null && !startMenu.youAreInTutorial && !KillCam.Playing && !buttonClicks.playerDied;
         }
     }
 
@@ -85,7 +84,6 @@ public static class AtomFusions
     public static void BeginRun(GameObject shipGo)
     {
         ship = shipGo != null ? shipGo.transform : null;
-        tutorialScene = shipGo != null && shipGo.scene.name == score.TutorialScene;
         state.Reset();
         clock = 0f;
         lifelineUntil = dustStormUntil = singularityUntil = bloomUntil = stasisUntil = 0f;

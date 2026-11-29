@@ -7,7 +7,8 @@ using UnityEngine;
 //   MaxLive      the most shots one signature pattern may have alive at once (the tests measure it); the boss's pool is
 //                warmed to at least this at its spawn
 //   GapMargin    the least clear room a pattern leaves beside the ship's hitbox width (BossSignatureTest)
-//   CadenceBars  bars between two signature patterns (BossSpecials lands them half a cadence after its own specials)
+//   CadenceBars  bars between two signature patterns (BossSpecials lands the first BossSpecials.OpenerBars bars into the fight,
+//                the rest half a cadence after its own specials)
 //
 // Escalation keys off ONE query, the fight's progress 0..1 (BossEncounter.PhaseProgress01: the larger of the clock and the
 // hearts lost), never the hearts' own layers: Phase(progress) is 1, 2 or 3, and the table unlocks one more pattern per phase.

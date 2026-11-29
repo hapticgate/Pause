@@ -1,0 +1,97 @@
+{
+ "world": "ember",
+ "layout": 4,
+ "tile": "baked/ember_v4/tile.png -> Ember/Backdrop3/v4/mid.png",
+ "S": 1.1812500000000001,
+ "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)",
+ "overlays": [
+  {
+   "overlay": 0,
+   "kind": "geoplant",
+   "var": 0,
+   "what": "lava glow, lamps / windows, fire / flare",
+   "mix": {
+    "smoke": 0.0,
+    "lava": 0.55,
+    "lamp": 0.14,
+    "fire": 0.13,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_0.png",
+   "frames": 8,
+   "frame_px": [
+    327,
+    327
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    352,
+    520
+   ],
+   "frame_topleft_screen_px": [
+    303.3,
+    501.7
+   ],
+   "lit_box_screen_px": [
+    312.3,
+    515.7,
+    477.3,
+    633.7
+   ],
+   "anim_px_per_frame": 316,
+   "mean_frame_to_frame_change": 0.0015,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 2117 screen px)"
+  },
+  {
+   "overlay": 1,
+   "kind": "domes",
+   "what": "none (no animated pixels: nothing to draw)",
+   "draw": false
+  },
+  {
+   "overlay": 2,
+   "kind": "miningrig",
+   "var": 1,
+   "what": "lava glow",
+   "mix": {
+    "smoke": 0.06,
+    "lava": 0.33,
+    "lamp": 0.1,
+    "fire": 0.1,
+    "cyan": 0.0
+   },
+   "draw": true,
+   "strip": "ov_2.png",
+   "frames": 8,
+   "frame_px": [
+    259,
+    255
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per piece (as the props do), never shared",
+   "site_texel": [
+    407,
+    1447
+   ],
+   "frame_topleft_screen_px": [
+    392.3,
+    1621.8
+   ],
+   "lit_box_screen_px": [
+    418.3,
+    1630.8,
+    540.3,
+    1753.8
+   ],
+   "anim_px_per_frame": 120,
+   "mean_frame_to_frame_change": 0.0012,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
+   "repeat": "every tile period (4096 texels = 2117 screen px)"
+  }
+ ]
+}

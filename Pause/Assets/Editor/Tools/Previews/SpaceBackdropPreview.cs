@@ -13,9 +13,9 @@ using UnityEngine;
 //   $BACKDROP_PX / _PY     frame size in pixels (default 360 x 780)
 //   $BACKDROP_SKIP         seconds simulated before the first frame (default 0)
 // Space also writes stations.csv next to the frames: per frame, every
-// visible station's centre and drawn size in frame pixels (top-left
-// origin), for cropping close-ups of the stations and their lamps, whether
-// it is an edge peeker or an in-frame station, and its live steam puffs.
+// visible lamp-carrying body's (the moon with a station on it) centre and
+// drawn size in frame pixels (top-left origin), for cropping close-ups of
+// its lamps. (The drifting stations are retired.)
 // It also writes asteroids.csv: per frame, every drifting asteroid's centre,
 // drawn size (frame px), heading, tumble, crack level and live puffs.
 public static class SpaceBackdropPreview
@@ -61,7 +61,7 @@ public static class SpaceBackdropPreview
             float skip = float.Parse(Env("BACKDROP_SKIP", "0"), System.Globalization.CultureInfo.InvariantCulture);
             for (int i = 0, k = Mathf.RoundToInt(skip / Dt); i < k; i++) wb.Step(Dt);
             int n = 0, steps = Mathf.RoundToInt(seconds / Dt);
-            var track = new System.Text.StringBuilder("frame,station,x,y,size,cell,kind,puffs\n");
+            var track = new System.Text.StringBuilder("frame,station,x,y,size,cell\n");
             var rocks = new System.Text.StringBuilder("frame,rock,x,y,size,heading,spin,tier,crack,puffs\n");
             for (int i = 0; i < steps; i++)
             {
@@ -100,8 +100,7 @@ public static class SpaceBackdropPreview
             float px = p.size / (cam.orthographicSize * 2f) * Py;
             into.Append(frame).Append(',').Append(sd.StationLights.Rigs.IndexOf(r)).Append(',')
                 .Append(Mathf.RoundToInt(c.x)).Append(',').Append(Mathf.RoundToInt(Py - c.y)).Append(',')
-                .Append(Mathf.RoundToInt(px)).Append(',').Append(r.cell).Append(',')
-                .Append(p.edge ? "peeker" : "inframe").Append(',').Append(LivePuffs(sd, p)).Append('\n');
+                .Append(Mathf.RoundToInt(px)).Append(',').Append(r.cell).Append('\n');
         }
     }
 
@@ -123,13 +122,6 @@ public static class SpaceBackdropPreview
                 .Append(Mathf.RoundToInt(Mathf.Repeat(r.heading, 360f))).Append(',').Append(r.spin.ToString("F1")).Append(',')
                 .Append(r.piece.tier).Append(',').Append(r.crackLevel.ToString("F2")).Append(',').Append(puffs).Append('\n');
         }
-    }
-
-    static int LivePuffs(SpaceDirector sd, BackdropPiece p)
-    {
-        if (sd.StationPuffs == null) return 0;
-        foreach (var r in sd.StationPuffs.Rigs) if (r.piece == p) return sd.StationPuffs.LivePuffs(r);
-        return 0;
     }
 
     static string Env(string key, string fallback)

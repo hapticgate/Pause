@@ -59,24 +59,27 @@ Intro clock `t`; `open = t - 1.6`. Constants are in `IntroSim`.
 | open 3.0 | Surge: the whole sign's brightness goes to 1.9 and back to 1 over 0.5 s. The moon lights (0.9 s: alpha 0.5 to 1, brightness 0.12 to 1.7 to 1) with a red glow round it, and the dark veil over the backdrop (85 %) lifts over 1.2 s. |
 | open 3.7 | TAP TO START fades in (0.3 s), then blinks from 4.0 (1.1 s period, 1 / 0.25). The intro waits here. |
 
-The moon (`luna_moon`, 56 % of the width, top centre) turns once per 40 s the whole time.
+The moon (`luna_moon`, 56 % of the width, top centre) turns on its axis like a planet the whole time: the backdrop's sphere shader (`BackdropPlanet`) slides its surface east to west, half a turn of longitude per 40 s, while the outline, rim light and lit side stay fixed.
 
 ### The hand-off (the tap on TAP TO START; its own clock, always real time)
 
 | when | what |
 |---|---|
 | 0 - 0.2 | The prompt fades. |
-| 0 - 1.0 | The moon spins away off the top right, shrinking to half and fading, `cubic-bezier(.5,0,.8,.4)`; its glow fades in 0.6 s. |
-| 0.15 - 1.05 | The rolled world wipes up from the bottom over Space, `cubic-bezier(.5,0,.2,1)`. If the roll is Space, nothing wipes: the backdrop is kept. |
+| 0 - 1.0 | The moon turns a little faster as it drifts away off the top right, shrinking to half and fading, `cubic-bezier(.5,0,.8,.4)`; its glow fades in 0.6 s. |
+| (was 0.15 - 1.05) | Nothing wipes any more: the backdrop behind the intro is already the world the game would load into, and it stays. The roll-up only brings the buttons. |
 | 0.2 - 1.0 | The sign docks from the centre to the real `menuTitle`'s pose, `cubic-bezier(.2,.9,.25,1)`. |
 | 0.55 + 0.07 i | Row i rolls up from below the screen into its place, 0.55 s, `cubic-bezier(.2,1.2,.4,1)` (slight overshoot): the column's rows top to bottom, then the footer (PRIVACY POLICY, SIGN IN, QUIT). |
 | last row landed | Done: the intro deletes itself, `TitleScreenTrafficBootstrap.Attach()` starts the traffic, the PLAY flash runs, the buttons are clickable. |
 
 ### Taps
 
-* Before TAP TO START a tap never skips: each one raises the playback speed, 1x, 2.5x,
-  4x (capped). Everything still plays, events included. At TAP TO START the speed is 1x
-  again.
+* A tap on the shut gate opens it at once (N3: "at 1.6 s, or on a tap, the doors
+  part"). The HapticGate clip starts on its latch hit, or jumps there if it is already
+  playing.
+* After that a tap never skips: each one raises the playback speed, 1x, 2.5x, 4x
+  (capped). Everything still plays, events included; the music still starts at the
+  surge, once. At TAP TO START the speed is 1x again.
 * Taps in the first 0.15 s (real time) are dropped. Taps during the hand-off do nothing.
 * A press is the frame a finger / mouse button / key goes down; several in one frame are
   one. Android Back is a tap too (a `BackNavigator` layer that always consumes it, so the
@@ -106,13 +109,14 @@ Nothing in `startS4.unity` is edited.
   their laid-out positions as the base (the layout group and `startMenu.LayoutHome` stay
   in charge); the intro only adds the roll offset after the layout pass
   (`Canvas.willRenderCanvases`), and a re-layout mid-roll just moves the base.
-* **The backdrop** is the real tiles-only menu backdrop for Space, dimmed like the home
-  screen (`MenuBackdrop.Dim`), never a recording. `MenuBackdropSelection` rolls as
-  usual. If it rolled Space, that set is used and kept. Otherwise the intro builds its
-  own Space set (the dock's pick, `MenuBackdropSelection.DockPick`, so the Space Dock
-  later shows the same sky) with its sorting orders lifted by 100 so it covers the
-  rolled set, which waits inactive. The wipe is a `SpriteMask` growing from the bottom
-  with the Space set drawn outside it.
+* **The backdrop** is the home screen's own tiles-only menu backdrop, and on a cold start it is
+  not rolled: `MenuBackdropSelection.ColdStart` picks a variant of the world the next run begins
+  on (`WorldManager.RunStartWorld`: the START WORLD pick, else the furthest planet reached), or
+  Space while the cold open is due. The intro builds no backdrop of its own and no mask; it only
+  pushes the menu's set in with the world. The dark veil lifting at the surge is the reveal of
+  that world. Later home visits roll a random backdrop as before.
+* **The moon** (and its red glow) is Space's: it is built but switched off on any other world
+  (`HomeIntro.MoonShown`).
 * **Sorting**: backdrops -500 .. -300, veil -350, moon glow -345, moon -340, stand-in
   sign 0 / 1, doors 2000, gate halves 2001, wordmark 2005, seams 2010 / 2011. The prompt
   is its own overlay canvas (order 50) with PLAY's font and `MenuStyler.StyleLabel`.
@@ -127,10 +131,13 @@ screen shows as it is.
 
 ## Art
 
-* `Resources/HapticGate/gate_door_left.png`, `gate_door_right.png` (654 x 910, Sprite,
-  Point, no mips, ASTC on phones): cut from `Art/HapticGate~/industrial_gate_v3.png` and
-  its mask by `python3 Assets/Art/HapticGate~/build_gate_doors.py` (Pillow). The seam is
-  not in the art; it is a live sprite.
+* The gate is the HapticGate gate: `Art/Resources/HapticGate/GateOpen/gate_open_00.png`, the
+  shut frame of the approved gate-opening animation (512 x 512, transparent; the credits play
+  the same flipbook). Each door carries one half of it, cut at runtime (`Sprite.Create` on the
+  frame's texture), drawn 320 x 320 mock px from 220 px down, exactly the mock's "HapticGate
+  gate" image. The live seam sits on the frame's own red seam. (The first version cut its
+  doors from `Art/HapticGate~/industrial_gate_v3.png`, a different, steampunk vault door; those
+  sprites are deleted.)
 * `Resources/HapticGate/HapticGate_title_red.png`: the wordmark, moved here from
   `Art/UI/Splash/` (same guid) so it ships without a scene referencing it.
 * `Art/Backgrounds/Resources/Worlds/Space/Backdrop/luna_moon.png`: the moon, as is.
@@ -139,25 +146,34 @@ screen shows as it is.
 
 ## Haptics and sound
 
-| moment | haptic (`Haptics.Play`) | sound cue |
+| when | haptic (`Haptics.Play`) | sound |
 |---|---|---|
-| start | | `gate_rattle` (GateAudio) |
 | each seam heartbeat (0.13 s, 1.23 s) | Light | |
-| doors open | Firm | `gate_crack` (GateAudio) |
-| bars buzz on | | `intro_neon_buzz` (**no clip yet**) |
-| each letter lights | Light | `intro_neon_buzz` (**no clip yet**) |
-| surge | Medium | `intro_neon_surge` (**no clip yet**) |
+| t 0.49 s | | the user's HapticGate clip starts (`GateAudio.PlayOpen`, once) |
+| doors open (t 1.6 s, or a tap) | Firm | the clip's latch hit (1.11 s into it) lands here; after an early tap it jumps there (`GateAudio.AlignOpen`) |
+| bars buzz on (open 1.45) | | neon buzz following the bars' flicker (`IntroAudio.PlayBars`) |
+| each letter lights (open 2.0 - 2.7) | Light | a tick and a short buzz following the letter's flicker (`IntroAudio.PlayLetter`) |
+| surge (open 3.0), PAUSE fully lit | Medium | the clip fades out over 0.8 s and the home music starts (`MenuMusic.ReleaseIntro`, once) |
 
-`HomeIntro.SoundCue` raises every cue name; `GateAudio.Play` plays the ones it has clips
-for and ignores the rest. To add the neon buzz, author the clips and play them for
-`HomeIntro.NeonBuzzCue` / `NeonSurgeCue` (a new cue in `GateAudio.Cues`, or a listener on
-`SoundCue`). `GateAudio`'s other clips (`gate_step`, `gate_smash`, the 5.6 s
-`gate_open.wav`) are no longer played by anything and were left in place.
+* **The HapticGate clip** is `Audio/Resources/Audio/GateOpen/gate_open.wav` (5.6 s), byte for
+  byte the user's own `Desktop/pause game audio/haptic gate/Neon Latch opening .wav` (also the
+  old brand film's soundtrack). It plays under the shut gate, the doors and the seams, and
+  carries the bars and letters until the surge. Its own last hit (5.1 s in) is never
+  reached. `gate_rattle` / `gate_crack` are no longer played by the intro.
+* **The neon** is synthesised once at runtime (`IntroAudio`): a 120 Hz hum with a soft saw
+  edge and sparse crackle whose level follows the IntroSim step pattern, and a 35 ms glassy
+  tick. Gains 0.16 / 0.2, well under the clip (0.9). No audio files.
+* **The home music** (`MainMenuMusic`, play-on-awake) is held on a cold start: `MenuMusic`
+  stops it the moment it adopts it while `IntroLaunch.Holding`, and the intro starts it at
+  the surge. If the intro ends before the surge (could not build, the scene goes) the music
+  starts then and the clip is cut in 0.1 s. Coming home later, or opening `startS4` in the
+  editor, the music plays as before.
+* All of it obeys OPTIONS: EFFECTS off starts no clip / buzz / tick, the EFFECTS slider scales
+  them (`AudioListener.volume`), the music stays on the MUSIC bus. `HomeIntro.SoundCue`
+  raises every cue's name (tests).
 
 Launch-time overlay toasts (Codex back-pay, the account hint, the pre-registration reward)
 are their own overlay canvases; one firing during the intro draws over the gate (not handled).
-
-Menu music is untouched: it starts when `startS4` loads, so it now plays under the gate.
 
 Haptics: Android `VibrationEffect.createOneShot` (12 / 22 / 34 ms, amplitude 70 / 150 /
 255; the vibrator and effects are fetched once), iOS `UIImpactFeedbackGenerator` light /

@@ -434,14 +434,5 @@ public static class BackNavigationTest
             clicks.mainMenuButton();
             Check("run: MENU / Home takes the same path", LastLoad == BackNavigator.HomeScene && !buttonClicks.playerDied);
         }
-
-        EditorSceneLoader.Open("tutorialS5", OpenSceneMode.Single);
-        Stub(RuntimePlatform.Android);
-        PlayerPrefs.SetString("HasDoneTut", "false");
-        startMenu.youAreInTutorial = true;
-        BackNavigator.Back();
-        Check("tutorial: Back goes home (like its Home action)", LastLoad == BackNavigator.HomeScene);
-        Check("tutorial: ...and leaves it unfinished", PlayerPrefs.GetString("HasDoneTut") == "false" &&
-              !startMenu.youAreInTutorial);
     }
 }

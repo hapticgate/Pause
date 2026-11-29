@@ -45,6 +45,9 @@ public static class AttackLashTest
                 BehaviourKind();
                 RealBrain();
                 Corridor();
+                LaneMask();
+                PixelsStopAtRails();
+                GoldenSweep();
                 DrawnPixels();
                 ArtSlot();
             }
@@ -83,7 +86,7 @@ public static class AttackLashTest
         {
             Vector2 a = sh.PolyAt(k, i), b = sh.PolyAt(k, (i + 1) % len);
             float cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-            if (Mathf.Abs(cross) < 1e-5f) continue;   // (on an edge: the shared edge of two neighbours counts for neither)
+            if (Mathf.Abs(cross) < 1e-4f) return false;   // (on an edge, to float precision: a point on the shared edge of two neighbours lies in neither)
             if (sign == 0f) sign = cross; else if (cross * sign < 0f) return false;
         }
         return sign != 0f;
@@ -675,6 +678,337 @@ public static class AttackLashTest
         EliteSystem.Clear();
     }
 
+    // ---- the lane mask: nothing of a whip is DRAWN past the rails or off the view ---------------------------------
+
+    static List<KeyValuePair<string, LashSpec>> AllSpecs(out LashSpec thorn)
+    {
+        var specs = new List<KeyValuePair<string, LashSpec>>();
+        specs.Add(new KeyValuePair<string, LashSpec>("vine", LashSpec.Standard(2)));
+        specs.Add(new KeyValuePair<string, LashSpec>("tentacle", LashSpec.Standard(4)));
+        var tdef = EliteCatalog.Find("verdant_elite_thornlash");
+        thorn = LashSpec.Standard(2);
+        if (tdef != null) { if (tdef.hazardSize >= AttackLash.MinLength) thorn.length = tdef.hazardSize; if (tdef.hazardSeconds > .01f) thorn.sweepSeconds = tdef.hazardSeconds; }
+        specs.Add(new KeyValuePair<string, LashSpec>("thornlash", thorn));
+        var thLong = thorn; thLong.length = 5.8f;
+        specs.Add(new KeyValuePair<string, LashSpec>("thornlash long", thLong));
+        var wide = LashSpec.Standard(2); wide.arcDeg = AttackLash.MaxArcDeg; wide.length = AttackLash.MaxLength;
+        specs.Add(new KeyValuePair<string, LashSpec>("widest", wide));
+        var narrow = LashSpec.Standard(4); narrow.arcDeg = AttackLash.MinArcDeg; narrow.length = AttackLash.MinLength;
+        specs.Add(new KeyValuePair<string, LashSpec>("narrowest", narrow));
+        var fixedReach = LashSpec.Standard(2); fixedReach.autoReach = false; fixedReach.length = AttackLash.MaxLength; fixedReach.arcDeg = 90f;
+        specs.Add(new KeyValuePair<string, LashSpec>("fixed reach", fixedReach));
+        foreach (var boss in BossCatalog.All)
+        {
+            if (boss == null) continue;
+            foreach (var table in new[] { boss.attacks, boss.themed, boss.hell, boss.signatures })
+            {
+                if (table == null) continue;
+                foreach (var a in table)
+                    if (a != null && a.kind == BossAttackKind.Lash)
+                    {
+                        var bs = a.lash;
+                        bs.ride = 0f;
+                        bs.world = boss.WorldIndex;
+                        specs.Add(new KeyValuePair<string, LashSpec>(boss.name + " " + a.name, bs));
+                    }
+            }
+        }
+        return specs;
+    }
+
+    // Every whip the game throws (the vine, the tentacle, the Thornlash's reaches, the bosses' lashes, the widest / narrowest /
+    // fixed-reach specs), from roots across the lane and hard by both rails, at pilots all round, a quarter of them dragged
+    // toward a rail by their shooter: on every frame of the tell, the sweep and the draw-back, every piece shown is cut by the
+    // whip's lane clip (LashLaneClip), and what shows stays inside the rails' drawn inner edge and the view.
+    static void LaneMask()
+    {
+        Fresh();
+        Pilot.position = new Vector3(0f, -40f, 0f);   // (out of the way: nothing is hit)
+        float edge = BossRails.DrawnInnerEdge, yLo = CameraFit.ViewBottom, yHi = CameraFit.ViewTop;
+        const float Eps = .002f;
+        var specs = AllSpecs(out _);
+        var xs = new[] { -(edge + .1f), -(edge - .23f), -(edge - .6f), -1.4f, 0f, 1.4f, edge - .6f, edge - .23f, edge + .1f };
+        var ys = new[] { yHi - 1.4f, 1f, -1.5f };
+        int whips = 0, frames = 0, overX = 0, overY = 0, bare = 0, skipped = 0, badMask = 0, past = 0;
+        float worstX = 0f, worstLo = 99f, worstHi = -99f;
+        string worstWhere = "";
+        foreach (var kv in specs)
+            foreach (float rx in xs)
+                foreach (float ry in ys)
+                    for (int k = 0; k < 12; k++)
+                    {
+                        float ang = k * 30f * Mathf.Deg2Rad;
+                        Vector2 root = new Vector2(rx, ry);
+                        Vector2 target = k == 11 ? new Vector2(Mathf.Clamp(rx * .5f, -2.3f, 2.3f), -3f)
+                                                 : new Vector2(Mathf.Clamp(rx + Mathf.Cos(ang) * 3.2f, -2.3f, 2.3f), Mathf.Clamp(ry + Mathf.Sin(ang) * 3.2f, yLo + .8f, yHi - .8f));
+                        var spec = kv.Value;
+                        if (spec.world == 0) spec.world = 2;
+                        var l = AttackLash.Arm(spec, root, target, .75f, null);
+                        if (l == null) { skipped++; continue; }
+                        whips++;
+                        Rect mb = LashLaneClip.Rect;
+                        if (!l.LaneClipped || mb.xMax > edge + Eps || mb.xMin < -edge - Eps || mb.yMin < yLo - Eps || mb.yMax > yHi + Eps || mb.width < 2f * edge - .01f)
+                            badMask++;
+                        GameObject mover = null;
+                        float drift = 0f;
+                        if ((k & 3) == 1)
+                        {
+                            mover = new GameObject("~mover");
+                            mover.transform.position = new Vector3(l.Root.x, l.Root.y, 0f);
+                            l.Follow(mover.transform, Vector2.zero);
+                            drift = (rx >= 0f ? 1f : -1f) * 2.5f;
+                        }
+                        bool wentPast = false;
+                        for (int f = 0; f < 200 && l.State != AttackHazard.Phase.Off; f++)
+                        {
+                            float mx = 0f, lo = 99f, hi = -99f;
+                            AttackTestKit.LashShown(l, ref mx, ref lo, ref hi, ref bare);
+                            for (int i = 0; i <= l.Links && !wentPast; i++) wentPast |= Mathf.Abs(l.Joint(i).x) > edge + .3f;
+                            frames++;
+                            if (mx > edge + Eps) overX++;
+                            if (lo < yLo - Eps || hi > yHi + Eps) overY++;
+                            if (mx > worstX) { worstX = mx; worstWhere = kv.Key + " root " + root + " pilot " + target + " (" + l.State + ")"; }
+                            worstLo = Mathf.Min(worstLo, lo);
+                            worstHi = Mathf.Max(worstHi, hi);
+                            if (mover != null) mover.transform.position += new Vector3(drift * Dt, -.5f * Dt, 0f);
+                            AttackPools.StepAll(Dt);
+                        }
+                        if (wentPast) past++;
+                        if (l.State != AttackHazard.Phase.Off) l.Cancel();
+                        if (mover != null) Object.DestroyImmediate(mover);
+                    }
+        Check(whips + " whips (" + specs.Count + " specs, roots across the lane and by both rails, pilots all round; " + skipped + " skipped), " + frames + " frames of tell, sweep and draw-back: each has its lane clip, rail to rail and the height of the view (" +
+              badMask + " wrong), and every piece shown is cut by it (" + bare + " uncut)", whips > 1000 && skipped == 0 && badMask == 0 && bare == 0);
+        Check("... so nothing shows past the rails' drawn inner edge " + edge.ToString("F3") + " (widest shown " + worstX.ToString("F3") + " at " + worstWhere + "; " + overX + " frames over) though " + past +
+              " of the whips' chains ran on behind a rail", overX == 0 && past > whips / 4 && worstX > edge - .05f);
+        Check("... nor off the view's bottom " + yLo.ToString("F2") + " / top " + yHi.ToString("F2") + " (" + worstLo.ToString("F2") + " .. " + worstHi.ToString("F2") + "; " + overY + " frames over)", overY == 0);
+        EliteSystem.Clear();
+    }
+
+    // The pixels themselves: the camera renders a whip that sweeps into each rail (the Thornlash's, from its inner root on the
+    // rail) over black. Nothing lights a pixel past the rail's inner edge, in the tell or the sweep, and the whip is seen to run
+    // right up to it (cut at the edge, not popped out).
+    static void PixelsStopAtRails()
+    {
+        const int N = 256;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Fresh();
+            Pilot.position = new Vector3(0f, -40f, 0f);
+            var cam = Cam;
+            cam.aspect = 1f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            var rt = new RenderTexture(N, N, 24);
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            cam.targetTexture = rt;
+            float edge = BossRails.DrawnInnerEdge, half = cam.orthographicSize;
+            AllSpecs(out LashSpec thorn);
+            Vector2 root = new Vector2(side * (edge - .23f), 1.9f), pilot = new Vector2(side * .3f, -2.5f);
+            Random.InitState(99);
+            var l = AttackLash.Arm(thorn, root, pilot, .8f, null);
+            int litPast = 0, litNear = 0, shots = 0, deepest = 0;
+            for (int f = 0; f < 90 && l != null && l.State != AttackHazard.Phase.Off; f++)
+            {
+                if (f % 6 == 0 || l.State == AttackHazard.Phase.Live)
+                {
+                    shots++;
+                    var px = Grab(cam, rt, tex, N);
+                    for (int y = 0; y < N; y++)
+                        for (int x = 0; x < N; x++)
+                        {
+                            var c = px[y * N + x];
+                            if (Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < .08f) continue;
+                            float wx = ((x + .5f) / N * 2f - 1f) * half;
+                            float out_ = side * wx - edge;
+                            if (out_ > 1.5f * 2f * half / N) { litPast++; deepest = Mathf.Max(deepest, Mathf.RoundToInt(out_ / (2f * half / N))); }
+                            else if (out_ > -.3f) litNear++;
+                        }
+                }
+                AttackPools.StepAll(Dt);
+            }
+            cam.targetTexture = null;
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(tex);
+            Check((side < 0 ? "left" : "right") + " rail: " + shots + " rendered frames of a whip sweeping into the rail: " + litPast + " lit pixels past its inner edge (deepest " + deepest + " px), " + litNear +
+                  " in the last .3 u before it (the whip runs up to the rail and is cut there)", l != null && shots > 10 && litPast == 0 && litNear > 20);
+        }
+        EliteSystem.Clear();
+    }
+
+    static Color[] Grab(Camera cam, RenderTexture rt, Texture2D tex, int n)
+    {
+        cam.Render();
+        var old = RenderTexture.active;
+        RenderTexture.active = rt;
+        tex.ReadPixels(new Rect(0, 0, n, n), 0, 0);
+        tex.Apply();
+        RenderTexture.active = old;
+        return tex.GetPixels();
+    }
+
+    // ---- golden: inside the lane the whip plays exactly as it did before the lane mask -----------------------------
+
+    // AttackLash.Aim and AttackLash.Chain as they were before the lane mask (verbatim): the golden the live whip is held to.
+    static void GoldenAim(in LashSpec spec, Vector2 root, Vector2 target, float railEdge, out float startRad, out int dir, out float length, out float room)
+    {
+        Vector2 to = target - root;
+        float range = Mathf.Max(1.8f, to.magnitude);
+        length = spec.autoReach ? Mathf.Clamp(range + AttackLash.ReachBeyond, Mathf.Clamp(spec.length, AttackLash.MinLength, AttackLash.MaxLength), AttackLash.MaxLength) : Mathf.Clamp(spec.length, AttackLash.MinLength, AttackLash.MaxLength);
+        float entry = Mathf.Max(.6f, spec.entry);
+        float down = to.y < 0f ? 1f : -1f;
+        float want = AttackLash.MinCorridor + AttackLash.CorridorMargin;
+        float bestScore = float.NegativeInfinity;
+        startRad = Mathf.Atan2(to.y, to.x);
+        dir = 1;
+        room = 0f;
+        for (int s = 0; s < 2; s++)
+        {
+            float d = s == 0 ? 1f : -1f;
+            float edgeX = target.x - d * entry;
+            if (railEdge > 0f)
+            {
+                float limit = d > 0f ? want - railEdge : railEdge - want;
+                edgeX = d > 0f ? Mathf.Max(edgeX, limit) : Mathf.Min(edgeX, limit);
+            }
+            float inside = (target.x - edgeX) * d;
+            float score = inside < .5f ? -10f - (.5f - inside) : -Mathf.Abs(inside - entry);
+            if (score > bestScore + .01f || (Mathf.Abs(score - bestScore) <= .01f && Random.value < .5f))
+            {
+                bestScore = score;
+                room = railEdge > 0f ? (d > 0f ? edgeX + railEdge : railEdge - edgeX) : 99f;
+                dir = (int)(d * down);
+                startRad = Mathf.Atan2(target.y - root.y, edgeX - root.x);
+            }
+        }
+    }
+
+    static void GoldenChain(float arc, float lead, float live, int links, float length, Vector2 root, float startRad, int dir, float tau, Vector2[] joints)
+    {
+        float k0 = Mathf.Clamp01(tau / live) * (1f + lead);
+        joints[0] = root;
+        for (int i = 1; i <= links; i++)
+        {
+            float frac = i / (float)links;
+            float k = Mathf.Clamp01(k0 - lead * (1f - frac));
+            float ang = startRad + dir * arc * k;
+            joints[i] = root + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (length * frac);
+        }
+    }
+
+    // For roots and pilots inside the lane, every spec: the aim (start line, turning, length, corridor), the links, the tell's
+    // length, every live frame's hit ribbon (vertex for vertex) and the frame the sweep ends on match the pre-mask golden.
+    static void GoldenSweep()
+    {
+        Fresh();
+        Pilot.position = new Vector3(0f, -40f, 0f);
+        float rail = BossRails.DrawnInnerEdge;
+        var specs = AllSpecs(out _);
+        var j = new Vector2[AttackLash.MaxLinks + 1];
+        int cases = 0, aimOff = 0, ribbonOff = 0, timeOff = 0, tellOff = 0, seed = 0;
+        float worst = 0f;
+        foreach (var kv in specs)
+            foreach (float rx in new[] { -2f, -.8f, 0f, .8f, 2f })
+                foreach (float ry in new[] { 3f, 1f })
+                    foreach (float px in new[] { -2.2f, -1.1f, 0f, 1.1f, 2.2f })
+                        foreach (float py in new[] { -3.5f, -2.5f, -1f })
+                        {
+                            var spec = kv.Value;
+                            if (spec.world == 0) spec.world = 2;
+                            Vector2 root = new Vector2(rx, ry), pilot = new Vector2(px, py);
+                            // the golden, from the spec as Setup clamps it
+                            var g = spec;
+                            g.hitHalf = Mathf.Max(.05f, spec.hitHalf);
+                            g.sweepSeconds = Mathf.Clamp(spec.sweepSeconds, AttackLash.MinSweep, AttackLash.MaxSweep);
+                            g.arcDeg = Mathf.Clamp(spec.arcDeg, AttackLash.MinArcDeg, AttackLash.MaxArcDeg);
+                            seed++;
+                            Random.InitState(seed);
+                            GoldenAim(in g, root, pilot, rail, out float gs, out int gd, out float gl, out float gr);
+                            Random.InitState(seed);
+                            var l = AttackLash.Arm(spec, root, pilot, .75f, null);
+                            if (l == null) continue;
+                            cases++;
+                            int links = Mathf.Clamp(Mathf.RoundToInt(gl / AttackLash.LinkTarget), AttackLash.MinLinks, AttackLash.MaxLinks);
+                            if (l.StartRad != gs || l.Dir != gd || l.Length != gl || l.Room != gr || l.Links != links) aimOff++;
+                            if (l.TellSeconds != Mathf.Max(AttackHazard.MinTellSeconds, .75f)) tellOff++;
+                            float arc = Mathf.Clamp(g.arcDeg, AttackLash.MinArcDeg, AttackLash.MaxArcDeg) * Mathf.Deg2Rad, lead = Mathf.Clamp(g.tipLead, 0f, .6f), live = g.LiveSeconds;
+                            float hw = g.hitHalf;
+                            l.Ignite();
+                            int liveFrames = 0;
+                            float age = 0f;
+                            for (int f = 0; f < 60 && l.State == AttackHazard.Phase.Live; f++)
+                            {
+                                AttackPools.StepAll(Dt);
+                                age += Dt;
+                                if (l.State != AttackHazard.Phase.Live) break;
+                                liveFrames++;
+                                GoldenChain(arc, lead, live, links, gl, root, gs, gd, Mathf.Min(age, live), j);
+                                var sh = l.Footprint;
+                                if (sh.PolyCount != links) { ribbonOff++; continue; }
+                                for (int i = 0; i < links; i++)
+                                {
+                                    // the trapezoid of link i: right[i], right[i+1], left[i+1], left[i]
+                                    for (int v = 0; v < 4; v++)
+                                    {
+                                        int at = v == 0 || v == 3 ? i : i + 1;
+                                        Vector2 dd = j[Mathf.Min(at + 1, links)] - j[Mathf.Max(at - 1, 0)];
+                                        float mm = dd.magnitude;
+                                        Vector2 n = mm > 1e-5f ? new Vector2(-dd.y, dd.x) / mm * hw : new Vector2(0f, hw);
+                                        Vector2 want = v < 2 ? j[at] - n : j[at] + n;
+                                        float off = Vector2.Distance(want, sh.PolyAt(i, v));
+                                        worst = Mathf.Max(worst, off);
+                                        if (off > 1e-4f) ribbonOff++;
+                                    }
+                                }
+                            }
+                            // the sweep goes live for its LiveSeconds, then draws back
+                            int wantFrames = 0;
+                            for (float a = Dt; a < live; a += Dt) wantFrames++;
+                            if (Mathf.Abs(liveFrames - wantFrames) > 1) timeOff++;
+                            if (l.State != AttackHazard.Phase.Off) l.Cancel();
+                        }
+        Check(cases + " whips with roots and pilots inside the lane (every spec): the aim -- start line, turning, length, corridor, links -- is the pre-mask golden in every one (" + aimOff + " off), " +
+              "and so is the tell's length (" + tellOff + " off)", cases > 1000 && aimOff == 0 && tellOff == 0);
+        Check("... every live frame's hit ribbon is the golden's, vertex for vertex (" + ribbonOff + " off, worst " + worst.ToString("E1") + " u), and each sweep is live for its LiveSeconds (" + timeOff + " off)",
+              ribbonOff == 0 && timeOff == 0);
+
+        // a whip that follows its shooter keeps its root on him, all the way to a rail (the root is never held)
+        Fresh();
+        var shooter = new GameObject("~Shooter").transform;
+        shooter.position = new Vector3(1f, 3f, 0f);
+        var w = Arm(new Vector2(1f, 3f), new Vector2(1f, -2.5f), 1f, 2, shooter.gameObject);
+        w.Follow(shooter, Vector2.zero);
+        shooter.position = new Vector3(2.6f, 3.2f, 0f);
+        Advance(.1f);
+        bool tellOn = Vector2.Distance(w.Root, new Vector2(2.6f, 3.2f)) < .01f;
+        w.Ignite();
+        shooter.position = new Vector3(-2.6f, 3.4f, 0f);
+        Advance(.05f);
+        Check("a whip's root rides its shooter to either rail, in the tell and the sweep (" + w.Root.ToString("F2") + ")", tellOn && Vector2.Distance(w.Root, new Vector2(-2.6f, 3.4f)) < .01f);
+        w.Cancel();
+        Object.DestroyImmediate(shooter.gameObject);
+
+        // the lane mask costs nothing per take or per frame: a whip by a rail, its shooter drifting into it, armed to released
+        Fresh();
+        var mv = new GameObject("~drift").transform;
+        float edge = BossRails.DrawnInnerEdge;
+        AllSpecs(out LashSpec th);
+        System.Action railLife = () =>
+        {
+            Random.InitState(4242);
+            mv.position = new Vector3(edge - .23f, 2f, 0f);
+            var r = AttackLash.Arm(th, mv.position, new Vector2(.3f, -2.5f), .8f, null);
+            if (r != null) r.Follow(mv, Vector2.zero);
+            for (int i = 0; i < 200; i++) { mv.position += new Vector3(2f * Dt, 0f, 0f); AttackPools.StepAll(Dt); }
+        };
+        railLife(); railLife();
+        bool meter = TestHarness.AllocMeterWorks(out long _);
+        long used = TestHarness.AllocatedBytes(railLife);
+        Check("a masked whip by a rail, its shooter drifting into the rail, allocates nothing after warm-up (" + used + " bytes; meter " + (meter ? "ok" : "blind") + ")", meter && used == 0);
+        Object.DestroyImmediate(mv.gameObject);
+        EliteSystem.Clear();
+    }
+
     // ---- the pink cue on the drawn pixels -----------------------------------------------------------------------
 
     static readonly float[] PickupHues = { 178f, 82f, 259f, 37f };
@@ -720,7 +1054,7 @@ public static class AttackLashTest
         int n = 0, lowPink = 0, red = 0, hot = 0, heavy = 0, softEdge = 0, keylineWrong = 0;
         string worstPink = "", worstEdge = "", hotWhere = "";
         float minPink = 9f, minEdge = 9f, maxMat = 0f;
-        for (int world = 0; world < ShotSkins.Worlds; world++)
+        for (int world = 0; world < 5; world++)   // (the five worlds this pixel audit was tuned on: ShotSkins.Worlds grew to 7, Storm / Desert are NoPinkOutsideSpaceTest's)
             for (int b = 0; b < 2; b++)
                 foreach (var kv in LashSprites(world, b == 1))
                 {

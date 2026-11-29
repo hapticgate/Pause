@@ -1,0 +1,148 @@
+# The tutorial: THE FIRST PAUSE, then FIRST FLIGHT
+
+There is no tutorial level. A first launch plays a ten-second playable cold open on top of the home intro, and the
+first real runs name everything else once, the first time it appears. Approved mock: "Pause Tutorial Concepts"
+(directions C and B). The old `tutorialS5` scene, the robot and the LIFT OFF hop are gone.
+
+## 1. The cold open (`ColdOpen`, `ColdOpenSim`, `ColdOpenAudio`)
+
+Who gets it: `ColdOpen.Due`, asked at the intro's TAP TO START. True when the tutorial flag (`HasDoneTut`) is not
+set, or when a replay was asked for (`IntroLaunch.ArmReplay`, from Options > Tutorial or any PLAY pressed before the
+flag exists). A returning pilot's tap hands the home menu over exactly as before.
+
+Where it plays: in the home scene, on the intro. `HomeIntro` keeps the menu held and Space up, `IntroSim.toPlay`
+stops the wipe, the dock and the buttons, and the hand-off never finishes by itself. `ColdOpen` is a child of the
+intro; it ends by loading `gameS1` the way PLAY does.
+
+| Beat | Time | What happens | Ends when |
+|---|---|---|---|
+| BarsDrop | 0 to 1.3 s | The logo's two pause bars leave the sign and land under Neon Comet as its exhaust; the ship rises in; HOLD strikes at 0.7 s. No control. | 1.3 s |
+| Hold | from 1.3 s | HOLD, a ring under the ship. The world runs only while the finger is down. | the held finger has steered 50 mock px |
+| Curtain | about 3.5 s | The dim Space boss fades in and a full-width pink curtain falls at 190 px/s. Inside 230 px time drags (down to 12 %) and LET GO strikes; 70 px short of the ship time stops itself. | the curtain is near and the world is frozen |
+| TapPast | about 5.5 s | Frozen: red inner glow, giant pause bars, colour drained. TAP PAST IT, a ring above the curtain. | a blink from 16 px under the curtain to 34 px over it |
+| Snap | about 7 s | The curtain shatters, the boss pulls back, PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left. `HasDoneTut` is set here. | 2.8 s |
+| Done | about 10 s | `gameS1` loads: the run's own entry, WORLD 1 · SPACE, READY / GO. | |
+
+Rules:
+
+- The ship rides 64 mock px above the finger. Until the curtain is passed it flies only in the lower 55 % of the
+  screen, so there is always room above the curtain to land in; a blink past it may land higher.
+- A sign sits in the top band and moves to the bottom when the finger is above 46 % of the screen. A tap on a sign
+  puts it out. SKIP is always on screen (top right, finger-sized tap area); Android Back is SKIP.
+- Steering up into the curtain only meets the self-freeze. If a hitch carries the ship across without a blink, the
+  curtain comes again above the ship (never a pass, never a hit).
+- The drag is scripted and exists only here. The game has no slow motion mechanic.
+- Nothing is new art. Ship: `ShipHullArt.StockRest(ShipId.Starter)`. Boss: `BossArt.Body` of the Space boss through
+  the intro's neon shader (grey, 55 % bright, 75 % alpha). Curtain: `BossArt.Shot`. Bars, signs, ring, freeze and pips
+  are drawn in code in the intro's red (`HomeIntro.SeamRed`) and white. Pink is the Space cue and this is Space.
+- Sound: the intro's neon buzz and tick for every sign and freeze (`IntroAudio`); the tape-stop, the unpause snap,
+  the curtain shatter and the hints' "time catch" are synthesised in `ColdOpenAudio` (no audio files).
+
+The Season 2 message waits for TAP TO START (`HomeIntro.HoldsMessages`) and never shows over the gate or the cold
+open; a tap on it is not a tap to start.
+
+### The hand-off into the run (`ColdOpenHandOff`, `PortalArrival`)
+
+The cold open still plays in the home scene and the run still lives in `gameS1`. The switch between them is the
+game's own gateway: the ship leaves the cold open through the portal and arrives in the run through it, the way every
+run in Space begins. The scene change happens inside the gateway.
+
+1. The cold open ends (2.8 s after the curtain is passed): the vortex opens at the ship (the portal arrival's own
+   opening, `ColdOpenHandOff.ExitPortalScale`) and the ship dives into it (`ExitShipScale`). 1.1 s, `ExitSeconds`.
+2. The run is asked for, with the vortex standing open and empty in the last frame.
+3. The run (pinned to Space) plays its normal portal arrival (`WorldEntry`, `ColdOpenHandOff.EntryDue`), placed where
+   the cold open's gateway stood and already open (`TakeArrival`, `PortalArrival.OpenAt`): the ship flies out of it
+   onto the pilot's finger and it closes (2.1 s).
+
+SKIP leaves at once (no dive); the run's arrival then opens from nothing at the ship's place.
+
+| What would jump | What carries it across |
+|---|---|
+| The load hitch | `gameS1` is preloaded from the cold open's first frame with its activation held. The one frame that runs its `Awake` / `Start` shows the cold open's last frame (a screenshot over everything). |
+| The field of view (menus 2.85 u half-width, runs 3.72 u) | The cold open zooms the home camera out to the run's view during the bars' drop. |
+| The sky | The run flies the same Space variant and orientation, each tile layer from the scroll it had reached, at the same speed. |
+| The ship | Same hull (the equipped ship), same size on screen, same perch above the finger. It goes into the gateway and comes out of the same gateway. |
+| READY / GO, the SPACE banner | Neither on a hand-off: the countdown is skipped, the banner is not shown. |
+| The rails and the HUD | They fade in as the screenshot dissolves (0.55 s); the five pips fly onto the HUD's pause counter. |
+| The finger | A finger (or mouse button) that is down at the hand-off is still down in the run: the scene load clears Unity's input state, so the hold is carried over it (`TouchInput.CarryHold`, `HeldCarry`) until it is let go. The arrival runs on the world's clock, so the carried hold keeps it playing and the ship comes out onto the held finger. A lift is the pause and the next touch the blink, as ever. |
+| The safety | If the run never arrives, the cover and the carried hold are let go after 10 s (`MaxWaitSeconds`). |
+
+Music: the cold open has no song of its own (the old tutorial's track played under it for a while and took away from
+the intro; it is deleted). The home music the intro started plays on, falls away as the ship dives, and the run's
+song rises on its own swap curve. The cold open's own sounds (bars, sign buzz, tape stop, snap, shatter, pip ticks)
+are unchanged.
+
+Why not move the cold open into `gameS1`: the bars drop out of the logo the intro has just lit, on the home scene's
+own objects, so the cold open would then need the same hand-off at its start instead of its end, and it would put
+tutorial switches into every run system (spawners, score, hearts, boss clock).
+
+## 2. First-time hints (`FirstTimeHints`, `FirstTimeHintsRunner`)
+
+`FirstTimeHints.Table` is the whole design: id, save key, trigger, icon, line, self-pause seconds.
+
+| Hint | Fires when | Self-pause |
+|---|---|---|
+| Blink | the first enemy closes on the ship (within 27 % of the view's height, in its column) | 2.2 s, ring on the enemy |
+| StarDust | the first star dust is on screen | |
+| ShotAtom | the first shot atom is on screen | |
+| PauseLimit | pauses first fall to 2 | |
+| OutOfPauses | pauses first reach 0 | |
+| FirstHit | the first heart is lost | |
+| Shield | the first blue atom is on screen | |
+| MineLaser | a rail mine first takes aim | 1.3 s |
+| Elite | the first elite joins the fight | 1.4 s, ring on the elite |
+| BossWarning | the first BOSS INCOMING (0.9 s after the banner) | |
+| Codex | the first codex entry | |
+
+- One PlayerPrefs bit each (`hint_seen_<key>`), device-local. A hint is marked seen when its chip actually shows.
+- The runner rides along in `gameS1` until every hint is seen, then deletes itself. It watches the run (the elite
+  and rail mine lists, the pause count, hearts lost, `BossWarning.Beat`, `Codex.Discovered`, a 5 Hz scan of pickups
+  and enemies) instead of being called by it.
+- The chip is the CodexToast strip (same plate, width, type floor). Top band under the HUD; the bottom strip while
+  the finger is high. Hides after 3 s. A tap on it puts it out and is nothing else: the world is held, no pause is
+  spent, the ship is not steered.
+- Reading time: a chip's 3 s (and a queued chip's wait) count only while the game is running. Pause and the chip
+  stays at full strength until the game resumes, then finishes its remaining time. Its fade-in runs on real time.
+- A self-pause only starts when the world is running and no scripted moment owns it. It is free, a blink ends it
+  early, and there are at most 6 a run.
+- The run asks three questions: `FirstTimeHints.HoldsWorld` (moveBackGround), `FreePress` (score, movePlayer,
+  PauseSlam) and `PressOnChip` (movePlayer).
+
+### The gentle start (`FirstFlightRamp`)
+
+The first real run after the cold open (a fresh install, a Season 2 restart, an Options > Tutorial replay) is fed
+slowly in World 1; every later run is unchanged. The cold open's end leaves a saved mark, the next real run takes it.
+It is not a mode: it multiplies into the spawn director's own roll, lowers `EnemyDensity`'s own threat ceiling and adds
+a "first flight" reason to the directors' own gates. At 75 s every factor is exactly 1. The boss clock is untouched.
+
+| Seconds after the calm window | Spawn rate vs normal | Threats allowed (normal 11) | Held back until |
+|---|---|---|---|
+| 0 | 40 % | 1 | |
+| 10 | 43 % | 1.5 | |
+| 30 | 61 % | 4.5 | |
+| 40 | | | the asteroid field, world hazards |
+| 50 | | | rail mines (and their lasers) |
+| 60 | 94 % | 10 | |
+| 75 | 100 % | 11 | (the ramp ends) |
+| 85 | | | elites |
+
+The spawn director's own calm arrival is untouched and comes first: 8 s with nothing spawning (skipped by a ship
+launching at SPEED 10+), then the opening heavy and the board filling one slot at a time. The ramp's clock only runs
+while the director is spawning, so it starts where the calm window ends, or at once for a fast ship.
+
+All of it is one tuning block at the top of `FirstFlightRamp.cs`. Enemy speed is the board's scroll, and a first run
+already opens at the starter ship's speed 0 and ramps on the normal curve, so speed needed no factor of its own.
+
+## 3. Replay and reset
+
+- Options > Tutorial (`leaderboard.playTut`): clears every hint bit and replays the cold open. Progress and the
+  tutorial flag are untouched.
+- The Season 2 restart (`Season2Migration`): clears the tutorial flag in the save (`ResetTutorial`) and the hint
+  bits on the device (`WipeLocalTutorial`, and `AfterReconcile` for a merge that migrated). A Season 1 save's flag
+  never comes back through a cloud merge. First Flight stays unlocked.
+
+## Tests
+
+`ColdOpenSimTest` (the rules on a fake clock), `ColdOpenTest` (the built cold open over `startS4`),
+`ColdOpenHandOffTest` (the hand-off, measured), `FirstFlightRampTest`, `FirstTimeHintsTest`, `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
+`game-hint*` screens of `ScreenFitTest`.

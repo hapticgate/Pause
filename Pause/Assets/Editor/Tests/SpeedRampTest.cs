@@ -119,7 +119,7 @@ public static class SpeedRampTest
 
     static void ScenesHaveTwoWalls()
     {
-        foreach (var scene in new[] { "gameS1", "tutorialS5" })
+        foreach (var scene in new[] { "gameS1" })
         {
             EditorSceneLoader.Open(scene, OpenSceneMode.Single);
             var walls = Object.FindObjectsByType<moveBackGround>(FindObjectsSortMode.None);
@@ -128,9 +128,6 @@ public static class SpeedRampTest
             names.Sort();
             Debug.Log("[SR] " + scene + " moveBackGround instances: " + string.Join(", ", names));
             Check(scene + " has the two walls the fix is about (" + walls.Length + ")", walls.Length == 2);
-            if (scene == "tutorialS5")
-                Check("tutorialS5 walls ramp at 0.0023/s (the pre-fix felt pace)",
-                      System.Array.TrueForAll(walls, w => Mathf.Approximately(w.speedRampPerSecond, 0.0023f)));
         }
     }
 

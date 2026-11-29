@@ -79,7 +79,6 @@ public class LeaderboardRunTracker : MonoBehaviour
     // saved selection is the premium ship, the only case where Equipped() can answer it.
     static bool EquippedIsPremium()
     {
-        if (ShipId.TutorialFlight) return PremiumShips.IsPremium(ShipId.TutorialShip);
         if (!PremiumShips.IsPremium(ShipId.SavedSelection)) return false;
         return PremiumShips.IsPremium(ShipId.Equipped());
     }
@@ -167,6 +166,10 @@ public class LeaderboardRunTracker : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Init()
     {
+        // Season 2 first: a Season 1 save is migrated (and its records wiped) before the leaderboards or the cloud
+        // save read anything. Never let it stop the launch.
+        try { Season2Migration.RunAtBoot(); }
+        catch (System.Exception e) { Debug.LogError("[Season2] launch migration failed: " + e); }
         LeaderboardService.Install();
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;

@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// The in-run home / replay buttons: never transparent (alpha 1 in code), the approved hollow designs
-// untouched, and a symmetrical, score-board-centred layout that stacks on narrow phones.
+// The in-run home / replay buttons: never transparent (alpha 1 in code), the approved pixel-art designs
+// (hangar bay + orbit ring, full colour, drawn untinted) untouched, and a symmetrical, score-board-centred layout that stacks on narrow phones.
 //
 // "Narrow" is PauseQuickActions.Vertical: the pair side by side would shrink the score board below
 // TopBand.ReadoutMinScale; then the pair stands in one column (home above restart) at the band's right end.
@@ -28,20 +28,21 @@ public static class HudButtonsTest
         fails = 0;
         Designs();
         Baseline();
-        Neon();
+        FullColour();
+        EveryWorld();
         Layout();
         WorldFrames();
         Debug.Log("[HBT] failures: " + fails);
         return fails;
     }
 
-    // The hollow home / replay designs are untouched (md5 of the PNGs as on master).
+    // The approved pixel-art home / replay designs are untouched (md5 of the PNGs).
     static void Designs()
     {
         var want = new System.Collections.Generic.Dictionary<string, string>
         {
-            { "Assets/Art/Resources/HudSkins/hud_home.png", "3ce57069b8cba6bfbec6a857c664c23e" },
-            { "Assets/Art/Resources/HudSkins/hud_replay.png", "0569bdc34cf5fa5b1ca8940481c3f919" },
+            { "Assets/Art/Resources/HudSkins/hud_home.png", "2a8a338754d3365448d48f8187bc90f6" },
+            { "Assets/Art/Resources/HudSkins/hud_replay.png", "d88e89dfd858cd8e77f39bebebeccb77" },
         };
         foreach (var kv in want)
         {
@@ -49,7 +50,7 @@ public static class HudButtonsTest
             if (File.Exists(kv.Key))
                 using (var md5 = System.Security.Cryptography.MD5.Create())
                     got = System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(kv.Key))).Replace("-", "").ToLowerInvariant();
-            Check(kv.Key + " is the approved hollow design", got == kv.Value);
+            Check(kv.Key + " is the approved pixel-art design", got == kv.Value);
         }
         Check("glyph alpha constant is 1", PauseQuickActions.GlyphAlpha >= .999f);
         for (int w = 0; w < HudSkin.WorldCount; w++)
@@ -57,86 +58,101 @@ public static class HudButtonsTest
     }
 
 
-    // ---- Frost and Verdant: neon glyphs that read against the (brighter, cloud-shadowed) backdrops ----
-
-    static bool Same(Color a, Color32 b) { return ((Color32)a).Equals(b); }
+    // ---- Full-colour pixel-art glyphs: untinted, no halo, a lime accent and a dark keyline baked into the art ----
 
     static float Luma(Color c)
     {
         return .2126f * Mathf.GammaToLinearSpace(c.r) + .7152f * Mathf.GammaToLinearSpace(c.g) + .0722f * Mathf.GammaToLinearSpace(c.b);
     }
-    static float Contrast(float a, float b) { return (Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f); }
 
-    // Mean / darkest 1% / lightest 1% luminance of a world's backdrop tiles (every variant's sky, mid and far), computed from the PNGs once.
-    static readonly Dictionary<string, float[]> tileStats = new Dictionary<string, float[]>();
-    static float[] BackdropTones(string world)
+    static Color32[] Pixels(string path, out int w, out int h)
     {
-        float[] cached;
-        if (tileStats.TryGetValue(world, out cached)) return cached;
-        var lums = new List<float>();
         var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        for (int v = 1; v <= 4; v++)
-            foreach (var layer in new[] { "sky", "mid", "far" })
-            {
-                string path = "Assets/Art/Backgrounds/Resources/Worlds/" + world + "/Backdrop3/v" + v + "/" + layer + ".png";
-                if (!File.Exists(path)) continue;
-                tex.LoadImage(File.ReadAllBytes(path));
-                var px = tex.GetPixels32();
-                for (int i = 0; i < px.Length; i += 11)
-                    if (px[i].a > 200) lums.Add(Luma(px[i]));
-            }
+        tex.LoadImage(File.ReadAllBytes(path));
+        var px = tex.GetPixels32(); w = tex.width; h = tex.height;
         Object.DestroyImmediate(tex);
-        lums.Sort();
-        float sum = 0f; foreach (var l in lums) sum += l;
-        int n = lums.Count;
-        cached = n == 0 ? new float[] { .5f, .5f, .5f } : new[] { sum / n, lums[Mathf.Clamp((int)(n * .01f), 0, n - 1)], lums[Mathf.Clamp((int)(n * .99f), 0, n - 1)] };
-        tileStats[world] = cached;
-        return cached;
+        return px;
     }
 
-    static void Neon()
+    static void FullColour()
     {
-        // the new constants
-        Check("Frost glyph is the neon lime constant", Same(HudSkin.IconTint(1), HudSkin.FrostNeon) && HudSkin.FrostNeon.Equals(new Color32(200, 255, 30, 255)));
-        Check("Verdant glyph is the neon yellow constant", Same(HudSkin.IconTint(2), HudSkin.VerdantNeon) && HudSkin.VerdantNeon.Equals(new Color32(255, 236, 0, 255)));
-        // every other world keeps its tint and halo exactly
-        var tints = new Dictionary<int, Color32>
-        {
-            { 0, new Color32(190, 240, 255, 255) }, { 3, new Color32(255, 232, 196, 255) }, { 4, new Color32(255, 255, 255, 255) },
-            { 5, new Color32(228, 232, 255, 255) }, { 6, new Color32(255, 238, 176, 255) },
-        };
-        foreach (var kv in tints)
-        {
-            Check(WorldManager.Worlds[kv.Key].displayName + ": tint unchanged", Same(HudSkin.IconTint(kv.Key), kv.Value));
-            Color32 haloWas = kv.Key == 4 ? new Color32(6, 28, 30, 150) : new Color32(0, 0, 0, 0);
-            Check(WorldManager.Worlds[kv.Key].displayName + ": halo unchanged", Same(HudSkin.IconHalo(kv.Key), haloWas));
-            Check(WorldManager.Worlds[kv.Key].displayName + ": halo reach unchanged", Mathf.Approximately(HudSkin.IconHaloDistance(kv.Key), 1.5f));
-        }
-        // fully opaque, hollow glyph (alpha 1), a dark soft halo hugging the stroke, no backing graphic
-        foreach (int w in new[] { 1, 2 })
+        for (int w = 0; w < HudSkin.WorldCount; w++)
         {
             string name = WorldManager.Worlds[w].displayName;
-            Color tint = HudSkin.IconTint(w), halo = HudSkin.IconHalo(w);
-            Check(name + ": neon glyph is fully opaque", tint.a >= .999f && PauseQuickActions.GlyphAlpha >= .999f);
-            Check(name + ": neon is saturated and bright (not a pastel or a dark tint)", Luma(tint) > .45f && Mathf.Max(tint.r, tint.g, tint.b) >= .9f && Mathf.Min(tint.r, tint.g, tint.b) <= .2f);
-            Check(name + ": halo is dark and nearly opaque (hugs the strokes)", halo.a >= .8f && Luma(halo) < .02f);
-            Check(name + ": halo reach is a thin stroke hug (<= 2.5 canvas units)", HudSkin.IconHaloDistance(w) > 1.5f && HudSkin.IconHaloDistance(w) <= 2.5f);
-            Check(name + ": no pink or magenta outside Space", !(tint.r > .6f && tint.b > .5f && tint.g < .5f * Mathf.Min(tint.r, tint.b)));
-
-            // contrast of the glyph against the backdrop's tones (tile art, cached): mean and darkest patches >= 4.5:1; the lightest
-            // patches are held apart by the halo hugging the stroke (glyph against halo >= 4.5:1), and the glyph vs lightest >= 2:1
-            float[] tones = BackdropTones(name);
-            float g = Luma(tint);
-            Check(name + ": glyph vs backdrop mean >= 4.5:1 (" + Contrast(g, tones[0]).ToString("0.0") + ")", Contrast(g, tones[0]) >= 4.5f);
-            Check(name + ": glyph vs darkest 1% >= 4.5:1 (" + Contrast(g, tones[1]).ToString("0.0") + ")", Contrast(g, tones[1]) >= 4.5f);
-            Check(name + ": glyph vs lightest 1% of the tile art >= 2:1 (" + Contrast(g, tones[2]).ToString("0.0") + ")", Contrast(g, tones[2]) >= 2f);
-            Check(name + ": glyph vs its own halo >= 4.5:1 (" + Contrast(g, Luma(halo)).ToString("0.0") + ")", Contrast(g, Luma(halo)) >= 4.5f);
-            Check(name + ": halo vs the lightest patch is kept out of the glyph's colour (halo darker than the lightest tone)", Luma(halo) < tones[2]);
+            Check(name + ": glyphs drawn untinted (white)", HudSkin.IconTint(w) == Color.white);
+            Check(name + ": no halo (the keyline is in the art)", HudSkin.IconHalo(w).a <= 0f);
+        }
+        foreach (string path in new[] { "Assets/Art/Resources/HudSkins/hud_home.png", "Assets/Art/Resources/HudSkins/hud_replay.png" })
+        {
+            int w, h; var px = Pixels(path, out w, out h);
+            int opaque = 0, soft = 0, lime = 0, pink = 0, dark = 0, edge = 0, darkEdge = 0, blocky = 0, blocks = 0;
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i];
+                if (c.a == 0) continue;
+                if (c.a < 255) { soft++; continue; }
+                opaque++;
+                if (c.g > 200 && c.r > 120 && c.b < 90) lime++;
+                if (c.r > 150 && c.b > 120 && c.g < .5f * Mathf.Min(c.r, c.b)) pink++;
+                bool isDark = Luma(c) < .03f; if (isDark) dark++;
+                int x = i % w, y = i / w;
+                bool outer = x == 0 || y == 0 || x == w - 1 || y == h - 1 || px[i - 1].a == 0 || px[i + 1].a == 0 || px[i - w].a == 0 || px[i + w].a == 0;
+                if (outer) { edge++; if (isDark || c.g > 200) darkEdge++; }
+            }
+            // native 64 px art drawn 4x nearest: every 4x4 block is one colour
+            for (int y = 0; y < h; y += 4)
+                for (int x = 0; x < w; x += 4)
+                {
+                    blocks++; var c0 = px[y * w + x]; bool same = true;
+                    for (int j = 0; j < 4 && same; j++) for (int k = 0; k < 4; k++) if (!px[(y + j) * w + x + k].Equals(c0)) { same = false; break; }
+                    if (same) blocky++;
+                }
+            Check(path + ": hard alpha (no soft edge pixels)", soft == 0 && opaque > 0);
+            Check(path + ": 4x-nearest pixel art (every 4x4 block one colour)", blocky == blocks);
+            Check(path + ": lime accent present (" + lime + " px)", lime > opaque / 20);
+            Check(path + ": dark pixel keyline present (" + dark + " px)", dark > opaque / 20);
+            Check(path + ": silhouette edge is keyline or lime glow (" + darkEdge + "/" + edge + ")", darkEdge >= edge * .8f);
+            Check(path + ": no pink or magenta", pink == 0);
         }
         // no backing disc / ring / plate: the glyph is one Image child (+ at most an Outline), and the source adds nothing else
         string src = File.ReadAllText("Assets/Scripts/UI/PauseQuickActions.cs");
         Check("PauseQuickActions adds only the Outline halo to the glyph (no backing disc / ring)", CountOf(src, "AddComponent<") == 2 && src.Contains("AddComponent<Outline>()"));
         Check("glyph child is a single Image (typeof(RectTransform), typeof(Image))", src.Contains("new GameObject(GlyphName, typeof(RectTransform), typeof(Image))"));
+    }
+
+    // Every world resolves the quick actions AND the death / tutorial panel buttons to the one shared pixel-art pair,
+    // and the Space fallback glyphs (QuickActions/*_glyph, the tutorial's HOME) hold byte-identical art.
+    static string Md5(string path)
+    {
+        if (!File.Exists(path)) return "missing";
+        using (var md5 = System.Security.Cryptography.MD5.Create())
+            return System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
+    }
+
+    static void EveryWorld()
+    {
+        Sprite home = Resources.Load<Sprite>(HudSkin.SharedHomePath), replay = Resources.Load<Sprite>(HudSkin.SharedReplayPath);
+        Check("shared pixel-art pair loads", home != null && replay != null);
+        for (int w = 0; w < HudSkin.WorldCount; w++)
+        {
+            string name = WorldManager.Worlds[w].displayName;
+            Check(name + ": quick-action home is the new art", HudSkin.HudHome(w) == home);
+            Check(name + ": quick-action replay is the new art", HudSkin.HudReplay(w) == replay);
+            Check(name + ": death-panel MENU glyph is the new art", HudSkin.HomeGlyph(w) == home);
+            Check(name + ": death-panel REPLAY glyph is the new art", HudSkin.ReplayGlyph(w) == replay);
+            Check(name + ": no per-world qa_ glyph copies left", Resources.Load<Sprite>("HudSkins/" + name + "/qa_home_glyph") == null && Resources.Load<Sprite>("HudSkins/" + name + "/qa_replay_glyph") == null);
+        }
+        string root = "Assets/Art/Resources/";
+        Check("Space fallback home glyph (and the tutorial's HOME) is the new art", Md5(root + PauseQuickActions.HomeIconPath + "_glyph.png") == Md5(root + HudSkin.SharedHomePath + ".png"));
+        Check("Space fallback replay glyph is the new art", Md5(root + PauseQuickActions.ReplayIconPath + "_glyph.png") == Md5(root + HudSkin.SharedReplayPath + ".png"));
+        foreach (string path in new[] { PauseQuickActions.HomeIconPath + "_glyph", PauseQuickActions.ReplayIconPath + "_glyph", HudSkin.SharedHomePath, HudSkin.SharedReplayPath })
+        {
+            var imp = UnityEditor.AssetImporter.GetAtPath(root + path + ".png") as UnityEditor.TextureImporter;
+            bool ok = imp != null && imp.filterMode == FilterMode.Point && !imp.mipmapEnabled && imp.textureCompression == UnityEditor.TextureImporterCompression.Uncompressed;
+            foreach (string platform in new[] { "Android", "iOS" })
+                if (imp != null) { var ps = imp.GetPlatformTextureSettings(platform); ok &= ps.overridden && ps.format == UnityEditor.TextureImporterFormat.RGBA32; }
+            Check(path + " imports point-filtered, mip-free, uncompressed (RGBA32 on mobile)", ok);
+        }
     }
 
     static int CountOf(string s, string what)

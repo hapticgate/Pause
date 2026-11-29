@@ -90,7 +90,7 @@ public class RailFit : MonoBehaviour
     }
 }
 
-// Attaches to leftPipe/rightPipe whenever gameS1 or tutorialS5 loads, so
+// Attaches to leftPipe/rightPipe whenever gameS1 loads, so
 // neither scene needed hand-editing.
 public static class RailFitBootstrap
 {
@@ -103,7 +103,7 @@ public static class RailFitBootstrap
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != "gameS1" && scene.name != "tutorialS5") return;
+        if (scene.name != "gameS1") return;
 
         foreach (var name in new[] { "leftPipe", "rightPipe" })
         {

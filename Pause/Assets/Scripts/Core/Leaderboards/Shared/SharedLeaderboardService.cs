@@ -25,6 +25,8 @@ public sealed class SharedLeaderboardService
     // The Firebase uid the submitted records belong to.
     public const string BoundUidKey = "sharedlb_uid";
     public const string CachePrefix = "sharedlb_cache_";
+    // Device-local: the panel's season filter (0 = ALL, else a season), kept between opens.
+    public const string SeasonFilterKey = "sharedlb_season_filter";
 
     public const float DebounceSeconds = 2f;
     public const float SendTimeoutSeconds = 30f;
@@ -59,6 +61,18 @@ public sealed class SharedLeaderboardService
     }
 
     static void OnSignedInStatic() { Instance.Flush(); }
+
+    // The panel's season filter: 0 = every season (the default: a player who never played this season keeps their
+    // row, tagged), else one of SeasonConfig.SharedSeasonFilters. An unknown stored value reads as 0.
+    public static int SeasonFilter
+    {
+        get
+        {
+            int v = PlayerPrefs.GetInt(SeasonFilterKey, 0);
+            return Array.IndexOf(SeasonConfig.SharedSeasonFilters(), v) >= 0 ? v : 0;
+        }
+        set { PlayerPrefs.SetInt(SeasonFilterKey, value); }
+    }
 
     // The player's sharing switch (Leaderboard Settings toggle). Default on.
     public static bool SharingOn
@@ -159,11 +173,19 @@ public sealed class SharedLeaderboardService
     // What this device still owes the server, for tests and diagnostics.
     public SharedDoc Pending(SharedTable table) { return LoadStore(PendingKey).Of(table).Clone(); }
     public SharedDoc Submitted(SharedTable table) { return LoadStore(SubmittedKey).Of(table).Clone(); }
+
+    // The submitted record as far as this season goes: a row from an older season is replaced by the first upload of
+    // this one (SharedBoardMerge), so it beats nothing and the season's first run is always offered.
+    static SharedDoc ThisSeason(SharedDoc submitted)
+    {
+        return submitted.IsFull && submitted.EffectiveSeason < SeasonConfig.CurrentSeason ? new SharedDoc() : submitted;
+    }
+
     // The best this device knows the player's own row holds in one column: the last server document it saw or
     // the run still queued for it, whichever is higher. 0 = no row / none yet. Local only, never blocks.
     public long KnownBest(SharedTable table, SharedColumn column)
     {
-        var store = LoadStore(SubmittedKey).Of(table);
+        var store = ThisSeason(LoadStore(SubmittedKey).Of(table));
         var queued = LoadStore(PendingKey).Of(table);
         return Math.Max(store.Metric(column), queued.Metric(column));
     }
@@ -185,7 +207,7 @@ public sealed class SharedLeaderboardService
     {
         if (!SharedBoardLimits.ValidRun(run, table)) return 0;
         var pendingStore = LoadStore(PendingKey);
-        var submitted = LoadStore(SubmittedKey).Of(table);
+        var submitted = ThisSeason(LoadStore(SubmittedKey).Of(table));
         var pending = pendingStore.Of(table);
         int taken = 0;
         var filtered = run;
@@ -262,6 +284,7 @@ public sealed class SharedLeaderboardService
             lane.inFlightSince = clock();
             UploadCount++;
             var sent = overlay.Clone();
+            sent.season = SeasonConfig.CurrentSeason;   // every write says its season (the rules' overwrite rule)
             var t = table;
             string name = SharedBoardLimits.CleanName(PlayerName(), Backend.UserId);
             Backend.Upload(t, name, sent, (result, doc) => OnUploaded(t, sent, result, doc));
@@ -310,7 +333,7 @@ public sealed class SharedLeaderboardService
                 var pendingStore = LoadStore(PendingKey);
                 var pending = pendingStore.Of(table);
                 var known = LoadStore(SubmittedKey).Of(table);
-                if (known.IsFull) pending.Prune(known);
+                if (known.IsFull && known.EffectiveSeason >= SeasonConfig.CurrentSeason) pending.Prune(known);
                 else foreach (var c in SharedDoc.Columns) if (sent.Has(c) && pending.Has(c) && pending.Metric(c) <= sent.Metric(c)) pending.Clear(c);
                 SaveStore(PendingKey, pendingStore);
                 InvalidateCache(table);
@@ -352,6 +375,7 @@ public sealed class SharedLeaderboardService
         target.platform = source.platform;
         target.score = source.score; target.dust = source.dust; target.worlds = source.worlds;
         target.run = source.run;
+        target.season = source.season;
         target.legacy = false;
     }
 
@@ -426,11 +450,15 @@ public sealed class SharedLeaderboardService
 
     readonly Dictionary<string, CachedPage> memory = new Dictionary<string, CachedPage>();
 
-    static string CacheKey(SharedTable t, SharedColumn c) { return CachePrefix + (int)t + "_" + (int)c; }
-
-    CachedPage ReadCache(SharedTable t, SharedColumn c)
+    // ALL keeps the key it always had; a season filter adds "_s<season>".
+    public static string CacheKey(SharedTable t, SharedColumn c, int season = 0)
     {
-        string key = CacheKey(t, c);
+        return CachePrefix + (int)t + "_" + (int)c + (season > 0 ? "_s" + season : "");
+    }
+
+    CachedPage ReadCache(SharedTable t, SharedColumn c, int season)
+    {
+        string key = CacheKey(t, c, season);
         CachedPage cp;
         if (memory.TryGetValue(key, out cp)) return cp;
         string json = PlayerPrefs.GetString(key, "");
@@ -441,37 +469,39 @@ public sealed class SharedLeaderboardService
         return cp;
     }
 
-    void WriteCache(SharedTable t, SharedColumn c, LeaderboardPage page)
+    void WriteCache(SharedTable t, SharedColumn c, int season, LeaderboardPage page)
     {
         var cp = new CachedPage { savedAt = UnixNow(), fetchedAt = UnixNow(), hasPlayer = page.hasPlayer, player = page.player };
         cp.entries.AddRange(page.entries);
-        memory[CacheKey(t, c)] = cp;
-        DropMore(t, c);   // a fresh first page: the pages behind it are stale
-        PlayerPrefs.SetString(CacheKey(t, c), JsonUtility.ToJson(cp));
+        memory[CacheKey(t, c, season)] = cp;
+        DropMore(t, c, season);   // a fresh first page: the pages behind it are stale
+        PlayerPrefs.SetString(CacheKey(t, c, season), JsonUtility.ToJson(cp));
     }
 
     // Later pages (cursor queries) are kept in memory only, per first-row-after cursor, for CacheSeconds.
     sealed class MorePage { public long fetchedAt; public List<LeaderboardEntry> entries; }
     readonly Dictionary<string, MorePage> moreMemory = new Dictionary<string, MorePage>();
 
-    static string MoreKey(SharedTable t, SharedColumn c, string uid, int count) { return (int)t + "_" + (int)c + "_" + uid + "_" + count; }
+    static string MoreKey(SharedTable t, SharedColumn c, int season, string uid, int count) { return (int)t + "_" + (int)c + "_" + season + "_" + uid + "_" + count; }
 
-    void DropMore(SharedTable t, SharedColumn c)
+    void DropMore(SharedTable t, SharedColumn c, int season)
     {
-        string prefix = (int)t + "_" + (int)c + "_";
+        string prefix = (int)t + "_" + (int)c + "_" + season + "_";
         var stale = new List<string>();
         foreach (var k in moreMemory.Keys) if (k.StartsWith(prefix, StringComparison.Ordinal)) stale.Add(k);
         foreach (var k in stale) moreMemory.Remove(k);
     }
 
+    // Every sort and every season filter of the table (an upload can move the own row into or out of a filter).
     void InvalidateCache(SharedTable t)
     {
-        foreach (var c in SharedDoc.Columns) DropMore(t, c);
-        foreach (var c in SharedDoc.Columns)
-        {
-            memory.Remove(CacheKey(t, c));
-            PlayerPrefs.DeleteKey(CacheKey(t, c));
-        }
+        foreach (int season in SeasonConfig.SharedSeasonFilters())
+            foreach (var c in SharedDoc.Columns)
+            {
+                DropMore(t, c, season);
+                memory.Remove(CacheKey(t, c, season));
+                PlayerPrefs.DeleteKey(CacheKey(t, c, season));
+            }
     }
 
     static LeaderboardPage ToPage(CachedPage cp)
@@ -485,6 +515,13 @@ public sealed class SharedLeaderboardService
     // bypasses the cache but not MinRefreshSeconds. A failed read serves the last cached page, with its age.
     public void LoadBoard(SharedTable table, SharedColumn column, bool force, Action<Loaded> done)
     {
+        LoadBoard(table, column, 0, force, done);
+    }
+
+    // The same, for one season filter (0 = every season, else only the rows that season wrote). Each filter has its
+    // own cached page.
+    public void LoadBoard(SharedTable table, SharedColumn column, int season, bool force, Action<Loaded> done)
+    {
         if (!Enabled) { done(new Loaded { page = LeaderboardPage.Failed(LeaderboardStatus.Unavailable) }); return; }
         if (!Backend.IsSignedIn)
         {
@@ -493,7 +530,7 @@ public sealed class SharedLeaderboardService
             return;
         }
         long now = UnixNow();
-        var cached = ReadCache(table, column);
+        var cached = ReadCache(table, column, season);
         if (cached != null)
         {
             long age = Math.Max(0, now - cached.fetchedAt);
@@ -504,11 +541,11 @@ public sealed class SharedLeaderboardService
                 return;
             }
         }
-        Backend.LoadTop(table, column, PanelRows, page =>
+        Backend.LoadTop(table, column, season, PanelRows, page =>
         {
             if (page != null && page.Ok)
             {
-                WriteCache(table, column, page);
+                WriteCache(table, column, season, page);
                 done(new Loaded { page = page });
                 return;
             }
@@ -529,11 +566,16 @@ public sealed class SharedLeaderboardService
     // 0 within CacheSeconds of the same page. Never asks for more than PageRows, nor past MaxRows.
     public void LoadMore(SharedTable table, SharedColumn column, SharedCursor after, int startRank, Action<Loaded> done)
     {
+        LoadMore(table, column, 0, after, startRank, done);
+    }
+
+    public void LoadMore(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, Action<Loaded> done)
+    {
         if (!Enabled) { done(new Loaded { page = LeaderboardPage.Failed(LeaderboardStatus.Unavailable) }); return; }
         if (!Backend.IsSignedIn) { done(new Loaded { page = LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn) }); return; }
         int count = Math.Min(PageRows, MaxRows - (startRank - 1));
         if (count <= 0) { done(new Loaded { page = new LeaderboardPage { status = LeaderboardStatus.Ok } }); return; }
-        string key = MoreKey(table, column, after.uid, count);
+        string key = MoreKey(table, column, season, after.uid, count);
         MorePage hit;
         long now = UnixNow();
         if (moreMemory.TryGetValue(key, out hit) && now - hit.fetchedAt < CacheSeconds)
@@ -543,7 +585,7 @@ public sealed class SharedLeaderboardService
             done(new Loaded { page = cached, fromCache = true, ageSeconds = Math.Max(0, now - hit.fetchedAt) });
             return;
         }
-        Backend.LoadAfter(table, column, after, startRank, count, page =>
+        Backend.LoadAfter(table, column, season, after, startRank, count, page =>
         {
             if (page != null && page.Ok)
             {

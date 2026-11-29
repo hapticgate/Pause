@@ -462,6 +462,53 @@ public static class BossArt
         return s != null && i >= 0 && i < s.Length ? s[i] : null;
     }
 
+    // ---- per-attack SPIN art (the LIT 3D sprite look, BossShotDepth.Look = Lit3D; unused by the flat 2D look) ----
+    //
+    // Resources/Bosses/<Key>_spinshots.png (optional): SpinShotColumns (8) rotation frames x N rows of 128 px cells, row k-1 being
+    // attack variant k drawn as a lit, turning 3D object (a faceted ice shard catching the light, a tumbling scarab, a spinning
+    // disc). Where a boss has the file and the row, a pattern shot plays its 8 frames (SpinShotFps) instead of the 2-frame
+    // _attackshots row; a missing file or row keeps the 2-frame art, so the game plays before the art lands (the sheets are
+    // installed once the user has approved them). The hitbox never depends on the art.
+    public const string SpinShotsSuffix = "_spinshots";
+    public const int SpinShotColumns = 8;
+    public const float SpinShotFps = 12f;
+    static readonly Dictionary<string, Sprite[]> spinShots = new Dictionary<string, Sprite[]>();
+    static BossDef lastSpinBoss;
+    static Sprite[] lastSpinSheet;
+    static Texture2D injectedSpinShots;   // tests: served in place of the file for every boss
+
+    public static void InjectSpinShots(Texture2D tex) { injectedSpinShots = tex; lastSpinBoss = null; lastSpinSheet = null; spinShots.Clear(); }
+
+    static Sprite[] SpinShotSheet(BossDef boss)
+    {
+        if (boss == null) return null;
+        if (ReferenceEquals(boss, lastSpinBoss) && lastSpinSheet != null && (lastSpinSheet.Length == 0 || lastSpinSheet[0] != null)) return lastSpinSheet;
+        string path = Folder + boss.artKey + SpinShotsSuffix;
+        Sprite[] sheet;
+        if (!spinShots.TryGetValue(path, out sheet) || sheet == null || (sheet.Length > 0 && sheet[0] == null))
+        {
+            var tex = injectedSpinShots != null ? injectedSpinShots : Resources.Load<Texture2D>(path);
+            int rows = tex != null ? tex.height / AttackShotCell : 0;
+            sheet = tex == null || tex.width != SpinShotColumns * AttackShotCell || rows <= 0
+                ? new Sprite[0] : Slice(tex, SpinShotColumns, rows, AttackShotCell);
+            spinShots[path] = sheet;
+        }
+        lastSpinBoss = boss; lastSpinSheet = sheet;
+        return sheet;
+    }
+
+    public static int SpinShotVariants(BossDef boss) { var s = SpinShotSheet(boss); return s == null ? 0 : s.Length / SpinShotColumns; }
+
+    // Rotation frame `frame` (wrapped into 0..7) of variant `art` (1-based); null when the boss has no spin art for it.
+    public static Sprite SpinShot(BossDef boss, int art, int frame)
+    {
+        if (art <= 0) return null;
+        var s = SpinShotSheet(boss);
+        if (s == null || s.Length == 0) return null;
+        int i = (art - 1) * SpinShotColumns + ((frame % SpinShotColumns) + SpinShotColumns) % SpinShotColumns;
+        return i >= 0 && i < s.Length ? s[i] : null;
+    }
+
     // ---- the shots' rim ----------------------------------------------------
     //
     // A boss shot's glow: a light "shadow" that hugs the drawing's own
@@ -490,7 +537,7 @@ public static class BossArt
     public static readonly Color32 ShotRimBoldKey = new Color32(10, 8, 26, 255);
     // Bold rims for the current world? (Tests may force it: ShotRimBold.)
     public static bool? ShotRimBold;
-    public static bool ShotRimUseBold => ShotRimBold.HasValue ? ShotRimBold.Value : BackdropCatalog.CurrentIsBright;
+    public static bool ShotRimUseBold => ShotRimBold.HasValue ? ShotRimBold.Value : BackdropCatalog.CurrentBoldShots;
     public const float ShotRimPulseScale = 0f;    // it never swells (a swelling rim reads as a round glow); only its alpha pulses
 
     sealed class RimSet { public Sprite[] sprites; public Texture2D source; public bool built; }
@@ -658,6 +705,8 @@ public static class BossArt
         into.Add(Folder + boss.artKey + "_shots");
         into.Add(Folder + boss.artKey + AttackShotsSuffix);
         into.Add(Folder + boss.artKey + "_card");
+        // (the lit 3D look's spin sheet, after the body, shots and card the entrance needs first)
+        if (SpinShotVariants(boss) > 0) into.Add(Folder + boss.artKey + SpinShotsSuffix);
         if (HasDamageArt(boss))
         {
             into.Add(Folder + boss.damageKey + "_damage");
@@ -667,6 +716,7 @@ public static class BossArt
                 into.Add(ImpactFolder + "attack/" + boss.damageKey.ToLowerInvariant() + "_" + names[c] + "_stage1");
         }
         if (!string.IsNullOrEmpty(boss.deathKey)) into.Add(Folder + boss.deathKey + "_death");
+        BossAnim.WarmPaths(boss, into);
     }
 
     // FirstUseWarm: everything the fight slices or builds on first use, done during the level instead, one small
@@ -678,8 +728,10 @@ public static class BossArt
         if (boss == null || string.IsNullOrEmpty(boss.artKey)) return;
         string k = WarmKey(boss);
         FirstUseWarm.Add(k + "body", Folder + boss.artKey, typeof(Texture2D), () => BodySheet(boss));
+        BossAnim.QueueWarm(boss, k);   // the many-frame animation the fight draws (after the body: its cell size comes from it)
         FirstUseWarm.Add(k + "shots", Folder + boss.artKey + "_shots", typeof(Texture2D), () => Shot(boss, 0));
         FirstUseWarm.Add(k + "attackshots", Folder + boss.artKey + AttackShotsSuffix, typeof(Texture2D), () => AttackShotSheet(boss));
+        if (SpinShotVariants(boss) > 0) FirstUseWarm.Add(k + "spinshots", Folder + boss.artKey + SpinShotsSuffix, typeof(Texture2D), () => SpinShotSheet(boss));
         // (both styles: the level may start under Space's dark sky and reach the boss over a bright backdrop)
         FirstUseWarm.Add(k + "rim", () => ShotRim(boss, 0, false));
         FirstUseWarm.Add(k + "rimbold", () => ShotRim(boss, 0, true));
@@ -706,6 +758,7 @@ public static class BossArt
         shots.Clear();
         singles.Clear();
         attackShots.Clear();
+        spinShots.Clear(); lastSpinBoss = null; lastSpinSheet = null;
         attackStagesLoaded.Clear();
         lastBodyBoss = null; lastBodySheet = null;
         lastShotBoss = null; lastShotSheet = null;
@@ -724,8 +777,9 @@ public static class BossArt
             if (tex != null) BossUtil.Kill(tex);
         }
         rims.Clear();
+        BossAnim.Release();
     }
-    public static int CachedSheets { get { return bodies.Count + shots.Count + attackShots.Count + singles.Count + rims.Count; } }
+    public static int CachedSheets { get { return bodies.Count + shots.Count + attackShots.Count + singles.Count + rims.Count + BossAnim.CachedSheets; } }
 
     // Is every sprite the fight opens with already made? (tests, the soak)
     public static bool Warmed(BossDef boss)
@@ -763,5 +817,12 @@ public static class BossArt
         }
         if (HasDeathArt(boss))
             for (int i = 0; i < DeathStripCells; i++) yield return DeathStrip(boss, i);
+        if (BossAnim.Has(boss))
+        {
+            for (int i = 0, n = BossAnim.FramesFor(boss); i < n; i++) yield return BossAnim.Sprite(boss, i);
+            if (HasDamageArt(boss))
+                for (int s = 1; s <= DamageStages; s++)
+                    for (int c = 0; c < DamageColumns; c++) yield return BossAnim.Decal(boss, s, c);
+        }
     }
 }

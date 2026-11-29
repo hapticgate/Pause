@@ -81,7 +81,7 @@ public static class PerfPassTest
         Check("all " + calls + " Physics2D queries in game code sync transforms just before (unsynced:" + bad + ")", calls >= 8 && unsynced == 0);
 
         // Collider2D.bounds follows the last sync: the readers sync first.
-        foreach (var f in new[] { "Gameplay/Weapons/ClearTarget.cs", "Gameplay/Spawning/SpawnSpace.cs", "Tutorial/TutorialWall.cs" })
+        foreach (var f in new[] { "Gameplay/Weapons/ClearTarget.cs", "Gameplay/Spawning/SpawnSpace.cs" })
             Check(f + " syncs before it reads collider bounds", File.ReadAllText("Assets/Scripts/" + f).Contains("SyncTransforms"));
     }
 

@@ -432,8 +432,8 @@ public static class DeathPanelTest
         Check("Menu still calls buttonClicks.mainMenuButton",
               menu.onClick.GetPersistentEventCount() > 0 && menu.onClick.GetPersistentMethodName(0) == "mainMenuButton");
         Check("buttons have press feedback", replay.GetComponent<DeathPanelPress>() != null && menu.GetComponent<DeathPanelPress>() != null);
-        Check("Replay shows the quick actions' replay glyph", GlyphName(replay) == "QuickAction_replay_glyph");
-        Check("Menu shows the quick actions' home glyph", GlyphName(menu) == "QuickAction_home_glyph");
+        Check("Replay shows the quick actions' replay glyph", GlyphName(replay) == "hud_replay");
+        Check("Menu shows the quick actions' home glyph", GlyphName(menu) == "hud_home");
         foreach (var b in new[] { replay, menu })
             foreach (var img in b.GetComponentsInChildren<Image>(true))
                 Check(b.name + " no longer uses the old taxes clip-art (" + img.name + ")",

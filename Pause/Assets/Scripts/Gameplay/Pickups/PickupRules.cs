@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// Release-rate tuning for the real game's pickups (spawnGoodStuff). The
-// tutorial's spawner (spawnGoodStuffTut) never reads these.
+// Release-rate tuning for the game's pickups (spawnGoodStuff).
 //
 //   Star dust (smStar1 / LargeStar1 clusters): every pickup fills the secret
 //   power meter (SecretPowerController.OnDust) and shortens the ultimate's

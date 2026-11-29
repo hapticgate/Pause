@@ -2,7 +2,8 @@ using UnityEditor;
 using UnityEngine;
 
 // THE SPACE SUN (SpaceSunLayer, Art/.../Space/Backdrop/sun_*, flares_*): both palettes load and import at full resolution, the
-// palette is one stable pick per run (and varies across runs), the body turns smoothly and slowly with no allocation, the
+// palette is one stable pick per run (and varies across runs), the body turns on its axis like a planet (the BackdropPlanet
+// sphere shader with no night side, never a spinning sprite) smoothly and slowly with no allocation, the
 // flare flipbook plays and the bigger prominence arcs come and go one at a time, it sits at the screen's edge on every phone
 // shape without covering the lane, the menu shows it dimmed, and it is torn down with its set.
 //
@@ -138,26 +139,62 @@ public static class SpaceSunTest
               sun.Disc.sprite.rect.width == crop.w && sun.Disc.sprite.rect.height == crop.h && Mathf.Abs(sun.Disc.sprite.pixelsPerUnit - ppu) < 1e-3f);
         Check(sun.Palette + ": the disc is in no way smaller than the cell drew it (its centre and radius are unchanged)",
               b.min.x < 0f && b.max.x > 0f && b.min.y < 0f && b.max.y > 0f && b.size.x <= SpaceSunTuning.CellUnits + 1e-3f);
+        for (int i = 0; i < 120; i++) sun.Step(Dt);
+        Axis(sun);
     }
 
     static void Rotation(BackdropSet set)
     {
         var sun = set.Sun;
-        float last = sun.Angle, minD = 999f, maxD = -999f, total = 0f;
+        Axis(sun);
+        float last = sun.Turn, minD = 999f, maxD = -999f, total = 0f;
         for (int i = 0; i < 600; i++)
         {
             sun.Step(Dt);
-            float d = Mathf.DeltaAngle(last, sun.Angle); last = sun.Angle;
+            float d = Mathf.Repeat(sun.Turn - last, sun.TurnPeriod); last = sun.Turn;
             minD = Mathf.Min(minD, d); maxD = Mathf.Max(maxD, d); total += d;
         }
-        float per = 360f * Dt / SpaceSunTuning.TurnSeconds;
-        Check("the body turns smoothly: every frame the same small step", maxD - minD < 1e-3f && Mathf.Abs(minD - per) < 1e-3f, minD.ToString("F4") + " .. " + maxD.ToString("F4"));
-        Check("... always one way and very slowly (< .2 deg per frame, one turn in 2 - 5 minutes)", minD > 0f && maxD < .2f && SpaceSunTuning.TurnSeconds >= 120f && SpaceSunTuning.TurnSeconds <= 300f);
-        float before = sun.Angle; sun.Step(0f);
-        Check("a paused world holds it still (dt 0)", sun.Angle == before);
-        Check("the corona and the flares turn with the body (one root)", sun.Corona.transform.parent == sun.Root && sun.Flare.transform.parent == sun.Root && sun.Disc.transform.parent == sun.Root);
+        float per = Mathf.PI / SpaceSunTuning.HalfTurnSeconds(sun.Palette) * Dt;
+        Check("the surface turns smoothly: every frame the same small step (the wrap at the shader's surface repeat never shows)",
+              maxD - minD < 1e-4f && Mathf.Abs(minD - per) < 1e-4f, minD.ToString("F5") + " .. " + maxD.ToString("F5"));
+        Check("... always one way (east to west), half a turn of longitude per " + SpaceSunTuning.HalfTurnSeconds(sun.Palette) + " s (10 s: " +
+              total.ToString("F3") + " rad)", minD > 0f && Mathf.Abs(total - Mathf.PI * 10f / SpaceSunTuning.HalfTurnSeconds(sun.Palette)) < .01f);
+        Check("... the pace of the intro moon's turn (30 - 50 s per half turn), the two suns a little apart (never in lockstep)",
+              SpaceSunTuning.HalfTurnSecondsWarm >= 30f && SpaceSunTuning.HalfTurnSecondsWarm <= 50f &&
+              SpaceSunTuning.HalfTurnSecondsViolet >= 30f && SpaceSunTuning.HalfTurnSecondsViolet <= 50f &&
+              Mathf.Abs(SpaceSunTuning.HalfTurnSecondsWarm - SpaceSunTuning.HalfTurnSecondsViolet) >= 3f);
+        float before = sun.Turn; sun.Step(0f);
+        Check("a paused world holds it still (dt 0)", sun.Turn == before);
+        Axis(sun);
+        Check("the corona and the flares ride the same root as the disc", sun.Corona.transform.parent == sun.Root && sun.Flare.transform.parent == sun.Root && sun.Disc.transform.parent == sun.Root);
         Check("it is a pure backdrop piece: no collider anywhere in it", sun.Root.GetComponentsInChildren<Collider2D>(true).Length == 0 && sun.Root.GetComponentsInChildren<Collider>(true).Length == 0);
         Check("low contrast: the disc and the layers draw under their alpha caps", sun.Disc.color.a <= SpaceSunTuning.DiscAlpha + 1e-3f && sun.Flare.color.a <= SpaceSunTuning.FlareAlpha + 1e-3f && sun.Corona.color.a <= SpaceSunTuning.CoronaAlpha + 1e-3f);
+    }
+
+    // The sun turns on its axis like the intro moon: its disc draws through the BackdropPlanet sphere shader at the layer's
+    // turn, lit by itself (ambient 1: no terminator, no night side), and nothing in it is rotated as a sprite.
+    static void Axis(SpaceSunLayer sun)
+    {
+        string p = sun.Palette + ": ";
+        var mat = sun.Disc.sharedMaterial;
+        Check(p + "the disc turns on its axis like a planet (the BackdropPlanet sphere shader)",
+              sun.Turning && mat != null && mat == sun.SphereMaterial && mat.shader.name == "Pause/BackdropPlanet");
+        Check(p + "... lit by itself: full ambient, so no terminator and no night side (its drawn brightness everywhere)",
+              mat != null && mat.GetFloat("_Ambient") == 1f && mat.GetFloat("_Dim") == 1f && mat.GetFloat("_Haze") == 0f && mat.GetFloat("_Desat") == 0f);
+        var block = new MaterialPropertyBlock();
+        sun.Disc.GetPropertyBlock(block);
+        Check(p + "... at the layer's turn, on the drawn body (the disc file's uv)",
+              Mathf.Abs(block.GetFloat("_Spin") - sun.Turn) < 1e-4f && block.GetVector("_Disc") == SpaceSunTuning.DiscUv(sun.Palette) &&
+              block.GetTexture("_MainTex") == sun.Disc.sprite.texture, block.GetFloat("_Spin").ToString("F4") + " vs " + sun.Turn.ToString("F4"));
+        Check(p + "... at its own pace (pi / " + SpaceSunTuning.HalfTurnSeconds(sun.Palette) + " rad per second)",
+              Mathf.Abs(sun.TurnRate - Mathf.PI / SpaceSunTuning.HalfTurnSeconds(sun.Palette)) < 1e-6f);
+        bool still = sun.Root.localRotation == Quaternion.identity && sun.Disc.transform.localRotation == Quaternion.identity &&
+                     sun.Corona.transform.localRotation == Quaternion.identity && sun.Flare.transform.localRotation == Quaternion.identity;
+        Check(p + "nothing is rotated as a sprite: the outline, limb, corona and flares hold still while the surface turns", still);
+        var crop = SpaceSunTuning.DiscCrop(sun.Palette); var body = SpaceSunTuning.Body(sun.Palette);
+        Check(p + "the turning body lies inside the disc file and within the cell's disc share",
+              body.x - body.z >= 0f && body.y - body.z >= 0f && body.x + body.z <= crop.w && body.y + body.z <= crop.h &&
+              body.z <= SpaceSunTuning.Cell * SpaceSunTuning.DiscRadiusShare + 8f && body.z >= SpaceSunTuning.Cell * .3f);
     }
 
     static void Flipbook(BackdropSet set)

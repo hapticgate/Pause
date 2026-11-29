@@ -63,7 +63,11 @@ public static class WorldEntry
         // Space's, and the fallback of a planet whose planetfall can't play.
         // The gateway wears the colour of the world the ship arrives in.
         var theme = WorldManager.Worlds[Mathf.Clamp(world, 0, WorldManager.Worlds.Length - 1)];
-        return PortalArrival.Spawn(mover.transform, theme.portalColor) != null ? Kind.Portal : Kind.None;
+        var arrival = PortalArrival.Spawn(mover.transform, theme.portalColor);
+        if (arrival == null) return Kind.None;
+        // The cold open's hand-off: the gateway stands where the cold open's stood, the ship already through it.
+        ColdOpenHandOff.TakeArrival(arrival, CameraFit.Main != null ? CameraFit.Main : Camera.main);
+        return Kind.Portal;
     }
 
     // Ends whatever entry is playing, at once (a dev jump, a scene teardown).

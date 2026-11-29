@@ -142,19 +142,23 @@ public static class LeaderboardTest
               AchievementCatalog.All.All(d => AchievementIds.AndroidId(d) != "CgkI3eXNjrQcEAIQAA"));
         var score = LeaderboardBoards.Get(LeaderboardBoards.TopScore);
         Check("Top Score is the first (primary) board", LeaderboardBoards.All.Length > 0 && LeaderboardBoards.All[0] == score);
-        Check("Top Score uses me.hapticgate.pause.top_score on iOS",
-              score != null && score.iosId == AchievementIds.IosPrefix + "top_score");
+        Check("Top Score uses the Season 2 Game Center id on iOS (the existing me.hapticgate.pause.top_score: iOS first ships with 1.2.0)",
+              score != null && score.iosId == SeasonConfig.GameCenterBoardIds.TopScore && score.iosId == SeasonConfig.Season1BoardIds.GameCenterTopScore
+              && score.iosId == "me.hapticgate.pause.top_score");
 
         // Star Dust and Worlds are retired as native boards: not in the table, so never enabled, queued or submitted.
         var dust = LeaderboardBoards.Get(LeaderboardBoards.RunStarDust);
         var world = LeaderboardBoards.Get(LeaderboardBoards.FurthestWorld);
         Check("native table: exactly Top Score and Power-Ups",
               LeaderboardBoards.All.Length == 2 && LeaderboardBoards.All[0].id == LeaderboardBoards.TopScore && LeaderboardBoards.All[1].id == LeaderboardBoards.BoostedRuns);
-        Check("Android ids: Top Score and Power-Ups", score.androidId == "CgkIopqxqbAPEAIQRA" && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId == "CgkIopqxqbAPEAIQQg");
+        Check("Android ids: Top Score and Power-Ups are the NEW Season 2 ids (SeasonConfig), not Season 1's",
+              score.androidId == SeasonConfig.PlayGamesBoardIds.TopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId == SeasonConfig.PlayGamesBoardIds.BoostedRuns
+              && score.androidId == "CgkIopqxqbAPEAIQRQ" && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId == "CgkIopqxqbAPEAIQRg"
+              && score.androidId != SeasonConfig.Season1BoardIds.PlayTopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId != SeasonConfig.Season1BoardIds.PlayBoostedRuns);
         var boosted = LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns);
-        Check("iOS: Top Score and Power-Ups both have a Game Center id; Power-Ups id is me.hapticgate.pause.boosted_runs and is usable on iOS",
-              score.EnabledOn(true) && boosted.EnabledOn(true) && boosted.iosId == "me.hapticgate.pause.boosted_runs"
-              && boosted.PlatformId(true) == "me.hapticgate.pause.boosted_runs");
+        Check("iOS: Top Score and Power-Ups both have a Game Center id; Power-Ups is the Season 2 id (the existing never-released board) and is usable on iOS",
+              score.EnabledOn(true) && boosted.EnabledOn(true) && boosted.iosId == SeasonConfig.GameCenterBoardIds.BoostedRuns
+              && boosted.PlatformId(true) == SeasonConfig.GameCenterBoardIds.BoostedRuns && boosted.iosId == "me.hapticgate.pause.boosted_runs");
         Check("Star Dust / Worlds are column descriptors only: no store ids, never enabled, not in All",
               dust != null && world != null && !dust.EnabledOn(false) && !dust.EnabledOn(true) && !world.EnabledOn(false) && !world.EnabledOn(true)
               && !LeaderboardBoards.All.Contains(dust) && !LeaderboardBoards.All.Contains(world) && dust.androidId == "" && world.androidId == "");
@@ -436,17 +440,11 @@ public static class LeaderboardTest
         Check("tutorial: run not submitted", service.SubmitRun(run) == 0);
         startMenu.youAreInTutorial = false;
 
-        Check("the tutorial scene and its replay are tutorial runs",
-              score.IsTutorialRun(score.TutorialScene, false) && score.IsTutorialRun("gameS1", true));
+        Check("a flagged practice run is a tutorial run", score.IsTutorialRun("gameS1", true));
         Check("a game run is not a tutorial run", !score.IsTutorialRun("gameS1", false));
 
-        // A skipped tutorial (it sets HasDoneTut) and one never flagged at all
-        // (a lost flag, a cloud-restored or mid-way install) both still rank.
-        PlayerPrefs.DeleteKey("HasDoneTut");
-        TutorialSkip.FinishBySkipping();
-        Check("skipped tutorial: not blocked", !LeaderboardService.SubmissionBlocked());
-        Check("skipped tutorial: run submitted", service.SubmitRun(run) == LeaderboardBoards.Enabled().Count);
-        PlayerPrefs.DeleteKey(LeaderboardService.PendingKey);
+        // A run whose tutorial flag is missing (a lost flag, a cloud-restored
+        // or mid-way install) still ranks.
         PlayerPrefs.DeleteKey("HasDoneTut");
         Check("tutorial flag missing in a real run: not blocked", !LeaderboardService.SubmissionBlocked());
         PlayerPrefs.SetString("HasDoneTut", "false");

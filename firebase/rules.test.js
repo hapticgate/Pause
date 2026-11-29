@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const {
-  doc, setDoc, getDoc, getDocs, deleteDoc, collection, query, orderBy, limit, serverTimestamp, Timestamp,
+  doc, setDoc, getDoc, getDocs, deleteDoc, collection, query, where, orderBy, limit, serverTimestamp, Timestamp,
 } = require('firebase/firestore');
 
 const vectors = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-vectors.json'), 'utf8')).cases;
@@ -44,6 +44,48 @@ for (const v of vectors) {
     if (v.expect === 'allow') await assertSucceeds(write); else await assertFails(write);
   });
 }
+
+// Seasons share main / power (SeasonConfig.SharedMain / SharedPower): one row per player, tagged with `season`.
+// The vectors above cover the overwrite rule; these check what the vectors cannot hold.
+test('seasons: a Season 1 row is replaced by the first Season 2 write, then an old client cannot write over it', async () => {
+  const v = vectors[0].doc;
+  await seed('main', OWNER, { ...v, score: 50000, dust: 9000, worlds: 12 }, 100);
+  const db = asUser(OWNER, 'playgames.google.com');
+  await assertSucceeds(setDoc(doc(db, 'main', OWNER), { ...v, score: 10, dust: 1, worlds: 1, season: 2, updatedAt: serverTimestamp() }));
+  const row = (await getDoc(doc(env.unauthenticatedContext().firestore(), 'main', OWNER))).data();
+  if (row.score !== 10 || row.season !== 2) throw new Error(`row is ${JSON.stringify(row)}`);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'main', OWNER), { ...row, updatedAt: Timestamp.fromMillis(Date.now() - 100000) });
+  });
+  // An old 1.1.x client: no season field, every best higher.
+  await assertFails(setDoc(doc(db, 'main', OWNER), { ...v, score: 99999, dust: 99999, worlds: 99, updatedAt: serverTimestamp() }));
+});
+
+test('seasons: a non-integer season is refused', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await assertFails(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, season: '2', updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, season: 2.5, updatedAt: serverTimestamp() }));
+});
+
+test('seasons: the S2 filter is a public list query on season (limit 25 or less)', async () => {
+  await seed('main', 'a', { ...vectors[0].doc, season: 2 }, 100);
+  await seed('main', 'b', { ...vectors[0].doc, score: 50 }, 100);
+  const anon = env.unauthenticatedContext().firestore();
+  for (const field of ['score', 'dust', 'worlds']) {
+    const q = field === 'score'
+      ? query(collection(anon, 'main'), where('season', '==', 2), orderBy('score', 'desc'), limit(10))
+      : query(collection(anon, 'main'), where('season', '==', 2), orderBy(field, 'desc'), orderBy('score', 'desc'), limit(10));
+    const snap = await assertSucceeds(getDocs(q));
+    if (snap.size !== 1 || snap.docs[0].id !== 'a') throw new Error(`${field}: the S2 filter listed ${snap.size} rows`);
+  }
+  await assertFails(getDocs(query(collection(anon, 'main'), where('season', '==', 2), orderBy('score', 'desc'), limit(26))));
+});
+
+test('seasons: the old s2_ collections are closed', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await assertFails(setDoc(doc(db, 's2_main', OWNER), { ...vectors[0].doc, season: 2, updatedAt: serverTimestamp() }));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 's2_main', OWNER)));
+});
 
 test('a string or fractional score is refused', async () => {
   const db = asUser(OWNER, 'playgames.google.com');

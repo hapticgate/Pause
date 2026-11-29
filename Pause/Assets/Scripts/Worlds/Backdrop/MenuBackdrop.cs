@@ -128,7 +128,36 @@ public static class MenuBackdropSelection
     {
         bool fromMenu = lastScene != null && IsMenuScene(lastScene);
         lastScene = scene;
+        // The cold start's home screen (the intro is about to play over it) is not rolled: it shows the world the
+        // game would load into.
+        if (scene == IntroLaunch.HomeScene && IntroLaunch.Holding && ColdStart(rng).Valid) return Current;
         if (!fromMenu || !Current.Valid) Roll(rng);
+        return Current;
+    }
+
+    // The world index the next run would begin on (WorldManager.RunStartWorld: the START WORLD pick, else the
+    // furthest planet reached; the developer's pick in developer mode). Space while the cold open is due: it is
+    // flown in Space, whatever the save says.
+    public static System.Func<bool> ColdOpenDue = () => ColdOpen.Due;
+    public static int RunWorld()
+    {
+        if (ColdOpenDue != null && ColdOpenDue()) return 0;
+        return Mathf.Clamp(WorldManager.RunStartWorld(true), 0, WorldManager.Worlds.Length - 1);
+    }
+
+    // The cold start's backdrop: a variant of the world the game would load into, so the intro's sign lights up
+    // over the place the pilot is about to fly. Invalid (and Current untouched) when that world has no art installed.
+    public static Pick ColdStart(System.Random rng = null)
+    {
+        rng = rng ?? new System.Random();
+        int world = RunWorld();
+        string name = WorldManager.Worlds[world].displayName;
+        var list = new List<Pick>();
+        Candidates(world, list);
+        list.RemoveAll(p => p.world != name);
+        if (list.Count == 0) return new Pick();
+        Current = WithTurn(list[rng.Next(list.Count)], rng);
+        Rolls++;
         return Current;
     }
 
@@ -266,7 +295,7 @@ public class MenuBackdrop : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Instance = null; RateScale = 1f; }
         if (DockSet != null) DockSet.Destroy();
         DockSet = null;
         if (Set != null) Set.Destroy();
@@ -280,8 +309,15 @@ public class MenuBackdrop : MonoBehaviour
         if (Set == null) return;
         FollowCamera();
         // only what is on screen moves (the hidden menu pick is parked)
-        ShownSet.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity);
+        ShownSet.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity * RateScale);
     }
+
+    // The cold open (ColdOpen) flies over the home screen's Space: the sky runs with the finger and stops with the
+    // freeze. 1 everywhere else (reset when the backdrop goes).
+    public static float RateScale = 1f;
+
+    // The camera's view just changed (the cold open zooming out to the run's): cover it now, not a frame later.
+    public void Refit() { cam = null; FollowCamera(); if (ShownSet != null) ShownSet.Tick(0f, Velocity); }
 
     void FollowCamera()
     {

@@ -10,7 +10,10 @@ using UnityEngine.UI;
 // the logo itself, the menu held until the hand-off, and the end state: the
 // logo exactly at its authored / laid-out pose, the buttons in place and
 // clickable, the rolled backdrop back, nothing of the intro left. Also the
-// boot scene and the build's scene order, the cues and the haptics.
+// boot scene and the build's scene order, the gate (the HapticGate gate's own
+// art), the sound on the N3 timeline (the user's HapticGate clip exactly once,
+// the neon buzz and ticks, the home music held through the gate and started
+// once at the surge, taps included) and the haptics.
 // Replaces the old splash suites (SplashLayoutTest, SplashViolentGateTest).
 public static class HomeIntroTest
 {
@@ -32,11 +35,13 @@ public static class HomeIntroTest
         using var sandbox = new TestHarness.Sandbox();
         bool simWas = GateAudio.Simulate;
         var muteWas = GateAudio.MutedSource;
+        var clockWas = GateAudio.Clock;
         var loadWas = BootScene.LoadScene;
         try
         {
             GateAudio.Simulate = true;
             GateAudio.MutedSource = () => false;
+            GateAudio.Clock = () => clockIntro != null ? clockIntro.Sim.real : 0.0;
             PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);
             PlayerPrefs.SetString("HasDoneTut", "true");
             BuildAndBoot();
@@ -45,12 +50,16 @@ public static class HomeIntroTest
             foreach (string device in new[] { "and-1080x1920", "and-1080x2340-waterfall", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
                 FullRun(device, "Ember", false);
             FastForwardOnTheScene();
+            LoadsIntoTheRunWorld();
             Allocations();
             Sources();
         }
         finally
         {
-            GateAudio.Simulate = simWas; GateAudio.MutedSource = muteWas; GateAudio.Reset();
+            GateAudio.Simulate = simWas; GateAudio.MutedSource = muteWas; GateAudio.Clock = clockWas; GateAudio.Reset();
+            IntroAudio.Reset();
+            MenuMusic.Reset();
+            clockIntro = null;
             BootScene.LoadScene = loadWas;
             Haptics.ResetHooks();
             IntroLaunch.Reset();
@@ -136,6 +145,24 @@ public static class HomeIntroTest
 
     static void RunTo(HomeIntro intro, float open) { ScreenFitScreens.IntroRunTo(intro, IntroSim.OpenAt + open); }
 
+    // GateAudio's clock is the intro's own (so "in step" is measured on the intro's timeline).
+    static HomeIntro clockIntro;
+
+    // A cold start's music: the boot scene armed the intro, the home scene's MainMenuMusic arrives (MenuMusic adopts
+    // it and holds it). Plays are counted instead of reaching an audio device.
+    static int musicPlays;
+    static AudioSource HoldMusic()
+    {
+        IntroLaunch.Reset();
+        IntroLaunch.Arm();
+        MenuMusic.Reset();
+        MenuMusic.Persist = go => { };
+        musicPlays = 0;
+        MenuMusic.Play = src => musicPlays++;
+        MenuMusic.Handle("startS4", UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects());
+        return MenuMusic.Keeper;
+    }
+
     // ---- one whole intro on one device ---------------------------------------------------
 
     static void FullRun(string device, string world, bool detailed)
@@ -153,13 +180,19 @@ public static class HomeIntroTest
         Haptics.SupportedSource = () => true;
         DeathHaptics.Enabled = true;
         GateAudio.Reset();
+        IntroAudio.Reset();
+        AudioSource music = detailed ? HoldMusic() : null;
+        if (detailed)
+            Check(tag + "cold start: the home music is adopted and held, not playing under the gate",
+                  music != null && MenuMusic.IntroHeld && musicPlays == 0 && IntroLaunch.Holding);
         using (var rig = new ScreenFitRig(FitDevice.Find(device), 2.85f))
         try
         {
             UiScaleFloor.AttachScene();
             rig.Sync();
             var intro = ScreenFitScreens.IntroStage(rig, world);
-            TestHarness.Send(intro, "Start");   // the first frame's cue (Build is idempotent)
+            clockIntro = intro;
+            TestHarness.Send(intro, "Start");   // the first frame (Build is idempotent)
             var logo = GameObject.Find("menuTitle").GetComponent<SpriteRenderer>();
             var canvas = GameObject.Find("MainMenuCanvas");
             var mb = intro.backdrop;
@@ -179,6 +212,16 @@ public static class HomeIntroTest
             Check(tag + "the gate's halves meet at the centre, level with each other, inside the view",
                   Near(gl.max.x, view.center.x, 1e-3f) && Near(gr.min.x, view.center.x, 1e-3f) && Near(gl.center.y, gr.center.y, 1e-4f) &&
                   gl.min.x >= view.xMin - 1e-3f && gr.max.x <= view.xMax + 1e-3f && Near(gl.size.x + gr.size.x, intro.Layout.gateWidth, 1e-3f));
+            var frame = Resources.Load<Sprite>(HomeIntro.GateFramePath);
+            Check(tag + "the doors carry the HapticGate gate: the two halves of the gate-opening animation's closed frame",
+                  frame != null && intro.DoorArt(0).sprite.texture == frame.texture && intro.DoorArt(1).sprite.texture == frame.texture &&
+                  intro.DoorArt(0).sprite.rect.xMax == intro.DoorArt(1).sprite.rect.xMin && intro.DoorArt(0).sprite.rect.width * 2f == frame.rect.width &&
+                  intro.DoorArt(0).sprite.rect.height == frame.rect.height);
+            Check(tag + "the gate frame sits where the mock's gate image does (320 x 320 mock px, centred 380 px down)",
+                  Near((view.yMax - gl.center.y) / view.height, 380f / 844f, .002f) && Near(gl.size.y, 320f * intro.Layout.unit, 1e-3f));
+            if (detailed)
+                Check(tag + "1.0 s, the gate shut: the HapticGate clip is playing (it began at 0.49 s), the home music is not",
+                      GateAudio.OpenStarts == 1 && GateAudio.OpenActive && musicPlays == 0 && MenuMusic.IntroHeld && Count(heard, HomeIntro.GateCue) == 1);
             Rect seam = intro.SeamRect(0);
             Check(tag + "the red seam stands on the join, beating; the second seam is not there yet",
                   intro.Seam(0).enabled && Near(seam.center.x, view.center.x, 1e-3f) && Near(seam.height, intro.Layout.seamSize.y, 1e-3f) &&
@@ -188,20 +231,14 @@ public static class HomeIntroTest
             Check(tag + "the HapticGate wordmark is up, under the gate, inside the safe area",
                   intro.Wordmark.enabled && intro.Wordmark.color.a == 1f && w.max.y < gl.min.y && w.min.x >= safe.xMin && w.max.x <= safe.xMax && w.min.y >= safe.yMin);
             Check(tag + "the prompt is hidden", intro.Prompt.canvasRenderer.GetAlpha() == 0f && intro.Prompt.text == "TAP TO START" && !intro.Prompt.raycastTarget);
+            Check(tag + "the backdrop behind the gate is the home screen's own " + world + ": shown, no second set over it, no mask",
+                  intro.World == world && mb.Set.Root.gameObject.activeSelf && mb.Pick.world == world &&
+                  GameObject.Find("IntroSpace") == null && Object.FindFirstObjectByType<SpriteMask>() == null);
+            Check(tag + "the moon belongs to Space: " + (spaceRolled ? "it is here" : "there is none on " + world),
+                  intro.MoonShown == spaceRolled && intro.Moon.enabled == spaceRolled);
             if (spaceRolled)
-                Check(tag + "Space was rolled: the menu's own backdrop is the one behind the gate (no second set)",
-                      intro.SharesSpace && intro.Cover == null && mb.Set.Root.gameObject.activeSelf && mb.Pick.world == "Space");
-            else
-            {
-                bool lifted = intro.Cover != null;
-                if (lifted)
-                    foreach (var sr in intro.Cover.Root.GetComponentsInChildren<SpriteRenderer>(true))
-                        lifted &= sr.sortingOrder > BackdropCatalog.BaseOrder + 60 && sr.sortingOrder < HomeIntro.VeilOrder;
-                Check(tag + "a Space backdrop of the intro's own covers the rolled " + world + ", which waits hidden",
-                      lifted && intro.Cover.Spec.world == "Space" && !mb.Set.Root.gameObject.activeSelf && mb.Pick.world == world);
-            }
-            Check(tag + "the moon is a dark silhouette at the top centre",
-                  Near(intro.Moon.color.a, .5f, .001f) && Near(intro.Moon.bounds.center.x, view.center.x, 1e-3f) && intro.Moon.bounds.center.y > view.center.y + view.height * .2f);
+                Check(tag + "the moon is a dark silhouette at the top centre",
+                      Near(intro.Moon.color.a, .5f, .001f) && Near(intro.Moon.bounds.center.x, view.center.x, 1e-3f) && intro.Moon.bounds.center.y > view.center.y + view.height * .2f);
 
             // ---- the seams become the bars
             RunTo(intro, 1.33f);
@@ -222,6 +259,16 @@ public static class HomeIntroTest
             RunTo(intro, 2.5f);
             Check(tag + "half lit at 2.5 s: bars and P on, E still dark, the unlit copy under them",
                   intro.LitPart(1).enabled && intro.LitPart(1).color.a == 1f && !intro.LitPart(5).enabled && intro.UnlitLogo.enabled && intro.UnlitLogo.color.a == 1f);
+            if (detailed)
+            {
+                RunTo(intro, 2.95f);
+                Check(tag + "open 2.95 s, PAUSE lit letter by letter: the gate clip still carries it, no music yet",
+                      GateAudio.OpenActive && GateAudio.OpenStops == 0 && musicPlays == 0 && MenuMusic.IntroHeld && Count(heard, HomeIntro.NeonTickCue) == 5);
+                RunTo(intro, 3.0f + 1.5f / 60f);
+                Check(tag + "open 3.0 s, the surge: the home music starts (once) and the gate clip fades out under it",
+                      musicPlays == 1 && !MenuMusic.IntroHeld && MenuMusic.IntroReleases == 1 && GateAudio.OpenStops == 1 &&
+                      Near(GateAudio.OpenLastFade, HomeIntro.GateFadeSeconds, 1e-4f) && Count(heard, HomeIntro.MusicCue) == 1);
+            }
             RunTo(intro, 3.6f);
             bool same = !intro.UnlitLogo.enabled;
             for (int i = 0; i <= IntroSim.Letters; i++)
@@ -236,7 +283,17 @@ public static class HomeIntroTest
             Check(tag + "the sign sits at the centre of the screen, inside the view",
                   Near(sign.center.x, view.center.x, 1e-3f) && Near((view.yMax - sign.center.y) / view.height, 390f / 844f, .002f) &&
                   sign.xMin + sign.width * .148f >= safe.xMin && sign.xMin + sign.width * .925f <= safe.xMax);
-            Check(tag + "the moon is lit", intro.Moon.color.a == 1f);
+            if (spaceRolled)
+            {
+                Check(tag + "the moon is lit", intro.Moon.enabled && intro.Moon.color.a == 1f);
+                var moonBlock = new MaterialPropertyBlock();
+                intro.Moon.GetPropertyBlock(moonBlock);
+                Check(tag + "the moon turns on its axis like a planet (sphere shader, surface at the sim's turn), not as a spinning disc",
+                      intro.MoonMaterial != null && intro.MoonMaterial.shader.name == "Pause/BackdropPlanet" &&
+                      intro.Moon.transform.localRotation == Quaternion.identity &&
+                      Near(moonBlock.GetFloat("_Spin"), intro.Sim.MoonTurn, .01f) && moonBlock.GetVector("_Disc") == SpaceDirector.DiscOf(intro.Moon.sprite));
+            }
+            else Check(tag + "still no moon, and no glow, over " + world, !intro.Moon.enabled && !intro.MoonShown);
 
             // ---- TAP TO START
             RunTo(intro, IntroSim.BlinkAt + .05f);
@@ -266,8 +323,8 @@ public static class HomeIntroTest
             bool tinted = false;
             foreach (var row in Rows()) { var b = row.GetComponent<Button>(); if (b != null) tinted |= !b.IsInteractable(); }
             Check(tag + "... and no button is drawn in its Disabled tint while it rolls", !tinted);
-            if (!spaceRolled)
-                Check(tag + "the rolled " + world + " is shown under Space for the wipe", mb.Set.Root.gameObject.activeSelf && intro.Cover != null);
+            Check(tag + "the backdrop does not change at the tap: the same " + world + " stays, nothing wipes over it",
+                  mb.Set.Root.gameObject.activeSelf && intro.World == world && Object.FindFirstObjectByType<SpriteMask>() == null);
 
             for (int i = 0; i < 36; i++) intro.Step(Dt);   // 0.6 s in
             Canvas.ForceUpdateCanvases();
@@ -276,7 +333,7 @@ public static class HomeIntroTest
                       + " sign " + intro.SignRect.center.y + " from " + sign.center.y + " moon a " + intro.Moon.color.a + " x " + intro.Moon.bounds.center.x + " h " + intro.Sim.handOff);
             Check(tag + "mid hand-off: the first row is rolling, the last has not started, the logo is on its way up, the moon is leaving",
                   intro.Row(0).anchoredPosition.y > want.rows[0].y - rollPx + 1f && Near(intro.Row(intro.RowCount - 1).anchoredPosition.y, want.rows[intro.RowCount - 1].y - rollPx, .5f) &&
-                  intro.SignRect.center.y > sign.center.y + 1e-3f && intro.Moon.color.a < 1f && intro.Moon.bounds.center.x > view.center.x && !logo.enabled == false && logo.forceRenderingOff);
+                  intro.SignRect.center.y > sign.center.y + 1e-3f && (!spaceRolled || (intro.Moon.color.a < 1f && intro.Moon.bounds.center.x > view.center.x)) && !logo.enabled == false && logo.forceRenderingOff);
 
             // a re-layout in the middle of the roll must not strand a row
             Object.FindFirstObjectByType<startMenu>().LayoutHome();
@@ -323,10 +380,14 @@ public static class HomeIntroTest
 
             if (detailed)
             {
-                Check("cues: the gate rattles at the start and cracks when the doors open; the neon hooks fire (bars + 5 letters, one surge)",
-                      heard.Count > 0 && heard[0] == HomeIntro.RattleCue && Count(heard, HomeIntro.RattleCue) == 1 && Count(heard, HomeIntro.DoorsCue) == 1 &&
-                      Count(heard, HomeIntro.NeonBuzzCue) == 6 && Count(heard, HomeIntro.NeonSurgeCue) == 1 && heard.Count == 9);
-                Check("GateAudio played the two cues it has clips for and ignored the neon hooks (" + GateAudio.Played + ")", GateAudio.Played == 2);
+                string order = string.Join(",", heard);
+                Check("cues in order: the HapticGate clip, the bars' buzz, a tick per letter, the clip fading, the music (" + order + ")",
+                      order == string.Join(",", new[] { HomeIntro.GateCue, HomeIntro.NeonBuzzCue, HomeIntro.NeonTickCue, HomeIntro.NeonTickCue, HomeIntro.NeonTickCue,
+                                                       HomeIntro.NeonTickCue, HomeIntro.NeonTickCue, HomeIntro.GateFadeCue, HomeIntro.MusicCue }));
+                Check("the HapticGate clip played exactly once, from its start, never moved (its hit fell on the doors), no other gate cue",
+                      GateAudio.OpenStarts == 1 && GateAudio.Played == 1 && GateAudio.OpenSeeks == 0 && GateAudio.OpenLastFrom < Dt * 1.01f);
+                Check("the neon: one buzz for the bars and one per letter, a tick per letter", IntroAudio.Buzzes == 6 && IntroAudio.Ticks == 5);
+                Check("the home music started once in the whole intro, hand-off included", musicPlays == 1 && MenuMusic.IntroReleases == 1 && music != null);
                 int light = 0, medium = 0, firm = 0;
                 foreach (var p in pulses) { if (p == Haptics.Pulse.Light) light++; else if (p == Haptics.Pulse.Medium) medium++; else firm++; }
                 Check("haptics: a light pulse per heartbeat (2) and per letter (5), a firm thud for the doors, one medium pulse on the surge",
@@ -345,27 +406,145 @@ public static class HomeIntroTest
 
     // ---- taps on the built intro ---------------------------------------------------------
 
+    // The sign lights up over the world the game would load into (not a random one, not always Space), with the moon
+    // on Space only, and the hand-off leaves that backdrop alone: the roll-up only brings the buttons.
+    static void LoadsIntoTheRunWorld()
+    {
+        var dueWas = MenuBackdropSelection.ColdOpenDue;
+        int last = WorldManager.Worlds.Length - 1;
+        try
+        {
+            MenuBackdropSelection.ColdOpenDue = () => false;
+            DeveloperUnlocks.SetEnabled(false);
+            WorldManager.ClearReplayWorld();
+            var rng = new System.Random(7);
+            for (int w = 0; w <= last; w++)
+            {
+                string name = WorldManager.Worlds[w].displayName;
+                PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, w);
+                PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+                MenuBackdropSelection.ResetForTests();
+                IntroLaunch.Reset();
+                IntroLaunch.Arm();
+                var pick = MenuBackdropSelection.Enter("startS4", rng);
+                Check("furthest world " + name + ": the cold start's home backdrop is " + name + " (got " + pick + "), the world a run begins on",
+                      MenuBackdropSelection.RunWorld() == w && WorldManager.RunStartWorld(true) == w && pick.Valid && pick.world == name && MenuBackdropSelection.Rolls == 1);
+                IntroLaunch.Finish();
+            }
+
+            // the START WORLD pick wins over the furthest planet, as it does for the run
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, last);
+            PlayerPrefs.SetInt(PlayerStartWorld.Key, 1);
+            MenuBackdropSelection.ResetForTests();
+            IntroLaunch.Reset(); IntroLaunch.Arm();
+            Check("START WORLD set to " + WorldManager.Worlds[1].displayName + " with every world reached: the backdrop is that world, the one the pilot will fly",
+                  PlayerStartWorld.Chosen() == 1 && MenuBackdropSelection.Enter("startS4", rng).world == WorldManager.Worlds[1].displayName);
+            PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+
+            // the cold open is flown in Space, whatever the save says
+            MenuBackdropSelection.ColdOpenDue = () => true;
+            MenuBackdropSelection.ResetForTests();
+            IntroLaunch.Reset(); IntroLaunch.Arm();
+            Check("the cold open is due: Space, even with every world reached", MenuBackdropSelection.RunWorld() == 0 && MenuBackdropSelection.Enter("startS4", rng).world == "Space");
+            MenuBackdropSelection.ColdOpenDue = () => false;
+
+            // only the cold start: any later home visit rolls as before (never the same backdrop twice in a row)
+            IntroLaunch.Finish();
+            MenuBackdropSelection.Leave("gameS1");
+            var before = MenuBackdropSelection.Current;
+            var rolled = MenuBackdropSelection.Enter("startS4", rng);
+            Check("coming home from a run still rolls a new backdrop", rolled.Valid && !rolled.Same(before) && MenuBackdropSelection.Rolls == 2);
+
+            // on the scene, every world: the dark lifts off that world at the surge, the moon only over Space, and the
+            // hand-off leaves the backdrop alone while the buttons roll up
+            for (int w = 0; w <= last; w++)
+            {
+                string name = WorldManager.Worlds[w].displayName;
+                EditorSceneLoader.Open("startS4");
+                using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
+                {
+                    UiScaleFloor.AttachScene();
+                    rig.Sync();
+                    var intro = ScreenFitScreens.IntroStage(rig, name);
+                    clockIntro = intro;
+                    var mb = intro.backdrop;
+                    ScreenFitScreens.IntroRunTo(intro, 1.0f);
+                    bool dark = Near(intro.Sim.VeilAlpha, IntroSim.VeilDark, 1e-3f);
+                    RunTo(intro, IntroSim.SurgeAt + IntroSim.VeilSeconds + .05f);
+                    Check(name + ": dark behind the gate, then at the surge the dark lifts off " + name + " itself (the real backdrop, shown, pushed back to rest)",
+                          dark && intro.Sim.VeilAlpha == 0f && intro.World == name && mb.Set != null && mb.Pick.world == name && mb.Set.Root.gameObject.activeSelf &&
+                          Near(mb.transform.localScale.x, 1f, 1e-3f));
+                    Check(name + ": " + (w == 0 ? "the moon is lit over Space" : "no moon and no glow"),
+                          intro.MoonShown == (w == 0) && intro.Moon.enabled == (w == 0) && (w != 0 || intro.Moon.color.a == 1f));
+                    RunTo(intro, IntroSim.BlinkAt + .05f);
+                    var rowsWant = Rows();
+                    var home = new Vector2[rowsWant.Count];
+                    for (int i = 0; i < home.Length; i++) home[i] = rowsWant[i].anchoredPosition;
+                    intro.Tap();
+                    for (int i = 0; i < 24; i++) intro.Step(Dt);
+                    Canvas.ForceUpdateCanvases();
+                    intro.ApplyRows();
+                    bool below = intro.RowCount == home.Length && intro.RowCount > 0;
+                    for (int i = 0; below && i < intro.RowCount; i++) below &= intro.Row(i).anchoredPosition.y < home[i].y - 1f;
+                    Check(name + ": the roll-up is only the buttons coming up from below; the backdrop is the same " + name + ", nothing wipes",
+                          below && intro.World == name && mb.Set.Root.gameObject.activeSelf && Object.FindFirstObjectByType<SpriteMask>() == null && GameObject.Find("IntroSpace") == null);
+                    for (int i = 0; i < 600 && !intro.Ended; i++) intro.Step(Dt);
+                    var rowsNow = Rows();
+                    bool placed = rowsNow.Count == home.Length;
+                    for (int i = 0; placed && i < rowsNow.Count; i++) placed &= Close(rowsNow[i].anchoredPosition, home[i], .01f);
+                    Check(name + ": the buttons end in place over " + name + ", the backdrop unscaled",
+                          placed && mb.Pick.world == name && mb.Set.Root.gameObject.activeSelf && mb.transform.localScale == Vector3.one);
+                }
+            }
+        }
+        finally
+        {
+            MenuBackdropSelection.ColdOpenDue = dueWas;
+            PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, last);
+            MenuBackdropSelection.ResetForTests();
+            IntroLaunch.Reset();
+            clockIntro = null;
+        }
+    }
+
     static void FastForwardOnTheScene()
     {
         EditorSceneLoader.Open("startS4");
+        GateAudio.Reset();
+        IntroAudio.Reset();
+        var music = HoldMusic();
         using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
         {
             UiScaleFloor.AttachScene();
             rig.Sync();
             var intro = ScreenFitScreens.IntroStage(rig, "Verdant");
+            clockIntro = intro;
             var logo = GameObject.Find("menuTitle").GetComponent<SpriteRenderer>();
             for (int i = 0; i < 6; i++) intro.Step(Dt);   // 0.1 s
-            Check("a tap in the first 0.15 s does nothing", !intro.Tap() && intro.Sim.Speed == 1f);
+            Check("a tap in the first 0.15 s does nothing", !intro.Tap() && intro.Sim.Speed == 1f && intro.Sim.stage == IntroSim.Stage.Closed);
             for (int i = 0; i < 6; i++) intro.Step(Dt);
-            Check("taps speed the intro up (2.5x, 4x, capped) and never open the menu",
-                  intro.Tap() && intro.Sim.Speed == 2.5f && intro.Tap() && intro.Tap() && intro.Tap() && intro.Sim.Speed == 4f &&
-                  intro.Sim.stage == IntroSim.Stage.Closed && intro.MenuGroup.alpha == 0f && intro.Door(0).enabled);
+            Check("a tap on the shut gate opens it at once (N3): the doors start to part, the menu stays held",
+                  intro.Tap() && intro.Sim.stage == IntroSim.Stage.Open && intro.Sim.Speed == 1f && intro.MenuGroup.alpha == 0f && intro.Door(0).enabled);
+            Check("... the HapticGate clip starts there, on its latch hit, once; no music",
+                  GateAudio.OpenStarts == 1 && GateAudio.OpenLastFrom == IntroSim.GateHit && GateAudio.OpenSeeks == 0 && musicPlays == 0 && music != null);
+            intro.Step(Dt);
+            Check("taps after that speed it up (2.5x, 4x, capped) and never open the menu",
+                  intro.Tap() && intro.Sim.Speed == 2.5f && intro.Tap() && intro.Tap() && intro.Sim.Speed == 4f && intro.MenuGroup.alpha == 0f);
             Check("Android Back is a tap too, and is consumed (no 'press back again to quit')", intro.OnBackPressed() && intro.Sim.Speed == 4f);
             float real = 0f;
-            bool everLit = false;
-            while (intro.Sim.stage != IntroSim.Stage.Ready && real < 10f) { intro.Step(Dt); real += Dt; everLit |= intro.LitPart(3).enabled && !intro.LitPart(5).enabled; }
+            bool everLit = false, musicEarly = false;
+            while (intro.Sim.stage != IntroSim.Stage.Ready && real < 10f)
+            {
+                intro.Step(Dt); real += Dt;
+                everLit |= intro.LitPart(3).enabled && !intro.LitPart(5).enabled;
+                musicEarly |= musicPlays > 0 && !intro.Sim.SurgeFired;
+            }
             Check("fast-forwarded it reaches TAP TO START in " + real.ToString("F2") + " s, having lit the letters one by one",
-                  intro.Sim.stage == IntroSim.Stage.Ready && real < 1.6f && real > 1.0f && everLit && intro.MenuGroup.alpha == 0f && logo.forceRenderingOff);
+                  intro.Sim.stage == IntroSim.Stage.Ready && real < 1.2f && real > .7f && everLit && intro.MenuGroup.alpha == 0f && logo.forceRenderingOff);
+            Check("skipped ahead, the sound stays in step: one clip (never restarted), faded at the surge; the music started once, at the surge",
+                  GateAudio.OpenStarts == 1 && GateAudio.OpenStops == 1 && GateAudio.Played == 1 && musicPlays == 1 && !musicEarly &&
+                  MenuMusic.IntroReleases == 1 && IntroAudio.Buzzes == 6 && IntroAudio.Ticks == 5);
             Check("Back on TAP TO START starts the hand-off like a tap", intro.OnBackPressed() && intro.Sim.stage == IntroSim.Stage.HandOff);
             Check("taps during the hand-off are ignored", !intro.Tap());
 
@@ -376,7 +555,34 @@ public static class HomeIntroTest
             var group = canvas.GetComponent<CanvasGroup>();
             Check("destroyed mid hand-off: the logo shows, the menu is usable, the hold is released",
                   !logo.forceRenderingOff && (group == null || (group.blocksRaycasts && group.alpha == 1f)) && !IntroLaunch.Holding && HomeIntro.Instance == null);
+            Check("... and the music is not started a second time", musicPlays == 1 && MenuMusic.IntroReleases == 1);
         }
+        LateTapAndEarlyEnd();
+    }
+
+    // A tap after the clip has begun moves it to the hit (no second clip); an intro that goes away before the
+    // surge still starts the music, once, and leaves no gate sound ringing.
+    static void LateTapAndEarlyEnd()
+    {
+        EditorSceneLoader.Open("startS4");
+        GateAudio.Reset();
+        HoldMusic();
+        using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
+        {
+            UiScaleFloor.AttachScene();
+            rig.Sync();
+            var intro = ScreenFitScreens.IntroStage(rig, "Frost");
+            clockIntro = intro;
+            ScreenFitScreens.IntroRunTo(intro, 1.0f);
+            Check("a tap at 1.0 s opens the gate; the clip already playing jumps to its hit instead of a second one starting",
+                  GateAudio.OpenStarts == 1 && intro.Tap() && intro.Sim.stage == IntroSim.Stage.Open && GateAudio.OpenStarts == 1 && GateAudio.OpenSeeks == 1 &&
+                  Near(GateAudio.OpenPosition(), IntroSim.GateHit, .01f));
+            for (int i = 0; i < 30; i++) intro.Step(Dt);
+            Check("no music before the surge", musicPlays == 0 && MenuMusic.IntroHeld);
+            intro.Finish();
+            Check("ended before the surge: the clip is stopped, the music starts once", GateAudio.OpenStops == 1 && musicPlays == 1 && MenuMusic.IntroReleases == 1 && !MenuMusic.IntroHeld);
+        }
+        MenuMusic.Reset();
     }
 
     static void Allocations()
@@ -387,6 +593,7 @@ public static class HomeIntroTest
             UiScaleFloor.AttachScene();
             rig.Sync();
             var intro = ScreenFitScreens.IntroStage(rig, "Frost");
+            clockIntro = intro;
             for (int i = 0; i < 30; i++) intro.Step(Dt);
             long control;
             bool meter = TestHarness.AllocMeterWorks(out control);
@@ -407,20 +614,35 @@ public static class HomeIntroTest
 
     static void Sources()
     {
-        Check("the intro's art is installed: two gate doors, the wordmark, the moon, the neon shader",
-              Resources.Load<Sprite>(HomeIntro.DoorLeftPath) != null && Resources.Load<Sprite>(HomeIntro.DoorRightPath) != null &&
-              Resources.Load<Sprite>(HomeIntro.WordmarkPath) != null && Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + HomeIntro.MoonName) != null &&
-              Resources.Load<Shader>(HomeIntro.ShaderPath) != null);
-        var left = Resources.Load<Sprite>(HomeIntro.DoorLeftPath);
-        var right = Resources.Load<Sprite>(HomeIntro.DoorRightPath);
-        Check("the two doors are the same size (they meet edge to edge)", left != null && right != null && left.rect.size == right.rect.size);
-        foreach (string path in new[] { "Assets/Resources/HapticGate/gate_door_left.png", "Assets/Resources/HapticGate/gate_door_right.png" })
+        Check("the intro's art is installed: the HapticGate gate frame, the wordmark, the moon, the neon shader",
+              Resources.Load<Sprite>(HomeIntro.GateFramePath) != null && Resources.Load<Sprite>(HomeIntro.WordmarkPath) != null &&
+              Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + HomeIntro.MoonName) != null && Resources.Load<Shader>(HomeIntro.ShaderPath) != null);
+        var frame = Resources.Load<Sprite>(HomeIntro.GateFramePath);
+        var frames = GateOpenFrames.Load();
+        Check("the gate is the HapticGate gate: frame 0 (shut) of the approved gate-opening animation, square, whole texture",
+              frame != null && frames != null && frames[0] == frame && frame.rect.width == frame.rect.height && frame.rect.width == frame.texture.width);
+        Check("the first doors (industrial gate halves) are gone",
+              !File.Exists("Assets/Resources/HapticGate/gate_door_left.png") && !File.Exists("Assets/Resources/HapticGate/gate_door_right.png"));
+
+        var clip = GateAudio.OpenClip();
+        Check("the user's HapticGate clip is installed (gate_open.wav, 5.6 s) and its hit is the intro's",
+              clip != null && Mathf.Abs(clip.length - 5.6f) < .1f && IntroSim.GateHit == GateAudio.OpenImpactSeconds &&
+              Mathf.Abs(IntroSim.GateSoundAt - .49f) < 1e-4f && IntroSim.GateSoundAt + clip.length > IntroSim.OpenAt + IntroSim.SurgeAt + HomeIntro.GateFadeSeconds);
+        bool neon = true;
+        foreach (var c in new[] { IntroAudio.BarsBuzz, IntroAudio.LetterBuzz, IntroAudio.Tick })
         {
-            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
-            Check(Path.GetFileName(path) + " imports as a point-filtered sprite without mipmaps, ASTC on phones",
-                  ti != null && ti.textureType == TextureImporterType.Sprite && !ti.mipmapEnabled && ti.filterMode == FilterMode.Point && !ti.isReadable &&
-                  AndroidTextureDiet.IsAstc(ti.GetPlatformTextureSettings("Android").format) && AndroidTextureDiet.IsAstc(ti.GetPlatformTextureSettings("iPhone").format));
+            neon &= c != null && c.channels == 1 && c.frequency == IntroAudio.Rate && c.length <= .5f + 1e-3f;
+            if (c == null) continue;
+            var d = new float[c.samples];
+            c.GetData(d, 0);
+            float peak = 0f;
+            foreach (float v in d) peak = Mathf.Max(peak, Mathf.Abs(v));
+            neon &= peak > .2f && peak <= 1f && Mathf.Abs(d[0]) < .05f && Mathf.Abs(d[d.Length - 1]) < .05f;
         }
+        Check("the neon buzz and tick are short, mono, not silent, unclipped, start and end at rest (no click)", neon);
+        Check("... and quiet under the HapticGate clip", IntroAudio.BuzzGain <= .25f && IntroAudio.TickGain <= .25f && IntroAudio.BuzzGain < GateAudio.OpenGain);
+        string music = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Audio/MenuMusic.cs"));
+        Check("the home music is held only while the cold start's intro holds the home screen", music.Contains("if (IntroLaunch.Holding)") && music.Contains("src.Stop();"));
         string intro = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/Intro/HomeIntro.cs"));
         Check("the intro never writes the real logo's transform, colour, sprite or enabled flag",
               !System.Text.RegularExpressions.Regex.IsMatch(intro, @"realLogo\.(transform\.(position|localPosition|localScale|rotation)|color|sprite|enabled|sortingOrder|sharedMaterial|material)\s*=[^=]"));

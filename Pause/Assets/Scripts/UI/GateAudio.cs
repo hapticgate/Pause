@@ -1,8 +1,9 @@
 using UnityEngine;
 
-// Sounds of the HapticGate splash card. splashScene names the cues
-// (gate_rattle, gate_step, gate_crack, gate_smash); this plays the authored
-// clips Resources/Audio/Gate/<cue>_<n>: a random variant (never the same one
+// Sounds of the HapticGate gate. The home intro (HomeIntro / IntroAudio) plays
+// the user's own HapticGate clip (PlayOpen / AlignOpen / StopOpen). The short
+// cues (gate_rattle, gate_step, gate_crack, gate_smash) are the old splash
+// card's: Resources/Audio/Gate/<cue>_<n>, a random variant (never the same one
 // twice in a row per cue), a small pitch jitter, on a few pooled voices.
 //
 // The voices live on a DontDestroyOnLoad host, so the smash tail keeps ringing
@@ -24,7 +25,9 @@ public static class GateAudio
     public static float StepJitter = .25f;     // step volume x (1 - up to this)
 
     // The user's own gate-opening clip (5.6 s, Audio/Resources/Audio/GateOpen/gate_open.wav,
-    // Vorbis q0.65, stereo; the same file is the brand film's soundtrack). It REPLACES the
+    // Vorbis q0.65, stereo; byte for byte the user's "haptic gate/Neon Latch opening.wav"; the
+    // same file is the brand film's soundtrack). The home intro starts it so the hit below lands
+    // on the doors (IntroSim.GateSoundAt) and fades it at the surge. In the old splash it REPLACED the
     // natural-run rattle and the step shrieks (they would pile into mush under it); the tap
     // cracks and the smash stay. Its first big hit (broadband sweep ends, latch lets go) is
     // 1.11 s into the file, and splashScene starts it OpenClipStart (0.03 s, as in the film)
@@ -46,6 +49,9 @@ public static class GateAudio
     public static int OpenStarts { get; private set; }
     public static int OpenStops { get; private set; }
     public static float OpenLastFade { get; private set; }
+    public static float OpenLastFrom { get; private set; }  // where in the clip the last start began
+    public static int OpenSeeks { get; private set; }       // AlignOpen moved the playhead
+    public const float AlignTolerance = .05f;
     public static int RattleCut { get; private set; }
     public static string LastCue { get; private set; }
     public static AudioClip LastClip { get; private set; }
@@ -53,7 +59,7 @@ public static class GateAudio
     public static float LastPitch { get; private set; }
 
     sealed class CueClips { public AudioClip[] clips; public int last = -1; }
-    struct Voice { public AudioSource src; public double end; public float start; }
+    struct Voice { public AudioSource src; public double end; public float start; public double began; public float from; }
 
     static readonly CueClips[] cues = new CueClips[Cues.Length];
     static readonly Voice[] voices = new Voice[MaxVoices];
@@ -90,16 +96,46 @@ public static class GateAudio
 
     public static bool OpenActive { get { return open.end > Now(); } }
 
-    // The user's gate-opening clip, once per card; muted devices skip it.
-    public static void PlayOpen()
+    // The user's gate-opening clip, once per card; muted devices skip it. `from`: seconds into the clip.
+    public static void PlayOpen() { PlayOpen(0f); }
+    public static void PlayOpen(float from)
     {
         if (!(Application.isPlaying || Simulate)) return;
         if (MutedSource != null && MutedSource()) { Skipped++; return; }
         var clip = OpenClip();
         if (clip == null) { Skipped++; return; }
-        StartVoice(ref open, clip, Now(), OpenGain, 1f);
-        OpenStarts++; Played++;
+        from = Mathf.Clamp(from, 0f, Mathf.Max(0f, clip.length - .05f));
+        double now = Now();
+        StartVoice(ref open, clip, now, OpenGain, 1f, from);
+        open.began = now; open.from = from;
+        OpenStarts++; Played++; OpenLastFrom = from;
         LastCue = "gate_open"; LastClip = clip; LastVolume = OpenGain; LastPitch = 1f;
+    }
+
+    // Where the opening clip's playhead is now (seconds into the clip), or -1 when it is not playing.
+    public static float OpenPosition()
+    {
+        double now = Now();
+        if (open.end <= now) return -1f;
+        if (!Simulate && Application.isPlaying && open.src != null && open.src.isPlaying) return open.src.time;
+        return (float)(now - open.began) + open.from;
+    }
+
+    // Keeps the clip in step with the picture: if it is playing more than AlignTolerance away from
+    // `clipTime`, the playhead jumps there (a tap opened the doors early). No second voice, ever.
+    public static bool AlignOpen(float clipTime)
+    {
+        float at = OpenPosition();
+        if (at < 0f || Mathf.Abs(at - clipTime) <= AlignTolerance) return false;
+        var clip = open.src != null && open.src.clip != null ? open.src.clip : OpenClip();
+        if (clip == null) return false;
+        clipTime = Mathf.Clamp(clipTime, 0f, Mathf.Max(0f, clip.length - .05f));
+        double now = Now();
+        if (!Simulate && Application.isPlaying && open.src != null) open.src.time = clipTime;
+        open.began = now; open.from = clipTime;
+        open.end = now + (clip.length - clipTime);
+        OpenSeeks++;
+        return true;
     }
 
     // Fade the opening clip out over `fade` seconds (a smash: 0.1 s) and stop it.
@@ -173,16 +209,19 @@ public static class GateAudio
         LastCue = cue; LastClip = clip; LastVolume = vol; LastPitch = pitch;
     }
 
-    static void StartVoice(ref Voice voice, AudioClip clip, double now, float vol, float pitch)
+    static void StartVoice(ref Voice voice, AudioClip clip, double now, float vol, float pitch, float from = 0f)
     {
-        voice.end = now + clip.length / Mathf.Max(.01f, pitch);
+        voice.end = now + (clip.length - from) / Mathf.Max(.01f, pitch);
         if (Simulate || !Application.isPlaying) return;
         if (voice.src == null) voice.src = NewSource();
         voice.src.Stop();
+        var fader = voice.src.GetComponent<GateOpenFader>();
+        if (fader != null) fader.Cancel(voice.src);
         voice.src.clip = clip;
         voice.src.volume = vol;
         voice.src.pitch = pitch;
         voice.src.Play();
+        if (from > 0f) voice.src.time = from;
     }
 
     static AudioSource NewSource()
@@ -204,7 +243,7 @@ public static class GateAudio
         if (open.src != null) open.src.Stop();
         for (int i = 0; i < voices.Length; i++) if (voices[i].src != null) voices[i].src.Stop();
         rattle.end = 0; open.end = 0;
-        Suppressed = OpenStarts = OpenStops = 0; OpenLastFade = 0f;
+        Suppressed = OpenStarts = OpenStops = OpenSeeks = 0; OpenLastFade = 0f; OpenLastFrom = 0f;
         for (int i = 0; i < voices.Length; i++) voices[i].end = 0;
         Played = Skipped = RattleCut = 0; LastCue = null; LastClip = null;
         for (int i = 0; i < cues.Length; i++) if (cues[i] != null) cues[i].last = -1;
@@ -240,6 +279,8 @@ public sealed class GateOpenFader : MonoBehaviour
 {
     AudioSource src; float from, fade, t;
     public void Begin(AudioSource source, float seconds) { src = source; from = source.volume; fade = Mathf.Max(0.01f, seconds); t = 0f; enabled = true; }
+    // A new start on the same source: drop the fade and give the source its level back.
+    public void Cancel(AudioSource source) { if (source != src) return; if (enabled && src != null) src.volume = from; enabled = false; }
     void Update()
     {
         if (src == null) { enabled = false; return; }

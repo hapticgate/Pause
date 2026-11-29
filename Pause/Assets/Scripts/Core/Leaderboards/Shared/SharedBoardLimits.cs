@@ -15,6 +15,8 @@ public static class SharedBoardLimits
     public const int MaxHearts = 20;
     public const int MaxPauses = 99;
     public const int MaxSkin = 99;
+    // The `season` field: absent (an older build, read as Season 1) or 1..MaxSeason.
+    public const int MaxSeason = 99;
     public const string Android = "android";
     public const string Ios = "ios";
     // Firebase's sign_in_provider claim for each platform's sign-in (Play Games / Game Center).
@@ -35,7 +37,8 @@ public static class SharedBoardLimits
     // Boards are public: get is open, a list needs a limit of 25 or less, signed in or not.
     public static bool AllowList(int limit) { return limit >= 1 && limit <= MaxListLimit; }
 
-    public static string Collection(SharedTable table) { return table == SharedTable.Power ? "power" : "main"; }
+    // The collections (SeasonConfig: main / power, the same for every season; each row carries its season).
+    public static string Collection(SharedTable table) { return SeasonConfig.SharedCollection(table); }
 
     // The top-level number each tab orders by.
     public static string Field(SharedColumn column)
@@ -75,7 +78,19 @@ public static class SharedBoardLimits
             && d.name != null && d.name.Length >= 1 && d.name.Length <= MaxNameLength
             && In(d.score, 0, MaxScore) && In(d.dust, 0, MaxDust) && In(d.worlds, 0, MaxWorlds)
             && (d.score > 0 || d.dust > 0 || d.worlds > 0)
+            && In(d.season, 0, MaxSeason)   // 0 = the field is absent
             && ValidDetails(d.run, table);
+    }
+
+    // A row is in a season filter: 0 = every season, else the season that wrote it (a row without one is Season 1).
+    public static bool InSeason(SharedDoc d, int filter) { return filter <= 0 || d.EffectiveSeason == filter; }
+
+    // The season rule of an update: the season never goes down, and a lower best is allowed only when the season goes
+    // up (the first write of a new season replaces the old season's row). A write without a season (an older build)
+    // is Season 1, so it can never replace a Season 2 row.
+    public static bool SeasonOk(SharedDoc n, SharedDoc o)
+    {
+        return n.EffectiveSeason >= o.EffectiveSeason && (n.EffectiveSeason > o.EffectiveSeason || Improves(n, o));
     }
 
     // Each best only improves (equal is allowed: a tie may gain details). An old-shape stored document
@@ -89,7 +104,7 @@ public static class SharedBoardLimits
 
     public static bool AllowUpdate(SharedDoc old, SharedDoc d, SharedTable table, double secondsSinceLastWrite, string provider)
     {
-        return ValidDoc(d, table, provider) && Improves(d, old) && secondsSinceLastWrite > MinWriteIntervalSeconds;
+        return ValidDoc(d, table, provider) && SeasonOk(d, old) && secondsSinceLastWrite > MinWriteIntervalSeconds;
     }
 
     // The name shown on the row: the platform profile name, control characters dropped, at most 24 characters.

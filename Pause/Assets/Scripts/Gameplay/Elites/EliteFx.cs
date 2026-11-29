@@ -162,7 +162,11 @@ public sealed class EliteFx
         if (i < 0) return;
         parts[i].frames = frames;
         parts[i].fps = fps;
+        Flipbooks++;
     }
+
+    // Flipbooks started (tests: an icicle's shatter)
+    public int Flipbooks { get; private set; }
 
     // The seed pod's open husk (verdant_attack_shots.png sigC a,b), left where a pod burst or landed: a two-frame flip for about a third of a
     // second, drawn only when the world's shot skins are on and its art delivered. Returns false with nothing emitted otherwise.
@@ -209,8 +213,14 @@ public sealed class EliteFx
              new Vector2(Random.Range(-.1f, .1f), .5f + shipSize * .4f), .45f, shipSize * .3f, shipSize * .55f, Heat, order);
     }
 
+    // Painted impact bursts thrown (counted for tests).
+    public int ImpactBursts { get; private set; }
+
     public void Sparks(Vector2 at, Color color, int count)
     {
+        // the world's painted impact burst (<w>_attack_impact.png), a short pop under the spark pixels
+        var burst = AttackArt.Impact(Mathf.Max(0, WorldManager.CurrentIndex));
+        if (burst != null && Emit(burst, at, Vector2.zero, .24f, .45f, .8f, Color.white, 39, 0f, 0f, 0f, Random.Range(0, 4) * 90f) >= 0) ImpactBursts++;
         for (int i = 0; i < count; i++)
         {
             float a = Random.value * Mathf.PI * 2f;

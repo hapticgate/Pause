@@ -107,11 +107,13 @@ public static class ShotSkinTest
         for (int w = 0; w < ShotSkins.Worlds; w++) off &= !ShotSkins.Enabled(w);
         Check("no world is themed until its phase enables it", off);
         Check("a world outside the table still resolves (clamped)", ShotSkins.For(-3, EliteShots.Kind.Bolt) != null && ShotSkins.For(99, EliteShots.Kind.Orb) != null);
+        AttackArt.Inject(1, "shots", null);   // (every world ships a sheet now: withhold Frost's to stand for a world whose art is not in yet)
         ShotSkins.Enable(1);
         bool still = true;
         foreach (var k in Kinds) still &= ShotSkins.For(1, k).procedural;
         Check("a world switched on without art keeps its procedural shots (code lands before Codex's art)", still);
         ShotSkins.Enable(1, false);
+        AttackArt.Clear(); ShotSkins.ResetForTests();
     }
 
     static void RosterShotsCarryTheirWorld()
@@ -200,8 +202,10 @@ public static class ShotSkinTest
               frostBolt.motion == ShotMotion.None);
         Check("skins differ across worlds for the same kind (Frost themed vs Space and Verdant procedural)",
               frostBolt.a != spaceBolt.a && frostBolt.a != verdantBolt.a && spaceBolt.procedural && verdantBolt.procedural);
-        Check("a kind the atlas does not cover (slab, orb) keeps the procedural skin",
-              ShotSkins.For(1, EliteShots.Kind.Slab).procedural && ShotSkins.For(1, EliteShots.Kind.Orb).procedural);
+        // (Frost's shipped sheet covers bolt, shard and orb -- ShotSkins.Covered: an empty cell is never a skin, whatever an injected atlas holds)
+        Check("a kind the world's sheet does not cover (slab; Frost's shell and slag) keeps the procedural skin; its orb is the sigC pair, drawn " + ShotSkins.OrbDrawScale + "x",
+              ShotSkins.For(1, EliteShots.Kind.Slab).procedural && ShotSkins.For(1, EliteShots.Kind.Shell).procedural && ShotSkins.For(1, EliteShots.Kind.Slag).procedural &&
+              !ShotSkins.For(1, EliteShots.Kind.Orb).procedural && Mathf.Approximately(ShotSkins.For(1, EliteShots.Kind.Orb).drawScale, ShotSkins.OrbDrawScale));
 
         // launching with it: drawn 2x, hit radius unchanged, outline hugging the drawing, frames flip
         var d = Def("frost", .22f);
@@ -237,9 +241,13 @@ public static class ShotSkinTest
         Texture2D tex = null;
         Sprite cell = null;
         Sprite[] beam = null;
-        try { tex = AttackArt.Atlas(3, "shots"); cell = AttackArt.ShotCell(3, AttackArt.ShotCellName.BoltA); beam = AttackArt.Beam(3); }
+        // (every world ships its shots atlas since Nov 28: a file no world ships -- "fx" -- is the real Resources miss, and Ember's
+        // shots atlas is withheld for the cell, as the no-art checks above do)
+        AttackArt.Inject(3, "shots", null);
+        try { tex = AttackArt.Atlas(3, "fx"); cell = AttackArt.ShotCell(3, AttackArt.ShotCellName.BoltA); beam = AttackArt.Beam(3); }
         catch (System.Exception e) { noThrow = false; Debug.Log("[SHOTSKIN] " + e.Message); }
-        Check("a missing atlas is null for the file, the cell and the beam skin, never an exception", noThrow && tex == null && cell == null && beam == null && !AttackArt.Has(3, "shots"));
+        Check("a missing atlas is null for the file, the cell and the beam skin, never an exception", noThrow && tex == null && cell == null && beam == null && !AttackArt.Has(3, "shots") && !AttackArt.Has(3, "fx"));
+        AttackArt.Clear();
         Check("the paths follow the art list: Attacks/Frost/frost_attack_shots", AttackArt.PathOf(1, "shots") == "Attacks/Frost/frost_attack_shots" &&
               AttackArt.PathOf(2, "beam") == "Attacks/Verdant/verdant_attack_beam");
         AttackArt.Inject(2, "shots", Atlas(new Color(1f, .31f, .85f), Color.white));
@@ -272,6 +280,7 @@ public static class ShotSkinTest
     public const float MinPinkShare = .3f, MaxPickupShare = .08f;
     public const float VerdantMaxPickupShare = .40f;   // measured 10-37 % on the approved Verdant atlas (leaf greens, bark amber)
     public const int VerdantMaxRedPixels = 16;          // measured 0-8
+    public const float TideMinCueShare = .12f;          // measured 15-21 % on the shell cells of the approved Tide atlas (its bolt 96 %)
     static readonly float[] PickupHues = { 178f, 82f, 259f, 37f };
 
     // The numbers verify_attack_art.py reproduces: over the opaque pixels (alpha > 24) of a cell.
@@ -352,7 +361,9 @@ public static class ShotSkinTest
                 // Verdant's painted foliage and bark are saturated greens and rusts by nature: its atlas has its own ceilings (the pink share
                 // floor and a hostile-pink cue stay; a handful of rust-edge pixels may graze the red band, never a body of red)
                 bool verdant = w == 2;
-                bool b = au.PinkShare < MinPinkShare || au.red > (verdant ? VerdantMaxRedPixels : 0) || au.PickupShare >= (verdant ? VerdantMaxPickupShare : MaxPickupShare);
+                // Tide's nautilus pearl and foam mine (user-approved, Nov 28) are brown shell by nature: the cue rides the glowing pearl / eye
+                float floor = w == 4 ? TideMinCueShare : MinPinkShare;
+                bool b = au.PinkShare < floor || au.red > (verdant ? VerdantMaxRedPixels : 0) || au.PickupShare >= (verdant ? VerdantMaxPickupShare : MaxPickupShare);
                 if (b) { bad++; why += AttackArt.KeyOf(w) + " cell " + cell + " (pink " + au.PinkShare.ToString("P0") + ", red " + au.red + ", pickup " + au.PickupShare.ToString("P0") + "); "; }
             }
         }

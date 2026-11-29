@@ -149,7 +149,7 @@ public static class BossBeatStartTest
     const int Fps = 60;
     const double Buffer = 1024.0 / 48000.0;   // one DSP buffer: dspTime and timeSamples both move in these steps
     const double Output = .085;                // simulated output latency: four such buffers (Unity's phone default)
-    const float Intro = 4.8f;                  // BossConfig.IntroSeconds: the song starts with the entrance
+    static readonly float Intro = BossConfig.IntroSeconds;                  // BossConfig.IntroSeconds: the song starts with the entrance
     const float Fight = 60f;
 
     static void FightStart()

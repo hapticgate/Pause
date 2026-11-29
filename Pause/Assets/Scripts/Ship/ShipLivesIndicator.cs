@@ -2,10 +2,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // The ship's lives as small hearts orbiting it, on every hull: one heart per
-// life the ship flies with (ShipLives -- the hull's 2 on the starter, 3 on
-// the cheap ships, 4 on the dear ones, 5 on Gold Warden, plus up to +2 from
-// its colours and +2 for owning every skin: SkinHearts; up to ShipLives.Most,
-// 9). A crowd flies a wider orbit (HeartOrbit.CrowdGrow).
+// life the ship flies with (ShipLives -- the hull's dock row, 1 .. 5, plus up
+// to +2 from its colours and +2 for owning every skin: SkinHearts; never past
+// the ship's cap, ShipLives.Cap: 3 / 4 on the first dock positions, 10 on any
+// other standard ship, 12 on Paragon; the orbit has room for
+// ShipLives.MostHearts, 12). A crowd flies a wider orbit (HeartOrbit.CrowdGrow).
 //
 // The orbit, the shield-dart and the crumble are HeartOrbit's (shared with
 // the elite ships' hearts, EliteHearts). This is the player's side of it:
@@ -129,9 +130,8 @@ public class ShipLivesIndicator : HeartOrbit
     }
 }
 
-// Attaches the indicator to the player ship once it exists: gameS1's ship
-// (movePlayer) or the tutorial's (movePlayerInTut, the tutorial flies with
-// orbiting hearts too). The ship announces itself (ShipSpawn) a frame or two
+// Attaches the indicator to the player ship once it exists (gameS1's ship,
+// movePlayer). The ship announces itself (ShipSpawn) a frame or two
 // after the scene loads; this waits for that instead of scanning the scene
 // every frame, and gives up after a while as before. Out of play (edit-mode
 // suites, where no Start runs) a frame still looks the ship up.
@@ -163,9 +163,7 @@ public class ShipLivesIndicatorAttach : MonoBehaviour
         if (!done && !Application.isPlaying)
         {
             var main = Object.FindFirstObjectByType<movePlayer>();
-            var tut = main == null ? Object.FindFirstObjectByType<movePlayerInTut>() : null;
-            var player = main != null ? main.gameObject : tut != null ? tut.gameObject : null;
-            if (player != null) OnShip(player);
+            if (main != null) OnShip(main.gameObject);
         }
         if (done) { if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject); return; }
         giveUp -= Time.unscaledDeltaTime;
@@ -184,7 +182,7 @@ public static class ShipLivesIndicatorBootstrap
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != "gameS1" && scene.name != "tutorialS5") return;
+        if (scene.name != "gameS1") return;
         new GameObject("~ShipLivesIndicatorAttach").AddComponent<ShipLivesIndicatorAttach>();
     }
 }

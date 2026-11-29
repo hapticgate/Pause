@@ -126,7 +126,7 @@ public static class DeathCombo
         {
             if (!Enabled || buttonClicks.playerDied || DeathCrash.Running) return false;
             if (!Application.isPlaying && !ForceInEditor) return false;
-            return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != score.TutorialScene;
+            return true;
         }
     }
 

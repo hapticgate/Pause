@@ -32,6 +32,20 @@ public enum StreamKind
     Orbit,     // `count` shots circle the muzzle on a figure-8 (orbitR u, hz) for holdSeconds, then fly out
     AccelFan,  // an aimed fan of `count` that starts slow and speeds up gainx over turnSeconds (it never starts at full speed)
     Pincer,    // two jaws (the part pair) aimed at either side of the ship, closing by `gapStep` u per volley
+    // ---- the trig library (BossTrigPatterns): signature streams too (BossPatternRunner.IsSignature) ----
+    Phyllo,    // a golden-angle (137.508 deg) spiral: shot n leaves at n * the golden angle, the downward half only -- a sunflower head
+    Spiro,     // `count` rotating arms (spin deg/s) whose shots loop on an epicycle (amp u, hz): spirograph / trochoid petals
+    Lissa,     // a stream whose shots ride a Lissajous figure (amp u, hz, petals = the frequency ratio, gain = the y share) down the lane
+    Pulse,     // a ring of `count` with a sweeping gap that BREATHES: out, back in, out (amp u, hz); squash < 1 flattens it into a tilted ellipse
+    Fork,      // a fan of `count` whose every shot forks in two after turnSeconds (turnDeg apart) and, with burst 4, in two again
+    Hook,      // mirror-symmetric claws: `count` shots a side splayed `angle` degrees outward that hook back inward (turnDeg deg/s for turnSeconds) after holdSeconds
+    Helix,     // two counter-rotating arm sets (`count` arms each, spin deg/s), mirror images of each other: a double helix / corkscrew
+    // ---- the 3D formations (BossFormations3D): rigid bodies of bullets turning in space, PROJECTED onto the play plane ----
+    Ring3D,    // a tilted ring of `count` turning about its axis as it comes down and widens: a hoop / torus seen in perspective
+    Globe,     // a Fibonacci sphere of `count` turning about a leaning axis as it comes down and swells: a wireframe globe
+    Vortex,    // a stream wound on a widening cone (rotStep degrees a shot): a corkscrew / funnel opening toward the player
+    Knot,      // a stream riding a trefoil knot that turns in space, projected down
+    Cube,      // the corners and edge points of a cube tumbling about two axes as it comes down and grows
 }
 
 // One shot's extras on top of its position and velocity (BossProjectile.Launch).
@@ -48,6 +62,7 @@ public struct PShot
     public int burst;                    // > 0: it bursts into a ring of this many shots when its fuse is up
     public float burstSpeed;
     public float burstRot;               // degrees the burst ring is turned by
+    public int burstArt;                 // the burst ring's shards: 0 the shared shard, k > 0 the boss's attack variant k (PatternStream.burstArt)
     // > 0: a DEPLOYING shot (docs/boss-bullet-waves.md). It leaves its muzzle on the boss, flies to its place in the
     // formation, and after `turnAt` seconds takes the velocity `then` (a wall / curtain / rain drop falling down its
     // lane; zero = a thrown mine settling on its spot). `then` is scaled with the launch velocity by the host.
@@ -81,6 +96,7 @@ public sealed class PatternStream
     public float fuse = 1.6f;
     public int burst = 8;
     public float burstSpeed = 2.4f;
+    public int burstArt;                // bomb burst: the shards' attack variant (0: the boss's shared shard; Ember: 1, its cinders)
     public float minSep = 1.9f;         // mines: apart; bombs: apart across the ship
     public int free = 2;                // rain: lanes left empty each drop row
     public float side = 1.4f;           // pincer: how far either side of the part the two jaws sit (one part given)
@@ -92,6 +108,16 @@ public sealed class PatternStream
     public float petals = 3f;           // rose: k of r = |cos(k theta)|
     public float orbitR = .9f, holdSeconds = 1.2f;    // orbit: radius (u) and seconds before release
     public float reverseAt;             // arms: seconds at which the spin reverses (0 = never)
+    // the trig library
+    public float squash = 1f;           // pulse: the ring's vertical speed x this (< 1: a flat ellipse, a ring seen at a tilt)
+    public int swell;                   // extra shots a volley on a DOWNBEAT (and on every beat of a drop / peak): the density swells with the bar
+    public float barTurn;               // degrees the stream's heading / gap turns each BAR (it alternates sides bar by bar when barFlip)
+    public bool barFlip;                // the spin reverses every bar
+    // the 3D formations (BossFormations3D): bullets ride a rigid body turning in space, projected onto the play plane
+    public float grow;                  // the formation's radius grows this many u a second (it starts small and far, and swells)
+    public float tilt = 55f;            // degrees the formation's spin axis leans toward the camera (0: seen edge-on, 90: face-on)
+    public float tiltRate;              // degrees a second the lean itself turns (a tumbling cube)
+    public float persp = 7f;            // the camera's distance in u (the near side is drawn larger and wider); 0 = no perspective
 
     public float End => start + duration;
 }
@@ -182,6 +208,42 @@ public sealed partial class BossPatternRunner
     float emitSpeed = 1f;
 
     public bool BeatSynced => beat != null;
+
+    // Is `k` a stream of the signature library (parametric motion, the guaranteed lane)?
+    public static bool IsSignature(StreamKind k) => (k >= StreamKind.Sine && k <= StreamKind.AccelFan) || k >= StreamKind.Phyllo;
+
+    // WHERE IN THE BAR the volley being emitted falls (the trig library's swell / barTurn / barFlip): bars since the pattern began,
+    // whether it is a bar line, whether the song is in a drop / peak. With no song it is counted on a nominal grid (NominalBeat
+    // seconds a beat, four to the bar) from the pattern's own clock, so the timed fallback and the tests fire the same shapes.
+    public const float NominalBeat = .5f;
+    int barIdx;
+    bool downbeat, hot;
+
+    void BeatContextTimed(float at)
+    {
+        float b = at / NominalBeat;
+        barIdx = Mathf.FloorToInt(b / 4f + 1e-3f);
+        float inBar = b - barIdx * 4f;
+        downbeat = inBar < .26f;
+        hot = false;
+    }
+
+    void BeatContextMusic(double at)
+    {
+        int bar = System.Math.Max(1, beat.BeatsPerBar);
+        double rel = at - beat.DownbeatBeat, rel0 = (double.IsNaN(startBeat) ? at : startBeat) - beat.DownbeatBeat;
+        barIdx = (int)(System.Math.Floor(rel / bar + 1e-6) - System.Math.Floor(rel0 / bar + 1e-6));
+        if (barIdx < 0) barIdx = 0;
+        double inBar = rel - System.Math.Floor(rel / bar + 1e-6) * bar;
+        downbeat = inBar < .126;
+        hot = false;
+        if (beat is IMusicBeatSource m)
+        {
+            string kind = m.MusicNow.kind;
+            // a drop / peak: every beat swells, not only the bar line
+            hot = (kind == "drop" || kind == "peak") && System.Math.Abs(inBar - System.Math.Round(inBar)) < .126;
+        }
+    }
     public double LastScheduledBeat { get; private set; }
     public double LastEmitLateBeats { get; private set; }
 
@@ -328,9 +390,10 @@ public sealed partial class BossPatternRunner
                 next[i] = clock + Mathf.Max(.02f, s.interval / rate);
                 continue;
             }
-            float step = Mathf.Max(Mathf.Max(s.kind >= StreamKind.Sine && s.kind <= StreamKind.AccelFan ? BossPatternScaling.MinInterval : .02f, FloorSeconds(s)), s.interval / rate);
+            float step = Mathf.Max(Mathf.Max(IsSignature(s.kind) ? BossPatternScaling.MinInterval : .02f, FloorSeconds(s)), s.interval / rate);
             while (next[i] <= clock && (next[i] < s.End - 1e-4f || emitted[i] == 0))
             {
+                BeatContextTimed(next[i]);
                 Emit(i, s, next[i]);
                 emitted[i]++;
                 next[i] += step;
@@ -402,6 +465,7 @@ public sealed partial class BossPatternRunner
             if (emitted[i] > 0 && at >= s.End - 1e-4f) { nextBeat[i] = 1e18; break; }
             LastScheduledBeat = nextBeat[i];
             LastEmitLateBeats = now - nextBeat[i];
+            BeatContextMusic(nextBeat[i]);
             Emit(i, s, Mathf.Max(s.start, at));
             emitted[i]++;
             nextBeat[i] += step;
@@ -628,6 +692,7 @@ public sealed partial class BossPatternRunner
                     sh.burst = s.burst;
                     sh.burstSpeed = s.burstSpeed;
                     sh.burstRot = k * s.rotStep;
+                    sh.burstArt = s.burstArt;
                     host.Fire(from, d / Mathf.Max(.3f, s.fuse), ref sh);
                     Fired++;
                 }

@@ -37,7 +37,6 @@ public static class SkinHeartsTest
             AllSkinsBonus();
             DerivedFromOwnedSkins();
             FullHeartsAtStartAndHeals();
-            TutorialFliesTheBareHull();
             RingFitsOnEveryScreen();
             NoGarbagePerFrame();
             DockShowsHearts();
@@ -88,7 +87,8 @@ public static class SkinHeartsTest
         Check("the colour curve starts at 0 and never goes down (" + string.Join(",", t) + ")", up);
         Check("the colours add at most +2 (" + SkinHearts.MostFromColours + ")", SkinHearts.MostFromColours == 2);
         Check("the all-skins bonus is +2", SkinHearts.AllSkinsBonus == 2);
-        Check("the most hearts any ship can fly with: 5 + 2 + 2 = 9 (" + ShipLives.Most + ")", ShipLives.Most == 9);
+        Check("the most hearts any standard ship can fly with: 5 + 2 + 2 = 9, under the cap of 10 (" + ShipLives.Most + ")",
+              ShipLives.Most == 9 && ShipLives.StandardCap == 10);
     }
 
     static void TablePerShip()
@@ -104,7 +104,7 @@ public static class SkinHeartsTest
             {
                 Own(id, n);
                 int max = ShipLives.Max(id);
-                int want = ShipLives.Base(id) + SkinHearts.ByColoursOwned[n];
+                int want = Mathf.Min(ShipLives.Cap(id), ShipLives.Base(id) + SkinHearts.ByColoursOwned[n]);
                 row += " " + max;
                 if (max != want) all = false;
                 if (max < last) monotonic = false;
@@ -116,7 +116,7 @@ public static class SkinHeartsTest
             Own(id, 0);
         }
         Debug.Log("[SH] hearts by colours owned (0..4): " + string.Join(" | ", table));
-        Check("every ship: hull + the colour step for 0..4 colours owned", all);
+        Check("every ship: hull + the colour step for 0..4 colours owned, never past its cap", all);
         Check("hearts never go down as colours are bought", monotonic);
         Check("the colours alone never add more than +2", capped);
 
@@ -144,9 +144,10 @@ public static class SkinHeartsTest
         Check("every skin owned: the set is complete", SkinHearts.AllSkinsOwned && SkinHearts.SkinsMissing == 0);
         bool every = true;
         foreach (int id in PremiumShips.StandardIds)
-            every &= ShipLives.Max(id) == ShipLives.Base(id) + SkinHearts.MostFromColours + 2;
-        Check("every ship flies with hull + 2 + 2 (starter 5, Gold Warden 9)", every &&
-              ShipLives.Max(ShipId.Starter) == 5 && ShipLives.Max(ShipId.FromKey("GoldWarden")) == 9);
+            every &= ShipLives.Max(id) == Mathf.Min(ShipLives.Cap(id), ShipLives.Base(id) + SkinHearts.MostFromColours + 2);
+        Check("every ship flies with hull + 2 + 2, capped (starter 3, Lightning 4, Ligher 4, Gold Warden 9)", every &&
+              ShipLives.Max(ShipId.Starter) == 3 && ShipLives.Max(ShipId.FromKey("Lightning")) == 4 &&
+              ShipLives.Max(ShipId.FromKey("Ligher")) == 4 && ShipLives.Max(ShipId.FromKey("GoldWarden")) == 9);
 
         // Any one skin missing: no set bonus anywhere.
         bool none = true;
@@ -156,7 +157,7 @@ public static class SkinHeartsTest
                 PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(id, n));
                 if (SkinHearts.AllSkinsOwned || SkinHearts.SetBonus != 0 || SkinHearts.SkinsMissing != 1) none = false;
                 int other = id == ShipId.Starter ? 2 : ShipId.Starter;
-                if (ShipLives.Max(other) != ShipLives.Base(other) + SkinHearts.MostFromColours) none = false;
+                if (ShipLives.Max(other) != Mathf.Min(ShipLives.Cap(other), ShipLives.Base(other) + SkinHearts.MostFromColours)) none = false;
                 PlayerPrefs.SetInt(ShipSkins.OwnedKey(id, n), 1);
             }
         Check("any one of the 60 skins missing: no +2 (on any ship)", none);
@@ -177,11 +178,30 @@ public static class SkinHeartsTest
         PlayerPrefs.SetInt(ShipSkins.OwnedKey(gw, ShipSkins.Special), 1);
         Check("  and 9 with it owned", ShipLives.Max(gw) == 9);
 
+        // The last skin on a capped ship: the set completes, but that ship
+        // gains only what its cap leaves (Neon Comet, Ligher: none; Lightning: 1).
+        foreach (string key in new[] { "NeonComet", "VoltViper", "Lightning", "Ligher" })
+        {
+            int id = ShipId.FromKey(key);
+            PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(id, ShipSkins.Special));
+            bool completes;
+            int g = SkinHearts.GainIfBought(id, ShipSkins.Special, out completes);
+            int want = key == "Lightning" ? 1 : 0;
+            string buy = SkinHearts.BuyLine(id, ShipSkins.Special);
+            Check("capped last skin: " + key + " at " + ShipLives.Max(id) + "/" + ShipLives.Cap(id) + " gains " + g + " (" + buy + ")",
+                  completes && g == want && ShipLives.Max(id) + g <= ShipLives.Cap(id) &&
+                  (want == 0 ? buy == "" : buy == "BUY: +1 HEART ALL SKINS"));
+            if (want == 0)
+                Check("  " + key + ": the hearts line says it is at its max (" + SkinHearts.HeartsLine(id) + ")",
+                      SkinHearts.HeartsLine(id) == "HEARTS " + ShipLives.Cap(id) + ": " + SkinHearts.AtCapNote);
+            PlayerPrefs.SetInt(ShipSkins.OwnedKey(id, ShipSkins.Special), 1);
+        }
+
         // Developer mode owns them all; off again: back to the saved ones.
         ClearSkins();
         DeveloperUnlocks.SetEnabled(true);
-        Check("developer mode: the full bonus (Gold Warden 9, starter 5)",
-              ShipLives.Max(gw) == 9 && ShipLives.Max(ShipId.Starter) == 5);
+        Check("developer mode: the full bonus, capped (Gold Warden 9, starter 3)",
+              ShipLives.Max(gw) == 9 && ShipLives.Max(ShipId.Starter) == 3);
         DeveloperUnlocks.SetEnabled(false);
         Check("developer mode off: the bare hulls again", ShipLives.Max(gw) == 5 && ShipLives.Max(ShipId.Starter) == 1);
         ShipSkins.Equip(gw, ShipSkins.Stock);
@@ -196,7 +216,7 @@ public static class SkinHeartsTest
         Own(viper, 3);
         Check("owned-skin keys alone give the bonus (Volt Viper 3 colours: 3)", ShipLives.Max(viper) == 3);
         OwnEverything();
-        Check("...and the set's (Volt Viper 5)", ShipLives.Max(viper) == 5);
+        Check("...and the set's, capped (Volt Viper 3)", ShipLives.Max(viper) == 3);
         ClearSkins();
         Check("removing the keys takes it all away (nothing else remembers it)", ShipLives.Max(viper) == 1);
         Check("no save key of its own", !PlayerPrefs.HasKey("skinHearts") && !PlayerPrefs.HasKey("allSkinsBonus"));
@@ -223,23 +243,6 @@ public static class SkinHeartsTest
         r.Hit();
         Check("  one hit on 9 reads damaged, not critical", ShipLives.RunDamageState == 1);
         r.Dispose();
-        ClearSkins();
-        PlayerPrefs.DeleteKey("spawnShip");
-    }
-
-    static void TutorialFliesTheBareHull()
-    {
-        ClearSkins();
-        Own(ShipId.Starter, 4);
-        PlayerPrefs.SetInt("spawnShip", ShipId.Starter);
-        Check("the starter with every colour: 3 hearts in a run", ShipLives.Max(ShipId.Starter) == 3);
-        EditorSceneManager.OpenScene("Assets/Scenes/" + score.TutorialScene + ".unity", OpenSceneMode.Single);
-        var r = new ShipLivesTest.Rig(ShipId.Starter);
-        Check("the tutorial flies exactly its 2 scripted hearts, no skin hearts (" + collisionDetection.MAXLIFE + ")",
-              r.ship.scene.name == score.TutorialScene && collisionDetection.MAXLIFE == ShipLives.TutorialMax(ShipId.Starter) &&
-              ShipLives.TutorialMax(ShipId.Starter) == ShipLives.TutorialHearts && ShipLives.TutorialHearts == 2);
-        r.Dispose();
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         ClearSkins();
         PlayerPrefs.DeleteKey("spawnShip");
     }
@@ -386,14 +389,18 @@ public static class SkinHeartsTest
 
         OwnEverything();
         popup.ShowSkins(viper, 1, 5000f);
-        Check("dock: every skin: 5 = 1 +2 COLOURS +2 SET (" + popup.HeartsLineText + ")",
-              popup.LivesShown == 5 && popup.HeartsLineText == "HEARTS 5: 1 +2 COLOURS +2 SET");
+        Check("dock: every skin: Volt Viper at its cap, 3 (" + popup.HeartsLineText + ")",
+              popup.LivesShown == 3 && popup.HeartsLineText == "HEARTS 3: " + SkinHearts.AtCapNote);
+        int gw = ShipId.FromKey("GoldWarden");
+        Check("dock: every skin: Gold Warden 9 = 5 +2 COLOURS +2 SET (" + SkinHearts.HeartsLine(gw) + ")",
+              SkinHearts.HeartsLine(gw) == "HEARTS 9: 5 +2 COLOURS +2 SET");
 
-        // The last skin missing, previewed: the set's +2 too.
+        // The last skin missing, previewed: Volt Viper is capped, so the set
+        // promises it nothing (no "+2", no badge gain).
         PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(viper, 4));
         popup.ShowSkins(viper, 4, 5000f);
-        Check("dock: previewing the very last skin: +0 colour +2 set (" + popup.LivesBadgeText + ", " + popup.HeartsLineText + ")",
-              popup.LivesGainShown == 2 && popup.HeartsLineText == "BUY: +2 HEARTS ALL SKINS");
+        Check("dock: previewing the very last skin on a capped ship: nothing promised (" + popup.LivesBadgeText + ", " + popup.HeartsLineText + ")",
+              popup.LivesGainShown == 0 && popup.LivesBadgeText == "3" && popup.HeartsLineText == "HEARTS 3: " + SkinHearts.AtCapNote);
         Own(viper, 1);
         for (int n = 2; n < 5; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(viper, n));
         // viper has 1, everything else owned: 3 missing -- not the last
@@ -463,20 +470,29 @@ public static class SkinHeartsTest
     {
         Check("a purchase that adds no heart: ACQUIRED", SkinHearts.PurchaseMessage(0) == "ACQUIRED");
         Check("one that adds a heart: ACQUIRED  +1 HEART", SkinHearts.PurchaseMessage(1) == "ACQUIRED  +1 HEART");
-        Check("the set's announcement: ALL SKINS: +2 HEARTS", SkinHearts.AllSkinsTitle == "ALL SKINS: +2 HEARTS");
+        Check("the set's announcement: ALL SKINS: UP TO +2 HEARTS", SkinHearts.AllSkinsTitle == "ALL SKINS: UP TO +2 HEARTS");
 
         // The toast shows it, in any scene, with its own heading.
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         CodexToast.Announce(SkinHearts.AllSkinsHeading, SkinHearts.AllSkinsTitle, Resources.Load<Sprite>("Vfx/lifeHeart"));
         var toast = CodexToast.Current;
         Check("the all-skins toast shows (" + (toast != null ? toast.ShowingHeading + " / " + toast.ShowingName : "none") + ")",
-              toast != null && toast.Showing && toast.ShowingName == "ALL SKINS: +2 HEARTS" &&
+              toast != null && toast.Showing && toast.ShowingName == "ALL SKINS: UP TO +2 HEARTS" &&
               toast.ShowingHeading == SkinHearts.AllSkinsHeading);
         if (toast != null) Object.DestroyImmediate(toast.gameObject);
 
         // The codex says how it works.
         string lore = CodexCatalogue.LivesLore(ShipId.FromKey("GoldWarden"));
         Check("the codex lore tells the hearts story (" + lore.Replace("\n", " / ") + ")",
-              lore.Contains("HULL  5 HEARTS") && lore.Contains("9 with every skin") && lore.Contains("ALL SKINS  +2"));
+              lore.Contains("HULL  5 HEARTS") && lore.Contains("9 with every skin") && lore.Contains("max 10") &&
+              lore.Contains("ALL SKINS  +2") && lore.Contains("never past its max"));
+        string comet = CodexCatalogue.LivesLore(ShipId.Starter);
+        Check("the codex lore never promises the starter more than its cap (" + comet.Replace("\n", " / ") + ")",
+              comet.Contains("HULL  1 HEART (up to 3 with its colours; max 3)") && !comet.Contains("with every skin"));
+        string lightning = CodexCatalogue.LivesLore(ShipId.FromKey("Lightning"));
+        Check("the codex lore: Lightning 3 with colours, 4 with every skin, max 4 (" + lightning.Replace("\n", " / ") + ")",
+              lightning.Contains("HULL  1 HEART (up to 3 with its colours, 4 with every skin; max 4)"));
+        string paragon = CodexCatalogue.LivesLore(PremiumShips.Paragon);
+        Check("the codex lore: Paragon 10, up to 12 (" + paragon + ")", paragon.Contains("HULL  10 HEARTS (up to 12 with its skins"));
     }
 }

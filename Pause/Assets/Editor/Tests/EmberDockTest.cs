@@ -171,7 +171,7 @@ public static class EmberDockTest
             for (int i = 0; i < Mathf.Min(lights.Length, hull.Length); i++)
                 aligned &= Mathf.Approximately(lights[i].rect.width, hull[i].rect.width) && Mathf.Approximately(lights[i].rect.height, hull[i].rect.height) &&
                            Mathf.Approximately(lights[i].pixelsPerUnit, hull[i].pixelsPerUnit) && lights[i].pivot == hull[i].pivot;
-            Check(x.key + ": cell-aligned with the hull strip (" + lights.Length + " vs " + hull.Length + " cells of " + lights[0].rect.width + " px: 8 flight cells + 6 burn-loop ones)", aligned && lights.Length == 14);
+            Check(x.key + ": cell-aligned with the hull strip (" + lights.Length + " vs " + hull.Length + " cells of " + lights[0].rect.width + " px: 8 flight cells + 6 burn-loop ones)", aligned && lights.Length == 14 + EnemyAnimTest.AnimCellsOf(d));
             Check(x.key + ": its lights are bright small points over a clear strip (not a second hull)", Coverage(Installed + x.key + "_lights.png", 3) > 0f && Coverage(Installed + x.key + "_lights.png", 3) < .1f);
         }
     }
@@ -196,10 +196,10 @@ public static class EmberDockTest
             var d = EliteCatalog.Find(x.key);
             var c = d.cells;
             Check(x.key + ": cells.damagedLoop = 8..13 on the damaged cell 7 (the loop is the companion strip's six cells)",
-                  c.damaged == 7 && c.HasDamagedLoop && c.damagedLoop.Length == 6 && c.damagedLoop[0] == 8 && c.damagedLoop[5] == 13 && c.Count == 14);
+                  c.damaged == 7 && c.HasDamagedLoop && c.damagedLoop.Length == 6 && c.damagedLoop[0] == 8 && c.damagedLoop[5] == 13 && c.Count == 14 + EnemyAnimTest.AnimCellsOf(d));
             var hull = EliteArt.Frames(d);
             Check(x.key + ": the hull strip continues with the _damaged companion (" + (hull != null ? hull.Length : 0) + " cells of " + (hull != null ? hull[0].rect.width : 0) + " px)",
-                  hull != null && hull.Length == 14 && Mathf.Approximately(hull[13].rect.width, d.cellPixels) && Mathf.Approximately(hull[13].rect.height, d.cellPixels));
+                  hull != null && hull.Length == 14 + EnemyAnimTest.AnimCellsOf(d) && Mathf.Approximately(hull[13].rect.width, d.cellPixels) && Mathf.Approximately(hull[13].rect.height, d.cellPixels));
             // every engine's patch (a window under each nozzle) differs across the six loop cells: the engines animate
             int w, h;
             var px = Load(Installed + x.key + "_damaged.png", out w, out h);

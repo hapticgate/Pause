@@ -3,7 +3,14 @@
 Resources/HudSkins/hud_home.png and hud_replay.png, white hollow outlines on a 256 px tile,
 tinted per world in code (HudSkin.IconTint). Drawn at 4x and downsampled."""
 import math
+import sys
 from PIL import Image, ImageDraw
+
+# RETIRED: hud_home / hud_replay are now full-colour PixelLab pixel art (hangar bay + orbit ring round a moon),
+# 64 px masters in Pause/Assets/Art/Resources/HudSkins/src~, drawn 4x nearest on the 256 tile. Running this would
+# overwrite them with the old white outlines, so it refuses unless forced.
+if "--force-old-outlines" not in sys.argv:
+    sys.exit("hud_icons.py is retired (see HudSkins/src~); pass --force-old-outlines to redraw the old white outlines")
 
 OUT = "Pause/Assets/Art/Resources/HudSkins/"
 SS = 4

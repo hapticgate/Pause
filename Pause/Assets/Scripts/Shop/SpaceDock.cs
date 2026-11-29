@@ -69,10 +69,11 @@ public class SpaceDock : MonoBehaviour
     int preSelectShipNumber, preSelectLastShip;
 
     // Where launching continues to: the same destination the PLAY button has
-    // always had (menuButton.play): the game, or the tutorial first.
+    // always had (menuButton.play): the game, or -- when the cold open was never
+    // passed -- the home screen, which plays it first (ColdOpen.Launch).
     public static string Destination
     {
-        get { return PlayerPrefs.GetString("HasDoneTut") == "true" ? "gameS1" : "tutorialS5"; }
+        get { return ColdOpen.Done ? "gameS1" : IntroLaunch.HomeScene; }
     }
 
     public static SpaceDock Build()
@@ -174,7 +175,7 @@ public class SpaceDock : MonoBehaviour
             RefreshStatuses();
             LastPurchaseMessage = SkinHearts.PurchaseMessage(gain) + (DroneSquad.StartingFor(index) > dronesBefore ? " +1 DRONE" : "");
             popup.ShowMessage(LastPurchaseMessage, DockArt.Cyan, gain > 0 ? 1.6f : 1.2f);
-            // The last skin of the set: every ship gets its +2, said once.
+            // The last skin of the set: every ship gets up to +2 (never past its cap), said once.
             if (completesSet) CodexToast.Announce(SkinHearts.AllSkinsHeading, SkinHearts.AllSkinsTitle,
                                                   Resources.Load<Sprite>("Vfx/lifeHeart"));
         }
@@ -1026,6 +1027,7 @@ public class SpaceDock : MonoBehaviour
         }
 
         Time.timeScale = 1f;
+        if (!ColdOpen.Done) IntroLaunch.ArmReplay();
         MenuNav.Load(Destination);
     }
 

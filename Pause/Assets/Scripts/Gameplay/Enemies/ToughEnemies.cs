@@ -128,6 +128,7 @@ public class EnemyHearts : MonoBehaviour
         Max = Mathf.Max(1, hearts);
         quarters = Max * HeartDamage.PerHeart;
         Shell = HeartTierRun.Plan(HeartTierKind.Enemy, Max);
+        HeartCodex.Meet(Shell);   // the codex's heart entries: red from the first enemy, blue / crystal when first carried
         lastHit = -999f;
         if (EnemyHeartsView.Live < Toughness.MaxHeartViews && GetComponent<SpriteRenderer>() != null)
         {

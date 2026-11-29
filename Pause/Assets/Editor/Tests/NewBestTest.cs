@@ -67,7 +67,8 @@ public static class NewBestTest
         var s = SharedLeaderboardService.Instance;
         // Seed through the real upload path of the fake: a committed upload fills the submitted store.
         var fake = (FakeSharedBoard)s.Backend;
-        var doc = new SharedDoc();
+        // A row written this season (a Season 1 row is replaced by the first Season 2 upload, so it judges nothing).
+        var doc = new SharedDoc { season = SeasonConfig.CurrentSeason };
         doc.Offer(store);
         fake.Seed(table, "uid-local", doc);
         PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey, JsonSubmitted(table, doc));
@@ -253,11 +254,16 @@ public static class NewBestTest
             restored.scoreSystemVersion == NewBestReset.CurrentScoreSystem && RunScore.SavedBest == 123 && !NewBestReset.Run());
         PlayerPrefs.SetInt(LeaderboardService.NormalBestKey, 234);
         PlayerPrefs.SetInt(LeaderboardService.BoostedBestKey, 345);
+        // "Modern" is a device already in game Season 2 (Season2Migration stamps it at launch).
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
         PlayerPrefs.DeleteKey(LeaderboardService.SeasonKey); LeaderboardService.MigrateSeason();
+        PlayerPrefs.DeleteKey(Season2Migration.SeasonKey);
         Check("a missing season stamp cannot wipe modern route bests", PlayerPrefs.GetInt(LeaderboardService.NormalBestKey) == 234 && PlayerPrefs.GetInt(LeaderboardService.BoostedBestKey) == 345);
         var old = new ProgressSnapshot { bestScore = 9999 };
         Check("legacy cloud scores cannot replace new-system records", ProgressMerge.Merge(modern, old).bestScore == 123 && ProgressMerge.Merge(old, modern).bestScore == 123);
-        Check("reset: exactly the expected keys", NewBestReset.Keys().Length == 13);
+        // 7 records plus the shared board's cached pages: 2 tables x 3 sorts for each season filter (ALL, S2, S1).
+        Check("reset: exactly the expected keys", NewBestReset.Keys().Length == 7 + 6 * SeasonConfig.SharedSeasonFilters().Length
+              && NewBestReset.Keys().Length == 25);
         foreach (string k in keep) PlayerPrefs.DeleteKey(k);
     }
 

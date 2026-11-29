@@ -13,15 +13,15 @@ using UnityEngine;
 // null -- never an exception -- and the caller keeps its procedural drawing
 // (ShotSkins.Procedural, the EliteFx particles), so code ships and passes its
 // tests before the art does, and a world whose art is half delivered still
-// plays. Space has no files at all (its attacks are procedural by design).
+// plays. (Space ships its laser kit and, since Nov 28, its painted neon shots.)
 //
 // Files and grids (docs/world-attacks-art.md section 3):
-//   shots   8 x 2 cells of 128         ShotCellName: row 0 bolt a,b shard a,b shell a,b slag a,b; row 1 pool a,b sigA sigB sigC
+//   shots   8 x 2 cells of 128         ShotCellName: row 0 bolt a,b shard a,b shell a,b slag a,b; row 1 pool a,b sigA sigB sigC (sigC = the orb outside Verdant; ShotSkins.Covered)
 //   fx      8 x 2 cells of 128
-//   strike  6 x 128x384 + 6 x 128x128 (Frost, Ember, Tide)
+//   strike  6 x 128x384 + 6 x 128x128 (Storm, Tide painted; Ember from its kit): glyph a,b, burst x3, foot (Tide)
 //   jet     Ember 6 x 128x256 + 6 x 128; Tide 6 x 128x320 + 6 x 128
-//   wave    512 x 480 (four 512x96 bodies, one 96 cell row)
-//   ring    8 x 128 (Frost)
+//   wave    512 x 384 (three 512x96 bodies looped 0,1,2,1, one 96 cell row)
+//   ring    8 x 128 (Desert's ring of grit)
 //   beam    8 x 128 (every themed world): the mine laser's skin
 //   lash    8 x 128 (Verdant, Tide)
 //   log     4 x 2 cells of 256x128 (Verdant)
@@ -37,8 +37,9 @@ public static class AttackArt
         PoolA, PoolB, SigAA, SigAB, SigBA, SigBB, SigCA, SigCB,
     }
 
-    // world keys, matching ShotSkins.WorldKeys; Space has no atlases
-    public static string KeyOf(int world) => ShotSkins.WorldKeys[Mathf.Clamp(world, 0, ShotSkins.WorldKeys.Length - 1)];
+    // world keys: every world's own (EnemyRoster.WorldKeys, all seven). It used to clamp to ShotSkins.WorldKeys (five), which sent Storm (5)
+    // and Desert (6) to Tide's folder for every file but the laser kit and the mine beam (AttackArtFolderTest guards this).
+    public static string KeyOf(int world) => EnemyRoster.WorldKeys[Mathf.Clamp(world, 0, EnemyRoster.WorldKeys.Length - 1)];
     public static string FolderOf(int world) => Folder + "/" + char.ToUpperInvariant(KeyOf(world)[0]) + KeyOf(world).Substring(1);
     public static string PathOf(int world, string file)
     {
@@ -186,7 +187,7 @@ public static class AttackArt
 
     // <w>_attack_laser (1024 x 384, 8 x 3 cells of 128), <w>_attack_laserbody (512 x 256: four 128 x 256 beam frames, root at the TOP)
     // and <w>_attack_lasertell (512 x 128: sight a,b then lock a,b) for the worlds whose boss fires a painted beam (Space pod lasers,
-    // Frost glare beams, Verdant acid cannons, Ember jaw flamethrower, Tide beak jet, Storm coil beams, Desert lens beam). Null when any of the three
+    // Frost glare beams, Verdant acid cannons, Ember jaw flamethrower, Tide beak jet, Storm eye beam, Desert lens beam). Null when any of the three
     // files is missing (BossBeam then draws the generic boss beam).
     //   laser row 0: windup 1-8 (energy gathering at the emitter); row 1: muzzle a-d (loop) then fade 1-4; row 2: impact 1-4 then spark a-d
     public sealed class LaserArt
@@ -253,10 +254,95 @@ public static class AttackArt
     public static Sprite RingGapMarker(int world, int i) => Cell(world, "ring", 4 + Mathf.Clamp(i, 0, 1), 0);
     public static Sprite RingGlyph(int world, int i) => Cell(world, "ring", 6 + Mathf.Clamp(i, 0, 1), 0);
     // <w>_attack_strike.png (768 x 512): row 0 six 128 x 384 column frames (24 fps over the live window); row 1 (from y 384)
-    // 128 x 128: glyph a,b then burst x3 then one reserved
-    public static Sprite StrikeBody(int world, int i) => Cell(world, "strike", ((i % 6) + 6) % 6, 0, 128, 384);
-    public static Sprite StrikeGlyph(int world, int i) => Cell(world, "strike", Mathf.Clamp(i, 0, 1), 3, 128, 128);
-    public static Sprite StrikeBurst(int world, int i) => Cell(world, "strike", 2 + Mathf.Clamp(i, 0, 2), 3, 128, 128);
+    // 128 x 128: glyph a,b then burst x3 then one reserved. (Ember: KitStrike below, no sheet.)
+    public static Sprite StrikeBody(int world, int i)
+    {
+        i = ((i % 6) + 6) % 6;
+        return KitStrike(world) ? Cell(world, "laserbody", KitStrikeBody[i], 0, 128, 256) : Cell(world, "strike", i, 0, 128, 384);
+    }
+    public static Sprite StrikeGlyph(int world, int i)
+    {
+        i = Mathf.Clamp(i, 0, 1);
+        return KitStrike(world) ? CellAt(world, "mineflame", 256 + i * 128, 384, 128, 128) : Cell(world, "strike", i, 3, 128, 128);
+    }
+    public static Sprite StrikeBurst(int world, int i)
+    {
+        i = Mathf.Clamp(i, 0, 2);
+        if (!KitStrike(world)) return Cell(world, "strike", 2 + i, 3, 128, 128);
+        return i < 2 ? CellAt(world, "mineflame", 512 + i * 128, 512, 128, 128) : CellAt(world, "mineflame", 0, 640, 128, 128);
+    }
+
+    // The splash a painted column stands on (Tide's sea lightning): row 1's last cell (x 640, y 384, 128 x 128), pivoted at its
+    // FOOT so AttackStrike draws it from the impact line up and tiles the body on from its top (ColumnTip). Only the worlds in
+    // StrikeFootWorlds ship one; the cell is empty on the others (Storm). The hit rectangle is the column's, unchanged.
+    public static readonly bool[] StrikeFootWorlds = { false, false, false, false, true, false, false };
+    public static Sprite StrikeFoot(int world)
+    {
+        if (world < 0 || world >= StrikeFootWorlds.Length || !StrikeFootWorlds[world]) return null;
+        var tex = Atlas(world, "strike");
+        if (tex == null || tex.width < 768 || tex.height < 512) return null;
+        string key = PathOf(world, "strike") + "#foot";
+        Sprite s;
+        if (cells.TryGetValue(key, out s) && s != null) return s;
+        tex.filterMode = FilterMode.Point;
+        s = Sprite.Create(tex, new Rect(640, tex.height - 384 - 128, 128, 128), new Vector2(.5f, 0f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+        s.name = key;
+        cells[key] = s;
+        return s;
+    }
+
+    // <w>_attack_plate.png (384 x 128; Frost, user-approved "glacier plates", Nov 28): armour_shatter's three ice plate rims, innermost (0)
+    // to outermost (2), each a 1 u cell with the plate's apex at the TOP centre (the pivot, as EliteFxArt.Plate's chevron). Null if missing.
+    public const string PlateFile = "plate";
+    public static Sprite PlateRim(int world, int i)
+    {
+        var tex = Atlas(world, PlateFile);
+        if (tex == null || tex.width < 384 || tex.height < 128) return null;
+        i = Mathf.Clamp(i, 0, 2);
+        string key = PathOf(world, PlateFile) + "#rim" + i;
+        Sprite s;
+        if (cells.TryGetValue(key, out s) && s != null) return s;
+        tex.filterMode = FilterMode.Point;
+        s = Sprite.Create(tex, new Rect(i * 128, tex.height - 128, 128, 128), new Vector2(.5f, 1f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+        s.name = key;
+        cells[key] = s;
+        return s;
+    }
+
+    // <w>_attack_impact.png (128 x 128, every world; user-approved "impact sparks", Nov 28): the world's painted impact burst, drawn
+    // under EliteFx.Sparks' spark pixels (a broken plate, a shot ending on a hull). Null if missing (the spark pixels alone).
+    public const string ImpactFile = "impact";
+    // (cached per world without a string key: EliteFx.Sparks asks on every hit, inside the elites' no-allocation frames)
+    static readonly Sprite[] impacts = new Sprite[8];
+    static readonly bool[] impactAsked = new bool[8];
+    public static Sprite Impact(int world)
+    {
+        if (world < 0 || world >= impacts.Length) return null;
+        var s = impacts[world];
+        if (impactAsked[world] && (ReferenceEquals(s, null) || s != null)) return s;
+        impactAsked[world] = true;
+        return impacts[world] = Cell(world, ImpactFile, 0, 0);
+    }
+
+    // Ember's eruption column ships no strike sheet of its own: it is assembled from the kit already resident for the fight (the
+    // attack-art memory budget, MineFlameArtTest, has no room for a 768 x 512 copy of it). Body = ember_attack_laserbody's four
+    // 128 x 256 beam frames (2 u tiles, seamless top to bottom) played 0, 1, 2, 3, 0, 1 with StrikeFrameLook's ignite pinch and
+    // cooling fade; glyph a,b = ember_attack_mineflame's pilot flames c,d (y 384, x 256 / 384); burst = its impact a,b (y 512,
+    // x 512 / 640) and c (y 640, x 0). A delivered ember_attack_strike.png would take over (the generic layout above).
+    static readonly int[] KitStrikeBody = { 0, 1, 2, 3, 0, 1 };
+    static bool KitStrike(int world) => world == 3 && !Has(world, "strike") && Has(world, "laserbody") && Has(world, "mineflame");
+
+    // The per-frame look of a kit-assembled strike body (Ember): frame 0 ignites pinched to 55 % width, frames 4-5 die out
+    // cooled toward red at 62 % / 30 % alpha. False (identity) for a world drawing its own strike sheet.
+    public static bool StrikeFrameLook(int world, int i, out float widthScale, out Color tint)
+    {
+        widthScale = 1f; tint = Color.white;
+        if (!KitStrike(world)) return false;
+        i = ((i % 6) + 6) % 6;
+        if (i == 0) widthScale = .55f;
+        else if (i >= 4) { float k = i == 4 ? .62f : .3f, v = .55f + .45f * k; tint = new Color(v, .8f * v, .7f * v, k); }
+        return true;
+    }
 
     // <w>_attack_lash.png (1024 x 128, 8 cells; Verdant vine, Tide tentacle; phase 1e): link a,b (one 128 px section of the whip pointing down,
     // tiled end to end), tip a,b (the thorn / barnacled tip), root a,b (the bud / hatch collar), dash a,b (a dotted arc-preview segment)
@@ -266,6 +352,8 @@ public static class AttackArt
     public static Sprite LashDash(int world, int i) => Cell(world, "lash", 6 + Mathf.Clamp(i, 0, 1), 0);
     // verdant_attack_log.png (1024 x 256, 4 x 2 cells of 256 x 128, art spec 3.9): eight frames of a trunk rolling, lying horizontal (1.1 u long); the Roll hazard's body (AttackLog)
     public static Sprite LogFrame(int world, int i) { i = ((i % 8) + 8) % 8; return Cell(world, "log", i % 4, i / 4, 256, 128); }
+    // (Frost ships frost_attack_jet.png, 768 x 448, user-approved "freezing fog", Nov 28: the Tender's fog cone, 26 px at the nozzle to
+    // 64 px at the far end, body 320 px; the only Frost jet in play, the roster's thin ray is a test fixture.)
     // <w>_attack_jet.png (768 x (body + 128)): row 0 six body frames 128 x body (Ember 256, Tide 320; apex at the TOP centre, 12 fps loop);
     // row 1 (from y = body) six 128 x 128 cells: nozzle x3 (the flare that grows through the tell) then tip x3 (sparks / splash at the far end)
     public static int JetBodyPx(int world)
@@ -279,16 +367,19 @@ public static class AttackArt
     public static Sprite JetNozzle(int world, int i) { int h = JetBodyPx(world); return h < 128 ? null : CellAt(world, "jet", Mathf.Clamp(i, 0, 2) * 128, h, 128, 128); }
     public static Sprite JetTip(int world, int i) { int h = JetBodyPx(world); return h < 128 ? null : CellAt(world, "jet", (3 + Mathf.Clamp(i, 0, 2)) * 128, h, 128, 128); }
 
-    // tide_attack_wave.png (512 x 480): four 512 x 96 body frames (seamless left-right, 12 fps) then row 4 (y 384) of 96 x 96 cells:
-    // capL, capR, gapMarker a, b
-    public static Sprite WaveBody(int world, int i) { return CellAt(world, "wave", 0, (((i % 4) + 4) % 4) * 96, 512, 96); }
-    public static Sprite WaveCapL(int world) { return CellAt(world, "wave", 0, 384, 96, 96); }
-    public static Sprite WaveCapR(int world) { return CellAt(world, "wave", 96, 384, 96, 96); }
-    public static Sprite WaveGapMarker(int world, int i) { return CellAt(world, "wave", 192 + Mathf.Clamp(i, 0, 1) * 96, 384, 96, 96); }
+    // tide_attack_wave.png (512 x 384): three 512 x 96 body frames (seamless left-right) played as a 4-step 12 fps ping-pong
+    // 0, 1, 2, 1 (WaveLoop: a fourth band would not fit the attack-art memory budget, MineFlameArtTest), then row 3 (y 288) of
+    // 96 x 96 cells: capL, capR, gapMarker a, b
+    public const int WaveFrames = 4, WaveAuxY = 288;
+    static readonly int[] WaveLoop = { 0, 1, 2, 1 };
+    public static Sprite WaveBody(int world, int i) { return CellAt(world, "wave", 0, WaveLoop[((i % 4) + 4) % 4] * 96, 512, 96); }
+    public static Sprite WaveCapL(int world) { return CellAt(world, "wave", 0, WaveAuxY, 96, 96); }
+    public static Sprite WaveCapR(int world) { return CellAt(world, "wave", 96, WaveAuxY, 96, 96); }
+    public static Sprite WaveGapMarker(int world, int i) { return CellAt(world, "wave", 192 + Mathf.Clamp(i, 0, 1) * 96, WaveAuxY, 96, 96); }
 
     // ---- tests --------------------------------------------------------------------
 
-    public static void Inject(int world, string file, Texture2D tex) { injected[PathOf(world, file)] = tex; }
+    public static void Inject(int world, string file, Texture2D tex) { injected[PathOf(world, file)] = tex; System.Array.Clear(impactAsked, 0, impactAsked.Length); }
 
     public static void Clear()
     {
@@ -296,5 +387,7 @@ public static class AttackArt
         System.Array.Clear(lasers, 0, lasers.Length);
         cells.Clear();
         atlases.Clear();
+        System.Array.Clear(impacts, 0, impacts.Length);
+        System.Array.Clear(impactAsked, 0, impactAsked.Length);
     }
 }

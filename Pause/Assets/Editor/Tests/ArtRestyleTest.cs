@@ -157,7 +157,13 @@ public static class ArtRestyleTest
                                     "Assets/Art/UI/Dock/Resources/Dock", "Assets/Art/Resources/PauseGlow",
                                     "Assets/Art/Resources/PauseGlowFx" })   // Tutorial is its own cyberpunk pixel kit, off the Akira palette
             if (Directory.Exists(dir))
-                foreach (var f in Directory.GetFiles(dir, "*.png")) yield return f.Replace('\\', '/');
+                foreach (var f in Directory.GetFiles(dir, "*.png"))
+                {
+                    // the home / replay glyphs are the shared PixelLab pixel-art pair (HudButtonsTest checks them), off the flat guide palette
+                    string n = Path.GetFileName(f);
+                    if (n == "QuickAction_home_glyph.png" || n == "QuickAction_replay_glyph.png") continue;
+                    yield return f.Replace('\\', '/');
+                }
         yield return "Assets/Art/UI/Pause/paused_1.png";
     }
 
@@ -192,7 +198,7 @@ public static class ArtRestyleTest
             Check(Path.GetFileName(path) + " is flat guide palette (" + fe.ToString("P0") + " exact, " +
                   fb.ToString("P1") + " incl. AA edges)", fe >= .8f && fb >= .99f);
         }
-        Check("restyled UI art was found (" + count + " files)", count >= 60);
+        Check("restyled UI art was found (" + count + " files)", count >= 59);
     }
 
     static void PixelAtomsOnPalette()

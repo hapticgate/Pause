@@ -22,6 +22,9 @@ using UnityEngine.UI;
 // re-sorted here) and POWER-UPS tab; the player's own row shows even off the page (rank 0 = no number); each row carries
 // a small robot (Android) or apple (iOS) mark by the name. A failed shared load shows the error state with a
 // "show Play Games / Game Center board" action that switches this panel to the native boards.
+// Seasons (shared mode): the tab row ends in a SEASON chip that cycles the filter ALL -> S2 -> S1 (kept between opens,
+// SharedLeaderboardService.SeasonFilter; default ALL). A row written in a past season (a player who has not played
+// this season yet keeps their row and score) carries a small "S1" badge on its ship cell.
 //
 // Look: docs/art-style.md -- flat cel plates with thick INK contours and one
 // hard offset shadow, chamfered corners, the red title slab, Orbitron type
@@ -75,6 +78,11 @@ public class LeaderboardPanel : MonoBehaviour
     const int ValueMinSize = 16;
     // Tab captions shrink (or wrap onto a second line) to this at the least: four tabs share the width.
     public const int TabMinSize = 16;
+    // Shared mode: the season filter chip at the end of the tab row (same height and touch margin as a tab).
+    public const float SeasonChipWidth = 150f;
+    // The past-season badge on a row's ship cell ("S1"): a small plate over the cell's lower-right corner.
+    public const float SeasonBadgeWidth = 34f, SeasonBadgeHeight = 22f;
+    const int SeasonBadgeSize = 16;
     // The main tab's cells: the sorted column's value, and the other two (a little smaller), each shrinking to ValueMinSize.
     const int SortedCellSize = 26, OtherCellSize = 22;
     // The Boosted board's row: no hearts / pauses badges; their room holds a two-line star dust + worlds block,
@@ -85,6 +93,8 @@ public class LeaderboardPanel : MonoBehaviour
     const int StatsSize = 18;
     // Text is fitted this far inside its box: the glyphs are laid out at pixel size on a device, a little wider than measured here.
     const float FitMargin = 12f;
+    // The description line under the tabs (from the panel top).
+    const float DescriptionTop = TabTop + TabHeight + 8f, DescriptionHeight = 34f;
     // UiScale's floor: the buttons and the tab are 100-unit touch targets.
     public const float MinTapUnits = 100f;
     public const string Ellipsis = "...";
@@ -148,6 +158,12 @@ public class LeaderboardPanel : MonoBehaviour
     public Button ViewAllButton { get; private set; }
     public Button CloseButton { get; private set; }
     public Button ActionButton { get; private set; }   // SIGN IN / RETRY, when shown
+    // Shared mode: the SEASON chip, and the filter it shows (0 = ALL, else a season).
+    public Button SeasonButton { get; private set; }
+    public int SeasonFilter { get { return seasonFilter; } }
+    public string SeasonChipText { get { return seasonValue != null ? seasonValue.text : null; } }
+    int seasonFilter;
+    Text seasonValue;
     readonly List<Image> shipImages = new List<Image>();
     readonly List<int> shipIds = new List<int>();
     readonly List<int> shipSkins = new List<int>();
@@ -212,6 +228,7 @@ public class LeaderboardPanel : MonoBehaviour
         var go = new GameObject("~LeaderboardPanel", typeof(RectTransform));
         var panel = go.AddComponent<LeaderboardPanel>();
         panel.shared = sharedBoard;
+        panel.seasonFilter = sharedBoard != null ? SharedLeaderboardService.SeasonFilter : 0;
         panel.service = service ?? LeaderboardService.Instance;
         panel.font = font != null ? font : DockArt.FindSceneFont();
         panel.screenOverridden = overrideScreen;
@@ -338,7 +355,7 @@ public class LeaderboardPanel : MonoBehaviour
         BuildTabs();
         BuildHeaders();
 
-        var desc = Place(panelRoot, "Description", 0f, TabTop + TabHeight + 8f, Inner, 34f);
+        var desc = Place(panelRoot, "Description", 0f, DescriptionTop, Inner, DescriptionHeight);
         descriptionText = Label(desc, "", 20, AkiraPalette.Muted, TextAnchor.MiddleLeft, 2f);
 
         body = Place(panelRoot, "Body", 0f, ListTop, Inner, ListHeight);
@@ -430,7 +447,9 @@ public class LeaderboardPanel : MonoBehaviour
         // 80 tall plus 10 of touch margin above and below: a 100-unit target
         // (>= 48 dp / 44 pt at UiScale's 0.5 dp-per-unit floor).
         const float gap = 14f, top = TabTop, height = TabHeight;
-        float w = (Inner - gap * (tabs.Count - 1)) / tabs.Count;
+        // Shared mode: the season chip takes the row's right end.
+        float tabsWidth = shared != null ? Inner - SeasonChipWidth - gap : Inner;
+        float w = (tabsWidth - gap * (tabs.Count - 1)) / tabs.Count;
         for (int i = 0; i < tabs.Count; i++)
         {
             string key = tabs[i].Key;
@@ -451,6 +470,59 @@ public class LeaderboardPanel : MonoBehaviour
             Tabs.Add(button);
             TabBoards.Add(key);
         }
+        SeasonButton = null;
+        seasonValue = null;
+        if (shared != null) BuildSeasonChip(Inner * .5f - SeasonChipWidth * .5f, top, height);
+    }
+
+    // The SEASON chip: a tab-shaped plate with a cyan shadow (a control, not a tab), "SEASON" small over the filter
+    // (ALL / S2 / S1). A tap moves to the next filter and reloads the board.
+    void BuildSeasonChip(float x, float top, float height)
+    {
+        var rt = Place(panelRoot, "SeasonFilter", x, top, SeasonChipWidth, height);
+        var shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Card, 3.5f)
+                            .Cuts(true, false, true, false)
+                            .Shadow(AkiraPalette.Cyan, new Vector2(5f, -5f));
+        shape.cut = 14f;
+        shape.raycastTarget = true;
+        shape.raycastPadding = new Vector4(0f, -TabTouchMargin, 0f, -TabTouchMargin);
+        var caption = Child(rt, "SeasonCaption");
+        caption.anchorMin = new Vector2(0f, .58f);
+        caption.anchorMax = new Vector2(1f, 1f);
+        caption.offsetMin = new Vector2(10f, 0f);
+        caption.offsetMax = new Vector2(-10f, -4f);
+        Label(caption, "SEASON", 16, AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, TabMinSize);
+        var value = Child(rt, "SeasonValue");
+        value.anchorMin = new Vector2(0f, 0f);
+        value.anchorMax = new Vector2(1f, .62f);
+        value.offsetMin = new Vector2(10f, 4f);
+        value.offsetMax = new Vector2(-10f, 0f);
+        seasonValue = Label(value, SeasonConfig.SeasonTag(seasonFilter), 28, AkiraPalette.Cyan, TextAnchor.MiddleCenter, 2.5f, TabMinSize);
+        var button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = shape;
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(NextSeasonFilter);
+        rt.gameObject.AddComponent<LeaderboardCelPress>();
+        SeasonButton = button;
+    }
+
+    // The chip's tap: ALL -> the current season -> ... -> S1 -> ALL.
+    public void NextSeasonFilter()
+    {
+        var filters = SeasonConfig.SharedSeasonFilters();
+        int i = System.Array.IndexOf(filters, seasonFilter);
+        SetSeasonFilter(filters[(i + 1) % filters.Length]);
+    }
+
+    // Shows one season filter (0 = ALL) and reloads the board; remembered for the next open.
+    public void SetSeasonFilter(int season)
+    {
+        if (shared == null) return;
+        if (System.Array.IndexOf(SeasonConfig.SharedSeasonFilters(), season) < 0) season = 0;
+        seasonFilter = season;
+        SharedLeaderboardService.SeasonFilter = season;
+        if (seasonValue != null) seasonValue.text = SeasonConfig.SeasonTag(season);
+        Reload();
     }
 
     // The main tab's sort headers, one per offered column, right-aligned over the number columns.
@@ -572,7 +644,7 @@ public class LeaderboardPanel : MonoBehaviour
         {
             bool note = main && shared == null && AnyDisabledHeader();
             descriptionText.text = !main && board != null ? board.description.ToUpperInvariant() : note ? NativeSortNote : "";
-            FitText(descriptionText, 20, ValueMinSize, Inner - FitMargin);
+            FitDescription();
         }
         Reload();
     }
@@ -607,7 +679,7 @@ public class LeaderboardPanel : MonoBehaviour
         bool force = forceReload;
         forceReload = false;
         Show(State.Loading);
-        shared.LoadBoard(TableOf(boardId), ColumnOf(boardId), force, loaded =>
+        shared.LoadBoard(TableOf(boardId), ColumnOf(boardId), seasonFilter, force, loaded =>
         {
             if (this == null || token != request) return;
             var page = loaded != null ? loaded.page : null;
@@ -876,10 +948,10 @@ public class LeaderboardPanel : MonoBehaviour
     {
         public RectTransform rt;
         public int index = -1;
-        public bool hasShip, hasMark, hasRow;
+        public bool hasShip, hasMark, hasRow, hasBadge;
         public int shipSlot = -1;
         public CelShape plate;
-        public Text rank, name, shipNone, hearts, pauses;
+        public Text rank, name, shipNone, hearts, pauses, badge;
         public Image ship, mark, heart, bar0, bar1;
         public Text[] cells;
     }
@@ -1000,20 +1072,24 @@ public class LeaderboardPanel : MonoBehaviour
     }
 
     // The shape of a main-board row: what the entry has decides which children exist.
-    static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow)
+    static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow, out bool hasBadge)
     {
         if (PremiumShips.IsPremium(e.startShip)) { e.startShip = 0; e.startHearts = 0; e.startSkin = 0; e.hasPauses = false; e.pauses = 0; }
         hasShip = ShipHullArt.Has(e.startShip);
         hasMark = PlatformMark.For(e.platform) != null;
         hasRow = e.rank > 0 || e.value != 0;
+        hasBadge = hasRow && PastSeason(e);
     }
+
+    // A shared row written in an earlier season than this one: it shows the season badge ("S1").
+    public static bool PastSeason(LeaderboardEntry e) { return e.season > 0 && e.season < SeasonConfig.CurrentSeason; }
 
     // Finds the children of a freshly built row so a later refill needs no lookups.
     void Capture(RowView v, LeaderboardEntry e, int shipsBefore)
     {
-        bool hasShip, hasMark, hasRow;
-        Shape(ref e, out hasShip, out hasMark, out hasRow);
-        v.hasShip = hasShip; v.hasMark = hasMark; v.hasRow = hasRow;
+        bool hasShip, hasMark, hasRow, hasBadge;
+        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
+        v.hasShip = hasShip; v.hasMark = hasMark; v.hasRow = hasRow; v.hasBadge = hasBadge;
         var rt = v.rt;
         v.plate = rt.GetComponent<CelShape>();
         v.rank = rt.Find("Rank").GetComponent<Text>();
@@ -1021,6 +1097,7 @@ public class LeaderboardPanel : MonoBehaviour
         var shipT = rt.Find("Ship"); v.ship = shipT != null ? shipT.GetComponent<Image>() : null;
         var noneT = rt.Find("ShipNone"); v.shipNone = noneT != null ? noneT.GetComponent<Text>() : null;
         var markT = rt.Find("Platform"); v.mark = markT != null ? markT.GetComponent<Image>() : null;
+        var badgeT = rt.Find("Season/Label"); v.badge = badgeT != null ? badgeT.GetComponent<Text>() : null;
         // A built row adds its ship to the animated list; a view keeps one slot there for its whole life.
         if (shipImages.Count > shipsBefore)
         {
@@ -1045,9 +1122,10 @@ public class LeaderboardPanel : MonoBehaviour
     bool TryRefill(RowView v, LeaderboardEntry e, bool mine)
     {
         if (v.rt == null) return false;
-        bool hasShip, hasMark, hasRow;
-        Shape(ref e, out hasShip, out hasMark, out hasRow);
-        if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow) return false;
+        bool hasShip, hasMark, hasRow, hasBadge;
+        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
+        if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow || hasBadge != v.hasBadge) return false;
+        if (hasBadge && v.badge != null) v.badge.text = SeasonConfig.SeasonTag(e.season);
         v.plate.SetFill(mine ? AkiraPalette.Red : AkiraPalette.Card);
         v.rank.text = e.rank > 0 ? "#" + e.rank : "#--";
         v.rank.color = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
@@ -1060,7 +1138,7 @@ public class LeaderboardPanel : MonoBehaviour
         float markRoom = 0f;
         if (hasMark) { v.mark.sprite = PlatformMark.For(e.platform); markRoom = PlatformMark.Reserve; }
         string who = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
-        FitName(v.name, who, MainNameWidth - markRoom - 4f);
+        FitName(v.name, who, MainNameWidth - markRoom - 4f, LayoutScale);
         if (!hasRow) return true;
         int hearts = e.startHearts > 0 ? e.startHearts : -1;
         int pauses = e.hasPauses ? Mathf.Clamp(e.pauses, 0, LeaderboardRunTag.MostPauses) : -1;
@@ -1089,7 +1167,7 @@ public class LeaderboardPanel : MonoBehaviour
         int start = pagedEntries.Count + 1;
         int asked = Mathf.Min(SharedLeaderboardService.PageRows, SharedLeaderboardService.MaxRows - pagedEntries.Count);
         string boardId = SelectedBoard;
-        shared.LoadMore(TableOf(boardId), ColumnOf(boardId), SharedCursor.From(pagedEntries[pagedEntries.Count - 1]), start, loaded =>
+        shared.LoadMore(TableOf(boardId), ColumnOf(boardId), seasonFilter, SharedCursor.From(pagedEntries[pagedEntries.Count - 1]), start, loaded =>
         {
             if (this == null || token != request) return;   // closed, or another tab / reload since
             moreLoading = false;
@@ -1150,6 +1228,7 @@ public class LeaderboardPanel : MonoBehaviour
             Anchor(none, ShipLeft, ShipWidth);
             Label(none, Dash, 22, mine ? AkiraPalette.Bone : AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, ValueMinSize);
         }
+        if (hasRow && PastSeason(e)) SeasonBadge(rt, e.season);
 
         bool boosted = board != null && board.poweredUpOnly;
         float nameWidth = boosted ? BoostedNameWidth : MainNameWidth;
@@ -1176,7 +1255,7 @@ public class LeaderboardPanel : MonoBehaviour
         if (hasRow) { name.anchorMin = new Vector2(0f, NameBand); name.anchorMax = new Vector2(0f, 1f); }
         string who = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
         if (own && e.rank > 0) who = "YOU  " + who;
-        FitName(Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f), who, nameWidth - markRoom - 4f);
+        FitName(Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f), who, nameWidth - markRoom - 4f, LayoutScale);
 
         if (hasRow) RunLine(rt, e, mine);
 
@@ -1224,6 +1303,24 @@ public class LeaderboardPanel : MonoBehaviour
                 PowerIcons(used, e.powerUps, mine);
             }
         }
+    }
+
+    // The past-season badge: a violet plate with ink, "S1" in bone, over the ship cell's lower-right corner so it takes
+    // no width from the name (the narrowest name column has none to spare).
+    void SeasonBadge(RectTransform row, int season)
+    {
+        var rt = Child(row, "Season");
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(1f, 0f);
+        rt.sizeDelta = new Vector2(SeasonBadgeWidth, SeasonBadgeHeight);
+        rt.anchoredPosition = new Vector2(ShipLeft + ShipWidth + 4f, 1f);
+        var plate = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Violet, 2f);
+        plate.cut = 6f;
+        var label = Child(rt, "Label");
+        Stretch(label);
+        var text = Label(label, SeasonConfig.SeasonTag(season), SeasonBadgeSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, 1.5f, SeasonBadgeSize);
+        text.resizeTextForBestFit = false;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
     }
 
     const float PowerIconSize = 20f, PowerIconGap = 3f;
@@ -1366,7 +1463,7 @@ public class LeaderboardPanel : MonoBehaviour
                    : (mine ? AkiraPalette.Bone : AkiraPalette.Amber);
         FitText(text, size, ValueMinSize, width - FitMargin);
         // The full number does not fit even at the 16-unit floor (a long score): the compact form (1.2M) does.
-        if (compact != full && text.preferredWidth > width - FitMargin)
+        if (compact != full && MeasuredWidth(text, LayoutScale, false) > width - FitMargin)
         {
             text.text = compact;
             FitText(text, size, ValueMinSize, width - FitMargin);
@@ -1422,27 +1519,116 @@ public class LeaderboardPanel : MonoBehaviour
         text.resizeTextForBestFit = false;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Overflow;
+        float scale = LayoutScale;
         for (; size > min; size--)
         {
             text.fontSize = size;
-            if (text.preferredWidth <= width) return;
+            if (MeasuredWidth(text, scale, false) <= width) return;
         }
         text.fontSize = min;
+    }
+
+    // The board's description (or the native note) under the tabs: one line at 20, shrinking to ValueMinSize; one too
+    // long even then (a long description on a narrow panel) wraps onto a second line at ValueMinSize, inside the fit
+    // margin, its box growing down into the sort headers' band, which only the MAIN tab shows (and its note is one line).
+    void FitDescription()
+    {
+        var text = descriptionText;
+        var rt = text.rectTransform;
+        text.lineSpacing = 1f;
+        rt.sizeDelta = new Vector2(Inner, DescriptionHeight);
+        rt.anchoredPosition = new Vector2(0f, -DescriptionTop - DescriptionHeight * .5f);
+        FitText(text, 20, ValueMinSize, Inner - FitMargin);
+        if (MeasuredWidth(text, LayoutScale, false) <= Inner - FitMargin) return;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.lineSpacing = .9f;
+        float w = Inner - FitMargin;
+        rt.sizeDelta = new Vector2(w, DescriptionHeight);
+        float h = Mathf.Max(DescriptionHeight, Mathf.Ceil(text.preferredHeight) + 4f);
+        rt.sizeDelta = new Vector2(w, h);
+        rt.anchoredPosition = new Vector2(-(Inner - w) * .5f, -DescriptionTop - h * .5f);   // the left edge stays put
+    }
+
+    // The scale the panel is laid out at. The canvas takes it from the scaler a frame later (CanvasScaler.Update), so
+    // text measured while a row is built would otherwise be measured at the previous scale.
+    float LayoutScale { get { return AppliedLayout.scale; } }
+
+    static readonly TextGenerator measureGen = new TextGenerator();
+    static bool fontRebuilt;
+    static void OnFontRebuilt(Font f) { fontRebuilt = true; }
+
+    // How wide `text` draws at its current text and size, in its own units, measured with a generator of its own at
+    // `scale` (<= 0: the canvas's current one). Measured again when the measuring put new glyphs in the font's texture
+    // and that rebuilt it: a line measured across a rebuild comes out far too narrow (a long CJK name read as fitting
+    // whole). `ink`: the drawn glyphs' right edge from the box's left when wider than the advance -- the type is bold
+    // italic, and its slant leans past the last advance (more for a fallback font's synthesised italic).
+    static float MeasuredWidth(Text text, float scale, bool ink)
+    {
+        if (text.font == null || string.IsNullOrEmpty(text.text)) return text.preferredWidth;
+        var rt = text.rectTransform;
+        // The advance as Text.preferredWidth takes it (no extents: the line's own width), the ink laid out in the box.
+        var advance = MeasureSettings(text, Vector2.zero, scale);
+        float unitsPerPixel = 1f / Mathf.Max(advance.scaleFactor, .0001f);
+        float width = MeasurePopulate(text.text, advance).rectExtents.width * unitsPerPixel;
+        if (!ink) return width;
+        var verts = MeasurePopulate(text.text, MeasureSettings(text, rt.rect.size, scale)).verts;
+        float right = float.MinValue;
+        for (int i = 0; i + 3 < verts.Count; i += 4)
+        {
+            Vector3 a = verts[i].position, c = verts[i + 2].position;
+            if (Mathf.Approximately(a.x, c.x) || Mathf.Approximately(a.y, c.y)) continue;   // whitespace
+            for (int k = 0; k < 4; k++) right = Mathf.Max(right, verts[i + k].position.x);
+        }
+        if (right == float.MinValue) return width;
+        return Mathf.Max(width, right * unitsPerPixel - rt.rect.xMin);
+    }
+
+    static TextGenerationSettings MeasureSettings(Text text, Vector2 extents, float scale)
+    {
+        var settings = text.GetGenerationSettings(extents);
+        if (scale > 0f && text.font.dynamic) settings.scaleFactor = scale;
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        settings.verticalOverflow = VerticalWrapMode.Overflow;
+        settings.resizeTextForBestFit = false;
+        settings.updateBounds = true;   // rectExtents is the laid-out line only with this (TextGenerator.GetPreferredWidth sets it too)
+        return settings;
+    }
+
+    // measureGen laid out afresh, again while the font's texture rebuilt under it.
+    static TextGenerator MeasurePopulate(string s, TextGenerationSettings settings)
+    {
+        Font.textureRebuilt -= OnFontRebuilt;
+        Font.textureRebuilt += OnFontRebuilt;
+        try
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                fontRebuilt = false;
+                measureGen.Invalidate();
+                measureGen.Populate(s, settings);
+                if (!fontRebuilt) break;
+            }
+        }
+        finally { Font.textureRebuilt -= OnFontRebuilt; }
+        return measureGen;
     }
 
     // One line at NameSize .. NameMinSize; a name too long even at the
     // smallest keeps as many characters as fit, then "...". Measured with the
     // font itself (wide glyphs, any script), once, when the row is built.
-    public static void FitName(Text text, string full, float width)
+    public static void FitName(Text text, string full, float width, float scale = 0f)
     {
         text.resizeTextForBestFit = false;
+        // Lined up by the glyphs, not the first advance: bold italic leans the part of a glyph below the baseline left of
+        // its origin, so a name would start a pixel outside its column.
+        text.alignByGeometry = true;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Truncate;
         text.text = full;
         for (int size = NameSize; size >= NameMinSize; size -= 2)
         {
             text.fontSize = size;
-            if (text.preferredWidth <= width) return;
+            if (MeasuredWidth(text, scale, true) <= width) return;
         }
         text.fontSize = NameMinSize;
         int lo = 0, hi = full.Length;   // longest prefix that fits with the ellipsis
@@ -1450,7 +1636,7 @@ public class LeaderboardPanel : MonoBehaviour
         {
             int mid = (lo + hi + 1) / 2;
             text.text = Cut(full, mid);
-            if (text.preferredWidth <= width) lo = mid; else hi = mid - 1;
+            if (MeasuredWidth(text, scale, true) <= width) lo = mid; else hi = mid - 1;
         }
         text.text = Cut(full, lo);
     }

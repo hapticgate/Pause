@@ -86,6 +86,8 @@ public abstract class AttackHazard : MonoBehaviour, IHostileZone, IAttackStep, I
     protected abstract void ReturnToPool();             // give this item back to its AttackPool
     protected virtual string Label => "attack";         // FriendlyFire "by" name
     protected virtual Color PreviewTint => HostileShotPalette.Body(EnemyBehaviours.SpaceShot, world);
+    // The preview's dots draw cut to LashLaneClip's rect (AttackLash: the lane between the rails).
+    protected virtual bool PreviewMasked => false;
 
     // ---- IHostileZone ----
     public bool ZoneLive => State == Phase.Live;
@@ -150,7 +152,7 @@ public abstract class AttackHazard : MonoBehaviour, IHostileZone, IAttackStep, I
         EndPreview();
         float soft = BossTelegraphStyle.OwnerIntensity(by);   // a boss's preview is lighter toward a drop
         softAlpha = soft < 0f ? 1f : BossTelegraphStyle.PreviewAlpha(soft);
-        preview = AttackPreview.Show(shape, tellTotal, PreviewTint, false, soft);
+        preview = AttackPreview.Show(shape, tellTotal, PreviewTint, false, soft, PreviewMasked);
     }
 
     // The windup is over: the hazard goes live. (A no-op once it is.)

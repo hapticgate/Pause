@@ -25,6 +25,9 @@ public static class BossHell
                 {
                     name = sl.name, kind = BossAttackKind.Pattern, tell = sl.pose, tellSeconds = sl.tell, fireFrame = sl.fireFrame,
                     emitters = names.ToArray(), pattern = sl.pattern, cooldown = sl.cooldown * pace, minPhase = sl.minPhase,
+                    // its many-frame pose: the slot's own, else that of the boss's attack it is named after (the Bloom
+                    // Queen's stinger thorns pattern wears the stinger-thorns pose)
+                    anim = sl.anim >= 0 ? sl.anim : AnimOf(boss, sl.name),
                 };
             }
             else
@@ -41,6 +44,12 @@ public static class BossHell
         return table;
     }
 
+    static int AnimOf(BossDef boss, string name)
+    {
+        var a = Find(boss, name);
+        return a != null ? a.anim : -1;
+    }
+
     static BossAttack Find(BossDef boss, string name)
     {
         if (boss.themed != null) foreach (var a in boss.themed) if (a.name == name) return a;
@@ -48,7 +57,7 @@ public static class BossHell
         return null;
     }
 
-    // The three signature bullet patterns (BossSignatureTables) as attacks. Resolved like any pattern attack; kept out of the
+    // The signature bullet patterns (BossSignatureTables) as attacks. Resolved like any pattern attack; kept out of the
     // rotation (BossDef.signatures), fired by BossSpecials.
     public static BossAttack[] SignaturesFor(BossDef boss, int world)
     {
@@ -66,7 +75,7 @@ public static class BossHell
             {
                 name = sl.name, kind = BossAttackKind.Pattern, tell = sl.pose, tellSeconds = sl.tell, fireFrame = sl.fireFrame,
                 emitters = names.ToArray(), pattern = sl.pattern, cooldown = sl.cooldown, minPhase = sl.minPhase,
-                signature = true, telegraph = 1,
+                signature = true, telegraph = 1, anim = sl.anim,
             };
         }
         return table;

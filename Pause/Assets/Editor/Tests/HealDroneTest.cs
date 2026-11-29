@@ -147,7 +147,10 @@ public static class HealDroneTest
         float maxDeploy = 0f;
         for (float t = 0f; t < 3f; t += Dt) { Frame(fx, life, drone, gun); maxDeploy = Mathf.Max(maxDeploy, drone.Deploy); }
         Check("whole ship: the drone never comes out and nothing sprays", maxDeploy == 0f && fx.Sprays == 0 && !drone.NozzleShown);
-        Check("the drone is drawn in green", drone.BodyRenderer.color == HealDrone.Green && drone.BodyRenderer.sprite != null);
+        Check("the drone wears the ship's own healing drawing un-tinted, or the companion drawing in green",
+              drone.BodyRenderer.sprite != null &&
+              (drone.OwnArt ? drone.BodyRenderer.color == Color.white && DroneArt.Has(ShipId.Starter, DroneTier.Heal)
+                            : drone.BodyRenderer.color == HealDrone.Green));
 
         collisionDetection.lifeCounter = 1;   // 3 of 4 hearts left: damaged, 2+ hearts
         bool deployed = false, nozzle = false, spurt = false, fromNozzle = true, tucked = false, sprayWhileOut = true;
@@ -198,11 +201,11 @@ public static class HealDroneTest
               fx.Sprays == sprays && maxDeploy == 0f && !drone.Shown && !fx.Spraying);
         Cleanup(go, drone);
 
-        // the tutorial's ship (2 hearts, starts at 1): the drone has nothing to do, the heal step is the green atom's
-        var go2 = Fly(ShipId.Starter, ShipLives.TutorialHearts, out fx, out life, out drone, out gun);
-        collisionDetection.lifeCounter = ShipLives.TutorialHearts - 1;
+        // a 2-heart ship at 1 heart: the drone has nothing to do, the repair is the green atom's
+        var go2 = Fly(ShipId.Starter, 2, out fx, out life, out drone, out gun);
+        collisionDetection.lifeCounter = 1;
         for (float t = 0f; t < 8f; t += Dt) Frame(fx, life, drone, gun);
-        Check("tutorial start (1 of 2 hearts): the drone stays tucked, the green atom's repair is the lesson",
+        Check("1 of 2 hearts: the drone stays tucked, the green atom's repair is the way back",
               fx.Sprays == 0 && !drone.Shown && ShipLives.Left == 1);
         Cleanup(go2, drone);
     }

@@ -43,12 +43,15 @@ public sealed class EliteMarks
     readonly SpriteRenderer[] rings;
     readonly Sprite art;
     readonly bool sprite0;   // a custom mark (an icicle glyph), not the ring: drawn at full size
+    readonly bool painted;   // a painted mark (FrostIcicleArt's glyph): carries its own colours, so drawn untinted and more opaque
     float clock;
+    public const float PaintedAlpha = .85f, PaintedAlphaLow = .45f;
 
-    // `sprite`: a mark other than the ring (Frost's icicle glyphs).
-    public EliteMarks(EliteShip ship, int n, Sprite sprite = null)
+    // `sprite`: a mark other than the ring (Frost's icicle glyphs); `paintedArt`: that mark is authored art (see `painted`).
+    public EliteMarks(EliteShip ship, int n, Sprite sprite = null, bool paintedArt = false)
     {
         sprite0 = sprite != null;
+        painted = sprite0 && paintedArt;
         art = sprite != null ? sprite : EliteFxArt.MarkRing;
         var root = new GameObject("Marks").transform;
         root.SetParent(ship.transform, false);
@@ -66,6 +69,9 @@ public sealed class EliteMarks
     }
 
     public int Count => rings.Length;
+    public bool Painted => painted;
+    public Color ColorOf(int i) => i >= 0 && i < rings.Length ? rings[i].color : Color.clear;
+    public Sprite Art => art;
     public bool Shown(int i) => i >= 0 && i < rings.Length && rings[i].enabled;
     public Vector2 At(int i) => rings[i].transform.position;
     public float Radius(int i) => rings[i].transform.localScale.x * art.bounds.size.x * .5f;
@@ -91,7 +97,8 @@ public sealed class EliteMarks
         r.transform.position = new Vector3(at.x, at.y, 0f);
         r.transform.localScale = Vector3.one * radius * (sprite0 ? 1f : TelegraphStyle.RingScale) * 2f / Mathf.Max(.01f, art.bounds.size.x);
         bool on = Mathf.FloorToInt(clock / ((fast ? 2f : 4f) * EliteArt.Tick)) % 2 == 0;
-        c.a = (on ? TelegraphStyle.RingAlpha : TelegraphStyle.RingAlphaLow) * alpha;
+        if (painted) c = new Color(1f, 1f, 1f, (on ? PaintedAlpha : PaintedAlphaLow) * alpha);
+        else c.a = (on ? TelegraphStyle.RingAlpha : TelegraphStyle.RingAlphaLow) * alpha;
         r.color = c;
     }
 

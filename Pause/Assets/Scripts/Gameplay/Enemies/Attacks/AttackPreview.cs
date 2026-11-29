@@ -57,6 +57,9 @@ public sealed class AttackPreview
     public float Spacing => DotSpacing * spacingScale;
     public float PaintedAlpha => Mathf.Min(1f, Alpha * alphaScale);
     public float DotWorldSize => DotSize * dotScale;
+    // The dots draw with LashLaneClip's material, cut to its rect (AttackLash's lane: the tell stops at the rails).
+    public bool Masked { get; private set; }
+    public SpriteRenderer DotAt(int i) => i >= 0 && i < mineCount ? dots[mine[i]].sr : null;
 
     AttackPreview()
     {
@@ -98,7 +101,8 @@ public sealed class AttackPreview
 
     // Draws `shape`'s outline; the hazard goes live in `secondsUntilLive`. Null if all MaxPreviews are busy.
     // `soften` >= 0: a boss's preview, lighter toward a drop (BossTelegraphStyle.PreviewAlpha / PreviewDot / PreviewSpacing of that intensity).
-    public static AttackPreview Show(AttackShape shape, float secondsUntilLive, Color tint, bool bold = false, float soften = -1f)
+    // `masked`: its dots draw cut to LashLaneClip.Rect (the caller lays it).
+    public static AttackPreview Show(AttackShape shape, float secondsUntilLive, Color tint, bool bold = false, float soften = -1f, bool masked = false)
     {
         EnsureRoot();
         AttackPreview p = null;
@@ -117,6 +121,7 @@ public sealed class AttackPreview
             p.alphaScale *= BossTelegraphStyle.PreviewAlpha(soften);
             p.spacingScale = BossTelegraphStyle.PreviewSpacing(soften);
         }
+        p.Masked = masked;
         p.Begin(shape, secondsUntilLive, tint);
         LastSpacing = p.Spacing; LastAlpha = p.PaintedAlpha; LastDotSize = p.DotWorldSize;
         return p;
@@ -166,6 +171,9 @@ public sealed class AttackPreview
         var d = dots[idx];
         d.sr.transform.localScale = Vector3.one * (DotSize * dotScale / Mathf.Max(.01f, TelegraphStyle.Dot.bounds.size.x));
         d.used = true;
+        var plain = LashLaneClip.Plain(d.sr);
+        var mat = Masked && LashLaneClip.Material != null ? LashLaneClip.Material : plain;
+        if (mat != null && d.sr.sharedMaterial != mat) d.sr.sharedMaterial = mat;
         d.sr.transform.SetParent(node, false);
         d.sr.transform.localPosition = new Vector3(at.x, at.y, 0f);
         d.sr.enabled = true;

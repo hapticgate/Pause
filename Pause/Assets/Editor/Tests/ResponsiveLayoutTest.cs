@@ -47,7 +47,7 @@ public static class ResponsiveLayoutTest
     public static readonly string[] WideKnown =
     {
         "home", "codex-grid", "codex-detail", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
-        "credits", "game-paused", "game-death", "tutorial-complete",
+        "credits", "game-paused", "game-death", "coldopen-hold", "coldopen-tap", "coldopen-pause",
     };
 
     static FitDevice Dev(string id, int w, int h, float pxPerPt, int top)
@@ -59,7 +59,10 @@ public static class ResponsiveLayoutTest
     static readonly string[] Screens =
     {
         "home", "home-signin", "codex-grid", "codex-detail", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
-        "credits", "dock", "dock-popup-owned", "game-paused", "game-death", "tutorial-complete",
+        "credits", "dock", "dock-popup-owned", "game-paused", "game-death",
+        // the first flight (ColdOpen over the home intro, then the portal into the run) replaced the tutorial scene
+        // and its complete panel: its three beats, SKIP on each
+        "coldopen-hold", "coldopen-tap", "coldopen-pause",
     };
 
     // Known limit, not yet solved: the six-row home column and the ship card at 2.625 px/dp on a ~800-unit-tall canvas

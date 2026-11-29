@@ -2,8 +2,7 @@ using UnityEngine;
 
 // The death vibration: one heavy thump at the fatal hit, then a brief fading
 // rumble (~200 ms in all). Called from ONE place, collisionDetection's fatal
-// branch, which runs once per run (buttonClicks.playerDied); the tutorial can
-// never reach it (TutorialCannotDie), and nothing in the kill cam replay or
+// branch, which runs once per run (buttonClicks.playerDied); nothing in the kill cam replay or
 // revive calls it. OPTIONS > VIBRATION turns it off (PlayerPrefs, default ON).
 //
 //   Android  VibrationEffect.createWaveform (API 26+, with amplitudes), else

@@ -18,7 +18,8 @@ using UnityEngine;
 // same save as the dust and forgotten only once the consume succeeded. A crash
 // between grant and consume (or a failed consume) just retries the consume on
 // the next launch -- no second payout. A new purchase has a new token, so it
-// pays again.
+// pays again. Every real-money grant is also recorded in IapDustLedger (the
+// lifetime / since-reset pack dust, synced) in that same save.
 //
 // Android only: iOS and the editor never get a price, so Available stays false
 // and the Shop shows the pack as unavailable (never buyable).
@@ -130,12 +131,15 @@ public static class SupportPurchase
         string token = purchase.token;
         if (consumed.Contains(token)) return Result.AlreadyGranted;   // a stale owned-list after the consume
         var granted = GrantedTokens();
-        bool fresh = !granted.Contains(token);
+        // The IAP ledger (synced) also remembers it after the consume, so a late redelivery can't pay twice.
+        bool fresh = !granted.Contains(token) && !IapDustLedger.WasGranted(token);
         if (fresh)
         {
-            // The token and the dust land in one save, so a kill can't pay without remembering it.
+            // The token, the dust and the IAP ledger entry land in one save, so a kill can't pay (or count)
+            // without remembering it.
             granted.Add(token);
             PlayerPrefs.SetString(GrantedKey, string.Join("\n", granted));
+            IapDustLedger.Record(token, pack.dust);
             StarDustLedger.Grant(pack.dust);
             PrefsSaver.SaveNow();
             Debug.Log("[Support] granted " + pack.dust + " star dust");

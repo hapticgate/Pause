@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 // A world is a fixed DISTANCE (speed x seconds of running flight), sized so
 // the baseline flight -- a regular ship in its stock colour, starting at
 // gameS1's speed 0 on the world's normal ramp -- reaches the boss after
-// BaselineWorldSeconds (180s). Faster flight gets there sooner: a high-end
+// BaselineWorldSeconds (160s). Faster flight gets there sooner: a high-end
 // ship or a pricier colour starts faster (ShipStartSpeed), a blue atom's
 // boost covers extra distance, and later loops arrive faster. Speed is capped
 // at SpeedRamp.Cap in every world, so the start speed is the lasting
@@ -52,7 +52,7 @@ public class WorldManager : MonoBehaviour
 
     // Seconds of unpaused flight a world takes at the baseline pace (see
     // above); each world's distance is what that flight covers.
-    public const float BaselineWorldSeconds = 180f;
+    public const float BaselineWorldSeconds = 160f;   // 2026-11-28 user: 20 s less to the boss (was 180: 120 + a minute)
 
     [Tooltip("On: a run begins at the furthest planet reached, so a planet you " +
              "have unlocked stays unlocked. Off: every run starts at Space and " +
@@ -270,7 +270,7 @@ public class WorldManager : MonoBehaviour
     public bool PortalIsOpen { get { return portalOpen; } }
 
     // How far through this visit's level the flight is, on the baseline
-    // world's clock: 0 on arrival, BaselineWorldSeconds (180) at the boss.
+    // world's clock: 0 on arrival, BaselineWorldSeconds (160) at the boss.
     // It is the share of this visit's flight time already flown (flown /
     // (flown + SecondsLeftInWorld)), so a stock start reads its real seconds
     // and a faster start (ShipStartSpeed, loops) runs through the same
@@ -378,6 +378,11 @@ public class WorldManager : MonoBehaviour
 
     public static void ClearReplayWorld() { replayWorld = -1; }
 
+    // The next run starts on `world`, like a replay: the cold open hands its flight over to a run in Space, whatever
+    // world the pilot's start rule says (ColdOpenHandOff; that run still plays the portal arrival, EntryDue). Cleared
+    // with the replay pin (GameStateReset).
+    public static void PinStartWorld(int world) { replayWorld = Mathf.Clamp(world, 0, Worlds.Length - 1); }
+
     // -1: none (the next run uses the normal start rule).
     public static int PinnedReplayWorld { get { return replayWorld; } }
 
@@ -434,7 +439,8 @@ public class WorldManager : MonoBehaviour
         // Space's sky and switches to the planet under its clouds
         // (ShowEntryWorld); Space's portal arrival and every other start
         // show the world at once. A replay (a pinned world) has none.
-        var entryPlan = WorldEntry.Plan(CurrentIndex, PinnedReplayWorld >= 0);
+        // (the cold open's hand-off pins the run to Space and still arrives through the gateway: ColdOpenHandOff.EntryDue)
+        var entryPlan = WorldEntry.Plan(CurrentIndex, PinnedReplayWorld >= 0 && !ColdOpenHandOff.EntryDue);
         WorldArtPreload.RunStarted(CurrentIndex, entryPlan == WorldEntry.Kind.Planetfall);
         var shown = entryPlan == WorldEntry.Kind.Planetfall ? Worlds[0] : Current;
         WorldPainter.Apply(shown);
@@ -454,7 +460,8 @@ public class WorldManager : MonoBehaviour
             WorldBackdrop.Apply(Current, false);
         }
         // The planetfall shows the banner after its clouds (ShowEntryWorld).
-        if (entryKind != WorldEntry.Kind.Planetfall) WorldBanner.Show(Current.displayName);
+        // (not when the cold open hands its flight over: the pilot is already flying, a banner would read as a restart)
+        if (entryKind != WorldEntry.Kind.Planetfall && !ColdOpenHandOff.Active) WorldBanner.Show(Current.displayName);
         Codex.Discover(Codex.WorldId(CurrentIndex));
         AchievementTracker.OnWorldEntered(CurrentIndex);
     }

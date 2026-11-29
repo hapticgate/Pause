@@ -83,6 +83,8 @@ DesertBackdropTest 23.1
 DesertEliteTest 2.8
 DesertEmberFrameTest 0.2
 DesertFramingTest 0.3
+DesertPropsTest 40.0
+SpaceSitesTest 60.0
 DesertRosterTest 0.4
 DesertSoundTest 0.0
 DeveloperModeTest 0.1
@@ -119,6 +121,8 @@ FrameStillsTest 0.2
 FriendlyFireCoverageTest 12.5
 FrostBackdropTest 8.1
 FrostEliteTest 3.9
+FrostGroundLightsTest 2.0
+FrostPropsTest 12.0
 FrostVerdantEliteFramesTest 0.2
 GameMediaTest 0.7
 GateAudioTest 0.7
@@ -212,7 +216,6 @@ SpaceDockTest 1.6
 SpaceEliteTest 4.7
 SpaceLegSpawnTest 22.3
 SpacePlanetSheetTest 0.3
-SpaceStationTest 1.1
 SpaceSunTest 0.2
 SpawnSpaceTest 42.3
 SpeedCapTest 1.9
@@ -220,11 +223,17 @@ SpeedRampTest 1.9
 SpinWindTest 0.1
 IntroSimTest 0.5
 HomeIntroTest 20
+ColdOpenSimTest 0.5
+ColdOpenTest 14
+ColdOpenHandOffTest 12
+FirstTimeHintsTest 2
+FirstFlightRampTest 40
 StarDustPersistenceTest 0.1
 StartGlideTest 0.1
 StormBackdropTest 5.7
 StormFramingTest 0.3
 StormLifeTest 0.4
+StormPropsTest 30.0
 StormSoundTest 0.2
 TallScreenTest 3.5
 TeleportKillTest 3.4
@@ -239,12 +248,6 @@ TitleScreenCombatTest 53.8
 TitleScreenEliteTest 60.0
 TitleScreenTrafficTest 70.8
 TransitionChargeTest 6.3
-TutorialAtomFlowTest 0.4
-TutorialCurrencyTest 0.6
-TutorialParityTest 1.2
-TutorialPolishTest 6.5
-TutorialRebuildTest 8.9
-TutorialRobotTest 3.6
 UiScaleTest 0.0
 UnusedAssetGuardTest 2.0
 UpgradeHeartsSizeTest 0.8
@@ -267,3 +270,4 @@ ShipRotorsTest 0.3
 PerfSoakTest 40
 EngineModuleGuardTest 1
 PerfHitchTest 8
+BossAnimTest 160.0

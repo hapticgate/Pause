@@ -7,11 +7,10 @@ using System.Reflection;
 // Covers a batch of six user-reported bugs from 2026-09-07:
 //   1. replay/hamburger menu buttons showed whenever pauses ran out, not
 //      only on death.
-//   2. the tutorial's end-of-tutorial popup had no working continue button.
+//   2. (the old tutorial level's continue button: retired with it.)
 //   3. fixed-Y spawn points let enemies/pickups appear inside the visible
 //      area on tall phones where CameraFit grows the camera.
-//   4. the tutorial ship never got the idle/boost engine flame gameS1 ships
-//      have, because the attach script only looked for movePlayer.
+//   4. (the old tutorial ship's engine flame: retired with it.)
 //   5. star-dust clusters spawned in a single vertical line (one shared x).
 //   6. each planet ran 8 minutes; now 3 (was 5 for a while).
 public static class BugBatch0907Test
@@ -34,10 +33,7 @@ public static class BugBatch0907Test
         using var sandbox = new TestHarness.Sandbox();
 
         ReplayMenuButtonsAreDeathOnly();
-        TutorialContinueButtonIsUsable();
-        TutorialAtomLessonsAreBalanced();
         SpawnPointTracksCamera();
-        ThrusterAttachFindsTutorialShip();
         StarClustersSpreadHorizontally();
         WorldLengthIsTwoMinutes();
 
@@ -88,56 +84,14 @@ public static class BugBatch0907Test
         Object.DestroyImmediate(go);
     }
 
-    // ---- 2: tutorial continue button ------------------------------------
-
-    static void TutorialContinueButtonIsUsable()
-    {
-        EditorSceneManager.OpenScene("Assets/Scenes/tutorialS5.unity", OpenSceneMode.Single);
-
-        var btnGo = SceneUtil.FindAny("playMainGameButton");
-        Check("tutorial: end-screen continue button exists", btnGo != null);
-        if (btnGo == null) return;
-
-        var rt = btnGo.GetComponent<RectTransform>();
-        Check("continue button has a real hit area", rt != null && rt.sizeDelta.x > 0f && rt.sizeDelta.y > 0f);
-
-        var img = btnGo.GetComponent<Image>();
-        Check("continue button has a visible sprite", img != null && img.sprite != null);
-
-        bool hasLabel = false;
-        foreach (Transform child in btnGo.transform)
-            if (child.GetComponent<Text>() != null) hasLabel = true;
-        Check("continue button has a text label", hasLabel);
-
-        var button = btnGo.GetComponent<Button>();
-        bool wired = false;
-        if (button != null)
-        {
-            for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
-                if (button.onClick.GetPersistentMethodName(i) == "replay") wired = true;
-        }
-        Check("continue button is wired to tutButtonClicks.replay()", wired);
-    }
-
-    // The tutorial introduces every atom by spawning it the moment its line
-    // is spoken (see TutorialRobotTest for the full coverage check).
-    static void TutorialAtomLessonsAreBalanced()
-    {
-        Check("tutorial includes a green atom lesson",
-              System.Array.Exists(TutorialScript.Steps, s => s.advance == TutorialAdvance.HealHeart));
-        Check("tutorial keeps the step's atom coming until one is caught",
-              System.IO.File.ReadAllText("Assets/Scripts/Tutorial/spawnGoodStuffTut.cs").Contains("TutorialAtomDrift.AddTo(atom, x)"));   // (one-time atoms: the scripted atom hovers in the ship's lane until caught)
-        Check("green atom uses the shared slow spin", typeof(HealAtom).GetMethod("Spawn") != null);
-    }
-
     // ---- 3: spawn point tracks the camera --------------------------------
 
     static void SpawnPointTracksCamera()
     {
-        foreach (var scenePath in new[] { "Assets/Scenes/gameS1.unity", "Assets/Scenes/tutorialS5.unity" })
+        foreach (var scenePath in new[] { "Assets/Scenes/gameS1.unity" })
         {
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            string scene = scenePath.Contains("tutorial") ? "tutorialS5" : "gameS1";
+            string scene = "gameS1";
 
             var spawnGo = SceneUtil.FindAny("Enemey_Item_Position");
             Check(scene + ": spawn point exists", spawnGo != null);
@@ -167,24 +121,6 @@ public static class BugBatch0907Test
 
             cam.orthographicSize = baseline;
         }
-    }
-
-    // ---- 4: tutorial ship gets the idle/boost flame ----------------------
-
-    static void ThrusterAttachFindsTutorialShip()
-    {
-        EditorSceneManager.OpenScene("Assets/Scenes/tutorialS5.unity", OpenSceneMode.Single);
-
-        var tutShip = Object.FindFirstObjectByType<movePlayerInTut>();
-        Check("tutorial: scene has a movePlayerInTut ship to attach to", tutShip != null);
-        if (tutShip == null) return;
-
-        var findPlayer = typeof(ShipThrusterAttach).GetMethod("FindPlayer",
-            BindingFlags.NonPublic | BindingFlags.Static);
-        var found = findPlayer.Invoke(null, null) as GameObject;
-
-        Check("ShipThrusterAttach.FindPlayer resolves the tutorial ship (not just movePlayer)",
-              found == tutShip.gameObject);
     }
 
     // ---- 5: star clusters spread horizontally ----------------------------
@@ -233,8 +169,8 @@ public static class BugBatch0907Test
     {
         var go = new GameObject("~WorldManagerTest");
         var wm = go.AddComponent<WorldManager>();
-        Check("a planet runs 3 minutes (180s) at the baseline pace",
-              Mathf.Approximately(WorldManager.BaselineWorldSeconds, 180f) && Mathf.Approximately(wm.WorldLength, 180f));
+        Check("a planet runs 160s at the baseline pace (3 minutes, then 20 s less: user 2026-11-28)",
+              Mathf.Approximately(WorldManager.BaselineWorldSeconds, 160f) && Mathf.Approximately(wm.WorldLength, 160f));
         Object.DestroyImmediate(go);
     }
 }

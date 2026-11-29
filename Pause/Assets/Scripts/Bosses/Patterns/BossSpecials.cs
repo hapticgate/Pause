@@ -5,7 +5,7 @@ using UnityEngine;
 // fights with BossMusicDirector's gap-guaranteed waves -- and every few bars it performs one of its SPECIAL attacks: the
 // non-Pattern slots of its rotation (BossPatternTables' Legacy slots: the Archon's pod lasers, the Leviathan's glare
 // beams, the Bloom Queen's vine lash and trunk toss, the Drake's jaw flamethrower and eruption columns, the Kraken's
-// beak jet and surf wave, the Tempest Engine's coil beams, the Dune-Eater's lens beam), fired by the executors BossActor
+// beak jet and surf wave, the Tempest Engine's eye beam, the Dune-Eater's lens beam), fired by the executors BossActor
 // already has (Tell -> Beams / Hazards), beat-synced:
 //
 //   * a special LANDS ON A BAR LINE: its tell starts tellSeconds before the bar line -- shortened by however late the
@@ -65,6 +65,15 @@ public sealed class BossSpecials
     public BossAttack LastSignature { get; private set; }
     public double SignatureLand => sigLand;
     public int SignatureBars => BossSignatureTuning.CadenceBars;
+    // FULL GUNS BLAZING: the first signature pattern lands OpenerBars bars after the director's start (the waves open the fight on
+    // its first beat, the boss's own trig pattern follows at once); the later ones keep their place half a cadence after the specials.
+    public static int OpenerBars = 3;
+    // The waves stop this many beats before a signature pattern lands (a special keeps HoldBeats): the director fires no wave that
+    // would still be in the air at the landing either way (BossWaveVoice.MaxTravelBeats, from ArriveBeforeBeat), so the shorter hold
+    // only lets the quick waves play on a little longer.
+    public const int SignatureHoldBeats = 4;
+    bool sigOpener;
+    double sigStart;
 
     public BossSpecials(BossDef boss, int world, bool withSignatures = false)
     {
@@ -98,8 +107,10 @@ public sealed class BossSpecials
         activeLand = double.NaN;
         landBeat = BarLineAtOrAfter(music, directorStart + BarsBetween * Math.Max(1, music.BeatsPerBar));
         sigPending = false;
+        sigStart = directorStart;
+        sigOpener = sigPool.Length > 0 && OpenerBars > 0 && OpenerBars < BarsBetween;
         sigLand = sigPool.Length == 0 ? double.NaN
-            : BarLineAtOrAfter(music, directorStart + (BarsBetween + SignatureBars * .5) * Math.Max(1, music.BeatsPerBar));
+            : BarLineAtOrAfter(music, directorStart + (sigOpener ? OpenerBars : BarsBetween + SignatureBars * .5) * Math.Max(1, music.BeatsPerBar));
     }
 
     // The song stopped: nothing is scheduled until it starts again.
@@ -115,7 +126,7 @@ public sealed class BossSpecials
         get
         {
             if (!double.IsNaN(activeLand)) return activeLand - HoldBeats;
-            double a = pending ? landBeat - HoldBeats : double.NaN, b = sigPending ? sigLand - HoldBeats : double.NaN;
+            double a = pending ? landBeat - HoldBeats : double.NaN, b = sigPending ? sigLand - SignatureHoldBeats : double.NaN;
             return double.IsNaN(a) ? b : double.IsNaN(b) ? a : Math.Min(a, b);
         }
     }
@@ -171,7 +182,10 @@ public sealed class BossSpecials
         SignaturesFired++;
         LastSignature = a;
         LastLanding = activeLand = sigLand;
-        sigLand = BarLineAtOrAfter(music, sigLand + SignatureBars * bar);
+        // after the opener the schedule takes its usual place: half a cadence after the specials' own
+        sigLand = sigOpener ? BarLineAtOrAfter(music, Math.Max(sigLand + 4 * bar, sigStart + (BarsBetween + SignatureBars * .5) * bar))
+                            : BarLineAtOrAfter(music, sigLand + SignatureBars * bar);
+        sigOpener = false;
         return a;
     }
 

@@ -44,6 +44,9 @@ public class WorldBackdrop : MonoBehaviour
     }
 
     public BackdropSet Current { get; private set; }
+    // The set shown last by any WorldBackdrop (Instance is only set by Awake / Create: a backdrop added in edit mode, as the
+    // tests and previews do, never registers); its Root is gone once it is destroyed. Read by BackdropCatalog.CurrentUnderDeck.
+    public static BackdropSet LastShown { get; private set; }
     BackdropSet outgoing;
     float fade = 1f;
     Renderer[] hiddenStarfields;
@@ -115,6 +118,7 @@ public class WorldBackdrop : MonoBehaviour
             Current.Destroy();
         }
         Current = next;
+        LastShown = next;
         BackdropPieceStock.Learn(next.Spec.world, next);   // remembers the piece count; the stock's leftovers drain a few a frame
         WorldArtPreload.Swapped(next.Spec.world);   // the swap used what was preloaded (or fell back to loading): let go of the hold
         // The codex BACKDROPS tab: this backdrop was shown in play (the tutorial and developer mode record nothing).
@@ -122,6 +126,7 @@ public class WorldBackdrop : MonoBehaviour
             CodexBackdrops.SeenInPlay(next.Spec.world, next.Spec.world == "Space" ? SpaceSkySelection.Variant : next.Variant);
         HideSceneStarfield();
         FixWallQueue();
+        ColdOpenHandOff.ApplyTiles(next);   // (the cold open's sky carries on from where it had scrolled to)
         next.Tick(0f, ScrollVelocity(moveBackGround.speed));
     }
 
@@ -229,7 +234,7 @@ public class WorldBackdrop : MonoBehaviour
     }
 }
 
-// gameS1 gets its world from WorldManager; the tutorial always flies Space.
+// gameS1 gets its world from WorldManager.
 public static class WorldBackdropBootstrap
 {
     [RuntimeInitializeOnLoadMethod]
@@ -241,15 +246,7 @@ public static class WorldBackdropBootstrap
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "tutorialS5")
-        {
-            WorldBackdrop.Create(WorldManager.Worlds[0].displayName);
-            // No WorldManager here to paint the walls: without this the
-            // tutorial would keep the scene's legacy rail texture and layout
-            // while the game shows Space's reinforced rail.
-            WorldPainter.Apply(WorldManager.Worlds[0]);
-        }
-        else if (scene.name == "gameS1")
+        if (scene.name == "gameS1")
         {
             SpaceSunPick.NewRun();   // the Space sun's palette is one pick per run, made before any backdrop is built
             WorldBackdrop.Create(WorldManager.Current.displayName);

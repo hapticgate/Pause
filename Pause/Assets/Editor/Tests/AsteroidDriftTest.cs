@@ -384,8 +384,8 @@ public static class AsteroidDriftTest
                     int lo = spec.Order(layer), o = r.piece.sr.sortingOrder;
                     if (o >= 0 || o < lo || o > lo + 9 || r.crack.sortingOrder >= 0 || r.crack.sortingOrder > lo + 9 ||
                         r.sparks[0].sortingOrder > lo + 9) orderBad++;
-                    // stations / planetoids at the same depth: (almost) never overlapping (art reach + clearance)
-                    foreach (var pool in new[] { sd.Bodies[1], sd.Bodies[2] })
+                    // planetoids at the same depth: (almost) never overlapping (art reach + clearance; the stations are retired)
+                    foreach (var pool in new[] { sd.Bodies[1] })
                         foreach (var b in pool.items)
                         {
                             if (!b.active || b.parent != null) continue;
@@ -495,7 +495,7 @@ public static class AsteroidDriftTest
                   smallestPuffPx >= 8f);
             Check("rocks, cracks, sparks and smoke sort inside their tier's backdrop layer, below gameplay (" + orderBad + " bad)",
                   orderBad == 0);
-            Check("rocks keep clear of stations / planetoids at their own depth, bar the odd frame while one is dodging (" +
+            Check("rocks keep clear of planetoids at their own depth, bar the odd frame while one is dodging (" +
                   sameTierOverlaps + "/" + samples + " samples; " + crossTierSamples +
                   " samples passing in front of / behind one at another depth)", sameTierOverlaps <= samples / 16 + 2);
 
@@ -515,7 +515,7 @@ public static class AsteroidDriftTest
 
     static float Reach(BackdropPiece p)
     {
-        return p.size * (p.kind == SpaceDirector.Station ? 0.75f : 0.55f);
+        return p.size * 0.55f;   // (the stations' wider .75 reach retired with them)
     }
 
     static float Corr(List<Life> lives, System.Func<Life, float> fx, System.Func<Life, float> fy)

@@ -53,6 +53,7 @@ public static class FrostEliteTest
             Hopper();
             Carrier();
             Patrol();
+            PaintedBarrage();
             Scripts();
             BargeScript();
             TenderScript();
@@ -1072,6 +1073,74 @@ public static class FrostEliteTest
         Barrage(e, armour, 4);
     }
 
+    // The painted barrage (FrostIcicleArt, user-approved "crystal spears", 2026-11-28): the lane glyphs are the painted sigil (untinted,
+    // the painted alphas), the icicle forms at the top of the next lane before it drops, every falling icicle wears the painted spear
+    // skin with its shatter -- and the shell's kind, hit radius and fall speed are exactly the procedural barrage's.
+    static void PaintedBarrage()
+    {
+        var tex = AttackArt.Atlas(FrostIcicleArt.World, FrostIcicleArt.File);
+        Check("frost_attack_icicle: served from Attacks/Frost at 768 x 128", tex != null && tex.width == 768 && tex.height == 128 &&
+              AttackArt.PathOf(1, FrostIcicleArt.File) == "Attacks/Frost/frost_attack_icicle");
+        bool cells = FrostIcicleArt.Glyph != null && FrostIcicleArt.Spear != null && FrostIcicleArt.Break != null && FrostIcicleArt.Break.Length == 4;
+        for (int k = 0; k < FrostIcicleArt.FormCount; k++) cells &= FrostIcicleArt.Form(k) != null;
+        Check("... glyph, 3 forming frames, the spear and 4 shatter frames", cells);
+        if (!cells) return;
+        Check("... the spear points up (it faces its flight) and is taller than wide", FrostIcicleArt.Spear.bounds.size.y > FrostIcicleArt.Spear.bounds.size.x * 3f);
+
+        Fresh(.02f);
+        pilot.position = new Vector3(.3f, -2.5f, 0f);
+        var e = InPlay("patrol", new Vector2(0f, 3f));
+        var b = (IcicleBarrageAttack)e.Attack;
+        b.Strip();
+        e.AttackCooldown = 99f;
+        e.ForceAttack();
+        Check("painted barrage: the attack uses the art and its glyph marks are the painted sigil", b.Painted && b.Glyph.Painted && b.Glyph.Art == FrostIcicleArt.Glyph);
+        bool formed = false, glyphWhite = true, glyphsUp = false;
+        var shells = new System.Collections.Generic.HashSet<EliteShot>();
+        bool skinned = true, breaks = true, sameHit = true, sameSpeed = true;
+        float expectR = e.Def.shotSize * .36f;
+        for (int i = 0; i < 30 * 8 && Alive(e); i++)
+        {
+            EliteSystem.Step(Dt);
+            formed |= b.FormingShown;
+            if (b.Glyph.ShownCount > 0)
+            {
+                glyphsUp = true;
+                for (int g = 0; g < b.Glyph.Count; g++)
+                    if (b.Glyph.Shown(g))
+                    {
+                        var c = b.Glyph.ColorOf(g);
+                        glyphWhite &= c.r > .99f && c.g > .99f && c.b > .99f && c.a >= EliteMarks.PaintedAlphaLow - .01f;
+                    }
+            }
+            foreach (var s in EliteSystem.Shots.All)
+            {
+                if (!s.Active || s.Owner != e || s.Kind != EliteShots.Kind.Shell || shells.Contains(s)) continue;
+                shells.Add(s);
+                skinned &= s.Skin != null && !s.Skin.procedural && s.Skin.a == FrostIcicleArt.Spear;
+                breaks &= s.HasBreak;
+                sameHit &= Mathf.Abs(s.Radius - expectR) < 1e-4f && Mathf.Abs(s.HitRadiusOfCollider - expectR) < .01f;
+                sameSpeed &= Mathf.Abs(-s.Velocity.y - b.Fall) < .01f && Mathf.Abs(s.Velocity.x) < .01f;
+            }
+            if (b.Dropped >= b.Lanes && shells.Count >= b.Lanes) break;
+        }
+        Check("... the glyphs showed, drawn untinted at the painted alphas", glyphsUp && glyphWhite);
+        Check("... an icicle formed at the top of a lane before it dropped", formed);
+        Check("... " + shells.Count + " falling icicles, every one the painted spear with its shatter", shells.Count == b.Lanes && skinned && breaks);
+        Check("... and every one keeps the shell's hit radius (" + expectR.ToString("0.000") + " u) and falls straight at the barrage's speed", sameHit && sameSpeed);
+        // the shatter plays where an icicle ends in view
+        EliteShot one = null;
+        foreach (var s in shells) if (s.Active) { one = s; break; }
+        if (one != null)
+        {
+            one.transform.position = new Vector3(one.transform.position.x, 0f, 0f);
+            int before = EliteSystem.Fx.Flipbooks;
+            one.ShotPop(one.transform.position);
+            Check("... an icicle shot down in view shatters (a flipbook is played)", EliteSystem.Fx.Flipbooks == before + 1);
+        }
+        EliteSystem.Clear();
+    }
+
     // Watches one barrage from its tell to the last icicle landing: the icicles drop one after another down the marked lanes only.
     static void Barrage(EliteShip e, IcicleBarrageAttack b, int lost)
     {
@@ -1294,6 +1363,16 @@ public static class FrostEliteTest
     // ---- Frost's backdrop brings the home dock into view ---------------------------------------
 
     static void BringHome()
+    {
+        // the backdrop's own first dock is held off (one dock on the ground at a time: a random one already in view would answer
+        // for the hatch), so the dock that comes is the one BringHome asks for
+        float siteFirst = FrostTuning.SiteFirst;
+        FrostTuning.SiteFirst = 1e6f;
+        try { BringHomeChecks(); }
+        finally { FrostTuning.SiteFirst = siteFirst; }
+    }
+
+    static void BringHomeChecks()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.DefaultGameObjects, UnityEditor.SceneManagement.NewSceneMode.Single);
         Time.timeScale = 1f;

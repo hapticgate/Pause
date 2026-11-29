@@ -118,17 +118,16 @@ public static class FriendlyFire
 
     // ---- hostile fire ----
 
-    static bool tutorialScene;
     static int frameKey = int.MinValue, killsThisFrame, editStep, popupFrame = int.MinValue, popupsThisFrame;
     static float lastPopup = -999f, lastBossHit = -999f, clock;
 
     public static void ResetHostileCounters() { HostileKills = HostileEliteHits = HostileCapped = HostileBossHits = Popups = ShockwaveKills = ShockwaveEliteKills = 0; killsThisFrame = 0; frameKey = int.MinValue; lastPopup = -999f; lastBossHit = -999f; popupFrame = int.MinValue; popupsThisFrame = 0; }
 
     // The scene loader's note (HazardRuntime.Boot): Scene.name allocates, so it is read once a load.
-    public static void OnSceneLoaded(string sceneName) { tutorialScene = sceneName == score.TutorialScene; }
+    public static void OnSceneLoaded(string sceneName) { }
 
     public static bool HostileFireAllowed =>
-        HostileFireEnabled && !startMenu.youAreInTutorial && !tutorialScene && !DeathCrash.Running && !buttonClicks.playerDied;
+        HostileFireEnabled && !startMenu.youAreInTutorial && !DeathCrash.Running && !buttonClicks.playerDied;
 
     // Once a step (HazardRuntime): how long each hazard has been inside the
     // playfield -- the view, between the rails. Gameplay time, no allocation.

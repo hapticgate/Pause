@@ -77,6 +77,9 @@ public static partial class AttackHazardArt
     enum Kind { Bar, Gap, Glyph, Col, Tip, Burst, Jet, Nozzle, JetTip, Wave, WaveMarker, Link, LTip, Root, Dash, Log }
     static int Key(Kind k, int world, int style, int frame, bool bold) =>
         ((((int)k * 8 + world) * 4 + style) * 8 + frame) * 2 + (bold ? 1 : 0);
+    // The "does the world ship this atlas" flags share `flags`, each family in its own range (key = base - world, world 0..7): they
+    // used to collide (jet / lash both -100, wave / log both -200), so whichever was asked first answered for both (AttackArtFolderTest).
+    public const int FlagStrike = -1, FlagLash = -100, FlagLog = -200, FlagJet = -300, FlagWave = -400;
     static bool Cached(int key, out Sprite s) => resolved.TryGetValue(key, out s) && s != null && s.texture != null;
 
     // `seam`: a tile that stacks (a column body): the keyline pads left and right only, so no dark line crosses a seam;
@@ -234,7 +237,7 @@ public static partial class AttackHazardArt
     // Does the world ship a strike atlas?
     public static bool StrikeArt(int world)
     {
-        int key = -1 - world;
+        int key = FlagStrike - world;
         bool b;
         if (flags.TryGetValue(key, out b)) return b;
         b = AttackArt.StrikeBody(world, 0) != null;
@@ -245,8 +248,11 @@ public static partial class AttackHazardArt
     public static bool HasTip(StrikeStyle style) => style == StrikeStyle.Icicle;
 
     // The spear point at the impact end (Icicle). Null for the styles with a flat foot.
+    // A painted strike's own foot (Tide's splash, AttackArt.StrikeFoot) takes its place whatever the style.
     public static Sprite ColumnTip(int world, StrikeStyle style, bool bold)
     {
+        var foot = StrikeArt(world) ? AttackArt.StrikeFoot(world) : null;
+        if (foot != null) return foot;
         if (!HasTip(style)) return null;
         int key = Key(Kind.Tip, world, (int)style, 0, bold);
         Sprite s;
@@ -375,7 +381,8 @@ public static partial class AttackHazardArt
         return s;
     }
 
-    static Sprite BurstProcedural(int world, StrikeStyle style, int frame, bool bold)
+    // (public: the hazard audits read the procedural burst whether or not a world ships a strike atlas)
+    public static Sprite BurstProcedural(int world, StrikeStyle style, int frame, bool bold)
     {
         int f = Mathf.Clamp(frame, 0, 2);
         var ramp = RampOf(world);
@@ -425,7 +432,7 @@ public static partial class AttackHazardArt
 
     public static bool LashArt(int world)
     {
-        int key = -100 - world;
+        int key = FlagLash - world;
         bool b;
         if (flags.TryGetValue(key, out b)) return b;
         b = AttackArt.LashLink(world, 0) != null;
@@ -453,7 +460,7 @@ public static partial class AttackHazardArt
     // <w>_attack_log.png (4 x 2 cells of 256 x 128, eight frames of a trunk rolling, lying horizontal) when delivered, else ShotMotionArt's procedural log (two stepped frames, standing).
     public static bool LogArt(int world)
     {
-        int key = -200 - world;
+        int key = FlagLog - world;
         bool b;
         if (flags.TryGetValue(key, out b)) return b;
         b = AttackArt.LogFrame(world, 0) != null;
