@@ -897,7 +897,7 @@ public static class ScreenFitScreens
                 if (t.fontSize < LeaderboardPanel.NameMinSize || t.resizeTextForBestFit)
                     rig.Fail("LEADERBOARD", "name " + row.name, "drawn at " + t.fontSize + " units, under the " + LeaderboardPanel.NameMinSize + " floor", glyphs);
                 if (glyphs.xMax > box.xMax + 1f || glyphs.xMin < box.xMin - 1f)
-                    rig.Fail("LEADERBOARD", "name " + row.name + " \"" + t.text + "\"", "runs out of its column", glyphs);
+                    rig.Fail("LEADERBOARD", "name " + row.name + " \"" + t.text + "\"", "runs out of its column (glyphs x " + glyphs.xMin.ToString("F1") + ".." + glyphs.xMax.ToString("F1") + ", box x " + box.xMin.ToString("F1") + ".." + box.xMax.ToString("F1") + ", size " + t.fontSize + ")", glyphs);
                 if (glyphs.height > fontPx * 1.9f)
                     rig.Fail("LEADERBOARD", "name " + row.name, "wraps onto a second line", glyphs);
                 if (t.text.EndsWith(LeaderboardPanel.Ellipsis)) cut++;

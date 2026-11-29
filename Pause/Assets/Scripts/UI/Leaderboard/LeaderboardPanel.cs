@@ -85,6 +85,8 @@ public class LeaderboardPanel : MonoBehaviour
     const int StatsSize = 18;
     // Text is fitted this far inside its box: the glyphs are laid out at pixel size on a device, a little wider than measured here.
     const float FitMargin = 12f;
+    // The description line under the tabs (from the panel top).
+    const float DescriptionTop = TabTop + TabHeight + 8f, DescriptionHeight = 34f;
     // UiScale's floor: the buttons and the tab are 100-unit touch targets.
     public const float MinTapUnits = 100f;
     public const string Ellipsis = "...";
@@ -338,7 +340,7 @@ public class LeaderboardPanel : MonoBehaviour
         BuildTabs();
         BuildHeaders();
 
-        var desc = Place(panelRoot, "Description", 0f, TabTop + TabHeight + 8f, Inner, 34f);
+        var desc = Place(panelRoot, "Description", 0f, DescriptionTop, Inner, DescriptionHeight);
         descriptionText = Label(desc, "", 20, AkiraPalette.Muted, TextAnchor.MiddleLeft, 2f);
 
         body = Place(panelRoot, "Body", 0f, ListTop, Inner, ListHeight);
@@ -572,7 +574,7 @@ public class LeaderboardPanel : MonoBehaviour
         {
             bool note = main && shared == null && AnyDisabledHeader();
             descriptionText.text = !main && board != null ? board.description.ToUpperInvariant() : note ? NativeSortNote : "";
-            FitText(descriptionText, 20, ValueMinSize, Inner - FitMargin);
+            FitDescription();
         }
         Reload();
     }
@@ -1060,7 +1062,7 @@ public class LeaderboardPanel : MonoBehaviour
         float markRoom = 0f;
         if (hasMark) { v.mark.sprite = PlatformMark.For(e.platform); markRoom = PlatformMark.Reserve; }
         string who = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
-        FitName(v.name, who, MainNameWidth - markRoom - 4f);
+        FitName(v.name, who, MainNameWidth - markRoom - 4f, LayoutScale);
         if (!hasRow) return true;
         int hearts = e.startHearts > 0 ? e.startHearts : -1;
         int pauses = e.hasPauses ? Mathf.Clamp(e.pauses, 0, LeaderboardRunTag.MostPauses) : -1;
@@ -1176,7 +1178,7 @@ public class LeaderboardPanel : MonoBehaviour
         if (hasRow) { name.anchorMin = new Vector2(0f, NameBand); name.anchorMax = new Vector2(0f, 1f); }
         string who = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
         if (own && e.rank > 0) who = "YOU  " + who;
-        FitName(Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f), who, nameWidth - markRoom - 4f);
+        FitName(Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f), who, nameWidth - markRoom - 4f, LayoutScale);
 
         if (hasRow) RunLine(rt, e, mine);
 
@@ -1366,7 +1368,7 @@ public class LeaderboardPanel : MonoBehaviour
                    : (mine ? AkiraPalette.Bone : AkiraPalette.Amber);
         FitText(text, size, ValueMinSize, width - FitMargin);
         // The full number does not fit even at the 16-unit floor (a long score): the compact form (1.2M) does.
-        if (compact != full && text.preferredWidth > width - FitMargin)
+        if (compact != full && MeasuredWidth(text, LayoutScale, false) > width - FitMargin)
         {
             text.text = compact;
             FitText(text, size, ValueMinSize, width - FitMargin);
@@ -1422,18 +1424,90 @@ public class LeaderboardPanel : MonoBehaviour
         text.resizeTextForBestFit = false;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Overflow;
+        float scale = LayoutScale;
         for (; size > min; size--)
         {
             text.fontSize = size;
-            if (text.preferredWidth <= width) return;
+            if (MeasuredWidth(text, scale, false) <= width) return;
         }
         text.fontSize = min;
+    }
+
+    // The board's description (or the native note) under the tabs: one line at 20, shrinking to ValueMinSize; one too
+    // long even then (a long description on a narrow panel) wraps onto a second line at ValueMinSize, inside the fit
+    // margin, its box growing down into the sort headers' band, which only the MAIN tab shows (and its note is one line).
+    void FitDescription()
+    {
+        var text = descriptionText;
+        var rt = text.rectTransform;
+        text.lineSpacing = 1f;
+        rt.sizeDelta = new Vector2(Inner, DescriptionHeight);
+        rt.anchoredPosition = new Vector2(0f, -DescriptionTop - DescriptionHeight * .5f);
+        FitText(text, 20, ValueMinSize, Inner - FitMargin);
+        if (MeasuredWidth(text, LayoutScale, false) <= Inner - FitMargin) return;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.lineSpacing = .9f;
+        float w = Inner - FitMargin;
+        rt.sizeDelta = new Vector2(w, DescriptionHeight);
+        float h = Mathf.Max(DescriptionHeight, Mathf.Ceil(text.preferredHeight) + 4f);
+        rt.sizeDelta = new Vector2(w, h);
+        rt.anchoredPosition = new Vector2(-(Inner - w) * .5f, -DescriptionTop - h * .5f);   // the left edge stays put
+    }
+
+    // The scale the panel is laid out at. The canvas takes it from the scaler a frame later (CanvasScaler.Update), so
+    // text measured while a row is built would otherwise be measured at the previous scale.
+    float LayoutScale { get { return AppliedLayout.scale; } }
+
+    static readonly TextGenerator measureGen = new TextGenerator();
+    static bool fontRebuilt;
+    static void OnFontRebuilt(Font f) { fontRebuilt = true; }
+
+    // How wide `text` draws at its current text and size, in its own units, measured with a generator of its own at
+    // `scale` (<= 0: the canvas's current one). Measured again when the measuring put new glyphs in the font's texture
+    // and that rebuilt it: a line measured across a rebuild comes out far too narrow (a long CJK name read as fitting
+    // whole). `ink`: the drawn glyphs' right edge from the box's left when wider than the advance -- the type is bold
+    // italic, and its slant leans past the last advance (more for a fallback font's synthesised italic).
+    static float MeasuredWidth(Text text, float scale, bool ink)
+    {
+        if (text.font == null || string.IsNullOrEmpty(text.text)) return text.preferredWidth;
+        var rt = text.rectTransform;
+        var settings = text.GetGenerationSettings(rt.rect.size);
+        if (scale > 0f && text.font.dynamic) settings.scaleFactor = scale;
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        settings.verticalOverflow = VerticalWrapMode.Overflow;
+        settings.resizeTextForBestFit = false;
+        float unitsPerPixel = 1f / Mathf.Max(settings.scaleFactor, .0001f);
+        Font.textureRebuilt -= OnFontRebuilt;
+        Font.textureRebuilt += OnFontRebuilt;
+        try
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                fontRebuilt = false;
+                measureGen.Invalidate();
+                measureGen.Populate(text.text, settings);
+                if (!fontRebuilt) break;
+            }
+        }
+        finally { Font.textureRebuilt -= OnFontRebuilt; }
+        float width = measureGen.rectExtents.width * unitsPerPixel;
+        if (!ink) return width;
+        float right = float.MinValue;
+        var verts = measureGen.verts;
+        for (int i = 0; i + 3 < verts.Count; i += 4)
+        {
+            Vector3 a = verts[i].position, c = verts[i + 2].position;
+            if (Mathf.Approximately(a.x, c.x) || Mathf.Approximately(a.y, c.y)) continue;   // whitespace
+            for (int k = 0; k < 4; k++) right = Mathf.Max(right, verts[i + k].position.x);
+        }
+        if (right == float.MinValue) return width;
+        return Mathf.Max(width, right * unitsPerPixel - rt.rect.xMin);
     }
 
     // One line at NameSize .. NameMinSize; a name too long even at the
     // smallest keeps as many characters as fit, then "...". Measured with the
     // font itself (wide glyphs, any script), once, when the row is built.
-    public static void FitName(Text text, string full, float width)
+    public static void FitName(Text text, string full, float width, float scale = 0f)
     {
         text.resizeTextForBestFit = false;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -1442,7 +1516,7 @@ public class LeaderboardPanel : MonoBehaviour
         for (int size = NameSize; size >= NameMinSize; size -= 2)
         {
             text.fontSize = size;
-            if (text.preferredWidth <= width) return;
+            if (MeasuredWidth(text, scale, true) <= width) return;
         }
         text.fontSize = NameMinSize;
         int lo = 0, hi = full.Length;   // longest prefix that fits with the ellipsis
@@ -1450,7 +1524,7 @@ public class LeaderboardPanel : MonoBehaviour
         {
             int mid = (lo + hi + 1) / 2;
             text.text = Cut(full, mid);
-            if (text.preferredWidth <= width) lo = mid; else hi = mid - 1;
+            if (MeasuredWidth(text, scale, true) <= width) lo = mid; else hi = mid - 1;
         }
         text.text = Cut(full, lo);
     }
