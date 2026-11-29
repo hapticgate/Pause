@@ -897,7 +897,10 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     {
         int n = Mathf.Max(1, current.count);
         float baseDeg = -90f;
-        if (current.radialPart >= 0)
+        int slot = current.radialDeg == null ? -1 : System.Array.IndexOf(current.parts, part);
+        if (slot >= 0 && slot < current.radialDeg.Length)
+            baseDeg = current.radialDeg[slot];
+        else if (current.radialPart >= 0)
             baseDeg = RadialHeading(BossEmitters.Local(boss, current.radialPart, frame),
                                     BossEmitters.Local(boss, part, frame), current.radialBend);
         float rotate = current.rotateDeg * ((volleysFired % 2 == 0) ? 1f : -1f);

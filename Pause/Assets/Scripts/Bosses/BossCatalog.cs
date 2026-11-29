@@ -70,6 +70,10 @@ public sealed class BossAttack
     public string radialFrom;
     public int radialPart = -1;
     public float radialBend = .6f;
+    // Fan, radial: the radial heading of each emitter (same order), fixed
+    // instead of read off the drawing, so a redraw that moves the parts
+    // moves where the shots spawn but not where they fly. null: measured.
+    public float[] radialDeg;
     public int volleys = 1;
     public float volleyGap = .3f;
     public int count = 1;           // shots per part per volley (lob: columns hit)
@@ -332,7 +336,7 @@ public static class BossCatalog
                     // and down, away from the bulb; they bounce once.
                     new BossAttack { name = "spore bloom", kind = BossAttackKind.Fan, tell = 1, tellSeconds = .9f, anim = 4,
                                      emitters = new[] { "PetalUL", "PetalUR", "PetalL", "PetalR", "PetalLL", "PetalLR" },
-                                     radialFrom = "Bulb", radialBend = .6f,
+                                     radialFrom = "Bulb", radialBend = .6f, radialDeg = SporeBloomHeadings(),
                                      volleys = 1, count = 2, spreadDeg = 24f, speed = 2.5f, style = BossShotStyle.Shard,
                                      rail = BossRailMode.Bounce, bounces = 1, cooldown = 1.3f },
                     // The flank cannons glow and hose acid: two jets start
@@ -516,6 +520,23 @@ public static class BossCatalog
                              lobUp = 2.2f, gravity = 6f, fallSpeed = 3.6f,
                              rail = BossRailMode.Absorb, cooldown = 1.4f },
         };
+    }
+
+    // The spore bloom's six headings as the original Bloom Queen drawing
+    // gave them: out from her bulb (190, 180) through each petal tip, in
+    // cell pixels, bent .6 of the way from straight down (BossActor.
+    // RadialHeading). The redraw put every petal above the bulb, which read
+    // as near-sideways headings (-153 to -181 deg) that died on the far
+    // rail on phones; the spores now leave the new petals on the old paths.
+    static float[] SporeBloomHeadings()
+    {
+        int[] tips = { 110, 90, 264, 95, 75, 171, 308, 171, 80, 296, 302, 298 };   // PetalUL, UR, L, R, LL, LR
+        float k = BossConfig.BossWorldSize / BossEmitterTable.CellPixels, half = BossEmitterTable.CellPixels * .5f;
+        var centre = new Vector2((190 - half) * k, (half - 180) * k);
+        var deg = new float[tips.Length / 2];
+        for (int i = 0; i < deg.Length; i++)
+            deg[i] = BossActor.RadialHeading(centre, new Vector2((tips[2 * i] - half) * k, (half - tips[2 * i + 1]) * k), .6f);
+        return deg;
     }
 
     static void Resolve(BossDef b, BossAttack[] table)
