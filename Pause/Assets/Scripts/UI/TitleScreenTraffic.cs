@@ -126,7 +126,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
     static readonly Color Bone = new Color(.957f, .918f, .831f, 1f);    // #F4EAD4
     static readonly Color Haze = new Color(.165f, .18f, .42f, 1f);      // #2A2E6B
 
-    public enum State { Idle, Cruise, Boost, ZipIn, ZipOut, Pursue, Formation, Dizzy, Plunge }
+    public enum State { Idle, Cruise, Boost, ZipIn, ZipOut, Pursue, Formation, Dizzy, Plunge, Arrive }
     public enum Trick { None, Loop, Roll }
 
     // One pooled ship per roster id, plus twins (a repeat of a hull, flown
@@ -169,6 +169,9 @@ public partial class TitleScreenTraffic : MonoBehaviour
         public Vector2 zipP0, zipP1, zipP2, zipRest, zipDir;
         public float zipHeading, zipBank, grow = 1f, nextZip;
         public bool zipFlying;
+        // the opening fly-in (Arrive): a curved path from off-screen to the resting spot it would have popped in at
+        public Vector2 arriveFrom, arriveBend, arriveRest;
+        public float arriveDelay, arriveHeading;
         public Trail trail;
         public bool pendingPop;
         // skins (Skins.cs)
@@ -358,10 +361,18 @@ public partial class TitleScreenTraffic : MonoBehaviour
         for (int i = 0; i < 3; i++) nextSpawnAt[i] = 0f;
         nextPlungeAt = Random.Range(plungeInterval.x * .5f, plungeInterval.y * .6f);
 
-        // open on a populated sky rather than an empty one filling up
+        // open on a populated sky rather than an empty one filling up: each opening ship flies in from off-screen
+        // to the spot it would have appeared at (BeginArrival), staggered, so nothing pops in when the home screen
+        // comes up (after TAP TO START, and on every return home)
+        int opening = 0;
         for (int d = 0; d < 3; d++)
             for (int i = 0; i < layerTargets[d] && ActiveCount < maxShips; i++)
-                Launch((Depth)d, true, false, null);
+            {
+                var f = Launch((Depth)d, true, false, null);
+                if (f != null) arrivals[opening++] = f;
+            }
+        float stagger = opening > 1 ? Mathf.Min(ArriveStagger, (ArriveTotalSeconds - ArriveSeconds) / (opening - 1)) : 0f;
+        for (int i = 0; i < opening; i++) { BeginArrival(arrivals[i], i * stagger); arrivals[i] = null; }
 
         StartElite();
     }
@@ -841,6 +852,91 @@ public partial class TitleScreenTraffic : MonoBehaviour
 
     // ---------------------------------------------------------------- flight
 
+    // ------------------------------------------------------------- opening fly-in
+
+    // One ship's flight in, and the whole opening (the last ship lands by ArriveTotalSeconds).
+    public const float ArriveSeconds = .45f, ArriveStagger = .04f, ArriveTotalSeconds = .7f;
+    // easeOutBack's overshoot: the ship runs a touch past its spot along its path and settles back
+    public const float ArriveOvershoot = 1.25f;
+    readonly Flyer[] arrivals = new Flyer[PoolSize];
+    public int Arriving { get { int n = 0; for (int i = 0; i < pool.Length; i++) if (pool[i].active && pool[i].state == State.Arrive) n++; return n; } }
+
+    // The resting spot it was launched at stays its goal; it starts beyond the nearer side edge, a little lower, and
+    // bends in on a gentle curve (a quadratic Bezier), flames up, banking with the curve.
+    void BeginArrival(Flyer f, float delay)
+    {
+        if (f == null || !f.active || f.state != State.Cruise) return;
+        Vector2 rest = f.pos;
+        float m = ReferenceHull * f.scale + .5f;
+        bool left = rest.x < view.center.x;
+        Vector2 from = new Vector2(left ? view.xMin - m : view.xMax + m, rest.y - Mathf.Min(1.2f, view.height * .08f));
+        Vector2 mid = (from + rest) * .5f;
+        Vector2 d = rest - from;
+        Vector2 perp = new Vector2(-d.y, d.x).normalized;
+        f.arriveFrom = from;
+        f.arriveRest = rest;
+        f.arriveBend = mid + perp * (left ? 1f : -1f) * d.magnitude * .18f;   // a soft arc, bowing upward
+        f.arriveDelay = delay;
+        f.state = State.Arrive;
+        f.stateT = 0f;
+        f.pos = from;
+        f.heading = ArriveHeadingAt(f, 0f);
+        f.arriveHeading = Mathf.Atan2(f.waypoint.y - rest.y, f.waypoint.x - rest.x);
+        Draw(f, 0f);   // drawn off-screen from the first frame (Launch drew it at its spot)
+    }
+
+    public static float ArriveEase(float t)
+    {
+        t = Mathf.Clamp01(t);
+        float c = ArriveOvershoot, u = t - 1f;
+        return 1f + (c + 1f) * u * u * u + c * u * u;
+    }
+
+    static Vector2 ArriveAt(Flyer f, float s)
+    {
+        float u = 1f - s;
+        return u * u * f.arriveFrom + 2f * u * s * f.arriveBend + s * s * f.arriveRest;
+    }
+
+    static float ArriveHeadingAt(Flyer f, float s)
+    {
+        Vector2 tan = 2f * (1f - s) * (f.arriveBend - f.arriveFrom) + 2f * s * (f.arriveRest - f.arriveBend);
+        return Mathf.Atan2(tan.y, tan.x);
+    }
+
+    void FlyArrive(Flyer f, float dt)
+    {
+        float t = (f.stateT - f.arriveDelay) / ArriveSeconds;
+        if (t < 0f) { f.pos = f.arriveFrom; f.turn = 0f; f.flame = DockLaunch.Flare(1f); return; }
+        if (t >= 1f) { EndArrival(f); return; }
+        float s = ArriveEase(t);
+        float was = f.heading;
+        f.pos = ArriveAt(f, s);
+        // along the path while it flies in, easing round to its cruise heading as it settles
+        float along = ArriveHeadingAt(f, Mathf.Min(s, 1f));
+        f.heading = t < .7f ? along : Mathf.LerpAngle(along * Mathf.Rad2Deg, f.arriveHeading * Mathf.Rad2Deg, (t - .7f) / .3f) * Mathf.Deg2Rad;
+        f.turn = dt > 0f ? Mathf.DeltaAngle(was * Mathf.Rad2Deg, f.heading * Mathf.Rad2Deg) * Mathf.Deg2Rad / dt : 0f;
+        f.flame = Mathf.Lerp(DockLaunch.Flare(1f), IdleFlame, t);
+    }
+
+    // Lands exactly on its resting spot and cruises on from there.
+    void EndArrival(Flyer f)
+    {
+        f.pos = f.arriveRest;
+        f.heading = f.arriveHeading;
+        f.turn = 0f;
+        f.flame = IdleFlame;
+        f.state = State.Cruise;
+        f.stateT = 0f;
+    }
+
+    // A touch while ships are still flying in: they finish at once (the tap goes through as usual).
+    public void FinishArrivals()
+    {
+        for (int i = 0; i < pool.Length; i++)
+            if (pool[i].active && pool[i].state == State.Arrive) EndArrival(pool[i]);
+    }
+
     void Fly(Flyer f, float dt)
     {
         var spec = Depths[(int)f.layer];
@@ -859,6 +955,9 @@ public partial class TitleScreenTraffic : MonoBehaviour
                 return;
             case State.Plunge:
                 FlyPlunge(f, dt);
+                return;
+            case State.Arrive:
+                FlyArrive(f, dt);
                 return;
             case State.Pursue:
                 if (f.partner == null || !f.partner.active) { f.state = State.Cruise; break; }
@@ -1182,11 +1281,11 @@ public partial class TitleScreenTraffic : MonoBehaviour
         for (int i = 0; i < pool.Length; i++)
         {
             var a = pool[i];
-            if (!a.active || a.state == State.Dizzy || a.state == State.ZipIn || a.state == State.ZipOut || a.state == State.Plunge) continue;
+            if (!a.active || a.state == State.Dizzy || a.state == State.ZipIn || a.state == State.ZipOut || a.state == State.Plunge || a.state == State.Arrive) continue;
             for (int j = i + 1; j < pool.Length; j++)
             {
                 var b = pool[j];
-                if (!b.active || b.layer != a.layer || b.state == State.Dizzy || b.state == State.ZipIn || b.state == State.ZipOut || b.state == State.Plunge) continue;
+                if (!b.active || b.layer != a.layer || b.state == State.Dizzy || b.state == State.ZipIn || b.state == State.ZipOut || b.state == State.Plunge || b.state == State.Arrive) continue;
                 if (a.partner == b || b.partner == a) continue;
                 if (CanCrash(a, b)) continue;
                 Vector2 d = b.pos - a.pos;
@@ -1206,6 +1305,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
         if (now < nextCrashAt) return false;           // rate limit
         if (a.state == State.Dizzy || b.state == State.Dizzy) return false;
         if (a.state == State.Plunge || b.state == State.Plunge) return false;
+        if (a.state == State.Arrive || b.state == State.Arrive) return false;   // still flying in
         if (a.partner == b && a.state == State.Formation) return false;
         if (b.partner == a && b.state == State.Formation) return false;
         return true;

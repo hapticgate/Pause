@@ -163,6 +163,7 @@ public partial class TitleScreenTraffic
             p.id = pointerId;
             p.world = world;
             p.vel = Vector2.zero;
+            FinishArrivals();   // ships still flying in land at once; the touch itself goes on as usual
             // decided once, when the touch lands
             p.ui = StartsOnUi(pointerId, screen);
             p.startWorld = world;
@@ -337,6 +338,6 @@ public partial class TitleScreenTraffic
     // Zips run on fixed launch curves and a diving ship is committed.
     static bool Pushable(Flyer f)
     {
-        return f.state != State.ZipIn && f.state != State.ZipOut && f.state != State.Plunge;
+        return f.state != State.ZipIn && f.state != State.ZipOut && f.state != State.Plunge && f.state != State.Arrive;
     }
 }

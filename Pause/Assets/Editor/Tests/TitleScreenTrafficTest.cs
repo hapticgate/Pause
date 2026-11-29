@@ -44,6 +44,7 @@ public static class TitleScreenTrafficTest
         EditorSceneManager.OpenScene("Assets/Scenes/startS4.unity", OpenSceneMode.Single);
 
         DepthLayersAreOrdered();
+        OpeningShipsFlyIn();
         NoDuplicateHullsInTheAir();
         BoostsUseTheShipsOwnBoostFlame();
         PlumesFollowEveryHullFrame();
@@ -95,6 +96,74 @@ public static class TitleScreenTrafficTest
     }
 
     // ------------------------------------------------------------------
+
+    // The home screen opens with its ships flying in from off-screen (no pop-in): each starts beyond a side edge, flies a
+    // short eased curve with its flames up, overshoots softly and lands exactly on the resting spot it used to pop in
+    // at, staggered, all landed by ArriveTotalSeconds; at every screen shape (foldables too). A touch lands them at once.
+    static void OpeningShipsFlyIn()
+    {
+        Check("the fly-in is short: one ship " + TitleScreenTraffic.ArriveSeconds + " s, all by " + TitleScreenTraffic.ArriveTotalSeconds + " s",
+              TitleScreenTraffic.ArriveSeconds >= .3f && TitleScreenTraffic.ArriveTotalSeconds <= .7f + 1e-4f && TitleScreenTraffic.ArriveTotalSeconds >= .4f);
+        Check("the ease starts at 0, overshoots, and settles at exactly 1",
+              TitleScreenTraffic.ArriveEase(0f) == 0f && Mathf.Abs(TitleScreenTraffic.ArriveEase(1f) - 1f) < 1e-5f && TitleScreenTraffic.ArriveEase(.75f) > 1f);
+        foreach (var shape in new[] { 9f / 16f, 968f / 2376f, 1080f / 2880f, 3f / 4f })
+        {
+            float halfH = 5f, halfW = halfH * shape;
+            if (halfW < 2.85f) { halfW = 2.85f; halfH = halfW / shape; }
+            var view = new Rect(-halfW, -halfH, 2f * halfW, 2f * halfH);
+            var t = Make("~TT_arrive", 5, x => x.PinGeometry(view, view));
+            string tag = "aspect " + shape.ToString("0.00") + ": ";
+            var arriving = new List<TitleScreenTraffic.Flyer>();
+            bool offscreen = true;
+            foreach (var f in t.Pool)
+            {
+                if (!f.active) continue;
+                if (f.state != TitleScreenTraffic.State.Arrive) continue;
+                arriving.Add(f);
+                offscreen &= !view.Contains(f.pos) && view.Contains(f.arriveRest);
+            }
+            Check(tag + "every opening ship is flying in (" + arriving.Count + " of " + t.ActiveCount + "), from off-screen to a spot on screen",
+                  arriving.Count > 0 && arriving.Count == t.ActiveCount && offscreen);
+            bool exact = true, flamed = false, passed = false;
+            var landedAt = new Dictionary<TitleScreenTraffic.Flyer, float>();
+            float clock = 0f;
+            for (int i = 0; i < 40 && t.Arriving > 0; i++)
+            {
+                var before = new Dictionary<TitleScreenTraffic.Flyer, bool>();
+                foreach (var f in arriving) before[f] = f.state == TitleScreenTraffic.State.Arrive;
+                t.Step(Dt);
+                clock += Dt;
+                foreach (var f in arriving)
+                {
+                    if (f.state == TitleScreenTraffic.State.Arrive)
+                    {
+                        flamed |= f.flame > .5f;
+                        // past the spot along the way in: the soft overshoot
+                        passed |= Vector2.Dot(f.pos - f.arriveRest, f.arriveRest - f.arriveFrom) > 0f;
+                    }
+                    else if (before[f] && !landedAt.ContainsKey(f))
+                    {
+                        landedAt[f] = clock;
+                        // (lands exactly on it; the same frame's spacing between neighbours may nudge it a hair)
+                        exact &= (f.pos - f.arriveRest).sqrMagnitude < .25f * .25f;
+                    }
+                }
+            }
+            Check(tag + "they fly with their flames up and overshoot a touch before they settle", flamed && passed);
+            Check(tag + "all landed within " + TitleScreenTraffic.ArriveTotalSeconds + " s (" + clock.ToString("0.00") + " s), each on its resting spot",
+                  t.Arriving == 0 && landedAt.Count == arriving.Count && clock <= TitleScreenTraffic.ArriveTotalSeconds + 2f * Dt && exact);
+            Done(t);
+        }
+
+        // a touch while they fly in: they land at once, and the touch still counts
+        var u = Make("~TT_arriveTap", 6);
+        u.Step(Dt);
+        u.FinishArrivals();
+        bool home = true;
+        foreach (var f in u.Pool) if (f.active) home &= f.state != TitleScreenTraffic.State.Arrive && f.pos == f.arriveRest;
+        Check("a touch during the fly-in lands every ship on its spot at once", u.Arriving == 0 && home);
+        Done(u);
+    }
 
     static void DepthLayersAreOrdered()
     {
