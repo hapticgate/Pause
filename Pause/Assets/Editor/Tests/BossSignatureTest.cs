@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE BOSS SIGNATURE BULLET PATTERNS (BossSignatureTables, ShotMotion, BossSignatureTuning, BossTrigPatterns, BossFormations3D): five patterns a boss,
+// THE BOSS SIGNATURE BULLET PATTERNS (BossSignatureTables, ShotMotion, BossSignatureTuning, BossTrigPatterns, BossFormations3D, BossRhythmPatterns): seven patterns a boss
+// (five shapes and two fast rhythm patterns: BossRhythmTest has their beat, pause and lane-follower checks),
 // IN ADDITION to its own rotation.
 //
-//   1  assignment  every boss has 5 signature patterns (two from phase 1, two more at phase 2, the last at phase 3), built from the
+//   1  assignment  every boss has 7 signature patterns (two from phase 1, two more at phase 2, one at phase 3; the fast two at 1 and 2), built from the
 //                  signature and trig stream kinds, no two bosses with the same set; none winds up longer than 2 s;
 //                  every original attack (its rotation, its legacy lasers / vines / flames) is still in its table, unchanged
 //   2  motion      every pattern's shots stay finite and inside the stage on a phone, a tall 1080x2520 cover and a wide screen
@@ -35,7 +36,7 @@ public static class BossSignatureTest
     static readonly (int w, int h)[] Screens = { (1080, 1920), (1080, 2520), (2400, 1080) };
 
     static bool IsNew(StreamKind k) => BossPatternRunner.IsSignature(k);
-    const int Kinds = 21;   // 9 signature + 7 trig + 5 3D-formation stream kinds
+    const int Kinds = 25;   // 9 signature + 7 trig + 5 3D-formation + 4 rhythm stream kinds (BossRhythmTest covers the last four's beat and lane)
 
     public static int Execute()
     {
@@ -88,7 +89,7 @@ public static class BossSignatureTest
                         resolved &= st.parts != null && st.parts.Length > 0;
                     }
                 }
-            Check(Names[w] + ": " + BossSignatureTables.PerBoss + " signature patterns (" + (ok ? string.Join(", ", System.Array.ConvertAll(sig, a => a.name)) : "none") + "), phases 1 1 2 2 3, all signature / trig stream kinds, muzzles resolved, telegraphs on, tells .3-1 s, a pose each",
+            Check(Names[w] + ": " + BossSignatureTables.PerBoss + " signature patterns (" + (ok ? string.Join(", ", System.Array.ConvertAll(sig, a => a.name)) : "none") + "), phases 1 1 2 2 3 and 1 2 for the two fast ones, all signature / trig / rhythm stream kinds, muzzles resolved, telegraphs on, tells .3-1 s, a pose each",
                   ok && phased && news && resolved && major && quick);
             Check(Names[w] + ": its set of patterns is its own (no other boss fires the same streams from the same parts)", ok && sets.Add(set));
 

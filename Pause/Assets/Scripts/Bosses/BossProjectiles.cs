@@ -75,6 +75,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     float homeLeft, homeDeg, fuseLeft, fuseTotal, burstSpeed, burstRot;
     int burst, burstArt;
     PMotion motion;              // the signature library's parametric motion (PatternMotion)
+    int group;
     float turnLeft;              // a deploying shot: seconds until it takes `turnTo` (PShot.turnAt / then)
     Vector2 turnTo;
     // A RICOCHET shot (BossBounce): bounces off the rails up to MaxBounces times, keeping SpeedKeep of its speed each
@@ -104,6 +105,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     public bool Bouncy => bouncy;
     public SpriteRenderer Cue => cue;
     public bool Patterned => patterned;
+    public int Group => Active ? group : 0;   // PShot.group: its place in a sealed wall (BossPauseCheck); 0 for every other shot
     public float FuseLeft => fuseLeft;
     public int BurstCount => burst;
     public float BurstSpeed => burstSpeed;
@@ -186,6 +188,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
                        BossRailMode railMode, int bounces, float gravityPull, float maxFall)
     {
         patterned = false;
+        group = 0;
         motion = default;
         art = 0;
         homeLeft = fuseLeft = fuseTotal = turnLeft = 0f;
@@ -198,6 +201,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     public void LaunchRicochet(BossDef def, BossShotStyle shotStyle, Vector3 at, Vector2 v)
     {
         patterned = false;
+        group = 0;
         motion = default;
         homeLeft = fuseLeft = fuseTotal = turnLeft = 0f;
         burst = burstArt = 0;
@@ -218,6 +222,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         burstSpeed = ps.burstSpeed;
         burstRot = ps.burstRot;
         burstArt = ps.burstArt;
+        group = ps.group;
         turnLeft = ps.turnAt > 0f ? ps.turnAt : 0f;
         turnTo = ps.then;
         // (never a bomb, a mine or a homing seed: BossBounce only picks straight shots)

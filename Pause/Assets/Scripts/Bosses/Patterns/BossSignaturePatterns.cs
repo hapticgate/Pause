@@ -136,6 +136,13 @@ public sealed partial class BossPatternRunner
                 host.Mark(from, from + Heading(aim) * 7f, .09f, tell);
                 break;
             }
+            case StreamKind.Stutter:
+            case StreamKind.Sweep:
+                PlanRhythm(i, s, from, tell);
+                break;
+            case StreamKind.Seal:
+                PlanSeal(i, s, tell);
+                return;   // no safe lane: this is the pause check
             default:   // tornado, arms, orbit: the muzzle itself winds up
                 host.Mark(from, from, .3f, tell);
                 break;
@@ -304,6 +311,15 @@ public sealed partial class BossPatternRunner
             case StreamKind.Knot:
             case StreamKind.Cube:
                 Emit3D(i, s, ts, k);
+                break;
+            case StreamKind.Seal:
+                EmitSeal(i, s);
+                break;
+            case StreamKind.Whirl:
+            case StreamKind.FlipFan:
+            case StreamKind.Stutter:
+            case StreamKind.Sweep:
+                EmitRhythm(i, s, ts, k);
                 break;
             default:
                 EmitTrig(i, s, ts, k);

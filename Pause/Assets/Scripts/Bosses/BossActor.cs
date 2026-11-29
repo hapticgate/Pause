@@ -547,7 +547,11 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
                 musicDirector.HoldFromBeat = specials.HoldFromBeat;
                 musicDirector.ArriveBeforeBeat = specials.ArriveBeforeBeat;
                 musicDirector.Step(beatSource, dt, realDt, progress01);
-                if (special != null) { specialRunning = true; Launch(special, player, pool, beatSource, progress01); }
+                if (special != null)
+                {
+                    specialRunning = true; Launch(special, player, pool, beatSource, progress01);
+                    if (BossPauseCheck.Is(special)) AnnouncePauseCheck(special);
+                }
             }
             if (!specialRunning)
             {
@@ -760,6 +764,44 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     float IPatternHost.RailEdge => BossRails.InnerEdge;
     float IPatternHost.ShipHalfWidth => ShipReach.HalfWidth;
     float IPatternHost.LaneDensity => LaneMetrics.Density;
+    // The pause check (BossPauseCheck): a pause in hand (or a free stasis press) is a way past the sealed wall; with none its weak
+    // spot crumbles, and a shot of the wall shot down takes its two neighbours with it (BreakShotGroup: a pop like any shot's).
+    public static System.Func<bool> CanPauseOverride;   // tests
+    bool IPatternHost.PlayerCanPause => CanPauseOverride != null ? CanPauseOverride() : score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0;
+    public int WeakSpotBreaks { get; private set; }
+    bool IPatternHost.ShotGroupAlive(int group)
+    {
+        if (poolNow == null) return false;
+        var shots = poolNow.Shots;
+        for (int i = 0; i < shots.Count; i++)
+        {
+            var s = shots[i];
+            if (s != null && s.Active && s.Group == group && s.Hitbox != null) return true;
+        }
+        return false;
+    }
+    void IPatternHost.BreakShotGroup(int group)
+    {
+        if (poolNow == null) return;
+        var shots = poolNow.Shots;
+        for (int i = 0; i < shots.Count; i++)
+        {
+            var s = shots[i];
+            if (s == null || !s.Active || s.Group != group) continue;
+            s.ShotPop(s.transform.position);
+            WeakSpotBreaks++;
+        }
+    }
+    // The pause check begins (its tell): the klaxon, and the ship's drones are readied so each fires while the wall still hangs.
+    public int PauseChecksStarted { get; private set; }
+    void AnnouncePauseCheck(BossAttack a)
+    {
+        PauseChecksStarted++;
+        BossWarningAudio.Play(BossWarningBeat.Announce, 0);
+        float warn = a.tellSeconds;
+        if (a.pattern != null && a.pattern.streams.Length > 0) warn += a.pattern.streams[0].holdSeconds;
+        if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(a.tellSeconds + .3f, warn);
+    }
     float IPatternHost.SpawnTop => CameraFit.ViewTop + .15f;
     float IPatternHost.ZoneBottom => ShipReach.BottomFor(PlayField.Live);
     float IPatternHost.ZoneTop => Mathf.Min(ShipReach.TopFor(PlayField.Live), BossConfig.ShipCeilingFor(PlayField.Live, boss));

@@ -19,6 +19,7 @@ public sealed class PatternSim : IMusicPatternHost
         public bool alive;
         public PMotion mo;              // parametric motion (PatternMotion)
         public bool bouncy;             // a ricochet shot (BossBounce): keeps SpeedKeep of its speed per bounce
+        public int group;               // its place in a sealed wall (BossPauseCheck), 0 otherwise
     }
 
     // ---- the stage (defaults: the authored 10 u view, the narrowest ship reach) ----
@@ -68,6 +69,20 @@ public sealed class PatternSim : IMusicPatternHost
     public void EmittedFrom(int part, float holdSeconds) { if (part >= 0 && part < emittedParts.Length) emittedParts[part]++; }
     public int marks;
     public void Mark(Vector2 a, Vector2 b, float halfWidth, float seconds) { marks++; }
+    // The pause check (BossPauseCheck): whether the player still has a pause to spend, and the shots a crumbling weak spot ended.
+    public bool canPause = true;
+    public int broken;
+    public bool PlayerCanPause => canPause;
+    public bool ShotGroupAlive(int group)
+    {
+        for (int i = 0; i < cap; i++) if (shots[i].alive && shots[i].group == group) return true;
+        return false;
+    }
+    public void BreakShotGroup(int group)
+    {
+        for (int i = 0; i < cap; i++)
+            if (shots[i].alive && shots[i].group == group) { shots[i].alive = false; live--; broken++; }
+    }
 
     // The stage on a w x h screen's lane (tests at several aspects): the rails, the ship's reach and the view pushed
     // out by LaneMetrics.WideExtraFor, the density by LaneMetrics.DensityFor. A phone leaves the stage as it was.
@@ -121,6 +136,7 @@ public sealed class PatternSim : IMusicPatternHost
         s.turnLeft = ps.turnAt > 0f ? ps.turnAt : 0f; s.then = ps.then;
         s.bouncy = ps.bouncy && s.bounces > 0;
         s.mo = ps.motion;
+        s.group = ps.group;
         if (s.bouncy) bouncyFired++;
         live++;
         if (live > maxLive) maxLive = live;
