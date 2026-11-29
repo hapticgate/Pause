@@ -408,6 +408,7 @@ public static class AllTests
         ("PopupScaleTest", PopupScaleTest.Execute),
         ("UnusedAssetGuardTest", UnusedAssetGuardTest.Execute),
         ("WeaponChargeTest", WeaponChargeTest.Execute),
+        ("PlayerWeaponArtTest", PlayerWeaponArtTest.Execute),
         ("ExplosionV2Test", ExplosionV2Test.Execute),
         ("WorldBackdropTest", WorldBackdropTest.Execute),
         ("MenuBackdropTest", MenuBackdropTest.Execute),

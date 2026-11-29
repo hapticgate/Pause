@@ -1,0 +1,220 @@
+{
+ "NeonComet": {
+  "ind": "ind_full_0",
+  "dormant": "dormant_0_0",
+  "shot": [
+   "shotloop_8_f0",
+   "shotloop_8_f1",
+   "shotloop_8_f0|m",
+   "shotloop_8_f1|m"
+  ],
+  "impact": [
+   [
+    "flash_0",
+    0.7,
+    1
+   ],
+   [
+    "impact_7",
+    0.8,
+    1
+   ],
+   "impact_8",
+   [
+    "impact_13",
+    1,
+    1
+   ],
+   [
+    "impact_7",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_15",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_14",
+    0.35,
+    1
+   ],
+   [
+    "flash_0",
+    0.7,
+    1
+   ],
+   [
+    "flash_7",
+    0.9,
+    1
+   ],
+   [
+    "flash_7",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_9",
+  "ring": "ring_11",
+  "trail": [
+   "trail_15",
+   "trail_31"
+  ],
+  "offset": 0,
+  "core_r": 22,
+  "scarlet": true,
+  "ready": "flash",
+  "orbit": [
+   24,
+   0,
+   48,
+   22
+  ]
+ },
+ "Ninja": {
+  "ind": "ind_full_1",
+  "dormant": "dormant_1_0",
+  "shot": [
+   "shotloop_4_f0",
+   "shotloop_4_f1",
+   "shotloop_4_f2",
+   "shotloop_4_f3"
+  ],
+  "impact": [
+   [
+    "flash_7",
+    0.7,
+    1
+   ],
+   [
+    "impact_7",
+    0.8,
+    1
+   ],
+   "impact_6",
+   "impact_8",
+   [
+    "impact_6",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_8",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_7",
+    0.4,
+    1
+   ],
+   [
+    "flash_3",
+    0.75,
+    1
+   ],
+   [
+    "flash_8",
+    0.95,
+    1
+   ],
+   [
+    "flash_8",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_15",
+  "ring": "ring_8",
+  "trail": [
+   "trail_10",
+   "trail_1"
+  ],
+  "offset": -45,
+  "core_r": 12,
+  "steps": 4
+ },
+ "Turtle": {
+  "ind": "ind_full_10",
+  "dormant": "dormant_10_0",
+  "shot": [
+   "shotloop_14_f0",
+   "shotloop_14_f1",
+   "shotloop_14_f0|m",
+   "shotloop_14_f1|m"
+  ],
+  "impact": [
+   [
+    "flash_14",
+    0.7,
+    1
+   ],
+   [
+    "impact_2",
+    0.8,
+    1
+   ],
+   "impact_0",
+   "impact_12",
+   [
+    "impact_0",
+    1,
+    0.8,
+    0.35
+   ],
+   [
+    "impact_12",
+    1,
+    0.6,
+    0.2
+   ]
+  ],
+  "muzzle": [
+   [
+    "flash_15",
+    0.4,
+    1
+   ],
+   [
+    "flash_0",
+    0.75,
+    1
+   ],
+   [
+    "flash_6",
+    0.95,
+    1
+   ],
+   [
+    "flash_6",
+    0.95,
+    0.85,
+    0.5
+   ]
+  ],
+  "release_flash": "flash_9",
+  "ring": "ring_11",
+  "trail": [
+   "trail_7",
+   "trail_13"
+  ],
+  "offset": -30,
+  "core_r": 14,
+  "core_frac": 0.999,
+  "ready": "flash",
+  "steps": 6,
+  "plates": 6
+ }
+}
