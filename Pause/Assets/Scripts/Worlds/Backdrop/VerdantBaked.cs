@@ -101,10 +101,13 @@ public partial class VerdantDirector
             if (tex == null) continue;
             var fr = new Sprite[VerdantBaked.Frames];
             float fw = tex.width / (float)VerdantBaked.Frames;
-            var pivot = new Vector2(def.px / fw, 1f - def.py / tex.height);
+            // the import's 4096 px cap shrinks the 4480 px starship strip: the manifest's pivot and drawn size are in the
+            // strip's own pixels (def.w a frame), so scale both back (1 for every strip that imports at full size)
+            float ovScale = def.w > 0f ? fw / def.w : 1f;
+            var pivot = new Vector2(def.px * ovScale / fw, 1f - def.py * ovScale / tex.height);
             for (int f = 0; f < fr.Length; f++)
             {
-                fr[f] = Sprite.Create(tex, new Rect(f * fw, 0f, fw, tex.height), pivot, 100f, 0, SpriteMeshType.FullRect);
+                fr[f] = Sprite.Create(tex, new Rect(f * fw, 0f, fw, tex.height), pivot, 100f * ovScale, 0, SpriteMeshType.FullRect);
                 fr[f].name = "ov_" + def.i + "_" + f;
             }
             overlayFrames[o] = fr;
