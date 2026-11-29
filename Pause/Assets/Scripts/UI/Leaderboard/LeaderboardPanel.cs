@@ -1495,6 +1495,7 @@ public class LeaderboardPanel : MonoBehaviour
         settings.horizontalOverflow = HorizontalWrapMode.Overflow;
         settings.verticalOverflow = VerticalWrapMode.Overflow;
         settings.resizeTextForBestFit = false;
+        settings.updateBounds = true;   // rectExtents is the laid-out line only with this (TextGenerator.GetPreferredWidth sets it too)
         return settings;
     }
 
@@ -1523,6 +1524,9 @@ public class LeaderboardPanel : MonoBehaviour
     public static void FitName(Text text, string full, float width, float scale = 0f)
     {
         text.resizeTextForBestFit = false;
+        // Lined up by the glyphs, not the first advance: bold italic leans the part of a glyph below the baseline left of
+        // its origin, so a name would start a pixel outside its column.
+        text.alignByGeometry = true;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Truncate;
         text.text = full;
