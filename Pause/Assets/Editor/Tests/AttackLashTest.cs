@@ -84,7 +84,7 @@ public static class AttackLashTest
         {
             Vector2 a = sh.PolyAt(k, i), b = sh.PolyAt(k, (i + 1) % len);
             float cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-            if (Mathf.Abs(cross) < 1e-5f) continue;   // (on an edge: the shared edge of two neighbours counts for neither)
+            if (Mathf.Abs(cross) < 1e-4f) continue;   // (on an edge, to float precision: the shared edge of two neighbours counts for neither)
             if (sign == 0f) sign = cross; else if (cross * sign < 0f) return false;
         }
         return sign != 0f;
@@ -108,8 +108,8 @@ public static class AttackLashTest
         Check("... the ghost whip lies on the first line (" + lash.LinksShown + " links, the thorn tip, the root bud) and the dotted arc is marked (" + lash.DashesShown + " dashes), nothing burns",
               lash.LinksShown == lash.Links && lash.TipRenderer.enabled && lash.RootRenderer.enabled && lash.DashesShown >= 5);
         float range = Vector2.Distance(root, pilot);
-        Check("the whip is long enough to reach past the pilot (" + lash.Length.ToString("F2") + " u for " + range.ToString("F2") + " u; the lane box may trim it to range + " + AttackLash.FitReachPast + ")",
-              lash.Length >= range + AttackLash.FitReachPast - .01f && lash.Length <= AttackLash.MaxLength + .01f);
+        Check("the whip is long enough to reach the pilot (" + lash.Length.ToString("F2") + " u for " + range.ToString("F2") + " u; the lane box trims the reach past him so the tip stays inside the rails)",
+              lash.Length >= range && lash.Length <= AttackLash.MaxLength + .01f);
         // the start line crosses the pilot's row beside him
         Vector2 u = new Vector2(Mathf.Cos(lash.StartRad), Mathf.Sin(lash.StartRad));
         float edgeX = root.x + u.x * ((pilot.y - root.y) / u.y);
@@ -181,9 +181,19 @@ public static class AttackLashTest
         shooter.position = new Vector3(1f, 3f, 0f);
         var f = Arm(new Vector2(1f, 3f), new Vector2(1f, -2.5f), 1f, 2, shooter.gameObject);
         f.Follow(shooter, Vector2.zero);
-        shooter.position = new Vector3(1.6f, 3.2f, 0f);
+        shooter.position = new Vector3(1f, 3.4f, 0f);
         Advance(.1f);
-        Check("a whip that follows its shooter keeps its root on him (" + f.Root.ToString("F2") + ")", Vector2.Distance(f.Root, new Vector2(1.6f, 3.2f)) < .01f);
+        Check("a whip that follows its shooter keeps its root on him (" + f.Root.ToString("F2") + ")", Vector2.Distance(f.Root, new Vector2(1f, 3.4f)) < .01f);
+        // ... except sideways past where its fitted sweep still fits the rails: there the root is held (the lane box)
+        shooter.position = new Vector3(2.4f, 3.4f, 0f);
+        Advance(.1f);
+        float heldRight = f.Root.x;
+        shooter.position = new Vector3(-2.4f, 3.4f, 0f);
+        Advance(.1f);
+        float heldLeft = f.Root.x;
+        Check("... and a shooter drifting toward a rail cannot carry the whip through it: the root stops at " + heldRight.ToString("F2") + " / " + heldLeft.ToString("F2") +
+              " (its range " + f.RootMin.x.ToString("F2") + " .. " + f.RootMax.x.ToString("F2") + ")",
+              heldRight <= f.RootMax.x + 1e-4f && heldLeft >= f.RootMin.x - 1e-4f && (heldRight < 2.39f || heldLeft > -2.39f));
         EliteSystem.Clear();
     }
 
