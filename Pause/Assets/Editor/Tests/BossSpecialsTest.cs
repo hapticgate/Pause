@@ -29,7 +29,21 @@ public static class BossSpecialsTest
     static void Check(string what, bool ok) { Debug.Log("[SPECIALS] " + (ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; }
     public static void Run() { TestHarness.Exit(Execute()); }
 
-    public static int Execute()
+    public static int Execute() { return Execute(true, 0, 7); }
+
+    // CI registers the dodge-bot fairness section as one suite per world (BossSpecialsFairTest0..6: no check there
+    // spans worlds, each world's bot is seeded by its own index) and everything else as BossSpecialsTest, so the
+    // shards can balance. Execute() still runs the lot.
+    public static int ExecuteRest() { return Execute(true, 0, 0); }
+    public static int Fair0() { return Execute(false, 0, 1); }
+    public static int Fair1() { return Execute(false, 1, 2); }
+    public static int Fair2() { return Execute(false, 2, 3); }
+    public static int Fair3() { return Execute(false, 3, 4); }
+    public static int Fair4() { return Execute(false, 4, 5); }
+    public static int Fair5() { return Execute(false, 5, 6); }
+    public static int Fair6() { return Execute(false, 6, 7); }
+
+    static int Execute(bool rest, int fairFrom, int fairTo)
     {
         fails = 0;
         var oldNow = BeatClock.Now;
@@ -39,12 +53,15 @@ public static class BossSpecialsTest
         {
             BossSpecials.Enabled = true;
             BossSignatureTuning.Enabled = false;   // this suite measures the legacy specials' own cadence (the signature patterns have BossSignatureTest)
-            Tables();
-            Scheduler();
-            Director();
-            foreach (int w in new[] { 0, 1, 2, 3, 4, 5, 6 }) Live(w);
-            Pause();
-            Fairness();
+            if (rest)
+            {
+                Tables();
+                Scheduler();
+                Director();
+                foreach (int w in new[] { 0, 1, 2, 3, 4, 5, 6 }) Live(w);
+                Pause();
+            }
+            if (fairTo > fairFrom) Fairness(fairFrom, fairTo);
         }
         finally
         {
@@ -420,7 +437,7 @@ public static class BossSpecialsTest
     // ---- 6 ----
     // The dodge bot (DodgeBot) flies the real BossEncounter on the real song clock for `seconds`, `rolls` times, with the
     // waves alone and with the specials at 8 and 4 bars: the hits a minute it takes, and how many specials it met.
-    static void Fairness()
+    static void Fairness(int fromWorld, int toWorld)
     {
         bool counted = DodgeBot.CountHits;
         DodgeBot.CountHits = true;
@@ -430,7 +447,7 @@ public static class BossSpecialsTest
         try
         {
             using var sandbox = new TestHarness.Sandbox();
-            for (int w = 0; w < 7; w++)
+            for (int w = fromWorld; w < toWorld; w++)
             {
                 float[] rate = new float[3]; int[] specials = new int[3]; float[] waves = new float[3];
                 for (int c = 0; c < 3; c++)

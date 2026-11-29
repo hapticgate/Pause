@@ -85,17 +85,26 @@ public static class FrostSitesTest
         Object.DestroyImmediate(ta); Object.DestroyImmediate(tb); Object.DestroyImmediate(td); Object.DestroyImmediate(tm);
     }
 
-    public static int Execute()
+    public static int Execute() { return Execute(1, 4); }
+
+    // CI registers one suite per backdrop variant (FrostSitesTest1..4) so the shards can balance:
+    // every check of every variant still runs, the variants share no state.
+    public static int Variant1() { return Execute(1, 1); }
+    public static int Variant2() { return Execute(2, 2); }
+    public static int Variant3() { return Execute(3, 3); }
+    public static int Variant4() { return Execute(4, 4); }
+
+    static int Execute(int first, int last)
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         float savedSpeed = moveBackGround.speed;
         try
         {
-            for (int v = 1; v <= 4; v++) Data(v);
-            for (int v = 1; v <= 4; v++) Live(v);
-            for (int v = 1; v <= 4; v++) Desk(v);
-            for (int v = 1; v <= 4; v++) Capture(v);
+            for (int v = first; v <= last; v++) Data(v);
+            for (int v = first; v <= last; v++) Live(v);
+            for (int v = first; v <= last; v++) Desk(v);
+            for (int v = first; v <= last; v++) Capture(v);
         }
         finally
         {
