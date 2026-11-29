@@ -299,6 +299,7 @@ public static class ShipAttackSparkTest
             // without it, the plain pale core over a faint outer line
             Check("bright thin core, wider glowing band (banded art " + VoltArcs.Textured(arc) + ")", arc.core.startWidth < arc.outer.startWidth && arc.core.startWidth <= .08f &&
                   (VoltArcs.Textured(arc) ? !arc.core.enabled && arc.outer.textureMode == LineTextureMode.Tile : arc.outer.startColor.a < .5f));
+            Check("the banded arc art is there and drawn", Resources.Load<Texture2D>(VoltArcs.ArcArt) != null && VoltArcs.Textured(arc));
             Check("a small spark at each contact point", arc.starA.positionCount > 1 && arc.starB.positionCount > 1);
             Check("it lingers 0.15-0.25 s", arc.Life >= .15f && arc.Life <= .25f);
             int jags = arc.Jags;

@@ -47,17 +47,18 @@ public static class VoltArcs
     static readonly List<VoltArc> pool = new List<VoltArc>(MaxArcs);
     static Transform root;
     static Material mat, arcMat;
-    static bool arcArtTried;
+    static bool arcArtMissing;
     public const string ArcArt = "Vfx/Lines/VoltViper_arc";
     const float ArcTileLength = OuterWidth * 2f;   // the 32 x 16 tile keeps its texel square across the line's width
 
-    // the banded arc material, or null when the art is missing (the plain lines are drawn then)
+    // the banded arc material, or null when the art is missing (the plain lines are drawn then). Rebuilt when a scene
+    // change destroyed it, like the plain material.
     static Material ArcMaterial()
     {
-        if (arcMat != null || arcArtTried) return arcMat;
-        arcArtTried = true;
+        if (arcMat != null) return arcMat;
+        if (arcArtMissing) return null;
         var tex = Resources.Load<Texture2D>(ArcArt);
-        if (tex == null) return null;
+        if (tex == null) { arcArtMissing = true; Debug.LogWarning("VoltArcs: " + ArcArt + " is missing, the plain arc is drawn"); return null; }
         tex.wrapMode = TextureWrapMode.Repeat;
         tex.filterMode = FilterMode.Point;
         arcMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex };

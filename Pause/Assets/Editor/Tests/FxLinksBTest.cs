@@ -208,6 +208,8 @@ public static class FxLinksBTest
         Check("the lifted body rises", grabbed != null && grabbed.transform.position.y > early.y);
         var link = LinkNamed();
         Check("a thin tractor core joins the ship to the body", link != null && link.activeInHierarchy && link.transform.localScale.x < .08f);
+        var linkSr = link != null ? link.GetComponent<SpriteRenderer>() : null;
+        Check("... drawn with the tiled tractor beam art", linkSr != null && linkSr.drawMode == SpriteDrawMode.Tiled && linkSr.sprite != null && linkSr.sprite.texture != null && linkSr.sprite.texture.name == "UFO_tractor_core");
         float w1 = link != null ? link.transform.localScale.x : 0f;
         Steps(c.Runner, .12f);
         float w2 = link != null && grabbed != null ? link.transform.localScale.x : 0f;
