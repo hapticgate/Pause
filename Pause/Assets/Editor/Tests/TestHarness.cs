@@ -525,6 +525,10 @@ public static class TestHarness
         keys.AddRange(NewBestReset.Keys());
         // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
         keys.Add(AdFree.Key);
+        // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.
+        keys.Add(IapDustLedger.PurchasesKey);
+        keys.Add(IapDustLedger.ResetSeasonKey);
+        keys.Add(SupportPurchase.GrantedKey);
         // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
         keys.AddRange(Season2Migration.AllKeys);
 

@@ -35,6 +35,8 @@ using UnityEngine;
 //   the Pilot's Log (always open). The codex reward marks (codexPaid,
 //   codexBackPaid) are kept too: they are what stops an entry paying its star dust twice, so rediscovering an
 //   entry in Season 2 pays nothing again (an entry discovered but never collected can be collected once found again).
+//   The real-money dust ledger (IapDustLedger: one entry per dust-pack purchase, Android and iOS) is kept whole, so
+//   iapDustLifetime is unchanged; the reset only moves iapResetSeason to this season, which zeroes iapDustSinceReset.
 //
 // REFUND. The game keeps no reliable lifetime "dust spent" total (the achievement counter misses boosters, purchases
 // made outside the menus and everything bought before it existed), so it is computed from what the save owns:
@@ -43,7 +45,12 @@ using UnityEngine;
 //          + Boosters bought x price: (Dust x2 legacy + 5 min) x 600 + Hazard Clear x 200
 //                                     + (Homing legacy + 5 min) x 1,000 + Atom Rush x 500
 //   refund = floor(spent x 65 / 100), added to the current balance.
-// Today's price tables are used (a few prices were rescaled since launch).
+// Today's price tables are used (a few prices were rescaled since launch). Season 2 does not read the IAP ledger: it
+// starts recording with this release, so the 65% above stays exactly as it is.
+//
+// FUTURE RESETS. A later reset should refund min(spent, iapDustSinceReset) at 100% and the rest of the spend at its
+// normal rate: SeasonRefund.Compute(SpentOf(s).Total, s.IapDustSinceReset, SeasonConfig.RefundPercent), then move
+// iapResetSeason to the new season (ResetToStock does) so the next season counts its own packs from zero.
 //
 // ONCE. The device keeps season / lastVersionCode / s2Refunded keys, and the cloud save carries them
 // (ProgressSnapshot). The cloud merge (Merge, from CloudSync.Reconcile) handles a Season 1 save meeting Season 2:
@@ -148,6 +155,7 @@ public static class Season2Migration
         ResetWorlds(s);
         s.scoreSystemVersion = Math.Max(s.scoreSystemVersion, NewBestReset.CurrentScoreSystem);
         s.leaderboardSeason = Math.Max(s.leaderboardSeason, SeasonConfig.LeaderboardGeneration);
+        s.iapResetSeason = Math.Max(s.iapResetSeason, SeasonConfig.CurrentSeason);   // iapDustSinceReset to 0, lifetime kept
         Stamp(s);
     }
 

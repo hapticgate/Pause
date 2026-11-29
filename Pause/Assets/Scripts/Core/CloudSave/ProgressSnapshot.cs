@@ -120,6 +120,15 @@ public class ProgressSnapshot
     public int season = SeasonConfig.CurrentSeason;
     public int lastVersionCode;
     public bool season2Refunded;
+    // Real-money star dust (IapDustLedger): one "<id>:<dust>:<season>" entry per granted dust-pack purchase, and the
+    // season of the last season reset. Additive, no schema bump: an older blob lacks both (= nothing recorded).
+    // Merged by set union and max (ProgressMerge), so a purchase is never counted twice nor lost.
+    public string[] iapDustPurchases = new string[0];
+    public int iapResetSeason;
+
+    // All pack dust ever bought, and the pack dust bought since the last season reset (derived from the set).
+    public long IapDustLifetime { get { return IapDustLedger.Lifetime(iapDustPurchases); } }
+    public long IapDustSinceReset { get { return IapDustLedger.SinceReset(iapDustPurchases, iapResetSeason); } }
 
     // Hard cap per list: the Codex has ~95 entries (+ achievement acks), so this
     // only guards the cloud blob against a corrupt pref.
@@ -232,6 +241,8 @@ public class ProgressSnapshot
         s.season = PlayerPrefs.GetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
         s.lastVersionCode = PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0);
         s.season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0;
+        s.iapDustPurchases = IapDustLedger.Load();
+        s.iapResetSeason = IapDustLedger.ResetSeason;
 
         var counters = new List<Counter>();
         foreach (string key in CounterKeys())
@@ -314,6 +325,10 @@ public class ProgressSnapshot
         if (season > PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0)) PlayerPrefs.SetInt(Season2Migration.SeasonKey, season);
         if (lastVersionCode > PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0)) PlayerPrefs.SetInt(Season2Migration.LastVersionKey, lastVersionCode);
         if (season2Refunded) PlayerPrefs.SetInt(Season2Migration.RefundedKey, 1);
+        // The account's real-money ledger (already the union on a same-account reconcile; a different account's
+        // own ledger on a switch, the previous one is parked with its backup).
+        IapDustLedger.Store(iapDustPurchases);
+        SetOrDelete(IapDustLedger.ResetSeasonKey, iapResetSeason);
         Codex.OnExternalChange();   // drop the cached sets so the next write can't undo this
     }
 
@@ -445,6 +460,7 @@ public class ProgressSnapshot
         snapshot.codexKilled = DamageLog.MergeMax(snapshot.codexKilled, "");
         snapshot.codexHurt = DamageLog.MergeMax(snapshot.codexHurt, "");
         snapshot.fusionLog = FusionDiscoveryStore.Normalize(snapshot.fusionLog);
+        snapshot.iapDustPurchases = IapDustLedger.Normalize(snapshot.iapDustPurchases);
         return ParseResult.Ok;
     }
 

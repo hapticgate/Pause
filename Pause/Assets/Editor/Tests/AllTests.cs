@@ -64,6 +64,7 @@ public static class AllTests
         ("PreRegistrationRewardTest", PreRegistrationRewardTest.Execute),
         ("ParagonPurchaseTest", ParagonPurchaseTest.Execute),
         ("SupportPurchaseTest", SupportPurchaseTest.Execute),
+        ("IapDustLedgerTest", IapDustLedgerTest.Execute),
         ("RemoveAdsPurchaseTest", RemoveAdsPurchaseTest.Execute),
         ("AppleStoreTest", AppleStoreTest.Execute),
         ("PlayTimeTest", PlayTimeTest.Execute),

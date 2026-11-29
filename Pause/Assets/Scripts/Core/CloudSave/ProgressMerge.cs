@@ -27,6 +27,8 @@ using System.Collections.Generic;
 //                                    for from the newer balance (UnpaidBoosters).
 //   season markers                   season / lastVersionCode max, season2Refunded OR
 //                                    (a Season 1 save meeting a Season 2 one: Season2Migration.Merge)
+//   real-money dust ledger           purchases: set union by purchase id (IapDustLedger);
+//                                    iapResetSeason: max
 //   fusion log (COMBOS)              per fusion: larger count, larger best chain,
 //                                    earlier first day (FusionDiscoveryStore.Merge)
 //   currency, spawnShip,             from whichever side has the newer
@@ -127,6 +129,9 @@ public static class ProgressMerge
             season = Math.Max(local.season, cloud.season),
             lastVersionCode = Math.Max(local.lastVersionCode, cloud.lastVersionCode),
             season2Refunded = local.season2Refunded || cloud.season2Refunded,
+            // Real-money dust: one entry per purchase id, so the union never counts a purchase twice nor drops one.
+            iapDustPurchases = IapDustLedger.Union(local.iapDustPurchases, cloud.iapDustPurchases),
+            iapResetSeason = Math.Max(local.iapResetSeason, cloud.iapResetSeason),
         };
         return result;
     }
