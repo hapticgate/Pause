@@ -84,7 +84,7 @@ public class WorldBackdrop : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Instance = null; AltitudeChange.Reset(); }
         if (Current != null) Current.Destroy();
         if (outgoing != null) outgoing.Destroy();
         Current = outgoing = null;
@@ -165,6 +165,8 @@ public class WorldBackdrop : MonoBehaviour
                 AssetSweep.Defer();
             }
         }
+        // the altitude change (a dive toward the ground mid-level and the climb back): the ground plane's scale for this frame
+        AltitudeChange.Step(this, dt);
         if (Current != null) Current.Tick(dt, v);
         // decorative landforms (CoverBoulders) are drawn on the ground tile's travel as it is NOW, not a frame ago
         CoverBoulders.AnchorToBackdrop();

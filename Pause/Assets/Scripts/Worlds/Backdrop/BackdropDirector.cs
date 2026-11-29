@@ -69,6 +69,7 @@ public abstract class BackdropDirector
         var p = new BackdropPool(set.Root, layer, capacity, spec.Order(layer) + orderOffset,
                                  set.DepthZ(layer), blend);
         pools.Add(p);
+        if (spec.OnGroundPlane(layer)) set.AddToGround(p.Holder);   // (scaled with the ground by an altitude change)
         return p;
     }
 

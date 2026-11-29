@@ -97,6 +97,7 @@ public sealed class FrostGroundLights
         root = new GameObject("GroundLights").transform;
         root.SetParent(set.Root, false);
         root.localPosition = new Vector3(0f, 0f, set.DepthZ("flow") - .001f);
+        set.AddToGround(root);   // the lights are painted on the ground: they scale with it (altitude change)
         pool = new SpriteRenderer[points.Length > 0 ? FrostGroundLightsTuning.Pool : 0];
         slotPoint = new int[pool.Length];
         slotRow = new int[pool.Length];

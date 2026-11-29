@@ -132,7 +132,9 @@ public class EliteDirector : MonoBehaviour
         if (AliveCount >= MaxAlive) { hadElite = true; return; }
         if (hadElite) { hadElite = false; untilNext = NextGap(); ResetHome(); homeWaited = 0f; }
 
-        untilNext -= dt;
+        untilNext -= dt * AltitudeChange.EliteGapRate;   // (down low the gaps run faster: AltitudeTuning.LowEliteGapScale)
+        // once per altitude change, on reaching low altitude: the next elite takes off from a site right under the ship
+        if (AltitudeChange.ConsumeEliteCall()) untilNext = Mathf.Min(untilNext, AltitudeTuning.LowEliteLeadSeconds);
         // a few seconds ahead: its home bodies into view, when none of them is
         if (!homeAsked && untilNext <= HomeLeadSeconds && Blocked(world, worldSeconds) == null)
         {

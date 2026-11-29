@@ -40,7 +40,8 @@ public static class PickupRules
     public static float StarDustRate()
     {
         if (PortalPressure.EarningsClosed) return 0f;
-        return StarDustRate(BossEncounter.Running);
+        // down low (an altitude change) the ground is close: more star dust comes up off it (AltitudeChange.DustRate, 1 at cruise)
+        return StarDustRate(BossEncounter.Running) * AltitudeChange.DustRate;
     }
 
     // The blue atom's timer runs down this much faster (x2, then the fusion x1.5: x3).

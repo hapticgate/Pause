@@ -443,6 +443,7 @@ public static class AllTests
         ("FrostSitesTest4", FrostSitesTest.Variant4),
         ("CloudShadowTest", CloudShadowTest.Execute),
         ("BackdropAnchorTest", BackdropAnchorTest.Execute),
+        ("AltitudeChangeTest", AltitudeChangeTest.Execute),
         ("BackdropCellBleedTest", BackdropCellBleedTest.Execute),
         ("StormCloudCutTest", StormCloudCutTest.Execute),
         ("TideCloudCutTest", TideCloudCutTest.Execute),

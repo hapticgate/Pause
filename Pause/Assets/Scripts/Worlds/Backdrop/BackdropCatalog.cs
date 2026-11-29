@@ -187,6 +187,23 @@ public static class BackdropCatalog
 
         public float Rate(string name) { return Find(name).rate; }
 
+        // Is this layer part of the GROUND PLANE -- what an altitude change (AltitudeChange) draws larger about the view's
+        // centre as the ship gets closer to the ground? The tile and strip layers, everything pinned to a tile, the Ground /
+        // Landmark layers, and every far layer the depth model puts down there with them (rate <= MaxGroundRate: aurora, the
+        // lightning glow and bolts on the cloud sea, the wildfire palls). The near air (mist, wisps, the ceiling, weather) is not:
+        // it passes close to the ship at any height. A name that is not a layer of this world: false.
+        public bool OnGroundPlane(string name)
+        {
+            foreach (var l in layers)
+            {
+                if (l.name != name) continue;
+                if (l.kind != Kind.Pieces || !string.IsNullOrEmpty(l.pinTo)) return true;
+                if (l.role == Role.Ground || l.role == Role.Landmark) return true;
+                return l.rate <= MaxGroundRate;
+            }
+            return false;
+        }
+
         // Where the pinned landforms (CoverBoulders) are drawn: ON the ground plane. This layer is the last the boulder
         // covers; every layer after it (landmarks, docks, flow, mist, clouds, weather, dust) and all gameplay sort above.
         // Null: the ground tile "mid" every planet world pins its pieces to.

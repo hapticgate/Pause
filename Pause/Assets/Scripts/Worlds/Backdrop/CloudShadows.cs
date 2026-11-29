@@ -225,6 +225,7 @@ public sealed class CloudShadowLayer
         root = new GameObject("CloudShadows").transform;
         root.SetParent(set.Root, false);
         root.localPosition = new Vector3(0f, 0f, 1.5f);
+        set.AddToGround(root);   // the shadows lie on the ground: they scale with it (altitude change)
         slots = new Slot[MaxShadows];
         for (int i = 0; i < count; i++)
         {

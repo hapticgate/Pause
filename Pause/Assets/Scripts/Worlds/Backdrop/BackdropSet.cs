@@ -58,6 +58,13 @@ public class BackdropSet
     readonly Dictionary<string, BackdropAtlas> atlases = new Dictionary<string, BackdropAtlas>();
     public readonly List<BackdropTile> Tiles = new List<BackdropTile>();
     public readonly List<Texture> Textures = new List<Texture>();
+    // THE GROUND PLANE's holders (Spec.OnGroundPlane: the tiles, the pinned / ground / far pools, the cloud shadows, Frost's ground
+    // lights): an ALTITUDE CHANGE (AltitudeChange) scales all of them together, by the same factor, about the set's root -- the view's
+    // centre -- so everything on the ground keeps its place on it (pinned, keep-outs, sites) and the near air is left as it is.
+    readonly List<Transform> groundHolders = new List<Transform>();
+    public IList<Transform> GroundHolders { get { return groundHolders; } }
+    // 1 at cruise altitude; > 1 while the ship is down low (AltitudeChange).
+    public float GroundScale { get; private set; } = 1f;
 
     public float Alpha = 1f;
     public float HalfWidth { get; private set; }
@@ -142,8 +149,10 @@ public class BackdropSet
                     tileLayer.tint = new Color(t.r * menu.dim, t.g * menu.dim, t.b * menu.dim, t.a);
                 }
             }
-            Tiles.Add(new BackdropTile(Root, tileLayer, sprite, Spec.Order(layer.name), DepthZ(layer.name),
-                                       turn, lift, sat));
+            var tile = new BackdropTile(Root, tileLayer, sprite, Spec.Order(layer.name), DepthZ(layer.name),
+                                        turn, lift, sat);
+            Tiles.Add(tile);
+            AddToGround(tile.Holder);
         }
 
         Layout(halfWidth, halfHeight);
@@ -225,6 +234,26 @@ public class BackdropSet
             case "Desert": return new DesertDirector();
             default: return new SpaceDirector();
         }
+    }
+
+    // A holder under Root that is part of the ground plane (scaled with it from now on).
+    public void AddToGround(Transform holder)
+    {
+        if (holder == null || groundHolders.Contains(holder)) return;
+        groundHolders.Add(holder);
+        holder.localScale = new Vector3(GroundScale, GroundScale, 1f);
+    }
+
+    // The altitude: the ground plane drawn `k` x its cruise size about the root (the view's centre). Every holder's children
+    // keep their local placement, so a ground point at local p is drawn at root + k p: what is clear of a prop at cruise is
+    // clear of it at every height, and the ground's own scroll is drawn k x faster (closer ground rushes by).
+    public void SetGroundScale(float k)
+    {
+        k = Mathf.Max(1f, k);
+        if (k == GroundScale) return;
+        GroundScale = k;
+        var s = new Vector3(k, k, 1f);
+        foreach (var h in groundHolders) if (h != null) h.localScale = s;
     }
 
     // Far layers sit deeper; all stay behind the walls (z = 1) and gameplay.

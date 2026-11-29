@@ -225,6 +225,9 @@ public class BackdropTile
 
     public int RendererCount { get { return copies.Count; } }
     public Transform CopyTransform(int i) { return copies[i].transform; }   // tests: where a copy is drawn
+    public SpriteRenderer Copy(int i) { return copies[i]; }                // tests: a copy's drawn bounds
+    // The tile's own holder under the set's root (the altitude change scales it with the rest of the ground plane: BackdropSet.SetGroundScale).
+    public Transform Holder { get { return root; } }
 }
 
 // One pooled set piece or particle. `body` is a child so a piece can spin or
@@ -300,11 +303,14 @@ public class BackdropPool
 {
     public readonly List<BackdropPiece> items = new List<BackdropPiece>();
     public readonly string name;
+    // The pool's holder under the set's root (scaled with the ground plane when its layer stands on it: BackdropSet.SetGroundScale).
+    public readonly Transform Holder;
 
     public BackdropPool(Transform parent, string name, int capacity, int order, float z, bool blend = false)
     {
         this.name = name;
         var holder = new GameObject("Pool_" + name).transform;
+        Holder = holder;
         holder.SetParent(parent, false);
         holder.localPosition = new Vector3(0f, 0f, z);
         for (int i = 0; i < capacity; i++)
