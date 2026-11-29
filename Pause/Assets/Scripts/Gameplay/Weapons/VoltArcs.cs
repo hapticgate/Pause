@@ -10,6 +10,10 @@ using UnityEngine;
 // (the re-jag, the flicker, the contact stars), not through bloom: the core is a pale sodium-white 0.06 units wide, the
 // outer line teal at ~30 % alpha 0.16 wide, the contact stars sodium orange. No pink.
 //
+// Art (Vfx/Lines/VoltViper_arc.png, 32 x 16 texels, tiled along the arc): stepped neon bands (white core, cyan, electric
+// blue) with pulses of current, drawn on the outer line at full strength; the separate core line is then switched off.
+// Without the texture the old pale core + faint teal outer is drawn. Visual only: widths, timing and paths are unchanged.
+//
 // Plain LineRenderers (so the kill cam records them), built once and reused: the pool is capped at MaxArcs and, over cap,
 // steals the oldest arc. Stepped by ShipAttackRunner.Step on gameplay time, so a paused world freezes the arcs mid-flicker.
 public sealed class VoltArc
@@ -42,7 +46,25 @@ public static class VoltArcs
 
     static readonly List<VoltArc> pool = new List<VoltArc>(MaxArcs);
     static Transform root;
-    static Material mat;
+    static Material mat, arcMat;
+    static bool arcArtTried;
+    public const string ArcArt = "Vfx/Lines/VoltViper_arc";
+    const float ArcTileLength = OuterWidth * 2f;   // the 32 x 16 tile keeps its texel square across the line's width
+
+    // the banded arc material, or null when the art is missing (the plain lines are drawn then)
+    static Material ArcMaterial()
+    {
+        if (arcMat != null || arcArtTried) return arcMat;
+        arcArtTried = true;
+        var tex = Resources.Load<Texture2D>(ArcArt);
+        if (tex == null) return null;
+        tex.wrapMode = TextureWrapMode.Repeat;
+        tex.filterMode = FilterMode.Point;
+        arcMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex };
+        return arcMat;
+    }
+
+    public static bool Textured(VoltArc arc) { return arc != null && arc.outer != null && arc.outer.sharedMaterial != null && arc.outer.sharedMaterial == arcMat && arcMat != null; }
     static int generationCounter;
 
     // tests: every arc drawn since load, and the endpoints of the newest ones
@@ -164,6 +186,14 @@ public static class VoltArcs
         arc.starA = Line(arc.root, "starA", StarWidth, 72);
         arc.starB = Line(arc.root, "starB", StarWidth, 72);
         arc.outer.positionCount = arc.core.positionCount = Segments;
+        var banded = ArcMaterial();
+        if (banded != null)
+        {
+            arc.outer.sharedMaterial = banded;
+            arc.outer.textureMode = LineTextureMode.Tile;
+            arc.outer.textureScale = new Vector2(1f / ArcTileLength, 1f);
+            arc.core.enabled = false;   // the band carries its own white core
+        }
         arc.starA.positionCount = arc.starB.positionCount = 5;
         arc.root.SetActive(false);
         return arc;
@@ -225,7 +255,9 @@ public static class VoltArcs
         float flicker = (Mathf.FloorToInt(arc.Age / (JagEvery * .5f)) & 1) == 0 ? 1f : .78f;
         float k = Mathf.Sqrt(life) * flicker;
         Tint(arc.core, arc.coreColor, k);
-        Tint(arc.outer, arc.outerColor, k);
+        // the banded art is drawn white (its own colours); an arc begun in other colours (the shot atom ARC) tints it
+        // with its core colour
+        Tint(arc.outer, Textured(arc) ? (arc.outerColor == OuterColor ? Color.white : arc.coreColor) : arc.outerColor, k);
         Tint(arc.starA, arc.starColor, k);
         Tint(arc.starB, arc.starColor, k);
     }

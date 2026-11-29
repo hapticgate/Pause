@@ -295,7 +295,10 @@ public static class ShipAttackSparkTest
         if (arc != null)
         {
             Check("jagged: a polyline of " + VoltArcs.Segments + " points", arc.core.positionCount == VoltArcs.Segments && arc.outer.positionCount == VoltArcs.Segments);
-            Check("bright thin core, wider faint outer line", arc.core.startWidth < arc.outer.startWidth && arc.core.startWidth <= .08f && arc.outer.startColor.a < .5f);
+            // the banded art (Vfx/Lines/VoltViper_arc) is drawn on the outer line at full strength and carries its own core;
+            // without it, the plain pale core over a faint outer line
+            Check("bright thin core, wider glowing band (banded art " + VoltArcs.Textured(arc) + ")", arc.core.startWidth < arc.outer.startWidth && arc.core.startWidth <= .08f &&
+                  (VoltArcs.Textured(arc) ? !arc.core.enabled && arc.outer.textureMode == LineTextureMode.Tile : arc.outer.startColor.a < .5f));
             Check("a small spark at each contact point", arc.starA.positionCount > 1 && arc.starB.positionCount > 1);
             Check("it lingers 0.15-0.25 s", arc.Life >= .15f && arc.Life <= .25f);
             int jags = arc.Jags;

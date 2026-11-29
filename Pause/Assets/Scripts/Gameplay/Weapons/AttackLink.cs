@@ -4,6 +4,11 @@ using UnityEngine;
 // (the Warden's aim lines, the UFO's tractor core). One SpriteRenderer on its own root (never a child of an
 // enemy, so it can never read as an outline), a crisp 4 px white cell stretched and rotated: no glow, no bloom.
 // Plain object, owned and Hide()/Destroy()ed by whoever made it; nothing is allocated per frame.
+//
+// A link made with `art` (a Resources texture of two stacked tiles, e.g. the UFO's Vfx/Lines/UFO_tractor_core: 5 x 24
+// texels) draws that art tiled along its length instead, at the same thickness, scrolling a texel per frame at 24 fps
+// toward its start (the pull toward the ship), in white so the art keeps its own colours. Visual only: From, To,
+// Thickness and Alpha are the same; a missing texture falls back to the plain cell.
 public sealed class AttackLink
 {
     const int Cell = 4;
@@ -14,6 +19,11 @@ public sealed class AttackLink
     bool broken;
     readonly int order;
     Color tint;
+    readonly string art;
+    Sprite[] frames;   // the scrolling tiles of `art`; null: the plain cell
+    const float ScrollFps = 24f;
+
+    public bool Tiled { get { return frames != null; } }
 
     public bool Visible { get; private set; }
     public Vector3 From { get; private set; }
@@ -27,6 +37,28 @@ public sealed class AttackLink
     {
         this.tint = tint;
         this.order = order;
+    }
+
+    public AttackLink(Color tint, int order, string art) : this(tint, order)
+    {
+        this.art = art;
+    }
+
+    static readonly System.Collections.Generic.Dictionary<string, Sprite[]> tiles = new System.Collections.Generic.Dictionary<string, Sprite[]>();
+
+    // the art's scrolling tiles: one tile tall (half the texture), one sprite per texel of offset; one world unit across
+    static Sprite[] Tiles(string name)
+    {
+        if (tiles.TryGetValue(name, out var cached) && cached != null && cached[0] != null) return cached;
+        var tex = Resources.Load<Texture2D>(name);
+        if (tex == null || tex.height < 2) { tiles[name] = null; return null; }
+        tex.filterMode = FilterMode.Point;
+        int h = tex.height / 2;
+        var s = new Sprite[h];
+        for (int i = 0; i < h; i++)
+            s[i] = Sprite.Create(tex, new Rect(0, i, tex.width, h), new Vector2(.5f, .5f), tex.width, 0, SpriteMeshType.FullRect);
+        tiles[name] = s;
+        return s;
     }
 
     static Sprite Cellsprite()
@@ -45,7 +77,9 @@ public sealed class AttackLink
     {
         root = new GameObject("~attackLink", typeof(SpriteRenderer));
         sr = root.GetComponent<SpriteRenderer>();
-        sr.sprite = Cellsprite();
+        frames = string.IsNullOrEmpty(art) ? null : Tiles(art);
+        sr.sprite = frames != null ? frames[0] : Cellsprite();
+        if (frames != null) sr.drawMode = SpriteDrawMode.Tiled;
         sr.sortingOrder = order;
         root.SetActive(false);
     }
@@ -75,8 +109,19 @@ public sealed class AttackLink
         var t = root.transform;
         t.position = (a + b) * .5f;
         t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);   // the cell's long axis is local y
-        t.localScale = new Vector3(thickness, len, 1f);
-        sr.color = new Color(tint.r, tint.g, tint.b, alpha);
+        if (frames != null)
+        {
+            // tiles thickness wide: the sprite is one unit across, scaled to the thickness, and runs len / thickness long
+            t.localScale = new Vector3(thickness, thickness, 1f);
+            sr.size = new Vector2(1f, len / Mathf.Max(.001f, thickness));
+            sr.sprite = frames[Mathf.FloorToInt(Time.time * ScrollFps) % frames.Length];
+            sr.color = new Color(1f, 1f, 1f, alpha);
+        }
+        else
+        {
+            t.localScale = new Vector3(thickness, len, 1f);
+            sr.color = new Color(tint.r, tint.g, tint.b, alpha);
+        }
         if (!Visible) { root.SetActive(true); Visible = true; }
     }
 
