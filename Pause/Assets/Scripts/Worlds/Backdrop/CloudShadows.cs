@@ -94,7 +94,12 @@ public sealed class CloudShadowLayer
         // a very dark red-brown umber core up to .55 (the layer sorts below every enemy, shot, the ship and the HUD), night side a bit dimmer.
         new Look { world = "Ember",   color = new Color(.07f, .025f, .012f), cap = .55f, nightCapMul = .7f,  count = 3, big = true, budget = 1.2f, speed = .09f, dir = 155f },
         // Tide at the .49 altitude (2026-11-28): the big shapes only (as Desert: the small ones held ~.29 of the view at any budget, the test wants >= .30)
-        new Look { world = "Tide",    color = new Color(.00f, .05f, .11f), cap = .50f, nightCapMul = .6f,  count = 3, big = true, budget = 1.2f, speed = .10f, dir = 25f },
+        // Tide's drift .10 -> .08 (2026-11-28): the budget counts each out shadow's FULL share, so the mean cover in view is the budget times
+        // the share of its life a shadow spends in view. At the .49 altitude the scroll carrying the shadows down is slow and their own drift
+        // (25 deg: mostly across the narrow view) takes them out sideways; Tide drifted fastest of the five and held .29 where Desert
+        // (same shapes, budget, count and heading, drift .08) holds .37 -- the ratio .37 / .29 is the drift ratio .10 / .08. Not the ground
+        // tiles (the layer reads only the view and the ground rate). Drift as Desert's / Frost's, budget unchanged.
+        new Look { world = "Tide",    color = new Color(.00f, .05f, .11f), cap = .50f, nightCapMul = .6f,  count = 3, big = true, budget = 1.2f, speed = .08f, dir = 25f },
         // Desert at the .49 altitude (2026-11-28): the view spans more ground, so its three shadows are the big shapes (as Frost and
         // Ember, also seen from high up): with the small ones the mean cover in view fell to .24 / .27 even at budget 1.2 (the budget
         // was not the limit, the shapes were; CloudShadowTest wants >= .30), budget as Ember's.
