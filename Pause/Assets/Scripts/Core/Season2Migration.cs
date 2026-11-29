@@ -249,7 +249,9 @@ public static class Season2Migration
         var stripped = Clone(old);
         ResetToStock(stripped);
         var m = behindLocal ? ProgressMerge.Merge(stripped, current) : ProgressMerge.Merge(current, stripped);
-        m.currency = current.currency;
+        // Real-money packs only the Season 1 side was granted (ProgressMerge.PackDustMissing) are not lost.
+        float packs = ProgressMerge.PackDustMissing(current, old);
+        m.currency = current.currency + packs;
         m.spawnShip = current.spawnShip;
         m.startWorld = current.startWorld;
         m.currentWorld = Math.Min(current.currentWorld, m.highestWorld);
@@ -261,10 +263,12 @@ public static class Season2Migration
             // This device migrated its own Season 1 save at launch, before the account's (still Season 1) cloud save
             // was read. Replay the Season 1 merge that save would have had: the cloud side's dust (earned or spent)
             // and 65% of what only the cloud side owned. Both are deltas, so the launch refund is not paid twice.
-            var s1 = ProgressMerge.Merge(localS1, old);
+            // Packs: the delta already holds the cloud side's when its balance won the replay, else they are added.
+            var s1 = ProgressMerge.Merge(localS1, old, false);
             long topUp = Math.Max(0L, RefundFor(s1) - RefundFor(localS1));
             float dust = s1.currency - localS1.currency;
-            m.currency = Mathf.Max(0f, m.currency + dust + topUp);
+            float replayPacks = ProgressMerge.CloudWins(localS1, old) ? 0f : packs;
+            m.currency = Mathf.Max(0f, current.currency + replayPacks + dust + topUp);
             outcome.refund = topUp;
             outcome.migrated = topUp > 0;
             outcome.usedS1Backup = true;

@@ -44,18 +44,42 @@ using System.Collections.Generic;
 //                                    A's old balance. (Dust earned on the older
 //                                    side after the newer side's stamp is still
 //                                    superseded; the newer balance is the truth.)
+//   currency, real-money packs      plus the dust of every pack purchase in the
+//                                    OTHER side's IapDustLedger set and not in
+//                                    the newer side's (PackDustMissing): pack dust
+//                                    granted on the older side after the newer
+//                                    side's stamp is not lost. Only ids missing
+//                                    from the newer side's set pay, and the merged
+//                                    set is the union, so merging again (or
+//                                    replaying) pays nothing. A newer side whose
+//                                    blob has no ledger field (an older build:
+//                                    its balance may already hold that dust) gets
+//                                    no top-up. Earned dust is unchanged.
 //
 // The result is stamped with the newer of the two timestamps.
 public static class ProgressMerge
 {
     public static ProgressSnapshot Merge(ProgressSnapshot local, ProgressSnapshot cloud)
     {
+        return Merge(local, cloud, true);
+    }
+
+    // True when the cloud side's balance and selections win (it is newer; local wins a tie).
+    public static bool CloudWins(ProgressSnapshot local, ProgressSnapshot cloud)
+    {
+        long localAt = local.HasProgress() ? local.savedAtUtc : 0;
+        long cloudAt = cloud.HasProgress() ? cloud.savedAtUtc : 0;
+        return cloudAt > localAt;
+    }
+
+    // `packTopUp` false: the balance without the real-money pack top-up (Season2Migration's replay, which takes a
+    // balance delta and adds the packs itself).
+    public static ProgressSnapshot Merge(ProgressSnapshot local, ProgressSnapshot cloud, bool packTopUp)
+    {
         if (local == null) return cloud;
         if (cloud == null) return local;
 
-        long localAt = local.HasProgress() ? local.savedAtUtc : 0;
-        long cloudAt = cloud.HasProgress() ? cloud.savedAtUtc : 0;
-        bool cloudNewer = cloudAt > localAt;
+        bool cloudNewer = CloudWins(local, cloud);
         var newer = cloudNewer ? cloud : local;
 
         var ships = new SortedSet<int>(local.boughtShips ?? new int[0]);
@@ -79,7 +103,7 @@ public static class ProgressMerge
         MergeCodex(local, cloud, out seen, out fresh, out acked);
 
         var other = cloudNewer ? local : cloud;
-        float currency = newer.currency - UnpaidPurchases(newer, other);
+        float currency = newer.currency - UnpaidPurchases(newer, other) + (packTopUp ? PackDustMissing(newer, other) : 0f);
         if (currency < 0f) currency = 0f;
 
         int highestWorld = Math.Max(local.highestWorld, cloud.highestWorld);
@@ -153,6 +177,21 @@ public static class ProgressMerge
                 total += ShipSkins.PriceOf(id, skin);
             }
         return total + UnpaidBoosters(newer, other);
+    }
+
+    // Real-money pack dust `other` was granted that `newer` never saw: the dust of each purchase id in other's
+    // ledger set and not in newer's. Zero when newer's ledger is unknown (a blob from a build before the ledger).
+    public static long PackDustMissing(ProgressSnapshot newer, ProgressSnapshot other)
+    {
+        if (newer == null || other == null || newer.iapLedgerUnknown) return 0;
+        long total = 0;
+        foreach (string e in IapDustLedger.Normalize(other.iapDustPurchases))
+        {
+            string id; int dust, season;
+            if (IapDustLedger.TryParseEntry(e, out id, out dust, out season) && !IapDustLedger.ContainsId(newer.iapDustPurchases, id))
+                total += dust;
+        }
+        return total;
     }
 
     // Boosters bought only on `other` (more purchases than newer knows of): the max keeps them, so newer's balance pays for them.

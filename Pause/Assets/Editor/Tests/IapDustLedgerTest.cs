@@ -8,6 +8,9 @@ using UnityEngine;
 //   restore (Capture / Apply / TryParse) never double counts
 //   the cloud merge is a set union by purchase id (commutative, idempotent, nothing lost)
 //   Season 2 keeps its 65% refund, keeps the lifetime total and zeroes only the since-reset total
+//   the cloud merge adds the pack dust of purchases only the losing side has (either side newer), once: a second
+//     merge or a replay pays nothing, a newer blob without the ledger field gets no top-up, simulated purchases none;
+//     also through Season2Migration.Merge's Season 1 / Season 2 paths (refunds untouched)
 //   SeasonRefund.Compute: min(spent, iapSinceReset) at 100%, the rest at the rate, rounded down
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod IapDustLedgerTest.Run
@@ -57,6 +60,8 @@ public static class IapDustLedgerTest
             MergeIsUnion();
             Season2KeepsLifetime();
             RefundHelper();
+            MergeRestoresPackDust();
+            Season2MergeRestoresPackDust();
         }
         finally
         {
@@ -275,5 +280,131 @@ public static class IapDustLedgerTest
         Check("helper: negative IAP is none, rate clamped",
               SeasonRefund.Compute(1000, -50, 65) == 650 && SeasonRefund.Compute(1000, 0, 150) == 1000 && SeasonRefund.Compute(1000, 0, -1) == 0);
         Check("helper: large balances do not overflow", SeasonRefund.Compute(4000000000L, 1000000000L, 65) == 1000000000L + 3000000000L * 65 / 100);
+    }
+
+    static string P(string token, int dust) { return IapDustLedger.Entry(IapDustLedger.IdOf(token), dust, SeasonConfig.CurrentSeason); }
+
+    static ProgressSnapshot Save(long at, float dust, params string[] packs)
+    {
+        return new ProgressSnapshot { savedAtUtc = at, currency = dust, iapDustPurchases = packs };
+    }
+
+    static void MergeRestoresPackDust()
+    {
+        string a = P("m-A", 850), b = P("m-B", 2500), c = P("m-C", 6000);
+
+        // Both sides bought packs; the older phone bought A after the newer tablet's last save.
+        var phone = Save(10, 1000f, a, b);
+        var tablet = Save(20, 4000f, b, c);
+        var m = ProgressMerge.Merge(phone, tablet);
+        Check("top-up: the newer side's balance plus the older side's unseen pack (A), not the shared one (B)",
+              Mathf.Approximately(m.currency, 4000f + 850f) && m.IapDustLifetime == 9350);
+        var m2 = ProgressMerge.Merge(tablet, phone);
+        Check("top-up: the same whichever argument is local", Mathf.Approximately(m2.currency, 4850f));
+
+        // The other way round: the phone is newer, the tablet's C is the unseen pack.
+        var phoneNewer = Save(30, 1000f, a, b);
+        var mr = ProgressMerge.Merge(phoneNewer, tablet);
+        Check("top-up: either device newer (phone newer gets C)", Mathf.Approximately(mr.currency, 1000f + 6000f));
+
+        // Twice, and replays: the union already holds every id, so nothing pays again.
+        Check("double merge: merged with the cloud again pays nothing",
+              Mathf.Approximately(ProgressMerge.Merge(m, tablet).currency, m.currency) &&
+              Mathf.Approximately(ProgressMerge.Merge(tablet, m).currency, m.currency) &&
+              Mathf.Approximately(ProgressMerge.Merge(m, phone).currency, m.currency) &&
+              Mathf.Approximately(ProgressMerge.Merge(phone, m).currency, m.currency));
+        Check("double merge: merged with itself pays nothing", Mathf.Approximately(ProgressMerge.Merge(m, m).currency, m.currency));
+        var applied = Save(40, m.currency, m.iapDustPurchases);   // the device applied the merge and saved again
+        Check("replay: the applied result merged with the stale cloud pays nothing",
+              Mathf.Approximately(ProgressMerge.Merge(applied, tablet).currency, m.currency));
+
+        // Pack dust only: spending and the earned-dust rule are unchanged.
+        var noPacks = ProgressMerge.Merge(Save(10, 1000f), Save(20, 4000f));
+        Check("no packs: the balance rule is exactly the old one", Mathf.Approximately(noPacks.currency, 4000f));
+        Check("the top-up never reads its own side", ProgressMerge.PackDustMissing(Save(1, 0f, a), Save(1, 0f, a)) == 0);
+
+        // A newer blob with no ledger field (an older build wrote it): its balance may already hold A, so no top-up.
+        ProgressSnapshot olderBuild;
+        ProgressSnapshot.TryParse("{\"schemaVersion\":1,\"savedAtUtc\":50,\"currency\":4000}", out olderBuild);
+        Check("missing field: the parsed blob is marked unknown", olderBuild.iapLedgerUnknown);
+        var mo = ProgressMerge.Merge(phone, olderBuild);
+        Check("missing field (newer): no top-up, nothing double paid, the set kept",
+              Mathf.Approximately(mo.currency, 4000f) && mo.IapDustLifetime == 3350 && !mo.iapLedgerUnknown);
+        ProgressSnapshot olderLoser;
+        ProgressSnapshot.TryParse("{\"schemaVersion\":1,\"savedAtUtc\":5,\"currency\":700}", out olderLoser);
+        var ml = ProgressMerge.Merge(phone, olderLoser);
+        Check("missing field (older): nothing to top up", Mathf.Approximately(ml.currency, 1000f));
+        ProgressSnapshot known;
+        ProgressSnapshot.TryParse(Save(60, 10f).ToJson(), out known);
+        Check("a blob written by this build is known even when empty", !known.iapLedgerUnknown);
+
+        // Simulated purchases never enter the set, so they never top up.
+        Clear();
+        SupportPurchase.Handle(Buy("simulated-77"), (t, done) => done(true));
+        SupportPurchase.Handle(Buy("tok-real-1", "support_developer_850"), (t, done) => done(true));
+        var device = Save(5, Dust, IapDustLedger.Load());   // this device's balance and its recorded set
+        var ms = ProgressMerge.Merge(device, Save(99, 100f));
+        Check("simulated purchase excluded: only the real pack is topped up", Mathf.Approximately(ms.currency, 100f + 850f));
+    }
+
+    static void Season2MergeRestoresPackDust()
+    {
+        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season2VersionCode);
+        try
+        {
+            string x = IapDustLedger.Entry(IapDustLedger.IdOf("s1-x"), 850, 1);
+            Season2Migration.MergeOutcome o;
+
+            // Season 2 wins (refund already granted): the Season 1 side's unseen pack is added, once.
+            var current = Season2Migration.FakeOldSave();
+            Season2Migration.Migrate(current);
+            current.savedAtUtc = 100;
+            var old = Season2Migration.FakeOldSave();
+            old.savedAtUtc = 200;
+            old.iapDustPurchases = new[] { x };
+            var m = Season2Migration.Merge(current, old, null, out o);
+            Check("S2 wins: rule as expected", o.rule.StartsWith("season 2 wins"));
+            Check("S2 wins: Season 2 balance plus the unseen pack", Mathf.Approximately(m.currency, current.currency + 850f) && o.refund == 0);
+            var mb = Season2Migration.Merge(old, current, null, out o);
+            Check("S2 wins: both ways round", Mathf.Approximately(mb.currency, current.currency + 850f));
+            var again = Season2Migration.Merge(m, old, null, out o);
+            Check("S2 wins: merging again pays nothing", Mathf.Approximately(again.currency, m.currency));
+
+            // Both Season 1: merged as Season 1 (top-up), then the refund, unchanged.
+            var l1 = Season2Migration.FakeOldSave(); l1.savedAtUtc = 10; l1.iapDustPurchases = new[] { x };
+            var c1 = Season2Migration.FakeOldSave(); c1.savedAtUtc = 20;
+            var both = Season2Migration.Merge(l1, c1, null, out o);
+            long bothRefund = o.refund;
+            var l1b = Season2Migration.FakeOldSave(); l1b.savedAtUtc = 10;
+            var c1b = Season2Migration.FakeOldSave(); c1b.savedAtUtc = 20;
+            var bothBase = Season2Migration.Merge(l1b, c1b, null, out o);
+            Check("both Season 1: the refund is unchanged and the pack added once",
+                  bothRefund == o.refund && Mathf.Approximately(both.currency, bothBase.currency + 850f));
+
+            // Separate histories: both balances are summed, so the old side's pack is already in it (no top-up).
+            var fresh = new ProgressSnapshot { savedAtUtc = 300, currency = 500f, hasDoneTut = true };
+            var sep = Season2Migration.Merge(fresh, old, null, out o);
+            var oldBase = Season2Migration.FakeOldSave(); oldBase.savedAtUtc = 200;
+            var freshBase = new ProgressSnapshot { savedAtUtc = 300, currency = 500f, hasDoneTut = true };
+            var sepBase = Season2Migration.Merge(freshBase, oldBase, null, out o);
+            Check("separate histories: rule, and no second payment of the old side's pack",
+                  o.rule == "separate histories" && Mathf.Approximately(sep.currency, sepBase.currency));
+
+            // This device's own Season 1 replay: the cloud's pack is added only when its balance did not win.
+            var localS1 = Season2Migration.FakeOldSave(); localS1.savedAtUtc = 150;
+            var migrated = Season2Migration.Clone(localS1); Season2Migration.Migrate(migrated); migrated.savedAtUtc = 160;
+            var cloudOlder = Season2Migration.FakeOldSave(); cloudOlder.savedAtUtc = 50; cloudOlder.iapDustPurchases = new[] { x };
+            var cloudOlderBase = Season2Migration.FakeOldSave(); cloudOlderBase.savedAtUtc = 50;
+            var r1 = Season2Migration.Merge(migrated, cloudOlder, localS1, out o);
+            var r1Base = Season2Migration.Merge(migrated, cloudOlderBase, localS1, out o);
+            Check("replay, cloud older: its pack is added once", o.usedS1Backup && Mathf.Approximately(r1.currency, r1Base.currency + 850f));
+            var cloudNewer = Season2Migration.FakeOldSave(); cloudNewer.savedAtUtc = 900; cloudNewer.iapDustPurchases = new[] { x };
+            var cloudNewerBase = Season2Migration.FakeOldSave(); cloudNewerBase.savedAtUtc = 900;
+            var r2 = Season2Migration.Merge(migrated, cloudNewer, localS1, out o);
+            var r2Base = Season2Migration.Merge(migrated, cloudNewerBase, localS1, out o);
+            Check("replay, cloud newer: its balance already holds the pack, nothing added twice",
+                  Mathf.Approximately(r2.currency, r2Base.currency));
+        }
+        finally { SeasonConfig.OverrideRunningVersionCodeForTests(null); }
     }
 }

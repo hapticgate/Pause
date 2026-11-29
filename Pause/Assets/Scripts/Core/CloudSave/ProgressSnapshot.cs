@@ -125,6 +125,9 @@ public class ProgressSnapshot
     // Merged by set union and max (ProgressMerge), so a purchase is never counted twice nor lost.
     public string[] iapDustPurchases = new string[0];
     public int iapResetSeason;
+    // Not serialized: the parsed blob had no iapDustPurchases field (written by a build before the ledger), so its
+    // set says nothing about which packs its balance already holds (ProgressMerge.PackDustMissing).
+    [NonSerialized] public bool iapLedgerUnknown;
 
     // All pack dust ever bought, and the pack dust bought since the last season reset (derived from the set).
     public long IapDustLifetime { get { return IapDustLedger.Lifetime(iapDustPurchases); } }
@@ -461,6 +464,7 @@ public class ProgressSnapshot
         snapshot.codexHurt = DamageLog.MergeMax(snapshot.codexHurt, "");
         snapshot.fusionLog = FusionDiscoveryStore.Normalize(snapshot.fusionLog);
         snapshot.iapDustPurchases = IapDustLedger.Normalize(snapshot.iapDustPurchases);
+        snapshot.iapLedgerUnknown = json.IndexOf("\"iapDustPurchases\"", StringComparison.Ordinal) < 0;
         return ParseResult.Ok;
     }
 
