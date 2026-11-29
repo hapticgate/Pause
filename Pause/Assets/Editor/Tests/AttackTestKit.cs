@@ -85,4 +85,40 @@ public static class AttackTestKit
         }
         return limit;
     }
+
+    // The reach of everything a whip draws or hits right now: the tell's dotted outline, the hit ribbon, the enabled links, the tip
+    // and the arc's dashes with their outline rims (the root bud sits on the shooter's muzzle and is left out). Widens maxAbsX / minY / maxY.
+    public static void LashExtent(AttackLash l, ref float maxAbsX, ref float minY, ref float maxY)
+    {
+        if (l == null || l.State == AttackHazard.Phase.Off) return;
+        var sh = l.Footprint;
+        for (int k = 0; k < sh.LoopCount; k++)
+            for (int i = 0; i < sh.LoopLength(k); i++) Widen(sh.LoopAt(k, i), ref maxAbsX, ref minY, ref maxY);
+        for (int k = 0; k < sh.PolyCount; k++)
+            for (int i = 0; i < sh.PolyLength(k); i++) Widen(sh.PolyAt(k, i), ref maxAbsX, ref minY, ref maxY);
+        for (int i = 0; i < AttackLash.MaxLinks; i++) WidenDrawn(l.LinkRenderer(i), true, ref maxAbsX, ref minY, ref maxY);
+        WidenDrawn(l.TipRenderer, true, ref maxAbsX, ref minY, ref maxY);
+        for (int i = 0; i < AttackLash.MaxDashes; i++) WidenDrawn(l.DashRenderer(i), false, ref maxAbsX, ref minY, ref maxY);
+    }
+
+    static void Widen(Vector2 p, ref float maxAbsX, ref float minY, ref float maxY)
+    {
+        maxAbsX = Mathf.Max(maxAbsX, Mathf.Abs(p.x));
+        minY = Mathf.Min(minY, p.y);
+        maxY = Mathf.Max(maxY, p.y);
+    }
+
+    static void WidenDrawn(SpriteRenderer sr, bool rim, ref float maxAbsX, ref float minY, ref float maxY)
+    {
+        if (sr == null) return;
+        if (sr.enabled && sr.sprite != null)
+        {
+            var b = sr.bounds;
+            Widen(b.min, ref maxAbsX, ref minY, ref maxY);
+            Widen(b.max, ref maxAbsX, ref minY, ref maxY);
+        }
+        if (!rim) return;
+        var r = sr.transform.Find("Rim");
+        if (r != null) WidenDrawn(r.GetComponent<SpriteRenderer>(), false, ref maxAbsX, ref minY, ref maxY);
+    }
 }

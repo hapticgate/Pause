@@ -61,6 +61,7 @@ public static class VerdantEliteTest
             Warden();
             Sporebloom();
             Thornlash();
+            ThornlashInRails();
             Hauler();
             Allocations();
             BringHome();
@@ -970,6 +971,58 @@ public static class VerdantEliteTest
     }
 
     static int Sweeps(ThornLog L, int anchor) { return L.sweepsAt.TryGetValue(anchor, out int n) ? n : 0; }
+
+    // The Thornlash on measured walls, as in a fight (the rail it latches onto and the drawn inner edge are then one line): no whip it
+    // throws from either rail -- tell outline, hit ribbon, links, tip, dashes, rims -- reaches past that edge at any frame.
+    static void ThornlashInRails()
+    {
+        Fresh(.05f);
+        var lp = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        lp.name = "leftPipe";
+        lp.transform.position = new Vector3(-3.15f, 0f, 1f);
+        lp.transform.localScale = new Vector3(1.43f, 10.75f, 1f);
+        var rp = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        rp.name = "rightPipe";
+        rp.transform.position = new Vector3(3.15f, 0f, 1f);
+        rp.transform.localScale = new Vector3(1.43f, 10.75f, 1f);
+        BossRails.Measure();
+        try
+        {
+            float edge = BossRails.DrawnInnerEdge;
+            var e = InPlay("verdant_elite_thornlash", new Vector2(1.3f, 1.5f));
+            var brain = (AnchorBrain)e.Brain;
+            var vs = (ThornSweepAttack)e.Attack;
+            e.AttackCooldown = 0f;
+            e.EngageLeft = 9999f;
+            float worst = 0f;
+            int whipFrames = 0, over = 0, left = 0, right = 0;
+            string at = "";
+            for (int i = 0, f = 0; i < 30 * 160 && Alive(e) && brain.Anchors < 5; i++)
+            {
+                pilot.position = Wander(f++, 1.6f);
+                EliteSystem.Step(Dt);
+                if (!Alive(e)) break;
+                var lash = vs.Lash;
+                if (lash == null || lash.State == AttackHazard.Phase.Off) continue;
+                float mx = 0f, lo = 99f, hi = -99f;
+                AttackTestKit.LashExtent(lash, ref mx, ref lo, ref hi);
+                whipFrames++;
+                if (brain.Side < 0) left++; else right++;
+                if (mx > edge + .002f) over++;
+                if (mx > worst) { worst = mx; at = lash.State + " " + lash.Fitted + " root " + lash.Root + " pilot " + (Vector2)pilot.position; }
+            }
+            Check("Thornlash on measured walls (edge " + edge.ToString("F3") + "): " + whipFrames + " frames of whips from the left rail (" + left + ") and the right (" + right + "), none past the rails' drawn inner edge (widest |x| " +
+                  worst.ToString("F3") + " at " + at + "; " + over + " frames over)",
+                  edge < 2.5f && left > 30 && right > 30 && over == 0);
+        }
+        finally
+        {
+            Object.DestroyImmediate(lp);
+            Object.DestroyImmediate(rp);
+            BossRails.Reset();
+            EliteSystem.Clear();
+        }
+    }
 
     static void Thornlash()
     {
