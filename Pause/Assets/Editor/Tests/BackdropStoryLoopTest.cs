@@ -40,6 +40,8 @@ public static class BackdropStoryLoopTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         float savedSpeed = moveBackGround.speed;
+        bool savedStrict = DockGrade.Strict;
+        DockGrade.Strict = true;     // the game's own dock rules (another suite may have left them off: Frost then deals its floating icebreaker dock on water)
         try
         {
             foreach (var l in Loops) Art(l);
@@ -54,6 +56,7 @@ public static class BackdropStoryLoopTest
         finally
         {
             TideDirector.SeedOverride = 0; VerdantDirector.SeedOverride = 0; FrostDirector.SeedOverride = 0;
+            DockGrade.Strict = savedStrict;
             moveBackGround.speed = savedSpeed;
             Time.timeScale = 1f;
             BackdropVariants.For("Tide").Reset(); BackdropVariants.For("Verdant").Reset(); FrostBackdropSelection.Reset();

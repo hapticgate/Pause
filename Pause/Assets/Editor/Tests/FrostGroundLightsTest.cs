@@ -129,7 +129,7 @@ public static class FrostGroundLightsTest
                 }
             }
         }
-        Check("v" + v + ": the painted lamps light up (peak " + peak + " in view, " + gl.PointCount + " a tile)", peak >= gl.PointCount * 2);
+        Check("v" + v + ": the painted lamps light up (peak " + peak + " in view, " + gl.PointCount + " a tile)", peak >= (FrostTuning.IsLoop(v) ? gl.PointCount : gl.PointCount * 2));     // (448 px tiles: >= 2 copies of every lamp in view; a story loop is one tile across: every lamp of the port, once)
         Check("v" + v + ": every light stays pinned on its lamp of the mid tile (" + offSpot + " off over " + frames + " frames)", offSpot == 0);
         Check("v" + v + ": small, never a blob or a speck (" + minPx.ToString("F1") + " .. " + maxPx.ToString("F1") + " px on a 1080 px phone, 3 .. 16)",
               minPx >= 3f && maxPx <= 16f);
