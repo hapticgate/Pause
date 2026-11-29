@@ -48,7 +48,7 @@ Verdant's own: lush, painted, lit (day-side value p90 about .5). Deep and bright
 concrete, rust. Hot afternoon, steam, very quiet.
 
 ## Props and moving things
-As installed: 97 keep-out discs cover the whole painted city (everything from the turbine interchange to the cloverleaf, the
+As installed: 84 keep-out discs (measured with the tile's wrap across as well as down) cover the whole painted city (everything from the turbine interchange to the cloverleaf, the
 highways and rails beyond, the suburbs). Wildfires and launch sites stand only on what is left: the unbroken jungle between the
 suburbs, the school field and the mall's car park (VerdantBakedTest, BackdropStoryLoopTest). This set has no herd. The one live
 overlay is the last lifter's emergency beacon. The railway passes under the school field in a short tunnel. The lifter is crashed;

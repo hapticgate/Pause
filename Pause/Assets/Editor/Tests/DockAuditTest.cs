@@ -5,7 +5,8 @@ using UnityEngine;
 // The elite-dock audit rules, in every planet world and ground set (DockGrade.Strict on, the game's own rules): never more than one dock on the
 // ground at a time (a new one only after the last has scrolled off), every dock on solid ground its world allows (Frost: snow flat / ice sheet /
 // quay, never a lead of water, no floating rig / icebreaker / rig bay; Ember: crust, never lava; Tide: a painted deck only, so none in the
-// open-sea sets; Desert: never the cliffs; Storm: only the four self-supporting launch rigs), each dock drawn in a per-backdrop colour that
+// open-sea sets -- but the story loop v3, whose quays and roofs are all painted city under the keep-out discs, moors its floating launch sites on
+// the roadstead's open water, TideTuning.DockRule; Desert: never the cliffs; Storm: only the four self-supporting launch rigs), each dock drawn in a per-backdrop colour that
 // only ever darkens it, and Space's docks one at a time too.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod DockAuditTest.Run
@@ -94,7 +95,7 @@ public static class DockAuditTest
                         var cls = planner.ClassAt(p.x, planner.GroundY(p.y));
                         if (world == "Frost" && (cls & (GroundClass.Open | GroundClass.Canopy | GroundClass.Built)) == 0) onGround = false;
                         if (world == "Ember" && (cls & GroundClass.Land) == 0) onGround = false;
-                        if (world == "Tide" && (cls & GroundClass.Built) == 0) onGround = false;
+                        if (world == "Tide" && (cls & TideTuning.DockRule(variant).on) == 0) onGround = false;     // (a deck; the story loop's: the roadstead's open water)
                         if (world == "Desert" && cls == GroundClass.Canopy) onGround = false;
                     }
                     if (p.dockTint.r > 1.001f || p.dockTint.g > 1.001f || p.dockTint.b > 1.001f || p.dockTint.r < .1f) tinted = false;

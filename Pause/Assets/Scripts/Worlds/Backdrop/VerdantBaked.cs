@@ -10,8 +10,9 @@ using UnityEngine;
 // piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd
 // (the beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
 // v3 "The Swallowed City" (the story loop, 2026-11-29: Art/Worlds/Verdant/backdrop_story_v3~): the whole ground is ONE painted place -- downtown, the
-// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (97 discs:
-// all but the unbroken jungle and the two open meadows), and its one overlay is the emergency beacon of the last lifter, down on the fairground field.
+// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (84 discs:
+// all but the unbroken jungle and the two open meadows, the school field and the mall's car park; measured with the tile's wrap in BOTH axes, as Dist
+// does: build_data.cover), and its one overlay is the emergency beacon of the last lifter, down on the fairground field.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";
@@ -87,6 +88,11 @@ public partial class VerdantDirector
     {
         string folder = BackdropCatalog.TileFolder("Verdant", set.Variant);
         discs = VerdantBaked.LoadDiscs(folder);
+        // the planner looks for room outside the discs too (as TideBaked / EmberBaked / StormBaked do), so a wildfire or launch site is searched for
+        // on the free ground and not only refused by Put after the search picked a spot inside one: on the story loop (v3), where the discs cover
+        // all but the jungle and the two open meadows, a search blind to them nearly always picked the city and no launch site ever came
+        // (EliteTest: "Verdant: its backdrop reports elite landing sites"). The same radius Put refuses with.
+        planner.KeepOut = (x, gy, rx, ry) => InKeepout(x, gy, Mathf.Max(rx, ry) * 1.2f);
         overlayDefs = VerdantBaked.LoadOverlays(folder);
         BuildBeasts(folder);      // the glade's live herd (VerdantBeasts.cs)
         int n = overlayDefs.Length;

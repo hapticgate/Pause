@@ -30,9 +30,19 @@ def verdant(src):
     rgb=tile(src,d+'mid.png'); half(rgb,d+'sky.png')
     shutil.copyfile(HERE+'/verdant_mask.txt',d+'mask.txt')
     json.dump(dict(keepouts=json.load(open(HERE+'/verdant_discs_final.json'))),open(d+'keepout.json','w'))
+# Frost v2's regrade (2026-11-29, CI: "Frost/v2/mid under gameplay contrast guard as drawn (lum 0.275 <= .24)"): finish.py matched the old tile's lane
+# median / p90 but left the loop's mean value at .167 against the old tile's .125, and FrostTuning.Brightness lifts it to .275 as drawn. One value
+# curve v' = v^1.15 (hue and saturation kept, lamps at 1 stay 1) brings the mean to .129 and the drawn luminance to .226 (v1 draws .222). The
+# designed sites' decals (frost_install_sites.py) are windows of this tile: they take the same curve, so their rings stay congruent.
+FROST_GAMMA=1.15
+def frost_regrade(a8, g=FROST_GAMMA):
+    a=a8.astype(np.float64)/255; rgb=a[...,:3]; v=rgb.max(-1)
+    k=np.where(v>1e-6,np.power(np.maximum(v,1e-6),g)/np.maximum(v,1e-6),1.0)
+    out=a8.copy(); out[...,:3]=np.clip(np.rint(rgb*k[...,None]*255),0,255).astype(np.uint8); return out
 def frost(src):
     d=R+'Frost/Backdrop3/v2/'
-    rgb=tile(src,d+'mid.png')
+    tile(src,d+'mid.png')
+    a=frost_regrade(np.asarray(Image.open(d+'mid.png').convert('RGBA'))); Image.fromarray(a,'RGBA').save(d+'mid.png',optimize=True); rgb=a[...,:3]
     # sky / far lie under the opaque loop: the same ground at half size, a step dimmer each (the old layers' medians: .11 / .14 against the mid's .165)
     half((rgb*.85).astype(np.uint8),d+'far.png'); half((rgb*.67).astype(np.uint8),d+'sky.png')
     shutil.copyfile(HERE+'/frost_mask.txt',d+'mask.txt')

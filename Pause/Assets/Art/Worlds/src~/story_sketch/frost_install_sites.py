@@ -22,8 +22,11 @@ for f in os.listdir(out):
 sites=[]
 for name,o in dec.items():
     if name not in keepnames: continue
-    shutil.copyfile(f'{bd}/decal_{name}.png',f'{out}/decal_{name}.png')
-    im=np.array(Image.open(f'{bd}/decal_{name}.png')).astype(int); assert im.shape[1]==o['w'] and im.shape[0]==o['h'],name
+    # (a decal cut from the loop before install.frost_regrade takes the same curve as the installed tile, so its ring stays congruent)
+    from install import frost_regrade
+    im=np.array(Image.open(f'{bd}/decal_{name}.png').convert('RGBA'))
+    if os.environ.get('FROST_DECALS_REGRADED')!='1': im=frost_regrade(im)
+    Image.fromarray(im,'RGBA').save(f'{out}/decal_{name}.png',optimize=True); im=im.astype(int); assert im.shape[1]==o['w'] and im.shape[0]==o['h'],name
     props=[]
     for k,p in enumerate(o['props']):
         shutil.copyfile(f'{bd}/{p["ov"]}',f'{out}/{p["ov"]}'); ov=Image.open(f'{bd}/{p["ov"]}')

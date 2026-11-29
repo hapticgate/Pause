@@ -14,7 +14,10 @@ public static class WorldBackdropTest
     // five ambient-loop sheets), the docks strips and the living props (a
     // 2048 x 3072 sheet since round 2's variants, ASTC 6x6 ~2.8 MB, FrostProps.cs; measured 6794 KB with the old
     // 1024 x 768 sheet, so ~9.3 MB; 2048 x 3840 with the crashed starship's 256 px cells, ~3.5 MB, so ~10 MB) besides one 4-tile variant set.
-    public const long FrostTextureBudgetBytes = 12L * 1024 * 1024;
+    // 2026-11-29 the story loop (v2 "Port Halvard", FrostTuning.TileZoom): v2's ground is one two-column 896 x 4096 mid (ASTC 6x6 ~1.6 MB, as every
+    // other world's ground) over its sky and far at half size (448 x 2048, ~.4 MB each), so the largest variant set went from v4's ~1.7 MB to v2's
+    // ~2.6 MB: CI measured 12850 KB against the old 12 MB. 13 MB, the loop's ground at the size every other world draws it.
+    public const long FrostTextureBudgetBytes = 13L * 1024 * 1024;
     // Space carries the 2048 anim_hires planet sheet (~5.3 MB with mips; the 1x
     // sheet was ~1.3 MB) beside the asteroid-drift sheets: 9573 KB, over the
     // generic 9 MB. The user asked for much sharper planets (2026-10-08), so

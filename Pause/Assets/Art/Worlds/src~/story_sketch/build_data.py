@@ -24,18 +24,21 @@ def cells(fn):
         out.append(row)
     return out
 def cover(region, pad=7, rmin=16, stop=.002, kind=None):
-    """discs {x,y,r} covering `region` (bool H x W, wraps in y). kind: optional fn(x,y)->name."""
-    P=256; big=np.concatenate([region[-P:],region,region[:P]],0)
-    D=edt(big)[P:P+H]
+    """discs {x,y,r} covering `region` (bool H x W). The tile WRAPS BOTH WAYS -- it repeats down the loop and its copies stand side by side
+    across the view -- and the game measures a disc the same way (VerdantBaked.Dist, TideBaked.InKeepout: dx = min(|dx|, W - |dx|)), so the
+    inscribed distances and the covered texels wrap in x as well as in y (a disc measured without the x wrap grew to the far side of the
+    tile at its edge and, wrapped, covered free ground across the whole width)."""
+    big=np.pad(region,((H//2,H//2),(W//2,W//2)),mode='wrap')
+    D=edt(big)[H//2:H//2+H,W//2:W//2+W]
     unc=region.copy(); total=region.sum(); discs=[]
-    yy,xx=np.mgrid[0:H,0:W]
+    ax=np.arange(W)
     while unc.sum()>stop*total and len(discs)<900:
         Dm=np.where(unc,D,0); i=int(Dm.argmax()); y,x=divmod(i,W); r=max(float(D[y,x])+pad,rmin)
-        y0,y1=int(y-r-1),int(y+r+2)
-        ys=np.arange(y0,y1)%H; xs=np.arange(max(0,int(x-r-1)),min(W,int(x+r+2)))
-        dy=np.arange(y0,y1)-y
-        m=(dy[:,None]**2+(xs[None,:]-x)**2)<=r*r
-        sub=unc[np.ix_(ys,xs)]; sub[m]=False; unc[np.ix_(ys,xs)]=sub
+        rows=np.unique(np.arange(int(y-r-1),int(y+r+2))%H)
+        dy=np.abs(rows-y); dy=np.minimum(dy,H-dy)
+        dx=np.abs(ax-x); dx=np.minimum(dx,W-dx)
+        m=(dy[:,None]**2+dx[None,:]**2)<=r*r
+        unc[rows]&=~m
         discs.append(dict(x=float(x),y=float(y),r=round(r,1)))
     return discs
 def overlay(world, art, lines, discs, out):

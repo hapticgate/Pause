@@ -100,6 +100,13 @@ public static class TideTuning
     static readonly PieceRule Shoal = new PieceRule(GroundClass.Open | GroundClass.Water, .85f, .3f);   // reefs, wrecks, vents, blooms
     // Docks only stand on a painted deck / rig platform of the backdrop (the open-sea sets have none: no docks there).
     public static readonly PieceRule DockDeck = new PieceRule(GroundClass.Built, .75f, .3f);
+    // ... except on THE STORY LOOP (v3 "The Drowned Harbour City", 2026-11-29, Art/Worlds/Tide/backdrop_story_v3~/story.md): its quays, moles and
+    // roofs are the painted city itself, all under the keep-out discs (nothing is dealt on a painted structure), and its mask writes no deck. Its
+    // docks are the story's floating launch sites, riding at anchor on the open water of the roadstead -- the bay / lagoon, the Crescent's bay,
+    // the dock basin (the mask's W outside every disc: TideBaked's planner KeepOut). With the deck rule there it never got one (DockAuditTest).
+    public static readonly bool[] DocksAfloat = { false, false, false, true, false };     // index = variant (0 none)
+    public static readonly PieceRule DockAfloat = new PieceRule(GroundClass.Water, .85f, .3f);
+    public static PieceRule DockRule(int variant) { return variant >= 0 && variant < DocksAfloat.Length && DocksAfloat[variant] ? DockAfloat : DockDeck; }
     static readonly PieceRule Anywhere = new PieceRule(GroundClass.Any, 0f, .2f);
     static readonly PieceRule SeaPlatform = new PieceRule(GroundClass.Any, 0f, .3f);                     // the sea sets: no deck to stand on
     // SPANS laid alone (SeaScene's banks): a bridge section or pipe bridge is
@@ -968,8 +975,8 @@ public partial class TideDirector : PlanetDirector
         double lo = float.IsNaN(y) ? planner.Travel + HalfH + TideTuning.SpawnAbove : planner.GroundY(y) - .3f * TideTuning.GroundZoom;
         double hi = lo + (float.IsNaN(y) ? TideTuning.SpawnBand : .6f * TideTuning.GroundZoom);
         float x; double gy;
-        if (!planner.Find(TideTuning.DockDeck, size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
-            (DockGrade.Strict || !planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy))) return false;   // only on a painted deck / rig platform: no deck, no dock
+        if (!planner.Find(TideTuning.DockRule(set.Variant), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
+            (DockGrade.Strict || !planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy))) return false;   // only on a painted deck / rig platform (the story loop: afloat on the roadstead): none there, no dock
         var p = Put(sites, siteLaunch[kind] != null ? dockArt : siteArt, TideTuning.SiteClosed[kind], size, x, gy, false);   // (doors face the viewer: never mirrored)
         if (p == null) return false;
         p.dockTint = dockTints[kind];
