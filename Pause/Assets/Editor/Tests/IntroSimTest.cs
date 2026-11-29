@@ -142,9 +142,9 @@ public static class IntroSimTest
         Check("... then blinks", sim.PromptAlpha > 0f && sim.PromptAlpha <= 1f);
         Check("the moon is lit and stays lit; the backdrop's veil has lifted",
               sim.MoonAlpha == 1f && Near(sim.MoonBrightness, 1f, .05f) && sim.VeilAlpha < .01f && sim.GlowAlpha > .55f);
-        float angle0 = sim.MoonAngle;
+        float turn0 = sim.MoonTurn;
         for (int i = 0; i < 120 * 10; i++) sim.Advance(Dt);
-        Check("the moon turns once per 40 s (90 degrees in 10 s)", Near(sim.MoonAngle - angle0, 90f, .5f));
+        Check("the moon turns on its axis half a turn of longitude per 40 s (pi/4 in 10 s)", Near(sim.MoonTurn - turn0, Mathf.PI / 4f, .01f));
         bool lowSeen = false, highSeen = false;
         for (int i = 0; i < 120 * 3; i++) { sim.Advance(Dt); lowSeen |= sim.PromptAlpha == IntroSim.BlinkLow; highSeen |= sim.PromptAlpha == 1f; }
         Check("the prompt blinks between 1 and 0.25", lowSeen && highSeen);
@@ -391,7 +391,7 @@ public static class IntroSimTest
         {
             sim.Advance(1f / 60f);
             sink += sim.DoorShiftPx + sim.WordAlpha + sim.WordDropPx + sim.WorldScale + sim.SeamAlpha(0) + sim.SeamAlpha(1) + sim.SeamTravel(0) + sim.SeamTravel(1)
-                  + sim.BarsAlpha + sim.SignBrightness + sim.BarsHum + sim.UnlitAlpha + sim.MoonAlpha + sim.MoonBrightness + sim.MoonAngle + sim.GlowAlpha
+                  + sim.BarsAlpha + sim.SignBrightness + sim.BarsHum + sim.UnlitAlpha + sim.MoonAlpha + sim.MoonBrightness + sim.MoonTurn + sim.GlowAlpha
                   + sim.GlowScale + sim.VeilAlpha + sim.PromptAlpha + sim.MoonLeaveK + sim.WipeK + sim.DockK;
             for (int i = 0; i < IntroSim.Letters; i++) sink += sim.LetterAlpha(i) + sim.ButtonK(i);
         };

@@ -283,7 +283,16 @@ public static class HomeIntroTest
             Check(tag + "the sign sits at the centre of the screen, inside the view",
                   Near(sign.center.x, view.center.x, 1e-3f) && Near((view.yMax - sign.center.y) / view.height, 390f / 844f, .002f) &&
                   sign.xMin + sign.width * .148f >= safe.xMin && sign.xMin + sign.width * .925f <= safe.xMax);
-            if (spaceRolled) Check(tag + "the moon is lit", intro.Moon.enabled && intro.Moon.color.a == 1f);
+            if (spaceRolled)
+            {
+                Check(tag + "the moon is lit", intro.Moon.enabled && intro.Moon.color.a == 1f);
+                var moonBlock = new MaterialPropertyBlock();
+                intro.Moon.GetPropertyBlock(moonBlock);
+                Check(tag + "the moon turns on its axis like a planet (sphere shader, surface at the sim's turn), not as a spinning disc",
+                      intro.MoonMaterial != null && intro.MoonMaterial.shader.name == "Pause/BackdropPlanet" &&
+                      intro.Moon.transform.localRotation == Quaternion.identity &&
+                      Near(moonBlock.GetFloat("_Spin"), intro.Sim.MoonTurn, .01f) && moonBlock.GetVector("_Disc") == SpaceDirector.DiscOf(intro.Moon.sprite));
+            }
             else Check(tag + "still no moon, and no glow, over " + world, !intro.Moon.enabled && !intro.MoonShown);
 
             // ---- TAP TO START

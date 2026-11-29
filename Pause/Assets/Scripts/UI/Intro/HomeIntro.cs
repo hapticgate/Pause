@@ -109,7 +109,8 @@ public class HomeIntro : MonoBehaviour
     readonly SpriteRenderer[] doorPanels = new SpriteRenderer[2], doorArt = new SpriteRenderer[2];
     readonly Sprite[] gateHalves = new Sprite[2];
     bool musicStarted;
-    Material neon;
+    Material neon, moonMat;   // moonMat: the backdrop's turning-sphere shader (SpaceDirector.PlanetShader), or null
+    Vector4 moonDisc;
     MaterialPropertyBlock block;
     Texture2D whiteTex, softTex, ringTex;
     Sprite white, soft, ring;
@@ -134,6 +135,10 @@ public class HomeIntro : MonoBehaviour
     static readonly int ClipId = Shader.PropertyToID("_Clip");
     static readonly int GreyId = Shader.PropertyToID("_Grey");
     static readonly int BrightId = Shader.PropertyToID("_Bright");
+    static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+    static readonly int DiscId = Shader.PropertyToID("_Disc");
+    static readonly int SpinId = Shader.PropertyToID("_Spin");
+    static readonly int DimId = Shader.PropertyToID("_Dim");
 
     // The cold start's home screen just loaded: play.
     public static HomeIntro Begin()
@@ -300,7 +305,15 @@ public class HomeIntro : MonoBehaviour
         veil = Make("veil", white, VeilOrder, null);
         veil.color = Color.black;
         glow = Make("moon glow", ring, GlowOrder, null);
-        moon = Make("moon", moonSprite, MoonOrder, neon);
+        // The moon turns on its axis like a planet (the backdrop's own luna does the same): the sphere shader slides
+        // its surface east to west while the outline, rim light and terminator stay fixed. No sphere shader: a still moon.
+        var sphere = Resources.Load<Shader>(SpaceDirector.PlanetShader);
+        if (sphere != null && sphere.isSupported)
+        {
+            moonMat = new Material(sphere) { name = "IntroMoon", hideFlags = HideFlags.HideAndDontSave };
+            moonDisc = SpaceDirector.DiscOf(moonSprite);
+        }
+        moon = Make("moon", moonSprite, MoonOrder, moonMat != null ? moonMat : neon);
         unlit = Make("logo unlit", realLogo.sprite, LogoOrder, neon);
         for (int i = 0; i < lit.Length; i++) lit[i] = Make("logo lit " + i, realLogo.sprite, LogoOrder + 1, neon);
         for (int i = 0; i < 2; i++)
@@ -553,9 +566,9 @@ public class HomeIntro : MonoBehaviour
             Vector2 moonAt = moonRest + new Vector2(260f, 320f) * (u * leave);
             float moonSize = layout.moonSize * ws * (1f - .5f * leave);
             Size(moon, moonAt, moonSize);
-            moon.transform.localRotation = Quaternion.Euler(0f, 0f, -sim.MoonAngle);
             SetAlpha(moon, sim.MoonAlpha);
-            Neon(moon, 0f, 2f, 0f, sim.MoonBrightness);
+            if (moonMat != null) TurnMoon(sim.MoonTurn, sim.MoonBrightness);
+            else Neon(moon, 0f, 2f, 0f, sim.MoonBrightness);
             Place(glow.transform, moonRest, Vector2.one * (layout.moonSize * ws / MoonInGlow * sim.GlowScale));
             glow.color = new Color(GlowRed.r, GlowRed.g, GlowRed.b, sim.GlowAlpha);
         }
@@ -687,6 +700,20 @@ public class HomeIntro : MonoBehaviour
         sr.color = c;
     }
 
+    // The moon's axial turn (radians of longitude) and brightness, through the sphere shader.
+    void TurnMoon(float turn, float bright)
+    {
+        moon.GetPropertyBlock(block);
+        block.SetTexture(MainTexId, moon.sprite.texture);
+        block.SetVector(DiscId, moonDisc);
+        block.SetFloat(SpinId, turn);
+        block.SetFloat(DimId, bright);
+        moon.SetPropertyBlock(block);
+    }
+
+    // The moon's material right now (tests): the turning sphere when the shader is there.
+    public Material MoonMaterial { get { return moon != null ? moon.sharedMaterial : null; } }
+
     void Neon(SpriteRenderer sr, float clipMin, float clipMax, float grey, float bright)
     {
         sr.GetPropertyBlock(block);
@@ -744,11 +771,11 @@ public class HomeIntro : MonoBehaviour
         if (realLogo != null) realLogo.forceRenderingOff = false;
         if (menuBackdrop != null) menuBackdrop.transform.localScale = Vector3.one;
         MenuBackdrop.RateScale = 1f;
-        BackdropAtlas.Kill(neon);
+        BackdropAtlas.Kill(neon); BackdropAtlas.Kill(moonMat);
         BackdropAtlas.Kill(white); BackdropAtlas.Kill(soft); BackdropAtlas.Kill(ring);
         BackdropAtlas.Kill(whiteTex); BackdropAtlas.Kill(softTex); BackdropAtlas.Kill(ringTex);
         for (int i = 0; i < 2; i++) { BackdropAtlas.Kill(gateHalves[i]); gateHalves[i] = null; }
-        neon = null; white = soft = ring = null; whiteTex = softTex = ringTex = null;
+        neon = moonMat = null; white = soft = ring = null; whiteTex = softTex = ringTex = null;
         if (wired) { sim.Beat = null; sim.GateSound = null; sim.DoorsOpened = null; sim.BarsOn = null; sim.LetterLit = null; sim.Surge = null; sim.HandOffBegan = null; sim.Finished = null; }
     }
 

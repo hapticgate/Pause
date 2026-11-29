@@ -55,7 +55,9 @@ public sealed class IntroSim
     public const float UnlitBrightness = 0.28f;
 
     public const float MoonSeconds = 0.9f, MoonDarkAlpha = 0.5f, MoonDarkBrightness = 0.12f, MoonPeakBrightness = 1.7f;
-    public const float MoonTurnSeconds = 40f;
+    // The moon turns on its axis like the backdrop's planets (BackdropPlanet shader): the surface slides east to
+    // west across the face while the outline and the lit side stay put. MoonTurnSeconds per half turn of longitude.
+    public const float MoonTurnSeconds = 40f, MoonLeaveTurn = 1.2f;
     public const float GlowSeconds = 1.4f, GlowRest = 0.6f;
     public const float VeilDark = 0.85f, VeilSeconds = 1.2f;   // the backdrop shows at 15 % until the surge
 
@@ -344,7 +346,7 @@ public sealed class IntroSim
         }
     }
     float MoonK { get { return Mathf.Clamp01((Open - SurgeAt) / MoonSeconds); } }
-    public float MoonAngle { get { return real / MoonTurnSeconds * 360f + 220f * MoonLeaveK; } }   // degrees, clockwise
+    public float MoonTurn { get { return real / MoonTurnSeconds * Mathf.PI + MoonLeaveTurn * MoonLeaveK; } }   // radians of longitude
 
     // The red glow round the lit moon.
     public float GlowAlpha

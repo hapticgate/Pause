@@ -59,14 +59,14 @@ Intro clock `t`; `open = t - 1.6`. Constants are in `IntroSim`.
 | open 3.0 | Surge: the whole sign's brightness goes to 1.9 and back to 1 over 0.5 s. The moon lights (0.9 s: alpha 0.5 to 1, brightness 0.12 to 1.7 to 1) with a red glow round it, and the dark veil over the backdrop (85 %) lifts over 1.2 s. |
 | open 3.7 | TAP TO START fades in (0.3 s), then blinks from 4.0 (1.1 s period, 1 / 0.25). The intro waits here. |
 
-The moon (`luna_moon`, 56 % of the width, top centre) turns once per 40 s the whole time.
+The moon (`luna_moon`, 56 % of the width, top centre) turns on its axis like a planet the whole time: the backdrop's sphere shader (`BackdropPlanet`) slides its surface east to west, half a turn of longitude per 40 s, while the outline, rim light and lit side stay fixed.
 
 ### The hand-off (the tap on TAP TO START; its own clock, always real time)
 
 | when | what |
 |---|---|
 | 0 - 0.2 | The prompt fades. |
-| 0 - 1.0 | The moon spins away off the top right, shrinking to half and fading, `cubic-bezier(.5,0,.8,.4)`; its glow fades in 0.6 s. |
+| 0 - 1.0 | The moon turns a little faster as it drifts away off the top right, shrinking to half and fading, `cubic-bezier(.5,0,.8,.4)`; its glow fades in 0.6 s. |
 | (was 0.15 - 1.05) | Nothing wipes any more: the backdrop behind the intro is already the world the game would load into, and it stays. The roll-up only brings the buttons. |
 | 0.2 - 1.0 | The sign docks from the centre to the real `menuTitle`'s pose, `cubic-bezier(.2,.9,.25,1)`. |
 | 0.55 + 0.07 i | Row i rolls up from below the screen into its place, 0.55 s, `cubic-bezier(.2,1.2,.4,1)` (slight overshoot): the column's rows top to bottom, then the footer (PRIVACY POLICY, SIGN IN, QUIT). |
