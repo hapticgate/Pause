@@ -83,6 +83,9 @@ public struct LeaderboardEntry
     public long runScore;
     // The shared board's platform mark: "android", "ios" or empty (native boards, older rows: no mark).
     public string platform;
+    // The shared board's season tag: the season that wrote the row (1, 2 ...). 0 = no tag (native boards).
+    // The panel marks a row from a past season (S1) so a player who never played this season keeps a labelled score.
+    public int season;
 }
 
 public sealed class LeaderboardPage

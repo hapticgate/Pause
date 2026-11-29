@@ -42,12 +42,13 @@ public interface ISharedBoardBackend
     void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done);
 
     // The top `count` rows by one column, plus the signed-in player's own row (page.player) when known.
-    // A row outside the page has rank 0 (no count query).
-    void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done);
+    // A row outside the page has rank 0 (no count query). `season`: 0 = every season, else only the rows that season
+    // wrote (SharedBoardLimits.InSeason), ranked among themselves; the own row only when it is in that season too.
+    void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done);
 
-    // The next `count` rows (at most SharedBoardLimits.MaxListLimit) after `after`, ranked from `startRank`.
-    // One cursor query; no own row (the first page already has it).
-    void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done);
+    // The next `count` rows (at most SharedBoardLimits.MaxListLimit) after `after`, ranked from `startRank`, in the
+    // same season filter. No own row (the first page already has it).
+    void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done);
 
     // Deletes the player's documents in both tables, then the Firebase user. docsDeleted is false when the
     // documents could not be removed (then nothing else happens); authDeleted is false when the user could
@@ -78,11 +79,11 @@ public sealed class NullSharedBoard : ISharedBoardBackend
     public void SignIn(Action<bool> done) { if (done != null) done(false); }
     public void SignOut() { }
     public void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done) { if (done != null) done(SharedResult.Error, null); }
-    public void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done)
+    public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
     {
         if (done != null) done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable));
     }
-    public void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
+    public void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
     {
         if (done != null) done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable));
     }
@@ -118,6 +119,7 @@ public static class SharedBoardRows
             hasScore = doc.score > 0,
             runScore = doc.score,
             platform = doc.platform,
+            season = doc.EffectiveSeason,
         };
     }
 }

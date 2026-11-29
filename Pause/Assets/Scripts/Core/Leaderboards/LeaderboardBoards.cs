@@ -129,9 +129,8 @@ public static class LeaderboardBoards
     // bests once (LeaderboardService.MigrateSeason), so nothing from the old boards is offered to the new ones.
     // Season 1 is where every existing player already is: no stored season counts as 1, so 1 changes nothing.
     // Generation 3 is game Season 2 (SeasonConfig): its ids are SeasonConfig.PlayGamesBoardIds / GameCenterBoardIds,
-    // which are the SAME store boards as generation 2 (Season 2 reuses them, docs/season-2-boards.md). The bump still
-    // resets the device's records once; Season2Migration does that wipe for Season 1 saves (MigrateSeason then finds
-    // the stamp in place).
+    // new Play Games boards and Game Center's never-released ones (docs/season-2-boards.md). Season2Migration does the
+    // device wipe for Season 1 saves (MigrateSeason then finds the stamp in place).
     public const int CurrentSeason = SeasonConfig.LeaderboardGeneration;
     public const int FirstSeason = 1;
     static int? overrideSeason;
@@ -180,8 +179,8 @@ public static class LeaderboardBoards
 
     static readonly LeaderboardBoard[] table =
     {
-        // The primary board. SeasonConfig ids: CgkIopqxqbAPEAIQRA / me.hapticgate.pause.top_score, the Season 1 board that
-        // Season 2 reuses (before it CgkIopqxqbAPEAIQPg, kept as history).
+        // The primary board. Season 2 ids (SeasonConfig): CgkIopqxqbAPEAIQRQ "Top Score (Season 2)" / me.hapticgate.pause.top_score
+        // (never released on iOS before 1.2.0). Season 1 was CgkIopqxqbAPEAIQRA, and before it CgkIopqxqbAPEAIQPg, kept as history.
         new LeaderboardBoard(TopScore,
             SeasonConfig.PlayGamesBoardIds.TopScore,
             SeasonConfig.GameCenterBoardIds.TopScore,
@@ -195,8 +194,8 @@ public static class LeaderboardBoards
         // Powered-up runs only (docs/leaderboards.md, "Power-Ups board"). Live on Android and iOS. Game Center carries no score
         // tag, so on iOS other players' rows show the score only (the own row is filled from the device record).
         new LeaderboardBoard(BoostedRuns,
-            SeasonConfig.PlayGamesBoardIds.BoostedRuns,    // CgkIopqxqbAPEAIQQg (Season 1's, reused)
-            SeasonConfig.GameCenterBoardIds.BoostedRuns,   // me.hapticgate.pause.boosted_runs (BEST_SCORE, high to low; reused)
+            SeasonConfig.PlayGamesBoardIds.BoostedRuns,    // CgkIopqxqbAPEAIQRg "Power-Ups (Season 2)" (Season 1: CgkIopqxqbAPEAIQQg)
+            SeasonConfig.GameCenterBoardIds.BoostedRuns,   // me.hapticgate.pause.boosted_runs (BEST_SCORE, high to low; first live with 1.2.0)
             "Power-Ups",
             "Best score in a run that used Dust x2 or Hazard Clear.",
             LeaderboardSort.HigherIsBetter,

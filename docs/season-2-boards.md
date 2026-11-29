@@ -3,52 +3,82 @@
 Code: `Pause/Assets/Scripts/Core/SeasonConfig.cs` (the one config spot), `Core/Season2Migration.cs` (the migration),
 `UI/Season2Popup.cs` (the message), test `Editor/Tests/Season2MigrationTest.cs`.
 
-**Season 2 reuses the Season 1 store boards (the owner's choice: "use same score board just replace").** No new
-leaderboards are created in Play Console or App Store Connect. Season 2 posts to the same boards Season 1 used:
+**Season 2 has its own Play Games boards; Game Center keeps its boards; the in-game shared (Firestore) board keeps
+each player's row and tags it with a season.**
 
-| Board | Play Games | Game Center |
-|---|---|---|
-| Top Score | `CgkIopqxqbAPEAIQRA` | `me.hapticgate.pause.top_score` |
-| Power-Ups | `CgkIopqxqbAPEAIQQg` | `me.hapticgate.pause.boosted_runs` |
+| Board | Play Games (Season 2) | Play Games (Season 1, history) | Game Center |
+|---|---|---|---|
+| Top Score | `CgkIopqxqbAPEAIQRQ` "Top Score (Season 2)" | `CgkIopqxqbAPEAIQRA` | `me.hapticgate.pause.top_score` |
+| Power-Ups | `CgkIopqxqbAPEAIQRg` "Power-Ups (Season 2)" | `CgkIopqxqbAPEAIQQg` | `me.hapticgate.pause.boosted_runs` |
 
-`SeasonConfig.PlayGamesBoardIds` / `GameCenterBoardIds` point at `SeasonConfig.Season1BoardIds`, and
-`GameCenterBoardsCreated` is `true`. The release gate in `BuildScript` (`SeasonConfig.ReleaseProblems`) still runs. It
-now flags only a version code below `SeasonConfig.Season2VersionCode`.
+`SeasonConfig.PlayGamesBoardIds` holds the new Play Games ids (created and published in Play Console);
+`SeasonConfig.Season1BoardIds` keeps the Season 1 ids for history. `GameCenterBoardIds` are the existing boards
+(`Season1BoardIds.GameCenter*`), and `GameCenterBoardsCreated` is `true`: **the iOS app has never been released
+(1.1.6 never left "Prepare for Submission"), so it launches with 1.2.0 and its Game Center boards never held a
+score.** They already start empty, so no new Game Center boards are needed. The release gate in `BuildScript`
+(`SeasonConfig.ReleaseProblems`) still runs: a placeholder Play id, `GameCenterBoardsCreated` false, or a version code
+below `SeasonConfig.Season2VersionCode` blocks a release build.
 
 What that means:
-* The **in-game scoreboard is still reset**. The shared (Firestore) board moves to the new `s2_main` / `s2_power`
-  collections (step 3), and the device's own score records (local bests, queues, submitted marks) are wiped once
-  (`Season2Migration.WipeLocalScores`, board generation 3).
-* The **store boards are not reset**. They keep each player's best score (best-score boards), so the native Play
-  Games / Game Center screen still shows Season 1 scores, and a Season 2 run shows there only once it beats that
-  player's Season 1 best. Older builds still write to the same boards.
-* Nothing from Season 1 is sent again. The wipe empties the queue and the submitted marks before anything is sent,
-  and the boards already hold those scores anyway.
+* **Play Games is reset by new boards.** Season 2 runs go only to the Season 2 boards; older builds keep writing to
+  the Season 1 boards, which stay in Play Console as history (the native screen lists both).
+* **Game Center starts empty** because iOS ships for the first time with this release.
+* **The in-game shared board keeps its rows.** It is our own Firestore, so instead of new collections every row says
+  which season wrote it (step 3). A player's first Season 2 run replaces their Season 1 row; a player who never plays
+  Season 2 keeps their row and score, shown with an **S1** badge; the panel filters **ALL / S2 / S1**.
+* **The device's own score records** (local bests, queues, submitted marks) are wiped once
+  (`Season2Migration.WipeLocalScores`, board generation 3), so nothing from Season 1 is offered to a Season 2 board.
 
 ## What you need to do
 
-### 1. Play Console (Android): nothing
+### 1. Play Console (Android): done
 
-Keep the Top Score and Power-Ups boards as they are. Do not rename them to "(Season 1)".
+"Top Score (Season 2)" (`CgkIopqxqbAPEAIQRQ`) and "Power-Ups (Season 2)" (`CgkIopqxqbAPEAIQRg`) are created and
+published, and their ids are in `SeasonConfig.PlayGamesBoardIds`. Keep the Season 1 boards; you may rename them to
+"(Season 1)".
 
 ### 2. App Store Connect (iOS): nothing
 
-Keep `me.hapticgate.pause.top_score` and `me.hapticgate.pause.boosted_runs` as they are. They are already on the app.
+Keep `me.hapticgate.pause.top_score` and `me.hapticgate.pause.boosted_runs`. iOS has never been released, so they
+hold no scores and Season 2 is their first season.
 
 ### 3. Firebase: deploy the rules and indexes (shared board)
 
-The shared board is our own Firestore, so Season 2 uses new collections: `s2_main` and `s2_power`
-(`SeasonConfig.SharedMain` / `SharedPower`). `main` and `power` stay as Season 1: readable, and writable for older builds.
-`firebase/firestore.rules` and `firebase/firestore.indexes.json` already have the Season 2 blocks. Deploy them
-**before** the release goes live:
+The shared board keeps **one set of collections for every season**: `main` and `power` (`SeasonConfig.SharedMain` /
+`SharedPower`), one row per player. The `s2_main` / `s2_power` split is retired (it never shipped; the rules close
+those names like any other collection). Each row now carries an optional `season` int:
+
+* A row written by an older build (1.1.x and before) has no `season` and reads as **Season 1**.
+* Every write from this build carries `season: 2` (`SeasonConfig.CurrentSeason`).
+* **The first Season 2 write for a player replaces the row**, even when it is lower than their Season 1 best
+  (`SharedBoardMerge.Apply`; the device also ignores a Season 1 submitted record, so that first run is always sent).
+* **Later Season 2 writes are best-of** within the season, as before.
+* **A write without `season`, or with a lower one, never replaces a higher-season row.** An old 1.1.x client still
+  in the wild is a Season 1 writer: the rules refuse its write over a Season 2 row (and its own client merge would
+  just keep trying; it is refused every time, parks after 8 refusals, and never changes the row). The Season 2 client
+  also refuses to write over a newer-season row itself.
+* Players who never play Season 2 keep their row, score and name; the panel shows them with an **S1** badge on the
+  ship cell. Season 2 rows have no badge.
+
+`firebase/firestore.rules` enforces it server-side (`seasonOk`): on an update, `season` (absent = 1) may not go down,
+and a lower best is allowed only when `season` goes up; otherwise every best must improve, as before. `season` is
+optional on create and update (old clients), an int 1..99 when present. Everything else (owner-only writes, the doc
+shape, platform tied to the sign-in provider, the 15 s interval, public reads with `limit <= 25`) is unchanged.
+`firebase/test-vectors.json` has the season cases (checked by the emulator test and by `SharedLeaderboardTest`).
+
+The season filter's S2 view is `where season == 2` plus the tab's order, which needs six new composite indexes
+(`season` + `score`, `season` + `dust` + `score`, `season` + `worlds` + `score`, on `main` and `power`). The S1 view
+cannot be a query (Firestore cannot match a missing field), so it reads the unfiltered order and keeps the Season 1
+rows, scanning at most 100 rows a load (`FirebaseSharedBoard.ScanCap`). Deploy both **before** the release goes live:
 
 ```bash
 cd firebase
 npx firebase deploy --only firestore:rules,firestore:indexes --project <your project id>
 ```
 
-Wait until the four new composite indexes show **Enabled** (Firebase console > Firestore > Indexes); a sorted tab
-fails until then. If the website reads the top scores, point it at `s2_main` (keep `main` for a Season 1 page).
+Wait until the six new composite indexes show **Enabled** (Firebase console > Firestore > Indexes); the S2 filter
+fails until then (ALL and S1 work at once). The website keeps reading `main`: it now shows both seasons mixed; filter
+on `season == 2` for a Season 2 page (rows without `season` are Season 1).
 
 ### 4. The release itself
 
@@ -58,8 +88,9 @@ fails until then. If the website reads the top scores, point it at `s2_main` (ke
 * iOS: `CFBundleVersion` defaults to the Android version code (`BuildScript.IosReleaseBuildNumber`), so it is
   at or above the threshold too.
 * Check after install on a test device with an old save: the Season 2 message shows on the home screen with the
-  refunded amount, the ships and colours are stock, the dock balance went up, the in-game (shared) leaderboard is
-  empty. The native store screen still shows Season 1 scores: the store boards are reused.
+  refunded amount, the ships and colours are stock, the dock balance went up, the in-game (shared) leaderboard still
+  lists the player's Season 1 row with an S1 badge until their first Season 2 run replaces it, and its SEASON chip
+  cycles ALL / S2 / S1. Play Games shows the new Season 2 boards (empty at first) next to the Season 1 ones.
 * A developer build has **SIMULATE SEASON 2** in Options (developer mode on). It runs the migration on a fake Season 1
   save, never on the real progress, logs `[Season2] SIMULATED ...` and shows the message.
 
@@ -88,7 +119,7 @@ Reset (bought with star dust): every dust ship (the starter stays), every colour
 cost 50,000 dust each), and with them the weapon level, skin hearts and drone slots they unlock. The flown ship goes
 back to the starter (an owned Paragon stays flown if it was) and every hull to its stock colour. Boosters (Dust x2,
 Hazard Clear, Homing Atoms, Atom Rush) go to 0 held. Scores: best score, best speed, the route bests, the native and
-shared queues, submitted marks and caches. The store boards themselves are the same as Season 1's (see the top).
+shared queues, submitted marks and caches. Play Games gets new boards; Game Center's never held a score (see the top).
 
 Reset (a fresh start): the codex's discovery records, that is every enemy, elite, boss, hazard, pickup and atom
 discovered, every song heard and backdrop seen, their NEW marks and tab dots, the killed-by / hurt-by tallies, the
@@ -155,5 +186,7 @@ The dev console logs it as
 * The last-stand replay is a file on the device, so a Season 1 replay on a device that never runs the Season 2 build
   is not touched.
 * Prices are today's tables. Ships 03-15 were rescaled once, so a very early buyer's refund follows the new price.
-* The store boards are shared with Season 1, so they have no separate Season 1 history and no Season 2 reset: a
-  player's store row stays at their Season 1 best until a Season 2 run beats it.
+* The shared board's S1 filter is the unfiltered order with the Season 1 rows kept (100 rows scanned at most per
+  load), so a Season 1 row far below many Season 2 rows may not show under S1; it still shows under ALL.
+* An old build that has never synced can still CREATE a new Season 1 row for a player with no row yet (it is shown
+  with the S1 badge, and replaced by that player's first Season 2 run).

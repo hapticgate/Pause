@@ -1,5 +1,5 @@
 {
- "comment": "Shared by the C# mirror (SharedLeaderboardTest) and the rules emulator test (rules.test.js). Docs use the Firestore field names (one row per player: bests score/dust/worlds + a run map); updatedAt is added by the test. rulesOnly cases need Firestore shapes the C# model cannot hold (extra/missing fields, the old per-column shape).",
+ "comment": "Shared by the C# mirror (SharedLeaderboardTest) and the rules emulator test (rules.test.js). Docs use the Firestore field names (one row per player: bests score/dust/worlds + a run map); updatedAt is added by the test. rulesOnly cases need Firestore shapes the C# model cannot hold (extra/missing fields, the old per-column shape). `season` (optional int): the season that wrote the row; absent = Season 1 (older builds).",
  "cases": [
   {
    "name": "create allowed: a normal main doc",
@@ -1927,6 +1927,562 @@
    },
    "hasExisting": false,
    "sinceLastSeconds": 100
+  },
+  {
+   "name": "create allowed: a Season 2 doc (season 2)",
+   "table": "main",
+   "op": "create",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "create allowed: a Season 2 power doc (season 2)",
+   "table": "power",
+   "op": "create",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 1
+    },
+    "season": 2
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "create denied: season above the cap (100)",
+   "table": "main",
+   "op": "create",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 100
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "create denied: season 0 written as a field (absent is Season 1, 0 is not a season)",
+   "table": "main",
+   "op": "create",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": true,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 0
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "update allowed: the first Season 2 write replaces a Season 1 row (no season) even with every best lower",
+   "table": "main",
+   "op": "update",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 100,
+    "worlds": 1,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 50000,
+    "dust": 9000,
+    "worlds": 12,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   }
+  },
+  {
+   "name": "update allowed: the first Season 2 write replaces a Season 1 power row with a lower score",
+   "table": "power",
+   "op": "update",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 500,
+    "dust": 100,
+    "worlds": 1,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 1
+    },
+    "season": 2
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 50000,
+    "dust": 9000,
+    "worlds": 12,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 1
+    }
+   }
+  },
+  {
+   "name": "update allowed: a Season 2 write that improves a Season 2 row",
+   "table": "main",
+   "op": "update",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 2000,
+    "dust": 1900,
+    "worlds": 6,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   }
+  },
+  {
+   "name": "update denied: a lower Season 2 write onto a Season 2 row (best-of within the season)",
+   "table": "main",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 900,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   }
+  },
+  {
+   "name": "update denied: an old client (no season) onto a Season 2 row, even with every best higher",
+   "table": "main",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 99999,
+    "dust": 99999,
+    "worlds": 99,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   }
+  },
+  {
+   "name": "update denied: an old client (no season) onto a Season 2 power row",
+   "table": "power",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 99999,
+    "dust": 99999,
+    "worlds": 99,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 1
+    }
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 1
+    },
+    "season": 2
+   }
+  },
+  {
+   "name": "update denied: season 1 written onto a Season 2 row (the season never goes down)",
+   "table": "main",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 99999,
+    "dust": 99999,
+    "worlds": 99,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 1
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   }
+  },
+  {
+   "name": "update allowed: an old client still improves its own Season 1 row",
+   "table": "main",
+   "op": "update",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 2000,
+    "dust": 1900,
+    "worlds": 6,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   }
+  },
+  {
+   "name": "update denied: an old client lowering its Season 1 row",
+   "table": "main",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 900,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   }
+  },
+  {
+   "name": "update denied: the first Season 2 write still waits out the 15 s interval",
+   "table": "main",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 100,
+    "worlds": 1,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 5,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 50000,
+    "dust": 9000,
+    "worlds": 12,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   }
+  },
+  {
+   "name": "update denied: dropping the season field from a Season 2 row with the same bests",
+   "table": "main",
+   "op": "update",
+   "expect": "deny",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    }
+   },
+   "hasExisting": true,
+   "sinceLastSeconds": 100,
+   "existing": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 0
+    },
+    "season": 2
+   }
   }
  ]
 }

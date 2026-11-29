@@ -22,6 +22,9 @@ using UnityEngine.UI;
 // re-sorted here) and POWER-UPS tab; the player's own row shows even off the page (rank 0 = no number); each row carries
 // a small robot (Android) or apple (iOS) mark by the name. A failed shared load shows the error state with a
 // "show Play Games / Game Center board" action that switches this panel to the native boards.
+// Seasons (shared mode): the tab row ends in a SEASON chip that cycles the filter ALL -> S2 -> S1 (kept between opens,
+// SharedLeaderboardService.SeasonFilter; default ALL). A row written in a past season (a player who has not played
+// this season yet keeps their row and score) carries a small "S1" badge on its ship cell.
 //
 // Look: docs/art-style.md -- flat cel plates with thick INK contours and one
 // hard offset shadow, chamfered corners, the red title slab, Orbitron type
@@ -75,6 +78,11 @@ public class LeaderboardPanel : MonoBehaviour
     const int ValueMinSize = 16;
     // Tab captions shrink (or wrap onto a second line) to this at the least: four tabs share the width.
     public const int TabMinSize = 16;
+    // Shared mode: the season filter chip at the end of the tab row (same height and touch margin as a tab).
+    public const float SeasonChipWidth = 150f;
+    // The past-season badge on a row's ship cell ("S1"): a small plate over the cell's lower-right corner.
+    public const float SeasonBadgeWidth = 34f, SeasonBadgeHeight = 22f;
+    const int SeasonBadgeSize = 16;
     // The main tab's cells: the sorted column's value, and the other two (a little smaller), each shrinking to ValueMinSize.
     const int SortedCellSize = 26, OtherCellSize = 22;
     // The Boosted board's row: no hearts / pauses badges; their room holds a two-line star dust + worlds block,
@@ -150,6 +158,12 @@ public class LeaderboardPanel : MonoBehaviour
     public Button ViewAllButton { get; private set; }
     public Button CloseButton { get; private set; }
     public Button ActionButton { get; private set; }   // SIGN IN / RETRY, when shown
+    // Shared mode: the SEASON chip, and the filter it shows (0 = ALL, else a season).
+    public Button SeasonButton { get; private set; }
+    public int SeasonFilter { get { return seasonFilter; } }
+    public string SeasonChipText { get { return seasonValue != null ? seasonValue.text : null; } }
+    int seasonFilter;
+    Text seasonValue;
     readonly List<Image> shipImages = new List<Image>();
     readonly List<int> shipIds = new List<int>();
     readonly List<int> shipSkins = new List<int>();
@@ -214,6 +228,7 @@ public class LeaderboardPanel : MonoBehaviour
         var go = new GameObject("~LeaderboardPanel", typeof(RectTransform));
         var panel = go.AddComponent<LeaderboardPanel>();
         panel.shared = sharedBoard;
+        panel.seasonFilter = sharedBoard != null ? SharedLeaderboardService.SeasonFilter : 0;
         panel.service = service ?? LeaderboardService.Instance;
         panel.font = font != null ? font : DockArt.FindSceneFont();
         panel.screenOverridden = overrideScreen;
@@ -432,7 +447,9 @@ public class LeaderboardPanel : MonoBehaviour
         // 80 tall plus 10 of touch margin above and below: a 100-unit target
         // (>= 48 dp / 44 pt at UiScale's 0.5 dp-per-unit floor).
         const float gap = 14f, top = TabTop, height = TabHeight;
-        float w = (Inner - gap * (tabs.Count - 1)) / tabs.Count;
+        // Shared mode: the season chip takes the row's right end.
+        float tabsWidth = shared != null ? Inner - SeasonChipWidth - gap : Inner;
+        float w = (tabsWidth - gap * (tabs.Count - 1)) / tabs.Count;
         for (int i = 0; i < tabs.Count; i++)
         {
             string key = tabs[i].Key;
@@ -453,6 +470,59 @@ public class LeaderboardPanel : MonoBehaviour
             Tabs.Add(button);
             TabBoards.Add(key);
         }
+        SeasonButton = null;
+        seasonValue = null;
+        if (shared != null) BuildSeasonChip(Inner * .5f - SeasonChipWidth * .5f, top, height);
+    }
+
+    // The SEASON chip: a tab-shaped plate with a cyan shadow (a control, not a tab), "SEASON" small over the filter
+    // (ALL / S2 / S1). A tap moves to the next filter and reloads the board.
+    void BuildSeasonChip(float x, float top, float height)
+    {
+        var rt = Place(panelRoot, "SeasonFilter", x, top, SeasonChipWidth, height);
+        var shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Card, 3.5f)
+                            .Cuts(true, false, true, false)
+                            .Shadow(AkiraPalette.Cyan, new Vector2(5f, -5f));
+        shape.cut = 14f;
+        shape.raycastTarget = true;
+        shape.raycastPadding = new Vector4(0f, -TabTouchMargin, 0f, -TabTouchMargin);
+        var caption = Child(rt, "SeasonCaption");
+        caption.anchorMin = new Vector2(0f, .58f);
+        caption.anchorMax = new Vector2(1f, 1f);
+        caption.offsetMin = new Vector2(10f, 0f);
+        caption.offsetMax = new Vector2(-10f, -4f);
+        Label(caption, "SEASON", 16, AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, TabMinSize);
+        var value = Child(rt, "SeasonValue");
+        value.anchorMin = new Vector2(0f, 0f);
+        value.anchorMax = new Vector2(1f, .62f);
+        value.offsetMin = new Vector2(10f, 4f);
+        value.offsetMax = new Vector2(-10f, 0f);
+        seasonValue = Label(value, SeasonConfig.SeasonTag(seasonFilter), 28, AkiraPalette.Cyan, TextAnchor.MiddleCenter, 2.5f, TabMinSize);
+        var button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = shape;
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(NextSeasonFilter);
+        rt.gameObject.AddComponent<LeaderboardCelPress>();
+        SeasonButton = button;
+    }
+
+    // The chip's tap: ALL -> the current season -> ... -> S1 -> ALL.
+    public void NextSeasonFilter()
+    {
+        var filters = SeasonConfig.SharedSeasonFilters();
+        int i = System.Array.IndexOf(filters, seasonFilter);
+        SetSeasonFilter(filters[(i + 1) % filters.Length]);
+    }
+
+    // Shows one season filter (0 = ALL) and reloads the board; remembered for the next open.
+    public void SetSeasonFilter(int season)
+    {
+        if (shared == null) return;
+        if (System.Array.IndexOf(SeasonConfig.SharedSeasonFilters(), season) < 0) season = 0;
+        seasonFilter = season;
+        SharedLeaderboardService.SeasonFilter = season;
+        if (seasonValue != null) seasonValue.text = SeasonConfig.SeasonTag(season);
+        Reload();
     }
 
     // The main tab's sort headers, one per offered column, right-aligned over the number columns.
@@ -609,7 +679,7 @@ public class LeaderboardPanel : MonoBehaviour
         bool force = forceReload;
         forceReload = false;
         Show(State.Loading);
-        shared.LoadBoard(TableOf(boardId), ColumnOf(boardId), force, loaded =>
+        shared.LoadBoard(TableOf(boardId), ColumnOf(boardId), seasonFilter, force, loaded =>
         {
             if (this == null || token != request) return;
             var page = loaded != null ? loaded.page : null;
@@ -878,10 +948,10 @@ public class LeaderboardPanel : MonoBehaviour
     {
         public RectTransform rt;
         public int index = -1;
-        public bool hasShip, hasMark, hasRow;
+        public bool hasShip, hasMark, hasRow, hasBadge;
         public int shipSlot = -1;
         public CelShape plate;
-        public Text rank, name, shipNone, hearts, pauses;
+        public Text rank, name, shipNone, hearts, pauses, badge;
         public Image ship, mark, heart, bar0, bar1;
         public Text[] cells;
     }
@@ -1002,20 +1072,24 @@ public class LeaderboardPanel : MonoBehaviour
     }
 
     // The shape of a main-board row: what the entry has decides which children exist.
-    static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow)
+    static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow, out bool hasBadge)
     {
         if (PremiumShips.IsPremium(e.startShip)) { e.startShip = 0; e.startHearts = 0; e.startSkin = 0; e.hasPauses = false; e.pauses = 0; }
         hasShip = ShipHullArt.Has(e.startShip);
         hasMark = PlatformMark.For(e.platform) != null;
         hasRow = e.rank > 0 || e.value != 0;
+        hasBadge = hasRow && PastSeason(e);
     }
+
+    // A shared row written in an earlier season than this one: it shows the season badge ("S1").
+    public static bool PastSeason(LeaderboardEntry e) { return e.season > 0 && e.season < SeasonConfig.CurrentSeason; }
 
     // Finds the children of a freshly built row so a later refill needs no lookups.
     void Capture(RowView v, LeaderboardEntry e, int shipsBefore)
     {
-        bool hasShip, hasMark, hasRow;
-        Shape(ref e, out hasShip, out hasMark, out hasRow);
-        v.hasShip = hasShip; v.hasMark = hasMark; v.hasRow = hasRow;
+        bool hasShip, hasMark, hasRow, hasBadge;
+        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
+        v.hasShip = hasShip; v.hasMark = hasMark; v.hasRow = hasRow; v.hasBadge = hasBadge;
         var rt = v.rt;
         v.plate = rt.GetComponent<CelShape>();
         v.rank = rt.Find("Rank").GetComponent<Text>();
@@ -1023,6 +1097,7 @@ public class LeaderboardPanel : MonoBehaviour
         var shipT = rt.Find("Ship"); v.ship = shipT != null ? shipT.GetComponent<Image>() : null;
         var noneT = rt.Find("ShipNone"); v.shipNone = noneT != null ? noneT.GetComponent<Text>() : null;
         var markT = rt.Find("Platform"); v.mark = markT != null ? markT.GetComponent<Image>() : null;
+        var badgeT = rt.Find("Season/Label"); v.badge = badgeT != null ? badgeT.GetComponent<Text>() : null;
         // A built row adds its ship to the animated list; a view keeps one slot there for its whole life.
         if (shipImages.Count > shipsBefore)
         {
@@ -1047,9 +1122,10 @@ public class LeaderboardPanel : MonoBehaviour
     bool TryRefill(RowView v, LeaderboardEntry e, bool mine)
     {
         if (v.rt == null) return false;
-        bool hasShip, hasMark, hasRow;
-        Shape(ref e, out hasShip, out hasMark, out hasRow);
-        if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow) return false;
+        bool hasShip, hasMark, hasRow, hasBadge;
+        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
+        if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow || hasBadge != v.hasBadge) return false;
+        if (hasBadge && v.badge != null) v.badge.text = SeasonConfig.SeasonTag(e.season);
         v.plate.SetFill(mine ? AkiraPalette.Red : AkiraPalette.Card);
         v.rank.text = e.rank > 0 ? "#" + e.rank : "#--";
         v.rank.color = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
@@ -1091,7 +1167,7 @@ public class LeaderboardPanel : MonoBehaviour
         int start = pagedEntries.Count + 1;
         int asked = Mathf.Min(SharedLeaderboardService.PageRows, SharedLeaderboardService.MaxRows - pagedEntries.Count);
         string boardId = SelectedBoard;
-        shared.LoadMore(TableOf(boardId), ColumnOf(boardId), SharedCursor.From(pagedEntries[pagedEntries.Count - 1]), start, loaded =>
+        shared.LoadMore(TableOf(boardId), ColumnOf(boardId), seasonFilter, SharedCursor.From(pagedEntries[pagedEntries.Count - 1]), start, loaded =>
         {
             if (this == null || token != request) return;   // closed, or another tab / reload since
             moreLoading = false;
@@ -1152,6 +1228,7 @@ public class LeaderboardPanel : MonoBehaviour
             Anchor(none, ShipLeft, ShipWidth);
             Label(none, Dash, 22, mine ? AkiraPalette.Bone : AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, ValueMinSize);
         }
+        if (hasRow && PastSeason(e)) SeasonBadge(rt, e.season);
 
         bool boosted = board != null && board.poweredUpOnly;
         float nameWidth = boosted ? BoostedNameWidth : MainNameWidth;
@@ -1226,6 +1303,24 @@ public class LeaderboardPanel : MonoBehaviour
                 PowerIcons(used, e.powerUps, mine);
             }
         }
+    }
+
+    // The past-season badge: a violet plate with ink, "S1" in bone, over the ship cell's lower-right corner so it takes
+    // no width from the name (the narrowest name column has none to spare).
+    void SeasonBadge(RectTransform row, int season)
+    {
+        var rt = Child(row, "Season");
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(1f, 0f);
+        rt.sizeDelta = new Vector2(SeasonBadgeWidth, SeasonBadgeHeight);
+        rt.anchoredPosition = new Vector2(ShipLeft + ShipWidth + 4f, 1f);
+        var plate = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Violet, 2f);
+        plate.cut = 6f;
+        var label = Child(rt, "Label");
+        Stretch(label);
+        var text = Label(label, SeasonConfig.SeasonTag(season), SeasonBadgeSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, 1.5f, SeasonBadgeSize);
+        text.resizeTextForBestFit = false;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
     }
 
     const float PowerIconSize = 20f, PowerIconGap = 3f;

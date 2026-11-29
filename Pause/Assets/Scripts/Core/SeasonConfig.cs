@@ -7,9 +7,9 @@ using UnityEngine;
 //   CurrentSeason          the GAME season (economy + scoreboard): 1 = everything before this release, 2 = now.
 //   LeaderboardGeneration  the set of store boards (LeaderboardBoards.CurrentSeason, docs/leaderboards.md
 //                          "Season reset"). Generation 2 is the board set Season 1 shipped on (the scoring-system
-//                          reset of 2026-11), so game Season 2 is board generation 3. Generation 3 keeps the same
-//                          store board ids as generation 2 (the owner's choice); only the device records and the
-//                          shared (Firestore) board start fresh.
+//                          reset of 2026-11), so game Season 2 is board generation 3: new Play Games boards, and
+//                          Game Center's never-released boards. The shared (Firestore) board keeps one row per
+//                          player across seasons, tagged with the season that wrote it (SharedDoc.season).
 public static class SeasonConfig
 {
     public const int CurrentSeason = 2;
@@ -22,22 +22,17 @@ public static class SeasonConfig
     // bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number (BuildScript.IosReleaseBuildNumber).
     public const int Season2VersionCode = 10035;
 
-    // Store-board generation for Season 2 (LeaderboardBoards.CurrentSeason follows it). The store board ids did not
-    // change (Season 2 reuses Season 1's boards), but the generation still moves to 3: it is the stamp that resets the
-    // device's score records once and marks a save as Season 2 (Season2Migration.EffectiveSeason).
+    // Store-board generation for Season 2 (LeaderboardBoards.CurrentSeason follows it): the Season 2 store boards,
+    // and the stamp that resets the device's score records once and marks a save as Season 2
+    // (Season2Migration.EffectiveSeason).
     public const int LeaderboardGeneration = 3;
 
     // Share of all star dust ever spent that comes back, in percent, rounded down.
     public const int RefundPercent = 65;
 
-    // ---- Season 2 store board ids: the SAME boards as Season 1 (the owner's choice, docs/season-2-boards.md) ----
-    //
-    // No new Play Console / App Store Connect boards: Season 2 keeps posting to the Top Score and Power-Ups boards
-    // Season 1 used. Those boards keep each player's best score, so the store's own screen is not reset. What is
-    // reset is the device (Season2Migration.WipeLocalScores: local bests, queues and submitted marks) and the
-    // in-game shared board (new collections, SharedMain / SharedPower below).
+    // ---- Season 2 store board ids: NEW Play Games boards (platform boards can't be wiped per player) ----
 
-    // Season 1's store boards. Kept by name for history and tests; Season 2 reuses them.
+    // Season 1's store boards (history). Old builds keep writing to them; the store's own leaderboard screen still lists them.
     public static class Season1BoardIds
     {
         public const string PlayTopScore = "CgkIopqxqbAPEAIQRA";
@@ -46,33 +41,50 @@ public static class SeasonConfig
         public const string GameCenterBoostedRuns = AchievementIds.IosPrefix + "boosted_runs";
     }
 
-    // Google Play Games (Play Console ids).
+    // Google Play Games: "Top Score (Season 2)" and "Power-Ups (Season 2)", created and published in Play Console.
     public static class PlayGamesBoardIds
     {
-        public const string TopScore = Season1BoardIds.PlayTopScore;
-        public const string BoostedRuns = Season1BoardIds.PlayBoostedRuns;
+        public const string TopScore = "CgkIopqxqbAPEAIQRQ";
+        public const string BoostedRuns = "CgkIopqxqbAPEAIQRg";
     }
 
-    // Game Center (App Store Connect ids).
+    // Game Center: the existing boards. The iOS app has never been released (it launches with 1.2.0), so these
+    // boards never went live and hold no Season 1 scores: they already start empty, no new boards needed.
     public static class GameCenterBoardIds
     {
         public const string TopScore = Season1BoardIds.GameCenterTopScore;
         public const string BoostedRuns = Season1BoardIds.GameCenterBoostedRuns;
     }
 
-    // The Game Center boards above exist in App Store Connect (they are Season 1's, live since 2026-11).
+    // The Game Center boards above exist in App Store Connect.
     public static readonly bool GameCenterBoardsCreated = true;
 
-    // The shared (Firebase) board is our own server: Season 2 writes to its own collections (firebase/firestore.rules).
-    public const string SharedMain = "s2_main";
-    public const string SharedPower = "s2_power";
-    public const string Season1SharedMain = "main";
-    public const string Season1SharedPower = "power";
+    // ---- the shared (Firebase) board: one set of collections for every season ----
+    //
+    // Season 2 keeps writing to the same collections Season 1 used, one row per player. Each row carries the season
+    // that wrote it (`season`; a row without the field is Season 1). A Season 2 client's FIRST Season 2 write replaces
+    // the player's Season 1 row (even with a lower score); later writes are best-of within the season; a write from an
+    // older season never replaces a newer row (firebase/firestore.rules enforces both). A player who never plays
+    // Season 2 keeps the Season 1 row, shown with an S1 tag, and the panel can filter ALL / S2 / S1.
+    public const string SharedMain = "main";
+    public const string SharedPower = "power";
 
     public static string SharedCollection(SharedTable table) { return table == SharedTable.Power ? SharedPower : SharedMain; }
 
-    // Every collection a player's row can be in (Season 1 too), for DELETE MY DATA.
-    public static readonly string[] AllSharedCollections = { SharedMain, SharedPower, Season1SharedMain, Season1SharedPower };
+    // Every collection a player's row can be in, for DELETE MY DATA.
+    public static readonly string[] AllSharedCollections = { SharedMain, SharedPower };
+
+    // The season filters the shared panel offers, in order: 0 = every season, then the current season down to 1.
+    public static int[] SharedSeasonFilters()
+    {
+        var list = new int[CurrentSeason + 1];
+        list[0] = 0;
+        for (int i = 1; i <= CurrentSeason; i++) list[i] = CurrentSeason + 1 - i;
+        return list;
+    }
+
+    // The short tag of a season ("S1"), and the filter label ("ALL" for 0).
+    public static string SeasonTag(int season) { return season <= 0 ? "ALL" : "S" + season; }
 
     // ---- placeholders and the release gate ----
 

@@ -11,7 +11,8 @@ using UnityEngine;
 //   a fresh install: stamped Season 2, no refund, no message
 //   it runs once (a second launch, a second merge)
 //   cloud merges: a Season 1 save into a Season 2 one never re-grants; a Season 1 restore on a new device migrates once
-//   score submissions go to the Season 2 board ids (native and shared)
+//   score submissions go to the Season 2 board ids (native), and the shared board's first Season 2 upload replaces the
+//   player's Season 1 row (an old client can never write back over it)
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod Season2MigrationTest.Run
 public static class Season2MigrationTest
@@ -728,8 +729,13 @@ public static class Season2MigrationTest
             string boosted = ios ? SeasonConfig.GameCenterBoardIds.BoostedRuns : SeasonConfig.PlayGamesBoardIds.BoostedRuns;
             string s1Top = ios ? SeasonConfig.Season1BoardIds.GameCenterTopScore : SeasonConfig.Season1BoardIds.PlayTopScore;
             string s1Boosted = ios ? SeasonConfig.Season1BoardIds.GameCenterBoostedRuns : SeasonConfig.Season1BoardIds.PlayBoostedRuns;
-            Check((ios ? "Game Center" : "Play Games") + ": Season 2 reuses the Season 1 store boards (no new boards)",
-                  top == s1Top && boosted == s1Boosted);
+            if (ios)
+                Check("Game Center: Season 2 keeps the existing boards (iOS never released before 1.2.0, so they start empty)",
+                      top == s1Top && boosted == s1Boosted && top == "me.hapticgate.pause.top_score" && boosted == "me.hapticgate.pause.boosted_runs");
+            else
+                Check("Play Games: Season 2 has NEW boards (Top Score / Power-Ups (Season 2)), not Season 1's",
+                      top != s1Top && boosted != s1Boosted && top == "CgkIopqxqbAPEAIQRQ" && boosted == "CgkIopqxqbAPEAIQRg"
+                      && s1Top == "CgkIopqxqbAPEAIQRA" && s1Boosted == "CgkIopqxqbAPEAIQQg");
             Check((ios ? "Game Center" : "Play Games") + ": the run goes to the Top Score board",
                   fake.Submissions.Any(x => x.board == top && x.score == 4321));
             Check((ios ? "Game Center" : "Play Games") + ": the boosted run goes to the Power-Ups board",
@@ -737,11 +743,78 @@ public static class Season2MigrationTest
             Check((ios ? "Game Center" : "Play Games") + ": each run is sent once, only to those two boards",
                   fake.Submissions.Count(x => x.board == top) == 1 && fake.Submissions.Count(x => x.board == boosted) == 1
                   && fake.Submissions.All(x => x.board == top || x.board == boosted));
+            if (!ios)
+                Check("Play Games: nothing is sent to a Season 1 board",
+                      !fake.Submissions.Any(x => x.board == s1Top || x.board == s1Boosted));
         }
-        Check("shared board: Season 2 writes to its own collections, Season 1's stay listed for delete",
-              SharedBoardLimits.Collection(SharedTable.Main) == "s2_main" && SharedBoardLimits.Collection(SharedTable.Power) == "s2_power"
-              && SeasonConfig.AllSharedCollections.Contains("main") && SeasonConfig.AllSharedCollections.Contains("power"));
+        Check("shared board: Season 2 keeps the Season 1 collections (one row per player, tagged by season), no s2_ split",
+              SharedBoardLimits.Collection(SharedTable.Main) == "main" && SharedBoardLimits.Collection(SharedTable.Power) == "power"
+              && SeasonConfig.AllSharedCollections.Length == 2 && SeasonConfig.AllSharedCollections.Contains("main")
+              && SeasonConfig.AllSharedCollections.Contains("power") && !SeasonConfig.AllSharedCollections.Any(c => c.StartsWith("s2_")));
+        SharedSeasonRows();
         Check("board generation: LeaderboardBoards follows SeasonConfig", LeaderboardBoards.CurrentSeason == SeasonConfig.LeaderboardGeneration);
+    }
+
+    // The shared board across the season change: a Season 1 row (no `season`), the Season 2 client's first upload, and an
+    // old 1.1.x client still writing (FakeSharedBoard applies SharedBoardLimits, the mirror of firebase/firestore.rules).
+    static void SharedSeasonRows()
+    {
+        var saved = SharedLeaderboardService.HasInstance ? SharedLeaderboardService.Instance : null;
+        try
+        {
+            ClearAll();
+            PlayerPrefs.SetString(ProgressSnapshot.TutorialKey, "true");
+            startMenu.youAreInTutorial = false;
+            float clock = 100f;
+            var board = new FakeSharedBoard { Now = 1000000 };
+            var s1Row = new SharedDoc { name = "KANEDA", platform = SharedBoardLimits.Android, score = 50000, dust = 9000, worlds = 12, updatedAtMs = 900000L * 1000 };
+            s1Row.run = SharedRun.Blank(); s1Row.run.ship = 5; s1Row.run.hearts = 4;
+            board.Seed(SharedTable.Main, board.Uid, s1Row);
+            var other = new SharedDoc { name = "TETSUO", platform = SharedBoardLimits.Ios, score = 7000, dust = 100, worlds = 2 };
+            board.Seed(SharedTable.Main, "uid-s1-only", other);
+            var svc = new SharedLeaderboardService(board, () => clock)
+            {
+                PlatformSignedIn = () => true, Disconnected = () => false, PlayerName = () => "KANEDA", UnixNow = () => 1700000000,
+            };
+            SharedLeaderboardService.Instance = svc;
+            PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, board.Uid);   // the device is already bound (no backfill)
+            PlayerPrefs.SetInt(SharedLeaderboardService.SharingKey, 1);
+            Check("shared S2: the first Season 2 run is offered even far below the Season 1 row",
+                  svc.OfferRun(new LeaderboardRunStats { score = 1200, starDust = 2f, worldsCleared = 1, startShip = 1, startHearts = 3 }) == 3);
+            svc.FlushNow();
+            var row = board.Get(SharedTable.Main, board.Uid);
+            Check("shared S2: the first Season 2 upload replaces the Season 1 row (lower score), tagged season 2",
+                  row != null && row.score == 1200 && row.dust == 200 && row.worlds == 1 && row.season == SeasonConfig.CurrentSeason && row.run.ship == 1);
+            clock += 30f; board.Now += 30;
+            svc.OfferRun(new LeaderboardRunStats { score = 900, starDust = 1f, worldsCleared = 1, startShip = 2, startHearts = 3 });
+            svc.FlushNow();
+            Check("shared S2: later Season 2 runs are best-of within the season (a lower one changes nothing)",
+                  board.Get(SharedTable.Main, board.Uid).score == 1200 && board.Get(SharedTable.Main, board.Uid).run.ship == 1);
+            Check("shared S2: the untouched player keeps their Season 1 row and score",
+                  board.Get(SharedTable.Main, "uid-s1-only").score == 7000 && board.Get(SharedTable.Main, "uid-s1-only").EffectiveSeason == 1);
+
+            // An old 1.1.x client: its writes carry no season, so it is a Season 1 writer.
+            board.Now += 30;
+            var oldOverlay = new SharedDoc();
+            var oldRun = SharedRun.Blank(); oldRun.score = 60000; oldRun.ship = 5; oldRun.hearts = 4;
+            oldOverlay.Offer(oldRun);
+            bool changed;
+            var merged = SharedBoardMerge.Apply(board.Get(SharedTable.Main, board.Uid), oldOverlay, "KANEDA", out changed);
+            Check("shared S2: client guard: a Season 1 write onto a Season 2 row writes nothing", !changed && merged.score == 1200);
+            var oldDoc = board.Get(SharedTable.Main, board.Uid).Clone();
+            oldDoc.season = 0; oldDoc.score = 60000;
+            Check("shared S2: rules mirror: an update without `season` onto a Season 2 row is refused, even a higher score",
+                  !SharedBoardLimits.AllowUpdate(board.Get(SharedTable.Main, board.Uid), oldDoc, SharedTable.Main, 100, SharedBoardLimits.ProviderAndroid));
+            oldDoc.season = 1;
+            Check("shared S2: rules mirror: a lower season is refused too",
+                  !SharedBoardLimits.AllowUpdate(board.Get(SharedTable.Main, board.Uid), oldDoc, SharedTable.Main, 100, SharedBoardLimits.ProviderAndroid));
+        }
+        finally
+        {
+            SharedLeaderboardService.Instance = saved;
+            foreach (string k in new[] { SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey, SharedLeaderboardService.BoundUidKey })
+                PlayerPrefs.DeleteKey(k);
+        }
     }
 
     // ---------------------------------------------------------------- developer simulation
@@ -778,7 +851,7 @@ public static class Season2MigrationTest
         var ios = SeasonConfig.ReleaseProblems(true, SeasonConfig.Season2VersionCode);
         Check("release gate (iOS): blocked until the Game Center boards are confirmed created",
               ios.Count == (SeasonConfig.GameCenterBoardsCreated ? 0 : 1));
-        Check("release gate: passes on both platforms (Season 2 reuses the live Season 1 boards)",
+        Check("release gate: passes on both platforms (new Play Games boards set, Game Center boards exist)",
               android.Count == 0 && ios.Count == 0 && SeasonConfig.GameCenterBoardsCreated);
         Check("Season 2 is the release after 10034 (the release step confirms it)", SeasonConfig.Season2VersionCode == 10035);
     }

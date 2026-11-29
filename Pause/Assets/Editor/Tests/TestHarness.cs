@@ -523,6 +523,7 @@ public static class TestHarness
         keys.Add(LeaderboardService.SeasonKey);
         keys.Add(NewBestReset.FlagKey);
         keys.AddRange(NewBestReset.Keys());
+        keys.Add(SharedLeaderboardService.SeasonFilterKey);
         // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
         keys.Add(AdFree.Key);
         // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.

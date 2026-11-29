@@ -6,6 +6,7 @@ using UnityEngine.UI;
 //   1  the home Leaderboard button: shared board only when sharing is on and the backend usable, else the native panel
 //   2  the shared panel: sorts load from the service (never re-sorted here), own row off the page, the cache rule,
 //      platform marks, the error state with the native-board fallback
+//   2c seasons: the SEASON chip (ALL / S2 / S1, kept between opens), the S1 badge on rows from Season 1
 //   3  the Leaderboard Settings modal: sync now results, the sharing switch, delete with its confirm step, privacy link, back
 public static class LeaderboardSettingsTest
 {
@@ -58,6 +59,7 @@ public static class LeaderboardSettingsTest
             Home();
             SharedPanel();
             Paging();
+            Seasons();
             Modal();
         }
         finally
@@ -86,7 +88,9 @@ public static class LeaderboardSettingsTest
             LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
             LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
         };
-        for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) keys.Add(SharedLeaderboardService.CachePrefix + t + "_" + c);
+        foreach (int season in SeasonConfig.SharedSeasonFilters())
+            for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) keys.Add(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c, season));
+        keys.Add(SharedLeaderboardService.SeasonFilterKey);
         return keys.ToArray();
     }
 
@@ -260,6 +264,109 @@ public static class LeaderboardSettingsTest
         sharedFake.Seed(SharedTable.Main, "a", Doc("A", SharedBoardLimits.Android, 100, 10, 1, 1));
         var p3 = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
         Check("fewer than 10 rows: nothing more to load", p3.PagedRowCount == 1 && !p3.MoreAvailable && !p3.ListScrolls);
+        LeaderboardPanel.Close();
+    }
+
+    // ---- 2c seasons ----
+
+    static int Badges(LeaderboardPanel panel, out int rows, out bool allS1)
+    {
+        int n = 0;
+        rows = 0;
+        allS1 = true;
+        var rowsT = panel.PanelRoot.Find("List/Rows");
+        for (int i = 0; i < rowsT.childCount; i++)
+        {
+            var row = rowsT.GetChild(i);
+            if (!row.gameObject.activeSelf || !row.name.StartsWith("Row")) continue;
+            rows++;
+            var label = row.Find("Season/Label");
+            if (label == null) continue;
+            n++;
+            if (label.GetComponent<Text>().text != "S1") allS1 = false;
+        }
+        return n;
+    }
+
+    static string RowName(LeaderboardPanel panel, int i)
+    {
+        var t = panel.PanelRoot.Find("List/Rows/Row" + i + "/Name");
+        return t != null ? t.GetComponent<Text>().text : null;
+    }
+
+    static void Seasons()
+    {
+        Setup();
+        // 12 players: p0, p3, p6, p9 never played Season 2 (their rows have no `season`, Season 1); the rest and the local
+        // player are Season 2 rows.
+        for (int t = 0; t < 2; t++)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                var d = Doc("PILOT" + i, i % 2 == 0 ? SharedBoardLimits.Android : SharedBoardLimits.Ios, 10000 - i * 100, 100 + i * 50, 3 + i, 1 + i % 9, t == 1 ? 1 : 0);
+                d.season = i % 3 == 0 ? 0 : SeasonConfig.CurrentSeason;
+                sharedFake.Seed((SharedTable)t, "p" + i, d);
+            }
+            var mine = Doc("KANEDA", SharedBoardLimits.Ios, 50, 10, 1, 2, t == 1 ? 1 : 0);
+            mine.season = SeasonConfig.CurrentSeason;
+            sharedFake.Seed((SharedTable)t, sharedFake.Uid, mine);
+        }
+        var panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
+        int rows; bool allS1;
+        int badges = Badges(panel, out rows, out allS1);
+        Check("seasons: the filter defaults to ALL, the chip says so, the board loads every season",
+              panel.SharedMode && panel.SeasonButton != null && panel.SeasonFilter == 0 && panel.SeasonChipText == "ALL"
+              && sharedFake.LoadSeasons.Count > 0 && sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == 0);
+        Check("seasons: ALL keeps the Season 1 rows and their scores, each with an S1 badge (p0, p3, p6, p9 in the top 10)",
+              rows == 10 && badges == 4 && allS1 && RowName(panel, 0).Contains("PILOT0") && RowName(panel, 3).Contains("PILOT3")
+              && panel.PanelRoot.Find("List/Rows/Row0/Season") != null && panel.PanelRoot.Find("List/Rows/Row1/Season") == null);
+        Check("seasons: the chip is a tab-height target that does not take a tab's place",
+              panel.Tabs.Count == 2 && ((RectTransform)panel.SeasonButton.transform).rect.height + 2f * LeaderboardPanel.TabTouchMargin >= LeaderboardPanel.MinTapUnits - .1f
+              && ((RectTransform)panel.SeasonButton.transform).rect.width >= LeaderboardPanel.MinTapUnits);
+
+        panel.SeasonButton.onClick.Invoke();
+        badges = Badges(panel, out rows, out allS1);
+        Check("seasons: one tap shows S2: only Season 2 rows (8 others + the own row), no badges, ranked from #1",
+              panel.SeasonFilter == SeasonConfig.CurrentSeason && panel.SeasonChipText == "S2" && rows == 9 && badges == 0
+              && sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == SeasonConfig.CurrentSeason
+              && RowName(panel, 0).Contains("PILOT1") && panel.PanelRoot.Find("List/Rows/Row0/Rank").GetComponent<Text>().text == "#1"
+              && panel.PlayerRowShown && panel.PlayerRankText == "#9");
+
+        panel.SeasonButton.onClick.Invoke();
+        badges = Badges(panel, out rows, out allS1);
+        var ownName = panel.PanelRoot.Find("PlayerRow/Row/Name");
+        Check("seasons: the next tap shows S1: the four Season 1 rows, badged, ranked #1..#4; the own (Season 2) row is not one of them",
+              panel.SeasonFilter == 1 && panel.SeasonChipText == "S1" && rows == 4 && badges == 4 && allS1
+              && RowName(panel, 0).Contains("PILOT0") && RowName(panel, 3).Contains("PILOT9")
+              && panel.PanelRoot.Find("List/Rows/Row3/Rank").GetComponent<Text>().text == "#4"
+              && panel.PlayerRankText == "#--" && ownName != null && ownName.GetComponent<Text>().text.Contains("NO SCORE YET"));
+        panel.SelectBoard(LeaderboardBoards.BoostedRuns);
+        badges = Badges(panel, out rows, out allS1);
+        Check("seasons: the filter holds on the Power-Ups tab too", sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == 1 && rows == 4 && badges == 4);
+        panel.SelectBoard(LeaderboardBoards.TopScore);
+        LeaderboardPanel.Close();
+
+        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
+        Check("seasons: the filter is kept between opens", panel.SeasonFilter == 1 && panel.SeasonChipText == "S1");
+        panel.SeasonButton.onClick.Invoke();
+        Check("seasons: and wraps back to ALL", panel.SeasonFilter == 0 && panel.SeasonChipText == "ALL" && SharedLeaderboardService.SeasonFilter == 0);
+        LeaderboardPanel.Close();
+
+        // A filter is a separate cached page: switching filters reads once each, switching back is free.
+        Setup();
+        sharedFake.Seed(SharedTable.Main, "a", Doc("A", SharedBoardLimits.Android, 100, 10, 1, 1));
+        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
+        int reads = sharedFake.LoadCalls;
+        panel.SetSeasonFilter(1);
+        panel.SetSeasonFilter(0);
+        Check("seasons: each filter has its own cached page (ALL again costs no read)", sharedFake.LoadCalls == reads + 1);
+        LeaderboardPanel.Close();
+
+        // The native panel has no season chip (the store boards are per season already).
+        Setup();
+        SharedLeaderboardService.SharingOn = false;
+        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
+        Check("seasons: the native panel shows no SEASON chip", !panel.SharedMode && panel.SeasonButton == null);
         LeaderboardPanel.Close();
     }
 
