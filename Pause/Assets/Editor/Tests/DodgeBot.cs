@@ -133,10 +133,15 @@ public static class DodgeBot
         var tellRing = new bool[DelayFrames + 1];
         var offs = Offsets();
         int maxFrames = Mathf.CeilToInt(s.MaxSeconds / Dt);
+        // The game's own UnityEngine.Random stream (EnemyBrain.Init draws a roster enemy's sway / patrol phase and heading from
+        // it) is seeded per roll too, from the same seed and roll, so a scenario is the same every time it is measured in one
+        // process (AttackBotAbTest: reference, optimised, reference again). Restored after, for the caller's stream.
+        var rngWas = UnityEngine.Random.state;
 
         for (int roll = 0; roll < rolls; roll++)
         {
             var rng = new System.Random(unchecked((int)(seed * 7919u + (uint)roll * 104729u + 17u)));
+            UnityEngine.Random.InitState(unchecked((int)(seed * 6007u + (uint)roll * 92821u + 29u)));
             Vector2 start = new Vector2(Mathf.Lerp(-StartX, StartX, (float)rng.NextDouble()),
                                         Mathf.Lerp(StartY0, StartY1, (float)rng.NextDouble()));
             Vector2 pos = start, ghost = start, goal = start, vel = Vector2.zero;
@@ -248,6 +253,7 @@ public static class DodgeBot
             if (s.Attacked) { res.attacked++; if (hit) res.hits++; if (ghostHit) res.ghostHits++; }
             s.End();
         }
+        UnityEngine.Random.state = rngWas;
         return res;
     }
 
