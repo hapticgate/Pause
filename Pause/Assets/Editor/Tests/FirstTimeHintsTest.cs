@@ -1,0 +1,457 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+// FIRST FLIGHT: the one-time hints of the first real runs (FirstTimeHints, FirstTimeHintsRunner; docs/tutorial.md).
+//   - the table: the eleven hints of the approved mock, one save bit each, short lines that agree with the game's
+//     own numbers, a self-pause only where the mock has one;
+//   - the save bits: seen once, forever; Options > Tutorial clears them all (and asks for the cold open again);
+//   - the live chip on a fake clock: fires once, hides itself after ~3 s, queues behind another chip, an urgent hint
+//     takes the chip (and the one it cut off comes back), a flood is dropped without being marked seen;
+//   - the self-pause: holds the world for the hint's seconds only when the world is running, never over a scripted
+//     moment, free (no pause spent), ended early by a blink, capped per run;
+//   - a tap on the chip puts it out and is nothing else: world held, press free, ship not steered;
+//   - the chip moves to the bottom strip while the finger is high and back to the top band when it is low;
+//   - the run's three hooks are wired (moveBackGround, score, movePlayer, PauseSlam).
+public static class FirstTimeHintsTest
+{
+    static int fails;
+    static void Check(string what, bool ok)
+    {
+        Debug.Log((ok ? "[HINTS] PASS  " : "[HINTS] FAIL  ") + what);
+        if (!ok) fails++;
+    }
+
+    public static void Run() { TestHarness.Exit(Execute()); }
+
+    static float now;
+    static bool worldRunning, scripted;
+
+    public static int Execute()
+    {
+        fails = 0;
+        using var sandbox = new TestHarness.Sandbox();
+        bool simWas = GateAudio.Simulate;
+        var muteWas = GateAudio.MutedSource;
+        var homeWas = ColdOpen.LoadHome;
+        try
+        {
+            GateAudio.Simulate = true;
+            GateAudio.MutedSource = () => false;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Table();
+            Store();
+            OptionsReplay();
+            ChipLife();
+            Queue();
+            Urgent();
+            SelfPause();
+            BlinkEndsIt();
+            Cap();
+            ChipTap();
+            Side();
+            RunOver();
+            Hooks();
+        }
+        finally
+        {
+            GateAudio.Simulate = simWas; GateAudio.MutedSource = muteWas;
+            ColdOpen.LoadHome = homeWas;
+            IntroAudio.Reset();
+            ColdOpenAudio.Reset();
+            IntroLaunch.Reset();
+            Haptics.ResetHooks();
+            TouchInput.PressedOverride = null;
+            TouchInput.PositionOverride = null;
+            FirstTimeHints.Runner = null;
+        }
+        Debug.Log("[HINTS] failures: " + fails);
+        return fails;
+    }
+
+    static void ClearBits() { foreach (string k in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(k); }
+
+    // A runner as a run builds it (edit mode runs no Awake), on a fake clock, the world running, nothing scripted.
+    static FirstTimeHintsRunner NewRunner()
+    {
+        if (FirstTimeHints.Runner != null) Object.DestroyImmediate(FirstTimeHints.Runner.gameObject);
+        ClearBits();
+        var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
+        runner.SendMessage("Awake");
+        now = 100f; worldRunning = true; scripted = false;
+        runner.Now = () => now;
+        runner.WorldRunning = () => worldRunning;
+        runner.Scripted = () => scripted;
+        IntroAudio.Reset();
+        ColdOpenAudio.Reset();
+        return runner;
+    }
+
+    static readonly Vector2 Low = new Vector2(100f, 10f);
+
+    // Advance the fake clock by `seconds` in 1/30 s frames, finger `pressed` at `at`.
+    static void Step(FirstTimeHintsRunner runner, float seconds, bool pressed, Vector2 at)
+    {
+        int frames = Mathf.Max(1, Mathf.RoundToInt(seconds * 30f));
+        for (int i = 0; i < frames; i++) { now += 1f / 30f; runner.Tick(now, pressed, at); }
+    }
+
+    static Vector2 ChipCentre(FirstTimeHintsRunner runner)
+    {
+        Canvas.ForceUpdateCanvases();
+        return RectTransformUtility.WorldToScreenPoint(null, runner.Box.TransformPoint(runner.Box.rect.center));
+    }
+
+    // ---- the table ------------------------------------------------------------------------------------------------
+
+    static void Table()
+    {
+        var want = new[]
+        {
+            HintId.Blink, HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.OutOfPauses, HintId.FirstHit, HintId.Shield,
+            HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.Codex,
+        };
+        bool order = FirstTimeHints.Count == want.Length;
+        for (int i = 0; order && i < want.Length; i++) order = FirstTimeHints.Table[i].id == want[i];
+        Check("the table is the mock's eleven hints, in the order a first run meets them", order && FirstTimeHints.Count == 11);
+
+        var keys = new HashSet<string>();
+        bool unique = true, lines = true, marks = true, triggers = true;
+        int longest = 0;
+        foreach (var h in FirstTimeHints.Table)
+        {
+            unique &= !string.IsNullOrEmpty(h.key) && keys.Add(FirstTimeHints.KeyOf(h.id)) && FirstTimeHints.KeyOf(h.id) == FirstTimeHints.KeyPrefix + h.key;
+            string plain = FirstTimeHints.Plain(h.line);
+            lines &= plain.Length >= 12 && plain.Length <= 48 && !plain.Contains("\n");
+            longest = Mathf.Max(longest, plain.Length);
+            int stars = h.line.Length - plain.Length;
+            marks &= stars >= 2 && stars % 2 == 0;
+            triggers &= !string.IsNullOrEmpty(h.trigger);
+        }
+        Check("one save bit each: eleven different PlayerPrefs keys under hint_seen_", unique && keys.Count == 11 && FirstTimeHints.AllKeys().Length == 11);
+        Check("every line is one short line (longest " + longest + " characters, at most 48) with something emphasised, and a stated trigger", lines && marks && triggers);
+
+        Check("a self-pause only where the mock has one: the first enemy (2.2 s), a mine's aim line (1.3 s), the first elite (1.4 s)",
+              FirstTimeHints.Def(HintId.Blink).selfPause == 2.2f && FirstTimeHints.Def(HintId.MineLaser).selfPause == 1.3f &&
+              FirstTimeHints.Def(HintId.Elite).selfPause == 1.4f && SelfPauseCount() == 3);
+        Check("a ring marks the enemy and the elite while it holds", FirstTimeHints.Def(HintId.Blink).ring && FirstTimeHints.Def(HintId.Elite).ring && !FirstTimeHints.Def(HintId.MineLaser).ring);
+        Check("the cap is 6 self-pauses a run, a chip lasts 3 s",
+              FirstTimeHints.SelfPauseCap == 6 && FirstTimeHints.ChipSeconds == 3f && FirstTimeHints.MaySelfPause(5, 1f) && !FirstTimeHints.MaySelfPause(6, 1f) &&
+              !FirstTimeHints.MaySelfPause(0, 0f));
+
+        // the lines say what the game does
+        var probe = new GameObject("~probe").AddComponent<movePlayer>();
+        Check("\"5 pauses a run\" is the run's allotment", FirstTimeHints.Def(HintId.PauseLimit).line.Contains("*" + score.RealRunPauses + " pauses*"));
+        Check("\"blinks every 1 s\" is the no-pause blink cooldown", FirstTimeHints.Def(HintId.OutOfPauses).line.Contains("every " + probe.teleportCooldown.ToString("0") + " s"));
+        Check("\"a heart and 5 speed\" is the hit slowdown", FirstTimeHints.Def(HintId.FirstHit).line.Contains("*" + HitSlowdown.HitLossHud + " speed*"));
+        Check("\"a blink hits for 2 hearts\" is what a pause jump costs an elite", FirstTimeHints.Def(HintId.Elite).line.Contains("for " + EliteShip.TeleportHearts + " hearts"));
+        Check("no hint names pink: only Space may, and a hint can fire in any world", NoPink());
+        Object.DestroyImmediate(probe.gameObject);
+
+        Check("emphasis: plain text drops the marks, rich text colours what was between them",
+              FirstTimeHints.Plain("*Aim line* = laser") == "Aim line = laser" &&
+              FirstTimeHints.Rich("*Aim line* = laser", Color.red) == "<color=#FF0000>Aim line</color> = laser" &&
+              FirstTimeHints.Rich("a *b", Color.red) == "a <color=#FF0000>b</color>" && FirstTimeHints.Rich(null, Color.red) == "");
+    }
+
+    static int SelfPauseCount()
+    {
+        int n = 0;
+        foreach (var h in FirstTimeHints.Table) if (h.selfPause > 0f) n++;
+        return n;
+    }
+
+    static bool NoPink()
+    {
+        foreach (var h in FirstTimeHints.Table) if (h.line.ToLowerInvariant().Contains("pink")) return false;
+        return true;
+    }
+
+    // ---- the save bits -----------------------------------------------------------------------------------------------
+
+    static void Store()
+    {
+        ClearBits();
+        Check("a fresh install has seen nothing", !FirstTimeHints.AllSeen && !FirstTimeHints.Seen(HintId.Blink) && !FirstTimeHints.Seen(HintId.Codex));
+        FirstTimeHints.MarkSeen(HintId.Elite);
+        Check("a hint seen is saved under its own key, and only it",
+              FirstTimeHints.Seen(HintId.Elite) && PlayerPrefs.GetInt("hint_seen_elite", 0) == 1 && !FirstTimeHints.Seen(HintId.Blink) && !FirstTimeHints.AllSeen);
+        foreach (var h in FirstTimeHints.Table) FirstTimeHints.MarkSeen(h.id);
+        Check("all eleven seen: nothing left to teach (a run builds no runner)", FirstTimeHints.AllSeen);
+        FirstTimeHints.ResetAll();
+        bool gone = true;
+        foreach (string k in FirstTimeHints.AllKeys()) gone &= !PlayerPrefs.HasKey(k);
+        Check("ResetAll removes every bit", gone && !FirstTimeHints.AllSeen);
+    }
+
+    static void OptionsReplay()
+    {
+        foreach (var h in FirstTimeHints.Table) FirstTimeHints.MarkSeen(h.id);
+        PlayerPrefs.SetString(ColdOpen.DoneKey, "true");
+        IntroLaunch.Reset();
+        var loads = new List<string>();
+        ColdOpen.LoadHome = loads.Add;
+        Check("before: the tutorial is done, nothing is due", ColdOpen.Done && !ColdOpen.Due && FirstTimeHints.AllSeen);
+        leaderboard.ReplayTutorial();
+        Check("Options > Tutorial: every hint fires again, and the home screen is asked to play the cold open",
+              !FirstTimeHints.AllSeen && !FirstTimeHints.Seen(HintId.StarDust) && loads.Count == 1 && loads[0] == IntroLaunch.HomeScene &&
+              IntroLaunch.Replay && IntroLaunch.Holding && ColdOpen.Due);
+        Check("... without touching progress: the tutorial flag stays set", ColdOpen.Done && PlayerPrefs.GetString(ColdOpen.DoneKey) == "true");
+        Check("that home load plays the intro once (on its lit sign), and any later one does not",
+              IntroLaunch.SceneLoaded(IntroLaunch.HomeScene) && !IntroLaunch.SceneLoaded(IntroLaunch.HomeScene) && !IntroLaunch.Replay && !ColdOpen.Due);
+        IntroLaunch.Reset();
+        ClearBits();
+    }
+
+    // ---- the chip ------------------------------------------------------------------------------------------------
+
+    static void ChipLife()
+    {
+        var runner = NewRunner();
+        Check("built hidden: no chip, nothing held, the run is asked nothing", !runner.Showing && !runner.HoldsWorld && !runner.FreePress && !runner.PressOnChip &&
+              !FirstTimeHints.HoldsWorld && !FirstTimeHints.FreePress && !FirstTimeHints.PressOnChip && FirstTimeHints.Runner == runner);
+        Check("the first star dust: the chip shows its line, with the dust's own sprite, a tick, and the bit is saved",
+              runner.Fire(HintId.StarDust, Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * .5f)) && runner.Showing &&
+              runner.Shown == HintId.StarDust && runner.ShownLine.Contains("Star dust") && runner.ShownLine.Contains("<color=#") &&
+              FirstTimeHints.Seen(HintId.StarDust) && IntroAudio.Ticks == 1 && runner.Ui.gameObject.activeSelf);
+        Check("it is the CodexToast strip: same width and height, same plate, no raycast target, no raycaster",
+              Mathf.Approximately(runner.Box.sizeDelta.y, CodexToast.Height) && runner.Box.sizeDelta.x <= CodexToast.Width + .01f &&
+              runner.Ui.GetComponent<GraphicRaycaster>() == null && NoRaycastTargets(runner) &&
+              runner.Box.Find("Background").GetComponent<Image>().sprite == CodexUi.CodexSprite("cx_toast"));
+        Check("its type never goes under the canvas's text floor", runner.Line.resizeTextMinSize >= Mathf.CeilToInt(CodexUi.TextUnits) && runner.Line.fontSize >= runner.Line.resizeTextMinSize &&
+              runner.CloseMark.fontSize >= Mathf.CeilToInt(CodexUi.TextUnits));
+        Check("star dust is no danger: no self-pause, the world is not held", !runner.SelfPausing && !runner.HoldsWorld && runner.SelfPausesUsed == 0);
+        Check("it never fires twice", !runner.Fire(HintId.StarDust) && IntroAudio.Ticks == 1);
+        Step(runner, 2.5f, true, Low);
+        Check("still up at 2.5 s", runner.Showing);
+        Step(runner, 1f, true, Low);
+        Check("gone by itself after ~3 s", !runner.Showing && !runner.Ui.gameObject.activeSelf);
+        Check("... and never again, in this run or the next (the bit is saved)", !runner.Fire(HintId.StarDust) && !NewRunnerKeepingBits().Fire(HintId.StarDust));
+    }
+
+    static FirstTimeHintsRunner NewRunnerKeepingBits()
+    {
+        var bits = new Dictionary<string, int>();
+        foreach (string k in FirstTimeHints.AllKeys()) bits[k] = PlayerPrefs.GetInt(k, 0);
+        if (FirstTimeHints.Runner != null) Object.DestroyImmediate(FirstTimeHints.Runner.gameObject);
+        var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
+        foreach (var kv in bits) if (kv.Value != 0) PlayerPrefs.SetInt(kv.Key, kv.Value);
+        runner.SendMessage("Awake");
+        runner.Now = () => now;
+        runner.WorldRunning = () => worldRunning;
+        runner.Scripted = () => scripted;
+        return runner;
+    }
+
+    static bool NoRaycastTargets(FirstTimeHintsRunner runner)
+    {
+        foreach (var g in runner.Ui.GetComponentsInChildren<Graphic>(true)) if (g.raycastTarget) return false;
+        foreach (var s in runner.Ui.GetComponentsInChildren<Selectable>(true)) if (s != null) return false;
+        return true;
+    }
+
+    static void Queue()
+    {
+        var runner = NewRunner();
+        runner.Fire(HintId.StarDust);
+        Check("a second first while a chip is up waits its turn (not yet seen)", runner.Fire(HintId.Shield) && runner.Shown == HintId.StarDust && runner.Queued == 1 && !FirstTimeHints.Seen(HintId.Shield));
+        Check("the same one is not queued twice", !runner.Fire(HintId.Shield) && runner.Queued == 1);
+        runner.Fire(HintId.ShotAtom);
+        runner.Fire(HintId.FirstHit);
+        Check("a flood of firsts: three wait, the rest are dropped and stay unseen (they fire another time)",
+              runner.Queued == FirstTimeHintsRunner.QueueMax && !runner.Fire(HintId.PauseLimit) && !FirstTimeHints.Seen(HintId.PauseLimit) && runner.Queued == 3);
+        Step(runner, 3.6f, true, Low);
+        Check("when the first chip goes, the next one shows and is marked seen", runner.Showing && runner.Shown == HintId.Shield && FirstTimeHints.Seen(HintId.Shield) && runner.Queued == 2);
+        Step(runner, 3.6f, true, Low);
+        Step(runner, 3.6f, true, Low);
+        Check("... and so on, in order", runner.Shown == HintId.FirstHit && runner.Queued == 0 && FirstTimeHints.Seen(HintId.ShotAtom));
+        Check("the dropped one fires the next time its moment comes", runner.Fire(HintId.PauseLimit));
+
+        var delayed = NewRunner();
+        Check("BOSS INCOMING's chip waits 0.9 s for the banner to land", delayed.Fire(HintId.BossWarning, null, null, FirstTimeHintsRunner.BossDelay) && !delayed.Showing && !FirstTimeHints.Seen(HintId.BossWarning));
+        Step(delayed, .5f, true, Low);
+        Check("... not up at 0.5 s", !delayed.Showing);
+        Step(delayed, .6f, true, Low);
+        Check("... up after 0.9 s", delayed.Showing && delayed.Shown == HintId.BossWarning && FirstTimeHints.Seen(HintId.BossWarning));
+    }
+
+    static void Urgent()
+    {
+        var runner = NewRunner();
+        runner.Fire(HintId.StarDust);
+        Step(runner, .5f, true, Low);
+        var target = new GameObject("~elite").transform;
+        target.position = new Vector3(1f, 2f, 0f);
+        Check("something to read before reacting takes the chip at once", runner.Fire(HintId.Elite, null, target) && runner.Shown == HintId.Elite && runner.ShownLine.Contains("Elite"));
+        Check("... and the chip it cut off after half a second is kept to show again", runner.Queued == 1);
+        Check("... and the world holds for the elite's 1.4 s", runner.SelfPausing && runner.HoldsWorld);
+        Step(runner, .1f, true, Low);
+        Check("the ring sits on the elite", runner.Ring.enabled && Vector2.Distance(runner.Ring.transform.position, target.position) < 1e-4f);
+        Step(runner, 5f, true, Low);
+        Check("afterwards the star dust line comes back, once", runner.Showing && runner.Shown == HintId.StarDust && runner.Queued == 0 && !runner.Ring.enabled);
+        Step(runner, 4f, true, Low);
+        Check("... and then nothing is left", !runner.Showing && runner.Queued == 0);
+        Object.DestroyImmediate(target.gameObject);
+    }
+
+    // ---- the self-pause -------------------------------------------------------------------------------------------
+
+    static void SelfPause()
+    {
+        var runner = NewRunner();
+        runner.Tick(now, true, Low);
+        Check("a rail mine takes aim with the finger down: the world holds by itself, the press is free, the catch sound plays",
+              runner.Fire(HintId.MineLaser) && runner.SelfPausing && runner.HoldsWorld && runner.FreePress && FirstTimeHints.HoldsWorld && FirstTimeHints.FreePress &&
+              runner.SelfPausesUsed == 1 && ColdOpenAudio.Plays(ColdOpenAudio.Sound.Catch) == 1 && !runner.PressOnChip);
+        Step(runner, 1.2f, true, Low);
+        Check("still held at 1.2 s (finger down the whole time: the ship may still be moved, nothing is spent)", runner.HoldsWorld && runner.FreePress);
+        Step(runner, .2f, true, Low);
+        Check("released by itself after 1.3 s; the chip stays to be read", !runner.HoldsWorld && !runner.SelfPausing && !runner.FreePress && runner.Showing);
+
+        var paused = NewRunner();
+        worldRunning = false;
+        Check("the pilot is already paused (finger up): the chip shows, nothing is held and no free freeze is used",
+              paused.Fire(HintId.MineLaser) && paused.Showing && !paused.HoldsWorld && !paused.FreePress && paused.SelfPausesUsed == 0 &&
+              ColdOpenAudio.Plays(ColdOpenAudio.Sound.Catch) == 0);
+
+        var cinematic = NewRunner();
+        scripted = true;
+        Check("never over a scripted moment (a boss's entrance, a planetfall): chip only",
+              cinematic.Fire(HintId.Elite) && cinematic.Showing && !cinematic.HoldsWorld && cinematic.SelfPausesUsed == 0);
+        scripted = false;
+    }
+
+    static void BlinkEndsIt()
+    {
+        var runner = NewRunner();
+        var enemy = new GameObject("~enemy").transform;
+        runner.Tick(now, true, Low);
+        runner.Fire(HintId.Blink, null, enemy);
+        Step(runner, .4f, true, Low);
+        Check("the first enemy closes in: the world holds (up to 2.2 s), the pause bars are the chip's icon, the ring is on the enemy",
+              runner.HoldsWorld && runner.Ring.enabled && runner.Box.Find("BarA").GetComponent<Image>().enabled && !runner.Box.Find("Icon").GetComponent<Image>().enabled);
+        Step(runner, .2f, false, Low);
+        Check("the finger lifts: still held, still free", runner.HoldsWorld && runner.FreePress);
+        runner.Tick(now += 1f / 30f, true, new Vector2(5f, 5f));
+        Check("a press somewhere else is the blink: the free freeze ends at once, and that press stays free until it lifts",
+              !runner.SelfPausing && !runner.HoldsWorld && runner.FreePress && !runner.Ring.enabled);
+        Step(runner, .5f, true, new Vector2(5f, 5f));
+        Check("... for as long as it is held", runner.FreePress && !runner.HoldsWorld);
+        Step(runner, .1f, false, Low);
+        Check("... and the next press is an ordinary one", !runner.FreePress);
+        Object.DestroyImmediate(enemy.gameObject);
+    }
+
+    static void Cap()
+    {
+        var runner = NewRunner();
+        runner.Tick(now, true, Low);
+        int held = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            // the same lesson again and again (as if the bit were cleared mid-run): the cap is per run, not per hint
+            runner.SeenForTests(HintId.MineLaser, false);
+            PlayerPrefs.DeleteKey(FirstTimeHints.KeyOf(HintId.MineLaser));
+            runner.Fire(HintId.MineLaser);
+            if (runner.HoldsWorld) held++;
+            Step(runner, 5f, true, Low);
+        }
+        Check("at most " + FirstTimeHints.SelfPauseCap + " free freezes in one run (" + held + " of 8 held)", held == FirstTimeHints.SelfPauseCap && runner.SelfPausesUsed == FirstTimeHints.SelfPauseCap);
+    }
+
+    // ---- the tap that dismisses a chip ------------------------------------------------------------------------------
+
+    static void ChipTap()
+    {
+        var runner = NewRunner();
+        runner.Tick(now, false, Low);
+        runner.Fire(HintId.Shield);
+        Step(runner, .5f, false, Low);
+        Vector2 chip = ChipCentre(runner);
+        Check("the chip knows its own rect (with a finger's reach around it)", runner.ChipContains(chip) && !runner.ChipContains(chip + new Vector2(0f, -2000f)) &&
+              runner.ChipContains(chip + new Vector2(0f, (CodexToast.Height * .5f + FirstTimeHintsRunner.TapReach * .5f) * runner.Ui.scaleFactor)));
+        Check("its tap area is at least the canvas's tap floor tall", CodexToast.Height + 2f * FirstTimeHintsRunner.TapReach >= CodexUi.TapUnits);
+
+        // whatever the script order: the run's own scripts may ask before the runner has seen the press this frame
+        TouchInput.PressedOverride = () => true;
+        TouchInput.PositionOverride = () => chip;
+        Check("a press landing on the chip, asked before the runner's own update: already on the chip, world held, press free",
+              runner.PressOnChip && runner.HoldsWorld && runner.FreePress && FirstTimeHints.PressOnChip);
+        runner.Tick(now += 1f / 30f, true, chip);
+        Check("the tap puts the chip out", !runner.Showing);
+        Check("... and is nothing else while the finger is down: the world is held, the press is free, the ship is not steered",
+              runner.PressOnChip && runner.HoldsWorld && runner.FreePress);
+        Step(runner, .3f, true, chip);
+        Check("... however long it is held", runner.PressOnChip && runner.HoldsWorld);
+        TouchInput.PressedOverride = () => false;
+        runner.Tick(now += 1f / 30f, false, chip);
+        Check("the finger lifts: nothing is held any more", !runner.PressOnChip && !runner.HoldsWorld && !runner.FreePress);
+
+        // a press anywhere else while a chip is up is an ordinary press
+        runner.Fire(HintId.StarDust);
+        Step(runner, .3f, false, Low);
+        Vector2 away = ChipCentre(runner) + new Vector2(0f, -2000f);
+        TouchInput.PressedOverride = () => true;
+        TouchInput.PositionOverride = () => away;
+        Check("a press off the chip is an ordinary press (nothing held, nothing free), and the chip stays",
+              !runner.PressOnChip && !runner.HoldsWorld && !runner.FreePress);
+        runner.Tick(now += 1f / 30f, true, away);
+        Check("... the chip stays up", runner.Showing && !runner.PressOnChip);
+        TouchInput.PressedOverride = null;
+        TouchInput.PositionOverride = null;
+    }
+
+    static void Side()
+    {
+        var runner = NewRunner();
+        float h = ScreenInfo.Height;
+        runner.Tick(now, true, new Vector2(100f, h * .2f));
+        runner.Fire(HintId.StarDust);
+        Step(runner, .4f, true, new Vector2(100f, h * .2f));
+        Canvas.ForceUpdateCanvases();
+        Check("finger low: the chip is in the top band", !runner.AtBottom && runner.Box.anchorMin.y == 1f);
+        Step(runner, .2f, true, new Vector2(100f, h * .7f));
+        Check("finger high (above 46 % of the screen): the chip moves to the bottom strip, never under the finger", runner.AtBottom && runner.Box.anchorMin.y == 0f);
+        Rect strip = CodexToast.StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, Mathf.Max(runner.Ui.scaleFactor, .0001f), AdManager.BannerReserveUnits(Mathf.Max(runner.Ui.scaleFactor, .0001f)));
+        Check("... exactly CodexToast's strip", Mathf.Abs(runner.Box.anchoredPosition.y - strip.yMin) < .5f && Mathf.Abs(runner.Box.sizeDelta.x - strip.width) < .5f);
+        Step(runner, .2f, false, new Vector2(100f, h * .7f));
+        Check("the finger lifts: it stays where it was (no jumping about while paused)", runner.AtBottom);
+        Step(runner, .2f, true, new Vector2(100f, h * .3f));
+        Check("finger low again: back to the top band", !runner.AtBottom && runner.Box.anchorMin.y == 1f);
+    }
+
+    static void RunOver()
+    {
+        var runner = NewRunner();
+        runner.Tick(now, true, Low);
+        runner.Fire(HintId.Elite);
+        runner.Fire(HintId.StarDust);
+        Check("mid-lesson", runner.HoldsWorld && runner.Showing && runner.Queued == 1);
+        runner.Clear();
+        Check("the run ends (death, the kill cam): nothing holds the world, no chip, nothing waits",
+              !runner.HoldsWorld && !runner.FreePress && !runner.Showing && runner.Queued == 0 && !runner.Ring.enabled);
+        Object.DestroyImmediate(runner.gameObject);
+        Check("with no runner (every hint seen, or outside a run) the run is asked nothing",
+              !FirstTimeHints.HoldsWorld && !FirstTimeHints.FreePress && !FirstTimeHints.PressOnChip);
+        ClearBits();
+    }
+
+    // ---- the run's hooks ---------------------------------------------------------------------------------------------
+
+    static void Hooks()
+    {
+        string clock = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Gameplay/moveBackGround.cs"));
+        string pauses = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Core/score.cs"));
+        string ship = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Ship/movePlayer.cs"));
+        string slam = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/PauseSlam.cs"));
+        Check("the world's clock asks before anything else whether a hint holds it",
+              clock.Contains("FirstTimeHints.HoldsWorld") && clock.IndexOf("FirstTimeHints.HoldsWorld") < clock.IndexOf("TouchInput.IsPressed && !buttonClicks.playerDied"));
+        Check("a press during a self-pause, or on a chip, never spends a pause (score, movePlayer's blink, the pause slam)",
+              pauses.Contains("FirstTimeHints.FreePress && TouchInput.IsPressed") && ship.Contains("!FirstTimeHints.FreePress") && slam.Contains("FirstTimeHints.FreePress"));
+        Check("a press on a chip never steers or blinks the ship", ship.Contains("if (FirstTimeHints.PressOnChip) return;"));
+        Check("the runner updates before the run's own scripts", typeof(FirstTimeHintsRunner).GetCustomAttributes(typeof(DefaultExecutionOrder), false).Length == 1);
+        Check("it only rides along in a real run's scene", FirstTimeHintsRunner.RunScene == "gameS1");
+    }
+}

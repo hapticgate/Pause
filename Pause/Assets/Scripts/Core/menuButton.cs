@@ -39,7 +39,7 @@ public class menuButton : MonoBehaviour {
         }
         else
         {
-            MenuNav.Load("tutorialS5");
+            ColdOpen.Launch();   // never passed: the cold open first (it ends in the first real run)
         }
     }
     // BACK (UnityEvent-wired): one level up via BackNavigator -- in the dock

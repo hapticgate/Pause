@@ -223,6 +223,9 @@ SpeedRampTest 1.9
 SpinWindTest 0.1
 IntroSimTest 0.5
 HomeIntroTest 20
+ColdOpenSimTest 0.5
+ColdOpenTest 14
+FirstTimeHintsTest 2
 StarDustPersistenceTest 0.1
 StartGlideTest 0.1
 StormBackdropTest 5.7
@@ -243,12 +246,6 @@ TitleScreenCombatTest 53.8
 TitleScreenEliteTest 60.0
 TitleScreenTrafficTest 70.8
 TransitionChargeTest 6.3
-TutorialAtomFlowTest 0.4
-TutorialCurrencyTest 0.6
-TutorialParityTest 1.2
-TutorialPolishTest 6.5
-TutorialRebuildTest 8.9
-TutorialRobotTest 3.6
 UiScaleTest 0.0
 UnusedAssetGuardTest 2.0
 UpgradeHeartsSizeTest 0.8

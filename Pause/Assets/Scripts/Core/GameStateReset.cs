@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 // Anything that depends on those is now guaranteed a clean slate.
 public static class GameStateReset
 {
-    static readonly string[] GameplayScenes = { "gameS1", "tutorialS5" };
+    static readonly string[] GameplayScenes = { "gameS1" };
 
     [RuntimeInitializeOnLoadMethod]
     static void Init()
@@ -32,7 +32,6 @@ public static class GameStateReset
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode == LoadSceneMode.Single) { WorldArtPreload.SceneLoaded(scene.name, true); AssetSweep.Drop(); }   // the load freed the unused assets itself
-        if (scene.name != score.TutorialScene) ShipId.TutorialFlight = false;
         if (System.Array.IndexOf(GameplayScenes, scene.name) >= 0) return;
         Clear();
     }
@@ -43,10 +42,8 @@ public static class GameStateReset
         Time.timeScale = 1f;
         buttonClicks.playerDied = false;
         startMenu.playerDied = false;
-        // Set again by startMenu.PrepareTutorialRun on the way into the
-        // tutorial; must not leak out of one (e.g. via Back) into a real run.
+        // The practice-run flag must not leak into a real run.
         startMenu.youAreInTutorial = false;
-        ShipId.TutorialFlight = false;
 
         // collisionDetection.lifeCounter/atomCheck/invTimer/cloakTimer are statics too,
         // and the shop's own ship1-ship3 (authored directly in shopS6 with

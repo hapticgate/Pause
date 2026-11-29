@@ -190,6 +190,7 @@ public class Season2Popup : MonoBehaviour
         if (finished) return;
         if (waiting)
         {
+            if (HomeIntro.HoldsMessages) return;   // not over the cold start's intro or the cold open
             if (CloudSettled() || Time.unscaledTime - waitStartedAt >= MaxWaitSeconds)
             {
                 // A cloud restore that settled may have added to the refund.

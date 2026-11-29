@@ -438,17 +438,11 @@ public static class LeaderboardTest
         Check("tutorial: run not submitted", service.SubmitRun(run) == 0);
         startMenu.youAreInTutorial = false;
 
-        Check("the tutorial scene and its replay are tutorial runs",
-              score.IsTutorialRun(score.TutorialScene, false) && score.IsTutorialRun("gameS1", true));
+        Check("a flagged practice run is a tutorial run", score.IsTutorialRun("gameS1", true));
         Check("a game run is not a tutorial run", !score.IsTutorialRun("gameS1", false));
 
-        // A skipped tutorial (it sets HasDoneTut) and one never flagged at all
-        // (a lost flag, a cloud-restored or mid-way install) both still rank.
-        PlayerPrefs.DeleteKey("HasDoneTut");
-        TutorialSkip.FinishBySkipping();
-        Check("skipped tutorial: not blocked", !LeaderboardService.SubmissionBlocked());
-        Check("skipped tutorial: run submitted", service.SubmitRun(run) == LeaderboardBoards.Enabled().Count);
-        PlayerPrefs.DeleteKey(LeaderboardService.PendingKey);
+        // A run whose tutorial flag is missing (a lost flag, a cloud-restored
+        // or mid-way install) still ranks.
         PlayerPrefs.DeleteKey("HasDoneTut");
         Check("tutorial flag missing in a real run: not blocked", !LeaderboardService.SubmissionBlocked());
         PlayerPrefs.SetString("HasDoneTut", "false");

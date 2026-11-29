@@ -12,7 +12,7 @@ using UnityEngine;
 //   ENTRY_KIND=frost      Frost: its planetfall as the run's entry
 //   ENTRY_KIND=verdant | ember | tide   likewise
 //   ENTRY_KIND=tutorial   the first run after the tutorial (the prefs the
-//                         tutorial leaves, TutorialSkip.FinishBySkipping): the
+//                         cold open leaves, ColdOpen): the
 //                         same portal arrival into Space
 //
 //   ENTRY_PREVIEW_DIR=<dir> Unity -batchmode -quit -projectPath Pause
@@ -77,8 +77,7 @@ public static class EntryAnimPreview
         Time.timeScale = 1f;
         PlayerPrefs.DeleteAll();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        if (kind == "tutorial") TutorialSkip.FinishBySkipping();
-        else PlayerPrefs.SetString("HasDoneTut", "true");
+        PlayerPrefs.SetString("HasDoneTut", "true");
         PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, world);
         PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, world);
         Random.InitState(7);

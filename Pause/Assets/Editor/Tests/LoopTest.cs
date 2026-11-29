@@ -848,9 +848,6 @@ public static class LoopTest
         RunScore.OnBoss(true, 0f, false, Vector3.zero);
         Check("tutorial: no score at any speed or loop", RunScore.Total == 0 && RunScore.Parts.loops == 0);
         Check("tutorial: the HUD's speed tier reads x1", RunScore.SpeedMultiplier == 1f);
-        Check("the tutorial scene has no world manager (so no portal and no loop)",
-              !File.ReadAllText("Assets/Scenes/" + score.TutorialScene + ".unity").Contains("WorldManager") &&
-              File.ReadAllText("Assets/Scripts/Worlds/WorldManager.cs").Contains("if (scene.name != \"gameS1\") return;"));
         moveBackGround.speed = 0f;
 
         // Developer: the run loops and scores, but nothing is saved.

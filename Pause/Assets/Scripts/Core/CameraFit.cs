@@ -200,7 +200,7 @@ public static class CameraFitBootstrap
         var cam = Camera.main;
         if (cam == null) return;
         var fit = cam.GetComponent<CameraFit>() ?? cam.gameObject.AddComponent<CameraFit>();
-        if (cam.gameObject.scene.name == "gameS1" || cam.gameObject.scene.name == "tutorialS5")
+        if (cam.gameObject.scene.name == "gameS1")
             fit.minHalfWidth = CameraFit.GameplayHalfWidth;
     }
 }

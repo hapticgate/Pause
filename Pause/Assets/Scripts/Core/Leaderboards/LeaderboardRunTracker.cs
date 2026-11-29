@@ -79,7 +79,6 @@ public class LeaderboardRunTracker : MonoBehaviour
     // saved selection is the premium ship, the only case where Equipped() can answer it.
     static bool EquippedIsPremium()
     {
-        if (ShipId.TutorialFlight) return PremiumShips.IsPremium(ShipId.TutorialShip);
         if (!PremiumShips.IsPremium(ShipId.SavedSelection)) return false;
         return PremiumShips.IsPremium(ShipId.Equipped());
     }

@@ -53,7 +53,7 @@ public static class HomePauseTest
         // and then deleted, so this guards against it quietly coming back.
         Check("PauseOverlay script is gone",
               typeof(startMenu).Assembly.GetType("PauseOverlay") == null);
-        foreach (string scene in new[] { "gameS1", "tutorialS5" })
+        foreach (string scene in new[] { "gameS1" })
         {
             EditorSceneManager.OpenScene("Assets/Scenes/" + scene + ".unity");
             bool found = false;

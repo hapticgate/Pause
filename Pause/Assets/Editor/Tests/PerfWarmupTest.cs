@@ -219,7 +219,7 @@ public static class PerfWarmupTest
     static void Attachers()
     {
         // Out of play no OnEnable / Update runs on its own: the announcement is made by hand and each attacher is
-        // stepped once (as TutorialPolishTest steps the hearts' attacher); in play the Spawned event does the same.
+        // stepped once; in play the Spawned event does the same.
         ShipSpawn.Reset();
         int announced = 0; GameObject last = null;
         System.Action<GameObject> listener = go => { announced++; last = go; };
@@ -250,26 +250,12 @@ public static class PerfWarmupTest
             Check("an attacher made after the ship attaches from Live, nothing twice",
                   late == null && lateHearts == null && ship.GetComponents<ShipLivesIndicator>().Length == hearts0 && ship.GetComponents<ShipPowerController>().Length == powers0);
 
-            // the tutorial ship gets hearts and a thruster but no powers (the game ship goes first: out of play
-            // an attacher's fallback scan would find it)
-            ShipSpawn.Reset();
-            Object.DestroyImmediate(ship);
-            var tut = new GameObject("~tutShip"); made.Add(tut);
-            tut.AddComponent<movePlayerInTut>();
-            var tutHearts = Attacher<ShipLivesIndicatorAttach>("~tutHearts");
-            var tutPowers = Attacher<ShipPowerAttach>("~tutPowers");
-            ShipSpawn.Announce(tut);
-            tutHearts.SendMessage("Update"); tutPowers.SendMessage("Update");
-            Check("the tutorial ship gets its hearts", tut.GetComponent<ShipLivesIndicator>() != null && tutHearts == null);
-            Check("... but no powers (gameS1's ship only), and that attacher keeps waiting", tut.GetComponent<ShipPowerController>() == null && tutPowers != null);
-            ShipSpawn.Forget(tut);
+            ShipSpawn.Forget(ship);
             Check("a destroyed ship is forgotten", ShipSpawn.Live == null);
 
             // the ship announces itself from its Start and forgets itself when destroyed
             string mp = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Ship/movePlayer.cs"));
-            string mt = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Gameplay/movePlayerInTut.cs"));
             Check("movePlayer announces in Start and forgets in OnDestroy", mp.Contains("ShipSpawn.Announce(gameObject)") && mp.Contains("ShipSpawn.Forget(gameObject)"));
-            Check("movePlayerInTut announces in Start and forgets in OnDestroy", mt.Contains("ShipSpawn.Announce(gameObject)") && mt.Contains("ShipSpawn.Forget(gameObject)"));
             foreach (var f in new[] { "Assets/Scripts/Ship/ShipLivesIndicator.cs", "Assets/Scripts/Ship/ShipThruster.cs", "Assets/Scripts/Gameplay/Weapons/ShipPowerController.cs" })
             {
                 string s = TestHarness.StripComments(System.IO.File.ReadAllText(f));

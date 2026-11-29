@@ -267,7 +267,7 @@ public static class SoundMuteTest
             Object.DestroyImmediate(ctl.gameObject);
             Object.DestroyImmediate(src.gameObject);
         }
-        foreach (var scene in new[] { "gameS1", "tutorialS5" })
+        foreach (var scene in new[] { "gameS1" })
             Check(scene + ": no BoostingMusic source in the scene",
                   !System.IO.File.ReadAllText("Assets/Scenes/" + scene + ".unity").Contains("m_Name: BoostingMusic"));
 

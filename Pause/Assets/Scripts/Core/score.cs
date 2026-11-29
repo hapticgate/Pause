@@ -10,12 +10,13 @@ public class score : MonoBehaviour {
     // crawling and a boost pays for the ground it covers.
 
     public static float totalCurrency;
+    // What a practice run (one that pays no real dust) picked up: counted, never saved. The suites read it.
     public static float tutorialCurrency;
     // Snapshot used by the death card to show what this run earned before it
     // was added to the player's lifetime total.
     public static float runStartCurrency;
     // The in-run HUD has no star dust read-out: a run's dust is shown when it
-    // ends (DeathPanelView, TutorialCompletePanel). It is still earned and
+    // ends (DeathPanelView). It is still earned and
     // banked here exactly as before (StarDustLedger).
     public Text speedValue;
 
@@ -31,18 +32,11 @@ public class score : MonoBehaviour {
     // True once the run's first touch has landed (PauseSlam: no slam before it).
     public static bool RunHasStarted;
     private const int PAUSECOUNTER = 5;
-    // The tutorial starts with a few pauses (Hints tops them up per step) so
-    // letting go always freezes it, as in a run.
-    public const int TUTPAUSECOUNTER = 3;
-    // A real run's allotment, for screens that explain it (tutorial end card).
+    // A real run's allotment, for screens that explain it.
     public const int RealRunPauses = PAUSECOUNTER;
 
-    public const string TutorialScene = "tutorialS5";
-
     // Whether this run's dust is real (credited to the saved total). Decided
-    // once when the run's scene loads so nothing mid-run can flip it --
-    // Hints marks the tutorial done before it ends, and used to start
-    // paying real dust from that moment.
+    // once when the run's scene loads so nothing mid-run can flip it.
     public static bool paysRealDust;
     // This run's StarDustLedger token, and whether death already committed it.
     private int ledgerRun;
@@ -71,7 +65,6 @@ public class score : MonoBehaviour {
         // Practice runs score nothing; developer runs score but never save a
         // best (or reach a leaderboard).
         scoreRun = RunScore.BeginRun(paysRealDust, !DeveloperUnlocks.Enabled);
-        RunScore.PracticePopups = gameObject.scene.name == TutorialScene;
         // adaptive spawn density: real runs only (not the tutorial, not the premium Paragon ship)
         AdaptiveDifficulty.BeginRun(paysRealDust, PremiumShips.IsPremium(ShipId.Equipped()));
         committedOnDeath = false;
@@ -86,22 +79,12 @@ public class score : MonoBehaviour {
         if (paysRealDust) AdManager.OnRunStart();   // ads: no load requests mid-run; run length for AdPolicy
 
 
-        if (paysRealDust)
-        {
-            pauseCounter = PAUSECOUNTER;
-            pauseCounterText.text = "PAUSES  " + pauseCounter.ToString();
-            speedValue.text = "Current Speed : 0";
-            totalCurrency = currencyHolder;
-            runStartCurrency = totalCurrency;
-        }
-        else
-        {
-            pauseCounter = TUTPAUSECOUNTER;
-            pauseCounterText.text = "PAUSES  " + pauseCounter.ToString();
-            speedValue.text = "Current Speed : 0";
-            totalCurrency = 0f;
-            runStartCurrency = 0f;
-        }
+        // (a run that pays no real dust -- a practice run -- gets the same pauses and starts from 0 dust)
+        pauseCounter = PAUSECOUNTER;
+        pauseCounterText.text = "PAUSES  " + pauseCounter.ToString();
+        speedValue.text = "Current Speed : 0";
+        totalCurrency = paysRealDust ? currencyHolder : 0f;
+        runStartCurrency = totalCurrency;
     }
 	
 	// Update is called once per frame
@@ -127,6 +110,8 @@ public class score : MonoBehaviour {
         if (Liftoff.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and so is a run's entry (WorldEntry: the portal arrival).
         if (PortalArrival.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
+        // ... and a first-time hint's self-pause, or a tap on its chip (FirstTimeHints).
+        if (FirstTimeHints.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
 
         if (TouchInput.IsPressed && !buttonClicks.playerDied)
         {
@@ -265,20 +250,19 @@ public class score : MonoBehaviour {
         PowerUpRefund.OnPauseSpent();
     }
 
-    // The one rule for tutorial runs: anything in the tutorial scene, or any
-    // run before the tutorial is done, pays practice dust only and never
-    // touches the saved total.
+    // The one rule for practice runs: a run before the cold open was passed (ColdOpen: every way into a run plays
+    // it first, so this is only a safety net), or one flagged as practice, pays nothing and never touches the saved
+    // total. (`sceneName` is unused since the old tutorial scene went; kept for the callers.)
     public static bool PaysRealDust(string sceneName, bool hasDoneTut, bool inTutorial)
     {
         return hasDoneTut && !IsTutorialRun(sceneName, inTutorial);
     }
 
-    // The tutorial itself (its scene, or the flagged replay of it) -- unlike
-    // PaysRealDust this does not care whether the tutorial was ever finished,
-    // so a pilot who skipped it (or whose flag went missing) still ranks.
+    // A flagged practice run -- unlike PaysRealDust this does not care whether the cold open was ever passed,
+    // so a pilot whose flag went missing still ranks.
     public static bool IsTutorialRun(string sceneName, bool inTutorial)
     {
-        return inTutorial || sceneName == TutorialScene;
+        return inTutorial;
     }
 
     public static bool ShouldSpendPause(bool runHasStarted, bool alreadySpentThisPress)

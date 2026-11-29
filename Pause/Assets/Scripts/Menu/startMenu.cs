@@ -371,19 +371,10 @@ public class startMenu : MonoBehaviour {
         }
         else
         {
-            PrepareTutorialRun();
-            MenuNav.Load("tutorialS5");
+            // The cold open was never passed (normally TAP TO START plays it on a first launch; this is the way in
+            // when the intro could not run): it plays now, and ends in the first real run.
+            ColdOpen.Launch();
         }
-    }
-
-    // Every way into the tutorial -- first launch or replaying it from the
-    // leaderboard screen -- goes through here, so they behave identically.
-    public static void PrepareTutorialRun()
-    {
-        youAreInTutorial = true;
-        ShipId.TutorialFlight = true;   // always Neon Comet, stock (ShipId.TutorialShip)
-        moveBackGround.speed = 0f;
-        score.totalCurrency = 0;
     }
 
     // The Options button (the scene still calls it by its old name).

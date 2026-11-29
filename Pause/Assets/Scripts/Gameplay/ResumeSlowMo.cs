@@ -25,7 +25,7 @@ using UnityEngine.SceneManagement;
 // Rules:
 // - Only when the HUD's SPEED (round(moveBackGround.speed * 100), as score.cs
 //   and HudStyler show it) is >= 15 at the moment of the resume.
-// - Not in the tutorial (scene tutorialS5 / startMenu.youAreInTutorial).
+// - Not in a practice run (startMenu.youAreInTutorial).
 // - The launch touch and anything during the 1s READY countdown is not a resume.
 // - Refreezing cancels it (timeScale 0 as always); the next resume starts fresh.
 // - Death cancels it.
@@ -67,8 +67,7 @@ public static class ResumeSlowMo
         return Mathf.Lerp(SlowScale, 1f, eased);
     }
 
-    public static bool InTutorial =>
-        startMenu.youAreInTutorial || SceneManager.GetActiveScene().name == score.TutorialScene;
+    public static bool InTutorial => startMenu.youAreInTutorial;
 
     public static bool SpeedQualifies =>
         Mathf.RoundToInt(moveBackGround.speed * 100f) >= MinHudSpeed;

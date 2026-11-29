@@ -266,7 +266,7 @@ public class MenuBackdrop : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Instance = null; RateScale = 1f; }
         if (DockSet != null) DockSet.Destroy();
         DockSet = null;
         if (Set != null) Set.Destroy();
@@ -280,8 +280,12 @@ public class MenuBackdrop : MonoBehaviour
         if (Set == null) return;
         FollowCamera();
         // only what is on screen moves (the hidden menu pick is parked)
-        ShownSet.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity);
+        ShownSet.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity * RateScale);
     }
+
+    // The cold open (ColdOpen) flies over the home screen's Space: the sky runs with the finger and stops with the
+    // freeze. 1 everywhere else (reset when the backdrop goes).
+    public static float RateScale = 1f;
 
     void FollowCamera()
     {

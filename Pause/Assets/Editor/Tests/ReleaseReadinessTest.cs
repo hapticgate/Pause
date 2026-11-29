@@ -33,7 +33,6 @@ public static class ReleaseReadinessTest
     {
         "Assets/Scenes/bootS0.unity", "Assets/Scenes/startS4.unity", "Assets/Scenes/leaderboardS3.unity",
         "Assets/Scenes/gameS1.unity", "Assets/Scenes/shopS6.unity", "Assets/Scenes/creditsS7.unity",
-        "Assets/Scenes/tutorialS5.unity",
     };
 
     static readonly string[] ShippingWorlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };

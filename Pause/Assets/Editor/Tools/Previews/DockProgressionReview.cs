@@ -39,7 +39,7 @@ public static class DockProgressionReview
     }
     static void Flight(ScreenFitRig rig, int slots, bool upgradeCard = false)
     {
-        ScreenFitScreens.WorldBase(rig, 0, false, false);
+        ScreenFitScreens.WorldBase(rig, 0, false);
         ShotAtoms.BeginRun(Mathf.Min(3, slots));
         var ship = new GameObject("ship1", typeof(SpriteRenderer)); spawnShips.ApplyHull(ship, 1);
         ship.transform.position = new Vector3(0f, -2f, 0f);

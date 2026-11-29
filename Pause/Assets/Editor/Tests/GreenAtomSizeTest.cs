@@ -53,7 +53,7 @@ public static class GreenAtomSizeTest
         // spawnGoodStuff: AtomSpin.AddTo(Instantiate(Atom, pos, rot))
         var blueGo = AtomSpin.AddTo(Object.Instantiate(blue, Vector3.zero, Quaternion.identity));
         var redGo = AtomSpin.AddTo(Object.Instantiate(red, Vector3.zero, Quaternion.identity));
-        // HealAtomSpawner / spawnGoodStuffTut: HealAtom.Spawn(pos)
+        // HealAtomSpawner: HealAtom.Spawn(pos)
         var green = HealAtom.Spawn(Vector3.zero);
 
         try

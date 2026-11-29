@@ -1,0 +1,686 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// THE FIRST PAUSE, drawn (docs/tutorial.md): the playable cold open that a first launch's TAP TO START goes into,
+// on top of the home screen's intro (HomeIntro) and its Space, before the first real run.
+//
+// ColdOpenSim is the clock and the rules (pure, fake-clock tested); this class reads the finger, builds the pieces
+// and places them each frame. Nothing here is new art: the ship is Neon Comet's own hull frame, the boss is the
+// Space boss's body drawn dim through the intro's neon shader, the curtain is its shot, and the bars, signs, ring,
+// freeze and pips are drawn in code in the intro's neon red and white. Pink is the Space cue, and this is Space.
+//
+// The ship rides above the finger; the signs sit in the top band and move to the bottom when the finger is high, so
+// a prompt is never under it. SKIP is always on screen (Android Back does the same), and a tap on a sign puts it out.
+// The tutorial counts as done (HasDoneTut) the moment the curtain is passed, or on SKIP; then the first real run
+// loads, where the first-time hints (FirstTimeHints) name everything else as it appears.
+public class ColdOpen : MonoBehaviour
+{
+    public const string DoneKey = "HasDoneTut";          // (ProgressSnapshot.TutorialKey: synced, merged by OR)
+    public const string RunScene = "gameS1";
+    public const string CanvasName = "~ColdOpenUi";
+
+    public static bool Done { get { return PlayerPrefs.GetString(DoneKey) == "true"; } }
+    // The next TAP TO START plays it: never passed, or a replay was asked for (Options > Tutorial).
+    public static bool Due { get { return !Done || IntroLaunch.Replay; } }
+
+    // Plays the cold open from anywhere: the home screen loads on its lit sign and TAP TO START (no gate), and the
+    // tap goes into play. Options > Tutorial, and every PLAY before the cold open was ever passed.
+    public static System.Action<string> LoadHome = name => MenuNav.Load(name);
+    public static void Launch()
+    {
+        IntroLaunch.ArmReplay();
+        LoadHome(IntroLaunch.HomeScene);
+    }
+
+    // The tutorial is done: the flag (kept by the cloud save), and First Flight.
+    public static void MarkDone()
+    {
+        if (!Done)
+        {
+            PlayerPrefs.SetString(DoneKey, "true");
+            PrefsSaver.SaveNow();
+        }
+        AchievementTracker.OnTutorialDone();
+    }
+
+    // What passing the curtain (or SKIP) does. Tests and the screen-fit rig replace it.
+    public static System.Action Completed = MarkDone;
+
+    // Into the first real run, exactly as PLAY does it (startMenu.play). Tests replace it.
+    public static System.Action LoadRun = DefaultLoadRun;
+    public static void DefaultLoadRun()
+    {
+        startMenu.youAreInTutorial = false;
+        moveBackGround.speed = 0f;
+        score.totalCurrency = 0;
+        MenuNav.Load(RunScene);
+    }
+
+    // Every cue the sim raised, after its sound and haptic (tests).
+    public static event System.Action<ColdOpenSim.Cue> Cued;
+
+    public static ColdOpen Instance { get; private set; }
+
+    // Sorting, inside the intro's world: over the stand-in sign (0..1), under the doors (2000).
+    public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
+    public const int Shots = 13;
+    public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;
+    public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
+    public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
+
+    public static readonly Color Red = HomeIntro.SeamRed;
+    public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
+
+    public ColdOpenSim Sim { get { return sim; } }
+    public bool Built { get { return built; } }
+    public bool Left { get { return left; } }
+    public Text Sign { get { return sign; } }
+    public Text Sub { get { return sub; } }
+    public Text SkipLabel { get { return skipLabel; } }
+    public RectTransform SkipRect { get { return skipRect; } }
+    public RectTransform SignRect { get { return signRect; } }
+    public Canvas Ui { get { return canvas; } }
+    public SpriteRenderer Ship { get { return ship; } }
+    public SpriteRenderer Boss { get { return boss; } }
+    public SpriteRenderer Ring { get { return ring; } }
+    public SpriteRenderer Shot(int i) { return shots[i]; }
+    public SpriteRenderer Bar(int i) { return bars[i]; }
+    public SpriteRenderer Pip(int i) { return pips[i]; }
+
+    readonly ColdOpenSim sim = new ColdOpenSim();
+    HomeIntro intro;
+    Camera cam;
+    bool built, left, wasDown;
+    float rate, drain;
+
+    SpriteRenderer ship, ghost, boss, bossGlow, ring, ringPulse, strip, stripGlow, drainVeil, edge;
+    readonly SpriteRenderer[] bars = new SpriteRenderer[2], barGlows = new SpriteRenderer[2];
+    readonly SpriteRenderer[] freezeBars = new SpriteRenderer[2];
+    readonly SpriteRenderer[] shots = new SpriteRenderer[Shots], shards = new SpriteRenderer[Shots];
+    readonly SpriteRenderer[] pips = new SpriteRenderer[ColdOpenSim.Pips * 2];
+    readonly Rect[] barFrom = new Rect[2];
+    Material neon;
+    MaterialPropertyBlock block;
+    Texture2D ringTex, edgeTex;
+    Sprite ringSprite, edgeSprite, white, soft;
+
+    Canvas canvas;
+    RectTransform signRect, skipRect;
+    Text sign, sub, skipLabel;
+    Image signGlow;
+    CanvasGroup signGroup;
+
+    static readonly int ClipId = Shader.PropertyToID("_Clip");
+    static readonly int GreyId = Shader.PropertyToID("_Grey");
+    static readonly int BrightId = Shader.PropertyToID("_Bright");
+
+    // The intro's tap to start went into play: the cold open takes the screen from here.
+    public static ColdOpen Begin(HomeIntro intro)
+    {
+        if (intro == null) return null;
+        var go = new GameObject("~ColdOpen") { layer = 2 };
+        go.transform.SetParent(intro.transform, false);
+        var open = go.AddComponent<ColdOpen>();
+        open.intro = intro;
+        open.Build();
+        return open;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        BackdropAtlas.Kill(ringSprite); BackdropAtlas.Kill(edgeSprite);
+        BackdropAtlas.Kill(ringTex); BackdropAtlas.Kill(edgeTex);
+    }
+
+    // ------------------------------------------------------------------ build
+
+    public bool Build()
+    {
+        if (built) return true;
+        if (intro == null || !intro.Built) return false;
+        Instance = this;
+        built = true;
+        cam = intro.Cam != null ? intro.Cam : Camera.main;
+        white = intro.WhiteSprite; soft = intro.SoftSprite; neon = intro.NeonMaterial;
+        block = new MaterialPropertyBlock();
+        MakeSprites();
+
+        drainVeil = Make("drain", white, DrainOrder, null); drainVeil.color = new Color(0f, 0f, 0f, 0f);
+
+        var def = BossCatalog.ForWorld(0);
+        Sprite body = def != null ? BossArt.Body(def, BossArt.IdleStart(def)) : null;
+        Sprite shotArt = def != null ? BossArt.Shot(def, 0) : null;
+        bossGlow = Make("boss glow", soft, BossOrder - 1, null);
+        boss = Make("boss", body, BossOrder, neon);
+        stripGlow = Make("curtain glow", soft, CurtainOrder - 1, null);
+        strip = Make("curtain line", white, CurtainOrder, null);
+        for (int i = 0; i < Shots; i++)
+        {
+            shots[i] = Make("curtain shot " + i, shotArt != null ? shotArt : soft, CurtainOrder + 1, shotArt != null ? neon : null);
+            shards[i] = Make("curtain shard " + i, white, CurtainOrder + 2, null);
+        }
+
+        ghost = Make("ship ghost", ShipHullArt.StockRest(ShipId.Starter), ShipOrder - 2, null);
+        for (int i = 0; i < 2; i++)
+        {
+            barGlows[i] = Make("bar glow " + i, soft, BarOrder - 7, null);
+            bars[i] = Make("bar " + i, white, BarOrder - 6, null);
+        }
+        ship = Make("ship", ShipHullArt.StockRest(ShipId.Starter), ShipOrder, null);
+
+        ringPulse = Make("ring pulse", ringSprite, RingOrder, null);
+        ring = Make("ring", ringSprite, RingOrder + 1, null);
+        edge = Make("freeze edge", edgeSprite, FreezeOrder, null);
+        for (int i = 0; i < 2; i++) freezeBars[i] = Make("freeze bar " + i, white, FreezeOrder + 1, null);
+        for (int i = 0; i < pips.Length; i++) pips[i] = Make("pip " + i, white, PipOrder, null);
+
+        BuildUi();
+
+        // where the logo's two bars are right now: they drop from there
+        Vector3 origin = intro.transform.position;
+        for (int i = 0; i < 2; i++)
+        {
+            Rect r = intro.BarRect(i);
+            barFrom[i] = new Rect(r.x - origin.x, r.y - origin.y, r.width, r.height);
+        }
+
+        float hw, hh;
+        ViewExtents(out hw, out hh);
+        sim.Raise = OnCue;
+        sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
+        Apply(0f);
+        return true;
+    }
+
+    SpriteRenderer Make(string name, Sprite sprite, int order, Material material)
+    {
+        var go = new GameObject(name) { layer = 2 };
+        go.transform.SetParent(transform, false);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.sortingOrder = order;
+        if (material != null) sr.sharedMaterial = material;
+        sr.enabled = false;
+        return sr;
+    }
+
+    void MakeSprites()
+    {
+        // ring: a thin white ring with a dot at its centre (the mock's touch ring). edge: nothing in the middle,
+        // rising to the frame's edges (the freeze's red inner glow).
+        const int n = 64;
+        ringTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        edgeTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        var rp = new Color32[n * n];
+        var ep = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float fx = (x + .5f) / n, fy = (y + .5f) / n;
+                float d = Mathf.Sqrt((fx - .5f) * (fx - .5f) + (fy - .5f) * (fy - .5f)) * 2f;
+                rp[y * n + x] = new Color32(255, 255, 255, (byte)(RingAlpha(d) * 255f));
+                ep[y * n + x] = new Color32(255, 255, 255, (byte)(EdgeAlpha(fx, fy) * 255f));
+            }
+        ringTex.SetPixels32(rp); ringTex.Apply(false, true);
+        edgeTex.SetPixels32(ep); edgeTex.Apply(false, true);
+        ringSprite = Sprite.Create(ringTex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
+        edgeSprite = Sprite.Create(edgeTex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
+        ringSprite.hideFlags = edgeSprite.hideFlags = HideFlags.HideAndDontSave;
+    }
+
+    // The ring's alpha at `d` (0 centre .. 1 edge of the sprite): the dot, then the ring near the rim.
+    public static float RingAlpha(float d)
+    {
+        float dot = Mathf.Clamp01((.2f - d) / .06f);
+        float band = Mathf.Clamp01(1f - Mathf.Abs(d - .86f) / .07f);
+        return Mathf.Max(dot, band);
+    }
+
+    // The freeze's inner glow at a point of the frame (0..1 each way).
+    public static float EdgeAlpha(float fx, float fy)
+    {
+        float e = Mathf.Min(Mathf.Min(fx, 1f - fx), Mathf.Min(fy, 1f - fy));
+        float a = Mathf.Clamp01(1f - e / .16f);
+        return a * a;
+    }
+
+    void BuildUi()
+    {
+        canvas = CodexUi.NewOverlayCanvas(CanvasName, 60, false, CodexUi.TapUnits, CodexUi.TextUnits);
+        canvas.transform.SetParent(transform, false);
+        Font font = intro.Prompt != null && intro.Prompt.font != null ? intro.Prompt.font : CodexUi.FindFont();
+        FontStyle style = intro.Prompt != null ? intro.Prompt.fontStyle : FontStyle.Bold;
+
+        var holder = new GameObject("Sign", typeof(RectTransform), typeof(CanvasGroup));
+        holder.transform.SetParent(canvas.transform, false);
+        signRect = (RectTransform)holder.transform;
+        signGroup = holder.GetComponent<CanvasGroup>();
+        signGroup.blocksRaycasts = false; signGroup.interactable = false;
+
+        signGlow = CodexUi.NewImage("Glow", signRect, soft, new Color(Red.r, Red.g, Red.b, .32f));
+        signGlow.raycastTarget = false;
+        CodexUi.Stretch(signGlow.rectTransform);
+        signGlow.rectTransform.offsetMin = new Vector2(-30f, -24f);
+        signGlow.rectTransform.offsetMax = new Vector2(30f, 24f);
+
+        sign = NeonText("Word", signRect, font, style, Mathf.RoundToInt(SignUnits), Color.white);
+        sign.resizeTextForBestFit = true;
+        sign.resizeTextMinSize = Mathf.CeilToInt(CodexUi.TextUnits);
+        sign.resizeTextMaxSize = Mathf.RoundToInt(SignUnits);
+        var srt = sign.rectTransform;
+        srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(1f, 1f);
+        srt.offsetMin = new Vector2(0f, SubUnits + 8f); srt.offsetMax = Vector2.zero;
+
+        sub = NeonText("Sub", signRect, font, style, Mathf.RoundToInt(SubUnits), Ink);
+        sub.resizeTextForBestFit = true;
+        sub.resizeTextMinSize = Mathf.CeilToInt(CodexUi.TextUnits);
+        sub.resizeTextMaxSize = Mathf.RoundToInt(SubUnits);
+        var brt = sub.rectTransform;
+        brt.anchorMin = new Vector2(0f, 0f); brt.anchorMax = new Vector2(1f, 0f);
+        brt.pivot = new Vector2(.5f, 0f);
+        brt.offsetMin = Vector2.zero; brt.offsetMax = new Vector2(0f, SubUnits + 8f);
+
+        var skip = new GameObject("Skip", typeof(RectTransform));
+        skip.transform.SetParent(canvas.transform, false);
+        skipRect = (RectTransform)skip.transform;
+        skipRect.anchorMin = skipRect.anchorMax = skipRect.pivot = new Vector2(1f, 1f);
+        skipRect.sizeDelta = new Vector2(SkipW, SkipH);
+        var plate = CodexUi.NewImage("Plate", skipRect, white, new Color(0f, 0f, 0f, .6f));
+        plate.raycastTarget = false;
+        CodexUi.Stretch(plate.rectTransform);
+        CodexUi.AddOutline(plate.gameObject, new Color(1f, 1f, 1f, .35f), 1.5f);
+        skipLabel = CodexUi.NewText("Label", skipRect, font, "SKIP", Mathf.RoundToInt(SkipUnits), Ink, TextAnchor.MiddleCenter);
+        skipLabel.fontStyle = style;
+        skipLabel.raycastTarget = false;
+        CodexUi.Stretch(skipLabel.rectTransform);
+    }
+
+    // White type in a red glow: the sign's lit tube (two red outlines, tight and wide, around a white core).
+    static Text NeonText(string name, RectTransform parent, Font font, FontStyle style, int size, Color colour)
+    {
+        var t = CodexUi.NewText(name, parent, font, "", size, colour, TextAnchor.MiddleCenter);
+        t.fontStyle = style;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Truncate;
+        t.raycastTarget = false;
+        var wide = t.gameObject.AddComponent<Outline>();
+        wide.effectColor = new Color(Red.r, Red.g, Red.b, .35f);
+        wide.effectDistance = new Vector2(4f, -4f);
+        var tight = t.gameObject.AddComponent<Outline>();
+        tight.effectColor = new Color(Red.r, Red.g, Red.b, .9f);
+        tight.effectDistance = new Vector2(1.5f, -1.5f);
+        return t;
+    }
+
+    void ViewExtents(out float halfW, out float halfH)
+    {
+        if (cam != null && cam.orthographic) { halfH = cam.orthographicSize; halfW = halfH * cam.aspect; }
+        else { halfW = CameraFit.GameplayHalfWidth; halfH = halfW * 19.5f / 9f; }
+    }
+
+    // ------------------------------------------------------------------ input
+
+    void Update()
+    {
+        if (!built || left) return;
+        bool down = TouchInput.IsPressed;
+        Vector2 at = TouchInput.Position;
+        if (down && !wasDown) PointerDown(at);
+        else if (down) PointerMove(at);
+        else if (wasDown) PointerUp();
+        wasDown = down;
+        Step(Mathf.Min(Time.unscaledDeltaTime, .1f));
+    }
+
+    // Advance and redraw by dt seconds (tests and previews; Update does the same while playing).
+    public void Step(float dt)
+    {
+        if (!built || left) return;
+        float hw, hh;
+        ViewExtents(out hw, out hh);
+        float unit = IntroLayout.Compute(hw * 2f, hh * 2f).unit;
+        if (!Mathf.Approximately(hw, sim.halfW) || !Mathf.Approximately(hh, sim.halfH)) sim.Resize(hw, hh, unit);
+        sim.Advance(dt);
+        Apply(dt);
+    }
+
+    Vector2 Local(Vector2 screen)
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null) return Vector2.zero;
+        Vector3 w = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 0f));
+        Vector3 c = cam.transform.position;
+        return new Vector2(w.x - c.x, w.y - c.y);
+    }
+
+    // A screen point on SKIP (with its extra reach), or on the lit sign.
+    public bool OnSkip(Vector2 screen) { return Hit(skipRect, screen, SkipPad); }
+    // SKIP's whole tap area in canvas units (the pill and its reach): at least a finger's size on any phone.
+    public static Vector2 SkipTapUnits { get { return new Vector2(SkipW + 2f * SkipPad, SkipH + 2f * SkipPad); } }
+    public bool OnSign(Vector2 screen) { return sim.SignVisible && Hit(signRect, screen, 0f); }
+
+    bool Hit(RectTransform rt, Vector2 screen, float padUnits)
+    {
+        if (rt == null) return false;
+        // (a screen-space overlay's rects are laid out in screen pixels: the point is already in their world)
+        Vector2 p = rt.InverseTransformPoint(new Vector3(screen.x, screen.y, rt.position.z));
+        Rect r = rt.rect;
+        r.xMin -= padUnits; r.xMax += padUnits; r.yMin -= padUnits; r.yMax += padUnits;
+        return r.Contains(p);
+    }
+
+    bool uiPress;
+
+    public void PointerDown(Vector2 screen)
+    {
+        if (!built || left) return;
+        uiPress = false;
+        if (OnSkip(screen)) { uiPress = true; Skip(); return; }
+        if (OnSign(screen)) { uiPress = true; sim.DismissSign(); return; }   // a tap on a sign only puts it out
+        sim.Press(Local(screen));
+    }
+
+    public void PointerMove(Vector2 screen)
+    {
+        if (!built || left || uiPress) return;
+        sim.Move(Local(screen));
+    }
+
+    public void PointerUp()
+    {
+        if (!built || left) return;
+        if (uiPress) { uiPress = false; return; }
+        sim.Release();
+    }
+
+    public void Skip()
+    {
+        if (!built || left) return;
+        sim.Skip();
+    }
+
+    // ------------------------------------------------------------------ cues
+
+    void OnCue(ColdOpenSim.Cue cue)
+    {
+        switch (cue)
+        {
+            case ColdOpenSim.Cue.BarsDrop:
+                IntroAudio.PlayBars();
+                Haptics.Play(Haptics.Pulse.Light);
+                break;
+            case ColdOpenSim.Cue.Sign:
+                IntroAudio.PlayLetter();                 // the intro's tick and neon buzz, as each sign strikes
+                break;
+            case ColdOpenSim.Cue.Slow:
+                ColdOpenAudio.Play(ColdOpenAudio.Sound.TapeStop);
+                break;
+            case ColdOpenSim.Cue.Freeze:
+                IntroAudio.PlayBars();
+                Haptics.Play(Haptics.Pulse.Medium);
+                break;
+            case ColdOpenSim.Cue.Blink:
+                if (Application.isPlaying)
+                {
+                    Vector3 o = transform.position;
+                    TeleportFx.Play(o + (Vector3)sim.lastBlinkFrom, o + (Vector3)sim.lastBlinkTo);   // the run's own blink
+                }
+                break;
+            case ColdOpenSim.Cue.Passed:
+                if (Completed != null) Completed();
+                ColdOpenAudio.Play(ColdOpenAudio.Sound.Snap);
+                Haptics.Play(Haptics.Pulse.Firm);
+                break;
+            case ColdOpenSim.Cue.Shatter:
+                ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter);
+                break;
+            case ColdOpenSim.Cue.PipTick:
+                IntroAudio.PlayTick();
+                Haptics.Play(Haptics.Pulse.Light);
+                break;
+            case ColdOpenSim.Cue.Skipped:
+                if (Completed != null) Completed();
+                Leave();
+                break;
+            case ColdOpenSim.Cue.Finished:
+                Leave();
+                break;
+        }
+        if (Cued != null) Cued(cue);
+    }
+
+    void Leave()
+    {
+        if (left) return;
+        left = true;
+        if (intro != null) intro.WorldRate = 1f;
+        if (LoadRun != null) LoadRun();
+    }
+
+    // ------------------------------------------------------------------ draw
+
+    // The backdrop's pace against the menu's slow drift while the cold open flies: a run's opening speed.
+    public static float PlayRate
+    {
+        get
+        {
+            float rest = WorldBackdrop.ScrollVelocity(0f);
+            return rest <= 1e-5f ? 1f : Mathf.Clamp(WorldBackdrop.ScrollVelocity(.15f) / rest, 1f, 10f);
+        }
+    }
+
+    void Apply(float dt)
+    {
+        float u = sim.unit, hw = sim.halfW, hh = sim.halfH;
+        bool frozen = sim.frozen;
+
+        // ---- the world's pace, and the colour draining out of it while it is frozen
+        float goal = sim.Running ? sim.timeScale * PlayRate : 0f;
+        rate = dt > 0f ? Mathf.Lerp(rate, goal, 1f - Mathf.Exp(-14f * dt)) : goal;
+        drain = dt > 0f ? Mathf.MoveTowards(drain, frozen ? 1f : 0f, dt / .08f) : (frozen ? 1f : 0f);
+        if (intro != null) { intro.WorldRate = rate; intro.SignFade = sim.LogoAlpha; }
+        Show(drainVeil, drain > 0f);
+        Place(drainVeil, Vector2.zero, new Vector2(hw * 2.4f, hh * 2.4f));
+        drainVeil.color = new Color(0f, 0f, 0f, .38f * drain);
+
+        // ---- the boss, dim
+        float bossA = sim.BossAlpha01;
+        Show(boss, bossA > 0f && boss.sprite != null);
+        Show(bossGlow, bossA > 0f);
+        if (bossA > 0f)
+        {
+            float w = BossPx * u;
+            float h = boss.sprite != null ? w * boss.sprite.bounds.size.y / Mathf.Max(boss.sprite.bounds.size.x, .0001f) : w;
+            Vector2 at = new Vector2(0f, sim.Y(-40f) - h * .5f + sim.BossRise01 * 300f * u);
+            if (boss.sprite != null)
+            {
+                Size(boss, at, w);
+                boss.color = new Color(1f, 1f, 1f, ColdOpenSim.BossAlpha * bossA);
+                Neon(boss, Mathf.Lerp(.35f, 1f, drain), .55f);
+            }
+            Place(bossGlow, at, new Vector2(w * 1.5f, w * 1.5f));
+            Color pink = WorldCue.Body(0);
+            bossGlow.color = new Color(pink.r, pink.g, pink.b, .22f * bossA * (1f - .6f * drain));
+        }
+
+        // ---- the curtain, or its pieces
+        DrawCurtain(u, hw);
+
+        // ---- the ship, its two bars, a blink's afterimage
+        Vector2 s = sim.ship;
+        Show(ship, ship.sprite != null);
+        if (ship.sprite != null) Size(ship, s, ShipPx * u);
+        float shipHalfH = ship.sprite != null ? ShipPx * u * ship.sprite.bounds.size.y / Mathf.Max(ship.sprite.bounds.size.x, .0001f) * .5f : 25f * u;
+        for (int i = 0; i < 2; i++)
+        {
+            // the exhaust they become: two short bars under the hull, flickering while the world runs
+            float flick = sim.Running ? .8f + .2f * Mathf.Sin(sim.clock * 38f + i * 1.7f) : .55f;
+            Vector2 size = new Vector2(5f * u, 22f * u * flick);
+            Vector2 slot = new Vector2(s.x + (i == 0 ? -6f : 6f) * u, s.y - shipHalfH - size.y * .5f + 6f * u);
+            float k = sim.BarK(i);
+            Vector2 at = Vector2.LerpUnclamped(barFrom[i].center, slot, k);
+            Vector2 sz = Vector2.LerpUnclamped(barFrom[i].size, size, k);
+            Show(bars[i], true); Show(barGlows[i], true);
+            Place(bars[i], at, sz);
+            bars[i].color = Red;
+            float pad = Mathf.Lerp(14f, 8f, k) * u;
+            Place(barGlows[i], at, sz + new Vector2(pad, pad));
+            barGlows[i].color = new Color(Red.r, Red.g, Red.b, Mathf.Lerp(.5f, .3f, k));
+        }
+        float since = sim.lastBlinkAt < 0f ? 9f : sim.clock - sim.lastBlinkAt;
+        Show(ghost, since < .35f && ghost.sprite != null);
+        if (ghost.enabled)
+        {
+            Size(ghost, sim.lastBlinkFrom, ShipPx * u);
+            ghost.color = new Color(1f, 1f, 1f, .5f * (1f - since / .35f));
+        }
+
+        // ---- the ring: where to touch
+        bool ringOn = sim.RingOn;
+        Show(ring, ringOn); Show(ringPulse, ringOn);
+        if (ringOn)
+        {
+            Vector2 at = sim.RingPoint;
+            float phase = Mathf.Repeat(sim.clock, 1f);
+            Place(ring, at, Vector2.one * RingPx * u);
+            ring.color = Color.white;
+            Place(ringPulse, at, Vector2.one * RingPx * u * (1f + .6f * phase));
+            ringPulse.color = new Color(Red.r, Red.g, Red.b, .9f * (1f - phase));
+        }
+
+        // ---- frozen: the red inner glow and the giant pause bars
+        float fb = sim.FreezeBars;
+        Show(edge, drain > 0f);
+        Place(edge, Vector2.zero, new Vector2(hw * 2f, hh * 2f));
+        edge.color = new Color(Red.r, Red.g, Red.b, .45f * drain);
+        for (int i = 0; i < 2; i++)
+        {
+            Show(freezeBars[i], fb > 0f);
+            Place(freezeBars[i], new Vector2((i == 0 ? -28f : 28f) * u, sim.Y(ColdOpenSim.MockH * .44f)), new Vector2(30f * u, 120f * u));
+            freezeBars[i].color = new Color(Red.r, Red.g, Red.b, fb);
+        }
+
+        // ---- the five pips: the sign's bars, split, landing where the run's HUD keeps the pause count (top left)
+        float safeTop = ScreenInfo.Height > 0 ? Mathf.Max(0f, ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / ScreenInfo.Height * hh * 2f : 0f;
+        for (int i = 0; i < ColdOpenSim.Pips; i++)
+        {
+            float k = sim.PipK(i);
+            bool on = k > 0f;
+            Vector2 from = new Vector2((i - 2) * 9f * u, sim.Y(238f));
+            Vector2 to = new Vector2(-hw + (20f + i * 17f) * u, sim.Y(112f) - safeTop);
+            Vector2 at = Vector2.LerpUnclamped(from, to, k);
+            float lit = i < sim.pipsLit ? 1f : .5f;
+            for (int b = 0; b < 2; b++)
+            {
+                var p = pips[i * 2 + b];
+                Show(p, on);
+                if (!on) continue;
+                Place(p, at + new Vector2((b == 0 ? -2.5f : 2.5f) * u, 0f), new Vector2(3f * u, Mathf.Lerp(20f, 11f, k) * u));
+                p.color = new Color(Red.r, Red.g, Red.b, lit);
+            }
+        }
+
+        ApplyUi();
+    }
+
+    void DrawCurtain(float u, float hw)
+    {
+        bool live = sim.curtainLive;
+        float burst = sim.Shatter01;
+        bool pieces = !live && sim.passed && burst < 1f;
+        Color pink = WorldCue.Body(0);
+        Show(strip, live); Show(stripGlow, live);
+        if (live)
+        {
+            Place(strip, new Vector2(0f, sim.curtainY), new Vector2(hw * 2f, 3f * u));
+            strip.color = new Color(pink.r, pink.g, pink.b, .55f * (1f - .5f * drain));
+            Place(stripGlow, new Vector2(0f, sim.curtainY), new Vector2(hw * 2.2f, 34f * u));
+            stripGlow.color = new Color(pink.r, pink.g, pink.b, .3f * (1f - .5f * drain));
+        }
+        float span = hw * 2f - 48f * u;
+        for (int i = 0; i < Shots; i++)
+        {
+            float x = -span * .5f + span * i / (Shots - 1);
+            Show(shots[i], live || pieces);
+            Show(shards[i], pieces);
+            if (live)
+            {
+                Size(shots[i], new Vector2(x, sim.curtainY), ShotPx * u);
+                shots[i].color = shots[i].sharedMaterial == neon ? Color.white : pink;
+                if (shots[i].sharedMaterial == neon) Neon(shots[i], drain, 1f);
+            }
+            else if (pieces)
+            {
+                // each shot bursts: itself up and out, a shard down and out, both fading
+                float a = 1f - burst;
+                float dir = Mathf.Sin(i * 12.9898f) * 43758.5453f;
+                dir = (dir - Mathf.Floor(dir)) * 2f - 1f;
+                Vector2 fly = new Vector2(dir * 46f, 38f + 30f * Mathf.Abs(dir)) * (u * IntroSim.Ease.Out(burst));
+                Size(shots[i], new Vector2(x, sim.shatterY) + fly, ShotPx * u * (1f - .5f * burst));
+                shots[i].color = shots[i].sharedMaterial == neon ? new Color(1f, 1f, 1f, a) : new Color(pink.r, pink.g, pink.b, a);
+                if (shots[i].sharedMaterial == neon) Neon(shots[i], 0f, 1.3f);
+                Place(shards[i], new Vector2(x, sim.shatterY) + new Vector2(-fly.x * .7f, -fly.y * .8f - 60f * u * burst * burst), new Vector2(7f * u, 3f * u) * (1f - .4f * burst));
+                shards[i].transform.localRotation = Quaternion.Euler(0f, 0f, dir * 180f + burst * 240f);
+                shards[i].color = new Color(pink.r, pink.g, pink.b, a);
+            }
+        }
+    }
+
+    void ApplyUi()
+    {
+        if (canvas == null) return;
+        Rect area = ((RectTransform)canvas.transform).rect;
+        float sf = Mathf.Max(canvas.scaleFactor, .0001f);
+        Rect safe = ScreenInfo.SafeArea;
+        float safeTop = Mathf.Max(0f, ScreenInfo.Height - safe.yMax) / sf, safeBottom = Mathf.Max(0f, safe.yMin) / sf;
+        float safeRight = Mathf.Max(0f, ScreenInfo.Width - safe.xMax) / sf;
+
+        skipRect.anchoredPosition = new Vector2(-(safeRight + 20f), -(safeTop + 20f));
+
+        bool on = sim.SignVisible;
+        if (signGroup.gameObject.activeSelf != on) signGroup.gameObject.SetActive(on);
+        if (!on) return;
+        string word = ColdOpenSim.Text(sim.word);
+        if (sign.text != word) sign.text = word;
+        string under = sim.word == ColdOpenSim.Word.Pause ? ColdOpenSim.PauseSub : "";
+        if (sub.text != under) sub.text = under;
+        signGroup.alpha = sim.SignAlpha * .92f;
+
+        // The top band (the mock's 150 of 844 px down, never under SKIP), or the bottom when the finger is high.
+        float w = Mathf.Max(120f, area.width - 48f), h = SignUnits * 1.15f + SubUnits + 8f;
+        bool bottom = sim.SignAtBottom;
+        signRect.anchorMin = signRect.anchorMax = new Vector2(.5f, bottom ? 0f : 1f);
+        signRect.pivot = new Vector2(.5f, bottom ? 0f : 1f);
+        signRect.sizeDelta = new Vector2(w, h);
+        float top = Mathf.Max(area.height * ColdOpenSim.ShipTopLimit / ColdOpenSim.MockH, safeTop + 20f + SkipH + 12f);
+        signRect.anchoredPosition = bottom ? new Vector2(0f, safeBottom + area.height * 70f / ColdOpenSim.MockH) : new Vector2(0f, -top);
+    }
+
+    static void Show(SpriteRenderer sr, bool on) { if (sr.enabled != on) sr.enabled = on; }
+
+    void Place(SpriteRenderer sr, Vector2 centre, Vector2 size)
+    {
+        // (utility sprites are one world unit square)
+        Vector2 native = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
+        sr.transform.localPosition = new Vector3(centre.x, centre.y, 0f);
+        sr.transform.localScale = new Vector3(size.x / Mathf.Max(native.x, .0001f), size.y / Mathf.Max(native.y, .0001f), 1f);
+    }
+
+    // A sprite drawn `width` wide, its own shape kept.
+    void Size(SpriteRenderer sr, Vector2 centre, float width)
+    {
+        float k = width / Mathf.Max(sr.sprite.bounds.size.x, .0001f);
+        sr.transform.localPosition = new Vector3(centre.x, centre.y, 0f);
+        sr.transform.localScale = new Vector3(k, k, 1f);
+    }
+
+    void Neon(SpriteRenderer sr, float grey, float bright)
+    {
+        sr.GetPropertyBlock(block);
+        block.SetVector(ClipId, new Vector4(0f, 2f, 0f, 0f));
+        block.SetFloat(GreyId, grey);
+        block.SetFloat(BrightId, bright);
+        sr.SetPropertyBlock(block);
+    }
+}

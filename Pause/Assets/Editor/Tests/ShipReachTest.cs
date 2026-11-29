@@ -22,7 +22,7 @@ using Object = UnityEngine.Object;
 //             every pilot that winds up at a 60% ceiling still does at 70%
 //   BELOW     a chaser coming up under a ship parked at the bottom of its
 //             reach takes no less time to reach it than in the authored view
-//   REACHABLE the portal's station, atoms (real-game and tutorial), the
+//   REACHABLE the portal's station, atoms, the
 //             ship's start, elites' join points
 //   BOSS      at rest in the upper band on every shape: fully visible, its
 //             cell under the HUD band and the cutouts, above the ship's
@@ -250,26 +250,9 @@ public static class ShipReachTest
                   f.ShareOf(bottom) <= .1f + (ShipReach.HullBelow - ShipReach.AuthoredHullBelow) / f.Height + 1e-3f && (!phone || bottom < oldB));
         }
         Use(FitDevice.Find("flip7-1080x2520"));
-        string src = System.IO.File.ReadAllText("Assets/Scripts/Ship/movePlayer.cs") + System.IO.File.ReadAllText("Assets/Scripts/Gameplay/movePlayerInTut.cs");
-        Check("movePlayer and the tutorial's mover read ShipReach, no fixed -4.15 / 4.5",
+        string src = System.IO.File.ReadAllText("Assets/Scripts/Ship/movePlayer.cs");
+        Check("movePlayer reads ShipReach, no fixed -4.15 / 4.5",
               !src.Contains("4.15f") && !src.Contains("4.5f)") && src.Contains("ShipReach.ClampY"));
-
-        // the tutorial's mover: the same range
-        var tut = new GameObject("~ReachTut");
-        var hype = new GameObject("hypeText", typeof(RectTransform));
-        var boost = new GameObject("boostText", typeof(RectTransform));
-        var mover = tut.AddComponent<movePlayerInTut>();
-        mover.SendMessage("Start");
-        var move = typeof(movePlayerInTut).GetMethod("moveLeft_Right", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        move.Invoke(mover, new object[] { new Vector3(0f, -99f, 0f) });
-        float low = tut.transform.position.y;
-        move.Invoke(mover, new object[] { new Vector3(0f, 99f, 0f) });
-        float high = tut.transform.position.y;
-        Check("the tutorial's ship has the same reach (" + F(low) + ".." + F(high) + ")",
-              Mathf.Approximately(low, ShipReach.Bottom) && Mathf.Approximately(high, ShipReach.Top));
-        Object.DestroyImmediate(tut);
-        Object.DestroyImmediate(hype);
-        Object.DestroyImmediate(boost);
     }
 
     // The ship's drawing against HullBelow / HullAbove: every hull as gameS1
@@ -509,7 +492,7 @@ public static class ShipReachTest
 
     static void EverythingReachable()
     {
-        bool portal = true, atoms = true, tutorial = true, start = true, elites = true;
+        bool portal = true, atoms = true, start = true, elites = true;
         string log = "";
         var defs = new List<EliteDef>();
         EliteCatalog.ForWorld(3, defs);
@@ -523,18 +506,8 @@ public static class ShipReachTest
             portal &= station >= bottom && station <= top && Portal.HomeMaxX + Portal.DriftHalf <= ShipReach.HalfWidth;
             // atoms fall through the whole view; their soft ceiling is never above the ship's reach
             atoms &= AtomWander.Ceiling(CameraFit.ViewTop) <= top + AtomWander.ShipReachAbove + 1e-3f && AtomWander.Ceiling(CameraFit.ViewTop) > bottom;
-            // the tutorial's atoms hover in the lower part of the screen: inside the reach, wherever the ship is
-            float lowHover = float.MaxValue, highHover = float.MinValue, oldMissed = 0f;
-            for (float y = bottom; y <= top; y += .25f)
-            {
-                float h = TutorialAtomDrift.HoverLine(f.bottom, f.top, y, true);
-                lowHover = Mathf.Min(lowHover, h); highHover = Mathf.Max(highHover, h);
-                if (h < ShipReach.LegacyBottom) oldMissed = Mathf.Max(oldMissed, ShipReach.LegacyBottom - h);
-            }
-            tutorial &= lowHover >= bottom && highHover <= top;
             start &= spawnShips.SpawnPoint.y >= bottom && spawnShips.SpawnPoint.y <= top;
-            log += " " + id + ": portal " + P(f.ShareOf(station)) + ", tutorial hover " + F(lowHover) + ".." + F(highHover) +
-                   (oldMissed > 0f ? " (the old floor was " + F(oldMissed) + " u above its lowest)" : "") + ", start " + P(f.ShareOf(spawnShips.SpawnPoint.y)) + ";";
+            log += " " + id + ": portal " + P(f.ShareOf(station)) + ", start " + P(f.ShareOf(spawnShips.SpawnPoint.y)) + ";";
             // an elite lifting off joins inside the view and away from a ship at either end of its reach
             foreach (float y in new[] { bottom, top })
             {
@@ -552,7 +525,6 @@ public static class ShipReachTest
         Log("reachable:" + log);
         Check("the open portal's station is inside the reach on every shape (x home + drift <= 2.4)", portal);
         Check("pickup atoms' soft ceiling is inside the reach on every shape (they fall through the whole view)", atoms);
-        Check("the tutorial's hovering atoms are inside the reach on every shape, wherever the ship is", tutorial);
         Check("the ship's start (y " + spawnShips.SpawnPoint.y + ") is inside the reach on every shape", start);
         Check("an elite's join point stays in view and " + EliteShip.MinJoinDistance + " u from a ship at the floor or the ceiling", elites && defs.Count > 0);
     }

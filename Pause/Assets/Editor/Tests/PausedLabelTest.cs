@@ -56,7 +56,7 @@ public static class PausedLabelTest
         {
             LogoUntouched();
             Rect labelWorld = default;
-            foreach (string scene in new[] { "gameS1", "tutorialS5" })
+            foreach (string scene in new[] { "gameS1" })
             {
                 Rect r = SceneChecks(scene);
                 if (scene == "gameS1") labelWorld = r;

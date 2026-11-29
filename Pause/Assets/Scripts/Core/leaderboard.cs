@@ -12,12 +12,17 @@ public class leaderboard : MonoBehaviour {
 	public void credits () {
         LoadScene(CreditsScene);
 	}
+    // Options > Tutorial: the cold open plays again (the home screen's TAP TO START, then THE FIRST PAUSE, then a
+    // real run), and every first-time hint fires again. Progress is untouched: the tutorial flag stays set.
     public void playTut()
     {
-        // Replaying used to skip this, so the tutorial ran as a real run: it
-        // paid real star dust and handed out 5 pauses instead of 50.
-        startMenu.PrepareTutorialRun();
-        MenuNav.Load("tutorialS5");
+        ReplayTutorial();
+    }
+
+    public static void ReplayTutorial()
+    {
+        FirstTimeHints.ResetAll();
+        ColdOpen.Launch();
     }
 	
 }

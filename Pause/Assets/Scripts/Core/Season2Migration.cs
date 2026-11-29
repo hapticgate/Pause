@@ -26,9 +26,12 @@ using UnityEngine;
 //                   reached re-locks with it: the START WORLD setting (unlocked once Frost is reached), the codex's
 //                   Worlds entries and the portal, the title screen's backdrop worlds, and each planetfall plays as
 //                   a first arrival again. No world or world unlock is sold for real money, so nothing here is kept.
+//   tutorial        (ResetTutorial) the tutorial flag and, on the device, every first-time hint bit: a returning
+//                   pilot's next TAP TO START plays the cold open (ColdOpen) and the first runs name everything again
+//                   (FirstTimeHints), as on a fresh install. The First Flight achievement stays unlocked.
 // WHAT IS KEPT -- real-money purchases, and what is not progress:
-//   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP), the tutorial
-//   flag, achievements (unlocks, claims, counters, and their tab's "seen" marks; a "world reached" achievement stays
+//   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP),
+//   achievements (unlocks, claims, counters, and their tab's "seen" marks; a "world reached" achievement stays
 //   unlocked), play time, settings, sign-in and account links, the shared-board sharing switch and name.
 //   Codex entries that are not discovery records but read live progress follow that progress: the Ships entries
 //   (ships owned: the starter and Paragon after the reset), the Worlds entries (worlds reached, reset with them),
@@ -153,6 +156,7 @@ public static class Season2Migration
         s.ClearRecords();
         ResetCodex(s);
         ResetWorlds(s);
+        ResetTutorial(s);
         s.scoreSystemVersion = Math.Max(s.scoreSystemVersion, NewBestReset.CurrentScoreSystem);
         s.leaderboardSeason = Math.Max(s.leaderboardSeason, SeasonConfig.LeaderboardGeneration);
         s.iapResetSeason = Math.Max(s.iapResetSeason, SeasonConfig.CurrentSeason);   // iapDustSinceReset to 0, lifetime kept
@@ -179,6 +183,14 @@ public static class Season2Migration
         s.highestWorld = 0;
         s.currentWorld = 0;
         s.startWorld = 0;
+    }
+
+    // The tutorial is not done: the next TAP TO START plays the cold open again (ColdOpen.Due). In a cross-season merge
+    // the Season 1 side goes through this first, so its flag (merged by OR) never comes back. The first-time hint bits
+    // live on the device only (FirstTimeHints): RunAtBoot and AfterReconcile clear them.
+    public static void ResetTutorial(ProgressSnapshot s)
+    {
+        s.hasDoneTut = false;
     }
 
     // Reset to stock and add the refund (65% of everything spent, rounded down). Returns the refund.
@@ -327,6 +339,7 @@ public static class Season2Migration
         WipeLocalScores();
         WipeLocalCodex();
         PlayerPrefs.DeleteKey(PlayerStartWorld.HintKey);   // the START WORLD hint shows again when it unlocks again
+        WipeLocalTutorial();
         PlayerPrefs.SetInt(RefundedKey, 1);
         StampDevice();
         FlagPopup(refund, false);
@@ -371,6 +384,15 @@ public static class Season2Migration
         PrefsSaver.MarkDirty();
     }
 
+    // The tutorial on this device: the flag (Apply already removed it; a developer-mode override keeps its own copy)
+    // and every first-time hint bit, which no snapshot carries. The cold open and the hints play again.
+    public static void WipeLocalTutorial()
+    {
+        if (!DeveloperUnlocks.Enabled) PlayerPrefs.DeleteKey(ProgressSnapshot.TutorialKey);
+        FirstTimeHints.ResetAll();
+        PrefsSaver.MarkDirty();
+    }
+
     // ---------------------------------------------------------------- the device's Season 1 backup
 
     // This device's pre-migration Season 1 save, if it belongs to `accountId` (or to no account yet).
@@ -398,6 +420,9 @@ public static class Season2Migration
         // The account's save has now been read once: the backup has done its job (or can no longer apply).
         if (usedBackupSlot) ClearS1Backup();
         if (outcome.migrated) FlagPopup(outcome.refund, true);
+        // A Season 1 save migrated by the merge starts the tutorial again too (the merged flag was just applied): the
+        // hints, which are device-only, go with it.
+        if (outcome.migrated && !ColdOpen.Done) FirstTimeHints.ResetAll();
         if (outcome.migrated || outcome.usedS1Backup || outcome.rule != "same season")
             Debug.Log(Tag + "cloud merge: " + outcome.rule + ", refund +" + outcome.refund + ", balance now "
                       + Mathf.FloorToInt(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey, 0f)));
@@ -484,6 +509,7 @@ public static class Season2Migration
              + "; best score " + before.bestScore + " -> " + after.bestScore
              + "; worlds reached " + before.highestWorld + " -> " + after.highestWorld
              + "; codex " + (before.codexSeen ?? new string[0]).Length + " -> " + (after.codexSeen ?? new string[0]).Length
+             + "; tutorial " + (before.hasDoneTut ? "done" : "new") + " -> " + (after.hasDoneTut ? "done" : "new")
              + "; boosters held " + (before.boostClearBought - before.boostClearUsed) + " clear / "
              + (before.boostRushBought - before.boostRushUsed) + " rush -> 0";
     }

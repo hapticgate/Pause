@@ -23,8 +23,6 @@ using UnityEngine.SceneManagement;
 // Those are derived from the live progress keys rather than copied into
 // PrefsKey, so they can never drift from what the shop and WorldManager say.
 //
-// The tutorial is practice: nothing met in tutorialS5 counts.
-//
 // Star dust: CodexPayout.For(entry) is paid on the first discovery and, for older saves, once in a lump (PayBackOnce).
 //
 // Developer mode (DeveloperUnlocks.Enabled) shows every entry as discovered
@@ -164,7 +162,6 @@ public static class Codex
         // check (the scene-name lookup below allocates).
         EnsureLoaded();
         if (seen.Contains(id)) return false;
-        if (InTutorial()) return false;
         // Developer mode shows everything already, and its runs are not the
         // player's real progress: nothing is recorded and no toast fires.
         if (DeveloperUnlocks.Enabled) return false;
@@ -216,7 +213,7 @@ public static class Codex
         if (string.IsNullOrEmpty(trackId)) return false;
         EnsureLoaded();
         if (seen.Contains(trackId)) return false;
-        if (InTutorial() || DeveloperUnlocks.Enabled) return false;
+        if (DeveloperUnlocks.Enabled) return false;
         seen.Add(trackId);
         seenOrder.Add(trackId);
         PlayerPrefs.SetString(PrefsKey, string.Join(",", seenOrder));
@@ -556,7 +553,7 @@ public static class Codex
     static int PayExtra(string payId)
     {
         int dust = CodexPayout.ForExtra(payId);
-        if (dust <= 0 || !RewardsActive || InTutorial()) return 0;
+        if (dust <= 0 || !RewardsActive) return 0;
         var done = Paid();
         if (!done.Add(payId)) return 0;
         WritePaid(done);
@@ -569,7 +566,7 @@ public static class Codex
     // not worth anything, tutorial or developer mode).
     public static int NoteFusion(FusionDef f)
     {
-        if (f == null || !RewardsActive || InTutorial()) return 0;
+        if (f == null || !RewardsActive) return 0;
         string id = CodexPayout.FusionPayId(f);
         int dust = CodexPayout.ForExtra(id);
         if (dust <= 0 || Paid().Contains(id)) return 0;
@@ -697,7 +694,7 @@ public static class Codex
     // in Discover, or wait for COLLECT. Runs on the home screen. Returns the dust paid.
     public static int PaySweep()
     {
-        if (!RewardsActive || InTutorial()) return 0;
+        if (!RewardsActive) return 0;
         EnsureLoaded();
         var done = Paid();
         int dust = 0;
@@ -764,7 +761,7 @@ public static class Codex
     // nor set the flag (their discoveries are not real). Returns the dust paid (0: nothing, or already done).
     public static int PayBackOnce()
     {
-        if (BackPayDone || DeveloperUnlocks.Enabled || InTutorial()) return 0;
+        if (BackPayDone || DeveloperUnlocks.Enabled) return 0;
         EnsureLoaded();
         var done = Paid();
         int dust = 0;
@@ -804,11 +801,6 @@ public static class Codex
             // cloud save from a newer build never loses anything here.
             if (id.Length > 0 && seen.Add(id)) seenOrder.Add(id);
         }
-    }
-
-    static bool InTutorial()
-    {
-        return SceneManager.GetActiveScene().name == score.TutorialScene;
     }
 
     // Picks up PlayerPrefs changed by anything else (cloud restore, reset)

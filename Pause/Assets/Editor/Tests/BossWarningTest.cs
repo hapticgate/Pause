@@ -655,7 +655,7 @@ public static class BossWarningTest
     static void Tutorial()
     {
         Check("the warning is only built in gameS1", BossWarningHud.ShouldAttach("gameS1") &&
-              !BossWarningHud.ShouldAttach(score.TutorialScene) && !BossWarningHud.ShouldAttach("startMenuS2"));
+              !BossWarningHud.ShouldAttach("startS4") && !BossWarningHud.ShouldAttach("startMenuS2"));
         var rig = Fly(0, .3f);
         SetDistance(rig, 20f);
         startMenu.youAreInTutorial = true;
@@ -665,11 +665,6 @@ public static class BossWarningTest
         startMenu.youAreInTutorial = false;
         Drop(rig);
 
-        EditorSceneLoader.Open(score.TutorialScene);
-        Check("the tutorial scene has no WorldManager, boss encounter or warning in it",
-              UnityEngine.Object.FindFirstObjectByType<WorldManager>() == null &&
-              UnityEngine.Object.FindFirstObjectByType<BossEncounter>() == null &&
-              UnityEngine.Object.FindFirstObjectByType<BossWarningHud>() == null);
         Check("no WorldManager: no boss ahead", BossWarning.Read(null) == BossWarningInput.None);
     }
 

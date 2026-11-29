@@ -3,8 +3,8 @@ using UnityEngine;
 
 // The single owner of the difficulty ramp on moveBackGround.speed.
 //
-// moveBackGround sits on both side walls (leftPipe and rightPipe in gameS1 and
-// tutorialS5). Each instance used to add speedRampPerSecond * dt to the shared
+// moveBackGround sits on both side walls (leftPipe and rightPipe in gameS1).
+// Each instance used to add speedRampPerSecond * dt to the shared
 // static speed on its own, so the ramp ran once per wall per frame: twice the
 // intended rate. Every instance still calls Tick on its running frames, and
 // the frame guard makes sure only the first call in a frame counts. The ramp

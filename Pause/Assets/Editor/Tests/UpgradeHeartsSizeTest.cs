@@ -168,11 +168,11 @@ public static class UpgradeHeartsSizeTest
         Cleanup();
     }
 
-    // The tutorial's bare hull at the normalised size (no 1.35x), no entry.
+    // A bare 2-heart hull at the normalised size (no 1.35x), no entry.
     static void TutorialHull()
     {
         Cleanup();
-        collisionDetection.MAXLIFE = ShipLives.TutorialMax(1);
+        collisionDetection.MAXLIFE = 2;
         var ship = new GameObject(ShipId.ObjectName(1), typeof(SpriteRenderer));
         var sr = ship.GetComponent<SpriteRenderer>();
         sr.sprite = shopingShips.SpriteFor(1);
@@ -183,7 +183,7 @@ public static class UpgradeHeartsSizeTest
         for (int f = 0; f < 60; f++) hearts.Place(Dt, Dt);
         float worst = 0f;
         foreach (var h in hearts.Hearts) worst = Mathf.Max(worst, WorldSize(h));
-        Check("tutorial hull: hearts at most " + worst.ToString("F3") + " u", worst <= Hi(hearts.heartSize));
+        Check("normalised hull: hearts at most " + worst.ToString("F3") + " u", worst <= Hi(hearts.heartSize));
         Cleanup();
     }
 }

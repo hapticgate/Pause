@@ -134,6 +134,19 @@ public static class IntroAudio
         Buzz(false);
     }
 
+    // The tick alone (a pip landing, a hint chip): no buzz.
+    public static void PlayTick()
+    {
+        if (!Ready()) return;
+        Ticks++;
+        if (GateAudio.Simulate || tick == null) return;
+        if (tickVoice == null) tickVoice = NewSource();
+        tickVoice.Stop();
+        tickVoice.clip = tick;
+        tickVoice.volume = TickGain;
+        tickVoice.Play();
+    }
+
     static bool Ready()
     {
         if (!(Application.isPlaying || GateAudio.Simulate)) return false;

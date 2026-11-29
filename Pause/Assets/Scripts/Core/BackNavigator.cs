@@ -18,8 +18,6 @@ using UnityEngine.SceneManagement;
 //                                           its entry lives
 //   gameS1 (flying or dead)                 home, exactly like the Home
 //                                           quick action / death-panel MENU
-//   tutorialS5                              home (the tutorial's Home action;
-//                                           the tutorial stays unfinished)
 //
 // Escape is read in exactly one place (BackNavigatorRunner) and at most once
 // per frame, so no two scripts can react to the same press.
@@ -173,7 +171,6 @@ public static class BackNavigator
             case "shopS6":
             case "leaderboardS3":
             case "gameS1":
-            case "tutorialS5":
                 GoHome();
                 break;
             default:

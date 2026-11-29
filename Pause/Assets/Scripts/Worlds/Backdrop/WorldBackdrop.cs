@@ -233,7 +233,7 @@ public class WorldBackdrop : MonoBehaviour
     }
 }
 
-// gameS1 gets its world from WorldManager; the tutorial always flies Space.
+// gameS1 gets its world from WorldManager.
 public static class WorldBackdropBootstrap
 {
     [RuntimeInitializeOnLoadMethod]
@@ -245,15 +245,7 @@ public static class WorldBackdropBootstrap
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "tutorialS5")
-        {
-            WorldBackdrop.Create(WorldManager.Worlds[0].displayName);
-            // No WorldManager here to paint the walls: without this the
-            // tutorial would keep the scene's legacy rail texture and layout
-            // while the game shows Space's reinforced rail.
-            WorldPainter.Apply(WorldManager.Worlds[0]);
-        }
-        else if (scene.name == "gameS1")
+        if (scene.name == "gameS1")
         {
             SpaceSunPick.NewRun();   // the Space sun's palette is one pick per run, made before any backdrop is built
             WorldBackdrop.Create(WorldManager.Current.displayName);

@@ -23,8 +23,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/creditsS7.unity
     guid: 67613cc8254dbe14086d02b3a1388bb0
-  - enabled: 1
-    path: Assets/Scenes/tutorialS5.unity
-    guid: 1c2394c720af815478a2dae7b14754fb
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

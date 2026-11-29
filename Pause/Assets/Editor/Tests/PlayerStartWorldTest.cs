@@ -176,7 +176,7 @@ public static class PlayerStartWorldTest
 
         // A tutorial player is still sent to the tutorial first.
         PlayerPrefs.DeleteKey("HasDoneTut");
-        Check("new player: PLAY goes to the tutorial", SpaceDock.Destination == "tutorialS5");
+        Check("new player: PLAY goes to the tutorial", SpaceDock.Destination == IntroLaunch.HomeScene);
         PlayerPrefs.SetString("HasDoneTut", "true");
     }
 

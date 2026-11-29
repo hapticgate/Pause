@@ -18,9 +18,9 @@ public static class LaunchBannerTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     // Built-in-font Texts left in scenes: hidden template buttons (REPLAY and
-    // MENU in gameS1, CONTINUE in tutorialS5) that PauseQuickActions /
-    // TutorialCompletePanel clone and restyle; they are never shown as is.
-    static readonly (string scene, int count)[] BuiltinAllowed = { ("gameS1", 2), ("tutorialS5", 1) };
+    // MENU in gameS1) that PauseQuickActions clones and restyles; they are
+    // never shown as is.
+    static readonly (string scene, int count)[] BuiltinAllowed = { ("gameS1", 2) };
 
     public static int Execute()
     {

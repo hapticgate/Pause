@@ -604,13 +604,7 @@ public static class CodexTest
             Check("count goes up by one per discovery", Codex.DiscoveredCount == before + 1);
             Check("count never exceeds the total", Codex.DiscoveredCount <= Codex.Total);
 
-            // The tutorial is practice: nothing met there counts.
-            EditorSceneManager.OpenScene("Assets/Scenes/tutorialS5.unity", OpenSceneMode.Single);
-            int evBefore = events;
-            Check("tutorial contact does not discover", !Codex.Discover("enemy_space_fighter_2") && !Codex.IsDiscovered("enemy_space_fighter_2"));
-            Check("tutorial contact raises no toast event", events == evBefore);
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Check("... and the same contact counts in a real run", Codex.Discover("enemy_space_fighter_2"));
+            Check("a contact in a run discovers its entry", Codex.Discover("enemy_space_fighter_2"));
 
             // Locked entries keep their secrets.
             var locked = Codex.Find("enemy_space_fighter_4");

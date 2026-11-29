@@ -37,7 +37,6 @@ public static class SkinHeartsTest
             AllSkinsBonus();
             DerivedFromOwnedSkins();
             FullHeartsAtStartAndHeals();
-            TutorialFliesTheBareHull();
             RingFitsOnEveryScreen();
             NoGarbagePerFrame();
             DockShowsHearts();
@@ -223,23 +222,6 @@ public static class SkinHeartsTest
         r.Hit();
         Check("  one hit on 9 reads damaged, not critical", ShipLives.RunDamageState == 1);
         r.Dispose();
-        ClearSkins();
-        PlayerPrefs.DeleteKey("spawnShip");
-    }
-
-    static void TutorialFliesTheBareHull()
-    {
-        ClearSkins();
-        Own(ShipId.Starter, 4);
-        PlayerPrefs.SetInt("spawnShip", ShipId.Starter);
-        Check("the starter with every colour: 3 hearts in a run", ShipLives.Max(ShipId.Starter) == 3);
-        EditorSceneManager.OpenScene("Assets/Scenes/" + score.TutorialScene + ".unity", OpenSceneMode.Single);
-        var r = new ShipLivesTest.Rig(ShipId.Starter);
-        Check("the tutorial flies exactly its 2 scripted hearts, no skin hearts (" + collisionDetection.MAXLIFE + ")",
-              r.ship.scene.name == score.TutorialScene && collisionDetection.MAXLIFE == ShipLives.TutorialMax(ShipId.Starter) &&
-              ShipLives.TutorialMax(ShipId.Starter) == ShipLives.TutorialHearts && ShipLives.TutorialHearts == 2);
-        r.Dispose();
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         ClearSkins();
         PlayerPrefs.DeleteKey("spawnShip");
     }

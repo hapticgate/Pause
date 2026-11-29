@@ -78,6 +78,9 @@ public static class ScreenFitScreens
     {
         new FitScreen { id = "intro", scene = "startS4", title = "Home intro: the gate shut (HapticGate)", fullBleed = true, stage = r => Intro(r, false) },
         new FitScreen { id = "intro-ready", scene = "startS4", title = "Home intro: the sign lit, TAP TO START", fullBleed = true, stage = r => Intro(r, true) },
+        new FitScreen { id = "coldopen-hold", scene = "startS4", title = "Cold open: HOLD, the ring, SKIP", fullBleed = true, stage = r => ColdOpenScreen(r, 0) },
+        new FitScreen { id = "coldopen-tap", scene = "startS4", title = "Cold open: frozen, TAP PAST IT", fullBleed = true, stage = r => ColdOpenScreen(r, 1) },
+        new FitScreen { id = "coldopen-pause", scene = "startS4", title = "Cold open: PAUSE, 5 A RUN, the pips", fullBleed = true, stage = r => ColdOpenScreen(r, 2) },
         new FitScreen { id = "home", fullBleed = true, scene = "startS4", title = "Title / main menu", stage = r => Home(r, false) },
         new FitScreen { id = "home-signin", fullBleed = true, scene = "startS4", title = "Home + SIGN IN button (launch sign-in failed)", stage = r => HomeBase(r, true) },
         new FitScreen { id = "home-toasts", fullBleed = true, scene = "startS4", title = "Home + quit / account toasts", stage = r => Home(r, true) },
@@ -107,11 +110,11 @@ public static class ScreenFitScreens
         new FitScreen { id = "dock-popup-buy", fullBleed = true, scene = "shopS6", title = "Dock popup: unbought ship", stage = r => Dock(r, 4, false) },
         new FitScreen { id = "dock-popup-top-row", fullBleed = true, scene = "shopS6", title = "Dock popup: top-row ship (flips below)", stage = r => Dock(r, -1, false) },
         new FitScreen { id = "dock-popup-edge", fullBleed = true, scene = "shopS6", title = "Dock popup: edge-column ship", stage = r => Dock(r, -2, false) },
-        new FitScreen { id = "tutorial", scene = "tutorialS5", title = "Tutorial: robot, bubble, SKIP", gameplayView = true, fullBleed = true, stage = r => Tutorial(r, false) },
-        new FitScreen { id = "tutorial-complete", scene = "tutorialS5", title = "Tutorial complete panel", gameplayView = true, fullBleed = true, stage = r => Tutorial(r, true) },
         new FitScreen { id = "game-launch", scene = "gameS1", title = "Run start: READY countdown", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Launch) },
         new FitScreen { id = "game-paused", scene = "gameS1", title = "Paused: PAUSED label, quick actions", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Paused) },
         new FitScreen { id = "game-popups", scene = "gameS1", title = "Score popups, banner, codex toast", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Popups) },
+        new FitScreen { id = "game-hint", scene = "gameS1", title = "First-time hint chip: the top band", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Hint) },
+        new FitScreen { id = "game-hint-low", scene = "gameS1", title = "First-time hint chip: the bottom strip (finger high)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.HintLow) },
         new FitScreen { id = "game-world-banner", scene = "gameS1", title = "World banner + portal", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Banner) },
         new FitScreen { id = "game-boss-intro", scene = "gameS1", title = "Boss intro: name plate", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.BossIntro) },
         new FitScreen { id = "game-boss-fight", scene = "gameS1", title = "Boss at rest (BossY)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.BossFight) },
@@ -221,6 +224,82 @@ public static class ScreenFitScreens
                                                                          sign.xMin + sign.width * .925f, sign.yMax - sign.height * .342f)));
         }
         DevBadge(rig);
+    }
+
+    // ---- the cold open (ColdOpen: THE FIRST PAUSE, over the home intro) ----------------
+
+    // The cold open over the staged intro, played by a scripted finger to `beat`: 0 HOLD (before the first touch),
+    // 1 frozen under the curtain with TAP PAST IT, 2 the curtain passed (PAUSE, 5 A RUN, the pips landed). Nothing is
+    // saved and no scene loads (ColdOpen.Completed / LoadRun are held off while it is staged).
+    public static ColdOpen ColdOpenStage(ScreenFitRig rig, int beat)
+    {
+        var intro = IntroStage(rig);
+        IntroRunTo(intro, IntroSim.OpenAt + IntroSim.BlinkAt + .05f);
+        var dueWas = HomeIntro.PlayDue;
+        var doneWas = ColdOpen.Completed;
+        var loadWas = ColdOpen.LoadRun;
+        HomeIntro.PlayDue = () => true;
+        ColdOpen.Completed = () => { };
+        ColdOpen.LoadRun = () => { };
+        try
+        {
+            intro.Tap();
+            var open = intro.ColdOpen;
+            if (open == null) throw new InvalidOperationException("the tap to start did not begin the cold open");
+            var sim = open.Sim;
+            Action<float> run = seconds => { for (float t = 0f; t < seconds; t += Dt) { intro.Step(Dt); open.Step(Dt); } };
+            run(ColdOpenSim.BarsDropSeconds + .1f);
+            if (beat >= 1)
+            {
+                // fly: a finger under the ship, dragged sideways, held until the curtain is on it, then let go
+                Vector2 finger = sim.ship - new Vector2(0f, ColdOpenSim.Off * sim.unit);
+                sim.Press(finger);
+                for (int i = 0; i < 30; i++) { finger.x += 4f * sim.unit; sim.Move(finger); run(Dt); }
+                for (int i = 0; i < 1200 && !(sim.beat == ColdOpenSim.Beat.Curtain && sim.near); i++) run(Dt);
+                sim.Release();
+                run(.6f);
+            }
+            if (beat >= 2)
+            {
+                sim.Press(sim.RingPoint);
+                run(ColdOpenSim.PipsAt + ColdOpenSim.Pips * ColdOpenSim.PipStagger + .7f);
+            }
+            rig.Sync();
+            Canvas.ForceUpdateCanvases();
+            open.Step(1e-4f);
+            rig.Sync();
+            return open;
+        }
+        finally
+        {
+            HomeIntro.PlayDue = dueWas;
+            ColdOpen.Completed = doneWas;
+            ColdOpen.LoadRun = loadWas;
+        }
+    }
+
+    static void ColdOpenScreen(ScreenFitRig rig, int beat)
+    {
+        var open = ColdOpenStage(rig, beat);
+        var want = beat == 0 ? ColdOpenSim.Beat.Hold : beat == 1 ? ColdOpenSim.Beat.TapPast : ColdOpenSim.Beat.Snap;
+        if (open.Sim.beat != want) rig.Fail("PLACE", "cold open", "staged to " + open.Sim.beat + ", wanted " + want);
+        Rect sign = rig.PixelRect(open.SignRect), skip = rig.PixelRect(open.SkipRect);
+        if (!open.Sim.SignVisible || open.Sign.text.Length == 0) rig.Fail("PLACE", "cold open sign", "no word is lit");
+        rig.AddImportant("cold open sign \"" + open.Sign.text + "\"", rig.PixelRect(open.Sign.rectTransform));
+        rig.AddImportant("SKIP", skip);
+        // SKIP's tap area: the pill and its extra reach
+        float pad = ColdOpen.SkipPad * open.Ui.scaleFactor;
+        rig.AddTap("cold open SKIP", Rect.MinMaxRect(skip.xMin - pad, skip.yMin - pad, skip.xMax + pad, skip.yMax + pad));
+        if (sign.yMax > skip.yMin && sign.yMin < skip.yMax && sign.xMax > skip.xMin && sign.xMin < skip.xMax)
+            rig.Fail("OVERLAP", "cold open sign", "the sign runs under SKIP", sign);
+        // the ship is in view, and the sign is never on it (the finger is under the ship)
+        Rect ship = rig.PixelRect(open.Ship);
+        rig.AddImportant("cold open ship", ship);
+        if (sign.yMin < ship.yMax && sign.yMax > ship.yMin && sign.xMax > ship.xMin && sign.xMin < ship.xMax)
+            rig.Fail("OVERLAP", "cold open sign", "the sign covers the ship", sign);
+        if (beat == 2)
+            for (int i = 0; i < ColdOpenSim.Pips; i++)
+                rig.AddImportant("pause pip " + i, rig.PixelRect(open.Pip(i * 2)));
     }
 
     // ---- home -------------------------------------------------------------------
@@ -1123,19 +1202,19 @@ public static class ScreenFitScreens
 
     // ---- gameplay scenes: the world -------------------------------------------------------
 
-    // What the runtime bootstraps do for gameS1 / tutorialS5 before the first
+    // What the runtime bootstraps do for gameS1 before the first
     // frame: rails to the view's height, spawn line above it, backdrop, HUD.
-    internal static HudStyler WorldBase(ScreenFitRig rig, int world, bool paused, bool tutorial, bool settle = true)
+    internal static HudStyler WorldBase(ScreenFitRig rig, int world, bool paused, bool settle = true)
     {
         buttonClicks.playerDied = false;
         score.pauseCounter = paused ? 3 : 0;
         moveBackGround.speed = .31f;
         PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, world);
         PlayerPrefs.SetString("HasDoneTut", "true");
-        startMenu.youAreInTutorial = tutorial;
-        var theme = WorldManager.Worlds[tutorial ? 0 : world];
+        startMenu.youAreInTutorial = false;
+        var theme = WorldManager.Worlds[world];
 
-        // buttonClicks / tutButtonClicks.Start and moveStarsBackground: the end
+        // buttonClicks.Start and moveStarsBackground: the end
         // dialog, the pause icon and the quick actions' templates start hidden
         foreach (var name in new[] { "PopUpCanvas", "paused", "replayWhenPausedButton", "mainMenuWhenPausedButton" })
         {
@@ -1153,9 +1232,9 @@ public static class ScreenFitScreens
         var spawn = SceneUtil.FindAny("Enemey_Item_Position");
         if (spawn != null) (spawn.GetComponent<SpawnAboveCamera>() ?? spawn.AddComponent<SpawnAboveCamera>()).SendMessage("Start");
         var destroyer = SceneUtil.FindAny("Destroyer");
-        if (destroyer != null && !tutorial) (destroyer.GetComponent<BelowCameraDestroyer>() ?? destroyer.AddComponent<BelowCameraDestroyer>()).Reposition();
+        if (destroyer != null) (destroyer.GetComponent<BelowCameraDestroyer>() ?? destroyer.AddComponent<BelowCameraDestroyer>()).Reposition();
 
-        if (!tutorial) WorldPainter.Apply(theme);
+        WorldPainter.Apply(theme);
         var wb = new GameObject("~WorldBackdrop").AddComponent<WorldBackdrop>();
         wb.Show(theme.displayName, false);
         for (int i = 0; i < 30; i++) wb.Step(Dt);
@@ -1171,7 +1250,7 @@ public static class ScreenFitScreens
             if (go != null) go.SetActive(paused);
         }
         rig.Sync();
-        SafeAreaClamp.AttachAll(tutorial ? "tutorialS5" : "gameS1");
+        SafeAreaClamp.AttachAll("gameS1");
         // settle: the rig re-places the read-out from a laid-out panel; the game does not (HudStyler placed it in Start, before any layout)
         if (settle) PlaceHudBand(rig, styler);
         return styler;
@@ -1307,7 +1386,7 @@ public static class ScreenFitScreens
     }
 
     // The world framing every gameplay shot is checked for.
-    static void WorldChecks(ScreenFitRig rig, bool tutorial)
+    static void WorldChecks(ScreenFitRig rig)
     {
         Rect view = rig.WorldView;
         foreach (var name in new[] { "leftPipe", "rightPipe" })
@@ -1323,7 +1402,7 @@ public static class ScreenFitScreens
         if (spawn != null && spawn.transform.position.y <= view.yMax)
             rig.Fail("WORLD", "spawn line", "enemies / pickups spawn inside the view: y " + spawn.transform.position.y.ToString("F2") + " <= top " + view.yMax.ToString("F2"));
         var destroyer = SceneUtil.FindAny("Destroyer");
-        if (destroyer != null && !tutorial && destroyer.transform.position.y >= view.yMin - 1f)
+        if (destroyer != null && destroyer.transform.position.y >= view.yMin - 1f)
             rig.Fail("WORLD", "destroyer", "the despawn strip is not clear of the view's bottom: y " + destroyer.transform.position.y.ToString("F2") + " vs bottom " + view.yMin.ToString("F2"));
         if (Portal.SpawnY - .9f <= view.yMax)
             rig.Fail("WORLD", "portal spawn", "a portal would appear inside the view: SpawnY " + Portal.SpawnY.ToString("F2") + " top " + view.yMax.ToString("F2"));
@@ -1343,74 +1422,9 @@ public static class ScreenFitScreens
         }
     }
 
-    // ---- tutorial ----------------------------------------------------------------------------
-
-    static void Tutorial(ScreenFitRig rig, bool complete)
-    {
-        var styler = WorldBase(rig, 0, false, true);
-        var skip = Add<TutorialSkip>("~TutorialSkip", false, true);
-        rig.Sync();
-        skip.SendMessage("Reposition");
-
-        var font = (Font)typeof(TutorialSkip).GetMethod("SceneFont", PrivateStatic).Invoke(null, null);
-        var speaker = RobotSpeaker.Create(font);
-        rig.Sync();
-        // the longest line of the script, fully spoken
-        TutorialStep longest = TutorialScript.Steps[0];
-        foreach (var s in TutorialScript.Steps)
-            if (TutorialScript.ToPlainText(s.line).Length > TutorialScript.ToPlainText(longest.line).Length) longest = s;
-        var hudPanel = styler != null ? styler.HudRoot : null;
-        float lowest = rig.device.Safe.yMax;
-        if (hudPanel != null) lowest = Mathf.Min(lowest, rig.PixelRect(hudPanel).yMin);
-        if (skip.ButtonRect != null) lowest = Mathf.Min(lowest, rig.PixelRect(skip.ButtonRect).yMin);
-        float sf = Mathf.Max(speaker.GetComponent<Canvas>().scaleFactor, .0001f);
-        speaker.SetTopBlocked(Mathf.Round((rig.device.Safe.yMax - lowest) / sf));
-        speaker.Say(TutorialScript.Speak(longest.line));
-        speaker.CompleteLine();
-        Call(speaker, "Fit", true);
-        SnapRobot(speaker);
-
-        if (complete)
-        {
-            skip.SetVisible(false);
-            skip.SendMessage("Update");
-            speaker.HideAll();
-            speaker.gameObject.SetActive(false);
-            var panel = TutorialCompletePanel.Show();
-            rig.Sync();
-            if (panel != null)
-            {
-                Call(panel, "Fit");
-                panel.Skip();
-                Call(panel, "Fit");
-            }
-        }
-        WorldChecks(rig, true);
-        DevBadge(rig);
-    }
-
-    // RobotSpeaker animates in on unscaled time in Update; land on the end pose.
-    static void SnapRobot(RobotSpeaker speaker)
-    {
-        foreach (var name in new[] { "robotShownAt", "bubbleShownAt" })
-        {
-            var f = typeof(RobotSpeaker).GetField(name, Private);
-            if (f != null) f.SetValue(speaker, Time.unscaledTime - 10f);
-        }
-        foreach (var name in new[] { "lineSwapAt" })
-        {
-            var f = typeof(RobotSpeaker).GetField(name, Private);
-            if (f != null) f.SetValue(speaker, -100f);
-        }
-        speaker.SendMessage("Update");
-        var reveal = speaker.GetComponentInChildren<SpeechRevealEffect>(true);
-        if (reveal != null) reveal.SendMessage("Update", SendMessageOptions.DontRequireReceiver);
-        Canvas.ForceUpdateCanvases();
-    }
-
     // ---- the run ---------------------------------------------------------------------------------
 
-    enum GameShot { Launch, Paused, Popups, Banner, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer }
+    enum GameShot { Launch, Paused, Popups, Banner, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, Hint, HintLow }
 
     // HUD vetting: every world's score board + quick-action panel with the worst-case
     // text (7-digit score, 3-digit speed, 2-digit pauses). Not part of All.
@@ -1421,7 +1435,7 @@ public static class ScreenFitScreens
 
     static void HudVetStage(ScreenFitRig rig, int world)
     {
-        var styler = WorldBase(rig, world, true, false);
+        var styler = WorldBase(rig, world, true);
         score.pauseCounter = 99;
         moveBackGround.speed = 9.99f;
         var row = SceneUtil.FindAny(ScoreHud.RowName);
@@ -1452,13 +1466,13 @@ public static class ScreenFitScreens
     static void ShotRowStage(ScreenFitRig rig, int world, FitDevice startedAs)
     {
         HudStyler styler;
-        if (startedAs == null) styler = WorldBase(rig, world, false, false, false);
+        if (startedAs == null) styler = WorldBase(rig, world, false, settle: false);
         else
         {
             using (ScreenInfo.Override(startedAs.w, startedAs.h, startedAs.Safe, startedAs.Cutouts, startedAs.ReportedDpi, startedAs.ios))
             {
                 UiScaleFloor.ApplyAll();
-                styler = WorldBase(rig, world, false, false, false);
+                styler = WorldBase(rig, world, false, settle: false);
             }
             styler.SendMessage("Update");   // the frame the resize is seen: HudStyler runs before UiScaleFloor.LateUpdate / the canvas scaler
             rig.Sync();                      // LateUpdate + the scaler: the canvas now has the new window's scale
@@ -1496,7 +1510,7 @@ public static class ScreenFitScreens
 
     static void RecordVetStage(ScreenFitRig rig, int world, string board)
     {
-        var styler = WorldBase(rig, world, true, false);
+        var styler = WorldBase(rig, world, true);
         moveBackGround.speed = 5f;
         var hud = ScoreHud.Current ?? UnityEngine.Object.FindFirstObjectByType<ScoreHud>();
         var row = SceneUtil.FindAny(ScoreHud.RowName);
@@ -1537,7 +1551,7 @@ public static class ScreenFitScreens
 
     static void HudContrastStage(ScreenFitRig rig, int world)
     {
-        var styler = WorldBase(rig, world, true, false);
+        var styler = WorldBase(rig, world, true);
         string[] names = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
         string dir = System.Environment.GetEnvironmentVariable("SCREEN_FIT_DIR") ?? "Builds/HudContrast";
         string sub = System.IO.Path.Combine(dir, rig.W + "x" + rig.H);
@@ -1662,7 +1676,7 @@ public static class ScreenFitScreens
     static void Game(ScreenFitRig rig, GameShot shot, int worldOverride = -1)
     {
         int world = worldOverride >= 0 ? worldOverride : shot == GameShot.BossIntro ? 1 : shot == GameShot.PortalPressure ? 3 : shot == GameShot.BossFight ? 2 : 0;
-        var styler = WorldBase(rig, world, shot == GameShot.Paused, false);
+        var styler = WorldBase(rig, world, shot == GameShot.Paused);
         Rect view = rig.WorldView;
 
         // a stand-in for the player's ship, at the bottom of its reach
@@ -1703,6 +1717,44 @@ public static class ScreenFitScreens
                         foreach (var t in icon.GetComponentsInChildren<Text>())
                             ClearOfBand(rig, styler, "PAUSED label", rig.PixelRect(t.rectTransform));
                     }
+                    break;
+                }
+
+            case GameShot.Hint:
+            case GameShot.HintLow:
+                {
+                    // the longest hint line, in the chip: the top band under the HUD, or the bottom strip (finger high)
+                    var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
+                    runner.SendMessage("Awake");
+                    runner.Now = () => 100f;
+                    runner.WorldRunning = () => false;
+                    foreach (var key in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(key);
+                    HintId longest = FirstTimeHints.Table[0].id;
+                    foreach (var h in FirstTimeHints.Table)
+                        if (FirstTimeHints.Plain(h.line).Length > FirstTimeHints.Plain(FirstTimeHints.Def(longest).line).Length) longest = h.id;
+                    rig.Sync();
+                    runner.Tick(100f, shot == GameShot.HintLow, new Vector2(rig.W * .5f, rig.H * .8f));
+                    runner.SeenForTests(longest, false);
+                    runner.Fire(longest);
+                    runner.Now = () => 100.6f;
+                    runner.Tick(100.6f, shot == GameShot.HintLow, new Vector2(rig.W * .5f, rig.H * .8f));
+                    Canvas.ForceUpdateCanvases();
+                    runner.Tick(100.6f, shot == GameShot.HintLow, new Vector2(rig.W * .5f, rig.H * .8f));
+                    foreach (var key in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(key);
+                    Rect chip = rig.PixelRect(runner.Box);
+                    if (!runner.Showing) rig.Fail("PLACE", "hint chip", "the chip is not showing");
+                    ClearOfBand(rig, styler, "hint chip", chip, true, true);
+                    rig.AddImportant("hint chip", chip);
+                    float reach = FirstTimeHintsRunner.TapReach * runner.Ui.scaleFactor;
+                    rig.AddTap("hint chip", Rect.MinMaxRect(chip.xMin, chip.yMin - reach, chip.xMax, chip.yMax + reach));
+                    if (shot == GameShot.HintLow && (!runner.AtBottom || chip.center.y > rig.H * .25f))
+                        rig.Fail("PLACE", "hint chip", "a high finger did not send the chip to the bottom strip", chip);
+                    if (shot == GameShot.Hint && (runner.AtBottom || chip.center.y < rig.H * .5f))
+                        rig.Fail("PLACE", "hint chip", "the chip is not in the top band", chip);
+                    // never under the finger: the ship (the finger is below it) is clear of the top chip
+                    Rect hull = rig.PixelRect(ship.GetComponent<SpriteRenderer>());
+                    if (chip.yMin < hull.yMax && chip.yMax > hull.yMin && shot == GameShot.Hint)
+                        rig.Fail("OVERLAP", "hint chip", "the top chip reaches the ship", chip);
                     break;
                 }
 
@@ -1930,7 +1982,7 @@ public static class ScreenFitScreens
                 }
         }
         Canvas.ForceUpdateCanvases();
-        WorldChecks(rig, false);
+        WorldChecks(rig);
         if (DeathSample == null) DevBadge(rig);
     }
 

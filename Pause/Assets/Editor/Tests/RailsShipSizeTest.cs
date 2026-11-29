@@ -78,8 +78,8 @@ public static class RailsShipSizeTest
     static void ShipScaleInTheMainSceneOnly()
     {
         Check("ShipScale.Main is 1.35 (" + ShipScale.Main + ")", ShipScale.Main == 1.35f);
-        Check("1.35 in gameS1 and the tutorial, 1 in the title, dock, codex and shop scenes",
-              ShipScale.For("gameS1") == 1.35f && ShipScale.For("tutorialS5") == 1.35f && ShipScale.For("titleS0") == 1f &&
+        Check("1.35 in gameS1, 1 in the title, dock, codex and shop scenes",
+              ShipScale.For("gameS1") == 1.35f && ShipScale.For("startS4") == 1f && ShipScale.For("titleS0") == 1f &&
               ShipScale.For("shop") == 1f && ShipScale.For("CodexS9") == 1f && ShipScale.For("") == 1f);
         Check("the active scene (gameS1) reads 1.35", ShipScale.Live == 1.35f);
 
@@ -489,7 +489,5 @@ public static class RailsShipSizeTest
         Check("small star is >= 20% bigger than before (1.25 -> " + F(PickupArt.StarDustScale * PickupArt.SmallStarExtra) + ")", PickupArt.SmallStarExtra >= 1.2f);
         Check("small star stays smaller than the large star in play", .064f * PickupArt.StarDustScale * PickupArt.SmallStarExtra < .256f * PickupArt.StarDustScale);
         Check("small star's trigger grows less than its art", PickupArt.SmallStarBoxExtra < PickupArt.SmallStarExtra);
-        string tut = File.ReadAllText("Assets/Scripts/Tutorial/spawnGoodStuffTut.cs");
-        Check("the tutorial's star dust keeps its size", !tut.Contains("ApplyInGameScale"));
     }
 }

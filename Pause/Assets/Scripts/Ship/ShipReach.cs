@@ -65,8 +65,8 @@ public static class ShipReach
     public static float HullBelow => AuthoredHullBelow * ShipScale.Live;
     public static float HullAbove => AuthoredHullAbove * ShipScale.Live;
     // The ship's centre sits this far above the finger (HeartOrbit.ThumbBelow).
-    // The one number every touch controller uses (movePlayer, the tutorial's
-    // movePlayerInTut, Planetfall's hand-back): 1.25 u, 25% above the 1.0 u it
+    // The one number every touch controller uses (movePlayer,
+    // Planetfall's hand-back): 1.25 u, 25% above the 1.0 u it
     // was, so the thumb sits further from the hull. The reach itself (rail
     // clamps, floor, ceiling) does not depend on it.
     //

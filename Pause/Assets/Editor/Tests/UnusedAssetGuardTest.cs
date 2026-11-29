@@ -56,6 +56,9 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/Prefabs",
         "Assets/Resources/prefabs/Vfx",
         "Assets/Art/Ships/Legacy",
+        // 2026-11: the old tutorial level went (ColdOpen + FirstTimeHints replaced it): the robot kit and its sources.
+        "Assets/Art/Resources/Tutorial",
+        "Assets/Art/UI/Tutorial",
     };
 
     // The deleted prefabs' guids (the scenes and the spawner referenced
@@ -101,6 +104,48 @@ public static class UnusedAssetGuardTest
     // and the scrollingText behaviour nothing attached.
     public static readonly string[] ReplacedAssets =
     {
+        // 2026-11: the old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
+        // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit, song and wall material are gone.
+        "Assets/Scenes/tutorialS5.unity",
+        "Assets/Scenes/tutorialS5Settings.lighting",
+        "Assets/Scripts/Tutorial/Hints.cs",
+        "Assets/Scripts/Tutorial/RobotSpeaker.cs",
+        "Assets/Scripts/Tutorial/spawnGoodStuffTut.cs",
+        "Assets/Scripts/Tutorial/SpeechRevealEffect.cs",
+        "Assets/Scripts/Tutorial/tutButtonClicks.cs",
+        "Assets/Scripts/Tutorial/TutorialAtomDrift.cs",
+        "Assets/Scripts/Tutorial/TutorialCompletePanel.cs",
+        "Assets/Scripts/Tutorial/TutorialEnemy.cs",
+        "Assets/Scripts/Tutorial/TutorialGuides.cs",
+        "Assets/Scripts/Tutorial/TutorialLiftOff.cs",
+        "Assets/Scripts/Tutorial/TutorialPalette.cs",
+        "Assets/Scripts/Tutorial/TutorialSafety.cs",
+        "Assets/Scripts/Tutorial/TutorialScript.cs",
+        "Assets/Scripts/Tutorial/TutorialSkip.cs",
+        "Assets/Scripts/Tutorial/TutorialStarDrift.cs",
+        "Assets/Scripts/Tutorial/TutorialWall.cs",
+        "Assets/Scripts/Gameplay/movePlayerInTut.cs",
+        "Assets/Art/Resources/Tutorial/tut_arrow.png",
+        "Assets/Art/Resources/Tutorial/tut_bubble.png",
+        "Assets/Art/Resources/Tutorial/tut_button.png",
+        "Assets/Art/Resources/Tutorial/tut_eye_half.png",
+        "Assets/Art/Resources/Tutorial/tut_eye_happy.png",
+        "Assets/Art/Resources/Tutorial/tut_eye_open.png",
+        "Assets/Art/Resources/Tutorial/tut_eye_shut.png",
+        "Assets/Art/Resources/Tutorial/tut_glow.png",
+        "Assets/Art/Resources/Tutorial/tut_jet_a.png",
+        "Assets/Art/Resources/Tutorial/tut_jet_b.png",
+        "Assets/Art/Resources/Tutorial/tut_lamp.png",
+        "Assets/Art/Resources/Tutorial/tut_mouth_a.png",
+        "Assets/Art/Resources/Tutorial/tut_mouth_big.png",
+        "Assets/Art/Resources/Tutorial/tut_mouth_e.png",
+        "Assets/Art/Resources/Tutorial/tut_mouth_o.png",
+        "Assets/Art/Resources/Tutorial/tut_mouth_rest.png",
+        "Assets/Art/Resources/Tutorial/tut_ring.png",
+        "Assets/Art/Resources/Tutorial/tut_robot.png",
+        "Assets/Art/Resources/Tutorial/tut_tail.png",
+        "Assets/Audio/Music/Tutorial.wav",
+        "Assets/Art/Walls/right_6.mat",
         // Elites and bosses share the player's Vfx/lifeHeart; the retired sprite is archived.
         "Assets/Art/Resources/Vfx/eliteHeart.png",
         // Identical final-hold frames now reuse gate_open_62 without changing timing.

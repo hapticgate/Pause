@@ -97,15 +97,14 @@ public partial class ScoreHud : MonoBehaviour
     public const float BadgeInset = 10f;   // clear space between a right-aligned badge and the frame
     public const int BadgeFontSize = 19;
 
-    // The read-out scores only outside the tutorial.
     public static bool ShouldShow(Text speedText)
     {
-        return speedText != null && speedText.gameObject.scene.name != score.TutorialScene;
+        return speedText != null;
     }
 
-    // The tutorial's popups: the same pooled "+N" / word popups as a run (same
-    // look, motion and clock), with no SCORE row -- the tutorial scores nothing
-    // (RunScore.PracticePopups only shows what each pickup is worth). Idempotent.
+    // The popups alone: the same pooled "+N" / word popups as a run (same look, motion and clock), with no
+    // SCORE row. No scene uses it since the old tutorial level went (it was its HUD); the popup suites build
+    // their HUD with it (FirstUseHitchTest, PauseEnhancementsTest, ShotAtomsTest). Idempotent.
     public static ScoreHud AttachPopupsOnly(GameObject host, Text speedText)
     {
         if (speedText == null) return null;

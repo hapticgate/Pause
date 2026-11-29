@@ -13,8 +13,8 @@ using UnityEngine.UI;
 //     the boost, or touches the shield's timer.
 //   - The two overlap in either order and each ends on its own schedule:
 //     no early cancel, no stuck invulnerability.
-//   - The blue-atom countdown text (gotAtomText) is gone from gameS1 and
-//     tutorialS5, and gameS1's read-out panel is one row shorter.
+//   - The blue-atom countdown text (gotAtomText) is gone from gameS1, and
+//     its read-out panel is one row shorter.
 public static class CloakShieldTest
 {
     static int fails;
@@ -48,7 +48,6 @@ public static class CloakShieldTest
         PhaseCloakGhostsThroughHazards();
 
         HudHasNoShieldTimer("Assets/Scenes/gameS1.unity", "gameS1");
-        HudHasNoShieldTimer("Assets/Scenes/tutorialS5.unity", "tutorialS5");
         GameHudPanelTightened();
 
         Debug.Log("[CS] failures: " + fails);

@@ -159,7 +159,7 @@ public sealed class AdRunner : MonoBehaviour
         var c = AdManager.Controller;
         if (c == null) return;
         c.HideBanner();   // a banner never outlives its modal: any scene change takes it down
-        if (scene.name != "gameS1" && scene.name != score.TutorialScene) c.OnRunEnd(false);
+        if (scene.name != "gameS1") c.OnRunEnd(false);
     }
 
     void Update()

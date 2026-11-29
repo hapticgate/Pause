@@ -3,7 +3,7 @@ using UnityEngine;
 // Keeps a spawn point above whatever the camera currently shows.
 //
 // "Enemey_Item_Position" (the shared object enmiesOnBoard/spawnGoodStuff
-// spawn from, in both gameS1 and tutorialS5) sat at a fixed world Y -- 5.5 in
+// spawn from, in gameS1) sat at a fixed world Y -- 5.5 in
 // gameS1, tuned for the camera's default orthographicSize of 5, half a unit
 // of headroom above its visible top edge. CameraFit grows that size on
 // phones (6.6 on a 16:9 one, 8.7 on a 21:9 one, ~9.1 on 22:9), and nothing
@@ -62,7 +62,7 @@ public class SpawnAboveCamera : MonoBehaviour
     }
 }
 
-// Attaches to the shared spawn point whenever gameS1 or tutorialS5 loads, so
+// Attaches to the shared spawn point whenever gameS1 loads, so
 // neither scene needed hand-editing.
 public static class SpawnAboveCameraBootstrap
 {
@@ -76,7 +76,7 @@ public static class SpawnAboveCameraBootstrap
     static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene,
                               UnityEngine.SceneManagement.LoadSceneMode mode)
     {
-        if (scene.name != "gameS1" && scene.name != "tutorialS5") return;
+        if (scene.name != "gameS1") return;
 
         var go = SceneUtil.FindAny("Enemey_Item_Position");
         if (go == null) return;

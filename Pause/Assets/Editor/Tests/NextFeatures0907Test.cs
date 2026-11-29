@@ -124,10 +124,10 @@ public static class NextFeatures0907Test
 
     static void RailsCoverTallCamera()
     {
-        foreach (var scenePath in new[] { "Assets/Scenes/gameS1.unity", "Assets/Scenes/tutorialS5.unity" })
+        foreach (var scenePath in new[] { "Assets/Scenes/gameS1.unity" })
         {
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            string scene = scenePath.Contains("tutorial") ? "tutorialS5" : "gameS1";
+            string scene = "gameS1";
 
             var cam = Camera.main;
             Check(scene + ": has a main camera", cam != null);
@@ -354,10 +354,10 @@ public static class NextFeatures0907Test
             ("iPad Pro 2048x2732",     new Vector2(2048, 2732), new Rect(0, 40, 2048, 2732 - 80)),
         };
 
-        foreach (var scenePath in new[] { "Assets/Scenes/gameS1.unity", "Assets/Scenes/tutorialS5.unity" })
+        foreach (var scenePath in new[] { "Assets/Scenes/gameS1.unity" })
         {
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            string scene = scenePath.Contains("tutorial") ? "tutorialS5" : "gameS1";
+            string scene = "gameS1";
             var go = new GameObject("~HudPlacementTest");
             var styler = go.AddComponent<HudStyler>();
             styler.SendMessage("Start");

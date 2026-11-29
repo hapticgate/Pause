@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// The player's ship, announced once it is in the scene (movePlayer in gameS1,
-// movePlayerInTut in the tutorial): the pieces that attach themselves to the
+// The player's ship, announced once it is in the scene (movePlayer in gameS1):
+// the pieces that attach themselves to the
 // ship a frame or two after the scene loads (the thruster, the power
 // controller, the orbiting hearts) read Live or wait for Spawned instead of
 // scanning the scene with FindFirstObjectByType every frame until it appears.

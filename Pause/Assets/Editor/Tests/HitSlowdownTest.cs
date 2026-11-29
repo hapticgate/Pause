@@ -162,8 +162,8 @@ public static class HitSlowdownTest
     static void Wiring()
     {
         string col = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs"));
-        Check("a hit is wired to the lost heart once, never in the tutorial or on the killing hit; a run begins clean",
-              col.Contains("if (!TutorialCannotDie(gameObject) && lifeCounter < MAXLIFE) HitSlowdown.OnHit();") &&
+        Check("a hit is wired to the lost heart once, never on the killing hit; a run begins clean",
+              col.Contains("if (lifeCounter < MAXLIFE) HitSlowdown.OnHit();") &&
               col.Contains("HitSlowdown.BeginRun();") &&
               col.IndexOf("HitSlowdown.OnHit();") == col.LastIndexOf("HitSlowdown.OnHit();"));
         Check("a world's arrival clears a pending ease (WorldManager keeps its start speed)",

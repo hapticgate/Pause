@@ -201,11 +201,11 @@ public static class HealDroneTest
               fx.Sprays == sprays && maxDeploy == 0f && !drone.Shown && !fx.Spraying);
         Cleanup(go, drone);
 
-        // the tutorial's ship (2 hearts, starts at 1): the drone has nothing to do, the heal step is the green atom's
-        var go2 = Fly(ShipId.Starter, ShipLives.TutorialHearts, out fx, out life, out drone, out gun);
-        collisionDetection.lifeCounter = ShipLives.TutorialHearts - 1;
+        // a 2-heart ship at 1 heart: the drone has nothing to do, the repair is the green atom's
+        var go2 = Fly(ShipId.Starter, 2, out fx, out life, out drone, out gun);
+        collisionDetection.lifeCounter = 1;
         for (float t = 0f; t < 8f; t += Dt) Frame(fx, life, drone, gun);
-        Check("tutorial start (1 of 2 hearts): the drone stays tucked, the green atom's repair is the lesson",
+        Check("1 of 2 hearts: the drone stays tucked, the green atom's repair is the way back",
               fx.Sprays == 0 && !drone.Shown && ShipLives.Left == 1);
         Cleanup(go2, drone);
     }

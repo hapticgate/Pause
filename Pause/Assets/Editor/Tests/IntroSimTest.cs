@@ -33,6 +33,7 @@ public static class IntroSimTest
             HandOff();
             Layout();
             ColdStartOnly();
+            IntoPlay();
             HapticsGate();
             Allocations();
         }
@@ -272,6 +273,54 @@ public static class IntroSimTest
         Check("the moon stays on screen on a tall phone", tall.moonCentre.y + tall.moonSize * .5f <= 5f);
     }
 
+    // The tap to start that goes into PLAY (the cold open, ColdOpen), and the replay that starts on the lit sign.
+    static void IntoPlay()
+    {
+        var sim = new IntroSim();
+        var log = new Log(sim);
+        while (sim.stage != IntroSim.Stage.Ready) sim.Advance(Dt);
+        sim.toPlay = true;
+        Check("into play: the tap still begins a hand-off (the prompt, the moon and its glow leave)", sim.Tap() && sim.stage == IntroSim.Stage.HandOff && log.Count("handoff") == 1);
+        bool still = true;
+        for (float t = 0f; t < 20f; t += Dt)
+        {
+            sim.Advance(Dt);
+            still &= sim.WipeK == 0f && sim.DockK == 0f && sim.ButtonK(0) == 0f && sim.ButtonK(5) == 0f;
+        }
+        Check("... but nothing wipes, docks or rolls in, for as long as the cold open plays", still);
+        Check("... the prompt and the moon are gone", sim.PromptAlpha == 0f && sim.MoonLeaveK == 1f && sim.GlowAlpha == 0f);
+        Check("... and it never finishes by itself (the cold open ends by loading the run)", sim.stage == IntroSim.Stage.HandOff && sim.Running && log.Count("done") == 0);
+
+        var replay = new IntroSim();
+        var replayLog = new Log(replay);
+        replay.JumpToReady();
+        Check("a replay jumps to the lit sign and TAP TO START, with no event (no gate sound, no buzz, no tick, no music cue)",
+              replay.stage == IntroSim.Stage.Ready && replayLog.events.Count == 0 && replay.DoorsGone && replay.BarsAlpha == 1f && replay.LetterAlpha(4) == 1f &&
+              replay.UnlitAlpha == 0f && replay.VeilAlpha == 0f && replay.PromptAlpha > 0f && replay.GateSoundStarted && replay.SurgeFired);
+        Check("... and takes the tap at once", replay.Tap() && replay.stage == IntroSim.Stage.HandOff);
+        replay.Advance(1f);
+        Check("... with nothing fired late", replayLog.events.Count == 1 && replayLog.Count("handoff") == 1);
+        var done = new IntroSim();
+        while (done.stage != IntroSim.Stage.Ready) done.Advance(Dt);
+        done.Tap();
+        done.JumpToReady();
+        Check("JumpToReady never pulls a hand-off back", done.stage == IntroSim.Stage.HandOff);
+
+        IntroLaunch.Reset();
+        IntroLaunch.Arm();
+        IntroLaunch.SceneLoaded(IntroLaunch.HomeScene);
+        IntroLaunch.Finish();
+        Check("after a launch's intro, nothing is held and no replay is asked for", !IntroLaunch.Holding && !IntroLaunch.Replay);
+        IntroLaunch.ArmReplay();
+        Check("ArmReplay (Options > Tutorial) holds the home screen again, even after the launch's intro", IntroLaunch.Holding && IntroLaunch.Replay && IntroLaunch.Armed);
+        Check("another scene's load is not the cue... but drops it (the request is for the home screen)",
+              !IntroLaunch.SceneLoaded("leaderboardS3") && !IntroLaunch.Replay && !IntroLaunch.Holding);
+        IntroLaunch.ArmReplay();
+        Check("the next home load plays it, once", IntroLaunch.SceneLoaded(IntroLaunch.HomeScene) && IntroLaunch.Replay && !IntroLaunch.SceneLoaded(IntroLaunch.HomeScene) && !IntroLaunch.Replay);
+        IntroLaunch.Reset();
+        Check("Reset clears the replay too", !IntroLaunch.Replay && !IntroLaunch.Armed);
+    }
+
     static void ColdStartOnly()
     {
         IntroLaunch.Reset();
@@ -286,9 +335,9 @@ public static class IntroSimTest
         IntroLaunch.Finish();
         Check("the hand-over releases the home screen", !IntroLaunch.Holding);
         bool again = false;
-        foreach (string scene in new[] { "gameS1", "startS4", "shopS6", "startS4", "leaderboardS3", "startS4", "tutorialS5", "startS4" })
+        foreach (string scene in new[] { "gameS1", "startS4", "shopS6", "startS4", "leaderboardS3", "startS4", "creditsS7", "startS4" })
             again |= IntroLaunch.SceneLoaded(scene) || IntroLaunch.Holding;
-        Check("coming home from a run, the dock, Options or the tutorial never replays it", !again);
+        Check("coming home from a run, the dock, Options or the credits never replays it", !again);
         IntroLaunch.Arm();
         Check("it cannot be armed twice in one launch", !IntroLaunch.Holding && !IntroLaunch.SceneLoaded(IntroLaunch.HomeScene));
 

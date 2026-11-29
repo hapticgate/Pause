@@ -1370,7 +1370,7 @@ public static class WorldBackdropTest
     static void CheckSpaceRailMaterials()
     {
         bool shaders = true;
-        foreach (string name in new[] { "left_1", "right_6", "right_7" })
+        foreach (string name in new[] { "left_1", "right_7" })
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Walls/" + name + ".mat");
             if (m == null || m.shader == null || m.shader.name != "Pause/WorldRailRepeat" || m.renderQueue < 3000 ||

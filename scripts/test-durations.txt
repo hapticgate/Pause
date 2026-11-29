@@ -77,7 +77,6 @@ ShopTest 3.2
 AttackBudgetBossVerdantTest 3.1
 RailMineLaserTest 3.1
 DockPopupScaleTest 3.0
-TutorialPolishTest 3.0
 AttackLogTest 2.9
 CooldownAtomTest 2.9
 ShieldShockwaveTest 2.9
@@ -107,7 +106,6 @@ FriendlyFireCoverageTest 1.7
 PickupRulesTest 1.7
 AsteroidDriftTest 1.6
 NextFeatures0907Test 1.6
-TutorialRobotTest 1.6
 EntryAnimTest 1.5
 MissingScriptsTest 1.5
 ShieldRailCrashTest 1.5
@@ -132,7 +130,6 @@ RailsShipSizeTest 1.1
 RailsVettingTest 1.1
 ShotMotionTest 1.1
 TallScreenTest 1.1
-TutorialParityTest 1.1
 BossRedAtomCapTest 1.0
 GameMediaTest 1.0
 PlayerZoneTopTest 1.0
@@ -141,6 +138,9 @@ SpeedRampTest 1.0
 RailMatchTest 0.9
 RamKillTest 0.9
 HomeIntroTest 20
+ColdOpenSimTest 0.5
+ColdOpenTest 14
+FirstTimeHintsTest 2
 AtomSpacingTest 0.8
 CloakShieldTest 0.8
 ScoreMultiplierTest 0.8
@@ -189,8 +189,6 @@ ScoreBonusTest 0.3
 ShipLivesIndicatorTest 0.3
 ShipNozzlesTest 0.3
 ThrusterTest 0.3
-TutorialAtomFlowTest 0.3
-TutorialCurrencyTest 0.3
 UpgradeHeartsSizeTest 0.3
 AchievementCatalogTest 0.2
 BackdropCellClipTest 0.2

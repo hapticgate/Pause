@@ -360,7 +360,7 @@ public partial class ShotAtomHud : MonoBehaviour
 
     void Update()
     {
-        if (startMenu.youAreInTutorial || ShipId.TutorialFlight) { if (group != null) group.alpha = 0f; return; }
+        if (startMenu.youAreInTutorial) { if (group != null) group.alpha = 0f; return; }
         if (group != null) group.alpha = buttonClicks.playerDied ? 0f : 1f;
         if ((FloatieBattery.Current != null || ShotAtoms.OrderCount > 0) && canvas == null) Build();
         if (canvas == null) return;

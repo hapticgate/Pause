@@ -134,7 +134,7 @@ public class HudStyler : MonoBehaviour
     float pausePunchAt = -1f;
 
     // The read-out's root: the child of the HUD's root canvas that holds the
-    // stats (gameS1 "Model Panel", tutorialS5 "Panel").
+    // stats (gameS1 "Model Panel").
     RectTransform hudRoot;
     Canvas hudCanvas;
     CanvasScaler hudScaler;
@@ -162,15 +162,10 @@ public class HudStyler : MonoBehaviour
     void Start()
     {
         speedText = Find("SpeedText");
-        // gameS1 names this PauseCounter; tutorialS5 names the same readout
-        // PausesRemainingText. Find() returning null for the first name used
-        // to short-circuit Update() entirely (see below), which is why none
-        // of the three stats styled in the tutorial, not just the pause one.
-        pauseText = Find("PauseCounter") ?? Find("PausesRemainingText");
+        pauseText = Find("PauseCounter");
 
-        // SCORE row on top (gameS1 only). Before placement: it grows the panel.
+        // SCORE row on top. Before placement: it grows the panel.
         if (ScoreHud.ShouldShow(speedText)) ScoreHud.Attach(gameObject, speedText);
-        else ScoreHud.AttachPopupsOnly(gameObject, speedText);   // the tutorial: popups, no score row
 
         Style(speedText, Speed, ScoreHud.FontSize);
         Style(pauseText, Pause, ScoreHud.FontSize);
@@ -494,7 +489,7 @@ public static class HudStylerBootstrap
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != "gameS1" && scene.name != "tutorialS5") return;
+        if (scene.name != "gameS1") return;
         if (Object.FindFirstObjectByType<HudStyler>() != null) return;
         new GameObject("~HudStyler").AddComponent<HudStyler>();
     }

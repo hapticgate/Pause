@@ -187,7 +187,7 @@ public class FloatieCompanion : MonoBehaviour
 // shots. Attached by ShipPowerController next to the UltimateGun. Public Step so edit-mode tests can drive it with a real dt.
 public class FloatieBattery : MonoBehaviour
 {
-    public enum Hold { None, Frozen, Dead, Transition, Entrance, Tutorial }   // (the ultimate no longer holds the gun)
+    public enum Hold { None, Frozen, Dead, Transition, Entrance }   // (the ultimate no longer holds the gun)
 
     int ship;
     UltimateGun gun;
@@ -317,7 +317,6 @@ public class FloatieBattery : MonoBehaviour
 
     public Hold ComputeHold(float dt)
     {
-        if (ShipId.TutorialFlight) return Hold.Tutorial;
         if (buttonClicks.playerDied || DeathCrash.Running) return Hold.Dead;
         if (WorldTransition.InProgress) return Hold.Transition;
         if (BossEncounter.ScriptedEntrance) return Hold.Entrance;
@@ -346,7 +345,7 @@ public class FloatieBattery : MonoBehaviour
         CurrentHold = hold;
         if (level < 0 || squadVersion != DroneSquad.Version) Refresh();
 
-        bool gone = hold == Hold.Dead || hold == Hold.Transition || hold == Hold.Tutorial;
+        bool gone = hold == Hold.Dead || hold == Hold.Transition;
         for (int slot = 0; slot < extras.Length; slot++)
         {
             var e = extras[slot];

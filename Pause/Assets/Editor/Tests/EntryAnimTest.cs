@@ -403,24 +403,17 @@ public static class EntryAnimTest
         });
         Check("developer pick = Tide (switch off): Tide's planetfall", lastWorld == 4 && devTide == WorldEntry.Kind.Planetfall);
 
-        // the first run after the tutorial: finished (its PLAY button) or skipped
-        var afterSkip = Started(() =>
-        {
-            PlayerPrefs.DeleteAll();
-            TutorialSkip.FinishBySkipping();
-        });
-        Check("the first real run after the tutorial (skipped): the portal arrival into Space",
-              lastWorld == 0 && afterSkip == WorldEntry.Kind.Portal && PlayerPrefs.GetString("HasDoneTut") == "true");
+        // the first run after the cold open (ColdOpen marks it done, then loads the run as PLAY does)
         var afterFinish = Started(() =>
         {
             PlayerPrefs.DeleteAll();
-            PlayerPrefs.SetString("HasDoneTut", "true");   // Hints marks it done before the card
+            PlayerPrefs.SetString("HasDoneTut", "true");
             startMenu.youAreInTutorial = false;
             buttonClicks.playerDied = false;
             moveBackGround.speed = 0f;
             score.totalCurrency = 0;
         });
-        Check("... and from the end card's PLAY (tutButtonClicks.replay's state): the same", lastWorld == 0 && afterFinish == WorldEntry.Kind.Portal);
+        Check("the first real run after the cold open: the portal arrival into Space", lastWorld == 0 && afterFinish == WorldEntry.Kind.Portal);
 
         // a replay after a death: quick
         FreshScene(2);

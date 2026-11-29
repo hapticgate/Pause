@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 // home arrival adopts the scene's MainMenuMusic, Options and Credits keep it (no
 // second source, no restart: same source object, playback untouched), coming
 // back home drops the scene's duplicate and keeps the carried one, and any other
-// scene (game, tutorial, store) ends it. Credits pauses it and loops its own song
+// scene (game, store) ends it. Credits pauses it and loops its own song
 // (Boom Boom); Options or home un-pause the menu music. The music toggle still scales the
 // carried source through SoundSettings, and the Codex music tab still ducks
 // and un-ducks it. Scene arrivals are simulated by calling MenuMusic.Handle.
@@ -164,7 +164,7 @@ public static class MenuMusicTest
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // Any other scene ends it.
-            foreach (string other in new[] { "gameS1", "tutorialS5", "shopS6" })
+            foreach (string other in new[] { "gameS1", "shopS6" })
             {
                 MenuMusic.Reset();
                 MenuMusic.Persist = go => { };

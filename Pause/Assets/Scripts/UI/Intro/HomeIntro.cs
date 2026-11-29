@@ -45,6 +45,10 @@ public class HomeIntro : MonoBehaviour
     // Where presses come from (legacy Input by default; tests replace it).
     public static System.Func<bool> InputSource = ReadPress;
 
+    // Does TAP TO START go into play (the cold open, ColdOpen) instead of handing the home menu over? Asked at the
+    // tap: a first launch, or a replay from Options. Tests replace it.
+    public static System.Func<bool> PlayDue = () => ColdOpen.Due;
+
     public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
     public static readonly Color GlowRed = new Color32(0xff, 0x28, 0x28, 0xff);
 
@@ -74,6 +78,16 @@ public class HomeIntro : MonoBehaviour
     public int RowCount { get { return rows.Count; } }
     public RectTransform Row(int i) { return rows[i]; }
     public CanvasGroup MenuGroup { get { return menuGroup; } }
+    public ColdOpen ColdOpen { get { return coldOpen; } }
+    // What the cold open borrows: the intro's utility sprites, its neon material, and the sign's place.
+    public Sprite WhiteSprite { get { return white; } }
+    public Sprite SoftSprite { get { return soft; } }
+    public Material NeonMaterial { get { return neon; } }
+    public Camera Cam { get { return cam; } }
+    // The stand-in sign's alpha (the cold open fades it as its bars drop) and the backdrop's pace (1 = the menu's).
+    public float SignFade = 1f, WorldRate = 1f;
+    // Bar i of the stand-in sign as drawn right now (world).
+    public Rect BarRect(int i) { Rect r = SignRect; return IntroLayout.BarRect(i, r.center, r.size); }
 
     // Optional: the menu backdrop to work with (edit-mode tests / previews; at runtime MenuBackdrop.Instance).
     public MenuBackdrop backdrop;
@@ -81,6 +95,7 @@ public class HomeIntro : MonoBehaviour
     readonly IntroSim sim = new IntroSim();
     IntroLayout layout;
     bool built, ended, wired;
+    ColdOpen coldOpen;
     int lastTapFrame = -1;
 
     Camera cam;
@@ -138,6 +153,8 @@ public class HomeIntro : MonoBehaviour
     void Start()
     {
         if (!Build()) { End(true); return; }
+        // A replay of the cold open (Options > Tutorial): the sign is already lit, TAP TO START is up.
+        if (IntroLaunch.Replay) { sim.JumpToReady(); StartMusic(); }
         Apply(0f);
     }
 
@@ -147,6 +164,7 @@ public class HomeIntro : MonoBehaviour
     // Android Back does what a tap does, and never reaches the home screen's "press back again to quit".
     public bool OnBackPressed()
     {
+        if (coldOpen != null) { coldOpen.Skip(); return true; }   // in the cold open, Back is SKIP
         Tap();
         return true;
     }
@@ -166,7 +184,8 @@ public class HomeIntro : MonoBehaviour
     void Update()
     {
         if (!built || ended) return;
-        if (InputSource != null && InputSource()) Tap();
+        // The cold open reads the finger itself; a message over the screen (Season 2) takes the tap first.
+        if (coldOpen == null && !MessageUp() && InputSource != null && InputSource()) Tap();
         // Unscaled and clamped: a leftover timeScale of 0 cannot stall it, a loading hitch cannot skip the show.
         sim.Advance(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
     }
@@ -185,7 +204,26 @@ public class HomeIntro : MonoBehaviour
         int frame = Application.isPlaying ? Time.frameCount : lastTapFrame + 1;
         if (frame == lastTapFrame) return false;
         lastTapFrame = frame;
+        if (sim.stage == IntroSim.Stage.Ready) sim.toPlay = PlayDue != null && PlayDue();
         return sim.Tap();
+    }
+
+    static bool MessageUp()
+    {
+        var popup = Season2Popup.Current;
+        return popup != null && popup.Showing;
+    }
+
+    // Holds the Season 2 message until TAP TO START is up, and through the cold open (it then shows on the next
+    // home screen): never over the gate, the sign striking, or the first pause.
+    public static bool HoldsMessages
+    {
+        get
+        {
+            if (!IntroLaunch.Holding) return false;
+            var intro = Instance;
+            return intro == null || !intro.built || intro.ended || intro.sim.stage != IntroSim.Stage.Ready;
+        }
     }
 
     // Advance and redraw by dt seconds (tests and previews; Update / LateUpdate do the same while playing).
@@ -415,6 +453,12 @@ public class HomeIntro : MonoBehaviour
 
     void BeginHandOff()
     {
+        if (sim.toPlay)
+        {
+            // Into play: the menu stays held and Space stays up; the cold open takes the screen from here.
+            coldOpen = ColdOpen.Begin(this);
+            return;
+        }
         if (menuGroup != null) menuGroup.alpha = 1f;   // seen again, still not clickable
         rows.Clear();
         var panel = SceneUtil.FindAny("UIPanel");
@@ -511,7 +555,7 @@ public class HomeIntro : MonoBehaviour
         {
             coverRoot.localScale = new Vector3(ws, ws, 1f);
             cover.Layout(hw, hh);
-            cover.Tick(Mathf.Min(dt, Time.maximumDeltaTime), MenuBackdrop.Velocity);
+            cover.Tick(Mathf.Min(dt, Time.maximumDeltaTime), MenuBackdrop.Velocity * WorldRate);
             if (wiping)
             {
                 float h = Mathf.Clamp01(sim.WipeK) * hh * 2f * 1.02f;
@@ -519,6 +563,7 @@ public class HomeIntro : MonoBehaviour
             }
         }
         else if (sharedSpace && menuBackdrop != null) menuBackdrop.transform.localScale = new Vector3(ws, ws, 1f);
+        if (coldOpen != null) MenuBackdrop.RateScale = WorldRate;
 
         Place(veil.transform, c, new Vector2(hw * 2f * 1.4f, hh * 2f * 1.4f));
         SetAlpha(veil, sim.VeilAlpha);
@@ -552,7 +597,7 @@ public class HomeIntro : MonoBehaviour
         Neon(unlit, 0f, 2f, 1f, IntroSim.UnlitBrightness);
         for (int i = 0; i < lit.Length; i++)
         {
-            float a = i == 0 ? sim.BarsAlpha : sim.LetterAlpha(i - 1);
+            float a = (i == 0 ? sim.BarsAlpha : sim.LetterAlpha(i - 1)) * SignFade;
             lit[i].enabled = a > 0f;
             Pose(lit[i], logoPos, logoScale);
             SetAlpha(lit[i], a);
@@ -724,6 +769,7 @@ public class HomeIntro : MonoBehaviour
             if (menuBackdrop != null && menuBackdrop.Set != null && !menuBackdrop.DockActive) menuBackdrop.Set.Root.gameObject.SetActive(true);
         }
         if (sharedSpace && menuBackdrop != null) menuBackdrop.transform.localScale = Vector3.one;
+        MenuBackdrop.RateScale = 1f;
         BackdropAtlas.Kill(neon);
         BackdropAtlas.Kill(white); BackdropAtlas.Kill(soft); BackdropAtlas.Kill(ring);
         BackdropAtlas.Kill(whiteTex); BackdropAtlas.Kill(softTex); BackdropAtlas.Kill(ringTex);

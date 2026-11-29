@@ -76,6 +76,10 @@ public sealed class IntroSim
     public int speedIndex { get; private set; }
     public int tapsTaken { get; private set; }
     public int buttons = 6;                        // rows that roll in (set by the view at the hand-off)
+    // The tap to start goes into PLAY, not to the home menu (the cold open, ColdOpen: a first launch, or a replay
+    // from Options): the prompt, the moon and its glow still leave, but nothing wipes, docks or rolls in, and the
+    // hand-off never finishes by itself (the cold open ends by loading the run).
+    public bool toPlay;
     public float Speed { get { return Speeds[speedIndex]; } }
     public float Open { get { return time - OpenAt; } }
     public bool Running { get { return stage != Stage.Done; } }
@@ -147,7 +151,7 @@ public sealed class IntroSim
         {
             time += dt;
             handOff += dt;
-            if (handOff >= HandOffSeconds(buttons))
+            if (!toPlay && handOff >= HandOffSeconds(buttons))
             {
                 stage = Stage.Done;
                 if (Finished != null) Finished();
@@ -185,6 +189,19 @@ public sealed class IntroSim
             speedIndex = 0;
             if (BecameReady != null) BecameReady();
         }
+    }
+
+    // Straight to the lit sign and TAP TO START, without the gate (a replay of the cold open: IntroLaunch.Replay).
+    // No event fires: nothing opens, buzzes or strikes.
+    public void JumpToReady()
+    {
+        if (stage == Stage.HandOff || stage == Stage.Done) return;
+        time = OpenAt + ReadyAt + VeilSeconds;     // the veil has lifted, the moon is lit
+        real = Mathf.Max(real, TapLockout);
+        stage = Stage.Ready;
+        speedIndex = 0;
+        letters = Letters;
+        barsFired = surgeFired = gateFired = true;
     }
 
     public static float BeatTime(int n) { return (n + BeatPeak) * BeatPeriod; }
@@ -373,13 +390,13 @@ public sealed class IntroSim
     // 0 at rest .. 1 gone off the top right (the view moves, turns, shrinks and fades it).
     public float MoonLeaveK { get { return Out < 0f ? 0f : Ease.Bezier(.5f, 0f, .8f, .4f, Out / MoonLeaveSeconds); } }
     // 0 .. 1: how much of the screen height the rolled world has wiped up over Space.
-    public float WipeK { get { return Out < 0f ? 0f : Ease.Bezier(.5f, 0f, .2f, 1f, (Out - WipeDelay) / WipeSeconds); } }
+    public float WipeK { get { return Out < 0f || toPlay ? 0f : Ease.Bezier(.5f, 0f, .2f, 1f, (Out - WipeDelay) / WipeSeconds); } }
     // 0 centre .. 1 the logo's authored home pose.
-    public float DockK { get { return Out < 0f ? 0f : Ease.Bezier(.2f, .9f, .25f, 1f, (Out - DockDelay) / DockSeconds); } }
+    public float DockK { get { return Out < 0f || toPlay ? 0f : Ease.Bezier(.2f, .9f, .25f, 1f, (Out - DockDelay) / DockSeconds); } }
     // Row i: 0 below the screen .. 1 in place (overshoots a little past 1 on the way).
     public float ButtonK(int i)
     {
-        if (Out < 0f) return 0f;
+        if (Out < 0f || toPlay) return 0f;
         return Ease.Bezier(.2f, 1.2f, .4f, 1f, (Out - ButtonsDelay - ButtonStagger * i) / ButtonSeconds);
     }
     public bool ButtonsLanded { get { return stage == Stage.Done; } }
@@ -493,9 +510,13 @@ public static class IntroLaunch
     public const string BootScene = "bootS0";
     public const string HomeScene = "startS4";
 
-    static bool armed, begun, finished;
+    static bool armed, begun, finished, replay;
 
     public static bool Armed { get { return armed; } }
+    // The next home load replays the cold open (ColdOpen.Launch: Options > Tutorial, or PLAY before it was ever
+    // passed): the intro starts on its lit sign and TAP TO START, without the gate.
+    public static bool Replay { get { return replay; } }
+    public static void ArmReplay() { armed = true; begun = false; finished = false; replay = true; }
     // True from the boot scene until the intro has handed the home screen over.
     public static bool Holding { get { return armed && !finished; } }
 
@@ -509,12 +530,13 @@ public static class IntroLaunch
         if (scene == BootScene || !armed || finished) return false;
         if (scene == HomeScene && !begun) { begun = true; return true; }
         finished = true;
+        replay = false;
         return false;
     }
 
     // The intro handed over (or could not be built, or its scene went away).
-    public static void Finish() { finished = true; }
+    public static void Finish() { finished = true; replay = false; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void Reset() { armed = begun = finished = false; }
+    public static void Reset() { armed = begun = finished = replay = false; }
 }

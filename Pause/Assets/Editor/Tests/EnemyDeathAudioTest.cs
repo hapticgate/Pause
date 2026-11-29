@@ -135,7 +135,6 @@ public static class EnemyDeathAudioTest
             ok &= Resources.Load<AudioClip>(EnemyDeathAudio.ResourceFolder + EnemyDeathAudio.SharedPrefix + cat + "_" + Count(cat)) == null;
             Check("shared category " + cat + " has exactly " + Count(cat) + " mono clip(s)", ok);
         }
-        Check("the tutorial's enemy key '" + TutorialEnemy.DefKey + "' has death clips", EnemyDeathAudio.Variants(TutorialEnemy.DefKey) >= 1);
         EnemyDeathAudio.ResetVoices();
         clock += 2.0;
         Check("an unknown key is silent (no fallback)", EnemyDeathAudio.Variants("hitbox") == 0 && !EnemyDeathAudio.PlayAuthored("hitbox", 1f) && EnemyDeathAudio.Played == 0);

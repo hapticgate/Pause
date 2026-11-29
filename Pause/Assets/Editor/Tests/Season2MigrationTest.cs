@@ -41,6 +41,7 @@ public static class Season2MigrationTest
             RefundMath();
             OldSaveMigrates();
             ParagonStaysFlown();
+            TutorialRestarts();
             ThresholdAndAboveUntouched();
             FreshInstall();
             ParseMarkers();
@@ -296,7 +297,9 @@ public static class Season2MigrationTest
         Check("records: the leaderboard queue, submitted marks and the shared cache are gone",
               !PlayerPrefs.HasKey(LeaderboardService.PendingKey) && !PlayerPrefs.HasKey(LeaderboardService.SubmittedKey)
               && !PlayerPrefs.HasKey(SharedLeaderboardService.CachePrefix + "0_0"));
-        Check("kept: Remove Ads, tutorial", AdFree.IsActive && PlayerPrefs.GetString(ProgressSnapshot.TutorialKey, "") == "true");
+        Check("kept: Remove Ads", AdFree.IsActive);
+        Check("tutorial: the flag is gone, so the next TAP TO START plays the cold open again",
+              !PlayerPrefs.HasKey(ProgressSnapshot.TutorialKey) && !ColdOpen.Done && ColdOpen.Due);
         Check("worlds: back to Space like a fresh install (worlds reached, resume world, START WORLD pick and its hint)",
               !PlayerPrefs.HasKey(ProgressSnapshot.HighestWorldKey) && !PlayerPrefs.HasKey(ProgressSnapshot.CurrentWorldKey)
               && !PlayerPrefs.HasKey(ProgressSnapshot.StartWorldKey) && !PlayerPrefs.HasKey(PlayerStartWorld.HintKey)
@@ -354,6 +357,78 @@ public static class Season2MigrationTest
         Season2Migration.RunAtBoot();
         Check("equipped: a flown IAP Paragon stays flown (it is not a dust purchase), in its stock colour",
               PlayerPrefs.GetInt(ShipId.SelectedKey, 0) == Paragon && Owns(Paragon) && ShipSkins.EquippedReal(Paragon) == ShipSkins.Stock);
+    }
+
+    // The Season 2 restart sends a returning pilot through the tutorial again: the flag (cold open) and every
+    // first-time hint bit, at launch and through the cloud merge. A tutorial passed IN Season 2 stays passed.
+    static void TutorialRestarts()
+    {
+        IntroLaunch.Reset();
+        SeedOldSave();
+        string[] hintKeys = FirstTimeHints.AllKeys();
+        foreach (string hintKey in hintKeys) PlayerPrefs.SetInt(hintKey, 1);
+        Check("tutorial, before: done, every hint seen, no cold open due",
+              ColdOpen.Done && !ColdOpen.Due && FirstTimeHints.AllSeen && hintKeys.Length == FirstTimeHints.Count && hintKeys.Length >= 11);
+        var tutBoot = Season2Migration.RunAtBoot();
+        Check("tutorial, launch migration: the flag is cleared and the cold open is due",
+              tutBoot == Season2Migration.BootResult.Migrated && !PlayerPrefs.HasKey(ProgressSnapshot.TutorialKey) && !ColdOpen.Done && ColdOpen.Due);
+        Check("tutorial, launch migration: every first-time hint bit is cleared (" + hintKeys.Count(PlayerPrefs.HasKey) + " left)",
+              !hintKeys.Any(PlayerPrefs.HasKey) && !FirstTimeHints.AllSeen && !FirstTimeHints.Seen(HintId.Elite) && !FirstTimeHints.Seen(HintId.Codex));
+        Check("tutorial, launch migration: PLAY and the dock lead to the home screen's cold open, not straight to a run",
+              SpaceDock.Destination == IntroLaunch.HomeScene);
+
+        // Passed again in Season 2: a later launch leaves it (and the hints seen since) alone.
+        PlayerPrefs.SetString(ProgressSnapshot.TutorialKey, "true");
+        FirstTimeHints.MarkSeen(HintId.Blink);
+        var tutRelaunch = Season2Migration.RunAtBoot();
+        Check("tutorial, Season 2 relaunch: a tutorial passed in Season 2 stays passed, its hints stay seen",
+              tutRelaunch == Season2Migration.BootResult.AlreadyCurrent && ColdOpen.Done && !ColdOpen.Due && FirstTimeHints.Seen(HintId.Blink)
+              && SpaceDock.Destination == "gameS1");
+
+        // A fresh install has nothing to clear and is not migrated.
+        ClearAll();
+        foreach (string hintKey in hintKeys) PlayerPrefs.DeleteKey(hintKey);
+        FirstTimeHints.MarkSeen(HintId.StarDust);
+        var tutFresh = Season2Migration.RunAtBoot();
+        Check("tutorial, fresh install: stamped only (a hint seen before the stamp is kept)",
+              tutFresh == Season2Migration.BootResult.FreshInstall && FirstTimeHints.Seen(HintId.StarDust) && ColdOpen.Due);
+
+        // The snapshot itself (the cloud save): migrated, the flag is off.
+        var tutFake = Season2Migration.FakeOldSave();
+        bool tutFakeWasDone = tutFake.hasDoneTut;
+        Season2Migration.Migrate(tutFake);
+        Check("tutorial, snapshot: a migrated save says the tutorial is not done", tutFakeWasDone && !tutFake.hasDoneTut);
+
+        // Cloud merges. A Season 1 account restored onto a new device: migrated, not done.
+        Season2Migration.MergeOutcome tutOutcome;
+        var tutS1Cloud = Parse(OldJson(Snap(100, 500f, new[] { 1, 3 }, null, 1, false)));
+        var tutRestored = Season2Migration.Merge(new ProgressSnapshot(), tutS1Cloud, null, out tutOutcome);
+        Check("tutorial, cloud: a Season 1 save restored on a new device is migrated with the tutorial not done",
+              tutOutcome.migrated && tutS1Cloud.hasDoneTut && !tutRestored.hasDoneTut);
+        // Season 2 progress that passed the cold open again, meeting the Season 1 save: still passed, either way round.
+        var tutS2Done = Snap(1000, 800f, new[] { 1, 2 }, null, 2, true);
+        var tutS2Local = Season2Migration.Merge(tutS2Done, tutS1Cloud, null, out tutOutcome);
+        var tutS2Cloud = Season2Migration.Merge(tutS1Cloud, tutS2Done, null, out tutOutcome);
+        Check("tutorial, cloud: a tutorial passed in Season 2 survives the merge with a Season 1 save",
+              tutS2Local.hasDoneTut && tutS2Cloud.hasDoneTut);
+        // Season 2 progress that has NOT passed it yet (this device migrated at launch): the Season 1 flag never comes back.
+        var tutS2New = Snap(1000, 800f, new[] { 1, 2 }, null, 2, true);
+        tutS2New.hasDoneTut = false;
+        var tutNewLocal = Season2Migration.Merge(tutS2New, tutS1Cloud, null, out tutOutcome);
+        var tutNewCloud = Season2Migration.Merge(tutS1Cloud, tutS2New, null, out tutOutcome);
+        Check("tutorial, cloud: a Season 1 save's tutorial flag never comes back into Season 2 progress",
+              !tutNewLocal.hasDoneTut && !tutNewCloud.hasDoneTut);
+
+        // After a merge that migrated, with the tutorial not done on the device: the device's hint bits go too.
+        ClearAll();
+        foreach (string hintKey in hintKeys) PlayerPrefs.SetInt(hintKey, 1);
+        Season2Migration.AfterReconcile(new Season2Migration.MergeOutcome { migrated = true, refund = 0, rule = "season 1 restore" }, false);
+        Check("tutorial, cloud: a migrating merge clears the device's hint bits", !hintKeys.Any(PlayerPrefs.HasKey));
+        foreach (string hintKey in hintKeys) PlayerPrefs.SetInt(hintKey, 1);
+        Season2Migration.AfterReconcile(new Season2Migration.MergeOutcome { migrated = false, rule = "same season" }, false);
+        Check("tutorial, cloud: an ordinary merge leaves them", hintKeys.All(PlayerPrefs.HasKey));
+        foreach (string hintKey in hintKeys) PlayerPrefs.DeleteKey(hintKey);
+        Season2Migration.PopupShown();
     }
 
     static void ThresholdAndAboveUntouched()

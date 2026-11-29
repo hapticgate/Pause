@@ -42,7 +42,7 @@ public static class TallScreenTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        foreach (var scene in new[] { "gameS1", "tutorialS5" })
+        foreach (var scene in new[] { "gameS1" })
         {
             EditorSceneManager.OpenScene("Assets/Scenes/" + scene + ".unity", OpenSceneMode.Single);
             var cam = Camera.main;

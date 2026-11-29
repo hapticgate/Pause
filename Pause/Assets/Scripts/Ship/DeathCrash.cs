@@ -38,8 +38,7 @@ using UnityEngine;
 //              sparks and scrap off the wall, a camera shake; it crumples
 //              against the wall, sticks, then fades
 //   + Settle   after the last landing: the ship is gone (Destroy), the panel
-//              shows (PanelReady; buttonClicks / tutButtonClicks /
-//              playerIsDead wait for it)
+//              shows (PanelReady; buttonClicks / playerIsDead wait for it)
 //
 // The thing that killed the ship -- an enemy craft, alien, rock or rail mine
 // (Classify: Physical) -- tumbles into the opposite rail with its own blast.
@@ -747,7 +746,6 @@ public partial class DeathCrash : MonoBehaviour
         if (hull != null && hull.enabled) { hull.enabled = false; hiddenHull = hull; }
         foreach (var c in go.GetComponents<Collider2D>()) Disable(c);
         Disable(go.GetComponent<movePlayer>());
-        Disable(go.GetComponent<movePlayerInTut>());
         Disable(go.GetComponent<ShipDamageFx>());
         var tf = go.transform;
         for (int i = 0; i < tf.childCount; i++)
