@@ -216,7 +216,6 @@ SpaceDockTest 1.6
 SpaceEliteTest 4.7
 SpaceLegSpawnTest 22.3
 SpacePlanetSheetTest 0.3
-SpaceStationTest 1.1
 SpaceSunTest 0.2
 SpawnSpaceTest 42.3
 SpeedCapTest 1.9

@@ -19,7 +19,9 @@ public static class WorldBackdropTest
     // sheet was ~1.3 MB) beside the asteroid-drift sheets: 9573 KB, over the
     // generic 9 MB. The user asked for much sharper planets (2026-10-08), so
     // Space gets a deliberate 10 MB. The standalone ring station (station_ring_v2, a 1254 px painting that was
-    // clamped to 512 on phones, i.e. softened 2.4x) is now imported at 1024: +0.3 MB, so 11 MB.
+    // clamped to 512 on phones, i.e. softened 2.4x) is now imported at 1024: +0.3 MB, so 11 MB. (2026-11-28: the
+    // drifting stations -- station_ring_v2 and fx.png's station cells -- and the wrecks are retired for the story
+    // sites' atlas, sites.png, ~290 KB: Space now measures well under; the budget is left as it was.)
     public const long SpaceTextureBudgetBytes = 11L * 1024 * 1024;
     public const long SunBudgetBytes = 20L * 1024 * 1024;        // the picked palette: disc RGBA32 + corona + flares ASTC 4x4 (about 19 MB)
     public const long TornadoBudgetBytes = 8L * 1024 * 1024;    // Storm and Tide: hazard sheet (4.7 MB, only while an event lives) + ambient sheet (1.0 MB), ASTC 4x4
@@ -336,8 +338,8 @@ public static class WorldBackdropTest
 
     static readonly Dictionary<string, string[]> RequiredSprites = new Dictionary<string, string[]>
     {
-        { "Space", new[] { "giant_00", "giant_05", "rocky_00", "rocky_03", "station_00", "station_03",
-                           "ringstation_00", "ringstation_03", "mini_station_00", "mini_ringstation_00",
+        // (the station / ring station cells retired 2026-11-28 with the drifting stations: Space's story sites, SpaceSitesTest)
+        { "Space", new[] { "giant_00", "giant_05", "rocky_00", "rocky_03",
                            "mini_rocky_00", "galaxy0", "galaxy1", "wisp0", "wisp1",
                            "moon", "star", "dot", "streak" } },
         // Frost's, Verdant's and Ember's v3 backdrops have no fx / anim atlases: their own atlases.

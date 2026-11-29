@@ -310,12 +310,33 @@ def add_generated(out, sprites, cell_index):
         y += SLOT
 
 
+# The drifting stations (station_*, ringstation_* and their minis) are retired (2026-11-28: Space's story sites carry
+# its built structures, SpaceSites). They are still cut (the minis need them) but dropped from the shipped fx sheet, and
+# the rows they alone filled are cropped away. Manifest y counts from the BOTTOM of the sheet (BackdropAtlas).
+RETIRED = ("station_", "ringstation_", "mini_station_", "mini_ringstation_")
+
+
+def retire(out, sprites):
+    keep = []
+    H = out.shape[0]
+    for s in sprites:
+        if s["n"].startswith(RETIRED):
+            out[H - s["y"] - s["h"]:H - s["y"], s["x"]:s["x"] + s["w"]] = 0
+        else:
+            keep.append(s)
+    top = max(s["y"] + s["h"] for s in keep) + 8          # a clear margin over the highest kept cell
+    top = min(H, (top + 15) // 16 * 16)
+    return out[H - top:], keep
+
+
 def main():
     for sheet, cells in SHEETS.items():
         out, sprites = build_sheet(sheet, cells)
         for i, (_, kind, _) in enumerate(cells):
             if kind == DROP:
                 add_generated(out, sprites, i)
+        if sheet == "fx":
+            out, sprites = retire(out, sprites)
         bleed(out)
         Image.fromarray(out, "RGBA").save(os.path.join(OUT, sheet + ".png"), optimize=True)
         with open(os.path.join(OUT, sheet + ".json"), "w") as f:

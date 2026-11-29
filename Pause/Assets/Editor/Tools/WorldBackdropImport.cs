@@ -236,7 +236,7 @@ public class WorldBackdropImport : AssetPostprocessor
     static bool IsStandaloneSprite(string file)
     {
         return file.StartsWith("asteroid_", System.StringComparison.Ordinal) ||
-               file == "reference_planet" || file == "station_ring_v2" ||
+               file == "reference_planet" ||
                file.StartsWith(SpaceDirector.LunaCell, System.StringComparison.Ordinal);   // luna_moon, luna_moon_mini
     }
 
@@ -247,7 +247,6 @@ public class WorldBackdropImport : AssetPostprocessor
             AssetDatabase.ImportAsset(folder + "asteroid_" + i.ToString("00") + ".png",
                                       ImportAssetOptions.ForceUpdate);
         AssetDatabase.ImportAsset(folder + "reference_planet.png", ImportAssetOptions.ForceUpdate);
-        AssetDatabase.ImportAsset(folder + "station_ring_v2.png", ImportAssetOptions.ForceUpdate);
         AssetDatabase.ImportAsset(folder + SpaceDirector.LunaCell + ".png", ImportAssetOptions.ForceUpdate);
         AssetDatabase.ImportAsset(folder + SpaceDirector.LunaCell + "_mini.png", ImportAssetOptions.ForceUpdate);
         foreach (string atlas in new[] { "extras", "neon_frames", "asteroid_fx" })
@@ -275,7 +274,7 @@ public class WorldBackdropImport : AssetPostprocessor
         ti.isReadable = false;
         ti.npotScale = TextureImporterNPOTScale.None;
         bool stormHd = IsStormHdTile(assetPath, tile);
-        ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
+        ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 :
             sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
         bool emberOverlays = IsBakedOverlays(assetPath);
         if (emberOverlays) ti.maxTextureSize = 2048;
@@ -311,7 +310,7 @@ public class WorldBackdropImport : AssetPostprocessor
         if (!tile && assetPath.Contains("/Worlds/Space/"))
         {
             var defaults = ti.GetPlatformTextureSettings("DefaultTexturePlatform");
-            defaults.maxTextureSize = sun ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 : 2048;
+            defaults.maxTextureSize = sun ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 : 2048;
             ti.SetPlatformTextureSettings(defaults);
         }
 
@@ -319,7 +318,7 @@ public class WorldBackdropImport : AssetPostprocessor
         {
             var ps = ti.GetPlatformTextureSettings(platform);
             ps.overridden = true;
-            ps.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "station_ring_v2" ? 1024 : file == "reference_planet" ? 1024 :
+            ps.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 :
                 sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
             ps.format = sunDisc ? TextureImporterFormat.RGBA32 : stormProps ? (file == "aloft" || IsTideProps(assetPath) || IsEmberProps(assetPath) || IsVerdantProps(assetPath) ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4) : stormHd ? TextureImporterFormat.ASTC_6x6 : sun || planetSheet || IsContinuousTone(assetPath) ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
             ps.textureCompression = sunDisc ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;

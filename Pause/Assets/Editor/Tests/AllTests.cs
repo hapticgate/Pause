@@ -378,7 +378,6 @@ public static class AllTests
         ("DesertRosterTest", DesertRosterTest.Execute),
         ("EnemyWorldPaletteTest", EnemyWorldPaletteTest.Execute),
         ("WorldFlagsTest", WorldFlagsTest.Execute),
-        ("SpaceStationTest", SpaceStationTest.Execute),
         ("SpacePlanetSheetTest", SpacePlanetSheetTest.Execute),
         ("SpawnSpaceTest", SpawnSpaceTest.Execute),
         ("SpeedCapTest", SpeedCapTest.Execute),

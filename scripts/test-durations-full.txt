@@ -126,7 +126,6 @@ DeathComboTest 0.6
 FrostEliteTest 0.6
 RailsShipSizeTest 0.6
 ScoreMultiplierTest 0.6
-SpaceStationTest 0.6
 AtomFlightTest 0.5
 BackdropCellBleedTest 0.5
 BackdropLoopGuardTest 0.5

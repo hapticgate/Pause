@@ -12,7 +12,7 @@ using UnityEngine;
 //     almost no prop pixel inside it, the props' own luminance under the set-piece limits (.34 mean / .72 p90);
 //   * LIVE (every sky, both orientations): the director flies its sky's site, every part turns up, floating calmly (never more
 //     than a few sky px off its rest pose, never a jump), lamps fading, a paused frame still; NO drifting body (planets and their
-//     companions, stations, planetoids, docks, debris, asteroids) inside a part's keep-out disc over a long seeded run;
+//     companions, planetoids, docks, debris, asteroids) inside a part's keep-out disc over a long seeded run;
 //   * FORCED: docks summoned again and again while a site is in view never land in a disc; and the control: a body put inside a
 //     disc IS caught by the same check;
 //   * the random grey wrecks are retired; StepStory allocates nothing.
@@ -434,7 +434,7 @@ public static class SpaceSitesTest
                     if (i % 4 == 0) bad += Intrusions(sd, ref where);
                 }
             }
-            // the control: a station put right on a disc must be caught by the same check
+            // the control: a body put right on a disc must be caught by the same check
             int n = sd.StoryDiscs(discs);
             BackdropPiece st = null;
             foreach (var pool in sd.Bodies) foreach (var b in pool.items) if (st == null && !b.active) st = b;

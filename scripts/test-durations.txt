@@ -160,7 +160,6 @@ ShotSkinTest 0.6
 ShoveCrashTest 0.6
 SoundMuteTest 0.6
 SpaceEliteTest 0.6
-SpaceStationTest 0.6
 IntroSimTest 0.5
 StormEliteTest 0.6
 TideEliteTest 0.6

@@ -5,7 +5,7 @@ using UnityEngine;
 
 // The four Space elites (Eventide Bastion, Orbit Reaver, Rift Lancer,
 // Singularity Hauler): the roster, their launch sites INSIDE the Space
-// backdrop's stations, planets and big asteroids (SpaceDirector's
+// backdrop's planets, big asteroids and launch docks (SpaceDirector's
 // LandingSites, LandingSite.emerge), the director choosing each one's own
 // kind of site, the launch (docked and hidden, the engine-light tell, the
 // dock flare, flying out and fading in), joining, following the pilot,
@@ -166,7 +166,7 @@ public static class SpaceEliteTest
         Check("Space is open to elites after the first 20 s", EliteDirector.Blocked(0, 60f) == null && EliteDirector.Blocked(0, 10f) == "too early");
     }
 
-    // ---- the real Space backdrop: stations, planets, big asteroids ------------------
+    // ---- the real Space backdrop: planets, big asteroids ------------------
 
     static void BackdropSites()
     {
@@ -178,7 +178,7 @@ public static class SpaceEliteTest
         bool emerge = true, depth = true, inView = true;
         string bad = "";
         int samples = 0;
-        for (int i = 0; i < 15 * 240 && !(seen.Contains(LandingKind.Station) && seen.Contains(LandingKind.Planet) && seen.Contains(LandingKind.Asteroid)); i++)
+        for (int i = 0; i < 15 * 240 && !(seen.Contains(LandingKind.Planet) && seen.Contains(LandingKind.Asteroid)); i++)
         {
             wb.Step(1f / 15f);
             if (LandingSites.Collect(sites) == 0) continue;
@@ -197,14 +197,14 @@ public static class SpaceEliteTest
             }
         }
         string kinds = string.Join(",", seen);
-        Check("the Space backdrop offers launch sites in stations, planets and big asteroids (" + kinds + ")",
-              seen.Contains(LandingKind.Station) && seen.Contains(LandingKind.Planet) && seen.Contains(LandingKind.Asteroid));
+        // (the drifting stations are retired, 2026-11-28: none is ever offered)
+        Check("the Space backdrop offers launch sites in planets and big asteroids, never a retired station (" + kinds + ")",
+              !seen.Contains(LandingKind.Station) && seen.Contains(LandingKind.Planet) && seen.Contains(LandingKind.Asteroid));
         Check("... every one inside its body (emerge), behind the gameplay, small, in the upper view (" + samples + " samples; " + emerge + depth + inView + " " + bad + ")", samples > 0 && emerge && depth && inView);
 
         // the director, on the real backdrop: Space elites docked in its bodies, each in its own kind when free
         // Wait for a moment with three bodies offering sites -- or, after a
-        // minute, two: edge-peeking stations (about 40% of them) are never
-        // offered, so three at once can take a while.
+        // minute, two: three at once can take a while.
         for (int i = 0; i < 15 * 180; i++)
         {
             wb.Step(1f / 15f);

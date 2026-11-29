@@ -12,9 +12,9 @@ using UnityEngine;
 // big it is drawn: a planet is enormous, so one that looks large is still
 // immensely farther off than a station or rock drawn the same size. Bodies
 // therefore come in two depth classes, each with its own run of catalog
-// layers: planets (with their moons / orbiting stations) on the planet_*
+// layers: planets (with their moons) on the planet_*
 // layers, which barely move and sort behind everything else, and lone
-// structures (stations, planetoids) on the much faster deep..near layers in
+// structures (planetoids) on the much faster deep..near layers in
 // front of them. Within a class a nearer tier is bigger and a little faster.
 // (Planets used to share the structures' layers, so the biggest planet was
 // also the fastest thing in the sky and left the view in a few seconds.)
@@ -27,10 +27,13 @@ using UnityEngine;
 //
 // Spherical worlds keep their chosen high-resolution sprite while the
 // surface shader turns them. Atlas cells are variants (twelve different
-// giants, eight stations...), not flipbook frames: a body picks one when it
-// spawns and keeps it. Stations never cycle frames, spin or tilt -- they hold
-// still, upright, and blink instead (SpaceStationLights); some peek in
-// across the screen edge, the rest puff steam and spark (SpaceStationPuffs).
+// giants...), not flipbook frames: a body picks one when it
+// spawns and keeps it.
+//
+// (The drifting stations -- long stations, ring habitats, Codex's ring station station_ring_v2, lone, edge peekers and planet
+// companions, with their steam and sparks (SpaceStationPuffs) -- retired 2026-11-28 for Space's story sites (SpaceSites): the
+// Salvage Line, Nebula Harvest, Picket and Observatory carry Space's built structures now, placed by story. The planet
+// companion slot they had is left empty; the moon with a base on it (`moon`) keeps its lamps, SpaceStationLights.)
 public partial class SpaceDirector : BackdropDirector
 {
     public struct Tier
@@ -58,7 +61,7 @@ public partial class SpaceDirector : BackdropDirector
         new Tier { layer = "near", planetLayer = "planet_near", scale = 3.30f, light = 0.96f, clarity = 1.00f, weight = 9 },
     };
 
-    // BackdropPiece.kind of a body.
+    // BackdropPiece.kind of a body. (Station: retired, never spawned; the slot keeps the kinds' numbering.)
     public const int Planet = 0, Station = 1, Planetoid = 2, Moon = 3;
     // A body's drawn width in world units at tier scale 1, by kind. This --
     // not the cell's pixel size -- sets how big a body is: SetSprite scales
@@ -67,9 +70,7 @@ public partial class SpaceDirector : BackdropDirector
     static readonly float[] KindSize = { 1.0f, 0.65f, 0.5f, 0.16f };
     public static float KindWidth(int kind) { return KindSize[kind]; }
     const float SizeJitterLo = 0.9f, SizeJitterHi = 1.25f;
-    // A rare near station reads as the derelict megastructure silhouette in
-    // the reference composition; most remain deep/far through tier weights.
-    const int StationMaxTier = 3, PlanetoidMaxTier = 2;
+    const int PlanetoidMaxTier = 2;
 
     const float MinSpacing = 3.5f;      // clear sky between a new structure and the one before it
     const float PlanetSpacing = 5f;     // ... between planets: they linger, so at most a couple share the view
@@ -185,14 +186,14 @@ public partial class SpaceDirector : BackdropDirector
         planetPool = EvenPlanetPool(giant, referencePlanet, neonPlanets, haloPlanets, null);
         planetPoolFar = HasOutposts ? EvenPlanetPool(giant, referencePlanet, neonPlanets, haloPlanets, outpostArt) : planetPool;
     }
+    // (the docks' tint: SpaceDocks; it was the stations')
     static readonly Color StationTint = new Color(0.82f, 0.82f, 0.90f);
     static readonly Color RockTint = new Color(0.85f, 0.85f, 0.95f);
 
     // Spheres (giants, planetoids, rock moons) turn: the BackdropPlanet
     // shader slides the surface of the one static variant across the disc
     // under a fixed terminator and rim, at a pace that reads as a world,
-    // not a decal. Stations never turn: they hold still, upright, and blink
-    // (SpaceStationLights).
+    // not a decal.
     public const string PlanetShader = "BackdropShaders/BackdropPlanet";
     public const float PlanetTurnSecondsMin = 40f, PlanetTurnSecondsMax = 60f;   // per half turn
     public const float RockTurnSecondsMin = 24f, RockTurnSecondsMax = 34f;
@@ -218,12 +219,11 @@ public partial class SpaceDirector : BackdropDirector
         new Color(1.00f, 0.63f, 0.22f, 0.68f), // rare warm punctuation against the blue field
     };
 
-    BackdropPool wisps, galaxies, stars, shooters, planets, stations, planetoids, moons, dust;
-    Sprite[] giant, rocky, moonArt, station, ringStation, miniRocky, miniStation, miniRingStation;
+    BackdropPool wisps, galaxies, stars, shooters, planets, planetoids, moons, dust;
+    Sprite[] giant, rocky, moonArt, miniRocky;
     Sprite[] haloPlanets, asteroids;
     Sprite[] neonPlanets, referencePlanet;
     Sprite luna, lunaMini;  // the cratered moon with a base on it (luna_moon[_mini].png): orbits a random planet now and then
-    Sprite[] detailedStationFrames;
     Sprite[][] asteroidEffects;
     readonly List<BackdropPool> bodies = new List<BackdropPool>();
     readonly List<BackdropPool> setPieces = new List<BackdropPool>();
@@ -236,25 +236,25 @@ public partial class SpaceDirector : BackdropDirector
     int planetsSinceHero;
 
     // The next body of each depth class waits here until the sky has room.
-    struct Plan { public int kind, tier, companion; public float size, companionSize, reach; public bool ring, edge, luna; }
+    struct Plan { public int kind, tier, companion; public float size, companionSize, reach; public bool ring, luna; }
     Plan nextPlanet, nextStructure;
     float planetWait, structureWait;
     int planetSide = 1, structureSide = -1;
 
     public SpaceDirector() : base(1988) { }
 
-    // Planetfall: hold back new planets and stations while its planet is up.
+    // Planetfall: hold back new planets and structures while its planet is up.
     // Lift-off: the interlude is calm space with the planet left behind (no
     // hero planet, no rocks).
     public static bool Quiet { get { return Planetfall.Live != null || Liftoff.Live != null; } }
 
-    // Planets, stations, planetoids and moons: what the depth model governs.
+    // Planets, planetoids and moons: what the depth model governs.
     public IList<BackdropPool> Bodies { get { return bodies; } }
     // Everything that picks an atlas variant at spawn.
     public IList<BackdropPool> SetPieces { get { return setPieces; } }
-    // A companion (moon, orbiting station) belongs to its planet's group.
+    // A companion (a moon) belongs to its planet's group.
     public static BackdropPiece Group(BackdropPiece p) { return p.parent ?? p; }
-    // The planet depth class: a planet, or a moon / station in orbit round one.
+    // The planet depth class: a planet, or a moon in orbit round one.
     public static bool InPlanetClass(BackdropPiece p) { return Group(p).kind == Planet; }
     // The catalog layer (parallax rate, sorting order) of a body of that class in that tier.
     public static string LayerOf(int tier, bool planetClass)
@@ -266,11 +266,7 @@ public partial class SpaceDirector : BackdropDirector
     {
         giant = anim.Frames("giant");
         rocky = anim.Frames("rocky");
-        station = fx.Frames("station");
-        ringStation = fx.Frames("ringstation");
         miniRocky = fx.Frames("mini_rocky");
-        miniStation = fx.Frames("mini_station");
-        miniRingStation = fx.Frames("mini_ringstation");
         // The purple planets (halo_planet_*, neon_planet_*, reference_planet) are retired from Space: they stay
         // on disk for their rocks and the outposts' sheet, but never enter a spawn pool or the opening sky.
         haloPlanets = new Sprite[0];
@@ -280,8 +276,6 @@ public partial class SpaceDirector : BackdropDirector
             asteroids[i] = Resources.Load<Sprite>(spaceFolder + "asteroid_" + i.ToString("00"));
         neonPlanets = new Sprite[0];
         referencePlanet = new Sprite[0];
-        Sprite detailedStation = Resources.Load<Sprite>(spaceFolder + "station_ring_v2");
-        detailedStationFrames = detailedStation != null ? new[] { detailedStation } : new Sprite[0];
         asteroidEffects = new Sprite[3][];
         for (int i = 0; i < asteroidEffects.Length; i++)
             asteroidEffects[i] = set.AsteroidFx != null
@@ -299,7 +293,6 @@ public partial class SpaceDirector : BackdropDirector
         // Bodies take their tier's sorting order when they spawn.
         string deep = Tiers[0].layer, planetDeep = Tiers[0].planetLayer;
         planets = Pool(planetDeep, 3, true);   // blend: a rotating planet (NextWorldPlanet) fades each frame into the next
-        stations = Pool(deep, 4);
         planetoids = Pool(deep, 2);
         moons = Pool(planetDeep, 3);
         dust = Pool("dust", 12);
@@ -314,20 +307,11 @@ public partial class SpaceDirector : BackdropDirector
             rock.smoke.transform.localScale = new Vector3(2f, 2f, 1f);
             rock.smoke.enabled = false;
         }
-        foreach (var stationPiece in stations.items)
-        {
-            var smokeObject = new GameObject("distant exhaust");
-            smokeObject.transform.SetParent(stationPiece.body, false);
-            stationPiece.smoke = smokeObject.AddComponent<SpriteRenderer>();
-            stationPiece.smoke.sprite = fx.Get("wisp0");
-            stationPiece.smoke.enabled = false;
-        }
-        bodies.AddRange(new[] { planets, stations, planetoids, moons });
+        bodies.AddRange(new[] { planets, planetoids, moons });
         setPieces.AddRange(bodies);
         setPieces.AddRange(new[] { wisps, galaxies });
         BuildStory();
         BuildStationLights();
-        BuildStationPuffs();
         BuildAsteroidDrift();
         BuildExtras();
         BuildDocks();
@@ -457,19 +441,16 @@ public partial class SpaceDirector : BackdropDirector
             {
                 if (!p.active || p.parent != null) continue;
                 if (!Drift(p, dt, v)) continue;
-                // phase: tilt at spawn (planets / rocks only; stations are
-                // upright), spin 0: lone bodies never turn in the picture plane.
+                // phase: tilt at spawn, spin 0: lone bodies never turn in the picture plane.
                 p.root.localRotation = Quaternion.Euler(0f, 0f, p.phase + p.age * p.spin);
                 p.turn += p.turnRate * dt;
                 Paint(p, 1f);
                 p.Animate();
                 PaintAsteroidEffects(p);
-                PaintStationSmoke(p);
                 PaintSphere(p);
                 if (p.children != null) Orbit(p, p.children[0], dt);
             }
         TickStationLights(dt);
-        TickStationPuffs(dt);
         TickAsteroidDrift(dt, v);
         StepExtras(dt, v);
         StepDocks(dt, v);
@@ -513,22 +494,20 @@ public partial class SpaceDirector : BackdropDirector
         return KindSize[kind] * Tiers[tier].scale * Rand(SizeJitterLo, SizeJitterHi);
     }
 
-    // A lone station or planetoid: small, and so genuinely close.
+    // A lone planetoid: small, and so genuinely close. (The coin that chose a station or a planetoid is still tossed, so
+    // the director's seeded stream keeps its shape; the stations are retired.)
     Plan PlanStructure()
     {
-        int kind = Chance(0.5) ? Station : Planetoid;
-        var p = new Plan { kind = kind, tier = PickTier(kind == Station ? StationMaxTier : PlanetoidMaxTier),
-                           companion = -1, ring = Chance(0.4) };
+        Chance(0.5);
+        int kind = Planetoid;
+        var p = new Plan { kind = kind, tier = PickTier(PlanetoidMaxTier), companion = -1, ring = Chance(0.4) };
         p.size = SizeOf(kind, p.tier);
-        // A station's rotated silhouette reaches further than half its width.
-        p.reach = p.size * (kind == Station ? 0.75f : 0.55f);
-        // Some lone stations peek in across the screen edge (SpaceStationPuffs).
-        p.edge = kind == Station && Chance(PeekShare);
+        p.reach = p.size * 0.55f;
         return p;
     }
 
-    // A planet may bring one companion, at its own depth: a moon, or (not for
-    // the tiny deep ones) a station in orbit.
+    // A planet may bring one companion, at its own depth: a moon. (The station in orbit it could bring instead is retired:
+    // that share of planets comes alone.)
     Plan PlanPlanet(int tier)
     {
         var p = new Plan { kind = Planet, tier = tier, companion = -1, ring = Chance(0.4) };
@@ -536,7 +515,6 @@ public partial class SpaceDirector : BackdropDirector
         p.reach = p.size * 0.55f;
         double roll = rng.NextDouble();
         if (roll < 0.45 || (roll < 0.70 && tier == 0)) p.companion = Moon;
-        else if (roll < 0.70) p.companion = Station;
         if (p.companion >= 0)
         {
             p.companionSize = SizeOf(p.companion, tier);
@@ -547,7 +525,7 @@ public partial class SpaceDirector : BackdropDirector
     }
 
     // Hero planets carry the frame alone. Ordinary planets can have orbiting
-    // moons/stations; on a 60%-wide anchor those companions muddy the clean
+    // moons; on a 60%-wide anchor those companions muddy the clean
     // silhouette and central gameplay lane.
     // The planet queue: ordinary planets by tier weight, every HeroEvery-th
     // one a hero.
@@ -577,7 +555,7 @@ public partial class SpaceDirector : BackdropDirector
     {
         var c = p.children != null ? p.children[0] : null;
         if (c != null) return OrbitRadius(p.size, c.size) + c.size * 0.75f;
-        return p.size * (p.kind == Station ? 0.75f : 0.55f);
+        return p.size * 0.55f;
     }
 
     // Would a body entering at (x, y) keep clear of every body of its own
@@ -616,9 +594,6 @@ public partial class SpaceDirector : BackdropDirector
         if (!opening) y = HalfH + n.reach + 0.3f;
         // Bigger bodies sit further out, half behind the walls.
         float lane = Rand(Mathf.Min(0.7f + 0.35f * n.reach, 1.6f), 1.9f);
-        // An edge peeker is centred at or just inside the screen edge: the
-        // frame cuts away about half of it.
-        if (n.edge) lane = HalfW - Rand(0f, PeekInsetMax) * n.size;
         // Alternate sides; take the other one if this lane would overtake.
         float x = -side * lane;
         if (!opening && !Fits(x, y, n.reach, rate, planetClass))
@@ -639,17 +614,15 @@ public partial class SpaceDirector : BackdropDirector
         bool waitForced = false;
         Sprite[] flip = n.kind == Planet ? ForcedFrames(out waitForced) : null;
         if (waitForced) { if (!opening) return false; flip = null; }
-        var pool = n.kind == Planet ? planets : n.kind == Station ? stations : planetoids;
+        var pool = n.kind == Planet ? planets : planetoids;
         var p = pool.Spawn();
         if (p == null) return false;
         EnsurePlanetPools();
         Sprite[] art = n.kind == Planet
             ? (opening && openingArt != null ? openingArt : !opening && n.tier <= OutpostMaxTier ? planetPoolFar : planetPool)
-            : n.kind == Station ? StationArt(n.ring, n.size)
             // Codex's asteroids drift on their own now (SpaceAsteroidDrift); the
             // coin that used to pick them is still tossed (and ignored) so the
-            // director's seeded stream -- the station / planet sequence -- is
-            // unchanged.
+            // director's seeded stream -- the planet sequence -- is unchanged.
             : (asteroids[0] != null && n.size >= MiniBelow && Chance(0.55) ? RockArt(n.size) : RockArt(n.size));
         if (art.Length == 0) { p.Show(false); return true; }
         Sprite selected = Pick(art);
@@ -666,36 +639,33 @@ public partial class SpaceDirector : BackdropDirector
             p.loop = true;
             p.smoothBlend = true;
         }
-        p.edge = n.edge;
         if (p.smoke != null)
         {
             bool hasEffects = art == asteroids && set.AsteroidFx != null;
-            p.smoke.enabled = hasEffects || (n.kind == Station && !n.edge && Chance(0.55));
+            p.smoke.enabled = hasEffects;
             p.effectFrames = hasEffects ? asteroidEffects[System.Array.IndexOf(asteroids, selected)] : null;
-            p.smoke.sortingOrder = n.kind == Station ? p.sr.sortingOrder - 1 : p.sr.sortingOrder + 1;
-            if (n.kind == Station) p.smoke.transform.localPosition = new Vector3(0f, -0.28f, 0f);
+            p.smoke.sortingOrder = p.sr.sortingOrder + 1;
         }
         p.x = x;
         p.y = y;
         // A lit sphere with a fixed terminator can't turn in the picture
         // plane without looking like a spinning decal, so planets and rocks
-        // hold a tilt. Stations (ring habitats too) are stationary: upright,
-        // no spin -- they blink instead (SpaceStationLights). Codex's
-        // reference planet is the one body that turns slowly in the picture.
-        p.phase = n.kind == Station ? 0f : Rand(-14f, 14f);
+        // hold a tilt. Codex's reference planet is the one body that turns
+        // slowly in the picture.
+        p.phase = Rand(-14f, 14f);
         if (n.kind == Planet && System.Array.IndexOf(referencePlanet, selected) >= 0) p.spin = Rand(0.35f, 0.55f) * (Chance(0.5) ? 1f : -1f);
         bool worldArt = n.kind == Planet && (flip != null || IsWorldPlanet(selected));
         Color[] tints = worldArt ? WorldPlanetTints : PlanetTints;
-        Color body = n.kind == Planet ? Pick(tints) : n.kind == Station ? StationTint : RockTint;
+        Color body = n.kind == Planet ? Pick(tints) : RockTint;
         if (opening && openingTinted) body = worldArt ? tints[System.Math.Max(0, System.Array.IndexOf(PlanetTints, openingTint))] : openingTint;
         p.color = Lit(body, tier);
         if (planetClass) planetSide = x < 0f ? -1 : 1;
         else structureSide = x < 0f ? -1 : 1;
 
         if (n.companion < 0) return true;
-        var c = (n.companion == Moon ? moons : stations).Spawn();
+        var c = moons.Spawn();
         if (c == null) return true;
-        art = n.companion == Moon ? MoonArt(n.companionSize) : StationArt(n.ring, n.companionSize);
+        art = MoonArt(n.companionSize);
         if (art.Length == 0) { c.Show(false); return true; }
         Sprite cell = Pick(art);
         if (n.luna) cell = LunaArt(n.companionSize);
@@ -703,9 +673,9 @@ public partial class SpaceDirector : BackdropDirector
         c.parent = p;
         c.phase = Rand(0f, 6.283f);
         c.spin = Rand(0.10f, 0.20f) * (Chance(0.5) ? 1f : -1f);    // orbit, rad/s
-        c.root.localRotation = Quaternion.Euler(0f, 0f, n.companion == Moon ? p.phase : Rand(-10f, 10f));
+        c.root.localRotation = Quaternion.Euler(0f, 0f, p.phase);
         if (stationLights != null && stationLights.Covers(c.sr.sprite)) Park(p, c);
-        c.color = Lit(n.companion == Moon ? RockTint : StationTint, tier);
+        c.color = Lit(RockTint, tier);
         p.slot[0] = c;
         p.children = p.slot;                    // no allocation per spawn
         Orbit(p, c, 0f);
@@ -723,7 +693,7 @@ public partial class SpaceDirector : BackdropDirector
         p.sr.sortingOrder = set.Spec.Order(layer) + orderOffset;
         if (p.blend != null) p.blend.sortingOrder = p.sr.sortingOrder + 1;
 
-        bool sphere = planetMat != null && kind != Station &&
+        bool sphere = planetMat != null &&
             (IsSphere(s) || s.name.StartsWith("halo_planet_", System.StringComparison.Ordinal));
         p.planet = sphere;
         p.sr.sharedMaterial = sphere ? (IsOutpost(s) && outpostMat != null ? outpostMat : planetMat) : spriteMat;
@@ -787,18 +757,8 @@ public partial class SpaceDirector : BackdropDirector
         p.smoke.color = new Color(1f, 1f, 1f, set.Alpha);
     }
 
-    void PaintStationSmoke(BackdropPiece p)
-    {
-        if (p.kind != Station || p.smoke == null || !p.smoke.enabled) return;
-        float pulse = 0.5f + 0.5f * Mathf.Sin(p.age * 0.9f + p.phase);
-        float scale = 0.22f + 0.07f * pulse;
-        p.smoke.transform.localScale = new Vector3(scale, scale, 1f);
-        p.smoke.color = new Color(0.43f, 0.56f, 0.78f, (0.07f + 0.08f * pulse) * set.Alpha);
-    }
-
     public override void Teardown()
     {
-        TeardownStationPuffs();
         TeardownStationLights();
         TeardownAsteroidDrift();
         TeardownExtras();
@@ -809,13 +769,6 @@ public partial class SpaceDirector : BackdropDirector
 
     // Small on screen, the full-size cells would shimmer (no mipmaps): the
     // atlas carries pre-shrunk copies for that.
-    Sprite[] StationArt(bool ring, float size)
-    {
-        if (size < MiniBelow) return ring ? miniRingStation : miniStation;
-        if (ring && detailedStationFrames.Length > 0 && Chance(0.45)) return detailedStationFrames;
-        return ring ? ringStation : station;
-    }
-
     Sprite[] RockArt(float size) { return size < MiniBelow ? miniRocky : rocky; }
     Sprite[] MoonArt(float size) { return size < MiniBelow ? miniRocky : moonArt; }
 
