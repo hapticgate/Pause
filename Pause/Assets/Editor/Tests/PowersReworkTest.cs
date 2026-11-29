@@ -581,10 +581,10 @@ public static class PowersReworkTest
     {
         RunScore.EndRun(RunScore.RunId);
         RunScore.BeginRun(true, true);
-        int before = RunScore.Parts.kills;
+        long before = RunScore.Parts.kills;
         var t = Hazard(0f, 3.5f);
         bool killed = kill(t);
-        int got = RunScore.Parts.kills - before;
+        int got = (int)(RunScore.Parts.kills - before);
         if (t != null) Object.DestroyImmediate(t);
         RunScore.EndRun(RunScore.RunId);
         return killed ? got : -1;
