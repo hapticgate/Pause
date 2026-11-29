@@ -905,6 +905,16 @@ public static class CodexTest
             }
             var recruit = DroneRewardPickup.Spawn(Vector3.zero); temp.Add(recruit);
             Hook("boss_drone", "collecting a boss recruit", () => Codex.Discover(recruit), toasts);
+            // the heart layers: red from a plain enemy, then blue, then crystal (each meeting adds one new layer, one toast)
+            int[] heartTotals = { 3, 6, 12 };
+            bool wasLive = HeartTierRun.Live;
+            HeartTierRun.Live = true;
+            for (int hl = 0; hl < 3; hl++)
+            {
+                int heartTotal = heartTotals[hl];
+                Hook(HeartCodex.Ids[hl], "meeting an enemy carrying that heart layer", () => HeartCodex.Meet(HeartShell.FromTotal(3, heartTotal)), toasts);
+            }
+            HeartTierRun.Live = wasLive;
             var portal = new GameObject("~Portal");
             temp.Add(portal);
             Hook(CodexCatalogue.PortalId, "flying through the portal", () => Codex.Discover(portal), toasts);

@@ -818,13 +818,14 @@ public static class HeartCodex
         return -1;
     }
 
-    // An entity with red hearts and this shell came into play: discover every layer it carries (red always).
-    public static void Meet(HeartShell shell)
+    // An entity with red hearts and this shell came into play: discover every layer it carries (red always). True on any first discovery.
+    public static bool Meet(HeartShell shell)
     {
-        if (!HeartTierRun.Live || startMenu.youAreInTutorial) return;
-        Codex.Discover(Ids[0]);
-        if (shell.blueMax > 0) Codex.Discover(Ids[1]);
-        if (shell.crystalMax > 0) Codex.Discover(Ids[2]);
+        if (!HeartTierRun.Live || startMenu.youAreInTutorial) return false;
+        bool found = Codex.Discover(Ids[0]);
+        if (shell.blueMax > 0) found |= Codex.Discover(Ids[1]);
+        if (shell.crystalMax > 0) found |= Codex.Discover(Ids[2]);
+        return found;
     }
 
     public static CodexEntry Entry(HeartLayer layer)
