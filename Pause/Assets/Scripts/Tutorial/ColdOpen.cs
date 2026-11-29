@@ -15,7 +15,8 @@ using UnityEngine.UI;
 // loads, where the first-time hints (FirstTimeHints) name everything else as it appears. The way out is the game's
 // own gateway: the vortex opens at the ship, the ship dives in (the exit, ColdOpenHandOff.Exit*), and the run begins
 // with its portal arrival at the same place (SKIP leaves at once; the run's arrival is then its whole gateway).
-// There is no song here: the home music the intro started plays on, and falls away as the ship dives.
+// There is no song here: the home music the intro started fades out as the cold open takes the screen (MusicFadeSeconds)
+// and stays silent through it; the run's own music starts with the run, as after any PLAY.
 public class ColdOpen : MonoBehaviour
 {
     public const string DoneKey = "HasDoneTut";          // (ProgressSnapshot.TutorialKey: synced, merged by OR)
@@ -94,6 +95,8 @@ public class ColdOpen : MonoBehaviour
     public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, GateOrder = 14, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
     public const int Shots = 13;
     public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;   // (ShipPx: the mock's; the ship is drawn at the run's own size, ShipShare)
+    // The home music fades out over this, from the moment the cold open begins (then it is stopped).
+    public const float MusicFadeSeconds = .6f;
     public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
     // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
@@ -129,6 +132,7 @@ public class ColdOpen : MonoBehaviour
     float rate, drain, exitTime, homeBase = 1f;
     Vector2 exitAt;
     AudioSource home;
+    float musicClock;
     float menuSize, runSize, shipShare = ShipPx / ColdOpenSim.MockW;
     int shipId = ShipId.Starter;
 
@@ -252,6 +256,12 @@ public class ColdOpen : MonoBehaviour
         // (in mock px of the run's view: the sim's unit there is the smaller of width / 390 and height / 844)
         float runUnit = IntroLayout.Compute(runViewW, runSize * 2f).unit;
         if (runUnit > 0f) sim.SetPerch(perch * PerchSettings.SinTilt / runUnit, perch * PerchSettings.CosTilt / runUnit);
+
+        // No music under the first flight: the home music fades from here (Apply) and is stopped.
+        home = MenuMusic.HushForTutorial();
+        float musicBus = SoundSettings.MusicGain;
+        homeBase = home != null && musicBus > .001f ? home.volume / musicBus : 1f;
+        musicClock = 0f;
 
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
@@ -544,15 +554,29 @@ public class ColdOpen : MonoBehaviour
         exiting = true;
         exitTime = 0f;
         exitAt = sim.ship;
-        home = MenuMusic.Keeper;
-        float bus = SoundSettings.MusicGain;
-        homeBase = home != null && bus > .001f ? home.volume / bus : 1f;
+    }
+
+    // The home music's share of its volume, t seconds after the cold open began: 1 down to 0 over MusicFadeSeconds.
+    public static float MusicK(float t)
+    {
+        float gone = Mathf.Clamp01(t / MusicFadeSeconds);
+        return 1f - gone * gone * (3f - 2f * gone);
+    }
+
+    void FadeMusic(float dt)
+    {
+        if (home == null) return;
+        musicClock += dt;
+        float k = MusicK(musicClock);
+        if (k <= 0f) { home.volume = 0f; if (home.isPlaying) home.Stop(); home = null; return; }
+        home.volume = homeBase * SoundSettings.MusicGain * k;
     }
 
     void Leave()
     {
         if (left) return;
         left = true;
+        if (home != null) { home.volume = 0f; home.Stop(); home = null; }   // (SKIP before the fade is done: silent now)
         if (intro != null) intro.WorldRate = 1f;
         var plan = PlanHandOff();
         if (Application.isPlaying && isActiveAndEnabled) { StartCoroutine(HandOff(plan)); return; }
@@ -674,7 +698,10 @@ public class ColdOpen : MonoBehaviour
         // ---- the curtain, or its pieces
         DrawCurtain(u, hw);
 
-        // ---- the way out: the gateway opens at the ship, and the home music falls away as the ship dives
+        // ---- the home music, fading out (none plays under the cold open)
+        FadeMusic(dt);
+
+        // ---- the way out: the gateway opens at the ship
         float dive = 1f;   // the ship's size as a share of its own: 1 until the gateway takes it, 0 once it is through
         if (exiting)
         {
@@ -682,11 +709,6 @@ public class ColdOpen : MonoBehaviour
             PortalArrival.DrawVortex(gate, gateCore, gateSparks, WorldManager.Worlds[0].portalColor, exitTime,
                                      ColdOpenHandOff.ExitPortalScale(exitTime), ColdOpenHandOff.ExitPortalAlpha(exitTime));
             gate.transform.localPosition = gateCore.transform.localPosition = gateSparks.transform.localPosition = new Vector3(exitAt.x, exitAt.y, 0f);
-            if (home != null)
-            {
-                float gone = Mathf.Clamp01(exitTime / ColdOpenHandOff.ExitSeconds);
-                home.volume = homeBase * SoundSettings.MusicGain * (1f - gone * gone * (3f - 2f * gone));
-            }
         }
 
         // ---- the ship, its two bars, a blink's afterimage

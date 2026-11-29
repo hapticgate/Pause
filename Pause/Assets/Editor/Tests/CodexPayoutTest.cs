@@ -223,7 +223,61 @@ public static class CodexPayoutTest
         Codex.Reload();
         Check("after a reload: the sweep does not pay those again (only the logs)", Codex.PaySweep() == logs && Codex.PendingMusicCount == 0);
 
+        SongSeasons(track, bossTrack);
+
         Reset("", 0f);
         return fails;
+    }
+
+    // Songs re-lock with each season (the Season 2 reset clears the heard set and keeps the paid marks): a song heard
+    // again this season is collectable once, whatever an older, untagged mark says; a song collected this season by
+    // the build before (an untagged mark the device's Season 1 backup does not list) is not paid again.
+    static void SongSeasons(string track, string bossTrack)
+    {
+        string tagged = CodexPayout.SongPayId(track);
+        Check("a song's paid mark carries the season (" + tagged + ")", tagged == track + CodexPayout.SongSeasonTag + SeasonConfig.CurrentSeason);
+
+        // Season 1 paid both songs (bare marks, kept by the reset); no Season 1 backup on the device.
+        Reset("", 100f);
+        PlayerPrefs.SetString(Codex.PaidKey, track + "," + bossTrack);
+        PlayerPrefs.DeleteKey(Codex.SongMarksKey);
+        PlayerPrefs.DeleteKey(Season2Migration.S1BackupKey);
+        Codex.Reload();
+        Check("Season 1 marks: a song heard again this season says it is waiting, and is", Codex.HearTrack(track) && Codex.IsSongPending(track)
+              && Codex.PendingMusicCount == 1 && Codex.PendingMusicDust == CodexPayout.Track && Codex.PendingIds().Contains(track));
+        Check("... the music tab's COLLECT pays it once at the song's value", Codex.CollectOne(track) == CodexPayout.Track && Dust() == 100f + CodexPayout.Track
+              && Codex.CollectOne(track) == 0 && Codex.CollectMusic() == 0 && Codex.IsRewardCollected(track));
+        Check("... and the mark written is this season's", PlayerPrefs.GetString(Codex.PaidKey).Split(',').Contains(tagged));
+        Codex.Reload();
+        Check("... after a reload: still paid, nothing pending, hearing it again changes nothing",
+              !Codex.HearTrack(track) && !Codex.IsSongPending(track) && Codex.PendingMusicCount == 0 && Codex.CollectMusic() == 0);
+        // a cloud merge carries the tagged mark: another device never pays it again
+        var a = new ProgressSnapshot { codexPaid = new[] { tagged } };
+        var b = new ProgressSnapshot { codexPaid = new[] { track } };
+        Check("... a cloud merge keeps this season's mark", ProgressMerge.MergePaid(a, b).Contains(tagged));
+
+        // A device that still holds its Season 1 backup: the bare mark the backup lists (Season 1) unblocks; the one it
+        // does not (collected in Season 2 by the build before this fix) is tagged for Season 2 and never pays again.
+        Reset("", 100f);
+        var backup = new ProgressSnapshot { codexPaid = new[] { track } };
+        PlayerPrefs.SetString(Season2Migration.S1BackupKey, backup.ToJson());
+        PlayerPrefs.SetString(Codex.PaidKey, track + "," + bossTrack);
+        PlayerPrefs.DeleteKey(Codex.SongMarksKey);
+        Codex.Reload();
+        Check("backup: the Season 1 song is collectable once, the song already collected this season is not",
+              Codex.HearTrack(track) && Codex.HearTrack(bossTrack) && Codex.IsSongPending(track) && !Codex.IsSongPending(bossTrack)
+              && Codex.PendingMusicCount == 1 && Codex.CollectMusic() == CodexPayout.Track && Codex.CollectMusic() == 0 && Dust() == 100f + CodexPayout.Track);
+        Check("... the sort ran once (its flag is set) and wrote the Season 2 tag", PlayerPrefs.GetInt(Codex.SongMarksKey, 0) == 1
+              && PlayerPrefs.GetString(Codex.PaidKey).Split(',').Contains(CodexPayout.SongPayId(bossTrack, Codex.LegacySongSeason)));
+        PlayerPrefs.DeleteKey(Season2Migration.S1BackupKey);
+        Codex.Reload();
+        Check("... and with the backup gone later, nothing comes back", Codex.PendingMusicCount == 0 && Codex.CollectMusic() == 0 && Dust() == 100f + CodexPayout.Track);
+
+        // developer mode: nothing pending, nothing paid
+        Reset(track, 100f);
+        DeveloperUnlocks.SetEnabled(true);
+        Check("developer mode: a heard song is not pending and COLLECT pays nothing", !Codex.IsSongPending(track) && Codex.CollectMusic() == 0 && Dust() == 100f);
+        DeveloperUnlocks.SetEnabled(false);
+        PlayerPrefs.DeleteKey(Codex.SongMarksKey);
     }
 }

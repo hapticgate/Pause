@@ -68,8 +68,9 @@ SKIP leaves at once (no dive); the run's arrival then opens from nothing at the 
 | The safety | If the run never arrives, the cover and the carried hold are let go after 10 s (`MaxWaitSeconds`). |
 
 Music: the cold open has no song of its own (the old tutorial's track played under it for a while and took away from
-the intro; it is deleted). The home music the intro started plays on, falls away as the ship dives, and the run's
-song rises on its own swap curve. The cold open's own sounds (bars, sign buzz, tape stop, snap, shatter, pip ticks)
+the intro; it is deleted). No music plays under it either: the home music the intro started fades out
+over `ColdOpen.MusicFadeSeconds` as the cold open begins (`MenuMusic.HushForTutorial`) and is stopped, and the run's
+song starts with the run as after any PLAY. The cold open's own sounds (bars, sign buzz, tape stop, snap, shatter, pip ticks)
 are unchanged.
 
 Why not move the cold open into `gameS1`: the bars drop out of the logo the intro has just lit, on the home scene's

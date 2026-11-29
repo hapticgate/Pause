@@ -339,11 +339,13 @@ public class BossEncounter : MonoBehaviour
     }
 
     // It has landed: the shockwave goes out from it and clears the board
-    // (BossShockwave; its kills are friendly fire), the camera kicks and the
-    // landing is heard on the boss's own material.
+    // (BossShockwave; its kills are friendly fire), the camera kicks, the
+    // landing is heard on the boss's own material and felt (one firm haptic
+    // pulse, once per entrance: `landed`; OPTIONS > VIBRATION turns it off).
     void Land()
     {
         landed = true;
+        Haptics.Play(Haptics.Pulse.Firm);
         Vector3 at = actor != null ? actor.transform.position : new Vector3(0f, BossConfig.BossY, 0f);
         if (shockwave != null) shockwave.Dispose();
         shockwave = new BossShockwave(at, boss != null ? boss.flash : Color.white);

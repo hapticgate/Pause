@@ -128,7 +128,8 @@ public static class ColdOpenHandOffTest
               open.Contains("IntroAudio.PlayBars()") && open.Contains("IntroAudio.PlayLetter()") && open.Contains("IntroAudio.PlayTick()") &&
               open.Contains("ColdOpenAudio.Play(ColdOpenAudio.Sound.TapeStop)") && open.Contains("ColdOpenAudio.Play(ColdOpenAudio.Sound.Snap)") &&
               open.Contains("ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter)"));
-        Check("the home music falls away as the ship dives (it is never cut before that)", open.Contains("home = MenuMusic.Keeper;") && open.Contains("home.volume = homeBase * SoundSettings.MusicGain"));
+        Check("no music under the cold open: the home music fades out as it begins (ColdOpenTest plays it through)",
+              open.Contains("home = MenuMusic.HushForTutorial();") && open.Contains("home.volume = homeBase * SoundSettings.MusicGain * k"));
     }
 
     // ---- across the hand-off, on one device ------------------------------------------------------------------------

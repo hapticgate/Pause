@@ -26,7 +26,7 @@ using System.Collections.Generic;
 //   Combos (atomic fusions): pairs    8
 //   Combos: triples (Singularity)     15
 //   Music: a world / credits theme    5
-//   Music: a boss track               8
+//   Music: a boss track               8   (songs wait for COLLECT, once per season: SongPayId)
 //   Backdrops (one per world variant) 5
 //   SUPER RARE (25): the last world's boss, and the Paragon ship.
 //
@@ -45,6 +45,16 @@ public static class CodexPayout
     // Paid-list ids of the things that are not CodexEntry rows (they share Codex.PaidKey, so one guard covers all).
     public const string FusionPrefix = "fusion_";
     public static string FusionPayId(FusionDef f) { return FusionPrefix + f.key; }
+
+    // A song's mark in Codex.PaidKey is its track id tagged with the season it was collected in
+    // ("music_world_ember@s2"). Songs re-lock with each season reset (Season2Migration.ResetCodex clears the heard set),
+    // so a song heard again in a new season waits for COLLECT once more in that season, and its tagged mark (unioned
+    // like every paid id in cloud merges) stops it paying twice within the season. A bare track id is a legacy mark,
+    // written before songs were tagged (Season 1, and the first Season 2 build): it no longer blocks a song
+    // (Codex.MigrateSongMarks tags the ones known to be Season 2 collections).
+    public const string SongSeasonTag = "@s";
+    public static string SongPayId(string trackId) { return SongPayId(trackId, SeasonConfig.CurrentSeason); }
+    public static string SongPayId(string trackId, int season) { return trackId + SongSeasonTag + season; }
 
     // Star dust for a non-entry find: a combo ("fusion_bloom"), a music track ("music_..."), a backdrop ("bd_...").
     // 0 for anything else (unknown / future ids, the always-open codex theme).

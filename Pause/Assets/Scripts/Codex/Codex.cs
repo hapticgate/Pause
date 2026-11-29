@@ -55,6 +55,9 @@ public static class Codex
     // BackPaidKey: set (1) once the one-time back-pay below ran, synced with the cloud save (ProgressSnapshot
     // codexBackPaid, merged by OR), never cleared by a restore.
     public const string BackPaidKey = "codexBackPaid";
+    // Set (1) on this device once its legacy (untagged) song marks were sorted (MigrateSongMarks). Device-only: the
+    // tagged marks it writes are what syncs.
+    public const string SongMarksKey = "codexSongMarks";
 
     // Raised whenever a NEW marker appears or is cleared (the home bubble listens).
     public static event Action NewChanged;
@@ -224,7 +227,7 @@ public static class Codex
         RaiseNewChanged();
         if (Application.isPlaying && SceneManager.GetActiveScene().name == "gameS1")
         {
-            if (song && CodexPayout.ForExtra(trackId) > 0) CodexToast.Announce(CodexToast.EntryHeading, "NEW MUSIC - COLLECT IN CODEX", null);
+            if (song && IsSongPending(trackId)) CodexToast.Announce(CodexToast.EntryHeading, "NEW MUSIC - COLLECT IN CODEX", null);
             else if (dust > 0) CodexToast.Announce(CodexToast.EntryHeading + "   +" + dust + " STAR DUST", "NEW BACKDROP", null);
         }
         return true;
@@ -449,9 +452,41 @@ public static class Codex
 
     static HashSet<string> Paid()
     {
-        if (paid == null) paid = ReadSet(PaidKey);
+        if (paid == null) { paid = ReadSet(PaidKey); MigrateSongMarks(paid); }
         return paid;
     }
+
+    // The season this build tags legacy song marks with: untagged marks were written up to the first Season 2 build.
+    public const int LegacySongSeason = 2;
+
+    // Songs are paid once per season (CodexPayout.SongPayId). Marks written before that were the bare track id, and
+    // the Season 2 reset kept them while clearing the heard set: a song paid in Season 1 and heard again in Season 2
+    // said "COLLECT IN CODEX" but had nothing to collect. Bare marks are now ignored for songs, so those Season 1 songs
+    // are collectable once in Season 2. The one case that must not pay again is a song already collected in Season 2
+    // by the build before this fix (also a bare mark): where this device still holds its Season 1 backup
+    // (Season2Migration.S1BackupKey) a bare song mark the backup does not list was written in Season 2, and gets its
+    // Season 2 tag here. Runs once per device (SongMarksKey); a save with no Season 1 backup (fresh Season 2 install,
+    // or the backup already used by a cloud reconcile) keeps its bare marks as Season 1 marks.
+    static void MigrateSongMarks(HashSet<string> done)
+    {
+        if (PlayerPrefs.GetInt(SongMarksKey, 0) != 0) return;
+        PlayerPrefs.SetInt(SongMarksKey, 1);
+        string json = PlayerPrefs.GetString(Season2Migration.S1BackupKey, "");
+        if (string.IsNullOrEmpty(json)) return;
+        ProgressSnapshot s1;
+        if (ProgressSnapshot.TryParse(json, out s1) != ProgressSnapshot.ParseResult.Ok || s1 == null) return;
+        var s1Paid = new HashSet<string>(s1.codexPaid ?? new string[0]);
+        bool changed = false;
+        foreach (string id in new List<string>(done))
+        {
+            if (!IsSongId(id) || id.IndexOf(CodexPayout.SongSeasonTag, StringComparison.Ordinal) >= 0 || s1Paid.Contains(id)) continue;
+            changed |= done.Add(CodexPayout.SongPayId(id, LegacySongSeason));
+        }
+        if (changed) { WritePaid(done); PrefsSaver.MarkDirty(); }
+    }
+
+    // The mark that says `id` was paid: a song's carries this season (CodexPayout.SongPayId), anything else is its id.
+    static string PayMark(string id) { return IsSongId(id) ? CodexPayout.SongPayId(id) : id; }
 
     static bool RewardsActive { get { return !DeveloperUnlocks.Enabled; } }
 
@@ -468,7 +503,7 @@ public static class Codex
     public static bool IsRewardCollected(string id)
     {
         EnsureLoaded();
-        return Paid().Contains(id);
+        return Paid().Contains(PayMark(id));
     }
 
     // Uncollected rewards in one tab.
@@ -582,6 +617,14 @@ public static class Codex
 
     static bool IsSongId(string id) { return id != null && id.StartsWith("music_", StringComparison.Ordinal); }
 
+    // A heard song whose dust is still waiting for COLLECT this season.
+    public static bool IsSongPending(string trackId)
+    {
+        if (!IsSongId(trackId) || !RewardsActive || CodexPayout.ForExtra(trackId) <= 0) return false;
+        EnsureLoaded();
+        return seen.Contains(trackId) && !Paid().Contains(PayMark(trackId));
+    }
+
     // ---- pending combos and songs (not CodexEntry rows, so derived here from the saves) ----
 
     // Ids ("fusion_bloom", "music_world_ember") found and not yet collected.
@@ -602,7 +645,7 @@ public static class Codex
         else
         {
             foreach (string id in seenOrder)
-                if (id.StartsWith(prefix, StringComparison.Ordinal) && CodexPayout.ForExtra(id) > 0 && !done.Contains(id)) list.Add(id);
+                if (id.StartsWith(prefix, StringComparison.Ordinal) && CodexPayout.ForExtra(id) > 0 && !done.Contains(PayMark(id))) list.Add(id);
         }
         return list;
     }
@@ -678,7 +721,7 @@ public static class Codex
         var done = Paid();
         int dust = 0;
         foreach (string id in ids)
-            if (done.Add(id)) dust += CodexPayout.ForExtra(id);
+            if (done.Add(PayMark(id))) dust += CodexPayout.ForExtra(id);
         if (dust == 0) return 0;
         WritePaid(done);
         StarDustLedger.Grant(dust);
