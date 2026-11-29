@@ -97,6 +97,28 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
 - The run asks three questions: `FirstTimeHints.HoldsWorld` (moveBackGround), `FreePress` (score, movePlayer,
   PauseSlam) and `PressOnChip` (movePlayer).
 
+### The gentle start (`FirstFlightRamp`)
+
+The first real run after the cold open (a fresh install, a Season 2 restart, an Options > Tutorial replay) is fed
+slowly in World 1; every later run is unchanged. The cold open's end leaves a saved mark, the next real run takes it.
+It is not a mode: it multiplies into the spawn director's own roll, lowers `EnemyDensity`'s own threat ceiling and adds
+a "first flight" reason to the directors' own gates. At 75 s every factor is exactly 1. The boss clock is untouched.
+
+| Seconds in World 1 | Spawn rate vs normal | Threats allowed (normal 11) | Held back until |
+|---|---|---|---|
+| 0 | 40 % | 1 | |
+| 10 | 43 % | 1.5 | |
+| 15 | | | heavy enemies |
+| 30 | 61 % | 4.5 | |
+| 40 | | | the asteroid field, world hazards |
+| 50 | | | rail mines (and their lasers) |
+| 60 | 94 % | 10 | |
+| 75 | 100 % | 11 | (the ramp ends) |
+| 85 | | | elites |
+
+All of it is one tuning block at the top of `FirstFlightRamp.cs`. Enemy speed is the board's scroll, and a first run
+already opens at the starter ship's speed 0 and ramps on the normal curve, so speed needed no factor of its own.
+
 ## 3. Replay and reset
 
 - Options > Tutorial (`leaderboard.playTut`): clears every hint bit and replays the cold open. Progress and the
@@ -108,5 +130,5 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
 ## Tests
 
 `ColdOpenSimTest` (the rules on a fake clock), `ColdOpenTest` (the built cold open over `startS4`),
-`ColdOpenHandOffTest` (the hand-off, measured), `FirstTimeHintsTest`, `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
+`ColdOpenHandOffTest` (the hand-off, measured), `FirstFlightRampTest`, `FirstTimeHintsTest`, `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
 `game-hint*` screens of `ScreenFitTest`.

@@ -120,7 +120,8 @@ public static class EnemyDensity
         float authored = Mathf.Lerp(ThreatsAtLowSpeed, ThreatsAtHighSpeed, K(hud)) + LoopRules.ThreatBonus(RunLoop.Index);
         // a portal kept waiting raises it, up to the body cap (PortalPressure)
         // (the stretch of board counted: the view's height (ViewScale) x the lane's width (LaneMetrics.Density, 1 on phones))
-        return PortalPressure.Ceiling(authored, ViewScale * LaneMetrics.Density);
+        // (the first run's gentle start lowers it for its first 75 s: FirstFlightRamp; unchanged in every other run)
+        return FirstFlightRamp.Threats(PortalPressure.Ceiling(authored, ViewScale * LaneMetrics.Density));
     }
 
     // Bodies in play (in the view or about to enter it) plus weighted shots.

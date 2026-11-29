@@ -735,6 +735,7 @@ public class enmiesOnBoard : MonoBehaviour {
                / Mathf.Max(0.1f, RunFactor())
                / (adaptive ? AdaptiveDifficulty.EnemyScale : 1f)   // pilot's flow, x0.75..x1.25 (rails stay out: they are rides)
                / (adaptive ? PowerCreep.SpawnScale : 1f)           // shot-atom power creep: up to x1.7 at power 60 (PowerCreep)
+               / FirstFlightRamp.RateScale                         // the first run's gentle start: x0.4 rising to x1 over 75 s (1 in every other run)
                / LaneMetrics.Density;                              // a wide lane: spawns in proportion to its width (1 on phones)
     }
 
@@ -795,7 +796,7 @@ public class enmiesOnBoard : MonoBehaviour {
         }
         if (mineDelayTimer <= 0)
         {
-            if (phase.mines) spawnMine();
+            if (phase.mines && FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine)) spawnMine();
             mineDelayTimer = RollMine(phase.mineInterval);
         }
         if (chaserDelayTimer <= 0)
@@ -810,7 +811,7 @@ public class enmiesOnBoard : MonoBehaviour {
         }
         if (bigEnmDelayTimer <= 0)
         {
-            if (phase.bigEnemy) spawnAstroid1();
+            if (phase.bigEnemy && FirstFlightRamp.Allows(FirstFlightRamp.Held.Heavy)) spawnAstroid1();
             bigEnmDelayTimer = Roll(phase.heavyInterval);
         }
         if (smallAstroidDelayTimer <= 0)

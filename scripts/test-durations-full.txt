@@ -114,6 +114,7 @@ ColdOpenSimTest 0.5
 ColdOpenTest 14
 ColdOpenHandOffTest 12
 FirstTimeHintsTest 2
+FirstFlightRampTest 40
 DeathDominoTest 0.8
 PlayerZoneTopTest 0.8
 AtomSpacingTest 0.7

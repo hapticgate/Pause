@@ -106,6 +106,7 @@ public class EliteDirector : MonoBehaviour
         // takes seconds to lift off; the wait must never be worth farming)
         if (wm != null && wm.PortalIsOpen) return "portal";
         if (secondsInWorld < FirstSeconds) return "too early";
+        if (!FirstFlightRamp.Allows(FirstFlightRamp.Held.Elite)) return "first flight";
         if (!EliteCatalog.WorldHasElites(worldIndex)) return "no elites";
         return null;
     }

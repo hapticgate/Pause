@@ -62,7 +62,7 @@ public sealed class WorldHazards : MonoBehaviour
         var s = new Situation();
         var wm = WorldManager.Instance;
         s.world = wm != null ? WorldManager.SpawnWorld : -1;
-        s.tutorial = startMenu.youAreInTutorial;
+        s.tutorial = startMenu.youAreInTutorial || !FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard);   // (and held back in the first run's gentle start)
         s.entry = WorldEntry.Active || Liftoff.HoldsShip;
         s.transition = WorldTransition.InProgress;
         s.portalOpen = wm != null && wm.PortalIsOpen;

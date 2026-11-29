@@ -142,6 +142,7 @@ ColdOpenSimTest 0.5
 ColdOpenTest 14
 ColdOpenHandOffTest 12
 FirstTimeHintsTest 2
+FirstFlightRampTest 40
 AtomSpacingTest 0.8
 CloakShieldTest 0.8
 ScoreMultiplierTest 0.8

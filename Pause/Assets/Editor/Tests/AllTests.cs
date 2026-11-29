@@ -393,6 +393,7 @@ public static class AllTests
         ("ColdOpenTest", ColdOpenTest.Execute),
         ("ColdOpenHandOffTest", ColdOpenHandOffTest.Execute),
         ("FirstTimeHintsTest", FirstTimeHintsTest.Execute),
+        ("FirstFlightRampTest", FirstFlightRampTest.Execute),
         ("GameMediaTest", GameMediaTest.Execute),
         ("GateAudioTest", GateAudioTest.Execute),
         ("StarDustPersistenceTest", StarDustPersistenceTest.Execute),

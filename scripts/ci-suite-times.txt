@@ -227,6 +227,7 @@ ColdOpenSimTest 0.5
 ColdOpenTest 14
 ColdOpenHandOffTest 12
 FirstTimeHintsTest 2
+FirstFlightRampTest 40
 StarDustPersistenceTest 0.1
 StartGlideTest 0.1
 StormBackdropTest 5.7

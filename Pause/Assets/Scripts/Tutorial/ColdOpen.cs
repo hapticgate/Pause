@@ -40,6 +40,7 @@ public class ColdOpen : MonoBehaviour
             PlayerPrefs.SetString(DoneKey, "true");
             PrefsSaver.SaveNow();
         }
+        FirstFlightRamp.Arm();   // the run that follows starts gently
         AchievementTracker.OnTutorialDone();
     }
 

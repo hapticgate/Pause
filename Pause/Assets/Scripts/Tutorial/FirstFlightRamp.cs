@@ -1,0 +1,114 @@
+using UnityEngine;
+
+// FIRST FLIGHT's gentle start (docs/tutorial.md): the first real run after the cold open does not open at the
+// normal intensity. In World 1 of that run only, the spawn director is eased in:
+//
+//   - enemies arrive one at a time and far apart at first (the spawn rate and the number of threats allowed on the
+//     board both start low), and both rise smoothly to the normal curve over RampSeconds;
+//   - the things a first-time hint has to introduce are held back until there is room for that hint to land alone:
+//     heavy enemies, the asteroid field and world hazards, rail mines (and their lasers), then elites.
+//
+// It is not a separate mode. It multiplies into the spawn director's own roll (enmiesOnBoard.RollWith, next to the
+// adaptive flow and the power creep), lowers EnemyDensity's own threat ceiling, and adds a "not yet" to the gates the
+// directors already have; at RampSeconds every factor is exactly 1 and every gate is open. The boss clock is untouched.
+//
+// WHICH RUN: the cold open's end (ColdOpen.MarkDone: passed or skipped; a fresh install, a Season 2 restart, an
+// Options > Tutorial replay) leaves a saved mark; the next real run takes it (BeginRun) and is the eased one. Any
+// later run -- a Replay after a death, PLAY from the menu -- is today's run, unchanged.
+public static class FirstFlightRamp
+{
+    // ---- tuning (everything in one place; seconds are seconds flown in World 1's level clock) -------------------
+    //
+    // RampSeconds 75: the normal Space level reaches its "Asteroid field" phase at ~60 s and its boss warning at
+    // 130 s (boss at 160 s), so by 75 s the run is on the normal curve with 55 s of ordinary play before the warning.
+    public const float RampSeconds = 75f;
+    // The spawn rate against normal at the first second: 40 %. With the warm-up phase's 2.4 - 3.4 s enemy interval
+    // that is one enemy every ~7 s at the start (the blink hint's enemy), ~4.7 s at 30 s, normal from 75 s.
+    public const float StartRate = .4f;
+    // Threats allowed on the board at once at the first second (normal: 11). 1 = a new enemy only comes once the
+    // board is clear: singles, no formations. ~1.5 at 10 s, ~4.5 at 30 s, ~10 at 60 s, normal from 75 s.
+    public const float StartThreats = 1f;
+    // What is held back, and until when (each after the hint before it has had its time; a chip lasts 3 s):
+    public const float HeavyAt = 15f;    // heavy enemies: after the first single enemy and the blink hint (~8 - 12 s)
+    public const float HazardAt = 40f;   // the asteroid field and world hazards: after star dust and the first shot atom
+    public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
+    public const float EliteAt = 85f;    // elites: last, on the normal curve, 45 s before the boss warning (normal: from 20 s)
+
+    public const string PrefsKey = "first_flight_ramp_due";
+    public enum Held { Heavy, Hazard, Mine, Elite }
+
+    public static bool Active { get; private set; }
+    // Tests: the ramp's clock (seconds), instead of the world's level clock.
+    public static System.Func<float> SecondsOverride;
+
+    // The cold open just ended: the next real run is the eased one.
+    public static void Arm()
+    {
+        if (PlayerPrefs.GetInt(PrefsKey, 0) == 1) return;
+        PlayerPrefs.SetInt(PrefsKey, 1);
+        PrefsSaver.MarkDirty();
+    }
+
+    public static bool Armed { get { return PlayerPrefs.GetInt(PrefsKey, 0) == 1; } }
+
+    // A run begins (score.Awake). The mark is taken by the first REAL run, and only that run is eased.
+    public static void BeginRun(bool realRun)
+    {
+        Active = false;
+        if (!realRun || !Armed) return;
+        PlayerPrefs.DeleteKey(PrefsKey);
+        PrefsSaver.MarkDirty();
+        Active = true;
+    }
+
+    public static void Reset() { Active = false; SecondsOverride = null; }
+
+    // Seconds into the ramp, or RampSeconds and over when nothing is eased (not the first run, not World 1, a later loop).
+    public static float Seconds
+    {
+        get
+        {
+            if (!Active) return float.MaxValue;
+            if (SecondsOverride != null) return SecondsOverride();
+            var wm = WorldManager.Instance;
+            if (wm == null) return float.MaxValue;
+            if (WorldManager.SpawnWorld != 0 || RunLoop.Index != 0) return float.MaxValue;
+            return wm.HasLevelClock ? wm.LevelClockSeconds : 0f;
+        }
+    }
+
+    public static bool Easing { get { return Seconds < RampSeconds; } }
+
+    // 0 at the first second .. 1 from RampSeconds on (smoothstep: no kink at either end).
+    public static float K(float seconds)
+    {
+        float x = Mathf.Clamp01(seconds / RampSeconds);
+        return x * x * (3f - 2f * x);
+    }
+
+    // The spawn rate against normal at `seconds` (pure), and right now.
+    public static float RateAt(float seconds) { return Mathf.Lerp(StartRate, 1f, K(seconds)); }
+    public static float RateScale { get { float s = Seconds; return s >= RampSeconds ? 1f : RateAt(s); } }
+
+    // The threat ceiling at `seconds` for a normal ceiling of `normal` (pure), and right now.
+    public static float ThreatsAt(float seconds, float normal)
+    {
+        if (seconds >= RampSeconds || normal <= StartThreats) return normal;
+        return Mathf.Lerp(StartThreats, normal, K(seconds));
+    }
+    public static float Threats(float normal) { float s = Seconds; return s >= RampSeconds ? normal : ThreatsAt(s, normal); }
+
+    public static float OpensAt(Held what)
+    {
+        switch (what)
+        {
+            case Held.Heavy: return HeavyAt;
+            case Held.Hazard: return HazardAt;
+            case Held.Mine: return MineAt;
+            default: return EliteAt;
+        }
+    }
+
+    // May `what` appear yet? Always, outside the eased run.
+    public static bool Allows(Held what) { return Seconds >= OpensAt(what); }
+}
