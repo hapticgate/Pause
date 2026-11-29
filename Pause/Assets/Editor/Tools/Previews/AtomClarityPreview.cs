@@ -194,6 +194,74 @@ public static class AtomClarityPreview
         Debug.Log("[ATOM-CLARITY] " + stem + ".png");
     }
 
+    // The atoms exactly as AtomClarityTest frames them (same spots, same
+    // 170 px windows), each window shot without and with the atom, plus a
+    // 3x close-up of the red pause and violet capacitor atoms side by side.
+    // CI's manual `preview` run: preview=AtomClarityPreview.Windows (writes to
+    // $SHOWCASE_DIR, else $ATOM_CLARITY_DIR, else Builds/AtomClarity).
+    public static void Windows()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("SHOWCASE_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = System.Environment.GetEnvironmentVariable("ATOM_CLARITY_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "Builds/AtomClarity";
+        Directory.CreateDirectory(dir);
+        const int win = 170;
+        using (new TestHarness.Sandbox())
+        {
+            try
+            {
+                for (int w = 0; w < Worlds.Length; w++)
+                {
+                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                    BossEncounter.ResetRun();
+                    EliteSystem.Clear();
+                    buttonClicks.playerDied = false;
+                    score.pauseCounter = 0;
+                    moveBackGround.speed = .2f;
+                    Time.timeScale = 1f;
+                    PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, w);
+                    var cam = PhoneCamera(win, win, 0f);
+                    var backdrop = Backdrop(w);
+                    HazardRuntime.Ensure();
+                    var close = new Texture2D(win * 2 * 3, win * 3, TextureFormat.RGB24, false);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        var at = new Vector3(-2.1f + (i % 4) * 1.4f, 3.6f - (i / 4) * 1.4f, 0f);
+                        var go = SpawnPickup(i, at);
+                        cam.transform.position = new Vector3(at.x, at.y, -10f);
+                        go.SetActive(false);
+                        var bg = Shoot(cam, win, win);
+                        go.SetActive(true);
+                        var fg = Shoot(cam, win, win);
+                        string stem = Path.Combine(dir, Worlds[w].ToLower() + "-" + i);
+                        File.WriteAllBytes(stem + "-bg.png", bg.EncodeToPNG());
+                        File.WriteAllBytes(stem + "-fg.png", fg.EncodeToPNG());
+                        if (i == 1 || i == 2)
+                        {
+                            var src = fg.GetPixels();
+                            int ox = (i - 1) * win * 3;
+                            for (int y = 0; y < win * 3; y++)
+                                for (int x = 0; x < win * 3; x++) close.SetPixel(ox + x, y, src[(y / 3) * win + x / 3]);
+                        }
+                        Object.DestroyImmediate(bg);
+                        Object.DestroyImmediate(fg);
+                        go.SetActive(false);
+                    }
+                    close.Apply();
+                    File.WriteAllBytes(Path.Combine(dir, Worlds[w].ToLower() + "-pause-vs-capacitor.png"), close.EncodeToPNG());
+                    Object.DestroyImmediate(close);
+                    Object.DestroyImmediate(backdrop.gameObject);
+                }
+            }
+            finally
+            {
+                BossEncounter.ResetRun();
+                EliteSystem.Clear();
+            }
+        }
+        EditorApplication.Exit(0);
+    }
+
     public static Texture2D Shoot(Camera cam, int w, int h)
     {
         var rt = new RenderTexture(w, h, 24);
