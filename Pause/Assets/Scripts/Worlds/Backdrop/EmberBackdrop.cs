@@ -119,7 +119,7 @@ public static class EmberTuning
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale, SiteFirst = 3f * GroundZoom, SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f, SiteMinSize = 1.2f * PieceScale;
     // how much further up the ground BringHome may place the dock it is asked for when the band over the view has no room
-    // (EmberDirector.SpawnSite's `ahead`: past the widest baked keep-out, v1's volcano, ~5.2 u across)
+    // (EmberDirector.SiteAhead's `ahead`: past the widest baked keep-out, v1's volcano, ~5.2 u across)
     public static float HomeAhead = 8f;
     // Entries 0-4 are the old two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
     // SiteClosed / SiteOpen name the idle and the open cell (Rule picks the ground by the name).
@@ -717,7 +717,10 @@ public partial class EmberDirector : PlanetDirector
     // ahead (a site entering at the top only): when the band just over the view has no room for it (a baked prop's keep-out disc spans
     // the lane there: v1's volcano blocks ~5 u of ground), the next bands further up the ground are tried, up to `ahead` u more, so the
     // site is placed where the ground first has room and scrolls in from there (BringHome: "on its way").
-    public bool SpawnSite(float y, int kind = -1, float ahead = 0f)
+    // (DockAuditTest finds SpawnSite(y, kind) by name: its signature stays, the `ahead` search is SiteAhead's.)
+    public bool SpawnSite(float y, int kind = -1) { return SiteAhead(y, kind, 0f); }
+
+    bool SiteAhead(float y, int kind, float ahead)
     {
         if (!planner.Ready) return false;
         if (DockGrade.AnyOnGround(sites, HalfH)) return false;      // one dock at a time: the next comes once this one has scrolled off
@@ -878,7 +881,7 @@ public partial class EmberDirector : PlanetDirector
             var p = sites.items[i];
             if (p.active && (DockGrade.Strict || want.Contains(p.kind)) && p.y >= -HalfH * .15f) return true;   // (a dock in view, or still on its way in from the top: the one dock)
         }
-        return SpawnSite(float.NaN, want[rng.Next(want.Count)], EmberTuning.HomeAhead);
+        return SiteAhead(float.NaN, want[rng.Next(want.Count)], EmberTuning.HomeAhead);
     }
 
     // --------------------------------------------------------------- weather --
