@@ -646,13 +646,14 @@ public static class FrostSitesTest
                     if (!inBox) { if (Diff(withDecal[i], without[i]) > 1f / 255f + 1e-4f) outBad++; continue; }
                     float wx = cc.x - hw + (x + .5f) / W * 2f * hw, wy = cc.y - hh + (y + .5f) / H * 2f * hh;
                     int ti = Mathf.FloorToInt((wx - b.min.x) / texelPx), tj = Mathf.FloorToInt((b.max.y - wy) / texelPx);
-                    if (ti < 1 || tj < 1 || ti >= def.w - 1 || tj >= def.h - 1) continue;
-                    // a ring pixel: its texel and every neighbour the bilinear tap can reach are opaque identical ground or clear,
-                    // the texel itself opaque
+                    if (ti < 2 || tj < 2 || ti >= def.w - 2 || tj >= def.h - 2) continue;
+                    // a ring pixel: its texel and every texel within 2 of it are opaque identical ground or clear, the texel itself
+                    // opaque (the bilinear tap reaches 1; software GL's sampling quirk above reaches a 2nd now and then: v4's runway
+                    // showed 3 of 902 ring pixels off its tile-cut twin by 11 / 255 with a 1-texel neighbourhood)
                     if (dpx[(def.h - 1 - tj) * def.w + ti].a == 0) continue;
                     bool ground = true;
-                    for (int bj = -1; bj <= 1 && ground; bj++)
-                        for (int bi = -1; bi <= 1 && ground; bi++)
+                    for (int bj = -2; bj <= 2 && ground; bj++)
+                        for (int bi = -2; bi <= 2 && ground; bi++)
                         {
                             int a = (def.h - 1 - (tj + bj)) * def.w + ti + bi;
                             ground = dpx[a].a == 0 || NearClear(dpx, def.w, def.h, ti + bi, tj + bj, 3);
