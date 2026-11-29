@@ -414,6 +414,17 @@ public static class EntryAnimTest
             score.totalCurrency = 0;
         });
         Check("the first real run after the cold open: the portal arrival into Space", lastWorld == 0 && afterFinish == WorldEntry.Kind.Portal);
+        // ... as the cold open really hands it over: pinned to Space (whatever the start rule says), and still through the portal
+        var handedOver = Started(() =>
+        {
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 3);
+            ColdOpenHandOff.Set(new ColdOpenHandOff.Plan { hasShip = true, shipViewport = new Vector2(.5f, .3f), portalOpen = true });
+            WorldManager.PinStartWorld(0);
+        });
+        Check("the cold open's hand-off (pinned to Space, furthest planet Ember): the portal arrival into Space, taken once",
+              lastWorld == 0 && handedOver == WorldEntry.Kind.Portal && !ColdOpenHandOff.EntryDue);
+        ColdOpenHandOff.Clear();
+        WorldManager.ClearReplayWorld();
 
         // a replay after a death: quick
         FreshScene(2);

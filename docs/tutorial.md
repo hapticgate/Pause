@@ -41,26 +41,36 @@ Rules:
 The Season 2 message waits for TAP TO START (`HomeIntro.HoldsMessages`) and never shows over the gate or the cold
 open; a tap on it is not a tap to start.
 
-### The hand-off into the run (`ColdOpenHandOff`, `RailFlight`, `ColdOpenMusic`)
+### The hand-off into the run (`ColdOpenHandOff`, `PortalArrival`)
 
-The cold open still plays in the home scene and the run still lives in `gameS1`, but the switch is not a visible
-scene change: it reads as one flight, with the run's rails flying in as the transition.
+The cold open still plays in the home scene and the run still lives in `gameS1`. The switch between them is the
+game's own gateway: the ship leaves the cold open through the portal and arrives in the run through it, the way every
+run in Space begins. The scene change happens inside the gateway.
 
-| What used to jump | What carries it across |
+1. The cold open ends (2.8 s after the curtain is passed): the vortex opens at the ship (the portal arrival's own
+   opening, `ColdOpenHandOff.ExitPortalScale`) and the ship dives into it (`ExitShipScale`). 1.1 s, `ExitSeconds`.
+2. The run is asked for, with the vortex standing open and empty in the last frame.
+3. The run (pinned to Space) plays its normal portal arrival (`WorldEntry`, `ColdOpenHandOff.EntryDue`), placed where
+   the cold open's gateway stood and already open (`TakeArrival`, `PortalArrival.OpenAt`): the ship flies out of it
+   onto the pilot's finger and it closes (2.1 s).
+
+SKIP leaves at once (no dive); the run's arrival then opens from nothing at the ship's place.
+
+| What would jump | What carries it across |
 |---|---|
 | The load hitch | `gameS1` is preloaded from the cold open's first frame with its activation held. The one frame that runs its `Awake` / `Start` shows the cold open's last frame (a screenshot over everything). |
 | The field of view (menus 2.85 u half-width, runs 3.72 u) | The cold open zooms the home camera out to the run's view during the bars' drop. |
 | The sky | The run flies the same Space variant and orientation, each tile layer from the scroll it had reached, at the same speed. |
-| The ship | Same hull (the equipped ship), same size on screen, same place in the view, same perch above the finger. |
-| Portal arrival, READY / GO, the SPACE banner | None of them on a hand-off: the run is pinned to Space like a replay, the countdown is skipped, the banner is not shown. |
-| The rails | Stand-ins of the two rails (their own mesh and material) fly in from above the view over 0.9 s. The real rails never move. |
-| The HUD | It fades in as the screenshot dissolves (0.55 s); the five pips fly onto the HUD's pause counter. |
-| The finger | A finger (or mouse button) that is down at the hand-off is still down in the run: the scene load clears Unity's input state, so the hold is carried over it (`TouchInput.CarryHold`, `HeldCarry`) until it is let go. The pilot never lifts and touches again; a lift is the pause and the next touch the blink, as ever. |
-| The music | See below. |
+| The ship | Same hull (the equipped ship), same size on screen, same perch above the finger. It goes into the gateway and comes out of the same gateway. |
+| READY / GO, the SPACE banner | Neither on a hand-off: the countdown is skipped, the banner is not shown. |
+| The rails and the HUD | They fade in as the screenshot dissolves (0.55 s); the five pips fly onto the HUD's pause counter. |
+| The finger | A finger (or mouse button) that is down at the hand-off is still down in the run: the scene load clears Unity's input state, so the hold is carried over it (`TouchInput.CarryHold`, `HeldCarry`) until it is let go. The arrival runs on the world's clock, so the carried hold keeps it playing and the ship comes out onto the held finger. A lift is the pause and the next touch the blink, as ever. |
+| The safety | If the run never arrives, the cover and the carried hold are let go after 10 s (`MaxWaitSeconds`). |
 
-Music: the old tutorial's song (`Resources/Audio/Tutorial`) plays under the cold open at 42 % of full music level. It
-rises over 1.2 s while the home music falls away, and at the hand-off falls over 1.5 s while the run's song rises on
-its own swap curve. It is on the music bus: the MUSIC switch and slider apply, the effects volume does not.
+Music: the cold open has no song of its own (the old tutorial's track played under it for a while and took away from
+the intro; it is deleted). The home music the intro started plays on, falls away as the ship dives, and the run's
+song rises on its own swap curve. The cold open's own sounds (bars, sign buzz, tape stop, snap, shatter, pip ticks)
+are unchanged.
 
 Why not move the cold open into `gameS1`: the bars drop out of the logo the intro has just lit, on the home scene's
 own objects, so the cold open would then need the same hand-off at its start instead of its end, and it would put

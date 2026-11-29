@@ -283,8 +283,8 @@ public static class FirstFlightRampTest
             ColdOpenHandOff.Clear();
             if (handOff)
             {
-                // what the hand-off leaves for the run: a plan, the run pinned to Space with no entry
-                ColdOpenHandOff.Set(new ColdOpenHandOff.Plan { hasShip = true, shipViewport = new Vector2(.5f, .3f) });
+                // what the hand-off leaves for the run: a plan (the ship went through the gateway), the run pinned to Space
+                ColdOpenHandOff.Set(new ColdOpenHandOff.Plan { hasShip = true, shipViewport = new Vector2(.5f, .3f), portalOpen = true });
                 WorldManager.PinStartWorld(0);
             }
             FirstFlightRamp.Reset();
@@ -305,8 +305,10 @@ public static class FirstFlightRampTest
                 }
             };
             if (handOff)
-                Check(tag + "the run has no entry to wait out (pinned to Space) and nothing suspends its spawning, so the window is the first thing in it",
-                      WorldEntry.Plan(0, WorldManager.PinnedReplayWorld >= 0) == WorldEntry.Kind.None && !WorldEntry.Active && !PortalArrival.SuspendsSpawning && !Planetfall.SuspendsSpawning);
+                Check(tag + "the run (pinned to Space) arrives through the portal like any run from the menu; the entry is not part of the calm start, so once it is over the window is the first thing in the run",
+                      WorldManager.PinnedReplayWorld == 0 && ColdOpenHandOff.EntryDue &&
+                      WorldEntry.Plan(0, WorldManager.PinnedReplayWorld >= 0 && !ColdOpenHandOff.EntryDue) == WorldEntry.Kind.Portal &&
+                      !WorldEntry.Active && !PortalArrival.SuspendsSpawning && !Planetfall.SuspendsSpawning);
             Check(tag + "the calm window is open from the run's first frame and ends 8 s of flight later (the cold open's own seconds are not in it)",
                   board.InCalmWindow && board.CalmWindows == 1 && (float)calmEnds.GetValue(board) == enmiesOnBoard.CalmArrivalSeconds && (float)EnemyDensityProbe.Elapsed.GetValue(board) == 0f);
             fly(enmiesOnBoard.CalmArrivalSeconds - .1f);

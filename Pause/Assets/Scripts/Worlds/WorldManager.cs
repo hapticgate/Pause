@@ -378,8 +378,9 @@ public class WorldManager : MonoBehaviour
 
     public static void ClearReplayWorld() { replayWorld = -1; }
 
-    // The next run starts on `world` at once, with no entry, like a replay: the cold open hands its flight over to a
-    // run already in Space (ColdOpenHandOff). Cleared with the replay pin (GameStateReset).
+    // The next run starts on `world`, like a replay: the cold open hands its flight over to a run in Space, whatever
+    // world the pilot's start rule says (ColdOpenHandOff; that run still plays the portal arrival, EntryDue). Cleared
+    // with the replay pin (GameStateReset).
     public static void PinStartWorld(int world) { replayWorld = Mathf.Clamp(world, 0, Worlds.Length - 1); }
 
     // -1: none (the next run uses the normal start rule).
@@ -438,7 +439,8 @@ public class WorldManager : MonoBehaviour
         // Space's sky and switches to the planet under its clouds
         // (ShowEntryWorld); Space's portal arrival and every other start
         // show the world at once. A replay (a pinned world) has none.
-        var entryPlan = WorldEntry.Plan(CurrentIndex, PinnedReplayWorld >= 0);
+        // (the cold open's hand-off pins the run to Space and still arrives through the gateway: ColdOpenHandOff.EntryDue)
+        var entryPlan = WorldEntry.Plan(CurrentIndex, PinnedReplayWorld >= 0 && !ColdOpenHandOff.EntryDue);
         WorldArtPreload.RunStarted(CurrentIndex, entryPlan == WorldEntry.Kind.Planetfall);
         var shown = entryPlan == WorldEntry.Kind.Planetfall ? Worlds[0] : Current;
         WorldPainter.Apply(shown);

@@ -235,36 +235,49 @@ public class PortalArrival : MonoBehaviour
         if (t >= PortalArrivalTimeline.Seconds) Finish();
     }
 
-    void Apply()
+    // The cold open's hand-off (ColdOpenHandOff.TakeArrival): the gateway stands at `at`, where the cold open's stood,
+    // already `headStart` seconds open (never past the moment the ship starts to come out).
+    public void OpenAt(Vector3 at, float headStart)
     {
-        if (cam == null) cam = Camera.main;
-        float tl = t;
-        float scale = PortalArrivalTimeline.PortalScale(tl);
-        float alpha = PortalArrivalTimeline.PortalAlpha(tl);
+        centre = new Vector3(at.x, at.y, centre.z);
+        transform.position = centre;
+        t = Mathf.Clamp(headStart, 0f, PortalArrivalTimeline.EmergeFrom);
+        Apply();
+    }
+
+    // The vortex's three layers at clock `tl`, at `scale` of its full size: the gateway's look, shared with the cold
+    // open's side of it (ColdOpen's exit).
+    public static void DrawVortex(SpriteRenderer vortex, SpriteRenderer inner, SpriteRenderer outer, Color tint, float tl, float scale, float alpha)
+    {
         float spin = tl * 90f;
         int frame = Mathf.FloorToInt(PortalArrivalTimeline.FrameClock(tl) * 15f);
         float size = PortalSize * scale;
 
         bool on = alpha > .002f && scale > .002f;
-        ring.enabled = core.enabled = sparks.enabled = on;
-        if (on)
-        {
-            ring.sprite = TeleportPortalSprites.FrameAt(frame);
-            ring.transform.localScale = Vector3.one * size;
-            ring.transform.localRotation = Quaternion.Euler(0f, 0f, spin);
-            Color rc = color; rc.a = alpha; ring.color = rc;
+        vortex.enabled = inner.enabled = outer.enabled = on;
+        if (!on) return;
+        vortex.sprite = TeleportPortalSprites.FrameAt(frame);
+        vortex.transform.localScale = Vector3.one * size;
+        vortex.transform.localRotation = Quaternion.Euler(0f, 0f, spin);
+        Color rc = tint; rc.a = alpha; vortex.color = rc;
 
-            core.sprite = TeleportPortalSprites.FrameAt(frame + 5);
-            float pulse = .5f + Mathf.PingPong(tl * .9f, .25f);
-            core.transform.localScale = Vector3.one * (size * pulse * 1.3f);
-            core.transform.localRotation = Quaternion.Euler(0f, 0f, -spin * .6f);
-            core.color = new Color(.62f, .9f, 1f, .72f * alpha);
+        inner.sprite = TeleportPortalSprites.FrameAt(frame + 5);
+        float pulse = .5f + Mathf.PingPong(tl * .9f, .25f);
+        inner.transform.localScale = Vector3.one * (size * pulse * 1.3f);
+        inner.transform.localRotation = Quaternion.Euler(0f, 0f, -spin * .6f);
+        inner.color = new Color(.62f, .9f, 1f, .72f * alpha);
 
-            sparks.sprite = TeleportPortalSprites.FrameAt(frame + 10);
-            sparks.transform.localScale = Vector3.one * (size * 1.14f);
-            sparks.transform.localRotation = Quaternion.Euler(0f, 0f, spin * 1.45f);
-            sparks.color = new Color(.9f, .48f, 1f, .36f * alpha);
-        }
+        outer.sprite = TeleportPortalSprites.FrameAt(frame + 10);
+        outer.transform.localScale = Vector3.one * (size * 1.14f);
+        outer.transform.localRotation = Quaternion.Euler(0f, 0f, spin * 1.45f);
+        outer.color = new Color(.9f, .48f, 1f, .36f * alpha);
+    }
+
+    void Apply()
+    {
+        if (cam == null) cam = Camera.main;
+        float tl = t;
+        DrawVortex(ring, core, sparks, color, tl, PortalArrivalTimeline.PortalScale(tl), PortalArrivalTimeline.PortalAlpha(tl));
 
         float k = PortalArrivalTimeline.RingProgress(tl);
         wave.enabled = k > 0f && k < 1f;

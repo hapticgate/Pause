@@ -97,7 +97,7 @@ public class movePlayer : MonoBehaviour
 
         startTimer.text = LaunchLabel(startTimerCounter);
         // The cold open hands its flight over (ColdOpenHandOff): the pilot is already flying, so there is no READY /
-        // GO. A finger that is down keeps the ship (it eases onto the perch, as a launch does); a lift is a pause.
+        // GO. The portal arrival brings the ship out onto a finger that is down (carried over the load); a lift is a pause.
         if (ColdOpenHandOff.TakeSkipCountdown()) SkipCountdown();
 
     }

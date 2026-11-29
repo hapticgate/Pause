@@ -12,7 +12,10 @@ using UnityEngine.UI;
 // The ship rides above the finger; the signs sit in the top band and move to the bottom when the finger is high, so
 // a prompt is never under it. SKIP is always on screen (Android Back does the same), and a tap on a sign puts it out.
 // The tutorial counts as done (HasDoneTut) the moment the curtain is passed, or on SKIP; then the first real run
-// loads, where the first-time hints (FirstTimeHints) name everything else as it appears.
+// loads, where the first-time hints (FirstTimeHints) name everything else as it appears. The way out is the game's
+// own gateway: the vortex opens at the ship, the ship dives in (the exit, ColdOpenHandOff.Exit*), and the run begins
+// with its portal arrival at the same place (SKIP leaves at once; the run's arrival is then its whole gateway).
+// There is no song here: the home music the intro started plays on, and falls away as the ship dives.
 public class ColdOpen : MonoBehaviour
 {
     public const string DoneKey = "HasDoneTut";          // (ProgressSnapshot.TutorialKey: synced, merged by OR)
@@ -54,8 +57,8 @@ public class ColdOpen : MonoBehaviour
         startMenu.youAreInTutorial = false;
         moveBackGround.speed = 0f;
         score.totalCurrency = 0;
-        // The run carries straight on in Space with no portal arrival: pinned like a replay (the pin goes when the
-        // pilot next goes home, GameStateReset).
+        // The run carries on in Space, whatever the pilot's start rule says: pinned like a replay (the pin goes when
+        // the pilot next goes home, GameStateReset). It still arrives through the gateway (ColdOpenHandOff.EntryDue).
         WorldManager.PinStartWorld(0);
         if (preload != null) { preload.allowSceneActivation = true; preload = null; }
         else MenuNav.Load(RunScene);
@@ -88,7 +91,7 @@ public class ColdOpen : MonoBehaviour
     public static ColdOpen Instance { get; private set; }
 
     // Sorting, inside the intro's world: over the stand-in sign (0..1), under the doors (2000).
-    public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
+    public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, GateOrder = 14, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
     public const int Shots = 13;
     public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;   // (ShipPx: the mock's; the ship is drawn at the run's own size, ShipShare)
     public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
@@ -102,6 +105,10 @@ public class ColdOpen : MonoBehaviour
     public ColdOpenSim Sim { get { return sim; } }
     public bool Built { get { return built; } }
     public bool Left { get { return left; } }
+    // The gateway is open and taking the ship (the run is asked for when it has: Left).
+    public bool Exiting { get { return exiting; } }
+    public float ExitTime { get { return exitTime; } }
+    public SpriteRenderer Gate { get { return gate; } }
     public Text Sign { get { return sign; } }
     public Text Sub { get { return sub; } }
     public Text SkipLabel { get { return skipLabel; } }
@@ -118,8 +125,10 @@ public class ColdOpen : MonoBehaviour
     readonly ColdOpenSim sim = new ColdOpenSim();
     HomeIntro intro;
     Camera cam;
-    bool built, left, wasDown;
-    float rate, drain;
+    bool built, left, wasDown, exiting;
+    float rate, drain, exitTime, homeBase = 1f;
+    Vector2 exitAt;
+    AudioSource home;
     float menuSize, runSize, shipShare = ShipPx / ColdOpenSim.MockW;
     int shipId = ShipId.Starter;
 
@@ -129,7 +138,7 @@ public class ColdOpen : MonoBehaviour
     public float MenuCameraSize { get { return menuSize; } }
     public float RunSize { get { return runSize; } }
 
-    SpriteRenderer ship, ghost, boss, bossGlow, ring, ringPulse, strip, stripGlow, drainVeil, edge;
+    SpriteRenderer ship, ghost, boss, bossGlow, ring, ringPulse, strip, stripGlow, drainVeil, edge, gate, gateCore, gateSparks;
     readonly SpriteRenderer[] bars = new SpriteRenderer[2], barGlows = new SpriteRenderer[2];
     readonly SpriteRenderer[] freezeBars = new SpriteRenderer[2];
     readonly SpriteRenderer[] shots = new SpriteRenderer[Shots], shards = new SpriteRenderer[Shots];
@@ -201,6 +210,10 @@ public class ColdOpen : MonoBehaviour
         shipId = ShipId.Equipped();
         Sprite hull = shopingShips.SpriteFor(shipId);
         if (hull == null) { shipId = ShipId.Starter; hull = ShipHullArt.StockRest(ShipId.Starter); }
+        // the gateway the ship leaves through (the portal's own frames), under the ship
+        gate = Make("gate", TeleportPortalSprites.FrameAt(0), GateOrder, null);
+        gateCore = Make("gate core", TeleportPortalSprites.FrameAt(4), GateOrder + 1, null);
+        gateSparks = Make("gate sparks", TeleportPortalSprites.FrameAt(8), GateOrder + 2, null);
         ghost = Make("ship ghost", hull, ShipOrder - 2, null);
         for (int i = 0; i < 2; i++)
         {
@@ -248,7 +261,6 @@ public class ColdOpen : MonoBehaviour
             var menu = Object.FindFirstObjectByType<startMenu>();
             if (menu != null) menu.enabled = false;   // (the held menu need not re-lay itself out as the view zooms)
         }
-        ColdOpenMusic.Begin();
         if (BeginPreload != null) BeginPreload(RunScene);
         return true;
     }
@@ -414,7 +426,9 @@ public class ColdOpen : MonoBehaviour
         float unit = IntroLayout.Compute(hw * 2f, hh * 2f).unit;
         if (!Mathf.Approximately(hw, sim.halfW) || !Mathf.Approximately(hh, sim.halfH)) sim.Resize(hw, hh, unit);
         sim.Advance(dt);
+        if (exiting) exitTime += dt;
         Apply(dt);
+        if (exiting && !left && exitTime >= ColdOpenHandOff.ExitSeconds) Leave();
     }
 
     Vector2 Local(Vector2 screen)
@@ -516,10 +530,23 @@ public class ColdOpen : MonoBehaviour
                 Leave();
                 break;
             case ColdOpenSim.Cue.Finished:
-                Leave();
+                BeginExit();
                 break;
         }
         if (Cued != null) Cued(cue);
+    }
+
+    // The cold open is over: the gateway opens at the ship and takes it, and then the run is asked for (Step). The
+    // ship is the gateway's from here (a finger still steers nothing; it is carried into the run as it is).
+    void BeginExit()
+    {
+        if (left || exiting) return;
+        exiting = true;
+        exitTime = 0f;
+        exitAt = sim.ship;
+        home = MenuMusic.Keeper;
+        float bus = SoundSettings.MusicGain;
+        homeBase = home != null && bus > .001f ? home.volume / bus : 1f;
     }
 
     void Leave()
@@ -560,6 +587,7 @@ public class ColdOpen : MonoBehaviour
         float hw = sim.halfW, hh = sim.halfH;
         plan.hasShip = sim.beat != ColdOpenSim.Beat.BarsDrop && !(sim.skipped && !sim.started && sim.clock < ColdOpenSim.BarsDropSeconds);
         plan.shipViewport = new Vector2(.5f + sim.ship.x / (2f * hw), .5f + sim.ship.y / (2f * hh));
+        plan.portalOpen = exiting;
         plan.speed = RunSpeed;
         var mb = intro != null && intro.backdrop != null ? intro.backdrop : MenuBackdrop.Instance;
         if (mb != null && mb.Set != null && mb.Pick.world == "Space")
@@ -646,18 +674,33 @@ public class ColdOpen : MonoBehaviour
         // ---- the curtain, or its pieces
         DrawCurtain(u, hw);
 
+        // ---- the way out: the gateway opens at the ship, and the home music falls away as the ship dives
+        float dive = 1f;   // the ship's size as a share of its own: 1 until the gateway takes it, 0 once it is through
+        if (exiting)
+        {
+            dive = ColdOpenHandOff.ExitShipScale(exitTime);
+            PortalArrival.DrawVortex(gate, gateCore, gateSparks, WorldManager.Worlds[0].portalColor, exitTime,
+                                     ColdOpenHandOff.ExitPortalScale(exitTime), ColdOpenHandOff.ExitPortalAlpha(exitTime));
+            gate.transform.localPosition = gateCore.transform.localPosition = gateSparks.transform.localPosition = new Vector3(exitAt.x, exitAt.y, 0f);
+            if (home != null)
+            {
+                float gone = Mathf.Clamp01(exitTime / ColdOpenHandOff.ExitSeconds);
+                home.volume = homeBase * SoundSettings.MusicGain * (1f - gone * gone * (3f - 2f * gone));
+            }
+        }
+
         // ---- the ship, its two bars, a blink's afterimage
-        Vector2 s = sim.ship;
-        Show(ship, ship.sprite != null);
+        Vector2 s = exiting ? exitAt : sim.ship;
+        Show(ship, ship.sprite != null && dive > 0f);
         float shipW = shipShare * hw * 2f;
-        if (ship.sprite != null) Size(ship, s, shipW);
-        float shipHalfH = ship.sprite != null ? shipW * ship.sprite.bounds.size.y / Mathf.Max(ship.sprite.bounds.size.x, .0001f) * .5f : 25f * u;
+        if (ship.enabled) Size(ship, s, shipW * dive);
+        float shipHalfH = (ship.sprite != null ? shipW * ship.sprite.bounds.size.y / Mathf.Max(ship.sprite.bounds.size.x, .0001f) * .5f : 25f * u) * dive;
         for (int i = 0; i < 2; i++)
         {
             // the exhaust they become: two short bars under the hull, flickering while the world runs
             float flick = sim.Running ? .8f + .2f * Mathf.Sin(sim.clock * 38f + i * 1.7f) : .55f;
-            Vector2 size = new Vector2(5f * u, 22f * u * flick);
-            Vector2 slot = new Vector2(s.x + (i == 0 ? -6f : 6f) * u, s.y - shipHalfH - size.y * .5f + 6f * u);
+            Vector2 size = new Vector2(5f * u, 22f * u * flick) * dive;
+            Vector2 slot = new Vector2(s.x + (i == 0 ? -6f : 6f) * u * dive, s.y - shipHalfH - size.y * .5f + 6f * u * dive);
             float k = sim.BarK(i);
             if (k < 1f && intro != null && intro.Built)
             {
@@ -668,10 +711,10 @@ public class ColdOpen : MonoBehaviour
             }
             Vector2 at = Vector2.LerpUnclamped(barFrom[i].center, slot, k);
             Vector2 sz = Vector2.LerpUnclamped(barFrom[i].size, size, k);
-            Show(bars[i], true); Show(barGlows[i], true);
+            Show(bars[i], dive > 0f); Show(barGlows[i], dive > 0f);
             Place(bars[i], at, sz);
             bars[i].color = Red;
-            float pad = Mathf.Lerp(14f, 8f, k) * u;
+            float pad = Mathf.Lerp(14f, 8f, k) * u * dive;
             Place(barGlows[i], at, sz + new Vector2(pad, pad));
             barGlows[i].color = new Color(Red.r, Red.g, Red.b, Mathf.Lerp(.5f, .3f, k));
         }
