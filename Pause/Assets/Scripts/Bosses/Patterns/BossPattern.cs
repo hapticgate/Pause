@@ -197,6 +197,8 @@ public interface IPatternHost
         return m;
     }
     void BreakShotGroup(int group) { }
+    // A volley or a moment of the attack just happened: its sound, one a volley (BossAttackAudio). The sim plays none.
+    void Cue(BossCue cue) { }
 }
 
 public sealed partial class BossPatternRunner
@@ -430,6 +432,7 @@ public sealed partial class BossPatternRunner
                 next[i] += step;
                 Emissions++;
                 host.Emitted();
+                host.Cue(CueFor(s.kind));
                 if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { next[i] = 1e9f; break; }
             }
         }
@@ -478,6 +481,9 @@ public sealed partial class BossPatternRunner
         return best;
     }
 
+    // The sound of one volley of a stream: a fast rhythm pattern's tick, the pause check's wall forming, else a signature volley.
+    public static BossCue CueFor(StreamKind kind) => IsRhythm(kind) ? BossCue.Rhythm : kind == StreamKind.Seal ? BossCue.WallForm : BossCue.Signature;
+
     void StepBeats(int i, PatternStream s, float realDt)
     {
         double now = beat.BeatNow;
@@ -511,6 +517,7 @@ public sealed partial class BossPatternRunner
             nextBeat[i] += step;
             Emissions++;
             host.Emitted();
+            host.Cue(CueFor(s.kind));
             if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { nextBeat[i] = 1e18; break; }
         }
         emitSpeed = 1f;

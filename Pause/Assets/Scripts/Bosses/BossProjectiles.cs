@@ -496,6 +496,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         Vector3 at = transform.position;
         if (burst > 0 && pool != null) pool.Burst(boss, at, burst, burstSpeed, burstRot, burstArt);
         else if (pool != null) pool.Spark(boss, at);
+        BossAttackAudio.Detonated(boss, burst > 0);
         EndReason = 1;
         Recycle();
     }
@@ -613,6 +614,8 @@ public class BossBeam : MonoBehaviour
 
     public bool Active { get; private set; }
     public bool Live => Active && live && !fading;
+    int gen;
+    public int Generation => gen;   // a pooled beam's firing (its burn loop ends with this one)
     public float SightAlphaNow => sight != null && sight.enabled ? sightAlpha : 0f;   // test reads
     public bool SightDotted => art != null || (sight != null && sight.sprite == BossTelegraphStyle.Dash);                                         // the aim line is the painted dashed art
     public bool SightShown => sight != null && sight.enabled;
@@ -686,6 +689,8 @@ public class BossBeam : MonoBehaviour
                       float tellSeconds, float holdSeconds, float beamWidth)
     {
         boss = def;
+        gen++;
+        BossAttackAudio.BeamTell(def != null ? def.WorldIndex : -1);   // the tell's charge
         if (sightKey != null) sightKey.tint = BeamKeyline.CueColour(def != null ? def.WorldIndex : 0);
         owner = actor;
         part = bodyPart;
@@ -798,6 +803,7 @@ public class BossBeam : MonoBehaviour
     {
         burned.NewPulse();
         live = true;
+        BossAttackAudio.BeamIgnite(boss != null ? boss.WorldIndex : -1, this, gen);   // the burn loop, while it is live
         age = 0f;
         length = 0f;
         Angle = startDeg;

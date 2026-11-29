@@ -51,6 +51,7 @@ BlowtorchDurationTest 0.0
 BoostJetTest 0.0
 BoostersTest 0.7
 BossAnimTest 474.8
+BossAttackAudioTest 20.0
 BossAttackShotArtTest 0.6
 BossAttackTest 9.4
 BossBeatLandingTest 8.0

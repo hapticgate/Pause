@@ -844,7 +844,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     void AnnouncePauseCheck(BossAttack a)
     {
         PauseChecksStarted++;
-        BossWarningAudio.Play(BossWarningBeat.Announce, 0);
+        BossAttackAudio.Play(World, BossCue.Klaxon);   // the pause check's own klaxon (the warning's when its clips are missing)
         float warn = a.tellSeconds;
         if (a.pattern != null && a.pattern.streams.Length > 0) warn += a.pattern.streams[0].holdSeconds;
         if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(a.tellSeconds + .3f, warn);
@@ -917,9 +917,12 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         // already worked out to its spot, and a mine stands still
         var then = shot.then;
         if (!(shot.fuse > 0f)) { velocity *= BossConfig.ShotScale; shot.then *= BossConfig.ShotScale; }
-        poolNow.FireShot(boss, new Vector3(at.x, at.y, 0f), velocity, ref shot);
+        // no pew a bullet: the volley plays its own cue, once (IPatternHost.Cue -> BossAttackAudio)
+        poolNow.FireShot(boss, new Vector3(at.x, at.y, 0f), velocity, ref shot, false);
         shot.then = then;
     }
+
+    void IPatternHost.Cue(BossCue cue) => BossAttackAudio.Play(World, cue);
 
     // One part fired (the musical director's waves): its muzzle flashes, the fire drawing of its pose is held for at
     // least `holdSeconds` (the Drake's breath is a stream), and the slot of every other part goes dark.

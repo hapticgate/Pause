@@ -200,6 +200,7 @@ public sealed class BossMusicDirector
                 lastWaveGame = gameClock;
                 lastWaveBeat = scheduled;
                 Emissions++; WaveEmissions++;
+                host.Cue(BossCue.Wave);
             }
         }
         Forecast(music, now, tick);
@@ -234,11 +235,13 @@ public sealed class BossMusicDirector
                     {
                         lastWaveGame = gameClock; lastWaveBeat = scheduled;
                         Emissions++;
+                        host.Cue(BossCue.Wave);
                     }
                 }
                 else
                 {
                     Emit(accent, scheduled);
+                    host.Cue(BossCue.Wave);   // the bomb / mines thrown: one sound for the throw
                     for (int i = 0; i < sources.accent.parts.Length; i++) host.EmittedFrom(sources.accent.parts[i], 0f);
                 }
                 AccentEmissions++;
