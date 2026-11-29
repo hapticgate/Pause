@@ -316,6 +316,9 @@ public class MenuBackdrop : MonoBehaviour
     // freeze. 1 everywhere else (reset when the backdrop goes).
     public static float RateScale = 1f;
 
+    // The camera's view just changed (the cold open zooming out to the run's): cover it now, not a frame later.
+    public void Refit() { cam = null; FollowCamera(); if (ShownSet != null) ShownSet.Tick(0f, Velocity); }
+
     void FollowCamera()
     {
         if (cam == null) cam = Camera.main;

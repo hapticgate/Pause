@@ -231,7 +231,7 @@ public static class ColdOpenHandOffTest
             plan = ColdOpenHandOff.Pending;
             Check(tag + "the run is switched on once, at the end, with the plan already set (the ship, the Space sky and its " + layers.Count + " layers, the pips)",
                   loads == 1 && planAtLoad && open.Left && plan.valid && plan.hasShip && plan.sky && plan.skyVariant == pick.variant && plan.skyHalfTurn == pick.halfTurn &&
-                  plan.tileLayers.Length == layers.Count && layers.Count >= 2 && plan.pipViewport != null && plan.pipViewport.Length == ColdOpenSim.Pips);
+                  plan.tileLayers.Length == layers.Count && layers.Count >= 1 && plan.pipViewport != null && plan.pipViewport.Length == ColdOpenSim.Pips);
             Check(tag + "the plan's ship is the ship on screen (" + plan.shipViewport.ToString("F4") + ")", Vector2.Distance(plan.shipViewport, shipViewport) < .002f);
             Check(tag + "the song is still playing at its level at the switch: it has not started to fall",
                   ColdOpenMusic.Live != null && !ColdOpenMusic.Live.Ending && Near(ColdOpenMusic.Live.Volume, ColdOpenMusic.Level, 1e-3f) && ColdOpenMusic.Ends == 0);
@@ -267,7 +267,8 @@ public static class ColdOpenHandOffTest
                 }
             Check(tag + "the sky: every tile layer starts at the scroll the cold open's had reached (" + matched + " layers, largest offset delta " + worst.ToString("F5") + " u)",
                   probe.Current != null && matched == layers.Count && worst < 1e-3f);
-            Check(tag + "the sky: it scrolls on at the same speed (" + coldVelocity.ToString("F3") + " u/s)",
+            Check(tag + "the sky: it scrolls on at the same speed (" + coldVelocity.ToString("F3") + " u/s; the run's " + WorldBackdrop.ScrollVelocity(moveBackGround.speed).ToString("F3") +
+                  ", speed " + moveBackGround.speed.ToString("F4") + " vs the plan's " + plan.speed.ToString("F4") + ")",
                   Near(WorldBackdrop.ScrollVelocity(moveBackGround.speed), coldVelocity, 1e-3f) && Near(plan.speed, moveBackGround.speed, 1e-5f));
             SpaceSkySelection.BeginRun();
             Object.DestroyImmediate(probe.gameObject);

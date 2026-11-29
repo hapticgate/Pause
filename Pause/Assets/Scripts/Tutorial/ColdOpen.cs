@@ -235,8 +235,9 @@ public class ColdOpen : MonoBehaviour
         if (hull != null && runViewW > 0f)
             shipShare = hull.bounds.size.x * shopingShips.NormalizedHullScale(hull) * ShipScale.Main / runViewW;
         float perch = (ShipReach.BaseFingerOffset + ShipReach.MmToWorld(ShipReach.ExtraFingerMm, ScreenInfo.Dpi, ScreenInfo.Height, runSize * 2f)) * PerchSettings.Scale;
-        if (runViewW > 0f)
-            sim.SetPerch(perch * PerchSettings.SinTilt / runViewW * ColdOpenSim.MockW, perch * PerchSettings.CosTilt / runViewW * ColdOpenSim.MockW);
+        // (in mock px of the run's view: the sim's unit there is the smaller of width / 390 and height / 844)
+        float runUnit = IntroLayout.Compute(runViewW, runSize * 2f).unit;
+        if (runUnit > 0f) sim.SetPerch(perch * PerchSettings.SinTilt / runUnit, perch * PerchSettings.CosTilt / runUnit);
 
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
@@ -399,7 +400,13 @@ public class ColdOpen : MonoBehaviour
         if (cam != null && cam.orthographic && runSize > menuSize)
         {
             float size = Mathf.Lerp(menuSize, runSize, ZoomK(sim.clock + dt));
-            if (!Mathf.Approximately(cam.orthographicSize, size)) cam.orthographicSize = size;
+            if (!Mathf.Approximately(cam.orthographicSize, size))
+            {
+                cam.orthographicSize = size;
+                // the sky covers the wider view in this same frame (never a bare edge while it zooms)
+                var sky = intro != null && intro.backdrop != null ? intro.backdrop : MenuBackdrop.Instance;
+                if (sky != null) sky.Refit();
+            }
         }
         float hw, hh;
         ViewExtents(out hw, out hh);
@@ -587,7 +594,7 @@ public class ColdOpen : MonoBehaviour
     // ------------------------------------------------------------------ draw
 
     // The backdrop's pace against the menu's slow drift while the cold open flies: a run's opening speed.
-    public static float RunSpeed { get { float v = ShipStartSpeed.EquippedSpeed(); return v > 0f ? Mathf.Min(v, SpeedRamp.Cap) : .15f; } }
+    public static float RunSpeed { get { return WorldManager.RunStartSpeed(0f); } }
     public static float PlayRate
     {
         get
