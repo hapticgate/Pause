@@ -218,14 +218,17 @@ layer's sorting and depth, its disc kept >= 1.9 u off the lane's centre line (a 
 
 * **Palette per run:** `SpaceSunPick` hashes the run's seed (`NewRun()` is called when gameS1 loads, before any backdrop is built): warm yellow/orange or violet/magenta, and
   the side (left / right). Stable for the whole run (every set built in it, the menu included, shows the same), varying across runs.
-* **Motion:** the whole sun (disc, corona, flares: one root) turns once per `TurnSeconds` 210 on the backdrop's scaled clock (a paused game holds it), the corona
+* **Motion:** the sun turns on its axis like a planet (as the home intro's moon does): the disc draws through the backdrop's `BackdropPlanet` sphere shader, which slides
+  its surface east to west, half a turn of longitude per `HalfTurnSecondsWarm` 44 / `HalfTurnSecondsViolet` 37 s on the backdrop's scaled clock (a paused game holds it),
+  while the outline, the bright limb and the baked prominences stay fixed; ambient 1, so a sun has no terminator or night side and keeps its drawn brightness
+  (`SpaceSunTuning.Body` is each palette's fitted limb in the disc file). Nothing is rotated as a sprite; the corona and flares hold still. The corona
   breathes (scale +-2.5 %, alpha +-6 %, 9 s), the 8-frame flare flipbook loops at 6 fps, and every 28 - 58 s a BIGGER prominence arc (the flipbook again at 1.28x,
   out of phase, random angle) swells and fades over 8 s, one at a time. 4 renderers, 10 sprites, no per-frame allocation.
 * **Low contrast (held by BossHeartsTest and AtomClarityTest for every palette x side, `PAUSE_SUN_FORCE=violet:right` pins one):** disc alpha .62, flares .5, arcs <= .5, corona .6, violet x .72, all under the checked art limits (`scripts/verify_sun_art.py`).
 * **Memory (only the picked palette is loaded):** disc RGBA32 2.6 MB warm / 3.5 MB violet (the drawn cell cropped to its visible box by `scripts/crop_sun_disc.py`, pixels untouched; point filter, hard pixel art, never compressed), corona ASTC 4x4 2.1 MB, flare flipbook
   ASTC 4x4 8.4 MB: about 19 MB on phones (uncompressed all would be about 50 MB). ASTC 4x4 is used only on the soft additive layers, where it is visually identical
   (8 bits per pixel; the disc's hard pixel edges stay RGBA32). Import: `WorldBackdropImport` (max 4096, no mip maps, no clamping); `AndroidTextureDiet` leaves the disc alone.
-* Tests: `SpaceSunTest` (both palettes load and import at full resolution, stable per-run pick varying across seeds, smooth rotation and no per-frame garbage,
+* Tests: `SpaceSunTest` (both palettes load and import at full resolution, stable per-run pick varying across seeds, the disc turning on its axis through the sphere shader at its pace and no per-frame garbage,
   flipbook plays in order, arcs come one at a time, ScreenFit on 6 phone shapes, menu dimmed, teardown), `WeatherArtTest` (no block upscaling on the sheets).
 * Preview: `docs/space-sun-in-backdrop.png` (both palettes in the Space backdrop at 0 s, 6 s and 24 s), GIFs of the flares in `Art/Weather~/SpaceSun/`.
 
