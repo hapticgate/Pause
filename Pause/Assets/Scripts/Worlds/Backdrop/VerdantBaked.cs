@@ -9,6 +9,9 @@ using UnityEngine;
 // and across the tile's columns. Keep-outs: keepout.json, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size): no wildfire, burn
 // piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd
 // (the beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
+// v3 "The Swallowed City" (the story loop, 2026-11-29: Art/Worlds/Verdant/backdrop_story_v3~): the whole ground is ONE painted place -- downtown, the
+// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (97 discs:
+// all but the unbroken jungle and the two open meadows), and its one overlay is the emergency beacon of the last lifter, down on the fairground field.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";

@@ -88,9 +88,12 @@ public class WorldBackdropImport : AssetPostprocessor
     public static bool IsStormR3Tile(string path, bool tile)
     {
         // Ember's r1 ground (2026-11-28, the PixelLab repaint, EmberTuning.TileZoom) is the same format, and so is Verdant's (VerdantTuning.TileZoom)
-        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")));   // (Tide r3: all four grounds baked at 896 x 4096)
+        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")) || IsFrostLoopMid(path));   // (Tide r3: all four grounds baked at 896 x 4096; Frost's story loop)
     }
     public const float StormFlowPixelsPerUnit = 512f / 6f;
+    // Frost's story loop (2026-11-29, FrostTuning.VariantTileZoom: v2 "Port Halvard"): its mid tile is one two-column 896 x 4096 ground like the
+    // other worlds' (never clamped, bilinear, 896 / 6 px a unit: still 6 units wide); its sky / far are the same ground at half size (448 x 2048).
+    public static bool IsFrostLoopMid(string path) { return path.Contains("/Worlds/Frost/Backdrop3/v2/") && path.EndsWith("/mid.png"); }
     // Storm's living props (StormProps.cs): props (ground, ASTC 4x4) and aloft (hazed, ASTC 6x6). Painted, soft: bilinear; their
     // sheets are 2040 / 2016 px wide and up to 2424 tall, never clamped (the JSON carries sheetW / sheetH, so the rects hold).
     // Desert's living props (DesertProps.cs, Backdrop3/v<n>/props: 4096 x ~2200, one per ground set) take the same rules (ASTC 4x4).
@@ -286,7 +289,7 @@ public class WorldBackdropImport : AssetPostprocessor
         {
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = stormR3 && file == "flow" ? StormFlowPixelsPerUnit : frostGround ? FrostHdPixelsPerUnit : IsTideHdTile(assetPath) || IsVerdantHdTile(assetPath) || IsEmberHdTile(assetPath) ? TideHdPixelsPerUnit : stormHd ? 1024f / 6f : tile ? TilePixelsPerUnit : BackdropAtlas.PixelsPerUnit;
+            ti.spritePixelsPerUnit = stormR3 && file == "flow" ? StormFlowPixelsPerUnit : frostGround ? (IsFrostLoopMid(assetPath) ? TideHdPixelsPerUnit : FrostHdPixelsPerUnit) : IsTideHdTile(assetPath) || IsVerdantHdTile(assetPath) || IsEmberHdTile(assetPath) ? TideHdPixelsPerUnit : stormHd ? 1024f / 6f : tile ? TilePixelsPerUnit : BackdropAtlas.PixelsPerUnit;
             var settings = new TextureImporterSettings();
             ti.ReadTextureSettings(settings);
             settings.spriteMeshType = file == "sky" || sharpSpaceSky || stormHd ? SpriteMeshType.FullRect : SpriteMeshType.Tight;

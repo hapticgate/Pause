@@ -80,10 +80,10 @@ public static class FrostGroundLightsTest
                 {
                     float x = float.Parse(f[0], System.Globalization.CultureInfo.InvariantCulture);
                     float y = float.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture);
-                    ok &= x >= 0f && x < 896f && y >= 0f && y < 1792f;
+                    ok &= x >= 0f && x < 896f && y >= 0f && y < (FrostTuning.IsLoop(v) ? FrostTuning.TileTexelsH(v) : 1792f);
                 }
             }
-            Check("v" + v + ": " + n + " painted lamps (>= 10), each of a known kind, inside the 896 x 1792 tile", n >= 10 && ok);
+            Check("v" + v + ": " + n + " painted lamps (>= 10), each of a known kind, inside the tile's master (896 x 1792; a story loop 896 x 4096)", n >= 10 && ok);
         }
         bool pink = false;
         foreach (char k in FrostGroundLightsTuning.Kinds) pink |= WorldCue.IsPink(FrostGroundLightsTuning.ColorOf(k));

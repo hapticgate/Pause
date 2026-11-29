@@ -94,6 +94,17 @@ public static class FrostTuning
     // ground creeps by slower: the same ground distance per second in tile terms), the pinned pieces' sizes, gaps and spawn
     // bands, the sites' launch size, the cover boulders (CoverBoulders.GroundZoom).
     public const float GroundZoom = .49f;
+    // THE STORY LOOPS (2026-11-29, user: each variant "a real place with a real story"): v2 "Port Halvard, the ice-bound coast" is ONE
+    // two-column ground loop, 896 x 4096 texels, as Tide / Verdant / Desert / Ember draw theirs -- land to the west, sea to the
+    // east, one continuous coast, which a 448 px tile repeated across the view cannot hold. Its tiles are drawn at TileZoom
+    // (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.variantTileZoom): a texel is the same size on screen as the
+    // 448 px tiles' at GroundZoom, and everything standing on the ground stays keyed to GroundZoom (the altitude is unchanged).
+    public const float TileZoom = 2f * GroundZoom;
+    public static readonly float[] VariantTileZoom = { 0f, 0f, TileZoom, 0f, 0f };                 // index = variant (0 none); 0: GroundZoom
+    public static readonly int[] TileTexels = { 448, 896, 448, 896, 896, 4096, 448, 896, 448, 896 };   // per variant: width, height of its mid tile
+    public static bool IsLoop(int variant) { return variant >= 0 && variant < VariantTileZoom.Length && VariantTileZoom[variant] > 0f; }
+    public static float TileTexelsW(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1)]; }
+    public static float TileTexelsH(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1) + 1]; }
     // The ground (far / mid tiles, the floe strip) drawn this much darker than graded: a tint, a step of its own on top of the
     // art and its grade (FrostTuning.Brightness), so a colour regrade of the tiles can drop or retune it. .85 (2026-11-28) did
     // not rescue the pale shots over the finer ground (HostileProjectileTest's worst moved 8 -> 4 px) and the render read
@@ -149,7 +160,11 @@ public static class FrostTuning
     {
         new[] { 3, 3, 1, 1, 1, 3, 1, 1, 0 },   // (none) = frozen ocean
         new[] { 3, 3, 1, 1, 1, 3, 1, 1, 0 },   // v1 frozen ocean: rigs, platforms, icebreakers
-        new[] { 1, 1, 2, 1, 2, 3, 3, 0, 1 },   // v2 coast + harbour
+        // v2 Port Halvard (the story loop): the port, its ships, cliffs and quays are PAINTED in the ground, so no rig, causeway,
+        // icebreaker or cliff is dealt (each would be a second harbour dropped on the first). What is dealt stands only on the
+        // story's own plots -- the flat snowfields and the fast ice the mask marks O: a relay mast, a convoy on the ice road, a
+        // lone platform or depot.
+        new[] { 0, 1, 1, 2, 0, 0, 0, 0, 2 },   // v2 Port Halvard, the ice-bound coast
         new[] { 0, 1, 3, 3, 2, 0, 1, 3, 3 },   // v3 inland tundra industry
         new[] { 0, 0, 1, 3, 1, 0, 3, 2, 2 },   // v4 glacier / crevasse night
     };

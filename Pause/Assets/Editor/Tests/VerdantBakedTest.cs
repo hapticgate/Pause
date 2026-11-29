@@ -5,7 +5,7 @@ using UnityEngine;
 
 // Verdant's BAKED PROPS (VerdantBaked.cs, r1 2026-11-28, user: "blending approved"): the props are painted into each ground tile (mid.png, 896 x 4096);
 // only their animated pixels are live (overlays), and keep-out discs keep every wildfire, burn piece and launch site off them.
-//   * ART: per layout the mid tile, the overlay strips (8 frames) and keepout.json agree (disc counts 10 / 8 / 2 / 10, every overlay file 8 x its frame width),
+//   * ART: per layout the mid tile, the overlay strips (8 frames) and keepout.json agree (disc counts 10 / 8 / 97 / 10, every overlay file 8 x its frame width),
 //     no pink texel in the tile or an overlay, and the ground inside every disc stays within the landmark limits as drawn (mean luminance <= .34, value p90 <= .60);
 //   * KEEP-OUT: over seeded runs no fire, burn piece or site stands inside a disc (centre test), and FORCED OVERLAP: a piece placed at any disc's centre is refused;
 //   * OVERLAYS: pinned to the ground (y + travel constant, no bob), drawn unscaled and ungraded, animated at 125 ms a frame, never drawn behind a stale copy.
@@ -21,7 +21,7 @@ public static class VerdantBakedTest
 
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop3/";
     const float Dt = 1f / 30f;
-    static readonly int[] Discs = { 10, 8, 2, 10 };
+    static readonly int[] Discs = { 10, 8, 97, 10 };      // v3 The Swallowed City (the story loop): the whole painted city, its highways and its suburbs
     static BackdropVariants Sel => BackdropVariants.For("Verdant");
 
     public static int Execute()

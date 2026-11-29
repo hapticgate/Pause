@@ -91,6 +91,16 @@ public static class BackdropCatalog
         // scaled by .41, never by .82.
         public float pieceZoom;
         public float PieceZoom { get { return pieceZoom > 0f ? pieceZoom : groundZoom; } }
+        // Per variant set (index = variant, 0 = none): the share of the view's width THAT set's tiles are drawn at, when it differs
+        // from groundZoom (0 / null: groundZoom). Frost v2 (the story redo, Port Halvard) is one two-column 896 x 4096 loop like the
+        // other worlds' grounds -- a coast needs land on one side and sea on the other, which a tile repeated across cannot give --
+        // so its tiles are drawn at FrostTuning.TileZoom (2 x GroundZoom: the same texel size on screen as the 448 px tiles at
+        // GroundZoom). The altitude everything on the ground is keyed to (PieceZoom) is the same for every set.
+        public float[] variantTileZoom;
+        public float TileZoom(int variant)
+        {
+            return variantTileZoom != null && variant >= 0 && variant < variantTileZoom.Length && variantTileZoom[variant] > 0f ? variantTileZoom[variant] : groundZoom;
+        }
         // The atlas whose presence makes the set complete (null: fx).
         public string keyAtlas;
         // > 0: the tile layers come from one of these many variant folders
@@ -250,7 +260,7 @@ public static class BackdropCatalog
         // the ground and landmarks all of it, the far layers less so the
         // depth haze holds. Tints can only darken (white = as graded).
         new Spec { world = "Frost", folder = "Worlds/Frost/Backdrop3/", keyAtlas = "landmarks",
-                   variantSets = BackdropVariants.MaxVariants, groundZoom = FrostTuning.GroundZoom,
+                   variantSets = BackdropVariants.MaxVariants, groundZoom = FrostTuning.GroundZoom, variantTileZoom = FrostTuning.VariantTileZoom,
                    brightness = () => FrostTuning.Brightness, saturation = () => FrostTuning.Saturation, darkArt = true, boldHearts = true, boldUnderCeiling = true,
                    cloudDensity = () => FrostTuning.CloudDensity, ceilingHold = () => FrostTuning.CeilingHold,
                    ceilingClearSeconds = () => FrostTuning.CeilingClearSeconds, layers = new[] {

@@ -146,7 +146,10 @@ public static class TideTuning
         new[] { 2, 2, 2, 2, 1 },   // (none)
         new[] { 1, 3, 3, 3, 1 },   // v1 open sea: vessels, whirlpools, lone rigs, reefs
         new[] { 3, 1, 1, 2, 3 },   // v2 rig field: rigs, refineries, pipe runs
-        new[] { 2, 2, 2, 3, 1 },   // v3 drowned city: lone towers, vents, wrecks
+        // v3 The Drowned Harbour City (the story loop): the city, its quays, cranes, bridge and boats are PAINTED in the ground and
+        // kept out of by the baked discs; its mask marks only the open bay / lagoon, the dock basin and the Crescent's bay as water
+        // and nothing as deck, so what is dealt is what belongs in a roadstead: anchored vessels, buoys, wrecks, vents. No rig, no pipe run.
+        new[] { 0, 2, 3, 2, 0 },   // v3 drowned harbour city: vessels at anchor, wrecks, vents in the bay
         new[] { 1, 3, 2, 3, 1 },   // v4 night: flare stacks, vents, a lone lit rig
     };
     public static readonly string[] Rigs = { "oilrig_00", "oilrig_01", "oilrig_02", "refineryrig_00", "refineryrig_01", "pump_platform_00" };

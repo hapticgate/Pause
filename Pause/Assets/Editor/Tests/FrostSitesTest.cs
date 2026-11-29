@@ -33,7 +33,7 @@ public static class FrostSitesTest
 
     const float Dt = 1f / 20f;
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Frost/Backdrop3/";
-    static readonly int[] SiteCount = { 6, 5, 4, 5 };
+    static readonly int[] SiteCount = { 6, 3, 4, 5 };      // (v2 Port Halvard, the story loop: seals, bears and a fish camp out on the ice; the port itself is painted)
     const float Tol = 2f / 255f + 1e-4f;
     const int W = 1080, H = 2400;
 
@@ -144,8 +144,10 @@ public static class FrostSitesTest
 
     // ---- DATA ---------------------------------------------------------------------------------
 
+    static int cur;      // the variant under test: its mid tile's texel size (FrostSites.TileW / TileH: 448 x 896, or a story loop's 896 x 4096)
     static void Data(int v)
     {
+        cur = v;
         string dir = ArtDir + "v" + v + "/sites/";
         var file = FrostSites.Load(v);
         var sites = file != null ? file.sites : new FrostSites.Site[0];
@@ -165,7 +167,7 @@ public static class FrostSitesTest
         var tile = mid.GetPixels32();
         int TW = mid.width, TH = mid.height;
         Object.DestroyImmediate(mid);
-        bool tileOk = TW == (int)FrostSites.TileW && TH == (int)FrostSites.TileH;
+        bool tileOk = TW == (int)FrostSites.TileW(cur) && TH == (int)FrostSites.TileH(cur);
         foreach (var s in sites)
         {
             string tag = "v" + v + " " + s.name;
@@ -210,8 +212,8 @@ public static class FrostSitesTest
                          p.kind != FrostPropsTuning.Sonde;
                 kindList += p.name + "=" + p.kind + " ";
                 inside &= p.dx >= 0 && p.dx < s.w && p.dy >= 0 && p.dy < s.h &&
-                          Mathf.Approximately(Mathf.Repeat(s.x0 + p.dx, FrostSites.TileW), Mathf.Repeat(p.x, FrostSites.TileW)) &&
-                          Mathf.Approximately(Mathf.Repeat(s.y0 + p.dy, FrostSites.TileH), Mathf.Repeat(p.y, FrostSites.TileH));
+                          Mathf.Approximately(Mathf.Repeat(s.x0 + p.dx, FrostSites.TileW(cur)), Mathf.Repeat(p.x, FrostSites.TileW(cur))) &&
+                          Mathf.Approximately(Mathf.Repeat(s.y0 + p.dy, FrostSites.TileH(cur)), Mathf.Repeat(p.y, FrostSites.TileH(cur)));
                 if (!p.draw) continue;
                 string path = dir + p.strip + ".png";
                 if (!File.Exists(path)) { strips = false; continue; }
@@ -232,7 +234,7 @@ public static class FrostSitesTest
         foreach (var c in file != null ? file.creatures : new FrostSites.Creature[0])
         {
             bool bad = !FrostSites.IsCreature(c.kind) || FrostPropsTuning.Names[c.kind] != c.name;
-            foreach (var s in sites) bad |= FrostSites.Inside(s, c.x, c.y, 0f);
+            foreach (var s in sites) bad |= FrostSites.Inside(s, c.x, c.y, 0f, FrostSites.TileW(cur), FrostSites.TileH(cur));
             if (bad) { crit++; where += c.name + "@" + c.x + "," + c.y + " "; }
         }
         Check("v" + v + ": no creature spot (" + (file != null ? file.creatures.Length : 0) + ", " + (file != null ? file.Dropped : 0) + " authored in a site dropped on load) inside a decal box or keep-out disc " + where, file != null && crit == 0);
@@ -243,6 +245,7 @@ public static class FrostSitesTest
     // site shown is in the view or above it, never stranded below.
     static void Desk(int v)
     {
+        cur = v;
         var sizes = new[] { new Vector2Int(1280, 720), new Vector2Int(1440, 900), new Vector2Int(2560, 1080) };
         int built = 0, runs = 0, shown = 0, stranded = 0;
         string err = "";
@@ -279,15 +282,15 @@ public static class FrostSitesTest
     // (0, 0 = congruent: its box's corner on (x0, y0) of the copy).
     static string Alignment(BackdropTile tile, FrostSites.Site def, Bounds b)
     {
-        float texel = tile.TileWidth / FrostSites.TileW;
+        float texel = tile.TileWidth / FrostSites.TileW(cur);
         for (int i = 0; i < tile.RendererCount; i++)
         {
             var sr = tile.CopyTransform(i).GetComponent<SpriteRenderer>();
             if (sr == null || !sr.enabled) continue;
             var cb = sr.bounds;
             if (b.center.x < cb.min.x || b.center.x >= cb.max.x || b.max.y < cb.min.y || b.max.y >= cb.max.y) continue;
-            float ex = Mathf.Repeat((b.min.x - cb.min.x) / texel - def.x0 + FrostSites.TileW * .5f, FrostSites.TileW) - FrostSites.TileW * .5f;
-            float ey = Mathf.Repeat((cb.max.y - b.max.y) / texel - def.y0 + FrostSites.TileH * .5f, FrostSites.TileH) - FrostSites.TileH * .5f;
+            float ex = Mathf.Repeat((b.min.x - cb.min.x) / texel - def.x0 + FrostSites.TileW(cur) * .5f, FrostSites.TileW(cur)) - FrostSites.TileW(cur) * .5f;
+            float ey = Mathf.Repeat((cb.max.y - b.max.y) / texel - def.y0 + FrostSites.TileH(cur) * .5f, FrostSites.TileH(cur)) - FrostSites.TileH(cur) * .5f;
             return "align " + ex.ToString("F3") + "," + ey.ToString("F3") + " size " + (b.size.x / texel).ToString("F2") + "x" + (b.size.y / texel).ToString("F2") +
                    " copy " + (cb.size.x / texel).ToString("F2") + "x" + (cb.size.y / texel).ToString("F2");
         }
@@ -362,6 +365,7 @@ public static class FrostSitesTest
 
     static void Live(int v)
     {
+        cur = v;
         const int Runs = 3;
         const float Seconds = 140f;
         int dealt = 0, repeats = 0, notAbove = 0, drift = 0, offAnchor = 0, wrongDraw = 0, ovWrong = 0, onSite = 0, plumes = 0, docks = 0;
@@ -403,7 +407,7 @@ public static class FrostSitesTest
                     if (Mathf.Abs((float)(p.y + d.Planner.Travel - p.gy)) > 1e-3f || p.rate != set.Spec.Rate("mid")) drift++;
                     // congruent: its top-left corner is the anchor texel of the tile copy under it
                     var uv = d.Planner.UV(bx - hx, by + hy);
-                    float ax = WrapDist(uv.x * FrostSites.TileW, def.x0, FrostSites.TileW), ay = WrapDist((1f - uv.y) * FrostSites.TileH, def.y0, FrostSites.TileH);
+                    float ax = WrapDist(uv.x * FrostSites.TileW(cur), def.x0, FrostSites.TileW(cur)), ay = WrapDist((1f - uv.y) * FrostSites.TileH(cur), def.y0, FrostSites.TileH(cur));
                     worstAnchor = Mathf.Max(worstAnchor, Mathf.Max(ax, ay));
                     if (ax > .02f || ay > .02f) offAnchor++;
                     var c = p.sr.color;
@@ -546,6 +550,7 @@ public static class FrostSitesTest
 
     static void Capture(int v)
     {
+        cur = v;
         FrostDirector.SeedOverride = 61 + v;
         var wb = Fresh(v, 0f);
         var d = Director(wb);
@@ -604,7 +609,7 @@ public static class FrostSitesTest
             {
                 var mpx = midTex.GetPixels32();
                 var cp = cutTex.GetPixels32();
-                int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = 448, th = 896;
+                int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = (int)FrostSites.TileW(cur), th = (int)FrostSites.TileH(cur);
                 for (int j = 0; j < def.h; j++)
                     for (int i = 0; i < def.w; i++)
                     {

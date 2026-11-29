@@ -27,12 +27,15 @@ using UnityEngine;
 public static class FrostSites
 {
     public const string Folder = "sites/", Layout = "layout";
-    public const float TileW = 448f, TileH = 896f;
+    // The mid tile's size in texels, per variant: 448 x 896 (repeated across and down), or the story redo's one two-column
+    // 896 x 4096 loop (v2 Port Halvard, FrostTuning.TileTexels) -- the same texel size on screen either way (PxPerTexel).
+    public static float TileW(int variant) { return FrostTuning.TileTexelsW(variant); }
+    public static float TileH(int variant) { return FrostTuning.TileTexelsH(variant); }
     public const int Frames = 8;
     // screen px a tile texel on the 1080 px reference phone (the tile is drawn GroundZoom of the view wide: 1.18125): the overlay
     // strips were cut at this scale, so one strip px is one screen px
     public const float ScreenPx = 1080f;
-    public static float PxPerTexel => FrostTuning.GroundZoom * ScreenPx / TileW;
+    public static float PxPerTexel => FrostTuning.GroundZoom * ScreenPx / 448f;
     // a ground lamp is hidden while the decal over it is drawn (layout.json `hide`, the install script: repainted by > 24 / 255)
 
     [System.Serializable] public class Prop { public int kind; public string name; public int var; public float x, y, dx, dy, px, py; public int fw, fh; public string strip; public bool draw = true; public bool mirror; }
@@ -68,7 +71,7 @@ public static class FrostSites
         foreach (var c in f.creatures)
         {
             bool inside = false;
-            foreach (var s in f.sites) inside |= Inside(s, c.x, c.y, 0f);
+            foreach (var s in f.sites) inside |= Inside(s, c.x, c.y, 0f, TileW(variant), TileH(variant));
             if (!inside) open.Add(c);
         }
         f.Dropped = f.creatures.Length - open.Count;
@@ -82,7 +85,7 @@ public static class FrostSites
     static float Wrap(float d, float n) { d %= n; return d < 0f ? d + n : d; }
 
     // Is tile texel (tx, ty) within r texels of site s's decal box or one of its discs (the tile wraps both ways)?
-    public static bool Inside(Site s, float tx, float ty, float r)
+    public static bool Inside(Site s, float tx, float ty, float r, float TileW, float TileH)
     {
         float dx = Wrap(tx - s.x0, TileW), dy = Wrap(ty - s.y0, TileH);
         if ((dx <= s.w + r || dx >= TileW - r) && (dy <= s.h + r || dy >= TileH - r)) return true;
@@ -143,7 +146,7 @@ public partial class FrostDirector
     public Sprite DecalSprite(int site) { return decalArt != null ? decalArt[site] : null; }
     public int SitesDealt { get; private set; }
     // one tile texel in world units
-    public float Texel => planner != null && planner.Tile != null ? planner.Tile.TileWidth / FrostSites.TileW : 0f;
+    public float Texel => planner != null && planner.Tile != null ? planner.Tile.TileWidth / FrostSites.TileW(set.Variant) : 0f;
     // one overlay strip px in world units (a screen px of the 1080 px reference phone)
     public float OverlayPx => Texel / FrostSites.PxPerTexel;
 
@@ -261,8 +264,9 @@ public partial class FrostDirector
     {
         if (!HasSites || planner == null || !planner.Ready) return false;
         var uv = planner.UV(x, gy);
-        float tx = uv.x * FrostSites.TileW, ty = (1f - uv.y) * FrostSites.TileH, rt = r / Mathf.Max(1e-4f, Texel);
-        for (int s = 0; s < siteDefs.Length; s++) if (FrostSites.Inside(siteDefs[s], tx, ty, rt)) return true;
+        float TW = FrostSites.TileW(set.Variant), TH = FrostSites.TileH(set.Variant);
+        float tx = uv.x * TW, ty = (1f - uv.y) * TH, rt = r / Mathf.Max(1e-4f, Texel);
+        for (int s = 0; s < siteDefs.Length; s++) if (FrostSites.Inside(siteDefs[s], tx, ty, rt, TW, TH)) return true;
         return DecalHit(x, gy, r, r);
     }
 
@@ -271,8 +275,8 @@ public partial class FrostDirector
     {
         var def = siteDefs[s];
         float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
-        x = ((def.x0 + def.w * .5f) / FrostSites.TileW - .5f + col) * tw;
-        gy = (1.0 - (def.y0 + def.h * .5) / FrostSites.TileH + row) * th - set.HalfHeight;
+        x = ((def.x0 + def.w * .5f) / FrostSites.TileW(set.Variant) - .5f + col) * tw;
+        gy = (1.0 - (def.y0 + def.h * .5) / FrostSites.TileH(set.Variant) + row) * th - set.HalfHeight;
     }
 
     // Site s on the tile copy whose decal centre is nearest `want` (row) at or above `lo` (its bottom edge) when `above`, in the

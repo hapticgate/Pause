@@ -167,7 +167,8 @@ public static class FrostBackdropTest
             string bad = "";
             foreach (var t in set.Tiles)
             {
-                float want = set.HalfWidth * 2f * 1.02f * z;
+                float zv = spec.TileZoom(v);     // (the story loop, v2, is one two-column tile: FrostTuning.TileZoom)
+                float want = set.HalfWidth * 2f * 1.02f * zv;
                 bool ok = Mathf.Abs(t.TileWidth - want) < .01f && t.Columns >= 3 && t.Columns % 2 == 1 && t.Columns * t.TileWidth >= set.HalfWidth * 2f;
                 // the first row's copies: one tile width apart, centred on x = 0, at one height
                 for (int c = 1; c < t.Columns; c++)
@@ -179,7 +180,7 @@ public static class FrostBackdropTest
                 if (!ok) bad += t.layer.name + " ";
                 laid &= ok;
             }
-            Check("v" + v + ": every tile drawn at " + z + " x the view, in odd columns a tile apart centred on the view " + bad, laid);
+            Check("v" + v + ": every tile drawn at " + spec.TileZoom(v) + " x the view, in odd columns a tile apart centred on the view " + bad, laid);
             // the ground mask repeats across with the tile
             bool wraps = d != null && d.Planner != null && d.Planner.Mask != null;
             if (wraps)
@@ -197,6 +198,7 @@ public static class FrostBackdropTest
             Object.DestroyImmediate(wb.gameObject);
 
             // the art meets itself across: no seam where the columns meet
+            bool loop = FrostTuning.IsLoop(v);     // v2 Port Halvard: one two-column 896 x 4096 ground (sky / far the same ground at half size)
             foreach (string layer in new[] { "sky", "far", "mid", "flow" })
             {
                 string path = "Assets/Art/Backgrounds/Resources/" + BackdropCatalog.TileFolder("Frost", v) + layer + ".png";
@@ -217,9 +219,10 @@ public static class FrostBackdropTest
                 var imp = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.TextureImporter;
                 var sprite = Resources.Load<Sprite>(BackdropCatalog.TileFolder("Frost", v) + layer);
                 Check("v" + v + "/" + layer + ": " + W + "x" + H + ", bilinear, no mipmaps, repeating across, 6 u wide (one texel per art cell, ~1 per screen pixel from up here)",
-                      W == 448 && H == 896 && imp != null && imp.filterMode == FilterMode.Bilinear && !imp.mipmapEnabled &&
+                      (loop ? (layer == "mid" ? W == 896 && H == 4096 : layer == "flow" || (W == 448 && H == 2048)) : W == 448 && H == 896) && imp != null && imp.filterMode == FilterMode.Bilinear && !imp.mipmapEnabled &&
                       imp.wrapModeU == TextureWrapMode.Repeat && sprite != null && Mathf.Abs(sprite.bounds.size.x - 6f) < .01f);
-                Check("v" + v + "/" + layer + ": seamless across (left vs right column " + seam.ToString("0.0000") + " <= " + AcrossSeam + ")", seam <= AcrossSeam);
+                // (a story loop is one tile across the view: land on one side, sea on the other; its edge columns lie under the side rails)
+                if (!loop) Check("v" + v + "/" + layer + ": seamless across (left vs right column " + seam.ToString("0.0000") + " <= " + AcrossSeam + ")", seam <= AcrossSeam);
             }
         }
     }
