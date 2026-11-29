@@ -1,4 +1,4 @@
-"""Pack Ember baked overlays (v1-v3) into one RGBA atlas per layout: overlays.png + overlays.json (BackdropAtlas sprites + site data).
+"""Pack Ember baked overlays (v1-v4; v4 = the original layout 4 painting, 896 x 1792) into one RGBA atlas per layout: overlays.png + overlays.json (BackdropAtlas sprites + site data).
 Each frame of ov_<i>.png is cropped to its own alpha box (lossless: the rest is fully transparent), the crop keeps the site point as its pivot."""
 import json, sys, numpy as np
 from PIL import Image
@@ -52,7 +52,9 @@ def pack(v, out):
     m = a > .01
     print(f'v{v}: {len(ovs)} overlays, sheet {W}x{H} ({W*H*4/1e6:.2f} MB RGBA32), alpha-weighted mean lum {float((lum*a)[m].sum()/a[m].sum()):.3f}')
     keep = json.load(open(L + f'keepout_ember_v{v}.json'))['keepouts']
-    json.dump(dict(sheetW=W, sheetH=H, sprites=sprites, frameMs=125, frames=8, overlays=ovs,
+    tileH = Image.open(L + f'baked/ember_v{v}/tile.png').size[1]          # v4: the original painting, 896 x 1792 (EmberBaked reads tileH; absent = 4096)
+    extra = dict(tileH=tileH) if tileH != 4096 else {}
+    json.dump(dict(sheetW=W, sheetH=H, sprites=sprites, frameMs=125, frames=8, overlays=ovs, **extra,
                    keepouts=[dict(i=k['i'], kind=k['kind'], x=k['x'], y=k['y'], r=k['r']) for k in keep]), open(out + 'overlays.json', 'w'), separators=(',', ':'))
 if __name__ == '__main__':
-    for v in (1, 2, 3): pack(v, sys.argv[1] + f'/v{v}/')
+    for v in ([int(q) for q in sys.argv[2:]] or (1, 2, 3, 4)): pack(v, sys.argv[1] + f'/v{v}/')

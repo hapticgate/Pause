@@ -4,8 +4,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Ember's BAKED PROPS (EmberBaked.cs, placement r4 + r5, user-approved 2026-11-28: "install, make sure live smokes and things are installed
-// correctly"), layouts v1 - v3. The props are painted into each ground tile; only their animated pixels are live overlays.
-//   * ART: the tile (896 x 4096, no pink), the overlay atlas (no pink, every overlay's 8 frames) and its site data agree with the placement
+// correctly"), layouts v1 - v4 (v4: the original layout 4 painting, 896 x 1792, three props, 2026-11-28). The props are painted into each ground tile; only their animated pixels are live overlays.
+//   * ART: the tile (896 x 4096; v4 the original's 896 x 1792, its json's tileH; no pink), the overlay atlas (no pink, every overlay's 8 frames) and its site data agree with the placement
 //     lead's install manifest (Art/Worlds/Ember/placement_r5~/install_ember_v<n>.json: one overlay per `draw: true` entry, its site texel,
 //     its frame's top-left, its animated pixels per frame); the keep-out discs are all there; the hot springs stay blended (disc mean value
 //     <= 1.2 x its ring, saturation <= ring + .16: the lane guard's bound); the old props atlas is gone;
@@ -33,8 +33,12 @@ public static class EmberBakedTest
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Ember/Backdrop3/";
     const string ManifestDir = "Assets/Art/Worlds/Ember/placement_r5~/";
     const float Dt = 1f / 30f;
-    public static readonly int[] Layouts = { 1, 2, 3 };
-    static readonly int[] Discs = { 12, 9, 10 };
+    public static readonly int[] Layouts = { 1, 2, 3, 4 };
+    static readonly int[] Discs = { 12, 9, 10, 3 };
+    // each layout's tile height in texels: v1 - v3 the 896 x 4096 repaints, v4 the original layout 4 painting at its own 896 x 1792 (2026-11-28)
+    static readonly int[] TileHeights = { 4096, 4096, 4096, 1792 };
+    // whether the layout's story has hot springs (v1 - v3 do; v4, the original with three props, kept none: geoplant, domes, miningrig)
+    static readonly bool[] HasSprings = { true, true, true, false };
     public const float SpringsValueRatioMax = 1.2f, SpringsSatAdd = .16f;
     static BackdropVariants Sel => BackdropVariants.For("Ember");
 
@@ -122,7 +126,11 @@ public static class EmberBakedTest
         Object.DestroyImmediate(mid);
         int pink = 0;
         foreach (var c in px) if (WorldCue.IsPink(c)) pink++;
-        Check("v" + v + " the ground with its props baked in is " + W + " x " + H + " (896 x 4096), no pink texel (" + pink + ")", W == 896 && H == 4096 && pink == 0);
+        int wantH = TileHeights[v - 1];
+        Check("v" + v + " the ground with its props baked in is " + W + " x " + H + " (896 x " + wantH + "), no pink texel (" + pink + ")", W == 896 && H == wantH && pink == 0);
+        float jsonH; EmberBaked.Overlay[] o0; EmberBaked.Disc[] d0;
+        EmberBaked.Load(BackdropCatalog.TileFolder("Ember", v), out o0, out d0, out jsonH);
+        Check("v" + v + " the baked data's tile height matches the tile (" + jsonH + " = " + H + ")", Mathf.Approximately(jsonH, H));
         Check("v" + v + " the scattered props atlas is gone (nothing is dealt on a baked layout)", !File.Exists(dir + EmberPropsTuning.Atlas + ".png") && !File.Exists(dir + EmberPropsTuning.Atlas + ".json"));
 
         EmberBaked.Overlay[] defs; EmberBaked.Disc[] discs;
@@ -189,8 +197,10 @@ public static class EmberBakedTest
             springs += "#" + d.i + " value x" + ratio.ToString("F2") + " sat " + dsat.ToString("F2") + " (ring " + gsat.ToString("F2") + ") ";
             springsOk &= ratio <= SpringsValueRatioMax && dsat <= gsat + SpringsSatAdd;
         }
-        Check("v" + v + " the hot springs stay blended into their ground (disc value <= " + SpringsValueRatioMax + " x ring, saturation <= ring + " + SpringsSatAdd + "): " + springs,
-              nSprings > 0 && springsOk);
+        if (HasSprings[v - 1])
+            Check("v" + v + " the hot springs stay blended into their ground (disc value <= " + SpringsValueRatioMax + " x ring, saturation <= ring + " + SpringsSatAdd + "): " + springs,
+                  nSprings > 0 && springsOk);
+        else Check("v" + v + " has no hot springs (none in its story; " + nSprings + " found)", nSprings == 0);
     }
 
     // ---- the director --------------------------------------------------------------------------------------------------------
@@ -445,7 +455,7 @@ public static class EmberBakedTest
         float lift = BackdropGrade.Lift(spec, midLayer, v), sat = BackdropGrade.Saturation(spec, lift);
 
         string still = "", shimmer = "", graded = "", ground = "", miss = "";
-        int animated = 0, checkedPx = 0, matchedPx = 0, paused = 0, seen = 0;
+        int animated = 0, checkedPx = 0, matchedPx = 0, paused = 0, seen = 0, opaquePx = 0;
         float worstPeak = 0f;
         foreach (var m in want)
         {
@@ -525,6 +535,7 @@ public static class EmberBakedTest
                     {
                         var sc = spx[(cell.y + ty) * SW + cell.x + tx];
                         if (sc.a < .999f) continue;
+                        opaquePx++;
                         // the texel's centre in the capture
                         Vector3 sp = cam.WorldToScreenPoint(new Vector3(bnd.min.x + (tx + .5f) * u, bnd.min.y + (ty + .5f) * u, 0f));
                         int x = Mathf.FloorToInt(sp.x), y = Mathf.FloorToInt(sp.y);
@@ -605,8 +616,8 @@ public static class EmberBakedTest
         Check("v" + v + " capture: every overlay brought into view (" + seen + " of " + want.Count + ") " + miss, miss.Length == 0 && seen == want.Count);
         Check("v" + v + " capture: every overlay animates inside its lit box over 8 frames at 125 ms (" + animated + " of " + want.Count + ") " + still, animated == want.Count);
         Check("v" + v + " capture: the ground does not shimmer (nothing changes outside the lit boxes) " + shimmer, shimmer.Length == 0);
-        Check("v" + v + " capture: overlays drawn unscaled and UNGRADED (" + matchedPx + " of " + checkedPx + " opaque strip px within 2/255, peak error " + (worstPeak * 255f).ToString("F1") + "/255) " + graded,
-              checkedPx > 1000 && graded.Length == 0);
+        Check("v" + v + " capture: overlays drawn unscaled and UNGRADED (" + matchedPx + " of " + checkedPx + " opaque strip px within 2/255, peak error " + (worstPeak * 255f).ToString("F1") + "/255; " + opaquePx + " opaque in the strips) " + graded,
+              checkedPx >= Mathf.Min(1001, opaquePx) && graded.Length == 0);   // (a layout with small overlays, v4: every opaque strip px of theirs)
         Check("v" + v + " capture: the overlays change only the pixels under their own cells; the ground round them is the bare mid tile " + ground, ground.Length == 0);
         Check("v" + v + " the mid tile draws under BackdropGrade at its layer's lift " + lift.ToString("F3") + " / saturation " + sat.ToString("F3") + " and the overlays do not (" + gradeNote + ")", gradeOk);
         Check("v" + v + " capture: a paused game (timeScale 0) is a still frame (" + paused + " of " + want.Count + ")", paused == want.Count);

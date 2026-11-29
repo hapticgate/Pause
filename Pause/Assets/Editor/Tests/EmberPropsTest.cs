@@ -19,7 +19,8 @@ using UnityEngine;
 //     eruption cannot be dealt into a prop, the scar's boxes are kept out of;
 //   * dt 0 is a still frame; no allocation per frame.
 // 2026-11-28: layouts v1 - v3 are BAKED (EmberBaked.cs: the props painted into the ground, only their animated overlays live; EmberBakedTest),
-// so the art and live checks run on the layouts that still deal their props (v4, until its remake lands), and so do forced / scar / still.
+// so the art and live checks run on the layouts that still deal their props, and so do forced / scar / still. Since the same day v4 is baked
+// too (the original layout 4 painting with three props), so no layout deals props: every check here is skipped while ALL layouts are baked.
 public static class EmberPropsTest
 {
     static int fails;
@@ -48,9 +49,11 @@ public static class EmberPropsTest
             Table();
             for (int v = 1; v <= 4; v++) if (!Baked(v)) Art(v);
             for (int v = 1; v <= 4; v++) if (!Baked(v)) Live(v);
-            Forced();
-            Scar();
-            Still();
+            // The scattered-prop machinery (planting, keep-outs, the starship's scar, still frames) runs on a layout that deals props. Since
+            // 2026-11-28 every Ember layout is baked (EmberBaked, v4 the original painting), so these checks have no layout to run on and are
+            // skipped -- ONLY while every layout reports baked: the moment any layout deals scattered props again, they run on it.
+            if (AllBaked()) Debug.Log("[EPR] SKIP  forced plants, scar and still frames: every Ember layout (v1 - v4) is baked (EmberBaked), none deals scattered props");
+            else { Forced(); Scar(); Still(); }
         }
         finally
         {
@@ -93,6 +96,7 @@ public static class EmberPropsTest
     public static bool Baked(int v) { return File.Exists(ArtDir + "v" + v + "/" + EmberBaked.Atlas + ".json"); }
     // the layout the live checks (forced overlap, the scar, the still frame) run on: the first that still deals its props
     static int LiveLayout() { for (int v = 1; v <= 4; v++) if (!Baked(v)) return v; return 4; }
+    static bool AllBaked() { for (int v = 1; v <= 4; v++) if (!Baked(v)) return false; return true; }
 
     static BackdropAtlas Atlas(int v)
     {

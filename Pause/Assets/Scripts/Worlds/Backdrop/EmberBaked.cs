@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Ember's BAKED PROPS (placement r4 + the r5 wrap-seam fixes, user-approved 2026-11-28: "much better blending ... install, make sure live
-// smokes and things are installed correctly"), layouts v1 - v3. The static props -- plant, foundry, domes, bunker, quarry, rig, ore train,
+// smokes and things are installed correctly"), layouts v1 - v3; v4 since 2026-11-28 (the user's pick: the ORIGINAL layout 4 painting, "blend in
+// the props into that where it makes sense and only some of them"). The static props -- plant, foundry, domes, bunker, quarry, rig, ore train,
 // stilts, crawler, springs, the volcano, the crashed starship -- are PAINTED INTO the layout's ground tile (Backdrop3/v<n>/mid.png, 896 x
 // 4096: the placement lead baked the approved art into the ground with the ground's own light, lava ramp and edge, then darkened the lane
 // for the gameplay guard), so no prop sprite is placed and nothing is scattered (EmberProps deals nothing on these layouts).
@@ -16,7 +17,9 @@ using UnityEngine;
 //   * at FrameMs 125 (8 frames: a 1 s loop), each overlay from its own random phase, advanced by the scaled dt (a paused game is a still frame).
 // Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size). The planner refuses any footprint
 // touching one (GroundPlanner.KeepOut), so no eruption, ash pall, coal bed, flare stack or launch site is ever placed on a painted prop.
-// v4 keeps its scattered living props (EmberProps.cs) until its layout is remade.
+// v4 is the original master painting at its own 896 x 1792 (drawn at the same TileZoom, so it reads closer than v1 - v3: the user's choice),
+// with three props baked in (geoplant, domes, miningrig); its json carries `tileH` 1792 (absent = 896 x 4096), so the overlays, the keep-outs
+// and the texel <-> ground mapping use the layout's own tile height. No Ember layout scatters props any more.
 public static class EmberBaked
 {
     public const string Atlas = "overlays";       // v<n>/overlays.png + .json (the sprites, the sites, the keep-outs)
@@ -26,26 +29,30 @@ public static class EmberBaked
     public const int OrderOffset = -9;            // on the "ground" layer (mid's order + 10): mid + 1
     [System.Serializable] public class Overlay { public int i; public string kind; public float x, y, px, py; public int w, h; public int[] lit; }
     [System.Serializable] public class Disc { public int i; public string kind; public float x, y, r; }
-    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts; public int frameMs, frames; }
+    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts; public int frameMs, frames; public float tileH; }
 
     // The layout's baked data (null: a layout with scattered props).
-    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs)
+    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs) { return Load(folder, out overlays, out discs, out _); }
+
+    // ... and its tile height in texels (the json's tileH; TileH when absent)
+    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH)
     {
-        overlays = new Overlay[0]; discs = new Disc[0];
+        overlays = new Overlay[0]; discs = new Disc[0]; tileH = TileH;
         var t = WorldArtPreload.Load<TextAsset>(folder + Atlas);
         if (t == null) return false;
         var d = JsonUtility.FromJson<Data>(t.text);
         if (d == null || d.overlays == null) return false;
         overlays = d.overlays;
         discs = d.keepouts ?? new Disc[0];
+        if (d.tileH > 0f) tileH = d.tileH;
         return true;
     }
 
     // distance between two tile texels with the tile's wrap in both axes
-    public static float Dist(float x0, float y0, float x1, float y1)
+    public static float Dist(float x0, float y0, float x1, float y1, float tileH = TileH)
     {
         float dx = Mathf.Abs(x0 - x1), dy = Mathf.Abs(y0 - y1);
-        dx = Mathf.Min(dx, TileW - dx); dy = Mathf.Min(dy, TileH - dy);
+        dx = Mathf.Min(dx, TileW - dx); dy = Mathf.Min(dy, tileH - dy);
         return Mathf.Sqrt(dx * dx + dy * dy);
     }
 }
@@ -53,6 +60,7 @@ public static class EmberBaked
 public partial class EmberDirector
 {
     bool baked;
+    float bakedTileH = EmberBaked.TileH;   // the baked layout's tile height in texels (v4: 1792)
     BackdropPool overlayPool;
     EmberBaked.Overlay[] overlayDefs = new EmberBaked.Overlay[0];
     EmberBaked.Disc[] discs = new EmberBaked.Disc[0];
@@ -60,8 +68,9 @@ public partial class EmberDirector
     float[] overlayPhase = new float[0];
     BackdropPiece[] overlayPieces = new BackdropPiece[0];     // [overlay * 6 + column * 2 + slot]
 
-    // A layout with its props painted into the ground (v1 - v3): nothing is scattered, only the overlays are live.
+    // A layout with its props painted into the ground (v1 - v4): nothing is scattered, only the overlays are live.
     public bool Baked => baked;
+    public float BakedTileH => bakedTileH;
     public BackdropPool Overlays => overlayPool;
     public int OverlayCount => overlayDefs.Length;
     public EmberBaked.Overlay OverlayDef(int o) { return overlayDefs[o]; }
@@ -78,7 +87,7 @@ public partial class EmberDirector
     {
         float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
         x = (tx / EmberBaked.TileW - .5f) * tw;
-        double g0 = (1.0 - ty / EmberBaked.TileH) * th - HalfH;
+        double g0 = (1.0 - ty / bakedTileH) * th - HalfH;
         gy = g0 + System.Math.Round((planner.Travel - g0) / th) * th;
     }
 
@@ -87,14 +96,14 @@ public partial class EmberDirector
     {
         if (discs.Length == 0 || planner == null || !planner.Ready) return false;
         var uv = planner.UV(x, gy);
-        float tx = uv.x * EmberBaked.TileW, ty = (1f - uv.y) * EmberBaked.TileH;
+        float tx = uv.x * EmberBaked.TileW, ty = (1f - uv.y) * bakedTileH;
         float k = EmberBaked.TileW / Mathf.Max(.01f, planner.Tile.TileWidth);      // texels per world unit
         float hx = rx * k, hy = ry * k;
         for (int i = 0; i < discs.Length; i++)
         {
             var d = discs[i];
             float dx = Mathf.Abs(tx - d.x); dx = Mathf.Min(dx, EmberBaked.TileW - dx);
-            float dy = Mathf.Abs(ty - d.y); dy = Mathf.Min(dy, EmberBaked.TileH - dy);
+            float dy = Mathf.Abs(ty - d.y); dy = Mathf.Min(dy, bakedTileH - dy);
             dx = Mathf.Max(0f, dx - hx); dy = Mathf.Max(0f, dy - hy);
             if (dx * dx + dy * dy < d.r * d.r) return true;
         }
@@ -105,7 +114,7 @@ public partial class EmberDirector
     bool BuildBaked()
     {
         string folder = BackdropCatalog.TileFolder("Ember", set.Variant);
-        baked = EmberBaked.Load(folder, out overlayDefs, out discs);
+        baked = EmberBaked.Load(folder, out overlayDefs, out discs, out bakedTileH);
         if (!baked) return false;
         planner.KeepOut = InKeepout;
         var art = set.VariantAtlas(EmberBaked.Atlas);
@@ -151,7 +160,7 @@ public partial class EmberDirector
             if (fr.Length == 0) continue;
             int frame = OverlayFrame(o);
             float x0 = (def.x / EmberBaked.TileW - .5f) * tw;
-            double g0 = (1.0 - def.y / EmberBaked.TileH) * th - HalfH;
+            double g0 = (1.0 - def.y / bakedTileH) * th - HalfH;
             float reach = Mathf.Max(def.w, def.h) * u;
             for (int c = 0; c < 3; c++)
                 for (int s = 0; s < 2; s++)
