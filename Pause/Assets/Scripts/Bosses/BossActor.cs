@@ -851,8 +851,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
 
     void Shoot(BossProjectilePool pool, Vector3 from, Vector2 v, float gravity = 0f, float fall = 0f)
     {
-        // the same time to the ship on every screen (a radial fan: the same flight across the lane, only its fall scaled)
-        BossConfig.FitShot(ref v, ref gravity, ref fall, current.radialPart >= 0 && current.kind == BossAttackKind.Fan);
+        BossConfig.FitShot(ref v, ref gravity, ref fall);   // the same time to the ship on every screen
         if (gravity <= 0f && current.rail == BossRailMode.Absorb && RicochetPick(from, v)) { pool.FireRicochet(boss, current.style, from, v); return; }
         pool.Fire(boss, current.style, from, v, current.rail, current.bounces, gravity, fall);
     }
