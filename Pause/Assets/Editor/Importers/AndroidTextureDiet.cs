@@ -34,6 +34,7 @@ public class AndroidTextureDiet : AssetPostprocessor
         if (path.Contains("/Staging/") || path.Contains("/Plugins/")) return false;
         if (path.StartsWith("Assets/Art/AppIcon/", StringComparison.Ordinal)) return false;   // launcher icons stay uncompressed
         if (WorldBackdropImport.IsSunDisc(path)) return false;   // the Space sun's disc is hard pixel art: RGBA32 on phones (WorldBackdropImport)
+        if (WorldBackdropImport.IsBakedOverlays(path)) return false;   // baked props' live overlays (1-3 px lamps): RGBA32 on phones too (WorldBackdropImport)
         if (path.StartsWith("Assets/Art/UI/", StringComparison.Ordinal) &&
             !path.StartsWith("Assets/Art/UI/Title/", StringComparison.Ordinal) &&
             !path.StartsWith("Assets/Art/UI/Splash/", StringComparison.Ordinal)) return false;   // UI keeps its (test-guarded) import settings; only the big title / splash art is diet material
