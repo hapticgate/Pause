@@ -50,7 +50,7 @@ public static class FrostSitesTest
         try
         {
             using (new TestHarness.Sandbox())
-                for (probeMode = 0; probeMode < 3; probeMode++) { Debug.Log("[FST] probe mode " + probeMode + " (0 as is, 1 decal Repeat, 2 both linear)"); Capture(1); }
+                for (probeMode = 0; probeMode < 4; probeMode++) { Debug.Log("[FST] probe mode " + probeMode + " (0 as is, 1 decal Repeat, 2 both linear, 3 mid substitute painted red)"); Capture(1); }
         }
         finally
         {
@@ -81,6 +81,9 @@ public static class FrostSitesTest
                 td.SetPixel(x, y, d);
                 tm.SetPixel(x, y, badMap[i] ? Color.red : ringMap[i] ? Color.green : (Color)a[i] * .4f + new Color(0, 0, 0, .6f));
             }
+        double rs = 0, gs = 0; int cnt = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { var c = b[(y + y0) * W + x + x0]; rs += c.r; gs += c.g; cnt++; }
+        Debug.Log("[FST] probe " + name + ": without mean r " + (rs / cnt).ToString("F1") + " g " + (gs / cnt).ToString("F1") + " (red substitute -> r high, g ~0)");
         File.WriteAllBytes(Path.Combine(dumpDir, name + "_with.png"), ta.EncodeToPNG());
         File.WriteAllBytes(Path.Combine(dumpDir, name + "_without.png"), tb.EncodeToPNG());
         File.WriteAllBytes(Path.Combine(dumpDir, name + "_diff8.png"), td.EncodeToPNG());
@@ -565,6 +568,7 @@ public static class FrostSitesTest
         var tile = set.Tiles.Find(t => t.layer.name == "mid");
         var made = new List<Object>();
         var midTex = Png(ArtDir + "v" + v + "/mid.png", FilterMode.Point, TextureWrapMode.Clamp, probeMode == 2);
+        if (probeMode == 3) { var blk = new Color32[midTex.width * midTex.height]; for (int i = 0; i < blk.Length; i++) blk[i] = new Color32(255, 0, 0, 255); midTex.SetPixels32(blk); midTex.Apply(false); }
         made.Add(midTex);
         Sprite midExact = null;
         for (int i = 0; i < tile.RendererCount; i++)
