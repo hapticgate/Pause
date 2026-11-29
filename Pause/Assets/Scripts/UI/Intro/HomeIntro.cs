@@ -5,19 +5,23 @@ using UnityEngine.UI;
 
 // The one-shot intro that plays ON TOP of the home screen at a cold start
 // ("the seam becomes the bars", docs/intro.md): the HapticGate gate stands
-// shut over the real Space backdrop, its red seam beats, the doors part, the
-// seam travels onto the PAUSE logo's pause bars, the sign flickers on like
-// neon, the moon lights, TAP TO START blinks, and the tap hands the screen
-// over: the moon leaves, the rolled world wipes up, the logo docks to its
-// authored pose and the buttons roll in. Then this object deletes itself and
-// the home screen is exactly what it always was.
+// shut over the home screen's own backdrop -- the world the game would load
+// into (MenuBackdropSelection.ColdStart) -- its red seam beats, the doors
+// part, the seam travels onto the PAUSE logo's pause bars, the sign flickers
+// on like neon and, as it surges, the dark lifts off that world. On Space
+// (and only there) the moon lights over it. TAP TO START blinks, and the tap
+// hands the screen over: the moon (if any) leaves, the logo docks to its
+// authored pose and the buttons roll up into place over the same backdrop.
+// Then this object deletes itself and the home screen is exactly what it
+// always was.
 //
 // IntroSim is the clock and every curve (pure, fake-clock tested); this class
 // only builds the sprites and places them each frame. All time is unscaled.
 // Nothing in the scene is edited: the real menuTitle is only hidden
 // (forceRenderingOff) while a stand-in built from the SAME sprite plays the
-// ignition, the menu canvas is held by a CanvasGroup, and the rolled backdrop
-// waits under a Space set until the wipe.
+// ignition, and the menu canvas is held by a CanvasGroup. The backdrop is the
+// menu's own, untouched (only pushed in with the world, and its pace set by
+// the cold open).
 public class HomeIntro : MonoBehaviour
 {
     public const string ShaderPath = "Intro/IntroNeon";
@@ -52,10 +56,8 @@ public class HomeIntro : MonoBehaviour
     public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
     public static readonly Color GlowRed = new Color32(0xff, 0x28, 0x28, 0xff);
 
-    // Sorting: the veil, glow and moon sit just above the backdrops (-500..-400, the intro's Space set lifted
-    // by CoverLift) and below the far traffic (-300); the stand-in logo is where the real one is (0); the doors
-    // cover everything in the world.
-    public const int CoverLift = 100;
+    // Sorting: the veil, glow and moon sit just above the backdrop and below the far traffic (-300); the
+    // stand-in logo is where the real one is (0); the doors cover everything in the world.
     public const int VeilOrder = -350, GlowOrder = -345, MoonOrder = -340, LogoOrder = 0, DoorOrder = 2000;
 
     public static HomeIntro Instance { get; private set; }
@@ -73,8 +75,10 @@ public class HomeIntro : MonoBehaviour
     public SpriteRenderer Moon { get { return moon; } }
     public SpriteRenderer Wordmark { get { return word; } }
     public Text Prompt { get { return prompt; } }
-    public BackdropSet Cover { get { return cover; } }               // the intro's own Space set (null when Space was rolled)
-    public bool SharesSpace { get { return sharedSpace; } }
+    // The moon (and its glow) belongs to Space: it is only there when the backdrop behind the intro is Space.
+    public bool MoonShown { get { return moonOn; } }
+    // The world behind the intro (the menu backdrop's; null when the scene keeps its own background).
+    public string World { get { return menuBackdrop != null && menuBackdrop.Set != null ? menuBackdrop.Pick.world : null; } }
     public int RowCount { get { return rows.Count; } }
     public RectTransform Row(int i) { return rows[i]; }
     public CanvasGroup MenuGroup { get { return menuGroup; } }
@@ -125,10 +129,7 @@ public class HomeIntro : MonoBehaviour
     bool rolling;
 
     MenuBackdrop menuBackdrop;
-    BackdropSet cover;
-    Transform coverRoot;
-    SpriteMask wipeMask;
-    bool sharedSpace, wiping;
+    bool moonOn = true;
 
     static readonly int ClipId = Shader.PropertyToID("_Clip");
     static readonly int GreyId = Shader.PropertyToID("_Grey");
@@ -421,32 +422,13 @@ public class HomeIntro : MonoBehaviour
         menuGroup.blocksRaycasts = false;
     }
 
-    // Space behind the gate. If the menu rolled Space, that very backdrop is used (and kept); otherwise a Space
-    // set of the intro's own covers the rolled one, which waits (hidden) for the wipe.
+    // The backdrop behind the gate is the menu's own: on a cold start that is the world the game would load into
+    // (MenuBackdropSelection.ColdStart). The moon is Space's: on any other world there is none.
     void BuildBackdrop()
     {
         menuBackdrop = backdrop != null ? backdrop : MenuBackdrop.Instance;
-        if (menuBackdrop == null || menuBackdrop.Set == null) return;   // no menu backdrop: the scene keeps its own
-        if (menuBackdrop.Pick.world == "Space") { sharedSpace = true; return; }
-        var pick = MenuBackdropSelection.DockPick(menuBackdrop.Pick);
-        if (!pick.Valid) return;
-        coverRoot = new GameObject("IntroSpace").transform;
-        coverRoot.SetParent(transform, false);
-        float hw, hh;
-        ViewExtents(out hw, out hh);
-        var set = new BackdropSet(pick.world, coverRoot, hw, hh,
-            new BackdropSet.MenuOptions { variant = pick.variant, halfTurn = pick.halfTurn, dim = MenuBackdrop.Dim });
-        if (!set.Complete) { set.Destroy(); BackdropAtlas.Kill(coverRoot.gameObject); coverRoot = null; return; }
-        cover = set;
-        foreach (var sr in coverRoot.GetComponentsInChildren<SpriteRenderer>(true)) sr.sortingOrder += CoverLift;
-        menuBackdrop.Set.Root.gameObject.SetActive(false);
-
-        var maskGo = new GameObject("wipe") { layer = 2 };
-        maskGo.transform.SetParent(transform, false);
-        wipeMask = maskGo.AddComponent<SpriteMask>();
-        wipeMask.sprite = white;
-        wipeMask.enabled = false;
-        cover.Tick(0f, MenuBackdrop.Velocity);
+        moonOn = menuBackdrop == null || menuBackdrop.Set == null || menuBackdrop.Pick.world == "Space";
+        if (!moonOn) { moon.enabled = false; glow.enabled = false; }
     }
 
     void ViewExtents(out float halfW, out float halfH)
@@ -493,14 +475,6 @@ public class HomeIntro : MonoBehaviour
         if (Application.isPlaying) Canvas.willRenderCanvases += ApplyRows;
         ApplyRows();
 
-        if (cover != null && menuBackdrop != null && menuBackdrop.Set != null)
-        {
-            menuBackdrop.Set.Root.gameObject.SetActive(true);
-            foreach (var sr in coverRoot.GetComponentsInChildren<SpriteRenderer>(true))
-                sr.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
-            wipeMask.enabled = true;
-            wiping = true;
-        }
     }
 
     // The footer under the menu column, in the order it rolls in after the column's rows.
@@ -565,34 +539,26 @@ public class HomeIntro : MonoBehaviour
         float ws = sim.WorldScale;
 
         // ---- backdrop -------------------------------------------------------
-        if (cover != null)
-        {
-            coverRoot.localScale = new Vector3(ws, ws, 1f);
-            cover.Layout(hw, hh);
-            cover.Tick(Mathf.Min(dt, Time.maximumDeltaTime), MenuBackdrop.Velocity * WorldRate);
-            if (wiping)
-            {
-                float h = Mathf.Clamp01(sim.WipeK) * hh * 2f * 1.02f;
-                Place(wipeMask.transform, new Vector2(c.x, c.y - hh * 1.01f + h * .5f), new Vector2(hw * 2.2f, Mathf.Max(h, 0.0001f)));
-            }
-        }
-        else if (sharedSpace && menuBackdrop != null) menuBackdrop.transform.localScale = new Vector3(ws, ws, 1f);
+        if (menuBackdrop != null && menuBackdrop.Set != null) menuBackdrop.transform.localScale = new Vector3(ws, ws, 1f);
         if (coldOpen != null) MenuBackdrop.RateScale = WorldRate;
 
         Place(veil.transform, c, new Vector2(hw * 2f * 1.4f, hh * 2f * 1.4f));
         SetAlpha(veil, sim.VeilAlpha);
 
         // ---- moon -------------------------------------------------------------
-        float leave = sim.MoonLeaveK;
-        Vector2 moonRest = c + layout.moonCentre * ws;
-        Vector2 moonAt = moonRest + new Vector2(260f, 320f) * (u * leave);
-        float moonSize = layout.moonSize * ws * (1f - .5f * leave);
-        Size(moon, moonAt, moonSize);
-        moon.transform.localRotation = Quaternion.Euler(0f, 0f, -sim.MoonAngle);
-        SetAlpha(moon, sim.MoonAlpha);
-        Neon(moon, 0f, 2f, 0f, sim.MoonBrightness);
-        Place(glow.transform, moonRest, Vector2.one * (layout.moonSize * ws / MoonInGlow * sim.GlowScale));
-        glow.color = new Color(GlowRed.r, GlowRed.g, GlowRed.b, sim.GlowAlpha);
+        if (moonOn)
+        {
+            float leave = sim.MoonLeaveK;
+            Vector2 moonRest = c + layout.moonCentre * ws;
+            Vector2 moonAt = moonRest + new Vector2(260f, 320f) * (u * leave);
+            float moonSize = layout.moonSize * ws * (1f - .5f * leave);
+            Size(moon, moonAt, moonSize);
+            moon.transform.localRotation = Quaternion.Euler(0f, 0f, -sim.MoonAngle);
+            SetAlpha(moon, sim.MoonAlpha);
+            Neon(moon, 0f, 2f, 0f, sim.MoonBrightness);
+            Place(glow.transform, moonRest, Vector2.one * (layout.moonSize * ws / MoonInGlow * sim.GlowScale));
+            glow.color = new Color(GlowRed.r, GlowRed.g, GlowRed.b, sim.GlowAlpha);
+        }
 
         // ---- the sign -----------------------------------------------------------
         // Centre pose, pushed in with the world; docks to wherever the real menuTitle is laid out right now.
@@ -776,13 +742,7 @@ public class HomeIntro : MonoBehaviour
             menuGroup = null;
         }
         if (realLogo != null) realLogo.forceRenderingOff = false;
-        if (cover != null)
-        {
-            cover.Destroy();
-            cover = null;
-            if (menuBackdrop != null && menuBackdrop.Set != null && !menuBackdrop.DockActive) menuBackdrop.Set.Root.gameObject.SetActive(true);
-        }
-        if (sharedSpace && menuBackdrop != null) menuBackdrop.transform.localScale = Vector3.one;
+        if (menuBackdrop != null) menuBackdrop.transform.localScale = Vector3.one;
         MenuBackdrop.RateScale = 1f;
         BackdropAtlas.Kill(neon);
         BackdropAtlas.Kill(white); BackdropAtlas.Kill(soft); BackdropAtlas.Kill(ring);

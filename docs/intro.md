@@ -67,7 +67,7 @@ The moon (`luna_moon`, 56 % of the width, top centre) turns once per 40 s the wh
 |---|---|
 | 0 - 0.2 | The prompt fades. |
 | 0 - 1.0 | The moon spins away off the top right, shrinking to half and fading, `cubic-bezier(.5,0,.8,.4)`; its glow fades in 0.6 s. |
-| 0.15 - 1.05 | The rolled world wipes up from the bottom over Space, `cubic-bezier(.5,0,.2,1)`. If the roll is Space, nothing wipes: the backdrop is kept. |
+| (was 0.15 - 1.05) | Nothing wipes any more: the backdrop behind the intro is already the world the game would load into, and it stays. The roll-up only brings the buttons. |
 | 0.2 - 1.0 | The sign docks from the centre to the real `menuTitle`'s pose, `cubic-bezier(.2,.9,.25,1)`. |
 | 0.55 + 0.07 i | Row i rolls up from below the screen into its place, 0.55 s, `cubic-bezier(.2,1.2,.4,1)` (slight overshoot): the column's rows top to bottom, then the footer (PRIVACY POLICY, SIGN IN, QUIT). |
 | last row landed | Done: the intro deletes itself, `TitleScreenTrafficBootstrap.Attach()` starts the traffic, the PLAY flash runs, the buttons are clickable. |
@@ -109,13 +109,14 @@ Nothing in `startS4.unity` is edited.
   their laid-out positions as the base (the layout group and `startMenu.LayoutHome` stay
   in charge); the intro only adds the roll offset after the layout pass
   (`Canvas.willRenderCanvases`), and a re-layout mid-roll just moves the base.
-* **The backdrop** is the real tiles-only menu backdrop for Space, dimmed like the home
-  screen (`MenuBackdrop.Dim`), never a recording. `MenuBackdropSelection` rolls as
-  usual. If it rolled Space, that set is used and kept. Otherwise the intro builds its
-  own Space set (the dock's pick, `MenuBackdropSelection.DockPick`, so the Space Dock
-  later shows the same sky) with its sorting orders lifted by 100 so it covers the
-  rolled set, which waits inactive. The wipe is a `SpriteMask` growing from the bottom
-  with the Space set drawn outside it.
+* **The backdrop** is the home screen's own tiles-only menu backdrop, and on a cold start it is
+  not rolled: `MenuBackdropSelection.ColdStart` picks a variant of the world the next run begins
+  on (`WorldManager.RunStartWorld`: the START WORLD pick, else the furthest planet reached), or
+  Space while the cold open is due. The intro builds no backdrop of its own and no mask; it only
+  pushes the menu's set in with the world. The dark veil lifting at the surge is the reveal of
+  that world. Later home visits roll a random backdrop as before.
+* **The moon** (and its red glow) is Space's: it is built but switched off on any other world
+  (`HomeIntro.MoonShown`).
 * **Sorting**: backdrops -500 .. -300, veil -350, moon glow -345, moon -340, stand-in
   sign 0 / 1, doors 2000, gate halves 2001, wordmark 2005, seams 2010 / 2011. The prompt
   is its own overlay canvas (order 50) with PLAY's font and `MenuStyler.StyleLabel`.

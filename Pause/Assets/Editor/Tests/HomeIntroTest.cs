@@ -50,6 +50,7 @@ public static class HomeIntroTest
             foreach (string device in new[] { "and-1080x1920", "and-1080x2340-waterfall", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
                 FullRun(device, "Ember", false);
             FastForwardOnTheScene();
+            LoadsIntoTheRunWorld();
             Allocations();
             Sources();
         }
@@ -230,20 +231,14 @@ public static class HomeIntroTest
             Check(tag + "the HapticGate wordmark is up, under the gate, inside the safe area",
                   intro.Wordmark.enabled && intro.Wordmark.color.a == 1f && w.max.y < gl.min.y && w.min.x >= safe.xMin && w.max.x <= safe.xMax && w.min.y >= safe.yMin);
             Check(tag + "the prompt is hidden", intro.Prompt.canvasRenderer.GetAlpha() == 0f && intro.Prompt.text == "TAP TO START" && !intro.Prompt.raycastTarget);
+            Check(tag + "the backdrop behind the gate is the home screen's own " + world + ": shown, no second set over it, no mask",
+                  intro.World == world && mb.Set.Root.gameObject.activeSelf && mb.Pick.world == world &&
+                  GameObject.Find("IntroSpace") == null && Object.FindFirstObjectByType<SpriteMask>() == null);
+            Check(tag + "the moon belongs to Space: " + (spaceRolled ? "it is here" : "there is none on " + world),
+                  intro.MoonShown == spaceRolled && intro.Moon.enabled == spaceRolled);
             if (spaceRolled)
-                Check(tag + "Space was rolled: the menu's own backdrop is the one behind the gate (no second set)",
-                      intro.SharesSpace && intro.Cover == null && mb.Set.Root.gameObject.activeSelf && mb.Pick.world == "Space");
-            else
-            {
-                bool lifted = intro.Cover != null;
-                if (lifted)
-                    foreach (var sr in intro.Cover.Root.GetComponentsInChildren<SpriteRenderer>(true))
-                        lifted &= sr.sortingOrder > BackdropCatalog.BaseOrder + 60 && sr.sortingOrder < HomeIntro.VeilOrder;
-                Check(tag + "a Space backdrop of the intro's own covers the rolled " + world + ", which waits hidden",
-                      lifted && intro.Cover.Spec.world == "Space" && !mb.Set.Root.gameObject.activeSelf && mb.Pick.world == world);
-            }
-            Check(tag + "the moon is a dark silhouette at the top centre",
-                  Near(intro.Moon.color.a, .5f, .001f) && Near(intro.Moon.bounds.center.x, view.center.x, 1e-3f) && intro.Moon.bounds.center.y > view.center.y + view.height * .2f);
+                Check(tag + "the moon is a dark silhouette at the top centre",
+                      Near(intro.Moon.color.a, .5f, .001f) && Near(intro.Moon.bounds.center.x, view.center.x, 1e-3f) && intro.Moon.bounds.center.y > view.center.y + view.height * .2f);
 
             // ---- the seams become the bars
             RunTo(intro, 1.33f);
@@ -288,7 +283,8 @@ public static class HomeIntroTest
             Check(tag + "the sign sits at the centre of the screen, inside the view",
                   Near(sign.center.x, view.center.x, 1e-3f) && Near((view.yMax - sign.center.y) / view.height, 390f / 844f, .002f) &&
                   sign.xMin + sign.width * .148f >= safe.xMin && sign.xMin + sign.width * .925f <= safe.xMax);
-            Check(tag + "the moon is lit", intro.Moon.color.a == 1f);
+            if (spaceRolled) Check(tag + "the moon is lit", intro.Moon.enabled && intro.Moon.color.a == 1f);
+            else Check(tag + "still no moon, and no glow, over " + world, !intro.Moon.enabled && !intro.MoonShown);
 
             // ---- TAP TO START
             RunTo(intro, IntroSim.BlinkAt + .05f);
@@ -318,8 +314,8 @@ public static class HomeIntroTest
             bool tinted = false;
             foreach (var row in Rows()) { var b = row.GetComponent<Button>(); if (b != null) tinted |= !b.IsInteractable(); }
             Check(tag + "... and no button is drawn in its Disabled tint while it rolls", !tinted);
-            if (!spaceRolled)
-                Check(tag + "the rolled " + world + " is shown under Space for the wipe", mb.Set.Root.gameObject.activeSelf && intro.Cover != null);
+            Check(tag + "the backdrop does not change at the tap: the same " + world + " stays, nothing wipes over it",
+                  mb.Set.Root.gameObject.activeSelf && intro.World == world && Object.FindFirstObjectByType<SpriteMask>() == null);
 
             for (int i = 0; i < 36; i++) intro.Step(Dt);   // 0.6 s in
             Canvas.ForceUpdateCanvases();
@@ -328,7 +324,7 @@ public static class HomeIntroTest
                       + " sign " + intro.SignRect.center.y + " from " + sign.center.y + " moon a " + intro.Moon.color.a + " x " + intro.Moon.bounds.center.x + " h " + intro.Sim.handOff);
             Check(tag + "mid hand-off: the first row is rolling, the last has not started, the logo is on its way up, the moon is leaving",
                   intro.Row(0).anchoredPosition.y > want.rows[0].y - rollPx + 1f && Near(intro.Row(intro.RowCount - 1).anchoredPosition.y, want.rows[intro.RowCount - 1].y - rollPx, .5f) &&
-                  intro.SignRect.center.y > sign.center.y + 1e-3f && intro.Moon.color.a < 1f && intro.Moon.bounds.center.x > view.center.x && !logo.enabled == false && logo.forceRenderingOff);
+                  intro.SignRect.center.y > sign.center.y + 1e-3f && (!spaceRolled || (intro.Moon.color.a < 1f && intro.Moon.bounds.center.x > view.center.x)) && !logo.enabled == false && logo.forceRenderingOff);
 
             // a re-layout in the middle of the roll must not strand a row
             Object.FindFirstObjectByType<startMenu>().LayoutHome();
@@ -400,6 +396,108 @@ public static class HomeIntroTest
     static int Count(List<string> l, string s) { int n = 0; foreach (var x in l) if (x == s) n++; return n; }
 
     // ---- taps on the built intro ---------------------------------------------------------
+
+    // The sign lights up over the world the game would load into (not a random one, not always Space), with the moon
+    // on Space only, and the hand-off leaves that backdrop alone: the roll-up only brings the buttons.
+    static void LoadsIntoTheRunWorld()
+    {
+        var dueWas = MenuBackdropSelection.ColdOpenDue;
+        int last = WorldManager.Worlds.Length - 1;
+        try
+        {
+            MenuBackdropSelection.ColdOpenDue = () => false;
+            DeveloperUnlocks.SetEnabled(false);
+            WorldManager.ClearReplayWorld();
+            var rng = new System.Random(7);
+            for (int w = 0; w <= last; w++)
+            {
+                string name = WorldManager.Worlds[w].displayName;
+                PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, w);
+                PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+                MenuBackdropSelection.ResetForTests();
+                IntroLaunch.Reset();
+                IntroLaunch.Arm();
+                var pick = MenuBackdropSelection.Enter("startS4", rng);
+                Check("furthest world " + name + ": the cold start's home backdrop is " + name + " (got " + pick + "), the world a run begins on",
+                      MenuBackdropSelection.RunWorld() == w && WorldManager.RunStartWorld(true) == w && pick.Valid && pick.world == name && MenuBackdropSelection.Rolls == 1);
+                IntroLaunch.Finish();
+            }
+
+            // the START WORLD pick wins over the furthest planet, as it does for the run
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, last);
+            PlayerPrefs.SetInt(PlayerStartWorld.Key, 1);
+            MenuBackdropSelection.ResetForTests();
+            IntroLaunch.Reset(); IntroLaunch.Arm();
+            Check("START WORLD set to " + WorldManager.Worlds[1].displayName + " with every world reached: the backdrop is that world, the one the pilot will fly",
+                  PlayerStartWorld.Chosen() == 1 && MenuBackdropSelection.Enter("startS4", rng).world == WorldManager.Worlds[1].displayName);
+            PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+
+            // the cold open is flown in Space, whatever the save says
+            MenuBackdropSelection.ColdOpenDue = () => true;
+            MenuBackdropSelection.ResetForTests();
+            IntroLaunch.Reset(); IntroLaunch.Arm();
+            Check("the cold open is due: Space, even with every world reached", MenuBackdropSelection.RunWorld() == 0 && MenuBackdropSelection.Enter("startS4", rng).world == "Space");
+            MenuBackdropSelection.ColdOpenDue = () => false;
+
+            // only the cold start: any later home visit rolls as before (never the same backdrop twice in a row)
+            IntroLaunch.Finish();
+            MenuBackdropSelection.Leave("gameS1");
+            var before = MenuBackdropSelection.Current;
+            var rolled = MenuBackdropSelection.Enter("startS4", rng);
+            Check("coming home from a run still rolls a new backdrop", rolled.Valid && !rolled.Same(before) && MenuBackdropSelection.Rolls == 2);
+
+            // on the scene, every world: the dark lifts off that world at the surge, the moon only over Space, and the
+            // hand-off leaves the backdrop alone while the buttons roll up
+            for (int w = 0; w <= last; w++)
+            {
+                string name = WorldManager.Worlds[w].displayName;
+                EditorSceneLoader.Open("startS4");
+                using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
+                {
+                    UiScaleFloor.AttachScene();
+                    rig.Sync();
+                    var intro = ScreenFitScreens.IntroStage(rig, name);
+                    clockIntro = intro;
+                    var mb = intro.backdrop;
+                    ScreenFitScreens.IntroRunTo(intro, 1.0f);
+                    bool dark = Near(intro.Sim.VeilAlpha, IntroSim.VeilDark, 1e-3f);
+                    RunTo(intro, IntroSim.SurgeAt + IntroSim.VeilSeconds + .05f);
+                    Check(name + ": dark behind the gate, then at the surge the dark lifts off " + name + " itself (the real backdrop, shown, pushed back to rest)",
+                          dark && intro.Sim.VeilAlpha == 0f && intro.World == name && mb.Set != null && mb.Pick.world == name && mb.Set.Root.gameObject.activeSelf &&
+                          Near(mb.transform.localScale.x, 1f, 1e-3f));
+                    Check(name + ": " + (w == 0 ? "the moon is lit over Space" : "no moon and no glow"),
+                          intro.MoonShown == (w == 0) && intro.Moon.enabled == (w == 0) && (w != 0 || intro.Moon.color.a == 1f));
+                    RunTo(intro, IntroSim.BlinkAt + .05f);
+                    var rowsWant = Rows();
+                    var home = new Vector2[rowsWant.Count];
+                    for (int i = 0; i < home.Length; i++) home[i] = rowsWant[i].anchoredPosition;
+                    intro.Tap();
+                    for (int i = 0; i < 24; i++) intro.Step(Dt);
+                    Canvas.ForceUpdateCanvases();
+                    intro.ApplyRows();
+                    bool below = intro.RowCount == home.Length && intro.RowCount > 0;
+                    for (int i = 0; below && i < intro.RowCount; i++) below &= intro.Row(i).anchoredPosition.y < home[i].y - 1f;
+                    Check(name + ": the roll-up is only the buttons coming up from below; the backdrop is the same " + name + ", nothing wipes",
+                          below && intro.World == name && mb.Set.Root.gameObject.activeSelf && Object.FindFirstObjectByType<SpriteMask>() == null && GameObject.Find("IntroSpace") == null);
+                    for (int i = 0; i < 600 && !intro.Ended; i++) intro.Step(Dt);
+                    var rowsNow = Rows();
+                    bool placed = rowsNow.Count == home.Length;
+                    for (int i = 0; placed && i < rowsNow.Count; i++) placed &= Close(rowsNow[i].anchoredPosition, home[i], .01f);
+                    Check(name + ": the buttons end in place over " + name + ", the backdrop unscaled",
+                          placed && mb.Pick.world == name && mb.Set.Root.gameObject.activeSelf && mb.transform.localScale == Vector3.one);
+                }
+            }
+        }
+        finally
+        {
+            MenuBackdropSelection.ColdOpenDue = dueWas;
+            PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, last);
+            MenuBackdropSelection.ResetForTests();
+            IntroLaunch.Reset();
+            clockIntro = null;
+        }
+    }
 
     static void FastForwardOnTheScene()
     {
