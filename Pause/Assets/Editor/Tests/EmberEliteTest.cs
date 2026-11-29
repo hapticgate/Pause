@@ -963,6 +963,18 @@ public static class EmberEliteTest
 
     static void BringHome()
     {
+        // the backdrop's own first dock is held off (as FrostEliteTest's: one dock on the ground at a time, so a random one already in view
+        // would answer for the hatch, or block it while it scrolls out under the view), so the dock that comes is the one BringHome asks for.
+        // (Since the ground is seen from GroundZoom's height its first dock is due after SiteFirst = 3 x GroundZoom of ground: inside the
+        // 20 s warm-up below.)
+        float siteFirst = EmberTuning.SiteFirst;
+        EmberTuning.SiteFirst = 1e6f;
+        try { BringHomeChecks(); }
+        finally { EmberTuning.SiteFirst = siteFirst; }
+    }
+
+    static void BringHomeChecks()
+    {
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         Time.timeScale = 1f;
         moveBackGround.speed = .25f;
@@ -990,6 +1002,17 @@ public static class EmberEliteTest
         bool ok = false;
         for (int i = 0; i < 40 && !ok; i++) { ok = d.BringHome("hatch"); if (!ok) wb.Step(.5f); }
         int after = HatchCount();
+        if (!ok || after < 1)
+        {
+            // what the ground held when no hatch came: the layout, the planner and every dock on it (screen y, kind, size)
+            var s = new System.Text.StringBuilder();
+            s.Append("[EME] BringHome(hatch) state: layout v").Append(wb.Current.Variant).Append(d.Baked ? " (baked)" : "").Append(", ok ").Append(ok)
+             .Append(", planner ").Append(d.Planner.Ready ? "ready" : "NOT ready").Append(", travel ").Append(d.Planner.Travel.ToString("F2"))
+             .Append(", half height ").Append(wb.Current.HalfHeight.ToString("F2")).Append("; docks:");
+            foreach (var p in d.Sites.items)
+                if (p.active) s.Append(" kind ").Append(p.kind).Append(" y ").Append(p.y.ToString("F2")).Append(" size ").Append(p.size.ToString("F2")).Append(";");
+            Debug.Log(s.ToString());
+        }
         Check("BringHome(hatch): a hatch site is in view or on its way (" + before + " -> " + after + ", " + (d.SitesSpawned - spawned) + " spawned)", ok && after >= 1);
         int again = d.SitesSpawned;
         bool twice = d.BringHome("hatch");
