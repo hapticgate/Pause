@@ -972,8 +972,8 @@ public static class VerdantEliteTest
 
     static int Sweeps(ThornLog L, int anchor) { return L.sweepsAt.TryGetValue(anchor, out int n) ? n : 0; }
 
-    // The Thornlash on measured walls, as in a fight (the rail it latches onto and the drawn inner edge are then one line): no whip it
-    // throws from either rail -- tell outline, hit ribbon, links, tip, dashes, rims -- reaches past that edge at any frame.
+    // The Thornlash on measured walls, as in a fight (the rail it latches onto and the drawn inner edge are then one line): nothing
+    // drawn of any whip it throws from either rail -- tell dots, links, tip, dashes, rims -- shows past that edge at any frame.
     static void ThornlashInRails()
     {
         Fresh(.05f);
@@ -1005,13 +1005,15 @@ public static class VerdantEliteTest
                 var lash = vs.Lash;
                 if (lash == null || lash.State == AttackHazard.Phase.Off) continue;
                 float mx = 0f, lo = 99f, hi = -99f;
-                AttackTestKit.LashExtent(lash, ref mx, ref lo, ref hi);
+                int bare = 0;
+                AttackTestKit.LashShown(lash, ref mx, ref lo, ref hi, ref bare);
+                if (bare > 0) over++;
                 whipFrames++;
                 if (brain.Side < 0) left++; else right++;
                 if (mx > edge + .002f) over++;
-                if (mx > worst) { worst = mx; at = lash.State + " " + lash.Fitted + " root " + lash.Root + " pilot " + (Vector2)pilot.position; }
+                if (mx > worst) { worst = mx; at = lash.State + " root " + lash.Root + " pilot " + (Vector2)pilot.position; }
             }
-            Check("Thornlash on measured walls (edge " + edge.ToString("F3") + "): " + whipFrames + " frames of whips from the left rail (" + left + ") and the right (" + right + "), none past the rails' drawn inner edge (widest |x| " +
+            Check("Thornlash on measured walls (edge " + edge.ToString("F3") + "): " + whipFrames + " frames of whips from the left rail (" + left + ") and the right (" + right + "), none drawn past the rails' drawn inner edge (widest |x| shown " +
                   worst.ToString("F3") + " at " + at + "; " + over + " frames over)",
                   edge < 2.5f && left > 30 && right > 30 && over == 0);
         }

@@ -86,39 +86,37 @@ public static class AttackTestKit
         return limit;
     }
 
-    // The reach of everything a whip draws or hits right now: the tell's dotted outline, the hit ribbon, the enabled links, the tip
-    // and the arc's dashes with their outline rims (the root bud sits on the shooter's muzzle and is left out). Widens maxAbsX / minY / maxY.
-    public static void LashExtent(AttackLash l, ref float maxAbsX, ref float minY, ref float maxY)
+    // What a whip shows right now, as world extents: every enabled piece (links, tip, root bud, their rims, the arc's dashes) and
+    // its tell's dots, each cut by the whip's lane mask where it is masked (a masked renderer draws only inside a mask whose
+    // range holds its order). Widens maxAbsX / minY / maxY; counts pieces shown that the mask does not cut.
+    public static void LashShown(AttackLash l, ref float maxAbsX, ref float minY, ref float maxY, ref int unmasked)
     {
         if (l == null || l.State == AttackHazard.Phase.Off) return;
-        var sh = l.Footprint;
-        for (int k = 0; k < sh.LoopCount; k++)
-            for (int i = 0; i < sh.LoopLength(k); i++) Widen(sh.LoopAt(k, i), ref maxAbsX, ref minY, ref maxY);
-        for (int k = 0; k < sh.PolyCount; k++)
-            for (int i = 0; i < sh.PolyLength(k); i++) Widen(sh.PolyAt(k, i), ref maxAbsX, ref minY, ref maxY);
-        for (int i = 0; i < AttackLash.MaxLinks; i++) WidenDrawn(l.LinkRenderer(i), true, ref maxAbsX, ref minY, ref maxY);
-        WidenDrawn(l.TipRenderer, true, ref maxAbsX, ref minY, ref maxY);
-        for (int i = 0; i < AttackLash.MaxDashes; i++) WidenDrawn(l.DashRenderer(i), false, ref maxAbsX, ref minY, ref maxY);
+        var m = l.LaneMask;
+        bool on = m != null && m.enabled && m.gameObject.activeInHierarchy && m.sprite != null;
+        Bounds clip = on ? m.bounds : default;
+        foreach (var sr in l.GetComponentsInChildren<SpriteRenderer>(false)) Shown(sr, m, on, clip, ref maxAbsX, ref minY, ref maxY, ref unmasked);
+        var pv = l.Preview;
+        if (pv != null && pv.Active)
+            for (int i = 0; i < pv.DotCount; i++) Shown(pv.DotAt(i), m, on, clip, ref maxAbsX, ref minY, ref maxY, ref unmasked);
     }
 
-    static void Widen(Vector2 p, ref float maxAbsX, ref float minY, ref float maxY)
+    static void Shown(SpriteRenderer sr, SpriteMask m, bool on, Bounds clip, ref float maxAbsX, ref float minY, ref float maxY, ref int unmasked)
     {
-        maxAbsX = Mathf.Max(maxAbsX, Mathf.Abs(p.x));
-        minY = Mathf.Min(minY, p.y);
-        maxY = Mathf.Max(maxY, p.y);
-    }
-
-    static void WidenDrawn(SpriteRenderer sr, bool rim, ref float maxAbsX, ref float minY, ref float maxY)
-    {
-        if (sr == null) return;
-        if (sr.enabled && sr.sprite != null)
+        if (sr == null || !sr.enabled || sr.sprite == null || !sr.gameObject.activeInHierarchy) return;
+        Bounds b = sr.bounds;
+        float x0 = b.min.x, x1 = b.max.x, y0 = b.min.y, y1 = b.max.y;
+        bool cut = on && sr.maskInteraction == SpriteMaskInteraction.VisibleInsideMask &&
+                   sr.sortingOrder > m.backSortingOrder && sr.sortingOrder <= m.frontSortingOrder;
+        if (cut)
         {
-            var b = sr.bounds;
-            Widen(b.min, ref maxAbsX, ref minY, ref maxY);
-            Widen(b.max, ref maxAbsX, ref minY, ref maxY);
+            x0 = Mathf.Max(x0, clip.min.x); x1 = Mathf.Min(x1, clip.max.x);
+            y0 = Mathf.Max(y0, clip.min.y); y1 = Mathf.Min(y1, clip.max.y);
+            if (x0 > x1 || y0 > y1) return;   // (wholly behind a rail or off the view: nothing shows)
         }
-        if (!rim) return;
-        var r = sr.transform.Find("Rim");
-        if (r != null) WidenDrawn(r.GetComponent<SpriteRenderer>(), false, ref maxAbsX, ref minY, ref maxY);
+        else unmasked++;
+        maxAbsX = Mathf.Max(maxAbsX, Mathf.Max(Mathf.Abs(x0), Mathf.Abs(x1)));
+        minY = Mathf.Min(minY, y0);
+        maxY = Mathf.Max(maxY, y1);
     }
 }

@@ -18,16 +18,12 @@ using UnityEngine;
 // reach to the pilot's range, to get that), and stepping toward it is always a way out.
 // The fast whip is paid for with the long tell and the drawn arc, as the Warden's slug is.
 //
-// THE LANE BOX. No part of the whip -- the drawn links and their rims, the thorn / sucker tip, the arc's dashes, the dotted outline
-// of the tell, the hit ribbon -- ever reaches past the rails' drawn inner edge (BossRails.DrawnInnerEdge) or off the top / bottom of
-// the view, at any moment of the sweep. Setup measures how far the drawing reaches past the chain's joints (LashBox: nearPad round
-// the links and the root, farPad round the tip's arc) and Fit trims the aimed sweep until the whole swept sector sits inside the box:
-// first the arc stops short at the wall (the end line pulled back, never below the pilot's own line + FitArcMargin), then the whip
-// shortens (never below the pilot's range + FitReachPast), then both go to their floors (MinArcDeg, MinLength), and only if even
-// that cannot fit is the whole sweep turned inward (FitTurnStepDeg at a time). The tell is built from the fitted sweep, so it shows
-// the very shape that strikes. While the root rides its shooter the root is held inside the range that keeps the fitted sweep in
-// the box (RootMin / RootMax), so a shooter drifting toward a rail cannot carry the whip through it. (The root bud itself sits on
-// the shooter's muzzle -- part of the shooter, which may straddle a rail, as the Thornlash does -- and is not trimmed.)
+// THE LANE MASK. The whip is aimed and swept exactly as above, wherever that takes it; only its DRAWING stops at the walls. Every
+// piece (links, tip, root bud, their rims, the arc's dashes) and the tell's dotted outline (AttackPreview, masked) show only inside
+// one SpriteMask per whip, a rectangle from rail to rail (BossRails.DrawnInnerEdge) and from the bottom of the view to its top, laid
+// once per take. A whip sweeping toward a rail runs on behind it, cut clean at its inner edge, and nothing pops. The mask's sorting
+// range holds only the preview's dots and the whip's own orders, so no other sprite is touched. The hit ribbon is not cut (the pilot
+// never stands past a rail): what it hits, and when, is unchanged.
 //
 // USE:  AttackLash.Arm(LashSpec.Standard(world), muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject)
 // (EnemyBrain does it for EnemyAttack.Lash and ignites it at its Release; .Follow() keeps the root on the shooter).
@@ -64,19 +60,10 @@ public sealed class AttackLash : AttackHazard
     public const int PoolSize = 3;
     public const int SortLinks = 12, SortTip = 13, SortRoot = 14, SortDash = 11, SortRim = 10;
     public const float FlickerFps = 10f;
+    public const int MaskBackOrder = AttackPreview.SortingOrder - 1, MaskFrontOrder = SortRoot;   // the lane mask's range: (back, front]
     public const float MinCorridor = 1.4f, CorridorMargin = .25f;
     // the drawn chain is wider than it hits (the doc's 2x rule): the hit is HitHalf, the link tile .375 u
     public const float TipDraw = .75f;
-    // the lane box (Fit)
-    public const float FitArcMarginDeg = 12f;   // the trimmed arc still runs this far past the pilot's line
-    public const float FitReachPast = .4f;      // the shortened whip still reaches this far past the pilot
-    public const float FitArcStepDeg = 1f, FitLengthStep = .05f, FitTurnStepDeg = 5f;
-    public const int FitTurnSteps = 36;         // up to 180 degrees either way
-    public const float FitEpsilon = 1e-4f;
-    public const float DotPad = .06f;           // a preview dot's half size (bold and busy included)
-    public const float RimSlack = 1.25f;        // the painted whip's outline: its reach (ShotOutline.ReachFor) with this to spare (the 5 cm size snap)
-    public const float LinkLenBound = MaxLength / MaxLinks;   // (no take's link is longer than this...)
-    public const float LinkLenFloor = MinLength / MinLinks;   // (... or shorter than this)
 
     // ---- the pool ----
     static readonly System.Func<Transform, AttackLash> maker = Create;
@@ -100,6 +87,9 @@ public sealed class AttackLash : AttackHazard
         l.rootRim = Piece(l.rootBud.transform, "Rim", SortRim);
         l.dashes = new SpriteRenderer[MaxDashes];
         for (int i = 0; i < MaxDashes; i++) l.dashes[i] = Piece(go.transform, "Dash" + i, SortDash);
+        l.laneMask = LaneMaskFor(go.transform);
+        if (l.laneMask != null)
+            foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
         l.Register();
         go.SetActive(false);
         return l;
@@ -113,6 +103,59 @@ public sealed class AttackLash : AttackHazard
         sr.sortingOrder = order;
         sr.enabled = false;
         return sr;
+    }
+
+    // The whip's lane mask (null where the player has no SpriteMask class -- HazardVisuals' build 10026 -- and the whip draws uncut).
+    static SpriteMask LaneMaskFor(Transform parent)
+    {
+        var go = new GameObject("LaneMask");
+        go.transform.SetParent(parent, false);
+        SpriteMask m = null;
+        try { m = go.AddComponent<SpriteMask>(); } catch (System.Exception) { m = null; }
+        if (m == null) { Object.DestroyImmediate(go); return null; }
+        m.sprite = LaneSquare();
+        m.alphaCutoff = .5f;
+        m.isCustomRangeActive = true;
+        m.backSortingOrder = MaskBackOrder;
+        m.frontSortingOrder = MaskFrontOrder;
+        return m;
+    }
+
+    static Sprite laneSquare;
+    // A 1 x 1 u opaque square (made once).
+    static Sprite LaneSquare()
+    {
+        if (laneSquare != null && laneSquare.texture != null) return laneSquare;
+        var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "lash_lane_mask", hideFlags = HideFlags.DontSave };
+        var px = new Color32[16];
+        for (int i = 0; i < 16; i++) px[i] = new Color32(255, 255, 255, 255);
+        tex.SetPixels32(px);
+        tex.Apply();
+        laneSquare = Sprite.Create(tex, new Rect(0f, 0f, 4f, 4f), new Vector2(.5f, .5f), 4f);
+        laneSquare.hideFlags = HideFlags.DontSave;
+        return laneSquare;
+    }
+
+    // The lane the whip is drawn in: rail to rail (the drawn inner edges), the bottom of the view to its top.
+    public static Rect LaneRect()
+    {
+        float edge = BossRails.DrawnInnerEdge;
+        if (edge <= 0f) edge = 1e4f;
+        float lo = CameraFit.ViewBottom, hi = CameraFit.ViewTop;
+        if (hi <= lo) { lo = -1e4f; hi = 1e4f; }
+        return Rect.MinMaxRect(-edge, lo, edge, hi);
+    }
+
+    void PlaceLaneMask()
+    {
+        if (laneMask == null) return;
+        Rect r = LaneRect();
+        var tr = laneMask.transform;
+        Vector3 ps = tr.parent != null ? tr.parent.lossyScale : Vector3.one;
+        tr.position = new Vector3(r.center.x, r.center.y, 0f);
+        tr.rotation = Quaternion.identity;
+        tr.localScale = new Vector3(r.width / Mathf.Max(1e-4f, ps.x), r.height / Mathf.Max(1e-4f, ps.y), 1f);
+        laneMask.enabled = true;
     }
 
     // Takes a lash from the pool and starts its tell: muzzle and target in world space. Null: all busy.
@@ -192,203 +235,6 @@ public sealed class AttackLash : AttackHazard
         return startRad + dir * ArcRad(in spec) * k;
     }
 
-    // ---- the lane box ----------------------------------------------------------------------------------------------
-
-    // The box a whip is fitted to: the rails' drawn inner edge (xEdge <= 0: no rails), the view's bottom and top (yHi <= yLo: none),
-    // and how far the drawing reaches past the chain: nearPad round any joint / the root, farPad (>= nearPad) round the tip's arc.
-    public struct LashBox
-    {
-        public float xEdge, yLo, yHi, nearPad, farPad;
-        public LashBox(float xEdge, float yLo, float yHi, float nearPad, float farPad)
-        {
-            this.xEdge = xEdge; this.yLo = yLo; this.yHi = yHi; this.nearPad = nearPad; this.farPad = Mathf.Max(nearPad, farPad);
-        }
-    }
-
-    // What Fit had to do (tests, dev).
-    public enum FitStep { Fits, Narrowed, Shortened, NarrowedShort, Floor, Turned, Overflow }
-
-    static bool Holds(float a0, float a1, float t)
-    {
-        const float Tau = Mathf.PI * 2f;
-        float k = Mathf.Ceil((a0 - t) / Tau);
-        return t + k * Tau <= a1;
-    }
-
-    // The least and greatest cos over the angles a0 .. a1 (a0 <= a1); sin is the cos of the angle a quarter turn back.
-    static void CosRange(float a0, float a1, out float min, out float max)
-    {
-        float c0 = Mathf.Cos(a0), c1 = Mathf.Cos(a1);
-        min = Mathf.Min(c0, c1);
-        max = Mathf.Max(c0, c1);
-        if (Holds(a0, a1, 0f)) max = 1f;
-        if (Holds(a0, a1, Mathf.PI)) min = -1f;
-    }
-
-    // The sweep's turned angles, low to high, and the range of the tip's x and y offsets per unit length.
-    public static void SweepRange(float startRad, int dir, float arcRad, out float cmin, out float cmax, out float smin, out float smax)
-    {
-        float a0 = dir > 0 ? startRad : startRad - arcRad, a1 = a0 + arcRad;
-        CosRange(a0, a1, out cmin, out cmax);
-        CosRange(a0 - Mathf.PI * .5f, a1 - Mathf.PI * .5f, out smin, out smax);
-    }
-
-    // How far (u) the swept sector of a whip `length` long, drawn `farPad` round its tip, reaches past the box: <= 0 fits.
-    // (Every joint lies in the sector, and the drawing reaches at most nearPad past a joint and farPad past the tip; the root itself
-    // is held nearPad inside by the caller, so the tip's arc at farPad is the one bound to check.)
-    public static float Overflow(in LashBox b, Vector2 root, float startRad, int dir, float arcRad, float length)
-    {
-        SweepRange(startRad, dir, arcRad, out float cmin, out float cmax, out float smin, out float smax);
-        float v = float.NegativeInfinity;
-        if (b.xEdge > 0f)
-        {
-            float e = b.xEdge - b.farPad;
-            v = Mathf.Max(v, root.x + length * cmax - e);
-            v = Mathf.Max(v, -e - (root.x + length * cmin));
-        }
-        if (b.yHi > b.yLo)
-        {
-            v = Mathf.Max(v, root.y + length * smax - (b.yHi - b.farPad));
-            v = Mathf.Max(v, (b.yLo + b.farPad) - (root.y + length * smin));
-        }
-        return v;
-    }
-
-    static bool FitsBox(in LashBox b, Vector2 root, float startRad, int dir, float arcRad, float length) =>
-        Overflow(in b, root, startRad, dir, arcRad, length) <= FitEpsilon;
-
-    // The widest arc from `from` down to `to` that fits (-1: none).
-    static float WidestArc(in LashBox b, Vector2 root, float startRad, int dir, float from, float to, float length)
-    {
-        float step = FitArcStepDeg * Mathf.Deg2Rad;
-        for (float a = from; ; a -= step)
-        {
-            if (a <= to) return FitsBox(in b, root, startRad, dir, to, length) ? to : -1f;
-            if (FitsBox(in b, root, startRad, dir, a, length)) return a;
-        }
-    }
-
-    // The longest whip from `from` down to `to` that fits (-1: none).
-    static float LongestWhip(in LashBox b, Vector2 root, float startRad, int dir, float arcRad, float from, float to)
-    {
-        for (float l = from; ; l -= FitLengthStep)
-        {
-            if (l <= to) return FitsBox(in b, root, startRad, dir, arcRad, to) ? to : -1f;
-            if (FitsBox(in b, root, startRad, dir, arcRad, l)) return l;
-        }
-    }
-
-    // Trims an aimed sweep (Aim's start line, turning and length; `arcRad` the spec's arc) until it sits in the box -- see THE LANE BOX.
-    // `target` is the pilot the sweep was aimed at. Allocation-free; once per take.
-    public static FitStep Fit(in LashBox b, Vector2 root, Vector2 target, ref float startRad, int dir, ref float arcRad, ref float length)
-    {
-        float minArc = MinArcDeg * Mathf.Deg2Rad;
-        arcRad = Mathf.Clamp(arcRad, minArc, MaxArcDeg * Mathf.Deg2Rad);
-        length = Mathf.Clamp(length, MinLength, MaxLength);
-        if (FitsBox(in b, root, startRad, dir, arcRad, length)) return FitStep.Fits;
-        Vector2 to = target - root;
-        float pilotIn = Mathf.Max(0f, dir * Mathf.DeltaAngle(startRad * Mathf.Rad2Deg, Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg) * Mathf.Deg2Rad);
-        float arcFloor = Mathf.Clamp(pilotIn + FitArcMarginDeg * Mathf.Deg2Rad, minArc, arcRad);
-        float reach = Mathf.Clamp(to.magnitude + FitReachPast, MinLength, length);
-        // 1. the end line stops short of the wall
-        float a = WidestArc(in b, root, startRad, dir, arcRad, arcFloor, length);
-        if (a > 0f) { arcRad = a; return FitStep.Narrowed; }
-        // 2. the whip shortens, still reaching past the pilot
-        float l = LongestWhip(in b, root, startRad, dir, arcFloor, length, reach);
-        if (l > 0f) { arcRad = arcFloor; length = l; return FitStep.Shortened; }
-        // 3. the narrowest arc at that reach
-        a = WidestArc(in b, root, startRad, dir, arcFloor, minArc, reach);
-        if (a > 0f) { arcRad = a; length = reach; return FitStep.NarrowedShort; }
-        // 4. the shortest whip at the narrowest arc
-        l = LongestWhip(in b, root, startRad, dir, minArc, reach, MinLength);
-        if (l > 0f) { arcRad = minArc; length = l; return FitStep.Floor; }
-        // 5. turned inward: the least turn either way at which the narrowest arc fits, as long as it can be
-        float step = FitTurnStepDeg * Mathf.Deg2Rad;
-        float bestStart = startRad, bestOver = float.PositiveInfinity;
-        for (int k = 1; k <= FitTurnSteps; k++)
-            for (int s = -1; s <= 1; s += 2)
-            {
-                float st = startRad + s * k * step;
-                l = LongestWhip(in b, root, st, dir, minArc, reach, MinLength);
-                if (l > 0f) { startRad = st; arcRad = minArc; length = l; return FitStep.Turned; }
-                float over = Overflow(in b, root, st, dir, minArc, MinLength);
-                if (over < bestOver) { bestOver = over; bestStart = st; }
-            }
-        // 6. nothing fits (a root pinned in a corner): the least overflow
-        if (Overflow(in b, root, startRad, dir, minArc, MinLength) <= bestOver) bestStart = startRad;
-        startRad = bestStart;
-        arcRad = minArc;
-        length = MinLength;
-        return FitStep.Overflow;
-    }
-
-    // The range the root may ride in (x, y) while the fitted sweep stays in the box; always holds `root` itself.
-    public static void RootRange(in LashBox b, Vector2 root, float startRad, int dir, float arcRad, float length, out Vector2 min, out Vector2 max)
-    {
-        SweepRange(startRad, dir, arcRad, out float cmin, out float cmax, out float smin, out float smax);
-        min = new Vector2(-1e6f, -1e6f);
-        max = new Vector2(1e6f, 1e6f);
-        if (b.xEdge > 0f)
-        {
-            float e = b.xEdge - b.farPad, near = b.xEdge - b.nearPad;
-            max.x = Mathf.Min(near, e - length * cmax);
-            min.x = Mathf.Max(-near, -e - length * cmin);
-        }
-        if (b.yHi > b.yLo)
-        {
-            max.y = b.yHi - b.farPad - length * smax;
-            min.y = b.yLo + b.farPad - length * smin;
-        }
-        min = Vector2.Min(min, root);
-        max = Vector2.Max(max, root);
-    }
-
-    // How far the drawing reaches past the chain for these sprites: `near` round a link's joints (link art + rim, the hit
-    // ribbon, the outline's dots), `far` round the tip (the tip art + rim, an arc dash). `rimReach`: the outline's reach past the
-    // art in world units at its drawn size (0: no outline).
-    public static void Pads(Sprite link, Sprite tip, Sprite dash, float linkFill, float hitHalf, float arcRad, float lead, float rimReach, out float near, out float far)
-    {
-        float rim = rimReach * RimSlack;
-        near = hitHalf + DotPad;
-        if (link != null)
-        {
-            Bounds bd = link.bounds;
-            float h = Mathf.Max(.01f, bd.size.y), fill = Mathf.Max(.01f, linkFill);
-            float stretch = 1f + arcRad * lead;   // a joint-to-joint chord is at most this many links long mid-sweep
-            // (the link's outline is cut for the link's drawn height, then stretched with it along the chain; across it is unscaled)
-            float perp = Mathf.Max(Mathf.Abs(bd.center.x - bd.extents.x), Mathf.Abs(bd.center.x + bd.extents.x)) + rim * h * fill / LinkLenFloor;
-            float halfAlong = Mathf.Max(Mathf.Abs(bd.center.y - bd.extents.y), Mathf.Abs(bd.center.y + bd.extents.y)) / (h * fill);
-            float over = Mathf.Max(0f, LinkLenBound * stretch * (halfAlong - .5f)) + rim * stretch;
-            near = Mathf.Max(near, Mathf.Sqrt(perp * perp + over * over));
-        }
-        far = near;
-        if (tip != null)
-        {
-            Bounds bd = tip.bounds;
-            float sc = TipDraw / Mathf.Max(.01f, bd.size.y);
-            float offset = bd.size.y * sc * .5f - .06f;
-            for (int i = 0; i < 4; i++)
-            {
-                float along = offset + (bd.center.y + ((i & 1) == 0 ? -1f : 1f) * bd.extents.y) * sc;
-                float perp = (bd.center.x + ((i & 2) == 0 ? -1f : 1f) * bd.extents.x) * sc;
-                along = Mathf.Abs(along) + rim;
-                perp = Mathf.Abs(perp) + rim;
-                far = Mathf.Max(far, Mathf.Sqrt(along * along + perp * perp));
-            }
-        }
-        if (dash != null)
-        {
-            Bounds bd = dash.bounds;
-            float x = Mathf.Max(Mathf.Abs(bd.center.x - bd.extents.x), Mathf.Abs(bd.center.x + bd.extents.x));
-            float y = Mathf.Max(Mathf.Abs(bd.center.y - bd.extents.y), Mathf.Abs(bd.center.y + bd.extents.y));
-            far = Mathf.Max(far, 1.4f * Mathf.Sqrt(x * x + y * y));
-        }
-    }
-
-    // The box this take is fitted to: the rails' drawn inner edge and the view.
-    public static LashBox BoxFor(float nearPad, float farPad) =>
-        new LashBox(BossRails.DrawnInnerEdge, CameraFit.ViewBottom, CameraFit.ViewTop, nearPad, farPad);
-
     // ---- instance ----
 
     SpriteRenderer[] links, dashes, linkRims;
@@ -408,9 +254,7 @@ public sealed class AttackLash : AttackHazard
     readonly Sprite[] linkSprites = new Sprite[2], tipSprites = new Sprite[2], rootSprites = new Sprite[2], dashSprites = new Sprite[2];   // resolved once per take
     Transform follow;
     Vector2 followOffset;
-    LashBox box;
-    Vector2 rootMin, rootMax;
-    FitStep fitStep;
+    SpriteMask laneMask;
 
     public override float ThreatWeight => 1.5f;               // FR7: a lash counts as 1.5 shots
     protected override string Label => spec.world == 4 ? "tentacle lash" : "vine lash";
@@ -432,10 +276,8 @@ public sealed class AttackLash : AttackHazard
     public int DashesShown { get; private set; }
     public int LinksShown { get; private set; }
     public bool Retracting => State == Phase.After;
-    public LashBox Box => box;
-    public FitStep Fitted => fitStep;
-    public Vector2 RootMin => rootMin;
-    public Vector2 RootMax => rootMax;
+    public SpriteMask LaneMask => laneMask;
+    protected override bool PreviewMasked => laneMask != null;
 
     void Setup(LashSpec s, Vector2 muzzle, Vector2 aimAt, float tellSeconds, GameObject by)
     {
@@ -443,7 +285,11 @@ public sealed class AttackLash : AttackHazard
         spec.hitHalf = Mathf.Max(.05f, s.hitHalf);
         spec.sweepSeconds = Mathf.Clamp(s.sweepSeconds, MinSweep, MaxSweep);
         spec.arcDeg = Mathf.Clamp(s.arcDeg, MinArcDeg, MaxArcDeg);
+        root = muzzle;
         target = aimAt;
+        Aim(in spec, root, target, BossRails.DrawnInnerEdge, out startRad, out dir, out length, out room);
+        count = LinksFor(length);
+        linkLen = length / count;
         follow = null;
         fadeFor = 0f;
         // every sprite is looked up once per take (a cached int-keyed look-up), never per frame
@@ -455,27 +301,8 @@ public sealed class AttackLash : AttackHazard
             rootSprites[i] = AttackHazardArt.LashRoot(s.world, i, bold);
             dashSprites[i] = AttackHazardArt.LashDash(s.world, i, bold);
         }
-        // the lane box: how far the drawing reaches past the chain (the larger of the two frames), the rails, the view
-        float near = 0f, far = 0f;
-        float rimReach = AttackHazardArt.LashArt(s.world) ? ShotOutline.ReachFor(bold) : 0f;
-        for (int i = 0; i < 2; i++)
-        {
-            Pads(linkSprites[i], tipSprites[i], dashSprites[i], AttackHazardArt.LinkFill(s.world), spec.hitHalf, ArcRad(in spec), Lead(in spec), rimReach, out float n, out float f);
-            near = Mathf.Max(near, n);
-            far = Mathf.Max(far, f);
-        }
-        box = BoxFor(near, far);
-        // the root starts on the board (a muzzle over a rail lends the whip to the rail's face)
-        root = muzzle;
-        if (box.xEdge > 0f) root.x = Mathf.Clamp(root.x, -(box.xEdge - box.nearPad), box.xEdge - box.nearPad);
-        Aim(in spec, root, target, box.xEdge, out startRad, out dir, out length, out room);
-        float arc = ArcRad(in spec);
-        fitStep = Fit(in box, root, target, ref startRad, dir, ref arc, ref length);
-        spec.arcDeg = arc * Mathf.Rad2Deg;
-        RootRange(in box, root, startRad, dir, ArcRad(in spec), length, out rootMin, out rootMax);
-        count = LinksFor(length);
-        linkLen = length / count;
         ResolveRims(s.world);
+        PlaceLaneMask();
         BeginTell(tellSeconds, by, s.world);
     }
 
@@ -671,17 +498,8 @@ public sealed class AttackLash : AttackHazard
         rootBud.transform.localScale = Vector3.one * (Mathf.Lerp(.6f, 1.1f, Mathf.Clamp01(tellTotal > 0f ? t / tellTotal : 1f)) / Mathf.Max(.01f, rootSprites[0] != null ? rootSprites[0].bounds.size.x : 1f));
     }
 
-    // A root's step `d`, held inside the range that keeps the fitted sweep in the lane box.
-    Vector2 Held(Vector2 d)
-    {
-        d.x = Mathf.Clamp(root.x + d.x, rootMin.x, rootMax.x) - root.x;
-        d.y = Mathf.Clamp(root.y + d.y, rootMin.y, rootMax.y) - root.y;
-        return d;
-    }
-
     void MoveRoot(Vector2 d)
     {
-        d = Held(d);
         if (d.sqrMagnitude < 1e-10f) return;
         root += d;
         shape.Offset(d);
@@ -717,7 +535,7 @@ public sealed class AttackLash : AttackHazard
         Vector2 d = Vector2.zero;
         if (follow != null) d = (Vector2)follow.position + followOffset - root;
         else if (spec.ride > 0f) d = new Vector2(0f, -EliteSystem.Scroll * spec.ride * dt);
-        root += Held(d);
+        root += d;
         float tau = Mathf.Min(age, spec.LiveSeconds);
         BuildLive(tau);
         return age < spec.LiveSeconds;
@@ -728,7 +546,7 @@ public sealed class AttackLash : AttackHazard
         fadeFor += dt;
         // the whip draws back, tip end first, in stepped frames
         int upTo = Mathf.CeilToInt(count * (1f - Mathf.Clamp01(fadeFor / RetractSeconds)));
-        if (follow != null) { Vector2 d = (Vector2)follow.position + followOffset - root; root += Held(d); }
+        if (follow != null) { Vector2 d = (Vector2)follow.position + followOffset - root; root += d; }
         Chain(in spec, count, length, root, startRad, dir, spec.LiveSeconds, joints);
         DrawChain(Mathf.FloorToInt(fadeFor * 20f) & 1, upTo, 1f);
         return fadeFor < RetractSeconds;
