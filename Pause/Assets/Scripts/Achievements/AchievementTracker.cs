@@ -49,6 +49,7 @@ public static class AchievementTracker
         SocialBridge.SignedIn += OnSignedIn;
         AchievementEvents.PlayerHurt += OnPlayerHurt;
         AchievementStore.Unlocked += OnUnlockedToast;
+        TitleScreenTraffic.ShipTappedDown += OnHomeShipTapped;
     }
 
     public static void Disable()
@@ -62,6 +63,7 @@ public static class AchievementTracker
         SocialBridge.SignedIn -= OnSignedIn;
         AchievementEvents.PlayerHurt -= OnPlayerHurt;
         AchievementStore.Unlocked -= OnUnlockedToast;
+        TitleScreenTraffic.ShipTappedDown -= OnHomeShipTapped;
     }
 
     public static bool Enabled { get { return enabled; } }
@@ -361,6 +363,15 @@ public static class AchievementTracker
     }
 
     // ---- meta ----
+
+    // A ship on the home screen tapped down (TitleScreenTraffic.ShipTappedDown, from ResolveTap: the passing traffic or its elite; never a crash
+    // between ships or a shot). A lifetime count (ach_c_home_kills, cloud-synced with the other counters, never reset); the
+    // home screen is not a run, so only developer mode keeps it closed (Achievements.Menu).
+    public static void OnHomeShipTapped()
+    {
+        if (!Achievements.Menu) return;
+        AchievementStore.AddCounter(AchievementCatalog.CHomeKills, 1);
+    }
 
     // Tutorial finished (or skipped): not behind the in-run guard, since it happens in the tutorial scene.
     public static void OnTutorialDone()

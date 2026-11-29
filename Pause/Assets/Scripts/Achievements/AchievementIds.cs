@@ -26,6 +26,8 @@ public static class AchievementIds
 
     // The Game Center achievements exist in App Store Connect (created 2026-11-20) with the ids above.
     public static bool IosIdsConfirmed = true;
+    // Added after that and not yet created in App Store Connect: never reported from iOS until created (then drop it here).
+    public static readonly HashSet<string> IosPending = new HashSet<string> { "meta_target_practice" };
 
     static Dictionary<string, string> android;
 
@@ -105,7 +107,7 @@ public static class AchievementIds
     public static bool IsReportable(AchievementDef def, bool ios)
     {
         if (def == null) return false;
-        if (ios) return IosIdsConfirmed && !IsPlaceholder(IosId(def));
+        if (ios) return IosIdsConfirmed && !IsPlaceholder(IosId(def)) && !IosPending.Contains(def.id);
         return !IsPlaceholder(AndroidId(def));
     }
 }

@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 
-// The 69 achievements in one reviewable table (docs/achievements-redesign.md
+// The 70 achievements in one reviewable table (docs/achievements-redesign.md
 // has the design; this is its code form, and the store CSV exporter and the
 // tests read it). Ids are stable snake_case keys: they name the saved state,
 // the badge art (Resources/Achievements/<id>) and the store rows.
 //
-// All 69 are live.
+// All 70 are live.
 //
 // Counters (lifetime, shared between achievements):
 //   kills rocks mines elites stars deaths blinks spent   Add()ed per event
+//   home_kills                                           ships tapped down on the home screen (TitleScreenTraffic)
 //   ships codex bosses elite_w0..6                       recounted from owned state
 //   best_chain best_loop best_score                      SetAtLeast()
 public static class AchievementCatalog
@@ -33,7 +34,7 @@ public static class AchievementCatalog
             return n;
         }
     }
-    public const int Count = 69;
+    public const int Count = 70;
     public const int TotalPoints = 1000;
 
     // Single-run score thresholds. The design table had 10k / 50k / 150k, but a
@@ -43,7 +44,7 @@ public static class AchievementCatalog
 
     public const string CKills = "kills", CRocks = "rocks", CMines = "mines", CElites = "elites", CStars = "stars",
         CDeaths = "deaths", CBlinks = "blinks", CSpent = "spent", CShips = "ships", CCodex = "codex",
-        CBosses = "bosses", CChain = "best_chain", CLoop = "best_loop", CScore = "best_score";
+        CBosses = "bosses", CHomeKills = "home_kills", CChain = "best_chain", CLoop = "best_loop", CScore = "best_score";
 
     public static string EliteCounter(int world) { return "elite_w" + world; }
     public const int EliteWorlds = 7;
@@ -127,7 +128,7 @@ public static class AchievementCatalog
         D("score_10k", "Rookie Score", "Score " + ScoreRookie.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 5, B, Skill, "RunScore.Scored / Bank", CScore, ScoreRookie),
         D("score_50k", "Ace Score", "Score " + ScoreAce.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 20, S, Skill, "RunScore.Scored / Bank", CScore, ScoreAce),
         D("score_150k", "Legend Score", "Score " + ScoreLegend.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 35, P, Skill, "RunScore.Scored / Bank", CScore, ScoreLegend),
-        D("score_1m", "Million Score", "Score " + ScoreMillion.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 35, P, Skill, "RunScore.Scored / Bank", CScore, ScoreMillion),
+        D("score_1m", "Million Score", "Score " + ScoreMillion.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 30, P, Skill, "RunScore.Scored / Bank", CScore, ScoreMillion),
         D("speed_flash", "Flash", "Reach the speed cap.", 15, S, Skill, "SpeedMilestones.Step"),
         D("speed_speedster", "Speedster", "Break the speed limit.", 20, S, Skill, "SpeedMilestones.Step"),
         D("speed_super_sonic", "Super Sonic", "Max out the limit break.", 35, P, Skill, "SpeedMilestones.Step"),
@@ -140,6 +141,8 @@ public static class AchievementCatalog
         D("pause_hoarder", "Time Banker", "Hold 15 pauses at once.", 10, S, Pause, "score.incromentPause"),
         D("pause_perfect_dodge", "Perfect Pause", "Blink out of a hostile shot's path.", 25, G, Pause, "movePlayer teleport probe + AchievementEvents.PlayerHurt", hidden: true),
         D("escape_danger_10", "Hot Escape", "Survive 10 portal danger levels in a single escape.", 5, G, Skill, "PortalPressure.Tick -> AchievementTracker.OnDangerSurvived(10)"),
+        // (2026-11-29: score_1m went 35 -> 30 points to make room under the 1000-point store cap)
+        D("meta_target_practice", "Target Practice", "Destroy 10 ships on the home screen.", 5, B, Meta, "TitleScreenTraffic.ShipTappedDown -> AchievementTracker.OnHomeShipTapped", CHomeKills, 10, steps: 10),
     };
 
     // Points that the stores see (Play Games / Game Center: tier-independent).
