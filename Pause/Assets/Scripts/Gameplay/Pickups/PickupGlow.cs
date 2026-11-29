@@ -13,6 +13,10 @@ using UnityEngine;
 //   amber                              (HostileShotPalette, 312-326 deg)
 //   a slow, smooth breath (scale and   a hard stepped flicker of the core
 //   alpha) and a slow spin
+//   the red pause atom's halo is two
+//   upright glows with a gap between
+//   (its pause bars, ||), so its outline
+//   never reads as the capacitor's disc
 //   drawn PickupArt.AtomVisualScale    unchanged sizes and hitboxes
 //   bigger (hitbox unchanged)
 //
@@ -33,14 +37,22 @@ public class PickupGlow : MonoBehaviour, IPoolReset
     public const float BreathAlpha = .25f;      // and dims this share
     public const float RingDegreesPerSecond = -70f;
     public const int HaloOrder = -2, RingOrder = -1;   // relative to the atom's own sorting order
+    // The red pause atom's halo: two upright glows side by side (its pause
+    // bars) instead of one round one, x the atom's body diameter. The gap
+    // between them runs through the glow above and below the nucleus, so on
+    // a bright ground (Verdant's) its outline stays a pause sign, not the
+    // same disc as the violet capacitor's halo (AtomClarityTest).
+    public const float PauseBarWidth = 1.1f, PauseBarHeight = 2.2f, PauseBarOffset = .55f;
 
     public PickupKind Kind { get; private set; }
     public SpriteRenderer Halo { get; private set; }
+    public SpriteRenderer HaloPair { get; private set; }   // the pause atom's second bar of glow (null for any other pickup)
     public SpriteRenderer Ring { get; private set; }
     public Color Tint { get; private set; }
     public float Age => age;
 
-    float age, haloBase, ringBase;
+    float age, ringBase;
+    Vector2 haloBase;
     static Sprite haloSprite, ringSprite;
 
     // The friendly hue of each pickup (its art's light tone).
@@ -99,8 +111,19 @@ public class PickupGlow : MonoBehaviour, IPoolReset
         // the body's diameter in the root's local units (sprite bounds are local)
         float local = Mathf.Max(body.sprite.bounds.size.x, body.sprite.bounds.size.y);
         bool atom = IsAtom(kind);
-        haloBase = local * (atom ? HaloDiameter : DustHaloDiameter);
-        Halo = Child("PickupHalo", HaloSprite, body.sortingOrder + HaloOrder, haloBase);
+        if (kind == PickupKind.Pause)
+        {
+            haloBase = new Vector2(PauseBarWidth, PauseBarHeight) * local;
+            Halo = Child("PickupHalo", HaloSprite, body.sortingOrder + HaloOrder, 1f);
+            HaloPair = Child("PickupHaloPair", HaloSprite, body.sortingOrder + HaloOrder, 1f);
+            Halo.transform.localPosition = new Vector3(-PauseBarOffset * local, 0f, 0f);
+            HaloPair.transform.localPosition = new Vector3(PauseBarOffset * local, 0f, 0f);
+        }
+        else
+        {
+            haloBase = Vector2.one * (local * (atom ? HaloDiameter : DustHaloDiameter));
+            Halo = Child("PickupHalo", HaloSprite, body.sortingOrder + HaloOrder, 1f);
+        }
         if (atom)
         {
             ringBase = local * RingDiameter;
@@ -148,10 +171,16 @@ public class PickupGlow : MonoBehaviour, IPoolReset
         float b = BreathAt(age);
         if (Halo != null)
         {
-            Halo.transform.localScale = Vector3.one * (haloBase * (1f - BreathScale * .5f + BreathScale * b));
+            Vector2 size = haloBase * (1f - BreathScale * .5f + BreathScale * b);
+            Halo.transform.localScale = new Vector3(size.x, size.y, 1f);
             var c = Tint;
             c.a = HaloAlpha * (1f - BreathAlpha + BreathAlpha * b);
             Halo.color = c;
+            if (HaloPair != null)
+            {
+                HaloPair.transform.localScale = Halo.transform.localScale;
+                HaloPair.color = c;
+            }
         }
         if (Ring != null)
         {
