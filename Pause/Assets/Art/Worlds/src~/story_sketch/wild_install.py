@@ -12,14 +12,23 @@ sys.path.insert(0, HERE)
 import wild_paint
 WORK = wild_paint.WORK
 # rows refilled after the stitch (vetted on the seam crops): Verdant v4's s3 carries a 6-row smear where s0's band was pasted (rows 893-898)
-PATCH = {'verdant4': [(892, 900)], 'desert1': [(596, 601)]}   # desert1: a one-row pale line at the end of the s1 -> s2 overlap
+PATCH = {'verdant4': [(892, 900)]}
 # ...and the 160 rows above it darken toward that strip: tone ramped back onto the line between its neighbours
 # loops whose overlaps keep the original rows up to the copy's inner edge (stitch.ORIG; the Desert loops: their bands came back soft)
 ORIG = {'desert1', 'desert3'}
+# loops whose four sections are tone-matched to their pooled colours before the join (stitch.TONE)
+TONE = {'desert1', 'desert3'}
 # seam bands repainted whole (wild_seamfix.py), where a section's own painting broke from the band it was handed
-FIXES = {'verdant4': [(800, 980), (180, 320)], 'desert1': [(530, 670)]}
-RAMP = {'verdant4': [(720, 900)]}
-FINISH = {'ember3': 'ember', 'ember4': 'ember', 'verdant4': 'verdant4', 'desert1': 'desert1', 'desert3': 'desert3'}
+FIXES = {'verdant4': [(800, 980), (180, 320)], 'desert1': [(1290, 1430), (1580, 1710)], 'desert3': [(3700, 3900), (2980, 3100)]}
+# long vertical edges repainted window by window (wild_edgefix.py): Desert v3's lunette dune field met the playa on a ruler-straight line
+EDGE = {'desert3': (590, 800)}
+RAMP = {'verdant4': [(720, 900)],
+        # Desert v1: s3's top rows came back a shade off s2's (after the s2 -> s3 band fix, a residual step at row 1640): the dune sand
+        # only (the serir has no step) ramped from the rows above to the rows below, after the band fixes
+        'desert1': [(1560, 1780, 'sand')]}
+# Verdant v4 (the night side: drawn dark by the runtime, VerdantTuning.Night) painted blue-black: matched to the Swamp Delta's day colours first
+MATCH = {'verdant4': 'Verdant/Backdrop3/v2/mid.png'}
+FINISH = {'ember3': 'ember', 'ember4': 'ember', 'verdant4': 'verdant2', 'desert1': 'desert', 'desert3': 'desert'}
 
 def stitch(key):
     import stitch as st
@@ -35,8 +44,9 @@ def stitch(key):
         if sides: dep[k] = sides
     st.DEP[key] = dep
     if key in ORIG: st.ORIG.add(key)
+    if key in TONE: st.TONE.add(key)
     loop = st.build(key, f'{WORK}/{key}/loop.png')
-    if key in PATCH or key in FIXES:
+    if key in PATCH or key in FIXES or key in RAMP or key in EDGE:
         a = np.asarray(Image.open(f'{WORK}/{key}/loop.png').convert('RGB')).copy()
         for y0, y1 in PATCH.get(key, ()):
             # a smeared strip in one section's painting (Codex's edge where its neighbour's band was pasted): the rows refilled by
@@ -45,7 +55,9 @@ def stitch(key):
             for y in range(y0, m): a[y % 4096] = a[(2 * y0 - 1 - y) % 4096]
             for y in range(m, y1): a[y % 4096] = a[(2 * y1 - y) % 4096]
             print('patched rows', y0, y1)
-        for y0, y1 in RAMP.get(key, ()):
+        for rp in RAMP.get(key, ()):
+            y0, y1 = rp[:2]
+            if rp[2:] == ('sand',): continue           # (after the band fixes, below)
             # the painting darkens toward the strip it was handed (a vignette in the model's output), then steps up: each row's
             # colour scaled so its smoothed tone runs linearly from the rows above y0 to the rows below y1 -- texels kept, only gain
             f = a.astype(float); n = 4096
@@ -73,6 +85,31 @@ def stitch(key):
             m = ((r < y0 - top + 12) | (r >= y1 - top - 12)).astype(float) * np.ones((1, 896))
             a[rows] = (st.bands(A, B, m) * 255).round().astype(np.uint8)
             print('band fix', y0, y1)
+        for rp in RAMP.get(key, ()):
+            if rp[2:] != ('sand',): continue
+            y0, y1 = rp[:2]
+            # only the dune sand's texels (orange and lit: R - B > 70, luminance > 110): its mean per row ramped, the gain on sand only
+            f = a.astype(float); n = 4096
+            sand = lambda r: (f[r % n, :, 0] - f[r % n, :, 2] > 70) & (f[r % n] @ np.array([.3, .59, .11]) > 110)
+            def band(lo, hi):
+                px = [f[r % n][sand(r)] for r in range(lo, hi)]
+                return np.concatenate(px).mean(0)
+            top, bot = band(y0 - 60, y0), band(y1, y1 + 60)
+            for y in range(y0, y1):
+                t = (y - y0) / (y1 - y0)
+                cur = band(y - 15, y + 16)
+                g = ((1 - t) * top + t * bot) / np.maximum(cur, 1)
+                m = sand(y)
+                a[y % n][m] = np.clip(f[y % n][m] * g, 0, 255).astype(np.uint8)
+            print('sand-ramped rows', y0, y1)
+        if key in EDGE:
+            import wild_edgefix as we
+            x0, x1 = EDGE[key]
+            for top in we.tops():
+                w = we.window(key, top)
+                if w is None: print('NO edge window yet', key, top); continue
+                a = we.apply(a, top, x0, x1, w)
+            print('edge windows', key, x0, x1)
         Image.fromarray(a).save(f'{WORK}/{key}/loop.png')
     return loop
 
@@ -80,6 +117,15 @@ def finish(key):
     import wild_finish as wf, pixel_finish as pf
     wf.check_anchors()
     a = pf.load(f'{WORK}/{key}/loop.png')
+    if key in MATCH:
+        # the same planet (the user's rule, 2026-11-30): the painting's colours mapped onto its approved sibling's, channel by channel
+        # (a histogram match: rank kept, so every edge, crown and light stays where it is), then the world's shared palette
+        b = pf.load(RES + MATCH[key])
+        for c in range(3):
+            src = a[..., c].ravel(); ref = np.sort(b[..., c].ravel())
+            rk = np.argsort(np.argsort(src, kind='stable'), kind='stable') / (len(src) - 1)
+            a[..., c] = ref[(rk * (len(ref) - 1)).astype(int)].reshape(a.shape[:2])
+        print('matched', key, 'to', MATCH[key])
     r, pal = pf.finish(FINISH[key], a)
     print('finish', key, 'in', pf.stats(a), 'out', pf.stats(r), 'palette', len(pal))
     if key.startswith('ember'):

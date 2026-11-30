@@ -21,9 +21,10 @@ public static class VerdantBakedTest
 
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop3/";
     const float Dt = 1f / 30f;
-    static readonly int[] Discs = { 323, 234, 85, 10 };    // v1 The Highland Edge (the story loop, 2026-11-30): everything but the plateau and valley
+    static readonly int[] Discs = { 323, 234, 85, 71 };    // v1 The Highland Edge (the story loop, 2026-11-30): everything but the plateau and valley
                                                           // forest (322 cover discs, the hermit's hut among them, after the terraces became contour walls and the Tarn a cirque tarn) + the terraces' beasts disc; v2 Hullhaven, the Landing Delta (the story loop, 2026-11-30): everything but the peat backswamp forest
-                                                          // (233 cover discs since the backswamp ponds became ragged lagoons, at a 30 px minimum radius so they do not eat the peat round the shores) + the commons' beasts disc; v3 The Swallowed City (the story loop): the whole painted city, its highways and its suburbs
+                                                          // (233 cover discs since the backswamp ponds became ragged lagoons, at a 30 px minimum radius so they do not eat the peat round the shores) + the commons' beasts disc; v3 The Swallowed City (the story loop): the whole painted city, its highways and its suburbs;
+                                                          // v4 the Sinkhole Forest, the night side (the wild redo, 2026-11-30): the Sinkhole Forest's cenotes, stone forest and herd
                                                           // (84, then 85 on the rolled tile, since the cover measures the tile's wrap across as well as down, as VerdantBaked.Dist does: 97 discs grown
                                                           // at the tile's edge had wrapped over the school field and the mall's car park)
     static BackdropVariants Sel => BackdropVariants.For("Verdant");
