@@ -12,7 +12,7 @@ using UnityEngine;
 //   CONTEXT    each kind stands where it makes sense (Kind.on, the layout's ctx.txt flags, GroundMask.WithContext): camps, caravans,
 //              solar farms, the station, the spaceport, the market, the zeppelin and the balloons on FLAT sand; the dig, the ruins
 //              and the observatory on ROCKY ground; crawlers, rigs, wind farms and the wreck on OPEN dunes; the skiffs on a SHORE
-//              (v3 only: their atlas has no skiffs elsewhere; v2 is a story loop with only its story's kinds: StoryKinds); the mountains on rocky or open ground. `need` of the footprint
+//              (v3 only: their atlas has no skiffs elsewhere; the story loops (v1-v4) carry only their story's kinds: StoryKinds); the mountains on rocky or open ground. `need` of the footprint
 //              must be that context and NONE of it a painted feature (mask C). NEAR: a caravan only within reach of a camp, an oasis
 //              or a market; balloons beside a camp or the station; the market beside an oasis (Kind.near).
 //   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the planner,
@@ -67,12 +67,16 @@ public static class DesertPropsTuning
     // field station and survey balloon at the foot of the necropolis wall.
     public static int[] StoryKinds(int variant)
     {
-        return variant == 2 ? new[] { Camp, Caravan, Dig, Station, Balloon } : null;
+        // v1 / v4 "the Erg Edge" (2026-11-30): one caravan's camp in the Black Knoll's lee and its camels beside it; v3 "the Dry Lake": none
+        // (a wild basin: an empty list, nothing placed or dealt)
+        return variant == 2 ? new[] { Camp, Caravan, Dig, Station, Balloon } : variant == 1 || variant == 4 ? new[] { Camp, Caravan } :
+               variant == 3 ? new int[0] : null;
     }
     // A story loop's props are PLACED, not dealt: alive.json "props" (DesertAlive.cs) puts each where its people are, on level floor clear of
     // the talus, the keep-outs clear of each other; and they are drawn a size down (StoryScale) so a whole footprint fits the gorge floor
     // (v2: the floor between the talus bands is ~290 texels; the dig at full size was 163 of them and sat on the scree).
-    public static float StoryScale(int variant) { return variant == 2 ? .8f : 1f; }
+    // (every story loop draws its people at that size: the same nomads in the gorge and on the erg's edge)
+    public static float StoryScale(int variant) { return DesertTuning.IsStoryLoop(variant) ? .8f : 1f; }
     public static int Count => Kinds.Length;
     public static int IndexOf(string name) { for (int i = 0; i < Kinds.Length; i++) if (Kinds[i].name == name) return i; return -1; }
     public static string Strip(int kind, int variant) { return Kinds[kind].name + "_" + variant; }
@@ -207,7 +211,7 @@ public partial class DesertDirector
     void OpeningProps()
     {
         if (props == null || !planner.Ready) return;
-        if (alive.props.Length > 0) { StoryProps(true); return; }
+        if (alive.props.Length > 0 || DesertTuning.IsStoryLoop(set.Variant)) { StoryProps(true); return; }     // (a story loop deals nothing)
         double t = planner.Travel;
         int m = Mathf.RoundToInt(DesertPropsTuning.MountainPerThree * DesertPropsTuning.DensityK / 3f * 1.3f + (float)propRng.NextDouble());
         for (int i = 0; i < m; i++) SpawnProp(-1, t - HalfH * .7, t + HalfH * 1.2, true);
@@ -389,9 +393,9 @@ public partial class DesertDirector
         if (props == null) return;
         propTravel += scrolled;
         mountainTravel += scrolled;
-        if (alive.props.Length > 0)
+        if (alive.props.Length > 0 || DesertTuning.IsStoryLoop(set.Variant))
         {
-            // a story loop: its placed props only (StoryProps), nothing dealt
+            // a story loop: its placed props only (StoryProps; none in a wild one), nothing dealt
             if (planner.Ready) StoryProps(false);
             StepPropPool(mountains, dt);
             StepPropPool(props, dt);
@@ -502,9 +506,12 @@ public partial class DesertDirector
         return Commit(kind, x, gy, variant);
     }
 
-    // Tests / previews: every prop gone, its ground released.
+    // Tests / previews: every prop gone, its ground released (and the balloon field's lead livery due again: a story loop's opening
+    // may already have put up its own balloon before the field is cleared; no copy left to differ from).
     public void ClearProps()
     {
+        balloonsDealt = 0;
+        if (lastPropVariant != null) for (int k = 0; k < lastPropVariant.Length; k++) lastPropVariant[k] = -1;
         foreach (var pool in new[] { props, mountains })
         {
             if (pool == null) continue;

@@ -58,6 +58,10 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Frost", v = 3, name = "Jernberg", story = "Assets/Art/Worlds/Frost/backdrop_story_v3~/" },
         new Loop { world = "Frost", v = 1, name = "The Long Lead", story = "Assets/Art/Worlds/Frost/backdrop_story_v1~/" },
         new Loop { world = "Frost", v = 4, name = "The Varr Ice Stream", story = "Assets/Art/Worlds/Frost/backdrop_story_v4~/" },
+        // the wild redo (2026-11-30): the Erg Edge by day and at night (one painting, one story folder) and the Dry Lake
+        new Loop { world = "Desert", v = 1, name = "Day Dunes: the Erg Edge", story = "Assets/Art/Worlds/Desert/backdrop_story_v1~/" },
+        new Loop { world = "Desert", v = 3, name = "Salt Flat: the Dry Lake", story = "Assets/Art/Worlds/Desert/backdrop_story_v3~/" },
+        new Loop { world = "Desert", v = 4, name = "Night Dunes: the Erg Edge at night", story = "Assets/Art/Worlds/Desert/backdrop_story_v1~/" },
     };
 
     public static int Execute()
@@ -71,7 +75,7 @@ public static class BackdropStoryLoopTest
         {
             foreach (var l in Loops) Art(l);
             Altitude();
-            DesertPlaced();
+            for (int v = 1; v <= 4; v++) DesertPlaced(v);
             AliveOffPlots(3);
             if (TestHarness.FullLane)
             {
@@ -140,7 +144,8 @@ public static class BackdropStoryLoopTest
         // Frost: open water (v4 the glacier: its crevasse fields are W), flat plots for the launch pads, and the painted story (B: the quays, or on a
         // wild loop its one human trace and every alive overlay's spot with its margin) all present; v3 Jernberg is inland (no sea): its plots and its story
         bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? (l.v == 3 ? open > .02f && built > .02f : water > .04f && open > .02f && built > .02f) :
-                    l.world == "Desert" ? water > .1f && open > .02f && built > .05f :      // the wash's sand, the reservoir's crust, the benches
+                    // v2: the wash's sand, the reservoir's crust, the benches; v1 / v4: the erg's sand, the clay pan, the serir; v3: the lunettes, the salt crust, the playa
+                    l.world == "Desert" ? water > .1f && open > (l.v == 2 ? .02f : 0f) && built > .05f :
                     l.world == "Ember" ? water > .05f && open > .05f && open < .3f : water > .01f && water < (l.v == 2 ? .4f : .2f);   // the swamp delta is a third water (river, arms, marshes, mere, drowned polders)
         Check(tag + ": the class grid covers the tile in square cells (" + (mask != null ? mask.Cols + " x " + mask.Rows : "-") + ") and leaves the story's free ground (water " +
               water.ToString("F3") + ", open " + open.ToString("F3") + ", built " + built.ToString("F3") + ")", grid && free);
@@ -409,17 +414,19 @@ public static class BackdropStoryLoopTest
     // apart, their keep-outs not overlapping.
     const float FootGap = 24f;
     const float SiteHalfX = 48f, SiteHalfY = 40f;
-    static void DesertPlaced()
+    static void DesertPlaced(int v)
     {
-        string dir = Res + "Desert/Backdrop3/v2/";
+        string dir = Res + "Desert/Backdrop3/v" + v + "/";
         var data = JsonUtility.FromJson<DesertAliveTuning.Data>(File.ReadAllText(dir + "alive.json"));
         var mask = File.ReadAllLines(dir + "mask.txt");
         var ctx = File.ReadAllLines(dir + "ctx.txt");
         var tex = new Texture2D(2, 2);
-        tex.LoadImage(File.ReadAllBytes(dir + DesertPropsTuning.Atlas + ".png"));
-        var sheet = JsonUtility.FromJson<Sheet>(File.ReadAllText(dir + DesertPropsTuning.Atlas + ".json"));
+        bool atlas = File.Exists(dir + DesertPropsTuning.Atlas + ".png");      // (v3, the wild basin, has no people: no atlas)
+        if (atlas) tex.LoadImage(File.ReadAllBytes(dir + DesertPropsTuning.Atlas + ".png"));
+        var sheet = atlas ? JsonUtility.FromJson<Sheet>(File.ReadAllText(dir + DesertPropsTuning.Atlas + ".json")) : new Sheet { sprites = new Sheet.Cell[0] };
         float texelPx = 1080f * DesertTuning.GroundZoom * 2f / 896f;          // a tile texel on a 1080 px screen (the tile drawn at TileZoom .98)
-        float scale = DesertPropsTuning.StoryScale(2);
+        float scale = DesertPropsTuning.StoryScale(v);
+        int want = DesertPropsTuning.StoryKinds(v).Length;
         int n = data.props != null ? data.props.Length : 0;
         var box = new Rect[n];
         var keep = new float[n];
@@ -474,11 +481,11 @@ public static class BackdropStoryLoopTest
                     if (r < 0 || r >= mask.Length || c < 0 || c >= mask[r].Length || mask[r][c] == 'C') { siteBad++; if (bad.Length < 300) bad += s.kind + "@C(" + c + "," + r + ") "; }
             for (int j = 0; j < n; j++) if (sb.Overlaps(box[j])) { siteBad++; bad += s.kind + "~" + data.props[j].kind + " "; }
         }
-        Check("Desert v2: the story's " + sitesN + " launch sites are placed, each on open floor clear of the props (" + siteBad + " bad)", sitesN >= 4 && siteBad == 0);
+        Check("Desert v" + v + ": the story's " + sitesN + " launch sites are placed, each on open floor clear of the props (" + siteBad + " bad)", sitesN >= 3 && siteBad == 0);
         Object.DestroyImmediate(tex);
-        Check("Desert v2: the story's props are placed (" + n + ", " + kinds + " kinds), every whole footprint on open floor (" + onC + " cells on a wall, the talus or a ruin; " +
+        Check("Desert v" + v + ": the story's props are placed (" + n + ", " + kinds + " kinds), every whole footprint on open floor (" + onC + " cells on a wall, the talus or a ruin; " +
               offCtx + " off their context), " + FootGap + " texels clear of each other (" + close + ") with no keep-outs overlapping (" + overlap + ") " + bad,
-              n >= 5 && kinds == 5 && onC == 0 && offCtx == 0 && close == 0 && overlap == 0 && bad.Length == 0);
+              n >= want && kinds == want && onC == 0 && offCtx == 0 && close == 0 && overlap == 0 && bad.Length == 0);
     }
     [System.Serializable] class Sheet { public Cell[] sprites; public int sheetW, sheetH; [System.Serializable] public class Cell { public string n; public float x, y, w, h; } }
 

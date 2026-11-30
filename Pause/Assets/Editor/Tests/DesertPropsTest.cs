@@ -5,18 +5,19 @@ using UnityEngine;
 
 // Desert's living props and mountains (DesertProps.cs, r1 2026-11-28):
 //   * TABLE: every kind is one data row; each layout atlas (v<n>/props) carries its strips -- 8 frames (the mountains 1), all four
-//     variants of the mountains, the skiffs only where the layout has a shore (v3); a STORY LOOP (v2, the Gorge of Ammar) carries only
-//     its story's kinds (DesertPropsTuning.StoryKinds), no mountains; keep-out = .42 x px + 22 (1080 px screen);
+//     variants of the mountains, the skiffs only where the layout has a shore (v3); a STORY LOOP (v2, the Gorge of Ammar; since the wild
+//     redo 2026-11-30 every layout: v1 / v4 the Erg Edge, v3 the Dry Lake) carries only its story's kinds (DesertPropsTuning.StoryKinds),
+//     no mountains, and a story with no people (v3) no atlas at all; keep-out = .42 x px + 22 (1080 px screen);
 //   * ART: no pink texel (WorldCue.IsPink), the lights' frame-to-frame brightness change small (no strobing field), the props'
 //     brightness under the landmark ceiling as drawn (PropTint < 1: every shot's core stays brighter), v4's night grade darker and
-//     moonlit blue-grey (never purple), its mountains with no pale apron halo;
+//     moonlit blue-grey (a story loop's night: its day sand in shadow, warm) and never purple, its mountains (if any) with no pale apron halo;
 //   * LIVE, every layout with worms forced often: each prop on its context (flat / rocky / shore / open) and never on a painted
 //     feature, the NEAR kinds beside their hosts, no two keep-outs overlapping (they may touch), PINNED (y + travel = gy, the mid
 //     tile's rate, never mirrored or turned), each copy's variant never the previous copy's of its kind; NOTHING MOVING TOUCHES A
 //     PROP: no worm (ridge or eruption), dust devil / grit gust / mirage glint or launch site inside a keep-out, ever;
 //   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out, nor placed on a live worm's path; a worm
-//     forced into a prop or a mountain dives and fades and the prop stands (never razed);
-//   * BALLOONS: the balloon field leads each landing with another livery;
+//     forced into a prop dives and fades and the prop stands (never razed) -- planted on v1 with its own kinds (the camp, the caravan);
+//   * BALLOONS: the balloon field leads each landing with another livery (v2, the one layout whose story has balloons);
 //   * dt 0 is a still frame; no allocation per frame.
 public static class DesertPropsTest
 {
@@ -41,8 +42,8 @@ public static class DesertPropsTest
         try
         {
             Table();
-            for (int v = 1; v <= 4; v++) Art(v);
-            for (int v = 1; v <= 4; v++) Blended(v);
+            for (int v = 1; v <= 4; v++) if (People(v)) Art(v);
+            for (int v = 1; v <= 4; v++) if (People(v)) Blended(v);
             for (int v = 1; v <= 4; v++) Live(v);
             Forced();
             Balloons();
@@ -86,6 +87,9 @@ public static class DesertPropsTest
         for (float t = 0f; t < seconds; t += Dt) { wb.Step(Dt); if (each != null) each(); }
     }
 
+    // a layout with people to draw (a story with none, the wild v3, has no props atlas)
+    static bool People(int v) { var s = DesertPropsTuning.StoryKinds(v); return s == null || s.Length > 0; }
+
     static BackdropAtlas Atlas(int v)
     {
         string f = BackdropCatalog.TileFolder("Desert", v);
@@ -128,10 +132,15 @@ public static class DesertPropsTest
               Same(ks[DesertPropsTuning.Market].near, DesertPropsTuning.Oasis));
         for (int v = 1; v <= 4; v++)
         {
+            var story = DesertPropsTuning.StoryKinds(v);
+            if (story != null && story.Length == 0)
+            {
+                Check("v" + v + ": a story with no people has no props atlas", Resources.Load<TextAsset>(BackdropCatalog.TileFolder("Desert", v) + DesertPropsTuning.Atlas) == null);
+                continue;
+            }
             var a = Atlas(v);
             bool strips = true;
             string bad = "";
-            var story = DesertPropsTuning.StoryKinds(v);
             for (int k = 0; k < ks.Length; k++)
             {
                 bool shore = v == 3;
@@ -237,13 +246,13 @@ public static class DesertPropsTest
         Object.DestroyImmediate(tex);
         var json = JsonUtility.FromJson<JAtlas>(File.ReadAllText(Path.ChangeExtension(png, ".json")));
         int pink = 0;
-        double lum = 0, wsum = 0, mLum = 0, mW = 0, rSum = 0, bSum = 0;
+        double lum = 0, wsum = 0, mLum = 0, mW = 0, rSum = 0, gSum = 0, bSum = 0;
         foreach (var c in px)
         {
             if (c.a <= .1f) continue;
             if (WorldCue.IsPink(c)) pink++;
             float l = .2126f * c.r + .7152f * c.g + .0722f * c.b;
-            lum += l * c.a; wsum += c.a; rSum += c.r * c.a; bSum += c.b * c.a;
+            lum += l * c.a; wsum += c.a; rSum += c.r * c.a; gSum += c.g * c.a; bSum += c.b * c.a;
         }
         // per strip: mean premultiplied luminance of each frame; the largest step between consecutive frames
         var strips = new Dictionary<string, List<JRect>>();
@@ -292,11 +301,18 @@ public static class DesertPropsTest
         if (v == 1) { dayLum = mean; dayMountain = mountainLum; }
         if (v == 4)
         {
-            float r = (float)(rSum / wsum), b = (float)(bSum / wsum);
-            Check("v4 the night grade: darker than the day (" + mean.ToString("F3") + " < .6 x " + dayLum.ToString("F3") + "), moonlit blue-grey, never purple (mean r " +
-                  r.ToString("F3") + " <= b " + b.ToString("F3") + ")", mean < dayLum * .6f && r <= b + .01f);
-            Check("v4 the mountains carry no pale apron halo (mean " + mountainLum.ToString("F3") + " < .55 x day " + dayMountain.ToString("F3") + ")",
-                  mountainLum < dayMountain * .55f);
+            float r = (float)(rSum / wsum), g = (float)(gSum / wsum), b = (float)(bSum / wsum);
+            // a story loop's night is its day's own sand in shadow, on Desert's palette (the user, 2026-11-30: the same planet, not a grey
+            // moon): its props sit in that warm dark sand (their drifted bases are the ground's colour), so the hue rule there is only
+            // "never purple" (blue and red both over green); the old dealt night stays moonlit blue-grey (r <= b)
+            bool warmNight = DesertTuning.IsStoryLoop(4);
+            bool hue = warmNight ? !(b > g + .01f && r > g + .01f) : r <= b + .01f;
+            Check("v4 the night grade: darker than the day (" + mean.ToString("F3") + " < .6 x " + dayLum.ToString("F3") + "), " +
+                  (warmNight ? "the day's sand in shadow" : "moonlit blue-grey") + ", never purple (mean r " + r.ToString("F3") + ", g " + g.ToString("F3") +
+                  ", b " + b.ToString("F3") + ")", mean < dayLum * .6f && hue);
+            // (a layout without mountains -- every story loop -- has no apron to halo)
+            Check("v4 the mountains carry no pale apron halo (mean " + mountainLum.ToString("F3") + " < .55 x day " + dayMountain.ToString("F3") + "; " +
+                  (mW > 0 ? "mountains drawn" : "no mountains in the atlas") + ")", mW <= 0 || mountainLum < dayMountain * .55f);
         }
     }
 
@@ -309,7 +325,7 @@ public static class DesertPropsTest
         var wb = Fresh(v, 1.2f);
         var d = Director(wb);
         var story = DesertPropsTuning.StoryKinds(v);
-        Check("v" + v + " director with its props atlas", d != null && d.HasPropArt(story != null ? story[0] : DesertPropsTuning.Oasis));
+        Check("v" + v + " director with its props atlas", d != null && (!People(v) || d.HasPropArt(story != null ? story[0] : DesertPropsTuning.Oasis)));
         if (d == null) return;
         float hw = d.ViewHalfWidth;
         int seen = 0, offContext = 0, onArt = 0, farFromHost = 0, keepOverlap = 0, wormIn = 0, wandererIn = 0, siteIn = 0, notPinned = 0, repeat = 0, mountains = 0;
@@ -377,7 +393,10 @@ public static class DesertPropsTest
         };
         audit();
         Run(wb, 240f, audit);
-        if (story != null)
+        if (story != null && story.Length == 0)
+            // a wild story with no people (v3, the Dry Lake): nothing placed or dealt, the worms still on its sand
+            Check("v" + v + " (story loop, no people): " + seen + " props over 240 s, " + d.WormsSpawned + " worms on the sand", seen == 0 && d.PropsSpawned == 0 && d.WormsSpawned >= 2);
+        else if (story != null)
         {
             // a story loop: only its story's people, on its plots (the nomads' bench by the spring, the company's camp under the necropolis)
             bool storyOnly = true;
@@ -407,7 +426,7 @@ public static class DesertPropsTest
         var d = Director(wb);
         Run(wb, 14f);
         d.ClearWorms(); d.ClearItems(); d.ClearProps(); d.HoldProps(1e6f);
-        int camp = DesertPropsTuning.Camp, oasis = DesertPropsTuning.Oasis;
+        int camp = DesertPropsTuning.Camp, oasis = DesertPropsTuning.Caravan;       // (v1's story: the camp and its caravan)
         double gy = d.Planner.GroundY(0f);
         var a = d.PlantProp(camp, 0f, gy);
         var b = d.PlantProp(oasis, d.PropKeep(camp) * .5f, gy + d.PropKeep(camp) * .3f);
@@ -419,21 +438,21 @@ public static class DesertPropsTest
         var w = d.Worms.items[0];
         int blockedBefore = d.PropsBlockedByWorm;
         double ahead = w.gy + w.vy * 1.5f;
-        float keep = d.PropKeep(DesertPropsTuning.Wind);
+        float keep = d.PropKeep(DesertPropsTuning.Camp);
         bool clear = d.WormPathClear(w.x + w.vx * 1.5f, ahead, keep);
         int landed = 0;
         for (int i = 0; i < 20; i++)
-            if (d.SpawnProp(DesertPropsTuning.Wind, ahead - .02, ahead + .02)) landed++;
+            if (d.SpawnProp(DesertPropsTuning.Camp, ahead - .02, ahead + .02)) landed++;
         bool onPath = false;
         foreach (var p in d.Props.items)
             if (p.active && Mathf.Abs(p.x - (w.x + w.vx * 1.5f)) < keep) onPath = true;
         Check("no prop is placed on a live worm's path (worm " + spawned + ", path clear " + clear + ", " + landed + " placed, " +
               (d.PropsBlockedByWorm - blockedBefore) + " candidates refused, on the path " + onPath + ")", spawned && !clear && !onPath);
 
-        foreach (int kind in new[] { DesertPropsTuning.Solar, DesertPropsTuning.Mesa })
+        foreach (int kind in new[] { DesertPropsTuning.Camp, DesertPropsTuning.Caravan })
         {
             d.ClearWorms(); d.ClearProps();
-            d.SpawnWorm(kind == DesertPropsTuning.Mesa ? 0 : 1, 0f, false, 0f, true);
+            d.SpawnWorm(kind == DesertPropsTuning.Caravan ? 0 : 1, 0f, false, 0f, true);
             var worm = d.Worms.items[0];
             var prop = d.PlantProp(kind, worm.x, worm.gy + d.PropKeep(kind) + DesertTuning.WormCell[1] * .4f);
             int stopped = d.WormsStoppedByProp;
@@ -458,7 +477,7 @@ public static class DesertPropsTest
         Sel.Reset(); Sel.Seed(5);
         for (int landing = 0; landing < 4; landing++)
         {
-            var wb = Fresh(1, .25f, false);
+            var wb = Fresh(2, .25f, false);
             var d = Director(wb);
             d.ClearProps(); d.ClearWorms(); d.ClearItems(); d.HoldProps(1e6f);
             double gy = d.Planner.GroundY(0f);
@@ -476,9 +495,10 @@ public static class DesertPropsTest
 
     static void Still()
     {
-        var wb = Fresh(3, .8f);
+        var wb = Fresh(1, .8f);
         var d = Director(wb);
         Run(wb, 30f);
+        d.PlantProp(DesertPropsTuning.Camp, 0f, d.Planner.GroundY(0f));      // (a story loop's people come by once a pass: one planted in view)
         var pos = new List<Vector3>(); var spr = new List<Sprite>();
         foreach (var p in d.Props.items) { pos.Add(p.root.localPosition); spr.Add(p.sr.sprite); }
         for (int i = 0; i < 20; i++) wb.Step(0f);
