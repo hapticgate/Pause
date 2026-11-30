@@ -16,6 +16,11 @@ using UnityEngine;
 //   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out; pieces, clusters, launch sites, crests and
 //     smoke palls forced onto a planted prop are refused, nothing is placed in it; a prop is not placed where a pall will drift;
 //   * dt 0 is a still frame; no allocation per frame.
+//   * DIVE (2026-11-30, the user: "have them actually dive in"): the whale cycle's order (surfaced 02..13 twice, dive 00..05, the wake
+//     ring, the hidden swim, rise 00..02, surfaced again), its timing; Backdrop3/whales_dive holds every variant's 6 / 1 / 3 frames, is
+//     queued by WorldArtPreload, has no pink texel, imports ASTC 6x6 without mips or Read/Write and stays within 1 MB; a planted whale
+//     pair plays the cycle in that order, is drawn at alpha 0 while under but KEEPS its keep-out (nothing may be planted there), and a
+//     paused frame (dt 0) holds mid-dive.
 // 2026-11-28 (placement r3): a BAKED layout (TideBaked.cs: its static props painted into the ground, only their animated overlays live;
 // TideBakedTest holds them -- today all four) deals only the marine life, so LIVE asks there for whales and mantas alone (every rule
 // above still holds for them) and nothing else; FORCED plants its test props on open ground clear of the baked props' keep-out discs
@@ -46,6 +51,7 @@ public static class TidePropsTest
             for (int v = 1; v <= 4; v++) Live(v);
             Forced();
             Still();
+            Dive();
         }
         finally
         {
@@ -465,6 +471,118 @@ public static class TidePropsTest
         bool meter = TestHarness.AllocMeterWorks(out control);
         long used = TestHarness.AllocatedBytes(() => Run(wb, 60f));
         Check("the props allocate nothing per frame (" + used + " bytes)", meter && used >= 0 && used <= 256);
+        Object.DestroyImmediate(wb.gameObject);
+    }
+
+    // ---- the whales' dive ------------------------------------------------------------------------------------------------------
+
+    static void Dive()
+    {
+        // the cycle, on the tuning alone
+        const float hid = 3f;
+        float cycle = TidePropsTuning.WhaleCycle(hid);
+        var seen = new List<string>();
+        for (float t = 0f; t < cycle; t += .005f)
+        {
+            int f;
+            string key = TidePropsTuning.WhaleAt(t, hid, out f) + ":" + f;
+            if (seen.Count == 0 || seen[seen.Count - 1] != key) seen.Add(key);
+        }
+        var want = new List<string>();
+        for (int pass = 0; pass < TidePropsTuning.SurfacePasses; pass++)
+            for (int i = 0; i < TidePropsTuning.SurfaceFrames; i++) want.Add("Surfaced:" + (TidePropsTuning.SurfaceFrom + i));
+        for (int i = 0; i < TidePropsTuning.DiveFrames; i++) want.Add("Dive:" + i);
+        want.Add("Wake:0"); want.Add("Hidden:-1");
+        for (int i = 0; i < TidePropsTuning.RiseFrames; i++) want.Add("Rise:" + i);
+        // (a whole cycle repeats exactly: the order wraps)
+        int f0, f1;
+        bool wraps = TidePropsTuning.WhaleAt(1.234f, hid, out f0) == TidePropsTuning.WhaleAt(1.234f + cycle, hid, out f1) && f0 == f1;
+        Check("whale cycle order: surfaced 02..13 x" + TidePropsTuning.SurfacePasses + ", dive 00..05, wake, hidden, rise 00..02, and round again (" +
+              string.Join(" ", seen) + ")", string.Join(" ", seen) == string.Join(" ", want) && wraps);
+        float lo = 99f, hi = -1f;
+        bool same = true;
+        for (int i = 0; i < 400; i++) { float h = TidePropsTuning.WhaleHidden(i); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); same &= h == TidePropsTuning.WhaleHidden(i); }
+        Check("whale timing: " + TidePropsTuning.DiveFrames + " dive frames at " + TidePropsTuning.DiveMs + " ms (.12-.15 s), " + TidePropsTuning.RiseFrames +
+              " rise frames, a hidden swim of " + lo.ToString("F2") + "-" + hi.ToString("F2") + " s (deterministic, within " + TidePropsTuning.HiddenMin + "-" + TidePropsTuning.HiddenMax + ")",
+              TidePropsTuning.DiveMs >= 120 && TidePropsTuning.DiveMs <= 150 && TidePropsTuning.DiveFrames == 6 && TidePropsTuning.RiseFrames >= 3 &&
+              lo >= TidePropsTuning.HiddenMin && hi <= TidePropsTuning.HiddenMax && hi - lo > 1f && same);
+
+        // the sheet
+        string png = ArtDir + TidePropsTuning.DiveAtlas + ".png";
+        var a = new BackdropAtlas(Resources.Load<Texture2D>("Worlds/Tide/Backdrop3/" + TidePropsTuning.DiveAtlas), Resources.Load<TextAsset>("Worlds/Tide/Backdrop3/" + TidePropsTuning.DiveAtlas));
+        string bad = "";
+        for (int v = 0; v < 4; v++)
+        {
+            int dn = a.Frames("whales_dive_" + v).Length, wn = a.Frames("whales_wake_" + v).Length, rn = a.Frames("whales_rise_" + v).Length;
+            if (dn != TidePropsTuning.DiveFrames || wn != 1 || rn != TidePropsTuning.RiseFrames) bad += "v" + v + " " + dn + "/" + wn + "/" + rn + " ";
+        }
+        Check("whales_dive: every variant has its 6 dive, 1 wake and 3 rise frames " + bad, a.Count == 40 && bad.Length == 0);
+        a.Destroy();
+        Check("whales_dive is queued by the preload (WorldArtPreload.AtlasesOf Tide)", System.Array.IndexOf(WorldArtPreload.AtlasesOf("Tide"), TidePropsTuning.DiveAtlas) >= 0);
+        var tex = new Texture2D(2, 2);
+        tex.LoadImage(File.ReadAllBytes(png));
+        int pink = 0;
+        foreach (var c in tex.GetPixels()) if (WorldCue.IsPink(c)) pink++;
+        long astc = ((tex.width + 5) / 6) * ((tex.height + 5) / 6) * 16L;
+        Object.DestroyImmediate(tex);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(png);
+        Check("whales_dive: no pink texel (" + pink + "), " + (astc / 1024) + " KB ASTC 6x6 <= 1024 KB (the world's total is WorldBackdropTest's line)", pink == 0 && astc <= 1024L * 1024);
+        Check("whales_dive import: ASTC 6x6 on Android, no mipmaps, Read/Write off, compressed",
+              imp != null && imp.GetPlatformTextureSettings("Android").format == TextureImporterFormat.ASTC_6x6 && !imp.mipmapEnabled && !imp.isReadable &&
+              imp.textureCompression != TextureImporterCompression.Uncompressed);
+
+        // live: a planted pair plays the cycle; under, it is invisible but holds its ground; dt 0 holds the frame
+        TideDirector.SeedOverride = 7411;
+        var wb = Fresh(1, 0f);
+        var d = Director(wb);
+        Run(wb, 4f);
+        d.Showcase("oilrig_00", .6f, 9f, 9f);      // every piece and prop cleared, nothing else spawns (as Forced)
+        d.ClearProps(); d.HoldProps(1e6f);
+        bool variants = true;
+        for (int v = 0; v < d.PropVariants(TidePropsTuning.Whales); v++) variants &= d.HasWhaleDive(v);
+        Check("the director loads the dive for every whale variant (" + d.PropVariants(TidePropsTuning.Whales) + ")", variants && d.PropVariants(TidePropsTuning.Whales) == 4);
+        float x0 = 0f;
+        if (d.Baked) OpenGround(wb, d, out x0);
+        double gy = d.Planner.GroundY(0f);
+        var p = d.PlantProp(TidePropsTuning.Whales, x0, gy, 0);
+        Check("a whale pair can be planted on open water for the dive check", p != null);
+        if (p == null) { Object.DestroyImmediate(wb.gameObject); return; }
+        var dive = d.WhaleDiveFrames(0); var wake = d.WhaleWakeFrames(0); var rise = d.WhaleRiseFrames(0);
+        var order = new List<string>();
+        bool hiddenSeen = false, heldWhileHidden = true, frozen = true, frozeChecked = false;
+        float k = d.PropKeep(TidePropsTuning.Whales);
+        float span = TidePropsTuning.WhaleCycle(p.life) + 1f;
+        for (float t = 0f; t < span && p.active; t += Dt)
+        {
+            wb.Step(Dt);
+            string tag;
+            int di = System.Array.IndexOf(dive, p.sr.sprite), ri = System.Array.IndexOf(rise, p.sr.sprite);
+            if (p.sr.color.a <= 0f) tag = "H";
+            else if (di >= 0) tag = "D" + di;
+            else if (p.sr.sprite == wake[0]) tag = "W";
+            else if (ri >= 0) tag = "R" + ri;
+            else tag = "S";
+            if (order.Count == 0 || order[order.Count - 1] != tag) order.Add(tag);
+            if (tag == "H")
+            {
+                hiddenSeen = true;
+                // nothing may be planted into the keep-out of a pair under the surface
+                heldWhileHidden &= d.TouchesProp(p.x, p.gy, .01f, .01f) && !d.Planner.Free(p.x, p.gy, k * .5f, k * .5f) &&
+                                   d.PlantProp(TidePropsTuning.Lighthouse, p.x + k * .3f, p.gy) == null;
+            }
+            if (!frozeChecked && tag == "D3")
+            {
+                frozeChecked = true;
+                var s0 = p.sr.sprite; float a0 = p.sr.color.a; var pos = p.root.localPosition;
+                for (int i = 0; i < 30; i++) { wb.Step(0f); frozen &= p.sr.sprite == s0 && p.sr.color.a == a0 && p.root.localPosition == pos; }
+            }
+        }
+        // from wherever its phase started, the dive must run D0..D5, W, H, R0..R2, S in that order
+        string seq = string.Join(" ", order);
+        Check("a live whale pair dives in order D0-D5, the wake ring, the hidden swim, R0-R2, surfaced again (" + seq + ")",
+              seq.Contains("D0 D1 D2 D3 D4 D5 W H R0 R1 R2 S"));
+        Check("under the surface the pair is not drawn but keeps its keep-out (no prop planted into it)", hiddenSeen && heldWhileHidden);
+        Check("a paused frame (dt 0) holds the pair mid-dive (cell, alpha and spot)", frozeChecked && frozen);
         Object.DestroyImmediate(wb.gameObject);
     }
 }

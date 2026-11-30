@@ -5,6 +5,8 @@ using UnityEngine;
 // whales and manta rays that live in the water. The atlas (Backdrop3/props: <kind>_<variant>_<frame>, 4 variants a kind, 8 frames,
 // the whales and mantas 16; centre pivot; props.json carries each kind's frame time) is cut at the drawn px of the .49 altitude on a
 // 1080 px screen (Art/Worlds/Tide/backdrop_r1~/build_atlas.py). Modelled on DesertProps.cs.
+// 2026-11-30: the whales DIVE (TidePropsTuning.WhaleAt): surfaced (props cells 02..13), six dive frames, a fading foam ring, a hidden
+// swim, three rise frames -- the dive / wake / rise cells in their own small sheet, Backdrop3/whales_dive (backdrop_r1~/build_whale_dive.py).
 //
 //   PINNED     every prop rides the mid tile (the "ground" layer, its rate; GroundPlanner), never mirrored, never bobbing: nothing flies
 //              free -- the freighter is moored, the boats docked, the wreck wrecked -- and the marine life only surfaces in place.
@@ -101,6 +103,51 @@ public static class TidePropsTuning
         return night ? new Color(PropTint.r * NightTint.r, PropTint.g * NightTint.g, PropTint.b * NightTint.b, 1f) : PropTint;
     }
 
+    // ---- the whales' dive (user 2026-11-30: "have them actually dive in"; tide_whale_dive_6f_v1) ----------------------------------
+    // A whale pair is no longer a 16-frame fade loop: it lives a cycle on its own age (scaled dt: a paused game holds its frame) --
+    //   SURFACED  the props strip's cells 02..13 (the blow and the rolling backs), SurfacePasses times at the kind's 140 ms
+    //   DIVE      whales_dive/whales_dive_<v>_00..05: the head tips under, the back arches and rolls down, the flukes rise, the flukes
+    //             slip under into a foam ring, DiveMs a frame
+    //   WAKE      whales_wake_<v>_00, the ring fading, WakeFrames x DiveMs
+    //   HIDDEN    the swim under: nothing drawn, a per-copy HiddenMin..HiddenMax s (WhaleHidden, a hash: the props' dice untouched)
+    //   RISE      whales_rise_<v>_00..02: the ghost under the surface, the head breaking it, the back coming up; then SURFACED again
+    // The keep-out is claimed for the copy's whole life (the hidden swim included), as before. Without the dive sheet (not installed)
+    // the old 16-frame loop plays.
+    public const string DiveAtlas = "whales_dive";
+    public const int SurfaceFrom = 2, SurfaceFrames = 12, SurfacePasses = 2, DiveFrames = 6, WakeFrames = 2, RiseFrames = 3;
+    public const int DiveMs = 130;
+    public const float HiddenMin = 2.5f, HiddenMax = 6f;
+    public enum WhalePhase { Surfaced, Dive, Wake, Hidden, Rise }
+    public static float SurfaceSeconds => SurfaceFrames * SurfacePasses * Kinds[Whales].ms / 1000f;
+    public static float DiveSeconds => DiveFrames * DiveMs / 1000f;
+    public static float WakeSeconds => WakeFrames * DiveMs / 1000f;
+    public static float RiseSeconds => RiseFrames * DiveMs / 1000f;
+    public static float WhaleCycle(float hidden) { return SurfaceSeconds + DiveSeconds + WakeSeconds + hidden + RiseSeconds; }
+    // a copy's hidden swim: a hash of its spawn count, in [HiddenMin, HiddenMax]
+    public static float WhaleHidden(int spawn)
+    {
+        uint h = (uint)(spawn * 2654435761u) ^ 0x9e3779b9u;
+        h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+        return HiddenMin + (h % 10000u) / 10000f * (HiddenMax - HiddenMin);
+    }
+    // Where a whale pair `t` s into its cycle is, and its frame within that phase (Surfaced: the props strip's cell; Hidden: -1).
+    public static WhalePhase WhaleAt(float t, float hidden, out int frame)
+    {
+        float c = WhaleCycle(hidden);
+        t = t % c; if (t < 0f) t += c;
+        float surf = SurfaceSeconds, dive = DiveSeconds, wake = WakeSeconds;
+        if (t < surf) { frame = SurfaceFrom + Mathf.FloorToInt(t * 1000f / Kinds[Whales].ms) % SurfaceFrames; return WhalePhase.Surfaced; }
+        t -= surf;
+        if (t < dive) { frame = Mathf.Min(DiveFrames - 1, Mathf.FloorToInt(t * 1000f / DiveMs)); return WhalePhase.Dive; }
+        t -= dive;
+        if (t < wake) { frame = 0; return WhalePhase.Wake; }
+        t -= wake;
+        if (t < hidden) { frame = -1; return WhalePhase.Hidden; }
+        t -= hidden;
+        frame = Mathf.Min(RiseFrames - 1, Mathf.FloorToInt(t * 1000f / DiveMs));
+        return WhalePhase.Rise;
+    }
+
     // a copy's variant: a hash of (spawn count, kind), never the previous copy's of that kind
     public static int Variant(int spawn, int kind, int count, int previous)
     {
@@ -126,6 +173,8 @@ public partial class TideDirector
     BackdropPool props, bigs;
     BackdropAtlas propArt;
     Sprite[][][] propStrips;                 // [kind][variant] -> its frames (null: not in the atlas)
+    BackdropAtlas diveArt;
+    Sprite[][] whaleDive, whaleWake, whaleRise;   // [variant] -> the whales' dive / wake / rise frames (TidePropsTuning.WhaleAt)
     int[] lastPropVariant;
     int lastPropKind = -1, landing;
     float propTravel, propGap, bigTravel, bigGap;
@@ -167,6 +216,7 @@ public partial class TideDirector
             }
             propStrips[k] = list.Count > 0 ? list.ToArray() : null;
         }
+        BuildWhaleDive();
         propColor = TidePropsTuning.TintFor(night);
         // back to front on the ground plane: crests (-8), pipes (-4), props (-3), fires (-2), pieces and sites (0)
         bigs = Pool(TidePropsTuning.Layer, TidePropsTuning.BigPool, false, -6);
@@ -176,6 +226,31 @@ public partial class TideDirector
         propGap = PRand(.3f, 1f) * 6f * HalfH / PerThree(false);
         bigGap = baked ? float.MaxValue : PRand(.2f, .8f) * 6f * HalfH / PerThree(true);
     }
+
+    // the whales' dive sheet (Backdrop3/whales_dive): each variant's dive, wake and rise frames; a variant missing any is left on the
+    // old loop (null)
+    void BuildWhaleDive()
+    {
+        diveArt = set.Atlas(TidePropsTuning.DiveAtlas);
+        int n = propStrips[TidePropsTuning.Whales] != null ? propStrips[TidePropsTuning.Whales].Length : 0;
+        whaleDive = new Sprite[n][]; whaleWake = new Sprite[n][]; whaleRise = new Sprite[n][];
+        for (int v = 0; v < n; v++)
+        {
+            var d = diveArt != null ? diveArt.Frames("whales_dive_" + v) : new Sprite[0];
+            var w = diveArt != null ? diveArt.Frames("whales_wake_" + v) : new Sprite[0];
+            var r = diveArt != null ? diveArt.Frames("whales_rise_" + v) : new Sprite[0];
+            bool ok = d.Length == TidePropsTuning.DiveFrames && w.Length >= 1 && r.Length == TidePropsTuning.RiseFrames &&
+                      propStrips[TidePropsTuning.Whales][v].Length >= TidePropsTuning.SurfaceFrom + TidePropsTuning.SurfaceFrames;
+            whaleDive[v] = ok ? d : null; whaleWake[v] = ok ? w : null; whaleRise[v] = ok ? r : null;
+        }
+    }
+
+    // Tests: does variant `v` of the whales play the dive cycle (its sheet installed)? Its frames, for the order checks.
+    public bool HasWhaleDive(int v) { return whaleDive != null && v >= 0 && v < whaleDive.Length && whaleDive[v] != null; }
+    public Sprite[] WhaleDiveFrames(int v) { return HasWhaleDive(v) ? whaleDive[v] : null; }
+    public Sprite[] WhaleWakeFrames(int v) { return HasWhaleDive(v) ? whaleWake[v] : null; }
+    public Sprite[] WhaleRiseFrames(int v) { return HasWhaleDive(v) ? whaleRise[v] : null; }
+    bool Dives(BackdropPiece p) { return p.kind == TidePropsTuning.Whales && HasWhaleDive(p.tier); }
 
     public bool HasPropArt(int kind) { return propStrips != null && kind >= 0 && kind < propStrips.Length && propStrips[kind] != null; }
     public int PropVariants(int kind) { return HasPropArt(kind) ? propStrips[kind].Length : 0; }
@@ -321,7 +396,9 @@ public partial class TideDirector
         p.kind = kd;
         p.tier = v;
         p.age = 0f;
-        p.phase = PRand(0f, p.frames.Length * TidePropsTuning.Kinds[kd].ms / 1000f);   // its own animation phase
+        p.life = kd == TidePropsTuning.Whales ? TidePropsTuning.WhaleHidden(PropsSpawned + landing * 131) : 0f;   // a whale pair's hidden swim
+        float loopSeconds = Dives(p) ? TidePropsTuning.WhaleCycle(p.life) : p.frames.Length * TidePropsTuning.Kinds[kd].ms / 1000f;
+        p.phase = PRand(0f, loopSeconds);   // its own animation phase (one die, as before)
         p.dyingT = -1f;
         Place(p);
         PaintProp(p);
@@ -336,15 +413,33 @@ public partial class TideDirector
         return n <= 1 ? 0 : Mathf.FloorToInt((p.age + p.phase) * 1000f / TidePropsTuning.Kinds[p.kind].ms) % n;
     }
 
+    // The sprite a prop shows now, or null while a whale pair is under (its hidden swim: nothing drawn).
+    public Sprite PropSprite(BackdropPiece p)
+    {
+        if (p.frames == null) return null;
+        if (!Dives(p)) return p.frames[PropFrame(p)];
+        int f;
+        switch (TidePropsTuning.WhaleAt(p.age + p.phase, p.life, out f))
+        {
+            case TidePropsTuning.WhalePhase.Surfaced: return p.frames[f];
+            case TidePropsTuning.WhalePhase.Dive: return whaleDive[p.tier][f];
+            case TidePropsTuning.WhalePhase.Wake: return whaleWake[p.tier][0];
+            case TidePropsTuning.WhalePhase.Rise: return whaleRise[p.tier][f];
+            default: return null;
+        }
+    }
+
     void PaintProp(BackdropPiece p)
     {
+        bool shown = true;
         if (p.frames != null)
         {
-            var want = p.frames[PropFrame(p)];
-            if (p.sr.sprite != want) p.sr.sprite = want;
+            var want = PropSprite(p);
+            shown = want != null;
+            if (shown && p.sr.sprite != want) p.sr.sprite = want;
         }
         Color c = p.color;
-        c.a = set.Alpha;
+        c.a = shown ? set.Alpha : 0f;     // a whale pair under the surface: its keep-out still held, nothing drawn
         p.sr.color = c;
     }
 
