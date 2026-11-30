@@ -14,7 +14,7 @@ using UnityEngine;
 //   Fit        on an iPhone 15, 1080x1920, 1080x2520, 1080x2640 and an iPad, both lock lines: at every tick the decoding
 //              line is never wider than the settled one and stays inside the safe area (with the ghost split), and every
 //              noise fragment and bar is inside the safe area with WorldBanner.SafeMargin to spare; the advance-sum width
-//              never under-measures what the TextGenerator lays out.
+//              never under-measures WorldBanner.Measure at another size.
 //   Live       on the real backdrop (Desert): the lock starts the hack, and the lock line reaches the banner only once the
 //              hack is over (and nothing else is shown meanwhile); Frost and Desert: one haptic pattern on the dive, one on
 //              each climb (Desert: the denied pull-up's ignition, cut before the lock, then "ALTITUDE RESTORED"'s), no move's
@@ -234,7 +234,7 @@ public static class AltitudeGlitchTest
         return r.xMin >= safe.xMin + m && r.xMax <= safe.xMax - m && r.yMin >= safe.yMin + m && r.yMax <= safe.yMax - m && r.width > 0f && r.height > 0f;
     }
 
-    // The advance sums the fit relies on never under-measure what the TextGenerator lays out.
+    // The advance sums the fit relies on never under-measure WorldBanner.Measure (the banner's own fit) at another size.
     static void Measured()
     {
         var p = AltitudeGlitchText.Prepare(AltitudeTuning.LockBanner("Tide"), new Vector2(1080, 1920), new Rect(0, 0, 1080, 1920), font, 1);
@@ -248,7 +248,7 @@ public static class AltitudeGlitchTest
             if (real - est > worst) { worst = real - est; which = str; }
             if (real - est > 1f + .03f * real) ok = false;
         }
-        Check("the advance sums match the TextGenerator (worst under-measure " + worst.ToString("0.00") + " units" + (which.Length > 0 ? " on '" + which + "'" : "") + ", within 3 % + 1)", ok);
+        Check("the advance sums match WorldBanner.Measure (worst under-measure " + worst.ToString("0.00") + " units" + (which.Length > 0 ? " on '" + which + "'" : "") + ", within 3 % + 1)", ok);
     }
 
     // ------------------------------------------------------------------ live --

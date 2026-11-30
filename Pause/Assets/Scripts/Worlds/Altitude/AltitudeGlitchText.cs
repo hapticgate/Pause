@@ -26,7 +26,7 @@ using UnityEngine.UI;
 // placed inside the safe area with WorldBanner.SafeMargin to spare (AltitudeGlitchTest: iPhone 15, 1080x1920, 1080x2520,
 // 1080x2640, iPad).
 // COST: the view (one canvas, 18 Texts, 10 Images) is built once and reused; per tick only strings and rects change. The
-// glyph advances are measured once per face with one TextGenerator (disposed at once). No render textures.
+// glyph advances are read once per face from its glyph info (no TextGenerator at all). No render textures.
 //
 // Unscaled time (the banner's): stepped by AltitudeChange.Step with its real dt, so it lands even under a PAUSE or a death,
 // exactly as the banner would have.
@@ -178,21 +178,14 @@ public class AltitudeGlitchText : MonoBehaviour
         foreach (char c in chars) if (c != '\n' && !measured.ContainsKey(c) && !want.Contains(c)) want.Add(c);
         if (want.Count == 0) return measured;
         if (font == null) { foreach (char c in want) measured[c] = c == ' ' ? .3f : .8f; return measured; }
+        // (no TextGenerator: glyph info straight from the face, as WorldBanner.Measure does -- a generator measuring in the
+        // Editor's software GL was the full lane's native crash)
         string s = new string(want.ToArray());
-        var settings = new TextGenerationSettings
+        font.RequestCharactersInTexture(s, MeasureSize, FontStyle.BoldAndItalic);
+        foreach (char c in want)
         {
-            font = font, fontSize = MeasureSize, fontStyle = FontStyle.BoldAndItalic, lineSpacing = 1f, richText = false,
-            scaleFactor = 1f, textAnchor = TextAnchor.MiddleLeft, horizontalOverflow = HorizontalWrapMode.Overflow,
-            verticalOverflow = VerticalWrapMode.Overflow, generationExtents = Vector2.zero, pivot = new Vector2(0f, .5f),
-            color = Color.white, generateOutOfBounds = true, updateBounds = false, alignByGeometry = false, resizeTextForBestFit = false,
-        };
-        // (one generator for the whole set, let go at once: never one per frame)
-        using (var g = new TextGenerator(s.Length))
-        {
-            g.Populate(s, settings);
-            var info = g.characters;
-            for (int i = 0; i < want.Count; i++)
-                measured[want[i]] = i < info.Count ? info[i].charWidth / MeasureSize : .8f;
+            CharacterInfo info;
+            measured[c] = font.GetCharacterInfo(c, out info, MeasureSize, FontStyle.BoldAndItalic) ? info.advance / (float)MeasureSize : .6f;
         }
         return measured;
     }
