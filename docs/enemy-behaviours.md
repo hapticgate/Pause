@@ -851,7 +851,7 @@ Homes are the Storm backdrop's existing launch sites (`StormBackdrop.SiteKinds`)
 
 Storm art wiring (same PR): hull `_lights` strips and a six-cell damaged burn loop per elite (`<key>_damaged` + `<key>_lights_damaged` companions, cells 10..15,
 `EliteCells.damagedLoop`, the framework of Space/Ember/Tide); four launch-strip sites (floating airship dock, lightning-rod silo, skyhook cradle, refinery bay: docks
-atlas via `Art/Worlds/Storm/backdrop_v3~/src~/build_launch_atlas.py`, `StormTuning.LaunchCellAt`, `StormDirector.BringHome`, pad point at pixel (384,430) of each 768 cell)
+atlas via `Art/Worlds/Storm/backdrop_v3~/src~/build_launch_atlas.py` (the folder was archived out of the repo on 2026-11-29; git history keeps it), `StormTuning.LaunchCellAt`, `StormDirector.BringHome`, pad point at pixel (384,430) of each 768 cell)
 with homes: Anvil Cloud airshipdock/hangar, Refinery Tender refinerybay/rigbay, Rod Dancer rodsilo/towerbay, Skyhook Harrier skyhookcradle/padring, Static Bastion
 airshipdock/hatch (the old kinds are the fallbacks). Codex's launch_v2 strips (closed, lamp, opening x2, open, closing, vapour in the opening bay) are baked whole; the
 launch has no flash, flare, halo or lightning. While a strip is in its open cells Storm's existing weather wisps (`cloud_wisp`, played as a flipbook at 5 fps) play over the bay

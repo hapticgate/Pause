@@ -321,7 +321,7 @@ The options were weighed like this:
    (`MaxScale`) that the test enforces. On a 1080 px phone, a ground texel is ~1.2 px at cruise and ~1.7 px down low. The
    old full-width 512 px view the user called "chunky / low-res" was ~2.1 px, so the low pass stays well inside the
    approved range. The tiles are bilinear filtered, so they magnify soft, not blocky.
-2. **Higher-res source art: not available.** No ground tile has a 2x master. `src~` and `backdrop_896~` hold the same
+2. **Higher-res source art: not available.** No ground tile has a 2x master. `src~` and `backdrop_896~` (archived out of the repo on 2026-11-29; git history keeps it) hold the same
    896 px art. If 1792 px masters are ever painted, `AltitudeTuning.MaxScale` can rise.
 3. **Atmospheric cover during the move: chosen.** The world's own approved planetfall cloud decks (`deck` and `deckDark`)
    swell to a peak of .55 alpha at the middle of the dive, exactly where the zoom changes fastest. They also grow x3 as the
