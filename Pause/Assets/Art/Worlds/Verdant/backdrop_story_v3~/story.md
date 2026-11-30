@@ -51,8 +51,8 @@ concrete, rust. Hot afternoon, steam, very quiet.
 As installed: 85 keep-out discs (measured with the tile's wrap across as well as down) cover the whole painted city (everything from the turbine interchange to the cloverleaf, the
 highways and rails beyond, the suburbs). Wildfires and launch sites stand only on what is left: the unbroken jungle between the
 suburbs, the school field and the mall's car park (VerdantBakedTest, BackdropStoryLoopTest). This set has no herd. The one live
-overlay is the last lifter's emergency beacon. The installed tile is the plan rolled down 1820 texels, so the
-jungle band lies just above a run's first view. The railway passes under the school field in a short tunnel. The lifter is crashed;
+overlay is the last lifter's emergency beacon. The installed tile is the plan rolled down 2170 texels, so the
+jungle band straddles the top of a run's first view. The railway passes under the school field in a short tunnel. The lifter is crashed;
 nothing flies.
 
 ## What is NOT there

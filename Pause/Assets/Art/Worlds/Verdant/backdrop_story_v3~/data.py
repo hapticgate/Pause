@@ -1,10 +1,11 @@
 import json, numpy as np, sys
 from build_data import *
 lab=load('verdant',['jungle','suburb','dense','terrace','water','meadow'])
-# THE ROLL: the installed tile is the plan rolled down ROLL texels (install.py rolls the art the same), so that the unbroken jungle lies just above
-# a run's first view -- the first ground a run scrolls into is free ground, where a wildfire or a launch site can be dealt at once (as dealt from the
-# plan's own row 0 the first screen and a half above the start was all city: VerdantBackdropTest, 122 pieces over 200 seeded runs).
-ROLL=1820
+# THE ROLL: the installed tile is the plan rolled down ROLL texels (install.py rolls the art the same), so that the unbroken jungle straddles the
+# top of a run's first view: its lower part is in the opening view (the opening wildfires have ground to burn), its upper part just above it (the first
+# launch site has a clearing to stand in). Dealt from the plan's own row 0, the first screen and a half was all city: VerdantBackdropTest counted 122
+# pieces over 200 seeded runs, then 200 with the band wholly above the view (a site each, no opening fire).
+ROLL=2170
 yy,xx=np.mgrid[0:H,0:W]
 built=(lab=='built')|(lab=='terrace')
 def cell(ys,xs):

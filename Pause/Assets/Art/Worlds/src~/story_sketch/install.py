@@ -27,7 +27,7 @@ def tide(src):
     blank(d+'flow.png')        # the current streaks drift over the whole ground: none over a drowned city (nothing moving passes over a painted roof)
 def verdant(src):
     d=R+'Verdant/Backdrop3/v3/'
-    ROLL=1820      # verdant data.py's ROLL: the plan's rows rolled down so the jungle band lies just above a run's first view
+    ROLL=2170      # verdant data.py's ROLL: the plan's rows rolled down so the jungle band lies just above a run's first view
     Image.fromarray(np.roll(np.asarray(Image.open(src).convert('RGB')),ROLL,axis=0)).save(HERE+'/_v_rolled.png')
     rgb=tile(HERE+'/_v_rolled.png',d+'mid.png'); half(rgb,d+'sky.png')
     shutil.copyfile(HERE+'/verdant_mask.txt',d+'mask.txt')
