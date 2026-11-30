@@ -95,6 +95,7 @@ BossWaveTest 66.0
 BugBatch0907Test 1.2
 CalmIdleTest 3.7
 CameraFitTest 0.1
+CannonFriendlyFireTest 1.0
 CinematicEarlyClearTest 0.5
 CloakShieldTest 2.5
 CloudShadowTest 14.0

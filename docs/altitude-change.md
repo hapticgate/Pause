@@ -29,19 +29,20 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
 
 | Clock | What happens |
 |-------|--------------|
-| 74.6  | "DESCENDING" (2 s) |
-| 76.6  | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
-| 79.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
+| 79.6  | "DESCENDING" (2 s) |
+| 81.6  | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
+| 84.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
 | 124.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
 | 126.0 | the **climb**, 2.6 s: barrel roll (safe), clouds, the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
 | 128.6 | **cruise**: the x1.5 ends, the tally banner (two lines: "LOW PASS" / "+2,340  85 DUST", 1.3 s) |
 | 130.0 | the boss warning. No ordinary wave comes in between |
 
-- **Length: 45 s of threat (`AltitudeTuning.ThreatSeconds`), 47 s down low, 52 s from the dive to cruise.** The first cut
+- **Length: 40 s of threat (`AltitudeTuning.ThreatSeconds`), 42 s down low, 47 s from the dive to cruise.** The first cut
   was 21.6 s; the playtest of 2026-11-30 asked for "about 1min", then for "about 45 seconds" with the ship slowed, so the
-  level is no longer for it. The end of the pass is where it always was (wind-down, "ASCENDING", climb, tally, then the
-  30 s boss warning). In those 45 s the cannons fire in spells of 4 to 6 s with the elites' turn between them, and up to
-  four elites come through.
+  level is no longer for it, then "maybe going down 40 seconds instad of 45 is good". The dive starts 5 s later; the end
+  of the pass is where it always was (wind-down, "ASCENDING", climb, tally, then the 30 s boss warning). In those 40 s
+  the cannons fire in spells of 4 to 6 s with the elites' turn between them (the barrage's ramp runs over the 40 s), and
+  up to four elites come through.
 - **Speed (`AltitudeSpeed`).** "Speed" is the figure on the HUD: `moveBackGround.speed` x 100, capped at 35. On the dive
   the ship's speed is stored and eased to **20** (the same 20 a boss fight holds): down from a fast ship's, up from a
   slow one's. (A ship under 20 used to keep its own speed; a DESCENT RUSH pass, a few seconds into the level, then held a
@@ -91,7 +92,7 @@ boss warning:
 
 | Clock | What happens |
 |-------|--------------|
-| 92.1  | "DESCENDING"; 94.1 the dive; 96.5 low: 45 s of threat, like every world |
+| 97.1  | "DESCENDING"; 99.1 the dive; 101.5 low: 40 s of threat, like every world |
 | 141.5 | the wind-down; the bombardment and the elites **keep coming** (user, 2026-11-30: "continue to get bombarded and elites showing up") |
 | 142.5 | "ASCENDING" on a climb's card: the lie (the player believes the climb is on) |
 | 143.5 | the climb is **tried**: the pull-up starts, a stalled half-roll (safe); the hull noses up, judders, its thrusters sputter; the card is **hacked** |
@@ -176,17 +177,30 @@ The playtest: "too slow feels like a bloon ball coming at you". With `h` = time 
   shell is harmless for .73 s and can hit for .02 s plus the impact frame;
 - its hitbox is an "Enimey" trigger circle at the landing point, on only while it is lethal, so a hit goes through
   `collisionDetection` like any other (hearts, shield, invulnerability, the safe roll);
-- like every hostile shot in the game it goes through hostile fire (`FriendlyFireSources`): a shell that lands on another
-  enemy hits it too, so an elite that flies through a landing shell loses a heart.
+- like every hostile shot in the game it goes through hostile fire (`FriendlyFireSources`; user: "ofc the cannons can
+  cause friendly fire too"): a shell that lands on another enemy destroys it (its blast, the FRIENDLY FIRE word) and pays
+  the pilot nothing; an elite that flies through a landing shell loses one heart, never more (its grace), and one
+  brought down dies as an elite does (counted, its fixed elite reward, as for every hostile-fire elite death); the boss
+  and its parts are immune. The elites see shells coming: each landing point is a threat to their evasion
+  (`EliteEvasion`, `Kind.Shell`), live in the shell's hit window. `CannonFriendlyFireTest` holds all of it.
 
 ### The warnings are subtle
 
 The playtest: "their warnings are too obvious". The long swing-and-lock, the laser dot and the full-flight reticle are gone.
 
-1. **Every turret looks at you**: its aim point follows the ship, the barrel turns after it.
+1. **Every turret looks at you** (the playtest: "this cannon is not really following"): its aim point follows the ship
+   and the turret turns on its base after it, long guns and tube batteries alike. Only the turret turns: the pad, the
+   base, its outline and the contact shadow stay put; the turret's own outline, flash and beacon are its children and
+   turn with it, and the flat-fill outline and the rim light do not depend on the heading. The turn is **heavy**: 140
+   degrees a second at most. While it turns it is drawn in **16 headings** (22.5 degrees apart): a point-filtered
+   sprite turned a little every frame crawls pixel by pixel, a stepped one reads as a geared mount ratcheting round, and
+   there is only one drawing per type (pre-rotated frames would mean new art). Through the glint it is drawn at its
+   exact heading.
 2. **The glint** (.25 s): the cannon that fires next flares white at its muzzle tip. That is the whole tell at the cannon.
-3. **Fire:** it flashes as each of its shells leaves, aimed at where the ship will be .18 s on (a slight lead, capped;
-   a ship that turns is not there).
+3. **Fire:** it **snaps** onto where the ship will be .18 s on (a slight lead, capped; a ship that turns is not there)
+   and stays locked there until its salvo has left. Every shell leaves the **barrel's tip** (`CannonDef.Muzzle`: .66 of
+   the base's width from the pivot for a long gun, .25 for a tube battery, measured on the art) along the barrel, with a
+   flash at the tip and a **kick** of the whole turret back along the barrel (.07 of the base's width, settled in .14 s).
 4. **The landing marker:** small and faint (at most 42% opaque), the shell's true size, only for the last **.3 s**;
    white-hot while the shell can hit.
 
@@ -195,7 +209,7 @@ The playtest: "their warnings are too obvious". The long swing-and-lock, the las
 The playtest: "back to back the cannons shooting like crazy at you", then "even faster ... .05 to .1".
 
 - **Cadence:** shells leave **.1 s apart at the start of the pass and .05 s apart at its end**, across every cannon
-  combined (10 to 20 a second inside a spell; roughly 400 to 550 shells in the 45 s).
+  combined (10 to 20 a second inside a spell; roughly 350 to 500 shells in the 40 s).
 - **Salvos are shapes with a way out**, laid whole, from the cannons in the firing band in turn: a strafing column
   through the led point (the long guns: sidestep it), a row running off to one side, a slanted walking line, a wall with
   one gap, a ring round the ship (hold your ground), a fan of flak fragments. They grow by half over the pass.
@@ -209,7 +223,7 @@ The playtest: "back to back the cannons shooting like crazy at you", then "even 
 
 ### 18 types
 
-`T` = tracking turret (long barrel, turns), `F` = fixed.
+`T` = long gun (one long barrel), `F` = tube battery (a short block of tubes). Every turret turns after the ship.
 
 | World | 1 | 2 | 3 |
 |-------|---|---|---|
@@ -260,8 +274,8 @@ for a telegraph that was mostly in the play layer. The sizes stay; what changed 
 During the pass the only air enemies are the world's own elites, flown dogfight style.
 
 - **How many: 2 on screen at most, 4 in a pass.** Two is the most that stays readable next to the barrage, and only
-  one of them may be attacking at a time. Four over the 45 s lets a pilot who shoots them down meet a new one about
-  every eleven seconds, and keeps the pass's elite score (4 x 100 x the chain, x1.5) a bonus, not a farm.
+  one of them may be attacking at a time. Four over the 40 s lets a pilot who shoots them down meet a new one about
+  every ten seconds (the cap stays four: 45 s to 40 s would be 3.6), and keeps the pass's elite score (4 x 100 x the chain, x1.5) a bonus, not a farm.
 - **In:** from a side, the top or from behind (below the view, up the flank away from the pilot). Off the board it cannot
   be hit or hit anything.
 - **Engage:** its own brain flies it and its own attack fires, as in any elite fight.
@@ -282,9 +296,10 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
 
 ## Rewards
 
-- **Star dust shower: x1.65** while low (the first cut's x4 was "too much"; a boss fight is x3). Over the 47 s down low
-  that is about 30 extra "dust seconds": **about +11% star dust a planet** on a world worth about 280 (the 160 s level
-  plus 40 s of boss at x3). A low boss world's pass runs 15 s longer (its warning), about +14% there.
+- **Star dust shower: x1.71** while low (the first cut's x4 was "too much"; a boss fight is x3; x1.65 over the 45 s
+  pass, raised so the 40 s pass pays the same). Over the 42 s down low that is about 30 extra "dust seconds": **about
+  +11% star dust a planet** on a world worth about 280 (the 160 s level plus 40 s of boss at x3). A low boss world's
+  pass runs 15 s longer (its warning), about +14% there.
 - **Score x1.5** on what the pilot earns down low: distance, kills, elites, shielded shots, star dust, atoms, blinks. It is
   applied to the finished figure inside `RunScore`, so the chain and speed cap and the x2 streak are untouched. Boss, world
   and danger bonuses and every penalty are never scaled. No leaderboard rule or field changed.

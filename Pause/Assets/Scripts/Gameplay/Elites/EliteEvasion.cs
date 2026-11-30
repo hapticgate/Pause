@@ -16,6 +16,9 @@ using UnityEngine;
 //   * every elite shot in the air, an elite's own included once it could
 //     hit it, a landed resin pool, and the marked spot a lobbed glob is
 //     about to land on;
+//   * the altitude change's cannon shells (GroundCannons): each landing point, from the moment the shell
+//     leaves its muzzle, live only through the shell's hit window (CannonVolley.Lethal) -- a shell hits
+//     an elite too (hostile fire);
 //   * the pilot's own shots, only if PlayerShotAwareness is raised above 0.
 // Roster enemies' shots count too (hostile fire: they cost an elite a heart).
 // Other elites, the rails and the pilot are read per ship in Plan.
@@ -135,7 +138,7 @@ public static class EliteEvasion
 
     // ---- the threat picture ------------------------------------------------
 
-    public enum Kind : byte { Body, Rock, Lunge, Shot, Pool, PlayerShot }
+    public enum Kind : byte { Body, Rock, Lunge, Shot, Pool, PlayerShot, Shell }
 
     public const int MaxThreats = 192;
     // What touches: EliteShip.Collide crashes at hull x .85 + radius x .8 and
@@ -261,6 +264,21 @@ public static class EliteEvasion
                 Vector2 v = s.Velocity;
                 v.y -= scroll * s.Ride;
                 Add(s.Pooled ? Kind.Pool : Kind.Shot, p, v, s.Radius, 0f, Forever, s.Owner, Forever, 1f);
+            }
+        }
+
+        // the cannon shells: a fixed landing point of the play layer, live only in its hit window
+        var volley = GroundCannons.Volley;
+        if (volley.Busy)
+        {
+            var shells = volley.shells;
+            for (int i = 0; i < shells.Length; i++)
+            {
+                var s = shells[i];
+                if (!CannonVolley.Armed(s) || !s.Launched) continue;
+                float live0 = Mathf.Max(0f, s.flight * CannonVolley.HitFrom - s.age);
+                float live1 = s.flight + GroundCannonTuning.LingerSeconds - s.age;
+                Add(Kind.Shell, s.target, Vector2.zero, s.radius, live0, live1, null, 0f, 1f);
             }
         }
 

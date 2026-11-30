@@ -80,6 +80,8 @@ public static class AltitudeLowPassTest
             WarmAndPause();
             foreach (string w in Planets) Placement(w);
             DelayedBoom();
+            TurretTracking("Tide");
+            if (TestHarness.FullLane) { TurretTracking("Ember"); TurretTracking("Verdant"); }
             RealPlayPath();
             ScoreBonus();
             DustShower();
@@ -139,7 +141,7 @@ public static class AltitudeLowPassTest
                 var shell = Resources.Load<Texture2D>(d.ShellArt);
                 var flash = Resources.Load<Texture2D>(d.FlashArt);
                 if (d.Tracks) trackers++;
-                Check(w + " " + d.name + (d.Tracks ? " (tracking turret)" : " (fixed)") + ": a base 128, a turret strip 4 x 192 (idle, aim, glint, recoil: the long barrel overhangs the base) drawn apart from it, the world's pad 192, shell strip 4 x 64, flash strip 3 x 96 (also the beacon and the glint)",
+                Check(w + " " + d.name + (d.Tracks ? " (long gun)" : " (tube battery)") + ": a base 128, a turret strip 4 x 192 (idle, aim, glint, recoil: the long barrel overhangs the base) drawn apart from it, the world's pad 192, shell strip 4 x 64, flash strip 3 x 96 (also the beacon and the glint)",
                       cannon != null && cannon.width == 128 && cannon.height == 128 && turret != null && turret.width == 768 && turret.height == 192 &&
                       pad != null && pad.width == 192 && pad.height == 192 && shell != null && shell.width == 256 && shell.height == 64 &&
                       flash != null && flash.width == 288 && flash.height == 96);
@@ -148,7 +150,7 @@ public static class AltitudeLowPassTest
                       d.shells >= 3 && d.radius >= .3f && d.radius <= .7f && d.flight >= GroundCannonTuning.MinFlight && d.flight <= .9f + 1e-4f && d.spread > .3f && d.on != GroundClass.None);
             }
             Check(w + ": its three cannons fire three different patterns", patterns.Count == GroundCannonTuning.PerWorld);
-            Check(w + ": " + trackers + " of them track the ship with a turning turret (1 or 2), the rest are fixed", trackers >= 1 && trackers <= 2);
+            Check(w + ": " + trackers + " of them are long guns (1 or 2), the rest tube batteries -- every turret turns after the ship either way", trackers >= 1 && trackers <= 2);
             Check(w + ": the art is complete", GroundCannons.ArtComplete(w));
         }
         Check("18 different names", names.Count == 18);
@@ -157,7 +159,35 @@ public static class AltitudeLowPassTest
         Check("the reticle strip (ring, landing disc: the faint landing marker of a shell's last " + GroundCannonTuning.MarkerSeconds + " s) is installed", reticle != null && reticle.width == 256 && reticle.height == 128);
         var afloat = Resources.Load<Texture2D>(GroundCannonTuning.For("Tide", 1).AfloatPadArt);
         Check("Tide's moored floating gun platform (the pad of a cannon that has to stand on water) is installed", afloat != null && afloat.width == 192 && afloat.height == 192);
-        Check("a tracker's long barrel reaches past its base (muzzle " + GroundCannonTuning.MuzzleOffset + " of the base's width from the pivot)", GroundCannonTuning.MuzzleOffset > .5f);
+        Check("a long gun's barrel reaches past its base (muzzle " + GroundCannonTuning.MuzzleOffset + " of the base's width from the pivot), a battery's tubes do not (" + GroundCannonTuning.BatteryMuzzleOffset + ")",
+              GroundCannonTuning.MuzzleOffset > .5f && GroundCannonTuning.BatteryMuzzleOffset > .1f && GroundCannonTuning.BatteryMuzzleOffset < .5f);
+        // the muzzle as measured on the art: the end of the idle cell the FIRE cell glows at (its mouths: the top of a long
+        // gun's cell, the bottom of a battery's -- ArtUp), its last solid row from the cell's centre (the pivot), 128 px a cannon width
+        int offTip = 0, offFacing = 0; string worstTip = "";
+        foreach (var d in GroundCannonTuning.All)
+        {
+            string path = "Assets/Art/Resources/" + d.TurretArt + ".png";
+            if (!File.Exists(path)) { offTip++; worstTip = d.name + " (no art)"; continue; }
+            var tex = new Texture2D(2, 2);
+            tex.LoadImage(File.ReadAllBytes(path));
+            int cell = tex.width / 4, top = -1, bottom = -1;
+            float glowY = 0f, glowN = 0f;
+            for (int y = 0; y < tex.height; y++)
+                for (int x = 0; x < cell; x++)
+                {
+                    Color idle = tex.GetPixel(x, y), fire = tex.GetPixel(3 * cell + x, y);
+                    if (idle.a > .5f) { if (bottom < 0) bottom = y; top = y; }
+                    if (Mathf.Abs(idle.r - fire.r) + Mathf.Abs(idle.g - fire.g) + Mathf.Abs(idle.b - fire.b) > .7f) { glowY += y; glowN++; }
+                }
+            float half = tex.height * .5f;
+            Object.DestroyImmediate(tex);
+            // (texture rows count up from the bottom)
+            float tip = d.ArtUp > 0f ? (top + 1 - half) / 128f : (half - bottom) / 128f;
+            if (glowN == 0f || (glowY / glowN - half) * d.ArtUp <= 0f) { offFacing++; worstTip = d.name + ": its fire frame glows at the other end"; }
+            if (top < 0 || Mathf.Abs(tip - d.Muzzle) > 4f / 128f) { offTip++; worstTip = d.name + " art " + tip.ToString("0.00") + " vs " + d.Muzzle; }
+        }
+        Check("every turret's muzzle (CannonDef.Muzzle) is its mouths' end of the art, within 4 px (" + offTip + " off), the end its fire frame glows at (ArtUp; " + offFacing + " facing the wrong way)" +
+              (offTip + offFacing > 0 ? ": " + worstTip : ""), offTip == 0 && offFacing == 0);
         Check("the pilot's weapons never see a cannon or a shell: no ClearTarget, no IShipAttackTarget in the cannon code",
               !File.ReadAllText("Assets/Scripts/Worlds/Altitude/GroundCannons.cs").Contains("ClearTarget.Ensure") &&
               !TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Worlds/Altitude/GroundCannons.cs")).Contains("IShipAttackTarget"));
@@ -962,7 +992,8 @@ public static class AltitudeLowPassTest
                         if (ss.color.r != 0f || shadow.localPosition.x <= 0f || shadow.localPosition.y >= 0f) ungrounded++;        // (down-right: the light is upper-left)
                         float dim = GroundCannonTuning.DimFor(set);
                         if (baseSr.color.r > dim + 1e-3f || ps.color.r > dim + 1e-3f) tooBright++;
-                        if (!d.Tracks && turret.localRotation != Quaternion.identity) turned++;                                      // (a fixed type never turns)
+                        // (only the turret turns: the base, its outline, the pad and the shadow never do)
+                        if (root.localRotation != Quaternion.identity || pad.localRotation != Quaternion.identity || shadow.localRotation != Quaternion.identity) turned++;
                     }
                     // on a painted keep-out area only as the painted place itself: the whole footprint on its ground (a rooftop, a park)
                     if (planner.KeepOut != null && planner.KeepOut(x, gy, rx, ry))
@@ -1000,7 +1031,7 @@ public static class AltitudeLowPassTest
                   GroundCannons.Spells + " spells, " + GroundCannons.ShellsFired + " shells)",
                   GroundCannons.Placed >= 2 && peakAlive <= GroundCannonTuning.Pool && seen > 0 && GroundCannons.Volleys >= 1 && GroundCannons.Charges >= GroundCannons.Volleys);
             Check(tag + ": every cannon stands on its story ground (" + onStory + " looks), else on its fallback ground (" + onFallback + "), never anywhere else (" + badClass + ")" + (world == "Tide" ? "; on water only on the moored floating platform (" + loose + " loose)" : ""), badClass == 0 && loose == 0 && onStory + onFallback == seen);
-            Check(tag + ": grounded -- pad under contact shadow under base under turret, the shadow down-right, all drawn at the ground's grade (" + ungrounded + " / " + tooBright + "), fixed turrets never turn (" + turned + ")",
+            Check(tag + ": grounded -- pad under contact shadow under base under turret, the shadow down-right, all drawn at the ground's grade (" + ungrounded + " / " + tooBright + "), only the turret turns: the base, pad and shadow never (" + turned + ")",
                   ungrounded == 0 && tooBright == 0 && turned == 0);
             Check(tag + ": clear of the painted keep-outs, or (" + insideKeepOut + " looks) standing as the painted place itself with its whole footprint on its ground (" + onKeepOut + " otherwise); never on a prop (" + onProp +
                   "), never on another cannon (" + overlap + ")", onKeepOut == 0 && onProp == 0 && overlap == 0);
@@ -1056,6 +1087,118 @@ public static class AltitudeLowPassTest
               TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs")).Contains("GroundCannons.SpendHitbox("));
         Check("under PAUSE a landing shell burns no other enemy (hostile fire runs on the world's clock)",
               TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Worlds/Altitude/GroundCannons.cs")).Contains("if (lethal && dt > 0f) Burn(i, s);"));
+        GroundCannons.AllowOverride = null;
+    }
+
+    // ------------------------------------------------------------------ the turret follows the ship --
+
+    // User, playtest 2026-11-30: "this cannon is not really following". Every turret turns after the ship (long guns and
+    // tube batteries alike), at most TurretTurnRate, drawn in TurretSteps headings while it turns; only the turret turns; it
+    // snaps onto the led point as it fires and every shell leaves its barrel's tip along the barrel; the turret kicks back
+    // along the barrel as a shell leaves.
+    static void TurretTracking(string world)
+    {
+        var wb = Fresh(world, 1);
+        GroundCannons.ResetCounters();
+        bool allow = true;
+        GroundCannons.AllowOverride = () => allow;
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        float t = 0f;
+        Vector2 shipAt = new Vector2(0f, -3.2f);
+        bool sweep = true;
+        var lastDeg = new Dictionary<string, float>();   // (by slot and ground place: a slot's objects are reused by the next cannon)
+        int frames = 0, overRate = 0, offStep = 0, offDrawn = 0, salvos = 0, offMuzzle = 0, offBarrel = 0, offFrom = 0, unknownShooter = 0, kicks = 0, offKick = 0;
+        float maxKick = 0f, worstBarrel = 0f;
+        var typesTurned = new HashSet<string>();
+        int volleysWas = GroundCannons.Volleys;
+        System.Action each = () =>
+        {
+            frames++;
+            t += Dt;
+            if (sweep) shipAt = new Vector2(1.9f * Mathf.Sin(t * .9f), -3.2f + .5f * Mathf.Sin(t * .37f));
+            pilot.position = shipAt;
+            bool fired = GroundCannons.Volleys != volleysWas;
+            volleysWas = GroundCannons.Volleys;
+            int shooter = -1;
+            for (int i = 0; i < GroundCannonTuning.Pool; i++)
+            {
+                float deg, drawn; Vector3 muzzle; Transform turret;
+                float x, rx, ry; double gy; Transform root; CannonDef d;
+                if (!GroundCannons.TurretAt(i, out deg, out drawn, out muzzle, out turret) || !GroundCannons.CannonAt(i, out x, out gy, out rx, out ry, out root, out d)) continue;
+                string id = i + "@" + gy.ToString("0.000");
+                bool thisFired = fired && Vector2.Distance(muzzle, GroundCannons.LastMuzzle) < 1e-3f;
+                if (thisFired) shooter = i;
+                float prev;
+                if (lastDeg.TryGetValue(id, out prev) && !thisFired && Mathf.Abs(Mathf.DeltaAngle(prev, deg)) > GroundCannonTuning.TurretTurnRate * Dt + 1e-2f) overRate++;
+                lastDeg[id] = deg;
+                if (Mathf.Abs(Mathf.DeltaAngle(prev, deg)) > .01f || Mathf.Abs(deg) > 1f) typesTurned.Add(d.name);
+                // drawn: one of the stepped headings, or (glinting, locked) exactly its heading -- and the turret's transform is what is drawn
+                bool stepped = Mathf.Abs(Mathf.DeltaAngle(drawn, GroundCannons.Stepped(drawn))) < 1e-2f && Mathf.Abs(Mathf.DeltaAngle(drawn, deg)) <= 180f / GroundCannonTuning.TurretSteps + 1e-2f;
+                if (!stepped && Mathf.Abs(Mathf.DeltaAngle(drawn, deg)) > 1e-2f) offStep++;
+                if (Mathf.Abs(Mathf.DeltaAngle(turret.eulerAngles.z, drawn + (d.ArtUp > 0f ? 0f : 180f))) > .05f) offDrawn++;   // (a battery's drawing faces down its cell)
+                // the kick: straight back along the barrel, never more than RecoilKick
+                Vector3 kick = turret.localPosition;
+                if (kick.sqrMagnitude > 1e-8f)
+                {
+                    kicks++;
+                    maxKick = Mathf.Max(maxKick, kick.magnitude);
+                    Vector3 barrel = Quaternion.Euler(0f, 0f, drawn) * Vector3.up;
+                    if (Vector3.Dot(kick.normalized, barrel) > -.999f || kick.magnitude > GroundCannonTuning.RecoilKick + 1e-4f) offKick++;
+                }
+                if (thisFired)
+                {
+                    // the salvo: the muzzle at the barrel's tip, the barrel on the led point, every shell from that tip
+                    salvos++;
+                    float reach = d.Muzzle * root.lossyScale.y;
+                    Vector2 fromPivot = (Vector2)(muzzle - root.position);
+                    if (Mathf.Abs(fromPivot.magnitude - reach) > 1e-3f || Mathf.Abs(Mathf.DeltaAngle(GroundCannons.Heading(fromPivot, 0f), deg)) > .1f) offMuzzle++;
+                    float off = Mathf.Abs(Mathf.DeltaAngle(GroundCannons.Heading(GroundCannons.LastAim - (Vector2)root.position, 0f), deg));
+                    worstBarrel = Mathf.Max(worstBarrel, off);
+                    if (off > .5f || Mathf.Abs(Mathf.DeltaAngle(GroundCannons.LastHeading, deg)) > 1e-3f || Mathf.Abs(Mathf.DeltaAngle(drawn, deg)) > 1e-3f) offBarrel++;
+                }
+            }
+            if (fired)
+            {
+                if (shooter < 0) unknownShooter++;
+                var shells = GroundCannons.Volley.shells;
+                int salvo = GroundCannons.Volley.Salvos;
+                for (int k = 0; k < shells.Length; k++)
+                    if (shells[k].on && shells[k].salvo == salvo && shells[k].parent < 0 && Vector2.Distance(shells[k].from, GroundCannons.LastMuzzle) > 1e-4f) offFrom++;
+            }
+        };
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 14f, each);
+        Check(world + ": turrets turn after the ship -- " + typesTurned.Count + " of the world's types seen turning (" + string.Join(", ", typesTurned) + "), never faster than " + GroundCannonTuning.TurretTurnRate +
+              " deg/s outside the snap as it fires (" + overRate + " frames over)", typesTurned.Count >= 2 && overRate == 0 && frames > 0);
+        Check(world + ": drawn in " + GroundCannonTuning.TurretSteps + " stepped headings while turning, at its exact heading only while it glints and fires (" + offStep + " off), the turret's transform as drawn (" + offDrawn + ")",
+              offStep == 0 && offDrawn == 0);
+        Check(world + ": " + salvos + " salvos, each fired with the barrel snapped onto the led point (worst " + worstBarrel.ToString("0.000") + " deg; " + offBarrel + " off), from the barrel's tip (" + offMuzzle +
+              " off), every shell leaving that tip (" + offFrom + " off; " + unknownShooter + " salvos from no turret)", salvos >= 2 && offBarrel == 0 && offMuzzle == 0 && offFrom == 0 && unknownShooter == 0);
+        Check(world + ": the turret kicks back along the barrel as a shell leaves (" + kicks + " frames, up to " + maxKick.ToString("0.000") + " of " + GroundCannonTuning.RecoilKick + "; " + offKick + " off the barrel)",
+              kicks > 0 && maxKick > GroundCannonTuning.RecoilKick * .5f && offKick == 0);
+        // CONVERGENCE: the guns hold fire, the ship holds still -- every turret comes round onto it
+        allow = false; sweep = false;
+        shipAt = new Vector2(-1.6f, -2.6f);
+        var standing = new HashSet<string>();
+        for (int i = 0; i < GroundCannonTuning.Pool; i++)
+        {
+            float x, rx, ry; double gy; Transform root; CannonDef d;
+            if (GroundCannons.CannonAt(i, out x, out gy, out rx, out ry, out root, out d)) standing.Add(i + "@" + gy.ToString("0.000"));
+        }
+        StepLive(wb, 3f, each);
+        int on = 0, unconverged = 0; float worst = 0f;
+        for (int i = 0; i < GroundCannonTuning.Pool; i++)
+        {
+            float deg, drawn; Vector3 muzzle; Transform turret;
+            float x, rx, ry; double gy; Transform root; CannonDef d;
+            if (!GroundCannons.TurretAt(i, out deg, out drawn, out muzzle, out turret) || !GroundCannons.CannonAt(i, out x, out gy, out rx, out ry, out root, out d)) continue;
+            if (!standing.Contains(i + "@" + gy.ToString("0.000"))) continue;   // (one placed during the hold has had less time)
+            on++;
+            float off = Mathf.Abs(Mathf.DeltaAngle(GroundCannons.Heading(shipAt - (Vector2)root.position, 0f), deg));
+            worst = Mathf.Max(worst, off);
+            if (off > 1.5f || Mathf.Abs(Mathf.DeltaAngle(drawn, deg)) > 180f / GroundCannonTuning.TurretSteps + 1e-2f) unconverged++;
+        }
+        Check(world + ": with the ship holding still, every turret (" + on + ") comes round onto it (worst " + worst.ToString("0.00") + " deg; " + unconverged + " not)", on >= 2 && unconverged == 0);
         GroundCannons.AllowOverride = null;
     }
 

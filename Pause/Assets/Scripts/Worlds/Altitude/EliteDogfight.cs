@@ -6,8 +6,8 @@ using UnityEngine;
 //   WHO        the world's existing elites, dealt from the EliteDirector's own deck (every elite of the world before any
 //              repeats), each with its own brain and its own attack. An elite already in play when the pass starts joins in.
 //   HOW MANY   MaxOnScreen (2) at once, MaxPerPass (4) in a pass. Two is the most that stays readable next to the cannon
-//              barrage -- and only one of them may be attacking at a time (below). Four over the 45 s lets a pilot who
-//              shoots them down meet a new one about every eleven seconds, and keeps the pass's elite score
+//              barrage -- and only one of them may be attacking at a time (below). Four over the 40 s lets a pilot who
+//              shoots them down meet a new one about every ten seconds (45 s -> 40 s: 3.6, still four), and keeps the pass's elite score
 //              (4 x 100 x the chain, x1.5) a bonus rather than a farm.
 //   THE FLOW   IN: from a side, from the top or from behind (below the view, up a flank), off the board and untouchable until
 //              it reaches its station; its ground shadow runs in ShadowLead (a beat) before it (EntryShadows).

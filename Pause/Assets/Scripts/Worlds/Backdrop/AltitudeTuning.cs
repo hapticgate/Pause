@@ -48,10 +48,10 @@ public static class AltitudeTuning
 
     // ---- gameplay down low ----
     // THE STAR DUST SHOWER: star dust is released x this while the low pass runs (PickupRules.StarDustRate). A light bonus
-    // (user, playtest 2026-11-30: x4 was "too much"): 45 s at x1.65 is 29 extra "dust seconds" on a world worth ~280 (160 s of
+    // (user, playtest 2026-11-30: x4 was "too much"): 40 s at x1.71 is 28 extra "dust seconds" on a world worth ~280 (160 s of
     // level + ~40 s of boss at x3), about +10% star dust a planet; +14% on a low boss world, whose 15 s of warning down low
-    // count too. A visible lift, not a windfall.
-    public const float LowDustRate = 1.65f;
+    // count too. A visible lift, not a windfall. (x1.65 over the first cut's 45 s: the same dust in the shorter pass.)
+    public const float LowDustRate = 1.71f;
     // THE DENIED CLIMB AS A HIT (AltitudeDenied; user, playtest 2026-11-30: "doesnt feel as scary as it should"). Seconds
     // are on the world's clock from the instant the lock slams shut.
     public const float DeniedSeconds = 1.1f;            // the whole beat
@@ -108,10 +108,10 @@ public static class AltitudeTuning
     public const float LowBossWarnSeconds = 15f;    // the boss warning on a low boss world (BossWarningConfig.Lead; 30 elsewhere)
     public const float LowBossAttemptLead = LowBossWarnSeconds + StallRiseSeconds + StallDropSeconds + .3f;   // 16.5 s before the boss
     public const string RestoredBanner = "ALTITUDE RESTORED";
-    // A low boss world dives LATER, so its pass before the denied climb is as long as everyone's (45 s of threat), and the
-    // 15 s of warning down low come on top: 94.1 the dive, 96.5 low, 141.5 "ASCENDING", 143.5-144.7 the denied climb,
+    // A low boss world dives LATER, so its pass before the denied climb is as long as everyone's (40 s of threat), and the
+    // 15 s of warning down low come on top: 99.1 the dive, 101.5 low, 141.5 "ASCENDING", 143.5-144.7 the denied climb,
     // 145 the warning, 160 the boss.
-    public const float LowBossDiveAt = 160f - LowBossAttemptLead - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 94.1
+    public const float LowBossDiveAt = 160f - LowBossAttemptLead - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 99.1
     // Two lines (WorldBanner sets the second smaller), shown in WorldBanner.Style.Alarm.
     public static string LockBanner(string world)
     {
@@ -144,21 +144,22 @@ public static class AltitudeTuning
     }
 
     // The level clock runs 0..160 (WorldManager.BaselineWorldSeconds) for every ship; the boss warning comes up 30 s before the
-    // boss, at 130. THE PASS IS THE LAST STRETCH BEFORE THE BOSS: 45 s of threat (user, 2026-11-30: first "about 1min long",
+    // boss, at 130. THE PASS IS THE LAST STRETCH BEFORE THE BOSS: 40 s of threat (user, 2026-11-30: first "about 1min long",
     // then "dont make level longer instead make the 1 min decent to last about 45 seconds" with the ship slowed to 20, which
-    // makes it feel longer: AltitudeSpeed). Its end is where it always was -- "we raise up and see the boss incoming":
-    //     74.6  "DESCENDING"             76.6  the dive (2.4 s, barrel roll; the speed eases down to 20)
-    //     79.0  low: cannons, elites, the shower, x1.5
+    // makes it feel longer: AltitudeSpeed; then "maybe going down 40 seconds instad of 45 is good"). Its end is where it
+    // always was -- "we raise up and see the boss incoming":
+    //     79.6  "DESCENDING"             81.6  the dive (2.4 s, barrel roll; the speed eases down to 20)
+    //     84.0  low: cannons, elites, the shower, x1.5
     //    124.0  wind-down, "ASCENDING"  126.0  the climb (2.6 s, barrel roll, the dust vacuum; the speed eases back)
     //    128.6  cruise: the tally (1.3 s); the boss warning comes up at 130
-    // 45 s of threat down low (47 with the wind-down), 52 s from the dive to cruise. The same on every world, so the shower
+    // 40 s of threat down low (42 with the wind-down), 47 s from the dive to cruise. The same on every world, so the shower
     // and the x1.5 are worth the same everywhere; only the height differs.
-    public const float ThreatSeconds = 45f;
+    public const float ThreatSeconds = 40f;
     // THE PASS FLIES SLOW (AltitudeSpeed): the ship's speed is brought down to this over the dive (HUD 20, a boss fight's 20),
     // held there, and brought back to exactly what it was on the climb.
     public const float LowSpeed = .20f;
     public const float PassClimbAt = 160f - ClimbLeadSeconds;   // 126
-    public const float PassDiveAt = PassClimbAt - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 76.6
+    public const float PassDiveAt = PassClimbAt - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 81.6
     public static readonly Plan[] Plans =
     {
         new Plan { world = "Frost",   lowZoom = .70f, diveAt = PassDiveAt, climbAt = PassClimbAt,

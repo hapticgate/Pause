@@ -18,9 +18,13 @@ using UnityEngine;
 //              house-sized piece drawn at the ground's grade on busy ground): a crisp dark OUTLINE round the base and the
 //              turret, the turret lit above the ground's grade (a rim of light), and a BEACON in the world's colour blinking
 //              on every emplacement. The sizes are the world's (GroundCannonTuning.SizeFor) and stay as they are.
-//   TURRETS    every turret turns after its aim point (CannonAim), which follows the ship: the guns look at you. Given the
-//              next salvo its muzzle GLINTS (GlintSeconds: the beacon flares white at the muzzle tip), then it fires at
-//              where the ship will be a moment on (CannonAim.Lead), flashing as each of its shells leaves.
+//   TURRETS    every turret -- long gun and tube battery alike -- turns on its base after its aim point (CannonAim), which
+//              follows the ship: the guns look at you. A heavy turn (TurretTurnRate), drawn in TurretSteps headings; only
+//              the turret turns, the pad, base, shadow and the base's outline stay put (the turret's outline and its
+//              beacon are its children: they turn with it). Given the next salvo its muzzle GLINTS (GlintSeconds: the
+//              beacon flares white at the muzzle tip), then it SNAPS onto where the ship will be a moment on
+//              (CannonAim.Lead) and fires, locked there until the salvo has left: each shell leaves the barrel's tip
+//              (MuzzleOf) along the barrel, with a flash at the tip and a kick back along the barrel (RecoilKick).
 //
 // IN THE AIR: THE BARRAGE. Salvo after salvo from the cannons in the firing band, all in one pool (CannonVolley), their
 // shells ShotGap apart across every cannon combined -- .1 s at the start of the pass, .05 s by its end -- in spells
@@ -48,7 +52,9 @@ public static class GroundCannons
         public int salvo;              // the pool's salvo number it fired last (it flashes as each of that salvo's shells leaves)
         public float blink;            // its beacon's phase (each emplacement blinks on its own beat)
         public CannonAim aim;          // a tracker's aim point (the laser dot)
-        public float deg;              // the turret's turn (0: up the screen)
+        public float deg;              // the turret's heading (0: up the screen), exact
+        public float drawn;            // ... as drawn (stepped while it turns, exact while it is locked)
+        public float recoil;           // seconds of recoil kick left
         public bool afloat;            // it stands on its world's floating platform (placed on its fallback ground: water)
         public float charge = -1f;     // seconds into its charge (-1: idle)
         public float flashFor;         // seconds of muzzle flash left
@@ -519,11 +525,13 @@ public static class GroundCannons
             c.beacon.sprite = a.flash != null ? a.flash[0] : null;
             c.pad.enabled = c.pad.sprite != null; c.shadow.enabled = c.shadow.sprite != null; c.turretSr.enabled = c.turretSr.sprite != null;
             c.beacon.enabled = c.beacon.sprite != null;
-            c.deg = 0f; c.turret.localRotation = Quaternion.identity;
             c.root.localPosition = new Vector3(x, planner.Y(gy), 0f);
-            // a tracker starts looking straight down the lane at the ship's row
+            // it starts looking straight down the lane at the ship's row
             Vector2 ship = Ship(); float laneHalf = Lane().x;
             c.aim = new CannonAim { dot = new Vector2(Mathf.Clamp(c.root.position.x, -laneHalf, laneHalf), ship.y) };
+            c.recoil = 0f;
+            c.deg = Stepped(Heading(c.aim.dot - (Vector2)c.root.position, 0f));
+            Turn(c, 0f);
             Paint(set, c, 0);
             placed++; typeTurn++;
             return true;
@@ -548,18 +556,10 @@ public static class GroundCannons
             if (c.fade < 1f) c.fade = Mathf.Min(1f, c.fade + dt / FadeInSeconds);
             if (c.flashFor > 0f) c.flashFor -= dt;
             c.blink += dt;
-            // the turret: every turret turns after its aim point, which follows the ship (a fixed battery's tubes stay put)
+            if (c.recoil > 0f) c.recoil = Mathf.Max(0f, c.recoil - dt);
+            // the turret: every turret turns after its aim point, which follows the ship
             if (c != firing && dt > 0f) c.aim.Idle(dt, ship, laneHalf);
-            if (c.def.Tracks)
-            {
-                Vector2 d = c.aim.dot - (Vector2)c.root.position;
-                if (d.sqrMagnitude > 1e-4f)
-                {
-                    float want = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
-                    c.deg = dt > 0f ? Mathf.MoveTowardsAngle(c.deg, want, GroundCannonTuning.TurretTurnRate * dt) : c.deg;
-                    c.turret.rotation = Quaternion.Euler(0f, 0f, c.deg);
-                }
-            }
+            Turn(c, dt);
             int frame = c.flashFor > 0f ? 3 : c == firing ? 2 : 0;
             Paint(set, c, frame);
         }
@@ -586,7 +586,7 @@ public static class GroundCannons
         }
         float lit = Mathf.Lerp(dim, 1f, frame == 0 ? GroundCannonTuning.TurretRim : .85f);
         c.turretSr.color = new Color(lit, lit, lit, alpha);
-        Vector3 tip = c.def.Tracks ? new Vector3(0f, GroundCannonTuning.MuzzleOffset, 0f) : Vector3.zero;
+        Vector3 tip = new Vector3(0f, c.def.Muzzle * c.def.ArtUp, 0f);   // (in the turret's own drawing)
         c.flash.enabled = c.flashFor > 0f && a.flash != null;
         if (c.flash.enabled)
         {
@@ -620,15 +620,73 @@ public static class GroundCannons
         }
     }
 
+    // ---- the turret ----
+
+    // The heading (degrees, 0 up the screen, counter-clockwise) that points a barrel along `d`; `or` when `d` is nothing.
+    public static float Heading(Vector2 d, float or) { return d.sqrMagnitude > 1e-6f ? Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f : or; }
+    // ... the nearest of the TurretSteps headings it is drawn in while it turns.
+    public static float Stepped(float deg)
+    {
+        float step = 360f / GroundCannonTuning.TurretSteps;
+        return Mathf.Round(deg / step) * step;
+    }
+
+    // Locked onto its shot: its salvo is still leaving the muzzle, or the last kick has not settled.
+    static bool Locked(Cannon c)
+    {
+        if (c.recoil > 0f) return true;
+        if (c.salvo <= 0) return false;
+        var shells = volley.shells;
+        for (int i = 0; i < shells.Length; i++)
+            if (shells[i].on && shells[i].salvo == c.salvo && shells[i].parent < 0 && !shells[i].Launched) return true;
+        return false;
+    }
+
+    // One step of a turret: free, it turns toward its aim point at TurretTurnRate, drawn stepped; glinting or locked it is
+    // drawn at its exact heading. The kick pushes the whole turret (its outline, flash and beacon with it) back along the barrel.
+    static void Turn(Cannon c, float dt, bool exact = false)
+    {
+        bool locked = Locked(c);
+        if (!locked && dt > 0f)
+            c.deg = Mathf.MoveTowardsAngle(c.deg, Heading(c.aim.dot - (Vector2)c.root.position, c.deg), GroundCannonTuning.TurretTurnRate * dt);
+        c.drawn = exact || locked || c == firing ? c.deg : Stepped(c.deg);
+        var turn = Quaternion.Euler(0f, 0f, c.drawn);
+        // (a battery's drawing faces down its cell: turned half round, its mouths face along the heading)
+        c.turret.rotation = c.def.ArtUp > 0f ? turn : Quaternion.Euler(0f, 0f, c.drawn + 180f);
+        float r = c.recoil / GroundCannonTuning.RecoilSeconds;
+        c.turret.localPosition = turn * new Vector3(0f, -GroundCannonTuning.RecoilKick * r * r, 0f);
+    }
+
+    // As it fires: snapped onto `at` (the led point), drawn there exactly.
+    static void Snap(Cannon c, Vector2 at)
+    {
+        c.deg = Heading(at - (Vector2)c.root.position, c.deg);
+        Turn(c, 0f, true);
+    }
+
     static readonly Vector3[] OutlineOffsets = { Vector3.up, Vector3.down, Vector3.left, Vector3.right };
     static readonly string[] OutlineNames = { "OutlineUp", "OutlineDown", "OutlineLeft", "OutlineRight" };
 
-    // Where a cannon's shells leave it: a tracker's muzzle tip (it turns with the turret), a fixed type's middle.
+    // Where a cannon's shells leave it: its barrel's tip, Muzzle cannon widths from the turret's pivot along its heading (the
+    // kick is drawn, not aimed: the tip at rest).
     static Vector3 MuzzleOf(Cannon c)
     {
         if (c == null || c.root == null) return Vector3.zero;
-        return c.def.Tracks && c.turret != null ? c.turret.TransformPoint(new Vector3(0f, GroundCannonTuning.MuzzleOffset, 0f)) : c.root.position;
+        return c.root.position + Quaternion.Euler(0f, 0f, c.deg) * new Vector3(0f, c.def.Muzzle * c.root.lossyScale.y, 0f);
     }
+
+    // Tests / previews: live cannon `i`'s turret -- its exact heading, its heading as drawn (the barrel's way: a battery's
+    // drawing is turned half round on top of it), its muzzle tip (world).
+    public static bool TurretAt(int i, out float deg, out float drawn, out Vector3 muzzle, out Transform turret)
+    {
+        deg = drawn = 0f; muzzle = Vector3.zero; turret = null;
+        if (i < 0 || i >= cannons.Length || cannons[i] == null || !cannons[i].on) return false;
+        var c = cannons[i];
+        deg = c.deg; drawn = c.drawn; muzzle = MuzzleOf(c); turret = c.turret;
+        return true;
+    }
+    public static Vector2 LastMuzzle { get; private set; }   // where the last salvo left from
+    public static float LastHeading { get; private set; }    // ... and the barrel's heading as it left
 
     static void Release(GroundPlanner planner, Cannon c)
     {
@@ -692,7 +750,9 @@ public static class GroundCannons
                 c.aim.End();
                 Vector2 at = CannonAim.Lead(ship, shipVel, lane.x);
                 LastAim = at;
-                int fired = volley.Add(c.def, at, ship, MuzzleOf(c), lane.x, lane.y, lane.z, rng, Loop(), Intensity);
+                Snap(c, at);
+                LastMuzzle = MuzzleOf(c); LastHeading = c.deg;
+                int fired = volley.Add(c.def, at, ship, LastMuzzle, lane.x, lane.y, lane.z, rng, Loop(), Intensity);
                 c.salvo = volley.Salvos;
                 Volleys++;
                 ShellsFired += fired;
@@ -782,7 +842,7 @@ public static class GroundCannons
                     if (s.parent < 0)
                     {
                         var c = CannonOf(s.salvo);
-                        if (c != null) c.flashFor = GroundCannonTuning.FlashSeconds;
+                        if (c != null) { c.flashFor = GroundCannonTuning.FlashSeconds; c.recoil = GroundCannonTuning.RecoilSeconds; }
                         QueueBoom(s.from, ship);
                         if (!s.harmless) AltitudeSfx.Whistle(s.flight);
                     }
@@ -1023,6 +1083,20 @@ public static class GroundCannons
     }
 
     public static void ResetCounters() { placed = 0; Volleys = 0; Charges = 0; PlayerHits = 0; Spells = 0; ShellsFired = 0; BoomsQueued = 0; BoomsPlayed = 0; CannonVolley.ResetTotals(); BeginPass(); }
+
+    // Tests: the pool flown `dt` with nothing drawn -- the shells launch and land, and a landing shell burns what it lands on
+    // (hostile fire) exactly as Fly does in play.
+    public static void FlyForTests(float dt, Vector2 ship)
+    {
+        volley.Step(dt, ship);
+        FriendlyFire.HostileStep();
+        for (int i = 0; i < volley.shells.Length; i++)
+        {
+            var s = volley.shells[i];
+            if (s.on && s.age > 0f && s.age - dt <= 0f) burned[i] = false;
+            if (CannonVolley.Lethal(s) && dt > 0f) Burn(i, s);
+        }
+    }
 
     // Tests: fire `def` now at the ship (no cannon needed), through the same budget.
     public static void FireNow(CannonDef def)

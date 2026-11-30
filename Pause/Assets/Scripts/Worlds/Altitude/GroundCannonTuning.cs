@@ -6,8 +6,10 @@ using UnityEngine;
 // camera (CannonShells.Scale); only its full-size, near end can hit (CannonShells.Lethal) -- the far, small part of the
 // flight is harmless. The cannons are scenery: the ship never targets or shoots them; they are dodged.
 //
-// A CANNON is a base on its emplacement pad and a TURRET drawn apart from it. TRACKING types (a tank turret, a flak gun: the
-// long-barrelled ones, CannonDef.Tracks) turn their barrel after the ship; FIXED types (mortars, tube batteries) never turn.
+// A CANNON is a base on its emplacement pad and a TURRET drawn apart from it, turning on the base (user, playtest 2026-11-30:
+// "this cannon is not really following"). EVERY turret turns after the ship -- the long guns (a tank turret, a flak gun:
+// CannonDef.Tracks) and the tube batteries alike -- at TurretTurnRate, a heavy turn, in TurretSteps stepped headings (no
+// pixel crawl), snapping onto its exact aim for the shot so the shells leave along the barrel, from its tip (CannonDef.Muzzle).
 //
 // WHAT THE PILOT IS TOLD (the warnings are subtle: no swing-and-lock, no bullseye):
 //   every turret looks at the ship; the cannon that fires next GLINTS at its muzzle for GlintSeconds; it flashes as each of
@@ -40,12 +42,17 @@ public sealed class CannonDef
     public GroundClass alt;     // ... and where it may stand when a stretch of the loop has none of that (None: nowhere else)
     public GroundClass altNear; // ... but only right beside this ground (Verdant: a bunker in the jungle EDGE, by a clearing or the city)
     public Color glow;          // the reticle's and the flash's tint
-    // A TRACKING type: its turret swings onto the ship, locks and fires at the locked point. The long guns track; the mortars
-    // and tube batteries (rows, curtains, rings: patterns laid across the lane) are fixed.
+    // A LONG GUN (a strafing column, a flak burst): one long barrel on a ball mount. The rest are TUBE BATTERIES (rows,
+    // curtains, rings: patterns laid across the lane), a short block of tubes. Every turret turns after the ship either way.
     public bool Tracks => pattern == CannonPattern.Heavy || pattern == CannonPattern.Tracker || pattern == CannonPattern.Flak;
+    // Its muzzle tip, from the turret's pivot along the barrel, in cannon widths (measured on the art: AltitudeLowPassTest).
+    public float Muzzle => Tracks ? GroundCannonTuning.MuzzleOffset : GroundCannonTuning.BatteryMuzzleOffset;
+    // Which way its drawing faces: a long gun's barrel runs UP its cell (+1); a battery's tubes open at the BOTTOM of theirs
+    // (-1: the flared mouths, where the fire frame glows -- the block is drawn mouths toward a ship below it).
+    public float ArtUp => Tracks ? 1f : -1f;
     public string Art => "Altitude/" + world.ToLowerInvariant() + "_cannon_" + index;
     public string BaseArt => Art + "_base";       // 128 x 128: the mount, no barrel
-    public string TurretArt => Art + "_turret";   // 4 x 192: idle, aiming, locked, fire (recoil); drawn pointing up, pivot at the cell's centre; the long barrel overhangs the base
+    public string TurretArt => Art + "_turret";   // 4 x 192: idle, aiming, locked, fire (recoil); pivot at the cell's centre; a long barrel drawn pointing up (it overhangs the base), a battery's tube mouths down (ArtUp)
     public string PadArt => "Altitude/" + world.ToLowerInvariant() + "_pad";   // 192 x 192: the emplacement footprint, soft-edged, of the ground's own material
     public string AfloatPadArt => PadArt + "_afloat";   // ... and, where the world has one (Tide), the moored floating platform a cannon on water stands on
     public string ShellArt => "Altitude/" + world.ToLowerInvariant() + "_shell_" + index;
@@ -68,8 +75,18 @@ public static class GroundCannonTuning
     public const float GlintSeconds = .25f;         // the muzzle glint before a cannon's salvo: the whole warning at the cannon
     public const float IdleTrackSpeed = 4f;         // a turret's aim point follows the ship (u/s): the long guns look at you
     public const float LeadSeconds = .18f, LeadMaxSpeed = 4f;   // a salvo is aimed where the ship will be this much later (a slight lead)
-    public const float TurretTurnRate = 320f;       // deg/s: the turret's own turn toward its aim point
-    public const float MuzzleOffset = .66f;         // a tracker's muzzle tip, from the turret's pivot, in cannon widths along the barrel (84 px of a 128 px base)
+    // THE TURRET (user: "this cannon is not really following"). It turns toward its aim point at TurretTurnRate -- heavy: a
+    // quarter turn takes .64 s -- drawn in TurretSteps headings (22.5 degrees apart: a turning point-filtered sprite would crawl
+    // pixel by pixel every frame; a stepped one reads as a geared mount ratcheting round). Through its glint it is drawn at
+    // its exact heading, still turning; as it fires it SNAPS onto the exact led point and stays LOCKED there until its whole
+    // salvo has left and the last kick has settled: every shell leaves its muzzle tip along the barrel, the turret kicked
+    // back RecoilKick each time.
+    public const float TurretTurnRate = 140f;       // deg/s
+    public const int TurretSteps = 16;              // headings it is drawn in while it turns
+    public const float RecoilKick = .07f;           // the kick back along the barrel as a shell leaves, in cannon widths (~9 px of the 128 px base) ...
+    public const float RecoilSeconds = .14f;        // ... back in place this long after
+    public const float MuzzleOffset = .66f;         // a long gun's muzzle tip, from the turret's pivot, in cannon widths along the barrel (84 px of a 128 px base)
+    public const float BatteryMuzzleOffset = .25f;  // a tube battery's (the tubes' mouths: 32 px below the pivot on the art)
     public const float FlashSeconds = .09f;
     public const float BreatherSeconds = .5f;       // after an elite's attack (or its last shot) before a cannon may fire
 
