@@ -45,9 +45,11 @@ using UnityEngine;
 // Art: Backdrop3/props (128 px cells -- the starship's 256 --, <name>_00..07 or <name>_<v>_00..07 for a variant, 2048 x 3840;
 // frost_redraw/props/build_props_atlas.py from the approved strips).
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
-// DESIGNED SITES (r1, 2026-11-28, FrostSites.cs): a layout with Backdrop3/v<n>/sites/layout.json (all four) draws its static props as
+// DESIGNED SITES (r1, 2026-11-28, FrostSites.cs): a layout with Backdrop3/v<n>/sites/layout.json (v2, v3) draws its static props as
 // decals painted into the ground with their animated overlays; on it only the whales, orcas and narwhals are dealt here, never in a
 // site's box or disc. The scatter below is the path of a layout without sites (tests run it with FrostSites.Off).
+// WILD grounds (FrostTuning.IsWild, 2026-11-30: v1 The Long Lead, v4 The Varr Ice Stream) have no sites and get no static prop either:
+// only the creatures (CreaturesOnly) -- none on the glacier, which has no water.
 public static class FrostPropsTuning
 {
     public const string Atlas = "props";
@@ -488,10 +490,15 @@ public partial class FrostDirector
         return -1;
     }
 
+    // Only the live creatures (whale, orca, narwhal) are dealt: on a designed-sites layout (its static props are painted decals) and on a
+    // WILD ground (FrostTuning.IsWild: v1 The Long Lead, v4 The Varr Ice Stream -- nothing human is dealt there; the glacier has no
+    // water, so nothing at all: PickProp then finds no kind and the deal just looks again a little further on).
+    public bool CreaturesOnly => HasSites || FrostTuning.IsWild(set.Variant);
+
     bool CanPick(int i, int not, int host)
     {
         return i != lastProp && i != not && propFrames[i] != null && FrostPropsTuning.Fits(i, set.Variant) && (!FrostPropsTuning.NeedsHost(i) || host >= 0) &&
-               (!HasSites || FrostSites.IsCreature(i));     // a sites layout: the static props are in the decals, only the creatures swim
+               (!CreaturesOnly || FrostSites.IsCreature(i));     // a sites layout (the static props are in the decals) or a wild one: only the creatures swim
     }
 
     int PickProp(int not)
@@ -641,7 +648,7 @@ public partial class FrostDirector
         for (int k = 0; k < 3; k++)
         {
             int kd = kind >= 0 ? kind : PickProp(tried);
-            if (kd < 0 || !FrostPropsTuning.Fits(kd, set.Variant) || propFrames[kd] == null || (HasSites && !FrostSites.IsCreature(kd))) return false;
+            if (kd < 0 || !FrostPropsTuning.Fits(kd, set.Variant) || propFrames[kd] == null || (CreaturesOnly && !FrostSites.IsCreature(kd))) return false;
             tried = kd;
             int host = FrostPropsTuning.NeedsHost(kd) ? HostSlot() : -1;
             if (FrostPropsTuning.NeedsHost(kd) && host < 0) { if (kind >= 0) return false; continue; }

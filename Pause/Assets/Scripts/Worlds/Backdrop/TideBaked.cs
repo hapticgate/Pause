@@ -16,6 +16,9 @@ using UnityEngine;
 //     the pieces, the sites, the weather and gameplay -- where the prop's painted body lies);
 //   * each at its KIND's frame time (TidePropsTuning: props.json frameMs, as the props were), from its own random phase, advanced by
 //     the scaled dt (a paused game is a still frame).
+// The WILD sets (TideTuning.IsWild: v1 The Hollin Bank, v4 its night, 2026-11-30) carry the same data: their one painted human trace
+// (the buoy) and the natural life of the ground (breakers, the current seam, gannets, seals on the sandbank, the buoy's flash, the night
+// plankton glow) are overlays like any other; a kind the props table does not know keeps the json's own frame time (FrameMs).
 // Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels. The planner refuses any footprint touching one (GroundPlanner.KeepOut)
 // and TouchesProp sees them, so no piece, cluster, pipe run, launch site, ocean crest, smoke pall or live whale / manta is ever placed on
 // (or drifts over) a painted prop.

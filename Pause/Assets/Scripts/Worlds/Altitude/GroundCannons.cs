@@ -471,6 +471,7 @@ public static partial class GroundCannons
         float rx = GroundPlanner.HalfX(footprint, size), ry = GroundPlanner.HalfY(footprint, size);
         float xr = Mathf.Max(.2f, Mathf.Min(GroundHalfW(set) - size, 2.3f));
         double lo = planner.GroundY(yLo), hi = planner.GroundY(yHi);
+        if (set.Director.GunGroundOnly) return PlaceOnGuns(set, planner, free, def, a, size, rx, ry, xr, lo, hi, fadeIn);
         // WHERE, in order (each tier tried a few times before the next):
         //   0  its story ground, clear of the painted keep-outs
         //   1  its story ground INSIDE a painted keep-out area -- the painted place itself: a rooftop of the drowned city, a park
@@ -501,62 +502,109 @@ public static partial class GroundCannons
             if ((inside ? set.Director.GroundPropsTaken(x, gy, rx, ry) : set.Director.GroundTaken(x, gy, rx, ry)) || Crowded(x, gy)) continue;
             int foot = planner.Claim(x, gy, rx, ry);
             if (foot < 0) return false;
-            var c = cannons[free] ?? (cannons[free] = new Cannon());
-            if (c.root == null)
-            {
-                c.root = new GameObject("Cannon" + free).transform;
-                c.root.SetParent(holder, false);
-                c.pad = Renderer(c.root, "Pad", GroundCannonTuning.Order);
-                c.shadow = Renderer(c.root, "Shadow", GroundCannonTuning.Order + 1);
-                c.sr = c.root.gameObject.AddComponent<SpriteRenderer>();
-                c.sr.sortingOrder = GroundCannonTuning.Order + 3;
-                c.turretSr = Renderer(c.root, "Turret", GroundCannonTuning.Order + 5);
-                c.turret = c.turretSr.transform;
-                // the outline: four copies of the sprite a hair off it, up, down, left and right, behind it
-                for (int o = 0; o < 4; o++)
-                {
-                    Vector3 off = OutlineOffsets[o] * GroundCannonTuning.OutlineWidth;
-                    c.outline[o] = Filled(Renderer(c.root, OutlineNames[o], GroundCannonTuning.Order + 2));
-                    c.outline[o].transform.localPosition = off;
-                    c.turretOutline[o] = Filled(Renderer(c.turret, OutlineNames[o], GroundCannonTuning.Order + 4));
-                    c.turretOutline[o].transform.localPosition = off;
-                }
-                c.flash = Renderer(c.turret, "Flash", GroundCannonTuning.Order + 6);
-                c.beacon = Renderer(c.turret, "Beacon", GroundCannonTuning.Order + 7);
-                c.shadow.transform.localPosition = new Vector3(GroundCannonTuning.ShadowOffset * .6f, -GroundCannonTuning.ShadowOffset, 0f);
-                c.shadow.transform.localScale = Vector3.one * 1.08f;
-            }
-            c.art = a;
-            c.on = true; c.def = def; c.x = x; c.gy = gy; c.rx = rx; c.ry = ry; c.foot = foot;
-            c.charge = -1f; c.flashFor = 0f; c.shots = 0; c.fade = fadeIn ? 0f : 1f; c.salvo = 0; c.blink = free * .37f;
-            c.root.gameObject.SetActive(true);
-            c.root.localScale = new Vector3(size, size, 1f);
-            c.sr.sprite = a.cannon != null ? a.cannon[0] : null;
             // (on its fallback ground with a floating pad to stand on -- Tide on water: the moored platform, not the quay slab)
-            c.afloat = !story && (def.alt & GroundClass.Water) != 0 && a.afloat != null;
-            c.pad.sprite = c.afloat ? a.afloat[0] : a.pad != null ? a.pad[0] : null;
-            c.shadow.sprite = ReticleDisc;
-            c.turretSr.sprite = a.turret != null ? a.turret[0] : null;
-            for (int o = 0; o < 4; o++)
-            {
-                c.outline[o].sprite = c.sr.sprite; c.turretOutline[o].sprite = c.turretSr.sprite;
-                c.outline[o].enabled = c.sr.sprite != null; c.turretOutline[o].enabled = c.turretSr.sprite != null;
-            }
-            c.beacon.sprite = a.flash != null ? a.flash[0] : null;
-            c.pad.enabled = c.pad.sprite != null; c.shadow.enabled = c.shadow.sprite != null; c.turretSr.enabled = c.turretSr.sprite != null;
-            c.beacon.enabled = c.beacon.sprite != null;
-            c.root.localPosition = new Vector3(x, planner.Y(gy), 0f);
-            // it starts looking straight down the lane at the ship's row
-            Vector2 ship = Ship(); float laneHalf = Lane().x;
-            c.aim = new CannonAim { dot = new Vector2(Mathf.Clamp(c.root.position.x, -laneHalf, laneHalf), ship.y) };
-            c.recoil = 0f; c.wrecked = false; c.smokeIn = 0f;
-            c.deg = Stepped(Heading(c.aim.dot - (Vector2)c.root.position, 0f));
-            Turn(c, 0f);
-            Paint(set, c, 0);
-            placed++; typeTurn++;
+            Spawn(set, planner, free, def, a, size, x, gy, rx, ry, foot, !story && (def.alt & GroundClass.Water) != 0 && a.afloat != null, fadeIn);
             return true;
         }
         return false;
+    }
+
+    // THE STORY'S GUN GROUND (BackdropDirector.GunGroundOnly: a story loop that names where its guns stand -- GunGround, every disc with its
+    // story reason): one cannon of the next type in the rows [lo, hi], on those discs and nowhere else -- its whole footprint inside one
+    // disc and wholly on its story ground (need 1), else wholly on its land fallback (never afloat: the story put the guns on firm ground
+    // or a deck) -- clear of the world's live props (GunTaken), every claimed footprint and lane, and MinSpacing from the other cannons.
+    // The painted keep-outs are set aside for the search: a disc may lie on the painted place itself (a rooftop, a quay, a levee).
+    // Searched, not stumbled on: 48 random tries, then the exhaustive Scan. False: no room on the gun ground there.
+    static bool PlaceOnGuns(BackdropSet set, GroundPlanner planner, int free, CannonDef def, Art a, float size, float rx, float ry, float xr, double lo, double hi, bool fadeIn)
+    {
+        float x; double gy; bool story;
+        if (!GunSpot(set.Director, planner, def, size, xr, lo, hi, null, out x, out gy, out story)) return false;
+        int foot = planner.Claim(x, gy, rx, ry);
+        if (foot < 0) return false;
+        Spawn(set, planner, free, def, a, size, x, gy, rx, ry, foot, false, fadeIn);
+        return true;
+    }
+
+    // The gun-ground search (PlaceOnGuns, and AltitudeLowPassTest's replay with `crowded` for its own seeds: null = the live cannons).
+    public static bool GunSpot(BackdropDirector dir, GroundPlanner planner, CannonDef def, float size, float xr, double lo, double hi,
+                               System.Func<float, double, bool> crowded, out float x, out double gy, out bool story)
+    {
+        x = 0f; gy = 0.0; story = false;
+        if (dir == null || planner == null || !dir.HasGunGround) return false;
+        var crowd = crowded ?? new System.Func<float, double, bool>(Crowded);
+        var keepOut = planner.KeepOut;
+        for (int tier = 0; tier < 2; tier++)
+        {
+            GroundClass on = tier == 0 ? def.on : def.alt & GroundClass.Land;
+            if (on == GroundClass.None) continue;
+            var rule = new PieceRule(on, 1f, GroundCannonTuning.Core);
+            float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
+            planner.KeepOut = (cx, cy, crx, cry) => dir.GunTaken(cx, cy, crx, cry) || crowd(cx, cy);
+            bool found = planner.Find(rule, size, -xr, xr, lo, hi, rng, out x, out gy, 48) ||
+                         planner.Scan(rule, size, -xr, xr, lo, hi, GunScanStep, rng, out x, out gy);
+            planner.KeepOut = keepOut;
+            if (!found || dir.GunTaken(x, gy, rx, ry) || crowd(x, gy)) continue;
+            story = tier == 0;
+            return true;
+        }
+        return false;
+    }
+
+    // A placed cannon: its emplacement drawn on its footprint (claimed: `foot`), turned toward the ship's row.
+    static void Spawn(BackdropSet set, GroundPlanner planner, int free, CannonDef def, Art a, float size, float x, double gy, float rx, float ry, int foot, bool afloat, bool fadeIn)
+    {
+        var c = cannons[free] ?? (cannons[free] = new Cannon());
+        if (c.root == null)
+        {
+            c.root = new GameObject("Cannon" + free).transform;
+            c.root.SetParent(holder, false);
+            c.pad = Renderer(c.root, "Pad", GroundCannonTuning.Order);
+            c.shadow = Renderer(c.root, "Shadow", GroundCannonTuning.Order + 1);
+            c.sr = c.root.gameObject.AddComponent<SpriteRenderer>();
+            c.sr.sortingOrder = GroundCannonTuning.Order + 3;
+            c.turretSr = Renderer(c.root, "Turret", GroundCannonTuning.Order + 5);
+            c.turret = c.turretSr.transform;
+            // the outline: four copies of the sprite a hair off it, up, down, left and right, behind it
+            for (int o = 0; o < 4; o++)
+            {
+                Vector3 off = OutlineOffsets[o] * GroundCannonTuning.OutlineWidth;
+                c.outline[o] = Filled(Renderer(c.root, OutlineNames[o], GroundCannonTuning.Order + 2));
+                c.outline[o].transform.localPosition = off;
+                c.turretOutline[o] = Filled(Renderer(c.turret, OutlineNames[o], GroundCannonTuning.Order + 4));
+                c.turretOutline[o].transform.localPosition = off;
+            }
+            c.flash = Renderer(c.turret, "Flash", GroundCannonTuning.Order + 6);
+            c.beacon = Renderer(c.turret, "Beacon", GroundCannonTuning.Order + 7);
+            c.shadow.transform.localPosition = new Vector3(GroundCannonTuning.ShadowOffset * .6f, -GroundCannonTuning.ShadowOffset, 0f);
+            c.shadow.transform.localScale = Vector3.one * 1.08f;
+        }
+        c.art = a;
+        c.on = true; c.def = def; c.x = x; c.gy = gy; c.rx = rx; c.ry = ry; c.foot = foot;
+        c.charge = -1f; c.flashFor = 0f; c.shots = 0; c.fade = fadeIn ? 0f : 1f; c.salvo = 0; c.blink = free * .37f;
+        c.root.gameObject.SetActive(true);
+        c.root.localScale = new Vector3(size, size, 1f);
+        c.sr.sprite = a.cannon != null ? a.cannon[0] : null;
+        c.afloat = afloat;
+        c.pad.sprite = c.afloat ? a.afloat[0] : a.pad != null ? a.pad[0] : null;
+        c.shadow.sprite = ReticleDisc;
+        c.turretSr.sprite = a.turret != null ? a.turret[0] : null;
+        for (int o = 0; o < 4; o++)
+        {
+            c.outline[o].sprite = c.sr.sprite; c.turretOutline[o].sprite = c.turretSr.sprite;
+            c.outline[o].enabled = c.sr.sprite != null; c.turretOutline[o].enabled = c.turretSr.sprite != null;
+        }
+        c.beacon.sprite = a.flash != null ? a.flash[0] : null;
+        c.pad.enabled = c.pad.sprite != null; c.shadow.enabled = c.shadow.sprite != null; c.turretSr.enabled = c.turretSr.sprite != null;
+        c.beacon.enabled = c.beacon.sprite != null;
+        c.root.localPosition = new Vector3(x, planner.Y(gy), 0f);
+        // it starts looking straight down the lane at the ship's row
+        Vector2 ship = Ship(); float laneHalf = Lane().x;
+        c.aim = new CannonAim { dot = new Vector2(Mathf.Clamp(c.root.position.x, -laneHalf, laneHalf), ship.y) };
+        c.recoil = 0f; c.wrecked = false; c.smokeIn = 0f;
+        c.deg = Stepped(Heading(c.aim.dot - (Vector2)c.root.position, 0f));
+        Turn(c, 0f);
+        Paint(set, c, 0);
+        placed++; typeTurn++;
     }
 
     static void Ride(BackdropSet set, GroundPlanner planner, float dt)

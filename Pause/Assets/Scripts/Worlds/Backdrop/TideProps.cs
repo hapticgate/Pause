@@ -25,6 +25,8 @@ using UnityEngine;
 //   BAKED      a layout whose ground set carries Backdrop3/v<n>/overlays.json (TideBaked.cs, placement r3: today all four) has its
 //              static props painted into the ground tile: none is dealt here, only the whales and mantas (at their own rate, in open
 //              water, never in a baked prop's keep-out disc); the props' animated pixels are TideBaked's overlays.
+//   WILD       a wild set (TideTuning.IsWild: v1 The Hollin Bank, v4 its night) deals only the whales and mantas too, baked or not:
+//              nothing human is dealt on it (MarineOnly).
 //   LIGHT      the lamps are baked into the frames; the props are drawn at PropTint (under the shots' full-strength cores), and darker
 //              and cooler on the night side (NightTint), so they are never brighter than the ground.
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
@@ -188,8 +190,11 @@ public partial class TideDirector
     // v1's repainted ground (2026-11-28) writes its shoals as B in mask.txt: there they are no painted deck (and so do the r1 grounds
     // every baked layout stands on, TideBaked)
     public bool ShoalBuilt => set.Variant == 1 || baked;
-    // copies per three screens the spawner deals: every kind, or on a baked layout only the marine life (none of the landmarks)
-    float PerThree(bool big) { return baked ? (big ? 0f : TidePropsTuning.MarinePerThree()) : TidePropsTuning.TotalPerThree(big); }
+    // a layout that deals only the marine life: a baked one (its static props are painted in) or a WILD one (TideTuning.IsWild: nothing
+    // human is dealt on it)
+    public bool MarineOnly => baked || TideTuning.IsWild(set.Variant);
+    // copies per three screens the spawner deals: every kind, or on a marine-only layout only the marine life (none of the landmarks)
+    float PerThree(bool big) { return MarineOnly ? (big ? 0f : TidePropsTuning.MarinePerThree()) : TidePropsTuning.TotalPerThree(big); }
 
     float PRand(float a, float b) { return a + (float)propRng.NextDouble() * (b - a); }
 
@@ -224,7 +229,7 @@ public partial class TideDirector
         Grade(bigs, TidePropsTuning.Layer);
         Grade(props, TidePropsTuning.Layer);
         propGap = PRand(.3f, 1f) * 6f * HalfH / PerThree(false);
-        bigGap = baked ? float.MaxValue : PRand(.2f, .8f) * 6f * HalfH / PerThree(true);
+        bigGap = MarineOnly ? float.MaxValue : PRand(.2f, .8f) * 6f * HalfH / PerThree(true);
     }
 
     // the whales' dive sheet (Backdrop3/whales_dive): each variant's dive, wake and rise frames; a variant missing any is left on the
@@ -262,9 +267,9 @@ public partial class TideDirector
     {
         if (props == null || !planner.Ready) return;
         double t = planner.Travel;
-        int m = baked ? 0 : Mathf.RoundToInt(PerThree(true) / 3f * 1.3f + (float)propRng.NextDouble());
+        int m = MarineOnly ? 0 : Mathf.RoundToInt(PerThree(true) / 3f * 1.3f + (float)propRng.NextDouble());
         for (int i = 0; i < m; i++) SpawnProp(-1, t - HalfH * .7, t + HalfH * 1.2, -1, TidePropsTuning.Tries, false, true);   // the big ones first
-        int n = Mathf.RoundToInt(PerThree(false) / 3f * 1.3f + (baked ? (float)propRng.NextDouble() : 0f));
+        int n = Mathf.RoundToInt(PerThree(false) / 3f * 1.3f + (MarineOnly ? (float)propRng.NextDouble() : 0f));
         for (int i = 0; i < n; i++) SpawnProp(-1, t - HalfH * .9, t + HalfH * 1.3);
     }
 
@@ -282,12 +287,12 @@ public partial class TideDirector
         float total = 0f;
         var ks = TidePropsTuning.Kinds;
         for (int i = 0; i < ks.Length; i++)
-            if (ks[i].big == big && i != not && (big || i != lastPropKind) && HasPropArt(i) && (!baked || TidePropsTuning.Marine(i))) total += ks[i].perThree;
+            if (ks[i].big == big && i != not && (big || i != lastPropKind) && HasPropArt(i) && (!MarineOnly || TidePropsTuning.Marine(i))) total += ks[i].perThree;
         if (total <= 0f) return -1;
         float r = PRand(0f, total);
         for (int i = 0; i < ks.Length; i++)
         {
-            if (ks[i].big != big || i == not || (!big && i == lastPropKind) || !HasPropArt(i) || (baked && !TidePropsTuning.Marine(i))) continue;
+            if (ks[i].big != big || i == not || (!big && i == lastPropKind) || !HasPropArt(i) || (MarineOnly && !TidePropsTuning.Marine(i))) continue;
             r -= ks[i].perThree;
             if (r <= 0f) return i;
         }
@@ -453,7 +458,7 @@ public partial class TideDirector
         {
             double lo = planner.Travel + HalfH, hi = lo + TideTuning.SpawnBand;
             // the landmarks first: their ground is taken before the smaller props look for theirs
-            if (!baked && bigTravel >= bigGap)
+            if (!MarineOnly && bigTravel >= bigGap)
             {
                 if (SpawnProp(-1, lo, hi, -1, TidePropsTuning.Tries, true, true))
                 { bigTravel = 0f; bigGap = PRand(.6f, 1.4f) * 6f * HalfH / PerThree(true); }
@@ -588,6 +593,6 @@ public partial class TideDirector
     public void HoldProps(float ground)
     {
         propTravel = 0f; propGap = ground;
-        bigTravel = 0f; bigGap = baked ? float.MaxValue : ground;
+        bigTravel = 0f; bigGap = MarineOnly ? float.MaxValue : ground;
     }
 }

@@ -25,6 +25,9 @@ using UnityEngine;
 // TideBakedTest holds them -- today all four) deals only the marine life, so LIVE asks there for whales and mantas alone (every rule
 // above still holds for them) and nothing else; FORCED plants its test props on open ground clear of the baked props' keep-out discs
 // (planting into a disc is TideBakedTest's forced-overlap check).
+// 2026-11-30: a WILD set (TideTuning.IsWild: v1 The Hollin Bank, v4 its night) deals only the marine life too (TideDirector.MarineOnly),
+// baked or not, and nothing human at all: LIVE also holds its ground / pipe / fire pools and its smoke palls empty, and FORCED holds that
+// the clusters forced onto its props deal nothing (the dealing machinery is held on v2 and v3).
 public static class TidePropsTest
 {
     static int fails;
@@ -245,7 +248,7 @@ public static class TidePropsTest
         if (d == null) return;
         float hw = d.ViewHalfWidth;
         bool openSea = TideTuning.OpenSea[v];
-        int seen = 0, offContext = 0, onPainted = 0, marineDry = 0, keepOverlap = 0, pieceIn = 0, columnIn = 0, crestIn = 0, pallIn = 0, notPinned = 0, repeat = 0;
+        int seen = 0, offContext = 0, onPainted = 0, marineDry = 0, keepOverlap = 0, pieceIn = 0, columnIn = 0, crestIn = 0, pallIn = 0, notPinned = 0, repeat = 0, human = 0;
         var kinds = new HashSet<int>();
         var known = new HashSet<BackdropPiece>();
         var lastVariant = new Dictionary<int, int>();
@@ -256,6 +259,7 @@ public static class TidePropsTest
         System.Action audit = () =>
         {
             known.RemoveWhere(q => !q.active);      // (a pool slot is reused: a new copy in it is new)
+            human += d.Ground.ActiveCount + d.Pipes.ActiveCount + d.Fires.ActiveCount + d.Palls.ActiveCount;
             all.Clear();
             foreach (var p in d.Bigs.items) if (p.active) all.Add(p);
             foreach (var p in d.Props.items) if (p.active) all.Add(p);
@@ -305,12 +309,14 @@ public static class TidePropsTest
         audit();
         opening = false;
         Run(wb, 240f, audit);
-        if (d.Baked)
+        if (d.Baked || TideTuning.IsWild(v))
         {
             bool marineOnly = true;
             foreach (int k in kinds) marineOnly &= TidePropsTuning.Marine(k);
-            Check("v" + v + " (baked): " + seen + " props over 240 s, only the marine life (" + kinds.Count + " kinds: " + string.Join(",", kinds) + "): the static props are in the ground",
-                  seen >= 1 && marineOnly && d.Bigs.ActiveCount == 0);
+            string why = d.Baked && TideTuning.IsWild(v) ? "baked, wild" : d.Baked ? "baked" : "wild";
+            Check("v" + v + " (" + why + "): " + seen + " props over 240 s, only the marine life (" + kinds.Count + " kinds: " + string.Join(",", kinds) +
+                  "): the static props are in the ground, and a wild set deals nothing human",
+                  seen >= 1 && marineOnly && d.Bigs.ActiveCount == 0 && d.MarineOnly);
         }
         else Check("v" + v + ": " + seen + " props over 240 s (" + kinds.Count + " kinds)", seen >= 10 && kinds.Count >= 7);   // (the ground creeps at .49: ~10 copies in four minutes, as Desert's)
         Check("v" + v + ": every prop on its own ground (water / shoal; deep-water kinds on water), marine life only in water, none on a painted deck / block / feature (" +
@@ -318,6 +324,9 @@ public static class TidePropsTest
         Check("v" + v + ": no two keep-outs overlap (" + keepOverlap + ")", keepOverlap == 0);
         Check("v" + v + ": pinned to the ground (rate, y + travel = gy), never mirrored or turned (" + notPinned + ")", notPinned == 0);
         Check("v" + v + ": no copy wears the previous copy's variant of its kind (" + repeat + ")", repeat == 0);
+        if (TideTuning.IsWild(v))
+            Check("v" + v + " (wild): over 240 s no ground piece, pipe, fire or smoke pall is dealt (" + human + " samples) -- only the launch sites and the marine life",
+                  human == 0 && d.Wild && d.Clusters == 0 && d.PipeRuns == 0);
         Object.DestroyImmediate(wb.gameObject);
         TideDirector.SeedOverride = 0;
     }
@@ -327,7 +336,7 @@ public static class TidePropsTest
     static void Forced()
     {
         int planted = 0, full = 0, clusters = 0, clusterBad = 0, sitesAsked = 0, sitesBad = 0, crestsAsked = 0, crestsTaken = 0, crestsOut = 0, columnBad = 0, pallBad = 0, pallsSeen = 0;
-        int refused = 0, refusedAsked = 0, crestsIn = 0;
+        int refused = 0, refusedAsked = 0, crestsIn = 0, wildAsked = 0, wildDealt = 0;
         foreach (int v in new[] { 1, 2, 3, 4 })
         {
             TideDirector.SeedOverride = 7300 + v;
@@ -358,7 +367,8 @@ public static class TidePropsTest
                 for (int kind = 0; kind <= 4; kind++)
                 {
                     clusters++;
-                    d.SpawnCluster(lo, hi, kind);
+                    int dealt = d.SpawnCluster(lo, hi, kind);
+                    if (TideTuning.IsWild(v)) { wildAsked++; wildDealt += dealt; }
                 }
                 foreach (var pool in PiecePools(d))
                     foreach (var q in pool.items)
@@ -422,6 +432,8 @@ public static class TidePropsTest
         Check("OVERLAP (forced): " + planted + " props planted (" + full + " layout fully dressed), " + clusters + " clusters / pipe runs and " + sitesAsked + " launch sites forced onto them: " +
               clusterBad + " pieces in a keep-out, " + sitesBad + " sites, " + columnBad + " smoke columns through one, " + pallBad + " pall drifts through one (" + pallsSeen + " palls seen)",
               planted == 4 - full && planted >= 3 && clusterBad == 0 && sitesBad == 0 && columnBad == 0 && pallBad == 0);
+        Check("WILD (forced): " + wildAsked + " clusters of every kind forced onto the wild sets' props dealt " + wildDealt + " pieces (nothing human is dealt there)",
+              wildDealt == 0);
         Check("OVERLAP (forced): " + crestsAsked + " crests asked for round the props (" + crestsTaken + " taken, " + crestsIn + " of them on a prop), none in a keep-out (" + crestsOut + "); " +
               refused + " of " + refusedAsked + " props planted on a live crest were refused", crestsOut == 0 && crestsIn == 0 && crestsTaken >= 1 && refused == refusedAsked);
     }

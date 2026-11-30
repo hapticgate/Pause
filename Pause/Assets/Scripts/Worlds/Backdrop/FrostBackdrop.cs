@@ -100,9 +100,18 @@ public static class FrostTuning
     // (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.variantTileZoom): a texel is the same size on screen as the
     // 448 px tiles' at GroundZoom, and everything standing on the ground stays keyed to GroundZoom (the altitude is unchanged).
     public const float TileZoom = 2f * GroundZoom;
-    public static readonly float[] VariantTileZoom = { 0f, 0f, TileZoom, 0f, 0f };                 // index = variant (0 none); 0: GroundZoom
-    public static readonly int[] TileTexels = { 448, 896, 448, 896, 896, 4096, 448, 896, 448, 896 };   // per variant: width, height of its mid tile
+    // 2026-11-30: v1 "The Long Lead" and v4 "The Varr Ice Stream" are story loops of the same kind (896 x 4096 at TileZoom).
+    public static readonly float[] VariantTileZoom = { 0f, TileZoom, TileZoom, 0f, TileZoom };     // index = variant (0 none); 0: GroundZoom
+    public static readonly int[] TileTexels = { 448, 896, 896, 4096, 896, 4096, 448, 896, 896, 4096 };   // per variant: width, height of its mid tile
     public static bool IsLoop(int variant) { return variant >= 0 && variant < VariantTileZoom.Length && VariantTileZoom[variant] > 0f; }
+    // THE WILD LOOPS (user, 2026-11-30: "some of it can just be open seas or just icesheets"): v1 "The Long Lead" (open pack ice, a
+    // long open-water lead, a polynya, a berg) and v4 "The Varr Ice Stream" (a glacier ice stream at night) are WILDERNESS. Their
+    // ground holds one painted human trace (v1 a drifting survey beacon on the Old Floe, v4 a buried radio mast) and nothing human is
+    // dealt on it: no landmark (FamilyWeights rows all zero), no static prop and no designed site (FrostProps / FrostSites: only the
+    // live creatures swim, and the glacier has no water, so none there). The elites' launch sites still come on the mask's O plots
+    // (gameplay); the life is the painted ground's own alive overlays (FrostAlive: seals, bears, walrus, birds, spindrift).
+    public static readonly bool[] Wild = { false, true, false, false, true };   // index = variant (0 none)
+    public static bool IsWild(int variant) { return variant >= 0 && variant < Wild.Length && Wild[variant]; }
     public static float TileTexelsW(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1)]; }
     public static float TileTexelsH(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1) + 1]; }
     // The ground (far / mid tiles, the floe strip) drawn this much darker than graded: a tint, a step of its own on top of the
@@ -130,6 +139,7 @@ public static class FrostTuning
     public const int GroundPool = 24;                                  // landmarks alive at once (in view and just under it: ~6x the old ground)
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale;
     public static float SiteFirst = 3.2f * GroundZoom;                // ground distance before the first site
+    public const float WildSiteFirstShare = .25f;                      // ... of it on a wild ground (FrostTuning.IsWild): no landmark is dealt there
     public static float SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f;                         // seconds a site stays open after its elite left
     public static float SiteMinSize = 1.2f * PieceScale;
@@ -159,14 +169,15 @@ public static class FrostTuning
     public static readonly int[][] FamilyWeights =
     {
         new[] { 3, 3, 1, 1, 1, 3, 1, 1, 0 },   // (none) = frozen ocean
-        new[] { 3, 3, 1, 1, 1, 3, 1, 1, 0 },   // v1 frozen ocean: rigs, platforms, icebreakers
+        // v1 The Long Lead and v4 The Varr Ice Stream are WILD (FrostTuning.Wild): nothing human is dealt on them, no landmark at all
+        new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 },   // v1 The Long Lead (wild: open pack ice)
         // v2 Port Halvard (the story loop): the port, its ships, cliffs and quays are PAINTED in the ground, so no rig, causeway,
         // icebreaker or cliff is dealt (each would be a second harbour dropped on the first). What is dealt stands only on the
         // story's own plots -- the flat snowfields and the fast ice the mask marks O: a relay mast, a convoy on the ice road, a
         // lone platform or depot.
         new[] { 0, 1, 1, 2, 0, 0, 0, 0, 2 },   // v2 Port Halvard, the ice-bound coast
         new[] { 0, 1, 3, 3, 2, 0, 1, 3, 3 },   // v3 inland tundra industry
-        new[] { 0, 0, 1, 3, 1, 0, 3, 2, 2 },   // v4 glacier / crevasse night
+        new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 },   // v4 The Varr Ice Stream (wild: glacier night)
     };
 
     // ---- WHERE A PIECE MAY STAND (GroundPlanner; mask.txt per variant from
@@ -364,6 +375,7 @@ public partial class FrostDirector : PlanetDirector
     Sprite[][] siteLaunch;                             // per site kind: its 6 launch cells (null: an old two-drawing site, or the atlas is missing)
     AmbientEmitters ambient;
     FrostGroundLights groundLights;                    // the tile's own painted lamps, glowing / blinking (FrostGroundLights.cs)
+    FrostAlive alive;                                  // the story loop's live overlays: smoke, steam, beacons, the beam (FrostAlive.cs)
     Sprite[] auroraFrames;
     Sprite[] siteClosed, siteOpen, banks, wispArt, mistArt, gustArt, snowArt;
     Sprite lampsOff, lampsOn;
@@ -434,11 +446,17 @@ public partial class FrostDirector : PlanetDirector
     public int SitesSpawned { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public FrostGroundLights GroundLights => groundLights;
+    public FrostAlive Alive => alive;
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     public GroundPlanner Planner => planner;
     public override GroundPlanner GroundPlan { get { return planner; } }
-    public override bool GroundTaken(float x, double gy, float rx, float ry) { return !PropClear(x, gy, rx, ry) || PropOverlap(x, gy, rx, ry); }
+    // (an alive overlay's keep-out disc counts as taken too: GroundPropsTaken -- the ground cannons' "inside a painted area" tiers, which set the
+    // planner's KeepOut aside -- falls back to this, so no cannon ever stands on a seal haul-out or a bear's floe)
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return !PropClear(x, gy, rx, ry) || PropOverlap(x, gy, rx, ry) || AliveHit(x, gy, rx, ry); }
+    bool AliveHit(float x, double gy, float rx, float ry) { return alive != null && alive.InKeepout(planner, x, gy, rx, ry); }
+    // on the story's gun ground: also never on a decal site's pad (the planner's KeepOut, which the gun search sets aside) nor an alive overlay's disc
+    public override bool GunTaken(float x, double gy, float rx, float ry) { return base.GunTaken(x, gy, rx, ry) || DockPad(x, gy, rx, ry) || AliveHit(x, gy, rx, ry); }
     public BackdropPool Ceiling => ceiling;
     public BackdropPool Blizzard => blizzard;
     public BackdropPool Aurora => auroraPool;
@@ -487,6 +505,7 @@ public partial class FrostDirector : PlanetDirector
         weather = set.Atlas("weather");
         ambient = new AmbientEmitters(set);
         groundLights = new FrostGroundLights(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 1);
+        alive = new FrostAlive(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 2);
         var spec = set.Spec;
         tintGround = spec.Tint("landmarks");
         tintAurora = spec.Tint("aurora");
@@ -555,6 +574,14 @@ public partial class FrostDirector : PlanetDirector
         CeilingMaterial = Grade(ceiling, "ceiling", FrostTuning.CeilingThicken, FrostTuning.CeilingSaturation);
         if (!FrostTuning.BlizzardAdditive) Grade(blizzard, "blizzard");
         BuildProps();     // the living props (FrostProps.cs): whales, orcas, an icebreaker, a station, a lab, a crashed plane
+        // the alive overlays' keep-out discs (FrostAlive.InKeepout) on the planner: no landmark, launch pad, creature, designed site or ground
+        // cannon is placed on one (with a designed-sites layout's dock pad, BuildSites, both hold)
+        if (alive != null && alive.KeepoutCount > 0)
+        {
+            var dock = planner.KeepOut;
+            if (dock == null) planner.KeepOut = AliveHit;
+            else planner.KeepOut = (x, gy, rx, ry) => dock(x, gy, rx, ry) || AliveHit(x, gy, rx, ry);
+        }
         if (FrostTuning.BlizzardAdditive)
         {
             var shader = WorldArtPreload.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
@@ -567,7 +594,8 @@ public partial class FrostDirector : PlanetDirector
 
         // the opening view: ground already in place, under a thick ceiling
         groundGap = GRand(FrostTuning.GapMin, FrostTuning.GapMax);
-        siteGap = FrostTuning.SiteFirst;
+        // (a wild ground deals nothing else on its plots: its first launch pad comes in sooner, so the ground always has a pinned piece)
+        siteGap = FrostTuning.SiteFirst * (FrostTuning.IsWild(set.Variant) ? FrostTuning.WildSiteFirstShare : 1f);
         if (planner.Ready)
         {
             double t = planner.Travel;
@@ -625,6 +653,7 @@ public partial class FrostDirector : PlanetDirector
         StepSites(dt);
         ambient.Step(1f);
         groundLights.Step(dt);
+        alive.Step(dt);
 
         foreach (var m in mist.items)
             if (m.active && Drift(m, dt, v)) Tinted(m, tintMist, m.phase);

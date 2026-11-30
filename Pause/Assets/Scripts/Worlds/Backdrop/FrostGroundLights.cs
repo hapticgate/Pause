@@ -56,15 +56,17 @@ public static class FrostGroundLightsTuning
     }
 
     // The painted lamps, per variant (index 1..4): "x,y,k" per point, ';' between, x / y in master pixels (896 x 1792,
-    // from the top-left). Written by frost_redraw/ground_lights.py from tiles_hd/v*/mid.png -- re-run it after a redraw.
+    // from the top-left; a story loop's -- FrostTuning.IsLoop: v1, v2, v4 -- in its own 896 x 4096 texels). Written by
+    // frost_redraw/ground_lights.py from tiles_hd/v*/mid.png -- re-run it after a redraw (v3); the story loops' by hand from their
+    // story (v2 Port Halvard's lamps; the wild v1 / v4 have one human trace each: a single beacon).
     // <ground_lights>
     public static readonly string[] Points =
     {
         "",
-        "481,801,b;517,869,f;571,889,w;823,889,s;531,899,f;559,923,f;811,923,f;365,1011,w;331,1037,w;3,1045,w;647,1045,w;375,1059,s;411,1059,c;291,1067,w;319,1077,b;377,1113,w;413,1119,w;571,1145,s;301,1243,w;335,1245,w",
+        "204,798,b",     // v1 The Long Lead (wild story loop, 896 x 4096 texels): the drifting survey beacon on the Old Floe
         "341,1513,w;284,1592,w;316,1761,b;411,1835,w;450,1836,w;480,1879,w;499,1911,w;466,1953,r;528,1972,w;339,1997,b;267,2024,w;317,2024,b;549,2035,w;688,2057,b;561,2089,b;132,2108,w;566,2124,w;291,2127,w;334,2161,r;159,2196,b;299,2209,w;226,2218,w;573,2247,c;134,2273,w;251,2276,w;174,2282,w;309,2324,w;271,2386,w;304,2415,w;98,2417,w;584,2418,b;289,2446,w;291,2484,w;326,2499,w;255,2507,w;286,2526,b;171,2534,w;103,2584,w;292,2585,w;300,2662,w;184,2689,w;251,2699,w;333,2784,w;254,2785,w;337,2818,w;455,3011,s;410,3041,w",
         "657,329,w;579,353,w;23,461,w;217,461,b;263,461,r;873,461,b;333,491,w;791,543,b;387,587,s;387,651,b;353,659,w;437,763,w;119,969,b;769,983,s;789,1015,w;747,1061,w;829,1061,b;347,1073,b;355,1175,r;411,1187,w;689,1267,s;745,1299,b;521,1437,w;579,1445,r",
-        "801,15,c;761,19,c;813,501,c;605,509,c;801,529,w;761,533,s;479,755,c;105,961,w;363,1075,c;409,1143,s;735,1241,f;823,1241,f;137,1277,f;813,1779,w;605,1787,c",
+        "199,528,b",     // v4 The Varr Ice Stream (wild story loop, 896 x 4096 texels): the buried radio mast
     };
     // </ground_lights>
 }

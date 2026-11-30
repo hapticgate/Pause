@@ -1,795 +1,568 @@
 {
  "world": "tide",
  "layout": 1,
- "tile": "baked/tide_v1/tile.png -> Tide/Backdrop3/v1/mid.png",
+ "tile": "Art/Worlds/Tide/backdrop_story_v1~ (the wild story loop) -> Tide/Backdrop3/v1/mid.png",
  "S": 1.1812500000000001,
  "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)",
+ "alive": "the wild alive pass, 2026-11-30: Art/Worlds/src~/wild_sea/wild_alive.py draws every overlay (no prop strip behind them)",
  "overlays": [
   {
    "overlay": 0,
-   "kind": "village",
-   "var": 1,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.13,
-    "lava": 0.04,
-    "lamp": 0.14,
-    "fire": 0.13,
-    "cyan": 0.02
-   },
+   "kind": "atoll",
+   "what": "breakers peeling along the reef crest",
+   "effect": "shimmer",
    "draw": true,
-   "strip": "ov_0.png",
    "frames": 8,
    "frame_px": [
-    293,
-    284
+    83,
+    47
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    336,
-    1350
+    470,
+    2052
    ],
    "frame_topleft_screen_px": [
-    300.9,
-    1501.7
+    513.688,
+    2400.425
    ],
    "lit_box_screen_px": [
-    355.9,
-    1523.7,
-    472.9,
-    1616.7
+    514.688,
+    2400.425,
+    596.688,
+    2447.425
    ],
-   "anim_px_per_frame": 11,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 473,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 1,
-   "kind": "dock",
-   "var": 2,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.06,
-    "lava": 0.15,
-    "lamp": 0.53,
-    "fire": 0.49,
-    "cyan": 0.0
-   },
+   "kind": "atoll",
+   "what": "breakers peeling along the reef crest",
+   "effect": "shimmer",
    "draw": true,
-   "strip": "ov_1.png",
    "frames": 8,
    "frame_px": [
-    320,
-    261
+    83,
+    47
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    140,
-    1378
+    545,
+    2008
    ],
    "frame_topleft_screen_px": [
-    60.4,
-    1542.8
+    602.281,
+    2348.45
    ],
    "lit_box_screen_px": [
-    86.4,
-    1546.8,
-    233.4,
-    1617.8
+    602.281,
+    2348.45,
+    685.281,
+    2395.45
    ],
-   "anim_px_per_frame": 9,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 265,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 2,
-   "kind": "lighthouse",
-   "var": 2,
-   "what": "lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.0,
-    "lava": 0.09,
-    "lamp": 0.73,
-    "fire": 0.73,
-    "cyan": 0.0
-   },
+   "kind": "atoll",
+   "what": "breakers peeling along the reef crest",
+   "effect": "shimmer",
    "draw": true,
-   "strip": "ov_2.png",
    "frames": 8,
    "frame_px": [
-    197,
-    236
+    71,
+    47
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    819,
-    1063
+    615,
+    1962
    ],
    "frame_topleft_screen_px": [
-    902.4,
-    1178.7
+    690.969,
+    2294.113
    ],
    "lit_box_screen_px": [
-    950.4,
-    1198.7,
-    954.4,
-    1203.7
+    690.969,
+    2294.112,
+    758.969,
+    2341.112
    ],
-   "anim_px_per_frame": 1,
-   "mean_frame_to_frame_change": 0.0001,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 642,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 3,
-   "kind": "village",
-   "var": 2,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.27,
-    "lava": 0.0,
-    "lamp": 0.14,
-    "fire": 0.14,
-    "cyan": 0.02
-   },
+   "kind": "buoys",
+   "what": "the isolated-danger buoy's white flash",
+   "effect": "flash",
    "draw": true,
-   "strip": "ov_3.png",
    "frames": 8,
    "frame_px": [
-    293,
-    284
+    26,
+    26
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    392,
-    2035
+    570,
+    1945
    ],
    "frame_topleft_screen_px": [
-    367.0,
-    2310.8
+    660.313,
+    2284.531
    ],
    "lit_box_screen_px": [
-    422.0,
-    2332.8,
-    539.0,
-    2425.8
+    663.313,
+    2287.531,
+    684.313,
+    2308.531
    ],
-   "anim_px_per_frame": 6,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 106,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 4,
-   "kind": "dock",
-   "var": 3,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.01,
-    "lava": 0.17,
-    "lamp": 0.61,
-    "fire": 0.56,
-    "cyan": 0.0
-   },
+   "kind": "gulls",
+   "what": "terns working the reef's break",
+   "effect": "gulls",
    "draw": true,
-   "strip": "ov_4.png",
    "frames": 8,
    "frame_px": [
-    320,
-    261
+    83,
+    59
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    560,
-    1937
+    474,
+    1994
    ],
    "frame_topleft_screen_px": [
-    556.5,
-    2203.1
+    518.413,
+    2325.913
    ],
    "lit_box_screen_px": [
-    582.5,
-    2207.1,
-    729.5,
-    2275.1
+    535.412,
+    2341.913,
+    580.412,
+    2381.913
    ],
-   "anim_px_per_frame": 8,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 5,
-   "kind": "farm",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
-  },
-  {
-   "overlay": 6,
-   "kind": "freighter",
-   "var": 2,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.86,
-    "lava": 0.0,
-    "lamp": 0.07,
-    "fire": 0.05,
-    "cyan": 0.01
-   },
+   "kind": "atoll",
+   "what": "the tide rip off the bank's tip",
+   "effect": "shimmer",
    "draw": true,
-   "strip": "ov_6.png",
    "frames": 8,
    "frame_px": [
-    376,
-    376
+    71,
+    106
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    576,
-    1574
+    715,
+    1790
    ],
    "frame_topleft_screen_px": [
-    556.4,
-    1736.3
+    809.094,
+    2061.438
    ],
    "lit_box_screen_px": [
-    698.4,
-    1743.3,
-    729.4,
-    1797.3
+    826.094,
+    2133.438,
+    863.094,
+    2154.438
    ],
-   "anim_px_per_frame": 30,
-   "mean_frame_to_frame_change": 0.0004,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 13,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 6,
+   "kind": "buoys",
+   "what": "foam and weed riding the current seam north",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    26,
+    142
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    392,
+    600
+   ],
+   "frame_topleft_screen_px": [
+    450.05,
+    637.75
+   ],
+   "lit_box_screen_px": [
+    453.05,
+    641.75,
+    475.05,
+    779.75
+   ],
+   "anim_px_per_frame": 116,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 7,
    "kind": "buoys",
-   "var": 1,
-   "what": "smoke / steam, lava glow",
-   "mix": {
-    "smoke": 0.38,
-    "lava": 0.15,
-    "lamp": 0.12,
-    "fire": 0.12,
-    "cyan": 0.01
-   },
+   "what": "foam and weed riding the current seam north",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_7.png",
    "frames": 8,
    "frame_px": [
-    257,
-    207
+    26,
+    142
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    644,
-    3804
+    396,
+    1300
    ],
    "frame_topleft_screen_px": [
-    674.7,
-    4423.5
+    454.775,
+    1464.625
    ],
    "lit_box_screen_px": [
-    696.7,
-    4431.5,
-    820.7,
-    4486.5
+    458.775,
+    1466.625,
+    478.775,
+    1605.625
    ],
-   "anim_px_per_frame": 50,
-   "mean_frame_to_frame_change": 0.0008,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 86,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 8,
-   "kind": "village",
-   "var": 1,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.13,
-    "lava": 0.04,
-    "lamp": 0.14,
-    "fire": 0.13,
-    "cyan": 0.02
-   },
+   "kind": "buoys",
+   "what": "foam and weed riding the current seam north",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_8.png",
    "frames": 8,
    "frame_px": [
-    293,
-    284
+    26,
+    142
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    252,
-    3575
+    391,
+    2700
    ],
    "frame_topleft_screen_px": [
-    201.7,
-    4130.0
+    448.869,
+    3118.375
    ],
    "lit_box_screen_px": [
-    256.7,
-    4152.0,
-    373.7,
-    4245.0
+    451.869,
+    3119.375,
+    471.869,
+    3260.375
    ],
-   "anim_px_per_frame": 11,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 114,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 9,
-   "kind": "dock",
-   "var": 0,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.03,
-    "lava": 0.13,
-    "lamp": 0.57,
-    "fire": 0.53,
-    "cyan": 0.0
-   },
+   "kind": "buoys",
+   "what": "foam and weed riding the current seam north",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_9.png",
    "frames": 8,
    "frame_px": [
-    320,
-    261
+    26,
+    142
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    350,
-    3407
+    397,
+    3420
    ],
    "frame_topleft_screen_px": [
-    308.4,
-    3939.5
+    455.956,
+    3968.875
    ],
    "lit_box_screen_px": [
-    334.4,
-    3943.5,
-    481.4,
-    4015.5
+    463.956,
+    3968.875,
+    478.956,
+    4110.875
    ],
-   "anim_px_per_frame": 9,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 114,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 10,
-   "kind": "farm",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "gannets",
+   "what": "gannets plunge-diving on the bait ball over the canyon head",
+   "effect": "plunge",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    35,
+    35
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    240,
+    800
+   ],
+   "frame_topleft_screen_px": [
+    266.0,
+    927.5
+   ],
+   "lit_box_screen_px": [
+    275.0,
+    940.5,
+    293.0,
+    954.5
+   ],
+   "anim_px_per_frame": 12,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 11,
-   "kind": "freighter",
-   "var": 3,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.86,
-    "lava": 0.0,
-    "lamp": 0.07,
-    "fire": 0.05,
-    "cyan": 0.0
-   },
+   "kind": "gannets",
+   "what": "gannets plunge-diving on the bait ball over the canyon head",
+   "effect": "plunge",
    "draw": true,
-   "strip": "ov_11.png",
    "frames": 8,
    "frame_px": [
-    376,
-    376
+    35,
+    35
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    662,
-    3219
+    290,
+    770
    ],
    "frame_topleft_screen_px": [
-    658.0,
-    3679.4
+    325.063,
+    892.063
    ],
    "lit_box_screen_px": [
-    800.0,
-    3686.4,
-    831.0,
-    3740.4
+    334.063,
+    905.063,
+    352.063,
+    919.063
    ],
-   "anim_px_per_frame": 29,
-   "mean_frame_to_frame_change": 0.0003,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 12,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 12,
-   "kind": "buoys",
-   "var": 2,
-   "what": "smoke / steam, lava glow",
-   "mix": {
-    "smoke": 0.24,
-    "lava": 0.29,
-    "lamp": 0.11,
-    "fire": 0.11,
-    "cyan": 0.01
-   },
+   "kind": "gannets",
+   "what": "gannets plunge-diving on the bait ball over the canyon head",
+   "effect": "plunge",
    "draw": true,
-   "strip": "ov_12.png",
    "frames": 8,
    "frame_px": [
-    257,
-    207
+    35,
+    35
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    582,
-    1265
+    330,
+    820
    ],
    "frame_topleft_screen_px": [
-    601.5,
-    1424.3
+    372.313,
+    951.125
    ],
    "lit_box_screen_px": [
-    623.5,
-    1432.3,
-    747.5,
-    1487.3
+    381.313,
+    964.125,
+    399.313,
+    978.125
    ],
-   "anim_px_per_frame": 53,
-   "mean_frame_to_frame_change": 0.0009,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 12,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 13,
-   "kind": "stack",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "gannets",
+   "what": "gannets wheeling over the bait ball",
+   "effect": "gulls",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    95,
+    59
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    286,
+    720
+   ],
+   "frame_topleft_screen_px": [
+    290.338,
+    821.0
+   ],
+   "lit_box_screen_px": [
+    301.338,
+    839.0,
+    367.338,
+    869.0
+   ],
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 14,
-   "kind": "wreck",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "gannets",
+   "what": "a gannet working the tide rip",
+   "effect": "plunge",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    35,
+    35
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    706,
+    1730
+   ],
+   "frame_topleft_screen_px": [
+    816.463,
+    2026.063
+   ],
+   "lit_box_screen_px": [
+    825.463,
+    2039.063,
+    843.463,
+    2053.062
+   ],
+   "anim_px_per_frame": 12,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 15,
-   "kind": "stack",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "atoll",
+   "what": "surf breaking on the Sandbank's south face",
+   "effect": "shimmer",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    95,
+    47
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    150,
+    3548
+   ],
+   "frame_topleft_screen_px": [
+    129.688,
+    4167.575
+   ],
+   "lit_box_screen_px": [
+    129.688,
+    4167.575,
+    224.688,
+    4214.575
+   ],
+   "anim_px_per_frame": 885,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 16,
-   "kind": "cliffs",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "atoll",
+   "what": "surf breaking on the Sandbank's south face",
+   "effect": "shimmer",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    83,
+    47
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    232,
+    3530
+   ],
+   "frame_topleft_screen_px": [
+    232.55,
+    4146.313
+   ],
+   "lit_box_screen_px": [
+    232.55,
+    4146.313,
+    270.55,
+    4193.313
+   ],
+   "anim_px_per_frame": 619,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 17,
-   "kind": "wreck",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
-  },
-  {
-   "overlay": 18,
-   "kind": "cliffs",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
-  },
-  {
-   "overlay": 19,
-   "kind": "turbines",
-   "var": 1,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.92,
-    "lava": 0.02,
-    "lamp": 0.02,
-    "fire": 0.02,
-    "cyan": 0.0
-   },
+   "kind": "seals",
+   "what": "grey seals hauled out on the Sandbank",
+   "effect": "haulout",
    "draw": true,
-   "strip": "ov_19.png",
    "frames": 8,
    "frame_px": [
-    269,
-    287
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
-   "site_texel": [
-    189,
-    3902
-   ],
-   "frame_topleft_screen_px": [
-    134.3,
-    4513.2
-   ],
-   "lit_box_screen_px": [
-    150.3,
-    4517.2,
-    281.3,
-    4669.2
-   ],
-   "anim_px_per_frame": 661,
-   "mean_frame_to_frame_change": 0.0143,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
-  },
-  {
-   "overlay": 20,
-   "kind": "turbines",
-   "var": 0,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.92,
-    "lava": 0.02,
-    "lamp": 0.02,
-    "fire": 0.02,
-    "cyan": 0.0
-   },
-   "draw": true,
-   "strip": "ov_20.png",
-   "frames": 8,
-   "frame_px": [
-    269,
-    287
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
-   "site_texel": [
-    379,
-    3915
-   ],
-   "frame_topleft_screen_px": [
-    358.7,
-    4528.6
-   ],
-   "lit_box_screen_px": [
-    365.7,
-    4531.6,
-    508.7,
-    4698.6
-   ],
-   "anim_px_per_frame": 754,
-   "mean_frame_to_frame_change": 0.0161,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
-  },
-  {
-   "overlay": 21,
-   "kind": "turbines",
-   "var": 1,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.92,
-    "lava": 0.02,
-    "lamp": 0.02,
-    "fire": 0.02,
-    "cyan": 0.0
-   },
-   "draw": true,
-   "strip": "ov_21.png",
-   "frames": 8,
-   "frame_px": [
-    269,
-    287
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
-   "site_texel": [
-    180,
-    4092
-   ],
-   "frame_topleft_screen_px": [
-    123.6,
-    4737.7
-   ],
-   "lit_box_screen_px": [
-    139.6,
-    4741.7,
-    270.6,
-    4893.7
-   ],
-   "anim_px_per_frame": 661,
-   "mean_frame_to_frame_change": 0.0143,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
-  },
-  {
-   "overlay": 22,
-   "kind": "platform",
-   "var": 0,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.09,
-    "lava": 0.18,
-    "lamp": 0.54,
-    "fire": 0.54,
-    "cyan": 0.01
-   },
-   "draw": true,
-   "strip": "ov_22.png",
-   "frames": 8,
-   "frame_px": [
-    230,
-    253
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
-   "site_texel": [
     71,
-    1007
+    47
    ],
-   "frame_topleft_screen_px": [
-    7.9,
-    1106.5
-   ],
-   "lit_box_screen_px": [
-    37.9,
-    1108.5,
-    139.9,
-    1185.5
-   ],
-   "anim_px_per_frame": 30,
-   "mean_frame_to_frame_change": 0.0003,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
-  },
-  {
-   "overlay": 23,
-   "kind": "platform",
-   "var": 1,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.09,
-    "lava": 0.18,
-    "lamp": 0.54,
-    "fire": 0.54,
-    "cyan": 0.01
-   },
-   "draw": true,
-   "strip": "ov_23.png",
-   "frames": 8,
-   "frame_px": [
-    230,
-    253
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "frame_ms": 250,
+   "loop_s": 2.0,
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    257,
-    1013
+    190,
+    3260
    ],
    "frame_topleft_screen_px": [
-    227.6,
-    1113.6
+    188.938,
+    3827.375
    ],
    "lit_box_screen_px": [
-    257.6,
-    1115.6,
-    359.6,
-    1192.6
+    199.938,
+    3835.375,
+    250.938,
+    3867.375
    ],
-   "anim_px_per_frame": 30,
-   "mean_frame_to_frame_change": 0.0003,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
-  },
-  {
-   "overlay": 24,
-   "kind": "platform",
-   "var": 0,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.09,
-    "lava": 0.18,
-    "lamp": 0.54,
-    "fire": 0.54,
-    "cyan": 0.01
-   },
-   "draw": true,
-   "strip": "ov_24.png",
-   "frames": 8,
-   "frame_px": [
-    230,
-    253
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
-   "site_texel": [
-    82,
-    1187
-   ],
-   "frame_topleft_screen_px": [
-    20.9,
-    1319.1
-   ],
-   "lit_box_screen_px": [
-    50.9,
-    1321.1,
-    152.9,
-    1398.1
-   ],
-   "anim_px_per_frame": 30,
-   "mean_frame_to_frame_change": 0.0003,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
-  },
-  {
-   "overlay": 25,
-   "kind": "atoll",
-   "var": 1,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.16,
-    "lava": 0.0,
-    "lamp": 0.28,
-    "fire": 0.28,
-    "cyan": 0.0
-   },
-   "draw": true,
-   "strip": "ov_25.png",
-   "frames": 8,
-   "frame_px": [
-    388,
-    375
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
-   "site_texel": [
-    685,
-    4014
-   ],
-   "frame_topleft_screen_px": [
-    680.2,
-    4613.5
-   ],
-   "lit_box_screen_px": [
-    834.2,
-    4683.5,
-    848.2,
-    4698.5
-   ],
-   "anim_px_per_frame": 3,
-   "mean_frame_to_frame_change": 0.0001,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 140,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   }
  ]
 }

@@ -12,8 +12,8 @@ using UnityEngine;
 // and nothing that moves may stand on or pass over it.
 //   * STORY + ART: the story and the layout are in the repo; the tile is 896 x 4096, joins itself top to bottom, has no hostile-pink texel;
 //   * AFFINITY: the class grid covers the tile (64 x 292) and leaves each world its own free ground (open water / dry jungle / flat snow and ice);
-//   * ALTITUDE: every set stays keyed to GroundZoom .49; Frost's loop is the one Frost set drawn two columns wide (Spec.TileZoom), a texel the
-//     same size on screen as the 448 px tiles';
+//   * ALTITUDE: every set stays keyed to GroundZoom .49; Frost's loops (v1, v2, v4) are drawn two columns wide (Spec.TileZoom), a texel the
+//     same size on screen as v3's 448 px tiles';
 //   * KEEP-OUT (seeded runs, every dealt thing): Tide -- pieces, pipes, fires, launch sites, crests, palls and the marine life stay on open water,
 //     outside every baked disc; Verdant -- wildfires and launch sites stay on land outside every disc; Frost -- landmarks and launch pads stand on
 //     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell;
@@ -24,6 +24,9 @@ using UnityEngine;
 //     (Ember has no worms, whales or vortices: its movers are the eruptions' palls, held off the discs here.)
 //     Desert v2 "The Gorge of Ammar" (2026-11-30) -- the worms swim only the sand (the wash, the Sand Reach) and never meet a prop or a site,
 //     the live props are only the story's kinds on the story's plots, the launch sites on the gorge floor, none on anything painted.
+//   * WILD (2026-11-30, FrostTuning.IsWild): Frost v1 "The Long Lead" (open pack ice and a lead) and v4 "The Varr Ice Stream" (a glacier night) are
+//     wilderness loops: no landmark, no static prop and no designed site is ever dealt -- only the launch pads (gameplay) and, in v1's lead, the
+//     whales / orcas / narwhals; on the glacier (no water) not even those.
 public static class BackdropStoryLoopTest
 {
     static int fails;
@@ -47,6 +50,8 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Ember", v = 1, name = "Caldera Fields: Hearthwell", story = "Assets/Art/Worlds/Ember/backdrop_story_v1~/" },
         new Loop { world = "Ember", v = 2, name = "Forge City: Anvil", story = "Assets/Art/Worlds/Ember/backdrop_story_v2~/" },
         new Loop { world = "Desert", v = 2, name = "The Gorge of Ammar", story = "Assets/Art/Worlds/Desert/backdrop_story_v2~/" },
+        new Loop { world = "Frost", v = 1, name = "The Long Lead", story = "Assets/Art/Worlds/Frost/backdrop_story_v1~/" },
+        new Loop { world = "Frost", v = 4, name = "The Varr Ice Stream", story = "Assets/Art/Worlds/Frost/backdrop_story_v4~/" },
     };
 
     public static int Execute()
@@ -67,7 +72,9 @@ public static class BackdropStoryLoopTest
                 VerdantLive(3, "the swallowed city's");
                 VerdantLive(2, "the delta's (river, levees, marshes, town, wreck, polders)");
                 VerdantLive(1, "the highlands' (the Edge, ridges, peaks, rivers, falls, the Old Ones' stone)");
-                FrostLive();
+                FrostLive(2, 8);
+                FrostLive(1, 4);     // the wild loops: fewer runs (the keep-out machinery is v2's; these hold the wild rule)
+                FrostLive(4, 4);
                 EmberLive(1, "the Ash Flats");
                 EmberLive(2, "the Dead Sidings, the Parade and Forge Square");
                 DesertLive();
@@ -121,6 +128,8 @@ public static class BackdropStoryLoopTest
         var mask = GroundMask.Load(l.world, l.v);
         bool grid = mask != null && mask.Cols == 64 && Mathf.Abs(H / (W / (float)mask.Cols) - mask.Rows) < 1f;
         float water = grid ? mask.Share(GroundClass.Water) : 0f, open = grid ? mask.Share(GroundClass.Open) : 0f, built = grid ? mask.Share(GroundClass.Built) : 0f;
+        // Frost: open water (v4 the glacier: its crevasse fields are W), flat plots for the launch pads, and the painted story (B: the quays, or on a
+        // wild loop its one human trace and every alive overlay's spot with its margin) all present
         bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f :
                     l.world == "Desert" ? water > .1f && open > .02f && built > .05f :      // the wash's sand, the reservoir's crust, the benches
                     l.world == "Ember" ? water > .05f && open > .05f && open < .3f : water > .01f && water < (l.v == 2 ? .4f : .2f);   // the swamp delta is a third water (river, arms, marshes, mere, drowned polders)
@@ -137,11 +146,15 @@ public static class BackdropStoryLoopTest
                   Mathf.Approximately(spec.TileZoom(l.v), .98f) && Mathf.Approximately(spec.PieceZoom, .49f));
         }
         var frost = BackdropCatalog.For("Frost");
-        bool others = true;
-        for (int v = 1; v <= 4; v++) if (v != 2) others &= Mathf.Approximately(frost.TileZoom(v), FrostTuning.GroundZoom) && !FrostTuning.IsLoop(v) && FrostSites.TileW(v) == 448f && FrostSites.TileH(v) == 896f;
-        Check("Frost: only the story loop changes format (v2: 896 x 4096 at TileZoom; v1 / v3 / v4 stay 448 x 896 repeated at GroundZoom), a texel the same size on screen in both",
-              others && FrostTuning.IsLoop(2) && FrostSites.TileW(2) == 896f && FrostSites.TileH(2) == 4096f &&
-              Mathf.Approximately(FrostTuning.TileZoom / 896f, FrostTuning.GroundZoom / 448f));
+        bool loops = true;
+        foreach (int v in new[] { 1, 2, 4 })
+            loops &= FrostTuning.IsLoop(v) && Mathf.Approximately(frost.TileZoom(v), FrostTuning.TileZoom) && FrostSites.TileW(v) == 896f && FrostSites.TileH(v) == 4096f;
+        bool others = Mathf.Approximately(frost.TileZoom(3), FrostTuning.GroundZoom) && !FrostTuning.IsLoop(3) && FrostSites.TileW(3) == 448f && FrostSites.TileH(3) == 896f;
+        Check("Frost: the story loops (v1, v2, v4) are 896 x 4096 at TileZoom, v3 stays 448 x 896 repeated at GroundZoom, a texel the same size on screen in both",
+              loops && others && Mathf.Approximately(FrostTuning.TileZoom / 896f, FrostTuning.GroundZoom / 448f));
+        Check("Frost: v1 and v4 are the wild loops (FrostTuning.IsWild), v2 and v3 are not, and no landmark family is weighted on a wild one",
+              FrostTuning.IsWild(1) && FrostTuning.IsWild(4) && !FrostTuning.IsWild(2) && !FrostTuning.IsWild(3) && System.Array.TrueForAll(FrostTuning.FamilyWeights[1], w => w == 0) &&
+              System.Array.TrueForAll(FrostTuning.FamilyWeights[4], w => w == 0));
     }
 
     static WorldBackdrop Fresh(string world, int v, float speed)
@@ -233,15 +246,17 @@ public static class BackdropStoryLoopTest
               pieces + " samples, " + inside + " inside)", runs == 8 && pieces > 0 && wet == 0 && inside == 0);
     }
 
-    static void FrostLive()
+    static void FrostLive(int v, int runsWanted)
     {
         int land = 0, life = 0, painted = 0, offPlot = 0, dry = 0, decals = 0, runs = 0;
+        int landmarks = 0, human = 0, pads = 0;      // (the wild rule: no landmark, no prop but a creature)
+        bool wild = FrostTuning.IsWild(v);
         string bad = "";
         float widthRatio = 0f;
-        for (int run = 0; run < 8; run++)
+        for (int run = 0; run < runsWanted; run++)
         {
             FrostDirector.SeedOverride = 500 + run * 7;
-            var wb = Fresh("Frost", 2, 1.5f);
+            var wb = Fresh("Frost", v, 1.5f);
             var d = wb.Current != null ? wb.Current.Director as FrostDirector : null;
             if (d == null) continue;
             runs++;
@@ -256,16 +271,21 @@ public static class BackdropStoryLoopTest
                     {
                         if (!p.active || p.sr.sprite == null) continue;
                         land++;
+                        if (pool == d.Ground) landmarks++; else pads++;
                         if (!On(pl, p, GroundClass.Open)) { offPlot++; if (bad.Length < 160) bad += p.sr.sprite.name + " "; }
                         if (pl.Match(p.x, p.gy, p.size * .2f, p.size * .15f, GroundClass.Built) > 0f) { painted++; if (bad.Length < 160) bad += p.sr.sprite.name + "(painted) "; }
+                        if (d.Alive.InKeepout(pl, p.x, p.gy, p.size * .2f, p.size * .15f)) { painted++; if (bad.Length < 160) bad += p.sr.sprite.name + "(alive disc) "; }
                     }
                 if (d.Props != null)
-                    foreach (var p in d.Props.items)
+                    for (int i = 0; i < d.Props.items.Count; i++)
                     {
+                        var p = d.Props.items[i];
                         if (!p.active) continue;
                         life++;
+                        if (!FrostSites.IsCreature(d.PropKind(i))) { human++; if (bad.Length < 160) bad += "prop" + d.PropKind(i) + " "; }
                         if (!On(pl, p, GroundClass.Water)) { dry++; if (bad.Length < 160) bad += "creature "; }
                         if (pl.Match(p.x, p.gy, p.size * .2f, p.size * .15f, GroundClass.Built) > 0f) { painted++; if (bad.Length < 160) bad += "creature(painted) "; }
+                        if (d.Alive.InKeepout(pl, p.x, p.gy, p.size * .2f, p.size * .15f)) { painted++; if (bad.Length < 160) bad += "creature(alive disc) "; }
                     }
                 var dec = d.Decal;
                 if (dec != null && dec.active)
@@ -278,10 +298,19 @@ public static class BackdropStoryLoopTest
             Object.DestroyImmediate(wb.gameObject);
         }
         FrostDirector.SeedOverride = 0;
-        Check("Frost v2: the loop is drawn two columns wide (" + widthRatio.ToString("F3") + " of the tile span = TileZoom .98)", Mathf.Abs(widthRatio - FrostTuning.TileZoom) < .005f);
-        Check("Frost v2: over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
-              life + " samples, " + dry + " not), and none of them nor a designed site's decal (" + decals + " samples) touches the painted port (" + painted + ") " + bad,
-              runs == 8 && land > 0 && offPlot == 0 && dry == 0 && painted == 0);
+        Check("Frost v" + v + ": the loop is drawn two columns wide (" + widthRatio.ToString("F3") + " of the tile span = TileZoom .98)", Mathf.Abs(widthRatio - FrostTuning.TileZoom) < .005f);
+        if (!wild)
+        {
+            Check("Frost v" + v + ": over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
+                  life + " samples, " + dry + " not), and none of them nor a designed site's decal (" + decals + " samples) touches the painted port (" + painted + ") " + bad,
+                  runs == runsWanted && land > 0 && offPlot == 0 && dry == 0 && painted == 0);
+            return;
+        }
+        Check("Frost v" + v + " (wild): over " + runs + " seeded runs every launch pad stands on a flat plot of the story (" + pads + " samples, " + offPlot + " off a plot) and none touches the painted ground or an alive overlay's spot (" +
+              painted + ") " + bad, runs == runsWanted && offPlot == 0 && painted == 0);
+        Check("Frost v" + v + " (wild): nothing human is ever dealt -- no landmark (" + landmarks + " samples), no designed site's decal (" + decals + "), no prop but a whale / orca / narwhal (" + human + ")" +
+              (FrostTuning.IsGlacier(v) ? ", and on the glacier no prop at all (" + life + ")" : ", each in open water (" + life + " samples, " + dry + " not)"),
+              runs == runsWanted && landmarks == 0 && decals == 0 && human == 0 && dry == 0 && (!FrostTuning.IsGlacier(v) || life == 0));
     }
     // v: the Ember story loop; squares: the open grounds its nofire discs keep eruptions off
     static void EmberLive(int v, string squares)

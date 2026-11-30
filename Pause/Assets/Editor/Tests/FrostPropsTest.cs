@@ -27,6 +27,9 @@ using UnityEngine;
 // Since the designed sites (FrostSites.cs, r1 2026-11-28) every installed layout draws its static props as decals and deals only the
 // live creatures here; the scatter above is the path of a layout without sites/layout.json, so it is run with FrostSites.Off (the
 // sites themselves: FrostSitesTest).
+// WILD (2026-11-30, FrostTuning.IsWild: v1 "The Long Lead", v4 "The Varr Ice Stream"): even the scatter deals only the whales / orcas /
+// narwhals there (none on the glacier), and a static prop asked for by kind is refused; the structures, the outfits and the starship are
+// held on the non-wild layouts (v2, v3).
 public static class FrostPropsTest
 {
     static int fails;
@@ -392,7 +395,8 @@ public static class FrostPropsTest
         const int Runs = 3;
         const float Seconds = 150f;
         int dealt = 0, wrong = 0, overlaps = 0, drift = 0, floaters = 0, maxInView = 0, frames = 0, inViewSum = 0, runs = 0;
-        int keepOut = 0, plumes = 0, docks = 0, hostless = 0;
+        int keepOut = 0, plumes = 0, docks = 0, hostless = 0, human = 0;
+        bool wild = FrostTuning.IsWild(v);
         string bad = "";
         var kinds = new HashSet<string>();
         for (int run = 0; run < Runs; run++)
@@ -426,6 +430,7 @@ public static class FrostPropsTest
                     if (!d.Planner.Accepts(rule, p.x, p.gy, p.size)) { wrong++; if (bad.Length < 200) bad += FrostPropsTuning.Names[k] + "@" + d.Planner.ClassAt(p.x, p.gy) + " "; }
                     if (FrostPropsTuning.Wet(k) && FrostTuning.IsGlacier(v)) floaters++;
                     if (FrostPropsTuning.NeedsHost(k) && !HostBeside(d, p)) hostless++;
+                    if (!FrostSites.IsCreature(k)) human++;
                     overlaps += Overlaps(d, p);
                 }
                 // keep-out, every frame (a dock or a landmark dealt after the prop must keep clear of it too)
@@ -445,7 +450,10 @@ public static class FrostPropsTest
         FrostDirector.SeedOverride = 0;
         float mean = frames > 0 ? inViewSum / (float)frames : 0f;
         Check("v" + v + ": " + runs + " runs dealt " + dealt + " props (" + string.Join(", ", kinds) + "), none on ground its rule forbids (" + wrong + " " + bad + ")",
-              runs == Runs && dealt >= Runs * 2 && wrong == 0);
+              runs == Runs && dealt >= (!wild ? Runs * 2 : FrostTuning.IsGlacier(v) ? 0 : 1) && wrong == 0);
+        if (wild)
+            Check("v" + v + " (wild): only whales / orcas / narwhals are dealt (" + human + " other" + (FrostTuning.IsGlacier(v) ? "; the glacier has no water: none at all, " + dealt + " dealt" : "") + ")",
+                  human == 0 && (!FrostTuning.IsGlacier(v) || dealt == 0));
         Check("v" + v + ": no prop overlaps a landmark, a dock or another prop (" + overlaps + ")", overlaps == 0);
         Check("v" + v + ": KEEP-OUT -- no ground piece inside a prop's keep-out margin (" + keepOut + " frames), no smoke / steam column through a prop (" +
               plumes + "), no dock inside a prop's dock margin (" + docks + ")", keepOut == 0 && plumes == 0 && docks == 0);
@@ -545,7 +553,7 @@ public static class FrostPropsTest
         for (int k = 0; k < FrostPropsTuning.Names.Length; k++)
         {
             var wk = FrostPropsTuning.Where[k];
-            int v = wk == FrostPropsTuning.Place.OpenWater || wk == FrostPropsTuning.Place.IceEdge ? 2 : 1;   // the widest water (v2), else the ice plates (v1)
+            int v = FrostPropsTuning.Wet(k) ? 2 : 3;   // the widest water (v2), else the snow flats of v3 (v1, the ice plates, is wild since 2026-11-30)
             FrostDirector.SeedOverride = 151 + k;
             var wb = Fresh(v, 1.5f);
             var d = Director(wb);
@@ -583,7 +591,7 @@ public static class FrostPropsTest
               bad + " keep-out / plume / dock violations " + where, tried >= FrostPropsTuning.Names.Length - 4 && bad == 0);
     }
 
-    // MASSIVE, placed first: the starship dealt the regular way (SpawnProp ahead) on every layout lands above the landmarks'
+    // MASSIVE, placed first: the starship dealt the regular way (SpawnProp ahead) on every non-wild layout lands above the landmarks'
     // spawn band (out of sight, its keep-out clear of it), mostly on ice, and as it scrolls into view the landmarks, docks and
     // other props are dealt round it: nothing in its keep-out, no plume through it, no dock by it; drawn 380 .. 575 px wide (at .49).
     static void StarshipAhead()
@@ -596,6 +604,23 @@ public static class FrostPropsTest
         bool every = true;
         for (int v = 1; v <= 4; v++)
         {
+            if (FrostTuning.IsWild(v))
+            {
+                // a wild layout refuses it: nothing human is dealt there
+                FrostDirector.SeedOverride = 401 + v;
+                var ww = Fresh(v, 2f);
+                var wd = Director(ww);
+                bool refused = wd != null && wd.Props != null;
+                if (refused)
+                {
+                    wd.ClearProps();
+                    double wlo = wd.Planner.Travel + ww.Current.HalfHeight + FrostTuning.SpawnAbove;
+                    refused = !wd.SpawnProp(s, wlo, wlo + FrostTuning.SpawnBand, FrostPropsTuning.Tries, true) && wd.Props.ActiveCount == 0;
+                }
+                Check("STARSHIP: never dealt on the wild v" + v + " (asked for by kind: refused)", refused);
+                if (ww != null) Object.DestroyImmediate(ww.gameObject);
+                continue;
+            }
             int placed = 0;
             for (int seed = 0; seed < Seeds; seed++)
             {
@@ -645,7 +670,7 @@ public static class FrostPropsTest
         }
         FrostDirector.SeedOverride = 0;
         Check("STARSHIP placed ahead on every layout (" + per + "), above the landmarks' band out of sight (" + notAhead + " not), " + seen + " scrolled into view",
-              every && total >= 2 * Seeds && notAhead == 0 && seen == total);
+              every && total >= Seeds && notAhead == 0 && seen == total);     // (v2, v3: half the tries -- it was 2 x Seeds over four layouts)
         Check("STARSHIP: the ground is dealt round its keep-out as it scrolls in (" + bad + " keep-out / plume / dock violations), drawn " +
               minPx.ToString("F0") + " .. " + maxPx.ToString("F0") + " px wide on a 1080 px phone (380 .. 575)",
               bad == 0 && total > 0 && minPx >= 380f && maxPx <= 575f);
@@ -682,15 +707,17 @@ public static class FrostPropsTest
         for (int k = 0; k < FrostPropsTuning.Names.Length; k++)
         {
             string name = FrostPropsTuning.Names[k];
-            // the water props where the open water is widest (v2), the structures on the ice plates first (v1)
+            // the water props where the open water is widest (v2), the structures on v3's snow flats first
             var wk = FrostPropsTuning.Where[k];
+            // (v1 / v4 are wild since 2026-11-30: only a creature may be placed there, so the rest skip them)
             int[] order = wk == FrostPropsTuning.Place.OpenWater || wk == FrostPropsTuning.Place.IceEdge ? new[] { 2, 1, 3 } :
-                          FrostPropsTuning.Wet(k) ? new[] { 1, 3, 2 } : new[] { 1, 3, 2, 4 };
+                          FrostPropsTuning.Wet(k) ? new[] { 3, 2 } : new[] { 3, 2 };
             WorldBackdrop wb = null;
             FrostDirector d = null;
             int slot = -1, v = 0;
             foreach (int vv in order)
             {
+                if (FrostTuning.IsWild(vv) && !FrostSites.IsCreature(k)) continue;
                 FrostDirector.SeedOverride = 77 + k;
                 bool massive = FrostPropsTuning.Massive(k);
                 wb = Fresh(v = vv, massive ? 2f : .25f);
