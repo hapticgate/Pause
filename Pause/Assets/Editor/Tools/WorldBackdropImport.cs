@@ -93,7 +93,7 @@ public class WorldBackdropImport : AssetPostprocessor
     public const float StormFlowPixelsPerUnit = 512f / 6f;
     // Frost's story loop (2026-11-29, FrostTuning.VariantTileZoom: v2 "Port Halvard"): its mid tile is one two-column 896 x 4096 ground like the
     // other worlds' (never clamped, bilinear, 896 / 6 px a unit: still 6 units wide); its sky / far are the same ground at half size (448 x 2048).
-    public static bool IsFrostLoopMid(string path) { return path.Contains("/Worlds/Frost/Backdrop3/v2/") && path.EndsWith("/mid.png"); }
+    public static bool IsFrostLoopMid(string path) { return (path.Contains("/Worlds/Frost/Backdrop3/v2/") || path.Contains("/Worlds/Frost/Backdrop3/v3/")) && path.EndsWith("/mid.png"); }   // (v3 "Jernberg", 2026-11-30)
     // Storm's living props (StormProps.cs): props (ground, ASTC 4x4) and aloft (hazed, ASTC 6x6). Painted, soft: bilinear; their
     // sheets are 2040 / 2016 px wide and up to 2424 tall, never clamped (the JSON carries sheetW / sheetH, so the rects hold).
     // Desert's living props (DesertProps.cs, Backdrop3/v<n>/props: 4096 x ~2200, one per ground set) take the same rules (ASTC 4x4).

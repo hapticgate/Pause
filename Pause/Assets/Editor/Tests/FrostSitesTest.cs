@@ -33,7 +33,9 @@ public static class FrostSitesTest
 
     const float Dt = 1f / 20f;
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Frost/Backdrop3/";
-    static readonly int[] SiteCount = { 6, 3, 4, 5 };      // (v2 Port Halvard, the story loop: seals, bears and a fish camp out on the ice; the port itself is painted)
+    // (v2 Port Halvard, the story loop: seals, bears and a fish camp out on the ice; the port itself is painted. v3 Jernberg, the second story loop:
+    // none -- its life is drawn live at the story's spots (FrostAlive) and nothing is scattered on it: NoSites)
+    static readonly int[] SiteCount = { 6, 3, 0, 5 };
     const float Tol = 2f / 255f + 1e-4f;
     const int W = 1080, H = 2400;
 
@@ -101,10 +103,10 @@ public static class FrostSitesTest
         float savedSpeed = moveBackGround.speed;
         try
         {
-            for (int v = first; v <= last; v++) Data(v);
-            for (int v = first; v <= last; v++) Live(v);
-            for (int v = first; v <= last; v++) Desk(v);
-            for (int v = first; v <= last; v++) Capture(v);
+            for (int v = first; v <= last; v++) if (SiteCount[v - 1] == 0) NoSites(v); else Data(v);
+            for (int v = first; v <= last; v++) if (SiteCount[v - 1] > 0) Live(v);
+            for (int v = first; v <= last; v++) if (SiteCount[v - 1] > 0) Desk(v);
+            for (int v = first; v <= last; v++) if (SiteCount[v - 1] > 0) Capture(v);
         }
         finally
         {
@@ -152,6 +154,29 @@ public static class FrostSitesTest
     }
 
     // ---- DATA ---------------------------------------------------------------------------------
+
+    // A story layout with no designed sites (v3 Jernberg): no layout.json, decal or overlay strip left in its sites folder, and over a seeded
+    // run neither a decal nor a prop is dealt (FrostPropsTuning.StoryOnly: nothing scattered on a story; its life is its alive overlays).
+    static void NoSites(int v)
+    {
+        cur = v;
+        string dir = ArtDir + "v" + v + "/sites/";
+        int left = Directory.Exists(dir) ? Directory.GetFiles(dir, "*.png").Length + Directory.GetFiles(dir, "*.json").Length : 0;
+        Check("v" + v + ": no designed sites (layout " + (FrostSites.Load(v) == null ? "none" : "PRESENT") + ", " + left + " site files left)", FrostSites.Load(v) == null && left == 0);
+        FrostDirector.SeedOverride = 71 + v;
+        var wb = Fresh(v, 1.5f);
+        var d = Director(wb);
+        int props = 0, decals = 0;
+        if (d != null)
+            for (float t = 0f; t < 90f; t += Dt)
+            {
+                wb.Step(Dt);
+                if (d.Props != null) foreach (var p in d.Props.items) if (p.active) props++;
+                if (d.Decal != null && d.Decal.active) decals++;
+            }
+        Check("v" + v + ": nothing scattered on the story over 90 s (" + props + " prop frames, " + decals + " decal frames)", d != null && props == 0 && decals == 0);
+        if (wb != null) Object.DestroyImmediate(wb.gameObject);
+    }
 
     static int cur;      // the variant under test: its mid tile's texel size (FrostSites.TileW / TileH: 448 x 896, or a story loop's 896 x 4096)
     static void Data(int v)

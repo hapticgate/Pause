@@ -17,7 +17,9 @@ public static partial class WorldBackdropTest
     // 2026-11-29 the story loop (v2 "Port Halvard", FrostTuning.TileZoom): v2's ground is one two-column 896 x 4096 mid (ASTC 6x6 ~1.6 MB, as every
     // other world's ground) over its sky and far at half size (448 x 2048, ~.4 MB each), so the largest variant set went from v4's ~1.7 MB to v2's
     // ~2.6 MB: CI measured 12850 KB against the old 12 MB. 13 MB, the loop's ground at the size every other world draws it.
-    public const long FrostTextureBudgetBytes = 13L * 1024 * 1024;
+    // 2026-11-30 the alive pass: Port Halvard (v2, the largest set) gains its live overlays (v2/overlays, RGBA32 like Tide's and Ember's: 512 x 440,
+    // ~.9 MB; smoke, steam, beacons, the lighthouse beam -- FrostAlive.cs): 12.6 MB measured before + .9 MB, 13 -> 14 MB.
+    public const long FrostTextureBudgetBytes = 14L * 1024 * 1024;
     // Space carries the 2048 anim_hires planet sheet (~5.3 MB with mips; the 1x
     // sheet was ~1.3 MB) beside the asteroid-drift sheets: 9573 KB, over the
     // generic 9 MB. The user asked for much sharper planets (2026-10-08), so

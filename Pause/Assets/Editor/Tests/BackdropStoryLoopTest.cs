@@ -24,6 +24,8 @@ using UnityEngine;
 //     (Ember has no worms, whales or vortices: its movers are the eruptions' palls, held off the discs here.)
 //     Desert v2 "The Gorge of Ammar" (2026-11-30) -- the worms swim only the sand (the wash, the Sand Reach) and never meet a prop or a site,
 //     the live props are only the story's kinds on the story's plots, the launch sites on the gorge floor, none on anything painted.
+//     (2026-11-30) Frost v3 "Jernberg, the mine at the head of the Ore Line" is the second Frost loop: its landmarks and launch pads on its own
+//     plots, and nothing scattered on it (no prop, no decal: FrostPropsTuning.StoryOnly; its life is its alive overlays).
 public static class BackdropStoryLoopTest
 {
     static int fails;
@@ -47,6 +49,7 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Ember", v = 1, name = "Caldera Fields: Hearthwell", story = "Assets/Art/Worlds/Ember/backdrop_story_v1~/" },
         new Loop { world = "Ember", v = 2, name = "Forge City: Anvil", story = "Assets/Art/Worlds/Ember/backdrop_story_v2~/" },
         new Loop { world = "Desert", v = 2, name = "The Gorge of Ammar", story = "Assets/Art/Worlds/Desert/backdrop_story_v2~/" },
+        new Loop { world = "Frost", v = 3, name = "Jernberg", story = "Assets/Art/Worlds/Frost/backdrop_story_v3~/" },
     };
 
     public static int Execute()
@@ -61,13 +64,15 @@ public static class BackdropStoryLoopTest
             foreach (var l in Loops) Art(l);
             Altitude();
             DesertPlaced();
+            AliveOffPlots(3);
             if (TestHarness.FullLane)
             {
                 TideLive();
                 VerdantLive(3, "the swallowed city's");
                 VerdantLive(2, "the delta's (river, levees, marshes, town, wreck, polders)");
                 VerdantLive(1, "the highlands' (the Edge, ridges, peaks, rivers, falls, the Old Ones' stone)");
-                FrostLive();
+                FrostLive(2);
+                FrostLive(3);
                 EmberLive(1, "the Ash Flats");
                 EmberLive(2, "the Dead Sidings, the Parade and Forge Square");
                 DesertLive();
@@ -121,11 +126,35 @@ public static class BackdropStoryLoopTest
         var mask = GroundMask.Load(l.world, l.v);
         bool grid = mask != null && mask.Cols == 64 && Mathf.Abs(H / (W / (float)mask.Cols) - mask.Rows) < 1f;
         float water = grid ? mask.Share(GroundClass.Water) : 0f, open = grid ? mask.Share(GroundClass.Open) : 0f, built = grid ? mask.Share(GroundClass.Built) : 0f;
-        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f :
+        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? (l.v == 3 ? open > .02f && built > .02f : water > .04f && open > .02f && built > .02f) :
                     l.world == "Desert" ? water > .1f && open > .02f && built > .05f :      // the wash's sand, the reservoir's crust, the benches
                     l.world == "Ember" ? water > .05f && open > .05f && open < .3f : water > .01f && water < (l.v == 2 ? .4f : .2f);   // the swamp delta is a third water (river, arms, marshes, mere, drowned polders)
         Check(tag + ": the class grid covers the tile in square cells (" + (mask != null ? mask.Cols + " x " + mask.Rows : "-") + ") and leaves the story's free ground (water " +
               water.ToString("F3") + ", open " + open.ToString("F3") + ", built " + built.ToString("F3") + ")", grid && free);
+    }
+
+    // Frost v3: every alive overlay (the caribou, the fox, the ducks, the ravens, smoke, steam, the beacon) stays off the plots a landmark or a
+    // launch pad may be dealt on: its lit box (tile texels) covers no Open cell of the mask (data.py keeps each plot clear of every box).
+    [System.Serializable] class AliveDefs { public FrostAlive.Overlay[] overlays; public float tileW, tileH, S; }
+    static void AliveOffPlots(int v)
+    {
+        string path = Res + "Frost/Backdrop3/v" + v + "/" + FrostAlive.Atlas + ".json";
+        var mask = GroundMask.Load("Frost", v);
+        var d = File.Exists(path) ? JsonUtility.FromJson<AliveDefs>(File.ReadAllText(path)) : null;
+        if (d == null || d.overlays == null || mask == null || d.S <= 0f) { Check("Frost v" + v + ": its alive overlays and mask load", false); return; }
+        int on = 0;
+        string first = "";
+        foreach (var o in d.overlays)
+        {
+            if (o.lit == null || o.lit.Length != 4) { on++; continue; }
+            float x0 = o.x + (o.lit[0] - o.px) / d.S, x1 = o.x + (o.lit[2] - o.px) / d.S, y0 = o.y + (o.lit[1] - o.py) / d.S, y1 = o.y + (o.lit[3] - o.py) / d.S;
+            bool hit = false;
+            for (float y = y0; y <= y1 && !hit; y += 4f)
+                for (float x = x0; x <= x1 && !hit; x += 4f)
+                    hit = (mask.At(Mathf.Clamp01(x / d.tileW), 1f - y / d.tileH) & GroundClass.Open) != 0;
+            if (hit) { on++; if (first.Length == 0) first = " (first: #" + o.i + " " + o.kind + ")"; }
+        }
+        Check("Frost v" + v + ": " + d.overlays.Length + " alive overlays, none on a plot a landmark or launch pad is dealt on (" + on + " on)" + first, d.overlays.Length >= 8 && on == 0);
     }
 
     static void Altitude()
@@ -138,9 +167,10 @@ public static class BackdropStoryLoopTest
         }
         var frost = BackdropCatalog.For("Frost");
         bool others = true;
-        for (int v = 1; v <= 4; v++) if (v != 2) others &= Mathf.Approximately(frost.TileZoom(v), FrostTuning.GroundZoom) && !FrostTuning.IsLoop(v) && FrostSites.TileW(v) == 448f && FrostSites.TileH(v) == 896f;
-        Check("Frost: only the story loop changes format (v2: 896 x 4096 at TileZoom; v1 / v3 / v4 stay 448 x 896 repeated at GroundZoom), a texel the same size on screen in both",
+        for (int v = 1; v <= 4; v++) if (v != 2 && v != 3) others &= Mathf.Approximately(frost.TileZoom(v), FrostTuning.GroundZoom) && !FrostTuning.IsLoop(v) && FrostSites.TileW(v) == 448f && FrostSites.TileH(v) == 896f;
+        Check("Frost: only the story loops change format (v2, v3: 896 x 4096 at TileZoom; v1 / v4 stay 448 x 896 repeated at GroundZoom), a texel the same size on screen in both",
               others && FrostTuning.IsLoop(2) && FrostSites.TileW(2) == 896f && FrostSites.TileH(2) == 4096f &&
+              FrostTuning.IsLoop(3) && FrostSites.TileW(3) == 896f && FrostSites.TileH(3) == 4096f &&
               Mathf.Approximately(FrostTuning.TileZoom / 896f, FrostTuning.GroundZoom / 448f));
     }
 
@@ -233,7 +263,8 @@ public static class BackdropStoryLoopTest
               pieces + " samples, " + inside + " inside)", runs == 8 && pieces > 0 && wet == 0 && inside == 0);
     }
 
-    static void FrostLive()
+    // v2 Port Halvard (its designed sites' decals, whales / orcas / narwhals in the channel) and v3 Jernberg (nothing scattered: no prop, no decal)
+    static void FrostLive(int v)
     {
         int land = 0, life = 0, painted = 0, offPlot = 0, dry = 0, decals = 0, runs = 0;
         string bad = "";
@@ -241,7 +272,7 @@ public static class BackdropStoryLoopTest
         for (int run = 0; run < 8; run++)
         {
             FrostDirector.SeedOverride = 500 + run * 7;
-            var wb = Fresh("Frost", 2, 1.5f);
+            var wb = Fresh("Frost", v, 1.5f);
             var d = wb.Current != null ? wb.Current.Director as FrostDirector : null;
             if (d == null) continue;
             runs++;
@@ -256,7 +287,10 @@ public static class BackdropStoryLoopTest
                     {
                         if (!p.active || p.sr.sprite == null) continue;
                         land++;
-                        if (!On(pl, p, GroundClass.Open)) { offPlot++; if (bad.Length < 160) bad += p.sr.sprite.name + " "; }
+                        // (a landmark is read under its SLAB, where the placer reads it: PieceRule.foot, the relay's slab .33 of its size below the
+                        // drawing's centre -- the centre itself may stand a few texels past a plot's north edge where the slab's rim forgives one point)
+                        double slab = p.gy + (pool == d.Ground ? FrostTuning.FootOf(p.sr.sprite.name) * p.size : 0f);
+                        if ((pl.ClassAt(p.x, slab) & GroundClass.Open) == 0) { offPlot++; if (bad.Length < 160) bad += p.sr.sprite.name + " "; }
                         if (pl.Match(p.x, p.gy, p.size * .2f, p.size * .15f, GroundClass.Built) > 0f) { painted++; if (bad.Length < 160) bad += p.sr.sprite.name + "(painted) "; }
                     }
                 if (d.Props != null)
@@ -278,8 +312,9 @@ public static class BackdropStoryLoopTest
             Object.DestroyImmediate(wb.gameObject);
         }
         FrostDirector.SeedOverride = 0;
-        Check("Frost v2: the loop is drawn two columns wide (" + widthRatio.ToString("F3") + " of the tile span = TileZoom .98)", Mathf.Abs(widthRatio - FrostTuning.TileZoom) < .005f);
-        Check("Frost v2: over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
+        Check("Frost v" + v + ": the loop is drawn two columns wide (" + widthRatio.ToString("F3") + " of the tile span = TileZoom .98)", Mathf.Abs(widthRatio - FrostTuning.TileZoom) < .005f);
+        if (v == 3) Check("Frost v3: nothing scattered on the story (" + life + " prop samples, " + decals + " decal samples)", life == 0 && decals == 0);
+        Check("Frost v" + v + ": over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
               life + " samples, " + dry + " not), and none of them nor a designed site's decal (" + decals + " samples) touches the painted port (" + painted + ") " + bad,
               runs == 8 && land > 0 && offPlot == 0 && dry == 0 && painted == 0);
     }

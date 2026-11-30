@@ -100,8 +100,9 @@ public static class FrostTuning
     // (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.variantTileZoom): a texel is the same size on screen as the
     // 448 px tiles' at GroundZoom, and everything standing on the ground stays keyed to GroundZoom (the altitude is unchanged).
     public const float TileZoom = 2f * GroundZoom;
-    public static readonly float[] VariantTileZoom = { 0f, 0f, TileZoom, 0f, 0f };                 // index = variant (0 none); 0: GroundZoom
-    public static readonly int[] TileTexels = { 448, 896, 448, 896, 896, 4096, 448, 896, 448, 896 };   // per variant: width, height of its mid tile
+    // (2026-11-30) v3 "Jernberg, the mine at the head of the Ore Line" (Art/Worlds/Frost/backdrop_story_v3~) is the second story loop, the same format.
+    public static readonly float[] VariantTileZoom = { 0f, 0f, TileZoom, TileZoom, 0f };            // index = variant (0 none); 0: GroundZoom
+    public static readonly int[] TileTexels = { 448, 896, 448, 896, 896, 4096, 896, 4096, 448, 896 };   // per variant: width, height of its mid tile
     public static bool IsLoop(int variant) { return variant >= 0 && variant < VariantTileZoom.Length && VariantTileZoom[variant] > 0f; }
     public static float TileTexelsW(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1)]; }
     public static float TileTexelsH(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1) + 1]; }
@@ -165,7 +166,11 @@ public static class FrostTuning
         // story's own plots -- the flat snowfields and the fast ice the mask marks O: a relay mast, a convoy on the ice road, a
         // lone platform or depot.
         new[] { 0, 1, 1, 2, 0, 0, 0, 0, 2 },   // v2 Port Halvard, the ice-bound coast
-        new[] { 0, 1, 3, 3, 2, 0, 1, 3, 3 },   // v3 inland tundra industry
+        // v3 Jernberg (the story loop): the mine, the mill, the town and the yard are PAINTED. What is dealt stands only on the story's
+        // plots (mask O: the airstrip's apron and the open bench round the magazine, the frozen tailings): what the company left on the
+        // flat ground it staged the closing from -- the last convoy, and the radio relays of the mast's network. Nothing that runs: no
+        // refinery (a smoking plant), derrick (oil drilling), rig or platform (sea), causeway (a second railway beside the Ore Line) or cliff.
+        new[] { 0, 0, 0, 1, 0, 0, 0, 0, 1 },   // v3 Jernberg, the mine at the head of the Ore Line
         new[] { 0, 0, 1, 3, 1, 0, 3, 2, 2 },   // v4 glacier / crevasse night
     };
 
@@ -213,9 +218,8 @@ public static class FrostTuning
         return 0f;
     }
 
-    // v3 (inland tundra) is mostly painted plant and roads with snow flats
-    // between: its flats are O like everywhere else (flat_masks.py reads them
-    // off the drawing; the plant, the tank roofs and the canyon walls are not).
+    // v3 (inland: Jernberg's mine and town) is painted plant, town and roads; its O plots are the story's own flat ground
+    // (Art/Worlds/Frost/backdrop_story_v3~/data.py), like everywhere else.
     public static readonly bool[] Inland = { false, false, false, true, false };
     static readonly PieceRule Unbuilt = Land;
     // Every launch pad stands like a landmark: its whole footprint on a flat top with a clear rim round it -- never in a lead,
@@ -364,6 +368,7 @@ public partial class FrostDirector : PlanetDirector
     Sprite[][] siteLaunch;                             // per site kind: its 6 launch cells (null: an old two-drawing site, or the atlas is missing)
     AmbientEmitters ambient;
     FrostGroundLights groundLights;                    // the tile's own painted lamps, glowing / blinking (FrostGroundLights.cs)
+    FrostAlive alive;                                  // the story loop's live overlays: smoke, steam, beacons, the beam (FrostAlive.cs)
     Sprite[] auroraFrames;
     Sprite[] siteClosed, siteOpen, banks, wispArt, mistArt, gustArt, snowArt;
     Sprite lampsOff, lampsOn;
@@ -434,6 +439,7 @@ public partial class FrostDirector : PlanetDirector
     public int SitesSpawned { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public FrostGroundLights GroundLights => groundLights;
+    public FrostAlive Alive => alive;
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     public GroundPlanner Planner => planner;
@@ -487,6 +493,7 @@ public partial class FrostDirector : PlanetDirector
         weather = set.Atlas("weather");
         ambient = new AmbientEmitters(set);
         groundLights = new FrostGroundLights(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 1);
+        alive = new FrostAlive(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 2);
         var spec = set.Spec;
         tintGround = spec.Tint("landmarks");
         tintAurora = spec.Tint("aurora");
@@ -625,6 +632,7 @@ public partial class FrostDirector : PlanetDirector
         StepSites(dt);
         ambient.Step(1f);
         groundLights.Step(dt);
+        alive.Step(dt);
 
         foreach (var m in mist.items)
             if (m.active && Drift(m, dt, v)) Tinted(m, tintMist, m.phase);
