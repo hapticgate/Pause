@@ -74,8 +74,8 @@ hot, abandoned, still working. No neon, no pink, no purple, no blue except the c
 ## Props and moving things
 Everything the story names (Cauldron, station, plant, trestle and train, shelter, foundry and slag tip, pit and rig,
 domes, crawler, terraces, the wreck) is painted INTO the ground; only their animated pixels ride on top as live overlays at
-the painted spots (21 overlays, sites.json; alive pass 2026-11-30; effects on one spot share one overlay): lava shimmer on the boil, the Notch, the trestle reach, the Spillway's
-middle and its fall into Cinder Lake, the lake's open seams, the slag tip, the river mouth and round the sinking crawler; heat
+the painted spots (20 overlays, sites.json; alive pass 2026-11-30; effects on one spot share one overlay; the placement table below): lava shimmer on the boil, the Notch, the trestle reach, the Spillway's
+middle and its last open channel, the slag tip, the river mouth and round the sinking crawler; heat
 haze over the boil; the crawler's lava bubbles; ember sparks thrown off the slag tip; the foundry stack's smoke and its lit
 furnace mouth's flicker; the wreck's last smoke; steam off both cooling towers and the spring terraces; lamp pulses at the plant,
 the lake station, the foundry and the bunker; the quarry railhead's blinking signal lamps and the plant's red roof beacon.
@@ -94,3 +94,46 @@ movers are the eruptions' palls, the ash gusts and the drifting embers, all weat
 ## What is NOT there
 No lava cracks sprinkled evenly over everything, no repeated crag or pool stamp, no glowing ground without a reason,
 no lava running uphill or out of nowhere, no second river, no grid, no random building, no pink.
+
+## Pixel finish (2026-11-30)
+The style lock (anchors Frost v2 Port Halvard and Ember v2 Forge City: crisp, muted, hard-edged pixel art): the graded loop gets
+src~/story_sketch/pixel_finish.py's `ember` finish (mute to Forge City's value and chroma, sharpen, Ember's limited palette of 116
+colours with its own molten ramp and a warm stone ramp, a fixed Bayer dither, despeckle), then the spring terraces are toned back
+into their ground (pixel_finish_v1.py). The overlays are cut again from the finished tile. The pre-finish tile is the v1 mid.png
+of the alive-pass commit.
+
+## Placement (prop | site | story reason)
+Every live overlay (numbers as on the placement map), every keep-out, eruption and launch zone. Nothing is dealt that the story does not name;
+the director deals no loose props on a baked story loop (EmberBakedTest).
+
+| # | prop | site (tile texels) | story reason |
+|---|---|---|---|
+| 0 | lava + heat (cauldron) | 296, 968 | the Cauldron's one boil: the lava lake's only open, moving heart, with its heat haze rising |
+| 1 | lava (notch) | 528, 1205 | the Notch: the breach in the south-east rim where the lake pours out, the fastest lava on the loop |
+| 2 | lava (trestle) | 450, 2022 | the Spillway running fast under the sagging High Trestle (the one place it crosses the lane) |
+| 3 | lava + sparks (slag) | 462, 2630 | the slag tip: slag poured over the bench scarp from the one lit furnace, throwing sparks |
+| 4 | lava (mouth) | 205, 3660 | the Spillway's mouth: the only open glowing water of Cinder Lake |
+| 5 | lava + pops (crawler) | 322, 232 | the salvage crawler sinking offshore: the crust breaking round its hull |
+| 6 | lamp + steam (geoplant) | 790, 1038 | the Rimside Plant's lit windows and its second cooling tower's steam (it runs on automatic) |
+| 7 | lamp (stilts) | 462, 1040 | the Lake Station on its stilts: the skeleton crew's lamps |
+| 8 | lamp (foundry) | 700, 2500 | the Bench Foundry's lit sheds: the furnace crew |
+| 9 | lamp (bunker) | 560, 2230 | the blast Shelter at the trestle's east end, its door lamp |
+| 10 | blink (quarry) | 690, 3135 | the railhead in the Glass Pit: its signal lamps ("a few lamps burn at the railhead") |
+| 11 | steam (geoplant) | 800, 880 | the plant's first cooling tower |
+| 12 | steam (springs) | 285, 675 | the Steam Terraces: groundwater meeting the Cauldron's heat |
+| 13 | smoke (foundry) | 808, 2418 | the foundry stack over the one lit furnace |
+| 14 | flicker (foundry) | 708, 2632 | the one lit furnace's mouth |
+| 15 | lamp (foundry) | 770, 2683 | the Bench Foundry's lit sheds: the furnace crew |
+| 16 | beacon (geoplant) | 750, 937 | the plant's roof beacon (a tall stack on an automatic plant) |
+| 17 | wreck (starship) | 732, 3781 | the Hearthwell, half in the lake: the hull smouldering where the lake's crust touches it |
+| 18 | lava (spillway) | 692, 1570 | the Spillway where it still runs bright: below the Notch on the east side, and its last open channel before the mouth |
+| 19 | lava (spillway) | 182, 3300 | the Spillway where it still runs bright: below the Notch on the east side, and its last open channel before the mouth |
+
+| zone | where | story reason |
+|---|---|---|
+| keep-out discs (86) | everything painted | every named feature, the whole Spillway, the Cauldron's rim and the rail line: nothing dealt or moving touches them |
+| eruptions + launch sites | the Bench Flats (rows ~1340-1880) | open ash between the Cauldron's foot and the Spillway: the basin floor |
+| eruptions + launch sites | the Fissure Field (rows ~2950-3420) | "where the basin floor is still splitting": the story's eruption ground |
+| launch sites only (nofire) | the Ash Flats (rows ~370-720) | the old landing field by the drowned town: flat, cold, a pad, never erupting |
+| ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc |
+| drifting embers, ash gusts | weather above the ground | not placed on the ground |

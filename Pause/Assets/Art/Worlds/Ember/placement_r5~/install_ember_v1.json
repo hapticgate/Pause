@@ -31,7 +31,7 @@
     404.65,
     1224.95
    ],
-   "anim_px_per_frame": 6521,
+   "anim_px_per_frame": 6762,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -57,10 +57,10 @@
    "lit_box_screen_px": [
     552.7,
     1358.406,
-    688.7,
+    691.7,
     1488.406
    ],
-   "anim_px_per_frame": 6319,
+   "anim_px_per_frame": 7010,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -89,7 +89,7 @@
     620.063,
     2447.488
    ],
-   "anim_px_per_frame": 7220,
+   "anim_px_per_frame": 7668,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -118,7 +118,7 @@
     683.238,
     3189.188
    ],
-   "anim_px_per_frame": 3451,
+   "anim_px_per_frame": 4106,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -147,7 +147,7 @@
     324.656,
     4382.375
    ],
-   "anim_px_per_frame": 15858,
+   "anim_px_per_frame": 16077,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -176,7 +176,7 @@
     439.363,
     316.55
    ],
-   "anim_px_per_frame": 1774,
+   "anim_px_per_frame": 2286,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -201,11 +201,11 @@
    ],
    "lit_box_screen_px": [
     847.688,
-    1123.638,
+    1122.638,
     1016.688,
     1297.638
    ],
-   "anim_px_per_frame": 1303,
+   "anim_px_per_frame": 1534,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -229,12 +229,12 @@
     1199.0
    ],
    "lit_box_screen_px": [
-    515.238,
+    514.238,
     1205.0,
-    568.238,
-    1245.0
+    569.238,
+    1251.0
    ],
-   "anim_px_per_frame": 24,
+   "anim_px_per_frame": 126,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -258,12 +258,12 @@
     2905.625
    ],
    "lit_box_screen_px": [
-    811.875,
+    794.875,
     2905.625,
-    872.875,
-    2974.625
+    914.875,
+    3000.625
    ],
-   "anim_px_per_frame": 13,
+   "anim_px_per_frame": 94,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -287,12 +287,12 @@
     2592.688
    ],
    "lit_box_screen_px": [
-    664.0,
+    628.0,
     2595.688,
-    670.0,
-    2599.688
+    686.0,
+    2634.688
    ],
-   "anim_px_per_frame": 18,
+   "anim_px_per_frame": 37,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -316,12 +316,12 @@
     3658.719
    ],
    "lit_box_screen_px": [
-    798.063,
+    752.063,
     3660.719,
-    875.063,
+    878.063,
     3741.719
    ],
-   "anim_px_per_frame": 18,
+   "anim_px_per_frame": 71,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -433,11 +433,11 @@
    ],
    "lit_box_screen_px": [
     816.325,
-    3093.55,
+    3092.55,
     862.325,
     3126.55
    ],
-   "anim_px_per_frame": 484,
+   "anim_px_per_frame": 589,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -461,12 +461,12 @@
     3151.794
    ],
    "lit_box_screen_px": [
-    901.063,
-    3164.794,
-    921.063,
+    900.063,
+    3163.794,
+    920.063,
     3175.794
    ],
-   "anim_px_per_frame": 142,
+   "anim_px_per_frame": 207,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -550,10 +550,10 @@
    "lit_box_screen_px": [
     772.925,
     1760.063,
-    852.925,
+    859.925,
     1949.063
    ],
-   "anim_px_per_frame": 8314,
+   "anim_px_per_frame": 8527,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -579,39 +579,10 @@
    "lit_box_screen_px": [
     173.488,
     3780.125,
-    241.488,
+    250.488,
     4016.125
    ],
-   "anim_px_per_frame": 2718,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
-  },
-  {
-   "overlay": 20,
-   "kind": "lake",
-   "what": "lava",
-   "draw": true,
-   "frames": 8,
-   "frame_px": [
-    165,
-    106
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "site_texel": [
-    470,
-    3990
-   ],
-   "frame_topleft_screen_px": [
-    472.688,
-    4660.188
-   ],
-   "lit_box_screen_px": [
-    541.688,
-    4678.188,
-    634.688,
-    4766.188
-   ],
-   "anim_px_per_frame": 624,
+   "anim_px_per_frame": 3224,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   }
  ]
