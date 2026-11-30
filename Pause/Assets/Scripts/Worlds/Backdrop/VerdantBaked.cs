@@ -20,6 +20,11 @@ using UnityEngine;
 // src~/story_sketch/alive.py, every site on a painted thing inside its disc): cook smoke over the Furrow's houses and the hull, the fishing camp's
 // smoker and its ember, two fishers paddling, sun glints on the East Arm, the pump's outfall and the breach still running, a low haze breathing
 // over the Lily Mere; and three live flocks of egrets (VerdantBirds.cs) flying between the marshes, the polders and the mere's shallows.
+// v1 "The Highland Edge" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v1~): the autumn highlands -- the Edge (a tall cliff the
+// whole loop), the West Ridge and the Crown, the Upper River from the Tarn over the Great Fall, the Lower River, the Old Ones' weir, aqueduct,
+// terraces, stair and shrine -- is ONE painted place: its keep-outs cover all of it but the plateau's and the valley's unbroken forest, plus the
+// terraces' 'beasts' disc. Its overlays are the colony stream gauge's beacon on the Great Fall's lip and the alive pass (alive.py verdant1): the
+// Great Fall's water and spray, the channel's spill into the Lower River, leaves drifting onto the river, glints on the Tarn; its egrets are live.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";

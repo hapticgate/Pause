@@ -2,8 +2,8 @@ using UnityEngine;
 
 // Verdant's LIVE BIRDS (the alive pass, 2026-11-30, user: "have the doves for swamp be props that fly around"): small flocks of white wading
 // birds (egrets) that stand and wade at their roosts, take off together, fly slow arcs over the delta (flapping, then gliding) and land
-// again at another roost of their flock; one or two often stay behind, wading. The layout's own data (Backdrop3/v<n>/birds.json; v2 Hullhaven
-// is the only layout with one), like the herd (VerdantBeasts.cs) and Desert's circling vultures (DesertAlive.cs):
+// again at another roost of their flock; one or two often stay behind, wading. The layout's own data (Backdrop3/v<n>/birds.json: v2 Hullhaven's
+// marshes and polders, v1 the Highland Edge's gravel bars on the Lower River), like the herd (VerdantBeasts.cs) and Desert's circling vultures (DesertAlive.cs):
 //   * ART: Backdrop3/v<n>/birds.png, cells of cellW x cellH screen px at the .49 altitude, drawn FACING UP: row 0 the flight (frames 0..5 one
 //     wingbeat, 6..7 the glide), row 1 the flight's shadow (the same 8), row 2 standing (0 stand, 1 peck) and their shadows (2, 3). Drawn by
 //     Art/Worlds/src~/story_sketch/alive.py (in code, no PixelLab).

@@ -1,61 +1,51 @@
 {
  "1": {
   "site": [
-   438,
-   2008
+   450,
+   1100
   ],
   "walk": [
    [
-    392,
-    1966
+    552,
+    1135
    ],
    [
-    445,
-    1960
+    492,
+    1185
    ],
    [
-    482,
-    1968
+    408,
+    1185
    ],
    [
-    490,
-    1990
+    348,
+    1135
    ],
    [
-    490,
-    2025
+    348,
+    1065
    ],
    [
-    470,
-    2040
+    408,
+    1015
    ],
    [
-    430,
-    2044
+    492,
+    1015
    ],
    [
-    398,
-    2036
-   ],
-   [
-    388,
-    2000
+    552,
+    1065
    ]
   ],
-  "avoid": [
-   [
-    478,
-    2006,
-    22
-   ]
-  ],
+  "avoid": [],
   "herd": [
    "deer0",
    "deer1",
    "tapir0",
    "herd3"
   ],
-  "story": "the herd grazes the glade by the pond (live walkers; the painted animals are erased)"
+  "story": "the herd grazes the Old Ones' terraces, an open autumn meadow on the spur above the Edge (The Highland Edge; live walkers, nothing painted)"
  },
  "2": {
   "site": [

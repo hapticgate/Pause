@@ -21,7 +21,7 @@ def seam(A,B):
     mask=(np.arange(h)[:,None]<y[None,:]).astype(float)
     return gaussian_filter(mask,(2.5,2.5)), y, float(np.sqrt(e).mean())
 # sections painted with finished bands of their neighbours pasted in (paint.prepare): which of their ends carried a band
-DEP={'verdant2':{1:('top',),2:('top',),3:('top','bottom')},'tide':{3:('top','bottom'),1:('top',),2:('top','bottom')},'verdant':{1:('top','bottom'),3:('top','bottom'),2:('top','bottom')},'frost':{1:('top','bottom'),3:(('top',448),'bottom'),2:('bottom',)},'ember':{1:('top',),2:('top',),3:('top','bottom')},'ember2':{1:('top',),2:('top',),3:('top','bottom')}}
+DEP={'verdant1':{1:('top',),2:('top',),3:('top','bottom')},'verdant2':{1:('top',),2:('top',),3:('top','bottom')},'tide':{3:('top','bottom'),1:('top',),2:('top','bottom')},'verdant':{1:('top','bottom'),3:('top','bottom'),2:('top','bottom')},'frost':{1:('top','bottom'),3:(('top',448),'bottom'),2:('bottom',)},'ember':{1:('top',),2:('top',),3:('top','bottom')},'ember2':{1:('top',),2:('top',),3:('top','bottom')}}
 def ease(sec, h, side, reach=140, sig=48):
     """The painter keeps a pasted band but may paint the new part a shade off it: the low-frequency step at the band's inner edge
     (blurred along the row, so no drawn edge is touched) is ramped out over `reach` rows of the new part."""

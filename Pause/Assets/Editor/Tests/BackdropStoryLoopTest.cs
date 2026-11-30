@@ -5,7 +5,8 @@ using UnityEngine;
 
 // THE STORY LOOPS (2026-11-29; user: each variant "a real place with a real story", not "copy paste of random mishmash"): Tide v3 "The Drowned
 // Harbour City", Verdant v3 "The Swallowed City", Frost v2 "Port Halvard, the ice-bound coast" and (2026-11-30) Verdant v2 "Hullhaven, the Landing
-// Delta" (the swamp delta: one river round an island town at a colony ship's wreck, big backswamps) are each ONE painted 896 x 4096 ground loop laid
+// Delta" (the swamp delta: one river round an island town at a colony ship's wreck, big backswamps) and Verdant v1 "The Highland Edge" (the
+// autumn highlands: a tall cliff the whole loop, its waterfalls only where water meets it) are each ONE painted 896 x 4096 ground loop laid
 // out from a written story (Art/Worlds/<World>/backdrop_story_v<n>~/story.md + its approved layout sketch). Everything the story names -- quays,
 // ships, towers, bridges, the town -- is painted INTO the ground, so nothing dealt on top of it (a landmark, a launch site, a wildfire, a whale)
 // and nothing that moves may stand on or pass over it.
@@ -41,6 +42,7 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Tide", v = 3, name = "The Drowned Harbour City", story = "Assets/Art/Worlds/Tide/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 3, name = "The Swallowed City", story = "Assets/Art/Worlds/Verdant/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 2, name = "Hullhaven, the Landing Delta", story = "Assets/Art/Worlds/Verdant/backdrop_story_v2~/" },
+        new Loop { world = "Verdant", v = 1, name = "The Highland Edge", story = "Assets/Art/Worlds/Verdant/backdrop_story_v1~/" },
         new Loop { world = "Frost", v = 2, name = "Port Halvard", story = "Assets/Art/Worlds/Frost/backdrop_story_v2~/" },
         new Loop { world = "Ember", v = 1, name = "Caldera Fields: Hearthwell", story = "Assets/Art/Worlds/Ember/backdrop_story_v1~/" },
         new Loop { world = "Ember", v = 2, name = "Forge City: Anvil", story = "Assets/Art/Worlds/Ember/backdrop_story_v2~/" },
@@ -64,6 +66,7 @@ public static class BackdropStoryLoopTest
                 TideLive();
                 VerdantLive(3, "the swallowed city's");
                 VerdantLive(2, "the delta's (river, levees, marshes, town, wreck, polders)");
+                VerdantLive(1, "the highlands' (the Edge, ridges, peaks, rivers, falls, the Old Ones' stone)");
                 FrostLive();
                 EmberLive(1, "the Ash Flats");
                 EmberLive(2, "the Dead Sidings, the Parade and Forge Square");

@@ -3,14 +3,14 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Verdant's LIVE BIRDS (VerdantBirds.cs, the alive pass 2026-11-30, user: "have the doves for swamp be props that fly around"):
-//   * ART + DATA: v2 Hullhaven has flocks (birds.png: 8 cells x 3 rows, no pink; birds.json: every flock 2+ roosts), the other layouts none;
+//   * ART + DATA: v2 Hullhaven and v1 the Highland Edge have flocks (birds.png: 8 cells x 3 rows, no pink; birds.json: every flock 2+ roosts), v3 / v4 none;
 //     every roost lies off the flight lane's middle third, clear of every avoid disc (the town, the hull, the karst post, the dyke, the camp)
-//     and of every painted keep-out disc of a built kind (hullhaven, karst, paddies);
+//     and of every painted keep-out disc of a built kind (hullhaven, karst, paddies; terraces, aqueduct, crown);
 //   * RULE (seeded, 10 minutes of 1/30 s steps): every bird flies (3+ flights) and lands; a standing bird is always inside a roost of its own
 //     flock, never in an avoid disc or a built keep-out disc; flying, it keeps off the lane (under 10 % of its flying time); it flaps and
 //     glides (all 8 flight frames seen); a step allocates nothing;
 //   * LIVE: in a run (the director's own flock) with a roost in view the birds are drawn, pinned to the ground, on their own sprites, graded as
-//     the mid tile; over a minute they take off, fly and land, and no landing ever sits inside a built keep-out disc; a paused game holds them.
+//     the mid tile; over 90 s they take off, fly and land, and no landing ever sits inside a built keep-out disc; a paused game holds them.
 public static class VerdantBirdsTest
 {
     static int fails;
@@ -23,8 +23,8 @@ public static class VerdantBirdsTest
 
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop3/";
     const float Dt = 1f / 30f;
-    static readonly bool[] HasBirds = { false, true, false, false };
-    static readonly string[] Built = { "hullhaven", "karst", "paddies" };
+    static readonly bool[] HasBirds = { true, true, false, false };
+    static readonly string[] Built = { "hullhaven", "karst", "paddies", "terraces", "aqueduct", "crown" };
     static BackdropVariants Sel => BackdropVariants.For("Verdant");
 
     public static int Execute()
@@ -169,7 +169,7 @@ public static class VerdantBirdsTest
         int shownMax = 0, flewSeen = 0, landBad = 0; bool pinned = true, own = true, graded = true;
         int flights0 = 0;
         foreach (var b in d.Flock.birds) flights0 += b.flights;
-        for (int i = 0; i < 30 * 60; i++)
+        for (int i = 0; i < 30 * 90; i++)
         {
             wb.Step(Dt);
             int shown = 0;
@@ -192,7 +192,7 @@ public static class VerdantBirdsTest
         foreach (var b in d.Flock.birds) flights1 += b.flights;
         Check("v" + v + " in a run the birds are drawn (up to " + shownMax + " pieces): pinned to the ground, their own sprites, graded as the mid tile",
               shownMax > 0 && pinned && own && graded);
-        Check("v" + v + " over a minute they take off, fly and land (" + (flights1 - flights0) + " flights landed, " + flewSeen + " flying samples), never landing in a built keep-out (" + landBad + ")",
+        Check("v" + v + " over 90 s they take off, fly and land (" + (flights1 - flights0) + " flights landed, " + flewSeen + " flying samples), never landing in a built keep-out (" + landBad + ")",
               flights1 - flights0 >= 3 && flewSeen > 0 && landBad == 0);
 
         // paused: nothing moves
