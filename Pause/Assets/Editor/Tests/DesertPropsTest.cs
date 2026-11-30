@@ -5,7 +5,8 @@ using UnityEngine;
 
 // Desert's living props and mountains (DesertProps.cs, r1 2026-11-28):
 //   * TABLE: every kind is one data row; each layout atlas (v<n>/props) carries its strips -- 8 frames (the mountains 1), all four
-//     variants of the mountains, the skiffs only where the layout has a shore (v2 / v3); keep-out = .42 x px + 22 (1080 px screen);
+//     variants of the mountains, the skiffs only where the layout has a shore (v3); a STORY LOOP (v2, the Gorge of Ammar) carries only
+//     its story's kinds (DesertPropsTuning.StoryKinds), no mountains; keep-out = .42 x px + 22 (1080 px screen);
 //   * ART: no pink texel (WorldCue.IsPink), the lights' frame-to-frame brightness change small (no strobing field), the props'
 //     brightness under the landmark ceiling as drawn (PropTint < 1: every shot's core stays brighter), v4's night grade darker and
 //     moonlit blue-grey (never purple), its mountains with no pale apron halo;
@@ -130,16 +131,17 @@ public static class DesertPropsTest
             var a = Atlas(v);
             bool strips = true;
             string bad = "";
+            var story = DesertPropsTuning.StoryKinds(v);
             for (int k = 0; k < ks.Length; k++)
             {
-                bool shore = v == 2 || v == 3;
+                bool shore = v == 3;
                 int variants = 0;
                 for (int i = 0; i < 16; i++) { var f = a.Frames(DesertPropsTuning.Strip(k, i)); if (f.Length == 0) break; variants++; if (f.Length != (ks[k].mountain ? 1 : 8)) { strips = false; bad += ks[k].name + "_" + i + " "; } }
-                bool want = k != DesertPropsTuning.Skiffs || shore;
+                bool want = story != null ? System.Array.IndexOf(story, k) >= 0 : k != DesertPropsTuning.Skiffs || shore;
                 if (want ? variants < 1 : variants != 0) { strips = false; bad += ks[k].name + " x" + variants + " "; }
-                if (ks[k].mountain && variants != 4) { strips = false; bad += ks[k].name + " needs 4 "; }
+                if (want && ks[k].mountain && variants != 4) { strips = false; bad += ks[k].name + " needs 4 "; }
             }
-            Check("v" + v + " props atlas: every kind's strips (8 frames, the mountains 1 and all four variants; skiffs only with a shore) " + bad,
+            Check("v" + v + " props atlas: every kind's strips (8 frames, the mountains 1 and all four variants; skiffs only with a shore; a story loop only its story's kinds) " + bad,
                   a.Count > 0 && strips);
             a.Destroy();
         }
@@ -306,7 +308,8 @@ public static class DesertPropsTest
         DesertDirector.SeedOverride = 4100 + v * 13;
         var wb = Fresh(v, 1.2f);
         var d = Director(wb);
-        Check("v" + v + " director with its props atlas", d != null && d.HasPropArt(DesertPropsTuning.Oasis));
+        var story = DesertPropsTuning.StoryKinds(v);
+        Check("v" + v + " director with its props atlas", d != null && d.HasPropArt(story != null ? story[0] : DesertPropsTuning.Oasis));
         if (d == null) return;
         float hw = d.ViewHalfWidth;
         int seen = 0, offContext = 0, onArt = 0, farFromHost = 0, keepOverlap = 0, wormIn = 0, wandererIn = 0, siteIn = 0, notPinned = 0, repeat = 0, mountains = 0;
@@ -374,6 +377,15 @@ public static class DesertPropsTest
         };
         audit();
         Run(wb, 240f, audit);
+        if (story != null)
+        {
+            // a story loop: only its story's people, on its plots (the nomads' bench by the spring, the company's camp under the necropolis)
+            bool storyOnly = true;
+            foreach (int k in kinds) storyOnly &= System.Array.IndexOf(story, k) >= 0;
+            Check("v" + v + " (story loop): " + seen + " props over 240 s, only the story's kinds (" + kinds.Count + " kinds, " + mountains + " mountains, " + d.WormsSpawned + " worms on the sand; " +
+                  d.PropsSpawned + " spawned)", seen >= 3 && kinds.Count >= 2 && storyOnly && mountains == 0 && d.WormsSpawned >= 2);
+        }
+        else
         Check("v" + v + ": " + seen + " props over 240 s (" + kinds.Count + " kinds, " + mountains + " mountains, " + d.WormsSpawned + " worms; " + d.PropsSpawned + " spawned, " + d.PropsBlockedByWorm + " spots off a worm's path)",
               seen >= 30 && kinds.Count >= 10 && mountains >= 1 && d.WormsSpawned >= 5);
         Check("v" + v + ": every prop on its own ground (flat / rocky / shore / open), none on a painted feature (" + offContext + " off, " + onArt + " on art) " + bad,

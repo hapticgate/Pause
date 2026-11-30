@@ -12,7 +12,7 @@ using UnityEngine;
 //   CONTEXT    each kind stands where it makes sense (Kind.on, the layout's ctx.txt flags, GroundMask.WithContext): camps, caravans,
 //              solar farms, the station, the spaceport, the market, the zeppelin and the balloons on FLAT sand; the dig, the ruins
 //              and the observatory on ROCKY ground; crawlers, rigs, wind farms and the wreck on OPEN dunes; the skiffs on a SHORE
-//              (v2 / v3 only: their atlas has no skiffs elsewhere); the mountains on rocky or open ground. `need` of the footprint
+//              (v3 only: their atlas has no skiffs elsewhere; v2 is a story loop with only its story's kinds: StoryKinds); the mountains on rocky or open ground. `need` of the footprint
 //              must be that context and NONE of it a painted feature (mask C). NEAR: a caravan only within reach of a camp, an oasis
 //              or a market; balloons beside a camp or the station; the market beside an oasis (Kind.near).
 //   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the planner,
@@ -61,6 +61,18 @@ public static class DesertPropsTuning
         return new Kind { name = n, px = px, on = on, perThree = per, near = near != null && near.Length > 0 ? near : null };
     }
     static Kind M(string n, float px) { return new Kind { name = n, px = px, on = Place.Mountain, perThree = MountainPerThree / 4f, mountain = true }; }
+    // A STORY LOOP's props (DesertTuning.StoryLoop; Art/Worlds/Desert/backdrop_story_v<n>~/story.md): only the kinds its story names, on its plots.
+    // The layout's atlas carries only these strips (build_r1.py STORY_KINDS) and its ctx.txt flags only the plots, so nothing in the
+    // dealing changes; the tests read this list. v2 "The Gorge of Ammar": the nomads' camps and caravans by the spring, the company's dig,
+    // field station and survey balloon at the foot of the necropolis wall.
+    public static int[] StoryKinds(int variant)
+    {
+        return variant == 2 ? new[] { Camp, Caravan, Dig, Station, Balloon } : null;
+    }
+    // A story loop's props are PLACED, not dealt: alive.json "props" (DesertAlive.cs) puts each where its people are, on level floor clear of
+    // the talus, the keep-outs clear of each other; and they are drawn a size down (StoryScale) so a whole footprint fits the gorge floor
+    // (v2: the floor between the talus bands is ~290 texels; the dig at full size was 163 of them and sat on the scree).
+    public static float StoryScale(int variant) { return variant == 2 ? .8f : 1f; }
     public static int Count => Kinds.Length;
     public static int IndexOf(string name) { for (int i = 0; i < Kinds.Length; i++) if (Kinds[i].name == name) return i; return -1; }
     public static string Strip(int kind, int variant) { return Kinds[kind].name + "_" + variant; }
@@ -93,7 +105,8 @@ public static class DesertPropsTuning
     public static float CellSize(int kind, float halfW) { return Units(DrawnPx(kind), halfW); }
     public const float KeepCore = .42f, KeepMarginPx = 22f;
     // the keep-out half-size (a box in the planner; a disc in the plan): .42 x the drawn px + 22 px
-    public static float Keep(int kind, float halfW) { return Units(DrawnPx(kind) * KeepCore + KeepMarginPx, halfW); }
+    public static float Keep(int kind, float halfW) { return Keep(kind, halfW, 1f); }
+    public static float Keep(int kind, float halfW, float scale) { return Units(DrawnPx(kind) * scale * KeepCore + KeepMarginPx, halfW); }
     public const float NearMin = 1f, NearMax = 2.6f;  // a NEAR kind's centre: this x (its host's keep-out + .6 x its own) away
 
     // ---- how many ----------------------------------------------------------------------------------------------------------
@@ -140,6 +153,7 @@ public partial class DesertDirector
     int[] lastPropVariant;
     int lastPropKind = -1, balloonsDealt, landing;
     float propTravel, propGap, mountainTravel, mountainGap;
+    float propScale = 1f;                    // the layout's StoryScale: a story loop's people drawn a size down
     System.Random propRng;                   // its own stream: a prop never shifts the worms' or the weather's dice
 
     public BackdropPool Props => props;
@@ -157,6 +171,7 @@ public partial class DesertDirector
         landing = BackdropVariants.For("Desert").Picks;
         propRng = new System.Random((SeedOverride > 0 ? SeedOverride : 1990 + landing * 7919) * 53 + 29);
         propArt = set.VariantAtlas(DesertPropsTuning.Atlas);
+        propScale = DesertPropsTuning.StoryScale(set.Variant);
         int n = DesertPropsTuning.Count;
         propStrips = new Sprite[n][][];
         lastPropVariant = new int[n];
@@ -184,13 +199,15 @@ public partial class DesertDirector
 
     public bool HasPropArt(int kind) { return propStrips != null && kind >= 0 && kind < propStrips.Length && propStrips[kind] != null; }
     public int PropVariants(int kind) { return HasPropArt(kind) ? propStrips[kind].Length : 0; }
-    public float PropKeep(int kind) { return DesertPropsTuning.Keep(kind, HalfW); }
-    float CellHalf(int kind) { return DesertPropsTuning.CellSize(kind, HalfW) * .5f; }
+    public float PropKeep(int kind) { return DesertPropsTuning.Keep(kind, HalfW, propScale); }
+    public float PropScale => propScale;
+    float CellHalf(int kind) { return DesertPropsTuning.CellSize(kind, HalfW) * propScale * .5f; }
 
     // the opening view: mountains and props already standing (over the whole view and the band above it)
     void OpeningProps()
     {
         if (props == null || !planner.Ready) return;
+        if (alive.props.Length > 0) { StoryProps(true); return; }
         double t = planner.Travel;
         int m = Mathf.RoundToInt(DesertPropsTuning.MountainPerThree * DesertPropsTuning.DensityK / 3f * 1.3f + (float)propRng.NextDouble());
         for (int i = 0; i < m; i++) SpawnProp(-1, t - HalfH * .7, t + HalfH * 1.2, true);
@@ -304,8 +321,8 @@ public partial class DesertDirector
         var s = p.frames[0];
         // the atlas cells are cut at their drawn px on a 1080 px screen: 100 sheet px a sprite unit
         float k = 2f * HalfW / DesertPropsTuning.ScreenPx * BackdropAtlas.PixelsPerUnit;
-        SetSprite(p, s, s.bounds.size.x * k);
-        p.size = DesertPropsTuning.CellSize(kd, HalfW);
+        SetSprite(p, s, s.bounds.size.x * k * propScale);
+        p.size = DesertPropsTuning.CellSize(kd, HalfW) * propScale;
         p.body.localScale = Vector3.one;                       // never mirrored, never turned
         p.body.localPosition = Vector3.zero;
         p.body.localRotation = Quaternion.identity;
@@ -372,6 +389,14 @@ public partial class DesertDirector
         if (props == null) return;
         propTravel += scrolled;
         mountainTravel += scrolled;
+        if (alive.props.Length > 0)
+        {
+            // a story loop: its placed props only (StoryProps), nothing dealt
+            if (planner.Ready) StoryProps(false);
+            StepPropPool(mountains, dt);
+            StepPropPool(props, dt);
+            return;
+        }
         float screens3 = 6f * HalfH;
         if (planner.Ready)
         {
@@ -394,12 +419,39 @@ public partial class DesertDirector
         StepPropPool(props, dt);
     }
 
+    // ---- a story loop's placed props (alive.json "props") ----------------------------------------------------------------------
+    double[] storyGy = new double[0];       // the ground y of each placement's copy last put up (a copy is put up once per pass)
+    int[] storyPass = new int[0];
+
+    // Each placement's copy of the loop nearest the view, put up as it comes within two screens above the view (before the sites and
+    // wanderers look for room there), its keep-out claimed; never into a live worm's path or another claim (then it waits, and that
+    // pass is skipped once it would pop in). The opening puts up the ones already in view. Each pass wears the next variant.
+    void StoryProps(bool opening)
+    {
+        var placed = alive.props;
+        if (storyGy.Length != placed.Length) { storyGy = new double[placed.Length]; storyPass = new int[placed.Length]; for (int i = 0; i < placed.Length; i++) storyGy[i] = double.NaN; }
+        for (int i = 0; i < placed.Length; i++)
+        {
+            int kd = DesertPropsTuning.IndexOf(placed[i].kind);
+            if (kd < 0 || !HasPropArt(kd)) continue;
+            float x; double gy;
+            TexelGround(placed[i].x, placed[i].y, planner.Travel + HalfH, out x, out gy);
+            if (!double.IsNaN(storyGy[i]) && System.Math.Abs(storyGy[i] - gy) < 1.0) continue;     // this pass's copy is up (or was skipped)
+            float y = planner.Y(gy), half = CellHalf(kd);
+            bool inView = y - half < HalfH;
+            if (y > 3f * HalfH || y + half < -HalfH || (inView && !opening)) { if (inView && y + half >= -HalfH) storyGy[i] = gy; continue; }
+            float keep = PropKeep(kd);
+            if (!planner.Free(x, gy, keep, keep) || !WormPathClear(x, gy, keep)) { PropsBlockedByWorm++; continue; }
+            if (Commit(kd, x, gy, storyPass[i]++ % Mathf.Max(1, PropVariants(kd))) != null) storyGy[i] = gy;
+        }
+    }
+
     // ---- keep-out queries ---------------------------------------------------------------------------------------------------
 
-    // Is there a live prop (or mountain) whose keep-out box meets the box (x, gy, rx, ry)?
+    // Is there a live prop (or mountain), or a story layout's pinned loop (DesertAlive.cs), whose keep-out meets the box (x, gy, rx, ry)?
     public bool TouchesProp(float x, double gy, float rx, float ry)
     {
-        return TouchesIn(mountains, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry);
+        return TouchesIn(mountains, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry) || TouchesAlive(x, gy, rx, ry);
     }
 
     bool TouchesIn(BackdropPool pool, float x, double gy, float rx, float ry)

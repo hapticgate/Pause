@@ -20,6 +20,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get('REPO', '/Users/sina/Developer/Pause')
 RES = REPO + '/Pause/Assets/Art/Backgrounds/Resources/Worlds/'
 ANCHORS = os.environ['ANCHORS'].split(':') if os.environ.get('ANCHORS') else [RES + 'Frost/Backdrop3/v2/mid.png', RES + 'Ember/Backdrop3/v2/mid.png']   # (absolute; ANCHORS=a:b overrides)
+# The OLD Ember v2 tile (the circuit-board lava grid, before Forge City was painted) still sits at Ember/Backdrop3/v2/mid.png on bases that
+# predate the Forge City art: it must never be sampled as the style anchor. Known by its file md5 and by the md5 of its decoded RGB pixels
+# (a re-encoded copy keeps the pixels). Every anchor is checked before anything runs.
+OLD_FORGE = {'f267b953348ae825b41a1543716ee225', '3a477190dcf022a39af9a4e2298b26ef'}
+def check_anchors():
+    import hashlib
+    for o in ANCHORS:
+        if not os.path.exists(o): sys.exit(f'pixel_finish: anchor missing: {o} (set ANCHORS=port_halvard.png:forge_city.png)')
+        f = hashlib.md5(open(o, 'rb').read()).hexdigest()
+        px = hashlib.md5(np.ascontiguousarray(np.asarray(Image.open(o).convert('RGB'))).tobytes()).hexdigest()
+        if f in OLD_FORGE or px in OLD_FORGE:
+            sys.exit(f'pixel_finish: {o} is the OLD circuit-board Ember tile, not Forge City: refusing (set ANCHORS to the painted Forge City mid.png)')
 # per world: the value targets (HSV value median / p90 of the tile as stored), the mean chroma, the art-pixel cell, the palette size,
 # the dither strength (x one palette step), the sharpen amount, the world's own approved art the palette is sampled from, and the
 # share of each source in the palette sample
@@ -32,7 +44,14 @@ WORLDS = {
     'ember': dict(med=.15, p90=.30, chroma=.09, cell=1, colors=96, hot=12, neutrals=(), warm=(.18, .26, .34, .42, .50, .58, .66, .74), dither=.3,
                   sharpen=.6, local=.15, despeckle=1,
                   own=['Ember/Backdrop3/v2/mid.png'], share=dict(input=.55, own=.45, anchors=0.)),   # (Ember's palette from Ember alone: Frost's blues have no place here)
+    # Desert v2 "The Gorge of Ammar": the red-rock canyon keeps more colour than the anchors (its story is the red sandstone), its value on the
+    # Desert day sets' lane; palette from the repainted loop, Desert's approved red-rock range (the approved Ammar painting, v3's sands) and the anchors
+    'desert': dict(med=.54, p90=.66, chroma=.21, cell=1, colors=64, neutrals=(.40, .55, .68, .80), dither=.4, sharpen=.55, local=.08, despeckle=2,
+                   own=['Desert/Backdrop3/v2/mid.png', 'Desert/Backdrop3/v3/mid.png'], share=dict(input=.55, own=.35, anchors=.10)),
 }
+# a layout whose season or ground differs from the world's first finished one keeps its own palette (palettes/<key>.png), the same settings:
+# verdant = The Highland Edge (v1, autumn: rust, ochre, slate water); verdant2 = Hullhaven, the Landing Delta (v2, the swamp's greens and tea water)
+WORLDS['verdant2'] = dict(WORLDS['verdant'])
 
 def load(p): return np.asarray(Image.open(p).convert('RGB')).astype(np.float32) / 255
 
@@ -97,6 +116,7 @@ def palette(world, inp, cfg=None):
     warm = np.array([[v, v * .9, v * .8] for v in cfg.get('warm', ())], np.float32).clip(0, 1)
     if len(warm): pal = np.concatenate([pal, warm])
     pal = pal[np.argsort(pal.max(1))]
+    pal = np.round(pal * 255) / 255                    # stored as 8-bit: a fresh run and a cached run quantize to the very same colours
     os.makedirs(os.path.dirname(p), exist_ok=True)
     Image.fromarray((pal.reshape(1, -1, 3) * 255).round().astype(np.uint8)).save(p)
     return pal
@@ -129,6 +149,7 @@ def quantize(a, pal, dither, passes=0):
     return pal[idx]
 
 def finish(world, a, cell=None, colors=None):
+    check_anchors()
     cfg = dict(WORLDS[world])
     if colors: cfg['colors'] = colors
     m = mute(a, cfg['med'], cfg['p90'], cfg['chroma'])
