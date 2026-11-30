@@ -76,7 +76,9 @@ public static class TideTuning
     // worlds' thin shot outlines). Re-check when the Tide roster's own palette
     // lands (add-world phase 12): a lighter hull lets these come back up.
     public static float Brightness = 1f;
-    public static readonly float[] VariantBrightness = { 1f, .7f, .55f, .5f, .55f };   // index = variant (0 none)
+    // (v3 .5 -> .7, 2026-11-30: the style repaint of The Drowned Harbour City is painted darker, in the anchors' worn values -- Port Halvard,
+    // Forge City -- so it is drawn less darkened: its lane median value as drawn stays where the old painting's was, ~.11)
+    public static readonly float[] VariantBrightness = { 1f, .7f, .55f, .7f, .55f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.3f;
     public static float PlumeShare = 1f;
@@ -155,8 +157,10 @@ public static class TideTuning
         new[] { 3, 1, 1, 2, 3 },   // v2 rig field: rigs, refineries, pipe runs
         // v3 The Drowned Harbour City (the story loop): the city, its quays, cranes, bridge and boats are PAINTED in the ground and
         // kept out of by the baked discs; its mask marks only the open bay / lagoon, the dock basin and the Crescent's bay as water
-        // and nothing as deck, so what is dealt is what belongs in a roadstead: anchored vessels, buoys, wrecks, vents. No rig, no pipe run.
-        new[] { 0, 2, 3, 2, 0 },   // v3 drowned harbour city: vessels at anchor, wrecks, vents in the bay
+        // and nothing as deck, so what is dealt is what belongs in a roadstead: ships left riding at anchor, mooring buoys, the slick a drowned
+        // hulk still leaks, the eddy where the river meets the bay (the SEA scene). No rig, no pipe run, no vent field or flare stack (2026-11-30,
+        // the story-placement audit: nothing in the story vents or burns in the bay -- story.md, "Placement").
+        new[] { 0, 0, 1, 0, 0 },   // v3 drowned harbour city: vessels at anchor and the bay's slicks / eddies only
         new[] { 1, 3, 2, 3, 1 },   // v4 night: flare stacks, vents, a lone lit rig
     };
     public static readonly string[] Rigs = { "oilrig_00", "oilrig_01", "oilrig_02", "refineryrig_00", "refineryrig_01", "pump_platform_00" };
@@ -663,6 +667,7 @@ public partial class TideDirector : PlanetDirector
         var w = TideTuning.ClusterWeights[Mathf.Clamp(set.Variant, 0, TideTuning.ClusterWeights.Length - 1)];
         int total = 0;
         for (int i = 0; i < w.Length; i++) if (i != lastCluster) total += w[i];
+        if (total == 0 && lastCluster >= 0 && lastCluster < w.Length && w[lastCluster] > 0) return lastCluster;   // a layout with ONE cluster kind repeats it
         int r = rng.Next(Mathf.Max(1, total));
         for (int i = 0; i < w.Length; i++)
         {
