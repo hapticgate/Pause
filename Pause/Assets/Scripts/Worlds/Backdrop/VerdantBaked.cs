@@ -16,7 +16,10 @@ using UnityEngine;
 // v2 "Hullhaven, the Landing Delta" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~): the swamp delta -- one river round Hullhaven
 // Island, the colony ship's wreck and its stilt town, the karst, the paddies, the breached dyke and its drowned polders, the Lily Mere, big reed
 // marshes -- is ONE painted place: its keep-outs cover all of it but the low peat backswamp forest (and one clearing in the island's levee forest),
-// plus the commons' 'beasts' disc (the herd's glade); its one overlay is the survey mast's beacon on the karst.
+// plus the commons' 'beasts' disc (the herd's glade). Its overlays are the survey mast's beacon on the karst and the town's ALIVE pass (2026-11-30,
+// src~/story_sketch/alive.py, every site on a painted thing inside its disc): cook smoke over the Furrow's houses and the hull, the fishing camp's
+// smoker and its ember, two fishers paddling, sun glints on the East Arm, the pump's outfall and the breach still running, a low haze breathing
+// over the Lily Mere; and three live flocks of egrets (VerdantBirds.cs) flying between the marshes, the polders and the mere's shallows.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";
@@ -107,6 +110,7 @@ public partial class VerdantDirector
         planner.KeepOut = (x, gy, rx, ry) => InKeepout(x, gy, Mathf.Max(rx, ry) * 1.2f);
         overlayDefs = VerdantBaked.LoadOverlays(folder);
         BuildBeasts(folder);      // the glade's live herd (VerdantBeasts.cs)
+        BuildBirds(folder);       // the layout's live birds (VerdantBirds.cs)
         int n = overlayDefs.Length;
         overlayFrames = new Sprite[n][];
         overlayTex = new Texture2D[n];
@@ -142,12 +146,14 @@ public partial class VerdantDirector
         foreach (var t in overlayTex) if (t != null) Resources.UnloadAsset(t);
         overlayFrames = new Sprite[0][]; overlayTex = new Texture2D[0];
         DestroyBeasts();
+        DestroyBirds();
     }
 
     // Each frame: the overlays ride the ground (their ground coordinate is constant), repeated every tile height and in the tile's columns.
     void StepProps(float dt, float scrolled)
     {
         StepBeasts(dt);
+        StepBirds(dt);
         if (overlayDefs.Length == 0 || planner == null || !planner.Ready) return;
         float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
         int frame = (int)(clock * 1000f / VerdantBaked.FrameMs) % VerdantBaked.Frames;

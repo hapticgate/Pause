@@ -72,7 +72,17 @@ the splay, grey limestone, rust on the hull, weathered timber on the stilts. Hot
 - **Wildfires (peat fires)** stand only in the backswamp peat forest away from the river; **launch sites** in clearings
   of that same forest (one at each end of the loop, two mid-loop at the side edges); the **herd** grazes and walks
   only on the commons.
-- The one live overlay: the survey mast's blinking beacon.
+- The live overlays: the survey mast's blinking beacon, and the alive pass (added 2026-11-30 after the user asked for "proper smoke
+  and things that make the env feel alive"; src~/story_sketch/alive.py, `python3 alive.py verdant2 --install`): cook smoke from eight
+  Furrow houses and the hull's hall kitchen, the fishing camp's fish smoker (an ember glowing under it) and a second hut, a fisher
+  paddling on the East Arm and one in the weir creek's mouth (ripples spreading), sun glints winking on the East Arm, foam running out
+  of the pump's outfall and through the breach, a low haze breathing over the Lily Mere. And the egrets are LIVE props
+  (the user: "have the doves for swamp be props that fly around"; VerdantBirds.cs, birds.json / birds.png): three flocks (5, 4, 3)
+  in their own wetlands -- the drowned polders and the Narrows' east marsh; the west backswamps and the Lily Mere's shallows; the
+  karst bend's marsh -- stand and wade, take off together, fly slow bowed arcs (wingbeats, then glides, a soft shadow below) and land
+  at another roost of their flock, one often staying behind. No roost is on the town, the hull, the karst post, the paddies, the dyke,
+  the camp or the weir, and none crosses the river: they keep off the flight lane. Lamps are left out (hot midday; the beacon is the one light). Every site sits on its painted thing, inside its
+  keep-out disc, and the bright ones stay off the flight lane's open water.
 - The flight lane (middle third) runs mostly over calm water or plain canopy: the river in the Narrows and the head,
   the Furrow lagoon mid-island; the busy town and the wreck sit to the east of centre.
 
