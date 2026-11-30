@@ -80,9 +80,35 @@ public static class ResponsiveLayoutTest
 
     static readonly HashSet<string> LayoutKinds = new HashSet<string> { "OFFSCREEN", "SAFE", "CUTOUT", "CORNER", "HOMEBAR", "OVERLAP", "TAPSIZE", "PROPORTION", "DOCKLOT" };
 
+    // A dynamic font's atlas overflowing ("Failed to update dynamic font (...) texture; all the needed characters do not fit
+    // onto a single texture"): glyphs dropped on that screen, and under the CI's software GL the rebuild corrupted the heap
+    // (the full lane's crash). Counted per screen while every device lays every screen out.
+    const string FontOverflow = "Failed to update dynamic font";
+    static int overflows;
+    static string overflowAt = "";
+    static string staging = "";
+    static void OnLog(string message, string stack, LogType type)
+    {
+        if (message == null || !message.Contains(FontOverflow)) return;
+        overflows++;
+        if (overflowAt.Length < 200 && !overflowAt.Contains(staging)) overflowAt += staging + " ";
+    }
+
     public static int Execute()
     {
         fails = 0;
+        overflows = 0;
+        overflowAt = "";
+        Application.logMessageReceived += OnLog;
+        try { Layouts(); }
+        finally { Application.logMessageReceived -= OnLog; }
+        Check("no screen on any device overflows a dynamic font's atlas (" + overflows + " overflows" + (overflows > 0 ? ": " + overflowAt.Trim() : "") + ")", overflows == 0);
+        Debug.Log("[RESPLAY] failures: " + fails);
+        return fails;
+    }
+
+    static void Layouts()
+    {
         foreach (var device in Devices)
         {
             using (new TestHarness.Sandbox())
@@ -92,6 +118,7 @@ public static class ResponsiveLayoutTest
                     if (Known(device, id)) continue;
                     var screen = ScreenFitScreens.Find(id);
                     if (screen == null) { Check(id + ": screen exists", false); continue; }
+                    staging = id + "@" + device.id;
                     var shot = ScreenFitRunner.Run(screen, device, null, 0);
                     if (shot.error != null) { Check(id + " @ " + device.id + ": staged (" + shot.error + ")", false); continue; }
                     int bad = 0;
@@ -116,8 +143,6 @@ public static class ResponsiveLayoutTest
                 foreach (var id in WideEnforced) CheckScreen(device, id);
         }
         Debug.Log("[RESPLAY] known, later PR (not enforced on the wide devices): " + string.Join(", ", WideKnown));
-        Debug.Log("[RESPLAY] failures: " + fails);
-        return fails;
     }
 
     // The parking lot's shape per view (pure arithmetic; the staged "dock" screens above check the real scene on every
@@ -204,6 +229,7 @@ public static class ResponsiveLayoutTest
     {
         var screen = ScreenFitScreens.Find(id);
         if (screen == null) { Check(id + ": screen exists", false); return; }
+        staging = id + "@" + device.id;
         var shot = ScreenFitRunner.Run(screen, device, null, 0);
         if (shot.error != null) { Check(id + " @ " + device.id + ": staged (" + shot.error + ")", false); return; }
         int bad = 0;

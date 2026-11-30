@@ -346,10 +346,10 @@ public class ColdOpen : MonoBehaviour
         signGlow.rectTransform.offsetMin = new Vector2(-30f, -24f);
         signGlow.rectTransform.offsetMax = new Vector2(30f, 24f);
 
+        // (no best-fit on the big word: best-fit asks the dynamic font for every size it tries in one frame, and at a tablet's
+        // scale the sign's sizes overflowed Orbitron's 4096 atlas -- "Failed to update dynamic font", glyphs dropped. ApplyUi
+        // fits one size from the word's advances instead: SignSizeFor)
         sign = NeonText("Word", signRect, font, style, Mathf.RoundToInt(SignUnits), Color.white);
-        sign.resizeTextForBestFit = true;
-        sign.resizeTextMinSize = Mathf.CeilToInt(CodexUi.TextUnits);
-        sign.resizeTextMaxSize = Mathf.RoundToInt(SignUnits);
         var srt = sign.rectTransform;
         srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(1f, 1f);
         srt.offsetMin = new Vector2(0f, SubUnits + 8f); srt.offsetMax = Vector2.zero;
@@ -379,6 +379,29 @@ public class ColdOpen : MonoBehaviour
     }
 
     // White type in a red glow: the sign's lit tube (two red outlines, tight and wide, around a white core).
+    // The sign's type size (canvas units) for `word` in a band `width` wide: SignUnits when it fits, else as large as fits, never
+    // under the canvas's body size. Measured from the glyph advances at one small size (SignMeasureSize) -- advances scale with
+    // the size -- so the font is asked for one extra small size, never for the run of large ones best-fit would try.
+    public const int SignMeasureSize = 32;
+    public const float SignOutlineRoom = 10f;   // the wide outline's 4 units each side, and a little air
+    string fitWord;
+    float fitWidth = -1f;
+
+    public static int SignSizeFor(Font font, FontStyle style, string word, float width)
+    {
+        int max = Mathf.RoundToInt(SignUnits), min = Mathf.CeilToInt(CodexUi.TextUnits);
+        if (font == null || string.IsNullOrEmpty(word)) return max;
+        font.RequestCharactersInTexture(word, SignMeasureSize, style);
+        float at = 0f;
+        for (int i = 0; i < word.Length; i++)
+        {
+            CharacterInfo info;
+            at += font.GetCharacterInfo(word[i], out info, SignMeasureSize, style) ? info.advance : SignMeasureSize * .6f;
+        }
+        if (at <= 0f) return max;
+        return Mathf.Clamp(Mathf.FloorToInt(width * SignMeasureSize / at), min, max);
+    }
+
     static Text NeonText(string name, RectTransform parent, Font font, FontStyle style, int size, Color colour)
     {
         var t = CodexUi.NewText(name, parent, font, "", size, colour, TextAnchor.MiddleCenter);
@@ -865,6 +888,11 @@ public class ColdOpen : MonoBehaviour
         signRect.anchorMin = signRect.anchorMax = new Vector2(.5f, bottom ? 0f : 1f);
         signRect.pivot = new Vector2(.5f, bottom ? 0f : 1f);
         signRect.sizeDelta = new Vector2(w, h);
+        if (word != fitWord || !Mathf.Approximately(w, fitWidth))
+        {
+            fitWord = word; fitWidth = w;
+            sign.fontSize = SignSizeFor(sign.font, sign.fontStyle, word, w - SignOutlineRoom);
+        }
         float top = Mathf.Max(area.height * ColdOpenSim.ShipTopLimit / ColdOpenSim.MockH, safeTop + SkipMargin + SkipH + 12f);
         signRect.anchoredPosition = bottom ? new Vector2(cx, safeBottom + area.height * 70f / ColdOpenSim.MockH) : new Vector2(cx, -top);
     }
