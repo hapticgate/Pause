@@ -6,7 +6,9 @@ using UnityEngine;
 // industrial age standing on them.
 //
 //   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at EmberTuning.TileZoom
-//              (two columns side by side): v1 caldera fields (lava rivers and lakes through black basalt), v2 forge city -- since 2026-11-30 the STORY LOOP "Anvil, the
+//              (two columns side by side): v1 caldera fields -- since 2026-11-30 the STORY LOOP "Hearthwell, the drowned concession"
+//              (Art/Worlds/Ember/backdrop_story_v1~/story.md: the Cauldron, the one lava river, the trestle, the foundry, Cinder Lake; dealt
+//              pieces only on its three ash flats, BackdropStoryLoopTest), v2 forge city -- since 2026-11-30 the STORY LOOP "Anvil, the
 //              company town on the Main Run" (backdrop_story_v2~/story.md: the walled lava river, the Mother Furnace, the slag terraces,
 //              Cinder Row, Company Hill, the Old Forge and the Breakout, the marshalling yard; eruptions only on the Breakout Flats),
 //              v3 ash ridges (furrowed ash, lava threads), v4 the cracked-crust NIGHT side (EmberTuning.Night: drawn darker).
@@ -121,8 +123,9 @@ public static class EmberTuning
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale, SiteFirst = 3f * GroundZoom, SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f, SiteMinSize = 1.2f * PieceScale;
     // how much further up the ground BringHome may place the dock it is asked for when the band over the view has no room
-    // (EmberDirector.SiteAhead's `ahead`: past the widest stretch with no open ground; since 2026-11-30 v2's story loop "Anvil", whose
-    // launch sites stand only on its four open grounds: from the Dead Sidings to the Parade, ~9.5 u)
+    // (EmberDirector.SiteAhead's `ahead`: past the widest stretch with no open ground; since 2026-11-30 the story loops, whose launch
+    // sites stand only on their open grounds: v2 "Anvil" from the Dead Sidings to the Parade, ~9.5 u; v1 "Hearthwell" the trestle and
+    // the foundry bench between the Bench Flats and the Fissure Field, ~8.5 u)
     public static float HomeAhead = 10f;
     // Entries 0-4 are the old two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
     // SiteClosed / SiteOpen name the idle and the open cell (Rule picks the ground by the name).
@@ -730,7 +733,7 @@ public partial class EmberDirector : PlanetDirector
 
     // A launch site entering at the top (or at screen `y`), where its rule fits.
     // ahead (a site entering at the top only): when the band just over the view has no room for it (a baked prop's keep-out disc spans
-    // the lane there: v2's works and Cinder Row hold ~9.5 u of painted ground), the next bands further up the ground are tried, up to `ahead` u more, so the
+    // the lane there: v2's works and Cinder Row hold ~9.5 u of painted ground, v1's trestle and foundry bench ~8.5 u), the next bands further up the ground are tried, up to `ahead` u more, so the
     // site is placed where the ground first has room and scrolls in from there (BringHome: "on its way").
     // (DockAuditTest finds SpawnSite(y, kind) by name: its signature stays, the `ahead` search is SiteAhead's.)
     public bool SpawnSite(float y, int kind = -1) { return SiteAhead(y, kind, 0f); }

@@ -34,7 +34,7 @@ public static class EmberBakedTest
     const string ManifestDir = "Assets/Art/Worlds/Ember/placement_r5~/";
     const float Dt = 1f / 30f;
     public static readonly int[] Layouts = { 1, 2, 3, 4 };
-    static readonly int[] Discs = { 12, 82, 10, 3 };   // v2: the story loop "Anvil" (2026-11-30): its painted ground covered whole, the open grounds left
+    static readonly int[] Discs = { 86, 82, 10, 3 };   // v1 / v2: the story loops "Hearthwell" / "Anvil" (2026-11-30): their painted ground covered whole, the open grounds left
     // each layout's tile height in texels: v1 - v3 the 896 x 4096 repaints, v4 the original layout 4 painting at its own 896 x 1792 (2026-11-28)
     static readonly int[] TileHeights = { 4096, 4096, 4096, 1792 };
     // whether the layout's story has hot springs (v1 - v3 do; v4, the original with three props, kept none: geoplant, domes, miningrig)

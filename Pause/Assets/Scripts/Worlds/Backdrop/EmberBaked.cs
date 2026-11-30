@@ -38,7 +38,7 @@ public static class EmberBaked
     public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH) { return Load(folder, out overlays, out discs, out tileH, out _); }
 
     // ... and its NO-ERUPTION discs (the json's `nofire`, a story loop's: open ground its story keeps eruptions off, launch sites may stand
-    // there; Ember v2 "Anvil": the Dead Sidings, the Parade and Forge Square). Not keep-outs: the planner never sees them, only an eruption's Put.
+    // there; Ember v1 "Hearthwell": the Ash Flats by the old town; v2 "Anvil": the Dead Sidings, the Parade and Forge Square). Not keep-outs: the planner never sees them, only an eruption's Put.
     public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH, out Disc[] nofire)
     {
         overlays = new Overlay[0]; discs = new Disc[0]; tileH = TileH; nofire = new Disc[0];

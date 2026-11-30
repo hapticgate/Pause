@@ -1,0 +1,114 @@
+[
+ {
+  "kind": "cauldron",
+  "what": "lava",
+  "x": 295,
+  "y": 995,
+  "w": 96,
+  "h": 84
+ },
+ {
+  "kind": "notch",
+  "what": "lava",
+  "x": 528,
+  "y": 1205,
+  "w": 120,
+  "h": 110
+ },
+ {
+  "kind": "trestle",
+  "what": "lava",
+  "x": 450,
+  "y": 2022,
+  "w": 150,
+  "h": 100
+ },
+ {
+  "kind": "slag",
+  "what": "lava",
+  "x": 445,
+  "y": 2655,
+  "w": 220,
+  "h": 90
+ },
+ {
+  "kind": "mouth",
+  "what": "lava",
+  "x": 205,
+  "y": 3660,
+  "w": 140,
+  "h": 100
+ },
+ {
+  "kind": "crawler",
+  "what": "lava",
+  "x": 322,
+  "y": 232,
+  "w": 100,
+  "h": 70
+ },
+ {
+  "kind": "geoplant",
+  "what": "lamp",
+  "x": 770,
+  "y": 1005,
+  "w": 120,
+  "h": 110
+ },
+ {
+  "kind": "stilts",
+  "what": "lamp",
+  "x": 462,
+  "y": 1040,
+  "w": 60,
+  "h": 50
+ },
+ {
+  "kind": "foundry",
+  "what": "lamp",
+  "x": 715,
+  "y": 2565,
+  "w": 200,
+  "h": 150
+ },
+ {
+  "kind": "bunker",
+  "what": "lamp",
+  "x": 560,
+  "y": 2230,
+  "w": 80,
+  "h": 70
+ },
+ {
+  "kind": "quarry",
+  "what": "lamp",
+  "x": 690,
+  "y": 3135,
+  "w": 110,
+  "h": 75
+ },
+ {
+  "kind": "geoplant",
+  "what": "steam",
+  "x": 800,
+  "y": 880,
+  "w": 90,
+  "h": 100
+ },
+ {
+  "kind": "geoplant",
+  "what": "steam",
+  "x": 825,
+  "y": 1075,
+  "w": 90,
+  "h": 100
+ },
+ {
+  "kind": "springs",
+  "what": "steam",
+  "x": 285,
+  "y": 675,
+  "w": 80,
+  "h": 100
+ }
+]

@@ -15,6 +15,8 @@ using UnityEngine;
 //   * KEEP-OUT (seeded runs, every dealt thing): Tide -- pieces, pipes, fires, launch sites, crests, palls and the marine life stay on open water,
 //     outside every baked disc; Verdant -- wildfires and launch sites stay on land outside every disc; Frost -- landmarks and launch pads stand on
 //     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell;
+//     Ember v1 "Caldera Fields: Hearthwell" (2026-11-30) -- eruptions, ash palls and launch sites stand only on the story's three open ash flats
+//     (Ash Flats, Bench Flats, Fissure Field), outside every keep-out disc, and no eruption on the Ash Flats (the story's nofire discs).
 //     Ember v2 "Forge City: Anvil" (2026-11-30) -- eruptions, ash palls and launch sites stand only on the story's four open grounds, outside
 //     every keep-out disc, and eruptions only on the Breakout Flats (the story's nofire discs over the Dead Sidings, the Parade and Forge Square).
 //     (Ember has no worms, whales or vortices: its movers are the eruptions' palls, held off the discs here.)
@@ -36,6 +38,7 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Tide", v = 3, name = "The Drowned Harbour City", story = "Assets/Art/Worlds/Tide/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 3, name = "The Swallowed City", story = "Assets/Art/Worlds/Verdant/backdrop_story_v3~/" },
         new Loop { world = "Frost", v = 2, name = "Port Halvard", story = "Assets/Art/Worlds/Frost/backdrop_story_v2~/" },
+        new Loop { world = "Ember", v = 1, name = "Caldera Fields: Hearthwell", story = "Assets/Art/Worlds/Ember/backdrop_story_v1~/" },
         new Loop { world = "Ember", v = 2, name = "Forge City: Anvil", story = "Assets/Art/Worlds/Ember/backdrop_story_v2~/" },
     };
 
@@ -55,6 +58,7 @@ public static class BackdropStoryLoopTest
                 TideLive();
                 VerdantLive();
                 FrostLive();
+                EmberLive(1, "the Ash Flats");
                 EmberLive(2, "the Dead Sidings, the Parade and Forge Square");
             }
         }
