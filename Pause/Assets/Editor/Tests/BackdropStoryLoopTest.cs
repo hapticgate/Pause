@@ -10,6 +10,8 @@ using UnityEngine;
 // out from a written story (Art/Worlds/<World>/backdrop_story_v<n>~/story.md + its approved layout sketch). Everything the story names -- quays,
 // ships, towers, bridges, the town -- is painted INTO the ground, so nothing dealt on top of it (a landmark, a launch site, a wildfire, a whale)
 // and nothing that moves may stand on or pass over it.
+// 2026-11-30: Tide v2 "The Greyling Field" (an abandoned offshore rig field) joins them; its dealt pieces and marine life keep to the Outer Water
+// and the Sound's south reach (TideLive runs it too).
 //   * STORY + ART: the story and the layout are in the repo; the tile is 896 x 4096, joins itself top to bottom, has no hostile-pink texel;
 //   * AFFINITY: the class grid covers the tile (64 x 292) and leaves each world its own free ground (open water / dry jungle / flat snow and ice);
 //   * ALTITUDE: every set stays keyed to GroundZoom .49; Frost's loop is the one Frost set drawn two columns wide (Spec.TileZoom), a texel the
@@ -40,6 +42,7 @@ public static class BackdropStoryLoopTest
     static readonly Loop[] Loops =
     {
         new Loop { world = "Tide", v = 3, name = "The Drowned Harbour City", story = "Assets/Art/Worlds/Tide/backdrop_story_v3~/" },
+        new Loop { world = "Tide", v = 2, name = "The Greyling Field", story = "Assets/Art/Worlds/Tide/backdrop_story_v2~/" },
         new Loop { world = "Verdant", v = 3, name = "The Swallowed City", story = "Assets/Art/Worlds/Verdant/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 2, name = "Hullhaven, the Landing Delta", story = "Assets/Art/Worlds/Verdant/backdrop_story_v2~/" },
         new Loop { world = "Verdant", v = 1, name = "The Highland Edge", story = "Assets/Art/Worlds/Verdant/backdrop_story_v1~/" },
@@ -63,7 +66,8 @@ public static class BackdropStoryLoopTest
             DesertPlaced();
             if (TestHarness.FullLane)
             {
-                TideLive();
+                TideLive(3);
+                TideLive(2);
                 VerdantLive(3, "the swallowed city's");
                 VerdantLive(2, "the delta's (river, levees, marshes, town, wreck, polders)");
                 VerdantLive(1, "the highlands' (the Edge, ridges, peaks, rivers, falls, the Old Ones' stone)");
@@ -162,14 +166,14 @@ public static class BackdropStoryLoopTest
 
     static bool On(GroundPlanner pl, BackdropPiece p, GroundClass c) { return (pl.ClassAt(p.x, p.gy) & c) != 0; }
 
-    static void TideLive()
+    static void TideLive(int v)
     {
         int pieces = 0, life = 0, dry = 0, inside = 0, runs = 0;
         string bad = "";
         for (int run = 0; run < 8; run++)
         {
             TideDirector.SeedOverride = 500 + run * 7;
-            var wb = Fresh("Tide", 3, 1.5f);
+            var wb = Fresh("Tide", v, 1.5f);
             var d = wb.Current != null ? wb.Current.Director as TideDirector : null;
             if (d == null) continue;
             runs++;
@@ -198,8 +202,8 @@ public static class BackdropStoryLoopTest
             Object.DestroyImmediate(wb.gameObject);
         }
         TideDirector.SeedOverride = 0;
-        Check("Tide v3: over " + runs + " seeded runs every dealt piece, pipe, fire and launch site lies on the open water of the bay, the lagoon, the basin or the Crescent (" +
-              pieces + " samples, " + dry + " off it) and no marine life is over the drowned city (" + life + " samples, " + inside + " inside a disc) " + bad,
+        Check("Tide v" + v + ": over " + runs + " seeded runs every dealt piece, pipe, fire and launch site lies on " + (v == 3 ? "the open water of the bay, the lagoon, the basin or the Crescent" : "the open water of the Outer Water and the Sound's south reach") + " (" +
+              pieces + " samples, " + dry + " off it) and no marine life is over " + (v == 3 ? "the drowned city" : "the field") + " (" + life + " samples, " + inside + " inside a disc) " + bad,
               runs == 8 && pieces > 0 && dry == 0 && inside == 0);
     }
 

@@ -152,13 +152,20 @@ public static class TideTuning
     {
         new[] { 2, 2, 2, 2, 1 },   // (none)
         new[] { 1, 3, 3, 3, 1 },   // v1 open sea: vessels, whirlpools, lone rigs, reefs
-        new[] { 3, 1, 1, 2, 3 },   // v2 rig field: rigs, refineries, pipe runs
+        // v2 The Greyling Field (the story loop): its rigs, pipeline, tanker, buoys and wrecks are PAINTED in the ground and kept out of by the
+        // baked discs, which leave only the Outer Water and the Sound's south reach open: a roadstead off an abandoned field, so what is dealt
+        // there is vessels at anchor, buoys, wrecks and vents. No dealt rig, no pipe run (the field's own are painted).
+        new[] { 0, 2, 3, 2, 0 },   // v2 the Greyling Field: vessels at anchor, wrecks, vents off the field
         // v3 The Drowned Harbour City (the story loop): the city, its quays, cranes, bridge and boats are PAINTED in the ground and
         // kept out of by the baked discs; its mask marks only the open bay / lagoon, the dock basin and the Crescent's bay as water
         // and nothing as deck, so what is dealt is what belongs in a roadstead: anchored vessels, buoys, wrecks, vents. No rig, no pipe run.
         new[] { 0, 2, 3, 2, 0 },   // v3 drowned harbour city: vessels at anchor, wrecks, vents in the bay
         new[] { 1, 3, 2, 3, 1 },   // v4 night: flare stacks, vents, a lone lit rig
     };
+    // where each variant's run opens (as VerdantTuning.StartV: the first view's bottom row is texel (1 - StartV) x 4096). v2 The Greyling
+    // Field opens over its Outer Water off the field's entrance (bottom row (1 - .8176) x 4096 = 747, the view centred on row ~4032): the free
+    // roadstead where its dealt pieces go, the field itself just ahead. 0: the tile's own start (every other variant, as before).
+    public static readonly float[] StartV = { 0f, 0f, .8176f, 0f, 0f };   // index = variant (0 none)
     public static readonly string[] Rigs = { "oilrig_00", "oilrig_01", "oilrig_02", "refineryrig_00", "refineryrig_01", "pump_platform_00" };
     public static readonly string[] Neighbours = { "crane_gantry_00", "oilrig_02", "pump_platform_00", "sunken_city_01", "lighthouse_00", "pumphouse_00" };
     public static readonly string[] Fronts = { "bubbling_vent_00", "bubbling_vent_01", "flare_stack_00", "flare_stack_01" };
@@ -340,6 +347,7 @@ public partial class TideDirector : PlanetDirector
         TideTuning.LightBoostNow = night ? TideTuning.NightLightBoost : 1f;
         ambient = new AmbientEmitters(set, TideAmbientCatalog.Table) { Wind = TideTuning.Wind };
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Tide", set.Variant), 96);
+        if (planner.Tile != null) planner.Tile.travel = TideTuning.StartV[Mathf.Clamp(set.Variant, 0, TideTuning.StartV.Length - 1)] * planner.Tile.TileHeight;
         openSea = set.Variant >= 0 && set.Variant < TideTuning.OpenSea.Length && TideTuning.OpenSea[set.Variant];
 
         dockArt = set.Atlas(TideTuning.DocksAtlas);

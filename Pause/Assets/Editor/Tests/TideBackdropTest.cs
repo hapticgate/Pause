@@ -513,8 +513,9 @@ public static class TideBackdropTest
         Object.DestroyImmediate(root.gameObject);
         BackdropVariants.For("Tide").Reset();
 
-        // in a real run: the live plumes stay on their stacks while scrolling
-        var wb = Fresh(2, .5f);
+        // in a real run: the live plumes stay on their stacks while scrolling (v4: a dealt ocean world with pipe runs and rigs -- v2 is now
+        // The Greyling Field story loop, whose pipeline and rigs are painted, so it deals no pipe run)
+        var wb = Fresh(4, .5f);
         var d = Director(wb);
         float runWorst = 0f;
         int live = 0, peak = 0;
