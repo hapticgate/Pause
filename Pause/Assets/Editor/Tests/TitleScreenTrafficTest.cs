@@ -1127,7 +1127,9 @@ public static class TitleScreenTrafficTest
         Check("no home traffic or combat code picks the roster alien",
               !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.cs").Contains("space_alien") &&
               !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.Combat.cs").Contains("space_alien") &&
-              !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.Elite.cs").Contains("space_alien"));
+              !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.Elite.cs").Contains("space_alien") &&
+              System.Array.TrueForAll(new[] { "Flight", "Drawing", "Ultimates", "Bolts", "Crashes" },
+                                      part => !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic." + part + ".cs").Contains("space_alien")));
         Check("the Bile Mite still exists in the gameplay roster", EnemyRoster.Find("space_alien") != null);
         var t = Object.FindFirstObjectByType<TitleScreenTraffic>();
         bool mite = false;
