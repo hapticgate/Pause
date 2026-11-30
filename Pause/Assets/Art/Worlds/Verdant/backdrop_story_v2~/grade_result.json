@@ -1,28 +1,16 @@
 {
- "target": {
-  "med": 0.3,
-  "p90": 0.46,
-  "p995": 0.58,
-  "chroma": 0.22,
-  "lum": 0.06840750744306089,
-  "mean": 0.22387240540747552,
-  "knee": [
-   0.28,
-   0.25,
-   0.5
-  ]
+ "method": "pixel_finish.py verdant2 --colors 72 (palettes/verdant2.png)",
+ "painted": {
+  "med": 0.204,
+  "p90": 0.388,
+  "chroma": 0.101
  },
- "info": {
-  "gamma": 0.844,
-  "hi": 0.678,
-  "pink": 4
+ "finished": {
+  "med": 0.216,
+  "p90": 0.549,
+  "chroma": 0.122,
+  "colours": 78
  },
- "result": {
-  "med": 0.29258939703244174,
-  "p90": 0.4436708472507978,
-  "p995": 0.577272529269644,
-  "chroma": 0.21999987342021948,
-  "lum": 0.05507209338088556,
-  "mean": 0.1931858261947201
- }
+ "then": "install.py verdant2: the shot line knee (.12, .35, linear light) and the paddies dim",
+ "note": "despeckle tie fix 2026-11-30: ties go to the neighbour colour nearest the texel own (was the darkest); median before the fix 0.192"
 }

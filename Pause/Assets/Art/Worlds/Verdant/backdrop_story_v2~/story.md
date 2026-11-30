@@ -12,10 +12,13 @@ and backswamp on its way to the sea (the sea lies south, off the loop). ONE rive
 down the page (the ship flies upriver). It is the same river that runs past the Swallowed City (v3), far upstream.
 
 ## Who is there
-The stilt folk of **Hullhaven**: the descendants of the colony ship's crew, who stayed in the delta when everyone else
-went upriver to found the capital. Fishers and rice growers. A small, lived-in place: plank walkways, moored dugouts,
-fish-drying racks, rice paddies on the levee, a buffalo herd on the commons. Nothing about it is abandoned; it is just
-quiet in the midday heat. Outside the town and its fishing camp there are no people: just swamp.
+The last of the stilt folk of **Hullhaven**: the descendants of the colony ship's crew, who stayed in the delta when everyone
+else went upriver to found the capital. (Revised 2026-11-30 with the user's mood note: "abandoned but not too abandoned, small
+life living there, nature taking over, more quiet life".) Most of them have gone since: the town is mostly empty, its roofs
+fallen in or furred with moss and vines, its walks broken, mangrove creeping onto the platforms. A few fishers stay: two
+or three houses still kept (one or two thin cook smokes, a drying rack, a small plot), one dugout tied up, a fisher or two
+out on the water, a few rice terraces still worked, the buffalo still on the commons. The fishing camp is half empty.
+Outside the town and the camp there are no people: just swamp, and its egrets.
 
 ## What happened
 1. **The landing.** A hundred and forty years ago the colony ship *Long Patience* came down short of its field and slid
@@ -61,9 +64,13 @@ quiet in the midday heat. Outside the town and its fishing camp there are no peo
    handful of stilt huts, a V-shaped fish weir across the side creek opposite.
 
 ## Palette and mood
-Verdant's own, lit and lush (day-side value p90 about .5): emerald and deep green mangrove, lime-gold reeds and rice,
-jade-teal river (darker in the deep West Arm, paler and silty in the East Arm), tea-dark backswamp water, pale sand on
-the splay, grey limestone, rust on the hull, weathered timber on the stilts. Hot, still midday, a little haze, very quiet.
+(Revised 2026-11-30: rendered like the approved anchors, Port Halvard (Frost v2) and Forge City (Ember v2) -- crisp pixel art,
+hard pixel edges, a limited muted palette, gritty micro-detail -- by the locked method: a repaint with the anchors' crops as the
+rendering reference, then src~/story_sketch/pixel_finish.py.)
+Muted and humid: dull olive, moss and bottle-green mangrove with dark shadow under the crowns, straw-olive reeds and rice,
+muted slate-jade river (darker in the deep West Arm, paler and silty in the East Arm), tea-dark backswamp water, grey-buff sand
+on the splay, grey limestone, rust on the hull, grey weathered timber on the stilts. Hazy, still, dark-to-medium values, very
+quiet: the swamp taking the town back, small life only.
 
 ## Props and moving things
 - Everything the story names (karst + post, paddies, wreck, Furrow, Hullhaven, dyke + breach + polders, mere, fishing
@@ -95,3 +102,37 @@ the splay, grey limestone, rust on the hull, weathered timber on the stilts. Hot
 ## What is NOT there
 No repeated islet / stilt-platform motif, no stilt platform outside Hullhaven and the fishing camp, no boardwalk that
 leads nowhere, no channel that starts or ends in nothing, no scattered random ponds, no second crash, no noise.
+
+## Placements (2026-11-30): every placed thing and its story reason
+The user's rule: props are placed in a sensible, story-driven way, never thrown down. Clustered where the story puts life, quiet ground left empty, no filler, no even scatter. Drawn by src~/story_sketch/placement_map.py verdant2 (it refuses a site without a reason).
+
+| prop | site (tile texels) | story reason |
+|---|---|---|
+| wildfires and elite launch sites | the free ground (outside every keep-out disc) | only the low peat backswamp forest (the free ground): peat smoulders under the canopy, the invaders hide their hatches in the trackless swamp; never on the town, the hull, the river, the marshes or the farms |
+| the buffalo | the beasts disc | the commons on the island's high nose: Hullhaven's grazing meadow, still used |
+| egret flock 1 | (790, 3030), (800, 3500), (832, 2810) | egrets (5): the drowned polders and the Narrows' east marsh, shallow still water full of fish |
+| egret flock 2 | (150, 2580), (100, 2900), (110, 3180) | egrets (4): the west backswamps and the Lily Mere's reedy shallows |
+| egret flock 3 | (765, 505), (785, 630) | egrets (3): the reed marsh in the karst bend at the head of the delta |
+| beacon | (251, 437) | the survey post's mast beacon on the biggest karst tower (the colony's old mark, still blinking) |
+| smoke | (735, 1747) | cook smoke: Hullhaven's one kept house, by the hull's East Arm jetty |
+| smoke | (600, 950) | cook smoke: the rice grower at the paddies on the island's nose (the terraces still worked) |
+| smoke | (820, 2612) | cook smoke: the last polder family's house on the dyke's edge (their fields drowned, they fish now) |
+| smoke | (345, 3568) | the fishing camp's fish smoker (the camp's one used hut) |
+| paddler | (752, 1590) | the kept house's fisher paddling home down the East Arm |
+| flow | (470, 2700) | the breach: the river still pouring through the burst dyke onto the polders |
+| flow | (512, 3172) | the dead pump's sluice draining the polders back to the river by gravity |
+| mist | (190, 2880) | haze over the Lily Mere, the delta's stillest water |
+
+Audit (2026-11-30, with the repaint): dropped the seven town cook smokes and the hull hall's kitchen smoke (Hullhaven is mostly abandoned now: one kept house smokes), the second fisher (the weir creek's), the East Arm's sun glints (the light is hazy now) and the fishing camp's second smoke; the pump's outfall stays as the sluice draining by gravity (the pump is dead). Added the two chimneys the repaint shows still lived in (the rice grower on the nose, the polder family on the dyke). The karst-bend flock's roosts moved into the bend's marsh ring as painted; the polder house and the rice grower's house became bird avoid discs.
+Known departure, as painted: the west backswamp marsh at the loop's seam (rows ~4040-180, x 0-170) carries a faint polder-like grid in its water.
+
+## Restyle (2026-11-30): repainted by the locked method -- what is installed now (HELD for the user's look, not pushed)
+- Repainted in four sections with reference image 2 = the approved anchors' crops (style_anchor.jpg: Port Halvard and Forge City, as the
+  RENDERING reference only), the muted palette and the quiet, half-abandoned mood above (prompts/; paint.py verdant2's ref2 and style_text);
+  then src~/story_sketch/pixel_finish.py verdant2 (its own 72-colour palette, palettes/verdant2.png, plus the cool-grey ramp; the Highland's
+  autumn palette does not fit the swamp); then install.py verdant2 (the knee and the paddies' dim). grade_result.json holds the numbers.
+- One local repair (patches/patch_578_3660): the painter added rice terraces in the peat backswamp east of the Narrows, where the plan has
+  only forest; covered with the same forest 420 rows lower. The first painting's patches and its polder prompt are kept in patches_try1/.
+- As painted: Hullhaven's stilt houses stand roofless and mossy along the Furrow and round the hull (two gutted rusted hull halves); one kept
+  house with its chimney smoke and a dugout at the East Arm jetty; the rice grower's house on the island's nose and a polder family's house
+  on the dyke's edge smoke too; the fishing camp has its smoker and one dugout.
