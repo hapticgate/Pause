@@ -73,6 +73,37 @@ public static class CombatAudio
         return c;
     }
 
+    // Lets go of the clips of every cue whose path does not start with `prefix` (the flown ship's folder): the cue's
+    // definition stays, its takes are found again when it is next wanted. A cue still sounding (a voice, a loop, a
+    // loop's tail to come) keeps its clips. Idle sources drop their last clip too, so nothing pins it.
+    public static int KeepOnly(string prefix)
+    {
+        int released = 0;
+        foreach (var c in cues.Values)
+        {
+            if (c.clips == null || (prefix != null && c.path.StartsWith(prefix, System.StringComparison.Ordinal)) || Sounding(c)) continue;
+            c.clips = null;
+            c.count = -1;
+            released++;
+        }
+        if (voices != null) for (int i = 0; i < voices.Length; i++) if (voices[i] != null && !voices[i].isPlaying) { voices[i].clip = null; voiceCue[i] = null; }
+        if (loopSources != null) for (int i = 0; i < loopSources.Length; i++) if (loopSources[i] != null && !loops[i].on) loopSources[i].clip = null;
+        return released;
+    }
+
+    static bool Sounding(Cue c)
+    {
+        for (int i = 0; i < loops.Length; i++) if (loops[i].on && loops[i].cue == c) return true;
+        if (voices != null) for (int i = 0; i < voices.Length; i++) if (voices[i] != null && voices[i].isPlaying && voiceCue[i] == c) return true;
+        return false;
+    }
+
+    // Cues holding their clips now (tests).
+    public static int ResidentCues { get { int n = 0; foreach (var c in cues.Values) if (c.clips != null) n++; return n; } }
+
+    // Builds the voice pool now (FirstUseWarm), not on the first cue's warm step or first play.
+    public static void WarmVoices() { if (Application.isPlaying) EnsureHost(); }
+
     public static void Reset()
     {
         Played = Dropped = 0;

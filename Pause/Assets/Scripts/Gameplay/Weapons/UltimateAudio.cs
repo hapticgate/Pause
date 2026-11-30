@@ -168,10 +168,27 @@ public static class UltimateAudio
         Build();
         Dictionary<string, int> d;
         if (!byShip.TryGetValue(ship, out d)) return;
+        // Only the flown ship's clips stay resident: another ship's (flown earlier this session) are let go, and may be
+        // warmed again when it is flown again.
+        if (warmedShip != ship)
+        {
+            warmedShip = ship;
+            FirstUseWarm.Release("ultsfx:");
+            CombatAudio.KeepOnly(Folder + ShipId.KeyOf(ship) + "/");
+        }
+        // The voice pool (14 AudioSources) on a step of its own, then ONE step per take, each an asynchronous load
+        // (FirstUseWarm's resource branch: the clip and its audio data arrive off the main thread), and last the cue's
+        // own step, which now only finds its takes loaded. It was one callback per cue that loaded all three takes
+        // synchronously in a single Update.
+        FirstUseWarm.Add("ultsfx:voices", () => CombatAudio.WarmVoices());
         foreach (var row in d.Values)
         {
             int r = row;
+            string path = Cue(r).path;
+            for (int take = 1; take <= CombatAudio.Takes; take++)
+                FirstUseWarm.Add("ultsfx:" + ship + ":" + table[r].phase + ":v" + take, path + "_v" + take, typeof(AudioClip), null);
             FirstUseWarm.Add("ultsfx:" + ship + ":" + table[r].phase, () => CombatAudio.Warm(Cue(r)));
         }
     }
+    static int warmedShip = -1;
 }
