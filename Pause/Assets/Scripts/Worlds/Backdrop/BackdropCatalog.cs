@@ -438,7 +438,7 @@ public static class BackdropCatalog
             Layer.Pieces("rain", 0.450f, Role.Atmosphere),
         }},
         // Desert (DesertDirector, docs in DesertBackdrop.cs): flown HIGH (r1, 2026-11-28: the user-approved .41 altitude, as Frost
-        // and Storm) over the dead strip-mined planet: a khaki dune sea, a lilac salt mine, a rose dusk oasis in the rock, or the NIGHT
+        // and Storm) over the dead strip-mined planet: a khaki dune sea, the red-rock Gorge of Ammar (v2, a story loop), a rose dusk oasis in the rock, or the NIGHT
         // side (DesertTuning.Night; one of four variant sets per landing) -- with giant sand worms under the sand (ridge trails and
         // eruptions, DesertDirector). The 896 px stitched ground tile is drawn at 2 x GroundZoom of the view (DesertTuning.TileZoom: two
         // columns side by side), so everything standing on it is keyed to DesertTuning.GroundZoom (.49). The living props and the

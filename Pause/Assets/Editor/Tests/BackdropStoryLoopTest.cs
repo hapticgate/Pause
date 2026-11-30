@@ -14,7 +14,9 @@ using UnityEngine;
 //     same size on screen as the 448 px tiles';
 //   * KEEP-OUT (seeded runs, every dealt thing): Tide -- pieces, pipes, fires, launch sites, crests, palls and the marine life stay on open water,
 //     outside every baked disc; Verdant -- wildfires and launch sites stay on land outside every disc; Frost -- landmarks and launch pads stand on
-//     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell.
+//     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell;
+//     Desert v2 "The Gorge of Ammar" (2026-11-30) -- the worms swim only the sand (the wash, the Sand Reach) and never meet a prop or a site,
+//     the live props are only the story's kinds on the story's plots, the launch sites on the gorge floor, none on anything painted.
 public static class BackdropStoryLoopTest
 {
     static int fails;
@@ -33,6 +35,7 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Tide", v = 3, name = "The Drowned Harbour City", story = "Assets/Art/Worlds/Tide/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 3, name = "The Swallowed City", story = "Assets/Art/Worlds/Verdant/backdrop_story_v3~/" },
         new Loop { world = "Frost", v = 2, name = "Port Halvard", story = "Assets/Art/Worlds/Frost/backdrop_story_v2~/" },
+        new Loop { world = "Desert", v = 2, name = "The Gorge of Ammar", story = "Assets/Art/Worlds/Desert/backdrop_story_v2~/" },
     };
 
     public static int Execute()
@@ -46,20 +49,22 @@ public static class BackdropStoryLoopTest
         {
             foreach (var l in Loops) Art(l);
             Altitude();
+            DesertPlaced();
             if (TestHarness.FullLane)
             {
                 TideLive();
                 VerdantLive();
                 FrostLive();
+                DesertLive();
             }
         }
         finally
         {
-            TideDirector.SeedOverride = 0; VerdantDirector.SeedOverride = 0; FrostDirector.SeedOverride = 0;
+            TideDirector.SeedOverride = 0; VerdantDirector.SeedOverride = 0; FrostDirector.SeedOverride = 0; DesertDirector.SeedOverride = 0;
             DockGrade.Strict = savedStrict;
             moveBackGround.speed = savedSpeed;
             Time.timeScale = 1f;
-            BackdropVariants.For("Tide").Reset(); BackdropVariants.For("Verdant").Reset(); FrostBackdropSelection.Reset();
+            BackdropVariants.For("Tide").Reset(); BackdropVariants.For("Verdant").Reset(); BackdropVariants.For("Desert").Reset(); FrostBackdropSelection.Reset();
             EliteSystem.Clear();
             if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
         }
@@ -101,7 +106,9 @@ public static class BackdropStoryLoopTest
         var mask = GroundMask.Load(l.world, l.v);
         bool grid = mask != null && mask.Cols == 64 && Mathf.Abs(H / (W / (float)mask.Cols) - mask.Rows) < 1f;
         float water = grid ? mask.Share(GroundClass.Water) : 0f, open = grid ? mask.Share(GroundClass.Open) : 0f, built = grid ? mask.Share(GroundClass.Built) : 0f;
-        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f : water > .01f && water < .2f;
+        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f :
+                    l.world == "Desert" ? water > .1f && open > .02f && built > .05f :      // the wash's sand, the reservoir's crust, the benches
+                    water > .01f && water < .2f;
         Check(tag + ": the class grid covers the tile in square cells (" + (mask != null ? mask.Cols + " x " + mask.Rows : "-") + ") and leaves the story's free ground (water " +
               water.ToString("F3") + ", open " + open.ToString("F3") + ", built " + built.ToString("F3") + ")", grid && free);
     }
@@ -260,5 +267,160 @@ public static class BackdropStoryLoopTest
         Check("Frost v2: over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
               life + " samples, " + dry + " not), and none of them nor a designed site's decal (" + decals + " samples) touches the painted port (" + painted + ") " + bad,
               runs == 8 && land > 0 && offPlot == 0 && dry == 0 && painted == 0);
+    }
+
+    // Desert v2's placed props (alive.json "props", 2026-11-30: the user's "make sure to place these in sensible locations"): each one's WHOLE
+    // opaque footprint (its atlas cell's alpha > 60 box, at the story's drawn size) on open floor -- every mask cell under it free (no wall, no
+    // talus, no ruin: C), its centre on its own context (DesertPropsTuning.OnContext's ctx flag) -- and every two footprints FootGap texels
+    // apart, their keep-outs not overlapping.
+    const float FootGap = 24f;
+    const float SiteHalfX = 48f, SiteHalfY = 40f;
+    static void DesertPlaced()
+    {
+        string dir = Res + "Desert/Backdrop3/v2/";
+        var data = JsonUtility.FromJson<DesertAliveTuning.Data>(File.ReadAllText(dir + "alive.json"));
+        var mask = File.ReadAllLines(dir + "mask.txt");
+        var ctx = File.ReadAllLines(dir + "ctx.txt");
+        var tex = new Texture2D(2, 2);
+        tex.LoadImage(File.ReadAllBytes(dir + DesertPropsTuning.Atlas + ".png"));
+        var sheet = JsonUtility.FromJson<Sheet>(File.ReadAllText(dir + DesertPropsTuning.Atlas + ".json"));
+        float texelPx = 1080f * DesertTuning.GroundZoom * 2f / 896f;          // a tile texel on a 1080 px screen (the tile drawn at TileZoom .98)
+        float scale = DesertPropsTuning.StoryScale(2);
+        int n = data.props != null ? data.props.Length : 0;
+        var box = new Rect[n];
+        var keep = new float[n];
+        string bad = "";
+        int onC = 0, offCtx = 0, close = 0, overlap = 0, kinds = 0;
+        var seenKinds = new HashSet<string>();
+        for (int i = 0; i < n; i++)
+        {
+            var q = data.props[i];
+            int kd = DesertPropsTuning.IndexOf(q.kind);
+            if (kd < 0) { bad += q.kind + "? "; continue; }
+            if (seenKinds.Add(q.kind)) kinds++;
+            Sheet.Cell cell = null;
+            foreach (var c in sheet.sprites) if (c.n == q.kind + "_0_00") cell = c;
+            if (cell == null) { bad += q.kind + "_0_00 missing "; continue; }
+            float k = tex.width / (float)(sheet.sheetW > 0 ? sheet.sheetW : tex.width);
+            int x0 = int.MaxValue, x1 = -1, y0 = int.MaxValue, y1 = -1;
+            for (int y = 0; y < (int)(cell.h * k); y++)
+                for (int x = 0; x < (int)(cell.w * k); x++)
+                    if (tex.GetPixel((int)(cell.x * k) + x, (int)(cell.y * k) + y).a > 60f / 255f)
+                    { x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y); }
+            // the cell's px at the drawn size -> texels; the sheet's rows count up from the bottom (texel y counts down)
+            float f = DesertPropsTuning.Kinds[kd].px * DesertPropsTuning.AltitudeK * scale / (cell.w * k) / texelPx;
+            float w = cell.w * k, h = cell.h * k;
+            box[i] = Rect.MinMaxRect(q.x + (x0 - w / 2f) * f, q.y - (y1 + 1 - h / 2f) * f, q.x + (x1 + 1 - w / 2f) * f, q.y - (y0 - h / 2f) * f);
+            keep[i] = (DesertPropsTuning.Kinds[kd].px * DesertPropsTuning.AltitudeK * scale * DesertPropsTuning.KeepCore + DesertPropsTuning.KeepMarginPx) / texelPx;
+            for (int r = Mathf.FloorToInt(box[i].yMin / 14f); r <= Mathf.FloorToInt(box[i].yMax / 14f); r++)
+                for (int c = Mathf.FloorToInt(box[i].xMin / 14f); c <= Mathf.FloorToInt(box[i].xMax / 14f); c++)
+                    if (r < 0 || r >= mask.Length || c < 0 || c >= mask[r].Length || mask[r][c] == 'C') { onC++; if (bad.Length < 300) bad += q.kind + "@C(" + c + "," + r + ") "; }
+            int need = DesertPropsTuning.Kinds[kd].on == DesertPropsTuning.Place.Rocky ? 2 : 1;
+            int cr = Mathf.FloorToInt(q.y / 14f), cc = Mathf.FloorToInt(q.x / 14f);
+            if ((System.Convert.ToInt32(ctx[cr][cc].ToString(), 16) & need) == 0) { offCtx++; bad += q.kind + "@ctx "; }
+        }
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++)
+            {
+                float gx = Mathf.Max(box[j].xMin - box[i].xMax, box[i].xMin - box[j].xMax), gy = Mathf.Max(box[j].yMin - box[i].yMax, box[i].yMin - box[j].yMax);
+                if (Mathf.Max(gx, gy) < FootGap) { close++; bad += data.props[i].kind + "~" + data.props[j].kind + " "; }
+                float kk = (keep[i] + keep[j]) * .98f;
+                if (Mathf.Abs(data.props[i].x - data.props[j].x) < kk && Mathf.Abs(data.props[i].y - data.props[j].y) < kk) { overlap++; bad += data.props[i].kind + "#" + data.props[j].kind + " "; }
+            }
+        // the story's elite launch sites (alive.json "sites", DesertDirector.StorySite): a known site kind each, the drawn footprint (SiteHalf
+        // texels round the spot: a site's mid size on the 2.85-wide view) on open floor and clear of every prop's footprint
+        int sitesN = data.sites != null ? data.sites.Length : 0, siteBad = 0;
+        for (int i = 0; i < sitesN; i++)
+        {
+            var s = data.sites[i];
+            if (System.Array.IndexOf(DesertTuning.SiteNames, s.kind) < 0) { siteBad++; bad += s.kind + "? "; continue; }
+            var sb = Rect.MinMaxRect(s.x - SiteHalfX, s.y - SiteHalfY, s.x + SiteHalfX, s.y + SiteHalfY);
+            for (int r = Mathf.FloorToInt(sb.yMin / 14f); r <= Mathf.FloorToInt(sb.yMax / 14f); r++)
+                for (int c = Mathf.FloorToInt(sb.xMin / 14f); c <= Mathf.FloorToInt(sb.xMax / 14f); c++)
+                    if (r < 0 || r >= mask.Length || c < 0 || c >= mask[r].Length || mask[r][c] == 'C') { siteBad++; if (bad.Length < 300) bad += s.kind + "@C(" + c + "," + r + ") "; }
+            for (int j = 0; j < n; j++) if (sb.Overlaps(box[j])) { siteBad++; bad += s.kind + "~" + data.props[j].kind + " "; }
+        }
+        Check("Desert v2: the story's " + sitesN + " launch sites are placed, each on open floor clear of the props (" + siteBad + " bad)", sitesN >= 4 && siteBad == 0);
+        Object.DestroyImmediate(tex);
+        Check("Desert v2: the story's props are placed (" + n + ", " + kinds + " kinds), every whole footprint on open floor (" + onC + " cells on a wall, the talus or a ruin; " +
+              offCtx + " off their context), " + FootGap + " texels clear of each other (" + close + ") with no keep-outs overlapping (" + overlap + ") " + bad,
+              n >= 5 && kinds == 5 && onC == 0 && offCtx == 0 && close == 0 && overlap == 0 && bad.Length == 0);
+    }
+    [System.Serializable] class Sheet { public Cell[] sprites; public int sheetW, sheetH; [System.Serializable] public class Cell { public string n; public float x, y, w, h; } }
+
+    static void DesertLive()
+    {
+        int worms = 0, offSand = 0, wormOnProp = 0, props = 0, notStory = 0, offPlot = 0, sites = 0, painted = 0, runs = 0;
+        int spots = 0, spotsShown = 0, birdsShown = 0, ridersShown = 0, wanderers = 0, spotsNoArt = 0;
+        string bad = "";
+        float first = DesertTuning.WormFirst, gmin = DesertTuning.WormGapMin, gmax = DesertTuning.WormGapMax;
+        DesertTuning.WormFirst = 2f; DesertTuning.WormGapMin = .5f; DesertTuning.WormGapMax = 1f;     // worms often, so the sand is tried hard
+        var story = DesertPropsTuning.StoryKinds(2);
+        try
+        {
+            for (int run = 0; run < 8; run++)
+            {
+                DesertDirector.SeedOverride = 500 + run * 7;
+                var wb = Fresh("Desert", 2, 1.5f);
+                var d = wb.Current != null ? wb.Current.Director as DesertDirector : null;
+                if (d == null) continue;
+                runs++;
+                var pl = d.Planner;
+                float hw = d.ViewHalfWidth;
+                spots = d.Alive.spots.Length;
+                spotsNoArt += d.AliveSpotsWithoutArt;
+                for (float t = 0f; t < 90f; t += Dt)         // (90 s at speed 1.5: a little over one whole loop, so every plot passes)
+                {
+                    wb.Step(Dt);
+                    if (((int)(t / Dt)) % 15 != 0) continue;
+                    foreach (var w in d.Worms.items)
+                    {
+                        if (!w.active || w.tier == DesertDirector.WormFading) continue;
+                        worms++;
+                        if (!On(pl, w, GroundClass.Water)) { offSand++; if (bad.Length < 200) bad += "worm@" + pl.ClassAt(w.x, w.gy) + " "; }
+                        float rx, ry;
+                        bool erupting = w.tier == DesertDirector.WormEmerge || w.tier == DesertDirector.WormArc || w.tier == DesertDirector.WormDive;
+                        DesertDirector.WormFoot(w.kind, erupting, out rx, out ry);
+                        if (d.TouchesProp(w.x, w.gy, rx, ry)) { wormOnProp++; if (bad.Length < 200) bad += "worm@prop "; }
+                        foreach (var q in d.Sites.items)
+                            if (q.active && DesertDirector.Overlaps(q, w.x, w.gy, rx, ry, 0f)) { wormOnProp++; if (bad.Length < 200) bad += "worm@site "; }
+                    }
+                    foreach (var p in d.Props.items)
+                    {
+                        if (!p.active) continue;
+                        props++;
+                        if (System.Array.IndexOf(story, p.kind) < 0) { notStory++; if (bad.Length < 200) bad += DesertPropsTuning.Kinds[p.kind].name + " "; }
+                        if (!DesertPropsTuning.OnContext(pl, p.kind, p.x, p.gy, hw)) { offPlot++; if (bad.Length < 200) bad += DesertPropsTuning.Kinds[p.kind].name + "@plot "; }
+                    }
+                    foreach (var p in d.Mountains.items) if (p.active) { props++; notStory++; }
+                    // the alive pass (DesertAlive.cs): the pinned loops, the circling vultures, the camps' smoke and the dig's dust
+                    if (d.AliveSpots != null) foreach (var q in d.AliveSpots.items) if (q.active && q.sr.sprite != null) spotsShown++;
+                    if (d.AliveBirds != null) foreach (var q in d.AliveBirds.items) if (q.active && q.sr.sprite != null) birdsShown++;
+                    if (d.AliveRiders != null) foreach (var q in d.AliveRiders.items) if (q.active && q.sr.sprite != null) ridersShown++;
+                    foreach (var q in d.Wanderers.items) if (q.active) wanderers++;
+                    foreach (var p in d.Sites.items)
+                    {
+                        if (!p.active || p.sr.sprite == null) continue;
+                        sites++;
+                        var rule = DesertTuning.Rule(p.sr.sprite.name, 2);
+                        if (pl.Match(p.x, p.gy, GroundPlanner.HalfX(rule, p.size), GroundPlanner.HalfY(rule, p.size), GroundClass.Canopy) > 0f) { painted++; if (bad.Length < 200) bad += p.sr.sprite.name + "@art "; }
+                    }
+                }
+                Object.DestroyImmediate(wb.gameObject);
+            }
+        }
+        finally
+        {
+            DesertTuning.WormFirst = first; DesertTuning.WormGapMin = gmin; DesertTuning.WormGapMax = gmax;
+            DesertDirector.SeedOverride = 0;
+        }
+        Check("Desert v2: over " + runs + " seeded runs every worm swims the gorge's sand (" + worms + " samples, " + offSand + " off it) and never meets a prop or a launch site (" + wormOnProp + ") " + bad,
+              runs == 8 && worms > 0 && offSand == 0 && wormOnProp == 0);
+        Check("Desert v2: only the story's people (camps, caravans, the company's dig, station and balloon) stand on the story's plots (" + props + " samples, " + notStory + " not in the story, " +
+              offPlot + " off a plot), and every launch site on the gorge floor, none on anything painted (" + sites + " samples, " + painted + " on art)",
+              props > 0 && notStory == 0 && offPlot == 0 && sites > 0 && painted == 0);
+        Check("Desert v2: the gorge is alive -- its pinned loops (" + spots + " in alive.json, " + spotsShown + " samples shown, " + spotsNoArt + " without art), circling vultures (" +
+              birdsShown + "), the camps' smoke and the dig's dust (" + ridersShown + ") and the wandering dust devils / glints / gusts (" + wanderers + ")",
+              spots >= 6 && spotsShown > 0 && spotsNoArt == 0 && birdsShown > 0 && ridersShown > 0 && wanderers > 0);
     }
 }

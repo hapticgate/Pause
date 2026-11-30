@@ -313,6 +313,7 @@ public static class WorldArtPreload
         foreach (var atlas in AtlasesOf(spec.world)) RequestAtlas(folder + atlas);
         foreach (var atlas in VariantAtlasesOf(spec.world)) RequestAtlas(tileFolder + atlas);
         if (spec.world == "Desert") Request<TextAsset>(tileFolder + DesertTuning.GradeFileName);   // the layout's grade (its haze), data
+        if (spec.world == "Desert") Request<TextAsset>(tileFolder + DesertAliveTuning.File);       // a story layout's live loops (DesertAlive.cs; missing elsewhere)
         Request<Shader>(BackdropGrade.ShaderName);
         RequestAtlas(folder + BackdropCatalog.AtlasFx);
         RequestAtlas(folder + BackdropCatalog.AtlasAnimHires, folder + BackdropCatalog.AtlasAnim);
@@ -438,7 +439,7 @@ public static class WorldArtPreload
     // (Ember: a layout holds either a scattered props atlas or its baked props' overlays (v1 - v4 since 2026-11-28, EmberBaked); the other is missing.)
     public static string[] VariantAtlasesOf(string world)
     {
-        return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
+        return world == "Desert" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
                world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3 has none)
                world == "Storm" ? new[] { StormBaked.Atlas } : new string[0];   // (Storm: its baked sites' overlays, StormBaked)
     }

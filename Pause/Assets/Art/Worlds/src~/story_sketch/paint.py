@@ -4,7 +4,7 @@ import os, sys, subprocess
 import numpy as np
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
-REPO='/Users/sina/Developer/Pause/.claude/ws-backdrop-stories'
+REPO=os.environ.get('REPO','/Users/sina/Developer/Pause/.claude/ws-backdrop-stories')
 RES=REPO+'/Pause/Assets/Art/Backgrounds/Resources/Worlds/'
 W,H,SH=896,4096,1344
 OW,OHT=1024,1536
@@ -108,7 +108,7 @@ def prepare(w, k, ignore=()):
                "Do NOT repeat anything from the finished part elsewhere in the picture, and do not invent landmarks the plan does not show.")
     prompt=(f"You are making ONE game-art ground painting for \"Pause\", a vertical phone-portrait 2D shooter. {c['world']}.\n\n{VIEW}\n\n{PLAN}\n{c['key']}{extra}\n\n"
             f"WHAT IS IN THIS AREA (positions are in the plan):\n{c['sections'][k]}\n\n{DENSE}\n{c['dense']}\n\n{c['palette']}\n"
-            f"Reference image 2 is existing finished art of this same world: match its palette, its pixel size and its rendering of materials. Take ONLY the look from it; its layout must not be copied.{own}\n\n"
+            f"{c.get('style_note','Reference image 2 is existing finished art of this same world: match its palette, its pixel size and its rendering of materials. Take ONLY the look from it; its layout must not be copied.')}{own}\n\n"
             f"FLIGHT LANE: the ship flies over the middle of the picture. The middle third of the width must stay readable: there the ground keeps lower contrast than at the sides and has no tiny bright speckle.\n\n{STYLE}\n\n{NO}\n"
             f"Paint ONE opaque PORTRAIT image, 1024 wide by 1536 high (2:3), filled edge to edge, and save it to the exact output path at the end.\nOutput: write the final PNG to {d}/s{k}.png\n")
     open(f'{d}/s{k}.md','w').write(prompt)

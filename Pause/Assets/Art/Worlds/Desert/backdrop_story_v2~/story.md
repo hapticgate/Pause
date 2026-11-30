@@ -1,0 +1,137 @@
+# Desert v2 (story redo): The Gorge of Ammar
+
+(Replaces "Canyon and Ruins" as it stood: a lilac salt-pan tile, near white and featureless, with mine heads and pools
+dropped on it and no canyon or ruin in it at all. Story and layout sketch approved by the user 2026-11-30.)
+
+## The place
+A red sandstone plateau, cut through by one deep gorge. A river ran south down the gorge for a million years and dug it.
+The gorge gave the first people everything they needed: water all year, shade under the walls, soft stone to carve and
+hard stone to build with, and a cataract where a dark basalt dyke crosses the gorge and drops the river over a step.
+At that step they built **Ammar**: a temple city on the gorge floor, houses on the benches, homes cut into the cliffs,
+a temple on a rock island in an old bend of the river, a dam upstream to hold the floods, and an aqueduct along the wall.
+
+## What happened
+The planet dried. The river came less often, then only as floods. Ammar built its dam higher to keep the last of the water,
+and the reservoir behind it slowly filled with silt and salt. Then one flood was too big: it broke the dam in the
+middle, tore away the east half of the lower town and the middle of the causeway to the temple, and was the last water
+the gorge ever carried. Ammar emptied. With no river to sweep it out, the west wind started pouring the plateau's dunes
+into the gorge through a low gap in the rim, and the sand buried the south of the city. The giant worms came in with the
+sand: they swim the soft floor of the dry riverbed and the dune-choked reach, and never the rock.
+
+## Who is there now
+- **A nomad clan** camps below the cataract, where one spring still seeps out of the west wall (the Weeping Wall): a
+  pool, a few palms, tents. Caravans come down the gorge floor to trade with them.
+- **The mining company** that strip-mines this planet is digging the city's necropolis for relics: tombs in the west
+  wall, mounds on the rim. Its field camp (trench grid at the tomb doors, a station, a survey balloon) sits on the bench
+  at the foot of the wall, where its switchback haul road starts up to the rim.
+- Nobody lives in Ammar itself.
+
+## Terrain logic
+- **HIGH**: the plateau on both sides, capped by a pale hard caprock band at the rim. Under it the cliff steps down in
+  red layers to a talus slope at the foot. The **west** plateau is a dune sea (the wind blows west to east, so the sand
+  piles up on the windward side); the **east** plateau is bare caprock scoured into yardangs, long ridges lined up with the
+  wind. The basalt dyke stands proud across both plateaus as a dark ridge and crosses the gorge as the cataract's lip.
+- **LOW**: the dry riverbed (the wash) on the gorge floor: pale sand with the braided lines of its last flows. It is the
+  lowest, smoothest, calmest ground, and it is the flight lane. Benches (old river terraces) lie either side of it; the
+  city stands on them.
+- **Flow**: the river ran south (down the page; the ship flies north, upstream). Side canyons join pointing downstream.
+  Below the broken dam the flood's gravel fans out over where the east of the town was.
+- **Wind and erosion**: wind from the west. Sand ramps spill over the west rim through the Sand Gap and buries the south
+  reach in dunes whose crests run north to south. The east rim is wind-polished bare rock. The reservoir floor is a dry
+  crust of silt and salt, with "bathtub rings" of old water levels on the walls round it.
+- **Light**: one sun from the upper left. The west wall faces east, away from it, and lies in shadow; the east wall faces the sun and is lit.
+
+## Key features and how they connect (in flight order, south to north)
+1. **The Narrows**: the gorge at its tightest, wash and walls only. The loop joins here, so it closes unseen.
+2. **The Sand Reach and the Sand Gap**: the gorge widens and the west rim breaks; the plateau's dunes pour in down a
+   sand ramp and bury the floor in dunes. This is the worms' country.
+3. **The South Gate and the fallen colossi**: the city's outer wall across the gorge, its gateway on the wash, two giant
+   statues that once flanked it lying half buried in the sand.
+4. **The Necropolis and the company dig**: tombs cut in the west wall and mounds on the rim above; the company's trench
+   grid, station and haul road. Across the gorge, **the Quarries**: an east side canyon whose walls are cut in steps where
+   Ammar's building stone came from, cut blocks still lying on the ramp.
+5. **The Weeping Wall**: the spring at the foot of the west wall below the cataract: green seep, pool, palms, the nomad camp.
+6. **The Cataract**: the black basalt dyke across the gorge, the dry falls lip with the notch the river cut, plunge pools below.
+7. **The Lower Town of Ammar** on the west bench: streets that follow the contour of the wall, not a grid; houses of pale
+   stone, a plaza and its cistern. **The cliff dwellings** in the west wall above it, two tiers of doorways, and **the Thousand Steps**
+   zigzagging up to the rim. Its east half is gone, washed into a gravel bar by the flood.
+8. **The Island and the High Temple**: the river once looped east round a rock spur; it cut through the neck, leaving the
+   spur as an island mesa in its dry old bend. On top stands the stepped temple. **The Processional Causeway** crosses the
+   wash from the town plaza to the island's ramp, broken in the middle by the flood.
+9. **The Aqueduct**: a channel cut along a ledge of the west wall, from the dam's intake tower down to the town cistern.
+10. **The Broken Dam**: a curved stone wall across the gorge's throat, breached in the middle where the wash runs through,
+    with the flood's rubble fan below it.
+11. **The Old Reservoir**: the gorge opens into a wide basin floored with pale silt and salt crust, cut through by the wash,
+    with bathtub rings on the walls and the intake tower at the dam's west end. North of it the gorge narrows again (back to 1).
+
+## Palette and mood
+A RED ROCK canyon, its own set and unlike Desert's khaki (v1), amber (v3) and night (v4) sets: rust and terracotta
+walls, pale cream caprock and ruins, warm sand in the wash, deep umber-brown shadows (no purple, no lilac). Colour accents
+are few and small: the spring's green and palms, the nomads' dyed tents, the company's orange machines and the
+reservoir's pale salt. Hot, silent, monumental: a great place long dead, with two small groups of people at its edge.
+
+## Props and moving things
+- **Painted**: the city, temple, dam, aqueduct, tombs, quarries and the spring are all painted into the ground once,
+  where the story puts them. The mask blocks every painted feature, every cliff and the island (C).
+- **Live props (placed, not dealt)**: only story kinds, each put where its people are (data.py PROPS -> alive.json "props";
+  user, 2026-11-30: "make sure to place these in sensible locations"). All stand on the level gorge floor, between the talus at
+  the walls' feet (now blocked in the mask) and drawn a size down (.8) so their whole footprint fits. Going up the gorge
+  (south to north): the company's **field station** at the foot of the haul road, its tethered survey **balloons** on the open
+  floor beside it, the **dig**'s trench grid on the level floor below the necropolis's tomb doors, then the nomads' **camp**
+  and their couched **caravan** by the Weeping Wall's pool. Each footprint clears the next by 24 texels or more, and no two
+  keep-outs overlap (BackdropStoryLoopTest.DesertPlaced). Nothing else (no oil rigs, wind farms, zeppelins, spaceports,
+  mountains or wrecks): v2's props atlas carries only these five kinds (DesertPropsTuning.StoryKinds).
+- **Elite launch sites (placed, not dealt)**: six spots the story gives them (alive.py SITES -> alive.json "sites",
+  DesertDirector.StorySite); a site goes up only when its own spot scrolls in, and an elite asking for a dock gets the
+  next spot ahead (of its kind if the story has one). Never on the ruins, the walls or a prop (BackdropStoryLoopTest.DesertPlaced).
+- **Worms** swim only the soft sand: the wash and the Sand Reach (mask W). They never cross the reservoir crust (O),
+  the benches (B), the ruins or the rock (C): their whole planned path is checked against the mask, they head up the gorge
+  (DesertTuning.SandOnly), and they never touch a prop's or a site's keep-out (BackdropStoryLoopTest, DesertPropsTest).
+- **Wanderers**: dust devils over the sand, mirage glints over the reservoir crust. The blowing-sand streak strip stays
+  on, as the wind is part of this story.
+
+## Placement table (user, 2026-11-30: "make sure the props are placed in a sensable story driven way not just all thrown down")
+Every live thing on Ammar's ground is put where its people or its story put it (texel x, y on the 896 x 4096 tile). Nothing is dealt.
+
+| Prop / site | Site (x, y) | Story reason |
+|---|---|---|
+| caravan (couched camels) | 344, 2530 | the nomads' camels rest by the Weeping Wall's pool, the only water in the gorge |
+| camp (nomad tents) | 334, 2645 | the clan's tents on the level bench just south of the pool, out of the wash's flood line |
+| dig (trench grid, digger) | 372, 2790 | the company digs the necropolis: its trench grid is on the floor below the tomb doors in the west wall |
+| balloons (survey, tethered) | 384, 2958 | the dig's survey balloons, tethered on open floor between the dig and the station, clear of the walls |
+| station (field station) | 380, 3125 | the company's field station sits a little apart at the foot of its haul road up the wall, short of the South Gate |
+| mirror-array silo (elite site) | 600, 700 | the company's mirror silo on the east salt crust: the flattest, brightest ground in the gorge |
+| glass pad (elite site) | 280, 820 | a launch pad on the west salt crust, the silt fused to glass by the rockets; nothing else stands on the dead reservoir |
+| canyon dock (elite site) | 505, 1900 | dug into the wash floor just downstream of the island mesa, opposite the lower town, where the last flood scoured it flat |
+| crawler hangar (elite site) | 530, 2760 | the company's crawler hangar on the east bench at the Quarries' mouth, where its crawlers haul out cut stone |
+| buried silo (elite site) | 330, 3500 | an old silo half buried as the Sand Gap's dunes poured in |
+| worm burrow (elite site) | 540, 3720 | in the soft dunes of the Sand Reach, the worms' own country |
+| vultures, 3 circling | over 230, 2890 | riding the thermals off the sunlit floor over the necropolis and the dig |
+| vultures, 2 circling | over 690, 1640 | over the island's high temple, the highest ground in the gorge |
+| cook smoke / dig dust | on the camp / the dig | ride each live camp and dig |
+| sand spills x3 | 112-150, 3262-3418 | the dunes pouring over the broken west rim at the Sand Gap |
+| heat shimmer x3 | 330-560, 640-960 | over the pale reservoir crust |
+| spring glint | 255, 2457 | on the Weeping Wall's pool |
+| dam grit | 452, 1090 | blowing through the dam's breach |
+| worms, dust devils, gusts | the wash and the Sand Reach (mask W) | the soft sand only, never through a prop's, site's or loop's keep-out |
+
+Dealt zones: none. v2's props atlas carries only the five story kinds and all five are placed (StoryProps); no oil rig, wind farm,
+zeppelin, spaceport, mountain or wreck is ever dealt on this layout.
+
+## The life of the gorge (the alive pass, alive.py -> Backdrop3/v2/alive.json, DesertAlive.cs)
+The gorge is dead, but it is not still. Each of these sits where the story says it happens:
+- **The Sand Gap**: the dune sea keeps pouring over the broken west rim. Three sand spills hang along the lip (the shared
+  sand-plume loop, recoloured into the plateau's own sand).
+- **The Old Reservoir**: heat shimmer hangs over the pale crust (three patches), and mirage glints wander it.
+- **The Weeping Wall**: the spring pool glints.
+- **The Broken Dam**: grit still blows through the breach.
+- **The nomad camp**: its cook smoke rises (it rides each live camp). The camp's own strip flickers its fire.
+- **The company dig**: its machines throw up dust (it rides each live dig). The survey balloons sway in their own strip.
+- **Vultures**: three circle the thermals over the necropolis and the dig, and two circle the island's high temple.
+- **Dust devils** walk the soft sand, and **grit gusts** cross the floor (the Desert wanderers, on the mask).
+Every pinned loop has a keep-out. No worm path, dust devil or other wanderer is ever placed through one
+(DesertDirector.TouchesProp / PathClear).
+
+## What is NOT there
+No random scatter of rocks or ruins, no generator noise, no stamped houses, no grid city, no repeated mesa, no lilac salt
+pan, no water except the one spring pool, no purple.
