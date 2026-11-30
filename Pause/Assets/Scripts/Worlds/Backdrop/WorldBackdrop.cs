@@ -289,7 +289,7 @@ public class WorldBackdrop : MonoBehaviour
     {
         foreach (string n in Walls)
         {
-            var go = GameObject.Find(n);
+            var go = SceneLookup.Active(n);
             var r = go != null ? go.GetComponent<Renderer>() : null;
             if (r == null) continue;
             var m = Application.isPlaying ? r.material : r.sharedMaterial;

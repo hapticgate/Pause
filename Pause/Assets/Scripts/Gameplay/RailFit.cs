@@ -47,7 +47,7 @@ public class RailFit : MonoBehaviour
 
     void Reposition()
     {
-        var cam = Camera.main;
+        var cam = CameraFit.Main;
         if (cam == null || !cam.orthographic) return;
         if (meshFilter == null || meshFilter.sharedMesh == null) return;
         lastCamSize = cam.orthographicSize;

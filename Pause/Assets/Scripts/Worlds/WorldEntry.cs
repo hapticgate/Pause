@@ -66,7 +66,7 @@ public static class WorldEntry
         var arrival = PortalArrival.Spawn(mover.transform, theme.portalColor);
         if (arrival == null) return Kind.None;
         // The cold open's hand-off: the gateway stands where the cold open's stood, the ship already through it.
-        ColdOpenHandOff.TakeArrival(arrival, CameraFit.Main != null ? CameraFit.Main : Camera.main);
+        ColdOpenHandOff.TakeArrival(arrival, CameraFit.Main);
         return Kind.Portal;
     }
 
