@@ -12,7 +12,8 @@ using UnityEngine;
 // v3 "The Swallowed City" (the story loop, 2026-11-29: Art/Worlds/Verdant/backdrop_story_v3~): the whole ground is ONE painted place -- downtown, the
 // expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (85 discs:
 // all but the unbroken jungle and the two open meadows, the school field and the mall's car park; measured with the tile's wrap in BOTH axes, as Dist
-// does: build_data.cover), and its one overlay is the emergency beacon of the last lifter, down on the fairground field.
+// does: build_data.cover), and its overlays are the emergency beacon of the last lifter, down on the fairground field, and the ALIVE pass
+// (2026-11-30, Art/Worlds/Verdant/backdrop_story_v3~/alive.py): the river's current, sun glints, egrets, flocks, fish rising and the afternoon's steam.
 // v2 "Hullhaven, the Landing Delta" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~): the swamp delta -- one river round Hullhaven
 // Island, the colony ship's wreck and its stilt town, the karst, the paddies, the breached dyke and its drowned polders, the Lily Mere, big reed
 // marshes -- is ONE painted place: its keep-outs cover all of it but the low peat backswamp forest (and one clearing in the island's levee forest),
