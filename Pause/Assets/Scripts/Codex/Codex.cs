@@ -55,8 +55,9 @@ public static class Codex
     // BackPaidKey: set (1) once the one-time back-pay below ran, synced with the cloud save (ProgressSnapshot
     // codexBackPaid, merged by OR), never cleared by a restore.
     public const string BackPaidKey = "codexBackPaid";
-    // Set (1) on this device once its legacy (untagged) song marks were sorted (MigrateSongMarks). Device-only: the
-    // tagged marks it writes are what syncs.
+    // Retired: the first cut of the song-mark fix sorted legacy marks once per device under this flag, which a paid list
+    // restored from the account afterwards slipped past. The marks are now settled on every load (SettleSongMarks) and
+    // nothing reads the flag; the name is kept so the tests' sandbox still saves and restores a device that has it.
     public const string SongMarksKey = "codexSongMarks";
 
     // Raised whenever a NEW marker appears or is cleared (the home bubble listens).
@@ -452,41 +453,58 @@ public static class Codex
 
     static HashSet<string> Paid()
     {
-        if (paid == null) { paid = ReadSet(PaidKey); MigrateSongMarks(paid); }
+        if (paid == null)
+        {
+            paid = ReadSet(PaidKey);
+            if (SettleSongMarks(paid)) { WritePaid(paid); PrefsSaver.MarkDirty(); }
+        }
         return paid;
     }
 
-    // The season this build tags legacy song marks with: untagged marks were written up to the first Season 2 build.
-    public const int LegacySongSeason = 2;
+    // The season an untagged song mark counts for (see CodexPayout: LEGACY MARKS).
+    public const int LegacySongSeason = CodexPayout.LegacySongSeason;
 
-    // Songs are paid once per season (CodexPayout.SongPayId). Marks written before that were the bare track id, and
-    // the Season 2 reset kept them while clearing the heard set: a song paid in Season 1 and heard again in Season 2
-    // said "COLLECT IN CODEX" but had nothing to collect. Bare marks are now ignored for songs, so those Season 1 songs
-    // are collectable once in Season 2. The one case that must not pay again is a song already collected in Season 2
-    // by the build before this fix (also a bare mark): where this device still holds its Season 1 backup
-    // (Season2Migration.S1BackupKey) a bare song mark the backup does not list was written in Season 2, and gets its
-    // Season 2 tag here. Runs once per device (SongMarksKey); a save with no Season 1 backup (fresh Season 2 install,
-    // or the backup already used by a cloud reconcile) keeps its bare marks as Season 1 marks.
-    static void MigrateSongMarks(HashSet<string> done)
+    // Settles what THIS device can prove about its legacy (untagged) song marks, on every load of the paid list (so
+    // after every cloud merge too: ProgressSnapshot.Apply -> OnExternalChange -> Reload). Idempotent: it only ever adds
+    // marks, the same ones each time, and what it adds is saved and synced like any paid id.
+    //   * the device still holds its Season 1 backup: the songs that save had paid get their Season 1 proof;
+    //   * the device is stamped Season 2 and never had Season 1 progress (no refund ever granted, no backup): its bare
+    //     marks were all written in Season 2, and are tagged so.
+    // Everything else is decided by CodexPayout.SongPaid from the marks alone. There is no once-per-device flag: a
+    // paid list restored from the account later is settled the same way as one that was here all along.
+    static bool SettleSongMarks(HashSet<string> done)
     {
-        if (PlayerPrefs.GetInt(SongMarksKey, 0) != 0) return;
-        PlayerPrefs.SetInt(SongMarksKey, 1);
-        string json = PlayerPrefs.GetString(Season2Migration.S1BackupKey, "");
-        if (string.IsNullOrEmpty(json)) return;
-        ProgressSnapshot s1;
-        if (ProgressSnapshot.TryParse(json, out s1) != ProgressSnapshot.ParseResult.Ok || s1 == null) return;
-        var s1Paid = new HashSet<string>(s1.codexPaid ?? new string[0]);
         bool changed = false;
-        foreach (string id in new List<string>(done))
+        string json = PlayerPrefs.GetString(Season2Migration.S1BackupKey, "");
+        bool backup = !string.IsNullOrEmpty(json);
+        if (backup)
         {
-            if (!IsSongId(id) || id.IndexOf(CodexPayout.SongSeasonTag, StringComparison.Ordinal) >= 0 || s1Paid.Contains(id)) continue;
-            changed |= done.Add(CodexPayout.SongPayId(id, LegacySongSeason));
+            ProgressSnapshot s1;
+            if (ProgressSnapshot.TryParse(json, out s1) == ProgressSnapshot.ParseResult.Ok && s1 != null)
+                changed |= CodexPayout.AddSeason1Proof(done, s1.codexPaid);
         }
-        if (changed) { WritePaid(done); PrefsSaver.MarkDirty(); }
+        else if (PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) >= SeasonConfig.CurrentSeason
+                 && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 0)
+            changed |= CodexPayout.SettleNeverSeason1(done);
+        return changed;
+    }
+
+    // Season2Migration, before it lets go of the device's Season 1 backup: what the backup proves is written into the
+    // paid list first (and so into the next cloud save), because after this nothing on the device can prove it.
+    public static void KeepSeason1SongProof()
+    {
+        paid = null;
+        Paid();
     }
 
     // The mark that says `id` was paid: a song's carries this season (CodexPayout.SongPayId), anything else is its id.
     static string PayMark(string id) { return IsSongId(id) ? CodexPayout.SongPayId(id) : id; }
+
+    // Is `id` paid, by the marks in `done`? A song: this season (CodexPayout.SongPaid reads its legacy marks too).
+    static bool HasPaid(HashSet<string> done, string id)
+    {
+        return IsSongId(id) ? CodexPayout.SongPaid(done, id, SeasonConfig.CurrentSeason) : done.Contains(id);
+    }
 
     static bool RewardsActive { get { return !DeveloperUnlocks.Enabled; } }
 
@@ -503,7 +521,7 @@ public static class Codex
     public static bool IsRewardCollected(string id)
     {
         EnsureLoaded();
-        return Paid().Contains(PayMark(id));
+        return HasPaid(Paid(), id);
     }
 
     // Uncollected rewards in one tab.
@@ -622,7 +640,7 @@ public static class Codex
     {
         if (!IsSongId(trackId) || !RewardsActive || CodexPayout.ForExtra(trackId) <= 0) return false;
         EnsureLoaded();
-        return seen.Contains(trackId) && !Paid().Contains(PayMark(trackId));
+        return seen.Contains(trackId) && !HasPaid(Paid(), trackId);
     }
 
     // ---- pending combos and songs (not CodexEntry rows, so derived here from the saves) ----
@@ -645,7 +663,7 @@ public static class Codex
         else
         {
             foreach (string id in seenOrder)
-                if (id.StartsWith(prefix, StringComparison.Ordinal) && CodexPayout.ForExtra(id) > 0 && !done.Contains(PayMark(id))) list.Add(id);
+                if (id.StartsWith(prefix, StringComparison.Ordinal) && CodexPayout.ForExtra(id) > 0 && !HasPaid(done, id)) list.Add(id);
         }
         return list;
     }
@@ -721,7 +739,7 @@ public static class Codex
         var done = Paid();
         int dust = 0;
         foreach (string id in ids)
-            if (done.Add(PayMark(id))) dust += CodexPayout.ForExtra(id);
+            if (!HasPaid(done, id) && done.Add(PayMark(id))) dust += CodexPayout.ForExtra(id);
         if (dust == 0) return 0;
         WritePaid(done);
         StarDustLedger.Grant(dust);
