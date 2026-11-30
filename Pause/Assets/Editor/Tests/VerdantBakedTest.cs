@@ -21,7 +21,8 @@ public static class VerdantBakedTest
 
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop3/";
     const float Dt = 1f / 30f;
-    static readonly int[] Discs = { 10, 191, 85, 10 };     // v2 Hullhaven, the Landing Delta (the story loop, 2026-11-30): everything but the peat backswamp forest
+    static readonly int[] Discs = { 320, 191, 85, 10 };    // v1 The Highland Edge (the story loop, 2026-11-30): everything but the plateau and valley
+                                                          // forest (319 cover discs, the hermit's hut among them) + the terraces' beasts disc; v2 Hullhaven, the Landing Delta (the story loop, 2026-11-30): everything but the peat backswamp forest
                                                           // (190 cover discs) + the commons' beasts disc; v3 The Swallowed City (the story loop): the whole painted city, its highways and its suburbs
                                                           // (84, then 85 on the rolled tile, since the cover measures the tile's wrap across as well as down, as VerdantBaked.Dist does: 97 discs grown
                                                           // at the tile's edge had wrapped over the school field and the mall's car park)

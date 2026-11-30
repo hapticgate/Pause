@@ -85,4 +85,25 @@ def verdant2(src):
     shutil.copyfile(R+'Verdant/Backdrop3/v3/ov_0.png',d+'ov_0.png')
     json.dump(dict(overlays=[dict(i=0,kind='beacon',x=BEACON[0],y=BEACON[1],px=48.0,py=48.0,w=96,h=96)]),open(d+'overlays.json','w'))
     json.dump(dict(keepouts=json.load(open(HERE+'/verdant2_discs.json'))),open(d+'keepout.json','w'))
+
+# Verdant v1 "The Highland Edge" (Autumn Canopy, 2026-11-30): the highland story loop, installed as drawn (no roll: VerdantTuning.StartV[1]). As v2:
+# the r1 tile, its prop overlays and its data go to Art/Worlds/Verdant/backdrop_v1_r1_old~ first; the shot line's knee; one overlay, the colony
+# stream gauge's beacon on the Great Fall's lip, at BEACON1 (tile texels, measured on the painting); the alive pass (alive.py verdant1) adds the rest.
+BEACON1=(530,1940)
+def verdant1(src):
+    d=R+'Verdant/Backdrop3/v1/'; old=A+'Art/Worlds/Verdant/backdrop_v1_r1_old~/'
+    if not os.path.isdir(old):
+        os.makedirs(old)
+        for f in sorted(os.listdir(d)):
+            if not f.endswith('.meta'): shutil.copyfile(d+f,old+f)
+    for f in os.listdir(d):
+        if f.startswith('ov_'): os.remove(d+f)            # the r1 props' strips (starship, rope bridge, terraces): retired with their props
+    rgb=knee_rgb(np.asarray(Image.open(src).convert('RGB')))
+    Image.fromarray(rgb).save(HERE+'/_v1_knee.png')
+    rgb=tile(HERE+'/_v1_knee.png',d+'mid.png'); half(rgb,d+'sky.png')
+    json.dump(dict(knee=[.12,.35]),open(d+'grade.json','w'))
+    shutil.copyfile(HERE+'/verdant1_mask.txt',d+'mask.txt')
+    shutil.copyfile(R+'Verdant/Backdrop3/v3/ov_0.png',d+'ov_0.png')
+    json.dump(dict(overlays=[dict(i=0,kind='beacon',x=BEACON1[0],y=BEACON1[1],px=48.0,py=48.0,w=96,h=96)]),open(d+'overlays.json','w'))
+    json.dump(dict(keepouts=json.load(open(HERE+'/verdant1_discs.json'))),open(d+'keepout.json','w'))
 if __name__=='__main__': globals()[sys.argv[1]](sys.argv[2])

@@ -6,7 +6,7 @@ using UnityEngine;
 // Verdant's LIVE BEASTS (VerdantBeasts.cs, missing props r1 2026-11-28, user: "approve just animate them to move around"):
 //   * ART: v1 / v2 / v4 have a herd (v3 none): beasts.png is 8 frames x the cell wide and a row a walker, no pink texel, every walker a speed and stride;
 //   * HERD (the rule alone, seeded, 10 minutes of 1/30 s steps): every animal stays in its glade (inside the walk polygon, outside the pond / hut
-//     discs, its feet inside the beasts keep-out disc: the glade is its own; v1's touches the outpost's disc, the herd grazing beside the huts as drawn), walks (and its frame follows the distance: all 8 seen),
+//     discs, its feet inside the beasts keep-out disc: the glade is its own; v1's is the Old Ones' terraces), walks (and its frame follows the distance: all 8 seen),
 //     grazes on frame 0, never outruns its speed, never turns mid-walk; a step allocates nothing;
 //   * LIVE: with the glade in view the herd is drawn pinned to the ground (y + travel = its ground point), on its own sprites, graded as the mid
 //     tile, the lower animal in front; a PAUSED game (timeScale 0) holds every animal and frame still; running again, they move.

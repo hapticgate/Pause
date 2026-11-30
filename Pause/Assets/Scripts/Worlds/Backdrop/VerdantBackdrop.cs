@@ -5,7 +5,8 @@ using UnityEngine;
 // under a lime-white spore-cloud ceiling, looking down on a forest full of rivers, wildfires and (soon) its living props.
 //
 //   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at VerdantTuning.TileZoom
-//              (two .49 columns side by side): v1 AUTUMN canopy sea with rivers and waterfalls, v2 swamp delta (the story loop "Hullhaven, the Landing
+//              (two .49 columns side by side): v1 AUTUMN highlands (the story loop "The Highland Edge", 2026-11-30: Art/Worlds/Verdant/backdrop_story_v1~),
+//              v2 swamp delta (the story loop "Hullhaven, the Landing
 //              Delta", 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~), v3 overgrown ruined
 //              city, v4 the NIGHT side's bioluminescent forest (VerdantTuning.Night: drawn darker, lamps / fireflies / fire glow
 //              emphasised). Each set's v<n>/mask.txt is its 64 x 292 affinity grid (W water, B built, O open, C canopy).
@@ -60,7 +61,9 @@ public static class VerdantTuning
     // under it (VerdantBaked discs), so the first seconds show the calm canopy and the pickups / shots of the opening read on plain ground
     // v2 (the Hullhaven story loop, installed unrolled): its first view's bottom row is texel (1 - .735) x 4096 = 1086, so the run opens over the
     // Mangrove Narrows and the delta's head -- calm river in the lane, the narrows' and the head's peat backswamps (the opening fires' ground) at the sides
-    public static readonly float[] StartV = { 0f, .953f, .735f, .84f, .472f };   // index = variant (0 none)
+    // v1 (the Highland Edge story loop, unrolled): its first view's bottom row is texel (1 - .902) x 4096 = 400, so the run opens over the Tarn
+    // and the plateau's unbroken forest (the opening fires' ground), the intake just above the view
+    public static readonly float[] StartV = { 0f, .902f, .735f, .84f, .472f };   // index = variant (0 none)
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
 
     // ---- ground pieces (the wildfires: the only round-1 pieces kept besides the sites) -------------------------------------------

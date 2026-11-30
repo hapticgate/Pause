@@ -178,21 +178,19 @@ def leaves(seed, w, h, n=10, cols=((214, 110, 40), (230, 160, 50), (180, 70, 36)
 
 # ---- the worlds' sites (tile texels), from their stories -----------------------------------------------------------------------------
 def sites_verdant2():
-    """Hullhaven, the Landing Delta: a lived-in stilt town at quiet midday. Cook smoke from the Furrow's houses and the hull (the hall's kitchen), the
-    fishing camp's smoking racks (an ember under them), a fisher paddling on the East Arm, sun glints on the East Arm, the pump's outfall into the
-    river and the breach still pouring into the polders, egrets in the drowned polders and on the Lily Mere's edge, a low haze over the mere."""
+    """Hullhaven, the Landing Delta, as repainted 2026-11-30 (mostly abandoned, the swamp taking it back). Every site has a story reason (story.md's
+    placement table); nothing is scattered. Smoke only from the four chimneys the painting shows still lived in -- one kept house in Hullhaven by the
+    hull, the rice grower on the island's nose, the last polder family on the dyke, the fishing camp's smoker; one fisher paddling home on the East Arm;
+    the river still pouring through the breach; the pump house's sluice draining the polders by gravity; a low haze over the Lily Mere."""
     s = []
-    for k, (x, y) in enumerate([(382, 1303), (360, 1446), (445, 1417), (410, 1528), (532, 1558), (452, 1610), (656, 1644), (700, 1706)]):
-        s.append(('smoke', x, y, dict(seed=10 + k, height=58 + (k * 7) % 18)))
-    s.append(('smoke', 604, 1730, dict(seed=31, height=84, width=40)))                         # the hull's hall kitchen
-    s.append(('smoke', 296, 3630, dict(seed=41, height=66, ember=True)))                                  # the fishing camp's fish smoker
-    s.append(('smoke', 316, 3690, dict(seed=42, height=56, alpha=.8)))
-    s.append(('paddler', 712, 1330, dict(seed=51, ang_deg=78)))                                          # a fisher on the East Arm
-    s.append(('paddler', 584, 3680, dict(seed=52, ang_deg=-28)))                                         # one in the weir creek's mouth
-    s.append(('glints', 724, 1410, dict(seed=61, w=56, h=150, n=7)))                                       # the East Arm in the sun
-    s.append(('flow', 518, 3168, dict(seed=71, pts=[(0, 0), (-14, 14), (-28, 34), (-38, 56)], width=7)))    # the pump's outfall to the river
-    s.append(('flow', 476, 2702, dict(seed=72, pts=[(0, 0), (22, 6), (48, 20)], width=8, alpha=.42)))      # the breach, still pouring in
-    s.append(('mist', 185, 2870, dict(seed=91, w=200, h=170, alpha=.3)))                                  # haze over the Lily Mere
+    s.append(('smoke', 735, 1747, dict(seed=10, height=70)))                                  # Hullhaven's one kept house, by the hull's East Arm jetty
+    s.append(('smoke', 600, 950, dict(seed=11, height=62, alpha=.8)))                        # the rice grower's house at the paddies on the island's nose
+    s.append(('smoke', 820, 2612, dict(seed=12, height=62, alpha=.8)))                       # the last polder family's house on the dyke's edge
+    s.append(('smoke', 345, 3568, dict(seed=41, height=66, ember=True)))                     # the fishing camp's fish smoker (the camp's one used hut)
+    s.append(('paddler', 752, 1590, dict(seed=51, ang_deg=96)))                              # the kept house's fisher paddling home down the East Arm
+    s.append(('flow', 470, 2700, dict(seed=72, pts=[(0, 0), (22, 4), (48, 14)], width=8, alpha=.42)))     # the breach, the river still pouring in
+    s.append(('flow', 512, 3172, dict(seed=71, pts=[(0, 0), (-14, 8), (-30, 18), (-42, 26)], width=6)))    # the dead pump's sluice, draining by gravity
+    s.append(('mist', 190, 2880, dict(seed=91, w=200, h=170, alpha=.3)))                     # haze over the Lily Mere, the delta's stillest water
     return s
 
 
@@ -241,12 +239,19 @@ BIRDS = {'verdant2': dict(
     # Mere's shallows; the karst bend's marsh at the head. None crosses the river: they stay off the flight lane's middle.
     flocks=[dict(n=5, roosts=[dict(x=790, y=3030, r=40), dict(x=800, y=3500, r=35), dict(x=832, y=2810, r=20)]),
             dict(n=4, roosts=[dict(x=150, y=2580, r=40), dict(x=100, y=2900, r=28), dict(x=110, y=3180, r=35)]),
-            dict(n=3, roosts=[dict(x=745, y=500, r=30), dict(x=815, y=650, r=30)])],
+            dict(n=3, roosts=[dict(x=765, y=505, r=28), dict(x=785, y=630, r=28)])],
     # never stand or land here: the town and the hull, the paddies, the karst post, the dyke and its pump house, the fishing camp, the weir
     avoid=[dict(x=430, y=1460, r=200), dict(x=600, y=1760, r=150), dict(x=480, y=1200, r=110), dict(x=240, y=440, r=150),
-           dict(x=490, y=2700, r=45), dict(x=495, y=2900, r=40), dict(x=505, y=3100, r=40), dict(x=555, y=3170, r=45),
+           dict(x=600, y=950, r=45), dict(x=840, y=2660, r=50), dict(x=490, y=2700, r=45), dict(x=495, y=2900, r=40), dict(x=505, y=3100, r=40), dict(x=555, y=3170, r=45),
            dict(x=310, y=3640, r=75), dict(x=652, y=3640, r=50)],
-    plan='Verdant/backdrop_story_v2~/plan.png', water=[(34, 86, 78), (44, 110, 96), (64, 126, 108)])}
+    plan='Verdant/backdrop_story_v2~/plan.png', water=[(34, 86, 78), (44, 110, 96), (64, 126, 108)]),
+  'verdant1': dict(
+    # the Highland Edge: two small flocks of egrets wading at the Lower River's gravel bars, flying the valley below the Edge;
+    # none goes near the falls, the stair and shrine, the Crown, the terraces or the intake, and none crosses onto the plateau's lane
+    flocks=[dict(n=4, roosts=[dict(x=762, y=618, r=24), dict(x=746, y=1238, r=24)]),
+            dict(n=3, roosts=[dict(x=756, y=2480, r=24), dict(x=758, y=3305, r=18), dict(x=704, y=3648, r=24)])],
+    avoid=[dict(x=600, y=2030, r=120), dict(x=480, y=2520, r=150), dict(x=450, y=1100, r=200), dict(x=300, y=600, r=200), dict(x=700, y=782, r=44), dict(x=270, y=2960, r=60)],
+    plan='Verdant/backdrop_story_v1~/plan.png', water=[(40, 128, 120), (176, 166, 130), (20, 60, 50)])}
 
 def install_birds(key):
     (world, v), _ = SITES[key]; cfg = BIRDS[key]; d = f'{RES}{world}/Backdrop3/v{v}/'
@@ -269,7 +274,25 @@ def install_birds(key):
 
 VLANE = (299, 597)
 
-SITES = {'verdant2': (('Verdant', 2), sites_verdant2)}
+def sites_verdant1():
+    """The Highland Edge in autumn (the pixel-finished repaint, 2026-11-30): the Great Fall pouring off the channel's ledge into the plunge-pool
+    cistern on the Edge's lip and its steam rising, the cistern's outlet spouting into the Lower River, the Old Ones' channel spilling over the
+    Edge in its two spouts, autumn leaves drifting down onto the Lower River, sun glints on the Tarn, and the hermit's chimney smoke by the Tarn
+    (the one lived-in place). (The gauge's beacon stays; the egrets on the Lower River's gravel bars are live birds.)"""
+    s = []
+    s.append(('flow', 574, 1975, dict(seed=111, pts=[(0, 0), (12, 6), (22, 16), (30, 30)], width=16, alpha=.5)))       # the Great Fall's sheet
+    s.append(('mist', 640, 1985, dict(seed=113, w=110, h=90, alpha=.3)))                                               # its steam over the cistern
+    s.append(('flow', 688, 2032, dict(seed=114, pts=[(0, 0), (10, 2), (18, 5)], width=6, alpha=.5)))                   # the cistern's outlet
+    s.append(('flow', 686, 764, dict(seed=121, pts=[(0, 0), (10, 2), (20, 6)], width=7, alpha=.5)))                    # the channel's two spouts
+    s.append(('flow', 686, 800, dict(seed=123, pts=[(0, 0), (10, 2), (20, 6)], width=7, alpha=.5)))
+    s.append(('mist', 714, 784, dict(seed=122, w=64, h=70, alpha=.2)))
+    s.append(('smoke', 276, 2930, dict(seed=151, height=60, alpha=.75)))                                               # the hermit's chimney
+    for k, (x, y) in enumerate([(748, 380), (760, 2650)]):                    # only where the valley's tallest gold canopy overhangs the river
+        s.append(('leaves', x, y, dict(seed=131 + k, w=96, h=130, n=7)))                                               # leaves drifting onto the river
+    s.append(('glints', 240, 3090, dict(seed=141, w=110, h=90, n=6)))                                                  # the Tarn's open water
+    return s
+
+SITES = {'verdant2': (('Verdant', 2), sites_verdant2), 'verdant1': (('Verdant', 1), sites_verdant1)}
 
 EFFECT = dict(smoke=smoke, flow=flow, glints=glints, mist=mist, birds=birds, flock=flock, paddler=paddler, leaves=leaves)
 
