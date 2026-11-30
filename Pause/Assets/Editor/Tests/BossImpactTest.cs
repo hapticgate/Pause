@@ -284,8 +284,8 @@ public static class BossImpactTest
         var src = Resources.Load<Texture2D>(BossArt.ImpactFolder + BossImpact.StripName(key));
         if (src == null) return -1;
         var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        var prev = RenderTexture.active;   // (before the Blit, which leaves `rt` bound)
         Graphics.Blit(src, rt);
-        var prev = RenderTexture.active;
         RenderTexture.active = rt;
         var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
         tex.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);

@@ -593,9 +593,12 @@ public sealed class ScreenFitRig : IDisposable
         }
         ui.Render();
         target.filterMode = filter;
+        // (the active target is taken BEFORE the Blit: Graphics.Blit leaves `small` active, and restoring that would
+        // release the temporary while it is still bound -- "Releasing render texture that is set to be
+        // RenderTexture.active!", a texture freed under the software GL driver, the full lane's heap corruption)
+        var prev = RenderTexture.active;
         var small = RenderTexture.GetTemporary(ow, oh, 0, RenderTextureFormat.ARGB32);
         Graphics.Blit(target, small);
-        var prev = RenderTexture.active;
         RenderTexture.active = small;
         var tex = new Texture2D(ow, oh, TextureFormat.RGB24, false);
         tex.ReadPixels(new Rect(0, 0, ow, oh), 0, 0);
@@ -619,7 +622,11 @@ public sealed class ScreenFitRig : IDisposable
             ui.targetTexture = null;
             UnityEngine.Object.DestroyImmediate(ui.gameObject);
         }
-        if (target != null) UnityEngine.Object.DestroyImmediate(target);
+        if (target != null)
+        {
+            if (RenderTexture.active == target) RenderTexture.active = null;   // never free the bound target
+            UnityEngine.Object.DestroyImmediate(target);
+        }
         target = null;
         if (scope != null) scope.Dispose();
         scope = null;

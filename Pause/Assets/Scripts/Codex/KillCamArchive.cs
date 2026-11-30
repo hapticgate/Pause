@@ -533,8 +533,10 @@ public static class KillCamArchive
             spec.width = Mathf.Max(1, Mathf.RoundToInt(tex.width * k));
             spec.height = Mathf.Max(1, Mathf.RoundToInt(tex.height * k));
             var rt = RenderTexture.GetTemporary(spec.width, spec.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+            var before = RenderTexture.active;   // (Graphics.Blit leaves `rt` bound: put the old target back before releasing it)
             Graphics.Blit(tex, rt);
             spec.rgba = ReadBack(rt, spec.width, spec.height, false);
+            RenderTexture.active = before;
             RenderTexture.ReleaseTemporary(rt);
         }
         return spec;

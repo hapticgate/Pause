@@ -670,7 +670,9 @@ public partial class DeathCrash
         if (w < 1 || h < 1) return false;
         if (rowsFlipped < 0) ProbeRowOrder();
         var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+        var before = RenderTexture.active;   // (Graphics.Blit leaves `rt` bound; the readback's callback releases it later)
         Graphics.Blit(src, rt, new Vector2(r.width / src.width, r.height / src.height), new Vector2(r.x / src.width, r.y / src.height));
+        RenderTexture.active = before;
         UnityEngine.Rendering.AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, req =>
         {
             RenderTexture.ReleaseTemporary(rt);
@@ -705,7 +707,9 @@ public partial class DeathCrash
         probe.SetPixels32(new[] { new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(0, 0, 0, 255), new Color32(0, 0, 0, 255) });
         probe.Apply(false, false);
         var rt = RenderTexture.GetTemporary(2, 2, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+        var before = RenderTexture.active;
         Graphics.Blit(probe, rt, Vector2.one, Vector2.zero);
+        RenderTexture.active = before;
         BossUtil.Kill(probe);
         UnityEngine.Rendering.AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, req =>
         {
