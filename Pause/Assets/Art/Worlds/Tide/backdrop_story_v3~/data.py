@@ -10,6 +10,10 @@ water=(lab=='bay')|((lab=='sea')&roads)
 # decided by the keep-out discs, which cover the whole city but the channel
 maskw=(lab=='sea')|(lab=='bay')|(lab=='channel')|(lab=='shallow')
 maskw|=(yy>3590)|(yy<300)      # the roadstead, bank to bank
+# STORY ZONES (2026-11-30): the shipping channel through the city STAYS open water (mask W): it is the harbour city's road -- craft lie
+# moored along it, the low pass's gun platforms float in it (GroundCannons: Tide's water fallback) and the Altitude dive needs pinned pieces
+# on water in view (AltitudeChangeTest; Ember v2 failed exactly this with its water cut). The dealt clusters are what makes it story-driven:
+# sea only (vessels at anchor, buoys, a slick, an eddy), no vents or flare stacks (TideTuning.ClusterWeights v3).
 delta=~roads
 def cell(ys,xs):
     return 'W' if maskw[ys,xs].mean()>=.9 else 'C'
