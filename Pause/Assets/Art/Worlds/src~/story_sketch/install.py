@@ -52,4 +52,37 @@ def frost(src):
     half((rgb*.85).astype(np.uint8),d+'far.png'); half((rgb*.67).astype(np.uint8),d+'sky.png')
     shutil.copyfile(HERE+'/frost_mask.txt',d+'mask.txt')
     blank(d+'flow.png')        # the floe strip drifts over the whole ground: Port Halvard's floes are painted where the sea is
+
+# Verdant v2 "Hullhaven, the Landing Delta" (2026-11-30): the swamp delta's story loop, installed as drawn (no roll: VerdantTuning.StartV[2] sets the
+# first view). The r1 tile, its prop overlays and its data go to Art/Worlds/Verdant/backdrop_v2_r1_old~ first (kept, not imported). Every Verdant
+# ground takes the shot line's soft knee in LINEAR light (VerdantShotVisibilityTest; backdrop_r1~/build_r1.py knee). The one overlay is the survey
+# mast's beacon on the karst (v3's beacon strip, the same 8 frames), at BEACON (tile texels, measured on the painting).
+BEACON=(251,437)
+def knee_rgb(a8, t=.12, s=.35):
+    a=a8.astype(np.float64)/255
+    lin=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); y=lin@np.array([.2126,.7152,.0722])
+    lin=lin*np.where(y>t,(t+(y-t)*s)/np.maximum(y,1e-6),1.0)[...,None]
+    a=np.where(lin<=.0031308,lin*12.92,1.055*np.power(np.maximum(lin,0),1/2.4)-.055)
+    return np.clip(np.rint(a*255),0,255).astype(np.uint8)
+def verdant2(src):
+    d=R+'Verdant/Backdrop3/v2/'; old=A+'Art/Worlds/Verdant/backdrop_v2_r1_old~/'
+    if not os.path.isdir(old):
+        os.makedirs(old)
+        for f in sorted(os.listdir(d)):
+            if not f.endswith('.meta'): shutil.copyfile(d+f,old+f)
+    for f in os.listdir(d):
+        if f.startswith('ov_'): os.remove(d+f)            # the r1 props' strips (starship, stilt villages, crash plane): retired with their props
+    rgb=knee_rgb(np.asarray(Image.open(src).convert('RGB')))
+    # the island's high nose (the commons and the paddies: sunlit lime meadow) is the one stretch brighter than a landmark may be under the lane
+    # (VerdantBakedTest: mean luminance <= .34 inside every keep-out disc; measured .348 on a paddies disc): a soft local dim there, x .92 at its heart
+    yy,xx=np.mgrid[0:H,0:W]; e=((xx-490)/230.)**2+((yy-1150)/200.)**2
+    k=1-.08*np.clip((1.6-e)/.6,0,1)
+    rgb=np.clip(np.rint(rgb*k[...,None]),0,255).astype(np.uint8)
+    Image.fromarray(rgb).save(HERE+'/_v2_knee.png')
+    rgb=tile(HERE+'/_v2_knee.png',d+'mid.png'); half(rgb,d+'sky.png')
+    json.dump(dict(knee=[.12,.35]),open(d+'grade.json','w'))
+    shutil.copyfile(HERE+'/verdant2_mask.txt',d+'mask.txt')
+    shutil.copyfile(R+'Verdant/Backdrop3/v3/ov_0.png',d+'ov_0.png')
+    json.dump(dict(overlays=[dict(i=0,kind='beacon',x=BEACON[0],y=BEACON[1],px=48.0,py=48.0,w=96,h=96)]),open(d+'overlays.json','w'))
+    json.dump(dict(keepouts=json.load(open(HERE+'/verdant2_discs.json'))),open(d+'keepout.json','w'))
 if __name__=='__main__': globals()[sys.argv[1]](sys.argv[2])

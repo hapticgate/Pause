@@ -13,6 +13,10 @@ using UnityEngine;
 // expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (85 discs:
 // all but the unbroken jungle and the two open meadows, the school field and the mall's car park; measured with the tile's wrap in BOTH axes, as Dist
 // does: build_data.cover), and its one overlay is the emergency beacon of the last lifter, down on the fairground field.
+// v2 "Hullhaven, the Landing Delta" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~): the swamp delta -- one river round Hullhaven
+// Island, the colony ship's wreck and its stilt town, the karst, the paddies, the breached dyke and its drowned polders, the Lily Mere, big reed
+// marshes -- is ONE painted place: its keep-outs cover all of it but the low peat backswamp forest (and one clearing in the island's levee forest),
+// plus the commons' 'beasts' disc (the herd's glade); its one overlay is the survey mast's beacon on the karst.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";

@@ -5,7 +5,8 @@ using UnityEngine;
 // under a lime-white spore-cloud ceiling, looking down on a forest full of rivers, wildfires and (soon) its living props.
 //
 //   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at VerdantTuning.TileZoom
-//              (two .49 columns side by side): v1 AUTUMN canopy sea with rivers and waterfalls, v2 swamp delta, v3 overgrown ruined
+//              (two .49 columns side by side): v1 AUTUMN canopy sea with rivers and waterfalls, v2 swamp delta (the story loop "Hullhaven, the Landing
+//              Delta", 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~), v3 overgrown ruined
 //              city, v4 the NIGHT side's bioluminescent forest (VerdantTuning.Night: drawn darker, lamps / fireflies / fire glow
 //              emphasised). Each set's v<n>/mask.txt is its 64 x 292 affinity grid (W water, B built, O open, C canopy).
 //   PIECES     the WILDFIRE grounds (the fires atlas: burn fronts, burn patches, coal beds, burnt forest, firebreaks) with their smoke
@@ -35,6 +36,7 @@ public static class VerdantTuning
     // shows, worst window; the bright shots' 7:1 against the lane needs <= .077): v1 .051, v2 .074 (the swamp's pale channels), v3 .061,
     // v4 .029 (the night side). v1 is drawn at .95 (its value p90 .51 under the tile cap .52), v2 at .9 (.062), v3 at .95 (.056) and the
     // night side at .85 (value median .19 against the day's .27: well under the .92 rule).
+    // 2026-11-30 v2's story loop (Hullhaven, the knee applied) measures .065 as drawn at 1 (worst one-screen window): kept at .9 (.058).
     public static readonly float[] VariantBrightness = { 1f, .95f, .9f, .95f, .85f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.45f;
@@ -56,7 +58,9 @@ public static class VerdantTuning
     // where a new piece is looked for: a band SpawnBand tall starting SpawnAbove over the top of the view
     // where on the tile (a share of its height) each layout's flight BEGINS: the opening view is the stretch of the baked ground with the fewest props
     // under it (VerdantBaked discs), so the first seconds show the calm canopy and the pickups / shots of the opening read on plain ground
-    public static readonly float[] StartV = { 0f, .953f, .507f, .84f, .472f };   // index = variant (0 none)
+    // v2 (the Hullhaven story loop, installed unrolled): its first view's bottom row is texel (1 - .735) x 4096 = 1086, so the run opens over the
+    // Mangrove Narrows and the delta's head -- calm river in the lane, the narrows' and the head's peat backswamps (the opening fires' ground) at the sides
+    public static readonly float[] StartV = { 0f, .953f, .735f, .84f, .472f };   // index = variant (0 none)
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
 
     // ---- ground pieces (the wildfires: the only round-1 pieces kept besides the sites) -------------------------------------------
