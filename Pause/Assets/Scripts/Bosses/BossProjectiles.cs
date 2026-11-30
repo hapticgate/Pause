@@ -1136,6 +1136,17 @@ public sealed class BossProjectilePool
         }
     }
 
+    // A shot to launch: the first one at rest, else a new one while the pool has room. Null when it is spent.
+    BossProjectile GetShot()
+    {
+        for (int i = 0; i < shots.Count; i++)
+            if (shots[i] != null && !shots[i].Active) return shots[i];
+        if (shots.Count >= maxShots || root == null) return null;
+        var p = BossProjectile.Create(root.transform, this);
+        shots.Add(p);
+        return p;
+    }
+
     // A plain shot that flies past the rails (tests).
     public BossProjectile Fire(BossDef boss, BossShotStyle style, Vector3 at, Vector2 velocity) =>
         Fire(boss, style, at, velocity, BossRailMode.Pass, 0, 0f, 0f);
@@ -1145,15 +1156,8 @@ public sealed class BossProjectilePool
     public BossProjectile Fire(BossDef boss, BossShotStyle style, Vector3 at, Vector2 velocity,
                                BossRailMode rail, int bounces, float gravity, float fallSpeed)
     {
-        BossProjectile p = null;
-        for (int i = 0; i < shots.Count; i++)
-            if (shots[i] != null && !shots[i].Active) { p = shots[i]; break; }
-        if (p == null)
-        {
-            if (shots.Count >= maxShots || root == null) return null;
-            p = BossProjectile.Create(root.transform, this);
-            shots.Add(p);
-        }
+        var p = GetShot();
+        if (p == null) return null;
         p.Launch(boss, style, at, velocity, rail, bounces, gravity, fallSpeed);
         PewSound.Play(OwnerId);
         return p;
@@ -1162,15 +1166,8 @@ public sealed class BossProjectilePool
     // A legacy volley shot picked to ricochet (BossBounce): null when the pool is spent.
     public BossProjectile FireRicochet(BossDef boss, BossShotStyle style, Vector3 at, Vector2 velocity)
     {
-        BossProjectile p = null;
-        for (int i = 0; i < shots.Count; i++)
-            if (shots[i] != null && !shots[i].Active) { p = shots[i]; break; }
-        if (p == null)
-        {
-            if (shots.Count >= maxShots || root == null) return null;
-            p = BossProjectile.Create(root.transform, this);
-            shots.Add(p);
-        }
+        var p = GetShot();
+        if (p == null) return null;
         p.LaunchRicochet(boss, style, at, velocity);
         PewSound.Play(OwnerId);
         return p;
@@ -1189,15 +1186,8 @@ public sealed class BossProjectilePool
     // A bullet-hell shot (pattern streams): null when the pool is spent. `sound`: the pew (one per volley is plenty; PewSound caps the rest).
     public BossProjectile FireShot(BossDef boss, Vector3 at, Vector2 velocity, ref PShot ps, bool sound = true)
     {
-        BossProjectile p = null;
-        for (int i = 0; i < shots.Count; i++)
-            if (shots[i] != null && !shots[i].Active) { p = shots[i]; break; }
-        if (p == null)
-        {
-            if (shots.Count >= maxShots || root == null) return null;
-            p = BossProjectile.Create(root.transform, this);
-            shots.Add(p);
-        }
+        var p = GetShot();
+        if (p == null) return null;
         p.LaunchPattern(boss, at, velocity, ref ps);
         if (sound) PewSound.Play(OwnerId);
         return p;

@@ -172,9 +172,13 @@ public sealed partial class BossPatternRunner
             float age = clock - sealAt[i];
             if (age > sealUntil[i]) { sealLive[i] = false; continue; }
             int n = sealCount[i];
+            // one pass over the pool for the whole wall (it was one per slot, every frame the wall is up), and none at all
+            // once every slot has been seen gone
+            ulong all = n >= 64 ? ulong.MaxValue : (1UL << n) - 1UL;
+            ulong alive = (sealSeen[i] & all) == all ? all : host.ShotGroupsAlive(sealBase[i], n);
             for (int k = 0; k < n; k++)
             {
-                if ((sealSeen[i] >> k & 1UL) != 0UL || host.ShotGroupAlive(sealBase[i] + k)) continue;
+                if ((sealSeen[i] >> k & 1UL) != 0UL || (k < 64 ? (alive >> k & 1UL) != 0UL : host.ShotGroupAlive(sealBase[i] + k))) continue;
                 SealHoles++;
                 for (int d = -1; d <= 1; d++)
                 {

@@ -53,6 +53,7 @@ BoostersTest 0.7
 BossAnimTest 474.8
 BossAttackShotArtTest 0.6
 BossAttackTest 9.4
+BossBeatLandingTest 8.0
 BossBeatStartTest 1.9
 BossDamageTest 270.7
 BossDifficultyTest 0.9

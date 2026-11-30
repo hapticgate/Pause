@@ -22,6 +22,14 @@ public sealed class BossMusicDirector
     IBeatSource source;
     public const float MinWaveSpacing = .15f;   // game seconds: closer waves would only stack into a wall
     public const double AudioStepSeconds = .085; // the coarsest audio clock step a sixteenth may be seen late by
+
+    // How late (in beats) a scheduled beat may be first seen and still be played: a frame, or the audio clock's own step
+    // when that is coarser. ONE tolerance for the waves here, the signature runner's volleys (PatternRunner.StepBeats) and
+    // the actor's tell-to-fire hand-over: with a bare frame's worth, a hit first seen 24 ms late on a 16.7 ms frame was dropped.
+    public static double AllowedLateBeats(float realDt, double secondsPerBeat)
+    {
+        return Math.Max(Math.Max(0, realDt), AudioStepSeconds) / secondsPerBeat + 1e-6;
+    }
     const int WaveReserve = 40;
     long lastTick = long.MinValue, phrase = long.MinValue;
     float gameClock, lastWaveGame = -10f;
@@ -144,7 +152,7 @@ public sealed class BossMusicDirector
         // 20..45 ms on phones), which can be longer than a frame (8 ms at 120 Hz), so "late by more than a frame" is
         // not a missed beat: a wave seen up to AudioStepSeconds late still fires, with its flight shortened by the
         // lateness so it lands on the beat. (Only one current sixteenth is ever played: no backlog after a pause.)
-        double allowedLate = Math.Max(Math.Max(0, realDt), AudioStepSeconds) / music.SecondsPerBeat + 1e-6;
+        double allowedLate = AllowedLateBeats(realDt, music.SecondsPerBeat);
         if (!double.IsNaN(pendingAccent) && now - pendingAccent > allowedLate) pendingAccent = double.NaN;
         if (late > allowedLate) return;
 

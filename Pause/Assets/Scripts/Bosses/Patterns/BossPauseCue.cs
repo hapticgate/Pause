@@ -170,8 +170,9 @@ public sealed class BossPauseCue
     // From the ship's centre to the nearest point of the box (0 inside it).
     public static float ShipGap(Rect box, Vector2 ship)
     {
-        float dx = Mathf.Max(box.xMin - ship.x, 0f, ship.x - box.xMax);
-        float dy = Mathf.Max(box.yMin - ship.y, 0f, ship.y - box.yMax);
+        // (nested two-argument calls: the three-argument Mathf.Max is the params overload, an array a call, every frame the cue is up)
+        float dx = Mathf.Max(Mathf.Max(box.xMin - ship.x, 0f), ship.x - box.xMax);
+        float dy = Mathf.Max(Mathf.Max(box.yMin - ship.y, 0f), ship.y - box.yMax);
         return Mathf.Sqrt(dx * dx + dy * dy);
     }
 

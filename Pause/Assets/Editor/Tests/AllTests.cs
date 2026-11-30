@@ -147,6 +147,7 @@ public static class AllTests
         ("BossPatternTest", BossPatternTest.Execute),
         ("BossSignatureTest", BossSignatureTest.Execute),
         ("BossRhythmTest", BossRhythmTest.Execute),
+        ("BossBeatLandingTest", BossBeatLandingTest.Execute),
         ("BossPauseCheckTest", BossPauseCheckTest.Execute),
         ("BeatSyncTest", BeatSyncTest.Execute),
         ("BossBeatStartTest", BossBeatStartTest.Execute),

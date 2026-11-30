@@ -117,6 +117,8 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     BossProjectilePool poolNow;
     int patternSeed = 11;
     public BossPatternRunner Runner => runner;
+    // The beat the pattern in its tell will start on (-1: none, or not beat-synced).
+    public double AlignBeat => alignBeat;
     // Tests: drive the fight from this clock instead of the boss song's (BossBeat.Source).
     public IBeatSource BeatOverride;
     // The musical director's last fire: which pose's fire drawing is up (the source that fired).
@@ -576,7 +578,8 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
                 musicDirector.Step(beatSource, dt, realDt, progress01);
                 if (special != null)
                 {
-                    specialRunning = true; Launch(special, player, pool, beatSource, progress01);
+                    // (a signature / pause wall lands on the scheduler's own beat: Launch is handed it)
+                    specialRunning = true; Launch(special, player, pool, beatSource, progress01, specials.LastLanding);
                     if (BossPauseCheck.Is(special)) AnnouncePauseCheck(special);
                 }
             }
@@ -623,7 +626,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
                     // holding for the bar line: the boss keeps its tell pose until the music gets there (never longer
                     // than MaxAlignHold, and not at all once the music stops)
                     var clk = alignBeat >= 0.0 && beatSource != null && beatSource.Active ? beatSource : null;
-                    if (clk != null && clk.BeatNow - alignBeat > realDt / clk.SecondsPerBeat + 1e-6)
+                    if (clk != null && clk.BeatNow - alignBeat > BossMusicDirector.AllowedLateBeats(realDt, clk.SecondsPerBeat))
                     {
                         // The song continued during a pause or slow motion. Wait for its next
                         // beat instead of launching at the expired tell target between beats.
@@ -686,7 +689,10 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
 
     // Starts `a` (its tell begins this frame): the beams are spawned with their sight lines, a hazard kind arms its hazards
     // on the boss's muzzles, a pattern plans and waits for the beat grid. Shared by the timed rotation and the specials.
-    void Launch(BossAttack a, Vector3 player, BossProjectilePool pool, IBeatSource beatSource, float progress01)
+    // `landBeat`: the absolute beat the scheduler (BossSpecials) planned this attack's first volley on, NaN for none. The
+    // pattern then starts on THAT beat. Rebuilding it from the float tell (BeatAlign.Target: now + tell / spb, rounded up)
+    // turned a landing on beat 48 into 48.0000001 and so into beat 49: the signature or the pause wall a whole beat late.
+    void Launch(BossAttack a, Vector3 player, BossProjectilePool pool, IBeatSource beatSource, float progress01, double landBeat = double.NaN)
     {
         current = a;
         phase = AttackPhase.Tell;
@@ -709,7 +715,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
             alignHold = 0f;
             if (src != null)
             {
-                alignBeat = BeatAlign.Target(src, tell, tune.barWaitMax);
+                alignBeat = !double.IsNaN(landBeat) && landBeat >= src.BeatNow ? landBeat : BeatAlign.Target(src, tell, tune.barWaitMax);
                 tell = Mathf.Max(tell, (float)((alignBeat - src.BeatNow) * src.SecondsPerBeat));
             }
             runner.Begin(current.pattern, this, current.signature ? BossSignatureTuning.Rate(progress01) : BossLadder.RateAt(World, progress01), patternSeed++, tell, src, tune);
@@ -796,6 +802,20 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     public static System.Func<bool> CanPauseOverride;   // tests
     bool IPatternHost.PlayerCanPause => CanPauseOverride != null ? CanPauseOverride() : score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0;
     public int WeakSpotBreaks { get; private set; }
+    ulong IPatternHost.ShotGroupsAlive(int baseGroup, int count)
+    {
+        if (poolNow == null) return 0UL;
+        ulong m = 0UL;
+        var shots = poolNow.Shots;
+        for (int i = 0; i < shots.Count; i++)
+        {
+            var s = shots[i];
+            if (s == null || !s.Active || s.Hitbox == null) continue;
+            int k = s.Group - baseGroup;
+            if (k >= 0 && k < count && k < 64) m |= 1UL << k;
+        }
+        return m;
+    }
     bool IPatternHost.ShotGroupAlive(int group)
     {
         if (poolNow == null) return false;
@@ -830,7 +850,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(a.tellSeconds + .3f, warn);
         // the cue (BossPauseCue): the pause icon and PAUSE under the wall's line, while the player has a pause to spend
         bool can = ((IPatternHost)this).PlayerCanPause;
-        if (can && pauseCueView == null) { pauseCueView = new BossPauseCueView(); pauseCueView.Build(pauseCue, transform); }
+        if (can) { WarmPauseCue(); pauseCueShown = true; }   // (built during the intro as a rule: BossEncounter)
         pauseCue.Begin(runner.SealFormY(0), runner.SealWeakX(0), runner.SealWarning(0), can, BossPauseCue.WallsSeen, PauseCueFrame(), playerNow);
         if (can) BossPauseCue.CountWall();
     }
@@ -838,6 +858,17 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     // ---- the pause check's cue (BossPauseCue) ----
     readonly BossPauseCue pauseCue = new BossPauseCue();
     BossPauseCueView pauseCueView;
+    bool pauseCueShown;   // a wall has shown the cue: from then on it is stepped (as it was from the moment it was built)
+
+    // Builds the cue's objects, inactive (its two sprites loaded, its caption measured): the boss's intro does this on a
+    // frame of its own, so the first wall's tell -- a combat frame -- no longer does.
+    public void WarmPauseCue()
+    {
+        if (pauseCueView != null) return;
+        pauseCueView = new BossPauseCueView();
+        pauseCueView.Build(pauseCue, transform);
+    }
+    public bool PauseCueBuilt => pauseCueView != null;
     public BossPauseCue PauseCue => pauseCue;
     public GameObject PauseCueObject => pauseCueView != null ? pauseCueView.Root : null;
 
@@ -856,7 +887,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     // dt 0: the world is frozen. Frozen with the finger up is the player's own pause: the cue was answered.
     void StepPauseCue(float dt, float realDt, Vector3 player)
     {
-        if (pauseCueView == null) return;
+        if (pauseCueView == null || !pauseCueShown) return;
         var src = BeatOverride ?? BossBeat.Source;
         double beat = src != null && src.Active ? src.BeatNow : double.NaN;
         bool paused = dt <= 0f && !TouchInput.IsPressed;
