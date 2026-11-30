@@ -10,7 +10,10 @@ yy,xx=np.mgrid[0:H,0:W]
 built=(lab=='built')|(lab=='terrace')
 def cell(ys,xs):
     if (lab[ys,xs]=='water').mean()>=.6: return 'W'
-    if (lab[ys,xs]=='meadow').mean()>=.9: return 'O'
+    # the open meadows (the school field, the mall's car park) are written B, not O: a launch site may stand on them (VerdantTuning.Clearing takes
+    # Built), a wildfire may not (Fire: Canopy | Open) -- grass on a playing field does not carry a canopy fire, and a fire dealt there laid its smoke
+    # pall over the opening view's middle (VerdantShotVisibilityTest: the Bloom Queen's thorn at 3 px under it, VshotProbe CI run 46339200536)
+    if (lab[ys,xs]=='meadow').mean()>=.9: return 'B'
     if built[ys,xs].mean()>=.25: return 'B'
     return 'C'
 # free ground: the unbroken jungle, and the two open meadows that are not the crash field (the school field, the mall's car park).
