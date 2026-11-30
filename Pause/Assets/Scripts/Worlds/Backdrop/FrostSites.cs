@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Frost's DESIGNED SITES (r1, user-approved 2026-11-28: "nice job keep it up with other worlds too"): on a layout with
-// Backdrop3/v<n>/sites/layout.json the static props are no longer scattered at random (FrostProps.cs). Each designed site -- a
+// Backdrop3/v<n>/sites/layout.json (v2, v3; the WILD v1 / v4 have none since 2026-11-30, FrostTuning.IsWild: nothing human is
+// dealt on them, so Load returns null there) the static props are no longer scattered at random (FrostProps.cs). Each designed site -- a
 // research station with its radar and snowcat, a runway with a crashed plane, an icebreaker in its lead, a fishing camp, seals
 // on a floe, a frozen-in tanker, bears, a flare strip, a crashed heli, the crashed starship -- is a DECAL painted ONCE onto a
 // window of the clean installed tile (the mid tile is 448 x 896 and repeats across and down, ~4 copies in view, so a prop baked
@@ -28,7 +29,8 @@ public static class FrostSites
 {
     public const string Folder = "sites/", Layout = "layout";
     // The mid tile's size in texels, per variant: 448 x 896 (repeated across and down), or the story redo's one two-column
-    // 896 x 4096 loop (v2 Port Halvard, FrostTuning.TileTexels) -- the same texel size on screen either way (PxPerTexel).
+    // 896 x 4096 loop (FrostTuning.IsLoop: v2 Port Halvard; the wild v1 / v4, which have no sites) -- the same texel size on screen
+    // either way (PxPerTexel).
     public static float TileW(int variant) { return FrostTuning.TileTexelsW(variant); }
     public static float TileH(int variant) { return FrostTuning.TileTexelsH(variant); }
     public const int Frames = 8;
@@ -68,7 +70,7 @@ public static class FrostSites
     // The layout's sites (null: none installed -- the random scatter of FrostProps then runs as before).
     public static LayoutFile Load(int variant)
     {
-        if (variant <= 0) return null;
+        if (variant <= 0 || FrostTuning.IsWild(variant)) return null;     // a wild ground: no sites, nothing loaded (none is preloaded)
         var t = WorldArtPreload.Load<TextAsset>(FolderOf(variant) + Layout);
         if (t == null) return null;
         var f = JsonUtility.FromJson<LayoutFile>(t.text);

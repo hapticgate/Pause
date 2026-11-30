@@ -334,8 +334,9 @@ public static class WorldArtPreload
         switch (world)
         {
             case "Frost":
-                // the layout's sites: its manifest names the decals and overlay strips (FrostDirector.BuildSites)
-                if (variant > 0) Request<TextAsset>(FrostSites.FolderOf(variant) + FrostSites.Layout, null, o => FrostSites.QueueArt(variant, o as TextAsset));
+                // the layout's sites: its manifest names the decals and overlay strips (FrostDirector.BuildSites); a wild layout
+                // (FrostTuning.IsWild: v1, v4) has none, so nothing is asked for it
+                if (variant > 0 && !FrostTuning.IsWild(variant)) Request<TextAsset>(FrostSites.FolderOf(variant) + FrostSites.Layout, null, o => FrostSites.QueueArt(variant, o as TextAsset));
                 break;
             case "Verdant":
                 Request<TextAsset>(folder + VerdantAmbientCatalog.PointsFile);
@@ -449,7 +450,7 @@ public static class WorldArtPreload
         return world == "Desert" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
                world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3's are its alive pass)
                world == "Storm" ? new[] { StormBaked.Atlas, StormAliveTuning.Atlas } :     // (Storm: its baked sites' overlays, StormBaked; its story life, StormAlive)
-               world == "Frost" ? new[] { FrostAlive.Atlas } : new string[0];   // (Frost: a story loop's live overlays, FrostAlive; v2 only)
+               world == "Frost" ? new[] { FrostAlive.Atlas } : new string[0];   // (Frost: a story loop's live overlays, FrostAlive: v1, v2, v3, v4)
     }
 
     public static void QueuePlanetfall(PlanetfallDef def, bool staticPlanet = false)

@@ -88,7 +88,10 @@ public static class FrostGroundLightsTest
                     ok &= x >= 0f && x < 896f && y >= 0f && y < (FrostTuning.IsLoop(v) ? FrostTuning.TileTexelsH(v) : 1792f);
                 }
             }
-            Check("v" + v + ": " + n + " painted lamps (>= 10), each of a known kind, inside the tile's master (896 x 1792; a story loop 896 x 4096)", n >= 10 && ok);
+            if (FrostTuning.IsWild(v))     // (a wild loop, 2026-11-30: its one human trace -- v1 the survey beacon on the Old Floe, v4 the buried radio mast)
+                Check("v" + v + " (wild): one painted lamp, its one human trace's beacon (" + n + ", kind '" + pts[v] + "'), inside the loop's 896 x 4096 texels", n == 1 && pts[v].EndsWith(",b") && ok);
+            else
+                Check("v" + v + ": " + n + " painted lamps (>= 10), each of a known kind, inside the tile's master (896 x 1792; a story loop 896 x 4096)", n >= 10 && ok);
         }
         bool pink = false;
         foreach (char k in FrostGroundLightsTuning.Kinds) pink |= WorldCue.IsPink(FrostGroundLightsTuning.ColorOf(k));
@@ -106,6 +109,15 @@ public static class FrostGroundLightsTest
         if (d == null || d.GroundLights == null || d.Planner == null) { Check("v" + v + ": Frost director with its ground lights", false); return; }
         var gl = d.GroundLights;
         var planner = d.Planner;
+        if (FrostTuning.IsWild(v) && planner.Tile != null && planner.Tile.TileHeight > 0f)
+        {
+            // a wild loop's one lamp may lie a screen or two up the 4096-texel loop: the ground is brought to it (the tile's own scroll moved
+            // forward a whole number of loops plus the step that puts the lamp in the middle of the view, as FrostSites.ShowSiteAt does)
+            var f = FrostGroundLightsTuning.Points[v].Split(';')[0].Split(',');
+            float tv = 1f - (float.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture) + .5f) / FrostTuning.TileTexelsH(v);
+            double h = planner.Tile.TileHeight, want = -wb.Current.HalfHeight + tv * h;
+            planner.Tile.travel = want + System.Math.Ceiling((planner.Tile.travel - want) / h) * h;
+        }
         float pxPerUnit = 1080f / (2f * wb.Current.HalfWidth);
         int peak = 0, offSpot = 0, frames = 0, overflow = 0;
         float minPx = float.MaxValue, maxPx = 0f, maxA = 0f;
@@ -134,7 +146,7 @@ public static class FrostGroundLightsTest
                 }
             }
         }
-        Check("v" + v + ": the painted lamps light up (peak " + peak + " in view, " + gl.PointCount + " a tile)", peak >= (FrostTuning.IsLoop(v) ? gl.PointCount : gl.PointCount * 2));     // (448 px tiles: >= 2 copies of every lamp in view; a story loop is one tile across: every lamp of the port, once)
+        Check("v" + v + ": the painted lamps light up (peak " + peak + " in view, " + gl.PointCount + " a tile)", peak >= (FrostTuning.IsLoop(v) ? gl.PointCount : gl.PointCount * 2) && peak > 0);     // (448 px tiles: >= 2 copies of every lamp in view; a story loop is one tile across: every lamp of the port, once)
         Check("v" + v + ": every light stays pinned on its lamp of the mid tile (" + offSpot + " off over " + frames + " frames)", offSpot == 0);
         Check("v" + v + ": small, never a blob or a speck (" + minPx.ToString("F1") + " .. " + maxPx.ToString("F1") + " px on a 1080 px phone, 3 .. 16)",
               minPx >= 3f && maxPx <= 16f);

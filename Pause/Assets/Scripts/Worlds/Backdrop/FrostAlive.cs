@@ -20,7 +20,11 @@ public sealed class FrostAlive
     public const string Atlas = "overlays";
     public const int Frames = 8, Pool = 96;
     [System.Serializable] public class Overlay { public int i; public string kind; public float x, y, px, py; public int w, h, ms; public int[] lit; }
-    [System.Serializable] class Data { public Overlay[] overlays; public float tileW, tileH, S; }
+    // KEEP-OUTS (2026-11-30, the wild loops): the json's `keepouts`, discs {i, kind, x, y, r} in tile texels (TideBaked's schema) round every
+    // alive overlay's spot -- a seal haul-out, the bears, the walrus, the birds -- so nothing dealt (a launch pad, a creature, a ground cannon,
+    // a landmark, a designed site) ever stands on one (FrostDirector: the planner's KeepOut and GroundTaken).
+    [System.Serializable] public class Disc { public int i; public string kind; public float x, y, r; }
+    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts; public float tileW, tileH, S; }
 
     readonly BackdropSet set;
     readonly BackdropTile tile;
@@ -29,10 +33,13 @@ public sealed class FrostAlive
     readonly Sprite[][] frames = new Sprite[0][];
     readonly SpriteRenderer[] pool = new SpriteRenderer[0];
     readonly int[] slotOverlay = new int[0];
+    readonly Disc[] discs = new Disc[0];
     readonly float tileW = 896f, tileH = 4096f, S = 1.18125f;
     float clock;
 
     public int Count => defs.Length;
+    public int KeepoutCount => discs.Length;
+    public Disc[] KeepoutDiscs => discs;
     public Overlay Def(int o) { return defs[o]; }
     public Sprite[] FramesOf(int o) { return frames[o]; }
     public int Live { get; private set; }
@@ -52,12 +59,14 @@ public sealed class FrostAlive
         if (variant <= 0 || tile == null) return;
         var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder("Frost", variant) + Atlas);
         var data = t != null ? JsonUtility.FromJson<Data>(t.text) : null;
-        if (data == null || data.overlays == null || data.overlays.Length == 0) return;
-        var art = set.VariantAtlas(Atlas);
-        if (art == null) return;
+        if (data == null) return;
         if (data.tileW > 0f) tileW = data.tileW;
         if (data.tileH > 0f) tileH = data.tileH;
         if (data.S > 0f) S = data.S;
+        if (data.keepouts != null) discs = data.keepouts;     // (held even when the strips are missing: the ground still keeps clear)
+        if (data.overlays == null || data.overlays.Length == 0) return;
+        var art = set.VariantAtlas(Atlas);
+        if (art == null) return;
         defs = data.overlays;
         frames = new Sprite[defs.Length][];
         for (int o = 0; o < defs.Length; o++)
@@ -140,6 +149,26 @@ public sealed class FrostAlive
         }
         Live = used;
         Overflow = over;
+    }
+
+    // Does a ground box (centre x, gy; half-sizes rx, ry, world units, set-root local) touch a keep-out disc on any copy of the tile? (the
+    // ground wraps across and down: planner.UV folds the box's centre onto the tile, as FrostSites.InSiteKeepout / TideBaked.InKeepout do)
+    public bool InKeepout(GroundPlanner planner, float x, double gy, float rx, float ry)
+    {
+        if (discs.Length == 0 || planner == null || !planner.Ready || tile == null || tile.TileWidth <= 0f) return false;
+        var uv = planner.UV(x, gy);
+        float tx = uv.x * tileW, ty = (1f - uv.y) * tileH;
+        float k = tileW / tile.TileWidth;       // texels per world unit
+        float hx = rx * k, hy = ry * k;
+        for (int i = 0; i < discs.Length; i++)
+        {
+            var d = discs[i];
+            float dx = Mathf.Abs(tx - d.x); dx = Mathf.Min(dx, tileW - dx);
+            float dy = Mathf.Abs(ty - d.y); dy = Mathf.Min(dy, tileH - dy);
+            dx = Mathf.Max(0f, dx - hx); dy = Mathf.Max(0f, dy - hy);
+            if (dx * dx + dy * dy < d.r * d.r) return true;
+        }
+        return false;
     }
 
     // Renderer i this frame: the overlay it shows (-1 none) and the renderer.
