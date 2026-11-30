@@ -51,9 +51,49 @@ concrete, rust. Hot afternoon, steam, very quiet.
 As installed: 85 keep-out discs (measured with the tile's wrap across as well as down) cover the whole painted city (everything from the turbine interchange to the cloverleaf, the
 highways and rails beyond, the suburbs). Wildfires and launch sites stand only on what is left: the unbroken jungle between the
 suburbs, the school field and the mall's car park (VerdantBakedTest, BackdropStoryLoopTest). This set has no herd. The one live
-overlay is the last lifter's emergency beacon. The installed tile is the plan rolled down 2100 texels, so the
+LIGHT is the last lifter's emergency beacon; the ALIVE pass (2026-11-30, alive.py beside this file: 20 more overlays, ov_1..20) shows the
+jungle at work on the empty city: the river running east round the terrace and pulling past the rail bridge's fallen span and the downed
+west bridge, sun glinting on the river and on the jam's windscreens, fish rising by the island, egrets on the sunk barges and in the
+stadium's pond, a flock wheeling over the giant tree in the Conservatory and one over the southern jungle, and the hot afternoon's steam
+breathing off the flooded south bank, the river's banks, the stadium's pond and the jungle pools. No lamp is lit (the city was ordered out). The installed tile is the plan rolled down 2100 texels, so the
 jungle band straddles the top of a run's first view. The railway passes under the school field in a short tunnel. The lifter is crashed;
 nothing flies.
+
+PIXEL FINISH (2026-11-30): the tile got a GENTLE pixel finish toward the style anchors (Port Halvard, Forge City), no repaint:
+pixel.py beside this file (light sharpen .35 / local contrast .08, light dither, despeckle with ties kept to the texel's own colour, its own
+72-colour palette, palette_px.png). Value median .30 -> .25; worst disc luminance .081 (<= .34), p90 .51 (<= .60); lane value p90 .42.
+SEAM + REGRADE (2026-11-30 backdrop audit): the y=1304 join (section 3 meeting section 0: the ring road's arcs, the cul-de-sacs and
+the expressway jumped, the tone stepped) was BRIDGE-REPAINTED (bridge.py: one Codex pass over rows 1104..1504 of the pre-finish tile
+with the plan's same rows as the map; merged over rows 1174..1434 with a 50-row feather, tone matched to the kept rows). And the tile
+read as another planet beside The Highland Edge and Hullhaven (emerald, cast ~10 Lab units greener, chroma x1.34): pixel.py now
+REGRADES it first onto the shared Verdant palette -- Lab a*/b* scaled and shifted so the mean cast and mean chroma land on v1's + v2's
+(cast -16.8,17.4 -> -2.6,11.1; mean chroma 21.4 -> 14.4 as finished, siblings 14.1 / 15.1), value median .25 -> .22 (siblings .22),
+and the palette is rebuilt from the tile plus v1 / v2 (not the old emerald v3).
+
+## Placement (story audit, 2026-11-30)
+Every placement has its reason in the story; the swallowed city is all under its discs, so what is dealt keeps to the wild jungle beyond
+the suburbs and the two open meadows. The audit moved nothing here: the zones were already the story's (data.py `free`); the table is
+the record. Map: src~/story_sketch/story_placement.py verdant.
+
+| prop | site (tile texels x, y) | story reason |
+|---|---|---|
+| dealt -- wildfires and their burn patches; launch sites (root hangars, pod pads) | mask C outside every disc | only the unbroken jungle beyond the suburbs: the dry high canopy, far from the river, the one ground that still burns in the hot afternoon and where the growth pushes its pods up; the wet city never burns |
+| dealt -- launch sites only (no fire on grass) | mask B outside every disc | the two open meadows the evacuation left -- the school field and the mall's car park -- the only clear ground in the north suburb's reach |
+| the river running east (3) | 330,505, 640,528, 815,430 | the one river comes in at the west edge and runs east round the terrace |
+| the river pulling past the rail bridge's fallen span (1) | 262,515 | the rail bridge lost one span into the river |
+| the river past the downed west bridge (1) | 160,425 | the ring road's west bridge is down in the river |
+| sun glints on the river (2) | 575,540, 720,470 | the hot afternoon sun on the open river |
+| fish rising by the island (1) | 380,588 | the river is full of life now the city is gone |
+| egrets on the sunk barges (2) | 677,505, 600,552 | the river port's sunk barges are perches now |
+| egrets in the stadium's pond (1) | 618,742 | the stadium's bowl is a pond |
+| sun glinting on the jam's windscreens (2) | 455,1180, 455,1500 | the evacuation jam, every vehicle pointing out of town, still packed behind the checkpoint |
+| a flock wheeling over the Conservatory's tree (1) | 620,4010 | the giant tree through the Conservatory's dome, where the growth began |
+| a flock over the southern jungle (1) | 160,2330 | the unbroken jungle beyond the suburbs |
+| steam off the flooded south bank (1) | 60,560 | the wet south bank, standing water in the old streets, in the hot afternoon |
+| steam off the river's east bank (1) | 860,560 | overgrowth follows water: the steaming river banks |
+| steam over the stadium's pond (1) | 618,738 | the stadium's pond in the hot afternoon |
+| steam off the jungle pools (2) | 672,3142, 60,1640 | standing water in the jungle |
+| the lifter's beacon (baked overlay) (1) | 322,756 | the last lifter's emergency beacon, still blinking on the fairground field where it came down |
 
 ## What is NOT there
 No repeated block motif, no road stubs, no roads crossing without a junction, no scattered water rectangles.
