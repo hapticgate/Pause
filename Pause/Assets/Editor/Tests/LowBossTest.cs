@@ -49,6 +49,7 @@ public static class LowBossTest
             AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft, forceClimb = forceClimb, bossNear = bossNear, bossRunning = bossRunning };
             AltitudeChange.BannerOverride = s => banners.Add(s);
             GroundCannons.AllowOverride = () => true;
+            AltitudeSpeed.Enabled = false;   // (the geometry checks fly the ground at their own speeds; SlowBoss turns it on)
             foreach (string w in LowWorlds) Sequence(w);
             OthersClimb("Frost");
             Warning();
@@ -56,12 +57,14 @@ public static class LowBossTest
             Art();
             PlayLayer();
             DeniedShape();
+            foreach (string w in LowWorlds) SlowBoss(w);
         }
         finally
         {
             AltitudeChange.InputOverride = null;
             AltitudeChange.BannerOverride = null;
             GroundCannons.AllowOverride = null;
+            AltitudeSpeed.Enabled = true;
             AltitudeShipFx.ShipOverride = null;
             EliteSystem.PlayerOverride = null;
             AltitudeChange.Reset();
@@ -133,6 +136,43 @@ public static class LowBossTest
         go.transform.position = new Vector3(0f, -3.2f, 0f);
         go.AddComponent<SpriteRenderer>().sprite = Sprite.Create(tex, new Rect(0, 0, 8, 8), new Vector2(.5f, .5f), 8f);
         return go;
+    }
+
+    // ------------------------------------------------------------------ the low boss world flies slow to the end --
+
+    // Desert, Tide: 20 from the dive through the denied climb, the warning and the fight; the stored speed back on the climb after the win.
+    static void SlowBoss(string world)
+    {
+        AltitudeSpeed.Enabled = true;
+        try
+        {
+            var wb = Fresh(world, 1);
+            AltitudeShipFx.ShipOverride = FakeShip();
+            const float before = .3317f;
+            moveBackGround.speed = before;
+            AltitudeSpeed.ResetCounters();
+            var plan = AltitudeTuning.For(world);
+            Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
+            autoBoss = true;
+            bool slowLow = true; float most = 0f; bool sawStall = false, sawWarn = false, sawBoss = false;
+            System.Action each = () =>
+            {
+                var pass = AltitudeChange.Pass;
+                if (!pass.ReachedLow) return;
+                most = Mathf.Max(most, moveBackGround.speed);
+                if (moveBackGround.speed > AltitudeTuning.LowSpeed + 1e-5f) slowLow = false;
+                sawStall |= pass.Phase == AltitudePhase.Stall; sawWarn |= bossNear && !bossRunning; sawBoss |= bossRunning;
+            };
+            StepLive(wb, 160f - clock + 4f, each);
+            Check(world + ": 20 from the dive on -- through the denied climb, its warning and into the fight (never over " + (most * 100f).ToString("0.0") + "), the stored speed kept (" + AltitudeSpeed.Stored + ")",
+                  slowLow && sawStall && sawWarn && sawBoss && AltitudeSpeed.Held && AltitudeSpeed.Stored == before && AltitudeSpeed.Restores == 0);
+            // the win: the lock breaks, and the climb brings back exactly what the ship came down with
+            bossRunning = false; bossNear = false; autoBoss = false; forceClimb = true;
+            StepLive(wb, AltitudeTuning.ForcedClimbSeconds + 1f);
+            Check(world + ": after the win, on the 'ALTITUDE RESTORED' climb, the speed is exactly the stored one again (" + moveBackGround.speed + ")",
+                  moveBackGround.speed == before && !AltitudeSpeed.Held && AltitudeSpeed.Restores == 1 && AltitudeChange.Phase == AltitudePhase.Done);
+        }
+        finally { AltitudeSpeed.Enabled = false; }
     }
 
     // ------------------------------------------------------------------ the denied climb's curves --

@@ -50,6 +50,7 @@ public static class AltitudeChangeTest
         {
             AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft, blocked = blocked, forceClimb = forceClimb, bossNear = bossNear, bossRunning = bossRunning };
             AltitudeChange.BannerOverride = s => { };
+            AltitudeSpeed.Enabled = false;   // (the geometry checks fly the ground at this suite's own speed; SlowPass turns it on)
             Tuning();
             Machine();
             Toggle();
@@ -59,9 +60,11 @@ public static class AltitudeChangeTest
             Fit();
             Veil("Verdant");
             SpaceSkips();
+            SlowPass();
         }
         finally
         {
+            AltitudeSpeed.Enabled = true;
             AltitudeChange.InputOverride = null;
             AltitudeChange.BannerOverride = null;
             AltitudeChange.Reset();
@@ -104,23 +107,23 @@ public static class AltitudeChangeTest
             Check(w + ": a ground texel down low is " + texel.ToString("0.00") + " phone px (< 2.0; the 'chunky' full-width view was ~2.1)", texel < 2f);
             Check(w + ": cruise is the approved .49", Mathf.Approximately(AltitudeTuning.CruiseOf(w), AltitudeTuning.CruiseZoom));
             Check(w + ": the pass is the long last stretch before the boss (the warning at " + (p.diveAt - AltitudeTuning.WarnSeconds).ToString("0.0") + ": past a third of the level, the level opens at cruise)",
-                  p.diveAt - AltitudeTuning.WarnSeconds >= .35f * level && p.diveAt - AltitudeTuning.WarnSeconds <= .55f * level);
+                  p.diveAt - AltitudeTuning.WarnSeconds >= .35f * level && p.diveAt - AltitudeTuning.WarnSeconds <= .6f * level);
             if (!AltitudeTuning.LowBoss(w))
             {
                 float cruiseAt = p.climbAt + AltitudeTuning.ClimbSeconds;
                 Check(w + ": the climb is over (" + cruiseAt.ToString("0.0") + ") before the boss warning (" + bossWarnAt + "), with room for the tally and no more than 3 s to spare",
                       cruiseAt <= bossWarnAt - AltitudeTuning.TallySeconds + 1e-3f && cruiseAt >= bossWarnAt - 3f);
                 float hold = p.climbAt - p.diveAt - AltitudeTuning.DiveSeconds;
-                Check(w + ": down low for " + hold.ToString("0.0") + " s (about a minute: 58..66)", hold >= 58f && hold <= 66f);
+                Check(w + ": down low for " + hold.ToString("0.0") + " s (about 45 s of threat and the 2 s wind-down)", hold >= 44f && hold <= 50f);
                 Check(w + ": the threat runs " + (hold - AltitudeTuning.WindDownSeconds).ToString("0.0") + " s of it (ThreatSeconds " + AltitudeTuning.ThreatSeconds + "; the wind-down is calm)",
-                      Mathf.Abs(hold - AltitudeTuning.WindDownSeconds - AltitudeTuning.ThreatSeconds) < .05f && Mathf.Approximately(AltitudeTuning.ThreatSeconds, 60f));
+                      Mathf.Abs(hold - AltitudeTuning.WindDownSeconds - AltitudeTuning.ThreatSeconds) < .05f && Mathf.Approximately(AltitudeTuning.ThreatSeconds, 45f));
             }
             else
             {
                 // a low boss world: the same stretch of threat before the denied climb, then its 15 s warning down low
                 float attemptAt = level - AltitudeTuning.LowBossAttemptLead;
                 float hold = attemptAt - AltitudeTuning.WindDownSeconds - p.diveAt - AltitudeTuning.DiveSeconds;
-                Check(w + " (low boss): " + hold.ToString("0.0") + " s of threat before the denied climb (a minute, like every world), then its " + AltitudeTuning.LowBossWarnSeconds + " s warning down low on top",
+                Check(w + " (low boss): " + hold.ToString("0.0") + " s of threat before the denied climb (45 s, like every world), then its " + AltitudeTuning.LowBossWarnSeconds + " s warning down low on top",
                       Mathf.Abs(hold - AltitudeTuning.ThreatSeconds) < .05f);
                 Check(w + " (low boss): the denied climb (" + (AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds) + " s from " + attemptAt.ToString("0.0") +
                       ") is over before its " + AltitudeTuning.LowBossWarnSeconds + " s warning", attemptAt + AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds < level - AltitudeTuning.LowBossWarnSeconds);
@@ -133,7 +136,7 @@ public static class AltitudeChangeTest
         float planetDust = 160f + 40f * PickupRules.BossStarDustMultiplier;
         float extra = (AltitudeTuning.LowDustRate - 1f) * AltitudeTuning.ThreatSeconds / planetDust;
         float extraLowBoss = (AltitudeTuning.LowDustRate - 1f) * (AltitudeTuning.ThreatSeconds + AltitudeTuning.LowBossWarnSeconds) / planetDust;
-        Check("the star dust shower is a light one (x" + AltitudeTuning.LowDustRate + ", under the boss's x" + PickupRules.BossStarDustMultiplier + "): a one-minute pass adds +" + (extra * 100f).ToString("0.0") +
+        Check("the star dust shower is a light one (x" + AltitudeTuning.LowDustRate + ", under the boss's x" + PickupRules.BossStarDustMultiplier + "): a 45 s pass adds +" + (extra * 100f).ToString("0.0") +
               "% of a planet's star dust (10..15%), +" + (extraLowBoss * 100f).ToString("0.0") + "% on a low boss world (under 15%)",
               AltitudeTuning.LowDustRate > 1f && AltitudeTuning.LowDustRate < PickupRules.BossStarDustMultiplier && extra >= .10f && extra <= .15f && extraLowBoss <= .15f);
         Check("the low score bonus is x1.5", Mathf.Approximately(AltitudeTuning.LowScoreMultiplier, 1.5f));
@@ -329,6 +332,83 @@ public static class AltitudeChangeTest
         Check("switched off down low: straight back to cruise, every hook at 1, no threat", wb.Current.GroundScale == 1f && AltitudeChange.Phase == AltitudePhase.Done &&
               AltitudeChange.DustRate == 1f && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile && !AltitudeChange.SuspendsSpawning);
         AltitudeTuning.Enabled = true;
+    }
+
+    // ------------------------------------------------------------------ the pass flies slow --
+
+    // The speed is brought down to 20 over the dive, held, and brought back to exactly what it was on the climb; nothing leaks.
+    static void SlowPass()
+    {
+        AltitudeSpeed.Enabled = true;
+        try
+        {
+            Check("the low speed is the HUD's 20, a boss fight's 20, under the cap (" + SpeedRamp.CapHud + ")",
+                  Mathf.Approximately(AltitudeTuning.LowSpeed, .20f) && Mathf.Approximately(AltitudeTuning.LowSpeed, BossConfig.FightSpeed) && AltitudeTuning.LowSpeed < SpeedRamp.Cap);
+            foreach (float before in new[] { .3317f, SpeedRamp.Cap, .15f })
+            {
+                var wb = Fresh("Ember", 1);
+                var plan = AltitudeTuning.For("Ember");
+                moveBackGround.speed = before;
+                AltitudeSpeed.ResetCounters();
+                float want = Mathf.Min(before, AltitudeTuning.LowSpeed);
+                Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
+                StepLive(wb, AltitudeTuning.WarnSeconds + .1f);
+                Check("HUD " + (before * 100f).ToString("0.0") + ": untouched through the warning (" + moveBackGround.speed + ")", moveBackGround.speed == before && !AltitudeSpeed.Held);
+                bool eases = true; float last = moveBackGround.speed;
+                StepLive(wb, AltitudeTuning.DiveSeconds * .5f, () => { if (moveBackGround.speed > last + 1e-6f) eases = false; last = moveBackGround.speed; });
+                float mid = moveBackGround.speed;
+                StepLive(wb, AltitudeTuning.DiveSeconds * .5f + .5f);
+                Check("HUD " + (before * 100f).ToString("0.0") + ": brought down smoothly over the dive (" + (mid * 100f).ToString("0.0") + " half-way) to " + (moveBackGround.speed * 100f).ToString("0.0") +
+                      " down low, the speed it came down with stored (" + AltitudeSpeed.Stored + ")",
+                      AltitudeSpeed.Held && AltitudeSpeed.Stored == before && eases && mid <= before && mid >= want - 1e-5f && Mathf.Approximately(moveBackGround.speed, want) &&
+                      (before <= AltitudeTuning.LowSpeed || (mid < before - .01f && mid > want + .01f)));
+                // down low nothing raises it: no ramp, no blue atom boost; the level is still flown at the stored speed
+                float boostTarget = SpeedRamp.BoostTarget;
+                SpeedRamp.AddBoost();
+                bool capped = true;
+                StepLive(wb, 6f, () => { if (moveBackGround.speed > want + 1e-5f) capped = false; });
+                Check("... held there: never over " + (want * 100f).ToString("0") + " in 6 s down low, a blue atom adds no boost, and the level goes on at the stored speed (" +
+                      AltitudeSpeed.LevelSpeed(moveBackGround.speed) + ")",
+                      capped && SpeedRamp.BoostTarget == boostTarget && AltitudeSpeed.LevelSpeed(moveBackGround.speed) == before && AltitudeSpeed.LevelNatural == before);
+                // a PAUSE holds it
+                Time.timeScale = 0f; float atPause = moveBackGround.speed; StepLive(wb, 1f); bool heldInPause = moveBackGround.speed == atPause && AltitudeSpeed.Held;
+                Time.timeScale = 1f;
+                // the climb: back to EXACTLY what it was
+                Level(plan.climbAt - AltitudeTuning.WindDownSeconds - .2f);
+                bool rises = true; last = moveBackGround.speed;
+                StepLive(wb, AltitudeTuning.WindDownSeconds + AltitudeTuning.ClimbSeconds + 1f, () => { if (moveBackGround.speed < last - 1e-6f) rises = false; last = moveBackGround.speed; });
+                Check("HUD " + (before * 100f).ToString("0.0") + ": a PAUSE holds it; the climb brings back exactly the stored speed (" + moveBackGround.speed + "), once, and the hold is over",
+                      heldInPause && rises && moveBackGround.speed == before && !AltitudeSpeed.Held && AltitudeSpeed.Holds == 1 && AltitudeSpeed.Restores == 1 && AltitudeChange.Phase == AltitudePhase.Done);
+            }
+            // DESCENT RUSH LOOP replays the pass from the speed the ship came down with: nothing compounds
+            {
+                var wb = Fresh("Frost", 1);
+                var plan = AltitudeTuning.For("Frost");
+                moveBackGround.speed = .31f;
+                Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
+                StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 2f);
+                float low = moveBackGround.speed;
+                AltitudeChange.DevRestartPass();
+                float restarted = moveBackGround.speed;
+                Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
+                StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 2f);
+                Check("DESCENT RUSH LOOP: a replay starts from the stored speed (" + restarted + ") and stores the same one again (" + AltitudeSpeed.Stored + "), not the low " + low,
+                      Mathf.Approximately(low, AltitudeTuning.LowSpeed) && restarted == .31f && AltitudeSpeed.Stored == .31f && Mathf.Approximately(moveBackGround.speed, AltitudeTuning.LowSpeed));
+                // the visit ends mid-pass (another world, a new run): the hold is let go
+                AltitudeChange.Reset();
+                Check("the visit ends down low: the hold is let go (a test gets its speed back: " + moveBackGround.speed + ")", !AltitudeSpeed.Held && moveBackGround.speed == .31f);
+            }
+            // the wiring that keeps everything else out while it holds
+            string wall = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Gameplay/moveBackGround.cs"));
+            string ramp = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Gameplay/SpeedRamp.cs"));
+            string world = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Worlds/WorldManager.cs"));
+            string run = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Core/Scoring/RunScore.cs"));
+            Check("while it holds: the ramp does not run, a blue atom adds no boost, the level is flown at the stored speed, and the max-speed x2 streak is paused as it is",
+                  !wall.Contains("if (!BossEncounter.SpeedLocked && !WorldEntry.Active) speedUp();") && wall.Contains("!AltitudeSpeed.Held") &&
+                  ramp.Contains("BossEncounter.SpeedLocked || AltitudeSpeed.Held") && world.Contains("AltitudeSpeed.LevelSpeed(moveBackGround.speed)") &&
+                  !world.Contains("SpeedRamp.Natural") && run.Contains("if (!AltitudeSpeed.Held) ScoreMultiplier.Tick(dt, speed);"));
+        }
+        finally { AltitudeSpeed.Enabled = false; Time.timeScale = 1f; }
     }
 
     // ------------------------------------------------------------------ gameplay hooks --

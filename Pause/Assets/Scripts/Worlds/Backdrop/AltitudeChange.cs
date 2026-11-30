@@ -111,6 +111,7 @@ public static class AltitudeChange
             if (pass.Phase == AltitudePhase.Done || (pass.PassOver && pass.Phase == AltitudePhase.Low)) { veil.Release(); veil = null; }
         }
         float realDt = Application.isPlaying ? Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime) : dt;
+        AltitudeSpeed.Step(pass, dt);
         AltitudeFeel.Step(pass, world, dt, realDt);
         AltitudeDenied.Step(dt);
         AltitudeShipFx.Step(pass, set, dt);
@@ -262,6 +263,7 @@ public static class AltitudeChange
     {
         if (set == null) return;
         string world = set.Spec.world;
+        AltitudeSpeed.RestoreNow();   // (the replay starts from the speed the ship came down with)
         set.SetGroundScale(1f);
         pass.Begin(world);
         dives = climbs = windDowns = stalls = locks = 0;
@@ -280,6 +282,7 @@ public static class AltitudeChange
         reachedLow = passOver = holdSpawns = false;
         pass.Begin(null);
         AltitudeDenied.Reset();
+        AltitudeSpeed.Drop();
         AltitudeFeel.Reset();
         AltitudeShipFx.Reset();
         GroundCannons.Reset();

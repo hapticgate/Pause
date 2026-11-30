@@ -250,7 +250,8 @@ public static class RunScore
         if (!Live || dt <= 0f) return;
         // The max-speed streak runs on every live running frame, even while a
         // waiting portal has closed earnings (the pilot is still flying).
-        ScoreMultiplier.Tick(dt, speed);
+        // (paused as it is while the low pass holds the ship at 20: it neither builds nor breaks there)
+        if (!AltitudeSpeed.Held) ScoreMultiplier.Tick(dt, speed);
         pauseBonusLeft = Mathf.Max(0f, pauseBonusLeft - dt);
         if (Earning)
         {

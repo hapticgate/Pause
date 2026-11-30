@@ -252,7 +252,7 @@ public class WorldManager : MonoBehaviour
         get
         {
             if (distanceLeft <= 0f) return 0f;
-            return SpeedRamp.SecondsToCover(SpeedRamp.Natural, appliedRate, SpeedRamp.Cap, distanceLeft);
+            return SpeedRamp.SecondsToCover(AltitudeSpeed.LevelNatural, appliedRate, SpeedRamp.Cap, distanceLeft);
         }
     }
     // The baseline length of a world in seconds (see BaselineWorldSeconds).
@@ -297,7 +297,7 @@ public class WorldManager : MonoBehaviour
         get
         {
             if (!levelBegun || levelStartSeconds <= 0f || distanceLeft <= 0f) return 1f;
-            return EnemyDensity.RunLengthFactor(levelStartSeconds, levelStartSpeed, SpeedRamp.Natural);
+            return EnemyDensity.RunLengthFactor(levelStartSeconds, levelStartSpeed, AltitudeSpeed.LevelNatural);
         }
     }
 
@@ -500,10 +500,11 @@ public class WorldManager : MonoBehaviour
 
         if (levelStartSeconds < 0f)
         {
-            levelStartSpeed = SpeedRamp.Natural;
+            levelStartSpeed = AltitudeSpeed.LevelNatural;
             levelStartSeconds = SecondsLeftInWorld;
         }
-        distanceLeft -= dt * Mathf.Max(0f, moveBackGround.speed);
+        // (the low pass flies slow, but the level goes on at the speed the ship came down with: AltitudeSpeed)
+        distanceLeft -= dt * Mathf.Max(0f, AltitudeSpeed.LevelSpeed(moveBackGround.speed));
         levelSeconds += dt;
         levelBegun = true;
         WorldMusic.TryEscalate(this);
@@ -757,7 +758,7 @@ public class WorldManager : MonoBehaviour
         float total = levelSeconds + SecondsLeftInWorld;
         if (!(total > 0f) || float.IsInfinity(total) || float.IsNaN(total)) return;
         float left = total * (1f - clock / BaselineWorldSeconds);
-        distanceLeft = Mathf.Max(.01f, SpeedRamp.DistanceOver(SpeedRamp.Natural, appliedRate, SpeedRamp.Cap, left));
+        distanceLeft = Mathf.Max(.01f, SpeedRamp.DistanceOver(AltitudeSpeed.LevelNatural, appliedRate, SpeedRamp.Cap, left));
         levelSeconds = total - left;
     }
 

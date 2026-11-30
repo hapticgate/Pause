@@ -61,8 +61,8 @@ public static class GroundCannonTuning
     // for the elites' turn: after SalvoSeconds of fire, with an elite in the fight, the guns hold for EliteTurnSeconds.
     public const float FirstVolleySeconds = 1.2f;   // after the ship reaches low altitude
     public const float ShotGapStart = .1f, ShotGapEnd = .05f;   // seconds between shells, all cannons combined: start of the pass .. its end
-    public const float RampSeconds = 60f;           // the pass's length (AltitudeTuning.ThreatSeconds): intensity 0 -> 1 over it
-    public const float SalvoSecondsStart = 4f, SalvoSecondsEnd = 7f;   // a spell of fire before the elites' turn: early .. late
+    public const float RampSeconds = AltitudeTuning.ThreatSeconds;   // the pass's length: intensity 0 -> 1 over it
+    public const float SalvoSecondsStart = 4f, SalvoSecondsEnd = 6f;   // a spell of fire before the elites' turn: early .. late
     public const float LullSeconds = .6f;           // the breath between spells with no elite in the fight
     public const float EliteTurnSeconds = 2.4f;     // with an elite in the fight: after a spell has landed, the cannons wait at least this long (the elites' turn)
     public const float GlintSeconds = .25f;         // the muzzle glint before a cannon's salvo: the whole warning at the cannon

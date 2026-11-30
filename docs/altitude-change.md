@@ -29,18 +29,33 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
 
 | Clock | What happens |
 |-------|--------------|
-| 59.6  | "DESCENDING" (2 s) |
-| 61.6  | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble. Ordinary spawning stops here |
-| 64.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5 |
+| 74.6  | "DESCENDING" (2 s) |
+| 76.6  | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
+| 79.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
 | 124.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
-| 126.0 | the **climb**, 2.6 s: barrel roll (safe), clouds, the shadow fades, the sweep, the rumble; the **dust vacuum** |
+| 126.0 | the **climb**, 2.6 s: barrel roll (safe), clouds, the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
 | 128.6 | **cruise**: the x1.5 ends, the tally banner (two lines: "LOW PASS" / "+2,340  85 DUST", 1.3 s) |
 | 130.0 | the boss warning. No ordinary wave comes in between |
 
-- **Length: 60 s of threat (`AltitudeTuning.ThreatSeconds`), 62 s down low, 67 s from the dive to cruise.** The first cut
-  was 21.6 s; the playtest of 2026-11-30 asked for "about 1min long". The end of the pass is where it was (wind-down,
-  "ASCENDING", climb, tally, then the 30 s boss warning); the dive moved earlier. In that minute the cannons fire in
-  spells of 4 to 7 s with the elites' turn between them, and up to five elites come through.
+- **Length: 45 s of threat (`AltitudeTuning.ThreatSeconds`), 47 s down low, 52 s from the dive to cruise.** The first cut
+  was 21.6 s; the playtest of 2026-11-30 asked for "about 1min", then for "about 45 seconds" with the ship slowed, so the
+  level is no longer for it. The end of the pass is where it always was (wind-down, "ASCENDING", climb, tally, then the
+  30 s boss warning). In those 45 s the cannons fire in spells of 4 to 6 s with the elites' turn between them, and up to
+  four elites come through.
+- **Speed (`AltitudeSpeed`).** "Speed" is the figure on the HUD: `moveBackGround.speed` x 100, capped at 35. On the dive
+  the ship's speed is stored and eased down to **20** (the same 20 a boss fight holds); a ship already under 20 keeps its
+  own. Down low it cannot rise: the ramp does not run, a blue atom adds no boost (a boost in progress is let go at the
+  dive), and a hit's slowdown does not apply. On the climb it eases back to **exactly** the stored speed and the ramp
+  carries on from there.
+  - **The level is not longer for it.** The level's distance and clock go on being flown at the stored speed while the
+    ship is held slow, so the boss comes when it always did. What is slow is what the pilot sees and feels: the ground,
+    the walls, the HUD figure and the score's speed multiplier.
+  - **The max-speed x2 streak is paused as it is** while the speed is held: it neither builds nor breaks, and a x2 already
+    earned keeps paying. The descent is the game's doing, not the pilot's.
+  - **Desert and Tide:** 20 from the dive through the denied climb, the warning and the fight (which holds its own 20);
+    the stored speed comes back on the "ALTITUDE RESTORED" climb after the win.
+  - **Nothing leaks:** a PAUSE holds it; DESCENT RUSH LOOP replays from the stored speed; a visit that ends down low lets
+    the hold go and the next run or world sets its own speed.
 - **Guards:** the climb starts no later than 34 s of real flight before the boss (30 s warning + 2.6 s climb + 1.3 s tally),
   and a dive does not start unless 48 s are left. The boss, a portal, a planetfall or lift-off, or the switch turning off all
   force a quick climb (1.4 s). An entry, a transition, a death or a cinematic stops a pass from starting.
@@ -67,7 +82,7 @@ boss warning:
 
 | Clock | What happens |
 |-------|--------------|
-| 77.1  | "DESCENDING"; 79.1 the dive; 81.5 low: 60 s of threat, like every world |
+| 92.1  | "DESCENDING"; 94.1 the dive; 96.5 low: 45 s of threat, like every world |
 | 141.5 | "ASCENDING": 2 s of calm (no cannon fire, no elite attacks) |
 | 143.5 | the climb is **tried**: the pull-up starts, a stalled half-roll (safe); the hull noses up, judders, its thrusters sputter |
 | 144.3 | **denied**, as a hit (below). The line, in the alarm style: "ASCENT DENIED" over "THE SAND HAS US" (Desert) or "HULL SNAGGED" (Tide) |
@@ -158,11 +173,11 @@ The playtest: "their warnings are too obvious". The long swing-and-lock, the las
 The playtest: "back to back the cannons shooting like crazy at you", then "even faster ... .05 to .1".
 
 - **Cadence:** shells leave **.1 s apart at the start of the pass and .05 s apart at its end**, across every cannon
-  combined (10 to 20 a second inside a spell; about 550 to 700 shells in the minute).
+  combined (10 to 20 a second inside a spell; roughly 400 to 550 shells in the 45 s).
 - **Salvos are shapes with a way out**, laid whole, from the cannons in the firing band in turn: a strafing column
   through the led point (the long guns: sidestep it), a row running off to one side, a slanted walking line, a wall with
   one gap, a ring round the ship (hold your ground), a fan of flak fragments. They grow by half over the pass.
-- **Spells:** 4 s of fire early, 7 s late, then the guns hold: .6 s, or the elites' turn (2.4 s after the air clears)
+- **Spells:** 4 s of fire early, 6 s late, then the guns hold: .6 s, or the elites' turn (2.4 s after the air clears)
   while an elite is in the fight. Salvos from different cannons overlap in the air, in one pool of 48 shells.
 - **The sound has weight** (`AltitudeSfx`, PixelLab takes, in `Resources/Audio/Altitude`): a deep BOOM (four takes,
   pitch varied, at most one every .09 s through four voices) that arrives **after** the flash: .12 s for a cannon by the
@@ -222,9 +237,9 @@ for a telegraph that was mostly in the play layer. The sizes stay; what changed 
 
 During the pass the only air enemies are the world's own elites, flown dogfight style.
 
-- **How many: 2 on screen at most, 5 in a pass.** Two is the most that stays readable next to the barrage, and only
-  one of them may be attacking at a time. Five over the minute lets a pilot who shoots them down meet a new one about
-  every twelve seconds, and keeps the pass's elite score (5 x 100 x the chain, x1.5) a bonus, not a farm.
+- **How many: 2 on screen at most, 4 in a pass.** Two is the most that stays readable next to the barrage, and only
+  one of them may be attacking at a time. Four over the 45 s lets a pilot who shoots them down meet a new one about
+  every eleven seconds, and keeps the pass's elite score (4 x 100 x the chain, x1.5) a bonus, not a farm.
 - **In:** from a side, the top or from behind (below the view, up the flank away from the pilot). Off the board it cannot
   be hit or hit anything.
 - **Engage:** its own brain flies it and its own attack fires, as in any elite fight.
@@ -245,9 +260,9 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
 
 ## Rewards
 
-- **Star dust shower: x1.5** while low (the first cut's x4 was "too much"; a boss fight is x3). The pass is a minute, so
-  that is 90 "dust seconds" where 60 would have fallen: **about +11% star dust a planet** on a world worth about 280 (the
-  160 s level plus 40 s of boss at x3). A low boss world's pass runs 15 s longer (its warning), about +13% there.
+- **Star dust shower: x1.65** while low (the first cut's x4 was "too much"; a boss fight is x3). Over the 47 s down low
+  that is about 30 extra "dust seconds": **about +11% star dust a planet** on a world worth about 280 (the 160 s level
+  plus 40 s of boss at x3). A low boss world's pass runs 15 s longer (its warning), about +14% there.
 - **Score x1.5** on what the pilot earns down low: distance, kills, elites, shielded shots, star dust, atoms, blinks. It is
   applied to the finished figure inside `RunScore`, so the chain and speed cap and the x2 streak are untouched. Boss, world
   and danger bonuses and every penalty are never scaled. No leaderboard rule or field changed.

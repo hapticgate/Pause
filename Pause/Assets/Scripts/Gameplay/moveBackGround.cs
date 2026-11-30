@@ -96,13 +96,13 @@ public class moveBackGround : MonoBehaviour {
         {
             Time.timeScale = ResumeSlowMo.Apply(1f);
             moveBackground();
-            if (!BossEncounter.SpeedLocked && !WorldEntry.Active) speedUp(); // a boss holds speed at 20; the entry waits
+            if (!BossEncounter.SpeedLocked && !AltitudeSpeed.Held && !WorldEntry.Active) speedUp(); // a boss holds speed at 20, and so does the low pass; the entry waits
         }
         else if (score.pauseCounter <= 0 && !buttonClicks.playerDied)
         {
             Time.timeScale = ResumeSlowMo.Apply(1f);
             moveBackground();
-            if (!BossEncounter.SpeedLocked && !WorldEntry.Active) speedUp(); // a boss holds speed at 20; the entry waits
+            if (!BossEncounter.SpeedLocked && !AltitudeSpeed.Held && !WorldEntry.Active) speedUp(); // a boss holds speed at 20, and so does the low pass; the entry waits
         }
         else
         {

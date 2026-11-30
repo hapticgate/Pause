@@ -148,9 +148,11 @@ public class WorldBanner : MonoBehaviour
         return Mathf.Min(screen.x / Reference.x, screen.y / Reference.y);
     }
 
-    public static Fit Layout(string message, Style style, Vector2 screen, Rect safe, Font font)
+    // (`scale`: the canvas's own scale when it is known -- the live banner's, which a scale floor may have raised; 0: the
+    // 800x1200 Expand scale for `screen`)
+    public static Fit Layout(string message, Style style, Vector2 screen, Rect safe, Font font, float scale = 0f)
     {
-        float s = ScaleFor(screen);
+        float s = scale > 0f ? scale : ScaleFor(screen);
         if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
         var poses = IntroFor(style);
 
@@ -272,39 +274,25 @@ public class WorldBanner : MonoBehaviour
         return font != null && font.fontSize > 0 && font.lineHeight > 0 ? font.lineHeight / (float)font.fontSize : 1.25f;
     }
 
-    // A line's width in canvas units at `size`, as Text.preferredWidth measures it on a canvas of scale `s`.
+    // A line's width in canvas units at `size`: the sum of its glyphs' advances at that size, as a legacy Text lays a line
+    // out. One glyph request at the size itself, whatever the screen's scale.
     public static float Measure(Font font, string line, int size, float s)
     {
         if (string.IsNullOrEmpty(line)) return 0f;
         if (font == null) return line.Length * size * .8f;
-        var settings = new TextGenerationSettings
+        font.RequestCharactersInTexture(line, size, FontStyle.BoldAndItalic);
+        float width = 0f;
+        for (int i = 0; i < line.Length; i++)
         {
-            font = font,
-            fontSize = size,
-            fontStyle = FontStyle.BoldAndItalic,
-            lineSpacing = 1f,
-            richText = false,
-            scaleFactor = s,
-            textAnchor = TextAnchor.MiddleCenter,
-            horizontalOverflow = HorizontalWrapMode.Overflow,
-            verticalOverflow = VerticalWrapMode.Overflow,
-            generationExtents = Vector2.zero,
-            pivot = new Vector2(.5f, .5f),
-            color = Color.white,
-            generateOutOfBounds = true,
-            updateBounds = false,
-            alignByGeometry = false,
-            resizeTextForBestFit = false,
-        };
-        // (a generator of its own, let go at once: a native text generator is never kept across a scene or a font unload)
-        using (var generator = new TextGenerator(line.Length))
-            return generator.GetPreferredWidth(line, settings) / Mathf.Max(s, .0001f);
+            CharacterInfo info;
+            width += font.GetCharacterInfo(line[i], out info, size, FontStyle.BoldAndItalic) ? info.advance : size * .6f;
+        }
+        return width;
     }
 
     // ---- the live card ----
 
     static WorldBanner instance;
-    static Font bannerFont;
     Text label, sub;
     Image slab;
     RectTransform card, type;
@@ -334,8 +322,9 @@ public class WorldBanner : MonoBehaviour
 
     static Font BannerFont()
     {
-        if (bannerFont == null) bannerFont = OrbitronOrBuiltin();
-        return bannerFont;
+        // (looked up each time: no font is kept in a static across scenes)
+        if (instance != null && instance.label != null && instance.label.font != null) return instance.label.font;
+        return OrbitronOrBuiltin();
     }
 
     static WorldBanner Build()
@@ -347,12 +336,12 @@ public class WorldBanner : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 600;
 
-        // One scale for the whole card, set by Layout on every Show (the same
-        // number an 800x1200 Expand scaler gives; UiScaleFloor leaves a
-        // constant-pixel canvas alone).
+        // The scenes' own scaler (800x1200, Expand), as it always was; the card is fitted at whatever scale the canvas
+        // ends up with (Run / ShowAtRest hand Layout the canvas's scale).
         var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        scaler.scaleFactor = ScaleFor(ScreenInfo.Size);
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = Reference;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         var cardGo = new GameObject("Card", typeof(RectTransform));
         cardGo.transform.SetParent(root.transform, false);
@@ -396,7 +385,7 @@ public class WorldBanner : MonoBehaviour
         textGo.transform.SetParent(parent, false);
 
         var text = textGo.GetComponent<Text>();
-        text.font = BannerFont();
+        text.font = OrbitronOrBuiltin();
         text.fontSize = size;
         text.fontStyle = FontStyle.BoldAndItalic;
         text.alignment = TextAnchor.MiddleCenter;
@@ -440,17 +429,14 @@ public class WorldBanner : MonoBehaviour
     // tool and tests, which run in edit mode).
     void ShowAtRest(string message)
     {
-        if (label.font != null) bannerFont = label.font;
         card.gameObject.SetActive(true);
-        Lay(Layout(message, Style.Classic, ScreenInfo.Size, ScreenInfo.SafeArea, bannerFont));
+        Lay(Layout(message, Style.Classic, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor));
         Apply(new Pose(1f, 1f, 0f, 1f, 0f, 0));
     }
 
     void Lay(Fit fit)
     {
         current = fit;
-        scaler.scaleFactor = fit.Scale;
-        canvas.scaleFactor = fit.Scale;     // now, not on the scaler's next Update
         card.anchoredPosition = fit.CardOffset;
         card.sizeDelta = new Vector2(fit.HalfRoom * 2f, fit.Slab.y);
         slab.rectTransform.sizeDelta = fit.Slab;
@@ -472,8 +458,8 @@ public class WorldBanner : MonoBehaviour
 
     IEnumerator Run(string message, float seconds, Style style)
     {
-        if (label.font != null) bannerFont = label.font;
-        var fit = Layout(message, style, ScreenInfo.Size, ScreenInfo.SafeArea, bannerFont);
+        // (the canvas's scale is its scaler's -- 800x1200 Expand, and any scale floor on top: the card is fitted at THAT scale)
+        var fit = Layout(message, style, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor);
         card.gameObject.SetActive(true);
         Lay(fit);
 

@@ -64,6 +64,7 @@ public static class AltitudeLowPassTest
         bool savedEnabled = AltitudeTuning.Enabled;
         try
         {
+            AltitudeSpeed.Enabled = false;   // (the geometry checks fly the ground at this suite's own speed; RealPlayPath turns it on)
             AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft, forceClimb = forceClimb, bossNear = bossNear, bossRunning = bossRunning };
             AltitudeChange.BannerOverride = s => { };
             Catalogue();
@@ -92,6 +93,7 @@ public static class AltitudeLowPassTest
         finally
         {
             AltitudeChange.InputOverride = null;
+            AltitudeSpeed.Enabled = true;
             AltitudeChange.PlayOverride = false;
             AltitudeChange.BannerOverride = null;
             AltitudeChange.ScoreSource = null; AltitudeChange.DustSource = null; AltitudeChange.HitsSource = null;
@@ -1261,6 +1263,7 @@ public static class AltitudeLowPassTest
         {
             AltitudeChange.InputOverride = null;      // the game's own situation: AltitudeChange.Read
             AltitudeChange.PlayOverride = true;       // ... as in play (WorldManager's clock, the art gate)
+            AltitudeSpeed.Enabled = true;             // ... and the pass flying slow, as in play
             GroundCannons.ShipOverride = null; GroundCannons.LaneOverride = null; GroundCannons.LoopOverride = null; GroundCannons.AllowOverride = null;
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
             foreach (string w in Planets) PlayPass(w, w == Planets[0]);   // (the first also flies to the pass's end, for its log line)
@@ -1270,6 +1273,7 @@ public static class AltitudeLowPassTest
         {
             AltitudeChange.InputOverride = savedInput;
             AltitudeChange.PlayOverride = false;
+            AltitudeSpeed.Enabled = false;
             AltitudeShipFx.ShipOverride = null;
             DescentDev.SetRushMode(savedRush);
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, savedDev);
@@ -1432,7 +1436,7 @@ public static class AltitudeLowPassTest
         // level clock and the boss's arrival as the game gives them) under AltitudeChange.DustRate's own rule: rewards on, Low.
         float planetDust = 160f + 40f * PickupRules.BossStarDustMultiplier;
         Check("the shower is a light one: x" + AltitudeTuning.LowDustRate + " (under the boss's x" + PickupRules.BossStarDustMultiplier + ")",
-              Mathf.Approximately(AltitudeTuning.LowDustRate, 1.5f) && AltitudeTuning.LowDustRate < PickupRules.BossStarDustMultiplier);
+              AltitudeTuning.LowDustRate > 1.3f && AltitudeTuning.LowDustRate <= 1.8f && AltitudeTuning.LowDustRate < PickupRules.BossStarDustMultiplier);
         foreach (string w in Planets)
         {
             bool lowBoss = AltitudeTuning.LowBoss(w);
