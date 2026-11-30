@@ -141,7 +141,7 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | flow | (686, 764) | the Old Ones' channel spilling over the Edge (north spout) |
 | flow | (686, 800) | the Old Ones' channel spilling over the Edge (south spout) |
 | mist | (714, 784) | spray where the two spouts hit the river |
-| smoke | (276, 2930) | the hermit's chimney: the one lived-in place, on the Tarn's north shore |
+| smoke | (275, 2931) | the hermit's chimney: the one lived-in place, on the Tarn's north shore |
 | leaves | (748, 380) | leaves falling where the valley's tallest gold canopy overhangs the river (north stretch) |
 | leaves | (760, 2650) | leaves falling where the gold canopy overhangs the river (south stretch) |
 | glints | (240, 3090) | sun glints on the Tarn's open water, the plateau's one big still water |

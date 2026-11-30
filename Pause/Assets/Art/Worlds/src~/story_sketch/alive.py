@@ -41,11 +41,12 @@ def premul_to_straight(img):
 def canvas(w, h): return np.zeros((h, w, 4))
 
 # ---- effects: each returns (frames [F x h x w x 4 premultiplied], pivot px, py) ----------------------------------------------------
-def smoke(seed, height=70, width=34, col=(190, 192, 186), alpha=.9, ember=False, lean=6):
+WIND = 1      # the one wind every smoke column leans with: +1 = toward the tile's right (east), as every painted smoke in the Verdant loops drifts
+def smoke(seed, height=70, width=34, col=(190, 192, 186), alpha=.9, ember=False, lean=10):
     h, w = height, width; per = 48; step = per // F
     N = pnoise(h, w, per, 3.2, seed); fr = []
     yy, xx = np.mgrid[0:h, 0:w]; t = (h - 1 - yy) / (h - 1)                    # 0 at the foot, 1 at the top
-    cx = w / 2 + lean * t ** 1.6 * (1 if seed % 2 else -1); sig = 2.2 + 9 * t
+    cx = w / 2 + lean * t ** 1.6 * WIND; sig = 2.2 + 9 * t                     # (was: the lean's side picked by the seed's parity -- two winds at once)
     col_mask = np.exp(-((xx - cx) ** 2) / (2 * sig ** 2)) * np.clip(t * 9, 0, 1) * (1 - t) ** .9
     for f in range(F):
         n = N[(yy + f * step) % per, xx]
@@ -183,10 +184,10 @@ def sites_verdant2():
     hull, the rice grower on the island's nose, the last polder family on the dyke, the fishing camp's smoker; one fisher paddling home on the East Arm;
     the river still pouring through the breach; the pump house's sluice draining the polders by gravity; a low haze over the Lily Mere."""
     s = []
-    s.append(('smoke', 735, 1747, dict(seed=10, height=70)))                                  # Hullhaven's one kept house, by the hull's East Arm jetty
-    s.append(('smoke', 600, 950, dict(seed=11, height=62, alpha=.8)))                        # the rice grower's house at the paddies on the island's nose
-    s.append(('smoke', 820, 2612, dict(seed=12, height=62, alpha=.8)))                       # the last polder family's house on the dyke's edge
-    s.append(('smoke', 345, 3568, dict(seed=41, height=66, ember=True)))                     # the fishing camp's fish smoker (the camp's one used hut)
+    s.append(('smoke', 735, 1745, dict(seed=10, height=70)))                                  # Hullhaven's one kept house, by the hull's East Arm jetty
+    s.append(('smoke', 600, 949, dict(seed=11, height=62, alpha=.8)))                        # the rice grower's house at the paddies on the island's nose
+    s.append(('smoke', 817, 2606, dict(seed=12, height=62, alpha=.8)))                       # the last polder family's house on the dyke's edge
+    s.append(('smoke', 333, 3583, dict(seed=41, height=66, ember=True)))                     # the fishing camp's fish smoker (the camp's one used hut)
     s.append(('paddler', 752, 1590, dict(seed=51, ang_deg=96)))                              # the kept house's fisher paddling home down the East Arm
     s.append(('flow', 470, 2700, dict(seed=72, pts=[(0, 0), (22, 4), (48, 14)], width=8, alpha=.42)))     # the breach, the river still pouring in
     s.append(('flow', 512, 3172, dict(seed=71, pts=[(0, 0), (-14, 8), (-30, 18), (-42, 26)], width=6)))    # the dead pump's sluice, draining by gravity
@@ -286,7 +287,7 @@ def sites_verdant1():
     s.append(('flow', 686, 764, dict(seed=121, pts=[(0, 0), (10, 2), (20, 6)], width=7, alpha=.5)))                    # the channel's two spouts
     s.append(('flow', 686, 800, dict(seed=123, pts=[(0, 0), (10, 2), (20, 6)], width=7, alpha=.5)))
     s.append(('mist', 714, 784, dict(seed=122, w=64, h=70, alpha=.2)))
-    s.append(('smoke', 276, 2930, dict(seed=151, height=60, alpha=.75)))                                               # the hermit's chimney
+    s.append(('smoke', 275, 2931, dict(seed=151, height=60, alpha=.75)))                                               # the hermit's chimney
     for k, (x, y) in enumerate([(748, 380), (760, 2650)]):                    # only where the valley's tallest gold canopy overhangs the river
         s.append(('leaves', x, y, dict(seed=131 + k, w=96, h=130, n=7)))                                               # leaves drifting onto the river
     s.append(('glints', 240, 3090, dict(seed=141, w=110, h=90, n=6)))                                                  # the Tarn's open water

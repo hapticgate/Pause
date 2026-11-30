@@ -114,10 +114,10 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | egret flock 2 | (150, 2580), (100, 2900), (110, 3180) | egrets (4): the west backswamps and the Lily Mere's reedy shallows |
 | egret flock 3 | (765, 505), (785, 630) | egrets (3): the reed marsh in the karst bend at the head of the delta |
 | beacon | (251, 437) | the survey post's mast beacon on the biggest karst tower (the colony's old mark, still blinking) |
-| smoke | (735, 1747) | cook smoke: Hullhaven's one kept house, by the hull's East Arm jetty |
-| smoke | (600, 950) | cook smoke: the rice grower at the paddies on the island's nose (the terraces still worked) |
-| smoke | (820, 2612) | cook smoke: the last polder family's house on the dyke's edge (their fields drowned, they fish now) |
-| smoke | (345, 3568) | the fishing camp's fish smoker (the camp's one used hut) |
+| smoke | (735, 1745) | cook smoke: Hullhaven's one kept house, by the hull's East Arm jetty |
+| smoke | (600, 949) | cook smoke: the rice grower at the paddies on the island's nose (the terraces still worked) |
+| smoke | (817, 2606) | cook smoke: the last polder family's house on the dyke's edge (their fields drowned, they fish now) |
+| smoke | (333, 3583) | the fishing camp's fish smoker (the camp's one used hut) |
 | paddler | (752, 1590) | the kept house's fisher paddling home down the East Arm |
 | flow | (470, 2700) | the breach: the river still pouring through the burst dyke onto the polders |
 | flow | (512, 3172) | the dead pump's sluice draining the polders back to the river by gravity |
