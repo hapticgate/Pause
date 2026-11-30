@@ -160,21 +160,8 @@ public static class PewSound
 
     static AudioSource Voice()
     {
-        if (voices == null || voices[0] == null)
-        {
-            var host = new GameObject("PewVoices");
-            Object.DontDestroyOnLoad(host);
-            voices = new AudioSource[MaxVoices];
-            for (int i = 0; i < MaxVoices; i++)
-            {
-                var s = host.AddComponent<AudioSource>();
-                s.playOnAwake = false; s.spatialBlend = 0f; s.loop = false;
-                voices[i] = s;
-            }
-        }
-        for (int i = 0; i < voices.Length; i++) if (!voices[i].isPlaying) return voices[i];
-        nextVoice = (nextVoice + 1) % voices.Length;
-        return voices[nextVoice];
+        if (voices == null || voices[0] == null) voices = AudioSourceFactory.Pool("PewVoices", MaxVoices);
+        return AudioSourceFactory.FreeOrNext(voices, ref nextVoice);
     }
 
     static double Now()

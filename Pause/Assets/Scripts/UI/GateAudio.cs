@@ -226,14 +226,7 @@ public static class GateAudio
 
     static AudioSource NewSource()
     {
-        if (host == null)
-        {
-            host = new GameObject("GateVoices");
-            Object.DontDestroyOnLoad(host);
-        }
-        var s = host.AddComponent<AudioSource>();
-        s.playOnAwake = false; s.loop = false; s.spatialBlend = 0f;
-        return s;
+        return AudioSourceFactory.Add(AudioSourceFactory.Host(ref host, "GateVoices"));
     }
 
     // Forget voices and counters (not the clip cache).

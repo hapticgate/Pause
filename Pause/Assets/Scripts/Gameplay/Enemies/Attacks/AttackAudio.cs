@@ -113,22 +113,9 @@ public static class AttackAudio
 
     static AudioSource Voice()
     {
-        if (voices == null || voices[0] == null)
-        {
-            var host = new GameObject("AttackAudioVoices");
-            Object.DontDestroyOnLoad(host);
-            voices = new AudioSource[MaxVoices];
-            for (int i = 0; i < MaxVoices; i++)
-            {
-                var s = host.AddComponent<AudioSource>();
-                s.playOnAwake = false; s.spatialBlend = 0f; s.loop = false;
-                voices[i] = s;
-            }
-        }
+        if (voices == null || voices[0] == null) voices = AudioSourceFactory.Pool("AttackAudioVoices", MaxVoices);
         // a free voice, else the oldest round-robin
-        for (int i = 0; i < voices.Length; i++) if (!voices[i].isPlaying) return voices[i];
-        nextVoice = (nextVoice + 1) % voices.Length;
-        return voices[nextVoice];
+        return AudioSourceFactory.FreeOrNext(voices, ref nextVoice);
     }
 
     static double Now()

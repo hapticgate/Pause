@@ -196,16 +196,9 @@ public static class CombatAudio
         Object.DontDestroyOnLoad(go);
         host = go.AddComponent<Host>();
         voices = new AudioSource[MaxVoices];
-        for (int i = 0; i < MaxVoices; i++) voices[i] = NewSource(go, false);
+        for (int i = 0; i < MaxVoices; i++) voices[i] = AudioSourceFactory.Add(go);
         loopSources = new AudioSource[MaxLoops];
-        for (int i = 0; i < MaxLoops; i++) loopSources[i] = NewSource(go, true);
-    }
-
-    static AudioSource NewSource(GameObject go, bool loop)
-    {
-        var s = go.AddComponent<AudioSource>();
-        s.playOnAwake = false; s.spatialBlend = 0f; s.loop = loop;
-        return s;
+        for (int i = 0; i < MaxLoops; i++) loopSources[i] = AudioSourceFactory.Add(go, true);
     }
 
     // A source for `c`: its own oldest when it already holds its share, else a free one, else the oldest of all.

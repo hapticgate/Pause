@@ -499,16 +499,7 @@ public static class EnemyDeathAudio
 
     static AudioSource NewVoice()
     {
-        if (voiceHost == null)
-        {
-            voiceHost = new GameObject("EnemyDeathVoices");
-            Object.DontDestroyOnLoad(voiceHost);
-        }
-        var s = voiceHost.AddComponent<AudioSource>();
-        s.playOnAwake = false;
-        s.spatialBlend = 0f;
-        s.loop = false;
-        return s;
+        return AudioSourceFactory.Add(AudioSourceFactory.Host(ref voiceHost, "EnemyDeathVoices"));
     }
 
     static uint NextU()

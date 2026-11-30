@@ -134,12 +134,7 @@ public static class ColdOpenAudio
             voices = new AudioSource[clips.Length];
         }
         var v = voices[(int)s];
-        if (v == null)
-        {
-            v = voices[(int)s] = host.AddComponent<AudioSource>();
-            v.playOnAwake = false; v.loop = false; v.spatialBlend = 0f;
-            v.ignoreListenerPause = true;
-        }
+        if (v == null) v = voices[(int)s] = AudioSourceFactory.Add(host, ignoreListenerPause: true);
         v.Stop();
         v.clip = clip;
         v.volume = Gain(s);
