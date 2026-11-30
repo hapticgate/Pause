@@ -351,8 +351,10 @@ public static class AltitudeReplayTest
               (after == scale || after == 1f));
 
         // 4  the scene goes: the backdrop's teardown runs as it does in play (OnDestroy), then everything is gone
+        int resetFailures = AltitudeChange.ResetFailures;
         Teardown(wb, views, popUp);
-        Check(tag + ": the teardown throws nothing" + (errors.Count > 0 ? " -- " + string.Join(" | ", errors) : ""), errors.Count == 0);
+        Check(tag + ": the teardown throws nothing, every part lets go (" + (AltitudeChange.ResetFailures - resetFailures) + " failed)" +
+              (errors.Count > 0 ? " -- " + string.Join(" | ", errors) : ""), errors.Count == 0 && AltitudeChange.ResetFailures == resetFailures);
         AtRest(tag);
 
         // 5  the next run (Replay's; Home's next PLAY is the same) is a normal one, with its own pass

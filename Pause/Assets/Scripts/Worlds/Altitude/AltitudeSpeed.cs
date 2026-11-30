@@ -5,8 +5,11 @@ using UnityEngine;
 // reads on the HUD: moveBackGround.speed x 100, capped at 35 (SpeedRamp.Cap); 20 is AltitudeTuning.LowSpeed, the same 20 a
 // boss fight holds (BossConfig.FightSpeed).
 //
-//   the dive    the ship's speed as it was on the dive's first frame is STORED (a blue atom's boost is let go first; a ship
-//               already under 20 keeps its own speed), and the speed eases down to 20 over the dive
+//   the dive    the ship's speed as it was on the dive's first frame is STORED (a blue atom's boost is let go first), and the
+//               speed eases to 20 over the dive -- down from a fast ship's, UP from a slow one's. (It used to leave a ship under
+//               20 at its own speed: a DESCENT RUSH pass, a few seconds into the level, then flew a stock ship -- start HUD 0,
+//               the ramp a third of a point a second -- at HUD 2 for the whole pass, with the ramp held off. User, 2026-11-30:
+//               "speed is at 2 vs 20?")
 //   down low    held at 20: the ramp does not run (moveBackGround), a blue atom adds no boost (SpeedRamp.AddBoost), a hit's
 //               slowdown does not apply, and the max-speed x2 streak is paused as it is -- it neither builds nor breaks
 //               (RunScore.Tick). A boss fight down low (Desert, Tide) holds its own 20: this stands aside for it
@@ -24,7 +27,8 @@ public static class AltitudeSpeed
     public static bool Enabled = true;
     public static bool Held { get; private set; }
     public static float Stored { get; private set; }     // moveBackGround.speed on the dive's first frame
-    public static float Low => Mathf.Min(Stored, AltitudeTuning.LowSpeed);
+    // the speed down low: 20, whatever the ship came down with (the climb gives back the stored one, exactly)
+    public static float Low => AltitudeTuning.LowSpeed;
     public static int Holds { get; private set; }
     public static int Restores { get; private set; }
 

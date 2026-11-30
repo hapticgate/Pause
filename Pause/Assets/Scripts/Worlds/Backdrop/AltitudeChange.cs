@@ -27,6 +27,8 @@ public static class AltitudeChange
 {
     static readonly AltitudePass pass = new AltitudePass();
     static BackdropSet set;
+    // The run is being left (LeaveRun: a Replay, Home, the dock): its set is never stepped again (see LeaveRun).
+    static BackdropSet left;
     static AltitudeVeil veil;
     static int dives, climbs, windDowns, stalls, locks;
     static bool reachedLow, passOver, holdSpawns, ascendDue;
@@ -84,6 +86,8 @@ public static class AltitudeChange
     public static void Step(WorldBackdrop wb, float dt)
     {
         var current = wb != null ? wb.Current : null;
+        if (current != null && current == left) return;   // the run is being left: the dying scene's pass stays let go
+        left = null;
         if (current != set)
         {
             // a new set: a world change, the run's first, a scene: start this visit at cruise
@@ -290,27 +294,52 @@ public static class AltitudeChange
         AltitudeFeel.Reset();
     }
 
-    // Back to cruise at once and everything let go (a new set, a scene change, tests).
+    // THE RUN IS LEFT (GameStateReset.Clear: Replay, Home, the dock, a quit -- every way out of gameS1). The way out sets
+    // timeScale back to 1 and clears the dead flag BEFORE its scene load lands (a frame later), so without this the dead
+    // run's pass ran on through that frame -- unfrozen, the pilot no longer "dead" to Read(), so not even blocked: the dive's
+    // zoom moving, a cue or a shell, the held speed written over Replay's 0. Everything is let go here instead, at the
+    // press, and the dying scene's set is never stepped again; the next scene's backdrop (a new set) starts at cruise. The
+    // backdrop's own teardown (WorldBackdrop.OnDestroy) still resets once more as the scene goes.
+    public static void LeaveRun()
+    {
+        var leaving = WorldBackdrop.Instance != null && WorldBackdrop.Instance.Current != null ? WorldBackdrop.Instance.Current : set;
+        Reset();
+        left = leaving;
+    }
+
+    // Back to cruise at once and everything let go (a new set, a scene change, tests). The plain state goes first and every
+    // part's own teardown is guarded, so a part that fails to let go (a destroyed object mid-unload) can never leave the
+    // rest -- the speed hold, the spawn hold, the threat -- held into the next run.
     public static void Reset()
     {
-        if (set != null && set.Root != null) set.SetGroundScale(1f);
-        if (veil != null) veil.Release();
+        var was = set;
+        var wasVeil = veil;
         veil = null;
         set = null;
+        left = null;
         dives = climbs = windDowns = stalls = locks = 0;
         reachedLow = passOver = holdSpawns = ascendDue = false;
         pass.Begin(null);
-        AltitudeDenied.Reset();
-        AltitudeGlitchText.Reset();
         AltitudeSpeed.Drop();
-        AltitudeFeel.Reset();
-        AltitudeShipFx.Reset();
-        GroundCannons.Reset();
-        EntryShadows.Reset();
-        EliteDogfight.Reset();
-        LowBossEmergence.Release();
-        DescentDev.Reset();
+        Safe("ground", () => { if (was != null && was.Root != null) was.SetGroundScale(1f); });
+        Safe("veil", () => { if (wasVeil != null) wasVeil.Release(); });
+        Safe("denied", AltitudeDenied.Reset);
+        Safe("glitch", AltitudeGlitchText.Reset);
+        Safe("feel", AltitudeFeel.Reset);
+        Safe("ship fx", AltitudeShipFx.Reset);
+        Safe("cannons", GroundCannons.Reset);
+        Safe("entry shadows", EntryShadows.Reset);
+        Safe("dogfight", EliteDogfight.Reset);
+        Safe("low boss", LowBossEmergence.Release);
+        Safe("descent rush", DescentDev.Reset);
     }
+
+    static void Safe(string part, System.Action reset)
+    {
+        try { reset(); }
+        catch (System.Exception e) { ResetFailures++; Debug.LogError("[Altitude] reset of the " + part + " failed: " + e); }
+    }
+    public static int ResetFailures { get; private set; }   // (tests: must stay 0)
 
     public static void ResetCounters() { BannersShown = 0; LastBanner = null; Tallies = 0; VacuumsAsked = 0; LockJolts = 0; }
 }

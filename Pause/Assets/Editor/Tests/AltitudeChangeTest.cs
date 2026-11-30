@@ -350,18 +350,19 @@ public static class AltitudeChangeTest
                 var plan = AltitudeTuning.For("Ember");
                 moveBackGround.speed = before;
                 AltitudeSpeed.ResetCounters();
-                float want = Mathf.Min(before, AltitudeTuning.LowSpeed);
+                float want = AltitudeTuning.LowSpeed;   // (20 from ANY speed: a slower ship is brought UP to it -- "speed is at 2 vs 20?")
+                bool down = before >= want;
                 Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
                 StepLive(wb, AltitudeTuning.WarnSeconds + .1f);
                 Check("HUD " + (before * 100f).ToString("0.0") + ": untouched through the warning (" + moveBackGround.speed + ")", moveBackGround.speed == before && !AltitudeSpeed.Held);
                 bool eases = true; float last = moveBackGround.speed;
-                StepLive(wb, AltitudeTuning.DiveSeconds * .5f, () => { if (moveBackGround.speed > last + 1e-6f) eases = false; last = moveBackGround.speed; });
+                StepLive(wb, AltitudeTuning.DiveSeconds * .5f, () => { if (down ? moveBackGround.speed > last + 1e-6f : moveBackGround.speed < last - 1e-6f) eases = false; last = moveBackGround.speed; });
                 float mid = moveBackGround.speed;
                 StepLive(wb, AltitudeTuning.DiveSeconds * .5f + .5f);
-                Check("HUD " + (before * 100f).ToString("0.0") + ": brought down smoothly over the dive (" + (mid * 100f).ToString("0.0") + " half-way) to " + (moveBackGround.speed * 100f).ToString("0.0") +
+                Check("HUD " + (before * 100f).ToString("0.0") + ": brought " + (down ? "down" : "up") + " smoothly over the dive (" + (mid * 100f).ToString("0.0") + " half-way) to " + (moveBackGround.speed * 100f).ToString("0.0") +
                       " down low, the speed it came down with stored (" + AltitudeSpeed.Stored + ")",
-                      AltitudeSpeed.Held && AltitudeSpeed.Stored == before && eases && mid <= before && mid >= want - 1e-5f && Mathf.Approximately(moveBackGround.speed, want) &&
-                      (before <= AltitudeTuning.LowSpeed || (mid < before - .01f && mid > want + .01f)));
+                      AltitudeSpeed.Held && AltitudeSpeed.Stored == before && eases && Mathf.Min(before, want) - 1e-5f <= mid && mid <= Mathf.Max(before, want) + 1e-5f &&
+                      Mathf.Approximately(moveBackGround.speed, want) && Mathf.Abs(mid - before) > .01f && Mathf.Abs(mid - want) > .01f);
                 // down low nothing raises it: no ramp, no blue atom boost; the level is still flown at the stored speed
                 float boostTarget = SpeedRamp.BoostTarget;
                 SpeedRamp.AddBoost();
@@ -376,7 +377,7 @@ public static class AltitudeChangeTest
                 // the climb: back to EXACTLY what it was
                 Level(plan.climbAt - AltitudeTuning.WindDownSeconds - .2f);
                 bool rises = true; last = moveBackGround.speed;
-                StepLive(wb, AltitudeTuning.WindDownSeconds + AltitudeTuning.ClimbSeconds + 1f, () => { if (moveBackGround.speed < last - 1e-6f) rises = false; last = moveBackGround.speed; });
+                StepLive(wb, AltitudeTuning.WindDownSeconds + AltitudeTuning.ClimbSeconds + 1f, () => { if (down ? moveBackGround.speed < last - 1e-6f : moveBackGround.speed > last + 1e-6f) rises = false; last = moveBackGround.speed; });
                 Check("HUD " + (before * 100f).ToString("0.0") + ": a PAUSE holds it; the climb brings back exactly the stored speed (" + moveBackGround.speed + "), once, and the hold is over",
                       heldInPause && rises && moveBackGround.speed == before && !AltitudeSpeed.Held && AltitudeSpeed.Holds == 1 && AltitudeSpeed.Restores == 1 && AltitudeChange.Phase == AltitudePhase.Done);
             }

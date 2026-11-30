@@ -43,8 +43,9 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
   30 s boss warning). In those 45 s the cannons fire in spells of 4 to 6 s with the elites' turn between them, and up to
   four elites come through.
 - **Speed (`AltitudeSpeed`).** "Speed" is the figure on the HUD: `moveBackGround.speed` x 100, capped at 35. On the dive
-  the ship's speed is stored and eased down to **20** (the same 20 a boss fight holds); a ship already under 20 keeps its
-  own. Down low it cannot rise: the ramp does not run, a blue atom adds no boost (a boost in progress is let go at the
+  the ship's speed is stored and eased to **20** (the same 20 a boss fight holds): down from a fast ship's, up from a
+  slow one's. (A ship under 20 used to keep its own speed; a DESCENT RUSH pass, a few seconds into the level, then held a
+  stock ship at HUD 2 for the whole pass: "speed is at 2 vs 20?", 2026-11-30.) Down low it cannot rise: the ramp does not run, a blue atom adds no boost (a boost in progress is let go at the
   dive), and a hit's slowdown does not apply. On the climb it eases back to **exactly** the stored speed and the ramp
   carries on from there.
   - **The level is not longer for it.** The level's distance and clock go on being flown at the stored speed while the
@@ -56,6 +57,14 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
     the stored speed comes back on the "ALTITUDE RESTORED" climb after the win.
   - **Nothing leaks:** a PAUSE holds it; DESCENT RUSH LOOP replays from the stored speed; a visit that ends down low lets
     the hold go and the next run or world sets its own speed.
+- **Leaving the run mid-pass (`AltitudeChange.LeaveRun`).** Every way out of a run (Replay, Home, the dock, a quit) goes
+  through `GameStateReset.Clear`, which sets timeScale back to 1 and clears the dead flag a frame before the scene load
+  lands. The altitude change lets go right there: the pass, the speed hold, the spawn hold, the threat, the cues, the music
+  duck, the roll -- and the dying scene's set is never stepped again, so a dead run's pass cannot run on through that last
+  frame. Its reset puts the plain state back first and guards each part's teardown, so one part failing to let go can never
+  leave the rest held into the next run. `AltitudeReplayTest` dies at every beat (the dive, the low pass, the wind-down, the
+  climb; on Desert and Tide the "ASCENDING" card, the glitch, "ASCENT DENIED", the warning down low, the low boss and the
+  "ALTITUDE RESTORED" climb) and leaves by Replay and by Home.
 - **Guards:** the climb starts no later than 34 s of real flight before the boss (30 s warning + 2.6 s climb + 1.3 s tally),
   and a dive does not start unless 48 s are left. The boss, a portal, a planetfall or lift-off, or the switch turning off all
   force a quick climb (1.4 s). An entry, a transition, a death or a cinematic stops a pass from starting.

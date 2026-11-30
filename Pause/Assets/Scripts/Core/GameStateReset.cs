@@ -39,6 +39,9 @@ public static class GameStateReset
     // Safe to call from anywhere; also used when leaving a run deliberately.
     public static void Clear()
     {
+        // The altitude change lets go first (a pass, its speed hold, its threat, its cues): this runs before the way out's
+        // scene load lands, and the timeScale / dead flag cleared below would otherwise let a dead run's pass run on.
+        AltitudeChange.LeaveRun();
         Time.timeScale = 1f;
         buttonClicks.playerDied = false;
         startMenu.playerDied = false;
