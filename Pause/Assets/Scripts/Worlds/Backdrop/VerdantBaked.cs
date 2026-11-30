@@ -10,7 +10,7 @@ using UnityEngine;
 // piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd
 // (the beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
 // v3 "The Swallowed City" (the story loop, 2026-11-29: Art/Worlds/Verdant/backdrop_story_v3~): the whole ground is ONE painted place -- downtown, the
-// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (84 discs:
+// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (85 discs:
 // all but the unbroken jungle and the two open meadows, the school field and the mall's car park; measured with the tile's wrap in BOTH axes, as Dist
 // does: build_data.cover), and its one overlay is the emergency beacon of the last lifter, down on the fairground field.
 public static class VerdantBaked

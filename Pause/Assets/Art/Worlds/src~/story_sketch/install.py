@@ -27,8 +27,13 @@ def tide(src):
     blank(d+'flow.png')        # the current streaks drift over the whole ground: none over a drowned city (nothing moving passes over a painted roof)
 def verdant(src):
     d=R+'Verdant/Backdrop3/v3/'
-    rgb=tile(src,d+'mid.png'); half(rgb,d+'sky.png')
+    ROLL=1820      # verdant data.py's ROLL: the plan's rows rolled down so the jungle band lies just above a run's first view
+    Image.fromarray(np.roll(np.asarray(Image.open(src).convert('RGB')),ROLL,axis=0)).save(HERE+'/_v_rolled.png')
+    rgb=tile(HERE+'/_v_rolled.png',d+'mid.png'); half(rgb,d+'sky.png')
     shutil.copyfile(HERE+'/verdant_mask.txt',d+'mask.txt')
+    ov=json.load(open(d+'overlays.json'))
+    for o in ov['overlays']: o['y']=(2752+ROLL)%H       # the last lifter's beacon rides with the ground
+    json.dump(ov,open(d+'overlays.json','w'))
     json.dump(dict(keepouts=json.load(open(HERE+'/verdant_discs_final.json'))),open(d+'keepout.json','w'))
 # Frost v2's regrade (2026-11-29, CI: "Frost/v2/mid under gameplay contrast guard as drawn (lum 0.275 <= .24)"): finish.py matched the old tile's lane
 # median / p90 but left the loop's mean value at .167 against the old tile's .125, and FrostTuning.Brightness lifts it to .275 as drawn. One value

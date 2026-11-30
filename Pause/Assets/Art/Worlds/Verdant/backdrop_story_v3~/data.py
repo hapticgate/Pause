@@ -1,6 +1,10 @@
 import json, numpy as np, sys
 from build_data import *
 lab=load('verdant',['jungle','suburb','dense','terrace','water','meadow'])
+# THE ROLL: the installed tile is the plan rolled down ROLL texels (install.py rolls the art the same), so that the unbroken jungle lies just above
+# a run's first view -- the first ground a run scrolls into is free ground, where a wildfire or a launch site can be dealt at once (as dealt from the
+# plan's own row 0 the first screen and a half above the start was all city: VerdantBackdropTest, 122 pieces over 200 seeded runs).
+ROLL=1820
 yy,xx=np.mgrid[0:H,0:W]
 built=(lab=='built')|(lab=='terrace')
 def cell(ys,xs):
@@ -8,7 +12,6 @@ def cell(ys,xs):
     if (lab[ys,xs]=='meadow').mean()>=.9: return 'O'
     if built[ys,xs].mean()>=.25: return 'B'
     return 'C'
-lines=cells(cell)
 # free ground: the unbroken jungle, and the two open meadows that are not the crash field (the school field, the mall's car park).
 # Everything else is the swallowed city -- its streets, roofs, highways, rails, the wet low ground it stood on, the suburbs' houses under the canopy.
 fair=(yy>2690)&(yy<2890)&(xx>190)&(xx<400)
@@ -17,9 +20,11 @@ free=((lab=='jungle')|((lab=='meadow')&~fair))&~city
 school=(yy>680)&(yy<860)&(xx>140)&(xx<345)     # the school field: open ground, its roofless block and running track with it
 free|=school
 region=~free
+lab=np.roll(lab,ROLL,axis=0); built=np.roll(built,ROLL,axis=0); region=np.roll(region,ROLL,axis=0); free=np.roll(free,ROLL,axis=0)
+lines=cells(cell)
 discs=cover(region,pad=7,rmin=34,stop=.0002)
 def kind(d):
-    y=d['y']; x=d['x']
+    y=(d['y']-ROLL)%H; x=d['x']
     if 950<y<2330: return 'downtown'
     if 2330<=y<2660: return 'river'
     if 2660<=y<3060: return 'southbank'
@@ -30,4 +35,6 @@ discs=[dict(x=d['x'],y=d['y'],r=d['r'],kind=kind(d)) for d in discs]
 open('verdant_mask.txt','w').write('\n'.join(lines)+'\n')
 json.dump(discs,open('verdant_discs.json','w'))
 import collections; print(len(discs),'discs',collections.Counter(''.join(lines)),'free share',round(float((free&(lab!='water')).mean()),3))
-if len(sys.argv)>1: overlay('verdant',sys.argv[1],lines,discs,'verdant_overlay.png')
+if len(sys.argv)>1:
+    from PIL import Image as _I
+    _I.fromarray(np.roll(np.asarray(_I.open(sys.argv[1]).convert('RGB')),ROLL,axis=0)).save('_v_rolled.png'); overlay('verdant','_v_rolled.png',lines,discs,'verdant_overlay.png')
