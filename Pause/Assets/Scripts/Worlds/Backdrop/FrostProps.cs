@@ -203,6 +203,12 @@ public static class FrostPropsTuning
     }
 
     public static bool Fits(int kind, int variant) { return kind >= 0 && kind < Names.Length && !(Wet(kind) && FrostTuning.IsGlacier(variant)); }
+    // A STORY layout without designed sites (2026-11-30: v3 "Jernberg", Art/Worlds/Frost/backdrop_story_v3~): nothing is scattered on it -- the
+    // user: props "placed in a sensable story driven way not just all thrown down". Its life is painted and drawn live at the story's own spots
+    // (FrostAlive: the caretaker's smoke, the caribou on the tailings, the ducks on the warm lead, the ravens on the headframe). The suites'
+    // scatter (FrostSites.Off) still deals there, as on every layout.
+    public static readonly bool[] StoryOnly = { false, false, false, true, false };   // index = variant (0 none)
+    public static bool Scatters(int variant) { return FrostSites.Off || !(variant >= 0 && variant < StoryOnly.Length && StoryOnly[variant]); }
 
     // The prop kind of a props-atlas sprite ("whale_03" -> Whale, "radar_2_05" -> Radar), -1 for none; its variant; its frame.
     public static int KindOf(string sprite)
@@ -491,7 +497,8 @@ public partial class FrostDirector
     bool CanPick(int i, int not, int host)
     {
         return i != lastProp && i != not && propFrames[i] != null && FrostPropsTuning.Fits(i, set.Variant) && (!FrostPropsTuning.NeedsHost(i) || host >= 0) &&
-               (!HasSites || FrostSites.IsCreature(i));     // a sites layout: the static props are in the decals, only the creatures swim
+               (!HasSites || FrostSites.IsCreature(i)) &&     // a sites layout: the static props are in the decals, only the creatures swim
+               FrostPropsTuning.Scatters(set.Variant);         // a story layout without sites: nothing scattered (StoryOnly)
     }
 
     int PickProp(int not)
