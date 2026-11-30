@@ -129,18 +129,7 @@ public partial class VerdantDirector
             }
             overlayFrames[o] = fr;
         }
-        for (int i = 0; i < overlayPieces.Length; i++)
-        {
-            var p = overlayPool.Spawn();
-            overlayPieces[i] = p;
-            if (p == null) continue;
-            p.rate = set.Spec.Rate("ground");
-            p.color = Color.white;
-            var fr = overlayFrames[i / 6];
-            if (fr.Length > 0) p.sr.sprite = fr[0];
-        }
-        // (every piece is taken before any is hidden: Spawn hands out the first idle one)
-        foreach (var p in overlayPieces) if (p != null) p.Show(false);
+        InitOverlayCopies(overlayPool, overlayPieces, overlayFrames, "ground");
     }
 
     void DestroyProps()
@@ -168,24 +157,7 @@ public partial class VerdantDirector
             float x0 = (def.x / VerdantBaked.TileW - .5f) * tw;
             double g0 = (1.0 - def.y / VerdantBaked.TileH) * th - set.HalfHeight;
             float reach = def.h * k * .01f;
-            for (int c = 0; c < 3; c++)
-                for (int s = 0; s < 2; s++)
-                {
-                    var p = overlayPieces[o * 6 + c * 2 + s];
-                    if (p == null) continue;
-                    double row = System.Math.Ceiling((travel - HalfH - reach - g0) / th) + s;
-                    double gy = g0 + row * th;
-                    float y = (float)(gy - travel);
-                    float x = x0 + (c - 1) * tw;
-                    bool vis = y > -HalfH - reach && y < HalfH + reach && Mathf.Abs(x) < HalfW + reach;
-                    if (!vis) { if (p.active) p.Show(false); continue; }
-                    if (!p.active) p.Show(true);
-                    p.gy = gy; p.x = x; p.y = y; p.size = def.w * k * .01f;
-                    p.root.localScale = new Vector3(k, k, 1f);
-                    Place(p);
-                    p.sr.sprite = fr[frame];
-                    p.sr.color = new Color(1f, 1f, 1f, set.Alpha);
-                }
+            PlaceOverlayCopies(overlayPieces, o, tw, th, travel, x0, g0, reach, def.w * k * .01f, k, fr, frame, true);
         }
     }
 }

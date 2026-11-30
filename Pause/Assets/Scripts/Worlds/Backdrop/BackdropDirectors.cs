@@ -918,4 +918,51 @@ public abstract class PlanetDirector : BackdropDirector
         if (Chance(0.5)) p.body.localScale = new Vector3(-1f, 1f, 1f);
         return p;
     }
+
+    // The baked layouts' live overlays (EmberBaked / TideBaked / VerdantBaked): six copies of each overlay, [overlay * 6 + column * 2 + slot],
+    // each taken from the pool, given the layer's rate and the overlay's first frame, then all hidden. Every piece is taken before any is
+    // hidden: Spawn hands out the first idle one, so hiding early would hand the same piece out again.
+    protected void InitOverlayCopies(BackdropPool pool, BackdropPiece[] pieces, Sprite[][] frames, string layer)
+    {
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            var p = pool.Spawn();
+            pieces[i] = p;
+            if (p == null) continue;
+            p.rate = set.Spec.Rate(layer);
+            p.color = Color.white;
+            var fr = frames[i / 6];
+            if (fr.Length > 0) p.sr.sprite = fr[0];
+        }
+        // (every piece is taken before any is hidden: Spawn hands out the first idle one)
+        foreach (var p in pieces) if (p != null) p.Show(false);
+    }
+
+    // One overlay's six copies riding the ground: three columns (the tile's width apart) x the two tile rows nearest the view (Math.Ceiling of
+    // the first row whose copy can reach the view's bottom), each culled by reach, else placed at (x, gy), scaled k and showing fr[frame] at
+    // the set's alpha. x0 / g0 are the overlay's ground point in the centre column, size its drawn width; alwaysSetSprite assigns the frame
+    // every step (Verdant) instead of only when it changed (Ember, Tide).
+    protected void PlaceOverlayCopies(BackdropPiece[] pieces, int o, float tw, float th, double travel, float x0, double g0, float reach,
+                                      float size, float k, Sprite[] fr, int frame, bool alwaysSetSprite = false)
+    {
+        for (int c = 0; c < 3; c++)
+            for (int s = 0; s < 2; s++)
+            {
+                var p = pieces[o * 6 + c * 2 + s];
+                if (p == null) continue;
+                double row = System.Math.Ceiling((travel - HalfH - reach - g0) / th) + s;
+                double gy = g0 + row * th;
+                float y = (float)(gy - travel);
+                float x = x0 + (c - 1) * tw;
+                bool vis = y > -HalfH - reach && y < HalfH + reach && Mathf.Abs(x) < HalfW + reach;
+                if (!vis) { if (p.active) p.Show(false); continue; }
+                if (!p.active) p.Show(true);
+                p.gy = gy; p.x = x; p.y = y; p.size = size;
+                p.root.localScale = new Vector3(k, k, 1f);
+                Place(p);
+                if (alwaysSetSprite) p.sr.sprite = fr[frame];
+                else if (p.sr.sprite != fr[frame]) p.sr.sprite = fr[frame];
+                p.sr.color = new Color(1f, 1f, 1f, set.Alpha);
+            }
+    }
 }
