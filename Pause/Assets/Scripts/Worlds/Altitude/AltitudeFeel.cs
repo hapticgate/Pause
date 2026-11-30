@@ -126,18 +126,51 @@ public static class AltitudeFeel
 
     static void Apply(float amount)
     {
+        if (ducking) return;   // (the cut holds the filter shut)
+        ApplyCutoff(amount <= 0f ? -1f : CutoffFor(amount));
+    }
+
+    // (hz < 0: nothing to do unless the filter is already there, then open)
+    static void ApplyCutoff(float hz)
+    {
         if (!Application.isPlaying || KillCamMusic.Muffling) return;   // the kill cam owns the filter while it replays
         var src = WorldMusic.BackgroundSource;
         if (src == null) return;
         if (lowPass == null)
         {
-            if (amount <= 0f) return;
+            if (hz < 0f) return;
             lowPass = src.GetComponent<AudioLowPassFilter>();
             lowPassAdded = lowPass == null;
             if (lowPass == null) lowPass = src.gameObject.AddComponent<AudioLowPassFilter>();
         }
         lowPass.enabled = true;
-        lowPass.cutoffFrequency = CutoffFor(amount);
+        lowPass.cutoffFrequency = hz < 0f ? OpenCutoff : hz;
+    }
+
+    // THE CUT (AltitudeDenied): the music's filter shut right down, at once, until it is let go -- then open again at once.
+    static bool ducking;
+    public static bool Ducked => ducking;
+    public static int Ducks { get; private set; }
+    public static void Duck(bool on)
+    {
+        if (on == ducking) return;
+        ducking = on;
+        if (on) { Ducks++; ApplyCutoff(AltitudeTuning.DeniedDuckCutoff); }
+        else if (sweeping) Apply(SweepAmount);
+        else EndSweep();
+    }
+
+    // The song's beat right now (NaN: it has no clock).
+    public static double BeatNow
+    {
+        get
+        {
+            if (BeatOverride != null) return BeatOverride();
+            if (!Application.isPlaying) return double.NaN;
+            LevelBeat.Tick();
+            var beat = LevelBeat.Source;
+            return beat != null ? beat.BeatNow : double.NaN;
+        }
     }
 
     static void EndSweep()
@@ -157,6 +190,7 @@ public static class AltitudeFeel
     // A new visit, a scene change, the switch: the song is open and nothing is pending.
     public static void Reset()
     {
+        ducking = false;
         if (sweeping || lowPass != null) EndSweep();
         dives = climbs = 0;
         rumbleClock = 0f;

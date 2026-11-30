@@ -103,23 +103,25 @@ public static class AltitudeChangeTest
             float texel = 1080f * AltitudeTuning.CruiseZoom * k / 448f;
             Check(w + ": a ground texel down low is " + texel.ToString("0.00") + " phone px (< 2.0; the 'chunky' full-width view was ~2.1)", texel < 2f);
             Check(w + ": cruise is the approved .49", Mathf.Approximately(AltitudeTuning.CruiseOf(w), AltitudeTuning.CruiseZoom));
-            Check(w + ": the pass is the last stretch before the boss (the warning at " + (p.diveAt - AltitudeTuning.WarnSeconds).ToString("0.0") + " >= 55% of the level)",
-                  p.diveAt - AltitudeTuning.WarnSeconds >= .55f * level);
+            Check(w + ": the pass is the long last stretch before the boss (the warning at " + (p.diveAt - AltitudeTuning.WarnSeconds).ToString("0.0") + ": past a third of the level, the level opens at cruise)",
+                  p.diveAt - AltitudeTuning.WarnSeconds >= .35f * level && p.diveAt - AltitudeTuning.WarnSeconds <= .55f * level);
             if (!AltitudeTuning.LowBoss(w))
             {
                 float cruiseAt = p.climbAt + AltitudeTuning.ClimbSeconds;
                 Check(w + ": the climb is over (" + cruiseAt.ToString("0.0") + ") before the boss warning (" + bossWarnAt + "), with room for the tally and no more than 3 s to spare",
                       cruiseAt <= bossWarnAt - AltitudeTuning.TallySeconds + 1e-3f && cruiseAt >= bossWarnAt - 3f);
                 float hold = p.climbAt - p.diveAt - AltitudeTuning.DiveSeconds;
-                Check(w + ": down low for " + hold.ToString("0.0") + " s (20..30)", hold >= 20f && hold <= 30f);
-                Check(w + ": the threat runs " + (hold - AltitudeTuning.WindDownSeconds).ToString("0.0") + " s of it (the wind-down is calm)", hold - AltitudeTuning.WindDownSeconds >= 18f);
+                Check(w + ": down low for " + hold.ToString("0.0") + " s (about a minute: 58..66)", hold >= 58f && hold <= 66f);
+                Check(w + ": the threat runs " + (hold - AltitudeTuning.WindDownSeconds).ToString("0.0") + " s of it (ThreatSeconds " + AltitudeTuning.ThreatSeconds + "; the wind-down is calm)",
+                      Mathf.Abs(hold - AltitudeTuning.WindDownSeconds - AltitudeTuning.ThreatSeconds) < .05f && Mathf.Approximately(AltitudeTuning.ThreatSeconds, 60f));
             }
             else
             {
                 // a low boss world: the same stretch of threat before the denied climb, then its 15 s warning down low
                 float attemptAt = level - AltitudeTuning.LowBossAttemptLead;
                 float hold = attemptAt - AltitudeTuning.WindDownSeconds - p.diveAt - AltitudeTuning.DiveSeconds;
-                Check(w + " (low boss): " + hold.ToString("0.0") + " s of threat before the denied climb (20..30, like every world)", hold >= 20f && hold <= 30f);
+                Check(w + " (low boss): " + hold.ToString("0.0") + " s of threat before the denied climb (a minute, like every world), then its " + AltitudeTuning.LowBossWarnSeconds + " s warning down low on top",
+                      Mathf.Abs(hold - AltitudeTuning.ThreatSeconds) < .05f);
                 Check(w + " (low boss): the denied climb (" + (AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds) + " s from " + attemptAt.ToString("0.0") +
                       ") is over before its " + AltitudeTuning.LowBossWarnSeconds + " s warning", attemptAt + AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds < level - AltitudeTuning.LowBossWarnSeconds);
             }
@@ -127,8 +129,13 @@ public static class AltitudeChangeTest
         Check("the low boss worlds are Desert and Tide, nothing else", AltitudeTuning.LowBoss("Desert") && AltitudeTuning.LowBoss("Tide") &&
               !AltitudeTuning.LowBoss("Frost") && !AltitudeTuning.LowBoss("Verdant") && !AltitudeTuning.LowBoss("Ember") && !AltitudeTuning.LowBoss("Storm") && !AltitudeTuning.LowBoss("Space"));
         Check("Space: no altitude plan (no ground)", !AltitudeTuning.For("Space").Valid && Mathf.Approximately(AltitudeTuning.LowScale("Space"), 1f));
-        Check("the star dust shower is generous and bounded (x" + AltitudeTuning.LowDustRate + ": above the boss's x" + PickupRules.BossStarDustMultiplier + ", at most x5)",
-              AltitudeTuning.LowDustRate > PickupRules.BossStarDustMultiplier && AltitudeTuning.LowDustRate <= 5f);
+        // a planet's star dust: 160 s of level at x1 and a boss fight (about 40 s) at the boss's x3; the pass adds (rate - 1) x its length
+        float planetDust = 160f + 40f * PickupRules.BossStarDustMultiplier;
+        float extra = (AltitudeTuning.LowDustRate - 1f) * AltitudeTuning.ThreatSeconds / planetDust;
+        float extraLowBoss = (AltitudeTuning.LowDustRate - 1f) * (AltitudeTuning.ThreatSeconds + AltitudeTuning.LowBossWarnSeconds) / planetDust;
+        Check("the star dust shower is a light one (x" + AltitudeTuning.LowDustRate + ", under the boss's x" + PickupRules.BossStarDustMultiplier + "): a one-minute pass adds +" + (extra * 100f).ToString("0.0") +
+              "% of a planet's star dust (10..15%), +" + (extraLowBoss * 100f).ToString("0.0") + "% on a low boss world (under 15%)",
+              AltitudeTuning.LowDustRate > 1f && AltitudeTuning.LowDustRate < PickupRules.BossStarDustMultiplier && extra >= .10f && extra <= .15f && extraLowBoss <= .15f);
         Check("the low score bonus is x1.5", Mathf.Approximately(AltitudeTuning.LowScoreMultiplier, 1.5f));
     }
 

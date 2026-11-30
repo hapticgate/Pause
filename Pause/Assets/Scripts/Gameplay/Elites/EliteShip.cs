@@ -866,6 +866,8 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
 
     void BeginHide(int forcedSide = -1)
     {
+        // (every way off the board -- a break-off, or hurt -- is a new way back in: the dogfight plans it and shadows it afresh)
+        reentryPlanned = entryShadowCast = false;
         if (State == EliteState.Attack)
         {
             // (a wind-up or an action broken off: nothing more is fired)
@@ -911,7 +913,9 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
             {
                 EliteDogfight.PlanReentry(this, out reentryFrom, out reentryTo);
                 reentryPlanned = entryShadowCast = true;
-                EliteDogfight.CastShadow(this, reentryFrom, reentryTo, Mathf.Max(0f, hideLeft));
+                // (always a full beat of warning: a short hide -- it was hurt off the board -- waits the beat out)
+                hideLeft = EliteDogfight.ShadowLead;
+                EliteDogfight.CastShadow(this, reentryFrom, reentryTo, hideLeft);
             }
             if (hideLeft <= 0f) BeginReentry();
         }

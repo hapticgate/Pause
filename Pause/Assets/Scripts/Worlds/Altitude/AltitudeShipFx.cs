@@ -71,6 +71,31 @@ public static class AltitudeShipFx
         return 0f;
     }
 
+    // THE STRUGGLE (the stalled roll): where the hull is drawn, off the ship's own spot, `u` (0..1) through it. It noses UP
+    // (StallLift) through the pull-up with a growing side-to-side judder, and at the lock it is DRAGGED DOWN (DeniedDrag
+    // below its spot, at once) and then settles. Drawn only: the ship itself, and what can hit it, stay where they are.
+    public static Vector2 StallOffset(float u)
+    {
+        u = Mathf.Clamp01(u);
+        float rise = AltitudeTuning.StallRiseSeconds / (AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds + StallTail);
+        if (u < rise)
+        {
+            float k = u / rise;
+            return new Vector2(AltitudeTuning.StallJudder * k * k * Mathf.Sin(u * 140f), AltitudeTuning.StallLift * AltitudePass.Ease(k));
+        }
+        float d = (u - rise) / Mathf.Max(.01f, 1f - rise);
+        // the snap down takes the first eighth, the rest is the settle
+        float y = d < .125f ? Mathf.Lerp(AltitudeTuning.StallLift, -AltitudeTuning.DeniedDrag, d / .125f) : -AltitudeTuning.DeniedDrag * (1f - AltitudePass.Ease((d - .125f) / .875f));
+        return new Vector2(0f, y);
+    }
+
+    // The thrusters SPUTTER through the struggle: are they lit `t` seconds into it? (Out more and more often toward the lock.)
+    public static bool StallThrust(float t, float u)
+    {
+        float beat = Mathf.Repeat(t * AltitudeTuning.StallSputterHz, 1f);
+        return beat > Mathf.Lerp(.25f, .7f, Mathf.Clamp01(u));
+    }
+
     // The shadow's numbers at a depth (0 cruise .. 1 low).
     public static float SizeAt(float depth) { return Mathf.Lerp(AltitudeTuning.ShadowCruise, AltitudeTuning.ShadowLow, Mathf.Clamp01(depth)); }
     public static float AlphaAt(float depth) { return Mathf.Lerp(AltitudeTuning.ShadowAlphaCruise, AltitudeTuning.ShadowAlphaLow, Mathf.Clamp01(depth)); }
@@ -141,15 +166,71 @@ public static class AltitudeShipFx
         Color c = hull.color;
         float shade = across < 0f ? Mathf.Lerp(1f, BackShade, Mathf.Clamp01(-across * 2f)) : 1f;
         standIn.color = new Color(c.r * shade, c.g * shade, c.b * shade, c.a);
-        standIn.transform.localPosition = Vector3.zero;
+        Vector2 off = roll == Roll.Stalled ? StallOffset(RollProgress) : Vector2.zero;
+        StandInOffset = off;
+        // (the ship's own scale is not 1: the offset is in world units)
+        Vector3 ls = ship.transform.lossyScale;
+        standIn.transform.localPosition = new Vector3(off.x / Mathf.Max(.01f, Mathf.Abs(ls.x)), off.y / Mathf.Max(.01f, Mathf.Abs(ls.y)), 0f);
+        if (roll == Roll.Stalled)
+        {
+            Sputter(StallThrust(rollTime, RollProgress));
+            // the flames go where the hull is drawn
+            for (int i = 0; i < flames.Length; i++)
+                if (flames[i] != null) flames[i].transform.localPosition = flameAt[i] + standIn.transform.localPosition;
+        }
         standIn.transform.localScale = new Vector3(sx * lift, lift, 1f);
         standIn.transform.localRotation = Quaternion.Euler(0f, 0f, -TiltDegrees * Mathf.Sin(rad));
         standIn.enabled = true;
         hull.enabled = false;
     }
 
+    public static Vector2 StandInOffset { get; private set; }
+    public static int Sputters { get; private set; }      // times the thrusters cut out in a struggle
+    static ShipFlameFlipbook[] flames;
+    static SpriteRenderer[] flameSr;
+    static bool[] flameWasOn;
+    static Vector3[] flameAt;
+    static bool thrustLit = true;
+
+    // The ship's exhaust flames, lit or out (found once a struggle; put back as they were when it ends).
+    static void Sputter(bool lit)
+    {
+        if (lit == thrustLit && flames != null) return;
+        if (flames == null)
+        {
+            flames = ship != null ? ship.GetComponentsInChildren<ShipFlameFlipbook>() : new ShipFlameFlipbook[0];
+            flameSr = new SpriteRenderer[flames.Length];
+            flameWasOn = new bool[flames.Length];
+            flameAt = new Vector3[flames.Length];
+            for (int i = 0; i < flames.Length; i++)
+            {
+                flameSr[i] = flames[i] != null ? flames[i].GetComponent<SpriteRenderer>() : null;
+                flameWasOn[i] = flameSr[i] != null && flameSr[i].enabled;
+                flameAt[i] = flames[i] != null ? flames[i].transform.localPosition : Vector3.zero;
+            }
+        }
+        if (!lit && thrustLit) Sputters++;
+        thrustLit = lit;
+        for (int i = 0; i < flameSr.Length; i++)
+            if (flameSr[i] != null && flameWasOn[i]) flameSr[i].enabled = lit;
+    }
+
+    static void EndSputter()
+    {
+        if (flames == null) return;
+        for (int i = 0; i < flameSr.Length; i++)
+        {
+            if (flameSr[i] != null && flameWasOn[i]) flameSr[i].enabled = true;
+            if (flames[i] != null) flames[i].transform.localPosition = flameAt[i];
+        }
+        flames = null; flameSr = null; flameWasOn = null; flameAt = null;
+        thrustLit = true;
+    }
+
     static void EndRoll(bool restore = true)
     {
+        EndSputter();
+        StandInOffset = Vector2.zero;
         if (standIn != null)
         {
             if (restore && hull != null) hull.enabled = hullWasOn;

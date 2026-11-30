@@ -112,6 +112,7 @@ public static class AltitudeChange
         }
         float realDt = Application.isPlaying ? Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime) : dt;
         AltitudeFeel.Step(pass, world, dt, realDt);
+        AltitudeDenied.Step(dt);
         AltitudeShipFx.Step(pass, set, dt);
         GroundCannons.Step(set, pass, dt);
         EntryShadows.Step(set, dt);
@@ -127,6 +128,7 @@ public static class AltitudeChange
         {
             dives = pass.Dives;
             holdSpawns = true;                       // the field clears: nothing new from here to the boss warning
+            GroundCannons.BeginPass();
             AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Full);
         }
         if (pass.ReachedLow && !reachedLow)
@@ -164,6 +166,9 @@ public static class AltitudeChange
         if (pass.PassOver && !passOver)
         {
             passOver = true;
+            // (development builds and the Editor: what the cannons did this pass -- "did they spawn?" is answered in the log)
+            LastPassReport = "[Altitude] low pass over on " + world + ": " + GroundCannons.PassReport();
+            if (Debug.isDebugBuild) Debug.Log(LastPassReport);
             if (reachedLow && input.live)
             {
                 Tally(world);
@@ -179,17 +184,18 @@ public static class AltitudeChange
         if (ship != null && !buttonClicks.playerDied) { MagnetPull.Vacuum(ship, seconds); VacuumsAsked++; }
     }
     public static int VacuumsAsked { get; private set; }
+    public static string LastPassReport { get; private set; }
+    // Tests: the real play path (WorldManager's clock, DESCENT RUSH, the art gate) run in edit mode.
+    public static bool PlayOverride;
+    public static bool Playing => Application.isPlaying || PlayOverride;
     public static int LockJolts { get; private set; }
 
-    // The denied climb: a jolt (the hit shake and its red edge flash), the boss warning's klaxon, a firm pulse.
+    // The denied climb: the hit (AltitudeDenied: the jolt and its rumble, the red alarm pulses, the boom and the klaxon, the
+    // music cut and slammed back, the haptic pattern).
     static void LockJolt()
     {
         LockJolts++;
-        Haptics.Play(Haptics.Pulse.Firm);
-        if (!Application.isPlaying) return;
-        HitFeedback.Play();
-        CameraKick.Kick(CameraKick.MaxAmplitude);
-        BossWarningAudio.Play(BossWarningBeat.Announce, 0);
+        AltitudeDenied.Begin();
     }
 
     static long Score() { return ScoreSource != null ? ScoreSource() : RunScore.Total; }
@@ -209,22 +215,30 @@ public static class AltitudeChange
 
     public static string TallyLine(long score, int dust)
     {
-        return "LOW PASS  +" + RunScore.Format(score) + "   " + dust + " DUST";   // (plain characters only: the banner font has no bullet)
+        // Two lines: WorldBanner sets the second smaller. (Plain characters only: the banner font has no bullet.)
+        return "LOW PASS\n+" + RunScore.Format(score) + "  " + dust + " DUST";
     }
 
+    // The denied climb's line comes up in the alarm style (slam + glitch); every other banner in the classic one.
     static void Banner(string text, float seconds = AltitudeTuning.BannerSeconds)
+    {
+        Banner(text, seconds, BannerStyle(text));
+    }
+
+    static void Banner(string text, float seconds, WorldBanner.Style style)
     {
         BannersShown++;
         LastBanner = text;
         if (BannerOverride != null) BannerOverride(text);
-        else if (Application.isPlaying) WorldBanner.Show(text, seconds);
+        else if (Application.isPlaying) WorldBanner.Show(text, seconds, style);
     }
+    public static WorldBanner.Style BannerStyle(string text) { return AltitudeTuning.IsLockBanner(text) ? WorldBanner.Style.Alarm : WorldBanner.Style.Classic; }
 
     // What the game says right now.
     public static AltitudeInput Read(string world)
     {
         var i = new AltitudeInput { secondsLeft = float.PositiveInfinity };
-        if (!AltitudeTuning.Enabled || !Application.isPlaying || startMenu.youAreInTutorial || string.IsNullOrEmpty(world)) return i;
+        if (!AltitudeTuning.Enabled || !Playing || startMenu.youAreInTutorial || string.IsNullOrEmpty(world)) return i;
         var wm = WorldManager.Instance;
         if (wm == null || !wm.HasLevelClock || WorldManager.InSpaceLeg || WorldManager.Current.displayName != world) return i;
         i.live = true;
@@ -265,6 +279,7 @@ public static class AltitudeChange
         dives = climbs = windDowns = stalls = locks = 0;
         reachedLow = passOver = holdSpawns = false;
         pass.Begin(null);
+        AltitudeDenied.Reset();
         AltitudeFeel.Reset();
         AltitudeShipFx.Reset();
         GroundCannons.Reset();

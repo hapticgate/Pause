@@ -69,8 +69,23 @@ public class HitFeedback : MonoBehaviour
         }
         instance.shakeLeft = ShakeTime;
         instance.flashLeft = FlashTime;
+        instance.flashGain = 1f;
         instance.phase = Time.realtimeSinceStartup * 7.3f;   // a different rattle each hit
     }
+
+    // The red edge flash on its own (no shake): an alarm pulse. `strength` x FlashAlpha.
+    public static void Flash(float strength = 1f)
+    {
+        if (!Enabled || strength <= 0f) return;
+        if (instance == null)
+        {
+            var go = new GameObject("~HitFeedback");
+            instance = go.AddComponent<HitFeedback>();
+        }
+        instance.flashLeft = FlashTime;
+        instance.flashGain = Mathf.Min(1.6f, strength);
+    }
+    float flashGain = 1f;
 
     void LateUpdate()
     {
@@ -109,7 +124,7 @@ public class HitFeedback : MonoBehaviour
         t.position = new Vector3(c.x, c.y, 0f);
         t.localScale = new Vector3(2f * halfW, halfH, 1f);   // the sprite is 1 x 2 world units
         Color col = FlashColor;
-        col.a = FlashOpacity(flashLeft);
+        col.a = Mathf.Clamp01(FlashOpacity(flashLeft) * flashGain);
         flash.color = col;
         flash.enabled = true;
     }

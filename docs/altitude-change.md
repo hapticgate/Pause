@@ -29,17 +29,18 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
 
 | Clock | What happens |
 |-------|--------------|
-| 98.0  | "DESCENDING" (2 s) |
-| 100.0 | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble. Ordinary spawning stops here |
-| 102.4 | **low**: cannons, dogfighting elites, the dust shower, x1.5 |
+| 59.6  | "DESCENDING" (2 s) |
+| 61.6  | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble. Ordinary spawning stops here |
+| 64.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5 |
 | 124.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
 | 126.0 | the **climb**, 2.6 s: barrel roll (safe), clouds, the shadow fades, the sweep, the rumble; the **dust vacuum** |
-| 128.6 | **cruise**: the x1.5 ends, the tally banner ("LOW PASS  +2,340   85 DUST", 1.3 s) |
+| 128.6 | **cruise**: the x1.5 ends, the tally banner (two lines: "LOW PASS" / "+2,340  85 DUST", 1.3 s) |
 | 130.0 | the boss warning. No ordinary wave comes in between |
 
-- **Length: 21.6 s of threat, 23.6 s down low, 28.6 s from the dive to cruise** (the ask was roughly 20 to 30 s). That is
-  four or five cannon volleys (one every 4.2 s; with an elite in the fight the cannons wait 2.4 s after each has landed, so the elites get their turn) and two or three elite passes: long enough to be a real beat of the level and to make
-  the shower felt, short enough that it never becomes the level.
+- **Length: 60 s of threat (`AltitudeTuning.ThreatSeconds`), 62 s down low, 67 s from the dive to cruise.** The first cut
+  was 21.6 s; the playtest of 2026-11-30 asked for "about 1min long". The end of the pass is where it was (wind-down,
+  "ASCENDING", climb, tally, then the 30 s boss warning); the dive moved earlier. In that minute the cannons fire in
+  spells of 4 to 7 s with the elites' turn between them, and up to five elites come through.
 - **Guards:** the climb starts no later than 34 s of real flight before the boss (30 s warning + 2.6 s climb + 1.3 s tally),
   and a dive does not start unless 48 s are left. The boss, a portal, a planetfall or lift-off, or the switch turning off all
   force a quick climb (1.4 s). An entry, a transition, a death or a cinematic stops a pass from starting.
@@ -66,14 +67,29 @@ boss warning:
 
 | Clock | What happens |
 |-------|--------------|
-| 115.6 | "DESCENDING"; 117.6 the dive; 120 low: 21.5 s of threat, like every world |
-| 141.5 | "ASCENDING": 2 s of calm (no cannon charges, no elite attacks) |
-| 143.5 | the climb is **tried**: the pull-up starts, a stalled half-roll (safe) |
-| 144.3 | **denied**: the ship is dropped back. A jolt (the hit shake and red edge flash), the boss warning's klaxon, a firm haptic, and the line "ASCENT DENIED: THE SAND HAS US" (Desert) or "ASCENT DENIED: HULL SNAGGED" (Tide) |
+| 77.1  | "DESCENDING"; 79.1 the dive; 81.5 low: 60 s of threat, like every world |
+| 141.5 | "ASCENDING": 2 s of calm (no cannon fire, no elite attacks) |
+| 143.5 | the climb is **tried**: the pull-up starts, a stalled half-roll (safe); the hull noses up, judders, its thrusters sputter |
+| 144.3 | **denied**, as a hit (below). The line, in the alarm style: "ASCENT DENIED" over "THE SAND HAS US" (Desert) or "HULL SNAGGED" (Tide) |
 | 145.0 | the boss warning, **15 s instead of 30**, with the ship still low and the **pass still on**: cannons, elites, the shower and x1.5 all continue |
 | 160.0 | the boss **comes out of the ground**. The cannons stop, shells finish, the elites break off, the bonus ends, the tally shows, the leftover dust is vacuumed in. The fight runs normally, at ground level |
 | after the win | "ALTITUDE RESTORED": a barrel roll and the climb, then the normal lift-off |
 
+- **The denied climb is a hit** (`AltitudeDenied`; the playtest: "doesnt feel as scary as it should"). On the world's
+  clock from the instant the lock slams shut, a PAUSE holding all of it:
+  - **the hit:** a deep impact and a three-pulse klaxon (`AltitudeSfx.Denied`) over the boss warning's own announce, the
+    hit shake (the hard jolt, `HitFeedback`), a firm haptic, and the music **cut** (its low-pass shut to 240 Hz);
+  - **the rumble:** once that jolt has rung out the camera keeps shaking for a second, .07 dying away, never over
+    `CameraKick`'s ceiling so the board stays readable (the two never add up); haptic pulses every .09 s, firm then medium then light;
+  - **the alarm:** three red pulses on the screen's edges, .42 s apart;
+  - **the slam:** after .55 s the music comes back all at once, on the song's next beat when it has a clock, with one
+    more kick, straight into the 15 s warning;
+  - **the ship:** drawn only (the ship and what can hit it stay put): it noses up .16 through the pull-up with a growing
+    judder and sputtering thrusters (the flames ride with the hull), is dragged .34 below its spot at the lock, and settles;
+  - **the banner** slams in with an overshoot and a four-tick glitch (`WorldBanner.Style.Alarm`), fitted to the screen.
+  Every strength is a knob in `AltitudeTuning` (`Denied*`, `Stall*`). The game has no reduced-motion setting: the shake
+  and the red flash are `HitFeedback`'s (`HitFeedback.Enabled`), the vibration is OPTIONS > VIBRATION's, and
+  `WorldBanner.ReducedMotion` is there for the banner's glitch if a setting is added.
 - **Why no ordinary spawns are ever needed low:** spawning is held from the dive until the boss itself holds it.
 - **The 15 s warning** is `BossWarningConfig.Lead`: 15 only on a low boss world with the ship down (or on its way down) for
   the boss, 30 everywhere else and with the feature off.
@@ -114,26 +130,45 @@ Distant cannons on the ground shoot **up** at the ship. They are scenery: the sh
 
 ### The shell
 
-With `h` = time since launch / flight time:
+The playtest: "too slow feels like a bloon ball coming at you". With `h` = time since launch / flight time:
 
-- drawn size = `.12 + .88 x h^2.2`: tiny at the muzzle, slow to grow, then a swell on arrival;
-- **it can hit only at full size**: size >= .9, which is `h >= .947`, until .07 s after arrival. On a 1.9 s flight the
-  shell is harmless for 1.80 s and can hit for .10 s plus the impact frame;
-- its hitbox is an "Enimey" trigger circle at the reticle, on only while it is lethal, so a hit goes through
-  `collisionDetection` like any other (hearts, shield, invulnerability, the safe roll).
+- **flights are .7 to .9 s** (they were 1.4 to 2.4), never under .55 s on any loop;
+- drawn size = `.1 + .9 x h^4`: still under a third of its size at 70% of the way, then it **rushes** the camera; it
+  flies a straight line from the muzzle to its landing point with a two-copy **streak** behind it;
+- **it can hit only at full size**: size >= .9, which is `h >= .971`, until .07 s after arrival. On a .75 s flight the
+  shell is harmless for .73 s and can hit for .02 s plus the impact frame;
+- its hitbox is an "Enimey" trigger circle at the landing point, on only while it is lethal, so a hit goes through
+  `collisionDetection` like any other (hearts, shield, invulnerability, the safe roll);
 - like every hostile shot in the game it goes through hostile fire (`FriendlyFireSources`): a shell that lands on another
   enemy hits it too, so an elite that flies through a landing shell loses a heart.
 
-### The telegraph is motion
+### The warnings are subtle
 
-1. **Aim** (tracking turrets, .9 s): the barrel swings onto the ship. Its aim point, a laser dot in the ship's row, chases
-   the ship at 2 u/s: slower than any ship flies, so moving sideways always leaves it behind.
-2. **Lock** (.35 s): the dot stops dead and becomes a bracket, the muzzle glows. The shot will go **there**: where the ship
-   was at the lock, never a lead.
-3. **Fire:** the barrel kicks back, a muzzle flash at its tip, and a **reticle** appears where each shell will land: a ring
-   closing onto the landing disc, the shadow filling in, white-hot while it can hit. The flight is never under 1 s.
+The playtest: "their warnings are too obvious". The long swing-and-lock, the laser dot and the full-flight reticle are gone.
 
-A fixed type (a mortar, a tube battery) charges for .6 s instead and lobs at where the ship is.
+1. **Every turret looks at you**: its aim point follows the ship, the barrel turns after it.
+2. **The glint** (.25 s): the cannon that fires next flares white at its muzzle tip. That is the whole tell at the cannon.
+3. **Fire:** it flashes as each of its shells leaves, aimed at where the ship will be .18 s on (a slight lead, capped;
+   a ship that turns is not there).
+4. **The landing marker:** small and faint (at most 42% opaque), the shell's true size, only for the last **.3 s**;
+   white-hot while the shell can hit.
+
+### The barrage
+
+The playtest: "back to back the cannons shooting like crazy at you", then "even faster ... .05 to .1".
+
+- **Cadence:** shells leave **.1 s apart at the start of the pass and .05 s apart at its end**, across every cannon
+  combined (10 to 20 a second inside a spell; about 550 to 700 shells in the minute).
+- **Salvos are shapes with a way out**, laid whole, from the cannons in the firing band in turn: a strafing column
+  through the led point (the long guns: sidestep it), a row running off to one side, a slanted walking line, a wall with
+  one gap, a ring round the ship (hold your ground), a fan of flak fragments. They grow by half over the pass.
+- **Spells:** 4 s of fire early, 7 s late, then the guns hold: .6 s, or the elites' turn (2.4 s after the air clears)
+  while an elite is in the fight. Salvos from different cannons overlap in the air, in one pool of 48 shells.
+- **The sound has weight** (`AltitudeSfx`, PixelLab takes, in `Resources/Audio/Altitude`): a deep BOOM (four takes,
+  pitch varied, at most one every .09 s through four voices) that arrives **after** the flash: .12 s for a cannon by the
+  ship up to .35 s for one 8 units away, quieter and duller with distance, with a small camera kick as it lands; a
+  whistle with each shell; a crump on landing; and a rumble bed under the whole spell. Pending booms are stepped with the
+  world's clock: a PAUSE holds them.
 
 ### 18 types
 
@@ -141,80 +176,55 @@ A fixed type (a mortar, a tube battery) charges for .6 s instead and lobs at whe
 
 | World | 1 | 2 | 3 |
 |-------|---|---|---|
-| Frost (ice) | Icicle Lance `T`: one heavy shell | Hail Battery `T`: flak that splits into 4 | Rime Mortars `F`: three in a row |
-| Verdant (vines, seeds) | Seed Mortar `T`: its reticle follows, then locks | Spore Burst `T`: flak into 5 | Thorn Vine `F`: four walking across the lane |
-| Ember (fire) | Magma Mortar `T`: one heavy shell | Cinder Flak `T`: flak into 4 | Slag Triple `F`: three in a row |
-| Tide (water) | Depth Charge Thrower `F`: a ring round the ship (hold still) | Water Spout `T`: one heavy shell | Brine Battery `F`: a curtain with one gap |
-| Storm (neon, lightning) | Tesla Coil `F`: three in a row | Ball Lightning `T`: its reticle follows, then locks | Neon Flak `T`: flak into 3 |
-| Desert (sand, glass) | Sand Mortar `T`: one heavy shell | Glass Flak `T`: flak into 5 | Dune Battery `F`: four walking across the lane |
+| Frost (ice) | Icicle Lance `T`: a strafing column of 4 heavy shells | Hail Battery `T`: flak into a fan of 5 | Rime Mortars `F`: a row of 4 |
+| Verdant (vines, seeds) | Seed Mortar `T`: a strafing column of 7 | Spore Burst `T`: flak into 6 | Thorn Vine `F`: a slanted walking line of 6 |
+| Ember (fire) | Magma Mortar `T`: a column of 4 heavy shells | Cinder Flak `T`: flak into 5 | Slag Triple `F`: a row of 4 |
+| Tide (water) | Depth Charge Thrower `F`: a ring of 8 round the ship (hold still) | Water Spout `T`: a column of 4 heavy shells | Brine Battery `F`: a wall with one gap |
+| Storm (neon, lightning) | Tesla Coil `F`: a row of 4 | Ball Lightning `T`: a strafing column of 7 | Neon Flak `T`: flak into 5 |
+| Desert (sand, glass) | Sand Mortar `T`: a column of 4 heavy shells | Glass Flak `T`: flak into 6 | Dune Battery `F`: a slanted walking line of 6 |
 
 ### Fairness
 
-- **The budget.** Before a volley is fired, a walker slower than any real pilot (3.2 u/s after a .25 s reaction, .1 fatter
-  than the ship) flies it, walking to the telegraphed safe lane. A shell that would hit that walker is dropped. So a fired
-  volley can always be dodged by walking to the safe lane.
-- **Measured** (offline, 21,600 volleys: all 18 types, three lanes, loop factors 1 and 20, five starts): **0 hits** on a
-  3.5 u/s walker, closest pass .06 clear, with a third of the tracker volleys locked .7 beside the ship. Only the "walk"
-  and "three in a row" types at loop factor 20 ever lose shells to the budget (1.3% of all shells).
-- **Later loops:** flights shorten by 1.5% per loop factor, never under x.72 or 1 s; the volley gap never under 3.2 s.
-- **Turns.** After a volley has landed the cannons wait 2.4 s while an elite is in the fight, and once an elite has
-  attacked the next threat is a volley. So the pass alternates (measured in the tests: 2 to 4 volleys and 2 elite attacks
-  a pass) and lingering elite fire never starves the cannons.
-- **One threat at a time.** A cannon may charge only when no elite is attacking and none of its fire is live. An elite may
-  start an attack only when no cannon is charging and no shell is in the air. Half a second of breather follows each. So a
-  volley and an elite attack never overlap and cannot combine into a spot with no way out.
+- **The walker.** The measure is a walker slower than the ship: 5 u/s (the ship flies 7, and its pilot can PAUSE and
+  blink besides), knowing a landing point only .33 s before the impact (the .45 s it can be read, less a .12 s
+  reaction), walking to the nearest spot of the lane that no landing point it knows covers.
+- **The budget (when a salvo is laid).** The walker flies the whole pool, what is in the air plus the new salvo, from where
+  the ship is. A new shell that would hit it is dropped; so is the new shell that pushes it into an older one.
+- **The last word (when a landing point becomes known).** Salvos overlap and the pilot is not the walker, so every shell
+  is checked once more .33 s before it lands, from where the ship **really** is, against everything known. A shell the
+  walker could not get away from is a **dud**: it bursts in the air and never lands. So what lands can always be dodged
+  from where the pilot actually is.
+- **Measured** (offline, the game's own code: six worlds x three lanes x loop factors 1 and 20, a 60 s barrage each,
+  about 21,000 shells a row): **0 hits** on a walker at 5 and at 5.5 u/s; **about 2% of shells dropped by the budget and
+  under 1.5% duds** (the target was under 25%: the shapes do the work, not the dropping). The development log prints the
+  figures of every pass: `[Altitude] low pass over on <world>: cannons placed ..., shells fired ..., dropped ...`.
+- **Later loops:** flights shorten by 1% per loop factor, never under x.8 or .55 s.
+- **Turns.** No elite attack starts while a spell is in the air, and no spell starts while an elite's attack or its fire
+  is live; after a spell has landed the cannons wait 2.4 s while an elite is in the fight, and once an elite has attacked
+  the next threat is a spell. Half a second of breather follows each. So the densest fire and an elite attack never
+  overlap and cannot combine into a spot with no way out.
 
-### On the ground
+### Seen on the ground
 
-- **Story placement.** Each type stands on the ground it belongs on, taken from the variant's mask, else on a fallback:
+The playtest: "i dont see the cannons anywhere". They were there and firing (the live path is now tested end to end, and
+the log line above answers "did they spawn?" for every pass). The cause was contrast: a house-sized piece (27 to 44 px of
+an 896 px tile, the sizes asked for) drawn at the ground's own grade on busy painted ground, with every bright cue saved
+for a telegraph that was mostly in the play layer. The sizes stay; what changed is contrast:
 
-| World | Stands on | Fallback |
-|-------|-----------|----------|
-| Frost | quays, the headland (built or open ground) | any land; never the leads |
-| Verdant | clearings (the school field, a car-park corner) | an overgrown bunker in the jungle edge; never on a road, a rail or a bridge (the mask marks them built, so nothing stands on built ground there), never the river |
-| Ember | the lava-rock crust | none; never the lava |
-| Tide | rooftops, the breakwater, quay edges (built ground) | afloat, but only on its moored floating gun platform (its own pad: pontoon, mooring lines, foam); never loose in the channel |
-| Storm | a platform or rig deck | any land |
-| Desert | dunes and flats beside the ruins | none; never a painted feature |
-
-- **Never on a prop; keep-outs respected.** A spot must be free on the world's planner (every claimed footprint and lane)
-  and clear of its live props. Painted keep-out areas are avoided first. Where a stretch of the loop is one big painted
-  place (Verdant's downtown, Tide's drowned city), a cannon may stand as part of it, but only with its whole footprint on
-  its own ground there: a rooftop in Tide, a park under the trees in Verdant, never half on a street or the water. Each
-  cannon then **claims** its footprint, so props, sites, worms, wanderers and whales keep clear of it as they do of each
-  other.
-- **Pinned.** Cannons live on the ground plane: drawn at `root + k x` their ground place and `k x` their size at every zoom.
-  They ride the ground, never slide, and leave with it.
-- **Grounded.** Each is an emplacement: the world's soft-edged **pad** (the ground's own material: sandbags, a concrete
-  slab, a rock ring; no dark plate), a **contact shadow** down-right (the backdrops' light is upper-left), the base, then
-  the turret, whose long barrel overhangs the base. All of it is drawn at the ground's grade (x.82, darker on a night
-  variant); only the muzzle glow, the flash and the reticles are bright.
-- **Scale from the world, not from the ship** ("smaller is better"). A base is about one ordinary house of its world, measured
-  on the tiles (px of the 896 px tile; `GroundCannonTuning.SizeFor`):
-
-  | World | Median house-sized structure | Largest of that kind | Cannon base |
-  |-------|------------------------------|----------------------|-------------|
-  | Frost | 27 | 45 (warehouse) | 27 = .22 ground units |
-  | Verdant | 42 | 62 | 35 = .29 |
-  | Ember | 60 | 118 | 44 = .36 |
-  | Tide | 50 | 75 | 40 = .33 |
-  | Storm | 77 | 95 | 44 = .36 |
-  | Desert | 50 | 73 | 40 = .33 |
-
-  Like every prop it is drawn `k x` its size: small early in the dive, full size down low (.32 to .52 units; the ship is
-  .78), shrinking on the climb. It reads by its outline, its long barrel and its muzzle flash; the shells are what grows.
-- **Spread out.** No two cannons within 2 ground units of each other.
-- **The ground crawls** (about .3 to .5 ground units a second: one view in a whole pass), so cannons cannot ride in from
-  above in time. The first three, one of each type, are placed straight into the view at the middle of the dive, under the
-  thickest cloud, and fade in. More come in above the view on a long pass.
+- a **crisp outline** about 2 px wide round the base and the turret: ink on the lit grounds, a rim of light in the
+  world's colour on the dark ones (Ember's crust, Storm's night decks), where ink would not show;
+  drawn with a flat fill (`Shaders/Resources/AltitudeFill`), since a sprite's tint only multiplies its own colours;
+- the **turret lit** 70% of the way from the ground's grade to full light, brighter while it glints and fires;
+- **streaks in the world's colour** behind every shell, so a dark shell on dark ground still draws a line of light;
+- a **beacon** in the world's colour blinking on every emplacement (.22 s every 1.1 s), which flares into the glint.
 
 ## Dogfight elites (`EliteDogfight`)
 
 During the pass the only air enemies are the world's own elites, flown dogfight style.
 
-- **How many: 2 on screen at most, 3 in a pass.** Two is the most that stays readable next to a cannon volley, and only
-  one of them may be attacking at a time. Three lets a pilot who kills quickly meet one more, and keeps the pass's elite
-  score (3 x 100 x the chain, x1.5) a bonus, not a farm.
+- **How many: 2 on screen at most, 5 in a pass.** Two is the most that stays readable next to the barrage, and only
+  one of them may be attacking at a time. Five over the minute lets a pilot who shoots them down meet a new one about
+  every twelve seconds, and keeps the pass's elite score (5 x 100 x the chain, x1.5) a bonus, not a farm.
 - **In:** from a side, the top or from behind (below the view, up the flank away from the pilot). Off the board it cannot
   be hit or hit anything.
 - **Engage:** its own brain flies it and its own attack fires, as in any elite fight.
@@ -235,18 +245,18 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
 
 ## Rewards
 
-- **Star dust shower: x4** while low (v1 was x1.5; a boss fight is x3). The pass is about 24 s of a 160 s level, so that
-  is 96 "dust seconds" where 24 would have fallen: **about +23% star dust a planet** on a world worth about 310 (the level
-  plus 50 s of boss at x3). Four clusters where one fell reads as a shower; the economy moves by under a quarter.
-  A low boss world's pass is 15 s longer, so it pays about +40% there. That is the one unevenness; lower `LowDustRate`
-  for those two if it matters.
+- **Star dust shower: x1.5** while low (the first cut's x4 was "too much"; a boss fight is x3). The pass is a minute, so
+  that is 90 "dust seconds" where 60 would have fallen: **about +11% star dust a planet** on a world worth about 280 (the
+  160 s level plus 40 s of boss at x3). A low boss world's pass runs 15 s longer (its warning), about +13% there.
 - **Score x1.5** on what the pilot earns down low: distance, kills, elites, shielded shots, star dust, atoms, blinks. It is
   applied to the finished figure inside `RunScore`, so the chain and speed cap and the x2 streak are untouched. Boss, world
   and danger bonuses and every penalty are never scaled. No leaderboard rule or field changed.
 - **HUD:** "x1.5 LOW" hangs under the read-out while the bonus is on (the SCORE, SPEED and PAUSES rows are full).
 - **Dust vacuum:** during the climb every star dust on screen flies into the ship. It pulls dust only and is not a magnet
   (no combo, no fusion, never cuts a real magnet short).
-- **Tally:** "LOW PASS  +2,340   85 DUST" as the ship levels out, gone before the warning's text.
+- **Tally:** two lines, "LOW PASS" over "+2,340  85 DUST", as the ship levels out, gone before the warning's text.
+- **Every banner fits the screen** (`WorldBanner.Layout`): the card, its border and its overshoot stay inside the safe area
+  on every phone and tablet; a long line shrinks, then wraps. `AltitudeBannerFitTest` holds that for every altitude banner.
 
 ## Feel
 
@@ -338,8 +348,12 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   dogfight, the ordinary 30 s warning everywhere, and a pass already under way climbs straight back out.
 - `AltitudeTuning`: `Plans` (per world: `lowZoom`, `diveAt`, `climbAt`), `MaxScale`, the move and cue timings,
   `LowDustRate`, `LowScoreMultiplier`, `LowBossWorlds`, the stall and the 15 s warning, the roll, shadow and sweep numbers.
-- `GroundCannonTuning`: the 18 types, the volley gap, the aim and lock times, the shell's grow curve and hit window, the
-  budget's walker, the emplacement's size, grade and orders.
+- `AltitudeTuning` also holds the pass length (`ThreatSeconds`), the denied climb's strengths (`Denied*`, `Stall*`) and the
+  guns' weight (`BoomDelayMin/Max`, `BoomFarDistance`, `BoomKick`, `ImpactKick`).
+- `GroundCannonTuning`: the 18 types, the barrage's cadence (`ShotGapStart/End`), spells and lulls, the glint, the lead,
+  the shell's grow curve and hit window, the marker, the budget's walker and its sight, the emplacement's size, grade,
+  outline, beacon and orders.
+- `AltitudeSfx`: gains, voice limits, the boom gate, the far boom's gain, cutoff and pitch, the rumble bed.
 - `EliteDogfight`: how many, when they come in, how long they engage and loop.
 - `LowBossEmergence`: the patch radii, the rim, the look-ahead.
 
@@ -354,6 +368,10 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   world's clock moves. A placement that found no room is not searched again until the ground has moved on .3 units.
 - **No per-frame allocation:** a cannon keeps its type's sprites; no key string is built to look them up. Armed hitboxes
   share one physics sync a frame.
+- **The barrage is pooled:** 48 shell slots (shell, two streak copies, marker disc and ring, hitbox) built during the
+  warm-up, a fixed pool of pending booms, pooled audio voices (4 booms, 3 whistles, 4 crumps, one looping bed). A shot
+  allocates nothing (asserted in `AltitudeLowPassTest`), the fairness walks run on one scratch pool, and at 20 shells a
+  second the game plays at most one BOOM every .09 s with the bed carrying the density.
 - **The dust vacuum** asks what a pickup is, and switches its mover off, once per pickup, not every frame.
 - **Still on one frame:** the emergence patch search (a grid scan of the view when the boss's entrance starts, in the
   entrance's slow motion). It could be precomputed per variant if it shows up on a device.
@@ -376,12 +394,18 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   while low, boss low, lock broken after), the switch, the hooks, and for every planet world through a live pass on the
   real backdrop: one scale on every ground holder, none on the air, pieces at `root + k p`, pinned pieces pinned, the
   ground covering the view on 8 screens, the veil, PAUSE.
-- **`AltitudeLowPassTest`:** the 18 types and their art; the shell's size and hit window; the turret's aim and lock;
-  **fairness** on 1080x1920, 1080x2520 and 2400x1080 at loop factors 1 and 20; PAUSE holds every shell and nothing is
+- **`AltitudeLowPassTest`:** the 18 types and their art; the shell's size and hit window; the glint, the lead and the
+  marker; **the real play path** (WorldManager's clock and DESCENT RUSH, no test input: cannons exist, are drawn above
+  the ground and under the veil, outlined, beaconed, and fire); the **barrage's fairness** (60 s on every world at loop
+  factors 1 and 20: 0 walker hits, the drop rate, the cadence and its ramp); no allocation per shot and a bounded pool;
+  the boom after the flash and held by a PAUSE; the dust figures; PAUSE holds every shell and nothing is
   replayed; cannons on their ground, on no keep-out or prop, claimed, pinned and grounded at every zoom, graded within the
   backdrop's limits; the score bonus and HUD tag; the roll, the safe roll and the shadow, under PAUSE too; the vacuum; the
-  dogfight with the cannons live (only elites, at most 2 and 3, every way in shadowed a beat ahead, **combined fairness**,
+  dogfight with the cannons live (only elites, at most 2 and 5, every way in shadowed a beat ahead, **combined fairness**,
   quiet exits); the achievements; DESCENT RUSH.
-- **`LowBossTest`:** the live sequence for Desert and Tide and that every other boss climbs; the 15 s and 30 s warnings;
+- **`AltitudeBannerFitTest`:** every altitude banner (and the "x1.5 LOW" tag) inside the safe area on iPhone 15,
+  1080x1920, 1080x2520, 1080x2640 and iPad, at its largest pose, with readable type.
+- **`LowBossTest`:** the live sequence for Desert and Tide and that every other boss climbs; the denied climb as a hit
+  (one impact, three pulses, the rumble's decay, the music cut and slam, the hull's struggle); the 15 s and 30 s warnings;
   for **every Desert and Tide variant** over seeded stretches of the loop, the emergence patch on open sand or water, on
   no keep-out, through no prop; the emergence art; the play layer unchanged down low on three screens.

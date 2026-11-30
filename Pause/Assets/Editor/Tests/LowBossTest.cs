@@ -55,6 +55,7 @@ public static class LowBossTest
             foreach (string w in LowWorlds) Emergence(w);
             Art();
             PlayLayer();
+            DeniedShape();
         }
         finally
         {
@@ -134,6 +135,32 @@ public static class LowBossTest
         return go;
     }
 
+    // ------------------------------------------------------------------ the denied climb's curves --
+
+    static void DeniedShape()
+    {
+        Check("the rumble: " + AltitudeDenied.RumbleAt(0f) + " at the hit, less at .5 s (" + AltitudeDenied.RumbleAt(.5f).ToString("0.000") + "), nothing from " + AltitudeTuning.DeniedRumbleSeconds +
+              " s; about a second long and never over the camera's ceiling",
+              AltitudeDenied.RumbleAt(0f) > AltitudeDenied.RumbleAt(.5f) && AltitudeDenied.RumbleAt(.5f) > 0f && AltitudeDenied.RumbleAt(AltitudeTuning.DeniedRumbleSeconds) == 0f &&
+              AltitudeTuning.DeniedRumbleSeconds >= .8f && AltitudeTuning.DeniedRumbleSeconds <= 1.3f && AltitudeTuning.DeniedShakeCap <= CameraKick.MaxAmplitude + 1e-5f);
+        Check("the alarm: " + AltitudeTuning.DeniedPulses + " red pulses " + AltitudeTuning.DeniedPulseEvery + " s apart (2 or 3; the first on the hit)",
+              AltitudeTuning.DeniedPulses >= 2 && AltitudeTuning.DeniedPulses <= 3 && AltitudeDenied.PulsesBy(0f) == 1 && AltitudeDenied.PulsesBy(AltitudeTuning.DeniedPulseEvery + .01f) == 2 &&
+              AltitudeDenied.PulsesBy(9f) == AltitudeTuning.DeniedPulses && AltitudeDenied.PulsesBy(-1f) == 0);
+        Check("the haptic pattern: the impact firm, then a rumble easing off, then nothing",
+              AltitudeDenied.HapticAt(0f) == Haptics.Pulse.Firm && AltitudeDenied.HapticAt(AltitudeTuning.DeniedHapticSeconds * .5f) == Haptics.Pulse.Medium &&
+              AltitudeDenied.HapticAt(AltitudeTuning.DeniedHapticSeconds * .9f) == Haptics.Pulse.Light && AltitudeDenied.HapticAt(AltitudeTuning.DeniedHapticSeconds + .1f) == null);
+        Check("the music is cut for " + AltitudeTuning.DeniedDuckSeconds + " s and is back within " + (AltitudeTuning.DeniedDuckSeconds + AltitudeTuning.DeniedSlamWait) + " s: before the " +
+              AltitudeTuning.LowBossWarnSeconds + " s warning's own music cue has run a tenth of its length",
+              AltitudeTuning.DeniedDuckSeconds >= .3f && AltitudeTuning.DeniedDuckSeconds + AltitudeTuning.DeniedSlamWait <= 1.2f && AltitudeTuning.DeniedSeconds <= 1.5f);
+        // the thrusters sputter: out more of the time the nearer the lock
+        int litEarly = 0, litLate = 0;
+        for (int i = 0; i < 200; i++) { if (AltitudeShipFx.StallThrust(i * .005f, .05f)) litEarly++; if (AltitudeShipFx.StallThrust(i * .005f, .95f)) litLate++; }
+        Check("the thrusters sputter through the struggle: lit " + litEarly / 2 + "% of the time at its start, " + litLate / 2 + "% at the lock", litEarly > litLate && litLate > 20 && litEarly < 190);
+        var top = AltitudeShipFx.StallOffset(AltitudeTuning.StallRiseSeconds / (AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds + AltitudeShipFx.StallTail) - .001f);
+        Check("the hull's struggle is drawn only, and small: up " + top.y.ToString("0.00") + ", down " + AltitudeTuning.DeniedDrag + ", both under half a ship (" + GroundCannonTuning.ShipWidth * .5f + ")",
+              top.y > 0f && top.y <= GroundCannonTuning.ShipWidth * .5f && AltitudeTuning.DeniedDrag <= GroundCannonTuning.ShipWidth * .5f && AltitudeShipFx.StallOffset(1f) == Vector2.zero);
+    }
+
     // ------------------------------------------------------------------ the sequence, live --
 
     static void Sequence(string world)
@@ -142,6 +169,9 @@ public static class LowBossTest
         var set = wb.Current;
         AltitudeShipFx.ShipOverride = FakeShip();
         AltitudeChange.ResetCounters(); AltitudeShipFx.ResetCounters(); GroundCannons.ResetCounters();
+        AltitudeDenied.ResetCounters(); AltitudeSfx.ResetCounters();
+        int ducksBefore = AltitudeFeel.Ducks;
+        float liftMost = 0f, dragMost = 0f, shakeMost = 0f, shakeLast = 0f; bool shakeFalls = true, duckedAtHit = false, hitBeforeWarning = true;
         banners.Clear();
         var plan = AltitudeTuning.For(world);
         float low = AltitudeTuning.LowScale(world);
@@ -161,7 +191,15 @@ public static class LowBossTest
             if (pass.Beat && chargesAtBeat < 0) chargesAtBeat = GroundCannons.Charges;
             if (pass.Beat) chargesInBeat = GroundCannons.Charges - chargesAtBeat;
             if (pass.Phase == AltitudePhase.Stall) { if (stallAt < 0f) stallAt = clock; if (!AltitudeShipFx.RollShield) shieldInStall = false; }
-            if (lockAt < 0f && AltitudeChange.LockJolts > 0) lockAt = clock;
+            if (lockAt < 0f && AltitudeChange.LockJolts > 0) { lockAt = clock; duckedAtHit = AltitudeFeel.Ducked && AltitudeDenied.Active; }
+            // the denied climb as a hit: the hull's struggle, the rumble dying away
+            if (AltitudeShipFx.Rolling == AltitudeShipFx.Roll.Stalled) { liftMost = Mathf.Max(liftMost, AltitudeShipFx.StandInOffset.y); dragMost = Mathf.Min(dragMost, AltitudeShipFx.StandInOffset.y); }
+            if (AltitudeDenied.Active)
+            {
+                if (AltitudeDenied.Shake > shakeLast + 1e-5f && shakeLast > 0f) shakeFalls = false;
+                shakeMost = Mathf.Max(shakeMost, AltitudeDenied.Shake); shakeLast = AltitudeDenied.Shake;
+                if (bossNear && AltitudeDenied.Clock < AltitudeTuning.DeniedDuckSeconds) hitBeforeWarning = false;
+            }
             if (pass.Locked && chargesAfterBeat < 0) chargesAfterBeat = GroundCannons.Charges;
             if (pass.ReachedLow && !bossRunning && !AltitudeChange.SuspendsSpawning) heldSpawns = false;
             if (pass.ReachedLow && !bossNear && pass.Phase == AltitudePhase.Low && !Mathf.Approximately(BossWarningConfig.Lead, AltitudeTuning.LowBossWarnSeconds)) lead15 = false;
@@ -182,6 +220,16 @@ public static class LowBossTest
         Check(world + ": the climb is TRIED at " + stallAt.ToString("0.0") + " (a stalled roll), DENIED at " + lockAt.ToString("0.0") + " (one jolt), then the warning at " + warnAt.ToString("0.0") +
               " with the ship low, then the boss at " + bossAt.ToString("0.0") + " with the ship low",
               stallAt > 0f && stallAt < lockAt && lockAt < warnAt && warnAt < bossAt && lowAtWarn && lowAtBoss && AltitudeChange.LockJolts == 1);
+        Check(world + ": the denial is a HIT -- one impact + klaxon (" + AltitudeSfx.DeniedHits + "), " + AltitudeDenied.Flashes + " red alarm pulses (" + AltitudeTuning.DeniedPulses + "), a rumble from " +
+              shakeMost.ToString("0.000") + " dying away under the cap " + AltitudeTuning.DeniedShakeCap + ", " + AltitudeDenied.Haptic + " haptic pulses, the music cut at the hit and slammed back once (" + AltitudeDenied.Slams + ")",
+              AltitudeDenied.Hits == 1 && AltitudeSfx.DeniedHits == 1 && AltitudeDenied.Flashes == AltitudeTuning.DeniedPulses && shakeMost > .04f && shakeMost <= AltitudeTuning.DeniedShakeCap + 1e-4f && shakeFalls &&
+              AltitudeDenied.Haptic >= 6 && duckedAtHit && AltitudeFeel.Ducks - ducksBefore == 1 && AltitudeDenied.Slams == 1 && !AltitudeFeel.Ducked && !AltitudeDenied.Active);
+        Check(world + ": the ship fights it -- the hull noses up " + liftMost.ToString("0.00") + " (StallLift " + AltitudeTuning.StallLift + "), is dragged down to " + dragMost.ToString("0.00") + " (DeniedDrag " +
+              AltitudeTuning.DeniedDrag + ") and settles back on its spot; the hit lands before the warning comes up",
+              liftMost > AltitudeTuning.StallLift * .9f && dragMost < -AltitudeTuning.DeniedDrag * .7f && AltitudeShipFx.StandInOffset == Vector2.zero && hitBeforeWarning);
+        Check(world + ": the lock's banner slams in in the alarm style, every other altitude banner in the classic one",
+              AltitudeChange.BannerStyle(AltitudeTuning.LockBanner(world)) == WorldBanner.Style.Alarm && AltitudeChange.BannerStyle(AltitudeTuning.AscendBanner) == WorldBanner.Style.Classic &&
+              AltitudeChange.BannerStyle(AltitudeTuning.WarnBanner) == WorldBanner.Style.Classic);
         Check(world + ": its boss warning is " + (bossAt - warnAt).ToString("0.0") + " s (15, not 30)", Mathf.Abs((bossAt - warnAt) - AltitudeTuning.LowBossWarnSeconds) < .3f && lead15);
         Check(world + ": the rolls -- " + string.Join(", ", rolls) + " (the dive's, then the stalled one; no climb before the boss), the ship safe through the stall",
               rolls.Count == 2 && rolls[0] == AltitudeShipFx.Roll.Full && rolls[1] == AltitudeShipFx.Roll.Stalled && shieldInStall);

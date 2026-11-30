@@ -5,9 +5,10 @@ using UnityEngine;
 //
 //   WHO        the world's existing elites, dealt from the EliteDirector's own deck (every elite of the world before any
 //              repeats), each with its own brain and its own attack. An elite already in play when the pass starts joins in.
-//   HOW MANY   MaxOnScreen (2) at once, MaxPerPass (3) in a pass. Two is the most that stays readable next to a cannon
-//              volley -- and only one of them may be attacking at a time (below); three lets a pilot who kills quickly meet
-//              one more, and keeps the pass's elite score (3 x 100 x the chain, x1.5) a bonus rather than a farm.
+//   HOW MANY   MaxOnScreen (2) at once, MaxPerPass (5) in a pass. Two is the most that stays readable next to a cannon
+//              volley -- and only one of them may be attacking at a time (below). The pass is a minute long: five lets a pilot
+//              who shoots them down meet a new one about every twelve seconds, and keeps the pass's elite score
+//              (5 x 100 x the chain, x1.5) a bonus rather than a farm.
 //   THE FLOW   IN: from a side, from the top or from behind (below the view, up a flank), off the board and untouchable until
 //              it reaches its station; its ground shadow runs in ShadowLead (a beat) before it (EntryShadows).
 //              ENGAGE: its own brain flies it and its own attack fires, as in any elite fight.
@@ -28,7 +29,7 @@ using UnityEngine;
 // Ticked by the EliteDirector (its own spawning stands still for the pass). Scaled time only: a PAUSE holds all of it.
 public static class EliteDogfight
 {
-    public const int MaxOnScreen = 2, MaxPerPass = 3;
+    public const int MaxOnScreen = 2, MaxPerPass = 5;
     public const float FirstEntrySeconds = 1.2f;     // the first elite's shadow, after the pass turns hostile
     public const float SecondEntrySeconds = 6.5f;    // the second's
     public const float ReplaceSeconds = 3.5f;        // after one is shot down, before the next is called in

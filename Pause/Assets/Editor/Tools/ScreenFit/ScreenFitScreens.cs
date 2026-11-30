@@ -2174,13 +2174,8 @@ public static class ScreenFitScreens
             f.SetValue(null, banner);
         }
         rig.Sync();
-        var label = (Text)Field(banner, "label");
-        var slab = (Image)Field(banner, "slab");
-        var card = (RectTransform)Field(banner, "card");
-        label.text = message;
-        card.gameObject.SetActive(true);
-        slab.rectTransform.sizeDelta = new Vector2(Mathf.Max(420f, label.preferredWidth + 140f), 88f);
-        Call(banner, "Apply", new Vector4(1f, 0f, 1f, 0f));
+        // (the banner fits its own card to the screen: WorldBanner.Layout)
+        Call(banner, "ShowAtRest", message);
         Canvas.ForceUpdateCanvases();
     }
 }

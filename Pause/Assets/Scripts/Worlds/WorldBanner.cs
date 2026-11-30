@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Transient centre-screen announcement ("FROST", "PORTAL OPEN").
+// Transient centre-screen announcement ("FROST", "PORTAL OPEN", "ASCENT DENIED\nTHE SAND HAS US").
 // Self-building so it needs no scene wiring.
 //
 // Styled as an Akira title card (docs/art-style.md): BONE type with an INK
@@ -11,34 +11,331 @@ using UnityEngine.UI;
 // tick later, holds, and the card wipes off. Every pose is held on 24 fps
 // ticks. Unscaled time throughout: the banner must still animate while the
 // world is frozen at timeScale 0.
+//
+// FIT (Layout, pure; AltitudeBannerFitTest): the card is laid out in its own
+// canvas units, 800x1200 reference with Expand (one unit is the same size it
+// always was, so a short banner looks exactly as before), and every pose of
+// its intro -- the slab's 1.12 overshoot, the word's 1.35 pop, the alarm's
+// slam and jitter -- stays inside the safe area with SafeMargin units to
+// spare. A message too wide for that shrinks its type, down to MinFontSize,
+// then wraps onto a second line, then shrinks again (to HardMinFontSize).
+// "TITLE\nsubtitle" is an explicit two-line card: the second line is set
+// smaller (SubRatio) under the first.
+//
+// STYLES: Classic (the default) as above; Alarm slams in big and glitches for
+// four ticks (visibility flicker + a few units of horizontal jitter) before it
+// settles, and glitches out. With ReducedMotion on, the alarm keeps its slam
+// but drops the flicker and the jitter.
 public class WorldBanner : MonoBehaviour
 {
-    static WorldBanner instance;
-    Text label;
-    Image slab;
-    RectTransform card;
-    Coroutine running;
+    public enum Style { Classic = 0, Alarm = 1 }
 
-    public static void Show(string message, float seconds = 2.5f)
+    // ---- the card's metrics, canvas units ----
+    public static readonly Vector2 Reference = new Vector2(800f, 1200f);   // CanvasScaler-style Expand reference
+    public const int BaseFontSize = 56;
+    public const int MinFontSize = 30;          // the readable floor before a long message wraps
+    public const int HardMinFontSize = 20;      // only a message too long even on two lines goes under the floor
+    public const float SubRatio = .6f;          // the second line of "TITLE\nsubtitle"
+    public const int MinSubFontSize = 18;
+    public const float MinSlabWidth = 420f;
+    public const float SlabPad = 140f;          // slab width = text width + this (at the base size)
+    public const float SlabHeight = 88f;        // a one-line card's slab
+    public const float SlabVPad = 28f;          // a taller card's slab: text block + this
+    public const float CardY = 170f;            // above the screen's centre
+    public const float SafeMargin = 20f;        // kept clear inside the safe area at every intro pose
+    const float TextPad = 8f;                   // the outline + cel drop shadow around the type
+    const float ItalicOverhang = .12f;          // of the size: the slanted last glyph past its advance
+    const float LineGap = .08f;                 // of the title's size, between title and subtitle
+
+    // No game setting asks for reduced motion yet (OPTIONS has SOUND / MUSIC /
+    // VIBRATION only): this is the switch the alarm style reads, for when one
+    // does (or for tests).
+    public static bool ReducedMotion;
+
+    // One flipbook pose: slab scale x / y, slab x offset, type scale, type x offset, ticks held, shown.
+    public struct Pose
+    {
+        public float slab, slabY, x, text, textX;
+        public int ticks;
+        public bool shown;
+        public Pose(float slab, float slabY, float x, float text, float textX, int ticks, bool shown = true)
+        {
+            this.slab = slab; this.slabY = slabY; this.x = x; this.text = text; this.textX = textX; this.ticks = ticks; this.shown = shown;
+        }
+    }
+
+    static readonly Pose[] ClassicIntro =
+    {
+        new Pose(.35f, 1f, -120f, 0f, -60f, 1),
+        new Pose(1.12f, 1f, 12f, 0f, 6f, 1),      // overshoot
+        new Pose(.97f, 1f, 0f, 1.35f, 0f, 2),     // the word pops big
+        new Pose(1f, 1f, 0f, .94f, 0f, 2),
+        new Pose(1f, 1f, 0f, 1f, 0f, 0),
+    };
+    static readonly Pose[] ClassicOutro =
+    {
+        new Pose(1.04f, 1f, -8f, 1.06f, -4f, 1),  // anticipation: lean back
+        new Pose(.7f, 1f, 140f, 1f, 70f, 1),      // smear off to the right
+        new Pose(.25f, 1f, 320f, 0f, 160f, 1),
+    };
+    // The alarm: slams in oversized, then four glitch ticks (blink + jitter) and it holds.
+    static readonly Pose[] AlarmIntro =
+    {
+        new Pose(1.14f, 1.3f, 0f, 1.14f, 0f, 1),            // slam
+        new Pose(.97f, 1f, 6f, .97f, 6f, 1, false),         // glitch: out, jolted right
+        new Pose(1.04f, 1f, -5f, 1.04f, -5f, 1),
+        new Pose(1f, 1f, 4f, 1f, 4f, 1, false),
+        new Pose(1f, 1f, -2f, 1f, -2f, 1),
+        new Pose(1f, 1f, 0f, 1f, 0f, 0),
+    };
+    static readonly Pose[] AlarmIntroCalm =
+    {
+        new Pose(1.14f, 1.3f, 0f, 1.14f, 0f, 1),
+        new Pose(.97f, 1f, 0f, .97f, 0f, 1),
+        new Pose(1.04f, 1f, 0f, 1.04f, 0f, 1),
+        new Pose(1f, 1f, 0f, 1f, 0f, 0),
+    };
+    static readonly Pose[] AlarmOutro =
+    {
+        new Pose(1.03f, 1f, 0f, 1.03f, 0f, 1),
+        new Pose(1f, 1f, 5f, 1f, 5f, 1, false),
+        new Pose(1f, 1f, -4f, 1f, -4f, 1),
+        new Pose(1f, .3f, 0f, 0f, 0f, 1),                   // collapses to a line
+    };
+    static readonly Pose[] AlarmOutroCalm =
+    {
+        new Pose(1.03f, 1f, 0f, 1.03f, 0f, 1),
+        new Pose(1f, .6f, 0f, .6f, 0f, 1),
+        new Pose(1f, .3f, 0f, 0f, 0f, 1),
+    };
+
+    public static Pose[] IntroFor(Style style) { return style == Style.Alarm ? (ReducedMotion ? AlarmIntroCalm : AlarmIntro) : ClassicIntro; }
+    public static Pose[] OutroFor(Style style) { return style == Style.Alarm ? (ReducedMotion ? AlarmOutroCalm : AlarmOutro) : ClassicOutro; }
+
+    // ---- the layout, pure ----
+
+    // A laid-out card. Canvas units unless named Px; screen px have their origin bottom-left.
+    public struct Fit
+    {
+        public Rect CardScreenRect;     // the card's largest footprint over its intro (slab and type, with outline), screen px
+        public float Scale;             // screen px per canvas unit
+        public int FontSize;            // the title's (canvas units: Text.fontSize)
+        public int SubFontSize;         // the second line's; 0 when there is none
+        public float FontPx { get { return FontSize * Scale; } }
+        public float SubFontPx { get { return SubFontSize * Scale; } }
+        public int Lines;               // title lines (1, or 2 when it wrapped) + the subtitle
+        public string Title;            // as set on the title Text ("\n" where it wrapped)
+        public string Subtitle;         // null when none
+        public Vector2 Slab;            // the slab's size at rest
+        public float TextWidth;         // the widest line at rest
+        public float TitleY, SubY;      // the lines' centres from the card's
+        public float TitleHeight, SubHeight;
+        public Vector2 CardOffset;      // the card's anchoredPosition from the screen's centre
+        public float HalfRoom;          // the widest half-extent a pose may reach from the card's centre
+        public Rect SafeRect;           // the safe area it was fitted to, screen px
+        public bool Fits;               // every intro pose is inside SafeRect with SafeMargin to spare
+    }
+
+    // Lays `message` out for the screen ScreenInfo describes now.
+    public static Fit Layout(string message, Style style = Style.Classic)
+    {
+        return Layout(message, style, ScreenInfo.Size, ScreenInfo.SafeArea, BannerFont());
+    }
+
+    public static float ScaleFor(Vector2 screen)
+    {
+        if (screen.x <= 0f || screen.y <= 0f) return 1f;
+        return Mathf.Min(screen.x / Reference.x, screen.y / Reference.y);
+    }
+
+    public static Fit Layout(string message, Style style, Vector2 screen, Rect safe, Font font)
+    {
+        float s = ScaleFor(screen);
+        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        var poses = IntroFor(style);
+
+        string text = message ?? "";
+        string title = text, sub = null;
+        int nl = text.IndexOf('\n');
+        if (nl >= 0) { title = text.Substring(0, nl); sub = text.Substring(nl + 1).Replace('\n', ' '); if (sub.Length == 0) sub = null; }
+
+        float lineK = LineFactor(font);
+        // Widths at the base size; every other size scales them (one glyph request per Show, no atlas churn).
+        float subBase = sub != null ? Measure(font, sub, BaseFontSize, s) : 0f;
+        string[] lines = { title };
+        float[] lineBase = { Measure(font, title, BaseFontSize, s) };
+
+        // Horizontal room: the card is centred on the safe area's centre line.
+        float halfRoom = safe.width * .5f / s - SafeMargin;
+        float vRoom = safe.height / s - 2f * SafeMargin;
+
+        Fit best = default(Fit);
+        for (int pass = 0; pass < 3; pass++)
+        {
+            int floor = pass == 2 ? HardMinFontSize : MinFontSize;
+            for (int f = BaseFontSize; f >= floor; f--)
+            {
+                var fit = Measure(lines, lineBase, sub, subBase, f, lineK, poses);
+                best = fit;
+                if (fit.HalfRoom <= halfRoom && 2f * VExtent(fit, poses) <= vRoom) { best.Fits = true; goto placed; }
+            }
+            if (pass == 0)
+            {
+                // Too wide at the floor: wrap the title at the space that balances its two lines best.
+                string[] split = Wrap(title, font, s);
+                if (split == null) pass = 1;    // (one word: nothing to wrap; straight to the hard floor)
+                else { lines = split; lineBase = new[] { Measure(font, split[0], BaseFontSize, s), Measure(font, split[1], BaseFontSize, s) }; }
+            }
+        }
+    placed:
+        best.Scale = s;
+        best.Title = string.Join("\n", lines);
+        best.Subtitle = sub;
+        best.Lines = lines.Length + (sub != null ? 1 : 0);
+        best.SafeRect = safe;
+
+        // Place it: CardY above the screen's centre, nudged to keep every pose inside the safe area vertically.
+        float halfX = best.HalfRoom, halfY = VExtent(best, poses);
+        float cx = safe.center.x;
+        float cy = screen.y * .5f + CardY * s;
+        float lo = safe.yMin + (SafeMargin + halfY) * s, hi = safe.yMax - (SafeMargin + halfY) * s;
+        cy = lo <= hi ? Mathf.Clamp(cy, lo, hi) : safe.center.y;
+        best.CardOffset = new Vector2((cx - screen.x * .5f) / s, (cy - screen.y * .5f) / s);
+        best.CardScreenRect = new Rect(cx - halfX * s, cy - halfY * s, 2f * halfX * s, 2f * halfY * s);
+        return best;
+    }
+
+    // The card at title size `f`: slab, text block, and its widest half-extent over `poses`.
+    static Fit Measure(string[] lines, float[] lineBase, string sub, float subBase, int f, float lineK, Pose[] poses)
+    {
+        var fit = new Fit();
+        fit.FontSize = f;
+        fit.SubFontSize = sub != null ? Mathf.Max(MinSubFontSize, Mathf.RoundToInt(f * SubRatio)) : 0;
+        float k = f / (float)BaseFontSize, ks = fit.SubFontSize / (float)BaseFontSize;
+        float tw = 0f;
+        foreach (float w in lineBase) tw = Mathf.Max(tw, w * k);
+        if (sub != null) tw = Mathf.Max(tw, subBase * ks);
+        fit.TextWidth = tw;
+
+        fit.TitleHeight = lines.Length * f * lineK;
+        fit.SubHeight = sub != null ? fit.SubFontSize * lineK : 0f;
+        float gap = sub != null ? f * LineGap : 0f;
+        float block = fit.TitleHeight + gap + fit.SubHeight;
+        fit.TitleY = block * .5f - fit.TitleHeight * .5f;
+        fit.SubY = -block * .5f + fit.SubHeight * .5f;
+
+        float pad = Mathf.Max(90f, SlabPad * k);
+        float slabW = Mathf.Max(MinSlabWidth, tw + pad);
+        float slabH = lines.Length == 1 && sub == null ? SlabHeight : Mathf.Max(SlabHeight, block + SlabVPad);
+        fit.Slab = new Vector2(slabW, slabH);
+
+        float textHalf = tw * .5f + TextPad + ItalicOverhang * f;
+        float half = 0f;
+        foreach (var p in poses)
+        {
+            half = Mathf.Max(half, p.slab * slabW * .5f + Mathf.Abs(p.x));
+            if (p.text > 0f) half = Mathf.Max(half, p.text * textHalf + Mathf.Abs(p.textX));
+        }
+        fit.HalfRoom = half;
+        return fit;
+    }
+
+    static float VExtent(Fit fit, Pose[] poses)
+    {
+        float block = fit.TitleHeight + (fit.SubHeight > 0f ? fit.FontSize * LineGap + fit.SubHeight : 0f);
+        float half = 0f;
+        foreach (var p in poses)
+        {
+            half = Mathf.Max(half, p.slabY * fit.Slab.y * .5f);
+            half = Mathf.Max(half, p.text * (block * .5f + TextPad));
+        }
+        return half;
+    }
+
+    static string[] Wrap(string title, Font font, float s)
+    {
+        string[] best = null;
+        float bestW = float.MaxValue;
+        for (int i = 0; i < title.Length; i++)
+        {
+            if (title[i] != ' ') continue;
+            string a = title.Substring(0, i).TrimEnd(), b = title.Substring(i + 1).TrimStart();
+            if (a.Length == 0 || b.Length == 0) continue;
+            float w = Mathf.Max(Measure(font, a, BaseFontSize, s), Measure(font, b, BaseFontSize, s));
+            if (w < bestW) { bestW = w; best = new[] { a, b }; }
+        }
+        return best;
+    }
+
+    static float LineFactor(Font font)
+    {
+        return font != null && font.fontSize > 0 && font.lineHeight > 0 ? font.lineHeight / (float)font.fontSize : 1.25f;
+    }
+
+    // A line's width in canvas units at `size`, as Text.preferredWidth measures it on a canvas of scale `s`.
+    public static float Measure(Font font, string line, int size, float s)
+    {
+        if (string.IsNullOrEmpty(line)) return 0f;
+        if (font == null) return line.Length * size * .8f;
+        var settings = new TextGenerationSettings
+        {
+            font = font,
+            fontSize = size,
+            fontStyle = FontStyle.BoldAndItalic,
+            lineSpacing = 1f,
+            richText = false,
+            scaleFactor = s,
+            textAnchor = TextAnchor.MiddleCenter,
+            horizontalOverflow = HorizontalWrapMode.Overflow,
+            verticalOverflow = VerticalWrapMode.Overflow,
+            generationExtents = Vector2.zero,
+            pivot = new Vector2(.5f, .5f),
+            color = Color.white,
+            generateOutOfBounds = true,
+            updateBounds = false,
+            alignByGeometry = false,
+            resizeTextForBestFit = false,
+        };
+        // (a generator of its own, let go at once: a native text generator is never kept across a scene or a font unload)
+        using (var generator = new TextGenerator(line.Length))
+            return generator.GetPreferredWidth(line, settings) / Mathf.Max(s, .0001f);
+    }
+
+    // ---- the live card ----
+
+    static WorldBanner instance;
+    static Font bannerFont;
+    Text label, sub;
+    Image slab;
+    RectTransform card, type;
+    Canvas canvas;
+    CanvasScaler scaler;
+    Coroutine running;
+    Fit current;
+
+    public static void Show(string message, float seconds = 2.5f, Style style = Style.Classic)
     {
         if (instance == null) instance = Build();
-        instance.Play(message, seconds);
+        instance.Play(message, seconds, style);
     }
 
     // The card's footprint while it is up, screen px (origin bottom-left);
     // empty when hidden. The codex toast drops in under it rather than over
     // it (on a short phone the toast, below a stacked read-out, reaches it).
+    // Its largest intro pose, so it covers the whole card at every pose.
     public static Rect ScreenRect
     {
         get
         {
             if (instance == null || instance.card == null || !instance.card.gameObject.activeInHierarchy) return default(Rect);
-            var canvas = instance.GetComponent<Canvas>();
-            float sf = canvas != null && canvas.scaleFactor > 0f ? canvas.scaleFactor : 1f;
-            Vector2 size = instance.card.sizeDelta * sf;
-            Vector2 centre = new Vector2(ScreenInfo.Width * .5f, ScreenInfo.Height * .5f) + instance.card.anchoredPosition * sf;
-            return new Rect(centre - size * .5f, size);
+            return instance.current.CardScreenRect;
         }
+    }
+
+    static Font BannerFont()
+    {
+        if (bannerFont == null) bannerFont = OrbitronOrBuiltin();
+        return bannerFont;
     }
 
     static WorldBanner Build()
@@ -50,17 +347,19 @@ public class WorldBanner : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 600;
 
+        // One scale for the whole card, set by Layout on every Show (the same
+        // number an 800x1200 Expand scaler gives; UiScaleFloor leaves a
+        // constant-pixel canvas alone).
         var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(800, 1200);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        scaler.scaleFactor = ScaleFor(ScreenInfo.Size);
 
         var cardGo = new GameObject("Card", typeof(RectTransform));
         cardGo.transform.SetParent(root.transform, false);
         var cardRt = (RectTransform)cardGo.transform;
         cardRt.anchorMin = cardRt.anchorMax = cardRt.pivot = new Vector2(0.5f, 0.5f);
         cardRt.sizeDelta = new Vector2(640, 110);
-        cardRt.anchoredPosition = new Vector2(0, 170);
+        cardRt.anchoredPosition = new Vector2(0, CardY);
 
         var slabGo = new GameObject("Slab", typeof(Image));
         slabGo.transform.SetParent(cardRt, false);
@@ -70,19 +369,42 @@ public class WorldBanner : MonoBehaviour
         slabImage.raycastTarget = false;
         var slabRt = (RectTransform)slabGo.transform;
         slabRt.anchorMin = slabRt.anchorMax = slabRt.pivot = new Vector2(0.5f, 0.5f);
-        slabRt.sizeDelta = new Vector2(640, 88);
+        slabRt.sizeDelta = new Vector2(640, SlabHeight);
 
-        var textGo = new GameObject("Label", typeof(Text), typeof(Outline), typeof(Shadow));
-        textGo.transform.SetParent(cardRt, false);
+        var typeGo = new GameObject("Type", typeof(RectTransform));
+        typeGo.transform.SetParent(cardRt, false);
+        var typeRt = (RectTransform)typeGo.transform;
+        typeRt.anchorMin = typeRt.anchorMax = typeRt.pivot = new Vector2(0.5f, 0.5f);
+        typeRt.sizeDelta = new Vector2(760, 110);
+        typeRt.anchoredPosition = new Vector2(0, -2);
+
+        var banner = root.AddComponent<WorldBanner>();
+        banner.label = BuildText("Label", typeRt, BaseFontSize);
+        banner.sub = BuildText("Sub", typeRt, Mathf.RoundToInt(BaseFontSize * SubRatio));
+        banner.slab = slabImage;
+        banner.card = cardRt;
+        banner.type = typeRt;
+        banner.canvas = canvas;
+        banner.scaler = scaler;
+        cardGo.SetActive(false);
+        return banner;
+    }
+
+    static Text BuildText(string name, RectTransform parent, int size)
+    {
+        var textGo = new GameObject(name, typeof(Text), typeof(Outline), typeof(Shadow));
+        textGo.transform.SetParent(parent, false);
 
         var text = textGo.GetComponent<Text>();
-        text.font = OrbitronOrBuiltin();
-        text.fontSize = 56;
+        text.font = BannerFont();
+        text.fontSize = size;
         text.fontStyle = FontStyle.BoldAndItalic;
         text.alignment = TextAnchor.MiddleCenter;
         text.color = AkiraPalette.Bone;
         text.raycastTarget = false;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.lineSpacing = 1f;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;   // Layout has already broken the lines
+        text.verticalOverflow = VerticalWrapMode.Overflow;
 
         var outline = textGo.GetComponent<Outline>();
         outline.effectColor = AkiraPalette.Ink;
@@ -95,15 +417,8 @@ public class WorldBanner : MonoBehaviour
         var rt = textGo.GetComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(760, 110);
-        rt.anchoredPosition = new Vector2(0, -2);
-
-        var banner = root.AddComponent<WorldBanner>();
-        banner.label = text;
-        banner.slab = slabImage;
-        banner.card = cardRt;
         text.text = "";
-        cardGo.SetActive(false);
-        return banner;
+        return text;
     }
 
     // The scenes use Orbitron Bold (the guide's UI face); borrow it from any
@@ -115,61 +430,91 @@ public class WorldBanner : MonoBehaviour
         return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     }
 
-    void Play(string message, float seconds)
+    void Play(string message, float seconds, Style style)
     {
         if (running != null) StopCoroutine(running);
-        running = StartCoroutine(Run(message, seconds));
+        running = StartCoroutine(Run(message, seconds, style));
     }
 
-    // (slab scale x, slab x offset, text scale, hold ticks)
-    static readonly Vector4[] Intro =
+    // The card put up at its rest pose with `message`, fitted to the screen as Show fits it, with no coroutine (the screen-fit
+    // tool and tests, which run in edit mode).
+    void ShowAtRest(string message)
     {
-        new Vector4(.35f, -120f, 0f, 1),
-        new Vector4(1.12f, 12f, 0f, 1),     // overshoot
-        new Vector4(.97f, 0f, 1.35f, 2),    // the word pops big
-        new Vector4(1f, 0f, .94f, 2),
-        new Vector4(1f, 0f, 1f, 0),
-    };
-    static readonly Vector4[] Outro =
-    {
-        new Vector4(1.04f, -8f, 1.06f, 1),  // anticipation: lean back
-        new Vector4(.7f, 140f, 1f, 1),      // smear off to the right
-        new Vector4(.25f, 320f, 0f, 1),
-    };
-
-    IEnumerator Run(string message, float seconds)
-    {
-        label.text = message;
+        if (label.font != null) bannerFont = label.font;
         card.gameObject.SetActive(true);
-        // A short card fits its word: the slab is never narrower than the text.
-        float width = Mathf.Max(420f, label.preferredWidth + 140f);
-        slab.rectTransform.sizeDelta = new Vector2(width, 88);
+        Lay(Layout(message, Style.Classic, ScreenInfo.Size, ScreenInfo.SafeArea, bannerFont));
+        Apply(new Pose(1f, 1f, 0f, 1f, 0f, 0));
+    }
 
-        yield return Poses(Intro);
+    void Lay(Fit fit)
+    {
+        current = fit;
+        scaler.scaleFactor = fit.Scale;
+        canvas.scaleFactor = fit.Scale;     // now, not on the scaler's next Update
+        card.anchoredPosition = fit.CardOffset;
+        card.sizeDelta = new Vector2(fit.HalfRoom * 2f, fit.Slab.y);
+        slab.rectTransform.sizeDelta = fit.Slab;
+
+        label.fontSize = fit.FontSize;
+        label.text = fit.Title;
+        var lrt = label.rectTransform;
+        lrt.sizeDelta = new Vector2(fit.TextWidth + 80f, fit.TitleHeight + 20f);
+        lrt.anchoredPosition = new Vector2(0f, fit.TitleY);
+
+        bool hasSub = fit.Subtitle != null;
+        sub.gameObject.SetActive(hasSub);
+        sub.fontSize = Mathf.Max(1, fit.SubFontSize);
+        sub.text = hasSub ? fit.Subtitle : "";
+        var srt = sub.rectTransform;
+        srt.sizeDelta = new Vector2(fit.TextWidth + 80f, fit.SubHeight + 20f);
+        srt.anchoredPosition = new Vector2(0f, fit.SubY);
+    }
+
+    IEnumerator Run(string message, float seconds, Style style)
+    {
+        if (label.font != null) bannerFont = label.font;
+        var fit = Layout(message, style, ScreenInfo.Size, ScreenInfo.SafeArea, bannerFont);
+        card.gameObject.SetActive(true);
+        Lay(fit);
+
+        yield return Poses(IntroFor(style));
         yield return new WaitForSecondsRealtime(seconds);
-        yield return Poses(Outro);
+        yield return Poses(OutroFor(style));
 
         label.text = "";
+        sub.text = "";
         card.gameObject.SetActive(false);
         running = null;
     }
 
-    IEnumerator Poses(Vector4[] poses)
+    IEnumerator Poses(Pose[] poses)
     {
         foreach (var p in poses)
         {
             Apply(p);
-            float hold = p.w / 24f;
+            float hold = p.ticks / 24f;
             for (float t = 0; t < hold; t += Time.unscaledDeltaTime) yield return null;
         }
     }
 
-    void Apply(Vector4 p)
+    // The largest x offset a pose of slab scale `scale` may take and stay inside the safe area: the intro always fits,
+    // the outro's smear is held at the edge rather than run off it.
+    public static float ClampOffset(Fit fit, float scale, float x)
+    {
+        float room = Mathf.Max(0f, fit.SafeRect.width * .5f / Mathf.Max(fit.Scale, .0001f) - SafeMargin - scale * fit.Slab.x * .5f);
+        return Mathf.Clamp(x, -room, room);
+    }
+
+    void Apply(Pose p)
     {
         var s = slab.rectTransform;
-        s.localScale = new Vector3(p.x, 1f, 1f);
-        s.anchoredPosition = new Vector2(p.y, 0f);
-        label.rectTransform.localScale = new Vector3(p.z, p.z, 1f);
-        label.rectTransform.anchoredPosition = new Vector2(p.y * .5f, -2f);
+        float x = ClampOffset(current, p.slab, p.x);
+        s.localScale = new Vector3(p.slab, p.slabY, 1f);
+        s.anchoredPosition = new Vector2(x, 0f);
+        type.localScale = new Vector3(p.text, p.text, 1f);
+        type.anchoredPosition = new Vector2(p.textX, -2f);
+        slab.enabled = p.shown;
+        label.enabled = p.shown;
+        sub.enabled = p.shown;
     }
 }

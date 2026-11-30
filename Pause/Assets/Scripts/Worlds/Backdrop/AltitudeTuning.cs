@@ -47,11 +47,42 @@ public static class AltitudeTuning
     public const float MaxScale = 1.5f;             // low zoom / cruise zoom, at most (= GroundZoom .735)
 
     // ---- gameplay down low ----
-    // THE STAR DUST SHOWER: star dust is released x this while the low pass runs (PickupRules.StarDustRate). A boss already
-    // releases x3 (PickupRules.BossStarDustMultiplier) for a whole fight; the pass is ~24 s against a ~160 s level, so x4 is
-    // 96 "dust seconds" where 24 would have fallen: +72 on a world worth ~310 (160 of level + ~50 s of boss at x3), about +23%
-    // star dust a planet. Clearly a shower on screen (four clusters where one fell), a bounded bump to the economy.
-    public const float LowDustRate = 4f;
+    // THE STAR DUST SHOWER: star dust is released x this while the low pass runs (PickupRules.StarDustRate). The pass is a
+    // minute long (user, playtest 2026-11-30: x4 over a short pass was "too much"), so the bonus is a light one: 60 s at x1.5
+    // is 90 "dust seconds" where 60 would have fallen -- +30 on a world worth ~310 (160 s of level + ~50 s of boss at x3), about
+    // +10% star dust a planet (+12% on a low boss world, whose 15 s of warning down low count too). A visible lift, not a windfall.
+    public const float LowDustRate = 1.5f;
+    // THE DENIED CLIMB AS A HIT (AltitudeDenied; user, playtest 2026-11-30: "doesnt feel as scary as it should"). Seconds
+    // are on the world's clock from the instant the lock slams shut.
+    public const float DeniedSeconds = 1.1f;            // the whole beat
+    public const float DeniedRumble = .07f;             // the camera's rumble once the hit's own jolt (HitFeedback: .14 for .26 s) has rung out, world units ...
+    public const float DeniedRumbleSeconds = 1f;        // ... dying away over this long
+    public const float DeniedShakeCap = .07f;           // ... and never over this (CameraKick.MaxAmplitude: the board stays readable)
+    public const int DeniedPulses = 3;                  // red alarm pulses on the screen's edges ...
+    public const float DeniedPulseEvery = .42f;         // ... this far apart (each fades in .38 s: three separate pulses)
+    public const float DeniedFlash = 1f;                // ... each this strong (x HitFeedback.FlashAlpha)
+    public const float DeniedHapticSeconds = .9f;       // the haptic pattern: the impact, then a rumble this long ...
+    public const float DeniedHapticStep = .09f;         // ... a pulse this often (firm, then medium, then light)
+    public const float DeniedDuckSeconds = .55f;        // the music is cut for this long ...
+    public const float DeniedDuckCutoff = 240f;         // ... (its low-pass shut down to this, Hz) ...
+    public const float DeniedSlamWait = .5f;            // ... then slams back on the next beat, this long later at the most
+    public const float DeniedSlamKick = .06f;           // the kick as it slams back in
+    public const float StallLift = .16f;                // the ship noses up this far (world units) in the pull-up ...
+    public const float DeniedDrag = .34f;               // ... and is dragged this far down at the lock, before it settles
+    public const float StallSputterHz = 17f;            // the thrusters sputter this fast through the struggle
+    public const float StallJudder = .035f;             // the hull's side-to-side judder at the top of the pull-up (world units)
+
+    // THE GUNS' WEIGHT. A cannon's flash is seen at once; its BOOM and the camera kick that comes with it arrive BoomDelay
+    // later -- BoomDelayMin for a cannon right by the ship, BoomDelayMax for one BoomFarDistance (or more) away -- quieter,
+    // duller and with a longer tail the farther it is (AltitudeSfx.Boom's `far`). Stylised, not the speed of sound.
+    public const float BoomDelayMin = .12f, BoomDelayMax = .35f, BoomFarDistance = 8f;
+    public static float BoomFar(float distance) { return Mathf.Clamp01(distance / BoomFarDistance); }
+    public static float BoomDelay(float far) { return Mathf.Lerp(BoomDelayMin, BoomDelayMax, Mathf.Clamp01(far)); }
+    public const float BoomKick = .028f;            // the camera kick of a boom right by the ship (CameraKick: .07 is its ceiling) ...
+    public const float BoomKickFalloff = .7f;       // ... less this share at BoomFarDistance
+    public const float ImpactKick = .05f;           // a shell landing on the ship's spot ...
+    public const float KickReach = 3f;              // ... nothing from this far away
+
     // THE SCORE: every point scored while the low pass runs counts x this (RunScore's low bonus; the HUD shows LowScoreTag).
     public const float LowScoreMultiplier = 1.5f;
     public const string LowScoreTag = "\u00d71.5 LOW";
@@ -77,13 +108,18 @@ public static class AltitudeTuning
     public const float LowBossWarnSeconds = 15f;    // the boss warning on a low boss world (BossWarningConfig.Lead; 30 elsewhere)
     public const float LowBossAttemptLead = LowBossWarnSeconds + StallRiseSeconds + StallDropSeconds + .3f;   // 16.5 s before the boss
     public const string RestoredBanner = "ALTITUDE RESTORED";
-    // A low boss world dives LATER, so its pass before the denied climb is as long as everyone's (21.5 s of threat), and the
-    // 15 s of warning down low come on top: 118 the dive, 120.4 low, 141.5 "ASCENDING", 143.5-144.7 the denied climb,
+    // A low boss world dives LATER, so its pass before the denied climb is as long as everyone's (a minute of threat), and the
+    // 15 s of warning down low come on top: 79.1 the dive, 81.5 low, 141.5 "ASCENDING", 143.5-144.7 the denied climb,
     // 145 the warning, 160 the boss.
-    public const float LowBossDiveAt = 160f - LowBossAttemptLead - WindDownSeconds - 21.5f - DiveSeconds;   // 117.6
+    public const float LowBossDiveAt = 160f - LowBossAttemptLead - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 79.1
+    // Two lines (WorldBanner sets the second smaller), shown in WorldBanner.Style.Alarm.
     public static string LockBanner(string world)
     {
-        return world == "Desert" ? "ASCENT DENIED: THE SAND HAS US" : world == "Tide" ? "ASCENT DENIED: HULL SNAGGED" : "ALTITUDE LOCKED";
+        return world == "Desert" ? "ASCENT DENIED\nTHE SAND HAS US" : world == "Tide" ? "ASCENT DENIED\nHULL SNAGGED" : "ALTITUDE LOCKED";
+    }
+    public static bool IsLockBanner(string text)
+    {
+        return text != null && (text == LockBanner("Desert") || text == LockBanner("Tide") || text == LockBanner(null));
     }
     public static bool LowBoss(string world)
     {
@@ -108,16 +144,17 @@ public static class AltitudeTuning
     }
 
     // The level clock runs 0..160 (WorldManager.BaselineWorldSeconds) for every ship; the boss warning comes up 30 s before the
-    // boss, at 130. THE PASS IS THE LAST STRETCH BEFORE THE BOSS (user, 2026-11-29: "just fly over and survive and get a bunch
-    // of star dust, a short period before the boss" ... "we raise up and see the boss incoming"):
-    //     98.0  "DESCENDING"            100.0  the dive (2.4 s, barrel roll)       102.4  low: cannons, elites, the shower, x1.5
+    // boss, at 130. THE PASS IS THE LONG LAST STRETCH BEFORE THE BOSS, about a minute of threat (user, playtest 2026-11-30: the
+    // first cut's 22 s was "too short maybe we want it to be like about 1min long"). Its end is where it was -- "we raise up and
+    // see the boss incoming" -- and the dive moved earlier to fit:
+    //     59.6  "DESCENDING"             61.6  the dive (2.4 s, barrel roll)       64.0  low: cannons, elites, the shower, x1.5
     //    124.0  wind-down, "ASCENDING"  126.0  the climb (2.6 s, barrel roll, the dust vacuum)
     //    128.6  cruise: the tally (1.3 s); the boss warning comes up at 130
-    // 21.6 s of threat down low (23.6 with the wind-down), 28.6 s from the dive to cruise: inside the 20-30 s asked for.
-    // Long enough for five cannon volleys, two or three elite passes and a real shower; short enough to stay one beat of the
-    // level. The same on every world, so the shower and the x1.5 are worth the same everywhere; only the height differs.
-    public const float PassDiveAt = 100f;
+    // 60 s of threat down low (62 with the wind-down), 67 s from the dive to cruise. The same on every world, so the shower
+    // and the x1.5 are worth the same everywhere; only the height differs.
+    public const float ThreatSeconds = 60f;
     public const float PassClimbAt = 160f - ClimbLeadSeconds;   // 126
+    public const float PassDiveAt = PassClimbAt - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 61.6
     public static readonly Plan[] Plans =
     {
         new Plan { world = "Frost",   lowZoom = .70f, diveAt = PassDiveAt, climbAt = PassClimbAt,

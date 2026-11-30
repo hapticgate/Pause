@@ -9,24 +9,20 @@ using UnityEngine;
 // A CANNON is a base on its emplacement pad and a TURRET drawn apart from it. TRACKING types (a tank turret, a flak gun: the
 // long-barrelled ones, CannonDef.Tracks) turn their barrel after the ship; FIXED types (mortars, tube batteries) never turn.
 //
-// THE TELEGRAPH is motion, in order:
-//   AIM    (trackers, AimSeconds) the barrel SWINGS onto the ship: its aim point -- a laser dot in the ship's row -- chases the
-//          ship at TrackSpeed, slower than any ship flies, so moving sideways always leaves it behind (CannonAim).
-//   LOCK   (trackers, LockSeconds) the dot stops dead where it is and turns into a lock bracket, the muzzle glows: the shot
-//          will go THERE -- where the ship was at the lock (or where the lagging dot had got to), never a lead.
-//          (A fixed type CHARGES instead, ChargeSeconds: its glow builds, and it lobs at where the ship is as it fires.)
-//   FIRE   the barrel kicks back, a MUZZLE FLASH at its tip, and from that instant a RETICLE in the play layer where each
-//          shell will arrive -- a ring that closes onto the landing disc as the shell grows, the landing shadow filling in --
-//          for the whole flight (1.0 s at the very least, MinFlight).
+// WHAT THE PILOT IS TOLD (the warnings are subtle: no swing-and-lock, no bullseye):
+//   every turret looks at the ship; the cannon that fires next GLINTS at its muzzle for GlintSeconds; it flashes as each of
+//   its shells leaves, aimed a slight lead ahead of the ship; each shell is seen coming (a streak behind it, .7-.9 s); and
+//   a small faint landing marker shows for the last MarkerSeconds.
 //
-// 3 TYPES PER WORLD, each with its own shell and its own pattern (Pattern):
-//   Heavy    one big shell on the ship.                       Dodge: step out of the one wide disc.
-//   Flak     one shell that SPLITS half-way into a cluster.   Dodge: leave the cluster (its discs show from the launch).
-//   Volley   three shells in a row, one after another.        Dodge: step past the end of the row.
-//   Walk     shells walking across the lane toward the ship.  Dodge: step out ahead of (or behind) the walk.
-//   Curtain  a row across the whole lane with ONE gap.        Dodge: fly to the gap.
-//   Ring     a ring of shells around the ship.                Dodge: hold still in the middle.
-//   Tracker  one shell whose reticle FOLLOWS, then locks.     Dodge: keep moving, step out after the lock.
+// 3 TYPES PER WORLD, each with its own shell and its own salvo SHAPE (Pattern; laid out by CannonVolley.Add, its shells
+// ShotGap apart -- .1 s early in the pass, .05 s late -- and half as many again by the end of the pass):
+//   Heavy    a strafing column of big shells through the ship.   Dodge: sidestep it.
+//   Tracker  a longer column of small shells.                    Dodge: sidestep it.
+//   Flak     a carrier that SPLITS into a fan of fragments.      Dodge: leave on the side away from the fan.
+//   Volley   a row from the ship running off to one side.        Dodge: step off its near end.
+//   Walk     a slanted line walking down the lane.               Dodge: step out on the side it leans away from.
+//   Curtain  a wall across the whole lane with ONE gap.          Dodge: fly to the gap.
+//   Ring     a ring of shells around the ship.                   Dodge: hold your ground in the middle.
 public enum CannonPattern { Heavy, Flak, Volley, Walk, Curtain, Ring, Tracker }
 
 public sealed class CannonDef
@@ -58,39 +54,56 @@ public sealed class CannonDef
 
 public static class GroundCannonTuning
 {
-    // ---- when they fire ----
-    public const float FirstVolleySeconds = 1.6f;   // after the ship reaches low altitude
-    public const float VolleyGapSeconds = 4.2f;     // from one volley's start to the next (five in a 21.6 s pass)
-    public const float MinVolleyGapSeconds = 3.2f;  // ... however far the run has looped
-    public const float EliteTurnSeconds = 2.4f;     // with an elite in the fight: after a volley has landed, the cannons wait at least this long (the elites' turn)
-    public const float ChargeSeconds = .6f;         // a FIXED type's glow before the muzzle flash
-    public const float AimSeconds = .9f;            // a TRACKER swings onto the ship for this long ...
-    public const float LockSeconds = .35f;          // ... then holds its lock this long before it fires
-    public const float IdleTrackSpeed = 1.2f;       // an idle tracker's aim point drifts after the ship (u/s): it looks alive, it never keeps up
-    public const float TurretTurnRate = 200f;       // deg/s: the turret's own turn toward its aim point (the aim point's speed is the real cap)
+    // ---- when they fire: THE BARRAGE (user, playtest 2026-11-30: "back to back the cannons shooting like crazy at you") ----
+    // Salvo after salvo from every cannon in the firing band, their shells ShotGap apart across all of them combined: .1 s
+    // as the pass turns hostile (10 shells a second), .05 s by its end (20 a second). Each cannon's whole tell is its muzzle
+    // glint; the next cannon's glint starts while the last salvo is still leaving, so the stream does not let up -- except
+    // for the elites' turn: after SalvoSeconds of fire, with an elite in the fight, the guns hold for EliteTurnSeconds.
+    public const float FirstVolleySeconds = 1.2f;   // after the ship reaches low altitude
+    public const float ShotGapStart = .1f, ShotGapEnd = .05f;   // seconds between shells, all cannons combined: start of the pass .. its end
+    public const float RampSeconds = 60f;           // the pass's length (AltitudeTuning.ThreatSeconds): intensity 0 -> 1 over it
+    public const float SalvoSecondsStart = 4f, SalvoSecondsEnd = 7f;   // a spell of fire before the elites' turn: early .. late
+    public const float LullSeconds = .6f;           // the breath between spells with no elite in the fight
+    public const float EliteTurnSeconds = 2.4f;     // with an elite in the fight: after a spell has landed, the cannons wait at least this long (the elites' turn)
+    public const float GlintSeconds = .25f;         // the muzzle glint before a cannon's salvo: the whole warning at the cannon
+    public const float IdleTrackSpeed = 4f;         // a turret's aim point follows the ship (u/s): the long guns look at you
+    public const float LeadSeconds = .18f, LeadMaxSpeed = 4f;   // a salvo is aimed where the ship will be this much later (a slight lead)
+    public const float TurretTurnRate = 320f;       // deg/s: the turret's own turn toward its aim point
     public const float MuzzleOffset = .66f;         // a tracker's muzzle tip, from the turret's pivot, in cannon widths along the barrel (84 px of a 128 px base)
-    public const float FlashSeconds = .14f;
-    public const float BreatherSeconds = .5f;       // after an elite's attack (or its last shot) before a cannon may charge
+    public const float FlashSeconds = .09f;
+    public const float BreatherSeconds = .5f;       // after an elite's attack (or its last shot) before a cannon may fire
 
-    // ---- the shell ----
-    public const float StartScale = .12f;           // its drawn size at the muzzle, x its full size
-    public const float GrowPower = 2.2f;            // size = Start + (1 - Start) * h^GrowPower: small for long, then it swells
+    public static float ShotGap(float intensity) { return Mathf.Lerp(ShotGapStart, ShotGapEnd, Mathf.Clamp01(intensity)); }
+    public static float SalvoSeconds(float intensity) { return Mathf.Lerp(SalvoSecondsStart, SalvoSecondsEnd, Mathf.Clamp01(intensity)); }
+    // Shells in one salvo of `d`: its own count, half as many again by the end of the pass, one more from loop 6.
+    public static int SalvoShells(CannonDef d, float intensity, float loopFactor)
+    {
+        return d.shells + Mathf.FloorToInt(d.shells * .5f * Mathf.Clamp01(intensity) + .5f) + (loopFactor >= 6f ? 1 : 0);
+    }
+
+    // ---- the shell (user: "too slow feels like a balloon ... their warnings are too obvious") ----
+    public const float StartScale = .1f;            // its drawn size at the muzzle, x its full size
+    public const float GrowPower = 4f;              // size = Start + (1 - Start) * h^GrowPower: small nearly all the way, then it RUSHES the camera
     public const float FullSize = .9f;              // "full size": only from here to arrival can it hit
     public const float LingerSeconds = .07f;        // it can still hit this long after arrival (the impact frame)
-    public const float BurstSeconds = .18f;         // then it bursts past the camera, harmless
-    public const float MinFlight = 1f;              // no shell ever arrives sooner than this after its reticle shows
-    public const float LoopFlightStep = .015f, MinFlightScale = .72f;   // later loops: flights x (1 - step x (factor - 1)), not under this
-    public const float TrackLockShare = .55f;       // a Tracker's reticle follows until this share of the flight
-    public const float TrackSpeed = 2f;             // ... at this speed (u/s): slower than any ship walks
-    public const float FlakSplitShare = .5f;        // a Flak shell splits this far through its flight
+    public const float BurstSeconds = .16f;         // then it bursts past the camera, harmless
+    public const float MinFlight = .55f;            // no shell ever arrives sooner than this after it leaves the muzzle
+    public const float LoopFlightStep = .01f, MinFlightScale = .8f;   // later loops: flights x (1 - step x (factor - 1)), not under this
+    public const float MarkerSeconds = .3f;         // the landing marker: small, faint, only for the last this long
+    public const float MarkerAlpha = .42f;          // ... at most this opaque
+    public const float FlakSplitShare = .45f;       // a Flak shell splits this far through its flight
+    public const float TrailStep = .07f;            // the two streak copies behind a shell, this share of the flight apart
 
-    // ---- fairness: the budget every volley is checked against before it is fired (CannonShells.Budget) ----
-    public const float ShipRadius = .28f;           // the pilot's circle (DodgeBot.ShipRadius, PatternSim.ShipRadius)
-    public const float BudgetMargin = .1f;          // extra clearance the budget demands round every shell
-    public const float BudgetSpeed = 3.2f;          // the walker the budget flies (u/s; the fairness test walks 3.5, DodgeBot 7)
-    public const float BudgetReaction = .25f;       // it starts moving this long after the reticles show
+    // ---- fairness: the budget every salvo is checked against before it is fired (CannonShells.Budget) ----
+    public const float ShipRadius = .28f;           // the pilot's circle (DodgeBot.ShipRadius)
+    public const float BudgetMargin = .08f;         // extra clearance the budget demands round every shell
+    public const float BudgetSpeed = 5f;            // the walker the budget flies (u/s): the ship flies 7 (DodgeBot.Speed), and its pilot can PAUSE and blink besides
+    public const float SightSeconds = .45f;         // a shell's landing point can be read this long before it lands (its line of flight, then the marker)
+    public const float BudgetReaction = .12f;       // ... and the walker reads it this much later than that
+    public const float BudgetSight = SightSeconds - BudgetReaction;
     public const float CurtainGap = 1.5f;           // the gap a Curtain leaves (ship 0.56 + margins)
-    public const int MaxShells = 14;
+    public const float CurtainNear = .75f;          // ... its middle this far (+ up to .3) from the ship, on the open side
+    public const int MaxShells = 48;                // the pool: 20 a second x (.9 s flight + burst) + the salvo being laid
 
     // ---- on the ground ----
     // SCALE FROM THE WORLD, not from the ship: an emplacement is a ground object of the backdrop -- about house-sized or
@@ -127,8 +140,25 @@ public static class GroundCannonTuning
     public const float MaxDrawnLuminance = .66f;    // as drawn, a cannon stays under the backdrops' set-piece ceiling (WorldBackdropTest)
     public const int Pool = 6;                      // cannons alive at once at the very most (the ground crawls: one stays in view ~30 s)
     public const float FireFromY = .08f, FireToY = .88f;   // a cannon fires only between these shares of the view's upper half
-    public const int Order = AltitudeVeil.Order - 7;       // the pad; shadow +1, base +2, turret +3, flash +4: on the ground, over every backdrop layer, under the ship's shadow and the veil
-    public const int ReticleOrder = AltitudeVeil.Order + 1;
+    // pad; shadow +1, outline +2 (four copies), base +3, turret outline +4 (four copies), turret +5, flash +6, beacon +7: on the ground, over every
+    // backdrop layer, under the far shells, the ship's shadow and the veil
+    public const int Order = AltitudeVeil.Order - 10;
+    // READABLE BY CONTRAST (never by size): a crisp outline OutlineWidth wide (x the cannon's width: about 2 px on a phone)
+    // round the base and the turret -- INK on the lit grounds, a RIM OF LIGHT in the world's colour on the dark ones (ink
+    // on Ember's black crust or Storm's night decks would not show); the turret drawn TurretRim of the way from the ground's
+    // grade to full light; a beacon in the world's colour.
+    public const float OutlineWidth = .05f, OutlineInk = .04f, OutlineAlpha = .9f, RimAlpha = .8f;
+    public const float TurretRim = .7f;
+    static readonly string[] DarkGrounds = { "Ember", "Storm" };
+    public static bool RimLit(string world) { return System.Array.IndexOf(DarkGrounds, world) >= 0; }
+    public static Color OutlineColor(CannonDef d)
+    {
+        if (d != null && RimLit(d.world)) return new Color(.5f + .5f * d.glow.r, .5f + .5f * d.glow.g, .5f + .5f * d.glow.b, RimAlpha);
+        return new Color(OutlineInk, OutlineInk, OutlineInk * 1.3f, OutlineAlpha);
+    }
+    public const float BeaconEvery = 1.1f, BeaconOn = .22f, BeaconScale = .42f;   // a .22 s blink every 1.1 s, x the cannon's width
+    public const float GlintScale = .85f;           // the muzzle glint at its fullest, x the cannon's width
+    public const int ReticleOrder = AltitudeVeil.Order + 1;   // the landing markers
     public const int ShellFarOrder = AltitudeVeil.Order - 2, ShellNearOrder = 40;
     public const float ShellNearFrom = .4f;         // from this share of its flight a shell is drawn over the play layer
 
@@ -152,24 +182,25 @@ public static class GroundCannonTuning
     // platform or a rig deck; Desert on a dune ridge or the flats beside the ruins (never on a painted feature).
     public static readonly CannonDef[] All =
     {
-        D("Frost",   1, "Icicle Lance",         CannonPattern.Heavy,   1, .62f, 1.9f, 0f,   0f,    Clearing, Land,  Ice),
-        D("Frost",   2, "Hail Battery",         CannonPattern.Flak,    4, .34f, 2.0f, 0f,   .82f,  Clearing, Land,  Ice),
-        D("Frost",   3, "Rime Mortars",         CannonPattern.Volley,  3, .42f, 1.5f, .3f,  .9f,   Clearing, Land,  Ice),
-        D("Verdant", 1, "Seed Mortar",          CannonPattern.Tracker, 1, .5f,  2.4f, 0f,   0f,    Clearing, Land,  Leaf),
-        D("Verdant", 2, "Spore Burst",          CannonPattern.Flak,    5, .32f, 2.1f, 0f,   .88f,  Clearing, Land,  Leaf),
-        D("Verdant", 3, "Thorn Vine",           CannonPattern.Walk,    4, .36f, 1.4f, .26f, .8f,   Clearing, Land,  Leaf),
-        D("Ember",   1, "Magma Mortar",         CannonPattern.Heavy,   1, .66f, 2.0f, 0f,   0f,    Land,     None,  Fire),
-        D("Ember",   2, "Cinder Flak",          CannonPattern.Flak,    4, .34f, 1.9f, 0f,   .8f,   Land,     None,  Fire),
-        D("Ember",   3, "Slag Triple",          CannonPattern.Volley,  3, .42f, 1.4f, .26f, .9f,   Land,     None,  Fire),
-        D("Tide",    1, "Depth Charge Thrower", CannonPattern.Ring,    6, .34f, 1.9f, 0f,   1.25f, Deck,     Water, Sea),
-        D("Tide",    2, "Water Spout",          CannonPattern.Heavy,   1, .62f, 1.8f, 0f,   0f,    Deck,     Water, Sea),
-        D("Tide",    3, "Brine Battery",        CannonPattern.Curtain, 8, .36f, 2.0f, 0f,   .72f,  Deck,     Water, Sea),
-        D("Storm",   1, "Tesla Coil",           CannonPattern.Volley,  3, .4f,  1.4f, .22f, .9f,   GroundClass.Built, Land, Neon),
-        D("Storm",   2, "Ball Lightning",       CannonPattern.Tracker, 1, .5f,  2.3f, 0f,   0f,    GroundClass.Built, Land, Neon),
-        D("Storm",   3, "Neon Flak",            CannonPattern.Flak,    3, .36f, 1.9f, 0f,   .78f,  GroundClass.Built, Land, Neon),
-        D("Desert",  1, "Sand Mortar",          CannonPattern.Heavy,   1, .64f, 1.9f, 0f,   0f,    Dune,     None,  Sand),
-        D("Desert",  2, "Glass Flak",           CannonPattern.Flak,    5, .32f, 2.0f, 0f,   .86f,  Dune,     None,  Sand),
-        D("Desert",  3, "Dune Battery",         CannonPattern.Walk,    4, .36f, 1.4f, .26f, .8f,   Dune,     None,  Sand),
+        //                                                      shells radius flight      spread
+        D("Frost",   1, "Icicle Lance",         CannonPattern.Heavy,   4, .42f, .85f, 0f,   .8f,   Clearing, Land,  Ice),
+        D("Frost",   2, "Hail Battery",         CannonPattern.Flak,    5, .3f,  .85f, 0f,   .85f,  Clearing, Land,  Ice),
+        D("Frost",   3, "Rime Mortars",         CannonPattern.Volley,  4, .36f, .75f, 0f,   .85f,  Clearing, Land,  Ice),
+        D("Verdant", 1, "Seed Mortar",          CannonPattern.Tracker, 7, .32f, .7f,  0f,   .52f,  Clearing, Land,  Leaf),
+        D("Verdant", 2, "Spore Burst",          CannonPattern.Flak,    6, .3f,  .85f, 0f,   .88f,  Clearing, Land,  Leaf),
+        D("Verdant", 3, "Thorn Vine",           CannonPattern.Walk,    6, .32f, .7f,  0f,   .55f,  Clearing, Land,  Leaf),
+        D("Ember",   1, "Magma Mortar",         CannonPattern.Heavy,   4, .44f, .9f,  0f,   .82f,  Land,     None,  Fire),
+        D("Ember",   2, "Cinder Flak",          CannonPattern.Flak,    5, .3f,  .8f,  0f,   .82f,  Land,     None,  Fire),
+        D("Ember",   3, "Slag Triple",          CannonPattern.Volley,  4, .36f, .75f, 0f,   .85f,  Land,     None,  Fire),
+        D("Tide",    1, "Depth Charge Thrower", CannonPattern.Ring,    8, .3f,  .8f,  0f,   1.3f,  Deck,     Water, Sea),
+        D("Tide",    2, "Water Spout",          CannonPattern.Heavy,   4, .42f, .85f, 0f,   .8f,   Deck,     Water, Sea),
+        D("Tide",    3, "Brine Battery",        CannonPattern.Curtain, 6, .32f, .8f,  0f,   .66f,  Deck,     Water, Sea),
+        D("Storm",   1, "Tesla Coil",           CannonPattern.Volley,  4, .36f, .7f,  0f,   .85f,  GroundClass.Built, Land, Neon),
+        D("Storm",   2, "Ball Lightning",       CannonPattern.Tracker, 7, .32f, .7f,  0f,   .52f,  GroundClass.Built, Land, Neon),
+        D("Storm",   3, "Neon Flak",            CannonPattern.Flak,    5, .3f,  .8f,  0f,   .8f,   GroundClass.Built, Land, Neon),
+        D("Desert",  1, "Sand Mortar",          CannonPattern.Heavy,   4, .43f, .85f, 0f,   .8f,   Dune,     None,  Sand),
+        D("Desert",  2, "Glass Flak",           CannonPattern.Flak,    6, .3f,  .85f, 0f,   .86f,  Dune,     None,  Sand),
+        D("Desert",  3, "Dune Battery",         CannonPattern.Walk,    6, .32f, .7f,  0f,   .55f,  Dune,     None,  Sand),
     };
 
     // Verdant's mask marks roads, rails and bridges Built like its ruins, so nothing stands on Built there (never on a road):
@@ -199,11 +230,6 @@ public static class GroundCannonTuning
     public static float FlightScale(float loopFactor)
     {
         return Mathf.Max(MinFlightScale, 1f - LoopFlightStep * (Mathf.Max(1f, loopFactor) - 1f));
-    }
-
-    public static float VolleyGap(float loopFactor)
-    {
-        return Mathf.Max(MinVolleyGapSeconds, VolleyGapSeconds / Mathf.Sqrt(Mathf.Max(1f, loopFactor)));
     }
 
     // The ground rule a cannon is placed by: its story ground, or (alt) the ground it falls back to.
