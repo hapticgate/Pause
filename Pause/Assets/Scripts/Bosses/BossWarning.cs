@@ -41,6 +41,12 @@ public static class BossWarningConfig
     // ---- when ----
     // The warning begins when the boss is this many flight seconds away ...
     public static float LeadSeconds = 30f;
+    // The lead in force right now: LeadSeconds, but AltitudeTuning.LowBossWarnSeconds (15) on a LOW BOSS world whose ship is
+    // down for its boss (the Dune-Eater, the Iron Kraken: the denied climb, then a short warning with the low pass still on).
+    public static float Lead
+    {
+        get { return AltitudeChange.LowBossAhead ? Mathf.Min(LeadSeconds, AltitudeTuning.LowBossWarnSeconds) : LeadSeconds; }
+    }
     // ... and steps up twice on the way in.
     public static float CloseAt = 10f;
     public static float FinalAt = 3f;
@@ -186,7 +192,7 @@ public sealed class BossCountdown
         if (!Active)
         {
             // NaN / infinity (standing still at speed 0) never start it.
-            if (fired || !(eta <= BossWarningConfig.LeadSeconds)) return;
+            if (fired || !(eta <= BossWarningConfig.Lead)) return;
             fired = true;
             if (eta < BossWarningConfig.MinWarnSeconds) return;
             Begin(eta);
@@ -235,7 +241,7 @@ public sealed class BossCountdown
     {
         Total = Shown = Mathf.Max(0f, eta);
         Since = BeatAt = 0f;
-        Shortened = eta < BossWarningConfig.LeadSeconds - 1.5f;
+        Shortened = eta < BossWarningConfig.Lead - 1.5f;
         BannerFor = Total < BossWarningConfig.MinBannerTotal ? 0f
             : Mathf.Min(BossWarningConfig.BannerSeconds, Total * BossWarningConfig.BannerMaxShare);
         Stage = StageFor(Shown);

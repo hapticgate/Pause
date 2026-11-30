@@ -337,6 +337,9 @@ public class collisionDetection : MonoBehaviour {
             // Cloak still smashes what it meets, as in normal play (the board
             // is the player's until the boss's shockwave wipes it).
             if (BossEncounter.ShieldsShip && !Invulnerable) return;
+            // The altitude change's barrel rolls (the dive, the climb, a low boss world's denied climb): the ship cannot be
+            // hit while it rolls (AltitudeShipFx.RollShield; the roll's clock is the world's, so a PAUSE holds both).
+            if (AltitudeShipFx.RollShield && !Invulnerable) return;
             // A full secret meter whose power answers a hit (Shield Pulse,
             // Phase Cloak, Blink Dash) spends itself now, and a Hard Shell
             // eats the hit: either way it lands as a shielded hit.
@@ -467,6 +470,7 @@ public class collisionDetection : MonoBehaviour {
                 // i-frames carry the ship through it (RailMineLaser).
                 if (fatal) Pooled.Destroy(hit.gameObject);
                 else if (RailMineLaser.IsHitbox(hit.gameObject) || AttackHazard.IsHitbox(hit.gameObject)) { }   // (a laser / a themed hazard is not spent on the hull)
+                else if (GroundCannons.SpendHitbox(hit.gameObject)) { }   // (a cannon shell: its pooled hitbox is switched off, the shell bursts)
                 else if (!EliteShip.Rammed(hit.gameObject, shipPos))
                 {
                     RamKill.Blast(hit.gameObject, ShipId.Of(gameObject, ShipId.Equipped()));

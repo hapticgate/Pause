@@ -112,6 +112,7 @@ public sealed class AltitudeVeil
         float p = pass.MoveProgress;
         float bell = pass.Moving ? Mathf.Pow(Mathf.Sin(Mathf.PI * p), 1.2f) : 0f;
         bool diving = pass.Phase == AltitudePhase.Dive;
+        if (pass.Phase == AltitudePhase.Stall) bell *= .45f;   // the denied climb only brushes the clouds
         DeckAlpha = bell * (diving ? AltitudeTuning.VeilDivePeak : AltitudeTuning.VeilClimbPeak);
         StreakAlpha = pass.Moving ? Mathf.Max(bell * AltitudeTuning.StreakMovePeak, AltitudeTuning.StreakLowAlpha * pass.Depth)
                     : pass.Phase == AltitudePhase.Low ? AltitudeTuning.StreakLowAlpha : 0f;

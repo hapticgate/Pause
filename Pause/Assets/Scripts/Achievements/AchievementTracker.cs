@@ -169,6 +169,19 @@ public static class AchievementTracker
         if (AchievementStore.MarkBoss(world))
             AchievementStore.SetCounterAtLeast(AchievementCatalog.CBosses, AchievementStore.BossesDestroyed());
         if (!bossHurt) AchievementStore.Unlock(AchievementCatalog.Find("boss_no_hit"));
+        // INTO THE MAW: a low boss world's boss (the Dune-Eater, the Iron Kraken) destroyed with the ship still down low
+        if (AltitudeChange.LowBossFight) AchievementStore.Unlock(AchievementCatalog.Find("low_into_the_maw"));
+    }
+
+    // ---- the altitude change's low pass (AltitudeChange.Tally) ----
+
+    // A low pass is over: `dust` star dust was caught down low (DUST SKIMMER counts them, a lifetime count) and `clean` says
+    // no heart was lost from reaching low altitude to the end of the pass (TREETOP FLYER).
+    public static void OnLowPass(string world, int dust, bool clean)
+    {
+        if (!Achievements.Real) return;
+        if (dust > 0) AchievementStore.AddCounter(AchievementCatalog.CLowDust, dust);
+        if (clean) AchievementStore.Unlock(AchievementCatalog.Find("low_treetop_flyer"));
     }
 
     // ---- portal danger ----

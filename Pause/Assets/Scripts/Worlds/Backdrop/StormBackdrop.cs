@@ -337,6 +337,7 @@ public partial class StormDirector : PlanetDirector
     public int Flashes { get; private set; }
     public StormLightning Storm => storm;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     // The six launch cells of a launch-strip site kind (StormTuning.SiteNames index), null for an old two-drawing site (tests, previews).

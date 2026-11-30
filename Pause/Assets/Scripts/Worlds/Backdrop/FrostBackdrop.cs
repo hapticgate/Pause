@@ -437,6 +437,8 @@ public partial class FrostDirector : PlanetDirector
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return !PropClear(x, gy, rx, ry) || PropOverlap(x, gy, rx, ry); }
     public BackdropPool Ceiling => ceiling;
     public BackdropPool Blizzard => blizzard;
     public BackdropPool Aurora => auroraPool;

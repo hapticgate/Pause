@@ -46,6 +46,8 @@ public static class ArtWarm
         foreach (var d in elites) EliteArt.WarmPaths(d, into);
         CoverBoulderArt.WarmPaths(world, into);
         EnemyArt.WarmPaths(world, into);   // the roster's strips last: they are wanted as the calm start ends, after the boss's and elites'
+        // the altitude change's cannon art: wanted last of all, at the pass before the boss
+        if (world >= 0 && world < WorldManager.Worlds.Length) GroundCannons.WarmPaths(WorldManager.Worlds[world].displayName, into);
     }
 
     // World `world` begins: drop the last world's hold and queue this one's art.

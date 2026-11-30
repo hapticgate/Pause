@@ -106,15 +106,37 @@ public class MagnetPull : MonoBehaviour
         pull.Elapsed = 0f;
         pull.Duration = PullSeconds;
         pull.Synced = false;
+        pull.DustOnly = false;
         Active = pull;
         Pulls++;
+        return pull;
+    }
+
+    // THE DUST VACUUM (the altitude change's climb, AltitudeChange): for `seconds` every star dust in the whole view flies
+    // into the ship -- only star dust (no atoms, never an enemy, whatever the shield), and never over a magnet that is
+    // already running (that one pulls the dust anyway). Not a magnet atom: Pulls does not count it.
+    public bool DustOnly { get; private set; }
+    public static int Vacuums { get; private set; }
+    public static MagnetPull Vacuum(GameObject ship, float seconds)
+    {
+        if (ship == null || seconds <= 0f) return null;
+        var running = Active;
+        if (running != null && running.Running && !running.DustOnly && running.gameObject == ship) return running;   // (a real magnet is already pulling the dust)
+        var pull = ship.GetComponent<MagnetPull>();
+        if (pull == null) pull = ship.AddComponent<MagnetPull>();
+        pull.Elapsed = 0f;
+        pull.Duration = seconds;
+        pull.Synced = false;
+        pull.DustOnly = true;
+        Active = pull;
+        Vacuums++;
         return pull;
     }
 
     // Is a magnet pull running right now?
     public static bool MagnetRunning
     {
-        get { var p = Active; return p != null && p.isActiveAndEnabled && p.Running; }
+        get { var p = Active; return p != null && p.isActiveAndEnabled && p.Running && !p.DustOnly; }   // (a dust vacuum is not a magnet)
     }
 
     // Magnet running and the blue-atom shield up (the timers; the enemy pull
@@ -128,7 +150,7 @@ public class MagnetPull : MonoBehaviour
     public static bool Sync(float seconds, bool comboBefore)
     {
         var pull = Active;
-        if (pull == null || !pull.isActiveAndEnabled || !pull.Running) return false;
+        if (pull == null || !pull.isActiveAndEnabled || !pull.Running || pull.DustOnly) return false;
         pull.Elapsed = 0f;
         pull.Duration = seconds;
         pull.Synced = true;
@@ -176,7 +198,7 @@ public class MagnetPull : MonoBehaviour
             if (left <= Remaining + SyncSlack) Elapsed = Duration - left;
             if (!Running) { Shielded = false; Synced = false; Chain = 0; ComboSeconds = 0f; ReleaseAll(); return; }
         }
-        bool combo = MagnetCombo.EnemyPullActive(true, shield, tutorial);
+        bool combo = !DustOnly && MagnetCombo.EnemyPullActive(true, shield, tutorial);
         if (combo) ComboSeconds += dt;
         else
         {
@@ -193,6 +215,7 @@ public class MagnetPull : MonoBehaviour
         // whole view and just above it; the enemy pull keeps its own field
         bool lifeline = AtomFusions.LifelineActive;
         Rect goodyField = lifeline ? AtomFusions.LifelineField(view) : field;
+        if (DustOnly) { lifeline = true; goodyField = new Rect(view.xMin - 1f, view.yMin - 1f, view.width + 2f, view.height + 3f); }   // (the whole view and what is just coming in)
         var live = ClearTarget.Live;
         for (int i = 0; i < live.Count; i++)
         {
@@ -203,6 +226,17 @@ public class MagnetPull : MonoBehaviour
             bool inField = field.Contains(p);
             if (!inField && !(lifeline && goodyField.Contains(p))) continue;
             if (!combo && !go.CompareTag("pickUp")) continue;   // magnet alone: only goodies, skip the lookups
+            if (DustOnly)
+            {
+                // the dust vacuum: what a pickup is and whether its mover is already off are asked once per pickup, not
+                // every frame (no name read, no component lookups while it flies in)
+                if (t.DustCache < 0) t.DustCache = (sbyte)(IsDust(go) ? 1 : 0);
+                if (t.DustCache == 0) continue;
+                if (!t.PullLocked) { Lock(go, goodies, ref goodyCount); t.PullLocked = true; }
+                go.transform.position = Vector3.MoveTowards(p, at, speed * dt);
+                DustLast++;
+                continue;
+            }
             var kind = KindOf(t);
             if (!MagnetCombo.Pulls(kind, true, shield, tutorial)) continue;
             if (kind == MagnetCombo.Kind.Enemy || kind == MagnetCombo.Kind.Rock)
@@ -215,6 +249,7 @@ public class MagnetPull : MonoBehaviour
                 DraggedLast++;
                 continue;
             }
+            if (DustOnly && kind != MagnetCombo.Kind.Dust) continue;
             Lock(go, goodies, ref goodyCount);
             go.transform.position = Vector3.MoveTowards(p, at, speed * dt);
             if (kind == MagnetCombo.Kind.Dust) DustLast++; else AtomsLast++;
@@ -252,7 +287,11 @@ public class MagnetPull : MonoBehaviour
     {
         for (int i = 0; i < count; i++)
         {
-            if (list[i] != null) list[i].enabled = true;
+            if (list[i] != null)
+            {
+                list[i].enabled = true;
+                if (list[i].TryGetComponent(out ClearTarget t)) t.PullLocked = false;   // (let go: a later pull locks it afresh)
+            }
             list[i] = null;
         }
         count = 0;

@@ -9,9 +9,15 @@ using UnityEngine;
 //     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
 //   * the cloud veil and speed lines (AltitudeVeil);
-//   * "DESCENDING" when the warning comes up (WorldBanner).
-// The gameplay reads it back: PickupRules.StarDustRate (DustRate), EliteDirector (EliteGapRate, ConsumeEliteCall),
-// WorldHazards (no weather event starts while Transitioning), LandingSites (sites off the zoomed view are not offered).
+//   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world,
+//     the tally as the ship levels out (WorldBanner).
+// and it runs everything that happens down low:
+//   * the feel: the music sweep and the rumble (AltitudeFeel), the ship's barrel roll, its ground shadow and the safe roll
+//     (AltitudeShipFx);
+//   * the threat: the ground cannons (GroundCannons) and the dogfighting elites (EliteDogfight, stepped by the EliteDirector),
+//     live only while Hostile; nothing else spawns from the dive to the boss warning (SuspendsSpawning);
+//   * the rewards: the star dust shower (DustRate -> PickupRules.StarDustRate), the x1.5 score bonus (ScoreBonus ->
+//     RunScore.LowBonus), the dust vacuum on the climb (MagnetPull.Vacuum) and the achievements (AchievementTracker).
 //
 // Only a run's planet level dives (Application.isPlaying, a WorldManager with a level clock, not the tutorial, not Space, not
 // the space leg, AltitudeTuning.Enabled): menus, the codex viewer, the cold open and every edit-mode backdrop test keep the
@@ -21,16 +27,26 @@ public static class AltitudeChange
     static readonly AltitudePass pass = new AltitudePass();
     static BackdropSet set;
     static AltitudeVeil veil;
-    static bool eliteCalled;
+    static int dives, climbs, windDowns, stalls, locks;
+    static bool reachedLow, passOver, holdSpawns;
+    // the tally: the run's score, dust count and hearts when the ship reached low altitude
+    static long scoreAtLow;
+    static int dustAtLow, hitsAtLow;
 
     // Tests: the situation instead of the game's (live run, level clock, boss), and the banner caught instead of shown.
     public static System.Func<AltitudeInput> InputOverride;
     public static System.Action<string> BannerOverride;
     public static int BannersShown;
+    public static string LastBanner { get; private set; }
+    // Tests: the run's score / dust count / hits taken, instead of RunScore's and the ship's.
+    public static System.Func<long> ScoreSource;
+    public static System.Func<int> DustSource, HitsSource;
 
     public static AltitudePass Pass => pass;
     public static AltitudeVeil Veil => veil;
     public static AltitudePhase Phase => pass.Phase;
+    public static BackdropSet Set => set;
+    public static string World => set != null ? set.Spec.world : null;
 
     // How much larger the live ground is drawn than at cruise (1 at cruise, in menus, in Space, with the switch off).
     public static float GroundScale => set != null && set.Root != null ? pass.Scale : 1f;
@@ -38,19 +54,30 @@ public static class AltitudeChange
     public static bool Transitioning => pass.Moving;
     public static float Depth => set != null ? pass.Depth : 0f;
 
-    // Star dust is released this many times as fast (PickupRules.StarDustRate): LowDustRate down low, eased in with the depth.
-    public static float DustRate => Mathf.Lerp(1f, AltitudeTuning.LowDustRate, Depth);
-    // The elite gap runs this many times as fast (EliteDirector): 1 / LowEliteGapScale down low.
-    public static float EliteGapRate => 1f / Mathf.Lerp(1f, AltitudeTuning.LowEliteGapScale, Depth);
+    // THE THREAT is live: down low, before the wind-down (the cannons fire, the elites dogfight).
+    public static bool Hostile => set != null && pass.Hostile;
+    // THE REWARDS are on: from reaching low altitude until the ship is back at cruise (or, on a low boss world, the denied climb).
+    public static bool Rewarding => set != null && pass.Rewarding;
+    // Nothing but the pass's own elites comes in: from the dive until the boss warning takes over (enmiesOnBoard, WorldHazards).
+    public static bool SuspendsSpawning => set != null && holdSpawns;
+    // The ship stays down for this world's boss (the Dune-Eater, the Iron Kraken) and it is down there now.
+    public static bool LowBossFight => set != null && pass.StaysLow && pass.ReachedLow && (pass.Phase == AltitudePhase.Low || pass.Phase == AltitudePhase.Stall);
+    // ... or it is on its way down for it: this world's boss warning is the short one (BossWarningConfig.Lead).
+    public static bool LowBossAhead => set != null && pass.StaysLow &&
+        (pass.Phase == AltitudePhase.Warn || pass.Phase == AltitudePhase.Dive || pass.Phase == AltitudePhase.Low || pass.Phase == AltitudePhase.Stall);
 
-    // Once per pass, on reaching low altitude: true when the elite director should bring the next elite in now, off a site
-    // right under the ship (it then cuts its countdown to LowEliteLeadSeconds). Called only while no elite is alive.
-    public static bool ConsumeEliteCall()
-    {
-        if (pass.Phase != AltitudePhase.Low || eliteCalled) return false;
-        eliteCalled = true;
-        return true;
-    }
+    // Star dust is released this many times as fast (PickupRules.StarDustRate): the shower, while the rewards are on down low.
+    public static float DustRate => Rewarding && pass.Phase == AltitudePhase.Low ? AltitudeTuning.LowDustRate : 1f;
+    // Everything earned counts x this (RunScore.LowBonus): x1.5 while the rewards are on.
+    public static float ScoreBonus => Rewarding ? AltitudeTuning.LowScoreMultiplier : 1f;
+    // The EliteDirector's own gap clock does not run during the pass (the dogfight brings the pass's elites in).
+    public static float EliteGapRate => SuspendsSpawning ? 0f : 1f;
+
+    // The last pass's tally (the banner as the ship levels out).
+    public static long TallyScore { get; private set; }
+    public static int TallyDust { get; private set; }
+    public static bool TallyClean { get; private set; }
+    public static int Tallies { get; private set; }
 
     // One frame (WorldBackdrop.Step), dt already scaled.
     public static void Step(WorldBackdrop wb, float dt)
@@ -64,22 +91,133 @@ public static class AltitudeChange
             pass.Begin(current != null ? current.Spec.world : null);
         }
         if (set == null) return;
-        var input = InputOverride != null ? InputOverride() : Read(set.Spec.world);
+        string world = set.Spec.world;
+        var input = InputOverride != null ? InputOverride() : Read(world);
         if (!AltitudeTuning.Enabled) input.live = false;   // the switch wins over everything (a pass under way climbs back out)
+        DescentDev.Tick(pass, world, input, dt);           // (developer: DESCENT RUSH jumps the level to the pass)
         if (pass.Step(dt, input))
         {
-            BannersShown++;
-            if (BannerOverride != null) BannerOverride(AltitudeTuning.WarnBanner);
-            else if (Application.isPlaying) WorldBanner.Show(AltitudeTuning.WarnBanner, AltitudeTuning.BannerSeconds);
-            if (veil == null) veil = AltitudeVeil.For(set.Spec.world);
+            Banner(AltitudeTuning.WarnBanner);
+            if (veil == null) veil = AltitudeVeil.For(world);
             if (veil != null) veil.Prepare();
+            GroundCannons.Prepare(world);
         }
+        Events(world, input);
         set.SetGroundScale(pass.Scale);
         if (veil != null)
         {
             veil.Step(dt, pass, wb.transform.position, set.HalfWidth, set.HalfHeight);
-            if (pass.Phase == AltitudePhase.Done) { veil.Release(); veil = null; }
+            // (staying low for the boss: the clouds are let go once the pass is over, not held through the fight)
+            if (pass.Phase == AltitudePhase.Done || (pass.PassOver && pass.Phase == AltitudePhase.Low)) { veil.Release(); veil = null; }
         }
+        float realDt = Application.isPlaying ? Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime) : dt;
+        AltitudeFeel.Step(pass, world, dt, realDt);
+        AltitudeShipFx.Step(pass, set, dt);
+        GroundCannons.Step(set, pass, dt);
+        EntryShadows.Step(set, dt);
+        // the hold on ordinary spawns ends when the boss warning takes over, or the visit's pass is done without one coming
+        if (holdSpawns && ((pass.StaysLow && pass.ReachedLow ? input.bossRunning : input.bossNear) || !input.live || (pass.Phase == AltitudePhase.Done && input.secondsLeft > AltitudeTuning.BossWarnSeconds + 6f)))
+            holdSpawns = false;
+    }
+
+    // What changed this frame in the pass: the cues, the rolls, the rewards.
+    static void Events(string world, in AltitudeInput input)
+    {
+        if (pass.Dives != dives)
+        {
+            dives = pass.Dives;
+            holdSpawns = true;                       // the field clears: nothing new from here to the boss warning
+            AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Full);
+        }
+        if (pass.ReachedLow && !reachedLow)
+        {
+            reachedLow = true;
+            scoreAtLow = Score(); dustAtLow = Dust(); hitsAtLow = Hits();
+        }
+        if (pass.WindDowns != windDowns)
+        {
+            windDowns = pass.WindDowns;
+            if (input.live && !input.forceClimb) Banner(AltitudeTuning.AscendBanner);
+        }
+        if (pass.Climbs != climbs)
+        {
+            climbs = pass.Climbs;
+            if (pass.Restores > 0 && input.live) Banner(AltitudeTuning.RestoredBanner);   // the lock breaks after the boss
+            if (pass.Restores > 0) LowBossEmergence.Release();
+            if (pass.ReachedLow)
+            {
+                AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Full);
+                if (pass.Restores == 0) Vacuum(AltitudeTuning.ClimbSeconds);
+            }
+        }
+        if (pass.Stalls != stalls)
+        {
+            stalls = pass.Stalls;
+            AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Stalled);
+        }
+        if (pass.Locks != locks)
+        {
+            locks = pass.Locks;
+            Banner(AltitudeTuning.LockBanner(world));
+            LockJolt();
+        }
+        if (pass.PassOver && !passOver)
+        {
+            passOver = true;
+            if (reachedLow && input.live)
+            {
+                Tally(world);
+                if (pass.StaysLow) Vacuum(1.2f);   // (no climb to sweep the dust up on: it comes in as the boss breaks the ground)
+            }
+        }
+    }
+
+    static void Vacuum(float seconds)
+    {
+        if (!Application.isPlaying) { VacuumsAsked++; return; }
+        var ship = ShipSpawn.Live;
+        if (ship != null && !buttonClicks.playerDied) { MagnetPull.Vacuum(ship, seconds); VacuumsAsked++; }
+    }
+    public static int VacuumsAsked { get; private set; }
+    public static int LockJolts { get; private set; }
+
+    // The denied climb: a jolt (the hit shake and its red edge flash), the boss warning's klaxon, a firm pulse.
+    static void LockJolt()
+    {
+        LockJolts++;
+        Haptics.Play(Haptics.Pulse.Firm);
+        if (!Application.isPlaying) return;
+        HitFeedback.Play();
+        CameraKick.Kick(CameraKick.MaxAmplitude);
+        BossWarningAudio.Play(BossWarningBeat.Announce, 0);
+    }
+
+    static long Score() { return ScoreSource != null ? ScoreSource() : RunScore.Total; }
+    static int Dust() { return DustSource != null ? DustSource() : RunScore.Parts.dustCount; }
+    static int Hits() { return HitsSource != null ? HitsSource() : collisionDetection.lifeCounter; }
+
+    // The pass is over: what it paid, on a short banner, and the achievements.
+    static void Tally(string world)
+    {
+        TallyScore = System.Math.Max(0L, Score() - scoreAtLow);
+        TallyDust = Mathf.Max(0, Dust() - dustAtLow);
+        TallyClean = Hits() <= hitsAtLow;
+        Tallies++;
+        Banner(TallyLine(TallyScore, TallyDust), AltitudeTuning.TallySeconds);
+        AchievementTracker.OnLowPass(world, TallyDust, TallyClean);
+    }
+
+    public static string TallyLine(long score, int dust)
+    {
+        return "LOW PASS  +" + RunScore.Format(score) + "   " + dust + " DUST";   // (plain characters only: the banner font has no bullet)
+    }
+
+    static void Banner(string text, float seconds = AltitudeTuning.BannerSeconds)
+    {
+        BannersShown++;
+        LastBanner = text;
+        if (BannerOverride != null) BannerOverride(text);
+        else if (Application.isPlaying) WorldBanner.Show(text, seconds);
     }
 
     // What the game says right now.
@@ -92,13 +230,29 @@ public static class AltitudeChange
         i.live = true;
         i.levelClock = wm.LevelClockSeconds;
         i.secondsLeft = wm.DistanceLeft > 0f ? wm.SecondsLeftInWorld : 0f;
-        // low altitude ends (quickly) for the boss -- its warning or the fight -- the portal and every way out of the world
-        i.forceClimb = BossEncounter.Running || BossWarning.Active || wm.PortalIsOpen || wm.DistanceLeft <= 0f ||
-                       Planetfall.Live != null || Liftoff.Live != null || PortalArrival.Active;
+        i.bossRunning = BossEncounter.Running;
+        i.bossNear = i.bossRunning || BossWarning.Active || wm.DistanceLeft <= 0f;
+        bool wayOut = wm.PortalIsOpen || Planetfall.Live != null || Liftoff.Live != null || PortalArrival.Active;
+        // low altitude ends (quickly) for the boss -- its warning or the fight -- the portal and every way out of the world; a
+        // LOW BOSS world (the Dune-Eater, the Iron Kraken) stays down for its boss and comes up only for the way out
+        i.forceClimb = wayOut || (i.bossNear && !AltitudeTuning.LowBoss(world)) || (BossEncounter.DoneInWorld(WorldManager.CurrentIndex) && !BossEncounter.Running);
         // nothing STARTS through an entry, a transition, a death or a cinematic (a running move just carries on, frozen if the world is)
         i.blocked = WorldEntry.Active || WorldTransition.InProgress || buttonClicks.playerDied || DeathCrash.Running ||
                     ShipPowerController.CinematicClearActive;
         return i;
+    }
+
+    // DESCENT RUSH LOOP (DescentDev): this visit's pass is played again from cruise -- the ground is already there (the pass
+    // is over), the cannons on it stay, the cues and counters start afresh.
+    public static void DevRestartPass()
+    {
+        if (set == null) return;
+        string world = set.Spec.world;
+        set.SetGroundScale(1f);
+        pass.Begin(world);
+        dives = climbs = windDowns = stalls = locks = 0;
+        reachedLow = passOver = holdSpawns = false;
+        AltitudeFeel.Reset();
     }
 
     // Back to cruise at once and everything let go (a new set, a scene change, tests).
@@ -108,7 +262,17 @@ public static class AltitudeChange
         if (veil != null) veil.Release();
         veil = null;
         set = null;
-        eliteCalled = false;
+        dives = climbs = windDowns = stalls = locks = 0;
+        reachedLow = passOver = holdSpawns = false;
         pass.Begin(null);
+        AltitudeFeel.Reset();
+        AltitudeShipFx.Reset();
+        GroundCannons.Reset();
+        EntryShadows.Reset();
+        EliteDogfight.Reset();
+        LowBossEmergence.Release();
+        DescentDev.Reset();
     }
+
+    public static void ResetCounters() { BannersShown = 0; LastBanner = null; Tallies = 0; VacuumsAsked = 0; LockJolts = 0; }
 }

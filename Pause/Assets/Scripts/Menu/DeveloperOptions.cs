@@ -20,14 +20,16 @@ public class DeveloperOptions : MonoBehaviour
 
     const float RowH = 88f;   // rows are 90 apart (47, -43, -133)
 
-    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel;
-    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow;
+    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel, descentLabel;
+    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow;
 
     // Row y for the two dust tools: one pitch above LEADERBOARD SETTINGS (340), so they join the
     // Options column (and its scroll on short screens) without touching any existing row.
     const float DustToolsY = 437f;
     // One pitch above the dust tools.
     const float SeasonToolY = DustToolsY + 90f;
+    // DESCENT RUSH: one pitch above that.
+    const float DescentToolY = SeasonToolY + 90f;
     const float FeedbackSeconds = 1.6f;
     float wipeArmedAt = -1f, feedbackUntil = -1f, wipedUntil = -1f;
     string dustFeedback;
@@ -88,6 +90,12 @@ public class DeveloperOptions : MonoBehaviour
                           new Vector2(0f, SeasonToolY), new Vector2(540f, RowH), SimulateSeason);
         seasonLabel = Label(seasonRow);
 
+        // Descent rush (DescentDev): each world's level jumps to its altitude change's low pass (LOOP: the pass replays).
+        // Shown, like BOSS RUSH, only while developer mode is on.
+        descentRow = Clone(template, parent, "DeveloperDescentRush",
+                           new Vector2(0f, DescentToolY), new Vector2(540f, RowH), ToggleDescentRush);
+        descentLabel = Label(descentRow);
+
         Refresh();
     }
 
@@ -137,6 +145,13 @@ public class DeveloperOptions : MonoBehaviour
     void StepFusion()
     {
         FusionTestMode.Step();
+        Refresh();
+    }
+
+    void ToggleDescentRush()
+    {
+        // OFF -> ON -> LOOP (the pass replays) -> OFF.
+        DescentDev.SetRushMode(DescentDev.NextRushMode(DescentDev.RushMode));
         Refresh();
     }
 
@@ -203,6 +218,8 @@ public class DeveloperOptions : MonoBehaviour
         if (dustRow != null) dustRow.SetActive(on);
         if (wipeRow != null) wipeRow.SetActive(on);
         if (seasonRow != null) seasonRow.SetActive(on);
+        if (descentRow != null) descentRow.SetActive(on);
+        if (descentLabel != null) descentLabel.text = DescentDev.RushLabel(DescentDev.RushMode);
         if (seasonLabel != null) seasonLabel.text = seasonFeedback ?? "SIMULATE SEASON 2";
         if (dustLabel != null) dustLabel.text = dustFeedback ?? "+1000 STARDUST";
         if (wipeLabel != null)

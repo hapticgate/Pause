@@ -734,6 +734,21 @@ public class WorldManager : MonoBehaviour
 
     // ---- developer ----------------------------------------------------------
 
+    // DESCENT RUSH (DescentDev): the level is moved to `clock` on the level clock (0..160) -- forward to just before the
+    // altitude change's pass, or back to it for a replay. The flight time of the visit is kept (what was flown plus what is
+    // left), only its split moves, so every system that paces itself on the level clock or on the seconds to the boss just
+    // finds itself there. Nothing happens outside a level in flight.
+    public void DevSetLevelClock(float clock)
+    {
+        if (!DeveloperUnlocks.Enabled || !levelBegun || distanceLeft <= 0f || portalOpen || BossEncounter.Running) return;
+        clock = Mathf.Clamp(clock, 1f, BaselineWorldSeconds - 1f);
+        float total = levelSeconds + SecondsLeftInWorld;
+        if (!(total > 0f) || float.IsInfinity(total) || float.IsNaN(total)) return;
+        float left = total * (1f - clock / BaselineWorldSeconds);
+        distanceLeft = Mathf.Max(.01f, SpeedRamp.DistanceOver(SpeedRamp.Natural, appliedRate, SpeedRamp.Cap, left));
+        levelSeconds = total - left;
+    }
+
     // BOSS RUSH FINAL (BossDev.TriggerFinal): straight to the final world,
     // no points for the worlds skipped. Its lift-off loops to Space.
     public void DevJumpToFinal()

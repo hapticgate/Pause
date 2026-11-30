@@ -200,6 +200,9 @@ public class WorldMusic : MonoBehaviour
     static AudioSource cachedBackground;
     static float nextBackgroundLookupAt;
 
+    // The run's music source ("MovingMusic"), or null outside a run scene (AltitudeFeel's sweep, LevelBeat).
+    public static AudioSource BackgroundSource { get { return FindBackgroundSource(true); } }
+
     static AudioSource FindBackgroundSource(bool everyFrame = false)
     {
         if (cachedBackground != null) return cachedBackground;

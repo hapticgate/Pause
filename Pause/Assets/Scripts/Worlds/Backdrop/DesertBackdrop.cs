@@ -262,6 +262,8 @@ public partial class DesertDirector : PlanetDirector
     public int SitesSpawned { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return TouchesProp(x, gy, rx, ry); }
     public BackdropPool Sites => sites;
     // The six launch cells of a launch-strip site kind (DesertTuning.SiteNames index), null for an old two-drawing site (tests, previews).
     public Sprite[] LaunchStrip(int kind) { return siteLaunch != null && kind >= 0 && kind < siteLaunch.Length ? siteLaunch[kind] : null; }

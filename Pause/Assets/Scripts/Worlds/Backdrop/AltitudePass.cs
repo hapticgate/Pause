@@ -5,12 +5,20 @@ using UnityEngine;
 //
 //   Cruise --(level clock reaches the plan's dive minus the warning, a stretch still fits before the boss)--> Warn
 //   Warn   --(WarnSeconds of flight)--> Dive --(DiveSeconds)--> Low
-//   Low    --(the plan's climb second, or ClimbLeadSeconds before the boss, or a forced climb)--> Climb --(ClimbSeconds)--> Done
-//   Warn / Dive with a forced climb: Done at once / Climb from wherever the dive got to.
+//   Low    --(WindDownSeconds before the climb: WIND-DOWN, "ASCENDING" -- the cannons stop, the elites break off)
+//          --(the plan's climb second, or ClimbLeadSeconds before the boss, or a forced climb)--> Climb --(ClimbSeconds)--> Done
+//          The climb ends as the boss warning comes up ("we raise up and see the boss incoming").
+//   LOW BOSS worlds (AltitudeTuning.LowBoss: Desert, Tide): the pass comes later (the plan's dive) and never climbs out.
+//          LowBossAttemptLead before the boss the climb is TRIED AND DENIED: "ASCENDING" (WindDownSeconds of calm: the
+//          threats hold their fire), then Stall -- the pull-up starts (StallRiseSeconds, up to StallDepth of the way), locks
+//          (Locks: the jolt, "ASCENT DENIED", the alarm) and the ship drops back (StallDropSeconds) to Low. The boss warning
+//          (15 s on these worlds) then plays DOWN LOW with the pass still running -- cannons, elites, the shower, x1.5 --
+//          until the boss comes out of the ground (bossRunning): PassOver, the threats stand down, the fight is flown low.
+//          After the boss the lock breaks: a forced climb (Restores: "ALTITUDE RESTORED", a barrel roll) and the way out.
 //
 // Every move is timed by the dt it is stepped with, which is the backdrop's SCALED time: a PAUSE (timeScale 0) mid-dive
 // holds the zoom exactly where it is, and the dive carries on from there when the world runs again.
-public enum AltitudePhase { Cruise, Warn, Dive, Low, Climb, Done }
+public enum AltitudePhase { Cruise, Warn, Dive, Low, Climb, Done, Stall }
 
 public struct AltitudeInput
 {
@@ -19,6 +27,8 @@ public struct AltitudeInput
     public float secondsLeft;  // WorldManager.SecondsLeftInWorld (+inf when unknown)
     public bool blocked;       // nothing may START now (an entry, a transition, the boss, a portal, a death, a cinematic)
     public bool forceClimb;    // low altitude must end now (the boss or its warning, a portal, a world change)
+    public bool bossNear;      // the boss warning is up or the fight is on (a LOW BOSS world stays down through both)
+    public bool bossRunning;   // the boss encounter itself has begun (its entrance, the fight, its outro)
 }
 
 public class AltitudePass
@@ -30,6 +40,28 @@ public class AltitudePass
     public AltitudeTuning.Plan Plan { get; private set; }
     public bool Forced { get; private set; }          // the running climb was forced (shorter)
     public int Warnings { get; private set; }         // times the warning came up this visit (0 or 1)
+    public int Dives { get; private set; }            // dives started this visit (the barrel roll, the rumble and the music go by these)
+    public int Climbs { get; private set; }           // climbs started this visit
+    public int WindDowns { get; private set; }        // wind-downs started this visit (0 or 1): the "ASCENDING" cue
+    public int Stalls { get; private set; }           // denied climbs started (low boss worlds: 0 or 1)
+    public int Locks { get; private set; }            // ... and the moment each was locked out (the jolt)
+    // LOW BOSS (AltitudeTuning.LowBoss: the Dune-Eater, the Iron Kraken): the scheduled climb is cancelled -- the ship stays down
+    // through the boss warning, the intro and the fight, and only a forced climb (the portal, the way out) brings it back up.
+    public bool StaysLow { get; private set; }
+    // THE WIND-DOWN (the last WindDownSeconds of the hold): the threats stand down. True from then to the end of the visit.
+    public bool WindDown { get; private set; }
+    // The reward window has closed: the climb is done (or, staying low, the second it would have ended). The x1.5 and the
+    // shower run from reaching Low until this.
+    public bool PassOver { get; private set; }
+    public bool ReachedLow { get; private set; }
+    public bool Rewarding => ReachedLow && !PassOver;
+    // The threats (cannons, dogfighting elites) are live: down low, before the wind-down.
+    public bool Hostile => Phase == AltitudePhase.Low && !PassOver && (StaysLow ? !Beat : !WindDown);
+    // LOW BOSS worlds: the denied climb's beat is on (from "ASCENDING" to the drop back: no cannon fires, no elite attacks),
+    // the climb has been denied (Locked), and the lock has broken after the boss (Restores).
+    public bool Beat { get; private set; }
+    public bool Locked { get; private set; }
+    public int Restores { get; private set; }
     float climbFrom = 1f;
 
     public void Begin(string world)
@@ -41,6 +73,10 @@ public class AltitudePass
         Scale = 1f;
         Forced = false;
         Warnings = 0;
+        Dives = Climbs = WindDowns = Stalls = Locks = 0;
+        StaysLow = AltitudeTuning.LowBoss(world);
+        WindDown = PassOver = ReachedLow = Beat = Locked = false;
+        Restores = 0;
         climbFrom = 1f;
     }
 
@@ -54,7 +90,7 @@ public class AltitudePass
         }
     }
 
-    public bool Moving => Phase == AltitudePhase.Dive || Phase == AltitudePhase.Climb;
+    public bool Moving => Phase == AltitudePhase.Dive || Phase == AltitudePhase.Climb || Phase == AltitudePhase.Stall;
     // How far through the running dive / climb (0..1); 0 otherwise.
     public float MoveProgress
     {
@@ -62,6 +98,7 @@ public class AltitudePass
         {
             if (Phase == AltitudePhase.Dive) return Mathf.Clamp01(PhaseTime / AltitudeTuning.DiveSeconds);
             if (Phase == AltitudePhase.Climb) return Mathf.Clamp01(PhaseTime / ClimbDuration);
+            if (Phase == AltitudePhase.Stall) return Mathf.Clamp01(PhaseTime / (AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds));
             return 0f;
         }
     }
@@ -90,8 +127,10 @@ public class AltitudePass
         {
             case AltitudePhase.Cruise:
                 if (!i.live || i.blocked || i.forceClimb) break;
-                if (i.levelClock >= Plan.climbAt) { Go(AltitudePhase.Done); break; }   // (arrived past the window: no pass this visit)
-                if (i.levelClock >= Plan.diveAt - AltitudeTuning.WarnSeconds && i.secondsLeft > AltitudeTuning.MinSecondsLeftToDive)
+                // (arrived past the window: no pass this visit -- but a low boss world still goes down for its boss, however late)
+                if (!StaysLow && i.levelClock >= Plan.climbAt) { Go(AltitudePhase.Done); break; }
+                if (i.levelClock >= Plan.diveAt - AltitudeTuning.WarnSeconds &&
+                    i.secondsLeft > (StaysLow ? AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 1f : AltitudeTuning.MinSecondsLeftToDive))
                 {
                     Go(AltitudePhase.Warn);
                     Warnings++;
@@ -101,20 +140,51 @@ public class AltitudePass
             case AltitudePhase.Warn:
                 if (!i.live || i.forceClimb) { Go(AltitudePhase.Done); break; }
                 PhaseTime += dt;
-                if (PhaseTime >= AltitudeTuning.WarnSeconds) Go(AltitudePhase.Dive);
+                if (PhaseTime >= AltitudeTuning.WarnSeconds) { Go(AltitudePhase.Dive); Dives++; }
                 break;
             case AltitudePhase.Dive:
                 if (!i.live || i.forceClimb) { StartClimb(true); break; }
                 PhaseTime += dt;
                 Scale = Blend(1f, LowScale, Ease(PhaseTime / AltitudeTuning.DiveSeconds));
-                if (PhaseTime >= AltitudeTuning.DiveSeconds) { Go(AltitudePhase.Low); Scale = LowScale; }
+                if (PhaseTime >= AltitudeTuning.DiveSeconds) { Go(AltitudePhase.Low); Scale = LowScale; ReachedLow = true; }
                 break;
             case AltitudePhase.Low:
                 Scale = LowScale;
                 PhaseTime += dt;
-                if (!i.live || i.forceClimb) StartClimb(true);
-                else if (i.levelClock >= Plan.climbAt || i.secondsLeft <= AltitudeTuning.ClimbLeadSeconds) StartClimb(false);
+                if (!i.live || i.forceClimb) { StartClimb(true); break; }
+                if (!StaysLow)
+                {
+                    bool climbDue = i.levelClock >= Plan.climbAt || i.secondsLeft <= AltitudeTuning.ClimbLeadSeconds;
+                    bool windDue = climbDue || i.levelClock >= Plan.climbAt - AltitudeTuning.WindDownSeconds ||
+                                   i.secondsLeft <= AltitudeTuning.ClimbLeadSeconds + AltitudeTuning.WindDownSeconds;
+                    if (windDue && !WindDown) { WindDown = true; WindDowns++; }
+                    if (climbDue) StartClimb(false);
+                    break;
+                }
+                // a LOW BOSS world
+                if (i.bossRunning) { if (!PassOver) { PassOver = true; WindDown = true; Beat = false; } break; }   // it is coming out of the ground
+                if (Locked || i.bossNear) break;                       // (denied already, or the warning is up: no attempt now)
+                if (i.secondsLeft <= AltitudeTuning.LowBossAttemptLead + AltitudeTuning.WindDownSeconds && !Beat) { Beat = true; WindDowns++; }
+                if (i.secondsLeft <= AltitudeTuning.LowBossAttemptLead) { Beat = true; Stalls++; Go(AltitudePhase.Stall); }   // the climb is tried ...
                 break;
+            case AltitudePhase.Stall:
+            {
+                // ... and denied: up StallDepth of the way, locked, dropped back
+                if (!i.live || i.forceClimb) { StartClimb(true); break; }
+                float rise = AltitudeTuning.StallRiseSeconds, drop = AltitudeTuning.StallDropSeconds;
+                float before = PhaseTime;
+                PhaseTime += dt;
+                float top = Blend(LowScale, 1f, AltitudeTuning.StallDepth);
+                if (PhaseTime < rise) Scale = Blend(LowScale, top, Ease(PhaseTime / rise));
+                else
+                {
+                    if (before < rise) Locks++;
+                    float u = Mathf.Clamp01((PhaseTime - rise) / drop);
+                    Scale = Blend(top, LowScale, 1f - (1f - u) * (1f - u));   // (drops hard, settles)
+                }
+                if (PhaseTime >= rise + drop) { Go(AltitudePhase.Low); Scale = LowScale; Beat = false; Locked = true; }
+                break;
+            }
             case AltitudePhase.Climb:
                 PhaseTime += dt;
                 if (!Forced && (!i.live || i.forceClimb))
@@ -123,7 +193,7 @@ public class AltitudePass
                     climbFrom = Scale; PhaseTime = 0f; Forced = true;
                 }
                 Scale = Blend(climbFrom, 1f, Ease(PhaseTime / ClimbDuration));
-                if (PhaseTime >= ClimbDuration) { Go(AltitudePhase.Done); Scale = 1f; }
+                if (PhaseTime >= ClimbDuration) { Go(AltitudePhase.Done); Scale = 1f; PassOver = true; }
                 break;
             case AltitudePhase.Done:
                 Scale = 1f;
@@ -136,6 +206,10 @@ public class AltitudePass
     {
         climbFrom = Mathf.Max(1f, Scale);
         Forced = forced;
+        WindDown = true;
+        Beat = false;
+        if (StaysLow && ReachedLow && PassOver) Restores++;   // the lock breaks after the boss
+        Climbs++;
         Go(AltitudePhase.Climb);
     }
 

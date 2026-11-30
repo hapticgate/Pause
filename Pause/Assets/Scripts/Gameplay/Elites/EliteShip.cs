@@ -326,6 +326,93 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         return ship;
     }
 
+    // ---- the low pass's DOGFIGHT (EliteDogfight; docs/altitude-change.md) ------------------------------------------------
+    // During the altitude change's low pass the pass's elites do not hold a row: each one sweeps in from a side, from the top
+    // or from behind (its ground shadow a beat ahead of it, EntryShadows), engages with its own brain and its own attack,
+    // then BREAKS OFF -- a pass across the view and out, untouchable like any hiding elite -- loops round out of sight and
+    // re-engages from another edge. It is built on the hurt -> hide machinery below (off the board, untouchable, back in from
+    // elsewhere), so nothing about an elite's fight changes; only when it leaves and where it comes back is the dogfight's.
+    // None of this runs for an elite that is not in a dogfight.
+    public bool Dogfight { get; private set; }
+    public bool Leaving { get; private set; }         // on its way out for good, without a penalty
+    public int DogfightBreaks { get; private set; }
+    public static int QuietExits;
+    bool reentryPlanned, entryShadowCast;
+    Vector2 reentryFrom, reentryTo;
+    public int HidePhase => State == EliteState.Hide ? hidePhase : -1;
+
+    // Off the board at `from`, due on it at `to` in `lead` seconds (the dogfight's way in): untouchable until it is there.
+    public static EliteShip CreateDogfight(EliteDef def, Vector2 from, Vector2 to, float lead)
+    {
+        var go = new GameObject(def.key);
+        go.transform.SetParent(EliteSystem.Root, false);
+        go.transform.position = from;
+        var ship = go.AddComponent<EliteShip>();
+        ship.Init(def);
+        ship.liftTo = to;
+        ship.claim = to;
+        ship.EnterPlay();
+        ship.Dogfight = true;
+        ship.offstage = true;
+        ship.State = EliteState.Hide;
+        ship.stateTime = 0f;
+        ship.hidePhase = 1;
+        ship.hideSide = 2;
+        ship.hideLeft = Mathf.Max(0f, lead);
+        ship.reentryPlanned = true; ship.reentryFrom = from; ship.reentryTo = to;
+        ship.entryShadowCast = true;      // (the dogfight cast it when it called the ship in)
+        ship.escapeLeft = 0f;
+        ship.SetHittable(false);
+        return ship;
+    }
+
+    // An elite already in play when the pass turns hostile joins the dogfight as it is.
+    public void JoinDogfight() { if (State != EliteState.Dead) Dogfight = true; }
+
+    // Break off now: out by `side` (0 left, 1 right, 2 top), a diving pass across the view, back after `wait` seconds.
+    public bool BreakOff(int side, float wait)
+    {
+        if (!Dogfight || Leaving || (State != EliteState.Follow && State != EliteState.Attack)) return false;
+        BeginHide(side);
+        hideWait = Mathf.Max(.1f, wait);
+        reentryPlanned = entryShadowCast = false;
+        if (hideSide != 2)
+        {
+            // (a pass, not a sidestep: it leaves on a shallow dive past the pilot's height)
+            var pl = EliteSystem.Player;
+            float low = pl != null ? pl.position.y + 1.6f : hideTo.y;
+            hideTo = new Vector2(hideTo.x, Mathf.Clamp(Mathf.Min(hideTo.y, low), EliteSystem.ViewBottom + 2f, hideTo.y));
+        }
+        DogfightBreaks++;
+        return true;
+    }
+
+    // Out for good, with no penalty and no reward (the pass is winding down, or the boss is coming out of the ground).
+    public void LeaveQuietly()
+    {
+        if (State == EliteState.Dead || Leaving) return;
+        Leaving = true;
+        if (State == EliteState.Parked || State == EliteState.LiftOff) { Vanish(); return; }
+        if (State == EliteState.Hide) { if (hidePhase == 1) Vanish(); else if (hidePhase == 2) { hidePhase = 0; hideTo = reentryFrom; } return; }   // (on its way in: it turns back to where it came from)
+        if (State == EliteState.Retreat) return;      // (already boosting out: Escape charges nothing while Leaving)
+        BeginHide(-1);
+    }
+
+    // Removed without a death, a reward, a penalty or a codex entry.
+    void Vanish()
+    {
+        if (State == EliteState.Dead) return;
+        State = EliteState.Dead;
+        QuietExits++;
+        Live.Remove(this);
+        col.enabled = false;
+        if (target != null) ClearTarget.Release(gameObject);
+        if (footprint != null) footprint.enabled = false;
+        if (Attack != null) { Attack.OnDeath(); Attack.End(); }
+        sight.enabled = false;
+        BossUtil.Kill(gameObject);
+    }
+
     void Init(EliteDef def)
     {
         // (a private copy: the script varies its numbers per phase and per attack)
@@ -756,6 +843,7 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         if (target != null) ClearTarget.Release(gameObject);
         if (footprint != null) footprint.enabled = false;
         if (Attack != null) { Attack.OnDeath(); Attack.End(); }
+        if (Leaving) { QuietExits++; LastEscapeLoss = 0; BossUtil.Kill(gameObject); return; }   // (the dogfight sent it home: nothing lost)
         LastEscapeLoss = RunScore.OnEliteEscaped(at);
         if (EscapedCb != null) EscapedCb(this, LastEscapeLoss);
         BossUtil.Kill(gameObject);
@@ -816,7 +904,15 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         if (hidePhase == 1)
         {
             velocity = Vector2.zero;
+            if (Leaving) { Vanish(); return; }
             hideLeft -= dt;
+            // the dogfight: where it comes back is settled a beat ahead, and its shadow runs in before it (EntryShadows)
+            if (Dogfight && !entryShadowCast && hideLeft <= EliteDogfight.ShadowLead)
+            {
+                EliteDogfight.PlanReentry(this, out reentryFrom, out reentryTo);
+                reentryPlanned = entryShadowCast = true;
+                EliteDogfight.CastShadow(this, reentryFrom, reentryTo, Mathf.Max(0f, hideLeft));
+            }
             if (hideLeft <= 0f) BeginReentry();
         }
         else
@@ -827,7 +923,11 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
             transform.position = new Vector3(next.x, next.y, 0f);
             if ((next - to).sqrMagnitude < 1e-4f)
             {
-                if (hidePhase == 0) { hidePhase = 1; hideLeft = hideWait > 0f ? hideWait : Def.hideSeconds; velocity = Vector2.zero; }
+                if (hidePhase == 0)
+                {
+                    if (Leaving) { Vanish(); return; }
+                    hidePhase = 1; hideLeft = hideWait > 0f ? hideWait : Def.hideSeconds; velocity = Vector2.zero;
+                }
                 else EndHide();
             }
         }
@@ -838,6 +938,16 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
     // Back in: from a side other than the one it left by.
     void BeginReentry()
     {
+        if (Dogfight && reentryPlanned)
+        {
+            // (the dogfight's way back in: the edge and the station it planned a beat ago)
+            reentryPlanned = false;
+            hideSide = 2;
+            hidePhase = 2;
+            hideTo = reentryTo;
+            transform.position = new Vector3(reentryFrom.x, reentryFrom.y, 0f);
+            return;
+        }
         // (scripted: back in from the OPPOSITE side -- left <-> right, the top the top)
         int side = hideSide == 0 ? 1 : hideSide == 1 ? 0 : 2;
         var p = EliteSystem.Player;
@@ -1049,7 +1159,8 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
                 Script.Advance();
                 cooldown = Script.WaitSeconds();
             }
-            else if (cooldown <= 0f && escapeLeft <= 0f && !exitWarn && havePlayer && (Brain.Roams || InZone) && Brain.WantsAttack(seen))
+            else if (cooldown <= 0f && escapeLeft <= 0f && !exitWarn && havePlayer && (Brain.Roams || InZone) && Brain.WantsAttack(seen)
+                     && (!Dogfight || EliteDogfight.MayAttack(this)))   // (down low: never while a cannon volley is in the air, one elite at a time)
             {
                 if (MayCommit(false)) BeginAttack();
                 else { cooldown = EliteEvasion.HoldFireSeconds; HeldFire++; }
@@ -1590,6 +1701,7 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         if (State == EliteState.Dead) return;
         // An elite still on the board when a boss arrives is not destroyed: it boosts away (the normal escape) and the pilot loses a
         // flat BossArrivalEscapePenalty (floored at 0). One already retreating just carries on with the normal escape.
+        if (Dogfight) { LeaveQuietly(); return; }   // (the low pass's elites break off for the boss: no penalty)
         if (InPlay)
         {
             if (State != EliteState.Retreat) { bossEscape = true; BeginRetreat(); }

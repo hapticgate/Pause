@@ -293,6 +293,9 @@ public partial class TideDirector : PlanetDirector
     public int PipeRuns { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return TouchesProp(x, gy, rx, ry); }
+    public override bool GroundPropsTaken(float x, double gy, float rx, float ry) { return TouchesIn(bigs, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry); }
     public BackdropPool Ground => ground;
     public BackdropPool Pipes => pipes;
     public BackdropPool Fires => fires;

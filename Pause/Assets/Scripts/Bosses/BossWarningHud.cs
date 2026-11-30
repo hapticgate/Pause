@@ -567,7 +567,7 @@ public class BossWarningHud : MonoBehaviour
         {
             if (chipSince < 0f) chipSince = since;
             SetText(digits, ref shownSeconds, countdown.Seconds);
-            float fill = Mathf.Clamp01(countdown.Shown / Mathf.Max(.01f, BossWarningConfig.LeadSeconds));
+            float fill = Mathf.Clamp01(countdown.Shown / Mathf.Max(.01f, Mathf.Min(BossWarningConfig.LeadSeconds, Mathf.Max(countdown.Total, BossWarningConfig.Lead))));
             barFill.localScale = new Vector3(fill, 1f, 1f);
 
             float rest = stage == BossWarningStage.Final ? 1.08f : stage == BossWarningStage.Close ? 1.04f : 1f;

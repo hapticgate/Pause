@@ -7,7 +7,8 @@ AchievementReportingTest 0.1
 AchievementTrackingTest 0.2
 AdaptiveDifficultyTest 0.1
 AdsTest 0.6
-AltitudeChangeTest 20.0
+AltitudeChangeTest 4.0
+AltitudeLowPassTest 7.0
 AndroidPortraitFeatureTest 0.0
 AppIconTest 1.4
 AppleStoreTest 0.1
@@ -232,6 +233,7 @@ LeaderboardSettingsTest 1.5
 LeaderboardTest 2.3
 LiftoffTest 13.4
 LoopTest 52.3
+LowBossTest 4.0
 MagnetAtomTest 0.3
 MagnetComboTest 0.3
 MenuBackdropTest 0.6

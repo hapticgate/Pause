@@ -161,6 +161,7 @@ public partial class VerdantDirector : PlanetDirector
     public int Clusters { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
     public BackdropPool Fires => fires;
     public BackdropPool Sites => sites;
     public BackdropPool Ceiling => ceiling;

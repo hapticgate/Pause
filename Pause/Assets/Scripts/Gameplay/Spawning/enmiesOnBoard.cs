@@ -301,11 +301,13 @@ public class enmiesOnBoard : MonoBehaviour {
             if (flying && !openingEncounterPrimed && WorldEntry.Active) calmEndsAt += Time.deltaTime;
             return;
         }
-        // A boss encounter clears the board and suspends normal spawning.
+        // A boss encounter clears the board and suspends normal spawning. So does the altitude change's low pass, from the
+        // dive to the boss warning (AltitudeChange.SuspendsSpawning): nothing new is built -- what is already in flight leaves
+        // on its own, nothing is despawned -- and the pass brings its own elites (EliteDogfight).
         if (flying && !BossEncounter.SuspendsSpawning)
         {
             StepCalmArrival();
-            if (openingEncounterPrimed) spawn();
+            if (openingEncounterPrimed && !AltitudeChange.SuspendsSpawning) spawn();
         }
     }
 

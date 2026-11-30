@@ -358,6 +358,9 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     }
 
     public void BeginArrival() { BeginArrival(BossEmergence.Pick()); }
+    Sprite[] lowEmerge;      // a low boss's emergence flipbook while it comes out of the ground (LowBossEmergence), else null
+    int lowEmergeFrame;
+    public bool LowEmerging => mode == Mode.Arriving && origin.low;
 
     public void BeginArrival(BossEmergence.Origin from)
     {
@@ -370,7 +373,15 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         transform.position = new Vector3(fromPos.x, fromPos.y, 0f);
         PlaceArrival(0f);
         SetFrame(BossArt.Idle0);
-        if (Application.isPlaying)
+        lowEmerge = from.low ? LowBossEmergence.FramesFor(boss) : null;
+        lowEmergeFrame = 0;
+        if (from.low)
+        {
+            // out of the ground: the tremor (its shadow is LowBossEmergence's), no dock flare
+            if (lowEmerge != null) body.sprite = lowEmerge[0];
+            if (Application.isPlaying) { CameraKick.Kick(CameraKick.MaxAmplitude * .6f); Haptics.Play(Haptics.Pulse.Medium); }
+        }
+        else if (Application.isPlaying)
         {
             float size = from.scale * BossConfig.BossWorldSize;
             if (from.emerge) EliteSystem.Fx.DockFlare(fromPos, boss.flash, from.order, size);
@@ -386,9 +397,20 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         BossBeat.Tick();
         realClock += realDt;
         // the site rides the backdrop's scroll: it rises from where the piece is now
-        if (origin.hasSite && origin.site.Valid && ArrivalProgress01 < BackdropShare) fromPos = origin.site.Position;
+        if (origin.low) LowBossEmergence.Ride(ArrivalProgress01);
+        if (origin.hasSite && origin.site.Valid && ArrivalProgress01 < (origin.low ? LowBossEmergence.HoldShare : BackdropShare)) fromPos = origin.site.Position;
         float dur = Mathf.Max(.05f, BossConfig.BossArriveSeconds);
         PlaceArrival(Mathf.Clamp01(realClock / dur));
+        if (lowEmerge != null && realClock < dur * LowBossEmergence.HoldShare)
+        {
+            // coming out of the ground: the emergence flipbook (its last frame is the idle pose), a second jolt as it breaks through
+            int f = LowBossEmergence.FrameAt(realClock / dur);
+            if (f >= 2 && lowEmergeFrame < 2 && Application.isPlaying) { CameraKick.Kick(CameraKick.MaxAmplitude); Haptics.Play(Haptics.Pulse.Firm); }
+            lowEmergeFrame = f;
+            BodyFrame = BossArt.Idle0;
+            body.sprite = lowEmerge[f];
+            return;
+        }
 
         if (realClock < dur)
             SetFrame(BossArt.Idle0 + BossArt.FrameAt(BossArt.IdleTicks, realClock, true));
@@ -409,7 +431,8 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         transform.localScale = Vector3.one * scale;
 
         // up off its pad, then an arc out to its resting place
-        float u = BossEntrance.Smooth(k);
+        // (a low boss holds on its patch while it comes out of the ground, then moves to its rest)
+        float u = origin.low ? BossEntrance.Smooth((k - LowBossEmergence.HoldShare) / (1f - LowBossEmergence.HoldShare)) : BossEntrance.Smooth(k);
         Vector3 c = new Vector3(fromPos.x * .4f + basePos.x * .6f, Mathf.Max(fromPos.y, basePos.y) + .6f, 0f);
         Vector3 p = (1f - u) * (1f - u) * fromPos + 2f * u * (1f - u) * c + u * u * basePos;
         transform.position = new Vector3(p.x, p.y, 0f);
@@ -418,8 +441,10 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         // out of a hangar / a surface it fades in, in hard steps
         Color col = Color.Lerp(EliteShip.Haze, Color.white, BossEntrance.Smooth((k - .1f) / .75f));
         if (origin.emerge && k < .15f) col.a = k < .05f ? .34f : k < .1f ? .67f : 1f;
+        if (origin.low) col = Color.white;   // (right under the ship: no haze, and its frames bring it in themselves)
         body.color = col;
-        body.sortingOrder = k < BackdropShare ? origin.order : k < PlayShare ? ApproachOrder : PlayOrder;
+        body.sortingOrder = origin.low ? (k < LowBossEmergence.HoldShare ? ApproachOrder : PlayOrder)
+                          : k < BackdropShare ? origin.order : k < PlayShare ? ApproachOrder : PlayOrder;
     }
 
     // ---- fight (world time) --------------------------------------------

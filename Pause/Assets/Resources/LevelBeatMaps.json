@@ -1,0 +1,88 @@
+{
+  "bosses": [
+    {
+      "name": "Frost",
+      "clip": "WorldMusic/Frost_Main",
+      "bpm": 142.545,
+      "firstBeat": 0.368,
+      "clipLead": 0.047021,
+      "beatsPerBar": 4,
+      "downbeatBeat": 0,
+      "bossStartBeat": 0,
+      "duration": 207.6,
+      "steady": true,
+      "windowDriftMs90": 93.5,
+      "beats": []
+    },
+    {
+      "name": "Verdant",
+      "clip": "WorldMusic/Verdant_Main",
+      "bpm": 139.02,
+      "firstBeat": 0.144,
+      "clipLead": 0.047021,
+      "beatsPerBar": 4,
+      "downbeatBeat": 0,
+      "bossStartBeat": 0,
+      "duration": 200.0,
+      "steady": true,
+      "windowDriftMs90": 68.0,
+      "beats": []
+    },
+    {
+      "name": "Ember",
+      "clip": "WorldMusic/Ember_Main",
+      "bpm": 94.728,
+      "firstBeat": 0.252,
+      "clipLead": 0.047021,
+      "beatsPerBar": 4,
+      "downbeatBeat": 0,
+      "bossStartBeat": 0,
+      "duration": 229.92,
+      "steady": true,
+      "windowDriftMs90": 111.3,
+      "beats": []
+    },
+    {
+      "name": "Tide",
+      "clip": "WorldMusic/Tide_Main",
+      "bpm": 138.185,
+      "firstBeat": 0.212,
+      "clipLead": 0.047021,
+      "beatsPerBar": 4,
+      "downbeatBeat": 0,
+      "bossStartBeat": 0,
+      "duration": 208.4,
+      "steady": true,
+      "windowDriftMs90": 77.6,
+      "beats": []
+    },
+    {
+      "name": "Storm",
+      "clip": "WorldMusic/Storm_Main",
+      "bpm": 114.394,
+      "firstBeat": 0.452,
+      "clipLead": 0.047021,
+      "beatsPerBar": 4,
+      "downbeatBeat": 0,
+      "bossStartBeat": 0,
+      "duration": 120.0,
+      "steady": true,
+      "windowDriftMs90": 112.0,
+      "beats": []
+    },
+    {
+      "name": "Desert",
+      "clip": "WorldMusic/Desert_Main",
+      "bpm": 139.22,
+      "firstBeat": 0.188,
+      "clipLead": 0.047021,
+      "beatsPerBar": 4,
+      "downbeatBeat": 0,
+      "bossStartBeat": 0,
+      "duration": 199.12,
+      "steady": true,
+      "windowDriftMs90": 96.7,
+      "beats": []
+    }
+  ]
+}

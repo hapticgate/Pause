@@ -53,7 +53,7 @@ public sealed class WorldHazards : MonoBehaviour
         public bool bossFight;            // the boss fight itself: hazards are allowed
         public bool eliteBusy;            // an elite is parked, lifting off or joining
         public bool eliteJoined;          // an elite joined this frame
-        public bool altitudeMove;         // the ship is diving toward the ground or climbing back (AltitudeChange)
+        public bool altitudeMove;         // the ship is diving toward the ground, down low or climbing back (AltitudeChange)
     }
     public static System.Func<Situation> SituationOverride;
     public static bool? BossRunningOverride;   // tests: pretend a boss encounter is (not) running
@@ -69,7 +69,7 @@ public sealed class WorldHazards : MonoBehaviour
         s.portalOpen = wm != null && wm.PortalIsOpen;
         s.playerDead = buttonClicks.playerDied || DeathCrash.Running;
         s.cinematic = ShipPowerController.CinematicClearActive;
-        s.altitudeMove = AltitudeChange.Transitioning;
+        s.altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning;   // (the whole low pass: cannons and elites are its weather)
         s.bossRunUp = wm != null && wm.DistanceLeft > 0f && wm.SecondsLeftInWorld < WorldWeatherTable.BossLeadSeconds;
         var boss = BossEncounter.Instance;
         s.bossFight = boss != null && boss.State == BossEncounter.Phase.Fight;

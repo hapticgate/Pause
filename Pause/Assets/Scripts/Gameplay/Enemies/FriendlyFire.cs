@@ -858,5 +858,6 @@ public static class FriendlyFireSources
         new Source("AttackHazard", "FriendlyFire.HostileHit("),       // blast, strike, jet, wave, lash, log (the base burns)
         new Source("RailMineLaser", "FriendlyFire.HostileHit("),      // rail mine laser / flame
         new Source("RailBombAnimator", "FriendlyFire.MineBlast("),    // every mine burst blasts its neighbours
+        new Source("GroundCannons", "FriendlyFire.HostileHit("),      // the altitude change's cannon shells (a landing shell hits another enemy too)
     };
 }

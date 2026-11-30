@@ -38,7 +38,7 @@ public static class AltitudeChangeTest
 
     // the fake level the override reports
     static float clock, secondsLeft;
-    static bool live, forceClimb, blocked;
+    static bool live, forceClimb, blocked, bossNear, bossRunning;
 
     public static int Execute()
     {
@@ -48,14 +48,14 @@ public static class AltitudeChangeTest
         bool savedEnabled = AltitudeTuning.Enabled;
         try
         {
-            AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft, blocked = blocked, forceClimb = forceClimb };
+            AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft, blocked = blocked, forceClimb = forceClimb, bossNear = bossNear, bossRunning = bossRunning };
             AltitudeChange.BannerOverride = s => { };
             Tuning();
             Machine();
             Toggle();
             Hooks();
             foreach (string w in Planets) Ground(w);
-            PauseLive("Tide");
+            PauseLive("Verdant");
             Fit();
             Veil("Verdant");
             SpaceSkips();
@@ -75,13 +75,21 @@ public static class AltitudeChangeTest
         return fails;
     }
 
-    static void Level(float at, float left = 100f) { clock = at; secondsLeft = left; live = true; forceClimb = false; blocked = false; }
+    static void Level(float at, float left = 100f) { clock = at; secondsLeft = left; live = true; forceClimb = false; blocked = false; bossNear = bossRunning = false; }
+
+    // The pass's way back up, for a live check that needs the ship at cruise again: the plan's climb second -- or, on a low
+    // boss world (which never climbs on its own), the way out after its boss.
+    static void ClimbNow(string world, AltitudeTuning.Plan plan)
+    {
+        if (AltitudeTuning.LowBoss(world)) forceClimb = true; else clock = plan.climbAt;
+    }
 
     // ------------------------------------------------------------------ tuning --
 
     static void Tuning()
     {
         const float level = WorldManager.BaselineWorldSeconds;
+        Check("the boss warning's lead is the one the pass is timed on (" + BossWarningConfig.LeadSeconds + ")", Mathf.Approximately(AltitudeTuning.BossWarnSeconds, BossWarningConfig.LeadSeconds));
         float bossWarnAt = level - BossWarningConfig.LeadSeconds;
         foreach (string w in Planets)
         {
@@ -94,15 +102,34 @@ public static class AltitudeChangeTest
             // a ground texel on a 1080 px phone: the 896 px tile holds two columns, each drawn GroundZoom of the view's width
             float texel = 1080f * AltitudeTuning.CruiseZoom * k / 448f;
             Check(w + ": a ground texel down low is " + texel.ToString("0.00") + " phone px (< 2.0; the 'chunky' full-width view was ~2.1)", texel < 2f);
-            Check(w + ": the dive comes after the opening (warning at " + (p.diveAt - AltitudeTuning.WarnSeconds) + " >= 30% of the level)",
-                  p.diveAt - AltitudeTuning.WarnSeconds >= .3f * level);
-            Check(w + ": the climb is over (" + (p.climbAt + AltitudeTuning.ClimbSeconds) + ") at least 15 s before the boss warning (" + bossWarnAt + ")",
-                  p.climbAt + AltitudeTuning.ClimbSeconds <= bossWarnAt - 15f);
-            Check(w + ": a real stretch down low (" + (p.climbAt - p.diveAt - AltitudeTuning.DiveSeconds) + " s >= 20)", p.climbAt - p.diveAt - AltitudeTuning.DiveSeconds >= 20f);
             Check(w + ": cruise is the approved .49", Mathf.Approximately(AltitudeTuning.CruiseOf(w), AltitudeTuning.CruiseZoom));
+            Check(w + ": the pass is the last stretch before the boss (the warning at " + (p.diveAt - AltitudeTuning.WarnSeconds).ToString("0.0") + " >= 55% of the level)",
+                  p.diveAt - AltitudeTuning.WarnSeconds >= .55f * level);
+            if (!AltitudeTuning.LowBoss(w))
+            {
+                float cruiseAt = p.climbAt + AltitudeTuning.ClimbSeconds;
+                Check(w + ": the climb is over (" + cruiseAt.ToString("0.0") + ") before the boss warning (" + bossWarnAt + "), with room for the tally and no more than 3 s to spare",
+                      cruiseAt <= bossWarnAt - AltitudeTuning.TallySeconds + 1e-3f && cruiseAt >= bossWarnAt - 3f);
+                float hold = p.climbAt - p.diveAt - AltitudeTuning.DiveSeconds;
+                Check(w + ": down low for " + hold.ToString("0.0") + " s (20..30)", hold >= 20f && hold <= 30f);
+                Check(w + ": the threat runs " + (hold - AltitudeTuning.WindDownSeconds).ToString("0.0") + " s of it (the wind-down is calm)", hold - AltitudeTuning.WindDownSeconds >= 18f);
+            }
+            else
+            {
+                // a low boss world: the same stretch of threat before the denied climb, then its 15 s warning down low
+                float attemptAt = level - AltitudeTuning.LowBossAttemptLead;
+                float hold = attemptAt - AltitudeTuning.WindDownSeconds - p.diveAt - AltitudeTuning.DiveSeconds;
+                Check(w + " (low boss): " + hold.ToString("0.0") + " s of threat before the denied climb (20..30, like every world)", hold >= 20f && hold <= 30f);
+                Check(w + " (low boss): the denied climb (" + (AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds) + " s from " + attemptAt.ToString("0.0") +
+                      ") is over before its " + AltitudeTuning.LowBossWarnSeconds + " s warning", attemptAt + AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds < level - AltitudeTuning.LowBossWarnSeconds);
+            }
         }
+        Check("the low boss worlds are Desert and Tide, nothing else", AltitudeTuning.LowBoss("Desert") && AltitudeTuning.LowBoss("Tide") &&
+              !AltitudeTuning.LowBoss("Frost") && !AltitudeTuning.LowBoss("Verdant") && !AltitudeTuning.LowBoss("Ember") && !AltitudeTuning.LowBoss("Storm") && !AltitudeTuning.LowBoss("Space"));
         Check("Space: no altitude plan (no ground)", !AltitudeTuning.For("Space").Valid && Mathf.Approximately(AltitudeTuning.LowScale("Space"), 1f));
-        Check("the climb lead keeps cruise ahead of the boss warning", AltitudeTuning.ClimbLeadSeconds > BossWarningConfig.LeadSeconds + AltitudeTuning.ClimbSeconds);
+        Check("the star dust shower is generous and bounded (x" + AltitudeTuning.LowDustRate + ": above the boss's x" + PickupRules.BossStarDustMultiplier + ", at most x5)",
+              AltitudeTuning.LowDustRate > PickupRules.BossStarDustMultiplier && AltitudeTuning.LowDustRate <= 5f);
+        Check("the low score bonus is x1.5", Mathf.Approximately(AltitudeTuning.LowScoreMultiplier, 1.5f));
     }
 
     // ------------------------------------------------------------------ machine --
@@ -129,10 +156,24 @@ public static class AltitudeChangeTest
     {
         foreach (string w in Planets)
         {
+            if (AltitudeTuning.LowBoss(w)) { MachineLowBoss(w); continue; }
             var pass = new AltitudePass();
             pass.Begin(w);
             Level(0f);
             var tr = Fly(pass, 0f, 160f);
+            Check(w + ": one dive, one wind-down, one climb, no stall (" + pass.Dives + " / " + pass.WindDowns + " / " + pass.Climbs + " / " + pass.Stalls + ")",
+                  pass.Dives == 1 && pass.WindDowns == 1 && pass.Climbs == 1 && pass.Stalls == 0 && pass.Locks == 0 && pass.Restores == 0 && pass.PassOver);
+            // the wind-down: the threats stand down WindDownSeconds before the climb, the rewards run on to cruise
+            pass.Begin(w); Level(0f);
+            Fly(pass, 0f, pass.Plan.climbAt - AltitudeTuning.WindDownSeconds - .5f);
+            bool hot = pass.Hostile && pass.Rewarding && !pass.WindDown;
+            Fly(pass, clock, pass.Plan.climbAt - .5f);
+            bool calm = pass.Phase == AltitudePhase.Low && pass.WindDown && !pass.Hostile && pass.Rewarding;
+            Fly(pass, clock, pass.Plan.climbAt + AltitudeTuning.ClimbSeconds * .5f);
+            bool climbing = pass.Phase == AltitudePhase.Climb && !pass.Hostile && pass.Rewarding && !pass.PassOver;
+            Fly(pass, clock, pass.Plan.climbAt + AltitudeTuning.ClimbSeconds + .2f);
+            Check(w + ": hostile down low, calm through the wind-down, rewards on through the climb, over at cruise",
+                  hot && calm && climbing && pass.Phase == AltitudePhase.Done && pass.PassOver && !pass.Rewarding && !pass.Hostile);
             string seq = string.Join(">", tr.phases);
             Check(w + ": one pass Cruise>Warn>Dive>Low>Climb>Done (" + seq + ")", seq == "Cruise>Warn>Dive>Low>Climb>Done");
             Check(w + ": warned once (" + tr.warnings + ")", tr.warnings == 1 && pass.Warnings == 1);
@@ -196,6 +237,64 @@ public static class AltitudeChangeTest
               Mathf.Abs(AltitudePass.Ease(.5f) - .5f) < 1e-5f && AltitudePass.Ease(.02f) < .001f);
     }
 
+    // A LOW BOSS world (the Dune-Eater, the Iron Kraken): the climb is tried, denied, the boss warning plays down low with
+    // the pass still on, the boss comes out of the ground with the ship low, and the lock breaks only after it.
+    static void MachineLowBoss(string w)
+    {
+        var pass = new AltitudePass();
+        pass.Begin(w);
+        var phases = new List<AltitudePhase>();
+        float stallAt = -1f, lockAt = -1f, warnAt = -1f, cueAt = -1f, overAt = -1f;
+        bool lowAtWarning = false, hostileInWarning = true, rewardInWarning = true, calmInBeat = true, lowAtBoss = false, scaleHeld = true, pausedHeld = true;
+        float dipTop = 0f;
+        for (clock = 0f; clock < 175f; clock += Dt)
+        {
+            float left = Mathf.Max(0f, 160f - clock);
+            bool near = left <= AltitudeTuning.LowBossWarnSeconds, running = clock >= 160f;
+            var input = new AltitudeInput { live = true, levelClock = clock, secondsLeft = left, bossNear = near, bossRunning = running };
+            // a PAUSE in the middle of the denied climb: everything holds
+            if (pass.Phase == AltitudePhase.Stall && pass.PhaseTime > .3f && pass.PhaseTime < .3f + Dt * 1.5f)
+            {
+                float k = pass.Scale, t = pass.PhaseTime; int locks = pass.Locks;
+                for (int i = 0; i < 120; i++) pass.Step(0f, input);
+                pausedHeld = pass.Scale == k && pass.PhaseTime == t && pass.Locks == locks && pass.Phase == AltitudePhase.Stall;
+            }
+            pass.Step(Dt, input);
+            if (phases.Count == 0 || phases[phases.Count - 1] != pass.Phase) phases.Add(pass.Phase);
+            if (cueAt < 0f && pass.WindDowns > 0) cueAt = clock;
+            if (stallAt < 0f && pass.Stalls > 0) stallAt = clock;
+            if (lockAt < 0f && pass.Locks > 0) lockAt = clock;
+            if (pass.Phase == AltitudePhase.Stall) { dipTop = Mathf.Max(dipTop, pass.LowScale - pass.Scale); if (pass.Hostile) calmInBeat = false; }
+            if (pass.Beat && pass.Hostile) calmInBeat = false;
+            if (near && !running)
+            {
+                if (warnAt < 0f) { warnAt = clock; lowAtWarning = pass.Phase == AltitudePhase.Low && pass.Locked && pass.Scale == pass.LowScale; }
+                if (!pass.Hostile) hostileInWarning = false;
+                if (!pass.Rewarding) rewardInWarning = false;
+            }
+            if (running && overAt < 0f) { overAt = clock; lowAtBoss = pass.Phase == AltitudePhase.Low && pass.Scale == pass.LowScale && pass.PassOver && !pass.Hostile && !pass.Rewarding; }
+            if (running && pass.Scale != pass.LowScale) scaleHeld = false;
+        }
+        string seq = string.Join(">", phases);
+        Check(w + " (low boss): Cruise>Warn>Dive>Low>Stall>Low, and it stays low through the boss (" + seq + ")", seq == "Cruise>Warn>Dive>Low>Stall>Low" && scaleHeld);
+        Check(w + " (low boss): the order -- 'ASCENDING' " + cueAt.ToString("0.0") + ", the climb tried " + stallAt.ToString("0.0") + ", locked " + lockAt.ToString("0.0") +
+              ", the warning " + warnAt.ToString("0.0") + " (ship low), the boss " + overAt.ToString("0.0") + " (ship low)",
+              cueAt > 0f && cueAt < stallAt && stallAt < lockAt && lockAt < warnAt && warnAt < overAt && lowAtWarning && lowAtBoss);
+        Check(w + " (low boss): the denied climb pulls up (" + dipTop.ToString("0.000") + " of scale) and drops back; one attempt, one lock",
+              dipTop > .02f && pass.Stalls == 1 && pass.Locks == 1 && pass.Climbs == 0);
+        Check(w + " (low boss): no cannon or elite may act during the denied-climb beat", calmInBeat);
+        Check(w + " (low boss): a PAUSE mid-attempt holds it", pausedHeld);
+        Check(w + " (low boss): the pass (threat, shower, x1.5) runs through the whole " + AltitudeTuning.LowBossWarnSeconds + " s warning and stops as the boss comes out",
+              hostileInWarning && rewardInWarning && Mathf.Abs((overAt - warnAt) - AltitudeTuning.LowBossWarnSeconds) < .2f);
+        // after the boss: the lock breaks
+        float before = pass.Scale;
+        for (float t = 0f; t < 4f; t += Dt) pass.Step(Dt, new AltitudeInput { live = true, levelClock = 160f, secondsLeft = 0f, forceClimb = true });
+        Check(w + " (low boss): after the boss the lock breaks -- one climb, back at cruise (" + pass.Phase + ")",
+              before == pass.LowScale && pass.Restores == 1 && pass.Climbs == 1 && pass.Phase == AltitudePhase.Done && pass.Scale == 1f);
+        // the boss warning is short only on these two worlds, and only with the ship down for the boss
+        Check(w + " (low boss): BossWarningConfig.LowBossWarn is 15 s against the usual 30", AltitudeTuning.LowBossWarnSeconds == 15f && BossWarningConfig.LeadSeconds == 30f);
+    }
+
     // ------------------------------------------------------------------ toggle --
 
     static void Toggle()
@@ -208,7 +307,8 @@ public static class AltitudeChangeTest
         bool everScaled = false;
         for (clock = 0f; clock < 160f; clock += .25f) { wb.Step(.25f); everScaled |= AltitudeChange.GroundScale != 1f || wb.Current.GroundScale != 1f; }
         Check("switch off: no warning, no dive over a whole level", AltitudeChange.BannersShown == banners && !everScaled && AltitudeChange.Phase == AltitudePhase.Cruise);
-        Check("switch off: every hook at 1", AltitudeChange.DustRate == 1f && AltitudeChange.EliteGapRate == 1f && !AltitudeChange.ConsumeEliteCall() && AltitudeChange.Veil == null);
+        Check("switch off: every hook at 1", AltitudeChange.DustRate == 1f && AltitudeChange.EliteGapRate == 1f && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.SuspendsSpawning && !AltitudeChange.Hostile &&
+              GroundCannons.ActiveCannons == 0 && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.None && AltitudeChange.Veil == null);
 
         AltitudeTuning.Enabled = true;
         wb = Fresh("Desert", 1);
@@ -219,7 +319,8 @@ public static class AltitudeChangeTest
         Check("switch on: the same level dives (" + AltitudeChange.Phase + ", scale " + wb.Current.GroundScale.ToString("0.00") + ")", low && AltitudeChange.BannersShown == banners + 1);
         AltitudeTuning.Enabled = false;
         StepLive(wb, AltitudeTuning.ForcedClimbSeconds + .5f);
-        Check("switched off down low: straight back to cruise", wb.Current.GroundScale == 1f && AltitudeChange.Phase == AltitudePhase.Done);
+        Check("switched off down low: straight back to cruise, every hook at 1, no threat", wb.Current.GroundScale == 1f && AltitudeChange.Phase == AltitudePhase.Done &&
+              AltitudeChange.DustRate == 1f && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile && !AltitudeChange.SuspendsSpawning);
         AltitudeTuning.Enabled = true;
     }
 
@@ -230,23 +331,39 @@ public static class AltitudeChangeTest
         var wb = Fresh("Ember", 1);
         var plan = AltitudeTuning.For("Ember");
         Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        Check("before the dive: ordinary spawning, no bonus", !AltitudeChange.SuspendsSpawning && AltitudeChange.ScoreBonus == 1f && AltitudeChange.DustRate == 1f);
         StepLive(wb, AltitudeTuning.WarnSeconds + .1f + AltitudeTuning.DiveSeconds * .5f);
-        Check("during the dive (" + AltitudeChange.Phase + ") the move is reported", AltitudeChange.Transitioning);
+        Check("during the dive (" + AltitudeChange.Phase + ") the move is reported and the field is clearing (no new spawns)", AltitudeChange.Transitioning && AltitudeChange.SuspendsSpawning);
         WorldHazards.Disabled = false;
-        var sit = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning };
+        var sit = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning };
         Check("no weather event starts during a dive (" + WorldHazards.Blocked(sit, 60f, 99f) + ")", WorldHazards.Blocked(sit, 60f, 99f) == "altitude change");
-        float half = AltitudeChange.DustRate;
-        Check("star dust eases in with the depth (" + half.ToString("0.00") + ")", half > 1f && half < AltitudeTuning.LowDustRate);
+        Check("the rewards wait for low altitude (dust x" + AltitudeChange.DustRate + ", score x" + AltitudeChange.ScoreBonus + ")", AltitudeChange.DustRate == 1f && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile);
         StepLive(wb, AltitudeTuning.DiveSeconds);
-        Check("down low: star dust x" + AltitudeTuning.LowDustRate + " (" + AltitudeChange.DustRate + ", PickupRules " + PickupRules.StarDustRate() + ")",
+        Check("down low: the star dust shower x" + AltitudeTuning.LowDustRate + " (" + AltitudeChange.DustRate + ", PickupRules " + PickupRules.StarDustRate() + ")",
               Mathf.Approximately(AltitudeChange.DustRate, AltitudeTuning.LowDustRate) && Mathf.Approximately(PickupRules.StarDustRate(), AltitudeTuning.LowDustRate));
-        Check("down low: elite gaps run x" + (1f / AltitudeTuning.LowEliteGapScale).ToString("0.00"), Mathf.Approximately(AltitudeChange.EliteGapRate, 1f / AltitudeTuning.LowEliteGapScale));
-        Check("down low: one elite called up off the ground per pass", AltitudeChange.ConsumeEliteCall() && !AltitudeChange.ConsumeEliteCall());
-        var sitLow = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning };
-        Check("held down low the weather may come again", WorldHazards.Blocked(sitLow, 60f, 99f) != "altitude change");
+        Check("down low: score x" + AltitudeTuning.LowScoreMultiplier + ", the threat is live, ordinary spawns and the elite director's gap clock stand still",
+              Mathf.Approximately(AltitudeChange.ScoreBonus, AltitudeTuning.LowScoreMultiplier) && AltitudeChange.Hostile && AltitudeChange.SuspendsSpawning && AltitudeChange.EliteGapRate == 0f);
+        var sitLow = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning };
+        Check("no weather event starts anywhere in the pass", WorldHazards.Blocked(sitLow, 60f, 99f) == "altitude change");
+        int banners = AltitudeChange.BannersShown;
+        clock = plan.climbAt - AltitudeTuning.WindDownSeconds + .05f;
+        StepLive(wb, .3f);
+        Check("the wind-down: 'ASCENDING', the threat stands down, the rewards run on (" + AltitudeChange.LastBanner + ")",
+              AltitudeChange.BannersShown == banners + 1 && AltitudeChange.LastBanner == AltitudeTuning.AscendBanner && !AltitudeChange.Hostile && AltitudeChange.Rewarding);
         clock = plan.climbAt;
-        StepLive(wb, AltitudeTuning.ClimbSeconds + .3f);
-        Check("back at cruise: hooks at 1 (" + AltitudeChange.Phase + ")", AltitudeChange.DustRate == 1f && AltitudeChange.EliteGapRate == 1f && PickupRules.StarDustRate() == 1f);
+        StepLive(wb, AltitudeTuning.ClimbSeconds * .5f);
+        Check("climbing: the x1.5 still counts, the shower has stopped, the dust vacuum was asked for", Mathf.Approximately(AltitudeChange.ScoreBonus, AltitudeTuning.LowScoreMultiplier) &&
+              AltitudeChange.DustRate == 1f && AltitudeChange.VacuumsAsked >= 1);
+        int tallies = AltitudeChange.Tallies;
+        StepLive(wb, AltitudeTuning.ClimbSeconds * .5f + .3f);
+        Check("back at cruise (" + AltitudeChange.Phase + "): the bonus ends, the tally is shown (" + AltitudeChange.LastBanner + ")",
+              AltitudeChange.Phase == AltitudePhase.Done && AltitudeChange.DustRate == 1f && AltitudeChange.ScoreBonus == 1f && PickupRules.StarDustRate() == 1f &&
+              AltitudeChange.Tallies == tallies + 1 && AltitudeChange.LastBanner != null && AltitudeChange.LastBanner.StartsWith("LOW PASS"));
+        Check("... and no ordinary wave comes in between: spawning stays held until the boss warning takes over", AltitudeChange.SuspendsSpawning);
+        bossNear = true;
+        StepLive(wb, .2f);
+        Check("the boss warning is up: the hold is over", !AltitudeChange.SuspendsSpawning);
+        bossNear = false;
     }
 
     // ------------------------------------------------------------------ the live ground --
@@ -383,7 +500,8 @@ public static class AltitudeChangeTest
                     if (Mathf.Abs(bt.position.x - (o.x + k * boulder.Pos.x)) > 1e-3f || Mathf.Abs(bt.position.y - (o.y + k * boulder.Pos.y)) > 1e-3f ||
                         Mathf.Abs(bt.localScale.x - k * boulderScale0) > 1e-3f) boulderBad++;
                 }
-                if (AltitudeChange.Low || AltitudeChange.Transitioning)
+                // (from the first frame the ground is really drawn larger: LandingSites filters from GroundScale 1.001 up)
+                if ((AltitudeChange.Low || AltitudeChange.Transitioning) && set.GroundScale > 1.001f)
                 {
                     var list = new List<LandingSite>();
                     LandingSites.Collect(list);
@@ -399,7 +517,7 @@ public static class AltitudeChangeTest
             float window = AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 3f;
             StepLive(wb, window, each);
             Check(tag + ": dived to the low scale (" + peak.ToString("0.000") + " / " + low.ToString("0.000") + ")", Mathf.Abs(peak - low) < 1e-3f && AltitudeChange.Low);
-            clock = plan.climbAt;
+            ClimbNow(world, plan);
             StepLive(wb, AltitudeTuning.ClimbSeconds + 1f, each);
             Check(tag + ": climbed back to cruise (" + AltitudeChange.Phase + ", " + set.GroundScale + ")", set.GroundScale == 1f && AltitudeChange.Phase == AltitudePhase.Done);
             Check(tag + ": every ground holder at the one scale, every frame (" + holderBad + " misses in " + frames + ")", holderBad == 0);
@@ -518,10 +636,11 @@ public static class AltitudeChangeTest
         Check(world + ": the veil is built from the world's planetfall decks", veil != null && veil.Built && veil.DeckRenderer != null && veil.DeckRenderer.sprite != null);
         int topBackdrop = int.MinValue;
         foreach (var sr in set.Root.GetComponentsInChildren<SpriteRenderer>(true))
-            if (veil == null || veil.Root == null || !sr.transform.IsChildOf(veil.Root)) topBackdrop = Mathf.Max(topBackdrop, sr.sortingOrder);
+            if ((veil == null || veil.Root == null || !sr.transform.IsChildOf(veil.Root)) && sr.transform.parent.name != "AltitudeShells")   // (shells and reticles fly in the air, over the veil)
+                topBackdrop = Mathf.Max(topBackdrop, sr.sortingOrder);
         Check(world + ": the veil sorts above every backdrop layer (" + topBackdrop + ") and under the play layer", AltitudeVeil.Order - 2 > topBackdrop && AltitudeVeil.Order < -7);
         Check(world + ": held low the decks are clear, faint speed lines stay", veil != null && veil.DeckAlpha <= .002f && Mathf.Approximately(veil.StreakAlpha, AltitudeTuning.StreakLowAlpha));
-        clock = plan.climbAt;
+        ClimbNow(world, plan);
         StepLive(wb, AltitudeTuning.ClimbSeconds + .5f);
         Check(world + ": the veil is released after the climb", AltitudeChange.Veil == null && (veil == null || veil.Root == null));
     }

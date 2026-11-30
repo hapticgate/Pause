@@ -444,6 +444,8 @@ public static class AllTests
         ("CloudShadowTest", CloudShadowTest.Execute),
         ("BackdropAnchorTest", BackdropAnchorTest.Execute),
         ("AltitudeChangeTest", AltitudeChangeTest.Execute),
+        ("AltitudeLowPassTest", AltitudeLowPassTest.Execute),
+        ("LowBossTest", LowBossTest.Execute),
         ("BackdropCellBleedTest", BackdropCellBleedTest.Execute),
         ("StormCloudCutTest", StormCloudCutTest.Execute),
         ("TideCloudCutTest", TideCloudCutTest.Execute),

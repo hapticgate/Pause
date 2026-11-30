@@ -43,6 +43,17 @@ public abstract class BackdropDirector
     // seconds: bring one in if this world can (Space's docks). True: one is on screen or entering.
     public virtual bool BringHome(string launchFrom) { return false; }
 
+    // THE GROUND, for anything that stands on it from outside the director (the altitude change's ground cannons): the world's
+    // planner (its mask, its keep-outs, every claimed footprint) -- null for a world without one (Space) -- and the world's own
+    // further checks a planner does not hold (live props' keep-out boxes, plume columns, palls). A spot is free for a footprint
+    // when GroundPlan.Free(...) and !GroundTaken(...); it is then Claimed on the planner, so the world's own pieces (props, sites,
+    // worms, wanderers, whales) keep clear of it exactly as they keep clear of each other.
+    public virtual GroundPlanner GroundPlan { get { return null; } }
+    public virtual bool GroundTaken(float x, double gy, float rx, float ry) { return false; }
+    // ... the same, LIVE props only (a world whose GroundTaken also answers for its painted keep-outs says so here): for a
+    // piece that stands as part of a painted place (a cannon on a rooftop of the drowned city).
+    public virtual bool GroundPropsTaken(float x, double gy, float rx, float ry) { return GroundTaken(x, gy, rx, ry); }
+
     // seconds this director has run (scaled time)
     public float Elapsed => clock;
 
