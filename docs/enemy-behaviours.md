@@ -1352,7 +1352,7 @@ and collider guides, and a smallest / typical / largest sheet per rock at 1080x2
 > score read-out + home/replay icons, measured per screen and safe area), i.e. 82-89% of the view (old: 70%): +2.2 to
 > +3.2 u (+14 to +20% of the view) on phones, +1.2 to +1.4 u on tablets. Unshielded, a boss still holds the ship under
 > its muzzles; a shielded ship (blue atom / Cloak with more than 1 s left) may fly all the way up and ram it
-> (`BossRam`: one hit of 0.3, 1.2 s of shield, 1 s cooldown, body stays; an unshielded touch still costs a heart).
+> (`BossRam`: one heart a ram, 0.75 s of shield, a 0.75 s per-boss ram cooldown on game time, body stays; an unshielded touch still costs a heart).
 > Scrolling hazards are not born over a ship parked up there with under 0.5 s to see them (`TopGuard`). Atoms still
 > float to the old 70% (`PickupTopShare`). The table below describes the old 70% design.
 
@@ -1506,8 +1506,8 @@ full value; heavier hits inside the window are dropped. Homing barrages (seeker 
 (`RamWeight` .3) costs the shield and opens the window, a contact the window blocks costs nothing.
 Supply: a fight guarantees `BossFreeShotAtoms.Count` = 2 free-shot atoms (~30% and ~65% of the fight), each a charged shot
 (`ChargedBudget` 1.5 now only matters to capped targets; against a boss it is an ordinary firing), plus one each of capacitor (twice), shield and heal at fixed shares (`RollPlan`).
-Other damage: the ultimate (30-60 s countdown, cut by pickups; one firing is about 1-1.5 hits) and rams (`BossRam.RamWeight` .3,
-about four per blue atom). Estimate for 12 hits: free shots 3 + ultimate 2-3 firings (~2.5-3.5) = ~6, so about 6 more
+Other damage: the ultimate (30-60 s countdown, cut by pickups; one firing is about 1-1.5 hits) and rams (`BossRam.RamWeight` 1, at most one
+per `BossRam.RamCooldownSeconds` 0.75 s, so at most four per blue atom and two per Aegis shield). Estimate for 12 hits: free shots 3 + ultimate 2-3 firings (~2.5-3.5) = ~6, so about 6 more
 hits must come from rams (~20 rams = 5 shield atoms) in 120 s: see the PR notes on the balance (not retuned).
 `BossFreeShotAtomsTest` / `BossEscapeClockTest` assert the numbers.
 

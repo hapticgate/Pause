@@ -1178,9 +1178,9 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
 // Weighting (IShipAttackTarget): a rail slug, a fireball blast or one homing
 // shot of the volley is 1; a gatling shell 1/14, a beam or cone tick 0.2, an
 // orbit-disc pass 0.25, a seeker eye 1/3. So weak, spread-out hits shave
-// proportionally less of the fight than big ones. Nothing caps a firing, a
-// barrage or a ram (IShipAttackTargetUncapped): the only limit is the boss's
-// short hit window (BossEncounter.TakePlayerHit), and a hit it blocks still sparks.
+// proportionally less of the fight than big ones. Nothing caps a firing or a
+// barrage (IShipAttackTargetUncapped). A shield ram has its own per-boss
+// cooldown (BossRam.RamCooldownSeconds); a ram it blocks still sparks (ShowBlocked).
 public class BossTarget : MonoBehaviour, IBossAttackTarget
 {
     // A blocked hit shows a light spark, at most this often (a ram would spark every frame).
@@ -1232,12 +1232,7 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
         var result = encounter != null ? encounter.TakePlayerHit(weight * ShipAttackHits.BossScale, at, discrete) : BossEncounter.HitResult.Blocked;
         if (result == BossEncounter.HitResult.Blocked)
         {
-            float now = Application.isPlaying ? Time.unscaledTime : 0f;
-            if (Application.isPlaying && now - lastSpark < SparkGap) return false;
-            lastSpark = now;
-            if (!FxDue()) return false;
-            TargetExplosion.Spawn(at, kind, TargetExplosion.Size.Small, ship);
-            if (actor != null) actor.Flash(.3f);
+            ShowBlocked(ship, at);
             return false;
         }
         ShipAttackHits.NoteBossDamage(weight * ShipAttackHits.BossScale);   // what came off (a firing's boss cap reads it)
@@ -1246,6 +1241,20 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
                               weight >= .5f ? TargetExplosion.Size.Medium : TargetExplosion.Size.Small, ship);
         collisionDetection.PlayExplosion();
         return true;
+    }
+
+    // A hit that did no damage (blocked, or a ram inside BossRam's cooldown): a small spark and flash at most every
+    // SparkGap, no sound, no shake, no heart effect, so it never looks like it passed through.
+    public void ShowBlocked(int ship, Vector3 at)
+    {
+        float now = Application.isPlaying ? Time.unscaledTime : 0f;
+        if (Application.isPlaying && now - lastSpark < SparkGap) return;
+        lastSpark = now;
+        if (!FxDue()) return;
+        var actor = GetComponentInParent<BossActor>();
+        var kind = actor != null ? actor.ExplosionKind : TargetExplosion.Kind.Metal;
+        TargetExplosion.Spawn(at, kind, TargetExplosion.Size.Small, ship);
+        if (actor != null) actor.Flash(.3f);
     }
 }
 

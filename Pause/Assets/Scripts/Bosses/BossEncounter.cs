@@ -233,6 +233,7 @@ public class BossEncounter : MonoBehaviour
         hp = MaxHearts;
         hitBank = 0f;
         hitWindow = 0f;
+        ramCooldown = 0f;
         damage = 0f;
         heartsLeft = MaxHearts;
         Shell = HeartTierRun.Plan(HeartTierKind.Boss, MaxHearts);
@@ -411,6 +412,7 @@ public class BossEncounter : MonoBehaviour
             remaining = Mathf.Min(remaining, DevShortFightSeconds);
         }
         fightClock = 0f;
+        ramCooldown = 0f;
         freeAtomCount = BossFreeShotAtoms.RollPlan(remaining, freeAtomTimes, freeAtomKinds);
         freeAtomNext = 0;
         actor.BeginFight();
@@ -423,6 +425,7 @@ public class BossEncounter : MonoBehaviour
         remaining -= dt;
         fightClock += dt;
         if (hitWindow > 0f) hitWindow = Mathf.Max(0f, hitWindow - dt);
+        if (ramCooldown > 0f) ramCooldown = Mathf.Max(0f, ramCooldown - dt);
         actor.StepFight(dt, realDt, PlayerPosition(), PhaseProgress01, pool);
 
         // Whichever comes first: hit points (DESTROYED) or the clock
@@ -454,6 +457,14 @@ public class BossEncounter : MonoBehaviour
     // weapons come through TakePlayerHit (BossTarget.Strike), with no repeat-hit delay.
     float hitBank;
     float hitWindow;    // game seconds of invulnerability left after a damaging hit
+
+    // Game seconds before another shield ram can land on THIS boss (BossRam.RamCooldownSeconds). It lives on the
+    // encounter, so every part of the boss shares it (one ram heart per cooldown across the whole boss), a new boss
+    // starts without one, and it runs on the fight's dt: a frozen world (a lifted finger, the pause menu) freezes it.
+    float ramCooldown;
+    public float RamCooldownLeft => ramCooldown;
+    public bool RamReady => ramCooldown <= 1e-4f;
+    public void StartRamCooldown(float seconds) { ramCooldown = Mathf.Max(ramCooldown, seconds); }
 
     public enum HitResult { Blocked, Banked, Landed }
     public float HitWindowLeft => hitWindow;

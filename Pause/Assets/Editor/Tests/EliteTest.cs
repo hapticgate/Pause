@@ -990,7 +990,7 @@ public static class EliteTest
         Check("a shielded ram costs the elite exactly one heart (RamWeight " + BossRam.RamWeight + "), pilot standing",
               e != null && e.Hearts == hearts - 1 && EliteShip.Rams == rams + 1 && collisionDetection.lifeCounter == 0);
         Check("... and it leaves the shield time unchanged (elite ram cost " + BossRam.EliteRamShieldCost + " s; a boss still pays " + BossRam.RamShieldCost + " s)",
-              BossRam.EliteRamShieldCost == 0f && BossRam.RamShieldCost == .6f && Mathf.Abs(collisionDetection.invTimer - 5.8f) < 1e-3f);
+              BossRam.EliteRamShieldCost == 0f && BossRam.RamShieldCost == .75f && Mathf.Abs(collisionDetection.invTimer - 5.8f) < 1e-3f);
         float timer = collisionDetection.invTimer;
         rig.Touch(e.gameObject);
         Check("... a ram the contact cooldown refused is throttled: no second word inside " + EliteShip.ShieldBlockedGap + " s", shieldWords.Count == 1);
