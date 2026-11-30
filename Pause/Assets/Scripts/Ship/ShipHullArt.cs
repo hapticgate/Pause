@@ -124,6 +124,9 @@ public static class ShipHullArt
     // on every hull frame swap; parsing it back out of the sprite's name
     // allocated two strings per nozzle per swap).
     static readonly Dictionary<Sprite, int> columnOf = new Dictionary<Sprite, int>();
+    // Which ship / skin / damage state each cut hull sprite is (the barrel roll asks: it draws the roll of
+    // whatever frame the hull is on). Value = SpriteKey.
+    static readonly Dictionary<Sprite, int> frameOf = new Dictionary<Sprite, int>();
 
     static int SheetKey(int id, int skin) { return id * ShipSkins.PerShip + skin; }
 
@@ -187,11 +190,15 @@ public static class ShipHullArt
 
     static Texture2D DecodeSkin(int id, int skin)
     {
-        var bytes = SkinPng(id, skin);
+        return Decode(SkinPng(id, skin), ShipSkins.SheetName(id, skin));
+    }
+
+    static Texture2D Decode(byte[] bytes, string name)
+    {
         if (bytes == null) return null;
         var sheet = new Texture2D(2, 2, TextureFormat.RGBA32, false);   // no mip chain: a 2D sprite sheet, and odd mip sizes make Compress log errors
         if (!sheet.LoadImage(bytes, false)) { DestroyObject(sheet); return null; }
-        sheet.name = ShipSkins.SheetName(id, skin);
+        sheet.name = name;
         sheet.filterMode = FilterMode.Bilinear;
         sheet.wrapMode = TextureWrapMode.Clamp;
         // GPU-compress like the imported stock sheets (BC3 on desktop, ETC2 on
@@ -215,6 +222,15 @@ public static class ShipHullArt
             int id = pair.Key / ShipSkins.PerShip, skin = pair.Key % ShipSkins.PerShip;
             if (skin != ShipSkins.Stock && (pair.Value == null || ShipSkins.Shown(id) != skin)) drop.Add(pair.Key);
         }
+        // roll sheets (decoded, stock included): kept only for the skin each ship shows, and the stock one only for
+        // the equipped ship (the title-screen traffic decodes others as they roll)
+        var dropRolls = new List<int>();
+        foreach (var pair in rollSheets)
+        {
+            int id = pair.Key / ShipSkins.PerShip, skin = pair.Key % ShipSkins.PerShip;
+            if (pair.Value == null || ShipSkins.Shown(id) != skin || (skin == ShipSkins.Stock && id != ShipId.Equipped())) dropRolls.Add(pair.Key);
+        }
+        foreach (int key in dropRolls) ReleaseRoll(key / ShipSkins.PerShip, key % ShipSkins.PerShip);
         foreach (int key in drop) Release(key / ShipSkins.PerShip, key % ShipSkins.PerShip);
     }
 
@@ -231,9 +247,10 @@ public static class ShipHullArt
             Sprite sprite;
             if (!cache.TryGetValue(k, out sprite)) continue;
             cache.Remove(k);
-            if (sprite != null) { columnOf.Remove(sprite); DestroyObject(sprite); }
+            if (sprite != null) { columnOf.Remove(sprite); frameOf.Remove(sprite); DestroyObject(sprite); }
         }
         if (sheet != null) DestroyObject(sheet);
+        ReleaseRoll(id, skin);
     }
 
     static void DestroyObject(Object o)
@@ -284,6 +301,7 @@ public static class ShipHullArt
         sprite.name = sheet.name + "_" + state + "_" + column;
         cache[key] = sprite;
         columnOf[sprite] = column;
+        frameOf[sprite] = key;
         return sprite;
     }
 
@@ -298,6 +316,137 @@ public static class ShipHullArt
         for (int state = 0; state < States; state++)
             for (int column = 0; column < Columns; column++)
                 Get(id, skin, state, column);
+        PrewarmRoll(id, skin);
+    }
+
+    // ------------------------------------------------------------ barrel roll
+    //
+    // The hull turned about its long axis (AltitudeShipFx's roll, the title-screen traffic's roll), code-rendered
+    // from the painted idle cell of every damage state and every skin by ShipArt/src~/roll_frames.py:
+    //   Resources/ShipArt/<Key>/<Key>_roll.bytes         stock
+    //   Resources/ShipArt/<Key>/<Key>_roll_<Skin>.bytes  each skin
+    // indexed PNG bytes, decoded (and GPU-compressed) like the skin sheets when first needed: a quarter of an
+    // imported ASTC sheet in the build.
+    // RollFrames steps of 360 / RollFrames degrees. Frame 0 is the idle cell itself (column 0); the sheet holds
+    // frames 1..RollFrames-1 as columns and the damage states as rows (top to bottom), each cell exactly the
+    // ship's hull rect, so a roll frame has the hull sprite's size, pivot and ppu. Forward through the frames
+    // is a roll to the LEFT (the top turns to face left); a roll to the right plays them backward (RollFrameAt).
+    public const int RollFrames = 12;
+    public const int RollColumns = RollFrames - 1;
+    public const float RollStep = 360f / RollFrames;
+
+    static readonly Dictionary<int, Texture2D> rollSheets = new Dictionary<int, Texture2D>();
+    static readonly Dictionary<int, Sprite> rollCache = new Dictionary<int, Sprite>();
+
+    // The roll frame to show `degrees` into a turn: direction +1 rolls left (frames forward), -1 rolls right
+    // (frames backward, frame i -> RollFrames - i).
+    public static int RollFrameAt(float degrees, int direction)
+    {
+        int i = Mathf.RoundToInt(Mathf.Repeat(degrees, 360f) / RollStep) % RollFrames;
+        return direction < 0 ? (RollFrames - i) % RollFrames : i;
+    }
+
+    // The ship, skin and damage state of a hull sprite ShipHullArt cut (false for any other sprite).
+    public static bool TryFrameOf(Sprite sprite, out int id, out int skin, out int state)
+    {
+        int key;
+        if (sprite == null || !frameOf.TryGetValue(sprite, out key)) { id = skin = state = 0; return false; }
+        key /= Columns;
+        state = key % States;
+        key /= States;
+        skin = key % ShipSkins.PerShip;
+        id = key / ShipSkins.PerShip;
+        return true;
+    }
+
+    public static string RollSheetName(int id, int skin)
+    {
+        string key = ShipId.KeyOf(id);
+        if (key == null) return null;
+        return skin == ShipSkins.Stock || !ShipSkins.Has(id, skin) ? key + "_roll" : key + "_roll_" + ShipSkins.Get(id, skin).name;
+    }
+
+    // Raw PNG bytes of a roll sheet (stock or a skin; tests, previews).
+    public static byte[] RollPng(int id, int skin)
+    {
+        if (!Has(id)) return null;
+        if (!ShipSkins.Has(id, skin)) skin = ShipSkins.Stock;
+        var asset = Resources.Load<TextAsset>(ShipData.Folder(ShipId.KeyOf(id)) + RollSheetName(id, skin));
+        if (asset == null) return null;
+        var bytes = asset.bytes;
+        Resources.UnloadAsset(asset);
+        return bytes;
+    }
+
+    public static Texture2D RollSheetFor(int id, int skin)
+    {
+        if (!Has(id)) return null;
+        if (!ShipSkins.Has(id, skin)) skin = ShipSkins.Stock;
+        int key = SheetKey(id, skin);
+        Texture2D sheet;
+        if (rollSheets.TryGetValue(key, out sheet) && sheet != null) return sheet;
+        sheet = Decode(RollPng(id, skin), RollSheetName(id, skin));
+        if (sheet == null) return skin != ShipSkins.Stock ? RollSheetFor(id, ShipSkins.Stock) : null;
+        rollSheets[key] = sheet;
+        return sheet;
+    }
+
+    public static bool HasRoll(int id) { return RollSheetFor(id, ShipSkins.Stock) != null; }
+
+    public static bool IsRollLoaded(int id, int skin)
+    {
+        Texture2D sheet;
+        return rollSheets.TryGetValue(SheetKey(id, skin), out sheet) && sheet != null;
+    }
+
+    // Roll frame `frame` (0..RollFrames-1) of ship `id` in skin `skin`, damage `state`. Frame 0 is the idle
+    // cell; null when the ship has no roll sheet.
+    public static Sprite Roll(int id, int skin, int state, int frame)
+    {
+        if (!Has(id)) return null;
+        if (!ShipSkins.Has(id, skin)) skin = ShipSkins.Stock;
+        state = Mathf.Clamp(state, 0, States - 1);
+        frame = ((frame % RollFrames) + RollFrames) % RollFrames;
+        if (frame == 0) return Get(id, skin, state, 0);
+        int key = (SheetKey(id, skin) * States + state) * RollFrames + frame;
+        Sprite sprite;
+        if (rollCache.TryGetValue(key, out sprite) && sprite != null) return sprite;
+        var sheet = RollSheetFor(id, skin);
+        if (sheet == null) return null;
+        var r = RectFor(id);
+        var rect = new Rect((frame - 1) * r.w, sheet.height - (state + 1) * r.h, r.w, r.h);
+        sprite = Sprite.Create(sheet, rect, new Vector2(.5f, .5f), r.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        sprite.name = sheet.name + "_" + state + "_r" + frame;
+        rollCache[key] = sprite;
+        columnOf[sprite] = 0;     // its nozzles sit where the idle cell's do, before the turn moves them
+        return sprite;
+    }
+
+    // Cuts every roll frame of ship `id` in skin `skin` (3 damage states) now, so a roll never decodes a
+    // sheet or creates a sprite mid-run.
+    public static void PrewarmRoll(int id, int skin)
+    {
+        if (!Has(id)) return;
+        for (int state = 0; state < States; state++)
+            for (int frame = 1; frame < RollFrames; frame++)
+                Roll(id, skin, state, frame);
+    }
+
+    public static void ReleaseRoll(int id, int skin)
+    {
+        int key = SheetKey(id, skin);
+        Texture2D sheet;
+        rollSheets.TryGetValue(key, out sheet);
+        rollSheets.Remove(key);
+        int first = key * States * RollFrames;
+        for (int k = first; k < first + States * RollFrames; k++)
+        {
+            Sprite sprite;
+            if (!rollCache.TryGetValue(k, out sprite)) continue;
+            rollCache.Remove(k);
+            if (sprite != null) { columnOf.Remove(sprite); DestroyObject(sprite); }
+        }
+        if (sheet != null) DestroyObject(sheet);   // (a key only ever holds its own decoded sheet)
     }
 
     // The stock art, whatever skin is equipped (the codex entry).

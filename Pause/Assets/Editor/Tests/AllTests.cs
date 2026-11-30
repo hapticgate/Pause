@@ -363,6 +363,7 @@ public static class AllTests
         ("ShipRotorsTest", ShipRotorsTest.Execute),
         ("ShipSelectionTest", ShipSelectionTest.Execute),
         ("ShipSkinsTest", ShipSkinsTest.Execute),
+        ("ShipRollFramesTest", ShipRollFramesTest.Execute),
         ("SkinDamageGameplayTest", SkinDamageGameplayTest.Execute),
         ("ShipWeaponUpgradesTest", ShipWeaponUpgradesTest.Execute),
         ("SignatureUpgradesG1Test", SignatureUpgradesG1Test.Execute),
