@@ -88,7 +88,7 @@ public sealed partial class BossPatternRunner
 {
     public const int MaxSealShots = 62;
     readonly bool[] sealLive = new bool[MaxStreams], sealBroken = new bool[MaxStreams];
-    readonly float[] sealAt = new float[MaxStreams], sealFall = new float[MaxStreams], sealUntil = new float[MaxStreams];
+    readonly float[] sealAt = new float[MaxStreams], sealFall = new float[MaxStreams], sealUntil = new float[MaxStreams], sealWarn = new float[MaxStreams];
     readonly int[] sealCount = new int[MaxStreams], sealWeak = new int[MaxStreams], sealBase = new int[MaxStreams];
     readonly ulong[] sealSeen = new ulong[MaxStreams];   // the places already known to be gone (bit n = place n)
 
@@ -99,6 +99,7 @@ public sealed partial class BossPatternRunner
     public float SealFallSeconds(int stream) => sealFall[stream];
     public float SealFormY(int stream) => FormY(pat.streams[stream]);
     public int SealShots(int stream) => sealCount[stream];
+    public float SealWarning(int stream) => sealWarn[stream];   // from the tell's start until the wall moves (BossPauseCue shows for it)
     public int SealHoles { get; private set; }   // holes opened round a shot the player shot down
 
     void ResetSeal()
@@ -106,7 +107,7 @@ public sealed partial class BossPatternRunner
         SealHoles = 0;
         for (int i = 0; i < MaxStreams; i++)
         {
-            sealLive[i] = sealBroken[i] = false; sealAt[i] = sealFall[i] = sealUntil[i] = 0f;
+            sealLive[i] = sealBroken[i] = false; sealAt[i] = sealFall[i] = sealUntil[i] = sealWarn[i] = 0f;
             sealCount[i] = sealWeak[i] = sealBase[i] = 0; sealSeen[i] = 0UL;
         }
     }
@@ -119,6 +120,7 @@ public sealed partial class BossPatternRunner
         gapNow[i] = Mathf.Clamp(p.x + away * BossPauseCheck.WeakStep, -lim, lim);
         float y = FormY(s), edge = host.RailEdge;
         float warn = tell + Spray(s) + s.holdSeconds;
+        sealWarn[i] = warn;
         host.Mark(new Vector2(-edge, y), new Vector2(edge, y), .22f, warn);                       // the wall's line, rail to rail
         host.Mark(new Vector2(gapNow[i], y), new Vector2(gapNow[i], y), s.pitch + .1f, warn);     // its weak spot
     }

@@ -494,6 +494,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         {
             // Musical cues expire with the song even while gameplay is frozen.
             if (musicRunning && markers != null) markers.Step(realDt);
+            StepPauseCue(0f, realDt, player);   // frozen with the world (or gone, if this freeze is the player's pause)
             RefreshFrame(); if (hearts != null) hearts.Step(realDt, 0f); return;
         }
 
@@ -516,6 +517,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
 
         if (fireLeft > 0f) fireLeft -= dt;
         StepAttacks(dt, realDt, player, progress01, pool, BeatOverride ?? BossBeat.Source);
+        StepPauseCue(dt, realDt, player);
         if (markers != null) markers.Step(musicRunning ? realDt : dt);
         BossTelegraphStyle.LiveIntensity = BossTelegraphStyle.ForcedIntensity >= 0f ? BossTelegraphStyle.ForcedIntensity : musicRunning && musicDirector != null ? musicDirector.Intensity : BossTelegraphStyle.NonMusicIntensity;
         RefreshFrame();
@@ -801,6 +803,40 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         float warn = a.tellSeconds;
         if (a.pattern != null && a.pattern.streams.Length > 0) warn += a.pattern.streams[0].holdSeconds;
         if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(a.tellSeconds + .3f, warn);
+        // the cue (BossPauseCue): the pause icon and PAUSE under the wall's line, while the player has a pause to spend
+        bool can = ((IPatternHost)this).PlayerCanPause;
+        if (can && pauseCueView == null) { pauseCueView = new BossPauseCueView(); pauseCueView.Build(pauseCue, transform); }
+        pauseCue.Begin(runner.SealFormY(0), runner.SealWeakX(0), runner.SealWarning(0), can, BossPauseCue.WallsSeen, PauseCueFrame(), playerNow);
+        if (can) BossPauseCue.CountWall();
+    }
+
+    // ---- the pause check's cue (BossPauseCue) ----
+    readonly BossPauseCue pauseCue = new BossPauseCue();
+    BossPauseCueView pauseCueView;
+    public BossPauseCue PauseCue => pauseCue;
+    public GameObject PauseCueObject => pauseCueView != null ? pauseCueView.Root : null;
+
+    // The room it may use: the screen's safe area through the gameplay camera, inside the rails.
+    static BossPauseCue.Frame PauseCueFrame()
+    {
+        var cam = CameraFit.Main;
+        float size = cam != null && cam.orthographic ? cam.orthographicSize : CameraFit.AuthoredSize;
+        float camY = cam != null ? cam.transform.position.y : 0f;
+        var screen = ScreenInfo.Size;
+        var safe = ScreenInfo.SafeArea;
+        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        return BossPauseCue.FrameFor(screen, safe, size, camY, BossRails.InnerEdge);
+    }
+
+    // dt 0: the world is frozen. Frozen with the finger up is the player's own pause: the cue was answered.
+    void StepPauseCue(float dt, float realDt, Vector3 player)
+    {
+        if (pauseCueView == null) return;
+        var src = BeatOverride ?? BossBeat.Source;
+        double beat = src != null && src.Active ? src.BeatNow : double.NaN;
+        bool paused = dt <= 0f && !TouchInput.IsPressed;
+        pauseCue.Step(dt, realDt, paused, ((IPatternHost)this).PlayerCanPause, runner.SealHoles > 0, player, beat);
+        pauseCueView.Render(pauseCue);
     }
     float IPatternHost.SpawnTop => CameraFit.ViewTop + .15f;
     float IPatternHost.ZoneBottom => ShipReach.BottomFor(PlayField.Live);
@@ -1261,6 +1297,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     public void BeginOutro(bool explode)
     {
         if (markers != null) markers.Clear();
+        pauseCue.Stop(); if (pauseCueView != null) pauseCueView.Render(pauseCue);
         runner.Stop();
         musicDirector?.Suspend();
         specials?.Suspend();

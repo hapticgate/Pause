@@ -110,6 +110,7 @@ public static class FirstTimeHints
     public static void ResetAll()
     {
         foreach (string k in AllKeys()) PlayerPrefs.DeleteKey(k);
+        BossPauseCue.ResetSeen();   // the boss wall's PAUSE cue shows in full again
         PrefsSaver.MarkDirty();
     }
 
