@@ -101,7 +101,16 @@ boss warning:
     more kick, straight into the 15 s warning;
   - **the ship:** drawn only (the ship and what can hit it stay put): it noses up .16 through the pull-up with a growing
     judder and sputtering thrusters (the flames ride with the hull), is dragged .34 below its spot at the lock, and settles;
-  - **the banner** slams in with an overshoot and a four-tick glitch (`WorldBanner.Style.Alarm`), fitted to the screen.
+  - **the hack** (`AltitudeGlitchText`; user, 2026-11-30: "weird chars ... before showing the scary messages"): for .72 s
+    (real time, like the banner) the screen is corrupted first. Hex, error codes, mojibake and symbol runs ("0x7F",
+    "ERR#41", "SEGV", "Ã©â€", "#%&@", "×÷×") flicker over the safe area on 24 fps ticks with shade bars (the ░▒▓█ look, as
+    25/50/75/100 % alpha blocks: the face has no block glyphs) in bone, red and cyan, thinning out by .5 s; meanwhile the
+    line itself decodes on the banner's own spot and size, each letter cycling random glyphs and locking in left to right,
+    title then subtitle (.16 to .62 s), with a red/cyan split closing up; it holds clean, then hands over to the banner.
+    Only glyphs Orbitron Bold has (its cmap: no `^`, no box drawing, no blocks, no `∆` or `¥`); any other face gets ASCII
+    only. A cycling glyph is never wider than its letter, so the decoding line never outgrows the banner's fit;
+    `AltitudeGlitchTest` checks the glyphs against the .ttf and the fit on five screens;
+  - **the banner** then slams in with an overshoot and a four-tick glitch (`WorldBanner.Style.Alarm`), fitted to the screen.
   Every strength is a knob in `AltitudeTuning` (`Denied*`, `Stall*`). The game has no reduced-motion setting: the shake
   and the red flash are `HitFeedback`'s (`HitFeedback.Enabled`), the vibration is OPTIONS > VIBRATION's, and
   `WorldBanner.ReducedMotion` is there for the banner's glitch if a setting is added.
@@ -286,8 +295,12 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
   on the next beat. The level tracks had no beat data, so `scripts/tools/level_beatmap.py` made
   `Resources/LevelBeatMaps.json` (bpm and first beat for the six planet tracks) and `LevelBeat` runs the boss rhythm work's
   `BeatClock` over it. The sweep shares the music source's one low-pass with the kill cam and stands down for it.
-- **Haptics:** a rumble through each move, as strong as the ground is rushing (light, medium, firm, medium, light), plus
-  the jolt of the denied climb and of the boss breaking the ground.
+- **Haptics** (`AltitudeFeel`): one pattern per move. **The dive:** a building rumble, light taps far apart closing up into
+  medium then a firm buzz as the ground rushes in, and a last thud as the ship bottoms out (16 taps over 2.4 s). **The
+  climb** (the ordinary one, a forced one, and "ALTITUDE RESTORED"): a lift, a firm double kick as the thrusters light,
+  then medium and light pulses spreading out (8 taps over 1.15 s). **The denied pull-up** starts with the same ignition
+  kick, cut .1 s before the lock: from the lock the hand is `AltitudeDenied`'s alone and no move's tap lands while it
+  runs. Plus the jolt of the boss breaking the ground. OPTIONS > VIBRATION turns all of it off.
 
 ## Achievements (in game only, like Target Practice)
 

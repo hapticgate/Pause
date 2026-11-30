@@ -9,8 +9,8 @@ using UnityEngine;
 //     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
 //   * the cloud veil and speed lines (AltitudeVeil);
-//   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world,
-//     the tally as the ship levels out (WorldBanner).
+//   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
+//     (after AltitudeGlitchText has corrupted the screen and decoded it), the tally as the ship levels out (WorldBanner).
 // and it runs everything that happens down low:
 //   * the feel: the music sweep and the rumble (AltitudeFeel), the ship's barrel roll, its ground shadow and the safe roll
 //     (AltitudeShipFx);
@@ -114,6 +114,7 @@ public static class AltitudeChange
         AltitudeSpeed.Step(pass, dt);
         AltitudeFeel.Step(pass, world, dt, realDt);
         AltitudeDenied.Step(dt);
+        AltitudeGlitchText.Step(realDt);
         AltitudeShipFx.Step(pass, set, dt);
         GroundCannons.Step(set, pass, dt);
         EntryShadows.Step(set, dt);
@@ -161,8 +162,9 @@ public static class AltitudeChange
         if (pass.Locks != locks)
         {
             locks = pass.Locks;
-            Banner(AltitudeTuning.LockBanner(world));
             LockJolt();
+            // the screen is hacked first (AltitudeGlitchText: corrupted glyphs, the line decoding), then the banner slams in
+            AltitudeGlitchText.Play(AltitudeTuning.LockBanner(world), text => Banner(text));
         }
         if (pass.PassOver && !passOver)
         {
@@ -268,6 +270,7 @@ public static class AltitudeChange
         pass.Begin(world);
         dives = climbs = windDowns = stalls = locks = 0;
         reachedLow = passOver = holdSpawns = false;
+        AltitudeGlitchText.Reset();
         AltitudeFeel.Reset();
     }
 
@@ -282,6 +285,7 @@ public static class AltitudeChange
         reachedLow = passOver = holdSpawns = false;
         pass.Begin(null);
         AltitudeDenied.Reset();
+        AltitudeGlitchText.Reset();
         AltitudeSpeed.Drop();
         AltitudeFeel.Reset();
         AltitudeShipFx.Reset();

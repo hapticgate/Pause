@@ -9,6 +9,7 @@ AdaptiveDifficultyTest 0.2
 AdsTest 0.6
 AltitudeBannerFitTest 0.2
 AltitudeChangeTest 4.0
+AltitudeGlitchTest 5.0
 AltitudeLowPassTest 15.0
 AndroidPortraitFeatureTest 0.0
 AppIconTest 1.5
