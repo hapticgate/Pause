@@ -26,8 +26,9 @@ using UnityEngine.SceneManagement;
 // (DockLaunch, shared with SpaceDock.LaunchRoutine): a ship drifts to a
 // pause, backs off and lifts, banks, then accelerates hard along the launch
 // Bezier with its exhaust flaring and flies off-screen. Zoomers are that move
-// in reverse: they streak in from off-screen on the mirrored curve, brake
-// into a spot, settle, and a moment later zip off again. Poses (squash,
+// in reverse: they coast in from off-screen on the mirrored curve, ease to a
+// stop on a spot, settle, and a moment later zip off again (how ships enter:
+// TitleScreenTraffic.Entry.cs). Poses (squash,
 // stretch, roll) are held, as docs/art-style.md section 3 asks.
 //
 // Crashes are rare and cute: every 6-12 s two ships on the same layer pick a
@@ -46,7 +47,8 @@ using UnityEngine.SceneManagement;
 // button (a crash into one is drawn on top of it; the logo gives a small
 // shake and a button's label a wobble, and both settle back exactly).
 //
-// More in the partial files: TitleScreenTraffic.Combat.cs (ultimates,
+// More in the partial files: TitleScreenTraffic.Entry.cs (how ships come
+// into the sky), TitleScreenTraffic.Combat.cs (ultimates,
 // shoot-downs into the walls, crashes into the logo and buttons),
 // TitleScreenTraffic.Touch.cs (the finger pushes ships around),
 // TitleScreenTraffic.Skins.cs (every ship flies all of its skins),
@@ -172,6 +174,8 @@ public partial class TitleScreenTraffic : MonoBehaviour
         // the opening fly-in (Arrive): a curved path from off-screen to the resting spot it would have popped in at
         public Vector2 arriveFrom, arriveBend, arriveRest;
         public float arriveDelay, arriveHeading;
+        // Entry.cs: the entry's arc length, duration and starting speed (Arrive: x cruise; ZipIn: world units / s)
+        public float entryLength, entrySeconds, entryLead;
         public Trail trail;
         public bool pendingPop;
         // skins (Skins.cs)
@@ -362,8 +366,8 @@ public partial class TitleScreenTraffic : MonoBehaviour
         nextPlungeAt = Random.Range(plungeInterval.x * .5f, plungeInterval.y * .6f);
 
         // open on a populated sky rather than an empty one filling up: each opening ship flies in from off-screen
-        // to the spot it would have appeared at (BeginArrival), staggered, so nothing pops in when the home screen
-        // comes up (after TAP TO START, and on every return home)
+        // to the spot it would have appeared at (BeginArrival), cruising in at its own speed, staggered, so nothing
+        // pops in or gets yanked on screen when the home screen comes up (after TAP TO START, and on every return home)
         int opening = 0;
         for (int d = 0; d < 3; d++)
             for (int i = 0; i < layerTargets[d] && ActiveCount < maxShips; i++)
@@ -371,8 +375,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
                 var f = Launch((Depth)d, true, false, null);
                 if (f != null) arrivals[opening++] = f;
             }
-        float stagger = opening > 1 ? Mathf.Min(ArriveStagger, (ArriveTotalSeconds - ArriveSeconds) / (opening - 1)) : 0f;
-        for (int i = 0; i < opening; i++) { BeginArrival(arrivals[i], i * stagger); arrivals[i] = null; }
+        for (int i = 0; i < opening; i++) { BeginArrival(arrivals[i], i * ArriveStagger); arrivals[i] = null; }
 
         StartElite();
     }
@@ -697,6 +700,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
             f.stateT = Random.Range(3f, 5f);   // time left in formation
             f.baseSpeed = leader.baseSpeed;
             f.speed = leader.speed;
+            KeepWingmanOffscreen(f, leader);
         }
         else if (insideView)
         {
@@ -712,7 +716,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
 
         ApplyLook(f);
         f.go.SetActive(true);
-        if (zoomer) { Zooms++; AttachTrail(f); }
+        if (zoomer) { Zooms++; PlanZoomerEntry(f); }
         Draw(f, 0f);
         return f;
     }
@@ -732,10 +736,10 @@ public partial class TitleScreenTraffic : MonoBehaviour
         f.pos = p;
         if (f.zoomer)
         {
-            // The dock launch in reverse: streak in from offscreen along the
-            // launch curve, braking hard into a spot clear of the logo.
+            // The dock launch in reverse: coast in from offscreen along the
+            // launch curve, easing to a stop on a spot clear of the logo.
             Vector2 rest = PickWaypoint(f.layer);
-            Vector2 dIn = (rest - p).normalized;
+            Vector2 dIn = ZoomerInbound(rest);   // in from the nearest edge: a short run, not across the screen
             float bank = (Random.value < .5f ? -1f : 1f) * Random.Range(.4f, .9f);
             f.zipP0 = rest;
             f.zipP1 = rest - dIn * DockLaunch.ApproachDistance * f.scale;

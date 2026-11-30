@@ -9,15 +9,14 @@ public partial class TitleScreenTraffic
 
     // ------------------------------------------------------------- opening fly-in
 
-    // One ship's flight in, and the whole opening (the last ship lands by ArriveTotalSeconds).
-    public const float ArriveSeconds = .45f, ArriveStagger = .04f, ArriveTotalSeconds = .7f;
-    // easeOutBack's overshoot: the ship runs a touch past its spot along its path and settles back
-    public const float ArriveOvershoot = 1.25f;
+    // The opening ships set off ArriveStagger apart and each cruises in at its own speed (Entry.cs); the slowest,
+    // a far back-layer ship, is home well inside ArriveTotalSeconds.
+    public const float ArriveStagger = .12f, ArriveTotalSeconds = 16f;
     readonly Flyer[] arrivals = new Flyer[PoolSize];
     public int Arriving { get { int n = 0; for (int i = 0; i < pool.Length; i++) if (pool[i].active && pool[i].state == State.Arrive) n++; return n; } }
 
     // The resting spot it was launched at stays its goal; it starts beyond the nearer side edge, a little lower, and
-    // bends in on a gentle curve (a quadratic Bezier), flames up, banking with the curve.
+    // cruises in on a gentle curve (a quadratic Bezier), banking with the curve (speed profile: PlanArrival).
     void BeginArrival(Flyer f, float delay)
     {
         if (f == null || !f.active || f.state != State.Cruise) return;
@@ -36,15 +35,9 @@ public partial class TitleScreenTraffic
         f.stateT = 0f;
         f.pos = from;
         f.heading = ArriveHeadingAt(f, 0f);
-        f.arriveHeading = Mathf.Atan2(f.waypoint.y - rest.y, f.waypoint.x - rest.x);
+        PlanArrival(f);
+        f.pos = ArrivePreroll(f, -delay);
         Draw(f, 0f);   // drawn off-screen from the first frame (Launch drew it at its spot)
-    }
-
-    public static float ArriveEase(float t)
-    {
-        t = Mathf.Clamp01(t);
-        float c = ArriveOvershoot, u = t - 1f;
-        return 1f + (c + 1f) * u * u * u + c * u * u;
     }
 
     static Vector2 ArriveAt(Flyer f, float s)
@@ -61,20 +54,27 @@ public partial class TitleScreenTraffic
 
     void FlyArrive(Flyer f, float dt)
     {
-        float t = (f.stateT - f.arriveDelay) / ArriveSeconds;
-        if (t < 0f) { f.pos = f.arriveFrom; f.turn = 0f; f.flame = DockLaunch.Flare(1f); return; }
-        if (t >= 1f) { EndArrival(f); return; }
-        float s = ArriveEase(t);
+        float t = (f.stateT - f.arriveDelay) / f.entrySeconds;
+        if (t < 0f) { f.pos = ArrivePreroll(f, f.stateT - f.arriveDelay); f.turn = 0f; return; }
+        if (t >= 1f)
+        {
+            // home: cruise on, carrying this frame's leftover distance so the speed doesn't dip at the hand-over
+            EndArrival(f);
+            f.pos += new Vector2(Mathf.Cos(f.heading), Mathf.Sin(f.heading)) * (f.baseSpeed * Mathf.Min(dt, (t - 1f) * f.entrySeconds));
+            return;
+        }
+        // by arc length, so the speed is exactly ArriveSpeedAt x cruise, nose along the path
+        float s = BezierParamAt(f.arriveFrom, f.arriveBend, f.arriveRest, ArriveCoveredAt(t, f.entryLead) * f.entryLength);
         float was = f.heading;
         f.pos = ArriveAt(f, s);
-        // along the path while it flies in, easing round to its cruise heading as it settles
-        float along = ArriveHeadingAt(f, Mathf.Min(s, 1f));
-        f.heading = t < .7f ? along : Mathf.LerpAngle(along * Mathf.Rad2Deg, f.arriveHeading * Mathf.Rad2Deg, (t - .7f) / .3f) * Mathf.Deg2Rad;
+        f.heading = ArriveHeadingAt(f, s);
         f.turn = dt > 0f ? Mathf.DeltaAngle(was * Mathf.Rad2Deg, f.heading * Mathf.Rad2Deg) * Mathf.Deg2Rad / dt : 0f;
-        f.flame = Mathf.Lerp(DockLaunch.Flare(1f), IdleFlame, t);
+        float ratio = ArriveSpeedAt(t, f.entryLead);
+        f.speed = f.baseSpeed * ratio;
+        f.flame = ArriveFlame(ratio);
     }
 
-    // Lands exactly on its resting spot and cruises on from there.
+    // Reaches its resting spot at cruise speed and heading along the path, and cruises on from there.
     void EndArrival(Flyer f)
     {
         f.pos = f.arriveRest;
@@ -83,13 +83,24 @@ public partial class TitleScreenTraffic
         f.flame = IdleFlame;
         f.state = State.Cruise;
         f.stateT = 0f;
+        f.speed = f.baseSpeed;
+        f.waypoint = WaypointAhead(f);   // so cruising on doesn't start with a hard turn
     }
 
-    // A touch while ships are still flying in: they finish at once (the tap goes through as usual).
+    // A touch while ships are still flying in: each cruises on from where it is, no jump to its spot (the tap goes
+    // through as usual; one still waiting off-screen just cruises in from there).
     public void FinishArrivals()
     {
         for (int i = 0; i < pool.Length; i++)
-            if (pool[i].active && pool[i].state == State.Arrive) EndArrival(pool[i]);
+        {
+            var f = pool[i];
+            if (!f.active || f.state != State.Arrive) continue;
+            f.state = State.Cruise;
+            f.stateT = 0f;
+            f.turn = 0f;
+            f.flame = IdleFlame;
+            f.speed = f.baseSpeed;
+        }
     }
 
     void Fly(Flyer f, float dt)
@@ -331,27 +342,25 @@ public partial class TitleScreenTraffic
         if (flare > .12f && f.trail == null) AttachTrail(f);
     }
 
-    // Zoomers: the launch run backwards in space (offscreen -> spot), nose
-    // first, braking along the mirrored curve, then the undock in reverse
-    // (settle, shrink back down) -- a lazy drift, a pause, and off it zips.
+    // Zoomers: the launch curve backwards in space (offscreen -> spot), nose
+    // first, coasting in and easing to a stop (ZoomerEntryPose), then the undock
+    // in reverse (settle, shrink back down) -- a lazy drift, a pause, and off it zips.
     void FlyZipIn(Flyer f, float dt)
     {
-        float g = f.stateT / DockLaunch.FlightTime;
-        if (g < 1f)
+        if (f.stateT < f.entrySeconds)
         {
-            FlightPose(f, dt, g, DockLaunch.Flight(1f - g), -1f, 1f - g);
-            if (g > .75f && f.trail != null) ReleaseTrail(f);
+            ZoomerEntryPose(f, dt, f.stateT / f.entrySeconds);
             return;
         }
         if (f.trail != null) ReleaseTrail(f);
-        float h = f.stateT - DockLaunch.FlightTime;
+        float h = f.stateT - f.entrySeconds;
         if (h < DockLaunch.UndockTime)
         {
             float s = DockLaunch.UndockTime - h;
             float lift = DockLaunch.Lift(s);
             f.pos = f.zipP0 + f.zipDir * (DockLaunch.BackOffDistance * 2.5f * f.scale * (1f - DockLaunch.BackOff(s)));
             f.heading = Mathf.Atan2(f.zipDir.y, f.zipDir.x);
-            f.grow = 1f + DockLaunch.LiftGrow * lift;
+            f.grow = 1f;   // already back to size: the coast in shrank it (ZoomerGrowAt)
             f.flame = DockLaunch.UndockFlame(lift);
             f.stretchX = f.stretchY = 1f;
             f.turn = 0f;

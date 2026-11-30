@@ -45,6 +45,7 @@ public static class TitleScreenTrafficTest
 
         DepthLayersAreOrdered();
         OpeningShipsFlyIn();
+        EntriesCruiseInGently();
         NoDuplicateHullsInTheAir();
         BoostsUseTheShipsOwnBoostFlame();
         PlumesFollowEveryHullFrame();
@@ -97,21 +98,32 @@ public static class TitleScreenTrafficTest
 
     // ------------------------------------------------------------------
 
-    // The home screen opens with its ships flying in from off-screen (no pop-in): each starts beyond a side edge, flies a
-    // short eased curve with its flames up, overshoots softly and lands exactly on the resting spot it used to pop in
-    // at, staggered, all landed by ArriveTotalSeconds; at every screen shape (foldables too). A touch lands them at once.
+    // The home screen opens with its ships cruising in from off-screen (no pop-in, no yank): each starts fully beyond
+    // a side edge and drifts in on a soft arc at its own cruise speed, a touch quicker at first (never past ArriveLead x
+    // cruise) and easing to exactly cruise speed as it reaches the resting spot it used to pop in at, nose along the
+    // path, staggered, all home by ArriveTotalSeconds; at every screen shape (foldables too). Measured frame by frame:
+    // the speed and the acceleration stay bounded and the hand-over to Cruise is seamless. A touch mid-way lets each
+    // ship cruise on from where it is (no jump).
     static void OpeningShipsFlyIn()
     {
-        Check("the fly-in is short: one ship " + TitleScreenTraffic.ArriveSeconds + " s, all by " + TitleScreenTraffic.ArriveTotalSeconds + " s",
-              TitleScreenTraffic.ArriveSeconds >= .3f && TitleScreenTraffic.ArriveTotalSeconds <= .7f + 1e-4f && TitleScreenTraffic.ArriveTotalSeconds >= .4f);
-        Check("the ease starts at 0, overshoots, and settles at exactly 1",
-              TitleScreenTraffic.ArriveEase(0f) == 0f && Mathf.Abs(TitleScreenTraffic.ArriveEase(1f) - 1f) < 1e-5f && TitleScreenTraffic.ArriveEase(.75f) > 1f);
+        Check("the opening speed profile starts at ArriveLead x cruise, ends at exactly cruise, covers the arc exactly",
+              Mathf.Abs(TitleScreenTraffic.ArriveSpeedAt(0f, TitleScreenTraffic.ArriveLead) - TitleScreenTraffic.ArriveLead) < 1e-5f &&
+              Mathf.Abs(TitleScreenTraffic.ArriveSpeedAt(1f, TitleScreenTraffic.ArriveLead) - 1f) < 1e-5f &&
+              TitleScreenTraffic.ArriveCoveredAt(0f, 1.6f) == 0f && Mathf.Abs(TitleScreenTraffic.ArriveCoveredAt(1f, 1.6f) - 1f) < 1e-5f);
+        bool monotone = true;
+        for (int i = 1; i <= 100; i++)
+            monotone &= TitleScreenTraffic.ArriveCoveredAt(i / 100f, 1.6f) > TitleScreenTraffic.ArriveCoveredAt((i - 1) / 100f, 1.6f) &&
+                        TitleScreenTraffic.ArriveCoveredAt(i / 100f, 1.6f) <= 1f + 1e-5f;
+        Check("no overshoot, no back-and-forth: the arc is covered monotonically", monotone);
+        Check("the lead respects ArriveMaxAccel (a short arc drifts in almost flat)",
+              TitleScreenTraffic.ArriveLeadFor(1.4f, 1.3f) < 1.4f && TitleScreenTraffic.ArriveLeadFor(.42f, 3f) == TitleScreenTraffic.ArriveLead);
         foreach (var shape in new[] { 9f / 16f, 968f / 2376f, 1080f / 2880f, 3f / 4f })
         {
             float halfH = 5f, halfW = halfH * shape;
             if (halfW < 2.85f) { halfW = 2.85f; halfH = halfW / shape; }
             var view = new Rect(-halfW, -halfH, 2f * halfW, 2f * halfH);
             var t = Make("~TT_arrive", 5, x => x.PinGeometry(view, view));
+            t.NextEliteAt = 1e9f;
             string tag = "aspect " + shape.ToString("0.00") + ": ";
             var arriving = new List<TitleScreenTraffic.Flyer>();
             bool offscreen = true;
@@ -120,49 +132,154 @@ public static class TitleScreenTrafficTest
                 if (!f.active) continue;
                 if (f.state != TitleScreenTraffic.State.Arrive) continue;
                 arriving.Add(f);
-                offscreen &= !view.Contains(f.pos) && view.Contains(f.arriveRest);
+                offscreen &= t.FullyOffscreen(f) && view.Contains(f.arriveRest);
             }
-            Check(tag + "every opening ship is flying in (" + arriving.Count + " of " + t.ActiveCount + "), from off-screen to a spot on screen",
+            Check(tag + "every opening ship is flying in (" + arriving.Count + " of " + t.ActiveCount + "), from fully off-screen to a spot on screen",
                   arriving.Count > 0 && arriving.Count == t.ActiveCount && offscreen);
-            bool exact = true, flamed = false, passed = false;
-            var landedAt = new Dictionary<TitleScreenTraffic.Flyer, float>();
+            Check(tag + "the slowest is home in " + t.OpeningSeconds.ToString("0.0") + " s (<= " + TitleScreenTraffic.ArriveTotalSeconds + " s)",
+                  t.OpeningSeconds <= TitleScreenTraffic.ArriveTotalSeconds && t.OpeningSeconds > 1f);
+
+            var prevPos = new Dictionary<TitleScreenTraffic.Flyer, Vector2>();
+            var prevVel = new Dictionary<TitleScreenTraffic.Flyer, Vector2>();
+            var prevState = new Dictionary<TitleScreenTraffic.Flyer, TitleScreenTraffic.State>();
+            foreach (var f in arriving) { prevPos[f] = f.pos; prevState[f] = f.state; }
+            float worstRatio = 0f, worstAccel = 0f, worstHandOff = 0f, worstNose = 0f, worstGrow = 0f;
+            int landed = 0;
             float clock = 0f;
-            for (int i = 0; i < 40 && t.Arriving > 0; i++)
+            while (t.Arriving > 0 && clock < TitleScreenTraffic.ArriveTotalSeconds + 1f)
             {
-                var before = new Dictionary<TitleScreenTraffic.Flyer, bool>();
-                foreach (var f in arriving) before[f] = f.state == TitleScreenTraffic.State.Arrive;
                 t.Step(Dt);
                 clock += Dt;
                 foreach (var f in arriving)
                 {
-                    if (f.state == TitleScreenTraffic.State.Arrive)
+                    if (!f.active) continue;
+                    Vector2 vel = (f.pos - prevPos[f]) / Dt;
+                    bool was = prevState[f] == TitleScreenTraffic.State.Arrive, now = f.state == TitleScreenTraffic.State.Arrive;
+                    if (was && vel.sqrMagnitude > 1e-8f)
                     {
-                        flamed |= f.flame > .5f;
-                        // past the spot along the way in: the soft overshoot
-                        passed |= Vector2.Dot(f.pos - f.arriveRest, f.arriveRest - f.arriveFrom) > 0f;
+                        worstRatio = Mathf.Max(worstRatio, vel.magnitude / f.baseSpeed);
+                        if (prevVel.TryGetValue(f, out var pv) && pv.sqrMagnitude > 1e-8f)
+                            worstAccel = Mathf.Max(worstAccel, (vel - pv).magnitude / Dt);
+                        if (now)
+                        {
+                            float nose = Mathf.Abs(Mathf.DeltaAngle(f.heading * Mathf.Rad2Deg, Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg));
+                            worstNose = Mathf.Max(worstNose, nose);
+                        }
                     }
-                    else if (before[f] && !landedAt.ContainsKey(f))
+                    if (now) worstGrow = Mathf.Max(worstGrow, Mathf.Abs(f.grow - 1f));
+                    if (was && f.state == TitleScreenTraffic.State.Cruise)
                     {
-                        landedAt[f] = clock;
-                        // (lands exactly on it; the same frame's spacing between neighbours may nudge it a hair)
-                        exact &= (f.pos - f.arriveRest).sqrMagnitude < .25f * .25f;
+                        landed++;
+                        // the frame it gets home it is moving at its cruise speed, within a hair
+                        worstHandOff = Mathf.Max(worstHandOff, Mathf.Abs(vel.magnitude - f.baseSpeed) / f.baseSpeed);
                     }
+                    prevVel[f] = was ? vel : Vector2.zero;
+                    prevPos[f] = f.pos;
+                    prevState[f] = f.state;
                 }
             }
-            Check(tag + "they fly with their flames up and overshoot a touch before they settle", flamed && passed);
-            Check(tag + "all landed within " + TitleScreenTraffic.ArriveTotalSeconds + " s (" + clock.ToString("0.00") + " s), each on its resting spot",
-                  t.Arriving == 0 && landedAt.Count == arriving.Count && clock <= TitleScreenTraffic.ArriveTotalSeconds + 2f * Dt && exact);
+            Check(tag + "never faster than " + TitleScreenTraffic.ArriveLead + " x cruise (" + worstRatio.ToString("0.00") + ")",
+                  worstRatio <= TitleScreenTraffic.ArriveLead * 1.04f);
+            Check(tag + "no yank: acceleration stays under 3 u/s^2, turning included (" + worstAccel.ToString("0.00") + ")", worstAccel < 3f);
+            Check(tag + "the nose follows the flight path (" + worstNose.ToString("0.0") + " deg)", worstNose < 6f);
+            Check(tag + "no zoom: the hull keeps its size on the way in", worstGrow < 1e-4f);
+            // (one an ultimate shoots down on its way in never gets home; that's combat, not the entry)
+            Check(tag + "each one (" + landed + " of " + arriving.Count + ") reaches its spot at cruise speed (" +
+                  (worstHandOff * 100f).ToString("0.0") + "% off) and cruises on",
+                  t.Arriving == 0 && landed >= arriving.Count * 3 / 4 && worstHandOff < .08f);
             Done(t);
         }
 
-        // a touch while they fly in: they land at once, and the touch still counts
+        // a touch while they fly in: each cruises on from where it is, nothing jumps
         var u = Make("~TT_arriveTap", 6);
-        u.Step(Dt);
+        for (int i = 0; i < 20; i++) u.Step(Dt);
+        var where = new Dictionary<TitleScreenTraffic.Flyer, Vector2>();
+        foreach (var f in u.Pool) if (f.active) where[f] = f.pos;
         u.FinishArrivals();
-        bool home = true;
-        foreach (var f in u.Pool) if (f.active) home &= f.state != TitleScreenTraffic.State.Arrive && f.pos == f.arriveRest;
-        Check("a touch during the fly-in lands every ship on its spot at once", u.Arriving == 0 && home);
+        bool stay = true;
+        foreach (var kv in where) stay &= kv.Key.state != TitleScreenTraffic.State.Arrive && kv.Key.pos == kv.Value;
+        Check("a touch during the fly-in hands every ship to its cruise where it is (no jump)", u.Arriving == 0 && stay);
         Done(u);
+    }
+
+    // Every way into the sky starts fully off-screen and cruises in: regular respawns (constant cruise speed),
+    // formation pairs, and zoomers (coasting in along the dock curve and easing to a stop, no streak, their size
+    // easing back slowly). Measured frame by frame on a fixed step.
+    static void EntriesCruiseInGently()
+    {
+        var t = Make("~TT_entry", 31, x => { x.layerTargets = new[] { 0, 0, 0 }; x.zoomInterval = new Vector2(1e6f, 1e6f); });
+        t.NextEliteAt = 1e9f;
+        t.NextCrashAt = 1e9f;
+        t.NextZoomAt = 1e9f;
+        bool spawnOff = true, steady = true;
+        int n = 0;
+        foreach (var layer in new[] { TitleScreenTraffic.Depth.Back, TitleScreenTraffic.Depth.Mid, TitleScreenTraffic.Depth.Front })
+            for (int k = 0; k < 4; k++)
+            {
+                var f = t.Launch(layer, false, false, null);
+                if (f == null) continue;
+                n++;
+                spawnOff &= t.FullyOffscreen(f);
+                steady &= Mathf.Abs(f.speed - f.baseSpeed) < 1e-5f;
+                var w = t.Launch(layer, false, false, f);
+                if (w != null) { spawnOff &= t.FullyOffscreen(w) && t.FullyOffscreen(f); w.active = false; w.go.SetActive(false); }
+                f.active = false; f.go.SetActive(false);
+            }
+        Check("regular respawns and formation pairs start fully off-screen (" + n + " launches)", n > 0 && spawnOff);
+        Check("and come in at their constant cruise speed", steady);
+
+        float worstSpeed = 0f, worstAccel = 0f, worstGrow = 0f, worstNose = 0f, worstStart = 0f, longest = 0f;
+        bool zoomOff = true, trail = false, settled = true;
+        int zoomers = 0;
+        for (int k = 0; k < 6; k++)
+        {
+            var z = t.Launch(k % 2 == 0 ? TitleScreenTraffic.Depth.Front : TitleScreenTraffic.Depth.Mid, false, true, null);
+            if (z == null) continue;
+            zoomers++;
+            zoomOff &= z.state == TitleScreenTraffic.State.ZipIn && t.FullyOffscreen(z);
+            // its starting speed: ZoomerLead x cruise, a little more on a long curve (ZoomerMaxSeconds)
+            float v0 = z.entryLead;
+            worstStart = Mathf.Max(worstStart, v0);
+            longest = Mathf.Max(longest, z.entrySeconds);
+            Vector2 prev = z.pos, prevVel = Vector2.zero;
+            float prevGrow = z.grow;
+            bool first = true;
+            float guard = 0f;
+            while (z.active && z.state == TitleScreenTraffic.State.ZipIn && z.stateT < z.entrySeconds && guard < 20f)
+            {
+                t.Step(Dt);
+                guard += Dt;
+                if (z.state != TitleScreenTraffic.State.ZipIn || z.stateT >= z.entrySeconds) break;
+                Vector2 vel = (z.pos - prev) / Dt;
+                worstSpeed = Mathf.Max(worstSpeed, vel.magnitude / v0);
+                if (!first) worstAccel = Mathf.Max(worstAccel, (vel - prevVel).magnitude / Dt);
+                worstGrow = Mathf.Max(worstGrow, Mathf.Abs(z.grow - prevGrow) / Dt);
+                if (vel.sqrMagnitude > .01f)
+                    worstNose = Mathf.Max(worstNose, Mathf.Abs(Mathf.DeltaAngle(z.heading * Mathf.Rad2Deg, Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg)));
+                trail |= z.trail != null;
+                prev = z.pos; prevVel = vel; prevGrow = z.grow; first = false;
+            }
+            // the settle (the reverse undock) and the lazy drift after it
+            while (z.active && z.state == TitleScreenTraffic.State.ZipIn && guard < 20f)
+            {
+                t.Step(Dt);
+                guard += Dt;
+                worstGrow = Mathf.Max(worstGrow, Mathf.Abs(z.grow - prevGrow) / Dt);
+                prevGrow = z.grow;
+            }
+            settled &= z.active && z.state == TitleScreenTraffic.State.Cruise && (z.pos - z.zipP0).magnitude < .5f;
+            z.active = false; z.go.SetActive(false);
+        }
+        Check("zoomers start fully off-screen (" + zoomers + ")", zoomers > 0 && zoomOff);
+        Check("zoomers come in at a cruise, not a streak: at most " + worstStart.ToString("0.00") + " u/s (< 3.5), never above their starting speed (" +
+              worstSpeed.ToString("0.00") + "), in " + longest.ToString("0.0") + " s at most",
+              worstStart < 3.5f && worstSpeed <= 1.04f && longest <= TitleScreenTraffic.ZoomerMaxSeconds + 1e-3f);
+        Check("zoomers ease to a stop with no yank: acceleration under 3.5 u/s^2 (" + worstAccel.ToString("0.00") + ")", worstAccel < 3.5f);
+        Check("a zoomer's nose follows its path (" + worstNose.ToString("0.0") + " deg)", worstNose < 6f);
+        Check("its size changes slowly: under 0.5 x per second (" + worstGrow.ToString("0.00") + ")", worstGrow < .5f);
+        Check("no light streak on the way in", !trail);
+        Check("and it settles on its spot before it drifts off", settled);
+        Done(t);
     }
 
     static void DepthLayersAreOrdered()
@@ -229,7 +346,8 @@ public static class TitleScreenTrafficTest
         Check("each ship's sorting order sits in its layer's band", bands);
         Check("back-layer hulls use the haze material, nearer ones don't", hazed);
 
-        // measured speed per layer over a few seconds of plain cruising
+        // measured speed per layer over a few seconds of plain cruising (the opening ships cruise on from where they are)
+        t.FinishArrivals();
         float[] dist = new float[3]; int[] m = new int[3];
         var start = new Dictionary<TitleScreenTraffic.Flyer, Vector2>();
         foreach (var f in t.Pool) if (f.active && f.state == TitleScreenTraffic.State.Cruise) start[f] = f.pos;
@@ -361,8 +479,10 @@ public static class TitleScreenTrafficTest
         }
         Check("every ship's plumes are the same exhaust gameplay gives that ShipId" + (why != null ? " (" + why + ")" : ""), why == null);
 
+        t.FinishArrivals();      // the opening ships cruise on (idle flame) ...
         f.state = TitleScreenTraffic.State.Cruise;
         f.trick = TitleScreenTraffic.Trick.None;
+        f.pos = t.Safe.center;   // ... and this one from on screen (it may still be well off-screen on its way in)
         t.Step(Dt);
         float idle = boost.localScale.y, idleSpeed = f.speed;
         int before = t.Boosts;
@@ -494,20 +614,20 @@ public static class TitleScreenTrafficTest
         while (f.active && guard < 3f) { t.Step(step); guard += step; }
         Check("and it's gone off-screen, back to the pool", !f.active && !t.View.Contains(f.zipP2));
 
-        // zoomers: the same curve backwards, braking into a spot
+        // zoomers: the same curve backwards, coasting in to a spot (motion bounds: EntriesCruiseInGently)
         var z = t.Launch(TitleScreenTraffic.Depth.Mid, false, true, null);
-        Check("a zoomer enters from off-screen", z != null && z.state == TitleScreenTraffic.State.ZipIn && !t.View.Contains(z.pos));
+        Check("a zoomer enters from off-screen", z != null && z.state == TitleScreenTraffic.State.ZipIn && t.FullyOffscreen(z));
         if (z != null)
         {
-            while (z.stateT < DockLaunch.FlightTime * .4f) t.Step(step);
-            float gz = z.stateT / DockLaunch.FlightTime;
-            float uz = DockLaunch.Flight(1f - gz);
-            Vector2 wz = DockTween.Bezier(z.zipP0, z.zipP1, z.zipP2, uz);
-            Check("zoomer enters on the launch curve reversed (off by " + (z.pos - wz).magnitude + ")", (z.pos - wz).magnitude < 1e-4f);
-            Vector2 motion = -(Vector2)DockTween.BezierTangent(z.zipP0, z.zipP1, z.zipP2, uz);
+            while (z.stateT < z.entrySeconds * .4f) t.Step(step);
+            float gz = z.stateT / z.entrySeconds, left = 1f - gz;
+            float sz = TitleScreenTraffic.BezierParamAt(z.zipP2, z.zipP1, z.zipP0, (1f - left * left * left) * z.entryLength);
+            Vector2 wz = DockTween.Bezier(z.zipP2, z.zipP1, z.zipP0, sz);
+            Check("zoomer enters on the launch curve reversed (off by " + (z.pos - wz).magnitude + ")", (z.pos - wz).magnitude < 1e-3f);
+            Vector2 motion = DockTween.BezierTangent(z.zipP2, z.zipP1, z.zipP0, sz);
             Check("zoomer flies nose-first", Vector2.Dot(new Vector2(Mathf.Cos(z.heading), Mathf.Sin(z.heading)), motion) > 0f);
             while (z.state == TitleScreenTraffic.State.ZipIn) t.Step(step);
-            Check("brakes to a lazy drift at its spot", z.state == TitleScreenTraffic.State.Cruise && (z.pos - z.zipP0).magnitude < .5f);
+            Check("eases to a lazy drift at its spot", z.state == TitleScreenTraffic.State.Cruise && (z.pos - z.zipP0).magnitude < .5f);
             int before = t.Zips;
             guard = 0f;
             while (z.active && t.Zips == before && guard < 3f) { t.Step(step); guard += step; }
@@ -1128,7 +1248,7 @@ public static class TitleScreenTrafficTest
               !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.cs").Contains("space_alien") &&
               !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.Combat.cs").Contains("space_alien") &&
               !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic.Elite.cs").Contains("space_alien") &&
-              System.Array.TrueForAll(new[] { "Flight", "Drawing", "Ultimates", "Bolts", "Crashes" },
+              System.Array.TrueForAll(new[] { "Flight", "Drawing", "Ultimates", "Bolts", "Crashes", "Entry" },
                                       part => !File.ReadAllText("Assets/Scripts/UI/TitleScreenTraffic." + part + ".cs").Contains("space_alien")));
         Check("the Bile Mite still exists in the gameplay roster", EnemyRoster.Find("space_alien") != null);
         var t = Object.FindFirstObjectByType<TitleScreenTraffic>();

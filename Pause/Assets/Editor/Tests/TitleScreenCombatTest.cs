@@ -868,7 +868,7 @@ public static class TitleScreenCombatTest
             // (the partials TitleScreenTraffic.cs and .Combat.cs were split into)
             "Assets/Scripts/UI/TitleScreenTraffic.Flight.cs", "Assets/Scripts/UI/TitleScreenTraffic.Drawing.cs",
             "Assets/Scripts/UI/TitleScreenTraffic.Ultimates.cs", "Assets/Scripts/UI/TitleScreenTraffic.Bolts.cs",
-            "Assets/Scripts/UI/TitleScreenTraffic.Crashes.cs",
+            "Assets/Scripts/UI/TitleScreenTraffic.Crashes.cs", "Assets/Scripts/UI/TitleScreenTraffic.Entry.cs",
         };
         string[] banned =
         {

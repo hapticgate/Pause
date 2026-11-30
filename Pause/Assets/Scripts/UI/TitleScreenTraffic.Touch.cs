@@ -166,7 +166,7 @@ public partial class TitleScreenTraffic
             p.id = pointerId;
             p.world = world;
             p.vel = Vector2.zero;
-            FinishArrivals();   // ships still flying in land at once; the touch itself goes on as usual
+            FinishArrivals();   // ships still flying in cruise on from where they are; the touch itself goes on as usual
             // decided once, when the touch lands
             p.ui = StartsOnUi(pointerId, screen);
             p.startWorld = world;
