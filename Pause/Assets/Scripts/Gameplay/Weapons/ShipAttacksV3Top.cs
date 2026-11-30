@@ -15,7 +15,7 @@ using UnityEngine;
 //
 // Every hit goes through ShipAttackHits like the other attacks. A boss (or an elite) takes a whole attack as
 // roughly one hit: the laser and the nova hit it once per pass / once, the nuke once (but worth NukeBossDamage = 3 health: the one exception), the sentries' bolts
-// weigh 1 / (shots over a sentry's life). Everything here is preallocated and pooled; nothing allocates per frame.
+// carry ShipLoadoutTable.WardenSentryDps x life over a pod's bolts (about .7-.9 of a hit a pod). Everything here is preallocated and pooled; nothing allocates per frame.
 public partial class ShipAttackRunner
 {
     // ---------------------------------------------------------------- shared
@@ -509,8 +509,8 @@ public partial class ShipAttackRunner
     // l.shots sentry pods launch from the nose to hover points spread across the lower-middle of the screen,
     // unfold on arrival (the cinematic slow motion ends once they are deployed), then shoot slim bolts at the
     // nearest target in range at l.speed shots a second for l.duration of normal time, and fold away. They
-    // hold their screen position. A bolt weighs 1 / (shots over a sentry's life), so a sentry is worth about
-    // one boss hit.
+    // hold their screen position. A pod deals ShipLoadoutTable.WardenSentryDps a second of its life: round(rate x life)
+    // bolts of WardenBoltWeight each (.72 of a hit a pod at 6 s, .94 at the top level's 7.8 s).
     //
     // ENEMIES CAN SHOOT THEM DOWN (SentryContacts): a deployed sentry (unfolding or firing) takes l.hits hits.
     // A hit is an enemy, elite or boss shot touching it (the shot is spent, as on the hull), a live area hazard
@@ -536,6 +536,7 @@ public partial class ShipAttackRunner
         public AttackSprite sprite;
         public Vector3 from, to;
         public float t, delay, fireClock, life, rate, weight, reach;
+        public int boltsLeft;         // bolts it may still fire this deployment (ShipLoadoutTable.WardenBoltsPerSentry)
         public int pierce;            // enemies a bolt carries on to (ShipSignatures2.SentryPierce)
         public bool drift;            // drifts along with the ship (ShipSignatures2.SentryDriftLevel)
         public Vector3 home;          // where it deployed
@@ -612,11 +613,12 @@ public partial class ShipAttackRunner
             s.to = SentryPoint(made, n, transform.position, view);
             s.t = 0f;
             s.delay = made * SentryStagger;
-            s.fireClock = 0f;
+            s.fireClock = .5f / rate;   // the first bolt half a gap after it opens (ShipLoadoutTable.WardenBoltsPerSentry)
             s.life = life;
             s.rate = rate;
-            // a fixed budget per pod spread over its shots, scaled down by the Warden nerf (WardenSentryDamageScale)
-            s.weight = (run.quick ? 1f / n : 1f) * ShipLoadoutTable.WardenSentryDamageScale / (rate * life);
+            s.boltsLeft = ShipLoadoutTable.WardenBoltsPerSentry(rate, life);
+            // each bolt carries its share of the pod's WardenSentryDps x life (a free shot: 1/n of it, one sentry's worth in all)
+            s.weight = (run.quick ? 1f / n : 1f) * ShipLoadoutTable.WardenBoltWeight(rate, life);
             s.reach = l.range;
             s.pierce = ShipSignatures2.SentryPierceAt(l.weaponLevel);
             s.drift = ShipSignatures2.SentriesDriftAt(l.weaponLevel);
@@ -691,12 +693,12 @@ public partial class ShipAttackRunner
                     DrawSentryLine(s, dt);
                     s.fireClock += dt;
                     float gap = 1f / s.rate;
-                    while (s.fireClock >= gap)
+                    while (s.fireClock >= gap && s.boltsLeft > 0)
                     {
                         // it fires only when the head faces its mark (no mark, or still turning: the shot waits)
                         if (s.aim == null || s.turret.Error(s.aim.transform.position) > SentryTurret.FireCone) { s.fireClock = gap; break; }
                         s.fireClock -= gap;
-                        FireBolt(s);
+                        if (FireBolt(s)) s.boltsLeft--;
                     }
                     if (s.t < s.life) break;
                     s.stage = 4;
@@ -850,14 +852,14 @@ public partial class ShipAttackRunner
     public SentryTurret SentryTurretOf(int i) { return sentries != null ? sentries[i].turret : null; }
     public Vector3 LastBoltFrom { get; private set; }
 
-    void FireBolt(Sentry s)
+    bool FireBolt(Sentry s)
     {
         Vector3 muzzle = s.turret.Muzzle;   // the tip of the head as it points now
         var t = s.aim;
-        if (t == null || !t.isActiveAndEnabled || t.IsScenery) return;
+        if (t == null || !t.isActiveAndEnabled || t.IsScenery) return false;
         Bolt b = null;
         for (int i = 0; i < bolts.Length; i++) if (!bolts[i].on) { b = bolts[i]; break; }
-        if (b == null) return;
+        if (b == null) return false;
         Vector3 to = t.transform.position;
         b.on = true;
         b.run = s.run;
@@ -873,6 +875,7 @@ public partial class ShipAttackRunner
         b.sprite = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, muzzle, Vector3.one * .7f, BoltAngle(muzzle, to),
             ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 70).Strip("attack_shot", 0, true);
         SentryBolts++;
+        return true;
     }
 
     static float BoltAngle(Vector3 from, Vector3 to)

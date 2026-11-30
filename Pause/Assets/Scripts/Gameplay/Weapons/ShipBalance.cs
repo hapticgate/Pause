@@ -112,3 +112,128 @@ public static class ShipBalance
         return p;
     }
 }
+
+// ULTIMATE AUDIT (2026-11-30): how much each ship's ultimate does, as one comparable number, so tuning cannot silently
+// knock the Gold Warden off the top (user: "we do still want it to be the best ship overall"; UltimateAuditTest holds
+// it #1 by at least UltimateAudit.WardenLeadMin).
+//
+// Every ship is measured at its top weapon level and a mid cooldown (45 s, the middle of ShipPowerController's 30-60 s,
+// times ShipWeaponUpgrades.CooldownScaleAt):
+//   * BOSS: hearts one firing takes off a boss at worst (after ShipAttackHits.UltimateBossDamageScale), read from each
+//     attack's own constants wherever the code fixes it (BossHeartsPerFiring), per minute.
+//   * CLEAR: ordinary enemies one firing kills on the audit screen (AuditScreenEnemies in view, plus
+//     ArrivalsPerSecond more for every second the attack stays out), per minute. These are estimates from each
+//     attack's reach (ClearPerFiring); the Warden's comes from its live numbers (sentries x bolts x pierce).
+//   * SCORE: half the boss rate over the field's best boss rate, plus half the clear rate over the field's best.
+// The Gold Warden's two numbers are computed from ShipLoadoutTable / ShipAttackRunner, so retuning it moves its score.
+// Ligher's Blowtorch has no boss cap on purpose (user, 2026-11-30: it may be "secretly op on bosses"), which makes it the
+// field's best boss rate and the Warden's nearest rival (#2, about 14% behind).
+public static class UltimateAudit
+{
+    public const float MidCooldownSeconds = 45f;
+    public const float AuditScreenEnemies = 8f, ArrivalsPerSecond = 1f;
+    public const float WardenLeadMin = 1.10f;   // the Warden's score over the next ship's: at least 10%
+    public const float PerFiringBossHeartsLine = 3f;   // the per-firing boss line the caps are proposed at (Dove's gust cap)
+
+    static float S => ShipAttackHits.UltimateBossDamageScale;
+    static int Top => ShipWeaponUpgrades.MaxLevel;
+
+    public static ShipLoadout Loadout(int ship) { return ShipWeaponUpgrades.LoadoutAt(ship, Top); }
+
+    public static float CooldownSeconds(int ship) { return MidCooldownSeconds * ShipWeaponUpgrades.CooldownScaleAt(ship, Top); }
+
+    // Gold Warden, from its live numbers: every pod's bolts all land.
+    public static int WardenSentries => Mathf.Clamp(Loadout(7).shots, 1, 4);
+    public static int WardenBoltsPerPod => ShipLoadoutTable.WardenBoltsPerSentry(Loadout(7).speed, Loadout(7).duration);
+    public static float WardenDeploymentHits
+    {
+        get { var l = Loadout(7); return WardenSentries * WardenBoltsPerPod * ShipLoadoutTable.WardenBoltWeight(l.speed, l.duration); }
+    }
+
+    // Worst-case boss hearts per firing at the top level (see the audit table in the PR for how each was read).
+    public static float BossHeartsPerFiring(int ship)
+    {
+        var l = Loadout(ship);
+        switch (ship)
+        {
+            case 1: return S;                                                            // streaks split one hit
+            case 2: return S;                                                            // the chain hits the boss once
+            case 3: return ShipWeaponUpgrades.SolarWaveBossHearts[Top] * S;              // its waves' boss hearts
+            case 4: return 2f * S;                                                       // main + one side rail reach a 2.1-wide boss
+            case 5: return S;                                                            // once per pass, 1 / passes each
+            case 6: return S;                                                            // the ring: one hit
+            case 7: return WardenDeploymentHits * S;
+            case 8: return 3f * SkyJavelinLanes.WeightPerJavelin * S;                    // three lanes span the boss
+            case 9: return l.duration * S;                                               // .2 a hit every .2 s while in the cone
+            case 10: return (1f + (l.shots - 1) * ShipAttackRunner.EyeSplash) / Mathf.Max(1, l.shots) * S;   // its mark + earlier splashes
+            case 11: return 3f * 2f * .5f * S;                                           // three front stars, out and back
+            case 12: return ShipAttackRunner.MineBossTotal * S;                          // the limpets share one hit
+            case 13: return S;                                                           // one hurl or the beam
+            case 14: return Mathf.Min(AttackV3.ReturnMax * ShipAttackRunner.ReturnBossWeight * S, ShipAttackRunner.ReturnBossHeartsPerGust);
+            case 15: return (l.maxHits + ShipSignaturesG3.DiscExtraBounces(Top)) * .25f * S;   // a quarter hit a bounce
+            case 16: return ShipSignaturesG3.NukeBossDamage * S;
+        }
+        return 0f;
+    }
+
+    // Ordinary enemies one firing kills on the audit screen (estimates; the Warden's is computed).
+    public static float ClearPerFiring(int ship)
+    {
+        var l = Loadout(ship);
+        switch (ship)
+        {
+            case 7:
+                {
+                    float shots = WardenSentries * WardenBoltsPerPod * (1 + ShipSignatures2.SentryPierceAt(Top));
+                    return Mathf.Min(shots, AuditScreenEnemies + ArrivalsPerSecond * l.duration);
+                }
+            case 1: return 5f;    // four streaks, the later ones piercing
+            case 2: return 6f;    // nine hops, limited by reach
+            case 3: return 9f;    // two screen-wide waves
+            case 4: return 4f;    // three rail lanes
+            case 5: return 10f;   // two sweeps of the screen plus the cross beam
+            case 6: return 9f;    // a screen-wide ring and its chains
+            case 8: return 6f;    // five javelin columns
+            case 9: return 5f;    // a short cone, held 7.5 s
+            case 10: return 8f;   // six marks and their blasts
+            case 11: return 7f;   // six stars on their ellipses
+            case 12: return 6f;   // six mines, chained
+            case 13: return 6f;   // two hurls, piercing, with the blast
+            case 14: return 5f;   // shoves into each other and the top, and the returns
+            case 15: return 9f;   // fourteen ricochets
+            case 16: return 9f;   // a screen-wide shockwave, twice
+        }
+        return 0f;
+    }
+
+    public static float BossHeartsPerMinute(int ship) { return BossHeartsPerFiring(ship) * 60f / CooldownSeconds(ship); }
+    public static float ClearPerMinute(int ship) { return ClearPerFiring(ship) * 60f / CooldownSeconds(ship); }
+
+    public static float Score(int ship)
+    {
+        float bestBoss = 1e-4f, bestClear = 1e-4f;
+        foreach (int s in ShipId.All)
+        {
+            bestBoss = Mathf.Max(bestBoss, BossHeartsPerMinute(s));
+            bestClear = Mathf.Max(bestClear, ClearPerMinute(s));
+        }
+        return .5f * BossHeartsPerMinute(ship) / bestBoss + .5f * ClearPerMinute(ship) / bestClear;
+    }
+
+    // 1 = the best.
+    public static int Rank(int ship)
+    {
+        float mine = Score(ship);
+        int rank = 1;
+        foreach (int s in ShipId.All) if (s != ship && Score(s) > mine) rank++;
+        return rank;
+    }
+
+    // The best score of every ship but `ship`.
+    public static float BestOther(int ship, out int who)
+    {
+        float best = -1f; who = 0;
+        foreach (int s in ShipId.All) if (s != ship && Score(s) > best) { best = Score(s); who = s; }
+        return best;
+    }
+}

@@ -215,7 +215,7 @@ public static class ShipSignatures2Test
             var gold = Ship(7, level);
             var row = new[] { Hazard(-1.2f, 3.5f), Hazard(0f, 3.5f), Hazard(1.2f, 3.5f) };
             gold.Runner.Fire();
-            Steps(gold.Runner, 6f);   // (.6 bolts a second per pod since the Warden nerf)
+            Steps(gold.Runner, 6f);   // (.6 bolts a second per pod, the first half a gap after the pod opens)
             bool pierces = ShipSignatures2.SentryPierceAt(level) > 0;
             Check("level " + level + ": bolts " + (pierces ? "carry on to another enemy (" + gold.Runner.PierceCount + ")" : "do not pierce"),
                   pierces ? gold.Runner.PierceCount > 0 : gold.Runner.PierceCount == 0);
@@ -329,7 +329,7 @@ public static class ShipSignatures2Test
         var enemy = Hazard(0f, -1.5f);
         enemy.AddComponent<FakeBoss>();
         gold.Runner.Fire();
-        // stepped until the first bolt (at the nerfed Warden's fire rate it leaves ~1.7 s after the deploy) so the muzzle
+        // stepped until the first bolt (half a gap, .5 / .6 s, after the pods open) so the muzzle
         // check below reads the pods where they stood when it left, before their drift carries them on
         Steps(gold.Runner, 1.5f);
         for (float wait = 0f; wait < 3f && gold.Runner.SentryBolts == 0; wait += .02f) gold.Runner.Step(.02f);

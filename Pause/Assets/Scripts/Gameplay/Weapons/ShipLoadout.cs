@@ -116,10 +116,26 @@ public static class ShipLoadoutTable
     // nerf (user, 2026-11-29) puts them back to 6 s (they can still be shot down early).
     public const float WardenSentryBaseLifetime = 6f;
     public const float WardenSentryLifetime = WardenSentryBaseLifetime;
-    // Warden nerf: each sentry's damage per second of its life is this share of what it was (ShipAttackRunner.StartSentries
-    // spreads a fixed per-pod budget over rate x life; this scales that budget). With the halved lifetime a deployment
-    // deals about a third of its old total.
-    public const float WardenSentryDamageScale = .7f;
+    // A sentry's damage per second of its firing life, in shares of one full hit (the boss then takes
+    // ShipAttackHits.UltimateBossDamageScale of it). ShipAttackRunner.StartSentries derives every bolt from it:
+    // a pod fires WardenBoltsPerSentry(rate, life) bolts (rate = the row's `speed`, life = its `duration`), each worth
+    // WardenBoltWeight = dps x life / bolts, so a pod deals exactly dps x life over its life whatever the rate, and a
+    // longer life (the LONGER SENTRIES step) adds damage in proportion. (2026-11-29's nerf instead packed a fixed
+    // .7-hit budget into floor(rate x life) bolts: about 1.4x the old damage per second while the total fell, and the
+    // floor dropped part of it.)
+    // Tuned 2026-11-30 (user: "we do still want it to be the best ship overall") against UltimateAudit: .12 a second
+    // makes a deployment 3 pods x .72 = 2.16 hits at level 0 (1.6 boss hearts), 4 x .72 = 2.88 at level 2 (2.2 hearts)
+    // and 4 x .936 = 3.74 at the top level (2.8 hearts: under the 3-heart per-firing line). That keeps the Warden #1 on
+    // the audit's combined score by about 14%. (Before the nerf, 12 s at 1.5 a second: 1/12 = .083 a second, a whole hit
+    // a pod; after it: about .58 a pod over 6 s.)
+    public const float WardenSentryDps = .12f;
+
+    // Bolts one pod fires over `life` at `rate` a second (at least one): the first leaves half a gap after the pod opens,
+    // then one every gap, so the count is exactly round(rate x life) and never loses the last one to frame timing.
+    public static int WardenBoltsPerSentry(float rate, float life) { return Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(.5f, rate) * life)); }
+
+    // What one bolt weighs: the pod's whole share (dps x life) over its bolts.
+    public static float WardenBoltWeight(float rate, float life) { return WardenSentryDps * life / WardenBoltsPerSentry(rate, life); }
     // Warden nerf: an enemy killed by a sentry bolt scores this share of its kill points (before the multipliers; at
     // least 1). Star dust, normal gun kills and every other ultimate are unchanged (RunScore.OnKill / OnElite).
     public const float WardenSentryScoreScale = .5f;
@@ -187,7 +203,7 @@ public static class ShipLoadoutTable
         Row(7, ShipAttack.WardenSentries, "WARDEN SENTRIES", "Three sentry pods deploy across the screen and shoot the nearest targets for 6 s.",
             SecretPower.GoldMagnet, "GOLD MAGNET", "Pulls in star dust for 5 s, worth double meanwhile.",
             PowerTrigger.PickupsOnScreen, 4, 0f,
-            shots: 3, duration: WardenSentryLifetime, range: 6f, speed: .6f, hits: 2),   // speed = shots a second per pod (was 3, then 1.5; .6 since the Warden nerf); hits = enemy hits that shoot a sentry down
+            shots: 3, duration: WardenSentryLifetime, range: 6f, speed: .6f, hits: 2),   // speed = shots a second per pod (was 3, then 1.5; .6 since the Warden nerf; damage per second is WardenSentryDps, not this); hits = enemy hits that shoot a sentry down
         // 8 Lightning (1650)
         Row(8, ShipAttack.SkyJavelins, "SKY JAVELINS", "Rockets climb, then javelins strike down three lanes; colours add lanes up to five.",
             SecretPower.Thunderclap, "THUNDERCLAP", "Lightning strikes everything within 2.6 dead, bosses take half a hit.",
