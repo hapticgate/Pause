@@ -1,7 +1,9 @@
 """Ember v1 "Hearthwell": the live overlays of the story loop -- only the ANIMATED pixels of the painted features, cut from the installed
-(graded) tile itself, 8 frames at 125 ms (EmberBaked): the lava's shimmer where it runs fast (the boil, the Notch, the trestle reach, the
-river mouth, the slag tip, the furnace), the lamps' slow pulse (plant, lake station, railhead), the steam over the cooling towers and the
-spring terraces. Each overlay's pixels lie inside its own box; nothing else changes.
+(graded) tile itself, 8 frames at 125 ms (EmberBaked): the lava's shimmer where it runs (the boil, the Notch, the trestle reach, the
+Spillway, the lake's seams, the river mouth, the slag tip), heat haze over the boil, bubbles round the sinking crawler, sparks off
+the slag tip, the foundry stack's smoke and its furnace flicker, the wreck's smoke, the steam over the cooling towers and the
+spring terraces, the lamps' slow pulse, the quarry railhead's blinking signals and the plant's beacon. Identical frames share
+one atlas cell. Each overlay's pixels lie inside its own box; nothing else changes.
 python3 overlays.py <installed mid.png> <out dir: Backdrop3/v1/> <manifest out: placement_r5~/install_ember_v1.json>
 (the sites: SITES below, tile texels, hand-set on the painted loop). Writes overlays.png + overlays.json (keepouts / nofire from discs.json,
 nofire.json beside this file)."""
@@ -42,26 +44,112 @@ def lamp_frames(c):
         k=.78+.22*math.cos(2*math.pi*f/F)                            # a 1 s pulse, never off (nothing flashes the field)
         out.append(np.dstack([np.clip(c*k,0,1),m.astype(float)]))
     return out
-def steam_frames(c, n=3):
-    fh,fw=c.shape[:2]; yy,xx=np.mgrid[0:fh,0:fw]
+def _puffs(fh,fw,f,n,src,lean,rise,r0,r1):
+    """n puffs leaving src (fractions of the box), each on its own phase: [(cx, cy, r, t)]"""
     out=[]
-    for f in range(F):
-        a=np.zeros((fh,fw))
-        for p in range(n):
-            t=((f/F)+p/n)%1.0                                          # each puff rises and fades over the loop
-            cx=fw*(.5+.18*t); cy=fh*(.62-.42*t); rr=min(fw,fh)*(.16+.14*t)
-            a=np.maximum(a,np.clip(1-((xx-cx)**2+(yy-cy)**2)/rr**2,0,1)**1.5*.34*(1-t)*min(1,t*4))
-        a[a<.02]=0
-        col=np.ones((fh,fw,3))*np.array([.70,.68,.66])
-        out.append(np.dstack([col,a]))
+    for p in range(n):
+        t=((f/F)+p/n)%1.0
+        out.append((fw*(src[0]+lean*t*.9),fh*(src[1]-rise*t),max(1.5,fh*(r0+(r1-r0)*t)),t))
     return out
-KIND={'lava':lava_frames,'lamp':lamp_frames,'steam':steam_frames}
+def _puff_frame(fh,fw,f,color,n,src,lean,rise,r0,r1,rim=.45,core=.55):
+    """pixel-art smoke: each puff a SOLID core (opaque, the colour lit from the top-left) and a translucent rim; old puffs lose the core
+    and thin away. Opaque pixels in every frame (EmberBakedTest draws each one exactly; a frame with none would check nothing)."""
+    yy,xx=np.mgrid[0:fh,0:fw]; a=np.zeros((fh,fw)); col=np.zeros((fh,fw,3))+np.array(color)
+    for cx,cy,r,t in sorted(_puffs(fh,fw,f,n,src,lean,rise,r0,r1),key=lambda q:-q[3]):   # oldest first, the young puffs drawn over
+        d=np.clip(1-((xx-cx)**2+(yy-cy)**2)/r**2,0,1)
+        fade=(1-t)*min(1,t*8+.4)
+        solid=(d**.8*fade>core)
+        thin=(d>0)&~solid&(d*fade>.12)
+        lit=np.clip(1+.22*((cy-yy)+(cx-xx)*.5)/r,.8,1.2)                    # the puff's top-left lighter
+        a=np.where(solid,1.0,np.where(thin,np.maximum(a,rim*fade),a))
+        col=np.where((solid|thin)[...,None],np.clip(np.array(color)[None,None,:]*lit[...,None],0,1),col)
+    a=np.round(a*4)/4                                                       # four alpha steps, no soft gradient (pixel art)
+    return np.dstack([col,a])
+def steam_frames(c, n=3):
+    fh,fw=c.shape[:2]
+    return [_puff_frame(fh,fw,f,(.62,.60,.58),n,(.5,.66),.4,.6,.09,.19) for f in range(F)]
+def _disc(fh,fw,cx,cy,r):
+    yy,xx=np.mgrid[0:fh,0:fw]; return np.clip(1-((xx-cx)**2+(yy-cy)**2)/max(r,1e-3)**2,0,1)
+def plume_frames(c, color=(.40,.36,.33), n=4, lean=.45, src=(.3,.86), rise=.78, r0=.06, r1=.17):
+    """chimney smoke: puffs leaving the stack (src), rising and leaning right with Ember's one wind (EmberTuning.Wind +1), growing and
+    dissolving; n a loop so the column is continuous"""
+    fh,fw=c.shape[:2]
+    return [_puff_frame(fh,fw,f,color,n,src,lean,rise,r0,r1) for f in range(F)]
+def heat_frames(c):  return plume_frames(c, color=(.62,.36,.20), n=3, lean=.25, src=(.45,.82), rise=.7, r0=.08, r1=.2)
+def wreck_frames(c): return plume_frames(c, color=(.33,.30,.29), n=3, lean=.4, src=(.3,.85), rise=.75, r0=.07, r1=.19)
+def blink_frames(c):
+    """railhead / yard lamps: a slow on-off blink (on four frames, dim four): a working signal, not a flash (never off)"""
+    v=c.max(-1); r,g,b=c[...,0],c[...,1],c[...,2]; m=(v>.62)&(r>b*1.3); out=[]
+    for f in range(F):
+        k=1.12 if f<4 else .5
+        out.append(np.dstack([np.clip(c*k,0,1),m.astype(float)]))
+    return out
+def beacon_frames(c):
+    """an aircraft-warning beacon on the plant's roof: red, lit two frames of the eight (a 1 Hz blink)"""
+    fh,fw=c.shape[:2]; out=[]
+    for f in range(F):
+        a=np.zeros((fh,fw)); col=np.zeros((fh,fw,3))+np.array([1.,.25,.12])
+        core=_disc(fh,fw,fw/2,fh/2,2.2)>0
+        if f<2:
+            halo=_disc(fh,fw,fw/2,fh/2,fw*.45)*(.55 if f==0 else .35)
+            a=np.maximum(core,halo); col=np.where(core[...,None],np.array([1.,.85,.7]),col)
+        else:
+            a=core.astype(float); col=np.where(core[...,None],np.array([.42,.10,.06]),col)   # the lamp's dark glass between blinks
+        a=np.where(a<.03,0,a); out.append(np.dstack([col,a.astype(float)]))
+    return out
+def flicker_frames(c):
+    """the one lit furnace's mouth: an uneven fire flicker (a fixed sequence, not a pulse)"""
+    v=c.max(-1); r,g,b=c[...,0],c[...,1],c[...,2]; m=(v>.45)&(r>b*1.4)
+    seq=(1.0,.8,1.12,.9,1.06,.74,1.0,.88); out=[]
+    for f in range(F): out.append(np.dstack([np.clip(c*seq[f],0,1),m.astype(float)]))
+    return out
+def sparks_frames(c):
+    """embers spat off the slag tip where it pours over the scarp: a few bright sparks thrown up, arcing and falling, each on its own phase"""
+    fh,fw=c.shape[:2]; out=[]
+    P=[(.18,-.9,.0),(-.25,-1.1,.33),(.32,-1.0,.6),(-.08,-1.25,.15),(.42,-.8,.8),(-.35,-.95,.48)]
+    for f in range(F):
+        a=np.zeros((fh,fw)); col=np.zeros((fh,fw,3))+np.array([1.,.78,.36])
+        for vx,vy,ph in P:
+            t=((f/F)+ph)%1.0
+            x=fw*(.5+vx*t*.9); y=fh*(.85+vy*t*.9+.95*t*t)
+            if 0<=x<fw and 0<=y<fh:
+                d=(_disc(fh,fw,x,y,1.8)>.25)*(1. if t<.6 else .5); a=np.maximum(a,d)
+        a=np.where(a<.05,0,a); out.append(np.dstack([col,a]))
+    return out
+def pops_frames(c):
+    """the sinking crawler: lava bubbles swelling and bursting round its hull, one at a time"""
+    fh,fw=c.shape[:2]; out=[]
+    pts=[(.18,.3),(.82,.42),(.3,.8),(.7,.75),(.12,.62),(.88,.2),(.5,.12),(.5,.9)]
+    for f in range(F):
+        a=np.zeros((fh,fw)); col=np.zeros((fh,fw,3))+np.array([1.,.62,.18])
+        for i,(px,py) in enumerate(pts):
+            age=(f-i)%F
+            if age<3:
+                r=1.5+age*1.6; d=(_disc(fh,fw,px*fw,py*fh,r)>.2)*(1. if age<2 else .5); a=np.maximum(a,d)
+        a=np.where(a<.05,0,a); out.append(np.dstack([col,a]))
+    return out
+KIND={'lava':lava_frames,'lamp':lamp_frames,'steam':steam_frames,'smoke':plume_frames,'heat':heat_frames,'wreck':wreck_frames,
+      'blink':blink_frames,'beacon':beacon_frames,'flicker':flicker_frames,'sparks':sparks_frames,'pops':pops_frames}
 def build(midp, outd, manp):
     tile=np.asarray(Image.open(midp).convert('RGB')).astype(float)/255
     cells=[]; ovs=[]; man=[]
     for i,s in enumerate(SITES):
         c,fw,fh,tlx,tly=crop(tile,s['x'],s['y'],s['w'],s['h'])
-        frames=KIND[s['what']](c)
+        # `parts`: effects on one spot whose boxes meet share ONE overlay (overlays never overlap: EmberBakedTest draws each exactly);
+        # each part is drawn in its own box, pasted into the shared one, later parts over earlier ones
+        if 'parts' in s:
+            frames=[np.zeros((fh,fw,4)) for _ in range(F)]
+            for q in s['parts']:
+                cq,qw,qh,qx,qy=crop(tile,q['x'],q['y'],q['w'],q['h'])
+                ox,oy=int(round(qx-tlx)),int(round(qy-tly))
+                for f,hi in enumerate(KIND[q['what']](cq)):
+                    lo=frames[f]; y0,x0=max(0,oy),max(0,ox); y1,x1=min(fh,oy+qh),min(fw,ox+qw)
+                    h=hi[y0-oy:y1-oy,x0-ox:x1-ox]; l=lo[y0:y1,x0:x1]
+                    ah=h[...,3:4]; al=l[...,3:4]; aa=ah+al*(1-ah)
+                    rgb=np.where(aa>0,(h[...,:3]*ah+l[...,:3]*al*(1-ah))/np.maximum(aa,1e-6),0)
+                    lo[y0:y1,x0:x1]=np.dstack([rgb,aa])
+        else:
+            frames=KIND[s['what']](c)
         frames=[(np.clip(fr,0,1)*255).round().astype(np.uint8) for fr in frames]
         al=np.stack([fr[...,3] for fr in frames]); anyp=(al>0).any(0)
         if not anyp.any(): print('EMPTY overlay',i,s); continue
@@ -80,8 +168,11 @@ def build(midp, outd, manp):
     # shelf pack (tallest first), 1 px gutter, a 2 x 2 transparent cell for empty frames (pack_overlays.py's layout)
     W=1024
     order=sorted([c for c in cells if c[1] is not None],key=lambda c:-c[1].shape[0])
-    pos={}; x=4; y=0; shelf=0
+    pos={}; x=4; y=0; shelf=0; seen={}; alias={}
     for c in order:
+        key=(c[1].shape,c[1].tobytes())
+        if key in seen: alias[c[0]]=seen[key]; continue
+        seen[key]=c[0]
         h,w=c[1].shape[:2]
         if x+w+1>W: x=0; y+=shelf+1; shelf=0
         pos[c[0]]=(x,y); x+=w+1; shelf=max(shelf,h)
@@ -89,7 +180,7 @@ def build(midp, outd, manp):
     sheet=np.zeros((H,W,4),np.uint8); sprites=[]
     for name,img,ox,oy,pxv,pyv in cells:
         if img is None: sprites.append(dict(n=name,x=0,y=H-2,w=2,h=2,px=.5,py=.5)); continue
-        X,Y=pos[name]; h,w=img.shape[:2]; sheet[Y:Y+h,X:X+w]=img
+        X,Y=pos[alias.get(name,name)]; h,w=img.shape[:2]; sheet[Y:Y+h,X:X+w]=img
         pxn=(pxv-ox)/w; pyn=1-(pyv-oy)/h
         pxn=pxn if abs(pxn)>1e-6 else 1e-6; pyn=pyn if abs(pyn)>1e-6 else 1e-6
         sprites.append(dict(n=name,x=X,y=H-(Y+h),w=w,h=h,px=round(pxn,6),py=round(pyn,6)))

@@ -8,30 +8,30 @@
   {
    "overlay": 0,
    "kind": "cauldron",
-   "what": "lava",
+   "what": "lava+heat",
    "draw": true,
    "frames": 8,
    "frame_px": [
-    113,
-    99
+    118,
+    165
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
    "site_texel": [
-    295,
-    995
+    296,
+    968
    ],
    "frame_topleft_screen_px": [
-    291.969,
-    1125.844
+    290.65,
+    1060.95
    ],
    "lit_box_screen_px": [
-    291.969,
-    1125.844,
-    404.969,
-    1224.844
+    291.65,
+    1090.95,
+    404.65,
+    1224.95
    ],
-   "anim_px_per_frame": 5459,
+   "anim_px_per_frame": 6521,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -95,30 +95,30 @@
   {
    "overlay": 3,
    "kind": "slag",
-   "what": "lava",
+   "what": "lava+sparks",
    "draw": true,
    "frames": 8,
    "frame_px": [
-    260,
-    106
+    301,
+    167
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
    "site_texel": [
-    445,
-    2655
+    462,
+    2630
    ],
    "frame_topleft_screen_px": [
-    395.656,
-    3083.219
+    395.238,
+    3023.188
    ],
    "lit_box_screen_px": [
-    400.656,
-    3083.219,
-    655.656,
-    3189.219
+    400.238,
+    3067.188,
+    683.238,
+    3189.188
    ],
-   "anim_px_per_frame": 3413,
+   "anim_px_per_frame": 3451,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -153,12 +153,12 @@
   {
    "overlay": 5,
    "kind": "crawler",
-   "what": "lava",
+   "what": "lava+pops",
    "draw": true,
    "frames": 8,
    "frame_px": [
-    118,
-    83
+    132,
+    97
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
@@ -167,45 +167,45 @@
     232
    ],
    "frame_topleft_screen_px": [
-    321.363,
-    232.55
+    314.363,
+    225.55
    ],
    "lit_box_screen_px": [
     321.363,
     233.55,
     439.363,
-    315.55
+    316.55
    ],
-   "anim_px_per_frame": 1724,
+   "anim_px_per_frame": 1774,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
    "overlay": 6,
    "kind": "geoplant",
-   "what": "lamp",
+   "what": "lamp+steam",
    "draw": true,
    "frames": 8,
    "frame_px": [
-    142,
-    130
+    191,
+    209
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
    "site_texel": [
-    770,
-    1005
+    790,
+    1038
    ],
    "frame_topleft_screen_px": [
-    838.563,
-    1122.156
+    837.688,
+    1121.638
    ],
    "lit_box_screen_px": [
-    847.563,
-    1123.156,
-    978.563,
-    1252.156
+    847.688,
+    1123.638,
+    1016.688,
+    1297.638
    ],
-   "anim_px_per_frame": 105,
+   "anim_px_per_frame": 1303,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -245,25 +245,25 @@
    "frames": 8,
    "frame_px": [
     236,
-    177
+    95
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
    "site_texel": [
-    715,
-    2565
+    700,
+    2500
    ],
    "frame_topleft_screen_px": [
-    726.594,
-    2941.406
+    708.875,
+    2905.625
    ],
    "lit_box_screen_px": [
-    824.594,
-    2960.406,
-    909.594,
-    3118.406
+    811.875,
+    2905.625,
+    872.875,
+    2974.625
    ],
-   "anim_px_per_frame": 167,
+   "anim_px_per_frame": 13,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
@@ -298,7 +298,7 @@
   {
    "overlay": 10,
    "kind": "quarry",
-   "what": "lamp",
+   "what": "blink",
    "draw": true,
    "frames": 8,
    "frame_px": [
@@ -345,45 +345,16 @@
     980.5
    ],
    "lit_box_screen_px": [
-    932.0,
-    991.5,
-    982.0,
-    1064.5
+    937.0,
+    994.5,
+    987.0,
+    1067.5
    ],
-   "anim_px_per_frame": 1587,
+   "anim_px_per_frame": 1198,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   },
   {
    "overlay": 12,
-   "kind": "geoplant",
-   "what": "steam",
-   "draw": true,
-   "frames": 8,
-   "frame_px": [
-    106,
-    118
-   ],
-   "frame_ms": 125,
-   "loop_s": 1.0,
-   "site_texel": [
-    825,
-    1075
-   ],
-   "frame_topleft_screen_px": [
-    921.531,
-    1210.844
-   ],
-   "lit_box_screen_px": [
-    961.531,
-    1221.844,
-    1011.531,
-    1294.844
-   ],
-   "anim_px_per_frame": 1587,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
-  },
-  {
-   "overlay": 13,
    "kind": "springs",
    "what": "steam",
    "draw": true,
@@ -403,12 +374,244 @@
     738.344
    ],
    "lit_box_screen_px": [
-    324.156,
-    751.344,
-    370.156,
-    821.344
+    328.156,
+    752.344,
+    376.156,
+    825.344
    ],
-   "anim_px_per_frame": 1330,
+   "anim_px_per_frame": 1198,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 13,
+   "kind": "foundry",
+   "what": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    106,
+    165
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    808,
+    2418
+   ],
+   "frame_topleft_screen_px": [
+    901.45,
+    2773.763
+   ],
+   "lit_box_screen_px": [
+    925.45,
+    2817.763,
+    978.45,
+    2924.763
+   ],
+   "anim_px_per_frame": 1846,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 14,
+   "kind": "foundry",
+   "what": "flicker",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    52,
+    35
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    708,
+    2632
+   ],
+   "frame_topleft_screen_px": [
+    810.325,
+    3091.55
+   ],
+   "lit_box_screen_px": [
+    816.325,
+    3093.55,
+    862.325,
+    3126.55
+   ],
+   "anim_px_per_frame": 484,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 15,
+   "kind": "foundry",
+   "what": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    59,
+    35
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    770,
+    2683
+   ],
+   "frame_topleft_screen_px": [
+    880.063,
+    3151.794
+   ],
+   "lit_box_screen_px": [
+    901.063,
+    3164.794,
+    921.063,
+    3175.794
+   ],
+   "anim_px_per_frame": 142,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 16,
+   "kind": "geoplant",
+   "what": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    21,
+    21
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    750,
+    937
+   ],
+   "frame_topleft_screen_px": [
+    875.438,
+    1096.331
+   ],
+   "lit_box_screen_px": [
+    877.438,
+    1098.331,
+    895.438,
+    1116.331
+   ],
+   "anim_px_per_frame": 75,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 17,
+   "kind": "starship",
+   "what": "wreck",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    130,
+    177
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    732,
+    3781
+   ],
+   "frame_topleft_screen_px": [
+    799.675,
+    4377.806
+   ],
+   "lit_box_screen_px": [
+    828.675,
+    4413.806,
+    893.675,
+    4538.806
+   ],
+   "anim_px_per_frame": 2206,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 18,
+   "kind": "spillway",
+   "what": "lava",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    95,
+    189
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    692,
+    1570
+   ],
+   "frame_topleft_screen_px": [
+    769.925,
+    1760.063
+   ],
+   "lit_box_screen_px": [
+    772.925,
+    1760.063,
+    852.925,
+    1949.063
+   ],
+   "anim_px_per_frame": 8314,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 19,
+   "kind": "spillway",
+   "what": "lava",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    83,
+    236
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    182,
+    3300
+   ],
+   "frame_topleft_screen_px": [
+    173.488,
+    3780.125
+   ],
+   "lit_box_screen_px": [
+    173.488,
+    3780.125,
+    241.488,
+    4016.125
+   ],
+   "anim_px_per_frame": 2718,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
+  },
+  {
+   "overlay": 20,
+   "kind": "lake",
+   "what": "lava",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    165,
+    106
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "site_texel": [
+    470,
+    3990
+   ],
+   "frame_topleft_screen_px": [
+    472.688,
+    4660.188
+   ],
+   "lit_box_screen_px": [
+    541.688,
+    4678.188,
+    634.688,
+    4766.188
+   ],
+   "anim_px_per_frame": 624,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile"
   }
  ]

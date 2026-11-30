@@ -73,8 +73,13 @@ hot, abandoned, still working. No neon, no pink, no purple, no blue except the c
 
 ## Props and moving things
 Everything the story names (Cauldron, station, plant, trestle and train, shelter, foundry and slag tip, pit and rig,
-domes, crawler, terraces, the wreck) is painted INTO the ground; only their animated pixels (steam, lamps, the furnace,
-the lava boil) ride on top as live overlays at the painted spots, and keep-out discs cover every one of them, the whole
+domes, crawler, terraces, the wreck) is painted INTO the ground; only their animated pixels ride on top as live overlays at
+the painted spots (21 overlays, sites.json; alive pass 2026-11-30; effects on one spot share one overlay): lava shimmer on the boil, the Notch, the trestle reach, the Spillway's
+middle and its fall into Cinder Lake, the lake's open seams, the slag tip, the river mouth and round the sinking crawler; heat
+haze over the boil; the crawler's lava bubbles; ember sparks thrown off the slag tip; the foundry stack's smoke and its lit
+furnace mouth's flicker; the wreck's last smoke; steam off both cooling towers and the spring terraces; lamp pulses at the plant,
+the lake station, the foundry and the bunker; the quarry railhead's blinking signal lamps and the plant's red roof beacon.
+Smoke leans east with Ember's one wind. Keep-out discs cover every one of them, the whole
 Spillway, the Cauldron's rim and the rail line. What the game deals on top stands only on the three open grounds:
 - **eruptions** (fountains, scars, coal beds, flare stacks, pools) and their ash palls: the Fissure Field, and the
   Bench Flats' open middle;
