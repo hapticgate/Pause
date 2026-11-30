@@ -34,6 +34,7 @@ def ease(sec, h, side, reach=140, sig=48):
     return float(np.abs(step).mean())
 MARGIN=150
 ORIG=set()
+TONE=set()
 def bands(A, B, mask, sigmas=(1.5,3,6,12,24,48)):
     """A where mask is 1, B where 0, joined band by band (an undecimated Laplacian stack): each band of detail is mixed by the mask blurred to
     that band's own scale, so pixel detail cuts on the seam and the broad tone eases across. Rows only (the mask is blurred down the tile)."""
@@ -48,6 +49,15 @@ def build(w, out):
     order=sorted(range(len(c['starts'])),key=lambda k:c['starts'][k])
     secs={k:np.asarray(Image.open(f'{d}/s{k}.png').convert('RGB').resize((W,SH),Image.LANCZOS)).astype(float)/255 for k in order}
     st=dict(zip(order,[c['starts'][k] for k in order]))
+    if w in TONE:
+        # TONE: a section painted a shade off its siblings (Desert v1's s2 more orange and grainier) -- each section's colours mapped onto
+        # the pooled colours of all four, channel by channel (a histogram match: rank kept, every edge and texel where it was)
+        pool=[np.sort(np.concatenate([secs[k][...,ch].ravel() for k in order])) for ch in range(3)]
+        for k in order:
+            for ch in range(3):
+                src=secs[k][...,ch].ravel(); rk=np.argsort(np.argsort(src,kind='stable'),kind='stable')/(len(src)-1)
+                secs[k][...,ch]=pool[ch][(rk*(len(pool[ch])-1)).astype(int)].reshape(secs[k].shape[:2])
+        print('tone-matched',w)
     for i,k in enumerate(order):
         up=order[i-1]; dn=order[(i+1)%len(order)]
         htop=(st[up]+SH-st[k])%H; hbot=(st[k]+SH-st[dn])%H

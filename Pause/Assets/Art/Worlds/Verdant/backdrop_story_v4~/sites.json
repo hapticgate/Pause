@@ -1,0 +1,50 @@
+[
+{
+"kind": "lantern",
+"what": "lamp",
+"x": 348,
+"y": 1474,
+"w": 24,
+"h": 24
+},
+{
+"kind": "fungus",
+"what": "fungus",
+"x": 485,
+"y": 900,
+"w": 130,
+"h": 120
+},
+{
+"kind": "mistbats",
+"what": "mist+bats",
+"x": 480,
+"y": 1500,
+"w": 230,
+"h": 220
+},
+{
+"kind": "mist",
+"what": "mist",
+"x": 459,
+"y": 2920,
+"w": 150,
+"h": 180
+},
+{
+"kind": "fireflies",
+"what": "fireflies",
+"x": 240,
+"y": 1750,
+"w": 170,
+"h": 150
+},
+{
+"kind": "fireflies",
+"what": "fireflies",
+"x": 539,
+"y": 2340,
+"w": 90,
+"h": 200
+}
+]
