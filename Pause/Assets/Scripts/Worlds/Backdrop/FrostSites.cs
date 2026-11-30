@@ -475,6 +475,11 @@ public partial class FrostDirector
         int col = Mathf.RoundToInt(-x0 / planner.Tile.TileWidth);
         float x; double gy;
         DecalAt(s, row, col, out x, out gy);
+        // A story loop (FrostTuning.IsLoop: one tile ~2 screens long) has its nearest copy of the site up to a screen away from y, where
+        // StepDecal drops it at once as "wholly below the view" (the 448 px tiles always have a copy within half a screen). The ground is
+        // brought to the site instead: the tile's own scroll is moved so that copy lies at y, as the caller asked.
+        if (FrostTuning.IsLoop(set.Variant) && planner.Tile != null && System.Math.Abs(gy - want) > 1e-4)
+            planner.Tile.travel += gy - want;
         foreach (var pool in new[] { ground, sites, props })
             if (pool != null)
                 foreach (var p in pool.items)
