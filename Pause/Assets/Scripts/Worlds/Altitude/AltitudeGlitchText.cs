@@ -10,7 +10,7 @@ using UnityEngine.UI;
 // is corrupted first, and only then does WorldBanner slam the card in (Style.Alarm), on the very spot the text decoded on.
 //
 //   0.00 - 0.50  NOISE   corrupted fragments flicker all over the safe area on 24 fps ticks: hex ("0x7F", "0xDEAD"),
-//                        error codes ("ERR#41", "SEGV", "NULL"), mojibake ("Ã©â€", "Â¿Â¶") and symbol runs ("#%&@", "×÷×"),
+//                        error codes ("ERR#41", "SEGV", "NULL"), mojibake ("Ã¶â€", "Â¿Â¶") and symbol runs ("#%&@", "×÷×"),
 //                        with shade blocks (the ░ ▒ ▓ █ look: bars at 25 / 50 / 75 / 100 % alpha, since the font has no block
 //                        glyphs) in bone, red and cyan; dense at first, thinning out to nothing by NoiseUntil
 //   0.00 - 0.62  DECODE  the message itself, at the banner's own size and place (WorldBanner.Layout, Alarm), every letter
@@ -20,7 +20,7 @@ using UnityEngine.UI;
 //
 // GLYPHS: only what the face can draw. The banner face is Orbitron Bold, whose cmap (checked by AltitudeGlitchTest straight
 // from the .ttf) has Basic Latin except '^', Latin-1 letters and a few symbols (× ÷ ¿ ¡ £ ¢ € ¶ °) -- no box drawing, no
-// blocks, no ∆ or ¥. Any other face (LegacyRuntime when Orbitron is not loaded) gets the plain ASCII pools.
+// blocks, no ∆, ¥, © or ¼. Any other face (LegacyRuntime when Orbitron is not loaded) gets the plain ASCII pools.
 // FIT: a cycling glyph is never wider than the letter it stands in for (measured advances), so a decoding line is never
 // wider than the settled one, which WorldBanner.Layout already fits inside the safe area; every noise fragment and bar is
 // placed inside the safe area with WorldBanner.SafeMargin to spare (AltitudeGlitchTest: iPhone 15, 1080x1920, 1080x2520,
@@ -53,7 +53,7 @@ public class AltitudeGlitchText : MonoBehaviour
     public const string DecodeAscii = "ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789#$%&@?!<>/\\|[]{}=+*~_:;.,'\"";
     public static readonly string[] NoiseTokens =
     {
-        "0x7F", "0xDEAD", "0xFF", "0x00", "ERR#41", "ERR#0", "NULL", "SEGV", "SYS!", "Ã©â€", "Â¿Â¶", "Ã¥Ã¼", "â€œ",
+        "0x7F", "0xDEAD", "0xFF", "0x00", "ERR#41", "ERR#0", "NULL", "SEGV", "SYS!", "Ã¶â€", "Â¿Â¶", "Ã¢Ã¨", "â€œ",
         "¿¿¿", "<!>", "#%&@", "|||", "€£¢", "×÷×", "[??]", "{0}", "0b1101", "...", "///", "LOCK", "DENY", "Ñ¶Ö", "°°°",
     };
     public static readonly string[] NoiseAscii =

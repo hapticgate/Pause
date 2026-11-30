@@ -103,11 +103,11 @@ boss warning:
     judder and sputtering thrusters (the flames ride with the hull), is dragged .34 below its spot at the lock, and settles;
   - **the hack** (`AltitudeGlitchText`; user, 2026-11-30: "weird chars ... before showing the scary messages"): for .72 s
     (real time, like the banner) the screen is corrupted first. Hex, error codes, mojibake and symbol runs ("0x7F",
-    "ERR#41", "SEGV", "Ã©â€", "#%&@", "×÷×") flicker over the safe area on 24 fps ticks with shade bars (the ░▒▓█ look, as
+    "ERR#41", "SEGV", "Ã¶â€", "#%&@", "×÷×") flicker over the safe area on 24 fps ticks with shade bars (the ░▒▓█ look, as
     25/50/75/100 % alpha blocks: the face has no block glyphs) in bone, red and cyan, thinning out by .5 s; meanwhile the
     line itself decodes on the banner's own spot and size, each letter cycling random glyphs and locking in left to right,
     title then subtitle (.16 to .62 s), with a red/cyan split closing up; it holds clean, then hands over to the banner.
-    Only glyphs Orbitron Bold has (its cmap: no `^`, no box drawing, no blocks, no `∆` or `¥`); any other face gets ASCII
+    Only glyphs Orbitron Bold has (its cmap: no `^`, no box drawing, no blocks, no `∆`, `¥`, `©` or `¼`); any other face gets ASCII
     only. A cycling glyph is never wider than its letter, so the decoding line never outgrows the banner's fit;
     `AltitudeGlitchTest` checks the glyphs against the .ttf and the fit on five screens;
   - **the banner** then slams in with an overshoot and a four-tick glitch (`WorldBanner.Style.Alarm`), fitted to the screen.
