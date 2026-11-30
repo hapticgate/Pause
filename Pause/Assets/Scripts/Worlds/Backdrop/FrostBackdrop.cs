@@ -364,6 +364,7 @@ public partial class FrostDirector : PlanetDirector
     Sprite[][] siteLaunch;                             // per site kind: its 6 launch cells (null: an old two-drawing site, or the atlas is missing)
     AmbientEmitters ambient;
     FrostGroundLights groundLights;                    // the tile's own painted lamps, glowing / blinking (FrostGroundLights.cs)
+    FrostAlive alive;                                  // the story loop's live overlays: smoke, steam, beacons, the beam (FrostAlive.cs)
     Sprite[] auroraFrames;
     Sprite[] siteClosed, siteOpen, banks, wispArt, mistArt, gustArt, snowArt;
     Sprite lampsOff, lampsOn;
@@ -434,6 +435,7 @@ public partial class FrostDirector : PlanetDirector
     public int SitesSpawned { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public FrostGroundLights GroundLights => groundLights;
+    public FrostAlive Alive => alive;
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     public GroundPlanner Planner => planner;
@@ -487,6 +489,7 @@ public partial class FrostDirector : PlanetDirector
         weather = set.Atlas("weather");
         ambient = new AmbientEmitters(set);
         groundLights = new FrostGroundLights(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 1);
+        alive = new FrostAlive(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 2);
         var spec = set.Spec;
         tintGround = spec.Tint("landmarks");
         tintAurora = spec.Tint("aurora");
@@ -625,6 +628,7 @@ public partial class FrostDirector : PlanetDirector
         StepSites(dt);
         ambient.Step(1f);
         groundLights.Step(dt);
+        alive.Step(dt);
 
         foreach (var m in mist.items)
             if (m.active && Drift(m, dt, v)) Tinted(m, tintMist, m.phase);

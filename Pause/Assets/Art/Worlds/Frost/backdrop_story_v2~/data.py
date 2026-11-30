@@ -10,7 +10,13 @@ built=(lab=='built')
 clear=edt(~binary_dilation(built|(lab=='rock')|(lab=='shelf')|(lab=='beach')|(lab=='water')|(lab=='pack'),iterations=1))
 fastp=(lab=='fast')&(clear>26)&(xx>300)&(xx<700)
 # (the snow ashore is not offered: the painted hamlet, the works behind the south beach, the firs and the cliff tops leave no flat field there)
-openp=fastp
+# STORY ZONES (2026-11-30, the user: props placed in a story-driven way, not thrown down): the plots are only the fast ice where the story has
+# people at work -- along THE ICE ROAD from the old hamlet over the fast ice to the harbour's north point (rows 640 - 2100: the convoy's road,
+# its relay masts, its depots, the pads beside it) and THE HARBOUR APPROACH outside the south mole, off the lighthouse and the radar post
+# (rows 2560 - 3150: the town's ice-fishers' ground). The fast ice off the glacier (north of the hamlet) and off the dead whaling beach and the
+# ice shelf (south of the headland) is the quiet coast: nothing is dealt there (story.md, "Placement").
+story=((yy>=640)&(yy<=2100))|((yy>=2560)&(yy<=3150))
+openp=fastp&story
 water=(lab=='water')
 # what the painter put in the water beyond the plan (a second ship in the channel, a plate of ice, a jetty's end): read off the painted loop itself --
 # a water cell that is not dark navy water is painted over, and so is every cell round it

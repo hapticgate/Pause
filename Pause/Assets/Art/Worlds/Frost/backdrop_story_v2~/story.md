@@ -49,11 +49,46 @@ landmarks (a relay mast, a convoy, a lone platform or depot) and launch pads sta
 narwhals only in the channel and the basin; three designed sites (seals by a breathing hole, bears on the pack, a fish camp on the
 fast ice) are decals on the ice. Nothing dealt touches a painted cell (FrostBackdropTest, FrostSitesTest, BackdropStoryLoopTest).
 The floe strip is blank on this set (the floes are painted where the sea is). 47 ground lamps: windows, quay lamps, the two mole
-lights, the lighthouse.
+lights, the lighthouse. The ALIVE pass (2026-11-30, alive.py beside this file; 25 live overlays in one 512 x 440 atlas, FrostAlive.cs) adds
+what the cold still air shows: chimney smoke up the town's slope and over the old hamlet, the fish camp's stoves and steam off its fishing
+holes, the cannery's steam, two trawlers idling at the fish quay and a truck on the coast road, the icebreaker's funnel and the brash ice
+moving in the channel, the cranes', the fuel depot's and the radar post's red lamps, the lighthouse's turning beam, gulls over the fish quay.
 
 ## Engine note
 Frost v2 is one two-column 896 x 4096 loop drawn at FrostTuning.TileZoom (.98 = 2 x GroundZoom; BackdropCatalog.Spec.variantTileZoom);
 v1 / v3 / v4 stay 448 x 896 repeated. Same texel size on screen; everything on the ground stays keyed to GroundZoom .49.
+
+## Placement (story audit, 2026-11-30)
+Every placement has its reason in the story; activity clusters where the story has people (the ice road, the port, the harbour
+approach), the quiet coast stays empty. The audit dropped the dealt plots (mask O) off the glacier north of the hamlet and off the dead whaling
+beach and the ice shelf south of the headland (2436 -> 1209 cells; data.py `story`). Map: src~/story_sketch/story_placement.py frost.
+
+SMOKE AUDIT (2026-11-30, the user: the smokes placed correctly): every smoke, steam and exhaust column starts at its painted chimney, stack, stove pipe, fire or hole (checked texel by texel on the current painting) and they all lean east with one wind (.18 texels sideways a texel risen). Close-ups: src~/story_sketch alive kit, <world>_smoke_check.png.
+
+| prop | site (tile texels x, y) | story reason |
+|---|---|---|
+| dealt -- relay masts, the convoy, a depot or lone platform; launch pads | mask O outside every disc | the fast ice where the story has people at work: along the ICE ROAD from the old hamlet to the harbour's north point, and the harbour approach outside the south mole (the town's ice-fishing ground); the coast off the glacier and off the dead whaling beach stays empty |
+| dealt -- whales, orcas, narwhals | mask W outside every disc | the only open water: the channel the icebreaker keeps cut and the basin |
+| hamlet chimney smoke (2) | 146,601, 191,752 | the old hamlet on the north beach is still lived in: its stoves burn |
+| a truck idling on the coast road (1) | 276,873 | the coast road is the port's one road out, still driven |
+| fish camp stove smoke (2) | 322,1229, 350,1259 | the fish camp on the fjord ice: its huts are heated |
+| steam off the fishing holes (1) | 343,1304 | the fish camp keeps its holes open in the fjord ice |
+| the fuel depot's warning lamp (1) | 380,1742 | the fuel depot on the north point, kept away from the houses, is lit as a hazard |
+| the cannery's steam (1) | 234,1987 | the cannery beside the fish quay still works the catch |
+| a trawler idling (2) | 320,2005, 317,2097 | the trawlers at the fish quay keep their engines warm in the ice |
+| gulls over the fish quay (1) | 300,2060 | fish next to the town: the gulls follow the catch |
+| town chimney smoke (5) | 98,2165, 136,2254, 57,2322, 155,2401, 94,2475 | the lower rows of the town are still lived in (the upper rows are dark) |
+| crane top lamp (3) | 300,2322, 300,2406, 296,2486 | the cargo quay's gantry cranes stand lit over the frozen-in convoy |
+| the icebreaker's funnel (1) | 675,2067 | the one icebreaker, stopped in the channel off the entrance, keeps steam up |
+| brash ice moving in the channel (3) | 672,2150, 652,1350, 668,3250 | the channel the icebreaker cuts fills with brash ice that drifts along it |
+| the radar post's lamp (1) | 330,2952 | the radar post on the south headland |
+| the lighthouse's turning beam (1) | 460,3007 | the lighthouse on the south headland still turns |
+| seals (designed site, decal) (1) | 621,3290 | seals by a breathing hole off the old whaling beach -- the whalers' old hunting ground, quiet now |
+| bears (designed site, decal) (1) | 756,330 | a bear and cubs on the pack ice off the glacier, the emptiest coast, far from the town |
+| fishcamp (designed site, decal) (1) | 548,2960 | the town's ice-fishers' huts on the fast ice just outside the south mole (fish next to the town) |
+| whale (marine life spawn) (1) | 624,900 | a whale surfacing in the channel the icebreaker keeps open |
+| orca (marine life spawn) (1) | 450,2330 | orcas in the harbour basin's open water |
+| narwhal (marine life spawn) (1) | 667,3620 | narwhals in the channel off the headland |
 
 ## What is NOT there
 No islands of quay in open water, no basin that opens to nothing, no tile repeated across the view, no aurora-tinted ice.
