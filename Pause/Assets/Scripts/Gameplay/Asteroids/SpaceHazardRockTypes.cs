@@ -85,8 +85,8 @@ public static class SpaceHazardRockTypes
             "A rough lump of ore split open on a core of blue ion crystal. It hums as it falls and sheds hot grit when struck.",
             new Color(.35f, .62f, 1f), .859f, .406f, .586f, .256f),
         new SpaceHazardRockType("crystal", "Prism Crystal",
-            "A cluster of violet crystal that flickers as it spins. Brittle, but it still takes a few good hits to shatter.",
-            new Color(.78f, .45f, 1f), .859f, .358f, .586f, .257f),
+            "A dark rock with a cluster of violet crystal bursting out of it, flickering as it spins. Brittle, but it still takes a few good hits to shatter.",
+            new Color(.78f, .45f, 1f), .859f, .405f, .586f, .269f),
     };
     public static int Count { get { return All.Length; } }
 
