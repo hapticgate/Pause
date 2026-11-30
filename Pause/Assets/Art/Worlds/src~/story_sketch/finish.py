@@ -5,11 +5,11 @@ import sys, os, json, numpy as np
 from PIL import Image
 import paint, stitch
 W,H=paint.W,paint.H
-OLD={'tide':'Tide/Backdrop3/v3/mid.png','verdant':'Verdant/Backdrop3/v3/mid.png','frost':'Frost/Backdrop3/v2/mid.png'}
+OLD={'verdant2':'Verdant/Backdrop3/v2/mid.png','tide':'Tide/Backdrop3/v3/mid.png','verdant':'Verdant/Backdrop3/v3/mid.png','frost':'Frost/Backdrop3/v2/mid.png'}
 OLDROOT=os.environ.get('OLD_RES','/private/tmp/claude-501/-Users-sina-Developer/50b8c9d7-da6c-44fe-8c92-736a84a1fed0/scratchpad/bs/old/')   # the main checkout: the tiles as they are today (read only)
 # where the story loop deliberately leaves the old tile's numbers: Verdant stays as lush as its sibling sets (v1 / v2 lane chroma .16 / .23, value
 # p90 ~.46), Tide's teal as v2's
-TARGET={'verdant':dict(med=.315,p90=.475,p995=.60,chroma=.225,knee=(.28,.25,.5)),'tide':dict(chroma=.088)}
+TARGET={'verdant':dict(med=.315,p90=.475,p995=.60,chroma=.225,knee=(.28,.25,.5)),'verdant2':dict(med=.30,p90=.46,p995=.58,chroma=.22,knee=(.28,.25,.5)),'tide':dict(chroma=.088)}
 def lane(a): w=a.shape[1]; return a[:, int(w*.2):int(w*.8)]
 def val(a): return a.max(-1)
 def chroma(a): return a.max(-1)-a.min(-1)

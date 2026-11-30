@@ -4,7 +4,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // THE STORY LOOPS (2026-11-29; user: each variant "a real place with a real story", not "copy paste of random mishmash"): Tide v3 "The Drowned
-// Harbour City", Verdant v3 "The Swallowed City" and Frost v2 "Port Halvard, the ice-bound coast" are each ONE painted 896 x 4096 ground loop laid
+// Harbour City", Verdant v3 "The Swallowed City", Frost v2 "Port Halvard, the ice-bound coast" and (2026-11-30) Verdant v2 "Hullhaven, the Landing
+// Delta" (the swamp delta: one river round an island town at a colony ship's wreck, big backswamps) are each ONE painted 896 x 4096 ground loop laid
 // out from a written story (Art/Worlds/<World>/backdrop_story_v<n>~/story.md + its approved layout sketch). Everything the story names -- quays,
 // ships, towers, bridges, the town -- is painted INTO the ground, so nothing dealt on top of it (a landmark, a launch site, a wildfire, a whale)
 // and nothing that moves may stand on or pass over it.
@@ -32,6 +33,7 @@ public static class BackdropStoryLoopTest
     {
         new Loop { world = "Tide", v = 3, name = "The Drowned Harbour City", story = "Assets/Art/Worlds/Tide/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 3, name = "The Swallowed City", story = "Assets/Art/Worlds/Verdant/backdrop_story_v3~/" },
+        new Loop { world = "Verdant", v = 2, name = "Hullhaven, the Landing Delta", story = "Assets/Art/Worlds/Verdant/backdrop_story_v2~/" },
         new Loop { world = "Frost", v = 2, name = "Port Halvard", story = "Assets/Art/Worlds/Frost/backdrop_story_v2~/" },
     };
 
@@ -49,7 +51,8 @@ public static class BackdropStoryLoopTest
             if (TestHarness.FullLane)
             {
                 TideLive();
-                VerdantLive();
+                VerdantLive(3, "the swallowed city's");
+                VerdantLive(2, "the delta's (river, levees, marshes, town, wreck, polders)");
                 FrostLive();
             }
         }
@@ -101,7 +104,7 @@ public static class BackdropStoryLoopTest
         var mask = GroundMask.Load(l.world, l.v);
         bool grid = mask != null && mask.Cols == 64 && Mathf.Abs(H / (W / (float)mask.Cols) - mask.Rows) < 1f;
         float water = grid ? mask.Share(GroundClass.Water) : 0f, open = grid ? mask.Share(GroundClass.Open) : 0f, built = grid ? mask.Share(GroundClass.Built) : 0f;
-        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f : water > .01f && water < .2f;
+        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f : water > .01f && water < (l.v == 2 ? .4f : .2f);   // the swamp delta is a third water (river, arms, marshes, mere, drowned polders)
         Check(tag + ": the class grid covers the tile in square cells (" + (mask != null ? mask.Cols + " x " + mask.Rows : "-") + ") and leaves the story's free ground (water " +
               water.ToString("F3") + ", open " + open.ToString("F3") + ", built " + built.ToString("F3") + ")", grid && free);
     }
@@ -181,13 +184,13 @@ public static class BackdropStoryLoopTest
               runs == 8 && pieces > 0 && dry == 0 && inside == 0);
     }
 
-    static void VerdantLive()
+    static void VerdantLive(int v, string discsOf)
     {
         int pieces = 0, wet = 0, inside = 0, runs = 0;
         for (int run = 0; run < 8; run++)
         {
             VerdantDirector.SeedOverride = 500 + run * 7;
-            var wb = Fresh("Verdant", 3, 1.5f);
+            var wb = Fresh("Verdant", v, 1.5f);
             var d = wb.Current != null ? wb.Current.Director as VerdantDirector : null;
             if (d == null) continue;
             runs++;
@@ -207,7 +210,7 @@ public static class BackdropStoryLoopTest
             Object.DestroyImmediate(wb.gameObject);
         }
         VerdantDirector.SeedOverride = 0;
-        Check("Verdant v3: over " + runs + " seeded runs every wildfire, burn piece and launch site stands on land (" + wet + " in the river) outside the swallowed city's discs (" +
+        Check("Verdant v" + v + ": over " + runs + " seeded runs every wildfire, burn piece and launch site stands on land (" + wet + " in the water) outside " + discsOf + " discs (" +
               pieces + " samples, " + inside + " inside)", runs == 8 && pieces > 0 && wet == 0 && inside == 0);
     }
 
