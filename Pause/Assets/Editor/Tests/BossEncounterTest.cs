@@ -378,7 +378,7 @@ public static class BossEncounterTest
         string ramp = File.ReadAllText("Assets/Scripts/Gameplay/SpeedRamp.cs");
         Check("collisionDetection's atom boost goes through SpeedRamp, which the boss's speed lock guards",
               collision.Contains("SpeedRamp.AddBoost();") && !collision.Contains("moveBackGround.speed += .05f") &&
-              ramp.Contains("if (BossEncounter.SpeedLocked) return;"));
+              System.Text.RegularExpressions.Regex.IsMatch(ramp, @"if \(BossEncounter\.SpeedLocked( \|\| [A-Za-z.]+)*\) return;"));   // (the guard may also name the low pass's hold, AltitudeSpeed.Held)
         RunWhile(e, BossEncounter.Phase.Fight);
         RunWhile(e, BossEncounter.Phase.Outro);
         SpeedRamp.AddBoost();
