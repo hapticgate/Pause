@@ -32,6 +32,11 @@ public sealed class PatternSlot
     public int anim = -1;              // its many-frame animation pose when not the tell's (BossAttack.anim, BossAnim.PoseFor)
     public bool fireFrame;
     public float Seconds => tell + (pattern != null ? pattern.Duration : est);
+
+    // A bullet-hell slot and its pattern under ONE name (the slot's name is the pattern's): the rotation tables' Slot and
+    // the signature tables' S both build through here. `anim` -1 = the tell's pose (the field's default).
+    public static PatternSlot Named(string name, int minPhase, int pose, int anim, float tell, float cooldown, bool fire, params PatternStream[] streams)
+        => new PatternSlot { name = name, pattern = new BossPattern { name = name, streams = streams }, minPhase = minPhase, pose = pose, anim = anim, tell = tell, cooldown = cooldown, fireFrame = fire };
 }
 
 public static partial class BossPatternTables
@@ -48,10 +53,12 @@ public static partial class BossPatternTables
 
     static string[] E(params string[] names) => names;
 
-    static BossPattern P(string name, params PatternStream[] streams) => new BossPattern { name = name, streams = streams };
+    // A pattern slot: `name` names both the slot and its pattern (PatternSlot.Named). `fire: true` marks the fire frame.
+    static PatternSlot Slot(string name, int minPhase, int pose, float tell, float cooldown, bool fire, params PatternStream[] streams)
+        => PatternSlot.Named(name, minPhase, pose, -1, tell, cooldown, fire, streams);
 
-    static PatternSlot Slot(string name, int minPhase, int pose, float tell, float cooldown, BossPattern pattern, bool fire = false)
-        => new PatternSlot { name = name, pattern = pattern, minPhase = minPhase, pose = pose, tell = tell, cooldown = cooldown, fireFrame = fire };
+    static PatternSlot Slot(string name, int minPhase, int pose, float tell, float cooldown, params PatternStream[] streams)
+        => Slot(name, minPhase, pose, tell, cooldown, false, streams);
 
     static PatternSlot Legacy(string name, string kind, int minPhase, float est, float tell)
         => new PatternSlot { name = name, legacy = name, legacyKind = kind, est = est, minPhase = minPhase, tell = tell };

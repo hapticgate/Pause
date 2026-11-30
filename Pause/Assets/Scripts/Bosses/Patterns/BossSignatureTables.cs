@@ -60,9 +60,7 @@ public static class BossSignatureTables
 
     // `pose`: the tell drawing (0..2); `anim`: the many-frame pose when it is not the tell's (BossAnim.PoseFor; -1 = the tell's)
     static PatternSlot S(string name, int phase, int pose, int anim, params PatternStream[] streams)
-    {
-        return new PatternSlot { name = name, pattern = new BossPattern { name = name, streams = streams }, minPhase = phase, pose = pose, anim = anim, tell = Tell, cooldown = 1.3f, fireFrame = true };
-    }
+        => PatternSlot.Named(name, phase, pose, anim, Tell, 1.3f, true, streams);
 
     // A FAST stream (the rhythm library): a volley a sixteenth (beats .5 under every boss's beatsScale .5; the timed fallback's
     // .15 s is a sixteenth of its nominal beat at the signature rate), straight shots, the boss's own art.
