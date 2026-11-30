@@ -14,7 +14,8 @@ from PIL import Image
 
 F = 8
 S = 1080 * .98 / 896                # screen px per tile texel at GroundZoom .49 (tile .98): every story loop's 896 px tile
-LIFT = {'tide': .7, 'verdant': .95, 'frost': 1.95}; TINT = {'frost': .92}      # preview.py's: BackdropGrade's curve per world (Frost: GroundShade)
+LIFT = {'tide': .7, 'tide_night': .55, 'verdant': .95, 'frost': 1.95}; TINT = {'frost': .92}      # preview.py's: BackdropGrade's curve per world (Frost: GroundShade)
+# (Tide's lift is per variant, TideTuning.VariantBrightness: v1 / v3 .7, v2 / v4 .55 -- 'tide_night' is the Greyling Field's)
 
 
 def drawn(a, world):

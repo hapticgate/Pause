@@ -31,7 +31,19 @@ def ease(sec, h, side, reach=140, sig=48):
     else: inner=sec[n-h-8:n-h].mean(0); band=sec[n-h:n-h+8].mean(0); rows=np.arange(max(0,n-h-reach),n-h); wgt=1-(n-h-1-rows)/reach
     step=gaussian_filter1d(band-inner,sig,axis=0,mode='nearest')
     sec[rows]=np.clip(sec[rows]+step[None]*(wgt**1.5)[:,None,None],0,1)
+    if CONTRAST:
+        # the painter may also paint the new part with weaker or stronger texture (fewer whitecaps): ramp the local contrast (detail around a
+        # broad local mean, its strength measured on 40-row strips either side of the band's edge, blurred along the row) the same way
+        from scipy.ndimage import gaussian_filter as _g
+        lo=lambda a: _g(a,(6,6,0),mode='nearest')
+        if side=='top': A=sec[h:h+40]; B=sec[max(0,h-40):h]
+        else: A=sec[n-h-40:n-h]; B=sec[n-h:n-h+40]
+        sd=lambda a: np.sqrt(((a-lo(a))**2).mean(0))+.004
+        ratio=np.clip(gaussian_filter1d(sd(B)/sd(A),sig,axis=0,mode='nearest'),.6,2.2)
+        sub=sec[rows]; m=lo(sub); g=1+(ratio[None]-1)*(wgt**1.5)[:,None,None]
+        sec[rows]=np.clip(m+(sub-m)*g,0,1)
     return float(np.abs(step).mean())
+CONTRAST=False
 MARGIN=150
 def bands(A, B, mask, sigmas=(1.5,3,6,12,24,48)):
     """A where mask is 1, B where 0, joined band by band (an undecimated Laplacian stack): each band of detail is mixed by the mask blurred to

@@ -4,7 +4,7 @@ grade (BackdropGrade's value lift: Verdant's variant brightness, Frost's 1.95 li
 import sys, json, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 S = 1080 * .98 / 896
-LIFT = {('Verdant', 1): .95, ('Verdant', 2): .9, ('Verdant', 3): .95, ('Frost', 2): 1.95, ('Ember', 2): 1.0}
+LIFT = {('Verdant', 1): .95, ('Verdant', 2): .9, ('Verdant', 3): .95, ('Frost', 2): 1.95, ('Ember', 2): 1.0, ('Tide', 2): .55, ('Tide', 3): .55}
 SAT = {'Frost': 1.05}
 def F(s, b=False): return ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', s, index=1 if b else 0)
 

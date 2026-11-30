@@ -39,7 +39,8 @@ ALT = dict(Frost='OBC', Verdant='C', Ember='', Tide='', Storm='OBC', Desert='')
 WATER = dict(Frost='W', Verdant='W', Ember='W', Tide='W', Storm='W', Desert='')   # (the Desert's W is soft sand: its water is painted, C)
 COVER = dict(Verdant={'edge', 'ridge', 'river', 'terraces', 'aqueduct', 'tarn', 'crown', 'karst', 'mere', 'polders', 'paddies', 'hullhaven',
                       'southsuburb', 'highway', 'northsuburb', 'southbank', 'downtown'},
-             Tide={'oldtown', 'delta', 'docklands', 'crescent', 'newquarter', 'terraces', 'towers', 'mole', 'barge'})
+             Tide={'oldtown', 'delta', 'docklands', 'crescent', 'newquarter', 'terraces', 'towers', 'mole', 'barge',   # v3
+                   'marta', 'kestrel', 'merrow', 'tern', 'bank', 'shoal', 'sound'})                                  # v2 (The Greyling Field)
 
 def smootherstep(t): return t * t * t * (t * (6 * t - 15) + 10)
 
