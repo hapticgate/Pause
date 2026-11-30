@@ -30,7 +30,7 @@ public enum CannonPattern { Heavy, Flak, Volley, Walk, Curtain, Ring, Tracker }
 public sealed class CannonDef
 {
     public string world;        // "Frost" ...
-    public int index;           // 1..3 (the art: Altitude/<world>_cannon_<index>, _shell_<index>)
+    public int index;           // 1..3 (the art: Altitude/<world>_cannon_<index>, _round_<index>)
     public string name;
     public CannonPattern pattern;
     public int shells;          // shells (fragments for Flak; the Curtain fills the lane)
@@ -50,12 +50,18 @@ public sealed class CannonDef
     // Which way its drawing faces: a long gun's barrel runs UP its cell (+1); a battery's tubes open at the BOTTOM of theirs
     // (-1: the flared mouths, where the fire frame glows -- the block is drawn mouths toward a ship below it).
     public float ArtUp => Tracks ? 1f : -1f;
+    // ITS TUBES (user, 2026-11-30: "make sure each cannon will fire like their art, 3 heards 3 shots at a time"): the mouths
+    // on its drawing, each one's place across the barrel in cannon widths (as drawn upright; counted and measured on the
+    // art's glint frame: AltitudeLowPassTest). Every VOLLEY is one shell from each tube at once, each from its own mouth.
+    public float[] tubes = GroundCannonTuning.Single;
+    public int Tubes => tubes != null && tubes.Length > 0 ? tubes.Length : 1;
+    public float TubeX(int k) { return tubes != null && tubes.Length > 0 ? tubes[((k % tubes.Length) + tubes.Length) % tubes.Length] : 0f; }
     public string Art => "Altitude/" + world.ToLowerInvariant() + "_cannon_" + index;
     public string BaseArt => Art + "_base";       // 128 x 128: the mount, no barrel
     public string TurretArt => Art + "_turret";   // 4 x 192: idle, aiming, locked, fire (recoil); pivot at the cell's centre; a long barrel drawn pointing up (it overhangs the base), a battery's tube mouths down (ArtUp)
     public string PadArt => "Altitude/" + world.ToLowerInvariant() + "_pad";   // 192 x 192: the emplacement footprint, soft-edged, of the ground's own material
     public string AfloatPadArt => PadArt + "_afloat";   // ... and, where the world has one (Tide), the moored floating platform a cannon on water stands on
-    public string ShellArt => "Altitude/" + world.ToLowerInvariant() + "_shell_" + index;
+    public string ShellArt => "Altitude/" + world.ToLowerInvariant() + "_round_" + index;
     public string FlashArt => "Altitude/" + world.ToLowerInvariant() + "_flash";
 }
 
@@ -92,16 +98,43 @@ public static class GroundCannonTuning
 
     public static float ShotGap(float intensity) { return Mathf.Lerp(ShotGapStart, ShotGapEnd, Mathf.Clamp01(intensity)); }
     public static float SalvoSeconds(float intensity) { return Mathf.Lerp(SalvoSecondsStart, SalvoSecondsEnd, Mathf.Clamp01(intensity)); }
-    // Shells in one salvo of `d`: its own count, half as many again by the end of the pass, one more from loop 6.
+    // Shells in one salvo of `d`: its own count, half as many again by the end of the pass, one more from loop 6 -- rounded
+    // up to whole volleys (a multiple of its tubes: every tube fires each time). A flak's count is its fragments: its
+    // volley is its carriers, one a tube (CannonVolley.Add).
     public static int SalvoShells(CannonDef d, float intensity, float loopFactor)
     {
-        return d.shells + Mathf.FloorToInt(d.shells * .5f * Mathf.Clamp01(intensity) + .5f) + (loopFactor >= 6f ? 1 : 0);
+        int n = d.shells + Mathf.FloorToInt(d.shells * .5f * Mathf.Clamp01(intensity) + .5f) + (loopFactor >= 6f ? 1 : 0);
+        int t = d.Tubes;
+        return d.pattern == CannonPattern.Flak || t <= 1 ? n : (n + t - 1) / t * t;
     }
+    // THE RELOAD: a cannon's volleys go VolleyGap apart -- its tubes x ShotGap -- so a battery's three shells at once take
+    // as long as three single shots would: the barrage's shells a second stay what they were, whatever the tubes.
+    public static float VolleyGap(CannonDef d, float intensity) { return ShotGap(intensity) * (d != null ? d.Tubes : 1); }
+    // The mouths, measured on the art (px from the cell's centre / 128): one long barrel, the Hail Battery's twin barrels,
+    // the three-tube and four-tube batteries.
+    public static readonly float[] Single = { 0f };
+    public static readonly float[] Twin = { -6f / 128f, 6f / 128f };
+    public static readonly float[] Three = { -23f / 128f, 0f, 23f / 128f };
+    public static readonly float[] Four = { -31f / 128f, -11f / 128f, 11f / 128f, 31f / 128f };
+    public const int MaxTubes = 4;
+    // a shell the budget takes out of a volley still leaves its tube -- as a harmless AIRBURST this far along its way
+    public const float AirburstShare = .5f;
 
     // ---- the shell (user: "too slow feels like a balloon ... their warnings are too obvious") ----
+    // PERSPECTIVE (user: "perspective growth"): a shell's drawn size is 1 / its distance from the camera, the distance closing
+    // at a steady rate from the ground (1 / StartScale away) to the play layer (1): size = 1 / (1/Start - (1/Start - 1) h).
+    // Small nearly all the way (a fifth of its size half-way), and it swells fast at the end. What it may HIT is not read off
+    // its drawn size: it is dangerous from HitFrom of its flight (the last 2.9 %) until LingerSeconds after arrival.
     public const float StartScale = .1f;            // its drawn size at the muzzle, x its full size
-    public const float GrowPower = 4f;              // size = Start + (1 - Start) * h^GrowPower: small nearly all the way, then it RUSHES the camera
-    public const float FullSize = .9f;              // "full size": only from here to arrival can it hit
+    // its full drawn size (user: "the cannons do get too big when they hit same altitude as the ship"): its hit circle's
+    // width, but never more than ShellDrawMax -- a heavy shell is at most about the ship's size at its row (the hull is
+    // about .98 across), a single round smaller. Its hit circle stays its radius (CannonDef.radius), whatever is drawn.
+    public const float ShellDrawMax = .8f, BurstBloom = .5f;
+    public static float DrawnSize(float radius) { return Mathf.Min(radius * 2f, ShellDrawMax); }
+    // a depth charge (the Depth Charge Thrower's canisters) tumbles end over end; every other shell flies nose first
+    public const float TumbleRate = 540f;
+    public static bool Tumbles(byte index, string world) { return index == 1 && world == "Tide"; }
+    public const float HitFrom = .971f;             // the share of its flight from which it can hit
     public const float LingerSeconds = .07f;        // it can still hit this long after arrival (the impact frame)
     public const float BurstSeconds = .16f;         // then it bursts past the camera, harmless
     public const float MinFlight = .55f;            // no shell ever arrives sooner than this after it leaves the muzzle
@@ -109,6 +142,31 @@ public static class GroundCannonTuning
     public const float MarkerSeconds = .3f;         // the landing marker: small, faint, only for the last this long
     public const float MarkerAlpha = .42f;          // ... at most this opaque
     public const float FlakSplitShare = .45f;       // a Flak shell splits this far through its flight
+    // FLAK AIRBURSTS (user: "flak airbursts"): some shells do not come all the way down -- they BURST in the air at the ship's
+    // row: a flash, a dark smoke puff that hangs and drifts with the scroll, a small shrapnel ring. A burst hits only within
+    // BurstRadius of its point (budgeted like any shell), and hits other enemies the same way (hostile fire). The bursts:
+    // every flak fragment, every BurstEvery-th volley of the other guns, and (harmless, short of the ship) a shell the
+    // budget takes out of a volley and a dud.
+    public const float BurstRadius = .26f;
+    public const int BurstEvery = 3;
+    public const float PuffSeconds = 1.3f, PuffGrow = 2.4f, PuffAlpha = .55f;   // the smoke puff: it hangs this long, grows to this x the burst, this dark at first
+    public const float ShrapnelSeconds = .22f, ShrapnelReach = 2.2f;            // the shrapnel ring: out to this x the burst radius in this long
+    public const int Puffs = 24;                    // the pool of bursts (smoke, ring, flash) drawn at once
+    // THE SHADOW (user: "a full-flight shadow"): a soft dark disc on the ground under every shell, the whole flight. Far
+    // below it starts ShadowFar down-right of the shell (the light is upper-left) and faint; it closes on the shell and
+    // darkens as the shell comes down onto its point.
+    public const float ShadowFar = 1.1f, ShadowAlphaFar = .1f, ShadowAlphaNear = .42f, ShadowSize = .7f;
+    // ELITES CRASH INTO THE CANNONS (user: "when we kill elites elites should crash down into the cannons to disable them"):
+    // an elite the pilot shoots down in the low pass falls to the ground as a burning, spinning wreck over WreckSeconds
+    // (shrinking away from the camera, smoking). Where it would come down (WreckDrift of its momentum, WreckDrop down the
+    // screen) a live cannon within WreckReach -- on screen, one ahead of the ship preferred (WreckAhead) -- draws it in: the
+    // pull grows over the fall (late, so it never looks magnetic) and it lands ON the cannon: a blast, and the cannon is
+    // dead for the rest of the pass (charred WreckTint, smoking; it neither turns nor fires; the shells it already has in
+    // the air carry on, the ones still in its tubes never leave). No cannon in reach: it crashes where it falls.
+    public const float WreckSeconds = .95f, WreckReach = 1.7f, WreckAhead = .6f, WreckDrift = .35f, WreckDrop = .7f;
+    public const float WreckFarScale = .38f, WreckSpin = 260f, WreckSmokeEvery = .07f, SmoulderEvery = .32f;
+    public const int Wrecks = 4;                    // wrecks falling at once (pooled)
+    public static readonly Color WreckTint = new Color(.3f, .25f, .22f, 1f);
     public const float TrailStep = .07f;            // the two streak copies behind a shell, this share of the flight apart
 
     // ---- fairness: the budget every salvo is checked against before it is fired (CannonShells.Budget) ----
@@ -226,6 +284,15 @@ public static class GroundCannonTuning
     {
         foreach (var d in All)
             if (d.world == "Verdant") { d.on = GroundClass.Open; d.alt = GroundClass.Canopy; d.altNear = GroundClass.Open | GroundClass.Built; }
+        // the tubes on each drawing (every other type: one long barrel)
+        For("Frost", 2).tubes = Twin;      // Hail Battery: twin barrels
+        For("Frost", 3).tubes = Three;     // Rime Mortars
+        For("Verdant", 3).tubes = Four;    // Thorn Vine
+        For("Ember", 3).tubes = Three;     // Slag Triple
+        For("Tide", 1).tubes = Three;      // Depth Charge Thrower
+        For("Tide", 3).tubes = Four;       // Brine Battery
+        For("Storm", 1).tubes = Three;     // Tesla Coil
+        For("Desert", 3).tubes = Four;     // Dune Battery
     }
 
     public const int PerWorld = 3;

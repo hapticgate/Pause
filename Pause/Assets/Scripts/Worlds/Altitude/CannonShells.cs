@@ -6,18 +6,20 @@ using UnityEngine;
 // THE SHELL. It leaves the muzzle `delay` seconds after its salvo was laid and arrives `flight` seconds later (.55-.9 s) at
 // `target`, a fixed point of the play layer. With h = (time since launch) / flight:
 //
-//     drawn size  = Scale(h) = StartScale + (1 - StartScale) * h^GrowPower        .1 at the muzzle, 1 on arrival: with
-//                   GrowPower 4 it is still under a third of its size at 70% of the way, and then it RUSHES the camera
-//     it can hit  only while Scale(h) >= FullSize (.9), i.e. h >= HitFrom = ((FullSize - Start) / (1 - Start))^(1 / GrowPower)
-//                 = .971, and until LingerSeconds after arrival
+//     drawn size  = Scale(h) = 1 / (1/StartScale - (1/StartScale - 1) c(h)), c = 1 - (1-h)^2: .1 at the muzzle, 1 on arrival:
+//                   1 / its distance from the camera, the distance closing fast and easing in -- a third half-way, nine
+//                   tenths at 90%, and no balloon at the end (capped besides: GroundCannonTuning.DrawnSize)
+//     it can hit  only from h >= HitFrom (.971: GroundCannonTuning), its dangerous moment, whatever its drawn size, until
+//                 LingerSeconds after arrival
 //
 // so on a .75 s flight the shell is harmless for the first .73 s and can hit for the last .02 s plus the .07 s impact frame.
 //
 // WHAT THE PILOT IS TOLD. The cannon's muzzle glints GlintSeconds before its salvo; every shell is seen coming the whole
 // flight; and a small faint landing marker shows for the last MarkerSeconds (.3 s). No bullseye, no long lock.
 //
-// THE SALVO. One cannon's salvo is a SHAPE with a way out, laid all at once with its shells `gap` apart (the barrage's
-// cadence: .1 s early in the pass, .05 s at its end): a column strafing through the ship (the long guns: sidestep it), a row
+// THE SALVO. One cannon's salvo is a SHAPE with a way out, laid all at once and fired in VOLLEYS like its art: one shell from
+// each of its tubes at once, each from its own mouth (a battery's three tubes: three at a time), the volleys tubes x `gap`
+// apart (the barrage's cadence: .1 s early in the pass, .05 s at its end -- the same shells a second, whatever the tubes): a column strafing through the ship (the long guns: sidestep it), a row
 // running off to one side, a slanted walking line, a wall with a gap, a ring round the ship, a fan of fragments. Salvos from
 // different cannons overlap in the air: every shell of every cannon lives in the one pool below.
 //
@@ -25,7 +27,11 @@ using UnityEngine;
 // and its pilot can PAUSE and blink besides) flies the whole pool -- everything already in the air plus the new salvo -- from
 // where the ship is. It knows a landing point only BudgetSight (SightSeconds less BudgetReaction: .33 s) before the impact,
 // and walks to SafeX: the nearest spot of the lane none of the points it knows covers. A NEW shell that would hit that
-// walker is dropped from the salvo, so what IS fired can always be dodged. TotalLaid / TotalDropped count both (the drop rate).
+// walker is dropped from the salvo, so what IS fired can always be dodged: its tube still fires it, as a harmless AIRBURST
+// half-way up (a volley is always one shell a tube). TotalLaid / TotalDropped count both (the drop rate).
+//
+// AIRBURSTS. Every flak fragment and every BurstEvery-th volley of the other guns bursts in the air at its point -- flash,
+// smoke puff, shrapnel ring (GroundCannons) -- and can hit only within BurstRadius of it.
 public struct CannonShell
 {
     public bool on;
@@ -42,6 +48,10 @@ public struct CannonShell
     public bool dud;           // it burst in the air (CannonVolley's last word): it never landed
     public byte kind;          // its cannon type's index (1..PerWorld): its art
     public int salvo;          // the salvo it belongs to (its cannon flashes as each of its shells leaves)
+    public byte tube;          // the tube it left (its cannon's CannonDef.TubeX), and its volley: one shell a tube at once
+    public byte volley;
+    public bool burst;         // it ends as an AIRBURST (flash, smoke puff, shrapnel ring), at BurstRadius if it can hit
+    public bool dropped;       // the budget took it out of its volley: it still leaves its tube, a harmless burst short of the ship
 
     public bool Launched => age >= 0f;
     public float H => flight > 0f ? age / flight : 1f;
@@ -105,16 +115,20 @@ public sealed class CannonVolley
 
     // ---- the shell's size and its hit window ----
 
+    // Its drawn size, x its full size, `h` of the way: 1 / its distance from the camera (strictly rising, .1 .. 1). The
+    // distance closes fast at first and eases in at the end (1 - (1-h)^2), so it reads as coming up at you all the way
+    // and settles at the ship's row instead of ballooning in its last frames.
     public static float Scale(float h)
     {
         h = Mathf.Clamp01(h);
-        float h2 = h * h;
-        return GroundCannonTuning.StartScale + (1f - GroundCannonTuning.StartScale) * (GroundCannonTuning.GrowPower == 4f ? h2 * h2 : Mathf.Pow(h, GroundCannonTuning.GrowPower));
+        float far = 1f / GroundCannonTuning.StartScale;
+        return 1f / (far - (far - 1f) * Closed(h));
     }
+    // How much of the distance it has closed, `h` of the way.
+    public static float Closed(float h) { h = Mathf.Clamp01(h); return 1f - (1f - h) * (1f - h); }
 
-    // The share of the flight from which the shell is full size.
-    public static readonly float HitFrom =
-        Mathf.Pow((GroundCannonTuning.FullSize - GroundCannonTuning.StartScale) / (1f - GroundCannonTuning.StartScale), 1f / GroundCannonTuning.GrowPower);
+    // The share of the flight from which the shell can hit (its dangerous moment: not its drawn size).
+    public const float HitFrom = GroundCannonTuning.HitFrom;
 
     // Can this shell hit right now? Only launched, armed (not a carrier, not spent), at full size, and not past the impact frame.
     public static bool Lethal(in CannonShell s)
@@ -164,24 +178,41 @@ public sealed class CannonVolley
     }
 
     // Lays `def`'s salvo INTO the pool beside whatever is already flying, for a ship at `ship` in a lane `laneHalf` wide each
-    // side, y kept in [zoneBottom, zoneTop], aimed at `aim` (the led point) and leaving from `from` (the muzzle); then runs
-    // the pool through the budget. `loopFactor`: LoopDifficulty.Current (1 on the first loop). `intensity`: 0 at the start
-    // of the pass .. 1 at its end (the gap between shells, how many a salvo has). Returns the shells fired.
+    // side, y kept in [zoneBottom, zoneTop], aimed at `aim` (the led point) and leaving from `from` (every tube's mouth: tests,
+    // previews); then runs the pool through the budget. `loopFactor`: LoopDifficulty.Current (1 on the first loop).
+    // `intensity`: 0 at the start of the pass .. 1 at its end (the gap between shells, how many a salvo has). Returns the
+    // shells fired.
     public int Add(CannonDef def, Vector2 aim, Vector2 ship, Vector2 from, float laneHalf, float zoneBottom, float zoneTop, System.Random rng, float loopFactor, float intensity)
+    {
+        oneMouth[0] = from;
+        return Add(def, aim, ship, oneMouth, 1, laneHalf, zoneBottom, zoneTop, rng, loopFactor, intensity);
+    }
+    static readonly Vector2[] oneMouth = new Vector2[1];
+    static readonly int[] carriers = new int[GroundCannonTuning.MaxTubes];
+
+    // THE VOLLEYS (user: "each cannon will fire like their art, 3 heards 3 shots at a time"): the salvo's shells go out a
+    // volley at a time -- one shell from each of its tubes at once, each from its own mouth (`mouths[k]`, world points;
+    // `mouthCount` of them, repeated if fewer than its tubes) -- the volleys VolleyGap (tubes x ShotGap) apart.
+    public int Add(CannonDef def, Vector2 aim, Vector2 ship, Vector2[] mouths, int mouthCount, float laneHalf, float zoneBottom, float zoneTop, System.Random rng, float loopFactor, float intensity)
     {
         if (!Busy) Clock = 0f;
         Def = def;
         LaneHalf = laneHalf;
         FlightScale = GroundCannonTuning.FlightScale(loopFactor);
+        mz = mouths; mzN = Mathf.Max(1, Mathf.Min(mouthCount, mouths != null ? mouths.Length : 0));
+        if (mouths == null || mouths.Length == 0) { oneMouth[0] = Vector2.zero; mz = oneMouth; mzN = 1; }
+        tubes = def.Tubes;
         float flight = Mathf.Max(GroundCannonTuning.MinFlight, def.flight * FlightScale);
         float gap = GroundCannonTuning.ShotGap(intensity);
+        vgap = GroundCannonTuning.VolleyGap(def, intensity);
         int count = GroundCannonTuning.SalvoShells(def, intensity, loopFactor);
         float y = Mathf.Clamp(aim.y, zoneBottom, zoneTop);
         var s = new Vector2(Mathf.Clamp(aim.x, -laneHalf, laneHalf), y);
         // the open side: where the ship has more of the lane to leave into; the salvo is shaped to leave that way out
         float open = ship.x > .15f ? -1f : ship.x < -.15f ? 1f : (rng.Next(2) == 0 ? -1f : 1f);
         int salvo = ++Salvos;
-        int laid = 0;
+        int laid = 0, n = 0;
+        Full = false;
         switch (def.pattern)
         {
             case CannonPattern.Heavy:
@@ -190,18 +221,26 @@ public sealed class CannonVolley
                 // a strafing column down the lane through the led point: sidestep it
                 float top = s.y + def.spread * (count - 1) * .5f;
                 for (int i = 0; i < count; i++)
-                    laid += Lay(def, salvo, i * gap, flight, new Vector2(s.x, top - i * def.spread), from, -1, false);
+                    laid += Shot(def, salvo, n++, flight, new Vector2(s.x, top - i * def.spread));
                 break;
             }
             case CannonPattern.Flak:
             {
-                // the carrier: harmless, to the split point above the ship; then a fan of fragments on the side away from the way out
+                // the carriers, one from each tube: harmless, to their split points above the ship; then a fan of fragments
+                // on the side away from the way out, each from its carrier's split, every one an AIRBURST
                 float split = flight * GroundCannonTuning.FlakSplitShare;
-                Vector2 burst = s + new Vector2(0f, .9f);
-                int carrier = Slot();
-                if (carrier < 0) break;
-                Put(carrier, def, salvo, 0f, split, burst, from, -1, true);
-                laid++;
+                int made = 0;
+                for (int k = 0; k < tubes; k++)
+                {
+                    Vector2 burst = s + new Vector2((k - (tubes - 1) * .5f) * .5f, .9f);
+                    int c = Slot();
+                    if (c < 0) break;
+                    Put(c, def, salvo, 0f, split, burst, Mouth(k), -1, true);
+                    shells[c].tube = (byte)k;
+                    carriers[made++] = c;
+                    laid++;
+                }
+                if (made == 0) break;
                 float turn = ((float)rng.NextDouble() - .5f) * .5f;
                 for (int i = 0; i < count; i++)
                 {
@@ -210,7 +249,9 @@ public sealed class CannonVolley
                     Vector2 o = i == 0 ? Vector2.zero : new Vector2(-open * Mathf.Cos(a), Mathf.Sin(a) * .9f) * def.spread;
                     int k = Slot();
                     if (k < 0) break;
-                    Put(k, def, salvo, split + i * gap, flight - split, new Vector2(s.x + o.x, Mathf.Clamp(s.y + o.y, zoneBottom - .4f, zoneTop + .6f)), burst, carrier, false);
+                    int c = carriers[i % made];
+                    Put(k, def, salvo, split + i * gap, flight - split, new Vector2(s.x + o.x, Mathf.Clamp(s.y + o.y, zoneBottom - .4f, zoneTop + .6f)), shells[c].target, c, false);
+                    Burst(k);
                     laid++;
                 }
                 break;
@@ -219,7 +260,7 @@ public sealed class CannonVolley
             {
                 // a row from the led point running off AWAY from the way out
                 for (int i = 0; i < count; i++)
-                    laid += Lay(def, salvo, i * gap, flight, new Vector2(s.x - open * i * def.spread, s.y), from, -1, false);
+                    laid += Shot(def, salvo, n++, flight, new Vector2(s.x - open * i * def.spread, s.y));
                 break;
             }
             case CannonPattern.Walk:
@@ -227,7 +268,7 @@ public sealed class CannonVolley
                 // a slanted line walking down the lane and across the led point, leaning away from the way out
                 float mid = (count - 1) * .5f;
                 for (int i = 0; i < count; i++)
-                    laid += Lay(def, salvo, i * gap, flight, new Vector2(s.x - open * (i - mid) * def.spread * .45f, s.y + (mid - i) * def.spread), from, -1, false);
+                    laid += Shot(def, salvo, n++, flight, new Vector2(s.x - open * (i - mid) * def.spread * .45f, s.y + (mid - i) * def.spread));
                 break;
             }
             case CannonPattern.Curtain:
@@ -237,11 +278,17 @@ public sealed class CannonVolley
                 float g = s.x + open * (GroundCannonTuning.CurtainNear + (float)rng.NextDouble() * .3f);
                 g = Mathf.Clamp(g, -laneHalf + GroundCannonTuning.CurtainGap * .5f, laneHalf - GroundCannonTuning.CurtainGap * .5f);
                 float edge = laneHalf + def.radius;
-                int n = 0;
                 for (float x = -edge; x <= edge + 1e-3f; x += def.spread)
                 {
                     if (Mathf.Abs(x - g) < gapHalf) continue;
-                    laid += Lay(def, salvo, n++ * gap, flight, new Vector2(x, s.y), from, -1, false);
+                    laid += Shot(def, salvo, n++, flight, new Vector2(x, s.y));
+                }
+                // (the wall's last volley filled: every tube fires -- a tube with no place on the wall bursts high, harmless)
+                while (n % tubes != 0)
+                {
+                    int k = Shot(def, salvo, n, flight, s) > 0 ? lastLaid : -1;
+                    n++;
+                    if (k >= 0) Drop(k, false);
                 }
                 break;
             }
@@ -252,7 +299,7 @@ public sealed class CannonVolley
                 for (int i = 0; i < count; i++)
                 {
                     float a = turn + i * 6.283f / count;
-                    laid += Lay(def, salvo, i * gap, flight, s + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * def.spread, from, -1, false);
+                    laid += Shot(def, salvo, n++, flight, s + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * def.spread);
                 }
                 break;
             }
@@ -261,25 +308,59 @@ public sealed class CannonVolley
         Budget(new Vector2(Mathf.Clamp(ship.x, -laneHalf, laneHalf), Mathf.Clamp(ship.y, zoneBottom, zoneTop)));
         int fired = 0;
         for (int i = 0; i < shells.Length; i++)
-            if (shells[i].on && shells[i].fresh) { shells[i].fresh = false; fired++; }
+            if (shells[i].on && shells[i].fresh) { shells[i].fresh = false; if (!shells[i].dropped) fired++; }
         Fired = fired;
         TotalLaid += laid; TotalDropped += Dropped;
         return fired;
     }
 
-    int Slot()
-    {
-        for (int i = 0; i < shells.Length; i++) if (!shells[i].on) return i;
-        return -1;
-    }
+    // this salvo's mouths and its volleys
+    Vector2[] mz = oneMouth;
+    int mzN = 1, tubes = 1, lastLaid = -1;
+    float vgap;
+    Vector2 Mouth(int k) { return mz[k % mzN]; }
 
-    int Lay(CannonDef def, int salvo, float delay, float flight, Vector2 target, Vector2 from, int parent, bool harmless)
+    // The salvo's `n`-th shell: from tube n % tubes, in volley n / tubes (all of a volley's at once); every BurstEvery-th
+    // volley bursts in the air. 1 if laid.
+    int Shot(CannonDef def, int salvo, int n, float flight, Vector2 target)
     {
         int k = Slot();
         if (k < 0) return 0;
-        Put(k, def, salvo, delay, flight, target, from, parent, harmless);
+        int v = n / tubes;
+        Put(k, def, salvo, v * vgap, flight, target, Mouth(n % tubes), -1, false);
+        shells[k].tube = (byte)(n % tubes);
+        shells[k].volley = (byte)Mathf.Min(255, v);
+        if (v % GroundCannonTuning.BurstEvery == GroundCannonTuning.BurstEvery - 1) Burst(k);
+        lastLaid = k;
         return 1;
     }
+
+    // An airburst: it bursts at its point instead of coming down, hitting only within BurstRadius.
+    void Burst(int k)
+    {
+        shells[k].burst = true;
+        shells[k].radius = Mathf.Min(shells[k].radius, GroundCannonTuning.BurstRadius);
+    }
+
+    // Taken out of its volley: it still leaves its tube, but bursts AirburstShare of the way, harmless and nowhere near the ship.
+    void Drop(int k, bool counted)
+    {
+        float share = GroundCannonTuning.AirburstShare;
+        shells[k].target = Vector2.LerpUnclamped(shells[k].from, shells[k].target, share);
+        shells[k].flight = Mathf.Max(.05f, shells[k].flight * share);
+        shells[k].harmless = true;
+        shells[k].burst = true;
+        shells[k].dropped = true;
+        if (counted) Dropped++;
+    }
+
+    int Slot()
+    {
+        for (int i = 0; i < shells.Length; i++) if (!shells[i].on) return i;
+        Full = true;
+        return -1;
+    }
+    public bool Full { get; private set; }   // the last salvo found the pool full (a volley may be short a shell)
 
     void Put(int k, CannonDef def, int salvo, float delay, float flight, Vector2 target, Vector2 from, int parent, bool harmless)
     {
@@ -342,6 +423,7 @@ public sealed class CannonVolley
         shells[i].flight = Mathf.Max(.01f, shells[i].age);
         shells[i].spent = true;
         shells[i].dud = true;
+        shells[i].burst = true;
         shells[i].age = shells[i].flight + GroundCannonTuning.LingerSeconds;
         Duds++; TotalDuds++;
     }
@@ -465,8 +547,8 @@ public sealed class CannonVolley
                 if (push < 0) return;
                 hit = push;
             }
-            shells[hit].on = false;
-            Dropped++;
+            if (shells[hit].parent < 0) Drop(hit, true);   // (its tube still fires: a harmless burst short of the ship)
+            else { shells[hit].on = false; Dropped++; }
         }
     }
 

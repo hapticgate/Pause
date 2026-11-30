@@ -40,6 +40,7 @@ public static class CannonFriendlyFireTest
             Elites();
             Bosses();
             Evasion();
+            Airbursts();
         }
         finally
         {
@@ -196,6 +197,76 @@ public static class CannonFriendlyFireTest
         Fly(2f);
         Check("the boss takes nothing from a cannon shell (" + fired + " shells over its body; boss hits +" + (FriendlyFire.HostileBossHits - bossHits) + ")",
               fired > 0 && body != null && !Gone(body) && FriendlyFire.HostileBossHits == bossHits);
+    }
+
+    // ---- an airburst: hits only within BurstRadius, enemies the same as the pilot ----
+
+    // One airburst on its own: Cinder Flak's salvo aimed at `aim`, every shell but its carrier and its first fragment taken
+    // out. Returns the fragment's index (its point: shells[i].target).
+    static int OneBurst(Vector2 aim)
+    {
+        GroundCannons.Volley.Clear();
+        GroundCannons.Volley.Add(GroundCannonTuning.For("Ember", 2), aim, Ship, aim + new Vector2(0f, 4f), LaneHalf, ZoneBottom, ZoneTop, new System.Random(3), 1f, 0f);
+        var sh = GroundCannons.Volley.shells;
+        int frag = -1;
+        for (int i = 0; i < sh.Length; i++)
+        {
+            if (!sh[i].on) continue;
+            if (sh[i].parent >= 0 && frag < 0 && !sh[i].harmless) { frag = i; continue; }
+            if (sh[i].parent < 0) continue;   // (its carrier flies on, harmless)
+            sh[i].on = false;
+        }
+        return frag;
+    }
+
+    static void Airbursts()
+    {
+        // the burst's own reach: a ship just inside BurstRadius is hit, one just outside is not -- the same rule the shells
+        // have for the elites and the ordinary enemies
+        Fresh();
+        var aim = new Vector2(-1.2f, -2.2f);
+        int k = OneBurst(aim);
+        var v = GroundCannons.Volley;
+        Vector2 at = k >= 0 ? v.shells[k].target : Vector2.zero;
+        float reach = GroundCannonTuning.BurstRadius + GroundCannonTuning.ShipRadius;
+        int inside = 0, outside = 0;
+        for (float t = 0f; t < 2f && k >= 0; t += Dt)
+        {
+            v.Step(Dt, new Vector2(50f, 50f));
+            if (!CannonVolley.Lethal(v.shells[k])) continue;
+            if (v.Hits(at + new Vector2(reach - .02f, 0f), GroundCannonTuning.ShipRadius) == k) inside++;
+            if (v.Hits(at + new Vector2(reach + .02f, 0f), GroundCannonTuning.ShipRadius) >= 0) outside++;
+        }
+        Check("an AIRBURST hits only within BurstRadius (" + GroundCannonTuning.BurstRadius + ") of its point: a ship just inside is hit (" + inside + " frames), one just outside never (" + outside +
+              "); every flak fragment is a burst (" + (k >= 0 && v.shells[k].burst) + ", radius " + (k >= 0 ? v.shells[k].radius : 0f) + ")",
+              k >= 0 && v.shells[k].burst && Mathf.Approximately(v.shells[k].radius, GroundCannonTuning.BurstRadius) && inside > 0 && outside == 0 && GroundCannonTuning.BurstRadius <= .3f);
+
+        // an ordinary enemy at the burst point is destroyed (unpaid); one a little beyond its reach is spared
+        Fresh();
+        k = OneBurst(aim);
+        at = GroundCannons.Volley.shells[k].target;
+        var caught = Enemy(EnemyRole.Fighter, at);
+        var near = Enemy(EnemyRole.Fighter, at);
+        float nearR = near.GetComponent<ClearTarget>().Radius;
+        near.transform.position = at + new Vector2(GroundCannonTuning.BurstRadius + nearR * .8f + .12f, 0f);
+        long total = RunScore.Total;
+        int dust = score.dustPickups, kills = FriendlyFire.HostileKills, bursts = GroundCannons.Bursts;
+        Fly(2f);
+        Check("an airburst on an ordinary enemy destroys it as hostile fire (" + (FriendlyFire.HostileKills - kills) + " hostile kills); one just past its reach is spared (" + !Gone(near) + "); unpaid (score " + total + " -> " +
+              RunScore.Total + ", dust +" + (score.dustPickups - dust) + "); it went off (" + (GroundCannons.Bursts - bursts) + " bursts)",
+              Gone(caught) && !Gone(near) && FriendlyFire.HostileKills == kills + 1 && RunScore.Total == total && score.dustPickups == dust && GroundCannons.Bursts > bursts);
+
+        // an elite caught in a burst loses ONE heart, like a shell's hit
+        Fresh();
+        k = OneBurst(aim);
+        at = GroundCannons.Volley.shells[k].target;
+        var e = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), at);
+        e.AttackCooldown = 99f;
+        int hearts = e.Hearts, hits = FriendlyFire.HostileEliteHits;
+        Fly(2f);
+        Check("an elite caught in an airburst loses exactly ONE heart (" + hearts + " -> " + e.Hearts + "), as hostile fire (" + e.LastHitCause + ")",
+              e.Hearts == hearts - 1 && e.LastHitCause == EliteDamage.FriendlyFire && FriendlyFire.HostileEliteHits == hits + 1);
+        GroundCannons.Volley.Clear();
     }
 
     // ---- the elites see them coming ----

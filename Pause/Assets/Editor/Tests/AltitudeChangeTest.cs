@@ -106,8 +106,9 @@ public static class AltitudeChangeTest
             float texel = 1080f * AltitudeTuning.CruiseZoom * k / 448f;
             Check(w + ": a ground texel down low is " + texel.ToString("0.00") + " phone px (< 2.0; the 'chunky' full-width view was ~2.1)", texel < 2f);
             Check(w + ": cruise is the approved .49", Mathf.Approximately(AltitudeTuning.CruiseOf(w), AltitudeTuning.CruiseZoom));
+            // (a low-boss world's 40 s pass ends at its boss, so its warning comes a little later than a 45 s pass's: up to .62)
             Check(w + ": the pass is the long last stretch before the boss (the warning at " + (p.diveAt - AltitudeTuning.WarnSeconds).ToString("0.0") + ": past a third of the level, the level opens at cruise)",
-                  p.diveAt - AltitudeTuning.WarnSeconds >= .35f * level && p.diveAt - AltitudeTuning.WarnSeconds <= .6f * level);
+                  p.diveAt - AltitudeTuning.WarnSeconds >= .35f * level && p.diveAt - AltitudeTuning.WarnSeconds <= .62f * level);
             if (!AltitudeTuning.LowBoss(w))
             {
                 float cruiseAt = p.climbAt + AltitudeTuning.ClimbSeconds;

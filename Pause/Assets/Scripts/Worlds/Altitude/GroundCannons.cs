@@ -35,7 +35,7 @@ using UnityEngine;
 // "Enimey"-tagged trigger circle at the landing point, like an elite's shot -- is on, so a hit goes through
 // collisionDetection like any other (hearts, shield, invulnerability, the safe roll, the boss entrance's guarantee). The
 // pilot's weapons never see the cannons or the shells. Everything is pooled: a shot allocates nothing.
-public static class GroundCannons
+public static partial class GroundCannons
 {
     public const string HitboxName = "CannonShellHit";
 
@@ -61,6 +61,8 @@ public static class GroundCannons
         public int shots;              // volleys it has fired (the next volley goes to the one that has fired least)
         public float fade = 1f;        // 0..1: seeded under the dive's clouds, it fades in
         public Art art;                // its type's sprites (resolved once, when it is placed)
+        public bool wrecked;           // a shot-down elite crashed onto it: dead for the rest of the pass (GroundCannons.Wrecks)
+        public float smokeIn;          // ... the next smoke puff off its wreck
     }
 
     class Art { public Sprite[] cannon, turret, shell, flash, pad, afloat; public Color glow; }
@@ -75,7 +77,7 @@ public static class GroundCannons
     static SpriteRenderer dotSr;
     static BackdropSet owner;
     static Transform holder, air;
-    static SpriteRenderer[] shellSr, ringSr, discSr, trailASr, trailBSr;
+    static SpriteRenderer[] shellSr, ringSr, discSr, trailASr, trailBSr, shadowSr;
     static GameObject[] hitbox;
     static CircleCollider2D[] hitCol;
     static int slotsBuilt;             // shell slots (renderers and hitbox) built so far
@@ -309,6 +311,8 @@ public static class GroundCannons
         wasHostile = hostile;
         Fire(set, hostile, dt);
         Fly(dt);
+        StepWrecks(set, dt);
+        StepPuffs(dt);
         StepBooms(dt);
         // the rumble bed under the barrage: up with a spell in the air, louder as the pass goes on, out when the guns hold
         AltitudeSfx.Rumble(dt > 0f && hostile && (inSpell || volley.Threat) ? .45f + .55f * Intensity : 0f);
@@ -333,7 +337,16 @@ public static class GroundCannons
         air.SetParent(set.Root, false);
         int n = GroundCannonTuning.MaxShells;
         shellSr = new SpriteRenderer[n]; ringSr = new SpriteRenderer[n]; discSr = new SpriteRenderer[n];
-        trailASr = new SpriteRenderer[n]; trailBSr = new SpriteRenderer[n];
+        trailASr = new SpriteRenderer[n]; trailBSr = new SpriteRenderer[n]; shadowSr = new SpriteRenderer[n];
+        // the airbursts' pool: smoke puff, shrapnel ring, flash (built once with the roots: a burst allocates nothing)
+        for (int i = 0; i < puffs.Length; i++)
+        {
+            puffs[i] = default(PuffState);
+            puffSmoke[i] = Renderer(air, "BurstSmoke", GroundCannonTuning.ReticleOrder + 2);
+            puffRing[i] = Renderer(air, "BurstRing", GroundCannonTuning.ReticleOrder + 3);
+            puffFlash[i] = Renderer(air, "BurstFlash", GroundCannonTuning.ShellNearOrder + 1);
+        }
+        BuildWrecks();
         hitbox = new GameObject[n]; hitCol = new CircleCollider2D[n];
         slotsBuilt = 0;
     }
@@ -345,6 +358,7 @@ public static class GroundCannons
         for (int k = 0; k < count && slotsBuilt < GroundCannonTuning.MaxShells; k++)
         {
             int i = slotsBuilt++;
+            shadowSr[i] = Filled(Renderer(air, SlotNames[5], GroundCannonTuning.ShellFarOrder - 3));
             trailBSr[i] = Filled(Renderer(air, SlotNames[4], GroundCannonTuning.ShellFarOrder));
             trailASr[i] = Filled(Renderer(air, SlotNames[3], GroundCannonTuning.ShellFarOrder));
             shellSr[i] = Renderer(air, SlotNames[0], GroundCannonTuning.ShellFarOrder);
@@ -353,7 +367,7 @@ public static class GroundCannons
             if (Application.isPlaying) MakeHitbox(i);
         }
     }
-    static readonly string[] SlotNames = { "Shell", "Disc", "Ring", "Streak", "StreakTail" };
+    static readonly string[] SlotNames = { "Shell", "Disc", "Ring", "Streak", "StreakTail", "ShellShadow" };
 
     static void MakeHitbox(int i)
     {
@@ -529,7 +543,7 @@ public static class GroundCannons
             // it starts looking straight down the lane at the ship's row
             Vector2 ship = Ship(); float laneHalf = Lane().x;
             c.aim = new CannonAim { dot = new Vector2(Mathf.Clamp(c.root.position.x, -laneHalf, laneHalf), ship.y) };
-            c.recoil = 0f;
+            c.recoil = 0f; c.wrecked = false; c.smokeIn = 0f;
             c.deg = Stepped(Heading(c.aim.dot - (Vector2)c.root.position, 0f));
             Turn(c, 0f);
             Paint(set, c, 0);
@@ -557,6 +571,7 @@ public static class GroundCannons
             if (c.flashFor > 0f) c.flashFor -= dt;
             c.blink += dt;
             if (c.recoil > 0f) c.recoil = Mathf.Max(0f, c.recoil - dt);
+            if (c.wrecked) { Smoulder(c, dt); Paint(set, c, 0); continue; }   // (dead: it neither turns nor fires)
             // the turret: every turret turns after its aim point, which follows the ship
             if (c != firing && dt > 0f) c.aim.Idle(dt, ship, laneHalf);
             Turn(c, dt);
@@ -586,6 +601,16 @@ public static class GroundCannons
         }
         float lit = Mathf.Lerp(dim, 1f, frame == 0 ? GroundCannonTuning.TurretRim : .85f);
         c.turretSr.color = new Color(lit, lit, lit, alpha);
+        if (c.wrecked)
+        {
+            // burnt out: charred (the art darkened toward soot), no flash, no beacon
+            Color burnt = GroundCannonTuning.WreckTint;
+            c.sr.color = new Color(burnt.r * dim, burnt.g * dim, burnt.b * dim, alpha);
+            c.turretSr.color = new Color(burnt.r, burnt.g, burnt.b, alpha);
+            c.flash.enabled = false;
+            if (c.beacon != null) c.beacon.enabled = false;
+            return;
+        }
         Vector3 tip = new Vector3(0f, c.def.Muzzle * c.def.ArtUp, 0f);   // (in the turret's own drawing)
         c.flash.enabled = c.flashFor > 0f && a.flash != null;
         if (c.flash.enabled)
@@ -668,13 +693,23 @@ public static class GroundCannons
     static readonly string[] OutlineNames = { "OutlineUp", "OutlineDown", "OutlineLeft", "OutlineRight" };
 
     // Where a cannon's shells leave it: its barrel's tip, Muzzle cannon widths from the turret's pivot along its heading (the
-    // kick is drawn, not aimed: the tip at rest).
-    static Vector3 MuzzleOf(Cannon c)
+    // kick is drawn, not aimed: the tip at rest) -- tube `k`'s mouth, across the barrel where the art has it (CannonDef.TubeX);
+    // the middle of its mouths for -1.
+    static Vector3 MuzzleOf(Cannon c, int k = -1)
     {
         if (c == null || c.root == null) return Vector3.zero;
-        return c.root.position + Quaternion.Euler(0f, 0f, c.deg) * new Vector3(0f, c.def.Muzzle * c.root.lossyScale.y, 0f);
+        // (the mouths as drawn upright, turned as the turret's drawing is: a battery's half round on its heading)
+        Vector3 local = new Vector3(k < 0 ? 0f : c.def.TubeX(k), c.def.Muzzle * c.def.ArtUp, 0f);
+        return c.root.position + Quaternion.Euler(0f, 0f, c.deg + (c.def.ArtUp > 0f ? 0f : 180f)) * (local * c.root.lossyScale.y);
     }
+    static readonly Vector2[] mouthBuf = new Vector2[GroundCannonTuning.MaxTubes];
 
+    // Tests / previews: live cannon `i`'s tube `k`'s mouth (world).
+    public static Vector3 TubeMouth(int i, int k)
+    {
+        if (i < 0 || i >= cannons.Length || cannons[i] == null || !cannons[i].on) return Vector3.zero;
+        return MuzzleOf(cannons[i], k);
+    }
     // Tests / previews: live cannon `i`'s turret -- its exact heading, its heading as drawn (the barrel's way: a battery's
     // drawing is turned half round on top of it), its muzzle tip (world).
     public static bool TurretAt(int i, out float deg, out float drawn, out Vector3 muzzle, out Transform turret)
@@ -685,7 +720,8 @@ public static class GroundCannons
         deg = c.deg; drawn = c.drawn; muzzle = MuzzleOf(c); turret = c.turret;
         return true;
     }
-    public static Vector2 LastMuzzle { get; private set; }   // where the last salvo left from
+    public static Vector2 LastMuzzle { get; private set; }   // where the last salvo left from (the middle of its mouths)
+    public static int LastTubes { get; private set; }        // ... from how many tubes
     public static float LastHeading { get; private set; }    // ... and the barrel's heading as it left
 
     static void Release(GroundPlanner planner, Cannon c)
@@ -742,7 +778,7 @@ public static class GroundCannons
         if (firing != null)
         {
             // a glint under way runs out and fires (the tell is never cut short), unless the threat stood down
-            if (!hostile || !firing.on) { firing.aim.End(); firing = null; }
+            if (!hostile || !firing.on || firing.wrecked) { firing.aim.End(); firing = null; }
             else if (firing.aim.Step(dt, ship, lane.x))
             {
                 var c = firing;
@@ -752,7 +788,11 @@ public static class GroundCannons
                 LastAim = at;
                 Snap(c, at);
                 LastMuzzle = MuzzleOf(c); LastHeading = c.deg;
-                int fired = volley.Add(c.def, at, ship, LastMuzzle, lane.x, lane.y, lane.z, rng, Loop(), Intensity);
+                // a volley is one shell from each of its tubes, each from its own mouth
+                int tubes = Mathf.Min(c.def.Tubes, mouthBuf.Length);
+                for (int tb = 0; tb < tubes; tb++) mouthBuf[tb] = MuzzleOf(c, tb);
+                LastTubes = tubes;
+                int fired = volley.Add(c.def, at, ship, mouthBuf, tubes, lane.x, lane.y, lane.z, rng, Loop(), Intensity);
                 c.salvo = volley.Salvos;
                 Volleys++;
                 ShellsFired += fired;
@@ -760,7 +800,8 @@ public static class GroundCannons
                 float last = 0f;
                 for (int i = 0; i < volley.shells.Length; i++)
                     if (volley.shells[i].on && volley.shells[i].salvo == c.salvo) last = Mathf.Max(last, -volley.shells[i].age);
-                volleyIn = Mathf.Max(0f, last + GroundCannonTuning.ShotGap(Intensity) - GroundCannonTuning.GlintSeconds);
+                // (one VolleyGap: a battery's tubes x the gap, so its volley of three counts as three single shots)
+                volleyIn = Mathf.Max(0f, last + GroundCannonTuning.VolleyGap(c.def, Intensity) - GroundCannonTuning.GlintSeconds);
             }
         }
         else volleyIn -= dt;
@@ -779,7 +820,7 @@ public static class GroundCannons
         for (int i = 0; i < cannons.Length; i++)
         {
             var c = cannons[i];
-            if (c == null || !c.on || c.fade < 1f) continue;
+            if (c == null || !c.on || c.fade < 1f || c.wrecked) continue;
             float y = c.root.localPosition.y * k;
             if (y < GroundCannonTuning.FireFromY * set.HalfHeight || y > GroundCannonTuning.FireToY * set.HalfHeight) continue;
             if (best == null || c.shots < best.shots || (c.shots == best.shots && y > best.root.localPosition.y * k)) best = c;
@@ -831,7 +872,7 @@ public static class GroundCannons
             bool lethal = CannonVolley.Lethal(s);
             Arm(i, lethal, s);
             if (lethal && dt > 0f) Burn(i, s);       // (a PAUSE burns nothing: the world's dt is 0)
-            if (!s.on) { shellSr[i].enabled = ringSr[i].enabled = discSr[i].enabled = trailASr[i].enabled = trailBSr[i].enabled = false; continue; }
+            if (!s.on) { shellSr[i].enabled = ringSr[i].enabled = discSr[i].enabled = trailASr[i].enabled = trailBSr[i].enabled = shadowSr[i].enabled = false; continue; }
             live++;
             if (dt > 0f)
             {
@@ -839,10 +880,11 @@ public static class GroundCannons
                 if (s.age > 0f && s.age - dt <= 0f)   // (a shell laid this frame with no delay has gone from 0 to dt)
                 {
                     burned[i] = false;
+                    puffed[i] = false;
                     if (s.parent < 0)
                     {
                         var c = CannonOf(s.salvo);
-                        if (c != null) { c.flashFor = GroundCannonTuning.FlashSeconds; c.recoil = GroundCannonTuning.RecoilSeconds; }
+                        if (c != null && !c.wrecked) { c.flashFor = GroundCannonTuning.FlashSeconds; c.recoil = GroundCannonTuning.RecoilSeconds; }
                         QueueBoom(s.from, ship);
                         if (!s.harmless) AltitudeSfx.Whistle(s.flight);
                     }
@@ -852,6 +894,8 @@ public static class GroundCannons
                     AltitudeSfx.Crump(s.target);
                     if (!s.harmless) CameraKick.Kick(AltitudeTuning.ImpactKick * Near(s.target, ship));
                 }
+                // an airburst (or a dud) has gone off: its flash, smoke puff and shrapnel ring
+                if (s.burst && !puffed[i] && s.Launched && (s.Arrived || s.dud)) { puffed[i] = true; Puff(s); }
             }
             var a = worldArt[s.kind];
             Vector3 at = new Vector3(s.target.x, s.target.y, 0f);
@@ -876,14 +920,14 @@ public static class GroundCannons
             // the shell: from its muzzle (a fragment: from where its carrier split) to its landing point, a streak behind it
             bool flying = s.Launched && a != null && a.shell != null;
             shellSr[i].enabled = flying;
-            if (!flying) { trailASr[i].enabled = trailBSr[i].enabled = false; continue; }
+            if (!flying) { trailASr[i].enabled = trailBSr[i].enabled = shadowSr[i].enabled = false; continue; }
             Vector3 start = new Vector3(s.from.x, s.from.y, 0f);
             float h = Mathf.Clamp01(s.H);
             // (a flak's carrier and its fragments are one flight to the eye: the carrier grows over its share of it, the
             // fragments carry on from the size it had reached)
             float split = GroundCannonTuning.FlakSplitShare;
             float hs = s.harmless ? h * split : s.parent >= 0 ? split + h * (1f - split) : h;
-            float full = s.radius * 2f * 1.15f;
+            float full = GroundCannonTuning.DrawnSize(s.radius);   // (capped: never bigger than the ship at its row)
             float size = full * CannonVolley.Scale(hs);
             float alpha = 1f;
             bool bursting = s.age > s.flight + GroundCannonTuning.LingerSeconds || s.spent || (s.harmless && s.Arrived);
@@ -891,14 +935,30 @@ public static class GroundCannons
             {
                 // past the camera: it bursts outward and is gone
                 float b = Mathf.Clamp01((s.age - s.flight) / (GroundCannonTuning.LingerSeconds + GroundCannonTuning.BurstSeconds));
-                size *= 1f + 1.2f * b;
+                size *= 1f + GroundCannonTuning.BurstBloom * b;
                 alpha = 1f - b;
             }
             var sprite = a.shell[(int)(s.age * 14f) & 3];
             int order = h >= GroundCannonTuning.ShellNearFrom ? GroundCannonTuning.ShellNearOrder : GroundCannonTuning.ShellFarOrder;
             shellSr[i].sprite = sprite;
-            shellSr[i].transform.position = Vector3.LerpUnclamped(start, at, CannonVolley.Path(h));
+            Vector3 drawnAt = Vector3.LerpUnclamped(start, at, CannonVolley.Path(h));
+            shellSr[i].transform.position = drawnAt;
+            // THE SHADOW, the whole flight: far below, faint and well down-right of the shell; closing on it and darkening
+            // as it comes down onto its point (gone with the burst)
+            shadowSr[i].enabled = !bursting && reticleFrames != null;
+            if (shadowSr[i].enabled)
+            {
+                shadowSr[i].sprite = reticleFrames[1];
+                shadowSr[i].transform.position = drawnAt + ShadowAway * (GroundCannonTuning.ShadowFar * (1f - h));
+                shadowSr[i].transform.localScale = Vector3.one * size * GroundCannonTuning.ShadowSize;
+                shadowSr[i].color = new Color(0f, 0f, 0f, Mathf.Lerp(GroundCannonTuning.ShadowAlphaFar, GroundCannonTuning.ShadowAlphaNear, h * h) * alpha);
+            }
             shellSr[i].transform.localScale = Vector3.one * size;
+            // nose first along its way on the screen; a depth charge tumbles end over end instead
+            float way = Heading((Vector2)(at - start), 0f);
+            var turnTo = Quaternion.Euler(0f, 0f, GroundCannonTuning.Tumbles(s.kind, artWorld) ? s.age * GroundCannonTuning.TumbleRate + s.salvo * 37f : way);
+            shellSr[i].transform.rotation = turnTo;
+            trailASr[i].transform.rotation = turnTo; trailBSr[i].transform.rotation = turnTo;
             shellSr[i].color = new Color(1f, 1f, 1f, alpha);
             shellSr[i].sortingOrder = order;
             Color glow = a.glow;
@@ -966,6 +1026,94 @@ public static class GroundCannons
     // 1 at the ship .. 0 from KickReach away: how much of a boom's kick reaches the camera.
     static float Near(Vector2 at, Vector2 ship) { return Mathf.Clamp01(1f - (at - ship).magnitude / AltitudeTuning.KickReach); }
 
+    // ---- the airbursts ----
+
+    // A burst in the air at a shell's point: a flash, a dark smoke puff that hangs and drifts down with the board's scroll,
+    // and a small shrapnel ring. Pooled (GroundCannonTuning.Puffs): a burst allocates nothing; with the pool full the oldest goes.
+    struct PuffState { public bool on, smoke; public float age, radius; public Vector2 at; public byte kind; }
+    static readonly PuffState[] puffs = new PuffState[GroundCannonTuning.Puffs];
+    static readonly SpriteRenderer[] puffSmoke = new SpriteRenderer[GroundCannonTuning.Puffs], puffRing = new SpriteRenderer[GroundCannonTuning.Puffs], puffFlash = new SpriteRenderer[GroundCannonTuning.Puffs];
+    static readonly bool[] puffed = new bool[GroundCannonTuning.MaxShells];
+    static readonly Vector3 ShadowAway = new Vector3(.55f, -.83f, 0f);   // down-right: the backdrops' light is upper-left
+    public static int Bursts { get; private set; }      // airbursts gone off (tests)
+    public static int PuffsLive { get { int n = 0; for (int i = 0; i < puffs.Length; i++) if (puffs[i].on) n++; return n; } }
+
+    static void Puff(in CannonShell s)
+    {
+        Bursts++;
+        PuffAt(s.target, s.radius, s.kind, false);
+    }
+
+    // A puff at `at` (world) of `radius`: a burst's (flash, smoke, ring), or smoke alone (a wreck's).
+    static void PuffAt(Vector2 at, float radius, byte kind, bool smokeOnly)
+    {
+        if (air == null || puffSmoke[0] == null) return;
+        int k = -1; float oldest = -1f;
+        for (int i = 0; i < puffs.Length; i++)
+        {
+            if (!puffs[i].on) { k = i; break; }
+            if (puffs[i].age > oldest) { oldest = puffs[i].age; k = i; }
+        }
+        if (k < 0) return;
+        puffs[k] = new PuffState { on = true, smoke = smokeOnly, age = 0f, radius = Mathf.Max(.12f, radius), at = at, kind = kind };
+    }
+
+    static void StepPuffs(float dt)
+    {
+        if (air == null || puffSmoke[0] == null) return;
+        float scroll = Application.isPlaying ? EliteSystem.Scroll : 0f;
+        for (int i = 0; i < puffs.Length; i++)
+        {
+            ref var p = ref puffs[i];
+            if (!p.on) { if (puffSmoke[i].enabled) puffSmoke[i].enabled = puffRing[i].enabled = puffFlash[i].enabled = false; continue; }
+            if (dt > 0f) { p.age += dt; p.at.y -= scroll * dt; }   // (it hangs where it burst and rides the board down)
+            if (p.age >= GroundCannonTuning.PuffSeconds) { p.on = false; puffSmoke[i].enabled = puffRing[i].enabled = puffFlash[i].enabled = false; continue; }
+            var a = worldArt != null && p.kind < worldArt.Length ? worldArt[p.kind] : null;
+            Vector3 at = new Vector3(p.at.x, p.at.y, 0f);
+            float d = p.radius * 2f;
+            float u = p.age / GroundCannonTuning.PuffSeconds;
+            // the smoke: dark, swelling fast then slowly, thinning out
+            puffSmoke[i].enabled = reticleFrames != null;
+            if (puffSmoke[i].enabled)
+            {
+                puffSmoke[i].sprite = reticleFrames[1];
+                puffSmoke[i].transform.position = at;
+                puffSmoke[i].transform.localScale = Vector3.one * d * Mathf.Lerp(.8f, GroundCannonTuning.PuffGrow, 1f - (1f - u) * (1f - u));
+                puffSmoke[i].color = new Color(.16f, .15f, .14f, GroundCannonTuning.PuffAlpha * (1f - u) * (1f - u * .4f));
+            }
+            // the shrapnel: a thin ring out to ShrapnelReach x the burst radius, quick
+            float r = p.age / GroundCannonTuning.ShrapnelSeconds;
+            puffRing[i].enabled = r < 1f && reticleFrames != null && !p.smoke;
+            if (puffRing[i].enabled)
+            {
+                Color g = a != null ? a.glow : Color.white;
+                puffRing[i].sprite = reticleFrames[0];
+                puffRing[i].transform.position = at;
+                puffRing[i].transform.localScale = Vector3.one * d * Mathf.Lerp(.6f, GroundCannonTuning.ShrapnelReach, r);
+                puffRing[i].color = new Color(Mathf.Lerp(1f, g.r, r), Mathf.Lerp(.9f, g.g, r), Mathf.Lerp(.7f, g.b, r), .9f * (1f - r));
+            }
+            // the flash: the world's muzzle-flash cells, at the very start
+            float f = p.age / (GroundCannonTuning.FlashSeconds * 1.5f);
+            puffFlash[i].enabled = f < 1f && a != null && a.flash != null && !p.smoke;
+            if (puffFlash[i].enabled)
+            {
+                puffFlash[i].sprite = a.flash[Mathf.Min(2, (int)(f * 3f))];
+                puffFlash[i].transform.position = at;
+                puffFlash[i].transform.localScale = Vector3.one * d * 1.6f;
+                puffFlash[i].color = new Color(1f, .95f, .85f, 1f);
+            }
+        }
+    }
+
+    // Tests: shell `i`'s shadow as drawn (false: none drawn).
+    public static bool ShadowOf(int i, out Vector3 at, out float alpha)
+    {
+        at = Vector3.zero; alpha = 0f;
+        if (shadowSr == null || i < 0 || i >= shadowSr.Length || shadowSr[i] == null || !shadowSr[i].enabled) return false;
+        at = shadowSr[i].transform.position; alpha = shadowSr[i].color.a;
+        return true;
+    }
+
     static bool shown;
 
     static void HideAir()
@@ -975,6 +1123,7 @@ public static class GroundCannons
         {
             if (shellSr[i] == null) continue;
             shellSr[i].enabled = ringSr[i].enabled = discSr[i].enabled = trailASr[i].enabled = trailBSr[i].enabled = false;
+            if (shadowSr[i] != null) shadowSr[i].enabled = false;
             if (hitCol[i] != null && hitCol[i].enabled) hitCol[i].enabled = false;
         }
     }
@@ -1055,7 +1204,9 @@ public static class GroundCannons
         if (holder != null) BossUtil.Kill(holder.gameObject);
         if (air != null) BossUtil.Kill(air.gameObject);
         holder = air = null;
-        shellSr = ringSr = discSr = trailASr = trailBSr = null; dotSr = null; hitbox = null; hitCol = null;
+        shellSr = ringSr = discSr = trailASr = trailBSr = shadowSr = null; dotSr = null; hitbox = null; hitCol = null;
+        for (int i = 0; i < puffs.Length; i++) { puffs[i] = default(PuffState); puffSmoke[i] = puffRing[i] = puffFlash[i] = null; }
+        ClearWrecks();
         slotsBuilt = 0;
         retryAt = 0.0;
         needSync = false;
@@ -1093,8 +1244,9 @@ public static class GroundCannons
         for (int i = 0; i < volley.shells.Length; i++)
         {
             var s = volley.shells[i];
-            if (s.on && s.age > 0f && s.age - dt <= 0f) burned[i] = false;
+            if (s.on && s.age > 0f && s.age - dt <= 0f) burned[i] = puffed[i] = false;
             if (CannonVolley.Lethal(s) && dt > 0f) Burn(i, s);
+            if (s.on && s.burst && !puffed[i] && s.Launched && (s.Arrived || s.dud)) { puffed[i] = true; Puff(s); }
         }
     }
 

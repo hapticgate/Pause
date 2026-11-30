@@ -171,18 +171,52 @@ Distant cannons on the ground shoot **up** at the ship. They are scenery: the sh
 The playtest: "too slow feels like a bloon ball coming at you". With `h` = time since launch / flight time:
 
 - **flights are .7 to .9 s** (they were 1.4 to 2.4), never under .55 s on any loop;
-- drawn size = `.1 + .9 x h^4`: still under a third of its size at 70% of the way, then it **rushes** the camera; it
-  flies a straight line from the muzzle to its landing point with a two-copy **streak** behind it;
-- **it can hit only at full size**: size >= .9, which is `h >= .971`, until .07 s after arrival. On a .75 s flight the
-  shell is harmless for .73 s and can hit for .02 s plus the impact frame;
+- **perspective growth:** drawn size = `1 / (10 - 9c)`, `c = 1 - (1-h)^2`: 1 / its distance from the camera, the
+  distance closing fast and easing in at the ship's row: .1 at the muzzle, a sixth a quarter of the way, a third
+  half-way, and no balloon at the end (the playtest: "the cannons do get too big when they hit same altitude as the
+  ship"). Its full drawn size is its hit circle's width **capped at .8** (`DrawnSize`; the hull is about .98 across), so
+  a heavy shell is at most ship-sized and a single round smaller; its burst blooms x1.5 at most. It flies a straight
+  line from the muzzle to its landing point, **nose first** (a depth charge tumbles end over end), with a two-copy
+  **streak** behind it;
+- **the rounds** (the playtest: "they are large blue bubbles ... i want them to look like more realistic"): each type has
+  its own round in `Altitude/<world>_round_<n>` (4 x 64, drawn by a script, nose up): dark metal casings with a hot
+  glowing tip and a tracer -- a slug for the heavy long guns, a slimmer tracer round for the trackers, a striped-fuze
+  flak shell, a finned mortar bomb for the batteries (the fins turn), and a squat hazard-banded canister for Tide's Depth
+  Charge Thrower -- in each world's metal and glow (Tide naval grey with brass bands and a teal tracer). The old
+  `_shell_` strips are kept, unused;
+- **a shadow the whole flight:** a soft dark disc on the ground under every shell. It starts 1.1 units down-right of the
+  shell (the light is upper-left) and faint (10%), and closes on it and darkens (to 42%) as the shell comes down onto its
+  point. It goes with the burst;
+- **it can hit only at its dangerous moment**, `h >= .971` (`GroundCannonTuning.HitFrom`; not read off the drawn
+  size), until .07 s after arrival. On a .75 s flight the shell is harmless for .73 s and can hit for .02 s plus the
+  impact frame;
+- **flak airbursts:** every flak fragment, and every third volley of the other guns, **bursts in the air** at the ship's
+  row instead of coming down: a flash, a dark smoke puff that hangs 1.3 s and drifts down with the board's scroll, and a
+  quick shrapnel ring. A burst hits only within **.26** of its point (`BurstRadius`; a shell's is .3 to .44), in the
+  same short window, and goes through the budget like any shell. A shell the budget takes out of a volley still leaves
+  its tube, as a harmless burst half-way up; a dud (the last word) bursts where it is. The bursts are pooled (24 at
+  once): nothing is allocated per shot;
 - its hitbox is an "Enimey" trigger circle at the landing point, on only while it is lethal, so a hit goes through
   `collisionDetection` like any other (hearts, shield, invulnerability, the safe roll);
 - like every hostile shot in the game it goes through hostile fire (`FriendlyFireSources`; user: "ofc the cannons can
   cause friendly fire too"): a shell that lands on another enemy destroys it (its blast, the FRIENDLY FIRE word) and pays
-  the pilot nothing; an elite that flies through a landing shell loses one heart, never more (its grace), and one
+  the pilot nothing; an airburst does the same within its radius; an elite that flies through a landing shell or a burst loses one heart, never more (its grace), and one
   brought down dies as an elite does (counted, its fixed elite reward, as for every hostile-fire elite death); the boss
   and its parts are immune. The elites see shells coming: each landing point is a threat to their evasion
-  (`EliteEvasion`, `Kind.Shell`), live in the shell's hit window. `CannonFriendlyFireTest` holds all of it.
+  (`EliteEvasion`, `Kind.Shell`), live in the shell's hit window. `CannonFriendlyFireTest` holds all of it, and an airburst's reach (.26) and its hostile fire.
+
+### Elites crash into the cannons
+
+The playtest: "when we kill elites elites should crash down into the cannons to disable them". An elite the pilot shoots
+down in the low pass (`EliteShip.Died`, the pilot's own kills) falls to the ground as a wreck: its own hull, charred,
+spinning, shrinking away from the camera and trailing smoke, over .95 s. Where it would come down (a third of a second
+of its momentum, .7 down the screen) a live cannon within **1.7** -- on screen, one ahead of the ship preferred (.6
+nearer) -- draws it in: the pull grows with the square of the fall, so it is barely bent early and lands **on** the
+cannon. The blast (a large explosion of the world's kind) leaves the cannon **dead for the rest of the pass**: charred,
+its turret slumped, smoking; it never turns, glints or fires again, its shells already in the air carry on, the ones
+still in its tubes never leave. No cannon in reach: no steering, it crashes on open ground (a medium blast). Every piece
+is existing art (the elite's own hull, the explosion sheets, the cannon's art darkened): nothing new was generated.
+Pooled (4 wrecks). `AltitudeLowPassTest` (WreckCrash) holds it.
 
 ### The warnings are subtle
 
@@ -201,6 +235,11 @@ The playtest: "their warnings are too obvious". The long swing-and-lock, the las
    and stays locked there until its salvo has left. Every shell leaves the **barrel's tip** (`CannonDef.Muzzle`: .66 of
    the base's width from the pivot for a long gun, .25 for a tube battery, measured on the art) along the barrel, with a
    flash at the tip and a **kick** of the whole turret back along the barrel (.07 of the base's width, settled in .14 s).
+   **It fires like its art** (user: "make sure each cannon will fire like their art, 3 heards 3 shots at a time"): each
+   salvo goes out in **volleys**, one shell from **every tube** at once, each from its own mouth (`CannonDef.tubes`,
+   counted and placed on the art's glint frame): one for a long gun, two for the Hail Battery's twin barrels, three for a
+   triple battery, four for a quad. A salvo is rounded up to whole volleys, and the volleys go **tubes x the shot gap**
+   apart (`VolleyGap`, the reload), so a battery of three puts out the same shells a second as three single shots.
 4. **The landing marker:** small and faint (at most 42% opaque), the shell's true size, only for the last **.3 s**;
    white-hot while the shell can hit.
 
@@ -223,16 +262,17 @@ The playtest: "back to back the cannons shooting like crazy at you", then "even 
 
 ### 18 types
 
-`T` = long gun (one long barrel), `F` = tube battery (a short block of tubes). Every turret turns after the ship.
+`T` = long gun (one long barrel), `F` = tube battery (a short block of tubes); the number after it is its tubes, one
+shell each a volley. Every turret turns after the ship.
 
 | World | 1 | 2 | 3 |
 |-------|---|---|---|
-| Frost (ice) | Icicle Lance `T`: a strafing column of 4 heavy shells | Hail Battery `T`: flak into a fan of 5 | Rime Mortars `F`: a row of 4 |
-| Verdant (vines, seeds) | Seed Mortar `T`: a strafing column of 7 | Spore Burst `T`: flak into 6 | Thorn Vine `F`: a slanted walking line of 6 |
-| Ember (fire) | Magma Mortar `T`: a column of 4 heavy shells | Cinder Flak `T`: flak into 5 | Slag Triple `F`: a row of 4 |
-| Tide (water) | Depth Charge Thrower `F`: a ring of 8 round the ship (hold still) | Water Spout `T`: a column of 4 heavy shells | Brine Battery `F`: a wall with one gap |
-| Storm (neon, lightning) | Tesla Coil `F`: a row of 4 | Ball Lightning `T`: a strafing column of 7 | Neon Flak `T`: flak into 5 |
-| Desert (sand, glass) | Sand Mortar `T`: a column of 4 heavy shells | Glass Flak `T`: flak into 6 | Dune Battery `F`: a slanted walking line of 6 |
+| Frost (ice) | Icicle Lance `T1`: a strafing column of 4 heavy shells | Hail Battery `T2`: flak into a fan of 5 | Rime Mortars `F3`: a row of 4 |
+| Verdant (vines, seeds) | Seed Mortar `T1`: a strafing column of 7 | Spore Burst `T1`: flak into 6 | Thorn Vine `F4`: a slanted walking line of 6 |
+| Ember (fire) | Magma Mortar `T1`: a column of 4 heavy shells | Cinder Flak `T1`: flak into 5 | Slag Triple `F3`: a row of 4 |
+| Tide (water) | Depth Charge Thrower `F3`: a ring of 8 round the ship (hold still) | Water Spout `T1`: a column of 4 heavy shells | Brine Battery `F4`: a wall with one gap |
+| Storm (neon, lightning) | Tesla Coil `F3`: a row of 4 | Ball Lightning `T1`: a strafing column of 7 | Neon Flak `T1`: flak into 5 |
+| Desert (sand, glass) | Sand Mortar `T1`: a column of 4 heavy shells | Glass Flak `T1`: flak into 6 | Dune Battery `F4`: a slanted walking line of 6 |
 
 ### Fairness
 
@@ -240,7 +280,8 @@ The playtest: "back to back the cannons shooting like crazy at you", then "even 
   blink besides), knowing a landing point only .33 s before the impact (the .45 s it can be read, less a .12 s
   reaction), walking to the nearest spot of the lane that no landing point it knows covers.
 - **The budget (when a salvo is laid).** The walker flies the whole pool, what is in the air plus the new salvo, from where
-  the ship is. A new shell that would hit it is dropped; so is the new shell that pushes it into an older one.
+  the ship is. A new shell that would hit it is dropped; so is the new shell that pushes it into an older one. A dropped
+  shell still leaves its tube (every volley is one shell a tube) as a harmless airburst half-way up.
 - **The last word (when a landing point becomes known).** Salvos overlap and the pilot is not the walker, so every shell
   is checked once more .33 s before it lands, from where the ship **really** is, against everything known. A shell the
   walker could not get away from is a **dud**: it bursts in the air and never lands. So what lands can always be dodged
@@ -450,7 +491,9 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   while low, boss low, lock broken after), the switch, the hooks, and for every planet world through a live pass on the
   real backdrop: one scale on every ground holder, none on the air, pieces at `root + k p`, pinned pieces pinned, the
   ground covering the view on 8 screens, the veil, PAUSE.
-- **`AltitudeLowPassTest`:** the 18 types and their art; the shell's size and hit window; the glint, the lead and the
+- **`AltitudeLowPassTest`:** the 18 types and their art (each type's tubes counted and placed on it); the shell's 1/distance
+  size (strictly rising, faster and faster) and hit window; every volley one shell a tube from its own mouth; a shadow
+  under every shell the whole flight, closing and darkening; airbursts and their puffs; the glint, the lead and the
   marker; **the real play path** (WorldManager's clock and DESCENT RUSH, no test input: cannons exist, are drawn above
   the ground and under the veil, outlined, beaconed, and fire); the **barrage's fairness** (60 s on every world at loop
   factors 1 and 20: 0 walker hits, the drop rate, the cadence and its ramp); no allocation per shot and a bounded pool;

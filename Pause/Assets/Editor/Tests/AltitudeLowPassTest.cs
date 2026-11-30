@@ -81,6 +81,7 @@ public static class AltitudeLowPassTest
             foreach (string w in Planets) Placement(w);
             DelayedBoom();
             TurretTracking("Tide");
+            WreckCrash("Tide");
             if (TestHarness.FullLane) { TurretTracking("Ember"); TurretTracking("Verdant"); }
             RealPlayPath();
             ScoreBonus();
@@ -163,7 +164,7 @@ public static class AltitudeLowPassTest
               GroundCannonTuning.MuzzleOffset > .5f && GroundCannonTuning.BatteryMuzzleOffset > .1f && GroundCannonTuning.BatteryMuzzleOffset < .5f);
         // the muzzle as measured on the art: the end of the idle cell the FIRE cell glows at (its mouths: the top of a long
         // gun's cell, the bottom of a battery's -- ArtUp), its last solid row from the cell's centre (the pivot), 128 px a cannon width
-        int offTip = 0, offFacing = 0; string worstTip = "";
+        int offTip = 0, offFacing = 0, offTubes = 0, tubesSeen = 0; string worstTip = "", worstTubes = "";
         foreach (var d in GroundCannonTuning.All)
         {
             string path = "Assets/Art/Resources/" + d.TurretArt + ".png";
@@ -180,17 +181,44 @@ public static class AltitudeLowPassTest
                     if (Mathf.Abs(idle.r - fire.r) + Mathf.Abs(idle.g - fire.g) + Mathf.Abs(idle.b - fire.b) > .7f) { glowY += y; glowN++; }
                 }
             float half = tex.height * .5f;
+            // ITS TUBES: across its mouths' end, the columns its glint cell lights apart from its idle cell, in runs (a run a
+            // mouth, runs 3 px or less apart one mouth); as many as CannonDef.Tubes, each where TubeX has it (within 3 px)
+            int bandLo = d.ArtUp > 0f ? top - 19 : bottom, bandHi = d.ArtUp > 0f ? top : bottom + 14;
+            int runs = 0, runStart = -1, lastLit = -99; float worstX = 0f;
+            for (int x = 0; x <= cell; x++)
+            {
+                bool lit = false;
+                for (int y = Mathf.Max(0, bandLo); x < cell && y <= Mathf.Min(tex.height - 1, bandHi) && !lit; y++)
+                {
+                    Color idle = tex.GetPixel(x, y), glint = tex.GetPixel(2 * cell + x, y);
+                    lit = Mathf.Abs(idle.r - glint.r) + Mathf.Abs(idle.g - glint.g) + Mathf.Abs(idle.b - glint.b) > 150f / 255f;
+                }
+                if (lit) { if (runStart < 0 || x - lastLit > 3) { if (runStart >= 0) { worstX = Mathf.Max(worstX, TubeOff(d, runs, runStart, lastLit, cell)); runs++; } runStart = x; } lastLit = x; }
+            }
+            if (runStart >= 0) { worstX = Mathf.Max(worstX, TubeOff(d, runs, runStart, lastLit, cell)); runs++; }
+            tubesSeen += runs;
+            if (runs != d.Tubes || worstX > 3f / 128f) { offTubes++; worstTubes = d.name + ": " + runs + " mouths on the art, " + d.Tubes + " tubes (worst " + (worstX * 128f).ToString("0") + " px off)"; }
             Object.DestroyImmediate(tex);
             // (texture rows count up from the bottom)
             float tip = d.ArtUp > 0f ? (top + 1 - half) / 128f : (half - bottom) / 128f;
             if (glowN == 0f || (glowY / glowN - half) * d.ArtUp <= 0f) { offFacing++; worstTip = d.name + ": its fire frame glows at the other end"; }
             if (top < 0 || Mathf.Abs(tip - d.Muzzle) > 4f / 128f) { offTip++; worstTip = d.name + " art " + tip.ToString("0.00") + " vs " + d.Muzzle; }
         }
+        Check("every cannon fires like its art: its tubes (CannonDef.Tubes) are the mouths its glint lights, counted and placed (TubeX) on the drawing -- " + tubesSeen + " mouths on " + GroundCannonTuning.All.Length + " types, " +
+              offTubes + " off" + (offTubes > 0 ? ": " + worstTubes : "") + " (three on a triple battery, four on a quad, two on the Hail Battery, one on a long gun)",
+              offTubes == 0 && GroundCannonTuning.For("Tide", 1).Tubes == 3 && GroundCannonTuning.For("Tide", 2).Tubes == 1 && GroundCannonTuning.For("Frost", 2).Tubes == 2 && GroundCannonTuning.For("Desert", 3).Tubes == 4);
         Check("every turret's muzzle (CannonDef.Muzzle) is its mouths' end of the art, within 4 px (" + offTip + " off), the end its fire frame glows at (ArtUp; " + offFacing + " facing the wrong way)" +
               (offTip + offFacing > 0 ? ": " + worstTip : ""), offTip == 0 && offFacing == 0);
         Check("the pilot's weapons never see a cannon or a shell: no ClearTarget, no IShipAttackTarget in the cannon code",
               !File.ReadAllText("Assets/Scripts/Worlds/Altitude/GroundCannons.cs").Contains("ClearTarget.Ensure") &&
               !TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Worlds/Altitude/GroundCannons.cs")).Contains("IShipAttackTarget"));
+    }
+
+    // How far mouth `k` (art columns a..b of a `cell`-wide cell) is from where TubeX has it, in cannon widths (99: no such tube).
+    static float TubeOff(CannonDef d, int k, int a, int b, int cell)
+    {
+        if (k >= d.Tubes) return 99f;
+        return Mathf.Abs(((a + b) * .5f - (cell * .5f - .5f)) / 128f - d.TubeX(k));
     }
 
     // ------------------------------------------------------------------ the shell --
@@ -200,16 +228,27 @@ public static class AltitudeLowPassTest
         float hitFrom = CannonVolley.HitFrom;
         Check("a shell starts tiny (" + CannonVolley.Scale(0f) + ") and arrives full size (" + CannonVolley.Scale(1f) + ")",
               Mathf.Approximately(CannonVolley.Scale(0f), GroundCannonTuning.StartScale) && Mathf.Approximately(CannonVolley.Scale(1f), 1f) && GroundCannonTuning.StartScale <= .15f);
-        bool grows = true;
-        for (float h = .01f; h <= 1f; h += .01f) if (CannonVolley.Scale(h) <= CannonVolley.Scale(h - .01f)) grows = false;
-        // small nearly all the way, then it RUSHES the camera: under a third of its size at 70% of the way
-        bool late = CannonVolley.Scale(.5f) < .2f && CannonVolley.Scale(.7f) < 1f / 3f;
-        Check("it grows all the way, small nearly all the way (" + CannonVolley.Scale(.5f).ToString("0.00") + " half-way, " + CannonVolley.Scale(.7f).ToString("0.00") +
-              " at 70%) and then rushing the camera (GrowPower " + GroundCannonTuning.GrowPower + ")", grows && late && GroundCannonTuning.GrowPower >= 3f);
+        // PERSPECTIVE: its drawn size is 1 / its distance from the camera, the distance closing fast and easing in -- strictly
+        // rising (monotonic), small early, and NO BALLOON at the end (user: "the cannons do get too big when they hit same
+        // altitude as the ship"): its last tenth adds little, and its full drawn size is capped (DrawnSize)
+        bool grows = true, perspective = true;
+        float far = 1f / GroundCannonTuning.StartScale;
+        for (float h = .01f; h <= 1f + 1e-4f; h += .01f)
+        {
+            float a = CannonVolley.Scale(h - .01f), b = CannonVolley.Scale(h);
+            if (b <= a) grows = false;
+            float c = 1f - (1f - Mathf.Min(1f, h)) * (1f - Mathf.Min(1f, h));
+            if (Mathf.Abs(1f / b - (far - (far - 1f) * c)) > 1e-3f) perspective = false;
+        }
+        float endSlope = (CannonVolley.Scale(1f) - CannonVolley.Scale(.95f)) / .05f;
+        bool late = CannonVolley.Scale(.25f) < .2f && CannonVolley.Scale(.5f) < .4f && endSlope < 1f;
+        bool capped = GroundCannonTuning.DrawnSize(.44f) <= GroundCannonTuning.ShellDrawMax && GroundCannonTuning.ShellDrawMax <= .85f && GroundCannonTuning.DrawnSize(.3f) < GroundCannonTuning.DrawnSize(.44f);
+        Check("its drawn size goes as 1 / distance (" + perspective + "): strictly rising (" + grows + "), small early (" + CannonVolley.Scale(.25f).ToString("0.00") + " a quarter of the way, " + CannonVolley.Scale(.5f).ToString("0.00") +
+              " half-way) and no balloon at the end (it grows " + endSlope.ToString("0.00") + " a flight over its last 5%); drawn at most " + GroundCannonTuning.ShellDrawMax + " across (" + capped + ")", perspective && grows && late && capped);
         Check("its path is straight and steady (Path(h) = h, held at the landing point): where it is heading reads off its flight",
               CannonVolley.Path(0f) == 0f && Mathf.Approximately(CannonVolley.Path(.37f), .37f) && CannonVolley.Path(1f) == 1f && CannonVolley.Path(1.4f) == 1f);
-        Check("the hit window opens at full size: h " + hitFrom.ToString("0.000") + " (size " + CannonVolley.Scale(hitFrom).ToString("0.000") + " = FullSize " + GroundCannonTuning.FullSize + ")",
-              Mathf.Abs(CannonVolley.Scale(hitFrom) - GroundCannonTuning.FullSize) < 1e-3f && hitFrom > .9f && GroundCannonTuning.FullSize >= .9f);
+        Check("the hit window opens at its dangerous moment, h " + hitFrom.ToString("0.000") + " (GroundCannonTuning.HitFrom), not at a drawn size (" + CannonVolley.Scale(hitFrom).ToString("0.00") + " there)",
+              Mathf.Approximately(hitFrom, GroundCannonTuning.HitFrom) && hitFrom > .95f && hitFrom < 1f);
 
         // every type, both loops, at the start and the end of the pass: stepping a real salvo, a shell is lethal ONLY at full
         // size and never before; its landing marker shows only for its last MarkerSeconds
@@ -247,7 +286,6 @@ public static class AltitudeLowPassTest
                             }
                             if (!CannonVolley.Lethal(s)) continue;
                             lethalFrames++; window[i] += Dt;
-                            if (CannonVolley.Scale(s.H) < GroundCannonTuning.FullSize - 1e-4f) smallHits++;
                             if (s.H < hitFrom) earlyLethal++;
                             if (s.age > s.flight + GroundCannonTuning.LingerSeconds + 1e-4f) afterImpact++;
                             // and it hits a ship on its landing point, not one clear of its disc
@@ -258,7 +296,7 @@ public static class AltitudeLowPassTest
                     for (int i = 0; i < window.Length; i++) if (window[i] > 0f) { shortestWindow = Mathf.Min(shortestWindow, window[i]); longestWindow = Mathf.Max(longestWindow, window[i]); }
                     for (int i = 0; i < mark.Length; i++) if (mark[i] > 0f) { marked++; shortestMark = Mathf.Min(shortestMark, mark[i]); longestMark = Mathf.Max(longestMark, mark[i]); }
                 }
-        Check("only the full-size, near end of a shell can hit: " + lethalFrames + " lethal frames, none below full size, none before h " + hitFrom.ToString("0.00") + ", none after the impact frame",
+        Check("only the near end of a shell can hit: " + lethalFrames + " lethal frames, none before h " + hitFrom.ToString("0.000") + ", none after the impact frame, each on its own point",
               lethalFrames > 0 && smallHits == 0 && earlyLethal == 0 && afterImpact == 0);
         // (1 - HitFrom) of the flight plus the impact frame: .07 .. .1 s, sampled at 60 fps
         Check("the hit window is short (" + shortestWindow.ToString("0.000") + ".." + longestWindow.ToString("0.000") + " s: the last " + (100f * (1f - hitFrom)).ToString("0.0") + "% of the flight + the " +
@@ -272,7 +310,7 @@ public static class AltitudeLowPassTest
 
         // a Flak's carrier never hits; its fragments leave from where it splits, with no marker at the launch
         var flak = new CannonVolley();
-        flak.Begin(GroundCannonTuning.For("Frost", 2), new Vector2(0f, -3f), 2.25f, -3.9f, -.7f, new System.Random(2));
+        flak.Begin(GroundCannonTuning.For("Ember", 2), new Vector2(0f, -3f), 2.25f, -3.9f, -.7f, new System.Random(2));   // (one barrel: one carrier)
         var carrier = flak.shells[0];
         int shown = 0, fragments = 0, badFragments = 0;
         for (int i = 0; i < flak.shells.Length; i++)
@@ -282,9 +320,9 @@ public static class AltitudeLowPassTest
             if (CannonVolley.Shown(s)) shown++;
             if (i == 0) continue;
             fragments++;
-            if (s.parent != 0 || s.harmless || s.from != carrier.target || s.delay < carrier.flight - 1e-4f) badFragments++;
+            if (s.parent != 0 || s.harmless || !s.burst || s.from != carrier.target || s.delay < carrier.flight - 1e-4f) badFragments++;
         }
-        Check("flak: a harmless carrier (" + carrier.flight.ToString("0.00") + " s, to its split point) and " + fragments + " fragments fanned out from there after it splits (" + badFragments +
+        Check("flak: a harmless carrier (" + carrier.flight.ToString("0.00") + " s, to its split point) and " + fragments + " fragments, every one an airburst, fanned out from there after it splits (" + badFragments +
               " otherwise); no marker anywhere at the launch (" + shown + ")", carrier.harmless && carrier.parent < 0 && fragments == flak.Fired - 1 && fragments >= 3 && badFragments == 0 && shown == 0);
 
         // THE SALVO: laid in full (more shells as the pass goes on), its shells ShotGap apart, in its shape round the led point
@@ -299,14 +337,14 @@ public static class AltitudeLowPassTest
                 v.Add(d, aim, ship, aim + new Vector2(0f, 4f), 2.25f, -3.9f, -.7f, new System.Random(9), 1f, intensity);
                 salvos++;
                 int laid = CannonVolley.TotalLaid - laid0;
-                int want = GroundCannonTuning.SalvoShells(d, intensity, 1f) + (d.pattern == CannonPattern.Flak ? 1 : 0);
+                int want = GroundCannonTuning.SalvoShells(d, intensity, 1f) + (d.pattern == CannonPattern.Flak ? d.Tubes : 0);
                 if (d.pattern != CannonPattern.Curtain && laid != want) { short_++; if (firstShort == "") firstShort = d.name + " " + laid + "/" + want; }
                 float gap = GroundCannonTuning.ShotGap(intensity), split = d.pattern == CannonPattern.Flak ? v.shells[0].flight : 0f;
                 for (int i = 0; i < v.shells.Length; i++)
                 {
                     var s = v.shells[i];
                     if (!s.on || s.harmless) continue;
-                    float k = (s.delay - split) / gap;
+                    float k = (s.delay - split) / gap;   // (a battery's volleys: tubes x gap apart, all of a volley at once)
                     if (Mathf.Abs(k - Mathf.Round(k)) > 1e-3f || k < -1e-3f) offBeat++;
                     switch (d.pattern)
                     {
@@ -319,7 +357,8 @@ public static class AltitudeLowPassTest
                 }
             }
         Check("every salvo is laid in full -- its type's own count as the pass turns hostile, half as many again at its end (SalvoShells) -- " + short_ + " of " + salvos + " short" + (firstShort != "" ? " (" + firstShort + ")" : ""),
-              short_ == 0 && GroundCannonTuning.SalvoShells(GroundCannonTuning.For("Tide", 1), 1f, 1f) == 12 && GroundCannonTuning.SalvoShells(GroundCannonTuning.For("Tide", 1), 1f, 6f) == 13);
+              short_ == 0 && GroundCannonTuning.SalvoShells(GroundCannonTuning.For("Tide", 1), 1f, 1f) == 12 && GroundCannonTuning.SalvoShells(GroundCannonTuning.For("Tide", 1), 1f, 6f) == 15 &&
+              GroundCannonTuning.SalvoShells(GroundCannonTuning.For("Tide", 2), 1f, 6f) == 7);
         Check("... its shells leave ShotGap apart (" + GroundCannonTuning.ShotGap(0f) + " s at the start of the pass, " + GroundCannonTuning.ShotGap(1f) + " s at its end; a flak's fragments from its split): " + offBeat + " off the beat",
               offBeat == 0 && Mathf.Approximately(GroundCannonTuning.ShotGap(0f), GroundCannonTuning.ShotGapStart) && Mathf.Approximately(GroundCannonTuning.ShotGap(1f), GroundCannonTuning.ShotGapEnd) &&
               GroundCannonTuning.ShotGapStart > GroundCannonTuning.ShotGapEnd);
@@ -734,7 +773,7 @@ public static class AltitudeLowPassTest
                         lastLaunch = at; lastSpell = run.spells;
                     }
                     float last = n > 0 ? launchBuf[n - 1] : 0f;
-                    volleyIn = Mathf.Max(0f, last + GroundCannonTuning.ShotGap(intensity) - GroundCannonTuning.GlintSeconds);
+                    volleyIn = Mathf.Max(0f, last + GroundCannonTuning.VolleyGap(def, intensity) - GroundCannonTuning.GlintSeconds);
                 }
             }
             else volleyIn -= dt;
@@ -802,7 +841,7 @@ public static class AltitudeLowPassTest
                 Check(tag + " is fair -- a minute of it on every planet, overlapping salvos and all, and a pilot walking to the safe lane at " + PilotSpeed + " and " + FastPilot + " u/s is never hit (" + runs + " runs, " +
                       fired + " shells, " + hits + " hits" + (firstHit != "" ? ", first: " + firstHit : "") + "; closest " + closest.ToString("0.00") + " clear)", hits == 0 && runs == 2 * Planets.Length && fired > 0);
                 Check(tag + ": the fairness budget takes out little -- " + dropped + " dropped + " + duds + " duds of " + laid + " laid = " + (100f * rate).ToString("0.0") + "% (under 25%); " + minFired + ".." + maxFired +
-                      " shells a minute per world", rate < .25f && minFired >= 400 && maxFired <= 1200);
+                      " shells a minute per world", rate < .25f && minFired >= 350 && maxFired <= 1200);   // (volleys like the art: about 370..460 a minute)
                 Check(tag + ": the pool is never full -- at most " + peak + " of its " + GroundCannonTuning.MaxShells + " slots in use as a salvo is laid (no salvo cut short)", peak > 0 && peak < GroundCannonTuning.MaxShells);
                 Check(tag + ": the cadence ramps -- inside a spell, shells leave " + gapE.ToString("0.000") + " s apart on average over the first 10 s (about " + GroundCannonTuning.ShotGapStart + "), " + gapL.ToString("0.000") +
                       " s over the last 10 s (about " + GroundCannonTuning.ShotGapEnd + "; a flak's split pause counts in both), and " + ramped + " of " + Planets.Length + " worlds fire more in the last 20 s than in the first 20",
@@ -1109,6 +1148,12 @@ public static class AltitudeLowPassTest
         bool sweep = true;
         var lastDeg = new Dictionary<string, float>();   // (by slot and ground place: a slot's objects are reused by the next cannon)
         int frames = 0, overRate = 0, offStep = 0, offDrawn = 0, salvos = 0, offMuzzle = 0, offBarrel = 0, offFrom = 0, unknownShooter = 0, kicks = 0, offKick = 0;
+        int volleys = 0, offVolley = 0, multiTube = 0; string firstOffVolley = "";
+        var perVolley = new int[256]; var volleyDelay = new float[256];
+        // the shadows: every shell in flight has one, every frame, closing on it and darkening as it comes down
+        int shadowFrames = 0, noShadow = 0, shadowOpens = 0, shadowFades = 0, shadowFarOff = 0, shadowLate = 0;
+        var shadowSalvo = new int[GroundCannonTuning.MaxShells]; var shadowDist = new float[GroundCannonTuning.MaxShells]; var shadowAlpha = new float[GroundCannonTuning.MaxShells];
+        int burstsWas = GroundCannons.Bursts, mostPuffs = 0;
         float maxKick = 0f, worstBarrel = 0f;
         var typesTurned = new HashSet<string>();
         int volleysWas = GroundCannons.Volleys;
@@ -1158,13 +1203,54 @@ public static class AltitudeLowPassTest
                     if (off > .5f || Mathf.Abs(Mathf.DeltaAngle(GroundCannons.LastHeading, deg)) > 1e-3f || Mathf.Abs(Mathf.DeltaAngle(drawn, deg)) > 1e-3f) offBarrel++;
                 }
             }
+            {
+                var all = GroundCannons.Volley.shells;
+                for (int k = 0; k < all.Length; k++)
+                {
+                    var sh = all[k];
+                    if (!sh.on || !sh.Launched || sh.spent || sh.age >= sh.flight || sh.age < Dt) continue;
+                    shadowFrames++;
+                    Vector3 sAt; float sA;
+                    if (!GroundCannons.ShadowOf(k, out sAt, out sA)) { noShadow++; continue; }
+                    float h = Mathf.Clamp01(sh.H);
+                    Vector2 drawnAt = Vector2.LerpUnclamped(sh.from, sh.target, CannonVolley.Path(h));
+                    float dist = Vector2.Distance(sAt, drawnAt);
+                    if (dist > GroundCannonTuning.ShadowFar + 1e-3f) shadowFarOff++;
+                    if (h >= .97f && dist > GroundCannonTuning.ShadowFar * .05f) shadowLate++;
+                    if (shadowSalvo[k] == sh.salvo + 1)
+                    {
+                        if (dist > shadowDist[k] + 1e-4f) shadowOpens++;
+                        if (sA < shadowAlpha[k] - 1e-4f) shadowFades++;
+                    }
+                    shadowSalvo[k] = sh.salvo + 1; shadowDist[k] = dist; shadowAlpha[k] = sA;
+                }
+                mostPuffs = Mathf.Max(mostPuffs, GroundCannons.PuffsLive);
+            }
             if (fired)
             {
                 if (shooter < 0) unknownShooter++;
                 var shells = GroundCannons.Volley.shells;
                 int salvo = GroundCannons.Volley.Salvos;
+                float x0, rx0, ry0; double gy0; Transform root0; CannonDef d0;
+                int tubes = shooter >= 0 && GroundCannons.CannonAt(shooter, out x0, out gy0, out rx0, out ry0, out root0, out d0) ? d0.Tubes : -1;
+                System.Array.Clear(perVolley, 0, perVolley.Length);
+                int most = -1;
                 for (int k = 0; k < shells.Length; k++)
-                    if (shells[k].on && shells[k].salvo == salvo && shells[k].parent < 0 && Vector2.Distance(shells[k].from, GroundCannons.LastMuzzle) > 1e-4f) offFrom++;
+                {
+                    var sh = shells[k];
+                    if (!sh.on || sh.salvo != salvo || sh.parent >= 0) continue;
+                    // every shell from ITS tube's mouth, all of a volley at once
+                    if (shooter < 0 || Vector2.Distance(sh.from, GroundCannons.TubeMouth(shooter, sh.tube)) > 1e-4f || sh.tube >= Mathf.Max(1, tubes)) offFrom++;
+                    if (perVolley[sh.volley]++ == 0) volleyDelay[sh.volley] = sh.delay;
+                    else if (Mathf.Abs(volleyDelay[sh.volley] - sh.delay) > 1e-5f) offFrom++;
+                    most = Mathf.Max(most, sh.volley);
+                }
+                if (tubes > 1) multiTube++;
+                for (int vI = 0; vI <= most && !GroundCannons.Volley.Full; vI++)   // (a full pool: its last volley may be short)
+                {
+                    volleys++;
+                    if (perVolley[vI] != tubes || GroundCannons.LastTubes != tubes) { offVolley++; if (firstOffVolley == "") firstOffVolley = perVolley[vI] + " of " + tubes + " tubes"; }
+                }
             }
         };
         StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 14f, each);
@@ -1173,7 +1259,14 @@ public static class AltitudeLowPassTest
         Check(world + ": drawn in " + GroundCannonTuning.TurretSteps + " stepped headings while turning, at its exact heading only while it glints and fires (" + offStep + " off), the turret's transform as drawn (" + offDrawn + ")",
               offStep == 0 && offDrawn == 0);
         Check(world + ": " + salvos + " salvos, each fired with the barrel snapped onto the led point (worst " + worstBarrel.ToString("0.000") + " deg; " + offBarrel + " off), from the barrel's tip (" + offMuzzle +
-              " off), every shell leaving that tip (" + offFrom + " off; " + unknownShooter + " salvos from no turret)", salvos >= 2 && offBarrel == 0 && offMuzzle == 0 && offFrom == 0 && unknownShooter == 0);
+              " off), every shell leaving its own tube's mouth there, a volley's all at once (" + offFrom + " off; " + unknownShooter + " salvos from no turret)", salvos >= 2 && offBarrel == 0 && offMuzzle == 0 && offFrom == 0 && unknownShooter == 0);
+        Check(world + ": every cannon fires like its art -- " + volleys + " volleys, each ONE shell from every tube at once (" + offVolley + " off" + (firstOffVolley != "" ? ": " + firstOffVolley : "") + "; " + multiTube + " salvos from multi-tube batteries)",
+              volleys > 0 && offVolley == 0 && (multiTube > 0 || world != "Tide"));   // (Tide's two batteries always fire in the window; another world's may not)
+        Check(world + ": a shadow under every shell the whole flight (" + shadowFrames + " shell-frames, " + noShadow + " without one), never more than ShadowFar off (" + shadowFarOff + "), closing on it (" + shadowOpens +
+              " frames it opened) and darkening (" + shadowFades + " it faded) as it comes down, under it at the end (" + shadowLate + " off)",
+              shadowFrames > 100 && noShadow == 0 && shadowFarOff == 0 && shadowOpens == 0 && shadowFades == 0 && shadowLate == 0);
+        Check(world + ": airbursts go off in the air (" + (GroundCannons.Bursts - burstsWas) + "), each a smoke puff that hangs (up to " + mostPuffs + " at once, of a pool of " + GroundCannonTuning.Puffs + ")",
+              GroundCannons.Bursts > burstsWas && mostPuffs > 0 && mostPuffs <= GroundCannonTuning.Puffs);
         Check(world + ": the turret kicks back along the barrel as a shell leaves (" + kicks + " frames, up to " + maxKick.ToString("0.000") + " of " + GroundCannonTuning.RecoilKick + "; " + offKick + " off the barrel)",
               kicks > 0 && maxKick > GroundCannonTuning.RecoilKick * .5f && offKick == 0);
         // CONVERGENCE: the guns hold fire, the ship holds still -- every turret comes round onto it
@@ -1199,6 +1292,98 @@ public static class AltitudeLowPassTest
             if (off > 1.5f || Mathf.Abs(Mathf.DeltaAngle(drawn, deg)) > 180f / GroundCannonTuning.TurretSteps + 1e-2f) unconverged++;
         }
         Check(world + ": with the ship holding still, every turret (" + on + ") comes round onto it (worst " + worst.ToString("0.00") + " deg; " + unconverged + " not)", on >= 2 && unconverged == 0);
+        GroundCannons.AllowOverride = null;
+    }
+
+    // ------------------------------------------------------------------ a shot-down elite crashes onto a cannon --
+
+    static int OnScreenCannon(int not = -1)
+    {
+        for (int i = 0; i < GroundCannonTuning.Pool; i++)
+        {
+            if (i == not || GroundCannons.IsWrecked(i) || GroundCannons.ShotsOf(i) < 0) continue;
+            Vector2 p = GroundCannons.CannonPoint(i);
+            if (Mathf.Abs(p.x) < 3f && p.y > -3.5f && p.y < 4f) return i;
+        }
+        return -1;
+    }
+
+    static void WreckCrash(string world)
+    {
+        var wb = Fresh(world, 1);
+        GroundCannons.ResetCounters();
+        bool allow = true;
+        GroundCannons.AllowOverride = () => allow;
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        pilot.position = new Vector2(0f, -3.2f);
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 3f);
+        int pick = OnScreenCannon();
+        Check(world + ": a cannon on screen to bring a wreck down on (" + pick + ")", pick >= 0);
+        if (pick < 0) { GroundCannons.AllowOverride = null; return; }
+
+        // shot down right over it: the wreck is drawn onto it and the cannon is dead
+        Vector2 p = GroundCannons.CannonPoint(pick);
+        int wrecked = GroundCannons.CannonsWrecked;
+        int target = GroundCannons.CrashForTests(p + new Vector2(.3f, GroundCannonTuning.WreckDrop), Vector2.zero);
+        StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
+        Check(world + ": an elite shot down over a cannon falls onto it (drawn onto cannon " + target + " of " + pick + ") and wrecks it (" + GroundCannons.IsWrecked(pick) + "; " + (GroundCannons.CannonsWrecked - wrecked) + " wrecked)",
+              target == pick && GroundCannons.IsWrecked(pick) && GroundCannons.CannonsWrecked == wrecked + 1 && GroundCannons.WrecksFlying == 0);
+
+        // dead for the rest of the pass: it never fires or turns again, while the others carry on
+        int shots = GroundCannons.ShotsOf(pick);
+        float deg0, drawn0; Vector3 m0; Transform t0;
+        GroundCannons.TurretAt(pick, out deg0, out drawn0, out m0, out t0);
+        float z0 = t0 != null ? t0.eulerAngles.z : 0f;
+        int volleys = GroundCannons.Volleys, fired = 0, turned = 0, frames = 0;
+        StepLive(wb, 8f, () =>
+        {
+            if (GroundCannons.ShotsOf(pick) < 0) return;   // (scrolled off)
+            frames++;
+            if (GroundCannons.ShotsOf(pick) != shots) fired++;
+            float deg, drawn; Vector3 m; Transform tr;
+            if (GroundCannons.TurretAt(pick, out deg, out drawn, out m, out tr) && (Mathf.Abs(Mathf.DeltaAngle(deg, deg0)) > 1e-3f || (tr != null && Mathf.Abs(Mathf.DeltaAngle(tr.eulerAngles.z, z0)) > 1e-3f))) turned++;
+        });
+        Check(world + ": the wrecked cannon never fires again (" + fired + " frames it did) nor turns (" + turned + "), over " + frames + " frames while the others fire " + (GroundCannons.Volleys - volleys) + " salvos",
+              frames > 0 && fired == 0 && turned == 0 && GroundCannons.Volleys > volleys);
+
+        // no cannon in reach: no steering, it comes down on open ground
+        Vector2 open = Vector2.zero; bool found = false;
+        for (float y = 4f; y >= -4f && !found; y -= .25f)
+            for (float x = -2.2f; x <= 2.2f && !found; x += .25f)
+            {
+                Vector2 fall = new Vector2(x, y - GroundCannonTuning.WreckDrop);
+                bool clear = true;
+                for (int i = 0; i < GroundCannonTuning.Pool && clear; i++)
+                    if (GroundCannons.ShotsOf(i) >= 0 && !GroundCannons.IsWrecked(i) && Vector2.Distance(GroundCannons.CannonPoint(i), fall) < GroundCannonTuning.WreckReach + .4f) clear = false;
+                if (clear) { open = new Vector2(x, y); found = true; }
+            }
+        int ground = GroundCannons.WreckGroundCrashes; wrecked = GroundCannons.CannonsWrecked;
+        int none = found ? GroundCannons.CrashForTests(open, Vector2.zero) : 0;
+        StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
+        Check(world + ": with no cannon in reach a wreck is not steered (target " + none + ") and crashes on open ground (" + (GroundCannons.WreckGroundCrashes - ground) + "), wrecking nothing",
+              found && none == -1 && GroundCannons.WreckGroundCrashes == ground + 1 && GroundCannons.CannonsWrecked == wrecked);
+
+        // the real path: the pilot shoots an elite down over a live cannon -- its wreck goes for the guns
+        int other = OnScreenCannon(pick);
+        if (other >= 0)
+        {
+            Vector2 q = GroundCannons.CannonPoint(other);
+            var e = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), q + new Vector2(0f, GroundCannonTuning.WreckDrop));
+            e.AttackCooldown = 99f;
+            int flying = GroundCannons.WrecksFlying;
+            for (int n = 0; n < 12 && e != null && e.State != EliteState.Dead; n++)
+            {
+                e.transform.position = q + new Vector2(0f, GroundCannonTuning.WreckDrop);
+                e.Velocity = Vector2.zero;
+                e.TakeHit(EliteDamage.PlayerWeapon, e.Position);
+                for (int i = 0; i < 90 && e != null && e.State != EliteState.Dead; i++) EliteSystem.Step(Dt);
+            }
+            Check(world + ": an elite the pilot shoots down over a cannon falls as a wreck onto it (" + (GroundCannons.WrecksFlying - flying) + " falling, onto cannon " + GroundCannons.LastWreckTarget + " of " + other + ")",
+                  GroundCannons.WrecksFlying == flying + 1 && GroundCannons.LastWreckTarget == other);
+            StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
+            EliteSystem.Clear();
+        }
         GroundCannons.AllowOverride = null;
     }
 
