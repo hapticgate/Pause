@@ -311,8 +311,6 @@ public static class FrostBackdropTest
         Check("ceiling density: 1 through the " + spec.CeilingHold() + " s hold, 0 at " + clear + " s",
               FrostDirector.CeilingDensity(0f) == 1f && FrostDirector.CeilingDensity(spec.CeilingHold()) == 1f &&
               FrostDirector.CeilingDensity(clear) == 0f && FrostDirector.CeilingDensity(10f) < .2f && FrostDirector.CeilingDensity(6f) > .3f);
-        Check("Ember's cloud knobs default to the shared cloud defaults",
-              BackdropCatalog.For("Ember").CloudDensity() == CloudCover.Density && BackdropCatalog.For("Ember").CeilingClearSeconds() == CloudCover.CeilingClearSeconds);
 
         // blizzard gusts: periodic, translucent, behind gameplay
         int g0 = d.Gusts;

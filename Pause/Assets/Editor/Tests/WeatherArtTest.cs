@@ -168,15 +168,7 @@ public static class WeatherArtTest
     [System.Serializable] class WxCells { public WxCell[] cells; }
     [System.Serializable] class WxLayout { public int gutter; }
 
-    static Color32[] Px(string path, out int w, out int h)
-    {
-        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        t.LoadImage(File.ReadAllBytes(path));
-        w = t.width; h = t.height;
-        var px = t.GetPixels32();
-        Object.DestroyImmediate(t);
-        return px;
-    }
+    static Color32[] Px(string path, out int w, out int h) { return TestHarness.ReadPngPixels(path, out w, out h); }
 
     static int AlphaLevels(Color32[] px)
     {

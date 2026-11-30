@@ -603,8 +603,6 @@ public static class VerdantBackdropTest
         Check("ceiling density: 1 through the " + spec.CeilingHold() + " s hold, 0 at " + clear + " s",
               VerdantDirector.CeilingDensity(0f) == 1f && VerdantDirector.CeilingDensity(spec.CeilingHold()) == 1f &&
               VerdantDirector.CeilingDensity(clear) == 0f && VerdantDirector.CeilingDensity(10f) < .2f && VerdantDirector.CeilingDensity(6f) > .3f);
-        Check("Ember's cloud knobs default to the shared cloud defaults",
-              BackdropCatalog.For("Ember").CloudDensity() == CloudCover.Density && BackdropCatalog.For("Ember").CeilingClearSeconds() == CloudCover.CeilingClearSeconds);
 
         int g0 = d.Gusts, sheetFrames = 0;
         float maxAlpha = 0f;

@@ -17,9 +17,6 @@ public static class FrameInsets
     static readonly int[] TopFallback = { 67, 83, 81, 87, 95, 107, 104 };
     static readonly int[] BottomFallback = { 61, 83, 100, 87, 108, 121, 82 };
 
-    public static int MeasureTopPixels(Texture2D t, out bool ok) { return Measure(t, true, out ok); }
-    public static int MeasureBottomPixels(Texture2D t, out bool ok) { return Measure(t, false, out ok); }
-
     static int Measure(Texture2D t, bool top, out bool ok)
     {
         ok = false;

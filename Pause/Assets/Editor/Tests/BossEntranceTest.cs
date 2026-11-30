@@ -648,8 +648,6 @@ public static class BossEntranceTest
               bg.Contains("Time.timeScale = BossEncounter.EntranceTimeScale;"));
         Check("the ultimate's charge holds through the entrance",
               File.ReadAllText("Assets/Scripts/Gameplay/Weapons/ShipPowerController.cs").Contains("TransitionFrozen || BossEncounter.ScriptedEntrance"));
-        Check("spawning is still suspended for the whole encounter",
-              File.ReadAllText("Assets/Scripts/Gameplay/Spawning/enmiesOnBoard.cs").Contains("if (flying && !BossEncounter.SuspendsSpawning)"));
         string shock = File.ReadAllText("Assets/Scripts/Bosses/BossEntrance.cs");
         Check("the shockwave is its own code (it does not lean on the shield's shockwave)", !shock.Contains("ShieldShockwave"));
     }

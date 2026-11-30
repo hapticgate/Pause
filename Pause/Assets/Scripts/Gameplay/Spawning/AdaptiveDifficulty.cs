@@ -11,7 +11,9 @@ public static class AdaptiveDifficulty
     public const float DustMin = .85f, DustMax = 1.35f;         // star dust cluster rate (never below .85: the economy)
     public const float RecoveryMax = 1.4f;                      // red/green atom timers run up to this fast when struggling
     public const float LaneFollowMax = .5f;                     // share of a star's x pulled toward the ship when doing well
-    public const float LogStep = .05f;                          // [FLOW] line when a multiplier moves this much
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || PAUSE_DEV
+    public const float LogStep = .05f;                          // [FLOW] line when a multiplier moves this much (dev builds only)
+#endif
 
     public static readonly PerformanceMeter Meter = new PerformanceMeter();
 
@@ -22,21 +24,31 @@ public static class AdaptiveDifficulty
     // Tests: stand in for the live authored-beat state (null = ask the game).
     public static bool? HeldOverride;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || PAUSE_DEV
     static float lastLoggedEnemy = 1f, lastLoggedDust = 1f;
+#endif
     static int lastWorld = -1;
 
     public static void BeginRun(bool scoresForReal, bool premiumShip)
     {
         Meter.Reset();
         RunActive = scoresForReal && !premiumShip;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || PAUSE_DEV
         lastLoggedEnemy = lastLoggedDust = 1f;
+#endif
         lastWorld = -1;
 #if UNITY_EDITOR || PAUSE_DEV
         if (RunActive && Application.isPlaying && DeveloperUnlocks.Enabled) AdaptiveFlowOverlay.Create();
 #endif
     }
 
-    public static void Reset() { Meter.Reset(); RunActive = false; HeldOverride = null; lastLoggedEnemy = lastLoggedDust = 1f; lastWorld = -1; }
+    public static void Reset()
+    {
+        Meter.Reset(); RunActive = false; HeldOverride = null; lastWorld = -1;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || PAUSE_DEV
+        lastLoggedEnemy = lastLoggedDust = 1f;
+#endif
+    }
 
     public static bool On { get { return RunActive; } }
 
@@ -97,6 +109,7 @@ public static class AdaptiveDifficulty
         else if (world != lastWorld) { lastWorld = world; Meter.OnWorldChange(); }
         Meter.Frozen = Held;
         Meter.Tick(dt, chain, maxLife - lifeCounter, maxLife);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || PAUSE_DEV
         float e = EnemyScale, d = DustScale;
         if (Mathf.Abs(e - lastLoggedEnemy) > LogStep || Mathf.Abs(d - lastLoggedDust) > LogStep)
         {
@@ -104,5 +117,6 @@ public static class AdaptiveDifficulty
             Debug.Log("[FLOW] flow=" + Meter.Flow.ToString("0.00") + " enemies x" + e.ToString("0.00") +
                       " dust x" + d.ToString("0.00") + " recovery x" + RecoveryScale.ToString("0.00"));
         }
+#endif
     }
 }

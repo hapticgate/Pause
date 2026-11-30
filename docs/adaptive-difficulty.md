@@ -54,5 +54,5 @@ the premium Paragon ship). There is no switch: a real run always adapts.
 
 ## Debug
 
-`[FLOW] flow=0.42 enemies x1.11 dust x1.15 recovery x1.00` whenever a multiplier moves more than 0.05.
+`[FLOW] flow=0.42 enemies x1.11 dust x1.15 recovery x1.00` whenever a multiplier moves more than 0.05 (editor / development / PAUSE_DEV builds only).
 Editor and `PAUSE_DEV` builds in developer mode show `FLOW +0.42 en x1.11 dust x1.15` above the DEV badge.

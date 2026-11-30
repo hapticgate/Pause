@@ -129,6 +129,29 @@ public static class TestHarness
     public const int FlushEvery = 600;
     public static void FlushGpu() { GL.Flush(); }
 
+    // A PNG on disk decoded to its pixels (bottom row first, as Texture2D gives them). A missing file throws,
+    // as File.ReadAllBytes does: the art tests that share this want that failure loud.
+    public static Color32[] ReadPngPixels(string path, out int width, out int height)
+    {
+        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        t.LoadImage(System.IO.File.ReadAllBytes(path));
+        width = t.width; height = t.height;
+        var px = t.GetPixels32();
+        UnityEngine.Object.DestroyImmediate(t);
+        return px;
+    }
+
+    // Two files hold the same bytes (false when either is missing).
+    public static bool SameFileBytes(string first, string second)
+    {
+        if (!System.IO.File.Exists(first) || !System.IO.File.Exists(second)) return false;
+        var x = System.IO.File.ReadAllBytes(first);
+        var y = System.IO.File.ReadAllBytes(second);
+        if (x.Length != y.Length) return false;
+        for (int i = 0; i < x.Length; i++) if (x[i] != y[i]) return false;
+        return true;
+    }
+
     // Every suite starts from this UnityEngine.Random state (set by AllTests before each suite and by
     // the Sandbox constructor, which every suite uses), so a failure that depends on the random
     // stream reproduces on the next run. A suite that wants its own stream seeds after this

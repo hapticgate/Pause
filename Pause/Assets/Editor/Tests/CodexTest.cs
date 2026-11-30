@@ -452,9 +452,8 @@ public static class CodexTest
         EditorSceneManager.OpenScene("Assets/Scenes/gameS1.unity", OpenSceneMode.Single);
         var spawner = UnityEngine.Object.FindFirstObjectByType<enmiesOnBoard>();
         Check("gameS1 has the enemy spawner", spawner != null);
-        // The old alien1.prefab fallback is gone: every alien is the world's
-        // roster alien (below), the Space one keeping the enemy_alien entry.
-        Check("enmiesOnBoard has no alien1 prefab fallback", typeof(enmiesOnBoard).GetField("alien1") == null);
+        // Every alien is the world's roster alien, the Space one keeping the enemy_alien entry
+        // (the retired alien1 fallback is held deleted by UnusedAssetGuardTest.OldInvaderAlienStaysDeleted).
         Check("the Space roster alien is the enemy_alien entry",
               EnemyRoster.One(0, EnemyRole.Alien) != null && EnemyRoster.One(0, EnemyRole.Alien).codexId == "enemy_alien");
 

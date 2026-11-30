@@ -45,6 +45,7 @@ BackdropCellBleedTest 0.8
 BackdropCellClipTest 0.3
 BackdropLoopGuardTest 2.5
 BackdropResolutionTest 77.5
+BackdropStoryLoopTest 2.5
 BeatSyncTest 1.2
 BlowtorchDurationTest 0.0
 BoostJetTest 0.0
@@ -69,7 +70,9 @@ BossLadderTest 10.6
 BossLaserArtTest 0.8
 BossMusicDirectorTest 0.8
 BossPatternTest 9.7
+BossPauseCheckTest 3.0
 BossRedAtomCapTest 1.9
+BossRhythmTest 3.0
 BossSignatureTest 7.9
 BossSpecialsFairTest0 62.8
 BossSpecialsFairTest1 57.8
@@ -408,6 +411,7 @@ ToughEnemiesTest 0.9
 TransitionChargeTest 6.0
 TurtleShellAlphaTest 0.0
 UiScaleTest 0.0
+UltimateAudioTest 30.0
 UnifiedLeaderboardTest 0.3
 UnusedAssetGuardTest 9.9
 UpgradeHeartsSizeTest 1.1

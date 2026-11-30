@@ -162,11 +162,6 @@ public class WorldBackdropImport : AssetPostprocessor
         return path.Contains("/Worlds/Storm/Backdrop3/") || path.Contains("/Worlds/Desert/Backdrop3/");
     }
 
-    public static bool IsDesertWormSheet(string path, string file)
-    {
-        return path.Contains("/Worlds/Desert/Backdrop3/") && (file == "worm" || file == "worm_giant");
-    }
-
     // Storm's v1 / v2 ground tiles are 1024x2048 (2x the other worlds' 512x1024, "HD neon pixel art"): they keep every pixel
     // (max size 2048 on every platform), draw 170.67 px per unit (a tile is still 6 units wide), take ASTC 6x6 on phones
     // (0.93 MB each; 4x4 would be 8 bpp = 2 MB each) and the sparse flow strips a plain quad.

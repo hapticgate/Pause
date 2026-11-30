@@ -62,16 +62,6 @@ public class collisionDetection : MonoBehaviour {
     [Tooltip("Small star-dust payout for an enemy or asteroid destroyed.")]
     public float enemyDustValue = 0.12f;
 
-    // Explosions used to hang in space while the world scrolled past them, so a
-    // blast appeared to race forward alongside the ship. Giving them the same
-    // scroller everything else uses keeps them pinned to the point of impact.
-    static GameObject ScrollWithWorld(GameObject go)
-    {
-        if (go != null && go.GetComponent<moveItemEnmInStrightLine>() == null)
-            go.AddComponent<moveItemEnmInStrightLine>();
-        return go;
-    }
-
     // The explosion sound only ever fired for asteroids destroyed while boosted,
     // so most blasts on screen were silent. Every explosion now makes a noise,
     // with a little pitch variation so repeats do not grate.
@@ -249,7 +239,6 @@ public class collisionDetection : MonoBehaviour {
         // Fills the needed componets for this player.
         hypeText = GameObject.Find("hypeText").GetComponent<Text>();
         boostText = GameObject.Find("boostText").GetComponent<Text>();
-        //destructionComboText = GameObject.Find("DestructionText").GetComponent<Text>();
         boost = GameObject.FindGameObjectWithTag("boost");
         boost.gameObject.SetActive(false);
         boostSound = GameObject.Find("RocketsSound").GetComponent<AudioSource>();
@@ -263,10 +252,8 @@ public class collisionDetection : MonoBehaviour {
         shield = ShipShield.For(gameObject).Visual;
 
 
-        //destructionComboText.gameObject.SetActive(false);
     
 
-        //source.clip = boostSound;
 
         // making sure atom is not active until player picks it up
         atomCheck = false;

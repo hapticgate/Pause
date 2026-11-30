@@ -1,6 +1,6 @@
 # Achievements implementation plan
 
-For the implementation agents. Read `achievements-audit.md` (what exists), `achievements-redesign.md` (the 60 achievements, hooks, art briefs) and
+For the implementation agents. Read `archive/achievements-audit.md` (what exists), `achievements-redesign.md` (the 60 achievements, hooks, art briefs) and
 `achievements-store-setup.md` (store ids and art specs) first. Work on a worktree branch; no merge to master without the owner's go-ahead.
 
 ## 1. Architecture

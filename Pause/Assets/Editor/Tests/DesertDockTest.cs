@@ -135,25 +135,9 @@ public static class DesertDockTest
         for (float t = 0f; t < seconds && Alive(e) && e.Hidden; t += Dt) EliteSystem.Step(Dt);
     }
 
-    static Color32[] Load(string path, out int w, out int h)
-    {
-        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        t.LoadImage(File.ReadAllBytes(path));
-        w = t.width; h = t.height;
-        var px = t.GetPixels32();
-        Object.DestroyImmediate(t);
-        return px;
-    }
+    static Color32[] Load(string path, out int w, out int h) { return TestHarness.ReadPngPixels(path, out w, out h); }
 
-    static bool SameBytes(string a, string b)
-    {
-        if (!File.Exists(a) || !File.Exists(b)) return false;
-        var x = File.ReadAllBytes(a);
-        var y = File.ReadAllBytes(b);
-        if (x.Length != y.Length) return false;
-        for (int i = 0; i < x.Length; i++) if (x[i] != y[i]) return false;
-        return true;
-    }
+    static bool SameBytes(string a, string b) { return TestHarness.SameFileBytes(a, b); }
 
     // ---- lights ----------------------------------------------------------------------------
 

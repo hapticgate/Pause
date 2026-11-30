@@ -46,8 +46,6 @@ public static partial class BossPatternTables
         return all[Mathf.Clamp(world, 0, Bosses - 1)];
     }
 
-    static readonly string[] None = new string[0];
-
     static string[] E(params string[] names) => names;
 
     static BossPattern P(string name, params PatternStream[] streams) => new BossPattern { name = name, streams = streams };

@@ -1236,11 +1236,6 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     // rendered from Art/UI/Icons/src~ (render.sh / render.sh --glyph).
     public const string GlyphSuffix = "_glyph";
 
-    static Sprite QuickActionGlyph(string iconPath)
-    {
-        return Resources.Load<Sprite>(iconPath + GlyphSuffix);
-    }
-
     static Sprite Load(string name)
     {
         return Resources.Load<Sprite>(SpriteRoot + name);
