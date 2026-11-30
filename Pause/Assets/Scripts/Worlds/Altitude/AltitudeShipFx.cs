@@ -3,13 +3,16 @@ using UnityEngine;
 // THE SHIP'S SIDE OF THE ALTITUDE CHANGE (docs/altitude-change.md): its barrel roll, the safe roll, and its own shadow on the
 // ground. All of it is drawing: the ship's root, colliders, hitbox, speed and control are never touched.
 //
-//   BARREL ROLL  on the dive and on the climb back (and when a low boss world's lock breaks): one full turn in RollSeconds.
-//                No ship has roll frames, so it is drawn for every hull's flipbook the same way: a stand-in renderer under
-//                the ship shows the hull's own current sprite (whatever frame, damage row and skin it is on) squashed across
-//                by the cosine of the turn -- edge-on at a quarter, MIRRORED and shaded on its back at a half -- tilted a few
-//                degrees with the turn and lifted a touch toward the camera, while the hull's own renderer is switched off;
-//                at the end the hull is switched back on exactly as it was. STALLED: the denied climb of a low boss world --
-//                the turn gets to StallTurn degrees, judders, and falls back.
+//   BARREL ROLL  on the dive and on the climb back (and when a low boss world's lock breaks): one full turn in RollSeconds,
+//                to the LEFT or the RIGHT at random (RollDirection). A stand-in renderer under the ship draws it while the
+//                hull's own renderer is switched off (at the end the hull is switched back on exactly as it was): the hull's
+//                ROLL FRAMES (ShipHullArt.Roll: the ship turned about its long axis, edge-on, its belly, in the damage state
+//                and skin the hull is showing) picked by the turn, played forward for a left roll and backward for a right
+//                one; a hull without roll frames is its own sprite squashed across by the cosine of the turn instead
+//                (mirrored and shaded on its back). Tilted a few degrees with the turn (the other way for the other
+//                direction) and lifted a touch toward the camera; the exhaust plumes ride the nozzles across the turn
+//                (FlameAt, placed by ShipThruster). STALLED: the denied climb of a low boss world -- the turn (either way)
+//                gets to StallTurn degrees, judders, and falls back.
 //   SAFE ROLL    the ship cannot be hit while a roll (or a stall) runs: RollShield, read by collisionDetection beside the boss
 //                entrance's guarantee. Both rolls, and under PAUSE too (the roll's clock is the backdrop's scaled dt: a PAUSE
 //                holds the roll still at whatever angle it had, and the shield with it).
@@ -33,6 +36,7 @@ public static class AltitudeShipFx
 
     static Roll roll;
     static float rollTime, rollLength;
+    static System.Random rng = new System.Random();
     static GameObject ship;
     static SpriteRenderer hull, standIn;
     static bool hullWasOn;
@@ -46,7 +50,9 @@ public static class AltitudeShipFx
     public static Roll Rolling => roll;
     public static bool RollShield => roll != Roll.None;
     public static float RollProgress => roll == Roll.None ? 0f : Mathf.Clamp01(rollTime / Mathf.Max(.01f, rollLength));
-    public static float RollDegrees { get; private set; }
+    public static float RollDegrees { get; private set; }   // how far through the turn (0..360), whichever way it goes
+    public static int RollDirection { get; private set; } = 1;   // +1 rolls left (roll frames forward), -1 rolls right (backward)
+    public static int RollFrame { get; private set; } = -1;      // the roll frame drawn now (ShipHullArt.Roll), -1: the squash
     public static int Rolls { get; private set; }
     public static SpriteRenderer StandIn => standIn;
     public static float ShadowAlpha { get; private set; }
@@ -102,9 +108,16 @@ public static class AltitudeShipFx
     public static float SpreadAt(float depth) { return Mathf.Lerp(ShadowSpreadCruise, 0f, Mathf.Clamp01(depth)); }
     public static float OffsetAt(float depth) { return Mathf.Lerp(AltitudeTuning.ShadowOffsetCruise, AltitudeTuning.ShadowOffsetLow, Mathf.Clamp01(depth)); }
 
-    public static void BeginRoll(Roll kind)
+    // Seeds the left/right coin (tests: the same seed, the same directions).
+    public static void SeedRolls(int seed) { rng = new System.Random(seed); }
+
+    // A roll in a random direction, left or right.
+    public static void BeginRoll(Roll kind) { BeginRoll(kind, rng.Next(2) == 0 ? 1 : -1); }
+
+    public static void BeginRoll(Roll kind, int direction)
     {
         if (kind == Roll.None) return;
+        RollDirection = direction < 0 ? -1 : 1;
         if (roll != Roll.None) EndRoll();
         roll = kind;
         rollTime = 0f;
@@ -156,7 +169,18 @@ public static class AltitudeShipFx
         float lift = 1f + Lift * Mathf.Sin(Mathf.PI * RollProgress);
         // never thinner than a sliver: an edge-on hull is still a line of its own colours
         float sx = Mathf.Sign(across == 0f ? 1f : across) * Mathf.Max(.08f, Mathf.Abs(across));
-        standIn.sprite = hull.sprite;
+        // the hull's own roll frames when it has them (whatever ship, skin and damage state it is showing)
+        int id, skin, state;
+        Sprite frame = null;
+        RollFrame = -1;
+        if (ShipHullArt.TryFrameOf(hull.sprite, out id, out skin, out state))
+        {
+            int f = ShipHullArt.RollFrameAt(deg, RollDirection);
+            frame = ShipHullArt.Roll(id, skin, state, f);
+            if (frame != null) { RollFrame = f; sx = 1f; across = 1f; }
+        }
+        FlameAcross = Mathf.Cos(rad);
+        standIn.sprite = frame != null ? frame : hull.sprite;
         standIn.sharedMaterial = hull.sharedMaterial;
         hull.GetPropertyBlock(block);
         standIn.SetPropertyBlock(block);
@@ -171,15 +195,11 @@ public static class AltitudeShipFx
         // (the ship's own scale is not 1: the offset is in world units)
         Vector3 ls = ship.transform.lossyScale;
         standIn.transform.localPosition = new Vector3(off.x / Mathf.Max(.01f, Mathf.Abs(ls.x)), off.y / Mathf.Max(.01f, Mathf.Abs(ls.y)), 0f);
-        if (roll == Roll.Stalled)
-        {
-            Sputter(StallThrust(rollTime, RollProgress));
-            // the flames go where the hull is drawn
-            for (int i = 0; i < flames.Length; i++)
-                if (flames[i] != null) flames[i].transform.localPosition = flameAt[i] + standIn.transform.localPosition;
-        }
+        if (roll == Roll.Stalled) Sputter(StallThrust(rollTime, RollProgress));   // (the flames go where the hull is drawn: FlameAt)
         standIn.transform.localScale = new Vector3(sx * lift, lift, 1f);
-        standIn.transform.localRotation = Quaternion.Euler(0f, 0f, -TiltDegrees * Mathf.Sin(rad));
+        // a roll to the left noses left (anticlockwise), to the right the other way
+        standIn.transform.localRotation = Quaternion.Euler(0f, 0f, TiltDegrees * Mathf.Sin(rad) * RollDirection);
+        FlameLift = lift;
         standIn.enabled = true;
         hull.enabled = false;
     }
@@ -189,8 +209,24 @@ public static class AltitudeShipFx
     static ShipFlameFlipbook[] flames;
     static SpriteRenderer[] flameSr;
     static bool[] flameWasOn;
-    static Vector3[] flameAt;
     static bool thrustLit = true;
+    static float FlameAcross = 1f, FlameLift = 1f;
+
+    // Is `h` the hull being rolled? (ShipThruster: then its plumes are placed by FlameAt.)
+    public static bool Carries(SpriteRenderer h) { return roll != Roll.None && h != null && h == hull && standIn != null && standIn.enabled; }
+
+    // Where a plume mounted at `rest` (the ship's local space) goes while the hull rolls: its nozzle carried across
+    // the turn (x by the turn's cosine; a nozzle sits on the roll axis' plane), then the stand-in's lift, tilt and offset.
+    public static Vector3 FlameAt(Vector3 rest)
+    {
+        if (standIn == null) return rest;
+        var t = standIn.transform;
+        Vector3 p = t.localRotation * new Vector3(rest.x * FlameAcross * FlameLift, rest.y * FlameLift, 0f) + t.localPosition;
+        return new Vector3(p.x, p.y, rest.z);
+    }
+
+    // ... and its turn (the stand-in's tilt).
+    public static Quaternion FlameTurn { get { return standIn != null ? standIn.transform.localRotation : Quaternion.identity; } }
 
     // The ship's exhaust flames, lit or out (found once a struggle; put back as they were when it ends).
     static void Sputter(bool lit)
@@ -201,12 +237,10 @@ public static class AltitudeShipFx
             flames = ship != null ? ship.GetComponentsInChildren<ShipFlameFlipbook>() : new ShipFlameFlipbook[0];
             flameSr = new SpriteRenderer[flames.Length];
             flameWasOn = new bool[flames.Length];
-            flameAt = new Vector3[flames.Length];
             for (int i = 0; i < flames.Length; i++)
             {
                 flameSr[i] = flames[i] != null ? flames[i].GetComponent<SpriteRenderer>() : null;
                 flameWasOn[i] = flameSr[i] != null && flameSr[i].enabled;
-                flameAt[i] = flames[i] != null ? flames[i].transform.localPosition : Vector3.zero;
             }
         }
         if (!lit && thrustLit) Sputters++;
@@ -219,11 +253,8 @@ public static class AltitudeShipFx
     {
         if (flames == null) return;
         for (int i = 0; i < flameSr.Length; i++)
-        {
             if (flameSr[i] != null && flameWasOn[i]) flameSr[i].enabled = true;
-            if (flames[i] != null) flames[i].transform.localPosition = flameAt[i];
-        }
-        flames = null; flameSr = null; flameWasOn = null; flameAt = null;
+        flames = null; flameSr = null; flameWasOn = null;
         thrustLit = true;
     }
 
@@ -240,6 +271,8 @@ public static class AltitudeShipFx
         roll = Roll.None;
         rollTime = 0f;
         RollDegrees = 0f;
+        RollFrame = -1;
+        FlameAcross = FlameLift = 1f;
     }
 
     static void DrawShadow(float depth)
@@ -266,8 +299,9 @@ public static class AltitudeShipFx
         shadowRoot.position = new Vector3(at.x, at.y, 0f);
         shadowRoot.rotation = ship.transform.rotation;
         Vector3 hs = ship.transform.lossyScale;
-        // the roll squashes the shadow with the hull
-        float across = roll != Roll.None ? Mathf.Max(.08f, Mathf.Abs(Mathf.Cos(RollDegrees * Mathf.Deg2Rad))) : 1f;
+        // the roll turns the shadow with the hull (its roll frame, or the squash)
+        bool framed = roll != Roll.None && RollFrame >= 0 && standIn != null;
+        float across = roll != Roll.None && !framed ? Mathf.Max(.08f, Mathf.Abs(Mathf.Cos(RollDegrees * Mathf.Deg2Rad))) : 1f;
         shadowRoot.localScale = new Vector3(hs.x * ShadowSize * across, hs.y * ShadowSize, 1f);
         // four copies each at `a` cover like one at ShadowAlpha once they sit on top of each other
         float a = 1f - Mathf.Pow(1f - Mathf.Clamp01(ShadowAlpha), 1f / ShadowCopies);
@@ -275,7 +309,7 @@ public static class AltitudeShipFx
         for (int i = 0; i < ShadowCopies; i++)
         {
             var sr = shadows[i];
-            sr.sprite = hull.sprite;
+            sr.sprite = framed ? standIn.sprite : hull.sprite;
             sr.flipX = hull.flipX; sr.flipY = hull.flipY;
             sr.color = new Color(0f, 0f, 0f, a);
             float ox = (i & 1) == 0 ? -1f : 1f, oy = i < 2 ? -1f : 1f;

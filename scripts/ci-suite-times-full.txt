@@ -349,6 +349,7 @@ ShipOfferTest 0.2
 ShipOutlineTest 0.1
 ShipPriceTest 0.0
 ShipReachTest 73.1
+ShipRollFramesTest 10.0
 ShipRotorsTest 0.1
 ShipSelectionTest 12.0
 ShipSignatures2Test 1.2

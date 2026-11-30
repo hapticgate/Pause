@@ -153,6 +153,9 @@ Assemble with scripts only (no hand painting):
   new guid). The `skins` of the data file use the colours the brief named, not measured medians.
 - Import settings: hull sheet = copy a neighbour's `.meta` (new guid, empty `internalIDToNameTable`);
   weapon atlas likewise; atlases keep their metas.
+- Barrel-roll frames (last, once the hull sheet and every skin are final): `python3 ShipArt/src~/roll_frames.py <Key>`
+  renders `<Key>_roll.png` + `<Key>_roll_<Skin>.bytes` (+ their `.meta`) from the idle cells -- code only, no
+  painting. `ShipRollFramesTest` fails for a ship without them.
 
 ### 3. Wire the tables (Paragon is the worked example)
 

@@ -25,17 +25,36 @@ public partial class TitleScreenTraffic
         int column = ShipHullArt.IdleDrawingAt(now * ShipHullArt.TicksPerSecond + f.phase * 10f);
         if (!f.wind && f.state != State.Dizzy && f.state != State.Plunge && f.trick != Trick.Roll && Mathf.Abs(turn) > .9f)
             column = turn > 0f ? ShipHullArt.BankLeft : ShipHullArt.BankRight;
-        var drawing = ShipHullArt.Get(f.id, f.skin, f.stricken ? ShipHullArt.States - 1 : 0, column);
+        int state = f.stricken ? ShipHullArt.States - 1 : 0;
+        var drawing = ShipHullArt.Get(f.id, f.skin, state, column);
+        // barrel roll, held on 2s, left or right (trickDir): the hull's roll frames (ShipHullArt.Roll), played
+        // backward for a roll to the right; a hull without them squashes full width -> edge-on -> flipped -> back
+        float rollAcross = 1f;
+        bool rolled = false;
+        if (f.trick == Trick.Roll && !f.wind)
+        {
+            int pose = Mathf.FloorToInt(f.trickT / (2f * Tick));
+            float deg = pose * (2f * Tick) / .5f * 360f;
+            rollAcross = Mathf.Cos(deg * Mathf.Deg2Rad);
+            var frame = ShipHullArt.Roll(f.id, f.skin, state, ShipHullArt.RollFrameAt(deg, f.trickDir < 0f ? -1 : 1));
+            if (frame != null) { drawing = frame; rolled = true; }
+            else
+            {
+                bank = rollAcross;
+                if (Mathf.Abs(bank) < .18f) bank = .18f * (bank < 0f ? -1f : 1f);
+            }
+        }
         if (drawing != null && f.hull.sprite != drawing) f.hull.sprite = drawing;
         RemountPlumes(f);
-
-        if (f.trick == Trick.Roll)
-        {
-            // barrel roll, held on 2s: full width -> edge-on -> flipped -> back
-            int pose = Mathf.FloorToInt(f.trickT / (2f * Tick));
-            bank = Mathf.Cos(pose * (2f * Tick) / .5f * 6.283f);
-            if (Mathf.Abs(bank) < .18f) bank = .18f * (bank < 0f ? -1f : 1f);
-        }
+        // the plumes ride the nozzles across the roll
+        if (rolled && f.boost != null)
+            for (int i = 0, n = ShipExhaust.MountCount(f.id); i < n; i++)
+            {
+                var plume = f.boost.Find(ShipExhaust.NozzleName(i));
+                if (plume == null) continue;
+                Vector3 rest = ShipExhaust.MountAt(f.hull.sprite, f.id, i);
+                plume.localPosition = new Vector3(rest.x * rollAcross, rest.y, rest.z);
+            }
         float angle = f.heading * Mathf.Rad2Deg - 90f + lean + f.spin;
         float k = f.normScale * f.scale;
         k *= f.grow;
