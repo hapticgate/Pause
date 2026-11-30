@@ -61,24 +61,14 @@ public sealed class AttackStrike : AttackHazard
         go.transform.SetParent(root, false);
         var s = go.AddComponent<AttackStrike>();
         s.tiles = new SpriteRenderer[MaxTiles];
-        for (int i = 0; i < MaxTiles; i++) s.tiles[i] = Piece(go.transform, "Col" + i, SortBody);
-        s.tip = Piece(go.transform, "Tip", SortBody);
-        s.band = Piece(go.transform, "Band", SortGlyph - 1);
-        s.glyph = Piece(go.transform, "Glyph", SortGlyph);
-        s.burst = Piece(go.transform, "Burst", SortBurst);
+        for (int i = 0; i < MaxTiles; i++) s.tiles[i] = AttackRenderer.CreateDisabled(go.transform, "Col" + i, SortBody);
+        s.tip = AttackRenderer.CreateDisabled(go.transform, "Tip", SortBody);
+        s.band = AttackRenderer.CreateDisabled(go.transform, "Band", SortGlyph - 1);
+        s.glyph = AttackRenderer.CreateDisabled(go.transform, "Glyph", SortGlyph);
+        s.burst = AttackRenderer.CreateDisabled(go.transform, "Burst", SortBurst);
         s.Register();
         go.SetActive(false);
         return s;
-    }
-
-    static SpriteRenderer Piece(Transform parent, string name, int order)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = order;
-        sr.enabled = false;
-        return sr;
     }
 
     // Takes a strike from the pool and starts its tell on lane `laneX`, ground at `impactY`. Null: all busy.

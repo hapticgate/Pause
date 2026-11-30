@@ -78,30 +78,20 @@ public sealed class AttackLash : AttackHazard
         l.linkRims = new SpriteRenderer[MaxLinks];
         for (int i = 0; i < MaxLinks; i++)
         {
-            l.links[i] = Piece(go.transform, "Link" + i, SortLinks);
-            l.linkRims[i] = Piece(l.links[i].transform, "Rim", SortRim);
+            l.links[i] = AttackRenderer.CreateDisabled(go.transform, "Link" + i, SortLinks);
+            l.linkRims[i] = AttackRenderer.CreateDisabled(l.links[i].transform, "Rim", SortRim);
         }
-        l.tip = Piece(go.transform, "Tip", SortTip);
-        l.tipRim = Piece(l.tip.transform, "Rim", SortRim);
-        l.rootBud = Piece(go.transform, "Root", SortRoot);
-        l.rootRim = Piece(l.rootBud.transform, "Rim", SortRim);
+        l.tip = AttackRenderer.CreateDisabled(go.transform, "Tip", SortTip);
+        l.tipRim = AttackRenderer.CreateDisabled(l.tip.transform, "Rim", SortRim);
+        l.rootBud = AttackRenderer.CreateDisabled(go.transform, "Root", SortRoot);
+        l.rootRim = AttackRenderer.CreateDisabled(l.rootBud.transform, "Rim", SortRim);
         l.dashes = new SpriteRenderer[MaxDashes];
-        for (int i = 0; i < MaxDashes; i++) l.dashes[i] = Piece(go.transform, "Dash" + i, SortDash);
+        for (int i = 0; i < MaxDashes; i++) l.dashes[i] = AttackRenderer.CreateDisabled(go.transform, "Dash" + i, SortDash);
         l.pieces = go.GetComponentsInChildren<SpriteRenderer>(true);
         l.ApplyClip();
         l.Register();
         go.SetActive(false);
         return l;
-    }
-
-    static SpriteRenderer Piece(Transform parent, string name, int order)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = order;
-        sr.enabled = false;
-        return sr;
     }
 
     // Puts the lane clip on every piece (once, and again only if the shared material was rebuilt). Without the shader the

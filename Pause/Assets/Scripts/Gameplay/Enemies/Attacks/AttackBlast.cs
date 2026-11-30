@@ -78,23 +78,13 @@ public sealed class AttackBlast : AttackHazard
         go.transform.SetParent(root, false);
         var b = go.AddComponent<AttackBlast>();
         b.bars = new SpriteRenderer[MaxBars];
-        for (int i = 0; i < MaxBars; i++) b.bars[i] = Piece(go.transform, "Bar" + i, SortBars);
-        b.glyph = Piece(go.transform, "Glyph", SortGlyph);
-        b.markerA = Piece(go.transform, "GapA", SortGlyph);
-        b.markerB = Piece(go.transform, "GapB", SortGlyph);
+        for (int i = 0; i < MaxBars; i++) b.bars[i] = AttackRenderer.CreateDisabled(go.transform, "Bar" + i, SortBars);
+        b.glyph = AttackRenderer.CreateDisabled(go.transform, "Glyph", SortGlyph);
+        b.markerA = AttackRenderer.CreateDisabled(go.transform, "GapA", SortGlyph);
+        b.markerB = AttackRenderer.CreateDisabled(go.transform, "GapB", SortGlyph);
         b.Register();
         go.SetActive(false);
         return b;
-    }
-
-    static SpriteRenderer Piece(Transform parent, string name, int order)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = order;
-        sr.enabled = false;
-        return sr;
     }
 
     // Takes a blast from the pool and starts its tell: muzzle and target in world space. Null: all busy.

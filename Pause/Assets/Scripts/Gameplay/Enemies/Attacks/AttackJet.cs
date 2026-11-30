@@ -100,22 +100,12 @@ public sealed class AttackJet : AttackHazard
         var go = new GameObject("AttackJet");
         go.transform.SetParent(root, false);
         var j = go.AddComponent<AttackJet>();
-        j.body = Piece(go.transform, "Body", SortBody);
-        j.nozzle = Piece(go.transform, "Nozzle", SortFlare);
-        j.tip = Piece(go.transform, "Tip", SortFlare);
+        j.body = AttackRenderer.CreateDisabled(go.transform, "Body", SortBody);
+        j.nozzle = AttackRenderer.CreateDisabled(go.transform, "Nozzle", SortFlare);
+        j.tip = AttackRenderer.CreateDisabled(go.transform, "Tip", SortFlare);
         j.Register();
         go.SetActive(false);
         return j;
-    }
-
-    static SpriteRenderer Piece(Transform parent, string name, int order)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = order;
-        sr.enabled = false;
-        return sr;
     }
 
     // Takes a jet from the pool and starts its tell: nozzle and target in world space. Null: all busy.

@@ -54,24 +54,14 @@ public sealed class AttackLog : AttackHazard
         var go = new GameObject("AttackLog");
         go.transform.SetParent(root, false);
         var l = go.AddComponent<AttackLog>();
-        l.body = Piece(go.transform, "Body", SortBody);
-        l.glow = Piece(l.body.transform, "Outline", SortGlow);
-        l.ghost = Piece(go.transform, "Ghost", SortGhost);
+        l.body = AttackRenderer.CreateDisabled(go.transform, "Body", SortBody);
+        l.glow = AttackRenderer.CreateDisabled(l.body.transform, "Outline", SortGlow);
+        l.ghost = AttackRenderer.CreateDisabled(go.transform, "Ghost", SortGhost);
         l.dashes = new SpriteRenderer[MaxDashes];
-        for (int i = 0; i < MaxDashes; i++) l.dashes[i] = Piece(go.transform, "Dash" + i, SortDash);
+        for (int i = 0; i < MaxDashes; i++) l.dashes[i] = AttackRenderer.CreateDisabled(go.transform, "Dash" + i, SortDash);
         l.Register();
         go.SetActive(false);
         return l;
-    }
-
-    static SpriteRenderer Piece(Transform parent, string name, int order)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = order;
-        sr.enabled = false;
-        return sr;
     }
 
     // Takes a trunk from the pool and starts its tell: thrown from `muzzle` onto `landing` (world), rolling toward `dirX` (+1 / -1). Null: all busy.

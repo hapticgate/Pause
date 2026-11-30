@@ -67,27 +67,17 @@ public sealed class AttackWave : AttackHazard
         var go = new GameObject("AttackWave");
         go.transform.SetParent(root, false);
         var w = go.AddComponent<AttackWave>();
-        w.left = Piece(go.transform, "Left", SortBody);
-        w.right = Piece(go.transform, "Right", SortBody);
-        w.capL = Piece(go.transform, "CapL", SortBody + 1);
-        w.capR = Piece(go.transform, "CapR", SortBody + 1);
-        w.markA = Piece(go.transform, "GapA", SortMarker);
-        w.markB = Piece(go.transform, "GapB", SortMarker);
+        w.left = AttackRenderer.CreateDisabled(go.transform, "Left", SortBody);
+        w.right = AttackRenderer.CreateDisabled(go.transform, "Right", SortBody);
+        w.capL = AttackRenderer.CreateDisabled(go.transform, "CapL", SortBody + 1);
+        w.capR = AttackRenderer.CreateDisabled(go.transform, "CapR", SortBody + 1);
+        w.markA = AttackRenderer.CreateDisabled(go.transform, "GapA", SortMarker);
+        w.markB = AttackRenderer.CreateDisabled(go.transform, "GapB", SortMarker);
         w.left.drawMode = SpriteDrawMode.Tiled;
         w.right.drawMode = SpriteDrawMode.Tiled;
         w.Register();
         go.SetActive(false);
         return w;
-    }
-
-    static SpriteRenderer Piece(Transform parent, string name, int order)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = order;
-        sr.enabled = false;
-        return sr;
     }
 
     // Takes a band from the pool and starts its tell: the shooter's nozzle and the target in world space. Null: all busy.
