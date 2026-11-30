@@ -816,7 +816,7 @@ public partial class TideDirector : PlanetDirector
         return Mathf.Max(.3f, Mathf.Abs(e[1].x - e[0].x) / 256f);
     }
 
-    static TideAmbientCatalog.PEnd[] Ends(string pipe)
+    static AmbientPoints.PEnd[] Ends(string pipe)
     {
         var p = TideAmbientCatalog.Piece(pipe);
         return p != null && p.ends != null && p.ends.Length >= 2 ? p.ends : null;

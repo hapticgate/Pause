@@ -25,12 +25,7 @@ using UnityEngine;
 // these points (EmberBackdropTest).
 public static class EmberAmbientCatalog
 {
-    [System.Serializable] public class PEmit { public string loop; public float x, y, scale; }
-    [System.Serializable] public class PEnd { public float x, y; }
-    [System.Serializable] public class PPiece { public string name, atlas; public int[] box; public PEmit[] emit; public PEnd[] ends; }
-    [System.Serializable] public class PLoop { public string name, kind; public float x, y, spread; }
-    [System.Serializable] class PFile { public PPiece[] pieces; public PLoop[] loops; }
-
+    // The measured points (points.json): schema and cache shared with the other ambient catalogs (AmbientPoints.cs).
     public const string PointsFile = "points";
 
     // name, atlas, fps, draw alpha and the loop's scale on its piece (the
@@ -63,46 +58,29 @@ public static class EmberAmbientCatalog
         return loop == "smoke_a" || loop == "smoke_b" || loop == "eruptsmoke_a" || loop == "eruptsmoke_b" || loop == "steam_vent";
     }
 
-    static PFile data;
-    static Dictionary<string, PPiece> byName;
+    static readonly AmbientPoints.Cache points = new AmbientPoints.Cache("Ember", PointsFile);
     static AmbientTable table;
 
-    static void Load()
-    {
-        if (data != null) return;
-        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.Folder("Ember") + PointsFile);
-        data = t != null ? JsonUtility.FromJson<PFile>(t.text) : null;
-        if (data == null) data = new PFile { pieces = new PPiece[0], loops = new PLoop[0] };
-        byName = new Dictionary<string, PPiece>();
-        foreach (var p in data.pieces) byName[p.name] = p;
-    }
-
-    public static PPiece Piece(string name)
-    {
-        Load();
-        PPiece p;
-        return name != null && byName.TryGetValue(name, out p) ? p : null;
-    }
-
-    public static PLoop[] MeasuredLoops { get { Load(); return data.loops; } }
-    public static PPiece[] Pieces { get { Load(); return data.pieces; } }
+    public static AmbientPoints.PPiece Piece(string name) { return points.Piece(name); }
+    public static AmbientPoints.PLoop[] MeasuredLoops { get { return points.Loops; } }
+    public static AmbientPoints.PPiece[] Pieces { get { return points.Pieces; } }
 
     public static AmbientTable Table
     {
         get
         {
             if (table != null) return table;
-            Load();
+            var measured = points.Loops;
             var loops = new FrostAmbientCatalog.Loop[Specs.Length];
             for (int i = 0; i < Specs.Length; i++)
             {
                 var s = Specs[i];
                 Vector2 anchor = new Vector2(128f, 236f);
-                foreach (var m in data.loops) if (m.name == s.name) anchor = new Vector2(m.x, m.y);
+                foreach (var m in measured) if (m.name == s.name) anchor = new Vector2(m.x, m.y);
                 loops[i] = new FrostAmbientCatalog.Loop { name = s.name, atlas = s.atlas, fps = s.fps, alpha = s.alpha, scale = s.scale, tone = Tone(s.name), anchor = anchor };
             }
             var bindings = new List<FrostAmbientCatalog.Binding>();
-            foreach (var p in data.pieces)
+            foreach (var p in points.Pieces)
             {
                 if (p.emit == null || p.emit.Length == 0) continue;
                 var e = new FrostAmbientCatalog.Emitter[Mathf.Min(p.emit.Length, MaxPerPiece)];
@@ -126,5 +104,5 @@ public static class EmberAmbientCatalog
     public const int MaxPerPiece = 4;
 
     // Drop the cached data (after re-measuring in the editor; tests).
-    public static void Reload() { data = null; byName = null; table = null; }
+    public static void Reload() { points.Reset(); table = null; }
 }
