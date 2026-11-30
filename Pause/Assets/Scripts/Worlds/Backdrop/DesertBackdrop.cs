@@ -304,9 +304,9 @@ public partial class DesertDirector : PlanetDirector
         ambient = new AmbientEmitters(set, DesertAmbientCatalog.Table) { Wind = DesertTuning.Wind };
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Desert", set.Variant), 64);
 
-        siteClosed = Sprites(siteArt, DesertTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(DesertTuning.SiteClosed);
         dockTints = DockGrade.Tints("Desert", set.Variant, DesertTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, DesertTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(DesertTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
         siteLaunch = new Sprite[DesertTuning.SiteNames.Length][];
         for (int k = DesertTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
@@ -362,13 +362,6 @@ public partial class DesertDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).

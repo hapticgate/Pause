@@ -161,6 +161,11 @@ public class Planetfall : MonoBehaviour
     float radius;                   // approach: the disc's radius now
     float t;                        // descent: seconds since the commit
     bool switched, bannered, entry;
+    // The backdrop's build ahead of the switch (StageNext): off once it is ready, or after it threw.
+    bool staging = true;
+    // Descent frames since the switch: the asset sweep waits SweepDelayFrames of them (see StepDescent).
+    int sinceSwitch;
+    public const int SweepDelayFrames = 3;
     string banner;
     Transform ship;
     Vector3 shipFrom;
@@ -665,9 +670,14 @@ public class Planetfall : MonoBehaviour
         shake = PlanetfallTimeline.Shake(tl);
 
         // ---- the world changes, unseen ----
+        // The next world's backdrop is built over the frames before the switch, a phase a frame, on frames the clouds
+        // already hide whole (StageFrom), so the switch frame only publishes it.
+        if (!switched && staging && tl >= PlanetfallTimeline.StageFrom && tl < PlanetfallTimeline.SwitchAt) StageNext();
         if (!switched && tl >= PlanetfallTimeline.SwitchAt) Switch();
-        // the clouds hide the whole view: a pending asset sweep (the old world's textures) runs under them
-        if (switched && tl < PlanetfallTimeline.CloudsOutFrom) AssetSweep.Covered();
+        // The clouds hide the whole view: the pending asset sweep (the old world's textures) runs under them -- ONE sweep,
+        // a few frames after the switch and never on it: the switch frame has the world change's own work, and what it
+        // destroyed is only gone (and so only freeable) once that frame has ended.
+        else if (switched && tl < PlanetfallTimeline.CloudsOutFrom && ++sinceSwitch >= SweepDelayFrames) AssetSweep.Covered();
         if (switched && !bannered && tl >= PlanetfallTimeline.BannerAt)
         {
             bannered = true;
@@ -863,8 +873,29 @@ public class Planetfall : MonoBehaviour
         switched = true;
         var wm = WorldManager.Instance;
         if (wm == null) return;
-        try { banner = entry ? wm.ShowEntryWorld() : wm.Advance(false); }
+        // Under total cover nobody can see a cross-fade: the backdrop is swapped outright (no second teardown and sweep
+        // 1.1 s on). Only a switch that somehow comes with the view showing (Finish's safety net) still fades.
+        bool crossfade = PlanetfallTimeline.Cover(t) < .999f;
+        try { banner = entry ? wm.ShowEntryWorld(crossfade) : wm.Advance(false, crossfade); }
         catch (System.Exception e) { Debug.LogException(e); }   // never strand the ship in the clouds
+    }
+
+    // One build phase of the destination's backdrop (WorldBackdrop.Stage). Never fatal: a set that cannot be staged is
+    // simply built at the switch, as it always was.
+    void StageNext()
+    {
+        try
+        {
+            if (WorldManager.Instance == null || WorldManager.Worlds == null) { staging = false; return; }
+            var theme = WorldManager.Worlds[Mathf.Clamp(def.world, 0, WorldManager.Worlds.Length - 1)];
+            if (WorldBackdrop.Stage(theme)) staging = false;
+        }
+        catch (System.Exception e)
+        {
+            staging = false;
+            Debug.LogException(e);
+            WorldBackdrop.DropStaged();
+        }
     }
 
     void Finish()
@@ -881,6 +912,8 @@ public class Planetfall : MonoBehaviour
     void Teardown()
     {
         if (Live == this) Live = null;
+        // an aborted descent (a developer jump, the scene going) leaves no half-built backdrop behind
+        if (!switched) WorldBackdrop.DropStaged();
         UndoShake();
         Lift(false);
         backdropBoost = 1f;

@@ -28,33 +28,90 @@ public class BackdropAtlas
     public float PixelScale { get; private set; }
 
     public readonly Texture2D texture;
-    readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+    // The manifest's cells, and the sprite cut for each (null until it is cut). A plain atlas cuts every cell in its
+    // constructor, as it always did. A STAGED one (Staged: the next-world preload's, WorldArtPreload) only parses the
+    // manifest; SliceStep then cuts a budget of cells a frame under the boss fight / the clouds, so the swap's frame
+    // creates no sprites, and a cell asked for before its turn (Get) is simply cut on the spot.
+    Rect[] rects = new Rect[0];
+    Sprite[] cut = new Sprite[0];
+    readonly Dictionary<string, int> index = new Dictionary<string, int>();
+    float fx = 1f, fy = 1f;
+    int next;
 
-    public BackdropAtlas(Texture2D texture, TextAsset manifest)
+    // Sprites cut from atlases since the last ResetCounters (tests: the swap frame's budget).
+    public static int SpritesCut { get; private set; }
+    public static void ResetCounters() { SpritesCut = 0; }
+
+    public BackdropAtlas(Texture2D texture, TextAsset manifest) : this(texture, manifest, false) { }
+
+    BackdropAtlas(Texture2D texture, TextAsset manifest, bool staged)
     {
         this.texture = texture;
         PixelScale = 1f;
         if (texture == null || manifest == null) return;
         var m = JsonUtility.FromJson<Manifest>(manifest.text);
         if (m == null || m.sprites == null) return;
-        float fx = m.sheetW > 0 ? texture.width / (float)m.sheetW : 1f;
-        float fy = m.sheetH > 0 ? texture.height / (float)m.sheetH : 1f;
+        fx = m.sheetW > 0 ? texture.width / (float)m.sheetW : 1f;
+        fy = m.sheetH > 0 ? texture.height / (float)m.sheetH : 1f;
         PixelScale = (m.pixelScale > 0f ? m.pixelScale : 1f) * fx;
-        foreach (var r in m.sprites)
-        {
-            var s = Sprite.Create(texture, new UnityEngine.Rect(r.x * fx, r.y * fy, r.w * fx, r.h * fy),
-                                  new Vector2(r.px != 0f ? r.px : 0.5f, r.py != 0f ? r.py : 0.5f), PixelsPerUnit * PixelScale, 0, SpriteMeshType.FullRect);
-            s.name = r.n;
-            sprites[r.n] = s;
-        }
+        rects = m.sprites;
+        cut = new Sprite[rects.Length];
+        for (int i = 0; i < rects.Length; i++) index[rects[i].n] = i;   // a repeated name: the last one wins, as before
+        if (!staged) FinishSlicing();
     }
 
-    public bool Has(string name) { return sprites.ContainsKey(name); }
+    // An atlas whose cells are cut later (SliceStep / FinishSlicing / the first Get of each).
+    public static BackdropAtlas Staged(Texture2D texture, TextAsset manifest) { return new BackdropAtlas(texture, manifest, true); }
+
+    // The preloaded (and already cut) atlas at `path` when the next-world preload holds one, else a fresh one.
+    public static BackdropAtlas Load(string path)
+    {
+        var a = WorldArtPreload.TakeAtlas(path);
+        return a ?? new BackdropAtlas(WorldArtPreload.Load<Texture2D>(path), WorldArtPreload.Load<TextAsset>(path));
+    }
+
+    public bool Sliced { get { return next >= rects.Length; } }
+
+    // Cuts up to `max` more cells; true once every cell is cut.
+    public bool SliceStep(int max)
+    {
+        for (; next < rects.Length && max > 0; next++)
+        {
+            if (cut[next] != null || index[rects[next].n] != next) continue;
+            Cut(next);
+            max--;
+        }
+        return Sliced;
+    }
+
+    public void FinishSlicing() { SliceStep(int.MaxValue); }
+
+    Sprite Cut(int i)
+    {
+        var r = rects[i];
+        var s = Sprite.Create(texture, new UnityEngine.Rect(r.x * fx, r.y * fy, r.w * fx, r.h * fy),
+                              new Vector2(r.px != 0f ? r.px : 0.5f, r.py != 0f ? r.py : 0.5f), PixelsPerUnit * PixelScale, 0, SpriteMeshType.FullRect);
+        s.name = r.n;
+        cut[i] = s;
+        SpritesCut++;
+        return s;
+    }
+
+    public bool Has(string name) { return index.ContainsKey(name); }
 
     public Sprite Get(string name)
     {
-        Sprite s;
-        return sprites.TryGetValue(name, out s) ? s : null;
+        int i;
+        if (name == null || !index.TryGetValue(name, out i)) return null;
+        return cut[i] != null ? cut[i] : Cut(i);
+    }
+
+    // The named sprites, in the order asked (null where the atlas has none).
+    public Sprite[] GetSprites(string[] names)
+    {
+        var s = new Sprite[names.Length];
+        for (int i = 0; i < names.Length; i++) s[i] = Get(names[i]);
+        return s;
     }
 
     // name_00, name_01, ... in order: a flipbook's frames, or a set of
@@ -71,12 +128,15 @@ public class BackdropAtlas
         return list.ToArray();
     }
 
-    public int Count { get { return sprites.Count; } }
+    public int Count { get { return index.Count; } }
 
     public void Destroy()
     {
-        foreach (var s in sprites.Values) if (s != null) Kill(s);
-        sprites.Clear();
+        foreach (var s in cut) if (s != null) Kill(s);
+        index.Clear();
+        rects = new Rect[0];
+        cut = new Sprite[0];
+        next = 0;
     }
 
     // Destroy that also works from edit-mode tests.
@@ -401,7 +461,7 @@ public static class BackdropPieceStock
     // Asks for `worldName`'s pieces (WorldArtPreload.Next). Out of play nothing is built.
     public static void Want(string worldName)
     {
-        if (!Application.isPlaying || PerfTier.LowEnd) return;   // low-end phones hold nothing ahead of time
+        if (!Application.isPlaying) return;   // (every phone: the pieces are bare GameObjects, no texture memory to hold)
         int[] n;
         if (!learned.TryGetValue(worldName, out n)) n = new[] { DefaultPlain, DefaultBlend };
         world = worldName;

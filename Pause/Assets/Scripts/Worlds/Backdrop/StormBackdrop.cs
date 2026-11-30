@@ -380,9 +380,9 @@ public partial class StormDirector : PlanetDirector
         storm = new StormLightning(rng.Next(1, int.MaxValue));
 
         dockArt = set.Atlas(StormTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, StormTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(StormTuning.SiteClosed);
         dockTints = DockGrade.Tints("Storm", set.Variant, StormTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, StormTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(StormTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
         siteLaunch = new Sprite[StormTuning.SiteNames.Length][];
         for (int k = StormTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
@@ -455,13 +455,6 @@ public partial class StormDirector : PlanetDirector
         BuildCeiling();
         BuildRain();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).

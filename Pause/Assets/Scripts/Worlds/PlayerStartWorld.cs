@@ -96,6 +96,6 @@ public static class PlayerStartWorld
     public static void MarkHintShown()
     {
         PlayerPrefs.SetInt(HintKey, 1);
-        PlayerPrefs.Save();
+        PrefsSaver.MarkDirty();   // (shown on a world change's frame: the write itself waits for PrefsSaver)
     }
 }

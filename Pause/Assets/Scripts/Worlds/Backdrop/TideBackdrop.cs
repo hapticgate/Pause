@@ -343,9 +343,9 @@ public partial class TideDirector : PlanetDirector
         openSea = set.Variant >= 0 && set.Variant < TideTuning.OpenSea.Length && TideTuning.OpenSea[set.Variant];
 
         dockArt = set.Atlas(TideTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, TideTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(TideTuning.SiteClosed);
         dockTints = DockGrade.Tints("Tide", set.Variant, TideTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, TideTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(TideTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
         siteLaunch = new Sprite[TideTuning.SiteNames.Length][];
         for (int k = TideTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
@@ -435,13 +435,6 @@ public partial class TideDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).

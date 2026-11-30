@@ -86,7 +86,7 @@ public static class TideAmbientCatalog
     static void Load()
     {
         if (data != null) return;
-        var t = Resources.Load<TextAsset>(BackdropCatalog.Folder("Tide") + PointsFile);
+        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.Folder("Tide") + PointsFile);
         data = t != null ? JsonUtility.FromJson<PFile>(t.text) : null;
         if (data == null) data = new PFile { pieces = new PPiece[0], loops = new PLoop[0] };
         byName = new Dictionary<string, PPiece>();
@@ -112,8 +112,8 @@ public static class TideAmbientCatalog
         foreach (var s in Specs)
         {
             if (!seen.Add(s.atlas)) continue;
-            var t = Resources.Load<TextAsset>(BackdropCatalog.Folder("Tide") + s.atlas);
-            var tex = Resources.Load<Texture2D>(BackdropCatalog.Folder("Tide") + s.atlas);
+            var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.Folder("Tide") + s.atlas);
+            var tex = WorldArtPreload.Load<Texture2D>(BackdropCatalog.Folder("Tide") + s.atlas);
             if (t == null || tex == null) continue;
             var a = JsonUtility.FromJson<JAtlas>(t.text);
             if (a != null && a.sprites != null) foreach (var r in a.sprites) installed.Add(s.atlas + "/" + r.n);

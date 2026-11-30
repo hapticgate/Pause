@@ -74,6 +74,9 @@ public static class TestHarness
     // process-wide collection. Repeated samples filter concurrent byte-counter noise without
     // hiding real allocation events: any nonzero event count produces a nonzero result.
     const int NoiseRepeats = 4;
+    // One measurement, no retries: for work that cannot be repeated (a frame of a sequence). -1: the meter is off.
+    public static long AllocatedBytesSingle(Action work) { return AllocatedBytesOnce(work, true); }
+
     public static long AllocatedBytes(Action work, bool currentThreadOnly = true)
     {
         long best = AllocatedBytesOnce(work, currentThreadOnly);

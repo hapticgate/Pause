@@ -62,7 +62,7 @@ public static class VerdantAmbientCatalog
     static void Load()
     {
         if (data != null) return;
-        var t = Resources.Load<TextAsset>(BackdropCatalog.Folder("Verdant") + PointsFile);
+        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.Folder("Verdant") + PointsFile);
         data = t != null ? JsonUtility.FromJson<PFile>(t.text) : null;
         if (data == null) data = new PFile { pieces = new PPiece[0], loops = new PLoop[0] };
         byName = new Dictionary<string, PPiece>();

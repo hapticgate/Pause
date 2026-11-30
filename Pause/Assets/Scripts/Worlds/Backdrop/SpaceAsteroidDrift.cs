@@ -174,13 +174,12 @@ public partial class SpaceDirector
     {
         var pool = Pool(Tiers[0].layer, AsteroidSlots);
         string folder = BackdropCatalog.Folder("Space");
-        var atlas = new BackdropAtlas(Resources.Load<Texture2D>(folder + SpaceAsteroidDrift.AtlasName),
-                                      Resources.Load<TextAsset>(folder + SpaceAsteroidDrift.AtlasName));
-        var fxTexture = Resources.Load<Texture2D>(folder + SpaceAsteroidDrift.FxAtlasName);
+        // (both through the next-world preload, which queues them with Space's other atlases: WorldArtPreload.AtlasesOf)
+        var atlas = BackdropAtlas.Load(folder + SpaceAsteroidDrift.AtlasName);
+        var fxAtlas = BackdropAtlas.Load(folder + SpaceAsteroidDrift.FxAtlasName);
         // smoke stages and sparks are tiny pixel sprites drawn magnified: point
         // sampling keeps their pixels hard (the rocks stay bilinear: they turn)
-        if (fxTexture != null) fxTexture.filterMode = FilterMode.Point;
-        var fxAtlas = new BackdropAtlas(fxTexture, Resources.Load<TextAsset>(folder + SpaceAsteroidDrift.FxAtlasName));
+        if (fxAtlas.texture != null) fxAtlas.texture.filterMode = FilterMode.Point;
         asteroidDrift = new SpaceAsteroidDrift(this, pool, atlas, fxAtlas, asteroids);
     }
 
@@ -366,7 +365,7 @@ public class SpaceAsteroidDrift
         }
         if (!ready) return;
 
-        var shader = Resources.Load<Shader>(AdditiveShader);
+        var shader = WorldArtPreload.Load<Shader>(AdditiveShader);
         if (shader != null) additive = new Material(shader) { name = "SpaceAsteroidCracks" };
 
         foreach (var p in pool.items)

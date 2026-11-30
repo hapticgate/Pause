@@ -206,7 +206,7 @@ public partial class StormDirector
         props = Pool("ground", StormPropsTuning.GroundPool);
         Grade(props, "ground");
         cells = Pool("ground", StormPropsTuning.CellPool, false, 2);   // the cells' light over the deck and whatever stands on it
-        var add = Resources.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
+        var add = WorldArtPreload.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
         if (add != null)
         {
             var m = new Material(add) { name = "StormCellLight" };

@@ -496,9 +496,9 @@ public partial class FrostDirector : PlanetDirector
         tintBlizzard = spec.Tint("blizzard");
 
         dockArt = set.Atlas(FrostTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, FrostTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(FrostTuning.SiteClosed);
         dockTints = DockGrade.Tints("Frost", set.Variant, FrostTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, FrostTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(FrostTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
         siteLaunch = new Sprite[FrostTuning.SiteNames.Length][];
         for (int k = FrostTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
@@ -564,7 +564,7 @@ public partial class FrostDirector : PlanetDirector
         BuildProps();     // the living props (FrostProps.cs): whales, orcas, an icebreaker, a station, a lab, a crashed plane
         if (FrostTuning.BlizzardAdditive)
         {
-            var shader = Resources.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
+            var shader = WorldArtPreload.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
             if (shader != null)
             {
                 additive = new Material(shader) { name = "FrostGust" };
@@ -585,13 +585,6 @@ public partial class FrostDirector : PlanetDirector
         BuildCeiling();
         BuildSnow();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     protected override void Step(float dt, float v)

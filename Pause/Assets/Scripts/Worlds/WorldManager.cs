@@ -158,7 +158,9 @@ public class WorldManager : MonoBehaviour
             PlayerPrefs.SetInt(PrefsCurrentWorld, v);
             if (v > PlayerPrefs.GetInt(PrefsHighestWorld, 0))
                 PlayerPrefs.SetInt(PrefsHighestWorld, v);
-            PlayerPrefs.Save();
+            // Written by PrefsSaver on a later frame (and at once when the app is backgrounded or quit), not here: this
+            // setter runs on the frame of a world change, and rewriting the whole prefs file there was part of its hitch.
+            PrefsSaver.MarkDirty();
         }
     }
 
@@ -526,15 +528,20 @@ public class WorldManager : MonoBehaviour
     // Skipped on a low-end phone (the hold is tens of MB for the whole fight) and out of play.
     public static void PreloadNextWorld()
     {
-        if (!Application.isPlaying || PerfTier.LowEnd) return;
+        if (!Application.isPlaying) return;
         int to = PortalDestination;
         if (to < 0 || to >= Worlds.Length) return;
-        WorldArtPreload.Next(CurrentIndex, to, !HasNext, Worlds[to].displayName);
-        // ... and its song (and the lift-off interlude's Space song), requested async and decoded on arrival, so the
-        // world change's WorldMusic.Apply finds the clip instead of opening it on the swap frame
+        // its song (and the lift-off interlude's Space song), requested async and decoded on arrival, so the world
+        // change's WorldMusic.Apply finds the clip instead of opening it on the swap frame. Every phone: a streaming
+        // clip is no hold to speak of.
         WorldMusic.PreloadNext(Worlds[to]);
         var lift = LiftoffCatalog.For(CurrentIndex, to, !HasNext);
         if (lift != null && lift.interludeWorld >= 0 && lift.interludeWorld < Worlds.Length) WorldMusic.PreloadNext(Worlds[lift.interludeWorld]);
+        // The art: a low-end phone is not left out (it needs the preload most), it just holds it for less long -- its
+        // request is the one OpenPortal makes once the boss is over, so the tens of MB are held through the lift-off and
+        // the interlude only, not the whole fight.
+        if (PerfTier.LowEnd) return;
+        WorldArtPreload.Next(CurrentIndex, to, !HasNext, Worlds[to].displayName);
     }
 
     // The encounter is over (destroyed or survived): the portal, in every
@@ -620,12 +627,13 @@ public class WorldManager : MonoBehaviour
     // began on takes the place of Space's sky (the same presentation as
     // Advance, without a world change: the run is already on this world).
     // Returns the banner for after the clouds.
-    public string ShowEntryWorld()
+    // `crossfade` false: the caller's clouds hide the whole view (Planetfall.Switch), so the backdrop is swapped outright.
+    public string ShowEntryWorld(bool crossfade = true)
     {
         var theme = Current;
         WorldPainter.Apply(theme);
         WorldMusic.Apply(theme);
-        WorldBackdrop.Apply(theme, true);
+        WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // under the clouds: its boss, elites and boulders load before they are wanted
         return theme.displayName;
     }
@@ -635,7 +643,11 @@ public class WorldManager : MonoBehaviour
 
     // The world change itself. Planetfall passes false and shows the
     // returned banner once its clouds have cleared. Null: nothing changed.
-    public string Advance(bool showBanner)
+    public string Advance(bool showBanner) { return Advance(showBanner, true); }
+
+    // `crossfade` false: the caller's clouds hide the whole view (Planetfall.Switch), so the backdrop is swapped outright
+    // instead of faded over 1.1 s that nobody can see -- one teardown and one asset sweep, not two.
+    public string Advance(bool showBanner, bool crossfade)
     {
         bool wrap = !HasNext;   // past the final world: round to Space again
         // The way round again only exists as an open portal.
@@ -691,7 +703,7 @@ public class WorldManager : MonoBehaviour
         ApplyDifficulty(theme);
         WorldPainter.Apply(theme);
         WorldMusic.Apply(theme);
-        WorldBackdrop.Apply(theme, true);
+        WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // the next world's lazy art, loaded now rather than at its boss's entrance
         if (showBanner) WorldBanner.Show(banner);
         Codex.Discover(Codex.WorldId(CurrentIndex));

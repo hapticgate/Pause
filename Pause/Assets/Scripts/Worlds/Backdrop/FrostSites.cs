@@ -49,11 +49,27 @@ public static class FrostSites
 
     public static string FolderOf(int variant) { return BackdropCatalog.TileFolder("Frost", variant) + Folder; }
 
+    // The next-world preload has the layout's manifest: ask for the decals and overlay strips it names, so BuildSites
+    // finds them held instead of loading them inside the swap (WorldArtPreload.QueueLayoutData).
+    public static void QueueArt(int variant, TextAsset layout)
+    {
+        var f = layout != null ? JsonUtility.FromJson<LayoutFile>(layout.text) : null;
+        if (f == null || f.sites == null) return;
+        string folder = FolderOf(variant);
+        foreach (var s in f.sites)
+        {
+            WorldArtPreload.Request<Texture2D>(folder + "decal_" + s.name);
+            if (s.props == null) continue;
+            foreach (var p in s.props)
+                if (p.draw && !string.IsNullOrEmpty(p.strip)) WorldArtPreload.Request<Texture2D>(folder + p.strip);
+        }
+    }
+
     // The layout's sites (null: none installed -- the random scatter of FrostProps then runs as before).
     public static LayoutFile Load(int variant)
     {
         if (variant <= 0) return null;
-        var t = Resources.Load<TextAsset>(FolderOf(variant) + Layout);
+        var t = WorldArtPreload.Load<TextAsset>(FolderOf(variant) + Layout);
         if (t == null) return null;
         var f = JsonUtility.FromJson<LayoutFile>(t.text);
         Resources.UnloadAsset(t);
@@ -167,7 +183,7 @@ public partial class FrostDirector
             var def = siteDefs[s];
             most = Mathf.Max(most, def.props.Length);
             discs = Mathf.Max(discs, def.discs.Length);
-            var tex = Resources.Load<Texture2D>(folder + "decal_" + def.name);
+            var tex = WorldArtPreload.Load<Texture2D>(folder + "decal_" + def.name);
             decalTex[s] = tex;
             if (tex != null)
             {
@@ -181,7 +197,7 @@ public partial class FrostDirector
             {
                 var p = def.props[k];
                 if (!p.draw || string.IsNullOrEmpty(p.strip)) continue;
-                var ot = Resources.Load<Texture2D>(folder + p.strip);
+                var ot = WorldArtPreload.Load<Texture2D>(folder + p.strip);
                 ovTex[s][k] = ot;
                 if (ot == null) continue;
                 float fw = ot.width / (float)FrostSites.Frames;

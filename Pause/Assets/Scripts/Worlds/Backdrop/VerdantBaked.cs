@@ -25,14 +25,22 @@ public static class VerdantBaked
 
     public static Overlay[] LoadOverlays(string folder)
     {
-        var t = Resources.Load<TextAsset>(folder + Overlays);
+        var t = WorldArtPreload.Load<TextAsset>(folder + Overlays);
         var f = t != null ? JsonUtility.FromJson<OverlayFile>(t.text) : null;
         return f != null && f.overlays != null ? f.overlays : new Overlay[0];
     }
 
+    // The next-world preload has the overlay list: ask for the strips it names (WorldArtPreload.QueueLayoutData).
+    public static void QueueArt(string folder, TextAsset overlays)
+    {
+        var f = overlays != null ? JsonUtility.FromJson<OverlayFile>(overlays.text) : null;
+        if (f == null || f.overlays == null) return;
+        foreach (var o in f.overlays) WorldArtPreload.Request<Texture2D>(folder + "ov_" + o.i);
+    }
+
     public static Disc[] LoadDiscs(string folder)
     {
-        var t = Resources.Load<TextAsset>(folder + Keepouts);
+        var t = WorldArtPreload.Load<TextAsset>(folder + Keepouts);
         var f = t != null ? JsonUtility.FromJson<DiscFile>(t.text) : null;
         return f != null && f.keepouts != null ? f.keepouts : new Disc[0];
     }
@@ -104,7 +112,7 @@ public partial class VerdantDirector
         for (int o = 0; o < n; o++)
         {
             var def = overlayDefs[o];
-            var tex = Resources.Load<Texture2D>(folder + "ov_" + def.i);
+            var tex = WorldArtPreload.Load<Texture2D>(folder + "ov_" + def.i);
             overlayTex[o] = tex;
             overlayFrames[o] = new Sprite[0];
             if (tex == null) continue;

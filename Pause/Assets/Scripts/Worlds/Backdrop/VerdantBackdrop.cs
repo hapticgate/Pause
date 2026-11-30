@@ -203,9 +203,9 @@ public partial class VerdantDirector : PlanetDirector
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Verdant", set.Variant), 96);
         if (planner.Tile != null) planner.Tile.travel = VerdantTuning.StartV[Mathf.Clamp(set.Variant, 0, VerdantTuning.StartV.Length - 1)] * planner.Tile.TileHeight;
 
-        siteClosed = Sprites(siteArt, VerdantTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(VerdantTuning.SiteClosed);
         dockTints = DockGrade.Tints("Verdant", set.Variant, VerdantTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, VerdantTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(VerdantTuning.SiteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");
@@ -268,13 +268,6 @@ public partial class VerdantDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).

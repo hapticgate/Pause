@@ -15,8 +15,11 @@ using UnityEngine;
 //                    the rumble grows
 //    2.0  CLOUDS     the deep deck, then the bright one, roll over
 //                    everything but the ship; speed streaks at the edges
+//    3.1  STAGE      under total cover the next world's backdrop is built,
+//                    a phase a frame (WorldBackdrop.Stage)
 //    3.6  SWITCH     the decks cover the whole view: the world changes
-//                    (WorldManager.Advance) unseen
+//                    (WorldManager.Advance) unseen; the staged backdrop is
+//                    swapped in outright, the asset sweep a few frames on
 //    5.0  BREAK      white-cyan flash and the burst at the ship; the decks
 //                    rush past and thin out, revealing the new world
 //    5.3  SETTLE     the ship eases to the pilot's finger (or its start)
@@ -38,6 +41,9 @@ public static class PlanetfallTimeline
     public static float TintInFrom = 1.4f, TintInTo = 2.3f, TintCoolFrom = 2.8f, TintCoolTo = 4.4f;
     public static float TintAlpha = .12f, VignetteAlpha = .7f;
     public static float SwitchAt = 3.6f;
+    // From here to the switch the next world's backdrop is built, a phase a frame (Planetfall.StageNext): the decks
+    // already hide the whole view (Cover >= .999), and half a second is five frames even at the 0.1 s step clamp.
+    public static float StageFrom = 3.1f;
     public static float BreakAt = 5.0f;
     public static float FlashRise = .07f, FlashFall = .65f, FlashPeak = .9f;
     public static float BurstFps = 9f;

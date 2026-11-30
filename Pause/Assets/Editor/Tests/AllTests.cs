@@ -264,6 +264,7 @@ public static class AllTests
         ("OpenPortalTest", OpenPortalTest.Execute),
         ("EscapeWaveTest", EscapeWaveTest.Execute),
         ("PlanetfallTest", PlanetfallTest.Execute),
+        ("PlanetfallHitchTest", PlanetfallHitchTest.Execute),
         ("EntryAnimTest", EntryAnimTest.Execute),
         ("PauseGlowTest", PauseGlowTest.Execute),
         ("PausedLabelTest", PausedLabelTest.Execute),

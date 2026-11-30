@@ -92,16 +92,58 @@ public class BackdropSet
         public bool noSun;
     }
 
+    readonly MenuOptions menu;
+    readonly bool tilesOnly;
+    int built;   // build phases done (BuildPhases: tiles, director, cover)
+    public const int BuildPhases = 3;
+
     public BackdropSet(string world, Transform parent, float halfWidth, float halfHeight, MenuOptions menu = null)
+        : this(world, parent, halfWidth, halfHeight, menu, false) { }
+
+    // A set built a phase a call (StageStep) instead of all in its constructor: WorldBackdrop.Stage builds the next
+    // world's set over the frames before a planetfall's switch, so the switch frame itself only publishes it. The
+    // phases are the constructor's own steps in the constructor's own order, so a staged set is the same set.
+    public static BackdropSet Staged(string world, Transform parent, float halfWidth, float halfHeight)
+    {
+        return new BackdropSet(world, parent, halfWidth, halfHeight, null, true);
+    }
+
+    BackdropSet(string world, Transform parent, float halfWidth, float halfHeight, MenuOptions menu, bool staged)
     {
         Spec = BackdropCatalog.For(world);
         Root = new GameObject("Backdrop_" + Spec.world).transform;
         Root.SetParent(parent, false);
         HalfWidth = halfWidth;
         HalfHeight = halfHeight;
+        this.menu = menu;
+        tilesOnly = menu != null && !menu.withDirector;
+        if (!staged) while (!StageStep(true)) { }
+    }
 
+    public bool Built { get { return built >= BuildPhases; } }
+
+    // The next build phase; true once the set is whole. `force`: never wait (the swap needs the set now); otherwise the
+    // last phase waits for the cloud shadows' procedural art to finish its own slices rather than finishing it in one go.
+    public bool StageStep(bool force = false)
+    {
+        if (Built) return true;
+        if (built == 0) BuildTiles();
+        else if (built == 1) BuildDirector();
+        else
+        {
+            if (!force && !tilesOnly && Complete && Application.isPlaying && CloudShadowLayer.Enabled && CloudShadowLayer.Has(Spec.world))
+                CloudShadowArt.Request();   // (asked for by the preload as a rule; a set staged without one asks now)
+            if (!force && CloudShadowArt.Pending) { CloudShadowArt.Pump(1.5f); if (CloudShadowArt.Pending) return false; }
+            BuildCover();
+        }
+        built++;
+        return Built;
+    }
+
+    void BuildTiles()
+    {
+        float halfWidth = HalfWidth, halfHeight = HalfHeight;
         string folder = BackdropCatalog.Folder(Spec.world);
-        bool tilesOnly = menu != null && !menu.withDirector;
         if (!tilesOnly)
         {
             Fx = LoadAtlas(folder, BackdropCatalog.AtlasFx);
@@ -155,9 +197,18 @@ public class BackdropSet
             AddToGround(tile.Holder);
         }
 
+        laidOutW = laidOutH = -1f;
         Layout(halfWidth, halfHeight);
+    }
+
+    void BuildDirector()
+    {
         Director = tilesOnly ? null : CreateDirector(Spec.world);
         if (Director != null && Complete) Director.Init(this);
+    }
+
+    void BuildCover()
+    {
         if (!tilesOnly && Complete) CloudShadows = CloudShadowLayer.TryCreate(this);
         // Space's sun: a backdrop piece the run's palette pick owns (SpaceSunPick); the menu's Space shows it too, dimmed like its tiles.
         if (Spec.world == "Space" && Complete && !(menu != null && menu.noSun))
@@ -200,10 +251,9 @@ public class BackdropSet
 
     BackdropAtlas LoadAtlas(string folder, string name)
     {
-        var tex = WorldArtPreload.Load<Texture2D>(folder + name);
-        var json = WorldArtPreload.Load<TextAsset>(folder + name);
-        if (tex != null) Textures.Add(tex);
-        return new BackdropAtlas(tex, json);
+        var a = BackdropAtlas.Load(folder + name);   // the preload's, already cut, when it holds one
+        if (a.texture != null) Textures.Add(a.texture);
+        return a;
     }
 
     // The world's anim atlas: the high-resolution re-render (anim_hires) when
@@ -212,10 +262,14 @@ public class BackdropSet
     // from the cell's pixel size, so the swap changes sharpness only.
     public static BackdropAtlas LoadAnimAtlas(string folder)
     {
+        var ready = WorldArtPreload.TakeAtlas(folder + BackdropCatalog.AtlasAnimHires);
+        if (ready != null) return ready;
         var tex = WorldArtPreload.Load<Texture2D>(folder + BackdropCatalog.AtlasAnimHires);
         var json = tex != null ? WorldArtPreload.Load<TextAsset>(folder + BackdropCatalog.AtlasAnimHires) : null;
         if (tex == null || json == null)
         {
+            ready = WorldArtPreload.TakeAtlas(folder + BackdropCatalog.AtlasAnim);
+            if (ready != null) return ready;
             tex = WorldArtPreload.Load<Texture2D>(folder + BackdropCatalog.AtlasAnim);
             json = WorldArtPreload.Load<TextAsset>(folder + BackdropCatalog.AtlasAnim);
         }
@@ -303,8 +357,8 @@ public class BackdropSet
         if (Sun != null) { Sun.Teardown(); Sun = null; }
         if (CloudShadows != null) { CloudShadows.Teardown(); CloudShadows = null; }
         foreach (var t in Tiles) t.Destroy();
-        Fx.Destroy();
-        Anim.Destroy();
+        if (Fx != null) Fx.Destroy();       // (a staged set dropped before its first phase has neither)
+        if (Anim != null) Anim.Destroy();
         if (Extras != null) Extras.Destroy();
         if (NeonFrames != null) NeonFrames.Destroy();
         if (AsteroidFx != null) AsteroidFx.Destroy();

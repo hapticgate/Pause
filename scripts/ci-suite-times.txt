@@ -273,6 +273,7 @@ PickupArtTest 0.4
 PickupHitchTest 7.0
 PickupPoolTest 0.4
 PickupRulesTest 6.1
+PlanetfallHitchTest 12.0
 PlanetfallTest 11.1
 PlayTimeTest 0.1
 PlayerStartWorldTest 38.5

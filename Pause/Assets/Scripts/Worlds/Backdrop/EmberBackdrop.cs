@@ -274,9 +274,9 @@ public partial class EmberDirector : PlanetDirector
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Ember", set.Variant), 96);
 
         dockArt = set.Atlas(EmberTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, EmberTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(EmberTuning.SiteClosed);
         dockTints = DockGrade.Tints("Ember", set.Variant, EmberTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, EmberTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(EmberTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
         siteLaunch = new Sprite[EmberTuning.SiteNames.Length][];
         for (int k = EmberTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
@@ -349,13 +349,6 @@ public partial class EmberDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).

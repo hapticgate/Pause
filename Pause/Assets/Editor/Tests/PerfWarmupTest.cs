@@ -123,7 +123,7 @@ public static class PerfWarmupTest
             int preload = wm.IndexOf("PreloadNextWorld();", endLevel, System.StringComparison.Ordinal);
             int boss = wm.IndexOf("BossEncounter.Begin(CurrentIndex", endLevel, System.StringComparison.Ordinal);
             Check("the next world's art is requested as the level ends, before the boss starts (not at the gateway)", endLevel >= 0 && preload > endLevel && preload < boss);
-            Check("PreloadNextWorld asks WorldArtPreload.Next with the same key OpenPortal uses, and skips low-end phones",
+            Check("PreloadNextWorld asks WorldArtPreload.Next with the same key OpenPortal uses; a low-end phone's art waits for OpenPortal (a shorter hold), its song does not",
                   wm.Contains("WorldArtPreload.Next(CurrentIndex, to, !HasNext, Worlds[to].displayName)") && wm.Contains("PerfTier.LowEnd) return;"));
             Check("WorldManager warms at the run's start, the planetfall entry, every advance and the developer jump (" + begins + " sites)", begins == 4);
         }
@@ -182,7 +182,11 @@ public static class PerfWarmupTest
               WorldBackdrop.CrossfadeSeconds >= .25f);
         int fades = 0, at = 0;
         while ((at = wm.IndexOf("WorldBackdrop.Apply(theme, true)", at, System.StringComparison.Ordinal)) >= 0) { fades++; at++; }
-        Check("the portal advance, the planetfall's world switch and the developer jump all use the crossfade (" + fades + " sites)", fades == 3);
+        int covered = 0;
+        at = 0;
+        while ((at = wm.IndexOf("WorldBackdrop.Apply(theme, crossfade)", at, System.StringComparison.Ordinal)) >= 0) { covered++; at++; }
+        Check("the developer jump crossfades; the world change and the planetfall entry crossfade unless their caller's clouds hide the swap (" + fades + " + " + covered + " sites)",
+              fades == 1 && covered == 2 && wm.Contains("public string Advance(bool showBanner) { return Advance(showBanner, true); }"));
         string pf = Src("Worlds/Planetfall/Planetfall.cs");
         Check("the planet, its rim and reticle appear through an alpha ramp on approach, not by an instant enable",
               Body(pf, "void StepApproach(float dt)").Contains("float appear = Mathf.Clamp01(clock / .6f)") && Body(pf, "void StepApproach(float dt)").Contains("cue.a = appear *"));
@@ -200,10 +204,10 @@ public static class PerfWarmupTest
         string pool = Body(parts, "public BackdropPool(");
         Check("BackdropPool takes pre-built pieces from the stock and only creates what the stock lacks",
               pool.Contains("BackdropPieceStock.Take(blend)") && pool.Contains("BackdropPieceStock.Make(blend)") && !pool.Contains("new GameObject(name + i)"));
-        Check("the stock is built a bounded few a frame, inactive, skips low-end phones and out of play",
+        Check("the stock is built a bounded few a frame, inactive, on every phone (bare GameObjects: no texture hold) but not out of play",
               BackdropPieceStock.PerFrame <= 12 && Body(parts, "public static void Pump()").Contains("i < PerFrame") &&
               Body(parts, "public static BackdropPiece Make(").Contains("p.Show(false)") &&
-              Body(parts, "public static void Want(").Contains("PerfTier.LowEnd") && Body(parts, "public static void Want(").Contains("!Application.isPlaying"));
+              !Body(parts, "public static void Want(").Contains("PerfTier.LowEnd") && Body(parts, "public static void Want(").Contains("!Application.isPlaying"));
         Check("WorldArtPreload.Next wants the destination's pieces and pumps the stock each frame (the runner stays on until it is full)",
               Src("Core/WorldArtPreload.cs").Contains("BackdropPieceStock.Want(spec.world)") && Body(Src("Core/WorldArtPreload.cs"), "public static void Pump()").Contains("BackdropPieceStock.Pump()") &&
               Src("Core/WorldArtPreload.cs").Contains("!BackdropPieceStock.Filling"));
