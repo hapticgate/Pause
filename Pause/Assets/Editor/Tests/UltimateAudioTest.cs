@@ -51,6 +51,8 @@ public static class UltimateAudioTest
             TrimsLevelTheTakes();
             EveryShipPlaysItsCues();
             IonChargesWithTheSlideOut();
+            CometStreakFiresAGunShotAStreak();
+            CometStreakShotIsPunchy();
             MinesArmWithOneBeep();
             AFreezeReplaysNothing();
             EffectsOffAndFallback();
@@ -181,6 +183,7 @@ public static class UltimateAudioTest
         foreach (int ship in ShipId.All)
             foreach (var p in UltimateAudio.PhasesOf(ship))
                 if (p.Value == UltimateAudio.Role.Event && !src.Contains("UltimateAudio.Hit(ship, \"" + p.Key + "\")") && !src.Contains("UltimateAudio.Hit(sh, \"" + p.Key + "\")")
+                    && !src.Contains("UltimateAudio.Shot(ship, \"" + p.Key + "\")")
                     && !IsTail(ship, p.Key))
                     unwired.Add(ShipId.KeyOf(ship) + "/" + p.Key);
         Check("every event cue is played from the attack code (" + string.Join(", ", unwired) + ")", unwired.Count == 0);
@@ -235,6 +238,7 @@ public static class UltimateAudioTest
 
     static readonly Dictionary<int, string[]> mustHear = new Dictionary<int, string[]>
     {
+        { 1, new[] { "shot" } },
         { 2, new[] { "chain_hop" } },
         { 5, new[] { "tail" } },
         { 6, new[] { "shatter" } },
@@ -273,6 +277,66 @@ public static class UltimateAudioTest
                   missed.Count == 0);
             Check(ShipId.KeyOf(ship) + ": no loop outlives the firing (" + loopsLeft + ")", loopsLeft == 0);
         }
+    }
+
+    // Comet Streak (the user: "sounds like wind"): one tight gun shot a streak, never the old 0.6 s whoosh; each a little louder
+    // or softer than the last, on top of the random take.
+    static void CometStreakFiresAGunShotAStreak()
+    {
+        FreshScene();
+        CombatAudio.Reset();
+        var foes = Field();
+        var c = Ship(1);
+        var vols = new List<float>();
+        c.Runner.Fire();
+        int shots = ShipLoadoutTable.For(1).shots, last = 0;
+        for (int i = 0; i < 120; i++)
+        {
+            clock += 1 / 60.0;
+            c.Runner.Step(1f / 60f);
+            int n = CombatAudio.CountOf(Path(1, "shot"));
+            if (n > last && CombatAudio.LastCue == Path(1, "shot")) vols.Add(CombatAudio.LastVolume);
+            last = n;
+        }
+        Teardown(c, foes);
+        int heard = CombatAudio.CountOf(Path(1, "shot"));
+        Check("Comet Streak: a gun shot a streak (" + heard + " for " + shots + " streaks), no whoosh cue left (" + !UltimateAudio.Has(1, "fire") + ")",
+              heard == shots && shots >= 2 && !UltimateAudio.Has(1, "fire"));
+        bool varied = vols.Count >= 2 && vols.Distinct().Count() == vols.Count && vols.All(v => v > 0f && v <= 1f);
+        CombatAudio.Reset();
+        var levels = new List<float>();
+        for (int i = 0; i < 40; i++) { clock += .2; if (UltimateAudio.Shot(1, "shot") == CombatAudio.Result.Played) levels.Add(CombatAudio.LastVolume); }
+        float lo = levels.Min(), hi = levels.Max();
+        Check("Comet Streak: shot after shot varies a little in level (" + lo.ToString("0.000") + " .. " + hi.ToString("0.000") + ", in flight " + string.Join("/", vols.Select(v => v.ToString("0.000"))) + ")",
+              varied && hi - lo > .03f && lo >= hi * (1f - UltimateAudio.ShotVolumeJitter) * .7f);
+    }
+
+    // The new takes: three, short (a body under 150 ms, gone by .3 s), loud like the other gun cues, under the peak cap.
+    static void CometStreakShotIsPunchy()
+    {
+        var bad = new List<string>();
+        for (int v = 1; v <= CombatAudio.Takes; v++)
+        {
+            string res = Path(1, "shot") + "_v" + v;
+            var clip = Resources.Load<AudioClip>(res);
+            if (clip == null) { bad.Add(res + " missing"); continue; }
+            var data = new float[clip.samples * clip.channels];
+            if (!clip.GetData(data, 0)) { bad.Add(res + " unreadable"); continue; }
+            float peak = 0f; foreach (float f in data) peak = Mathf.Max(peak, Mathf.Abs(f));
+            int w = clip.frequency / 20; double best = 0, late = 0;
+            for (int i = 0; i + w <= data.Length; i += w / 5)
+            {
+                double e = 0; for (int j = i; j < i + w; j++) e += data[j] * data[j];
+                e = System.Math.Sqrt(e / w);
+                best = System.Math.Max(best, e);
+                if (i >= clip.frequency * .15f) late = System.Math.Max(late, e);
+            }
+            float db = 20f * Mathf.Log10((float)best + 1e-9f), lateDb = 20f * Mathf.Log10((float)late + 1e-9f), peakDb = 20f * Mathf.Log10(peak + 1e-9f);
+            if (clip.length > .3f || db < -14f || db > -6f || peakDb > -.9f || lateDb > db - 12f)
+                bad.Add(res + " " + clip.length.ToString("0.00") + " s, loudest " + db.ToString("0.0") + " dB, after 150 ms " + lateDb.ToString("0.0") + ", peak " + peakDb.ToString("0.0"));
+        }
+        Check("Comet Streak: three punchy takes -- under .3 s, the meat in the first 150 ms (12 dB down after), as loud as the other guns, under the peak cap ("
+              + string.Join("; ", bad) + ")", bad.Count == 0);
     }
 
     static void IonChargesWithTheSlideOut()

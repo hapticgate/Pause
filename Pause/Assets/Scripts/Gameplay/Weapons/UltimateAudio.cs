@@ -17,6 +17,7 @@ public static class UltimateAudio
 
     public const string Folder = "Audio/Ultimate/";
     public const float StartGain = .8f, EventGain = .7f, LoopGain = .6f;
+    public const float ShotGain = .75f, ShotVolumeJitter = .12f;   // a gun cue fired in quick succession: each a little softer or louder
 
     struct Row
     {
@@ -30,7 +31,8 @@ public static class UltimateAudio
     // One row per (ship, phase). The trims (dB, per take) bring the takes that came out quiet up to their siblings.
     static readonly Row[] table =
     {
-        R(1, "fire", Role.Start, StartGain),
+        // a tight gun shot a streak (it fires every .16 s), not one 0.6 s whoosh for the volley; volume varies a little a shot
+        R(1, "shot", Role.Event, ShotGain, .07f, 2, null, 1.7f, .6f, .2f),
         R(1, "impact", Role.Event, EventGain, .05f, 2, null, 3.1f, 0f, 1.5f),
         R(2, "fire", Role.Start, StartGain),
         R(2, "chain_hop", Role.Event, .6f, .05f, 3),                       // one hop every .06 s
@@ -127,6 +129,15 @@ public static class UltimateAudio
         if (!byShip.TryGetValue(ship, out d) || !d.TryGetValue(phase, out row)) return CombatAudio.Result.Missing;
         return CombatAudio.Play(Cue(row), scale);
     }
+
+    // A gun shot of a rapid volley: the cue at a random 1 - ShotVolumeJitter .. 1 of its level (with CombatAudio's take and pitch
+    // variation), so shot after shot never sounds machine-gunned.
+    public static CombatAudio.Result Shot(int ship, string phase)
+    {
+        shotRng ^= shotRng << 13; shotRng ^= shotRng >> 17; shotRng ^= shotRng << 5;
+        return Hit(ship, phase, 1f - ShotVolumeJitter * ((shotRng & 0xffff) / 65536f));
+    }
+    static uint shotRng = 0x9e3779b9u;
 
     // The ultimate gun starts sliding out: the ship's charge cue (only the Ion Lancer has one).
     public static void Charge(int ship)

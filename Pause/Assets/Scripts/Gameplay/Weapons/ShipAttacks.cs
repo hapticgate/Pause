@@ -333,6 +333,7 @@ public partial class ShipAttackRunner : MonoBehaviour
                            Quaternion.Euler(0f, 0f, -StreakAngle(run.fired)) * Vector3.up, l.speed, l.width, .8f, null,
                            1f / Mathf.Max(1, l.shots));
                     if (streak != null) streak.SetPierce(ShipSignatures.CometPierce(l, run.fired));   // signature: later streaks pierce
+                    UltimateAudio.Shot(ship, "shot");   // one punchy gun shot a streak
                     run.fired++;
                 }
                 if (run.fired >= l.shots) run.active = false;
