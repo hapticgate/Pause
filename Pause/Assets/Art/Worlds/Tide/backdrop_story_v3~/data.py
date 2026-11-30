@@ -9,12 +9,14 @@ water=(lab=='bay')|((lab=='sea')&roads)
 # the mask's W is every texel that IS water (the roadstead, the bays, the channel, the drowned streets over the shallows): what may lie where is
 # decided by the keep-out discs, which cover the whole city but the channel
 maskw=(lab=='sea')|(lab=='bay')|(lab=='channel')|(lab=='shallow')
+maskw|=(yy>3590)|(yy<300)      # the roadstead, bank to bank
 delta=~roads
 def cell(ys,xs):
     return 'W' if maskw[ys,xs].mean()>=.9 else 'C'
 lines=cells(cell)
 # keep-outs: everything of the drowned city (the shallows, the mudbanks, every roof, quay and mole) -- all but the open water and the channel
 region=~(water|(lab=='channel')|((lab=='sea')&roads))
+region&=~((yy>3590)|(yy<300))      # the roadstead is open water from bank to bank: nothing is painted in it (the plan's channel buoys were stamped out of the art)
 from scipy.ndimage import binary_opening
 region=binary_opening(region,iterations=2)     # hairlines of the plan (construction ticks, the weirs' stake lines) are not structures
 discs=cover(region,pad=8,rmin=18,stop=.0002)

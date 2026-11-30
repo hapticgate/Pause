@@ -46,7 +46,7 @@ lanterns. Quiet, sunk, lived-in. No neon.
 ## Props and moving things
 Everything the story names is painted into the ground (boats moored at the Crescent quay, the dock quays, the market). What the game
 deals on top -- vessels at anchor, wrecks, vents, buoys, the floating launch sites, the whales and mantas -- lies only on the mask's
-open water: the bay / lagoon, the Crescent's bay, the dock basin. 248 keep-out discs (measured with the tile's wrap across as well as down) cover the whole drowned city, so no piece, crest,
+open water: the bay / lagoon, the Crescent's bay, the dock basin. 234 keep-out discs (measured with the tile's wrap across as well as down) cover the whole drowned city, so no piece, crest,
 smoke pall or creature is ever over a roof (TideBakedTest, BackdropStoryLoopTest). The current-streak strip is blank on this set.
 Nothing under way, nothing flying.
 
