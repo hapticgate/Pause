@@ -291,7 +291,7 @@ public static class PerfHitchTest
             int queued = FirstUseWarm.Queued;
             PumpWarm();
             Check(boss.artKey + ": the warm steps (" + queued + ", one a frame) make the boss's sprites before the fight",
-                  queued >= 7 && queued <= 16 && FirstUseWarm.Done && BossArt.Warmed(boss));
+                  queued >= 7 && queued <= 16 + (LowBossEmergence.Has(boss) ? 1 : 0) && FirstUseWarm.Done && BossArt.Warmed(boss));   // (+1: a low boss's emergence flipbook, Altitude Change)
             int sprites = Sprites();
             Watch();
             TouchFight(boss);
