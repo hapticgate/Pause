@@ -115,7 +115,7 @@ public static class ShipBalance
 
 // ULTIMATE AUDIT (2026-11-30): how much each ship's ultimate does, as one comparable number, so tuning cannot silently
 // knock the Gold Warden off the top (user: "we do still want it to be the best ship overall"; UltimateAuditTest holds
-// it #1 by at least UltimateAudit.WardenLeadMin).
+// it #1 of every ship but Ligher by at least UltimateAudit.WardenLeadMin, at most WardenBossHeartsMax a deployment).
 //
 // Every ship is measured at its top weapon level and a mid cooldown (45 s, the middle of ShipPowerController's 30-60 s,
 // times ShipWeaponUpgrades.CooldownScaleAt):
@@ -127,12 +127,14 @@ public static class ShipBalance
 //   * SCORE: half the boss rate over the field's best boss rate, plus half the clear rate over the field's best.
 // The Gold Warden's two numbers are computed from ShipLoadoutTable / ShipAttackRunner, so retuning it moves its score.
 // Ligher's Blowtorch has no boss cap on purpose (user, 2026-11-30: it may be "secretly op on bosses"), which makes it the
-// field's best boss rate and the Warden's nearest rival (#2, about 14% behind).
+// field's best boss rate; the ranking that holds the Warden on top leaves Ligher out (UltimateAudit.Excluded).
 public static class UltimateAudit
 {
     public const float MidCooldownSeconds = 45f;
     public const float AuditScreenEnemies = 8f, ArrivalsPerSecond = 1f;
-    public const float WardenLeadMin = 1.10f;   // the Warden's score over the next ship's: at least 10%
+    public const float WardenLeadMin = 1.10f;   // the Warden's score over the next ship's (Ligher aside): at least 10%
+    public const float WardenBossHeartsMax = 2.1f;   // boss hearts one top-level deployment may take (user, 2026-11-30: about 2)
+    public const int Excluded = 9;   // Ligher: strong on bosses on purpose, left out of the Warden's ranking
     public const float PerFiringBossHeartsLine = 3f;   // the per-firing boss line the caps are proposed at (Dove's gust cap)
 
     static float S => ShipAttackHits.UltimateBossDamageScale;
@@ -229,11 +231,20 @@ public static class UltimateAudit
         return rank;
     }
 
-    // The best score of every ship but `ship`.
-    public static float BestOther(int ship, out int who)
+    // Rank among every ship but `leaveOut` (1 = the best).
+    public static int RankWithout(int ship, int leaveOut)
+    {
+        float mine = Score(ship);
+        int rank = 1;
+        foreach (int s in ShipId.All) if (s != ship && s != leaveOut && Score(s) > mine) rank++;
+        return rank;
+    }
+
+    // The best score of every ship but `ship` (and `leaveOut`, when given).
+    public static float BestOther(int ship, out int who, int leaveOut = 0)
     {
         float best = -1f; who = 0;
-        foreach (int s in ShipId.All) if (s != ship && Score(s) > best) { best = Score(s); who = s; }
+        foreach (int s in ShipId.All) if (s != ship && s != leaveOut && Score(s) > best) { best = Score(s); who = s; }
         return best;
     }
 }

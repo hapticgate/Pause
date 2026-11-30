@@ -123,12 +123,13 @@ public static class ShipLoadoutTable
     // longer life (the LONGER SENTRIES step) adds damage in proportion. (2026-11-29's nerf instead packed a fixed
     // .7-hit budget into floor(rate x life) bolts: about 1.4x the old damage per second while the total fell, and the
     // floor dropped part of it.)
-    // Tuned 2026-11-30 (user: "we do still want it to be the best ship overall") against UltimateAudit: .12 a second
-    // makes a deployment 3 pods x .72 = 2.16 hits at level 0 (1.6 boss hearts), 4 x .72 = 2.88 at level 2 (2.2 hearts)
-    // and 4 x .936 = 3.74 at the top level (2.8 hearts: under the 3-heart per-firing line). That keeps the Warden #1 on
-    // the audit's combined score by about 14%. (Before the nerf, 12 s at 1.5 a second: 1/12 = .083 a second, a whole hit
-    // a pod; after it: about .58 a pod over 6 s.)
-    public const float WardenSentryDps = .12f;
+    // Tuned 2026-11-30 against UltimateAudit (user: "we do still want it to be the best ship overall", then about 2 boss
+    // hearts a deployment at the top level): .0855 a second makes a deployment 3 pods x .513 = 1.54 hits at level 0
+    // (1.15 boss hearts), 4 x .513 = 2.05 at level 2 (1.54 hearts) and 4 x .667 = 2.67 at the top level (2.0 hearts,
+    // UltimateAudit.WardenBossHeartsMax 2.1). That keeps the Warden #1 of every ship but Ligher (whose uncapped boss
+    // Blowtorch is intentional) by about 30%, and still just ahead of Ligher too. (Before the nerf, 12 s at 1.5 a
+    // second: 1/12 = .083 a second, a whole hit a pod; after it: about .58 a pod over 6 s.)
+    public const float WardenSentryDps = .0855f;
 
     // Bolts one pod fires over `life` at `rate` a second (at least one): the first leaves half a gap after the pod opens,
     // then one every gap, so the count is exactly round(rate x life) and never loses the last one to frame timing.

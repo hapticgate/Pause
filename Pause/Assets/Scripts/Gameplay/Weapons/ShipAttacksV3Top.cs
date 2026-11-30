@@ -15,7 +15,7 @@ using UnityEngine;
 //
 // Every hit goes through ShipAttackHits like the other attacks. A boss (or an elite) takes a whole attack as
 // roughly one hit: the laser and the nova hit it once per pass / once, the nuke once (but worth NukeBossDamage = 3 health: the one exception), the sentries' bolts
-// carry ShipLoadoutTable.WardenSentryDps x life over a pod's bolts (about .7-.9 of a hit a pod). Everything here is preallocated and pooled; nothing allocates per frame.
+// carry ShipLoadoutTable.WardenSentryDps x life over a pod's bolts (about .5-.7 of a hit a pod). Everything here is preallocated and pooled; nothing allocates per frame.
 public partial class ShipAttackRunner
 {
     // ---------------------------------------------------------------- shared
@@ -510,7 +510,7 @@ public partial class ShipAttackRunner
     // unfold on arrival (the cinematic slow motion ends once they are deployed), then shoot slim bolts at the
     // nearest target in range at l.speed shots a second for l.duration of normal time, and fold away. They
     // hold their screen position. A pod deals ShipLoadoutTable.WardenSentryDps a second of its life: round(rate x life)
-    // bolts of WardenBoltWeight each (.72 of a hit a pod at 6 s, .94 at the top level's 7.8 s).
+    // bolts of WardenBoltWeight each (.51 of a hit a pod at 6 s, .67 at the top level's 7.8 s).
     //
     // ENEMIES CAN SHOOT THEM DOWN (SentryContacts): a deployed sentry (unfolding or firing) takes l.hits hits.
     // A hit is an enemy, elite or boss shot touching it (the shot is spent, as on the hull), a live area hazard

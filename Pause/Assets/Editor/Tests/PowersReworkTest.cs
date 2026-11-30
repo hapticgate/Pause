@@ -567,8 +567,9 @@ public static class PowersReworkTest
         var top = ShipWeaponUpgrades.LoadoutAt(7, ShipWeaponUpgrades.MaxLevel);
         float topHits = 4 * ShipLoadoutTable.WardenSentryDps * top.duration;
         Check("the top level's deployment: 4 pods x " + top.duration + " s = " + topHits.ToString("0.00") + " hits (" +
-              (topHits * ShipAttackHits.UltimateBossDamageScale).ToString("0.00") + " boss hearts), under the 3-heart line",
-              top.shots == 4 && topHits * ShipAttackHits.UltimateBossDamageScale <= UltimateAudit.PerFiringBossHeartsLine &&
+              (topHits * ShipAttackHits.UltimateBossDamageScale).ToString("0.00") + " boss hearts), about 2 (at most " + UltimateAudit.WardenBossHeartsMax + ")",
+              top.shots == 4 && topHits * ShipAttackHits.UltimateBossDamageScale <= UltimateAudit.WardenBossHeartsMax &&
+              topHits * ShipAttackHits.UltimateBossDamageScale >= 1.9f &&
               Mathf.Abs(UltimateAudit.WardenDeploymentHits - topHits) < 1e-3f);
     }
 
@@ -591,8 +592,9 @@ public static class PowersReworkTest
         int perPod = ShipLoadoutTable.WardenBoltsPerSentry(.6f, 6f);
         Check("they shoot every bolt of their life, then fold away (" + gold.Runner.SentryBolts + " bolts, " + perPod + " a pod)",
               gold.Runner.SentriesNow == 0 && gold.Runner.ActiveRuns == 0 && perPod == 4 && gold.Runner.SentryBolts == 3 * perPod);
-        // one deployment's total is its documented share: pods x WardenSentryDps x life (3 x .12 x 6 = 2.16 hits)
+        // one deployment's total is its documented share: pods x WardenSentryDps x life (3 x .0855 x 6 = 1.54 hits)
         float share = 3f * ShipLoadoutTable.WardenSentryDps * 6f;
+        Check("level 0's documented share is 1.54 hits (" + share.ToString("0.000") + ")", Mathf.Abs(share - 1.539f) < .001f);
         Check("a deployment deals 3 pods x dps x life = " + share.ToString("0.00") + " hits (" + fake.weight.ToString("0.000") + " over " + fake.hits + " bolts)",
               fake.hits == 3 * perPod && Mathf.Abs(fake.weight - share) < .01f);
         Object.DestroyImmediate(fake.gameObject);
