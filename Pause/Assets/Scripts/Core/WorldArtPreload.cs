@@ -340,6 +340,8 @@ public static class WorldArtPreload
                 Request<TextAsset>(tileFolder + VerdantBaked.Overlays, null, o => VerdantBaked.QueueArt(tileFolder, o as TextAsset));
                 Request<TextAsset>(tileFolder + VerdantBeasts.File);
                 Request<Texture2D>(tileFolder + VerdantBeasts.File);
+                Request<TextAsset>(tileFolder + VerdantBirds.File);
+                Request<Texture2D>(tileFolder + VerdantBirds.File);
                 break;
             case "Ember": Request<TextAsset>(folder + EmberAmbientCatalog.PointsFile); break;
             case "Tide": Request<TextAsset>(folder + TideAmbientCatalog.PointsFile); break;
