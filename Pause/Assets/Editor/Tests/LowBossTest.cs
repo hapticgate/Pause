@@ -273,7 +273,8 @@ public static class LowBossTest
         Check(world + ": its boss warning is " + (bossAt - warnAt).ToString("0.0") + " s (15, not 30)", Mathf.Abs((bossAt - warnAt) - AltitudeTuning.LowBossWarnSeconds) < .3f && lead15);
         Check(world + ": the rolls -- " + string.Join(", ", rolls) + " (the dive's, then the stalled one; no climb before the boss), the ship safe through the stall",
               rolls.Count == 2 && rolls[0] == AltitudeShipFx.Roll.Full && rolls[1] == AltitudeShipFx.Roll.Stalled && shieldInStall);
-        Check(world + ": nothing fires during the denied-climb beat (" + chargesInBeat + " charges from 'ASCENDING' to the lock)", chargesAtBeat >= 0 && chargesInBeat == 0);
+        // (user, 2026-11-30: "continue to get bombarded and elites showing up" -- the beat no longer holds the guns)
+        Check(world + ": the bombardment carries on through the denied-climb beat (" + chargesInBeat + " charges from 'ASCENDING' to the drop back)", chargesAtBeat >= 0 && chargesInBeat >= 1);
         Check(world + ": the low pass keeps going through the warning: the cannons fire (" + (chargesAtBoss - chargesAtWarn) + " charges in it), the threat is live, the shower and the x1.5 are on",
               chargesAtBoss - chargesAtWarn >= 2 && hostileInWarning && rewardsInWarning);
         Check(world + ": when the boss comes out the cannons stop (" + (chargesAfterBoss - chargesAtBoss) + " charges after), shells in flight are done, the bonus ends, the ship stays low",

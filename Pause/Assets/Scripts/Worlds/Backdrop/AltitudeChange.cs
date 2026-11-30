@@ -10,7 +10,8 @@ using UnityEngine;
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
 //   * the cloud veil and speed lines (AltitudeVeil);
 //   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
-//     (after AltitudeGlitchText has corrupted the screen and decoded it), the tally as the ship levels out (WorldBanner).
+//     (AltitudeGlitchText: "ASCENDING" as a climb's card, hacked as the pull-up starts, the lock line on the lock), the
+//     tally as the ship levels out (WorldBanner).
 // and it runs everything that happens down low:
 //   * the feel: the music sweep and the rumble (AltitudeFeel), the ship's barrel roll, its ground shadow and the safe roll
 //     (AltitudeShipFx);
@@ -28,7 +29,7 @@ public static class AltitudeChange
     static BackdropSet set;
     static AltitudeVeil veil;
     static int dives, climbs, windDowns, stalls, locks;
-    static bool reachedLow, passOver, holdSpawns;
+    static bool reachedLow, passOver, holdSpawns, ascendDue;
     // the tally: the run's score, dust count and hearts when the ship reached low altitude
     static long scoreAtLow;
     static int dustAtLow, hitsAtLow;
@@ -114,7 +115,9 @@ public static class AltitudeChange
         AltitudeSpeed.Step(pass, dt);
         AltitudeFeel.Step(pass, world, dt, realDt);
         AltitudeDenied.Step(dt);
-        AltitudeGlitchText.Step(realDt);
+        // the card goes with a death, a way out, an entry or the switch (it would otherwise hold over them)
+        if (AltitudeGlitchText.Active && (!input.live || input.blocked || input.forceClimb)) AltitudeGlitchText.Reset();
+        AltitudeGlitchText.Step(dt);
         AltitudeShipFx.Step(pass, set, dt);
         GroundCannons.Step(set, pass, dt);
         EntryShadows.Step(set, dt);
@@ -141,7 +144,8 @@ public static class AltitudeChange
         if (pass.WindDowns != windDowns)
         {
             windDowns = pass.WindDowns;
-            if (input.live && !input.forceClimb) Banner(AltitudeTuning.AscendBanner);
+            // (a low boss world's "ASCENDING" is the denied climb's lie: it comes up AscendLead before the pull-up, below)
+            if (input.live && !input.forceClimb) { if (pass.StaysLow) ascendDue = true; else Banner(AltitudeTuning.AscendBanner); }
         }
         if (pass.Climbs != climbs)
         {
@@ -154,17 +158,28 @@ public static class AltitudeChange
                 if (pass.Restores == 0) Vacuum(AltitudeTuning.ClimbSeconds);
             }
         }
+        // THE DENIED CLIMB'S TEXT (AltitudeGlitchText): "ASCENDING" as a climb's card, the hack as the pull-up starts, and the
+        // lock line slamming in on the lock itself, with the hit
+        if (ascendDue && pass.StaysLow && pass.Phase == AltitudePhase.Low && pass.Stalls == stalls && input.live &&
+            input.secondsLeft <= AltitudeTuning.LowBossAttemptLead + AltitudeGlitchText.AscendLead)
+        {
+            ascendDue = false;
+            Banner(AltitudeTuning.AscendBanner, AltitudeTuning.BannerSeconds, WorldBanner.Style.Classic, true);
+            AltitudeGlitchText.Ascend(AltitudeTuning.AscendBanner, AltitudeTuning.LockBanner(world));
+        }
         if (pass.Stalls != stalls)
         {
             stalls = pass.Stalls;
+            ascendDue = false;
             AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Stalled);
+            AltitudeGlitchText.Corrupt(AltitudeTuning.LockBanner(world), text => Banner(text));
         }
         if (pass.Locks != locks)
         {
             locks = pass.Locks;
             LockJolt();
-            // the screen is hacked first (AltitudeGlitchText: corrupted glyphs, the line decoding), then the banner slams in
-            AltitudeGlitchText.Play(AltitudeTuning.LockBanner(world), text => Banner(text));
+            AltitudeGlitchText.Reveal();   // "ASCENT DENIED" slams in now, on the hit
+            EliteDogfight.SecondWave();    // (the dogfight carries on through the denial: a fresh wave for the warning)
         }
         if (pass.PassOver && !passOver)
         {
@@ -228,12 +243,13 @@ public static class AltitudeChange
         Banner(text, seconds, BannerStyle(text));
     }
 
-    static void Banner(string text, float seconds, WorldBanner.Style style)
+    // (onCard: the line is drawn by AltitudeGlitchText's card, not WorldBanner: the denied climb's "ASCENDING")
+    static void Banner(string text, float seconds, WorldBanner.Style style, bool onCard = false)
     {
         BannersShown++;
         LastBanner = text;
         if (BannerOverride != null) BannerOverride(text);
-        else if (Application.isPlaying) WorldBanner.Show(text, seconds, style);
+        else if (Application.isPlaying && !onCard) WorldBanner.Show(text, seconds, style);
     }
     public static WorldBanner.Style BannerStyle(string text) { return AltitudeTuning.IsLockBanner(text) ? WorldBanner.Style.Alarm : WorldBanner.Style.Classic; }
 
@@ -269,7 +285,7 @@ public static class AltitudeChange
         set.SetGroundScale(1f);
         pass.Begin(world);
         dives = climbs = windDowns = stalls = locks = 0;
-        reachedLow = passOver = holdSpawns = false;
+        reachedLow = passOver = holdSpawns = ascendDue = false;
         AltitudeGlitchText.Reset();
         AltitudeFeel.Reset();
     }
@@ -282,7 +298,7 @@ public static class AltitudeChange
         veil = null;
         set = null;
         dives = climbs = windDowns = stalls = locks = 0;
-        reachedLow = passOver = holdSpawns = false;
+        reachedLow = passOver = holdSpawns = ascendDue = false;
         pass.Begin(null);
         AltitudeDenied.Reset();
         AltitudeGlitchText.Reset();

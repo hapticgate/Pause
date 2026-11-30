@@ -4,21 +4,24 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// THE DENIED CLIMB'S HACK AND THE ALTITUDE HAPTICS (docs/altitude-change.md; AltitudeGlitchText, AltitudeFeel):
+// THE DENIED CLIMB'S TEXT AND THE ALTITUDE HAPTICS (docs/altitude-change.md; AltitudeGlitchText, AltitudeFeel):
 //
-//   Glyphs     every glyph the hack can show (the decode pool, the noise fragments, fresh hex, both lock lines) is in Orbitron
-//              Bold's cmap, read straight from the .ttf (no tofu); the ASCII pools are plain printable ASCII; the banner face
-//              gets the Orbitron pools, the built-in face the ASCII ones; every glyph actually shown over a whole run is drawable.
-//   Sequence   the hack runs .6-1.0 s, corrupts first (noise up, the line scrambled), thins out, and hands over exactly once,
-//              after it has run, with the exact message; its last frames ARE the message (title and subtitle).
-//   Fit        on an iPhone 15, 1080x1920, 1080x2520, 1080x2640 and an iPad, both lock lines: at every tick the decoding
-//              line is never wider than the settled one and stays inside the safe area (with the ghost split), and every
-//              noise fragment and bar is inside the safe area with WorldBanner.SafeMargin to spare; the advance-sum width
-//              never under-measures WorldBanner.Measure at another size.
-//   Live       on the real backdrop (Desert): the lock starts the hack, and the lock line reaches the banner only once the
-//              hack is over (and nothing else is shown meanwhile); Frost and Desert: one haptic pattern on the dive, one on
-//              each climb (Desert: the denied pull-up's ignition, cut before the lock, then "ALTITUDE RESTORED"'s), no move's
-//              tap while the denied pattern runs; and with OPTIONS > VIBRATION off nothing reaches the device.
+//   Glyphs     every glyph the sequence can show (the pools, the noise fragments, fresh hex, "ASCENDING", both lock lines) is
+//              in Orbitron Bold's cmap, read straight from the .ttf (no tofu); the ASCII pools are plain printable ASCII; the
+//              banner face gets the Orbitron pools, the built-in face the ASCII ones; every glyph actually shown is drawable.
+//   Sequence   "ASCENDING" first, exact and still once popped in, no fragments; then the hack (.6-1.0 s) corrupts it and
+//              decodes the lock line, clean by its end; the hand-over comes only at the lock (Reveal), once, word for word;
+//              a reset lets go without handing over.
+//   Fit        on an iPhone 15, 1080x1920, 1080x2520, 1080x2640 and an iPad, both lock lines: at every tick of both stages a
+//              line is never wider than its settled self and stays inside the safe area (ghost split and outline included),
+//              the slab (jolt included) stays inside, and every fragment and bar is inside the safe area with margin.
+//   Live       on the real backdrop (Desert, Tide): "ASCENDING" comes AscendLead before the pull-up, the hack runs through the
+//              pull-up, and the lock line reaches the banner ON the lock -- the same frame as the hit (the impact, the shake,
+//              the red pulses, the music cut, the haptics); the cannons keep firing and the pass stays hostile (the elites'
+//              gate) from "ASCENDING" through the warning, and the dogfight gets its second wave at the lock. Frost and
+//              Desert: one haptic pattern on the dive, one on each climb (Desert: the pull-up's ignition, cut before the lock,
+//              then "ALTITUDE RESTORED"'s), no move's tap while the denied pattern runs; with OPTIONS > VIBRATION off
+//              nothing reaches the device.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AltitudeGlitchTest.Run
 public static class AltitudeGlitchTest
@@ -34,6 +37,7 @@ public static class AltitudeGlitchTest
 
     const string FontPath = "Assets/Art/Fonts/Orbitron/Orbitron-Bold.ttf";
     const float Dt = 1f / 30f;
+    static readonly string Asc = AltitudeTuning.AscendBanner;
 
     struct Device
     {
@@ -72,6 +76,7 @@ public static class AltitudeGlitchTest
             Haptics.SupportedSource = () => true;
             Live("Frost", true);
             Live("Desert", true);
+            Live("Tide", true);
             Live("Frost", false);
             Live("Desert", false);
         }
@@ -88,7 +93,7 @@ public static class AltitudeGlitchTest
             AltitudeChange.Reset();
             EliteSystem.Clear();
             Time.timeScale = 1f;
-            foreach (string w in new[] { "Frost", "Desert" }) BackdropVariants.For(w).Reset();
+            foreach (string w in new[] { "Frost", "Desert", "Tide" }) BackdropVariants.For(w).Reset();
         }
         Debug.Log("[GLITCH] " + (fails == 0 ? "ALL PASS" : fails + " FAILED"));
         return fails;
@@ -103,12 +108,19 @@ public static class AltitudeGlitchTest
         return new string(miss.ToArray());
     }
 
+    static void Collect(HashSet<char> shown, AltitudeGlitchText.Frame f)
+    {
+        if (f.Title != null) foreach (char c in f.Title) shown.Add(c);
+        if (f.Sub != null) foreach (char c in f.Sub) shown.Add(c);
+        for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++) if (f.NoiseOn[i]) foreach (char c in f.Noise[i]) shown.Add(c);
+    }
+
     static void Glyphs()
     {
-        string all = AltitudeGlitchText.DecodeGlyphs + string.Concat(AltitudeGlitchText.NoiseTokens) + "0123456789ABCDEFx" +
+        string all = AltitudeGlitchText.DecodeGlyphs + string.Concat(AltitudeGlitchText.NoiseTokens) + "0123456789ABCDEFx" + Asc +
                      AltitudeTuning.LockBanner("Desert") + AltitudeTuning.LockBanner("Tide");
         string miss = Missing(all);
-        Check("every glyph the hack can show is in Orbitron Bold (missing: '" + miss + "')", miss.Length == 0);
+        Check("every glyph the sequence can show is in Orbitron Bold (missing: '" + miss + "')", miss.Length == 0);
         string ascii = AltitudeGlitchText.DecodeAscii + string.Concat(AltitudeGlitchText.NoiseAscii);
         bool plain = true;
         foreach (char c in ascii) if (c < 32 || c > 126 || c == '^') plain = false;
@@ -118,19 +130,13 @@ public static class AltitudeGlitchTest
         Check("the banner face gets the Orbitron pools, the built-in face the ASCII ones",
               AltitudeGlitchText.UsesOrbitronPools(font) && !AltitudeGlitchText.UsesOrbitronPools(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")) &&
               !AltitudeGlitchText.UsesOrbitronPools(null));
-        // every glyph actually put on screen over whole runs
         var shown = new HashSet<char>();
         foreach (string w in new[] { "Desert", "Tide" })
             for (int seed = 1; seed <= 6; seed++)
             {
-                var p = AltitudeGlitchText.Prepare(AltitudeTuning.LockBanner(w), new Vector2(1080, 1920), new Rect(0, 0, 1080, 1920), font, seed * 31);
-                for (float t = 0f; t < AltitudeGlitchText.Seconds; t += 1f / 48f)
-                {
-                    var f = AltitudeGlitchText.Compose(p, t);
-                    foreach (char c in f.Title) shown.Add(c);
-                    if (f.Sub != null) foreach (char c in f.Sub) shown.Add(c);
-                    for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++) if (f.NoiseOn[i]) foreach (char c in f.Noise[i]) shown.Add(c);
-                }
+                var p = AltitudeGlitchText.Prepare(AltitudeTuning.LockBanner(w), Asc, new Vector2(1080, 1920), new Rect(0, 0, 1080, 1920), font, seed * 31);
+                for (float t = 0f; t < AltitudeGlitchText.AscendLead; t += 1f / 24f) Collect(shown, AltitudeGlitchText.Compose(p, AltitudeGlitchText.Stage.Ascend, t));
+                for (float t = 0f; t < AltitudeTuning.StallRiseSeconds; t += 1f / 48f) Collect(shown, AltitudeGlitchText.Compose(p, AltitudeGlitchText.Stage.Glitch, t));
             }
         var s = new System.Text.StringBuilder();
         foreach (char c in shown) s.Append(c);
@@ -141,52 +147,6 @@ public static class AltitudeGlitchTest
 
     // ------------------------------------------------------------------ the sequence --
 
-    static void Sequence()
-    {
-        string msg = AltitudeTuning.LockBanner("Desert");
-        Check("the hack lasts " + AltitudeGlitchText.Seconds + " s (.6-1.0), decodes in " + AltitudeGlitchText.DecodeFrom + "-" + AltitudeGlitchText.DecodeTo + " and holds clean after",
-              AltitudeGlitchText.Seconds >= .6f && AltitudeGlitchText.Seconds <= 1f && AltitudeGlitchText.DecodeTo < AltitudeGlitchText.Seconds &&
-              AltitudeGlitchText.NoiseUntil <= AltitudeGlitchText.DecodeTo && AltitudeGlitchText.DecodeFrom > 0f);
-        using (ScreenInfo.Override(1080, 1920, new Rect(0, 0, 1080, 1920)))
-        {
-            AltitudeGlitchText.Reset(); AltitudeGlitchText.ResetCounters();
-            var handed = new List<string>();
-            float at = -1f, t = 0f;
-            AltitudeGlitchText.Play(msg, s => { handed.Add(s); if (at < 0f) at = t; });
-            var p = AltitudeGlitchText.Current;
-            int noiseEarly = 0, noiseLate = 0, scrambledEarly = 0;
-            string first = null;
-            bool cleanEnd = true;
-            while (t < 1.5f)
-            {
-                if (AltitudeGlitchText.Active)
-                {
-                    var f = AltitudeGlitchText.Compose(p, AltitudeGlitchText.Clock);
-                    int on = 0; for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++) if (f.NoiseOn[i]) on++;
-                    if (f.T < .15f) { noiseEarly = Mathf.Max(noiseEarly, on); if (first == null) first = f.Title; scrambledEarly = Mathf.Max(scrambledEarly, Diff(f.Title, p.Fit.Title)); }
-                    if (f.T >= AltitudeGlitchText.NoiseUntil) noiseLate += on;
-                    if (f.T >= AltitudeGlitchText.DecodeTo && (f.Title != p.Fit.Title || f.Sub != p.Fit.Subtitle || f.Ghost != 0f || !f.TextShown)) cleanEnd = false;
-                }
-                t += 1f / 60f;
-                AltitudeGlitchText.Step(1f / 60f);
-            }
-            Check("it corrupts first: " + noiseEarly + " noise fragments up at once, the title scrambled ('" + first + "', " + scrambledEarly + " letters off)",
-                  noiseEarly >= AltitudeGlitchText.NoiseSlots / 2 && scrambledEarly >= p.Fit.Title.Replace(" ", "").Length / 2);
-            Check("the noise is gone by " + AltitudeGlitchText.NoiseUntil + " s (" + noiseLate + " after)", noiseLate == 0);
-            Check("the last frames are the exact message, still (no split, no blink)", cleanEnd && p.Fit.Title + "\n" + p.Fit.Subtitle == msg);
-            Check("it hands over once (" + handed.Count + "), after it has run (" + at.ToString("0.000") + " s), with the exact message",
-                  handed.Count == 1 && handed[0] == msg && at >= AltitudeGlitchText.Seconds - 1e-4f && at < AltitudeGlitchText.Seconds + .05f && !AltitudeGlitchText.Active &&
-                  AltitudeGlitchText.Finished == 1 && AltitudeGlitchText.LastHandedOver == msg);
-            // a reset lets go without handing over
-            handed.Clear();
-            AltitudeGlitchText.Play(msg, s => handed.Add(s));
-            AltitudeGlitchText.Step(.2f);
-            AltitudeGlitchText.Reset();
-            AltitudeGlitchText.Step(1f);
-            Check("a reset mid-hack lets go without handing over", handed.Count == 0 && !AltitudeGlitchText.Active);
-        }
-    }
-
     static int Diff(string a, string b)
     {
         int n = 0;
@@ -194,37 +154,119 @@ public static class AltitudeGlitchTest
         return n + Mathf.Abs(a.Length - b.Length);
     }
 
+    static int NoiseOn(AltitudeGlitchText.Frame f) { int n = 0; for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++) if (f.NoiseOn[i]) n++; return n; }
+
+    static void Sequence()
+    {
+        string msg = AltitudeTuning.LockBanner("Desert");
+        Check("the hack lasts " + AltitudeGlitchText.Seconds + " s (.6-1.0) and is clean before the lock (" + AltitudeTuning.StallRiseSeconds + " s into the pull-up); " +
+              "'ASCENDING' is up " + AltitudeGlitchText.AscendLead + " s before it",
+              AltitudeGlitchText.Seconds >= .6f && AltitudeGlitchText.Seconds <= 1f && AltitudeGlitchText.DecodeTo <= AltitudeGlitchText.Seconds &&
+              AltitudeGlitchText.Seconds < AltitudeTuning.StallRiseSeconds && AltitudeGlitchText.NoiseUntil <= AltitudeGlitchText.DecodeTo &&
+              AltitudeGlitchText.CorruptTo <= AltitudeGlitchText.DecodeFrom && AltitudeGlitchText.AscendLead >= .8f && AltitudeGlitchText.AscendLead <= 1.2f);
+        using (ScreenInfo.Override(1080, 1920, new Rect(0, 0, 1080, 1920)))
+        {
+            AltitudeGlitchText.Reset(); AltitudeGlitchText.ResetCounters();
+            var handed = new List<string>();
+            AltitudeGlitchText.Ascend(Asc, msg);
+            var p = AltitudeGlitchText.CurrentPlan;
+            // the lie: "ASCENDING", popped in, then still
+            bool ascClean = true, ascQuiet = true; int ascShown = 0;
+            for (float t = 0f; t < AltitudeGlitchText.AscendLead; t += Dt)
+            {
+                var f = AltitudeGlitchText.Compose(p, AltitudeGlitchText.Stage.Ascend, AltitudeGlitchText.Clock);
+                if (f.Title != Asc || f.Sub != null || f.Target) ascClean = false;
+                if (NoiseOn(f) > 0 || f.Ghost != 0f) ascQuiet = false;
+                if (f.TextShown && f.SlabShown && f.TextScale == 1f) ascShown++;
+                AltitudeGlitchText.Step(Dt);
+            }
+            Check("the lie: 'ASCENDING' alone on a climb's card, settled for " + (ascShown * Dt).ToString("0.00") + " s of its " + AltitudeGlitchText.AscendLead + " (no fragments, no split)",
+                  ascClean && ascQuiet && ascShown * Dt >= .6f && AltitudeGlitchText.Current == AltitudeGlitchText.Stage.Ascend);
+            // the hack
+            AltitudeGlitchText.Corrupt(msg, s => handed.Add(s));
+            Check("the pull-up starts the hack on the same plan", AltitudeGlitchText.CurrentPlan == p && AltitudeGlitchText.Glitching);
+            int noiseEarly = 0, noiseLate = 0, ascBroken = 0; bool corruptsFirst = false, cleanEnd = true; string mid = null;
+            for (float t = 0f; t < AltitudeTuning.StallRiseSeconds; t += Dt)
+            {
+                var f = AltitudeGlitchText.Compose(p, AltitudeGlitchText.Stage.Glitch, AltitudeGlitchText.Clock);
+                if (f.T < AltitudeGlitchText.CorruptTo && !f.Target) { corruptsFirst = true; ascBroken = Mathf.Max(ascBroken, Diff(f.Title, Asc)); }
+                if (f.T < .15f) noiseEarly = Mathf.Max(noiseEarly, NoiseOn(f));
+                if (f.T >= AltitudeGlitchText.NoiseUntil) noiseLate += NoiseOn(f);
+                if (f.Target && f.T < AltitudeGlitchText.DecodeTo && mid == null && Diff(f.Title, p.Fit.Title) > 0) mid = f.Title;
+                if (f.T >= AltitudeGlitchText.DecodeTo && (f.Title != p.Fit.Title || f.Sub != p.Fit.Subtitle || f.Ghost != 0f || !f.TextShown || !f.SlabShown)) cleanEnd = false;
+                AltitudeGlitchText.Step(Dt);
+            }
+            Check("the hack corrupts 'ASCENDING' first (" + ascBroken + " of its letters broken) under " + noiseEarly + " fragments, then decodes the lock line ('" + mid + "')",
+                  corruptsFirst && ascBroken >= Asc.Length / 2 && noiseEarly >= AltitudeGlitchText.NoiseSlots / 2 && mid != null);
+            Check("the fragments are gone by " + AltitudeGlitchText.NoiseUntil + " s (" + noiseLate + " after)", noiseLate == 0);
+            Check("it is the exact lock line, still, before the lock (no split, no blink)", cleanEnd && p.Fit.Title + "\n" + p.Fit.Subtitle == msg);
+            Check("nothing is handed over before the lock (" + handed.Count + ")", handed.Count == 0 && AltitudeGlitchText.Glitching);
+            AltitudeGlitchText.Reveal();
+            Check("the lock hands over once, word for word (" + handed.Count + ": '" + (handed.Count > 0 ? handed[0].Replace("\n", " / ") : "") + "')",
+                  handed.Count == 1 && handed[0] == msg && !AltitudeGlitchText.Active && AltitudeGlitchText.Finished == 1 && AltitudeGlitchText.LastHandedOver == msg);
+            AltitudeGlitchText.Reveal();
+            Check("a second lock hands over nothing more", handed.Count == 1);
+            // the pull-up with no card up (arrived late): the hack alone, then the same hand-over
+            handed.Clear();
+            AltitudeGlitchText.Corrupt(msg, s => handed.Add(s));
+            var q = AltitudeGlitchText.CurrentPlan;
+            var g = AltitudeGlitchText.Compose(q, AltitudeGlitchText.Stage.Glitch, .05f);
+            AltitudeGlitchText.Step(.3f);
+            AltitudeGlitchText.Reveal();
+            Check("no card up: the hack decodes the lock line from the start and still hands over at the lock (" + handed.Count + ")",
+                  q.Source == null && g.Target && handed.Count == 1 && handed[0] == msg);
+            // a reset lets go
+            handed.Clear();
+            AltitudeGlitchText.Ascend(Asc, msg);
+            AltitudeGlitchText.Corrupt(msg, s => handed.Add(s));
+            AltitudeGlitchText.Step(.2f);
+            AltitudeGlitchText.Reset();
+            AltitudeGlitchText.Reveal();
+            AltitudeGlitchText.Step(3f);
+            Check("a reset mid-hack lets go without handing over", handed.Count == 0 && !AltitudeGlitchText.Active);
+        }
+    }
+
     // ------------------------------------------------------------------ the fit --
 
     static void Fit(Device d, string msg)
     {
         string tag = d.name + " '" + msg.Replace("\n", " / ") + "': ";
-        var p = AltitudeGlitchText.Prepare(msg, new Vector2(d.w, d.h), d.safe, font, 4242);
+        var p = AltitudeGlitchText.Prepare(msg, Asc, new Vector2(d.w, d.h), d.safe, font, 4242);
         float s = p.Fit.Scale, m = WorldBanner.SafeMargin * s - .5f;
         Rect safe = d.safe;
-        float cx = d.w * .5f + p.Fit.CardOffset.x * s, cy = d.h * .5f + p.Fit.CardOffset.y * s;
-        bool lines = true, noise = true, bars = true, wider = false;
+        bool lines = true, noise = true, bars = true, slab = true, wider = false;
         string worst = "";
-        for (float t = 0f; t < AltitudeGlitchText.Seconds; t += 1f / 48f)
-        {
-            var f = AltitudeGlitchText.Compose(p, t);
-            for (int L = 0; L < p.Lines.Length; L++)
+        foreach (var stage in new[] { AltitudeGlitchText.Stage.Ascend, AltitudeGlitchText.Stage.Glitch })
+            for (float t = 0f; t < (stage == AltitudeGlitchText.Stage.Ascend ? AltitudeGlitchText.AscendLead : AltitudeTuning.StallRiseSeconds); t += 1f / 48f)
             {
-                string line = L == 0 ? f.Title : f.Sub;
-                float w = AltitudeGlitchText.Width(p, line, p.Sizes[L]);
-                if (w > p.FinalWidth[L] + .01f) { wider = true; worst = line; }
-                float he = AltitudeGlitchText.LineHalfExtent(p, L, w) * s;
-                float y = cy + (L == 0 ? p.Fit.TitleY : p.Fit.SubY) * s, hh = (L == 0 ? p.Fit.TitleHeight : p.Fit.SubHeight) * .5f * s;
-                if (cx - he < safe.xMin + m || cx + he > safe.xMax - m || y - hh < safe.yMin + m || y + hh > safe.yMax - m) { lines = false; worst = line; }
+                var f = AltitudeGlitchText.Compose(p, stage, t);
+                var lay = f.Target ? p.Target : p.Source;
+                float cx = d.w * .5f + lay.Fit.CardOffset.x * s, cy = d.h * .5f + lay.Fit.CardOffset.y * s;
+                for (int L = 0; L < lay.Lines.Length; L++)
+                {
+                    string line = L == 0 ? f.Title : f.Sub;
+                    float w = AltitudeGlitchText.Width(p, line, lay.Sizes[L]);
+                    if (w > lay.FinalWidth[L] + .01f) { wider = true; worst = line; }
+                    float he = (AltitudeGlitchText.LineHalfExtent(lay.Sizes[L], w) * f.TextScale + Mathf.Abs(f.TextX)) * s;
+                    float y = cy + lay.Y[L] * f.TextScale * s, hh = lay.Heights[L] * .5f * f.TextScale * s;
+                    if (cx - he < safe.xMin + m || cx + he > safe.xMax - m || y - hh < safe.yMin + m || y + hh > safe.yMax - m) { lines = false; worst = stage + " '" + line + "'"; }
+                }
+                if (f.SlabShown)
+                {
+                    float hw = f.Slab.x * f.SlabScale.x * .5f * s, hh = f.Slab.y * f.SlabScale.y * .5f * s, x = cx + f.SlabX * s;
+                    if (x - hw < safe.xMin + m || x + hw > safe.xMax - m || cy - hh < safe.yMin + m || cy + hh > safe.yMax - m) { slab = false; worst = stage + " slab at " + t.ToString("0.00"); }
+                }
+                for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++)
+                    if (f.NoiseOn[i] && !Inside(f.NoisePx[i], safe, m)) { noise = false; worst = f.Noise[i] + " " + f.NoisePx[i]; }
+                for (int i = 0; i < AltitudeGlitchText.BarSlots; i++)
+                    if (f.BarOn[i] && !Inside(f.BarPx[i], safe, m)) { bars = false; worst = "bar " + f.BarPx[i]; }
             }
-            for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++)
-                if (f.NoiseOn[i] && !Inside(f.NoisePx[i], safe, m)) { noise = false; worst = f.Noise[i] + " " + f.NoisePx[i]; }
-            for (int i = 0; i < AltitudeGlitchText.BarSlots; i++)
-                if (f.BarOn[i] && !Inside(f.BarPx[i], safe, m)) { bars = false; worst = "bar " + f.BarPx[i]; }
-        }
-        Check(tag + "the banner fit under it fits (" + p.Fit.FontSize + "/" + p.Fit.SubFontSize + " units)", p.Fit.Fits && p.Lines.Length == 2);
-        Check(tag + "a decoding line is never wider than the settled one" + (wider ? " ('" + worst + "')" : ""), !wider);
-        Check(tag + "the decoding lines, ghost split and outline included, stay inside the safe area" + (lines ? "" : " ('" + worst + "')"), lines);
+        Check(tag + "the cards under it fit (lock line " + p.Fit.FontSize + "/" + p.Fit.SubFontSize + " units, 'ASCENDING' " + p.Source.Fit.FontSize + ")",
+              p.Fit.Fits && p.Source.Fit.Fits && p.Lines.Length == 2 && p.Source.Lines.Length == 1);
+        Check(tag + "a corrupting or decoding line is never wider than its settled self" + (wider ? " ('" + worst + "')" : ""), !wider);
+        Check(tag + "the lines, ghost split and outline included, stay inside the safe area" + (lines ? "" : " (" + worst + ")"), lines);
+        Check(tag + "the slab, jolt and pop included, stays inside the safe area" + (slab ? "" : " (" + worst + ")"), slab);
         Check(tag + "every noise fragment is inside the safe area with margin" + (noise ? "" : " (" + worst + ")"), noise);
         Check(tag + "every shade bar is inside the safe area with margin" + (bars ? "" : " (" + worst + ")"), bars);
     }
@@ -237,14 +279,14 @@ public static class AltitudeGlitchTest
     // The advance sums the fit relies on never under-measure WorldBanner.Measure (the banner's own fit) at another size.
     static void Measured()
     {
-        var p = AltitudeGlitchText.Prepare(AltitudeTuning.LockBanner("Tide"), new Vector2(1080, 1920), new Rect(0, 0, 1080, 1920), font, 1);
+        var p = AltitudeGlitchText.Prepare(AltitudeTuning.LockBanner("Tide"), Asc, new Vector2(1080, 1920), new Rect(0, 0, 1080, 1920), font, 1);
         float worst = -1f; string which = ""; bool ok = true;
-        var samples = new List<string>(AltitudeGlitchText.NoiseTokens) { "ASCENT DENIED", "HULL SNAGGED", "THE SAND HAS US", "0xDEAD", "WÆŒM" };
+        var samples = new List<string>(AltitudeGlitchText.NoiseTokens) { "ASCENT DENIED", "HULL SNAGGED", "THE SAND HAS US", Asc, "0xDEAD", "WÆŒM" };
         foreach (string str in samples)
         {
             float est = AltitudeGlitchText.Width(p, str, 40);
             float real = WorldBanner.Measure(font, str, 40, 1f);
-            // (the generator rounds each advance to whole pixels at its size: a hair either way per glyph)
+            // (each advance is whole pixels at its size: a hair either way per glyph)
             if (real - est > worst) { worst = real - est; which = str; }
             if (real - est > 1f + .03f * real) ok = false;
         }
@@ -274,59 +316,88 @@ public static class AltitudeGlitchTest
             var wb = Fresh(world);
             AltitudeChange.ResetCounters(); AltitudeFeel.ResetCounters(); AltitudeDenied.ResetCounters();
             AltitudeGlitchText.ResetCounters();
+            int waves = EliteDogfight.SecondWaves;
             var plan = AltitudeTuning.For(world);
             Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
             autoBoss = true;
-            float lockAt = -1f; bool hackAtLock = false; int bannersAtLock = -1, bannersDuringHack = 0;
-            int lastPulses = 0;
-            StepLive(wb, 160f - clock + 3f, () =>
+            float stallAt = -1f, lockAt = -1f, warnAt = -1f;
+            bool hackInStall = true, hitOnLock = false, coldBetween = false, firstStall = true;
+            int chargesAtAsc = -1, chargesAtLock = -1, chargesAtWarn = -1, flashesAtLock = 0;
+            int lastPulses = 0, played0 = 0;
+            float shakeAfter = 0f;
+            string lockLine = AltitudeTuning.LockBanner(world);
+            System.Action each = () =>
             {
-                if (lockAt < 0f && AltitudeChange.LockJolts > 0) { lockAt = clock - Dt;   // (the clock during the frame it locked on)
-                    hackAtLock = AltitudeGlitchText.Active; bannersAtLock = banners.Count; }
-                if (lockAt >= 0f && AltitudeGlitchText.Active) bannersDuringHack = banners.Count - bannersAtLock;
+                float now = clock - Dt;   // (the clock during the frame just stepped: the banners are stamped with it)
+                var pass = AltitudeChange.Pass;
+                if (chargesAtAsc < 0 && banners.Exists(b => b.text == Asc)) chargesAtAsc = GroundCannons.Charges;
+                if (pass.Phase == AltitudePhase.Stall && firstStall) { firstStall = false; stallAt = now; }
+                if (pass.Phase == AltitudePhase.Stall && lockAt < 0f && !AltitudeGlitchText.Glitching && pass.Locks == 0) hackInStall = false;
+                if (lockAt < 0f && AltitudeChange.LockJolts > 0)
+                {
+                    lockAt = now;
+                    hitOnLock = AltitudeDenied.Active && AltitudeDenied.Hits == 1 && AltitudeFeel.Ducked && banners.Exists(b => b.text == lockLine && Mathf.Abs(b.at - now) < 1e-3f);
+                    chargesAtLock = GroundCannons.Charges;
+                    flashesAtLock = AltitudeDenied.Flashes;
+                    played0 = played;
+                }
+                if (lockAt >= 0f && AltitudeDenied.Active) shakeAfter = Mathf.Max(shakeAfter, AltitudeDenied.Shake);
+                if (bossNear && warnAt < 0f) { warnAt = now; chargesAtWarn = GroundCannons.Charges; }
+                // the threat stays live from "ASCENDING" to the boss
+                if (chargesAtAsc >= 0 && !bossRunning && !AltitudeChange.Hostile) coldBetween = true;
                 if (AltitudeFeel.Pulses != lastPulses && AltitudeDenied.Active) { deniedOverlap = true; pulsesWhileDenied += AltitudeFeel.Pulses - lastPulses; }
                 lastPulses = AltitudeFeel.Pulses;
-            });
+            };
+            StepLive(wb, 160f - clock + 3f, each);
             bool low = AltitudeTuning.LowBoss(world);
             string tag = world + (vibration ? "" : " (VIBRATION off)") + ": ";
             if (low)
             {
+                int ascI = banners.FindIndex(b => b.text == Asc), lockI = banners.FindIndex(b => b.text == lockLine);
+                float ascAt = ascI >= 0 ? banners[ascI].at : -1f;
+                int playedAtLockWindow = played - played0;
                 bossRunning = false; bossNear = false; autoBoss = false; forceClimb = true;
                 StepLive(wb, AltitudeTuning.ForcedClimbSeconds + 1f, () =>
                 {
                     if (AltitudeFeel.Pulses != lastPulses && AltitudeDenied.Active) { deniedOverlap = true; pulsesWhileDenied += AltitudeFeel.Pulses - lastPulses; }
                     lastPulses = AltitudeFeel.Pulses;
                 });
-                string lockLine = AltitudeTuning.LockBanner(world);
-                int li = banners.FindIndex(b => b.text == lockLine);
-                float lag = li >= 0 ? banners[li].at - lockAt : -1f;
                 if (vibration)
                 {
-                    Check(tag + "the lock starts the hack (" + AltitudeGlitchText.Runs + " run) and nothing is shown while it runs (" + bannersDuringHack + ")",
-                          hackAtLock && AltitudeGlitchText.Runs == 1 && bannersDuringHack == 0);
-                    Check(tag + "the lock line reaches the banner " + lag.ToString("0.000") + " s after the lock (the hack's " + AltitudeGlitchText.Seconds + " s), exactly once, word for word",
-                          li >= 0 && lag >= AltitudeGlitchText.Seconds - Dt - 1e-3f && lag <= AltitudeGlitchText.Seconds + 2f * Dt && banners.FindAll(b => b.text == lockLine).Count == 1 &&
-                          AltitudeChange.BannerStyle(lockLine) == WorldBanner.Style.Alarm);
+                    Check(tag + "the order -- 'ASCENDING' at " + ascAt.ToString("0.00") + ", the pull-up at " + stallAt.ToString("0.00") + " (" + (stallAt - ascAt).ToString("0.00") + " s later), DENIED at " +
+                          lockAt.ToString("0.00") + ", the warning at " + warnAt.ToString("0.00"),
+                          ascI >= 0 && lockI > ascI && Mathf.Abs(stallAt - ascAt - AltitudeGlitchText.AscendLead) <= 2f * Dt && stallAt < lockAt && lockAt < warnAt &&
+                          banners.FindAll(b => b.text == Asc).Count == 1 && banners.FindAll(b => b.text == lockLine).Count == 1);
+                    Check(tag + "'ASCENDING' is the card's lie (" + AltitudeGlitchText.Ascends + "), the hack runs through the whole pull-up (" + AltitudeGlitchText.Runs + ")",
+                          AltitudeGlitchText.Ascends == 1 && AltitudeGlitchText.Runs == 1 && hackInStall && AltitudeGlitchText.Finished == 1);
+                    Check(tag + "DENIED lands on the hit: the lock line reaches the banner on the lock's own frame, with the impact, the music cut, " +
+                          AltitudeDenied.Flashes + " red pulses, a shake up to " + shakeAfter.ToString("0.000") + " and " + AltitudeDenied.Haptic + " haptic pulses (" + playedAtLockWindow + " through to the device)",
+                          hitOnLock && flashesAtLock >= 1 && AltitudeDenied.Flashes == AltitudeTuning.DeniedPulses && shakeAfter > .04f && AltitudeDenied.Haptic >= 6 && playedAtLockWindow >= AltitudeDenied.Haptic);
+                    Check(tag + "the bombardment never stops: " + (chargesAtLock - chargesAtAsc) + " cannon charges from 'ASCENDING' to DENIED, " + (chargesAtWarn - chargesAtLock) +
+                          " more to the warning; the pass is hostile (the elites' gate) all the way to the boss" + (coldBetween ? " -- it went cold" : ""),
+                          chargesAtAsc >= 0 && chargesAtLock - chargesAtAsc >= 1 && !coldBetween);
+                    Check(tag + "the dogfight gets a fresh wave at the lock (" + (EliteDogfight.SecondWaves - waves) + ")", EliteDogfight.SecondWaves - waves == 1);
                 }
                 int expect = AltitudeFeel.DivePattern.Length + CountBefore(AltitudeFeel.ClimbPattern, AltitudeFeel.StallCut) + AltitudeFeel.ClimbPattern.Length;
                 Check(tag + "one pattern on the dive (" + AltitudeFeel.DivePatterns + "), the denied pull-up's ignition (" + AltitudeFeel.StallPatterns + "), one on the restored climb (" +
                       AltitudeFeel.ClimbPatterns + "): " + AltitudeFeel.Pulses + " taps (" + expect + ")",
                       AltitudeFeel.DivePatterns == 1 && AltitudeFeel.StallPatterns == 1 && AltitudeFeel.ClimbPatterns == 1 && AltitudeFeel.Pulses == expect &&
                       AltitudeChange.Pass.Restores == 1);
-                Check(tag + "no move's tap lands while the denied pattern runs (" + pulsesWhileDenied + "); the denied pattern itself still plays (" + AltitudeDenied.Haptic + ")",
-                      !deniedOverlap && AltitudeDenied.Haptic >= 6);
+                Check(tag + "no move's tap lands while the denied pattern runs (" + pulsesWhileDenied + ")", !deniedOverlap);
             }
             else
             {
                 int expect = AltitudeFeel.DivePattern.Length + AltitudeFeel.ClimbPattern.Length;
-                Check(tag + "one pattern on the dive (" + AltitudeFeel.DivePatterns + "), one on the climb (" + AltitudeFeel.ClimbPatterns + "): " + AltitudeFeel.Pulses + " taps (" + expect + "), no hack",
-                      AltitudeFeel.DivePatterns == 1 && AltitudeFeel.ClimbPatterns == 1 && AltitudeFeel.StallPatterns == 0 && AltitudeFeel.Pulses == expect && AltitudeGlitchText.Runs == 0);
+                Check(tag + "one pattern on the dive (" + AltitudeFeel.DivePatterns + "), one on the climb (" + AltitudeFeel.ClimbPatterns + "): " + AltitudeFeel.Pulses + " taps (" + expect + "); " +
+                      "'ASCENDING' is the ordinary banner, no card, no hack",
+                      AltitudeFeel.DivePatterns == 1 && AltitudeFeel.ClimbPatterns == 1 && AltitudeFeel.StallPatterns == 0 && AltitudeFeel.Pulses == expect &&
+                      AltitudeGlitchText.Runs == 0 && AltitudeGlitchText.Ascends == 0 && banners.Exists(b => b.text == Asc));
             }
-            int fromMoves = AltitudeFeel.Pulses + (low ? AltitudeDenied.Haptic + AltitudeDenied.Slams : 0);
             if (vibration)
-                Check(tag + "the device gets the taps (" + played + " pulses through Haptics, " + fromMoves + " asked for by the moves and the denied climb)", played >= AltitudeFeel.Pulses && played > 0);
+                Check(tag + "the device gets the taps (" + played + " pulses through Haptics)", played >= AltitudeFeel.Pulses && played > 0);
             else
-                Check(tag + "nothing reaches the device (" + played + " pulses) though the moves still ran their patterns (" + AltitudeFeel.Pulses + ")", played == 0 && AltitudeFeel.Pulses > 0);
+                Check(tag + "nothing reaches the device (" + played + " pulses) though the moves and the denial still ran (" + AltitudeFeel.Pulses + " taps, " + AltitudeDenied.Haptic + " denied)",
+                      played == 0 && AltitudeFeel.Pulses > 0 && (!low || AltitudeDenied.Haptic > 0));
         }
         finally
         {

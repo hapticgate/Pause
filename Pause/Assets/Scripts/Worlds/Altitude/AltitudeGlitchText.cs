@@ -2,48 +2,58 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// THE SYSTEM GETS HACKED, before the denied climb's banner (docs/altitude-change.md "The denied climb"; user, 2026-11-30:
-// "make sure some weird chars show up in screen before showing the scary messages to make it feel more hackie vibe").
+// THE DENIED CLIMB'S LIE AND THE HACK (docs/altitude-change.md "The denied climb"; user, 2026-11-30: "make sure some weird
+// chars show up in screen before showing the scary messages to make it feel more hackie vibe", then "show the assending
+// text first then the jibbrish then dengined").
 //
-// The lock slams shut (AltitudeChange: AltitudePass.Locks) and the hit plays at once (AltitudeDenied). The lock line
-// ("ASCENT DENIED\nTHE SAND HAS US", "ASCENT DENIED\nHULL SNAGGED") does not come straight up: for Seconds (.72) the screen
-// is corrupted first, and only then does WorldBanner slam the card in (Style.Alarm), on the very spot the text decoded on.
+// On a low boss world (the Desert, the Tide) the climb is tried and denied (AltitudePass: Stall, Locks). Its text is a
+// three-beat story, all on the WorldBanner card's own spot, on the world's scaled clock (a PAUSE holds it):
 //
-//   0.00 - 0.50  NOISE   corrupted fragments flicker all over the safe area on 24 fps ticks: hex ("0x7F", "0xDEAD"),
-//                        error codes ("ERR#41", "SEGV", "NULL"), mojibake ("Ã¶â€", "Â¿Â¶") and symbol runs ("#%&@", "×÷×"),
-//                        with shade blocks (the ░ ▒ ▓ █ look: bars at 25 / 50 / 75 / 100 % alpha, since the font has no block
-//                        glyphs) in bone, red and cyan; dense at first, thinning out to nothing by NoiseUntil
-//   0.00 - 0.62  DECODE  the message itself, at the banner's own size and place (WorldBanner.Layout, Alarm), every letter
-//                        cycling through random glyphs and locking in one by one, left to right, title then subtitle,
-//                        between DecodeFrom and DecodeTo; a red / cyan ghost split jitters under it and closes up as it settles
-//   0.62 - 0.72  CLEAN   the exact message, still; then it hands over to WorldBanner.Show(message) (the callback)
+//   ASCEND   AscendLead (1 s) before the pull-up: "ASCENDING" comes up as an ordinary climb's card (the classic banner's
+//            slab and type, its own pop-in poses) and holds, so the player believes the climb is on
+//   GLITCH   the pull-up starts (Stall, StallRiseSeconds .8 s): the card is hacked. "ASCENDING" corrupts letter by letter
+//            (CorruptTo), then the lock line ("ASCENT DENIED" over "THE SAND HAS US" / "HULL SNAGGED") decodes in its
+//            place -- every letter cycling random glyphs and locking in, left to right, title then subtitle (DecodeFrom to
+//            DecodeTo) -- with the slab flickering and jolting, a red / cyan split under the type and corrupted fragments
+//            flickering over the safe area on 24 fps ticks: hex ("0x7F", "0xDEAD"), error codes ("ERR#41", "SEGV", "NULL"),
+//            mojibake ("Ã¶â€", "Â¿Â¶"), symbol runs ("#%&@", "×÷×") and shade bars (the ░ ▒ ▓ █ look: 25 / 50 / 75 / 100 %
+//            alpha blocks, as the face has no block glyphs) in bone, red and cyan, dense at first, gone by NoiseUntil
+//   DENIED   the lock (Reveal): the exact line hands over to WorldBanner.Show (Style.Alarm: the slam), on the same frame as
+//            the hit (AltitudeDenied: the impact and the klaxon, the shake, the red pulses, the music cut, the haptics)
+//
+// Nothing here touches the play: the cannons and the dogfighting elites keep coming through all three beats
+// (AltitudePass.Hostile), and nothing dims the field -- only the card and thin fragments are drawn.
 //
 // GLYPHS: only what the face can draw. The banner face is Orbitron Bold, whose cmap (checked by AltitudeGlitchTest straight
 // from the .ttf) has Basic Latin except '^', Latin-1 letters and a few symbols (× ÷ ¿ ¡ £ ¢ € ¶ °) -- no box drawing, no
 // blocks, no ∆, ¥, © or ¼. Any other face (LegacyRuntime when Orbitron is not loaded) gets the plain ASCII pools.
-// FIT: a cycling glyph is never wider than the letter it stands in for (measured advances), so a decoding line is never
-// wider than the settled one, which WorldBanner.Layout already fits inside the safe area; every noise fragment and bar is
-// placed inside the safe area with WorldBanner.SafeMargin to spare (AltitudeGlitchTest: iPhone 15, 1080x1920, 1080x2520,
-// 1080x2640, iPad).
-// COST: the view (one canvas, 18 Texts, 10 Images) is built once and reused; per tick only strings and rects change. The
-// glyph advances are read once per face from its glyph info (no TextGenerator at all). No render textures.
-//
-// Unscaled time (the banner's): stepped by AltitudeChange.Step with its real dt, so it lands even under a PAUSE or a death,
-// exactly as the banner would have.
+// FIT: a cycling glyph is never wider than the letter it stands in for (measured advances), so a corrupting or decoding
+// line is never wider than the settled one, which WorldBanner.Layout already fits inside the safe area; every fragment and
+// bar is placed inside the safe area with WorldBanner.SafeMargin to spare (AltitudeGlitchTest: iPhone 15, 1080x1920,
+// 1080x2520, 1080x2640, iPad).
+// COST: the view (one canvas, a slab, 18 Texts, 10 Images) is built once and reused; per tick only strings and rects change.
+// Glyph advances are read once per face from its glyph info (no TextGenerator at all). No render textures.
 public class AltitudeGlitchText : MonoBehaviour
 {
-    // ---- timing, seconds from the lock ----
-    public const float Seconds = .72f;
-    public const float NoiseUntil = .5f;
-    public const float NoiseFullUntil = .18f;   // full density until here, thinning to none at NoiseUntil
-    public const float DecodeFrom = .16f;
-    public const float DecodeTo = .62f;
+    public enum Stage { Idle = 0, Ascend = 1, Glitch = 2 }
+
+    // ---- timing ----
+    public const float AscendLead = 1f;         // "ASCENDING" is up this long before the pull-up starts
+    // the glitch, seconds from the pull-up; it is clean by Seconds and holds clean until the lock (StallRiseSeconds)
+    public const float CorruptTo = .2f;         // "ASCENDING" is fully corrupted by here ...
+    public const float DecodeFrom = .24f;       // ... the lock line's letters begin locking in ...
+    public const float DecodeTo = .64f;         // ... and the last is in here
+    public const float NoiseFullUntil = .2f;    // the fragments: full density until here, thinning to none at NoiseUntil
+    public const float NoiseUntil = .56f;
+    public const float Seconds = .7f;           // the glitch's length (the lock comes at StallRiseSeconds .8)
+    public const float GiveUpAfter = 2f;        // a lock that never comes: hand over anyway this long into the glitch
     public const float Fps = 24f;
 
     // ---- the look, canvas units (WorldBanner's: 800x1200 Expand reference) ----
     public const int NoiseSlots = 12, BarSlots = 10;
     public const int NoiseFontSize = 26;
     public const float GhostOffset = 6f;        // the red / cyan split at its widest
+    public const float SlabJolt = 6f;           // the slab's sideways jolt at its widest
     public const float Margin = WorldBanner.SafeMargin;
     const float TextPad = 8f;                   // outline + cel shadow (WorldBanner's)
     const float ItalicOverhang = .12f;
@@ -67,28 +77,53 @@ public class AltitudeGlitchText : MonoBehaviour
     public static bool UsesOrbitronPools(Font font) { return font != null && font.name.StartsWith("Orbitron"); }
 
     // ---- one run, precomputed (pure: tests build it for any screen) ----
-    public sealed class Plan
+
+    // One line set laid out on the card: the lines, their sizes and places, and per letter what may stand in for it.
+    public sealed class CardLines
     {
         public string Message;
         public WorldBanner.Fit Fit;
+        public string[] Lines;                  // [title (may hold a wrapped "\n"), sub] or [title]
+        public int[] Sizes;
+        public float[] Y;                       // the lines' centres from the card's, units
+        public float[] Heights;
+        public float[] FinalWidth;              // units, at rest
+        public char[][] Candidates;             // per char of the lines, flattened: glyphs no wider than it (null: kept)
+        public float[] At;                      // per flattened char: when it locks in (decode) or breaks (corrupt)
+    }
+
+    public sealed class Plan
+    {
+        public string Message;                  // the lock line
+        public WorldBanner.Fit Fit;             // ... laid out as the alarm banner will be
+        public CardLines Source;                    // "ASCENDING" (null: the pull-up came with no card up)
+        public CardLines Target;                    // the lock line
         public Vector2 Screen;
-        public string Decode;                   // the pool
+        public string Decode;
         public string[] Noise;
         public System.Func<char, float> Advance;   // em
-        public string[] Lines;                  // [title (may hold a wrapped "\n"), sub or null]
-        public int[] Sizes;                     // their font sizes
-        public float[] FinalWidth;              // units, at rest
-        public char[][] Candidates;             // per char of each line, flattened (title then sub): glyphs no wider than it
-        public float[] LockAt;                  // per flattened char
         public int Seed;
         public Frame Frame = new Frame();
+        // (the target's, for the tests)
+        public string[] Lines => Target.Lines;
+        public int[] Sizes => Target.Sizes;
+        public float[] FinalWidth => Target.FinalWidth;
     }
 
     public sealed class Frame
     {
+        public Stage Stage;
         public float T;
         public bool TextShown;
+        public bool Target;                     // the lock line is up (else "ASCENDING")
         public string Title, Sub;
+        public int TitleSize, SubSize;
+        public float TitleY, SubY;              // units from the card's centre
+        public float TextScale = 1f, TextX;
+        public bool SlabShown;
+        public Vector2 Slab;                    // units, at rest
+        public Vector2 SlabScale = Vector2.one;
+        public float SlabX;
         public float Ghost;                     // the split this tick, units
         public readonly string[] Noise = new string[NoiseSlots];
         public readonly bool[] NoiseOn = new bool[NoiseSlots];
@@ -99,62 +134,63 @@ public class AltitudeGlitchText : MonoBehaviour
         public readonly int[] BarColor = new int[BarSlots];
     }
 
-    public static Plan Prepare(string message, Vector2 screen, Rect safe, Font font, int seed)
+    public static Plan Prepare(string message, string source, Vector2 screen, Rect safe, Font font, int seed)
     {
         var p = new Plan { Message = message ?? "", Screen = screen, Seed = seed };
         if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
-        p.Fit = WorldBanner.Layout(p.Message, WorldBanner.Style.Alarm, screen, safe, font);
         bool orb = UsesOrbitronPools(font);
         p.Decode = orb ? DecodeGlyphs : DecodeAscii;
         p.Noise = orb ? NoiseTokens : NoiseAscii;
-        p.Lines = p.Fit.Subtitle != null ? new[] { p.Fit.Title, p.Fit.Subtitle } : new[] { p.Fit.Title };
-        p.Sizes = p.Fit.Subtitle != null ? new[] { p.Fit.FontSize, p.Fit.SubFontSize } : new[] { p.Fit.FontSize };
-        var table = Advances(font, p.Decode + string.Concat(p.Noise) + p.Message);
+        var table = Advances(font, p.Decode + string.Concat(p.Noise) + p.Message + (source ?? ""));
         p.Advance = c => table.TryGetValue(c, out float a) ? a : .8f;
+        p.Fit = WorldBanner.Layout(p.Message, WorldBanner.Style.Alarm, screen, safe, font);
+        p.Target = Lay(p, p.Message, p.Fit, DecodeFrom, DecodeTo, true);
+        if (!string.IsNullOrEmpty(source))
+            p.Source = Lay(p, source, WorldBanner.Layout(source, WorldBanner.Style.Classic, screen, safe, font), 0f, CorruptTo, false);
+        return p;
+    }
 
-        int n = 0;
-        foreach (var l in p.Lines) n += l.Length;
-        p.Candidates = new char[n][];
-        p.LockAt = new float[n];
-        p.FinalWidth = new float[p.Lines.Length];
-        int k = 0, letters = 0;
-        foreach (var l in p.Lines) foreach (char c in l) if (Scrambles(c)) letters++;
-        int li = 0;
-        for (int L = 0; L < p.Lines.Length; L++)
+    static CardLines Lay(Plan p, string message, WorldBanner.Fit fit, float from, float to, bool leftToRight)
+    {
+        var t = new CardLines { Message = message, Fit = fit };
+        bool sub = fit.Subtitle != null;
+        t.Lines = sub ? new[] { fit.Title, fit.Subtitle } : new[] { fit.Title };
+        t.Sizes = sub ? new[] { fit.FontSize, fit.SubFontSize } : new[] { fit.FontSize };
+        t.Y = sub ? new[] { fit.TitleY, fit.SubY } : new[] { fit.TitleY };
+        t.Heights = sub ? new[] { fit.TitleHeight, fit.SubHeight } : new[] { fit.TitleHeight };
+        int n = 0, letters = 0;
+        foreach (var l in t.Lines) { n += l.Length; foreach (char c in l) if (Scrambles(c)) letters++; }
+        t.Candidates = new char[n][];
+        t.At = new float[n];
+        t.FinalWidth = new float[t.Lines.Length];
+        int k = 0, li = 0;
+        for (int L = 0; L < t.Lines.Length; L++)
         {
-            float w = 0f;
-            foreach (char c in p.Lines[L])
+            foreach (char c in t.Lines[L])
             {
-                if (c != '\n') w += p.Advance(c) * p.Sizes[L];
                 if (Scrambles(c))
                 {
                     float a = p.Advance(c);
                     var list = new List<char>();
                     foreach (char g in p.Decode) if (g != c && p.Advance(g) <= a + 1e-4f) list.Add(g);
                     if (list.Count == 0) list.Add(c);
-                    p.Candidates[k] = list.ToArray();
-                    // left to right, title then subtitle, each a hair early or late
-                    float u = letters > 1 ? li / (float)(letters - 1) : 1f;
-                    float jitter = (Hash(seed, li, 977) % 100 / 100f - .5f) * .06f;
-                    p.LockAt[k] = Mathf.Clamp(DecodeFrom + (DecodeTo - DecodeFrom) * u + jitter, DecodeFrom, DecodeTo);
+                    t.Candidates[k] = list.ToArray();
+                    // decoding: left to right, a hair early or late; corrupting: in a scattered order
+                    float u = leftToRight ? (letters > 1 ? li / (float)(letters - 1) : 1f) : (Hash(p.Seed, li, 433) % 1000) / 999f;
+                    float jitter = leftToRight ? (Hash(p.Seed, li, 977) % 100 / 100f - .5f) * .06f : 0f;
+                    t.At[k] = Mathf.Clamp(from + (to - from) * u + jitter, from, to);
                     li++;
                 }
-                else p.LockAt[k] = 0f;
                 k++;
             }
-            // (a wrapped title: the widest of its lines)
-            if (p.Lines[L].IndexOf('\n') >= 0)
-            {
-                w = 0f;
-                foreach (var part in p.Lines[L].Split('\n')) w = Mathf.Max(w, Width(p, part, p.Sizes[L]));
-            }
-            p.FinalWidth[L] = w;
+            t.FinalWidth[L] = Width(p, t.Lines[L], t.Sizes[L]);
         }
-        return p;
+        return t;
     }
 
     static bool Scrambles(char c) { return c != ' ' && c != '\n'; }
 
+    // A line's width in units at `size` (the widest of its own lines when it holds a "\n").
     public static float Width(Plan p, string line, int size)
     {
         float w = 0f, best = 0f;
@@ -166,7 +202,7 @@ public class AltitudeGlitchText : MonoBehaviour
         return Mathf.Max(best, w);
     }
 
-    // Every glyph's advance in em, as Text draws it (BoldAndItalic), measured once per face.
+    // Every glyph's advance in em, as Text draws it (BoldAndItalic), read once per face.
     static Font measuredFont;
     static readonly Dictionary<char, float> measured = new Dictionary<char, float>();
     const int MeasureSize = 100;
@@ -190,7 +226,7 @@ public class AltitudeGlitchText : MonoBehaviour
         return measured;
     }
 
-    // ---- the frame at time t (pure) ----
+    // ---- the frame at time t of a stage (pure) ----
 
     public static float NoiseDensity(float t)
     {
@@ -201,61 +237,145 @@ public class AltitudeGlitchText : MonoBehaviour
 
     public static int TickAt(float t) { return Mathf.FloorToInt(Mathf.Max(0f, t) * Fps); }
 
-    public static Frame Compose(Plan p, float t)
+    // The ordinary climb card's pop-in, held at rest after (WorldBanner's classic intro poses).
+    static WorldBanner.Pose AscendPose(float t)
+    {
+        var poses = WorldBanner.IntroFor(WorldBanner.Style.Classic);
+        int tick = TickAt(t), acc = 0;
+        foreach (var pose in poses)
+        {
+            if (pose.ticks <= 0 || tick < acc + pose.ticks) return pose;
+            acc += pose.ticks;
+        }
+        return poses[poses.Length - 1];
+    }
+
+    public static Frame Compose(Plan p, Stage stage, float t)
     {
         var f = p.Frame;
+        f.Stage = stage;
         f.T = t;
         int tick = TickAt(t);
-        // the message: cycling, then locked in
+        f.Ghost = 0f;
+        f.SlabX = 0f;
+        f.TextX = 0f;
+        f.TextScale = 1f;
+        f.SlabScale = Vector2.one;
+        if (stage == Stage.Ascend && p.Source != null)
+        {
+            // "ASCENDING", an ordinary climb's card
+            var pose = AscendPose(t);
+            Set(f, p.Source, false, p.Source.Lines[0], null);
+            f.SlabShown = pose.shown;
+            f.TextShown = pose.shown && pose.text > 0f;
+            f.SlabScale = new Vector2(pose.slab, pose.slabY);
+            f.SlabX = WorldBanner.ClampOffset(p.Source.Fit, pose.slab, pose.x);
+            f.TextScale = pose.text;
+            f.TextX = pose.textX;
+            Quiet(f);
+            return f;
+        }
+        if (stage != Stage.Glitch) { f.SlabShown = f.TextShown = false; f.Title = f.Sub = null; Quiet(f); return f; }
+
+        // the hack: "ASCENDING" breaks up, then the lock line decodes in its place
         int k = 0;
-        f.Title = DecodeLine(p, 0, t, tick, ref k);
-        f.Sub = p.Lines.Length > 1 ? DecodeLine(p, 1, t, tick, ref k) : null;
-        // a few blink ticks while it is still all noise
-        f.TextShown = t >= DecodeFrom || Hash(p.Seed, tick, 31) % 4 != 0;
-        float settle = Mathf.Clamp01((t - DecodeFrom) / (DecodeTo - DecodeFrom));
-        f.Ghost = t >= DecodeTo ? 0f : GhostOffset * (1f - settle) * (Hash(p.Seed, tick, 57) % 2 == 0 ? 1f : -.6f);
+        if (p.Source != null && t < CorruptTo)
+        {
+            string a = Corrupt(p, p.Source, 0, t, tick, ref k);
+            Set(f, p.Source, false, a, null);
+        }
+        else
+        {
+            string title = Decode(p, p.Target, 0, t, tick, ref k);
+            string sub = p.Target.Lines.Length > 1 ? Decode(p, p.Target, 1, t, tick, ref k) : null;
+            Set(f, p.Target, true, title, sub);
+        }
+        bool settled = t >= DecodeTo;
+        uint h = Hash(p.Seed, tick, 31);
+        f.TextShown = settled || h % 5 != 0;              // a few blink ticks
+        f.SlabShown = settled || h % 4 != 1;
+        float settle = Mathf.Clamp01(t / DecodeTo);
+        float side = Hash(p.Seed, tick, 57) % 2 == 0 ? 1f : -.6f;
+        f.Ghost = settled ? 0f : GhostOffset * (1f - settle * .7f) * side;
+        f.SlabX = settled ? 0f : WorldBanner.ClampOffset(f.Target ? p.Target.Fit : p.Source.Fit, 1f, SlabJolt * (1f - settle) * -side);
 
         float s = p.Fit.Scale;
         Rect safe = p.Fit.SafeRect;
         float dens = NoiseDensity(t);
         for (int i = 0; i < NoiseSlots; i++)
         {
-            uint h = Hash(p.Seed, tick, 101 + i);
-            bool on = dens > 0f && (i + 1) / (float)NoiseSlots <= dens + .001f && h % 7 != 0;
+            uint hh = Hash(p.Seed, tick, 101 + i);
+            bool on = dens > 0f && (i + 1) / (float)NoiseSlots <= dens + .001f && hh % 7 != 0;
             f.NoiseOn[i] = on;
             if (!on) { f.Noise[i] = ""; continue; }
-            string txt = NoiseText(p, h);
+            string txt = NoiseText(p, hh);
             f.Noise[i] = txt;
-            float w = NoisePadWidth(p, txt) * s, hgt = NoiseFontSize * 1.3f * s;
-            f.NoisePx[i] = Place(safe, s, w, hgt, h);
+            f.NoisePx[i] = Place(safe, s, NoisePadWidth(p, txt) * s, NoiseFontSize * 1.3f * s, hh);
         }
         for (int i = 0; i < BarSlots; i++)
         {
-            uint h = Hash(p.Seed, tick, 301 + i);
-            bool on = dens > 0f && (i + 1) / (float)BarSlots <= dens + .001f && h % 5 != 0;
+            uint hh = Hash(p.Seed, tick, 301 + i);
+            bool on = dens > 0f && (i + 1) / (float)BarSlots <= dens + .001f && hh % 5 != 0;
             f.BarOn[i] = on;
             if (!on) continue;
-            float w = (30f + h % 230) * s, hgt = (h >> 8) % 3 == 0 ? 4f * s : NoiseFontSize * .9f * s;   // a block run, or a tear line
-            f.BarPx[i] = Place(safe, s, w, hgt, h >> 3);
-            f.BarAlpha[i] = .25f * (1 + (int)((h >> 12) % 4));   // ░ ▒ ▓ █
-            f.BarColor[i] = (int)((h >> 16) % 3);
+            float w = (30f + hh % 230) * s, hgt = (hh >> 8) % 3 == 0 ? 4f * s : NoiseFontSize * .9f * s;   // a block run, or a tear line
+            f.BarPx[i] = Place(safe, s, w, hgt, hh >> 3);
+            f.BarAlpha[i] = .25f * (1 + (int)((hh >> 12) % 4));   // ░ ▒ ▓ █
+            f.BarColor[i] = (int)((hh >> 16) % 3);
         }
         return f;
+    }
+
+    static void Set(Frame f, CardLines t, bool target, string title, string sub)
+    {
+        f.Target = target;
+        f.Title = title;
+        f.Sub = sub;
+        f.TitleSize = t.Sizes[0];
+        f.TitleY = t.Y[0];
+        f.SubSize = t.Sizes.Length > 1 ? t.Sizes[1] : 0;
+        f.SubY = t.Y.Length > 1 ? t.Y[1] : 0f;
+        f.Slab = t.Fit.Slab;
+    }
+
+    static void Quiet(Frame f)
+    {
+        for (int i = 0; i < NoiseSlots; i++) f.NoiseOn[i] = false;
+        for (int i = 0; i < BarSlots; i++) f.BarOn[i] = false;
     }
 
     // A noise fragment's footprint, units: its advances plus the italic overhang and a hair each side.
     public static float NoisePadWidth(Plan p, string txt) { return Width(p, txt, NoiseFontSize) + 2f * TextPad + ItalicOverhang * NoiseFontSize; }
 
-    static string DecodeLine(Plan p, int L, float t, int tick, ref int k)
+    // The lock line: a letter cycles glyphs until its At, then is itself.
+    static string Decode(Plan p, CardLines t, int L, float time, int tick, ref int k)
     {
-        string line = p.Lines[L];
+        k = 0;
+        for (int j = 0; j < L; j++) k += t.Lines[j].Length;
+        string line = t.Lines[L];
         var buf = new char[line.Length];
         for (int i = 0; i < line.Length; i++, k++)
         {
             char c = line[i];
-            if (!Scrambles(c) || t >= p.LockAt[k]) { buf[i] = c; continue; }
-            var cands = p.Candidates[k];
+            if (!Scrambles(c) || time >= t.At[k]) { buf[i] = c; continue; }
+            var cands = t.Candidates[k];
             buf[i] = cands[Hash(p.Seed, tick, 1000 + k) % (uint)cands.Length];
+        }
+        return new string(buf);
+    }
+
+    // "ASCENDING": a letter is itself until its At, then cycles glyphs.
+    static string Corrupt(Plan p, CardLines t, int L, float time, int tick, ref int k)
+    {
+        k = 0;
+        string line = t.Lines[L];
+        var buf = new char[line.Length];
+        for (int i = 0; i < line.Length; i++, k++)
+        {
+            char c = line[i];
+            if (!Scrambles(c) || time < t.At[k]) { buf[i] = c; continue; }
+            var cands = t.Candidates[k];
+            buf[i] = cands[Hash(p.Seed, tick, 3000 + k) % (uint)cands.Length];
         }
         return new string(buf);
     }
@@ -295,46 +415,79 @@ public class AltitudeGlitchText : MonoBehaviour
         }
     }
 
+    // The half-extent a line may reach from the card's centre, units (tests).
+    public static float LineHalfExtent(int size, float width)
+    {
+        return width * .5f + TextPad + ItalicOverhang * size + GhostOffset;
+    }
+
     // ---- the run ----
 
     static Plan plan;
-    static float clock = -1f;
+    static Stage stage;
+    static float clock;
     static int shownTick = -1;
     static System.Action<string> done;
 
-    public static bool Active => clock >= 0f;
+    public static Stage Current => stage;
+    public static bool Active => stage != Stage.Idle;
+    public static bool Glitching => stage == Stage.Glitch;
     public static float Clock => clock;
-    public static Plan Current => plan;
-    public static int Runs { get; private set; }
-    public static int Finished { get; private set; }
+    public static Plan CurrentPlan => plan;
+    public static int Ascends { get; private set; }
+    public static int Runs { get; private set; }         // glitches started
+    public static int Finished { get; private set; }     // hand-overs
     public static string LastHandedOver { get; private set; }
     // Tests: the face to lay out with (null: the banner's).
     public static Font FontOverride;
 
-    // Corrupt the screen, then call `then(message)` (WorldBanner.Show) Seconds later.
-    public static void Play(string message, System.Action<string> then)
+    static Font Face() { return FontOverride != null ? FontOverride : WorldBanner.OrbitronOrBuiltin(); }
+
+    // THE LIE: "ASCENDING" (`source`) comes up as a climb's card; `message` is what it will turn into.
+    public static void Ascend(string source, string message)
     {
-        Runs++;
-        Font font = FontOverride != null ? FontOverride : WorldBanner.OrbitronOrBuiltin();
-        plan = Prepare(message, ScreenInfo.Size, ScreenInfo.SafeArea, font, 7919 * Runs + 13);
-        done = then;
+        Ascends++;
+        plan = Prepare(message, source, ScreenInfo.Size, ScreenInfo.SafeArea, Face(), 7919 * (Ascends + Runs) + 13);
+        stage = Stage.Ascend;
         clock = 0f;
         shownTick = -1;
+        done = null;
         Draw();
     }
 
-    // One frame, real (unscaled) seconds.
+    // THE HACK: the pull-up has started. `then(message)` is called at the lock (Reveal).
+    public static void Corrupt(string message, System.Action<string> then)
+    {
+        Runs++;
+        if (plan == null || stage != Stage.Ascend || plan.Message != message)
+            plan = Prepare(message, null, ScreenInfo.Size, ScreenInfo.SafeArea, Face(), 7919 * (Ascends + Runs) + 13);
+        stage = Stage.Glitch;
+        clock = 0f;
+        shownTick = -1;
+        done = then;
+        Draw();
+    }
+
+    // THE DENIAL: the lock. The exact line goes to the banner now (if the glitch is still decoding, it snaps clean).
+    public static void Reveal()
+    {
+        if (stage != Stage.Glitch) return;
+        Finish();
+    }
+
+    // One frame, the world's scaled seconds.
     public static void Step(float dt)
     {
-        if (clock < 0f || dt <= 0f) return;
+        if (stage == Stage.Idle || dt <= 0f) return;
         clock += dt;
-        if (clock >= Seconds) { Finish(); return; }
+        if (stage == Stage.Glitch && clock >= GiveUpAfter) { Finish(); return; }
+        if (stage == Stage.Ascend && clock >= AscendLead + GiveUpAfter) { Reset(); return; }   // (the pull-up never came)
         Draw();
     }
 
     static void Finish()
     {
-        clock = -1f;
+        stage = Stage.Idle;
         Hide();
         Finished++;
         var then = done;
@@ -344,20 +497,23 @@ public class AltitudeGlitchText : MonoBehaviour
         if (then != null) then(msg);
     }
 
-    // Let go without handing over (a new visit, a scene change, tests).
+    // Let go without handing over (a new visit, a scene change, a death, a way out, tests).
     public static void Reset()
     {
-        clock = -1f;
+        stage = Stage.Idle;
         done = null;
         Hide();
     }
 
-    public static void ResetCounters() { Runs = 0; Finished = 0; LastHandedOver = null; }
+    public static void ResetCounters() { Ascends = 0; Runs = 0; Finished = 0; LastHandedOver = null; }
 
     // ---- the view: built once, reused ----
 
     static AltitudeGlitchText view;
     Canvas canvas;
+    CanvasScaler scaler;
+    Image slab;
+    RectTransform card, type;
     Text title, sub, titleRed, titleCyan, subRed, subCyan;
     readonly Text[] noise = new Text[NoiseSlots];
     readonly Image[] bars = new Image[BarSlots];
@@ -368,7 +524,7 @@ public class AltitudeGlitchText : MonoBehaviour
         int tick = TickAt(clock);
         if (tick == shownTick) return;
         shownTick = tick;
-        var f = Compose(plan, clock);
+        var f = Compose(plan, stage, clock);
         if (!Application.isPlaying) return;
         if (view == null) view = Build();
         view.Apply(plan, f);
@@ -385,15 +541,12 @@ public class AltitudeGlitchText : MonoBehaviour
         var c = go.GetComponent<Canvas>();
         c.renderMode = RenderMode.ScreenSpaceOverlay;
         c.sortingOrder = 601;   // WorldBanner's 600: the card takes this spot as it hands over
-        var scaler = go.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
         var v = go.AddComponent<AltitudeGlitchText>();
         v.canvas = c;
-        var r = new GameObject("Root", typeof(RectTransform));
-        r.transform.SetParent(go.transform, false);
-        v.root = (RectTransform)r.transform;
-        v.root.anchorMin = v.root.anchorMax = v.root.pivot = new Vector2(.5f, .5f);
-        Font font = FontOverride != null ? FontOverride : WorldBanner.OrbitronOrBuiltin();
+        v.scaler = go.GetComponent<CanvasScaler>();
+        v.scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        v.root = NewRect("Root", go.transform);
+        Font font = Face();
         for (int i = 0; i < BarSlots; i++)
         {
             var b = new GameObject("Bar" + i, typeof(Image));
@@ -403,19 +556,36 @@ public class AltitudeGlitchText : MonoBehaviour
             v.bars[i] = img;
         }
         for (int i = 0; i < NoiseSlots; i++) v.noise[i] = MakeText("Noise" + i, v.root, font, NoiseFontSize, false);
-        v.titleCyan = MakeText("TitleCyan", v.root, font, WorldBanner.BaseFontSize, false);
-        v.titleRed = MakeText("TitleRed", v.root, font, WorldBanner.BaseFontSize, false);
-        v.title = MakeText("Title", v.root, font, WorldBanner.BaseFontSize, true);
-        v.subCyan = MakeText("SubCyan", v.root, font, WorldBanner.BaseFontSize, false);
-        v.subRed = MakeText("SubRed", v.root, font, WorldBanner.BaseFontSize, false);
-        v.sub = MakeText("Sub", v.root, font, WorldBanner.BaseFontSize, true);
+        v.card = NewRect("Card", v.root);
+        var slabGo = new GameObject("Slab", typeof(Image));
+        slabGo.transform.SetParent(v.card, false);
+        v.slab = slabGo.GetComponent<Image>();
+        v.slab.sprite = Resources.Load<Sprite>("DeathPanel/dp_slab");
+        v.slab.color = v.slab.sprite != null ? Color.white : AkiraPalette.Red;
+        v.slab.raycastTarget = false;
+        v.type = NewRect("Type", v.card);
+        v.titleCyan = MakeText("TitleCyan", v.type, font, WorldBanner.BaseFontSize, false);
+        v.titleRed = MakeText("TitleRed", v.type, font, WorldBanner.BaseFontSize, false);
+        v.title = MakeText("Title", v.type, font, WorldBanner.BaseFontSize, true);
+        v.subCyan = MakeText("SubCyan", v.type, font, WorldBanner.BaseFontSize, false);
+        v.subRed = MakeText("SubRed", v.type, font, WorldBanner.BaseFontSize, false);
+        v.sub = MakeText("Sub", v.type, font, WorldBanner.BaseFontSize, true);
         v.root.gameObject.SetActive(false);
         return v;
     }
 
+    static RectTransform NewRect(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);
+        return rt;
+    }
+
     static Text MakeText(string name, RectTransform parent, Font font, int size, bool outlined)
     {
-        var go = outlined ? new GameObject(name, typeof(Text), typeof(Outline)) : new GameObject(name, typeof(Text));
+        var go = outlined ? new GameObject(name, typeof(Text), typeof(Outline), typeof(Shadow)) : new GameObject(name, typeof(Text));
         go.transform.SetParent(parent, false);
         var t = go.GetComponent<Text>();
         t.font = font;
@@ -429,9 +599,13 @@ public class AltitudeGlitchText : MonoBehaviour
         t.text = "";
         if (outlined)
         {
+            // WorldBanner's: an ink outline and a hard ink cel drop
             var o = go.GetComponent<Outline>();
             o.effectColor = AkiraPalette.Ink;
             o.effectDistance = new Vector2(3, -3);
+            var sh = go.GetComponent<Shadow>();
+            sh.effectColor = AkiraPalette.Ink;
+            sh.effectDistance = new Vector2(5, -6);
         }
         var rt = t.rectTransform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);
@@ -443,24 +617,33 @@ public class AltitudeGlitchText : MonoBehaviour
     void Apply(Plan p, Frame f)
     {
         float s = Mathf.Max(.0001f, p.Fit.Scale);
+        scaler.scaleFactor = s;
         canvas.scaleFactor = s;
-        GetComponent<CanvasScaler>().scaleFactor = s;
         root.gameObject.SetActive(true);
         Vector2 half = p.Screen * .5f;
-        // the message on the card's spot
-        Vector2 card = p.Fit.CardOffset;
-        Line(title, titleRed, titleCyan, f.Title, p.Fit.FontSize, card + new Vector2(0f, p.Fit.TitleY), p.Fit.TitleHeight, f);
+        // the card, on the banner's spot
+        var fit = f.Target || p.Source == null ? p.Target.Fit : p.Source.Fit;
+        card.anchoredPosition = fit.CardOffset;
+        slab.enabled = f.SlabShown;
+        var srt = slab.rectTransform;
+        srt.sizeDelta = f.Slab;
+        srt.localScale = new Vector3(f.SlabScale.x, f.SlabScale.y, 1f);
+        srt.anchoredPosition = new Vector2(f.SlabX, 0f);
+        type.localScale = new Vector3(f.TextScale, f.TextScale, 1f);
+        type.anchoredPosition = new Vector2(f.TextX, -2f);
+        Line(title, titleRed, titleCyan, f.Title, f.TitleSize, f.TitleY, f);
         bool hasSub = f.Sub != null;
         sub.gameObject.SetActive(hasSub); subRed.gameObject.SetActive(hasSub); subCyan.gameObject.SetActive(hasSub);
-        if (hasSub) Line(sub, subRed, subCyan, f.Sub, p.Fit.SubFontSize, card + new Vector2(0f, p.Fit.SubY), p.Fit.SubHeight, f);
-        // the noise
+        if (hasSub) Line(sub, subRed, subCyan, f.Sub, f.SubSize, f.SubY, f);
+        // the fragments
+        int tick = TickAt(f.T);
         for (int i = 0; i < NoiseSlots; i++)
         {
             var t = noise[i];
             t.enabled = f.NoiseOn[i];
             if (!f.NoiseOn[i]) continue;
             t.text = f.Noise[i];
-            t.color = BarColors[(i + TickAt(f.T)) % BarColors.Length];
+            t.color = BarColors[(i + tick) % BarColors.Length];
             Put(t.rectTransform, f.NoisePx[i], half, s);
         }
         for (int i = 0; i < BarSlots; i++)
@@ -475,25 +658,24 @@ public class AltitudeGlitchText : MonoBehaviour
         }
     }
 
-    void Line(Text main, Text red, Text cyan, string text, int size, Vector2 at, float height, Frame f)
+    void Line(Text main, Text red, Text cyan, string text, int size, float y, Frame f)
     {
-        var size2 = new Vector2(1600f, height + 20f);
-        Set(main, text, size, size2, f.TextShown);
-        Set(red, text, size, size2, f.TextShown);
-        Set(cyan, text, size, size2, f.TextShown);
+        var box = new Vector2(1600f, size * 1.6f + 20f);
+        Set(main, text, size, box, f.TextShown);
+        Set(red, text, size, box, f.TextShown && f.Ghost != 0f);
+        Set(cyan, text, size, box, f.TextShown && f.Ghost != 0f);
         main.color = AkiraPalette.Bone;
         red.color = new Color(AkiraPalette.Red.r, AkiraPalette.Red.g, AkiraPalette.Red.b, .85f);
         cyan.color = new Color(AkiraPalette.Cyan.r, AkiraPalette.Cyan.g, AkiraPalette.Cyan.b, .7f);
-        main.rectTransform.anchoredPosition = at;
-        red.rectTransform.anchoredPosition = at + new Vector2(f.Ghost, 0f);
-        cyan.rectTransform.anchoredPosition = at - new Vector2(f.Ghost, 0f);
-        red.enabled = cyan.enabled = f.TextShown && f.Ghost != 0f;
+        main.rectTransform.anchoredPosition = new Vector2(0f, y);
+        red.rectTransform.anchoredPosition = new Vector2(f.Ghost, y);
+        cyan.rectTransform.anchoredPosition = new Vector2(-f.Ghost, y);
     }
 
     static void Set(Text t, string text, int size, Vector2 box, bool shown)
     {
         t.enabled = shown;
-        t.text = text;
+        t.text = text ?? "";
         t.fontSize = Mathf.Max(1, size);
         t.rectTransform.sizeDelta = box;
     }
@@ -503,11 +685,5 @@ public class AltitudeGlitchText : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);
         rt.sizeDelta = new Vector2(px.width / s, px.height / s);
         rt.anchoredPosition = new Vector2((px.center.x - half.x) / s, (px.center.y - half.y) / s);
-    }
-
-    // The fit's half-extent a decoding line may reach from the card's centre, units (tests).
-    public static float LineHalfExtent(Plan p, int line, float width)
-    {
-        return width * .5f + TextPad + ItalicOverhang * p.Sizes[line] + GhostOffset;
     }
 }

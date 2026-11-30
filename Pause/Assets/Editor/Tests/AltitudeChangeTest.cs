@@ -255,7 +255,7 @@ public static class AltitudeChangeTest
         pass.Begin(w);
         var phases = new List<AltitudePhase>();
         float stallAt = -1f, lockAt = -1f, warnAt = -1f, cueAt = -1f, overAt = -1f;
-        bool lowAtWarning = false, hostileInWarning = true, rewardInWarning = true, calmInBeat = true, lowAtBoss = false, scaleHeld = true, pausedHeld = true;
+        bool lowAtWarning = false, hostileInWarning = true, rewardInWarning = true, hotInBeat = true, lowAtBoss = false, scaleHeld = true, pausedHeld = true;
         float dipTop = 0f;
         for (clock = 0f; clock < 175f; clock += Dt)
         {
@@ -274,8 +274,8 @@ public static class AltitudeChangeTest
             if (cueAt < 0f && pass.WindDowns > 0) cueAt = clock;
             if (stallAt < 0f && pass.Stalls > 0) stallAt = clock;
             if (lockAt < 0f && pass.Locks > 0) lockAt = clock;
-            if (pass.Phase == AltitudePhase.Stall) { dipTop = Mathf.Max(dipTop, pass.LowScale - pass.Scale); if (pass.Hostile) calmInBeat = false; }
-            if (pass.Beat && pass.Hostile) calmInBeat = false;
+            if (pass.Phase == AltitudePhase.Stall) { dipTop = Mathf.Max(dipTop, pass.LowScale - pass.Scale); if (!pass.Hostile) hotInBeat = false; }
+            if (pass.Beat && !pass.Hostile) hotInBeat = false;
             if (near && !running)
             {
                 if (warnAt < 0f) { warnAt = clock; lowAtWarning = pass.Phase == AltitudePhase.Low && pass.Locked && pass.Scale == pass.LowScale; }
@@ -292,7 +292,7 @@ public static class AltitudeChangeTest
               cueAt > 0f && cueAt < stallAt && stallAt < lockAt && lockAt < warnAt && warnAt < overAt && lowAtWarning && lowAtBoss);
         Check(w + " (low boss): the denied climb pulls up (" + dipTop.ToString("0.000") + " of scale) and drops back; one attempt, one lock",
               dipTop > .02f && pass.Stalls == 1 && pass.Locks == 1 && pass.Climbs == 0);
-        Check(w + " (low boss): no cannon or elite may act during the denied-climb beat", calmInBeat);
+        Check(w + " (low boss): the cannons and the elites keep coming through the denied-climb beat (user: \"continue to get bombarded\")", hotInBeat);
         Check(w + " (low boss): a PAUSE mid-attempt holds it", pausedHeld);
         Check(w + " (low boss): the pass (threat, shower, x1.5) runs through the whole " + AltitudeTuning.LowBossWarnSeconds + " s warning and stops as the boss comes out",
               hostileInWarning && rewardInWarning && Mathf.Abs((overAt - warnAt) - AltitudeTuning.LowBossWarnSeconds) < .2f);

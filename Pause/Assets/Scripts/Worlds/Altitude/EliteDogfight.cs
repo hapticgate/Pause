@@ -180,6 +180,17 @@ public static class EliteDogfight
         return true;
     }
 
+    // A LOW BOSS world's denied climb (AltitudeChange, on the lock): the dogfight does not stand down for it any more, so the
+    // pass's allowance starts afresh here -- a new wave comes in for the 15 s down low before the boss, as it did when the
+    // beat used to break the pass off and re-engage it. Those already on the board stay.
+    public static int SecondWaves { get; private set; }
+    public static void SecondWave()
+    {
+        SecondWaves++;
+        entered = Mathf.Min(entered, Alive);
+        nextEntry = Mathf.Min(nextEntry, clock + FirstEntrySeconds);
+    }
+
     static int lastAttackers;
     static bool AnyAttackStartedNow()
     {
