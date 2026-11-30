@@ -5,7 +5,7 @@ lab=load('verdant',['jungle','suburb','dense','terrace','water','meadow'])
 # top of a run's first view: its lower part is in the opening view (the opening wildfires have ground to burn), its upper part just above it (the first
 # launch site has a clearing to stand in). Dealt from the plan's own row 0, the first screen and a half was all city: VerdantBackdropTest counted 122
 # pieces over 200 seeded runs, then 200 with the band wholly above the view (a site each, no opening fire).
-ROLL=2170
+ROLL=2100
 yy,xx=np.mgrid[0:H,0:W]
 built=(lab=='built')|(lab=='terrace')
 def cell(ys,xs):
