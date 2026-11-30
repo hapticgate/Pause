@@ -631,6 +631,9 @@ public class AttackRun
     public int fired, hops;
     public float angle;
     public float budget;
+    // Optional per-firing BOSS cap, in hit points actually taken (after ShipAttackHits.BossScale); < 0: none (the default).
+    // Honoured by ShipAttackHits.Hit for hits that pass this run as capRun; bossTaken is what this firing has dealt so far.
+    public float bossCap = -1f, bossTaken;
     public Vector3 point, dir;   // dir: the thrown disc's heading
     public AttackSprite visual, disc;
     public SparkBolt spark;   // Volt Viper's spark (ShipAttackSpark.cs), allocated once per slot
@@ -665,6 +668,7 @@ public class AttackRun
         fired = hops = 0;
         angle = 0f;
         budget = 1f;
+        bossCap = -1f; bossTaken = 0f;
         point = dir = Vector3.zero;
         visual = disc = null;
         HideSparks();

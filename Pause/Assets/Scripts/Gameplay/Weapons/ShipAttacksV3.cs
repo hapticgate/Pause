@@ -168,6 +168,10 @@ public partial class ShipAttackRunner
     // for at most ReturnSeconds, and crashes into the first thing it meets: ReturnWeight of a hit (the boss:
     // ReturnBossWeight, a whole one; its own hit window still limits it to one hurt per shot)
     public const float ReturnSpeed = 18f, ReturnSeconds = 2.5f, ReturnRadius = .3f, ReturnWeight = .5f, ReturnBossWeight = 1f;
+    // ...but one gust's returns (the twins included) take at most this many hearts off a boss in all, measured after the
+    // ultimate boss scale (AttackRun.bossCap). Up to ReturnMax returns at 0.75 each could take 12 (user, 2026-11-30: "A cap
+    // 3 hearts per gust"). Returns past the cap still fly, crash and pop on the boss, and hit everything else normally.
+    public const float ReturnBossHeartsPerGust = 3f;
 
     static readonly int[] OneShot = ShipFxArt.BurstTicks;
 

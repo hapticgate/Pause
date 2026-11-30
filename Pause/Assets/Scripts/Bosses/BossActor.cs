@@ -1240,6 +1240,7 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
             if (actor != null) actor.Flash(.3f);
             return false;
         }
+        ShipAttackHits.NoteBossDamage(weight * ShipAttackHits.BossScale);   // what came off (a firing's boss cap reads it)
         if (!FxDue(weight)) return true;
         TargetExplosion.Spawn(transform.position + Vector3.down * .35f, kind,
                               weight >= .5f ? TargetExplosion.Size.Medium : TargetExplosion.Size.Small, ship);

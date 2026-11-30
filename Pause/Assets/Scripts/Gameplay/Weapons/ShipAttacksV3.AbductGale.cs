@@ -339,6 +339,7 @@ public partial class ShipAttackRunner
     void StartGale(AttackRun run, AttackV3 v, Vector3 nose)
     {
         var l = run.loadout;
+        run.bossCap = ReturnBossHeartsPerGust;   // the returns' boss total per gust (StepReturns passes the run)
         if (Application.isPlaying) ShieldShockwave.Prewarm();   // the clock that drives EnemyShove
         for (int j = 0; j < GustPieces; j++)
         {
@@ -379,7 +380,8 @@ public partial class ShipAttackRunner
 
     // The returned shots fly; the first target one meets takes the crash and the shot pops. Anything hostile in
     // the way is broken (the boss's and enemies' shots crash into each other). The boss goes through
-    // ShipAttackHits like every player attack, so its normal damage rules apply.
+    // ShipAttackHits like every player attack, with this firing's boss cap (ReturnBossHeartsPerGust): once the gust's
+    // returns have taken that much, a return still crashes and bursts on the boss but deals nothing.
     void StepReturns(AttackRun run, AttackV3 v, float dt, ref int kills)
     {
         Rect view = ShipTargets.View(.5f);
@@ -401,7 +403,7 @@ public partial class ShipAttackRunner
                 crashed = true;
                 Burst(run, t.transform.position, .8f);
                 bool boss = t.TryGetComponent(out BossTarget _) || t.TryGetComponent(out BossActor _);
-                if (ShipAttackHits.Hit(t.gameObject, ship, boss ? ReturnBossWeight : ShipSignaturesG3.DoveReturnWeight(run.loadout.weaponLevel), ref run.budget, HitKind.Ultimate)) kills++;
+                if (ShipAttackHits.Hit(t.gameObject, ship, boss ? ReturnBossWeight : ShipSignaturesG3.DoveReturnWeight(run.loadout.weaponLevel), ref run.budget, HitKind.Ultimate, run)) kills++;
             }
             bool gone = crashed || v.rAge[j] >= ReturnSeconds || (view.width < 100f && !view.Contains(now));
             if (!gone) continue;

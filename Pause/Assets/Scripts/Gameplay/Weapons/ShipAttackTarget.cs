@@ -16,10 +16,13 @@ using UnityEngine;
 // single homing shot of the screen-clear volley, a rail slug or a fireball
 // burst are 1; a gatling shell, a beam tick or a disc pass are a fraction.
 // Other targets (elites) get one budget per firing, shared by its contacts.
-// The BOSS has no per-firing, per-barrage or per-ram cap (BossTarget is
+// The BOSS has no per-barrage or per-ram cap (BossTarget is
 // IShipAttackTargetUncapped): every contact counts, and the only limit is the
 // boss's short hit window after a lost hit point (BossEncounter.TakePlayerHit,
-// BossConfig.HitInvulnerableSeconds). Weights bank into whole hits.
+// BossConfig.HitInvulnerableSeconds). Weights bank into whole hits. The one
+// exception is an OPT-IN per-firing boss cap (AttackRun.bossCap, honoured by
+// ShipAttackHits.Hit when the firing is passed in): today only Gale Wings' returned
+// shots use it (ShipAttackRunner.ReturnBossHeartsPerGust).
 public interface IShipAttackTarget
 {
     void TakeShipAttack(int ship, float weight, Vector3 at);
@@ -66,6 +69,13 @@ public static class ShipAttackHits
     // ShipLoadoutTable.WardenSentryScoreScale of its points (RunScore.OnKill / OnElite).
     public static bool SentryBoltHit;
 
+    // What has really come off a boss (hit points, after BossScale): BossTarget.Strike adds every hit that landed.
+    // A firing with a boss cap (AttackRun.bossCap) measures its share by the change in this across its hit.
+    public static float BossDamageDealt;
+    public static void NoteBossDamage(float hitPoints) { BossDamageDealt += hitPoints; }
+    // Boss contacts a firing's boss cap turned away (they still show their impact; tests).
+    public static int BossHitsCapped;
+
     // Counters for tests and previews.
     public static int Kills;
     public static int AttackTargetHits;
@@ -80,7 +90,10 @@ public static class ShipAttackHits
     // the hit to an IShipAttackTarget. Returns true when the target was
     // destroyed. `budget` is what is left of this firing's allowance for capped
     // targets (elites); uncapped ones (the boss, backdrop rocks) ignore it.
-    public static bool Hit(GameObject target, int ship, float weight, ref float budget, HitKind kind = HitKind.Normal)
+    // `capRun`: the firing this hit belongs to, when that firing may carry a per-firing BOSS cap (AttackRun.bossCap,
+    // in hit points after BossScale). A boss hit past the cap deals nothing (the caller still draws its impact); one
+    // that would cross it is trimmed to land exactly on it. Every other target ignores it.
+    public static bool Hit(GameObject target, int ship, float weight, ref float budget, HitKind kind = HitKind.Normal, AttackRun capRun = null)
     {
         if (target == null) return false;
         IShipAttackTarget special;
@@ -95,12 +108,21 @@ public static class ShipAttackHits
             }
             if (special is IShipAttackTargetUncapped)
             {
+                float scale = ScaleFor(kind);
+                bool capped = capRun != null && capRun.bossCap >= 0f && special is IBossAttackTarget;
+                if (capped)
+                {
+                    float left = capRun.bossCap - capRun.bossTaken;
+                    if (left <= 1e-4f) { BossHitsCapped++; return false; }
+                    weight = Mathf.Min(weight, left / scale);
+                }
                 AttackTargetHits++;
                 AttackTargetWeight += weight;
-                float was = BossScale;
-                BossScale = ScaleFor(kind);
+                float was = BossScale, dealt = BossDamageDealt;
+                BossScale = scale;
                 try { special.TakeShipAttack(ship, weight, target.transform.position); }
                 finally { BossScale = was; }
+                if (capped) capRun.bossTaken += BossDamageDealt - dealt;
                 return false;
             }
             float w = Mathf.Min(weight, budget);

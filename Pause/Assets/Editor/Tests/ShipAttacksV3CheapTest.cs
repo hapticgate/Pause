@@ -35,6 +35,8 @@ public static class ShipAttacksV3CheapTest
         GaleShovesAndCollides();
         GaleTurnsShots();
         GaleDrawsItsArt();
+        GaleBossCapRules();
+        GaleCapsBossPerGust();
         UpgradesScale();
 
         AttackPool.StopAll();
@@ -663,6 +665,146 @@ public static class ShipAttacksV3CheapTest
               !ShipAttackRunner.InGust(ship, new Vector2(0f, -3f), .3f, 6f, 4f, 60f));
         Check("a return shot is worth a whole boss hit and half a hit elsewhere",
               ShipAttackRunner.ReturnBossWeight >= 1f && ShipAttackRunner.ReturnWeight <= .5f);
+    }
+
+    // The per-firing boss cap itself (AttackRun.bossCap, honoured by ShipAttackHits.Hit): off by default, so every other
+    // ship is untouched; once spent it stops boss damage only -- ordinary enemies and other uncapped targets take returns
+    // as before.
+    static void GaleBossCapRules()
+    {
+        FreshScene();
+        Check("a gust's returns take at most 3 boss hearts (ReturnBossHeartsPerGust)",
+              Mathf.Approximately(ShipAttackRunner.ReturnBossHeartsPerGust, 3f));
+        var run = new AttackRun();
+        run.Begin(ShipLoadoutTable.For(1), 1, 0f);
+        Check("a firing has no boss cap unless its attack sets one", run.bossCap < 0f && run.bossTaken == 0f);
+        run.Begin(ShipLoadoutTable.For(14), 14, 0f);
+        run.bossCap = ShipAttackRunner.ReturnBossHeartsPerGust;
+        run.bossTaken = run.bossCap;   // spent
+        var enemy = Hazard(1f, 2f);
+        float budget = 1f;
+        Check("with the boss cap spent, a return still kills an ordinary enemy",
+              ShipAttackHits.Hit(enemy, 14, ShipAttackRunner.ReturnWeight, ref budget, HitKind.Ultimate, run));
+        var rock = Boss(-1f, 2f);   // an uncapped target that is not a boss (field rocks)
+        float budget2 = 1f;
+        ShipAttackHits.Hit(rock.gameObject, 14, .75f, ref budget2, HitKind.Ultimate, run);
+        Check("and a non-boss uncapped target still takes its full weight (" + rock.weight + ")",
+              rock.hits == 1 && Mathf.Approximately(rock.weight, .75f));
+        Object.DestroyImmediate(rock.gameObject);
+        if (enemy != null) Object.DestroyImmediate(enemy);
+        Check("a new firing starts its boss tally over", RebeginClears(run));
+    }
+
+    static bool RebeginClears(AttackRun run)
+    {
+        run.bossTaken = 2f;
+        run.Begin(ShipLoadoutTable.For(14), 14, 1f);
+        return run.bossCap < 0f && run.bossTaken == 0f;
+    }
+
+    // A real boss fight (Space): the Dove's gust turns a dense volley straight into the boss. Uncapped, 16 returns at 1 x 0.75
+    // would take 12 hearts; with the cap one gust takes exactly 3 (measured on the boss's own quarters), the returns past it
+    // still crash on the boss for nothing, the top level's twins share the same cap, and the next gust has its own 3.
+    static void GaleCapsBossPerGust()
+    {
+        int max = ShipWeaponUpgrades.MaxLevel;
+        try
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool twins = pass == 1;
+                SetLevel(14, twins ? max : 0);
+                var e = GaleFight();
+                if (e == null || e.State != BossEncounter.Phase.Fight) { Check("a Space boss fight starts for the gale cap", false); continue; }
+                var bossTarget = Object.FindFirstObjectByType<BossTarget>();
+                var bossCt = bossTarget != null ? bossTarget.GetComponent<ClearTarget>() : null;
+                Check("the boss's hitbox is a target in view (" + (bossCt != null ? bossCt.transform.position.ToString() : "none") + ")",
+                      bossCt != null && ShipTargets.InHomingView(bossCt.transform.position));
+                var c = Ship(14);
+                // the twins fan 16 degrees either side of the aim, so from far off they pass beside the boss: with twins the ship
+                // flies up close (the volley 2.5 below the boss), where both of a pair reach it
+                if (twins && bossCt != null) c.transform.position = bossCt.transform.position + Vector3.down * 4.2f;
+                string tag = twins ? "twins (level " + max + "): " : "level 0: ";
+                // level 0: 16 shots, 16 returns; top level: 8 shots, each a pair, 16 returns
+                int q0 = e.TotalQuarters, capped0 = ShipAttackHits.BossHitsCapped, hits0 = ShipAttackHits.AttackTargetHits;
+                var shots = Volley(twins ? 8 : 16, c.Runner.Nose);
+                c.Runner.Fire();
+                Steps(c.Runner, 3.6f);
+                int lost = q0 - e.TotalQuarters;
+                int contacts = ShipAttackHits.AttackTargetHits - hits0 + ShipAttackHits.BossHitsCapped - capped0;
+                Check(tag + "every shot of the volley was turned", AllPopped(shots));
+                Check(tag + "one gust into a dense volley takes exactly the cap off the boss (" + lost / 4f + " hearts, " + contacts + " returns crashed on it)",
+                      lost == Mathf.RoundToInt(ShipAttackRunner.ReturnBossHeartsPerGust * 4f));
+                Check(tag + "returns past the cap still crashed on the boss, for nothing (" + (ShipAttackHits.BossHitsCapped - capped0) + ")",
+                      ShipAttackHits.BossHitsCapped - capped0 > 0);
+                if (twins) Check("the twins flew (" + contacts + " returns from 8 shots) and did not get past the cap", contacts > 8);
+                Unregister(shots);
+                if (!twins)
+                {
+                    // the cap is per firing: a second gust takes its own three
+                    int q1 = e.TotalQuarters;
+                    shots = Volley(16, c.Runner.Nose);
+                    c.Runner.Fire();
+                    Steps(c.Runner, 3.6f);
+                    int lost2 = q1 - e.TotalQuarters;
+                    Check("a second gust takes its own " + lost2 / 4f + " hearts (the cap resets per firing)",
+                          lost2 == Mathf.RoundToInt(ShipAttackRunner.ReturnBossHeartsPerGust * 4f));
+                    Unregister(shots);
+                }
+                Teardown(c);
+            }
+        }
+        finally
+        {
+            SetLevel(14, 0);
+            BossEncounter.ResetRun();
+            BossRails.Reset();
+            PlayField.Reset();
+            Time.timeScale = 1f;
+        }
+    }
+
+    static BossEncounter GaleFight()
+    {
+        FreshScene();
+        BossEncounter.ResetRun();
+        BossRails.Reset();
+        PlayField.Reset();
+        PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, 0);
+        BossEncounter.Begin(0, null);
+        var e = BossEncounter.Instance;
+        if (e == null) return null;
+        e.Step(.1f, 1f);
+        for (int i = 0; i < 400 && e.State == BossEncounter.Phase.Intro; i++) e.Step(.1f, 1f);
+        return e;
+    }
+
+    // `n` hostile shots on an arc 1.5 ahead of the nose, inside the gust's cone: all the same distance away, so the gust front
+    // turns them in the same frame (a column would let the first returns shoot the later shots down before the gust reached them).
+    static List<GaleShot> Volley(int n, Vector3 nose)
+    {
+        var list = new List<GaleShot>(n);
+        for (int i = 0; i < n; i++)
+        {
+            var go = new GameObject("~volley" + i);
+            var shot = go.AddComponent<GaleShot>();
+            float a = (n <= 1 ? 0f : -45f + 90f * i / (n - 1)) * Mathf.Deg2Rad;
+            shot.pos = (Vector2)nose + 1.5f * new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+            HostileShots.Register(shot);
+            list.Add(shot);
+        }
+        return list;
+    }
+
+    static bool AllPopped(List<GaleShot> shots)
+    {
+        foreach (var s in shots) if (!s.popped) return false;
+        return true;
+    }
+
+    static void Unregister(List<GaleShot> shots)
+    {
+        foreach (var s in shots) { HostileShots.Unregister(s); Object.DestroyImmediate(s.gameObject); }
     }
 
     // A hostile shot the gust can turn (the boss's / an elite's), for the art checks.
