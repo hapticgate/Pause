@@ -45,6 +45,7 @@ def ease(sec, h, side, reach=140, sig=48):
     return float(np.abs(step).mean())
 CONTRAST=False
 MARGIN=150
+ORIG=set()
 def bands(A, B, mask, sigmas=(1.5,3,6,12,24,48)):
     """A where mask is 1, B where 0, joined band by band (an undecimated Laplacian stack): each band of detail is mixed by the mask blurred to
     that band's own scale, so pixel detail cuts on the seam and the broad tone eases across. Rows only (the mask is blurred down the tile)."""
@@ -79,6 +80,13 @@ def build(w, out):
         if h<=0: raise SystemExit(f'gap between sections {k} and {n}')
         A=secs[k][y0-c['starts'][k]:y0-c['starts'][k]+h]; B=secs[n][:h]
         m,y,err=seam(A,B)
+        # ORIG: the painter's copy of a pasted band is a resampled (softer) copy, and its own painting starts on a line at the band's
+        # inner edge: keep the ORIGINAL rows right up to that line (the seam on the band's last rows) instead of a seam through the copy
+        if w in ORIG:
+            later_top='top' in [sp if isinstance(sp,str) else sp[0] for sp in DEP.get(w,{}).get(n,())]
+            later_bot='bottom' in [sp if isinstance(sp,str) else sp[0] for sp in DEP.get(w,{}).get(k,())]
+            if later_top and not later_bot: y=np.full(W,h-3)
+            elif later_bot and not later_top: y=np.full(W,3)
         # multi-band join: fine detail switches on the seam, broad tone (the painter's shade of water / canopy / ice) crosses over a wide band
         M=min(MARGIN, y0-c['starts'][k]-4, SH-h-4)
         Aext=np.concatenate([secs[k][y0-c['starts'][k]-M:y0-c['starts'][k]+h], secs[n][h:h+M]],0)

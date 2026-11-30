@@ -30,7 +30,7 @@ public static class EmberBackdropTest
 {
     // Each layout's ground tile height in texels (width 896 for all; the affinity mask is 64 cells across, MaskCell texels a cell):
     // v1 - v3 the stitched r1 repaints (896 x 4096), v4 the user's pick (2026-11-28), the ORIGINAL layout 4 painting at its own 896 x 1792.
-    static readonly int[] LayoutTileH = { 4096, 4096, 4096, 1792 };
+    static readonly int[] LayoutTileH = { 4096, 4096, 4096, 4096 };   // (v4: the wild redo's 896 x 4096 Cracked Crust, 2026-11-30)
     const int MaskCell = 14;
 
     static int fails;

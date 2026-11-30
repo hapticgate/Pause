@@ -1,0 +1,209 @@
+[
+{
+"kind": "crater",
+"what": "glow+embers+ashplume",
+"x": 327,
+"y": 2707,
+"w": 322,
+"h": 355,
+"parts": [
+{
+"what": "glow",
+"x": 286,
+"y": 2770,
+"w": 230,
+"h": 230
+},
+{
+"what": "embers",
+"x": 286,
+"y": 2720,
+"w": 240,
+"h": 200
+},
+{
+"what": "ashplume",
+"x": 334,
+"y": 2712,
+"w": 158,
+"h": 160
+}
+]
+},
+{
+"kind": "flow1",
+"what": "lava+steam",
+"x": 555,
+"y": 2457,
+"w": 140,
+"h": 135,
+"parts": [
+{
+"what": "lava",
+"x": 540,
+"y": 2480,
+"w": 110,
+"h": 90
+},
+{
+"what": "steam",
+"x": 600,
+"y": 2420,
+"w": 50,
+"h": 60
+}
+]
+},
+{
+"kind": "flow2",
+"what": "lava+steam",
+"x": 582,
+"y": 2865,
+"w": 185,
+"h": 80,
+"parts": [
+{
+"what": "lava",
+"x": 550,
+"y": 2860,
+"w": 120,
+"h": 70
+},
+{
+"what": "steam",
+"x": 650,
+"y": 2875,
+"w": 50,
+"h": 60
+}
+]
+},
+{
+"kind": "flow3",
+"what": "lava",
+"x": 360,
+"y": 2980,
+"w": 50,
+"h": 70
+},
+{
+"kind": "skylights",
+"what": "glow",
+"x": 440,
+"y": 3150,
+"w": 120,
+"h": 210
+},
+{
+"kind": "flow3out",
+"what": "lava+steam",
+"x": 590,
+"y": 3307,
+"w": 170,
+"h": 75,
+"parts": [
+{
+"what": "lava",
+"x": 565,
+"y": 3305,
+"w": 120,
+"h": 70
+},
+{
+"what": "steam",
+"x": 607,
+"y": 3321,
+"w": 50,
+"h": 60
+}
+]
+},
+{
+"kind": "sidevent",
+"what": "steam",
+"x": 184,
+"y": 2475,
+"w": 60,
+"h": 70
+},
+{
+"kind": "cinder",
+"what": "glow+embers",
+"x": 720,
+"y": 1232,
+"w": 90,
+"h": 100,
+"parts": [
+{
+"what": "glow",
+"x": 720,
+"y": 1250,
+"w": 50,
+"h": 50
+},
+{
+"what": "embers",
+"x": 720,
+"y": 1220,
+"w": 90,
+"h": 90
+}
+]
+},
+{
+"kind": "cinderflow",
+"what": "lava",
+"x": 620,
+"y": 1417,
+"w": 100,
+"h": 195
+},
+{
+"kind": "cinderfront",
+"what": "steam",
+"x": 545,
+"y": 1760,
+"w": 60,
+"h": 70
+},
+{
+"kind": "fumaroles",
+"what": "fumarole",
+"x": 804,
+"y": 1050,
+"w": 90,
+"h": 110
+},
+{
+"kind": "haze",
+"what": "heat",
+"x": 560,
+"y": 1556,
+"w": 70,
+"h": 80
+},
+{
+"kind": "streamers",
+"what": "streamer",
+"x": 800,
+"y": 600,
+"w": 140,
+"h": 120
+},
+{
+"kind": "streamers",
+"what": "streamer",
+"x": 800,
+"y": 3500,
+"w": 140,
+"h": 120
+},
+{
+"kind": "gusts",
+"what": "dust",
+"x": 520,
+"y": 1950,
+"w": 120,
+"h": 100
+}
+]
