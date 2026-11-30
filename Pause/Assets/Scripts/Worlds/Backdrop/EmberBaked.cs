@@ -17,9 +17,9 @@ using UnityEngine;
 //   * at FrameMs 125 (8 frames: a 1 s loop), each overlay from its own random phase, advanced by the scaled dt (a paused game is a still frame).
 // Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size). The planner refuses any footprint
 // touching one (GroundPlanner.KeepOut), so no eruption, ash pall, coal bed, flare stack or launch site is ever placed on a painted prop.
-// v4 is the original master painting at its own 896 x 1792 (drawn at the same TileZoom, so it reads closer than v1 - v3: the user's choice),
-// with three props baked in (geoplant, domes, miningrig); its json carries `tileH` 1792 (absent = 896 x 4096), so the overlays, the keep-outs
-// and the texel <-> ground mapping use the layout's own tile height. No Ember layout scatters props any more.
+// A layout's json may carry `tileH` (absent = 896 x 4096) for a painting of another height, so the overlays, the keep-outs and the texel <->
+// ground mapping use the layout's own tile height (the old v4, the 896 x 1792 master painting; since the wild redo, 2026-11-30, every layout
+// is a 896 x 4096 loop). No Ember layout scatters props any more.
 public static class EmberBaked
 {
     public const string Atlas = "overlays";       // v<n>/overlays.png + .json (the sprites, the sites, the keep-outs)
