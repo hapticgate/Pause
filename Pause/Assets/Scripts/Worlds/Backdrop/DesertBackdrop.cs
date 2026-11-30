@@ -175,10 +175,26 @@ public static class DesertTuning
     // STORY LOOPS (v2 "The Gorge of Ammar"): a worm swims only the soft sand (mask W: the dry wash and the Sand Reach), never the reservoir's
     // hard crust (O), the benches (B) or anything painted (C) -- its WHOLE planned path is checked, not just its key points -- and it heads up
     // the gorge (within WormSandHeading radians of the wash), since the sand it may swim is a winding strip, not an open dune sea.
-    public static readonly bool[] StoryLoop = { false, false, true, false, false };   // index = variant (0 none): a layout painted from a written story
+    // (the wild redo, 2026-11-30: v1 "Day Dunes" and v4 "Night Dunes" -- the Erg Edge -- and v3 "Salt Flat" -- the Dry Lake -- are story loops too:
+    // their worms swim the erg's open sand / the lunettes, never the serir, the knoll, the clay pan, the salt crust or the playa)
+    public static readonly bool[] StoryLoop = { false, true, true, true, true };   // index = variant (0 none): a layout painted from a written story
     public static bool IsStoryLoop(int variant) { return variant >= 0 && variant < StoryLoop.Length && StoryLoop[variant]; }
     public const float WormSandHeading = .3f;
     public static bool SandOnly(int variant) { return IsStoryLoop(variant); }
+    // The ground a wandering loop walks (DesertDirector.SpawnWanderer). Everywhere: a dust devil over the soft dunes (W), a mirage glint over
+    // the pans (O), a gust anywhere clear. The wild story loops steer them by their story (2026-11-30): a dust devil walks the HARD bare ground
+    // (B: v1's serir, v3's gravel fans and clay), a mirage glint the flats (O: v1's clay pan, v3's salt crust); at night (v4) neither walks
+    // (they need the sun: 0, none spawned) -- only the gusts.
+    public static GroundClass WandererGround(int variant, string loop)
+    {
+        bool devil = loop == "dustdevil", glint = loop == "mirage_glint";
+        if (IsStoryLoop(variant) && variant != 2)
+        {
+            if (variant == 4 && (devil || glint)) return 0;
+            return devil ? GroundClass.Built : glint ? GroundClass.Open : Clear;
+        }
+        return devil ? GroundClass.Water : glint ? GroundClass.Open : Clear;
+    }
 
     // ---- weather (the atlas bakes its translucency in) ----
     // CLOUD COVER: the knobs (CloudCover documents the timeline). How much
@@ -505,8 +521,9 @@ public partial class DesertDirector : PlanetDirector
         var frames = wandererArt[kind];
         if (frames == null || frames.Length == 0 || !planner.Ready) return;
         string loop = DesertAmbientCatalog.WandererNames[kind];
-        // a dust devil wants the soft dune sand, a mirage glint the flats; a gust goes anywhere
-        GroundClass on = loop == "dustdevil" ? GroundClass.Water : loop == "mirage_glint" ? GroundClass.Open : DesertTuning.Clear;     // (never over a painted feature)
+        // a dust devil wants the soft dune sand, a mirage glint the flats; a gust goes anywhere (a story loop: the ground its story gives each)
+        GroundClass on = DesertTuning.WandererGround(set.Variant, loop);     // (never over a painted feature)
+        if (on == 0) return;
         float size = Rand(DesertTuning.WandererMin, DesertTuning.WandererMax);
         float keep = size * DesertTuning.WandererKeep;
         for (int t = 0; t < 12; t++)

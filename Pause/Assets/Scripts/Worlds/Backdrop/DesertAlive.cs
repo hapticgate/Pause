@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Desert's STORY LIFE (2026-11-30, the user's "alive pass": smoke and life in every environment): the live loops a story layout pins to
-// its painted places, as DATA in the layout's folder (Backdrop3/v<n>/alive.json; v2 "The Gorge of Ammar" is the only layout with one):
+// its painted places, as DATA in the layout's folder (Backdrop3/v<n>/alive.json: v2 "The Gorge of Ammar", and the wild v1 / v3 / v4, 2026-11-30):
 //
 //   spots     a loop from the shared ambient atlases (DesertAmbientCatalog: heat_shimmer, mirage_glint, sandplume, ...) or from the layout's
 //             own atlas (v<n>/life: "spill", the dune sea's sand pouring over the broken rim, in the plateau's own sand colour) PINNED to a
@@ -16,7 +16,7 @@ using UnityEngine;
 //   riders    a loop that rides each live prop of a kind (DesertPropsTuning): the nomad camp's cook smoke, the dig's dust. Positions are
 //             fractions of the prop's drawn width from its centre; the riders sit in the prop's own keep-out.
 // Everything rides the ground (the "ground" layer's rate) one copy at a time (the tile is several screens tall), animated from the
-// director's clock (a paused game is a still frame). A layout without alive.json (v1, v3, v4) shows none of it. Nothing is allocated
+// director's clock (a paused game is a still frame). A layout without alive.json shows none of it. Nothing is allocated
 // per frame.
 public static class DesertAliveTuning
 {
