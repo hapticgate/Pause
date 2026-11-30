@@ -308,15 +308,8 @@ public partial class DesertDirector : PlanetDirector
         dockTints = DockGrade.Tints("Desert", set.Variant, DesertTuning.SiteClosed);
         siteOpen = siteArt.GetSprites(DesertTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[DesertTuning.SiteNames.Length][];
-        for (int k = DesertTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(DesertTuning.SiteNames[k]);
-            if (f.Length < DesertTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[DesertTuning.LaunchIdle];
-            siteOpen[k] = f[DesertTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, DesertTuning.SiteNames, DesertTuning.FirstLaunchSite, DesertTuning.LaunchCells,
+                                      DesertTuning.LaunchIdle, DesertTuning.LaunchOpen, siteClosed, siteOpen);
         banks = weather.Frames("cloud_bank");
         wispArt = weather.Frames("cloud_wisp");
         mistArt = weather.Frames("mist");

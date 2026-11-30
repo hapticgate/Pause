@@ -500,15 +500,8 @@ public partial class FrostDirector : PlanetDirector
         dockTints = DockGrade.Tints("Frost", set.Variant, FrostTuning.SiteClosed);
         siteOpen = siteArt.GetSprites(FrostTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[FrostTuning.SiteNames.Length][];
-        for (int k = FrostTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(FrostTuning.SiteNames[k]);
-            if (f.Length < FrostTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[FrostTuning.LaunchIdle];
-            siteOpen[k] = f[FrostTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, FrostTuning.SiteNames, FrostTuning.FirstLaunchSite, FrostTuning.LaunchCells,
+                                      FrostTuning.LaunchIdle, FrostTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");

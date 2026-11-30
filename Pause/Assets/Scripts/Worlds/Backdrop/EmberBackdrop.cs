@@ -278,15 +278,8 @@ public partial class EmberDirector : PlanetDirector
         dockTints = DockGrade.Tints("Ember", set.Variant, EmberTuning.SiteClosed);
         siteOpen = siteArt.GetSprites(EmberTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[EmberTuning.SiteNames.Length][];
-        for (int k = EmberTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(EmberTuning.SiteNames[k]);
-            if (f.Length < EmberTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[EmberTuning.LaunchIdle];
-            siteOpen[k] = f[EmberTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, EmberTuning.SiteNames, EmberTuning.FirstLaunchSite, EmberTuning.LaunchCells,
+                                      EmberTuning.LaunchIdle, EmberTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");

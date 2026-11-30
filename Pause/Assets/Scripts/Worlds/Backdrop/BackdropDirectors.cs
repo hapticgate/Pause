@@ -884,6 +884,27 @@ public abstract class PlanetDirector : BackdropDirector
 
     protected PlanetDirector(int seed) : base(seed) { }
 
+    // The launch-strip sites (names[firstSite..]) take their idle / open
+    // cells, and the whole strip, from the docks atlas. A strip shorter than
+    // minCells (or a missing atlas) clears that site's closed and open
+    // drawings, so it is simply never spawned. Returns one strip per name
+    // (null below firstSite and for a cleared site); closed / open are
+    // filled in place.
+    protected static Sprite[][] BindLaunchFrames(BackdropAtlas docks, string[] names, int firstSite, int minCells,
+                                                 int idleCell, int openCell, Sprite[] closed, Sprite[] open)
+    {
+        var launch = new Sprite[names.Length][];
+        for (int k = firstSite; k < launch.Length; k++)
+        {
+            var f = docks.Frames(names[k]);
+            if (f.Length < minCells) { closed[k] = open[k] = null; continue; }
+            launch[k] = f;
+            closed[k] = f[idleCell];
+            open[k] = f[openCell];
+        }
+        return launch;
+    }
+
     public IList<BackdropPool> Landmarks { get { return landmarks; } }
 
     protected BackdropPool LandmarkPool(string layer, int capacity, int orderOffset = 0)

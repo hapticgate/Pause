@@ -347,15 +347,8 @@ public partial class TideDirector : PlanetDirector
         dockTints = DockGrade.Tints("Tide", set.Variant, TideTuning.SiteClosed);
         siteOpen = siteArt.GetSprites(TideTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[TideTuning.SiteNames.Length][];
-        for (int k = TideTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(TideTuning.SiteNames[k]);
-            if (f.Length < TideTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[TideTuning.LaunchIdle];
-            siteOpen[k] = f[TideTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, TideTuning.SiteNames, TideTuning.FirstLaunchSite, TideTuning.LaunchCells,
+                                      TideTuning.LaunchIdle, TideTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");
