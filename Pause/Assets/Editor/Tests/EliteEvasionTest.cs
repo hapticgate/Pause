@@ -771,11 +771,16 @@ public static class EliteEvasionTest
             var hunted = EliteSurvivalProbe.Solo(new[] { 20 }, 2, true).Total();
             Debug.Log(string.Format("[EVA] survival, {0} solo elites at HUD 20 / 30, passive pilot: board deaths within {1} s of joining {2:P0} -> {3:P0}; within {4} s {5:P0} -> {6:P0}",
                                     after.flown, EliteSurvivalProbe.EarlySeconds, before.EarlyRate, after.EarlyRate, EliteSurvivalProbe.WatchSeconds, before.DeathRate, after.DeathRate));
-            // (calibration: the board really is deadly without the evasion. Since the four Space
-            // elites -- two of them armoured -- joined the solo set the 5 s rate is ~29 %, so the
-            // claim is over the whole watch, with a floor on the early rate)
-            Check("without the evasion the board kills most elites within the watch (" + before.DeathRate.ToString("P0") + "), many soon after joining (" +
-                  before.EarlyRate.ToString("P0") + ")", before.DeathRate > .5f && before.EarlyRate > .2f);
+            // (calibration: the evasion is what keeps elites alive, so the board must be far deadlier
+            // without it. Absolute bars (> 50 % / > 20 %) no longer fit: since the elite fight thins
+            // the spawners to EliteFight.ThinScale (.35) while an elite is out, the board fields about
+            // a third of the bodies. On master 9b0e9a59a5 the probe reads 37 % / 4 % before
+            // (15 s / 5 s) and 6 % / 1 % after. So the claim is relative: at least 3x the losses over
+            // the watch with a floor so a zero-death "after" cannot pass on its own, and more early
+            // deaths than with the evasion on)
+            Check("without the evasion the board kills far more elites within the watch (" + before.DeathRate.ToString("P0") + " vs " + after.DeathRate.ToString("P0") +
+                  ", at least 3x and over 20 %), and more soon after joining (" + before.EarlyRate.ToString("P0") + " vs " + after.EarlyRate.ToString("P0") + ")",
+                  before.DeathRate >= after.DeathRate * 3f && before.DeathRate > .2f && before.EarlyRate > after.EarlyRate);
             Check("with it, board deaths soon after joining are rare (" + after.EarlyRate.ToString("P0") + " within " + EliteSurvivalProbe.EarlySeconds + " s)", after.EarlyRate <= .15f);
             Check("... and most elites outlast the whole watch (" + after.DeathRate.ToString("P0") + " lost in " + EliteSurvivalProbe.WatchSeconds + " s)", after.DeathRate <= .4f);
             Check("... still flying their own attacks (" + after.AttacksPerSurvivor.ToString("F1") + " per survivor, " + before.AttacksPerSurvivor.ToString("F1") + " before)",
