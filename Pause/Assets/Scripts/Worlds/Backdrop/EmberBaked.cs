@@ -29,21 +29,26 @@ public static class EmberBaked
     public const int OrderOffset = -9;            // on the "ground" layer (mid's order + 10): mid + 1
     [System.Serializable] public class Overlay { public int i; public string kind; public float x, y, px, py; public int w, h; public int[] lit; }
     [System.Serializable] public class Disc { public int i; public string kind; public float x, y, r; }
-    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts; public int frameMs, frames; public float tileH; }
+    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts, nofire; public int frameMs, frames; public float tileH; }
 
     // The layout's baked data (null: a layout with scattered props).
     public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs) { return Load(folder, out overlays, out discs, out _); }
 
     // ... and its tile height in texels (the json's tileH; TileH when absent)
-    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH)
+    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH) { return Load(folder, out overlays, out discs, out tileH, out _); }
+
+    // ... and its NO-ERUPTION discs (the json's `nofire`, a story loop's: open ground its story keeps eruptions off, launch sites may stand
+    // there; Ember v2 "Anvil": the Dead Sidings, the Parade and Forge Square). Not keep-outs: the planner never sees them, only an eruption's Put.
+    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH, out Disc[] nofire)
     {
-        overlays = new Overlay[0]; discs = new Disc[0]; tileH = TileH;
+        overlays = new Overlay[0]; discs = new Disc[0]; tileH = TileH; nofire = new Disc[0];
         var t = WorldArtPreload.Load<TextAsset>(folder + Atlas);
         if (t == null) return false;
         var d = JsonUtility.FromJson<Data>(t.text);
         if (d == null || d.overlays == null) return false;
         overlays = d.overlays;
         discs = d.keepouts ?? new Disc[0];
+        nofire = d.nofire ?? new Disc[0];
         if (d.tileH > 0f) tileH = d.tileH;
         return true;
     }
@@ -64,6 +69,7 @@ public partial class EmberDirector
     BackdropPool overlayPool;
     EmberBaked.Overlay[] overlayDefs = new EmberBaked.Overlay[0];
     EmberBaked.Disc[] discs = new EmberBaked.Disc[0];
+    EmberBaked.Disc[] nofire = new EmberBaked.Disc[0];
     Sprite[][] overlayFrames = new Sprite[0][];
     float[] overlayPhase = new float[0];
     BackdropPiece[] overlayPieces = new BackdropPiece[0];     // [overlay * 6 + column * 2 + slot]
@@ -79,6 +85,7 @@ public partial class EmberDirector
     public int OverlayFrame(int o) { return Mathf.FloorToInt((clock + overlayPhase[o]) * 1000f / EmberBaked.FrameMs) % EmberBaked.Frames; }
     public int KeepoutCount => discs.Length;
     public EmberBaked.Disc[] KeepoutDiscs => discs;
+    public EmberBaked.Disc[] NoFireDiscs => nofire;
     // world units per screen px of the 1080 px view the overlays are drawn in (tile width / (896 x S))
     public float OverlayUnitsPerPx => planner != null && planner.Ready ? planner.Tile.TileWidth / (EmberBaked.TileW * EmberBaked.S) : 0f;
 
@@ -92,7 +99,12 @@ public partial class EmberDirector
     }
 
     // Does a box (centre x, gy; half-sizes rx, ry, world units) touch a baked prop's keep-out disc? (the planner's KeepOut, Put, palls)
-    public bool InKeepout(float x, double gy, float rx, float ry)
+    public bool InKeepout(float x, double gy, float rx, float ry) { return InDiscs(discs, x, gy, rx, ry); }
+
+    // ... or one of the story's no-eruption discs (an eruption's Put refuses it)
+    public bool InNoFire(float x, double gy, float rx, float ry) { return InDiscs(nofire, x, gy, rx, ry); }
+
+    bool InDiscs(EmberBaked.Disc[] discs, float x, double gy, float rx, float ry)
     {
         if (discs.Length == 0 || planner == null || !planner.Ready) return false;
         var uv = planner.UV(x, gy);
@@ -114,7 +126,7 @@ public partial class EmberDirector
     bool BuildBaked()
     {
         string folder = BackdropCatalog.TileFolder("Ember", set.Variant);
-        baked = EmberBaked.Load(folder, out overlayDefs, out discs, out bakedTileH);
+        baked = EmberBaked.Load(folder, out overlayDefs, out discs, out bakedTileH, out nofire);
         if (!baked) return false;
         planner.KeepOut = InKeepout;
         var art = set.VariantAtlas(EmberBaked.Atlas);

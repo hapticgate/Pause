@@ -1,0 +1,626 @@
+[
+ {
+  "kind": "mainrun",
+  "what": "lava",
+  "x": 220,
+  "y": 430,
+  "w": 131,
+  "h": 182,
+  "parts": [
+   {
+    "what": "lava",
+    "x": 188,
+    "y": 430,
+    "w": 64,
+    "h": 180
+   },
+   {
+    "what": "lava",
+    "x": 250,
+    "y": 500,
+    "w": 70,
+    "h": 22
+   }
+  ]
+ },
+ {
+  "kind": "mainrun",
+  "what": "lava",
+  "x": 186,
+  "y": 1900,
+  "w": 60,
+  "h": 170
+ },
+ {
+  "kind": "breach",
+  "what": "lava",
+  "x": 200,
+  "y": 3290,
+  "w": 90,
+  "h": 130
+ },
+ {
+  "kind": "foundry",
+  "what": "lava",
+  "x": 250,
+  "y": 655,
+  "w": 70,
+  "h": 22
+ },
+ {
+  "kind": "foundry",
+  "what": "lava",
+  "x": 250,
+  "y": 815,
+  "w": 70,
+  "h": 22
+ },
+ {
+  "kind": "foundry",
+  "what": "flicker",
+  "x": 325,
+  "y": 482,
+  "w": 44,
+  "h": 30
+ },
+ {
+  "kind": "foundry",
+  "what": "flicker",
+  "x": 325,
+  "y": 637,
+  "w": 44,
+  "h": 30
+ },
+ {
+  "kind": "foundry",
+  "what": "flicker",
+  "x": 325,
+  "y": 790,
+  "w": 44,
+  "h": 30
+ },
+ {
+  "kind": "slag",
+  "what": "lava+sparks",
+  "x": 317,
+  "y": 1218,
+  "w": 72,
+  "h": 87,
+  "parts": [
+   {
+    "what": "lava",
+    "x": 317,
+    "y": 1230,
+    "w": 70,
+    "h": 60
+   },
+   {
+    "what": "sparks",
+    "x": 317,
+    "y": 1205,
+    "w": 60,
+    "h": 60
+   }
+  ]
+ },
+ {
+  "kind": "slag",
+  "what": "lava+sparks",
+  "x": 445,
+  "y": 1218,
+  "w": 72,
+  "h": 87,
+  "parts": [
+   {
+    "what": "lava",
+    "x": 445,
+    "y": 1230,
+    "w": 70,
+    "h": 60
+   },
+   {
+    "what": "sparks",
+    "x": 445,
+    "y": 1205,
+    "w": 60,
+    "h": 60
+   }
+  ]
+ },
+ {
+  "kind": "slag",
+  "what": "lava",
+  "x": 555,
+  "y": 1570,
+  "w": 50,
+  "h": 70
+ },
+ {
+  "kind": "foundry",
+  "what": "smoke",
+  "x": 495,
+  "y": 375,
+  "w": 90,
+  "h": 130
+ },
+ {
+  "kind": "foundry",
+  "what": "smoke",
+  "x": 495,
+  "y": 492,
+  "w": 90,
+  "h": 130
+ },
+ {
+  "kind": "foundry",
+  "what": "smoke",
+  "x": 495,
+  "y": 650,
+  "w": 90,
+  "h": 130
+ },
+ {
+  "kind": "kilns",
+  "what": "smoke",
+  "x": 725,
+  "y": 2642,
+  "w": 70,
+  "h": 110
+ },
+ {
+  "kind": "kilns",
+  "what": "smoke",
+  "x": 725,
+  "y": 2725,
+  "w": 70,
+  "h": 110
+ },
+ {
+  "kind": "kilns",
+  "what": "smoke",
+  "x": 725,
+  "y": 2807,
+  "w": 70,
+  "h": 110
+ },
+ {
+  "kind": "kilns",
+  "what": "smoke",
+  "x": 725,
+  "y": 2907,
+  "w": 70,
+  "h": 110
+ },
+ {
+  "kind": "kilns",
+  "what": "smoke",
+  "x": 725,
+  "y": 2992,
+  "w": 70,
+  "h": 110
+ },
+ {
+  "kind": "kilns",
+  "what": "smoke",
+  "x": 725,
+  "y": 3090,
+  "w": 70,
+  "h": 110
+ },
+ {
+  "kind": "geoplant",
+  "what": "steam",
+  "x": 718,
+  "y": 1060,
+  "w": 90,
+  "h": 100
+ },
+ {
+  "kind": "geoplant",
+  "what": "steam",
+  "x": 818,
+  "y": 1060,
+  "w": 90,
+  "h": 100
+ },
+ {
+  "kind": "breach",
+  "what": "heat",
+  "x": 322,
+  "y": 3335,
+  "w": 60,
+  "h": 80
+ },
+ {
+  "kind": "breach",
+  "what": "heat",
+  "x": 410,
+  "y": 3370,
+  "w": 60,
+  "h": 80
+ },
+ {
+  "kind": "breach",
+  "what": "heat",
+  "x": 495,
+  "y": 3425,
+  "w": 60,
+  "h": 80
+ },
+ {
+  "kind": "foundry",
+  "what": "lamp",
+  "x": 470,
+  "y": 868,
+  "w": 90,
+  "h": 30
+ },
+ {
+  "kind": "foundry",
+  "what": "lamp",
+  "x": 562,
+  "y": 882,
+  "w": 70,
+  "h": 26
+ },
+ {
+  "kind": "parade",
+  "what": "blink",
+  "x": 665,
+  "y": 1310,
+  "w": 24,
+  "h": 30
+ },
+ {
+  "kind": "parade",
+  "what": "blink",
+  "x": 855,
+  "y": 1300,
+  "w": 24,
+  "h": 30
+ },
+ {
+  "kind": "parade",
+  "what": "blink",
+  "x": 673,
+  "y": 1495,
+  "w": 24,
+  "h": 30
+ },
+ {
+  "kind": "parade",
+  "what": "blink",
+  "x": 868,
+  "y": 1488,
+  "w": 24,
+  "h": 30
+ },
+ {
+  "kind": "oldforge",
+  "what": "lamp",
+  "x": 428,
+  "y": 2945,
+  "w": 200,
+  "h": 40
+ },
+ {
+  "kind": "geoplant",
+  "what": "beacon",
+  "x": 760,
+  "y": 1000,
+  "w": 18,
+  "h": 18
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 544,
+  "y": 1718,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 555,
+  "y": 1834,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 598,
+  "y": 1882,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 747,
+  "y": 1893,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 773,
+  "y": 1958,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 481,
+  "y": 1983,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 680,
+  "y": 1989,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 817,
+  "y": 2001,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 536,
+  "y": 2017,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 723,
+  "y": 2045,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 560,
+  "y": 2083,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 640,
+  "y": 2083,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 830,
+  "y": 2117,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 543,
+  "y": 2136,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 698,
+  "y": 2141,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 446,
+  "y": 2144,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 602,
+  "y": 2151,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 510,
+  "y": 2164,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 566,
+  "y": 2192,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 763,
+  "y": 2240,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 829,
+  "y": 2251,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 459,
+  "y": 2309,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 523,
+  "y": 2311,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 854,
+  "y": 2314,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 658,
+  "y": 2329,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 594,
+  "y": 2336,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 728,
+  "y": 2338,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 831,
+  "y": 2393,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 777,
+  "y": 2424,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 575,
+  "y": 2451,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 650,
+  "y": 2457,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "town",
+  "what": "window",
+  "x": 512,
+  "y": 2465,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 684,
+  "y": 365,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 782,
+  "y": 548,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 721,
+  "y": 601,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 755,
+  "y": 608,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 669,
+  "y": 643,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 841,
+  "y": 702,
+  "w": 12,
+  "h": 12
+ },
+ {
+  "kind": "hill",
+  "what": "window",
+  "x": 790,
+  "y": 704,
+  "w": 12,
+  "h": 12
+ }
+]

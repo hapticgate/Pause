@@ -14,7 +14,10 @@ using UnityEngine;
 //     same size on screen as the 448 px tiles';
 //   * KEEP-OUT (seeded runs, every dealt thing): Tide -- pieces, pipes, fires, launch sites, crests, palls and the marine life stay on open water,
 //     outside every baked disc; Verdant -- wildfires and launch sites stay on land outside every disc; Frost -- landmarks and launch pads stand on
-//     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell.
+//     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell;
+//     Ember v2 "Forge City: Anvil" (2026-11-30) -- eruptions, ash palls and launch sites stand only on the story's four open grounds, outside
+//     every keep-out disc, and eruptions only on the Breakout Flats (the story's nofire discs over the Dead Sidings, the Parade and Forge Square).
+//     (Ember has no worms, whales or vortices: its movers are the eruptions' palls, held off the discs here.)
 public static class BackdropStoryLoopTest
 {
     static int fails;
@@ -33,6 +36,7 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Tide", v = 3, name = "The Drowned Harbour City", story = "Assets/Art/Worlds/Tide/backdrop_story_v3~/" },
         new Loop { world = "Verdant", v = 3, name = "The Swallowed City", story = "Assets/Art/Worlds/Verdant/backdrop_story_v3~/" },
         new Loop { world = "Frost", v = 2, name = "Port Halvard", story = "Assets/Art/Worlds/Frost/backdrop_story_v2~/" },
+        new Loop { world = "Ember", v = 2, name = "Forge City: Anvil", story = "Assets/Art/Worlds/Ember/backdrop_story_v2~/" },
     };
 
     public static int Execute()
@@ -51,15 +55,16 @@ public static class BackdropStoryLoopTest
                 TideLive();
                 VerdantLive();
                 FrostLive();
+                EmberLive(2, "the Dead Sidings, the Parade and Forge Square");
             }
         }
         finally
         {
-            TideDirector.SeedOverride = 0; VerdantDirector.SeedOverride = 0; FrostDirector.SeedOverride = 0;
+            TideDirector.SeedOverride = 0; VerdantDirector.SeedOverride = 0; FrostDirector.SeedOverride = 0; EmberDirector.SeedOverride = 0;
             DockGrade.Strict = savedStrict;
             moveBackGround.speed = savedSpeed;
             Time.timeScale = 1f;
-            BackdropVariants.For("Tide").Reset(); BackdropVariants.For("Verdant").Reset(); FrostBackdropSelection.Reset();
+            BackdropVariants.For("Tide").Reset(); BackdropVariants.For("Verdant").Reset(); BackdropVariants.For("Ember").Reset(); FrostBackdropSelection.Reset();
             EliteSystem.Clear();
             if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
         }
@@ -101,7 +106,8 @@ public static class BackdropStoryLoopTest
         var mask = GroundMask.Load(l.world, l.v);
         bool grid = mask != null && mask.Cols == 64 && Mathf.Abs(H / (W / (float)mask.Cols) - mask.Rows) < 1f;
         float water = grid ? mask.Share(GroundClass.Water) : 0f, open = grid ? mask.Share(GroundClass.Open) : 0f, built = grid ? mask.Share(GroundClass.Built) : 0f;
-        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f : water > .01f && water < .2f;
+        bool free = l.world == "Tide" ? water > .08f && built == 0f : l.world == "Frost" ? water > .04f && open > .02f && built > .02f :
+                    l.world == "Ember" ? water > .05f && open > .05f && open < .3f : water > .01f && water < .2f;
         Check(tag + ": the class grid covers the tile in square cells (" + (mask != null ? mask.Cols + " x " + mask.Rows : "-") + ") and leaves the story's free ground (water " +
               water.ToString("F3") + ", open " + open.ToString("F3") + ", built " + built.ToString("F3") + ")", grid && free);
     }
@@ -260,5 +266,57 @@ public static class BackdropStoryLoopTest
         Check("Frost v2: over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
               life + " samples, " + dry + " not), and none of them nor a designed site's decal (" + decals + " samples) touches the painted port (" + painted + ") " + bad,
               runs == 8 && land > 0 && offPlot == 0 && dry == 0 && painted == 0);
+    }
+    // v: the Ember story loop; squares: the open grounds its nofire discs keep eruptions off
+    static void EmberLive(int v, string squares)
+    {
+        int fires = 0, sites = 0, palls = 0, offFlat = 0, inside = 0, ashFires = 0, runs = 0;
+        string bad = "";
+        for (int run = 0; run < 8; run++)
+        {
+            EmberDirector.SeedOverride = 500 + run * 7 + v * 1000;
+            var wb = Fresh("Ember", v, 1.5f);
+            var d = wb.Current != null ? wb.Current.Director as EmberDirector : null;
+            if (d == null) continue;
+            runs++;
+            var pl = d.Planner;
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                wb.Step(Dt);
+                if (((int)(t / Dt)) % 15 != 0) continue;
+                foreach (var p in d.Fires.items)
+                {
+                    if (!p.active) continue;
+                    fires++;
+                    float k = p.size * EmberTuning.FireKeepShare * .98f;
+                    if (!On(pl, p, GroundClass.Open)) { offFlat++; if (bad.Length < 160) bad += "eruption(off) "; }
+                    if (d.InKeepout(p.x, p.gy, k, k)) { inside++; if (bad.Length < 160) bad += "eruption(disc) "; }
+                    if (d.InNoFire(p.x, p.gy, k, k)) { ashFires++; if (bad.Length < 160) bad += "eruption(nofire) "; }
+                }
+                foreach (var p in d.Sites.items)
+                {
+                    if (!p.active || p.sr.sprite == null) continue;
+                    sites++;
+                    var rule = EmberTuning.Rule(p.sr.sprite.name);
+                    if (!On(pl, p, GroundClass.Open)) { offFlat++; if (bad.Length < 160) bad += p.sr.sprite.name + "(off) "; }
+                    if (d.InKeepout(p.x, p.gy, GroundPlanner.HalfX(rule, p.size) * .98f, GroundPlanner.HalfY(rule, p.size) * .98f)) { inside++; if (bad.Length < 160) bad += p.sr.sprite.name + "(disc) "; }
+                }
+                foreach (var p in d.Palls.items)
+                {
+                    if (!p.active || p.sr.color.a <= .01f) continue;
+                    palls++;
+                    if (d.InKeepout(p.x, p.gy + p.vy * p.age, p.size * .2f, p.size * .2f)) { inside++; if (bad.Length < 160) bad += "pall "; }
+                }
+            }
+            Object.DestroyImmediate(wb.gameObject);
+        }
+        EmberDirector.SeedOverride = 0;
+        var probe = Fresh("Ember", v, .6f);
+        var pd = probe.Current != null ? probe.Current.Director as EmberDirector : null;
+        int nofire = pd != null ? pd.NoFireDiscs.Length : 0;
+        Object.DestroyImmediate(probe.gameObject);
+        Check("Ember v" + v + ": over " + runs + " seeded runs every eruption and launch site stands on the story's open ash flats (" + fires + " eruption, " + sites + " site samples, " + offFlat +
+              " off them), none of them nor an ash pall (" + palls + " samples) touches a keep-out disc (" + inside + "), and no eruption is on " + squares + " (" + nofire + " nofire discs, " +
+              ashFires + " inside) " + bad, runs == 8 && fires > 0 && sites > 0 && nofire > 0 && offFlat == 0 && inside == 0 && ashFires == 0);
     }
 }
