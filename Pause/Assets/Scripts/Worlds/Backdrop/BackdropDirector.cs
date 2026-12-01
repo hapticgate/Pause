@@ -53,6 +53,10 @@ public abstract class BackdropDirector
     // ... the same, LIVE props only (a world whose GroundTaken also answers for its painted keep-outs says so here): for a
     // piece that stands as part of a painted place (a cannon on a rooftop of the drowned city).
     public virtual bool GroundPropsTaken(float x, double gy, float rx, float ry) { return GroundTaken(x, gy, rx, ry); }
+    // ... and does the world name the painted ground its ground cannons may stand on inside its keep-outs (a story loop's gun ground)?
+    // Then GroundCannons SEARCHES that ground (GroundPropsTaken as the search's keep-out, an exhaustive Scan behind the random Find)
+    // instead of stumbling on it with random tries. (false: every world without one, unchanged)
+    public virtual bool HasGunGround => false;
 
     // seconds this director has run (scaled time)
     public float Elapsed => clock;

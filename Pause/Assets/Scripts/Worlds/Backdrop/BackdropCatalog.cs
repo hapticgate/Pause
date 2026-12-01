@@ -343,7 +343,11 @@ public static class BackdropCatalog
         // The living props and the mountains (EmberProps.cs) stand on the ground, PINNED to the mid tile (GroundPlanner) where its mask and
         // context say they belong, with the eruptions (lava fountains, scars, coal beds, flare stacks, pools) and the elite launch sites.
         // The art is painted dark and lava-lit (drawn as painted, brightness 1: not Spec.Bright), so the dark worlds' shot outlines apply.
-        new Spec { world = "Ember", folder = "Worlds/Ember/Backdrop3/", keyAtlas = "sites",
+        // Its HEARTS wear the bold outline (boldHearts, as Frost's), 2026-11-30: the story loops put their lava in the lane -- v1
+        // Hearthwell's one river crosses the boss's band left of centre in the opening view (lava luminance ~.3-.45), v2 Anvil's Main Run
+        // runs down the left band where the boss sways -- and over lava the standard trace's light core is under 3:1 and its thin
+        // keyline carries ~14% of the outline (BossHeartsTest, need 30%); the bold solid keyline holds there, the core over the dark crust.
+        new Spec { world = "Ember", folder = "Worlds/Ember/Backdrop3/", keyAtlas = "sites", boldHearts = true,
                    variantSets = BackdropVariants.MaxVariants, groundZoom = EmberTuning.TileZoom, pieceZoom = EmberTuning.GroundZoom,
                    brightness = () => EmberTuning.Brightness, saturation = () => 1f,
                    variantBrightness = EmberTuning.VariantBrightness, variantNight = EmberTuning.Night,

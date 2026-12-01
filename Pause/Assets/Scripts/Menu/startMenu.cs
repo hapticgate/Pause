@@ -215,12 +215,10 @@ public class startMenu : MonoBehaviour {
         {
             var button = SceneUtil.FindAny(name);
             if (button == null) continue;
+            // 22..38 (footer 22..28), no best-fit: HomeButtonFit gives each label one size from one measurement (best-fit's
+            // run of sizes per device scale overflowed Orbitron-Bold's atlas)
             foreach (var label in button.GetComponentsInChildren<Text>(true))
-            {
-                label.resizeTextForBestFit = true;
-                label.resizeTextMinSize = 22;
-                label.resizeTextMaxSize = name == "QuitButton" || name == PrivacyButtonName ? 28 : 38;
-            }
+                HomeButtonFit.SetRange(label, 22, name == "QuitButton" || name == PrivacyButtonName ? 28 : 38);
         }
         // Every button's plate hugs its own label (text preferred width + equal padding); finger-sized hit areas stay.
         if (panel != null) HomeButtonFit.FitColumn(panel.transform, Mathf.Min(520f, width * 0.78f));

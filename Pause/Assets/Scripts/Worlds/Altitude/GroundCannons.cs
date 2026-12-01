@@ -437,6 +437,8 @@ public static partial class GroundCannons
         if (!PlaceOne(set, planner, top + GroundCannonTuning.MaxSize * .7f, top + GroundCannonTuning.MaxSize * .7f + 1.6f, false)) retryAt = planner.Travel + RetryTravel;
     }
     public const float RetryTravel = .3f;
+    // the exhaustive search's step (ground units) over a story loop's gun ground: fine enough for its smallest disc (~.1 u of room)
+    public const float GunScanStep = .06f;
     // Spread out: no cannon within MinSpacing of another (a battery on the quay, one on the mole, one on the hill: never a clump).
     static bool Crowded(float x, double gy)
     {
@@ -488,8 +490,12 @@ public static partial class GroundCannons
             if (inside) { rule.need = 1f; rule.near = GroundClass.None; }
             float x; double gy;
             var keepOut = planner.KeepOut;
-            if (inside) planner.KeepOut = null;      // (only the painted discs are set aside: Free still holds every claim and lane)
-            bool found = planner.Find(rule, size, -xr, xr, lo, hi, rng, out x, out gy, 48);
+            // (only the painted discs are set aside: Free still holds every claim and lane; a world with gun ground searches only that,
+            // spread out from the others -- found, not stumbled on: 48 random tries over a band hit a few small discs a few times in a hundred)
+            bool search = inside && set.Director.HasGunGround;
+            if (inside) planner.KeepOut = search ? (cx, cy, crx, cry) => set.Director.GroundPropsTaken(cx, cy, crx, cry) || Crowded(cx, cy) : (System.Func<float, double, float, float, bool>)null;
+            bool found = planner.Find(rule, size, -xr, xr, lo, hi, rng, out x, out gy, 48) ||
+                         (search && planner.Scan(rule, size, -xr, xr, lo, hi, GunScanStep, rng, out x, out gy));
             planner.KeepOut = keepOut;
             if (!found) { t = tier == 0 ? 3 : tier == 1 ? 6 : tier == 2 ? 8 : tier == 3 ? 10 : 13; continue; }
             if ((inside ? set.Director.GroundPropsTaken(x, gy, rx, ry) : set.Director.GroundTaken(x, gy, rx, ry)) || Crowded(x, gy)) continue;

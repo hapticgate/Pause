@@ -265,7 +265,7 @@ def install_birds(key):
             clear = all(math.hypot(a['x'] - r['x'], a['y'] - r['y']) > a['r'] + r['r'] for a in cfg['avoid'])
             assert wet >= .7 and clear, (r, wet, clear)
             assert not (VLANE[0] < r['x'] < VLANE[1]), r
-    sheet, cell = egret_sheet(); p = d + 'birds.png'; sheet.save(p, optimize=True)
+    sheet, cell = egret_sheet(); sheet = cap_luminance(sheet); p = d + 'birds.png'; sheet.save(p, optimize=True)
     data = dict(cellW=cell, cellH=cell, flocks=cfg['flocks'], avoid=cfg['avoid'])
     json.dump(data, open(d + 'birds.json', 'w'), indent=1)
     for f, src in (('birds.png', 'beasts.png'), ('birds.json', 'beasts.json')):
@@ -274,6 +274,18 @@ def install_birds(key):
     print(f'{key}: birds {sum(f["n"] for f in cfg["flocks"])} in {len(cfg["flocks"])} flocks, sheet {sheet.size}')
 
 VLANE = (299, 597)
+
+def cap_luminance(im, cap=.6):
+    """WorldBackdropTest's atlas ceiling (AtlasMaxLuminance .66, as drawn: the alpha-weighted mean Rec.709 luminance of the sheet's opaque
+    pixels x its peak alpha): a sheet over `cap` is scaled down (colour only, alpha kept), as alive_fx.cap_luminance does for the alive
+    pass -- white egrets, steam and glints come out a light grey, as the game's other set-piece art is."""
+    a = np.asarray(im.convert('RGBA')).astype(float) / 255; al = a[..., 3]; m = al > .01
+    if not m.any(): return im
+    lum = a[..., :3] @ np.array([.2126, .7152, .0722])
+    drawn = float((lum[m] * al[m]).sum() / al[m].sum()) * min(1., float(al.max()))
+    if drawn <= cap: return im
+    k = cap / drawn
+    return Image.fromarray(np.dstack([(a[..., :3] * k * 255).round().astype(np.uint8), (al * 255).round().astype(np.uint8)]), 'RGBA')
 
 def sites_verdant1():
     """The Highland Edge in autumn (the pixel-finished repaint, 2026-11-30): the Great Fall pouring off the channel's ledge into the plunge-pool
@@ -323,7 +335,7 @@ def install(key):
     i = 1; ovs = list(keep)
     for it in items:
         while i in used: i += 1
-        im, w, h = strip(it['frames']); p = d + f'ov_{i}.png'; im.save(p, optimize=True)
+        im, w, h = strip(it['frames']); im = cap_luminance(im); p = d + f'ov_{i}.png'; im.save(p, optimize=True)
         if not os.path.exists(p + '.meta'): open(p + '.meta', 'w').write(re.sub(r'guid: [0-9a-f]{32}', 'guid: ' + uuid.uuid4().hex, meta0))
         ovs.append(dict(i=i, kind=it['kind'], x=it['x'], y=it['y'], px=round(it['px'], 3), py=round(it['py'], 3), w=w, h=h)); used.add(i)
     json.dump(dict(overlays=ovs), open(d + 'overlays.json', 'w'))

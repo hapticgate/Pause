@@ -135,6 +135,13 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | eruptions + launch sites | the Bench Flats (rows ~1340-1880) | open ash between the Cauldron's foot and the Spillway: the basin floor |
 | eruptions + launch sites | the Fissure Field (rows ~2950-3420) | "where the basin floor is still splitting": the story's eruption ground |
 | launch sites only (nofire) | the Ash Flats (rows ~370-720) | the old landing field by the drowned town: flat, cold, a pad, never erupting |
-| ground cannons (low pass) | the Bench Flats, the Fissure Field, the Ash Flats | the concession's guns on its open ground; nofire keeps eruptions off the Ash Flats, not guns |
+| ground cannons (low pass) | the Ash Flats, the Bench Flats, the Fissure Field (open) | the concession's guns on its open ash; nofire keeps eruptions off the Ash Flats, not guns |
+| ground cannons only (gun discs, 16) | the Ash Flats' lake edge and middle (600,395 / 520,500 / 540,630) | the old landing field: the guns that once covered the colony's pad |
+| ground cannons only | the Rimside Plant's yard (648,905) | the plant's own battery in its yard west of the turbine hall, outside the ring wall |
+| ground cannons only | the Bench Flats (330,1450 / 420,1650 / 300,1800) | open ash between the Cauldron's foot and the Spillway |
+| ground cannons only | the Spillway's valley floor (270,1950 / 360,2200 / 360,2380 / 350,2470 / 320,2820) | the ash bank under the Bench scarp, covering the trestle and the foundry: never the slag tongue or the river |
+| ground cannons only | the Fissure Field (420,3150) | the eruption ground, its guns between the fountains |
+| ground cannons only | the Hearthwell's furrow (380,3520 / 560,3620) | the ash plain the colony ship ploughed coming down, up to its bow |
+| ground cannons only | the Hearthwell's deck turret (680,3765) | the colony ship's point-defence mount on its broken back, re-armed: the one gun across Cinder Lake |
 | ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc |
 | drifting embers, ash gusts | weather above the ground | not placed on the ground |

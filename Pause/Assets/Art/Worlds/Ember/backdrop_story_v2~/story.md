@@ -165,9 +165,14 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | launch sites only (nofire) | the Dead Sidings (rows ~3770-4050, 35-160) | track beds stripped of rails, open cinder by the yard |
 | launch sites only (nofire) | the Parade (rows ~1350-1490) | the company's open square at the south end of Company Hill |
 | launch sites only (nofire) | Forge Square (rows ~2710-2920) | the square in front of the Old Forge |
-| ground cannons (low pass) | the Breakout Flats, Forge Square, the Dead Sidings' west edge | the company's guns on its open ground (the Parade lies outside the guns' reach of the lane) |
-| ground cannons only (gun discs) | the Works' Apron (543, 1060, r 70) | cinder floor between the east slag run and the Main Line: the works' own battery |
-| ground cannons only (gun discs) | the Quay Flats (rows ~1680-2520, x ~260-420; four discs) | the open valley floor between the Main Run's quay and Cinder Row: river guns covering the quay; nothing else is dealt there |
+| ground cannons (low pass) | the Breakout Flats, Forge Square, the Dead Sidings' west edge (open) | the company's guns on its open ground (the Parade lies outside the guns' reach of the lane) |
+| ground cannons only (gun discs, 19) | the yard's west apron (290,180 / 290,260) | the cinder strip between the river wall and track one: the yard's guard battery |
+| ground cannons only | the yard throat (375,325) | open cinder between the yard's signal gantry and the works' gantry, west of the casting-house smoke |
+| ground cannons only | the Works' Apron (543,1000 / 543,1060 / 543,1130) | cinder floor between the east slag run and the Main Line: the works' own battery |
+| ground cannons only | the Slag Terraces' benches (460,1315 / 330,1400 / 460,1400 / 330,1485 / 460,1485 / 360,1572) | guns dug into the cold black terraces, off the glowing tips |
+| ground cannons only | the Quay Flats (340,1760 / 350,1960 / 355,2250 / 335,2440) | the valley floor between the Main Run's quay and Cinder Row: river guns over the quay |
+| ground cannons only | the Old Forge Quarter's lane (408,3080) | the lane between the roofless halls, north of the Breakout |
+| ground cannons only | the Dead Sidings' west edge (680,3900 / 680,60) | stripped track beds by the yard |
 | keep-out #75 | the Old Forge halls (440, 2590) | was on Forge Square (440, 2810) by mistake: the square is painted empty and is a launch ground |
 | ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc (rare here: the vent discs crowd the Breakout) |
 | drifting embers, ash gusts | weather above the ground | not placed on the ground |

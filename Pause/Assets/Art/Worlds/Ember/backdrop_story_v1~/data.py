@@ -5,7 +5,7 @@ classmap.json). Nothing random.
   discs     keep-out discs {i, kind, x, y, r} covering EVERYTHING but the three open ash flats (eroded by ERODE texels): the only ground the
             game deals on (eruptions, ash palls, launch sites) is the Ash Flats, the Bench Flats and the Fissure Field
   nofire    discs over the Ash Flats only: the story keeps eruptions off the old town's side (launch sites may stand there)
-python3 data.py   (writes mask.txt, ctx.txt, discs.json, nofire.json beside this file; overlay.png with an art path argument)"""
+python3 data.py   (writes mask.txt, ctx.txt, discs.json, nofire.json, guns.json beside this file; overlay.png with an art path argument)"""
 import json, sys, os, collections, numpy as np
 from PIL import Image
 from scipy.ndimage import binary_erosion, binary_dilation
@@ -64,5 +64,11 @@ open(HERE+'/mask.txt','w').write('\n'.join(lines)+'\n')
 open(HERE+'/ctx.txt','w').write('\n'.join(ctxl)+'\n')
 json.dump(discs,open(HERE+'/discs.json','w'))
 json.dump(nof,open(HERE+'/nofire.json','w'))
+# gun ground (a low pass's ground cannons only; GroundCannons' first tier, EmberDirector.OnGunGround): the concession's guns on the
+# open ash -- the Ash Flats by the old landing field, the Bench Flats, the Spillway's valley floor under the Bench scarp, the Fissure
+# Field and the Hearthwell's furrow -- plus the Rimside Plant's yard battery and the colony ship's re-armed deck turret, so a pass never
+# flies a stretch with fewer than two guns (Cinder Lake and the Cauldron leave ~6 u without ground)
+GUNS=[('ashflats',600,395,70),('ashflats',520,500,100),('ashflats',540,630,75),('plant',648,905,72),('benchflats',330,1450,110),('benchflats',420,1650,120),('benchflats',300,1800,90),('valley',270,1950,75),('valley',360,2200,75),('valley',360,2380,85),('valley',350,2470,80),('valley',320,2820,90),('fissure',420,3150,130),('furrow',380,3520,100),('furrow',560,3620,55),('wreck',680,3765,75)]
+json.dump([dict(i=i,kind=k,x=float(x),y=float(y),r=float(r)) for i,(k,x,y,r) in enumerate(GUNS)],open(HERE+'/guns.json','w'))
 print(len(discs),'discs',collections.Counter(d['kind'] for d in discs),len(nof),'nofire',collections.Counter(''.join(lines)),'free share',round(float(free.mean()),3))
 if len(sys.argv)>1: overlay('ember',sys.argv[1],lines,discs,sys.argv[2] if len(sys.argv)>2 else HERE+'/overlay.png')
