@@ -328,6 +328,7 @@ public static class TidePropsTest
     {
         int planted = 0, full = 0, clusters = 0, clusterBad = 0, sitesAsked = 0, sitesBad = 0, crestsAsked = 0, crestsTaken = 0, crestsOut = 0, columnBad = 0, pallBad = 0, pallsSeen = 0;
         int refused = 0, refusedAsked = 0, crestsIn = 0;
+        bool dressedAsExpected = true;
         foreach (int v in new[] { 1, 2, 3, 4 })
         {
             TideDirector.SeedOverride = 7300 + v;
@@ -339,9 +340,10 @@ public static class TidePropsTest
             float hw = d.ViewHalfWidth;
             bool openSea = TideTuning.OpenSea[v];
             float x0 = 0f;
-            // (a fully dressed layout -- v2 since its crashed starship, missing props r1 -- has no patch wide enough for the test's atoll and two
-            // lighthouses: it is skipped here, its own keep-outs are still held above, and the forced plants run on the other layouts)
-            if (d.Baked && !OpenGround(wb, d, out x0)) { full++; Debug.Log("[TPR] v" + v + ": no open ground wide enough for the forced-overlap props (fully dressed): skipped"); Object.DestroyImmediate(wb.gameObject); continue; }
+            // (a fully dressed layout -- v2 since its crashed starship, missing props r1; v3 since its moored gun barges took the bay and
+            // lagoon, its only open water -- has no patch wide enough for the test's atoll and two lighthouses: it is skipped here, its own
+            // keep-outs are still held above, and the forced plants run on the other layouts; any other layout losing its open ground fails)
+            if (d.Baked && !OpenGround(wb, d, out x0)) { full++; dressedAsExpected &= FullyDressed(v); Debug.Log("[TPR] v" + v + ": no open ground wide enough for the forced-overlap props (fully dressed): skipped"); Object.DestroyImmediate(wb.gameObject); continue; }
             double gy = d.Planner.GroundY(0f);
             // a prop cannot be planted into another's keep-out
             var a = d.PlantProp(TidePropsTuning.Atoll, x0, gy);
@@ -421,10 +423,13 @@ public static class TidePropsTest
         TideDirector.SeedOverride = 0;
         Check("OVERLAP (forced): " + planted + " props planted (" + full + " layout fully dressed), " + clusters + " clusters / pipe runs and " + sitesAsked + " launch sites forced onto them: " +
               clusterBad + " pieces in a keep-out, " + sitesBad + " sites, " + columnBad + " smoke columns through one, " + pallBad + " pall drifts through one (" + pallsSeen + " palls seen)",
-              planted == 4 - full && planted >= 3 && clusterBad == 0 && sitesBad == 0 && columnBad == 0 && pallBad == 0);
+              planted == 4 - full && planted >= 2 && dressedAsExpected && clusterBad == 0 && sitesBad == 0 && columnBad == 0 && pallBad == 0);
         Check("OVERLAP (forced): " + crestsAsked + " crests asked for round the props (" + crestsTaken + " taken, " + crestsIn + " of them on a prop), none in a keep-out (" + crestsOut + "); " +
               refused + " of " + refusedAsked + " props planted on a live crest were refused", crestsOut == 0 && crestsIn == 0 && crestsTaken >= 1 && refused == refusedAsked);
     }
+
+    // The layouts with no open patch left for the forced-overlap props: v2 (its crashed starship) and v3 (its gun barges).
+    static bool FullyDressed(int v) { return v == 2 || v == 3; }
 
     // A baked layout: scrolls the ground so that a spot of open ground -- the planted atoll, the lighthouses beside it and the crests
     // asked for round it all clear of every baked prop's keep-out disc -- lies at the view's centre row; x0 its x.
