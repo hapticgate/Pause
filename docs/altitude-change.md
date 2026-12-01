@@ -207,16 +207,29 @@ The playtest: "too slow feels like a bloon ball coming at you". With `h` = time 
 
 ### Elites crash into the cannons
 
-The playtest: "when we kill elites elites should crash down into the cannons to disable them". An elite the pilot shoots
-down in the low pass (`EliteShip.Died`, the pilot's own kills) falls to the ground as a wreck: its own hull, charred,
-spinning, shrinking away from the camera and trailing smoke, over .95 s. Where it would come down (a third of a second
-of its momentum, .7 down the screen) a live cannon within **1.7** -- on screen, one ahead of the ship preferred (.6
-nearer) -- draws it in: the pull grows with the square of the fall, so it is barely bent early and lands **on** the
-cannon. The blast (a large explosion of the world's kind) leaves the cannon **dead for the rest of the pass**: charred,
-its turret slumped, smoking; it never turns, glints or fires again, its shells already in the air carry on, the ones
-still in its tubes never leave. No cannon in reach: no steering, it crashes on open ground (a medium blast). Every piece
-is existing art (the elite's own hull, the explosion sheets, the cannon's art darkened): nothing new was generated.
-Pooled (4 wrecks). `AltitudeLowPassTest` (WreckCrash) holds it.
+The playtest: "when we kill elites elites should crash down into the cannons to disable them", and again, because it
+was hardly ever seen: "when elites are shot down they shrink in size and fly down into the cannon and crash into the
+cannon while smoking and cause cannons to disable". The first cut only steered a wreck onto a cannon within 1.7 of where
+it would have fallen on its own (.95 s), and the cannons are few and far apart, so most kills fell on open ground
+(`AltitudeLowPassTest` WreckOdds logs the old rule's rate over the real pass next to the new one's: `[LOWPASS] ODDS`).
+
+Now **every** elite the pilot shoots down (`EliteShip.Died`, the pilot's own kills; a shell's, a rail's or a crash's kill
+never counts) while a live cannon is on screen -- in the low pass, or in the dive once the cannons are seeded -- goes
+down onto one: the **nearest on screen** to where it was shot down, one ahead of the ship counting 1.6 nearer, one
+another wreck is already falling onto only when there is no other (a wreck whose cannon is wrecked under it steers for
+another). Only with no live cannon on screen does it crash on open ground (a medium blast).
+
+How it reads, over **1.6 s**: its own hull, darkened, shrinking away from the camera to .3 of its size (perspective),
+spinning, a fire flickering on it (the world's muzzle-flash cells) and a thick smoke trail with embers in it (its own
+pool of 112 puffs, so it never steals the airbursts'), on a visible **curve** -- out along its momentum and bowed to one
+side, then hooking in onto the gun, whose place it follows as the ground rides. Where it was hit the elite's own death
+goes small (a small blast, no break-up, no debris, no death strip: the hull is what falls). On the cannon: a large
+explosion of the world's kind, a burst flash and shrapnel ring, a smoke billow, a camera kick and the explosion's sound;
+the cannon is **dead for the rest of the pass** -- charred, knocked askew (-11 deg) with its turret slumped, a scorch
+round it, smoking steadily; it never turns, glints or fires again, its shells already in the air carry on, the ones
+still in its tubes never leave. Every piece is existing art; everything is pooled (4 wrecks, their fire, 112 smoke
+puffs): a kill, a fall and a crash allocate nothing, and nothing has a collider, so the pilot's weapons never touch a
+cannon. `AltitudeLowPassTest` (WreckCrash, WreckOdds) holds it; `EliteCrashPreview` renders it (Ember v2, Tide v3).
 
 ### The warnings are subtle
 
