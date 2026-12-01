@@ -34,6 +34,9 @@ very far away: dust, gas and stars.
   peaks of value over .6) from 709 / 155 / 163 / 703 to 54 / 11 / 60 / 185. Every one of the old tile's bright stars is stamped back at
   its own position, its old peak brightness and its hue, snapped to the palette's star ramp (cool whites and pale blue, amber, violet
   and cyan tints); the count lands at the old one (sky.py `restore_stars`, SpaceSkyArtTest holds >= 80 %).
+- **The voids** are not flat fills (polish, 2026-12-01). Faint dust veils drift through them, one or two dark tones either side of the
+  void's own colour, stepped and broken by the ordered dither. Very dim distant stars (value <= .20) sit there as single texels. The
+  voids keep the same mean darkness, and none of this reaches the outer 15 % or a site disc (sky.py `roughen`).
 - **Light** falls from the upper left: each cloud's upper-left rim takes the lightest tone of its ramp.
 - **Values** stay dark under the gameplay guards (HSV value p90 <= .35, mean luminance <= .13). The violet stays muted, never the
   enemy-shot pink.

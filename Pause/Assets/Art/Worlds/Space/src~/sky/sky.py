@@ -270,6 +270,67 @@ def finish_loop(v, loop):
     q, n = stamp_stars(q, [(y, x, np.clip(col, 0, 1), pk) for y, x, col, pk, _ in stars], pal, v)
     return q, len(stars)
 
+# ---- the voids (2026-12-01 polish: the user approved the restyle; the dark voids still read as flat 2-3 tone fills next to the anchors'
+# textured ground) -----------------------------------------------------------------------------------------------------------------------
+VOID_LOCAL, VOID_SOFT = .075, .025      # a void: the 25 x 25 mean value under VOID_LOCAL (fully), easing out over VOID_SOFT
+VOID_DARK = .075                        # only texels this dark are re-toned (stars, cloud rims and edges keep their pixels)
+DUST_AMP = 1.7                          # the dust field's reach, in ramp steps either side of the void's own tone
+FAR_STAR_DENSITY, FAR_STAR_MAX = 1 / 650., .20     # distant stars: one per this many void texels, never brighter than this (HSV value)
+def roughen(fin, pal, v, loop_row0=PRE):
+    """story.md 'How it is painted': the voids get the anchors' texture without getting brighter. On the loop (1613 x 896, every filter
+    wrapped, so the loop identity holds):
+      1. DUST: a wrapped multi-octave noise field (zero mean, a little longer across than down: drifting veils) moves each void texel up
+         or down a short dark ramp built from the void's own colour (scaled x .7 .. x 2.6, snapped to the palette), between steps by the
+         4 x 4 ordered (Bayer) dither -- stepped bands and dithered fringes, never a gradient; lone texels then join their neighbours;
+      2. DISTANT STARS: very dim single texels (value <= FAR_STAR_MAX) scattered through the voids, none in the outer 15 % or in a site
+         keep-out (story.md rules 2 and 3), none touching another star.
+    Deterministic (seeded per sky)."""
+    h, w = fin.shape[:2]; rng = np.random.default_rng(1000 + v)
+    val = fin.max(-1); loc = nd.uniform_filter(val, 25, mode='wrap')
+    wv = np.clip((VOID_LOCAL + VOID_SOFT - loc) / VOID_SOFT, 0, 1) * (val <= VOID_DARK)
+    if not wv.any(): return fin
+    # the void's own colour: the commonest dark texel colour
+    q = (fin[wv > .5] * 255).round().astype(int); key = q[:, 0] * 65536 + q[:, 1] * 256 + q[:, 2]
+    u, c = np.unique(key, return_counts=True); k = int(u[c.argmax()]); dom = np.array([k >> 16, (k >> 8) & 255, k & 255], np.float32) / 255
+    dark = pal[pal.max(1) <= .13]
+    ramp = []
+    for s in (.7, 1., 1.35, 1.8, 2.6):
+        p = dark[pf.nearest((dom * s)[None], dark)[0]]
+        if not any(np.allclose(p, r) for r in ramp): ramp.append(p)
+    ramp = np.array(sorted(ramp, key=lambda p: p.max())); base = int(np.argmin([np.abs(r - dom).sum() for r in ramp]))
+    n = np.zeros((h, w), np.float32)
+    for (sy, sx), a in (((2, 3), .25), ((5, 9), .35), ((14, 24), .4)):
+        f = nd.gaussian_filter(rng.standard_normal((h, w)).astype(np.float32), (sy, sx), mode='wrap'); n += a * f / f.std()
+    n /= n.std()
+    t = np.tile(pf.BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    LW = np.array([.2126, .7152, .0722], np.float32); lum0 = float((fin[wv > 0] * LW).sum(-1).mean())
+    def tone(bias):
+        li = np.clip(np.floor(base + DUST_AMP * n * wv - bias * wv + .5 + t), 0, len(ramp) - 1).astype(np.int32)
+        li = np.where(wv > 0, pf.despeckle(np.where(wv > 0, li, 99), 1), -1)
+        out = fin.copy(); m = (li >= 0) & (li < len(ramp)); out[m] = ramp[li[m]]
+        return out, float((out[wv > 0] * LW).sum(-1).mean())
+    # THE SAME DARKNESS: the ramp's steps are uneven, so a zero-mean field still lifts the voids; a bias (bisected) holds their mean luminance
+    lo, hi = 0., 2.5
+    for _ in range(14):
+        mid = (lo + hi) / 2; _, l = tone(mid)
+        lo, hi = (mid, hi) if l > lum0 else (lo, mid)
+    out, _ = tone(hi)
+    # distant stars
+    far = pal[(pal.max(1) > .12) & (pal.max(1) <= FAR_STAR_MAX)]
+    far = far[(far.max(1) - far.min(1)) < .08] if ((far.max(1) - far.min(1)) < .08).any() else far
+    cand = np.argwhere(wv >= 1)
+    rng2 = np.random.default_rng(2000 + v); pick = cand[rng2.random(len(cand)) < FAR_STAR_DENSITY]
+    sp = sites(v); placed = 0
+    for y, x in pick:
+        if x < .15 * W or x > .85 * W: continue
+        tys = ((y + loop_row0) % H, (y + loop_row0) % H - P)
+        if any((x - sx) ** 2 + (ty - sy) ** 2 < (r + 8) ** 2 for sx, sy, r in sp for ty in tys): continue
+        nb = out[[(y - 1) % h, y, (y + 1) % h]][:, [(x - 1) % w, x, (x + 1) % w]].max(-1)
+        if nb.max() > .1: continue                      # never against another star or a cloud
+        out[y, x] = far[rng2.integers(len(far))]; placed += 1
+    roughen.stats = dict(ramp=len(ramp), void_share=round(float((wv > .5).mean()), 3), far_stars=placed)
+    return out
+
 # ---- the bright star field (2026-12-01, the user: "why did we remove so many stars from the space levels"): the finish (the palette
 # quantize, the value-matched mute, the halo removal and the .55 caps) had cut the old tiles' bright stars (local peaks over .6) from
 # 709 / 155 / 163 / 703 to 54 / 11 / 60 / 185. Every bright star of the OLD tile comes back at its own position (the composition did not
@@ -339,6 +400,8 @@ def build(v, out=None):
     loop, joins = stitch(v)
     save(loop, f'{HERE}/work/sky_0{v}/loop_raw.png')
     fin, ns = finish_loop(v, loop)
+    pal = np.asarray(Image.open(HERE + '/palettes/space.png').convert('RGB')).reshape(-1, 3).astype(np.float32) / 255
+    fin = roughen(fin, pal, v); print(v, 'voids', roughen.stats)
     # tile row r = loop row (r - 179 + d) mod 1613: rows 0..178 == rows 1613..1791. WorldBackdropTest's wrap check compares the two
     # rows either side of the loop's start (tile rows 178 / 179) against the plain-seam limit (.02): the phase d (<= 6 rows, 3 sky px:
     # the sites do not visibly move) puts that pair on the calmest neighbouring rows near the composition's own phase.
