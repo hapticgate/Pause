@@ -290,6 +290,7 @@ public static class BackdropStoryLoopTest
     {
         int land = 0, life = 0, painted = 0, offPlot = 0, dry = 0, decals = 0, runs = 0;
         int landmarks = 0, human = 0, pads = 0;      // (the wild rule: no landmark, no prop but a creature)
+        int crowded = 0, lined = 0, onPond = 0, peakLanded = 0;   // (a story loop's spread, FrostTuning.Spread; Jernberg's thin ice)
         bool wild = FrostTuning.IsWild(v);
         string bad = "";
         float widthRatio = 0f;
@@ -306,19 +307,37 @@ public static class BackdropStoryLoopTest
             {
                 wb.Step(Dt);
                 if (((int)(t / Dt)) % 15 != 0) continue;
+                var standing = new List<Vector2>();
+                float k = pl.Ready ? pl.Tile.TileWidth / 896f : 1f;   // world units per tile texel
                 foreach (var pool in new[] { d.Ground, d.Sites })
                     foreach (var p in pool.items)
                     {
                         if (!p.active || p.sr.sprite == null) continue;
+                        foreach (var q in standing)
+                        {
+                            if (Vector2.Distance(q, new Vector2(p.x, (float)p.gy)) < FrostTuning.SpreadMin * k - .01f) { crowded++; if (bad.Length < 160) bad += p.sr.sprite.name + "(crowded) "; }
+                        }
+                        for (int a = 0; a < standing.Count; a++)
+                            for (int b = a + 1; b < standing.Count; b++)
+                                if (FrostDirector.Flat(new Vector2(p.x, (float)p.gy), standing[a], standing[b], FrostTuning.SpreadSpan * k) < FrostTuning.SpreadHeight * k - .01f)
+                                { lined++; if (bad.Length < 160) bad += p.sr.sprite.name + "(in a line) "; }
+                        standing.Add(new Vector2(p.x, (float)p.gy));
                         land++;
                         if (pool == d.Ground) landmarks++; else pads++;
                         // (a landmark is read under its SLAB, where the placer reads it: PieceRule.foot, the relay's slab .33 of its size below the
                         // drawing's centre -- the centre itself may stand a few texels past a plot's north edge where the slab's rim forgives one point)
                         double slab = p.gy + (pool == d.Ground ? FrostTuning.FootOf(p.sr.sprite.name) * p.size : 0f);
                         if ((pl.ClassAt(p.x, slab) & GroundClass.Open) == 0) { offPlot++; if (bad.Length < 160) bad += p.sr.sprite.name + " "; }
+                        if (v == 3)
+                        {
+                            // Jernberg's tailings pond: only its two road aprons are plot, the middle is thin ice (data.py C)
+                            var uv = pl.UV(p.x, slab); float tx = uv.x * 896f, ty = (1f - uv.y) * 4096f;
+                            if (tx > 330f && tx < 610f && ty > 3080f && ty < 3400f) { onPond++; if (bad.Length < 160) bad += p.sr.sprite.name + "(pond) "; }
+                        }
                         if (pl.Match(p.x, p.gy, p.size * .2f, p.size * .15f, GroundClass.Built) > 0f) { painted++; if (bad.Length < 160) bad += p.sr.sprite.name + "(painted) "; }
                         if (d.Alive.InKeepout(pl, p.x, p.gy, p.size * .2f, p.size * .15f)) { painted++; if (bad.Length < 160) bad += p.sr.sprite.name + "(alive disc) "; }
                     }
+                peakLanded = Mathf.Max(peakLanded, standing.Count);
                 if (d.Props != null)
                     for (int i = 0; i < d.Props.items.Count; i++)
                     {
@@ -348,6 +367,12 @@ public static class BackdropStoryLoopTest
             Check("Frost v" + v + ": over " + runs + " seeded runs every landmark and launch pad stands on a flat plot of the story (" + land + " samples, " + offPlot + " off a plot), every whale / orca / narwhal in open water (" +
                   life + " samples, " + dry + " not), and none of them nor a designed site's decal (" + decals + " samples) touches the painted port (" + painted + ") " + bad,
                   runs == runsWanted && land > 0 && offPlot == 0 && dry == 0 && painted == 0);
+            if (FrostTuning.Spreads(v))
+                Check("Frost v" + v + ": the story's spread -- no two landmarks / pads standing closer than " + FrostTuning.SpreadMin + " texels (" + crowded +
+                      "), no three in a near-straight line within one view (" + lined + "; under " + FrostTuning.SpreadHeight + " texels high within " +
+                      FrostTuning.SpreadSpan + "), at most " + peakLanded + " standing at once", crowded == 0 && lined == 0);
+            if (v == 3)
+                Check("Frost v3: nothing dealt on the middle of the tailings pond, thin ice over slurry (" + onPond + " samples; only its two road aprons are plot)", onPond == 0);
             return;
         }
         Check("Frost v" + v + " (wild): over " + runs + " seeded runs every launch pad stands on a flat plot of the story (" + pads + " samples, " + offPlot + " off a plot) and none touches the painted ground or an alive overlay's spot (" +
