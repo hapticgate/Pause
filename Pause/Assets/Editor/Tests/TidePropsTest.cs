@@ -39,6 +39,7 @@ public static class TidePropsTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     const float Dt = 1f / 20f;
+    static readonly HashSet<int> LiveKinds = new HashSet<int>();     // every prop kind dealt over the Live flights
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Tide/Backdrop3/";
     static BackdropVariants Sel => BackdropVariants.For("Tide");
 
@@ -51,15 +52,21 @@ public static class TidePropsTest
         {
             Table();
             Art();
+            LiveKinds.Clear();
             for (int v = 1; v <= 4; v++) Live(v);
+            if (BackdropCatalog.WhalesEnabled)
+                Check("the whales are on (BackdropCatalog.WhalesEnabled): whale pairs are dealt over the layouts (kinds " + string.Join(",", LiveKinds) + ")",
+                      LiveKinds.Contains(TidePropsTuning.Whales));
             Forced();
             Still();
+            BackdropCatalog.SeaLifeV2 = false;     // the old dive cycle (the fallback without the v2 sheet)
             Dive();
+            BackdropCatalog.SeaLifeV2 = true;
             SeaLife();
         }
         finally
         {
-            BackdropCatalog.SeaLifeV2 = false;
+            BackdropCatalog.SeaLifeV2 = true;      // (the approved default)
             TideDirector.SeedOverride = 0;
             moveBackGround.speed = savedSpeed;
             Time.timeScale = 1f;
@@ -311,6 +318,7 @@ public static class TidePropsTest
         audit();
         opening = false;
         Run(wb, 240f, audit);
+        LiveKinds.UnionWith(kinds);
         if (d.Baked || TideTuning.IsWild(v))
         {
             bool marineOnly = true;
@@ -631,8 +639,10 @@ public static class TidePropsTest
         order &= TidePropsTuning.SeaLifeAt(TidePropsTuning.SeaLifeSeconds(s.frames) + 1.5f, s.frames, 3f) == -1 &&
                  TidePropsTuning.SeaLifeAt(TidePropsTuning.SeaLifeCycle(s.frames, 3f) + .01f, s.frames, 3f) == 0;
         Check("sea life v2 timing: frame f at f x " + TidePropsTuning.SeaLifeMs + " ms, then the hidden swim, then frame 0 again", order);
-        Check("sea life v2 stays off until the user approves it (BackdropCatalog.SeaLifeV2), and its sheet is preloaded only when on",
-              !BackdropCatalog.SeaLifeV2 && System.Array.IndexOf(WorldArtPreload.AtlasesOf("Tide"), TidePropsTuning.SeaLifeAtlas) < 0);
+        Check("sea life v2 is on (user-approved 2026-12-01, BackdropCatalog.SeaLifeV2) and the whales are dealt again (WhalesEnabled)",
+              BackdropCatalog.SeaLifeV2 && BackdropCatalog.WhalesEnabled);
+        BackdropCatalog.SeaLifeV2 = false;
+        Check("sea life v2 off: its sheet is not preloaded", System.Array.IndexOf(WorldArtPreload.AtlasesOf("Tide"), TidePropsTuning.SeaLifeAtlas) < 0);
 
         BackdropCatalog.SeaLifeV2 = true;
         try
@@ -687,7 +697,7 @@ public static class TidePropsTest
         }
         finally
         {
-            BackdropCatalog.SeaLifeV2 = false;
+            BackdropCatalog.SeaLifeV2 = true;      // (the approved default)
             TideDirector.SeedOverride = 0;
         }
     }
