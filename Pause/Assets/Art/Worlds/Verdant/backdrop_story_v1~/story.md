@@ -124,7 +124,22 @@ and the stair), no crashed starship, no karst, no outposts, nothing random.
   sideways in a hard horizontal cut. Both are repainted as bridges (prompts/bridge_898.md, bridge_1550.md: the finished art around the
   cut with a 112-row strip masked out, the painter filling the strip so everything runs on through it), joined back on
   minimum-difference seams with the stitch's multi-band blend, their strip edges eased in tone (patch_0_668, patch_0_1320; the old
-  one-row patch_0_1549 is inside the second and was dropped). The aqueduct's two spouts at rows 764-800 are kept as painted.
+  one-row patch_0_1549 is inside the second and was dropped; both are now folded into patch_0_560 below). The aqueduct's two spouts
+  at rows 764-800 are kept as painted.
+
+## Natural forms (2026-11-30): the terraces redrawn from a target to contours
+The geometry audit (user approved the repaint): the Terraces' five walls were even concentric arcs and the meadow a perfect circle -- the
+sketch's geometry painted literally. In the plan (sketch.py) the meadow's edge now wanders where the forest takes it back, and the walls
+follow the spur's contours: they bulge where the spur noses out and pull in at its gullies, the steps are uneven, every wall is broken where
+it slumped and tapers into the slope at its ends (a deterministic sum of sines per wall: no noise, no random). Reference named to the
+painter: the abandoned dry-stone terraces at Pisac and the old terraced hillsides of Liguria.
+- One local repaint (prompts/geometry_terraces.md): the finished art of rows 560-1904 as image 1, the new plan as image 2, only the
+  terraces and the meadow's edge repainted; joined back by src~/story_sketch/geometry_compose.py only inside the changed features'
+  mask (old and new outlines, dilated 14 px; the aqueduct, the channel, the Edge, its stair road and the river cut out), colour-matched on
+  the untouched part, feathered (patch_0_560, opaque: the two bridge strips are inside it). Then pixel_finish.py verdant and the tile's
+  install as before.
+- The class map and the placement data follow the new plan: 319 keep-out discs (318 cover + the beasts disc), mask.txt rebuilt;
+  every egret roost still on plan water. Worst disc: mean luminance .308 (<= .34), p90 .541 (<= .60).
 - As painted in TRY 3: the Upper River's channel ends at the gauge house and drops into a round stone cistern (the plunge pool)
   on the Edge's lip, which spouts into the Lower River; the Old Ones' channel crosses the Edge on the aqueduct and spills into
   the Lower River in two spouts (no separate Ravine or Twin Falls, as in TRY 2). The alive pass, the beacon (530, 1940) and the

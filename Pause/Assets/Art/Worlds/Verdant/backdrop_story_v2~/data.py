@@ -25,7 +25,7 @@ COMMONS=dict(x=397.0,y=1160.0,r=122.0)
 commons=((xx-COMMONS['x'])**2+(yy-COMMONS['y'])**2)<=COMMONS['r']**2
 region=~free&~commons
 lines=cells(cell)
-discs=cover(region,pad=7,rmin=34,stop=.0002)
+discs=cover(region,pad=7,rmin=30,stop=.0002)   # rmin 30 (was 34): the ragged lagoon shores (2026-11-30) need many small discs; 34 px ones ate the peat round them
 def kind(d):
     x,y=d['x'],d['y']
     if y<780 and x<470: return 'karst'

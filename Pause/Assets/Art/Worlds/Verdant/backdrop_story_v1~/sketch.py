@@ -105,9 +105,40 @@ aq=[(426,668),(458,790)]
 P.line(aq,(30,30,20,140),18); P.line(aq,STONE,12); P.line(aq,CHANNEL,4)
 for k in range(1,6): t=k/6; P.circle(426+32*t,668+122*t,3,(60,56,44))
 ch2=spline([(458,790),(470,840),(476,880)]); P.line(ch2,STONE,9); P.line(ch2,CHANNEL,4)
-P.poly([(min(x,edge(y)-14),y) for x,y in oval(470,1100,200,215,0,240)],MEADOW,(110,110,60),1.4)     # the terraces' meadow
-for i in range(1,6):                                                                            # the terrace walls, stepping down east toward the Edge
-    r=40*i; P.line([(min(x,edge(y)-14),y) for x,y in oval(330,1100,r+60,r*1.05+60,0,120,-60,60)],(118,112,64),3)
+MEADOW_PTS=[]
+for k in range(240):                                                                            # the terraces' meadow: the spur's open ground, its edge
+    a=2*math.pi*k/240; f=1+.08*math.sin(2*a+.6)+.05*math.sin(5*a+1.9)+.02*math.sin(11*a+.3)     # wandering where the forest takes it back
+    x=470+200*f*math.cos(a); y=1100+215*f*math.sin(a); MEADOW_PTS.append((min(x,edge(y)-14),y))
+P.poly(MEADOW_PTS,MEADOW,(110,110,60),1.4)
+# the terrace walls, stepping down east toward the Edge (2026-11-30, the geometry audit: the first plan's five even concentric arcs read as a
+# drawn target). Field terraces follow the spur's contours: the walls bulge where the spur noses out and pull in at its gullies (a
+# deterministic sum of sines per wall: no noise, no random), the steps are uneven, the walls are broken where they slumped and taper away at
+# their ends into the slope. Reference: abandoned dry-stone farming terraces on the Andean slopes at Pisac and in the Ligurian hills.
+WALL=(118,112,64)
+def contour(i, r, a0, a1):
+    pts=[]
+    for k in range(61):
+        a=math.radians(a0+(a1-a0)*k/60)
+        rr=r*(1+.06*math.sin(2*a+i*.9)+.03*math.sin(4*a+i*1.7)+.012*math.sin(9*a+i*.7))
+        x=330+(rr+55)*math.cos(a); y=1100+(rr*1.05+55)*math.sin(a)
+        pts.append((min(x,edge(y)-14),y))
+    return pts
+def wall(pts, gaps):
+    n=len(pts); seg=[]; runs=[]
+    for k,p in enumerate(pts):
+        if any(g0<=k<g1 for g0,g1 in gaps):
+            if len(seg)>1: runs.append(seg)
+            seg=[]
+        else: seg.append(p)
+    if len(seg)>1: runs.append(seg)
+    for r in runs:                                                                              # each run tapers at both ends into the slope
+        m=len(r)
+        if m<6: P.line(r,WALL,1.6); continue
+        q=max(2,m//5)
+        P.line(r[:q+1],WALL,1.6); P.line(r[q:m-q],WALL,3); P.line(r[m-q-1:],WALL,1.6)
+for i,(r,a0,a1,gaps) in enumerate(((44,-52,58,((20,26),)),(92,-62,64,((9,13),(38,45))),(128,-56,50,((26,31),)),
+                                   (178,-60,60,((14,18),(44,52))),(214,-48,44,((30,36),)),(246,-38,30,((8,12),)))):
+    wall(contour(i,r,a0,a1),gaps)
 # ---- the hermit's hut on the Tarn's north shore: the one lived-in place (a thin smoke line, a kitchen garden, a path to the water) ----
 P.poly(box(212,2902,22,16,-6),(20,20,10,120)); P.poly(box(208,2898,22,16,-6),(112,84,56),(40,30,20),1.2)       # the hut, turf-roofed
 P.poly(box(236,2906,18,14,-6),(104,112,60),(70,60,40),1)                                                         # its kitchen garden

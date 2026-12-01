@@ -136,7 +136,7 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | ground cannons only | the Mangrove Narrows (260,3330 / 235,3490 / 230,3690 / 250,3880 / 250,4040 west; 620,3360 / 620,3520 / 630,3720 / 630,3900 / 620,4060 east) | levee forest on both banks; west of the fishing camp's huts and smoker, east by the weir creek |
 
 Audit (2026-11-30, with the repaint): dropped the seven town cook smokes and the hull hall's kitchen smoke (Hullhaven is mostly abandoned now: one kept house smokes), the second fisher (the weir creek's), the East Arm's sun glints (the light is hazy now) and the fishing camp's second smoke; the pump's outfall stays as the sluice draining by gravity (the pump is dead). Added the two chimneys the repaint shows still lived in (the rice grower on the nose, the polder family on the dyke). The karst-bend flock's roosts moved into the bend's marsh ring as painted; the polder house and the rice grower's house became bird avoid discs.
-Known departure, as painted: the west backswamp marsh at the loop's seam (rows ~4040-180, x 0-170) carries a faint polder-like grid in its water.
+(Was a known departure: a faint polder-like grid in the west head marsh at the seam -- repainted away with the natural forms below.)
 
 ## Restyle (2026-11-30): repainted by the locked method -- what is installed now (HELD for the user's look, not pushed)
 - Repainted in four sections with reference image 2 = the approved anchors' crops (style_anchor.jpg: Port Halvard and Forge City, as the
@@ -147,7 +147,28 @@ Known departure, as painted: the west backswamp marsh at the loop's seam (rows ~
   only forest; covered with the same forest 420 rows lower. The first painting's patches and its polder prompt are kept in patches_try1/.
 - Seam vetting (2026-11-30): every join and the wrap checked in strips; shorelines, the river, dykes and walks run on at every join. One
   tone step at row 2494 (the end of section 1's pasted band: the marsh pond and the river a shade lighter above than below) eased out
-  over 60 rows each side (patch_0_2434, tone only, x 0-480).
+  over 60 rows each side (patch_0_2434, tone only, x 0-480; now folded into patch_0_2380 below).
+
+## Natural forms (2026-11-30): ponds, mere and polders redrawn from geometry to land
+The geometry audit (user approved the repaint): every backswamp pond and the Lily Mere were perfect ovals inside an even reed ring (painted
+as ring dykes), and the drowned polders' banks a ruler grid of equal squares -- the sketch's geometry painted literally. In the plan
+(sketch.py): each pond is a ragged lagoon -- a wandering shore, the reed bed wide in one bay and gone in another, peat forest reaching
+into the water in tongues and islets, reed islands -- and the mere a round-ish oxbow lake with a wide reed bed on its south-west and forest
+to the water on its north-east (a deterministic sum of sines per shore: no noise, no random). The polder banks are laid out from the dyke:
+long banks run with it at uneven spacing, cross banks set per strip and skewed, plots of different sizes, banks slumped away in places.
+References named to the painter: the backswamp lagoons and oxbow lakes of the Sundarbans and the Okavango; the old rice polders of the
+Mekong delta.
+- Two local repaints (prompts/geometry_ponds_polders.md, rows 2380-3724: the west ponds, the mere, the polders, the seep and weir-creek
+  marshes; prompts/geometry_head_marshes.md, rows 3800-1048 across the seam: the two head marshes): the finished art as image 1, the new
+  plan as image 2, only those features repainted; joined back by src~/story_sketch/geometry_compose.py only inside the changed features'
+  mask (old and new outlines, dilated 14 px; the river, the dyke, the breach, the splay, the polder family's house, the pump house, the
+  fishing camp and the karst cut out), colour-matched on the untouched part, feathered (patch_0_2380, patch_0_3800, opaque; neither
+  covers the forest patch_578_3660). The old "faint polder-like grid" in the west head marsh at the seam is gone with it.
+- The class map and the placement data follow the new plan: 234 keep-out discs (233 cover + the commons' beasts disc), mask.txt rebuilt;
+  every egret roost still on plan water (.91-1.00 wet). The cover's smallest disc is 30 px now (was 34): the ragged shores need many
+  small discs, and at 34 px they ate the peat round the lagoons (free ground below the mere fell from .33 to .317 and the Verdant run's
+  wildfires found too little room; at 30 px every band keeps at least its old free share). Worst disc: mean luminance .315 (<= .34),
+  p90 .506 (<= .60).
 - As painted: Hullhaven's stilt houses stand roofless and mossy along the Furrow and round the hull (two gutted rusted hull halves); one kept
   house with its chimney smoke and a dugout at the East Arm jetty; the rice grower's house on the island's nose and a polder family's house
   on the dyke's edge smoke too; the fishing camp has its smoker and one dugout.
