@@ -35,7 +35,7 @@ CIRCLES=[dict(x=230,y=2890,r=90,w=24,period=19,n=3),      # over the necropolis 
 SITES=[('mirrorsilo',600,700,"the company's mirror-array silo on the east salt crust: the flattest, brightest ground in the gorge, where the sun is"),
        ('glass_pad',280,820,"a launch pad on the west salt crust, its silt fused to glass by the rockets: nothing else stands on the dead reservoir"),
        ('canyondock',505,1900,"a dock dug into the wash floor just downstream of the island mesa, opposite the lower town, where the last flood scoured the floor flat"),
-       ('crawlerhangar',530,2760,"the company's crawler hangar on the east bench at the Quarries' mouth, where its crawlers haul out the cut stone"),
+       ('crawlerhangar',538,2800,"the company's crawler hangar on the east bench at the Quarries' mouth, at the foot of the haul road its crawlers bring the cut stone down"),
        ('buried_silo',330,3500,"an old silo half buried as the Sand Gap's dunes poured in: the sand is still climbing it"),
        ('worm_burrow',540,3720,"a worm burrow in the soft dunes of the Sand Reach, the worms' own country")]
 SITE_HALF=(48,40)
@@ -90,7 +90,7 @@ def life():
     sheet.save(D+'/life.png',optimize=True)
     json.dump(dict(sprites=sorted(sprites,key=lambda q:q['n']),sheetW=SW,sheetH=SH),open(D+'/life.json','w'),indent=1)
 SCALE=.8                     # DesertPropsTuning.StoryScale(2): the story's people drawn a size down, to stand on the gorge floor
-PX={'camp':104,'caravan':110,'dig':180,'station':180,'balloon':190}     # DesertPropsTuning.Kinds px
+PX={'camp':104,'caravan':110,'dig':180,'station':180}     # DesertPropsTuning.Kinds px
 def footprints():
     """each kind's opaque box (alpha > 60) in texels from its centre, at the story's drawn size (frame 0, variant 0)"""
     js=json.load(open(D+'/props.json')); im=np.asarray(Image.open(D+'/props.png').convert('RGBA')); Hh=im.shape[0]
