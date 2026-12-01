@@ -129,6 +129,7 @@ public static class AllTests
         ("AtomSpacingTest", AtomSpacingTest.Execute),
         ("PowerUpRefundTest", PowerUpRefundTest.Execute),
         ("BackNavigationTest", BackNavigationTest.Execute),
+        ("BackButtonTest", BackButtonTest.Execute),
         ("BackdropCellClipTest", BackdropCellClipTest.Execute),
         ("BackdropLoopGuardTest", BackdropLoopGuardTest.Execute),
         ("EmberSmokeCutTest", EmberSmokeCutTest.Execute),

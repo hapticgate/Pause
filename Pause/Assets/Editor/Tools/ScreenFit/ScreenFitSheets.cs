@@ -30,6 +30,9 @@ public static class ScreenFitRunner
     // Bare pixels tolerated on a full-bleed screen (a 96 px wide probe).
     public const float BareTolerance = .0005f;
 
+    // Called with the staged, checked screen before it is rendered and torn down (BackButtonTest reads the rig there).
+    public static Action<ScreenFitRig, FitScreen> Inspect;
+
     public static Shot Run(FitScreen screen, FitDevice device, string pngPath, int maxHeight)
     {
         var shot = new Shot { screen = screen.id, device = device.id };
@@ -49,6 +52,7 @@ public static class ScreenFitRunner
                 screen.stage(rig);
                 rig.Sync();
                 rig.RunChecks();
+                if (Inspect != null) Inspect(rig, screen);
             }
             catch (Exception e)
             {

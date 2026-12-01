@@ -168,6 +168,9 @@ public class BackButton : MonoBehaviour
     // What a press does after the feedback (default: BackNavigator.Back, as Android Back / Escape).
     public void SetAction(UnityAction a) { action = a ?? BackNavigator.Back; }
 
+    // True while a press does exactly what Android Back / Escape does (BackNavigator.Back).
+    public bool RoutesToNavigator { get { return action != null && action.Equals((UnityAction)BackNavigator.Back); } }
+
     public void Press()
     {
         Feedback();
