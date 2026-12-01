@@ -744,9 +744,14 @@ public static class FrostPropsTest
                 }
                 // a station's outfit needs its station on the ground first
                 if (FrostPropsTuning.NeedsHost(k)) d.SpawnProp(FrostPropsTuning.Station, tr - hh * .4f, tr + hh * .4f, 800);
-                for (int a = 0; a < 6 && slot < 0; a++)
+                // (six tries in view; a kind whose spot is rare -- the fishcamp's hole, now looked for on v2's port, since v1's ice plates are
+                // wild -- flies on a few seconds and tries again further along the loop, up to 8 times)
+                for (int a = 0; a < 48 && slot < 0; a++)
+                {
+                    if (a > 0 && a % 6 == 0) { for (float t = 0f; t < 3f; t += Dt) wb.Step(Dt); d.ClearProps(); tr = d.Planner.Travel; if (FrostPropsTuning.NeedsHost(k)) d.SpawnProp(FrostPropsTuning.Station, tr - hh * .4f, tr + hh * .4f, 800); }
                     if (d.SpawnProp(k, tr - hh * .5f, tr + hh * .6f, 800))
                         for (int i = 0; i < d.Props.items.Count; i++) if (d.Props.items[i].active && d.PropKind(i) == k) slot = i;
+                }
                 if (slot >= 0) break;
                 Object.DestroyImmediate(wb.gameObject);
                 wb = null;
