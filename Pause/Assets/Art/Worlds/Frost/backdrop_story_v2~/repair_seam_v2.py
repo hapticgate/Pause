@@ -98,6 +98,10 @@ def apply(keys):
     ch = np.abs(new.astype(int) - mid.astype(int)).max(-1) > 0
     rows = np.nonzero(ch.any(1))[0]
     print('mid texels changed', int(ch.sum()), 'in rows', [(int(a), int(b)) for a, b in spans], 'outside:', int(sum(1 for r in rows if not any(a <= r < b for a, b in spans))))
+    rederive(new, spans)
+
+def rederive(new, spans):
+    """far / sky re-derived from mid over the given row spans (half-size, DIM-dimmed, feathered)"""
     for f, kd in DIM.items():
         old = np.asarray(Image.open(D + f + '.png').convert('RGBA')); a = old.copy().astype(float)
         for y0, y1 in spans:
@@ -109,6 +113,21 @@ def apply(keys):
         a = a.round().clip(0, 255).astype(np.uint8)
         Image.fromarray(a, 'RGBA').save(D + f + '.png', optimize=True)
         print(f, 'texels changed', int((np.abs(a.astype(int) - old.astype(int)).max(-1) > 0).sum()))
+
+# The alive overlays pinned inside a strip keep the art they are pinned to: the radar post's lamp (alive.py, headland, (330, 2952))
+# blinks on the tip of the dome's antenna, which the 2943 bridge painted away -- the old art comes back in a feathered disc there
+KEEP = [(331, 2957, 13, 'the radar post\'s antenna under its lamp')]
+
+def keep(old_path):
+    old = np.asarray(Image.open(old_path).convert('RGBA')).astype(float); mid = load(); new = mid.astype(float)
+    yy, xx = np.mgrid[0:H, 0:W]; spans = []
+    for x, y, r, why in KEEP:
+        d = np.hypot(xx - x, yy - y); t = np.clip((r + 4 - d) / 4, 0, 1)[..., None]
+        t = t * t * (3 - 2 * t); new = new * (1 - t) + old * t; spans.append((y - r - 6, y + r + 6)); print('kept', why)
+    new = new.round().clip(0, 255).astype(np.uint8); new[..., 3] = mid[..., 3]
+    Image.fromarray(new, 'RGBA').save(D + 'mid.png', optimize=True)
+    ch = np.abs(new.astype(int) - mid.astype(int)).max(-1) > 0; print('mid texels changed', int(ch.sum()))
+    rederive(new, spans)
 
 def decals(old_path):
     """the designed sites' decals over a bridged strip: a decal's ring and clear texels are the very tile under it (FrostSitesTest
@@ -131,5 +150,6 @@ if __name__ == '__main__':
     cmd, keys = sys.argv[1], sys.argv[2:] or list(STRIPS)
     if cmd == 'apply': apply(keys)
     elif cmd == 'decals': decals(keys[0])
+    elif cmd == 'keep': keep(keys[0])
     else:
         for k in keys: {'prepare': prepare, 'run': run}[cmd](k)
