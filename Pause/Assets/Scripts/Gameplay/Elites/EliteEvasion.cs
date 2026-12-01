@@ -276,7 +276,7 @@ public static class EliteEvasion
             {
                 var s = shells[i];
                 if (!CannonVolley.Armed(s) || !s.Launched) continue;
-                float live0 = Mathf.Max(0f, s.flight * CannonVolley.HitFrom - s.age);
+                float live0 = Mathf.Max(0f, CannonVolley.HitAge(s) - s.age);
                 float live1 = s.flight + GroundCannonTuning.LingerSeconds - s.age;
                 Add(Kind.Shell, s.target, Vector2.zero, s.radius, live0, live1, null, 0f, 1f);
             }

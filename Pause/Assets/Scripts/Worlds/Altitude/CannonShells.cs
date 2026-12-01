@@ -3,16 +3,20 @@ using UnityEngine;
 // THE CANNON BARRAGE as plain numbers (GroundCannonTuning; docs/altitude-change.md): no Unity objects, so the tests and the
 // fairness budget fly exactly what the game flies. GroundCannons draws it and arms the hitboxes it says are lethal.
 //
-// THE SHELL. It leaves the muzzle `delay` seconds after its salvo was laid and arrives `flight` seconds later (.55-.9 s) at
-// `target`, a fixed point of the play layer. With h = (time since launch) / flight:
+// THE SHELL. It leaves the muzzle `delay` seconds after its salvo was laid and arrives `flight` seconds later (.62-1.01 s:
+// its type's .55-.9 s x RiseStretch) at `target`, a fixed point of the play layer. With h = (time since launch) / flight and
+// u = Progress(h), the share of its WAY it has come (it eases out of the barrel over the first RiseEase of the flight, then
+// flies at its old steady speed: GroundCannonTuning.RiseStretch; a flak's fragment, flying on from its split, has u = h):
 //
-//     drawn size  = Scale(h) = 1 / (1/StartScale - (1/StartScale - 1) c(h)), c = 1 - (1-h)^2: .1 at the muzzle, 1 on arrival:
+//     drawn at    = Path(u) of the way from its muzzle to its landing point
+//     drawn size  = Scale(u) = 1 / (1/StartScale - (1/StartScale - 1) c(u)), c = 1 - (1-u)^2: .1 at the muzzle, 1 on arrival:
 //                   1 / its distance from the camera, the distance closing fast and easing in -- a third half-way, nine
 //                   tenths at 90%, and no balloon at the end (capped besides: GroundCannonTuning.DrawnSize)
-//     it can hit  only from h >= HitFrom (.971: GroundCannonTuning), its dangerous moment, whatever its drawn size, until
+//     it can hit  only from u >= HitFrom (.971: GroundCannonTuning), its dangerous moment, whatever its drawn size, until
 //                 LingerSeconds after arrival
 //
-// so on a .75 s flight the shell is harmless for the first .73 s and can hit for the last .02 s plus the .07 s impact frame.
+// so a .75 s type flies .84 s, is harmless for the first .82 s and can hit for the last .02 s plus the .07 s impact frame --
+// the same last .02 s as before the slow rise, at the same speed.
 //
 // WHAT THE PILOT IS TOLD. The cannon's muzzle glints GlintSeconds before its salvo; every shell is seen coming the whole
 // flight; and a small faint landing marker shows for the last MarkerSeconds (.3 s). No bullseye, no long lock.
@@ -52,6 +56,10 @@ public struct CannonShell
     public byte volley;
     public bool burst;         // it ends as an AIRBURST (flash, smoke puff, shrapnel ring), at BurstRadius if it can hit
     public bool dropped;       // the budget took it out of its volley: it still leaves its tube, a harmless burst short of the ship
+    public bool eased;         // it left a muzzle: it eases out of the barrel (the slow rise); a flak's fragment does not
+
+    public float U => UAt(H);  // the share of its way it has come (CannonVolley.Progress)
+    public float UAt(float h) { return eased ? CannonVolley.Progress(h) : Mathf.Clamp01(h); }
 
     public bool Launched => age >= 0f;
     public float H => flight > 0f ? age / flight : 1f;
@@ -127,19 +135,43 @@ public sealed class CannonVolley
     // How much of the distance it has closed, `h` of the way.
     public static float Closed(float h) { h = Mathf.Clamp01(h); return 1f - (1f - h) * (1f - h); }
 
-    // The share of the flight from which the shell can hit (its dangerous moment: not its drawn size).
+    // The share of its way from which the shell can hit (its dangerous moment: not its drawn size).
     public const float HitFrom = GroundCannonTuning.HitFrom;
 
     // Can this shell hit right now? Only launched, armed (not a carrier, not spent), at full size, and not past the impact frame.
     public static bool Lethal(in CannonShell s)
     {
         if (!s.on || s.harmless || s.spent || !s.Launched) return false;
-        return s.H >= HitFrom && s.age <= s.flight + GroundCannonTuning.LingerSeconds;
+        return s.U >= HitFrom && s.age <= s.flight + GroundCannonTuning.LingerSeconds;
     }
 
-    // Where along its path a launched shell is drawn (0 at the muzzle .. 1 at its landing point): straight and steady, so
-    // where it is heading can be read off its flight.
-    public static float Path(float h) { return Mathf.Clamp01(h); }
+    // Its age when it can first hit (u = HitFrom): the hit window's opening, for whoever plans round it (EliteEvasion).
+    public static float HitAge(in CannonShell s) { return s.flight * (s.eased ? Unprogress(HitFrom) : HitFrom); }
+
+    // Where along its path a launched shell is drawn (0 at the muzzle .. 1 at its landing point), `u` of its way: straight,
+    // so where it is heading can be read off its flight.
+    public static float Path(float u) { return Mathf.Clamp01(u); }
+
+    // THE SLOW RISE (GroundCannonTuning.RiseStretch, RiseEase): the share of its way a shell from a muzzle has come, `h` of its
+    // (stretched) flight. Its speed rises steadily from RiseStartSpeed of the old steady speed to that speed over the first
+    // RiseEase of the flight; from there on it is that speed exactly (slope RiseStretch in h), arriving as it always did.
+    public static float Progress(float h)
+    {
+        h = Mathf.Clamp01(h);
+        float s = GroundCannonTuning.RiseStretch, a = GroundCannonTuning.RiseEase, s0 = s * GroundCannonTuning.RiseStartSpeed;
+        if (h >= a) return 1f - s * (1f - h);
+        return s0 * h + (s - s0) * h * h / (2f * a);
+    }
+
+    // The h at which a shell from a muzzle has come `u` of its way (Progress's inverse).
+    public static float Unprogress(float u)
+    {
+        u = Mathf.Clamp01(u);
+        float s = GroundCannonTuning.RiseStretch, a = GroundCannonTuning.RiseEase, s0 = s * GroundCannonTuning.RiseStartSpeed;
+        if (u >= Progress(a)) return 1f - (1f - u) / s;
+        float k = (s - s0) / (2f * a);
+        return (-s0 + Mathf.Sqrt(s0 * s0 + 4f * k * u)) / (2f * k);
+    }
 
     public bool Busy
     {
@@ -202,7 +234,9 @@ public sealed class CannonVolley
         mz = mouths; mzN = Mathf.Max(1, Mathf.Min(mouthCount, mouths != null ? mouths.Length : 0));
         if (mouths == null || mouths.Length == 0) { oneMouth[0] = Vector2.zero; mz = oneMouth; mzN = 1; }
         tubes = def.Tubes;
-        float flight = Mathf.Max(GroundCannonTuning.MinFlight, def.flight * FlightScale);
+        // its type's flight (the old one), and the muzzle shells' -- stretched by the slow rise, arriving at the same speed
+        float steady = Mathf.Max(GroundCannonTuning.MinFlight, def.flight * FlightScale);
+        float flight = steady * GroundCannonTuning.RiseStretch;
         float gap = GroundCannonTuning.ShotGap(intensity);
         vgap = GroundCannonTuning.VolleyGap(def, intensity);
         int count = GroundCannonTuning.SalvoShells(def, intensity, loopFactor);
@@ -227,8 +261,9 @@ public sealed class CannonVolley
             case CannonPattern.Flak:
             {
                 // the carriers, one from each tube: harmless, to their split points above the ship; then a fan of fragments
-                // on the side away from the way out, each from its carrier's split, every one an AIRBURST
-                float split = flight * GroundCannonTuning.FlakSplitShare;
+                // on the side away from the way out, each from its carrier's split, every one an AIRBURST (the carriers rise
+                // slowly out of the barrel; the fragments fly on from the split at the old pace)
+                float split = flight * GroundCannonTuning.FlakSplitShare, fragment = steady * (1f - GroundCannonTuning.FlakSplitShare);
                 int made = 0;
                 for (int k = 0; k < tubes; k++)
                 {
@@ -250,7 +285,7 @@ public sealed class CannonVolley
                     int k = Slot();
                     if (k < 0) break;
                     int c = carriers[i % made];
-                    Put(k, def, salvo, split + i * gap, flight - split, new Vector2(s.x + o.x, Mathf.Clamp(s.y + o.y, zoneBottom - .4f, zoneTop + .6f)), shells[c].target, c, false);
+                    Put(k, def, salvo, split + i * gap, fragment, new Vector2(s.x + o.x, Mathf.Clamp(s.y + o.y, zoneBottom - .4f, zoneTop + .6f)), shells[c].target, c, false);
                     Burst(k);
                     laid++;
                 }
@@ -367,7 +402,7 @@ public sealed class CannonVolley
         shells[k] = new CannonShell
         {
             on = true, delay = delay, flight = Mathf.Max(.05f, flight), age = -delay, target = target, from = from, radius = def.radius,
-            parent = parent, harmless = harmless, fresh = true, kind = (byte)def.index, salvo = salvo,
+            parent = parent, harmless = harmless, fresh = true, kind = (byte)def.index, salvo = salvo, eased = parent < 0,
         };
     }
 
@@ -423,9 +458,9 @@ public sealed class CannonVolley
 
     void BurstHere(int i)
     {
-        float h = Mathf.Clamp01(shells[i].H);
-        shells[i].target = Vector2.LerpUnclamped(shells[i].from, shells[i].target, Path(h));
-        shells[i].radius *= Mathf.Max(.25f, Scale(h));
+        float u = shells[i].U;
+        shells[i].target = Vector2.LerpUnclamped(shells[i].from, shells[i].target, Path(u));
+        shells[i].radius *= Mathf.Max(.25f, Scale(u));
         shells[i].flight = Mathf.Max(.01f, shells[i].age);
         shells[i].spent = true;
         shells[i].dud = true;

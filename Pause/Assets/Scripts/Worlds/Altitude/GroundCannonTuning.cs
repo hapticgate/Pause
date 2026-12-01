@@ -134,7 +134,29 @@ public static class GroundCannonTuning
     // a depth charge (the Depth Charge Thrower's canisters) tumbles end over end; every other shell flies nose first
     public const float TumbleRate = 540f;
     public static bool Tumbles(byte index, string world) { return index == 1 && world == "Tide"; }
-    public const float HitFrom = .971f;             // the share of its flight from which it can hit
+    public const float HitFrom = .971f;             // the share of its WAY (CannonVolley.Progress) from which it can hit
+    // THE SLOW RISE (user, 2026-12-01: "maybe have them travel slower to the surface?"): a shell fired from a muzzle eases
+    // out of the barrel. Over the first RiseEase of its flight it speeds up from RiseStartSpeed of its old steady speed to
+    // exactly that speed, and flies the rest of its way at it -- so its arrival, its hit window, its landing marker and
+    // everything the budget reads (seconds before the impact) are what they were, and only its time low over the ground grows:
+    // its flight is RiseStretch x what it was (CannonVolley.Add; a flak's fragments fly on from their split unchanged).
+    public const float RiseStretch = 1.12f, RiseEase = .35f;
+    public static float RiseStartSpeed => (2f * (1f - RiseStretch) / RiseEase + RiseStretch) / RiseStretch;   // .39
+    // THE LOW LOOK (user: "make it slightly more visible when it's lower to the ground? they are harder to see"): small and
+    // far over busy ground art, a shell is drawn with a crisp dark INK outline (four flat copies, InkTexels of the ground's
+    // texels out, as the cannons are outlined), a bright CORE on it and a small warm HALO under it -- dark against snow and
+    // sand, bright against lava crust and night decks, so it reads on every world. All three are at full strength until
+    // LowFullUntil of its way, and fade out by LowGoneAt (it is about half its full size there): the late look is unchanged.
+    public const float LowFullUntil = .3f, LowGoneAt = .65f;
+    public const float InkTexels = 1.5f, InkAlpha = .92f;
+    public static readonly Color ShellInk = new Color(.035f, .03f, .045f, 1f);
+    public static readonly Color ShellCore = new Color(1f, .98f, .9f, 1f), ShellHalo = new Color(1f, .78f, .42f, 1f);
+    public const float CoreShare = .18f, CoreMinTexels = 2f, CoreAlpha = .95f;       // the core: this share of the shell's drawn frame (about its body's width), never under this many ground texels
+    public const float HaloShare = 1.9f, HaloPadTexels = 6f, HaloAlpha = .5f;        // the halo: the larger of this x its size and its size + this many texels each side
+    public static float InkUnits => InkTexels * PixelUnits;
+    public static float LowLook(float progress) { return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LowFullUntil, LowGoneAt, progress)); }
+    public static float CoreSize(float size) { return Mathf.Max(size * CoreShare, CoreMinTexels * PixelUnits); }
+    public static float HaloSize(float size) { return Mathf.Max(size * HaloShare, size + 2f * HaloPadTexels * PixelUnits); }
     public const float LingerSeconds = .07f;        // it can still hit this long after arrival (the impact frame)
     public const float BurstSeconds = .16f;         // then it bursts past the camera, harmless
     public const float MinFlight = .55f;            // no shell ever arrives sooner than this after it leaves the muzzle
@@ -179,7 +201,7 @@ public static class GroundCannonTuning
     public static readonly Color WreckTint = new Color(.46f, .38f, .33f, 1f);
     // the fire and the embers; the smoke a mid grey, so it reads on dark ground and light alike
     public static readonly Color Ember = new Color(1f, .58f, .18f, 1f), Soot = new Color(.4f, .37f, .35f, 1f);
-    public const float TrailStep = .07f;            // the two streak copies behind a shell, this share of the flight apart
+    public const float TrailStep = .07f;            // the two streak copies behind a shell, this share of the flight (in time) apart
 
     // ---- fairness: the budget every salvo is checked against before it is fired (CannonShells.Budget) ----
     public const float ShipRadius = .28f;           // the pilot's circle (DodgeBot.ShipRadius)
@@ -247,7 +269,7 @@ public static class GroundCannonTuning
     public const float GlintScale = .85f;           // the muzzle glint at its fullest, x the cannon's width
     public const int ReticleOrder = AltitudeVeil.Order + 1;   // the landing markers
     public const int ShellFarOrder = AltitudeVeil.Order - 2, ShellNearOrder = 40;
-    public const float ShellNearFrom = .4f;         // from this share of its flight a shell is drawn over the play layer
+    public const float ShellNearFrom = .4f;         // from this share of its way a shell is drawn over the play layer
 
     static readonly Color Ice = new Color(.55f, .92f, 1f), Leaf = new Color(.62f, 1f, .42f), Fire = new Color(1f, .55f, .2f),
                           Sea = new Color(.3f, .95f, .85f), Neon = new Color(1f, .4f, .95f), Sand = new Color(1f, .82f, .4f);

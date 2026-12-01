@@ -111,8 +111,8 @@ public static class DoveGustShellsTest
         for (float t = 0f; t < seconds; t += Dt) { GroundCannons.FlyForTests(Dt, Pilot); each?.Invoke(); }
     }
 
-    static Vector2 Drawn(in CannonShell s) { return Vector2.LerpUnclamped(s.from, s.target, CannonVolley.Path(Mathf.Clamp01(s.H))); }
-    static float DrawnRadius(in CannonShell s) { return s.radius * CannonVolley.Scale(Mathf.Clamp01(s.H)); }
+    static Vector2 Drawn(in CannonShell s) { return Vector2.LerpUnclamped(s.from, s.target, CannonVolley.Path(s.U)); }
+    static float DrawnRadius(in CannonShell s) { return s.radius * CannonVolley.Scale(s.U); }
     static bool InFlight(in CannonShell s) { return s.Launched && CannonVolley.Armed(s); }
 
     // ---- only the shells inside the cone burst; a gusted shell is spent, harmless, and not a dud ----
@@ -123,14 +123,15 @@ public static class DoveGustShellsTest
         var v = GroundCannons.Volley;
         var sh = v.shells;
         int fired = Salvo(Aim + new Vector2(1.6f, 4.5f));
-        // fly until at least two shells are in the air, the first of them part of the way
+        // fly until at least two shells are in the air, the first of them part of the way (a third of its way up)
         int inAir = 0;
         for (float t = 0f; t < 3f; t += Dt)
         {
             GroundCannons.FlyForTests(Dt, Pilot);
             inAir = 0;
-            for (int i = 0; i < sh.Length; i++) if (InFlight(sh[i])) inAir++;
-            if (inAir >= 2) break;
+            float most = 0f;
+            for (int i = 0; i < sh.Length; i++) if (InFlight(sh[i])) { inAir++; most = Mathf.Max(most, sh[i].U); }
+            if (inAir >= 2 && most >= .3f) break;   // (the slow rise: the first shells bunch up as they leave the barrel)
         }
         // the gust: from just below the most advanced shell's drawn point, short enough to reach that shell only
         int lead = -1;
