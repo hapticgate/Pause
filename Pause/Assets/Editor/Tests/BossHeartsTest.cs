@@ -586,8 +586,8 @@ public static class BossHeartsTest
               clearCorners && lit < px.Length / 2 && grow < 1.9f && grow > 1.05f);
         Check("two tones: a light core line (" + core + " texels) and a dark keyline (" + key + ")", core > 0 && key > 0);
         Check("its reach is a thin trace: " + HeartOutline.ReachShare(64).ToString("F3") + " of the heart's cell, bold style (bright worlds) " +
-              HeartOutline.BoldReachShare(64).ToString("F3") + " (<= 0.08)",
-              HeartOutline.ReachShare(64) <= .08f && HeartOutline.BoldReachShare(64) <= .08f);
+              HeartOutline.BoldReachShare(64).ToString("F3") + ", heavy (Ember's lava) " + HeartOutline.HeavyReachShare(64).ToString("F3") + " (<= 0.08)",
+              HeartOutline.ReachShare(64) <= .08f && HeartOutline.BoldReachShare(64) <= .08f && HeartOutline.HeavyReachShare(64) <= .08f);
         int savedWorld = PlayerPrefs.GetInt(WorldManager.PrefsCurrentWorld, 0);
         var bold = new bool[WorldManager.LiveWorldCount];
         for (int wi = 0; wi < bold.Length; wi++) { PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, wi); bold[wi] = HeartOutline.UseBold; }

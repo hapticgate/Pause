@@ -47,6 +47,13 @@ public static class HeartOutline
     public const float BoldCoreTexels = 2f, BoldKeyTexels = 3f, BoldKeySolid = 1f;
     public static readonly Color32 BoldKey = new Color32(10, 8, 26, 255);
     public static float BoldReachShare(int cellTexels) => (BoldCoreTexels + BoldKeyTexels) / Mathf.Max(1, cellTexels);
+    // The HEAVY bold style (a world's Spec.heavyHearts: Ember's lava in the hearts' band): the same reach, a thinner light core and a
+    // thicker solid keyline -- over lava the core is under 3:1 and the keyline carries the trace; over the dark crust the core still does.
+    public const float HeavyCoreTexels = 1.5f, HeavyKeyTexels = 3.5f;
+    public static float HeavyReachShare(int cellTexels) => (HeavyCoreTexels + HeavyKeyTexels) / Mathf.Max(1, cellTexels);
+    // The bold style is heavy in the current world? (Tests may force it: Heavy.)
+    public static bool? Heavy;
+    public static bool UseHeavy => Heavy.HasValue ? Heavy.Value : BackdropCatalog.CurrentHeartsHeavy;
     // A world's backdrop counts as bright when it is lifted by this much.
     public const float BrightLift = BackdropCatalog.Spec.BrightLift;
 
@@ -61,9 +68,10 @@ public static class HeartOutline
         }
     }
 
-    sealed class Entry { public Sprite whole; public Sprite[] shards; public bool bold; }
+    sealed class Entry { public Sprite whole; public Sprite[] shards; public bool bold, heavy; }
     static readonly Dictionary<Sprite, Entry> cache = new Dictionary<Sprite, Entry>();
     static readonly Dictionary<Sprite, Entry> boldCache = new Dictionary<Sprite, Entry>();
+    static readonly Dictionary<Sprite, Entry> heavyCache = new Dictionary<Sprite, Entry>();
 
     // The outline for the whole heart drawing (null when its pixels can't be
     // read), in the current world's style.
@@ -91,7 +99,7 @@ public static class HeartOutline
             for (int row = 0; row < rows; row++)
                 for (int col = 0; col < cols; col++)
                     e.shards[row * cols + col] = Build(px, w, h, new RectInt(col * sw, row * sh, sw, sh),
-                                                       heart.pixelsPerUnit, heart.name + "OutlineShard" + (row * cols + col), e.bold);
+                                                       heart.pixelsPerUnit, heart.name + "OutlineShard" + (row * cols + col), e.bold, e.heavy);
         }
         return e.shards;
     }
@@ -99,23 +107,24 @@ public static class HeartOutline
     static Entry Get(Sprite heart, bool bold)
     {
         if (heart == null) return null;
-        var table = bold ? boldCache : cache;
+        bool heavy = bold && UseHeavy;
+        var table = heavy ? heavyCache : bold ? boldCache : cache;
         Entry e;
         if (table.TryGetValue(heart, out e) && e != null && e.whole != null) return e;
         int w, h;
         var px = ShieldContour.ReadPixels(heart, out w, out h);
         if (px == null || px.Length < w * h) return null;
-        e = new Entry { bold = bold,
-                        whole = Build(px, w, h, new RectInt(0, 0, w, h), heart.pixelsPerUnit, heart.name + (bold ? "OutlineBold" : "Outline"), bold) };
+        e = new Entry { bold = bold, heavy = heavy,
+                        whole = Build(px, w, h, new RectInt(0, 0, w, h), heart.pixelsPerUnit, heart.name + (heavy ? "OutlineHeavy" : bold ? "OutlineBold" : "Outline"), bold, heavy) };
         table[heart] = e;
         return e;
     }
 
     // The outline of the drawing's pixels inside `region` (texels of px),
     // on a canvas Pad texels bigger all round, centred like the region.
-    static Sprite Build(Color32[] px, int w, int h, RectInt region, float ppu, string name, bool bold)
+    static Sprite Build(Color32[] px, int w, int h, RectInt region, float ppu, string name, bool bold, bool heavy = false)
     {
-        float coreT = bold ? BoldCoreTexels : CoreTexels, keyT = bold ? BoldKeyTexels : KeyTexels;
+        float coreT = heavy ? HeavyCoreTexels : bold ? BoldCoreTexels : CoreTexels, keyT = heavy ? HeavyKeyTexels : bold ? BoldKeyTexels : KeyTexels;
         Color32 key = bold ? BoldKey : Key;
         int rw = region.width, rh = region.height;
         int sw = rw + 2 * Pad, sh = rh + 2 * Pad;

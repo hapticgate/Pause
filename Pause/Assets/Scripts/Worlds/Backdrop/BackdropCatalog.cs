@@ -148,6 +148,9 @@ public static class BackdropCatalog
         // boss rims fired then wear the bold style; once the ceiling has thinned they launch with the standard trace again.
         public bool boldUnderCeiling;
         public bool HeartsBold => Bright || boldHearts;
+        // ... HEAVY (its bold outline with a thinner light core and a thicker dark keyline, the same reach): a world whose lava runs
+        // through the hearts' band (Ember, 2026-11-30: over lava only the keyline holds 3:1 -- the plain bold one carried 29%, need 30%)
+        public bool heavyHearts;
 
         // CLOUD COVER (CloudCover): this world's knobs, read when a set is
         // built and every frame. Null: the shared defaults (CloudCover.*), so
@@ -347,7 +350,7 @@ public static class BackdropCatalog
         // Hearthwell's one river crosses the boss's band left of centre in the opening view (lava luminance ~.3-.45), v2 Anvil's Main Run
         // runs down the left band where the boss sways -- and over lava the standard trace's light core is under 3:1 and its thin
         // keyline carries ~14% of the outline (BossHeartsTest, need 30%); the bold solid keyline holds there, the core over the dark crust.
-        new Spec { world = "Ember", folder = "Worlds/Ember/Backdrop3/", keyAtlas = "sites", boldHearts = true,
+        new Spec { world = "Ember", folder = "Worlds/Ember/Backdrop3/", keyAtlas = "sites", boldHearts = true, heavyHearts = true,
                    variantSets = BackdropVariants.MaxVariants, groundZoom = EmberTuning.TileZoom, pieceZoom = EmberTuning.GroundZoom,
                    brightness = () => EmberTuning.Brightness, saturation = () => 1f,
                    variantBrightness = EmberTuning.VariantBrightness, variantNight = EmberTuning.Night,
@@ -502,6 +505,12 @@ public static class BackdropCatalog
     public static bool CurrentHeartsBold
     {
         get { var spec = For(WorldManager.Current.displayName); return spec != null && spec.HeartsBold; }
+    }
+
+    // ... and is that bold outline the heavy one (Spec.heavyHearts)?
+    public static bool CurrentHeartsHeavy
+    {
+        get { var spec = For(WorldManager.Current.displayName); return spec != null && spec.heavyHearts; }
     }
 
     public static Spec For(string displayName)
