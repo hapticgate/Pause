@@ -10,7 +10,7 @@ using UnityEngine;
 //     no mountains, and a story with no people (v3) no atlas at all; keep-out = .42 x px + 22 (1080 px screen);
 //   * ART: no pink texel (WorldCue.IsPink), the lights' frame-to-frame brightness change small (no strobing field), the props'
 //     brightness under the landmark ceiling as drawn (PropTint < 1: every shot's core stays brighter), v4's night grade darker and
-//     moonlit blue-grey (a story loop's night: its day sand in shadow, warm) and never purple, its mountains (if any) with no pale apron halo;
+//     moonlit blue-grey (a story loop's night: a gentle cool moonlight over its day sand in shadow) and never purple, its mountains (if any) with no pale apron halo;
 //   * LIVE, every layout with worms forced often: each prop on its context (flat / rocky / shore / open) and never on a painted
 //     feature, the NEAR kinds beside their hosts, no two keep-outs overlapping (they may touch), PINNED (y + travel = gy, the mid
 //     tile's rate, never mirrored or turned), each copy's variant never the previous copy's of its kind; NOTHING MOVING TOUCHES A
@@ -303,12 +303,13 @@ public static class DesertPropsTest
         {
             float r = (float)(rSum / wsum), g = (float)(gSum / wsum), b = (float)(bSum / wsum);
             // a story loop's night is its day's own sand in shadow, on Desert's palette (the user, 2026-11-30: the same planet, not a grey
-            // moon): its props sit in that warm dark sand (their drifted bases are the ground's colour), so the hue rule there is only
-            // "never purple" (blue and red both over green); the old dealt night stays moonlit blue-grey (r <= b)
-            bool warmNight = DesertTuning.IsStoryLoop(4);
-            bool hue = warmNight ? !(b > g + .01f && r > g + .01f) : r <= b + .01f;
+            // moon), and its props carry "a little blue/gray with a moonlight vibe" (the user, 2026-12-01: build_r1.moon): a MILD cool shift
+            // -- blue at least .9 x red (the day's props: ~.6), at most 1.3 x (never full blue) -- and never purple (green not sunk below both
+            // red and blue); the old dealt night stays moonlit blue-grey (r <= b)
+            bool storyNight = DesertTuning.IsStoryLoop(4);
+            bool hue = storyNight ? b >= .9f * r && b <= 1.3f * r && g >= Mathf.Min(r, b) - .015f : r <= b + .01f;
             Check("v4 the night grade: darker than the day (" + mean.ToString("F3") + " < .6 x " + dayLum.ToString("F3") + "), " +
-                  (warmNight ? "the day's sand in shadow" : "moonlit blue-grey") + ", never purple (mean r " + r.ToString("F3") + ", g " + g.ToString("F3") +
+                  (storyNight ? "a gentle cool moonlight (b .9 - 1.3 x r)" : "moonlit blue-grey") + ", never purple (mean r " + r.ToString("F3") + ", g " + g.ToString("F3") +
                   ", b " + b.ToString("F3") + ")", mean < dayLum * .6f && hue);
             // (a layout without mountains -- every story loop -- has no apron to halo)
             Check("v4 the mountains carry no pale apron halo (mean " + mountainLum.ToString("F3") + " < .55 x day " + dayMountain.ToString("F3") + "; " +

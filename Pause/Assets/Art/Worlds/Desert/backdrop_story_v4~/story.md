@@ -31,3 +31,6 @@ Sketch: desert_v4_wild_sketch_v1.png (the same plan as v1). Current: desert_v4_w
 v1's finished painting made night per pixel (install.py night(): most colour taken to grey, then the moon's blue-grey), the same mask,
 keep-outs, camp and caravan; the camp's smoke rider moonlit (smoke_a, tint .62/.66/.78) off the same fire pixel; moon glints on the clay
 pan instead of the mirage; no vultures, no dust devils, no mirage (DesertTuning.WandererGround: v4 spawns neither).
+The camp's and caravan's props (2026-12-01, the user: "a little blue/gray with a moonlight vibe"): after the warm night grade and the
+pixel finish, build_r1.moon() lays a gentle cool blue-grey key over each whole cell -- prop, contact shadow and drifted sand base --
+stronger on the lit sides than in the shadows, value kept, the fire's colour kept; never purple (DesertPropsTest: blue .9 - 1.3 x red).
