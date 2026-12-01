@@ -76,7 +76,9 @@ public static partial class WorldBackdropTest
     // (512 x 2048, -0.7 MB), the living props (props 2040 x 1424 ASTC 4x4 ~2.8 MB; aloft 2016 x 2424 ASTC 6x6 ~2.1 MB): ~14.6 MB.
     // later the same day: the crashed gunship + the moored tug, lightning-rod platform and buoy chain (ground props, ASTC 4x4) and the
     // manta rays (aloft, 6x6), all four liveries each: props 2040 x 3480 (~7.1 MB, the moored skimmer moved here), aloft 2016 x 2424 (~2.2 MB): ~18.6 MB.
-    public const long StormTextureBudgetBytes = 20L * 1024 * 1024;
+    // 2026-12-01 the alive pass's story life (v<n>/life, 1024 x up to 1788 ASTC 6x6) at its own size: the 1024 import cap had halved v3's and
+    // v4's sheets (BackdropResolutionTest); unclamped they add ~.8 MB: 20326 KB measured before, 21166 KB after. 21 MB (Tide holds 22).
+    public const long StormTextureBudgetBytes = 21L * 1024 * 1024;
     const float SeamTolerance = 0.02f;          // mean |top row - bottom row|, premultiplied RGBA
     // 2026-10: the Desert hi-res pixel-art ground tiles (4 px cells, build_tiles.py) are seamless by construction, but the top and bottom
     // rows are two different CELLS, so their difference is a cell-boundary difference: measured .018-.041 on the shipped tiles, the same as the
