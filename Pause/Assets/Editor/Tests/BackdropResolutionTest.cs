@@ -83,7 +83,13 @@ public static class BackdropResolutionTest
         Check(label + " is not a nearest-neighbour block upscale", worst < BlockFraction);
 
         float pairs = PairDup(px, W, H);
-        Check(rel + ": identical adjacent texel pairs " + pairs.ToString("0.00") + " <= " + PairCeiling, pairs <= PairCeiling);
+        // A one-colour translucent haze (every opaque texel the same colour, at most half opaque: Verdant v3's steam strips, a smooth
+        // alpha quantised to a few levels) has no colour detail for neighbours to differ in, so its pairs say nothing about resolution;
+        // the block-upscale gate above still judges it.
+        if (OneColourHaze(px))
+            Check(rel + ": a one-colour translucent haze (identical pairs " + pairs.ToString("0.00") + "): judged by the block gate alone", true);
+        else
+            Check(rel + ": identical adjacent texel pairs " + pairs.ToString("0.00") + " <= " + PairCeiling, pairs <= PairCeiling);
 
         var imp = AssetImporter.GetAtPath(path) as TextureImporter;
         if (imp != null)
@@ -119,6 +125,20 @@ public static class BackdropResolutionTest
                 if (tot > 0) best = Mathf.Max(best, eq / (float)tot);
             }
         return best;
+    }
+
+    // Every opaque texel (alpha > 8) one colour, and none more than half opaque.
+    public static bool OneColourHaze(Color32[] px)
+    {
+        bool any = false; Color32 first = default(Color32);
+        foreach (var c in px)
+        {
+            if (c.a <= 8) continue;
+            if (c.a > 128) return false;
+            if (!any) { first = c; any = true; continue; }
+            if (c.r != first.r || c.g != first.g || c.b != first.b) return false;
+        }
+        return any;
     }
 
     public static float PairDup(Color32[] px, int W, int H)
