@@ -42,7 +42,18 @@ public partial class CodexPanel
             }
             PlaceTallySide(art);
         }
+        // Still cut off at the lore's smallest type (the longest entry on a short canvas: a phone that reports no
+        // density, its codex laid out under the shared BACK's band): the art gives up more, down to LastResortArt.
+        while (art > LastResortArt && !LoreFits(loreTop + d.height * .5f))
+        {
+            art = Mathf.Max(LastResortArt, art - 16f);
+            loreTop = PlaceDetail(art);
+            PlaceTallySide(art);
+        }
     }
+
+    // The art's floor when even the lore's smallest type would be cut off at MinDetailArt.
+    public const float LastResortArt = 64f;
 
     // ---- the table's two homes: the foot of the lore card, or beside the art ----
 

@@ -208,6 +208,16 @@ public class ShopPanel : MonoBehaviour
         BackButton = back.Button;
     }
 
+    // The tallest rounded display corner of a supported phone (the iPhone 16 Pro's, 62 pt), and a margin.
+    public const float CornerClearPt = 64f;
+
+    // CornerClearPt in this canvas's units (`canvasHeight` units tall): the same share of it as of the screen.
+    static float CornerClearUnits(float canvasHeight)
+    {
+        if (ScreenInfo.Height <= 0 || canvasHeight <= 0f) return 0f;
+        return CornerClearPt * UiScale.UnitPx * canvasHeight / ScreenInfo.Height;
+    }
+
     static void FitText(Text t, int min, int max)
     {
         OneSizeText.Apply(t, min, max);
@@ -414,9 +424,10 @@ public class ShopPanel : MonoBehaviour
         SetRect(dustIcon.rectTransform, width - numW - 52f, 20f, 44f, 44f, headerRoot);
         pulseShift = 0f;
         if (back != null) back.Place();
-        // the list: from under the header to the safe area's foot
+        // the list: from under the header to the safe area's foot, and clear of the display's rounded corners (which
+        // Android does not report as a safe-area inset): the MORE BELOW band at its foot is a full-width tap target
         float vTop = headerTop - HeaderHeight - 8f;
-        float vBottom = safe.yMin + 12f;
+        float vBottom = Mathf.Max(safe.yMin + 12f, -size.y * .5f + CornerClearUnits(size.y));
         Place(scroll.GetComponent<RectTransform>(), new Rect(centerX - width * .5f - Margin, vBottom, width + 2f * Margin, Mathf.Max(100f, vTop - vBottom)));
 
         // content: top to bottom
