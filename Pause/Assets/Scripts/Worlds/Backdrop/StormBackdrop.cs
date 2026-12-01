@@ -513,6 +513,7 @@ public partial class StormDirector : PlanetDirector
         StepPinned(sites, dt);
         StepSites(dt);
         StepProps(dt, v, scrolled);
+        StepAlive(dt);
         StepLightning(dt, v);
 
         foreach (var m in mist.items)
@@ -665,7 +666,12 @@ public partial class StormDirector : PlanetDirector
         if (kind == StormLightning.Kind.Strike && mast == null) kind = StormLightning.Kind.Fork;
         float gx, gy;
         if (mast != null) { gx = mast.x + RodTipDx(mast); gy = mast.y + (128f - StormTuning.RodTipY) / 256f * mast.size; }
-        else { gx = Rand(-HalfW * .8f, HalfW * .8f); gy = Rand(-HalfH * .1f, HalfH * .85f); }
+        else
+        {
+            gx = Rand(-HalfW * .8f, HalfW * .8f); gy = Rand(-HalfH * .1f, HalfH * .85f);
+            float nx, ny;
+            if (NestPulse(peak, out nx, out ny)) { gx = nx; gy = ny; }   // a story nest in view takes the pulse: the light comes from it (StormAlive)
+        }
         // a fork's bolt keeps clear of every pinned piece: a few spots tried, else no bolt this time (the flash still lights the clouds)
         float boltSize = Rand(StormTuning.BoltMin, StormTuning.BoltMax);
         bool forkClear = false;
@@ -823,7 +829,10 @@ public partial class StormDirector : PlanetDirector
 
     bool Spot(string name, float size, double lo, double hi, out float x, out double gy)
     {
-        return planner.Find(StormTuning.Rule(name), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy);
+        landmarkPlacing = true;                            // (a story layout's land zones: StormAlive)
+        bool found = planner.Find(StormTuning.Rule(name), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy);
+        landmarkPlacing = false;
+        return found;
     }
 
     // A structure with a neighbour beside it.
@@ -849,7 +858,10 @@ public partial class StormDirector : PlanetDirector
                 double gb = ga + Rand(-.12f, .12f) * StormTuning.PieceScale;
                 if (xb < XMin(sb) - .2f * StormTuning.PieceScale || xb > XMax(sb) + .2f * StormTuning.PieceScale) continue;
                 var rule = StormTuning.Rule(nb);
-                if (!planner.Accepts(rule, xb, gb, sb) || !planner.Free(xb, gb, GroundPlanner.HalfX(rule, sb), GroundPlanner.HalfY(rule, sb))) continue;
+                landmarkPlacing = true;
+                bool room = planner.Accepts(rule, xb, gb, sb) && planner.Free(xb, gb, GroundPlanner.HalfX(rule, sb), GroundPlanner.HalfY(rule, sb));
+                landmarkPlacing = false;
+                if (!room) continue;
                 if (Put(ground, landmarkArt, nb, sb, xb, gb, Chance(.5)) == null) break;
                 n++;
                 break;
@@ -895,6 +907,11 @@ public partial class StormDirector : PlanetDirector
     {
         if (!planner.Ready) return false;
         if (DockGrade.AnyOnGround(sites, HalfH)) return false;      // one dock at a time: the next comes once this one has scrolled off
+        if (StorySitesOn)                                            // a story layout: each launch strip where its story puts it (StormAlive)
+        {
+            if (kind < 0) return false;                              // (StepStorySites puts them up as their spots come by)
+            if (float.IsNaN(y) && StorySite(kind, StormTuning.SpawnBand * 2f)) return true;
+        }
         if (DockGrade.Strict && kind >= 0 && StormTuning.SiteWeights[kind] <= 0) return false;   // (the old floating machines: no ground to stand on)
         if (kind < 0)
         {

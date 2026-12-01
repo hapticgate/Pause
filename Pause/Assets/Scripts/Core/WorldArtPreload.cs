@@ -349,7 +349,10 @@ public static class WorldArtPreload
             case "Ember": Request<TextAsset>(folder + EmberAmbientCatalog.PointsFile); break;
             case "Tide": Request<TextAsset>(folder + TideAmbientCatalog.PointsFile); break;
             case "Desert": Request<TextAsset>(folder + DesertAmbientCatalog.PointsFile); break;
-            case "Storm": Request<Shader>(SpaceAsteroidDrift.AdditiveShader); break;   // the cells' light (StormProps)
+            case "Storm":
+                Request<Shader>(SpaceAsteroidDrift.AdditiveShader);                  // the cells' light (StormProps)
+                Request<TextAsset>(tileFolder + StormAliveTuning.File);              // a layout's story life (StormAlive.cs)
+                break;
         }
     }
 
@@ -445,7 +448,7 @@ public static class WorldArtPreload
     {
         return world == "Desert" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
                world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3's are its alive pass)
-               world == "Storm" ? new[] { StormBaked.Atlas } :     // (Storm: its baked sites' overlays, StormBaked)
+               world == "Storm" ? new[] { StormBaked.Atlas, StormAliveTuning.Atlas } :     // (Storm: its baked sites' overlays, StormBaked; its story life, StormAlive)
                world == "Frost" ? new[] { FrostAlive.Atlas } : new string[0];   // (Frost: a story loop's live overlays, FrostAlive; v2 only)
     }
 

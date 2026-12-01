@@ -1,0 +1,119 @@
+[
+ {
+  "id": "P1",
+  "type": "plume",
+  "x": 400,
+  "y": 2189,
+  "r": 0,
+  "label": "refinery flare (lit)",
+  "reason": "the night side's one staffed platform: its flare is the only warm light for a long way"
+ },
+ {
+  "id": "P2",
+  "type": "plume",
+  "x": 397,
+  "y": 567,
+  "r": 0,
+  "label": "tug exhaust in its own lamplight",
+  "reason": "the tug keeps the platform supplied; it idles at the mooring"
+ },
+ {
+  "id": "P3",
+  "type": "plume",
+  "x": 466,
+  "y": 3456,
+  "r": 0,
+  "label": "wreck embers",
+  "reason": "embers still glow in the dark hull"
+ },
+ {
+  "id": "N1",
+  "type": "nest",
+  "x": 888,
+  "y": 2026,
+  "r": 60,
+  "label": "lightning nest (wraps)",
+  "reason": "the brightest night cell, across the wrap, just south of the platform"
+ },
+ {
+  "id": "N2",
+  "type": "nest",
+  "x": 146,
+  "y": 2669,
+  "r": 60,
+  "label": "lightning nest",
+  "reason": "cell west of the mast"
+ },
+ {
+  "id": "N3",
+  "type": "nest",
+  "x": 872,
+  "y": 340,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "cell above the mooring"
+ },
+ {
+  "id": "N4",
+  "type": "nest",
+  "x": 343,
+  "y": 924,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "cell between the mooring and the dark skimmer"
+ },
+ {
+  "id": "A1",
+  "type": "aurora",
+  "x": 450,
+  "y": 1650,
+  "r": 0,
+  "label": "aurora curtain",
+  "reason": "the empty dark stretch 1400-1900: on the night side the sky's light is the only life there"
+ },
+ {
+  "id": "A2",
+  "type": "aurora",
+  "x": 450,
+  "y": 3850,
+  "r": 0,
+  "label": "aurora curtain (faint)",
+  "reason": "the dark south stretch past the wreck"
+ },
+ {
+  "id": "L1",
+  "type": "life",
+  "x": 803,
+  "y": 780,
+  "r": 80,
+  "label": "glowing jelly shoal",
+  "reason": "jellies glow on the night side; they gather by the cell at N3, clear of the mooring"
+ },
+ {
+  "id": "X1",
+  "type": "vortex",
+  "x": 722,
+  "y": 1475,
+  "r": 150,
+  "label": "vortex (story-placed)",
+  "reason": "the darkest lane, under the aurora, nothing near"
+ },
+ {
+  "id": "S1",
+  "type": "site",
+  "x": 300,
+  "y": 2450,
+  "r": 0,
+  "label": "launch zone: refinery bay",
+  "reason": "the staffed platform launches its own"
+ },
+ {
+  "id": "Q1",
+  "type": "quiet",
+  "x": 450,
+  "y": 1250,
+  "r": 0,
+  "label": "the skimmer stays dark",
+  "reason": "abandoned: no plume, no lamp beyond what is painted"
+ }
+]

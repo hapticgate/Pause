@@ -1,0 +1,137 @@
+[
+ {
+  "id": "P1",
+  "type": "plume",
+  "x": 358,
+  "y": 1265,
+  "r": 0,
+  "label": "refinery flare",
+  "reason": "the platform sits in the calm behind the shelf and still works"
+ },
+ {
+  "id": "P2",
+  "type": "plume",
+  "x": 52,
+  "y": 2667,
+  "r": 0,
+  "label": "skimmer intake vapour",
+  "reason": "the skimmer works the outflow under the shelf"
+ },
+ {
+  "id": "P3",
+  "type": "plume",
+  "x": 75,
+  "y": 1855,
+  "r": 0,
+  "label": "tug idle exhaust",
+  "reason": "the tug holds its mooring against the gusts"
+ },
+ {
+  "id": "R1",
+  "type": "rain",
+  "x": 163,
+  "y": 586,
+  "r": 80,
+  "label": "rain shaft",
+  "reason": "behind (downwind of) the shelf arc at the mast: rain falls behind a gust front"
+ },
+ {
+  "id": "R2",
+  "type": "rain",
+  "x": 595,
+  "y": 2021,
+  "r": 80,
+  "label": "rain shaft",
+  "reason": "behind the arc above the mooring"
+ },
+ {
+  "id": "R3",
+  "type": "rain",
+  "x": 476,
+  "y": 3518,
+  "r": 80,
+  "label": "rain shaft",
+  "reason": "behind the south arc"
+ },
+ {
+  "id": "W1",
+  "type": "scud",
+  "x": 724,
+  "y": 726,
+  "r": 0,
+  "label": "scud peeling off the arc edge",
+  "reason": "torn cloud lifting off the shelf's leading edge, drifting with the wind"
+ },
+ {
+  "id": "W2",
+  "type": "scud",
+  "x": 57,
+  "y": 1181,
+  "r": 0,
+  "label": "scud peeling off the arc edge",
+  "reason": "leading edge west of the platform"
+ },
+ {
+  "id": "W3",
+  "type": "scud",
+  "x": 788,
+  "y": 2517,
+  "r": 0,
+  "label": "scud peeling off the arc edge",
+  "reason": "leading edge east of the skimmer"
+ },
+ {
+  "id": "N1",
+  "type": "nest",
+  "x": 802,
+  "y": 214,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "lightning only in the leading-edge cells"
+ },
+ {
+  "id": "N2",
+  "type": "nest",
+  "x": 787,
+  "y": 2448,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "leading-edge cell"
+ },
+ {
+  "id": "N3",
+  "type": "nest",
+  "x": 258,
+  "y": 3551,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "leading-edge cell"
+ },
+ {
+  "id": "L1",
+  "type": "life",
+  "x": 600,
+  "y": 2330,
+  "r": 90,
+  "label": "manta rays surf the front",
+  "reason": "rays surf the lift ahead of the leading edge at W3, clear of the skimmer"
+ },
+ {
+  "id": "X1",
+  "type": "vortex",
+  "x": 799,
+  "y": 3754,
+  "r": 150,
+  "label": "vortex (story-placed)",
+  "reason": "an eddy spun off the south arc into the dark trough behind it, nothing built near"
+ },
+ {
+  "id": "S1",
+  "type": "site",
+  "x": 200,
+  "y": 1450,
+  "r": 0,
+  "label": "launch zone: refinery bay + skyhook cradle",
+  "reason": "in the calm behind the shelf beside the platform"
+ }
+]

@@ -390,6 +390,7 @@ SpeedRampTest 2.3
 SpinWindTest 0.1
 StarDustPersistenceTest 0.1
 StartGlideTest 0.1
+StormAliveTest 60.0
 StormBackdropTest 24.1
 StormBakedTest 126.9
 StormCloudCutTest 0.2

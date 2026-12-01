@@ -476,6 +476,7 @@ public static class AllTests
         ("StormPropsTest", StormPropsTest.Execute),
         ("StormBakedTest", StormBakedTest.Execute),
         ("StormLifeTest", StormLifeTest.Execute),
+        ("StormAliveTest", StormAliveTest.Execute),
         ("DesertBackdropTest", DesertBackdropTest.Execute),
         ("DesertPropsTest", DesertPropsTest.Execute),
         ("SpaceSitesTest", SpaceSitesTest.Execute),
