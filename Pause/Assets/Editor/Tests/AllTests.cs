@@ -82,6 +82,7 @@ public static class AllTests
         ("CodexNewDotsTest", CodexNewDotsTest.Execute),
         ("CodexDustWideTest", CodexDustWideTest.Execute),
         ("CodexCollectRowsTest", CodexCollectRowsTest.Execute),
+        ("CodexCollectAllTest", CodexCollectAllTest.Execute),
         ("CodexPayoutTest", CodexPayoutTest.Execute),
         ("DamageLogTest", DamageLogTest.Execute),
         ("KillCamTest", KillCamTest.Execute),

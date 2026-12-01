@@ -511,9 +511,17 @@ public static class Codex
     // The entry earns a reward the player has not collected yet.
     public static bool IsRewardPending(CodexEntry entry)
     {
-        if (entry == null || entry.category == CodexCategory.Log || !RewardsActive) return false;
+        if (entry == null || !RewardsActive) return false;
         EnsureLoaded();
-        return seen.Contains(entry.id) && !Paid().Contains(entry.id);
+        return Pending(entry, Paid());
+    }
+
+    // THE pending rule for an entry, shared by every count, list, label and collect below, so whatever the bar says is
+    // waiting is exactly what one COLLECT ALL pays: discovered for real (in PrefsKey), not paid, not the Log (free),
+    // and worth something (an entry paying 0 would read "1 TO COLLECT" and could never be cleared).
+    static bool Pending(CodexEntry e, HashSet<string> done)
+    {
+        return e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id) && CodexPayout.For(e) > 0;
     }
 
     public static bool IsRewardPending(string id) { return IsRewardPending(Find(id)); }
@@ -532,7 +540,7 @@ public static class Codex
         var done = Paid();
         int n = 0;
         foreach (var e in Entries)
-            if (e.category == category && e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id)) n++;
+            if (e.category == category && Pending(e, done)) n++;
         return n;
     }
 
@@ -578,7 +586,7 @@ public static class Codex
         int dust = 0;
         foreach (var e in Entries)
         {
-            if (e.category == CodexCategory.Log || !seen.Contains(e.id) || done.Contains(e.id) || !pick(e)) continue;
+            if (!Pending(e, done) || !pick(e)) continue;
             done.Add(e.id);
             dust += CodexPayout.For(e);
         }
@@ -645,7 +653,8 @@ public static class Codex
 
     // ---- pending combos and songs (not CodexEntry rows, so derived here from the saves) ----
 
-    // Ids ("fusion_bloom", "music_world_ember") found and not yet collected.
+    // Ids ("fusion_bloom", "music_world_ember") found, worth something and not yet collected (combos and songs alike:
+    // the counts, the labels and CollectExtras all read this list, so they can never disagree).
     static List<string> PendingExtras(string prefix)
     {
         var list = new List<string>();
@@ -657,7 +666,7 @@ public static class Codex
             foreach (var f in AtomFusionTable.All)
             {
                 string id = CodexPayout.FusionPayId(f);
-                if (FusionDiscoveryStore.IsDiscovered(f.id) && !done.Contains(id)) list.Add(id);
+                if (FusionDiscoveryStore.IsDiscovered(f.id) && CodexPayout.ForExtra(id) > 0 && !done.Contains(id)) list.Add(id);
             }
         }
         else
@@ -689,13 +698,14 @@ public static class Codex
         EnsureLoaded();
         var done = Paid();
         foreach (var e in Entries)
-            if (e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id)) list.Add(e.id);
+            if (Pending(e, done)) list.Add(e.id);
         list.AddRange(PendingExtras(CodexPayout.FusionPrefix));
         list.AddRange(PendingExtras("music_"));
         return list;
     }
 
-    // Ids waiting in one tab, in the order its list shows them (catalogue order).
+    // Ids waiting in one tab, in catalogue order (the panel's COLLECT ALL walks them in its own list order: the sectioned
+    // tabs sort by world, see CodexPanel.PendingTabIds).
     public static List<string> PendingIdsIn(CodexCategory category)
     {
         var list = new List<string>();
@@ -703,7 +713,7 @@ public static class Codex
         EnsureLoaded();
         var done = Paid();
         foreach (var e in Entries)
-            if (e.category == category && seen.Contains(e.id) && !done.Contains(e.id)) list.Add(e.id);
+            if (e.category == category && Pending(e, done)) list.Add(e.id);
         return list;
     }
 
@@ -806,7 +816,7 @@ public static class Codex
         var done = Paid();
         int n = 0;
         foreach (var e in Entries)
-            if (e.category == category && e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id)) n += CodexPayout.For(e);
+            if (e.category == category && Pending(e, done)) n += CodexPayout.For(e);
         return n;
     }
 
