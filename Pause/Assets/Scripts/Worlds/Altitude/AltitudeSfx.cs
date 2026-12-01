@@ -12,6 +12,8 @@ using UnityEngine;
 //   Whistle  an incoming shell: its rise is fitted (pitch, then a late start) so the top of the rise lands on arrival
 //   Crump    a shell bursts
 //   Denied   the blocked climb ("ASCENT DENIED"): the deep impact with its metal groan, and the klaxon over it
+//   Whoosh   the dive punching through the cloud (AltitudeClouds): the Dove's gust take (Audio/Ultimate/Dove/gust_v2),
+//            pitched down for weight; one voice
 //   Rumble   the barrage bed: one looping clip (rumble_v1) under the booms, its level asked for every frame and smoothed
 //
 // Distance: Boom(pos, far) with far 0 (near: punchy, bright) .. 1 (far): FarGain of the gain, a low-pass from fully open down
@@ -37,6 +39,8 @@ public static class AltitudeSfx
     public const int BoomTakes = 4, WhistleTakes = 2, CrumpTakes = 3;
     public const int MaxBoomVoices = 4, MaxWhistleVoices = 3, MaxCrumpVoices = 4;
     const int DeniedVoices = 2;                                   // the impact and the klaxon
+    public const string WhooshClip = "Audio/Ultimate/Dove/gust_v2";
+    public const float WhooshGain = .75f, WhooshPitch = .78f;
 
     public const float BoomGain = .3f, WhistleGain = .5f, CrumpGain = .6f, DeniedGain = .9f, KlaxonGain = .6f;
     public const float BoomPitchJitter = .08f, CrumpPitchJitter = .06f;
@@ -49,20 +53,20 @@ public static class AltitudeSfx
     public const float WhistlePitchMin = .85f, WhistlePitchMax = 1.15f;   // the whistle is a tone: fit it gently
     public const float PanWidth = .35f;                           // stereo spread across the screen (0 = mono centre)
 
-    public static int Booms, Whistles, Crumps, DeniedHits;
+    public static int Booms, Whistles, Crumps, DeniedHits, Whooshes;
     public static float RumbleLevel;                              // the last level Rumble was asked for (0..1)
 
-    public static void ResetCounters() { Booms = Whistles = Crumps = DeniedHits = 0; }
+    public static void ResetCounters() { Booms = Whistles = Crumps = DeniedHits = Whooshes = 0; }
 
     static AudioClip[] boomClips, whistleClips, crumpClips;
-    static AudioClip deniedClip, klaxonClip, rumbleClip;
+    static AudioClip deniedClip, klaxonClip, rumbleClip, whooshClip;
     static bool warmed;
     static int lastBoom = -1, lastWhistle = -1, lastCrump = -1;
     static double lastBoomTime = double.NegativeInfinity, lastCrumpTime = double.NegativeInfinity;
 
     static GameObject host;
-    static AudioSource[] boomSrc, whistleSrc, crumpSrc, deniedSrc;
-    static double[] boomStart, whistleStart, crumpStart, deniedStart;
+    static AudioSource[] boomSrc, whistleSrc, crumpSrc, deniedSrc, whooshSrc;
+    static double[] boomStart, whistleStart, crumpStart, deniedStart, whooshStart;
     static AudioLowPassFilter[] boomLowPass;
     static AudioSource rumbleSrc;
     static float rumbleVolume;
@@ -140,6 +144,15 @@ public static class AltitudeSfx
         if (klaxonClip != null) Fire(deniedSrc, deniedStart, klaxonClip, KlaxonGain, 1f, 0f, 0f, true, 1);
     }
 
+    // The cloud punch (AltitudeClouds): `strength` 0..1 (the climb's is lighter).
+    public static void Whoosh(float strength)
+    {
+        Whooshes++;
+        if (!Ready()) return;
+        if (whooshClip == null) { whooshClip = Resources.Load<AudioClip>(WhooshClip); if (whooshClip != null && whooshClip.loadState == AudioDataLoadState.Unloaded) whooshClip.LoadAudioData(); }
+        if (whooshClip != null) Fire(whooshSrc, whooshStart, whooshClip, WhooshGain * Mathf.Clamp01(strength), WhooshPitch * Jitter(.04f), 0f, 0f, true, 0);
+    }
+
     // Loads the clips and their audio data and makes the voice pool; a no-op after the first call (until Release).
     public static void Warm()
     {
@@ -151,18 +164,20 @@ public static class AltitudeSfx
         deniedClip = Load("denied_v1");
         klaxonClip = Load("klaxon_v1");
         rumbleClip = Load("rumble_v1");
+        whooshClip = Resources.Load<AudioClip>(WhooshClip);
+        if (whooshClip != null && whooshClip.loadState == AudioDataLoadState.Unloaded) whooshClip.LoadAudioData();
         EnsurePool();
     }
 
     // Stops the voices and drops the clips (the pool itself stays: it is a handful of components).
     public static void Release()
     {
-        StopAll(boomSrc); StopAll(whistleSrc); StopAll(crumpSrc); StopAll(deniedSrc);
+        StopAll(boomSrc); StopAll(whistleSrc); StopAll(crumpSrc); StopAll(deniedSrc); StopAll(whooshSrc);
         if (rumbleSrc != null) { rumbleSrc.Stop(); rumbleSrc.clip = null; }
         Unload(boomClips); Unload(whistleClips); Unload(crumpClips);
-        Unload(deniedClip); Unload(klaxonClip); Unload(rumbleClip);
+        Unload(deniedClip); Unload(klaxonClip); Unload(rumbleClip);   // (the whoosh is the Dove's own gust take: only let go, never unloaded under it)
         boomClips = whistleClips = crumpClips = null;
-        deniedClip = klaxonClip = rumbleClip = null;
+        deniedClip = klaxonClip = rumbleClip = whooshClip = null;
         RumbleLevel = rumbleVolume = 0f;
         held = false;
         warmed = false;
@@ -222,6 +237,7 @@ public static class AltitudeSfx
         whistleSrc = MakeSources(MaxWhistleVoices, 96); whistleStart = new double[MaxWhistleVoices];
         crumpSrc = MakeSources(MaxCrumpVoices, 80); crumpStart = new double[MaxCrumpVoices];
         deniedSrc = MakeSources(DeniedVoices, 16); deniedStart = new double[DeniedVoices];
+        whooshSrc = MakeSources(1, 40); whooshStart = new double[1];
         // a filter acts on every source of its GameObject, so each boom voice lives on its own child with its own low-pass
         boomSrc = new AudioSource[MaxBoomVoices];
         boomLowPass = new AudioLowPassFilter[MaxBoomVoices];
@@ -251,7 +267,7 @@ public static class AltitudeSfx
         if (frozen != held)
         {
             held = frozen;
-            Hold(boomSrc, frozen); Hold(whistleSrc, frozen); Hold(crumpSrc, frozen); Hold(deniedSrc, frozen);
+            Hold(boomSrc, frozen); Hold(whistleSrc, frozen); Hold(crumpSrc, frozen); Hold(deniedSrc, frozen); Hold(whooshSrc, frozen);
         }
         if (rumbleSrc == null) return;
         float target = frozen || SoundSettings.SfxGain <= 0f || rumbleClip == null ? 0f : RumbleLevel * RumbleGain;

@@ -414,7 +414,7 @@ public static partial class GroundCannons
 
     // The ground crawls (a planet's ground rate is ~.3-.5 ground units a second: about one view in a whole pass), so cannons
     // cannot ride in from above in time. The first three -- one of each of the world's types -- are SEEDED straight into the
-    // view at the middle of the dive, where the cloud veil is thickest, and fade in under it: one low in the firing band, one
+    // view at the middle of the dive, where the cloud is thickest (AltitudeClouds' punch), and fade in under it: one low in the firing band, one
     // high in it, one just above the view. After that one more comes in above the view each time the newest has ridden down
     // into it (a long pass: a low boss world's).
     static void Place(BackdropSet set, GroundPlanner planner, AltitudePass pass)
@@ -451,7 +451,9 @@ public static partial class GroundCannons
         }
         return false;
     }
-    public const float SeedAt = .35f;      // of the dive: the veil is near its peak from here
+    // of the dive: the cloud banks are going past the ship and the whiteout is coming (AltitudeClouds.PunchAt .5), so the seeded
+    // cannons fade in under the thickest cloud and are whole as it clears
+    public const float SeedAt = .44f;
     public const float FadeInSeconds = .7f;
     static bool seeded;
 

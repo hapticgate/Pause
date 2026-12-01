@@ -327,6 +327,9 @@ public class collisionDetection : MonoBehaviour {
             // The altitude change's barrel rolls (the dive, the climb, a low boss world's denied climb): the ship cannot be
             // hit while it rolls (AltitudeShipFx.RollShield; the roll's clock is the world's, so a PAUSE holds both).
             if (AltitudeShipFx.RollShield && !Invulnerable) return;
+            // ... and the whole dive is safe (AltitudeChange.DiveShield: the ship is dropping through the cloud, the field is
+            // held and the cannons are not live yet; it holds under PAUSE like the dive itself).
+            if (AltitudeChange.DiveShield && !Invulnerable) return;
             // A full secret meter whose power answers a hit (Shield Pulse,
             // Phase Cloak, Blink Dash) spends itself now, and a Hard Shell
             // eats the hit: either way it lands as a shielded hit.

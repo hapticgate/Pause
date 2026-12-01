@@ -2280,7 +2280,20 @@ public static class AltitudeLowPassTest
         StepLive(wb, 2f);
         bool liveHeld = AltitudeShipFx.RollDegrees == deg && AltitudeShipFx.RollShield && AltitudeChange.Phase == AltitudePhase.Dive;
         Time.timeScale = 1f;
-        StepLive(wb, AltitudeTuning.DiveSeconds + 1f);
+        float pitchTop = 0f, flareTop = 0f; bool standInDive = true, pitchAfterRoll = false;
+        StepLive(wb, AltitudeTuning.DiveSeconds + 1f, () =>
+        {
+            if (AltitudeChange.Phase != AltitudePhase.Dive) return;
+            pitchTop = Mathf.Max(pitchTop, AltitudeShipFx.Pitch);
+            flareTop = Mathf.Max(flareTop, AltitudeShipFx.EngineFlare);
+            float p = AltitudeChange.Pass.MoveProgress;
+            if (p > .1f && p < .9f && (AltitudeShipFx.StandIn == null || !AltitudeShipFx.StandIn.enabled || hull.enabled)) standInDive = false;
+            if (AltitudeShipFx.Rolling == AltitudeShipFx.Roll.None && AltitudeShipFx.StandIn != null && AltitudeShipFx.StandIn.transform.localScale.y < AltitudeShipFx.StandIn.transform.localScale.x - .01f) pitchAfterRoll = true;
+        });
+        bool pitchRests = AltitudeShipFx.Pitch == 0f && AltitudeShipFx.EngineFlare == 1f && AltitudeShipFx.StandIn == null && hull.enabled;
+        Check("live: the hull noses down through the dive (drawn up to " + pitchTop.ToString("0.00") + " shorter, after the roll too) and its engines flare (x" + flareTop.ToString("0.00") +
+              "), drawn by the stand-in; level and back on its own sprite down low",
+              pitchTop > AltitudeShipFx.DivePitch * .9f && flareTop > 1f + AltitudeShipFx.DiveFlare * .9f && standInDive && pitchAfterRoll && pitchRests);
         clock = plan.climbAt;
         StepLive(wb, .3f);
         bool climbRoll = AltitudeChange.Phase == AltitudePhase.Climb && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.Full && AltitudeShipFx.Rolls == 2;
