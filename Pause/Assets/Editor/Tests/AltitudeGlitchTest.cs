@@ -22,6 +22,13 @@ using UnityEngine;
 //              Desert: one haptic pattern on the dive, one on each climb (Desert: the pull-up's ignition, cut before the lock,
 //              then "ALTITUDE RESTORED"'s), no move's tap while the denied pattern runs; with OPTIONS > VIBRATION off
 //              nothing reaches the device.
+//   View       the view itself, built and drawn in edit mode on the real path over the real backdrop (Desert, Tide; user,
+//              playtest 2026-11-30 on the Tide: "the weird jibrish didnt show"): during the GLITCH beat the fragments and
+//              shade bars are actually spawned (most slots lit early), visible (enabled, alpha > 0, no CanvasGroup fading
+//              them), on screen inside the safe area, each held at least HoldTicks ticks, wearing the ink keyline (outline
+//              and drop; >= 3:1 against every fragment colour); the canvas is a screen-space overlay sorted above every
+//              other canvas in the scene (WorldBanner's 600 included), so no backdrop layer -- the water, its overlays,
+//              the alive layers -- can draw over it; nothing in it covers the field (no bar over 6 % of the screen).
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AltitudeGlitchTest.Run
 public static class AltitudeGlitchTest
@@ -79,10 +86,13 @@ public static class AltitudeGlitchTest
             Live("Tide", true);
             Live("Frost", false);
             Live("Desert", false);
+            View("Desert");
+            View("Tide");
         }
         finally
         {
             AltitudeGlitchText.FontOverride = null;
+            AltitudeGlitchText.ViewInEditMode = false;
             AltitudeGlitchText.Reset();
             Haptics.ResetHooks();
             AltitudeChange.InputOverride = null;
@@ -404,6 +414,176 @@ public static class AltitudeGlitchTest
             Haptics.Played -= count;
             DeathHaptics.Enabled = true;
         }
+    }
+
+    // ------------------------------------------------------------------ the view --
+
+    static void View(string world)
+    {
+        string tag = world + " (the view, real path, 1080x2400): ";
+        AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft, forceClimb = forceClimb, bossNear = bossNear, bossRunning = bossRunning };
+        AltitudeChange.BannerOverride = _ => { };
+        GroundCannons.AllowOverride = () => true;
+        AltitudeSpeed.Enabled = false;
+        AltitudeGlitchText.ViewInEditMode = true;
+        var safe = new Rect(0, 96, 1080, 2400 - 96 - 120);
+        try
+        {
+            using (ScreenInfo.Override(1080, 2400, safe))
+            {
+                var wb = Fresh(world);
+                AltitudeGlitchText.Reset(); AltitudeGlitchText.ResetCounters();
+                var plan = AltitudeTuning.For(world);
+                Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
+                bool low = Until(wb, () => AltitudeChange.Phase == AltitudePhase.Low, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 1f);
+                float attempt = 160f - AltitudeTuning.LowBossAttemptLead;
+                Level(attempt - AltitudeGlitchText.AscendLead + .1f);
+                bool asc = Until(wb, () => AltitudeGlitchText.Current == AltitudeGlitchText.Stage.Ascend, 1f);
+                bool hack = Until(wb, () => AltitudeGlitchText.Glitching, AltitudeGlitchText.AscendLead + .5f);
+                Check(tag + "the real path reaches the hack (low " + low + ", 'ASCENDING' card " + asc + ", the glitch " + hack + ")", low && asc && hack);
+                if (!hack) return;
+                var v = AltitudeGlitchText.View;
+                Check(tag + "the glitch view is built and up", v != null && v.ViewRoot != null && v.ViewRoot.gameObject.activeInHierarchy);
+                if (v == null || v.ViewRoot == null) return;
+
+                // the canvas: an overlay, above everything else in the scene
+                var cv = v.ViewCanvas;
+                int above = int.MinValue; string top = "";
+                int renderers = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
+                foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    if (c == cv || !c.isRootCanvas || c.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                    if (c.sortingOrder > above) { above = c.sortingOrder; top = c.name; }
+                }
+                Check(tag + "the glitch canvas is a screen-space overlay sorted " + cv.sortingOrder + ", above WorldBanner (600) and every other overlay (" +
+                      (top.Length > 0 ? top + " " + above : "none") + "): nothing of the backdrop's " + renderers + " renderers can draw over it",
+                      cv.renderMode == RenderMode.ScreenSpaceOverlay && cv.enabled && cv.sortingOrder > 600 && (top.Length == 0 || cv.sortingOrder > above));
+                float groupAlpha = 1f;
+                foreach (var g in v.ViewRoot.GetComponentsInParent<CanvasGroup>(true)) groupAlpha *= g.alpha;
+                Check(tag + "no CanvasGroup fades the fragments (alpha " + groupAlpha + ")", groupAlpha > .99f);
+
+                // the keyline
+                bool keyed = true;
+                foreach (var t in v.NoiseTexts) if (!Keyed(t.gameObject, true)) keyed = false;
+                foreach (var b in v.BarImages) if (!Keyed(b.gameObject, false)) keyed = false;
+                float worstContrast = float.MaxValue;
+                foreach (var col in new[] { AkiraPalette.Bone, AkiraPalette.Red, AkiraPalette.Cyan }) worstContrast = Mathf.Min(worstContrast, Contrast(col, AkiraPalette.Ink));
+                Check(tag + "every fragment and bar wears the ink keyline (type: outline and drop), " + worstContrast.ToString("0.0") + ":1 at worst against its fill",
+                      keyed && worstContrast >= 3f);
+
+                // the beat itself, frame by frame
+                var p = AltitudeGlitchText.CurrentPlan;
+                float s = p.Fit.Scale;
+                Vector2 half = p.Screen * .5f, screen = p.Screen;
+                int maxEarly = 0, shownTotal = 0, barsTotal = 0, framesLit = 0;
+                bool alpha = true, onScreen = true, noCover = true;
+                string worst = "";
+                var distinct = new HashSet<string>();
+                var runLen = new int[AltitudeGlitchText.NoiseSlots];
+                var last = new string[AltitudeGlitchText.NoiseSlots];
+                int runs = 0, runFrames = 0;
+                float m = WorldBanner.SafeMargin * s - .5f;
+                for (int frame = 0; frame < 60 && AltitudeGlitchText.Glitching && AltitudeGlitchText.Clock < AltitudeGlitchText.NoiseUntil + .1f; frame++)
+                {
+                    float t = AltitudeGlitchText.Clock;
+                    int lit = 0;
+                    for (int i = 0; i < AltitudeGlitchText.NoiseSlots; i++)
+                    {
+                        var tx = v.NoiseTexts[i];
+                        bool on = tx.enabled && tx.gameObject.activeInHierarchy && !string.IsNullOrEmpty(tx.text);
+                        string key = on ? tx.text + "@" + tx.rectTransform.anchoredPosition : null;
+                        if (key != last[i])
+                        {
+                            if (last[i] != null) { runs++; runFrames += runLen[i]; }
+                            runLen[i] = 0;
+                            last[i] = key;
+                        }
+                        if (!on) continue;
+                        runLen[i]++;
+                        lit++;
+                        distinct.Add(tx.text);
+                        if (tx.color.a <= 0f) { alpha = false; worst = "'" + tx.text + "' alpha " + tx.color.a; }
+                        var r = PixelRect(tx.rectTransform, half, s);
+                        if (!(r.xMin >= 0f && r.yMin >= 0f && r.xMax <= screen.x && r.yMax <= screen.y && Inside(r, safe, m))) { onScreen = false; worst = "'" + tx.text + "' at " + r; }
+                    }
+                    for (int i = 0; i < AltitudeGlitchText.BarSlots; i++)
+                    {
+                        var b = v.BarImages[i];
+                        if (!b.enabled || !b.gameObject.activeInHierarchy) continue;
+                        barsTotal++;
+                        if (b.color.a <= 0f) { alpha = false; worst = "bar alpha " + b.color.a; }
+                        var r = PixelRect(b.rectTransform, half, s);
+                        if (!(r.xMin >= 0f && r.yMin >= 0f && r.xMax <= screen.x && r.yMax <= screen.y && Inside(r, safe, m))) { onScreen = false; worst = "bar at " + r; }
+                        if (r.width * r.height > .06f * screen.x * screen.y) noCover = false;
+                    }
+                    if (t < .15f) maxEarly = Mathf.Max(maxEarly, lit);
+                    shownTotal += lit;
+                    if (lit > 0) framesLit++;
+                    Step(wb, Dt);
+                }
+                float meanRun = runs > 0 ? runFrames / (float)runs : 0f;
+                Check(tag + "the fragments are spawned during the GLITCH beat: up to " + maxEarly + " of " + AltitudeGlitchText.NoiseSlots + " at once early, " + shownTotal +
+                      " fragment-frames over " + framesLit + " frames, " + distinct.Count + " distinct, " + barsTotal + " bar-frames",
+                      maxEarly >= AltitudeGlitchText.NoiseSlots / 2 && framesLit * Dt >= .4f && distinct.Count >= 10 && barsTotal > 0);
+                Check(tag + "every fragment and bar shown is visible (alpha > 0)" + (alpha ? "" : " (" + worst + ")"), alpha);
+                Check(tag + "every fragment and bar shown is on screen, inside the safe area" + (onScreen ? "" : " (" + worst + ")"), onScreen);
+                Check(tag + "each fragment holds (" + meanRun.ToString("0.0") + " frames of 1/30 s on average, >= " + AltitudeGlitchText.HoldTicks + " ticks of 1/24 s)",
+                      meanRun * Dt >= (AltitudeGlitchText.HoldTicks - .5f) / AltitudeGlitchText.Fps);
+                Check(tag + "nothing in the view covers the field (no bar over 6 % of the screen)", noCover);
+            }
+        }
+        finally
+        {
+            AltitudeGlitchText.Reset();
+            AltitudeGlitchText.ViewInEditMode = false;
+            AltitudeChange.Reset();
+        }
+    }
+
+    static bool Until(WorldBackdrop wb, System.Func<bool> done, float most)
+    {
+        for (float t = 0f; t < most; t += Dt)
+        {
+            if (done()) return true;
+            Step(wb, Dt);
+        }
+        return done();
+    }
+
+    static void Step(WorldBackdrop wb, float dt)
+    {
+        wb.Step(dt);
+        clock += dt * Time.timeScale;
+        secondsLeft = Mathf.Max(0f, 160f - clock);
+    }
+
+    static Rect PixelRect(RectTransform rt, Vector2 half, float s)
+    {
+        Vector2 c = rt.anchoredPosition * s + half, size = rt.sizeDelta * s;
+        return new Rect(c - size * .5f, size);
+    }
+
+    static bool Keyed(GameObject go, bool drop)
+    {
+        bool outline = false, shadow = false;
+        foreach (var e in go.GetComponents<UnityEngine.UI.Shadow>())
+        {
+            bool ink = e.enabled && e.effectColor.a >= .99f && Contrast(e.effectColor, AkiraPalette.Ink) < 1.1f && e.effectDistance.magnitude >= 1.4f;
+            if (e is UnityEngine.UI.Outline) outline |= ink; else shadow |= ink;
+        }
+        return outline && (!drop || shadow);
+    }
+
+    static float Luminance(Color c)
+    {
+        float L(float u) { return u <= .04045f ? u / 12.92f : Mathf.Pow((u + .055f) / 1.055f, 2.4f); }
+        return .2126f * L(c.r) + .7152f * L(c.g) + .0722f * L(c.b);
+    }
+
+    static float Contrast(Color a, Color b)
+    {
+        float la = Luminance(a), lb = Luminance(b);
+        return (Mathf.Max(la, lb) + .05f) / (Mathf.Min(la, lb) + .05f);
     }
 
     static int CountBefore(AltitudeFeel.Tap[] taps, float cut) { int n = 0; foreach (var t in taps) if (t.at <= cut) n++; return n; }

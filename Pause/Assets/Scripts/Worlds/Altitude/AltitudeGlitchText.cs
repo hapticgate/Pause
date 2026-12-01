@@ -17,7 +17,15 @@ using UnityEngine.UI;
 //            DecodeTo) -- with the slab flickering and jolting, a red / cyan split under the type and corrupted fragments
 //            flickering over the safe area on 24 fps ticks: hex ("0x7F", "0xDEAD"), error codes ("ERR#41", "SEGV", "NULL"),
 //            mojibake ("Ã¶â€", "Â¿Â¶"), symbol runs ("#%&@", "×÷×") and shade bars (the ░ ▒ ▓ █ look: 25 / 50 / 75 / 100 %
-//            alpha blocks, as the face has no block glyphs) in bone, red and cyan, dense at first, gone by NoiseUntil
+//            alpha blocks, as the face has no block glyphs) in bone, red and cyan, dense at first, gone by NoiseUntil.
+//            READABLE (user, playtest 2026-11-30 on the Tide: "the weird jibrish didnt show"): every fragment and bar wears a
+//            thin ink keyline and a hard ink drop (Keyline: they read over the Tide's dark sea and the Desert's pale sand
+//            alike, nothing behind them is dimmed); the type is NoiseFontSize (34) units, not the first cut's 26; each
+//            fragment HOLDS HoldTicks ticks (half the slots turn over on every tick, so the screen still churns at 24 fps
+//            but no fragment is a one-frame blip); full density runs to NoiseFullUntil; the glitch's clock takes at most
+//            MaxGlitchStep a frame, so a hitch as the pull-up starts (the stall roll, the stall's sound, glyphs rasterised)
+//            cannot skip the noise; and the fragments' glyphs are rasterised as "ASCENDING" comes up (Warm), not on the
+//            glitch's first frame.
 //   DENIED   the lock (Reveal): the exact line hands over to WorldBanner.Show (Style.Alarm: the slam), on the same frame as
 //            the hit (AltitudeDenied: the impact and the klaxon, the shake, the red pulses, the music cut, the haptics)
 //
@@ -32,6 +40,7 @@ using UnityEngine.UI;
 // bar is placed inside the safe area with WorldBanner.SafeMargin to spare (AltitudeGlitchTest: iPhone 15, 1080x1920,
 // 1080x2520, 1080x2640, iPad).
 // COST: the view (one canvas, a slab, 18 Texts, 10 Images) is built once and reused; per tick only strings and rects change.
+// The keylines are mesh effects on those (no extra objects).
 // Glyph advances are read once per face from its glyph info (no TextGenerator at all). No render textures.
 public class AltitudeGlitchText : MonoBehaviour
 {
@@ -43,15 +52,19 @@ public class AltitudeGlitchText : MonoBehaviour
     public const float CorruptTo = .2f;         // "ASCENDING" is fully corrupted by here ...
     public const float DecodeFrom = .24f;       // ... the lock line's letters begin locking in ...
     public const float DecodeTo = .64f;         // ... and the last is in here
-    public const float NoiseFullUntil = .2f;    // the fragments: full density until here, thinning to none at NoiseUntil
-    public const float NoiseUntil = .56f;
+    public const float NoiseFullUntil = .3f;    // the fragments: full density until here, thinning to none at NoiseUntil
+    public const float NoiseUntil = .6f;
     public const float Seconds = .7f;           // the glitch's length (the lock comes at StallRiseSeconds .8)
     public const float GiveUpAfter = 2f;        // a lock that never comes: hand over anyway this long into the glitch
     public const float Fps = 24f;
+    public const int HoldTicks = 2;             // a fragment / bar stays put this many ticks (staggered: half turn over each tick)
+    public const float MaxGlitchStep = 1f / 20f;   // the glitch's clock never jumps more than this in one frame (a hitch)
 
     // ---- the look, canvas units (WorldBanner's: 800x1200 Expand reference) ----
     public const int NoiseSlots = 12, BarSlots = 10;
-    public const int NoiseFontSize = 26;
+    public const int NoiseFontSize = 34;
+    // the fragments' keyline (units): a thin ink outline and a hard ink drop, as the card's type wears a heavier one
+    public static readonly Vector2 KeylineDistance = new Vector2(2f, -2f), KeylineDrop = new Vector2(3f, -4f);
     public const float GhostOffset = 6f;        // the red / cyan split at its widest
     public const float SlabJolt = 6f;           // the slab's sideways jolt at its widest
     public const float Margin = WorldBanner.SafeMargin;
@@ -128,6 +141,7 @@ public class AltitudeGlitchText : MonoBehaviour
         public readonly string[] Noise = new string[NoiseSlots];
         public readonly bool[] NoiseOn = new bool[NoiseSlots];
         public readonly Rect[] NoisePx = new Rect[NoiseSlots];
+        public readonly int[] NoiseColor = new int[NoiseSlots];
         public readonly bool[] BarOn = new bool[BarSlots];
         public readonly Rect[] BarPx = new Rect[BarSlots];
         public readonly float[] BarAlpha = new float[BarSlots];
@@ -304,17 +318,18 @@ public class AltitudeGlitchText : MonoBehaviour
         float dens = NoiseDensity(t);
         for (int i = 0; i < NoiseSlots; i++)
         {
-            uint hh = Hash(p.Seed, tick, 101 + i);
+            uint hh = Hash(p.Seed, Life(tick, i), 101 + i);
             bool on = dens > 0f && (i + 1) / (float)NoiseSlots <= dens + .001f && hh % 7 != 0;
             f.NoiseOn[i] = on;
             if (!on) { f.Noise[i] = ""; continue; }
             string txt = NoiseText(p, hh);
             f.Noise[i] = txt;
+            f.NoiseColor[i] = (int)((hh >> 20) % 3);
             f.NoisePx[i] = Place(safe, s, NoisePadWidth(p, txt) * s, NoiseFontSize * 1.3f * s, hh);
         }
         for (int i = 0; i < BarSlots; i++)
         {
-            uint hh = Hash(p.Seed, tick, 301 + i);
+            uint hh = Hash(p.Seed, Life(tick, i), 301 + i);
             bool on = dens > 0f && (i + 1) / (float)BarSlots <= dens + .001f && hh % 5 != 0;
             f.BarOn[i] = on;
             if (!on) continue;
@@ -325,6 +340,9 @@ public class AltitudeGlitchText : MonoBehaviour
         }
         return f;
     }
+
+    // Which life slot `i` is in at `tick`: it holds HoldTicks ticks, the slots staggered so half of them turn over each tick.
+    public static int Life(int tick, int i) { return (tick + i % HoldTicks) / HoldTicks; }
 
     static void Set(Frame f, CardLines t, bool target, string title, string sub)
     {
@@ -479,7 +497,7 @@ public class AltitudeGlitchText : MonoBehaviour
     public static void Step(float dt)
     {
         if (stage == Stage.Idle || dt <= 0f) return;
-        clock += dt;
+        clock += stage == Stage.Glitch ? Mathf.Min(dt, MaxGlitchStep) : dt;
         if (stage == Stage.Glitch && clock >= GiveUpAfter) { Finish(); return; }
         if (stage == Stage.Ascend && clock >= AscendLead + GiveUpAfter) { Reset(); return; }   // (the pull-up never came)
         Draw();
@@ -510,6 +528,14 @@ public class AltitudeGlitchText : MonoBehaviour
     // ---- the view: built once, reused ----
 
     static AltitudeGlitchText view;
+    // Tests: draw the view in edit mode too (play draws it always).
+    public static bool ViewInEditMode;
+    public static AltitudeGlitchText View => view;
+    public Canvas ViewCanvas => canvas;
+    public RectTransform ViewRoot => root;
+    public Text[] NoiseTexts => noise;
+    public Image[] BarImages => bars;
+    Plan warmed;
     Canvas canvas;
     CanvasScaler scaler;
     Image slab;
@@ -525,7 +551,7 @@ public class AltitudeGlitchText : MonoBehaviour
         if (tick == shownTick) return;
         shownTick = tick;
         var f = Compose(plan, stage, clock);
-        if (!Application.isPlaying) return;
+        if (!Application.isPlaying && !ViewInEditMode) return;
         if (view == null) view = Build();
         view.Apply(plan, f);
     }
@@ -553,9 +579,14 @@ public class AltitudeGlitchText : MonoBehaviour
             b.transform.SetParent(v.root, false);
             var img = b.GetComponent<Image>();
             img.raycastTarget = false;
+            Keyline(b, false);
             v.bars[i] = img;
         }
-        for (int i = 0; i < NoiseSlots; i++) v.noise[i] = MakeText("Noise" + i, v.root, font, NoiseFontSize, false);
+        for (int i = 0; i < NoiseSlots; i++)
+        {
+            v.noise[i] = MakeText("Noise" + i, v.root, font, NoiseFontSize, false);
+            Keyline(v.noise[i].gameObject, true);
+        }
         v.card = NewRect("Card", v.root);
         var slabGo = new GameObject("Slab", typeof(Image));
         slabGo.transform.SetParent(v.card, false);
@@ -612,6 +643,29 @@ public class AltitudeGlitchText : MonoBehaviour
         return t;
     }
 
+    // A fragment's or bar's keyline: a thin ink outline (and, on type, a hard ink drop), so it reads over any ground without
+    // anything behind it being dimmed.
+    static void Keyline(GameObject go, bool drop)
+    {
+        var o = go.AddComponent<Outline>();
+        o.effectColor = AkiraPalette.Ink;
+        o.effectDistance = KeylineDistance;
+        if (!drop) return;
+        var sh = go.AddComponent<Shadow>();
+        sh.effectColor = AkiraPalette.Ink;
+        sh.effectDistance = KeylineDrop;
+    }
+
+    // The fragments' glyphs at the size they are drawn, rasterised once per run (as "ASCENDING" comes up), not as a hitch
+    // on the glitch's first frame.
+    void Warm(Plan p, float s)
+    {
+        var face = noise[0] != null ? noise[0].font : null;
+        if (face == null || !face.dynamic) return;
+        int px = Mathf.Max(1, Mathf.RoundToInt(NoiseFontSize * s));
+        face.RequestCharactersInTexture(p.Decode + string.Concat(p.Noise) + Hex + "x", px, FontStyle.BoldAndItalic);
+    }
+
     static readonly Color[] BarColors = { AkiraPalette.Bone, AkiraPalette.Red, AkiraPalette.Cyan };
 
     void Apply(Plan p, Frame f)
@@ -620,6 +674,7 @@ public class AltitudeGlitchText : MonoBehaviour
         scaler.scaleFactor = s;
         canvas.scaleFactor = s;
         root.gameObject.SetActive(true);
+        if (warmed != p) { warmed = p; Warm(p, s); }
         Vector2 half = p.Screen * .5f;
         // the card, on the banner's spot
         var fit = f.Target || p.Source == null ? p.Target.Fit : p.Source.Fit;
@@ -636,14 +691,13 @@ public class AltitudeGlitchText : MonoBehaviour
         sub.gameObject.SetActive(hasSub); subRed.gameObject.SetActive(hasSub); subCyan.gameObject.SetActive(hasSub);
         if (hasSub) Line(sub, subRed, subCyan, f.Sub, f.SubSize, f.SubY, f);
         // the fragments
-        int tick = TickAt(f.T);
         for (int i = 0; i < NoiseSlots; i++)
         {
             var t = noise[i];
             t.enabled = f.NoiseOn[i];
             if (!f.NoiseOn[i]) continue;
             t.text = f.Noise[i];
-            t.color = BarColors[(i + tick) % BarColors.Length];
+            t.color = BarColors[f.NoiseColor[i]];
             Put(t.rectTransform, f.NoisePx[i], half, s);
         }
         for (int i = 0; i < BarSlots; i++)
