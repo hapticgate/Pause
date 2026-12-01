@@ -25,9 +25,10 @@ using UnityEngine;
 // drawn for the RIGHT edge, lit from the upper left, and mirrored on the left (a mirrored landmark is lit from the upper right: the
 // sun's side). Outside the lane (20 - 80 % of the width) but for the tips. A LEG landmark is laid out under the lift-off's clouds
 // (just before LiftoffTimeline.BreakAt) in the upper band, at the first anchor of LegAnchors that keeps every part clear of the sky's
-// story site, so it is simply there when the clouds break; from then on it rides the sky (the sky's rate, like the story sites) and
+// story site, so it is simply there when the clouds break; it rides the sky tile's own travel (exactly with the story sites) and
 // leaves with the next planetfall's clouds. The ICE TENDER enters from the top once the Space level is TenderAt flown, on the
-// planet_near rate, when its path is clear of the story site and of every drifting body; once per Space visit.
+// planet_near rate, when its entry is clear of the story site and of every drifting body (trying the other edge too); with a site
+// ahead in its column it eases back to the sky's pace and rides behind it until the way is clear. Once per Space visit.
 //
 // ALIVE BUT CALM. The parts bob a sky px or two and turn a fraction of a degree; lamps blink (beacons), breathe (work lights),
 // flicker (the failing buoy) or burn steady. Every drifting thing STARTS AT ITS SOURCE (the hold breach, the vent, the chute mouth)
@@ -82,6 +83,7 @@ public partial class SpaceDirector
     public static readonly float[] LegSunSideAnchors = { -.30f, -.48f, -.12f, -.64f };
     public const float CometGlide = 1.5f;               // sky px / s the Wanderer slides down its edge band (one way)
     public const float CometLook = 14f;                 // sky px ahead the glide must find clear of the story site, or it eases to a stop
+    public const float TenderLookSeconds = 2.5f, TenderEaseSeconds = .8f;   // the tender's look ahead (s of its slide) and ease to the sky's pace
     public const float CometEase = 1f;                  // sky px / s^2 the glide eases in and out by (stops well inside CometLook)
     public const float LandmarkMoverFadeIn = .6f, LandmarkMoverFadeOut = .35f;     // seconds; share of the life
     public const int LandmarkPartsMax = 4, LandmarkMoversMax = 8;
@@ -140,7 +142,8 @@ public partial class SpaceDirector
     Landmark lmShown = Landmark.None;
     bool lmTenderDone, lmLegDone;
     int lmFirst, lmCount, lmMoverFirst, lmMoverCount;
-    float lmSide = 1f, lmAnchorY, lmRate, lmGlide, lmLastV = 10f, lmTenderWait;
+    float lmSide = 1f, lmAnchorY, lmRate, lmGlide, lmLastV = 10f, lmTenderWait, lmPace = 1f;
+    double lmTravel;                    // the sky tile's travel at the last step (a sky-riding landmark moves exactly with it)
     readonly float[] lmNext = new float[LandmarkMoversMax];         // per mover row: seconds to its next birth
     readonly int[] lmMoverRow = new int[LandmarkMoversMax];         // per mover piece: its LandmarkMovers row
     readonly Vector2[] lmMoverAt = new Vector2[LandmarkMoversMax];  // per mover piece: offset from the anchor (world u)
@@ -248,6 +251,8 @@ public partial class SpaceDirector
             lmNext[m] = row.orbit ? 0f : Mathf.Lerp(row.everyMin, row.everyMax, (float)lmRng.NextDouble()) * .4f;
         }
         lmShown = l;
+        lmPace = 1f;
+        lmTravel = storySky != null ? storySky.travel : 0d;
         StepLandmarkPose(0f);
         return true;
     }
@@ -322,14 +327,15 @@ public partial class SpaceDirector
         return true;
     }
 
-    // Would the Ice Tender entering at the top now keep clear of the story site (its whole crossing) and of every drifting body?
+    // Would the Ice Tender entering at the top now keep clear of the story site (where it enters; further down it eases behind a
+    // site: StepLandmarks) and of every drifting body?
     bool TenderEntryClear(float anchorY)
     {
         for (int j = 0; j < lmCount; j++)
         {
             float r;
             Vector2 c = RestDisc(lmFirst + j, anchorY, out r);
-            if (!StoryFitSites(c.x, c.y, r, lmRate)) return false;
+            if (!StoryClearAtSites(c.x, c.y, r) || !StoryClearAtSites(c.x, c.y - 1f, r)) return false;   // (beyond: it eases behind a site)
             foreach (var pool in bodies)
                 foreach (var e in pool.items)
                 {
@@ -355,19 +361,32 @@ public partial class SpaceDirector
         if (lmArt == null) return;
         if (lmShown == Landmark.None) TryShowLandmark(dt);
         if (lmShown == Landmark.None) return;
-        // hold still under the lift-off's clouds until they break; then ride (the sky, or the tender's own depth)
-        bool held = Liftoff.Live != null && Liftoff.Live.Seconds < LiftoffTimeline.BreakAt;
-        if (!held)
+        // ride the sky exactly (its tile's own travel, so the story site and the landmark never slip against each other), plus
+        // the landmark's own slide down it: the comet's glide, the tender's faster depth
+        float skyRate = storySky != null ? storySky.layer.rate : set.Spec.Rate("sky");
+        float skyStep = skyRate * v * dt;
+        if (storySky != null) { skyStep = (float)(storySky.travel - lmTravel); lmTravel = storySky.travel; }
+        float own = 0f;
+        if (lmShown == Landmark.Comet)
         {
-            if (lmShown == Landmark.Comet && dt > 0f)
-            {
-                // the Wanderer slides down its edge only while the way ahead is clear of the story site; else it eases to a stop and
-                // rides the sky with it (still one way: never back up)
-                bool ahead = LegClear(lmAnchorY, CometLook * LmK, false);
-                lmGlide = Mathf.MoveTowards(lmGlide, ahead ? CometGlide : 0f, CometEase * dt);
-            }
-            lmAnchorY -= (lmRate * v + lmGlide * LmK) * dt;
+            // the Wanderer slides down its edge only while the way ahead is clear of the story site; else it eases to a stop and
+            // rides the sky with it (still one way: never back up)
+            if (dt > 0f) lmGlide = Mathf.MoveTowards(lmGlide, LegClear(lmAnchorY, CometLook * LmK, false) ? CometGlide : 0f, CometEase * dt);
+            own = lmGlide * LmK * dt;
         }
+        else if (lmShown == Landmark.IceTender)
+        {
+            // the tender drifts at its own nearer depth, faster than the sky; with a story site ahead in its column it eases back
+            // to the sky's pace (riding behind it) until the way is clear again
+            float slide = Mathf.Max(0f, lmRate - skyRate) * Mathf.Max(0f, v);
+            if (dt > 0f)
+            {
+                float look = slide * TenderLookSeconds + .3f;
+                lmPace = Mathf.MoveTowards(lmPace, LegClear(lmAnchorY, look, false) ? 1f : 0f, dt / TenderEaseSeconds);
+            }
+            own = slide * lmPace * dt;
+        }
+        lmAnchorY -= skyStep + own;
         StepLandmarkPose(dt);
         StepLandmarkMovers(dt);
         // gone below the view: done for this visit
