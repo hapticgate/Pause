@@ -111,7 +111,7 @@ public sealed class CannonVolley
     public int Salvos { get; private set; }           // salvos laid into this pool since it was cleared
     // Every salvo of every pool since the last ResetTotals: shells laid out, and shells the budget dropped (the drop rate).
     public static int TotalLaid, TotalDropped;
-    public static void ResetTotals() { TotalLaid = 0; TotalDropped = 0; TotalDuds = 0; }
+    public static void ResetTotals() { TotalLaid = 0; TotalDropped = 0; TotalDuds = 0; TotalGusted = 0; }
 
     // ---- the shell's size and its hit window ----
 
@@ -160,7 +160,7 @@ public sealed class CannonVolley
     public void Clear()
     {
         for (int i = 0; i < shells.Length; i++) shells[i] = default(CannonShell);
-        Clock = 0f; Fired = 0; Dropped = 0; Salvos = 0; Duds = 0;
+        Clock = 0f; Fired = 0; Dropped = 0; Salvos = 0; Duds = 0; Gusted = 0;
     }
 
     // ---- firing ----
@@ -417,6 +417,12 @@ public sealed class CannonVolley
     // The shell bursts where it is, now, small as it is, and is gone.
     void Dud(int i)
     {
+        BurstHere(i);
+        Duds++; TotalDuds++;
+    }
+
+    void BurstHere(int i)
+    {
         float h = Mathf.Clamp01(shells[i].H);
         shells[i].target = Vector2.LerpUnclamped(shells[i].from, shells[i].target, Path(h));
         shells[i].radius *= Mathf.Max(.25f, Scale(h));
@@ -425,7 +431,20 @@ public sealed class CannonVolley
         shells[i].dud = true;
         shells[i].burst = true;
         shells[i].age = shells[i].flight + GroundCannonTuning.LingerSeconds;
-        Duds++; TotalDuds++;
+    }
+
+    public int Gusted { get; private set; }           // shells of this pool a gust burst in the air (the player's doing)
+    public static int TotalGusted;
+
+    // THE GUST (Dove's Gale Wings): an armed shell in flight is caught by the gust and bursts where it is drawn, small as
+    // it is, exactly like a dud: spent, so never Armed, Lethal or Shown again -- its landing marker and hitbox go, and it
+    // burns nothing. Counted as Gusted, not as a dud: it is the player's doing, not the fairness budget's.
+    public bool GustBurst(int i)
+    {
+        if (i < 0 || i >= shells.Length || !shells[i].Launched || !Armed(shells[i])) return false;
+        BurstHere(i);
+        Gusted++; TotalGusted++;
+        return true;
     }
 
     // A shell is used up (it hit, or the pilot's blink blast took its hitbox): it plays out as a burst and cannot hit again.

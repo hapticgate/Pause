@@ -1316,6 +1316,25 @@ public static partial class GroundCannons
         }
     }
 
+    // GALE WINGS (ShipAttackRunner.StepGale): every armed shell in flight inside the gust (origin, range, front, width:
+    // ShipAttackRunner.InGust's cone) bursts in the air where it is drawn, at its drawn size. Fly / FlyForTests then play its
+    // airburst (flash, smoke puff, shrapnel ring) as for a dud. Harmless: a spent shell never burns an elite. Returns how
+    // many burst.
+    public static int GustSweep(Vector2 origin, float range, float front, float width)
+    {
+        int n = 0;
+        var sh = volley.shells;
+        for (int i = 0; i < sh.Length; i++)
+        {
+            if (!sh[i].Launched || !CannonVolley.Armed(sh[i])) continue;
+            float h = Mathf.Clamp01(sh[i].H);
+            Vector2 at = Vector2.LerpUnclamped(sh[i].from, sh[i].target, CannonVolley.Path(h));
+            if (!ShipAttackRunner.InGust(origin, at, sh[i].radius * CannonVolley.Scale(h), range, front, width)) continue;
+            if (volley.GustBurst(i)) n++;
+        }
+        return n;
+    }
+
     // Tests: fire `def` now at the ship (no cannon needed), through the same budget.
     public static void FireNow(CannonDef def)
     {

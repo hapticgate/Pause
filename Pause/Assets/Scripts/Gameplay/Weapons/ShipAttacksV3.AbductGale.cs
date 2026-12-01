@@ -457,6 +457,8 @@ public partial class ShipAttackRunner
                 if (bt.TryGetComponent(out BossTarget _) || bt.TryGetComponent(out BossActor _)) { hasBoss = true; bossAt = bt.transform.position; }
             }
             TurnShots(run, v, origin, front, hasBoss, bossAt);
+            // the low pass's ground-cannon shells climbing through the gust burst in the air, harmless (every level)
+            if (GroundCannons.GustSweep(origin, l.range, front, l.width) > 0) UltimateAudio.Hit(ship, "deflect");
             for (int i = 0; i < targets.Count; i++)
             {
                 var t = targets[i];

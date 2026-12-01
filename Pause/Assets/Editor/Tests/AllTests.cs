@@ -454,6 +454,7 @@ public static class AllTests
         ("AltitudeGlitchTest", AltitudeGlitchTest.Execute),
         ("AltitudeReplayTest", AltitudeReplayTest.Execute),
         ("CannonFriendlyFireTest", CannonFriendlyFireTest.Execute),
+        ("DoveGustShellsTest", DoveGustShellsTest.Execute),
         ("BackdropCellBleedTest", BackdropCellBleedTest.Execute),
         ("StormCloudCutTest", StormCloudCutTest.Execute),
         ("TideCloudCutTest", TideCloudCutTest.Execute),
