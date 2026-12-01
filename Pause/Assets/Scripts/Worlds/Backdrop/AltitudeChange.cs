@@ -9,7 +9,8 @@ using UnityEngine;
 //     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
 //   * the cloud banks the dive punches through (AltitudeClouds: three layers rushing up past the camera, the whiteout, the
-//     wisps) and the speed lines (AltitudeVeil; its painted decks only brush a denied climb);
+//     wisps) and the speed lines (AltitudeVeil; its painted decks only brush a denied climb); the same banks linger after the
+//     climb and drift by now and then at cruise (AltitudeClouds' air banks: Air says when);
 //   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
 //     (AltitudeGlitchText: "ASCENDING" as a climb's card, hacked as the pull-up starts, the lock line on the lock), the
 //     tally as the ship levels out (WorldBanner).
@@ -33,7 +34,7 @@ public static class AltitudeChange
     static AltitudeVeil veil;
     static AltitudeClouds clouds;
     static int dives, climbs, windDowns, stalls, locks;
-    static bool reachedLow, passOver, holdSpawns, ascendDue;
+    static bool reachedLow, passOver, holdSpawns, ascendDue, cloudless;
     // the tally: the run's score, dust count and hearts when the ship reached low altitude
     static long scoreAtLow;
     static int dustAtLow, hitsAtLow;
@@ -136,10 +137,18 @@ public static class AltitudeChange
             // (staying low for the boss: the clouds are let go once the pass is over, not held through the fight)
             if (pass.Phase == AltitudePhase.Done || (pass.PassOver && pass.Phase == AltitudePhase.Low)) { veil.Release(); veil = null; }
         }
+        // the clouds at the ship's own height (the linger after a climb, the cruise banks): the same pool, kept for the visit
+        if (clouds == null && !cloudless && input.live && (pass.Phase == AltitudePhase.Cruise || pass.Phase == AltitudePhase.Done))
+        {
+            clouds = AltitudeClouds.For(world);
+            cloudless = clouds == null;   // (Space: none, and no asking again this visit)
+            if (clouds != null) clouds.Prepare();
+        }
         if (clouds != null)
         {
-            clouds.Step(dt, pass, wb.transform.position, set.HalfWidth, set.HalfHeight);
-            if (pass.Phase == AltitudePhase.Done || (pass.PassOver && pass.Phase == AltitudePhase.Low)) { clouds.Release(); clouds = null; }
+            clouds.Step(dt, pass, wb.transform.position, set.HalfWidth, set.HalfHeight, Air(input));
+            // (staying low for the boss: the clouds are let go once the pass is over, not held through the fight)
+            if (pass.PassOver && pass.Phase == AltitudePhase.Low) { clouds.Release(); clouds = null; }
         }
         float realDt = Application.isPlaying ? Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime) : dt;
         AltitudeSpeed.Step(pass, dt);
@@ -228,6 +237,30 @@ public static class AltitudeChange
                 if (pass.StaysLow) Vacuum(1.2f);   // (no climb to sweep the dust up on: it comes in as the boss breaks the ground)
             }
         }
+    }
+
+    // Tests: the danger card's state instead of DangerCard.Up.
+    public static System.Func<bool> CardUpOverride;
+    static bool CardUp => CardUpOverride != null ? CardUpOverride() : Application.isPlaying && DangerCard.Up;
+
+    // What the air banks may do this frame (AltitudeClouds.AirInput): a cruise group shows only through calm cruise -- live, at
+    // cruise, no danger card, no glitch card, no boss (its warning, intro or fight), no entry or way out -- and starts only with
+    // room for it before the dive's warning and the boss warning; what lingers after a climb hurries off for the boss.
+    static AltitudeClouds.AirInput Air(in AltitudeInput input)
+    {
+        var phase = pass.Phase;
+        bool calm = input.live && !input.blocked && !input.forceClimb && !input.bossNear && !input.bossRunning &&
+                    (phase == AltitudePhase.Cruise || phase == AltitudePhase.Done) && !CardUp && !AltitudeGlitchText.Active;
+        var plan = pass.Plan;
+        bool room = input.secondsLeft > AltitudeTuning.BossWarnSeconds + AltitudeTuning.CruiseGroupSeconds &&
+                    (phase != AltitudePhase.Cruise || !plan.Valid || input.levelClock + AltitudeTuning.CruiseGroupSeconds < plan.diveAt - AltitudeTuning.WarnSeconds);
+        var ship = AltitudeShipFx.ShipOverride != null ? AltitudeShipFx.ShipOverride : Application.isPlaying ? ShipSpawn.Live : null;
+        return new AltitudeClouds.AirInput
+        {
+            calm = calm, canStart = calm && room, hurry = !input.live || input.bossRunning,
+            hasShip = ship != null, ship = ship != null ? ship.transform.position : Vector3.zero,
+            shadows = set != null ? set.CloudShadows : null,
+        };
     }
 
     static void Vacuum(float seconds)
@@ -368,6 +401,7 @@ public static class AltitudeChange
         var wasClouds = clouds;
         veil = null;
         clouds = null;
+        cloudless = false;
         set = null;
         left = null;
         dives = climbs = windDowns = stalls = locks = 0;

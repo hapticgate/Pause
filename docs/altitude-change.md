@@ -442,6 +442,44 @@ at 48..51 (over the ship and the elites, under the bullets, floaties and every H
 **Cost:** everything is pooled with the atlas; a frame moves, scales and re-sprites 15 banks, 10 wisps and the whiteout and
 allocates nothing (`AltitudeChangeTest`). A PAUSE holds it all as a still frame.
 
+### Clouds at the ship's height
+
+User, 2026-12-01: "since we are so high have the ship pass clouds on the same plane sometimes, like when we rise up above the
+clouds from ascending, have the clouds stay and drift away slowly vs just disappear ... and sometimes just in general have the
+clouds be there". These are the dive's own pixel banks out at the ship's altitude (`AltitudeClouds`' air banks, the same pool
+and atlas, kept for the whole planet visit). They are **not** the cloud shadows (`CloudShadowLayer`: clouds far above, seen
+only as shadows on the ground), which are unchanged.
+
+- **The linger.** The climb (the scheduled one, a forced one, the way out after a low boss and its ALTITUDE RESTORED) no
+  longer dissolves its banks away at the top: it leaves them at the first dissolve step, and they stay below the ship,
+  scroll slowly down with the world (`LingerFall` .06 view heights / s for the far layer, x1.4 / x1.9 for the mid and near
+  ones: parallax), drift sideways on a shared breeze at each bank's own pace (`LingerDrift`), and thin out by the dithered
+  dissolve: the near layer over 5.6 s, the far one over `LingerSeconds` 8. Still there 2 s after the climb, gone by about 8.
+  The boss coming out or the run ending hurries what is left off in .6 s.
+- **The cruise banks.** At cruise, now and then a group drifts by: 3-4 banks under the ship (opaque as the dive's, crossing
+  the view in 9 s), 2-3 thin wisps at the ship's height (the most dissolved drawing, Desert and Tide's hazes one step
+  denser; .28 alpha, 6.5 s) and, in 40% of groups, a big near bank the ship flies across (.32 alpha, 4.8 s, laid on the
+  ship's lane). One group every 25-45 s of calm cruise, start to start; the first 10-30 s into the visit. Each world's own
+  cloud: Storm's thunderheads, Desert's dust haze, Ember's ash, Frost's snow haze, Tide's sea mist, Verdant's humid cloud.
+  None in Space.
+- **When.** A group shows only through calm cruise: a live planet level, at cruise (or back at cruise after the pass), no
+  danger card, no glitch card, no boss warning, intro or fight, no entry, transition or way out. It starts only with
+  `CruiseGroupSeconds` (12 s) of room before the dive's warning and the boss warning. A group under way when one of those
+  comes thins out in `CruiseOutSeconds` (.5 s); the dive and the climb take the pool back.
+- **Readable.** Nothing is drawn over play: the banks under the ship sort with the dive's below-ship banks (-16), the ones at
+  the ship's height at `ShipPlaneOrder` -9 (over every backdrop layer and those banks, under the weather at -8, the hazards,
+  the elites, every enemy, shot, shell, pickup, the ship and the HUD). The hull and the pickups share sorting order 0, so a
+  bank drawn over the ship would be drawn over the star dust too: the ship passes over its height-mates, never under them.
+  At the ship's height nothing is more opaque than `ShipPlaneAlphaCap` .35. No damage, no collider.
+- **With the cloud shadows.** The two layers together cover at most `AirCoverCap` .65 of the view (the shadows' cover sampled
+  four times a second; the banks fade out of the way at `AirYieldPerSecond` and come back under `AirCoverResume` .58), and a
+  group waits while the shadows alone already take most of that. A bank never sits on the ship while a cloud shadow is on it
+  too: it fades out of the way as the two come within `AirShipMargin` of each other, and goes at once if the ship darts
+  under both.
+- **Cost.** No new texture or renderer: the 15 pooled bank renderers and the world's atlas, built one shape a frame (ahead of
+  the first group, or with "DESCENDING"); a frame allocates nothing (`AltitudeAirCloudsTest`); scaled dt, so a PAUSE holds
+  it. The knobs are in `AltitudeTuning` ("clouds at the ship's own altitude").
+
 ## Feel
 
 - **Barrel roll** on the dive, on the climb, and when a low boss world's lock breaks: one full turn in .9 s. No ship has
@@ -585,8 +623,14 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   real backdrop: one scale on every ground holder, none on the air, pieces at `root + k p`, pinned pieces pinned, the
   ground covering the view on 8 screens, the veil, PAUSE; **the descent** (Tide, Storm, Desert live: the dive at least
   2 s, the clouds built before it, three layers under the ship then past it, one whiteout, whoosh and kick at the punch,
-  wisps after, all gone low, the lighter climb, the dive shield; every world's cloud art crisp and its own; no allocation
+  wisps after, all gone low, the lighter climb and its banks lingering at cruise, the dive shield; every world's cloud art crisp and its own; no allocation
   a frame; PAUSE holds the banks).
+- **`AltitudeAirCloudsTest`:** the linger after a climb on Frost and Tide (still drawn at +2 s, drifting down and sideways,
+  gone by +10 s, below the ship) and held by a PAUSE; on every planet the cruise cadence (the first group 10-30 s in, then
+  every 25-45 s over 150 s of cruise), none in the room before the descent's warning, the ship-height alpha cap, every bank
+  under the weather and play, the dive still 2.4 s with the pool handed back; none through a boss warning, a boss fight or a
+  danger card, and a group under way gone within .5 s of a card; none in Space; on Frost with its cloud shadows on, the ship
+  held under a shadow: never a bank on it at the same time, and the two layers within their joint cap; no allocation a frame.
 - **`AltitudeLowPassTest`:** the 18 types and their art (each type's tubes counted and placed on it); the shell's 1/distance
   size (strictly rising, faster and faster) and hit window; every volley one shell a tube from its own mouth; a shadow
   under every shell the whole flight, closing and darkening; airbursts and their puffs; the glint, the lead and the
