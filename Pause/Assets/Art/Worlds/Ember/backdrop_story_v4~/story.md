@@ -56,3 +56,6 @@ Sketch: ember_v4_wild_sketch_v1.png. Current: ember_v4_wild_current.png.
 - Overlays: two spatter-cone fountains (glow + embers), two rift stretches breathing (glow + gas), the two active fault segments (heat
   haze + sparks), the probe's red beacon. Keep-outs: the rift's young strips, the cones, the active fault segments, the tumuli, the probe,
   every overlay's box. Eruptions are dealt only on the old plates (thick cold crust breaking out), never on the rift.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Ember 4`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 3 / 2, 3.80, after 3 / 2, 3.74. Held by PlacementSenseTest.

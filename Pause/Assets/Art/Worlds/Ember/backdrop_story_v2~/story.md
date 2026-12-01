@@ -166,13 +166,16 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | launch sites only (nofire) | the Parade (rows ~1350-1490) | the company's open square at the south end of Company Hill |
 | launch sites only (nofire) | Forge Square (rows ~2710-2920) | the square in front of the Old Forge |
 | ground cannons (low pass) | the Breakout Flats, Forge Square, the Dead Sidings' west edge (open) | the company's guns on its open ground (the Parade lies outside the guns' reach of the lane) |
-| ground cannons only (gun discs, 19) | the yard's west apron (290,180 / 290,260) | the cinder strip between the river wall and track one: the yard's guard battery |
-| ground cannons only | the yard throat (375,325) | open cinder between the yard's signal gantry and the works' gantry, west of the casting-house smoke |
-| ground cannons only | the Works' Apron (543,1000 / 543,1060 / 543,1130) | cinder floor between the east slag run and the Main Line: the works' own battery |
-| ground cannons only | the Slag Terraces' benches (460,1315 / 330,1400 / 460,1400 / 330,1485 / 460,1485 / 360,1572) | guns dug into the cold black terraces, off the glowing tips |
-| ground cannons only | the Quay Flats (340,1760 / 350,1960 / 355,2250 / 335,2440) | the valley floor between the Main Run's quay and Cinder Row: river guns over the quay |
-| ground cannons only | the Old Forge Quarter's lane (408,3080) | the lane between the roofless halls, north of the Breakout |
-| ground cannons only | the Dead Sidings' west edge (680,3900 / 680,60) | stripped track beds by the yard |
+| ground cannons only (gun discs, 16 (19 before 2026-12-01: three left empty for the sense rules)) | the yard's west apron (294,180 / 290,260 [left empty 2026-12-01]) | the cinder strip between the river wall and track one: the yard's guard battery |
+| ground cannons only | the yard throat (312,240) | open cinder between the yard's signal gantry and the works' gantry, west of the casting-house smoke |
+| ground cannons only | the Works' Apron (510,1134 / 582,1146 / 420,948) | cinder floor between the east slag run and the Main Line: the works' own battery |
+| ground cannons only | the Slag Terraces' benches (258,1404 / 330,1404 / 522,1668 / 252,1674 / 460,1485 [left empty 2026-12-01] / 360,1572 [left empty 2026-12-01]) | guns dug into the cold black terraces, off the glowing tips |
+| ground cannons only | the Quay Flats (342,1758 / 288,2160 / 486,2220 / 432,2508) | the valley floor between the Main Run's quay and Cinder Row: river guns over the quay |
+| ground cannons only | the Old Forge Quarter's lane (396,3078) | the lane between the roofless halls, north of the Breakout |
+| ground cannons only | the Dead Sidings' west edge (582,3900 / 678,42) | stripped track beds by the yard |
 | keep-out #75 | the Old Forge halls (440, 2590) | was on Forge Square (440, 2810) by mistake: the square is painted empty and is a launch ground |
 | ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc (rare here: the vent discs crowd the Breakout) |
 | drifting embers, ash gusts | weather above the ground | not placed on the ground |
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Ember 2`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). Three of the 19 emplacements are left empty (marked in the table): their discs stood in rows and a clump that no spot within their own places could untangle. Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 1 / 1, 2.63, after 1 / 1, 2.68. Held by PlacementSenseTest.

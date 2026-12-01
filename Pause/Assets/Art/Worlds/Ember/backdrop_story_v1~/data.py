@@ -68,7 +68,7 @@ json.dump(nof,open(HERE+'/nofire.json','w'))
 # open ash -- the Ash Flats by the old landing field, the Bench Flats, the Spillway's valley floor under the Bench scarp, the Fissure
 # Field and the Hearthwell's furrow -- plus the Rimside Plant's yard battery and the colony ship's re-armed deck turret, so a pass never
 # flies a stretch with fewer than two guns (Cinder Lake and the Cauldron leave ~6 u without ground)
-GUNS=[('ashflats',600,395,70),('ashflats',520,500,100),('ashflats',540,630,75),('plant',648,905,72),('benchflats',330,1450,110),('benchflats',420,1650,120),('benchflats',300,1800,90),('valley',270,1950,75),('valley',360,2200,75),('valley',360,2380,85),('valley',350,2470,80),('valley',320,2820,90),('fissure',420,3150,130),('furrow',380,3520,100),('furrow',560,3620,55),('wreck',680,3765,75)]
+GUNS=[('ashflats',600,396,70),('ashflats',348,402,100),('ashflats',468,738,75),('plant',648,930,63),('benchflats',426,1386,110),('benchflats',564,1752,120),('benchflats',204,1788,90),('valley',318,1854,75),('valley',420,2148,75),('valley',258,2322,85),('valley',408,2472,80),('valley',264,2814,90),('fissure',372,3174,130),('furrow',276,3522,87),('furrow',720,3630,55),('wreck',630,3696,47)]
 json.dump([dict(i=i,kind=k,x=float(x),y=float(y),r=float(r)) for i,(k,x,y,r) in enumerate(GUNS)],open(HERE+'/guns.json','w'))
 print(len(discs),'discs',collections.Counter(d['kind'] for d in discs),len(nof),'nofire',collections.Counter(''.join(lines)),'free share',round(float(free.mean()),3))
 if len(sys.argv)>1: overlay('ember',sys.argv[1],lines,discs,sys.argv[2] if len(sys.argv)>2 else HERE+'/overlay.png')

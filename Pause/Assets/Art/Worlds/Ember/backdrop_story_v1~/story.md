@@ -136,12 +136,15 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | eruptions + launch sites | the Fissure Field (rows ~2950-3420) | "where the basin floor is still splitting": the story's eruption ground |
 | launch sites only (nofire) | the Ash Flats (rows ~370-720) | the old landing field by the drowned town: flat, cold, a pad, never erupting |
 | ground cannons (low pass) | the Ash Flats, the Bench Flats, the Fissure Field (open) | the concession's guns on its open ash; nofire keeps eruptions off the Ash Flats, not guns |
-| ground cannons only (gun discs, 16) | the Ash Flats' lake edge and middle (600,395 / 520,500 / 540,630) | the old landing field: the guns that once covered the colony's pad |
-| ground cannons only | the Rimside Plant's yard (648,905) | the plant's own battery in its yard west of the turbine hall, outside the ring wall |
-| ground cannons only | the Bench Flats (330,1450 / 420,1650 / 300,1800) | open ash between the Cauldron's foot and the Spillway |
-| ground cannons only | the Spillway's valley floor (270,1950 / 360,2200 / 360,2380 / 350,2470 / 320,2820) | the ash bank under the Bench scarp, covering the trestle and the foundry: never the slag tongue or the river |
-| ground cannons only | the Fissure Field (420,3150) | the eruption ground, its guns between the fountains |
-| ground cannons only | the Hearthwell's furrow (380,3520 / 560,3620) | the ash plain the colony ship ploughed coming down, up to its bow |
-| ground cannons only | the Hearthwell's deck turret (680,3765) | the colony ship's point-defence mount on its broken back, re-armed: the one gun across Cinder Lake |
+| ground cannons only (gun discs, 16) | the Ash Flats' lake edge and middle (600,396 / 348,402 / 468,738) | the old landing field: the guns that once covered the colony's pad |
+| ground cannons only | the Rimside Plant's yard (648,930) | the plant's own battery in its yard west of the turbine hall, outside the ring wall |
+| ground cannons only | the Bench Flats (426,1386 / 564,1752 / 204,1788) | open ash between the Cauldron's foot and the Spillway |
+| ground cannons only | the Spillway's valley floor (318,1854 / 420,2148 / 258,2322 / 408,2472 / 264,2814) | the ash bank under the Bench scarp, covering the trestle and the foundry: never the slag tongue or the river |
+| ground cannons only | the Fissure Field (372,3174) | the eruption ground, its guns between the fountains |
+| ground cannons only | the Hearthwell's furrow (276,3522 / 720,3630) | the ash plain the colony ship ploughed coming down, up to its bow |
+| ground cannons only | the Hearthwell's deck turret (630,3696) | the colony ship's point-defence mount on its broken back, re-armed: the one gun across Cinder Lake |
 | ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc |
 | drifting embers, ash gusts | weather above the ground | not placed on the ground |
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Ember 1`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). No disc lies over an alive overlay's drawing any more (gun_ground.py now holds Ember's overlay boxes as hard keep-outs). Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 2 / 1, 3.14, after 2 / 1, 3.10. Held by PlacementSenseTest.

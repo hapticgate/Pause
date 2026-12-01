@@ -63,7 +63,7 @@ json.dump(nof,open(HERE+'/nofire.json','w'))
 # else is dealt there): the Works' Apron between the east slag run and the Main Line, the Quay Flats between the Main Run's quay and Cinder Row
 # (+ 2026-11-30 low-pass audit: the yard's west apron along the river wall and its south throat, the Works' Apron's north and south ends,
 # the cold Slag Terraces' benches, the Dead Sidings' west edge, the Old Forge Quarter's lane: no stretch of the loop without two guns)
-GUNS=[('apron',543,1060,70),('quay',340,1760,85),('quay',350,1960,75),('quay',355,2250,75),('quay',335,2440,75),('apron',543,1130,60),('terraces',460,1315,55),('terraces',330,1400,55),('terraces',460,1400,55),('terraces',330,1485,55),('terraces',460,1485,55),('terraces',360,1572,55),('sidings',680,3900,80),('sidings',680,60,80),('yard',290,180,55),('yard',290,260,55),('throat',375,325,60),('apron',543,1000,55),('oldforge',408,3080,48)]
+GUNS=[('apron',582,1146,70),('quay',342,1758,85),('quay',288,2160,75),('quay',486,2220,52),('quay',432,2508,75),('apron',420,948,60),('terraces',258,1404,55),('terraces',330,1404,55),('terraces',522,1668,45),('terraces',252,1674,55),('sidings',582,3900,80),('sidings',678,42,80),('yard',294,180,55),('throat',312,240,60),('apron',510,1134,48),('oldforge',396,3078,48)]
 json.dump([dict(i=i,kind=k,x=float(x),y=float(y),r=float(r)) for i,(k,x,y,r) in enumerate(GUNS)],open(HERE+'/guns.json','w'))
 print(len(discs),'discs',collections.Counter(d['kind'] for d in discs),len(nof),'nofire',collections.Counter(''.join(lines)),'free share',round(float(free.mean()),3))
 if len(sys.argv)>1: overlay('ember',sys.argv[1],lines,discs,sys.argv[2] if len(sys.argv)>2 else HERE+'/overlay.png')
