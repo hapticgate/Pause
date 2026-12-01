@@ -184,17 +184,19 @@ def find_stars(a):
     return out
 
 SITES = None
+SITE_MARGIN = 6
 def sites(v):
     """story parts of sky v: (x, y, r) in tile px, both orientations (the half-turn)"""
     src = open(REPO + '/Pause/Assets/Scripts/Worlds/Backdrop/SpaceSites.cs').read(); out = []
     for m in re.finditer(r'layout = (\d), kind = "\w+", x = ([\d.]+)f, y = ([\d.]+)f, w = ([\d.]+)f, h = ([\d.]+)f', src):
         L, x, y, w, h = int(m.group(1)), *map(float, m.groups()[1:])
         if L != v: continue
-        r = 1.25 * max(w, h)        # KeepOutShare x half the drawn size, sky px -> tile px (x 2)
+        r = max(w, h) + SITE_MARGIN  # the part's drawn half-size (sky px -> tile px: x 2) + a small margin (2026-12-01: the 1.25 x keep-out
+                                     # dimmed too wide and the user missed the stars)
         out += [(2 * x, 2 * y, r), (W - 2 * x, H - 2 * y, r)]
     return out
 
-QUIET_STAR = .55       # the brightest a star may be in the outer 15 % and the site keep-outs (SpaceSkyArtTest: <= .62)
+QUIET_STAR = .55       # the brightest a painted star may be, and a restored star inside a site disc (SpaceSkyArtTest: <= .62)
 def stamp_stars(fin, stars, pal, v, loop_row0=PRE):
     """the stars back as crisp points; in the keep-outs and the outer 15 % none brighter than the field's median star"""
     if not stars: return fin, 0
@@ -204,7 +206,7 @@ def stamp_stars(fin, stars, pal, v, loop_row0=PRE):
     light = pal[pal.max(1) > .45]
     for y, x, c, pk in stars:
         tys = ((y + loop_row0) % H, (y + loop_row0) % H - P)     # (tile rows 0..178 repeat loop rows 1434..1612)
-        quiet = x < .15 * W or x > .85 * W or any((x - sx) ** 2 + (ty - sy) ** 2 < (r + 8) ** 2 for sx, sy, r in sp for ty in tys)   # (+8: the build's loop phase moves rows by <= 6)
+        quiet = True     # every painted star joins the faint field: the BRIGHT field is the old tiles' own, stamped back (restore_stars)
         if quiet and pk > QUIET_STAR: c = c * (QUIET_STAR / pk); pk = QUIET_STAR
         lp = light[light.max(1) <= QUIET_STAR + 1e-3] if quiet else light
         col = lp[pf.nearest(c[None], lp)[0]] if len(lp) else c
@@ -268,6 +270,71 @@ def finish_loop(v, loop):
     q, n = stamp_stars(q, [(y, x, np.clip(col, 0, 1), pk) for y, x, col, pk, _ in stars], pal, v)
     return q, len(stars)
 
+# ---- the bright star field (2026-12-01, the user: "why did we remove so many stars from the space levels"): the finish (the palette
+# quantize, the value-matched mute, the halo removal and the .55 caps) had cut the old tiles' bright stars (local peaks over .6) from
+# 709 / 155 / 163 / 703 to 54 / 11 / 60 / 185. Every bright star of the OLD tile comes back at its own position (the composition did not
+# move), at its old peak brightness and hue (snapped to the palette's star ramp): a 1-texel core, a 1-texel plus for the brightest, a
+# 2 x 2 for the next; no halo. Inside a site disc (the part's drawn size + SITE_MARGIN, both orientations) it is held at QUIET_STAR.
+STAR_PLUS, STAR_BLOCK, STAR_MIN = .88, .76, .6
+STAR_RAMP = np.array([[v * .96, v * .98, v] for v in (.62, .72, .82, .91, 1.)] +                       # cool whites
+                     [[.55, .64, .80], [.70, .80, .97], [.80, .68, .50], [.98, .86, .64],          # pale blue, pale amber
+                      [.66, .58, .82], [.84, .76, .99], [.56, .76, .78], [.72, .93, .95]], np.float32)   # pale violet, pale cyan
+def old_bright_stars(v):
+    """the OLD tile's bright stars: 8-connected groups of 3 x 3 local maxima over STAR_MIN -> (y, x, colour, value) at each group's peak"""
+    o = old(v); val = o.max(-1)
+    pk = (val > STAR_MIN) & (val >= nd.maximum_filter(val, 3, mode='wrap'))
+    lab, n = nd.label(pk, structure=np.ones((3, 3))); out = []
+    for i, sl in enumerate(nd.find_objects(lab), 1):
+        sub = (lab[sl] == i) * val[sl]; y, x = np.unravel_index(sub.argmax(), sub.shape)
+        y += sl[0].start; x += sl[1].start; out.append((int(y), int(x), o[y, x].copy(), float(val[y, x])))
+    return out
+
+def restore_stars(tile, v, keep=None):
+    star = STAR_RAMP
+    pal = np.asarray(Image.open(HERE + '/palettes/space.png').convert('RGB')).reshape(-1, 3).astype(np.float32) / 255
+    dim = pal[(pal.max(1) > .3) & (pal.max(1) <= QUIET_STAR + 1e-3)]          # a held star inside a disc: the palette's dim light tones
+    sp = sites(v); n = 0
+    stars = sorted(old_bright_stars(v), key=lambda s: -s[3])[:keep]   # brightest first; keep: the trim to the old count (stamp_bright)
+    body = [(y, x) for y, x, _, _ in stars if y >= PRE]
+    for y, x, c, pk in stars:
+        if y < PRE:                                # an old pre-roll star: it lands on its copy row (rows 0..178 == rows 1613..1791)
+            y += P
+            if any(abs(y - by) <= 2 and min(abs(x - bx), W - abs(x - bx)) <= 2 for by, bx in body): continue   # the old copy already had it
+        inside = any((x - sx) ** 2 + (ty - sy) ** 2 < (r + 2) ** 2 for sx, sy, r in sp for ty in ((y, y - P) if y >= P else (y,)))   # (+2: a plus
+                                                   # arm / 2 x 2 never reaches in; rows >= 1613 also show as rows 0..178)
+        if inside and pk > QUIET_STAR: c = c * (QUIET_STAR / pk); pk = QUIET_STAR
+        ramp = dim if inside else star
+        core = ramp[pf.nearest(c[None], ramp)[0]]
+        tile[y, x] = core; n += 1
+        if inside: continue
+        if pk >= STAR_PLUS:                       # a 1-texel plus, its arms a dimmer tone of the same tint
+            arm = star[pf.nearest((core * .58)[None], star[star.max(1) < core.max() - .05])[0]] if (star.max(1) < core.max() - .05).any() else core
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                yy, xx = y + dy, (x + dx) % W
+                if PRE <= yy < H and tile[yy, xx].max() < arm.max(): tile[yy, xx] = arm
+        elif pk >= STAR_BLOCK:                    # a 2 x 2
+            for dy, dx in ((0, 1), (1, 0), (1, 1)):
+                yy, xx = y + dy, (x + dx) % W
+                if PRE <= yy < H: tile[yy, xx] = core
+    tile[:PRE] = tile[P:P + PRE]                   # the loop identity: rows 0..178 == rows 1613..1791
+    restore_stars.count = n
+    return tile
+
+def stamp_bright(tile, v):
+    """restore_stars, trimmed (dimmest dropped) so the bright-star count lands at <= the old tile's (pre-roll copies can add a few)"""
+    target = bright_count(old(v)); n = len(old_bright_stars(v)); lo, hi = 0, n
+    t = restore_stars(tile.copy(), v)
+    if bright_count(t) <= target: return t
+    while lo < hi:                                  # the most stars that keep the count <= target
+        mid = (lo + hi + 1) // 2
+        if bright_count(restore_stars(tile.copy(), v, mid)) <= target: lo = mid
+        else: hi = mid - 1
+    return restore_stars(tile.copy(), v, lo)
+
+def bright_count(a):
+    val = a.max(-1); pk = (val > STAR_MIN) & (val >= nd.maximum_filter(val, 3, mode='wrap'))
+    return int(nd.label(pk, structure=np.ones((3, 3)))[1])
+
 def build(v, out=None):
     loop, joins = stitch(v)
     save(loop, f'{HERE}/work/sky_0{v}/loop_raw.png')
@@ -277,6 +344,7 @@ def build(v, out=None):
     # the sites do not visibly move) puts that pair on the calmest neighbouring rows near the composition's own phase.
     best = min(range(-6, 7), key=lambda d: (np.abs(fin[(d - 1) % P] - fin[d % P]).mean(), abs(d)))
     tile = fin[(np.arange(H) - PRE + best) % P]
+    tile = stamp_bright(tile, v)
     out = out or f'{HERE}/work/sky_0{v}/sky_0{v}.png'
     save(tile, out); print(v, 'stars', ns, 'phase', best, 'joins', json.dumps(joins), '->', out)
     json.dump(dict(joins=joins, stars=ns, phase=best), open(f'{HERE}/work/sky_0{v}/build.json', 'w'), indent=1)

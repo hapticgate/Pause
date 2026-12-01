@@ -9,8 +9,10 @@ using UnityEngine;
 //      the rest into its start. The art repeats with exactly that period (row r == row r + shown for the blended rows), so the cross-fade mixes
 //      identical pixels: no ghosting, no seam, in either orientation (the half-turn);
 //   3. PIXEL ART: a limited palette (<= MaxColours distinct colours per tile, the shared Space palette), never an airbrushed ramp;
-//   4. NO COMPETING LANDMARK: inside every story site's keep-out disc (SpaceDirector.StoryParts, both orientations) no texel brighter than
-//      SiteMaxValue (HSV value): the site's lamps read against the cloud, not against a star.
+//   4. NO COMPETING LANDMARK: inside every story site's disc (SpaceDirector.StoryParts: its drawn size + SiteMargin, both orientations) no
+//      texel brighter than SiteMaxValue (HSV value): the site's lamps read against the cloud, not against a star;
+//   5. THE STAR FIELD (2026-12-01, the user: "why did we remove so many stars"): at least MinStarShare of the pre-restyle tile's bright
+//      stars (OldBrightStars: 8-connected groups of 3 x 3 local maxima of HSV value over StarValue) are still there.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod SpaceSkyArtTest.Run
 public static class SpaceSkyArtTest
@@ -18,6 +20,9 @@ public static class SpaceSkyArtTest
     const string Dir = "Assets/Art/Backgrounds/Resources/Worlds/Space/Backdrop/";
     public const int MaxColours = 96;
     public const float SiteMaxValue = .62f;
+    public const float SiteMargin = 6f;           // tile px past a part's drawn half-size (sky.py SITE_MARGIN)
+    public const float StarValue = .6f, MinStarShare = .8f;
+    static readonly int[] OldBrightStars = { 709, 155, 163, 703 };   // sky_01..04 before the restyle (backdrop_v4~/sky)
     static int fails;
     static void Check(string what, bool ok)
     {
@@ -68,12 +73,16 @@ public static class SpaceSkyArtTest
         foreach (var c in px) colours.Add(c.r << 16 | c.g << 8 | c.b);
         Check(name + " is pixel art on a limited palette (" + colours.Count + " colours <= " + MaxColours + ")", colours.Count <= MaxColours);
 
-        // the sites' keep-outs (native sky px 448 x 896, y down; the tile is twice that), both orientations
+        int stars = BrightStars(px, w, h), need = Mathf.CeilToInt(MinStarShare * OldBrightStars[v - 1]);
+        Check(name + " keeps its bright star field (" + stars + " stars over " + StarValue + " >= " + need + ", " + MinStarShare * 100f +
+              " % of the old tile's " + OldBrightStars[v - 1] + ")", stars >= need);
+
+        // the sites' discs (native sky px 448 x 896, y down; the tile is twice that), both orientations
         float worst = 0f; string where = "";
         foreach (var p in SpaceDirector.StoryParts)
         {
             if (p.layout != v) continue;
-            float r = SpaceDirector.StoryRadiusPx(p) * 2f;
+            float r = Mathf.Max(p.w, p.h) + SiteMargin;   // the drawn half-size (sky px) x 2 = tile px, + the margin
             for (int turn = 0; turn < 2; turn++)
             {
                 float cx = (turn == 0 ? p.x : 448f - p.x) * 2f, cy = (turn == 0 ? p.y : 896f - p.y) * 2f;   // tile px, y down
@@ -87,7 +96,44 @@ public static class SpaceSkyArtTest
                     }
             }
         }
-        Check(name + " paints no bright point inside a story site's keep-out (brightest value " + worst.ToString("F3") + " <= " +
+        Check(name + " paints no bright point inside a story site's disc (brightest value " + worst.ToString("F3") + " <= " +
               SiteMaxValue + (where.Length > 0 ? ", " + where : "") + ")", worst <= SiteMaxValue);
+    }
+
+    // bright stars: texels over StarValue that no 3 x 3 neighbour (wrapped) outshines, 8-connected groups counted once
+    static int BrightStars(Color32[] px, int w, int h)
+    {
+        var val = new float[w * h];
+        for (int i = 0; i < val.Length; i++) { var c = px[i]; val[i] = Mathf.Max(c.r, Mathf.Max(c.g, c.b)) / 255f; }
+        var peak = new bool[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float a = val[y * w + x]; if (a <= StarValue) continue;
+                bool top = true;
+                for (int dy = -1; dy <= 1 && top; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (val[((y + dy + h) % h) * w + (x + dx + w) % w] > a) { top = false; break; }
+                peak[y * w + x] = top;
+            }
+        int groups = 0; var stack = new System.Collections.Generic.Stack<int>();
+        for (int i = 0; i < peak.Length; i++)
+        {
+            if (!peak[i]) continue;
+            groups++; peak[i] = false; stack.Push(i);
+            while (stack.Count > 0)
+            {
+                int j = stack.Pop(), jy = j / w, jx = j % w;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int ny = jy + dy, nx = jx + dx;
+                        if (ny < 0 || ny >= h || nx < 0 || nx >= w) continue;   // (groups do not wrap: as sky.py's nd.label)
+                        int k = ny * w + nx;
+                        if (peak[k]) { peak[k] = false; stack.Push(k); }
+                    }
+            }
+        }
+        return groups;
     }
 }
