@@ -175,8 +175,10 @@ public static class GroundCannonTuning
     public const float WreckKick = .05f, WreckTilt = -11f, WreckSlump = 23f, ScorchScale = 1.7f, ScorchAlpha = .72f;
     public const int Wrecks = 4;                    // wrecks falling at once (pooled)
     public const int TrailPuffs = 112;              // the wrecks' smoke trails and the dead cannons' smoke (pooled; the oldest goes)
-    public static readonly Color WreckTint = new Color(.3f, .25f, .22f, 1f);
-    public static readonly Color Ember = new Color(1f, .58f, .18f, 1f), Soot = new Color(.15f, .13f, .12f, 1f);
+    // charred, but still read on the darkest ground (Ember's): the art darkened toward soot, not to black
+    public static readonly Color WreckTint = new Color(.46f, .38f, .33f, 1f);
+    // the fire and the embers; the smoke a mid grey, so it reads on dark ground and light alike
+    public static readonly Color Ember = new Color(1f, .58f, .18f, 1f), Soot = new Color(.4f, .37f, .35f, 1f);
     public const float TrailStep = .07f;            // the two streak copies behind a shell, this share of the flight apart
 
     // ---- fairness: the budget every salvo is checked against before it is fired (CannonShells.Budget) ----

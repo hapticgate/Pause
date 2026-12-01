@@ -247,7 +247,7 @@ public static partial class GroundCannons
                 w.smokeIn += GroundCannonTuning.WreckSmokeEvery;
                 if (w.smokeIn < 0f) w.smokeIn = 0f;
                 float r = w.size * s;
-                Trail(at + new Vector2(Random.Range(-.05f, .05f), Random.Range(-.05f, .05f)) * r, Vector2.zero, r * .2f, r * .5f, GroundCannonTuning.TrailSeconds * Mathf.Lerp(1f, .7f, u), .8f, true, true, order - 1);
+                Trail(at + new Vector2(Random.Range(-.05f, .05f), Random.Range(-.05f, .05f)) * r, Vector2.zero, r * .26f, r * .75f, GroundCannonTuning.TrailSeconds * Mathf.Lerp(1f, .7f, u), .85f, true, true, order - 1);
             }
             if (sr == null || sr.sprite == null) continue;
             sr.enabled = true;
@@ -258,21 +258,19 @@ public static partial class GroundCannons
             sr.transform.localScale = Vector3.one * (ext > 0f ? w.size * s / ext : s);
             float burn = Mathf.Lerp(.75f, .32f, u);
             sr.color = new Color(burn, burn * .82f, burn * .74f, 1f);
-            // the fire on it: the world's muzzle-flash cells (else a soft disc), flickering
+            // the fire on it: a soft glow in the embers' colour, flickering
             if (fire == null) continue;
-            var a = worldArt[1];
-            Sprite[] flames = a != null && a.flash != null ? a.flash : null;
-            fire.sprite = flames != null ? flames[(int)(w.t * 18f + i) % flames.Length] : reticleFrames != null ? reticleFrames[1] : null;
+            fire.sprite = reticleFrames != null ? reticleFrames[1] : null;
             fire.enabled = fire.sprite != null;
             if (!fire.enabled) continue;
             float flicker = .7f + .3f * Random.value;
             float fext = Mathf.Max(fire.sprite.bounds.size.x, fire.sprite.bounds.size.y);
             fire.sortingOrder = order + 1;
             fire.transform.position = new Vector3(at.x, at.y, 0f);
-            fire.transform.rotation = Quaternion.Euler(0f, 0f, w.deg * .3f);
-            fire.transform.localScale = Vector3.one * (w.size * s * (.42f + .18f * flicker) / Mathf.Max(.01f, fext));
+            fire.transform.rotation = Quaternion.identity;
+            fire.transform.localScale = Vector3.one * (w.size * s * (.3f + .12f * flicker) / Mathf.Max(.01f, fext));
             Color e = GroundCannonTuning.Ember;
-            fire.color = new Color(e.r, Mathf.Lerp(e.g, .9f, flicker - .7f), e.b, .9f * flicker);
+            fire.color = new Color(e.r, Mathf.Lerp(e.g, .9f, flicker - .7f), e.b, .65f * flicker);
         }
         StepTrail(dt);
     }
@@ -293,11 +291,11 @@ public static partial class GroundCannons
             if (Application.isPlaying) { collisionDetection.PlayExplosion(); CameraKick.Kick(GroundCannonTuning.WreckKick); }
             AltitudeSfx.Boom(p);
             Disable(c);
-            PuffAt(p, .45f, (byte)c.def.index, false);   // (the flash and the shrapnel ring of the world's own bursts)
-            for (int n = 0; n < 7; n++)
+            PuffAt(p, .6f, (byte)c.def.index, false);   // (the flash and the shrapnel ring of the world's own bursts)
+            for (int n = 0; n < 10; n++)
             {
-                Vector2 v = Random.insideUnitCircle * .9f + new Vector2(0f, .35f);
-                Trail(p + v * .15f * k, v, .25f * k, 1f * k, 1.1f, .85f, n < 3, false, GroundCannonTuning.ReticleOrder + 3);
+                Vector2 v = Random.insideUnitCircle * 1.1f + new Vector2(0f, .4f);
+                Trail(p + v * .15f * k, v, .3f * k, 1.3f * k, 1.3f, .9f, n < 4, false, GroundCannonTuning.ReticleOrder + 3);
             }
             CannonsWrecked++;
             return;
@@ -353,7 +351,7 @@ public static partial class GroundCannons
         c.smokeIn = GroundCannonTuning.SmoulderEvery;
         float k = Mathf.Max(.2f, c.root.lossyScale.x);
         Vector2 p = (Vector2)c.root.position + new Vector2(Random.Range(-.12f, .12f) * k, .05f);
-        Trail(p, new Vector2(Random.Range(.02f, .12f), Random.Range(.35f, .55f)), .14f * k, .6f * k, 1.25f, .62f, Random.value < .25f, false, GroundCannonTuning.ReticleOrder + 3);
+        Trail(p, new Vector2(Random.Range(.02f, .12f), Random.Range(.35f, .55f)), .18f * k, .8f * k, 1.4f, .7f, Random.value < .25f, false, GroundCannonTuning.ReticleOrder + 3);
     }
 
     // ---- the smoke ----

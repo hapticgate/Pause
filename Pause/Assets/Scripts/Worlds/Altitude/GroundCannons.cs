@@ -616,7 +616,17 @@ public static partial class GroundCannons
             c.shadow.color = new Color(0f, 0f, 0f, GroundCannonTuning.ScorchAlpha * alpha);   // (the scorch round it)
             c.turretSr.color = new Color(burnt.r, burnt.g, burnt.b, alpha);
             c.flash.enabled = false;
-            if (c.beacon != null) c.beacon.enabled = false;
+            // still burning: an ember glow on it, flickering (the beacon's renderer; PlaceOne gives it its own sprite back)
+            if (c.beacon != null)
+            {
+                c.beacon.sprite = ReticleDisc;
+                c.beacon.enabled = c.beacon.sprite != null;
+                float f = .55f + .45f * Mathf.PerlinNoise(c.blink * 7f, c.x);
+                Color e = GroundCannonTuning.Ember;
+                c.beacon.transform.localPosition = Vector3.zero;
+                c.beacon.transform.localScale = Vector3.one * (.55f + .2f * f);
+                c.beacon.color = new Color(e.r, e.g, e.b, .7f * f * alpha);
+            }
             return;
         }
         Vector3 tip = new Vector3(0f, c.def.Muzzle * c.def.ArtUp, 0f);   // (in the turret's own drawing)
