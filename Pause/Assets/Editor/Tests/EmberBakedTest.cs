@@ -34,7 +34,8 @@ public static class EmberBakedTest
     const string ManifestDir = "Assets/Art/Worlds/Ember/placement_r5~/";
     const float Dt = 1f / 30f;
     public static readonly int[] Layouts = { 1, 2, 3, 4 };
-    static readonly int[] Discs = { 86, 82, 164, 213 };   // v1 / v2: the story loops "Hearthwell" / "Anvil" (2026-11-30): their painted ground covered whole, the open grounds left;
+    static readonly int[] Discs = { 86, 82, 159, 213 };   // (v3 164 -> 159, 2026-12-01 placement sense: five of its gun discs and their keep-outs dropped)
+    // v1 / v2: the story loops "Hearthwell" / "Anvil" (2026-11-30): their painted ground covered whole, the open grounds left;
     // v3 "Ash Ridges" / v4 "Cracked Crust" (the wild redo, 2026-11-30): the volcano, its flows and every live overlay / the spreading lake, its rifts and cones,
     // plus each gun disc (29 / 30, kind 'gun ground': nothing is dealt over the guns' ground)
     // each layout's tile height in texels: all four 896 x 4096 loops (v4 the original 896 x 1792 painting until the wild redo, 2026-11-30)
