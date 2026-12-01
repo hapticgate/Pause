@@ -106,6 +106,15 @@ public class HudStyler : MonoBehaviour
         return Mathf.Max(0f, HudSkin.BoardOut(w).y - HudSkin.BoardVisibleBottomClear(w)) * k;
     }
 
+    // How far the world's board frame reaches past the read-out's layout rect `hud` on the RIGHT, in screen px (the live rect's
+    // scale, like BoardVisibleBottomPx).
+    public static float BoardRightGrowthPx(Rect hud, int world = -1)
+    {
+        if (hud.height <= 0f) return 0f;
+        float k = hud.height / Mathf.Max(1f, authoredHeight);
+        return Mathf.Max(0f, HudSkin.BoardOut(world < 0 ? HudSkin.CurrentWorld : world).z) * k;
+    }
+
     public static float SideBySideFit(TopBand.Frame band, Vector2 screen)
     {
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);

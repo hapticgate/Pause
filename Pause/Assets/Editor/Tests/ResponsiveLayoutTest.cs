@@ -5,7 +5,8 @@ using UnityEngine;
 // checked by the screen-fit rig for the layout failures only: a tap target off the screen or outside the safe area
 // (OFFSCREEN / SAFE / CUTOUT / CORNER / HOMEBAR), two tap targets overlapping (OVERLAP), a target under the finger floor
 // (TAPSIZE). Targets inside a scroll viewport (the Options column on a short canvas) count when they are visible there.
-// The home screen is also checked for the PAUSE logo clearing the PLAY button.
+// The home screen is also checked for the PAUSE logo clearing the PLAY button, and the run HUD's "x1.5 LOW" tag for sitting on
+// the right, clear of the drone coins and every other HUD piece (LowTagClear).
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod ResponsiveLayoutTest.Run
 public static class ResponsiveLayoutTest
@@ -136,6 +137,7 @@ public static class ResponsiveLayoutTest
         }
         DockRackFits();
         PopupCaps();
+        LowTagClear();
         foreach (var device in WideDevices)
         {
             Check(device.id + ": is " + ScreenFrame.Classify(device.w, device.h) + " (no dpi)", device.noDpi && ScreenFrame.Classify(device.w, device.h) >= ScreenFrame.Aspect.Wide);
@@ -164,6 +166,91 @@ public static class ResponsiveLayoutTest
                 Check("dock lot @ aspect " + aspect + ": runway 1 holds bays 1-8, runway 2 bays 9-16",
                       l.LaneOf(7) == 0 && l.LaneOf(8) == 1 && l.BayCenter(8).x > l.BayCenter(7).x && l.BayCenter(0).y == l.BayCenter(8).y);
         }
+    }
+
+    // ---- the "x1.5 LOW" tag (ScoreHud.LowTag) -----------------------------------------------------------------
+    //
+    // It used to hang under the read-out's left edge, over the drone coins. On every device in the matrix and the wide
+    // desktop windows, with and without the rails, under every world's board frame: its slot (the 1.4x punch included)
+    // is inside the safe area and the band, on the right-hand side (centre right of the lane's middle, wholly right of or
+    // below the coin row and its pips), and overlaps none of: the read-out and its painted frame, any coin slot or mode pip
+    // (one row at every drone count, both rows), the Replay / Home buttons, the boss chip (reserved, up or not) and every
+    // booster slot. All rects are built here from the HUD pieces' own layout code, not from ScoreHud's obstacle list.
+    static void LowTagClear()
+    {
+        var font = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Orbitron/Orbitron-Bold.ttf");
+        Check("low tag: the HUD face (Orbitron Bold) loads for measuring", font != null);
+        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        string label = ScoreHud.LowTagLabel(AltitudeTuning.LowScoreMultiplier);
+        var devices = new List<FitDevice>(Devices);
+        devices.AddRange(WideDevices);
+        int cases = 0;
+        foreach (var d in devices)
+        {
+            int bad = 0;
+            string firstBad = null;
+            var spots = new HashSet<string>();
+            using (ScreenInfo.Override(d.w, d.h, d.Safe, d.Cutouts, d.ReportedDpi, d.ios))
+            {
+                var screen = new Vector2(d.w, d.h);
+                Rect safe = d.Safe;
+                float hs = UiScale.Apply(HudStyler.ScaleWithScreenSize(screen, new Vector2(800f, 600f), UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, 0f),
+                                         UiScaleFloor.SceneTapUnits, UiScaleFloor.SceneTextUnits);
+                var size = new Vector2((WorldBanner.Measure(font, label, ScoreHud.LowTagFontSize, hs) + ScoreHud.LowTagPadUnits) * hs, ScoreHud.LowTagHeightUnits * hs);
+                foreach (float rail in new[] { 0f, BossRails.InnerEdge })
+                for (int world = 0; world < HudSkin.WorldCount; world++)
+                {
+                    var band = TopBand.FrameFor(safe, screen, rail, d.Cutouts, world);
+                    Rect hud = HudStyler.HudScreenRect(band, screen, hs, new Vector2(351f, 131f + ScoreHud.RowStep));
+                    ScoreHud.LowTagSpot spot;
+                    Rect slot = ScoreHud.LowTagSlot(band, safe, screen, hud, world, size, out spot);
+                    Rect rest = ScoreHud.LowTagRestRect(slot, size);
+                    spots.Add(spot.ToString());
+                    cases++;
+
+                    var others = new List<KeyValuePair<string, Rect>>();
+                    others.Add(new KeyValuePair<string, Rect>("read-out", Rect.MinMaxRect(hud.xMin, hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world), hud.xMax, hud.yMax)));
+                    var row = ShotAtomHud.Compute(band, safe, screen, hud, world, 1);
+                    float coinsRight = float.MinValue, coinsBottom = float.MaxValue;
+                    for (int i = 0; i < ShotAtomHud.Columns; i++)
+                    {
+                        Rect c = ShotAtomHud.SlotRect(row, i);
+                        others.Add(new KeyValuePair<string, Rect>("coin " + i, c));
+                        coinsRight = Mathf.Max(coinsRight, c.xMax); coinsBottom = Mathf.Min(coinsBottom, c.yMin);
+                    }
+                    for (int p = 0; p < DroneSquad.MaxSlots; p++)
+                    {
+                        Rect c = ShotAtomHud.PipRect(row, screen, p);
+                        others.Add(new KeyValuePair<string, Rect>("pip " + p, c));
+                        coinsRight = Mathf.Max(coinsRight, c.xMax); coinsBottom = Mathf.Min(coinsBottom, c.yMin);
+                    }
+                    others.Add(new KeyValuePair<string, Rect>("replay", PauseQuickActions.ButtonScreenRect(band, screen, 0)));
+                    others.Add(new KeyValuePair<string, Rect>("home", PauseQuickActions.ButtonScreenRect(band, screen, 1)));
+                    others.Add(new KeyValuePair<string, Rect>("quick actions", PauseQuickActions.ScreenRectFor(band, screen)));
+                    others.Add(new KeyValuePair<string, Rect>("boss chip", BossWarningHud.ComputeLayout(safe, screen, hud, band).chip));
+                    for (int b = 0; b < BoosterHud.MaxSlots; b++)
+                        others.Add(new KeyValuePair<string, Rect>("booster " + b, BoosterHud.SlotRect(band, safe, screen, hud, b)));
+
+                    string why = null;
+                    foreach (var o in others)
+                        if (o.Value.width > 0f && o.Value.height > 0f && slot.Overlaps(o.Value)) { why = "overlaps " + o.Key + " " + o.Value; break; }
+                    if (why == null && !(slot.xMin >= safe.xMin - .5f && slot.xMax <= safe.xMax + .5f && slot.yMin >= safe.yMin - .5f && slot.yMax <= safe.yMax + .5f))
+                        why = "outside the safe area " + safe;
+                    if (why == null && !(slot.xMin >= band.left - .5f && slot.xMax <= band.right + .5f))
+                        why = "outside the band " + band.left + ".." + band.right;
+                    if (why == null && !(slot.center.x >= (band.left + band.right) * .5f))
+                        why = "not on the right-hand side (centre " + slot.center.x + ")";
+                    if (why == null && !(slot.xMin >= coinsRight || slot.yMax <= coinsBottom))
+                        why = "neither right of the coins (" + coinsRight + ") nor below them (" + coinsBottom + ")";
+                    if (why == null && !(rest.xMin >= slot.xMin - .01f && rest.xMax <= slot.xMax + .01f && rest.yMin >= slot.yMin - .01f && rest.yMax <= slot.yMax + .01f))
+                        why = "rest rect " + rest + " outside its slot";
+                    if (why != null) { bad++; if (firstBad == null) firstBad = "rail " + rail + " world " + world + " " + spot + " slot " + slot + ": " + why; }
+                }
+            }
+            Check("low tag @ " + d.id + ": on the right, clear of the coins, pips, read-out, Replay/Home, boss chip and boosters, in the safe area (" +
+                  string.Join("/", new List<string>(spots).ToArray()) + ")" + (firstBad != null ? " FIRST BAD " + firstBad : ""), bad == 0);
+        }
+        Check("low tag: " + cases + " layouts checked", cases > 0);
     }
 
     // ---- the modal cards (FLIGHT COMPLETE, the ship offer, the upgrade offer) ----------------------------------
