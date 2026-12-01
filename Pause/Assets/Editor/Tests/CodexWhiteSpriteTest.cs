@@ -7,6 +7,8 @@ using UnityEngine.UI;
 // holds sprites cut from the skin sheets, and ShipHullArt frees those sheets
 // (and destroys the sprites) whenever nothing wears the skin -- so the tell
 // handed the Image a destroyed sprite, which an Image draws as a white box.
+// (The codex now cuts its colours from strips of its own, CodexShipColours,
+// which it frees on closing: both kinds of release are exercised.)
 // Plays every codex entry's detail animation for minutes of unscaled time,
 // with skin sheets being released underneath it, and samples the Image every
 // frame: it must always hold a live sprite on a live texture, enabled, and
@@ -99,19 +101,28 @@ public static class CodexWhiteSpriteTest
             int n = 0;
             bad = Play(a, 40f, t =>
             {
-                if (++n % (97 + k * 53) == 0) ShipHullArt.ReleaseUnusedSkins();
+                if (++n % (97 + k * 53) == 0)
+                {
+                    ShipHullArt.ReleaseUnusedSkins();
+                    if (n % 2 == 0) CodexShipColours.ReleaseAll();   // the codex's own colours too (as the panel closing does)
+                }
             });
             Check("ship " + key + " (release pattern " + k + "): freeing skin sheets under the open detail never blanks the art (bad at " + bad + ")", bad < 0f);
             UnityEngine.Object.DestroyImmediate(a.transform.parent.gameObject);
         }
 
-        // Re-opening after a release gets an animation that can show its colours.
+        // Re-opening after a release gets an animation that can show its
+        // colours once the detail view has warmed them (a skin a step).
         ShipHullArt.ReleaseUnusedSkins();
+        CodexShipColours.ReleaseAll();
         anim = CodexAnimations.For(entry);
+        if (anim != null && anim.warm != null)
+            for (int k = 0; k < ShipSkins.PerShip + 2 && !anim.warm(); k++) { }
         bool live = anim != null && anim.HasArt && anim.HasTell && anim.EnsureTell(0);
         if (live) foreach (var s in anim.tells[0]) live &= s != null && s.texture != null;
         Check("ship " + key + ": the animation fetched after a release has live colour frames", live);
         ShipHullArt.ReleaseUnusedSkins();
+        CodexShipColours.ReleaseAll();
     }
 
     static void CheckEveryEntry(Transform parent)

@@ -449,6 +449,65 @@ public static class ShipHullArt
         if (sheet != null) DestroyObject(sheet);   // (a key only ever holds its own decoded sheet)
     }
 
+    // ------------------------------------------------------------ idle strip (the codex's colours)
+    //
+    // The six idle drawings of damage state 0 of a skin, cropped out of its sheet into a texture of their own:
+    // IdleStripWidth x Cell instead of the whole sheet, so a ninth of the memory and of the GPU compress. The
+    // caller owns the texture (and the sprites it cuts from it) and destroys them; nothing here caches it, so
+    // ReleaseUnusedSkins and the traffic's wardrobe never touch it. One PNG decode: call it from a frame that
+    // can afford one. Null for stock, a missing sheet, or a sheet of an unexpected layout.
+    public const int IdleStripWidth = IdleDrawings * Cell;
+
+    public static Texture2D DecodeIdleStrip(int id, int skin)
+    {
+        if (!Has(id) || skin == ShipSkins.Stock) return null;
+        var png = SkinPng(id, skin);
+        if (png == null) return null;
+        var full = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        Texture2D strip = null;
+        if (full.LoadImage(png, false) && full.width >= IdleStripWidth && full.height >= States * Cell)
+        {
+            var src = full.GetPixelData<byte>(0);
+            int pixels = full.width * full.height;
+            int bpp = src.Length / pixels;
+            if (bpp > 0 && bpp * pixels == src.Length)
+            {
+                strip = new Texture2D(IdleStripWidth, Cell, full.format, false);
+                var dst = strip.GetPixelData<byte>(0);
+                int row = IdleStripWidth * bpp;
+                if (dst.Length == row * Cell)
+                {
+                    int y0 = (States - 1) * Cell;   // state 0 is the png's top row; Unity's rows run bottom-up (as Get)
+                    for (int y = 0; y < Cell; y++)
+                        Unity.Collections.NativeArray<byte>.Copy(src, (y0 + y) * full.width * bpp, dst, y * row, row);
+                }
+                else { DestroyObject(strip); strip = null; }
+            }
+        }
+        DestroyObject(full);
+        if (strip == null) return null;
+        strip.name = ShipSkins.SheetName(id, skin) + "_idle";
+        strip.filterMode = FilterMode.Bilinear;
+        strip.wrapMode = TextureWrapMode.Clamp;
+        if (SystemInfo.SupportsTextureFormat(TextureFormat.DXT5) || SystemInfo.SupportsTextureFormat(TextureFormat.ETC2_RGBA8))
+            strip.Compress(false);   // both sides are multiples of 4
+        strip.Apply(false, true);
+        return strip;
+    }
+
+    // Idle drawing `drawing` (0..IdleDrawings-1) cut from a DecodeIdleStrip texture: the same rect, pivot and
+    // ppu as Get(id, skin, 0, drawing), so it lays out exactly like the hull's own frame.
+    public static Sprite CutIdleStrip(Texture2D strip, int id, int drawing)
+    {
+        if (strip == null || !Has(id)) return null;
+        drawing = Mathf.Clamp(drawing, 0, IdleDrawings - 1);
+        var r = RectFor(id);
+        var sprite = Sprite.Create(strip, new Rect(drawing * Cell + r.x, r.y, r.w, r.h), new Vector2(.5f, .5f),
+                                   r.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        sprite.name = strip.name + "_" + drawing;
+        return sprite;
+    }
+
     // The stock art, whatever skin is equipped (the codex entry).
     public static Sprite StockRest(int id) { return Get(id, ShipSkins.Stock, 0, 0); }
 
