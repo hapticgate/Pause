@@ -119,7 +119,7 @@ boss warning:
     cycling random glyphs and locking in left to right, title then subtitle (.24 to .64 s), with the slab flickering and
     jolting, a red/cyan split under the type, and hex, error codes, mojibake and symbol runs ("0x7F", "ERR#41", "SEGV",
     "Ã¶â€", "#%&@", "×÷×") flickering over the safe area on 24 fps ticks with shade bars (the ░▒▓█ look, as
-    25/50/75/100 % alpha blocks: the face has no block glyphs), gone by .56 s; clean by .7 s; **the denial** -- on the lock
+    25/50/75/100 % alpha blocks: the face has no block glyphs), 34 units, full density to .3 s, gone by .6 s; clean by .7 s; **the denial** -- on the lock
     the exact line hands over to the banner, on the same frame as the hit. Only glyphs Orbitron Bold has (its cmap: no
     `^`, no box drawing, no blocks, no `∆`, `¥`, `©` or `¼`); any other face gets ASCII only. A cycling glyph is never
     wider than its letter, so no line outgrows the banner's fit; nothing dims the field. `AltitudeGlitchTest` checks the
