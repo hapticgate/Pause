@@ -7,6 +7,7 @@ using UnityEngine;
 // 1080 px screen (Art/Worlds/Tide/backdrop_r1~/build_atlas.py). Modelled on DesertProps.cs.
 // 2026-11-30: the whales DIVE (TidePropsTuning.WhaleAt): surfaced (props cells 02..13), six dive frames, a fading foam ring, a hidden
 // swim, three rise frames -- the dive / wake / rise cells in their own small sheet, Backdrop3/whales_dive (backdrop_r1~/build_whale_dive.py).
+// 2026-12-01: the whales are OFF (BackdropCatalog.WhalesEnabled, playtest #615) until the PixelLab redo is approved: never dealt.
 //
 //   PINNED     every prop rides the mid tile (the "ground" layer, its rate; GroundPlanner), never mirrored, never bobbing: nothing flies
 //              free -- the freighter is moored, the boats docked, the wreck wrecked -- and the marine life only surfaces in place.
@@ -341,6 +342,10 @@ public partial class TideDirector
         {
             int kd = kind >= 0 ? kind : PickProp(tried, big);
             if (kd < 0 || !HasPropArt(kd)) return false;
+            // the whales are off (BackdropCatalog.WhalesEnabled): a dealt whale pick is a no-show that still counts as the last kind,
+            // so the next pick may deal the mantas again (a marine-only ground never stalls on "not the last kind"); an explicit
+            // SpawnProp(Whales) still places one
+            if (kind < 0 && kd == TidePropsTuning.Whales && !BackdropCatalog.WhalesEnabled) { lastPropKind = kd; tried = kd; continue; }
             tried = kd;
             float keep = PropKeep(kd);
             double off = above ? TidePropsTuning.CellSize(kd, HalfW) * .55f : 0.0;

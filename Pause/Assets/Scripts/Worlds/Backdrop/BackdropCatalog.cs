@@ -25,6 +25,13 @@ public static class BackdropCatalog
     // clouds, haze bands, snow, spores, ash -- may pass close to the ship.
     public enum Role { Sky, Ground, Landmark, Atmosphere, Cloud }
 
+    // THE WHALES (user 2026-12-01, playtest #615: "so out of place feeling right now coming in and out of water"): off until the
+    // PixelLab redo (Art/Worlds/Tide/whale_pixellab~) is approved and wired in. Off, no whale is DEALT on any ground: Tide's whale
+    // pairs (TidePropsTuning.Whales, their whales_dive cycle) and Frost's whales (FrostPropsTuning.Whale). Their art, table rows,
+    // keep-out rules and the explicit test / preview paths (SpawnProp(kind), PlantProp) stay, so turning this back on is the whole
+    // undo; every other prop, keep-out and story placement is untouched (a Tide whale pick is a no-show and the deal retries).
+    public static readonly bool WhalesEnabled = false;
+
     // Depth limits WorldBackdropTest holds the planet worlds to.
     public const float MaxGroundRate = 0.05f;        // ground & landmarks: far parallax only
     public const float MaxLandmarkSize = 1.8f;       // world units on screen (~30% of the view width)

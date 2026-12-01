@@ -322,6 +322,8 @@ public static class TidePropsTest
         Check("v" + v + ": every prop on its own ground (water / shoal; deep-water kinds on water), marine life only in water, none on a painted deck / block / feature (" +
               offContext + " off, " + onPainted + " painted, " + marineDry + " dry) " + bad, offContext == 0 && onPainted == 0 && marineDry == 0);
         Check("v" + v + ": no two keep-outs overlap (" + keepOverlap + ")", keepOverlap == 0);
+        if (!BackdropCatalog.WhalesEnabled)
+            Check("v" + v + ": the whales are off (BackdropCatalog.WhalesEnabled): no whale pair dealt over 240 s (kinds " + string.Join(",", kinds) + ")", !kinds.Contains(TidePropsTuning.Whales));
         Check("v" + v + ": pinned to the ground (rate, y + travel = gy), never mirrored or turned (" + notPinned + ")", notPinned == 0);
         Check("v" + v + ": no copy wears the previous copy's variant of its kind (" + repeat + ")", repeat == 0);
         if (TideTuning.IsWild(v))
