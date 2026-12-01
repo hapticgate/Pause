@@ -534,7 +534,7 @@ public class collisionDetection : MonoBehaviour {
                 score.incromentPause();
                 if (refund != null) PowerUpRefund.OnRefundCollected(PowerUpRefund.Kind.Pause, 2);
                 BoostUltimate(dust: false, red: true);
-                PickupWord(PauseWord, hit.transform.position, AkiraPalette.RedHi);
+                PickupWord(PauseWord, hit.transform.position, TagPalette.BrandHi);   // the red pause atom's own colour (identity)
                 // ...and a free shot of the main weapon (the charge timer
                 // keeps its progress; ShipPowerController.FreeShot).
                 if (ShipPowerController.Instance != null) ShipPowerController.Instance.FreeShot();

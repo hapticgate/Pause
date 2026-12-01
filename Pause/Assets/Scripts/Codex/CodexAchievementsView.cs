@@ -374,7 +374,7 @@ public sealed class CodexAchievementsView
         c.glow = CodexUi.NewImage("Glow", c.rt, CodexUi.CodexSprite("cx_circle"), new Color(Gold.r, Gold.g, Gold.b, .28f));
         c.badge = CodexUi.NewImage("Badge", c.rt, null, Color.white);
         c.badge.preserveAspect = true;
-        c.lockIcon = CodexUi.NewImage("Lock", c.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.Select);
+        c.lockIcon = CodexUi.NewImage("Lock", c.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.LockTint);
         c.lockIcon.preserveAspect = true;
 
         c.name = CodexUi.NewText("Name", c.rt, font, "", 18, CodexUi.Body, TextAnchor.MiddleCenter, true);
@@ -420,7 +420,7 @@ public sealed class CodexAchievementsView
         dBadge = CodexUi.NewImage("Badge", dFrame.rectTransform, null, Color.white);
         dBadge.preserveAspect = true;
         dBadgeBox = dBadge.rectTransform;
-        dLock = CodexUi.NewImage("Lock", dFrame.rectTransform, CodexUi.CodexSprite("cx_lock"), CodexUi.Select);
+        dLock = CodexUi.NewImage("Lock", dFrame.rectTransform, CodexUi.CodexSprite("cx_lock"), CodexUi.LockTint);
         dLock.preserveAspect = true;
 
         dName = CodexUi.NewText("Name", detail, font, "", 40, CodexUi.Title, TextAnchor.MiddleCenter, true);

@@ -65,7 +65,7 @@ public class MenuStyler : MonoBehaviour
         outline.effectDistance = new Vector2(2.5f, -2.5f);
         outline.enabled = true;
         if (cel == null) cel = label.gameObject.AddComponent<Shadow>();
-        cel.effectColor = AkiraPalette.Red;
+        cel.effectColor = TagPalette.Brand;   // the logo's red: brand, not a tag
         cel.effectDistance = new Vector2(4f, -5f);
         cel.enabled = true;
     }

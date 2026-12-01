@@ -123,7 +123,7 @@ public class ShipOfferCard : MonoBehaviour
         frame.raycastTarget = true;
         UpgradeOfferCard.Place(frame.rectTransform, UpgradeOfferCard.Centered(0f, 0f, Width + 2f * GlowMargin, Height + 2f * GlowMargin));
 
-        var slab = UpgradeOfferCard.NewImage("TitleSlab", panel, UpgradeOfferCard.Load("dp_slab"), Color.white);
+        var slab = UpgradeOfferCard.NewImage("TitleSlab", panel, UpgradeOfferCard.Load("dp_slab_info"), Color.white);   // a neutral title (TagPalette)
         UpgradeOfferCard.Place(slab.rectTransform, UpgradeOfferCard.Centered(0f, 345f, 600f, 80f));
         var heading = NewText("Heading", Heading, 36, AkiraPalette.Bone);
         UpgradeOfferCard.Place(heading.rectTransform, UpgradeOfferCard.Centered(0f, 347f, 560f, 56f));
@@ -155,7 +155,7 @@ public class ShipOfferCard : MonoBehaviour
         UpgradeOfferCard.Place(balanceText.rectTransform, UpgradeOfferCard.Centered(0f, -294f, 560f, 28f));
 
         BuyButton = NewButton(BuyName, BuyLabel, AkiraPalette.Cyan, UpgradeOfferCard.Centered(-150f, -358f, ButtonW, ButtonH), Buy);
-        DeclineButton = NewButton(DeclineName, DeclineLabel, AkiraPalette.Red, UpgradeOfferCard.Centered(150f, -358f, ButtonW, ButtonH), Decline);
+        DeclineButton = NewButton(DeclineName, DeclineLabel, TagPalette.Neutral, UpgradeOfferCard.Centered(150f, -358f, ButtonW, ButtonH), Decline);
     }
 
     // The berth and the hull in it, blacked out exactly as the dock parks an unbought ship.

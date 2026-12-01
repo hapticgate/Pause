@@ -189,7 +189,7 @@ public class ChargeIndicator : MonoBehaviour
     public const float FreeFlashSeconds = .3f;
     public const float ChargeFlashSeconds = FreeFlashSeconds;
     float freeFlashT = -1f;
-    Color flashColour = AkiraPalette.RedHi;
+    Color flashColour = TagPalette.Reward;
     bool chargeFlash, atomFlash;
     public bool FreeFlashing => freeFlashT >= 0f && !chargeFlash && !atomFlash;
     public bool ChargeFlashing => freeFlashT >= 0f && chargeFlash;
@@ -212,7 +212,7 @@ public class ChargeIndicator : MonoBehaviour
     public void FlashFree()
     {
         FreeFlashCount++;
-        StartFlash(AkiraPalette.RedHi, false);
+        StartFlash(TagPalette.Reward, false);
     }
 
     public void FlashCharge()

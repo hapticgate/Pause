@@ -173,7 +173,7 @@ public class ShopPanel : MonoBehaviour
         hint = ScrollHint.Attach(scroll, font, ScrollHintLabel, CodexUi.Accent, AkiraPalette.Night0);
         hint.UseBand(AkiraPalette.Night0);   // solid band: no row renders behind the hint
 
-        storeNote = CodexUi.NewText("StoreNote", content, font, ShopCatalog.StoreDownNote, 20, AkiraPalette.RedHi, TextAnchor.MiddleLeft, true);
+        storeNote = CodexUi.NewText("StoreNote", content, font, ShopCatalog.StoreDownNote, 20, TagPalette.Warn, TextAnchor.MiddleLeft, true);
         FitText(storeNote, 15, 20);
         restoreNote = CodexUi.NewText("RestoreNote", content, font, ShopCatalog.RestoreNote, 18, CodexUi.Muted, TextAnchor.UpperLeft, true);
         FitText(restoreNote, 15, 18);
@@ -346,7 +346,7 @@ public class ShopPanel : MonoBehaviour
         bool paragon = r.kind == ShopRowKind.Paragon;
         v.notice.gameObject.SetActive(paragon && r.state != ShopRowState.Owned);
         if (paragon) v.notice.text = PremiumShips.LeaderboardNotice;
-        v.sub.color = r.state == ShopRowState.Locked ? AkiraPalette.RedHi : CodexUi.Muted;
+        v.sub.color = r.state == ShopRowState.Locked ? TagPalette.Warn : CodexUi.Muted;   // what unlocks it: a warning, not a danger
     }
 
     void PaintSwitch(RowView v)

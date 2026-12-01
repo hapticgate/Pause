@@ -48,7 +48,7 @@ public static class BossWarningPreview
         EditorApplication.Exit(0);
     }
 
-    static void Shot(Vector2Int size, int world, float shown, bool known, bool paused, bool handoff, string path)
+    public static void Shot(Vector2Int size, int world, float shown, bool known, bool paused, bool handoff, string path)
     {
         EditorSceneLoader.Open("gameS1");
         buttonClicks.playerDied = false;

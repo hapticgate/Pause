@@ -108,6 +108,18 @@ public static class AltitudeTuning
     public const float LowBossWarnSeconds = 15f;    // the boss warning on a low boss world (BossWarningConfig.Lead; 30 elsewhere)
     public const float LowBossAttemptLead = LowBossWarnSeconds + StallRiseSeconds + StallDropSeconds + .3f;   // 16.5 s before the boss
     public const string RestoredBanner = "ALTITUDE RESTORED";
+
+    // How the danger card (DangerCard) words the altitude calls (user, 2026-12-01). The banner events keep their own names
+    // above (AltitudeChange.LastBanner, the tests); these are what the card shows for them. ALTITUDE RESTORED and the LOW
+    // PASS tally stay WorldBanner plates (info / reward).
+    public static readonly string DescentKicker = DangerCard.Kicker("WARNING", "GRAVITY WELL");
+    public const string DescentTitle = "GRAVITY PULLING...";          // typed on, jittering (DangerCard.Effect.TypeOn)
+    public static readonly string ClimbKicker = DangerCard.Kicker("ALTITUDE", "CLIMB");
+    public static readonly string LockKicker = DangerCard.Kicker("WARNING", "ALTITUDE LOCKED");
+    public static string LockKickerFor(string lockLine)
+    {
+        return lockLine != null && lockLine.StartsWith("ASCENT DENIED") ? LockKicker : DangerCard.Kicker("WARNING", "ALTITUDE");
+    }
     // A low boss world dives LATER, so its pass before the denied climb is as long as everyone's (40 s of threat), and the
     // 15 s of warning down low come on top: 99.1 the dive, 101.5 low, 141.5 "ASCENDING", 143.5-144.7 the denied climb,
     // 145 the warning, 160 the boss.

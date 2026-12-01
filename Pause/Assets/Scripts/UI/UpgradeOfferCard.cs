@@ -96,7 +96,7 @@ public class UpgradeOfferCard : MonoBehaviour
         frame.raycastTarget = true;
         Place(frame.rectTransform, Centered(0f, 0f, Width + 2f * GlowMargin, Height + 2f * GlowMargin));
 
-        var slab = NewImage("TitleSlab", panel, Load("dp_slab"), Color.white);
+        var slab = NewImage("TitleSlab", panel, Load("dp_slab_info"), Color.white);   // a neutral title (TagPalette)
         Place(slab.rectTransform, Centered(0f, 172f, 600f, 80f));
         var heading = NewText("Heading", panel, "UPGRADE OFFER", 36, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         Place(heading.rectTransform, Centered(0f, 174f, 560f, 56f));
@@ -127,7 +127,7 @@ public class UpgradeOfferCard : MonoBehaviour
         Place(after.rectTransform, Centered(0f, -80f, 560f, 32f));
 
         BuyButton = NewButton(BuyName, BuyLabel, AkiraPalette.Cyan, Centered(-150f, -166f, ButtonW, ButtonH), Buy);
-        DeclineButton = NewButton(DeclineName, DeclineLabel, AkiraPalette.Red, Centered(150f, -166f, ButtonW, ButtonH), Decline);
+        DeclineButton = NewButton(DeclineName, DeclineLabel, TagPalette.Neutral, Centered(150f, -166f, ButtonW, ButtonH), Decline);
     }
 
     Button NewButton(string name, string label, Color accent, Rect rect, UnityEngine.Events.UnityAction click)

@@ -165,7 +165,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         // Title slab, as the leaderboard's.
         float inner = Inner;
         var slabRect = LeaderboardPanel.Place(panelRoot, "TitleSlab", -6f, TitleTop, inner + 30f, 96f);
-        var slab = CelShape.Add(slabRect.gameObject, CelShape.Kind.Slab, AkiraPalette.Red, 4f).Shadow(AkiraPalette.Ink, new Vector2(8f, -8f));
+        var slab = CelShape.Add(slabRect.gameObject, CelShape.Kind.Slab, TagPalette.InfoSlab, 4f).Shadow(AkiraPalette.Ink, new Vector2(8f, -8f));
         slab.slant = 24f;
         var title = LeaderboardPanel.Child(slabRect, "Title");
         LeaderboardPanel.Stretch(title, TitleSideInset);
@@ -191,7 +191,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         scroll.enabled = false;
 
         CloseButton = LeaderboardPanel.ButtonWith(font, panelRoot, "Back", 0f, LeaderboardPanel.ButtonsTopUnits - Drop, 420f, ButtonH,
-                                                  "BACK", AkiraPalette.Red, Close);
+                                                  "BACK", TagPalette.Muted, Close);
         BuildContent();
     }
 
@@ -225,14 +225,14 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         DeleteButton = ConfirmButton = CancelButton = null;
         if (Stage == DeleteStage.Idle)
         {
-            DeleteButton = AddButton(ref y, "Delete", "DELETE MY SHARED SCORES", AkiraPalette.Red, OnDeletePressed, false);
+            DeleteButton = AddButton(ref y, "Delete", "DELETE MY SHARED SCORES", TagPalette.Danger, OnDeletePressed, false);
         }
         else if (Stage == DeleteStage.Confirm)
         {
             AddText(ref y, "ConfirmText", ConfirmText, 22, 72f, AkiraPalette.Bone, TextAnchor.MiddleCenter);
             float half = (w - 16f) * .5f;
             CancelButton = AddButton(content, "Cancel", -half * .5f - 8f, y, half, "CANCEL", AkiraPalette.Cyan, OnCancelPressed, false);
-            ConfirmButton = AddButton(content, "ConfirmDelete", half * .5f + 8f, y, half, "DELETE", AkiraPalette.Red, OnConfirmPressed, true);
+            ConfirmButton = AddButton(content, "ConfirmDelete", half * .5f + 8f, y, half, "DELETE", TagPalette.Danger, OnConfirmPressed, true);
             y += ButtonH + ContentGap;
         }
         else AddText(ref y, "Deleting", "Deleting...", 24, 40f, AkiraPalette.Amber, TextAnchor.MiddleCenter);

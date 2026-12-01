@@ -194,7 +194,7 @@ public partial class LeaderboardPanel
         Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
         if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow || hasBadge != v.hasBadge) return false;
         if (hasBadge && v.badge != null) v.badge.text = SeasonConfig.SeasonTag(e.season);
-        v.plate.SetFill(mine ? AkiraPalette.Red : AkiraPalette.Card);
+        v.plate.SetFill(mine ? TagPalette.InfoDeep : AkiraPalette.Card);
         v.rank.text = e.rank > 0 ? "#" + e.rank : "#--";
         v.rank.color = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
         if (hasShip)
@@ -262,7 +262,7 @@ public partial class LeaderboardPanel
 
     void Row(RectTransform rt, LeaderboardEntry e, LeaderboardBoard board, bool mine, bool own)
     {
-        var shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, mine ? AkiraPalette.Red : AkiraPalette.Card,
+        var shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, mine ? TagPalette.InfoDeep : AkiraPalette.Card,
                                  own ? 4f : 3f).Cuts(false, true, false, true);
         shape.cut = 12f;
         if (own) shape.Shadow(AkiraPalette.Ink, new Vector2(6f, -6f));

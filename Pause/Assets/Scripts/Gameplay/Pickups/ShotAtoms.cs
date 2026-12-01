@@ -381,7 +381,7 @@ public static class ShotAtoms
             case ShotAtom.Split: return new Color(.91f, .91f, .29f);
             case ShotAtom.Ricochet: return AkiraPalette.Sodium;
             case ShotAtom.Arc: return new Color(.86f, .84f, 1f);
-            default: return AkiraPalette.RedHi;
+            default: return TagPalette.BrandHi;
         }
     }
 

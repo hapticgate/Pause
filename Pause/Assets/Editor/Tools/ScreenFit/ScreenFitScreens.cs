@@ -116,6 +116,8 @@ public static class ScreenFitScreens
         new FitScreen { id = "game-hint", scene = "gameS1", title = "First-time hint chip: the top band", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Hint) },
         new FitScreen { id = "game-hint-low", scene = "gameS1", title = "First-time hint chip: the bottom strip (finger high)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.HintLow) },
         new FitScreen { id = "game-world-banner", scene = "gameS1", title = "World banner + portal", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Banner) },
+        new FitScreen { id = "game-danger-card", scene = "gameS1", title = "Danger card: ASCENT DENIED (the longest lock line)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.DangerLock) },
+        new FitScreen { id = "game-danger-descent", scene = "gameS1", title = "Danger card: GRAVITY WELL descent", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.DangerDescent) },
         new FitScreen { id = "game-boss-intro", scene = "gameS1", title = "Boss intro: name plate", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.BossIntro) },
         new FitScreen { id = "game-boss-fight", scene = "gameS1", title = "Boss at rest (BossY)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.BossFight) },
         new FitScreen { id = "game-portal-pressure", scene = "gameS1", title = "Open portal: ENTER THE PORTAL, DANGER chip, lane glows", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.PortalPressure) },
@@ -1460,7 +1462,7 @@ public static class ScreenFitScreens
 
     // ---- the run ---------------------------------------------------------------------------------
 
-    enum GameShot { Launch, Paused, Popups, Banner, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, Hint, HintLow }
+    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, Hint, HintLow }
 
     // HUD vetting: every world's score board + quick-action panel with the worst-case
     // text (7-digit score, 3-digit speed, 2-digit pauses). Not part of All.
@@ -1890,6 +1892,23 @@ public static class ScreenFitScreens
                     break;
                 }
 
+            case GameShot.DangerLock:
+                {
+                    // the longest denied-climb line on the danger card (DangerCard), mid-strobe
+                    string longest = AltitudeTuning.LockBanner(null);
+                    foreach (var w in WorldManager.Worlds)
+                    {
+                        string l = AltitudeTuning.LockBanner(w.displayName);
+                        if (l.Length > longest.Length) longest = l;
+                    }
+                    ShowCard(rig, AltitudeTuning.LockKickerFor(longest), longest, TagPalette.Role.Danger, 0f, .7f);
+                    break;
+                }
+
+            case GameShot.DangerDescent:
+                ShowCard(rig, AltitudeTuning.DescentKicker, AltitudeTuning.DescentTitle, TagPalette.Role.Danger, 0f, .45f);
+                break;
+
             case GameShot.BossIntro:
             case GameShot.BossFight:
                 {
@@ -2161,6 +2180,27 @@ public static class ScreenFitScreens
         foreach (var e in CodexCatalogue.All)
             if (e != null && e.name != null && (longest == null || e.name.Length > longest.name.Length)) longest = e;
         return longest;
+    }
+
+    // ... or the danger card (DangerCard.Show), at rest, `strobe` seconds into its strobe with its bar at `bar`.
+    public static void ShowCard(ScreenFitRig rig, string kicker, string title, TagPalette.Role role, float strobe, float bar)
+    {
+        var banner = BannerInstance(rig);
+        Call(banner, "ShowCardAtRest", kicker, title, (int)(role == TagPalette.Role.Danger ? WorldBanner.Style.Alarm : WorldBanner.Style.Classic), (int)role, strobe, bar);
+        Canvas.ForceUpdateCanvases();
+    }
+
+    static WorldBanner BannerInstance(ScreenFitRig rig)
+    {
+        var f = typeof(WorldBanner).GetField("instance", PrivateStatic);
+        var banner = (WorldBanner)f.GetValue(null);
+        if (banner == null)
+        {
+            banner = (WorldBanner)typeof(WorldBanner).GetMethod("Build", PrivateStatic).Invoke(null, null);
+            f.SetValue(null, banner);
+        }
+        rig.Sync();
+        return banner;
     }
 
     // WorldBanner runs on a coroutine; put its card up on the rest pose.

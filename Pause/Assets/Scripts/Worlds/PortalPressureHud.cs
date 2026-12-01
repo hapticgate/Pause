@@ -305,7 +305,7 @@ public class PortalPressureHud : MonoBehaviour
         switch (signal)
         {
             case PortalPressure.Signal.GraceOver:
-                WorldBanner.Show(PortalPressure.Urge);
+                WorldBanner.Show(PortalPressure.Urge, 2.5f, WorldBanner.Style.Classic, TagPalette.Role.Warn);   // an urge: a warning
                 BossWarningAudio.Play(BossWarningBeat.Announce, 0);
                 break;
             case PortalPressure.Signal.LevelUp:

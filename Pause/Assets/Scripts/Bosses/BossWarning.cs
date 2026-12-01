@@ -62,9 +62,10 @@ public static class BossWarningConfig
     // The boss's name stays a secret until it has been met (the codex entry
     // unlocks on first sight): before that the banner says UnknownLine.
     public static bool RevealNameBeforeFirstSight = false;
-    public const string Title = "BOSS INCOMING";
-    public const string UnknownLine = "UNKNOWN SIGNAL  CLOSING IN";
-    public const string KnownSuffix = "  APPROACHING";
+    // The banner is the danger card (DangerCard): Title is its kicker, the name line its big title.
+    public static readonly string Title = DangerCard.Kicker("WARNING", "BOSS");
+    public const string UnknownLine = "UNKNOWN SIGNAL";
+    public const string KnownSuffix = "";
     public const string ChipLabel = "BOSS";
 
     // ---- how the shown count follows the estimate ----
@@ -96,7 +97,8 @@ public static class BossWarningConfig
     public static float CalmFinalSeconds = 0f;
 
     // ---- colour ----
-    // One neon accent per world (index = world). Never the player's red.
+    // One neon accent per world (index = world): each boss's own identity (BossEncounterTest keeps them apart). The
+    // warning itself no longer wears them: it is TagPalette's DANGER red on every world (BossWarningHud).
     public static readonly Color[] Accents =
     {
         new Color(1f, .18f, .53f),      // Space: magenta (the Archon's flash)

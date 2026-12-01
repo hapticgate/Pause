@@ -51,7 +51,7 @@ public partial class LeaderboardPanel
         {
             bool on = TabBoards[i] == SelectedTab;
             var shape = Tabs[i].GetComponent<CelShape>();
-            shape.SetFill(on ? AkiraPalette.Red : AkiraPalette.Card);
+            shape.SetFill(on ? TagPalette.InfoDeep : AkiraPalette.Card);
             shape.hasShadow = on;
             shape.shadow = AkiraPalette.Ink;
             shape.shadowOffset = new Vector2(5f, -5f);
@@ -64,7 +64,7 @@ public partial class LeaderboardPanel
             bool on = main && HeaderBoards[i] == boardId;
             Headers[i].gameObject.SetActive(main);
             var shape = Headers[i].GetComponent<CelShape>();
-            shape.SetFill(on ? AkiraPalette.Red : AkiraPalette.Card);
+            shape.SetFill(on ? TagPalette.InfoDeep : AkiraPalette.Card);
             shape.hasShadow = on;
             shape.shadow = AkiraPalette.Ink;
             shape.shadowOffset = new Vector2(4f, -4f);
@@ -218,7 +218,7 @@ public partial class LeaderboardPanel
         {
             case State.SignedOut:
                 Message("SIGN IN TO SEE RANKINGS", "Sign in with " + StoreName(platformName) + " to post your runs.");
-                ActionButton = MakeButton(body, "SignIn", 0f, 330f, 420f, ButtonHeight, "SIGN IN", AkiraPalette.Red, SignIn, true);
+                ActionButton = MakeButton(body, "SignIn", 0f, 330f, 420f, ButtonHeight, "SIGN IN", TagPalette.InfoDeep, SignIn, true);
                 break;
             case State.Loading:
                 Message("LOADING RANKINGS", "");
@@ -231,18 +231,18 @@ public partial class LeaderboardPanel
                 Message("CAN'T REACH THE RANKINGS", "You may be offline. Your best runs are kept and sent later.");
                 if (shared == null)
                 {
-                    ActionButton = MakeButton(body, "Retry", 0f, 330f, 420f, ButtonHeight, "RETRY", AkiraPalette.Red, Reload, true);
+                    ActionButton = MakeButton(body, "Retry", 0f, 330f, 420f, ButtonHeight, "RETRY", TagPalette.InfoDeep, Reload, true);
                     break;
                 }
                 // Shared board failed: RETRY, and the native board as the way out (never a dead end).
                 if (service.Platform.IsAvailable)
                 {
                     float half = (Inner - 16f) * .5f;
-                    ActionButton = MakeButton(body, "Retry", -half * .5f - 8f, 330f, half, ButtonHeight, "RETRY", AkiraPalette.Red, RetryShared, true);
+                    ActionButton = MakeButton(body, "Retry", -half * .5f - 8f, 330f, half, ButtonHeight, "RETRY", TagPalette.InfoDeep, RetryShared, true);
                     NativeButton = MakeButton(body, "ShowNative", half * .5f + 8f, 330f, half, ButtonHeight,
                                               "SHOW " + StoreName(platformName).ToUpperInvariant() + " BOARD", AkiraPalette.Cyan, SwitchToNative);
                 }
-                else ActionButton = MakeButton(body, "Retry", 0f, 330f, 420f, ButtonHeight, "RETRY", AkiraPalette.Red, RetryShared, true);
+                else ActionButton = MakeButton(body, "Retry", 0f, 330f, 420f, ButtonHeight, "RETRY", TagPalette.InfoDeep, RetryShared, true);
                 break;
             case State.Unavailable:
                 Message("RANKINGS UNAVAILABLE", "Leaderboards need Google Play Games or Game Center.");
@@ -311,7 +311,7 @@ public partial class LeaderboardPanel
     {
         int lit = Mathf.FloorToInt(t * 12f) % (loadingCells.Count + 3);   // 12 fps = 24 fps on 2s
         for (int i = 0; i < loadingCells.Count; i++)
-            loadingCells[i].SetFill(i < lit ? AkiraPalette.Red : AkiraPalette.Indigo0);
+            loadingCells[i].SetFill(i < lit ? TagPalette.Info : AkiraPalette.Indigo0);
     }
 
     void BuildRows(LeaderboardBoard board, LeaderboardPage top, LeaderboardEntry? player)

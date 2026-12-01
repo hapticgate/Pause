@@ -79,7 +79,7 @@ public static class AtomFusionTable
         {
             case AtomKind.Shield: return AkiraPalette.Cyan;
             case AtomKind.Heal: return PickupGlow.HealGreen;
-            case AtomKind.Pause: return AkiraPalette.RedHi;
+            case AtomKind.Pause: return TagPalette.BrandHi;
             case AtomKind.Capacitor: return AkiraPalette.VioletHi;
             case AtomKind.Magnet: return AkiraPalette.MagnetBlueHi;
             case AtomKind.Mending: return AkiraPalette.Bone;
@@ -146,7 +146,7 @@ public static class AtomFusionTable
         Row(FusionId.Stasis, "stasis", "STASIS", new[] { AtomKind.Pause, AtomKind.Shield },
             "A frozen moment behind a wall.",
             "While shielded, up to " + FusionTuning.StasisFreePauses + " pauses cost nothing.",
-            FusionWindow.WhileShield, 0f, AkiraPalette.RedHi),
+            FusionWindow.WhileShield, 0f, TagPalette.BrandHi),
         Row(FusionId.DustStorm, "duststorm", "DUST STORM", new[] { AtomKind.Capacitor, AtomKind.Magnet },
             "Stored lightning meets polarity.",
             "While the magnet pulls, star dust charges your powers much faster.",

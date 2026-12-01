@@ -289,7 +289,7 @@ public partial class CodexPanel
         OneSizeText.Apply(card.name, 11, 18);
         CodexUi.AddOutline(card.name.gameObject, CodexUi.Ink, 1.5f);
 
-        card.lockIcon = CodexUi.NewImage("Lock", card.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.Select);
+        card.lockIcon = CodexUi.NewImage("Lock", card.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.LockTint);
         card.lockIcon.preserveAspect = true;
         CodexUi.Isolate(card.lockIcon.gameObject);   // a sub-canvas draws over its parent: keep the lock above the art
         card.newDot = NewDot(card.rt, new Vector2(-NewDotInset, -NewDotInset), true);

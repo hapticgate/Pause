@@ -13,14 +13,15 @@ using UnityEngine.UI;
 public class HudStyler : MonoBehaviour
 {
     // Akira palette (docs/art-style.md, art-samples/ui_hud.png): CYAN speed,
-    // Kaneda red pauses that blink BONE when nearly out.
+    // BONE pauses (a plain label: TagPalette.Neutral) that strobe danger red
+    // when nearly out -- the only time the count is a danger.
     //
     // There is no star dust row: the run's dust is shown when it ends (the
     // Flight Complete card), so the read-out is SCORE / SPEED / PAUSES in
     // gameS1 and SPEED / PAUSES in the tutorial.
     static readonly Color Speed = AkiraPalette.Cyan;
-    static readonly Color Pause = AkiraPalette.RedHi;
-    static readonly Color PauseLow = AkiraPalette.Bone;
+    static readonly Color Pause = TagPalette.Neutral;
+    static readonly Color PauseLow = TagPalette.DangerText;
 
     // The panel is a chamfered NIGHT plate with an INK contour and the red
     // title-card tab (Art/UI/Hud/src~/hud_panel.svg), drawn final.
@@ -457,8 +458,8 @@ public class HudStyler : MonoBehaviour
             if (lastPauses != int.MinValue && left != lastPauses) pausePunchAt = now;
             lastPauses = left;
 
-            // Nearly out: a hard red/bone blink on 4s (no fading).
-            bool blinkOn = low && Mathf.FloorToInt(now * 6f) % 2 == 0;
+            // Nearly out: a hard danger-red / bone strobe (no fading), at TagPalette.StrobeHz.
+            bool blinkOn = low && TagPalette.StrobeOn(now);
             pauseText.color = blinkOn ? PauseLow : Pause;
             if (left != pauseTextFor)
             {
@@ -473,7 +474,7 @@ public class HudStyler : MonoBehaviour
             speedText.text = ResumeSpeedRow.SpeedLabel(ResumeSpeedRow.HudSpeed);
             // a hit's slowdown: the SPEED number flashes red and fades back to cyan (HitSlowdown)
             float since = Time.unscaledTime - HitSlowdown.FlashAt;
-            speedText.color = since >= 0f && since < 1f ? Color.Lerp(AkiraPalette.RedHi, Speed, since) : Speed;
+            speedText.color = since >= 0f && since < 1f ? Color.Lerp(TagPalette.DangerText, Speed, since) : Speed;
         }
     }
 }

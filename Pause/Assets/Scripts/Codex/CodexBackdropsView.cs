@@ -198,7 +198,7 @@ public sealed class CodexBackdropsView
         CodexUi.Stretch(c.thumb.rectTransform);
 
         c.name = Label("Name", c.rt, 18, 11, CodexUi.Body, TextAnchor.MiddleCenter, 1.5f);
-        c.lockIcon = CodexUi.NewImage("Lock", c.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.Select);
+        c.lockIcon = CodexUi.NewImage("Lock", c.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.LockTint);
         c.lockIcon.preserveAspect = true;
         CodexUi.Isolate(c.lockIcon.gameObject);
         return c;
