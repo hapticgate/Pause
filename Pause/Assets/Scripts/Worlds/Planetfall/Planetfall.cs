@@ -234,10 +234,20 @@ public class Planetfall : MonoBehaviour
 
     // WorldManager.OpenPortal: the planet appears. Null (and nothing built)
     // when its art is missing; the caller opens a portal instead.
-    public static Planetfall Spawn(PlanetfallDef def)
+    public static Planetfall Spawn(PlanetfallDef def) { return Spawn(def, float.NaN); }
+
+    // `stationX` (not NaN): the lift-off's flight already brought the planet here (LegPlanet): it starts ON STATION at that
+    // x, its turn where the flight's left it -- the same pose, so the hand-off never shows. Still only the approach: the
+    // reticle, the pull and the pressure; landing is the pilot's choice.
+    public static Planetfall Spawn(PlanetfallDef def, float stationX)
     {
         var p = Create(def, false);
         if (p == null) return null;
+        if (!float.IsNaN(stationX))
+        {
+            p.homeX = stationX;
+            p.clock = ArriveSeconds;
+        }
         p.Step(0f, true);
         PortalPressure.SetWording(def.urgeBanner, def.chipPrefix);
         WorldBanner.Show(def.openBanner);

@@ -261,6 +261,7 @@ public static class PilotAirspace
         get
         {
             if (BossEncounter.Running) return true;
+            if (LegSkirmish.Admitting) return false;   // the flight's skirmish: its pilots fly in (LegSkirmish)
             var wm = WorldManager.Instance;
             if (wm == null) return false;
             if (wm.PortalIsOpen) return !PortalPressure.AdmitsPilots;

@@ -60,7 +60,7 @@ public static class LoopTest
         // Lift-offs and planetfalls stand aside (LiftoffTest, PlanetfallTest): the
         // boss's end opens the portal at once, except after the final world,
         // which has no portal: its end is the loop itself (Space, one loop on;
-        // LoopStartsStraightFromTheLiftoff plays the real lift-off).
+        // LoopAfterTheLiftoffFlight plays the real lift-off).
         LiftoffCatalog.Enabled = false;
         bool fallsWere = PlanetfallCatalog.Enabled;
         PlanetfallCatalog.Enabled = false;
@@ -73,7 +73,7 @@ public static class LoopTest
             LoopFromARunBegunInTheLastWorld();
             LoopCountsOnlyBackOnTheStartWorld();
             StartWorldHintShowsOnce();
-            LoopStartsStraightFromTheLiftoff();
+            LoopAfterTheLiftoffFlight();
             LoopScalingAppliesAndCaps();
             SpeedMultiplierTiersAndCap();
             HudBadgesFit();
@@ -292,8 +292,8 @@ public static class LoopTest
 
     // ---- 3. leaving the final world -------------------------------------------------------
 
-    // The final world has no portal. With lift-offs switched off (this suite) its boss's end
-    // loops at once; LoopStartsStraightFromTheLiftoff plays the real lift-off.
+    // With lift-offs switched off (this suite: no flight brought the way on into view) the final world's
+    // boss's end loops at once; LoopAfterTheLiftoffFlight plays the real lift-off and its portal.
     static void LoopGoesToSpace()
     {
         FreshScene(Last, 0);
@@ -409,9 +409,10 @@ public static class LoopTest
         Object.DestroyImmediate(wm.gameObject);
     }
 
-    // Desert's lift-off: after its interlude in Space's sky the loop begins at once, no portal --
-    // whichever world the run began in.
-    static void LoopStartsStraightFromTheLiftoff()
+    // Desert's lift-off: after its flight in Space's sky the portal round to Space opens with its pressure -- the loop is
+    // the pilot's choice, never automatic (the hazardous route stays open) -- and through it the loop begins, whichever
+    // world the run began in.
+    static void LoopAfterTheLiftoffFlight()
     {
         LiftoffCatalog.Enabled = true;
         try
@@ -424,21 +425,26 @@ public static class LoopTest
                 RunScore.Tick(30f, .3f);
                 PlayBoss(wm);
                 var l = Liftoff.Live;
-                Check("Desert's boss down (run begun in " + WorldManager.Worlds[begun].displayName + "): the lift-off, no portal",
+                Check("Desert's boss down (run begun in " + WorldManager.Worlds[begun].displayName + "): the lift-off, no portal yet",
                       l != null && Portal.Live == null && wm.PortalIsOpen && !PortalPressure.Active);
                 long before = RunScore.Total;
                 bool noPortal = true;
                 int changes = 0, world = WorldManager.CurrentIndex;
-                for (int i = 0; i < 1200 && Liftoff.Live != null; i++)
+                for (int i = 0; i < 1500 && Liftoff.Live != null; i++)
                 {
                     try { Liftoff.Live.Step(1f / 60f); }
                     catch (System.Exception ex) { Debug.LogWarning("[LOOP] lift-off step threw: " + ex.Message); }
-                    noPortal &= Portal.Live == null && !PortalPressure.Active;
+                    if (Liftoff.Live != null) noPortal &= Portal.Live == null && !PortalPressure.Active;
                     if (WorldManager.CurrentIndex != world) { changes++; world = WorldManager.CurrentIndex; }
                 }
-                Check("the lift-off ends straight in Space's level: no portal, no pressure, one world change (" + changes + ")",
-                      Liftoff.Live == null && noPortal && Object.FindFirstObjectByType<Portal>() == null && changes == 1 &&
-                      WorldManager.CurrentIndex == 0 && wm.Stage == WorldManager.LevelStage.Level && !wm.PortalIsOpen);
+                Check("the flight ends at the portal round to Space with its pressure; no world change, no loop yet (" + changes + ")",
+                      Liftoff.Live == null && noPortal && Portal.Live != null && PortalPressure.Active && PortalPressure.Destination == 0 &&
+                      changes == 0 && WorldManager.CurrentIndex == Last && wm.PortalIsOpen && RunLoop.Index == 0);
+                for (int i = 0; i < 120; i++) wm.Tick(1f / 60f);
+                Check("... 2 s on: it waits for the pilot", Portal.Live != null && WorldManager.CurrentIndex == Last && RunLoop.Index == 0);
+                if (Portal.Live != null) Portal.Live.Enter();
+                Check("through it: Space's level, one world change", WorldManager.CurrentIndex == 0 &&
+                      wm.Stage == WorldManager.LevelStage.Level && !wm.PortalIsOpen && !PortalPressure.Active);
                 Check("... loopIndex 0 -> 1, exactly once", RunLoop.Index == 1 && RunScore.Parts.loops == 1);
                 Check("... + Desert's world bonus only (" + before + " -> " + RunScore.Total + ")",
                       RunScore.Total == before + ScoreRules.WorldClearedPoints(Last, 0));
@@ -446,8 +452,10 @@ public static class LoopTest
                       Mathf.Approximately(moveBackGround.speed, WorldManager.ArrivalSpeed(1)) &&
                       Mathf.Approximately(wm.DistanceLeft, wm.WorldDistance) && !BossEncounter.DoneInWorld(Last));
                 wm.Tick(5f);
-                Check("... 5 s on: still no portal, still loop 2, Space's clock running",
+                Check("... 5 s on: no portal, still loop 2, Space's clock running",
                       Portal.Live == null && RunLoop.Index == 1 && WorldManager.CurrentIndex == 0 && wm.LevelClockSeconds > 0f);
+                if (LegPlanet.Live != null) Object.DestroyImmediate(LegPlanet.Live.gameObject);
+                foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) Object.DestroyImmediate(p.gameObject);
                 Object.DestroyImmediate(wm.gameObject);
             }
         }

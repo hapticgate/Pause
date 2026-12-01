@@ -923,6 +923,18 @@ public class enmiesOnBoard : MonoBehaviour {
         return TrySpawnDef(def, x);
     }
 
+    // LegSkirmish: one of the scripted waves on the flight between planets, placed like any spawn (the density's room, the lane,
+    // the pilots' airspace) although every timed spawner is suspended through the leg. False: no room / no place now (skipped).
+    public bool SpawnLeg(EnemyDef def, float x)
+    {
+        if (def == null || !EnemyDensity.RoomFor(EnemyDensity.Hud)) return false;
+        sizeDraw = float.NaN;
+        int before = SpawnedCount;
+        bool placed = TrySpawnDef(def, x);
+        sizeDraw = float.NaN;
+        return placed && SpawnedCount > before;
+    }
+
     // Phase index -> fighter tier window: the extras start in phase 2, which
     // fields tiers 1-2; phase 3 tiers 1-3; phase 4 tiers 2-4. From phase 2 a
     // quarter of the picks are the world's rocks or its heavy instead (where

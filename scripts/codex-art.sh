@@ -1,9 +1,18 @@
 #!/bin/zsh
 # usage: runcodex.sh <workdir> <prompt-file> <last-msg-file> [image refs...]
-# one codex at a time: mkdir lock shared by every run of this script
+# at most CODEX_SLOTS codex runs at once (default 3): mkdir lock slots shared by every run of this script.
+# Slot 1 is the old single lock dir, so runs of the older one-at-a-time script still count against the total.
 LOCK=${CODEX_LOCK:-/tmp/pause-codex.lock.d}
-while ! mkdir $LOCK 2>/dev/null; do sleep 20; done
-trap "rmdir $LOCK" EXIT
+SLOTS=${CODEX_SLOTS:-3}
+HELD=""
+while [[ -z $HELD ]]; do
+  for n in {1..$SLOTS}; do
+    S=$LOCK; (( n > 1 )) && S=$LOCK.$n
+    if mkdir $S 2>/dev/null; then HELD=$S; break; fi
+  done
+  [[ -z $HELD ]] && sleep 20
+done
+trap "rmdir $HELD" EXIT
 WD=$1; P=$2; OUT=$3; shift 3
 ARGS=()
 for i in "$@"; do ARGS+=(-i "$i"); done

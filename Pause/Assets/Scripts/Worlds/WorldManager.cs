@@ -26,10 +26,13 @@ using UnityEngine.SceneManagement;
 //           until the ship touches it, then the descent (Planetfall), which
 //           calls Advance while its clouds hide the view. A world left by
 //           lift-off (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert) climbs to space first (Liftoff):
-//           the same stage, no pressure, nothing spawning, until its calm
-//           interlude ends and it opens the gateway (OpenGateway) -- or,
-//           the last live world's (Desert's, the final world), starts the
-//           loop at once (StartLoop): there is no portal after the final world.
+//           the same stage, no pressure, until its interlude -- the flight
+//           to the next planet, with a skirmish on the way (LegPlanet,
+//           LegSkirmish) -- brings the planet on station and it opens the
+//           gateway (OpenGateway). The last live world's (Desert's, the
+//           final world) flies the same way and opens the portal round to
+//           Space with the same pressure (OpenGateway flown): the loop is
+//           the pilot's choice too. Never a landing or a loop by itself.
 //
 // Through the portal: the next planet. After the final world there is no
 // portal: the ship lifts off and the run starts over in Space, the first
@@ -587,15 +590,21 @@ public class WorldManager : MonoBehaviour
     // approach, Verdant's on Ember's, Ember's on Tide's, Tide's on Storm's, Storm's on Desert's. The last
     // live world (LastLiveWorld) has no gateway at all: the loop starts
     // (StartLoop, a loop is never a planetfall and never a portal).
-    public void OpenGateway()
+    public void OpenGateway() { OpenGateway(float.NaN, false); }
+
+    // `flown`: the lift-off's flight brought the way on into view (Liftoff.Finish) -- the next planet on station at
+    // `stationX` (NaN: no planet was drawn), its planetfall taking over in that pose; on the last world, the portal round to
+    // Space with its pressure, exactly like any other gateway (the hazardous route stays open there too). Not flown (no
+    // lift-off art, the final world's missing cinematic): as before, the last world's loop starts at once.
+    public void OpenGateway(float stationX, bool flown)
     {
         if (!portalOpen) return;
-        if (!HasNext) { StartLoop(); return; }
+        if (!HasNext && !flown) { StartLoop(); return; }
         int destination = PortalDestination;
         PortalPressure.Open(destination);
         // A planet arrived at by planetfall shows itself instead (and falls
         // back to the portal if its art is missing).
-        if (Planetfall.Spawn(PlanetfallCatalog.For(CurrentIndex, destination, false)) != null) return;
+        if (HasNext && Planetfall.Spawn(PlanetfallCatalog.For(CurrentIndex, destination, false), stationX) != null) return;
         // The portal wears its world's colour.
         Portal.Spawn(Current.portalColor);
     }
@@ -772,6 +781,7 @@ public class WorldManager : MonoBehaviour
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) BossUtil.Kill(p.gameObject);
         if (Planetfall.Live != null) BossUtil.Kill(Planetfall.Live.gameObject);
         if (Liftoff.Live != null) BossUtil.Kill(Liftoff.Live.gameObject);
+        LegPlanet.End();
         if (PortalArrival.Live != null) BossUtil.Kill(PortalArrival.Live.gameObject);
         if (CurrentIndex == last) return;
         CurrentIndex = last;
