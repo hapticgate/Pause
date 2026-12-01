@@ -36,14 +36,41 @@ P.poly(spline([(530,3260),(908,3200),(908,4010),(530,4030),(512,3700)],True),PEA
 vband(main,250,180,260,LEVEE)
 for pts,w in ((west,230),(east,200)): band(pts,w,LEVEE)                     # the natural levees
 # ---- the backswamp marshes: still tea-dark water with reed fringes, in the low ground behind the levees ------------------
-def marsh(outer,inner):
-    P.poly(spline(outer,True),REED); P.poly(spline(inner,True),BACK,(16,50,40),1)
-marsh([(700,430),(840,420),(880,560),(860,700),(760,720),(690,600)],[(720,460),(830,455),(855,570),(840,680),(770,690),(712,590)])          # head, east: the karst bend's backswamp
-marsh([(-12,60),(150,70),(190,170),(130,280),(-12,290)],[(-12,90),(130,100),(160,170),(115,250),(-12,260)])                                 # head, west, behind the karst
-marsh([(-12,2440),(200,2470),(260,2600),(230,2700),(-12,2690)],[(-12,2470),(180,2500),(228,2600),(205,2672),(-12,2665)])                     # the west backswamp above the mere, opening into it
-marsh([(530,3195),(908,3200),(908,3300),(700,3310),(560,3270)],[(560,3215),(908,3222),(908,3280),(700,3288),(585,3255)])                     # below the dyke: the polders' seep marsh
-marsh([(700,3420),(908,3400),(908,3600),(800,3590),(720,3520)],[(730,3440),(908,3428),(908,3570),(810,3562),(748,3510)])                     # narrows, east: the weir creek's source
-marsh([(-12,3060),(130,3090),(200,3200),(150,3280),(-12,3290)],[(-12,3090),(110,3115),(170,3200),(130,3255),(-12,3262)])                     # below the mere, draining into it
+# Natural forms (2026-11-30, the geometry audit: the first plan's marshes were smooth ovals inside an even reed ring, painted as perfect
+# oval ponds behind ring dykes). A backswamp pond is a ragged lagoon: its shore wanders in and out (a deterministic sum of sines along the
+# shore, phase per pond: no noise, no random), the reed bed is wide in one bay and gone in another, peat forest juts into the water in
+# tongues and sits on it as islets, and reed islands stand in the open water. Reference: the backswamp lagoons of the Sundarbans and
+# the Okavango.
+def wobble(pts, amp, ph, k=(3, 5, 9)):
+    n=len(pts); out=[]
+    for i,(x,y) in enumerate(pts):
+        t=2*math.pi*i/n; a=pts[i-1]; b=pts[(i+1)%n]; tx,ty=b[0]-a[0],b[1]-a[1]; l=math.hypot(tx,ty) or 1
+        d=amp*(.55*math.sin(k[0]*t+ph)+.3*math.sin(k[1]*t+2.1*ph+1)+.15*math.sin(k[2]*t+3.7*ph+2))
+        out.append((x+ty/l*d, y-tx/l*d))
+    return out
+def marsh(outer,inner,ph=0.,tongues=(),islets=()):
+    o=wobble(spline(outer,True,10),22,ph); w=wobble(spline(inner,True,10),13,ph+2.3)
+    P.poly(o,REED); P.poly(w,BACK,(16,50,40),1)
+    for (x,y,rx,ry,a) in tongues: P.poly(wobble(oval(x,y,rx,ry,a,24),5,ph+x*.01),PEAT)          # peat forest reaching into the water
+    for (x,y,r) in islets: P.poly(wobble(oval(x,y,r,r*.7,(x*7)%180,18),3,ph+y*.01),REED)          # reed islands in the open water
+marsh([(700,430),(790,410),(850,440),(882,540),(870,640),(840,712),(770,728),(712,668),(690,560)],
+      [(724,462),(800,445),(838,480),(858,560),(846,650),(808,690),(768,696),(726,640),(712,560)],.7,
+      tongues=((842,520,30,14,-20),(740,640,24,12,30)),islets=((790,560,14),(812,640,10)))                                    # head, east: the karst bend's backswamp
+marsh([(-12,50),(90,58),(160,90),(196,170),(170,240),(120,292),(-12,300)],
+      [(-12,88),(80,96),(140,122),(165,176),(140,232),(100,262),(-12,266)],1.9,
+      tongues=((150,200,26,12,40),),islets=((70,170,12),))                                                                      # head, west, behind the karst
+marsh([(-12,2430),(110,2448),(205,2480),(262,2570),(250,2660),(205,2706),(-12,2700)],
+      [(-12,2466),(100,2484),(182,2512),(230,2590),(220,2650),(190,2676),(-12,2668)],3.1,
+      tongues=((120,2470,28,12,8),(210,2640,22,12,-30)),islets=((80,2580,13),(160,2560,9)))                                    # the west backswamp above the mere, opening into it
+marsh([(530,3192),(640,3186),(760,3204),(908,3196),(908,3306),(790,3300),(690,3316),(560,3272)],
+      [(562,3214),(650,3210),(770,3226),(908,3220),(908,3284),(800,3282),(700,3292),(586,3256)],4.4,
+      tongues=((660,3200,26,10,4),(820,3290,30,10,-6)),islets=((740,3254,10),))                                                # below the dyke: the polders' seep marsh
+marsh([(700,3418),(800,3404),(908,3398),(908,3604),(830,3596),(760,3560),(716,3500)],
+      [(730,3440),(810,3430),(908,3426),(908,3572),(836,3566),(776,3536),(744,3490)],5.6,
+      tongues=((800,3420,24,10,10),(760,3540,22,12,40)),islets=((850,3500,12),))                                               # narrows, east: the weir creek's source
+marsh([(-12,3052),(90,3070),(150,3100),(204,3180),(186,3250),(140,3290),(-12,3296)],
+      [(-12,3088),(80,3104),(126,3130),(172,3196),(150,3246),(110,3264),(-12,3264)],6.8,
+      tongues=((120,3100,24,10,12),),islets=((60,3180,11),))                                                                   # below the mere, draining into it
 P.line(spline([(150,150),(260,110),(360,120),(430,140)]),BACK,16)                                      # head, west marsh: its creek round the karst's north foot to the river
 P.line(spline([(712,560),(690,575),(668,580)]),BACK,16)                                                   # head, east marsh: drains into the bend
 P.line(spline([(585,3250),(520,3230),(478,3225)]),BACK,14)                                                # the seep marsh drains to the river beside the sluice
@@ -98,10 +125,36 @@ for (x,y,a) in ((292,1720,0),(740,1800,0)):
 # ---- below the Confluence: the dyke, the Breach, the splay, the drowned polders, the pump house ---------------------------
 dyke=[(468,2530),(522,3150),(908,3175)]
 P.poly([(470,2540),(908,2540),(908,3165),(524,3150)],(64,126,108))                             # drowned polders: shallow water over the fields
-for i in range(12):
-    for j in range(6):
-        x=548+j*58; y=2570+i*48
-        if x<908: P.poly(box(x,y,54,44,0),None,(120,150,110),1.4)                             # the old field banks under water
+# the old field banks under water (2026-11-30, the geometry audit: the first plan's ruler grid of equal squares). Polders are laid out from
+# their dyke: the long banks run with the dyke (bending a little where the dyke bends and the land falls toward the river), at uneven
+# spacing; the cross banks are set per strip, never lined up with the next strip's, a little skewed; plots narrow and widen; banks have
+# slumped away in places (gaps) and the breach's flood washed them out near the splay. Reference: the old rice polders of the Mekong delta.
+def dx_dyke(y): return 468+(y-2530)*(522-468)/(3150-2530)
+LONG=(40,92,150,196,262,318,371)
+CROSS=((2580,2626,2690,2731,2800,2858,2905,2978,3036,3090),(2566,2622,2668,2742,2790,2846,2930,2984,3050,3104),
+       (2598,2644,2710,2760,2822,2870,2936,2992,3040,3098),(2574,2640,2682,2748,2812,2852,2914,2970,3030,3088),
+       (2590,2632,2700,2752,2808,2880,2926,2996,3062,3110),(2570,2628,2676,2736,2796,2850,2918,2960,3026,3084),
+       (2604,2652,2694,2770,2818,2864,2944,2990,3044,3100),(2582,2620,2688,2730,2798,2856,2902,2976,3034,3092))
+GAPS={(1,2700),(3,2930),(4,2640),(6,2830),(2,3020),(5,3060)}
+BANK=(120,150,110)
+def bend(o,y): return o+6*math.sin((y-2540)/170.+o*.03)+(y-2540)*.012*(o/100.)
+for o in LONG:
+    pts=[(dx_dyke(y)+bend(o,y),y) for y in range(2550,3150,10)]
+    pts=[p for p in pts if p[0]<906]
+    run=[]
+    for p in pts:
+        if any(abs(p[1]-gy)<16 and LONG.index(o)==gi for gi,gy in GAPS):
+            if len(run)>1: P.line(run,BANK,2.2)
+            run=[]
+        else: run.append(p)
+    if len(run)>1: P.line(run,BANK,2.2)
+edges=(0,)+LONG+(460,)
+for si in range(len(edges)-1):
+    for k,y in enumerate(CROSS[si%len(CROSS)]):
+        if (si*7+k*3)%11==0: continue                                                           # a cross bank slumped away
+        o0,o1=edges[si],edges[si+1]; sk=((si*5+k*3)%7-3)*1.6                                   # each a little skewed
+        a=(dx_dyke(y)+bend(o0,y)+3,y-sk); b=(dx_dyke(y)+bend(o1,y)-3,y+sk)
+        if a[0]<906: P.line([a,(min(b[0],906),b[1])],BANK,2.2)
 P.poly(spline([(482,2680),(560,2600),(700,2620),(800,2760),(760,2900),(620,2930),(520,2800)],True),SAND)  # the splay
 for pts in ([(490,2700),(560,2690),(640,2740),(720,2800)],[(495,2715),(580,2760),(630,2850),(660,2930)],[(492,2705),(560,2730),(590,2820)]):
     P.line(spline(pts),SILT,7)
@@ -111,7 +164,12 @@ P.poly(box(482,2712,22,90,-5),RIVER)                                            
 P.poly(box(548,3140,30,22,0),ROOF,(30,24,18),1)                                                 # the pump house at the sluice
 P.line(spline([(522,3130),(500,3170),(455,3200)]),SILT,9)                                       # the sluice creek back to the river
 # ---- the Lily Mere and its creek ----------------------------------------------------------------------------------------------
-P.poly(oval(185,2870,185,230),REED); P.poly(oval(185,2870,150,195),MERE,(16,60,48),1.2)
+# the Lily Mere (2026-11-30, the geometry audit: was a perfect oval in an even reed ring): a round-ish oxbow lake with a wandering
+# shore, a wide reed bed on its south-west, forest down to the water on the north-east, two peat points. Reference: an oxbow lagoon
+# of the Okavango / the Sundarbans.
+P.poly(wobble(spline([(30,2650),(150,2632),(280,2660),(352,2760),(360,2900),(320,3040),(220,3108),(90,3100),(14,3000),(0,2780)],True,10),20,8.1),REED)
+P.poly(wobble(spline([(60,2690),(160,2676),(262,2700),(320,2786),(330,2900),(298,3010),(210,3064),(100,3060),(40,2980),(34,2780)],True,10),11,9.3),MERE,(16,60,48),1.2)
+for (x,y,rx,ry,a) in ((300,2720,34,14,-40),(312,3000,30,12,35)): P.poly(wobble(oval(x,y,rx,ry,a,24),5,x*.01),PEAT)
 P.line(spline([(318,2800),(326,2786),(332,2776)]),MERE,16)
 for (x,y,r) in ((150,2740,22),(205,2810,28),(120,2880,20),(240,2940,24),(165,3010,26),(270,2850,18),(90,2800,16),(215,2700,16),(110,2960,16),(240,3040,16)):
     P.circle(x,y,r,LILY,(50,100,60),1); P.circle(x+r*.3,y-r*.3,4,BLOOM)
