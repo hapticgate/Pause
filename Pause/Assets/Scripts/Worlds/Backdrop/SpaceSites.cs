@@ -194,7 +194,14 @@ public partial class SpaceDirector
     // Would a body entering at (x, y), half-extent `reach`, scrolling at `rate` (a catalog layer's rate; faster than the sky)
     // and drifting sideways by up to `slack` over its crossing, keep clear of every keep-out disc for as long as it is in view?
     // Relative to the sky it slides straight down from its entry to its exit, a distance that does not depend on the speed.
+    // (the landmark in view, SpaceLandmarks, holds its discs too: every Story* check answers for both)
     public bool StoryFit(float x, float y, float reach, float rate, float slack = 0f)
+    {
+        return LandmarkFit(x, y, reach, rate, slack) && StoryFitSites(x, y, reach, rate, slack);
+    }
+
+    // ... the story site's discs alone.
+    bool StoryFitSites(float x, float y, float reach, float rate, float slack = 0f)
     {
         if (storyLayout == 0 || storySky == null || storySky.TileHeight <= 0f) return true;
         float skyRate = storySky.layer.rate;
@@ -221,6 +228,11 @@ public partial class SpaceDirector
     // Is a body of half-extent `reach` at (x, y) clear of every keep-out disc in view right now?
     public bool StoryClearAt(float x, float y, float reach)
     {
+        return LandmarkClearAt(x, y, reach) && StoryClearAtSites(x, y, reach);
+    }
+
+    bool StoryClearAtSites(float x, float y, float reach)
+    {
         if (storyLayout == 0 || storySky == null || storySky.TileHeight <= 0f) return true;
         float k = StoryPxToWorld;
         for (int j = 0; j < storyCount; j++)
@@ -243,6 +255,7 @@ public partial class SpaceDirector
     public const float StorySkySlow = .5f, StorySkyFast = 1.8f;
     public bool StoryClearPath(float x, float y, float reach, float vx)
     {
+        if (!LandmarkClearPath(x, y, reach, vx)) return false;
         if (storyLayout == 0 || storySky == null || storySky.TileHeight <= 0f) return true;
         float s = storySky.layer.rate * Mathf.Max(1f, storyLastV);
         float sLo = s * StorySkySlow, sHi = s * StorySkyFast + .01f;
@@ -271,6 +284,7 @@ public partial class SpaceDirector
     // Steering backup for a drifting asteroid in flight: a vertical push off any disc it is about to touch.
     internal void StoryPush(float x, float y, float reach, ref float ay)
     {
+        LandmarkPush(x, y, reach, ref ay);
         if (storyLayout == 0 || storySky == null || storySky.TileHeight <= 0f) return;
         float k = StoryPxToWorld;
         for (int j = 0; j < storyCount; j++)
@@ -293,23 +307,45 @@ public partial class SpaceDirector
     // (scrolling slowly with the sky) shoulders it along instead of the rock ever crossing a part. Allocation-free.
     internal void StoryResolve(float x, ref float y, float reach)
     {
-        if (storyLayout == 0 || storySky == null || storySky.TileHeight <= 0f) return;
-        float k = StoryPxToWorld;
-        for (int j = 0; j < storyCount; j++)
+        // Every disc's chord on the rock's vertical line (landmark and site together, so leaving one never drops it into the
+        // other when they sit close), then the nearer way out of the run of chords it is in.
+        int n = LandmarkChords(x, reach, resolveLo, resolveHi, 0);
+        if (storyLayout != 0 && storySky != null && storySky.TileHeight > 0f)
         {
-            var p = StoryParts[storyFirst + j];
-            float r = StoryRadiusPx(p) * k + reach + .02f;
-            int c0 = StoryCopyNear(p.y, y);
-            for (int c = c0 - 1; c <= c0 + 1; c++)
+            float k = StoryPxToWorld;
+            for (int j = 0; j < storyCount && n < resolveLo.Length; j++)
             {
-                Vector2 w = StoryWorld(p.x, p.y, c);
-                float dx = x - w.x, dy = y - w.y;
-                if (dx * dx + dy * dy >= r * r) continue;
-                float h = Mathf.Sqrt(Mathf.Max(0f, r * r - dx * dx));
-                y = w.y + (dy >= 0f ? h : -h);
+                var p = StoryParts[storyFirst + j];
+                float r = StoryRadiusPx(p) * k + reach + .02f;
+                int c0 = StoryCopyNear(p.y, y);
+                for (int c = c0 - 1; c <= c0 + 1 && n < resolveLo.Length; c++)
+                {
+                    Vector2 w = StoryWorld(p.x, p.y, c);
+                    float dx = x - w.x;
+                    if (dx * dx >= r * r) continue;
+                    float h = Mathf.Sqrt(r * r - dx * dx);
+                    resolveLo[n] = w.y - h; resolveHi[n] = w.y + h; n++;
+                }
             }
         }
+        if (n == 0) return;
+        float up = y, down = y;
+        for (int pass = 0; pass <= n; pass++)
+        {
+            bool moved = false;
+            for (int i = 0; i < n; i++) if (up > resolveLo[i] && up < resolveHi[i]) { up = resolveHi[i]; moved = true; }
+            if (!moved) break;
+        }
+        for (int pass = 0; pass <= n; pass++)
+        {
+            bool moved = false;
+            for (int i = 0; i < n; i++) if (down > resolveLo[i] && down < resolveHi[i]) { down = resolveLo[i]; moved = true; }
+            if (!moved) break;
+        }
+        y = up - y <= y - down ? up : down;
     }
+
+    static readonly float[] resolveLo = new float[48], resolveHi = new float[48];
 
     // The keep-out discs of the parts drawn this frame (x, y, radius; world units): tests and previews. Fills `into`, returns the count.
     public int StoryDiscs(Vector3[] into)

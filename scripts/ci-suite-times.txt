@@ -379,6 +379,7 @@ SpaceBossMusicTest 4.6
 SpaceDockTest 4.5
 SpaceEliteTest 5.9
 SpaceHazardRocksTest 1.0
+SpaceLandmarksTest 9.0
 SpaceLegSpawnTest 32.7
 SpacePlanetSheetTest 1.2
 SpaceSitesTest 4.3
