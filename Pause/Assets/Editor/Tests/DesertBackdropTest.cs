@@ -109,11 +109,13 @@ public static class DesertBackdropTest
         for (float t = 0f; t < seconds; t += Dt) { wb.Step(Dt); if (each != null) each(); }
     }
 
-    // the fewest pieces a seeded run of a WILD story loop must show (-1: not one; a dealt layout or Ammar's gorge shows more than four):
-    // its own people, the Erg Edge's camp and caravan (a wild story with none -- v3, the Dry Lake -- nothing at all)
+    // the fewest pieces a seeded run of a story loop must show (-1: not one; a dealt layout shows more than four): its own people, the Erg
+    // Edge's camp and caravan (a wild story with none -- v3, the Dry Lake -- nothing at all), and Ammar's gorge (v2) every one of its story
+    // props in view (camp, caravan, dig, station: four since the balloons went, 2026-12-01)
     static int Least(int v)
     {
-        if (!DesertTuning.IsStoryLoop(v) || v == 2) return -1;
+        if (!DesertTuning.IsStoryLoop(v)) return -1;
+        if (v == 2) return DesertPropsTuning.StoryKinds(2).Length;
         var k = DesertPropsTuning.StoryKinds(v);
         return k != null && k.Length == 0 ? 0 : 1;
     }
