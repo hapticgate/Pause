@@ -1134,10 +1134,13 @@ public static class AltitudeLowPassTest
                 guns.Centre(planner, set.HalfHeight, i, out cx, out cgy);
                 float r = guns.Discs[i].r / k;
                 bool room = false;
-                for (float dy = -r; dy <= r && !room; dy += GroundCannons.GunScanStep)
-                    for (float dx = -r; dx <= r && !room; dx += GroundCannons.GunScanStep)
+                // (a grid centred on the disc, half the search's step: a roof-sized disc has only a few spots)
+                float step = GroundCannons.GunScanStep * .5f;
+                int n = Mathf.CeilToInt(r / step);
+                for (int jy = -n; jy <= n && !room; jy++)
+                    for (int ix = -n; ix <= n && !room; ix++)
                     {
-                        float x = cx + dx; double gy = cgy + dy;
+                        float x = cx + ix * step; double gy = cgy + jy * step;
                         if (!dir.OnGunGround(x, gy, rx, ry)) continue;
                         bool ground = planner.Match(x, gy, rx, ry, def.on) >= .999f || (land != GroundClass.None && planner.Match(x, gy, rx, ry, land) >= .999f);
                         bool dry = world == "Desert" || planner.Match(x, gy, rx, ry, GroundClass.Water) == 0f;
