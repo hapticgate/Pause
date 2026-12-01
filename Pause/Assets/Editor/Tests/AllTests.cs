@@ -452,6 +452,7 @@ public static class AllTests
         ("CloudShadowTest", CloudShadowTest.Execute),
         ("BackdropAnchorTest", BackdropAnchorTest.Execute),
         ("AltitudeChangeTest", AltitudeChangeTest.Execute),
+        ("AltitudeAirCloudsTest", AltitudeAirCloudsTest.Execute),
         ("AltitudeLowPassTest", AltitudeLowPassTest.Execute),
         ("LowBossTest", LowBossTest.Execute),
         ("AltitudeBannerFitTest", AltitudeBannerFitTest.Execute),

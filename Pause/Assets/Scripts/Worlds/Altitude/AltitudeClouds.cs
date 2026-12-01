@@ -24,6 +24,15 @@ using UnityEngine;
 // holds it as a still frame. Sorted above the backdrop and the docks while a bank is below the ship (UnderOrder, under the
 // weather), and over the ship as it goes past it (OverOrder: under every HUD sprite, bullets and floaties), so the HUD stays
 // readable through the whole move.
+//
+// AT THE SHIP'S HEIGHT (user, 2026-12-01: "have the clouds stay and drift away slowly vs just disappear ... and sometimes just in
+// general have the clouds be there"; docs/altitude-change.md, "Clouds at the ship's height"). The same pool and atlas, kept for
+// the planet visit, also draws the AIR BANKS: the LINGER -- the climb leaves its banks at the first dissolve step below the
+// ship, and they scroll slowly down, drift sideways with parallax and dissolve away over AltitudeTuning.LingerSeconds -- and
+// the CRUISE GROUPS -- now and then, through calm cruise, a few banks under the ship, a thin wisp layer and sometimes a near
+// bank at its height slide down past it. Never drawn over play (ShipPlaneOrder is under the weather), see-through at the
+// ship's height, out of the way of the cloud shadows (CloudShadowLayer: a separate layer, far above) on the ship and capped
+// with them (AltitudeTuning.AirCoverCap). AltitudeChange says when (AirInput).
 public sealed class AltitudeClouds
 {
     // ---- timing (fractions of the move) ----
@@ -45,6 +54,11 @@ public sealed class AltitudeClouds
     public const int BankCount = 15, WispCount = 10;
     public const int Shapes = 4, Levels = 4, CellW = 96, CellH = 64, AtlasW = 400, AtlasH = 256;
     const float E = .07f;                      // the perspective's near limit (a bank passes the camera at its passAt)
+    // ---- the air banks (the linger after a climb, the cruise groups; AltitudeTuning has the knobs) ----
+    public const float ClimbEndAppear = .7f;   // the climb leaves its banks at the first dissolve step (the linger thins them on)
+    public const int ShipPlaneOrder = AltitudeVeil.Order + 11;   // -9: at the ship's height, over the banks below and every
+                                                                  // backdrop layer, under the weather (-8), the hazards and play
+    public const float InkShare = .45f;        // the share of a bank's cell its drawing covers (dissolve level 0-1: coverage)
 
     struct Bank { public int layer, shape; public bool flip; public Vector2 dir; public float passAt, size, drift; }
     struct Wisp { public Vector2 dir; public float phase, life, len; }
@@ -76,6 +90,25 @@ public sealed class AltitudeClouds
     float trail, wispClock, lastP = -1f;
     AltitudePhase lastPhase = AltitudePhase.Cruise;
 
+    public enum AirKind : byte { None, Linger, Under, Wisp, Near }
+    struct AirBank { public AirKind kind; public int shape, level, order; public bool flip; public float x, y, vx, vy, k, alpha, yield, age, life; }
+    readonly AirBank[] airBanks = new AirBank[BankCount];
+    readonly System.Random airRng;
+    bool airOn, lingerOn, groupOn, crowded;
+    float cruiseWait, groupOut, crowdClock, shadowCover;
+
+    // What the air banks need to know (AltitudeChange fills it every frame; the default -- the tests' plain Step -- lets a
+    // linger play and starts no cruise group).
+    public struct AirInput
+    {
+        public bool calm;                // a cruise group may show: cruise, live, no card, no boss, no warning
+        public bool canStart;            // ... and a new one may start (room before the dive's warning and the boss warning)
+        public bool hurry;               // what lingers thins out now (the boss coming out, the run ending)
+        public bool hasShip;
+        public Vector3 ship;             // the ship, world space
+        public CloudShadowLayer shadows; // the world's cloud shadows (null: none)
+    }
+
     // ---- what it shows (tests) ----
     public bool Ready => root != null;
     public Transform Root => root;
@@ -92,7 +125,29 @@ public sealed class AltitudeClouds
     public Color32[] Pixels => pixels;   // the atlas as drawn (edit mode only; null in play)
     public SpriteRenderer BankRenderer(int i) { return bankSr != null && i >= 0 && i < bankSr.Length ? bankSr[i] : null; }
 
-    AltitudeClouds(string world, Palette pal) { this.world = world; this.pal = pal; }
+    // ---- the air banks (tests) ----
+    public int LingerBanks { get; private set; }      // linger banks drawn this frame
+    public int CruiseBanks { get; private set; }      // cruise banks drawn this frame
+    public int ShipPlaneBanks { get; private set; }   // ... of them at the ship's height (ShipPlaneOrder)
+    public float ShipPlaneAlpha { get; private set; } // the most opaque of those this frame
+    public int TopAirOrder { get; private set; }      // the highest sorting order an air bank was drawn at this frame
+    public float AirCover { get; private set; }       // the share of the view the air banks cover this frame (alpha-weighted)
+    public float ShadowCover => shadowCover;          // the cloud shadows' share, as last sampled
+    public bool Crowded => crowded;
+    public bool Lingering => lingerOn;
+    public bool GroupOn => groupOn;
+    public int Groups { get; private set; }           // cruise groups started
+    public float CruiseWait => cruiseWait;            // seconds of calm cruise to the next group
+    public AirKind AirKindOf(int i) { return i >= 0 && i < BankCount ? airBanks[i].kind : AirKind.None; }
+
+    AltitudeClouds(string world, Palette pal)
+    {
+        this.world = world; this.pal = pal;
+        airRng = new System.Random(Seed() * 13 + 5);
+        cruiseWait = Range(AltitudeTuning.CruiseFirstMin, AltitudeTuning.CruiseFirstMax);
+    }
+
+    float Range(float a, float b) { return a + (float)airRng.NextDouble() * (b - a); }
 
     // The world's clouds (null for a world with no pass: Space).
     public static AltitudeClouds For(string world)
@@ -337,7 +392,10 @@ public sealed class AltitudeClouds
     // ---- one frame ----
 
     // `centre` / half sizes: the view (the root rides the backdrop's root, which follows the camera).
-    public void Step(float dt, AltitudePass pass, Vector3 centre, float halfW, float halfH)
+    public void Step(float dt, AltitudePass pass, Vector3 centre, float halfW, float halfH) { Step(dt, pass, centre, halfW, halfH, default); }
+
+    // ... with the air banks' situation (AltitudeChange: may a cruise group show / start, the ship, the cloud shadows).
+    public void Step(float dt, AltitudePass pass, Vector3 centre, float halfW, float halfH, in AirInput air)
     {
         VisibleBanks = VisibleWisps = LayersSeen = OverBanks = 0;
         Whiteout = 0f;
@@ -359,10 +417,14 @@ public sealed class AltitudeClouds
         bool active = diving || climbing || warnTail || trail > 0f;
         if (!active)
         {
+            // the climb is over: its banks stay below the ship and drift away (the linger); at cruise, now and then a group
+            // drifts by at the ship's height (the cruise banks)
+            if (lastPhase == AltitudePhase.Climb && root != null) BeginLinger(halfW, halfH);
             lastPhase = phase; lastP = -1f;
-            if (root != null && root.gameObject.activeSelf) root.gameObject.SetActive(false);
+            AirStep(dt, centre, halfW, halfH, air);
             return;
         }
+        if (airOn) EndAir();   // (the dive's and the climb's banks take the pool back)
         if (root == null) Ensure();
         if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
         root.position = new Vector3(centre.x, centre.y, 0f);
@@ -371,9 +433,10 @@ public sealed class AltitudeClouds
         float p = diving || climbing ? pass.MoveProgress : warnTail || phase == AltitudePhase.Warn ? 0f : 1f;
         // where the camera is among the banks: 0 above them all (cruise) .. 1 below them all (low); the climb runs it back
         float e = climbing ? 1f - p : diving ? p : warnTail ? 0f : 1f;
-        // condensing in under the ship (the warning's last moment), and fading out under it at the end of a climb
+        // condensing in under the ship (the warning's last moment), and thinning under it at the end of a climb (to the first
+        // dissolve step: the linger takes them on from there)
         float appear = warnTail ? Mathf.Clamp01((pass.PhaseTime - (AltitudeTuning.WarnSeconds - AppearSeconds)) / AppearSeconds)
-                     : climbing ? Mathf.Clamp01((1f - p) / .14f) : 1f;
+                     : climbing ? Mathf.Max(ClimbEndAppear, Mathf.Clamp01((1f - p) / .14f)) : 1f;
         int appearLevel = appear >= 1f ? 0 : appear > .66f ? 1 : appear > .33f ? 2 : 3;
         float whitePeak = climbing ? WhiteoutClimb : WhiteoutDive;
 
@@ -451,6 +514,184 @@ public sealed class AltitudeClouds
         }
     }
 
+    // ---- the air banks ----
+
+    // The climb is over: every bank it left on the view stays at the first dissolve step, below the ship, and drifts away.
+    void BeginLinger(float halfW, float halfH)
+    {
+        float fall = AltitudeTuning.LingerFall * 2f * halfH, drift = AltitudeTuning.LingerDrift * 2f * halfW, wind = airRng.Next(2) == 0 ? -1f : 1f;
+        bool any = false;
+        for (int i = 0; i < BankCount; i++)
+        {
+            var b = banks[i];
+            float par = AltitudeTuning.LingerParallax[b.layer];
+            float d = Mathf.Clamp(b.drift / .25f, -1f, 1f);
+            float life = AltitudeTuning.LingerSeconds * (b.layer == 2 ? AltitudeTuning.LingerNearShare : b.layer == 1 ? (1f + AltitudeTuning.LingerNearShare) * .5f : 1f);
+            airBanks[i] = new AirBank
+            {
+                kind = AirKind.Linger, shape = b.shape, flip = b.flip, level = 1, order = UnderOrder + b.layer,
+                x = b.dir.x * halfW, y = b.dir.y * halfH, k = b.size,
+                // a shared breeze and each bank's own pace across it; the near layer slides fastest (parallax)
+                vx = (wind * .5f + d * .5f) * drift * par, vy = -fall * par,
+                alpha = b.layer == 0 ? .85f : 1f, yield = 1f, age = 0f, life = life,
+            };
+            any = true;
+        }
+        lingerOn = any;
+        groupOn = false; groupOut = 0f; crowded = false; crowdClock = 0f;
+        airOn = lingerOn;
+    }
+
+    // A cruise group: a few banks under the ship, a thin wisp layer at its height and now and then a near bank it flies through,
+    // all entering from the top of the view and sliding down past it with the world (the nearer, the faster).
+    void StartGroup(float halfW, float halfH, float shipX)
+    {
+        for (int i = 0; i < BankCount; i++) airBanks[i].kind = AirKind.None;
+        float wind = (airRng.Next(2) == 0 ? -1f : 1f) * Range(.02f, .05f) * 2f * halfW;
+        float cx = Range(-.45f, .45f) * halfW;
+        int n = 0;
+        int under = 3 + airRng.Next(2), wisps = 2 + airRng.Next(2);
+        bool near = airRng.NextDouble() < AltitudeTuning.CruiseNearChance;
+        for (int j = 0; j < under && n < BankCount; j++, n++)
+        {
+            float k = Range(1.5f, 2.3f);
+            airBanks[n] = NewAir(AirKind.Under, cx + Range(-.55f, .55f) * halfW, halfH + k * .4f + j * Range(.2f, .35f) * halfH, k,
+                                 airRng.Next(2), wind * .6f, -2f * halfH / AltitudeTuning.CruiseUnderCross, UnderOrder + 1, AltitudeTuning.CruiseUnderAlpha);
+        }
+        for (int j = 0; j < wisps && n < BankCount; j++, n++)
+        {
+            float k = Range(1.8f, 2.6f);
+            airBanks[n] = NewAir(AirKind.Wisp, Range(-.7f, .7f) * halfW, halfH + k * .4f + Range(0f, .7f) * halfH, k,
+                                 pal.holes > .05f ? 2 : 3, wind, -2f * halfH / AltitudeTuning.CruiseWispCross, ShipPlaneOrder, AltitudeTuning.CruiseWispAlpha);
+        }
+        if (near && n < BankCount)
+        {
+            float k = Range(2.6f, 3.2f);
+            airBanks[n] = NewAir(AirKind.Near, Mathf.Clamp(shipX + Range(-.3f, .3f) * halfW, -halfW * .6f, halfW * .6f), halfH + k * .4f + Range(.3f, .8f) * halfH, k,
+                                 1, wind * 1.4f, -2f * halfH / AltitudeTuning.CruiseNearCross, ShipPlaneOrder, AltitudeTuning.CruiseNearAlpha);
+            n++;
+        }
+        groupOn = n > 0; groupOut = 0f; lingerOn = false; crowded = false; crowdClock = 0f;
+        airOn = groupOn;
+        Groups++;
+    }
+
+    AirBank NewAir(AirKind kind, float x, float y, float k, int level, float vx, float vy, int order, float alpha)
+    {
+        return new AirBank
+        {
+            kind = kind, shape = airRng.Next(Shapes), flip = airRng.Next(2) == 0, level = level, order = order,
+            x = x, y = y, k = k, vx = vx, vy = vy, alpha = Mathf.Min(alpha, order >= ShipPlaneOrder ? AltitudeTuning.ShipPlaneAlphaCap : 1f), yield = 1f,
+        };
+    }
+
+    void EndAir()
+    {
+        for (int i = 0; i < BankCount; i++) airBanks[i].kind = AirKind.None;
+        airOn = lingerOn = groupOn = false; groupOut = 0f;
+    }
+
+    // Is a cloud shadow on the ship (its core, a little wide: a bank gets out of the way before the two meet)?
+    static bool ShadowOnShip(CloudShadowLayer shadows, Vector3 ship, float alphaMin, float margin)
+    {
+        if (shadows == null) return false;
+        for (int i = 0; i < shadows.Count; i++)
+        {
+            if (!shadows.IsActive(i)) continue;
+            var sr = shadows.Renderer(i);
+            if (sr == null || !sr.enabled || sr.color.a < alphaMin) continue;
+            var b = sr.bounds;
+            if (Mathf.Abs(ship.x - b.center.x) < b.extents.x * .72f + margin && Mathf.Abs(ship.y - b.center.y) < b.extents.y * .72f + margin) return true;
+        }
+        return false;
+    }
+    public const float ShadowOnShipAlpha = .02f, ShadowOnShipMargin = .5f;   // (the tests check the meeting with .05 and no margin)
+    public static bool ShadowOnShip(CloudShadowLayer shadows, Vector3 ship) { return ShadowOnShip(shadows, ship, .05f, 0f); }
+
+    void AirStep(float dt, Vector3 centre, float halfW, float halfH, in AirInput a)
+    {
+        LingerBanks = CruiseBanks = ShipPlaneBanks = 0;
+        ShipPlaneAlpha = 0f; AirCover = 0f; TopAirOrder = int.MinValue;
+        // the cruise clock (start to start) runs only through calm cruise; the art is drawn a shape a frame ahead of the first group
+        if (a.calm && dt > 0f) cruiseWait -= dt;
+        if (a.calm && cruiseWait <= 1.5f && root == null) BuildStep();
+        if (a.canStart && a.calm && !airOn && cruiseWait <= 0f && root != null && dt > 0f)
+        {
+            // (the cloud shadows already cover most of the room the two layers share: a little later)
+            float shadowsNow = a.shadows != null ? a.shadows.Coverage() : 0f;
+            if (shadowsNow > AltitudeTuning.AirCoverResume - .12f) cruiseWait = 3f;
+            else
+            {
+                StartGroup(halfW, halfH, a.hasShip ? a.ship.x - centre.x : 0f);
+                cruiseWait = Range(AltitudeTuning.CruiseEveryMin, AltitudeTuning.CruiseEveryMax);
+            }
+        }
+        if (!airOn || root == null)
+        {
+            if (root != null && root.gameObject.activeSelf) root.gameObject.SetActive(false);
+            return;
+        }
+        if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+        root.position = new Vector3(centre.x, centre.y, 0f);
+        whiteSr.enabled = false;
+        for (int i = 0; i < WispCount; i++) wispSr[i].enabled = false;
+        if (groupOn && !a.calm && dt > 0f) groupOut = Mathf.Min(1f, groupOut + dt / AltitudeTuning.CruiseOutSeconds);
+        Vector2 ship = new Vector2(a.ship.x - centre.x, a.ship.y - centre.y);
+        bool shadowNear = a.hasShip && ShadowOnShip(a.shadows, a.ship, ShadowOnShipAlpha, ShadowOnShipMargin);
+        bool shadowOnShip = shadowNear && ShadowOnShip(a.shadows, a.ship);
+        // the two layers together: the shadows' cover is sampled four times a second (its own crowd guard's pace)
+        if (dt > 0f && (crowdClock -= dt) <= 0f) { crowdClock = .25f; shadowCover = a.shadows != null ? a.shadows.Coverage() : 0f; }
+        float view = 4f * halfW * halfH, full = 0f;
+        bool alive = false;
+        for (int i = 0; i < BankCount; i++)
+        {
+            ref AirBank b = ref airBanks[i];
+            var sr = bankSr[i];
+            if (b.kind == AirKind.None) { sr.enabled = false; continue; }
+            if (dt > 0f)
+            {
+                b.x += b.vx * dt; b.y += b.vy * dt;
+                b.age += dt * (b.kind == AirKind.Linger && a.hurry ? Mathf.Max(1f, b.life / AltitudeTuning.LingerHurrySeconds) : 1f);
+            }
+            float hx = b.k * .5f, hy = b.k * CellH / (float)CellW * .5f;
+            int level = b.level;
+            if (b.kind == AirKind.Linger) level += Mathf.FloorToInt(b.age / b.life * (Levels - b.level));
+            else level += Mathf.CeilToInt(groupOut * (Levels - b.level));
+            if (level >= Levels || b.y + hy < -halfH - .2f) { b.kind = AirKind.None; sr.enabled = false; continue; }
+            alive = true;
+            // out of the way: the cap on the two layers together, and never on the ship while a cloud shadow is on it too
+            float sx = Mathf.Abs(ship.x - b.x), sy = Mathf.Abs(ship.y - b.y);
+            bool nearShip = a.hasShip && sx < hx * .8f + AltitudeTuning.AirShipMargin && sy < hy * .8f + AltitudeTuning.AirShipMargin;
+            float target = crowded || (nearShip && shadowNear) ? 0f : 1f;
+            b.yield = Mathf.MoveTowards(b.yield, target, dt * AltitudeTuning.AirYieldPerSecond);
+            // (the ship darting under both at once: the bank goes at once, it never sits on the ship in a shadow)
+            if (shadowOnShip && sx < hx * .8f && sy < hy * .8f) b.yield = 0f;
+            float inView = Mathf.Clamp01((Mathf.Min(halfW, b.x + hx) - Mathf.Max(-halfW, b.x - hx)) / (2f * hx)) *
+                           Mathf.Clamp01((Mathf.Min(halfH, b.y + hy) - Mathf.Max(-halfH, b.y - hy)) / (2f * hy));
+            float ink = 4f * hx * hy * InkShare * inView / view * (1f - level * .2f);
+            full += ink;
+            float alpha = b.alpha * b.yield;
+            if (inView <= 0f || alpha < .01f) { sr.enabled = false; continue; }
+            sr.sprite = cells[b.shape * Levels + level];
+            sr.flipX = b.flip;
+            sr.sortingOrder = b.order;
+            sr.color = new Color(1f, 1f, 1f, alpha);
+            var t = sr.transform;
+            t.localPosition = new Vector3(b.x, b.y, 0f);
+            t.localScale = new Vector3(b.k, b.k, 1f);
+            sr.enabled = true;
+            VisibleBanks++;
+            AirCover += ink * b.yield;
+            TopAirOrder = Mathf.Max(TopAirOrder, b.order);
+            if (b.kind == AirKind.Linger) LingerBanks++; else CruiseBanks++;
+            if (b.order >= ShipPlaneOrder) { ShipPlaneBanks++; ShipPlaneAlpha = Mathf.Max(ShipPlaneAlpha, alpha); }
+        }
+        // (hysteresis on the banks' full cover, not their faded one, so the guard never flickers)
+        if (shadowCover + full > AltitudeTuning.AirCoverCap) crowded = true;
+        else if (shadowCover + full < AltitudeTuning.AirCoverResume) crowded = false;
+        if (!alive) EndAir();
+    }
+
     // Everything back (the pass is over, the world changed, the scene went).
     public void Release()
     {
@@ -464,5 +705,6 @@ public sealed class AltitudeClouds
         bankSr = wispSr = null; whiteSr = null;
         pixels = null; density = null;
         built = -1;
+        EndAir();
     }
 }

@@ -20,7 +20,7 @@ using UnityEngine;
 //   Clouds      the descent (playtest of #615: "make the descending animation last at least 2 seconds with clouds"): the dive
 //               lasts 2.0-2.4 s; on Tide, Storm and Desert through a live pass the three cloud layers are built before the dive,
 //               show under the ship, go past it, whiteout once at the punch (one whoosh, one kick), clear with wisps after, and
-//               are gone low; the climb runs them back lighter; a PAUSE holds them; a frame allocates nothing; the ship cannot
+//               are gone low; the climb runs them back lighter and leaves them lingering at cruise; a PAUSE holds them; a frame allocates nothing; the ship cannot
 //               be hit for the whole dive (DiveShield), and every world's palette is its own crisp pixel art.
 //   Pull        the dive drags the ship down (playtest of #615: "gravity pulling ... enemies disappear in the clouds ...
 //               shaking left and right barrel rolling"): the grab, then a sway and a camera shake building to the punch and
@@ -843,7 +843,11 @@ public static class AltitudeChangeTest
         });
         Check(world + ": the climb gets the cloud pass too, lighter (" + climbBanks + " banks, whiteout " + climbWhite.ToString("0.00") + ")",
               climbBanks >= 4 && climbWhite > .1f && climbWhite <= AltitudeClouds.WhiteoutClimb + 1e-3f);
-        Check(world + ": the clouds are let go at cruise", AltitudeChange.Clouds == null && (cl.Root == null) && AltitudeChange.Phase == AltitudePhase.Done);
+        // (user, 2026-12-01: "have the clouds stay and drift away slowly vs just disappear": AltitudeAirCloudsTest has the rest)
+        bool lingers = AltitudeChange.Clouds == cl && cl.Lingering && cl.LingerBanks > 0 && AltitudeChange.Phase == AltitudePhase.Done;
+        StepLive(wb, AltitudeTuning.LingerSeconds + .5f);
+        Check(world + ": at cruise the banks linger below the ship, then thin out and are gone (" + cl.LingerBanks + " left)",
+              lingers && cl.LingerBanks == 0 && !cl.Lingering);
     }
 
     // Every world's cloud is its own, crisp: a hard alpha (every texel fully clear or fully drawn), a handful of tones from its

@@ -146,6 +146,36 @@ public static class AltitudeTuning
     public const float VeilZoomThrough = 3f;        // the deck's art grows this much over a move
     public const float StreakMovePeak = .6f, StreakLowAlpha = .1f;  // speed lines: during a move, and held down low
 
+    // ---- clouds at the ship's own altitude (AltitudeClouds' air banks; user, 2026-12-01: "since we are so high have the ship
+    // pass clouds on the same plane sometimes ... when we rise up above the clouds from ascending, have the clouds stay and drift
+    // away slowly vs just disappear ... and sometimes just in general have the clouds be there") ----
+    // Not the cloud SHADOWS (CloudShadowLayer: clouds far above, seen only as shadows on the ground): these are the dive's own
+    // pixel banks, out at the ship's height. Both layers together never cover more than AirCoverCap of the view, and a bank never
+    // sits on the ship while a cloud shadow is on it too.
+    // THE LINGER: the banks the climb came up through stay below the ship at the top, drift and thin out.
+    public const float LingerSeconds = 8f;          // the last (far) layer is gone this long after the climb; the near one sooner
+    public const float LingerNearShare = .7f;       // ... the near layer thins out over this share of it
+    public const float LingerFall = .06f;           // the slow scroll down with the world, view heights / s (the far layer) ...
+    public static readonly float[] LingerParallax = { 1f, 1.4f, 1.9f };   // ... x this by layer (far, mid, near)
+    public const float LingerDrift = .035f;         // the lateral drift, view widths / s (each bank its own way and pace)
+    public const float LingerHurrySeconds = .6f;    // a boss coming out or the run ending: what is left thins out this fast
+    // THE CRUISE BANKS: now and then, at cruise, a few world-tinted banks drift past at the ship's height.
+    public const float CruiseEveryMin = 25f, CruiseEveryMax = 45f;    // seconds of calm cruise from one bank group to the next
+    public const float CruiseFirstMin = 10f, CruiseFirstMax = 30f;    // the first group of a visit (never on arrival)
+    public const float CruiseGroupSeconds = 12f;    // a group's room: none starts this close to the warning, the boss warning or a card
+    public const float CruiseUnderCross = 9f;       // seconds a bank under the ship takes to cross the view (it is farther: slower)
+    public const float CruiseWispCross = 6.5f;      // ... a wisp at the ship's height
+    public const float CruiseNearCross = 4.8f;      // ... the near bank the ship flies through (nearest: fastest)
+    public const float CruiseNearChance = .4f;      // share of groups with a near bank
+    public const float CruiseUnderAlpha = .85f;     // the banks under the ship (as the dive's)
+    public const float CruiseWispAlpha = .28f, CruiseNearAlpha = .32f;   // at the ship's height: see-through
+    public const float ShipPlaneAlphaCap = .35f;    // nothing at the ship's height is ever drawn more opaque than this
+    public const float CruiseOutSeconds = .5f;      // a card, the boss or the warning comes: the group thins out this fast
+    public const float AirCoverCap = .65f;          // the air banks and the cloud shadows together cover at most this of the view ...
+    public const float AirCoverResume = .58f;       // ... and the banks come back once there is this much room again
+    public const float AirYieldPerSecond = 3f;      // how fast a bank fades out of the way (the cap, or a shadow on the ship)
+    public const float AirShipMargin = 1.1f;        // world units: a bank this close to the ship counts as on it
+
     public struct Plan
     {
         public string world;
