@@ -326,8 +326,14 @@ public static class ResponsiveLayoutTest
                 float ppt = UiScale.PxPerPointFor(d.ReportedDpi, d.ios, d.w, d.h);
                 float unitPx = read.width / 351f;
                 float plate = ScoreHud.LowTagSmallFontSize * unitPx / ppt, rows = ScoreHud.FontSize * unitPx / ppt;
-                Check("low plate @ " + d.id + ": 17 units = " + plate.ToString("0.0") + " pt (the rows' 19 = " + rows.ToString("0.0") + " pt)",
-                      plate >= UiScale.MinTextPt - .05f || (rows < UiScale.MinTextPt && plate >= rows * ScoreHud.LowTagSmallFontSize / ScoreHud.FontSize - .05f));
+                bool small = ScoreHud.SmallTypeReadable(unitPx, ppt);
+                // where 17 would be under 7 pt the plate never steps down to it: a full SCORE row drops it to the PAUSES row at 19
+                var full = ScoreHud.FitLowTag(319f, 230f, 27f, 107.5f, 96.1f, 136f, small);
+                var tight = ScoreHud.FitLowTag(319f, 155f, 27f, 107.5f, 96.1f, 136f, small);
+                bool steps = small ? tight.spot == ScoreHud.LowTagSpot.ScoreRowSmall : tight.spot == ScoreHud.LowTagSpot.PausesRow && tight.size == ScoreHud.LowTagFontSize;
+                Check("low plate @ " + d.id + ": 17 units = " + plate.ToString("0.0") + " pt (the rows' 19 = " + rows.ToString("0.0") + " pt); steps down to 17: " + small,
+                      small == (plate >= UiScale.MinTextPt) && steps && full.spot == ScoreHud.LowTagSpot.PausesRow &&
+                      (small || rows >= UiScale.MinTextPt - .05f || plate < UiScale.MinTextPt));
             }
         }
     }
