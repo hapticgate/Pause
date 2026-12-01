@@ -657,15 +657,17 @@ public static class FrostBackdropTest
         bool all = true;
         foreach (var l in FrostAmbientCatalog.Loops) all &= d.Ambient.Has(l.name);
         Check("every run C loop is installed (" + FrostAmbientCatalog.Loops.Length + ")", all);
-        int peak = 0;
+        int peak = 0, came = 0;
         bool advanced = false;
         Sprite seenSprite = null;
+        var was = new HashSet<BackdropPiece>();
         Run(wb, 90f, () =>
         {
             peak = Mathf.Max(peak, d.Ambient.LiveCount);
             foreach (var p in d.Ground.items)
             {
-                if (!p.active) continue;
+                if (!p.active) { was.Remove(p); continue; }
+                if (was.Add(p)) came++;
                 var sr = p.body.Find("ambient0") != null ? p.body.Find("ambient0").GetComponent<SpriteRenderer>() : null;
                 if (sr == null || !sr.enabled) continue;
                 if (seenSprite != null && sr.sprite != seenSprite) advanced = true;
@@ -674,8 +676,9 @@ public static class FrostBackdropTest
         });
         Check("landmarks carry their smoke / flares / beacons / lights (peak " + peak + " live loops)", peak >= 4);
         Check("... and the loops animate", advanced);
-        int landmarks = d.Ground.ActiveCount;
-        Check("v3: landmarks keep scrolling by (" + landmarks + " in view)", landmarks >= 2);
+        // (v3 is Jernberg since 2026-11-30: its landmarks are the convoy and the relays on its own plots, a few a screen, not the old plant's
+        // crowd -- so they are counted as they come over the run, not as a crowd in one frame)
+        Check("v3: landmarks keep scrolling by (" + came + " came into view over 90 s, " + d.Ground.ActiveCount + " at the end)", came >= 2);
         Object.DestroyImmediate(wb.gameObject);
         wb = Fresh(4);
         d = Director(wb);
