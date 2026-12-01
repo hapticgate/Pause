@@ -33,6 +33,7 @@ public static class ScreenFitRunner
     public static Shot Run(FitScreen screen, FitDevice device, string pngPath, int maxHeight)
     {
         var shot = new Shot { screen = screen.id, device = device.id };
+        FreshFontAtlases();
         if (screen.scene != null) EditorSceneLoader.Open(screen.scene);
         else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         ResetGameState();
@@ -91,6 +92,24 @@ public static class ScreenFitRunner
                 shot.taps.Add(new TapInfo { name = t.name, x = t.rect.x, y = t.rect.y, w = t.rect.width, h = t.rect.height });
         }
         return shot;
+    }
+
+    // Edit mode never advances a frame, so a dynamic font never drops the glyphs
+    // earlier screens asked for: over a long run (every screen at every device
+    // scale) Orbitron's atlas fills with sizes no screen still uses and overflows
+    // its 4096 texture (desk-2560x1600, the largest pop-up scale). Each screen
+    // starts from an empty scene with the project's dynamic fonts unloaded, so
+    // its atlas holds only that screen's glyphs (about a tenth of the texture).
+    static void FreshFontAtlases()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        foreach (var font in Resources.FindObjectsOfTypeAll<Font>())
+        {
+            if (font == null || !font.dynamic) continue;
+            string path = AssetDatabase.GetAssetPath(font);
+            if (path != null && path.StartsWith("Assets/", StringComparison.Ordinal))
+                Resources.UnloadAsset(font);
+        }
     }
 
     // The statics a previous screen leaves behind that change how the next one stages.
