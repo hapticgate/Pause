@@ -18,6 +18,7 @@ public partial class EliteShip
         string by = HitBy;
         HitBy = null;
         if (State == EliteState.Dead || !InPlay || amount <= 0f) return false;
+        if (EscapeBoosting) return false;   // (boosting away after the spool-up: out of reach, EliteShip.Exit.cs)
         // Weapon hits can land continuously. Physical collisions retain their existing contact guard.
         if (cause != EliteDamage.PlayerWeapon && grace > 0f && cause != EliteDamage.ShieldRam && cause != EliteDamage.Domino && cause != EliteDamage.Teleport) return false;
         // (a shield link or an armour plate soaks it: no heart)
@@ -401,7 +402,7 @@ public partial class EliteShip
     public Transform HullTransform => hullTf;
 
     // The drawing's rotation right now (degrees).
-    public float ArtRotation => (Def.turnsToFace ? facing - Def.noseDeg : bank) + lean;
+    public float ArtRotation => exitDraw ? exitRot : (Def.turnsToFace ? facing - Def.noseDeg : bank) + lean;
 
     public Vector2 MuzzleWorld(int i)
     {

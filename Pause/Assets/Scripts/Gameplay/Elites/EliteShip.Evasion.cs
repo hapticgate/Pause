@@ -166,7 +166,7 @@ public partial class EliteShip
         else if (State == EliteState.Retreat)
         {
             StepRetreat(dt);
-            if (State == EliteState.Dead) return;
+            if (State == EliteState.Dead || EscapeBoosting) return;   // (the boost flies its own path: EliteShip.Exit.cs)
         }
         else if (State == EliteState.Attack)
         {
