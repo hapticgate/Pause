@@ -58,6 +58,7 @@ public static class CruiseCloudsPreview
         Time.timeScale = 1f;
         moveBackGround.speed = .6f;
         forceClimb = false;
+        clock = 10f; secondsLeft = 150f;   // (the level's opening: never the last world's clock, which could start its descent)
         var cam = Camera.main;
         cam.orthographic = true;
         cam.aspect = Width / (float)Height;
