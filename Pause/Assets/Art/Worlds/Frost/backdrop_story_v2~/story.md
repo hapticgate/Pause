@@ -101,15 +101,18 @@ containers, trucks and ships, so the port's guns stand on the moles and their ic
 
 | what | site (tile texels) | story reason |
 |---|---|---|
-| ground cannons only (gun discs, 25) | the ice shelf (300,110 / 330,3720 / 290,3900 / 320,4060) | the company dug guns into the glacier's tongue where it buried the coast road: the last line north and south of the port |
-| ground cannons only | above the coast road (235,310 / 300,470) | the road's guard: a snow bench among the rocks above it, and the shore ice where it comes off the glacier |
-| ground cannons only | the old hamlet's landing (370,660) | the head of the ice road on the fast ice, the hamlet's one way to the harbour |
-| ground cannons only | behind the railway (222,940) | open snow south of the hamlet's last fence, between the trees and the line |
-| ground cannons only | the fjord mouth (420,1090) | fast ice where the ice road passes under the fjord's cliffs |
-| ground cannons only | the fjord narrows (258,1228 / 330,1370) | the frozen narrows by the bridge's east pier and the south shore below it: guns holding the coast road's bridge |
-| ground cannons only | the fuel depot (450,1620 / 515,1775) | the depot's gate (the snow yard north of the tank farm) and its point (shore ice under the seaward fence): fuel is worth guarding |
-| ground cannons only | the north mole (548,1910 / 597,2080 / 608,2210) | its root by the pipeline, its seaward ice facing the icebreaker, and the ice plate frozen to its head by the green light |
-| ground cannons only | the south mole (610,2470 / 600,2565 / 560,2650 / 498,2830) | its head by the red light, its seaward ice, its middle over the entrance and its root at the headland: the harbour mouth's battery |
-| ground cannons only | the south headland (475,3110 / 455,3160) | the rocks at the lighthouse's foot and the shore ice under the headland at the road's bend |
-| ground cannons only | the whaling station's beach (315,3275 / 350,3445) | the shingle beach north and south of the old whalers' stone jetty |
-| ground cannons only | the coast road under the shelf (415,3560) | shore ice by the road where it runs south under the ice shelf's front |
+| ground cannons only (gun discs, 25 sites, 20 armed since 2026-12-01) | the ice shelf (390,192 / 276,3648 / 228,3930 / 390,4014) | the company dug guns into the glacier's tongue where it buried the coast road: the last line north and south of the port |
+| ground cannons only | above the coast road (186,300 / 288,366) | the road's guard: a snow bench among the rocks above it, and the shore ice where it comes off the glacier |
+| ground cannons only | the old hamlet's landing (360,654) | the head of the ice road on the fast ice, the hamlet's one way to the harbour |
+| ground cannons only | behind the railway (210,924) | open snow south of the hamlet's last fence, between the trees and the line |
+| ground cannons only | the fjord mouth (546,978) | fast ice where the ice road passes under the fjord's cliffs |
+| ground cannons only | the fjord narrows (210,1254 / 270,1272) | the frozen narrows by the bridge's east pier and the south shore below it: guns holding the coast road's bridge |
+| ground cannons only | the fuel depot (396,1632 / 270,1644) | the depot's gate (the snow yard north of the tank farm) and its point (shore ice under the seaward fence): fuel is worth guarding |
+| ground cannons only | the north mole (612,1926 / 597,2080 [left empty 2026-12-01] / 588,2166) | its root by the pipeline, its seaward ice facing the icebreaker, and the ice plate frozen to its head by the green light |
+| ground cannons only | the south mole (610,2470 [left empty 2026-12-01] / 600,2565 [left empty 2026-12-01] / 600,2676 / 354,2910) | its head by the red light, its seaward ice, its middle over the entrance and its root at the headland: the harbour mouth's battery |
+| ground cannons only | the south headland (475,3110 [left empty 2026-12-01] / 396,3120) | the rocks at the lighthouse's foot and the shore ice under the headland at the road's bend |
+| ground cannons only | the whaling station's beach (240,3126 / 350,3445 [left empty 2026-12-01]) | the shingle beach north and south of the old whalers' stone jetty |
+| ground cannons only | the coast road under the shelf (510,3702) | shore ice by the road where it runs south under the ice shelf's front |
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Frost 2`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). The harbour's discs ran in a column down the two moles and the headland; five are left empty (marked in the table: the north mole's seaward ice, two on the south mole, the lighthouse rocks and the whaling station's south beach) and the rest stand within their own places. Placed drops from 3 to 2 at the worst offset (seen in view holds at 2). Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 3 / 2, 3.64, after 2 / 2, 3.34. Held by PlacementSenseTest.

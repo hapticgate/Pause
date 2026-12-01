@@ -113,7 +113,7 @@ heli pad or flare decals, no busy industry: nothing runs here but one diesel and
   pixel-finished (finish_frost3.py: Frost palette from Port Halvard, no dither + four despeckle passes so snow and ice carry no speckle; the
   mute keeps Port Halvard's value AND its blue: med .176 / p90 .258 / chroma .056 vs Port Halvard .173 / .251 / .069), installed by
   install_frost3.py (mid 896 x 4096, far / sky the same ground at half size, flow blank, mask.txt from data.py).
-- Gun ground: guns.py -> Backdrop3/v3/guns.json (16 discs; story_sketch/gun_ground.py write / check / replay: 0 problems, every low pass >= 2
+- Gun ground: guns.py -> Backdrop3/v3/guns.json (15 discs, 2026-12-01; story_sketch/gun_ground.py write / check / replay: 0 problems, every low pass >= 2
   cannons placed and >= 1 seen). - Live overlays: alive.py (13, FrostAlive). Glowing lamps: FrostGroundLights Points[3] (10, hand-placed below, all within one phone view). Nothing scattered
   (FrostPropsTuning.StoryOnly[3]); no designed-site decals (the old lab / heli / flares / runway are gone).
 
@@ -148,11 +148,11 @@ mountain carry nothing extra: they are quiet, painted, empty.
 | zone B (dealt pieces) | open bench by the magazine, y 170..430, x 290..600 | the old north road's staging ground by the bunkers, the road out before the bridge went |
 | zone E (dealt pieces, cannons) | the shaft's stockpile yard east of the headframe, y 1680..1830, x 470..660 | scraped flat for the ore heaps, empty since the closing: the one open ground between the bench and the tailings, so no stretch of the loop longer than a screen lacks a plot |
 | zone C (dealt pieces, launch pad) | the tailings' two road aprons: the north gate y 2960..3070 and the south apron at the dam road y 3410..3520, x 330..610 | where the pond's roads meet it, firm ground: a relay mast or the stranded convoy, a launch pad, drawn up by the road. Never the pond's middle (y 3070..3410): thin ice over slurry (the user's playtest, 2026-12-01: six pieces piled in a column down the field) |
-| gun ground (`guns.json`) | bench, 483,203 r30 | the bench's north end where the old north road ran out to the bridge (zone B) |
-| gun ground (`guns.json`) | bench, 469,343 r37 | the bench by the magazine, the road's staging ground (zone B) |
-| gun ground (`guns.json`) | forest edge, 362,591 r34 | the snow clearing at the forest's edge west of the power station, where the coal road turned |
-| gun ground (`guns.json`) | square, 470,938 r34 | the town square between the canteen and the barracks rows, the miners' parade ground |
-| gun ground (`guns.json`) | rail side, 604,1183 r34 | the snow flat beside the Ore Line east of the town: the old loading verge |
+| gun ground (`guns.json`) | bench, 483,203 [left empty 2026-12-01] r30 | the bench's north end where the old north road ran out to the bridge (zone B) |
+| gun ground (`guns.json`) | bench, 408,294 r37 | the bench by the magazine, the road's staging ground (zone B) |
+| gun ground (`guns.json`) | forest edge, 474,720 r34 | the snow clearing at the forest's edge west of the power station, where the coal road turned |
+| gun ground (`guns.json`) | square, 438,966 r34 | the town square between the canteen and the barracks rows, the miners' parade ground |
+| gun ground (`guns.json`) | rail side, 612,1182 r34 | the snow flat beside the Ore Line east of the town: the old loading verge |
 | gun ground (`guns.json`) | town foot, 443,1482 r34 | the open snow below the barracks by the power-line pylon |
 | gun ground (`guns.json`) | yard, 612,1692 r30 | the shaft's stockpile yard (zone E), scraped flat for the ore heaps |
 | gun ground (`guns.json`) | power line, 458,2062 r34 | the snow strip along the power line south of the warm stream |
@@ -160,13 +160,13 @@ mountain carry nothing extra: they are quiet, painted, empty.
 | gun ground (`guns.json`) | mill foot, 434,2330 r34 | the level snow at the foot of the mill's conveyor gallery |
 | gun ground (`guns.json`) | dam gate, 385,2995 r32 | dug in at the tailings' north gate, west of the mill road where it comes through the fence |
 | gun ground (`guns.json`) | dam gate, 545,2980 r32 | ... and east of it, covering the siding |
-| gun ground (`guns.json`) | dam crest, 305,3200 r30 | on the dam's west crest above the pit road, facing its east twin across the pond |
+| gun ground (`guns.json`) | dam crest, 305,3200 [left empty 2026-12-01] r30 | on the dam's west crest above the pit road, facing its east twin across the pond |
 | gun ground (`guns.json`) | dam crest, 622,3245 r30 | on the dam's east crest between the pond and the rail siding, overlooking the Ore Line |
-| gun ground (`guns.json`) | dam road, 460,3530 r34 | on the dam road where it crosses the dam's south end, below the south apron |
+| gun ground (`guns.json`) | dam road, 460,3530 [left empty 2026-12-01] r34 | on the dam road where it crosses the dam's south end, below the south apron |
 | gun ground (`guns.json`) | apron, 371,3661 r30 | the airstrip apron by the hangar (zone A), the company's hard-standing |
 | gun ground (`guns.json`) | apron, 508,3730 r30 | the apron's east side across the strip, by the fuel tanks' old stand |
-| gun ground (`guns.json`) | strip side, 400,3950 r30 | the snow verge west of the runway, the strip's cleared shoulder |
-| gun ground (`guns.json`) | strip side, 401,4061 r34 | the runway's south shoulder, cleared with the strip |
+| gun ground (`guns.json`) | strip side, 400,3950 [left empty 2026-12-01] r30 | the snow verge west of the runway, the strip's cleared shoulder |
+| gun ground (`guns.json`) | strip side, 402,4056 r34 | the runway's south shoulder, cleared with the strip |
 | (dealt landmark families on v3) | zones A/B/C only; relay and convoy only (FamilyWeights { 0,0,0,1,0,0,0,0,1 }) | the radio relays of the mast's network, the convoy abandoned on the old road; nothing that runs (no refinery, no oil derrick), no rigs, platforms, causeways, icebreakers or cliffs inland |
 
 Every smoke and steam rises from its painted source (stack mouth, chimney cap, water surface) and leans east with the one west wind
@@ -177,3 +177,6 @@ straight line of three with any two within one view (FrostTuning.Spread, checked
 
 Plots are whole clearings (data.py drops any open patch under 12 cells: no sprinkle of plots between the scrub) and stay KEEP=28 texels
 clear of every overlay's box; BackdropStoryLoopTest checks that no overlay's lit box covers a plot cell.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Frost 3`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). The bench, dam and strip discs stood in columns down the bench road, the dam's crests and the runway's verges; four are left empty (named in the table) and the rest moved within their own place: the bench gun to the magazine's staging ground, the forest-edge gun to the coal road's clearing, the square's to the parade ground's south side. Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 2 / 1, 3.27, after 2 / 1, 3.15. Held by PlacementSenseTest.
