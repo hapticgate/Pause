@@ -101,7 +101,12 @@ heli pad or flare decals, no busy industry: nothing runs here but one diesel and
   neutral black (11% of texels under lum .02) where Port Halvard's darkest ground is a navy at lum ~.05; the palette is graded onto Port
   Halvard's (dark-end luminance quantile-matched, tint by luminance set to Port Halvard's): snow, ice, open water and rock now match in
   colour and light (median .173 / p90 .259 / chroma .066 vs Port Halvard .173 / .251 / .069; the darkest fifth rgb .017,.048,.079 vs
-  .013,.049,.088). Still apart: texture SCALE (Port Halvard's snow is broad wind-drift ridges; Jernberg's is finer, busier ground under scrub).
+  .013,.049,.088). Texture SCALE matched too (snow_frost3.py, the user 2026-12-01): the open snow repainted by Codex in four overlapping
+  windows with Port Halvard's snow fields as the reference -- broad drift fields and sastrugi, long streaks on one NW wind, calm large
+  shapes -- laid in only on open snow (the plan's snow class, 2..12 texels clear of every object standing in it and of every other class,
+  outside every alive overlay's box), so the fine grain stays only round the bushes, huts, trees and works; the town, rails, roads, runway,
+  dam, tailings, rock and river untouched. Windows joined on minimum-difference seams; no row's step grew (max +.0006), the wrap's fell
+  (.0218 -> .0187). mask.txt kept: the calmer snow would only admit 38 more plot cells (C -> O), the plots stay the vetted ones.
   pixel-finished (finish_frost3.py: Frost palette from Port Halvard, no dither + four despeckle passes so snow and ice carry no speckle; the
   mute keeps Port Halvard's value AND its blue: med .176 / p90 .258 / chroma .056 vs Port Halvard .173 / .251 / .069), installed by
   install_frost3.py (mid 896 x 4096, far / sky the same ground at half size, flow blank, mask.txt from data.py).
