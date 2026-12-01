@@ -142,7 +142,7 @@ public partial class SpaceDirector
     Landmark lmShown = Landmark.None;
     bool lmTenderDone, lmLegDone;
     int lmFirst, lmCount, lmMoverFirst, lmMoverCount;
-    float lmSide = 1f, lmAnchorY, lmRate, lmGlide, lmLastV = 10f, lmTenderWait, lmPace = 1f;
+    float lmSide = 1f, lmAnchorY, lmRate, lmGlide, lmLastV = 10f, lmTenderWait, lmPace = 1f, lmCometAngle;
     double lmTravel;                    // the sky tile's travel at the last step (a sky-riding landmark moves exactly with it)
     readonly float[] lmNext = new float[LandmarkMoversMax];         // per mover row: seconds to its next birth
     readonly int[] lmMoverRow = new int[LandmarkMoversMax];         // per mover piece: its LandmarkMovers row
@@ -250,6 +250,7 @@ public partial class SpaceDirector
             var row = LandmarkMovers[lmMoverFirst + m];
             lmNext[m] = row.orbit ? 0f : Mathf.Lerp(row.everyMin, row.everyMax, (float)lmRng.NextDouble()) * .4f;
         }
+        lmCometAngle = l == Landmark.Comet ? CometAngleAt(lmAnchorY) : 0f;
         lmShown = l;
         lmPace = 1f;
         lmTravel = storySky != null ? storySky.travel : 0d;
@@ -288,7 +289,23 @@ public partial class SpaceDirector
         Vector3 bc = lmArt[i].bounds.center;
         float s = p.w * k / Mathf.Max(.0001f, lmArt[i].bounds.size.x);
         r = KeepShare(p) * Mathf.Max(p.w, lmH[i]) * .5f * k;
-        return new Vector2(lmSide * p.x * k + flip * bc.x * s, anchorY + p.y * k + bc.y * s);
+        float angle = p.landmark != Landmark.Comet ? 0f : lmShown == Landmark.Comet ? lmCometAngle : CometAngleAt(anchorY);
+        Vector2 off = Rot(new Vector2(flip * bc.x * s, bc.y * s), angle);
+        return new Vector2(lmSide * p.x * k + off.x, anchorY + p.y * k + off.y);
+    }
+
+    // The comet's turn laid out at anchor y: its tail streams away from the sun (from the sun's centre through the nucleus), at most
+    // 35 degrees off the edge. Set once when it is laid out (a slow body: its tail keeps that bearing), so its keep-out disc stays
+    // where the placement checked it.
+    float CometAngleAt(float anchorY)
+    {
+        int i = 0;
+        while (LandmarkParts[i].landmark != Landmark.Comet) i++;
+        var p0 = LandmarkParts[i];
+        float k = LmK, sunX = SpaceSunLayer.SunCentreX(-lmSide), sunY = HalfH * .5f;
+        float nx = lmSide * p0.x * k, ny = anchorY + p0.y * k;
+        float a = Mathf.Atan2(ny - sunY, nx - sunX) * Mathf.Rad2Deg - (lmSide < 0f ? 180f : 0f);
+        return Mathf.Clamp(Mathf.DeltaAngle(0f, a), -35f, 35f);
     }
 
     // The first anchor (LegAnchors, then LegSunSideAnchors on the sun's side) where every part keeps clear of the sky's story site, for the
@@ -437,16 +454,7 @@ public partial class SpaceDirector
     {
         float t = clock, k = LmK, flip = lmSide < 0f ? -1f : 1f;
         float bobX = StoryBobX * Wave(t, StoryBobXSeconds, .9f) * k, bobY = StoryBobY * Wave(t, StoryBobYSeconds, 2.1f) * k;
-        float comet = 0f;
-        if (lmShown == Landmark.Comet)
-        {
-            // the tail streams away from the sun: from the sun's centre through the nucleus
-            var p0 = LandmarkParts[lmFirst];
-            float sunX = SpaceSunLayer.SunCentreX(-lmSide), sunY = HalfH * .5f;
-            float nx = lmSide * p0.x * k, ny = lmAnchorY + p0.y * k;
-            comet = Mathf.Atan2(ny - sunY, nx - sunX) * Mathf.Rad2Deg - (lmSide < 0f ? 180f : 0f);
-            comet = Mathf.Clamp(Mathf.DeltaAngle(0f, comet), -35f, 35f);
-        }
+        float comet = lmShown == Landmark.Comet ? lmCometAngle : 0f;
         for (int j = 0; j < lmCount; j++)
         {
             int i = lmFirst + j;
