@@ -53,7 +53,7 @@ public partial class CodexPanel
         if (achievementsOpen || inDetail) return;
         // A second tap while the sequence plays skips the rest: everything left is credited at once.
         if (sequence != null && sequence.Active) { FinishSequence(); return; }
-        var ids = musicOpen ? PendingTrackIds() : combosOpen ? PendingComboIds() : Codex.PendingIdsIn(category);
+        var ids = PendingTabIds();
         if (ids.Count == 0) return;
         sequenceShown = 0;
         sequence = new CodexCollectSequence(ids, Codex.CollectOne);
@@ -210,6 +210,27 @@ public partial class CodexPanel
         float s = dustFx.Active ? dustFx.Pulse : 1f;
         if (!Mathf.Approximately(counter.rectTransform.localScale.x, s)) counter.rectTransform.localScale = new Vector3(s, s, 1f);
     }
+
+    // What the open tab's COLLECT ALL pays, in the order its list shows the rows, so the glide walks down the list (the
+    // ENEMIES / HAZARDS sections sort by world, not by catalogue). Exactly the ids the bar counts: a pending id the list
+    // does not show (it should not happen) is still collected, last.
+    public List<string> PendingTabIds()
+    {
+        if (musicOpen) return PendingTrackIds();
+        if (combosOpen) return PendingComboIds();
+        var pending = Codex.PendingIdsIn(category);
+        var list = new List<string>();
+        for (int i = 0; i < shownCount; i++)
+        {
+            var e = cards[i].entry;
+            if (e != null && pending.Contains(e.id) && !list.Contains(e.id)) list.Add(e.id);
+        }
+        foreach (string id in pending) if (!list.Contains(id)) list.Add(id);
+        return list;
+    }
+
+    // The bar's "N TO COLLECT" line (tests read it).
+    public Text CollectBarLine { get { return collectBarText; } }
 
     static List<string> PendingTrackIds()
     {
