@@ -1,0 +1,17 @@
+You are repainting part of ONE game-art ground painting for "Pause", a vertical phone-portrait 2D shooter. VERDANT world, "Hullhaven, the Landing Delta" (the Swamp Delta): a quiet, mostly abandoned jungle river delta where the swamp is taking the land back.
+
+VIEW: the camera looks STRAIGHT DOWN from very high (orthographic aerial map view, north up), everything small: a house roof is 14 to 24 pixels across, a tree crown 6 to 14. One sun from the upper left.
+
+Reference image 1 is the FINISHED ART of this stretch of a seamless scrolling ground loop. It is approved art by our one artist. Reference image 2 is image 1 with a guide line drawn on it (see below).
+
+YOUR JOB is a careful LOCAL REPAINT. Repaint ONLY the features listed below so their shapes follow image 2's new natural outlines. KEEP EVERYTHING ELSE in image 1 EXACTLY as it is, pixel for pixel as far as you can: the same trees, water, ripples, buildings, rocks, colours, brightness and positions, right up to the picture's edges. Do not restyle, re-light, recolour, sharpen, blur, crop, shift or zoom anything. The picture is cut back into a loop afterwards, so the edges must stay exactly as in image 1.
+
+STYLE: the repainted parts must look painted by the SAME ARTIST as the rest of image 1: the same crisp, gritty pixel-art rendering, the same palette (take every colour from image 1 itself), the same tree crowns, reed texture and water ripples at the same scale and contrast. No painterly softness, no smooth gradients, no outlines, no new colours. Do NOT copy image 2's flat colours or its thin plan lines literally: they only give positions and outlines.
+NATURAL FORMS: nothing geometric -- no perfect ovals, no even rings, no ruler-straight grids, no concentric circles. Shores wander, edges are broken and ragged, plots are uneven, things taper and fade into their surroundings.
+
+REPAINT THIS (pixel coordinates in the 1024 x 1536 output):
+THE WEST HEAD MARSH's SOUTH SHORE (x 20-235, y 640-825). In image 1 the marsh's water ends against the forest floor along one long STRAIGHT DIAGONAL edge from about (40, 800) up-right to (200, 660): it reads as a ruled line. Reference image 2 is image 1 with the NEW SHORELINE drawn on it as a thick MAGENTA line (it is only a guide: paint no magenta). Repaint the shore so the water's edge FOLLOWS THAT MAGENTA LINE exactly -- water to the upper left of it, forest floor to the lower right -- with its two bays and its points; the old straight diagonal edge and any straight line of reeds along it must be GONE, painted over with forest floor and low jungle where the line says land and with open dark water where it says water. Make it a ragged natural backswamp edge: it wanders in and out -- a shallow bay pushing south into the forest here, a reed point or a dark peat-forest tongue reaching north into the water there, a couple of small reed islands just offshore, the reed fringe wide in one place and gone in another where the trees come down to the water. Reference: the backswamp lagoons of the Sundarbans and the Okavango Delta.
+KEEP EXACTLY: the rest of the marsh water and its reed islands, the creek to the river, the river on the right, the karst towers below with the old post's hut and mast, all the jungle elsewhere.
+
+Paint ONE opaque PORTRAIT image, 1024 wide by 1536 high (2:3), filled edge to edge, and save it to the exact output path at the end.
+Output: write the final PNG to <scratch>/geo/jobs3/out_I.png

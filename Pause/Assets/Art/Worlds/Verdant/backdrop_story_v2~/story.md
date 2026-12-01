@@ -184,3 +184,13 @@ Mekong delta.
 - Both joined by src~/story_sketch/geometry_compose2.py as alpha patches (alpha = the feathered edit mask). The plan is unchanged (the rim and
   the bank were never in it), so class map, mask.txt and the 234 keep-outs stand; 99% of the Mere's repainted texels and every new water texel
   but a handful lie under keep-outs. Worst disc: mean luminance .315, p90 .506.
+
+## Natural forms, polish (2026-12-01)
+- The Lily Mere's north neck (the strip of land between the west backswamp and the mere, above the creek) still showed a faint trodden path
+  along the old rim's north arc: repainted as a tangle of reeds, low swamp jungle and rooted trees with ragged edges on both waters, the creek
+  kept (prompts/geometry_mere_neck.md, patch_2_2240 -- x 2 so it sorts after patch_160_2240).
+- The west head marsh's new south shore ran as one straight diagonal: redrawn along a hand-drawn shoreline guide
+  (prompts/geometry_head_marsh_shore_guide.png) -- a peat tongue reaching north-west into the water and a bay pushing south-east into the
+  forest (prompts/geometry_head_marsh_shore.md, patch_3_3700 -- x 3 so it sorts after patch_1_3700).
+- Joined by geometry_compose2.py (jobs H, I; colour matched by the mean only, since Codex redrew the whole crop). Plan, mask.txt and the 234
+  keep-outs unchanged; worst disc .315 / .506.
