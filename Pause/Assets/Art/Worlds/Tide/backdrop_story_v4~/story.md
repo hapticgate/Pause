@@ -23,6 +23,9 @@ I propose sharing Tide v1's terrain: the SAME painted ground, graded night, with
 Identical to Tide v1: see the v1 placement table. The life clusters are the same, and the reasons hold at night. The one
 human trace is the same buoy. Its light is the only warm point in the loop: two white flashes, then a pause.
 
+## The gun stacks
+The same fifteen gun stacks as Tide v1, with the same reasons (see v1's story).
+
 ## Mood
 Black water, a faint moon, and cold blue-green light only where the sea moves.
 
@@ -36,7 +39,7 @@ Black water, a faint moon, and cold blue-green light only where the sea moves.
 
 
 ## As built (2026-11-30): alive overlays and cannon ground
-Painted by Codex section by section against the plan (Art/Worlds/src~/wild_sea/paint_wild.py; style anchors Port Halvard + Forge City, same-planet references cut from the world's approved siblings), stitched and seam-vetted (wild_stitch.py), literal plan marks removed (wild_fixes.py), pixel-finished with the world's shared palette (wild_finish.py), installed with wild_install.py; the alive pass is wild_alive.py (every overlay has a keep-out disc; movers never touch them). Masks: every cell W (Tide cannons fall back to the afloat platform outside the alive discs; the pinned pieces are the baked overlays). No human props are dealt on a wild set.
+Painted by Codex section by section against the plan (Art/Worlds/src~/wild_sea/paint_wild.py; style anchors Port Halvard + Forge City, same-planet references cut from the world's approved siblings), stitched and seam-vetted (wild_stitch.py), literal plan marks removed (wild_fixes.py), pixel-finished with the world's shared palette (wild_finish.py), installed with wild_install.py; the alive pass is wild_alive.py (every overlay has a keep-out disc; movers never touch them). Masks: water (W) everywhere except the gun stacks' flat tops and the Sandbank's dry crest (C). Cannons stand only on the guns.json discs (see "The gun stacks"); the pinned pieces are the baked overlays. No human props are dealt on a wild set.
 
 ## Placement (prop | site | reason)
 The ground is v1's, byte for byte, so v1's zones hold, with the night's life:
@@ -69,4 +72,21 @@ The ground is v1's, byte for byte, so v1's zones hold, with the night's life:
 
 | cannon ground | site | reason |
 |---|---|---|
-| cannon ground | -- | none named: the Hollin Bank is open sea but for the Sandbank (y 3094..3458), and a low pass needs 2+ cannons on firm ground on every pass at every travel offset (story_sketch/gun_ground.py replay: 0 with the Sandbank alone). So this loop has no guns.json and its cannons are placed by Tide's standard rules. The Sandbank's dry crest is mask C (firm ground), so a cannon dealt there stands on sand, never on the seals (their keep-out). |
+| cannon (gun stack) | (170, 4), on the inshore shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (232, 300), on the shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 484), on the inshore shelf north of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (212, 1010), on the shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 1140), on the lip of the shelf break where the shelf narrows | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1356), on the inshore shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (246, 1600), on the shelf inshore of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1756), on the inshore shelf beside the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1932), on the inshore shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (236, 2170), on the shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 2316), on the lip of the shelf break below the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (214, 2720), on the shelf inshore of the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (270, 2884), on the lip of the shelf break by the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 3644), on the lip of the shelf break south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (232, 3850), on the shelf south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (sand) | (186, 3124), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (sand) | (186, 3147), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (sand) | (150, 3390), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |

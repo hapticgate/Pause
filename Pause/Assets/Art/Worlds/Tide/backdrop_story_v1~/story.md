@@ -41,6 +41,16 @@ Open sea over the edge of a continental shelf. No land in view.
 A black-and-red isolated-danger buoy on the reef: two black balls, and a white light flashing in groups of two. It marks the
 only hazard in the loop.
 
+## The gun stacks (added 2026-12-01)
+The loop is open sea except for the Sandbank, so a low pass had nowhere to stand its cannons. A broken line of lone sea stacks now
+breaks the surface along the shelf, west of the current seam: fifteen pinnacles of the old headland that drowned when the sea rose.
+Some stand on the inshore shelf and some on the lip of the shelf break. Each has a ragged ring of surf, heaviest on its swell side.
+An old war-time gun emplacement was cast on each flat top: a cracked concrete pad with an empty round gun pit, rust-stained and
+streaked by birds. The buoy is still the one working human trace. The emplacements are long-abandoned relics, and the low pass's
+cannons stand in their pits. Each stack's flat top is mask C, and each stack has a 'rock' keep-out, so nothing dealt lands on it.
+There are fifteen stacks because six could not give the 2+ cannons per pass and the opening of 2 s or less at every travel offset
+(story_sketch/gun_ground.py replay). The Sandbank's dry crest carries the other three cannon discs.
+
 ## Mood
 Big, open and quiet. The swell rolls under the ship. Tide's own green-black sea and jade shallows, with white only where waves break.
 
@@ -67,7 +77,7 @@ Left empty on purpose: the open deep (the flight lane) and most of the shelf.
 
 
 ## As built (2026-11-30): alive overlays and cannon ground
-Painted by Codex section by section against the plan (Art/Worlds/src~/wild_sea/paint_wild.py; style anchors Port Halvard + Forge City, same-planet references cut from the world's approved siblings), stitched and seam-vetted (wild_stitch.py), literal plan marks removed (wild_fixes.py), pixel-finished with the world's shared palette (wild_finish.py), installed with wild_install.py; the alive pass is wild_alive.py (every overlay has a keep-out disc; movers never touch them). Masks: every cell W (Tide cannons fall back to the afloat platform outside the alive discs; the pinned pieces are the baked overlays). No human props are dealt on a wild set.
+Painted by Codex section by section against the plan (Art/Worlds/src~/wild_sea/paint_wild.py; style anchors Port Halvard + Forge City, same-planet references cut from the world's approved siblings), stitched and seam-vetted (wild_stitch.py), literal plan marks removed (wild_fixes.py), pixel-finished with the world's shared palette (wild_finish.py), installed with wild_install.py; the alive pass is wild_alive.py (every overlay has a keep-out disc; movers never touch them). Masks: water (W) everywhere except the gun stacks' flat tops and the Sandbank's dry crest (C). Cannons stand only on the guns.json discs (see "The gun stacks"); the pinned pieces are the baked overlays. No human props are dealt on a wild set.
 
 | alive overlay | site (tile texels) | reason |
 |---|---|---|
@@ -92,4 +102,21 @@ Painted by Codex section by section against the plan (Art/Worlds/src~/wild_sea/p
 
 | cannon ground | site | reason |
 |---|---|---|
-| cannon ground | -- | none named: the Hollin Bank is open sea but for the Sandbank (y 3094..3458), and a low pass needs 2+ cannons on firm ground on every pass at every travel offset (story_sketch/gun_ground.py replay: 0 with the Sandbank alone). So this loop has no guns.json and its cannons are placed by Tide's standard rules. The Sandbank's dry crest is mask C (firm ground), so a cannon dealt there stands on sand, never on the seals (their keep-out). |
+| cannon (gun stack) | (170, 4), on the inshore shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (232, 300), on the shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 484), on the inshore shelf north of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (212, 1010), on the shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 1140), on the lip of the shelf break where the shelf narrows | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1356), on the inshore shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (246, 1600), on the shelf inshore of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1756), on the inshore shelf beside the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1932), on the inshore shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (236, 2170), on the shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 2316), on the lip of the shelf break below the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (214, 2720), on the shelf inshore of the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (270, 2884), on the lip of the shelf break by the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 3644), on the lip of the shelf break south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (232, 3850), on the shelf south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (sand) | (186, 3124), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (sand) | (186, 3147), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (sand) | (150, 3390), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
