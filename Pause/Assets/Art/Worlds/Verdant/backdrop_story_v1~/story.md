@@ -152,5 +152,13 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | leaves | (748, 380) | leaves falling where the valley's tallest gold canopy overhangs the river (north stretch) |
 | leaves | (760, 2650) | leaves falling where the gold canopy overhangs the river (south stretch) |
 | glints | (240, 3090) | sun glints on the Tarn's open water, the plateau's one big still water |
+| ground cannons only (gun discs, 28) | the forest on the Edge's lip (430,50 / 440,450 / 480,575 / 450,1530 / 460,1710 / 430,3510 / 430,3850) | the invaders' batteries dug in under the canopy where the plateau looks down over the valley; clear of the aqueduct's arches and the stair |
+| ground cannons only | the Upper River's banks (360,250 / 240,1800 / 270,1960 / 330,2230 / 380,3680 / 380,4010) | the forest edge along the river's banks, guns covering its open water |
+| ground cannons only | south of the Old Ones' channel (320,820) | the wood between the aqueduct and the terraces, off the stone |
+| ground cannons only | the terraces' forest rims (280,955 / 244,1150 / 300,1290 / 440,1370) | the wood ringing the open meadow; the meadow itself is the herd's |
+| ground cannons only | behind the colony's stream gauge (440,2060) | the gauge house's old cleared track, overgrown; clear of the beacon and the fall |
+| ground cannons only | the saddle between the West Ridge and the Crown (250,2350 / 250,2470 / 250,2600 / 250,2720) | the one wooded pass west of the peaks |
+| ground cannons only | the Crown's south foot (420,2770) | the wood where the peaks come down to the plateau |
+| ground cannons only | the Tarn's eastern larches (470,2920 / 470,3080 / 470,3230 / 470,3370) | the wood between the lake and the Edge, east of the hermit's hut and clear of its smoke and the glints |
 
 Audit (2026-11-30): two of the four leaf-fall sites were dropped (they were spaced evenly down the river, filler); the two kept are where the gold canopy overhangs the water. The egrets' third roost (758, 3305) is a real gravel bar between the other two. Everything else had its reason.

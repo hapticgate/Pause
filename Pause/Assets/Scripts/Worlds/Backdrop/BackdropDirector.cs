@@ -26,7 +26,10 @@ public abstract class BackdropDirector
         fx = owner.Fx;
         anim = owner.Anim;
         Build();
+        // the story's gun ground, when the variant names one (Backdrop3/v<n>/guns.json; Ember keeps its own in overlays.json)
+        storyGuns = GroundPlan != null && owner.Spec.variantSets > 0 ? GunGround.Load(BackdropCatalog.TileFolder(owner.Spec.world, owner.Variant)) : null;
     }
+    GunGround storyGuns;
 
     protected abstract void Build();
     protected abstract void Step(float dt, float v);
@@ -53,10 +56,20 @@ public abstract class BackdropDirector
     // ... the same, LIVE props only (a world whose GroundTaken also answers for its painted keep-outs says so here): for a
     // piece that stands as part of a painted place (a cannon on a rooftop of the drowned city).
     public virtual bool GroundPropsTaken(float x, double gy, float rx, float ry) { return GroundTaken(x, gy, rx, ry); }
-    // ... and does the world name the painted ground its ground cannons may stand on inside its keep-outs (a story loop's gun ground)?
-    // Then GroundCannons SEARCHES that ground (GroundPropsTaken as the search's keep-out, an exhaustive Scan behind the random Find)
-    // instead of stumbling on it with random tries. (false: every world without one, unchanged)
-    public virtual bool HasGunGround => false;
+    // ... and does the world's story name the ground its ground cannons stand on (a story loop's GUN GROUND: GunGround, discs in tile
+    // texels with a story reason each)? Then GroundCannons SEARCHES that ground (an exhaustive Scan behind the random Find) instead of
+    // stumbling on it with random tries. (null: every world and variant without one, unchanged)
+    public virtual GunGround Guns => storyGuns;
+    public bool HasGunGround => Guns != null && Guns.Count > 0;
+    // Is the WHOLE box (centre, half-sizes) on the story's gun ground? (none: false)
+    public bool OnGunGround(float x, double gy, float rx, float ry) { var g = Guns; return g != null && g.On(GroundPlan, x, gy, rx, ry); }
+    // ON GUN GROUND ONLY: the story names ALL the ground its cannons stand on, so GroundCannons places them on its discs and nowhere else
+    // (every world with gun ground but Ember: its loops' open flats outside the keep-outs are story ground too, and its discs are the
+    // painted places inside them -- GroundCannons' first tier, unchanged).
+    public virtual bool GunGroundOnly => HasGunGround;
+    // ... and a footprint the gun search refuses there: off the gun ground, or on a live prop (a world adds its own: Frost's decal sites).
+    // The painted keep-outs are set aside: a disc may lie on the painted place itself, its whole footprint on the story's ground.
+    public virtual bool GunTaken(float x, double gy, float rx, float ry) { return !OnGunGround(x, gy, rx, ry) || GroundPropsTaken(x, gy, rx, ry); }
 
     // seconds this director has run (scaled time)
     public float Elapsed => clock;

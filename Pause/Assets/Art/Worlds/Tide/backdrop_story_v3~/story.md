@@ -107,3 +107,22 @@ SMOKE AUDIT (2026-11-30, the user: the smokes placed correctly): every smoke, st
 
 ## What is NOT there
 No single lattice, no building-per-cell, no repeated block stamp, no straight ruler channel, no dry land, no pink.
+
+## Placement table: ground cannons (low pass)
+The low pass's ground cannons stand ONLY on the story's gun ground (Backdrop3/v3/guns.json, from backdrop_story_v3~/guns.py;
+checked and replayed by src~/story_sketch/gun_ground.py). The scavenger crews mount their guns on what still breaks the
+surface: every footprint is on the painted deck (mask C: a flat roof, the old town's roofs, the Crescent's quay houses, a
+mudbank), never on water; the domed hall, its flooded plaza, the rooftop market, the stadium's fish pens and the toppled
+tower are left alone. The bay and lagoon (the moles, the harbour light and the open sea) carry no deck a gun fits on.
+
+| what | site (tile texels) | story reason |
+|---|---|---|
+| ground cannons only (gun discs, 25) | the delta's west mudbank (250,430 / 255,610) | the stilt village's own guns on its mudbank, facing the lagoon |
+| ground cannons only | the delta's east mudbank (658,430 / 658,640) | gun posts in the reeds on the mudbank opposite the stilt village |
+| ground cannons only | the Towers' roofs (638,900 / 654,1008 / 650,1152 / 699,1259) | the crews that keep lamps in the towers keep guns on their flat roofs |
+| ground cannons only | New Quarter roofs by the stadium (625,1470 / 716,1512) | flat roofs on the quay side of the grid, off the stadium's fish pens |
+| ground cannons only | the old town's roof rings (260,1740 / 220,2150) | the old town drowned last: its north and south roof rings, off the domed hall, the plaza and the market |
+| ground cannons only | New Quarter roofs on the Grand Canal (592,1805 / 599,1923) | flat roofs on the channel side of the grid, north of the Breach |
+| ground cannons only | New Quarter roofs south of the bridge (656,2400 / 598,2528 / 711,2571 / 598,2664) | flat roofs beside the east stub of the snapped bridge and the sunken tram line |
+| ground cannons only | the bridgehead house (202,2528) | a roof by the west abutment, covering the bridge's standing span |
+| ground cannons only | the Crescent's quay houses (404,2662 / 334,2705 / 286,2776 / 246,2832 / 202,3184 / 230,3240) | the fishing quay's roofs: guns over the boats moored to the Crescent and the channel to the moles |

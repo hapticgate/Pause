@@ -441,6 +441,8 @@ public partial class FrostDirector : PlanetDirector
     public GroundPlanner Planner => planner;
     public override GroundPlanner GroundPlan { get { return planner; } }
     public override bool GroundTaken(float x, double gy, float rx, float ry) { return !PropClear(x, gy, rx, ry) || PropOverlap(x, gy, rx, ry); }
+    // on the story's gun ground: also never on a decal site's pad (the planner's KeepOut, which the gun search sets aside)
+    public override bool GunTaken(float x, double gy, float rx, float ry) { return base.GunTaken(x, gy, rx, ry) || DockPad(x, gy, rx, ry); }
     public BackdropPool Ceiling => ceiling;
     public BackdropPool Blizzard => blizzard;
     public BackdropPool Aurora => auroraPool;
