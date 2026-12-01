@@ -78,8 +78,62 @@ public class BossIntroUI : MonoBehaviour
     float gravity;
     Color tint;
 
+    // ---- the WARNING slab's fit ----------------------------------------
+    // The slab, canvas units (the overlay is 800x1200 Expand: WorldBanner.ScaleFor), its rest height over the centre, the
+    // overshoot it lands with and the room it keeps from the lane's / safe area's edges at every pose.
+    public static readonly Vector2 WarningSize = new Vector2(760f, 143f);
+    public const float WarningY = 330f;
+    public const float WarningOvershoot = 40f;
+    public const float WarningMargin = 20f;
+
+    // Where the slab goes on a screen. It used to slide in from x -1000 and out to x +1000 and stay parked there for the
+    // whole fight (the overlay stays up for the ultimate's hit flashes): off screen on a phone, but on a wide window (an
+    // 800-unit-wide canvas is ~1900 units wide at 16:10) its left half sat over the right rail, strobing, the whole fight.
+    // Now it rests inside the visible lane (TopBand.LaneRect: the safe area between the drawn rails), scaled down to fit
+    // it with its overshoot, slides from / to just past the canvas's own edges, and is hidden off its slide.
+    public struct WarningFit
+    {
+        public float Scale;         // px per canvas unit (the canvas's)
+        public float SlabScale;     // the slab's own scale (<= 1: shrunk to the lane)
+        public Vector2 Rest;        // its centre at rest, canvas units from the canvas centre
+        public float Overshoot;     // canvas units, toward the exit side, on the landing's third tick
+        public float OffX;          // a centre x (canvas units) at which the slab is wholly off the canvas
+        public Rect Lane;           // the room it was fitted to, screen px
+        public Rect MaxScreenRect;  // its widest footprint at rest and overshoot, screen px
+    }
+
+    public static WarningFit FitWarning(Vector2 screen, Rect safe)
+    {
+        var f = new WarningFit();
+        f.Scale = WorldBanner.ScaleFor(screen);
+        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        f.Lane = TopBand.LaneRect(safe, screen);
+        float k = Mathf.Max(.0001f, f.Scale);
+        float laneW = f.Lane.width / k;
+        f.SlabScale = Mathf.Clamp(Mathf.Min(1f, (laneW - 2f * WarningMargin) / WarningSize.x), .05f, 1f);
+        float halfW = WarningSize.x * .5f * f.SlabScale, halfH = WarningSize.y * .5f * f.SlabScale;
+        float cx = (f.Lane.center.x - screen.x * .5f) / k;
+        // the slab keeps its height over the centre, nudged down under a deep top inset (and up over a deep bottom one)
+        float top = (safe.yMax - screen.y * .5f) / k - WarningMargin - halfH;
+        float bottom = (safe.yMin - screen.y * .5f) / k + WarningMargin + halfH;
+        float cy = bottom <= top ? Mathf.Clamp(WarningY, bottom, top) : (safe.center.y - screen.y * .5f) / k;
+        f.Rest = new Vector2(cx, cy);
+        f.Overshoot = Mathf.Clamp(laneW * .5f - WarningMargin - halfW, 0f, WarningOvershoot);
+        f.OffX = screen.x * .5f / k + halfW + WarningMargin;
+        float x0 = f.Lane.center.x - halfW * k, x1 = f.Lane.center.x + (halfW + f.Overshoot) * k;
+        f.MaxScreenRect = Rect.MinMaxRect(x0, screen.y * .5f + (cy - halfH) * k, x1, screen.y * .5f + (cy + halfH) * k);
+        return f;
+    }
+
+    WarningFit warnFit;
+    Vector2 warnScreen = new Vector2(-1f, -1f);
+    Rect warnSafe;
+
     // ---- read-outs for tests -------------------------------------------
     public float Clock => clock;
+    public RectTransform WarningRect => warning != null ? warning.rectTransform : null;
+    public bool WarningShown => warning != null && warning.enabled && !warning.canvasRenderer.cull;
+    public WarningFit CurrentWarningFit => warnFit;
     public string ShownName => letters;
     public int LetterCount => letterCount;
     public bool Cracked => cracked;
@@ -114,7 +168,8 @@ public class BossIntroUI : MonoBehaviour
         ui.boss = boss;
         ui.flash = NewImage(root.transform, "Flash", null, Vector2.zero, Vector2.zero, true);
         ui.flash.color = new Color(1f, 1f, 1f, 0f);
-        ui.warning = NewImage(root.transform, "Warning", DangerWarning(BossArt.Warning()), new Vector2(-1000f, 330f), new Vector2(760f, 143f), false);
+        ui.warning = NewImage(root.transform, "Warning", DangerWarning(BossArt.Warning()), new Vector2(0f, WarningY), WarningSize, false);
+        Show(ui.warning, false);
         ui.BuildName();
         ui.Flash(Bone, 2, .9f);
         ui.Step(0f);
@@ -420,8 +475,18 @@ public class BossIntroUI : MonoBehaviour
         float land = BossConfig.LandAt;
         if (!landed && clock >= land) { landed = true; Flash(Bone, 1, .45f); }
 
-        Slide(warning.rectTransform, clock - BossConfig.WarningAt, BossConfig.NameCardAt - BossConfig.WarningAt,
-              -1000f, 1000f, 330f);
+        var screen = ScreenInfo.Size;
+        var safe = ScreenInfo.SafeArea;
+        if (screen != warnScreen || safe != warnSafe)
+        {
+            warnFit = FitWarning(screen, safe);
+            warnScreen = screen;
+            warnSafe = safe;
+            warning.rectTransform.localScale = new Vector3(warnFit.SlabScale, warnFit.SlabScale, 1f);
+        }
+        float wt = clock - BossConfig.WarningAt, whold = BossConfig.NameCardAt - BossConfig.WarningAt;
+        Show(warning, wt >= 0f && wt < whold + 2f * BossArt.Tick);
+        Slide(warning.rectTransform, wt, whold, warnFit);
         // WARNING strobes red / blood (it stays on screen: only its colour flashes, under 3 times a second)
         if (warning.sprite != null) warning.color = TagPalette.StrobeTint(clock - BossConfig.WarningAt);
 
@@ -575,20 +640,22 @@ public class BossIntroUI : MonoBehaviour
         return 0f;
     }
 
-    // In over 4 ticks (overshoot on the third), held, out over 3 ticks.
-    static void Slide(RectTransform rt, float t, float hold, float fromX, float toX, float y)
+    // In from the left over 4 ticks (overshoot on the third), held, out to the right over 3 ticks, then parked (hidden)
+    // wholly off the canvas: all relative to its rest place in the lane (FitWarning).
+    static void Slide(RectTransform rt, float t, float hold, WarningFit f)
     {
         float tick = BossArt.Tick;
+        float from = -f.OffX - f.Rest.x, to = f.OffX - f.Rest.x;   // offsets from the rest x that clear the canvas
         float x;
-        if (t < 0f) x = fromX;
-        else if (t < tick) x = fromX * .55f;
-        else if (t < 2f * tick) x = fromX * .18f;
-        else if (t < 3f * tick) x = -fromX * .04f;   // overshoot
+        if (t < 0f) x = from;
+        else if (t < tick) x = from * .55f;
+        else if (t < 2f * tick) x = from * .18f;
+        else if (t < 3f * tick) x = f.Overshoot;
         else if (t < hold) x = 0f;
-        else if (t < hold + tick) x = toX * .12f;
-        else if (t < hold + 2f * tick) x = toX * .45f;
-        else x = toX;
-        rt.anchoredPosition = new Vector2(x, y);
+        else if (t < hold + tick) x = to * .12f;
+        else if (t < hold + 2f * tick) x = to * .45f;
+        else x = to;
+        rt.anchoredPosition = new Vector2(f.Rest.x + x, f.Rest.y);
     }
 
     void OnDestroy()
