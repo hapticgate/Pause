@@ -3,7 +3,8 @@
 # With gun ground the cannons stand ONLY on these discs (BackdropDirector.GunGroundOnly). Every disc lies on the gorge floor
 # (mask W wash sand, O reservoir crust, B benches), clear of every placed prop, elite site and alive spot keep-out; each has a
 # story reason in story.md's placement table. The company (field station, dig, crawler hangar, canyon dock, mirror silo, buried
-# silo) guards its ground; the nomads guard their spring; where nobody is, the guns take the only open floor between the walls.
+# silo) guards its ground; the nomads at the spring are peaceful (user, 2026-11-30: "small life, nature taking over"): no gun
+# stands at the spring or the plunge pools; where nobody is, the guns take the only open floor between the walls.
 # Install:  REPO=<ws> python3 ../../src~/story_sketch/gun_ground.py write Desert 2 guns.py   (then check / replay Desert 2)
 GUNS = [
     ('narrows',  448,   60, 85),   # the Narrows' floor north of the loop seam: the only open ground between the walls
@@ -22,9 +23,7 @@ GUNS = [
     ('dock',     480, 2060, 80),   # the scoured floor below the dock, opposite the Lower Town's south end
     ('wash',     460, 2140, 72),   # the wash below the Lower Town's south end, short of the cataract
     ('lip',      450, 2225, 78),   # the cataract's lip: the basalt step above the falls
-    ('pools',    360, 2420, 60),   # the west bench by the plunge pools: the nomads' watch over their spring
-    ('pools',    535, 2425, 62),   # the east bench by the plunge pools: the nomads' watch
-    ('spring',   495, 2500, 85),   # the wash beside the Weeping Wall's pool: the nomads guard their water and the caravan road
+    ('hangar',   560, 2470, 70),   # the open east floor under the cataract: the crawler hangar's forward gun on its haul road up the gorge, well off the spring
     ('quarry',   500, 2620, 60),   # the floor at the Quarries' mouth, north of the crawler hangar: the company's haul-out
     ('dig',      520, 2920, 64),   # between the dig and the crawler hangar: the company's guard battery
     ('station',  535, 3100, 80),   # the east bench across the wash from the field station: the station's guns
