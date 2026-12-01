@@ -242,7 +242,8 @@ public partial class EmberDirector : PlanetDirector
     public override bool GroundTaken(float x, double gy, float rx, float ry) { return TouchesProp(x, gy, rx, ry) || PallsTouch(x, gy, rx, ry); }
     // inside a painted keep-out (GroundCannons' first tier): only on the story's gun ground, clear of the dealt pieces and the palls
     public override bool GroundPropsTaken(float x, double gy, float rx, float ry) { return !OnGunGround(x, gy, rx, ry) || TouchesDealt(x, gy, rx, ry) || PallsTouch(x, gy, rx, ry); }
-    public override bool HasGunGround => GunDiscs.Length > 0;
+    public override GunGround Guns => gunGround;
+    public override bool GunGroundOnly => false;      // (its open flats outside the keep-outs are story ground too: its discs are the first tier's painted places)
     public BackdropPool Fires => fires;
     public BackdropPool Sites => sites;
     // The six launch cells of a launch-strip site kind (EmberTuning.SiteNames index), null for an old two-drawing site (tests, previews).

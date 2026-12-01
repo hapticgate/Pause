@@ -17,6 +17,10 @@ using UnityEngine;
 //               pool is never full; firing allocates nothing; a PAUSE holds every shell and every pending boom and nothing
 //               is replayed; placed cannons stand on their ground class, on no keep-out, no prop, claimed on the planner,
 //               and are drawn at root + k x their ground place at every zoom, readable by contrast (outline, rim, beacon).
+//   Gun ground  every world and variant whose story names its gun ground (GunGround: Ember's overlays.json, every other
+//               world's guns.json): every disc has room for a cannon on firm ground (its whole footprint on its story
+//               ground or land, never water, clear of the live props); on a gun-ground-only world the cannons stand on
+//               the discs and nowhere else, and the seeding is replayed over the whole loop: 2+ cannons on every pass.
 //   Real path   with no input override: a real WorldManager's level clock (and DESCENT RUSH once, through
 //               WorldManager.DevSetLevelClock) brings every planet's pass, and the cannons are there -- placed, faded in,
 //               in view, drawn over the backdrop and under the veil, outlined, beaconed, firing, in the pass report.
@@ -79,6 +83,7 @@ public static class AltitudeLowPassTest
             PauseHoldsShells();
             WarmAndPause();
             foreach (string w in Planets) Placement(w);
+            foreach (string w in Planets) GunGroundAll(w);
             DelayedBoom();
             TurretTracking("Tide");
             WreckCrash("Tide");
@@ -996,6 +1001,8 @@ public static class AltitudeLowPassTest
             int onStory = 0, onFallback = 0, ungrounded = 0, tooBright = 0, turned = 0, loose = 0;
             var placedSeen = new HashSet<int>();
             int badClass = 0, onKeepOut = 0, onProp = 0, unclaimed = 0, overlap = 0, offPlace = 0, offSize = 0, notGround = 0, seen = 0, frames = 0, zooms = 0, peakAlive = 0;
+            int offGuns = 0, wet = 0;
+            bool gunsOnly = set.Director.GunGroundOnly;
             float lastK = 1f;
             System.Action each = () =>
             {
@@ -1010,6 +1017,9 @@ public static class AltitudeLowPassTest
                     if (!GroundCannons.CannonAt(i, out x, out gy, out rx, out ry, out root, out d)) continue;
                     seen++;
                     var rule = GroundCannonTuning.Rule(d);
+                    // a story that names its gun ground: on its discs and nowhere else, never on water
+                    if (gunsOnly && !set.Director.OnGunGround(x, gy, rx * .98f, ry * .98f)) offGuns++;
+                    if (gunsOnly && world != "Desert" && planner.Match(x, gy, rx, ry, GroundClass.Water) > 0f) wet++;   // (the Desert's W is its soft sand)
                     if (planner.Mask != null && planner.Match(x, gy, rx, ry, rule.on) < rule.need - 1e-3f)
                     {
                         // not its story ground: then its fallback ground, and only that
@@ -1074,6 +1084,8 @@ public static class AltitudeLowPassTest
                   ungrounded == 0 && tooBright == 0 && turned == 0);
             Check(tag + ": clear of the painted keep-outs, or (" + insideKeepOut + " looks) standing as the painted place itself with its whole footprint on its ground (" + onKeepOut + " otherwise); never on a prop (" + onProp +
                   "), never on another cannon (" + overlap + ")", onKeepOut == 0 && onProp == 0 && overlap == 0);
+            if (gunsOnly)
+                Check(tag + ": its story names its gun ground (" + set.Director.Guns.Count + " discs): every cannon stands on a disc (" + offGuns + " off) and none on water (" + wet + ")", offGuns == 0 && wet == 0);
             Check(tag + ": spread out, never clumped: the two closest are " + closest.ToString("0.00") + " ground units apart (>= " + GroundCannonTuning.MinSpacing + ")", closest >= GroundCannonTuning.MinSpacing - 1e-3f);
             Check(tag + ": each one's footprint is claimed on the planner, so props, sites, worms, wanderers and whales keep clear (" + unclaimed + " unclaimed looks)", unclaimed == 0);
             Check(tag + ": drawn at root + k x its ground place and k x its size at every zoom (" + zooms + " zoom steps; " + offPlace + " / " + offSize + " off), on the ground plane (" + notGround + ")",
@@ -1081,6 +1093,143 @@ public static class AltitudeLowPassTest
             Check(tag + ": after the pass they are gone with the ground (" + GroundCannons.ActiveCannons + " left, phase " + AltitudeChange.Phase + ")", AltitudeChange.Phase == AltitudePhase.Done);
         }
         GroundCannons.AllowOverride = null;
+    }
+
+    // ------------------------------------------------------------------ the story's gun ground, every world --
+
+    // Every installed variant of `world` whose story names its gun ground (BackdropDirector.Guns): every disc has room for a cannon on firm
+    // ground; on a gun-ground-only world (all but Ember, whose open flats are story ground too) the seeding is REPLAYED over the whole loop
+    // with the placement's own search (GroundCannons.GunSpot): at the dive's SeedAt, one cannon in the view's band [.12, .42] x top, one in
+    // [.5, .82] x top, one just above the view, MinSpacing apart -- on a 1080 x 1920 phone (the smaller view), 2+ at every travel offset.
+    static void GunGroundAll(string world)
+    {
+        var spec = BackdropCatalog.For(world);
+        int sets = Mathf.Max(1, spec.variantSets), withGuns = 0;
+        for (int vnt = 1; vnt <= sets; vnt++)
+        {
+            if (spec.variantSets > 0 && !BackdropVariants.For(world).Installed(vnt)) continue;
+            // (only a variant with gun data is built: guns.json, or Ember's overlays.json)
+            string folder = BackdropCatalog.TileFolder(world, vnt);
+            if (world != "Ember" && Resources.Load<TextAsset>(folder + GunGround.File) == null) continue;
+            var wb = Fresh(world, vnt, 1080, 1920);
+            var set = wb.Current;
+            var dir = set != null ? set.Director : null;
+            var planner = dir != null ? dir.GroundPlan : null;
+            string tag = world + " v" + vnt;
+            if (dir == null || planner == null || !planner.Ready || !dir.HasGunGround) { if (world != "Ember") Check(tag + ": its guns.json is loaded as its gun ground", false); continue; }
+            withGuns++;
+            var guns = dir.Guns;
+            var def = GroundCannonTuning.For(world, 1);
+            float size = GroundCannonTuning.SizeFor(world);
+            var foot = GroundCannonTuning.Rule(def);
+            float rx = GroundPlanner.HalfX(foot, size), ry = GroundPlanner.HalfY(foot, size);
+            GroundClass land = def.alt & GroundClass.Land;
+            // EVERY DISC HAS ROOM: some spot in it where the whole footprint is on the disc, wholly on the story ground (else the land
+            // fallback), never on water (but the Desert's sand), and clear of the live props
+            int roomless = 0; string firstRoomless = "";
+            float k = guns.TileW / planner.Tile.TileWidth;      // texels per unit
+            for (int i = 0; i < guns.Count; i++)
+            {
+                float cx; double cgy;
+                guns.Centre(planner, set.HalfHeight, i, out cx, out cgy);
+                float r = guns.Discs[i].r / k;
+                bool room = false;
+                for (float dy = -r; dy <= r && !room; dy += GroundCannons.GunScanStep)
+                    for (float dx = -r; dx <= r && !room; dx += GroundCannons.GunScanStep)
+                    {
+                        float x = cx + dx; double gy = cgy + dy;
+                        if (!dir.OnGunGround(x, gy, rx, ry)) continue;
+                        bool ground = planner.Match(x, gy, rx, ry, def.on) >= .999f || (land != GroundClass.None && planner.Match(x, gy, rx, ry, land) >= .999f);
+                        bool dry = world == "Desert" || planner.Match(x, gy, rx, ry, GroundClass.Water) == 0f;
+                        room = ground && dry && !(dir.GunGroundOnly ? dir.GunTaken(x, gy, rx, ry) : dir.GroundPropsTaken(x, gy, rx, ry));
+                    }
+                if (!room) { roomless++; if (firstRoomless == "") firstRoomless = " -- first: #" + guns.Discs[i].i + " " + guns.Discs[i].kind + " (" + guns.Discs[i].x + ", " + guns.Discs[i].y + ")"; }
+            }
+            Check(tag + ": every one of its " + guns.Count + " gun discs has room for a cannon on firm ground, clear of the live props (" + roomless + " without" + firstRoomless + ")", roomless == 0 && guns.Count > 0);
+            if (!dir.GunGroundOnly) continue;
+            // THE REPLAY: the whole pass, from every travel offset of the loop
+            var rep = ReplayGunPass(world, set, dir, planner, size, rx, ry);
+            Check(tag + ": the low pass replayed over the whole loop (" + GunReplayOffsets + " travel offsets, 1080 x 1920: the seeds at the dive's SeedAt, then one above the view as the newest rides in, the ground at the low pass's " +
+                  rep.speed.ToString("0.000") + " u/s to the wind-down): 2+ cannons placed on its gun ground on every pass and 1+ seen in view while it is hostile (" + rep.placed + " placed / " + rep.seen +
+                  " seen at the fewest, at " + rep.at.ToString("0.00") + " of the loop; " + rep.seedsInView + " seeds in view), every one on a disc (" + rep.off + " off), none on water (" + rep.wet + ")",
+                  rep.placed >= 2 && rep.seen >= 1 && rep.off == 0 && rep.wet == 0);
+        }
+        if (world == "Ember") Check("Ember: its story loops name their gun ground (" + withGuns + " variants)", withGuns >= 2);
+    }
+
+    const int GunReplayOffsets = 32;
+    struct GunReplay { public int placed, seen, seedsInView, off, wet; public double at; public float speed; }
+
+    // GroundCannons.Place over one pass, with the placement's own search (GroundCannons.GunSpot), from GunReplayOffsets travel offsets: the
+    // three seeds at the dive's SeedAt (the ground drawn Blend(1, LowScale, Ease(SeedAt)) x), then one more in the rows just above the view
+    // each time the newest has ridden below .7 x top (RetryTravel after a miss), cannons released below the view, the ground travelling at
+    // the low pass's speed (ScrollVelocity(LowSpeed) x the mid's rate: the slowest it flies) for the rest of the dive and ThreatSeconds
+    // (and a low boss world's denied climb and boss warning).
+    // The fewest placed and seen (in view, hostile) over the offsets. The tile's travel is restored.
+    static GunReplay ReplayGunPass(string world, BackdropSet set, BackdropDirector dir, GroundPlanner planner, float size, float rx, float ry)
+    {
+        var res = new GunReplay { placed = 99, seen = 99, seedsInView = 99 };
+        float low = AltitudeTuning.LowScale(world);
+        float gs = AltitudePass.Blend(1f, low, AltitudePass.Ease(GroundCannons.SeedAt));
+        float diveLeft = AltitudeTuning.DiveSeconds * (1f - GroundCannons.SeedAt), passSeconds = diveLeft + AltitudeTuning.ThreatSeconds;
+        // (a low boss world stays low and keeps placing through its denied climb and its boss warning, until the boss comes out)
+        if (AltitudeTuning.LowBoss(world)) passSeconds += AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds + AltitudeTuning.LowBossWarnSeconds;
+        res.speed = WorldBackdrop.ScrollVelocity(AltitudeTuning.LowSpeed) * planner.Tile.layer.rate;
+        float top0 = set.HalfHeight / gs, topLow = set.HalfHeight / low, halfWLow = set.HalfWidth / low;
+        float xr0 = Mathf.Max(.2f, Mathf.Min(set.HalfWidth / gs - size, 2.3f)), xr1 = Mathf.Max(.2f, Mathf.Min(halfWLow - size, 2.3f));
+        double travel0 = planner.Tile.travel, th = planner.Tile.TileHeight;
+        var live = new List<Vector3>();     // x, gy (as float offset from the pass's start travel), id
+        double start = 0;
+        System.Func<float, double, bool> crowded = (cx, cy) =>
+        {
+            foreach (var c in live) { float dy = c.y - (float)(cy - start); if ((c.x - cx) * (c.x - cx) + dy * dy < GroundCannonTuning.MinSpacing * GroundCannonTuning.MinSpacing) return true; }
+            return false;
+        };
+        var seen = new HashSet<int>();
+        try
+        {
+            for (int j = 0; j < GunReplayOffsets; j++)
+            {
+                start = travel0 + j * th / GunReplayOffsets;
+                planner.Tile.travel = start;
+                live.Clear(); seen.Clear();
+                int placed = 0, seedsInView = 0, turn = 0;
+                System.Func<float, float, float, bool> put = (yLo, yHi, xr) =>
+                {
+                    float x; double gy; bool story;
+                    var def = GroundCannonTuning.For(world, 1 + turn % GroundCannonTuning.PerWorld);
+                    if (!GroundCannons.GunSpot(dir, planner, def, size, xr, planner.GroundY(yLo), planner.GroundY(yHi), crowded, out x, out gy, out story)) return false;
+                    if (!dir.OnGunGround(x, gy, rx * .98f, ry * .98f)) res.off++;
+                    if (world != "Desert" && planner.Match(x, gy, rx, ry, GroundClass.Water) > 0f) res.wet++;
+                    live.Add(new Vector3(x, (float)(gy - start), placed));
+                    placed++; turn++;
+                    return true;
+                };
+                if (put(top0 * .12f, top0 * .42f, xr0)) seedsInView++;
+                if (put(top0 * .5f, top0 * .82f, xr0)) seedsInView++;
+                float edge = GroundCannonTuning.MaxSize * .7f;
+                double retryAt = put(top0 + edge, top0 + edge + 1.6f, xr0) ? 0 : GroundCannons.RetryTravel;
+                for (float t = 0f; t < passSeconds; t += .25f)
+                {
+                    float T = res.speed * t;
+                    planner.Tile.travel = start + T;
+                    float top = Mathf.Lerp(top0, topLow, t / diveLeft);
+                    live.RemoveAll(c => c.y - T < -top - GroundCannonTuning.MaxSize);
+                    float newest = float.NegativeInfinity;
+                    foreach (var c in live)
+                    {
+                        newest = Mathf.Max(newest, c.y);
+                        if (t >= diveLeft && Mathf.Abs(c.y - T) < top && Mathf.Abs(c.x) < halfWLow) seen.Add((int)c.z);
+                    }
+                    if (newest > T + top * .7f || T < retryAt || live.Count >= GroundCannonTuning.Pool) continue;
+                    if (!put(top + edge, top + edge + 1.6f, xr1)) retryAt = T + GroundCannons.RetryTravel;
+                }
+                if (placed < res.placed || (placed == res.placed && seen.Count < res.seen)) res.at = j / (double)GunReplayOffsets;
+                res.placed = Mathf.Min(res.placed, placed); res.seen = Mathf.Min(res.seen, seen.Count); res.seedsInView = Mathf.Min(res.seedsInView, seedsInView);
+            }
+        }
+        finally { planner.Tile.travel = travel0; }
+        return res;
     }
 
     // ------------------------------------------------------------------ no hitch, nothing under PAUSE --

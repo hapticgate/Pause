@@ -111,21 +111,14 @@ public partial class EmberDirector
     // ... or one of the story's no-eruption discs (an eruption's Put refuses it)
     public bool InNoFire(float x, double gy, float rx, float ry) { return InDiscs(nofire, x, gy, rx, ry); }
 
-    // Is the WHOLE box inside one of the story's gun-ground discs? (a ground cannon may stand there although it is inside a keep-out; none: false)
-    public bool OnGunGround(float x, double gy, float rx, float ry)
+    // The story's gun-ground discs as the shared GunGround (BackdropDirector.OnGunGround: is the WHOLE box inside one of them? a ground cannon
+    // may stand there although it is inside a keep-out; none: false). The same discs, tile width and height, the same test as ever.
+    GunGround gunGround;
+    static GunGround.Disc[] AsGunDiscs(EmberBaked.Disc[] d)
     {
-        if (guns.Length == 0 || planner == null || !planner.Ready) return false;
-        var uv = planner.UV(x, gy);
-        float tx = uv.x * EmberBaked.TileW, ty = (1f - uv.y) * bakedTileH;
-        float k = EmberBaked.TileW / Mathf.Max(.01f, planner.Tile.TileWidth);      // texels per world unit
-        float hx = rx * k, hy = ry * k;
-        foreach (var d in guns)
-        {
-            float dx = Mathf.Abs(tx - d.x); dx = Mathf.Min(dx, EmberBaked.TileW - dx);
-            float dy = Mathf.Abs(ty - d.y); dy = Mathf.Min(dy, bakedTileH - dy);
-            if ((dx + hx) * (dx + hx) + (dy + hy) * (dy + hy) <= d.r * d.r) return true;
-        }
-        return false;
+        var o = new GunGround.Disc[d.Length];
+        for (int i = 0; i < d.Length; i++) o[i] = new GunGround.Disc { i = d[i].i, kind = d[i].kind, x = d[i].x, y = d[i].y, r = d[i].r };
+        return o;
     }
 
     bool InDiscs(EmberBaked.Disc[] discs, float x, double gy, float rx, float ry)
@@ -151,6 +144,7 @@ public partial class EmberDirector
     {
         string folder = BackdropCatalog.TileFolder("Ember", set.Variant);
         baked = EmberBaked.Load(folder, out overlayDefs, out discs, out bakedTileH, out nofire, out guns);
+        gunGround = guns.Length > 0 ? new GunGround(AsGunDiscs(guns), EmberBaked.TileW, bakedTileH) : null;
         if (!baked) return false;
         planner.KeepOut = InKeepout;
         var art = set.VariantAtlas(EmberBaked.Atlas);

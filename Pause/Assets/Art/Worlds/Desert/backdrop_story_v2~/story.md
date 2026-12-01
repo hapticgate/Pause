@@ -114,9 +114,28 @@ Every live thing on Ammar's ground is put where its people or its story put it (
 | spring glint | 255, 2457 | on the Weeping Wall's pool |
 | dam grit | 452, 1090 | blowing through the dam's breach |
 | worms, dust devils, gusts | the wash and the Sand Reach (mask W) | the soft sand only, never through a prop's, site's or loop's keep-out |
+| ground cannons only (gun discs, 29) | the Narrows' floor (448,60 / 448,3940 / 448,4040) | the only open ground between the walls where the loop closes; nobody lives here, the guns hold the one way through |
+| ground cannons only | the north throat (448,180 / 448,420) | the wash between the upper ruins where it leaves the reservoir: the only clear floor |
+| ground cannons only | the reservoir crust (460,580 / 460,750) | the company's battery on the dead reservoir between its glass pad and mirror silo, off the heat shimmer |
+| ground cannons only | the mirror silo's crust (595,945) | the silo's own guard gun on the east crust, south of the array |
+| ground cannons only | above the dam (480,1000) | the last crust before the dam: it covers the breach, clear of the dam grit |
+| ground cannons only | the island terrace (495,1335 / 470,1440 / 490,1540) | the east bench and wash between the Lower Town and the island mesa, below the rubble fan |
+| ground cannons only | under the island (470,1720) | the wash south of the broken causeway, under the island's west face |
+| ground cannons only | round the canyon dock (415,1805 / 440,2005 / 480,2060) | the dock's guard guns on the flood-scoured floor either side of its pad |
+| ground cannons only | below the Lower Town (460,2140) | the wash below the town's south end, short of the cataract |
+| ground cannons only | the cataract's lip (450,2225) | the basalt step above the falls, firm rock floor |
+| ground cannons only | the plunge-pool benches (360,2420 / 535,2425) | the nomads' watch on the benches either side of the plunge pools, over their spring |
+| ground cannons only | by the Weeping Wall (495,2500) | the nomads guard their water and the caravan road, out in the wash clear of the caravan and camp |
+| ground cannons only | the Quarries' mouth (500,2620) | the company's haul-out, north of the crawler hangar |
+| ground cannons only | between dig and hangar (520,2920) | the company's guard battery over the trench grid, clear of the balloons |
+| ground cannons only | across from the station (535,3100) | the field station's guns on the east bench across the wash |
+| ground cannons only | outside the South Gate (470,3360) | the company's picket on the sand outside the gate, between the fallen colossi's shadows |
+| ground cannons only | the Sand Reach (600,3450 / 470,3560 / 330,3690 / 440,3840) | the buried silo's guards, dug into the dune troughs round it (the only ground in the Reach; soft sand the worms and dust devils also wander) |
 
 Dealt zones: none. v2's props atlas carries only the five story kinds and all five are placed (StoryProps); no oil rig, wind farm,
-zeppelin, spaceport, mountain or wreck is ever dealt on this layout.
+zeppelin, spaceport, mountain or wreck is ever dealt on this layout. The low pass's ground cannons stand only on the gun discs above
+(guns.py -> Backdrop3/v2/guns.json; `gun_ground.py check / replay Desert 2`): each wholly on the gorge floor (mask W/O/B), never on the
+pool, a ruin or a cliff, and clear of every prop, site and alive-spot keep-out.
 
 ## The life of the gorge (the alive pass, alive.py -> Backdrop3/v2/alive.json, DesertAlive.cs)
 The gorge is dead, but it is not still. Each of these sits where the story says it happens:
