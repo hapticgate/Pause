@@ -115,9 +115,16 @@ and the stair), no crashed starship, no karst, no outposts, nothing random.
   (3) install.py verdant1 (the shot line's knee). grade_result.json holds the numbers (painted med .208, chroma .115;
   finished 78 colours). style_compare.py draws the result beside the anchors at in-game scale.
 - The hermit's hut (layout item 15) was added to the plan for this repaint; it sits on the Tarn's north shore at about (276, 2975).
-- Two local repairs (patches/): an unplanned waterfall on the Edge beside the Tarn, covered with the same cliff 290 rows lower
-  (patch_535_3400), a one-row seam line at row 1549 blended out (patch_0_1549), and the Lower River's water cross-faded over 130 rows
-  below the section 0/1 join at row 2884, where the cliff's shadow on the water ended in a hard edge (patch_660_2884).
+- Local repairs (patches/): an unplanned waterfall on the Edge beside the Tarn, covered with the same cliff 290 rows lower
+  (patch_535_3400), and the Lower River's water cross-faded over 130 rows below the section 0/1 join at row 2884, where the cliff's
+  shadow on the water ended in a hard edge (patch_660_2884).
+- Seam vetting (2026-11-30): every join and the wrap checked in strips (cuts at both ends of each overlap). Section 3 had been painted
+  with its neighbours' bands pasted in at both ends, and its new middle did not line up with either band: at row 898 (s2 band) and
+  row 1550 (s0 band) the Edge's cliff wall, the stair, the terraces, the river bank and the cliff's shadow on the Lower River jumped
+  sideways in a hard horizontal cut. Both are repainted as bridges (prompts/bridge_898.md, bridge_1550.md: the finished art around the
+  cut with a 112-row strip masked out, the painter filling the strip so everything runs on through it), joined back on
+  minimum-difference seams with the stitch's multi-band blend, their strip edges eased in tone (patch_0_668, patch_0_1320; the old
+  one-row patch_0_1549 is inside the second and was dropped). The aqueduct's two spouts at rows 764-800 are kept as painted.
 - As painted in TRY 3: the Upper River's channel ends at the gauge house and drops into a round stone cistern (the plunge pool)
   on the Edge's lip, which spouts into the Lower River; the Old Ones' channel crosses the Edge on the aqueduct and spills into
   the Lower River in two spouts (no separate Ravine or Twin Falls, as in TRY 2). The alive pass, the beacon (530, 1940) and the

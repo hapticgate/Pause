@@ -133,6 +133,9 @@ Known departure, as painted: the west backswamp marsh at the loop's seam (rows ~
   autumn palette does not fit the swamp); then install.py verdant2 (the knee and the paddies' dim). grade_result.json holds the numbers.
 - One local repair (patches/patch_578_3660): the painter added rice terraces in the peat backswamp east of the Narrows, where the plan has
   only forest; covered with the same forest 420 rows lower. The first painting's patches and its polder prompt are kept in patches_try1/.
+- Seam vetting (2026-11-30): every join and the wrap checked in strips; shorelines, the river, dykes and walks run on at every join. One
+  tone step at row 2494 (the end of section 1's pasted band: the marsh pond and the river a shade lighter above than below) eased out
+  over 60 rows each side (patch_0_2434, tone only, x 0-480).
 - As painted: Hullhaven's stilt houses stand roofless and mossy along the Furrow and round the hull (two gutted rusted hull halves); one kept
   house with its chimney smoke and a dugout at the East Arm jetty; the rice grower's house on the island's nose and a polder family's house
   on the dyke's edge smoke too; the fishing camp has its smoker and one dugout.
