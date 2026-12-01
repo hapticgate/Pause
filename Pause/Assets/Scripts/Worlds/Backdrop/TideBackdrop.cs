@@ -734,6 +734,7 @@ public partial class TideDirector : PlanetDirector
         var rule = TideTuning.Rule(name, openSea);
         float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
         if (TouchesProp(x, gy, rx, ry) || PlumeBoxTouchesProp(x, gy, Mathf.Min(size, BackdropCatalog.MaxLandmarkSize))) return null;      // (nothing rises or flows through a prop)
+        if (pool == ground && Lines(x, gy)) return null;                // the placement sense: no three dealt pieces in a line in one view
         int foot = planner.Claim(x, gy, rx, ry);
         if (foot < 0) return null;
         var p = pool.Spawn();
@@ -753,6 +754,29 @@ public partial class TideDirector : PlanetDirector
         ambient.Attach(p, name, rng);
         return p;
     }
+
+    // PLACEMENT SENSE (2026-12-01, the user: "cannons need to be placed sensibly"): a dealt piece at (x, gy) that would stand in a
+    // near-straight line with two others standing within one view -- a triangle under SpreadHeight tile texels high whose longest side
+    // is within SpreadSpan, PlacementSenseTest's dealt runs -- is not dealt (the cluster just places fewer pieces). Tile texels.
+    public const float SpreadSpan = 700f, SpreadHeight = 40f;
+    public bool Lines(float x, double gy)
+    {
+        if (!planner.Ready || planner.Tile.TileWidth <= 0f) return false;
+        float k = planner.Tile.TileWidth / 896f;                       // world units per tile texel
+        float span = SpreadSpan * k, flat = SpreadHeight * k;
+        var near = spreadScratch; near.Clear();
+        foreach (var p in ground.items)
+        {
+            if (!p.active || p.sr.sprite == null) continue;
+            var r = new Vector2(p.x - x, (float)(p.gy - gy));
+            if (r.magnitude < span) near.Add(r);
+        }
+        for (int i = 0; i < near.Count; i++)
+            for (int j = i + 1; j < near.Count; j++)
+                if (FrostDirector.Flat(Vector2.zero, near[i], near[j], span) < flat) return true;
+        return false;
+    }
+    readonly System.Collections.Generic.List<Vector2> spreadScratch = new System.Collections.Generic.List<Vector2>(16);
 
     bool Spot(string name, float size, double lo, double hi, out float x, out double gy)
     {
