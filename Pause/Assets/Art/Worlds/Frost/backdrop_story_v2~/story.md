@@ -92,3 +92,24 @@ SMOKE AUDIT (2026-11-30, the user: the smokes placed correctly): every smoke, st
 
 ## What is NOT there
 No islands of quay in open water, no basin that opens to nothing, no tile repeated across the view, no aurora-tinted ice.
+
+## Placement table: ground cannons (low pass)
+The low pass's ground cannons (GroundCannons) stand ONLY on these discs: Frost v2's gun ground (guns.json, from guns.py). Every disc
+is on firm ground, a mole or the fast ice frozen onto the shore or a mole (never the ship channel or the basin), clear of every painted
+roof, crane, vehicle, hull and of the decal sites (seals, bears, fish camp). The port's quays are covered in painted cranes,
+containers, trucks and ships, so the port's guns stand on the moles and their ice.
+
+| what | site (tile texels) | story reason |
+|---|---|---|
+| ground cannons only (gun discs, 25) | the ice shelf (300,110 / 330,3720 / 290,3900 / 320,4060) | the company dug guns into the glacier's tongue where it buried the coast road: the last line north and south of the port |
+| ground cannons only | above the coast road (235,310 / 300,470) | the road's guard: a snow bench among the rocks above it, and the shore ice where it comes off the glacier |
+| ground cannons only | the old hamlet's landing (370,660) | the head of the ice road on the fast ice, the hamlet's one way to the harbour |
+| ground cannons only | behind the railway (222,940) | open snow south of the hamlet's last fence, between the trees and the line |
+| ground cannons only | the fjord mouth (420,1090) | fast ice where the ice road passes under the fjord's cliffs |
+| ground cannons only | the fjord narrows (258,1228 / 330,1370) | the frozen narrows by the bridge's east pier and the south shore below it: guns holding the coast road's bridge |
+| ground cannons only | the fuel depot (450,1620 / 515,1775) | the depot's gate (the snow yard north of the tank farm) and its point (shore ice under the seaward fence): fuel is worth guarding |
+| ground cannons only | the north mole (548,1910 / 597,2080 / 608,2210) | its root by the pipeline, its seaward ice facing the icebreaker, and the ice plate frozen to its head by the green light |
+| ground cannons only | the south mole (610,2470 / 600,2565 / 560,2650 / 498,2830) | its head by the red light, its seaward ice, its middle over the entrance and its root at the headland: the harbour mouth's battery |
+| ground cannons only | the south headland (475,3110 / 455,3160) | the rocks at the lighthouse's foot and the shore ice under the headland at the road's bend |
+| ground cannons only | the whaling station's beach (315,3275 / 350,3445) | the shingle beach north and south of the old whalers' stone jetty |
+| ground cannons only | the coast road under the shelf (415,3560) | shore ice by the road where it runs south under the ice shelf's front |

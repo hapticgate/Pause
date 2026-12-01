@@ -101,3 +101,27 @@ the record. Map: src~/story_sketch/story_placement.py verdant.
 
 ## What is NOT there
 No repeated block motif, no road stubs, no roads crossing without a junction, no scattered water rectangles.
+
+## Placement table: ground cannons (low pass)
+The low pass's ground cannons stand ONLY on the story's gun ground (Backdrop3/v3/guns.json, from backdrop_story_v3~/guns.py;
+checked and replayed by src~/story_sketch/gun_ground.py). When the city was ordered out its guns were dug in as bunkers; the
+jungle closed over them with the suburbs, so every gun is an overgrown bunker in the canopy (mask C: v3 has no clearings),
+never on a road, ruin, roof or water, and clear of the last lifter's beacon. Downtown's concrete has no canopy, so its guns
+stand in Founders' Park and along the ring road at its edges.
+
+| what | site (tile texels) | story reason |
+|---|---|---|
+| ground cannons only (gun discs, 31) | Founders' Park, north and south of the Conservatory (618,3948 / 628,72) | the park gone wild round the glasshouse: the city's last battery, clear of the dome and its glass wings |
+| ground cannons only | the river port's bank (690,295) | canopy above the wharf on the outside of the bend: the port's guard post over the cranes |
+| ground cannons only | the rail bridge's south bank (195,590) | the jungle at the truss bridge's south end: the bridge's guard bunker |
+| ground cannons only | the south bank, east (690,600) | the wet canopy on the bank opposite the port, east of the stadium bowl |
+| ground cannons only | the cloverleaf's outer fields (190,950 / 640,940) | canopy beside the cloverleaf's outer ramps: the interchange's flak bunkers |
+| ground cannons only | the jam's verge (370,1100) | canopy between the rail line and the jammed expressway: the guns that covered the evacuation |
+| ground cannons only | the mall car park's west edge (540,1150) | the trees at the edge of the car-park meadow, off the meadow and the mall |
+| ground cannons only | the south suburb (200,1250 / 680,1350 / 210,1500 / 680,1530) | bunkers in the closed canopy between the suburb's crescents and culs-de-sac |
+| ground cannons only | both sides of the checkpoint (380,1720 / 580,1720) | the checkpoint at the edge of town: its gun pits in the jungle either side of the jam |
+| ground cannons only | the unbroken jungle between the suburbs (210,1950 / 620,1900 / 370,2120 / 620,2250 / 210,2300) | the outer defence line between the suburbs, long swallowed (free ground: a wildfire or launch site may take one) |
+| ground cannons only | the north suburb (200,2560 / 680,2600 / 520,2760 / 620,2920) | bunkers in the canopy between the north suburb's crescents, off the roofs and the water tower |
+| ground cannons only | beside the school field (210,2740 / 190,3020) | the canopy north and south of the field and its rail tunnel, off the field itself |
+| ground cannons only | the turbine interchange's lobes (350,3220 / 600,3200 / 680,3060) | the jungle inside the interchange's flyover ramps north of downtown |
+| ground cannons only | the ring road's inner verges (178,3300 / 705,3290) | the last canopy before downtown's concrete, west and east inside the ring road |

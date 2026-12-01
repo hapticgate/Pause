@@ -107,3 +107,33 @@ SMOKE AUDIT (2026-11-30, the user: the smokes placed correctly): every smoke, st
 
 ## What is NOT there
 No single lattice, no building-per-cell, no repeated block stamp, no straight ruler channel, no dry land, no pink.
+
+## Placement table: ground cannons (low pass)
+The low pass's ground cannons stand ONLY on the story's gun ground (Backdrop3/v3/guns.json, from backdrop_story_v3~/guns.py;
+checked and replayed by src~/story_sketch/gun_ground.py). The scavenger crews mount their guns on what still breaks the
+surface: every footprint is on the painted deck (mask C: a flat roof, the old town's roofs, the Crescent's quay houses, a
+mudbank), never on water; the domed hall, its flooded plaza, the rooftop market, the stadium's fish pens and the toppled
+tower are left alone. The bay and lagoon (the moles, the harbour light and the open sea) carried no deck a gun fits on, so a low pass
+opening over the open water could go ~26 s with no cannon in view; so (2026-11-30, user-approved) the crews MOOR GUN BARGES out there:
+rusty flat steel barges with a gun platform (an empty sandbagged ring: the low pass's cannon stands in it) and crates on deck, tied to
+the east breakwater and to old pilings in the roadstead, alternating sides of the shipping channel (kept clear: it is the harbour's
+road). Five (barges.py: painted into the tile by Codex, one crop each, with their contact shadows and lapping rings; each deck is mask C
+and a 'barge' keep-out disc, so nothing dealt lands on one). gun_ground.py replay: every travel offset now opens with a cannon in view
+(0 of 3072 passes over 2 s; before: 543, worst ~45 s).
+
+| what | site (tile texels) | story reason |
+|---|---|---|
+| ground cannons only (gun discs, 30) | the delta's west mudbank (250,430 / 255,610) | the stilt village's own guns on its mudbank, facing the lagoon |
+| ground cannons only | the delta's east mudbank (658,430 / 658,640) | gun posts in the reeds on the mudbank opposite the stilt village |
+| ground cannons only | the Towers' roofs (638,900 / 654,1008 / 650,1152 / 699,1259) | the crews that keep lamps in the towers keep guns on their flat roofs |
+| ground cannons only | New Quarter roofs by the stadium (625,1470 / 716,1512) | flat roofs on the quay side of the grid, off the stadium's fish pens |
+| ground cannons only | the old town's roof rings (260,1740 / 220,2150) | the old town drowned last: its north and south roof rings, off the domed hall, the plaza and the market |
+| ground cannons only | New Quarter roofs on the Grand Canal (592,1805 / 599,1923) | flat roofs on the channel side of the grid, north of the Breach |
+| ground cannons only | New Quarter roofs south of the bridge (656,2400 / 598,2528 / 711,2571 / 598,2664) | flat roofs beside the east stub of the snapped bridge and the sunken tram line |
+| ground cannons only | the bridgehead house (202,2528) | a roof by the west abutment, covering the bridge's standing span |
+| ground cannons only | the Crescent's quay houses (404,2662 / 334,2705 / 286,2776 / 246,2832 / 202,3184 / 230,3240) | the fishing quay's roofs: guns over the boats moored to the Crescent and the channel to the moles |
+| ground cannons only | the barge inside the east breakwater (600,3390) | moored on the docklands shallows in the breakwater's lee: covers the harbour mouth |
+| ground cannons only | the barge off the west mole head (240,3720) | tied off the west mole, west of the channel: the first gun a ship meets coming in |
+| ground cannons only | the barge at the east pilings (640,3900) | moored to old pilings in the roadstead, east of the channel |
+| ground cannons only | the barge at the west pilings (250,4060) | moored to old pilings in the roadstead, west of the channel |
+| ground cannons only | the lagoon barge (620,170) | moored to pilings in the lagoon off the delta, east of the channel: covers the river mouth |

@@ -329,6 +329,8 @@ public static class WorldArtPreload
         // the ground planner's class grid (GroundMask.Load) and its optional context grid
         Request<TextAsset>(tileFolder + GroundMask.MaskFile);
         Request<TextAsset>(tileFolder + GroundMask.ContextFile);
+        // ... and the story's gun ground (GunGround: BackdropDirector.Init loads it for every planet; absent but on the story loops)
+        Request<TextAsset>(tileFolder + GunGround.File);
         switch (world)
         {
             case "Frost":
