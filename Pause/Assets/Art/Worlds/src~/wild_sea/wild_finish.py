@@ -62,5 +62,23 @@ def run(name, od):
     print(name, res)
 
 
+def refinish(name, loop, od):
+    """the pixel finish only, of an already stitched (and since retouched) pre-finish loop: <od>/<name>_mid.png (a retouch, e.g.
+    frost_v4_margins.py / rocks.py: the caller takes only the retouched pixels from it into the installed mid)"""
+    os.makedirs(od, exist_ok=True)
+    world, over = CFG[name]
+    a = pf.load(loop)
+    pf.WORLDS[name] = dict(pf.WORLDS[world], **over)
+    pf.mute = frost_mute if world == 'frost3' else _mute
+    import shutil; shutil.copy(f'{HERE}/palettes/{world}.png', f'{HERE}/palettes/{name}.png')
+    try:
+        r, pal = pf.finish(name, a)
+    finally:
+        os.remove(f'{HERE}/palettes/{name}.png')
+    Image.fromarray((r * 255).round().astype(np.uint8)).save(f'{od}/{name}_mid.png')
+    print(name, 'refinished', len(pal), 'colours')
+
+
 if __name__ == '__main__':
-    run(*sys.argv[1:3])
+    if sys.argv[1] == 'refinish': refinish(*sys.argv[2:5])
+    else: run(*sys.argv[1:3])
