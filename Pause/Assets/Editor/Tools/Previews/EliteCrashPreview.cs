@@ -133,11 +133,20 @@ public static class EliteCrashPreview
         {
             int c = OnScreenCannon();
             if (c < 0) { Debug.LogWarning("[ELITE-CRASH-PREVIEW] " + world + ": no live cannon on screen for kill " + (k + 1)); failures++; break; }
-            Vector2 gun = GroundCannons.CannonPoint(c);
-            float side = gun.x > 0f ? -1f : 1f;
-            if (k == 1) side = -side;
-            // in from above the view, down to its fighting row, then a strafe across while the pilot's shots land
-            Vector2 entry = new Vector2(side * 1.4f, top + 1.2f), row = new Vector2(side * 1.5f, top - 2.2f - .7f * k);
+            // shot down well away from the guns (2.5 - 4 u from the nearest live one), so the fall onto one travels and curves
+            Vector2 row = Vector2.zero; float bestGap = -999f;
+            for (float x = -1.8f; x <= 1.81f; x += .45f)
+                for (float y = top - 1.4f; y >= top - 4.2f; y -= .35f)
+                {
+                    float gap = 99f;
+                    for (int i = 0; i < GroundCannonTuning.Pool; i++)
+                        if (GroundCannons.ShotsOf(i) >= 0 && !GroundCannons.IsWrecked(i)) gap = Mathf.Min(gap, Vector2.Distance(GroundCannons.CannonPoint(i), new Vector2(x, y)));
+                    float score = -Mathf.Abs(gap - 3.2f) - .15f * k * Mathf.Abs(y - (top - 2f));
+                    if (score > bestGap) { bestGap = score; row = new Vector2(x, y); }
+                }
+            float side = row.x >= 0f ? 1f : -1f;
+            row.x += side * .6f;   // (the strafe carries it back .6 toward the middle before the kill)
+            Vector2 entry = new Vector2(row.x, top + 1.2f);
             var e = EliteShip.CreateInPlay(defs[k % defs.Count], entry);
             e.AttackCooldown = 99f;
             const float In = .7f, Strafe = .7f;
@@ -146,7 +155,7 @@ public static class EliteCrashPreview
             {
                 Vector2 was = pos;
                 if (t < In) { float u = t / In; u = 1f - (1f - u) * (1f - u); pos = Vector2.Lerp(entry, row, u); }
-                else pos = row + new Vector2(-side * 2.2f * (t - In), 0f);
+                else pos = row + new Vector2(-side * .85f * (t - In), 0f);
                 vel = (pos - was) / Dt;
                 EliteSystem.Step(Dt);
                 if (e == null) break;
