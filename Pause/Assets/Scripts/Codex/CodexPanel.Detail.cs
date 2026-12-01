@@ -42,9 +42,10 @@ public partial class CodexPanel
             }
             PlaceTallySide(art);
         }
-        // Still cut off at the lore's smallest type (the longest entry on a short canvas: a phone that reports no
-        // density, its codex laid out under the shared BACK's band): the art gives up more, down to LastResortArt.
-        while (art > LastResortArt && !LoreFits(loreTop + d.height * .5f))
+        // Still under the readable size, or even cut off at the lore's smallest type (the longest entries on a short
+        // canvas: a Z Flip cover, a phone that reports no density, the codex laid out under the shared BACK's band): the
+        // art gives up more, down to LastResortArt, before the lore drops under ReadableLore.
+        while (art > LastResortArt && (!LoreFits(loreTop + d.height * .5f) || !LoreReadable(loreTop + d.height * .5f)))
         {
             art = Mathf.Max(LastResortArt, art - 16f);
             loreTop = PlaceDetail(art);
@@ -122,9 +123,13 @@ public partial class CodexPanel
     // The lore size the table must never squeeze the lore below (the codex's readable floor).
     public const int ReadableLore = 18;
 
-    // Whether the lore reads at ReadableLore in a lore card this tall, measured in
+    // Whether the lore reads at ReadableLore in a lore card this tall: measured in
     // canvas units (scale factor 1, a fresh generator), whatever the canvas's own
-    // scale is right now -- the same measure the codex's layout tests use.
+    // scale is right now -- the same measure the codex's layout tests use -- AND
+    // the size OneSizeText will actually draw it at in that box is ReadableLore or
+    // more. (OneSizeText also confirms its size at the drawn scale and with no
+    // slack: the scale-1 measure alone passed a Z Flip cover's 353-unit lore box
+    // that the drawn lore then stepped down to 17 in, with the art left at full size.)
     readonly TextGenerator readableGen = new TextGenerator();
     bool LoreReadable(float cardHeight)
     {
@@ -132,13 +137,17 @@ public partial class CodexPanel
         var lrt = detailLore.rectTransform;
         float width = layout.detail.width + lrt.offsetMax.x - lrt.offsetMin.x;
         float room = cardHeight - lrt.offsetMin.y + lrt.offsetMax.y;
+        if (width <= 0f || room <= 0f) return false;
         var settings = detailLore.GetGenerationSettings(new Vector2(width, 100000f));
         settings.scaleFactor = 1f;
         settings.resizeTextForBestFit = false;
         settings.fontSize = ReadableLore;
         settings.verticalOverflow = VerticalWrapMode.Overflow;
         settings.generateOutOfBounds = true;
-        return readableGen.GetPreferredHeight(detailLore.text, settings) <= room + .5f;
+        if (readableGen.GetPreferredHeight(detailLore.text, settings) > room + .5f) return false;
+        int low = Mathf.Max(1, detailLore.resizeTextMinSize), top = Mathf.Max(low, detailLore.resizeTextMaxSize);
+        if (top < ReadableLore) return true;   // a range that never reaches the floor: the scale-1 measure decides
+        return OneSizeText.SizeFor(detailLore, low, top, width, room) >= ReadableLore;
     }
 
     // Whether the lore, at its best-fit minimum size (or `size`), fits a lore card this tall.

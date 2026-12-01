@@ -78,6 +78,11 @@ public partial class DockPopup : MonoBehaviour
     // phone size. safeView is then the pane (the rack's vertical extent, the card share of the width); SetDensity
     // takes the unit that fills it, with no PopupScale shrink.
     public bool FitPane;
+    // How high (world y) the card's top may rise over the header when safeView is too short for the card at its full
+    // size (SpaceDock: the foot of the shared BACK's band). The card is modal, so on a very short screen whose header
+    // rows sit under BACK's band (a 4:5 phone, a portrait Mac window) it may cover those rows rather than be drawn with
+    // its touch targets under 48 dp / 44 pt. NaN: the card stays inside safeView as given.
+    [System.NonSerialized] public float riseTop = float.NaN;
     // The pane share of the view width a fit card takes (the rack gets the rest).
     public const float PaneShare = .38f;
 
@@ -170,6 +175,10 @@ public partial class DockPopup : MonoBehaviour
             return;
         }
         float u = (worldPerPoint > 0f ? worldPerPoint : DefaultUnit) * PopupScale;
+        // the full-size card (and its tail) wants this much height: the top rises toward riseTop (never past it) first
+        float full = (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits) * u;
+        if (!float.IsNaN(riseTop) && safeView.height > 0f && safeView.height < full && riseTop > safeView.yMax)
+            safeView.yMax = Mathf.Min(riseTop, safeView.yMin + full);
         if (safeView.width > 0f) u = Mathf.Min(u, safeView.width / PanelWidth);
         if (safeView.height > 0f) u = Mathf.Min(u, safeView.height / (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits));
         Unit = u;

@@ -460,6 +460,10 @@ public class SpaceDock : MonoBehaviour
             popup.safeView = cardPane;
         }
         else popup.safeView = new Rect(left, bottom, right - left, cardTop - bottom);
+        // A card too tall for the space under the header art may rise over the header rows (it is modal: the start-world
+        // picker's taps and the read-outs are under it only while it is up) to the foot of BACK's band, never into it.
+        // Only a very short screen whose header sits under BACK's band needs it; elsewhere the card fits as before.
+        popup.riseTop = fit ? float.NaN : viewBottom + BackButton.ContentTopPixels() * worldPerPixel;
         popup.Docked = wide;
         popup.FitPane = fit;
         popup.SetDensity(fit ? UiScale.UnitPx * worldPerPixel : worldPerPoint);
