@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import alive_fx as fx
 import wild_fx  # noqa: F401  (registers the animal kinds)
+import rocks    # the Tide gun stacks (rocks.py): their flat tops are mask C, each a 'rock' keep-out disc
 ASSETS = os.path.normpath(os.path.join(HERE, '..', '..', '..', '..'))
 RES = os.path.join(ASSETS, 'Art', 'Backgrounds', 'Resources', 'Worlds') + '/'
 MAN = os.path.join(ASSETS, 'Art', 'Worlds', 'Tide', 'placement_r3~') + '/'
@@ -219,12 +220,15 @@ def build(name):
     return fx.render(tile, sites_of(name))
 
 
-def keepouts(rendered):
-    """one disc per overlay: round its whole frame box (every pixel it can light) plus a 6-texel margin"""
+def keepouts(rendered, world=None):
+    """one disc per overlay: round its whole frame box (every pixel it can light) plus a 6-texel margin; on Tide also one 'rock' disc
+    per gun stack (rocks.py: the painted stack and its surf, nothing dealt on it)"""
     out = []
     for i, (s, frames, fw, fh, tlx, tly) in enumerate(rendered):
         r = s['r'] or (math.hypot(fw, fh) / 2 / fx.S + 6)
         out.append(dict(i=i, kind=s['kind'], x=round(s['x'], 1), y=round(s['y'], 1), r=round(r, 1)))
+    if world == 'tide':
+        for x, y, _ in rocks.ROCKS: out.append(dict(i=len(out), kind='rock', x=x, y=y, r=rocks.KEEP_R))
     return out
 
 
@@ -244,7 +248,7 @@ def install(name, rendered):
     if not os.path.exists(meta):
         tmpl = open(RES + 'Tide/Backdrop3/v1/overlays.png.meta').read()
         open(meta, 'w').write(re.sub(r'guid: [0-9a-f]{32}', 'guid: ' + uuid.uuid4().hex, tmpl, count=1))
-    keep = keepouts(rendered)
+    keep = keepouts(rendered, L['world'])
     ovs = []; man = []
     for i, (s, frames, fw, fh, tlx, tly) in enumerate(rendered):
         lb = fx.lit_box(frames, tlx, tly)
@@ -273,9 +277,9 @@ def install(name, rendered):
 
 def mask(name, rendered, water_fn):
     """water_fn(tile rgb float) -> bool texel map of open water; the cells are W where most of the cell is water, B under a disc, O inside a
-    plot (and dry), C the rest. Tide: every cell W but the Sandbank's dry crest (C)."""
+    plot (and dry), C the rest. Tide: every cell W but the Sandbank's dry crest and the gun stacks' flat tops (C)."""
     L = LOOPS[name]; cols, rows = W // CELL, H // CELL      # 64 x 292, as every story loop
-    keep = keepouts(rendered)
+    keep = keepouts(rendered, L['world'])
     if L['world'] == 'tide':
         # all sea, but the Sandbank's dry crest: C, firm sand (the only ground above water: its gun ground and the seals' haul-out)
         g = np.full((rows, cols), 'W')
@@ -285,6 +289,12 @@ def mask(name, rendered, water_fn):
         for r in range(rows):
             for c in range(cols):
                 if sand[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL].mean() > .5: g[r, c] = 'C'
+        for k in range(len(rocks.ROCKS)):          # each gun stack's flat top (its concrete pad): Deck, the cannons' story ground
+            x0, y0, x1, y1 = rocks.box(k)
+            for r in range(rows):
+                for c in range(cols):
+                    cy = (r + .5) * CELL; dy = (cy - (y0 + y1) / 2 + H / 2) % H - H / 2
+                    if x0 <= c * CELL and (c + 1) * CELL <= x1 and abs(dy) + CELL / 2 <= (y1 - y0) / 2: g[r, c] = 'C'
     else:
         a = np.asarray(Image.open(L['folder'] + 'mid.png').convert('RGB')).astype(float) / 255
         wat = water_fn(a)
