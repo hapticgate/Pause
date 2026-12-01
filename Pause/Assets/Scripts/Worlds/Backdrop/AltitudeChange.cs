@@ -62,6 +62,18 @@ public static class AltitudeChange
     // shield covers only its first RollSeconds). The cannons are not live yet and nothing new spawns; this covers what was
     // already in the air.
     public static bool DiveShield => set != null && pass.Phase == AltitudePhase.Dive;
+    // THE PULL: through the dive the pilot only weakly fights gravity (movePlayer steers by PullStep): not at all in the grab
+    // (AltitudeShipFx.GrabSeconds), then at PullSteerSpeed at most -- the ship flies 7 u/s when it is free -- and no pause-jump.
+    public const float PullSteerSpeed = .9f;
+    public static bool PullsShip => DiveShield;
+    public static float PullSteer => !PullsShip ? float.PositiveInfinity : pass.PhaseTime < AltitudeShipFx.GrabSeconds ? 0f : PullSteerSpeed;
+    // One frame of steering during the pull: from `pos` toward where the finger would put the ship, at PullSteer at most.
+    public static Vector3 PullStep(Vector3 pos, Vector3 target, float dt)
+    {
+        float k = PullSteer;
+        if (float.IsPositiveInfinity(k)) return target;
+        return Vector3.MoveTowards(pos, target, k * Mathf.Max(0f, dt));
+    }
     public static float Depth => set != null ? pass.Depth : 0f;
 
     // THE THREAT is live: down low, before the wind-down (the cannons fire, the elites dogfight).
@@ -137,6 +149,8 @@ public static class AltitudeChange
         if (AltitudeGlitchText.Active && (!input.live || input.blocked || input.forceClimb)) AltitudeGlitchText.Reset();
         AltitudeGlitchText.Step(dt);
         AltitudeShipFx.Step(pass, set, dt);
+        if (pass.Phase == AltitudePhase.Warn && dt > 0f && !AltitudeSwallow.Warmed) AltitudeSwallow.WarmStep();
+        AltitudeSwallow.Step(dt);
         GroundCannons.Step(set, pass, dt);
         EntryShadows.Step(set, dt);
         // the hold on ordinary spawns ends when the boss warning takes over, or the visit's pass is done without one coming
@@ -152,7 +166,8 @@ public static class AltitudeChange
             dives = pass.Dives;
             holdSpawns = true;                       // the field clears: nothing new from here to the boss warning
             GroundCannons.BeginPass();
-            AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Full);
+            // the board is swallowed by the cloud (AltitudeSwallow); the ship's grab, sway and rolls are AltitudeShipFx's
+            AltitudeSwallow.Begin();
         }
         if (pass.ReachedLow && !reachedLow)
         {
@@ -346,6 +361,8 @@ public static class AltitudeChange
         Safe("glitch", AltitudeGlitchText.Reset);
         Safe("feel", AltitudeFeel.Reset);
         Safe("ship fx", AltitudeShipFx.Reset);
+        Safe("swallow", AltitudeSwallow.Reset);
+        Safe("pull rumble", () => AltitudeSfx.Pull(0f, 1f));
         Safe("cannons", GroundCannons.Reset);
         Safe("entry shadows", EntryShadows.Reset);
         Safe("dogfight", EliteDogfight.Reset);

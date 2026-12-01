@@ -22,6 +22,11 @@ using UnityEngine;
 //               show under the ship, go past it, whiteout once at the punch (one whoosh, one kick), clear with wisps after, and
 //               are gone low; the climb runs them back lighter; a PAUSE holds them; a frame allocates nothing; the ship cannot
 //               be hit for the whole dive (DiveShield), and every world's palette is its own crisp pixel art.
+//   Pull        the dive drags the ship down (playtest of #615: "gravity pulling ... enemies disappear in the clouds ...
+//               shaking left and right barrel rolling"): the grab, then a sway and a camera shake building to the punch and
+//               dying away (the envelope); two rolls a dive, each a random way, the second a full roll or a wobble; the board
+//               sinks into the cloud as ghosts that end under the banks (no collider, nothing paid); no steering in the grab
+//               and only a weak drift after; a PAUSE holds every part.
 //   Hooks       star dust x LowDustRate, elite gaps x 1 / LowEliteGapScale and one called-up elite per pass, no weather event
 //               starting during a move; the veil sorts above the backdrop and under the play layer and is let go at the end.
 //
@@ -67,6 +72,11 @@ public static class AltitudeChangeTest
             foreach (string w in new[] { "Tide", "Storm", "Desert" }) Clouds(w);
             CloudArt();
             CloudsAllocateNothing("Storm");
+            PullShape();
+            PullRolls();
+            Swallow("Storm");
+            PullSteering("Tide");
+            PullPause("Desert");
             SpaceSkips();
             SlowPass();
         }
@@ -910,6 +920,237 @@ public static class AltitudeChangeTest
         Check(world + ": the clouds allocate nothing a frame (" + bytes + " bytes over " + frames + " frames of a dive and a climb)", bytes == 0 && frames > 60);
         c.Release();
         Object.DestroyImmediate(wb.gameObject);
+    }
+
+    // ------------------------------------------------------------------ the pull --
+
+    static GameObject PullShip(out SpriteRenderer hull)
+    {
+        var tex = new Texture2D(16, 16);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(.5f, .5f), 16f);
+        var go = new GameObject("~PullShip");
+        go.transform.position = new Vector3(.4f, -3f, 0f);
+        hull = go.AddComponent<SpriteRenderer>();
+        hull.sprite = sprite;
+        hull.sortingOrder = 7;
+        return go;
+    }
+
+    static void PullShape()
+    {
+        float dive = AltitudeTuning.DiveSeconds, punch = AltitudeClouds.PunchAt * dive;
+        bool quietGrab = true, rises = true, falls = true;
+        for (float t = 0f; t <= AltitudeShipFx.GrabSeconds; t += .01f) if (AltitudeShipFx.Envelope(t) != 0f) quietGrab = false;
+        for (float t = AltitudeShipFx.GrabSeconds + .01f; t < punch; t += .01f) if (AltitudeShipFx.Envelope(t) < AltitudeShipFx.Envelope(t - .01f) - 1e-5f) rises = false;
+        for (float t = punch + .01f; t <= dive; t += .01f) if (AltitudeShipFx.Envelope(t) > AltitudeShipFx.Envelope(t - .01f) + 1e-5f) falls = false;
+        Check("the shake's envelope: nothing in the grab, building to 1 at the punch (" + punch.ToString("0.00") + " s), dying away to 0 at the bottom",
+              quietGrab && rises && falls && Mathf.Abs(AltitudeShipFx.Envelope(punch) - 1f) < 1e-3f && AltitudeShipFx.Envelope(dive) == 0f && AltitudeShipFx.Envelope(punch * .5f) < .6f);
+        Check("its peak shake (" + AltitudeShipFx.ShakePeak + ") stays under CameraKick's ceiling (" + CameraKick.MaxAmplitude + "): the board stays readable",
+              AltitudeShipFx.ShakePeak <= CameraKick.MaxAmplitude && AltitudeShipFx.GrabKick <= CameraKick.MaxAmplitude);
+        float low = 0f;
+        for (float t = 0f; t < AltitudeShipFx.GrabSeconds; t += .005f) low = Mathf.Min(low, AltitudeShipFx.GrabY(t));
+        Check("the grab yanks the hull down " + (-low).ToString("0.00") + " and gives it back by " + (AltitudeShipFx.GrabSeconds + .5f) + " s",
+              Mathf.Abs(low + AltitudeShipFx.GrabDrop) < .01f && AltitudeShipFx.GrabY(AltitudeShipFx.GrabSeconds + .55f) == 0f);
+        Check("the beats fit the 2.4 s dive: the grab, the first roll to the punch, the second roll done before the bottom",
+              Mathf.Approximately(AltitudeTuning.DiveSeconds, 2.4f) && AltitudeShipFx.GrabSeconds + AltitudeTuning.RollSeconds <= AltitudeShipFx.SecondRollAt &&
+              AltitudeShipFx.SecondRollAt + Mathf.Max(AltitudeTuning.RollSeconds, AltitudeShipFx.WobbleSeconds) < dive);
+        // live: the sway swings both ways, the shake follows the envelope and peaks on the punch
+        var wb = Fresh("Frost", 1);
+        SpriteRenderer hull;
+        AltitudeShipFx.ShipOverride = PullShip(out hull);
+        var plan = AltitudeTuning.For("Frost");
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        int flips = 0; float lastX = 0f, peak = 0f, peakAt = 0f; bool follows = true, drawn = true, grabbed = false;
+        StepLive(wb, AltitudeTuning.WarnSeconds + .2f + dive, () =>
+        {
+            if (AltitudeChange.Phase != AltitudePhase.Dive) return;
+            float t = AltitudeChange.Pass.PhaseTime;
+            if (AltitudeShipFx.Grabbing && t < AltitudeShipFx.GrabSeconds && AltitudeShipFx.PullOffset.y < -.1f) grabbed = true;
+            float x = AltitudeShipFx.PullOffset.x;
+            if (x * lastX < 0f) flips++;
+            if (x != 0f) lastX = x;
+            if (Mathf.Abs(AltitudeShipFx.Shake - AltitudeShipFx.ShakePeak * AltitudeShipFx.Envelope(t)) > 1e-5f) follows = false;
+            if (AltitudeShipFx.Shake > peak) { peak = AltitudeShipFx.Shake; peakAt = t; }
+            if (t > .05f && t < dive - .05f && (AltitudeShipFx.StandIn == null || !AltitudeShipFx.StandIn.enabled || hull.enabled)) drawn = false;
+        });
+        Check("live: the grab yanks the hull down first, then it sways left and right (" + flips + " swings) and the shake follows the envelope, peaking at " +
+              peakAt.ToString("0.00") + " s (the punch " + punch.ToString("0.00") + ")",
+              grabbed && flips >= 6 && follows && Mathf.Abs(peakAt - punch) < 2.5f * Dt && peak > AltitudeShipFx.ShakePeak * .95f);
+        Check("live: all of it drawn (the stand-in through the dive); down low the hull is back, nothing offset, no shake",
+              drawn && hull.enabled && AltitudeShipFx.StandIn == null && AltitudeShipFx.PullOffset == Vector2.zero && AltitudeShipFx.Shake == 0f);
+        AltitudeShipFx.ShipOverride = null;
+    }
+
+    static void PullRolls()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        AltitudeChange.Reset();
+        SpriteRenderer hull;
+        var ship = PullShip(out hull);
+        AltitudeShipFx.ShipOverride = ship;
+        int firstL = 0, firstR = 0, secondL = 0, secondR = 0, full = 0, wobble = 0, same = 0, dives = 0;
+        bool twoEach = true, grabFirst = true, safe = true, rootStill = true;
+        Vector3 pos = ship.transform.position;
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            AltitudeShipFx.SeedRolls(seed);
+            var pass = new AltitudePass();
+            pass.Begin("Frost");
+            var input = new AltitudeInput { live = true, levelClock = pass.Plan.diveAt - AltitudeTuning.WarnSeconds, secondsLeft = 100f };
+            int rollsBefore = AltitudeShipFx.Rolls;
+            for (float t = 0f; t < AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + .3f; t += Dt)
+            {
+                pass.Step(Dt, input);
+                input.levelClock += Dt;
+                AltitudeShipFx.Step(pass, null, Dt);
+                if (pass.Phase != AltitudePhase.Dive) continue;
+                if (pass.PhaseTime < AltitudeShipFx.GrabSeconds - Dt && AltitudeShipFx.Rolling != AltitudeShipFx.Roll.None) grabFirst = false;
+                if (AltitudeShipFx.Rolling != AltitudeShipFx.Roll.None && !AltitudeShipFx.RollShield) safe = false;
+                if (ship.transform.position != pos) rootStill = false;
+            }
+            dives++;
+            if (AltitudeShipFx.DiveRolls != 2 || AltitudeShipFx.Rolls - rollsBefore != 2) twoEach = false;
+            if (AltitudeShipFx.FirstRollDirection > 0) firstL++; else firstR++;
+            if (AltitudeShipFx.SecondRollDirection > 0) secondL++; else secondR++;
+            if (AltitudeShipFx.SecondRollKind == AltitudeShipFx.Roll.Full) full++; else if (AltitudeShipFx.SecondRollKind == AltitudeShipFx.Roll.Wobble) wobble++;
+            if (AltitudeShipFx.FirstRollDirection == AltitudeShipFx.SecondRollDirection) same++;
+        }
+        Check("every dive rolls twice after its grab (" + dives + " dives), safe while it rolls, the ship's root untouched", twoEach && grabFirst && safe && rootStill);
+        Check("each roll goes its own random way: first " + firstL + " left / " + firstR + " right, second " + secondL + " / " + secondR + ", the same way " + same + " of " + dives,
+              firstL >= 8 && firstR >= 8 && secondL >= 8 && secondR >= 8 && same > 5 && same < dives - 5);
+        Check("the second is a full roll (" + full + ") or a half-roll wobble that falls back (" + wobble + ")",
+              full >= 8 && wobble >= 8 && AltitudeShipFx.Degrees(AltitudeShipFx.Roll.Wobble, .5f) > 100f && AltitudeShipFx.Degrees(AltitudeShipFx.Roll.Wobble, 1f) < 1f);
+        AltitudeShipFx.SeedRolls(System.Environment.TickCount);
+        AltitudeShipFx.ShipOverride = null;
+        AltitudeShipFx.Reset();
+        Object.DestroyImmediate(ship);
+    }
+
+    // A hazard on the board (tagged as the game tags them, its ClearTarget registered as OnEnable would in play).
+    static GameObject Hazard(Vector2 at, Sprite sprite)
+    {
+        var go = new GameObject("~Hazard");
+        go.tag = "Enimey";
+        go.transform.position = at;
+        var r = go.AddComponent<SpriteRenderer>();
+        r.sprite = sprite;
+        r.sortingOrder = 5;
+        r.color = new Color(1f, .2f, .2f, 1f);
+        go.AddComponent<BoxCollider2D>();
+        var ct = go.AddComponent<ClearTarget>();
+        if (!ClearTarget.Live.Contains(ct)) ClearTarget.Live.Add(ct);
+        return go;
+    }
+
+    static void Swallow(string world)
+    {
+        var wb = Fresh(world, 1);
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        StepLive(wb, AltitudeTuning.WarnSeconds - .2f);
+        var cam = Camera.main;
+        Vector2 c = cam.transform.position;
+        var tex = new Texture2D(8, 8);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, 8, 8), new Vector2(.5f, .5f), 16f);
+        var on = new List<GameObject> { Hazard(c + new Vector2(-1.2f, 2f), sprite), Hazard(c + new Vector2(1.1f, .4f), sprite), Hazard(c + new Vector2(0f, 3.4f), sprite) };
+        var off = Hazard(c + new Vector2(0f, cam.orthographicSize + 3f), sprite);
+        bool warmed = AltitudeSwallow.Warmed;
+        AltitudeSwallow.ResetCounters();
+        long score = RunScore.Total;
+        StepLive(wb, .45f);
+        bool gone = AltitudeChange.Phase == AltitudePhase.Dive && off == null;
+        foreach (var go in on) if (go != null) gone = false;
+        Check(world + ": the dive takes the board (" + AltitudeSwallow.Swallowed + " hazards, the one above the view too) on its first frame; " + AltitudeSwallow.GhostsShown +
+              " ghosts of what was on screen sink instead, the renderers warmed during the warning", gone && warmed && AltitudeSwallow.Swallowed >= 4 && AltitudeSwallow.GhostsShown == 3);
+        AltitudeSwallow.Step(.001f);   // (every path warmed once)
+        long bytes0 = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 20; i++) AltitudeSwallow.Step(.001f);
+        long sinkBytes = System.GC.GetAllocatedBytesForCurrentThread() - bytes0;
+        Check(world + ": a frame of the sink allocates nothing (" + sinkBytes + " bytes over 20 frames)", sinkBytes == 0 && AltitudeSwallow.GhostsOn == 3);
+        var g = AltitudeSwallow.GhostRenderer(0);
+        float s0 = g != null ? g.transform.lossyScale.x : 0f, y0 = g != null ? g.transform.position.y : 0f;
+        var tones = new HashSet<Color>();
+        bool shrinks = true, sinks = true, covered = false, coverBeforeEnd = false, noCollider = true;
+        float lastS = s0, lastY = y0, lastU = 0f;
+        StepLive(wb, AltitudeSwallow.SinkSeconds + .2f, () =>
+        {
+            if (g == null || !g.enabled) return;
+            if (g.transform.lossyScale.x > lastS + 1e-5f) shrinks = false;
+            if (g.transform.position.y > lastY + 1e-4f) sinks = false;
+            lastS = g.transform.lossyScale.x; lastY = g.transform.position.y;
+            tones.Add(g.color);
+            if (g.sortingOrder < AltitudeClouds.UnderOrder) { covered = true; if (AltitudeSwallow.Progress < .9f) coverBeforeEnd = true; }
+            if (g.GetComponent<Collider2D>() != null) noCollider = false;
+            lastU = AltitudeSwallow.Progress;
+        });
+        Check(world + ": a ghost shrinks away from the camera (" + s0.ToString("0.00") + " -> " + lastS.ToString("0.00") + "), drifts down and steps through " + tones.Count + " cloud tones",
+              g != null && shrinks && sinks && lastS < s0 * .6f && lastY < y0 && tones.Count >= AltitudeSwallow.SinkSteps - 1);
+        Check(world + ": it drops under the cloud banks well before it is gone (the near bank covers it), and has no collider", covered && coverBeforeEnd && noCollider);
+        Check(world + ": the sink is over in " + AltitudeSwallow.SinkSeconds + " s: no ghost left, nothing paid (score " + score + " -> " + RunScore.Total + ")",
+              !AltitudeSwallow.Sinking && AltitudeSwallow.GhostsOn == 0 && RunScore.Total == score);
+        Check("the swallow pops the hostile shots and clears the area hazards with the board (the planetfall's clear, without its blasts)",
+              TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Worlds/Altitude/AltitudeSwallow.cs")).Contains("ShotPop(") &&
+              TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Worlds/Altitude/AltitudeSwallow.cs")).Contains("AttackPools.ClearAll()") &&
+              !TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Worlds/Altitude/AltitudeSwallow.cs")).Contains("TargetExplosion"));
+    }
+
+    static void PullSteering(string world)
+    {
+        var wb = Fresh(world, 1);
+        var plan = AltitudeTuning.For(world);
+        Vector3 from = new Vector3(0f, -3f, 0f), finger = new Vector3(2f, 1f, 0f);
+        bool freeBefore = AltitudeChange.PullStep(from, finger, Dt) == finger;
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        StepLive(wb, AltitudeTuning.WarnSeconds + .1f + Dt);
+        bool grab = AltitudeChange.PullsShip && AltitudeChange.Pass.PhaseTime < AltitudeShipFx.GrabSeconds;
+        bool held = AltitudeChange.PullStep(from, finger, Dt) == from;
+        StepLive(wb, AltitudeShipFx.GrabSeconds);
+        Vector3 step = AltitudeChange.PullStep(from, finger, Dt);
+        float moved = Vector3.Distance(step, from);
+        bool weak = AltitudeChange.PullsShip && moved > 0f && moved <= AltitudeChange.PullSteerSpeed * Dt + 1e-5f;
+        StepLive(wb, AltitudeTuning.DiveSeconds);
+        bool freeAfter = !AltitudeChange.PullsShip && AltitudeChange.PullStep(from, finger, Dt) == finger;
+        Check(world + ": no steering in the grab, then only a weak drift (" + (moved / Dt).ToString("0.0") + " u/s, the ship flies 7) through the pull; free before and after it",
+              freeBefore && grab && held && weak && freeAfter && AltitudeChange.PullSteerSpeed < 2f);
+        string mp = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Ship/movePlayer.cs"));
+        int pull = mp.IndexOf("AltitudeChange.PullStep(", System.StringComparison.Ordinal), blink = mp.IndexOf("CanTeleport()", System.StringComparison.Ordinal);
+        Check("movePlayer steers by the pull before any glide, blink or follow (and returns: no pause-jump in the dive)",
+              pull > 0 && blink > pull && mp.IndexOf("moveLeft_Right(fingerPos)", System.StringComparison.Ordinal) > pull && mp.Contains("if (AltitudeChange.PullsShip && TouchInput.IsPressed)"));
+    }
+
+    static void PullPause(string world)
+    {
+        var wb = Fresh(world, 1);
+        SpriteRenderer hull;
+        AltitudeShipFx.ShipOverride = PullShip(out hull);
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        StepLive(wb, AltitudeTuning.WarnSeconds - .2f);
+        var tex = new Texture2D(8, 8);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, 8, 8), new Vector2(.5f, .5f), 16f);
+        Hazard((Vector2)Camera.main.transform.position + new Vector2(.8f, 1.5f), sprite);
+        StepLive(wb, .3f + .55f);   // past the grab, in the first roll, the ghost sinking, the shake building
+        var g = AltitudeSwallow.GhostRenderer(0);
+        float t = AltitudeChange.Pass.PhaseTime, deg = AltitudeShipFx.RollDegrees, shake = AltitudeShipFx.Shake, sink = AltitudeSwallow.Progress, pull = AltitudeSfx.PullLevel;
+        Vector2 off = AltitudeShipFx.PullOffset;
+        Vector3 gp = g != null ? g.transform.position : Vector3.zero, sp = AltitudeShipFx.StandIn != null ? AltitudeShipFx.StandIn.transform.localPosition : Vector3.zero;
+        Color gc = g != null ? g.color : Color.clear;
+        bool mid = AltitudeChange.Phase == AltitudePhase.Dive && AltitudeShipFx.Rolling != AltitudeShipFx.Roll.None && shake > 0f && AltitudeSwallow.Sinking && pull > 0f;
+        Time.timeScale = 0f;
+        bool held = true;
+        StepLive(wb, 2f, () =>
+        {
+            if (AltitudeChange.Pass.PhaseTime != t || AltitudeShipFx.RollDegrees != deg || AltitudeShipFx.Shake != shake || AltitudeShipFx.PullOffset != off ||
+                AltitudeSwallow.Progress != sink || AltitudeSfx.PullLevel != pull || !AltitudeChange.DiveShield) held = false;
+            if (g != null && (g.transform.position != gp || g.color != gc)) held = false;
+            if (AltitudeShipFx.StandIn == null || AltitudeShipFx.StandIn.transform.localPosition != sp) held = false;
+        });
+        Time.timeScale = 1f;
+        Check(world + ": PAUSE mid-pull (" + t.ToString("0.00") + " s in) holds all of it: the roll (" + deg.ToString("0") + " deg), the sway, the shake (" + shake.ToString("0.000") +
+              "), the sinking ghosts, the rumble and the shield", mid && held);
+        StepLive(wb, AltitudeTuning.DiveSeconds);
+        Check(world + ": resumed, the pull runs out and lets go at the bottom", AltitudeChange.Low && AltitudeShipFx.Shake == 0f && AltitudeShipFx.PullOffset == Vector2.zero && !AltitudeSwallow.Sinking && AltitudeSfx.PullLevel == 0f);
+        AltitudeShipFx.ShipOverride = null;
     }
 
     static void SpaceSkips()

@@ -14,6 +14,8 @@ using UnityEngine;
 //   Denied   the blocked climb ("ASCENT DENIED"): the deep impact with its metal groan, and the klaxon over it
 //   Whoosh   the dive punching through the cloud (AltitudeClouds): the Dove's gust take (Audio/Ultimate/Dove/gust_v2),
 //            pitched down for weight; one voice
+//   Pull     the dive's low rumble (the bed's own take, rumble_v1, on its own looping voice): rising in level and pitch
+//            from the grab into the whoosh at the punch, then cut away (asked for every frame by AltitudeClouds)
 //   Rumble   the barrage bed: one looping clip (rumble_v1) under the booms, its level asked for every frame and smoothed
 //
 // Distance: Boom(pos, far) with far 0 (near: punchy, bright) .. 1 (far): FarGain of the gain, a low-pass from fully open down
@@ -41,6 +43,8 @@ public static class AltitudeSfx
     const int DeniedVoices = 2;                                   // the impact and the klaxon
     public const string WhooshClip = "Audio/Ultimate/Dove/gust_v2";
     public const float WhooshGain = .75f, WhooshPitch = .78f;
+    public const float PullGain = .55f;                           // the dive's rumble at level 1
+    public const float PullPitchLow = .62f, PullPitchHigh = 1.3f; // its pitch from the grab to the punch
 
     public const float BoomGain = .3f, WhistleGain = .5f, CrumpGain = .6f, DeniedGain = .9f, KlaxonGain = .6f;
     public const float BoomPitchJitter = .08f, CrumpPitchJitter = .06f;
@@ -55,6 +59,8 @@ public static class AltitudeSfx
 
     public static int Booms, Whistles, Crumps, DeniedHits, Whooshes;
     public static float RumbleLevel;                              // the last level Rumble was asked for (0..1)
+    public static float PullLevel, PullPitch = 1f;                // the last level / pitch Pull was asked for
+    static AudioSource pullSrc;
 
     public static void ResetCounters() { Booms = Whistles = Crumps = DeniedHits = Whooshes = 0; }
 
@@ -144,6 +150,15 @@ public static class AltitudeSfx
         if (klaxonClip != null) Fire(deniedSrc, deniedStart, klaxonClip, KlaxonGain, 1f, 0f, 0f, true, 1);
     }
 
+    // The dive's rumble, asked for every frame while it runs: level 0..1 (0 stops it), pitch as a playback rate.
+    public static void Pull(float level, float pitch)
+    {
+        PullLevel = Mathf.Clamp01(level);
+        PullPitch = pitch;
+        if (!Application.isPlaying || PullLevel <= 0f) return;
+        if (!warmed) Warm();
+    }
+
     // The cloud punch (AltitudeClouds): `strength` 0..1 (the climb's is lighter).
     public static void Whoosh(float strength)
     {
@@ -174,6 +189,8 @@ public static class AltitudeSfx
     {
         StopAll(boomSrc); StopAll(whistleSrc); StopAll(crumpSrc); StopAll(deniedSrc); StopAll(whooshSrc);
         if (rumbleSrc != null) { rumbleSrc.Stop(); rumbleSrc.clip = null; }
+        if (pullSrc != null) { pullSrc.Stop(); pullSrc.clip = null; }
+        PullLevel = 0f; PullPitch = 1f;
         Unload(boomClips); Unload(whistleClips); Unload(crumpClips);
         Unload(deniedClip); Unload(klaxonClip); Unload(rumbleClip);   // (the whoosh is the Dove's own gust take: only let go, never unloaded under it)
         boomClips = whistleClips = crumpClips = null;
@@ -253,6 +270,9 @@ public static class AltitudeSfx
             boomLowPass[i].lowpassResonanceQ = 1f;
             boomLowPass[i].enabled = false;
         }
+        pullSrc = AudioSourceFactory.Add(host, true);
+        pullSrc.priority = 48;
+        pullSrc.volume = 0f;
         rumbleSrc = AudioSourceFactory.Add(host, true);
         rumbleSrc.priority = 112;
         rumbleSrc.volume = 0f;
@@ -268,6 +288,18 @@ public static class AltitudeSfx
         {
             held = frozen;
             Hold(boomSrc, frozen); Hold(whistleSrc, frozen); Hold(crumpSrc, frozen); Hold(deniedSrc, frozen); Hold(whooshSrc, frozen);
+        }
+        if (pullSrc != null)
+        {
+            float v = frozen || SoundSettings.SfxGain <= 0f || rumbleClip == null ? 0f : PullLevel * PullGain;
+            if (v <= .0001f) { if (pullSrc.isPlaying) pullSrc.Pause(); }
+            else
+            {
+                if (pullSrc.clip != rumbleClip) { pullSrc.clip = rumbleClip; pullSrc.time = 0f; }
+                pullSrc.volume = v;
+                pullSrc.pitch = PullPitch;
+                if (!pullSrc.isPlaying) { if (pullSrc.time > 0f) pullSrc.UnPause(); else pullSrc.Play(); }
+            }
         }
         if (rumbleSrc == null) return;
         float target = frozen || SoundSettings.SfxGain <= 0f || rumbleClip == null ? 0f : RumbleLevel * RumbleGain;
