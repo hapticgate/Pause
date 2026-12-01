@@ -39,7 +39,7 @@ ALT = dict(Frost='OBC', Verdant='C', Ember='', Tide='', Storm='OBC', Desert='')
 WATER = dict(Frost='W', Verdant='W', Ember='W', Tide='W', Storm='W', Desert='')   # (the Desert's W is soft sand: its water is painted, C)
 COVER = dict(Verdant={'edge', 'ridge', 'river', 'terraces', 'aqueduct', 'tarn', 'crown', 'karst', 'mere', 'polders', 'paddies', 'hullhaven',
                       'southsuburb', 'highway', 'northsuburb', 'southbank', 'downtown'},
-             Tide={'oldtown', 'delta', 'docklands', 'crescent', 'newquarter', 'terraces', 'towers', 'mole'})
+             Tide={'oldtown', 'delta', 'docklands', 'crescent', 'newquarter', 'terraces', 'towers', 'mole', 'barge'})
 
 def smootherstep(t): return t * t * t * (t * (6 * t - 15) + 10)
 
@@ -236,6 +236,7 @@ def replay(V, screens=((1080, 1920), (1080, 2400)), orders=3, step_tx=8, dt=.2, 
     size = BASE[V.world] * TILE_UNITS / 896
     xs = (arr[:, 0] / V.TW - .5) * (V.TW / V.k)
     worst = [99, 99, 99]; worst_at = None
+    gap_worst, gap_at, gaps, late = 0.0, None, [], set()          # the OPENING: seconds from the pass's start until a cannon is first in view
     for (w, h) in screens:
         half_h = max(5.0, HALF_W / (w / h))
         half_w0 = (HALF_W if w < h else 5.0 * w / h)
@@ -264,12 +265,13 @@ def replay(V, screens=((1080, 1920), (1080, 2400)), orders=3, step_tx=8, dt=.2, 
                         if b < 2: seeds_view += 1
                 retry = 0.0 if len(live) == 3 else .3
                 ids = list(range(len(live)))
-                t = 0.0
+                t = 0.0; first = None
                 while t < PASS_SECONDS + (LOW_BOSS_EXTRA if V.world in LOW_BOSS else 0):
                     T = LOW_SPEED_UPS * t
                     top = top0 + (top_low - top0) * min(1, t / DIVE_LEFT)
                     keep = [(i, cn) for i, cn in zip(ids, live) if cn[1] - T >= -top - MAX_SIZE]
                     ids = [i for i, _ in keep]; live[:] = [cn for _, cn in keep]
+                    if first is None and any(abs(cn[1] - T) < top and abs(cn[0]) < half_w0 / low for cn in live): first = t
                     if t >= DIVE_LEFT:
                         for i, cn in zip(ids, live):
                             if abs(cn[1] - T) < top and abs(cn[0]) < half_w0 / low: seen.add(i)
@@ -280,9 +282,13 @@ def replay(V, screens=((1080, 1920), (1080, 2400)), orders=3, step_tx=8, dt=.2, 
                         else: retry = T + .3
                     t += dt
                 r = (placed, len(seen), seeds_view)
+                g = PASS_SECONDS if first is None else first; gaps.append(g)
+                if g > 2: late.add(int(c))
+                if g > gap_worst: gap_worst, gap_at = g, (w, h, int(c))
                 if r < tuple(worst): worst_at = (w, h, int(c))
                 worst = [min(a_, b_) for a_, b_ in zip(worst, r)]
     print('== %s v%d: %d gun spots; per pass: placed >= %d, seen in view while hostile >= %d, seeds in view >= %d; worst at %s' % (V.world, V.v, len(sp), worst[0], worst[1], worst[2], worst_at))
+    print('   opening with no cannon in view: worst %.1f s at %s; passes over 2 s: %d of %d%s' % (gap_worst, gap_at, sum(g > 2 for g in gaps), len(gaps), (' (view centre rows ' + ', '.join(str(c) for c in sorted(late)) + ')') if late else ''))
     return tuple(worst)
 
 # ---- map ----

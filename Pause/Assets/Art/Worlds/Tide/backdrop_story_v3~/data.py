@@ -15,7 +15,14 @@ maskw|=(yy>3590)|(yy<300)      # the roadstead, bank to bank
 # on water in view (AltitudeChangeTest; Ember v2 failed exactly this with its water cut). The dealt clusters are what makes it story-driven:
 # sea only (vessels at anchor, buoys, a slick, an eddy), no vents or flare stacks (TideTuning.ClusterWeights v3).
 delta=~roads
+# THE MOORED GUN BARGES (2026-11-30, barges.py): each deck box is Deck (mask C: the low pass's cannons stand on it) and a keep-out
+# disc 'barge' (nothing dealt on it). Without them the bay and the lagoon carried no deck and a pass could open with no cannon in view.
+import os as _os; sys.path.insert(0,_os.path.dirname(_os.path.abspath(__file__)))
+from barges import BARGES, DW, DH, KEEP_R
+deck=np.zeros((H,W),bool)
+for (bx,by,_) in BARGES: deck[np.arange(by-DH//2,by+DH//2+1)%H, bx-DW//2:bx+DW//2+1]=True
 def cell(ys,xs):
+    if deck[ys,xs].any(): return 'C'
     return 'W' if maskw[ys,xs].mean()>=.9 else 'C'
 lines=cells(cell)
 # keep-outs: everything of the drowned city (the shallows, the mudbanks, every roof, quay and mole) -- all but the open water and the channel
@@ -33,6 +40,7 @@ def kind(d):
     return 'mole'
 for i,d in enumerate(discs): d['i']=i; d['kind']=kind(d)
 discs=[dict(i=d['i'],kind=d['kind'],x=d['x'],y=d['y'],r=d['r']) for d in discs]
+discs+=[dict(i=len(discs)+k,kind='barge',x=bx,y=by,r=KEEP_R) for k,(bx,by,_) in enumerate(BARGES)]
 open('tide_mask.txt','w').write('\n'.join(lines)+'\n')
 json.dump(discs,open('tide_discs.json','w'))
 import collections; print(len(discs),'discs',collections.Counter(''.join(lines)))

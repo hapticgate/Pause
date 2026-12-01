@@ -653,7 +653,7 @@
     419.138,
     4252.094
    ],
-   "anim_px_per_frame": 178,
+   "anim_px_per_frame": 160,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
@@ -684,7 +684,7 @@
     650.3,
     4228.025
    ],
-   "anim_px_per_frame": 395,
+   "anim_px_per_frame": 398,
    "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {

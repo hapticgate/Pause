@@ -2,7 +2,7 @@
 # Story: the scavenger crews who live on what still breaks the surface mount their guns on it: the delta's mudbanks and
 # stilt village, the Towers' and the New Quarter's flat roofs, the old town's roof rings round the drowned plaza, the
 # Crescent's quay houses. Every footprint is on the painted deck (mask C), never water (no afloat guns on gun ground).
-# The bay / lagoon (the moles, the harbour light, open sea: y ~3250..350) carries no deck a 60 x 48 gun fits on.
+# The bay / lagoon (the moles, the harbour light, open sea: y ~3250..350): the MOORED GUN BARGES (barges.py, 2026-11-30), their decks mask C.
 # Each disc's story reason is in story.md "Placement table: ground cannons (low pass)".
 # (kind, x, y, r) in tile texels of Backdrop3/v3/mid.png (896 x 4096, row 0 = top). Written with:
 #   REPO=<ws> python3 src~/story_sketch/gun_ground.py write Tide 3 backdrop_story_v3~/guns.py
@@ -14,4 +14,5 @@ GUNS=[
 ('newquarter',592,1805,52),('newquarter',599,1923,63),
 ('newquarter',656,2400,62),('bridgehead',202,2528,45),('newquarter',598,2528,48),('newquarter',711,2571,56),
 ('crescent',404,2662,51),('newquarter',598,2664,48),('crescent',334,2705,58),('crescent',286,2776,42),('crescent',246,2832,42),
-('crescent',202,3184,45),('crescent',230,3240,42)]
+('crescent',202,3184,45),('crescent',230,3240,42),
+('barge',600,3390,44),('barge',240,3720,44),('barge',640,3900,44),('barge',250,4060,44),('barge',620,170,44)]
