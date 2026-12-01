@@ -25,18 +25,18 @@ public static class BackdropCatalog
     // clouds, haze bands, snow, spores, ash -- may pass close to the ship.
     public enum Role { Sky, Ground, Landmark, Atmosphere, Cloud }
 
-    // THE WHALES (user 2026-12-01, playtest #615: "so out of place feeling right now coming in and out of water"): off until the
-    // PixelLab redo (Art/Worlds/Tide/whale_pixellab~) is approved and wired in. Off, no whale is DEALT on any ground: Tide's whale
+    // THE WHALES (user 2026-12-01, playtest #615: "so out of place feeling right now coming in and out of water"): were off until the
+    // PixelLab redo (Art/Worlds/Tide/sealife_pixellab~, SeaLifeV2 below) was approved -- user-approved 2026-12-01, back on. Off, no whale is DEALT on any ground: Tide's whale
     // pairs (TidePropsTuning.Whales, their whales_dive cycle) and Frost's whales (FrostPropsTuning.Whale). Their art, table rows,
     // keep-out rules and the explicit test / preview paths (SpawnProp(kind), PlantProp) stay, so turning this back on is the whole
     // undo; every other prop, keep-out and story placement is untouched (a Tide whale pick is a no-show and the deal retries).
-    public static readonly bool WhalesEnabled = false;
+    public static readonly bool WhalesEnabled = true;
     // SEA LIFE v2 (PixelLab, 2026-12-01: Art/Worlds/Tide/sealife_pixellab~): ~40-frame cycles for Tide's whale pairs and Frost's whale,
     // orcas and narwhals -- a deep shadow rising, the surface break, the blow, the roll, the arch / flukes / breach, the dive into fading
-    // foam rings, each frame on ONE centre pivot with water round it. Off until the user approves the art; on, the creatures play
-    // Backdrop3/sealife (TidePropsTuning / FrostPropsTuning SeaLife*) instead of their old cells (their size and keep-out unchanged).
-    // Settable so the suites can play it.
-    public static bool SeaLifeV2 = false;
+    // foam rings, each frame on ONE centre pivot with water round it. User-approved 2026-12-01 (sealife_pixellab_v1_old_vs_new): on, the
+    // creatures play Backdrop3/sealife (TidePropsTuning / FrostPropsTuning SeaLife*) instead of their old cells (their size and keep-out
+    // unchanged); off, the old cells play. Settable so the suites can run either.
+    public static bool SeaLifeV2 = true;
 
     // Depth limits WorldBackdropTest holds the planet worlds to.
     public const float MaxGroundRate = 0.05f;        // ground & landmarks: far parallax only

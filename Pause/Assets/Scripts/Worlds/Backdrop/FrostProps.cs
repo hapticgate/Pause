@@ -8,7 +8,8 @@ using UnityEngine;
 //
 //   whale, orca        (open water) one-shots: a faint shadow under the surface (frame 0) for a random WaitMin..WaitMax s,
 //                      then they surface, blow and dive (frames 1..7) and go back to the shadow
-//                      (2026-12-01: the whale is OFF, BackdropCatalog.WhalesEnabled -- never dealt; the orcas and narwhals swim on)
+//                      (2026-12-01: these cells are the fallback; whale, orca and narwhal play the PixelLab sea life v2 strips,
+//                      BackdropCatalog.SeaLifeV2, FrostPropsTuning.SeaLife*)
 //   icebreaker         (open water) its churning wake and funnel puff loop; lit bridge windows, a masthead strobe
 //   station, lab,      (a flat top, mask O, with a clear rim, like every landmark) loop: the drawing's own blinking beacon,
 //   plane               flickering window, pulsing panels -- backed by lights (Lights below) so they read at phone size

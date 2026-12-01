@@ -7,7 +7,8 @@ using UnityEngine;
 // 1080 px screen (Art/Worlds/Tide/backdrop_r1~/build_atlas.py). Modelled on DesertProps.cs.
 // 2026-11-30: the whales DIVE (TidePropsTuning.WhaleAt): surfaced (props cells 02..13), six dive frames, a fading foam ring, a hidden
 // swim, three rise frames -- the dive / wake / rise cells in their own small sheet, Backdrop3/whales_dive (backdrop_r1~/build_whale_dive.py).
-// 2026-12-01: the whales are OFF (BackdropCatalog.WhalesEnabled, playtest #615) until the PixelLab redo is approved: never dealt.
+// 2026-12-01: the whales were hidden (BackdropCatalog.WhalesEnabled, playtest #615) until the PixelLab redo was approved; now they are back,
+// playing the 40-frame sea life v2 strip (BackdropCatalog.SeaLifeV2, TidePropsTuning.SeaLife*) instead of the dive cycle below.
 //
 //   PINNED     every prop rides the mid tile (the "ground" layer, its rate; GroundPlanner), never mirrored, never bobbing: nothing flies
 //              free -- the freighter is moored, the boats docked, the wreck wrecked -- and the marine life only surfaces in place.

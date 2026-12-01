@@ -61,14 +61,18 @@ public static class FrostPropsTest
             Check("Frost over every layout: " + AllKinds.Count + " prop kinds seen (>= " + wantKinds + ": " + string.Join(", ", AllKinds) + ")", AllKinds.Count >= wantKinds);
             if (!BackdropCatalog.WhalesEnabled)
                 Check("the whales are off (BackdropCatalog.WhalesEnabled): no whale dealt on any layout (" + string.Join(", ", AllKinds) + ")", !AllKinds.Contains("whale"));
+            else
+                Check("the whales are on (BackdropCatalog.WhalesEnabled): a whale is dealt over the layouts (" + string.Join(", ", AllKinds) + ")", AllKinds.Contains("whale"));
+            BackdropCatalog.SeaLifeV2 = false;     // each kind's old cells (the creatures' v2 strips: SeaLife below)
             Forced();
+            BackdropCatalog.SeaLifeV2 = true;
             ForcedOverlap();
             StarshipAhead();
             SeaLife();
         }
         finally
         {
-            BackdropCatalog.SeaLifeV2 = false;
+            BackdropCatalog.SeaLifeV2 = true;      // (the approved default)
             FrostDirector.SeedOverride = 0;
             FrostSites.Off = false;
             moveBackGround.speed = savedSpeed;
@@ -842,8 +846,10 @@ public static class FrostPropsTest
         }
         Check("sea life v2: " + (SeaLifeSheet.AstcBytes("Frost") / 1024) + " KB ASTC 6x6 <= 1024 KB, imported ASTC 6x6 without mips or Read/Write",
               SeaLifeSheet.AstcBytes("Frost") <= 1024L * 1024 && SeaLifeSheet.ImportOk("Frost"));
-        Check("sea life v2 stays off until the user approves it (BackdropCatalog.SeaLifeV2), and its sheet is preloaded only when on",
-              !BackdropCatalog.SeaLifeV2 && System.Array.IndexOf(WorldArtPreload.AtlasesOf("Frost"), FrostPropsTuning.SeaLifeAtlas) < 0);
+        Check("sea life v2 is on (user-approved 2026-12-01, BackdropCatalog.SeaLifeV2) and the whales are dealt again (WhalesEnabled)",
+              BackdropCatalog.SeaLifeV2 && BackdropCatalog.WhalesEnabled);
+        BackdropCatalog.SeaLifeV2 = false;
+        Check("sea life v2 off: its sheet is not preloaded", System.Array.IndexOf(WorldArtPreload.AtlasesOf("Frost"), FrostPropsTuning.SeaLifeAtlas) < 0);
 
         BackdropCatalog.SeaLifeV2 = true;
         try
@@ -908,7 +914,7 @@ public static class FrostPropsTest
         }
         finally
         {
-            BackdropCatalog.SeaLifeV2 = false;
+            BackdropCatalog.SeaLifeV2 = true;      // (the approved default)
             FrostDirector.SeedOverride = 0;
         }
     }
