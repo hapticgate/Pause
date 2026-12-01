@@ -271,8 +271,9 @@ public static class LowBossTest
               AltitudeChange.BannerStyle(AltitudeTuning.LockBanner(world)) == WorldBanner.Style.Alarm && AltitudeChange.BannerStyle(AltitudeTuning.AscendBanner) == WorldBanner.Style.Classic &&
               AltitudeChange.BannerStyle(AltitudeTuning.WarnBanner) == WorldBanner.Style.Classic);
         Check(world + ": its boss warning is " + (bossAt - warnAt).ToString("0.0") + " s (15, not 30)", Mathf.Abs((bossAt - warnAt) - AltitudeTuning.LowBossWarnSeconds) < .3f && lead15);
-        Check(world + ": the rolls -- " + string.Join(", ", rolls) + " (the dive's, then the stalled one; no climb before the boss), the ship safe through the stall",
-              rolls.Count == 2 && rolls[0] == AltitudeShipFx.Roll.Full && rolls[1] == AltitudeShipFx.Roll.Stalled && shieldInStall);
+        Check(world + ": the rolls -- " + string.Join(", ", rolls) + " (the dive's two -- a full roll, then a full roll or a wobble, AltitudeShipFx's pull -- then the stalled one; no climb before the boss), the ship safe through the stall",
+              rolls.Count == 3 && rolls[0] == AltitudeShipFx.Roll.Full && (rolls[1] == AltitudeShipFx.Roll.Full || rolls[1] == AltitudeShipFx.Roll.Wobble) &&
+              rolls[2] == AltitudeShipFx.Roll.Stalled && shieldInStall);
         // (user, 2026-11-30: "continue to get bombarded and elites showing up" -- the beat no longer holds the guns)
         Check(world + ": the bombardment carries on through the denied-climb beat (" + chargesInBeat + " charges from 'ASCENDING' to the drop back)", chargesAtBeat >= 0 && chargesInBeat >= 1);
         Check(world + ": the low pass keeps going through the warning: the cannons fire (" + (chargesAtBoss - chargesAtWarn) + " charges in it), the threat is live, the shower and the x1.5 are on",
@@ -285,7 +286,7 @@ public static class LowBossTest
         bossRunning = false; bossNear = false; autoBoss = false; forceClimb = true;
         StepLive(wb, AltitudeTuning.ForcedClimbSeconds + 1f, each);
         Check(world + ": after the boss the lock breaks: '" + banners[banners.Count - 1] + "', a barrel roll and the climb back to cruise (" + AltitudeChange.Phase + ", " + set.GroundScale + ")",
-              banners[banners.Count - 1] == AltitudeTuning.RestoredBanner && rolls.Count == 3 && rolls[2] == AltitudeShipFx.Roll.Full && AltitudeChange.Phase == AltitudePhase.Done && set.GroundScale == 1f &&
+              banners[banners.Count - 1] == AltitudeTuning.RestoredBanner && rolls.Count == 4 && rolls[3] == AltitudeShipFx.Roll.Full && AltitudeChange.Phase == AltitudePhase.Done && set.GroundScale == 1f &&
               AltitudeChange.Pass.Restores == 1);
         Check(world + ": the lock line is short and names the boss's doing ('" + AltitudeTuning.LockBanner(world) + "')", AltitudeTuning.LockBanner(world).StartsWith("ASCENT DENIED") && AltitudeTuning.LockBanner(world).Length <= 32);
         AltitudeShipFx.ShipOverride = null;
