@@ -17,6 +17,17 @@ using UnityEngine;
 //                engines FLARE (EngineFlare, read by ShipThruster: the plumes up to x1+DiveFlare) through the middle of the drop;
 //                the climb noses it up (drawn longer) with a lighter flare. Drawn by the same stand-in as the roll, on top of
 //                it while both run; the root is never touched.
+//   THE PULL     the dive drags the ship down (user, playtest of #615: "gravity pulling... something scary in the middle of a
+//                fight ... pulled down into lower altitudes shaking left and right barrel rolling"), all on the dive's own clock
+//                (DiveSeconds, 2.4 s; a PAUSE holds every part):
+//                  GRAB  0 - GrabSeconds: the hull is yanked DOWN (GrabDrop, snapped in .06 s, half of it given back), the
+//                        engines sputter, a camera kick (GrabKick) and a firm haptic double (AltitudeFeel.DivePattern);
+//                  SWAY  then the hull sways left and right (SwayPeak at SwayHz, tilting with it) and the camera shakes
+//                        (ShakePeak), both building to the punch through the cloud (AltitudeClouds.PunchAt) and dying away
+//                        to the bottom (Envelope);
+//                  ROLLS a full barrel roll as the grab lets go, and at SecondRollAt a second one -- a full roll, or a
+//                        half-roll wobble that falls back (Roll.Wobble) -- each its own random way (left or right).
+//                The pilot only weakly fights it (AltitudeChange.PullStep) and nothing can hit the ship (DiveShield).
 //   SAFE ROLL    the ship cannot be hit while a roll (or a stall) runs: RollShield, read by collisionDetection beside the boss
 //                entrance's guarantee. Both rolls, and under PAUSE too (the roll's clock is the backdrop's scaled dt: a PAUSE
 //                holds the roll still at whatever angle it had, and the shield with it).
@@ -26,7 +37,7 @@ using UnityEngine;
 //                spread apart (a soft blur) and converge into one crisp shape. Drawn on the ground, under the cloud veil.
 public static class AltitudeShipFx
 {
-    public enum Roll { None, Full, Stalled }
+    public enum Roll { None, Full, Stalled, Wobble }
 
     public const float StallTurn = 100f;          // degrees the stalled roll reaches
     public const float StallTail = .12f;          // the stalled roll (and its shield) runs this long past the denied climb
@@ -38,6 +49,15 @@ public static class AltitudeShipFx
     public const int ShadowOrder = AltitudeVeil.Order - 1;
     public const float DivePitch = .14f, ClimbPitch = .08f;     // the hull drawn this much shorter (dive) / longer (climb) at the move's middle
     public const float DiveFlare = .6f, ClimbFlare = .35f;      // the plumes this much larger at the move's middle
+    // THE PULL (seconds into the dive)
+    public const float GrabSeconds = .3f;          // the grab beat, before the first roll
+    public const float GrabDrop = .3f;             // the hull yanked this far down (world units), half of it given back by the end of the grab
+    public const float GrabKick = .05f;            // the camera kick of the grab (CameraKick: .07 is its ceiling)
+    public const float SecondRollAt = 1.32f;       // the second roll (full or a wobble) starts just past the punch (1.2 s)
+    public const float SecondFullChance = .55f;    // ... a full roll this often, else the half-roll wobble
+    public const float WobbleSeconds = .7f, WobbleTurn = 110f;   // the wobble: up to this many degrees and back
+    public const float SwayPeak = .14f, SwayHz = 3.1f, SwayTilt = 6f;   // the hull's left-right sway (world units) and its tilt (degrees)
+    public const float ShakePeak = .06f;           // the camera's shake at the punch (under CameraKick.MaxAmplitude)
     static readonly Vector2 ShadowDir = new Vector2(.55f, -.835f);
 
     static Roll roll;
@@ -67,6 +87,17 @@ public static class AltitudeShipFx
     public static float ShadowOffset { get; private set; }
     public static Transform ShadowRoot => shadowRoot;
     public static float Pitch { get; private set; }               // > 0 nose down (the dive), < 0 nose up (the climb)
+    public static Vector2 PullOffset { get; private set; }        // where the pull draws the hull off its spot now (world units)
+    public static float Shake { get; private set; }               // the camera shake asked for this frame
+    public static bool Grabbing { get; private set; }
+    public static int Grabs { get; private set; }
+    // the last dive's rolls (tests): their directions and the second one's kind
+    public static int FirstRollDirection { get; private set; }
+    public static int SecondRollDirection { get; private set; }
+    public static Roll SecondRollKind { get; private set; }
+    public static int DiveRolls { get; private set; }             // rolls the last dive started (2)
+    static int stage;                                             // the dive's beats: 0 none, 1 grab, 2 first roll, 3 second roll
+    static AltitudePhase seenPhase = AltitudePhase.Cruise;
     public static float EngineFlare { get; private set; } = 1f;   // ShipThruster's plumes x this
     static float FlameY = 1f;
 
@@ -75,6 +106,7 @@ public static class AltitudeShipFx
     {
         u = Mathf.Clamp01(u);
         if (kind == Roll.Full) return 360f * AltitudePass.Ease(u);
+        if (kind == Roll.Wobble) return WobbleTurn * Mathf.Sin(Mathf.PI * AltitudePass.Ease(u));
         if (kind == Roll.Stalled)
         {
             // up to StallTurn over the first two thirds (the pull-up), a judder at the top, then it falls back
@@ -117,6 +149,32 @@ public static class AltitudeShipFx
     public static float SpreadAt(float depth) { return Mathf.Lerp(ShadowSpreadCruise, 0f, Mathf.Clamp01(depth)); }
     public static float OffsetAt(float depth) { return Mathf.Lerp(AltitudeTuning.ShadowOffsetCruise, AltitudeTuning.ShadowOffsetLow, Mathf.Clamp01(depth)); }
 
+    // The sway and the shake through the dive, `t` seconds in: nothing in the grab, building to 1 at the punch through the
+    // cloud, dying away to 0 at the bottom.
+    public static float Envelope(float t)
+    {
+        float punch = AltitudeClouds.PunchAt * AltitudeTuning.DiveSeconds;
+        if (t <= GrabSeconds || t >= AltitudeTuning.DiveSeconds) return 0f;
+        if (t < punch) return AltitudePass.Ease((t - GrabSeconds) / (punch - GrabSeconds));
+        return 1f - AltitudePass.Ease((t - punch) / (AltitudeTuning.DiveSeconds - punch));
+    }
+
+    // The grab's yank, `t` seconds into the dive: down GrabDrop in .06 s, half of it given back by GrabSeconds, the rest
+    // eased out over the next half second.
+    public static float GrabY(float t)
+    {
+        if (t <= 0f) return 0f;
+        if (t < .06f) return -GrabDrop * (t / .06f);
+        if (t < GrabSeconds) return -GrabDrop * Mathf.Lerp(1f, .5f, AltitudePass.Ease((t - .06f) / (GrabSeconds - .06f)));
+        return -GrabDrop * .5f * (1f - AltitudePass.Ease((t - GrabSeconds) / .5f));
+    }
+
+    // Where the pull draws the hull `t` seconds into the dive (the yank down and the sway across).
+    public static Vector2 PullAt(float t)
+    {
+        return new Vector2(SwayPeak * Envelope(t) * Mathf.Sin(2f * Mathf.PI * SwayHz * t), GrabY(t));
+    }
+
     // Seeds the left/right coin (tests: the same seed, the same directions).
     public static void SeedRolls(int seed) { rng = new System.Random(seed); }
 
@@ -130,7 +188,7 @@ public static class AltitudeShipFx
         if (roll != Roll.None) EndRoll();
         roll = kind;
         rollTime = 0f;
-        rollLength = kind == Roll.Full ? AltitudeTuning.RollSeconds : AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds + StallTail;   // (it outlasts the stall: safe to the last frame)
+        rollLength = kind == Roll.Full ? AltitudeTuning.RollSeconds : kind == Roll.Wobble ? WobbleSeconds : AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds + StallTail;   // (it outlasts the stall: safe to the last frame)
         RollDegrees = 0f;
         Rolls++;
     }
@@ -154,6 +212,7 @@ public static class AltitudeShipFx
         Pitch = bell * (diving ? DivePitch : -ClimbPitch);
         EngineFlare = 1f + bell * (diving ? DiveFlare : ClimbFlare);
         bool dead = Application.isPlaying && buttonClicks.playerDied;
+        StepPull(pass, dt, dead);
         if (roll != Roll.None)
         {
             if (ship == null || hull == null || dead) EndRoll();
@@ -162,12 +221,51 @@ public static class AltitudeShipFx
                 rollTime += Mathf.Max(0f, dt);
                 DrawRoll();
                 // (still pitched for the dive: the turn ends, the stand-in stays and carries the pitch on)
-                if (rollTime >= rollLength) { if (Mathf.Abs(Pitch) > .004f) EndTurn(); else EndRoll(); }
+                if (rollTime >= rollLength) { if (Mathf.Abs(Pitch) > .004f || PullOffset.sqrMagnitude > 1e-8f) EndTurn(); else EndRoll(); }
             }
         }
-        else if (Mathf.Abs(Pitch) > .004f && ship != null && hull != null && !dead) DrawRoll();   // (the pitch alone: no turn)
+        else if ((Mathf.Abs(Pitch) > .004f || PullOffset.sqrMagnitude > 1e-8f || Grabbing) && ship != null && hull != null && !dead) DrawRoll();   // (the pitch and the pull alone: no turn)
         else if (standIn != null) EndRoll();
         DrawShadow(pass.Depth);
+    }
+
+    // THE PULL: the dive's beats (the grab, the first roll as it lets go, the second roll past the punch), the hull's offset
+    // and the camera's shake, all on the dive's own clock (pass.PhaseTime: held by a PAUSE).
+    static void StepPull(AltitudePass pass, float dt, bool dead)
+    {
+        var phase = pass != null ? pass.Phase : AltitudePhase.Cruise;
+        if (phase == AltitudePhase.Dive && seenPhase != AltitudePhase.Dive && !dead)
+        {
+            stage = 1; Grabs++; DiveRolls = 0;
+            CameraKick.Kick(GrabKick);
+        }
+        seenPhase = phase;
+        if (phase != AltitudePhase.Dive || dead)
+        {
+            if (stage != 0) { stage = 0; if (roll == Roll.None) EndSputter(); }
+            Grabbing = false; PullOffset = Vector2.zero; Shake = 0f;
+            return;
+        }
+        float t = pass.PhaseTime;
+        grabClock = t;
+        if (stage == 1 && t >= GrabSeconds)
+        {
+            stage = 2;
+            EndSputter();
+            BeginRoll(Roll.Full);
+            FirstRollDirection = RollDirection; DiveRolls++;
+        }
+        if (stage == 2 && t >= SecondRollAt)
+        {
+            stage = 3;
+            var kind = rng.NextDouble() < SecondFullChance ? Roll.Full : Roll.Wobble;
+            BeginRoll(kind);
+            SecondRollDirection = RollDirection; SecondRollKind = kind; DiveRolls++;
+        }
+        Grabbing = stage == 1;
+        PullOffset = PullAt(t);
+        Shake = ShakePeak * Envelope(t);
+        if (dt > 0f && Shake > .002f) CameraKick.Kick(Shake);   // (held for this frame; CameraKick holds still under a PAUSE)
     }
 
     static void DrawRoll()
@@ -208,16 +306,18 @@ public static class AltitudeShipFx
         Color c = hull.color;
         float shade = across < 0f ? Mathf.Lerp(1f, BackShade, Mathf.Clamp01(-across * 2f)) : 1f;
         standIn.color = new Color(c.r * shade, c.g * shade, c.b * shade, c.a);
-        Vector2 off = roll == Roll.Stalled ? StallOffset(RollProgress) : Vector2.zero;
+        Vector2 off = (roll == Roll.Stalled ? StallOffset(RollProgress) : Vector2.zero) + PullOffset;
         StandInOffset = off;
         // (the ship's own scale is not 1: the offset is in world units)
         Vector3 ls = ship.transform.lossyScale;
         standIn.transform.localPosition = new Vector3(off.x / Mathf.Max(.01f, Mathf.Abs(ls.x)), off.y / Mathf.Max(.01f, Mathf.Abs(ls.y)), 0f);
         if (roll == Roll.Stalled) Sputter(StallThrust(rollTime, RollProgress));   // (the flames go where the hull is drawn: FlameAt)
+        else if (Grabbing) Sputter(StallThrust(GrabClock, Mathf.Clamp01(GrabClock / GrabSeconds)));   // (the grab: the engines choke)
         FlameY = 1f - Pitch;
         standIn.transform.localScale = new Vector3(sx * lift, lift * FlameY, 1f);
         // a roll to the left noses left (anticlockwise), to the right the other way
-        standIn.transform.localRotation = Quaternion.Euler(0f, 0f, TiltDegrees * Mathf.Sin(rad) * RollDirection);
+        float swayTilt = AltitudeTuning.DiveSeconds > 0f && PullOffset.x != 0f ? -SwayTilt * PullOffset.x / SwayPeak : 0f;
+        standIn.transform.localRotation = Quaternion.Euler(0f, 0f, TiltDegrees * Mathf.Sin(rad) * RollDirection + swayTilt);
         FlameLift = lift;
         standIn.enabled = true;
         hull.enabled = false;
@@ -355,9 +455,13 @@ public static class AltitudeShipFx
         for (int i = 0; i < shadows.Length; i++) shadows[i] = null;
     }
 
+    static float GrabClock => grabClock;
+    static float grabClock;
+
     public static void Reset()
     {
         EndRoll();
+        stage = 0; seenPhase = AltitudePhase.Cruise; Grabbing = false; PullOffset = Vector2.zero; Shake = 0f; grabClock = 0f;
         Pitch = 0f;
         EngineFlare = 1f;
         DropShadow();
@@ -365,5 +469,5 @@ public static class AltitudeShipFx
         hull = null;
     }
 
-    public static void ResetCounters() { Rolls = 0; }
+    public static void ResetCounters() { Rolls = 0; Grabs = 0; }
 }

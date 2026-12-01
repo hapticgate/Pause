@@ -8,7 +8,7 @@ climb is denied: the ship stays down and fights the Dune-Eater or the Iron Krake
 Code: `Scripts/Worlds/Backdrop/` has `AltitudeTuning` (the pass's knobs), `AltitudePass` (the state machine), `AltitudeChange`
 (the run's side) and `AltitudeVeil` (the speed lines). `Scripts/Worlds/Altitude/` also has `AltitudeClouds` (the cloud the dive
 punches through). `Scripts/Worlds/Altitude/` has `GroundCannonTuning`, `CannonShells`,
-`GroundCannons`, `EliteDogfight`, `EntryShadows`, `AltitudeShipFx`, `AltitudeFeel`, `LowBossEmergence` and `DescentDev`.
+`GroundCannons`, `EliteDogfight`, `EntryShadows`, `AltitudeShipFx`, `AltitudeSwallow`, `AltitudeFeel`, `LowBossEmergence` and `DescentDev`.
 Tests: `AltitudeChangeTest`, `AltitudeLowPassTest`, `LowBossTest`.
 
 ## What the user asked for, and what was dropped
@@ -31,7 +31,7 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
 | Clock | What happens |
 |-------|--------------|
 | 79.6  | "DESCENDING" (2 s) |
-| 81.6  | the **dive**, 2.4 s, safe from its first frame to the bottom: barrel roll, the nose-down pitch and engine flare, three layers of cloud rushing past, the punch (whiteout, whoosh, kick) at 82.8, wisps; the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
+| 81.6  | the **dive**, 2.4 s, safe from its first frame to the bottom: the board swallowed by the cloud, the grab (.3 s), the sway and shake building to the punch, two barrel rolls, the nose-down pitch and engine flare, three layers of cloud rushing past, the punch (whiteout, whoosh, kick) at 82.8, wisps; the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
 | 84.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
 | 124.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
 | 126.0 | the **climb**, 2.6 s: barrel roll (safe), the clouds run back (lighter), the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
@@ -338,7 +338,7 @@ During the pass the only air enemies are the world's own elites, flown dogfight 
   1.3 s, and re-engages from another edge.
 - **Out:** at the wind-down, or when a low boss comes out, every one leaves for good with **no escape penalty**.
 - **Rewards:** shootable, paid as usual, x1.5.
-- An elite already in play when the pass starts joins in as it is. The director's own timer stands still for the pass.
+- An elite in play when the dive starts sinks into the cloud with the rest of the board (`AltitudeSwallow`); the pass brings its own. The director's own timer stands still for the pass.
 
 It is built on the existing hurt-and-hide machinery (off the board, untouchable, back from elsewhere), so nothing about an
 elite's fight changed.
@@ -389,7 +389,29 @@ reads as falling out of the sky through cloud:
   `Audio/Ultimate/Dove/gust_v2`, pitched to .78; `AltitudeSfx.Whoosh`), started at .36 so its swell lands on the punch.
 - **After it** the ground is clear and **wisps** (10, pooled) stream off the edges of the view, into the first .7 s of the
   low pass.
-- **The ship:** the barrel roll as before, then the hull noses **down** (drawn up to 14% shorter at the middle of the dive)
+- **The pull** (playtest of #615, again: "gravity pulling... something scary in the middle of a fight as enemies disappear
+  in the clouds as player is pulled down into lower altitudes shaking left and right barrel rolling"). On the dive's own
+  2.4 s, a PAUSE holding every part (the danger card that names it, "GRAVITY WELL", is the banner's, from the dive's first
+  frame):
+  - **the board is swallowed** (`AltitudeSwallow`): every hazard and elite is taken off on the dive's first frame (as a
+    planetfall clears it, without the blasts, nothing paid), the hostile shots fizzle (`ShotPop`) and the area hazards go.
+    What was on screen is seen sinking instead: a ghost of each (its own sprites) shrinks away toward the view's middle,
+    drifts down, steps through the cloud's tones in five steps and, a third of the way in, drops under the cloud banks so
+    the near bank covers it; gone in .9 s. 48 pooled renderers, built while "DESCENDING" is up; no collider, no script;
+  - **the grab** (0 to .3 s): the hull yanked .3 down (half given back), the engines sputtering, a camera kick (.05) and a
+    firm double haptic. No steering at all;
+  - **the shake**: the hull sways left and right (.14 at 3.1 Hz, tilting with it) and the camera shakes (up to .06, under
+    `CameraKick`'s .07), both building from the grab to the punch through the cloud (1.2 s) and dying away to the bottom;
+  - **the rolls**: a full barrel roll as the grab lets go (.3 to 1.2 s), and at 1.32 s a second one, a full roll or a
+    half-roll wobble (to 110 degrees and back, .7 s), each its own random way;
+  - **gravity has the ship**: after the grab the pilot only drifts it toward the finger at .9 u/s (it flies 7 when free),
+    with no pause-jump (`AltitudeChange.PullStep`, read by `movePlayer`); a finger still down when it lets go glides back
+    under it;
+  - **the sound**: a low rumble (the bed's own take on its own voice, `AltitudeSfx.Pull`) rising in level and pitch (.62 to
+    1.3) from the grab into the whoosh at the punch, then cut away; the haptics are the grab's double, a building rumble
+    and a firm triple on the punch.
+  The climb stays lighter: no grab, no swallow, one roll, the clouds backwards and a small bump (.02) through the deck.
+- **The ship:** the hull noses **down** (drawn up to 14% shorter at the middle of the dive)
   and its **engines flare** (the plumes up to x1.6, `AltitudeShipFx.EngineFlare` in `ShipThruster`); the climb noses it up
   (8% longer) with a lighter flare. All drawing, by the roll's stand-in: the ship's root is never touched.
 - **The climb** plays the same banks backwards and lighter (whiteout .4, a softer whoosh, no kick): they come down over the

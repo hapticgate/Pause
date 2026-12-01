@@ -9,8 +9,8 @@ using UnityEngine;
 //            already in) it runs on a plain FallbackBeatSeconds beat. It shares the music source's one AudioLowPassFilter with
 //            the kill cam's muffle (KillCamMusic) and stands down while that runs.
 //   HAPTICS  one pattern per move, shaped like the move (user, 2026-11-30: "lets vibrate on acend and decent"):
-//            THE DIVE   a building rumble: light taps far apart, closing up and getting heavier, a firm buzz as the ground
-//                       rushes in, and one last thud as the ship bottoms out (DivePattern, over DiveSeconds)
+//            THE DIVE   the grab (a firm double), a rumble building through the shaking, a firm triple on the punch through
+//                       the cloud, and one last thud as the ship bottoms out (DivePattern, over DiveSeconds)
 //            THE CLIMB  a lift: a firm double kick as the thrusters light, then medium and light pulses spreading out as the
 //                       ship rises (ClimbPattern) -- every climb: the ordinary one, a forced one and "ALTITUDE RESTORED"
 //            THE TRY    on a low boss world the denied pull-up starts with the same ignition kick, cut off before the lock
@@ -32,13 +32,15 @@ public static class AltitudeFeel
         public Tap(float at, Haptics.Pulse pulse) { this.at = at; this.pulse = pulse; }
     }
     const Haptics.Pulse L = Haptics.Pulse.Light, M = Haptics.Pulse.Medium, F = Haptics.Pulse.Firm;
-    // The dive (2.4 s): a building rumble, ending on the bottom-out.
+    // The dive (2.4 s): the GRAB (a firm double as gravity takes the ship), a rumble building through the shaking, the PUNCH
+    // through the cloud at 1.2 s (a firm triple), then easing off into one last thud as the ship bottoms out.
     public static readonly Tap[] DivePattern =
     {
-        new Tap(0f, L), new Tap(.32f, L), new Tap(.58f, L), new Tap(.8f, M), new Tap(.99f, M), new Tap(1.16f, M), new Tap(1.31f, M),
-        new Tap(1.44f, F), new Tap(1.56f, F), new Tap(1.67f, F), new Tap(1.77f, F), new Tap(1.86f, F), new Tap(1.94f, F),
-        new Tap(2.02f, F), new Tap(2.1f, F), new Tap(2.34f, F),
+        new Tap(0f, F), new Tap(.07f, F), new Tap(.36f, L), new Tap(.55f, L), new Tap(.72f, M), new Tap(.86f, M), new Tap(.98f, M),
+        new Tap(1.08f, F), new Tap(1.2f, F), new Tap(1.25f, F), new Tap(1.3f, F), new Tap(1.55f, M), new Tap(1.8f, M),
+        new Tap(2.05f, L), new Tap(2.34f, F),
     };
+    public const float GrabTapAt = 0f, PunchTapAt = 1.2f;   // (AltitudeShipFx.GrabSeconds; AltitudeClouds.PunchAt of DiveSeconds)
     // The climb: the thrusters light (a double kick), then the lift fading out as the ship rises. Done by 1.2 s, so even a
     // forced climb (1.4 s) plays all of it.
     public static readonly Tap[] ClimbPattern =

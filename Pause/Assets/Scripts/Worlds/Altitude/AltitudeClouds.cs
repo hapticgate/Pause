@@ -32,6 +32,7 @@ public sealed class AltitudeClouds
     public const float WhiteoutDive = .62f, WhiteoutClimb = .4f;   // the veil's peak alpha (the ship and its shots stay readable)
     public const float WhiteoutWidth = .075f;  // its half-width (gaussian), a fraction of the move: ~.3 s at the dive's 2.4 s
     public const float PunchKick = .045f;      // CameraKick (its ceiling is .07)
+    public const float ClimbKick = .02f;       // the climb's lighter bump through the deck
     public const float TrailSeconds = .7f;     // wisps keep streaming off the edges this long into the low pass
     public const float AppearSeconds = .6f;    // the banks condense under the ship over the last of "DESCENDING"
     // ---- sorting ----
@@ -86,6 +87,7 @@ public sealed class AltitudeClouds
     public int Punches { get; private set; }
     public int Whooshes { get; private set; }
     public Color32 Light => pal.light;
+    public Palette Colors => pal;
     public Texture2D Atlas => atlas;
     public Color32[] Pixels => pixels;   // the atlas as drawn (edit mode only; null in play)
     public SpriteRenderer BankRenderer(int i) { return bankSr != null && i >= 0 && i < bankSr.Length ? bankSr[i] : null; }
@@ -340,6 +342,14 @@ public sealed class AltitudeClouds
         VisibleBanks = VisibleWisps = LayersSeen = OverBanks = 0;
         Whiteout = 0f;
         var phase = pass.Phase;
+        // the dive's low rumble: from the grab, rising in level and pitch into the whoosh at the punch, then cut away
+        if (phase == AltitudePhase.Dive)
+        {
+            float q = pass.MoveProgress, r = AltitudePass.Ease(Mathf.Clamp01(q / PunchAt));
+            float level = q < PunchAt ? .25f + .75f * r : 1f - Mathf.Clamp01((q - PunchAt) / .12f);
+            AltitudeSfx.Pull(level, Mathf.Lerp(AltitudeSfx.PullPitchLow, AltitudeSfx.PullPitchHigh, r));
+        }
+        else if (AltitudeSfx.PullLevel > 0f) AltitudeSfx.Pull(0f, 1f);
         if (phase == AltitudePhase.Warn && root == null) { BuildStep(); return; }
         bool diving = phase == AltitudePhase.Dive, climbing = phase == AltitudePhase.Climb;
         bool warnTail = phase == AltitudePhase.Warn && pass.PhaseTime > AltitudeTuning.WarnSeconds - AppearSeconds;
@@ -371,7 +381,7 @@ public sealed class AltitudeClouds
         if ((diving || climbing) && dt > 0f && lastP >= 0f)
         {
             if (lastP < WhooshAt && p >= WhooshAt) { Whooshes++; AltitudeSfx.Whoosh(climbing ? .7f : 1f); }
-            if (diving && lastP < PunchAt && p >= PunchAt) { Punches++; CameraKick.Kick(PunchKick); }
+            if (lastP < PunchAt && p >= PunchAt) { Punches++; CameraKick.Kick(diving ? PunchKick : ClimbKick); }
         }
         if (diving || climbing) lastP = p; else lastP = -1f;
         lastPhase = phase;

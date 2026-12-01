@@ -2431,8 +2431,10 @@ public static class AltitudeLowPassTest
         AltitudeShipFx.ShipOverride = FakeShip(out hull, out a, out b);
         var plan = AltitudeTuning.For("Verdant");
         Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
-        StepLive(wb, AltitudeTuning.WarnSeconds + .3f);
-        bool divingRoll = AltitudeChange.Phase == AltitudePhase.Dive && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.Full && AltitudeShipFx.Rolls == 1;
+        StepLive(wb, AltitudeTuning.WarnSeconds + .2f);
+        bool grabFirst = AltitudeChange.Phase == AltitudePhase.Dive && AltitudeShipFx.Grabbing && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.None && AltitudeShipFx.Rolls == 0;
+        StepLive(wb, AltitudeShipFx.GrabSeconds);
+        bool divingRoll = grabFirst && AltitudeChange.Phase == AltitudePhase.Dive && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.Full && AltitudeShipFx.Rolls == 1;
         Time.timeScale = 0f;
         float deg = AltitudeShipFx.RollDegrees;
         StepLive(wb, 2f);
@@ -2448,15 +2450,17 @@ public static class AltitudeLowPassTest
             if (p > .1f && p < .9f && (AltitudeShipFx.StandIn == null || !AltitudeShipFx.StandIn.enabled || hull.enabled)) standInDive = false;
             if (AltitudeShipFx.Rolling == AltitudeShipFx.Roll.None && AltitudeShipFx.StandIn != null && AltitudeShipFx.StandIn.transform.localScale.y < AltitudeShipFx.StandIn.transform.localScale.x - .01f) pitchAfterRoll = true;
         });
+        bool twoInDive = AltitudeShipFx.Rolls == 2 && AltitudeShipFx.DiveRolls == 2;
         bool pitchRests = AltitudeShipFx.Pitch == 0f && AltitudeShipFx.EngineFlare == 1f && AltitudeShipFx.StandIn == null && hull.enabled;
         Check("live: the hull noses down through the dive (drawn up to " + pitchTop.ToString("0.00") + " shorter, after the roll too) and its engines flare (x" + flareTop.ToString("0.00") +
               "), drawn by the stand-in; level and back on its own sprite down low",
               pitchTop > AltitudeShipFx.DivePitch * .9f && flareTop > 1f + AltitudeShipFx.DiveFlare * .9f && standInDive && pitchAfterRoll && pitchRests);
         clock = plan.climbAt;
         StepLive(wb, .3f);
-        bool climbRoll = AltitudeChange.Phase == AltitudePhase.Climb && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.Full && AltitudeShipFx.Rolls == 2;
+        bool climbRoll = AltitudeChange.Phase == AltitudePhase.Climb && AltitudeShipFx.Rolling == AltitudeShipFx.Roll.Full && AltitudeShipFx.Rolls == 3;
         StepLive(wb, AltitudeTuning.ClimbSeconds + .5f);
-        Check("live: the ship rolls as the dive starts and again as the climb starts (" + AltitudeShipFx.Rolls + " rolls), safe both times", divingRoll && climbRoll && AltitudeShipFx.Rolls == 2);
+        Check("live: the dive grabs the ship first, then rolls it twice (as the grab lets go, and past the punch), the climb once (" + AltitudeShipFx.Rolls + " rolls), safe every time",
+              divingRoll && twoInDive && climbRoll && AltitudeShipFx.Rolls == 3);
         Check("live: a PAUSE in the dive holds the roll and the shield", liveHeld);
     }
 
