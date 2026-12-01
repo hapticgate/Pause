@@ -95,6 +95,7 @@ public static class AllTests
         ("AsteroidBackwardsAndShopColumnsTest", AsteroidBackwardsAndShopColumnsTest.Execute),
         ("AsteroidColliderTest", AsteroidColliderTest.Execute),
         ("AsteroidDriftTest", AsteroidDriftTest.Execute),
+        ("SpaceRockCollideTest", SpaceRockCollideTest.Execute),
         ("SpaceAsteroidFieldTest", SpaceAsteroidFieldTest.Execute),
         ("SpaceHazardRocksTest", SpaceHazardRocksTest.Execute),
         ("AtomClarityTest", AtomClarityTest.Execute),

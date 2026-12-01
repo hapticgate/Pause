@@ -50,7 +50,10 @@ public static class CoverBoulderTable
     public static readonly CoverBoulderEntry[] Entries =
     {
         new CoverBoulderEntry {
-            world = "Space", folder = "Boulders/Space", enabled = true,
+            // retired 2026-12-01 (the user: "the 1 asteroid that's so large and floating around is doing too much and feels
+            // empty just by itself"): Space's big rock is now the belt clump (SpaceBeltClump.cs, sky story.md). The art stays:
+            // the system's tests borrow Space's (CoverBoulders.TestAnyWorld).
+            world = "Space", folder = "Boulders/Space", enabled = false,
             concept = "purple-lit cratered asteroid with magenta cracks",
             widths = new[] { 2.0f, 2.4f, 2.8f },
             gap = new Vector2(45f, 85f),

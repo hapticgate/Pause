@@ -619,6 +619,15 @@ public partial class SpaceDirector
         return n;
     }
 
+    // The landmark's parts as props a drifting rock can strike (x, y, art radius; world u): SpaceSites.PropDiscs.
+    int LandmarkPropDiscs(Vector3[] into, int n)
+    {
+        if (lmShown == Landmark.None) return n;
+        for (int j = 0; j < lmCount && n < into.Length; j++)
+            into[n++] = new Vector3(lmDisc[j].x, lmDisc[j].y, lmDiscR[j] * LandmarkHitShare);
+        return n;
+    }
+
     bool LandmarkFit(float x, float y, float reach, float rate, float slack)
     {
         if (lmShown == Landmark.None) return true;

@@ -751,17 +751,18 @@ public static class AsteroidDriftTest
                   drift.RockCollisions == hits + 1 && !a.active && b.active && b.health < 3f && b.flash > 0f &&
                   drift.ActiveCount == active - 1 && drift.PuffsEmitted > puffs);
 
-            // alike: both burst
+            // alike: a glancing bounce, both survive, out of each other at once (SpaceRockCollideTest covers the rest)
             SpaceAsteroidDrift.Rock c, d;
             Check("events: two more rocks arrive", TwoRocks(wb, drift, out c, out d));
             if (c == null) return;
             c.sizeT = 0.5f; d.sizeT = 0.55f;
+            int bounces = drift.Bounces;
             drift.Collide(c, d);
-            Check("a collision of alike rocks bursts both", !c.active && !d.active);
-            // the freed slots are reused cleanly
+            Check("a collision of alike rocks is a bounce: both survive", c.active && d.active && drift.Bounces == bounces + 1);
+            // the freed slot of the burst rock is reused cleanly
             bool reused = false;
-            for (int i = 0; i < 90 * 30 && !reused; i++) { wb.Step(Dt); reused = c.active || d.active; }
-            Check("the slots of burst rocks are reused", reused);
+            for (int i = 0; i < 90 * 30 && !reused; i++) { wb.Step(Dt); reused = a.active; }
+            Check("the slot of a burst rock is reused", reused);
 
             // rock vs planet: impact on the surface, plume, a crater mark that fades, the rock is consumed
             SpaceAsteroidDrift.Rock e, f;
