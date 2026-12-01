@@ -107,7 +107,9 @@ public static class TideTuning
     // roofs are the painted city itself, all under the keep-out discs (nothing is dealt on a painted structure), and its mask writes no deck. Its
     // docks are the story's floating launch sites, riding at anchor on the open water of the roadstead -- the bay / lagoon, the Crescent's bay,
     // the dock basin (the mask's W outside every disc: TideBaked's planner KeepOut). With the deck rule there it never got one (DockAuditTest).
-    public static readonly bool[] DocksAfloat = { false, false, false, true, false };     // index = variant (0 none)
+    // The second story loop (v2 "The Greyling Field", 2026-11-30) is the same: its rigs', wrecks' and gun barges' decks are painted and under
+    // the keep-out discs, so its docks ride the Outer Water and the Sound's south reach, its open roadstead (DockAuditTest: none came on a deck).
+    public static readonly bool[] DocksAfloat = { false, false, true, true, false };     // index = variant (0 none)
     public static readonly PieceRule DockAfloat = new PieceRule(GroundClass.Water, .85f, .3f);
     // ... and on the WILD sets (Wild: v1, v4 -- no deck at all) the docks ride the open water as well, clear of the keep-out discs.
     public static PieceRule DockRule(int variant) { return IsWild(variant) || (variant >= 0 && variant < DocksAfloat.Length && DocksAfloat[variant]) ? DockAfloat : DockDeck; }
