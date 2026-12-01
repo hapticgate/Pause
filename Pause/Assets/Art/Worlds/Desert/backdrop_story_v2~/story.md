@@ -114,7 +114,7 @@ Every live thing on Ammar's ground is put where its people or its story put it (
 | spring glint | 255, 2457 | on the Weeping Wall's pool |
 | dam grit | 452, 1090 | blowing through the dam's breach |
 | worms, dust devils, gusts | the wash and the Sand Reach (mask W) | the soft sand only, never through a prop's, site's or loop's keep-out |
-| ground cannons only (gun discs, 29) | the Narrows' floor (448,60 / 448,3940 / 448,4040) | the only open ground between the walls where the loop closes; nobody lives here, the guns hold the one way through |
+| ground cannons only (gun discs, 27) | the Narrows' floor (448,60 / 448,3940 / 448,4040) | the only open ground between the walls where the loop closes; nobody lives here, the guns hold the one way through |
 | ground cannons only | the north throat (448,180 / 448,420) | the wash between the upper ruins where it leaves the reservoir: the only clear floor |
 | ground cannons only | the reservoir crust (460,580 / 460,750) | the company's battery on the dead reservoir between its glass pad and mirror silo, off the heat shimmer |
 | ground cannons only | the mirror silo's crust (595,945) | the silo's own guard gun on the east crust, south of the array |
@@ -124,8 +124,7 @@ Every live thing on Ammar's ground is put where its people or its story put it (
 | ground cannons only | round the canyon dock (415,1805 / 440,2005 / 480,2060) | the dock's guard guns on the flood-scoured floor either side of its pad |
 | ground cannons only | below the Lower Town (460,2140) | the wash below the town's south end, short of the cataract |
 | ground cannons only | the cataract's lip (450,2225) | the basalt step above the falls, firm rock floor |
-| ground cannons only | the plunge-pool benches (360,2420 / 535,2425) | the nomads' watch on the benches either side of the plunge pools, over their spring |
-| ground cannons only | by the Weeping Wall (495,2500) | the nomads guard their water and the caravan road, out in the wash clear of the caravan and camp |
+| ground cannons only | the open east floor under the cataract (560,2470) | the crawler hangar's forward gun on its haul road up the gorge; the nomads at the spring are peaceful (no gun at the spring or the plunge pools) |
 | ground cannons only | the Quarries' mouth (500,2620) | the company's haul-out, north of the crawler hangar |
 | ground cannons only | between dig and hangar (520,2920) | the company's guard battery over the trench grid, clear of the balloons |
 | ground cannons only | across from the station (535,3100) | the field station's guns on the east bench across the wash |
