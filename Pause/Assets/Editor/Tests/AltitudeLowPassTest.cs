@@ -1736,7 +1736,7 @@ public static class AltitudeLowPassTest
         GroundCannons.TurretAt(pick, out deg0, out drawn0, out m0, out t0);
         float z0 = t0 != null ? t0.eulerAngles.z : 0f;
         int volleys = GroundCannons.Volleys, fired = 0, turned = 0, frames = 0, smoking = 0;
-        StepLive(wb, 8f, () =>
+        System.Action watch = () =>
         {
             if (GroundCannons.ShotsOf(pick) < 0) return;   // (scrolled off)
             frames++;
@@ -1744,7 +1744,11 @@ public static class AltitudeLowPassTest
             if (GroundCannons.TrailLive > 0) smoking++;
             float deg, drawn; Vector3 m; Transform tr;
             if (GroundCannons.TurretAt(pick, out deg, out drawn, out m, out tr) && (Mathf.Abs(Mathf.DeltaAngle(deg, deg0)) > 1e-3f || (tr != null && Mathf.Abs(Mathf.DeltaAngle(tr.eulerAngles.z, z0)) > 1e-3f))) turned++;
-        });
+        };
+        StepLive(wb, 8f, watch);
+        // (the others fire when one is in view and its spell comes round: which cannons stand where rides on the shared cannon
+        // rng, so on some runs none is in view in the first 8 s -- watch on, up to 12 s more, until one fires)
+        for (float more = 0f; more < 12f && GroundCannons.Volleys == volleys; more += Dt) StepLive(wb, Dt, watch);
         Check(world + ": the wrecked cannon never fires again (" + fired + " frames it did) nor turns (" + turned + "), smoking " + smoking + " of " + frames + " frames, while the others fire " + (GroundCannons.Volleys - volleys) + " salvos",
               frames > 0 && fired == 0 && turned == 0 && smoking == frames && GroundCannons.Volleys > volleys);
 
@@ -2211,8 +2215,9 @@ public static class AltitudeLowPassTest
         DescentDev.Reset(); DescentDev.ResetCounters();
         SetLevelClock(wm, 5f);
         float target = DescentDev.TargetClock(world), jumpedTo = -1f, hostileFor = 0f;
-        int most = (int)((BossConfig.DevRushAfterSeconds + DescentDev.LeadSeconds + AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 6f) / Dt);
-        for (int f = 0; f < most && hostileFor < 4f; f++)
+        int most = (int)((BossConfig.DevRushAfterSeconds + DescentDev.LeadSeconds + AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 14f) / Dt);
+        // (4 s of the pass, and on until the first shell: which cannon is in view first rides on the shared cannon rng -- up to 12 s)
+        for (int f = 0; f < most && (hostileFor < 4f || (GroundCannons.ShellsFired == 0 && hostileFor < 12f)); f++)
         {
             PlayFrame(wm, wb);
             if (jumpedTo < 0f && DescentDev.Skips > 0) jumpedTo = wm.LevelClockSeconds;
