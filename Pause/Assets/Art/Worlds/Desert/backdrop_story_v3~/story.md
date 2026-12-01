@@ -59,6 +59,9 @@ and that the shorelines are wavering, broken beach ridges like Lake Bonneville's
 parabolas: rejected). Stitched with every join and the wrap vetted on seam crops; two strips repainted with both sides as finished art
 (wild_seamfix: the crust's tip at rows 2980 - 3100, the basin's south end and the gravel sill at 3700 - 3900). The lunette dune field
 met the playa on a ruler-straight line taken from the plan: its margin was repainted window by window down the whole tile
-(wild_edgefix.py, x 590 - 800) into a ragged sand edge with lobes, bays and sand streaks. Pixel-finished on Desert's shared `desert`
+(wild_edgefix.py, x 590 - 800) into a ragged sand edge with lobes, bays and sand streaks. That first edge sent its sand tongues WEST
+onto the clay, upwind of the one west wind; it was repainted again (2026-12-01, the same windows, the four saw-toothed ones twice) so
+the sand's west foot is a blunt run of scalloped lobes with the clay in the bays and every streak and pebble shadow trailing EAST,
+into the dunes. The mask's sand line (lun) still holds: no gun disc or launch site touches the new sand. Pixel-finished on Desert's shared `desert`
 palette (the same planet as Ammar and the Erg Edge). The crawler bay moved to the clay flat at (550, 3460), the only stretch between the
 crust and the sand margin wide enough for its pad. No props (the basin is empty), no animals but the worms in the lunettes.
