@@ -100,7 +100,8 @@ public partial class LeaderboardPanel : MonoBehaviour
     public struct Layout
     {
         public float scale;          // canvas units -> screen pixels
-        public Rect safe;            // pixels
+        public Rect safe;            // pixels: the safe area (the panel's SafeArea root is anchored to it)
+        public Rect room;            // pixels: where the panel is fitted and centred (the safe area, or below BACK's band)
         public Rect panelPixels;     // pixels
         public Vector2 panelSize;    // panel units: the design size, or less on a small screen
     }
@@ -109,22 +110,43 @@ public partial class LeaderboardPanel : MonoBehaviour
     // draw it below UiScale's floor (a small phone): then it is drawn at the
     // floor, and gets fewer units: narrower (the name column gives way, names
     // cut sooner) and shorter (the top-10 list scrolls).
+    // The shared BACK (BackButton) sits in the safe area's top-left corner. A panel that would reach under its band (a
+    // portrait phone, where the panel spans the width) is fitted below the band instead; a panel clear of it (landscape,
+    // a wide window: centred with room either side) keeps the whole safe area. Either way the SafeArea root stays
+    // anchored to the safe area itself and the panel is offset inside it (Layout.room).
     public static Layout ComputeLayout(Vector2 screen, Rect safe)
     {
         if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
-        safe = BackButton.BelowBandPixels(safe);   // the panel stays under the shared BACK's band (top-left)
-        float fit = Mathf.Min(safe.width * FillWidth / DesignWidth, safe.height * FillHeight / DesignHeight);
+        var layout = Fit(safe, safe);
+        if (UnderBackBand(layout.panelPixels, safe)) layout = Fit(safe, BackButton.BelowBandPixels(safe));
+        return layout;
+    }
+
+    static Layout Fit(Rect safe, Rect room)
+    {
+        float fit = Mathf.Min(room.width * FillWidth / DesignWidth, room.height * FillHeight / DesignHeight);
         float scale = UiScale.Apply(fit, MinTapUnits, 0f);
-        var units = new Vector2(Mathf.Min(DesignWidth, safe.width * FillWidth / scale),
-                                Mathf.Min(DesignHeight, safe.height * FillHeight / scale));
+        var units = new Vector2(Mathf.Min(DesignWidth, room.width * FillWidth / scale),
+                                Mathf.Min(DesignHeight, room.height * FillHeight / scale));
         var size = units * scale;
         return new Layout
         {
             scale = scale,
             safe = safe,
-            panelPixels = new Rect(safe.center - size * .5f, size),
+            room = room,
+            panelPixels = new Rect(room.center - size * .5f, size),
             panelSize = units,
         };
+    }
+
+    // True when `panel` (pixels) reaches under the shared BACK's band in `safe`: left of the button's right edge (plus
+    // its gap) and above the band's foot.
+    public static bool UnderBackBand(Rect panel, Rect safe)
+    {
+        float u = BackButton.UnitPx;
+        float right = safe.xMin + Mathf.Round(BackButton.InsetDp * u) + Mathf.Round(BackButton.WidthDp * u) + BackButton.GapDp * u;
+        float foot = BackButton.BelowBandPixels(safe).yMax;
+        return panel.xMin < right && panel.yMax > foot;
     }
 
     // ---- this panel's size (panel units) and what follows from it ----
@@ -557,7 +579,14 @@ public partial class LeaderboardPanel : MonoBehaviour
         safeRoot.anchorMin = new Vector2(layout.safe.xMin / screen.x, layout.safe.yMin / screen.y);
         safeRoot.anchorMax = new Vector2(layout.safe.xMax / screen.x, layout.safe.yMax / screen.y);
         safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
+        panelRoot.anchoredPosition = RoomOffset(layout);
         if (resized) Rebuild();   // a new size (rotation, a foldable, a window): build the panel again
+    }
+
+    // The panel's centre (Layout.room's) from the safe area's centre, in canvas units: the SafeArea root's centre anchors it.
+    internal static Vector2 RoomOffset(Layout layout)
+    {
+        return (layout.room.center - layout.safe.center) / Mathf.Max(layout.scale, .0001f);
     }
 
     // Builds the panel again for its current size and mode, keeping the board it showed.

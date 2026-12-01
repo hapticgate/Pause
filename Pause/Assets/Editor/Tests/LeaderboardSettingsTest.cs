@@ -530,10 +530,13 @@ public static class LeaderboardSettingsTest
         Setup();
         modal = LeaderboardSettingsPanel.Open(null, Phone, PhoneSafe);
         bool tall = true, type = true;
+        // The shared BACK (BackButton, top-left since 2026-12-01) is not one of the modal's panel-unit controls: it is
+        // sized by the screen (48 dp / 44 pt, BackButton.WidthDp x HeightDp), not in this canvas's units, so on a phone
+        // drawn above UiScale's floor it is fewer than 100 units tall. BackButtonTest and the ScreenFit BACK check size it.
         foreach (var b in modal.GetComponentsInChildren<Button>())
-            if (((RectTransform)b.transform).rect.height < 99.9f) tall = false;
+            if (b.GetComponent<BackButton>() == null && ((RectTransform)b.transform).rect.height < 99.9f) tall = false;
         foreach (var x in modal.GetComponentsInChildren<Text>())
-            if (x.resizeTextForBestFit ? x.resizeTextMinSize < 16 : x.fontSize < 16) type = false;
+            if (x.GetComponentInParent<BackButton>() == null && (x.resizeTextForBestFit ? x.resizeTextMinSize < 16 : x.fontSize < 16)) type = false;
         Check("sizes: every button is a 100-unit target", tall);
         Check("sizes: all type is 16 units or more", type);
         Check("sizes: the phone shows the whole modal without scrolling", !modal.Scrolls);

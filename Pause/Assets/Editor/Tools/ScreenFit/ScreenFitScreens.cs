@@ -734,6 +734,16 @@ public static class ScreenFitScreens
         if (badges < 3) rig.Fail("STAGE", "season", "the board shows only " + badges + " S1 badges");
     }
 
+    // The rows a staged board must have built: the ten it stages, or -- on the shared board, whose list is a pool of row
+    // views (the rows in view plus three) -- every pooled view when the pool is smaller. Since the shared BACK took its
+    // band at the top-left (2026-12-01) the near-square Flip7 cover screen fits the panel below that band at UiScale's
+    // floor: its list shows about four rows, an eight-view pool (nine name cells with the own row), and every row the
+    // player can see is still checked.
+    static int StagedRows(LeaderboardPanel panel)
+    {
+        return panel.PoolSize > 0 ? Mathf.Min(10, panel.PoolSize) : 10;
+    }
+
     // Every shared row carries a platform mark that sits clear of the name.
     static void SharedRowChecks(ScreenFitRig rig, LeaderboardPanel panel)
     {
@@ -753,7 +763,8 @@ public static class ScreenFitScreens
             if (glyphs.xMin < icon.xMax - 1f)
                 rig.Fail("LEADERBOARD", "platform mark " + img.transform.parent.name, "name runs into the mark", glyphs);
         }
-        if (marks < 10) rig.Fail("STAGE", "shared board", "only " + marks + " platform marks");
+        int want = StagedRows(panel);
+        if (marks < want) rig.Fail("STAGE", "shared board", "only " + marks + " platform marks (want " + want + ")");
     }
 
     // The settings modal: four controls that are 100-unit targets, type at least 16 units, nothing cut.
@@ -821,7 +832,8 @@ public static class ScreenFitScreens
             else if (Mathf.Abs(prev - box.xMax) > 1f)
                 rig.Fail("LEADERBOARD", t.name + " column", t.transform.parent.name + " is " + (box.xMax - prev).ToString("F0") + "px out of line", box);
         }
-        if (cells < 10 * columns) rig.Fail("STAGE", "main tab", "only " + cells + " number cells");
+        int want = StagedRows(panel);
+        if (cells < want * columns) rig.Fail("STAGE", "main tab", "only " + cells + " number cells (want " + want * columns + ")");
     }
 
     // The Boosted board's star dust / worlds block and power-ups line: whole, inside their boxes, at least 16 units.
@@ -913,7 +925,8 @@ public static class ScreenFitScreens
             else if (Mathf.Abs(col - slotRect.xMin) > 1f)
                 rig.Fail("LEADERBOARD", slot.name + " column", row.name + " is " + (slotRect.xMin - col).ToString("F0") + "px out of line", slotRect);
         }
-        if (slots < 20) rig.Fail("STAGE", "leaderboard", "only " + slots + " hearts / pauses slots");
+        int want = StagedRows(panel);
+        if (slots < 2 * want) rig.Fail("STAGE", "leaderboard", "only " + slots + " hearts / pauses slots (want " + 2 * want + ")");
         if (dashes == 0 || counts == 0) rig.Fail("STAGE", "leaderboard", "the staged rows show " + counts + " counts and " + dashes + " dashes");
     }
 
@@ -954,7 +967,8 @@ public static class ScreenFitScreens
             }
         }
         RunLineChecks(rig, panel);
-        if (names < 10) rig.Fail("STAGE", "leaderboard", "only " + names + " name cells");
+        int want = StagedRows(panel);
+        if (names < want) rig.Fail("STAGE", "leaderboard", "only " + names + " name cells (want " + want + ")");
         if (cut < 3) rig.Fail("LEADERBOARD", "names", "the long names were not cut with an ellipsis (" + cut + ")");
     }
 

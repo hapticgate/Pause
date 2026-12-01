@@ -72,6 +72,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
     Canvas canvas;
     CanvasScaler scaler;
     RectTransform safeRoot, panelRoot, viewport, content;
+    float viewH;   // the scrolling middle's height (panel units) before BuildContent lets it take the bottom gap
     ScrollRect scroll;
     float panelW = LeaderboardPanel.DesignWidth, panelH = LeaderboardPanel.DesignHeight;
     float syncStartedAt;
@@ -176,7 +177,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         LeaderboardPanel.LabelWith(font, title, Title, 40, AkiraPalette.Bone, TextAnchor.MiddleCenter, 3.5f, 24);
 
         // The scrolling middle.
-        float viewH = Mathf.Max(100f, panelH - 30f - BottomGap - ContentTop);   // to the panel's foot (BACK is the shared top-left one)
+        viewH = Mathf.Max(100f, panelH - 30f - BottomGap - ContentTop);   // to the panel's foot (BACK is the shared top-left one)
         viewport = LeaderboardPanel.Place(panelRoot, "Content", 0f, ContentTop, inner, viewH);
         viewport.gameObject.AddComponent<RectMask2D>();
         scroll = viewport.gameObject.AddComponent<ScrollRect>();
@@ -245,7 +246,14 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         PrivacyButton = AddButton(ref y, "Privacy", PrivacyCaption, AkiraPalette.Muted, OnPrivacyPressed, false);
 
         content.sizeDelta = new Vector2(0f, y);
-        bool scrolls = y > viewport.rect.height + .5f;
+        // The last control's foot (y less its trailing gap). When it fits once the view also takes the bottom gap, the
+        // view grows to it and nothing scrolls: a control is never left cut by a sliver at the view's foot (2026-12-01:
+        // the confirm step on a 480x854 phone left PRIVACY 1.6 units under the view, a 71 px target).
+        float foot = y - ContentGap;
+        bool scrolls = foot > viewH + BottomGap + .5f;
+        float h = scrolls ? viewH : Mathf.Max(viewH, foot);
+        viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, h);
+        viewport.anchoredPosition = new Vector2(viewport.anchoredPosition.x, -ContentTop - h * .5f);
         scroll.enabled = scrolls;
         viewport.GetComponent<Image>().raycastTarget = scrolls;
         content.anchoredPosition = new Vector2(0f, scrolls ? Mathf.Clamp(keep, 0f, y - viewport.rect.height) : 0f);
@@ -382,6 +390,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         safeRoot.anchorMin = new Vector2(layout.safe.xMin / screen.x, layout.safe.yMin / screen.y);
         safeRoot.anchorMax = new Vector2(layout.safe.xMax / screen.x, layout.safe.yMax / screen.y);
         safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
+        panelRoot.anchoredPosition = LeaderboardPanel.RoomOffset(layout);
         if (rebuild && resized)
         {
             for (int i = panelRoot.childCount - 1; i >= 0; i--)
