@@ -14,7 +14,8 @@ using UnityEngine;
 //   * OPEN   no disc or story prop deep in the world's OPEN class (the flats: Frost's O plots, Verdant's O clearings, Ember's O ash, the
 //            Desert's sand W O T N M) -- more than OpenD texels from the nearest cell of any other class, i.e. with nothing beside it to
 //            stand by (a wall, a bank, a ridge, a wreck, a shore). Tide's guns stand on painted rock and steel and Storm's ride their own
-//            lift platforms in the cloud sea: neither has an open class;
+//            lift platforms in the cloud sea: neither has an open class. An elite landing site (pad, silo, hangar) is exempt: the open flat is
+//            where it lands, its story;
 //   * WATER  no gun disc centred on water (mask W; the Desert's W is soft sand: its water is painted) -- nothing afloat without a barge or
 //            a rig; no story prop either on Frost, Verdant and Ember. (The masks carry no road class: the roads are B with the rest of the
 //            built ground, so a gun on a road is caught by the audit sheet, Art/Worlds/src~/story_sketch/placement_sense.py, not here.)
@@ -44,7 +45,7 @@ public static class PlacementSenseTest
     static string GunWater(string w) { return w == "Desert" ? "" : "W"; }
     static string PropWater(string w) { return w == "Frost" || w == "Verdant" || w == "Ember" ? "W" : ""; }
     // a layout another branch is re-placing (fix/jernberg-field-props): logged, not held, until that work folds
-    static readonly HashSet<string> Pending = new HashSet<string> { "Frost 3" };
+    static readonly HashSet<string> Pending = new HashSet<string>();
 
     [System.Serializable] class GunsFile { public GunGround.Disc[] guns; }
     [System.Serializable] class Thing { public string kind; public float x, y; }
@@ -52,7 +53,7 @@ public static class PlacementSenseTest
     [System.Serializable] class Site { public string name; public float x0, y0, w, h; }
     [System.Serializable] class Layout { public Site[] sites; }
 
-    public struct Pt { public string name; public Vector2 p; public bool gun; }
+    public struct Pt { public string name; public Vector2 p; public bool gun, site; }
 
     public static int Execute()
     {
@@ -64,7 +65,7 @@ public static class PlacementSenseTest
             float savedSpeed = moveBackGround.speed;
             try
             {
-                foreach (int v in new[] { 1, 2, 4 }) Dealt("Frost", v);
+                for (int v = 1; v <= 4; v++) Dealt("Frost", v);
                 for (int v = 1; v <= 4; v++) Dealt("Tide", v);
             }
             finally
@@ -98,12 +99,12 @@ public static class PlacementSenseTest
         {
             var a = JsonUtility.FromJson<Things>(File.ReadAllText(d + "alive.json"));
             if (a.props != null) foreach (var q in a.props) if (q.kind != "vortex" && q.kind != "cell") pts.Add(new Pt { name = q.kind, p = new Vector2(q.x, q.y) });
-            if (a.sites != null) foreach (var q in a.sites) pts.Add(new Pt { name = q.kind, p = new Vector2(q.x, q.y) });
+            if (a.sites != null) foreach (var q in a.sites) pts.Add(new Pt { name = q.kind, p = new Vector2(q.x, q.y), site = true });
         }
         if (w == "Frost" && File.Exists(d + "sites/layout.json"))
         {
             var l = JsonUtility.FromJson<Layout>(File.ReadAllText(d + "sites/layout.json"));
-            if (l.sites != null) foreach (var s in l.sites) pts.Add(new Pt { name = s.name, p = new Vector2(s.x0 + s.w * .5f, s.y0 + s.h * .5f) });
+            if (l.sites != null) foreach (var s in l.sites) pts.Add(new Pt { name = s.name, p = new Vector2(s.x0 + s.w * .5f, s.y0 + s.h * .5f), site = true });
         }
         return pts;
     }
@@ -170,7 +171,8 @@ public static class PlacementSenseTest
                     if (j != i && pts[j].gun && new Vector2(Wrap(q.p.x, pts[j].p.x, TileW), Wrap(q.p.y, pts[j].p.y, TileH)).magnitude < ClumpR) near++;
                 if (near >= ClumpN) { clumped++; if (bad.Length < 200) bad += q.name + "(clump) "; }
             }
-            if (OpenInterior(m, Open(w), q.p)) { open++; if (bad.Length < 200) bad += q.name + "(open field) "; }
+            // an elite landing site (a pad, a silo, a hangar) lands on the open flat: that is its story, so OPEN does not hold for it
+            if (!q.site && OpenInterior(m, Open(w), q.p)) { open++; if (bad.Length < 200) bad += q.name + "(open field) "; }
             if (OnLetters(m, q.gun ? GunWater(w) : PropWater(w), q.p)) { wet++; if (bad.Length < 200) bad += q.name + "(water) "; }
         }
         bool ok = (worst < 0 || h >= SpreadHeight) && clumped == 0 && open == 0 && wet == 0 && guns > 0;
