@@ -1239,6 +1239,10 @@ public static class EliteTest
             wb.Show(world, false);
             var sites = new List<LandingSite>();
             for (int i = 0; i < 1800 / (w == 1 ? FrostTuning.GroundZoom : 1f) && LandingSites.Collect(sites) == 0; i++) wb.Step(1f / 15f);   // Frost landmarks ride the ground at .024 x GroundZoom (was 0.030): the first site needs a longer flight
+            // (the landing variant is not seeded here: on a layout whose launch ground is rare -- the story loops' painted ground, since
+            // 2026-11-30 -- none may scroll in by chance, so the test asks for one as the elite director does in a run, LandingSites.BringHome)
+            if (sites.Count == 0 && w == 2 && LandingSites.BringHome(string.Join(",", System.Array.ConvertAll(VerdantTuning.SiteKinds, k => k.ToString().ToLowerInvariant()))))
+                for (int i = 0; i < 600 && LandingSites.Collect(sites) == 0; i++) wb.Step(1f / 15f);
             bool background = sites.Count > 0;
             foreach (var st in sites) background &= st.order < 0 && st.scale < .5f && st.Valid && st.Position.y > -CameraFit.ViewTop * .5f;
             Check(world + ": its backdrop reports elite landing sites on its terrain, at background depth (" + sites.Count + ")", background);
