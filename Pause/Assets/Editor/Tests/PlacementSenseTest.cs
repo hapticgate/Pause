@@ -8,7 +8,7 @@ using UnityEngine;
 // open field were both "legal". This suite holds the sense rules on EVERY layout of every planet world (v1 - v4), over the gun discs
 // (Backdrop3/v<n>/guns.json; Ember: overlays.json `guns`) and the story props (the placed things the story names: Desert and Storm
 // alive.json props + sites -- not Storm's weather, the vortex and the cell --, Frost's designed sites, sites/layout.json):
-//   * LINE   no three of them within one view (the triangle's longest side <= SpreadSpan) less than SpreadHeight texels off a straight line,
+//   * LINE   (an elite launch site with the props only, not with the gun discs) no three of them within one view (the triangle's longest side <= SpreadSpan) less than SpreadHeight texels off a straight line,
 //            across the loop's wrap (BackdropStoryLoopTest.DesertSpread's rule, generalised: no columns, no rows);
 //   * CLUMP  no gun disc with ClumpN or more other disc centres within ClumpR texels (one emplacement is one disc, not a cluster);
 //   * OPEN   no disc or story prop deep in the world's OPEN class (the flats: Frost's O plots, Verdant's O clearings, Ember's O ash, the
@@ -46,6 +46,10 @@ public static class PlacementSenseTest
     static string PropWater(string w) { return w == "Frost" || w == "Verdant" || w == "Ember" ? "W" : ""; }
     // a layout another branch is re-placing (fix/jernberg-field-props): logged, not held, until that work folds
     static readonly HashSet<string> Pending = new HashSet<string>();
+    // the layouts whose gun discs ARE painted emplacements -- Tide v1 / v4's old sea-fort gun stacks, built in a line along the shelf
+    // edge and painted into the tile: the discs cannot leave the stacks, so the LINE and CLUMP rules are the painting's, not the
+    // placement's (the 18 stacks all stay armed: AltitudeLowPassTest's wreck check needs the others in reach); OPEN and WATER still hold
+    static readonly HashSet<string> PaintedStacks = new HashSet<string> { "Tide 1", "Tide 4" };
 
     [System.Serializable] class GunsFile { public GunGround.Disc[] guns; }
     [System.Serializable] class Thing { public string kind; public float x, y; }
@@ -53,7 +57,7 @@ public static class PlacementSenseTest
     [System.Serializable] class Site { public string name; public float x0, y0, w, h; }
     [System.Serializable] class Layout { public Site[] sites; }
 
-    public struct Pt { public string name; public Vector2 p; public bool gun, site; }
+    public struct Pt { public string name; public Vector2 p; public bool gun, site, launch; }
 
     public static int Execute()
     {
@@ -99,7 +103,7 @@ public static class PlacementSenseTest
         {
             var a = JsonUtility.FromJson<Things>(File.ReadAllText(d + "alive.json"));
             if (a.props != null) foreach (var q in a.props) if (q.kind != "vortex" && q.kind != "cell") pts.Add(new Pt { name = q.kind, p = new Vector2(q.x, q.y) });
-            if (a.sites != null) foreach (var q in a.sites) pts.Add(new Pt { name = q.kind, p = new Vector2(q.x, q.y), site = true });
+            if (a.sites != null) foreach (var q in a.sites) pts.Add(new Pt { name = q.kind, p = new Vector2(q.x, q.y), site = true, launch = true });
         }
         if (w == "Frost" && File.Exists(d + "sites/layout.json"))
         {
@@ -153,11 +157,19 @@ public static class PlacementSenseTest
         string tag = w + " v" + v;
         var pts = Points(w, v);
         var m = Mask(w, v);
-        var arr = new Vector2[pts.Count];
-        for (int i = 0; i < pts.Count; i++) arr[i] = pts[i].p;
-        int worst;
-        float h = BackdropStoryLoopTest.SpreadWorst(arr, TileH, SpreadSpan, out worst);
-        string tri = worst < 0 ? "none within " + SpreadSpan : pts[worst / 10000].name + " / " + pts[worst / 100 % 100].name + " / " + pts[worst % 100].name;
+        // an elite LAUNCH site (alive.json sites: a pad, a silo, a hangar door in a cliff) is a painted structure the elites take off
+        // from, not a standing prop: it keeps the line rule with the props (DesertSpread) but not with the gun discs
+        var setA = new List<Pt>(); var setB = new List<Pt>();
+        foreach (var q in pts) { if (!q.launch) setA.Add(q); if (!q.gun) setB.Add(q); }
+        int worst = -1; float h = float.MaxValue; string tri = "none within " + SpreadSpan;
+        foreach (var set in new[] { setA, setB })
+        {
+            var arr = new Vector2[set.Count];
+            for (int i = 0; i < set.Count; i++) arr[i] = set[i].p;
+            int wk;
+            float hk = BackdropStoryLoopTest.SpreadWorst(arr, TileH, SpreadSpan, out wk);
+            if (wk >= 0 && hk < h) { h = hk; worst = wk; tri = set[wk / 10000].name + " / " + set[wk / 100 % 100].name + " / " + set[wk % 100].name; }
+        }
         int guns = 0, clumped = 0, open = 0, wet = 0;
         string bad = "";
         for (int i = 0; i < pts.Count; i++)
@@ -169,13 +181,13 @@ public static class PlacementSenseTest
                 int near = 0;
                 for (int j = 0; j < pts.Count; j++)
                     if (j != i && pts[j].gun && new Vector2(Wrap(q.p.x, pts[j].p.x, TileW), Wrap(q.p.y, pts[j].p.y, TileH)).magnitude < ClumpR) near++;
-                if (near >= ClumpN) { clumped++; if (bad.Length < 200) bad += q.name + "(clump) "; }
+                if (near >= ClumpN && !PaintedStacks.Contains(w + " " + v)) { clumped++; if (bad.Length < 200) bad += q.name + "(clump) "; }
             }
             // an elite landing site (a pad, a silo, a hangar) lands on the open flat: that is its story, so OPEN does not hold for it
             if (!q.site && OpenInterior(m, Open(w), q.p)) { open++; if (bad.Length < 200) bad += q.name + "(open field) "; }
             if (OnLetters(m, q.gun ? GunWater(w) : PropWater(w), q.p)) { wet++; if (bad.Length < 200) bad += q.name + "(water) "; }
         }
-        bool ok = (worst < 0 || h >= SpreadHeight) && clumped == 0 && open == 0 && wet == 0 && guns > 0;
+        bool ok = (worst < 0 || h >= SpreadHeight || PaintedStacks.Contains(w + " " + v)) && clumped == 0 && open == 0 && wet == 0 && guns > 0;
         string what = tag + ": " + guns + " gun discs and " + (pts.Count - guns) + " story props -- no three in a line within one view (the flattest triangle " +
                       (worst < 0 ? "-" : h.ToString("F0")) + " texels high, " + tri + "; >= " + SpreadHeight + "), no clump (" + clumped + "), none in an open field (" + open +
                       "), no gun afloat / prop in water (" + wet + ") " + bad;
