@@ -190,8 +190,10 @@ public static class AltitudeAirCloudsTest
         int at10 = cl.LingerBanks;
         Check(world + ": the climb's banks linger at cruise (" + at0 + " at the top, " + at2 + " at +2 s, " + at3 + " at +3 s, " + at7 + " at +7 s, " + at10 + " at +10 s): still there at +2 s, gone by +10 s",
               at0 >= 4 && at2 >= 3 && at10 == 0 && !cl.Lingering);
-        Check(world + ": they drift slowly down the view (" + (p2 - p0).ToString("0.00") + " over 2 s) and sideways (up to " + sideways.ToString("0.00") + ")",
-              sameBank && p2.y < p0.y - .1f && p2.y > p0.y - 3f && sideways > .1f);
+        // (slowly: a quarter of the view's height at most in 2 s, the near layer's pace)
+        float viewH = AltitudeChange.Set != null ? 2f * AltitudeChange.Set.HalfHeight : 10f;
+        Check(world + ": they drift slowly down the view (" + (p2 - p0).ToString("0.00") + " over 2 s, the view " + viewH.ToString("0.0") + " tall) and sideways (up to " + sideways.ToString("0.00") + ")",
+              sameBank && p2.y < p0.y - .1f && p0.y - p2.y < .25f * viewH && sideways > .1f);
         Check(world + ": they stay below the ship (order " + top + " under the weather and play)", top < WeatherLayer.SortingOrder && top <= AltitudeClouds.UnderOrder + AltitudeClouds.LayerCount - 1);
         Check(world + ": and no cruise group comes after the pass (the boss warning is next): " + cl.Groups, cl.Groups == 0);
     }
