@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('REPO', os.path.normpath(HERE + '/../../../../../..'))
 sys.path.insert(0, os.environ.get('PIXEL_FINISH_DIR', os.path.normpath(HERE + '/../../src~/story_sketch')))
 import pixel_finish as pf
-CFG = dict(med=.22, p90=.43, chroma=.16, cell=1, colors=72, neutrals=(.32, .45, .58, .70, .80), dither=.25, sharpen=.35, local=.08, despeckle=2,
+CFG = dict(med=.22, p90=.40, chroma=.16, cell=1, colors=72, neutrals=(.32, .45, .58, .70, .80), dither=.25, sharpen=.35, local=.08, despeckle=2,
            own=['Verdant/Backdrop3/v1/mid.png', 'Verdant/Backdrop3/v2/mid.png'], share=dict(input=.6, own=.2, anchors=.2))
 LOSS = 1.2                 # the finish (the value curve, the quantize) takes ~1/6 of the chroma back off: aimed that much over
 SHARED = ['Verdant/Backdrop3/v1/mid.png', 'Verdant/Backdrop3/v2/mid.png']   # the shared Verdant palette: The Highland Edge, Hullhaven (the Swamp Delta)
