@@ -10,7 +10,8 @@ using UnityEngine.UI;
 // slot, just past the score figure. The streak cannot build down low, so ScoreX2Cue hides its own plate while this shows:
 // the two never appear together. It is a child of a row Text (no layout element): the panel and its rows never move or resize.
 //   1. the SCORE row at 19 units (the rows' own type), where it fits with its punch before the kill-chain badge;
-//   2. else the SCORE row at 17 units (still >= 7 pt / dp on a phone);
+//   2. else the SCORE row at 17 units, where that is still >= 7 pt / dp on this screen (every phone; not a dense cover
+//      screen or a small desktop window, which go straight to 3);
 //   3. else, as the NEW tag drops a line when its row is full, the line below that has room: the PAUSES row's right end (the
 //      LOOP badge's column; LOOP n yields for the pass -- the loop cannot change down low), at 19 units.
 // The NEW tag (PlaceNewTag) sits right of it when there is room, else takes its own drop spot on the SPEED row.
@@ -70,13 +71,25 @@ public partial class ScoreHud
 
     // `rowWidth`: the rows' width; `scoreWidth`: the SCORE row's text; `chainWidth`: the kill-chain badge's text (0: no chain);
     // `width19` / `width17`: the label at each size; `pausesWidth`: the PAUSES row's text.
+    // `smallReadable`: 17 units is still >= UiScale.MinTextPt on this screen (SmallTypeReadable); where it is not (a dense cover
+    // screen, a small desktop window) the SCORE row never steps down: a full row drops the plate a line at 19 instead.
     public static LowTagFit FitLowTag(float rowWidth, float scoreWidth, float chainWidth, float width19, float width17, float pausesWidth)
+    {
+        return FitLowTag(rowWidth, scoreWidth, chainWidth, width19, width17, pausesWidth, true);
+    }
+
+    public static bool SmallTypeReadable(float pxPerUnit, float pxPerPoint)
+    {
+        return pxPerPoint <= 0f || LowTagSmallFontSize * pxPerUnit / pxPerPoint >= UiScale.MinTextPt;
+    }
+
+    public static LowTagFit FitLowTag(float rowWidth, float scoreWidth, float chainWidth, float width19, float width17, float pausesWidth, bool smallReadable)
     {
         float left = Mathf.Round(Mathf.Max(0f, scoreWidth) + ScoreX2Cue.PlateGap);
         float right = rowWidth - BadgeInset - (chainWidth > 0f ? chainWidth + NewTagGap : 0f);
         if (left + width19 * LowTagPunchInline <= right)
             return new LowTagFit { spot = LowTagSpot.ScoreRow, size = LowTagFontSize, x = left, width = width19, punch = LowTagPunchInline };
-        if (left + width17 * LowTagPunchInline <= right)
+        if (smallReadable && left + width17 * LowTagPunchInline <= right)
             return new LowTagFit { spot = LowTagSpot.ScoreRowSmall, size = LowTagSmallFontSize, x = left, width = width17, punch = LowTagPunchInline };
         float end = rowWidth - BadgeInset;
         bool big = end - width19 * LowTagPunch >= pausesWidth + NewTagClear;
@@ -164,7 +177,11 @@ public partial class ScoreHud
         if (rowW <= 0f) return;   // not laid out yet: next frame
         lowMeasuredScore = score; lowMeasuredChain = chain; lowMeasuredPauses = pauses;
         float chainW = string.IsNullOrEmpty(chain) ? 0f : chainText.preferredWidth;
-        var fit = FitLowTag(rowW, scoreText.preferredWidth, chainW, lowTagWidth19, lowTagWidth17, pausesRow != null ? pausesRow.preferredWidth : 0f);
+        // px per row unit where the rows are drawn (the canvas scale x the panel's lane fit; the rows themselves never punch)
+        var rows = scoreText.transform.parent;
+        float unitPx = rows != null ? Mathf.Abs(rows.lossyScale.x) : 1f;
+        bool small = !Application.isPlaying && !ScreenInfo.Overridden || SmallTypeReadable(unitPx, UiScale.PxPerPoint);
+        var fit = FitLowTag(rowW, scoreText.preferredWidth, chainW, lowTagWidth19, lowTagWidth17, pausesRow != null ? pausesRow.preferredWidth : 0f, small);
         if (pausesRow == null && fit.spot == LowTagSpot.PausesRow) fit.spot = LowTagSpot.ScoreRowSmall;   // no PAUSES row: stay put
         bool moved = fit.spot != lowFit.spot || force;
         lowFit = fit;

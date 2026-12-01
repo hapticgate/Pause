@@ -2082,11 +2082,12 @@ public static class AltitudeLowPassTest
         Check("down low: star dust " + dust + " -> " + dustLow + ", an atom " + atom + " -> " + atomLow + ", an elite " + elite + " -> " + eliteLow + " (x1.5, rounded)",
               dustLow == Mathf.RoundToInt(dust * 1.5f) && atomLow == Mathf.RoundToInt(atom * 1.5f) && eliteLow == Mathf.RoundToInt(elite * 1.5f) && eliteLow == 150);
         Check("the world bonus is not scaled (" + world + " -> " + worldLow + ")", world > 0 && worldLow >= world && worldLow < world * 1.2f);
+        // (no x2 streak in either minute -- .6 is past the cap, and a x2 would ADD to the pass's x1.5: StreakAdds)
         long before = RunScore.Total;
-        for (int i = 0; i < 60; i++) RunScore.Tick(1f, .6f);
+        for (int i = 0; i < 60; i++) { ScoreMultiplier.OnHeartLost(); RunScore.Tick(1f, .6f); }
         long lowMinute = RunScore.Total - before;
         k = 1f; before = RunScore.Total;
-        for (int i = 0; i < 60; i++) RunScore.Tick(1f, .6f);
+        for (int i = 0; i < 60; i++) { ScoreMultiplier.OnHeartLost(); RunScore.Tick(1f, .6f); }
         long cruiseMinute = RunScore.Total - before;
         Check("distance: a minute down low pays ~x1.5 a minute at cruise (" + cruiseMinute + " -> " + lowMinute + ")", lowMinute >= cruiseMinute && lowMinute <= cruiseMinute * 1.5f + 2);
         Check("what the bonus added is kept apart (" + RunScore.LowBonusPoints + ") and is inside the total", RunScore.LowBonusPoints > 0 && RunScore.LowBonusPoints < RunScore.Total);
