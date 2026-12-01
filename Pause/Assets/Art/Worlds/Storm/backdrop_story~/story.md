@@ -75,17 +75,17 @@ The gun discs (`guns_v1.py`, r in texels). Every disc is on the dense bank and c
 
 | id | item | site | reason |
 |---|---|---|---|
-| G1 | gun disc #0 picket | (290, 60) r64 | a picket platform on the dense bank where the haulers' route runs between the refinery and the gunship: no stretch of it goes unguarded |
-| G2 | gun disc #1 gunship | (498, 332) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
-| G3 | gun disc #2 tug | (245, 585) r64 | covers the moorings where the tug waits for a skimmer that is not coming back |
-| G4 | gun disc #3 skimmer | (389, 1001) r64 | covers the moored skimmer, its intake still drawing gas, from the lane's scavengers |
-| G5 | gun disc #4 mast | (604, 1753) r64 | the relay mast's guard post on the bank at its foot: it links the works to the moorings |
-| G6 | gun disc #5 picket | (540, 2169) r64 | a picket platform on the dense bank where the haulers' route runs between the mast and the wreck: no stretch of it goes unguarded |
-| G7 | gun disc #6 wreck | (279, 2429) r64 | the long-dead airship wreck: salvagers strip it under a gun on the bank beside it |
-| G8 | gun disc #7 wreck | (695, 2429) r64 | the long-dead airship wreck: salvagers strip it under a gun on the bank beside it |
-| G9 | gun disc #8 refinery | (456, 2833) r64 | the Halyard concession guards its last refinery and the rods platform: its own battery on the bank beside them |
-| G10 | gun disc #9 refinery | (696, 3313) r64 | the Halyard concession guards its last refinery and the rods platform: its own battery on the bank beside them |
-| G11 | gun disc #10 picket | (270, 4080) r64 | a picket platform on the dense bank where the haulers' route runs between the refinery and the gunship: no stretch of it goes unguarded |
+| G1 | gun disc #0 picket | (402, 114) r50 | a picket platform on the dense bank where the haulers' route runs between the refinery and the gunship: no stretch of it goes unguarded |
+| G2 | gun disc #1 gunship | (570, 366) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G3 | gun disc #2 tug | (186, 612) r55 | covers the moorings where the tug waits for a skimmer that is not coming back |
+| G4 | gun disc #3 skimmer | (468, 960) r64 | covers the moored skimmer, its intake still drawing gas, from the lane's scavengers |
+| G5 | gun disc #4 mast | (714, 1734) r64 | the relay mast's guard post on the bank at its foot: it links the works to the moorings |
+| G6 | gun disc #5 picket | (582, 2064) r64 | a picket platform on the dense bank where the haulers' route runs between the mast and the wreck: no stretch of it goes unguarded |
+| G7 | gun disc #6 wreck | (228, 2370) r48 | the long-dead airship wreck: salvagers strip it under a gun on the bank beside it |
+| G8 | gun disc #7 wreck | (714, 2472) r64 | the long-dead airship wreck: salvagers strip it under a gun on the bank beside it |
+| G9 | gun disc #8 refinery | (456, 2724) r64 | the Halyard concession guards its last refinery and the rods platform: its own battery on the bank beside them |
+| G10 | gun disc #9 refinery | (696, 3210) r64 | the Halyard concession guards its last refinery and the rods platform: its own battery on the bank beside them |
+| G11 | gun disc #10 picket | (210, 42) r64 | a picket platform on the dense bank where the haulers' route runs between the refinery and the gunship: no stretch of it goes unguarded |
 
 ## v2: The Anvil Field (the Thunderhead Field)
 
@@ -141,19 +141,19 @@ The gun discs (`guns_v2.py`, r in texels). Every disc is on the dense bank and c
 
 | id | item | site | reason |
 |---|---|---|---|
-| G1 | gun disc #0 tug | (193, 329) r64 | the tug waiting out the storm in the calm corner keeps a gun on the bank beside it |
-| G2 | gun disc #1 gunship | (702, 428) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
-| G3 | gun disc #2 skimmer | (643, 886) r64 | covers the skimmer moored to wait for calm below the canyon's lightning |
-| G4 | gun disc #3 skimmer | (385, 889) r64 | covers the skimmer moored to wait for calm below the canyon's lightning |
-| G5 | gun disc #4 skimmer | (483, 1382) r64 | covers the skimmer moored to wait for calm below the canyon's lightning |
-| G6 | gun disc #5 refinery | (554, 1623) r64 | the weather station's battery on the bank beside its rods: someone still staffs it |
-| G7 | gun disc #6 wreck | (634, 2215) r64 | the wreck a tower tore open still burns: a gun on the bank beside it holds scavengers off until the fire dies |
-| G8 | gun disc #7 picket | (311, 2347) r64 | a picket platform on the dense bank where the haulers' route runs between the refinery and the wreck: no stretch of it goes unguarded |
-| G9 | gun disc #8 picket | (695, 2763) r64 | a picket platform on the dense bank where the haulers' route runs between the wreck and the mast: no stretch of it goes unguarded |
-| G10 | gun disc #9 mast | (284, 3261) r64 | the relay mast's guard post on the bank at its foot |
-| G11 | gun disc #10 mast | (652, 3293) r64 | the relay mast's guard post on the bank at its foot |
-| G12 | gun disc #11 picket | (702, 3872) r64 | a picket platform on the dense bank where the haulers' route runs between the mast and the gunship: no stretch of it goes unguarded |
-| G13 | gun disc #12 gunship | (702, 3948) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G1 | gun disc #0 tug | (192, 270) r64 | the tug waiting out the storm in the calm corner keeps a gun on the bank beside it |
+| G2 | gun disc #1 gunship | (594, 336) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G3 | gun disc #2 skimmer | (720, 870) r64 | covers the skimmer moored to wait for calm below the canyon's lightning |
+| G4 | gun disc #3 skimmer | (570, 858) r64 | covers the skimmer moored to wait for calm below the canyon's lightning |
+| G5 | gun disc #4 skimmer | (528, 1422) r64 | covers the skimmer moored to wait for calm below the canyon's lightning |
+| G6 | gun disc #5 refinery | (624, 1692) r45 | the weather station's battery on the bank beside its rods: someone still staffs it |
+| G7 | gun disc #6 wreck | (498, 2166) r64 | the wreck a tower tore open still burns: a gun on the bank beside it holds scavengers off until the fire dies |
+| G8 | gun disc #7 picket | (288, 2352) r64 | a picket platform on the dense bank where the haulers' route runs between the refinery and the wreck: no stretch of it goes unguarded |
+| G9 | gun disc #8 picket | (696, 2766) r64 | a picket platform on the dense bank where the haulers' route runs between the wreck and the mast: no stretch of it goes unguarded |
+| G10 | gun disc #9 mast | (318, 3216) r49 | the relay mast's guard post on the bank at its foot |
+| G11 | gun disc #10 mast | (696, 3228) r54 | the relay mast's guard post on the bank at its foot |
+| G12 | gun disc #11 picket | (516, 3804) r64 | a picket platform on the dense bank where the haulers' route runs between the mast and the gunship: no stretch of it goes unguarded |
+| G13 | gun disc #12 gunship | (624, 3894) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
 
 ## v3: The Last Lamp (the Night Side)
 
@@ -204,18 +204,18 @@ The gun discs (`guns_v3.py`, r in texels). Every disc is on the dense bank and c
 
 | id | item | site | reason |
 |---|---|---|---|
-| G1 | gun disc #0 gunship | (358, 76) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
-| G2 | gun disc #1 gunship | (502, 364) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
-| G3 | gun disc #2 tug | (686, 704) r64 | covers the mooring whose tug keeps the last lamp supplied |
-| G4 | gun disc #3 tug | (206, 720) r64 | covers the mooring whose tug keeps the last lamp supplied |
-| G5 | gun disc #4 skimmer | (561, 1310) r64 | the abandoned skimmer's old gun, still on the bank beside the dark hull |
-| G6 | gun disc #5 picket | (622, 1888) r64 | a picket platform on the dense bank where the haulers' route runs between the skimmer and the refinery: no stretch of it goes unguarded |
-| G7 | gun disc #6 picket | (522, 1923) r64 | a picket platform on the dense bank where the haulers' route runs between the skimmer and the refinery: no stretch of it goes unguarded |
-| G8 | gun disc #7 refinery | (698, 2259) r64 | the last lamp guards itself: the staffed refinery's battery on the bank beside its flare |
-| G9 | gun disc #8 mast | (674, 2739) r64 | the relay mast's guard post on the bank at its foot |
-| G10 | gun disc #9 mast | (594, 3123) r64 | the relay mast's guard post on the bank at its foot |
-| G11 | gun disc #10 wreck | (661, 3447) r64 | the wreck still glows with embers: salvagers work it under a gun on the bank beside it |
-| G12 | gun disc #11 wreck | (261, 3527) r64 | the wreck still glows with embers: salvagers work it under a gun on the bank beside it |
+| G1 | gun disc #0 gunship | (240, 4086) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G2 | gun disc #1 gunship | (510, 336) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G3 | gun disc #2 tug | (672, 744) r64 | covers the mooring whose tug keeps the last lamp supplied |
+| G4 | gun disc #3 tug | (234, 582) r49 | covers the mooring whose tug keeps the last lamp supplied |
+| G5 | gun disc #4 skimmer | (564, 1206) r64 | the abandoned skimmer's old gun, still on the bank beside the dark hull |
+| G6 | gun disc #5 picket | (648, 1842) r64 | a picket platform on the dense bank where the haulers' route runs between the skimmer and the refinery: no stretch of it goes unguarded |
+| G7 | gun disc #6 picket | (546, 1896) r52 | a picket platform on the dense bank where the haulers' route runs between the skimmer and the refinery: no stretch of it goes unguarded |
+| G8 | gun disc #7 refinery | (654, 2292) r59 | the last lamp guards itself: the staffed refinery's battery on the bank beside its flare |
+| G9 | gun disc #8 mast | (570, 2694) r64 | the relay mast's guard post on the bank at its foot |
+| G10 | gun disc #9 mast | (516, 3222) r64 | the relay mast's guard post on the bank at its foot |
+| G11 | gun disc #10 wreck | (570, 3342) r45 | the wreck still glows with embers: salvagers work it under a gun on the bank beside it |
+| G12 | gun disc #11 wreck | (228, 3510) r64 | the wreck still glows with embers: salvagers work it under a gun on the bank beside it |
 
 ## v4: The Shelf Line (the Gust-Front Shelf Arcs)
 
@@ -272,18 +272,27 @@ The gun discs (`guns_v4.py`, r in texels). Every disc is on the dense bank and c
 
 | id | item | site | reason |
 |---|---|---|---|
-| G1 | gun disc #0 gunship | (634, 348) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
-| G2 | gun disc #1 mast | (332, 821) r64 | the warning mast on the leading edge: its guard post on the bank at its foot |
-| G3 | gun disc #2 mast | (700, 869) r64 | the warning mast on the leading edge: its guard post on the bank at its foot |
-| G4 | gun disc #3 refinery | (192, 1303) r64 | the platform still working in the calm behind the shelf keeps its battery on the bank beside it |
-| G5 | gun disc #4 tug | (256, 1655) r64 | covers the tug holding its mooring against the gusts |
-| G6 | gun disc #5 tug | (705, 1873) r64 | covers the tug holding its mooring against the gusts |
-| G7 | gun disc #6 tug | (401, 1953) r64 | covers the tug holding its mooring against the gusts |
-| G8 | gun disc #7 skimmer | (253, 2372) r64 | covers the skimmer working the outflow under the shelf |
-| G9 | gun disc #8 skimmer | (381, 2788) r64 | covers the skimmer working the outflow under the shelf |
-| G10 | gun disc #9 wreck | (191, 3169) r64 | the wreck the front caught is dead: salvagers strip it under a gun on the bank beside it |
-| G11 | gun disc #10 wreck | (319, 3393) r64 | the wreck the front caught is dead: salvagers strip it under a gun on the bank beside it |
-| G12 | gun disc #11 picket | (270, 3808) r64 | a picket platform on the dense bank where the haulers' route runs between the wreck and the gunship: no stretch of it goes unguarded |
-| G13 | gun disc #12 picket | (270, 4032) r64 | a picket platform on the dense bank where the haulers' route runs between the wreck and the gunship: no stretch of it goes unguarded |
-| G14 | gun disc #13 gunship | (346, 4044) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G1 | gun disc #0 gunship | (714, 480) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
+| G2 | gun disc #1 mast | (390, 798) r52 | the warning mast on the leading edge: its guard post on the bank at its foot |
+| G3 | gun disc #2 mast | (690, 882) r64 | the warning mast on the leading edge: its guard post on the bank at its foot |
+| G4 | gun disc #3 refinery | (192, 1242) r64 | the platform still working in the calm behind the shelf keeps its battery on the bank beside it |
+| G5 | gun disc #4 tug | (402, 1656) r64 | covers the tug holding its mooring against the gusts |
+| G6 | gun disc #5 tug | (702, 1764) r64 | covers the tug holding its mooring against the gusts |
+| G7 | gun disc #6 tug | (396, 1860) r64 | covers the tug holding its mooring against the gusts |
+| G8 | gun disc #7 skimmer | (180, 2346) r64 | covers the skimmer working the outflow under the shelf |
+| G9 | gun disc #8 skimmer | (528, 2742) r64 | covers the skimmer working the outflow under the shelf |
+| G10 | gun disc #9 wreck | (198, 3228) r64 | the wreck the front caught is dead: salvagers strip it under a gun on the bank beside it |
+| G11 | gun disc #10 wreck | (330, 3474) r49 | the wreck the front caught is dead: salvagers strip it under a gun on the bank beside it |
+| G12 | gun disc #11 picket | (180, 3720) r64 | a picket platform on the dense bank where the haulers' route runs between the wreck and the gunship: no stretch of it goes unguarded |
+| G13 | gun disc #12 picket | (258, 3954) r64 | a picket platform on the dense bank where the haulers' route runs between the wreck and the gunship: no stretch of it goes unguarded |
+| G14 | gun disc #13 gunship | (426, 3996) r64 | the downed gunship's crew dragged its guns onto the bank beside the hulk and still hold it |
 
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly". Every layout's gun discs were audited (`src~/story_sketch/placement_sense.py audit Storm`)
+and re-placed (`placement_sense.py place`): each platform slid within its own story place (never off to another work's) to the dense
+bank beside the thing it guards or the lane edge it pickets, so no three discs or story sites stand in a straight line within one view
+(the old v1 pickets and the gunship / tug / skimmer guns ran down one diagonal, v2's and v4's down a column) and none clumps. Every
+reason in the tables above is unchanged: same work, same post, a better-placed platform. gun_ground.py check: 0 problems on v1 - v4;
+replay (cannons placed / seen in view per low pass, the minimum over every travel offset): v1 2 / 1 (was 2 / 1), v2 2 / 1 (2 / 1),
+v3 2 / 1 (2 / 1), v4 2 / 1 (2 / 1). Held by PlacementSenseTest.
