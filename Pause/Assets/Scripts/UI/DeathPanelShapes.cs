@@ -10,8 +10,9 @@ public static class DeathPanelShapes
     const float PxPerUnit = 2f;
     const float Rim = 6f;                        // ink rim, px
     static readonly Color32 Ink = new Color32(20, 12, 20, 255);
-    static readonly Color32 Red = new Color32(216, 35, 44, 255);
-    static readonly Color32 RedLight = new Color32(255, 91, 69, 255);
+    // The title banner is a neutral title (TagPalette): the info slab's indigo body under its teal band (dp_slab_info).
+    static readonly Color32 Body = TagPalette.InfoSlab;
+    static readonly Color32 BodyLight = TagPalette.InfoPlate;
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
     static Sprite mirroredCard, mirroredSource;
 
@@ -47,7 +48,7 @@ public static class DeathPanelShapes
         float bw = bodyW * PxPerUnit, bh = bodyH * PxPerUnit, sh = shadow * PxPerUnit, l = leg * PxPerUnit;
         float band = 8f * PxPerUnit;   // the lighter top band
         int w = Mathf.CeilToInt(bw + sh), h = Mathf.CeilToInt(bh + sh);
-        string key = "dp_slab_cut" + Mathf.RoundToInt(bodyW) + "_" + Mathf.RoundToInt(bodyH) + "_" + Mathf.RoundToInt(leg);
+        string key = "dp_slab_info_cut" + Mathf.RoundToInt(bodyW) + "_" + Mathf.RoundToInt(bodyH) + "_" + Mathf.RoundToInt(leg);
         Sprite s;
         if (cache.TryGetValue(key, out s) && s != null) return s;
         var px = new Color32[w * h];
@@ -61,7 +62,7 @@ public static class DeathPanelShapes
                 float co = Cov(body), ci = Cov(body - Rim);
                 Over(ref p, Ink, Cov(shadowD) * (1f - co));
                 Over(ref p, Ink, co * (1f - ci));
-                Over(ref p, fy < Rim + band ? RedLight : Red, ci);
+                Over(ref p, fy < Rim + band ? BodyLight : Body, ci);
                 px[(h - 1 - row) * w + x] = new Color32((byte)Mathf.RoundToInt(p.r * 255f), (byte)Mathf.RoundToInt(p.g * 255f),
                                                         (byte)Mathf.RoundToInt(p.b * 255f), (byte)Mathf.RoundToInt(p.a * 255f));
             }

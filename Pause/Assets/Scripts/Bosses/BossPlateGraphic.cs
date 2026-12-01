@@ -4,6 +4,10 @@ using UnityEngine.UI;
 public class BossPlateGraphic : BossShapeGraphic
 {
     public Color light = AkiraPalette.Magenta;
+    // The slab and its foot band: indigo / night (a name plate, the KILLED banner), or TagPalette's danger red / blood
+    // (the boss intro's plate: a boss arriving is real danger).
+    public Color fill = AkiraPalette.Indigo0;
+    public Color foot = AkiraPalette.Night1;
     // 0 the whole plate; -1 / +1 only the part left / right of the crack.
     public float side;
 
@@ -15,8 +19,8 @@ public class BossPlateGraphic : BossShapeGraphic
         Color ink = AkiraPalette.Ink;
         V(vh, ink, s, cut, 57, 33, 1014, 33, 982, 270, 25, 270);                 // drop shadow
         V(vh, ink, s, cut, 47, 23, 1010, 23, 976, 265, 14, 265);                 // contour
-        V(vh, AkiraPalette.Indigo0, s, cut, 52, 28, 1004, 28, 972, 260, 20, 260); // slab
-        V(vh, AkiraPalette.Night1, s, cut, 146, 238, 975, 238, 972, 260, 118, 260);
+        V(vh, fill, s, cut, 52, 28, 1004, 28, 972, 260, 20, 260);                 // slab
+        V(vh, foot, s, cut, 146, 238, 975, 238, 972, 260, 118, 260);
         V(vh, light, s, cut, 52, 28, 150, 28, 118, 260, 20, 260);                // accent bar
         V(vh, shade, s, cut, 96, 150, 140, 150, 118, 260, 82, 260);
         V(vh, light, s, cut, 158, 40, 996, 40, 995, 46, 157, 46);                // highlight kick

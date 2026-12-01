@@ -2,8 +2,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The boss intro: a one-tick flat flash and the WARNING slab that snaps in
-// and blinks (a screen overlay), then the boss's NAME -- nothing else -- on
-// its plate, slamming in from the right. It holds, readable, then cracks
+// and strobes (a screen overlay), then the boss's NAME -- nothing else -- on
+// its plate, slamming in from the right.
+//
+// COLOUR (TagPalette; user, 2026-12-01: "for bosses ... something more danger
+// feeling, and it flashing"): the WARNING slab's painted pink is DANGER red on
+// every world (DangerWarning), and the name plate is a red / blood DANGER plate
+// with bone lettering; both strobe red / blood at TagPalette.StrobeHz while
+// they hold (the slab and plate only, never the screen; on the intro's clock,
+// which a PAUSE holds). The crack and the sparks keep the boss's own colour. It holds, readable, then cracks
 // and crumbles: the plate splits, and letter by letter the name drops away
 // with a kick, a spin and a puff of sparks in the boss's colour, tumbling
 // down past the ship and off the bottom of the screen.
@@ -107,7 +114,7 @@ public class BossIntroUI : MonoBehaviour
         ui.boss = boss;
         ui.flash = NewImage(root.transform, "Flash", null, Vector2.zero, Vector2.zero, true);
         ui.flash.color = new Color(1f, 1f, 1f, 0f);
-        ui.warning = NewImage(root.transform, "Warning", MineCue.Banner(BossArt.Warning(), boss != null ? boss.WorldIndex : 0), new Vector2(-1000f, 330f), new Vector2(760f, 143f), false);
+        ui.warning = NewImage(root.transform, "Warning", DangerWarning(BossArt.Warning()), new Vector2(-1000f, 330f), new Vector2(760f, 143f), false);
         ui.BuildName();
         ui.Flash(Bone, 2, .9f);
         ui.Step(0f);
@@ -190,7 +197,7 @@ public class BossIntroUI : MonoBehaviour
         slideFrom = halfW + BossNameShapes.PlateW * scale * .5f + .3f;
 
         var whole = NewGraphic<BossPlateGraphic>("Plate", Vector2.zero, plateRoot.sizeDelta);
-        whole.light = tint;
+        Danger(whole);
         plate = whole;
 
         // The two halves the plate splits into, each centred on itself.
@@ -202,7 +209,7 @@ public class BossIntroUI : MonoBehaviour
             var mid = new Vector2((from + to) * .5f, BossNameShapes.PlateH * .5f);
             var size = new Vector2(to - from + 40f, BossNameShapes.PlateH + 20f);
             var g = NewGraphic<BossPlateGraphic>("PlateHalf" + h, BossNameShapes.Local(mid.x, mid.y), size);
-            g.light = tint;
+            Danger(g);
             g.side = h == 0 ? -1f : 1f;
             g.origin = mid;
             halves[h] = NewPiece(g, size.magnitude * .5f * scale, false);
@@ -256,6 +263,45 @@ public class BossIntroUI : MonoBehaviour
     // The name as one Text per letter (spaces dropped), laid out with the
     // font's own advances so it reads exactly like the set line, centred on
     // the slab and sized to fit it.
+    // The danger plate: red slab over its blood foot, a lighter red bar and kick (TagPalette.Danger*).
+    static void Danger(BossPlateGraphic g)
+    {
+        g.fill = TagPalette.Danger;
+        g.foot = TagPalette.DangerShade;
+        g.light = TagPalette.DangerText;
+    }
+
+    // The painted WARNING slab with its pink turned DANGER red (cached): same value, the danger hue, at most its saturation.
+    static Sprite dangerWarning;
+    public static Sprite DangerWarning(Sprite warning)
+    {
+        if (warning == null) return null;
+        if (dangerWarning != null && dangerWarning.texture != null) return dangerWarning;
+        int w, h;
+        var px = ShieldContour.ReadPixels(warning, out w, out h);
+        if (px == null) return warning;
+        Color.RGBToHSV(TagPalette.Danger, out float hue, out float sat, out float val);
+        for (int i = 0; i < px.Length; i++)
+        {
+            if (!MineCue.IsPink(px[i])) continue;
+            Color.RGBToHSV(px[i], out _, out float s, out float v);
+            var m = Color.HSVToRGB(hue, Mathf.Min(s, sat), Mathf.Min(1f, v * val / .9f));   // the pink paint sits near V .9
+            m.a = px[i].a / 255f;
+            px[i] = m;
+        }
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.name = "BossWarningDanger";
+        tex.filterMode = warning.texture != null ? warning.texture.filterMode : FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.hideFlags = HideFlags.HideAndDontSave;
+        tex.SetPixels32(px);
+        tex.Apply(false, false);
+        dangerWarning = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), warning.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        dangerWarning.name = tex.name;
+        dangerWarning.hideFlags = HideFlags.HideAndDontSave;
+        return dangerWarning;
+    }
+
     void SetName(Piece[] halves)
     {
         string name = boss != null ? boss.name : "";
@@ -376,9 +422,8 @@ public class BossIntroUI : MonoBehaviour
 
         Slide(warning.rectTransform, clock - BossConfig.WarningAt, BossConfig.NameCardAt - BossConfig.WarningAt,
               -1000f, 1000f, 330f);
-        // WARNING blinks on threes: 6 ticks on, 2 off.
-        int tick = Mathf.FloorToInt((clock - BossConfig.WarningAt) / BossArt.Tick);
-        if (warning.sprite != null) warning.enabled = tick < 0 || tick % 8 < 6;
+        // WARNING strobes red / blood (it stays on screen: only its colour flashes, under 3 times a second)
+        if (warning.sprite != null) warning.color = TagPalette.StrobeTint(clock - BossConfig.WarningAt);
 
         StepName(dt);
     }
@@ -396,6 +441,7 @@ public class BossIntroUI : MonoBehaviour
             float baseX = cam != null ? cam.transform.position.x : 0f;
             plateRoot.position = new Vector3(baseX + SlideIn(t, slideFrom), p.y, p.z);
             Show(plate, shown);
+            if (shown) plate.canvasRenderer.SetColor(TagPalette.StrobeTint(t));
             for (int i = 0; i < letterCount; i++) Show(pieces[i].g, shown);
             return;
         }

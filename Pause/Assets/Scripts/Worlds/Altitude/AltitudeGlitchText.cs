@@ -29,6 +29,13 @@ using UnityEngine.UI;
 //   DENIED   the lock (Reveal): the exact line hands over to WorldBanner.Show (Style.Alarm: the slam), on the same frame as
 //            the hit (AltitudeDenied: the impact and the klaxon, the shake, the red pulses, the music cut, the haptics)
 //
+// THE CARD (DangerCard; user, 2026-12-01: "for ascend denied I want something more danger feeling, and it flashing", then
+// the boss card mock for "ascend and descend"): every beat is drawn on the danger card (DangerCardArt, the same component
+// as DangerCard.Show). The lie is the climb's calm INFO card ("ALTITUDE // CLIMB" over "ASCENDING", teal tab); the moment
+// "ASCENDING" is fully corrupted (CorruptTo) the hack takes the card over: it turns DANGER red, its kicker reads "WARNING //
+// ALTITUDE LOCKED", and its tab, border and bar strobe red / blood at TagPalette.StrobeHz on the glitch's own clock (so a
+// PAUSE holds it) -- the card only, never the screen -- and the danger card it hands over to carries the same strobe on.
+//
 // Nothing here touches the play: the cannons and the dogfighting elites keep coming through all three beats
 // (AltitudePass.Hostile), and nothing dims the field -- only the card and thin fragments are drawn.
 //
@@ -134,6 +141,8 @@ public class AltitudeGlitchText : MonoBehaviour
         public float TitleY, SubY;              // units from the card's centre
         public float TextScale = 1f, TextX;
         public bool SlabShown;
+        public bool SlabDanger;                 // the hack has the card: the danger slab (else the climb's info slab)
+        public bool SlabDim;                    // the danger strobe's blood pose this tick
         public Vector2 Slab;                    // units, at rest
         public Vector2 SlabScale = Vector2.one;
         public float SlabX;
@@ -157,10 +166,10 @@ public class AltitudeGlitchText : MonoBehaviour
         p.Noise = orb ? NoiseTokens : NoiseAscii;
         var table = Advances(font, p.Decode + string.Concat(p.Noise) + p.Message + (source ?? ""));
         p.Advance = c => table.TryGetValue(c, out float a) ? a : .8f;
-        p.Fit = WorldBanner.Layout(p.Message, WorldBanner.Style.Alarm, screen, safe, font);
+        p.Fit = WorldBanner.LayoutCard(AltitudeTuning.LockKickerFor(p.Message), p.Message, WorldBanner.Style.Alarm, screen, safe, font);
         p.Target = Lay(p, p.Message, p.Fit, DecodeFrom, DecodeTo, true);
         if (!string.IsNullOrEmpty(source))
-            p.Source = Lay(p, source, WorldBanner.Layout(source, WorldBanner.Style.Classic, screen, safe, font), 0f, CorruptTo, false);
+            p.Source = Lay(p, source, WorldBanner.LayoutCard(AltitudeTuning.ClimbKicker, source, WorldBanner.Style.Classic, screen, safe, font), 0f, CorruptTo, false);
         return p;
     }
 
@@ -275,6 +284,8 @@ public class AltitudeGlitchText : MonoBehaviour
         f.TextX = 0f;
         f.TextScale = 1f;
         f.SlabScale = Vector2.one;
+        f.SlabDanger = stage == Stage.Glitch && t >= CorruptTo;
+        f.SlabDim = f.SlabDanger && !TagPalette.StrobeOn(t - CorruptTo);
         if (stage == Stage.Ascend && p.Source != null)
         {
             // "ASCENDING", an ordinary climb's card
@@ -538,7 +549,10 @@ public class AltitudeGlitchText : MonoBehaviour
     Plan warmed;
     Canvas canvas;
     CanvasScaler scaler;
-    Image slab;
+    DangerCardArt art;
+    bool artDanger, artLaid;
+    WorldBanner.Fit artFit;
+    public DangerCardArt Card => art;
     RectTransform card, type;
     Text title, sub, titleRed, titleCyan, subRed, subCyan;
     readonly Text[] noise = new Text[NoiseSlots];
@@ -588,12 +602,8 @@ public class AltitudeGlitchText : MonoBehaviour
             Keyline(v.noise[i].gameObject, true);
         }
         v.card = NewRect("Card", v.root);
-        var slabGo = new GameObject("Slab", typeof(Image));
-        slabGo.transform.SetParent(v.card, false);
-        v.slab = slabGo.GetComponent<Image>();
-        v.slab.sprite = Resources.Load<Sprite>("DeathPanel/dp_slab");
-        v.slab.color = v.slab.sprite != null ? Color.white : AkiraPalette.Red;
-        v.slab.raycastTarget = false;
+        v.art = DangerCardArt.Build(v.card, font);
+        v.art.Tone(TagPalette.Role.Info);
         v.type = NewRect("Type", v.card);
         v.titleCyan = MakeText("TitleCyan", v.type, font, WorldBanner.BaseFontSize, false);
         v.titleRed = MakeText("TitleRed", v.type, font, WorldBanner.BaseFontSize, false);
@@ -666,7 +676,7 @@ public class AltitudeGlitchText : MonoBehaviour
         face.RequestCharactersInTexture(p.Decode + string.Concat(p.Noise) + Hex + "x", px, FontStyle.BoldAndItalic);
     }
 
-    static readonly Color[] BarColors = { AkiraPalette.Bone, AkiraPalette.Red, AkiraPalette.Cyan };
+    static readonly Color[] BarColors = { AkiraPalette.Bone, TagPalette.Danger, AkiraPalette.Cyan };
 
     void Apply(Plan p, Frame f)
     {
@@ -679,13 +689,24 @@ public class AltitudeGlitchText : MonoBehaviour
         // the card, on the banner's spot
         var fit = f.Target || p.Source == null ? p.Target.Fit : p.Source.Fit;
         card.anchoredPosition = fit.CardOffset;
-        slab.enabled = f.SlabShown;
-        var srt = slab.rectTransform;
-        srt.sizeDelta = f.Slab;
+        // the danger card: the climb's calm info card until the hack takes it (SlabDanger), then red and strobing
+        if (artFit.Slab != fit.Slab || artFit.Kicker != fit.Kicker || artFit.ContentX != fit.ContentX || artDanger != f.SlabDanger || !artLaid)
+        {
+            artFit = fit;
+            artLaid = true;
+            artDanger = f.SlabDanger;
+            art.Tone(f.SlabDanger ? TagPalette.Role.Danger : TagPalette.Role.Info);
+            art.Lay(fit);
+            if (f.SlabDanger) art.SetKicker(AltitudeTuning.LockKickerFor(p.Message), fit.ContentWidth);
+        }
+        art.Show(f.SlabShown);
+        art.Strobe(!f.SlabDim);
+        art.Bar(1f);
+        var srt = art.Root;
         srt.localScale = new Vector3(f.SlabScale.x, f.SlabScale.y, 1f);
         srt.anchoredPosition = new Vector2(f.SlabX, 0f);
         type.localScale = new Vector3(f.TextScale, f.TextScale, 1f);
-        type.anchoredPosition = new Vector2(f.TextX, -2f);
+        type.anchoredPosition = new Vector2(f.TextX + fit.ContentX, -2f);
         Line(title, titleRed, titleCyan, f.Title, f.TitleSize, f.TitleY, f);
         bool hasSub = f.Sub != null;
         sub.gameObject.SetActive(hasSub); subRed.gameObject.SetActive(hasSub); subCyan.gameObject.SetActive(hasSub);
@@ -719,7 +740,7 @@ public class AltitudeGlitchText : MonoBehaviour
         Set(red, text, size, box, f.TextShown && f.Ghost != 0f);
         Set(cyan, text, size, box, f.TextShown && f.Ghost != 0f);
         main.color = AkiraPalette.Bone;
-        red.color = new Color(AkiraPalette.Red.r, AkiraPalette.Red.g, AkiraPalette.Red.b, .85f);
+        red.color = AkiraPalette.WithAlpha(TagPalette.Danger, .85f);
         cyan.color = new Color(AkiraPalette.Cyan.r, AkiraPalette.Cyan.g, AkiraPalette.Cyan.b, .7f);
         main.rectTransform.anchoredPosition = new Vector2(0f, y);
         red.rectTransform.anchoredPosition = new Vector2(f.Ghost, y);

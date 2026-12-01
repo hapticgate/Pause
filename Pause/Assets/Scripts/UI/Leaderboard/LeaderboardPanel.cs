@@ -374,7 +374,7 @@ public partial class LeaderboardPanel : MonoBehaviour
         playerRow = Place(panelRoot, "PlayerRow", 0f, PlayerRowTop - Drop, Inner, PlayerRowHeight).gameObject;
 
         CloseButton = MakeButton(panelRoot, "Back", -Inner * .25f - 8f, ButtonsTop - Drop, Inner * .5f - 16f, ButtonHeight,
-                                 "BACK", AkiraPalette.Red, Close);
+                                 "BACK", TagPalette.Muted, Close);
         ViewAllButton = MakeButton(panelRoot, "ViewAll", Inner * .25f + 8f, ButtonsTop - Drop, Inner * .5f - 16f, ButtonHeight,
                                    "VIEW ALL", AkiraPalette.Cyan, ViewAll);
     }
@@ -410,7 +410,7 @@ public partial class LeaderboardPanel : MonoBehaviour
     void BuildTitle()
     {
         var slabRect = Place(panelRoot, "TitleSlab", -6f, 34f, Inner + 30f, 96f);
-        var slab = CelShape.Add(slabRect.gameObject, CelShape.Kind.Slab, AkiraPalette.Red, 4f)
+        var slab = CelShape.Add(slabRect.gameObject, CelShape.Kind.Slab, TagPalette.InfoSlab, 4f)
                            .Shadow(AkiraPalette.Ink, new Vector2(8f, -8f));
         slab.slant = 24f;
         // The one hard highlight kick along the slab's top edge.
@@ -420,7 +420,7 @@ public partial class LeaderboardPanel : MonoBehaviour
         kick.pivot = new Vector2(.5f, 1f);
         kick.offsetMin = new Vector2(24f, -18f);
         kick.offsetMax = new Vector2(-6f, -4f);
-        var kickShape = CelShape.Add(kick.gameObject, CelShape.Kind.Slab, AkiraPalette.RedHi, 0f);
+        var kickShape = CelShape.Add(kick.gameObject, CelShape.Kind.Slab, TagPalette.InfoPlate, 0f);
         kickShape.slant = 4f;
         var title = Child(slabRect, "Title");
         Stretch(title);

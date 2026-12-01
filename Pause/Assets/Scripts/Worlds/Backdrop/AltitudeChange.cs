@@ -284,9 +284,29 @@ public static class AltitudeChange
         BannersShown++;
         LastBanner = text;
         if (BannerOverride != null) BannerOverride(text);
-        else if (Application.isPlaying && !onCard) WorldBanner.Show(text, seconds, style);
+        else if (Application.isPlaying && !onCard) Show(text, seconds, style);
+    }
+
+    // The descent, the climb and the locked climb go up on the danger card (DangerCard; the calm climb in its INFO tone);
+    // ALTITUDE RESTORED and the LOW PASS tally on a WorldBanner plate.
+    static void Show(string text, float seconds, WorldBanner.Style style)
+    {
+        if (AltitudeTuning.IsLockBanner(text))
+            DangerCard.Show(AltitudeTuning.LockKickerFor(text), text, seconds, TagPalette.Role.Danger);
+        else if (text == AltitudeTuning.WarnBanner)
+            DangerCard.Show(AltitudeTuning.DescentKicker, AltitudeTuning.DescentTitle, seconds, TagPalette.Role.Danger, DangerCard.Effect.TypeOn);
+        else if (text == AltitudeTuning.AscendBanner)
+            DangerCard.Show(AltitudeTuning.ClimbKicker, AltitudeTuning.AscendBanner, seconds, TagPalette.Role.Info);
+        else WorldBanner.Show(text, seconds, style, BannerRole(text));
     }
     public static WorldBanner.Style BannerStyle(string text) { return AltitudeTuning.IsLockBanner(text) ? WorldBanner.Style.Alarm : WorldBanner.Style.Classic; }
+    // What the line means (TagPalette): the locked climb is the danger, the pass's tally a reward, every other call information.
+    public static TagPalette.Role BannerRole(string text)
+    {
+        if (AltitudeTuning.IsLockBanner(text)) return TagPalette.Role.Danger;
+        if (text != null && text.StartsWith("LOW PASS")) return TagPalette.Role.Reward;
+        return TagPalette.Role.Info;
+    }
 
     // What the game says right now.
     public static AltitudeInput Read(string world)

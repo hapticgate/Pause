@@ -542,7 +542,7 @@ public static partial class LeaderboardTest
         Check("populated: other players' rows are card-coloured", shape0 != null && shape0.fill == AkiraPalette.Card);
         var own = panel.PanelRoot.Find("PlayerRow/Row");
         var ownShape = own != null ? own.GetComponent<CelShape>() : null;
-        Check("populated: own row is Kaneda red", ownShape != null && ownShape.fill == AkiraPalette.Red);
+        Check("populated: own row is the info highlight", ownShape != null && ownShape.fill == TagPalette.InfoDeep);
 
         // Player inside the top 10: their list row turns red too.
         var mine = new FakeLeaderboards();
@@ -550,8 +550,8 @@ public static partial class LeaderboardTest
                       FakeLeaderboards.Entry(3, "KAI", 200));
         panel = OpenPanel(mine);
         var row1 = panel.PanelRoot.Find("List/Rows/Row1");
-        Check("top-10 player: list row highlighted red",
-              row1 != null && row1.GetComponent<CelShape>().fill == AkiraPalette.Red);
+        Check("top-10 player: list row highlighted (info)",
+              row1 != null && row1.GetComponent<CelShape>().fill == TagPalette.InfoDeep);
         Check("top-10 player: rows match entries", panel.RowCount == 3 && panel.PlayerRankText == "#2");
 
         // Server-supplied names render literally: no rich text.

@@ -243,7 +243,7 @@ public class ShipPowerController : MonoBehaviour
         FreeShotsFired++;
         if (indicator != null) indicator.FlashFree();
         var hud = ScoreHud.Current;
-        if (hud != null) hud.ShowWord(FreeShotLabel, transform.position + Vector3.up * 1.1f, AkiraPalette.RedHi);
+        if (hud != null) hud.ShowWord(FreeShotLabel, transform.position + Vector3.up * 1.1f, TagPalette.Reward);
     }
 
     // A fresh countdown: a random point in cooldownRange, shortened by the

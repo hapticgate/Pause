@@ -692,7 +692,7 @@ public partial class DockPopup : MonoBehaviour
                 float price = ShipSkins.PriceOf(index, n);
                 // (a premium ship's 50,000 skins read "50K": five chips share the row)
                 w.price.text = price >= 10000f ? Mathf.RoundToInt(price / 1000f) + "K" : Mathf.RoundToInt(price).ToString("N0");
-                w.price.color = balance >= price ? DockArt.Gold : DockArt.Warn;
+                w.price.color = balance >= price ? DockArt.Gold : DockArt.Unaffordable;
             }
         }
         ShowWeaponRow(index, shown);   // weapon level row (ShipWeaponUpgrades)
@@ -725,7 +725,7 @@ public partial class DockPopup : MonoBehaviour
     void ShowPrice(float price, bool affordable)
     {
         status.text = Mathf.RoundToInt(price).ToString("N0");
-        status.color = affordable ? DockArt.Gold : DockArt.Warn;
+        status.color = affordable ? DockArt.Gold : DockArt.Unaffordable;
         status.fontSize = PriceSize;
         status.fontStyle = FontStyle.Bold;
     }

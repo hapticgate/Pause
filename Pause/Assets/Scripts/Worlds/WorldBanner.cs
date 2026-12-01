@@ -6,7 +6,12 @@ using UnityEngine.UI;
 // Self-building so it needs no scene wiring.
 //
 // Styled as an Akira title card (docs/art-style.md): BONE type with an INK
-// outline over the red title slab (DeathPanel/dp_slab), with flipbook timing
+// outline over a title slab in the message's TagPalette role (DeathPanel/dp_slab
+// and its palette swaps): INFO's indigo / teal for worlds, portals, landings and
+// the altitude calls, WARN's amber for ENTER THE PORTAL, REWARD's gold for the
+// LOW PASS tally, and DANGER's red only for the locked climb (Style.Alarm), whose
+// slab strobes red / blood at TagPalette.StrobeHz while it is up (the slab only,
+// never the screen; its clock holds while the world is frozen). Flipbook timing
 // rather than a fade: the slab snaps in with an overshoot, the word pops in a
 // tick later, holds, and the card wipes off. Every pose is held on 24 fps
 // ticks. Unscaled time throughout: the banner must still animate while the
@@ -134,7 +139,25 @@ public class WorldBanner : MonoBehaviour
         public float HalfRoom;          // the widest half-extent a pose may reach from the card's centre
         public Rect SafeRect;           // the safe area it was fitted to, screen px
         public bool Fits;               // every intro pose is inside SafeRect with SafeMargin to spare
+        // ---- the danger card (DangerCard / LayoutCard): Slab is the whole card; the type sits right of its tab ----
+        public bool IsCard;
+        public string Kicker;           // the small line over the title ("WARNING // BOSS")
+        public int KickerSize;
+        public float KickerY;           // its centre from the card's
+        public float KickerWidth;       // at rest, units
+        public float TabWidth;          // the left tab (the warning triangle), inside the card
+        public float ContentX;          // the type column's centre from the card's (right of the tab)
+        public float ContentWidth;      // the type column's width (the bar's)
+        public float BarY, BarHeight;   // the timer bar under the title
     }
+
+    // ---- the card's metrics, canvas units at the base title size (they scale with the title) ----
+    public const float CardTab = 66f, CardMinTab = 44f;     // the warning tab
+    public const float CardPadX = 30f, CardMinPadX = 18f;   // the type column's side padding
+    public const float CardPadY = 16f, CardMinPadY = 10f;   // top and bottom padding
+    public const int KickerBase = 24, MinKickerSize = 18;
+    public const float CardGap = 6f, CardBarGap = 10f, CardBar = 7f, CardMinBar = 4f;
+    public const float MinCardWidth = 380f;
 
     // Lays `message` out for the screen ScreenInfo describes now.
     public static Fit Layout(string message, Style style = Style.Classic)
@@ -152,6 +175,18 @@ public class WorldBanner : MonoBehaviour
     // 800x1200 Expand scale for `screen`)
     public static Fit Layout(string message, Style style, Vector2 screen, Rect safe, Font font, float scale = 0f)
     {
+        return Layout(message, style, screen, safe, font, scale, null, false);
+    }
+
+    // The danger card (DangerCard): `kicker` over `message` ("TITLE" or "TITLE\nsub") beside the warning tab, a timer bar
+    // under it; fitted like the banner (shrink, wrap, shrink), every intro pose inside the safe area.
+    public static Fit LayoutCard(string kicker, string message, Style style, Vector2 screen, Rect safe, Font font, float scale = 0f)
+    {
+        return Layout(message, style, screen, safe, font, scale, kicker ?? "", true);
+    }
+
+    static Fit Layout(string message, Style style, Vector2 screen, Rect safe, Font font, float scale, string kicker, bool card)
+    {
         float s = scale > 0f ? scale : ScaleFor(screen);
         if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
         var poses = IntroFor(style);
@@ -166,6 +201,7 @@ public class WorldBanner : MonoBehaviour
         float subBase = sub != null ? Measure(font, sub, BaseFontSize, s) : 0f;
         string[] lines = { title };
         float[] lineBase = { Measure(font, title, BaseFontSize, s) };
+        float kickerBase = card ? Measure(font, kicker, KickerBase, s) : 0f;
 
         // Horizontal room: the card is centred on the safe area's centre line.
         float halfRoom = safe.width * .5f / s - SafeMargin;
@@ -177,7 +213,7 @@ public class WorldBanner : MonoBehaviour
             int floor = pass == 2 ? HardMinFontSize : MinFontSize;
             for (int f = BaseFontSize; f >= floor; f--)
             {
-                var fit = Measure(lines, lineBase, sub, subBase, f, lineK, poses);
+                var fit = Measure(lines, lineBase, sub, subBase, f, lineK, poses, card, kickerBase);
                 best = fit;
                 if (fit.HalfRoom <= halfRoom && 2f * VExtent(fit, poses) <= vRoom) { best.Fits = true; goto placed; }
             }
@@ -193,6 +229,7 @@ public class WorldBanner : MonoBehaviour
         best.Scale = s;
         best.Title = string.Join("\n", lines);
         best.Subtitle = sub;
+        best.Kicker = card ? kicker : null;
         best.Lines = lines.Length + (sub != null ? 1 : 0);
         best.SafeRect = safe;
 
@@ -208,7 +245,8 @@ public class WorldBanner : MonoBehaviour
     }
 
     // The card at title size `f`: slab, text block, and its widest half-extent over `poses`.
-    static Fit Measure(string[] lines, float[] lineBase, string sub, float subBase, int f, float lineK, Pose[] poses)
+    static Fit Measure(string[] lines, float[] lineBase, string sub, float subBase, int f, float lineK, Pose[] poses,
+                       bool card = false, float kickerBase = 0f)
     {
         var fit = new Fit();
         fit.FontSize = f;
@@ -226,9 +264,35 @@ public class WorldBanner : MonoBehaviour
         fit.TitleY = block * .5f - fit.TitleHeight * .5f;
         fit.SubY = -block * .5f + fit.SubHeight * .5f;
 
-        float pad = Mathf.Max(90f, SlabPad * k);
-        float slabW = Mathf.Max(MinSlabWidth, tw + pad);
-        float slabH = lines.Length == 1 && sub == null ? SlabHeight : Mathf.Max(SlabHeight, block + SlabVPad);
+        float slabW, slabH;
+        if (card)
+        {
+            // [tab | kicker / title (/ sub) / bar], the type centred in its column
+            fit.IsCard = true;
+            fit.KickerSize = Mathf.Max(MinKickerSize, Mathf.RoundToInt(KickerBase * k));
+            fit.KickerWidth = kickerBase * fit.KickerSize / KickerBase;
+            fit.TabWidth = Mathf.Max(CardMinTab, CardTab * k);
+            float padX = Mathf.Max(CardMinPadX, CardPadX * k), padY = Mathf.Max(CardMinPadY, CardPadY * k);
+            float kickerH = fit.KickerSize * lineK, gapK = CardGap * k, gapB = CardBarGap * k;
+            fit.BarHeight = Mathf.Max(CardMinBar, CardBar * k);
+            float column = Mathf.Max(tw + 2f * (TextPad + ItalicOverhang * f), fit.KickerWidth + 2f * TextPad);
+            slabW = Mathf.Max(MinCardWidth, fit.TabWidth + column + 2f * padX);
+            slabH = padY + kickerH + gapK + block + gapB + fit.BarHeight + padY;
+            fit.ContentWidth = slabW - fit.TabWidth - 2f * padX;
+            fit.ContentX = fit.TabWidth * .5f;
+            float top = slabH * .5f;
+            fit.KickerY = top - padY - kickerH * .5f;
+            float blockTop = top - padY - kickerH - gapK;
+            fit.TitleY = blockTop - fit.TitleHeight * .5f;
+            fit.SubY = blockTop - block + fit.SubHeight * .5f;
+            fit.BarY = blockTop - block - gapB - fit.BarHeight * .5f;
+        }
+        else
+        {
+            float pad = Mathf.Max(90f, SlabPad * k);
+            slabW = Mathf.Max(MinSlabWidth, tw + pad);
+            slabH = lines.Length == 1 && sub == null ? SlabHeight : Mathf.Max(SlabHeight, block + SlabVPad);
+        }
         fit.Slab = new Vector2(slabW, slabH);
 
         float textHalf = tw * .5f + TextPad + ItalicOverhang * f;
@@ -236,7 +300,7 @@ public class WorldBanner : MonoBehaviour
         foreach (var p in poses)
         {
             half = Mathf.Max(half, p.slab * slabW * .5f + Mathf.Abs(p.x));
-            if (p.text > 0f) half = Mathf.Max(half, p.text * textHalf + Mathf.Abs(p.textX));
+            if (p.text > 0f) half = Mathf.Max(half, p.text * textHalf + Mathf.Abs(p.textX) + fit.ContentX);
         }
         fit.HalfRoom = half;
         return fit;
@@ -245,11 +309,14 @@ public class WorldBanner : MonoBehaviour
     static float VExtent(Fit fit, Pose[] poses)
     {
         float block = fit.TitleHeight + (fit.SubHeight > 0f ? fit.FontSize * LineGap + fit.SubHeight : 0f);
+        // (on the card the block sits off-centre: its far edge from the card's centre)
+        float reach = fit.IsCard ? Mathf.Max(Mathf.Abs(fit.TitleY + fit.TitleHeight * .5f), Mathf.Abs(fit.SubHeight > 0f ? fit.SubY - fit.SubHeight * .5f : fit.TitleY - fit.TitleHeight * .5f)) + TextPad
+                                 : block * .5f + TextPad;
         float half = 0f;
         foreach (var p in poses)
         {
             half = Mathf.Max(half, p.slabY * fit.Slab.y * .5f);
-            half = Mathf.Max(half, p.text * (block * .5f + TextPad));
+            half = Mathf.Max(half, p.text * reach);
         }
         return half;
     }
@@ -295,6 +362,14 @@ public class WorldBanner : MonoBehaviour
     static WorldBanner instance;
     Text label, sub;
     Image slab;
+    Sprite[] slabs;                 // per TagPalette.Role (Danger, Warn, Info, Reward, Rare, Neutral)
+    TagPalette.Role role = TagPalette.Role.Info;
+    float strobeClock;
+    DangerCardArt art;              // the danger card's pieces (DangerCard), over the slab and under the type
+    bool cardMode;
+    DangerCard.Effect effect;
+    string fullTitle;
+    float cardClock, cardSeconds;
     RectTransform card, type;
     Canvas canvas;
     CanvasScaler scaler;
@@ -303,9 +378,35 @@ public class WorldBanner : MonoBehaviour
 
     public static void Show(string message, float seconds = 2.5f, Style style = Style.Classic)
     {
-        if (instance == null) instance = Build();
-        instance.Play(message, seconds, style);
+        Show(message, seconds, style, DefaultRole(style));
     }
+
+    public static void Show(string message, float seconds, Style style, TagPalette.Role role)
+    {
+        if (instance == null) instance = Build();
+        instance.Play(message, seconds, style, role);
+    }
+
+    // What a banner means when its caller does not say: the alarm is danger, everything else information.
+    public static TagPalette.Role DefaultRole(Style style) { return style == Style.Alarm ? TagPalette.Role.Danger : TagPalette.Role.Info; }
+
+    // The live card's role and slab, and whether its slab is in the strobe's dim pose (tests, the screen-fit tool).
+    public static TagPalette.Role ShownRole { get { return instance != null ? instance.role : TagPalette.Role.Info; } }
+    public static Sprite ShownSlab { get { return instance != null && instance.slab != null ? instance.slab.sprite : null; } }
+    public static Color ShownSlabColor { get { return instance != null && instance.slab != null ? instance.slab.color : Color.clear; } }
+    public static Color ShownSlabTint { get { return instance != null && instance.slab != null ? instance.slab.canvasRenderer.GetColor() : Color.white; } }
+
+    // ---- the danger card (DangerCard.Show) ----
+    public static void ShowCard(string kicker, string message, float seconds, Style style, TagPalette.Role role, DangerCard.Effect effect)
+    {
+        if (instance == null) instance = Build();
+        instance.PlayCard(kicker, message, seconds, style, role, effect);
+    }
+
+    public static bool CardUp { get { return instance != null && instance.cardMode && instance.card != null && instance.card.gameObject.activeInHierarchy; } }
+    public static DangerCardArt CardArt { get { return instance != null ? instance.art : null; } }
+    public static Fit Current { get { return instance != null ? instance.current : default(Fit); } }
+    public static string ShownTitle { get { return instance != null && instance.label != null ? instance.label.text : ""; } }
 
     // The card's footprint while it is up, screen px (origin bottom-left);
     // empty when hidden. The codex toast drops in under it rather than over
@@ -353,12 +454,13 @@ public class WorldBanner : MonoBehaviour
         var slabGo = new GameObject("Slab", typeof(Image));
         slabGo.transform.SetParent(cardRt, false);
         var slabImage = slabGo.GetComponent<Image>();
-        slabImage.sprite = Resources.Load<Sprite>("DeathPanel/dp_slab");
-        slabImage.color = slabImage.sprite != null ? Color.white : AkiraPalette.Red;
         slabImage.raycastTarget = false;
         var slabRt = (RectTransform)slabGo.transform;
         slabRt.anchorMin = slabRt.anchorMax = slabRt.pivot = new Vector2(0.5f, 0.5f);
         slabRt.sizeDelta = new Vector2(640, SlabHeight);
+
+        var cardArt = DangerCardArt.Build(cardRt, OrbitronOrBuiltin());
+        cardArt.Show(false);
 
         var typeGo = new GameObject("Type", typeof(RectTransform));
         typeGo.transform.SetParent(cardRt, false);
@@ -371,6 +473,11 @@ public class WorldBanner : MonoBehaviour
         banner.label = BuildText("Label", typeRt, BaseFontSize);
         banner.sub = BuildText("Sub", typeRt, Mathf.RoundToInt(BaseFontSize * SubRatio));
         banner.slab = slabImage;
+        banner.art = cardArt;
+        var roles = (TagPalette.Role[])System.Enum.GetValues(typeof(TagPalette.Role));
+        banner.slabs = new Sprite[roles.Length];
+        foreach (var r in roles) banner.slabs[(int)r] = Resources.Load<Sprite>(TagPalette.Slab(r));
+        banner.SetRole(TagPalette.Role.Info);
         banner.card = cardRt;
         banner.type = typeRt;
         banner.canvas = canvas;
@@ -419,24 +526,118 @@ public class WorldBanner : MonoBehaviour
         return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     }
 
-    void Play(string message, float seconds, Style style)
+    void Play(string message, float seconds, Style style, TagPalette.Role role)
     {
         if (running != null) StopCoroutine(running);
-        running = StartCoroutine(Run(message, seconds, style));
+        SetRole(role);
+        cardMode = false;
+        running = StartCoroutine(Run(message, seconds, style, null));
+    }
+
+    void PlayCard(string kicker, string message, float seconds, Style style, TagPalette.Role r, DangerCard.Effect fx)
+    {
+        if (running != null) StopCoroutine(running);
+        SetRole(r);
+        cardMode = true;
+        effect = fx;
+        art.Tone(r);
+        running = StartCoroutine(Run(message, seconds, style, kicker ?? ""));
+    }
+
+    // The slab in `role`'s colours (its sprite, or a flat fill where the sprite is missing), at the strobe's lit pose.
+    void SetRole(TagPalette.Role r)
+    {
+        role = r;
+        strobeClock = 0f;
+        var sprite = slabs != null ? slabs[(int)r] : null;
+        slab.sprite = sprite;
+        slab.color = sprite != null ? Color.white : TagPalette.SlabFallback(r);
+        slab.canvasRenderer.SetColor(Color.white);
+    }
+
+    // A danger banner's slab (or card's tab, border and bar) strobes red / blood (TagPalette.StrobeTint) on a clock that
+    // holds while the world is frozen; a card's timer bar drains over its hold, and a typing title types.
+    void TickStrobe(float unscaledDt)
+    {
+        float dt = TagPalette.StrobeDt(unscaledDt);
+        if (cardMode) TickCard(dt);
+        if (role != TagPalette.Role.Danger) return;
+        strobeClock += dt;
+        if (cardMode) art.Strobe(TagPalette.StrobeOn(strobeClock));
+        else slab.canvasRenderer.SetColor(TagPalette.StrobeTint(strobeClock));
+    }
+
+    bool holding;
+    float holdClock;
+
+    void TickCard(float dt)
+    {
+        cardClock += dt;
+        if (holding) holdClock += dt;
+        art.Bar(holding && cardSeconds > 0f ? 1f - holdClock / cardSeconds : 1f);
+        if (effect == DangerCard.Effect.TypeOn) TypeOn(cardClock);
+    }
+
+    // The title types in left to right (the rest held invisible, so the line never shifts), jolting a few units a tick.
+    void TypeOn(float t)
+    {
+        if (string.IsNullOrEmpty(fullTitle)) return;
+        float k = Mathf.Clamp01(t / DangerCard.TypeOnSeconds);
+        int n = Mathf.RoundToInt(fullTitle.Length * k);
+        string want = n >= fullTitle.Length ? fullTitle : fullTitle.Substring(0, n) + "<color=#00000000>" + fullTitle.Substring(n) + "</color>";
+        label.supportRichText = n < fullTitle.Length;
+        if (label.text != want) label.text = want;
+        int tick = Mathf.FloorToInt(t * 24f);
+        float jx = k < 1f ? ((tick * 7) % 5 - 2) * DangerCard.TypeJitter * .5f : 0f;
+        var lrt = label.rectTransform;
+        lrt.anchoredPosition = new Vector2(jx, current.TitleY);
     }
 
     // The card put up at its rest pose with `message`, fitted to the screen as Show fits it, with no coroutine (the screen-fit
     // tool and tests, which run in edit mode).
     void ShowAtRest(string message)
     {
+        ShowAtRestAs(message, (int)Style.Classic, (int)TagPalette.Role.Info, 0f);
+    }
+
+    // The danger card at rest (ints: the tools call it by reflection): `strobeSeconds` into its strobe, the bar at `bar01`,
+    // `typed01` of a typing title in.
+    void ShowCardAtRest(string kicker, string message, int style, int role, float strobeSeconds, float bar01)
+    {
+        SetRole((TagPalette.Role)role);
+        art.Tone((TagPalette.Role)role);
         card.gameObject.SetActive(true);
-        Lay(Layout(message, Style.Classic, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor));
+        Lay(LayoutCard(kicker, message, (Style)style, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor));
         Apply(new Pose(1f, 1f, 0f, 1f, 0f, 0));
+        art.Bar(bar01);
+        if ((TagPalette.Role)role == TagPalette.Role.Danger) art.Strobe(TagPalette.StrobeOn(strobeSeconds));
+    }
+
+    // ... in a given style and role, `strobeSeconds` into a danger card's strobe (ints: the tools call it by reflection).
+    void ShowAtRestAs(string message, int style, int role, float strobeSeconds)
+    {
+        SetRole((TagPalette.Role)role);
+        card.gameObject.SetActive(true);
+        Lay(Layout(message, (Style)style, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor));
+        Apply(new Pose(1f, 1f, 0f, 1f, 0f, 0));
+        TickStrobeTo(strobeSeconds);
+    }
+
+    void TickStrobeTo(float seconds)
+    {
+        if (role != TagPalette.Role.Danger) return;
+        strobeClock = seconds;
+        slab.canvasRenderer.SetColor(TagPalette.StrobeTint(strobeClock));
     }
 
     void Lay(Fit fit)
     {
         current = fit;
+        cardMode = fit.IsCard;
+        if (fit.IsCard) art.Lay(fit);
+        art.Show(false);
+        fullTitle = fit.Title;
+        label.supportRichText = false;
         card.anchoredPosition = fit.CardOffset;
         card.sizeDelta = new Vector2(fit.HalfRoom * 2f, fit.Slab.y);
         slab.rectTransform.sizeDelta = fit.Slab;
@@ -456,20 +657,33 @@ public class WorldBanner : MonoBehaviour
         srt.anchoredPosition = new Vector2(0f, fit.SubY);
     }
 
-    IEnumerator Run(string message, float seconds, Style style)
+    IEnumerator Run(string message, float seconds, Style style, string kicker)
     {
         // (the canvas's scale is its scaler's -- 800x1200 Expand, and any scale floor on top: the card is fitted at THAT scale)
-        var fit = Layout(message, style, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor);
+        var fit = kicker != null ? LayoutCard(kicker, message, style, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor)
+                                 : Layout(message, style, ScreenInfo.Size, ScreenInfo.SafeArea, label.font, canvas.scaleFactor);
         card.gameObject.SetActive(true);
         Lay(fit);
+        cardClock = holdClock = 0f;
+        cardSeconds = seconds;
+        holding = false;
+        if (cardMode) { art.Bar(1f); TickCard(0f); }
 
         yield return Poses(IntroFor(style));
-        yield return new WaitForSecondsRealtime(seconds);
+        holding = true;
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        {
+            TickStrobe(Time.unscaledDeltaTime);
+            yield return null;
+        }
+        holding = false;
         yield return Poses(OutroFor(style));
 
         label.text = "";
         sub.text = "";
+        art.Show(false);
         card.gameObject.SetActive(false);
+        cardMode = false;
         running = null;
     }
 
@@ -479,7 +693,11 @@ public class WorldBanner : MonoBehaviour
         {
             Apply(p);
             float hold = p.ticks / 24f;
-            for (float t = 0; t < hold; t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0; t < hold; t += Time.unscaledDeltaTime)
+            {
+                TickStrobe(Time.unscaledDeltaTime);
+                yield return null;
+            }
         }
     }
 
@@ -498,8 +716,14 @@ public class WorldBanner : MonoBehaviour
         s.localScale = new Vector3(p.slab, p.slabY, 1f);
         s.anchoredPosition = new Vector2(x, 0f);
         type.localScale = new Vector3(p.text, p.text, 1f);
-        type.anchoredPosition = new Vector2(p.textX, -2f);
-        slab.enabled = p.shown;
+        type.anchoredPosition = new Vector2(p.textX + (cardMode ? current.ContentX : 0f), -2f);
+        if (cardMode)
+        {
+            art.Root.localScale = s.localScale;
+            art.Root.anchoredPosition = s.anchoredPosition;
+            art.Show(p.shown);
+        }
+        slab.enabled = p.shown && !cardMode;
         label.enabled = p.shown;
         sub.enabled = p.shown;
     }

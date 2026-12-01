@@ -213,8 +213,8 @@ public static class UnifiedLeaderboardTest
         Check("score sort: an old row (no tag) shows the board's value and dashes",
               Cell(rows, "Row2", LeaderboardBoards.TopScore) == "7,000" && Cell(rows, "Row2", LeaderboardBoards.RunStarDust) == LeaderboardPanel.Dash
               && Cell(rows, "Row2", LeaderboardBoards.FurthestWorld) == LeaderboardPanel.Dash);
-        Check("score sort: the active header is marked (red plate), the others are not",
-              HeaderFill(panel, 0) == AkiraPalette.Red && HeaderFill(panel, 1) == AkiraPalette.Card && HeaderFill(panel, 2) == AkiraPalette.Card);
+        Check("score sort: the active header is marked (info plate), the others are not",
+              HeaderFill(panel, 0) == TagPalette.InfoDeep && HeaderFill(panel, 1) == AkiraPalette.Card && HeaderFill(panel, 2) == AkiraPalette.Card);
 
         // Column switch: loads THAT board, with its own ranks (not a re-sort of what was loaded).
         panel.Headers[1].onClick.Invoke();
@@ -229,7 +229,7 @@ public static class UnifiedLeaderboardTest
         Check("dust sort: the old row has its dust value and dashes elsewhere (no merge across boards)",
               Cell(rows, "Row2", LeaderboardBoards.RunStarDust) == "5" && Cell(rows, "Row2", LeaderboardBoards.TopScore) == LeaderboardPanel.Dash
               && Cell(rows, "Row2", LeaderboardBoards.FurthestWorld) == LeaderboardPanel.Dash);
-        Check("dust sort: the header mark moved", HeaderFill(panel, 1) == AkiraPalette.Red && HeaderFill(panel, 0) == AkiraPalette.Card);
+        Check("dust sort: the header mark moved", HeaderFill(panel, 1) == TagPalette.InfoDeep && HeaderFill(panel, 0) == AkiraPalette.Card);
 
         panel.Headers[2].onClick.Invoke();
         rows = root.Find("List/Rows");

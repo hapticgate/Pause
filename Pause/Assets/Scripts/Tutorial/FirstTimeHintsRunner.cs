@@ -333,7 +333,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
             Haptics.Play(Haptics.Pulse.Light);
         }
 
-        line.text = FirstTimeHints.Rich(def.line, AkiraPalette.RedHi);
+        line.text = FirstTimeHints.Rich(def.line, TagPalette.Info);   // emphasis is information (TagPalette)
         // the pause bars also mark a chip that is holding the world: time has stopped, and this is why
         bool bars = def.icon == HintIcon.PauseBars || held;
         bool thing = !bars && def.icon == HintIcon.Thing && p.icon != null;

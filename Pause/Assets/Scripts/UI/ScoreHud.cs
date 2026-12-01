@@ -44,7 +44,7 @@ public partial class ScoreHud : MonoBehaviour
     public const int PopupPool = 12;
 
     static readonly Color ScoreColour = AkiraPalette.Bone;
-    static readonly Color ChainColour = AkiraPalette.RedHi;
+    static readonly Color ChainColour = TagPalette.Reward;   // a multiplying chain is a reward (TagPalette)
     static readonly Color TextInk = AkiraPalette.WithAlpha(AkiraPalette.Ink, .95f);
 
     Text scoreText, chainText;
@@ -53,6 +53,7 @@ public partial class ScoreHud : MonoBehaviour
     Text speedBadge, loopBadge;
     // "NEW": the run's score has passed the personal best (NewRecordTracker); sits left of the chain badge.
     Text newTag;
+    Image newCapsule;
     float newTagAt = -1f;
     int trackedRun = -1;
     float nextRecordPoll;
@@ -167,6 +168,7 @@ public partial class ScoreHud : MonoBehaviour
         var loopRow = rows.Find(LoopRowName);
         hud.loopBadge = Badge(loopRow != null ? loopRow : speedText.transform, LoopBadgeName, hud.font);
         hud.newTag = BuildNewTag(hud.scoreText.transform, hud.font);
+        hud.newCapsule = BuildNewCapsule(hud.scoreText.transform, hud.newTag);
         ScoreX2Cue.Attach(hud.scoreText);   // the max-speed streak's bar and x2 plate, on the SCORE row
         hud.lastSpeedMultiplier = 1f;
         hud.speedBaselineRead = false;
@@ -276,9 +278,60 @@ public partial class ScoreHud : MonoBehaviour
         rt.sizeDelta = new Vector2(NewTagWidth, 0f);
         rt.anchoredPosition = new Vector2(-BadgeInset, 0f);
         var t = go.GetComponent<Text>();
-        Style(t, font, NewTagFontSize, AkiraPalette.Amber, TextAnchor.MiddleRight);
+        Style(t, font, NewTagFontSize, TagPalette.Ink, TextAnchor.MiddleRight);
+        var outline = t.GetComponent<Outline>();
+        if (outline != null) outline.enabled = false;   // ink letters on the capsule need no keyline
         t.text = "";
         return t;
+    }
+
+    // The NEW tag's gold capsule (TagPalette: a reward tag is a gold capsule with ink letters, the death panel's NEW
+    // BEST): an Image just BEFORE the tag among the row's children (so it draws under the letters), sized to the
+    // letters plus NewTagPad a side, following the tag's place and punch (SyncNewCapsule). Idempotent.
+    public const string NewCapsuleName = "NewCapsule";
+    public const float NewTagPad = 5f, NewCapsuleHeight = 21f;
+
+    static Image BuildNewCapsule(Transform row, Text tag)
+    {
+        var existing = row.Find(NewCapsuleName);
+        Image img;
+        if (existing != null) img = existing.GetComponent<Image>();
+        else
+        {
+            var go = new GameObject(NewCapsuleName, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(row, false);
+            img = go.GetComponent<Image>();
+            img.sprite = Resources.Load<Sprite>("DeathPanel/dp_pill");
+            img.type = img.sprite != null && img.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            img.pixelsPerUnitMultiplier = 56f / NewCapsuleHeight;   // the pill's 28 px caps make a full round end
+            img.color = TagPalette.Reward;
+            img.raycastTarget = false;
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = TextInk;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, .5f);
+            rt.pivot = new Vector2(1f, .5f);
+        }
+        img.transform.SetSiblingIndex(tag.transform.GetSiblingIndex());
+        img.enabled = false;
+        return img;
+    }
+
+    public Image NewCapsule { get { return newCapsule; } }
+
+    void SyncNewCapsule()
+    {
+        if (newCapsule == null) return;
+        bool on = newTag != null && newTag.enabled && !string.IsNullOrEmpty(newTag.text);
+        if (newCapsule.enabled != on) newCapsule.enabled = on;
+        if (!on) return;
+        var t = newTag.rectTransform;
+        var rt = newCapsule.rectTransform;
+        float y = t.anchoredPosition.y + (t.anchorMin.y + t.anchorMax.y - 1f) * .5f * ((RectTransform)t.parent).rect.height;
+        rt.anchoredPosition = new Vector2(t.anchoredPosition.x + NewTagPad, y);
+        rt.sizeDelta = new Vector2(newTag.preferredWidth + 2f * NewTagPad, NewCapsuleHeight);
+        rt.localScale = t.localScale;
     }
 
 
@@ -301,10 +354,12 @@ public partial class ScoreHud : MonoBehaviour
         if (cue != null && cue.Plate != null && cue.Plate.enabled && cue.PlateX >= 0f) left = cue.PlateX + ScoreX2Cue.PlateWidth;
         if (lowTag != null && lowTag.enabled && lowFit.OnScoreRow) left = Mathf.Max(left, lowFit.SlotMax);   // the low-pass plate's slot
         float right = rowW - BadgeInset - chainReserve;
-        NewTagInline = right - newTag.preferredWidth >= left + NewTagClear;
+        // the capsule reaches NewTagPad past the letters on each side: the letters sit that far in
+        NewTagInline = right - NewTagPad - newTag.preferredWidth - NewTagPad >= left + NewTagClear;
         newTag.rectTransform.anchoredPosition = NewTagInline
-            ? new Vector2(-(BadgeInset + chainReserve), 0f)
-            : new Vector2(-(BadgeInset + SpeedBadgeReserve), -RowStep);
+            ? new Vector2(-(BadgeInset + chainReserve + NewTagPad), 0f)
+            : new Vector2(-(BadgeInset + SpeedBadgeReserve + NewTagPad), -RowStep);
+        SyncNewCapsule();
     }
 
     // Starts the record watch on a new run, then (4 times a second) checks every board's live value against its stored best.
@@ -316,6 +371,7 @@ public partial class ScoreHud : MonoBehaviour
             records.Begin();
             newTagAt = -1f;
             if (newTag != null) newTag.text = "";
+            SyncNewCapsule();
         }
         if (now < nextRecordPoll) return;
         nextRecordPoll = now + .25f;
@@ -329,6 +385,7 @@ public partial class ScoreHud : MonoBehaviour
         {
             PlaceNewTag();
             Punch(newTag.rectTransform, now - newTagAt, 1.4f);
+            SyncNewCapsule();
         }
     }
 
@@ -350,10 +407,10 @@ public partial class ScoreHud : MonoBehaviour
         return loopIndex > 0 ? "LOOP " + (loopIndex + 1) : "";
     }
 
-    // Tier colours, slow to fast: TEAL, CYAN, AMBER, Kaneda red.
+    // Tier colours, slow to fast: TEAL, CYAN, AMBER, reward GOLD (the top tier is a reward, not a danger: TagPalette).
     public static Color SpeedBadgeColour(float multiplier)
     {
-        if (multiplier >= 2.5f) return AkiraPalette.RedHi;
+        if (multiplier >= 2.5f) return TagPalette.Reward;
         if (multiplier >= 2f) return AkiraPalette.Amber;
         if (multiplier >= 1.5f) return AkiraPalette.Cyan;
         return AkiraPalette.Teal;
@@ -491,7 +548,7 @@ public partial class ScoreHud : MonoBehaviour
 
     // ---- the death crash's domino (DeathCrash) ----------------------------
     //
-    //   DOMINO x3  +45      over each chain kill (amber, Kaneda red from x3)
+    //   DOMINO x3  +45      over each chain kill (amber, reward gold from x3)
     //   MEGA DOMINO!        mid-screen as the death takes the whole screen
     //   DEATH COMBO +N      mid-screen as the chain ends, before the panel
 
@@ -507,7 +564,7 @@ public partial class ScoreHud : MonoBehaviour
     void OnDominoKill(Vector3 at, int multiplier, int points)
     {
         if (!RunScore.Scoring) return;
-        ShowWord(DominoLabel(multiplier, points), at, multiplier >= 3 ? AkiraPalette.RedHi : AkiraPalette.Amber,
+        ShowWord(DominoLabel(multiplier, points), at, multiplier >= 3 ? TagPalette.Reward : AkiraPalette.Amber,
                  Mathf.Min(38, 26 + multiplier * 2));
     }
 
@@ -847,7 +904,7 @@ public partial class ScoreHud : MonoBehaviour
         switch (source)
         {
             case RunScore.Source.Boss:
-                return new PopupStyle { colour = AkiraPalette.RedHi, size = 46, seconds = 1.6f, rise = 70f, suffix = "  BOSS" };
+                return new PopupStyle { colour = TagPalette.Reward, size = 46, seconds = 1.6f, rise = 70f, suffix = "  BOSS" };
             case RunScore.Source.World:
                 return new PopupStyle { colour = AkiraPalette.Cyan, size = 44, seconds = 1.6f, rise = 70f, suffix = "  WORLD" };
             case RunScore.Source.Danger:   // a PORTAL DANGER level survived
@@ -864,8 +921,8 @@ public partial class ScoreHud : MonoBehaviour
                 return new PopupStyle { colour = AkiraPalette.Amber, size = 22, seconds = .6f, rise = 44f, suffix = "" };
             case RunScore.Source.Atom:
                 return new PopupStyle { colour = AkiraPalette.Teal, size = 26, seconds = .75f, rise = 52f, suffix = "" };
-            default:   // kills: BONE, Kaneda red once a chain is multiplying them
-                return new PopupStyle { colour = chained ? AkiraPalette.RedHi : AkiraPalette.Bone,
+            default:   // kills: BONE, reward gold once a chain is multiplying them
+                return new PopupStyle { colour = chained ? TagPalette.Reward : AkiraPalette.Bone,
                                         size = chained ? 30 : 26, seconds = .75f, rise = 56f, suffix = "" };
         }
     }

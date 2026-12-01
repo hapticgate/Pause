@@ -61,7 +61,7 @@ public class PickupGlow : MonoBehaviour, IPoolReset
         switch (kind)
         {
             case PickupKind.Shield: return AkiraPalette.Cyan;
-            case PickupKind.Pause: return AkiraPalette.RedHi;
+            case PickupKind.Pause: return TagPalette.BrandHi;
             case PickupKind.Cooldown: return AkiraPalette.VioletHi;
             case PickupKind.Magnet: return AkiraPalette.MagnetBlueHi;
             case PickupKind.Heal: return HealGreen;

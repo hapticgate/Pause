@@ -638,7 +638,7 @@ public static class ScoringTest
         }
         Check("each event kind (kill, dust, atom, boss, world) has its own popup colour", colours.Count == 5);
         Check("boss and world popups are bigger and stay up longer", longer);
-        Check("a chained kill pops in Kaneda red", ScoreHud.StyleFor(RunScore.Source.Kill, true).colour == AkiraPalette.RedHi);
+        Check("a chained kill pops in reward gold", ScoreHud.StyleFor(RunScore.Source.Kill, true).colour == TagPalette.Reward);
 
         // Frozen world: popups hold still; running, they pop, rise and go.
         int live = hud.LivePopups;
