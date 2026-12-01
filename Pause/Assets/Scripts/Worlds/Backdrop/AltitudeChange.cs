@@ -274,7 +274,7 @@ public static class AltitudeChange
         // LOW BOSS world (the Dune-Eater, the Iron Kraken) stays down for its boss and comes up only for the way out
         i.forceClimb = wayOut || (i.bossNear && !AltitudeTuning.LowBoss(world)) || (BossEncounter.DoneInWorld(WorldManager.CurrentIndex) && !BossEncounter.Running);
         // nothing STARTS through an entry, a transition, a death or a cinematic (a running move just carries on, frozen if the world is)
-        i.blocked = WorldEntry.Active || WorldTransition.InProgress || buttonClicks.playerDied || DeathCrash.Running ||
+        i.blocked = WorldEntry.Active || WorldTransition.InProgress || Liftoff.InFlight || buttonClicks.playerDied || DeathCrash.Running ||
                     ShipPowerController.CinematicClearActive;
         return i;
     }

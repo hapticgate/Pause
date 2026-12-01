@@ -244,9 +244,10 @@ public partial class SpaceDirector : BackdropDirector
     public SpaceDirector() : base(1988) { }
 
     // Planetfall: hold back new planets and structures while its planet is up.
-    // Lift-off: the interlude is calm space with the planet left behind (no
-    // hero planet, no rocks).
-    public static bool Quiet { get { return Planetfall.Live != null || Liftoff.Live != null; } }
+    // Lift-off: the interlude is the flight to the next planet (LegPlanet: no
+    // other hero planet, no rocks), and that planet holding behind the last
+    // world's portal round to Space keeps it so.
+    public static bool Quiet { get { return Planetfall.Live != null || Liftoff.Live != null || LegPlanet.HoldsSky; } }
 
     // Planets, planetoids and moons: what the depth model governs.
     public IList<BackdropPool> Bodies { get { return bodies; } }

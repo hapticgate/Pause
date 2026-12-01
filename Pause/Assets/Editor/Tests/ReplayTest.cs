@@ -119,6 +119,7 @@ public static class ReplayTest
     static void Gone()
     {
         if (Liftoff.Live != null) Object.DestroyImmediate(Liftoff.Live.gameObject);
+        if (LegPlanet.Live != null) Object.DestroyImmediate(LegPlanet.Live.gameObject);
         if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) Object.DestroyImmediate(p.gameObject);
     }
@@ -228,6 +229,8 @@ public static class ReplayTest
             try { Liftoff.Live.Step(1f / 60f); }
             catch (System.Exception ex) { Debug.Log("[REPLAY] (lift-off step threw: " + ex.Message + ")"); }
         }
+        Check("... its flight ends at the portal round to Space (the pilot's choice)", Portal.Live != null && WorldManager.CurrentIndex == Desert);
+        if (Portal.Live != null) Portal.Live.Enter();
         Gone();
         Check("rounded to Space (not back to Desert); a Desert run has not come back to Desert yet, so still loop 0", WorldManager.CurrentIndex == Space && RunLoop.Index == 0 && Portal.Live == null);
         DieAndReplay();
@@ -248,6 +251,7 @@ public static class ReplayTest
             try { Liftoff.Live.Step(1f / 60f); }
             catch (System.Exception ex) { Debug.Log("[REPLAY] (lift-off step threw: " + ex.Message + ")"); }
         }
+        if (Portal.Live != null) Portal.Live.Enter();
         Gone();
         Check("... its end is the lift-off into Space, no loop yet (the run began in Desert), no portal",
               WorldManager.CurrentIndex == Space && RunLoop.Index == 0 && Portal.Live == null && !wm.PortalIsOpen);

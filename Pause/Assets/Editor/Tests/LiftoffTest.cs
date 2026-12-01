@@ -4,10 +4,12 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The lift-off (Liftoff): Frost's, Verdant's and Ember's climb back to space
-// after their boss, a calm interlude, then the way on: Verdant's planetfall
-// after Frost, Ember's after Verdant; after Desert (the last world) no portal:
-// the loop starts Space again at once (WorldManager.StartLoop, LoopWorld).
+// The lift-off (Liftoff): every planet's climb back to space after its boss,
+// the flight to the next planet with a skirmish on the way (LegPlanet,
+// LegSkirmish), then the way on: Verdant's planetfall after Frost, Ember's
+// after Verdant, ...; after Desert (the last world) the portal round to Space
+// (LoopWorld). Every gateway waits for the pilot: nothing lands or loops by
+// itself, and the hazardous route (PortalPressure, DANGER 10) stays open.
 //
 //   1  which world ends lift off: Frost, Verdant and Ember. Space -> Frost
 //      stays the planetfall; Desert's way on is the loop itself; switched off
@@ -15,17 +17,22 @@ using UnityEngine;
 //   2  the flow: a beat (nothing spawns, the pilot flies), the take (held,
 //      shielded, free presses, lifted over the clouds), the backdrop swapped
 //      to Space while the clouds cover the view, control back at release,
-//      a calm interlude, then the portal with its pressure; the world
-//      changes exactly once, only through the portal; score and hearts
-//      carry through; a pause freezes it; nothing of it is left. Desert's:
-//      the same up to the interlude's end, then Space's level begins with
-//      no portal ever, one loop on (exactly once), the backdrop untouched
+//      the flight (the next planet in from the top edge, growing to its
+//      station; the skirmish's waves inside their window; weapons live),
+//      then the portal with its pressure; the world changes exactly once,
+//      only through the portal; score and hearts carry through; a pause
+//      freezes it; nothing of it is left. Desert's: the same, the portal
+//      round to Space with Frost's planet holding behind it; through it,
+//      Space's level, one loop on (exactly once), the backdrop untouched
 //   3  the gateway after Frost (Verdant's planetfall) and after Verdant
 //      (Ember's), flown all the way down (the world changes once, under the
 //      clouds, onto the new planet)
 //   4  robustness: a dead pilot freezes it; the ship gone mid-climb still
 //      finishes and opens the gateway
 //   5  no per-frame allocation after warm-up
+//   6  the gateway is always reachable and never auto-lands: two minutes of
+//      the hazardous route (past DANGER 10) after a planet's flight and after
+//      Desert's, the world never changing by itself, the way on still there
 public static class LiftoffTest
 {
     static int fails;
@@ -78,6 +85,8 @@ public static class LiftoffTest
             NoAllocations(Frost);
             NoAllocations(Verdant);
             NoAllocations(Ember);
+            GatewayWaits(Verdant);
+            GatewayWaits(Desert);
         }
         finally
         {
@@ -154,6 +163,7 @@ public static class LiftoffTest
     static void Gone()
     {
         if (Liftoff.Live != null) Object.DestroyImmediate(Liftoff.Live.gameObject);
+        if (LegPlanet.Live != null) Object.DestroyImmediate(LegPlanet.Live.gameObject);
         if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) Object.DestroyImmediate(p.gameObject);
     }
@@ -192,6 +202,21 @@ public static class LiftoffTest
         Check("... the gateways: Frost's is Verdant's planetfall, Verdant's Ember's, Ember's Tide's (a loop is never a planetfall)",
               PlanetfallCatalog.For(1, 2, false) == PlanetfallCatalog.Verdant && PlanetfallCatalog.For(2, 3, false) == PlanetfallCatalog.Ember &&
               PlanetfallCatalog.For(3, 4, false) == PlanetfallCatalog.Tide && PlanetfallCatalog.For(6, 0, true) == null && PlanetfallCatalog.For(6, 1, true) == null);
+
+        // crisp at every size: the flight's far end draws a mipmapped, trilinear far sheet; the full sheet stays point pixel art
+        for (int world = 1; world < WorldManager.LiveWorldCount; world++)
+        {
+            var far = Resources.Load<Texture2D>(LegPlanet.FarPathOf(world));
+            var full = Resources.Load<Texture2D>(PlanetFlipbooks.PathOf(world));
+            var imp = far != null ? AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(far)) as TextureImporter : null;
+            Check(WorldManager.Worlds[world].displayName + "'s far sheet: 1024 square, 16 frames, mipmapped and trilinear; the full sheet point, no mips",
+                  far != null && far.width == 1024 && far.height == 1024 && far.mipmapCount > 1 && far.filterMode == FilterMode.Trilinear &&
+                  imp != null && imp.mipmapEnabled && imp.filterMode == FilterMode.Trilinear &&
+                  FlipbookGrid.Find(far.width, far.height, PlanetFlipbooks.FrameCount).Valid &&
+                  full != null && full.filterMode == FilterMode.Point && full.mipmapCount == 1);
+            if (far != null) Resources.UnloadAsset(far);
+            if (full != null) Resources.UnloadAsset(full);
+        }
 
         for (int world = 0; world < WorldManager.LiveWorldCount; world++)
         {
@@ -315,10 +340,17 @@ public static class LiftoffTest
         float swappedAt = -1f, coverAtSwap = -1f, releasedAt = -1f, gatewayAt = -1f;
         bool pausedHeld = true, heldThrough = true, moved = false, calm = true, noPortalBefore = true;
         bool released = false, freeAfter = true, boostSeen = false, thrustSeen = false, planetSeen = false, globeSeen = false;
+        bool legHidden = true, legGrew = true, legLive = true, admitOutside = false;
+        float legFirstR = -1f, legFirstTop = 0f, legR = 0f, legHome = float.NaN;
+        Vector3 legAt = Vector3.zero;
+        var leg = l.Leg;
+        var cam = Camera.main;
+        float viewTop = cam.transform.position.y + cam.orthographicSize;
+        float stationY = Mathf.Lerp(cam.transform.position.y - cam.orthographicSize, viewTop, Planetfall.StationHeight);
         Vector3 shipWas = ship.position;
         Vector3 releasedPos = Vector3.zero;
         int hullAtRelease = -1, plumeAtRelease = -1;
-        for (int i = 0; i < (int)(15f / Dt) && l != null && l.State != Liftoff.Stage.Done; i++)
+        for (int i = 0; i < (int)(25f / Dt) && l != null && l.State != Liftoff.Stage.Done; i++)
         {
             if (i == 100)
             {
@@ -341,6 +373,16 @@ public static class LiftoffTest
                 heldThrough &= Liftoff.HoldsShip && Liftoff.ShieldsShip;
                 moved |= (ship.position - shipWas).sqrMagnitude > 1e-6f;
                 planetSeen |= l.LimbRenderer.enabled && l.Seconds > LiftoffTimeline.BreakAt;
+                if (leg != null && l.Seconds < LiftoffTimeline.FlyFrom - .05f) legHidden &= !leg.Shown;
+            }
+            admitOutside |= LegSkirmish.Admitting && !LiftoffTimeline.InSkirmish(l.Seconds);
+            if (leg != null && leg.Shown && l.State != Liftoff.Stage.Done)
+            {
+                if (legFirstR < 0f) { legFirstR = leg.Radius; legFirstTop = leg.Centre.y + leg.Radius; }
+                legGrew &= leg.Radius >= legR - 1e-5f;
+                legR = leg.Radius;
+                legAt = leg.Centre;
+                legHome = leg.HomeX;
             }
             if (l.State == Liftoff.Stage.Interlude)
             {
@@ -353,11 +395,12 @@ public static class LiftoffTest
                     plumeAtRelease = plume.sortingOrder;
                 }
                 freeAfter &= !Liftoff.HoldsShip && !Liftoff.ShieldsShip && !Liftoff.FreePress;
+                legLive &= Liftoff.InFlight && !WorldTransition.InProgress && !ShipPowerController.TransitionFrozen;
                 calm &= Liftoff.SuspendsSpawning && SpaceDirector.Quiet;
                 globeSeen |= l.PlanetRenderer.enabled && !l.LimbRenderer.enabled;
                 if (backdrop != null) interludeSky = backdrop.Current;
             }
-            if (l.State != Liftoff.Stage.Done || direct) noPortalBefore &= Portal.Live == null && !PortalPressure.Active;
+            if (l.State != Liftoff.Stage.Done) noPortalBefore &= Portal.Live == null && !PortalPressure.Active;
             if (l.State == Liftoff.Stage.Done) gatewayAt = l.Seconds;
         }
         Check("a lifted finger mid-climb froze it (clock, ship)", pausedHeld);
@@ -373,28 +416,49 @@ public static class LiftoffTest
               ", plume " + plumeAtRelease + "), the ship at its start " + releasedPos,
               released && freeAfter && hullAtRelease == 0 && plumeAtRelease == -1 &&
               Mathf.Abs(releasedPos.x) < 1e-3f && Mathf.Abs(releasedPos.y - ShipReach.StartY) < 1e-3f);
-        Check("the interlude was calm: nothing spawning, Space's backdrop quiet", calm);
+        Check("the flight: every timed spawner held and Space's backdrop quiet (no other hero planet, no rocks)", calm);
+        Check("... the weapons and the charge live through it (play, not a transition)", legLive);
+        Check("... " + WorldManager.Worlds[to >= 1 ? to : 1].displayName + "'s planet hidden under the climb, then in at the top edge (r " + legFirstR.ToString("F2") +
+              ", top " + legFirstTop.ToString("F2") + " vs the view's " + viewTop.ToString("F2") + "), growing all the way to its station (r " +
+              legR.ToString("F2") + " at " + legAt + ")",
+              leg != null && legHidden && legFirstR > 0f && legFirstR <= LiftoffTimeline.FlightR0 + .05f && legFirstTop > viewTop && legGrew &&
+              Mathf.Abs(legR - Planetfall.StationRadius) < .02f && Mathf.Abs(legAt.y - stationY) < .05f &&
+              Mathf.Abs(legAt.x - legHome) < .02f && Mathf.Abs(legHome) >= Planetfall.HomeMinX - 1e-3f && Mathf.Abs(legHome) <= Planetfall.HomeMaxX + 1e-3f);
+        Check("... on the side away from the leg landmark (home " + legHome.ToString("F2") + ", landmark side " + LegSkirmish.LastAwayFrom + ")",
+              legHome * LegSkirmish.LastAwayFrom < 0f);
+        Check("the skirmish: all " + LegSkirmish.SpawnAt.Length + " of " + next + "'s wave spawns asked for, inside the window only, away from the landmark (last x " +
+              LegSkirmish.LastX.ToString("F2") + ")",
+              LegSkirmish.Asked == LegSkirmish.SpawnAt.Length && !admitOutside && LegSkirmish.LastX * LegSkirmish.LastAwayFrom <= 0f);
         if (direct)
         {
-            Check("no portal and no pressure, ever; the world changed exactly once, at the interlude's end, to " + next + " (" + changes + ")",
-                  noPortalBefore && Portal.Live == null && Object.FindFirstObjectByType<Portal>() == null && !PortalPressure.Active &&
-                  changes == 1 && WorldManager.CurrentIndex == to && gatewayAt >= LiftoffTimeline.GatewayAt - .05f);
-            Check(next + "'s level begins at once: stage Level, a full world ahead, the loop's arrival speed, the lift-off gone",
+            Check("no portal and no pressure before the gateway; the world never changed on the way (" + changes + ")",
+                  noPortalBefore && changes == 0 && WorldManager.CurrentIndex == from);
+            Check("the gateway (" + gatewayAt.ToString("F2") + " s): the portal round to " + next + " with its pressure -- the loop is the pilot's choice",
+                  Liftoff.Live == null && Portal.Live != null && Planetfall.Live == null && PortalPressure.Active && PortalPressure.Destination == to &&
+                  wm.Stage == WorldManager.LevelStage.Portal && wm.PortalIsOpen && RunLoop.Index == loopBefore && !Liftoff.SuspendsSpawning &&
+                  WorldBackdrop.ScrollBoost == 1f && gatewayAt >= LiftoffTimeline.GatewayAt - .05f);
+            Check("... Frost's planet holds on station behind it, Space's sky quiet",
+                  LegPlanet.Live != null && LegPlanet.Live == leg && leg.Holding && leg.World == Frost && SpaceDirector.Quiet);
+            Check("... nothing of the lift-off is left in the scene, its art released",
+                  GameObject.Find("~LiftoffStage") == null && GameObject.Find("~Liftoff") == null &&
+                  !liftArt.Complete && liftArt.PlanetTex == null && liftArt.DeckTex == null && liftArt.Entry == null);
+            for (int i = 0; i < 120; i++) { wm.Tick(Dt); if (LegPlanet.Live != null) LegPlanet.Live.StepHold(Dt); }
+            Check("... and nothing happens by itself (2 s on): no loop, no world change", RunLoop.Index == loopBefore &&
+                  WorldManager.CurrentIndex == from && Portal.Live != null && PortalPressure.Active);
+            if (Portal.Live != null) Portal.Live.Enter();
+            Check("through the portal: " + next + "'s level begins: stage Level, a full world ahead, the loop's arrival speed",
                   Liftoff.Live == null && Planetfall.Live == null && wm.Stage == WorldManager.LevelStage.Level && !wm.PortalIsOpen &&
+                  WorldManager.CurrentIndex == to && !PortalPressure.Active &&
                   Mathf.Approximately(wm.DistanceLeft, WorldManager.WorldDistanceFor(to)) &&
-                  Mathf.Approximately(SpeedRamp.Natural, WorldManager.ArrivalSpeed(RunLoop.Index)) &&
-                  !Liftoff.SuspendsSpawning && !SpaceDirector.Quiet && WorldBackdrop.ScrollBoost == 1f && !WorldTransition.InProgress);
+                  Mathf.Approximately(SpeedRamp.Natural, WorldManager.ArrivalSpeed(RunLoop.Index)) && !WorldTransition.InProgress);
             Check("... one loop on, exactly once (" + loopBefore + " -> " + RunLoop.Index + "); every boss to fight again",
                   RunLoop.Index == loopBefore + 1 && !BossEncounter.DoneInWorld(from));
             Check("... the world bonus paid once (" + before + " -> " + RunScore.Total + "), hearts untouched",
                   RunScore.Total == before + ScoreRules.WorldClearedPoints(from) && collisionDetection.lifeCounter == 1);
-            Check("... seamless: the interlude's Space sky is the level's, not rebuilt or cross-faded",
+            Check("... seamless: the flight's Space sky is the level's, not rebuilt or cross-faded",
                   interludeSky != null && backdrop.Current == interludeSky && interludeSky.Spec.world == BackdropCatalog.For(next).world);
-            Check("... nothing of it is left in the scene, its art released",
-                  GameObject.Find("~LiftoffStage") == null && GameObject.Find("~Liftoff") == null &&
-                  !liftArt.Complete && liftArt.PlanetTex == null && liftArt.DeckTex == null && liftArt.Entry == null);
-            for (int i = 0; i < 120; i++) wm.Tick(Dt);
-            Check("... and no portal turns up after (2 s of " + next + ")", Portal.Live == null && !PortalPressure.Active && RunLoop.Index == loopBefore + 1);
+            for (int i = 0; i < 180 && LegPlanet.Live != null; i++) LegPlanet.Live.StepHold(Dt);
+            Check("... Frost's planet lets go once the loop has begun", LegPlanet.Live == null && !SpaceDirector.Quiet);
             Object.DestroyImmediate(backdrop.gameObject);
             Gone();
             Object.DestroyImmediate(ship.gameObject);
@@ -407,6 +471,8 @@ public static class LiftoffTest
               Liftoff.Live == null && Portal.Live != null && Planetfall.Live == null && PortalPressure.Active && PortalPressure.Destination == to &&
               wm.Stage == WorldManager.LevelStage.Portal && !Liftoff.SuspendsSpawning && WorldBackdrop.ScrollBoost == 1f &&
               gatewayAt >= LiftoffTimeline.GatewayAt - .05f);
+        Check("... the planet flown to holds on station behind the portal (no planetfall listed for " + next + ")",
+              LegPlanet.Live != null && LegPlanet.Live == leg && leg.Holding && leg.World == to);
         Check("... nothing of it is left in the scene, its art released",
               GameObject.Find("~LiftoffStage") == null && GameObject.Find("~Liftoff") == null &&
               !liftArt.Complete && liftArt.PlanetTex == null && liftArt.DeckTex == null && liftArt.Entry == null);
@@ -416,16 +482,26 @@ public static class LiftoffTest
         // through the portal: the world change, once
         if (Portal.Live == null) { Gone(); Object.DestroyImmediate(ship.gameObject); Object.DestroyImmediate(wm.gameObject); return; }
         Portal.Live.Enter();
+        for (int i = 0; i < 180 && LegPlanet.Live != null; i++) LegPlanet.Live.StepHold(Dt);
+        Check("through the portal the held planet lets go", LegPlanet.Live == null);
         Check("through the portal: " + next + ", stage Level, a full world ahead, the world bonus paid once",
               WorldManager.CurrentIndex == to && wm.Stage == WorldManager.LevelStage.Level && !PortalPressure.Active &&
               Mathf.Approximately(wm.DistanceLeft, WorldManager.WorldDistanceFor(to)) &&
               RunScore.Total == before + ScoreRules.WorldClearedPoints(from) && collisionDetection.lifeCounter == 1);
         Check("... the loop count: " + (loop ? "one loop on (" + loopBefore + " -> " + RunLoop.Index + ")" : "unchanged (" + RunLoop.Index + ")"),
               RunLoop.Index == loopBefore + (loop ? 1 : 0));
-        Check("the timeline: take, swap, break, release, gateway in order; about nine and a half seconds",
+        Check("the timeline: take, swap, break (the planet ahead peeks in), release, skirmish, clear, arrival = the gateway, in order; " +
+              "about thirteen seconds of flight",
               LiftoffTimeline.TakeAt < LiftoffTimeline.SwapAt && LiftoffTimeline.SwapAt < LiftoffTimeline.BreakAt &&
-              LiftoffTimeline.BreakAt < LiftoffTimeline.ReleaseAt && LiftoffTimeline.ReleaseAt < LiftoffTimeline.GatewayAt &&
-              LiftoffTimeline.GatewayAt >= 8f && LiftoffTimeline.GatewayAt <= 11f &&
+              LiftoffTimeline.FlyFrom >= LiftoffTimeline.BreakAt - 1e-4f &&
+              LiftoffTimeline.BreakAt < LiftoffTimeline.ReleaseAt && LiftoffTimeline.ReleaseAt < LiftoffTimeline.SkirmishFrom &&
+              LiftoffTimeline.SkirmishFrom < LiftoffTimeline.ClearAt && LiftoffTimeline.ClearAt < LiftoffTimeline.ArriveAt &&
+              LiftoffTimeline.GatewayAt == LiftoffTimeline.ArriveAt && LiftoffTimeline.ArriveAt - LiftoffTimeline.FlyFrom >= 12f &&
+              LiftoffTimeline.ArriveAt - LiftoffTimeline.FlyFrom <= 15f &&
+              LegSkirmish.SpawnAt[0] >= LiftoffTimeline.SkirmishFrom && LegSkirmish.SpawnAt[LegSkirmish.SpawnAt.Length - 1] < LiftoffTimeline.ClearAt &&
+              Mathf.Abs(LiftoffTimeline.FlightRadius(LiftoffTimeline.FlyFrom, Planetfall.StationRadius) - LiftoffTimeline.FlightR0) < 1e-4f &&
+              Mathf.Abs(LiftoffTimeline.FlightRadius(LiftoffTimeline.ArriveAt, Planetfall.StationRadius) - Planetfall.StationRadius) < 1e-4f &&
+              LiftoffTimeline.FlightRadius(10.8f, Planetfall.StationRadius) < (LiftoffTimeline.FlightR0 + Planetfall.StationRadius) * .5f &&
               LiftoffTimeline.Cover(LiftoffTimeline.ReleaseAt) <= .001f && LiftoffTimeline.Shake(LiftoffTimeline.ReleaseAt) == 0f);
         Check("the hooks are wired: movePlayer, collisionDetection, the spawners, score, the backdrop",
               File.ReadAllText("Assets/Scripts/Ship/movePlayer.cs").Contains("Liftoff.HoldsShip") &&
@@ -458,8 +534,15 @@ public static class LiftoffTest
         var wm = World();
         FinishLevel(wm);
         var l = Liftoff.Live;
+        var leg = l.Leg;
         long before = RunScore.Total;
-        for (int i = 0; i < (int)(15f / Dt) && Liftoff.Live != null; i++) Fly(wm, l);
+        float legHome = float.NaN, legR = 0f;
+        Vector3 legAt = Vector3.zero;
+        for (int i = 0; i < (int)(25f / Dt) && Liftoff.Live != null; i++)
+        {
+            Fly(wm, l);
+            if (leg != null && Liftoff.Live != null) { legHome = leg.HomeX; legR = leg.Radius; legAt = leg.Centre; }
+        }
         var p = Planetfall.Live;
         Check("the lift-off ends on " + next + "'s planet approach, not the portal (" + PortalPressure.Urge + ")",
               Liftoff.Live == null && p != null && p.Def == fall && Portal.Live == null &&
@@ -469,10 +552,14 @@ public static class LiftoffTest
         Check("... in the interlude's quiet Space sky, with " + next + "'s own art loaded",
               SpaceDirector.Quiet && p.Art.Complete && p.Art.Rotating && p.Art.PlanetTex == null && p.Art.Rotation[0].name.StartsWith(Stem(fall.world)) && p.Art.EntryTex.name == fall.entryFx);
 
-        // the approach: the planet drifts in and holds station; the pilot flies
+        // the hand-off: the flight brought it here, so the approach starts on station in the very same pose
+        Check("... on station at once, where the flight left it (x " + p.transform.position.x.ToString("F3") + " vs " + legAt.x.ToString("F3") +
+              ", r " + p.Radius.ToString("F3") + " vs " + legR.ToString("F3") + "), the flight's planet handed over",
+              !float.IsNaN(legHome) && p.OnStation && Mathf.Abs(p.HomeX - legHome) < 1e-4f && Mathf.Abs(p.transform.position.x - legAt.x) < .02f &&
+              Mathf.Abs(p.transform.position.y - legAt.y) < .02f && Mathf.Abs(p.Radius - legR) < .02f && LegPlanet.Live == null);
         int frames = 0;
         while (!p.OnStation && frames < 600) { FlyFall(wm, p); frames++; }
-        Check("... it arrives (" + (frames * Dt).ToString("F1") + " s) and holds station, the pilot free",
+        Check("... it holds station, the pilot free, the reticle up",
               p.OnStation && !Planetfall.HoldsShip && p.Radius > Planetfall.FirstRadius && p.ReticleRenderer.enabled);
 
         // the descent: one world change, under the clouds, onto the new planet
@@ -540,7 +627,7 @@ public static class LiftoffTest
         while (l.State == Liftoff.Stage.Beat) Fly(wm, l);
         while (l.Seconds < LiftoffTimeline.SwapAt - .5f) Fly(wm, l);
         Object.DestroyImmediate(ship.gameObject);
-        for (int i = 0; i < (int)(15f / Dt) && Liftoff.Live != null; i++) Fly(wm, l);
+        for (int i = 0; i < (int)(25f / Dt) && Liftoff.Live != null; i++) Fly(wm, l);
         Check("the ship gone mid-climb: it still finishes and opens the gateway (Verdant's planet)",
               Liftoff.Live == null && Planetfall.Live != null && PortalPressure.Active && !Liftoff.HoldsShip);
         Gone();
@@ -560,6 +647,54 @@ public static class LiftoffTest
         typeof(WorldManager).GetField("portalOpen", Inst).SetValue(wm, false);
         PortalPressure.Reset();
         FinishLevel(wm);
+    }
+
+    // ---- 6. the gateway is always reachable and never auto-lands ----------------------
+
+    // `from` lifts off and the pilot simply keeps flying -- no commit, no portal -- for the whole hazardous route and beyond
+    // (DANGER 10: Hot Escape). The world never changes by itself and the way on is still there at the end, taken then.
+    static void GatewayWaits(int from)
+    {
+        bool loop = from == WorldManager.LastLiveWorld;
+        int to = loop ? WorldManager.LoopWorld : from + 1;
+        string name = WorldManager.Worlds[from].displayName;
+        FreshScene(from);
+        var ship = Ship();
+        var wm = World();
+        FinishLevel(wm);
+        var l = Liftoff.Live;
+        for (int i = 0; i < (int)(25f / Dt) && Liftoff.Live != null; i++) Fly(wm, l);
+        bool opened = Liftoff.Live == null && PortalPressure.Active && (loop ? Portal.Live != null : Planetfall.Live != null);
+        float wait = PortalPressure.GraceSeconds + 10.5f * PortalPressure.LevelSeconds;
+        bool waited = true, reachable = true;
+        var p = Planetfall.Live;
+        for (int i = 0; i < (int)(wait / Dt); i++)
+        {
+            frame++;
+            wm.Tick(Dt);
+            if (p != null && p.State != Planetfall.Stage.Done) p.Step(Dt);
+            if (LegPlanet.Live != null) LegPlanet.Live.StepHold(Dt);
+            waited &= WorldManager.CurrentIndex == from && RunLoop.Index == 0 && wm.Stage == WorldManager.LevelStage.Portal && wm.PortalIsOpen;
+            waited &= p == null || (p.State == Planetfall.Stage.Approach && !Planetfall.HoldsShip);
+            reachable &= loop ? Portal.Live != null : Planetfall.Live == p && p != null && p.OnStation && p.ReticleRenderer.enabled;
+        }
+        Check(name + "'s gateway opened after the flight (" + (loop ? "the portal round to Space" : "the planetfall") + ")", opened);
+        Check("... " + (wait / 60f).ToString("F1") + " min of the hazardous route (DANGER " + PortalPressure.DangersSurvived +
+              "): never a landing or a loop by itself, the way on reachable throughout",
+              waited && reachable && PortalPressure.DangersSurvived >= AchievementTracker.EscapeDangerLevel);
+        if (loop)
+        {
+            if (Portal.Live != null) Portal.Live.Enter();
+            Check("... and taken at the end: the loop, " + WorldManager.Worlds[to].displayName + " one loop on",
+                  WorldManager.CurrentIndex == to && RunLoop.Index == 1 && !wm.PortalIsOpen);
+        }
+        else
+        {
+            Check("... and taken at the end: the commit is accepted", p != null && p.Commit(ship) && Planetfall.HoldsShip);
+        }
+        Gone();
+        Object.DestroyImmediate(ship.gameObject);
+        Object.DestroyImmediate(wm.gameObject);
     }
 
     // ---- 5. no per-frame allocation --------------------------------------------------

@@ -15,11 +15,12 @@ using UnityEngine;
 //      in); after, the same charge carries on and fires as usual
 //   3  the planetfall: the approach and the whole descent (commit, shroud,
 //      the switch, the breakthrough) until control returns
-//   4  the lift-off (Frost's, Verdant's and Ember's): the beat, the rise,
-//      the interlude and the gateway after (Verdant's planetfall after
-//      Frost, Ember's after Verdant, flown down until control returns);
-//      after Ember's no portal: held to the interlude's last frame, then
-//      Space's level starts (the loop) and the charge carries on at once
+//   4  the lift-off (Frost's, Verdant's, Ember's, Desert's): held through the
+//      beat and the rise; LIVE through the flight to the next planet (its
+//      skirmish is play: the charge ticks, pickups cut it, it fires); held
+//      again from the gateway (Verdant's planetfall after Frost, Ember's
+//      after Verdant, flown down until control returns; after Desert's the
+//      portal round to Space, flown through) and carries on after
 //   5  the boss: the fight charges as normal; its end opens the portal and
 //      the charge holds from there
 //   6  the signal can't stick: a scene reload, a dead pilot's reload, a
@@ -56,7 +57,7 @@ public static class TransitionChargeTest
             LiftoffClimb(1);
             LiftoffClimb(2);
             LiftoffClimb(3);
-            LiftoffClimb(6);   // Desert, the final world: the loop starts at the interlude's end
+            LiftoffClimb(6);   // Desert, the final world: the portal round to Space after its flight
             BossKillToPortal();
             NeverSticks();
             NoAllocations();
@@ -142,6 +143,7 @@ public static class TransitionChargeTest
     static void Gone()
     {
         if (Liftoff.Live != null) Object.DestroyImmediate(Liftoff.Live.gameObject);
+        if (LegPlanet.Live != null) Object.DestroyImmediate(LegPlanet.Live.gameObject);
         if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) Object.DestroyImmediate(p.gameObject);
     }
@@ -387,45 +389,49 @@ public static class TransitionChargeTest
         }
         var w = new Watch();
         w.Begin();
-        bool rose = false, interlude = false;
+        bool rose = false, interlude = false, live = true, ticked = false, cut = false;
+        int firedBefore = c.UltimatesFired;
         for (int i = 0; i < (int)(40f / Dt) && Liftoff.Live != null; i++)
         {
-            Fly(wm, c);
-            // the last world's: the loop began this frame, the transition is
-            // over (the charge was still held through the frame: it steps first)
-            if (Liftoff.Live == null && !wm.PortalIsOpen) break;
-            w.See(c, Held, 0);
-            if (Liftoff.Live != null && Liftoff.Live.State == Liftoff.Stage.Rise) rose = true;
-            if (Liftoff.Live != null && Liftoff.Live.State == Liftoff.Stage.Interlude)
+            var l0 = Liftoff.Live;
+            if (l0.State == Liftoff.Stage.Interlude)
             {
-                if (!interlude && !PickupsInert(c, Held)) Check(name + ": pickups in the interlude don't count", false);
-                interlude = true;
+                // the flight: play
+                if (!interlude)
+                {
+                    interlude = true;
+                    float before = c.SecondsLeft;
+                    Fly(wm, c);
+                    ticked = c.SecondsLeft < before && Mathf.Abs(before - Dt - c.SecondsLeft) < 1e-4f;
+                    SetTimer(c, 10f);
+                    c.ReduceTimer(5f);
+                    cut = Mathf.Abs(c.SecondsLeft - 5f) < 1e-3f;
+                    SetTimer(c, Held);
+                    continue;
+                }
+                live &= !WorldTransition.InProgress && !ShipPowerController.TransitionFrozen;
+                Fly(wm, c);
+                SetTimer(c, Held);   // (kept full so the gateway's hold below is measured from a known charge)
+                continue;
             }
+            Fly(wm, c);
+            if (Liftoff.Live == null) break;
+            if (Liftoff.Live.State == Liftoff.Stage.Interlude) continue;   // (released this frame: the flight is next)
+            w.See(c, Held, 0);
+            if (Liftoff.Live.State == Liftoff.Stage.Rise) rose = true;
         }
-        Check(name + ": beat, rise and interlude (" + (w.frames * Dt).ToString("F1") + " s) hold the charge",
-              rose && interlude && w.held && Liftoff.Live == null);
-        Check(name + ": ... nothing fires, the gun tucked in, the signal on throughout", w.quiet && w.tucked && w.signal);
-        // Frost's gateway: Verdant's planetfall; Verdant's: Ember's; Desert's
-        // (the last world): no gateway, the loop starts Space at once
+        int fired = c.UltimatesFired;
+        Check(name + ": beat and rise (" + (w.frames * Dt).ToString("F1") + " s) hold the charge; nothing fires, the gun tucked in, the signal on",
+              rose && w.held && w.quiet && w.tucked && w.signal && firedBefore == 0);
+        Check(name + ": the flight is play: the charge ticks, pickups cut it, the signal off throughout",
+              interlude && ticked && cut && live && Liftoff.Live == null);
         bool fall = from < WorldManager.LastLiveWorld;
-        string onto = fall ? WorldManager.Worlds[from + 1].displayName : "";
-        if (!fall)
-        {
-            Check(name + ": no portal: the loop began at the interlude's end (" + WorldManager.Current.displayName + ", loop " +
-                  RunLoop.Index + "), the transition over",
-                  Portal.Live == null && Planetfall.Live == null && WorldManager.CurrentIndex == WorldManager.LoopWorld &&
-                  RunLoop.Index == 1 && !wm.PortalIsOpen && wm.Stage == WorldManager.LevelStage.Level);
-            Resumes(name, c, wm, Held, 0);
-            Teardown(c);
-            Gone();
-            Object.DestroyImmediate(wm.gameObject);
-            return;
-        }
-        Check(name + ": the gateway it opened (" + onto + "'s planetfall) is still the transition",
-              Planetfall.Live != null && Portal.Live == null &&
-              WorldTransition.InProgress);
+        string onto = fall ? WorldManager.Worlds[from + 1].displayName : "Space";
+        Check(name + ": the gateway it opened (" + (fall ? onto + "'s planetfall" : "the portal round to Space") + ") is the transition again",
+              (fall ? Planetfall.Live != null && Portal.Live == null : Portal.Live != null && Planetfall.Live == null) &&
+              WorldTransition.InProgress && wm.PortalIsOpen);
         for (int i = 0; i < 60; i++) Fly(wm, c);
-        Check(name + ": ... the charge still held at the gateway", Mathf.Approximately(c.SecondsLeft, Held) && c.UltimatesFired == 0);
+        Check(name + ": ... the charge held at the gateway", Mathf.Approximately(c.SecondsLeft, Held) && c.UltimatesFired == fired);
         if (fall && Planetfall.Live != null)
         {
             Planetfall.Live.Commit(c.transform);
@@ -435,13 +441,19 @@ public static class TransitionChargeTest
             {
                 Fly(wm, c);
                 if (Planetfall.Live == null) break;
-                wf.See(c, Held, 0);
+                wf.See(c, Held, fired);
             }
             Check(name + ": ... " + onto + "'s descent holds it too, the world now " + onto,
                   wf.held && wf.quiet && wf.frames > 60 && WorldManager.CurrentIndex == from + 1);
         }
-        else if (Portal.Live != null) Portal.Live.Enter();
-        Resumes(name, c, wm, Held, 0);
+        else if (Portal.Live != null)
+        {
+            Portal.Live.Enter();
+            Check(name + ": ... through the portal the loop began (" + WorldManager.Current.displayName + ", loop " + RunLoop.Index + ")",
+                  WorldManager.CurrentIndex == WorldManager.LoopWorld && RunLoop.Index == 1 && !wm.PortalIsOpen &&
+                  wm.Stage == WorldManager.LevelStage.Level);
+        }
+        Resumes(name, c, wm, Held, fired);
         Teardown(c);
         Gone();
         Object.DestroyImmediate(wm.gameObject);

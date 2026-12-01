@@ -18,16 +18,23 @@ using UnityEngine;
 //              control returns. Nothing can hurt the ship (ShieldsShip),
 //              the board was cleared at the take; score, hearts, pickups
 //              and the run carry through untouched.
-//   INTERLUDE  calm space: the pilot flies, nothing spawns (the Space
-//              backdrop holds back its stations and rocks, SpaceDirector.
-//              Quiet), the planet sinks away behind. Then the gateway:
-//              WorldManager.OpenGateway -- the next planet's planetfall if
-//              it has one, else the portal, with its pressure, exactly as
-//              after any other boss. The world itself changes only there.
-//              The last live world's lift-off (Desert's) has no portal: the
-//              loop starts at once (WorldManager.StartLoop), the world
-//              changing under the Space sky the interlude already shows.
-//              Space's level begins from its start, one loop on.
+//   INTERLUDE  the FLIGHT to the next planet: the planet left sinks away
+//              behind while the next one (LegPlanet) peeks in at the top
+//              edge and grows as the ship closes on it; the Space backdrop
+//              holds back its stations and rocks (SpaceDirector.Quiet) and
+//              every timed spawner stays suspended, but a short skirmish of
+//              the destination's regulars comes in on the way (LegSkirmish)
+//              -- this part is play: weapons, score, star dust and drops as
+//              in a level (WorldTransition is not in progress). Then the
+//              gateway, with the planet on station: WorldManager.OpenGateway
+//              -- its planetfall's approach in that very pose (else the
+//              portal), with its pressure, exactly as after any other boss.
+//              THE CHOICE: fly into it, or stay on the hazardous route;
+//              nothing lands by itself. The world changes only there. The
+//              last live world's (Desert's) flies toward Frost and opens
+//              the portal round to Space the same way (no longer the loop
+//              at once): flown, Space's level begins from its start, one
+//              loop on.
 //
 // Clock: like the planetfall it moves only while the world is running
 // (WorldManager.Flying), on Time.deltaTime, so a lifted finger freezes it
@@ -66,6 +73,8 @@ public class Liftoff : MonoBehaviour
     public static bool ShieldsShip { get { return HoldsShip; } }
     // From the boss's end to the gateway: nothing new arrives.
     public static bool SuspendsSpawning { get { return Live != null && Live.state != Stage.Done; } }
+    // The flight to the next planet (the interlude): play, not a transition (WorldTransition, WorldHazards, AltitudeChange).
+    public static bool InFlight { get { return Live != null && Live.state == Stage.Interlude; } }
     public static bool FreePress { get { return HoldsShip; } }
 
     // ---- state ----
@@ -92,6 +101,7 @@ public class Liftoff : MonoBehaviour
     SpriteRenderer planet, rim, limb, dark, deck, streakL, streakR, tint, vignette, flash, shroud, shroudGlow, burst, plume;
     Material limbMat, darkMat, deckMat, streakLMat, streakRMat, glowMat, plumeMat;
     readonly List<Renderer> lifted = new List<Renderer>(32);
+    LegPlanet legPlanet;
 
     static readonly int FadeId = Shader.PropertyToID("_Fade");
 
@@ -114,6 +124,8 @@ public class Liftoff : MonoBehaviour
     public SpriteRenderer PlumeRenderer { get { return plume; } }
     public SpriteRenderer BurstRenderer { get { return burst; } }
     public SpriteRenderer FlashRenderer { get { return flash; } }
+    // The planet the flight closes on (null once the gateway handed it on).
+    public LegPlanet Leg { get { return legPlanet; } }
 
     // WorldManager.OpenPortal: the boss is over. Null (and nothing built)
     // when the art is missing; the caller opens the gateway straight away.
@@ -136,6 +148,10 @@ public class Liftoff : MonoBehaviour
         l.art = art;
         l.Build(shader);
         Live = l;
+        // the flight's planet (the destination's; on the way round to Space, Frost's: the Space level's own) and its skirmish
+        int destination = WorldManager.PortalDestination;
+        l.legPlanet = LegPlanet.Begin(destination >= 1 ? destination : 1, l.art != null ? l.art.Ring : null);
+        LegSkirmish.Begin(destination);
         l.Step(0f, true);
         return l;
     }
@@ -211,6 +227,8 @@ public class Liftoff : MonoBehaviour
             t += dt;
             if (state == Stage.Beat && t >= LiftoffTimeline.TakeAt) Take();
             Draw(dt);
+            if (state == Stage.Interlude) LegSkirmish.Step(t);
+            else LegSkirmish.WarmStep();
             if (state == Stage.Rise && t >= LiftoffTimeline.ReleaseAt) Release();
             if (state == Stage.Interlude && t >= LiftoffTimeline.GatewayAt) Finish();
         }
@@ -363,8 +381,9 @@ public class Liftoff : MonoBehaviour
         fl.a = LiftoffTimeline.Flash(tl);
         Planetfall.Quad(flash, centre, qw, qh, fl);
 
-        // ---- the planet beneath ----
+        // ---- the planet beneath, and the next one ahead ----
         Surface(tl);
+        if (legPlanet != null) legPlanet.Pose(tl, centre, halfW, halfH);
 
         backdropBoost = LiftoffTimeline.Boost(tl);
         shake = state == Stage.Rise ? LiftoffTimeline.Shake(tl) : 0f;
@@ -449,27 +468,37 @@ public class Liftoff : MonoBehaviour
         if (state == Stage.Rise) Release();
         if (!swapped) Swap();
         state = Stage.Done;
+        var leg = legPlanet;
+        legPlanet = null;          // (handed on at the gateway, not torn down with the rest)
         Teardown();
-        Gateway();
+        Gateway(leg);
         BossUtil.Kill(gameObject);
     }
 
-    void Gateway()
+    // The way on opens with the planet on station: its planetfall takes it over in the same pose (or, with no planetfall --
+    // the last world's portal round to Space, missing art -- it holds there behind the portal). Never a landing by itself.
+    void Gateway(LegPlanet leg)
     {
-        if (gatewayOpened) return;
+        if (gatewayOpened) { if (leg != null) LegPlanet.End(); return; }
         gatewayOpened = true;
         var wm = WorldManager.Instance;
-        if (wm == null) return;
-        // (the final world's gateway is the loop: OpenGateway -> StartLoop)
-        try { wm.OpenGateway(); }
+        if (wm == null) { if (leg != null) LegPlanet.End(); return; }
+        float stationX = leg != null && leg.Shown ? leg.HomeX : float.NaN;
+        try { wm.OpenGateway(stationX, leg != null); }
         catch (System.Exception e) { Debug.LogException(e); }
+        if (leg == null) return;
+        if (Planetfall.Live != null || !wm.PortalIsOpen) LegPlanet.End();
+        else leg.Hold();
     }
 
     void OnDestroy() { Teardown(); }
 
     void Teardown()
     {
+        bool current = Live == this || Live == null;   // (a lift-off replaced by a newer one leaves the newer one's skirmish be)
         if (Live == this) Live = null;
+        if (legPlanet != null) { BossUtil.Kill(legPlanet.gameObject); legPlanet = null; }
+        if (current) LegSkirmish.End();
         UndoShake();
         Lift(false);
         backdropBoost = 1f;

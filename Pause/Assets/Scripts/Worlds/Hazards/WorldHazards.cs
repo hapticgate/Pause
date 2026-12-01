@@ -65,7 +65,7 @@ public sealed class WorldHazards : MonoBehaviour
         s.world = wm != null ? WorldManager.SpawnWorld : -1;
         s.tutorial = startMenu.youAreInTutorial || !FirstFlightRamp.Allows(FirstFlightRamp.Held.Hazard);   // (and held back in the first run's gentle start)
         s.entry = WorldEntry.Active || Liftoff.HoldsShip;
-        s.transition = WorldTransition.InProgress;
+        s.transition = WorldTransition.InProgress || Liftoff.InFlight;   // (the flight's skirmish is play, but no weather)
         s.portalOpen = wm != null && wm.PortalIsOpen;
         s.playerDead = buttonClicks.playerDied || DeathCrash.Running;
         s.cinematic = ShipPowerController.CinematicClearActive;
