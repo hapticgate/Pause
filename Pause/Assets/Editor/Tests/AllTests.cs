@@ -213,6 +213,7 @@ public static class AllTests
         ("EliteFoundationTest", EliteFoundationTest.Execute),
         ("EliteScriptTest", EliteScriptTest.Execute),
         ("EliteFightZoneTest", EliteFightZoneTest.Execute),
+        ("EliteExitTest", EliteExitTest.Execute),
         ("PostBossLegTest", PostBossLegTest.Execute),
         ("EliteEvasionTest", EliteEvasionTest.Execute),
         ("EliteLockOnTest", EliteLockOnTest.Execute),

@@ -239,6 +239,7 @@ public partial class EliteShip
         // a damaged elite wears ONE held drawing: the engines and a hover bob keep it alive over it
         float bob = Damaged && !Def.cells.HasDamagedLoop && Def.cellPixels > 0 ? Mathf.Round(Mathf.Sin(exhaustClock * DamagedBobRate) * DamagedBobPixels) * Def.PixelWorld : 0f;
         hullTf.localPosition = (Vector3)(recoilDir * recoilLen) + Vector3.up * bob;
+        if (State == EliteState.Retreat) RenderExit();
         RenderLights();
     }
 

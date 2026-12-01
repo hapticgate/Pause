@@ -48,8 +48,8 @@ using UnityEngine;
 // and flashes its current frame when hit.
 //
 // ENDING. An elite that is still alive Def.engageSeconds (45) after it
-// joined retreats (Retreat): it stops attacking, flies back to its dock (or
-// off the top of the view once the dock has scrolled away) and is removed --
+// joined retreats (Retreat): it stops attacking, spools up its thrusters and
+// boosts off the screen by one of its exits (EliteShip.Exit.cs) and is removed --
 // ESCAPED: the pilot LOSES half of what its kill would have paid (RunScore
 // .OnEliteEscaped, floored at 0), no dust, no codex, no achievement. The clock
 // runs on the world's clock (a pause freezes it) and stops while it hides.
@@ -770,6 +770,14 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
 
     void BeginRetreat()
     {
+        if (State == EliteState.Attack)
+        {
+            // (a boss can send it off mid-attack: a wind-up or an action is broken off, nothing more is fired)
+            if (attackPhase == 0) Attack.Cancel();
+            Attack.End();
+            Script.Revert();
+            attackPhase = 0;
+        }
         State = EliteState.Retreat;
         stateTime = 0f;
         evading = false;
@@ -781,55 +789,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         PlanEscape();
     }
 
-    // ---- the escape boost -------------------------------------------------------
-    // An elite that runs out of engagement time (and costs the pilot half its score by getting away) does not drift off: it
-    // SPOOLS its engines (EscapeSpoolSeconds: the hull nearly still, flames and glows growing, the damaged burn loop or the
-    // plume the elite already has), then BOOSTS straight out of the nearest edge -- the top or a side -- at EscapeBoostScale x
-    // its cruise speed, accelerating hard, the plume at EscapeThrust (a long trail). No new flash, no halo. It may cross the zone top
-    // on the way out; it never holds there. The same for every elite of every world.
-
-    public const float EscapeSpoolSeconds = .4f, EscapeBoostScale = 3f, EscapeAccelScale = 6f, EscapeThrust = 1.7f;
-    Vector2 retreatTo;
-    bool retreatSide;
-
-    // The edge it leaves by (a side only where that is clearly nearer than the top) and the point beyond it.
-    void PlanEscape()
-    {
-        Vector2 p = transform.position;
-        float half = EliteSystem.ViewHalfWidth;
-        float toTop = EliteSystem.ViewTop - p.y, toSide = half - Mathf.Abs(p.x);
-        retreatSide = toSide < toTop * .8f;
-        retreatTo = retreatSide ? new Vector2(Mathf.Sign(p.x == 0f ? 1f : p.x) * (half + Def.cellWorldSize + 1.5f), p.y)
-                                : new Vector2(p.x, EliteSystem.ViewTop + Def.cellWorldSize + 1.5f);
-    }
-
-    public bool EscapeSpooling => State == EliteState.Retreat && stateTime < EscapeSpoolSeconds;
-    public bool EscapeBoosting => State == EliteState.Retreat && stateTime >= EscapeSpoolSeconds;
-    public bool EscapeSide => retreatSide;
-
-    // Where a retreat is heading: out of the edge it picked.
-    public Vector2 RetreatGoal => retreatTo;
-
-    void StepRetreat(float dt)
-    {
-        Vector2 pos = transform.position;
-        float k = 1f - Mathf.Exp(-9f * dt);
-        if (stateTime < EscapeSpoolSeconds)
-        {
-            // engines lit, hull nearly still: the flames and the glow grow
-            velocity = Vector2.MoveTowards(velocity, Vector2.zero, Def.accel * 3f * dt);
-            thrust = Mathf.Lerp(thrust, Mathf.Lerp(.5f, 1.3f, stateTime / EscapeSpoolSeconds), k);
-            return;
-        }
-        Vector2 d = retreatTo - pos;
-        float dist = d.magnitude;
-        Vector2 want = dist > 1e-4f ? d / dist * (Def.speed * EscapeBoostScale) : Vector2.zero;
-        Accelerate(want, Def.accel * EscapeAccelScale, dt, 3f);
-        thrust = Mathf.Lerp(thrust, EscapeThrust, k);
-        bool gone = retreatSide ? Mathf.Abs(pos.x) > EliteSystem.ViewHalfWidth + Def.cellWorldSize * .55f
-                                : pos.y > EliteSystem.ViewTop + Def.cellWorldSize * .55f;
-        if (gone || stateTime >= RetreatMaxSeconds) Escape(false);
-    }
+    // ---- the escape boost: EliteShip.Exit.cs (the spool-up beat, then one of the boosted exits) ----
 
     // It got away: removed without a death, a reward or a codex entry; the pilot loses the flat elite escape penalty.
     void Escape(bool intoDock)
@@ -838,6 +798,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         Vector3 at = transform.position;
         State = EliteState.Dead;
         Escapes++;
+        CountExit();
         Live.Remove(this);
         col.enabled = false;
         if (target != null) ClearTarget.Release(gameObject);
