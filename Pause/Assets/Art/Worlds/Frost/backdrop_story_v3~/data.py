@@ -5,8 +5,10 @@ THE PLOTS (O) are the story's, not every patch of snow -- the user: props "place
   A  the AIRSTRIP and its apron (y 3600..4096 + 0..170): the company staged the closing from its one runway -- the last convoy,
      the strip's relay mast; an elite lifts off from the strip;
   B  the open bench round the MAGAZINE (y 170..430): the old north road's staging ground by the bunkers, the road out before the bridge went;
-  C  the frozen TAILINGS (y 2960..3520): the only big level ground on the bench; a relay mast or the convoy's
-     last stand, a launch pad on the ice;
+  C  the TAILINGS' two APRONS (y 2960..3070, 3410..3520): the hardstands at the frozen tailings pond's two ends, where its roads meet it --
+     the north gate, where the mill road comes in through the fence, and the south apron at the dam road -- a relay mast or the
+     convoy's last stand, a launch pad, drawn up by the road. Never the pond's middle: that is thin ice over slurry the company never
+     put a load on (the user's playtest, 2026-12-01: "props randomly placed into the middle of a field");
   E  the shaft's STOCKPILE YARD east of the headframe (y 1680..1830): scraped flat for the ore heaps, empty since the closing -- the one
      open ground between the bench by the magazine and the tailings, so no stretch of the loop longer than a screen is without a plot
      (a landmark in view at the dive / climb, a ground cannon's story ground down low).
@@ -30,7 +32,8 @@ clear=edt(~binary_dilation(hard,iterations=1))
 def band(y0,y1): return ((yy-y0)%H)<((y1-y0)%H)
 A=(band(3600,170))&(xx>300)&(xx<620)&((lab=='snow')|(lab=='shelf'))
 B=(band(170,430))&(xx>290)&(xx<600)&(lab=='snow')
-Cz=(band(2960,3520))&(xx>330)&(xx<610)&(lab=='meadow')
+pond=(band(2960,3520))&(xx>330)&(xx<610)&(lab=='meadow')
+Cz=pond&(band(2960,3070)|band(3410,3520))                         # the two aprons by the roads; the middle is thin ice
 E=(band(1680,1830))&(xx>470)&(xx<660)&(lab=='snow')
 plot=(A|B|Cz|E)&(clear>14)
 # KEEP-OUT for the live life (alive.py SITES: the caribou on the tailings, every overlay): no plot within its box + KEEP texels, so no

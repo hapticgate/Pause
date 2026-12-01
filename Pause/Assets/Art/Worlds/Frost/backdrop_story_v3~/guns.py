@@ -13,8 +13,11 @@ GUNS = [
     ('power line', 458, 2062, 34), # the snow strip along the power line south of the warm stream
     ('garden', 546, 2128, 34),     # the flat by the dry house's old kitchen garden
     ('mill foot', 434, 2330, 34),  # the level snow at the foot of the mill's conveyor gallery
-    ('tailings', 469, 3115, 70),   # the frozen tailings (zone C), the only big level ground on the bench
-    ('tailings', 469, 3409, 70),   # the tailings' south pond, clear of the caribou trail
+    ('dam gate', 385, 2995, 32),   # dug in at the tailings' north gate, west of the mill road where it comes through the fence (zone C)
+    ('dam gate', 545, 2980, 32),   # ... and east of it, covering the siding (zone C); never the pond's middle: thin ice over slurry
+    ('dam crest', 305, 3200, 30),  # on the dam's west crest above the pit road, facing its east twin across the pond
+    ('dam crest', 622, 3245, 30),  # on the dam's east crest between the pond and the rail siding, overlooking the Ore Line
+    ('dam road', 460, 3530, 34),   # on the dam road where it crosses the dam's south end, below the south apron
     ('apron', 371, 3661, 30),      # the airstrip apron by the hangar (zone A), the company's hard-standing
     ('apron', 508, 3730, 30),      # the apron's east side across the strip, by the fuel tanks' old stand
     ('strip side', 400, 3950, 30), # the snow verge west of the runway, the strip's cleared shoulder

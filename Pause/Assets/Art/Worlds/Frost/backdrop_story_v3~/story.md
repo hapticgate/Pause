@@ -48,7 +48,10 @@ the spoil heaps, **ducks** winter on the warm lead in the river, **ravens** sit 
 
 ## Key features and how they connect (in flight order, south to north)
 1. **The airstrip** on the bench: gravel strip drifted over, hangar, windsock, willow taking its south end.
-2. **The tailings dam**: flat, frozen, pale, rust-stained at its edges; the caribou trail across it.
+2. **The tailings dam**: flat, frozen, pale, rust-stained at its edges; the caribou trail across it. The pond is thin ice over the
+   mill's slurry: nothing heavy was ever left on its middle. Its two ends are firm hardstands where its roads meet it -- the north
+   gate, where the mill road comes in through the fence, and the south apron at the dam road -- and its guns were dug in on the
+   dam's crest round it.
 3. **The yard and the Ore Line**: sidings fanning out under the loadout, the rake of ore wagons (one tipped over),
    birch between the tracks, the little station.
 4. **The mill**: five roofs stepped down the hill, the top one fallen in; the conveyor gallery up to the crusher.
@@ -144,7 +147,7 @@ mountain carry nothing extra: they are quiet, painted, empty.
 | zone A (dealt pieces, elite launch) | airstrip apron, y 3600..4096 + 0..170, x 300..620 (open snow only) | the company staged the closing from its one runway: the last convoy, the strip's relay mast; elites lift off from the strip |
 | zone B (dealt pieces) | open bench by the magazine, y 170..430, x 290..600 | the old north road's staging ground by the bunkers, the road out before the bridge went |
 | zone E (dealt pieces, cannons) | the shaft's stockpile yard east of the headframe, y 1680..1830, x 470..660 | scraped flat for the ore heaps, empty since the closing: the one open ground between the bench and the tailings, so no stretch of the loop longer than a screen lacks a plot |
-| zone C (dealt pieces, launch pad) | frozen tailings, y 2960..3520, x 330..610 (clear of the caribou) | the only big level ground on the bench: a relay mast or the stranded convoy, a launch pad on the ice |
+| zone C (dealt pieces, launch pad) | the tailings' two road aprons: the north gate y 2960..3070 and the south apron at the dam road y 3410..3520, x 330..610 | where the pond's roads meet it, firm ground: a relay mast or the stranded convoy, a launch pad, drawn up by the road. Never the pond's middle (y 3070..3410): thin ice over slurry (the user's playtest, 2026-12-01: six pieces piled in a column down the field) |
 | gun ground (`guns.json`) | bench, 483,203 r30 | the bench's north end where the old north road ran out to the bridge (zone B) |
 | gun ground (`guns.json`) | bench, 469,343 r37 | the bench by the magazine, the road's staging ground (zone B) |
 | gun ground (`guns.json`) | forest edge, 362,591 r34 | the snow clearing at the forest's edge west of the power station, where the coal road turned |
@@ -155,8 +158,11 @@ mountain carry nothing extra: they are quiet, painted, empty.
 | gun ground (`guns.json`) | power line, 458,2062 r34 | the snow strip along the power line south of the warm stream |
 | gun ground (`guns.json`) | garden, 546,2128 r34 | the flat by the dry house's old kitchen garden |
 | gun ground (`guns.json`) | mill foot, 434,2330 r34 | the level snow at the foot of the mill's conveyor gallery |
-| gun ground (`guns.json`) | tailings, 469,3115 r70 | the frozen tailings (zone C), the only big level ground on the bench |
-| gun ground (`guns.json`) | tailings, 469,3409 r70 | the tailings' south pond, clear of the caribou trail |
+| gun ground (`guns.json`) | dam gate, 385,2995 r32 | dug in at the tailings' north gate, west of the mill road where it comes through the fence |
+| gun ground (`guns.json`) | dam gate, 545,2980 r32 | ... and east of it, covering the siding |
+| gun ground (`guns.json`) | dam crest, 305,3200 r30 | on the dam's west crest above the pit road, facing its east twin across the pond |
+| gun ground (`guns.json`) | dam crest, 622,3245 r30 | on the dam's east crest between the pond and the rail siding, overlooking the Ore Line |
+| gun ground (`guns.json`) | dam road, 460,3530 r34 | on the dam road where it crosses the dam's south end, below the south apron |
 | gun ground (`guns.json`) | apron, 371,3661 r30 | the airstrip apron by the hangar (zone A), the company's hard-standing |
 | gun ground (`guns.json`) | apron, 508,3730 r30 | the apron's east side across the strip, by the fuel tanks' old stand |
 | gun ground (`guns.json`) | strip side, 400,3950 r30 | the snow verge west of the runway, the strip's cleared shoulder |
@@ -165,7 +171,9 @@ mountain carry nothing extra: they are quiet, painted, empty.
 
 Every smoke and steam rises from its painted source (stack mouth, chimney cap, water surface) and leans east with the one west wind
 (scratchpad check: tundra_smoke_check.png). The ground cannons of the low pass (Frost: Open or Built ground, else any land) and the
-pinned landmarks have the plots A, B, C and E: the airstrip apron, the bench by the magazine, the frozen tailings and the stockpile yard.
+pinned landmarks have the plots A, B, C and E: the airstrip apron, the bench by the magazine, the tailings' two road aprons and the
+stockpile yard. One thing to a place: a dealt landmark or launch pad keeps 250 texels from every other one standing and makes no near-
+straight line of three with any two within one view (FrostTuning.Spread, checked in BackdropStoryLoopTest.FrostLive for v2 and v3).
 
 Plots are whole clearings (data.py drops any open patch under 12 cells: no sprinkle of plots between the scrub) and stay KEEP=28 texels
 clear of every overlay's box; BackdropStoryLoopTest checks that no overlay's lit box covers a plot cell.

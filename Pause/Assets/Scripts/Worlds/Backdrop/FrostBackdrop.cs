@@ -144,6 +144,14 @@ public static class FrostTuning
     public static float SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f;                         // seconds a site stays open after its elite left
     public static float SiteMinSize = 1.2f * PieceScale;
+    // THE SPREAD on a story loop (v2 Port Halvard, v3 Jernberg): what the company left stands where its story puts it, one thing to a
+    // place -- never a crowd stacked down one plot. A dealt landmark or launch pad keeps SpreadMin tile texels from every other one
+    // standing, and makes no near-straight line of three (a triangle under SpreadHeight texels high) with any two of them within
+    // SpreadSpan (one view): the deal just looks again further on (the user's playtest, 2026-12-01: six pieces piled in a column down
+    // Jernberg's tailings). Tile texels, as BackdropStoryLoopTest's DesertSpread measures the Desert's placed props.
+    public static readonly bool[] Spread = { false, false, true, true, false };   // index = variant (0 none)
+    public const float SpreadMin = 250f, SpreadSpan = 700f, SpreadHeight = 40f;
+    public static bool Spreads(int variant) { return variant >= 0 && variant < Spread.Length && Spread[variant]; }
     // where a new piece is looked for: a band SpawnBand tall starting SpawnAbove over the top of the view (just out of sight
     // for the small pieces), and how much further on the next look is when nothing fitted
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
@@ -178,7 +186,7 @@ public static class FrostTuning
         // lone platform or depot.
         new[] { 0, 1, 1, 2, 0, 0, 0, 0, 2 },   // v2 Port Halvard, the ice-bound coast
         // v3 Jernberg (the story loop): the mine, the mill, the town and the yard are PAINTED. What is dealt stands only on the story's
-        // plots (mask O: the airstrip's apron and the open bench round the magazine, the frozen tailings): what the company left on the
+        // plots (mask O: the airstrip's apron, the open bench round the magazine, the tailings' two road aprons): what the company left on the
         // flat ground it staged the closing from -- the last convoy, and the radio relays of the mast's network. Nothing that runs: no
         // refinery (a smoking plant), derrick (oil drilling), rig or platform (sea), causeway (a second railway beside the Ore Line) or cliff.
         new[] { 0, 0, 0, 1, 0, 0, 0, 0, 1 },   // v3 Jernberg, the mine at the head of the Ore Line
@@ -775,6 +783,7 @@ public partial class FrostDirector : PlanetDirector
             float x; double gy;
             if (!Spot(rule, size, lo, hi, out x, out gy)) continue;
             if (PlumeHitsProp(name, size, mirror, x, gy)) continue;     // its smoke / steam column would rise through a prop (FrostProps keep-out)
+            if (Crowds(x, gy)) continue;                                 // a story loop's spread: one thing to a place, no line of three
             var p = Put(ground, groundRules, landmarkArt.Get(name), rule, size, x, gy, mirror);
             if (p == null) return false;
             lastFamily = fam;
@@ -785,6 +794,37 @@ public partial class FrostDirector : PlanetDirector
             return true;
         }
         return false;
+    }
+
+    // Would a piece at (x, gy) break a story loop's spread (FrostTuning.Spread)? Every landmark and launch pad standing is counted.
+    public bool Crowds(float x, double gy)
+    {
+        if (!FrostTuning.Spreads(set.Variant) || !planner.Ready || planner.Tile.TileWidth <= 0f) return false;
+        float k = planner.Tile.TileWidth / 896f;                       // world units per tile texel
+        float min = FrostTuning.SpreadMin * k, span = FrostTuning.SpreadSpan * k, flat = FrostTuning.SpreadHeight * k;
+        var near = spreadScratch; near.Clear();
+        foreach (var pool in new[] { ground, sites })
+            foreach (var p in pool.items)
+            {
+                if (!p.active) continue;
+                float dx = p.x - x, dy = (float)(p.gy - gy);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d < min) return true;
+                if (d < span) near.Add(new Vector2(dx, dy));
+            }
+        for (int i = 0; i < near.Count; i++)
+            for (int j = i + 1; j < near.Count; j++)
+                if (Flat(Vector2.zero, near[i], near[j], span) < flat) return true;
+        return false;
+    }
+    readonly List<Vector2> spreadScratch = new List<Vector2>();
+
+    // The height of triangle a b c over its longest side (float.MaxValue when that side is over `span`): how far from a straight line.
+    public static float Flat(Vector2 a, Vector2 b, Vector2 c, float span)
+    {
+        float l = Mathf.Max(Vector2.Distance(a, b), Mathf.Max(Vector2.Distance(b, c), Vector2.Distance(a, c)));
+        if (l > span || l <= 0f) return float.MaxValue;
+        return Mathf.Abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / l;
     }
 
     // A spot for `rule` in the band (a causeway's rule also wants both
@@ -879,7 +919,7 @@ public partial class FrostDirector : PlanetDirector
                      !planner.Find(rule = FrostTuning.SiteRelaxedOld, size, XMin(size), XMax(size), lo, hi, groundRng, out x, out gy) &&
                      !planner.Find(rule = new PieceRule(GroundClass.Any, 0f, FrostTuning.SiteRelaxed.core), size, XMin(size), XMax(size), lo, hi, groundRng, out x, out gy))
                 return false;
-            placed = !SiteHitsProp(x, gy, size, rule.core);
+            placed = !SiteHitsProp(x, gy, size, rule.core) && !(float.IsNaN(y) && Crowds(x, gy));   // (a dealt pad keeps the spread; one the elite director asks for is never refused)
         }
         }
         finally { decalPadX = decalPadY = 0f; }
