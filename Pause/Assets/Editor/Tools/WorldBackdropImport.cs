@@ -120,6 +120,9 @@ public class WorldBackdropImport : AssetPostprocessor
     // Storm's story life (StormAlive, Backdrop3/v<n>/life.png: its loops packed frame by frame, 1024 wide and up to ~1800 tall): never clamped
     // (the 1024 cap halved v3's and v4's sheets), as its .meta's 2048 says.
     public static bool IsStormLife(string path) { return path.Contains("/Worlds/Storm/Backdrop3/v") && path.EndsWith("/" + StormAliveTuning.Atlas + ".png"); }
+    // The PixelLab sea life (Backdrop3/sealife.png: the whale, orca and narwhal 40-frame cycles; Tide's 2048 x 512, Frost's 1024 x 1024):
+    // never clamped (the 1024 cap halved Tide's strip and its frames' rects), up to 2048.
+    public static bool IsSeaLife(string path) { return path.Contains("/Worlds/") && path.EndsWith("/Backdrop3/sealife.png"); }
     public static bool IsTideProps(string path) { return path.Contains("/Worlds/Tide/Backdrop3/props.png"); }
     public static bool IsStormProps(string path)
     {
@@ -284,7 +287,7 @@ public class WorldBackdropImport : AssetPostprocessor
         ti.npotScale = TextureImporterNPOTScale.None;
         bool stormHd = IsStormHdTile(assetPath, tile);
         ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 :
-            sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || IsStormLife(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
+            sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || IsStormLife(assetPath) || IsSeaLife(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
         bool emberOverlays = IsBakedOverlays(assetPath);
         if (emberOverlays) ti.maxTextureSize = 2048;
         ti.textureCompression = sunDisc || emberOverlays ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
@@ -328,7 +331,7 @@ public class WorldBackdropImport : AssetPostprocessor
             var ps = ti.GetPlatformTextureSettings(platform);
             ps.overridden = true;
             ps.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 :
-                sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || IsStormLife(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
+                sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || IsStormLife(assetPath) || IsSeaLife(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
             ps.format = sunDisc ? TextureImporterFormat.RGBA32 : stormProps ? (file == "aloft" || IsTideProps(assetPath) || IsEmberProps(assetPath) || IsVerdantProps(assetPath) ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4) : stormHd ? TextureImporterFormat.ASTC_6x6 : sun || planetSheet || IsContinuousTone(assetPath) ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
             ps.textureCompression = sunDisc ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
             if (emberOverlays) { ps.maxTextureSize = 2048; ps.format = TextureImporterFormat.RGBA32; ps.textureCompression = TextureImporterCompression.Uncompressed; }
