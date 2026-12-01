@@ -332,8 +332,16 @@ public static class VerdantBackdropTest
                   " clusters): none on ground its rule forbids (" + wrong + " " + bad + "; sites on relaxed land " + relaxed + ")",
                   runs == SeededRuns && pieces > runs && wrong == 0);
             Check("v" + v + ": no two piece footprints overlap (" + overlaps + ")", overlaps == 0);
+            // THE FOREST STILL BURNS, measured where it is robust: the wildfire clusters over all the seeded runs (one seeded
+            // 90 s flight only fits about three, so a single run's count tipped with any change to the ground; 2026-11-30).
+            // Floors about 10% under the counts at the natural-forms repaint (v1 506, v2 313 (309 before it), v3 9, v4 509).
+            if (runs == SeededRuns)
+                Check("v" + v + ": the forest still burns: " + clusters + " wildfire clusters over " + runs + " seeded runs (floor " +
+                      ClusterFloor[v] + ")", clusters >= ClusterFloor[v]);
         }
     }
+
+    static readonly int[] ClusterFloor = { 0, 455, 280, 8, 458 };
 
     static void Overlap(VerdantDirector d, BackdropPiece a, ref int overlaps)
     {
@@ -466,7 +474,7 @@ public static class VerdantBackdropTest
         });
         Check("over 90 s of flying the live loops (" + live + " samples, peak " + peak + ") stay within " + EmitterTolerancePx +
               " px of their points (worst " + runWorst.ToString("F2") + ") and animate", live > 150 && peak >= 2 && runWorst <= EmitterTolerancePx && advanced);
-        Check("the forest still burns: wildfire clusters " + d.Clusters + ", fires seen", d.Clusters >= 3);
+        Check("the forest still burns in a live flight: wildfire clusters " + d.Clusters + " (the counts are checked over the seeded runs)", d.Clusters >= 1);
         Object.DestroyImmediate(wb.gameObject);
 
         // without the loop atlases (Space has none) the emitters quietly show nothing

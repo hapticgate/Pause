@@ -1,0 +1,17 @@
+You are repainting part of ONE game-art ground painting for "Pause", a vertical phone-portrait 2D shooter. VERDANT world, "Hullhaven, the Landing Delta" (the Swamp Delta): a quiet, mostly abandoned jungle river delta where the swamp is taking the land back.
+
+VIEW: the camera looks STRAIGHT DOWN from very high (orthographic aerial map view, north up), everything small: a house roof is 14 to 24 pixels across, a tree crown 6 to 14. One sun from the upper left.
+
+Reference image 1 is the FINISHED ART of this stretch of a seamless scrolling ground loop. It is approved art by our one artist. Reference image 2 is the updated PLAN of the same area at the same framing (a flat colour-coded map, NOT art).
+
+YOUR JOB is a careful LOCAL REPAINT. Repaint ONLY the features listed below so their shapes follow image 2's new natural outlines. KEEP EVERYTHING ELSE in image 1 EXACTLY as it is, pixel for pixel as far as you can: the same trees, water, ripples, buildings, rocks, colours, brightness and positions, right up to the picture's edges. Do not restyle, re-light, recolour, sharpen, blur, crop, shift or zoom anything. The picture is cut back into a loop afterwards, so the edges must stay exactly as in image 1.
+
+STYLE: the repainted parts must look painted by the SAME ARTIST as the rest of image 1: the same crisp, gritty pixel-art rendering, the same palette (take every colour from image 1 itself), the same tree crowns, reed texture and water ripples at the same scale and contrast. No painterly softness, no smooth gradients, no outlines, no new colours. Do NOT copy image 2's flat colours or its thin plan lines literally: they only give positions and outlines.
+NATURAL FORMS: nothing geometric -- no perfect ovals, no even rings, no ruler-straight grids, no concentric circles. Shores wander, edges are broken and ragged, plots are uneven, things taper and fade into their surroundings.
+
+REPAINT THIS (pixel coordinates in the 1024 x 1536 output):
+THE LILY MERE's EAST SHORE (x 220-440, y 430-1000). In image 1 the round lily lake on the left still has a raised earth rim like a ring dyke running around its east side, between the lily water and the big river, from the top (about x 250, y 455) round the east (about x 410, y 720) to the bottom (about x 300, y 980). Repaint that rim away, but KEEP THE LAND: the mere and the big river must stay clearly SEPARATED by a strip of solid swamp land 30 to 60 pixels wide all along the east side (the mere is a lake beside the river, not part of it; only its one creek joins them). That strip becomes a natural, uneven bank of reeds, low swamp jungle and a few mangrove-like trees, wider in some places and narrower in others, its shore on the mere side wandering in small bays and reed points, a few reeds and pads straying into the mere, and its river side a ragged jungle bank with roots at the water. No path, no raised earth rim, no smooth arc, no line. Keep the mere's one creek where it runs out to the river (around x 395, y 600) and its small fan of foam in the river. No ring, no bank, no line around the water. Reference: the oxbow lakes of the Mekong and the Okavango, seen from the air.
+KEEP EXACTLY: the lily pads and their blooms, the mere's dark water, the big river on the right with its ripples and colour, all the jungle elsewhere.
+
+Paint ONE opaque PORTRAIT image, 1024 wide by 1536 high (2:3), filled edge to edge, and save it to the exact output path at the end.
+Output: write the final PNG to <scratch>/geo/jobs2/out_G.png

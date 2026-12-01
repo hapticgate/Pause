@@ -41,8 +41,19 @@ if CLASSMAP is None:                                                            
 SHADE=(96,72,34); RIDGE=(122,114,90); LIT=(178,168,132); DARKR=(84,78,62)
 band(offset(EP,92),56,SHADE)                                                                   # the cliff's shadow on the valley floor (wide: the cliff is tall)
 band(offset(EP,62),60,TALUS)                                                                   # the talus apron
-for y in range(150,H,420):                                                                     # talus fans spilling from the gullies
-    x=edge(y); P.poly(oval(x+74,y+20,44,70,-8),TALUS,(96,90,74),1)
+# talus cones spilling from the gullies (2026-11-30, the geometry audit: they were ovals half under the face, painted as round ledges
+# bitten out of the cliff): each cone starts narrow in its gully at the cliff's foot and spreads downslope (east, a little south) in a
+# ragged lobed toe of fallen blocks, one side longer than the other -- the scarp's foot is broken, never a half-disc. Reference: the scree
+# cones under the limestone scarps of the Dolomites and the gritstone edges of the Peak District, seen from the air.
+def cone(x, y, i):
+    pts=[(x+40,y-10)]
+    for k in range(25):
+        a=math.radians(-48+108*k/24)
+        R=(58+10*math.sin(i*1.7))*(1+.16*math.sin(3*a+i*.9)+.09*math.sin(7*a+i*2.3)+.05*math.sin(13*a+i))*(1+.25*(k/24))
+        pts.append((x+40+R*math.cos(a)*.9, y+R*math.sin(a)*1.25))
+    pts.append((x+40,y+12)); return pts
+for i,y in enumerate(range(150,H,420)):
+    x=edge(y); P.poly(cone(x,y,i),TALUS,(96,90,74),1)
 # the cliff FACE, seen steeply from above: a broad band shading from the lit lip (west) down to the dark foot (east), ribbed across by
 # gullies and buttresses running DOWN the face (lines across the band), so it reads as a drop and never as the top of a wall
 FACE=[(184,172,136),(160,150,118),(138,128,100),(116,108,84),(94,88,70),(74,70,56)]
@@ -81,7 +92,21 @@ P.line(oval(800,3330,60,120,0,40,-80,80),(20,60,50),28); P.line(oval(800,3330,60
 # ---- the Upper River: rises in the Tarn, south through the seam, down the plateau's west, over the Edge -------------------------
 up=spline([(250,3330),(232,3600),(214,3900),(200,H),(188,H+400),(205,H+800),(172,H+1200),(210,H+1550),(330,H+1800),(470,H+1930),(562,H+2000)],n=24)
 band(up,84,(20,60,50)); band(up,72,RIVER)
-P.poly(oval(250,3150,150,200),LARCH); P.poly(oval(250,3150,120,170),RIVER,(20,60,50),1.4)       # the Tarn, its larch ring
+# the Tarn (2026-11-30, the geometry audit: was a perfect oval in an even larch ring): a glacial tarn in a cirque under the West Ridge --
+# a broad head against the scree of the ridge (west), a shore that wanders in coves and points, a rock bar at the south where the Upper
+# River spills out; the larches stand thick on the sheltered east shore and thin out on the scree. Reference: the cirque tarns of the
+# Tatras and the Scottish Highlands (Lochnagar), seen from the air.
+TARN_RING=[(110,2990),(170,2940),(250,2928),(330,2950),(392,3010),(410,3100),(396,3200),(360,3280),(300,3350),(250,3372),(190,3340),(130,3280),(92,3190),(86,3080)]
+TARN=[(126,3040),(160,2998),(204,2980),(244,2972),(292,2986),(332,3014),(356,3062),(368,3120),(350,3180),(334,3236),(300,3282),(266,3324),
+      (236,3314),(204,3292),(166,3262),(132,3210),(114,3144),(112,3086)]
+def jag(pts, amp, ph):
+    pts=spline(pts,True,8); n=len(pts); out=[]
+    for i,(x,y) in enumerate(pts):
+        t=2*math.pi*i/n; a=pts[i-1]; b=pts[(i+1)%n]; tx,ty=b[0]-a[0],b[1]-a[1]; l=math.hypot(tx,ty) or 1
+        d=amp*(.5*math.sin(4*t+ph)+.3*math.sin(9*t+2.1*ph+1)+.2*math.sin(17*t+3.7*ph+2))
+        out.append((x+ty/l*d, y-tx/l*d))
+    return out
+P.poly(jag(TARN_RING,16,.7),LARCH); P.poly(jag(TARN,9,2.2),RIVER,(20,60,50),1.4)
 # ---- the Great Fall, the plunge pool, the outlet to the Lower River; the gauge and its beacon ---------------------------------
 P.poly(box(590,2005,60,40,-8),WHITE)                                                         # the fall over the Edge
 P.circle(648,2030,46,POOL,(20,60,50),1.4); P.circle(648,2030,24,WHITE)
