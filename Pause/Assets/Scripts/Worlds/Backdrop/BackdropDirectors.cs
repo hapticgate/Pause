@@ -315,6 +315,7 @@ public partial class SpaceDirector : BackdropDirector
         BuildAsteroidDrift();
         BuildExtras();
         BuildDocks();
+        BuildLandmarks();
 
         // Stars sit at their own small spread of depths: the farther, the
         // smaller, dimmer and slower. Most are pinpoints, a few glint.
@@ -377,6 +378,7 @@ public partial class SpaceDirector : BackdropDirector
     protected override void Step(float dt, float v)
     {
         StepStory(dt, v);
+        StepLandmarks(dt, v);
         foreach (var w in wisps.items)
         {
             if (!w.active) continue;
