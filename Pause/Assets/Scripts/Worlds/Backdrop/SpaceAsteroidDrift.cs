@@ -156,7 +156,8 @@ public partial class SpaceDirector
     public const int MarkOrder = 1;                     // sorting offset over the planet it sits on
 
     // ---- collisions: rock vs rock / clump / prop (pure scenery; see the header) ----
-    public const float EventGapMin = 6f, EventGapMax = 12f;     // s between deliberate events (the clock restarts on every contact)
+    public const float EventGapMin = 4f, EventGapMax = 9f;      // s between deliberate events (the clock restarts on every contact; a meeting that
+                                                                // will not line up lets the next one slip, so the pace lands around 6-12 s)
     public const float EventMeetMin = 1.5f, EventMeetMax = 9f;  // a lined-up meeting happens this many s ahead
     public const float BounceRestitution = 0.8f;        // share of the closing speed a bounce gives back
     public const float BounceKick = 0.22f;              // u/s vertical push apart (eases out at KickDrag)
