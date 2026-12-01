@@ -49,7 +49,23 @@ vultures circling the carcass; the camp's cook smoke. Worms swim the erg. (Deser
 | sand streamers (2) | the deep-erg crests | the tallest crests in the strongest wind |
 | keep-outs | knoll, clay pan, carcass, camp | painted features and the camp |
 | ground cannons, pinned pieces | the serir, the clay pan and the erg's interdune corridors (the mask's free ground: W / O / B) | hard gravel and firm sand hold a gun; never the knoll, the carcass or a cairn (AltitudeChangeTest / AltitudeLowPassTest need this ground) |
-| gun ground (guns.py -> guns.json on v1 and v4, 17 discs r 50; gun_ground.py check 0 problems, replay >= 3 placed / >= 3 seen per pass) | 16 in the GASSI (the gravel-floored corridors between the seif ridges, plan colour 206,166,114) and 1 on the cairn way's serir, one per ~170-260 rows in the low pass's reach, alternating corridors | the cairn way's guards dig in on hard ground only; never on a ridge's soft lit or shaded sand (the worms swim there), the Black Knoll, the carcass, the clay pan, a cairn, the camp or the caravan |
+| gun ground (guns.py -> guns.json on v1 and v4, 16 discs r 50 since 2026-12-01; gun_ground.py check 0 problems, replay >= 3 placed / >= 3 seen per pass; one row per disc below) | 16 in the GASSI (the gravel-floored corridors between the seif ridges, plan colour 206,166,114) and 1 on the cairn way's serir, one per ~170-260 rows in the low pass's reach, alternating corridors | the cairn way's guards dig in on hard ground only; never on a ridge's soft lit or shaded sand (the worms swim there), the Black Knoll, the carcass, the clay pan, a cairn, the camp or the caravan |
+| gun ground: gassi | 348,234 r50 | the first gassi off the erg's edge, dug into the foot of its west seif: the cairn way's northmost post |
+| gun ground: gassi | 276,480 r50 | the same corridor's mouth where it opens onto the serir, a pit facing the cairns |
+| gun ground: gassi | 528,546 r50 | the third corridor east, in the lee of its seif's Y-junction: the post that watches the deep erg |
+| gun ground: gassi | 528,798 r50 | the same corridor below the junction, in the lee of the ridge's west flank |
+| gun ground: serir edge | 186,1188 r50 | on the serir's gravel where the first seif runs out onto it, west of the glass pad's clay pan |
+| gun ground: gassi | 336,1308 r50 | the first corridor south of the clay pan, against the seif that walls the pan's east side |
+| gun ground: serir edge | 180,1650 r50 | on the serir at the foot of the erg's edge, below the clay pan's south tail: the cairn way's middle post |
+| gun ground: gassi | 348,2130 r50 | the first corridor where it bends east round the seif's tip, north of the buried bunker |
+| gun ground: gassi | 312,2382 r50 | the corridor's south end at the erg's edge, east of the buried bunker |
+| gun ground: serir edge | 204,2418 r50 | on the serir beside the buried bunker, a pit on hard pebble ground facing the dunes |
+| gun ground: gassi | 480,2670 r50 | the second corridor's mouth above the barchan train, where the seifs open out |
+| gun ground: barchan lee | 500,2844 r50 | in the lee of the barchan train's lead dune where it meets the first seif: the camp's own gun, covering it from the sand side |
+| gun ground: gassi | 390,3360 r50 | the first corridor south of the cairn way's last cairn, in its seif's lee |
+| gun ground: cairn way | 228,3426 r50 | on the cairn way's serir by the last cairn, west of the mirror silo: the way's southern guard |
+| gun ground: gassi | 270,3780 r50 | the corridor mouth at the erg's edge south of the mirror silo, under the seif's west flank |
+| gun ground: serir edge | 180,3852 r50 | on the serir by the seif's tip, the cairn way's southmost post before the loop turns |
 
 Quiet ground left empty: the barchan train, the ridges near the sea's edge.
 Sketch: desert_v1_wild_sketch_v1.png. Current: desert_v1_wild_current.png.
@@ -68,4 +84,7 @@ Alive: sand streamers (3, deep-erg crests), shimmer and a mirage glint on the cl
 carcass; the camp's cook smoke rises off the camp sprite's fire (within 4 px on the close-up) and leans east with the one west wind.
 Props: the camp in the Black Knoll's south-east lee, the caravan couched on the serir beside it, west of the tents under the knoll's south foot (moved off the barchan
 train the repaint put at the knoll's rows; level with the camp and a keep-out clear of it, 118 texels, so both stand and come into view together). Launch sites: crawler bay, buried bunker and mirror silo on the serir, the glass pad on the
-clay pan. Gun ground: guns.py (17 discs) in the gassi and on the cairn way, see the placement table.
+clay pan. Gun ground: guns.py (16 discs since 2026-12-01) in the gassi and on the cairn way, see the placement table.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Desert 1`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). The gun pits zigzagged down the corridors in ruler columns, three of them in line with the camp and the caravan; each now stands at a seif's foot or the serir's edge (never a corridor's open middle), one per place in the table above; the 17th, a twin a disc-width from the pit at 180,1650, is left empty. v4 Night Dunes stands on the same discs (same guns.py). Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 3 / 3, 4.15, after 3 / 3, 3.71. Held by PlacementSenseTest.

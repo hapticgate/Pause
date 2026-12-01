@@ -120,22 +120,22 @@ Every live thing on Ammar's ground is put where its people or its story put it (
 | spring glint | 255, 2457 | on the Weeping Wall's pool |
 | dam grit | 452, 1090 | blowing through the dam's breach |
 | worms, dust devils, gusts | the wash and the Sand Reach (mask W) | the soft sand only, never through a prop's, site's or loop's keep-out |
-| ground cannons only (gun discs, 27) | the Narrows' floor (448,60 / 448,3940 / 448,4040) | the only open ground between the walls where the loop closes; nobody lives here, the guns hold the one way through |
-| ground cannons only | the north throat (448,180 / 448,420) | the wash between the upper ruins where it leaves the reservoir: the only clear floor |
-| ground cannons only | the reservoir crust (460,580 / 460,750) | the company's battery on the dead reservoir between its glass pad and mirror silo, off the heat shimmer |
-| ground cannons only | the mirror silo's crust (595,945) | the silo's own guard gun on the east crust, south of the array |
-| ground cannons only | above the dam (480,1000) | the last crust before the dam: it covers the breach, clear of the dam grit |
-| ground cannons only | the island terrace (495,1335 / 470,1440 / 490,1540) | the east bench and wash between the Lower Town and the island mesa, below the rubble fan |
-| ground cannons only | under the island (470,1720) | the wash south of the broken causeway, under the island's west face |
-| ground cannons only | round the canyon dock (415,1805 / 440,2005 / 480,2060) | the dock's guard guns on the flood-scoured floor either side of its pad |
-| ground cannons only | below the Lower Town (460,2140) | the wash below the town's south end, short of the cataract |
-| ground cannons only | the cataract's lip (450,2225) | the basalt step above the falls, firm rock floor |
-| ground cannons only | the open east floor under the cataract (560,2470) | the company's forward gun north of its mine, up the gorge; the nomads at the spring are peaceful (no gun at the spring or the plunge pools) |
-| ground cannons only | short of the South Gate (390,3110) | the company's picket on the open floor on the way in to its mine |
-| ground cannons only | under the tomb doors (320,2940) | the company's battery on the west floor over the necropolis it digs |
-| ground cannons only | under the rim housing (535,3100) | the housing's guns on the east bench below it, where its haul road comes down |
-| ground cannons only | outside the South Gate (470,3360) | the company's picket on the sand outside the gate, between the fallen colossi's shadows |
-| ground cannons only | the Sand Reach (600,3450 / 470,3560 / 330,3690 / 440,3840) | the buried silo's guards, dug into the dune troughs round it (the only ground in the Reach; soft sand the worms and dust devils also wander) |
+| ground cannons only (gun discs, 27 sites, 13 armed since 2026-12-01) | the Narrows' floor (468,96 / 448,3940 [left empty 2026-12-01] / 448,4040 [left empty 2026-12-01]) | the only open ground between the walls where the loop closes; nobody lives here, the guns hold the one way through |
+| ground cannons only | the north throat (448,180 [left empty 2026-12-01] / 438,342) | the wash between the upper ruins where it leaves the reservoir: the only clear floor |
+| ground cannons only | the reservoir crust (492,582 / 460,750 [left empty 2026-12-01]) | the company's battery on the dead reservoir between its glass pad and mirror silo, off the heat shimmer |
+| ground cannons only | the mirror silo's crust (595,945 [left empty 2026-12-01]) | the silo's own guard gun on the east crust, south of the array |
+| ground cannons only | above the dam (474,1008) | the last crust before the dam: it covers the breach, clear of the dam grit |
+| ground cannons only | the island terrace (540,1368 / 470,1440 [left empty 2026-12-01] / 490,1540 [left empty 2026-12-01]) | the east bench and wash between the Lower Town and the island mesa, below the rubble fan |
+| ground cannons only | under the island (474,1668) | the wash south of the broken causeway, under the island's west face |
+| ground cannons only | round the canyon dock (396,1740 / 440,2005 [left empty 2026-12-01] / 480,2060 [left empty 2026-12-01]) | the dock's guard guns on the flood-scoured floor either side of its pad |
+| ground cannons only | below the Lower Town (460,2140 [left empty 2026-12-01]) | the wash below the town's south end, short of the cataract |
+| ground cannons only | the cataract's lip (450,2225 [left empty 2026-12-01]) | the basalt step above the falls, firm rock floor |
+| ground cannons only | the open east floor under the cataract (560,2470 [left empty 2026-12-01]) | the company's forward gun north of its mine, up the gorge; the nomads at the spring are peaceful (no gun at the spring or the plunge pools) |
+| ground cannons only | short of the South Gate (324,3144) | the company's picket on the open floor on the way in to its mine |
+| ground cannons only | under the tomb doors (390,2796) | the company's battery on the west floor over the necropolis it digs |
+| ground cannons only | under the rim housing (535,3100 [left empty 2026-12-01]) | the housing's guns on the east bench below it, where its haul road comes down |
+| ground cannons only | outside the South Gate (558,3348) | the company's picket on the sand outside the gate, between the fallen colossi's shadows |
+| ground cannons only | the Sand Reach (648,3546 / 470,3560 [left empty 2026-12-01] / 246,3702 / 366,3846) | the buried silo's guards, dug into the dune troughs round it (the only ground in the Reach; soft sand the worms and dust devils also wander) |
 
 Dealt zones: none. v2's props atlas carries only the four story kinds (no balloons) and all four are placed (StoryProps); no oil rig, wind farm,
 zeppelin, spaceport, mountain or wreck is ever dealt on this layout. The low pass's ground cannons stand only on the gun discs above
@@ -159,3 +159,6 @@ Every pinned loop has a keep-out. No worm path, dust devil or other wanderer is 
 ## What is NOT there
 No random scatter of rocks or ruins, no generator noise, no stamped houses, no grid city, no repeated mesa, no lilac salt
 pan, no water except the one spring pool, no purple.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Desert 2`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). The canyon's discs ran down the middle of the wash in one column (the floor is the only open ground between the walls), most of them three in a line within any view and with the dock, the camp and the dig. Now 13 of the 27 places are armed, alternating wall feet down the canyon; the 14 left empty are marked in the table (the Lower Town to cataract stretch is the nomads' and the caravans', unarmed). Placed and seen drop from 3 to 2 per pass at the worst offset: a narrow canyon holds no third gun off the line of two. The elite landing sites (pads, silos) stand on the open flats by design and are exempt from the open-field rule. Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 3 / 3, 4.11, after 2 / 2, 3.65. Held by PlacementSenseTest.

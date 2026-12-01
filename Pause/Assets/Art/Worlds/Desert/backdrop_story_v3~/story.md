@@ -46,7 +46,28 @@ of grey waders at the brine pool (lifting and settling); glints on the brine.
 | sand streamers (2) | the lunette crests | the dunes the wind built |
 | keep-outs | brine pool, islet and its tracks, deltas | painted features |
 | ground cannons, pinned pieces | the playa's clay ends, the fans, the shorelines and the lunettes (W / O / B) | hard ground round the basin; never the brine pool, the islet and its tracks or a delta (AltitudeChangeTest / AltitudeLowPassTest need this ground) |
-| gun ground (guns.py -> guns.json, 21 discs r 50; gun_ground.py check 0 problems, replay >= 4 placed / >= 3 seen per pass) | 15 on the playa's hard floor (cracked clay, shorelines, gravel fans) and 6 on the dry salt crust, one per ~160-240 rows in the low pass's reach, alternating sides of the crust, all west of x 580 | the basin's floor is the firmest open ground in the picture and the crust bears a vehicle (the tyre ruts cross it); never on the lunettes' soft sand or their ragged sand margin (the worms swim the sand), the brine pool, the islet and its tracks, a delta or a launch site |
+| gun ground (guns.py -> guns.json, 21 discs r 50, one row per disc below; gun_ground.py check 0 problems, replay >= 4 placed / >= 3 seen per pass) | 15 on the playa's hard floor (cracked clay, shorelines, gravel fans) and 6 on the dry salt crust, one per ~160-240 rows in the low pass's reach, alternating sides of the crust, all west of x 580 | the basin's floor is the firmest open ground in the picture and the crust bears a vehicle (the tyre ruts cross it); never on the lunettes' soft sand or their ragged sand margin (the worms swim the sand), the brine pool, the islet and its tracks, a delta or a launch site |
+| gun ground: playa | 234,174 r50 | the north playa's cracked clay at the gravel fan's toe, west of the old shoreline rings |
+| gun ground: playa | 534,228 r50 | the clay inside the shoreline rings' east arm, short of the lunette margin |
+| gun ground: playa | 282,432 r50 | the clay at the rings' west arm, north of the glass pad |
+| gun ground: playa | 222,708 r50 | the clay at the fan's toe, west of the sailing stone's track |
+| gun ground: playa | 558,882 r50 | the clay below the stone's track, above the salt crust's north tip |
+| gun ground: salt crust | 396,1044 r50 | the salt crust's north tip, where the tyre ruts come onto it |
+| gun ground: salt crust | 390,1362 r50 | the crust's west half mid-basin, beside the ruts |
+| gun ground: shoreline | 252,1404 r50 | the west shoreline's gravel beside the ruts, across from the crust pit |
+| gun ground: playa | 660,1656 r50 | the clay strip between the crust's east edge and the lunette margin |
+| gun ground: salt crust | 354,1968 r50 | the crust's west edge by the boulder |
+| gun ground: shoreline | 246,1956 r50 | the west shoreline gravel at the crust's edge, a pit's width from the boulder pit |
+| gun ground: salt crust | 468,2196 r42 | the crust north of the brine pool, off its keep-out |
+| gun ground: salt crust | 336,2430 r50 | the crust west of the brine pool, between the pool and the shoreline track |
+| gun ground: salt crust | 492,2634 r50 | the crust south of the brine pool and its islet's stones |
+| gun ground: playa | 276,2880 r50 | the west clay below the dark fan where the old track crosses |
+| gun ground: playa | 606,3000 r50 | the clay at the crust's south tail, inside the lunette margin |
+| gun ground: playa | 318,3258 r50 | the clay round the south salt lobe's west edge |
+| gun ground: playa | 524,3300 r50 | the east clay flat north of the crawler bay: the bay's own guard pit (moved off the lunette sand at 720,3486) |
+| gun ground: playa | 204,3570 r50 | the west clay at the southern fans' foot |
+| gun ground: playa | 462,3810 r50 | the southern fan's toe on hard clay |
+| gun ground: shoreline | 312,3870 r50 | the south end's shoreline gravel, before the loop turns |
 
 Quiet ground left empty: the clay rings between the shorelines, the middle of the crust.
 Sketch: desert_v3_wild_sketch_v1.png. Current: desert_v3_wild_current.png.
@@ -66,3 +87,6 @@ into the dunes; the last small west tips (rows 1680 - 2912) went in a third pass
 40 rows). The mask's sand line (lun) still holds: no gun disc or launch site touches the new sand. Pixel-finished on Desert's shared `desert`
 palette (the same planet as Ammar and the Erg Edge). The crawler bay moved to the clay flat at (550, 3460), the only stretch between the
 crust and the sand margin wide enough for its pad. No props (the basin is empty), no animals but the worms in the lunettes.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Desert 3`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). The playa and crust discs alternated sides down straight columns; they now stand on the old shorelines, the fan toes and the crust's edges, one row per disc in the table (the crawler bay's guard pit moved off the lunette sand, 720,3486, to the east clay at 524,3300). Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 4 / 3, 4.38, after 4 / 3, 4.60. Held by PlacementSenseTest.
