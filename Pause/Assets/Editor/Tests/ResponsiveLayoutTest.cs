@@ -5,8 +5,8 @@ using UnityEngine;
 // checked by the screen-fit rig for the layout failures only: a tap target off the screen or outside the safe area
 // (OFFSCREEN / SAFE / CUTOUT / CORNER / HOMEBAR), two tap targets overlapping (OVERLAP), a target under the finger floor
 // (TAPSIZE). Targets inside a scroll viewport (the Options column on a short canvas) count when they are visible there.
-// The home screen is also checked for the PAUSE logo clearing the PLAY button, and the run HUD's "x1.5 LOW" tag for sitting on
-// the right, clear of the drone coins and every other HUD piece (LowTagClear).
+// The home screen is also checked for the PAUSE logo clearing the PLAY button, and the read-out's low-pass plate ("x3.5 LOW" /
+// "x1.5 LOW", ScoreHud.LowTag) for fitting its rows without moving the panel (LowPlate).
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod ResponsiveLayoutTest.Run
 public static class ResponsiveLayoutTest
@@ -137,7 +137,7 @@ public static class ResponsiveLayoutTest
         }
         DockRackFits();
         PopupCaps();
-        LowTagClear();
+        LowPlate();
         foreach (var device in WideDevices)
         {
             Check(device.id + ": is " + ScreenFrame.Classify(device.w, device.h) + " (no dpi)", device.noDpi && ScreenFrame.Classify(device.w, device.h) >= ScreenFrame.Aspect.Wide);
@@ -168,89 +168,168 @@ public static class ResponsiveLayoutTest
         }
     }
 
-    // ---- the "x1.5 LOW" tag (ScoreHud.LowTag) -----------------------------------------------------------------
+    // ---- the low-pass plate (ScoreHud.LowTag) ---------------------------------------------------------------------
     //
-    // It used to hang under the read-out's left edge, over the drone coins. On every device in the matrix and the wide
-    // desktop windows, with and without the rails, under every world's board frame: its slot (the 1.4x punch included)
-    // is inside the safe area and the band, on the right-hand side (centre right of the lane's middle, wholly right of or
-    // below the coin row and its pips), and overlaps none of: the read-out and its painted frame, any coin slot or mode pip
-    // (one row at every drone count, both rows), the Replay / Home buttons, the boss chip (reserved, up or not) and every
-    // booster slot. All rects are built here from the HUD pieces' own layout code, not from ScoreHud's obstacle list.
-    static void LowTagClear()
+    // The real read-out, built as gameS1 has it (the 351 x 91 panel, its 323 x 73 rows, SPEED and PAUSES; ScoreHud.Attach adds
+    // the SCORE row: 351 x 131), in Orbitron Bold. For "x3.5 LOW" (a x2 carried in) and "x1.5 LOW", scores of 1 to 7 digits,
+    // no chain / x2 / x3 / x4, the NEW tag off and on, PAUSES 5 and 99, every world's left padding: the plate sits in the x2
+    // slot at 19 units, else 17, else the PAUSES row's right end; its slot (punch included) overlaps neither the score figure,
+    // the chain, the NEW tag, the PAUSES figure nor the LOOP badge (hidden while it is there), stays inside its row, and is
+    // never under 17 units; the x2 plate is never up with it; and the panel and every row keep their size. Then, per device,
+    // the plate's smallest type in points.
+    static void LowPlate()
     {
         var font = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Orbitron/Orbitron-Bold.ttf");
-        Check("low tag: the HUD face (Orbitron Bold) loads for measuring", font != null);
-        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        string label = ScoreHud.LowTagLabel(AltitudeTuning.LowScoreMultiplier);
+        Check("low plate: the HUD face (Orbitron Bold) loads", font != null);
+        if (font == null) return;
+        float k = 1f;
+        var root = new GameObject("~LowPlateCanvas", typeof(RectTransform), typeof(Canvas));
+        try
+        {
+            using (new TestHarness.Sandbox())
+            {
+                RunScore.LowBonusSource = () => k;
+                RunScore.BeginRun(true, false, false);
+                ScoreMultiplier.Reset();
+                root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+                var panel = new GameObject("Model Panel", typeof(RectTransform)).GetComponent<RectTransform>();
+                panel.SetParent(root.transform, false);
+                panel.sizeDelta = new Vector2(351f, 91f);
+                var rows = new GameObject("PanelTexts", typeof(RectTransform), typeof(UnityEngine.UI.VerticalLayoutGroup)).GetComponent<RectTransform>();
+                rows.SetParent(panel, false);
+                rows.sizeDelta = new Vector2(323f, 73f);
+                rows.anchoredPosition = new Vector2(6f, -4.5f);
+                var vlg = rows.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
+                vlg.spacing = 7f; vlg.childControlWidth = vlg.childControlHeight = true; vlg.childForceExpandWidth = vlg.childForceExpandHeight = true;
+                System.Func<string, string, UnityEngine.UI.Text> row = (name, text) =>
+                {
+                    var t = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Text)).GetComponent<UnityEngine.UI.Text>();
+                    t.transform.SetParent(rows, false);
+                    t.font = font; t.fontSize = ScoreHud.FontSize; t.fontStyle = FontStyle.Bold; t.alignment = TextAnchor.MiddleLeft;
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.text = text;
+                    return t;
+                };
+                var speed = row("SpeedText", "SPEED  60");
+                var pauses = row(ScoreHud.LoopRowName, "PAUSES  99");
+                var hud = ScoreHud.Attach(root, speed);
+                Check("low plate: the SCORE row is added (panel 351 x 131, rows 323 x 113)", hud != null && panel.sizeDelta == new Vector2(351f, 131f) && rows.sizeDelta == new Vector2(323f, 113f));
+                if (hud == null) return;
+                var cue = hud.ScoreText.GetComponent<ScoreX2Cue>();
+                hud.LoopBadge.text = ScoreHud.LoopBadgeLabel(1);
+                int cases = 0, bad = 0, both = 0;
+                string firstBad = null;
+                var spots = new Dictionary<ScoreHud.LowTagSpot, int>();
+                Vector2 panelSize = Vector2.zero, rowsSize = Vector2.zero;
+                float t = 100f;
+                for (int pad = 0; pad <= 8; pad += 4)
+                {
+                    vlg.padding.left = pad;
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rows);
+                    if (panelSize == Vector2.zero) { panelSize = panel.rect.size; rowsSize = rows.rect.size; }
+                    foreach (bool x2 in new[] { true, false })
+                    for (int digits = 1; digits <= 7; digits++)
+                    foreach (string chain in new[] { "", "x2", "x3", "x4" })
+                    foreach (bool isNew in new[] { false, true })
+                    foreach (string pauseText in new[] { "PAUSES  5", "PAUSES  99" })
+                    {
+                        k = 1f; t += 1f;
+                        hud.TickLowTag(t);   // off between cases: a fresh punch-in each time
+                        ScoreMultiplier.Reset();
+                        if (x2) ScoreMultiplier.Tick(ScoreMultiplier.StreakSeconds + 1f, SpeedRamp.Cap);
+                        hud.ScoreText.text = ScoreHud.Label(long.Parse(new string('9', digits)));
+                        hud.ChainText.text = chain;
+                        pauses.text = pauseText;
+                        hud.NewTag.text = isNew ? ScoreHud.NewTagLabel : "";
+                        k = AltitudeTuning.LowScoreMultiplier;
+                        hud.TickLowTag(t);
+                        hud.ForceNewTagPlacement();
+                        cue.Refresh(t);
+                        var fit = hud.LowTagPlacement;
+                        cases++;
+                        spots[fit.spot] = spots.ContainsKey(fit.spot) ? spots[fit.spot] + 1 : 1;
+                        if (cue.Plate.enabled && hud.LowTag.enabled) both++;
+
+                        string why = null;
+                        float rowW = hud.ScoreText.rectTransform.rect.width;
+                        float lowMin = fit.SlotMin, lowMax = fit.SlotMax;
+                        string want = x2 ? "x3.5 LOW" : "x1.5 LOW";
+                        if (hud.LowTag.text != want) why = "label '" + hud.LowTag.text + "', not '" + want + "'";
+                        else if (fit.size < ScoreHud.LowTagSmallFontSize || hud.LowTag.fontSize != fit.size) why = "type " + hud.LowTag.fontSize + " under 17";
+                        else if (lowMin < -.01f || lowMax > rowW - ScoreHud.BadgeInset + .01f) why = "slot " + lowMin + ".." + lowMax + " outside the row (" + rowW + ")";
+                        else if (fit.OnScoreRow)
+                        {
+                            float figure = hud.ScoreText.preferredWidth;
+                            float chainMin = string.IsNullOrEmpty(chain) ? float.MaxValue : RightEdge(hud.ChainText, hud.ScoreText) - hud.ChainText.preferredWidth;
+                            if (lowMin < figure) why = "over the score figure (ends " + figure + ")";
+                            else if (lowMax > chainMin) why = "over the chain (starts " + chainMin + ")";
+                            else if (isNew && hud.NewTagInline && lowMax > RightEdge(hud.NewTag, hud.ScoreText) - hud.NewTag.preferredWidth)
+                                why = "over the NEW tag";
+                            else if (hud.LowTag.transform.parent != hud.ScoreText.transform) why = "not on the SCORE row";
+                        }
+                        else
+                        {
+                            if (lowMin < pauses.preferredWidth) why = "over the PAUSES figure (ends " + pauses.preferredWidth + ")";
+                            else if (hud.LoopBadge.enabled) why = "LOOP badge still up under it";
+                            else if (hud.LowTag.transform.parent != pauses.transform) why = "not on the PAUSES row";
+                        }
+                        if (why == null && (panel.rect.size != panelSize || rows.rect.size != rowsSize)) why = "panel resized to " + panel.rect.size + " / rows " + rows.rect.size;
+                        if (why != null) { bad++; if (firstBad == null) firstBad = "pad " + pad + " " + want + " " + digits + " digits chain '" + chain + "' NEW " + isNew + " '" + pauseText + "' " + fit.spot + ": " + why; }
+                    }
+                }
+                k = 1f; hud.TickLowTag(t + 1f);
+                Check("low plate: " + cases + " rows; it fits beside the score at 19 (" + Count(spots, ScoreHud.LowTagSpot.ScoreRow) + "), at 17 (" + Count(spots, ScoreHud.LowTagSpot.ScoreRowSmall) +
+                      "), else drops to the PAUSES row (" + Count(spots, ScoreHud.LowTagSpot.PausesRow) + "): all three happen",
+                      Count(spots, ScoreHud.LowTagSpot.ScoreRow) > 0 && Count(spots, ScoreHud.LowTagSpot.ScoreRowSmall) > 0 && Count(spots, ScoreHud.LowTagSpot.PausesRow) > 0 && Count(spots, ScoreHud.LowTagSpot.None) == 0);
+                Check("low plate: never over the score figure, the chain, the NEW tag, the PAUSES figure or the LOOP badge, never under 17 units, the panel never resized" +
+                      (firstBad != null ? " (" + bad + " bad, first: " + firstBad + ")" : ""), bad == 0);
+                Check("low plate: the x2 plate and the amber plate never show together (" + both + " times)", both == 0);
+                Check("low plate: gone with the pass, LOOP back", !hud.LowTag.enabled && hud.LoopBadge.enabled && panel.rect.size == panelSize);
+            }
+        }
+        finally
+        {
+            RunScore.LowBonusSource = null;
+            RunScore.EndRun(RunScore.RunId);
+            ScoreMultiplier.Reset();
+            Object.DestroyImmediate(root);
+        }
+        LowPlateType();
+    }
+
+    static int Count(Dictionary<ScoreHud.LowTagSpot, int> d, ScoreHud.LowTagSpot s) { int n; return d.TryGetValue(s, out n) ? n : 0; }
+
+    // A right-aligned child Text's right edge, in `row`'s units from its left edge.
+    static float RightEdge(UnityEngine.UI.Text child, UnityEngine.UI.Text row)
+    {
+        var c = new Vector3[4];
+        child.rectTransform.GetWorldCorners(c);
+        Vector3 local = row.rectTransform.InverseTransformPoint(c[2]);
+        return local.x - row.rectTransform.rect.xMin;
+    }
+
+    // The plate's smallest type (17 units) on every device, in points / dp, where the read-out is drawn (rails on, its lane
+    // shrink): at least 7, or -- where the board's own 19-unit rows are under 7 already (a canvas squeezed past the floor) --
+    // no less than 17/19 of them.
+    static void LowPlateType()
+    {
         var devices = new List<FitDevice>(Devices);
         devices.AddRange(WideDevices);
-        int cases = 0;
         foreach (var d in devices)
         {
-            int bad = 0;
-            string firstBad = null;
-            var spots = new HashSet<string>();
             using (ScreenInfo.Override(d.w, d.h, d.Safe, d.Cutouts, d.ReportedDpi, d.ios))
             {
                 var screen = new Vector2(d.w, d.h);
-                Rect safe = d.Safe;
                 float hs = UiScale.Apply(HudStyler.ScaleWithScreenSize(screen, new Vector2(800f, 600f), UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, 0f),
                                          UiScaleFloor.SceneTapUnits, UiScaleFloor.SceneTextUnits);
-                var size = new Vector2((WorldBanner.Measure(font, label, ScoreHud.LowTagFontSize, hs) + ScoreHud.LowTagPadUnits) * hs, ScoreHud.LowTagHeightUnits * hs);
-                foreach (float rail in new[] { 0f, BossRails.InnerEdge })
-                for (int world = 0; world < HudSkin.WorldCount; world++)
-                {
-                    var band = TopBand.FrameFor(safe, screen, rail, d.Cutouts, world);
-                    Rect hud = HudStyler.HudScreenRect(band, screen, hs, new Vector2(351f, 131f + ScoreHud.RowStep));
-                    ScoreHud.LowTagSpot spot;
-                    Rect slot = ScoreHud.LowTagSlot(band, safe, screen, hud, world, size, out spot);
-                    Rect rest = ScoreHud.LowTagRestRect(slot, size);
-                    spots.Add(spot.ToString());
-                    cases++;
-
-                    var others = new List<KeyValuePair<string, Rect>>();
-                    others.Add(new KeyValuePair<string, Rect>("read-out", Rect.MinMaxRect(hud.xMin, hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world), hud.xMax, hud.yMax)));
-                    var row = ShotAtomHud.Compute(band, safe, screen, hud, world, 1);
-                    float coinsRight = float.MinValue, coinsBottom = float.MaxValue;
-                    for (int i = 0; i < ShotAtomHud.Columns; i++)
-                    {
-                        Rect c = ShotAtomHud.SlotRect(row, i);
-                        others.Add(new KeyValuePair<string, Rect>("coin " + i, c));
-                        coinsRight = Mathf.Max(coinsRight, c.xMax); coinsBottom = Mathf.Min(coinsBottom, c.yMin);
-                    }
-                    for (int p = 0; p < DroneSquad.MaxSlots; p++)
-                    {
-                        Rect c = ShotAtomHud.PipRect(row, screen, p);
-                        others.Add(new KeyValuePair<string, Rect>("pip " + p, c));
-                        coinsRight = Mathf.Max(coinsRight, c.xMax); coinsBottom = Mathf.Min(coinsBottom, c.yMin);
-                    }
-                    others.Add(new KeyValuePair<string, Rect>("replay", PauseQuickActions.ButtonScreenRect(band, screen, 0)));
-                    others.Add(new KeyValuePair<string, Rect>("home", PauseQuickActions.ButtonScreenRect(band, screen, 1)));
-                    others.Add(new KeyValuePair<string, Rect>("quick actions", PauseQuickActions.ScreenRectFor(band, screen)));
-                    others.Add(new KeyValuePair<string, Rect>("boss chip", BossWarningHud.ComputeLayout(safe, screen, hud, band).chip));
-                    for (int b = 0; b < BoosterHud.MaxSlots; b++)
-                        others.Add(new KeyValuePair<string, Rect>("booster " + b, BoosterHud.SlotRect(band, safe, screen, hud, b)));
-
-                    string why = null;
-                    foreach (var o in others)
-                        if (o.Value.width > 0f && o.Value.height > 0f && slot.Overlaps(o.Value)) { why = "overlaps " + o.Key + " " + o.Value; break; }
-                    if (why == null && !(slot.xMin >= safe.xMin - .5f && slot.xMax <= safe.xMax + .5f && slot.yMin >= safe.yMin - .5f && slot.yMax <= safe.yMax + .5f))
-                        why = "outside the safe area " + safe;
-                    if (why == null && !(slot.xMin >= band.left - .5f && slot.xMax <= band.right + .5f))
-                        why = "outside the band " + band.left + ".." + band.right;
-                    if (why == null && !(slot.center.x >= (band.left + band.right) * .5f))
-                        why = "not on the right-hand side (centre " + slot.center.x + ")";
-                    if (why == null && !(slot.xMin >= coinsRight || slot.yMax <= coinsBottom))
-                        why = "neither right of the coins (" + coinsRight + ") nor below them (" + coinsBottom + ")";
-                    if (why == null && !(rest.xMin >= slot.xMin - .01f && rest.xMax <= slot.xMax + .01f && rest.yMin >= slot.yMin - .01f && rest.yMax <= slot.yMax + .01f))
-                        why = "rest rect " + rest + " outside its slot";
-                    if (why != null) { bad++; if (firstBad == null) firstBad = "rail " + rail + " world " + world + " " + spot + " slot " + slot + ": " + why; }
-                }
+                var band = TopBand.FrameFor(d.Safe, screen, BossRails.InnerEdge, d.Cutouts);
+                Rect read = HudStyler.HudScreenRect(band, screen, hs, new Vector2(351f, 131f));
+                float ppt = UiScale.PxPerPointFor(d.ReportedDpi, d.ios, d.w, d.h);
+                float unitPx = read.width / 351f;
+                float plate = ScoreHud.LowTagSmallFontSize * unitPx / ppt, rows = ScoreHud.FontSize * unitPx / ppt;
+                Check("low plate @ " + d.id + ": 17 units = " + plate.ToString("0.0") + " pt (the rows' 19 = " + rows.ToString("0.0") + " pt)",
+                      plate >= UiScale.MinTextPt - .05f || (rows < UiScale.MinTextPt && plate >= rows * ScoreHud.LowTagSmallFontSize / ScoreHud.FontSize - .05f));
             }
-            Check("low tag @ " + d.id + ": on the right, clear of the coins, pips, read-out, Replay/Home, boss chip and boosters, in the safe area (" +
-                  string.Join("/", new List<string>(spots).ToArray()) + ")" + (firstBad != null ? " FIRST BAD " + firstBad : ""), bad == 0);
         }
-        Check("low tag: " + cases + " layouts checked", cases > 0);
     }
 
     // ---- the modal cards (FLIGHT COMPLETE, the ship offer, the upgrade offer) ----------------------------------

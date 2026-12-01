@@ -52,8 +52,8 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
   - **The level is not longer for it.** The level's distance and clock go on being flown at the stored speed while the
     ship is held slow, so the boss comes when it always did. What is slow is what the pilot sees and feels: the ground,
     the walls, the HUD figure and the score's speed multiplier.
-  - **The max-speed x2 streak is paused as it is** while the speed is held: it neither builds nor breaks, and a x2 already
-    earned keeps paying. The descent is the game's doing, not the pilot's.
+  - **The max-speed x2 streak is paused as it is** while the speed is held: it neither builds nor breaks (a lost heart still
+    ends it), and a x2 already earned keeps paying. The descent is the game's doing, not the pilot's.
   - **Desert and Tide:** 20 from the dive through the denied climb, the warning and the fight (which holds its own 20);
     the stored speed comes back on the "ALTITUDE RESTORED" climb after the win.
   - **Nothing leaks:** a PAUSE holds it; DESCENT RUSH LOOP replays from the stored speed; a visit that ends down low lets
@@ -341,10 +341,16 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
   pass, raised so the 40 s pass pays the same). Over the 42 s down low that is about 30 extra "dust seconds": **about
   +11% star dust a planet** on a world worth about 280 (the 160 s level plus 40 s of boss at x3). A low boss world's
   pass runs 15 s longer (its warning), about +14% there.
-- **Score x1.5** on what the pilot earns down low: distance, kills, elites, shielded shots, star dust, atoms, blinks. It is
-  applied to the finished figure inside `RunScore`, so the chain and speed cap and the x2 streak are untouched. Boss, world
-  and danger bonuses and every penalty are never scaled. No leaderboard rule or field changed.
-- **HUD:** "x1.5 LOW" hangs under the read-out while the bonus is on (the SCORE, SPEED and PAUSES rows are full).
+- **Score x1.5** on what the pilot earns down low: distance, kills, elites, star dust, atoms, blinks. It **adds** to a x2
+  streak carried into the dive (user, 2026-11-30: "make 2+1.5 = 3.5x"): **x3.5** with the x2, x1.5 without it (they used to
+  multiply, x3). One combined factor (`ScoreMultiplier.FactorFor`), applied once inside `RunScore`, after the chain and speed
+  cap; `RunScore.LowBonusPoints` is what the pass added over the x2 alone. A heart lost down low ends the x2 (x1.5 from
+  then); a x2 still held after the climb pays x2 again. Boss, world and danger bonuses and every penalty are never scaled.
+  No leaderboard rule or field changed.
+- **HUD:** an amber plate in the read-out's SCORE row, in the x2 plate's slot (user: "on low altitude you cannot get 2x for
+  max speed so replacing that spot makes most sense"): "x3.5 LOW" or "x1.5 LOW", the x2 plate hidden while it shows. 19
+  units where it fits beside the score with its punch, else 17, else it drops a line to the PAUSES row's right end (LOOP n
+  yields for the pass), like the NEW tag drops when its row is full. The panel never moves or resizes (ScoreHud.LowTag).
 - **Dust vacuum:** during the climb every star dust on screen flies into the ship. It pulls dust only and is not a magnet
   (no combo, no fusion, never cuts a real magnet short).
 - **Tally:** two lines, "LOW PASS" over "+2,340  85 DUST", as the ship levels out, gone before the warning's text.
@@ -502,7 +508,7 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   backdrop's limits; the score bonus and HUD tag; the roll, the safe roll and the shadow, under PAUSE too; the vacuum; the
   dogfight with the cannons live (only elites, at most 2 and 5, every way in shadowed a beat ahead, **combined fairness**,
   quiet exits); the achievements; DESCENT RUSH.
-- **`AltitudeBannerFitTest`:** every altitude banner (and the "x1.5 LOW" tag) inside the safe area on iPhone 15,
+- **`AltitudeBannerFitTest`:** every altitude banner (and the read-out holding the "x1.5 LOW" plate) inside the safe area on iPhone 15,
   1080x1920, 1080x2520, 1080x2640 and iPad, at its largest pose, with readable type.
 - **`LowBossTest`:** the live sequence for Desert and Tide and that every other boss climbs; the denied climb as a hit
   (one impact, three pulses, the rumble's decay, the music cut and slam, the hull's struggle); the 15 s and 30 s warnings;

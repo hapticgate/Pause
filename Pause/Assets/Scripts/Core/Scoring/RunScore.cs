@@ -87,9 +87,10 @@ public static class RunScore
     static int shieldedShotsThisShield;
 
     // THE LOW-ALTITUDE BONUS (AltitudeTuning.LowScoreMultiplier, x1.5): while the altitude change's low pass runs, everything the
-    // pilot EARNS by flying -- distance, kills, elites, shielded shots, star dust, atoms, blinks -- counts x this, after every
-    // other multiplier (it is applied to the finished figure, so the chain / speed cap and the x2 streak are untouched). The boss,
-    // world and danger bonuses and every penalty are never scaled. 1 outside the pass, with the feature off and once the run ends.
+    // pilot EARNS by flying -- distance, kills, elites, star dust, atoms, blinks -- counts x this, after the chain / speed cap.
+    // It ADDS to a x2 streak carried into the dive (ScoreMultiplier.FactorFor: x2 + x1.5 = x3.5, x1.5 without it): one combined
+    // factor, applied once (Earn). The boss, world and danger bonuses and every penalty are never scaled by it. 1 outside the
+    // pass, with the feature off and once the run ends.
     public static Func<float> LowBonusSource;   // tests: the factor instead of the altitude change's
     public static float LowBonus
     {
@@ -100,17 +101,19 @@ public static class RunScore
             return k > 1f ? k : 1f;
         }
     }
-    // Points earned so far through the bonus alone (already inside the rows; the death panel does not show it apart).
+    // Points earned so far through the bonus alone (what the pass added over the x2 streak alone; already inside the rows, the
+    // death panel does not show it apart).
     public static long LowBonusPoints { get; private set; }
-    static int Low(int points)
+    // `points` (before the streak) at the combined streak + low-pass factor, then x `times` (a paused kill's multiplier).
+    static int Earn(int points, int times = 1)
     {
-        if (points <= 0) return points;
+        long plain = (long)ScoreMultiplier.Gain(points) * times;
         float k = LowBonus;
-        if (k <= 1f) return points;
-        long v = (long)Math.Round(points * (double)k);
-        int r = v > int.MaxValue ? int.MaxValue : (int)v;
-        LowBonusPoints += r - points;
-        return r;
+        long r = points <= 0 || k <= 1f ? plain : (long)ScoreMultiplier.Earn(points, k) * times;
+        if (r > int.MaxValue) r = int.MaxValue;
+        if (plain > int.MaxValue) plain = int.MaxValue;
+        LowBonusPoints += r - plain;
+        return (int)r;
     }
 
     // Run ends banked (tests, diagnostics).
@@ -256,9 +259,15 @@ public static class RunScore
         if (Earning)
         {
             float m = ScoreRules.SpeedMultiplierFor(speed);
-            double gained = ScoreMultiplier.Gain(ScoreRules.DistancePoints(speed, dt) * m * LoopRules.ScoreScale(RunLoop.Index));
+            float earned = ScoreRules.DistancePoints(speed, dt) * m * LoopRules.ScoreScale(RunLoop.Index);
+            double gained = ScoreMultiplier.Gain(earned);
             float low = LowBonus;
-            if (low > 1f) { LowBonusPoints += (long)Math.Floor(distance + gained * low) - (long)Math.Floor(distance + gained); gained *= low; }
+            if (low > 1f)
+            {
+                double all = earned * (double)ScoreMultiplier.FactorWith(low);   // x2 + x1.5 = x3.5 (or x1.5): one factor
+                LowBonusPoints += (long)Math.Floor(distance + all) - (long)Math.Floor(distance + gained);
+                gained = all;
+            }
             distance += gained;
             if (speed > 0f) NoteMultiplier(m);
         }
@@ -304,7 +313,7 @@ public static class RunScore
         float m = ScoreRules.Combined(ScoreRules.MultiplierFor(scored),
                                       ScoreRules.SpeedMultiplierFor(moveBackGround.speed));
         NoteMultiplier(m * PauseKillMultiplier);
-        int points = Low(ScoreMultiplier.Gain(Mathf.RoundToInt(basePoints * m * LoopDifficulty.KillScale(RunLoop.Index) * (droneKill ? DroneScoring.Scale(squad) : 1f))) * PauseKillMultiplier);
+        int points = Earn(Mathf.RoundToInt(basePoints * m * LoopDifficulty.KillScale(RunLoop.Index) * (droneKill ? DroneScoring.Scale(squad) : 1f)), PauseKillMultiplier);
         parts.kills += points;
         parts.killCount++;
         Raise(points, target.transform.position, Source.Kill);
@@ -330,7 +339,7 @@ public static class RunScore
         // an elite finished by a drone's shot pays like any drone kill (DroneScoring.Scale); the pilot's own never does
         float droneScale = DroneScoring.InProgress ? DroneScoring.Scale(DroneSquad.ActiveCount) : 1f;
         if (ShipAttackHits.SentryBoltHit) points = SentryPoints(points);   // finished by a Warden sentry: half
-        points = Low(ScoreMultiplier.Gain(Mathf.RoundToInt(points * m * droneScale)));
+        points = Earn(Mathf.RoundToInt(points * m * droneScale));
         parts.kills += points;
         parts.killCount++;
         Raise(points, at, Source.Elite);
@@ -457,7 +466,7 @@ public static class RunScore
     {
         int basePoints = DustPoints(size);
         if (!Earning) return 0;
-        int points = Low(ScoreMultiplier.Gain(basePoints));
+        int points = Earn(basePoints);
         parts.dust += points;
         parts.dustCount++;
         if (at.HasValue) Raise(points, at.Value, Source.Dust);
@@ -481,7 +490,7 @@ public static class RunScore
     public static int OnAtom(Atom kind, Vector3? at = null)
     {
         if (!Earning) return 0;
-        int points = Low(ScoreMultiplier.Gain(AtomPoints(kind)));
+        int points = Earn(AtomPoints(kind));
         parts.atoms += points;
         parts.atomCount++;
         if (at.HasValue) Raise(points, at.Value, Source.Atom);
@@ -494,7 +503,7 @@ public static class RunScore
         if (teleportsThisWorld >= ScoreRules.TeleportsScoredPerWorld) return 0;
         int points = ScoreRules.TeleportPoints(Vector2.Distance(from, to));
         if (points <= 0) return 0;
-        points = Low(ScoreMultiplier.Gain(points));
+        points = Earn(points);
         teleportsThisWorld++;
         parts.teleports += points;
         parts.teleportCount++;
