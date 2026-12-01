@@ -352,7 +352,7 @@ public static class AltitudeLowPassTest
         bool capped = GroundCannonTuning.DrawnSize(.44f) <= GroundCannonTuning.ShellDrawMax && GroundCannonTuning.ShellDrawMax <= .85f && GroundCannonTuning.DrawnSize(.3f) < GroundCannonTuning.DrawnSize(.44f);
         Check("its drawn size goes as 1 / distance (" + perspective + "): strictly rising (" + grows + "), small early (" + CannonVolley.Scale(.25f).ToString("0.00") + " a quarter of the way, " + CannonVolley.Scale(.5f).ToString("0.00") +
               " half-way) and no balloon at the end (it grows " + endSlope.ToString("0.00") + " a flight over its last 5%); drawn at most " + GroundCannonTuning.ShellDrawMax + " across (" + capped + ")", perspective && grows && late && capped);
-        Check("its path is straight and steady (Path(h) = h, held at the landing point): where it is heading reads off its flight",
+        Check("its path is straight (Path(u) = u of its way, held at the landing point): where it is heading reads off its flight",
               CannonVolley.Path(0f) == 0f && Mathf.Approximately(CannonVolley.Path(.37f), .37f) && CannonVolley.Path(1f) == 1f && CannonVolley.Path(1.4f) == 1f);
         Check("the hit window opens at its dangerous moment, h " + hitFrom.ToString("0.000") + " (GroundCannonTuning.HitFrom), not at a drawn size (" + CannonVolley.Scale(hitFrom).ToString("0.00") + " there)",
               Mathf.Approximately(hitFrom, GroundCannonTuning.HitFrom) && hitFrom > .95f && hitFrom < 1f);
@@ -1468,7 +1468,7 @@ public static class AltitudeLowPassTest
         int volleys = 0, offVolley = 0, multiTube = 0; string firstOffVolley = "";
         var perVolley = new int[256]; var volleyDelay = new float[256];
         // the shadows: every shell in flight has one, every frame, closing on it and darkening as it comes down
-        int shadowFrames = 0, noShadow = 0, shadowOpens = 0, shadowFades = 0, shadowFarOff = 0, shadowLate = 0;
+        int shadowFrames = 0, noShadow = 0, shadowOpens = 0, shadowFades = 0, shadowFarOff = 0, shadowLate = 0, lowFrames = 0, lowMissing = 0, lowLate = 0;
         var shadowSalvo = new int[GroundCannonTuning.MaxShells]; var shadowDist = new float[GroundCannonTuning.MaxShells]; var shadowAlpha = new float[GroundCannonTuning.MaxShells];
         int burstsWas = GroundCannons.Bursts, mostPuffs = 0;
         float maxKick = 0f, worstBarrel = 0f;
@@ -1527,9 +1527,12 @@ public static class AltitudeLowPassTest
                     var sh = all[k];
                     if (!sh.on || !sh.Launched || sh.spent || sh.age >= sh.flight || sh.age < Dt) continue;
                     shadowFrames++;
+                    // THE LOW LOOK: on every shell low over the ground, gone from every one near the ship
+                    if (sh.parent < 0 && sh.U <= GroundCannonTuning.LowFullUntil) { lowFrames++; if (GroundCannons.LowLookOf(k) < .99f) lowMissing++; }
+                    if (sh.parent < 0 && !sh.harmless && sh.U >= GroundCannonTuning.LowGoneAt && GroundCannons.LowLookOf(k) > 0f) lowLate++;
                     Vector3 sAt; float sA;
                     if (!GroundCannons.ShadowOf(k, out sAt, out sA)) { noShadow++; continue; }
-                    float h = Mathf.Clamp01(sh.H);
+                    float h = sh.U;   // (the share of its way: the slow rise)
                     Vector2 drawnAt = Vector2.LerpUnclamped(sh.from, sh.target, CannonVolley.Path(h));
                     float dist = Vector2.Distance(sAt, drawnAt);
                     if (dist > GroundCannonTuning.ShadowFar + 1e-3f) shadowFarOff++;
@@ -1582,6 +1585,8 @@ public static class AltitudeLowPassTest
         Check(world + ": a shadow under every shell the whole flight (" + shadowFrames + " shell-frames, " + noShadow + " without one), never more than ShadowFar off (" + shadowFarOff + "), closing on it (" + shadowOpens +
               " frames it opened) and darkening (" + shadowFades + " it faded) as it comes down, under it at the end (" + shadowLate + " off)",
               shadowFrames > 100 && noShadow == 0 && shadowFarOff == 0 && shadowOpens == 0 && shadowFades == 0 && shadowLate == 0);
+        Check(world + ": the low look (ink outline, core, halo) on every shell low over the ground (" + lowFrames + " shell-frames, " + lowMissing + " without it) and on none near the ship (" + lowLate + ")",
+              lowFrames > 20 && lowMissing == 0 && lowLate == 0);
         Check(world + ": airbursts go off in the air (" + (GroundCannons.Bursts - burstsWas) + "), each a smoke puff that hangs (up to " + mostPuffs + " at once, of a pool of " + GroundCannonTuning.Puffs + ")",
               GroundCannons.Bursts > burstsWas && mostPuffs > 0 && mostPuffs <= GroundCannonTuning.Puffs);
         Check(world + ": the turret kicks back along the barrel as a shell leaves (" + kicks + " frames, up to " + maxKick.ToString("0.000") + " of " + GroundCannonTuning.RecoilKick + "; " + offKick + " off the barrel)",

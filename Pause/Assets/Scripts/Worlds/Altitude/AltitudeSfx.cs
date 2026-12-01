@@ -5,7 +5,7 @@ using UnityEngine;
 // PixelLab takes (Assets/Audio/AltitudeSrc~/process_pixellab_takes.py), the whistles too; the denied hit and the klaxon are
 // procedural (build_altitude_sounds.py). See AltitudeSrc~/README.md.
 //
-// BoomGain .3: a boom every .09-.1 s for seconds on end through MaxBoomVoices voices (oldest stolen) sums to about -1 dBFS
+// BoomGain .27 (.3 x CannonVolume): a boom every .09-.1 s for seconds on end through MaxBoomVoices voices (oldest stolen) sums to about -1 dBFS
 // at worst with the 1.4 s takes; louder would clip the mix.
 //
 //   Boom     one cannon shot: a random take of four, never the same twice in a row, pitch +-8%
@@ -46,13 +46,18 @@ public static class AltitudeSfx
     public const float PullGain = .55f;                           // the dive's rumble at level 1
     public const float PullPitchLow = .62f, PullPitchHigh = 1.3f; // its pitch from the grab to the punch
 
-    public const float BoomGain = .3f, WhistleGain = .5f, CrumpGain = .6f, DeniedGain = .9f, KlaxonGain = .6f;
+    // THE CANNON SHELLS' SOUNDS (user, 2026-12-01: "for all the cannon bullets can you reduce their volumes by about 10%"): the
+    // boom, the whistle, the crump and the barrage bed under them, each CannonVolume x its old gain (.3, .5, .6, .35) -- the
+    // same mix between them, a tenth quieter as a whole. (A wreck's crash uses the boom and the crump too.)
+    public const float CannonVolume = .9f;
+    public const float BoomGain = .3f * CannonVolume, WhistleGain = .5f * CannonVolume, CrumpGain = .6f * CannonVolume;
+    public const float DeniedGain = .9f, KlaxonGain = .6f;
     public const float BoomPitchJitter = .08f, CrumpPitchJitter = .06f;
     public const float MinGap = .035f;                            // seconds: a crump closer than this to its last is dropped
     public const float BoomMinGap = .09f;                         // seconds: a boom closer than this to its last is dropped
     public const float FarGain = .6f, FarCutoffHz = 2500f, FarPitch = .95f;   // a boom at far = 1
     public const float OpenCutoffHz = 22000f;                     // the low-pass at far = 0 (fully open)
-    public const float RumbleGain = .35f;                         // the bed at level 1
+    public const float RumbleGain = .35f * CannonVolume;          // the bed at level 1
     public const float RumbleRise = .35f, RumbleFall = .6f;       // seconds to (about) reach a higher / lower level
     public const float WhistlePitchMin = .85f, WhistlePitchMax = 1.15f;   // the whistle is a tone: fit it gently
     public const float PanWidth = .35f;                           // stereo spread across the screen (0 = mono centre)

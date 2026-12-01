@@ -78,7 +78,7 @@ public static partial class GroundCannons
     static SpriteRenderer dotSr;
     static BackdropSet owner;
     static Transform holder, air;
-    static SpriteRenderer[] shellSr, ringSr, discSr, trailASr, trailBSr, shadowSr;
+    static SpriteRenderer[] shellSr, ringSr, discSr, trailASr, trailBSr, shadowSr, haloSr, coreSr, inkSr;   // (inkSr: four a slot)
     static GameObject[] hitbox;
     static CircleCollider2D[] hitCol;
     static int slotsBuilt;             // shell slots (renderers and hitbox) built so far
@@ -339,6 +339,7 @@ public static partial class GroundCannons
         int n = GroundCannonTuning.MaxShells;
         shellSr = new SpriteRenderer[n]; ringSr = new SpriteRenderer[n]; discSr = new SpriteRenderer[n];
         trailASr = new SpriteRenderer[n]; trailBSr = new SpriteRenderer[n]; shadowSr = new SpriteRenderer[n];
+        haloSr = new SpriteRenderer[n]; coreSr = new SpriteRenderer[n]; inkSr = new SpriteRenderer[n * InkDirs.Length];
         // the airbursts' pool: smoke puff, shrapnel ring, flash (built once with the roots: a burst allocates nothing)
         for (int i = 0; i < puffs.Length; i++)
         {
@@ -362,13 +363,16 @@ public static partial class GroundCannons
             shadowSr[i] = Filled(Renderer(air, SlotNames[5], GroundCannonTuning.ShellFarOrder - 3));
             trailBSr[i] = Filled(Renderer(air, SlotNames[4], GroundCannonTuning.ShellFarOrder));
             trailASr[i] = Filled(Renderer(air, SlotNames[3], GroundCannonTuning.ShellFarOrder));
+            haloSr[i] = Renderer(air, SlotNames[6], GroundCannonTuning.ShellFarOrder - 2);
+            for (int k2 = 0; k2 < InkDirs.Length; k2++) inkSr[i * InkDirs.Length + k2] = Filled(Renderer(air, SlotNames[7], GroundCannonTuning.ShellFarOrder - 1));
             shellSr[i] = Renderer(air, SlotNames[0], GroundCannonTuning.ShellFarOrder);
+            coreSr[i] = Renderer(air, SlotNames[8], GroundCannonTuning.ShellFarOrder + 1);
             discSr[i] = Renderer(air, SlotNames[1], GroundCannonTuning.ReticleOrder);
             ringSr[i] = Renderer(air, SlotNames[2], GroundCannonTuning.ReticleOrder + 1);
             if (Application.isPlaying) MakeHitbox(i);
         }
     }
-    static readonly string[] SlotNames = { "Shell", "Disc", "Ring", "Streak", "StreakTail", "ShellShadow" };
+    static readonly string[] SlotNames = { "Shell", "Disc", "Ring", "Streak", "StreakTail", "ShellShadow", "ShellHalo", "ShellInk", "ShellCore" };
 
     static void MakeHitbox(int i)
     {
@@ -992,7 +996,7 @@ public static partial class GroundCannons
             bool lethal = CannonVolley.Lethal(s);
             Arm(i, lethal, s);
             if (lethal && dt > 0f) Burn(i, s);       // (a PAUSE burns nothing: the world's dt is 0)
-            if (!s.on) { shellSr[i].enabled = ringSr[i].enabled = discSr[i].enabled = trailASr[i].enabled = trailBSr[i].enabled = shadowSr[i].enabled = false; continue; }
+            if (!s.on) { shellSr[i].enabled = ringSr[i].enabled = discSr[i].enabled = trailASr[i].enabled = trailBSr[i].enabled = shadowSr[i].enabled = false; LowLookOff(i); continue; }
             live++;
             if (dt > 0f)
             {
@@ -1032,7 +1036,7 @@ public static partial class GroundCannons
                 ringSr[i].transform.localScale = Vector3.one * d * Mathf.Lerp(1.25f, 1f, u);
                 discSr[i].transform.localScale = Vector3.one * d;
                 Color g = a != null ? a.glow : Color.white;
-                bool hot = s.H >= CannonVolley.HitFrom;
+                bool hot = s.U >= CannonVolley.HitFrom;
                 float ma = GroundCannonTuning.MarkerAlpha;
                 ringSr[i].color = hot ? new Color(1f, 1f, 1f, .9f) : new Color(g.r, g.g, g.b, ma * (.35f + .65f * u));
                 discSr[i].color = hot ? new Color(1f, .25f, .2f, .55f) : new Color(0f, 0f, 0f, ma * .6f * u);
@@ -1040,13 +1044,10 @@ public static partial class GroundCannons
             // the shell: from its muzzle (a fragment: from where its carrier split) to its landing point, a streak behind it
             bool flying = s.Launched && a != null && a.shell != null;
             shellSr[i].enabled = flying;
-            if (!flying) { trailASr[i].enabled = trailBSr[i].enabled = shadowSr[i].enabled = false; continue; }
+            if (!flying) { trailASr[i].enabled = trailBSr[i].enabled = shadowSr[i].enabled = false; LowLookOff(i); continue; }
             Vector3 start = new Vector3(s.from.x, s.from.y, 0f);
-            float h = Mathf.Clamp01(s.H);
-            // (a flak's carrier and its fragments are one flight to the eye: the carrier grows over its share of it, the
-            // fragments carry on from the size it had reached)
-            float split = GroundCannonTuning.FlakSplitShare;
-            float hs = s.harmless ? h * split : s.parent >= 0 ? split + h * (1f - split) : h;
+            float h = s.U;   // (the share of its WAY: it eases out of the barrel -- the slow rise)
+            float hs = WholeWay(s, h);
             float full = GroundCannonTuning.DrawnSize(s.radius);   // (capped: never bigger than the ship at its row)
             float size = full * CannonVolley.Scale(hs);
             float alpha = 1f;
@@ -1082,15 +1083,111 @@ public static partial class GroundCannons
             shellSr[i].color = new Color(1f, 1f, 1f, alpha);
             shellSr[i].sortingOrder = order;
             Color glow = a.glow;
-            Streak(trailASr[i], sprite, start, at, h - GroundCannonTuning.TrailStep, hs - GroundCannonTuning.TrailStep, full * .68f, glow, .55f * alpha, order, bursting);
-            Streak(trailBSr[i], sprite, start, at, h - 2f * GroundCannonTuning.TrailStep, hs - 2f * GroundCannonTuning.TrailStep, full * .42f, glow, .28f * alpha, order, bursting);
+            // (the streak copies a little way back in TIME along its flight: bunched up while it eases out of the barrel)
+            float ha = s.H - GroundCannonTuning.TrailStep, hb = s.H - 2f * GroundCannonTuning.TrailStep;
+            float ua = ha > 0f ? s.UAt(ha) : -1f, ub = hb > 0f ? s.UAt(hb) : -1f;
+            Streak(trailASr[i], sprite, start, at, ua, WholeWay(s, Mathf.Max(0f, ua)), full * .68f, glow, .55f * alpha, order, bursting);
+            Streak(trailBSr[i], sprite, start, at, ub, WholeWay(s, Mathf.Max(0f, ub)), full * .42f, glow, .28f * alpha, order, bursting);
+            // THE LOW LOOK: ink outline, bright core and warm halo while it is small over the ground, gone as it nears the ship
+            DrawLowLook(i, sprite, drawnAt, turnTo, size, bursting ? 0f : GroundCannonTuning.LowLook(hs) * alpha, order);   // (of the whole way: a flak's fragments are high already)
         }
         if (live > MostInAir) MostInAir = live;
         // (one physics sync for all the hitboxes armed this frame, not one each)
         if (needSync) { needSync = false; Physics2D.SyncTransforms(); }
     }
 
-    // One copy of the shell a little way back along its flight (h: of its own leg; hs: of the whole flight, its size): the streak.
+    // A flak's carrier and its fragments are one flight to the eye: the carrier grows over its share of it, the fragments
+    // carry on from the size it had reached. `u`: the share of its own leg's way; returns the share of the whole way (its size).
+    static float WholeWay(in CannonShell s, float u)
+    {
+        float split = GroundCannonTuning.FlakSplitShare;
+        return s.harmless ? u * split : s.parent >= 0 ? split + u * (1f - split) : u;
+    }
+
+    // THE LOW LOOK (GroundCannonTuning.LowLook): `low` 1 small over the ground .. 0 near the ship (and while bursting). The
+    // ink outline is four flat copies of the shell's own frame InkUnits out (as the cannons are outlined), under it; the
+    // halo under that; the core over it. Pooled with the slot, nothing allocated.
+    static readonly Vector3[] InkDirs = { Vector3.left, Vector3.right, Vector3.up, Vector3.down };
+    static void DrawLowLook(int i, Sprite sprite, Vector3 at, Quaternion turn, float size, float low, int order)
+    {
+        if (haloSr == null || haloSr[i] == null) return;
+        bool on = low > .002f && LowSprites();
+        if (!on) { LowLookOff(i); return; }
+        float ink = GroundCannonTuning.InkUnits;
+        var inkColor = GroundCannonTuning.ShellInk; inkColor.a = GroundCannonTuning.InkAlpha * low;
+        for (int k = 0; k < InkDirs.Length; k++)
+        {
+            var sr = inkSr[i * InkDirs.Length + k];
+            sr.enabled = true;
+            sr.sprite = sprite;
+            sr.transform.SetPositionAndRotation(at + InkDirs[k] * ink, turn);
+            sr.transform.localScale = Vector3.one * size;
+            sr.color = inkColor;
+            sr.sortingOrder = order - 1;
+        }
+        var halo = haloSr[i];
+        halo.enabled = true;
+        halo.sprite = haloSprite;
+        halo.transform.position = at;
+        halo.transform.localScale = Vector3.one * GroundCannonTuning.HaloSize(size);
+        var hc = GroundCannonTuning.ShellHalo; hc.a = GroundCannonTuning.HaloAlpha * low;
+        halo.color = hc;
+        halo.sortingOrder = order - 2;
+        var core = coreSr[i];
+        core.enabled = true;
+        core.sprite = coreSprite;
+        core.transform.position = at;
+        core.transform.localScale = Vector3.one * GroundCannonTuning.CoreSize(size);
+        var cc = GroundCannonTuning.ShellCore; cc.a = GroundCannonTuning.CoreAlpha * low;
+        core.color = cc;
+        core.sortingOrder = order + 1;
+        LowShown[i] = low;
+    }
+
+    static void LowLookOff(int i)
+    {
+        if (haloSr == null || i >= haloSr.Length || haloSr[i] == null) return;
+        haloSr[i].enabled = coreSr[i].enabled = false;
+        for (int k = 0; k < InkDirs.Length; k++) inkSr[i * InkDirs.Length + k].enabled = false;
+        LowShown[i] = 0f;
+    }
+
+    // Tests: the low look's strength drawn on slot `i` this frame (0: none).
+    public static readonly float[] LowShown = new float[GroundCannonTuning.MaxShells];
+    public static float LowLookOf(int i) { return i >= 0 && i < LowShown.Length ? LowShown[i] : 0f; }
+
+    // The halo and the core: two tiny point-filtered pixel sprites made once (a stepped disc, not a soft blur), one unit across.
+    static Sprite haloSprite, coreSprite;
+    static bool LowSprites()
+    {
+        if (haloSprite == null) haloSprite = PixelDisc(12, new[] { 2.6f, 3.6f, 4.6f, 5.7f }, new[] { 1f, .72f, .42f, .18f }, "ShellHalo");
+        if (coreSprite == null) coreSprite = PixelDisc(4, new[] { 1.6f }, new[] { 1f }, "ShellCore");
+        return haloSprite != null && coreSprite != null;
+    }
+
+    // An n x n disc in white: alpha a[k] out to radius r[k] (in texels from the centre), nothing beyond the last.
+    public static Sprite PixelDisc(int n, float[] r, float[] a, string name)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name, hideFlags = HideFlags.HideAndDontSave };
+        var px = new Color32[n * n];
+        float c = n * .5f;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float d = Mathf.Sqrt((x + .5f - c) * (x + .5f - c) + (y + .5f - c) * (y + .5f - c));
+                float al = 0f;
+                for (int k = r.Length - 1; k >= 0; k--) if (d <= r[k]) al = a[k];
+                px[y * n + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(al * 255f));
+            }
+        tex.SetPixels32(px);
+        tex.Apply(false, false);
+        var sp = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
+        sp.name = name;
+        sp.hideFlags = HideFlags.HideAndDontSave;
+        return sp;
+    }
+
+    // One copy of the shell a little way back along its flight (h: of its own leg's way; hs: of the whole way, its size): the streak.
     static void Streak(SpriteRenderer sr, Sprite sprite, Vector3 start, Vector3 at, float h, float hs, float full, Color glow, float alpha, int order, bool bursting)
     {
         bool on = h > 0f && !bursting;
@@ -1244,6 +1341,7 @@ public static partial class GroundCannons
             if (shellSr[i] == null) continue;
             shellSr[i].enabled = ringSr[i].enabled = discSr[i].enabled = trailASr[i].enabled = trailBSr[i].enabled = false;
             if (shadowSr[i] != null) shadowSr[i].enabled = false;
+            LowLookOff(i);
             if (hitCol[i] != null && hitCol[i].enabled) hitCol[i].enabled = false;
         }
     }
@@ -1324,7 +1422,7 @@ public static partial class GroundCannons
         if (holder != null) BossUtil.Kill(holder.gameObject);
         if (air != null) BossUtil.Kill(air.gameObject);
         holder = air = null;
-        shellSr = ringSr = discSr = trailASr = trailBSr = shadowSr = null; dotSr = null; hitbox = null; hitCol = null;
+        shellSr = ringSr = discSr = trailASr = trailBSr = shadowSr = haloSr = coreSr = inkSr = null; System.Array.Clear(LowShown, 0, LowShown.Length); dotSr = null; hitbox = null; hitCol = null;
         for (int i = 0; i < puffs.Length; i++) { puffs[i] = default(PuffState); puffSmoke[i] = puffRing[i] = puffFlash[i] = null; }
         ClearWrecks();
         slotsBuilt = 0;
@@ -1381,9 +1479,9 @@ public static partial class GroundCannons
         for (int i = 0; i < sh.Length; i++)
         {
             if (!sh[i].Launched || !CannonVolley.Armed(sh[i])) continue;
-            float h = Mathf.Clamp01(sh[i].H);
-            Vector2 at = Vector2.LerpUnclamped(sh[i].from, sh[i].target, CannonVolley.Path(h));
-            if (!ShipAttackRunner.InGust(origin, at, sh[i].radius * CannonVolley.Scale(h), range, front, width)) continue;
+            float u = sh[i].U;
+            Vector2 at = Vector2.LerpUnclamped(sh[i].from, sh[i].target, CannonVolley.Path(u));
+            if (!ShipAttackRunner.InGust(origin, at, sh[i].radius * CannonVolley.Scale(u), range, front, width)) continue;
             if (volley.GustBurst(i)) n++;
         }
         return n;
