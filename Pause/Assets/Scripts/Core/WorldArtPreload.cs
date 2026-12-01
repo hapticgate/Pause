@@ -427,16 +427,26 @@ public static class WorldArtPreload
     // loaded synchronously inside the swap (up to 17 atlases for Tide); PerfPass2Test.EveryWorldSwapIsPreloaded builds
     // every world's set and fails when a director starts asking for one that is not listed here. An atlas listed but
     // not installed is simply remembered as missing. (The fx / anim atlases are queued by QueueBackdrop itself.)
+    // plus the sea life v2 sheet only while it plays (BackdropCatalog.SeaLifeV2): off, the director never asks for it
+    static string[] SeaLife(string[] atlases, string sea)
+    {
+        if (!BackdropCatalog.SeaLifeV2) return atlases;
+        var all = new string[atlases.Length + 1];
+        atlases.CopyTo(all, 0);
+        all[atlases.Length] = sea;
+        return all;
+    }
+
     public static string[] AtlasesOf(string world)
     {
         switch (world)
         {
             case "Space": return new[] { "extras", "neon_frames", "asteroid_fx", "twinkle", "nebula", "debris", "outposts", "docks", SpaceDirector.StoryAtlas, SpaceDirector.LandmarkAtlas,
                                          SpaceAsteroidDrift.AtlasName, SpaceAsteroidDrift.FxAtlasName };
-            case "Frost": return new[] { "landmarks", "sites", "weather", "smoke", "steam", "fire_lights", "beacons", "aurora", "docks", "props", FrostPropsTuning.ScarAtlas };
+            case "Frost": return SeaLife(new[] { "landmarks", "sites", "weather", "smoke", "steam", "fire_lights", "beacons", "aurora", "docks", "props", FrostPropsTuning.ScarAtlas }, FrostPropsTuning.SeaLifeAtlas);
             case "Verdant": return new[] { "fires", "sites", "weather", "lights", "smoke", "wildfire", "firesmoke", "leaks" };   // (the round-1 landmarks and pipes retired 2026-11-28)
             case "Ember": return new[] { "fires", "sites", "weather", "lights", "smoke", "lavafire", "eruption", "leaks", "docks", EmberPropsTuning.ScarAtlas };
-            case "Tide": return new[] { "landmarks", "pipes", "fires", "sites", "weather", "smoke", "smoke_2", "flames", "flames_2", "leaks", "leaks_2", "lights", "lights_2", "surf", "surf_2", "surf_3", "surf_4", "docks", TidePropsTuning.Atlas, TidePropsTuning.DiveAtlas };
+            case "Tide": return SeaLife(new[] { "landmarks", "pipes", "fires", "sites", "weather", "smoke", "smoke_2", "flames", "flames_2", "leaks", "leaks_2", "lights", "lights_2", "surf", "surf_2", "surf_3", "surf_4", "docks", TidePropsTuning.Atlas, TidePropsTuning.DiveAtlas }, TidePropsTuning.SeaLifeAtlas);
             case "Storm": return new[] { "landmarks", "sites", "weather", "lightning", "docks", "rotors", StormPropsTuning.Atlas, StormPropsTuning.AloftAtlas };
             case "Desert": return new[] { "sites", "docks", "weather", "smoke", "dust", "dust_2", "shimmer", "worm", "worm_giant" };
             default: return new string[0];

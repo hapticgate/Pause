@@ -31,6 +31,12 @@ public static class BackdropCatalog
     // keep-out rules and the explicit test / preview paths (SpawnProp(kind), PlantProp) stay, so turning this back on is the whole
     // undo; every other prop, keep-out and story placement is untouched (a Tide whale pick is a no-show and the deal retries).
     public static readonly bool WhalesEnabled = false;
+    // SEA LIFE v2 (PixelLab, 2026-12-01: Art/Worlds/Tide/sealife_pixellab~): ~40-frame cycles for Tide's whale pairs and Frost's whale,
+    // orcas and narwhals -- a deep shadow rising, the surface break, the blow, the roll, the arch / flukes / breach, the dive into fading
+    // foam rings, each frame on ONE centre pivot with water round it. Off until the user approves the art; on, the creatures play
+    // Backdrop3/sealife (TidePropsTuning / FrostPropsTuning SeaLife*) instead of their old cells (their size and keep-out unchanged).
+    // Settable so the suites can play it.
+    public static bool SeaLifeV2 = false;
 
     // Depth limits WorldBackdropTest holds the planet worlds to.
     public const float MaxGroundRate = 0.05f;        // ground & landmarks: far parallax only

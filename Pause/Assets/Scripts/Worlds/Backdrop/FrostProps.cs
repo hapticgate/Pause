@@ -149,6 +149,16 @@ public static class FrostPropsTuning
         new[] { 125, 125, 125, 125, 125, 125, 125, 125 },     // starship: staggered red distress lamps, a strobe, steam
     };
     public static float WaitMin = 3f, WaitMax = 8f;
+    // ---- sea life v2 (BackdropCatalog.SeaLifeV2; Backdrop3/sealife, Art/Worlds/Tide/sealife_pixellab~/tools/build.py) ------------
+    // The whale, orcas and narwhals play one ~40-frame strip each (<SeaLifeStrip>_00..NN, SeaLifeMs a frame: the deep shadow fading
+    // in, the rise, the surface break, the blow, the roll -- the orcas' dorsal fins and a breach, the narwhals' tusks first -- the
+    // dive and the foam rings thinning out; the first and last frames all but empty), then wait WaitMin..WaitMax s with NOTHING
+    // drawn (the old cells waited on a faint shadow). Every frame pivots on its canvas centre; the canvas is drawn SeaLifeDrawK x
+    // the copy's Size, which keeps the union of every frame inside the old cell (ClaimHalf still covers it with its margin).
+    public const string SeaLifeAtlas = "sealife";
+    public const int SeaLifeMs = 120, SeaLifeCanvas = 136;
+    public static string SeaLifeStrip(int kind) { return kind == Whale ? "whale2" : kind == Orca ? "orca2" : kind == Narwhal ? "narwhal2" : null; }
+    public static float SeaLifeDrawK(int kind) { return kind == Whale ? 1.4167f : kind == Orca ? 1.0794f : kind == Narwhal ? 1.5111f : 1f; }
 
     // Drawn width (a 128 cell) x FrostTuning.PieceScale: the approved previews' sizes on a 1080 px phone at the .41 altitude
     // (whale 54 px, orca 46, station 62, lab 58, icebreaker 58, plane 56; a 256 landmark cell is ~65 px), ~.75-1 x the landmarks'
@@ -349,6 +359,7 @@ public partial class FrostDirector
     int[] propVar;                         // per pool slot: the variant it shows
     int[] lastVar;                         // per kind: the variant its last copy showed
     float[] propSurface;                   // per pool slot, one-shots: the age its next surfacing starts
+    Sprite[][] seaLife;                    // per kind: its sea life v2 strip (BackdropCatalog.SeaLifeV2; null: off / not a creature / missing)
     SpriteRenderer[] propScar;             // per pool slot: the crash-scar decal under its body (the starship's)
     int[][] propScarFeet;                  // per pool slot: the scar's planner footprints (-1 none)
     bool[] propMirror;                     // per pool slot: drawn mirrored
@@ -411,6 +422,14 @@ public partial class FrostDirector
                 any |= all[v] != null;
             }
             propFrames[k] = any ? all : null;
+        }
+        seaLife = new Sprite[kinds][];
+        var sl = BackdropCatalog.SeaLifeV2 ? set.Atlas(FrostPropsTuning.SeaLifeAtlas) : null;
+        for (int k = 0; k < kinds && sl != null; k++)
+        {
+            var name = FrostPropsTuning.SeaLifeStrip(k);
+            var f = name != null ? sl.Frames(name) : null;
+            seaLife[k] = f != null && f.Length > 0 ? f : null;
         }
         props = Pool(FrostPropsTuning.Layer, FrostPropsTuning.Pool);
         int n = props.items.Count;
@@ -713,6 +732,12 @@ public partial class FrostDirector
             propSeed[i] = (uint)propRng.Next() | 1u;
             propSurface[i] = FrostPropsTuning.OneShot[kd] ? PRand(FrostPropsTuning.WaitMin, FrostPropsTuning.WaitMax) : 0f;
             SetSprite(p, propFrames[kd][v][0], Mathf.Min(size, FrostPropsTuning.MaxSize(kd)));
+            if (seaLife[kd] != null)       // v2: the trimmed frames share one scale, the canvas drawn SeaLifeDrawK x the size (p.size kept)
+            {
+                float s = p.size * FrostPropsTuning.SeaLifeDrawK(kd) / (FrostPropsTuning.SeaLifeCanvas / BackdropAtlas.PixelsPerUnit);
+                p.root.localScale = new Vector3(s, s, 1f);
+                p.sr.sprite = seaLife[kd][0];
+            }
             if (!massive) mirror = propRng.NextDouble() < .5;
             p.body.localScale = mirror ? new Vector3(-1f, 1f, 1f) : Vector3.one;
             propMirror[i] = mirror;
@@ -836,10 +861,23 @@ public partial class FrostDirector
         }
         for (; j < rs.Length; j++) { propLight[slot][j] = -1; rs[j].enabled = false; }
     }
-    // The frame a prop shows at its age (a one-shot's wait / surfacing advanced here).
+    // Tests: kind's sea life v2 strip (null: off or not installed)
+    public Sprite[] SeaLifeFrames(int kind) { return seaLife != null && kind >= 0 && kind < seaLife.Length ? seaLife[kind] : null; }
+
+    // The frame a prop shows at its age (a one-shot's wait / surfacing advanced here). Sea life v2: an index into its strip, -1
+    // while it waits (nothing drawn).
     int PropFrame(int slot, BackdropPiece p)
     {
         int kind = propKind[slot];
+        var sl = seaLife != null ? seaLife[kind] : null;
+        if (sl != null)
+        {
+            if (p.age < propSurface[slot]) return -1;
+            int g = Mathf.FloorToInt((p.age - propSurface[slot]) * 1000f / FrostPropsTuning.SeaLifeMs);
+            if (g < sl.Length) return g;
+            propSurface[slot] = p.age + PRand(FrostPropsTuning.WaitMin, FrostPropsTuning.WaitMax);
+            return -1;
+        }
         var ms = FrostPropsTuning.FrameMs[kind];
         if (FrostPropsTuning.OneShot[kind])
         {
@@ -888,6 +926,13 @@ public partial class FrostDirector
             if (propKind[i] < 0) continue;
             if (propScar[i].enabled) propScar[i].color = p.sr.color;
             int f = PropFrame(i, p);
+            var sl = seaLife[propKind[i]];
+            if (sl != null)
+            {
+                if (f < 0) { var c = p.sr.color; c.a = 0f; p.sr.color = c; f = 0; }     // waiting under: nothing drawn, its keep-out held
+                if (p.sr.sprite != sl[f]) p.sr.sprite = sl[f];
+                continue;                                                               // (the creatures have no lamps)
+            }
             var want = propFrames[propKind[i]][propVar[i]][f];
             if (p.sr.sprite != want) p.sr.sprite = want;
             var rs = propLights[i];

@@ -64,9 +64,11 @@ public static class FrostPropsTest
             Forced();
             ForcedOverlap();
             StarshipAhead();
+            SeaLife();
         }
         finally
         {
+            BackdropCatalog.SeaLifeV2 = false;
             FrostDirector.SeedOverride = 0;
             FrostSites.Off = false;
             moveBackGround.speed = savedSpeed;
@@ -823,5 +825,101 @@ public static class FrostPropsTest
             Object.DestroyImmediate(wb.gameObject);
         }
         FrostDirector.SeedOverride = 0;
+    }
+
+    // ---- sea life v2 (BackdropCatalog.SeaLifeV2, PixelLab 2026-12-01) ---------------------------------------------------------------
+    // The sheet: the whale's, orcas' and narwhals' ~40-frame strips never pop (first / last frames all but empty, no jump between two
+    // frames), every frame on its canvas-centre pivot inside the old cell at SeaLifeDrawK (so ClaimHalf still covers it with its
+    // margin); no pink texel, ASTC 6x6 without mips. Live (the flag on for the check): each creature placed in view waits with
+    // nothing drawn, plays its strip in order, waits again; dt 0 holds its frame; its canvas is drawn SeaLifeDrawK x its size.
+    static void SeaLife()
+    {
+        var strips = SeaLifeSheet.Read("Frost");
+        int[] kinds = { FrostPropsTuning.Whale, FrostPropsTuning.Orca, FrostPropsTuning.Narwhal };
+        foreach (int k in kinds)
+        {
+            SeaLifeSheet.Strip s;
+            strips.TryGetValue(FrostPropsTuning.SeaLifeStrip(k), out s);
+            string name = FrostPropsTuning.Names[k];
+            Check("sea life v2: " + name + " has its strip, 36..44 frames (" + SeaLifeSheet.Describe(s) + ")", s != null && s.frames >= 36 && s.frames <= 44);
+            if (s == null) continue;
+            Check("sea life v2: " + name + " never pops in or out -- first / last frame <= " + SeaLifeSheet.MaxEnds + " of the peak, no step > " + SeaLifeSheet.MaxStep,
+                  SeaLifeSheet.Smooth(s));
+            float share = s.halfExtent / FrostPropsTuning.SeaLifeCanvas * FrostPropsTuning.SeaLifeDrawK(k);
+            Check("sea life v2: " + name + "'s every frame (blow, splash, foam rings) inside the old cell from the one pivot (" + share.ToString("F3") + " of its size <= " +
+                  FrostPropsTuning.ClaimCore + "; the keep-out claims " + (FrostPropsTuning.ClaimCore + FrostPropsTuning.KeepOut) + ")", share <= FrostPropsTuning.ClaimCore + 1e-3f);
+            Check("sea life v2: " + name + " no pink texel (" + s.pink + ")", s.pink == 0);
+        }
+        Check("sea life v2: " + (SeaLifeSheet.AstcBytes("Frost") / 1024) + " KB ASTC 6x6 <= 1024 KB, imported ASTC 6x6 without mips or Read/Write",
+              SeaLifeSheet.AstcBytes("Frost") <= 1024L * 1024 && SeaLifeSheet.ImportOk("Frost"));
+        Check("sea life v2 stays off until the user approves it (BackdropCatalog.SeaLifeV2), and its sheet is preloaded only when on",
+              !BackdropCatalog.SeaLifeV2 && System.Array.IndexOf(WorldArtPreload.AtlasesOf("Frost"), FrostPropsTuning.SeaLifeAtlas) < 0);
+
+        BackdropCatalog.SeaLifeV2 = true;
+        try
+        {
+            Check("sea life v2 on: the sheet is preloaded", System.Array.IndexOf(WorldArtPreload.AtlasesOf("Frost"), FrostPropsTuning.SeaLifeAtlas) >= 0);
+            foreach (int k in kinds)
+            {
+                string name = FrostPropsTuning.Names[k];
+                WorldBackdrop wb = null; FrostDirector d = null; int slot = -1;
+                foreach (int v in new[] { 2, 1, 3 })
+                {
+                    FrostDirector.SeedOverride = 177 + k;
+                    wb = Fresh(v, 0f);
+                    d = Director(wb);
+                    if (d == null || d.Props == null) break;
+                    d.ClearProps();
+                    double tr = d.Planner.Travel;
+                    float hh = wb.Current.HalfHeight;
+                    for (int a = 0; a < 6 && slot < 0; a++)
+                        if (d.SpawnProp(k, tr - hh * .5f, tr + hh * .6f, 800))
+                            for (int i = 0; i < d.Props.items.Count; i++) if (d.Props.items[i].active && d.PropKind(i) == k) slot = i;
+                    if (slot >= 0) break;
+                    Object.DestroyImmediate(wb.gameObject); wb = null;
+                }
+                var frames = d != null ? d.SeaLifeFrames(k) : null;
+                Check("sea life v2 on: " + name + " placed in view and playing its strip (" + (frames != null ? frames.Length : 0) + " frames)", slot >= 0 && frames != null);
+                if (slot < 0 || frames == null) { if (wb != null) Object.DestroyImmediate(wb.gameObject); continue; }
+                var p = d.Props.items[slot];
+                float want = p.size * FrostPropsTuning.SeaLifeDrawK(k) / (FrostPropsTuning.SeaLifeCanvas / BackdropAtlas.PixelsPerUnit);
+                Check("sea life v2 on: " + name + "'s canvas drawn " + FrostPropsTuning.SeaLifeDrawK(k) + " x its size (scale " + p.root.localScale.x.ToString("F4") + " vs " + want.ToString("F4") + ")",
+                      Mathf.Abs(p.root.localScale.x - want) < 1e-3f * want);
+                var seq = new List<int>();
+                bool frozen = true, froze = false, hiddenFirst = false;
+                wb.Step(Dt);
+                hiddenFirst = p.sr.color.a <= 0f;          // (it waits WaitMin..WaitMax s first: nothing drawn)
+                d.SurfaceNow();
+                float span = 2f * frames.Length * FrostPropsTuning.SeaLifeMs / 1000f + FrostPropsTuning.WaitMax;
+                for (float t = 0f; t < span && p.active; t += Dt)
+                {
+                    wb.Step(Dt);
+                    int f = p.sr.color.a <= 0f ? -1 : System.Array.IndexOf(frames, p.sr.sprite);
+                    if (seq.Count == 0 || seq[seq.Count - 1] != f) seq.Add(f);
+                    if (!froze && f == frames.Length / 2)
+                    {
+                        froze = true;
+                        var s0 = p.sr.sprite;
+                        for (int i = 0; i < 20; i++) { wb.Step(0f); frozen &= p.sr.sprite == s0; }
+                    }
+                }
+                // from SurfaceNow: 0, 1, ... the last frame in order, then the wait (nothing drawn)
+                bool inOrder = seq.Count > 0 && seq[0] == 0, done = false;
+                for (int i = 1; inOrder && i < seq.Count && !done; i++)
+                {
+                    if (seq[i] == -1) { done = seq[i - 1] == frames.Length - 1; break; }
+                    inOrder &= seq[i] > seq[i - 1];
+                }
+                Check("sea life v2 on: " + name + " waits with nothing drawn (" + hiddenFirst + "), then plays its frames in order and goes back under (" + seq.Count + " changes)",
+                      hiddenFirst && inOrder && done);
+                Check("sea life v2 on: " + name + " holds its frame on a paused step (dt 0)", froze && frozen);
+                Object.DestroyImmediate(wb.gameObject);
+            }
+        }
+        finally
+        {
+            BackdropCatalog.SeaLifeV2 = false;
+            FrostDirector.SeedOverride = 0;
+        }
     }
 }
