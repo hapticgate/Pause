@@ -100,29 +100,29 @@ Texture budget (Frost 13 MB, the largest variant set counts): the overlays sheet
 
 | cannon ground (Backdrop3/v1/guns.json, from guns.py) | disc (x, y, r) | reason |
 |---|---|---|
-| oldpack | (320, 40, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (548, 210, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (344, 380, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (572, 550, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (368, 720, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| oldfloe | (232, 880, r 40) | the Old Floe: multi-year ice metres thick, flat between its frozen melt ponds -- the thickest ice in the loop |
-| driftpack | (620, 1003, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (416, 1173, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (656, 1343, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (120, 1600, r 54) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| oldpack | (428, 1740, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (632, 1910, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (404, 2080, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| oldpack | (200, 2340, r 50) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (608, 2476, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (356, 2646, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (560, 2816, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (296, 2950, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (536, 3156, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (296, 3326, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| oldpack | (180, 3480, r 50) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (512, 3609, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
-| oldpack | (296, 3779, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
-| driftpack | (524, 3949, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (372, 54, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (630, 258, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (216, 456, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (540, 552, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (318, 654, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| oldfloe | (282, 936, r 40) | the Old Floe: multi-year ice metres thick, flat between its frozen melt ponds -- the thickest ice in the loop |
+| driftpack | (600, 888, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (408, 1224, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (702, 1356, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (222, 1674, r 54) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| oldpack | (426, 1752, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (678, 1998, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (240, 2034, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| oldpack | (378, 2310, r 50) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (666, 2466, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (264, 2622, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (564, 2808, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (324, 2988, r 42) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (582, 3186, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (312, 3444, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| oldpack | (210, 3438, r 50) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (606, 3702, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
+| oldpack | (234, 3852, r 44) | the welded old pack west of the lead: big old floes frozen together, flat between the old storm ridges |
+| driftpack | (522, 3990, r 44) | the drifting pack east of the lead: wide first-year floes welded by the cold, thick enough by midwinter to bear a gun on their flat middles (never on the brash or the nilas) |
 
 Written and checked with `story_sketch/gun_ground.py write / check / replay Frost 1`: every disc on firm ice (mask O/B, else C), off the water and clear of every alive keep-out; the replay places >= 3 cannons on every low pass (>= 2 seen in view while it is hostile) at every travel offset.

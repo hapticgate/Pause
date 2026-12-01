@@ -6,15 +6,10 @@
 # Each disc's story reason is in story.md "Placement table: ground cannons (low pass)".
 # (kind, x, y, r) in tile texels of Backdrop3/v3/mid.png (896 x 4096, row 0 = top). Written with:
 #   REPO=<ws> python3 src~/story_sketch/gun_ground.py write Tide 3 backdrop_story_v3~/guns.py
-# (2026-12-01: the New Quarter roof south of the bridge, 656,2400 -> 661,2395: its centre's cannon footprint lapped the drowned street
-# to the west, so the low pass stood it ~4 texels off its ring; 5 texels up-east it stands whole on the roof, on the disc's centre)
+# (2026-12-01, placement sense: re-placed by story -- no rows, no clumps; the Crescent's disc in the village overlay's keep-out
+# (230, 3240) dropped; gun_ground check 0 problems, replay >= 2 placed / >= 2 seen on every pass)
 GUNS=[
-('delta',250,430,85),('delta',255,610,85),('delta',658,430,75),('delta',658,640,75),
-('towers',638,900,45),('towers',654,1008,48),('towers',650,1152,45),('towers',699,1259,54),
-('newquarter',625,1470,59),('newquarter',716,1512,69),
-('oldtown',260,1740,85),('oldtown',220,2150,85),
-('newquarter',592,1805,52),('newquarter',599,1923,63),
-('newquarter',661,2395,62),('bridgehead',202,2528,45),('newquarter',598,2528,48),('newquarter',711,2571,56),
-('crescent',404,2662,51),('newquarter',598,2664,48),('crescent',334,2705,58),('crescent',286,2776,42),('crescent',246,2832,42),
-('crescent',202,3184,45),('crescent',230,3240,42),
-('barge',600,3390,44),('barge',240,3720,44),('barge',640,3900,44),('barge',250,4060,44),('barge',620,170,44)]
+('delta',288,510,42),('delta',252,648,60),('delta',666,492,75),('towers',636,714,45),('towers',696,1248,45),
+('newquarter',702,1518,59),('oldtown',240,1818,79),('oldtown',216,2022,44),('newquarter',588,1800,52),('newquarter',666,2394,62),
+('crescent',396,2652,51),('newquarter',702,2580,48),('barge',582,3426,44),('barge',228,3744,44),('barge',618,3930,44),
+('barge',594,198,44)]

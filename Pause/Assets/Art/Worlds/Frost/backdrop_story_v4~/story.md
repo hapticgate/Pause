@@ -95,29 +95,29 @@ Launch-pad plots (mask O): the plateau's flat snow between the loop's edge and t
 
 | cannon ground (Backdrop3/v4/guns.json, from guns.py) | disc (x, y, r) | reason |
 |---|---|---|
-| plateau | (224, 40, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (656, 210, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (644, 380, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (644, 550, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (212, 720, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (730, 940, r 54) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (680, 1060, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (260, 1230, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (222, 108, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (642, 252, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (618, 492, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (510, 642, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (186, 606, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (726, 876, r 54) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (696, 1146, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (252, 1230, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
 | plateau | (120, 1500, r 54) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (284, 1626, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (272, 1796, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (260, 1966, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (248, 2136, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (668, 2306, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (224, 2476, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (656, 2646, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (212, 2816, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (668, 2986, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (236, 3156, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (680, 3326, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (150, 3480, r 54) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (720, 3660, r 50) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (236, 3779, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
-| plateau | (668, 3949, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (216, 1506, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (294, 1920, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (402, 1848, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (210, 2178, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (552, 2316, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (348, 2478, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (684, 2652, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (216, 2736, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (528, 3018, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (228, 3234, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (666, 3366, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (150, 3384, r 54) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (678, 3726, r 50) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (252, 3846, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
+| plateau | (552, 4002, r 44) | the plateau beside the ice stream: slow ice under wind-packed snow, firm and flat, clear of the shear crevasses |
 
 Written and checked with `story_sketch/gun_ground.py write / check / replay Frost 4`: every disc on firm ice (mask O/B, else C), off the water and clear of every alive keep-out; the replay places >= 3 cannons on every low pass (>= 2 seen in view while it is hostile) at every travel offset.

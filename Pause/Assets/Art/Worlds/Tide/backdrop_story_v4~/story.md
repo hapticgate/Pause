@@ -72,21 +72,21 @@ The ground is v1's, byte for byte, so v1's zones hold, with the night's life:
 
 | cannon ground | site | reason |
 |---|---|---|
-| cannon (gun stack) | (170, 4), on the inshore shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (232, 300), on the shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (170, 484), on the inshore shelf north of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (212, 1010), on the shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (330, 1140), on the lip of the shelf break where the shelf narrows | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (170, 1356), on the inshore shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (246, 1600), on the shelf inshore of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (170, 1756), on the inshore shelf beside the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (170, 1932), on the inshore shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (236, 2170), on the shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (330, 2316), on the lip of the shelf break below the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (214, 2720), on the shelf inshore of the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (270, 2884), on the lip of the shelf break by the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (330, 3644), on the lip of the shelf break south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (gun stack) | (232, 3850), on the shelf south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
-| cannon (sand) | (186, 3124), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
-| cannon (sand) | (186, 3147), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
-| cannon (sand) | (150, 3390), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (gun stack) | (174, 12), on the inshore shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (222, 294), on the shelf south of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (174, 492), on the inshore shelf north of the canyon head | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (198, 1026), on the shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (324, 1152), on the lip of the shelf break where the shelf narrows | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (174, 1758), on the inshore shelf where it narrows towards the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (258, 1614), on the shelf inshore of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1756) [left empty 2026-12-01], on the inshore shelf beside the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (170, 1932) [left empty 2026-12-01], on the inshore shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (324, 2328), on the shelf in the lee of the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (330, 2316) [left empty 2026-12-01], on the lip of the shelf break below the Hollin Bank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (216, 2736), on the shelf inshore of the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (270, 2884) [left empty 2026-12-01], on the lip of the shelf break by the long current seam | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (216, 3864), on the lip of the shelf break south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (gun stack) | (342, 3660), on the shelf south of the Sandbank | A lone sea stack of the drowned headland; the cannon stands in the empty gun pit of the old concrete emplacement on its flat top. |
+| cannon (sand) | (270, 2904), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (sand) | (204, 3162), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |
+| cannon (sand) | (150, 3174), the Sandbank's dry crest | The only sand above water in the loop; the cannon stands on it, clear of the seals' haul-out (their keep-out). |

@@ -476,6 +476,7 @@ public static class AllTests
         ("TidePropsTest", TidePropsTest.Execute),
         ("TideBakedTest", TideBakedTest.Execute),
         ("BackdropStoryLoopTest", BackdropStoryLoopTest.Execute),
+        ("PlacementSenseTest", PlacementSenseTest.Execute),
         ("StormBackdropTest", StormBackdropTest.Execute),
         ("StormPropsTest", StormPropsTest.Execute),
         ("StormBakedTest", StormBakedTest.Execute),

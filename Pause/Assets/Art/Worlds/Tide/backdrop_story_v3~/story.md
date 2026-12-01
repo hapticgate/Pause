@@ -129,7 +129,7 @@ and a 'barge' keep-out disc, so nothing dealt lands on one). gun_ground.py repla
 | ground cannons only | New Quarter roofs by the stadium (625,1470 / 716,1512) | flat roofs on the quay side of the grid, off the stadium's fish pens |
 | ground cannons only | the old town's roof rings (260,1740 / 220,2150) | the old town drowned last: its north and south roof rings, off the domed hall, the plaza and the market |
 | ground cannons only | New Quarter roofs on the Grand Canal (592,1805 / 599,1923) | flat roofs on the channel side of the grid, north of the Breach |
-| ground cannons only | New Quarter roofs south of the bridge (661,2395 / 598,2528 / 711,2571 / 598,2664) | flat roofs beside the east stub of the snapped bridge and the sunken tram line |
+| ground cannons only | New Quarter roofs south of the bridge (666,2394 / 702,2580) | flat roofs beside the east stub of the snapped bridge and the sunken tram line |
 | ground cannons only | the bridgehead house (202,2528) | a roof by the west abutment, covering the bridge's standing span |
 | ground cannons only | the Crescent's quay houses (404,2662 / 334,2705 / 286,2776 / 246,2832 / 202,3184 / 230,3240) | the fishing quay's roofs: guns over the boats moored to the Crescent and the channel to the moles |
 | ground cannons only | the barge inside the east breakwater (600,3390) | moored on the docklands shallows in the breakwater's lee: covers the harbour mouth |

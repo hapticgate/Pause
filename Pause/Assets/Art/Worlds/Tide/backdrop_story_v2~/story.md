@@ -148,9 +148,9 @@ filler. Coordinates are tile texels (896 x 4096, y down, wraps); the labelled ov
 | Gun barge (painted) | the Sound's south reach below Tern, (470, 3000) | holding the route where the tow parted |
 | Gun barge (painted) | the field's entrance, west of the outermost buoys, (300, 3830) | covering the way in |
 | Gun barge (painted) | the field's entrance, east of the outermost buoys, (610, 3890) | its pair |
-| Gun barge (painted) | the Sound's north mouth inside the 1460 buoys, (470, 1600) | holding the way into the Narrows from the Anchorage |
+| Gun barge (painted) | the Sound's north mouth inside the 1460 buoys, (468, 1596) | holding the way into the Narrows from the Anchorage |
 | Gun barge (painted) | the north approach beyond the Anchorage, (470, 300) | watching the far end of the route |
-| Gun on the Merrow | the tank deck forward of the deckhouse (735, 1080) and the foredeck (718, 1170) | the tanker's crew arm their own deck over the Anchorage |
+| Gun on the Merrow | the tank deck forward of the deckhouse (735, 1080) and the foredeck (720, 1188) | the tanker's crew arm their own deck over the Anchorage |
 | Gun on the Kestrel | its broken-off deck (90, 1905) and its fallen jacket's top frame (240, 2000) | the only flat steel on the West Bank, over the Narrows |
 | Gun on Marta | the production deck between the derrick and the crane, (700, 2550) | it holds the Narrows' south end |
 | Gun on Tern | its hull on the sandbar, (200, 3090) | the southmost wreck, over the Sound's south reach |
