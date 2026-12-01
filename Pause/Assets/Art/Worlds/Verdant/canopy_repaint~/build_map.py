@@ -47,6 +47,24 @@ def stitch(key):
     Image.fromarray((out * 255).round().astype(np.uint8)).save(f'{work}/loop.png')
     json.dump({str(k): [int(cuts[k][0].min()), int(cuts[k][0].max()), round(cuts[k][1], 3)] for k in cuts}, open(f'{work}/cuts.json', 'w'))
 
+CALM = {'v1'}
+def calm_water(key, a):
+    """the plan's water where the painting shows water (teal, not white): the high-frequency hatching smoothed out (sigma 2.4, normalised
+    inside the mask so the banks do not bleed in); white water at the falls and its rims left as painted"""
+    from paint_map import ART
+    cls = np.asarray(Image.open(ART + f'backdrop_story_{key}~/class.png').convert('RGB'))
+    R, G, B = a[..., 0], a[..., 1], a[..., 2]
+    m = (cls == (0, 0, 255)).all(-1) & (B > R) & (a.max(-1) < .42)
+    white = nd.binary_dilation(a.min(-1) > .38, iterations=5)
+    m = nd.binary_erosion(m, iterations=2) & ~white
+    w = nd.gaussian_filter(m.astype(np.float32), 2.4, mode='wrap')
+    out = a.copy()
+    for ch in range(3):
+        sm = nd.gaussian_filter(np.where(m, a[..., ch], 0), 2.4, mode='wrap') / np.maximum(w, 1e-3)
+        out[..., ch] = np.where(m, sm, a[..., ch])
+    print('calmed', int(m.sum()), 'water texels')
+    return out
+
 def finish(key):
     work = f'{SCR}/maps/{key}'; c = MAPS[key]
     a = np.asarray(Image.open(f'{work}/loop.png').convert('RGB')).astype(np.float32) / 255
@@ -56,6 +74,8 @@ def finish(key):
             src = a[..., ch].ravel(); ref = np.sort(b[..., ch].ravel())
             rk = np.argsort(np.argsort(src, kind='stable'), kind='stable') / (len(src) - 1)
             a[..., ch] = ref[(rk * (len(ref) - 1)).astype(int)].reshape(a.shape[:2])
+    if key in CALM:                         # the painter kept image 1's diagonal hatching on the rivers: calmed before the finish
+        a = calm_water(key, a)
     r, pal = finish2(c['world'], a)
     r8 = (r * 255).round().astype(np.uint8)
     if key in ('v1', 'v2'): r8 = knee_rgb(r8)

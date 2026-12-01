@@ -191,3 +191,18 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | ground cannons only | the Tarn's eastern larches (470,2920 / 470,3080 / 470,3230 / 470,3370) | the wood between the lake and the Edge, east of the hermit's hut and clear of its smoke and the glints |
 
 Audit (2026-11-30): two of the four leaf-fall sites were dropped (they were spaced evenly down the river, filler); the two kept are where the gold canopy overhangs the water. The egrets' third roost (758, 3305) is a real gravel bar between the other two. Everything else had its reason.
+
+## Canopy repaint (2026-12-01): readable tree crowns
+The user, after a playtest: the Autumn Canopy, like the Swamp Delta, "feels too much like a painting and low rez with the trees ... the trees are
+all just stuck? or all the same?". Repainted by the method approved on the Swamp Delta (see backdrop_story_v2~/story.md, Canopy repaint):
+four sequential Codex sections over the CURRENT art (layout kept), the plan, the anchors' crops (rendering only) and crops of the Swallowed
+City (the same planet's crowns); prompts/canopy_s0..s3.md; scripts ../canopy_repaint~/.
+- Individual crowns: autumn broadleaf (each crown one dull rust, ochre, olive or gold, neighbours different), small dark star-shaped conifers in
+  groups on the plateau and the ridges, golden larches round the Tarn, a few grey snags; each lit upper-left with a cast shadow down-right; leaf
+  litter, moss and rock showing in the gaps. The Edge, the West Ridge, the Crown and the Old Ones' stonework re-rendered as crisp faceted rock.
+- The painter kept image 1's diagonal hatching on the rivers: calmed before the finish (build_map.calm_water: the plan's water where the
+  painting shows teal water, white water excluded, smoothed at sigma 2.4 inside the mask) -- the finish's dither gives it its grain back.
+- Seam-cut joins (wrap included), pixel_finish verdant (the Highland's palette) via finish2.py (no grey ramp on leaves), install.py's knee.
+  Nothing moved: class map, mask, 323 keep-outs, guns.json, the herd, the egret roosts (still on the gravel bars) and every live overlay
+  site (the beacon on the gauge, the falls' flows and mists, the spouts, the hermit's chimney, the leaves, the Tarn's glints) checked on the
+  new art. Worst disc mean luminance .288 (<= .34), p90 .541.
