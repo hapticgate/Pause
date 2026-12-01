@@ -110,8 +110,14 @@ public class OptionsScroll : MonoBehaviour
         if (top < bottom) return;
         float cy = (top + bottom) * .5f, span = top - bottom;
         float backTop = back.anchoredPosition.y + (1f - back.pivot.y) * back.rect.height;
-        float vpTop = safeTop, vpBottom = backTop;
-        bool nowScrolling = top + lift > safeTop + .5f && vpTop - vpBottom > 60f;
+        // The scene's BACK left the column (the shared BackButton, top-left): its foot is an empty slot the rows may
+        // come down into, so a column that no longer fits under BACK's band moves down before it scrolls.
+        bool emptyFoot = back.name == BackButton.FootName;
+        float floor = emptyFoot ? back.anchoredPosition.y - back.pivot.y * back.rect.height : backTop;
+        float vpTop = safeTop, vpBottom = floor;
+        float fitShift = Mathf.Min(lift, safeTop - top);           // as authored (lifted), or lowered to fit under the top
+        bool fits = bottom + fitShift >= floor - .5f;
+        bool nowScrolling = !fits && vpTop - vpBottom > 60f;
 
         float width = parent.rect.width;
         float vpCentre;
@@ -127,7 +133,7 @@ public class OptionsScroll : MonoBehaviour
         }
         viewport.anchoredPosition = new Vector2(0f, vpCentre);
         content.sizeDelta = new Vector2(width, span);
-        float shift = nowScrolling ? vpTop - top : lift;   // canvas units added to the authored heights
+        float shift = nowScrolling ? vpTop - top : fits ? fitShift : lift;   // canvas units added to the authored heights
         content.anchoredPosition = new Vector2(0f, cy + shift - vpCentre);
         for (int i = 0; i < rows.Count; i++)
             if (rows[i] != null) rows[i].anchoredPosition = authored[i] - new Vector2(0f, cy);
