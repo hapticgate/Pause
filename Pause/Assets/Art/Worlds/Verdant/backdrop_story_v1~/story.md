@@ -147,6 +147,20 @@ painter: the abandoned dry-stone terraces at Pisac and the old terraced hillside
   VerdantBirdsTest wants every bird to fly at least three times in ten minutes).
 - 320 keep-out discs (319 cover, the hut among them, + the terraces' beasts disc). The superseded TRY 2 notes above stay as history.
 
+## Natural forms, second pass (2026-11-30): the Tarn and the Edge's ledges
+The leftovers of the geometry audit (user approved): the Tarn was still a perfect oval in an even larch ring and an even ring of
+boulders, and the Edge's talus fans (ovals half under the face) were painted as round flat ledges bitten out of the cliff (rows ~3940,
+90-250, 370-460, 500-630).
+- The Tarn is a glacial cirque tarn: a broad head under the West Ridge's scree, a shore wandering in coves and points, boulders piled on
+  the scree shore and sparse on the sheltered east shore, a rock bar at the south outlet; the larches thick in places, thin in others
+  (sketch.py TARN / TARN_RING, a deterministic jag of sines). Reference: the cirque tarns of the Tatras and of Lochnagar. The hermit's
+  hut, its garden, smoke and path are unchanged (cut out of the repaint).
+- The talus fans are cones: narrow in a gully at the cliff's foot, spreading downslope in a lobed, one-sided toe (sketch.py cone()); the
+  painted ledges are repainted as a ragged scarp with talus cones. Reference: the Dolomites' scree cones, the Peak District's edges.
+- Two local repaints (prompts/geometry_tarn.md, prompts/geometry_scarp.md), joined by src~/story_sketch/geometry_compose2.py as alpha
+  PATCHES (patch_40_2600, patch_520_3700: alpha = the feathered edit mask, so they compose with the other patches in any order).
+- Class map, mask.txt and keep-outs rebuilt: 323 discs (322 cover + the beasts disc). Worst disc: mean luminance .306, p90 .541.
+
 ## Placements (2026-11-30): every placed thing and its story reason
 The user's rule: props are placed in a sensible, story-driven way, never thrown down. Clustered where the story puts life, quiet ground left empty, no filler, no even scatter. Drawn by src~/story_sketch/placement_map.py verdant1 (it refuses a site without a reason).
 

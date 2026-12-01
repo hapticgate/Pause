@@ -172,3 +172,15 @@ Mekong delta.
 - As painted: Hullhaven's stilt houses stand roofless and mossy along the Furrow and round the hull (two gutted rusted hull halves); one kept
   house with its chimney smoke and a dugout at the East Arm jetty; the rice grower's house on the island's nose and a polder family's house
   on the dyke's edge smoke too; the fishing camp has its smoker and one dugout.
+
+## Natural forms, second pass (2026-11-30): the leftovers
+- The west head marsh kept one thin curved earth bank (rows ~190-300, x 30-190), a remnant of the old ring embankment that the first pass's
+  repaint drew back in: repainted away, the marsh's south shore a ragged edge of reeds and peat-forest tongues (prompts/geometry_head_marsh_bank.md,
+  patch_1_3700 -- x 1, not 0, so it sorts after the opaque patch_0_3800 it sits on).
+- The Lily Mere kept a raised earth rim round its east side between the lily water and the river: repainted as a natural bank of reeds, low
+  swamp jungle and rooted trees, 30-60 px wide (the mere stays a lake beside the river: a first attempt that let the mere run into the river
+  was rejected), the one creek kept (prompts/geometry_lily_mere_rim.md, patch_160_2240). A short reed-grown trace of the rim's north arc above
+  the creek is left.
+- Both joined by src~/story_sketch/geometry_compose2.py as alpha patches (alpha = the feathered edit mask). The plan is unchanged (the rim and
+  the bank were never in it), so class map, mask.txt and the 234 keep-outs stand; 99% of the Mere's repainted texels and every new water texel
+  but a handful lie under keep-outs. Worst disc: mean luminance .315, p90 .506.
