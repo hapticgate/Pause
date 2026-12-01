@@ -216,6 +216,8 @@ public class ScoreX2Cue : MonoBehaviour
         float sinceLost = lostAt < 0f ? -1f : now - lostAt;
         var next = StateFor(ScoreMultiplier.Streak, ScoreMultiplier.Active, sinceLost);
         if (!Live) next = CueState.Hidden;
+        // the low pass's amber plate (ScoreHud.LowTag) takes this slot and reads the x2 in its own figure ("x3.5 LOW"): never both
+        if (RunScore.LowBonus > 1f && (next == CueState.Active || next == CueState.Lost)) next = CueState.Hidden;
         if (next != state) SetShown(next);
         state = next;
 

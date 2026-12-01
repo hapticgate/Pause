@@ -2092,14 +2092,56 @@ public static class AltitudeLowPassTest
         Check("what the bonus added is kept apart (" + RunScore.LowBonusPoints + ") and is inside the total", RunScore.LowBonusPoints > 0 && RunScore.LowBonusPoints < RunScore.Total);
         var parts = RunScore.Parts;
         Check("the death panel's rows still add up to the total", parts.Total == RunScore.Total);
+        StreakAdds(() => k, v => k = v, dust);
+        parts = RunScore.Parts;
+        Check("... and still do with the x2 streak and the pass added together", parts.Total == RunScore.Total);
         RunScore.EndRun(RunScore.RunId);
         k = 1.5f;
         Check("no run, no bonus", RunScore.LowBonus == 1f);
         RunScore.LowBonusSource = null;
         Check("with no pass the game's own source reads 1", RunScore.LowBonus == 1f && AltitudeChange.ScoreBonus == 1f);
-        Check("the HUD tag reads 'x1.5 LOW' (and nothing at x1)", ScoreHud.LowTagLabel(AltitudeTuning.LowScoreMultiplier) == "x1.5 LOW" && ScoreHud.LowTagLabel(1f) == "" && AltitudeTuning.LowScoreTag.EndsWith("1.5 LOW"));
+        Check("the HUD plate reads 'x1.5 LOW', 'x3.5 LOW' with a x2 carried in (and nothing at x1)",
+              ScoreHud.LowTagLabel(AltitudeTuning.LowScoreMultiplier) == "x1.5 LOW" && ScoreHud.LowTagLabel(ScoreMultiplier.FactorFor(true, AltitudeTuning.LowScoreMultiplier)) == "x3.5 LOW" &&
+              ScoreHud.LowTagLabel(1f) == "" && AltitudeTuning.LowScoreTag.EndsWith("1.5 LOW"));
         Check("the leaderboard's rules are untouched by the bonus (it is a factor inside RunScore, no new board field)",
               !File.ReadAllText("Assets/Scripts/Core/Leaderboards/Shared/SharedBoardLimits.cs").Contains("LowBonus"));
+    }
+
+    // x2 + x1.5 = x3.5 (user, 2026-11-30: "make 2+1.5 = 3.5x"): a x2 streak carried into the pass and the pass's bonus ADD,
+    // as one factor (they used to multiply to x3). Star dust is the yardstick: it has no chain. `dust`: a large dust at x1.
+    static void StreakAdds(System.Func<float> get, System.Action<float> set, int dust)
+    {
+        Check("the factors add: x2 + x1.5 = x3.5, x1.5 alone, x2 outside the pass, x1 with neither",
+              Mathf.Approximately(ScoreMultiplier.FactorFor(true, 1.5f), 3.5f) && Mathf.Approximately(ScoreMultiplier.FactorFor(false, 1.5f), 1.5f) &&
+              Mathf.Approximately(ScoreMultiplier.FactorFor(true, 1f), 2f) && Mathf.Approximately(ScoreMultiplier.FactorFor(false, 1f), 1f));
+        float was = get();
+        try
+        {
+            set(1f);
+            ScoreMultiplier.Tick(ScoreMultiplier.StreakSeconds + 1f, SpeedRamp.Cap);
+            bool on = ScoreMultiplier.Active;
+            int cruise2 = RunScore.OnDust(DustSize.Large);
+            set(AltitudeTuning.LowScoreMultiplier);
+            long share = RunScore.LowBonusPoints;
+            int low35 = RunScore.OnDust(DustSize.Large);
+            share = RunScore.LowBonusPoints - share;
+            Check("x2 carried into the pass: a large dust pays " + dust + " plain, " + cruise2 + " at x2, " + low35 + " down low (x3.5 = " +
+                  Mathf.RoundToInt(dust * 3.5f) + ", not x3); the pass's share " + share + " = " + (low35 - cruise2),
+                  on && cruise2 == dust * 2 && low35 == Mathf.RoundToInt(dust * 3.5f) && share == low35 - cruise2);
+            Check("... the plate's factor reads 3.5", Mathf.Approximately(ScoreHud.LowTagFactor(), 3.5f));
+            ScoreMultiplier.OnHeartLost();
+            int lost = RunScore.OnDust(DustSize.Large);
+            Check("a heart lost down low ends the x2: " + lost + " (x1.5 = " + Mathf.RoundToInt(dust * 1.5f) + "), the plate drops to 1.5",
+                  !ScoreMultiplier.Active && lost == Mathf.RoundToInt(dust * 1.5f) && Mathf.Approximately(ScoreHud.LowTagFactor(), 1.5f));
+            // the streak cannot build down low (RunScore.Tick skips it while the pass holds the ship); a x2 kept to the climb pays x2 again after it
+            ScoreMultiplier.Tick(ScoreMultiplier.StreakSeconds + 1f, SpeedRamp.Cap);
+            int again = RunScore.OnDust(DustSize.Large);
+            set(1f);
+            int after = RunScore.OnDust(DustSize.Large);
+            Check("a x2 still held after the climb pays x2 again (" + again + " down low -> " + after + " after), the plate gone (factor " + ScoreHud.LowTagFactor() + ")",
+                  ScoreMultiplier.Active && again == Mathf.RoundToInt(dust * 3.5f) && after == dust * 2 && ScoreHud.LowTagFactor() == 1f);
+        }
+        finally { ScoreMultiplier.OnHeartLost(); set(was); }
     }
 
     // ------------------------------------------------------------------ the star dust shower --

@@ -154,29 +154,6 @@ public partial class ShotAtomHud : MonoBehaviour
         return new Rect(g.left, g.top - h, Columns * g.pitch - (g.pitch - g.slotWidth), h);
     }
 
-    // The compact mode pips under the first row (one per possible drone, DroneSquad.MaxSlots): pip `pip`'s rect, and the
-    // whole pip row's (what the low-altitude tag and anything else beside the block keeps clear of).
-    static float PipWidth(Geometry g, Vector2 screen)
-    {
-        return (Columns * g.pitch - Mathf.Max(1f, GapUnits * PauseQuickActions.CanvasScaleFor(screen))) / DroneSquad.MaxSlots;
-    }
-
-    static float PipIcon(Geometry g, Vector2 screen) { return Mathf.Clamp(PipWidth(g, screen) - 2f, 8f, 22f); }
-
-    public static Rect PipRect(Geometry g, Vector2 screen, int pip)
-    {
-        float width = PipWidth(g, screen);
-        float icon = PipIcon(g, screen), label = Mathf.Max(8f, icon * .45f);
-        float top = g.top - g.slotHeight - g.label - 4f;
-        return new Rect(g.left + pip * width, top - icon - label, width, icon + label);
-    }
-
-    public static Rect PipRowRect(Geometry g, Vector2 screen)
-    {
-        Rect first = PipRect(g, screen, 0);
-        return new Rect(first.xMin, first.yMin, first.width * DroneSquad.MaxSlots, first.height);
-    }
-
     // The slot index of drone `drone`'s atom (Twin .. Arc), the drone's glyph, and the shared Rapid coin.
     public static int AtomSlot(int drone, ShotAtom atom) { return atom == ShotAtom.Rapid ? RapidColumn : drone * Columns + 1 + (int)atom; }
     public static int GlyphSlot(int drone) { return drone * Columns + GlyphColumn; }
@@ -450,9 +427,11 @@ public partial class ShotAtomHud : MonoBehaviour
             Rect ic = IconRect(g, r);
             if (i >= Columns)
             {
-                r = PipRect(g, screen, i - Columns);
-                float icon = PipIcon(g, screen);
-                ic = new Rect(r.center.x - icon * .5f, r.yMin + (r.height - icon), icon, icon);
+                float width = (Columns * g.pitch - Mathf.Max(1f, GapUnits * PauseQuickActions.CanvasScaleFor(screen))) / DroneSquad.MaxSlots;
+                float icon = Mathf.Clamp(width - 2f, 8f, 22f), label = Mathf.Max(8f, icon * .45f);
+                float top = g.top - g.slotHeight - g.label - 4f;
+                r = new Rect(g.left + (i - Columns) * width, top - icon - label, width, icon + label);
+                ic = new Rect(r.center.x - icon * .5f, r.yMin + label, icon, icon);
             }
             var slot = slots[i];
             slot.root.anchoredPosition = r.position;

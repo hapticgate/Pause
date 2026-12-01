@@ -8,7 +8,7 @@ using UnityEngine;
 // that the card, slab border and type included, at every pose of its intro (the 1.12 overshoot, the 1.35 pop, the
 // alarm's slam and jitter), stays inside the safe area with WorldBanner.SafeMargin to spare, on an iPhone 15 (its real
 // insets), 1080x1920, 1080x2520, 1080x2640, an iPad (portrait) and a landscape-ish 2400x1080. The type stays at or above
-// the readable floor and grows with the screen; the "x1.5 LOW" score tag stays inside the safe area, on the right, clear of the drone coins; and a short
+// the readable floor and grows with the screen; the read-out holding the "x1.5 LOW" plate stays inside the safe area too; and a short
 // classic banner ("FROST") keeps its old size on 1080x1920 (56 units, the 88-unit slab, text + 140 wide, 170 up).
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AltitudeBannerFitTest.Run
@@ -208,8 +208,8 @@ public static class AltitudeBannerFitTest
         }
     }
 
-    // "x1.5 LOW" (ScoreHud.LowTag) sits on the HUD's right-hand side (ScoreHud.LowTagSlot): its slot, the punch's 1.4x pose
-    // included, stays inside the safe area and the band, right of the lane's middle, and clear of the drone coins and pips.
+    // "x1.5 LOW" / "x3.5 LOW" is a plate INSIDE the read-out now (ScoreHud.LowTag: the x2 plate's slot on the SCORE row, or the
+    // PAUSES row's right end), so it is where the read-out is: the board, its 131-unit panel, stays inside the safe area.
     static void LowTag(Device screen)
     {
         using (ScreenInfo.Override(screen.w, screen.h, screen.safe, null, screen.dpi, screen.ios))
@@ -218,19 +218,10 @@ public static class AltitudeBannerFitTest
             var band = TopBand.FrameFor(screen.safe, size);
             float hs = UiScale.Apply(HudStyler.ScaleWithScreenSize(size, new Vector2(800f, 600f), UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, 0f),
                                      UiScaleFloor.SceneTapUnits, UiScaleFloor.SceneTextUnits);
-            var hudSize = new Vector2(351f, 131f + ScoreHud.RowStep);
-            Rect read = HudStyler.HudScreenRect(band, size, hs, hudSize);
-            string label = ScoreHud.LowTagLabel(AltitudeTuning.LowScoreMultiplier);
-            var tag = new Vector2((WorldBanner.Measure(font, label, ScoreHud.LowTagFontSize, hs) + ScoreHud.LowTagPadUnits) * hs, ScoreHud.LowTagHeightUnits * hs);
-            ScoreHud.LowTagSpot spot;
-            Rect slot = ScoreHud.LowTagSlot(band, screen.safe, size, read, 0, tag, out spot);
-            Rect coins = ScoreHud.LowTagDroneBlock(band, screen.safe, size, read, 0);
+            Rect read = HudStyler.HudScreenRect(band, size, hs, new Vector2(351f, 131f));
             Rect safe = screen.safe;
-            Check(screen.name + ": the '" + label + "' tag's slot " + slot + " (" + spot + ") stays inside the safe area " + safe + " and the band",
-                  slot.xMin >= safe.xMin && slot.xMax <= safe.xMax && slot.yMin >= safe.yMin && slot.yMax <= safe.yMax &&
-                  slot.xMin >= band.left - .5f && slot.xMax <= band.right + .5f);
-            Check(screen.name + ": the tag is on the right (centre " + slot.center.x.ToString("0") + " past the band's middle) and clear of the drone coins " + coins,
-                  slot.center.x >= (band.left + band.right) * .5f && !slot.Overlaps(coins));
+            Check(screen.name + ": the read-out holding the low-pass plate " + read + " stays inside the safe area " + safe,
+                  read.xMin >= safe.xMin && read.xMax <= safe.xMax && read.yMin >= safe.yMin && read.yMax <= safe.yMax);
         }
     }
 }

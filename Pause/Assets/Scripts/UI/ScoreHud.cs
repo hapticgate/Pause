@@ -299,6 +299,7 @@ public partial class ScoreHud : MonoBehaviour
         var cue = scoreText.GetComponent<ScoreX2Cue>();
         float left = scoreText.preferredWidth;
         if (cue != null && cue.Plate != null && cue.Plate.enabled && cue.PlateX >= 0f) left = cue.PlateX + ScoreX2Cue.PlateWidth;
+        if (lowTag != null && lowTag.enabled && lowFit.OnScoreRow) left = Mathf.Max(left, lowFit.SlotMax);   // the low-pass plate's slot
         float right = rowW - BadgeInset - chainReserve;
         NewTagInline = right - newTag.preferredWidth >= left + NewTagClear;
         newTag.rectTransform.anchoredPosition = NewTagInline
