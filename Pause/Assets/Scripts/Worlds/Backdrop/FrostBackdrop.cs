@@ -803,8 +803,8 @@ public partial class FrostDirector : PlanetDirector
         float k = planner.Tile.TileWidth / 896f;                       // world units per tile texel
         float min = FrostTuning.SpreadMin * k, span = FrostTuning.SpreadSpan * k, flat = FrostTuning.SpreadHeight * k;
         var near = spreadScratch; near.Clear();
-        foreach (var pool in new[] { ground, sites })
-            foreach (var p in pool.items)
+        for (int q = 0; q < 2; q++)
+            foreach (var p in (q == 0 ? ground : sites).items)
             {
                 if (!p.active) continue;
                 float dx = p.x - x, dy = (float)(p.gy - gy);
@@ -817,7 +817,7 @@ public partial class FrostDirector : PlanetDirector
                 if (Flat(Vector2.zero, near[i], near[j], span) < flat) return true;
         return false;
     }
-    readonly List<Vector2> spreadScratch = new List<Vector2>();
+    readonly List<Vector2> spreadScratch = new List<Vector2>(16);     // (no allocation in the deal: FrostBackdropTest's 2-minute meter)
 
     // The height of triangle a b c over its longest side (float.MaxValue when that side is over `span`): how far from a straight line.
     public static float Flat(Vector2 a, Vector2 b, Vector2 c, float span)
