@@ -33,6 +33,22 @@ public static class TopBand
         public bool Same(Frame o) { return left == o.left && right == o.right && top == o.top; }
     }
 
+    // The visible lane inside the safe area, screen px: the safe area cut down to the DRAWN rails' inner edges
+    // (BossRails.ReinforcedInnerEdge + RailInset.ShiftFor: where the rail art starts on this screen), full height. Every
+    // warning card and chip (DangerCard, the boss warning's chip and banner, the boss intro's WARNING slab) keeps its
+    // largest pose inside it, so on a wide window, where the rails stand well inside the screen, nothing sits under a
+    // rail or past the screen's edge. Pure (any screen).
+    public static Rect LaneRect(Rect safe, Vector2 screen)
+    {
+        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        if (screen.x <= 0f || screen.y <= 0f) return safe;
+        float edge = BossRails.ReinforcedInnerEdge + RailInset.ShiftFor(screen);
+        float half = edge / CameraFit.GameplayViewHalfWidth(screen) * screen.x * .5f;
+        float l = Mathf.Max(safe.xMin, screen.x * .5f - half), r = Mathf.Min(safe.xMax, screen.x * .5f + half);
+        if (r <= l) return safe;
+        return new Rect(l, safe.yMin, r - l, safe.height);
+    }
+
     static readonly Rect[] NoCutouts = new Rect[0];
     static Rect[] liveCutouts = NoCutouts;
     static Rect liveSafe;

@@ -132,6 +132,20 @@ public static class ScreenFitScreens
         return null;
     }
 
+    // The boss intro's WARNING slab, while it shows: important (on screen, inside the safe area), and inside the lane
+    // between the drawn rails (TopBand.LaneRect). Found by name, so it reads any version of the intro.
+    static void IntroWarning(ScreenFitRig rig, BossIntroUI ui)
+    {
+        var t = ui.transform.Find("Warning");
+        var img = t != null ? t.GetComponent<UnityEngine.UI.Image>() : null;
+        if (img == null || !img.enabled || img.canvasRenderer.cull || img.sprite == null) return;
+        Rect r = rig.PixelRect(img.rectTransform);
+        rig.AddImportant("boss intro WARNING slab", r);
+        Rect lane = TopBand.LaneRect(ScreenInfo.SafeArea, ScreenInfo.Size);
+        if (r.xMin < lane.xMin - 1f || r.xMax > lane.xMax + 1f)
+            rig.Fail("LANE", "~BossIntro/Warning", "the WARNING slab " + r + " reaches past the lane " + lane + " (under a rail or off screen)", r);
+    }
+
     // ---- helpers ------------------------------------------------------------
 
     static T Call<T>(object target, string method, params object[] args)
@@ -1957,6 +1971,16 @@ public static class ScreenFitScreens
                             rig.AddImportant("boss name letter " + i, rig.PixelRect(ui.PieceAt(i)));
                             ClearOfBand(rig, styler, "boss name letter " + i, rig.PixelRect(ui.PieceAt(i)), false, false);
                         }
+                        IntroWarning(rig, ui);
+                    }
+                    else if (shot == GameShot.BossFight && boss != null)
+                    {
+                        // mid-fight: the intro's overlay stays up (the ultimate's hit flashes) after its WARNING slab slid out
+                        var ui = BossIntroUI.Play(boss);
+                        rig.Sync();
+                        for (int i = 0; i < 100000 && ui.Clock < BossIntroUI.FinishedAt + .1f; i++) ui.Step(Dt);
+                        Canvas.ForceUpdateCanvases();
+                        IntroWarning(rig, ui);
                     }
                     break;
                 }
