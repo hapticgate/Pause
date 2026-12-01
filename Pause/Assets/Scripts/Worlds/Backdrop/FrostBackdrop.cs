@@ -812,6 +812,22 @@ public partial class FrostDirector : PlanetDirector
                 if (d < min) return true;
                 if (d < span) near.Add(new Vector2(dx, dy));
             }
+        // the layout's designed sites stand in the line rule too (PlacementSenseTest: no three of the live pieces and the story's
+        // places in a line within one view), by their centres -- they are fixed, so only the line counts, not SpreadMin
+        if (siteDefs != null)
+        {
+            float TW = FrostSites.TileW(set.Variant), TH = FrostSites.TileH(set.Variant), kt = planner.Tile.TileWidth / TW;
+            var uv = planner.UV(x, gy);
+            float cx = uv.x * TW, cy = (1f - uv.y) * TH;
+            for (int s = 0; s < siteDefs.Length; s++)
+            {
+                var def = siteDefs[s];
+                float ddx = def.x0 + def.w * .5f - cx, ddy = def.y0 + def.h * .5f - cy;
+                ddy -= TH * Mathf.Round(ddy / TH);
+                var r = new Vector2(ddx * kt, -ddy * kt);
+                if (r.magnitude < span) near.Add(r);
+            }
+        }
         for (int i = 0; i < near.Count; i++)
             for (int j = i + 1; j < near.Count; j++)
                 if (Flat(Vector2.zero, near[i], near[j], span) < flat) return true;
