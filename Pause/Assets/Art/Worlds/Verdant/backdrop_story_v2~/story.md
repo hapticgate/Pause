@@ -132,7 +132,7 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | ground cannons only | the West Arm's west levee (260,2450 / 270,2600) | the firm levee between the backswamp marshes |
 | ground cannons only | the dyke (680,2465 / 448,2784) | the polders' guard: the levee at the dyke's head and the river-side berm below the Breach (clear of its flow) |
 | ground cannons only | the Lily Mere's south rim (250,3080 / 225,3175) | the levee between the mere, the west marsh and the river |
-| ground cannons only | the dyke's south crest (620,3196) | by the dead pump house: the polder colony's last firm ground (clear of the sluice) |
+| ground cannons only | the dyke's south crest (760,3210) | east of the dead pump house: the polder colony's last firm ground (clear of the sluice; moved from (620,3196) when the slumped polders flooded the crest's foot) |
 | ground cannons only | the Mangrove Narrows (260,3330 / 235,3490 / 230,3690 / 250,3880 / 250,4040 west; 620,3360 / 620,3520 / 630,3720 / 630,3900 / 620,4060 east) | levee forest on both banks; west of the fishing camp's huts and smoker, east by the weir creek |
 
 Audit (2026-11-30, with the repaint): dropped the seven town cook smokes and the hull hall's kitchen smoke (Hullhaven is mostly abandoned now: one kept house smokes), the second fisher (the weir creek's), the East Arm's sun glints (the light is hazy now) and the fishing camp's second smoke; the pump's outfall stays as the sluice draining by gravity (the pump is dead). Added the two chimneys the repaint shows still lived in (the rice grower on the nose, the polder family on the dyke). The karst-bend flock's roosts moved into the bend's marsh ring as painted; the polder house and the rice grower's house became bird avoid discs.
