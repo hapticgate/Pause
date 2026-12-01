@@ -109,7 +109,7 @@ public class ColdOpen : MonoBehaviour
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
     // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
     public const float SkipMargin = SkipPad + 30f;
-    public const float SkipInk = 3f;                                       // the plate's ink outline (BackButton.InkDp)
+    public const float SkipInkUnits = 3f;                                       // the plate's ink outline (BackButton.InkDp)
 
     public static readonly Color Red = HomeIntro.SeamRed;
     public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
@@ -378,7 +378,7 @@ public class ColdOpen : MonoBehaviour
         brt.offsetMin = Vector2.zero; brt.offsetMax = new Vector2(0f, SubUnits + 8f);
 
         // SKIP in the game's NEUTRAL button style, drawn as the shared BACK is (BackButton; user, 2026-12-01): BONE Orbitron at one
-        // fitted size (OneSizeText) with an ink stroke, on the CARD plate (#151B30) inside an INK outline (SkipInk wide), the same
+        // fitted size (OneSizeText) with an ink stroke, on the CARD plate (#151B30) inside an INK outline (SkipInkUnits wide), the same
         // cartoon press (CelPress), click and light haptic (BackButton.Feedback). Its tap area (the plate and SkipPad round it) is
         // over 44 pt; it sits top right inside the safe area (Layout).
         var skip = new GameObject("Skip", typeof(RectTransform));
@@ -392,8 +392,8 @@ public class ColdOpen : MonoBehaviour
         skipPlate = CodexUi.NewImage("Plate", skipRect, white, TagPalette.NeutralPlate);
         skipPlate.raycastTarget = false;
         CodexUi.Stretch(skipPlate.rectTransform);
-        skipPlate.rectTransform.offsetMin = new Vector2(SkipInk, SkipInk);
-        skipPlate.rectTransform.offsetMax = new Vector2(-SkipInk, -SkipInk);
+        skipPlate.rectTransform.offsetMin = new Vector2(SkipInkUnits, SkipInkUnits);
+        skipPlate.rectTransform.offsetMax = new Vector2(-SkipInkUnits, -SkipInkUnits);
         Font ui = font != null && font.name.StartsWith("Orbitron") ? font : CodexUi.FindFont();   // (the game's UI face)
         skipLabel = CodexUi.NewText("Label", skipRect, ui, "SKIP", Mathf.RoundToInt(SkipUnits), TagPalette.Neutral, TextAnchor.MiddleCenter);
         skipLabel.fontStyle = FontStyle.Bold;
