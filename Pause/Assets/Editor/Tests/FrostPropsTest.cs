@@ -57,7 +57,10 @@ public static class FrostPropsTest
             AllKinds.Clear();
             for (int v = 1; v <= 4; v++) Live(v);
             // the feel at any altitude: over a flight of every layout most kinds turn up (closer up, fewer stand in view at once)
-            Check("Frost over every layout: " + AllKinds.Count + " prop kinds seen (>= 10: " + string.Join(", ", AllKinds) + ")", AllKinds.Count >= 10);
+            int wantKinds = BackdropCatalog.WhalesEnabled ? 10 : 9;     // the whales off (BackdropCatalog.WhalesEnabled): one kind fewer can be seen
+            Check("Frost over every layout: " + AllKinds.Count + " prop kinds seen (>= " + wantKinds + ": " + string.Join(", ", AllKinds) + ")", AllKinds.Count >= wantKinds);
+            if (!BackdropCatalog.WhalesEnabled)
+                Check("the whales are off (BackdropCatalog.WhalesEnabled): no whale dealt on any layout (" + string.Join(", ", AllKinds) + ")", !AllKinds.Contains("whale"));
             Forced();
             ForcedOverlap();
             StarshipAhead();

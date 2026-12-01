@@ -8,6 +8,7 @@ using UnityEngine;
 //
 //   whale, orca        (open water) one-shots: a faint shadow under the surface (frame 0) for a random WaitMin..WaitMax s,
 //                      then they surface, blow and dive (frames 1..7) and go back to the shadow
+//                      (2026-12-01: the whale is OFF, BackdropCatalog.WhalesEnabled -- never dealt; the orcas and narwhals swim on)
 //   icebreaker         (open water) its churning wake and funnel puff loop; lit bridge windows, a masthead strobe
 //   station, lab,      (a flat top, mask O, with a clear rim, like every landmark) loop: the drawing's own blinking beacon,
 //   plane               flickering window, pulsing panels -- backed by lights (Lights below) so they read at phone size
@@ -504,6 +505,7 @@ public partial class FrostDirector
     bool CanPick(int i, int not, int host)
     {
         return i != lastProp && i != not && propFrames[i] != null && FrostPropsTuning.Fits(i, set.Variant) && (!FrostPropsTuning.NeedsHost(i) || host >= 0) &&
+               (i != FrostPropsTuning.Whale || BackdropCatalog.WhalesEnabled) &&   // the whales are off: never dealt (SpawnProp(Whale) still places one)
                (!CreaturesOnly || FrostSites.IsCreature(i)) &&     // a sites layout (the static props are in the decals) or a wild one: only the creatures swim
                FrostPropsTuning.Scatters(set.Variant);         // a story layout without sites: nothing scattered (StoryOnly)
     }
