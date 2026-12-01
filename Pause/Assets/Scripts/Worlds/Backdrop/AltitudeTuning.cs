@@ -168,7 +168,7 @@ public static class AltitudeTuning
     public const float CruiseNearCross = 4.8f;      // ... the near bank the ship flies through (nearest: fastest)
     public const float CruiseNearChance = .4f;      // share of groups with a near bank
     public const float CruiseUnderAlpha = .85f;     // the banks under the ship (as the dive's)
-    public const float CruiseWispAlpha = .28f, CruiseNearAlpha = .32f;   // at the ship's height: see-through
+    public const float CruiseWispAlpha = .3f, CruiseNearAlpha = .34f;   // at the ship's height: see-through
     public const float ShipPlaneAlphaCap = .35f;    // nothing at the ship's height is ever drawn more opaque than this
     public const float CruiseOutSeconds = .5f;      // a card, the boss or the warning comes: the group thins out this fast
     public const float AirCoverCap = .65f;          // the air banks and the cloud shadows together cover at most this of the view ...

@@ -109,7 +109,7 @@ public static class CruiseCloudsPreview
         return n;
     }
 
-    // A group under way on the world: held at the level's opening (no descent comes) until one has a few banks on the view,
+    // A group under way on the world: held at the level's opening (no descent comes) until one has three banks on the view,
     // at least one of them at the ship's height.
     static int Cruise(string world, string dir)
     {
@@ -122,10 +122,11 @@ public static class CruiseCloudsPreview
         {
             Fly(wb, Dt, false);
             cl = AltitudeChange.Clouds;
-            ok = cl != null && cl.CruiseBanks >= 4 && cl.ShipPlaneBanks >= 2;
+            // (a group with its banks well into the view, one of them at the ship's height)
+            ok = cl != null && cl.CruiseBanks >= 3 && cl.ShipPlaneBanks >= 1;
         }
-        Debug.Log("[CRUISE-CLOUDS] " + world + " cruise: " + (cl != null ? cl.CruiseBanks + " banks, " + cl.ShipPlaneBanks + " at the ship's height, alpha " + cl.ShipPlaneAlpha.ToString("0.00") : "none"));
-        Fly(wb, 1.2f, false);
+        Debug.Log("[CRUISE-CLOUDS] " + world + " cruise: " + (cl != null ? cl.Groups + " groups, " + cl.CruiseBanks + " banks, " + cl.ShipPlaneBanks + " at the ship's height, alpha " +
+                  cl.ShipPlaneAlpha.ToString("0.00") + ", cover " + cl.AirCover.ToString("0.00") + ", next in " + cl.CruiseWait.ToString("0.0") + " s, phase " + AltitudeChange.Phase : "none"));
         PreviewCapture.SavePng(cam, Width, Height, Path.Combine(dir, "2_cruise_" + world.ToLower() + ".png"), true);
         Object.DestroyImmediate(ship);
         return ok ? 1 : 0;

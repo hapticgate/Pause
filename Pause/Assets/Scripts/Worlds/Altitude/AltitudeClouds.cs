@@ -554,19 +554,19 @@ public sealed class AltitudeClouds
         bool near = airRng.NextDouble() < AltitudeTuning.CruiseNearChance;
         for (int j = 0; j < under && n < BankCount; j++, n++)
         {
-            float k = Range(1.5f, 2.3f);
+            float k = Range(.6f, .85f) * halfW;   // (sized to the view: a cloud bank, not a puff)
             airBanks[n] = NewAir(AirKind.Under, cx + Range(-.55f, .55f) * halfW, halfH + k * .4f + j * Range(.2f, .35f) * halfH, k,
                                  airRng.Next(2), wind * .6f, -2f * halfH / AltitudeTuning.CruiseUnderCross, UnderOrder + 1, AltitudeTuning.CruiseUnderAlpha);
         }
         for (int j = 0; j < wisps && n < BankCount; j++, n++)
         {
-            float k = Range(1.8f, 2.6f);
+            float k = Range(.65f, .9f) * halfW;
             airBanks[n] = NewAir(AirKind.Wisp, Range(-.7f, .7f) * halfW, halfH + k * .4f + Range(0f, .7f) * halfH, k,
-                                 pal.holes > .05f ? 2 : 3, wind, -2f * halfH / AltitudeTuning.CruiseWispCross, ShipPlaneOrder, AltitudeTuning.CruiseWispAlpha);
+                                 2, wind, -2f * halfH / AltitudeTuning.CruiseWispCross, ShipPlaneOrder, AltitudeTuning.CruiseWispAlpha);
         }
         if (near && n < BankCount)
         {
-            float k = Range(2.6f, 3.2f);
+            float k = Range(.95f, 1.2f) * halfW;
             airBanks[n] = NewAir(AirKind.Near, Mathf.Clamp(shipX + Range(-.3f, .3f) * halfW, -halfW * .6f, halfW * .6f), halfH + k * .4f + Range(.3f, .8f) * halfH, k,
                                  1, wind * 1.4f, -2f * halfH / AltitudeTuning.CruiseNearCross, ShipPlaneOrder, AltitudeTuning.CruiseNearAlpha);
             n++;
