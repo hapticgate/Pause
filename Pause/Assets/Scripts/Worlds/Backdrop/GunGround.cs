@@ -51,6 +51,30 @@ public sealed class GunGround
         return false;
     }
 
+    // Disc `i`'s centre -- its painted ring's, the gun pit the cannon stands in -- as a ground point x, gy with x in [xMin, xMax] and
+    // gy in [gyMin, gyMax], on any tile copy and any column (a tile drawn narrower than the view repeats across): the exact inverse
+    // of On's texel mapping (GroundPlanner.UV). False: no copy of the disc's centre lies there.
+    public bool CentreIn(GroundPlanner planner, int i, float xMin, float xMax, double gyMin, double gyMax, out float x, out double gy)
+    {
+        x = 0f; gy = 0.0;
+        if (i < 0 || i >= Discs.Length || planner == null || !planner.Ready) return false;
+        var d = Discs[i];
+        float tw = planner.Tile.TileWidth;
+        double th = planner.Tile.TileHeight;
+        double g0 = (1.0 - d.y / TileH) * th - planner.HalfHeight;
+        gy = g0 + System.Math.Ceiling((gyMin - g0) / th) * th;
+        if (gy > gyMax) return false;
+        float x0 = (d.x / TileW - .5f) * tw;
+        int span = planner.Tile.Columns > 1 ? planner.Tile.Columns / 2 + 1 : 0;
+        for (int m = 0; m <= span; m++)
+            for (int s = m == 0 ? 1 : -1; s <= 1; s += 2)
+            {
+                x = x0 + s * m * tw;
+                if (x >= xMin && x <= xMax) return true;
+            }
+        return false;
+    }
+
     // A disc's centre as a ground point of the tile copy nearest the view: x (the centre column), gy (tests, previews).
     public void Centre(GroundPlanner planner, float halfHeight, int i, out float x, out double gy)
     {

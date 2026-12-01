@@ -238,6 +238,7 @@ public class GroundPlanner
     public bool Ready => tile != null && tile.TileHeight > 0f;
     public BackdropTile Tile => tile;
     public double Travel => tile != null ? tile.travel : 0.0;
+    public float HalfHeight => set != null ? set.HalfHeight : 0f;   // (the view's: UV's origin -- GunGround.CentreIn inverts it)
 
     // Screen y (set-root local) of ground coordinate gy, and back.
     public float Y(double gy) { return (float)(gy - Travel); }
