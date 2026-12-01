@@ -424,7 +424,7 @@ public partial class EliteShip
                 int ni = i == 0 ? 0 : NozzleCount - 1;
                 fx.Emit(EliteFxArt.Glow, NozzleWorld(ni), -dir * .8f, .5f, S * .34f, S * .06f, Def.EngineColor, PlayOrder - 2);
             }
-            fx.Emit(EliteFxArt.SpeedLine, p - dir * S * .5f, -dir * 1.2f, .3f, S * 1.1f, S * .5f, Color.Lerp(Def.EngineColor, Color.white, .5f), PlayOrder - 2, 0f, 0f, 0f, deg);
+            fx.Emit(EliteFxArt.StreakLine, p - dir * S * .5f, -dir * 1.2f, .3f, S * 1.1f, S * .5f, Color.Lerp(Def.EngineColor, Color.white, .5f), PlayOrder - 2, 0f, 0f, 0f, deg);
             return;
         }
         // an afterimage of the hull, and two speed lines beside it
@@ -441,7 +441,7 @@ public partial class EliteShip
         for (int i = 0; i < 2; i++)
         {
             float o = (i == 0 ? -1f : 1f) * Random.Range(.25f, .55f) * S * exitScale;
-            fx.Emit(EliteFxArt.SpeedLine, p + side * o - dir * S * .3f * exitScale, -dir * 2.5f, .18f, S * .8f * exitScale, S * .3f, StreakColor, hull.sortingOrder + 1, 0f, 0f, 0f, deg);
+            fx.Emit(EliteFxArt.StreakLine, p + side * o - dir * S * .3f * exitScale, -dir * 2.5f, .18f, S * .8f * exitScale, S * .3f, StreakColor, hull.sortingOrder + 1, 0f, 0f, 0f, deg);
         }
     }
 
