@@ -115,7 +115,8 @@ def audit(V, quiet=False):
                    math.hypot(wrapd(x, x2, V.TW), wrapd(y, y2, V.TH)) < CLUMP_R)
         if near >= CLUMP_N: flags[n].append('clump')
         r = min(int((y % V.TH) / V.TH * V.rows), V.rows - 1); c = min(int((x % V.TW) / V.TW * V.cols), V.cols - 1)
-        if od[r, c] > OPEN_D: flags[n].append('open-field')
+        # an elite landing site is a pad or a silo: the open flat IS its story (it lands there), so only lines and water hold for it
+        if od[r, c] > OPEN_D and not n.startswith('p:site '): flags[n].append('open-field')
         wl = WATER[V.world] if n[0] == 'g' else PROP_WATER[V.world]
         if wl and a[r, c] in wl: flags[n].append('water')
     if not quiet:
@@ -405,7 +406,7 @@ def repair(V, G, metric, base, write, rounds=3, alts=10, seed=0, verbose=True):
     ctx = place.ctx; cands, pick, conflicts = ctx['cands'], ctx['pick'], ctx['conflicts']
     rng = np.random.default_rng(seed)
     G = built(ctx); cur = metric(G)
-    def short(m): return any(a < b for a, b in zip(m[:2], base[:2]))
+    def short(m): return m[1] < base[1] or m[0] < min(base[0], 2)
     for rd in range(rounds):
         if not short(cur): break
         order = list(range(len(cands))); rng.shuffle(order)
