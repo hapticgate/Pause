@@ -1235,6 +1235,9 @@ public static class EliteTest
         {
             Fresh(.3f);
             string world = WorldManager.Worlds[w].displayName;
+            // Verdant on a set that deals launch sites as it scrolls (v3, the one VerdantBackdropTest flies for them): the landing pick
+            // was unseeded, and on the story loops (v1 / v2 / v4) a site is rare enough that a run could see none in 120 s
+            if (w == 2) BackdropVariants.For(world).Force = 3;
             var wb = WorldBackdrop.Create(world);
             wb.Show(world, false);
             var sites = new List<LandingSite>();
@@ -1256,6 +1259,7 @@ public static class EliteTest
             Check(world + ": a parked elite rides its landmark", pad != null && Vector2.Distance(pad.transform.position, pad.Site.Position) < .01f);
             Object.DestroyImmediate(dir.gameObject);
             Object.DestroyImmediate(wb.gameObject);
+            if (w == 2) BackdropVariants.For(world).Force = 0;
         }
         Check("Space allows elites too (its sites: SpaceEliteTest)", EliteDirector.Blocked(0, 60f) == null);
     }
