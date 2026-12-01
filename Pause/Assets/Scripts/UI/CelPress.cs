@@ -33,6 +33,10 @@ public class CelPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
     public void OnPointerUp(PointerEventData e) { if (held) { held = false; Play(ReleasePoses); } }
     public void OnPointerExit(PointerEventData e) { if (held) { held = false; Play(ReleasePoses); } }
 
+    // The same press for a button that reads the finger itself (no EventSystem: the cold open's SKIP).
+    public void Press() { held = true; Play(PressPoses); }
+    public void Release() { if (held) { held = false; Play(ReleasePoses); } }
+
     void Play(Vector3[] sequence)
     {
         poses = sequence;

@@ -35,6 +35,9 @@ public static class ColdOpenSimTest
         TapPastIt();
         DraggedThrough();
         Snap();
+        PassPace(1f / 60f);
+        PassPace(1f / 30f);
+        PauseSignDwell();
         SkipAnywhere();
         Signs();
         TenSeconds();
@@ -318,6 +321,47 @@ public static class ColdOpenSimTest
         Check("... and tapping it passes", high.Press(high.RingPoint) && high.passed);
     }
 
+    // The world's pace across the pass, frame by frame at `dt`: from frozen, through the blink, back up to full speed,
+    // never a step bigger than .15 a frame (it used to jump from the drag straight to 1).
+    static void PassPace(float dt)
+    {
+        var sim = New();
+        FlyToNear(sim);
+        Run(sim, .2f);
+        sim.Release();
+        sim.Advance(dt);
+        float last = sim.WorldPace, worst = 0f;
+        bool frozen = last == 0f;
+        sim.Press(sim.RingPoint);
+        bool passed = sim.passed;
+        worst = Mathf.Max(worst, Mathf.Abs(sim.WorldPace - last));
+        last = sim.WorldPace;
+        for (int i = 0; i < Mathf.CeilToInt(1f / dt); i++)
+        {
+            sim.Advance(dt);
+            worst = Mathf.Max(worst, Mathf.Abs(sim.WorldPace - last));
+            last = sim.WorldPace;
+        }
+        Check("the pass at " + Mathf.RoundToInt(1f / dt) + " fps: the world goes from frozen back to full speed with no step over .15 a frame (worst " + worst.ToString("F3") + ")",
+              frozen && passed && worst <= .15f + 1e-4f && Mathf.Abs(last - 1f) < 1e-4f &&
+              ColdOpenSim.PassEase(0f) == ColdOpenSim.DragFloor && ColdOpenSim.PassEase(ColdOpenSim.PassEaseSeconds) == 1f);
+    }
+
+    // PAUSE goes by itself (the snap ends it): it stays lit for its strike and its reading time, sub-line included.
+    static void PauseSignDwell()
+    {
+        var sim = New();
+        FlyToNear(sim);
+        Run(sim, .2f);
+        sim.Release();
+        sim.Advance(Dt);
+        sim.Press(sim.RingPoint);
+        float lit = 0f;
+        for (int i = 0; i < 1000 && sim.beat != ColdOpenSim.Beat.Done; i++) { sim.Advance(Dt); if (sim.SignVisible && sim.word == ColdOpenSim.Word.Pause) lit += Dt; }
+        Check("PAUSE and \"" + ColdOpenSim.PauseSub + "\" are lit " + lit.ToString("F2") + " s, at least the " + ColdOpenSim.SignMinSeconds(ColdOpenSim.Word.Pause).ToString("F2") + " s they need",
+              lit >= ColdOpenSim.SignMinSeconds(ColdOpenSim.Word.Pause) - Dt);
+    }
+
     static void Snap()
     {
         var cues = new List<ColdOpenSim.Cue>();
@@ -337,9 +381,9 @@ public static class ColdOpenSimTest
         Check("five pips, five ticks, all landed", sim.pipsLit == 5 && Count(cues, ColdOpenSim.Cue.PipTick) == 5 && sim.PipK(0) == 1f && sim.PipK(4) == 1f);
         sim.Release();
         Check("the pilot keeps the ship through the snap, and letting go no longer freezes anything (the run is next)", !sim.frozen && !sim.Scripted);
-        Check("not finished before 2.8 s", sim.beat == ColdOpenSim.Beat.Snap && Count(cues, ColdOpenSim.Cue.Finished) == 0);
+        Check("not finished before " + ColdOpenSim.SnapSeconds + " s", sim.beat == ColdOpenSim.Beat.Snap && Count(cues, ColdOpenSim.Cue.Finished) == 0);
         Run(sim, ColdOpenSim.SnapSeconds);
-        Check("2.8 s after the pass it is over, once: the run begins", sim.beat == ColdOpenSim.Beat.Done && Count(cues, ColdOpenSim.Cue.Finished) == 1 && sim.passed && !sim.skipped);
+        Check(ColdOpenSim.SnapSeconds + " s after the pass it is over, once: the run begins", sim.beat == ColdOpenSim.Beat.Done && Count(cues, ColdOpenSim.Cue.Finished) == 1 && sim.passed && !sim.skipped);
         int n = cues.Count;
         float clock = sim.clock;
         Run(sim, 1f);

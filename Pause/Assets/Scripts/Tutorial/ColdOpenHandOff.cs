@@ -18,13 +18,14 @@ using UnityEngine.UI;
 //                         arrival (WorldEntry, although the run is pinned to Space: EntryDue) stands where the cold
 //                         open's gateway stood, already open (TakeArrival), and the ship flies out of it onto the
 //                         pilot's finger. One gateway, the scene change inside it; no READY / GO and no second SPACE
-//                         banner (movePlayer.SkipCountdown, WorldManager)
+//                         banner (movePlayer.SkipCountdown, WorldManager). It plays through on real time (RealTime),
+//                         finger or not, as the cold open's side did: only then is the lift the pause again
 //   the HUD and rails     they fade in under the screenshot as it dissolves (FadeSeconds); the five pips fly from
 //                         where they landed onto the HUD's own pause counter
 //   the finger            a finger (or mouse button) that is down at the hand-off is still down in the run: the load
-//                         clears Unity's input state, so the hold is carried over it (TouchInput.CarryHold). The
-//                         arrival plays on the world's clock, so the carried hold keeps it running, and the ship
-//                         comes out onto the held finger; a lift is the pause, as ever
+//                         clears Unity's input state, so the hold is carried over it (TouchInput.CarryHold), and the
+//                         ship comes out onto the held finger (or its start); once the arrival is through, a lift is
+//                         the pause, as ever
 //   the music             the cold open has no song of its own: the home music plays on under it and falls away as
 //                         the ship dives (ColdOpen), and the run's song rises (WorldMusic's own swap rise,
 //                         TakeMusicRise) instead of starting at full
@@ -156,6 +157,7 @@ public class ColdOpenHandOff : MonoBehaviour
         entryDue = false;
         if (arrival == null || cam == null || !Pending.hasShip) return false;
         arrival.OpenAt(ShipWorld(Pending.shipViewport, cam, arrival.Centre.z), Pending.portalOpen ? ArrivalHeadStart : 0f);
+        arrival.RealTime = true;   // (the cold open's gateway, played through: no finger needed)
         return true;
     }
 

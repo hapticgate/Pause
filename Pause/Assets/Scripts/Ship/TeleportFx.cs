@@ -28,9 +28,46 @@ public class TeleportFx : MonoBehaviour
 
         Ensure();
         PlaySound();
-        runner.StartCoroutine(Flash(from, 0.9f, 1.6f, new Color(0.55f, 0.85f, 1f, 0.85f)));
-        runner.StartCoroutine(Flash(to, 1.7f, 0.5f, new Color(1f, 0.95f, 0.7f, 0.95f)));
+        runner.StartCoroutine(Flash(Rig(), from, 0.9f, 1.6f, new Color(0.55f, 0.85f, 1f, 0.85f)));
+        runner.StartCoroutine(Flash(Rig(), to, 1.7f, 0.5f, new Color(1f, 0.95f, 0.7f, 0.95f)));
         Strike(to);
+    }
+
+    // Everything a first blink would otherwise build or load on its own frame (the cold open calls it while the pilot
+    // is still learning to HOLD, so its blink across the curtain is a warm one): the runner (kept across scene loads,
+    // so the first real run's first blink is warm too), its voice, the warp clip (loaded off the main thread: it is
+    // imported to preload in the background) and two flash rigs. One piece per call; true once all are ready.
+    public static bool Prewarm()
+    {
+        if (runner == null) { Ensure(); return false; }
+        if (runner.GetComponent<AudioSource>() == null) { Voice(); return false; }
+        bool playing = Application.isPlaying;   // (edit mode has no player loop to finish an async load on)
+        if (warpSound == null && !warpMissing)
+        {
+            if (!playing) warpSound = Resources.Load<AudioClip>(WarpPath);
+            else
+            {
+                if (warpLoad == null) { warpLoad = Resources.LoadAsync<AudioClip>(WarpPath); return false; }
+                if (!warpLoad.isDone) return false;
+                warpSound = warpLoad.asset as AudioClip;
+                warpLoad = null;
+            }
+            warpMissing = warpSound == null;   // (no clip in this build: the blink is silent, as before)
+            return false;
+        }
+        if (warpSound != null && playing)
+        {
+            if (warpSound.loadState == AudioDataLoadState.Unloaded) { warpSound.LoadAudioData(); return false; }
+            if (warpSound.loadState == AudioDataLoadState.Loading) return false;
+        }
+        if (pool.Count < 2) { pool.Add(NewRig()); return false; }
+        return true;
+    }
+
+    // Prewarmed (tests): a blink now builds and loads nothing.
+    public static bool Warm
+    {
+        get { return runner != null && runner.GetComponent<AudioSource>() != null && (warpSound != null || warpMissing) && pool.Count >= 2; }
     }
 
     // Feedback for a teleport refused on cooldown -- a dull, collapsing ring
@@ -39,12 +76,24 @@ public class TeleportFx : MonoBehaviour
     public static void Denied(Vector3 at)
     {
         Ensure();
-        runner.StartCoroutine(Flash(at, 1.1f, 0.6f, new Color(0.75f, 0.78f, 0.85f, 0.45f)));
+        runner.StartCoroutine(Flash(Rig(), at, 1.1f, 0.6f, new Color(0.75f, 0.78f, 0.85f, 0.45f)));
     }
 
     static void Ensure()
     {
-        if (runner == null) runner = new GameObject("~TeleportFx").AddComponent<TeleportFx>();
+        if (runner != null) return;
+        runner = new GameObject("~TeleportFx").AddComponent<TeleportFx>();
+        // (one runner for the session: a scene load no longer throws away its voice and rigs)
+        if (Application.isPlaying) DontDestroyOnLoad(runner.gameObject);
+        pool.Clear();
+    }
+
+    static AudioSource Voice()
+    {
+        var source = runner.GetComponent<AudioSource>();
+        if (source == null) { source = runner.gameObject.AddComponent<AudioSource>(); source.playOnAwake = false; }
+        source.spatialBlend = 0f;
+        return source;
     }
 
     // A compact 80s-style rising warp followed by a bright arrival chime.
@@ -52,14 +101,14 @@ public class TeleportFx : MonoBehaviour
     // the portal visuals and needs no AudioSource wired in a scene.
     static void PlaySound()
     {
-        if (warpSound == null) warpSound = Resources.Load<AudioClip>("Audio/teleport_warp");
+        if (warpSound == null) warpSound = Resources.Load<AudioClip>(WarpPath);
         if (warpSound == null || runner == null) return;
-
-        var source = runner.GetComponent<AudioSource>();
-        if (source == null) source = runner.gameObject.AddComponent<AudioSource>();
-        source.spatialBlend = 0f;
-        source.PlayOneShot(warpSound, 0.78f);
+        Voice().PlayOneShot(warpSound, 0.78f);
     }
+
+    const string WarpPath = "Audio/teleport_warp";
+    static ResourceRequest warpLoad;
+    static bool warpMissing;
 
     // Teleport kills (tests, diagnostics).
     public static int Kills;
@@ -150,36 +199,74 @@ public class TeleportFx : MonoBehaviour
         Pooled.Remove(go);   // (a pooled enemy goes back to its pool)
     }
 
-    // Unscaled time: a teleport begins while the world is still frozen.
-    static IEnumerator Flash(Vector3 at, float startScale, float endScale, Color tint)
+    // A flash's three layers, reused: kept under the runner, switched off between flashes.
+    sealed class FlashRig
     {
-        var go = new GameObject("~TeleportVortex");
-        go.transform.position = at;
+        public GameObject go;
+        public SpriteRenderer outer, inner, sparks;
+    }
 
-        var outer = MakeLayer(go.transform, "Vortex", tint, 60, 0);
-        var inner = MakeLayer(go.transform, "Core", new Color(0.65f, 0.92f, 1f, tint.a * 0.72f), 61, 5);
-        var sparks = MakeLayer(go.transform, "Sparks", new Color(1f, 0.46f, 1f, tint.a * 0.38f), 62, 10);
-        inner.transform.localScale = Vector3.one * 0.72f;
-        sparks.transform.localScale = Vector3.one * 1.15f;
+    static readonly System.Collections.Generic.List<FlashRig> pool = new System.Collections.Generic.List<FlashRig>(4);
 
-        const float life = 0.32f;
-        for (float t = 0f; t < life; t += Time.unscaledDeltaTime)
+    static FlashRig NewRig()
+    {
+        var r = new FlashRig { go = new GameObject("~TeleportVortex") };
+        r.go.transform.SetParent(runner.transform, false);
+        r.outer = MakeLayer(r.go.transform, "Vortex", Color.white, 60, 0);
+        r.inner = MakeLayer(r.go.transform, "Core", Color.white, 61, 5);
+        r.sparks = MakeLayer(r.go.transform, "Sparks", Color.white, 62, 10);
+        r.go.SetActive(false);
+        return r;
+    }
+
+    static FlashRig Rig()
+    {
+        for (int i = pool.Count - 1; i >= 0; i--)
         {
-            float k = t / life;
+            var r = pool[i];
+            pool.RemoveAt(i);
+            if (r != null && r.go != null) return r;
+        }
+        return NewRig();
+    }
+
+    // The longest step a flash takes in one frame: a hitch never eats its animation (it plays out, a little late).
+    public const float MaxFlashStep = 1f / 30f;
+    public const float FlashSeconds = 0.32f;
+
+    // Unscaled time: a teleport begins while the world is still frozen.
+    static IEnumerator Flash(FlashRig rig, Vector3 at, float startScale, float endScale, Color tint)
+    {
+        var go = rig.go;
+        go.transform.position = at;
+        go.transform.localScale = Vector3.one * startScale;
+        rig.outer.color = tint;
+        rig.inner.color = new Color(0.65f, 0.92f, 1f, tint.a * 0.72f);
+        rig.sparks.color = new Color(1f, 0.46f, 1f, tint.a * 0.38f);
+        rig.inner.transform.localScale = Vector3.one * 0.72f;
+        rig.sparks.transform.localScale = Vector3.one * 1.15f;
+        go.SetActive(true);
+
+        for (float t = 0f; t < FlashSeconds; t += Mathf.Min(Time.unscaledDeltaTime, MaxFlashStep))
+        {
+            if (go == null) yield break;
+            float k = t / FlashSeconds;
             go.transform.localScale = Vector3.one * Mathf.Lerp(startScale, endScale, k);
             int frame = Mathf.FloorToInt(t * 35f);
-            outer.sprite = TeleportPortalSprites.FrameAt(frame);
-            inner.sprite = TeleportPortalSprites.FrameAt(frame + 5);
-            sparks.sprite = TeleportPortalSprites.FrameAt(frame + 10);
-            outer.transform.localRotation = Quaternion.Euler(0, 0, frame * 16f);
-            inner.transform.localRotation = Quaternion.Euler(0, 0, -frame * 10f);
-            sparks.transform.localRotation = Quaternion.Euler(0, 0, frame * 24f);
-            Fade(outer, tint.a * (1f - k));
-            Fade(inner, tint.a * 0.72f * (1f - k));
-            Fade(sparks, tint.a * 0.38f * (1f - k));
+            rig.outer.sprite = TeleportPortalSprites.FrameAt(frame);
+            rig.inner.sprite = TeleportPortalSprites.FrameAt(frame + 5);
+            rig.sparks.sprite = TeleportPortalSprites.FrameAt(frame + 10);
+            rig.outer.transform.localRotation = Quaternion.Euler(0, 0, frame * 16f);
+            rig.inner.transform.localRotation = Quaternion.Euler(0, 0, -frame * 10f);
+            rig.sparks.transform.localRotation = Quaternion.Euler(0, 0, frame * 24f);
+            Fade(rig.outer, tint.a * (1f - k));
+            Fade(rig.inner, tint.a * 0.72f * (1f - k));
+            Fade(rig.sparks, tint.a * 0.38f * (1f - k));
             yield return null;
         }
-        Destroy(go);
+        if (go == null) yield break;
+        go.SetActive(false);
+        pool.Add(rig);
     }
 
     static SpriteRenderer MakeLayer(Transform parent, string name, Color tint, int order, int frame)

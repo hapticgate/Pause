@@ -18,7 +18,7 @@ using UnityEngine;
 //   Hold      the held finger steered FlownGoal mock px
 //   Curtain   the curtain is near and the world is frozen
 //   TapPast   a blink crossed the curtain
-//   Snap      2.8 s
+//   Snap      3.2 s (PAUSE and its line stay lit long enough to read: SignMinSeconds)
 //   Done      (the view loads the first real run)
 public sealed class ColdOpenSim
 {
@@ -48,9 +48,15 @@ public sealed class ColdOpenSim
 
     public const float BarsDropSeconds = 1.3f, BarFlightSeconds = .9f, ShipRiseSeconds = 1.1f, HoldSignAt = .7f;
     public const float BossInSeconds = .6f, BossAwaySeconds = .8f, BossAlpha = .75f;
-    public const float SnapSeconds = 2.8f, PipsAt = .9f, PipStagger = .09f, ShatterSeconds = .5f;
+    public const float SnapSeconds = 3.2f, PipsAt = .9f, PipStagger = .09f, ShatterSeconds = .5f;
     public const float SignFlickerSeconds = .5f, FreezeBuzzSeconds = .5f;
     public const float RelightSeconds = 6f;       // a sign tapped away comes back if the beat is still waiting on the pilot
+    // After the pass the world does not jump from the drag to full speed in one frame: it eases from the drag's floor
+    // back to 1 over this (smoothstep: never more than ~.075 a frame at 60 fps, ~.15 at 30).
+    public const float PassEaseSeconds = .3f;
+    // Reading time (FirstTimeHints' rule): a sign that goes by itself is lit at least ReadBase + ReadPerChar a character
+    // after its strike flicker. The prompts that wait on the pilot (HOLD, LET GO, TAP PAST IT) go when the pilot acts.
+    public const float ReadBase = 1.2f, ReadPerChar = .06f;
     public const int Pips = 5;
 
     public Beat beat { get; private set; }
@@ -244,7 +250,7 @@ public sealed class ColdOpenSim
         shatterY = curtainY;
         curtainLive = false;
         near = false;
-        timeScale = 1f;
+        timeScale = DragFloor;   // (eased back to 1 over PassEaseSeconds: PassEase)
         Enter(Beat.Snap);
         if (Raise != null) { Raise(Cue.Passed); Raise(Cue.Shatter); }
         Say(Word.Pause);
@@ -296,7 +302,7 @@ public sealed class ColdOpenSim
             if (!nowNear) slowRaised = false;
             if (d < SelfFreezePx && !frozen) Freeze(true);
         }
-        else timeScale = 1f;
+        else timeScale = beat == Beat.Snap ? PassEase(beatTime) : 1f;
 
         float wdt = Running ? dt * timeScale : 0f;
         worldTime += wdt;
@@ -364,6 +370,23 @@ public sealed class ColdOpenSim
                 }
                 break;
         }
+    }
+
+    // The world's pace `t` seconds after the pass: the drag's floor eased back to 1 (pure).
+    public static float PassEase(float t)
+    {
+        float x = Mathf.Clamp01(t / PassEaseSeconds);
+        return Mathf.Lerp(DragFloor, 1f, x * x * (3f - 2f * x));
+    }
+
+    // The world's pace as the view draws it: the scripted drag while it runs, nothing while it is frozen.
+    public float WorldPace { get { return Running ? timeScale : 0f; } }
+
+    // How long a sign that goes by itself is lit at least: its strike flicker, then its reading time (pure).
+    public static float SignMinSeconds(Word w)
+    {
+        int chars = Text(w).Length + (w == Word.Pause ? PauseSub.Length : 0);
+        return SignFlickerSeconds + ReadBase + ReadPerChar * chars;
     }
 
     void SpawnCurtain(float y, float speed)

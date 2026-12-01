@@ -219,10 +219,19 @@ public class PortalArrival : MonoBehaviour
         }
     }
 
+    // The cold open's hand-off (ColdOpenHandOff.TakeArrival): this arrival is the second half of the gateway the cold
+    // open's ship dived into, so it plays through on real time whether or not a finger is down -- a lifted finger no
+    // longer leaves the newcomer looking at a gateway frozen half open. (Every other arrival waits on the finger.)
+    public bool RealTime;
+    // The longest step a real-time arrival takes in one frame: the frames right after the scene switches on can be long.
+    public const float RealTimeMaxStep = 1f / 30f;
+
     void Update()
     {
+        if (driven) return;
+        if (RealTime) { Step(Mathf.Min(Time.unscaledDeltaTime, RealTimeMaxStep)); return; }
         // Only while the world is actually moving: a paused game holds it.
-        if (!driven && WorldManager.Flying) Step(Time.deltaTime);
+        if (WorldManager.Flying) Step(Time.deltaTime);
     }
 
     // One running frame. Public so edit-mode tests and the preview can step

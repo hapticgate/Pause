@@ -8,8 +8,10 @@ using UnityEngine.UI;
 //   - the table: the eleven hints of the approved mock, one save bit each, short lines that agree with the game's
 //     own numbers, a self-pause only where the mock has one;
 //   - the save bits: seen once, forever; Options > Tutorial clears them all (and asks for the cold open again);
-//   - the live chip on a fake clock: fires once, hides itself after ~3 s, queues behind another chip, an urgent hint
-//     takes the chip (and the one it cut off comes back), a flood is dropped without being marked seen;
+//   - the live chip on a fake clock: fires once, stays up for its reading time (1.2 s + .06 s a character, at least
+//     3 s), queues behind another chip with air between them, an urgent hint takes the chip (and the one it cut off
+//     comes back), a flood is dropped without being marked seen, nothing shows while a banner or a scripted moment owns
+//     the screen;
 //   - the self-pause: holds the world for the hint's seconds only when the world is running, never over a scripted
 //     moment, free (no pause spent), ended early by a blink, capped per run;
 //   - a tap on the chip puts it out and is nothing else: world held, press free, ship not steered;
@@ -27,7 +29,7 @@ public static class FirstTimeHintsTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     static float now;
-    static bool worldRunning, scripted, gamePaused;
+    static bool worldRunning, scripted, gamePaused, covered;
 
     public static int Execute()
     {
@@ -47,6 +49,8 @@ public static class FirstTimeHintsTest
             ChipLife();
             PausedReading();
             Queue();
+            Pacing();
+            Covering();
             Urgent();
             SelfPause();
             BlinkEndsIt();
@@ -81,11 +85,12 @@ public static class FirstTimeHintsTest
         ClearBits();
         var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
         runner.SendMessage("Awake");
-        now = 100f; worldRunning = true; scripted = false; gamePaused = false;
+        now = 100f; worldRunning = true; scripted = false; gamePaused = false; covered = false;
         runner.Now = () => now;
         runner.Paused = () => gamePaused;
         runner.WorldRunning = () => worldRunning;
         runner.Scripted = () => scripted;
+        runner.Covered = () => covered;
         IntroAudio.Reset();
         ColdOpenAudio.Reset();
         return runner;
@@ -98,6 +103,16 @@ public static class FirstTimeHintsTest
     {
         int frames = Mathf.Max(1, Mathf.RoundToInt(seconds * 30f));
         for (int i = 0; i < frames; i++) { now += 1f / 30f; runner.Tick(now, pressed, at); }
+    }
+
+    static float Dwell(HintId id) { return FirstTimeHints.DwellSeconds(id); }
+    // The whole of a chip's time on screen and the air after it: the next queued chip is up once this has passed.
+    static float Turn(HintId id) { return Dwell(id) + FirstTimeHintsRunner.OutDuration + FirstTimeHints.GapSeconds + .1f; }
+
+    // Step until a chip shows (at most `max` seconds).
+    static void UntilShowing(FirstTimeHintsRunner runner, float max = 3f)
+    {
+        for (int i = 0; i < max * 30f && !runner.Showing; i++) { now += 1f / 30f; runner.Tick(now, true, Low); }
     }
 
     static Vector2 ChipCentre(FirstTimeHintsRunner runner)
@@ -139,7 +154,16 @@ public static class FirstTimeHintsTest
               FirstTimeHints.Def(HintId.Blink).selfPause == 2.2f && FirstTimeHints.Def(HintId.MineLaser).selfPause == 1.3f &&
               FirstTimeHints.Def(HintId.Elite).selfPause == 1.4f && SelfPauseCount() == 3);
         Check("a ring marks the enemy and the elite while it holds", FirstTimeHints.Def(HintId.Blink).ring && FirstTimeHints.Def(HintId.Elite).ring && !FirstTimeHints.Def(HintId.MineLaser).ring);
-        Check("the cap is 6 self-pauses a run, a chip lasts 3 s",
+        bool readable = true;
+        string dwell = "";
+        foreach (var h in FirstTimeHints.Table)
+        {
+            float d = FirstTimeHints.DwellSeconds(h.id);
+            readable &= d >= FirstTimeHints.ChipSeconds && d >= FirstTimeHintsRunner.InDuration + 1.2f + .06f * FirstTimeHints.Plain(h.line).Length - 1e-4f;
+            dwell += " " + h.key + " " + d.ToString("F2");
+        }
+        Check("every line stays up long enough to read: its fade-in + 1.2 s + .06 s a character, at least 3 s (" + dwell.Trim() + ")", readable);
+        Check("the cap is 6 self-pauses a run, a chip lasts at least 3 s",
               FirstTimeHints.SelfPauseCap == 6 && FirstTimeHints.ChipSeconds == 3f && FirstTimeHints.MaySelfPause(5, 1f) && !FirstTimeHints.MaySelfPause(6, 1f) &&
               !FirstTimeHints.MaySelfPause(0, 0f));
 
@@ -228,8 +252,10 @@ public static class FirstTimeHintsTest
         Check("it never fires twice", !runner.Fire(HintId.StarDust) && IntroAudio.Ticks == 1);
         Step(runner, 2.5f, true, Low);
         Check("still up at 2.5 s", runner.Showing);
-        Step(runner, 1f, true, Low);
-        Check("gone by itself after ~3 s", !runner.Showing && !runner.Ui.gameObject.activeSelf);
+        Step(runner, Dwell(HintId.StarDust) - 2.5f - .1f, true, Low);
+        Check("still up just before its reading time is out (" + Dwell(HintId.StarDust).ToString("F2") + " s for its " + FirstTimeHints.Plain(FirstTimeHints.Def(HintId.StarDust).line).Length + " characters)", runner.Showing);
+        Step(runner, .1f + FirstTimeHintsRunner.OutDuration + .1f, true, Low);
+        Check("gone by itself after its reading time", !runner.Showing && !runner.Ui.gameObject.activeSelf);
         Check("... and never again, in this run or the next (the bit is saved)", !runner.Fire(HintId.StarDust) && !NewRunnerKeepingBits().Fire(HintId.StarDust));
     }
 
@@ -248,14 +274,15 @@ public static class FirstTimeHintsTest
               runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f && runner.ReadClock == read);
         gamePaused = false;
         Step(runner, 1.5f, true, Low);
-        Check("resumed: 1.5 s later it is still there (2.5 of its 3 s read)", runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
-        Step(runner, 1f, true, Low);
+        Check("resumed: 1.5 s later it is still there (2.5 s of its time read)", runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        Step(runner, Dwell(HintId.StarDust) - 2.5f + FirstTimeHintsRunner.OutDuration + .1f, true, Low);
         Check("... and it hides after the time that was left", !runner.Showing);
 
         // paused while it was already fading out: back to full, and the fade starts over on resume
         runner.SeenForTests(HintId.Shield, false);
         runner.Fire(HintId.Shield);
-        Step(runner, FirstTimeHints.ChipSeconds + FirstTimeHintsRunner.OutDuration * .5f, true, Low);
+        UntilShowing(runner);
+        Step(runner, Dwell(HintId.Shield) + FirstTimeHintsRunner.OutDuration * .5f, true, Low);
         bool fading = runner.Showing && runner.ChipAlpha < CodexToast.PeakAlpha * .9f;
         gamePaused = true;
         Step(runner, 5f, false, Low);
@@ -271,8 +298,10 @@ public static class FirstTimeHintsTest
         Step(runner, 6f, false, Low);
         Check("a chip shown during a pause appears and stays for the whole pause", runner.Showing && runner.Shown == HintId.FirstHit && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
         gamePaused = false;
-        Step(runner, FirstTimeHints.ChipSeconds + .5f, true, Low);
-        Check("... then gets its full three seconds of play", !runner.Showing);
+        Step(runner, Dwell(HintId.FirstHit) - .2f, true, Low);
+        Check("... then gets its full reading time of play", runner.Showing && runner.Shown == HintId.FirstHit);
+        Step(runner, .2f + FirstTimeHintsRunner.OutDuration + .1f, true, Low);
+        Check("... and then goes", !runner.Showing);
 
         // a queued chip's wait is reading time too
         runner.SeenForTests(HintId.BossWarning, false);
@@ -299,6 +328,7 @@ public static class FirstTimeHintsTest
         runner.Paused = () => gamePaused;
         runner.WorldRunning = () => worldRunning;
         runner.Scripted = () => scripted;
+        runner.Covered = () => covered;
         return runner;
     }
 
@@ -319,10 +349,13 @@ public static class FirstTimeHintsTest
         runner.Fire(HintId.FirstHit);
         Check("a flood of firsts: three wait, the rest are dropped and stay unseen (they fire another time)",
               runner.Queued == FirstTimeHintsRunner.QueueMax && !runner.Fire(HintId.PauseLimit) && !FirstTimeHints.Seen(HintId.PauseLimit) && runner.Queued == 3);
-        Step(runner, 3.6f, true, Low);
-        Check("when the first chip goes, the next one shows and is marked seen", runner.Showing && runner.Shown == HintId.Shield && FirstTimeHints.Seen(HintId.Shield) && runner.Queued == 2);
-        Step(runner, 3.6f, true, Low);
-        Step(runner, 3.6f, true, Low);
+        Step(runner, Dwell(HintId.StarDust) + FirstTimeHintsRunner.OutDuration + .1f, true, Low);
+        Check("when the first chip goes, the next one waits a breath (" + FirstTimeHints.GapSeconds + " s) before it shows",
+              !runner.Showing && runner.Queued == 3 && !FirstTimeHints.Seen(HintId.Shield));
+        Step(runner, FirstTimeHints.GapSeconds, true, Low);
+        Check("... then shows and is marked seen", runner.Showing && runner.Shown == HintId.Shield && FirstTimeHints.Seen(HintId.Shield) && runner.Queued == 2);
+        Step(runner, Turn(HintId.Shield), true, Low);
+        Step(runner, Turn(HintId.ShotAtom), true, Low);
         Check("... and so on, in order", runner.Shown == HintId.FirstHit && runner.Queued == 0 && FirstTimeHints.Seen(HintId.ShotAtom));
         Check("the dropped one fires the next time its moment comes", runner.Fire(HintId.PauseLimit));
 
@@ -332,6 +365,81 @@ public static class FirstTimeHintsTest
         Check("... not up at 0.5 s", !delayed.Showing);
         Step(delayed, .6f, true, Low);
         Check("... up after 0.9 s", delayed.Showing && delayed.Shown == HintId.BossWarning && FirstTimeHints.Seen(HintId.BossWarning));
+    }
+
+    // A flood of firsts, played out frame by frame: one chip at a time, each up for at least its reading time, air
+    // between them, in the order they came.
+    static void Pacing()
+    {
+        var runner = NewRunner();
+        var order = new[] { HintId.StarDust, HintId.ShotAtom, HintId.Shield, HintId.PauseLimit };
+        foreach (var id in order) runner.Fire(id);
+        var shown = new List<HintId>();
+        var up = new List<float>();
+        var gaps = new List<float>();
+        bool was = false;
+        float from = 0f, goneAt = -1f;
+        HintId which = HintId.StarDust;
+        for (int i = 0; i < 30 * 30; i++)
+        {
+            now += 1f / 30f;
+            runner.Tick(now, true, Low);
+            bool on = runner.Showing && runner.ChipAlpha > 0f;
+            if (on && (!was || runner.Shown != which))
+            {
+                if (was) up.Add(now - from);   // (replaced without going: counted as a short turn)
+                else if (goneAt >= 0f) gaps.Add(now - goneAt);
+                from = now; which = runner.Shown; shown.Add(which);
+            }
+            if (!on && was) { up.Add(now - from); goneAt = now; }
+            was = on;
+        }
+        bool inOrder = shown.Count == order.Length;
+        for (int i = 0; inOrder && i < order.Length; i++) inOrder = shown[i] == order[i];
+        bool longEnough = up.Count == order.Length;
+        for (int i = 0; longEnough && i < up.Count; i++) longEnough = up[i] >= FirstTimeHints.ReadSeconds(order[i]) + FirstTimeHintsRunner.InDuration - 1e-3f && up[i] >= FirstTimeHints.ChipSeconds;
+        bool air = gaps.Count == order.Length - 1;
+        foreach (float g in gaps) air &= g >= FirstTimeHints.GapSeconds - 1e-3f;
+        string times = "";
+        for (int i = 0; i < up.Count; i++) times += " " + up[i].ToString("F2");
+        Check("four firsts at once: shown one at a time, in order, never replacing each other", inOrder);
+        Check("... each up for at least its reading time (" + times.Trim() + " s)", longEnough);
+        Check("... with at least " + FirstTimeHints.GapSeconds + " s of air between them", air);
+    }
+
+    // A banner, a danger card, BOSS INCOMING's banner, a boss's entrance: no chip shows over them.
+    static void Covering()
+    {
+        var runner = NewRunner();
+        covered = true;
+        Check("a banner is up: an ordinary first waits in the queue (not yet seen)", runner.Fire(HintId.StarDust) && !runner.Showing && runner.Queued == 1 && !FirstTimeHints.Seen(HintId.StarDust));
+        Check("... an urgent one is not taken at all (it fires again when its moment comes back)", !runner.Fire(HintId.MineLaser) && !runner.Showing && !runner.HoldsWorld && !FirstTimeHints.Seen(HintId.MineLaser));
+        Step(runner, 5f, true, Low);
+        Check("... and nothing shows for as long as the banner stays", !runner.Showing && runner.Queued == 1);
+        covered = false;
+        Step(runner, .1f, true, Low);
+        Check("the banner goes: the waiting chip shows", runner.Showing && runner.Shown == HintId.StarDust);
+        Step(runner, 1f, true, Low);
+        covered = true;
+        Step(runner, 6f, true, Low);
+        Check("a banner comes up over a chip mid-read: the chip's time waits for it", runner.Showing && runner.ShownFor - 6f < 1.2f);
+        covered = false;
+        Step(runner, Dwell(HintId.StarDust) - 1f - .3f, true, Low);
+        Check("... and the chip gets the rest of its time after it", runner.Showing);
+        Step(runner, .3f + FirstTimeHintsRunner.OutDuration + .1f, true, Low);
+        Check("... then goes", !runner.Showing);
+        var boss = NewRunner();
+        boss.Fire(HintId.BossWarning, null, null, FirstTimeHintsRunner.BossDelay);
+        covered = true;   // BOSS INCOMING's banner
+        Step(boss, 3f, true, Low);
+        Check("BOSS INCOMING's chip waits for its banner to go", !boss.Showing && boss.Queued == 1);
+        covered = false;
+        Step(boss, .1f, true, Low);
+        Check("... then shows", boss.Showing && boss.Shown == HintId.BossWarning);
+        Check("the codex chip comes after the NEW CODEX ENTRY toast it explains has been read",
+              FirstTimeHintsRunner.CodexDelay >= CodexToast.InDuration + CodexToast.HoldDuration + CodexToast.OutDuration - 1e-4f);
+        Check("the default cover is a banner or danger card (WorldBanner) or BOSS INCOMING's banner",
+              TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Tutorial/FirstTimeHintsRunner.cs")).Contains("if (WorldBanner.Showing) return true;"));
     }
 
     static void Urgent()
@@ -346,9 +454,9 @@ public static class FirstTimeHintsTest
         Check("... and the world holds for the elite's 1.4 s", runner.SelfPausing && runner.HoldsWorld);
         Step(runner, .1f, true, Low);
         Check("the ring sits on the elite", runner.Ring.enabled && Vector2.Distance(runner.Ring.transform.position, target.position) < 1e-4f);
-        Step(runner, 5f, true, Low);
+        Step(runner, Turn(HintId.Elite), true, Low);
         Check("afterwards the star dust line comes back, once", runner.Showing && runner.Shown == HintId.StarDust && runner.Queued == 0 && !runner.Ring.enabled);
-        Step(runner, 4f, true, Low);
+        Step(runner, Dwell(HintId.StarDust) + FirstTimeHintsRunner.OutDuration + .2f, true, Low);
         Check("... and then nothing is left", !runner.Showing && runner.Queued == 0);
         Object.DestroyImmediate(target.gameObject);
     }
@@ -375,9 +483,10 @@ public static class FirstTimeHintsTest
 
         var cinematic = NewRunner();
         scripted = true;
-        Check("never over a scripted moment (a boss's entrance, a planetfall): chip only",
-              cinematic.Fire(HintId.Elite) && cinematic.Showing && !cinematic.HoldsWorld && cinematic.SelfPausesUsed == 0);
+        Check("never over a scripted moment (a boss's entrance, a planetfall): not taken, still unseen, nothing held",
+              !cinematic.Fire(HintId.Elite) && !cinematic.Showing && !cinematic.HoldsWorld && cinematic.SelfPausesUsed == 0 && !FirstTimeHints.Seen(HintId.Elite));
         scripted = false;
+        Check("... it fires the next time its moment comes, with its free freeze", cinematic.Fire(HintId.Elite) && cinematic.Showing && cinematic.HoldsWorld);
     }
 
     static void BlinkEndsIt()

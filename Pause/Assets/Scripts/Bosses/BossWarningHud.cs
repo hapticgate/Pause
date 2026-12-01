@@ -185,6 +185,9 @@ public class BossWarningHud : MonoBehaviour
 
     // Builds the whole warning, hidden. Explicit (not Awake) so edit-mode
     // tests and the preview build it the same way.
+    // The warning built for this run, if any (the first-time hints hold their chip while its banner is up).
+    public static BossWarningHud Live { get; private set; }
+
     public static BossWarningHud Build()
     {
         var root = new GameObject(ObjectName, typeof(Canvas), typeof(CanvasScaler));
@@ -198,6 +201,7 @@ public class BossWarningHud : MonoBehaviour
 
         var hud = root.AddComponent<BossWarningHud>();
         hud.BuildPieces(root.transform);
+        Live = hud;
         hud.onBeat = hud.OnBeat;
         hud.countdown.OnBeat = hud.onBeat;
         BossWarning.Countdown = hud.countdown;
@@ -208,6 +212,7 @@ public class BossWarningHud : MonoBehaviour
 
     void OnDestroy()
     {
+        if (Live == this) Live = null;
         if (BossWarning.Countdown == countdown) BossWarning.Countdown = null;
         Drop(vignetteSprite);
         Drop(vignetteTex);
