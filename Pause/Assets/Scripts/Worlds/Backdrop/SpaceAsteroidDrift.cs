@@ -968,7 +968,7 @@ public class SpaceAsteroidDrift
         r.fate = FateNone;
         clump.Struck();
         // (the steering keeps the big ones off it; one that still arrives glances off rather than breaking on a smaller body)
-        if (r.piece.size >= clump.Size * 0.8f)
+        if (r.sizeT >= SpaceDirector.ShatterBelow)     // (as every other contact: by sizeT, the size the fates are lined up by)
         {
             Deflect(r, nx, ny, cx, cy, clump.Vx);
             r.grace = 0f;
@@ -1157,16 +1157,15 @@ public class SpaceAsteroidDrift
     {
         if (dt <= 0f || !SpaceDirector.EventsOn) return;
         eventIn -= dt;
-        if (eventIn > 0f) return;
-        if (AnyFated()) { eventIn = 0.5f; return; }          // one deliberate meeting at a time
+        // look ahead: a meeting is lined up to land when the clock runs out (Reachable: no sooner than eventIn), so contacts come
+        // EventGapMin..Max apart, not gap + search + meeting. One deliberate meeting at a time; the contact restarts the clock.
+        if (eventIn > SpaceDirector.EventMeetMax || AnyFated()) return;
         int first = evRng.Next(4);
         for (int k = 0; k < 4; k++)
         {
             int kind = (first + k) & 3;
-            bool ok = kind == 0 ? LineUpRocks() : kind == 1 ? LineUpProp() : kind == 2 ? LineUpClump() : LineUpPlanet();
-            if (ok) { eventIn = SpaceDirector.EventGapMax; return; }   // (the contact restarts the clock; this is a backstop)
+            if (kind == 0 ? LineUpRocks() : kind == 1 ? LineUpProp() : kind == 2 ? LineUpClump() : LineUpPlanet()) return;
         }
-        eventIn = 1f;                                        // nothing lines up yet: look again in a second
     }
 
     // How long until a rock at x moving at vx reaches a body at bx moving at bvx, to within `contact` (s; < 0: never).
@@ -1180,7 +1179,7 @@ public class SpaceAsteroidDrift
 
     bool Reachable(Rock r, float t, float targetY)
     {
-        return t >= SpaceDirector.EventMeetMin && t <= SpaceDirector.EventMeetMax &&
+        return t >= Mathf.Max(SpaceDirector.EventMeetMin, eventIn) && t <= SpaceDirector.EventMeetMax &&
                Mathf.Abs(targetY - r.baseY) <= SpaceDirector.AimSpeed * t * 0.8f &&
                Mathf.Abs(r.piece.x + r.piece.vx * t) < HalfW - 0.2f && Mathf.Abs(targetY) < HalfH * 0.85f;
     }

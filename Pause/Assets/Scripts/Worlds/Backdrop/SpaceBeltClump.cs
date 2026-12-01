@@ -103,7 +103,7 @@ public class SpaceBeltClump
 
     // ---- life ----
 
-    // In from the side with fewer drift rocks heading out of it, on a row whose whole crossing keeps clear of the story sites.
+    // In from the side with fewer drift rocks heading out of it, on a row clear of the story sites as it enters (StoryResolve shoulders it past one further on).
     bool TrySpawn()
     {
         int dir = rng.Next(2) == 0 ? 1 : -1;
@@ -114,7 +114,9 @@ public class SpaceBeltClump
         {
             float py = Rand(-0.15f * hh, 0.6f * hh);
             float px = -dir * (hw + outer + 0.1f);
-            if (!director.StoryClearPath(px, py, outer, dir * SpaceDirector.ClumpSpeed)) continue;
+            // (a whole-crossing path check never passes at ClumpSpeed: the sky scrolls about a tile under it on the way across.
+            // Enter on a row clear of the sites; StoryResolve in Tick shoulders it past one further on.)
+            if (!director.StoryClearAt(px, py, outer)) continue;
             Place(px, py, dir);
             return true;
         }

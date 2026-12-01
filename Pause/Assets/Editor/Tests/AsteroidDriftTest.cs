@@ -536,6 +536,13 @@ public static class AsteroidDriftTest
 
     // Cracks blink in three hard steps, rock by rock out of step; only the
     // crack layer changes (the rock's own colour holds).
+    static int CrackedInFlight(SpaceAsteroidDrift drift)
+    {
+        int n = 0;
+        foreach (var r in drift.Rocks) if (r.active && !SpaceAsteroidDrift.IsStripArt(r.art)) n++;
+        return n;
+    }
+
     static void Blink(WorldBackdrop wb, SpaceAsteroidDrift drift)
     {
         bool stepped = true;
@@ -554,8 +561,12 @@ public static class AsteroidDriftTest
         var levels = new Dictionary<SpaceAsteroidDrift.Rock, HashSet<float>>();
         var colour = new Dictionary<SpaceAsteroidDrift.Rock, Color>();
         bool rockSteady = true;
+        // (the long run leaves the scroll where its ramp stopped; at the fast end the sites' path check holds back nearly every
+        // spawn and the field can empty: blink at the base speed, and wait for two cracked rocks in flight)
+        moveBackGround.speed = 0.2f;
         for (int window = 0; window < 8 && (window == 0 || seq.Count < 2); window++)
         {
+            for (int w = 0; w < 90 * 30 && CrackedInFlight(drift) < 2; w++) wb.Step(Dt);
             seq.Clear(); levels.Clear(); colour.Clear();
             foreach (var r in drift.Rocks)
                 if (r.active && !SpaceAsteroidDrift.IsStripArt(r.art)) { seq[r] = ""; levels[r] = new HashSet<float>(); colour[r] = r.piece.sr.color; }

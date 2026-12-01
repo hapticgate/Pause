@@ -274,12 +274,12 @@ public static class SpaceRockCollideTest
                   spawned > SpaceDirector.FragSlots && drift.LiveFrags == 0 && allOff && drift.Frags.Length == SpaceDirector.FragSlots);
 
             // into a prop: small shatters on its edge, big deflects; the prop does not move
+            rocks = Live(wb, drift, 2);        // (may step the world: the sites scroll; snapshot after it)
+            a = rocks[0]; b = rocks[1];
             var sd = (SpaceDirector)wb.Current.Director;
             var propRoots = new List<Transform>();
             var propAt = new List<Vector3>();
             if (sd.StoryPieces != null) foreach (var p in sd.StoryPieces.items) if (p.active) { propRoots.Add(p.root); propAt.Add(p.root.localPosition); }
-            rocks = Live(wb, drift, 2);
-            a = rocks[0]; b = rocks[1];
             var disc = new Vector3(1.5f, 0.5f, 0.5f);
             a.sizeT = 0.1f; Put(a, 0.9f, 0.5f, 0.3f, 2);
             int impacts = drift.PropImpacts;
@@ -298,10 +298,10 @@ public static class SpaceRockCollideTest
             var c = drift.Clump;
             Check("the belt clump exists", c != null);
             if (c == null) return;
+            rocks = Live(wb, drift, 1);       // (may step the world: the clump is placed after it)
+            a = rocks[0];
             c.Place(0f, 1.5f, 1);
             float cx = c.X;
-            rocks = Live(wb, drift, 1);
-            a = rocks[0];
             a.sizeT = 0.1f; Put(a, -c.Reach - 0.05f, 1.5f, 0.4f, SpaceDirector.ClumpTier);
             int hits = drift.ClumpHits;
             SpaceDirector.EventsDisabled = false;
