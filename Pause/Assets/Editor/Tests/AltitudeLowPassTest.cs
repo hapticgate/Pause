@@ -89,8 +89,11 @@ public static class AltitudeLowPassTest
             WarmAndPause();
             foreach (string w in Planets) Placement(w);
             foreach (string w in Planets) GunGroundAll(w);
+            RingCentred("Tide", 1); RingCentred("Tide", 3); RingCentred("Frost", 1);
             DelayedBoom();
             TurretTracking("Tide");
+            KeepsFiring("Tide", 1);
+            if (TestHarness.FullLane) { KeepsFiring("Tide", 4); KeepsFiring("Frost", 1); }
             WreckCrash("Tide");
             WreckOdds("Ember"); WreckOdds("Tide");
             if (TestHarness.FullLane) { WreckCrash("Ember"); WreckOdds("Frost"); WreckOdds("Verdant"); WreckOdds("Storm"); WreckOdds("Desert"); }
@@ -129,6 +132,98 @@ public static class AltitudeLowPassTest
         }
         Debug.Log("[LOWPASS] failures: " + fails);
         return fails;
+    }
+
+    // EVERY CANNON KEEPS ITS TURN (playtest 2026-12-01, Tide v1's Hollin Bank: "one of the cannons stopped firing" -- an intact stack
+    // gun mid-band, silent for the rest of its time in view). Over a whole pass with the ship sweeping the lane, Gale Wings gusts
+    // bursting the shells in the air every GustEvery, a wreck brought down on one cannon and a PAUSE: whenever a cannon's glint
+    // begins, every other live cannon standing in the firing band is passed over once -- and none is passed over more than Pool - 1
+    // times in a row (a round: each fires once before any fires again; a newcomer to the band goes first); every one that stood in the
+    // band for MinBandSeconds of hostile fire fired; the guns fire on after the gusts, the wreck and the pause.
+    const float GustEvery = 2.5f, MinBandSeconds = 2f;
+    static void KeepsFiring(string world, int variant)
+    {
+        string tag = world + " v" + variant;
+        var wb = Fresh(world, variant);
+        var set = wb.Current;
+        GroundCannons.ResetCounters();
+        GroundCannons.AllowOverride = () => true;
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + .3f);
+        bool hostile = AltitudeChange.Hostile;
+        var skipped = new Dictionary<string, int>();
+        var bandTime = new Dictionary<string, float>();
+        var fired = new Dictionary<string, int>();
+        var names = new Dictionary<string, string>();
+        int worstSkip = 0, worstRoom = 0, charges = GroundCannons.Charges, gusted = 0, wrecks = GroundCannons.CannonsWrecked;
+        string worstWho = "";
+        float t = 0f, gustIn = GustEvery;
+        var band = new List<string>();
+        var slotId = new string[GroundCannonTuning.Pool];
+        System.Action each = () =>
+        {
+            t += Dt * Time.timeScale;
+            pilot.position = new Vector3(1.8f * Mathf.Sin(t * .8f), -3.2f + .4f * Mathf.Sin(t * .31f), 0f);
+            if (Time.timeScale > 0f && (gustIn -= Dt) <= 0f) { gustIn += GustEvery; gusted += GroundCannons.GustSweep(new Vector2(0f, -6f), 30f, 30f, 89f); }
+            float k = Mathf.Max(1f, set.GroundScale);
+            band.Clear();
+            for (int i = 0; i < GroundCannonTuning.Pool; i++)
+            {
+                slotId[i] = null;
+                float x, rx, ry; double gy; Transform root; CannonDef d;
+                if (!GroundCannons.CannonAt(i, out x, out gy, out rx, out ry, out root, out d) || GroundCannons.IsWrecked(i)) continue;
+                string id = i + "@" + gy.ToString("0.000");
+                slotId[i] = id; names[id] = d.name;
+                float y = root.localPosition.y * k / set.HalfHeight;
+                if (!AltitudeChange.Hostile || y < GroundCannonTuning.FireFromY || y > GroundCannonTuning.FireToY || !GroundCannons.FadedIn(i)) continue;
+                band.Add(id);
+                float bt; bandTime.TryGetValue(id, out bt); bandTime[id] = bt + Dt * Time.timeScale;
+            }
+            if (GroundCannons.Charges == charges) return;
+            charges = GroundCannons.Charges;
+            int s = GroundCannons.GlintingSlot;
+            string who = s >= 0 ? slotId[s] : null;
+            if (who == null) return;
+            int f; fired.TryGetValue(who, out f); fired[who] = f + 1;
+            skipped[who] = 0;
+            foreach (var other in band)
+            {
+                if (other == who) continue;
+                int n; skipped.TryGetValue(other, out n); skipped[other] = ++n;
+                if (n > worstSkip) { worstSkip = n; worstRoom = band.Count - 1; worstWho = names[other] + " " + other; }
+            }
+        };
+        StepLive(wb, 8f, each);
+        // a wreck on one of them (the lowest on screen): the others carry on
+        int pick = OnScreenCannon();
+        Vector2 at = pick >= 0 ? GroundCannons.CannonPoint(pick) : Vector2.zero;
+        if (pick >= 0) GroundCannons.CrashForTests(at + new Vector2(0f, .6f), Vector2.zero, 1.5f);
+        StepLive(wb, 6f, each);
+        // the PAUSE: held, then on again
+        int beforePause = GroundCannons.Volleys;
+        Time.timeScale = 0f;
+        StepLive(wb, 3f, each);
+        bool held = GroundCannons.Volleys == beforePause;
+        Time.timeScale = 1f;
+        StepLive(wb, 6f, each);
+        int afterPause = GroundCannons.Volleys - beforePause;
+        float rest = plan.climbAt - AltitudeTuning.WindDownSeconds - clock - .1f;
+        if (rest > 0f) StepLive(wb, rest, each);
+        GroundCannons.AllowOverride = null;
+        int silent = 0; string firstSilent = "";
+        foreach (var kv in bandTime)
+        {
+            int f; fired.TryGetValue(kv.Key, out f);
+            if (kv.Value >= MinBandSeconds && f == 0) { silent++; if (firstSilent == "") firstSilent = " -- first: " + names[kv.Key] + " " + kv.Key + ", " + kv.Value.ToString("0.0") + " s in the band"; }
+        }
+        Check(tag + ": the pass turns hostile", hostile);
+        Check(tag + ": every cannon keeps its turn -- the most times one was passed over while it stood in the firing band was " + worstSkip + " (" + worstWho + ") with " + worstRoom +
+              " others in the band then (at most " + (GroundCannonTuning.Pool - 1) + ": a round), over " + fired.Count + " cannons that fired, " + GroundCannons.Volleys + " salvos",
+              worstSkip <= GroundCannonTuning.Pool - 1 && fired.Count >= 2);
+        Check(tag + ": every cannon that stood " + MinBandSeconds + " s or more in the band while hostile fired (" + silent + " silent of " + bandTime.Count + firstSilent + ")", silent == 0 && bandTime.Count >= 2);
+        Check(tag + ": the guns fire on through Gale Wings gusts (" + gusted + " shells burst in the air), a wreck on one cannon (" + (GroundCannons.CannonsWrecked - wrecks) + ") and a PAUSE (held: " + held +
+              "; " + afterPause + " salvos in the 6 s after it)", gusted > 0 && GroundCannons.CannonsWrecked > wrecks && held && afterPause >= 2);
     }
 
     // ------------------------------------------------------------------ the 18 --
@@ -1165,6 +1260,69 @@ public static class AltitudeLowPassTest
                   rep.placed >= 2 && rep.seen >= 1 && rep.off == 0 && rep.wet == 0);
         }
         if (world == "Ember") Check("Ember: its story loops name their gun ground (" + withGuns + " variants)", withGuns >= 2);
+    }
+
+    // ON THE RING (playtest 2026-12-01: a Hollin Bank stack's cannon sat low-right, partly off its painted gun pit). Over a low
+    // pass, every cannon placed on a gun-ground world is DRAWN centred on its disc -- its drawn place read off the drawn tile copy
+    // under it (the sprite's own bounds: an independent check of GroundPlanner.UV / GunGround.CentreIn, the ground scale and the
+    // tile's columns), within RingTexels of the nearest disc's centre.
+    const float RingTexels = 2f;
+    static void RingCentred(string world, int variant)
+    {
+        string tag = world + " v" + variant;
+        if (!BackdropVariants.For(world).Installed(variant)) { Check(tag + ": installed (ring centring)", false); return; }
+        var wb = Fresh(world, variant);
+        var set = wb.Current;
+        var planner = set.Director.GroundPlan;
+        var guns = set.Director.Guns;
+        if (planner == null || guns == null || !set.Director.GunGroundOnly) { Check(tag + ": a gun-ground-only story loop (ring centring)", false); return; }
+        GroundCannons.ResetCounters();
+        GroundCannons.AllowOverride = () => true;
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        var seen = new HashSet<string>();
+        int measured = 0, unread = 0; float worst = 0f; string worstAt = "";
+        System.Action each = () =>
+        {
+            for (int i = 0; i < GroundCannonTuning.Pool; i++)
+            {
+                float x, rx, ry; double gy; Transform root; CannonDef d;
+                if (!GroundCannons.CannonAt(i, out x, out gy, out rx, out ry, out root, out d)) continue;
+                if (!seen.Add(i + "@" + gy.ToString("0.0000"))) continue;
+                float off; int disc;
+                if (!DrawnOffDisc(planner.Tile, guns, root.position, out off, out disc)) { unread++; continue; }
+                measured++;
+                if (off > worst) { worst = off; worstAt = " (" + d.name + " on #" + guns.Discs[disc].i + " " + guns.Discs[disc].kind + " at " + guns.Discs[disc].x + ", " + guns.Discs[disc].y + ")"; }
+            }
+        };
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + (TestHarness.FullLane ? AltitudeTuning.ThreatSeconds : 20f), each);
+        GroundCannons.AllowOverride = null;
+        Check(tag + ": every cannon drawn centred on its gun disc's painted ring -- " + measured + " measured off the drawn tile, the worst " + worst.ToString("0.00") + " texels off its centre" + worstAt +
+              " (at most " + RingTexels + "; " + unread + " not over a drawn tile copy)", measured >= 2 && unread == 0 && worst <= RingTexels);
+    }
+
+    // Where `p` (world) is drawn on the ground tile, in tile texels (row 0 = the image's top), read off the drawn copy under it, and
+    // how far that is from the nearest disc's centre (the tile wraps both ways).
+    static bool DrawnOffDisc(BackdropTile tile, GunGround guns, Vector3 p, out float off, out int disc)
+    {
+        off = float.MaxValue; disc = -1;
+        for (int c = 0; c < tile.RendererCount; c++)
+        {
+            var sr = tile.Copy(c);
+            if (!sr.enabled) continue;
+            var b = sr.bounds;
+            if (p.x < b.min.x || p.x > b.max.x || p.y < b.min.y || p.y > b.max.y) continue;
+            float tx = (p.x - b.min.x) / b.size.x * guns.TileW, ty = (b.max.y - p.y) / b.size.y * guns.TileH;
+            for (int g = 0; g < guns.Discs.Length; g++)
+            {
+                float dx = Mathf.Abs(tx - guns.Discs[g].x); dx = Mathf.Min(dx, guns.TileW - dx);
+                float dy = Mathf.Abs(ty - guns.Discs[g].y); dy = Mathf.Min(dy, guns.TileH - dy);
+                float dd = Mathf.Sqrt(dx * dx + dy * dy);
+                if (dd < off) { off = dd; disc = g; }
+            }
+            return disc >= 0;
+        }
+        return false;
     }
 
     const int GunReplayOffsets = 32;

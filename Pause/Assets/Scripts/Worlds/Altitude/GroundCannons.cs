@@ -58,7 +58,8 @@ public static partial class GroundCannons
         public bool afloat;            // it stands on its world's floating platform (placed on its fallback ground: water)
         public float charge = -1f;     // seconds into its charge (-1: idle)
         public float flashFor;         // seconds of muzzle flash left
-        public int shots;              // volleys it has fired (the next volley goes to the one that has fired least)
+        public int shots;              // volleys it has fired
+        public int turn;               // when its last glint began (Charges then; -1: not yet): the next glint goes to the longest waiting
         public float fade = 1f;        // 0..1: seeded under the dive's clouds, it fades in
         public Art art;                // its type's sprites (resolved once, when it is placed)
         public bool wrecked;           // a shot-down elite crashed onto it: dead for the rest of the pass (GroundCannons.Wrecks)
@@ -497,8 +498,8 @@ public static partial class GroundCannons
             // spread out from the others -- found, not stumbled on: 48 random tries over a band hit a few small discs a few times in a hundred)
             bool search = inside && set.Director.HasGunGround;
             if (inside) planner.KeepOut = search ? (cx, cy, crx, cry) => set.Director.GroundPropsTaken(cx, cy, crx, cry) || Crowded(cx, cy) : (System.Func<float, double, float, float, bool>)null;
-            bool found = planner.Find(rule, size, -xr, xr, lo, hi, rng, out x, out gy, 48) ||
-                         (search && planner.Scan(rule, size, -xr, xr, lo, hi, GunScanStep, rng, out x, out gy));
+            bool found = search ? OnRing(set.Director.Guns, planner, rule, size, xr, lo, hi, out x, out gy)
+                                : planner.Find(rule, size, -xr, xr, lo, hi, rng, out x, out gy, 48);
             planner.KeepOut = keepOut;
             if (!found) { t = tier == 0 ? 3 : tier == 1 ? 6 : tier == 2 ? 8 : tier == 3 ? 10 : 13; continue; }
             if ((inside ? set.Director.GroundPropsTaken(x, gy, rx, ry) : set.Director.GroundTaken(x, gy, rx, ry)) || Crowded(x, gy)) continue;
@@ -542,12 +543,54 @@ public static partial class GroundCannons
             var rule = new PieceRule(on, 1f, GroundCannonTuning.Core);
             float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
             planner.KeepOut = (cx, cy, crx, cry) => dir.GunTaken(cx, cy, crx, cry) || crowd(cx, cy);
-            bool found = planner.Find(rule, size, -xr, xr, lo, hi, rng, out x, out gy, 48) ||
-                         planner.Scan(rule, size, -xr, xr, lo, hi, GunScanStep, rng, out x, out gy);
+            bool found = OnRing(dir.Guns, planner, rule, size, xr, lo, hi, out x, out gy);
             planner.KeepOut = keepOut;
             if (!found || dir.GunTaken(x, gy, rx, ry) || crowd(x, gy)) continue;
             story = tier == 0;
             return true;
+        }
+        return false;
+    }
+
+    // ON THE RING (user, playtest 2026-12-01: a Hollin Bank stack's cannon "not centred in the ring", low-right and partly off it).
+    // A story disc is the painted place a gun stands in -- a stack's gun pit, a deck's ring, a barge's mount -- so the cannon stands
+    // at the disc's CENTRE, not wherever its footprint happens to fit inside the disc (a random spot up to ~10 texels off it, which
+    // a 40 texel turret on a painted pit reads as off its mount). The discs whose centre lies in the band (any order: rng), the
+    // centre itself first (any disc reaching into the rows [lo, hi]); a disc whose exact centre is a hair off its story ground takes the nearest spot round it its footprint
+    // is accepted at (RingSteps rings of RingStep). Free holds every claim, lane and the caller's KeepOut (the props, the others).
+    public const float RingStep = .012f;    // ground units: ~1.5 texels of an 896 px tile 7.3 u wide
+    public const int RingSteps = 8;
+    static bool OnRing(GunGround guns, GroundPlanner planner, PieceRule rule, float size, float xr, double lo, double hi, out float x, out double gy)
+    {
+        x = 0f; gy = 0.0;
+        if (guns == null || guns.Count == 0) return false;
+        float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
+        int n = guns.Count, start = rng.Next(n);
+        for (int j = 0; j < n; j++)
+        {
+            // (a disc counts where any of it is in the rows: the search it replaces put a footprint anywhere in a disc in reach)
+            int i = (start + j) % n;
+            float reach = guns.Discs[i].r * planner.Tile.TileWidth / guns.TileW;
+            float cx; double cy;
+            // (and a ring's search radius across: Hollin Bank's shelf stacks stand at the lane's very edge, one 0.0005 u past xr)
+            float side = xr + RingStep * RingSteps;
+            if (!guns.CentreIn(planner, i, -side, side, lo - reach, hi + reach, out cx, out cy)) continue;
+            for (int r = 0; r <= RingSteps; r++)
+            {
+                int around = r == 0 ? 1 : 8 * r;
+                for (int a = 0; a < around; a++)
+                {
+                    float ang = a * (2f * Mathf.PI / around);
+                    float px = cx + Mathf.Cos(ang) * r * RingStep;
+                    double py = cy + Mathf.Sin(ang) * r * RingStep;
+                    if (!planner.Free(px, py, rx, ry)) continue;
+                    // (the disc IS the story's vetted gun ground -- the caller's KeepOut holds the whole footprint inside it -- so
+                    // dry is enough: the mask's coarse cells round a small pit or deck can refuse its very centre)
+                    if (!planner.Accepts(rule, px, py, size) && planner.Match(px, py, rx, ry, GroundClass.Water) > 0f) continue;
+                    x = px; gy = py;
+                    return true;
+                }
+            }
         }
         return false;
     }
@@ -582,7 +625,7 @@ public static partial class GroundCannons
         }
         c.art = a;
         c.on = true; c.def = def; c.x = x; c.gy = gy; c.rx = rx; c.ry = ry; c.foot = foot;
-        c.charge = -1f; c.flashFor = 0f; c.shots = 0; c.fade = fadeIn ? 0f : 1f; c.salvo = 0; c.blink = free * .37f;
+        c.charge = -1f; c.flashFor = 0f; c.shots = 0; c.turn = -1; c.fade = fadeIn ? 0f : 1f; c.salvo = 0; c.blink = free * .37f;
         c.root.gameObject.SetActive(true);
         c.root.localScale = new Vector3(size, size, 1f);
         c.sr.sprite = a.cannon != null ? a.cannon[0] : null;
@@ -882,7 +925,11 @@ public static partial class GroundCannons
         bool threat = volley.Threat;
         if (!inSpell && volleyLive && !threat && EliteDogfight.Alive > 0) volleyIn = Mathf.Max(volleyIn, GroundCannonTuning.EliteTurnSeconds);
         volleyLive = threat;
-        // a cannon in the firing band of the view: the one that has fired least (so the world's types take turns), the highest of those
+        // a cannon in the firing band of the view: the one that has WAITED longest since its last glint (a newcomer first: it has not
+        // had one), the highest of those -- a round: every cannon in the band fires once before any fires again. (It was the one
+        // that had fired LEAST: a cannon that rode in fresh took every turn until its count caught up with the veteran's, and the
+        // veteran -- a Hollin Bank stack's gun mid-band, intact, its count far ahead -- went silent for the rest of its time in
+        // view; playtest 2026-12-01, "one of the cannons stopped firing".)
         float k = Mathf.Max(1f, set.GroundScale);
         Cannon best = null;
         for (int i = 0; i < cannons.Length; i++)
@@ -891,7 +938,7 @@ public static partial class GroundCannons
             if (c == null || !c.on || c.fade < 1f || c.wrecked) continue;
             float y = c.root.localPosition.y * k;
             if (y < GroundCannonTuning.FireFromY * set.HalfHeight || y > GroundCannonTuning.FireToY * set.HalfHeight) continue;
-            if (best == null || c.shots < best.shots || (c.shots == best.shots && y > best.root.localPosition.y * k)) best = c;
+            if (best == null || c.turn < best.turn || (c.turn == best.turn && y > best.root.localPosition.y * k)) best = c;
         }
         HasReadyCannon = hostile && best != null;
         // the elites have had their attack: the cannons' turn comes as soon as the board is clear (EliteDogfight.CannonsTurn)
@@ -908,6 +955,7 @@ public static partial class GroundCannons
         }
         firing = best;
         best.shots++;
+        best.turn = Charges;
         best.aim.Begin();
         Charges++;
     }
@@ -917,6 +965,10 @@ public static partial class GroundCannons
     public static bool HasReadyCannon { get; private set; }
     public static Vector2 LastAim { get; private set; }     // where the last salvo was aimed (the led point)
     public static bool Glinting => firing != null;
+    // Tests: the slot of the cannon whose glint is under way (-1: none).
+    public static int GlintingSlot => firing != null ? System.Array.IndexOf(cannons, firing) : -1;
+    // Tests: live cannon `i` has faded in (it may take a turn).
+    public static bool FadedIn(int i) { return i >= 0 && i < cannons.Length && cannons[i] != null && cannons[i].on && cannons[i].fade >= 1f; }
 
     static Cannon CannonOf(int salvo)
     {
