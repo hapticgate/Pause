@@ -126,6 +126,25 @@ public static class TidePropsTuning
     public static float WakeSeconds => WakeFrames * DiveMs / 1000f;
     public static float RiseSeconds => RiseFrames * DiveMs / 1000f;
     public static float WhaleCycle(float hidden) { return SurfaceSeconds + DiveSeconds + WakeSeconds + hidden + RiseSeconds; }
+    // ---- sea life v2 (BackdropCatalog.SeaLifeV2; Backdrop3/sealife, sealife_pixellab~/tools/build.py) ------------------------------
+    // A whale pair plays ONE strip, whales2_0_00..NN (40 frames, SeaLifeMs each: the shadow fading in, the rise, the blow, the roll,
+    // the arch, the flukes, the dive, the foam rings thinning out -- the first and last frames all but empty, so nothing pops), then
+    // swims hidden for its WhaleHidden s (nothing drawn, its keep-out held) and round again. Every frame pivots on the canvas centre;
+    // drawn at SeaLifeScale screen px a sheet px (the union of every frame inside the old 190 px cell: Keep() still covers it).
+    public const string SeaLifeAtlas = "sealife", SeaLifeStrip = "whales2_0";
+    public const int SeaLifeMs = 140;
+    public const float SeaLifeScale = 1.061f;
+    public static float SeaLifeSeconds(int frames) { return frames * SeaLifeMs / 1000f; }
+    public static float SeaLifeCycle(int frames, float hidden) { return SeaLifeSeconds(frames) + hidden; }
+    // the frame `t` s into a v2 cycle, -1 while hidden
+    public static int SeaLifeAt(float t, int frames, float hidden)
+    {
+        float c = SeaLifeCycle(frames, hidden);
+        t = t % c; if (t < 0f) t += c;
+        int f = Mathf.FloorToInt(t * 1000f / SeaLifeMs);
+        return f < frames ? f : -1;
+    }
+
     // a copy's hidden swim: a hash of its spawn count, in [HiddenMin, HiddenMax]
     public static float WhaleHidden(int spawn)
     {
@@ -178,6 +197,7 @@ public partial class TideDirector
     Sprite[][][] propStrips;                 // [kind][variant] -> its frames (null: not in the atlas)
     BackdropAtlas diveArt;
     Sprite[][] whaleDive, whaleWake, whaleRise;   // [variant] -> the whales' dive / wake / rise frames (TidePropsTuning.WhaleAt)
+    Sprite[] seaLife;                              // sea life v2 (BackdropCatalog.SeaLifeV2): the whale pairs' one strip, null when off / missing
     int[] lastPropVariant;
     int lastPropKind = -1, landing;
     float propTravel, propGap, bigTravel, bigGap;
@@ -223,6 +243,9 @@ public partial class TideDirector
             propStrips[k] = list.Count > 0 ? list.ToArray() : null;
         }
         BuildWhaleDive();
+        var sl = BackdropCatalog.SeaLifeV2 ? set.Atlas(TidePropsTuning.SeaLifeAtlas) : null;
+        seaLife = sl != null ? sl.Frames(TidePropsTuning.SeaLifeStrip) : null;
+        if (seaLife != null && seaLife.Length == 0) seaLife = null;
         propColor = TidePropsTuning.TintFor(night);
         // back to front on the ground plane: crests (-8), pipes (-4), props (-3), fires (-2), pieces and sites (0)
         bigs = Pool(TidePropsTuning.Layer, TidePropsTuning.BigPool, false, -6);
@@ -256,7 +279,10 @@ public partial class TideDirector
     public Sprite[] WhaleDiveFrames(int v) { return HasWhaleDive(v) ? whaleDive[v] : null; }
     public Sprite[] WhaleWakeFrames(int v) { return HasWhaleDive(v) ? whaleWake[v] : null; }
     public Sprite[] WhaleRiseFrames(int v) { return HasWhaleDive(v) ? whaleRise[v] : null; }
-    bool Dives(BackdropPiece p) { return p.kind == TidePropsTuning.Whales && HasWhaleDive(p.tier); }
+    bool Dives(BackdropPiece p) { return p.kind == TidePropsTuning.Whales && !SeaLife(p) && HasWhaleDive(p.tier); }
+    // Tests: the v2 strip the whale pairs play (null: off or not installed); does copy `p` play it?
+    public Sprite[] SeaLifeFrames => seaLife;
+    public bool SeaLife(BackdropPiece p) { return seaLife != null && p.kind == TidePropsTuning.Whales && p.frames == seaLife; }
 
     public bool HasPropArt(int kind) { return propStrips != null && kind >= 0 && kind < propStrips.Length && propStrips[kind] != null; }
     public int PropVariants(int kind) { return HasPropArt(kind) ? propStrips[kind].Length : 0; }
@@ -385,10 +411,11 @@ public partial class TideDirector
         else v = TidePropsTuning.Variant(PropsSpawned + landing * 131, kd, n, lastPropVariant[kd]);
         if (v == lastPropVariant[kd] && variant < 0 && n > 1) v = (v + 1) % n;
         lastPropVariant[kd] = v;
-        p.frames = propStrips[kd][v];
+        p.frames = kd == TidePropsTuning.Whales && seaLife != null ? seaLife : propStrips[kd][v];
         var s = p.frames[0];
-        // the atlas cells are cut at their drawn px on a 1080 px screen: 100 sheet px a sprite unit
+        // the atlas cells are cut at their drawn px on a 1080 px screen: 100 sheet px a sprite unit (sea life v2: SeaLifeScale px a sheet px)
         float k = 2f * HalfW / TidePropsTuning.ScreenPx * BackdropAtlas.PixelsPerUnit;
+        if (p.frames == seaLife) k *= TidePropsTuning.SeaLifeScale;
         SetSprite(p, s, s.bounds.size.x * k);
         p.size = TidePropsTuning.CellSize(kd, HalfW);
         p.body.localScale = Vector3.one;                       // never mirrored, never turned
@@ -407,7 +434,8 @@ public partial class TideDirector
         p.tier = v;
         p.age = 0f;
         p.life = kd == TidePropsTuning.Whales ? TidePropsTuning.WhaleHidden(PropsSpawned + landing * 131) : 0f;   // a whale pair's hidden swim
-        float loopSeconds = Dives(p) ? TidePropsTuning.WhaleCycle(p.life) : p.frames.Length * TidePropsTuning.Kinds[kd].ms / 1000f;
+        float loopSeconds = SeaLife(p) ? TidePropsTuning.SeaLifeCycle(p.frames.Length, p.life) :
+                            Dives(p) ? TidePropsTuning.WhaleCycle(p.life) : p.frames.Length * TidePropsTuning.Kinds[kd].ms / 1000f;
         p.phase = PRand(0f, loopSeconds);   // its own animation phase (one die, as before)
         p.dyingT = -1f;
         Place(p);
@@ -427,6 +455,7 @@ public partial class TideDirector
     public Sprite PropSprite(BackdropPiece p)
     {
         if (p.frames == null) return null;
+        if (SeaLife(p)) { int g = TidePropsTuning.SeaLifeAt(p.age + p.phase, p.frames.Length, p.life); return g >= 0 ? p.frames[g] : null; }
         if (!Dives(p)) return p.frames[PropFrame(p)];
         int f;
         switch (TidePropsTuning.WhaleAt(p.age + p.phase, p.life, out f))

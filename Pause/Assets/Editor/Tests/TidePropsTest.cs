@@ -55,9 +55,11 @@ public static class TidePropsTest
             Forced();
             Still();
             Dive();
+            SeaLife();
         }
         finally
         {
+            BackdropCatalog.SeaLifeV2 = false;
             TideDirector.SeedOverride = 0;
             moveBackGround.speed = savedSpeed;
             Time.timeScale = 1f;
@@ -603,5 +605,90 @@ public static class TidePropsTest
         Check("under the surface the pair is not drawn but keeps its keep-out (no prop planted into it)", hiddenSeen && heldWhileHidden);
         Check("a paused frame (dt 0) holds the pair mid-dive (cell, alpha and spot)", frozeChecked && frozen);
         Object.DestroyImmediate(wb.gameObject);
+    }
+
+    // ---- sea life v2 (BackdropCatalog.SeaLifeV2, PixelLab 2026-12-01) ---------------------------------------------------------------
+    // The sheet: one ~40-frame strip (whales2_0) that never pops (the first and last frames all but empty, no jump between two
+    // frames), every frame on its canvas-centre pivot and its union inside the keep-out at SeaLifeScale; no pink texel, ASTC 6x6 without
+    // mips. Live (the flag turned on for the check): a planted pair plays the strip in order, hides (keep-out held), plays again; dt 0
+    // holds its frame; it is drawn at SeaLifeScale px a sheet px.
+    static void SeaLife()
+    {
+        var strips = SeaLifeSheet.Read("Tide");
+        SeaLifeSheet.Strip s;
+        strips.TryGetValue(TidePropsTuning.SeaLifeStrip, out s);
+        Check("sea life v2: Backdrop3/sealife holds the whale pairs' strip, 36..44 frames (" + SeaLifeSheet.Describe(s) + ")", s != null && s.frames >= 36 && s.frames <= 44);
+        if (s == null) return;
+        Check("sea life v2: the pair never pops in or out -- first / last frame <= " + SeaLifeSheet.MaxEnds + " of the peak, no step > " + SeaLifeSheet.MaxStep +
+              " (" + SeaLifeSheet.Describe(s) + ")", SeaLifeSheet.Smooth(s));
+        float keepPx = TidePropsTuning.Kinds[TidePropsTuning.Whales].px * TidePropsTuning.KeepCore + TidePropsTuning.KeepMarginPx;
+        Check("sea life v2: every frame (blow, foam rings) inside the keep-out from the one pivot: " + (s.halfExtent * TidePropsTuning.SeaLifeScale).ToString("F0") +
+              " px <= " + keepPx.ToString("F0") + " px", s.halfExtent * TidePropsTuning.SeaLifeScale <= keepPx);
+        Check("sea life v2: no pink texel (" + s.pink + "), " + (SeaLifeSheet.AstcBytes("Tide") / 1024) + " KB ASTC 6x6 <= 1024 KB, imported ASTC 6x6 without mips or Read/Write",
+              s.pink == 0 && SeaLifeSheet.AstcBytes("Tide") <= 1024L * 1024 && SeaLifeSheet.ImportOk("Tide"));
+        bool order = true;
+        for (int f = 0; f < s.frames; f++) order &= TidePropsTuning.SeaLifeAt((f + .5f) * TidePropsTuning.SeaLifeMs / 1000f, s.frames, 3f) == f;
+        order &= TidePropsTuning.SeaLifeAt(TidePropsTuning.SeaLifeSeconds(s.frames) + 1.5f, s.frames, 3f) == -1 &&
+                 TidePropsTuning.SeaLifeAt(TidePropsTuning.SeaLifeCycle(s.frames, 3f) + .01f, s.frames, 3f) == 0;
+        Check("sea life v2 timing: frame f at f x " + TidePropsTuning.SeaLifeMs + " ms, then the hidden swim, then frame 0 again", order);
+        Check("sea life v2 stays off until the user approves it (BackdropCatalog.SeaLifeV2), and its sheet is preloaded only when on",
+              !BackdropCatalog.SeaLifeV2 && System.Array.IndexOf(WorldArtPreload.AtlasesOf("Tide"), TidePropsTuning.SeaLifeAtlas) < 0);
+
+        BackdropCatalog.SeaLifeV2 = true;
+        try
+        {
+            Check("sea life v2 on: the sheet is preloaded", System.Array.IndexOf(WorldArtPreload.AtlasesOf("Tide"), TidePropsTuning.SeaLifeAtlas) >= 0);
+            TideDirector.SeedOverride = 7411;
+            var wb = Fresh(1, 0f);
+            var d = Director(wb);
+            Run(wb, 4f);
+            d.Showcase("oilrig_00", .6f, 9f, 9f);
+            d.ClearProps(); d.HoldProps(1e6f);
+            var frames = d.SeaLifeFrames;
+            Check("sea life v2 on: the director loads the strip (" + (frames != null ? frames.Length : 0) + " frames)", frames != null && frames.Length == s.frames);
+            float x0 = 0f;
+            if (d.Baked) OpenGround(wb, d, out x0);
+            var p = frames != null ? d.PlantProp(TidePropsTuning.Whales, x0, d.Planner.GroundY(0f), 0) : null;
+            Check("sea life v2 on: a planted whale pair plays the new strip", p != null && d.SeaLife(p));
+            if (p == null || frames == null) { Object.DestroyImmediate(wb.gameObject); return; }
+            float k = 2f * d.ViewHalfWidth / TidePropsTuning.ScreenPx * BackdropAtlas.PixelsPerUnit * TidePropsTuning.SeaLifeScale;
+            Check("sea life v2 on: drawn at " + TidePropsTuning.SeaLifeScale + " px a sheet px (scale " + p.root.localScale.x.ToString("F4") + " vs " + k.ToString("F4") + ")",
+                  Mathf.Abs(p.root.localScale.x - k) < 1e-3f * k);
+            var seq = new List<int>();
+            bool held = true, frozen = true, froze = false, pivot = true;
+            var at = p.root.localPosition;
+            float keep = d.PropKeep(TidePropsTuning.Whales);
+            for (float t = 0f; t < 2f * TidePropsTuning.SeaLifeCycle(frames.Length, TidePropsTuning.HiddenMax) && p.active; t += Dt)
+            {
+                wb.Step(Dt);
+                int f = p.sr.color.a <= 0f ? -1 : System.Array.IndexOf(frames, p.sr.sprite);
+                if (seq.Count == 0 || seq[seq.Count - 1] != f) seq.Add(f);
+                pivot &= (p.root.localPosition - at).sqrMagnitude < 1e-8f;
+                if (f < 0) held &= !d.Planner.Free(p.x, p.gy, keep * .5f, keep * .5f);
+                if (!froze && f == frames.Length / 2)
+                {
+                    froze = true;
+                    var s0 = p.sr.sprite;
+                    for (int i = 0; i < 20; i++) { wb.Step(0f); frozen &= p.sr.sprite == s0; }
+                }
+            }
+            // somewhere in two cycles: -1 (hidden), then 0, 1, ... in order up to the last frame, then hidden again
+            int start = seq.IndexOf(-1), run = 0, prev = -1;
+            bool inOrder = start >= 0, full = false;
+            for (int i = start + 1; inOrder && i < seq.Count; i++)
+            {
+                if (seq[i] == -1) { full |= prev == frames.Length - 1 && run > frames.Length / 2; prev = -1; run = 0; continue; }
+                inOrder &= seq[i] > prev; prev = seq[i]; run++;
+            }
+            Check("sea life v2 on: the pair plays its frames in order, hides, and comes round again (" + seq.Count + " changes)", inOrder && full);
+            Check("sea life v2 on: hidden, its keep-out still held; the pivot never moves", held && pivot);
+            Check("sea life v2 on: a paused frame (dt 0) holds the pair mid-cycle", froze && frozen);
+            Object.DestroyImmediate(wb.gameObject);
+        }
+        finally
+        {
+            BackdropCatalog.SeaLifeV2 = false;
+            TideDirector.SeedOverride = 0;
+        }
     }
 }
