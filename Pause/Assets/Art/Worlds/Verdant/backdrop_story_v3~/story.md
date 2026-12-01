@@ -111,17 +111,20 @@ stand in Founders' Park and along the ring road at its edges.
 
 | what | site (tile texels) | story reason |
 |---|---|---|
-| ground cannons only (gun discs, 31) | Founders' Park, north and south of the Conservatory (618,3948 / 628,72) | the park gone wild round the glasshouse: the city's last battery, clear of the dome and its glass wings |
-| ground cannons only | the river port's bank (690,295) | canopy above the wharf on the outside of the bend: the port's guard post over the cranes |
-| ground cannons only | the rail bridge's south bank (195,590) | the jungle at the truss bridge's south end: the bridge's guard bunker |
-| ground cannons only | the south bank, east (690,600) | the wet canopy on the bank opposite the port, east of the stadium bowl |
-| ground cannons only | the cloverleaf's outer fields (190,950 / 640,940) | canopy beside the cloverleaf's outer ramps: the interchange's flak bunkers |
-| ground cannons only | the jam's verge (370,1100) | canopy between the rail line and the jammed expressway: the guns that covered the evacuation |
-| ground cannons only | the mall car park's west edge (540,1150) | the trees at the edge of the car-park meadow, off the meadow and the mall |
-| ground cannons only | the south suburb (200,1250 / 680,1350 / 210,1500 / 680,1530) | bunkers in the closed canopy between the suburb's crescents and culs-de-sac |
-| ground cannons only | both sides of the checkpoint (380,1720 / 580,1720) | the checkpoint at the edge of town: its gun pits in the jungle either side of the jam |
-| ground cannons only | the unbroken jungle between the suburbs (210,1950 / 620,1900 / 370,2120 / 620,2250 / 210,2300) | the outer defence line between the suburbs, long swallowed (free ground: a wildfire or launch site may take one) |
-| ground cannons only | the north suburb (200,2560 / 680,2600 / 520,2760 / 620,2920) | bunkers in the canopy between the north suburb's crescents, off the roofs and the water tower |
-| ground cannons only | beside the school field (210,2740 / 190,3020) | the canopy north and south of the field and its rail tunnel, off the field itself |
-| ground cannons only | the turbine interchange's lobes (350,3220 / 600,3200 / 680,3060) | the jungle inside the interchange's flyover ramps north of downtown |
-| ground cannons only | the ring road's inner verges (178,3300 / 705,3290) | the last canopy before downtown's concrete, west and east inside the ring road |
+| ground cannons only (gun discs, 31) | Founders' Park, north and south of the Conservatory (594,3936 / 684,18) | the park gone wild round the glasshouse: the city's last battery, clear of the dome and its glass wings |
+| ground cannons only | the river port's bank (708,300) | canopy above the wharf on the outside of the bend: the port's guard post over the cranes |
+| ground cannons only | the rail bridge's south bank (180,606) | the jungle at the truss bridge's south end: the bridge's guard bunker |
+| ground cannons only | the south bank, east (624,642) | the wet canopy on the bank opposite the port, east of the stadium bowl |
+| ground cannons only | the cloverleaf's outer fields (192,1068 / 630,990) | canopy beside the cloverleaf's outer ramps: the interchange's flak bunkers |
+| ground cannons only | the jam's verge (342,996) | canopy between the rail line and the jammed expressway: the guns that covered the evacuation |
+| ground cannons only | the mall car park's west edge (540,1128) | the trees at the edge of the car-park meadow, off the meadow and the mall |
+| ground cannons only | the south suburb (354,1218 / 696,1344 / 210,1566 / 522,1542) | bunkers in the closed canopy between the suburb's crescents and culs-de-sac |
+| ground cannons only | both sides of the checkpoint (384,1860 / 720,1824) | the checkpoint at the edge of town: its gun pits in the jungle either side of the jam |
+| ground cannons only | the unbroken jungle between the suburbs (180,2022 / 612,2016 / 384,2070 / 594,2250 / 264,2256) | the outer defence line between the suburbs, long swallowed (free ground: a wildfire or launch site may take one) |
+| ground cannons only | the north suburb (198,2556 / 708,2532 / 582,2724 / 558,2952) | bunkers in the canopy between the north suburb's crescents, off the roofs and the water tower |
+| ground cannons only | beside the school field (354,2796 / 294,3138) | the canopy north and south of the field and its rail tunnel, off the field itself |
+| ground cannons only | the turbine interchange's lobes (372,3252 / 648,3312 / 708,2970) | the jungle inside the interchange's flyover ramps north of downtown |
+| ground cannons only | the ring road's inner verges (180,3324 / 720,3258) | the last canopy before downtown's concrete, west and east inside the ring road |
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Verdant 3`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). The eight discs that touched an alive overlay's box (the birds, the steam, the jam, the river) are clear of them now. Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 2 / 1, 3.33, after 2 / 1, 3.33. Held by PlacementSenseTest.

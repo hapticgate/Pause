@@ -122,18 +122,18 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | flow | (470, 2700) | the breach: the river still pouring through the burst dyke onto the polders |
 | flow | (512, 3172) | the dead pump's sluice draining the polders back to the river by gravity |
 | mist | (190, 2880) | haze over the Lily Mere, the delta's stillest water |
-| ground cannons only (gun discs, 36) | the head of the delta's levees (640,60 / 250,60 / 260,230 / 650,250) | the colony's old guard posts in the levee forest where the river enters |
-| ground cannons only | the karst's wooded foot (430,420 / 440,580 / 300,760 / 260,960) | the survey post's guard over the river bend, under the mast (clear of the beacon) |
-| ground cannons only | the east levee opposite the bend (690,820) | levee forest south of the karst-bend marsh, off the egrets' roosts |
-| ground cannons only | the island's high nose (530,1030 / 600,1270) | the levee wood beside the paddies, off the terraces, the rice grower's house and the commons |
-| ground cannons only | the Furrow's levees (335,1510 / 620,1470 / 360,1630) | the island's wood west of the stilt houses and on the East Arm bank |
-| ground cannons only | round the hull (380,1800 / 400,1980 / 600,2020) | Hullhaven's guard posts in the wood behind the town, off the walks and the hull |
-| ground cannons only | the island's tail (480,2150 / 490,2300) | the island's last high ground above the Confluence |
-| ground cannons only | the West Arm's west levee (260,2450 / 270,2600) | the firm levee between the backswamp marshes |
-| ground cannons only | the dyke (680,2465 / 448,2784) | the polders' guard: the levee at the dyke's head and the river-side berm below the Breach (clear of its flow) |
-| ground cannons only | the Lily Mere's south rim (250,3080 / 225,3175) | the levee between the mere, the west marsh and the river |
-| ground cannons only | the dyke's south crest (760,3210) | east of the dead pump house: the polder colony's last firm ground (clear of the sluice; moved from (620,3196) when the slumped polders flooded the crest's foot) |
-| ground cannons only | the Mangrove Narrows (260,3330 / 235,3490 / 230,3690 / 250,3880 / 250,4040 west; 620,3360 / 620,3520 / 630,3720 / 630,3900 / 620,4060 east) | levee forest on both banks; west of the fishing camp's huts and smoker, east by the weir creek |
+| ground cannons only (gun discs, 27 (36 before 2026-12-01: nine left empty for the sense rules)) | the head of the delta's levees (720,3978 / 192,204 / 234,60 / 650,250 [left empty 2026-12-01]) | the colony's old guard posts in the levee forest where the river enters |
+| ground cannons only | the karst's wooded foot (696,246 / 360,750 / 252,660 / 186,870) | the survey post's guard over the river bend, under the mast (clear of the beacon) |
+| ground cannons only | the east levee opposite the bend (696,822) | levee forest south of the karst-bend marsh, off the egrets' roosts |
+| ground cannons only | the island's high nose (228,1050 / 546,1242) | the levee wood beside the paddies, off the terraces, the rice grower's house and the commons |
+| ground cannons only | the Furrow's levees (390,1608 / 636,1458 / 360,1630 [left empty 2026-12-01]) | the island's wood west of the stilt houses and on the East Arm bank |
+| ground cannons only | round the hull (474,1872 / 588,1986 / 600,2020 [left empty 2026-12-01]) | Hullhaven's guard posts in the wood behind the town, off the walks and the hull |
+| ground cannons only | the island's tail (456,2262 / 490,2300 [left empty 2026-12-01]) | the island's last high ground above the Confluence |
+| ground cannons only | the West Arm's west levee (192,2388 / 270,2600 [left empty 2026-12-01]) | the firm levee between the backswamp marshes |
+| ground cannons only | the dyke (630,2526 / 264,2652) | the polders' guard: the levee at the dyke's head and the river-side berm below the Breach (clear of its flow) |
+| ground cannons only | the Lily Mere's south rim (246,3096 / 192,3120) | the levee between the mere, the west marsh and the river |
+| ground cannons only | the dyke's south crest (760,3210 [left empty 2026-12-01]) | east of the dead pump house: the polder colony's last firm ground (clear of the sluice; moved from (620,3196) when the slumped polders flooded the crest's foot) |
+| ground cannons only | the Mangrove Narrows (260,3330 [left empty 2026-12-01] / 306,3354 / 216,3516 / 180,3900 / 250,4040 [left empty 2026-12-01] west; 588,3300 / 654,3408 / 606,3726 / 588,42 / 620,4060 [left empty 2026-12-01] east) | levee forest on both banks; west of the fishing camp's huts and smoker, east by the weir creek |
 
 Audit (2026-11-30, with the repaint): dropped the seven town cook smokes and the hull hall's kitchen smoke (Hullhaven is mostly abandoned now: one kept house smokes), the second fisher (the weir creek's), the East Arm's sun glints (the light is hazy now) and the fishing camp's second smoke; the pump's outfall stays as the sluice draining by gravity (the pump is dead). Added the two chimneys the repaint shows still lived in (the rice grower on the nose, the polder family on the dyke). The karst-bend flock's roosts moved into the bend's marsh ring as painted; the polder house and the rice grower's house became bird avoid discs.
 (Was a known departure: a faint polder-like grid in the west head marsh at the seam -- repainted away with the natural forms below.)
@@ -206,3 +206,6 @@ and the pixel finish over that soft painting turned the foliage to mush. A one-s
   (finish2.py: a chromatic texel never snaps to the pinned cool-grey ramp -- it had put grey-white "snow" specks on the leaf highlights);
   then install.py's knee and the island nose's dim, as before. Nothing moved: class map, mask, 234 keep-outs, guns.json, the herd, the egret
   roosts and every live overlay site stand as they were (all checked on the new art); worst disc mean luminance .325 (<= .34), p90 .506.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Verdant 2`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). Nine of the 36 emplacements are left empty (marked in the table): their discs stood in rows and clumps that no spot within their own places could untangle. Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 3 / 2, 3.68, after 3 / 2, 3.41. Held by PlacementSenseTest.

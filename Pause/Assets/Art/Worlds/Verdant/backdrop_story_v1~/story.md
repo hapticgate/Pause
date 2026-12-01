@@ -181,14 +181,14 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | leaves | (748, 380) | leaves falling where the valley's tallest gold canopy overhangs the river (north stretch) |
 | leaves | (760, 2650) | leaves falling where the gold canopy overhangs the river (south stretch) |
 | glints | (240, 3090) | sun glints on the Tarn's open water, the plateau's one big still water |
-| ground cannons only (gun discs, 28) | the forest on the Edge's lip (430,50 / 440,450 / 480,575 / 450,1530 / 460,1710 / 430,3510 / 430,3850) | the invaders' batteries dug in under the canopy where the plateau looks down over the valley; clear of the aqueduct's arches and the stair |
-| ground cannons only | the Upper River's banks (360,250 / 240,1800 / 270,1960 / 330,2230 / 380,3680 / 380,4010) | the forest edge along the river's banks, guns covering its open water |
-| ground cannons only | south of the Old Ones' channel (320,820) | the wood between the aqueduct and the terraces, off the stone |
-| ground cannons only | the terraces' forest rims (280,955 / 244,1150 / 300,1290 / 440,1370) | the wood ringing the open meadow; the meadow itself is the herd's |
-| ground cannons only | behind the colony's stream gauge (440,2060) | the gauge house's old cleared track, overgrown; clear of the beacon and the fall |
-| ground cannons only | the saddle between the West Ridge and the Crown (250,2350 / 250,2470 / 250,2600 / 250,2720) | the one wooded pass west of the peaks |
-| ground cannons only | the Crown's south foot (420,2770) | the wood where the peaks come down to the plateau |
-| ground cannons only | the Tarn's eastern larches (470,2920 / 470,3080 / 470,3230 / 470,3370) | the wood between the lake and the Edge, east of the hermit's hut and clear of its smoke and the glints |
+| ground cannons only (gun discs, 28) | the forest on the Edge's lip (516,114 / 288,474 / 474,486 / 462,1506 / 516,1848 / 492,3510 / 456,3888) | the invaders' batteries dug in under the canopy where the plateau looks down over the valley; clear of the aqueduct's arches and the stair |
+| ground cannons only | the Upper River's banks (408,138 / 180,1710 / 204,1938 / 522,2280 / 354,3732 / 276,4044) | the forest edge along the river's banks, guns covering its open water |
+| ground cannons only | south of the Old Ones' channel (330,858) | the wood between the aqueduct and the terraces, off the stone |
+| ground cannons only | the terraces' forest rims (432,828 / 246,1164 / 264,1404 / 558,1332) | the wood ringing the open meadow; the meadow itself is the herd's |
+| ground cannons only | behind the colony's stream gauge (414,1980) | the gauge house's old cleared track, overgrown; clear of the beacon and the fall |
+| ground cannons only | the saddle between the West Ridge and the Crown (408,2304 / 264,2460 / 294,2676 / 186,2742) | the one wooded pass west of the peaks |
+| ground cannons only | the Crown's south foot (552,2808) | the wood where the peaks come down to the plateau |
+| ground cannons only | the Tarn's eastern larches (432,2844 / 522,3186 / 414,3264 / 336,3486) | the wood between the lake and the Edge, east of the hermit's hut and clear of its smoke and the glints |
 
 Audit (2026-11-30): two of the four leaf-fall sites were dropped (they were spaced evenly down the river, filler); the two kept are where the gold canopy overhangs the water. The egrets' third roost (758, 3305) is a real gravel bar between the other two. Everything else had its reason.
 
@@ -206,3 +206,6 @@ City (the same planet's crowns); prompts/canopy_s0..s3.md; scripts ../canopy_rep
   Nothing moved: class map, mask, 323 keep-outs, guns.json, the herd, the egret roosts (still on the gravel bars) and every live overlay
   site (the beacon on the gauge, the falls' flows and mists, the spouts, the hermit's chimney, the leaves, the Tarn's glints) checked on the
   new art. Worst disc mean luminance .288 (<= .34), p90 .541.
+
+## Placement sense (2026-12-01)
+The user: "cannons need to be placed sensibly" -- by story, not just on legal ground. The gun discs were audited (`src~/story_sketch/placement_sense.py audit Verdant 1`) and re-placed (`placement_sense.py place`): each disc slid within its own story place (never off to another kind's) to the feature-side ground the place gives it -- the foot of a ridge, a wall or a bank, a rim, a shore -- off the open middle, so no three discs or story props stand in a straight line within one view (span 700, >= 40 texels off the line) and none clumps (no disc with two others within 200 texels). Every reason in the tables above stands: the same crews in the same places, now standing by the thing they use for cover. gun_ground.py check: 0 problems; replay (min cannons placed / seen in view per low pass, mean seen): before 3 / 2, 3.69, after 3 / 2, 3.63. Held by PlacementSenseTest.
