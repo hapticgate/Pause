@@ -403,6 +403,8 @@ public class WorldBanner : MonoBehaviour
         instance.PlayCard(kicker, message, seconds, style, role, effect);
     }
 
+    // A banner or a danger card is on screen (its coroutine is running): the first-time hints wait for it.
+    public static bool Showing { get { return instance != null && instance.running != null; } }
     public static bool CardUp { get { return instance != null && instance.cardMode && instance.card != null && instance.card.gameObject.activeInHierarchy; } }
     public static DangerCardArt CardArt { get { return instance != null ? instance.art : null; } }
     public static Fit Current { get { return instance != null ? instance.current : default(Fit); } }

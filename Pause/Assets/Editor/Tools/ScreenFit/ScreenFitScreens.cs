@@ -1766,6 +1766,8 @@ public static class ScreenFitScreens
                     runner.SendMessage("Awake");
                     runner.Now = () => 100f;
                     runner.WorldRunning = () => false;
+                    runner.Scripted = () => false;
+                    runner.Covered = () => false;   // (the chip is what this screen is about: nothing owns the screen over it)
                     foreach (var key in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(key);
                     HintId longest = FirstTimeHints.Table[0].id;
                     foreach (var h in FirstTimeHints.Table)

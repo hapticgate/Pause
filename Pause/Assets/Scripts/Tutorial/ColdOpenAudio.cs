@@ -30,11 +30,38 @@ public static class ColdOpenAudio
 
     public static void Make()
     {
-        if (clips[0] != null && clips[1] != null && clips[2] != null && clips[3] != null) return;
-        clips[0] = NewClip("coldopen_tape_stop", TapeStopSamples(TapeStopSeconds, 1f));
-        clips[1] = NewClip("coldopen_snap", SnapSamples());
-        clips[2] = NewClip("coldopen_shatter", ShatterSamples());
-        clips[3] = NewClip("hint_time_catch", TapeStopSamples(CatchSeconds, .6f));
+        for (int i = 0; i < clips.Length; i++) if (clips[i] == null) MakeClip(i);
+    }
+
+    static void MakeClip(int i)
+    {
+        switch (i)
+        {
+            case 0: clips[0] = NewClip("coldopen_tape_stop", TapeStopSamples(TapeStopSeconds, 1f)); break;
+            case 1: clips[1] = NewClip("coldopen_snap", SnapSamples()); break;
+            case 2: clips[2] = NewClip("coldopen_shatter", ShatterSamples()); break;
+            default: clips[3] = NewClip("hint_time_catch", TapeStopSamples(CatchSeconds, .6f)); break;
+        }
+    }
+
+    // Every clip synthesised and every voice made before it is needed (the cold open's HOLD beat: the snap and the
+    // shatter land on the pass frame, where nothing should be built). One piece per call; true once all are ready.
+    public static bool Prewarm()
+    {
+        for (int i = 0; i < clips.Length; i++) if (clips[i] == null) { MakeClip(i); return false; }
+        if (!Application.isPlaying) return true;
+        EnsureHost();
+        for (int i = 0; i < voices.Length; i++)
+            if (voices[i] == null) { voices[i] = AudioSourceFactory.Add(host, ignoreListenerPause: true); voices[i].clip = clips[i]; return false; }
+        return true;
+    }
+
+    static void EnsureHost()
+    {
+        if (host != null) return;
+        host = new GameObject("ColdOpenVoices");
+        Object.DontDestroyOnLoad(host);
+        voices = new AudioSource[clips.Length];
     }
 
     static AudioClip NewClip(string name, float[] data)
@@ -127,12 +154,7 @@ public static class ColdOpenAudio
         Make();
         var clip = clips[(int)s];
         if (clip == null) return;
-        if (host == null)
-        {
-            host = new GameObject("ColdOpenVoices");
-            Object.DontDestroyOnLoad(host);
-            voices = new AudioSource[clips.Length];
-        }
+        EnsureHost();
         var v = voices[(int)s];
         if (v == null) v = voices[(int)s] = AudioSourceFactory.Add(host, ignoreListenerPause: true);
         v.Stop();
