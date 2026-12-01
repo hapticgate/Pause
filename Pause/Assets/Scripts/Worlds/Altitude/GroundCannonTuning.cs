@@ -156,17 +156,27 @@ public static class GroundCannonTuning
     // below it starts ShadowFar down-right of the shell (the light is upper-left) and faint; it closes on the shell and
     // darkens as the shell comes down onto its point.
     public const float ShadowFar = 1.1f, ShadowAlphaFar = .1f, ShadowAlphaNear = .42f, ShadowSize = .7f;
-    // ELITES CRASH INTO THE CANNONS (user: "when we kill elites elites should crash down into the cannons to disable them"):
-    // an elite the pilot shoots down in the low pass falls to the ground as a burning, spinning wreck over WreckSeconds
-    // (shrinking away from the camera, smoking). Where it would come down (WreckDrift of its momentum, WreckDrop down the
-    // screen) a live cannon within WreckReach -- on screen, one ahead of the ship preferred (WreckAhead) -- draws it in: the
-    // pull grows over the fall (late, so it never looks magnetic) and it lands ON the cannon: a blast, and the cannon is
-    // dead for the rest of the pass (charred WreckTint, smoking; it neither turns nor fires; the shells it already has in
-    // the air carry on, the ones still in its tubes never leave). No cannon in reach: it crashes where it falls.
-    public const float WreckSeconds = .95f, WreckReach = 1.7f, WreckAhead = .6f, WreckDrift = .35f, WreckDrop = .7f;
-    public const float WreckFarScale = .38f, WreckSpin = 260f, WreckSmokeEvery = .07f, SmoulderEvery = .32f;
+    // ELITES CRASH INTO THE CANNONS (user: "when we kill elites elites should crash down into the cannons to disable them";
+    // again 2026-11-30: "when elites are shot down they shrink in size and fly down into the cannon and crash into the cannon
+    // while smoking and cause cannons to disable"). EVERY elite the pilot shoots down while a live cannon is on screen --
+    // in the low pass, or in the dive once the cannons are up -- falls as a burning, spinning wreck onto one: the NEAREST
+    // live one on screen to where it was shot down, one ahead of the ship (up the screen from it) counting WreckAhead nearer,
+    // one another wreck is already falling onto only when there is no other (WreckReach covers the whole view: no cannon on
+    // screen is out of reach). Over WreckSeconds it shrinks away from the camera (to WreckFarScale: perspective), spins
+    // (WreckSpin), trails thick smoke with embers in it (a puff every WreckSmokeEvery, each TrailSeconds) round a flickering
+    // fire, and curves in on its cannon -- out along its own momentum and bowed WreckBow to the side first, so the swing
+    // onto the gun reads as steering in. On impact: a large blast, a camera kick (WreckKick) and the explosion's sound,
+    // and the cannon is dead for the rest of the pass -- charred (WreckTint), knocked askew (WreckTilt; its turret slumps
+    // WreckSlump), a scorch round it, smoking (a puff every SmoulderEvery); it neither turns nor fires (the shells it
+    // already has in the air carry on, the ones still in its tubes never leave). No cannon on screen: it crashes on open
+    // ground where it falls (WreckDrift of its momentum, WreckDrop down the screen).
+    public const float WreckSeconds = 1.6f, WreckReach = 30f, WreckAhead = 1.6f, WreckDrift = .35f, WreckDrop = .7f, WreckBow = .32f;
+    public const float WreckFarScale = .3f, WreckSpin = 300f, WreckSmokeEvery = .03f, TrailSeconds = .85f, SmoulderEvery = .14f;
+    public const float WreckKick = .05f, WreckTilt = -11f, WreckSlump = 23f, ScorchScale = 1.7f, ScorchAlpha = .72f;
     public const int Wrecks = 4;                    // wrecks falling at once (pooled)
+    public const int TrailPuffs = 112;              // the wrecks' smoke trails and the dead cannons' smoke (pooled; the oldest goes)
     public static readonly Color WreckTint = new Color(.3f, .25f, .22f, 1f);
+    public static readonly Color Ember = new Color(1f, .58f, .18f, 1f), Soot = new Color(.15f, .13f, .12f, 1f);
     public const float TrailStep = .07f;            // the two streak copies behind a shell, this share of the flight apart
 
     // ---- fairness: the budget every salvo is checked against before it is fired (CannonShells.Budget) ----

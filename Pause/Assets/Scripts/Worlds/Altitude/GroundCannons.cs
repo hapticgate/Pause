@@ -601,6 +601,7 @@ public static partial class GroundCannons
         Vector2 ship = Ship(); float laneHalf = Lane().x;
         c.aim = new CannonAim { dot = new Vector2(Mathf.Clamp(c.root.position.x, -laneHalf, laneHalf), ship.y) };
         c.recoil = 0f; c.wrecked = false; c.smokeIn = 0f;
+        Upright(c);
         c.deg = Stepped(Heading(c.aim.dot - (Vector2)c.root.position, 0f));
         Turn(c, 0f);
         Paint(set, c, 0);
@@ -657,9 +658,10 @@ public static partial class GroundCannons
         c.turretSr.color = new Color(lit, lit, lit, alpha);
         if (c.wrecked)
         {
-            // burnt out: charred (the art darkened toward soot), no flash, no beacon
+            // burnt out: charred (the art darkened toward soot), scorched round, no flash, no beacon
             Color burnt = GroundCannonTuning.WreckTint;
             c.sr.color = new Color(burnt.r * dim, burnt.g * dim, burnt.b * dim, alpha);
+            c.shadow.color = new Color(0f, 0f, 0f, GroundCannonTuning.ScorchAlpha * alpha);   // (the scorch round it)
             c.turretSr.color = new Color(burnt.r, burnt.g, burnt.b, alpha);
             c.flash.enabled = false;
             if (c.beacon != null) c.beacon.enabled = false;

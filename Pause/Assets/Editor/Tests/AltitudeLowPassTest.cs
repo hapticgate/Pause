@@ -24,6 +24,11 @@ using UnityEngine;
 //   Real path   with no input override: a real WorldManager's level clock (and DESCENT RUSH once, through
 //               WorldManager.DevSetLevelClock) brings every planet's pass, and the cannons are there -- placed, faded in,
 //               in view, drawn over the backdrop and under the veil, outlined, beaconed, firing, in the pass report.
+//   Wrecks      every pilot kill with a live cannon on screen goes down onto the nearest one (from anywhere on screen), and
+//               reads: 1.6 s in the air, shrinking, spinning, burning, smoking, curving in; the cannon it hits is charred,
+//               askew, scorched, smoking, and never fires or turns again; no cannon on screen: open ground; a shell's, a
+//               rail's or a crash's kill brings no wreck; a fall allocates nothing. WreckOdds: the old rule's rate against the
+//               new one's over the real pass with its dogfight ([LOWPASS] ODDS).
 //   Booms       the muzzle flash at once, the boom AltitudeTuning.BoomDelay later; a PAUSE holds the pending booms.
 //   Score       x1.5 on what the pilot earns down low, not on the boss / world bonuses; off outside the pass; the HUD tag.
 //   Dust        the shower (LowDustRate) over a real pass adds 10-15% to a planet's star dust (under 20% on a low boss world).
@@ -87,6 +92,8 @@ public static class AltitudeLowPassTest
             DelayedBoom();
             TurretTracking("Tide");
             WreckCrash("Tide");
+            WreckOdds("Ember"); WreckOdds("Tide");
+            if (TestHarness.FullLane) { WreckCrash("Ember"); WreckOdds("Frost"); WreckOdds("Verdant"); WreckOdds("Storm"); WreckOdds("Desert"); }
             if (TestHarness.FullLane) { TurretTracking("Ember"); TurretTracking("Verdant"); }
             RealPlayPath();
             ScoreBonus();
@@ -1449,15 +1456,83 @@ public static class AltitudeLowPassTest
 
     // ------------------------------------------------------------------ a shot-down elite crashes onto a cannon --
 
+    // The camera's view (world), shrunk by `inset`: is `p` inside it?
+    static bool InView(Vector2 p, float inset = 0f)
+    {
+        var cam = Camera.main;
+        float halfH = cam.orthographicSize - inset, halfW = cam.orthographicSize * cam.aspect - inset;
+        Vector2 c = cam.transform.position;
+        return Mathf.Abs(p.x - c.x) < halfW && Mathf.Abs(p.y - c.y) < halfH;
+    }
+
+    // A live, unwrecked cannon on screen (not `not`), else -1.
     static int OnScreenCannon(int not = -1)
     {
         for (int i = 0; i < GroundCannonTuning.Pool; i++)
         {
             if (i == not || GroundCannons.IsWrecked(i) || GroundCannons.ShotsOf(i) < 0) continue;
-            Vector2 p = GroundCannons.CannonPoint(i);
-            if (Mathf.Abs(p.x) < 3f && p.y > -3.5f && p.y < 4f) return i;
+            if (InView(GroundCannons.CannonPoint(i), .2f)) return i;
         }
         return -1;
+    }
+    static int LiveOnScreen(float inset)
+    {
+        int n = 0;
+        for (int i = 0; i < GroundCannonTuning.Pool; i++)
+            if (GroundCannons.ShotsOf(i) >= 0 && !GroundCannons.IsWrecked(i) && InView(GroundCannons.CannonPoint(i), inset)) n++;
+        return n;
+    }
+
+    // The rule before 2026-11-30 (WreckSeconds .95, WreckReach 1.7 round where it would fall on its own), kept here only to
+    // measure how rarely it found a cannon: a live faded-in cannon on screen within 1.7 u of (at + .35 x its velocity, .7 down).
+    static bool LegacyHit(Vector2 at, Vector2 vel)
+    {
+        if (GroundCannons.ActiveCannons == 0) return false;
+        Vector2 fall = at + vel * .35f + new Vector2(0f, -.7f);
+        for (int i = 0; i < GroundCannonTuning.Pool; i++)
+        {
+            if (GroundCannons.ShotsOf(i) < 0 || GroundCannons.IsWrecked(i)) continue;
+            Vector2 p = GroundCannons.CannonPoint(i);
+            if (InView(p) && Vector2.Distance(p, fall) <= 1.7f) return true;
+        }
+        return false;
+    }
+
+    // Lets wreck `slot` fall, sampling it as drawn: how much its drawn size shrank (last / first), how far it spun, the
+    // farthest it bowed off the straight line from where it was shot down to where it landed, whether it burned and smoked
+    // all the way, and how long it was in the air.
+    struct FallLook { public float first, last, spun, bow, seconds, minTrail; public bool shrinks, burned; public int frames; }
+    static FallLook WatchFall(WorldBackdrop wb, int slot, Vector2 from)
+    {
+        var look = new FallLook { shrinks = true, burned = true, minTrail = 999f };
+        var path = new List<Vector2>();
+        float lastDrawn = -1f, lastDeg = 0f, t = 0f;
+        bool seen = false;
+        for (int f = 0; f < 400; f++)
+        {
+            Vector2 at; float drawn, deg; bool burning;
+            if (!GroundCannons.WreckDrawn(slot, out at, out drawn, out deg, out burning)) { if (seen) break; Frame(wb); t += Dt; continue; }
+            if (!seen) { look.first = drawn; lastDeg = deg; seen = true; }
+            else
+            {
+                if (drawn > lastDrawn + 1e-4f) look.shrinks = false;
+                look.spun += Mathf.Abs(Mathf.DeltaAngle(lastDeg, deg));
+                lastDeg = deg;
+                if (look.frames > 30) look.minTrail = Mathf.Min(look.minTrail, GroundCannons.TrailLive);
+            }
+            if (!burning) look.burned = false;
+            lastDrawn = drawn; look.last = drawn;
+            path.Add(at);
+            look.frames++;
+            Frame(wb); t += Dt;
+        }
+        look.seconds = look.frames * Dt;
+        if (path.Count > 2)
+        {
+            Vector2 a = from, b = path[path.Count - 1], d = (b - a).normalized;
+            foreach (var p in path) look.bow = Mathf.Max(look.bow, Mathf.Abs(d.x * (p - a).y - d.y * (p - a).x));
+        }
+        return look;
     }
 
     static void WreckCrash(string world)
@@ -1474,69 +1549,189 @@ public static class AltitudeLowPassTest
         Check(world + ": a cannon on screen to bring a wreck down on (" + pick + ")", pick >= 0);
         if (pick < 0) { GroundCannons.AllowOverride = null; return; }
 
-        // shot down right over it: the wreck is drawn onto it and the cannon is dead
+        // shot down FAR from every cannon (the old rule's 1.7 u reach would have found none): it still goes for the nearest on
+        // screen, and it reads -- it shrinks away, spins, burns and smokes all the way, curves in, and takes its time
         Vector2 p = GroundCannons.CannonPoint(pick);
+        Vector2 from = new Vector2(p.x > 0f ? -2f : 2f, Camera.main.transform.position.y + 3.6f);
+        int expect = GroundCannons.WreckTargetFor(from);
         int wrecked = GroundCannons.CannonsWrecked;
-        int target = GroundCannons.CrashForTests(p + new Vector2(.3f, GroundCannonTuning.WreckDrop), Vector2.zero);
-        StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
-        Check(world + ": an elite shot down over a cannon falls onto it (drawn onto cannon " + target + " of " + pick + ") and wrecks it (" + GroundCannons.IsWrecked(pick) + "; " + (GroundCannons.CannonsWrecked - wrecked) + " wrecked)",
-              target == pick && GroundCannons.IsWrecked(pick) && GroundCannons.CannonsWrecked == wrecked + 1 && GroundCannons.WrecksFlying == 0);
+        bool legacy = LegacyHit(from, Vector2.zero);
+        int target = GroundCannons.CrashForTests(from, Vector2.zero, 1.5f);
+        int slot = GroundCannons.WreckSlotFlying;
+        var look = WatchFall(wb, slot, from);
+        StepLive(wb, .1f);
+        Check(world + ": a wreck shot down far from every cannon (" + (legacy ? "the old rule DID reach one" : "out of the old rule's reach") + ") still goes for the nearest on screen: onto cannon " + target + " (expected " + expect +
+              ") and wrecks it (" + GroundCannons.IsWrecked(target) + "; " + (GroundCannons.CannonsWrecked - wrecked) + " wrecked)",
+              target >= 0 && target == expect && GroundCannons.IsWrecked(target) && GroundCannons.CannonsWrecked == wrecked + 1 && GroundCannons.WrecksFlying == 0);
+        Check(world + ": the fall READS -- " + look.seconds.ToString("0.00") + " s in the air (WreckSeconds " + GroundCannonTuning.WreckSeconds + "), shrinking all the way (" + look.shrinks + ") from " + look.first.ToString("0.00") + " to " +
+              look.last.ToString("0.00") + " u (" + (look.last / Mathf.Max(.01f, look.first)).ToString("0.00") + "x), spinning " + look.spun.ToString("0") + " deg, burning all the way (" + look.burned + "), " +
+              look.minTrail + "+ smoke puffs behind it, bowed " + look.bow.ToString("0.00") + " u off the straight line",
+              look.seconds >= 1.4f && look.seconds <= 1.85f && look.shrinks && look.last < look.first * .45f && look.spun >= 300f && look.burned && look.minTrail >= 12 && look.bow >= .3f);
+        Check(world + ": the cannon it hit is charred, knocked askew (" + GroundCannons.CannonTilt(target).ToString("0.0") + " deg) and scorched round (alpha " + GroundCannons.ScorchAlpha(target).ToString("0.00") + "), smoking (" +
+              GroundCannons.TrailLive + " puffs)",
+              Mathf.Abs(GroundCannons.CannonTilt(target) - GroundCannonTuning.WreckTilt) < .5f && GroundCannons.ScorchAlpha(target) > .5f && GroundCannons.TrailLive > 0);
 
         // dead for the rest of the pass: it never fires or turns again, while the others carry on
+        pick = target;
         int shots = GroundCannons.ShotsOf(pick);
         float deg0, drawn0; Vector3 m0; Transform t0;
         GroundCannons.TurretAt(pick, out deg0, out drawn0, out m0, out t0);
         float z0 = t0 != null ? t0.eulerAngles.z : 0f;
-        int volleys = GroundCannons.Volleys, fired = 0, turned = 0, frames = 0;
+        int volleys = GroundCannons.Volleys, fired = 0, turned = 0, frames = 0, smoking = 0;
         StepLive(wb, 8f, () =>
         {
             if (GroundCannons.ShotsOf(pick) < 0) return;   // (scrolled off)
             frames++;
             if (GroundCannons.ShotsOf(pick) != shots) fired++;
+            if (GroundCannons.TrailLive > 0) smoking++;
             float deg, drawn; Vector3 m; Transform tr;
             if (GroundCannons.TurretAt(pick, out deg, out drawn, out m, out tr) && (Mathf.Abs(Mathf.DeltaAngle(deg, deg0)) > 1e-3f || (tr != null && Mathf.Abs(Mathf.DeltaAngle(tr.eulerAngles.z, z0)) > 1e-3f))) turned++;
         });
-        Check(world + ": the wrecked cannon never fires again (" + fired + " frames it did) nor turns (" + turned + "), over " + frames + " frames while the others fire " + (GroundCannons.Volleys - volleys) + " salvos",
-              frames > 0 && fired == 0 && turned == 0 && GroundCannons.Volleys > volleys);
+        Check(world + ": the wrecked cannon never fires again (" + fired + " frames it did) nor turns (" + turned + "), smoking " + smoking + " of " + frames + " frames, while the others fire " + (GroundCannons.Volleys - volleys) + " salvos",
+              frames > 0 && fired == 0 && turned == 0 && smoking == frames && GroundCannons.Volleys > volleys);
 
-        // no cannon in reach: no steering, it comes down on open ground
-        Vector2 open = Vector2.zero; bool found = false;
-        for (float y = 4f; y >= -4f && !found; y -= .25f)
-            for (float x = -2.2f; x <= 2.2f && !found; x += .25f)
-            {
-                Vector2 fall = new Vector2(x, y - GroundCannonTuning.WreckDrop);
-                bool clear = true;
-                for (int i = 0; i < GroundCannonTuning.Pool && clear; i++)
-                    if (GroundCannons.ShotsOf(i) >= 0 && !GroundCannons.IsWrecked(i) && Vector2.Distance(GroundCannons.CannonPoint(i), fall) < GroundCannonTuning.WreckReach + .4f) clear = false;
-                if (clear) { open = new Vector2(x, y); found = true; }
-            }
-        int ground = GroundCannons.WreckGroundCrashes; wrecked = GroundCannons.CannonsWrecked;
-        int none = found ? GroundCannons.CrashForTests(open, Vector2.zero) : 0;
-        StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
-        Check(world + ": with no cannon in reach a wreck is not steered (target " + none + ") and crashes on open ground (" + (GroundCannons.WreckGroundCrashes - ground) + "), wrecking nothing",
-              found && none == -1 && GroundCannons.WreckGroundCrashes == ground + 1 && GroundCannons.CannonsWrecked == wrecked);
-
-        // the real path: the pilot shoots an elite down over a live cannon -- its wreck goes for the guns
-        int other = OnScreenCannon(pick);
-        if (other >= 0)
+        // THE REAL PATH: the pilot shoots elites down -- every one with a live cannon on screen goes down onto one and kills it,
+        // from wherever it was shot down; its own death stays small (no debris: the hull is what falls)
+        var spots = new[] { new Vector2(-1.9f, 3.4f), new Vector2(1.8f, 1.2f), new Vector2(0f, -1.6f), new Vector2(-1.5f, .2f) };
+        int kills = 0, onto = 0, landed = 0, smallDeaths = 0, offered = 0;
+        foreach (var s in spots)
         {
-            Vector2 q = GroundCannons.CannonPoint(other);
-            var e = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), q + new Vector2(0f, GroundCannonTuning.WreckDrop));
+            Vector2 at = (Vector2)Camera.main.transform.position + s;
+            int want = GroundCannons.WreckTargetFor(at);
+            if (want < 0 || OnScreenCannon() < 0) break;
+            offered++;
+            var e = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), at);
             e.AttackCooldown = 99f;
             int flying = GroundCannons.WrecksFlying;
+            var shot = e;
             for (int n = 0; n < 12 && e != null && e.State != EliteState.Dead; n++)
             {
-                e.transform.position = q + new Vector2(0f, GroundCannonTuning.WreckDrop);
+                e.transform.position = at;
                 e.Velocity = Vector2.zero;
                 e.TakeHit(EliteDamage.PlayerWeapon, e.Position);
                 for (int i = 0; i < 90 && e != null && e.State != EliteState.Dead; i++) EliteSystem.Step(Dt);
             }
-            Check(world + ": an elite the pilot shoots down over a cannon falls as a wreck onto it (" + (GroundCannons.WrecksFlying - flying) + " falling, onto cannon " + GroundCannons.LastWreckTarget + " of " + other + ")",
-                  GroundCannons.WrecksFlying == flying + 1 && GroundCannons.LastWreckTarget == other);
+            kills++;
+            int got = GroundCannons.LastWreckTarget;
+            if (GroundCannons.WrecksFlying == flying + 1 && got == want) onto++;
+            if (GroundCannons.Falls(shot)) smallDeaths++;   // (EliteDeath: no break-up, no debris, no death strip)
+            int wreckedBefore = GroundCannons.CannonsWrecked;
             StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
-            EliteSystem.Clear();
+            if (got >= 0 && GroundCannons.IsWrecked(got) && GroundCannons.CannonsWrecked == wreckedBefore + 1) landed++;
         }
+        Check(world + ": PILOT KILLS WITH A CANNON ON SCREEN -- " + kills + " shot down from all over the screen, " + onto + " went down onto the nearest cannon, " + landed + " landed on it and disabled it; " + smallDeaths + " died small (the hull is what falls)",
+              kills >= 1 && kills == offered && onto == kills && landed == kills && smallDeaths == kills);
+
+        // NOT THE PILOT'S KILLS: a shell's, a rail's, a crash's -- no wreck comes down
+        int started = GroundCannons.WrecksStarted;
+        foreach (var cause in new[] { EliteDamage.FriendlyFire, EliteDamage.Rail, EliteDamage.Crash })
+        {
+            Vector2 at = (Vector2)Camera.main.transform.position + new Vector2(.5f, 2f);
+            var e = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), at);
+            e.AttackCooldown = 99f;
+            e.ForceDie(cause);
+        }
+        Check(world + ": an elite killed by hostile fire, a rail or a crash brings no wreck down (" + (GroundCannons.WrecksStarted - started) + " started)", GroundCannons.WrecksStarted == started);
+
+        // NO CANNON ON SCREEN: wreck every one in view, then a pilot kill crashes on open ground
+        allow = false;
+        for (int n = 0; n < 14 && GroundCannons.WreckTargetFor(Camera.main.transform.position) >= 0; n++)
+        {
+            GroundCannons.CrashForTests(Camera.main.transform.position, Vector2.zero);
+            StepLive(wb, GroundCannonTuning.WreckSeconds + .1f);
+        }
+        int liveInView = LiveOnScreen(.1f);
+        int ground = GroundCannons.WreckGroundCrashes; wrecked = GroundCannons.CannonsWrecked;
+        Vector2 there = (Vector2)Camera.main.transform.position + new Vector2(.8f, 1.5f);
+        var last = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), there);
+        last.AttackCooldown = 99f;
+        int fly0 = GroundCannons.WrecksFlying;
+        last.ForceDie(EliteDamage.PlayerWeapon);
+        int aimed = GroundCannons.LastWreckTarget;
+        bool fell = GroundCannons.WrecksFlying == fly0 + 1;
+        StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
+        Check(world + ": with no live cannon on screen (" + liveInView + " in view) a pilot's kill still falls (" + fell + ") but onto no cannon (" + aimed + "): it crashes on open ground (" + (GroundCannons.WreckGroundCrashes - ground) + "), wrecking nothing",
+              liveInView == 0 && fell && aimed == -1 && GroundCannons.WreckGroundCrashes == ground + 1 && GroundCannons.CannonsWrecked == wrecked);
+        // a fall allocates nothing: the wreck, its fire, its smoke and the bursts, stepped (warm first)
+        GroundCannons.CrashForTests(new Vector2(0f, 3f), new Vector2(1f, 0f));
+        for (int i = 0; i < 10; i++) GroundCannons.StepWrecksForTests(Dt);
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 60; i++) GroundCannons.StepWrecksForTests(Dt);
+        long used = System.GC.GetAllocatedBytesForCurrentThread() - before;
+        Check(world + ": a falling wreck, its fire and its smoke allocate nothing over 60 frames (" + used + " B)", used == 0);
+        StepLive(wb, GroundCannonTuning.WreckSeconds);
+
+        EliteSystem.Clear();
         GroundCannons.AllowOverride = null;
+    }
+
+    // HOW OFTEN: the real low pass with its dogfight, the pilot shooting each elite down once it has been on the board a
+    // while. At every kill: was a live cannon on screen, would the OLD rule have brought the wreck down on one, and did the
+    // new one (and did it land and disable it)? And, sampled every tenth of a second over every elite on the board: the
+    // same question for a kill at that moment. Logged with [LOWPASS] ODDS for the diagnosis.
+    static void WreckOdds(string world)
+    {
+        var wb = Fresh(world, 1);
+        int wi = WorldIndex(world);
+        EliteDirector.WorldOverride = wi;
+        EliteDogfight.EligibleOverride = w => w == wi;
+        EliteDogfight.ResetCounters();
+        GroundCannons.ResetCounters();
+        GroundCannons.AllowOverride = () => true;
+        RunScore.EndRun(RunScore.RunId);
+        RunScore.BeginRun(true, false, false);
+        Random.InitState(4242);
+        var director = new GameObject("~EliteDirector").AddComponent<EliteDirector>();
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        pilot.position = new Vector2(0f, -3.2f);
+        var onBoard = new Dictionary<EliteShip, float>();
+        int kills = 0, killsWithCannon = 0, legacyKills = 0, newKills = 0, samples = 0, sampleCannon = 0, sampleLegacy = 0, sampleNew = 0, frame = 0;
+        int startedAt = GroundCannons.WrecksStarted, wreckedAt = GroundCannons.CannonsWrecked;
+        const float KillAfter = 1.6f;
+        System.Action each = () =>
+        {
+            frame++;
+            director.Tick(Dt);
+            EliteSystem.Step(Dt);
+            var ships = EliteShip.Live;
+            for (int i = ships.Count - 1; i >= 0; i--)
+            {
+                var e = ships[i];
+                if (e == null || e.State == EliteState.Dead || !e.InPlay || !InView(e.Position)) continue;
+                float on; onBoard.TryGetValue(e, out on);
+                on += Dt;
+                onBoard[e] = on;
+                bool any = OnScreenCannon() >= 0, legacy = LegacyHit(e.Position, e.Velocity), now = GroundCannons.WreckTargetFor(e.Position) >= 0;
+                if (frame % 6 == 0) { samples++; if (any) sampleCannon++; if (legacy) sampleLegacy++; if (now) sampleNew++; }
+                if (on < KillAfter || !AltitudeChange.Hostile) continue;
+                // the pilot's shot: it goes down now
+                kills++;
+                if (any) killsWithCannon++;
+                if (legacy) legacyKills++;
+                e.ForceDie(EliteDamage.PlayerWeapon);
+                if (GroundCannons.LastWreckTarget >= 0) newKills++;
+                break;   // (one a frame: the list changes under a kill)
+            }
+        };
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + .3f, each);
+        float hostileFor = plan.climbAt - AltitudeTuning.WindDownSeconds - clock - .1f;
+        if (!TestHarness.FullLane) hostileFor = Mathf.Min(hostileFor, 30f);
+        StepLive(wb, hostileFor, each);
+        StepLive(wb, GroundCannonTuning.WreckSeconds + .2f, each);
+        int wrecksDown = GroundCannons.CannonsWrecked - wreckedAt;
+        System.Func<int, int, string> pct = (a, b) => b > 0 ? (100f * a / b).ToString("0") + "%" : "-";
+        Debug.Log("[LOWPASS] ODDS " + world + ": " + kills + " pilot kills in the pass (" + killsWithCannon + " with a live cannon on screen): the OLD rule would have crashed " + legacyKills + " onto a cannon (" + pct(legacyKills, kills) +
+                  "), the new one did " + newKills + " (" + pct(newKills, kills) + "), " + wrecksDown + " cannons disabled. Sampled over " + samples + " elite-moments on the board: a cannon on screen " + pct(sampleCannon, samples) +
+                  ", old rule in reach " + pct(sampleLegacy, samples) + ", new rule " + pct(sampleNew, samples));
+        Check(world + ": over the real pass every pilot kill with a live cannon on screen crashed onto one (" + newKills + " of " + killsWithCannon + ", " + kills + " kills; the old rule: " + legacyKills + ") and they all landed (" + wrecksDown + " disabled)",
+              kills >= 2 && killsWithCannon >= 1 && newKills >= killsWithCannon && wrecksDown >= 1 && wrecksDown <= newKills && GroundCannons.WrecksStarted - startedAt == kills);
+        RunScore.EndRun(RunScore.RunId);
+        EliteDirector.WorldOverride = -1;
+        EliteDogfight.EligibleOverride = null;
+        GroundCannons.AllowOverride = null;
+        Object.DestroyImmediate(director.gameObject);
+        EliteSystem.Clear();
     }
 
     // ------------------------------------------------------------------ the boom comes late --
