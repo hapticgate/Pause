@@ -14,7 +14,8 @@ GUNS = [
     ('bench', 540, 1368, 75),       # the east bench and wash below the rubble fan, under the island
     ('wash', 474, 1668, 90),        # the wash south of the broken causeway, under the island's west face
     ('dock', 396, 1740, 50),        # the canyon dock's guard gun, north of its pad on the scoured floor
-    ('dig', 390, 2796, 66),         # the west floor under the tomb doors: the company's battery over the necropolis it digs
+    ('hangar', 516, 2280, 70),      # the open east floor under the cataract, north of the mine: the company's forward gun up the gorge, well off the spring
+    ('dig', 384, 2676, 50),         # the west floor under the tomb doors: the company's battery over the necropolis it digs
     ('quarry', 324, 3144, 80),      # the open floor short of the South Gate: the company's picket on the way in to its mine
     ('gate', 558, 3348, 90),        # the sand outside the South Gate, between the fallen colossi's shadows: the company's picket
     ('reach', 648, 3546, 85),       # the east dune troughs of the Sand Reach, across from the buried silo: its guards

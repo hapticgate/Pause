@@ -27,6 +27,8 @@ CELL = 14.0
 OPEN = dict(Frost='O', Verdant='O', Ember='O', Tide='', Storm='', Desert='WOTNM')
 WATER = dict(Frost='W', Verdant='W', Ember='W', Tide='W', Storm='W', Desert='')
 PROP_WATER = dict(Frost='W', Verdant='W', Ember='W', Tide='', Storm='', Desert='')
+# Tide v1 / v4: the discs are the painted sea-fort gun stacks (a line along the shelf edge, in the art): LINE / CLUMP are the painting's
+PAINTED_STACKS = {('Tide', 1), ('Tide', 4)}
 WEATHER = {'vortex', 'cell'}      # Storm's alive.json props that are weather, not built things
 
 def mask_arr(V):
@@ -52,7 +54,7 @@ def story_props(V):
         for p in A.get('sites', []): out.append(('site ' + p['kind'], p['x'], p['y']))
     if w == 'Frost' and os.path.exists(d + 'sites/layout.json'):
         for st in json.load(open(d + 'sites/layout.json'))['sites']:
-            out.append(('site ' + st['name'], st['x0'] + st['w'] / 2, st['y0'] + st['h'] / 2))
+            out.append(('place ' + st['name'], st['x0'] + st['w'] / 2, st['y0'] + st['h'] / 2))
     return out
 
 def overlays(V):
@@ -109,11 +111,18 @@ def audit(V, quiet=False):
     a = mask_arr(V)
     pts = [('g%d' % g.get('i', n), g['x'], g['y']) for n, g in enumerate(V.guns)] + [('p:' + l, x, y) for l, x, y in story_props(V)]
     flags = {p[0]: [] for p in pts}
-    for i in lines(pts, V.TH): flags[pts[i][0]].append('line')
+    painted = (V.world, V.v) in PAINTED_STACKS
+    if not painted:
+        # an elite LAUNCH site (alive.json sites: a pad, a silo, a hangar door in a cliff) is a painted structure the elites take off
+        # from, not a standing prop: it keeps the line rule with the props (DesertSpread) but not with the gun discs
+        A = [q for q in pts if not q[0].startswith('p:site ')]; B = [q for q in pts if q[0].startswith('p:')]
+        bad = {A[i][0] for i in lines(A, V.TH)} | {B[i][0] for i in lines(B, V.TH)}
+        for q in pts:
+            if q[0] in bad: flags[q[0]].append('line')
     for i, (n, x, y) in enumerate(pts):
         near = sum(1 for j, (_, x2, y2) in enumerate(pts) if j != i and n[0] == 'g' and pts[j][0][0] == 'g' and
                    math.hypot(wrapd(x, x2, V.TW), wrapd(y, y2, V.TH)) < CLUMP_R)
-        if near >= CLUMP_N: flags[n].append('clump')
+        if near >= CLUMP_N and not painted: flags[n].append('clump')
         r = min(int((y % V.TH) / V.TH * V.rows), V.rows - 1); c = min(int((x % V.TW) / V.TW * V.cols), V.cols - 1)
         # an elite landing site is a pad or a silo: the open flat IS its story (it lands there), so only lines and water hold for it
         if od[r, c] > OPEN_D and not n.startswith('p:site '): flags[n].append('open-field')
