@@ -109,6 +109,7 @@ public class ColdOpen : MonoBehaviour
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
     // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
     public const float SkipMargin = SkipPad + 30f;
+    public const float SkipInk = 3f;                                       // the plate's ink outline (BackButton.InkDp)
 
     public static readonly Color Red = HomeIntro.SeamRed;
     public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
@@ -165,10 +166,11 @@ public class ColdOpen : MonoBehaviour
     Canvas canvas;
     RectTransform signRect, skipRect;
     Text sign, sub, skipLabel;
-    Image skipPlate;
+    Image skipPlate, skipInk;
     CelPress skipPress;
     bool skipHeld, skipOver;
     public Image SkipPlate { get { return skipPlate; } }
+    public Image SkipInk { get { return skipInk; } }
     public bool SkipHeld { get { return skipHeld; } }
     Image signGlow;
     CanvasGroup signGroup;
@@ -375,19 +377,23 @@ public class ColdOpen : MonoBehaviour
         brt.pivot = new Vector2(.5f, 0f);
         brt.offsetMin = Vector2.zero; brt.offsetMax = new Vector2(0f, SubUnits + 8f);
 
-        // SKIP in the game's NEUTRAL button style (TagPalette: the semantic tags): BONE type with an INK outline on the CARD
-        // plate (#151B30), the home menu's cut-corner shape, Orbitron at one fitted size (OneSizeText), and the menu
-        // buttons' cartoon press (CelPress). Its own tap area (the plate and SkipPad around it) is bigger than 44 pt.
+        // SKIP in the game's NEUTRAL button style, drawn as the shared BACK is (BackButton; user, 2026-12-01): BONE Orbitron at one
+        // fitted size (OneSizeText) with an ink stroke, on the CARD plate (#151B30) inside an INK outline (SkipInk wide), the same
+        // cartoon press (CelPress), click and light haptic (BackButton.Feedback). Its tap area (the plate and SkipPad round it) is
+        // over 44 pt; it sits top right inside the safe area (Layout).
         var skip = new GameObject("Skip", typeof(RectTransform));
         skip.transform.SetParent(canvas.transform, false);
         skipRect = (RectTransform)skip.transform;
         skipRect.anchorMin = skipRect.anchorMax = skipRect.pivot = new Vector2(1f, 1f);
         skipRect.sizeDelta = new Vector2(SkipW, SkipH);
+        skipInk = CodexUi.NewImage("Ink", skipRect, white, TagPalette.Ink);
+        skipInk.raycastTarget = false;
+        CodexUi.Stretch(skipInk.rectTransform);
         skipPlate = CodexUi.NewImage("Plate", skipRect, white, TagPalette.NeutralPlate);
         skipPlate.raycastTarget = false;
         CodexUi.Stretch(skipPlate.rectTransform);
-        CutCornerShape.Apply(skipPlate);
-        CodexUi.AddOutline(skipPlate.gameObject, TagPalette.Ink, 2f);
+        skipPlate.rectTransform.offsetMin = new Vector2(SkipInk, SkipInk);
+        skipPlate.rectTransform.offsetMax = new Vector2(-SkipInk, -SkipInk);
         Font ui = font != null && font.name.StartsWith("Orbitron") ? font : CodexUi.FindFont();   // (the game's UI face)
         skipLabel = CodexUi.NewText("Label", skipRect, ui, "SKIP", Mathf.RoundToInt(SkipUnits), TagPalette.Neutral, TextAnchor.MiddleCenter);
         skipLabel.fontStyle = FontStyle.Bold;
@@ -398,7 +404,7 @@ public class ColdOpen : MonoBehaviour
         skipLabel.rectTransform.offsetMax = new Vector2(-10f, -4f);
         var ink = skipLabel.gameObject.AddComponent<Outline>();
         ink.effectColor = TagPalette.Ink;
-        ink.effectDistance = new Vector2(2f, -2f);
+        ink.effectDistance = new Vector2(1.5f, -1.5f);
         skipPress = CelPress.AddTo(skip, skipRect);
     }
 
@@ -578,11 +584,10 @@ public class ColdOpen : MonoBehaviour
         sim.Release();
     }
 
-    // A tap on SKIP: the menu buttons' feel (the press above, a tick and a light pulse), then SKIP.
+    // A tap on SKIP: the shared BACK's feel (the press above, its click and light pulse: BackButton.Feedback), then SKIP.
     void SkipTapped()
     {
-        IntroAudio.PlayTick();
-        Haptics.Play(Haptics.Pulse.Light);
+        BackButton.Feedback();
         Skip();
     }
 
