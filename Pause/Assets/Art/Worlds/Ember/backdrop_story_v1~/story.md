@@ -119,9 +119,9 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | 8 | lamp (foundry) | 700, 2500 | the Bench Foundry's lit sheds: the furnace crew |
 | 9 | lamp (bunker) | 560, 2230 | the blast Shelter at the trestle's east end, its door lamp |
 | 10 | blink (quarry) | 690, 3135 | the railhead in the Glass Pit: its signal lamps ("a few lamps burn at the railhead") |
-| 11 | steam (geoplant) | 800, 880 | the plant's first cooling tower |
+| 11 | steam (geoplant) | 790, 885 | the plant's first cooling tower |
 | 12 | steam (springs) | 285, 675 | the Steam Terraces: groundwater meeting the Cauldron's heat |
-| 13 | smoke (foundry) | 808, 2418 | the foundry stack over the one lit furnace |
+| 13 | smoke (foundry) | 794, 2414 | the foundry stack over the one lit furnace |
 | 14 | flicker (foundry) | 708, 2632 | the one lit furnace's mouth |
 | 15 | lamp (foundry) | 770, 2683 | the Bench Foundry's lit sheds: the furnace crew |
 | 16 | beacon (geoplant) | 750, 937 | the plant's roof beacon (a tall stack on an automatic plant) |
@@ -135,5 +135,6 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | eruptions + launch sites | the Bench Flats (rows ~1340-1880) | open ash between the Cauldron's foot and the Spillway: the basin floor |
 | eruptions + launch sites | the Fissure Field (rows ~2950-3420) | "where the basin floor is still splitting": the story's eruption ground |
 | launch sites only (nofire) | the Ash Flats (rows ~370-720) | the old landing field by the drowned town: flat, cold, a pad, never erupting |
+| ground cannons (low pass) | the Bench Flats, the Fissure Field, the Ash Flats | the concession's guns on its open ground; nofire keeps eruptions off the Ash Flats, not guns |
 | ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc |
 | drifting embers, ash gusts | weather above the ground | not placed on the ground |

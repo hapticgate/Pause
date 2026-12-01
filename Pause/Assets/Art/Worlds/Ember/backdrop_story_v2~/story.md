@@ -96,20 +96,20 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | 8 | lava + sparks (slag) | 317, 1218 | a slag run's tipping edge on the Slag Terraces: fresh slag glowing and spitting |
 | 9 | lava + sparks (slag) | 445, 1218 | a slag run's tipping edge on the Slag Terraces: fresh slag glowing and spitting |
 | 10 | lava (slag) | 555, 1570 | the third slag tongue, lower down the terraces |
-| 11 | smoke (foundry) | 495, 375 | a casting-house stack over the working furnaces |
-| 12 | smoke (foundry) | 495, 492 | a casting-house stack over the working furnaces |
-| 13 | smoke (foundry) | 495, 650 | a casting-house stack over the working furnaces |
-| 14 | smoke (kilns) | 725, 2642 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
-| 15 | smoke (kilns) | 725, 2725 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
-| 16 | smoke (kilns) | 725, 2807 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
-| 17 | smoke (kilns) | 725, 2907 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
-| 18 | smoke (kilns) | 725, 2992 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
-| 19 | smoke (kilns) | 725, 3090 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
-| 20 | steam (geoplant) | 718, 1060 | a cooling tower of the power station on Company Hill |
-| 21 | steam (geoplant) | 818, 1060 | a cooling tower of the power station on Company Hill |
-| 22 | heat (breach) | 322, 3335 | a vent along the Breakout's crack: the ground that still vents |
-| 23 | heat (breach) | 410, 3370 | a vent along the Breakout's crack: the ground that still vents |
-| 24 | heat (breach) | 495, 3425 | a vent along the Breakout's crack: the ground that still vents |
+| 11 | smoke (foundry) | 495, 370 | a casting-house stack over the working furnaces |
+| 12 | smoke (foundry) | 495, 487 | a casting-house stack over the working furnaces |
+| 13 | smoke (foundry) | 495, 645 | a casting-house stack over the working furnaces |
+| 14 | smoke (kilns) | 723, 2643 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
+| 15 | smoke (kilns) | 720, 2728 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
+| 16 | smoke (kilns) | 723, 2816 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
+| 17 | smoke (kilns) | 720, 2909 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
+| 18 | smoke (kilns) | 723, 2999 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
+| 19 | smoke (kilns) | 721, 3090 | an ore kiln along the Main Line ("a row of ore kilns with thin smoke") |
+| 20 | steam (geoplant) | 717, 1077 | a cooling tower of the power station on Company Hill |
+| 21 | steam (geoplant) | 815, 1087 | a cooling tower of the power station on Company Hill |
+| 22 | heat (breach) | 325, 3340 | a vent along the Breakout's crack: the ground that still vents |
+| 23 | heat (breach) | 413, 3374 | a vent along the Breakout's crack: the ground that still vents |
+| 24 | heat (breach) | 500, 3431 | a vent along the Breakout's crack: the ground that still vents |
 | 25 | lamp (foundry) | 470, 868 | the casting house's and the stove shed's lit windows (the night shift) |
 | 26 | lamp (foundry) | 562, 882 | the casting house's and the stove shed's lit windows (the night shift) |
 | 27 | blink (parade) | 665, 1310 | a corner lamp of the Parade, blinking as a landing light (the Parade is a launch pad) |
@@ -165,5 +165,9 @@ the director deals no loose props on a baked story loop (EmberBakedTest).
 | launch sites only (nofire) | the Dead Sidings (rows ~3770-4050, 35-160) | track beds stripped of rails, open cinder by the yard |
 | launch sites only (nofire) | the Parade (rows ~1350-1490) | the company's open square at the south end of Company Hill |
 | launch sites only (nofire) | Forge Square (rows ~2710-2920) | the square in front of the Old Forge |
+| ground cannons (low pass) | the Breakout Flats, Forge Square, the Dead Sidings' west edge | the company's guns on its open ground (the Parade lies outside the guns' reach of the lane) |
+| ground cannons only (gun discs) | the Works' Apron (543, 1060, r 70) | cinder floor between the east slag run and the Main Line: the works' own battery |
+| ground cannons only (gun discs) | the Quay Flats (rows ~1680-2520, x ~260-420; four discs) | the open valley floor between the Main Run's quay and Cinder Row: river guns covering the quay; nothing else is dealt there |
+| keep-out #75 | the Old Forge halls (440, 2590) | was on Forge Square (440, 2810) by mistake: the square is painted empty and is a launch ground |
 | ash palls | over the eruptions | each eruption's own smoke, its core kept off every disc (rare here: the vent discs crowd the Breakout) |
 | drifting embers, ash gusts | weather above the ground | not placed on the ground |

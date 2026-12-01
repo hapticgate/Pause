@@ -29,7 +29,7 @@ public static class EmberBaked
     public const int OrderOffset = -9;            // on the "ground" layer (mid's order + 10): mid + 1
     [System.Serializable] public class Overlay { public int i; public string kind; public float x, y, px, py; public int w, h; public int[] lit; }
     [System.Serializable] public class Disc { public int i; public string kind; public float x, y, r; }
-    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts, nofire; public int frameMs, frames; public float tileH; }
+    [System.Serializable] class Data { public Overlay[] overlays; public Disc[] keepouts, nofire, guns; public int frameMs, frames; public float tileH; }
 
     // The layout's baked data (null: a layout with scattered props).
     public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs) { return Load(folder, out overlays, out discs, out _); }
@@ -39,9 +39,13 @@ public static class EmberBaked
 
     // ... and its NO-ERUPTION discs (the json's `nofire`, a story loop's: open ground its story keeps eruptions off, launch sites may stand
     // there; Ember v1 "Hearthwell": the Ash Flats by the old town; v2 "Anvil": the Dead Sidings, the Parade and Forge Square). Not keep-outs: the planner never sees them, only an eruption's Put.
-    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH, out Disc[] nofire)
+    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH, out Disc[] nofire) { return Load(folder, out overlays, out discs, out tileH, out nofire, out _); }
+
+    // ... and its GUN GROUND (the json's `guns`, a story loop's: painted open floor inside the keep-outs its story gives the ground
+    // cannons of a low pass, nothing else dealt there; Ember v2 "Anvil": the Works' Apron and the Quay Flats)
+    public static bool Load(string folder, out Overlay[] overlays, out Disc[] discs, out float tileH, out Disc[] nofire, out Disc[] guns)
     {
-        overlays = new Overlay[0]; discs = new Disc[0]; tileH = TileH; nofire = new Disc[0];
+        overlays = new Overlay[0]; discs = new Disc[0]; tileH = TileH; nofire = new Disc[0]; guns = new Disc[0];
         var t = WorldArtPreload.Load<TextAsset>(folder + Atlas);
         if (t == null) return false;
         var d = JsonUtility.FromJson<Data>(t.text);
@@ -49,6 +53,7 @@ public static class EmberBaked
         overlays = d.overlays;
         discs = d.keepouts ?? new Disc[0];
         nofire = d.nofire ?? new Disc[0];
+        guns = d.guns ?? new Disc[0];
         if (d.tileH > 0f) tileH = d.tileH;
         return true;
     }
@@ -70,6 +75,7 @@ public partial class EmberDirector
     EmberBaked.Overlay[] overlayDefs = new EmberBaked.Overlay[0];
     EmberBaked.Disc[] discs = new EmberBaked.Disc[0];
     EmberBaked.Disc[] nofire = new EmberBaked.Disc[0];
+    EmberBaked.Disc[] guns = new EmberBaked.Disc[0];
     Sprite[][] overlayFrames = new Sprite[0][];
     float[] overlayPhase = new float[0];
     BackdropPiece[] overlayPieces = new BackdropPiece[0];     // [overlay * 6 + column * 2 + slot]
@@ -86,6 +92,7 @@ public partial class EmberDirector
     public int KeepoutCount => discs.Length;
     public EmberBaked.Disc[] KeepoutDiscs => discs;
     public EmberBaked.Disc[] NoFireDiscs => nofire;
+    public EmberBaked.Disc[] GunDiscs => guns;
     // world units per screen px of the 1080 px view the overlays are drawn in (tile width / (896 x S))
     public float OverlayUnitsPerPx => planner != null && planner.Ready ? planner.Tile.TileWidth / (EmberBaked.TileW * EmberBaked.S) : 0f;
 
@@ -103,6 +110,23 @@ public partial class EmberDirector
 
     // ... or one of the story's no-eruption discs (an eruption's Put refuses it)
     public bool InNoFire(float x, double gy, float rx, float ry) { return InDiscs(nofire, x, gy, rx, ry); }
+
+    // Is the WHOLE box inside one of the story's gun-ground discs? (a ground cannon may stand there although it is inside a keep-out; none: false)
+    public bool OnGunGround(float x, double gy, float rx, float ry)
+    {
+        if (guns.Length == 0 || planner == null || !planner.Ready) return false;
+        var uv = planner.UV(x, gy);
+        float tx = uv.x * EmberBaked.TileW, ty = (1f - uv.y) * bakedTileH;
+        float k = EmberBaked.TileW / Mathf.Max(.01f, planner.Tile.TileWidth);      // texels per world unit
+        float hx = rx * k, hy = ry * k;
+        foreach (var d in guns)
+        {
+            float dx = Mathf.Abs(tx - d.x); dx = Mathf.Min(dx, EmberBaked.TileW - dx);
+            float dy = Mathf.Abs(ty - d.y); dy = Mathf.Min(dy, bakedTileH - dy);
+            if ((dx + hx) * (dx + hx) + (dy + hy) * (dy + hy) <= d.r * d.r) return true;
+        }
+        return false;
+    }
 
     bool InDiscs(EmberBaked.Disc[] discs, float x, double gy, float rx, float ry)
     {
@@ -126,7 +150,7 @@ public partial class EmberDirector
     bool BuildBaked()
     {
         string folder = BackdropCatalog.TileFolder("Ember", set.Variant);
-        baked = EmberBaked.Load(folder, out overlayDefs, out discs, out bakedTileH, out nofire);
+        baked = EmberBaked.Load(folder, out overlayDefs, out discs, out bakedTileH, out nofire, out guns);
         if (!baked) return false;
         planner.KeepOut = InKeepout;
         var art = set.VariantAtlas(EmberBaked.Atlas);

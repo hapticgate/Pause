@@ -3,8 +3,8 @@
 furnace mouths' flicker, sparks off the slag tips, smoke from the casting house and the kilns, steam over the cooling towers, heat
 haze over the Breakout's vents, lamp pulses, the Parade's blinking corner lamps, the plant's beacon and the town's lived-in windows. Each overlay's pixels lie inside its own box; nothing else changes.
 python3 overlays.py <installed mid.png> <out dir: Backdrop3/v2/> <manifest out: placement_r5~/install_ember_v2.json>
-(the sites: SITES below, tile texels, hand-set on the painted loop). Writes overlays.png + overlays.json (keepouts / nofire from discs.json,
-nofire.json beside this file)."""
+(the sites: SITES below, tile texels, hand-set on the painted loop). Writes overlays.png + overlays.json (keepouts / nofire / guns from discs.json,
+nofire.json, guns.json beside this file)."""
 import json, sys, os, math, numpy as np
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -190,8 +190,8 @@ def build(midp, outd, manp):
         pxn=pxn if abs(pxn)>1e-6 else 1e-6; pyn=pyn if abs(pyn)>1e-6 else 1e-6
         sprites.append(dict(n=name,x=X,y=H-(Y+h),w=w,h=h,px=round(pxn,6),py=round(pyn,6)))
     Image.fromarray(sheet,'RGBA').save(outd+'overlays.png',optimize=True)
-    keep=json.load(open(HERE+'/discs.json')); nof=json.load(open(HERE+'/nofire.json'))
-    json.dump(dict(sheetW=W,sheetH=H,sprites=sprites,frameMs=125,frames=F,overlays=ovs,keepouts=keep,nofire=nof),open(outd+'overlays.json','w'),separators=(',',':'))
+    keep=json.load(open(HERE+'/discs.json')); nof=json.load(open(HERE+'/nofire.json')); guns=json.load(open(HERE+'/guns.json'))
+    json.dump(dict(sheetW=W,sheetH=H,sprites=sprites,frameMs=125,frames=F,overlays=ovs,keepouts=keep,nofire=nof,guns=guns),open(outd+'overlays.json','w'),separators=(',',':'))
     json.dump(dict(world='ember',layout=2,tile='Art/Worlds/Ember/backdrop_story_v2~ (the story loop "Forge City: Anvil") -> Ember/Backdrop3/v2/mid.png',S=S,
                    units='site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)',overlays=man),open(manp,'w'),indent=1)
     print(len(ovs),'overlays, sheet',W,'x',H,'%.2f MB RGBA32'%(W*H*4/1e6),len(keep),'discs',len(nof),'nofire')

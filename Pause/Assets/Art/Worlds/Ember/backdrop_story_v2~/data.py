@@ -5,7 +5,7 @@ classmap.json). Nothing random.
   discs     keep-out discs {i, kind, x, y, r} covering EVERYTHING but the four open grounds (eroded by ERODE texels): the only ground the
             game deals on is the Dead Sidings, the Parade, Forge Square and the Breakout Flats
   nofire    discs over the Dead Sidings, the Parade and Forge Square: eruptions only on the Breakout Flats (the ground that still vents)
-python3 data.py   (writes mask.txt, ctx.txt, discs.json, nofire.json beside this file; overlay.png with an art path argument)"""
+python3 data.py   (writes mask.txt, ctx.txt, discs.json, nofire.json, guns.json beside this file; overlay.png with an art path argument)"""
 import json, sys, os, collections, numpy as np
 from PIL import Image
 from scipy.ndimage import binary_erosion, binary_dilation
@@ -49,7 +49,7 @@ def kind(d):
     return 'ground'
 # every named feature of the story carries its own disc too
 FEATURES=[('headgate',190,340,60),('foundry',440,660,300),('slag',420,1420,220),('geoplant',780,640,110),('geoplant',780,1000,110),('geoplant',770,1110,80),
-          ('town',650,2180,380),('oldforge',440,2810,60),('kilns',690,2790,70),('kilns',690,3060,70),('yard',450,3900,120),('yard',450,100,120),('roundhouse',470,3625,60),('breach',225,3400,55)]
+          ('town',650,2180,380),('oldforge',440,2590,60),('kilns',690,2790,70),('kilns',690,3060,70),('yard',450,3900,120),('yard',450,100,120),('roundhouse',470,3625,60),('breach',225,3400,55)]
 discs=[dict(x=d['x'],y=d['y'],r=d['r'],kind=kind(d)) for d in discs]+[dict(x=float(x),y=float(y),r=float(r),kind=k) for k,x,y,r in FEATURES]
 discs=[dict(i=i,kind=d['kind'],x=d['x'],y=d['y'],r=d['r']) for i,d in enumerate(discs)]
 # the open grounds that are not the Breakout Flats: no eruption there (launch sites may stand)
@@ -59,5 +59,9 @@ open(HERE+'/mask.txt','w').write('\n'.join(lines)+'\n')
 open(HERE+'/ctx.txt','w').write('\n'.join(ctxl)+'\n')
 json.dump(discs,open(HERE+'/discs.json','w'))
 json.dump(nof,open(HERE+'/nofire.json','w'))
+# gun ground: painted open valley floor inside the keep-outs the story gives the company's guns (a low pass's ground cannons only; nothing
+# else is dealt there): the Works' Apron between the east slag run and the Main Line, the Quay Flats between the Main Run's quay and Cinder Row
+GUNS=[('apron',543,1060,70),('quay',340,1760,85),('quay',350,1960,75),('quay',355,2250,75),('quay',335,2440,75)]
+json.dump([dict(i=i,kind=k,x=float(x),y=float(y),r=float(r)) for i,(k,x,y,r) in enumerate(GUNS)],open(HERE+'/guns.json','w'))
 print(len(discs),'discs',collections.Counter(d['kind'] for d in discs),len(nof),'nofire',collections.Counter(''.join(lines)),'free share',round(float(free.mean()),3))
 if len(sys.argv)>1: overlay('ember',sys.argv[1],lines,discs,sys.argv[2] if len(sys.argv)>2 else HERE+'/overlay.png')

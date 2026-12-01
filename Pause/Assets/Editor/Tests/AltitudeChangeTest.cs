@@ -496,6 +496,17 @@ public static class AltitudeChangeTest
 
     struct Vector3d { public double x, y; public Vector3d(double x, double y) { this.x = x; this.y = y; } }
 
+    // is a pinned ground piece up (dealt, on its own, from its second frame: what the drift check below tracks)?
+    static bool PinnedUp(BackdropSet set, BackdropCatalog.Spec spec)
+    {
+        foreach (var pool in set.Director.Pools)
+        {
+            if (string.IsNullOrEmpty(spec.Find(pool.name).pinTo) || (set.Director is DesertDirector dd && pool == dd.Worms)) continue;
+            foreach (var p in pool.items) if (p.active && p.parent == null && p.age > 0f) return true;
+        }
+        return false;
+    }
+
     static bool IsGround(BackdropSet set, Transform holder)
     {
         foreach (var h in set.GroundHolders) if (h == holder) return true;
@@ -528,9 +539,10 @@ public static class AltitudeChangeTest
             var host = set.Tiles.Find(t => t.layer.name == "mid");
             var plan = AltitudeTuning.For(world);
             float low = AltitudeTuning.LowScale(world);
-            // settle the ground pieces in at cruise first (well before the warning), then fly up to it
-            Level(plan.diveAt - 30f);
-            StepLive(wb, 4f);
+            // settle the ground pieces in at cruise first (well before the warning), then fly up to it; a story loop deals its pinned
+            // pieces only on its open grounds (Ember v2 "Anvil": eruptions on the Breakout Flats, launch sites on its squares), so the
+            // settle runs on, up to about a loop of cruise, until one is up
+            for (int settle = 0; settle < 30; settle++) { Level(plan.diveAt - 30f); StepLive(wb, 4f); if (PinnedUp(set, spec)) break; }
             Check(tag + ": still at cruise after settling", AltitudeChange.Phase == AltitudePhase.Cruise && set.GroundScale == 1f);
             Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
             // a decorative landform on the same ground (CoverBoulders): drawn on the scaled ground too
