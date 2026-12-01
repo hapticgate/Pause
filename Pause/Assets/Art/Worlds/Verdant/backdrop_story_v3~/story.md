@@ -69,6 +69,10 @@ read as another planet beside The Highland Edge and Hullhaven (emerald, cast ~10
 REGRADES it first onto the shared Verdant palette -- Lab a*/b* scaled and shifted so the mean cast and mean chroma land on v1's + v2's
 (cast -16.8,17.4 -> -2.6,11.1; mean chroma 21.4 -> 14.4 as finished, siblings 14.1 / 15.1), value median .25 -> .22 (siblings .22),
 and the palette is rebuilt from the tile plus v1 / v2 (not the old emerald v3).
+Then (same day) the y=3609 join -- downtown's south blocks cut off mid-building, the viaduct broken at the line -- got the same bridge
+repaint (bridge.py prep ... 3609; this time the plan cut from the ROLLED plan, data.py ROLL 2100: the 1304 pass had been handed the
+unrolled plan's rows, the painter followed image 1 and the result was checked by eye). The finish's value p90 target went .43 -> .40: the
+regrade had lifted the south suburb's disc to value p90 .62 (VerdantBakedTest's landmark limit .60); now worst disc lum .268, p90 .557. The merge also maps the new band's chroma onto the old band's quantiles (the painter's rust came back louder).
 
 ## Placement (story audit, 2026-11-30)
 Every placement has its reason in the story; the swallowed city is all under its discs, so what is dealt keeps to the wild jungle beyond
