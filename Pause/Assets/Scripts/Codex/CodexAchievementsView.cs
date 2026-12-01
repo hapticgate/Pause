@@ -223,9 +223,7 @@ public sealed class CodexAchievementsView
         b.label = CodexUi.NewText("Label", b.rt, font, text, size, CodexUi.Ink, TextAnchor.MiddleCenter);
         b.label.horizontalOverflow = HorizontalWrapMode.Wrap;
         b.label.verticalOverflow = VerticalWrapMode.Truncate;
-        b.label.resizeTextForBestFit = true;
-        b.label.resizeTextMinSize = minSize;
-        b.label.resizeTextMaxSize = size;
+        OneSizeText.Apply(b.label, minSize, size);
         var lrt = b.label.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(8f, 0f);
@@ -248,17 +246,13 @@ public sealed class CodexAchievementsView
         stripCount = CodexUi.NewText("Count", strip, font, "", 30, CodexUi.Title, TextAnchor.MiddleLeft);
         stripCount.horizontalOverflow = HorizontalWrapMode.Wrap;
         stripCount.verticalOverflow = VerticalWrapMode.Truncate;
-        stripCount.resizeTextForBestFit = true;
-        stripCount.resizeTextMinSize = 16;
-        stripCount.resizeTextMaxSize = 30;
+        OneSizeText.Apply(stripCount, 16, 30);
         CodexUi.AddOutline(stripCount.gameObject, CodexUi.Ink, 2f);
 
         stripLine = CodexUi.NewText("Line", strip, font, "", 18, CodexUi.Body, TextAnchor.MiddleLeft);
         stripLine.horizontalOverflow = HorizontalWrapMode.Wrap;
         stripLine.verticalOverflow = VerticalWrapMode.Truncate;
-        stripLine.resizeTextForBestFit = true;
-        stripLine.resizeTextMinSize = 11;
-        stripLine.resizeTextMaxSize = 18;
+        OneSizeText.Apply(stripLine, 11, 18);
         CodexUi.AddOutline(stripLine.gameObject, CodexUi.Ink, 1.5f);
 
         collectAll = NewChipButton("CollectAll", strip, "COLLECT ALL", 24, 13);
@@ -283,9 +277,7 @@ public sealed class CodexAchievementsView
             chip.label = CodexUi.NewText("Label", chip.rt, font, "", 18, Color.white, TextAnchor.MiddleCenter);
             chip.label.horizontalOverflow = HorizontalWrapMode.Wrap;
             chip.label.verticalOverflow = VerticalWrapMode.Truncate;
-            chip.label.resizeTextForBestFit = true;
-            chip.label.resizeTextMinSize = 10;
-            chip.label.resizeTextMaxSize = 18;
+            OneSizeText.Apply(chip.label, 10, 18);
             var lrt = chip.label.rectTransform;
             CodexUi.Stretch(lrt);
             lrt.offsetMin = new Vector2(4f, 0f);
@@ -304,9 +296,7 @@ public sealed class CodexAchievementsView
         bar.label.fontStyle = FontStyle.BoldAndItalic;
         bar.label.horizontalOverflow = HorizontalWrapMode.Wrap;
         bar.label.verticalOverflow = VerticalWrapMode.Truncate;
-        bar.label.resizeTextForBestFit = true;
-        bar.label.resizeTextMinSize = 14;
-        bar.label.resizeTextMaxSize = 26;
+        OneSizeText.Apply(bar.label, 14, 26);
         var lrt = bar.label.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(28f, 0f);
@@ -389,29 +379,21 @@ public sealed class CodexAchievementsView
 
         c.name = CodexUi.NewText("Name", c.rt, font, "", 18, CodexUi.Body, TextAnchor.MiddleCenter, true);
         c.name.verticalOverflow = VerticalWrapMode.Truncate;
-        c.name.resizeTextForBestFit = true;
-        c.name.resizeTextMinSize = 11;
-        c.name.resizeTextMaxSize = 18;
+        OneSizeText.Apply(c.name, 11, 18);
         CodexUi.AddOutline(c.name.gameObject, CodexUi.Ink, 1.5f);
 
         c.barBack = CodexUi.NewImage("BarBack", c.rt, CodexUi.CodexSprite("cx_tab"), CodexUi.Idle, true);
         c.barFill = CodexUi.NewImage("BarFill", c.barBack.rectTransform, CodexUi.CodexSprite("cx_tab"), CodexUi.Accent, true);
         c.barFill.rectTransform.pivot = new Vector2(0f, .5f);
         c.barText = CodexUi.NewText("BarText", c.barBack.rectTransform, font, "", 16, CodexUi.Body, TextAnchor.MiddleCenter);
-        c.barText.resizeTextForBestFit = true;
-        c.barText.resizeTextMinSize = 10;
-        c.barText.resizeTextMaxSize = 16;
+        OneSizeText.Apply(c.barText, 10, 16);
         CodexUi.AddOutline(c.barText.gameObject, CodexUi.Ink, 1.5f);
         CodexUi.Stretch(c.barText.rectTransform);
 
         c.tierLabel = CodexUi.NewText("Tier", c.rt, font, "", 18, CodexUi.Muted, TextAnchor.MiddleCenter);
-        c.tierLabel.resizeTextForBestFit = true;
-        c.tierLabel.resizeTextMinSize = 10;
-        c.tierLabel.resizeTextMaxSize = 18;
+        OneSizeText.Apply(c.tierLabel, 10, 18);
         c.collectedLabel = CodexUi.NewText("Collected", c.rt, font, "COLLECTED", 18, CodexUi.Accent, TextAnchor.MiddleCenter);
-        c.collectedLabel.resizeTextForBestFit = true;
-        c.collectedLabel.resizeTextMinSize = 10;
-        c.collectedLabel.resizeTextMaxSize = 18;
+        OneSizeText.Apply(c.collectedLabel, 10, 18);
         CodexUi.AddOutline(c.collectedLabel.gameObject, CodexUi.Ink, 1.5f);
 
         c.collect = NewChipButton("Collect", c.rt, "COLLECT", 22, 11);
@@ -443,9 +425,7 @@ public sealed class CodexAchievementsView
 
         dName = CodexUi.NewText("Name", detail, font, "", 40, CodexUi.Title, TextAnchor.MiddleCenter, true);
         dName.verticalOverflow = VerticalWrapMode.Truncate;
-        dName.resizeTextForBestFit = true;
-        dName.resizeTextMinSize = 22;
-        dName.resizeTextMaxSize = 40;
+        OneSizeText.Apply(dName, 22, 40);
         dName.fontStyle = FontStyle.BoldAndItalic;
         CodexUi.AddOutline(dName.gameObject, CodexUi.Ink, 3f);
 
@@ -460,9 +440,7 @@ public sealed class CodexAchievementsView
         dLore.fontStyle = FontStyle.Normal;
         dLore.lineSpacing = 1.15f;
         dLore.verticalOverflow = VerticalWrapMode.Truncate;
-        dLore.resizeTextForBestFit = true;
-        dLore.resizeTextMinSize = 16;
-        dLore.resizeTextMaxSize = 26;
+        OneSizeText.Apply(dLore, 16, 26);
         var lrt = dLore.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(24f, 16f);
@@ -472,22 +450,16 @@ public sealed class CodexAchievementsView
         dBarFill = CodexUi.NewImage("BarFill", dBarBack.rectTransform, CodexUi.CodexSprite("cx_tab"), CodexUi.Accent, true);
         dBarFill.rectTransform.pivot = new Vector2(0f, .5f);
         dBarText = CodexUi.NewText("BarText", dBarBack.rectTransform, font, "", 22, CodexUi.Body, TextAnchor.MiddleCenter);
-        dBarText.resizeTextForBestFit = true;
-        dBarText.resizeTextMinSize = 12;
-        dBarText.resizeTextMaxSize = 22;
+        OneSizeText.Apply(dBarText, 12, 22);
         CodexUi.AddOutline(dBarText.gameObject, CodexUi.Ink, 1.5f);
         CodexUi.Stretch(dBarText.rectTransform);
 
         dReward = CodexUi.NewText("Reward", detail, font, "", 22, CodexUi.Title, TextAnchor.MiddleCenter);
-        dReward.resizeTextForBestFit = true;
-        dReward.resizeTextMinSize = 12;
-        dReward.resizeTextMaxSize = 22;
+        OneSizeText.Apply(dReward, 12, 22);
         CodexUi.AddOutline(dReward.gameObject, CodexUi.Ink, 1.5f);
 
         dCollected = CodexUi.NewText("Collected", detail, font, "COLLECTED", 30, CodexUi.Accent, TextAnchor.MiddleCenter);
-        dCollected.resizeTextForBestFit = true;
-        dCollected.resizeTextMinSize = 14;
-        dCollected.resizeTextMaxSize = 30;
+        OneSizeText.Apply(dCollected, 14, 30);
         CodexUi.AddOutline(dCollected.gameObject, CodexUi.Ink, 2f);
 
         dCollect = NewChipButton("Collect", detail, "COLLECT", 34, 16);

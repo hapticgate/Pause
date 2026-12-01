@@ -52,9 +52,7 @@ public static class OptionsLayout
         t.color = AkiraPalette.Muted;
         t.alignment = TextAnchor.MiddleCenter;
         t.raycastTarget = false;
-        t.resizeTextForBestFit = true;
-        t.resizeTextMinSize = 14;
-        t.resizeTextMaxSize = 22;
+        OneSizeText.Apply(t, 14, 22);
         return go;
     }
 }

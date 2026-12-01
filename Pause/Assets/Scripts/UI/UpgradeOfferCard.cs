@@ -254,9 +254,7 @@ public class UpgradeOfferCard : MonoBehaviour
     internal static void Fit(Text t, int min, int max)
     {
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
-        t.resizeTextForBestFit = true;
-        t.resizeTextMinSize = min;
-        t.resizeTextMaxSize = max;
+        OneSizeText.Apply(t, min, max);
     }
 
     internal static void Outline(GameObject go, Color color, float distance)

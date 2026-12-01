@@ -355,9 +355,7 @@ public class ColdOpen : MonoBehaviour
         srt.offsetMin = new Vector2(0f, SubUnits + 8f); srt.offsetMax = Vector2.zero;
 
         sub = NeonText("Sub", signRect, font, style, Mathf.RoundToInt(SubUnits), Ink);
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = Mathf.CeilToInt(CodexUi.TextUnits);
-        sub.resizeTextMaxSize = Mathf.RoundToInt(SubUnits);
+        OneSizeText.Apply(sub, Mathf.CeilToInt(CodexUi.TextUnits), Mathf.RoundToInt(SubUnits));
         var brt = sub.rectTransform;
         brt.anchorMin = new Vector2(0f, 0f); brt.anchorMax = new Vector2(1f, 0f);
         brt.pivot = new Vector2(.5f, 0f);

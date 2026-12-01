@@ -74,8 +74,6 @@ public class PrivacyOptionsRow : MonoBehaviour
         if (label == null) return;
         label.text = Caption;
         label.color = AkiraPalette.Bone;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 18;
-        label.resizeTextMaxSize = 34;
+        OneSizeText.Apply(label, 18, 34);
     }
 }

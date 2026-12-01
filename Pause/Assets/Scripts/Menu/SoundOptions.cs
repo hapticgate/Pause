@@ -114,9 +114,7 @@ public class SoundOptions : MonoBehaviour
             button.targetGraphic.raycastPadding = new Vector4(0f, -HitPad, 0f, -HitPad);
         if (row.label != null)
         {
-            row.label.resizeTextForBestFit = true;
-            row.label.resizeTextMinSize = 18;
-            row.label.resizeTextMaxSize = 28;
+            OneSizeText.Apply(row.label, 18, 28);
         }
         BuildSlider(parent, row, isMusic ? MusicSliderName : EffectsSliderName,
                     grouped ? new Vector2(side * GroupX, y) : new Vector2(isMusic ? MusSliderX : EffSliderX, y),

@@ -141,9 +141,7 @@ public sealed class CodexBackdropsView
         var t = CodexUi.NewText(name, parent, font, "", size, color, anchor);
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Truncate;
-        t.resizeTextForBestFit = true;
-        t.resizeTextMinSize = min;
-        t.resizeTextMaxSize = size;
+        OneSizeText.Apply(t, min, size);
         CodexUi.AddOutline(t.gameObject, CodexUi.Ink, outline);
         return t;
     }
@@ -158,9 +156,7 @@ public sealed class CodexBackdropsView
         h.label.fontStyle = FontStyle.BoldAndItalic;
         h.label.horizontalOverflow = HorizontalWrapMode.Wrap;
         h.label.verticalOverflow = VerticalWrapMode.Truncate;
-        h.label.resizeTextForBestFit = true;
-        h.label.resizeTextMinSize = 14;
-        h.label.resizeTextMaxSize = 26;
+        OneSizeText.Apply(h.label, 14, 26);
         var lrt = h.label.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(28f, 0f);

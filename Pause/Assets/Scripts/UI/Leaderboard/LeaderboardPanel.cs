@@ -640,9 +640,7 @@ public partial class LeaderboardPanel : MonoBehaviour
         text.supportRichText = false;   // server-supplied names render literally
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.resizeTextForBestFit = true;
-        text.resizeTextMinSize = minSize > 0 ? minSize : Mathf.Max(12, size / 2);
-        text.resizeTextMaxSize = size;
+        OneSizeText.Apply(text, minSize > 0 ? minSize : Mathf.Max(12, size / 2), size);
         if (ink > 0f)
         {
             // Ink stroke under the type (art-style: Orbitron with an INK stroke).

@@ -196,18 +196,14 @@ public sealed class CodexBackdropViewer : MonoBehaviour
     {
         title = CodexUi.NewText("Title", root, font, "", 46, CodexUi.Body, TextAnchor.MiddleCenter, true);
         title.verticalOverflow = VerticalWrapMode.Truncate;
-        title.resizeTextForBestFit = true;
-        title.resizeTextMinSize = 22;
-        title.resizeTextMaxSize = 46;
+        OneSizeText.Apply(title, 22, 46);
         title.fontStyle = FontStyle.BoldAndItalic;
         CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
         titleRt = title.rectTransform;
 
         sub = CodexUi.NewText("Sub", root, font, "", 22, CodexUi.Title, TextAnchor.MiddleCenter, true);
         sub.verticalOverflow = VerticalWrapMode.Truncate;
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = 12;
-        sub.resizeTextMaxSize = 22;
+        OneSizeText.Apply(sub, 12, 22);
         CodexUi.AddOutline(sub.gameObject, CodexUi.Ink, 2f);
         subRt = sub.rectTransform;
 

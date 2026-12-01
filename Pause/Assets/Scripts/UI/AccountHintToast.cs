@@ -107,9 +107,7 @@ public class AccountHintToast : MonoBehaviour
         label = CodexUi.NewText("Label", box, font, "", 22, CodexUi.Title, TextAnchor.MiddleCenter);
         label.raycastTarget = false;
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 14;
-        label.resizeTextMaxSize = 22;
+        OneSizeText.Apply(label, 14, 22);
         CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 1.5f);
         CodexUi.Place(label.rectTransform, CodexUi.Centered(0f, 0f, Width - 56f, Height - 16f));
     }

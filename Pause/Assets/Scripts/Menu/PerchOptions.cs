@@ -73,9 +73,7 @@ public class PerchOptions : MonoBehaviour
             var t = b.GetComponentInChildren<Text>(true);
             if (t != null)
             {
-                t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = 16;
-                t.resizeTextMaxSize = 30;
+                OneSizeText.Apply(t, 16, 30);
                 t.text = SlotLabel(slot);
             }
             dirLabels[slot] = t;
@@ -115,9 +113,7 @@ public class PerchOptions : MonoBehaviour
         t.color = color;
         t.alignment = TextAnchor.MiddleCenter;
         t.raycastTarget = false;
-        t.resizeTextForBestFit = true;
-        t.resizeTextMinSize = min;
-        t.resizeTextMaxSize = max;
+        OneSizeText.Apply(t, min, max);
         return t;
     }
 

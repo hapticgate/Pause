@@ -446,9 +446,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
         line.color = Color.white;
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
         line.verticalOverflow = VerticalWrapMode.Truncate;
-        line.resizeTextForBestFit = true;
-        line.resizeTextMinSize = CodexToast.MinType;
-        line.resizeTextMaxSize = ChipType;
+        OneSizeText.Apply(line, CodexToast.MinType, ChipType);
         line.raycastTarget = false;
         CodexUi.AddOutline(line.gameObject, CodexUi.Ink, 1.5f);
 

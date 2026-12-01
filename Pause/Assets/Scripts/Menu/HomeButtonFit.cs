@@ -46,10 +46,8 @@ public static class HomeButtonFit
     // The labels used to best-fit (and HugWidth tried every size from the max down): each size tried asks the dynamic
     // font for the label's glyphs at that size times the canvas scale, all in one frame. Every device scale added its
     // own run of sizes to Orbitron-Bold's atlas until it overflowed 4096 ("Failed to update dynamic font", glyphs
-    // dropped; ResponsiveLayoutTest's home@r-mac-900x1400). As for the cold open's sign (ColdOpen.SignSizeFor), the
-    // text is measured once at one small size at scale 1 -- the same size on every device, and text extents scale
-    // with the size -- and the label gets one fixed fontSize (no best-fit), checked at the size it will draw at.
-    public const int MeasureSize = 32;
+    // dropped; ResponsiveLayoutTest's home@r-mac-900x1400). As everywhere else (OneSizeText), the text is measured
+    // once at one small size at scale 1 and the label gets one fixed fontSize (no best-fit), checked at its drawn size.
 
     // A label sized here keeps its allowed range in resizeTextMinSize / resizeTextMaxSize, with best-fit off.
     public static void SetRange(Text t, int min, int max)
@@ -69,37 +67,11 @@ public static class HomeButtonFit
         low = ranged ? t.resizeTextMinSize : top;
     }
 
-    // One line's extent (canvas units) at `size` on a scale-1 canvas: the font is asked for MeasureSize only.
-    static Vector2 MeasuredAt(Text t, int size)
-    {
-        var s = t.GetGenerationSettings(Vector2.zero);
-        s.resizeTextForBestFit = false;
-        s.scaleFactor = 1f;
-        s.fontSize = size;
-        s.horizontalOverflow = HorizontalWrapMode.Overflow;
-        s.verticalOverflow = VerticalWrapMode.Overflow;
-        var gen = t.cachedTextGeneratorForLayout;
-        return new Vector2(gen.GetPreferredWidth(t.text, s), gen.GetPreferredHeight(t.text, s));
-    }
-
-    static bool FitsAt(Text t, int size, float height, float width)
-    {
-        return PreferredHeight(t, size) <= height && PreferredWidth(t, size) <= width;
-    }
-
-    // The largest size in [low, top] whose one line fits `height` x `width` (canvas units), `low` when none does.
+    // The largest size in [low, top] whose one line fits `height` x `width` (canvas units), `low` when none does:
+    // OneSizeText's measured fit (the label is one line: HugWidth sets it to overflow horizontally first).
     public static int SizeFor(Text t, int low, int top, float height, float width)
     {
-        if (top <= low) return low;
-        var at = MeasuredAt(t, MeasureSize);
-        float k = float.MaxValue;
-        if (at.x > 0f) k = Mathf.Min(k, width * MeasureSize / at.x);
-        if (at.y > 0f) k = Mathf.Min(k, height * MeasureSize / at.y);
-        int size = k >= top ? top : Mathf.Clamp(Mathf.FloorToInt(k), low, top);
-        // the estimate is within a size of the answer (glyph metrics round per pixel size): settle it at the drawn scale
-        while (size > low && !FitsAt(t, size, height, width)) size--;
-        while (size < top && FitsAt(t, size + 1, height, width)) size++;
-        return size;
+        return OneSizeText.SizeFor(t, low, top, width, height);
     }
 
     // The plate width (canvas units) that hugs `button`'s texts, never over `maxWidth`. Each label is also

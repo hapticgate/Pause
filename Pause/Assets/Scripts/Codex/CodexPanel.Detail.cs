@@ -304,9 +304,7 @@ public partial class CodexPanel
         {
             var head = CodexUi.NewText("Head" + i, tallyRoot, font, TallyHeadings[i], 17, CodexUi.Muted, TextAnchor.LowerCenter);
             head.horizontalOverflow = HorizontalWrapMode.Wrap;
-            head.resizeTextForBestFit = true;
-            head.resizeTextMinSize = 11;
-            head.resizeTextMaxSize = 17;
+            OneSizeText.Apply(head, 11, 17);
             var hrt = head.rectTransform;
             hrt.anchorMin = new Vector2(i / (float)TallyColumns, .62f);
             hrt.anchorMax = new Vector2((i + 1) / (float)TallyColumns, 1f);
@@ -316,9 +314,7 @@ public partial class CodexPanel
 
             var value = CodexUi.NewText("Value" + i, tallyRoot, font, "0", 40, CodexUi.Body, TextAnchor.MiddleCenter);
             value.fontStyle = FontStyle.Bold;
-            value.resizeTextForBestFit = true;
-            value.resizeTextMinSize = 20;
-            value.resizeTextMaxSize = 40;
+            OneSizeText.Apply(value, 20, 40);
             CodexUi.AddOutline(value.gameObject, CodexUi.Ink, 2f);
             var vrt = value.rectTransform;
             vrt.anchorMin = new Vector2(i / (float)TallyColumns, 0f);
@@ -353,7 +349,7 @@ public partial class CodexPanel
         var lrt = detailLore.rectTransform;
         lrt.offsetMin = new Vector2(LoreLeft + (on ? CodexBulletMarks.Gutter : 0f), lrt.offsetMin.y);
         // A bullet list reads a step larger where there is room (best fit still shrinks it to fit a narrow phone, never below the floor).
-        detailLore.resizeTextMaxSize = on ? BulletLoreMaxSize : LoreMaxSize;
+        OneSizeText.SetRange(detailLore, detailLore.resizeTextMinSize, on ? BulletLoreMaxSize : LoreMaxSize);
         loreMarks.SetBulleted(on);
     }
 

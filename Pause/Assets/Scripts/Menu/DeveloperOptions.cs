@@ -188,9 +188,7 @@ public class DeveloperOptions : MonoBehaviour
         var text = button.GetComponentInChildren<Text>(true);
         if (text == null) return null;
         text.color = DevTint;
-        text.resizeTextForBestFit = true;
-        text.resizeTextMinSize = 18;
-        text.resizeTextMaxSize = 34;
+        OneSizeText.Apply(text, 18, 34);
         return text;
     }
 

@@ -60,9 +60,7 @@ public class DockStartWorld : MonoBehaviour
         Piece(PrevName, font, "<", new Vector2(-(MaxWidth - ArrowW) * .5f, 0f), ArrowW, 26, () => Step(-1));
         Piece(NextName, font, ">", new Vector2((MaxWidth - ArrowW) * .5f, 0f), ArrowW, 26, () => Step(1));
         label = Piece(LabelName, font, "", Vector2.zero, MaxWidth - 2f * ArrowW, 20, () => Step(1));
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 12;
-        label.resizeTextMaxSize = 20;
+        OneSizeText.Apply(label, 12, 20);
     }
 
     Text Piece(string name, Font font, string text, Vector2 pos, float width, int size, UnityEngine.Events.UnityAction onClick)

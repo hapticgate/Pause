@@ -140,13 +140,13 @@ public class ShopPanel : MonoBehaviour
         title = CodexUi.NewText("Title", headerRoot, font, ShopCatalog.Title, 52, CodexUi.Title, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.BoldAndItalic;
         CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
-        title.resizeTextForBestFit = true; title.resizeTextMinSize = 24; title.resizeTextMaxSize = 52;
+        OneSizeText.Apply(title, 24, 52);
         title.horizontalOverflow = HorizontalWrapMode.Wrap; title.verticalOverflow = VerticalWrapMode.Truncate;
         dustIcon = CodexUi.NewImage("DustIcon", headerRoot, DockArt.Get("icon_dust"), Color.white);
         dustIcon.preserveAspect = true;
         dust = CodexUi.NewText("Dust", headerRoot, font, "0", 30, AkiraPalette.Amber, TextAnchor.MiddleRight);
         CodexUi.AddOutline(dust.gameObject, CodexUi.Ink, 2f);
-        dust.resizeTextForBestFit = true; dust.resizeTextMinSize = 16; dust.resizeTextMaxSize = 30;
+        OneSizeText.Apply(dust, 16, 30);
         dust.horizontalOverflow = HorizontalWrapMode.Wrap; dust.verticalOverflow = VerticalWrapMode.Truncate;
 
         // scrolling body
@@ -221,7 +221,7 @@ public class ShopPanel : MonoBehaviour
 
     static void FitText(Text t, int min, int max)
     {
-        t.resizeTextForBestFit = true; t.resizeTextMinSize = min; t.resizeTextMaxSize = max;
+        OneSizeText.Apply(t, min, max);
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
     }
 

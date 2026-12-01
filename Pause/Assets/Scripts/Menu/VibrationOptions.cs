@@ -47,9 +47,7 @@ public class VibrationOptions : MonoBehaviour
             button.targetGraphic.raycastPadding = new Vector4(0f, -HitPad, 0f, -HitPad);
         if (label != null)
         {
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 18;
-            label.resizeTextMaxSize = 34;
+            OneSizeText.Apply(label, 18, 34);
         }
         toggle = OptionsSwitch.Attach(row, label, DeathHaptics.Enabled);
         Refresh();

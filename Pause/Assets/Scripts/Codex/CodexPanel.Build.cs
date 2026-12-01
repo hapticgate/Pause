@@ -78,9 +78,7 @@ public partial class CodexPanel
         label = CodexUi.NewText("Label", frame.rectTransform, font, "", size, CodexUi.Ink, TextAnchor.MiddleCenter);
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Truncate;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = minSize;
-        label.resizeTextMaxSize = size;
+        OneSizeText.Apply(label, minSize, size);
         var lrt = label.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(8f, 0f);
@@ -96,9 +94,7 @@ public partial class CodexPanel
         collectBarText = CodexUi.NewText("CollectBarText", panel, font, "", 22, CodexUi.Body, TextAnchor.MiddleLeft);
         collectBarText.horizontalOverflow = HorizontalWrapMode.Wrap;
         collectBarText.verticalOverflow = VerticalWrapMode.Truncate;
-        collectBarText.resizeTextForBestFit = true;
-        collectBarText.resizeTextMinSize = 12;
-        collectBarText.resizeTextMaxSize = 22;
+        OneSizeText.Apply(collectBarText, 12, 22);
         collectBarText.gameObject.SetActive(false);
         dustLayer = CodexUi.NewRect("DustFxLayer", panel);
         CodexUi.Stretch(dustLayer);
@@ -130,9 +126,7 @@ public partial class CodexPanel
                                         TextAnchor.MiddleCenter);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = TabLabelMinSize;
-            label.resizeTextMaxSize = TabLabelSize;
+            OneSizeText.Apply(label, TabLabelMinSize, TabLabelSize);
             var lrt = label.rectTransform;
             CodexUi.Stretch(lrt);
             lrt.offsetMin = new Vector2(2f, 0f);
@@ -164,9 +158,7 @@ public partial class CodexPanel
             chip.label = CodexUi.NewText("Label", chip.rt, font, "", 18, Color.white, TextAnchor.MiddleCenter);
             chip.label.horizontalOverflow = HorizontalWrapMode.Wrap;
             chip.label.verticalOverflow = VerticalWrapMode.Truncate;
-            chip.label.resizeTextForBestFit = true;
-            chip.label.resizeTextMinSize = 11;
-            chip.label.resizeTextMaxSize = 18;
+            OneSizeText.Apply(chip.label, 11, 18);
             var lrt = chip.label.rectTransform;
             CodexUi.Stretch(lrt);
             lrt.offsetMin = new Vector2(2f, 0f);
@@ -187,9 +179,7 @@ public partial class CodexPanel
         bar.label.fontStyle = FontStyle.BoldAndItalic;
         bar.label.horizontalOverflow = HorizontalWrapMode.Wrap;
         bar.label.verticalOverflow = VerticalWrapMode.Truncate;
-        bar.label.resizeTextForBestFit = true;
-        bar.label.resizeTextMinSize = 14;
-        bar.label.resizeTextMaxSize = 26;
+        OneSizeText.Apply(bar.label, 14, 26);
         var lrt = bar.label.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(28f, 0f);
@@ -296,9 +286,7 @@ public partial class CodexPanel
 
         card.name = CodexUi.NewText("Name", card.rt, font, "", 18, CodexUi.Body, TextAnchor.MiddleCenter, true);
         card.name.verticalOverflow = VerticalWrapMode.Truncate;
-        card.name.resizeTextForBestFit = true;
-        card.name.resizeTextMinSize = 11;
-        card.name.resizeTextMaxSize = 18;
+        OneSizeText.Apply(card.name, 11, 18);
         CodexUi.AddOutline(card.name.gameObject, CodexUi.Ink, 1.5f);
 
         card.lockIcon = CodexUi.NewImage("Lock", card.rt, CodexUi.CodexSprite("cx_lock"), CodexUi.Select);
@@ -382,9 +370,7 @@ public partial class CodexPanel
 
         detailName = CodexUi.NewText("Name", infoRoot, font, "", 40, CodexUi.Title, TextAnchor.MiddleCenter, true);
         detailName.verticalOverflow = VerticalWrapMode.Truncate;
-        detailName.resizeTextForBestFit = true;
-        detailName.resizeTextMinSize = 22;
-        detailName.resizeTextMaxSize = 40;
+        OneSizeText.Apply(detailName, 22, 40);
         CodexUi.AddOutline(detailName.gameObject, CodexUi.Ink, 3f);
         detailName.fontStyle = FontStyle.BoldAndItalic;
 
@@ -411,9 +397,8 @@ public partial class CodexPanel
         detailLore.fontStyle = FontStyle.Normal;
         detailLore.lineSpacing = 1.15f;
         detailLore.verticalOverflow = VerticalWrapMode.Truncate;
-        detailLore.resizeTextForBestFit = true;
-        detailLore.resizeTextMinSize = 15;   // CodexUi.TextUnits: the smallest type that still clears 7 dp on the floor scale
-        detailLore.resizeTextMaxSize = LoreMaxSize;
+        // min 15 = CodexUi.TextUnits: the smallest type that still clears 7 dp on the floor scale
+        OneSizeText.Apply(detailLore, 15, LoreMaxSize);
         var lrt = detailLore.rectTransform;
         CodexUi.Stretch(lrt);
         lrt.offsetMin = new Vector2(LoreLeft, LoreBottom);
@@ -439,9 +424,7 @@ public partial class CodexPanel
             var label = CodexUi.NewText("Label", f.rectTransform, font, name, TabLabelSize, Color.white, TextAnchor.MiddleCenter);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = TabLabelMinSize;
-            label.resizeTextMaxSize = TabLabelSize;
+            OneSizeText.Apply(label, TabLabelMinSize, TabLabelSize);
             var srt = label.rectTransform;
             CodexUi.Stretch(srt);
             srt.offsetMin = new Vector2(6f, 0f);

@@ -147,9 +147,7 @@ public sealed class CodexMusicView
         var t = CodexUi.NewText(name, parent, font, "", size, color, anchor);
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Truncate;
-        t.resizeTextForBestFit = true;
-        t.resizeTextMinSize = min;
-        t.resizeTextMaxSize = size;
+        OneSizeText.Apply(t, min, size);
         CodexUi.AddOutline(t.gameObject, CodexUi.Ink, outline);
         return t;
     }

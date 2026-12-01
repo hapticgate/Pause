@@ -234,9 +234,7 @@ public class BossWarningHud : MonoBehaviour
         titleRt = title.rectTransform;
         sub = Label(banner, "Name", font, 22, FontStyle.Bold, AkiraPalette.Bone,
                     new Vector2(-4f, -26f), new Vector2(BannerW - 110f, 28f), 2f);
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = 12;
-        sub.resizeTextMaxSize = 22;
+        OneSizeText.Apply(sub, 12, 22);
         subRt = sub.rectTransform;
 
         // -- the 3 - 2 - 1 --

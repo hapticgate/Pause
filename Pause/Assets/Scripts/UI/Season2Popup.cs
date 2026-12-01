@@ -199,7 +199,7 @@ public class Season2Popup : MonoBehaviour
                 {
                     RefundText.text = SeasonConfig.RefundLine(amount);
                     RefundText.color = AkiraPalette.Amber;
-                    RefundText.resizeTextMaxSize = 36;
+                    OneSizeText.SetRange(RefundText, RefundText.resizeTextMinSize, 36);
                 }
                 Reveal();
             }

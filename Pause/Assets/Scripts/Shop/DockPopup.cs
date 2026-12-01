@@ -221,9 +221,7 @@ public partial class DockPopup : MonoBehaviour
         notice.fontStyle = FontStyle.Bold;
         notice.horizontalOverflow = HorizontalWrapMode.Wrap;
         notice.verticalOverflow = VerticalWrapMode.Truncate;
-        notice.resizeTextForBestFit = true;
-        notice.resizeTextMinSize = SmallSize - 2;
-        notice.resizeTextMaxSize = SmallSize;
+        OneSizeText.Apply(notice, SmallSize - 2, SmallSize);
         notice.text = PremiumShips.LeaderboardNotice;
         Place(notice.rectTransform, new Vector2(.5f, 0f), new Vector2(0f, 3f), new Vector2(PanelWidth - 2f * Pad, NoticeHeight - 4f), new Vector2(.5f, 0f));
         notice.gameObject.SetActive(false);
@@ -233,9 +231,7 @@ public partial class DockPopup : MonoBehaviour
         title.fontStyle = FontStyle.Bold;
         title.horizontalOverflow = HorizontalWrapMode.Wrap;
         title.verticalOverflow = VerticalWrapMode.Truncate;
-        title.resizeTextForBestFit = true;
-        title.resizeTextMinSize = TitleMinSize;
-        title.resizeTextMaxSize = TitleSize;
+        OneSizeText.Apply(title, TitleMinSize, TitleSize);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, -Pad), new Vector2(PanelWidth - 2f * Pad - 36f, 24f), new Vector2(0f, 1f));
         BuildClose();
 
@@ -243,9 +239,7 @@ public partial class DockPopup : MonoBehaviour
         skinName = Label("SkinName", body, font, SmallSize + 1, TextAnchor.MiddleLeft, AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
         skinName.horizontalOverflow = HorizontalWrapMode.Wrap;
         skinName.verticalOverflow = VerticalWrapMode.Truncate;
-        skinName.resizeTextForBestFit = true;
-        skinName.resizeTextMinSize = SmallSize;
-        skinName.resizeTextMaxSize = SmallSize + 1;
+        OneSizeText.Apply(skinName, SmallSize, SmallSize + 1);
         Place(skinName.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, -Pad - 24f), new Vector2(150f, 20f), new Vector2(0f, 1f));
         status = Label("Status", body, font, StatusSize, TextAnchor.MiddleRight, DockArt.Gold);
         Place(status.rectTransform, new Vector2(1f, 1f), new Vector2(-Pad, -Pad - 24f), new Vector2(120f, 20f), new Vector2(1f, 1f));
@@ -559,9 +553,7 @@ public partial class DockPopup : MonoBehaviour
                            AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
         heartsLine.horizontalOverflow = HorizontalWrapMode.Wrap;
         heartsLine.verticalOverflow = VerticalWrapMode.Truncate;
-        heartsLine.resizeTextForBestFit = true;
-        heartsLine.resizeTextMinSize = SmallSize - 2;
-        heartsLine.resizeTextMaxSize = SmallSize;
+        OneSizeText.Apply(heartsLine, SmallSize - 2, SmallSize);
         Place(heartsLine.rectTransform, new Vector2(1f, 1f), new Vector2(-Pad - 4f, y),
               new Vector2(PanelWidth - 2f * Pad - StartSpeedWidth - 8f, StartSpeedLineHeight - 2f), new Vector2(1f, 1f));
         heartsLine.gameObject.SetActive(false);
@@ -630,9 +622,7 @@ public partial class DockPopup : MonoBehaviour
             w.price = Label("Price", w.root, font, SmallSize, TextAnchor.MiddleLeft, DockArt.Gold);
             // Whatever the price reads ("1,600", "50K"), it shrinks to fit the slot instead of
             // running past the chip row (five chips share the card's width).
-            w.price.resizeTextForBestFit = true;
-            w.price.resizeTextMinSize = PriceMinSize;
-            w.price.resizeTextMaxSize = SmallSize;
+            OneSizeText.Apply(w.price, PriceMinSize, SmallSize);
             w.price.horizontalOverflow = HorizontalWrapMode.Wrap;
             w.price.verticalOverflow = VerticalWrapMode.Truncate;
             Place(w.price.rectTransform, new Vector2(.5f, .5f), new Vector2(-13f, priceY),
@@ -782,9 +772,7 @@ public partial class DockPopup : MonoBehaviour
         weaponLabel = Label("Next", weaponRow, font, SmallSize, TextAnchor.MiddleRight, DockArt.Gold);
         weaponLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
         weaponLabel.verticalOverflow = VerticalWrapMode.Truncate;
-        weaponLabel.resizeTextForBestFit = true;
-        weaponLabel.resizeTextMinSize = SmallSize - 1;
-        weaponLabel.resizeTextMaxSize = SmallSize;
+        OneSizeText.Apply(weaponLabel, SmallSize - 1, SmallSize);
         Place(weaponLabel.rectTransform, new Vector2(1f, .5f), Vector2.zero, new Vector2(rowW - labelX, WeaponRowHeight - 2f), new Vector2(1f, .5f));
     }
 
