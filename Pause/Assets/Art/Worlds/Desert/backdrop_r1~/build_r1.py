@@ -331,6 +331,21 @@ def lamps(rgb):
     return np.clip((v - .8) / .15, 0, 1) * np.clip((s - .25) / .3, 0, 1)
 
 
+# v4's MOONLIGHT (the user, 2026-12-01: "a little blue/gray with a moonlight vibe"): the night props come out of grade_to_ground and the
+# pixel finish in the warm night sand's own colours (the same planet); this last, gentle pass lays a cool blue-grey key over each whole cell
+# -- the prop, its contact shadow and the sand drifted round its base -- stronger on the lit sides (key) than in the shadows (shade), the
+# value kept, never purple (green stays between red and blue). Lamps and fires keep their colour.
+MOON = dict(tint=(.86, 1.0, 1.14), shade=.32, key=.60)
+def moon(a):
+    rgb = a[..., :3]; lit = lamps(rgb)[..., None]
+    L = (rgb @ np.array([.2126, .7152, .0722]))[..., None]
+    hi = np.clip(L / max(1e-3, float(np.percentile(L[a[..., 3] > .5], 95)) if (a[..., 3] > .5).any() else 1.0), 0, 1)
+    m = (MOON['shade'] + (MOON['key'] - MOON['shade']) * hi) * (1 - lit)
+    cool = L * np.array(MOON['tint'])
+    out = a.copy(); out[..., :3] = np.clip(rgb * (1 - m) + cool * m, 0, 1)
+    return out
+
+
 def grade_to_ground(a, v):
     g = ground_stats(v); rgb = a[..., :3]
     lit = lamps(rgb)[..., None]
@@ -527,6 +542,7 @@ def pack(v):
                 if v == 4: f = night(f, k in MOUNTAINS)
                 elif v == 3: f = golden(f)
                 f = blend(f, v, k, geos[vi])
+                if v == 4: f = moon(f)
                 f = f.copy()
                 pk = is_pink(f[..., :3]) & (f[..., 3] > 0)          # (resampling ringing on faint edge texels only: greyed)
                 if pk.any(): g = f[..., :3].mean(-1, keepdims=True); f[..., :3] = np.where(pk[..., None], g, f[..., :3])
