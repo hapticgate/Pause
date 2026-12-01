@@ -27,39 +27,45 @@ very far away: dust, gas and stars.
   ground. Where two tones meet, the edge is stepped or broken by an ordered dither. There are no airbrushed gradients and no glow.
 - **Dust lanes** are near-black, ragged, irregular bands with frayed edges. They are not smooth tubes and never drawn with geometric
   regularity.
-- **Stars** are crisp points of one texel or two (a 2 x 1 or 2 x 2 pair for the few brightest). There are no four-point crosses, halos
-  or lens flares; the twinkle atlas does the live sparkle.
+- **Stars** are crisp points: one texel, a 2 x 2 for the brighter, a 1-texel plus (its arms a dimmer tone of the same tint) for the
+  brightest. There are no long crosses, halos or lens flares; the twinkle atlas does the live sparkle.
+- **The bright field is the old tiles' own** (2026-12-01, the user: "why did we remove so many stars from the space levels"). The
+  restyle's finish (the palette quantize, the value-matched mute, the halo removal and the .55 caps) had cut the bright stars (local
+  peaks of value over .6) from 709 / 155 / 163 / 703 to 54 / 11 / 60 / 185. Every one of the old tile's bright stars is stamped back at
+  its own position, its old peak brightness and its hue, snapped to the palette's star ramp (cool whites and pale blue, amber, violet
+  and cyan tints); the count lands at the old one (sky.py `restore_stars`, SpaceSkyArtTest holds >= 80 %).
 - **Light** falls from the upper left: each cloud's upper-left rim takes the lightest tone of its ramp.
 - **Values** stay dark under the gameplay guards (HSV value p90 <= .35, mean luminance <= .13). The violet stays muted, never the
   enemy-shot pink.
 
 ## Placement table (what is sited over the tiles)
 
-Coordinates are tile pixels (896 x 1792, y down; SpaceSites gives them in 448 x 896 sky px, which is half). Radius is the keep-out disc
-(KeepOutShare 1.25 x half the drawn size). As a run starts, the whole tile may turn by half (SpaceSkySelection.HalfTurn), so each site
+Coordinates are tile pixels (896 x 1792, y down; SpaceSites gives them in 448 x 896 sky px, which is half). The keep-out radius
+(KeepOutShare 1.25 x half the drawn size) is where drifting bodies stay out; the calm disc (half the drawn size + 6) is what the sky art
+keeps calm. As a run starts, the whole tile may turn by half (SpaceSkySelection.HalfTurn), so each site
 can appear at its mirrored spot. The rules below hold for both orientations.
 
-| Sky | Site part | Centre (x, y) | Drawn size | Keep-out radius | Hangs |
-| --- | --- | --- | --- | ---: | --- |
-| sky_01 | freighter | 50, 910 | 300 x 274 | 188 | free |
-| sky_01 | tug | 140, 1150 | 76 x 82 | 51 | tethered |
-| sky_01 | containers | 84, 1300 | 156 x 132 | 98 | tethered |
-| sky_01 | buoy (collection) | 36, 1424 | 44 x 56 | 35 | tethered |
-| sky_01 | buoy | 164, 660 | 30 x 44 | 28 | free |
-| sky_01 | buoy | 168, 1540 | 30 x 44 | 28 | free |
-| sky_01 | buoy | 160, 1720 | 30 x 46 | 29 | free |
-| sky_02 | gas rig | 64, 880 | 300 x 276 | 188 | free |
-| sky_02 | barges | 84, 1150 | 144 x 116 | 90 | tethered |
-| sky_02 | mast | 88, 1424 | 80 x 168 | 105 | tethered |
-| sky_03 | picket | 864, 420 | 280 x 240 | 175 | free |
-| sky_03 | buoy | 80, 300 | 30 x 46 | 29 | free |
-| sky_03 | buoy | 144, 464 | 30 x 46 | 29 | free |
-| sky_03 | buoy | 792, 720 | 30 x 46 | 29 | free |
-| sky_03 | buoy | 804, 940 | 30 x 46 | 29 | free |
-| sky_03 | crashed fighter | 68, 940 | 148 x 150 | 94 | free |
-| sky_04 | observatory | 56, 690 | 236 x 294 | 184 | free |
-| sky_04 | habitat truss | 52, 450 | 132 x 200 | 125 | tethered |
-| sky_04 | mast | 84, 1440 | 76 x 140 | 88 | free |
+| Sky | Site part | Centre (x, y) | Drawn size | Keep-out radius | Calm disc | Hangs |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| sky_01 | freighter | 50, 910 | 300 x 274 | 188 | 156 | free |
+| sky_01 | tug | 140, 1150 | 76 x 82 | 51 | 47 | tethered |
+| sky_01 | containers | 84, 1300 | 156 x 132 | 98 | 84 | tethered |
+| sky_01 | buoy (collection) | 36, 1424 | 44 x 56 | 35 | 34 | tethered |
+| sky_01 | buoy | 164, 660 | 30 x 44 | 28 | 28 | free |
+| sky_01 | buoy | 168, 1540 | 30 x 44 | 28 | 28 | free |
+| sky_01 | buoy | 160, 1720 | 30 x 46 | 29 | 29 | free |
+| sky_02 | gas rig | 64, 880 | 300 x 276 | 188 | 156 | free |
+| sky_02 | barges | 84, 1150 | 144 x 116 | 90 | 78 | tethered |
+| sky_02 | mast | 88, 1424 | 80 x 168 | 105 | 90 | tethered |
+| sky_03 | picket | 864, 420 | 280 x 240 | 175 | 146 | free |
+| sky_03 | buoy | 80, 300 | 30 x 46 | 29 | 29 | free |
+| sky_03 | buoy | 144, 464 | 30 x 46 | 29 | 29 | free |
+| sky_03 | buoy | 792, 720 | 30 x 46 | 29 | 29 | free |
+| sky_03 | buoy | 804, 940 | 30 x 46 | 29 | 29 | free |
+| sky_03 | crashed fighter | 68, 940 | 148 x 150 | 94 | 81 | free |
+| sky_04 | observatory | 56, 690 | 236 x 294 | 184 | 153 | free |
+| sky_04 | habitat truss | 52, 450 | 132 x 200 | 125 | 106 | tethered |
+| sky_04 | mast | 84, 1440 | 76 x 140 | 88 | 76 | free |
 
 Other live pieces over every sky:
 
@@ -72,9 +78,10 @@ The tile paints nothing that competes with these pieces:
 1. **No landmark in the sky art.** There is no planet-like disc, galaxy spiral core, bright star cluster or sun-like glow anywhere. The
    brightest cloud tones stay small, and the stars stay points.
 2. **The outer 15 % of the width on both sides is the sun's and the sites' ground.** Clouds there stay in the lower half of their ramp:
-   no bright rim or knot, and no star brighter than the field's average star. Wherever a site sits, the nebula behind it is the calm
+   no bright rim or knot. The sun's side is picked per run (SpaceSunPick.SideFor) and is shared by all four skies, so the band holds on
+   both sides; it caps only the cloud, never the stars, which come back across the whole open sky. Wherever a site sits, the nebula behind it is the calm
    shoulder its story needs: the freighter's dark bank, the rig's wall edge, the rift's bank and the rim.
-3. **Inside each keep-out disc** the art is calm. It holds the dark or mid tone of the local cloud, with no bright star (value > .6)
+3. **Inside each calm disc** the art is calm. It holds the dark or mid tone of the local cloud, with no bright star (value > .6)
    and no dust-lane edge running through the part's centre. The lamps of a part must read against the cloud, not against a star.
 4. **The lane (20 to 80 % of the width)** keeps lower contrast than the edges and has no speckle field brighter than the star points.
 
