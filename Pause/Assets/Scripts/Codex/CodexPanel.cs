@@ -1160,6 +1160,7 @@ public partial class CodexPanel : MonoBehaviour
     // Leaving the app or the scene mid-sequence: everything still waiting is credited and saved first.
     void OnApplicationPause(bool paused) { if (paused) FinishSequence(); }
     void OnDisable() { FinishSequence(); }
+    void OnDestroy() { CodexShipColours.ReleaseAll(); }
 
     void Update()
     {
@@ -1253,6 +1254,7 @@ public partial class CodexPanel : MonoBehaviour
                 CodexTheme.Close();
                 HideWorldBackdrops();   // the thumbnails go with the panel
                 StopAnimations();
+                CodexShipColours.ReleaseAll();   // the ships' colour strips live for one codex session
                 BackNavigator.Unregister(this);
                 gameObject.SetActive(false);
                 var handler = Closed;

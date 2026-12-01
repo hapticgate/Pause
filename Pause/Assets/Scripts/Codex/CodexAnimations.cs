@@ -271,38 +271,51 @@ public static class CodexAnimations
     {
         if (id < 0 || !ShipHullArt.Has(id)) return null;
         // ShipHullArt's table, one step per run of ticks on the same drawing.
-        var steps = new List<Sprite>();
-        var holds = new List<float>();
-        IdleLoop(id, ShipSkins.Stock, steps, holds);
-        var a = CodexAnimation.Loop(CodexAnimKind.Ship, steps.ToArray(), holds.ToArray());
+        var drawings = new List<int>();
+        var loopHolds = new List<float>();
+        IdleTable(drawings, loopHolds);
+        var steps = new Sprite[drawings.Count];
+        for (int i = 0; i < steps.Length; i++) steps[i] = ShipHullArt.Get(id, ShipSkins.Stock, 0, drawings[i]);
+        var a = CodexAnimation.Loop(CodexAnimKind.Ship, steps, loopHolds.ToArray());
         if (a == null) return null;
         if (ShipExhaust.UsesWind(id)) a.spinDegreesPerSecond = ShipSpin;
 
         // Detail view: one "tell" that shows off every other colour in turn
         // (ShipSkins), each for ShipColourLoops idle loops, then back to stock.
-        // The colour sheets are decoded on demand and freed whenever nothing
-        // wears them (ShipHullArt.ReleaseUnusedSkins, which destroys the
-        // sprites too), so the tell re-cuts its drawings if they went.
-        var colourSteps = new List<Sprite>();
-        var colourHolds = new List<float>();
-        ColourLoops(id, colourSteps, colourHolds);
-        if (colourSteps.Count > 0)
+        // Nothing is decoded here (this runs for every card of the SHIPS tab):
+        // the colours are CodexShipColours' small idle strips, brought in one
+        // skin per step by the detail view's animator (a.warm) after the tap,
+        // and the tell plays once they are all in.
+        int colours = ShipSkins.CountFor(id) - 1;
+        if (colours > 0)
         {
-            a.AddTell(colourSteps.ToArray(), colourHolds.ToArray(), () =>
-            {
-                var s = new List<Sprite>();
-                ColourLoops(id, s, new List<float>());
-                return s.ToArray();
-            });
+            var holds = new List<float>();
+            for (int c = 0; c < colours * ShipColourLoops; c++) holds.AddRange(loopHolds);
+            var table = drawings.ToArray();
+            a.AddPendingTell(holds.ToArray(), () => ColourSteps(id, table));
+            a.warm = () => CodexShipColours.Warm(id);
             a.tellGap = ShipColourGap;
         }
         return a.Finish();
     }
 
-    static void ColourLoops(int id, List<Sprite> steps, List<float> holds)
+    // Every colour's idle loops as drawings, in tell order; null while any
+    // is still to be warmed.
+    static Sprite[] ColourSteps(int id, int[] table)
     {
-        for (int skin = 1; skin < ShipSkins.CountFor(id); skin++)
-            for (int k = 0; k < ShipColourLoops; k++) IdleLoop(id, skin, steps, holds);
+        if (!CodexShipColours.Ready(id)) return null;
+        int count = ShipSkins.CountFor(id);
+        var steps = new Sprite[(count - 1) * ShipColourLoops * table.Length];
+        int n = 0;
+        for (int skin = 1; skin < count; skin++)
+            for (int k = 0; k < ShipColourLoops; k++)
+                foreach (int d in table)
+                {
+                    var s = CodexShipColours.Drawing(id, skin, d);
+                    if (s == null) return null;
+                    steps[n++] = s;
+                }
+        return steps;
     }
 
     // How many idle loops each extra colour shows for in the detail view,
@@ -310,8 +323,8 @@ public static class CodexAnimations
     public const int ShipColourLoops = 2;
     public static readonly Vector2 ShipColourGap = new Vector2(1.5f, 2.5f);
 
-    // One idle loop of ship `id` in colour `skin`, as held steps.
-    static void IdleLoop(int id, int skin, List<Sprite> steps, List<float> holds)
+    // One idle loop as held steps: the drawing of each step and its hold.
+    static void IdleTable(List<int> drawings, List<float> holds)
     {
         int loop = ShipHullArt.IdleLoopTicks;
         int last = -1;
@@ -320,7 +333,7 @@ public static class CodexAnimations
             int drawing = ShipHullArt.IdleDrawingAt(t + .5f);
             if (drawing == last) { holds[holds.Count - 1] += 1f / ShipHullArt.TicksPerSecond; continue; }
             last = drawing;
-            steps.Add(ShipHullArt.Get(id, skin, 0, drawing));
+            drawings.Add(drawing);
             holds.Add(1f / ShipHullArt.TicksPerSecond);
         }
     }

@@ -11,6 +11,19 @@ using Object = UnityEngine.Object;
 // first frame), then the worst single frame of the detail view's next
 // seconds, cold (the hull's colour sheets freed underneath, as a scene load or
 // the home-screen traffic does) and again on a reselect.
+//
+// The lag was CodexAnimations.Ship decoding (PNG + GPU compress) every colour
+// sheet of a ship as it built the animation: for every card of the SHIPS tab,
+// and again for the detail's colour round whenever the shared sheets had been
+// freed. Now the tap shows the stock idle at once and the colours come in as
+// CodexShipColours' small strips, one skin per warm step after the tap. Holds:
+//   - selecting a ship (the tap and its first frame) stays within SelectBudgetMs
+//     and decodes nothing; the SHIPS tab decodes nothing
+//   - the detail view decodes at most one skin in any frame, and the colour
+//     round plays with the codex's own cut of every skin
+//   - reselecting a ship decodes nothing; at most MaxShips ships' strips live
+//   - closing the codex frees every strip
+//   - the shared hull sheets (title traffic, dock, the run's roll) are left alone
 public static class CodexShipSelectTest
 {
     static int fails;
@@ -23,7 +36,12 @@ public static class CodexShipSelectTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     public const float Frame = 1f / 60f;
-    public const float WatchSeconds = 4f;     // past the first colour round (tellGap 1.5..2.5 s)
+    // Past the whole first colour round: it is due 1.5..2.5 s in (ShipColourGap),
+    // waits for the loop's key pose, then shows each colour for two idle loops.
+    public const float WatchSeconds = 16f;
+    // A tap shows the ship within a frame or two. Generous for the CI runner's
+    // software GL (the old cold tap decoded four 2304x768 sheets: 100s of ms).
+    public const double SelectBudgetMs = 34.0;
 
     public static int Execute()
     {
@@ -54,11 +72,18 @@ public static class CodexShipSelectTest
         return fails;
     }
 
-    struct Sample { public double ms; public long bytes; public double worstMs; }
+    struct Sample
+    {
+        public double ms; public long bytes; public double worstMs;
+        public int tapDecodes, decodes, mostInAFrame, colourShown;
+        public Sprite shownAtTap;
+    }
 
     static void Measure(CodexPanel panel)
     {
         // The tab itself.
+        int sharedBefore = ShipHullArt.LoadedSkinSheets;
+        int dec0 = CodexShipColours.Decodes;
         var sw = Stopwatch.StartNew();
         long b0 = GC.GetAllocatedBytesForCurrentThread();
         panel.ShowCategory(CodexCategory.Ships);
@@ -68,6 +93,9 @@ public static class CodexShipSelectTest
         Debug.Log("[CSS] TIME tab SHIPS: " + sw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms, " +
                   (GC.GetAllocatedBytesForCurrentThread() - b0) / 1024 + " KB");
         Check("the SHIPS tab lists every ship", panel.VisibleCards == ShipId.Count);
+        Check("the SHIPS tab decodes no colour (" + (CodexShipColours.Decodes - dec0) + " codex strips, shared skin sheets " +
+              sharedBefore + " -> " + ShipHullArt.LoadedSkinSheets + ")",
+              CodexShipColours.Decodes == dec0 && ShipHullArt.LoadedSkinSheets == sharedBefore);
 
         int n = panel.VisibleCards;
         double coldTotal = 0, warmTotal = 0, coldMax = 0, warmMax = 0, worstAny = 0;
@@ -89,14 +117,118 @@ public static class CodexShipSelectTest
                 if (cold) { coldTotal += s.ms; coldMax = Math.Max(coldMax, s.ms); }
                 else { warmTotal += s.ms; warmMax = Math.Max(warmMax, Math.Max(s.ms, again.ms)); }
                 worstAny = Math.Max(worstAny, s.worstMs);
+
+                int id = CodexCatalogue.ShipIndex(e.id);
+                int colours = ShipSkins.CountFor(id) - 1;
+                Check((cold ? "cold " : "warm ") + key + ": the tap decodes nothing (" + s.tapDecodes + ")", s.tapDecodes == 0);
+                Check((cold ? "cold " : "warm ") + key + ": the tap shows the stock idle at once",
+                      s.shownAtTap == ShipHullArt.Get(id, ShipSkins.Stock, 0, 0));
+                Check((cold ? "cold " : "warm ") + key + ": at most one skin decoded in any frame (" + s.mostInAFrame + ")",
+                      s.mostInAFrame <= 1);
+                Check((cold ? "cold " : "warm ") + key + ": its colour round played (" + s.colourShown + "/" + colours + " colours)",
+                      s.colourShown == colours);
+                if (cold) Check("cold " + key + ": every colour decoded once (" + s.decodes + "/" + colours + ")", s.decodes == colours);
+                else Check("warm " + key + ": reselect decodes nothing (" + again.decodes + ")", again.decodes == 0 && again.tapDecodes == 0);
+                Check(key + ": at most " + CodexShipColours.MaxShips + " ships' colours held (" + CodexShipColours.LoadedShips + ")",
+                      CodexShipColours.LoadedShips <= CodexShipColours.MaxShips);
+                Check(key + ": the shared skin sheets are untouched (" + ShipHullArt.LoadedSkinSheets + ")",
+                      ShipHullArt.LoadedSkinSheets == sharedBefore);
+            }
+            if (cold)
+            {
+                // The ships just viewed are kept: going back to the last one decodes nothing.
+                var last = panel.CardEntry(n - 1);
+                var re = Select(panel, last);
+                Check("reselecting the last ship viewed decodes nothing (" + re.decodes + ")", re.decodes == 0);
             }
         }
+        Check("cold select within " + SelectBudgetMs + " ms (max " + coldMax.ToString("0.0") + ")", coldMax <= SelectBudgetMs);
+        Check("warm select within " + SelectBudgetMs + " ms (max " + warmMax.ToString("0.0") + ")", warmMax <= SelectBudgetMs);
         Debug.Log("[CSS] TIME summary: cold select avg " + (coldTotal / n).ToString("0.0") + " ms max " + coldMax.ToString("0.0") +
                   " ms; warm select avg " + (warmTotal / n).ToString("0.0") + " ms max " + warmMax.ToString("0.0") +
                   " ms; worst detail frame " + worstAny.ToString("0.0") + " ms");
 
+        Check("the codex holds colours while open (" + CodexShipColours.LoadedStrips + " strips)", CodexShipColours.LoadedStrips > 0);
         panel.Close();
         panel.SkipAnimations();
+        Check("closing the codex frees every colour strip (" + CodexShipColours.LoadedStrips + " left, " +
+              CodexShipColours.LoadedShips + " ships)", CodexShipColours.LoadedStrips == 0 && CodexShipColours.LoadedShips == 0);
+        Check("closing the codex leaves the shared skin sheets alone", ShipHullArt.LoadedSkinSheets == sharedBefore);
+
+        CheckStripPixels();
+        CheckSharedArtUntouched();
+    }
+
+    // The codex's strip is the skin's intact idle row: each drawing matches
+    // the game's own frame (ShipHullArt.Get, state 0) far closer than the
+    // wrecked one (state 2), so the crop took the right row and columns.
+    static void CheckStripPixels()
+    {
+        foreach (int id in new[] { ShipId.Starter, 16 })
+        {
+            if (ShipSkins.CountFor(id) < 2) continue;
+            for (int k = 0; k < ShipSkins.PerShip + 2 && !CodexShipColours.Warm(id); k++) { }
+            for (int d = 0; d < ShipHullArt.IdleDrawings; d += 5)
+            {
+                var mine = CodexShipColours.Drawing(id, 1, d);
+                var intact = ShipHullArt.Get(id, 1, 0, d);
+                var wreck = ShipHullArt.Get(id, 1, ShipHullArt.States - 1, d);
+                float same = Diff(mine, intact), other = Diff(mine, wreck);
+                Check(ShipId.KeyOf(id) + " drawing " + d + ": the codex strip is the intact frame (diff " + same.ToString("0.000") +
+                      " vs wreck " + other.ToString("0.000") + ")", mine != null && same < .03f && same < other);
+            }
+        }
+        CodexShipColours.ReleaseAll();
+        ShipHullArt.ReleaseUnusedSkins();
+    }
+
+    const int Probe = 64;
+
+    static float Diff(Sprite a, Sprite b)
+    {
+        if (a == null || b == null) return 1f;
+        var pa = Read(a);
+        var pb = Read(b);
+        double sum = 0;
+        for (int i = 0; i < pa.Length; i++)
+            sum += Math.Abs(pa[i].r - pb[i].r) + Math.Abs(pa[i].g - pb[i].g) + Math.Abs(pa[i].b - pb[i].b) + Math.Abs(pa[i].a - pb[i].a);
+        return (float)(sum / (pa.Length * 4.0 * 255.0));
+    }
+
+    // The sprite's rect of its texture, resampled to Probe x Probe on the GPU.
+    static Color32[] Read(Sprite s)
+    {
+        var t = s.texture;
+        var r = s.textureRect;
+        var rt = RenderTexture.GetTemporary(Probe, Probe, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+        Graphics.Blit(t, rt, new Vector2(r.width / t.width, r.height / t.height), new Vector2(r.x / t.width, r.y / t.height));
+        var prev = RenderTexture.active;
+        RenderTexture.active = rt;
+        var read = new Texture2D(Probe, Probe, TextureFormat.RGBA32, false);
+        read.ReadPixels(new Rect(0, 0, Probe, Probe), 0, 0);
+        read.Apply();
+        RenderTexture.active = prev;
+        RenderTexture.ReleaseTemporary(rt);
+        var px = read.GetPixels32();
+        Object.DestroyImmediate(read);
+        return px;
+    }
+
+    // The game's own art paths still work beside the codex: the flying
+    // ship's prewarm (hull + roll), and the title traffic's colourway decode.
+    static void CheckSharedArtUntouched()
+    {
+        int id = ShipId.Starter;
+        CodexShipColours.Warm(id);
+        ShipHullArt.Prewarm(id);
+        Check("the run's prewarm still cuts the hull and its roll beside the codex",
+              ShipHullArt.Get(id, 0, 0) != null && ShipHullArt.Roll(id, ShipSkins.Shown(id), 0, 3) != null);
+        var traffic = ShipHullArt.Get(id, 1, 0, 0);
+        Check("a shared skin sheet still decodes beside the codex's strips", traffic != null && ShipHullArt.IsSkinLoaded(id, 1));
+        CodexShipColours.ReleaseAll();
+        Check("the codex freeing its strips leaves the shared sheet and its frames alive",
+              traffic != null && traffic.texture != null && ShipHullArt.IsSkinLoaded(id, 1));
+        ShipHullArt.ReleaseUnusedSkins();
     }
 
     // Taps ship `e` (detail + its first frame), then plays WatchSeconds of
@@ -104,6 +236,8 @@ public static class CodexShipSelectTest
     static Sample Select(CodexPanel panel, CodexEntry e)
     {
         var s = new Sample();
+        int id = CodexCatalogue.ShipIndex(e.id);
+        int dec0 = CodexShipColours.Decodes;
         var sw = Stopwatch.StartNew();
         long b0 = GC.GetAllocatedBytesForCurrentThread();
         panel.ShowDetail(e);
@@ -112,13 +246,22 @@ public static class CodexShipSelectTest
         sw.Stop();
         s.ms = sw.Elapsed.TotalMilliseconds;
         s.bytes = GC.GetAllocatedBytesForCurrentThread() - b0;
+        s.tapDecodes = CodexShipColours.Decodes - dec0;
+        s.shownAtTap = panel.DetailAnimator.Shown;
+        var seen = new bool[ShipSkins.PerShip];
         for (float t = 0f; t < WatchSeconds; t += Frame)
         {
+            int before = CodexShipColours.Decodes;
             sw.Restart();
             panel.TickAnimations(Frame);
             sw.Stop();
             s.worstMs = Math.Max(s.worstMs, sw.Elapsed.TotalMilliseconds);
+            s.mostInAFrame = Math.Max(s.mostInAFrame, CodexShipColours.Decodes - before);
+            for (int skin = 1; skin < ShipSkins.CountFor(id); skin++)
+                if (panel.DetailAnimator.Shown != null && panel.DetailAnimator.Shown == CodexShipColours.Drawing(id, skin, 0)) seen[skin] = true;
         }
+        s.decodes = CodexShipColours.Decodes - dec0;
+        for (int skin = 1; skin < seen.Length; skin++) if (seen[skin]) s.colourShown++;
         panel.ShowGrid();
         panel.SkipAnimations();
         return s;

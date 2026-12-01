@@ -442,7 +442,8 @@ public static partial class CodexTest
             Check(e.id + " lore is filled in", !string.IsNullOrEmpty(e.lore) && e.lore.Trim().Length > 40);
             var a = CodexAnimations.For(e);
             bool art = a != null && a.HasArt && Array.TrueForAll(a.idle, s => s != null);
-            if (a != null && a.tells != null) foreach (var t in a.tells) art &= Array.TrueForAll(t, s => s != null);
+            // (a ship's colour tell is pending until the detail view warms it: checked below)
+            if (a != null && a.tells != null && a.warm == null) foreach (var t in a.tells) art &= Array.TrueForAll(t, s => s != null);
             Check(e.id + " art: sprite and every animation frame present", e.Sprite != null && art);
             var kind = CodexAnimations.KindOf(e);
             if (kind == CodexAnimKind.Enemy || kind == CodexAnimKind.Mine || kind == CodexAnimKind.Boss)
@@ -454,15 +455,32 @@ public static partial class CodexTest
         foreach (int ship in ShipId.All)
         {
             var a = CodexAnimations.For(Codex.Find(CodexCatalogue.ShipPrefix + ShipId.KeyOf(ship)));
-            bool ok = a != null && a.HasTell && a.tells.Length == 1;
+            bool ok = a != null && a.HasTell && a.tells.Length == 1 && a.warm != null;
+            if (ok)
+            {
+                // the colours come in a skin a step (CodexShipColours), then the tell is whole
+                for (int k = 0; k < ShipSkins.PerShip + 2 && !a.warm(); k++) { }
+                ok &= a.EnsureTell(0);
+            }
             if (ok)
             {
                 var skins = new HashSet<Sprite>(a.tells[0]);
+                int d = ShipHullArt.IdleDrawingAt(.5f);
                 for (int skin = 1; skin < ShipSkins.CountFor(ship); skin++)
-                    ok &= skins.Contains(ShipHullArt.Get(ship, skin, 0, ShipHullArt.IdleDrawingAt(.5f)));
+                {
+                    var mine = CodexShipColours.Drawing(ship, skin, d);
+                    var game = ShipHullArt.Get(ship, skin, 0, d);
+                    // the codex's own cut of the skin: the game's frame, same size, pivot and scale
+                    ok &= mine != null && skins.Contains(mine) && game != null &&
+                          mine.texture.name.StartsWith(game.texture.name) &&
+                          mine.rect.size == game.rect.size && mine.pixelsPerUnit == game.pixelsPerUnit &&
+                          mine.bounds == game.bounds;
+                }
             }
             Check("ship " + ShipId.KeyOf(ship) + " detail cycles through its other colours", ok);
         }
+        CodexShipColours.ReleaseAll();
+        ShipHullArt.ReleaseUnusedSkins();
 
         // Counts, for the record.
         foreach (CodexCategory c in Enum.GetValues(typeof(CodexCategory)))
