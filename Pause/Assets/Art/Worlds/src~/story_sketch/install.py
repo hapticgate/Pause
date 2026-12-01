@@ -57,7 +57,7 @@ def frost(src):
 # first view). The r1 tile, its prop overlays and its data go to Art/Worlds/Verdant/backdrop_v2_r1_old~ first (kept, not imported). Every Verdant
 # ground takes the shot line's soft knee in LINEAR light (VerdantShotVisibilityTest; backdrop_r1~/build_r1.py knee). The one overlay is the survey
 # mast's beacon on the karst (v3's beacon strip, the same 8 frames), at BEACON (tile texels, measured on the painting).
-BEACON=(251,437)
+BEACON=(323,397)          # (moved from (251,437) with the 2026-12-01 canopy repaint: the mast is now drawn on the post's east side)
 def knee_rgb(a8, t=.12, s=.35):
     a=a8.astype(np.float64)/255
     lin=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); y=lin@np.array([.2126,.7152,.0722])

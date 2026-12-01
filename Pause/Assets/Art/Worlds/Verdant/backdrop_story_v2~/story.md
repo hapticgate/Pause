@@ -97,7 +97,7 @@ quiet: the swamp taking the town back, small life only.
   (patches/: huts the painter had put in the drowned polders removed, the breach made a real gap), graded to Verdant's lane numbers,
   the shot line's knee applied, the island's nose dimmed a touch (the landmark limit). 191 keep-out discs (190 covering all but the peat
   backswamp forest and the island tail's clearing, + the commons' beasts disc); the herd walks the commons (beasts_r1~/herds.json "2");
-  the beacon at texel (251, 437); the tile is installed unrolled and VerdantTuning.StartV[2] = .735 opens the run over the Narrows and the head.
+  the beacon at texel (323, 397) (251, 437 before the canopy repaint); the tile is installed unrolled and VerdantTuning.StartV[2] = .735 opens the run over the Narrows and the head.
 
 ## What is NOT there
 No repeated islet / stilt-platform motif, no stilt platform outside Hullhaven and the fishing camp, no boardwalk that
@@ -113,7 +113,7 @@ The user's rule: props are placed in a sensible, story-driven way, never thrown 
 | egret flock 1 | (790, 3030), (800, 3500), (832, 2810) | egrets (5): the drowned polders and the Narrows' east marsh, shallow still water full of fish |
 | egret flock 2 | (150, 2580), (100, 2900), (110, 3180) | egrets (4): the west backswamps and the Lily Mere's reedy shallows |
 | egret flock 3 | (765, 505), (785, 630) | egrets (3): the reed marsh in the karst bend at the head of the delta |
-| beacon | (251, 437) | the survey post's mast beacon on the biggest karst tower (the colony's old mark, still blinking) |
+| beacon | (323, 397) | the survey post's mast beacon on the biggest karst tower (the colony's old mark, still blinking) |
 | smoke | (735, 1745) | cook smoke: Hullhaven's one kept house, by the hull's East Arm jetty |
 | smoke | (600, 949) | cook smoke: the rice grower at the paddies on the island's nose (the terraces still worked) |
 | smoke | (817, 2606) | cook smoke: the last polder family's house on the dyke's edge (their fields drowned, they fish now) |
@@ -184,3 +184,25 @@ Mekong delta.
 - Both joined by src~/story_sketch/geometry_compose2.py as alpha patches (alpha = the feathered edit mask). The plan is unchanged (the rim and
   the bank were never in it), so class map, mask.txt and the 234 keep-outs stand; 99% of the Mere's repainted texels and every new water texel
   but a handful lie under keep-outs. Worst disc: mean luminance .315, p90 .506.
+
+## Canopy repaint (2026-12-01): readable tree crowns
+The user, after a playtest: the swamp "feels too much like a painting and low rez with the trees ... the trees are all just stuck? or all the same?"
+The forest was a uniform speckle of leaf clusters (no single tree, no lit side, no cast shadow, no floor showing), the water diagonal speckle noise,
+and the pixel finish over that soft painting turned the foliage to mush. A one-section test (the Mangrove Narrows) was approved ("looks much better").
+- Repainted whole, in four sequential Codex sections over the CURRENT art (image 1: the layout kept -- every shore, landmark and site in place),
+  the plan (image 2), the anchors' crops (image 3, style_anchor.jpg: the rendering only) and crops of the Swallowed City (v3, image 4: the
+  same planet's crowns, moss and water); each section handed the finished band of the neighbour painted before it (the last one both, across
+  the wrap). Prompts: prompts/canopy_s0..s3.md; scripts: ../canopy_repaint~/ (paint_map.py, build_map.py, finish2.py, validate.py).
+- The forest is individual crowns now: three species (round bottle-green mangrove, spiky nipa / fan palms on the water and in the wet gaps,
+  lighter lobed emergent hardwoods above the rest) and a few grey dead snags; every crown lit upper-left, shaded lower-right, casting its
+  shadow down-right; gaps with peat, moss and black pools; wet dark banks, overhanging crowns and roots at every shore. The water is calm
+  (long current lines with the river, dark tree reflections at the banks, a few rings; duckweed, lily pads and logs on the backswamp water).
+- The karst (the big rock set piece) repainted in the anchors' hand on the same footprint: faceted fluted towers, lit upper-left ledges,
+  dark lower-right faces and cracks, moss and wet streaks, ferns and trees on the ledges, a cast shadow, a damp reedy ring at its foot.
+  The post's mast is now drawn on the post's east side: the beacon moved to its top, (323, 397) (was (251, 437); install.py BEACON).
+- The Lily Mere's north side carries no rim trace (the section prompt forbade any ring, rim or reedy arc); the head marsh's south shore
+  wanders (no straight diagonal).
+- Joined by a min-error seam cut inside each 320-row overlap (no blend), the wrap included; finished by pixel_finish verdant2 with one change
+  (finish2.py: a chromatic texel never snaps to the pinned cool-grey ramp -- it had put grey-white "snow" specks on the leaf highlights);
+  then install.py's knee and the island nose's dim, as before. Nothing moved: class map, mask, 234 keep-outs, guns.json, the herd, the egret
+  roosts and every live overlay site stand as they were (all checked on the new art); worst disc mean luminance .325 (<= .34), p90 .506.
