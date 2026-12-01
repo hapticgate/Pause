@@ -336,11 +336,11 @@ public class SpaceDock : MonoBehaviour
         var startWorld = SceneUtil.FindAny(DockStartWorld.Name);
         var startRow = startWorld != null ? startWorld.GetComponent<DockStartWorld>() : null;
         if (startRow != null && startRow.Row != null) header.Add((RectTransform)startRow.Row.transform);
-        foreach (string name in new[] { "PlayButton", "BackButton" })
-        {
-            var go = SceneUtil.FindAny(name);
-            if (go != null && go.transform is RectTransform) footer.Add((RectTransform)go.transform);
-        }
+        // BACK is the shared BackButton, top-left: the lot stays under it like under the rest of the header
+        var back = SceneUtil.FindAny(BackButton.ObjectName);
+        if (back != null && back.transform is RectTransform) header.Add((RectTransform)back.transform);
+        var play = SceneUtil.FindAny("PlayButton");
+        if (play != null && play.transform is RectTransform) footer.Add((RectTransform)play.transform);
     }
 
     // ---------------------------------------------------------------- layout
@@ -1147,8 +1147,8 @@ public class SpaceDock : MonoBehaviour
         }
         if (canvas == null) return;
         DockStartWorld.Build(canvas.transform);
-        PlaceFooter("BackButton", canvas.transform, -1);
-        PlaceFooter("PlayButton", canvas.transform, 1);
+        AdoptBack(canvas.transform);
+        PlaceFooter("PlayButton", canvas.transform, 0);
 
         var instructionGo = SceneUtil.FindAny("~DockInstruction");
         if (instructionGo != null)
@@ -1189,6 +1189,16 @@ public class SpaceDock : MonoBehaviour
     // Android does not report as a safe-area inset.
     const float FooterTapPad = 24f;
 
+    // The scene's BACK becomes the shared BackButton (top-left of the safe area, as on every page), on the dock canvas.
+    static void AdoptBack(Transform parent)
+    {
+        var go = SceneUtil.FindAny(BackButton.ObjectName);
+        if (go == null) return;
+        go.transform.SetParent(parent, false);
+        var t = go.GetComponentInChildren<Text>(true);
+        BackButton.Adopt(go, t != null ? t.font : null);
+    }
+
     static void PlaceFooter(string name, Transform parent, int side)
     {
         var go = SceneUtil.FindAny(name);
@@ -1217,22 +1227,26 @@ public class SpaceDock : MonoBehaviour
         Place("starDustText", DustY, true);
         Place("~DockInstruction", InstructionY, true);
         Place(DockStartWorld.Name, DockStartWorld.Y, true);
-        foreach (string name in new[] { "BackButton", "PlayButton" })
+        // LIFT-OFF alone in the footer, centred in the safe area (BACK is the shared top-left one)
         {
-            var go = SceneUtil.FindAny(name);
+            var go = SceneUtil.FindAny("PlayButton");
             var rt = go != null ? go.GetComponent<RectTransform>() : null;
             var canvas = go != null ? go.GetComponentInParent<Canvas>() : null;
-            if (rt == null || canvas == null) continue;
-            float sf = Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
-            float canvasW = ScreenInfo.Width / sf;
-            float safeL = ScreenInfo.SafeLeftInset / sf, safeR = ScreenInfo.SafeRightInset / sf;
-            float room = canvasW - safeL - safeR - 2f * FooterSide - FooterGap;
-            float w = Mathf.Clamp(room * .5f, 0f, FooterW);
-            float side = Mathf.Sign(rt.anchoredPosition.x == 0f ? (name == "PlayButton" ? 1f : -1f) : rt.anchoredPosition.x);
-            float centre = (safeL - safeR) * .5f;
-            rt.sizeDelta = new Vector2(w, FooterH);
-            rt.anchoredPosition = new Vector2(centre + side * (FooterGap + w) * .5f, FooterY + ScreenInfo.SafeBottomInset / sf);
+            if (rt != null && canvas != null)
+            {
+                float sf = Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
+                float canvasW = ScreenInfo.Width / sf;
+                float safeL = ScreenInfo.SafeLeftInset / sf, safeR = ScreenInfo.SafeRightInset / sf;
+                float room = canvasW - safeL - safeR - 2f * FooterSide;
+                float w = Mathf.Clamp(room, 0f, FooterW);
+                float centre = (safeL - safeR) * .5f;
+                rt.sizeDelta = new Vector2(w, FooterH);
+                rt.anchoredPosition = new Vector2(centre, FooterY + ScreenInfo.SafeBottomInset / sf);
+            }
         }
+        var back = SceneUtil.FindAny(BackButton.ObjectName);
+        var bb = back != null ? back.GetComponent<BackButton>() : null;
+        if (bb != null) bb.Place();
     }
 
     static void Place(string name, float y, bool fromTop)
@@ -1242,7 +1256,8 @@ public class SpaceDock : MonoBehaviour
         var canvas = go != null ? go.GetComponentInParent<Canvas>() : null;
         if (rt == null || canvas == null) return;
         float sf = Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
-        float inset = fromTop ? -ScreenInfo.SafeTopInset / sf : ScreenInfo.SafeBottomInset / sf;
+        // from the top: under the safe area's top and the shared BACK's band (top-left)
+        float inset = fromTop ? -(ScreenInfo.Height - BackButton.ContentTopPixels()) / sf : ScreenInfo.SafeBottomInset / sf;
         rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y + inset);
     }
 }

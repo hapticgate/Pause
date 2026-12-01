@@ -33,7 +33,6 @@ public class ShopPanel : MonoBehaviour
     public const float RowPad = 20f;
     public const float SectionGap = 36f;
     public const float HeaderHeight = 84f;
-    public const float FooterHeight = ButtonHeight + 48f;
     public const float PollSeconds = .25f;
     public const float BoosterRowHeight = 216f;  // pad + buy button + switch tap strip (ButtonHeight) + pad
     public const float StatusHeight = 30f;
@@ -69,7 +68,8 @@ public class ShopPanel : MonoBehaviour
 
     Canvas canvas;
     Font font;
-    RectTransform panel, viewport, content, headerRoot, footerRoot;
+    RectTransform panel, viewport, content, headerRoot;
+    global::BackButton back;
     Image scrim;
     Text title, dust, storeNote, restoreNote, restoreLabel;
     RectTransform restoreRoot;
@@ -96,6 +96,7 @@ public class ShopPanel : MonoBehaviour
     public ScrollRect Scroll { get { return scroll; } }
     public ScrollHint Hint { get { return hint; } }
     public Button BackButton { get; private set; }
+    public global::BackButton BackControl { get { return back; } }
     public Text DustText { get { return dust; } }
     public Text StoreNote { get { return storeNote; } }
     public Button RestoreButton { get { return restoreButton; } }
@@ -202,21 +203,9 @@ public class ShopPanel : MonoBehaviour
             foreach (var row in section.rows) rows.Add(BuildRow(row));
         }
 
-        // footer: BACK
-        footerRoot = CodexUi.NewRect("Footer", panel);
-        var frame = CodexUi.NewImage("BackButton", footerRoot, CodexUi.CodexSprite("cx_button"), Color.white, true);
-        frame.raycastTarget = true;
-        CodexUi.Stretch(frame.rectTransform);
-        var backEdge = CodexUi.NewImage("Edge", frame.rectTransform, CodexUi.CodexSprite("cx_button_edge"), CodexUi.Accent, true);
-        CodexUi.Stretch(backEdge.rectTransform);
-        var back = frame.gameObject.AddComponent<Button>();
-        back.targetGraphic = frame;
-        var colors = back.colors; colors.pressedColor = CodexUi.Select; colors.fadeDuration = .08f; back.colors = colors;
-        back.onClick.AddListener(BackNavigator.Back);
-        BackButton = back;
-        var label = CodexUi.NewText("Label", frame.rectTransform, font, "BACK", 30, CodexUi.Body, TextAnchor.MiddleCenter);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 2f);
-        CodexUi.Stretch(label.rectTransform);
+        // BACK: the shared BackButton (top-left of the safe area, as on every page)
+        back = global::BackButton.Create(panel, font);
+        BackButton = back.Button;
     }
 
     static void FitText(Text t, int min, int max)
@@ -410,6 +399,7 @@ public class ShopPanel : MonoBehaviour
         var safe = CodexUi.SafeAreaUnits(canvas);
         lastSize = size;
         lastSafe = safe;
+        safe = global::BackButton.BelowBand(safe, canvas);   // the header sits under BACK's band
 
         float width = Mathf.Min(MaxContentWidth, safe.width - 2f * Margin);
         float centerX = safe.center.x;
@@ -423,13 +413,10 @@ public class ShopPanel : MonoBehaviour
         float numW = Mathf.Min(dustW - 52f, dust.preferredWidth);
         SetRect(dustIcon.rectTransform, width - numW - 52f, 20f, 44f, 44f, headerRoot);
         pulseShift = 0f;
-        // footer
-        float footerBottom = safe.yMin + 12f;
-        float backW = Mathf.Min(300f, width);
-        Place(footerRoot, new Rect(centerX - backW * .5f, footerBottom + 24f, backW, ButtonHeight));
-        // viewport between them
+        if (back != null) back.Place();
+        // the list: from under the header to the safe area's foot
         float vTop = headerTop - HeaderHeight - 8f;
-        float vBottom = footerBottom + 24f + ButtonHeight + 24f;
+        float vBottom = safe.yMin + 12f;
         Place(scroll.GetComponent<RectTransform>(), new Rect(centerX - width * .5f - Margin, vBottom, width + 2f * Margin, Mathf.Max(100f, vTop - vBottom)));
 
         // content: top to bottom

@@ -112,6 +112,7 @@ public partial class LeaderboardPanel : MonoBehaviour
     public static Layout ComputeLayout(Vector2 screen, Rect safe)
     {
         if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        safe = BackButton.BelowBandPixels(safe);   // the panel stays under the shared BACK's band (top-left)
         float fit = Mathf.Min(safe.width * FillWidth / DesignWidth, safe.height * FillHeight / DesignHeight);
         float scale = UiScale.Apply(fit, MinTapUnits, 0f);
         var units = new Vector2(Mathf.Min(DesignWidth, safe.width * FillWidth / scale),
@@ -154,7 +155,9 @@ public partial class LeaderboardPanel : MonoBehaviour
     public readonly List<string> HeaderBoards = new List<string>();
     public string SelectedTab { get; private set; }
     public Button ViewAllButton { get; private set; }
-    public Button CloseButton { get; private set; }
+    public Button CloseButton { get { return backControl != null ? backControl.Button : null; } }
+    public BackButton BackControl { get { return backControl; } }
+    BackButton backControl;
     public Button ActionButton { get; private set; }   // SIGN IN / RETRY, when shown
     readonly List<Image> shipImages = new List<Image>();
     readonly List<int> shipIds = new List<int>();
@@ -310,6 +313,8 @@ public partial class LeaderboardPanel : MonoBehaviour
         panelRoot.anchorMin = panelRoot.anchorMax = panelRoot.pivot = new Vector2(.5f, .5f);
         ApplyLayout();
         BuildPanel();
+        // BACK: the shared BackButton (top-left of the safe area, as on every page); BackNavigator closes the panel
+        backControl = BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
     }
 
     // Everything inside the panel, for its current size.
@@ -373,9 +378,7 @@ public partial class LeaderboardPanel : MonoBehaviour
 
         playerRow = Place(panelRoot, "PlayerRow", 0f, PlayerRowTop - Drop, Inner, PlayerRowHeight).gameObject;
 
-        CloseButton = MakeButton(panelRoot, "Back", -Inner * .25f - 8f, ButtonsTop - Drop, Inner * .5f - 16f, ButtonHeight,
-                                 "BACK", TagPalette.Muted, Close);
-        ViewAllButton = MakeButton(panelRoot, "ViewAll", Inner * .25f + 8f, ButtonsTop - Drop, Inner * .5f - 16f, ButtonHeight,
+        ViewAllButton = MakeButton(panelRoot, "ViewAll", 0f, ButtonsTop - Drop, Inner * .5f - 16f, ButtonHeight,
                                    "VIEW ALL", AkiraPalette.Cyan, ViewAll);
     }
 

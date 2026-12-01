@@ -70,7 +70,6 @@ public partial class CodexPanel : MonoBehaviour
     public const float TabsHeight = TabRows * TabRowHeight + (TabRows - 1) * TabRowGap;
     public const float TabGap = 12f;
     public const int TabLabelSize = 24, TabLabelMinSize = 16;
-    public const float BackWidth = 288f, BackHeight = 100f;
     public const float Gap = 16f;
     public const float MinCard = 170f;     // 3 columns on a phone (716-unit grid), 4 on a tablet-wide panel
     public const float CardNameHeight = 54f;
@@ -144,7 +143,8 @@ public partial class CodexPanel : MonoBehaviour
     {
         public Rect panel;      // canvas units, centre-origin
         // The rest are panel-local (origin at the panel centre).
-        public Rect header, divider, tabs, body, detail, back;
+        // (BACK is the shared BackButton, top-left of the safe area: Fit keeps the panel under its band.)
+        public Rect header, divider, tabs, body, detail;
         // Sectioned tabs (ENEMIES, HAZARDS): the jump-chip row, and the
         // scrolling list under it (the body less the chips).
         public Rect chips, list;
@@ -189,16 +189,15 @@ public partial class CodexPanel : MonoBehaviour
         l.header = new Rect(left, top - HeaderHeight, iw, HeaderHeight);
         l.divider = CodexUi.Centered(0f, l.header.yMin - HeaderDividerGap - DividerHeight * .5f, iw * .7f, DividerHeight);
         l.tabs = new Rect(left, l.divider.yMin - DividerTabsGap - TabsHeight, iw, TabsHeight);
-        l.back = CodexUi.Centered(0f, bottom + BackHeight * .5f, BackWidth, BackHeight);
         l.tabRowHeight = TabRowHeight;
         l.tabRowGap = TabRowGap;
         if (l.wide) return WideLayout(l, iw, left, bottom);
-        l.body = Rect.MinMaxRect(left, l.back.yMax + BodyGap, left + iw, l.tabs.yMin - BodyGap);
+        l.body = Rect.MinMaxRect(left, bottom, left + iw, l.tabs.yMin - BodyGap);
         l.collectBar = new Rect(left, l.body.yMax - CollectBarHeight, iw, CollectBarHeight);
         l.catBody = Rect.MinMaxRect(left, l.body.yMin, left + iw, l.collectBar.yMin - CollectBarGap);
         l.chips = new Rect(left, l.catBody.yMax - ChipsHeight, iw, ChipsHeight);
         l.list = Rect.MinMaxRect(left, l.catBody.yMin, left + iw, l.chips.yMin - ChipsGap);
-        l.detail = Rect.MinMaxRect(left, l.back.yMax + BodyGap, left + iw, l.divider.yMin - DividerTabsGap);
+        l.detail = Rect.MinMaxRect(left, bottom, left + iw, l.divider.yMin - DividerTabsGap);
 
         float gridW = iw - 2f * GridInset;
         l.columns = Mathf.Clamp(Mathf.FloorToInt((gridW + Gap) / (MinCard + Gap)), 2, 5);
@@ -214,7 +213,7 @@ public partial class CodexPanel : MonoBehaviour
     static Layout WideLayout(Layout l, float iw, float left, float bottom)
     {
         l.tabRowHeight = WideTabRowHeight;
-        float top = l.divider.yMin - DividerTabsGap, floor = l.back.yMax + BodyGap;
+        float top = l.divider.yMin - DividerTabsGap, floor = bottom;
         // a short canvas (a Z Flip cover screen at a high density) gives the rail less than five rows and four gaps:
         // the gaps give way first (the rows stay finger-sized)
         l.tabRowGap = Mathf.Clamp((top - floor - WideRows * WideTabRowHeight) / (WideRows - 1), 2f, TabRowGap);
@@ -438,8 +437,7 @@ public partial class CodexPanel : MonoBehaviour
     Text detailName, detailPillLabel, detailSubtitle, detailLore, detailIndex;
     Image detailPill, detailLoreCard, detailLoreEdge;
     RectTransform detailArtBox;
-    RectTransform backSlot;
-    Button backBtn;
+    global::BackButton backButton;
     RectTransform chipsRoot;
     CanvasGroup chipsGroup;
     CodexAchievementsView ach;
@@ -528,7 +526,8 @@ public partial class CodexPanel : MonoBehaviour
     public CodexEntry DetailEntry { get { return detailEntry; } }
     public RectTransform Panel { get { return panel; } }
     public Layout CurrentLayout { get { return layout; } }
-    public Button BackButton { get { return backBtn; } }
+    public Button BackButton { get { return backButton != null ? backButton.Button : null; } }
+    public global::BackButton BackControl { get { return backButton; } }
     public Text DetailName { get { return detailName; } }
     public Image DetailPill { get { return detailPill; } }
     public Image DetailLoreCard { get { return detailLoreCard; } }
@@ -582,7 +581,7 @@ public partial class CodexPanel : MonoBehaviour
         lastH = ScreenInfo.Height;
         lastSafe = ScreenInfo.SafeArea;
         Canvas.ForceUpdateCanvases();
-        ApplyLayout(CodexUi.SafeAreaUnits(canvas));
+        ApplyLayout(global::BackButton.BelowBand(CodexUi.SafeAreaUnits(canvas), canvas));   // the panel stays under BACK's band
     }
 
     // Public so tests can lay the panel out for any safe area.
@@ -616,7 +615,7 @@ public partial class CodexPanel : MonoBehaviour
         CodexUi.Place(grid, gridRect);
         CodexUi.Place(chipsRoot, layout.chips);
         CodexUi.Place(detail, layout.detail);
-        CodexUi.Place(backSlot, layout.back);
+        if (backButton != null) backButton.Place();
 
         SizeDots();
         LayoutCards();
@@ -1272,6 +1271,12 @@ public partial class CodexPanel : MonoBehaviour
         panel.localScale = new Vector3(s, s, 1f);
         panelGroup.interactable = phase == Phase.Open || phase == Phase.Opening;
         panelGroup.blocksRaycasts = phase != Phase.Hidden;
+        if (backButton != null)
+        {
+            backButton.Group.alpha = panelGroup.alpha;
+            backButton.Group.interactable = panelGroup.interactable;
+            backButton.Group.blocksRaycasts = panelGroup.blocksRaycasts;
+        }
 
         // Grid <-> detail cross-slide.
         float swap = CodexUi.EaseOutCubic((now - swapAt) / SwapDuration);

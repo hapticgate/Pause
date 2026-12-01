@@ -761,11 +761,13 @@ public static class ScreenFitScreens
     {
         foreach (var t in modal.GetComponentsInChildren<Text>())
         {
+            if (t.GetComponentInParent<BackButton>() != null) continue;   // the shared BACK: sized by the screen (the rig's BACK check)
             if (t.resizeTextForBestFit ? t.resizeTextMinSize < 16 : t.fontSize < 16)
                 rig.Fail("LEADERBOARD", "settings " + t.name, "type under the 16-unit floor", rig.PixelRect(t.rectTransform));
         }
         foreach (var b in modal.GetComponentsInChildren<Button>())
         {
+            if (b.GetComponent<BackButton>() != null) continue;
             var rt = (RectTransform)b.transform;
             if (rt.rect.height < LeaderboardPanel.MinTapUnits - .1f)
                 rig.Fail("LEADERBOARD", "settings " + b.name, "tap target under 100 units", rig.PixelRect(rt));

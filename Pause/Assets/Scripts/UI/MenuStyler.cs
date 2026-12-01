@@ -27,6 +27,7 @@ public class MenuStyler : MonoBehaviour
         var styler = new GameObject("~MenuStyler").AddComponent<MenuStyler>();
         foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
+            if (button.GetComponent<BackButton>() != null) continue;   // the shared BACK keeps its own look (BackButton)
             var label = button.GetComponentInChildren<Text>(true);
             if (label == null) continue;
             // the space dock's ship card keeps its own clean type: no ink outline / red cel drop behind its labels

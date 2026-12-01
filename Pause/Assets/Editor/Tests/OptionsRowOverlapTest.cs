@@ -168,7 +168,7 @@ public static class OptionsRowOverlapTest
         foreach (var h in canvas.GetComponentsInChildren<OptionsHeading>(false)) found.Add((RectTransform)h.transform);
         foreach (var rt in found)
         {
-            if (!rt.gameObject.activeInHierarchy || rt.name == "BackButton") continue;
+            if (!rt.gameObject.activeInHierarchy || rt.name == "BackButton" || rt.name == BackButton.FootName) continue;
             var r = rig.PixelRect(rt);
             if (r.width < 1f || r.height < 1f) continue;
             if (scroller != null && scroller.IsScrolling && rt.IsChildOf(scroller.Viewport))

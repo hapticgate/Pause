@@ -57,7 +57,9 @@ public class LeaderboardSettingsPanel : MonoBehaviour
     public Button ConfirmButton { get; private set; }   // confirm stage: the destructive one
     public Button CancelButton { get; private set; }
     public Button PrivacyButton { get; private set; }
-    public Button CloseButton { get; private set; }
+    public Button CloseButton { get { return backControl != null ? backControl.Button : null; } }
+    public BackButton BackControl { get { return backControl; } }
+    BackButton backControl;
     public string SyncText { get; private set; }
     public string DeleteText { get; private set; }      // the outcome line under the delete block
     public DeleteStage Stage { get; private set; }
@@ -147,6 +149,8 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         panelRoot.anchorMin = panelRoot.anchorMax = panelRoot.pivot = new Vector2(.5f, .5f);
         ApplyLayout(false);
         BuildPanel();
+        // BACK: the shared BackButton (top-left of the safe area, as on every page); BackNavigator closes the modal
+        backControl = BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
     }
 
     void BuildPanel()
@@ -172,7 +176,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         LeaderboardPanel.LabelWith(font, title, Title, 40, AkiraPalette.Bone, TextAnchor.MiddleCenter, 3.5f, 24);
 
         // The scrolling middle.
-        float viewH = Mathf.Max(100f, LeaderboardPanel.ButtonsTopUnits - Drop - BottomGap - ContentTop);
+        float viewH = Mathf.Max(100f, panelH - 30f - BottomGap - ContentTop);   // to the panel's foot (BACK is the shared top-left one)
         viewport = LeaderboardPanel.Place(panelRoot, "Content", 0f, ContentTop, inner, viewH);
         viewport.gameObject.AddComponent<RectMask2D>();
         scroll = viewport.gameObject.AddComponent<ScrollRect>();
@@ -190,8 +194,6 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         scroll.viewport = viewport;
         scroll.enabled = false;
 
-        CloseButton = LeaderboardPanel.ButtonWith(font, panelRoot, "Back", 0f, LeaderboardPanel.ButtonsTopUnits - Drop, 420f, ButtonH,
-                                                  "BACK", TagPalette.Muted, Close);
         BuildContent();
     }
 

@@ -258,9 +258,6 @@ public partial class LeaderboardPanel
         bool storeReachable = (state == State.Populated || state == State.Empty || state == State.Error)
                               && (shared == null || service.Platform.IsAvailable);
         ViewAllButton.gameObject.SetActive(storeReachable);
-        // Alone, BACK sits in the middle.
-        var back = (RectTransform)CloseButton.transform;
-        back.anchoredPosition = new Vector2(storeReachable ? -Inner * .25f - 8f : 0f, back.anchoredPosition.y);
     }
 
     static string StoreName(string platformName)

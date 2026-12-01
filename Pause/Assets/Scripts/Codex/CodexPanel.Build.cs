@@ -435,30 +435,9 @@ public partial class CodexPanel
         backdrops = new CodexBackdropsView(this, detail, font);
     }
 
+    // BACK: the shared BackButton (top-left of the safe area, as on every page); it fades with the panel (ApplyFrame).
     void BuildBack()
     {
-        backSlot = CodexUi.NewRect("BackSlot", panel);
-        var frame = CodexUi.NewImage("BackButton", backSlot, CodexUi.CodexSprite("cx_button"), Color.white, true);
-        frame.raycastTarget = true;
-        CodexUi.Stretch(frame.rectTransform);
-        var edge = CodexUi.NewImage("Edge", frame.rectTransform, CodexUi.CodexSprite("cx_button_edge"), CodexUi.Accent, true);
-        CodexUi.Stretch(edge.rectTransform);
-        backBtn = frame.gameObject.AddComponent<Button>();
-        backBtn.targetGraphic = frame;
-        var colors = backBtn.colors;
-        colors.pressedColor = CodexUi.Select;
-        colors.fadeDuration = .08f;
-        backBtn.colors = colors;
-        backBtn.onClick.AddListener(Back);
-
-        var label = CodexUi.NewText("Label", frame.rectTransform, font, "BACK", 28, CodexUi.Body, TextAnchor.MiddleLeft);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 2f);
-        const float iconSize = 40f, gap = 12f;
-        float textWidth = Mathf.Ceil(label.preferredWidth);
-        float x = -(textWidth + iconSize + gap) * .5f;
-        var icon = CodexUi.NewImage("Icon", frame.rectTransform, CodexUi.CodexSprite("cx_back"), Color.white);
-        icon.preserveAspect = true;
-        CodexUi.Place(icon.rectTransform, CodexUi.Centered(x + iconSize * .5f, 0f, iconSize, iconSize));
-        CodexUi.Place(label.rectTransform, new Rect(x + iconSize + gap, -24f, textWidth + 4f, 48f));
+        backButton = global::BackButton.Create(transform, font);
     }
 }

@@ -44,14 +44,14 @@ public static partial class CodexTest
             var local = new Rect(-l.panel.width * .5f, -l.panel.height * .5f, l.panel.width, l.panel.height);
             Check(name + ": the rail layout is for near-square screens only", l.wide == (safe.width / safe.height >= CodexPanel.WideAspect));
             if (l.wide) { CheckWideLayout(name, safe, l, local); continue; }
-            var rows = new[] { ("header", l.header), ("divider", l.divider), ("tabs", l.tabs), ("grid", l.body), ("back", l.back) };
+            var rows = new[] { ("header", l.header), ("divider", l.divider), ("tabs", l.tabs), ("grid", l.body) };
             foreach (var (rn, r) in rows)
                 Check(name + ": " + rn + " inside the panel", Contains(local, r));
             for (int i = 0; i < rows.Length; i++)
                 for (int j = i + 1; j < rows.Length; j++)
                     Check(name + ": " + rows[i].Item1 + " clear of " + rows[j].Item1, !rows[i].Item2.Overlaps(rows[j].Item2));
             Check(name + ": detail inside the panel", Contains(local, l.detail));
-            Check(name + ": detail clear of header and back", !l.detail.Overlaps(l.header) && !l.detail.Overlaps(l.back));
+            Check(name + ": detail clear of the header", !l.detail.Overlaps(l.header));
 
             float gridW = l.body.width - 2f * CodexPanel.GridInset;
             Check(name + ": >= 2 columns (" + l.columns + ")", l.columns >= 2);
@@ -59,7 +59,6 @@ public static partial class CodexTest
                   Mathf.Abs(l.columns * l.cardWidth + (l.columns - 1) * CodexPanel.Gap - gridW) < .5f);
             Check(name + ": cards are tappable (>= 150 wide)", l.cardWidth >= 150f && l.cardHeight >= 150f);
             Check(name + ": at least two rows of cards visible", l.body.height >= 2f * l.cardHeight);
-            Check(name + ": back button meets the 96-unit tap target", l.back.height >= 96f && l.back.width >= 96f);
             Check(name + ": tabs are >= 90 wide", l.tabWidth >= 90f);
             // two rows of three; each tab's touch target (its art plus half of
             // every gap around it) is 96 units square or more: 48 dp / 44 pt
@@ -92,19 +91,19 @@ public static partial class CodexTest
     }
 
     // Near-square screens (Z Flip7 cover, a foldable's inner screen): the tabs stand in a rail on the left, the body fills
-    // the pane to its right, header / divider on top and BACK underneath. Everything inside the panel, clear of everything
+    // the pane to its right, header / divider on top (BACK is the shared top-left BackButton, above the panel). Everything inside the panel, clear of everything
     // else, finger-sized, and the extra width bought more columns and a taller list than the stacked layout leaves.
     static void CheckWideLayout(string name, Rect safe, CodexPanel.Layout l, Rect local)
     {
         Check(name + ": wide panel stays inside the safe area and its cap", Contains(safe, l.panel) && l.panel.width <= CodexPanel.WideMaxWidth + .5f);
-        var rows = new[] { ("header", l.header), ("divider", l.divider), ("rail", l.tabs), ("pane", l.body), ("back", l.back) };
+        var rows = new[] { ("header", l.header), ("divider", l.divider), ("rail", l.tabs), ("pane", l.body) };
         foreach (var (rn, r) in rows) Check(name + ": " + rn + " inside the panel", Contains(local, r));
         for (int i = 0; i < rows.Length; i++)
             for (int j = i + 1; j < rows.Length; j++)
                 Check(name + ": " + rows[i].Item1 + " clear of " + rows[j].Item1, !rows[i].Item2.Overlaps(rows[j].Item2));
         Check(name + ": the rail is left of the pane, side by side", l.tabs.xMax <= l.body.xMin && Mathf.Abs(l.tabs.yMax - l.body.yMax) < .5f);
-        Check(name + ": detail inside the panel, clear of header and back, wider than the pane",
-              Contains(local, l.detail) && !l.detail.Overlaps(l.header) && !l.detail.Overlaps(l.back) && l.detail.width > l.body.width);
+        Check(name + ": detail inside the panel, clear of the header, wider than the pane",
+              Contains(local, l.detail) && !l.detail.Overlaps(l.header) && l.detail.width > l.body.width);
         bool tabsOk = true;
         for (int i = 0; i < CodexPanel.TabCount; i++)
         {
@@ -124,7 +123,6 @@ public static partial class CodexTest
               l.chips.height >= CodexPanel.WideChipRows * CodexPanel.ChipsHeight);
         Check(name + ": a section header and two card rows fit the list",
               l.list.height >= CodexPanel.SectionHeaderHeight + CodexPanel.SectionHeaderGap + 2f * l.cardHeight);
-        Check(name + ": back button meets the 96-unit tap target", l.back.height >= 96f && l.back.width >= 96f);
     }
 
     // ---- The home-screen entry point and the real panel ----

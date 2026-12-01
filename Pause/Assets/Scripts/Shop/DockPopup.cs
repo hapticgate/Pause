@@ -520,20 +520,18 @@ public partial class DockPopup : MonoBehaviour
         // edge, and the card may sit against the screen edge.
         float grow = CloseSize - 28f - 8f;
         hit.raycastPadding = new Vector4(-grow, -grow, -8f, -8f);   // (outward 8: the frame is 6+ away)
-        var label = Label("X", rt, font, 16, TextAnchor.MiddleCenter, AkiraPalette.Muted);
-        label.fontStyle = FontStyle.Bold;
-        label.text = "X";
-        Stretch(label.rectTransform);
+        // drawn as the shared BACK is (BackButton): bone X on the card plate, ink outline, the same press, click and haptic
+        BackButton.StyleClose(rt, font, 2f, 16);
         CloseButton = rt.gameObject.AddComponent<Button>();
         CloseButton.targetGraphic = hit;
         CloseButton.transition = Selectable.Transition.None;
         CloseButton.onClick.AddListener(CloseClicked);
-        CelPress.AddTo(rt.gameObject);
     }
 
     void CloseClicked()
     {
         if (!Visible) return;
+        BackButton.Feedback();
         if (onClose != null) onClose();
         else Hide();
     }
