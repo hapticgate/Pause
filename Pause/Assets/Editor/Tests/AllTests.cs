@@ -455,6 +455,7 @@ public static class AllTests
         ("AltitudeLowPassTest", AltitudeLowPassTest.Execute),
         ("LowBossTest", LowBossTest.Execute),
         ("AltitudeBannerFitTest", AltitudeBannerFitTest.Execute),
+        ("WarningCardFitTest", WarningCardFitTest.Execute),
         ("AltitudeGlitchTest", AltitudeGlitchTest.Execute),
         ("AltitudeReplayTest", AltitudeReplayTest.Execute),
         ("CannonFriendlyFireTest", CannonFriendlyFireTest.Execute),

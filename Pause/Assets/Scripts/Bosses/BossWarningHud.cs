@@ -45,6 +45,9 @@ public class BossWarningHud : MonoBehaviour
     public const float ChipW = 96f, ChipH = 84f;
     // The chip's largest pose (stage scale x punch); its slot is sized for it.
     public const float ChipMaxPunch = 1.16f;
+    // The hand-off's burst (the boss is here): 1.3, then a 1.6-wide smear. Held to the room the lane leaves either side of
+    // the chip (Layout.chipBurst), so the burst never reaches under a rail or past the screen's edge.
+    public const float ChipBurst = 1.3f, ChipBurstWide = 1.6f;
     public const float ChipGap = 10f;
     // Squeezed narrower than this share of its size, it moves under the icons.
     public const float ChipMinFit = .6f;
@@ -64,6 +67,14 @@ public class BossWarningHud : MonoBehaviour
         public Vector2 bannerTop;   // the banner's top-centre, screen px
         public float bannerScale;
         public Rect banner;         // screen px (the 3-2-1 sits in it too)
+        public Rect lane;           // the safe area inside the drawn rails (TopBand.LaneRect), screen px
+        public float chipBurst;     // the widest the hand-off's burst may scale the chip (x chipScale) and stay in the lane
+        // The chip's footprint at a scale of `k` x chipScale (pivot top-centre).
+        public Rect ChipAt(float kx, float ky)
+        {
+            float w = ChipW * kx * chipScale, h = ChipH * ky * chipScale;
+            return new Rect(chipTop.x - w * .5f, chipTop.y - h, w, h);
+        }
     }
 
     // Pure: where everything goes for a screen, its safe area and the score
@@ -104,10 +115,16 @@ public class BossWarningHud : MonoBehaviour
         float w = ChipW * ChipMaxPunch * l.chipScale, h = ChipH * ChipMaxPunch * l.chipScale;
         l.chip = new Rect(l.chipTop.x - w * .5f, l.chipTop.y - h, w, h);
 
+        // the hand-off's burst: as wide as the lane lets it be either side of the chip's centre
+        l.lane = TopBand.LaneRect(safe, screen);
+        float room = Mathf.Min(l.chipTop.x - l.lane.xMin, l.lane.xMax - l.chipTop.x);
+        l.chipBurst = Mathf.Clamp(2f * room / Mathf.Max(.0001f, ChipW * l.chipScale), 1f, ChipBurstWide);
+
         float bandBottom = Mathf.Min(actions.yMin, l.chip.yMin);
         if (hud.height > 0f) bandBottom = Mathf.Min(bandBottom, hud.yMin);
-        l.bannerScale = Mathf.Min(s, safe.width * BannerMaxWidthShare / BannerW) * BannerSizeScale;
-        l.bannerTop = new Vector2(safe.center.x, bandBottom - BannerGap * s);
+        // the banner (its 1.12 snap included) is a share of the lane, centred on it: never under a rail
+        l.bannerScale = Mathf.Min(s, l.lane.width * BannerMaxWidthShare / BannerW) * BannerSizeScale;
+        l.bannerTop = new Vector2(l.lane.center.x, bandBottom - BannerGap * s);
         float bw = BannerW * l.bannerScale, bh = BannerH * l.bannerScale;
         l.banner = new Rect(l.bannerTop.x - bw * .5f, l.bannerTop.y - bh, bw, bh);
         return l;
@@ -645,8 +662,9 @@ public class BossWarningHud : MonoBehaviour
     void AnimateHandoff()
     {
         float k = handoff / Tick;
-        if (k < 2f) SetScale(chip, layout.chipScale * 1.3f, layout.chipScale * 1.3f);
-        else if (k < 3f) SetScale(chip, layout.chipScale * 1.6f, layout.chipScale * .4f);
+        float burst = Mathf.Min(ChipBurst, layout.chipBurst), wide = Mathf.Min(ChipBurstWide, layout.chipBurst);
+        if (k < 2f) SetScale(chip, layout.chipScale * burst, layout.chipScale * ChipBurst);
+        else if (k < 3f) SetScale(chip, layout.chipScale * wide, layout.chipScale * .4f);
         else Show(chipGroup, false);
         float t = Mathf.Clamp01(handoff / Mathf.Max(.01f, BossWarningConfig.HandoffSeconds));
         float from = Mathf.Max(handoffFrom, BossWarningConfig.HandoffVignette);

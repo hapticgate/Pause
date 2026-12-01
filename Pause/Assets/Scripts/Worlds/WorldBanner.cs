@@ -137,7 +137,7 @@ public class WorldBanner : MonoBehaviour
         public float TitleHeight, SubHeight;
         public Vector2 CardOffset;      // the card's anchoredPosition from the screen's centre
         public float HalfRoom;          // the widest half-extent a pose may reach from the card's centre
-        public Rect SafeRect;           // the safe area it was fitted to, screen px
+        public Rect SafeRect;           // the safe area it was fitted to, screen px (a card's: the safe area inside the lane)
         public bool Fits;               // every intro pose is inside SafeRect with SafeMargin to spare
         // ---- the danger card (DangerCard / LayoutCard): Slab is the whole card; the type sits right of its tab ----
         public bool IsCard;
@@ -189,6 +189,9 @@ public class WorldBanner : MonoBehaviour
     {
         float s = scale > 0f ? scale : ScaleFor(screen);
         if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        // A danger card keeps every pose inside the visible lane too (TopBand.LaneRect: between the drawn rails), so on a
+        // wide window it never sits under a rail; the banner's classic slab keeps the whole safe area.
+        if (card) safe = TopBand.LaneRect(safe, screen);
         var poses = IntroFor(style);
 
         string text = message ?? "";
@@ -203,7 +206,7 @@ public class WorldBanner : MonoBehaviour
         float[] lineBase = { Measure(font, title, BaseFontSize, s) };
         float kickerBase = card ? Measure(font, kicker, KickerBase, s) : 0f;
 
-        // Horizontal room: the card is centred on the safe area's centre line.
+        // Horizontal room: the card is centred on the safe area's (a card: the lane's) centre line.
         float halfRoom = safe.width * .5f / s - SafeMargin;
         float vRoom = safe.height / s - 2f * SafeMargin;
 
