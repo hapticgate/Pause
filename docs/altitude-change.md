@@ -456,10 +456,10 @@ only as shadows on the ground), which are unchanged.
   ones: parallax), drift sideways on a shared breeze at each bank's own pace (`LingerDrift`), and thin out by the dithered
   dissolve: the near layer over 5.6 s, the far one over `LingerSeconds` 8. Still there 2 s after the climb, gone by about 8.
   The boss coming out or the run ending hurries what is left off in .6 s.
-- **The cruise banks.** At cruise, now and then a group drifts by: 3-4 banks under the ship (opaque as the dive's, crossing
-  the view in 9 s), 2-3 thin wisps at the ship's height (the most dissolved drawing, Desert and Tide's hazes one step
-  denser; .28 alpha, 6.5 s) and, in 40% of groups, a big near bank the ship flies across (.32 alpha, 4.8 s, laid on the
-  ship's lane). One group every 25-45 s of calm cruise, start to start; the first 10-30 s into the visit. Each world's own
+- **The cruise banks.** At cruise, now and then a group drifts by, sized to the view (a bank is .6-1.2 of its half width
+  across, not a puff): 3-4 banks under the ship (opaque as the dive's, crossing the view in 9 s), 2-3 thin wisps at the
+  ship's height (the holed second dissolve step; .3 alpha, 6.5 s) and, in 40% of groups, a big near bank the ship flies
+  across (.34 alpha, 4.8 s, laid on the ship's lane). One group every 25-45 s of calm cruise, start to start; the first 10-30 s into the visit. Each world's own
   cloud: Storm's thunderheads, Desert's dust haze, Ember's ash, Frost's snow haze, Tide's sea mist, Verdant's humid cloud.
   None in Space.
 - **When.** A group shows only through calm cruise: a live planet level, at cruise (or back at cruise after the pass), no
