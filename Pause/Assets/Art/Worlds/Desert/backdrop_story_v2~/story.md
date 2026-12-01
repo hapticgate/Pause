@@ -22,8 +22,8 @@ sand: they swim the soft floor of the dry riverbed and the dune-choked reach, an
 - **A nomad clan** camps below the cataract, where one spring still seeps out of the west wall (the Weeping Wall): a
   pool, a few palms, tents. Caravans come down the gorge floor to trade with them.
 - **The mining company** that strip-mines this planet is digging the city's necropolis for relics: tombs in the west
-  wall, mounds on the rim. Its field camp (trench grid at the tomb doors, a station, a survey balloon) sits on the bench
-  at the foot of the wall, where its switchback haul road starts up to the rim.
+  wall, mounds on the rim. Its mine works the seam at the foot of the east cliff, at the Quarries' mouth, beside its
+  crawler hangar's black door; its housing is perched on the east rim above the flood line, where its haul road reaches the top.
 - Nobody lives in Ammar itself.
 
 ## Terrain logic
@@ -48,7 +48,7 @@ sand: they swim the soft floor of the dry riverbed and the dune-choked reach, an
 3. **The South Gate and the fallen colossi**: the city's outer wall across the gorge, its gateway on the wash, two giant
    statues that once flanked it lying half buried in the sand.
 4. **The Necropolis and the company dig**: tombs cut in the west wall and mounds on the rim above; the company's trench
-   grid, station and haul road. Across the gorge, **the Quarries**: an east side canyon whose walls are cut in steps where
+   grid and haul road. Across the gorge, **the Quarries**: an east side canyon whose walls are cut in steps where
    Ammar's building stone came from, cut blocks still lying on the ramp.
 5. **The Weeping Wall**: the spring at the foot of the west wall below the cataract: green seep, pool, palms, the nomad camp.
 6. **The Cataract**: the black basalt dyke across the gorge, the dry falls lip with the notch the river cut, plunge pools below.
@@ -74,13 +74,19 @@ reservoir's pale salt. Hot, silent, monumental: a great place long dead, with tw
 - **Painted**: the city, temple, dam, aqueduct, tombs, quarries and the spring are all painted into the ground once,
   where the story puts them. The mask blocks every painted feature, every cliff and the island (C).
 - **Live props (placed, not dealt)**: only story kinds, each put where its people are (data.py PROPS -> alive.json "props";
-  user, 2026-11-30: "make sure to place these in sensible locations"). All stand on the level gorge floor, between the talus at
-  the walls' feet (now blocked in the mask) and drawn a size down (.8) so their whole footprint fits. Going up the gorge
-  (south to north): the company's **field station** at the foot of the haul road, its tethered survey **balloons** on the open
-  floor beside it, the **dig**'s trench grid on the level floor below the necropolis's tomb doors, then the nomads' **camp**
-  and their couched **caravan** by the Weeping Wall's pool. Each footprint clears the next by 24 texels or more, and no two
-  keep-outs overlap (BackdropStoryLoopTest.DesertPlaced). Nothing else (no oil rigs, wind farms, zeppelins, spaceports,
-  mountains or wrecks): v2's props atlas carries only these five kinds (DesertPropsTuning.StoryKinds).
+  user, 2026-11-30: "make sure to place these in sensible locations"; 2026-12-01: "frankly get rid of the balloons, the mines
+  can be on the right side, the houses can be on the cliff and the black door where it is is fine"). Drawn a size down (.8)
+  so each whole footprint fits its ground. Going up the gorge (south to north): the company's housing (the **field station**)
+  perched on the flat caprock of the east rim (the rim ledge, data.py RIM: free ground in the mask there, nowhere else on the
+  plateau), with a crisp contact shadow painted under it; the company's mine (the **dig**) on the east floor at the foot of
+  the east cliff, the Quarries' mouth, north of the crawler hangar's black door; then the nomads' **camp** and their couched
+  **caravan** by the Weeping Wall's pool on the west, peaceful. No balloons (DesertPropsTuning.StoryKinds; v2's atlas has
+  none). Each footprint clears the next by 24 texels or more, no two keep-outs overlap (BackdropStoryLoopTest.DesertPlaced),
+  and no three of the props and launch sites within a view stand in a near-straight line: every such triangle is 40+ texels
+  high (BackdropStoryLoopTest.DesertSpread, DesertPropsTest.Spread; user, 2026-12-01: "all 4 props are next to each other in
+  a line doesnt make sense" -- the first placing stacked all five down one column of the west bench). Nothing else (no
+  balloons, oil rigs, wind farms, zeppelins, spaceports, mountains or wrecks): v2's props atlas carries only these four
+  kinds (DesertPropsTuning.StoryKinds).
 - **Elite launch sites (placed, not dealt)**: six spots the story gives them (alive.py SITES -> alive.json "sites",
   DesertDirector.StorySite); a site goes up only when its own spot scrolls in, and an elite asking for a dock gets the
   next spot ahead (of its kind if the story has one). Never on the ruins, the walls or a prop (BackdropStoryLoopTest.DesertPlaced).
@@ -95,15 +101,15 @@ Every live thing on Ammar's ground is put where its people or its story put it (
 
 | Prop / site | Site (x, y) | Story reason |
 |---|---|---|
-| caravan (couched camels) | 344, 2530 | the nomads' camels rest by the Weeping Wall's pool, the only water in the gorge |
-| camp (nomad tents) | 334, 2645 | the clan's tents on the level bench just south of the pool, out of the wash's flood line |
-| dig (trench grid, digger) | 372, 2790 | the company digs the necropolis: its trench grid is on the floor below the tomb doors in the west wall |
-| balloons (survey, tethered) | 384, 2958 | the dig's survey balloons, tethered on open floor between the dig and the station, clear of the walls |
-| station (field station) | 380, 3125 | the company's field station sits a little apart at the foot of its haul road up the wall, short of the South Gate |
+| caravan (couched camels) | 372, 2440 | the nomads' camels couched beside the Weeping Wall's pool, the only water in the gorge, between it and the plunge pools |
+| camp (nomad tents) | 338, 2580 | the clan's tents on the level bench just south of the pool, in the tomb wall's shade, out of the wash's flood line; peaceful (no gun near) |
+| dig (the company's mine) | 550, 2620 | the mine works the cliff-foot seam: its trench grid at the foot of the east cliff, the Quarries' mouth, north of the crawler hangar's door |
+| station (the company's housing) | 830, 2975 | the company housing is perched on the rim, above the flood line: the flat caprock of the east plateau by its haul road's top (the rim ledge) |
+| balloons | none | no balloons on this layout (user, 2026-12-01: "frankly get rid of the balloons") |
 | mirror-array silo (elite site) | 600, 700 | the company's mirror silo on the east salt crust: the flattest, brightest ground in the gorge |
 | glass pad (elite site) | 280, 820 | a launch pad on the west salt crust, the silt fused to glass by the rockets; nothing else stands on the dead reservoir |
 | canyon dock (elite site) | 505, 1900 | dug into the wash floor just downstream of the island mesa, opposite the lower town, where the last flood scoured it flat |
-| crawler hangar (elite site) | 530, 2760 | the company's crawler hangar on the east bench at the Quarries' mouth, where its crawlers haul out cut stone |
+| crawler hangar (elite site) | 538, 2800 | the company's crawler hangar (the black door) on the east bench at the Quarries' mouth, at the foot of the haul road its crawlers bring the cut stone down; the mine just north of it |
 | buried silo (elite site) | 330, 3500 | an old silo half buried as the Sand Gap's dunes poured in |
 | worm burrow (elite site) | 540, 3720 | in the soft dunes of the Sand Reach, the worms' own country |
 | vultures, 3 circling | over 230, 2890 | riding the thermals off the sunlit floor over the necropolis and the dig |
@@ -124,14 +130,14 @@ Every live thing on Ammar's ground is put where its people or its story put it (
 | ground cannons only | round the canyon dock (415,1805 / 440,2005 / 480,2060) | the dock's guard guns on the flood-scoured floor either side of its pad |
 | ground cannons only | below the Lower Town (460,2140) | the wash below the town's south end, short of the cataract |
 | ground cannons only | the cataract's lip (450,2225) | the basalt step above the falls, firm rock floor |
-| ground cannons only | the open east floor under the cataract (560,2470) | the crawler hangar's forward gun on its haul road up the gorge; the nomads at the spring are peaceful (no gun at the spring or the plunge pools) |
-| ground cannons only | the Quarries' mouth (500,2620) | the company's haul-out, north of the crawler hangar |
-| ground cannons only | between dig and hangar (520,2920) | the company's guard battery over the trench grid, clear of the balloons |
-| ground cannons only | across from the station (535,3100) | the field station's guns on the east bench across the wash |
+| ground cannons only | the open east floor under the cataract (560,2470) | the company's forward gun north of its mine, up the gorge; the nomads at the spring are peaceful (no gun at the spring or the plunge pools) |
+| ground cannons only | short of the South Gate (390,3110) | the company's picket on the open floor on the way in to its mine |
+| ground cannons only | under the tomb doors (320,2940) | the company's battery on the west floor over the necropolis it digs |
+| ground cannons only | under the rim housing (535,3100) | the housing's guns on the east bench below it, where its haul road comes down |
 | ground cannons only | outside the South Gate (470,3360) | the company's picket on the sand outside the gate, between the fallen colossi's shadows |
 | ground cannons only | the Sand Reach (600,3450 / 470,3560 / 330,3690 / 440,3840) | the buried silo's guards, dug into the dune troughs round it (the only ground in the Reach; soft sand the worms and dust devils also wander) |
 
-Dealt zones: none. v2's props atlas carries only the five story kinds and all five are placed (StoryProps); no oil rig, wind farm,
+Dealt zones: none. v2's props atlas carries only the four story kinds (no balloons) and all four are placed (StoryProps); no oil rig, wind farm,
 zeppelin, spaceport, mountain or wreck is ever dealt on this layout. The low pass's ground cannons stand only on the gun discs above
 (guns.py -> Backdrop3/v2/guns.json; `gun_ground.py check / replay Desert 2`): each wholly on the gorge floor (mask W/O/B), never on the
 pool, a ruin or a cliff, and clear of every prop, site and alive-spot keep-out.
@@ -144,7 +150,7 @@ The gorge is dead, but it is not still. Each of these sits where the story says 
 - **The Weeping Wall**: the spring pool glints.
 - **The Broken Dam**: grit still blows through the breach.
 - **The nomad camp**: its cook smoke rises (it rides each live camp). The camp's own strip flickers its fire.
-- **The company dig**: its machines throw up dust (it rides each live dig). The survey balloons sway in their own strip.
+- **The company dig**: its machines throw up dust (it rides each live dig).
 - **Vultures**: three circle the thermals over the necropolis and the dig, and two circle the island's high temple.
 - **Dust devils** walk the soft sand, and **grit gusts** cross the floor (the Desert wanderers, on the mask).
 Every pinned loop has a keep-out. No worm path, dust devil or other wanderer is ever placed through one

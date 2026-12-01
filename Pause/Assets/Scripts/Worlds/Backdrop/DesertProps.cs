@@ -63,13 +63,13 @@ public static class DesertPropsTuning
     static Kind M(string n, float px) { return new Kind { name = n, px = px, on = Place.Mountain, perThree = MountainPerThree / 4f, mountain = true }; }
     // A STORY LOOP's props (DesertTuning.StoryLoop; Art/Worlds/Desert/backdrop_story_v<n>~/story.md): only the kinds its story names, on its plots.
     // The layout's atlas carries only these strips (build_r1.py STORY_KINDS) and its ctx.txt flags only the plots, so nothing in the
-    // dealing changes; the tests read this list. v2 "The Gorge of Ammar": the nomads' camps and caravans by the spring, the company's dig,
-    // field station and survey balloon at the foot of the necropolis wall.
+    // dealing changes; the tests read this list. v2 "The Gorge of Ammar": the nomads' camp and caravan by the spring, the company's dig
+    // at the east cliff foot and its housing (the field station) up on the east rim; no balloons (user, 2026-12-01: "get rid of the balloons").
     public static int[] StoryKinds(int variant)
     {
         // v1 / v4 "the Erg Edge" (2026-11-30): one caravan's camp in the Black Knoll's lee and its camels beside it; v3 "the Dry Lake": none
         // (a wild basin: an empty list, nothing placed or dealt)
-        return variant == 2 ? new[] { Camp, Caravan, Dig, Station, Balloon } : variant == 1 || variant == 4 ? new[] { Camp, Caravan } :
+        return variant == 2 ? new[] { Camp, Caravan, Dig, Station } : variant == 1 || variant == 4 ? new[] { Camp, Caravan } :
                variant == 3 ? new int[0] : null;
     }
     // A story loop's props are PLACED, not dealt: alive.json "props" (DesertAlive.cs) puts each where its people are, on level floor clear of

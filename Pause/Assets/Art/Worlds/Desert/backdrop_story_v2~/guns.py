@@ -23,10 +23,10 @@ GUNS = [
     ('dock',     480, 2060, 80),   # the scoured floor below the dock, opposite the Lower Town's south end
     ('wash',     460, 2140, 72),   # the wash below the Lower Town's south end, short of the cataract
     ('lip',      450, 2225, 78),   # the cataract's lip: the basalt step above the falls
-    ('hangar',   560, 2470, 70),   # the open east floor under the cataract: the crawler hangar's forward gun on its haul road up the gorge, well off the spring
-    ('quarry',   500, 2620, 60),   # the floor at the Quarries' mouth, north of the crawler hangar: the company's haul-out
-    ('dig',      520, 2920, 64),   # between the dig and the crawler hangar: the company's guard battery
-    ('station',  535, 3100, 80),   # the east bench across the wash from the field station: the station's guns
+    ('hangar',   560, 2470, 70),   # the open east floor under the cataract, north of the mine: the company's forward gun up the gorge, well off the spring
+    ('quarry',   390, 3110, 80),   # the open floor short of the South Gate: the company's picket on the way in to its mine
+    ('dig',      320, 2940, 72),   # the west floor under the tomb doors: the company's battery over the necropolis it digs
+    ('station',  535, 3100, 80),   # the east bench under the rim housing, where its haul road comes down: the housing's guns
     ('gate',     470, 3360, 90),   # the sand outside the South Gate, between the fallen colossi's shadows: the company's picket
     ('reach',    600, 3450, 85),   # the east dune troughs of the Sand Reach, across from the buried silo: its guards
     ('reach',    470, 3560, 70),   # the Sand Reach's dune troughs east of the buried silo: the silo's guards

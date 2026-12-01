@@ -3,7 +3,7 @@
               sand ramp), yellow = the reservoir's crust, green = the gorge floor's benches, magenta = everything painted (walls, rims, plateaus,
               ruins, temple, dam, tombs, quarries, the spring, the gravel of the old loop)
   -> mask.txt (64 x 292 cells of 14 texels): W sand (dust devils, worms), O crust (mirage glints), B bench (sites), C blocked
-  -> ctx.txt  (same grid, one hex digit): 1 Flat under the placed camp, caravan, station and balloon, 2 Rocky under the dig (PROPS);
+  -> ctx.txt  (same grid, one hex digit): 1 Flat under the placed camp, caravan and station (on the rim ledge, RIM), 2 Rocky under the dig (PROPS);
               nothing else (no shore, no open dunes). The talus at both walls' feet is C (TALUS_W / TALUS_E).
 python3 data.py <out dir>      (writes mask.txt, ctx.txt, and an overlay of both on the plan)"""
 import sys, os, numpy as np
@@ -25,18 +25,23 @@ def zone(x0f, x1f, y0, y1):
 # build on: the floor within this many texels of a wall's foot is blocked (C) like the walls themselves
 TALUS_W,TALUS_E=45,50
 # ---- the story's live props, each PLACED where its people are (DesertAlive.cs: alive.json "props"; the game deals none at random).
-# kind, centre x, y (tile texels). All on the level gorge floor between the talus bands, stacked down the west side so each one's
-# keep-out clears the next (DesertPropsTest: no two keep-outs overlap; BackdropStoryLoopTest: every footprint on open ground):
-PROPS=[('caravan',344,2530),     # the nomads' camels, couched by the Weeping Wall's pool
-       ('camp',334,2645),        # their tents on the bench just south of the pool
-       ('dig',372,2790),         # the company's trench grid on the level floor below the tomb doors of the necropolis
-       ('balloon',384,2958),     # the tethered survey balloons on the open floor between the dig and the station
-       ('station',380,3125)]     # the field station at the foot of the haul road up the wall, short of the South Gate
-# (a NEAR kind stands NORTH of its host -- the caravan of the camp, the balloon of the station -- so flying up the host is always up first)
-FLAT={'camp','caravan','station','balloon'}         # (DesertPropsTuning: these stand on Flat, the dig on Rocky)
+# kind, centre x, y (tile texels), in the story's places and never strung down one side (user, 2026-12-01: "all 4 props are next to each
+# other in a line doesnt make sense ... get rid of the balloons, the mines can be on the right side, the houses can be on the cliff"):
+# the nomads by the spring on the west floor, the company's mine at the east cliff foot (the Quarries' seam), its housing up on the east
+# rim. Each footprint clears the next by 24 texels or more, no keep-outs overlap (DesertPropsTest), and no three of the props and the
+# launch sites within a view stand in a near-straight line (every triangle 40+ texels high: BackdropStoryLoopTest.DesertSpread):
+PROPS=[('caravan',372,2440),     # the nomads' camels, couched beside the Weeping Wall's pool, between it and the plunge pools
+       ('camp',338,2580),        # their tents on the bench just south of the pool, in the tomb wall's shade
+       ('dig',550,2620),         # the company's mine: its trench grid works the seam at the foot of the east cliff, the Quarries' mouth
+       ('station',830,2975)]     # the company's housing, perched on the east rim's flat caprock above the flood line, by its haul road's top
+# (a NEAR kind stands NORTH of its host and close -- the caravan of the camp: DesertPropsTest's hosts rule -- so flying up the host is up first)
+# the RIM LEDGE: the flat caprock on the east plateau the housing stands on (no yardang, no slab in it); free ground (B) in the mask so its
+# whole footprint is on ground that holds it -- texels x0, x1, y0, y1
+RIM=(752,896,2912,3031)
+FLAT={'camp','caravan','station'}         # (DesertPropsTuning: these stand on Flat, the dig on Rocky)
 # each kind's opaque footprint (texels from its centre: x0, x1, y0, y1) at the story's drawn size (DesertPropsTuning.StoryScale .8);
 # measured from the props atlas by alive.py (footprints()), kept here so the plots below need no atlas
-FOOT={'camp':(-41,36,-30,25),'caravan':(-44,38,-48,41),'dig':(-70,62,-52,43),'station':(-71,62,-52,43),'balloon':(-75,70,-92,73)}   # (the pixel-restyled sprites, build_r1.PIXEL)
+FOOT={'camp':(-41,36,-30,25),'caravan':(-44,38,-48,41),'dig':(-70,62,-52,43),'station':(-71,62,-52,43)}   # (the pixel-restyled sprites, build_r1.PIXEL)
 def build():
     a=np.asarray(Image.open(HERE+'/class.png').convert('RGB'))
     sand=(a==SAND).all(-1); crust=(a==CRUST).all(-1); bench=(a==BENCH).all(-1)
@@ -49,6 +54,7 @@ def build():
     big=np.pad(painted,((GROW,GROW),(0,0)),mode='wrap')
     painted=binary_dilation(big,iterations=GROW)[GROW:-GROW]
     sand&=~painted; crust&=~painted; bench&=~painted
+    x0,x1,y0,y1=RIM; painted[y0:y1,x0:x1]=False; sand[y0:y1,x0:x1]=crust[y0:y1,x0:x1]=False; bench[y0:y1,x0:x1]=True   # the rim ledge
     lines=[]; ctx=[]
     # the ctx plots: each placed prop's own footprint (Flat, the dig Rocky), so the game's context rule reads its ground
     flat=np.zeros((H,W),bool); rocky=np.zeros((H,W),bool)

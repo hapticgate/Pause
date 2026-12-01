@@ -39,7 +39,7 @@ SHORE_ONLY = ('skiffs',)
 SHORE_LAYOUTS = (3,)
 # STORY LOOPS (2026-11-30): v2 "The Gorge of Ammar" is painted from a written story (../backdrop_story_v2~: its tile, mask, ctx and grade come
 # from there, never from ground() below); its props atlas holds only the kinds its story names (DesertPropsTuning.StoryKinds)
-STORY_KINDS = {2: ('camp', 'caravan', 'dig', 'station', 'balloon'),
+STORY_KINDS = {2: ('camp', 'caravan', 'dig', 'station'),     # (v2: no balloons, user 2026-12-01)
                1: ('camp', 'caravan'), 4: ('camp', 'caravan'), 3: ()}   # the wild redo (2026-11-30): the Erg Edge's one camp; the Dry Lake none
 SHEET_W = 2048
 PAD = 2

@@ -76,6 +76,7 @@ public static class BackdropStoryLoopTest
             foreach (var l in Loops) Art(l);
             Altitude();
             for (int v = 1; v <= 4; v++) DesertPlaced(v);
+            for (int v = 1; v <= 4; v++) DesertSpread(v);
             AliveOffPlots(3);
             if (TestHarness.FullLane)
             {
@@ -488,6 +489,71 @@ public static class BackdropStoryLoopTest
               n >= want && kinds == want && onC == 0 && offCtx == 0 && close == 0 && overlap == 0 && bad.Length == 0);
     }
     [System.Serializable] class Sheet { public Cell[] sprites; public int sheetW, sheetH; [System.Serializable] public class Cell { public string n; public float x, y, w, h; } }
+
+    // No three of a layout's placed set pieces (its props and its launch sites) stand in a near-straight line within one view (user,
+    // 2026-12-01: "in canyon and runs all 4 props are next to each other in a line doesnt make sense" -- Desert v2's first placing
+    // stacked all five props down one column of the west bench): every triangle of three whose longest side is under SpreadSpan texels
+    // (well inside one screen) is SpreadHeight texels high or more, measured across the loop's wrap. And v2's people each stand in
+    // their story's zone (user, 2026-12-01: "get rid of the balloons, the mines can be on the right side, the houses can be on the
+    // cliff and the black door where it is is fine"): the nomads' camp and caravan by the Weeping Wall's spring, the company's mine
+    // (the dig) on the east floor at the east cliff's foot just north of the crawler hangar's door, its housing (the station) up on
+    // the east rim, and no balloons (story.md).
+    public const float SpreadSpan = 700f, SpreadHeight = 40f;
+    public static float SpreadWorst(Vector2[] pts, float tileH, float span, out int worst)
+    {
+        float min = float.MaxValue; worst = -1;
+        int n = pts.Length;
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++)
+                for (int k = j + 1; k < n; k++)
+                    for (int sj = -1; sj <= 1; sj++)
+                        for (int sk = -1; sk <= 1; sk++)
+                        {
+                            Vector2 a = pts[i], b = pts[j] + new Vector2(0f, sj * tileH), c = pts[k] + new Vector2(0f, sk * tileH);
+                            float l = Mathf.Max(Vector2.Distance(a, b), Mathf.Max(Vector2.Distance(b, c), Vector2.Distance(a, c)));
+                            if (l > span || l <= 0f) continue;
+                            float h = Mathf.Abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / l;
+                            if (h < min) { min = h; worst = i * 10000 + j * 100 + k; }
+                        }
+        return min;
+    }
+    static void DesertSpread(int v)
+    {
+        string dir = Res + "Desert/Backdrop3/v" + v + "/";
+        var data = JsonUtility.FromJson<DesertAliveTuning.Data>(File.ReadAllText(dir + "alive.json"));
+        var pts = new List<Vector2>(); var names = new List<string>();
+        if (data.props != null) foreach (var q in data.props) { pts.Add(new Vector2(q.x, q.y)); names.Add(q.kind); }
+        if (data.sites != null) foreach (var q in data.sites) { pts.Add(new Vector2(q.x, q.y)); names.Add(q.kind); }
+        int w;
+        float h = SpreadWorst(pts.ToArray(), DesertAliveTuning.TileH, SpreadSpan, out w);
+        string tri = w < 0 ? "none within " + SpreadSpan : names[w / 10000] + " / " + names[w / 100 % 100] + " / " + names[w % 100];
+        Check("Desert v" + v + ": no three of its " + pts.Count + " placed props and sites in a near-straight line within one view (the flattest triangle " +
+              (w < 0 ? "-" : h.ToString("F0")) + " texels high, " + tri + "; >= " + SpreadHeight + ")", w < 0 || h >= SpreadHeight);
+        if (v != 2) return;
+        Vector2 spring = new Vector2(-1e4f, -1e4f), hangar = new Vector2(-1e4f, -1e4f);
+        foreach (var q in data.spots) if (q.loop == "mirage_glint") spring = new Vector2(q.x, q.y);
+        foreach (var q in data.sites) if (q.kind == "crawlerhangar") hangar = new Vector2(q.x, q.y);
+        int inZone = 0, balloons = 0; string bad = "";
+        foreach (var q in data.props)
+        {
+            var p = new Vector2(q.x, q.y);
+            bool ok = q.kind == "camp" || q.kind == "caravan" ? Vector2.Distance(p, spring) <= 200f :                 // by the spring
+                      q.kind == "dig" ? p.x > 500f && p.y < hangar.y && Vector2.Distance(p, hangar) <= 220f :          // the east cliff foot, north of the door
+                      q.kind == "station" ? p.x >= 740f && MaskAt(dir, p) == 'B' : false;                                // up on the east rim's ledge
+            if (q.kind == "balloon") balloons++;
+            if (ok) inZone++; else bad += q.kind + "@" + q.x + "," + q.y + " ";
+        }
+        Check("Desert v2: each of its " + data.props.Length + " props stands in its story's zone (nomads by the spring, the mine at the east cliff foot, the " +
+              "housing on the east rim), no balloons (" + balloons + "), the hangar's black door where it was: " + inZone + " " + bad,
+              data.props.Length == 4 && inZone == 4 && balloons == 0 && System.Array.IndexOf(DesertPropsTuning.StoryKinds(2), DesertPropsTuning.Balloon) < 0 &&
+              Vector2.Distance(hangar, new Vector2(538f, 2800f)) < .5f);
+    }
+    static char MaskAt(string dir, Vector2 p)
+    {
+        var m = File.ReadAllLines(dir + "mask.txt");
+        int r = Mathf.FloorToInt(p.y / 14f), c = Mathf.FloorToInt(p.x / 14f);
+        return r >= 0 && r < m.Length && c >= 0 && c < m[r].Length ? m[r][c] : 'C';
+    }
 
     static void DesertLive()
     {

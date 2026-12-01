@@ -17,7 +17,9 @@ using UnityEngine;
 //     PROP: no worm (ridge or eruption), dust devil / grit gust / mirage glint or launch site inside a keep-out, ever;
 //   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out, nor placed on a live worm's path; a worm
 //     forced into a prop dives and fades and the prop stands (never razed) -- planted on v1 with its own kinds (the camp, the caravan);
-//   * BALLOONS: the balloon field leads each landing with another livery (v2, the one layout whose story has balloons);
+//   * BALLOONS: none on any layout (v2's were removed, user 2026-12-01: "get rid of the balloons"): none placed, in its atlas or shown;
+//   * SPREAD (user, 2026-12-01: "all 4 props are next to each other in a line"): over seeded v2 runs, no three of the live props and launch
+//     sites in view stand in a near-straight line (BackdropStoryLoopTest.SpreadWorst: every triangle under one view 40+ texels high);
 //   * dt 0 is a still frame; no allocation per frame.
 public static class DesertPropsTest
 {
@@ -47,6 +49,7 @@ public static class DesertPropsTest
             for (int v = 1; v <= 4; v++) Live(v);
             Forced();
             Balloons();
+            Spread();
             Still();
         }
         finally
@@ -474,22 +477,55 @@ public static class DesertPropsTest
 
     static void Balloons()
     {
-        var firsts = new List<int>();
-        Sel.Reset(); Sel.Seed(5);
-        for (int landing = 0; landing < 4; landing++)
+        // v2, the one layout whose story had balloons, has none now (user, 2026-12-01: "frankly get rid of the balloons"): not in its story's
+        // kinds, not placed, no strip in its atlas, so neither a story pass nor the opening can put one up (the livery lead never fires)
+        var wb = Fresh(2, .25f, false);
+        var d = Director(wb);
+        bool none = d != null && System.Array.IndexOf(DesertPropsTuning.StoryKinds(2), DesertPropsTuning.Balloon) < 0 && !d.HasPropArt(DesertPropsTuning.Balloon);
+        int shown = 0;
+        if (d != null) Run(wb, 20f, () => { foreach (var p in d.Props.items) if (p.active && p.kind == DesertPropsTuning.Balloon) shown++; });
+        var data = JsonUtility.FromJson<DesertAliveTuning.Data>(File.ReadAllText(ArtDir + "v2/alive.json"));
+        int placed = 0;
+        foreach (var q in data.props) if (q.kind == "balloon") placed++;
+        Check("v2 has no balloons: none in its story's kinds or its atlas, none placed (" + placed + "), none shown (" + shown + ")", none && placed == 0 && shown == 0);
+        Object.DestroyImmediate(wb.gameObject);
+    }
+
+    // ---- spread: no three set pieces in a line ------------------------------------------------------------------------------
+
+    static void Spread()
+    {
+        int runs = 0, samples = 0, lined = 0; float flattest = float.MaxValue; string bad = "";
+        var pts = new List<Vector2>();
+        for (int run = 0; run < 6; run++)
         {
-            var wb = Fresh(2, .25f, false);
+            DesertDirector.SeedOverride = 7300 + run * 31;
+            var wb = Fresh(2, 1.5f);
             var d = Director(wb);
-            d.ClearProps(); d.ClearWorms(); d.ClearItems(); d.HoldProps(1e6f);
-            double gy = d.Planner.GroundY(0f);
-            d.PlantProp(DesertPropsTuning.Camp, -1f, gy);
-            var b = d.PlantProp(DesertPropsTuning.Balloon, .9f, gy + .1, -1);
-            firsts.Add(b != null ? b.tier : -1);
+            if (d == null) continue;
+            runs++;
+            float u = d.Planner.Tile.TileWidth / DesertAliveTuning.TileW;      // a tile texel in ground units
+            int step = 0;
+            Run(wb, 75f, () =>
+            {
+                if (step++ % 10 != 0) return;
+                pts.Clear();
+                foreach (var p in d.Props.items) if (p.active) pts.Add(new Vector2(p.x, (float)p.gy));
+                foreach (var q in d.Sites.items) if (q.active) pts.Add(new Vector2(q.x, (float)q.gy));
+                if (pts.Count < 3) return;
+                samples++;
+                int w;
+                float h = BackdropStoryLoopTest.SpreadWorst(pts.ToArray(), 1e9f, BackdropStoryLoopTest.SpreadSpan * u, out w);
+                if (w < 0) return;
+                flattest = Mathf.Min(flattest, h / u);
+                if (h < (BackdropStoryLoopTest.SpreadHeight - .5f) * u) { lined++; if (bad.Length < 200) bad += (h / u).ToString("F0") + " "; }
+            });
             Object.DestroyImmediate(wb.gameObject);
         }
-        bool differ = !firsts.Contains(-1);
-        for (int i = 1; i < firsts.Count; i++) differ &= firsts[i] != firsts[i - 1];
-        Check("the balloon field leads each landing with another livery (" + string.Join(",", firsts) + ")", differ);
+        DesertDirector.SeedOverride = 0;
+        Check("v2: over " + runs + " seeded runs (" + samples + " samples with 3+ props / sites up) no three stand in a near-straight line within one view (" + lined +
+              " lined; the flattest triangle " + (flattest < float.MaxValue ? flattest.ToString("F0") : "-") + " texels high, >= " + BackdropStoryLoopTest.SpreadHeight + ") " + bad,
+              runs == 6 && samples > 0 && lined == 0);
     }
 
     // ---- still frame, allocation ----------------------------------------------------------------------------------------------
