@@ -71,3 +71,16 @@ Sketch: verdant_v4_wild_sketch_v1.png. Current: verdant_v4_wild_current.png.
 - Seams: every join and the wrap vetted on seam crops. Two strips Codex broke (a cenote cut in half at rows 800..980, a pool ring at
   180..320) repainted whole by wild_seamfix (art mode) and joined with stitch's multi-band join; a 6-row smear at 892..900 refilled.
 - Gun ground (guns.py -> guns.json, 19 discs): overgrown gun nests under the canopy between the sinkholes, see the placement table.
+
+## Canopy repaint (2026-12-01): readable tree crowns
+The user, after a playtest, of the Verdant forests ("maybe Sinkhole Forest" too): "the trees are all just stuck? or all the same?". Repainted by the
+method approved on the Swamp Delta (backdrop_story_v2~/story.md, Canopy repaint): four sequential Codex sections over the CURRENT art (layout
+kept), the plan, the anchors' crops (rendering only) and crops of the Swallowed City (the same planet); prompts/canopy_s0..s3.md; scripts
+../canopy_repaint~/.
+- Individual crowns: huge old-growth broadleaf crowns (the biggest of any Verdant map), darker lumpier strangler figs and mid-storey, tree
+  ferns and palms in the dells and on the cenote rims, a few grey snags; each lit upper-left with its cast shadow; the cenotes' sheer walls,
+  the karst window and the Stone Forest re-rendered as crisp faceted rock; the old seam band at row ~900 is gone.
+- As before: histogram-matched channel by channel to the (new) Swamp Delta tile, finished on verdant2 (finish2.py: no grey ramp on leaves),
+  drawn at day values (VerdantTuning.Night darkens it); seam-cut joins, wrap included. The live overlays re-cut from the new tile
+  (overlays.py: the lantern, the fungus); keep-outs, mask, guns.json and the glade's herd unchanged, every site checked on the new art.
+  Worst disc mean luminance .325 (<= .34), p90 .549.
