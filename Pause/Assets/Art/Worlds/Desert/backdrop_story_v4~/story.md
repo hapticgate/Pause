@@ -34,3 +34,8 @@ pan instead of the mirage; no vultures, no dust devils, no mirage (DesertTuning.
 The camp's and caravan's props (2026-12-01, the user: "a little blue/gray with a moonlight vibe"): after the warm night grade and the
 pixel finish, build_r1.moon() lays a gentle cool blue-grey key over each whole cell -- prop, contact shadow and drifted sand base --
 stronger on the lit sides than in the shadows, value kept, the fire's colour kept; never purple (DesertPropsTest: blue .9 - 1.3 x red).
+
+## Placement sense (2026-12-01)
+The gun ground is v1's (backdrop_story_v1~/guns.py, written to Backdrop3/v4/guns.json too): 16 pits, each with its story reason in v1's
+placement table; placement_sense.py audit Desert 4: 0 flagged; gun_ground.py check 0 problems, replay >= 3 placed / >= 3 seen per pass
+(was 3 / 3).
