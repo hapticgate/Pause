@@ -1,0 +1,155 @@
+[
+ {
+  "id": "P1",
+  "type": "plume",
+  "x": 414,
+  "y": 3099,
+  "r": 0,
+  "label": "refinery flare smoke",
+  "reason": "the concession still burns off its waste gas: the one plume that says someone is aboard"
+ },
+ {
+  "id": "P2",
+  "type": "plume",
+  "x": 495,
+  "y": 567,
+  "r": 0,
+  "label": "tug idle exhaust",
+  "reason": "the tug waits on its mooring for a skimmer that is not coming back; it keeps its engines warm"
+ },
+ {
+  "id": "P3",
+  "type": "plume",
+  "x": 52,
+  "y": 1197,
+  "r": 0,
+  "label": "skimmer intake vapour",
+  "reason": "the skimmer is moored in the dark lane, its intake still drawing gas, venting a thin cold vapour"
+ },
+ {
+  "id": "P4",
+  "type": "plume",
+  "x": 590,
+  "y": 132,
+  "r": 0,
+  "label": "gunship smoulder",
+  "reason": "the gunship came down recently; its torn rotor root still smokes"
+ },
+ {
+  "id": "N1",
+  "type": "nest",
+  "x": 767,
+  "y": 866,
+  "r": 60,
+  "label": "lightning nest",
+  "reason": "brightest violet canyon in the upper band: a charge cell sits where the bands converge"
+ },
+ {
+  "id": "N2",
+  "type": "nest",
+  "x": 880,
+  "y": 1365,
+  "r": 40,
+  "label": "lightning nest (wraps)",
+  "reason": "violet canyon on the right edge of the band, drawn across the wrap"
+ },
+ {
+  "id": "N3",
+  "type": "nest",
+  "x": 736,
+  "y": 2024,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "band edge cell, well clear of the mast"
+ },
+ {
+  "id": "N4",
+  "type": "nest",
+  "x": 582,
+  "y": 2522,
+  "r": 60,
+  "label": "lightning nest",
+  "reason": "the big lit tower above the concession: the cell the rods were built to drain"
+ },
+ {
+  "id": "L1",
+  "type": "life",
+  "x": 760,
+  "y": 2660,
+  "r": 80,
+  "label": "manta rays ride the band edge",
+  "reason": "rays ride the shear line between bright band and dark lane in the quiet stretch, far from the works"
+ },
+ {
+  "id": "L2",
+  "type": "life",
+  "x": 228,
+  "y": 700,
+  "r": 70,
+  "label": "sky-jelly shoal",
+  "reason": "jellies graze the static round the small violet cell west of the mooring (keep-out from the mooring box)"
+ },
+ {
+  "id": "R1",
+  "type": "rain",
+  "x": 788,
+  "y": 2847,
+  "r": 80,
+  "label": "rain shaft",
+  "reason": "under the darkest cell in the right half, downwind of the lit tower N4"
+ },
+ {
+  "id": "X1",
+  "type": "vortex",
+  "x": 210,
+  "y": 3560,
+  "r": 150,
+  "label": "vortex (story-placed)",
+  "reason": "the dead dark lane south of the concession: nothing works there, the storm turns in the open"
+ },
+ {
+  "id": "X2",
+  "type": "cell",
+  "x": 326,
+  "y": 174,
+  "r": 0,
+  "label": "lightning cell (story-placed)",
+  "reason": "the bright tower beside the gunship's crash: the cell that brought it down"
+ },
+ {
+  "id": "S1",
+  "type": "site",
+  "x": 250,
+  "y": 3350,
+  "r": 0,
+  "label": "launch zone: refinery bay + rod silo",
+  "reason": "the concession's own pads beside the platform"
+ },
+ {
+  "id": "S2",
+  "type": "site",
+  "x": 300,
+  "y": 1000,
+  "r": 0,
+  "label": "launch zone: airship dock",
+  "reason": "beside the moorings where hulls come and go"
+ },
+ {
+  "id": "Q1",
+  "type": "quiet",
+  "x": 450,
+  "y": 1450,
+  "r": 0,
+  "label": "quiet: 1350-1650",
+  "reason": "open deck between moorings and mast: no life, no props"
+ },
+ {
+  "id": "Q2",
+  "type": "quiet",
+  "x": 600,
+  "y": 3900,
+  "r": 0,
+  "label": "quiet: 3700-3950",
+  "reason": "the dead lane: only the vortex"
+ }
+]

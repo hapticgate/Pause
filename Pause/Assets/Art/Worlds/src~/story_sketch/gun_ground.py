@@ -102,6 +102,23 @@ class Variant:
                 for p_ in A.get('sites', []): s.hard.append(('site ' + p_['kind'], p_['x'], p_['y'], 80.0))
                 for p_ in A.get('spots', []): s.hard.append(('spot ' + p_['loop'], p_['x'], p_['y'], float(p_.get('r', 50))))
             s.dealt_note = 'the soft sand (mask W): worms, dust devils and gusts wander it'
+        elif w == 'Storm':
+            # the painted works (each site's whole window, overlays.json `boxes`: the frame boxes and their keep-outs inside it) and the
+            # story's life (alive.json: the plume spots, the lightning nests, the creature circles, the vortex and the cell, the launch strips)
+            for b in json.load(open(d + 'overlays.json')).get('boxes', []):
+                for sh in (-s.TH, 0, s.TH):      # (a window across either wrap: every end)
+                    for sw in (-s.TW, 0, s.TW):
+                        s.hard.append(('box:site ' + b['site'], b['x0'] + sw, b['y0'] + sh, b['x0'] + b['w'] + sw, b['y0'] + b['h'] + sh))
+            p = d + 'alive.json'
+            if os.path.exists(p):
+                A = json.load(open(p))
+                for p_ in A.get('spots', []):
+                    if p_.get('r', 0) > 0: s.hard.append(('spot ' + p_['kind'], p_['kx'], p_['ky'], float(p_['r'])))
+                for p_ in A.get('nests', []): s.hard.append(('nest', p_['x'], p_['y'], float(p_['r'])))
+                for p_ in A.get('circles', []): s.hard.append(('circle ' + p_['kind'], p_['x'], p_['y'], p_['r'] + p_['w'] * .5))
+                for p_ in A.get('props', []): s.hard.append(('prop ' + p_['kind'], p_['x'], p_['y'], 150.0 if p_['kind'] == 'vortex' else 45.0))
+                for p_ in A.get('sites', []): s.hard.append(('site ' + p_['kind'], p_['x'], p_['y'], 62.0))
+            s.dealt_note = 'the landmarks (gantry, turbine raft, relay dish) are dealt inside the works zones'
         elif w == 'Ember':
             J = json.load(open(d + 'overlays.json'))
             for k in J.get('keepouts', []): s.cover.append((k.get('kind', ''), k['x'], k['y'], k['r']))
