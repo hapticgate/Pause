@@ -128,9 +128,10 @@ public static class AltitudeTuning
         return false;
     }
 
-    // ---- the cloud veil the dive punches through (AltitudeVeil: the world's planetfall cloud decks and speed lines) ----
-    public const float VeilDivePeak = .55f, VeilClimbPeak = .45f;   // deck alpha at the middle of the move
-    public const float VeilZoomThrough = 3f;        // the deck's art grows this much over a dive (clouds rushing past)
+    // ---- the cloud the dive punches through: AltitudeClouds (three layers of crisp pixel banks, the whiteout, the wisps) ----
+    // ---- and AltitudeVeil (the planetfall speed lines; its painted decks only brush a denied climb) ----
+    public const float VeilStallPeak = .45f;        // deck alpha at the middle of a denied climb (x .45: a brush)
+    public const float VeilZoomThrough = 3f;        // the deck's art grows this much over a move
     public const float StreakMovePeak = .6f, StreakLowAlpha = .1f;  // speed lines: during a move, and held down low
 
     public struct Plan

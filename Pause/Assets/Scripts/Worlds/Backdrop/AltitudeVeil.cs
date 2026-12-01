@@ -1,13 +1,12 @@
 using UnityEngine;
 
-// The cloud the ALTITUDE CHANGE punches through (AltitudeChange; docs/altitude-change.md): the world's own planetfall cloud
-// decks (the approved soft painted entry decks, PlanetfallDef.deck / deckDark) rushing past the view -- their art grows as the
-// ship drops through them (VeilZoomThrough) and their alpha swells to a peak at the middle of the move and away again -- and the
-// planetfall's speed lines down the sides, faint while the ship is held down low.
+// The speed lines of the ALTITUDE CHANGE (AltitudeChange; docs/altitude-change.md): the world's planetfall speed lines down the
+// sides through every move, faint while the ship is held down low. The cloud of the dive and the climb is AltitudeClouds (crisp
+// pixel banks, playtest of #615); this veil's painted planetfall decks (PlanetfallDef.deck / deckDark) only brush a low boss
+// world's denied climb, growing as it rises into them (VeilZoomThrough) and swelling to VeilStallPeak x .45 at its middle.
 //
-// The veil is the art-quality cover of the move: the ground's scale changes fastest at the middle of the dive, exactly where
-// the deck is thickest, so the eye never reads the ground being resampled. Drawn above every backdrop layer and the docks, under
-// the weather and everything that plays (Order): it never hides a shot, an enemy or a pickup.
+// Drawn above every backdrop layer and the docks, under the weather and everything that plays (Order): it never hides a shot,
+// an enemy or a pickup.
 //
 // Loaded when the warning comes up (async in play: the textures come in over the two seconds of warning), released when the
 // pass is over. Stepped with the backdrop's scaled dt: a PAUSE holds it as a still frame.
@@ -112,8 +111,8 @@ public sealed class AltitudeVeil
         float p = pass.MoveProgress;
         float bell = pass.Moving ? Mathf.Pow(Mathf.Sin(Mathf.PI * p), 1.2f) : 0f;
         bool diving = pass.Phase == AltitudePhase.Dive;
-        if (pass.Phase == AltitudePhase.Stall) bell *= .45f;   // the denied climb only brushes the clouds
-        DeckAlpha = bell * (diving ? AltitudeTuning.VeilDivePeak : AltitudeTuning.VeilClimbPeak);
+        // the dive and the climb go through AltitudeClouds' crisp banks; the painted decks only brush a denied climb
+        DeckAlpha = pass.Phase == AltitudePhase.Stall ? bell * .45f * AltitudeTuning.VeilStallPeak : 0f;
         StreakAlpha = pass.Moving ? Mathf.Max(bell * AltitudeTuning.StreakMovePeak, AltitudeTuning.StreakLowAlpha * pass.Depth)
                     : pass.Phase == AltitudePhase.Low ? AltitudeTuning.StreakLowAlpha : 0f;
         if (DeckAlpha <= .002f && StreakAlpha <= .002f && !built) return;

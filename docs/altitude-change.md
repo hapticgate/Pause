@@ -6,7 +6,8 @@ scores x1.5. Then it climbs back and the boss warning comes up: "we raise up and
 climb is denied: the ship stays down and fights the Dune-Eater or the Iron Kraken at ground level.
 
 Code: `Scripts/Worlds/Backdrop/` has `AltitudeTuning` (the pass's knobs), `AltitudePass` (the state machine), `AltitudeChange`
-(the run's side) and `AltitudeVeil` (the clouds). `Scripts/Worlds/Altitude/` has `GroundCannonTuning`, `CannonShells`,
+(the run's side) and `AltitudeVeil` (the speed lines). `Scripts/Worlds/Altitude/` also has `AltitudeClouds` (the cloud the dive
+punches through). `Scripts/Worlds/Altitude/` has `GroundCannonTuning`, `CannonShells`,
 `GroundCannons`, `EliteDogfight`, `EntryShadows`, `AltitudeShipFx`, `AltitudeFeel`, `LowBossEmergence` and `DescentDev`.
 Tests: `AltitudeChangeTest`, `AltitudeLowPassTest`, `LowBossTest`.
 
@@ -30,10 +31,10 @@ the same shape proportionally sooner). The boss warning is 30 s, so it comes up 
 | Clock | What happens |
 |-------|--------------|
 | 79.6  | "DESCENDING" (2 s) |
-| 81.6  | the **dive**, 2.4 s: barrel roll (safe), clouds, the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
+| 81.6  | the **dive**, 2.4 s, safe from its first frame to the bottom: barrel roll, the nose-down pitch and engine flare, three layers of cloud rushing past, the punch (whiteout, whoosh, kick) at 82.8, wisps; the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
 | 84.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
 | 124.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
-| 126.0 | the **climb**, 2.6 s: barrel roll (safe), clouds, the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
+| 126.0 | the **climb**, 2.6 s: barrel roll (safe), the clouds run back (lighter), the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
 | 128.6 | **cruise**: the x1.5 ends, the tally banner (two lines: "LOW PASS" / "+2,340  85 DUST", 1.3 s) |
 | 130.0 | the boss warning. No ordinary wave comes in between |
 
@@ -370,6 +371,55 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
 - **Every banner fits the screen** (`WorldBanner.Layout`): the card, its border and its overshoot stay inside the safe area
   on every phone and tablet; a long line shrinks, then wraps. `AltitudeBannerFitTest` holds that for every altitude banner.
 
+## The descent (`AltitudeClouds`)
+
+The playtest of #615: "when descending it still doesnt fully feel like descending, make the descending animation last at least
+2 seconds with clouds". The dive already took 2.4 s; what did not read was the drop: a x1.4 smootherstep zoom under a soft
+painted deck at .55 alpha. The dive stays 2.4 s (`AltitudeChangeTest` holds 2.0 to 2.4, measured on the live pass) and now
+reads as falling out of the sky through cloud:
+
+- **Three cloud layers** lie between cruise and the ground, 15 banks in all (6 far, 5 mid, 4 near). They condense under the
+  ship over the last .6 s of "DESCENDING"; as it drops they rush **up and outward** past the camera in perspective (size and
+  distance from the centre both go as 1 / the bank's distance), the near layer first (.40 of the dive), then the mid (.51),
+  then the far (.62), so the layers separate as the ship falls. A bank **thins as it grows**, stepping through four
+  pre-dissolved drawings of itself (eroded edges, then chunky holes), and is drawn over the ship once it is 2.6x its size
+  (it is going past). The ground's own scale is unchanged (one factor for every ground holder: every keep-out holds).
+- **The punch** at .5 of the dive (1.2 s in): a world-tinted **whiteout** (peak .62, about .3 s wide: the ship and its
+  shots stay visible), a **camera kick** of .045 (`CameraKick`), and a **whoosh** (the Dove's gust take,
+  `Audio/Ultimate/Dove/gust_v2`, pitched to .78; `AltitudeSfx.Whoosh`), started at .36 so its swell lands on the punch.
+- **After it** the ground is clear and **wisps** (10, pooled) stream off the edges of the view, into the first .7 s of the
+  low pass.
+- **The ship:** the barrel roll as before, then the hull noses **down** (drawn up to 14% shorter at the middle of the dive)
+  and its **engines flare** (the plumes up to x1.6, `AltitudeShipFx.EngineFlare` in `ShipThruster`); the climb noses it up
+  (8% longer) with a lighter flare. All drawing, by the roll's stand-in: the ship's root is never touched.
+- **The climb** plays the same banks backwards and lighter (whiteout .4, a softer whoosh, no kick): they come down over the
+  view, close in under the ship and are left below. "ALTITUDE RESTORED" gets them too.
+- **Safe:** `AltitudeChange.DiveShield` -- nothing can hit the ship from the dive's first frame to the bottom (the roll
+  covered only its first .9 s); read by `collisionDetection` beside the roll's shield.
+- **The cannons** are seeded at .44 of the dive (was .35), as the near banks go by and the whiteout comes, and have faded in
+  (.7 s) by .74, before the ship levels out.
+
+| World | Cloud | Palette (light, mid, shadow, deep) | Shape |
+|-------|-------|------------------------------------|-------|
+| Storm | thunderheads | lavender-grey to bruised navy, a few lightning-lit rims | 5 big lobes |
+| Frost | snow haze | white, blue shadows | 8 lobes, wider |
+| Desert | dust haze | ochre | 10 lobes, flat, holed |
+| Tide | sea mist | grey-green | 9 lobes, flat, holed |
+| Verdant | humid cloud | green-grey | 7 lobes |
+| Ember | ash and smoke | warm greys, embers glinting in the folds | 8 lobes, rough |
+
+**Art:** drawn by script, crisp pixel art: each bank is a top-down cluster of lobes in four tones of the world's palette, lit
+from the upper left, with Bayer-dithered edges and tone steps; hard alpha (every texel clear or drawn), point filtered, never
+cut by its cell. One 400 x 256 atlas a world (four shapes x four dissolve levels, a wisp, a texel for the whiteout), drawn one
+shape a frame while "DESCENDING" is up. The painted planetfall decks (`AltitudeVeil`) now only brush a denied climb; the veil
+keeps the speed lines.
+
+**Sorting:** a bank below the ship at -17..-15 (over the backdrop, under the weather); going by it, the wisps and the whiteout
+at 48..51 (over the ship and the elites, under the bullets, floaties and every HUD sprite): the HUD reads through the move.
+
+**Cost:** everything is pooled with the atlas; a frame moves, scales and re-sprites 15 banks, 10 wisps and the whiteout and
+allocates nothing (`AltitudeChangeTest`). A PAUSE holds it all as a still frame.
+
 ## Feel
 
 - **Barrel roll** on the dive, on the climb, and when a low boss world's lock breaks: one full turn in .9 s. No ship has
@@ -449,10 +499,10 @@ The options were weighed like this:
    approved range. The tiles are bilinear filtered, so they magnify soft, not blocky.
 2. **Higher-res source art: not available.** No ground tile has a 2x master. `src~` and `backdrop_896~` (archived out of the repo on 2026-11-29; git history keeps it) hold the same
    896 px art. If 1792 px masters are ever painted, `AltitudeTuning.MaxScale` can rise.
-3. **Atmospheric cover during the move: chosen.** The world's own approved planetfall cloud decks (`deck` and `deckDark`)
-   swell to a peak of .55 alpha at the middle of the dive, exactly where the zoom changes fastest. They also grow x3 as the
-   ship drops through them. The planetfall speed lines run down the sides and stay faint (.1) while low. The veil is loaded
-   asynchronously when the warning comes up and released after the climb.
+3. **Atmospheric cover during the move: chosen.** The cloud banks (`AltitudeClouds`, above) are thickest and the whiteout
+   peaks at the middle of the dive, exactly where the zoom changes fastest. (The first cut used the planetfall decks, soft
+   painted art at .55; they now only brush a denied climb.) The planetfall speed lines run down the sides and stay faint
+   (.1) while low. The veil is loaded asynchronously when the warning comes up and released after the climb.
 4. **Extra close-up detail layers: not done.** Generated detail would fight the hand-painted ground and the user's
    story-first rules for backdrops. Better to paint 2x masters (option 2) if more depth is wanted.
 
@@ -501,6 +551,8 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
 - **The tally on a low boss world** shows as the boss comes out, so it shares the screen with the boss's name card.
 - **The dust economy** rises about 23% a planet (about 40% on Desert and Tide).
 - **Cannons placed into the view** rely on the dive's clouds to cover their fade-in.
+- **The descent's clouds** have not been seen on a device: the bank sizes, the whiteout's .62 and the over-the-ship sorting
+  (it assumes the ship is on the Default sorting layer) are first guesses.
 - **A world-space object placed from a ground piece by hand** (`position - Root.position`, not `TransformPoint`) would be
   off down low. Everything new here is parented to a ground-plane holder.
 
@@ -509,7 +561,10 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
 - **`AltitudeChangeTest`:** the tuning, the machine (the wind-down, and the low boss order: climb tried, locked, warning
   while low, boss low, lock broken after), the switch, the hooks, and for every planet world through a live pass on the
   real backdrop: one scale on every ground holder, none on the air, pieces at `root + k p`, pinned pieces pinned, the
-  ground covering the view on 8 screens, the veil, PAUSE.
+  ground covering the view on 8 screens, the veil, PAUSE; **the descent** (Tide, Storm, Desert live: the dive at least
+  2 s, the clouds built before it, three layers under the ship then past it, one whiteout, whoosh and kick at the punch,
+  wisps after, all gone low, the lighter climb, the dive shield; every world's cloud art crisp and its own; no allocation
+  a frame; PAUSE holds the banks).
 - **`AltitudeLowPassTest`:** the 18 types and their art (each type's tubes counted and placed on it); the shell's 1/distance
   size (strictly rising, faster and faster) and hit window; every volley one shell a tube from its own mouth; a shadow
   under every shell the whole flight, closing and darkening; airbursts and their puffs; the glint, the lead and the

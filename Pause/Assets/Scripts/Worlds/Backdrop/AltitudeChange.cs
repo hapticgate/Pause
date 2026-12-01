@@ -8,7 +8,8 @@ using UnityEngine;
 //   * the GROUND PLANE of the live backdrop set scaled by the pass's Scale about the view's centre (BackdropSet.SetGroundScale:
 //     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
-//   * the cloud veil and speed lines (AltitudeVeil);
+//   * the cloud banks the dive punches through (AltitudeClouds: three layers rushing up past the camera, the whiteout, the
+//     wisps) and the speed lines (AltitudeVeil; its painted decks only brush a denied climb);
 //   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
 //     (AltitudeGlitchText: "ASCENDING" as a climb's card, hacked as the pull-up starts, the lock line on the lock), the
 //     tally as the ship levels out (WorldBanner).
@@ -30,6 +31,7 @@ public static class AltitudeChange
     // The run is being left (LeaveRun: a Replay, Home, the dock): its set is never stepped again (see LeaveRun).
     static BackdropSet left;
     static AltitudeVeil veil;
+    static AltitudeClouds clouds;
     static int dives, climbs, windDowns, stalls, locks;
     static bool reachedLow, passOver, holdSpawns, ascendDue;
     // the tally: the run's score, dust count and hearts when the ship reached low altitude
@@ -47,6 +49,7 @@ public static class AltitudeChange
 
     public static AltitudePass Pass => pass;
     public static AltitudeVeil Veil => veil;
+    public static AltitudeClouds Clouds => clouds;
     public static AltitudePhase Phase => pass.Phase;
     public static BackdropSet Set => set;
     public static string World => set != null ? set.Spec.world : null;
@@ -55,6 +58,10 @@ public static class AltitudeChange
     public static float GroundScale => set != null && set.Root != null ? pass.Scale : 1f;
     public static bool Low => pass.Phase == AltitudePhase.Low;
     public static bool Transitioning => pass.Moving;
+    // THE DIVE IS SAFE: nothing can hit the ship from the dive's first frame to the bottom (collisionDetection; the roll's
+    // shield covers only its first RollSeconds). The cannons are not live yet and nothing new spawns; this covers what was
+    // already in the air.
+    public static bool DiveShield => set != null && pass.Phase == AltitudePhase.Dive;
     public static float Depth => set != null ? pass.Depth : 0f;
 
     // THE THREAT is live: down low, before the wind-down (the cannons fire, the elites dogfight).
@@ -105,6 +112,8 @@ public static class AltitudeChange
             Banner(AltitudeTuning.WarnBanner);
             if (veil == null) veil = AltitudeVeil.For(world);
             if (veil != null) veil.Prepare();
+            if (clouds == null) clouds = AltitudeClouds.For(world);
+            if (clouds != null) clouds.Prepare();   // (drawn one shape a frame while the warning is up)
             GroundCannons.Prepare(world);
         }
         Events(world, input);
@@ -114,6 +123,11 @@ public static class AltitudeChange
             veil.Step(dt, pass, wb.transform.position, set.HalfWidth, set.HalfHeight);
             // (staying low for the boss: the clouds are let go once the pass is over, not held through the fight)
             if (pass.Phase == AltitudePhase.Done || (pass.PassOver && pass.Phase == AltitudePhase.Low)) { veil.Release(); veil = null; }
+        }
+        if (clouds != null)
+        {
+            clouds.Step(dt, pass, wb.transform.position, set.HalfWidth, set.HalfHeight);
+            if (pass.Phase == AltitudePhase.Done || (pass.PassOver && pass.Phase == AltitudePhase.Low)) { clouds.Release(); clouds = null; }
         }
         float realDt = Application.isPlaying ? Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime) : dt;
         AltitudeSpeed.Step(pass, dt);
@@ -158,6 +172,8 @@ public static class AltitudeChange
             if (pass.Restores > 0) LowBossEmergence.Release();
             if (pass.ReachedLow)
             {
+                // (the way out after a low boss: its clouds were let go with the pass, so the climb gets them again)
+                if (clouds == null) { clouds = AltitudeClouds.For(world); if (clouds != null) clouds.Ensure(); }
                 AltitudeShipFx.BeginRoll(AltitudeShipFx.Roll.Full);
                 if (pass.Restores == 0) Vacuum(AltitudeTuning.ClimbSeconds);
             }
@@ -314,7 +330,9 @@ public static class AltitudeChange
     {
         var was = set;
         var wasVeil = veil;
+        var wasClouds = clouds;
         veil = null;
+        clouds = null;
         set = null;
         left = null;
         dives = climbs = windDowns = stalls = locks = 0;
@@ -323,6 +341,7 @@ public static class AltitudeChange
         AltitudeSpeed.Drop();
         Safe("ground", () => { if (was != null && was.Root != null) was.SetGroundScale(1f); });
         Safe("veil", () => { if (wasVeil != null) wasVeil.Release(); });
+        Safe("clouds", () => { if (wasClouds != null) wasClouds.Release(); });
         Safe("denied", AltitudeDenied.Reset);
         Safe("glitch", AltitudeGlitchText.Reset);
         Safe("feel", AltitudeFeel.Reset);

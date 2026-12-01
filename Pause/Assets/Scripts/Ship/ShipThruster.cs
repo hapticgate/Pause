@@ -243,6 +243,9 @@ public class ShipThruster : MonoBehaviour
         bool boostDrawings = target >= BoostDrawingsAt;
         for (int i = 0; i < flameBooks.Count; i++)
             if (flameBooks[i] != null) flameBooks[i].Boost = boostDrawings;
+        // The altitude change's dive (and climb): the engines flare through the drop (AltitudeShipFx.EngineFlare; 1 otherwise).
+        // Applied after the drawings are picked, so a flare only grows the plume it has.
+        target *= AltitudeShipFx.EngineFlare;
 
         // Scaled, like the flipbook: a frozen world holds the flame still.
         clock += Time.deltaTime;

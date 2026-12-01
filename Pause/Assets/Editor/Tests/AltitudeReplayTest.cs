@@ -443,6 +443,7 @@ public static class AltitudeReplayTest
         Need("music open", !AltitudeFeel.Ducked && !AltitudeFeel.Sweeping && !AltitudeFeel.PatternRunning);
         Need("no roll", AltitudeShipFx.Rolling == AltitudeShipFx.Roll.None && !AltitudeShipFx.RollShield && AltitudeShipFx.StandIn == null);
         Need("no ship shadow", AltitudeShipFx.ShadowRoot == null);
+        Need("no clouds, no pitch, no flare", AltitudeChange.Clouds == null && AltitudeShipFx.Pitch == 0f && AltitudeShipFx.EngineFlare == 1f && !AltitudeChange.DiveShield);
         Need("no cannons", GroundCannons.ActiveCannons == 0 && GroundCannons.Holder == null && !GroundCannons.Busy && GroundCannons.BoomsPending == 0);
         Need("no dogfight", EliteDogfight.Entered == 0 && !EliteDogfight.CannonsTurn);
         Need("no low boss patch", LowBossEmergence.Anchor == null);
