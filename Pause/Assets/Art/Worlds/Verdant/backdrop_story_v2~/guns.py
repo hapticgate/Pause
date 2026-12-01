@@ -40,8 +40,9 @@ GUNS = [
     # the Lily Mere's south rim: the levee between the mere, the west marsh and the river
     ('mererim', 250, 3080, 55),
     ('mererim', 225, 3175, 60),
-    # the dyke's south crest by the dead pump house: the polder colony's last firm ground
-    ('crest', 620, 3196, 50),
+    # the dyke's south crest east of the dead pump house: the polder colony's last firm ground (2026-12-01: moved east from (620, 3196,
+    # r 50) -- the natural-forms repaint's slumped polders flooded the crest's foot beside the pump house, leaving no room for a cannon)
+    ('crest', 760, 3210, 55),
     # the Mangrove Narrows: the levee forest on both banks, west round the fishing camp (off its huts), east by the weir creek
     ('camp', 260, 3330, 90),
     ('narrows', 620, 3360, 90),
