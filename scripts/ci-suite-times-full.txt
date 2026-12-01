@@ -143,6 +143,7 @@ DockAuditTest 5.4
 DockDroneProgressionTest 0.7
 DockPlanetTest 1.3
 DockPopupScaleTest 4.3
+DoveGustShellsTest 1.0
 DroneArtTest 0.6
 DroneSquadTest 1.8
 DustDischargeTest 0.0
