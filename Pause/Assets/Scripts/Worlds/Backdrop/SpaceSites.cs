@@ -366,6 +366,30 @@ public partial class SpaceDirector
         return n;
     }
 
+    // The props a drifting asteroid can strike (SpaceAsteroidDrift's prop impacts): every story part drawn this frame and the
+    // landmark's parts, as (x, y, art radius; world u) -- the art's own edge (PropHitShare of the keep-out disc), so a rock
+    // touches the wreck, rig or buoy itself, not the air round it. The sun is not a prop. Allocation-free; returns the count.
+    internal int PropDiscs(Vector3[] into)
+    {
+        int n = 0;
+        if (storyLayout != 0 && storyPieces != null)
+        {
+            float k = StoryPxToWorld;
+            for (int j = 0; j < storyCount; j++)
+            {
+                var p = StoryParts[storyFirst + j];
+                float r = StoryRadiusPx(p) / KeepOutShare * PropHitShare * k;
+                for (int c = 0; c < StoryCopies; c++)
+                {
+                    var piece = storyPieces.items[j * StoryCopies + c];
+                    if (!piece.active || n >= into.Length) continue;
+                    into[n++] = new Vector3(piece.x, piece.y, r);
+                }
+            }
+        }
+        return LandmarkPropDiscs(into, n);
+    }
+
     // ---- motion ---------------------------------------------------------------------------------------------------------
 
     static float Wave(float t, float seconds, float phase) { return Mathf.Sin(t * (2f * Mathf.PI / seconds) + phase); }
