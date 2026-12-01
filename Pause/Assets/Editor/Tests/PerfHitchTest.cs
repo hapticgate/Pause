@@ -159,7 +159,7 @@ public static class PerfHitchTest
         }
         callers.Sort();
         string got = string.Join(",", callers);
-        Check("ShieldContour.ReadPixels is called only by the known, warmed or baked callers", got == "BossArt.cs,EliteSilhouette.cs,HeartOutline.cs,HeartQuarterFrames.cs,RailMineLaser.cs,ShotOutline.cs", got);
+        Check("ShieldContour.ReadPixels is called only by the known, warmed or baked callers", got == "BossArt.cs,BossIntroUI.cs,EliteSilhouette.cs,HeartOutline.cs,HeartQuarterFrames.cs,RailMineLaser.cs,ShotOutline.cs", got);
     }
 
     static void QuarterHeartsAreWarmed()
@@ -167,6 +167,7 @@ public static class PerfHitchTest
         FirstUseWarm.Clear();
         FirstUseWarm.QueueSession();
         Check("quarter-heart frames are queued before combat", FirstUseWarm.Asked("heart:quarters"));
+        Check("the boss card's DANGER warning slab is queued before combat (BossIntroUI's read-back)", FirstUseWarm.Asked("cue:bosswarning"));
         for (int i = 0; i < 500 && !FirstUseWarm.Done; i++) FirstUseWarm.Pump();
         int builds = HeartQuarterFrames.BuildCount;
         var heart = Resources.Load<Sprite>(ShipLivesIndicator.HeartSpritePath);
