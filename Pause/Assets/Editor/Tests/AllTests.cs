@@ -479,6 +479,7 @@ public static class AllTests
         ("DesertBackdropTest", DesertBackdropTest.Execute),
         ("DesertPropsTest", DesertPropsTest.Execute),
         ("SpaceSitesTest", SpaceSitesTest.Execute),
+        ("SpaceSkyArtTest", SpaceSkyArtTest.Execute),
         ("WorldGatingTest", WorldGatingTest.Execute),
         ("WorldLeakTest", WorldLeakTest.Execute),
         ("PerfSoakTest", PerfSoakTest.Execute),
