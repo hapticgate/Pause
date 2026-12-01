@@ -666,14 +666,16 @@ public static class TidePropsTest
                   Mathf.Abs(p.root.localScale.x - k) < 1e-3f * k);
             var seq = new List<int>();
             bool held = true, frozen = true, froze = false, pivot = true;
-            var at = p.root.localPosition;
+            // (the ground scrolls under the pair even at speed 0 -- WorldBackdrop.BaseSpeed -- so "the pivot never moves" is on the
+            // ground: its ground point stays put and the root rides exactly on it)
+            float ax = p.x; double agy = p.gy;
             float keep = d.PropKeep(TidePropsTuning.Whales);
             for (float t = 0f; t < 2f * TidePropsTuning.SeaLifeCycle(frames.Length, TidePropsTuning.HiddenMax) && p.active; t += Dt)
             {
                 wb.Step(Dt);
                 int f = p.sr.color.a <= 0f ? -1 : System.Array.IndexOf(frames, p.sr.sprite);
                 if (seq.Count == 0 || seq[seq.Count - 1] != f) seq.Add(f);
-                pivot &= (p.root.localPosition - at).sqrMagnitude < 1e-8f;
+                pivot &= p.x == ax && p.gy == agy && Mathf.Abs(p.root.localPosition.x - p.x) < 1e-4f && Mathf.Abs(p.root.localPosition.y - p.y) < 1e-4f;
                 if (f < 0) held &= !d.Planner.Free(p.x, p.gy, keep * .5f, keep * .5f);
                 if (!froze && f == frames.Length / 2)
                 {
@@ -691,7 +693,7 @@ public static class TidePropsTest
                 inOrder &= seq[i] > prev; prev = seq[i]; run++;
             }
             Check("sea life v2 on: the pair plays its frames in order, hides, and comes round again (" + seq.Count + " changes)", inOrder && full);
-            Check("sea life v2 on: hidden, its keep-out still held; the pivot never moves", held && pivot);
+            Check("sea life v2 on: hidden, its keep-out still held (" + held + "); its ground point never moves (" + pivot + ")", held && pivot);
             Check("sea life v2 on: a paused frame (dt 0) holds the pair mid-cycle", froze && frozen);
             Object.DestroyImmediate(wb.gameObject);
         }
