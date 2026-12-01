@@ -84,6 +84,7 @@ public static class TideBackdropTest
             EliteSystem.Clear();
             if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
         }
+        Unstage();
         Debug.Log("[TBD] failures: " + fails);
         return fails;
     }
@@ -107,6 +108,32 @@ public static class TideBackdropTest
     }
 
     static TideDirector Director(WorldBackdrop wb) { return wb.Current != null ? wb.Current.Director as TideDirector : null; }
+
+    // Stages a DEALT ocean world on v4's ground for the checks of what only a dealt set has (rigs, pipe runs, flare stacks, their live loops
+    // and palls): v4 un-wilded with its old night deal (flare stacks, vents, a lone lit rig), restored on Dispose. No layout deals these in
+    // the game since 2026-11-30 (v1 / v4 wild, v2 / v3 story loops with their rigs and pipes painted); the machinery is still held here.
+    static Staged staged;
+    static System.IDisposable DealtOcean() { Unstage(); staged = new Staged(); return staged; }
+    static void Unstage() { if (staged != null) staged.Dispose(); staged = null; }     // (also on a throw: Emitters' finally, Execute's end)
+    sealed class Staged : System.IDisposable
+    {
+        readonly bool wild = TideTuning.Wild[4];
+        readonly int[] weights = (int[])TideTuning.ClusterWeights[4].Clone();
+        bool done;
+        public Staged()
+        {
+            TideTuning.Wild[4] = false;
+            var night = new[] { 1, 3, 2, 3, 1 };   // v4 night: flare stacks, vents, a lone lit rig (its deal before the wild redo)
+            System.Array.Copy(night, TideTuning.ClusterWeights[4], night.Length);
+        }
+        public void Dispose()
+        {
+            if (done) return;
+            done = true;
+            TideTuning.Wild[4] = wild;
+            System.Array.Copy(weights, TideTuning.ClusterWeights[4], weights.Length);
+        }
+    }
 
     static void Run(WorldBackdrop wb, float seconds, System.Action each = null)
     {
@@ -529,7 +556,7 @@ public static class TideBackdropTest
     {
         BackdropSet.AtlasOverride = FakeLoops;
         try { EmittersBody(); }
-        finally { BackdropSet.AtlasOverride = null; }
+        finally { BackdropSet.AtlasOverride = null; Unstage(); }
     }
 
     static void EmittersBody()
@@ -584,8 +611,10 @@ public static class TideBackdropTest
         Object.DestroyImmediate(root.gameObject);
         BackdropVariants.For("Tide").Reset();
 
-        // in a real run: the live plumes stay on their stacks while scrolling (v4: a dealt ocean world with pipe runs and rigs -- v2 is now
-        // The Greyling Field story loop, whose pipeline and rigs are painted, so it deals no pipe run)
+        // in a real run: the live plumes stay on their stacks while scrolling, over a DEALT ocean world with pipe runs and rigs. Since the
+        // story loops and the wild sets (2026-11-30) no layout deals one any more -- v1 / v4 are wild, v2 The Greyling Field and v3 the drowned
+        // city have their rigs and pipes painted -- so the test stages one: v4's ground with its old night deal (DealtOcean)
+        var stagedRun = DealtOcean();
         var wb = Fresh(4, .5f);
         var d = Director(wb);
         float runWorst = 0f;
@@ -618,6 +647,7 @@ public static class TideBackdropTest
               " px of their points (worst " + runWorst.ToString("F2") + ") and animate", live > 1000 && peak >= 6 && runWorst <= EmitterTolerancePx && advanced);
         Check("the ocean world is busy: pipe runs " + d.PipeRuns + ", clusters " + d.Clusters + ", fires seen", d.PipeRuns >= 1 && d.Clusters >= 6);
         Object.DestroyImmediate(wb.gameObject);
+        stagedRun.Dispose();
 
         // without the loop atlases (Space has none) the emitters quietly show nothing
         BackdropSet.AtlasOverride = null;
@@ -843,8 +873,10 @@ public static class TideBackdropTest
         float dayBoost = TideTuning.LightBoostNow;
         int dayRain = d.Rain.ActiveCount;
         Object.DestroyImmediate(wb.gameObject);
-        // the smoke palls over the flare stacks: a dressed set's (v1 is WILD, no flare stack is dealt there: Wild)
-        wb = Fresh(2);
+        // the smoke palls over the flare stacks: a dealt set's (no layout deals a flare stack since the story loops and the wild sets: the
+        // staged dealt night ocean, DealtOcean)
+        var stagedPalls = DealtOcean();
+        wb = Fresh(4);
         d = Director(wb);
         int palls = 0;
         Run(wb, 120f, () => palls = Mathf.Max(palls, d.Palls.ActiveCount));
@@ -856,6 +888,7 @@ public static class TideBackdropTest
         }
         Check("smoke palls hang over the flare stacks (peak " + palls + ")", palls > 0);
         Object.DestroyImmediate(wb.gameObject);
+        stagedPalls.Dispose();
         wb = Fresh(4);
         d = Director(wb);
         Run(wb, 2f);
