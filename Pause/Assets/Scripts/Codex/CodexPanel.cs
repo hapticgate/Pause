@@ -581,7 +581,13 @@ public partial class CodexPanel : MonoBehaviour
         lastH = ScreenInfo.Height;
         lastSafe = ScreenInfo.SafeArea;
         Canvas.ForceUpdateCanvases();
-        ApplyLayout(global::BackButton.BelowBand(CodexUi.SafeAreaUnits(canvas), canvas));   // the panel stays under BACK's band
+        ApplyLayout(PageSafeUnits(canvas));
+    }
+
+    // The safe area the panel lays out in (canvas units): the screen's, under the shared BACK's band (top-left).
+    public static Rect PageSafeUnits(Canvas canvas)
+    {
+        return global::BackButton.BelowBand(CodexUi.SafeAreaUnits(canvas), canvas);
     }
 
     // Public so tests can lay the panel out for any safe area.

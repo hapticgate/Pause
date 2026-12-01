@@ -45,11 +45,11 @@ public static class CodexDustWideTest
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         var tab = CodexPanel.Tabs.First(t => Codex.PendingIn(t) > 0);
         panel.ShowCategory(tab);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         Canvas.ForceUpdateCanvases();
         panel.CollectTabButton.onClick.Invoke();
         if (!panel.CollectSequenceActive) { why = "the sequence did not start"; return; }

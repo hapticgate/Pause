@@ -429,13 +429,13 @@ public static class CodexNewDotsTest
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         string why = null;
         foreach (var tab in CodexPanel.Tabs)
         {
             panel.ShowCategory(tab);
             panel.SkipAnimations();
-            panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+            panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
             Canvas.ForceUpdateCanvases();
             for (int i = 0; i < panel.VisibleCards && why == null; i++)
             {
@@ -466,7 +466,7 @@ public static class CodexNewDotsTest
         {
             panel.ShowCategory(CodexPanel.Tabs[1]);
             panel.SkipAnimations();
-            panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+            panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
             for (int i = 0; i < panel.VisibleCards && why == null; i += 3)
             {
                 panel.ShowDetail(panel.CardEntry(i));

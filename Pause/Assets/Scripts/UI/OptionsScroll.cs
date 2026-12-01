@@ -40,6 +40,7 @@ public class OptionsScroll : MonoBehaviour
     static bool IsRow(RectTransform rt, RectTransform back, float backAuthoredY)
     {
         if (rt == back || rt.name == ViewportName) return false;
+        if (rt.GetComponent<BackButton>() != null) return false;   // the shared BACK stays top-left, out of the column
         if (rt.anchorMin != new Vector2(.5f, .5f) || rt.anchorMax != new Vector2(.5f, .5f)) return false;
         if (rt.anchoredPosition.y <= backAuthoredY || rt.sizeDelta.x > 700f) return false;
         if (rt.name.StartsWith("Leaderboard") && rt.name != LeaderboardSettingsOptions.RowName) return false;

@@ -364,7 +364,7 @@ public static class ScreenFitScreens
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.ShowGrid();
         panel.ShowCategory(CodexPanel.Tabs[0]);
         panel.SkipAnimations();
@@ -386,7 +386,7 @@ public static class ScreenFitScreens
             if (longest != null) panel.ShowDetail(longest);
             panel.SkipAnimations();
         }
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         // the home menu is behind the panel's scrim: covered, not part of this screen
@@ -435,10 +435,10 @@ public static class ScreenFitScreens
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.ShowTab(CodexPanel.MusicTab);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
@@ -468,7 +468,7 @@ public static class ScreenFitScreens
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         CodexBackdrop longestBackdrop = null;
         foreach (var b in CodexBackdrops.All)
             if (CodexBackdrops.IsListed(b) && (longestBackdrop == null || b.title.Length > longestBackdrop.title.Length)) longestBackdrop = b;
@@ -476,7 +476,7 @@ public static class ScreenFitScreens
         panel.ShowDetail(Codex.Find(CodexCatalogue.WorldIds[longestBackdrop.worldIndex]));
         if (gallery) panel.SelectDetailTab(CodexPanel.DetailTabBackdrops);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
