@@ -69,6 +69,11 @@ public partial class LeaderboardPanel : MonoBehaviour
     // 96.7 units, the two slots are 94). A third and fourth column beside the name would leave it about 5 units.
     public const float RunLineHeartsLeft = 0f, RunLineHeartsWidth = 46f, RunLinePausesLeft = 48f, RunLinePausesWidth = 46f;
     const float RunLineGlyph = 16f;
+    // The age chip after the pauses slot on the run line: how long ago the row's best was set ("TODAY", "3D", "1Y";
+    // LeaderboardAge), shared rows only. It lives in the name column's lower band like the slots, so it takes no width
+    // from the name or the numbers; a name column too narrow for it (a 320 dp phone: 96.7 units) shows no chip.
+    public const float RunLineAgeLeft = 100f, RunLineAgeWidth = 72f, RunLineAgeHeight = 20f;
+    const int RunLineAgeSize = 16;
     // The heart glyph's tint on the highlighted (red) row; every other row keeps the sprite's own colours (white tint).
     public static readonly Color HeartOnRed = AkiraPalette.Ink;
     const int RunLineSize = 18;

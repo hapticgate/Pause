@@ -86,6 +86,9 @@ public struct LeaderboardEntry
     // The shared board's season tag: the season that wrote the row (1, 2 ...). 0 = no tag (native boards).
     // The panel marks a row from a past season (S1) so a player who never played this season keeps a labelled score.
     public int season;
+    // The shared board's document time (`updatedAt`, epoch ms): when the row's best was last set. 0 = unknown (native
+    // boards, older rows). The panel shows it as an age chip on the run line (LeaderboardAge).
+    public long updatedAtMs;
 }
 
 public sealed class LeaderboardPage
