@@ -49,6 +49,7 @@ public static class HomeIntroTest
             FullRun("and-1080x2340-notch", "Space", false);
             foreach (string device in new[] { "and-1080x1920", "and-1080x2340-waterfall", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
                 FullRun(device, "Ember", false);
+            SeamInsideTheGate();
             FastForwardOnTheScene();
             LoadsIntoTheRunWorld();
             Allocations();
@@ -399,6 +400,111 @@ public static class HomeIntroTest
             HomeIntro.SoundCue -= cueHook;
             Haptics.Played -= pulseHook;
             Haptics.ResetHooks();
+        }
+    }
+
+    // ---- the seam fits the gate ------------------------------------------------------------
+
+    // The gate frame's solid pixels (alpha >= 0.5), measured on the PNG itself, as fractions of the image from its
+    // top: the doors' inner edges (the two columns either side of the cut, through the frame's middle row) and the
+    // whole frame's rows and columns.
+    struct GateArt { public float seamTop, seamBottom, frameTop, frameBottom, frameLeft, frameRight; }
+    static GateArt MeasureGate()
+    {
+        var frame = Resources.Load<Sprite>(HomeIntro.GateFramePath);
+        var tex = new Texture2D(2, 2);
+        tex.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(frame.texture)));
+        int w = tex.width, h = tex.height;
+        var px = tex.GetPixels32();
+        System.Func<int, int, bool> solid = (x, row) => px[(h - 1 - row) * w + x].a >= 128;   // row from the top
+        int top = h, bottom = -1, left = w, right = -1;
+        for (int row = 0; row < h; row++)
+            for (int x = 0; x < w; x++)
+                if (solid(x, row)) { top = Mathf.Min(top, row); bottom = Mathf.Max(bottom, row); left = Mathf.Min(left, x); right = Mathf.Max(right, x); }
+        int mid = (top + bottom) / 2, seamTop = 0, seamBottom = h;
+        foreach (int x in new[] { w / 2 - 1, w / 2 })
+        {
+            int a = mid, b = mid;
+            while (a > 0 && solid(x, a - 1)) a--;
+            while (b < h - 1 && solid(x, b + 1)) b++;
+            seamTop = Mathf.Max(seamTop, a); seamBottom = Mathf.Min(seamBottom, b + 1);
+        }
+        Object.DestroyImmediate(tex);
+        return new GateArt { seamTop = seamTop / (float)h, seamBottom = seamBottom / (float)h, frameTop = top / (float)h,
+                             frameBottom = (bottom + 1) / (float)h, frameLeft = left / (float)w, frameRight = (right + 1) / (float)w };
+    }
+
+    // The red seam (and its glow) is the frame's own seam: from the closed beat through the doors parting it stays
+    // inside the gate -- between the doors' drawn inner edges and inside the frame's drawn height -- and once it
+    // leaves for the bars the doors have already parted past it. It still lands exactly on the bars.
+    static void SeamInsideTheGate()
+    {
+        var art = MeasureGate();
+        Check("the gate art's measured seam and frame are IntroLayout's (seam rows " + art.seamTop * 512f + " - " + art.seamBottom * 512f +
+              ", frame rows " + art.frameTop * 512f + " - " + art.frameBottom * 512f + ")",
+              Near(art.seamTop, IntroLayout.GateSeamTop, 1e-6f) && Near(art.seamBottom, IntroLayout.GateSeamBottom, 1e-6f) &&
+              Near(art.frameTop, IntroLayout.GateFrameTop, 1e-6f) && Near(art.frameBottom, IntroLayout.GateFrameBottom, 1e-6f));
+        foreach (string device in new[] { "iphone-13", "and-1080x1920", "ipad-9" })   // 9:19.5, 9:16, 3:4
+        {
+            string tag = device + " / the seam: ";
+            EditorSceneLoader.Open("startS4");
+            using (var rig = new ScreenFitRig(FitDevice.Find(device), 2.85f))
+            {
+                UiScaleFloor.AttachScene();
+                rig.Sync();
+                var intro = ScreenFitScreens.IntroStage(rig, "Ember");
+                clockIntro = intro;
+                const float e = 1e-4f;
+                int frames = 0, closed = 0, parting = 0, leaving = 0;
+                string worst = null;
+                for (int f = 0; f < 600 && intro.Sim.Open < IntroSim.DoorSeconds; f++)
+                {
+                    intro.Step(Dt);
+                    if (!intro.Door(0).enabled) break;
+                    // the doors' drawn pixels (their sprite rects carry transparent margins)
+                    Bounds l = intro.DoorArt(0).bounds, r = intro.DoorArt(1).bounds;
+                    float H = l.size.y, top = l.max.y;
+                    float innerL = l.max.x, innerR = r.min.x;
+                    float outerL = l.min.x + art.frameLeft * (l.size.x + r.size.x), outerR = r.max.x - (1f - art.frameRight) * (l.size.x + r.size.x);
+                    float seamTop = top - art.seamTop * H, seamBottom = top - art.seamBottom * H;
+                    float frameTop = top - art.frameTop * H, frameBottom = top - art.frameBottom * H;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        if (!intro.Seam(i).enabled) continue;
+                        frames++;
+                        Rect s = intro.SeamRect(i), g = intro.SeamGlowRect(i);
+                        bool ok;
+                        if (intro.Sim.SeamTravel(i) == 0f)
+                        {
+                            if (intro.Sim.Open <= 0f) closed++; else parting++;
+                            ok = s.yMax <= seamTop + e && s.yMin >= seamBottom - e && g.yMax <= frameTop + e && g.yMin >= frameBottom - e &&
+                                 s.xMin >= outerL - e && s.xMax <= outerR + e && g.xMin >= outerL - e && g.xMax <= outerR + e &&
+                                 Near(s.center.x, (innerL + innerR) * .5f, e) && Near(s.center.y, (seamTop + seamBottom) * .5f, e);
+                        }
+                        else
+                        {
+                            leaving++;
+                            ok = s.xMin >= innerL - e && s.xMax <= innerR + e && g.xMin >= innerL - e && g.xMax <= innerR + e;
+                        }
+                        if (!ok && worst == null)
+                            worst = "t " + intro.Sim.time.ToString("F3") + " seam " + i + " " + s.ToString("F3") + " glow " + g.ToString("F3") +
+                                    " inner " + innerL.ToString("F3") + " / " + innerR.ToString("F3") + " seam rows " + seamTop.ToString("F3") + " / " + seamBottom.ToString("F3") +
+                                    " frame " + frameTop.ToString("F3") + " / " + frameBottom.ToString("F3");
+                    }
+                }
+                Check(tag + "the seam and its glow stay inside the gate, shut (" + closed + " frames), parting (" + parting + ") and leaving (" + leaving + ")" +
+                      (worst != null ? ": " + worst : ""),
+                      worst == null && closed > 0 && parting > 0 && leaving > 0 && frames == closed + parting + leaving);
+                RunTo(intro, 1.33f);
+                Rect sign = intro.SignRect;
+                float eps = sign.width * .004f;
+                Check(tag + "the travel still ends on the first pause bar", intro.Seam(0).enabled && RectNear(intro.SeamRect(0), IntroLayout.BarRect(0, sign.center, sign.size), eps));
+                RunTo(intro, 1.37f);
+                sign = intro.SignRect;
+                Check(tag + "... and the second seam on the second", intro.Seam(1).enabled && RectNear(intro.SeamRect(1), IntroLayout.BarRect(1, sign.center, sign.size), eps));
+                intro.Finish();
+                clockIntro = null;
+            }
         }
     }
 

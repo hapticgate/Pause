@@ -48,7 +48,7 @@ Intro clock `t`; `open = t - 1.6`. Constants are in `IntroSim`.
 
 | when | what |
 |---|---|
-| t 0 - 1.6 | Two black door panels cover the screen, each carrying one half of the gate; they meet at the centre. The red seam (6 x 190 mock px) beats on the join, cycle 1.1 s (alpha 0.55 / 1 / 0.7 / 1). The HapticGate wordmark fades in under the gate at 0.3 s (0.5 s). |
+| t 0 - 1.6 | Two black door panels cover the screen, each carrying one half of the gate; they meet at the centre. The red seam (the frame's own: 6 mock px wide, as tall as the doors' inner edges, 136.9 mock px; its glow inside the frame's height) beats on the join, cycle 1.1 s (alpha 0.55 / 1 / 0.7 / 1). The HapticGate wordmark fades in under the gate at 0.3 s (0.5 s). |
 | open 0 | Doors: 5 px jolt inward in the first 10 %, then off their sides over 0.9 s, `cubic-bezier(.65,0,.3,1)`. Wordmark drops 20 px and fades out in 0.5 s. |
 | open 0.1 - 1.9 | The world behind (backdrop, moon, sign) pushes in from scale 1.25 to 1, `cubic-bezier(.2,.8,.2,1)`. |
 | open 0 - 0.85 | The seam holds bright where the doors met. |
@@ -135,7 +135,12 @@ screen shows as it is.
   shut frame of the approved gate-opening animation (512 x 512, transparent; the credits play
   the same flipbook). Each door carries one half of it, cut at runtime (`Sprite.Create` on the
   frame's texture), drawn 320 x 320 mock px from 220 px down, exactly the mock's "HapticGate
-  gate" image. The live seam sits on the frame's own red seam. (The first version cut its
+  gate" image. The live seam sits on the frame's own red seam: `IntroLayout.GateSeamTop` /
+  `GateSeamBottom` are the rows where the doors' inner edges (the columns either side of the cut)
+  are drawn (87 - 306 of 512), `GateFrameTop` / `GateFrameBottom` the frame's (36 - 359), measured
+  on the art's solid pixels and re-measured by `HomeIntroTest`. The seam is placed from the gate
+  image's centre in its own scale, so it stays on the frame's seam on every screen shape, and its
+  glow (56 mock px of pad) stays inside the frame's height. (The first version cut its
   doors from `Art/HapticGate~/industrial_gate_v3.png`, a different, steampunk vault door; those
   sprites are deleted.)
 * `Resources/HapticGate/HapticGate_title_red.png`: the wordmark, moved here from
