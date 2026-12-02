@@ -112,18 +112,24 @@ public static class NukeBossDamageTest
         // ULTIMATE BOSS DAMAGE: an ultimate (and a secret power's strike) takes UltimateBossDamageScale (0.75) of its weight off the boss only
         float k = ShipAttackHits.UltimateBossDamageScale;
         Check("the ultimate boss scale is 0.75 (a quarter off)", Mathf.Approximately(k, .75f));
-        int Dealt(HitKind kind)
+        // (ship 3, Solar Fang: a ship without a boss-floor boost, ShipAttackHits.UltimateBossBoost)
+        int Dealt(HitKind kind, int ship = 3)
         {
             var f = StartFight();
             int was = f.HitPointsLeft;
             float spare = 1f;
-            ShipAttackHits.Hit(f.Actor.BodyHitbox, 1, 4f, ref spare, kind);
+            ShipAttackHits.Hit(f.Actor.BodyHitbox, ship, 4f, ref spare, kind);
             return was - f.HitPointsLeft;
         }
         Check("an ultimate weight-4 hit costs the boss 3 (4 x 0.75), not 4", Dealt(HitKind.Ultimate) == 3);
         Check("a secret power's weight-4 strike is scaled the same way", Dealt(HitKind.Power) == 3);
         Check("a normal weight-4 hit is not scaled", Dealt(HitKind.Normal) == 4);
         Check("drone fire is not scaled", Dealt(HitKind.Drone) == 4);
+        // the boss floor (2026-12-02): a light ultimate's boss hits carry its boost on top (Volt Viper x2: 4 x 0.75 x 2 = 6); its
+        // secret power and drones do not
+        Check("a boosted ship's ultimate weight-4 hit costs the boss 6 (4 x 0.75 x " + ShipAttackHits.UltimateBossBoost(2) + ")",
+              Mathf.Approximately(ShipAttackHits.UltimateBossBoost(2), 2f) && Dealt(HitKind.Ultimate, 2) == 6);
+        Check("... its power strike and drone fire are not boosted", Dealt(HitKind.Power, 2) == 3 && Dealt(HitKind.Drone, 2) == 4);
         Check("the scale never leaks out of a hit", Mathf.Approximately(ShipAttackHits.BossScale, 1f));
     }
 

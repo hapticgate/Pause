@@ -26,12 +26,24 @@ public partial class ShipAttackRunner
     static readonly Color TractorTint = new Color(.75f, 1f, .85f, 1f);
     const string TractorCoreArt = "Vfx/Lines/UFO_tractor_core";   // the tiled beam art (AttackLink); TractorTint when it is missing
 
+    // The UFO's boss weights (user, 2026-12-02: about 2.25 boss hearts a firing, "beam hit plus hurl"). While a boss is up every cast
+    // strikes it with the beam (UfoBeamBossWeight) and the first body hurled at it lands UfoHurlBossWeight (a thrown body hits a boss
+    // harder than a beam touch); with nothing to lift, the beam alone takes both shares. After ShipAttackHits.UltimateBossDamageScale
+    // that is (1 + 2) x .75 = 2.25 hearts a cast. Ordinary enemies and elites still take one hit from a hurl or the beam.
+    public const float UfoBeamBossWeight = 1f, UfoHurlBossWeight = 2f;
+
     void StartAbduct(AttackRun run, Vector3 nose)
     {
         var l = run.loadout;
         var v = run.v3;
         int grabs = Mathf.Clamp(l.shots, 1, 2);
         ShipTargets.Collect(targets);
+        ClearTarget boss = null;
+        for (int i = 0; i < targets.Count && boss == null; i++)
+        {
+            var t = targets[i];
+            if (t != null && t.isActiveAndEnabled && ShipTargets.IsBossTarget(t)) boss = t;
+        }
         for (int g = 0; g < grabs; g++)
         {
             // Enemies first; with none in reach, a hazard rock, then any backdrop rock or debris piece. The grab
@@ -68,8 +80,13 @@ public partial class ShipAttackRunner
             if (v.link[s] == null || !v.link[s].Alive) v.link[s] = new AttackLink(TractorTint, 70, TractorCoreArt);
             v.link[s].Hide();
         }
-        if (v.count > 0) return;
-        // Nothing it can lift: a boss or an elite takes the beam as one hit instead. The BOSS is reached anywhere on screen
+        if (v.count > 0)
+        {
+            // bodies in the beam: it also touches the boss on its way (one beam hit; the hurls follow)
+            if (boss != null) BeamStrike(run, nose, boss, UfoBeamBossWeight);
+            return;
+        }
+        // Nothing it can lift: a boss (both shares, UfoBeamBossWeight + UfoHurlBossWeight) or an elite (one hit) takes the beam instead. The BOSS is reached anywhere on screen
         // (as every homing shot reaches it, ShipTargets.CanHome), not just within the beam's range: on a tall phone the
         // ship flying low sits more than l.range under it, and the beam then did nothing to it at all. An elite still has
         // to be within range.
@@ -83,17 +100,20 @@ public partial class ShipAttackRunner
             float sq = ((Vector2)(t.transform.position - nose)).sqrMagnitude;
             if (sq < bestD) { bestD = sq; special = t; }
         }
-        if (special != null)
-        {
-            Vector3 p = special.transform.position;
-            Vector3 d = p - nose;
-            AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, (nose + p) * .5f,
-                new Vector3(.4f, Mathf.Max(.5f, d.magnitude), 1f), Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f,
-                ShipFxArt.LoopTicks, true, .3f, null, Vector3.zero, 69);
-            Burst(run, p, .9f);
-            ShipAttackHits.Hit(special.gameObject, ship, 1f, ref run.budget, HitKind.Ultimate);
-        }
+        if (special != null) BeamStrike(run, nose, special, ShipTargets.IsBossTarget(special) ? UfoBeamBossWeight + UfoHurlBossWeight : 1f);
         run.active = false;
+    }
+
+    // The beam reaching straight to `t` (the boss, or an elite in range): its streak, a burst, one hit of `weight`.
+    void BeamStrike(AttackRun run, Vector3 nose, ClearTarget t, float weight)
+    {
+        Vector3 p = t.transform.position;
+        Vector3 d = p - nose;
+        AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, (nose + p) * .5f,
+            new Vector3(.4f, Mathf.Max(.5f, d.magnitude), 1f), Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f,
+            ShipFxArt.LoopTicks, true, .3f, null, Vector3.zero, 69);
+        Burst(run, p, .9f);
+        ShipAttackHits.Hit(t.gameObject, ship, weight, ref run.budget, HitKind.Ultimate);
     }
 
     void StepAbduct(AttackRun run, AttackV3 v, float dt)
@@ -150,7 +170,7 @@ public partial class ShipAttackRunner
                     Vector3 impact = t.transform.position;
                     Burst(run, impact, .9f);
                     UltimateAudio.Hit(ship, "hurl_impact");
-                    ShipAttackHits.Hit(t.gameObject, ship, 1f, ref run.budget, HitKind.Ultimate);
+                    ShipAttackHits.Hit(t.gameObject, ship, ShipTargets.IsBossTarget(t) ? UfoHurlBossWeight : 1f, ref run.budget, HitKind.Ultimate);
                     if (!boss) HurlBlast(v, impact);
                     if (boss || --v.n[g] <= 0) done = true;
                 }

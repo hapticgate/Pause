@@ -5,10 +5,11 @@ using UnityEngine;
 // reach the boss only within the beam's range (9 u from the nose): on a tall phone (20:9, the view 12.7 u high) the
 // ship flying low sits ~9.5 u under the boss, and every cast then did NOTHING to it (0 damage), while the other ships
 // still hit it. Against the REAL BossEncounter (its shell and hearts, the ultimate boss scale), in that view:
-//   * with only its ultimate the UFO brings the boss to 0 HP, at the same casts-per-kill as Neon Comet (1 hit a cast)
+//   * with only its ultimate the UFO brings the boss to 0 HP, in no more casts than Neon Comet: each cast takes about 2.25 boss
+//     hearts (user, 2026-12-02: "isn't 19 a lot": the beam's touch plus a hurl, UfoBeamBossWeight + UfoHurlBossWeight, x .75)
 //   * from the 16:9 row too, and from low in the lane off to one side
-//   * an ordinary enemy in reach is still lifted and hurled (the abduct fantasy), now AT the boss: it dies and the
-//     boss takes the hit
+//   * an ordinary enemy in reach is still lifted and hurled (the abduct fantasy), now AT the boss: it dies, and the
+//     boss takes the beam's touch and the heavier hurl
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod UfoBossTest.Run
 public static class UfoBossTest
@@ -37,8 +38,11 @@ public static class UfoBossTest
             Check("tall phone, ship low: the UFO's ultimate alone kills the boss (" + ufoCasts + " casts, " + ufoPerCast.ToString("F2") +
                   " boss damage a cast; Neon Comet " + cometCasts + " casts, " + cometPerCast.ToString("F2") + ")",
                   ufoCasts > 0 && ufoPerCast > 0f);
-            Check("... at the same rate as Neon Comet (" + ufoCasts + " vs " + cometCasts + " casts)",
+            Check("... in no more casts than Neon Comet (" + ufoCasts + " vs " + cometCasts + " casts)",
                   ufoCasts > 0 && cometCasts > 0 && ufoCasts <= cometCasts);
+            float want = (ShipAttackRunner.UfoBeamBossWeight + ShipAttackRunner.UfoHurlBossWeight) * ShipAttackHits.UltimateBossDamageScale;
+            Check("... about 2.25 boss hearts a cast, the beam's touch plus a hurl (" + ufoPerCast.ToString("F2") + ", want " + want.ToString("F2") + ")",
+                  Mathf.Abs(ufoPerCast - want) < .01f && Mathf.Abs(want - 2.25f) < .01f);
             int side = CastsToKill(Ufo, Tall, new Vector2(.8f, -.9f), out float sidePerCast);
             Check("tall phone, ship low and off to the side: it still kills (" + side + " casts, " + sidePerCast.ToString("F2") + " a cast)", side > 0);
             int wide = CastsToKill(Ufo, Wide, new Vector2(0f, -.6f), out float widePerCast);
@@ -161,9 +165,10 @@ public static class UfoBossTest
             lifted |= enemy != null && enemy.transform.position.y > c.transform.position.y + 1.25f;
         }
         Check("the enemy beside the ship is lifted (the abduct beam still takes ordinary enemies)", lifted);
-        Check("it is hurled at the boss: the enemy dies and the boss takes the hit (" + (e.Hits - hits) + " hit, damage +" +
-              (ShipAttackHits.BossDamageDealt - dealt).ToString("F2") + ")",
-              enemy == null && e.Hits == hits + 1 && ShipAttackHits.BossDamageDealt - dealt > 0f);
+        float want = (ShipAttackRunner.UfoBeamBossWeight + ShipAttackRunner.UfoHurlBossWeight) * ShipAttackHits.UltimateBossDamageScale;
+        Check("it is hurled at the boss: the enemy dies and the boss takes the beam's touch and the hurl (" + (e.Hits - hits) + " hits, damage +" +
+              (ShipAttackHits.BossDamageDealt - dealt).ToString("F2") + ", want " + want.ToString("F2") + ")",
+              enemy == null && e.Hits == hits + 2 && Mathf.Abs(ShipAttackHits.BossDamageDealt - dealt - want) < .01f);
         if (enemy != null) Object.DestroyImmediate(enemy);
         Teardown(c);
         BossEncounter.ResetRun();

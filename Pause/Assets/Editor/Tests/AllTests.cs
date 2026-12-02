@@ -344,6 +344,7 @@ public static class AllTests
         ("UltimateAudioTest", UltimateAudioTest.Execute),
         ("ShipAttacksV3CheapTest", ShipAttacksV3CheapTest.Execute),
         ("UfoBossTest", UfoBossTest.Execute),
+        ("BossFightTimeTest", BossFightTimeTest.Execute),
         ("ShipAttackSparkTest", ShipAttackSparkTest.Execute),
         ("FxLinksBTest", FxLinksBTest.Execute),
         ("ShipSignaturesG3Test", ShipSignaturesG3Test.Execute),

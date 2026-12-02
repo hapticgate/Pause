@@ -100,5 +100,19 @@ public static class ShipBalanceTest
               UltimateAudit.BossHeartsPerFiring(warden) <= UltimateAudit.WardenBossHeartsMax + 1e-4f);
         Check("the Dove's gust is held to its cap (" + UltimateAudit.BossHeartsPerFiring(14).ToString("0.00") + " hearts)",
               UltimateAudit.BossHeartsPerFiring(14) <= ShipAttackRunner.ReturnBossHeartsPerGust + 1e-4f);
+
+        // THE BOSS FLOOR (user, 2026-12-02: "fix it for all the ships that are lacking like that"): every ultimate wears a boss down
+        // at least BossFloorPerMinute (~4 hearts a minute, Halo / Warden level), and none but Ligher's goes past BossMelterPerMinute.
+        foreach (int id in ShipId.All)
+        {
+            float perMinute = UltimateAudit.BossHeartsPerMinute(id);
+            Check(id + " " + ShipId.NameOf(id) + ": its ultimate takes at least " + UltimateAudit.BossFloorPerMinute + " boss hearts a minute (" +
+                  perMinute.ToString("0.00") + ")", perMinute >= UltimateAudit.BossFloorPerMinute - 1e-3f);
+            if (id != UltimateAudit.Excluded)
+                Check(id + " " + ShipId.NameOf(id) + ": ...and is no boss-melter (at most " + UltimateAudit.BossMelterPerMinute + " a minute)",
+                      perMinute <= UltimateAudit.BossMelterPerMinute + 1e-3f);
+        }
+        Check("the UFO's cast takes about 2.25 boss hearts, beam hit plus hurl (" + UltimateAudit.BossHeartsPerFiring(13).ToString("0.00") + ")",
+              Mathf.Abs(UltimateAudit.BossHeartsPerFiring(13) - 2.25f) < .01f);
     }
 }
