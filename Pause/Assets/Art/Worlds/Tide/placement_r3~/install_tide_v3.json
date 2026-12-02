@@ -1,1 +1,1498 @@
-{"world": "tide", "layout": 3, "tile": "backdrop_redos/work/tide/mid.png -> Tide/Backdrop3/v3/mid.png", "S": 1.1812500000000001, "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)", "overlays": [{"overlay": 0, "kind": "mole", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 1, "kind": "mole", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 2, "kind": "towers", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 3, "kind": "towers", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 4, "kind": "towers", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 5, "kind": "towers", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 6, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 7, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 8, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 9, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 10, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 11, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 12, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 13, "kind": "bridge", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 14, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 15, "kind": "hall", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 16, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 17, "kind": "quay", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 18, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 19, "kind": "mole", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 20, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 21, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 22, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 23, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 24, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 25, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 26, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 27, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 28, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 29, "kind": "block", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 30, "kind": "mole", "what": "none (no animated pixels: nothing to draw)", "draw": false}, {"overlay": 31, "kind": "mole", "what": "none (no animated pixels: nothing to draw)", "draw": false}]}
+{
+ "world": "tide",
+ "layout": 3,
+ "tile": "Art/Worlds/Tide/backdrop_story_v3~ (the story loop) -> Tide/Backdrop3/v3/mid.png",
+ "S": 1.1812500000000001,
+ "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)",
+ "overlays": [
+  {
+   "overlay": 0,
+   "kind": "village",
+   "what": "stilt hut cook smoke",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    57,
+    90
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    271,
+    414
+   ],
+   "frame_topleft_screen_px": [
+    291.619,
+    444.038
+   ],
+   "lit_box_screen_px": [
+    306.619,
+    450.038,
+    345.619,
+    532.038
+   ],
+   "anim_px_per_frame": 1738,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 1,
+   "kind": "village",
+   "what": "stilt hut cook smoke",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    52,
+    80
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    223,
+    553
+   ],
+   "frame_topleft_screen_px": [
+    237.419,
+    613.231
+   ],
+   "lit_box_screen_px": [
+    251.419,
+    619.231,
+    287.419,
+    691.231
+   ],
+   "anim_px_per_frame": 1092,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 2,
+   "kind": "farm",
+   "what": "river past the fish weirs",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    59,
+    52
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    431,
+    468
+   ],
+   "frame_topleft_screen_px": [
+    479.619,
+    526.825
+   ],
+   "lit_box_screen_px": [
+    483.619,
+    526.825,
+    528.619,
+    578.825
+   ],
+   "anim_px_per_frame": 118,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 3,
+   "kind": "farm",
+   "what": "river past the fish weirs",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    66,
+    47
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    516,
+    550
+   ],
+   "frame_topleft_screen_px": [
+    576.525,
+    626.188
+   ],
+   "lit_box_screen_px": [
+    579.525,
+    626.188,
+    635.525,
+    673.188
+   ],
+   "anim_px_per_frame": 128,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 4,
+   "kind": "farm",
+   "what": "river past the fish weirs",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    71,
+    52
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    455,
+    646
+   ],
+   "frame_topleft_screen_px": [
+    501.969,
+    737.088
+   ],
+   "lit_box_screen_px": [
+    506.969,
+    737.088,
+    557.969,
+    789.088
+   ],
+   "anim_px_per_frame": 139,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 5,
+   "kind": "platform",
+   "what": "helipad light",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    19,
+    19
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    845,
+    843
+   ],
+   "frame_topleft_screen_px": [
+    988.656,
+    986.294
+   ],
+   "lit_box_screen_px": [
+    990.656,
+    988.294,
+    1006.656,
+    1004.294
+   ],
+   "anim_px_per_frame": 80,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 6,
+   "kind": "platform",
+   "what": "roof warning beacon",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    19,
+    19
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    792,
+    942
+   ],
+   "frame_topleft_screen_px": [
+    926.05,
+    1103.238
+   ],
+   "lit_box_screen_px": [
+    928.05,
+    1105.238,
+    944.05,
+    1121.238
+   ],
+   "anim_px_per_frame": 58,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 7,
+   "kind": "platform",
+   "what": "roof plant steam",
+   "effect": "steam",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    52,
+    76
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    666,
+    957
+   ],
+   "frame_topleft_screen_px": [
+    760.713,
+    1092.456
+   ],
+   "lit_box_screen_px": [
+    773.713,
+    1099.456,
+    809.713,
+    1167.456
+   ],
+   "anim_px_per_frame": 1088,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 8,
+   "kind": "farm",
+   "what": "fish rising in the stadium pens",
+   "effect": "ripples",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    73,
+    47
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    695,
+    1645
+   ],
+   "frame_topleft_screen_px": [
+    784.469,
+    1919.656
+   ],
+   "lit_box_screen_px": [
+    790.469,
+    1924.656,
+    854.469,
+    1962.656
+   ],
+   "anim_px_per_frame": 148,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 9,
+   "kind": "village",
+   "what": "Old Town chimney smoke",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    57,
+    85
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    136,
+    1882
+   ],
+   "frame_topleft_screen_px": [
+    132.15,
+    2180.613
+   ],
+   "lit_box_screen_px": [
+    148.15,
+    2186.612,
+    186.15,
+    2263.612
+   ],
+   "anim_px_per_frame": 1234,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 10,
+   "kind": "village",
+   "what": "a market stall's cook fire",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    52,
+    78
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    333,
+    1888
+   ],
+   "frame_topleft_screen_px": [
+    367.356,
+    2191.2
+   ],
+   "lit_box_screen_px": [
+    382.356,
+    2198.2,
+    414.356,
+    2267.2
+   ],
+   "anim_px_per_frame": 832,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 11,
+   "kind": "wreck",
+   "what": "the river running past the snapped span",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    83,
+    54
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    520,
+    2470
+   ],
+   "frame_topleft_screen_px": [
+    572.75,
+    2890.688
+   ],
+   "lit_box_screen_px": [
+    576.75,
+    2890.688,
+    650.75,
+    2944.688
+   ],
+   "anim_px_per_frame": 144,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 12,
+   "kind": "wreck",
+   "what": "the river pulling past the Breach's rubble",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    76,
+    106
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    530,
+    2205
+   ],
+   "frame_topleft_screen_px": [
+    588.063,
+    2551.656
+   ],
+   "lit_box_screen_px": [
+    588.063,
+    2551.656,
+    663.063,
+    2657.656
+   ],
+   "anim_px_per_frame": 208,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 13,
+   "kind": "village",
+   "what": "Crescent chimney smoke",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    57,
+    87
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    147,
+    2762
+   ],
+   "frame_topleft_screen_px": [
+    145.144,
+    3219.113
+   ],
+   "lit_box_screen_px": [
+    161.144,
+    3225.112,
+    198.144,
+    3304.112
+   ],
+   "anim_px_per_frame": 1628,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 14,
+   "kind": "village",
+   "what": "Crescent chimney smoke",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    57,
+    87
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    142,
+    2940
+   ],
+   "frame_topleft_screen_px": [
+    139.238,
+    3429.375
+   ],
+   "lit_box_screen_px": [
+    155.238,
+    3435.375,
+    193.238,
+    3514.375
+   ],
+   "anim_px_per_frame": 1293,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 15,
+   "kind": "village",
+   "what": "Crescent chimney smoke",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    57,
+    87
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    135,
+    3160
+   ],
+   "frame_topleft_screen_px": [
+    130.969,
+    3689.25
+   ],
+   "lit_box_screen_px": [
+    146.969,
+    3695.25,
+    183.969,
+    3774.25
+   ],
+   "anim_px_per_frame": 1628,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 16,
+   "kind": "village",
+   "what": "gulls over the Crescent's boats",
+   "effect": "gulls",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    76,
+    66
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    248,
+    2975
+   ],
+   "frame_topleft_screen_px": [
+    254.95,
+    3481.219
+   ],
+   "lit_box_screen_px": [
+    263.95,
+    3496.219,
+    325.95,
+    3544.219
+   ],
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 17,
+   "kind": "dock",
+   "what": "crane jib lamp",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    17,
+    17
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    631,
+    2855
+   ],
+   "frame_topleft_screen_px": [
+    736.869,
+    3363.969
+   ],
+   "lit_box_screen_px": [
+    738.869,
+    3365.969,
+    752.869,
+    3379.969
+   ],
+   "anim_px_per_frame": 70,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 18,
+   "kind": "dock",
+   "what": "crane jib lamp",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    17,
+    17
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    731,
+    2852
+   ],
+   "frame_topleft_screen_px": [
+    854.994,
+    3360.425
+   ],
+   "lit_box_screen_px": [
+    856.994,
+    3362.425,
+    870.994,
+    3376.425
+   ],
+   "anim_px_per_frame": 42,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 19,
+   "kind": "freighter",
+   "what": "the sea at the beached freighter's stern",
+   "effect": "shimmer",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    83,
+    66
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    745,
+    2955
+   ],
+   "frame_topleft_screen_px": [
+    838.531,
+    3457.594
+   ],
+   "lit_box_screen_px": [
+    838.531,
+    3457.594,
+    921.531,
+    3514.594
+   ],
+   "anim_px_per_frame": 335,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 20,
+   "kind": "atoll",
+   "what": "surf on the west mole head",
+   "effect": "shimmer",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    95,
+    59
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    318,
+    3595
+   ],
+   "frame_topleft_screen_px": [
+    328.138,
+    4217.094
+   ],
+   "lit_box_screen_px": [
+    377.138,
+    4217.094,
+    419.138,
+    4252.094
+   ],
+   "anim_px_per_frame": 160,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 21,
+   "kind": "atoll",
+   "what": "surf on the east mole head",
+   "effect": "shimmer",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    95,
+    59
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    512,
+    3556
+   ],
+   "frame_topleft_screen_px": [
+    557.3,
+    4171.025
+   ],
+   "lit_box_screen_px": [
+    586.3,
+    4171.025,
+    650.3,
+    4228.025
+   ],
+   "anim_px_per_frame": 398,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 22,
+   "kind": "lighthouse",
+   "what": "the harbour light",
+   "effect": "flash",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    43,
+    43
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    344,
+    3551
+   ],
+   "frame_topleft_screen_px": [
+    384.85,
+    4173.119
+   ],
+   "lit_box_screen_px": [
+    388.85,
+    4177.119,
+    424.85,
+    4213.119
+   ],
+   "anim_px_per_frame": 268,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 23,
+   "kind": "village",
+   "what": "stilt village lamps",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    15,
+    11
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    262,
+    467
+   ],
+   "frame_topleft_screen_px": [
+    301.988,
+    546.144
+   ],
+   "lit_box_screen_px": [
+    304.988,
+    549.144,
+    314.988,
+    555.144
+   ],
+   "anim_px_per_frame": 25,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 24,
+   "kind": "village",
+   "what": "stilt village lamps",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    13,
+    12
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    326,
+    579
+   ],
+   "frame_topleft_screen_px": [
+    378.588,
+    677.944
+   ],
+   "lit_box_screen_px": [
+    381.588,
+    680.944,
+    389.588,
+    686.944
+   ],
+   "anim_px_per_frame": 21,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 25,
+   "kind": "village",
+   "what": "stilt village lamps",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    9,
+    11
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    192,
+    414
+   ],
+   "frame_topleft_screen_px": [
+    222.3,
+    483.538
+   ],
+   "lit_box_screen_px": [
+    224.3,
+    486.538,
+    229.3,
+    491.538
+   ],
+   "anim_px_per_frame": 17,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 26,
+   "kind": "village",
+   "what": "stilt village lamps",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    11,
+    8
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    216,
+    438
+   ],
+   "frame_topleft_screen_px": [
+    249.65,
+    513.388
+   ],
+   "lit_box_screen_px": [
+    252.65,
+    516.388,
+    258.65,
+    519.388
+   ],
+   "anim_px_per_frame": 15,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 27,
+   "kind": "village",
+   "what": "stilt village lamps",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    9,
+    9
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    240,
+    503
+   ],
+   "frame_topleft_screen_px": [
+    279.0,
+    589.669
+   ],
+   "lit_box_screen_px": [
+    282.0,
+    592.669,
+    286.0,
+    596.669
+   ],
+   "anim_px_per_frame": 12,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 28,
+   "kind": "platform",
+   "what": "tower windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    45,
+    18
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    743,
+    894
+   ],
+   "frame_topleft_screen_px": [
+    855.169,
+    1047.038
+   ],
+   "lit_box_screen_px": [
+    857.169,
+    1050.038,
+    897.169,
+    1063.038
+   ],
+   "anim_px_per_frame": 64,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 29,
+   "kind": "platform",
+   "what": "tower windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    28,
+    18
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    733,
+    830
+   ],
+   "frame_topleft_screen_px": [
+    851.856,
+    971.438
+   ],
+   "lit_box_screen_px": [
+    854.856,
+    974.438,
+    877.856,
+    987.438
+   ],
+   "anim_px_per_frame": 55,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 30,
+   "kind": "platform",
+   "what": "tower windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    48,
+    17
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    799,
+    1223
+   ],
+   "frame_topleft_screen_px": [
+    919.819,
+    1436.169
+   ],
+   "lit_box_screen_px": [
+    922.819,
+    1438.169,
+    965.819,
+    1450.169
+   ],
+   "anim_px_per_frame": 58,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 31,
+   "kind": "platform",
+   "what": "tower windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    22,
+    18
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    735,
+    1047
+   ],
+   "frame_topleft_screen_px": [
+    857.219,
+    1227.769
+   ],
+   "lit_box_screen_px": [
+    860.219,
+    1230.769,
+    877.219,
+    1243.769
+   ],
+   "anim_px_per_frame": 47,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 32,
+   "kind": "platform",
+   "what": "tower windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    19,
+    39
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    772,
+    1204
+   ],
+   "frame_topleft_screen_px": [
+    902.425,
+    1402.725
+   ],
+   "lit_box_screen_px": [
+    905.425,
+    1405.725,
+    917.425,
+    1439.725
+   ],
+   "anim_px_per_frame": 43,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 33,
+   "kind": "platform",
+   "what": "tower windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    13,
+    25
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    698,
+    844
+   ],
+   "frame_topleft_screen_px": [
+    818.013,
+    984.475
+   ],
+   "lit_box_screen_px": [
+    821.012,
+    987.475,
+    829.012,
+    1007.475
+   ],
+   "anim_px_per_frame": 44,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 34,
+   "kind": "village",
+   "what": "the domed hall's lit clock",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    21,
+    22
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    262,
+    1987
+   ],
+   "frame_topleft_screen_px": [
+    298.988,
+    2336.144
+   ],
+   "lit_box_screen_px": [
+    298.988,
+    2336.144,
+    319.988,
+    2356.144
+   ],
+   "anim_px_per_frame": 130,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 35,
+   "kind": "village",
+   "what": "rooftop market lanterns",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    19,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    296,
+    1892
+   ],
+   "frame_topleft_screen_px": [
+    340.15,
+    2227.925
+   ],
+   "lit_box_screen_px": [
+    343.15,
+    2230.925,
+    357.15,
+    2239.925
+   ],
+   "anim_px_per_frame": 29,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 36,
+   "kind": "village",
+   "what": "rooftop market lanterns",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    12,
+    11
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    294,
+    1949
+   ],
+   "frame_topleft_screen_px": [
+    341.288,
+    2296.756
+   ],
+   "lit_box_screen_px": [
+    343.288,
+    2299.756,
+    350.288,
+    2305.756
+   ],
+   "anim_px_per_frame": 21,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 37,
+   "kind": "village",
+   "what": "rooftop market lanterns",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    12,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    306,
+    1964
+   ],
+   "frame_topleft_screen_px": [
+    355.463,
+    2312.975
+   ],
+   "lit_box_screen_px": [
+    358.463,
+    2315.975,
+    365.463,
+    2324.975
+   ],
+   "anim_px_per_frame": 19,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 38,
+   "kind": "village",
+   "what": "rooftop market lanterns",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    11,
+    9
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    292,
+    1934
+   ],
+   "frame_topleft_screen_px": [
+    339.425,
+    2280.038
+   ],
+   "lit_box_screen_px": [
+    342.425,
+    2283.038,
+    348.425,
+    2287.038
+   ],
+   "anim_px_per_frame": 19,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 39,
+   "kind": "village",
+   "what": "Crescent windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    17,
+    21
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    225,
+    3121
+   ],
+   "frame_topleft_screen_px": [
+    257.281,
+    3676.181
+   ],
+   "lit_box_screen_px": [
+    260.281,
+    3678.181,
+    271.281,
+    3695.181
+   ],
+   "anim_px_per_frame": 54,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 40,
+   "kind": "village",
+   "what": "Crescent windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    11,
+    12
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    156,
+    2816
+   ],
+   "frame_topleft_screen_px": [
+    178.775,
+    3320.4
+   ],
+   "lit_box_screen_px": [
+    181.775,
+    3323.4,
+    187.775,
+    3329.4
+   ],
+   "anim_px_per_frame": 28,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 41,
+   "kind": "village",
+   "what": "Crescent windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    15,
+    12
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    103,
+    3084
+   ],
+   "frame_topleft_screen_px": [
+    114.169,
+    3636.975
+   ],
+   "lit_box_screen_px": [
+    117.169,
+    3639.975,
+    127.169,
+    3645.975
+   ],
+   "anim_px_per_frame": 25,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 42,
+   "kind": "village",
+   "what": "Crescent windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    8,
+    17
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    82,
+    3170
+   ],
+   "frame_topleft_screen_px": [
+    92.863,
+    3736.063
+   ],
+   "lit_box_screen_px": [
+    95.863,
+    3739.063,
+    99.863,
+    3751.063
+   ],
+   "anim_px_per_frame": 20,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 43,
+   "kind": "village",
+   "what": "Crescent windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    19,
+    13
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    90,
+    3183
+   ],
+   "frame_topleft_screen_px": [
+    96.813,
+    3753.419
+   ],
+   "lit_box_screen_px": [
+    98.813,
+    3756.419,
+    113.813,
+    3764.419
+   ],
+   "anim_px_per_frame": 19,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 44,
+   "kind": "village",
+   "what": "Crescent windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    11,
+    9
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    197,
+    3207
+   ],
+   "frame_topleft_screen_px": [
+    227.206,
+    3783.769
+   ],
+   "lit_box_screen_px": [
+    231.206,
+    3785.769,
+    236.206,
+    3790.769
+   ],
+   "anim_px_per_frame": 19,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 45,
+   "kind": "dock",
+   "what": "dock sheds' windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    9,
+    7
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    810,
+    2813
+   ],
+   "frame_topleft_screen_px": [
+    952.313,
+    3319.356
+   ],
+   "lit_box_screen_px": [
+    954.313,
+    3321.356,
+    958.313,
+    3323.356
+   ],
+   "anim_px_per_frame": 7,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 46,
+   "kind": "dock",
+   "what": "dock sheds' windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    9,
+    8
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    754,
+    2819
+   ],
+   "frame_topleft_screen_px": [
+    886.163,
+    3325.944
+   ],
+   "lit_box_screen_px": [
+    888.163,
+    3328.944,
+    893.163,
+    3331.944
+   ],
+   "anim_px_per_frame": 11,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 47,
+   "kind": "dock",
+   "what": "dock sheds' windows",
+   "effect": "lamp",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    7,
+    7
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    653,
+    2799
+   ],
+   "frame_topleft_screen_px": [
+    767.856,
+    3302.819
+   ],
+   "lit_box_screen_px": [
+    770.856,
+    3304.819,
+    772.856,
+    3307.819
+   ],
+   "anim_px_per_frame": 6,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  }
+ ],
+ "alive": "the alive pass, 2026-11-30: Art/Worlds/Tide/backdrop_story_v3~/alive.py draws every overlay (no prop strip behind them)"
+}

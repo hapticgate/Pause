@@ -206,7 +206,7 @@ public partial class StormDirector
         props = Pool("ground", StormPropsTuning.GroundPool);
         Grade(props, "ground");
         cells = Pool("ground", StormPropsTuning.CellPool, false, 2);   // the cells' light over the deck and whatever stands on it
-        var add = Resources.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
+        var add = WorldArtPreload.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
         if (add != null)
         {
             var m = new Material(add) { name = "StormCellLight" };
@@ -219,6 +219,7 @@ public partial class StormDirector
         propGap = PRand(StormPropsTuning.GroundGapMin, StormPropsTuning.GroundGapMax);
         aloftGap = StormPropsTuning.AloftFirst;
         BuildBaked();
+        BuildAlive();
     }
 
     static Sprite[][][] Strips(BackdropAtlas atlas, string[] kinds, int[] variants)
@@ -245,6 +246,7 @@ public partial class StormDirector
         if (props == null || !planner.Ready) return;
         double t = planner.Travel;
         if (RollsBaked()) return;                          // (a baked layout: this accent is a painted site)
+        if (StoryPropsOn) return;                          // (a story layout: its vortex and cell stand where the story puts them, StormAlive)
         SpawnProp(-1, t + HalfH * .05f, t + HalfH * .6f);
     }
 
@@ -424,7 +426,8 @@ public partial class StormDirector
     public bool ClearOfPinned(float x, float y, float hx, float hy, BackdropPiece except = null)
     {
         return ClearIn(Ground, false, x, y, hx, hy, except) && ClearIn(Sites, false, x, y, hx, hy, except) &&
-               ClearIn(props, true, x, y, hx, hy, except) && ClearIn(cells, true, x, y, hx, hy, except) && ClearOfBaked(x, y, hx, hy, except);
+               ClearIn(props, true, x, y, hx, hy, except) && ClearIn(cells, true, x, y, hx, hy, except) && ClearOfBaked(x, y, hx, hy, except) &&
+               ClearOfAlive(x, y, hx, hy);
     }
 
     bool ClearIn(BackdropPool pool, bool prop, float x, float y, float hx, float hy, BackdropPiece except)
@@ -454,7 +457,8 @@ public partial class StormDirector
     {
         return StretchIn(Ground, false, x, y, h, slide) && StretchIn(Sites, false, x, y, h, slide) &&
                StretchIn(props, true, x, y, h, slide) && StretchIn(cells, true, x, y, h, slide) &&
-               ClearOfBaked(x, y - slide * .5f, h, h + slide * .5f);      // (the stretch y - slide - h .. y + h)
+               ClearOfBaked(x, y - slide * .5f, h, h + slide * .5f) &&    // (the stretch y - slide - h .. y + h)
+               ClearOfAlive(x, y - slide * .5f, h, h + slide * .5f);
     }
 
     bool StretchIn(BackdropPool pool, bool prop, float x, float y, float h, float slide)
@@ -636,7 +640,7 @@ public partial class StormDirector
         if (props == null) return;
         UpdateLanes();
         propTravel += scrolled;
-        if (planner.Ready && propTravel >= propGap)
+        if (planner.Ready && propTravel >= propGap && !StoryPropsOn)   // (a story layout deals none: StormAlive.StepStoryProps)
         {
             double lo = planner.Travel + HalfH + StormTuning.SpawnAbove + StormPropsTuning.SpawnAhead, hi = lo + StormTuning.SpawnBand;
             if (RollsBaked() || SpawnProp(-1, lo, hi)) { propTravel = 0f; propGap = PRand(StormPropsTuning.GroundGapMin, StormPropsTuning.GroundGapMax); }

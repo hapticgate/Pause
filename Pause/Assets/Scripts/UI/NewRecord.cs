@@ -203,9 +203,7 @@ public class NewRecordPopup : MonoBehaviour
         label = CodexUi.NewText("Label", box, font, "", FontSize, AkiraPalette.Amber, TextAnchor.MiddleCenter);
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Truncate;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 18;
-        label.resizeTextMaxSize = FontSize;
+        OneSizeText.Apply(label, 18, FontSize);
         CodexUi.Stretch(label.rectTransform);
         // ink outline for contrast, then a soft coloured glow round it (no border, no box)
         CodexUi.AddOutline(label.gameObject, AkiraPalette.WithAlpha(AkiraPalette.Ink, .95f), 2f);

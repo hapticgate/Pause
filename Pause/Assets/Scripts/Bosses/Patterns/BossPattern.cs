@@ -189,7 +189,16 @@ public interface IPatternHost
     // A wall's shots carry their place in it (PShot.group, 1..n): is that shot still in play, and end it (with its usual pop).
     bool PlayerCanPause => true;
     bool ShotGroupAlive(int group) => true;
+    // Bit k: a shot of group `baseGroup + k` is live (k < count <= 64). One pass over the pool for a whole wall.
+    ulong ShotGroupsAlive(int baseGroup, int count)
+    {
+        ulong m = 0UL;
+        for (int k = 0; k < count && k < 64; k++) if (ShotGroupAlive(baseGroup + k)) m |= 1UL << k;
+        return m;
+    }
     void BreakShotGroup(int group) { }
+    // A volley or a moment of the attack just happened: its sound, one a volley (BossAttackAudio). The sim plays none.
+    void Cue(BossCue cue) { }
 }
 
 public sealed partial class BossPatternRunner
@@ -392,6 +401,8 @@ public sealed partial class BossPatternRunner
     // Preserve the beat chosen by the actor's tell. The first Step may arrive a frame late;
     // deriving a fresh origin there shifts the entire stream onto a different subdivision.
     public void StartOnBeat(double target) { if (!started) startBeat = target; }
+    // The beat the pattern's clock starts on (NaN before it is known).
+    public double StartBeat => startBeat;
 
     public bool Step(float dt, float realDt = -1f)
     {
@@ -421,6 +432,7 @@ public sealed partial class BossPatternRunner
                 next[i] += step;
                 Emissions++;
                 host.Emitted();
+                host.Cue(CueFor(s.kind));
                 if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { next[i] = 1e9f; break; }
             }
         }
@@ -469,16 +481,23 @@ public sealed partial class BossPatternRunner
         return best;
     }
 
+    // The sound of one volley of a stream: a fast rhythm pattern's tick, the pause check's wall forming, else a signature volley.
+    public static BossCue CueFor(StreamKind kind) => IsRhythm(kind) ? BossCue.Rhythm : kind == StreamKind.Seal ? BossCue.WallForm : BossCue.Signature;
+
     void StepBeats(int i, PatternStream s, float realDt)
     {
         double now = beat.BeatNow;
+        // nothing due (or a stream that is done: 1e18): no interval to work out -- VolleyBeats snaps with a row of logarithms,
+        // and this runs for every stream on every frame of the pattern
+        if (nextBeat[i] > now) return;
         double spb = beat.SecondsPerBeat;
         double step = VolleyBeats(s);
         if (s.kind == StreamKind.WaveWall) step = System.Math.Max(step, System.Math.Ceiling(FloorSeconds(s) / spb / GridBeats) * GridBeats);
         emitSpeed = tune.speedScale;
-        // Gameplay can freeze while music keeps playing. Only a normal frame's lateness
-        // is allowed, even for a stream that has not fired yet. Keep its original phase.
-        double allowedLate = System.Math.Max(0, realDt) / spb + 1e-6;
+        // Gameplay can freeze while music keeps playing. Only a normal frame's lateness (or the audio clock's own
+        // step, which can be coarser than a frame: BossMusicDirector.AllowedLateBeats) is allowed, even for a stream
+        // that has not fired yet. Keep its original phase.
+        double allowedLate = BossMusicDirector.AllowedLateBeats(realDt, spb);
         if (now - nextBeat[i] > allowedLate)
         {
             nextBeat[i] += System.Math.Ceiling((now - nextBeat[i]) / step) * step;
@@ -498,6 +517,7 @@ public sealed partial class BossPatternRunner
             nextBeat[i] += step;
             Emissions++;
             host.Emitted();
+            host.Cue(CueFor(s.kind));
             if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { nextBeat[i] = 1e18; break; }
         }
         emitSpeed = 1f;

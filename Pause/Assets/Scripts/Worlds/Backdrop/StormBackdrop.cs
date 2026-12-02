@@ -337,6 +337,7 @@ public partial class StormDirector : PlanetDirector
     public int Flashes { get; private set; }
     public StormLightning Storm => storm;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     // The six launch cells of a launch-strip site kind (StormTuning.SiteNames index), null for an old two-drawing site (tests, previews).
@@ -379,19 +380,12 @@ public partial class StormDirector : PlanetDirector
         storm = new StormLightning(rng.Next(1, int.MaxValue));
 
         dockArt = set.Atlas(StormTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, StormTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(StormTuning.SiteClosed);
         dockTints = DockGrade.Tints("Storm", set.Variant, StormTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, StormTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(StormTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[StormTuning.SiteNames.Length][];
-        for (int k = StormTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(StormTuning.SiteNames[k]);
-            if (f.Length < StormTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[StormTuning.LaunchIdle];
-            siteOpen[k] = f[StormTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, StormTuning.SiteNames, StormTuning.FirstLaunchSite, StormTuning.LaunchCells,
+                                      StormTuning.LaunchIdle, StormTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");
@@ -454,13 +448,6 @@ public partial class StormDirector : PlanetDirector
         BuildCeiling();
         BuildRain();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).
@@ -526,6 +513,7 @@ public partial class StormDirector : PlanetDirector
         StepPinned(sites, dt);
         StepSites(dt);
         StepProps(dt, v, scrolled);
+        StepAlive(dt);
         StepLightning(dt, v);
 
         foreach (var m in mist.items)
@@ -678,7 +666,12 @@ public partial class StormDirector : PlanetDirector
         if (kind == StormLightning.Kind.Strike && mast == null) kind = StormLightning.Kind.Fork;
         float gx, gy;
         if (mast != null) { gx = mast.x + RodTipDx(mast); gy = mast.y + (128f - StormTuning.RodTipY) / 256f * mast.size; }
-        else { gx = Rand(-HalfW * .8f, HalfW * .8f); gy = Rand(-HalfH * .1f, HalfH * .85f); }
+        else
+        {
+            gx = Rand(-HalfW * .8f, HalfW * .8f); gy = Rand(-HalfH * .1f, HalfH * .85f);
+            float nx, ny;
+            if (NestPulse(peak, out nx, out ny)) { gx = nx; gy = ny; }   // a story nest in view takes the pulse: the light comes from it (StormAlive)
+        }
         // a fork's bolt keeps clear of every pinned piece: a few spots tried, else no bolt this time (the flash still lights the clouds)
         float boltSize = Rand(StormTuning.BoltMin, StormTuning.BoltMax);
         bool forkClear = false;
@@ -836,7 +829,10 @@ public partial class StormDirector : PlanetDirector
 
     bool Spot(string name, float size, double lo, double hi, out float x, out double gy)
     {
-        return planner.Find(StormTuning.Rule(name), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy);
+        landmarkPlacing = true;                            // (a story layout's land zones: StormAlive)
+        bool found = planner.Find(StormTuning.Rule(name), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy);
+        landmarkPlacing = false;
+        return found;
     }
 
     // A structure with a neighbour beside it.
@@ -862,7 +858,10 @@ public partial class StormDirector : PlanetDirector
                 double gb = ga + Rand(-.12f, .12f) * StormTuning.PieceScale;
                 if (xb < XMin(sb) - .2f * StormTuning.PieceScale || xb > XMax(sb) + .2f * StormTuning.PieceScale) continue;
                 var rule = StormTuning.Rule(nb);
-                if (!planner.Accepts(rule, xb, gb, sb) || !planner.Free(xb, gb, GroundPlanner.HalfX(rule, sb), GroundPlanner.HalfY(rule, sb))) continue;
+                landmarkPlacing = true;
+                bool room = planner.Accepts(rule, xb, gb, sb) && planner.Free(xb, gb, GroundPlanner.HalfX(rule, sb), GroundPlanner.HalfY(rule, sb));
+                landmarkPlacing = false;
+                if (!room) continue;
                 if (Put(ground, landmarkArt, nb, sb, xb, gb, Chance(.5)) == null) break;
                 n++;
                 break;
@@ -908,6 +907,11 @@ public partial class StormDirector : PlanetDirector
     {
         if (!planner.Ready) return false;
         if (DockGrade.AnyOnGround(sites, HalfH)) return false;      // one dock at a time: the next comes once this one has scrolled off
+        if (StorySitesOn)                                            // a story layout: each launch strip where its story puts it (StormAlive)
+        {
+            if (kind < 0) return false;                              // (StepStorySites puts them up as their spots come by)
+            if (float.IsNaN(y) && StorySite(kind, StormTuning.SpawnBand * 2f)) return true;
+        }
         if (DockGrade.Strict && kind >= 0 && StormTuning.SiteWeights[kind] <= 0) return false;   // (the old floating machines: no ground to stand on)
         if (kind < 0)
         {

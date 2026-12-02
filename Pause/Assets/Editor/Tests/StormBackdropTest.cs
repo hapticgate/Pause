@@ -321,21 +321,27 @@ public static class StormBackdropTest
         var d = Director(wb);
         if (d == null) return;
         Run(wb, 8f);
+        // (a story layout puts its landmarks only in its works' land zones: StormAlive. The start may be open deck, so any time in the run counts)
         bool placed = d.Ground.ActiveCount > 0;
         bool same = true;
         var seenGy = new Dictionary<BackdropPiece, Vector2>();   // (gy, age) last frame; a smaller age = a recycled slot
+        int moved = 0, offTravel = 0, offRate = 0;
         Run(wb, 60f, () =>
         {
+            if (d.Ground.ActiveCount > 0) placed = true;
             foreach (var p in d.Ground.items)
             {
                 if (!p.active) { seenGy.Remove(p); continue; }
                 Vector2 was;
                 if (!seenGy.TryGetValue(p, out was) || p.age < was.y) { seenGy[p] = new Vector2((float)p.gy, p.age); continue; }
                 seenGy[p] = new Vector2((float)p.gy, p.age);
-                if (System.Math.Abs(was.x - (float)p.gy) > 1e-3 || System.Math.Abs(p.y + d.Planner.Travel - p.gy) > 1e-3 || p.rate != wb.Current.Spec.Rate("mid")) same = false;
+                if (System.Math.Abs(was.x - (float)p.gy) > 1e-3) { same = false; moved++; }
+                if (System.Math.Abs(p.y + d.Planner.Travel - p.gy) > 1e-3) { same = false; offTravel++; }
+                if (p.rate != wb.Current.Spec.Rate("mid")) { same = false; offRate++; }
             }
         });
-        Check("pieces are placed (" + d.Ground.ActiveCount + " live) and their ground spot never changes while in view (60 s of scroll)", placed && same);
+        Check("pieces are placed (" + d.Ground.ActiveCount + " live) and their ground spot never changes while in view (60 s of scroll; frames moved " +
+              moved + ", off the travel " + offTravel + ", off the mid's rate " + offRate + ")", placed && same);
         Object.DestroyImmediate(wb.gameObject);
 
         // no overlap, distinct pieces, towers where the storm is thick

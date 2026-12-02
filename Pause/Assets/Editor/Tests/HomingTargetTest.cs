@@ -90,7 +90,7 @@ public static class HomingTargetTest
         var gun = ship.GetComponentInChildren<UltimateGun>();
         if (gun != null) gun.SendMessage("Awake");
         c.Runner.FireFree();
-        for (float t = 0f; t < 3f; t += .02f) c.Runner.Step(.02f);
+        for (float t = 0f; t < 4f; t += .02f) c.Runner.Step(.02f);   // (the first bolt waits a 1 / .6 s gap)
         Check("free sentries during a boss fight shoot at the boss and leave the minion alone",
               c.Runner.SentryBolts > 0 && minion != null);
         c.SendMessage("OnDestroy");

@@ -135,9 +135,7 @@ public class CodexToast : MonoBehaviour
         Span(heading.rectTransform, 1f, left, padRight, -25f, -4f);
         nameText = CodexUi.NewText("Name", box, font, "", 20, CodexUi.Title, TextAnchor.MiddleLeft, true);
         nameText.verticalOverflow = VerticalWrapMode.Truncate;
-        nameText.resizeTextForBestFit = true;
-        nameText.resizeTextMinSize = MinType;
-        nameText.resizeTextMaxSize = 20;
+        OneSizeText.Apply(nameText, MinType, 20);
         CodexUi.AddOutline(nameText.gameObject, CodexUi.Ink, 1.5f);
         Span(nameText.rectTransform, 0f, left, padRight, 3f, 31f);
     }

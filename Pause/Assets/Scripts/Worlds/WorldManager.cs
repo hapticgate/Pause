@@ -26,10 +26,13 @@ using UnityEngine.SceneManagement;
 //           until the ship touches it, then the descent (Planetfall), which
 //           calls Advance while its clouds hide the view. A world left by
 //           lift-off (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert) climbs to space first (Liftoff):
-//           the same stage, no pressure, nothing spawning, until its calm
-//           interlude ends and it opens the gateway (OpenGateway) -- or,
-//           the last live world's (Desert's, the final world), starts the
-//           loop at once (StartLoop): there is no portal after the final world.
+//           the same stage, no pressure, until its interlude -- the flight
+//           to the next planet, with a skirmish on the way (LegPlanet,
+//           LegSkirmish) -- brings the planet on station and it opens the
+//           gateway (OpenGateway). The last live world's (Desert's, the
+//           final world) flies the same way and opens the portal round to
+//           Space with the same pressure (OpenGateway flown): the loop is
+//           the pilot's choice too. Never a landing or a loop by itself.
 //
 // Through the portal: the next planet. After the final world there is no
 // portal: the ship lifts off and the run starts over in Space, the first
@@ -158,7 +161,9 @@ public class WorldManager : MonoBehaviour
             PlayerPrefs.SetInt(PrefsCurrentWorld, v);
             if (v > PlayerPrefs.GetInt(PrefsHighestWorld, 0))
                 PlayerPrefs.SetInt(PrefsHighestWorld, v);
-            PlayerPrefs.Save();
+            // Written by PrefsSaver on a later frame (and at once when the app is backgrounded or quit), not here: this
+            // setter runs on the frame of a world change, and rewriting the whole prefs file there was part of its hitch.
+            PrefsSaver.MarkDirty();
         }
     }
 
@@ -250,7 +255,7 @@ public class WorldManager : MonoBehaviour
         get
         {
             if (distanceLeft <= 0f) return 0f;
-            return SpeedRamp.SecondsToCover(SpeedRamp.Natural, appliedRate, SpeedRamp.Cap, distanceLeft);
+            return SpeedRamp.SecondsToCover(AltitudeSpeed.LevelNatural, appliedRate, SpeedRamp.Cap, distanceLeft);
         }
     }
     // The baseline length of a world in seconds (see BaselineWorldSeconds).
@@ -295,7 +300,7 @@ public class WorldManager : MonoBehaviour
         get
         {
             if (!levelBegun || levelStartSeconds <= 0f || distanceLeft <= 0f) return 1f;
-            return EnemyDensity.RunLengthFactor(levelStartSeconds, levelStartSpeed, SpeedRamp.Natural);
+            return EnemyDensity.RunLengthFactor(levelStartSeconds, levelStartSpeed, AltitudeSpeed.LevelNatural);
         }
     }
 
@@ -498,10 +503,11 @@ public class WorldManager : MonoBehaviour
 
         if (levelStartSeconds < 0f)
         {
-            levelStartSpeed = SpeedRamp.Natural;
+            levelStartSpeed = AltitudeSpeed.LevelNatural;
             levelStartSeconds = SecondsLeftInWorld;
         }
-        distanceLeft -= dt * Mathf.Max(0f, moveBackGround.speed);
+        // (the low pass flies slow, but the level goes on at the speed the ship came down with: AltitudeSpeed)
+        distanceLeft -= dt * Mathf.Max(0f, AltitudeSpeed.LevelSpeed(moveBackGround.speed));
         levelSeconds += dt;
         levelBegun = true;
         WorldMusic.TryEscalate(this);
@@ -526,15 +532,20 @@ public class WorldManager : MonoBehaviour
     // Skipped on a low-end phone (the hold is tens of MB for the whole fight) and out of play.
     public static void PreloadNextWorld()
     {
-        if (!Application.isPlaying || PerfTier.LowEnd) return;
+        if (!Application.isPlaying) return;
         int to = PortalDestination;
         if (to < 0 || to >= Worlds.Length) return;
-        WorldArtPreload.Next(CurrentIndex, to, !HasNext, Worlds[to].displayName);
-        // ... and its song (and the lift-off interlude's Space song), requested async and decoded on arrival, so the
-        // world change's WorldMusic.Apply finds the clip instead of opening it on the swap frame
+        // its song (and the lift-off interlude's Space song), requested async and decoded on arrival, so the world
+        // change's WorldMusic.Apply finds the clip instead of opening it on the swap frame. Every phone: a streaming
+        // clip is no hold to speak of.
         WorldMusic.PreloadNext(Worlds[to]);
         var lift = LiftoffCatalog.For(CurrentIndex, to, !HasNext);
         if (lift != null && lift.interludeWorld >= 0 && lift.interludeWorld < Worlds.Length) WorldMusic.PreloadNext(Worlds[lift.interludeWorld]);
+        // The art: a low-end phone is not left out (it needs the preload most), it just holds it for less long -- its
+        // request is the one OpenPortal makes once the boss is over, so the tens of MB are held through the lift-off and
+        // the interlude only, not the whole fight.
+        if (PerfTier.LowEnd) return;
+        WorldArtPreload.Next(CurrentIndex, to, !HasNext, Worlds[to].displayName);
     }
 
     // The encounter is over (destroyed or survived): the portal, in every
@@ -579,15 +590,21 @@ public class WorldManager : MonoBehaviour
     // approach, Verdant's on Ember's, Ember's on Tide's, Tide's on Storm's, Storm's on Desert's. The last
     // live world (LastLiveWorld) has no gateway at all: the loop starts
     // (StartLoop, a loop is never a planetfall and never a portal).
-    public void OpenGateway()
+    public void OpenGateway() { OpenGateway(float.NaN, false); }
+
+    // `flown`: the lift-off's flight brought the way on into view (Liftoff.Finish) -- the next planet on station at
+    // `stationX` (NaN: no planet was drawn), its planetfall taking over in that pose; on the last world, the portal round to
+    // Space with its pressure, exactly like any other gateway (the hazardous route stays open there too). Not flown (no
+    // lift-off art, the final world's missing cinematic): as before, the last world's loop starts at once.
+    public void OpenGateway(float stationX, bool flown)
     {
         if (!portalOpen) return;
-        if (!HasNext) { StartLoop(); return; }
+        if (!HasNext && !flown) { StartLoop(); return; }
         int destination = PortalDestination;
         PortalPressure.Open(destination);
         // A planet arrived at by planetfall shows itself instead (and falls
         // back to the portal if its art is missing).
-        if (Planetfall.Spawn(PlanetfallCatalog.For(CurrentIndex, destination, false)) != null) return;
+        if (HasNext && Planetfall.Spawn(PlanetfallCatalog.For(CurrentIndex, destination, false), stationX) != null) return;
         // The portal wears its world's colour.
         Portal.Spawn(Current.portalColor);
     }
@@ -620,12 +637,13 @@ public class WorldManager : MonoBehaviour
     // began on takes the place of Space's sky (the same presentation as
     // Advance, without a world change: the run is already on this world).
     // Returns the banner for after the clouds.
-    public string ShowEntryWorld()
+    // `crossfade` false: the caller's clouds hide the whole view (Planetfall.Switch), so the backdrop is swapped outright.
+    public string ShowEntryWorld(bool crossfade = true)
     {
         var theme = Current;
         WorldPainter.Apply(theme);
         WorldMusic.Apply(theme);
-        WorldBackdrop.Apply(theme, true);
+        WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // under the clouds: its boss, elites and boulders load before they are wanted
         return theme.displayName;
     }
@@ -635,7 +653,11 @@ public class WorldManager : MonoBehaviour
 
     // The world change itself. Planetfall passes false and shows the
     // returned banner once its clouds have cleared. Null: nothing changed.
-    public string Advance(bool showBanner)
+    public string Advance(bool showBanner) { return Advance(showBanner, true); }
+
+    // `crossfade` false: the caller's clouds hide the whole view (Planetfall.Switch), so the backdrop is swapped outright
+    // instead of faded over 1.1 s that nobody can see -- one teardown and one asset sweep, not two.
+    public string Advance(bool showBanner, bool crossfade)
     {
         bool wrap = !HasNext;   // past the final world: round to Space again
         // The way round again only exists as an open portal.
@@ -691,7 +713,7 @@ public class WorldManager : MonoBehaviour
         ApplyDifficulty(theme);
         WorldPainter.Apply(theme);
         WorldMusic.Apply(theme);
-        WorldBackdrop.Apply(theme, true);
+        WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // the next world's lazy art, loaded now rather than at its boss's entrance
         if (showBanner) WorldBanner.Show(banner);
         Codex.Discover(Codex.WorldId(CurrentIndex));
@@ -734,6 +756,21 @@ public class WorldManager : MonoBehaviour
 
     // ---- developer ----------------------------------------------------------
 
+    // DESCENT RUSH (DescentDev): the level is moved to `clock` on the level clock (0..160) -- forward to just before the
+    // altitude change's pass, or back to it for a replay. The flight time of the visit is kept (what was flown plus what is
+    // left), only its split moves, so every system that paces itself on the level clock or on the seconds to the boss just
+    // finds itself there. Nothing happens outside a level in flight.
+    public void DevSetLevelClock(float clock)
+    {
+        if (!DeveloperUnlocks.Enabled || !levelBegun || distanceLeft <= 0f || portalOpen || BossEncounter.Running) return;
+        clock = Mathf.Clamp(clock, 1f, BaselineWorldSeconds - 1f);
+        float total = levelSeconds + SecondsLeftInWorld;
+        if (!(total > 0f) || float.IsInfinity(total) || float.IsNaN(total)) return;
+        float left = total * (1f - clock / BaselineWorldSeconds);
+        distanceLeft = Mathf.Max(.01f, SpeedRamp.DistanceOver(AltitudeSpeed.LevelNatural, appliedRate, SpeedRamp.Cap, left));
+        levelSeconds = total - left;
+    }
+
     // BOSS RUSH FINAL (BossDev.TriggerFinal): straight to the final world,
     // no points for the worlds skipped. Its lift-off loops to Space.
     public void DevJumpToFinal()
@@ -744,6 +781,7 @@ public class WorldManager : MonoBehaviour
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) BossUtil.Kill(p.gameObject);
         if (Planetfall.Live != null) BossUtil.Kill(Planetfall.Live.gameObject);
         if (Liftoff.Live != null) BossUtil.Kill(Liftoff.Live.gameObject);
+        LegPlanet.End();
         if (PortalArrival.Live != null) BossUtil.Kill(PortalArrival.Live.gameObject);
         if (CurrentIndex == last) return;
         CurrentIndex = last;

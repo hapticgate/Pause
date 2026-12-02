@@ -143,6 +143,7 @@ public static class EntryAnimTest
     static void Gone()
     {
         if (Liftoff.Live != null) Object.DestroyImmediate(Liftoff.Live.gameObject);
+        if (LegPlanet.Live != null) Object.DestroyImmediate(LegPlanet.Live.gameObject);
         if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
         if (PortalArrival.Live != null) Object.DestroyImmediate(PortalArrival.Live.gameObject);
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) Object.DestroyImmediate(p.gameObject);

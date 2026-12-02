@@ -39,6 +39,12 @@ public sealed class CodexAnimation
     // (a ship's colour sheets are freed whenever nothing wears them). Null:
     // the drawings are permanent.
     public Func<Sprite[]>[] tellRefresh;
+    // Detail view only: brings the tells' art in a step at a time (at most
+    // one heavy decode a call; true once everything is in). The animator
+    // calls it every WarmEvery seconds after WarmDelay, so a tap shows the
+    // idle at once and the decodes spread over the next frames (a ship's
+    // colours: CodexShipColours). Null: the tells are whole from the start.
+    public Func<bool> warm;
 
     // Whole-sprite motion.
     public float spinDegreesPerSecond;
@@ -142,6 +148,24 @@ public sealed class CodexAnimation
         tellRefresh = r;
     }
 
+    // A tell whose drawings come later (cut by `refresh` once `warm` has
+    // brought them in): it plays only when refresh hands back every drawing.
+    public void AddPendingTell(float[] holds, Func<Sprite[]> refresh)
+    {
+        if (holds == null || holds.Length == 0 || refresh == null) return;
+        int n = tells == null ? 0 : tells.Length;
+        var t = new Sprite[n + 1][];
+        var h = new float[n + 1][];
+        var r = new Func<Sprite[]>[n + 1];
+        for (int i = 0; i < n; i++) { t[i] = tells[i]; h[i] = tellHolds[i]; r[i] = tellRefresh != null ? tellRefresh[i] : null; }
+        t[n] = new Sprite[holds.Length];
+        h[n] = holds;
+        r[n] = refresh;
+        tells = t;
+        tellHolds = h;
+        tellRefresh = r;
+    }
+
     // Every drawing of tell `v` still exists.
     public bool TellAlive(int v)
     {
@@ -213,11 +237,15 @@ public class CodexAnimator : MonoBehaviour
     // A long hitch (or the app coming back from the background) is clamped
     // so the loop resumes rather than skipping through dozens of steps.
     public const float MaxStep = .1f;
+    // CodexAnimation.warm: the first step once the detail has slid in, then
+    // one step every WarmEvery seconds (each step at most one decode).
+    public const float WarmDelay = .25f, WarmEvery = .1f;
 
     Image image, overlay;
     RectTransform box;
     CodexAnimation anim;
-    bool detail;
+    bool detail, locked;
+    float nextWarm;
     int step;
     float hold, clock, untilTell;
     bool telling;
@@ -273,6 +301,8 @@ public class CodexAnimator : MonoBehaviour
         deathFrames = null;
         if (burst != null) { burst.Hide(); burst = null; }
         this.detail = detail;
+        this.locked = locked;
+        nextWarm = WarmDelay;
         telling = false;
         tellVariant = tellStep = tellLoop = 0;
         step = 0;
@@ -342,6 +372,12 @@ public class CodexAnimator : MonoBehaviour
         Heal();
         if (!anim.Animates) return;
         clock += dt;
+        // A silhouette never shows its colours, so it never decodes them.
+        if (detail && !locked && anim.warm != null && clock >= nextWarm)
+        {
+            nextWarm = clock + WarmEvery;
+            anim.warm();
+        }
         Run(dt, detail && anim.HasTell);
         Motion();
     }

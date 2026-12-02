@@ -23,6 +23,12 @@ using UnityEngine;
 //                wall) and the hits the bot takes from wall shots are logged; told the player HAS a pause the wall stays whole.
 //                (The other bot suites fly with the signature library off or on the timed rotation: they never meet the wall,
 //                and their checks are untouched.)
+//   9  cue       the on-screen cue (BossPauseCue): the pause icon and PAUSE under the wall's line through the tell and the hang,
+//                only with a pause in hand; gone the moment the player pauses or a hole opens (the real runner's hole); frozen
+//                with the world; pulsing on the beat; the whole word for the first walls, then the icon alone (saved); and on
+//                every screen (phones, a notch, a foldable, tablets, a wide window) inside the safe area and the rails, clear
+//                of the wall's row, its weak spot and the ship wherever the ship is in its reach. In the real fight (8) it
+//                shows for every wall with a pause in hand, never without one, and never over the bot's ship.
 public static class BossPauseCheckTest
 {
     static int fails;
@@ -46,14 +52,22 @@ public static class BossPauseCheckTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        bool hadSeen = PlayerPrefs.HasKey(BossPauseCue.SeenKey);
+        int seenWas = BossPauseCue.WallsSeen;
         try
         {
             for (int w = 0; w < 7; w++) Boss(w);
             Schedule();
             Pool();
+            Cue();
+            CueOnWall();
             Encounter();
         }
-        finally { BossPauseCheck.Enabled = true; BossPatternScaling.LoopFactor = 1f; BossActor.CanPauseOverride = null; }
+        finally
+        {
+            BossPauseCheck.Enabled = true; BossPatternScaling.LoopFactor = 1f; BossActor.CanPauseOverride = null;
+            if (hadSeen) PlayerPrefs.SetInt(BossPauseCue.SeenKey, seenWas); else PlayerPrefs.DeleteKey(BossPauseCue.SeenKey);
+        }
         Debug.Log("[PAUSECHECK] failures: " + fails);
         return fails;
     }
@@ -434,6 +448,224 @@ public static class BossPauseCheckTest
         }
     }
 
+    // ---- 9 the cue ----
+
+    // (w, h, safe-area insets left, bottom, right, top in px): a phone, a tall phone with a notch, a small phone, a foldable
+    // open, a tablet, an iPad, a wide window
+    static readonly (int w, int h, int l, int b, int r, int t)[] CueScreens =
+    {
+        (1080, 1920, 0, 0, 0, 0), (1080, 2520, 0, 66, 0, 132), (480, 854, 0, 0, 0, 0), (1768, 2208, 0, 0, 0, 96),
+        (1600, 2560, 0, 48, 0, 72), (2048, 2732, 0, 40, 0, 48), (2400, 1080, 132, 0, 132, 0),
+    };
+
+    static BossPauseCue.Frame CueFrame((int w, int h, int l, int b, int r, int t) s, PatternSim sim, out float upp)
+    {
+        var screen = new Vector2(s.w, s.h);
+        float size = CameraFit.ComputeSize(CameraFit.AuthoredSize, CameraFit.GameplayHalfWidth, s.w, s.h);
+        upp = 2f * size / s.h;
+        var safe = new Rect(s.l, s.b, s.w - s.l - s.r, s.h - s.b - s.t);
+        return BossPauseCue.FrameFor(screen, safe, size, 0f, sim.railEdge);
+    }
+
+    // The cue on its own: when it shows, when it goes, the freeze, the beat, the save, and where it sits on every screen.
+    static void Cue()
+    {
+        // the view: the game's own pause icon (both glow frames) and the measured word
+        var view = new BossPauseCueView();
+        var probe = new BossPauseCue();
+        Vector2 full = BossPauseCue.FullSize;
+        try
+        {
+            view.Build(probe);
+            full = probe.FullSizeNow;
+            var icon = view.Root != null ? view.Root.GetComponentInChildren<SpriteRenderer>(true) : null;
+            var text = view.Root != null ? view.Root.GetComponentInChildren<UnityEngine.UI.Text>(true) : null;
+            Check("CUE: drawn with the game's own pause icon (PauseGlow/pausedGlow_a and _b) and \"" + BossPauseCue.Caption + "\" in the HUD face (" + (text != null && text.font != null ? text.font.name : "none") + "), " + full.x.ToString("F2") + " x " + full.y.ToString("F2") + " u, nothing raycastable",
+                  icon != null && icon.sprite != null && Resources.Load<Sprite>("PauseGlow/pausedGlow_b") != null && text != null && text.text == BossPauseCue.Caption && !text.raycastTarget
+                  && full.x > BossPauseCue.IconHeight && full.x < 3.2f && view.Root.GetComponentInChildren<UnityEngine.UI.GraphicRaycaster>(true) == null && !view.Root.activeSelf);
+        }
+        finally { view.Dispose(); }
+        if (full.x <= BossPauseCue.IconHeight) full = BossPauseCue.FullSize;
+
+        var boss = BossCatalog.ForWorld(0);
+        var wall = BossHell.PauseCheckFor(boss, 0);
+        var sim0 = Stage(1080, 1920);
+        var rn = new BossPatternRunner();
+        sim0.Reset();
+        rn.Begin(wall.pattern, sim0, 1f, 9, BossPauseCheck.Tell);
+        float line = rn.SealFormY(0), weak = rn.SealWeakX(0), warn = rn.SealWarning(0);
+        var fr0 = CueFrame(CueScreens[0], sim0, out _);
+        var ship = new Vector2(-1f, ShipY);
+        Check("CUE: it shows for the whole warning the runner plans (" + warn.ToString("F2") + " s = tell + forming + hang, >= " + BossPauseCheck.MinWarning + ")",
+              warn >= BossPauseCheck.MinWarning && warn >= BossPauseCheck.Tell + wall.pattern.streams[0].holdSeconds && warn < 5f);
+
+        // a pause in hand: up through the tell and the hang, pulsing on the beat, gone as the wall moves
+        var c = new BossPauseCue { FullSizeNow = full };
+        c.Begin(line, weak, warn, true, 0, fr0, ship);
+        float t = 0f, minA = 9f, maxPulse = 0f, minPulse = 9f; int beats = 0, lastBeat = -1;
+        for (; t < warn - .05f; t += Dt)
+        {
+            double beat = 10.0 + t / .5;   // 120 bpm
+            c.Step(Dt, Dt, false, true, false, ship, beat);
+            if (t > BossPauseCue.FadeIn + Dt) minA = Mathf.Min(minA, c.Alpha);
+            maxPulse = Mathf.Max(maxPulse, c.Pulse); minPulse = Mathf.Min(minPulse, c.Pulse);
+            if (c.BeatIndex != lastBeat) { beats++; lastBeat = c.BeatIndex; }
+        }
+        bool upAll = c.Visible && c.Live;
+        for (int i = 0; i < 30; i++) c.Step(Dt, Dt, false, true, false, ship, 99.0);
+        Check("CUE with a pause in hand: the whole cue (" + c.Kind + ") is up from the tell to the hang's end (alpha >= " + minA.ToString("F2") + "), pulses on the beat (scale " + minPulse.ToString("F2") + ".." + maxPulse.ToString("F2") + " over " + beats + " beats) and is gone once the wall moves (" + c.Why + ")",
+              c.Kind == BossPauseCue.Look.Full && upAll && minA >= .99f && maxPulse > 1f + BossPauseCue.PulseAmp * .8f && minPulse < 1.02f && beats >= 3 && !c.Visible && c.Why == "falls");
+
+        // no pause in hand: nothing at all
+        var none = new BossPauseCue { FullSizeNow = full };
+        none.Begin(line, weak, warn, false, 0, fr0, ship);
+        bool ever = false;
+        for (t = 0f; t < warn + .5f; t += Dt) { none.Step(Dt, Dt, false, false, false, ship, double.NaN); ever |= none.Visible; }
+        Check("CUE with 0 pauses: nothing shows (" + none.Kind + ")", none.Kind == BossPauseCue.Look.Off && !ever);
+
+        // the player pauses: it goes at once (real time; the world is frozen) and does not come back after the blink
+        var p = new BossPauseCue { FullSizeNow = full };
+        p.Begin(line, weak, warn, true, 0, fr0, ship);
+        for (t = 0f; t < .6f; t += Dt) p.Step(Dt, Dt, false, true, false, ship, double.NaN);
+        bool upBefore = p.Visible;
+        float frozenFor = 0f;
+        while (p.Visible && frozenFor < 1f) { p.Step(0f, Dt, true, true, false, ship, double.NaN); frozenFor += Dt; }
+        bool back = false;
+        for (t = 0f; t < .5f; t += Dt) { p.Step(Dt, Dt, false, true, false, ship, double.NaN); back |= p.Visible; }
+        Check("CUE: the player pauses -- it fades within " + frozenFor.ToString("F2") + " s of real time while the world is frozen (<= " + (BossPauseCue.DismissSeconds + .03f) + ") and stays gone after the blink (" + p.Why + ")",
+              upBefore && frozenFor <= BossPauseCue.DismissSeconds + .03f && !back && p.Why == "pause");
+
+        // a freeze that is not the player's pause (the world stands still, the finger is down): it holds its pose exactly
+        var f = new BossPauseCue { FullSizeNow = full };
+        f.Begin(line, weak, warn, true, 0, fr0, ship);
+        for (t = 0f; t < .37f; t += Dt) f.Step(Dt, Dt, false, true, false, ship, 10.0 + t * 2.0);
+        float a0 = f.Alpha, s0 = f.Pulse; var c0 = f.Centre; int b0 = f.BeatIndex;
+        bool held = true;
+        for (int i = 0; i < 200; i++)
+        {
+            f.Step(0f, Dt, false, true, false, ship + new Vector2(Mathf.Sin(i) * 2f, 0f), 11.0 + i * .04);
+            held &= f.Alpha == a0 && f.Pulse == s0 && f.Centre == c0 && f.BeatIndex == b0 && f.Live;
+        }
+        f.Step(Dt, Dt, false, true, false, ship, 20.3);
+        Check("CUE: FROZEN with the world -- 200 frozen frames (the song and the ship moving under it) leave its alpha, pulse, beat and place untouched, and it carries on when the world does",
+              held && f.Live && f.Visible);
+
+        // a hole opens (a shot of the wall shot down): it goes, on game time
+        var h = new BossPauseCue { FullSizeNow = full };
+        h.Begin(line, weak, warn, true, 0, fr0, ship);
+        for (t = 0f; t < .5f; t += Dt) h.Step(Dt, Dt, false, true, false, ship, double.NaN);
+        h.Step(Dt, Dt, false, true, true, ship, double.NaN);
+        bool goingH = !h.Live;
+        for (t = 0f; t < BossPauseCue.FadeOut + Dt; t += Dt) h.Step(Dt, Dt, false, true, false, ship, double.NaN);
+        // the last pause spent mid-warning: it goes too
+        var q = new BossPauseCue { FullSizeNow = full };
+        q.Begin(line, weak, warn, true, 0, fr0, ship);
+        for (t = 0f; t < .5f; t += Dt) q.Step(Dt, Dt, false, true, false, ship, double.NaN);
+        for (t = 0f; t < BossPauseCue.FadeOut + 2 * Dt; t += Dt) q.Step(Dt, Dt, false, false, false, ship, double.NaN);
+        Check("CUE: a hole opens -- it fades in " + BossPauseCue.FadeOut + " s (" + h.Why + "); the last pause spent mid-warning -- it fades too (" + q.Why + ")",
+              goingH && !h.Visible && h.Why == "hole" && !q.Visible && q.Why == "no pause");
+
+        // the first walls get the whole word, then the icon alone (saved)
+        PlayerPrefs.DeleteKey(BossPauseCue.SeenKey);
+        var kinds = new List<BossPauseCue.Look>();
+        for (int i = 0; i < BossPauseCue.FullWalls + 2; i++)
+        {
+            var k = new BossPauseCue { FullSizeNow = full };
+            k.Begin(line, weak, warn, true, BossPauseCue.WallsSeen, fr0, ship);
+            BossPauseCue.CountWall();
+            for (t = 0f; t < .5f; t += Dt) k.Step(Dt, Dt, false, true, false, ship, double.NaN);
+            kinds.Add(k.Kind);
+            if (i == BossPauseCue.FullWalls) Check("CUE: after " + BossPauseCue.FullWalls + " walls the icon alone, fainter (alpha " + k.Alpha.ToString("F2") + ", " + k.Size.x.ToString("F2") + " u wide)", Mathf.Abs(k.Alpha - BossPauseCue.CompactAlpha) < .01f && k.Size.x < .6f);
+        }
+        int saved = BossPauseCue.WallsSeen;
+        // (the first-time hints' own bits are put back as they were)
+        var hintKeys = FirstTimeHints.AllKeys();
+        var hintWas = new int[hintKeys.Length]; var hintHad = new bool[hintKeys.Length];
+        for (int i = 0; i < hintKeys.Length; i++) { hintHad[i] = PlayerPrefs.HasKey(hintKeys[i]); hintWas[i] = PlayerPrefs.GetInt(hintKeys[i], 0); }
+        FirstTimeHints.ResetAll();
+        for (int i = 0; i < hintKeys.Length; i++) if (hintHad[i]) PlayerPrefs.SetInt(hintKeys[i], hintWas[i]);
+        Check("CUE: the whole word for the first " + BossPauseCue.FullWalls + " walls, then the icon (" + string.Join(", ", kinds) + "), the count saved (" + saved + ", capped) and reset with the first-time hints (" + BossPauseCue.WallsSeen + ")",
+              kinds.FindAll(x => x == BossPauseCue.Look.Full).Count == BossPauseCue.FullWalls && kinds[kinds.Count - 1] == BossPauseCue.Look.Compact && saved == BossPauseCue.FullWalls && BossPauseCue.WallsSeen == 0);
+
+        // every screen, every boss, the ship anywhere in its reach: inside the safe area and the rails, clear of the wall's row,
+        // its weak spot and the ship; the letters a readable size
+        int placed = 0, bad = 0, moves = 0; float leastCap = 99f; string first = "";
+        foreach (var scr in CueScreens)
+            for (int w = 0; w < 7; w++)
+            {
+                var wl = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
+                var sim = Stage(scr.w, scr.h);
+                var fr = CueFrame(scr, sim, out float upp);
+                leastCap = Mathf.Min(leastCap, BossPauseCue.CapHeight / upp);
+                for (float sx = -1f; sx <= 1.001f; sx += .5f)
+                {
+                    sim.Reset();
+                    sim.player = new Vector2(sx * sim.shipHalf, ShipY);
+                    var r = new BossPatternRunner();
+                    r.Begin(wl.pattern, sim, 1f, 9, BossPauseCheck.Tell);
+                    float ly = r.SealFormY(0), wx = r.SealWeakX(0);
+                    foreach (var size in new[] { full, BossPauseCue.CompactSize })
+                    {
+                        var cue = new BossPauseCue { FullSizeNow = size };
+                        cue.Begin(ly, wx, r.SealWarning(0), true, size == full ? 0 : BossPauseCue.FullWalls, fr, sim.player);
+                        int slot = cue.Slot;
+                        // the ship flies its whole reach, row by row (the cue follows it with Step, as in the fight)
+                        for (float y = sim.zoneBottom; y <= sim.zoneTop + .001f; y += .2f)
+                            for (float x = -sim.shipHalf; x <= sim.shipHalf + .001f; x += .2f)
+                            {
+                                var s = new Vector2(x, y);
+                                cue.Step(.001f, .001f, false, true, false, s, double.NaN);
+                                placed++;
+                                if (cue.Slot != slot) { moves++; slot = cue.Slot; }
+                                var box = cue.Box;
+                                if (!BossPauseCue.Clear(box, fr, ly, wx, s, BossPauseCue.ShipKeep) || BossPauseCue.ShipGap(box, s) < BossPauseCue.ShipKeep)
+                                {
+                                    if (bad++ == 0) first = scr.w + "x" + scr.h + " " + Names[w] + " ship " + s + " box " + box + " line " + ly.ToString("F2") + " weak " + wx.ToString("F2") + " frame " + fr.left.ToString("F2") + ".." + fr.right.ToString("F2") + " / " + fr.bottom.ToString("F2") + ".." + fr.top.ToString("F2");
+                                }
+                            }
+                    }
+                }
+            }
+        Check("CUE FITS every screen (" + CueScreens.Length + " screens: phones, a notch, a foldable, tablets, a wide window; 7 bosses; the ship over its whole reach; " + placed + " places, " + moves + " moves): always inside the safe area and the rails, clear of the wall's row and weak spot, never within " + BossPauseCue.ShipKeep + " u of the ship (" + bad + " bad" + (bad > 0 ? ": first " + first : "") + "); letters at least " + leastCap.ToString("F1") + " px tall",
+              placed > 0 && bad == 0 && leastCap >= 15f);
+    }
+
+    // The cue against the real runner on the sim: shown through the warning; one drone bullet's hole (the runner's SealHoles)
+    // takes it down at once.
+    static void CueOnWall()
+    {
+        for (int w = 0; w < 7; w += 3)
+        {
+            var wall = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
+            var sim = Stage(1080, 1920);
+            var cue = new BossPauseCue();
+            var fr = CueFrame(CueScreens[0], sim, out _);
+            bool begun = false, upHang = false, goneAfterHole = false; float holeAt = -1f; int holesAt = 0;
+            Play(wall, sim, -.6f * sim.shipHalf, true, (tt, r) =>
+            {
+                if (!begun) { cue.Begin(r.runner.SealFormY(0), r.runner.SealWeakX(0), r.runner.SealWarning(0), true, 0, fr, r.ship); begun = true; }
+                cue.Step(Dt, Dt, false, true, r.runner.SealHoles > 0, r.ship, double.NaN);
+                if (tt > 0f && r.formed > 0f && tt < r.runner.SealFallSeconds(0) - .1f && holeAt < 0f)
+                {
+                    upHang |= cue.Visible && cue.Live;
+                    // a drone bullet takes one shot of the wall, away from the weak spot
+                    float wx = r.runner.SealWeakX(0);
+                    int best = -1; float far = 0f;
+                    for (int i = 0; i < sim.cap; i++)
+                        if (sim.shots[i].alive && sim.shots[i].group > 0 && Mathf.Abs(sim.shots[i].p.x - wx) > far) { far = Mathf.Abs(sim.shots[i].p.x - wx); best = i; }
+                    if (best >= 0 && tt > .7f) { sim.shots[best].alive = false; sim.live--; holeAt = tt; }
+                }
+                else if (holeAt >= 0f && tt > holeAt + BossPauseCue.FadeOut + 4 * Dt && holesAt == 0)
+                {
+                    holesAt = r.runner.SealHoles;
+                    goneAfterHole = !cue.Visible && cue.Why == "hole";
+                }
+            }, 3f);
+            Check(Names[w] + " / " + wall.name + ": CUE on the real runner -- up while the wall hangs (" + upHang + "), and gone within " + BossPauseCue.FadeOut + " s of a hole opening (" + holesAt + " hole, " + cue.Why + ")",
+                  upHang && holeAt > 0f && holesAt >= 1 && goneAfterHole);
+        }
+    }
+
     // ---- 8 ----
 
     // The real fight (AttackBudgetScenarios.Rotation on the boss's song), counting what the wall did before the scenario tears down.
@@ -441,14 +673,31 @@ public static class BossPauseCheckTest
     {
         readonly AttackBudgetScenarios.Rotation inner;
         public int Walls, Breaks, WallShotsSeen;
+        // the cue (9): frames it was up, walls it showed for, frames its object was drawn, frames it came within reach of the ship
+        public int CueFrames, CueShown, CueDrawn, CueOverShip;
+        public float CueLeastGap = 99f;
+        Transform ship;
         public WallFight(int world, float seconds) { inner = new AttackBudgetScenarios.Rotation(world, seconds) { Music = BeatMaps.For(Names[world]) }; }
         public string Name => "pausecheck:" + inner.Name;
         public float MaxSeconds => inner.MaxSeconds;
-        public Transform Begin(System.Random rng, Vector2 shipStart) => inner.Begin(rng, shipStart);
+        public Transform Begin(System.Random rng, Vector2 shipStart) { ship = inner.Begin(rng, shipStart); return ship; }
         public void Step(float dt)
         {
             inner.Step(dt);
             var e = BossEncounter.Instance;
+            if (e != null && e.Actor != null && e.Actor.PauseCue.Visible)
+            {
+                var cue = e.Actor.PauseCue;
+                CueFrames++;
+                var o = e.Actor.PauseCueObject;
+                if (o != null && o.activeInHierarchy) CueDrawn++;
+                if (ship != null)
+                {
+                    float g = BossPauseCue.ShipGap(cue.Box, ship.position);
+                    CueLeastGap = Mathf.Min(CueLeastGap, g);
+                    if (g < BossPauseCue.ShipKeep - ShipSpeed * .03f) CueOverShip++;   // (less a frame of the ship's top speed: it is placed before the bot moves)
+                }
+            }
             if (e == null || e.Pool == null) return;
             int n = 0;
             foreach (var s in e.Pool.Shots) if (s != null && s.Active && s.Group > 0) n++;
@@ -461,7 +710,7 @@ public static class BossPauseCheckTest
         public void End()
         {
             var e = BossEncounter.Instance;
-            if (e != null && e.Actor != null) { Walls += e.Actor.PauseChecksStarted; Breaks += e.Actor.WeakSpotBreaks; }
+            if (e != null && e.Actor != null) { Walls += e.Actor.PauseChecksStarted; Breaks += e.Actor.WeakSpotBreaks; CueShown += e.Actor.PauseCue.Shown; }
             inner.End();
         }
     }
@@ -488,6 +737,7 @@ public static class BossPauseCheckTest
                     if (s != null && s.Group > 0) wallHits++;
                 };
                 BossActor.CanPauseOverride = null;
+                PlayerPrefs.SetInt(BossPauseCue.SeenKey, 0);
                 var open = new WallFight(w, Seconds);
                 var r = DodgeBot.Run(open, Rolls, 9191u + (uint)w);
                 Debug.Log("[PAUSECHECK] INFO  " + Names[w] + " dodge bot, no pause, no gun (" + Rolls + " x " + Seconds + " s on the real song, signature library on): " + open.Walls + " walls, " + wallHits + " hits from wall shots, "
@@ -502,6 +752,9 @@ public static class BossPauseCheckTest
                 DodgeBot.Run(whole, Rolls, 9191u + (uint)w);
                 BossActor.CanPauseOverride = null;
                 Debug.Log("[PAUSECHECK] INFO  " + Names[w] + " dodge bot that will not pause, against the whole wall: " + whole.Walls + " walls, " + wallHits + " hits from wall shots");
+                Check(Names[w] + ": CUE in the real fight -- with a pause in hand it shows for every wall (" + whole.CueShown + " of " + whole.Walls + ", up " + whole.CueFrames + " frames, drawn " + whole.CueDrawn + ") and never within reach of the ship (least gap " + whole.CueLeastGap.ToString("F2") + " u, " + whole.CueOverShip + " frames closer than " + (BossPauseCue.ShipKeep - ShipSpeed * .03f).ToString("F2") + ")",
+                      whole.Walls >= Rolls && whole.CueShown >= whole.Walls && whole.CueFrames > 0 && whole.CueDrawn == whole.CueFrames && whole.CueOverShip == 0);
+                Check(Names[w] + ": CUE with no pause in hand -- nothing shows (" + open.CueShown + " walls, " + open.CueFrames + " frames up)", open.CueShown == 0 && open.CueFrames == 0);
                 Check(Names[w] + ": the whole wall is sealed on the real stage too -- the bot, which takes any way round there is, is hit by every one (" + wallHits + " of " + whole.Walls + ")", wallHits >= whole.Walls);
                 Check(Names[w] + ": with a pause in hand nothing crumbles by itself and no hole opens (" + whole.Walls + " walls, " + whole.Breaks + " shots broken)", whole.Walls >= Rolls && whole.Breaks == 0);
 

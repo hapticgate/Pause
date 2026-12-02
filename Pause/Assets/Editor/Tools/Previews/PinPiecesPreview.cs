@@ -195,22 +195,7 @@ public static class PinPiecesPreview
         return true;
     }
 
-    static Texture2D Render(Camera cam)
-    {
-        var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        var previous = cam.targetTexture;
-        cam.targetTexture = rt;
-        cam.Render();
-        var old = RenderTexture.active;
-        RenderTexture.active = rt;
-        var png = new Texture2D(W, H, TextureFormat.RGB24, false);
-        png.ReadPixels(new Rect(0, 0, W, H), 0, 0);
-        png.Apply();
-        RenderTexture.active = old;
-        cam.targetTexture = previous;
-        Object.DestroyImmediate(rt);
-        return png;
-    }
+    static Texture2D Render(Camera cam) { return PreviewCapture.Render(cam, W, H); }
 
     static Vector2Int Px(Camera cam, Vector3 w)
     {

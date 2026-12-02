@@ -1,590 +1,971 @@
 {
  "world": "tide",
  "layout": 2,
- "tile": "baked/tide_v2/tile.png -> Tide/Backdrop3/v2/mid.png",
+ "tile": "Art/Worlds/Tide/backdrop_story_v2~ (the story loop) -> Tide/Backdrop3/v2/mid.png",
  "S": 1.1812500000000001,
  "units": "site_texel = tile texels; *_screen_px = px from the tile top-left on a 1080 px wide screen (texel * S)",
  "overlays": [
   {
    "overlay": 0,
-   "kind": "village",
-   "var": 3,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.22,
-    "lava": 0.0,
-    "lamp": 0.14,
-    "fire": 0.14,
-    "cyan": 0.02
-   },
+   "kind": "platform",
+   "what": "Marta's flare at the boom tip",
+   "effect": "flare",
    "draw": true,
-   "strip": "ov_0.png",
    "frames": 8,
    "frame_px": [
-    293,
-    284
+    26,
+    26
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    448,
-    2119
+    802,
+    2689
    ],
    "frame_topleft_screen_px": [
-    433.2,
-    2410.1
+    934.363,
+    3163.381
    ],
    "lit_box_screen_px": [
-    488.2,
-    2432.1,
-    605.2,
-    2525.1
+    938.363,
+    3164.381,
+    959.363,
+    3186.381
    ],
-   "anim_px_per_frame": 8,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 219,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 1,
-   "kind": "dock",
-   "var": 2,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.06,
-    "lava": 0.15,
-    "lamp": 0.53,
-    "fire": 0.49,
-    "cyan": 0.0
-   },
+   "kind": "platform",
+   "what": "Marta's derrick top warning lamp",
+   "effect": "beacon",
    "draw": true,
-   "strip": "ov_1.png",
    "frames": 8,
    "frame_px": [
-    320,
-    261
+    14,
+    14
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    476,
-    1923
+    662,
+    2447
    ],
    "frame_topleft_screen_px": [
-    457.3,
-    2186.5
+    774.988,
+    2883.519
    ],
    "lit_box_screen_px": [
-    483.3,
-    2190.5,
-    630.3,
-    2261.5
+    776.988,
+    2885.519,
+    787.988,
+    2896.519
    ],
-   "anim_px_per_frame": 9,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 29,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 2,
-   "kind": "farm",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "platform",
+   "what": "Marta's crane jib warning lamp",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    777,
+    2486
+   ],
+   "frame_topleft_screen_px": [
+    910.831,
+    2929.588
+   ],
+   "lit_box_screen_px": [
+    912.831,
+    2931.588,
+    923.831,
+    2942.588
+   ],
+   "anim_px_per_frame": 38,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 3,
-   "kind": "freighter",
-   "var": 3,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.86,
-    "lava": 0.0,
-    "lamp": 0.07,
-    "fire": 0.05,
-    "cyan": 0.0
-   },
+   "kind": "platform",
+   "what": "the flood breaking round Marta's south-west leg",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_3.png",
    "frames": 8,
    "frame_px": [
-    376,
-    376
+    21,
+    35
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    527,
-    1563
+    625,
+    2618
    ],
    "frame_topleft_screen_px": [
-    498.5,
-    1723.3
+    727.781,
+    3075.013
    ],
    "lit_box_screen_px": [
-    640.5,
-    1730.3,
-    671.5,
-    1784.3
+    734.781,
+    3075.013,
+    744.781,
+    3110.013
    ],
-   "anim_px_per_frame": 29,
-   "mean_frame_to_frame_change": 0.0003,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 85,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 4,
-   "kind": "buoys",
-   "var": 2,
-   "what": "smoke / steam, lava glow",
-   "mix": {
-    "smoke": 0.24,
-    "lava": 0.29,
-    "lamp": 0.11,
-    "fire": 0.11,
-    "cyan": 0.01
-   },
+   "kind": "platform",
+   "what": "the flood breaking round Marta's south-east leg",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_4.png",
    "frames": 8,
    "frame_px": [
-    257,
-    207
+    21,
+    35
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    578,
-    3791
+    759,
+    2584
    ],
    "frame_topleft_screen_px": [
-    596.8,
-    4408.1
+    886.069,
+    3034.85
    ],
    "lit_box_screen_px": [
-    618.8,
-    4416.1,
-    742.8,
-    4471.1
+    895.069,
+    3034.85,
+    906.069,
+    3069.85
    ],
-   "anim_px_per_frame": 53,
-   "mean_frame_to_frame_change": 0.0009,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 73,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 5,
-   "kind": "village",
-   "var": 0,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.18,
-    "lava": 0.04,
-    "lamp": 0.15,
-    "fire": 0.14,
-    "cyan": 0.02
-   },
+   "kind": "platform",
+   "what": "the flood round the flare boom's foot",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_5.png",
    "frames": 8,
    "frame_px": [
-    293,
-    284
+    19,
+    31
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    476,
-    3533
+    802,
+    2680
    ],
    "frame_topleft_screen_px": [
-    466.3,
-    4080.4
+    937.863,
+    3150.25
    ],
    "lit_box_screen_px": [
-    521.3,
-    4102.4,
-    638.3,
-    4195.4
+    939.863,
+    3150.25,
+    947.863,
+    3181.25
    ],
-   "anim_px_per_frame": 13,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 63,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 6,
-   "kind": "dock",
-   "var": 3,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.01,
-    "lava": 0.17,
-    "lamp": 0.61,
-    "fire": 0.56,
-    "cyan": 0.0
-   },
+   "kind": "platform",
+   "what": "the Quarters' corner warning lamp",
+   "effect": "beacon",
    "draw": true,
-   "strip": "ov_6.png",
    "frames": 8,
    "frame_px": [
-    320,
-    261
+    14,
+    14
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    546,
-    3351
+    750,
+    2255
    ],
    "frame_topleft_screen_px": [
-    540.0,
-    3873.4
+    878.938,
+    2656.719
    ],
    "lit_box_screen_px": [
-    566.0,
-    3877.4,
-    713.0,
-    3945.4
+    880.938,
+    2658.719,
+    891.938,
+    2669.719
    ],
-   "anim_px_per_frame": 8,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 29,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 7,
-   "kind": "freighter",
-   "var": 0,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.88,
-    "lava": 0.0,
-    "lamp": 0.06,
-    "fire": 0.04,
-    "cyan": 0.01
-   },
+   "kind": "platform",
+   "what": "gulls over their colony on the Quarters",
+   "effect": "gulls",
    "draw": true,
-   "strip": "ov_7.png",
    "frames": 8,
    "frame_px": [
-    376,
-    376
+    83,
+    71
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    498,
-    2990
+    702,
+    2290
    ],
    "frame_topleft_screen_px": [
-    464.3,
-    3408.9
+    787.738,
+    2669.563
    ],
    "lit_box_screen_px": [
-    606.3,
-    3415.9,
-    637.3,
-    3469.9
+    797.738,
+    2698.563,
+    851.738,
+    2725.563
    ],
-   "anim_px_per_frame": 29,
-   "mean_frame_to_frame_change": 0.0004,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 44,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 8,
-   "kind": "buoys",
-   "var": 0,
-   "what": "smoke / steam, lava glow",
-   "mix": {
-    "smoke": 0.24,
-    "lava": 0.26,
-    "lamp": 0.11,
-    "fire": 0.11,
-    "cyan": 0.01
-   },
+   "kind": "platform",
+   "what": "the flood round the Quarters' south-west leg",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_8.png",
    "frames": 8,
    "frame_px": [
-    257,
-    207
+    19,
+    33
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    598,
-    1123
+    655,
+    2352
    ],
    "frame_topleft_screen_px": [
-    620.4,
-    1256.5
+    764.219,
+    2761.8
    ],
    "lit_box_screen_px": [
-    642.4,
-    1264.5,
-    766.4,
-    1319.5
+    769.219,
+    2761.8,
+    782.219,
+    2794.8
    ],
-   "anim_px_per_frame": 54,
-   "mean_frame_to_frame_change": 0.0009,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 75,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 9,
-   "kind": "village",
-   "var": 1,
-   "what": "smoke / steam, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.13,
-    "lava": 0.04,
-    "lamp": 0.14,
-    "fire": 0.13,
-    "cyan": 0.02
-   },
+   "kind": "platform",
+   "what": "the flood round the Quarters' south-east leg",
+   "effect": "current",
    "draw": true,
-   "strip": "ov_9.png",
    "frames": 8,
    "frame_px": [
-    293,
-    284
+    19,
+    33
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    378,
-    874
+    752,
+    2348
    ],
    "frame_topleft_screen_px": [
-    350.5,
-    939.4
+    878.8,
+    2757.075
    ],
    "lit_box_screen_px": [
-    405.5,
-    961.4,
-    522.5,
-    1054.4
+    887.8,
+    2757.075,
+    893.8,
+    2790.075
    ],
-   "anim_px_per_frame": 11,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 61,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 10,
-   "kind": "dock",
-   "var": 1,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.04,
-    "lava": 0.15,
-    "lamp": 0.56,
-    "fire": 0.52,
-    "cyan": 0.0
-   },
+   "kind": "wreck",
+   "what": "Tern's north leg-top lamp",
+   "effect": "beacon",
    "draw": true,
-   "strip": "ov_10.png",
    "frames": 8,
    "frame_px": [
-    320,
-    261
+    14,
+    14
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    308,
-    1056
+    205,
+    2972
    ],
    "frame_topleft_screen_px": [
-    258.8,
-    1162.4
+    235.156,
+    3503.675
    ],
    "lit_box_screen_px": [
-    284.8,
-    1166.4,
-    431.8,
-    1237.4
+    237.156,
+    3505.675,
+    248.156,
+    3516.675
    ],
-   "anim_px_per_frame": 9,
-   "mean_frame_to_frame_change": 0.0002,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 29,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 11,
-   "kind": "farm",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "wreck",
+   "what": "Tern's east leg-top lamp",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    287,
+    3131
+   ],
+   "frame_topleft_screen_px": [
+    332.019,
+    3691.494
+   ],
+   "lit_box_screen_px": [
+    334.019,
+    3693.494,
+    345.019,
+    3704.494
+   ],
+   "anim_px_per_frame": 38,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 12,
    "kind": "buoys",
-   "var": 3,
-   "what": "smoke / steam, lava glow",
-   "mix": {
-    "smoke": 0.29,
-    "lava": 0.17,
-    "lamp": 0.11,
-    "fire": 0.11,
-    "cyan": 0.01
-   },
+   "what": "channel buoy (red, 3640)",
+   "effect": "beacon",
    "draw": true,
-   "strip": "ov_12.png",
    "frames": 8,
    "frame_px": [
-    257,
-    207
+    14,
+    14
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    479,
-    4071
+    247,
+    3640
    ],
    "frame_topleft_screen_px": [
-    479.8,
-    4738.9
+    284.769,
+    4292.75
    ],
    "lit_box_screen_px": [
-    501.8,
-    4746.9,
-    625.8,
-    4801.9
+    286.769,
+    4294.75,
+    297.769,
+    4305.75
    ],
-   "anim_px_per_frame": 54,
-   "mean_frame_to_frame_change": 0.0009,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 26,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 13,
-   "kind": "wreck",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "buoys",
+   "what": "channel buoy (green, 3640)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    688,
+    3640
+   ],
+   "frame_topleft_screen_px": [
+    805.7,
+    4292.75
+   ],
+   "lit_box_screen_px": [
+    807.7,
+    4294.75,
+    818.7,
+    4305.75
+   ],
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 14,
-   "kind": "wreck",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "buoys",
+   "what": "channel buoy (red, 3150)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    307,
+    3150
+   ],
+   "frame_topleft_screen_px": [
+    355.644,
+    3713.938
+   ],
+   "lit_box_screen_px": [
+    357.644,
+    3715.938,
+    368.644,
+    3726.938
+   ],
+   "anim_px_per_frame": 26,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 15,
-   "kind": "wreck",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "buoys",
+   "what": "channel buoy (green, 3150)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    631,
+    3150
+   ],
+   "frame_topleft_screen_px": [
+    738.369,
+    3713.938
+   ],
+   "lit_box_screen_px": [
+    740.369,
+    3715.938,
+    751.369,
+    3726.938
+   ],
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 16,
-   "kind": "cliffs",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "buoys",
+   "what": "channel buoy (red, 2700)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    328,
+    2700
+   ],
+   "frame_topleft_screen_px": [
+    380.45,
+    3182.375
+   ],
+   "lit_box_screen_px": [
+    382.45,
+    3184.375,
+    393.45,
+    3195.375
+   ],
+   "anim_px_per_frame": 26,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 17,
-   "kind": "wreck",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "buoys",
+   "what": "channel buoy (green, 2700)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    544,
+    2700
+   ],
+   "frame_topleft_screen_px": [
+    635.6,
+    3182.375
+   ],
+   "lit_box_screen_px": [
+    637.6,
+    3184.375,
+    648.6,
+    3195.375
+   ],
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 18,
-   "kind": "cliffs",
-   "what": "none (no animated pixels: nothing to draw)",
-   "draw": false
+   "kind": "buoys",
+   "what": "channel buoy (red, 1460)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    355,
+    1460
+   ],
+   "frame_topleft_screen_px": [
+    412.344,
+    1717.625
+   ],
+   "lit_box_screen_px": [
+    414.344,
+    1719.625,
+    425.344,
+    1730.625
+   ],
+   "anim_px_per_frame": 26,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 19,
-   "kind": "atoll",
-   "var": 3,
-   "what": "lava glow, lamps / windows, fire / flare",
-   "mix": {
-    "smoke": 0.07,
-    "lava": 0.13,
-    "lamp": 0.2,
-    "fire": 0.2,
-    "cyan": 0.0
-   },
+   "kind": "buoys",
+   "what": "channel buoy (green, 1460)",
+   "effect": "beacon",
    "draw": true,
-   "strip": "ov_19.png",
    "frames": 8,
    "frame_px": [
-    388,
-    375
+    14,
+    14
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    126,
-    3455
+    619,
+    1460
    ],
    "frame_topleft_screen_px": [
-    19.8,
-    3953.2
+    724.194,
+    1717.625
    ],
    "lit_box_screen_px": [
-    173.8,
-    4023.2,
-    185.8,
-    4036.2
+    726.194,
+    1719.625,
+    737.194,
+    1730.625
    ],
-   "anim_px_per_frame": 1,
-   "mean_frame_to_frame_change": 0.0,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   },
   {
    "overlay": 20,
-   "kind": "starship",
-   "var": 0,
-   "what": "smoke / steam",
-   "mix": {
-    "smoke": 0.9,
-    "lava": 0.01,
-    "lamp": 0.03,
-    "fire": 0.02,
-    "cyan": 0.0
-   },
+   "kind": "buoys",
+   "what": "channel buoy (red, 700)",
+   "effect": "beacon",
    "draw": true,
-   "strip": "ov_20.png",
    "frames": 8,
    "frame_px": [
-    515,
-    510
+    14,
+    14
    ],
    "frame_ms": 125,
    "loop_s": 1.0,
-   "phase": "random per piece (as the props do), never shared",
+   "phase": "random per overlay (TideDirector), never shared",
    "site_texel": [
-    470,
-    650
+    230,
+    700
    ],
    "frame_topleft_screen_px": [
-    383.2,
-    597.8
+    264.688,
+    819.875
    ],
    "lit_box_screen_px": [
-    396.2,
-    604.8,
-    682.2,
-    898.8
+    266.688,
+    821.875,
+    277.688,
+    832.875
    ],
-   "anim_px_per_frame": 2409,
-   "mean_frame_to_frame_change": 0.0168,
-   "blend": "alpha over the graded ground, UNGRADED and UNSCALED (lamps stay bright), pinned to the tile (scrolls with it, no parallax, no bob)",
-   "repeat": "every tile period (4096 texels = 4838 screen px)"
+   "anim_px_per_frame": 26,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 21,
+   "kind": "buoys",
+   "what": "channel buoy (green, 700)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    662,
+    700
+   ],
+   "frame_topleft_screen_px": [
+    774.988,
+    819.875
+   ],
+   "lit_box_screen_px": [
+    776.988,
+    821.875,
+    787.988,
+    832.875
+   ],
+   "anim_px_per_frame": 36,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 22,
+   "kind": "buoys",
+   "what": "channel buoy (red, 2190)",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    302,
+    2190
+   ],
+   "frame_topleft_screen_px": [
+    349.738,
+    2579.938
+   ],
+   "lit_box_screen_px": [
+    351.738,
+    2581.938,
+    362.738,
+    2592.938
+   ],
+   "anim_px_per_frame": 16,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 23,
+   "kind": "wreck",
+   "what": "the flood past the Kestrel's stumps",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    47,
+    47
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    340,
+    2040
+   ],
+   "frame_topleft_screen_px": [
+    378.125,
+    2386.25
+   ],
+   "lit_box_screen_px": [
+    384.125,
+    2386.25,
+    412.125,
+    2433.25
+   ],
+   "anim_px_per_frame": 73,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 24,
+   "kind": "wreck",
+   "what": "the fisher's boat in the Kestrel's lee",
+   "effect": "boat",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    31,
+    35
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    372,
+    1985
+   ],
+   "frame_topleft_screen_px": [
+    423.925,
+    2327.281
+   ],
+   "lit_box_screen_px": [
+    423.925,
+    2329.281,
+    454.925,
+    2361.281
+   ],
+   "anim_px_per_frame": 143,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 25,
+   "kind": "wreck",
+   "what": "the sheen from the Kink, carried north",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    43,
+    83
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    632,
+    1925
+   ],
+   "frame_topleft_screen_px": [
+    725.05,
+    2232.406
+   ],
+   "lit_box_screen_px": [
+    725.05,
+    2232.406,
+    766.05,
+    2315.406
+   ],
+   "anim_px_per_frame": 297,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 26,
+   "kind": "wreck",
+   "what": "the sheen from the Kink, carried north",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    52,
+    95
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    600,
+    1820
+   ],
+   "frame_topleft_screen_px": [
+    682.75,
+    2102.375
+   ],
+   "lit_box_screen_px": [
+    688.75,
+    2102.375,
+    732.75,
+    2197.375
+   ],
+   "anim_px_per_frame": 323,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 27,
+   "kind": "freighter",
+   "what": "the Merrow's mooring buoy light",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    14,
+    14
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    691,
+    1308
+   ],
+   "frame_topleft_screen_px": [
+    809.244,
+    1538.075
+   ],
+   "lit_box_screen_px": [
+    810.244,
+    1539.075,
+    823.244,
+    1552.075
+   ],
+   "anim_px_per_frame": 54,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 28,
+   "kind": "freighter",
+   "what": "the Merrow's lit deckhouse window",
+   "effect": "beacon",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    12,
+    12
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    762,
+    995
+   ],
+   "frame_topleft_screen_px": [
+    894.113,
+    1169.344
+   ],
+   "lit_box_screen_px": [
+    895.113,
+    1170.344,
+    906.113,
+    1181.344
+   ],
+   "anim_px_per_frame": 72,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 29,
+   "kind": "freighter",
+   "what": "the old hand's stove smoke from the Merrow's funnel",
+   "effect": "smoke",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    52,
+    76
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    766,
+    920
+   ],
+   "frame_topleft_screen_px": [
+    878.838,
+    1048.75
+   ],
+   "lit_box_screen_px": [
+    890.838,
+    1056.75,
+    930.838,
+    1121.75
+   ],
+   "anim_px_per_frame": 519,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
+  },
+  {
+   "overlay": 30,
+   "kind": "freighter",
+   "what": "the flood round the Merrow's bow",
+   "effect": "current",
+   "draw": true,
+   "frames": 8,
+   "frame_px": [
+    35,
+    43
+   ],
+   "frame_ms": 125,
+   "loop_s": 1.0,
+   "phase": "random per overlay (TideDirector), never shared",
+   "site_texel": [
+    700,
+    1270
+   ],
+   "frame_topleft_screen_px": [
+    809.375,
+    1478.688
+   ],
+   "lit_box_screen_px": [
+    812.375,
+    1478.688,
+    834.375,
+    1521.688
+   ],
+   "anim_px_per_frame": 95,
+   "blend": "alpha over the graded ground, UNGRADED and UNSCALED, pinned to the tile (scrolls with it, no parallax, no bob)"
   }
- ]
+ ],
+ "alive": "the alive pass, 2026-11-30: Art/Worlds/Tide/backdrop_story_v2~/alive.py draws every overlay (no prop strip behind them)"
 }

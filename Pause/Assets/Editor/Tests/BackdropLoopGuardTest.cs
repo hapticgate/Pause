@@ -155,6 +155,12 @@ public static class BackdropLoopGuardTest
         wb.Show(world, false);
         var dir = wb.Current != null ? wb.Current.Director : null;
         if (dir == null) { Check(world + " backdrop director", false); return; }
+        // Live creatures pinned to the ground are not plates: Verdant's egrets (VerdantBirds.cs, the alive pass) fly over the fires and their
+        // smoke on purpose (their pool sits 4 over the ground layer, above every loop), so a standing bird must not count as a plate that
+        // hides a plume; their shadows lie under the fires.
+        var notPlates = new HashSet<BackdropPool>();
+        var verdant = dir as VerdantDirector;
+        if (verdant != null) { if (verdant.Birds != null) notPlates.Add(verdant.Birds); if (verdant.BirdShadows != null) notPlates.Add(verdant.BirdShadows); }
         int loops = 0, hidden = 0;
         for (float t = 0f; t < 45f; t += 1f / 30f)
         {
@@ -162,7 +168,7 @@ public static class BackdropLoopGuardTest
             if (((int)(t * 30f)) % 60 != 0) continue;
             int plates = int.MinValue;
             foreach (var pool in dir.Pools)
-                if (pool.name == "ground" || pool.name == "landmarks")
+                if ((pool.name == "ground" || pool.name == "landmarks") && !notPlates.Contains(pool))
                     foreach (var p in pool.items) if (p.active && p.sr.sortingOrder > plates) plates = p.sr.sortingOrder;
             foreach (var pool in dir.Pools)
                 if (pool.name == "ground" || pool.name == "landmarks")

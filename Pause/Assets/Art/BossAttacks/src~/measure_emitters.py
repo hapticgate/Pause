@@ -359,6 +359,60 @@ REDRAW = os.path.normpath(os.path.join(ASSETS, "Art", "Bosses~", "redraw-v3"))
 REDRAWN = ("Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert")
 
 
+# Parts whose muzzle is the charge glow the fight's own animation paints (BossAnim: Resources/Bosses/<World>_anim*.png,
+# which is what is on screen while a boss fights), not the rig's point in the legacy drawing. The Iron Kraken's beak jet
+# (user, 1.2.1: "the tide boss is shooting from its forhead"): the rig's beak point (193, 221) is on the snout between the
+# eyes, but the animation opens the jaw lower and charges a mint orb in the maw ~40 px below it, so the jet left from
+# above the glow. (world, part) -> the BossAnim attack pose whose last tell drawing and first fire drawing hold the
+# charge; the muzzle is the brightest spot of that glow, near the rig's point, in every drawing (the anim keeps the head
+# registered). BossAttackTest.BeamsLeaveFromTheirCharge checks every beam against its fire drawing.
+ANIM_CHARGE = {("Tide", "Beak"): 0}
+ANIM_MARGIN = 1.25                      # BossAnim.Margin: a frame is 1.25 body cells, the body centred in it
+ANIM_POSE0, ANIM_TELL = 27, 8           # BossAnim.Pose0, TellFrames (PoseFrames = 16)
+ANIM_SEARCH = 48                        # ref px around the rig's point the glow is looked for in
+
+
+def anim_frame(world, index):
+    """BossAnim drawing `index` of `world`, as a (480, 480) RGBA array at the 384 reference px scale (the body cell
+    is the centred 384 x 384 of it)."""
+    cell_px = 576 if world in ("Ember", "Desert") else 384
+    frame_px = int(round(cell_px * ANIM_MARGIN))
+    cols = 7 if frame_px * 7 <= 4096 else 5
+    per = cols * (4096 // frame_px)
+    sheet, i = divmod(index, per)
+    im = Image.open(os.path.join(ATLAS, "%s_anim%d.png" % (world, sheet))).convert("RGBA")
+    cs = im.width / cols
+    r, c = divmod(i, cols)
+    f = im.crop((int(round(c * cs)), int(round(r * cs)), int(round((c + 1) * cs)), int(round((r + 1) * cs))))
+    ref = int(round(CELL * ANIM_MARGIN))
+    if f.width != ref:
+        f = f.resize((ref, ref), Image.BILINEAR)
+    return np.asarray(f).astype(np.float64)
+
+
+def box5(a):
+    """5 x 5 box mean (edges clamped)."""
+    p = np.pad(a, 2, mode="edge")
+    c = np.cumsum(np.cumsum(p, 0), 1)
+    c = np.pad(c, ((1, 0), (1, 0)))
+    return (c[5:, 5:] - c[:-5, 5:] - c[5:, :-5] + c[:-5, :-5]) / 25.0
+
+
+def anim_charge(world, pose, near):
+    """The charge glow's brightest spot (384 ref px) in the pose's last tell and first fire drawings, near `near`:
+    the centroid of the pixels within 3% of the peak of the box-smoothed luminance, averaged over the two drawings."""
+    pad = (int(round(CELL * ANIM_MARGIN)) - CELL) // 2
+    spots = []
+    for idx in (ANIM_POSE0 + pose * 16 + ANIM_TELL - 1, ANIM_POSE0 + pose * 16 + ANIM_TELL):
+        a = anim_frame(world, idx)
+        lum = box5((a[:, :, 0] * .3 + a[:, :, 1] * .59 + a[:, :, 2] * .11) * a[:, :, 3] / 255.0)
+        x0, y0 = near[0] + pad - ANIM_SEARCH, near[1] + pad - ANIM_SEARCH
+        win = lum[y0:y0 + 2 * ANIM_SEARCH + 1, x0:x0 + 2 * ANIM_SEARCH + 1]
+        ys, xs = np.where(win >= win.max() * .97)
+        spots.append((xs.mean() + x0 - pad, ys.mean() + y0 - pad))
+    return int(round(sum(s[0] for s in spots) / len(spots))), int(round(sum(s[1] for s in spots) / len(spots)))
+
+
 def measure_redrawn(world):
     rig = __import__("json").load(open(os.path.join(REDRAW, "rig_%s.json" % world)))
     n = 35 if rig["frames"] == 35 else len(FRAMES)
@@ -366,6 +420,10 @@ def measure_redrawn(world):
     frames = cells(world)[:n]
     table = []
     for name, pts in rig["points"].items():
+        if (world, name) in ANIM_CHARGE:
+            glow = anim_charge(world, ANIM_CHARGE[(world, name)], pts[0])
+            print("  %s %s: the anim's charge glow %s (rig %s)" % (world, name, glow, tuple(pts[0])))
+            pts = [glow] * len(pts)
         out = []
         for f in range(n):
             x, y = pts[f]

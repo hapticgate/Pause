@@ -381,9 +381,9 @@ public static class BossWarningTest
             Check(name + ": nothing on screen for the first " + firedAt.ToString("F1") + " s", never && firedAt > 60f);
             Check(name + ": the warning starts 30 s of flight before the boss (" + (bossAt - firedAt).ToString("F2") + " s), once",
                   Mathf.Abs(bossAt - firedAt - 30f) < .25f && c.Triggers == 1);
-            Check(name + ": banner first (BOSS INCOMING / " + subAtFire + "), in the world's accent",
+            Check(name + ": banner first (" + titleAtFire + " / " + subAtFire + "), the danger card in danger red",
                   bannerFirst && titleAtFire == BossWarningConfig.Title && subAtFire == BossWarningConfig.UnknownLine &&
-                  rig.hud.Accent == BossWarningConfig.Accent(w));
+                  rig.hud.Accent == TagPalette.Danger);
             Check(name + ": the banner collapses into the chip after " + bannerGone.ToString("F2") + " s (chip up at " + chipAt.ToString("F2") + ")",
                   Mathf.Abs(bannerGone - BossWarningConfig.BannerSeconds) < .05f && chipAt > 0f && chipAt <= bannerGone);
             Check(name + ": the count only falls, a second at a time", monotone && secondsDown);
@@ -621,7 +621,7 @@ public static class BossWarningTest
         }
         Check("loop 1: warned again, once, 30 s before its boss (" + (rig.flown - firedAt).ToString("F2") + " s; level " + (rig.flown - start).ToString("F1") + " s)",
               BossEncounter.Running && c.Triggers == 2 && !early && Mathf.Abs(rig.flown - firedAt - 30f) < .3f &&
-              rig.hud.Accent == BossWarningConfig.Accent(0));
+              rig.hud.Accent == TagPalette.Danger);
 
         // a boss already done on this visit with the level clock running again
         // (nothing in the game does that now; the guard stays): no warning
@@ -892,7 +892,7 @@ public static class BossWarningTest
             SetDistance(rig, 29f);
             rig.Frame();
             Check(boss.name + ": a secret until met (\"" + BossWarningConfig.UnknownLine + "\"), then named (\"" + rig.hud.SubShown + "\")",
-                  secret && rig.hud.SubShown == boss.name + BossWarningConfig.KnownSuffix && rig.hud.TitleShown == "BOSS INCOMING");
+                  secret && rig.hud.SubShown == boss.name + BossWarningConfig.KnownSuffix && rig.hud.TitleShown == "WARNING // BOSS");
             Drop(rig);
         }
 
@@ -900,7 +900,7 @@ public static class BossWarningTest
         BossWarningConfig.RevealNameBeforeFirstSight = true;
         SetDistance(r, 29f);
         r.Frame();
-        Check("RevealNameBeforeFirstSight names an unmet boss", r.hud.SubShown == "VOID ARCHON  APPROACHING");
+        Check("RevealNameBeforeFirstSight names an unmet boss", r.hud.SubShown == "VOID ARCHON");
         BossWarningConfig.RevealNameBeforeFirstSight = false;
 
         Check("defaults: lead 30, beats at 10 and 3, banner 2.6 s", BossWarningConfig.LeadSeconds == 30f &&

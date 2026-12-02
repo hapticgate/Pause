@@ -10,8 +10,8 @@ using UnityEngine;
 // effect on the step that unlocks it.
 //
 // Fairness: every hit still goes through ShipAttackHits and bosses / elites never take an extra hit from a
-// signature (UFO's blast skips them; the Dove's returns and the Turtle's bounces stay inside the boss's own
-// hit window; Paragon's two warheads split the nuke's boss damage between them).
+// signature (UFO's blast skips them; the Dove's returns, twins included, share one
+// per-gust boss cap, ShipAttackRunner.ReturnBossHeartsPerGust; the Turtle's bounces stay inside the boss's own hit window; Paragon's two warheads split the nuke's boss damage between them).
 //
 // THE ONE DELIBERATE EXCEPTION to "a firing is worth about one hit on a boss": Paragon's NUKE (the paid ship's
 // main attack) takes NukeBossDamage (3) boss health, delivered as ONE hit (see NukeBossDamage).

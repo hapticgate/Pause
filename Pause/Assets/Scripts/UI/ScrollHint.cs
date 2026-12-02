@@ -87,7 +87,7 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
         bandRoot.SetSiblingIndex(1);   // above the fade, below the label / chevrons
 
         label.color = col;
-        label.resizeTextMaxSize = 30; label.resizeTextMinSize = 16; label.fontSize = 30; label.fontStyle = FontStyle.Bold;
+        OneSizeText.SetRange(label, 16, 30); label.fontStyle = FontStyle.Bold;
         chevronImage.color = col;
         chevron.localScale = new Vector3(1.4f, 1.4f, 1f);
         var l2 = CodexUi.NewImage("ChevronR", rt, chevronImage.sprite, col);
@@ -157,7 +157,7 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
         hint.chevronImage.raycastTarget = false;
         hint.label = CodexUi.NewText("Label", rt, font, text, 20, accent, TextAnchor.MiddleCenter);
         CodexUi.AddOutline(hint.label.gameObject, CodexUi.Ink, 2f);
-        hint.label.resizeTextForBestFit = true; hint.label.resizeTextMinSize = 15; hint.label.resizeTextMaxSize = 20;
+        OneSizeText.Apply(hint.label, 15, 20);
         hint.label.horizontalOverflow = HorizontalWrapMode.Wrap; hint.label.verticalOverflow = VerticalWrapMode.Truncate;
 
         // the chevron's tap strip: invisible, finger-sized, the only part of the hint that takes a tap

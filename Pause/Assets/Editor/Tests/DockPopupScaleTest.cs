@@ -19,6 +19,60 @@ public static class DockPopupScaleTest
     // Master before this change: the card in canvas units.
     const float OldWidth = 300f, OldLockedHeight = 126f + DockPopup.PreviewHeight, OldOwnedHeight = 224f + DockPopup.PreviewHeight;
 
+    // The dock's attack preview plays what the flight draws (ShipFxArt.UltimateStrip, the one table of which strip each
+    // part of an ultimate draws): every strip in a ship's plan is its own attack strip or one its ultimate uses, every
+    // strip its ultimate uses is in the plan, and the reworked attacks keep their in-game order and art.
+    static void PlansMatchTheFlight()
+    {
+        bool only = true, every = true;
+        string bad = null;
+        foreach (int ship in ShipId.All)
+        {
+            var attack = ShipLoadoutTable.For(ship).attack;
+            var plan = PowerPreview.AttackPlan(ship);
+            foreach (var p in plan.parts)
+            {
+                bool known = p.suffix == "attack";
+                foreach (ShipFxArt.UltimatePart part in System.Enum.GetValues(typeof(ShipFxArt.UltimatePart)))
+                    known |= p.suffix != null && p.suffix == ShipFxArt.UltimateStrip(attack, part);
+                if (!known) { only = false; bad = ShipId.KeyOf(ship) + " plays " + p.suffix; }
+            }
+            foreach (ShipFxArt.UltimatePart part in System.Enum.GetValues(typeof(ShipFxArt.UltimatePart)))
+            {
+                string strip = ShipFxArt.UltimateStrip(attack, part);
+                if (strip == null) continue;
+                bool inPlan = false;
+                foreach (var p in plan.parts) inPlan |= p.suffix == strip;
+                if (!inPlan) { every = false; bad = ShipId.KeyOf(ship) + " lacks " + strip; }
+            }
+        }
+        Check("every dock attack preview plays only strips its ultimate draws" + (!only ? " (" + bad + ")" : ""), only);
+        Check("every strip an ultimate draws is in its dock preview" + (!every ? " (" + bad + ")" : ""), every);
+
+        // Volt Viper: the chain is a VoltArcs line in play, so the preview is the spark, then the zaps (no main loop)
+        var viper = PowerPreview.AttackPlan(2).parts;
+        bool viperOk = viper.Length == 2 && viper[0].suffix == "attack_shot" && viper[0].first == 0 && viper[1].suffix == "attack" && viper[1].first == 8;
+        Check("Volt Viper's preview: the spark homes in, then the zaps (not the main strip's old arc loop)", viperOk);
+
+        // Gold Warden: the pod flies, then stands as its open turret (not the main strip's old unfold), then its bolt
+        var cells = new Sprite[PowerPreview.Cells];
+        bool filled = PowerPreview.Fill(7, false, cells);
+        var warden = PowerPreview.AttackPlan(7).parts;
+        bool noUnfold = true;
+        foreach (var p in warden) noUnfold &= !(p.suffix == "attack" && p.first >= ShipFxArt.LoopFrames);
+        Check("Gold Warden's preview: pod, open turret, bolt and its hit; never the old unfold cells",
+              filled && noUnfold && warden.Length == 4 && warden[1].suffix == ShipFxArt.TurretStrip &&
+              SentryTurret.Assembled != null && cells[ShipFxArt.LoopFrames] == SentryTurret.Assembled &&
+              cells[ShipFxArt.LoopFrames + 1] == ShipFxArt.Extra(7, "attack_shot", 0) && cells[2 * ShipFxArt.LoopFrames + 1] == ShipFxArt.Extra(7, "attack_shot", 8));
+
+        // Jade Phantom: the ring, the ice crust and its crack, THEN the shatter (as StepFrozen / Shatter play them)
+        var nova = PowerPreview.AttackPlan(6).parts;
+        bool novaOk = nova.Length == 4 && nova[0].suffix == "attack" && nova[0].first == 0 &&
+                      nova[1].suffix == "attack_ice" && nova[1].first == 0 && nova[2].suffix == "attack_ice" && nova[2].first == 8 &&
+                      nova[3].suffix == "attack" && nova[3].first == 8;
+        Check("Jade Phantom's preview: ring, ice crust, crack, then the shatter", novaOk);
+    }
+
     // The power preview: every ship has frames, names and lines for both
     // kinds; it alternates on a timer until tapped; the card fits the smallest phone.
     static void PreviewChecks(DockPopup popup, Transform anchor)
@@ -72,10 +126,11 @@ public static class DockPopupScaleTest
             v3 &= PowerPreview.Fill(ship, false, cells);
             for (int i = 0; i < PowerPreview.CellCount(ship, false); i++) v3 &= cells[i] != null;
         }
-        var eyeBurst = new Sprite[PowerPreview.Cells];
-        PowerPreview.Fill(10, false, eyeBurst);
-        v3 &= PowerPreview.BurstStrip(10) == "mark" && eyeBurst[ShipFxArt.LoopFrames] == ShipFxArt.Extra(10, "mark", true, 0);
-        Check("the six v3 ships' dock previews find all 16 cells (Paranoid's burst is its mark strip)", v3);
+        var eye = new Sprite[PowerPreview.Cells];
+        PowerPreview.Fill(10, false, eye);
+        v3 &= eye[ShipFxArt.LoopFrames] == ShipFxArt.Extra(10, "attack_mark", 0) && eye[2 * ShipFxArt.LoopFrames] == ShipFxArt.Extra(10, "attack_mark", 8);
+        Check("the six v3 ships' dock previews find all their cells (Paranoid's eye, then its marks and their detonation)", v3);
+        PlansMatchTheFlight();
         Check("Solar Fang's wave and Dove's gust rise through the frame",
               PowerPreview.Rises(3) && PowerPreview.Rises(14) && !PowerPreview.Rises(12) &&
               PowerPreview.RiseOffset(0, 62f) < 0f && PowerPreview.RiseOffset(16, 62f) > 0f);

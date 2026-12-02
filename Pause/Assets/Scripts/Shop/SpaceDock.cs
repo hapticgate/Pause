@@ -336,11 +336,11 @@ public class SpaceDock : MonoBehaviour
         var startWorld = SceneUtil.FindAny(DockStartWorld.Name);
         var startRow = startWorld != null ? startWorld.GetComponent<DockStartWorld>() : null;
         if (startRow != null && startRow.Row != null) header.Add((RectTransform)startRow.Row.transform);
-        foreach (string name in new[] { "PlayButton", "BackButton" })
-        {
-            var go = SceneUtil.FindAny(name);
-            if (go != null && go.transform is RectTransform) footer.Add((RectTransform)go.transform);
-        }
+        // BACK is the shared BackButton, top-left: the lot stays under it like under the rest of the header
+        var back = SceneUtil.FindAny(BackButton.ObjectName);
+        if (back != null && back.transform is RectTransform) header.Add((RectTransform)back.transform);
+        var play = SceneUtil.FindAny("PlayButton");
+        if (play != null && play.transform is RectTransform) footer.Add((RectTransform)play.transform);
     }
 
     // ---------------------------------------------------------------- layout
@@ -460,6 +460,10 @@ public class SpaceDock : MonoBehaviour
             popup.safeView = cardPane;
         }
         else popup.safeView = new Rect(left, bottom, right - left, cardTop - bottom);
+        // A card too tall for the space under the header art may rise over the header rows (it is modal: the start-world
+        // picker's taps and the read-outs are under it only while it is up) to the foot of BACK's band, never into it.
+        // Only a very short screen whose header sits under BACK's band needs it; elsewhere the card fits as before.
+        popup.riseTop = fit ? float.NaN : viewBottom + BackButton.ContentTopPixels() * worldPerPixel;
         popup.Docked = wide;
         popup.FitPane = fit;
         popup.SetDensity(fit ? UiScale.UnitPx * worldPerPixel : worldPerPoint);
@@ -1131,7 +1135,7 @@ public class SpaceDock : MonoBehaviour
     }
 
     // Header and footer styling for the dock: star dust readout and a short
-    // instruction line on top, BACK and LIFT-OFF at the bottom.
+    // instruction line on top (beside or under the shared top-left BACK: PlaceHeader), LIFT-OFF at the bottom.
     public static void StyleChrome(GameObject canvas)
     {
         foreach (var c in new[] { canvas, SceneUtil.FindAny("StarDustCanvas") })
@@ -1147,8 +1151,8 @@ public class SpaceDock : MonoBehaviour
         }
         if (canvas == null) return;
         DockStartWorld.Build(canvas.transform);
-        PlaceFooter("BackButton", canvas.transform, -1);
-        PlaceFooter("PlayButton", canvas.transform, 1);
+        AdoptBack(canvas.transform);
+        PlaceFooter("PlayButton", canvas.transform, 0);
 
         var instructionGo = SceneUtil.FindAny("~DockInstruction");
         if (instructionGo != null)
@@ -1189,6 +1193,16 @@ public class SpaceDock : MonoBehaviour
     // Android does not report as a safe-area inset.
     const float FooterTapPad = 24f;
 
+    // The scene's BACK becomes the shared BackButton (top-left of the safe area, as on every page), on the dock canvas.
+    static void AdoptBack(Transform parent)
+    {
+        var go = SceneUtil.FindAny(BackButton.ObjectName);
+        if (go == null) return;
+        go.transform.SetParent(parent, false);
+        var t = go.GetComponentInChildren<Text>(true);
+        BackButton.Adopt(go, t != null ? t.font : null);
+    }
+
     static void PlaceFooter(string name, Transform parent, int side)
     {
         var go = SceneUtil.FindAny(name);
@@ -1214,35 +1228,103 @@ public class SpaceDock : MonoBehaviour
     // without insets that is wide enough this is exactly the authored layout.
     public static void PlaceChrome()
     {
-        Place("starDustText", DustY, true);
-        Place("~DockInstruction", InstructionY, true);
-        Place(DockStartWorld.Name, DockStartWorld.Y, true);
-        foreach (string name in new[] { "BackButton", "PlayButton" })
+        PlaceHeader();
+        // LIFT-OFF alone in the footer, centred in the safe area (BACK is the shared top-left one)
         {
-            var go = SceneUtil.FindAny(name);
+            var go = SceneUtil.FindAny("PlayButton");
             var rt = go != null ? go.GetComponent<RectTransform>() : null;
             var canvas = go != null ? go.GetComponentInParent<Canvas>() : null;
-            if (rt == null || canvas == null) continue;
-            float sf = Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
-            float canvasW = ScreenInfo.Width / sf;
-            float safeL = ScreenInfo.SafeLeftInset / sf, safeR = ScreenInfo.SafeRightInset / sf;
-            float room = canvasW - safeL - safeR - 2f * FooterSide - FooterGap;
-            float w = Mathf.Clamp(room * .5f, 0f, FooterW);
-            float side = Mathf.Sign(rt.anchoredPosition.x == 0f ? (name == "PlayButton" ? 1f : -1f) : rt.anchoredPosition.x);
-            float centre = (safeL - safeR) * .5f;
-            rt.sizeDelta = new Vector2(w, FooterH);
-            rt.anchoredPosition = new Vector2(centre + side * (FooterGap + w) * .5f, FooterY + ScreenInfo.SafeBottomInset / sf);
+            if (rt != null && canvas != null)
+            {
+                float sf = Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
+                float canvasW = ScreenInfo.Width / sf;
+                float safeL = ScreenInfo.SafeLeftInset / sf, safeR = ScreenInfo.SafeRightInset / sf;
+                float room = canvasW - safeL - safeR - 2f * FooterSide;
+                float w = Mathf.Clamp(room, 0f, FooterW);
+                float centre = (safeL - safeR) * .5f;
+                rt.sizeDelta = new Vector2(w, FooterH);
+                rt.anchoredPosition = new Vector2(centre, FooterY + ScreenInfo.SafeBottomInset / sf);
+            }
         }
+        var back = SceneUtil.FindAny(BackButton.ObjectName);
+        var bb = back != null ? back.GetComponent<BackButton>() : null;
+        if (bb != null) bb.Place();
     }
 
-    static void Place(string name, float y, bool fromTop)
+    // The header (star dust, the instruction, the start-world picker) keeps its authored rows under the safe area's top
+    // BESIDE the shared BACK (top-left) wherever the safe area has a column that wide to BACK's right: centred on the
+    // screen when that clears BACK, else pushed right just enough. Where it has not (a phone in portrait) the header
+    // comes down under BACK's band, as on every other page. Either way nothing of it sits under BACK, and on a short
+    // near-square screen (a Z Flip cover) the lot and the ship card keep the height they had before BACK moved up.
+    const float DustW = 640f, InstructionW = 650f, HeaderSide = 16f;
+
+    static void PlaceHeader()
     {
-        var go = SceneUtil.FindAny(name);
+        var dustGo = SceneUtil.FindAny("starDustText");
+        var instructionGo = SceneUtil.FindAny("~DockInstruction");
+        var startGo = SceneUtil.FindAny(DockStartWorld.Name);
+        var dust = dustGo != null ? dustGo.GetComponent<Text>() : null;
+        var instruction = instructionGo != null ? instructionGo.GetComponent<Text>() : null;
+        var start = startGo != null ? startGo.GetComponent<DockStartWorld>() : null;
+        bool startOn = start != null && start.Row != null && start.Row.activeInHierarchy;
+
+        // the column the header needs: its widest row (the star dust read-out with room for two more digits)
+        float need = 0f;
+        if (dust != null) need = Mathf.Max(need, dust.preferredWidth + 2f * dust.fontSize);
+        if (instruction != null) need = Mathf.Max(need, instruction.preferredWidth + 8f);
+        if (startOn) need = Mathf.Max(need, DockStartWorld.MaxWidth);
+
+        Canvas home = instruction != null ? instruction.GetComponentInParent<Canvas>() : null;
+        if (home == null && startGo != null) home = startGo.GetComponentInParent<Canvas>();
+        if (home == null && dust != null) home = dust.GetComponentInParent<Canvas>();
+        float ignored;
+        bool beside = home != null && need > 0f && BesideBack(home, need, out ignored);
+        // pixels from the screen's top the rows are measured from
+        float topPx = beside ? ScreenInfo.SafeTopInset : ScreenInfo.Height - BackButton.ContentTopPixels();
+
+        PlaceHeaderRow(dustGo, DustY, DustW, beside, need, topPx);
+        PlaceHeaderRow(instructionGo, InstructionY, InstructionW, beside, need, topPx);
+        PlaceHeaderRow(startGo, DockStartWorld.Y, 0f, beside, need, topPx);
+    }
+
+    // One header row: authored `y` under `topPx`, centred (beside BACK: in the column right of it, `need` wide). A
+    // `width` of 0 keeps the row's own width.
+    static void PlaceHeaderRow(GameObject go, float y, float width, bool beside, float need, float topPx)
+    {
         var rt = go != null ? go.GetComponent<RectTransform>() : null;
         var canvas = go != null ? go.GetComponentInParent<Canvas>() : null;
         if (rt == null || canvas == null) return;
-        float sf = Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
-        float inset = fromTop ? -ScreenInfo.SafeTopInset / sf : ScreenInfo.SafeBottomInset / sf;
-        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y + inset);
+        float x = 0f;
+        if (beside && !BesideBack(canvas, need, out x)) x = 0f;
+        if (width > 0f) rt.sizeDelta = new Vector2(beside ? Mathf.Min(width, need) : width, rt.sizeDelta.y);
+        rt.anchoredPosition = new Vector2(x, y - DownUnits(canvas, topPx));
+    }
+
+    // Whether a header column `need` units wide fits in the safe area to the right of the shared BACK on `canvas`, and
+    // its centre x there (canvas units from the canvas's centre): the screen's centre when that clears BACK.
+    static bool BesideBack(Canvas canvas, float need, out float x)
+    {
+        x = 0f;
+        var root = (RectTransform)canvas.rootCanvas.transform;
+        Vector2 size = root.rect.size;
+        if (size.x <= 0f || ScreenInfo.Width <= 0) return false;
+        float perPx = size.x / ScreenInfo.Width;
+        Rect safe = ScreenInfo.SafeArea;
+        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, ScreenInfo.Width, ScreenInfo.Height);
+        float lo = (BackButton.PixelRect().xMax + BackButton.GapDp * BackButton.UnitPx) * perPx - size.x * .5f;
+        float hi = safe.xMax * perPx - size.x * .5f - HeaderSide;
+        if (hi - lo < need) return false;
+        x = Mathf.Clamp(0f, lo + need * .5f, hi - need * .5f);
+        return true;
+    }
+
+    // `px` screen pixels as `canvas`'s units: the same share of the canvas as of the screen (on a device that is px /
+    // scaleFactor; it also holds where the canvas is not the screen's size, as in an edit-mode test faking a phone).
+    static float DownUnits(Canvas canvas, float px)
+    {
+        var root = (RectTransform)canvas.rootCanvas.transform;
+        float h = root.rect.height;
+        if (h > 0f && ScreenInfo.Height > 0) return px * h / ScreenInfo.Height;
+        return px / Mathf.Max(canvas.rootCanvas.scaleFactor, .0001f);
     }
 }

@@ -10,7 +10,7 @@ soft painted weather, written into Resources/Worlds/Desert/Backdrop3.
   v<n>/mask.txt its 64 x 292 class grid (W T N C / O M C), as built
   v<n>/ctx.txt  the same grid's CONTEXT flags, one hex digit a cell (GroundMask.ParseContext): 1 flat, 2 rocky, 4 shore, 8 open --
                 composite.py classes(): open = unpainted ground; flat = the flattest 55% of it by local relief; rocky = cells beside
-                painted rock / works (N, M, or open within 2 cells of C); shore = within 8 cells of painted water (v2 / v3)
+                painted rock / works (N, M, or open within 2 cells of C); shore = within 8 cells of painted water (v3; v2 is a story loop: ../backdrop_story_v2~)
   v<n>/props.png + props.json   the props of that layout (DesertPropsTuning: skiffs only where there is a shore), each strip
                 <kind>_<variant>_<frame> cut to its kind's union box (all variants and frames) at its drawn size on a 1080 px screen
                 (px), the cell's centre the sprite's pivot; v4 baked with the night grade (lamps keep their colour)
@@ -36,7 +36,11 @@ ALT = GROUND_ZOOM / APPROVED_ZOOM
 PX = {k: int(round(p * ALT)) for k, p in PX.items()}
 MOUNTAINS = ('mesa', 'ridge', 'hoodoo', 'volcano')
 SHORE_ONLY = ('skiffs',)
-SHORE_LAYOUTS = (2, 3)
+SHORE_LAYOUTS = (3,)
+# STORY LOOPS (2026-11-30): v2 "The Gorge of Ammar" is painted from a written story (../backdrop_story_v2~: its tile, mask, ctx and grade come
+# from there, never from ground() below); its props atlas holds only the kinds its story names (DesertPropsTuning.StoryKinds)
+STORY_KINDS = {2: ('camp', 'caravan', 'dig', 'station'),     # (v2: no balloons, user 2026-12-01)
+               1: ('camp', 'caravan'), 4: ('camp', 'caravan'), 3: ()}   # the wild redo (2026-11-30): the Erg Edge's one camp; the Dry Lake none
 SHEET_W = 2048
 PAD = 2
 
@@ -179,7 +183,7 @@ def regrade_layers():
 
 # ---------------------------------------------------------------- ground
 GRADE = 'grade'
-HAZE = {1: [.70, .64, .52], 2: [.72, .71, .74]}        # the approved round-5 hazes of the day layouts
+HAZE = {1: [.70, .64, .52]}        # the approved round-5 haze of v1 (v2's lilac salt-mine haze retired with its tile, 2026-11-30)
 
 
 def haze(v, T):
@@ -198,6 +202,7 @@ def haze(v, T):
 
 def ground():
     for v, o in PICK.items():
+        if v in STORY_KINDS: continue                  # a story loop's ground is installed by its own story folder (data.py)
         src = f'{R1}/tiles/v{v}{o}'
         rg = f'{SP}/desert/regrade/{REGRADED[v]}.png' if v in REGRADED else ''
         if rg and os.path.exists(rg): Image.open(rg).convert('RGBA').save(f'{D}/v{v}/mid.png', optimize=True)
@@ -281,6 +286,7 @@ def strips(kind):
 
 
 def kinds_for(v):
+    if v in STORY_KINDS: return [k for k in PX if k in STORY_KINDS[v]]
     return [k for k in PX if (k not in SHORE_ONLY or v in SHORE_LAYOUTS)]
 
 
@@ -296,7 +302,7 @@ def kinds_for(v):
 #             up over the rim itself (drawn over the base), so the plate edge is buried in sand rather than cut
 #   * FEATHER the lower rim's alpha eased over ~2 px: no hard cut-out edge where the prop meets the sand
 # The mountains carry their own painted sand aprons (and v4's feathered ones): graded only.
-BLEND = dict(pull=.14, knee=1.15, sat=.15, shadow=.5, sx=.05, sy=.035, blur=.022, drift=.6, ring=.04, spill=.025, feather=3.0)
+BLEND = dict(lum=1.12, pull=.14, knee=1.15, sat=.15, shadow=.5, sx=.05, sy=.035, blur=.022, drift=.6, ring=.04, spill=.025, feather=3.0)
 LIFT = {'balloon': 2.0, 'zeppelin': 1.35, 'observatory': 1.2, 'wind': 1.25, 'rig': 1.15, 'station': 1.1, 'spaceport': 1.1}
 GROUND = {}
 
@@ -308,7 +314,8 @@ def ground_stats(v):
     val = T.max(-1); sat = (val - T.min(-1)) / np.maximum(val, 1e-3)
     G = np.median(T, 0)
     dark = T[val <= np.percentile(val, 12)]
-    GROUND[v] = dict(color=G, bright=float(np.percentile(val, 90)), sat=float(np.median(sat)), shade=np.median(dark, 0) * .55)
+    GROUND[v] = dict(color=G, bright=float(np.percentile(val, 90)), sat=float(np.median(sat)), shade=np.median(dark, 0) * .55,
+                     lum=float((T @ np.array([.2126, .7152, .0722])).mean()))
     return GROUND[v]
 
 
@@ -324,6 +331,21 @@ def lamps(rgb):
     return np.clip((v - .8) / .15, 0, 1) * np.clip((s - .25) / .3, 0, 1)
 
 
+# v4's MOONLIGHT (the user, 2026-12-01: "a little blue/gray with a moonlight vibe"): the night props come out of grade_to_ground and the
+# pixel finish in the warm night sand's own colours (the same planet); this last, gentle pass lays a cool blue-grey key over each whole cell
+# -- the prop, its contact shadow and the sand drifted round its base -- stronger on the lit sides (key) than in the shadows (shade), the
+# value kept, never purple (green stays between red and blue). Lamps and fires keep their colour.
+MOON = dict(tint=(.86, 1.0, 1.14), shade=.32, key=.60)
+def moon(a):
+    rgb = a[..., :3]; lit = lamps(rgb)[..., None]
+    L = (rgb @ np.array([.2126, .7152, .0722]))[..., None]
+    hi = np.clip(L / max(1e-3, float(np.percentile(L[a[..., 3] > .5], 95)) if (a[..., 3] > .5).any() else 1.0), 0, 1)
+    m = (MOON['shade'] + (MOON['key'] - MOON['shade']) * hi) * (1 - lit)
+    cool = L * np.array(MOON['tint'])
+    out = a.copy(); out[..., :3] = np.clip(rgb * (1 - m) + cool * m, 0, 1)
+    return out
+
+
 def grade_to_ground(a, v):
     g = ground_stats(v); rgb = a[..., :3]
     lit = lamps(rgb)[..., None]
@@ -334,6 +356,12 @@ def grade_to_ground(a, v):
     val = o.max(-1, keepdims=True); sv = (val - o.min(-1, keepdims=True)) / np.maximum(val, 1e-3)
     cap = g['sat'] + BLEND['sat']
     o = np.where(sv > cap, val - (val - o) * (cap / np.maximum(sv, 1e-4)), o)
+    # and no brighter, over its body, than BLEND.lum x the ground's mean light (DesertPropsTest BlendLum 1.2: a dark story gorge
+    # would leave the white domes of a station glaring)
+    body = (a[..., 3] > .5) & (lit[..., 0] < .5)
+    if body.any():
+        L = float((o[body] @ np.array([.2126, .7152, .0722])).mean()); top = BLEND['lum'] * g['lum']
+        if L > top: o = o * (top / L)
     out = a.copy(); out[..., :3] = o * (1 - lit) + rgb * lit
     return out
 
@@ -370,10 +398,99 @@ def over(top, bottom):
     return np.concatenate([c, ao], -1)
 
 
+# ---------------------------------------------------------------- the PIXEL PROPS of a story loop (2026-11-30, the user approved the
+# repainted Gorge of Ammar and asked its props to match: "crisp, muted pixel style like the new ground"). Code only, the same strips:
+#   * GRID     the prop is drawn at StoryScale (.8) of its cell, the ground at 1.18 phone px a texel: the painting is box-reduced by
+#              PIXEL.grid (= .8 / 1.18) and every step below runs on that grid, then it is blown back up NEAREST, so a prop pixel is a
+#              ground pixel on screen
+#   * HARD     alpha cut at .5 (no soft rim), an unsharp mask (pixel_finish.sharpen) for hard shading
+#   * PALETTE  quantized (pixel_finish.quantize, a light ordered dither, despeckle) to the world's palette (src~/story_sketch/palettes/
+#              desert.png) plus the kind's own few colours (k-means: the balloons' stripes, the station's domes); lamps keep their colour
+#   * OUTLINE  a 1 px dark rim (each edge pixel's own colour x PIXEL.rim, never black) round the body
+#   * SHADOW / DRIFT / FEATHER as BLEND, but stepped: the shadow in three alpha steps, the rim feather and drift as an ordered dither
+# Footprints do not move: the cells, pivots and shadow geometry are BLEND's own.
+PIXEL = dict(grid=.85, sharpen=.45, local=.0, own=12, dither=.0, despeckle=1, rim=.55, shadow_steps=3)
+# the small, busy kinds (a camp's tents, a caravan's camels, the dig's trenches) keep their own texel grid and many more of their own colours:
+# on the coarse grid / short palette their detail turns to blotches
+PIXEL_KIND = dict(camp=dict(grid=1.0, own=40, despeckle=0, sharpen=.35), caravan=dict(grid=1.0, own=40, despeckle=0, sharpen=.35),
+                  dig=dict(grid=1.0, own=40, despeckle=0, sharpen=.35))
+def pix(kind, key): return PIXEL_KIND.get(kind, {}).get(key, PIXEL[key])
+PIXEL_LAYOUTS = tuple(STORY_KINDS)
+_PF = {}
+def _pf():
+    if 'm' not in _PF:
+        sys.path.insert(0, os.path.normpath(os.path.join(HERE, '../../src~/story_sketch')))
+        import pixel_finish; _PF['m'] = pixel_finish
+    return _PF['m']
+
+
+PAL = {}
+def prop_palette(kind):
+    """the desert palette + the kind's own PIXEL.own colours (from every variant and frame of the kind, as graded)"""
+    if kind in PAL: return PAL[kind]
+    pf = _pf()
+    base = np.asarray(Image.open(os.path.normpath(os.path.join(HERE, '../../src~/story_sketch/palettes/desert.png'))).convert('RGB')).reshape(-1, 3).astype(np.float32) / 255
+    cells, _, _ = cut(kind)
+    px = np.concatenate([grade_to_ground(f, 2)[..., :3][f[..., 3] > .5] for fr in cells for f in fr]).astype(np.float32)
+    px = px[::max(1, len(px) // 40000)]
+    own = pf.kmeans(px.copy(), pix(kind, 'own')) if len(px) > pix(kind, 'own') else px
+    PAL[kind] = np.concatenate([base, own])
+    return PAL[kind]
+
+
+def _small(a, w, h):
+    """premultiplied box reduction of an RGBA cell"""
+    pm = a.copy(); pm[..., :3] *= pm[..., 3:4]
+    im = [np.asarray(Image.fromarray((pm[..., c] * 65535).astype(np.uint16).astype(np.int32), 'I').resize((w, h), Image.BOX)).astype(float) / 65535
+          for c in range(4)]
+    s = np.stack(im, -1); s[..., :3] = np.where(s[..., 3:4] > 1e-4, s[..., :3] / np.maximum(s[..., 3:4], 1e-4), 0)
+    return np.clip(s, 0, 1)
+
+
+def _big(s, w, h):
+    ys = np.minimum((np.arange(h) * s.shape[0] / h).astype(int), s.shape[0] - 1)
+    xs = np.minimum((np.arange(w) * s.shape[1] / w).astype(int), s.shape[1] - 1)
+    return s[ys][:, xs]
+
+
+def pixel_prop(f, kind):
+    """the graded prop body on the ground's pixel grid: hard alpha, hard shading, the palette, a dark rim (lamps keep their colour)"""
+    pf = _pf(); H, Wd = f.shape[:2]
+    w, h = max(2, int(round(Wd * pix(kind, 'grid')))), max(2, int(round(H * pix(kind, 'grid'))))
+    s = _small(f, w, h)
+    body = s[..., 3] > .5
+    rgb = s[..., :3].astype(np.float32)
+    lit = lamps(rgb) > .5
+    rgb = pf.sharpen(rgb, pix(kind, 'sharpen'), PIXEL['local'])
+    q = pf.quantize(rgb, prop_palette(kind), PIXEL['dither'], pix(kind, 'despeckle'))
+    q = np.where(lit[..., None], s[..., :3], q)
+    out = np.zeros((h, w, 4)); out[..., :3] = q; out[..., 3] = body
+    # the rim: every clear pixel 4-touching the body takes its neighbours' mean colour x PIXEL.rim
+    nb = [np.roll(body, d, ax) for ax in (0, 1) for d in (-1, 1)]
+    rim = ~body & np.any(nb, 0)
+    acc = np.zeros((h, w, 3)); n = np.zeros((h, w, 1))
+    for ax in (0, 1):
+        for d in (-1, 1):
+            m = np.roll(body, d, ax)[..., None]; acc += np.roll(q, d, ax) * m; n += m
+    out[..., :3] = np.where(rim[..., None], acc / np.maximum(n, 1) * PIXEL['rim'], out[..., :3]); out[..., 3] = np.where(rim, 1, out[..., 3])
+    return _big(out, Wd, H)
+
+
+def _bayer(shape):
+    B = _pf().BAYER + .5
+    return np.tile(B, (shape[0] // 4 + 1, shape[1] // 4 + 1))[:shape[0], :shape[1]]
+
+
 def blend(f, v, kind, geo):
     f = grade_to_ground(f, v)
     if kind in MOUNTAINS: return f
     g = ground_stats(v); sh, drift, feather, spill = geo
+    if v in PIXEL_LAYOUTS:                                  # a story loop: the prop in the ground's crisp pixel style (PIXEL)
+        f = pixel_prop(f, kind); t = _bayer(sh.shape)
+        k = PIXEL['shadow_steps']; sh = np.floor(sh / BLEND['shadow'] * k + t * .999) / k * BLEND['shadow']
+        drift = (drift > t * BLEND['drift']).astype(float) * BLEND['drift'] * (drift > 0)
+        spill = (spill > t * BLEND['drift']).astype(float) * BLEND['drift'] * .85 * (spill > 0)
+        feather = (feather > t).astype(float)
     shadow = np.zeros_like(f); shadow[..., :3] = g['shade']; shadow[..., 3] = sh
     sand = np.zeros_like(f); sand[..., :3] = np.clip(g['color'] * 1.06, 0, 1); sand[..., 3] = drift
     heap = sand.copy(); heap[..., 3] = spill * (f[..., 3] > .5)
@@ -425,6 +542,7 @@ def pack(v):
                 if v == 4: f = night(f, k in MOUNTAINS)
                 elif v == 3: f = golden(f)
                 f = blend(f, v, k, geos[vi])
+                if v == 4: f = moon(f)
                 f = f.copy()
                 pk = is_pink(f[..., :3]) & (f[..., 3] > 0)          # (resampling ringing on faint edge texels only: greyed)
                 if pk.any(): g = f[..., :3].mean(-1, keepdims=True); f[..., :3] = np.where(pk[..., None], g, f[..., :3])

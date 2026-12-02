@@ -33,7 +33,8 @@ public static class FirstFlightRamp
     // Threats allowed on the board at once at the first second (normal: 11). 1 = a new enemy only comes once the
     // board is clear: singles, no formations. ~1.5 at 10 s, ~4.5 at 30 s, ~10 at 60 s, normal from 75 s.
     public const float StartThreats = 1f;
-    // What is held back, and until when (each after the hint before it has had its time; a chip lasts 3 s):
+    // What is held back, and until when (each after the hint before it has had its time; a chip lasts its reading time,
+    // 3 - 4.2 s, then .8 s of air before the next: FirstTimeHints.DwellSeconds, GapSeconds):
     public const float HazardAt = 40f;   // the asteroid field and world hazards: after star dust and the first shot atom
     public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
     public const float EliteAt = 85f;    // elites: last, on the normal curve, 45 s before the boss warning (normal: from 20 s)

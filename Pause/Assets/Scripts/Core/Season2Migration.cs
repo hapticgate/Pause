@@ -165,8 +165,14 @@ public static class Season2Migration
 
     // The codex's discovery records back to a fresh install's. The reward marks and the achievement tab's acks stay
     // (see the header). In a cross-season merge the Season 1 side goes through this first, so it adds nothing back.
+    // The one thing it ADDS is the Season 1 proof of the songs this save had paid (CodexPayout: LEGACY MARKS): `s` is a
+    // Season 1 save at this moment, so every bare song mark in it is a Season 1 payment, and saying so here -- in the
+    // save, which the cloud carries -- is what lets those songs be collected once in Season 2 on any device, while a
+    // bare mark without the proof (a song collected in Season 2 by 1.2.0) never pays again.
     public static void ResetCodex(ProgressSnapshot s)
     {
+        var paid = new HashSet<string>(s.codexPaid ?? new string[0]);
+        if (CodexPayout.AddSeason1Proof(paid, s.codexPaid)) s.codexPaid = ProgressSnapshot.IdList(paid);
         s.codexSeen = new string[0];
         s.codexNew = new string[0];
         s.codexNewAck = Array.FindAll(s.codexNewAck ?? new string[0],
@@ -231,6 +237,13 @@ public static class Season2Migration
     {
         outcome = new MergeOutcome { rule = "same season" };
         if (local == null && cloud == null) return null;
+        // This device's Season 1 backup proves which songs its Season 1 save had paid: the proof goes into the local side
+        // (and so into the merged save the account gets) before anything is compared (CodexPayout: LEGACY MARKS).
+        if (localS1 != null && local != null)
+        {
+            var paid = new HashSet<string>(local.codexPaid ?? new string[0]);
+            if (CodexPayout.AddSeason1Proof(paid, localS1.codexPaid)) local.codexPaid = ProgressSnapshot.IdList(paid);
+        }
         if (local == null || cloud == null)
         {
             var only = local ?? cloud;
@@ -411,6 +424,9 @@ public static class Season2Migration
 
     public static void ClearS1Backup()
     {
+        // what the backup proves about the songs paid in Season 1 goes into the paid list (and the next cloud save) first
+        try { Codex.KeepSeason1SongProof(); }
+        catch (Exception e) { Debug.LogException(e); }
         PlayerPrefs.DeleteKey(S1BackupKey);
         PlayerPrefs.DeleteKey(S1BackupAccountKey);
     }

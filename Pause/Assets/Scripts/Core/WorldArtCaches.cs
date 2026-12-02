@@ -50,6 +50,8 @@ public static class WorldArtCaches
         EnemyArt.Release();
         EnemyDeathFlipbook.ReleaseCache();
         EliteArt.Release();
+        LowBossEmergence.ReleaseFrames();   // a low boss's emergence flipbook
+        GroundCannons.ReleaseArt();         // the altitude change's cannon sprites
     }
 
     // Tests.

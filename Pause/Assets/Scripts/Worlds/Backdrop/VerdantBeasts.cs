@@ -27,7 +27,7 @@ public static class VerdantBeasts
 
     public static Data Load(string folder)
     {
-        var t = Resources.Load<TextAsset>(folder + File);
+        var t = WorldArtPreload.Load<TextAsset>(folder + File);
         var d = t != null ? JsonUtility.FromJson<Data>(t.text) : null;
         if (d == null || d.walkers == null || d.walkers.Length == 0 || d.walk == null || d.walk.Length < 6) return null;
         if (d.avoid == null) d.avoid = new Avoid[0];
@@ -176,7 +176,7 @@ public partial class VerdantDirector
         beastData = VerdantBeasts.Load(folder);
         herd = null;
         if (beastData == null) return;
-        beastTex = Resources.Load<Texture2D>(folder + VerdantBeasts.File);
+        beastTex = WorldArtPreload.Load<Texture2D>(folder + VerdantBeasts.File);
         if (beastTex == null) { beastData = null; return; }
         int n = beastData.walkers.Length;
         float cw = beastData.cellW, ch = beastData.cellH;

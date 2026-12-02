@@ -22,7 +22,7 @@ public sealed class CodexReplayViewer : MonoBehaviour
     public const float LoopPause = .9f;          // after the hold, before the dip
     public const float DipSeconds = .2f;
     public const float Margin = 16f;
-    public const float BackWidth = 288f, BackHeight = 100f;
+    public const float TagHeight = 100f;   // the REPLAY label's row, top-right (BACK is the shared BackButton, top-left)
     public const int SortingOrder = 600;
     public const string Unavailable = "This replay could not be loaded.";
 
@@ -45,14 +45,14 @@ public sealed class CodexReplayViewer : MonoBehaviour
 
     Canvas canvas;
     Font font;
-    RectTransform root, backRt, titleRt, subRt, shadeRt, tagRt;
+    RectTransform root, titleRt, subRt, shadeRt, tagRt;
     RawImage view;
     Image backing;
     public Image Backing { get { return backing; } }
     Image fade;
     ReplayLabel replayLabel;
     Text title, sub;
-    Button backBtn;
+    global::BackButton back;
     Texture2D shadeTexture;
     GameObject worldGo;
     Camera cam;
@@ -69,7 +69,8 @@ public sealed class CodexReplayViewer : MonoBehaviour
     public float ClipTime { get { return clock; } }
     public Text Title { get { return title; } }
     public Text Sub { get { return sub; } }
-    public Button BackButton { get { return backBtn; } }
+    public Button BackButton { get { return back != null ? back.Button : null; } }
+    public global::BackButton BackControl { get { return back; } }
     public Camera ViewCamera { get { return cam; } }
     public KillCamStage Stage { get { return stage; } }
     public int Loops { get; private set; }
@@ -125,18 +126,14 @@ public sealed class CodexReplayViewer : MonoBehaviour
     {
         title = CodexUi.NewText("Title", root, font, "", 44, CodexUi.Title, TextAnchor.MiddleCenter, true);
         title.verticalOverflow = VerticalWrapMode.Truncate;
-        title.resizeTextForBestFit = true;
-        title.resizeTextMinSize = 22;
-        title.resizeTextMaxSize = 44;
+        OneSizeText.Apply(title, 22, 44);
         title.fontStyle = FontStyle.BoldAndItalic;
         CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
         titleRt = title.rectTransform;
 
         sub = CodexUi.NewText("Sub", root, font, "", 22, CodexUi.Body, TextAnchor.MiddleCenter, true);
         sub.verticalOverflow = VerticalWrapMode.Truncate;
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = 12;
-        sub.resizeTextMaxSize = 22;
+        OneSizeText.Apply(sub, 12, 22);
         CodexUi.AddOutline(sub.gameObject, CodexUi.Ink, 2f);
         subRt = sub.rectTransform;
 
@@ -146,30 +143,8 @@ public sealed class CodexReplayViewer : MonoBehaviour
         replayLabel.Root.anchorMin = replayLabel.Root.anchorMax = new Vector2(.5f, .5f);
         replayLabel.Root.anchoredPosition = Vector2.zero;
 
-        // BACK: the codex's own cel button
-        var backSlot = CodexUi.NewRect("BackSlot", root);
-        backRt = backSlot;
-        var frame = CodexUi.NewImage("BackButton", backSlot, CodexUi.CodexSprite("cx_button"), Color.white, true);
-        frame.raycastTarget = true;
-        CodexUi.Stretch(frame.rectTransform);
-        var edge = CodexUi.NewImage("Edge", frame.rectTransform, CodexUi.CodexSprite("cx_button_edge"), CodexUi.Accent, true);
-        CodexUi.Stretch(edge.rectTransform);
-        backBtn = frame.gameObject.AddComponent<Button>();
-        backBtn.targetGraphic = frame;
-        var colors = backBtn.colors;
-        colors.pressedColor = CodexUi.Select;
-        colors.fadeDuration = .08f;
-        backBtn.colors = colors;
-        backBtn.onClick.AddListener(Close);
-        var label = CodexUi.NewText("Label", frame.rectTransform, font, "BACK", 26, CodexUi.Body, TextAnchor.MiddleLeft);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 2f);
-        const float iconSize = 36f, gap = 10f;
-        float textWidth = Mathf.Ceil(label.preferredWidth);
-        float x = -(textWidth + iconSize + gap) * .5f;
-        var icon = CodexUi.NewImage("Icon", frame.rectTransform, CodexUi.CodexSprite("cx_back"), Color.white);
-        icon.preserveAspect = true;
-        CodexUi.Place(icon.rectTransform, CodexUi.Centered(x + iconSize * .5f, 0f, iconSize, iconSize));
-        CodexUi.Place(label.rectTransform, new Rect(x + iconSize + gap, -24f, textWidth + 4f, 48f));
+        // BACK: the shared BackButton (top-left of the safe area, as on every page)
+        back = global::BackButton.Create(root, font);
     }
 
     void Fit()
@@ -185,8 +160,8 @@ public sealed class CodexReplayViewer : MonoBehaviour
     {
         float left = safe.xMin + Margin, right = safe.xMax - Margin, bottom = safe.yMin + Margin, top = safe.yMax - Margin;
         float w = Mathf.Max(0f, right - left);
-        CodexUi.Place(backRt, new Rect(left, top - BackHeight, Mathf.Min(BackWidth, w), BackHeight));
-        CodexUi.Place(tagRt, new Rect(right - 200f, top - BackHeight, 200f, BackHeight));
+        if (back != null) back.Place();
+        CodexUi.Place(tagRt, new Rect(right - 200f, top - TagHeight, 200f, TagHeight));
         var subRect = CodexUi.Centered(safe.center.x, bottom + 40f, w, 64f);
         CodexUi.Place(subRt, subRect);
         CodexUi.Place(titleRt, CodexUi.Centered(safe.center.x, subRect.yMax + 4f + 30f, w, 60f));

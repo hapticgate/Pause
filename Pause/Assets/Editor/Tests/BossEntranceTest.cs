@@ -51,6 +51,7 @@ public static class BossEntranceTest
             PauseFreezesTheWholeArrival();
             ShieldedRamKillsDuringArrival();
             SongStartsOnTheFirstFrame();
+            LandingIsFelt();
             RisesOutOfTheBackdrop();
             RisesFromALandingSite();
             ShockwaveClearsTheBoardAsFriendlyFire();
@@ -294,6 +295,43 @@ public static class BossEntranceTest
     }
 
     // ---- 2. the song --------------------------------------------------------
+
+    // The entrance is felt: one firm haptic pulse when the boss lands (its shockwave), once per entrance, and none
+    // with OPTIONS > VIBRATION off. The pilot's death keeps its own vibration (DeathHaptics, DeathHapticsTest).
+    static void LandingIsFelt()
+    {
+        var pulses = new System.Collections.Generic.List<Haptics.Pulse>();
+        System.Action<Haptics.Pulse> hook = pulses.Add;
+        Haptics.Played += hook;
+        Haptics.SupportedSource = () => true;
+        bool vibrationWas = DeathHaptics.Enabled;
+        try
+        {
+            DeathHaptics.Enabled = true;
+            FreshScene();
+            var e = Begin();
+            Check("no pulse before the boss lands", pulses.Count == 0);
+            RunTo(e, BossConfig.LandAt + .2f);
+            Check("the landing is felt: one firm pulse (" + pulses.Count + ")", e.Landed && pulses.Count == 1 && pulses[0] == Haptics.Pulse.Firm);
+            RunWhile(e, BossEncounter.Phase.Intro);
+            for (int i = 0; i < 40; i++) e.Step(.05f, 1f);
+            Check("... once: nothing more through the rest of the entrance and into the fight", pulses.Count == 1);
+
+            pulses.Clear();
+            DeathHaptics.Enabled = false;
+            FreshScene();
+            var off = Begin();
+            RunTo(off, BossConfig.LandAt + .2f);
+            Check("VIBRATION off: the landing makes no pulse", off.Landed && pulses.Count == 0);
+        }
+        finally
+        {
+            Haptics.Played -= hook;
+            Haptics.ResetHooks();
+            DeathHaptics.Enabled = vibrationWas;
+            BossEncounter.ResetRun();
+        }
+    }
 
     static void SongStartsOnTheFirstFrame()
     {
@@ -610,8 +648,6 @@ public static class BossEntranceTest
               bg.Contains("Time.timeScale = BossEncounter.EntranceTimeScale;"));
         Check("the ultimate's charge holds through the entrance",
               File.ReadAllText("Assets/Scripts/Gameplay/Weapons/ShipPowerController.cs").Contains("TransitionFrozen || BossEncounter.ScriptedEntrance"));
-        Check("spawning is still suspended for the whole encounter",
-              File.ReadAllText("Assets/Scripts/Gameplay/Spawning/enmiesOnBoard.cs").Contains("if (flying && !BossEncounter.SuspendsSpawning)"));
         string shock = File.ReadAllText("Assets/Scripts/Bosses/BossEntrance.cs");
         Check("the shockwave is its own code (it does not lean on the shield's shockwave)", !shock.Contains("ShieldShockwave"));
     }

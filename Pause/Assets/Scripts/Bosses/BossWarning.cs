@@ -41,6 +41,12 @@ public static class BossWarningConfig
     // ---- when ----
     // The warning begins when the boss is this many flight seconds away ...
     public static float LeadSeconds = 30f;
+    // The lead in force right now: LeadSeconds, but AltitudeTuning.LowBossWarnSeconds (15) on a LOW BOSS world whose ship is
+    // down for its boss (the Dune-Eater, the Iron Kraken: the denied climb, then a short warning with the low pass still on).
+    public static float Lead
+    {
+        get { return AltitudeChange.LowBossAhead ? Mathf.Min(LeadSeconds, AltitudeTuning.LowBossWarnSeconds) : LeadSeconds; }
+    }
     // ... and steps up twice on the way in.
     public static float CloseAt = 10f;
     public static float FinalAt = 3f;
@@ -56,9 +62,10 @@ public static class BossWarningConfig
     // The boss's name stays a secret until it has been met (the codex entry
     // unlocks on first sight): before that the banner says UnknownLine.
     public static bool RevealNameBeforeFirstSight = false;
-    public const string Title = "BOSS INCOMING";
-    public const string UnknownLine = "UNKNOWN SIGNAL  CLOSING IN";
-    public const string KnownSuffix = "  APPROACHING";
+    // The banner is the danger card (DangerCard): Title is its kicker, the name line its big title.
+    public static readonly string Title = DangerCard.Kicker("WARNING", "BOSS");
+    public const string UnknownLine = "UNKNOWN SIGNAL";
+    public const string KnownSuffix = "";
     public const string ChipLabel = "BOSS";
 
     // ---- how the shown count follows the estimate ----
@@ -90,7 +97,8 @@ public static class BossWarningConfig
     public static float CalmFinalSeconds = 0f;
 
     // ---- colour ----
-    // One neon accent per world (index = world). Never the player's red.
+    // One neon accent per world (index = world): each boss's own identity (BossEncounterTest keeps them apart). The
+    // warning itself no longer wears them: it is TagPalette's DANGER red on every world (BossWarningHud).
     public static readonly Color[] Accents =
     {
         new Color(1f, .18f, .53f),      // Space: magenta (the Archon's flash)
@@ -186,7 +194,7 @@ public sealed class BossCountdown
         if (!Active)
         {
             // NaN / infinity (standing still at speed 0) never start it.
-            if (fired || !(eta <= BossWarningConfig.LeadSeconds)) return;
+            if (fired || !(eta <= BossWarningConfig.Lead)) return;
             fired = true;
             if (eta < BossWarningConfig.MinWarnSeconds) return;
             Begin(eta);
@@ -235,7 +243,7 @@ public sealed class BossCountdown
     {
         Total = Shown = Mathf.Max(0f, eta);
         Since = BeatAt = 0f;
-        Shortened = eta < BossWarningConfig.LeadSeconds - 1.5f;
+        Shortened = eta < BossWarningConfig.Lead - 1.5f;
         BannerFor = Total < BossWarningConfig.MinBannerTotal ? 0f
             : Mathf.Min(BossWarningConfig.BannerSeconds, Total * BossWarningConfig.BannerMaxShare);
         Stage = StageFor(Shown);

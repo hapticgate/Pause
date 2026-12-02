@@ -799,8 +799,7 @@ public static class EnemyRosterTest
         Check("enmiesOnBoard no longer has the astroid1-5 fields",
               typeof(enmiesOnBoard).GetField("astroid1") == null && typeof(enmiesOnBoard).GetField("rails") == null);
         // The alien1.prefab fallback was retired with its invader art: every
-        // alien comes from the roster, in every world.
-        Check("enmiesOnBoard no longer has the alien1 prefab fallback", typeof(enmiesOnBoard).GetField("alien1") == null);
+        // alien comes from the roster, in every world (the field itself: UnusedAssetGuardTest).
         Check("gameS1 no longer serializes the alien1 fallback",
               !Regex.IsMatch(scene, @"^  alien1:", RegexOptions.Multiline));
         Check("the deleted prefab guid is gone from gameS1",

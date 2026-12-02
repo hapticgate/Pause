@@ -46,6 +46,8 @@ public static class ArtWarm
         foreach (var d in elites) EliteArt.WarmPaths(d, into);
         CoverBoulderArt.WarmPaths(world, into);
         EnemyArt.WarmPaths(world, into);   // the roster's strips last: they are wanted as the calm start ends, after the boss's and elites'
+        // the altitude change's cannon art: wanted last of all, at the pass before the boss
+        if (world >= 0 && world < WorldManager.Worlds.Length) GroundCannons.WarmPaths(WorldManager.Worlds[world].displayName, into);
     }
 
     // World `world` begins: drop the last world's hold and queue this one's art.
@@ -56,6 +58,7 @@ public static class ArtWarm
         World = world;
         FirstUseWarm.QueueWorld(world);   // the death panel's frame for this world, measured in the calm start
         BossArt.QueueWarm(BossCatalog.ForWorld(world));   // the boss's sprites and shot rims, made during the level
+        BossAttackAudio.QueueWarm(world);                 // its attack sounds (two steps: its own takes, the shared klaxon / hole)
         var paths = new List<string>();
         Paths(world, paths);
         foreach (var p in paths) if (!string.IsNullOrEmpty(p) && queued.Add(p)) queue.Add(p);

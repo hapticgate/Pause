@@ -176,9 +176,11 @@ public sealed class CoverBoulder
 
         var tr = go.transform;
         Vector2 origin = CoverBoulders.AnchorOrigin;   // the landform rides the backdrop, which rides the shaken camera
-        tr.position = new Vector3(Pos.x + origin.x, Pos.y + origin.y, 0f);
+        // ... and is drawn on its ground plane as it is drawn now: an altitude change scales the ground about the view's centre
+        float k = AltitudeChange.GroundScale;
+        tr.position = new Vector3(Pos.x * k + origin.x, Pos.y * k + origin.y, 0f);
         tr.rotation = Quaternion.identity;
-        tr.localScale = new Vector3(scale, scale, 1f);
+        tr.localScale = new Vector3(scale * k, scale * k, 1f);
 
         if (stormFx != null && stormFx.Active) stormFx.Step(Age, FxAlpha());
 

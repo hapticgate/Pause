@@ -301,11 +301,13 @@ public class enmiesOnBoard : MonoBehaviour {
             if (flying && !openingEncounterPrimed && WorldEntry.Active) calmEndsAt += Time.deltaTime;
             return;
         }
-        // A boss encounter clears the board and suspends normal spawning.
+        // A boss encounter clears the board and suspends normal spawning. So does the altitude change's low pass, from the
+        // dive to the boss warning (AltitudeChange.SuspendsSpawning): nothing new is built -- what is already in flight leaves
+        // on its own, nothing is despawned -- and the pass brings its own elites (EliteDogfight).
         if (flying && !BossEncounter.SuspendsSpawning)
         {
             StepCalmArrival();
-            if (openingEncounterPrimed) spawn();
+            if (openingEncounterPrimed && !AltitudeChange.SuspendsSpawning) spawn();
         }
     }
 
@@ -919,6 +921,18 @@ public class enmiesOnBoard : MonoBehaviour {
         var def = ChooseExtraDef(EnemyRoster.CurrentWorld, astroidSelector);
         if (def != null && def.role == EnemyRole.Big) x = Mathf.Clamp(x, -SpawnLane.HeavyMaxXLive, SpawnLane.HeavyMaxXLive);
         return TrySpawnDef(def, x);
+    }
+
+    // LegSkirmish: one of the scripted waves on the flight between planets, placed like any spawn (the density's room, the lane,
+    // the pilots' airspace) although every timed spawner is suspended through the leg. False: no room / no place now (skipped).
+    public bool SpawnLeg(EnemyDef def, float x)
+    {
+        if (def == null || !EnemyDensity.RoomFor(EnemyDensity.Hud)) return false;
+        sizeDraw = float.NaN;
+        int before = SpawnedCount;
+        bool placed = TrySpawnDef(def, x);
+        sizeDraw = float.NaN;
+        return placed && SpawnedCount > before;
     }
 
     // Phase index -> fighter tier window: the extras start in phase 2, which

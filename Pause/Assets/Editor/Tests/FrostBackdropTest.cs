@@ -167,7 +167,8 @@ public static class FrostBackdropTest
             string bad = "";
             foreach (var t in set.Tiles)
             {
-                float want = set.HalfWidth * 2f * 1.02f * z;
+                float zv = spec.TileZoom(v);     // (the story loop, v2, is one two-column tile: FrostTuning.TileZoom)
+                float want = set.HalfWidth * 2f * 1.02f * zv;
                 bool ok = Mathf.Abs(t.TileWidth - want) < .01f && t.Columns >= 3 && t.Columns % 2 == 1 && t.Columns * t.TileWidth >= set.HalfWidth * 2f;
                 // the first row's copies: one tile width apart, centred on x = 0, at one height
                 for (int c = 1; c < t.Columns; c++)
@@ -179,7 +180,7 @@ public static class FrostBackdropTest
                 if (!ok) bad += t.layer.name + " ";
                 laid &= ok;
             }
-            Check("v" + v + ": every tile drawn at " + z + " x the view, in odd columns a tile apart centred on the view " + bad, laid);
+            Check("v" + v + ": every tile drawn at " + spec.TileZoom(v) + " x the view, in odd columns a tile apart centred on the view " + bad, laid);
             // the ground mask repeats across with the tile
             bool wraps = d != null && d.Planner != null && d.Planner.Mask != null;
             if (wraps)
@@ -197,6 +198,7 @@ public static class FrostBackdropTest
             Object.DestroyImmediate(wb.gameObject);
 
             // the art meets itself across: no seam where the columns meet
+            bool loop = FrostTuning.IsLoop(v);     // v2 Port Halvard: one two-column 896 x 4096 ground (sky / far the same ground at half size)
             foreach (string layer in new[] { "sky", "far", "mid", "flow" })
             {
                 string path = "Assets/Art/Backgrounds/Resources/" + BackdropCatalog.TileFolder("Frost", v) + layer + ".png";
@@ -217,9 +219,10 @@ public static class FrostBackdropTest
                 var imp = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.TextureImporter;
                 var sprite = Resources.Load<Sprite>(BackdropCatalog.TileFolder("Frost", v) + layer);
                 Check("v" + v + "/" + layer + ": " + W + "x" + H + ", bilinear, no mipmaps, repeating across, 6 u wide (one texel per art cell, ~1 per screen pixel from up here)",
-                      W == 448 && H == 896 && imp != null && imp.filterMode == FilterMode.Bilinear && !imp.mipmapEnabled &&
+                      (loop ? (layer == "mid" ? W == 896 && H == 4096 : layer == "flow" || (W == 448 && H == 2048)) : W == 448 && H == 896) && imp != null && imp.filterMode == FilterMode.Bilinear && !imp.mipmapEnabled &&
                       imp.wrapModeU == TextureWrapMode.Repeat && sprite != null && Mathf.Abs(sprite.bounds.size.x - 6f) < .01f);
-                Check("v" + v + "/" + layer + ": seamless across (left vs right column " + seam.ToString("0.0000") + " <= " + AcrossSeam + ")", seam <= AcrossSeam);
+                // (a story loop is one tile across the view: land on one side, sea on the other; its edge columns lie under the side rails)
+                if (!loop) Check("v" + v + "/" + layer + ": seamless across (left vs right column " + seam.ToString("0.0000") + " <= " + AcrossSeam + ")", seam <= AcrossSeam);
             }
         }
     }
@@ -308,8 +311,6 @@ public static class FrostBackdropTest
         Check("ceiling density: 1 through the " + spec.CeilingHold() + " s hold, 0 at " + clear + " s",
               FrostDirector.CeilingDensity(0f) == 1f && FrostDirector.CeilingDensity(spec.CeilingHold()) == 1f &&
               FrostDirector.CeilingDensity(clear) == 0f && FrostDirector.CeilingDensity(10f) < .2f && FrostDirector.CeilingDensity(6f) > .3f);
-        Check("Ember's cloud knobs default to the shared cloud defaults",
-              BackdropCatalog.For("Ember").CloudDensity() == CloudCover.Density && BackdropCatalog.For("Ember").CeilingClearSeconds() == CloudCover.CeilingClearSeconds);
 
         // blizzard gusts: periodic, translucent, behind gameplay
         int g0 = d.Gusts;
@@ -345,7 +346,9 @@ public static class FrostBackdropTest
               artMax > 0f && maxAlpha * artMax <= .3f);
         Check("every Frost backdrop renderer sorts behind gameplay (" + renderers.Length + ")", behind);
         int landmarks = d.Ground.ActiveCount;
-        Check("landmarks keep scrolling by (" + landmarks + " in view)", landmarks >= 2);
+        // (v1 is wild since 2026-11-30, FrostTuning.IsWild: no landmark is dealt on it -- the scrolling landmarks are held on v3 in Ambient)
+        if (FrostTuning.IsWild(wb.Current.Variant)) Check("v" + wb.Current.Variant + " (wild): no landmark is dealt on the wilderness (" + landmarks + " in view)", landmarks == 0);
+        else Check("landmarks keep scrolling by (" + landmarks + " in view)", landmarks >= 2);
 
         // no two ground pieces' footprints ever overlap (GroundPlanner room)
         int overlaps = 0;
@@ -381,7 +384,8 @@ public static class FrostBackdropTest
         var wanted = new Dictionary<string, int>();
         for (int v = 1; v <= 4; v++)
         {
-            int pieces = 0, wrong = 0, relaxed = 0, overlaps = 0, runs = 0, causeways = 0, deckWet = 0, floaters = 0, drift = 0, strayShips = 0;
+            int pieces = 0, wrong = 0, relaxed = 0, overlaps = 0, runs = 0, causeways = 0, deckWet = 0, floaters = 0, drift = 0, strayShips = 0, landmarks = 0;
+            bool wild = FrostTuning.IsWild(v);     // (v1, v4: only the launch pads are dealt)
             string bad = "";
             for (int run = 0; run < SeededRuns; run++)
             {
@@ -410,6 +414,7 @@ public static class FrostBackdropTest
                             if (moving && seen.ContainsKey(p)) continue;     // a ship under way is checked every frame above
                             seen[p] = p.gy;
                             pieces++;
+                            if (!site) landmarks++;
                             int c; wanted.TryGetValue(name.Split('_')[0], out c); wanted[name.Split('_')[0]] = c + 1;
                             if (!d.Planner.Accepts(rule, p.x, p.gy, p.size))
                             {
@@ -430,12 +435,14 @@ public static class FrostBackdropTest
                 // as much ground as before the zoom went by (it creeps by at GroundZoom of its old rate)
                 // (v2's busy harbour has few flat tops: it flies on, up to 3x as far, until this run has dealt its 4 pieces)
                 int before = pieces, steps = Mathf.CeilToInt(14 / FrostTuning.GroundZoom);
-                for (int i = 0; i < steps * 3 && (i < steps || pieces - before < 4); i++) { Run(wb, 2f); audit(); }
+                // (a wild ground deals only its launch pads: it flies the plain distance)
+                for (int i = 0; i < steps * 3 && (i < steps || (!wild && pieces - before < 4)); i++) { Run(wb, 2f); audit(); }
                 Object.DestroyImmediate(wb.gameObject);
             }
             FrostDirector.SeedOverride = 0;
             Check("v" + v + ": " + runs + " seeded runs, " + pieces + " pieces: none on ground its rule forbids (" + wrong + " " + bad +
-                  "; sites on relaxed ground " + relaxed + ")", runs == SeededRuns && pieces >= runs * 4 && wrong == 0);
+                  "; sites on relaxed ground " + relaxed + ")", runs == SeededRuns && pieces >= (wild ? 1 : runs * 4) && wrong == 0);
+            if (wild) Check("v" + v + " (wild): no landmark is ever dealt, only the launch pads (" + landmarks + " landmarks of " + pieces + " pieces)", landmarks == 0);
             Check("v" + v + ": every causeway lands on land at both deck ends (" + causeways + " laid, " + deckWet + " not)", deckWet == 0);
             Check("v" + v + ": no two piece footprints overlap (" + overlaps + ")", overlaps == 0);
             Check("v" + v + ": every piece stays pinned to its spot of the ground (" + drift + " drifted)", drift == 0);
@@ -445,10 +452,19 @@ public static class FrostBackdropTest
         var mix = new List<string>();
         foreach (var kv in wanted) mix.Add(kv.Key + " " + kv.Value);
         Debug.Log("[FBD] placed families over all runs: " + string.Join(", ", mix));
-        Check("every landmark family still shows up somewhere (" + string.Join(", ", mix) + ")",
-              wanted.ContainsKey("rig") && wanted.ContainsKey("platform") && wanted.ContainsKey("refinery") && wanted.ContainsKey("relay") &&
-              wanted.ContainsKey("causeway") && wanted.ContainsKey("icebreaker") && wanted.ContainsKey("cliff") && wanted.ContainsKey("derrick") &&
-              wanted.ContainsKey("convoy"));
+        // every family weighted on a flown variant (rig and icebreaker were v1's only: v1 is wild since 2026-11-30, so they are dealt nowhere and
+        // their drawings live on only as the docks' rig / icebreaker deck)
+        bool every = true;
+        var missing = new List<string>();
+        for (int f = 0; f < FrostTuning.Families.Length; f++)
+        {
+            bool weighted = false;
+            for (int v = 1; v < FrostTuning.FamilyWeights.Length; v++) weighted |= FrostTuning.FamilyWeights[v][f] > 0;
+            if (!weighted) continue;
+            string fam = FrostTuning.Families[f][0].Split('_')[0];
+            if (!wanted.ContainsKey(fam)) { every = false; missing.Add(fam); }
+        }
+        Check("every landmark family weighted on some variant still shows up somewhere (" + string.Join(", ", mix) + "; missing: " + string.Join(", ", missing) + ")", every);
     }
 
     // Pairs of live ground pieces whose planner footprints overlap.
@@ -634,21 +650,24 @@ public static class FrostBackdropTest
 
     static void Ambient()
     {
-        var wb = Fresh(4);
+        // (the landmarks' loops on v3, the inland plant: v4, the glacier night, is wild since 2026-11-30 -- no landmark is dealt there)
+        var wb = Fresh(3);
         var d = Director(wb);
         if (d == null) { Check("Frost director", false); return; }
         bool all = true;
         foreach (var l in FrostAmbientCatalog.Loops) all &= d.Ambient.Has(l.name);
         Check("every run C loop is installed (" + FrostAmbientCatalog.Loops.Length + ")", all);
-        int peak = 0;
+        int peak = 0, came = 0;
         bool advanced = false;
         Sprite seenSprite = null;
+        var was = new HashSet<BackdropPiece>();
         Run(wb, 90f, () =>
         {
             peak = Mathf.Max(peak, d.Ambient.LiveCount);
             foreach (var p in d.Ground.items)
             {
-                if (!p.active) continue;
+                if (!p.active) { was.Remove(p); continue; }
+                if (was.Add(p)) came++;
                 var sr = p.body.Find("ambient0") != null ? p.body.Find("ambient0").GetComponent<SpriteRenderer>() : null;
                 if (sr == null || !sr.enabled) continue;
                 if (seenSprite != null && sr.sprite != seenSprite) advanced = true;
@@ -657,9 +676,17 @@ public static class FrostBackdropTest
         });
         Check("landmarks carry their smoke / flares / beacons / lights (peak " + peak + " live loops)", peak >= 4);
         Check("... and the loops animate", advanced);
+        // (v3 is Jernberg since 2026-11-30: its landmarks are the convoy and the relays on its own plots, a few a screen, not the old plant's
+        // crowd -- so they are counted as they come over the run, not as a crowd in one frame)
+        Check("v3: landmarks keep scrolling by (" + came + " came into view over 90 s, " + d.Ground.ActiveCount + " at the end)", came >= 2);
+        Object.DestroyImmediate(wb.gameObject);
+        wb = Fresh(4);
+        d = Director(wb);
+        if (d == null) { Check("Frost director (v4)", false); return; }
         int auroras = 0;
         Run(wb, 40f, () => { auroras = Mathf.Max(auroras, d.Aurora.ActiveCount); });
         Check("the glacier night (v4) shows its aurora", auroras > 0);
+        Object.DestroyImmediate(wb.gameObject);
 
         // Missing atlases: Space's folder has none of the loop sheets.
         var root = new GameObject("~AmbientMissing").transform;

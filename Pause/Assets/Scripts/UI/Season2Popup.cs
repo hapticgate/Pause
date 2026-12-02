@@ -101,7 +101,7 @@ public class Season2Popup : MonoBehaviour
         frame.raycastTarget = true;
         UpgradeOfferCard.Place(frame.rectTransform, UpgradeOfferCard.Centered(0f, 0f, Width + 2f * GlowMargin, Height + 2f * GlowMargin));
 
-        var slab = UpgradeOfferCard.NewImage("TitleSlab", panel, UpgradeOfferCard.Load("dp_slab"), Color.white);
+        var slab = UpgradeOfferCard.NewImage("TitleSlab", panel, UpgradeOfferCard.Load("dp_slab_info"), Color.white);   // a neutral title (TagPalette)
         UpgradeOfferCard.Place(slab.rectTransform, UpgradeOfferCard.Centered(0f, 197f, 600f, 80f));
         var heading = NewText("Heading", panel, SeasonConfig.PopupTitle, 40, AkiraPalette.Bone);
         UpgradeOfferCard.Place(heading.rectTransform, UpgradeOfferCard.Centered(0f, 199f, 560f, 56f));
@@ -199,7 +199,7 @@ public class Season2Popup : MonoBehaviour
                 {
                     RefundText.text = SeasonConfig.RefundLine(amount);
                     RefundText.color = AkiraPalette.Amber;
-                    RefundText.resizeTextMaxSize = 36;
+                    OneSizeText.SetRange(RefundText, RefundText.resizeTextMinSize, 36);
                 }
                 Reveal();
             }

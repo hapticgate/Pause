@@ -48,8 +48,8 @@ using UnityEngine;
 // and flashes its current frame when hit.
 //
 // ENDING. An elite that is still alive Def.engageSeconds (45) after it
-// joined retreats (Retreat): it stops attacking, flies back to its dock (or
-// off the top of the view once the dock has scrolled away) and is removed --
+// joined retreats (Retreat): it stops attacking, spools up its thrusters and
+// boosts off the screen by one of its exits (EliteShip.Exit.cs) and is removed --
 // ESCAPED: the pilot LOSES half of what its kill would have paid (RunScore
 // .OnEliteEscaped, floored at 0), no dust, no codex, no achievement. The clock
 // runs on the world's clock (a pause freezes it) and stops while it hides.
@@ -93,7 +93,7 @@ public enum EliteState { Parked, LiftOff, Join, Follow, Attack, Dead, Retreat, H
 public enum EliteDamage { PlayerWeapon, Teleport, ShieldRam, PlayerContact, Crash, Rail, FriendlyFire, Domino, Combo, ShoveCrash }   // Combo: a DEATH COMBO link (DeathCombo), one heart, respects grace; ShoveCrash: a body the shield shockwave shoved crashed into it (ShoveCrash), one heart, respects grace
 
 [DisallowMultipleComponent]
-public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, ISpawnShadow
+public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, ISpawnShadow
 {
     public static readonly List<EliteShip> Live = new List<EliteShip>(8);
 
@@ -324,6 +324,93 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         ship.State = EliteState.Follow;
         ship.escapeLeft = 0f;
         return ship;
+    }
+
+    // ---- the low pass's DOGFIGHT (EliteDogfight; docs/altitude-change.md) ------------------------------------------------
+    // During the altitude change's low pass the pass's elites do not hold a row: each one sweeps in from a side, from the top
+    // or from behind (its ground shadow a beat ahead of it, EntryShadows), engages with its own brain and its own attack,
+    // then BREAKS OFF -- a pass across the view and out, untouchable like any hiding elite -- loops round out of sight and
+    // re-engages from another edge. It is built on the hurt -> hide machinery below (off the board, untouchable, back in from
+    // elsewhere), so nothing about an elite's fight changes; only when it leaves and where it comes back is the dogfight's.
+    // None of this runs for an elite that is not in a dogfight.
+    public bool Dogfight { get; private set; }
+    public bool Leaving { get; private set; }         // on its way out for good, without a penalty
+    public int DogfightBreaks { get; private set; }
+    public static int QuietExits;
+    bool reentryPlanned, entryShadowCast;
+    Vector2 reentryFrom, reentryTo;
+    public int HidePhase => State == EliteState.Hide ? hidePhase : -1;
+
+    // Off the board at `from`, due on it at `to` in `lead` seconds (the dogfight's way in): untouchable until it is there.
+    public static EliteShip CreateDogfight(EliteDef def, Vector2 from, Vector2 to, float lead)
+    {
+        var go = new GameObject(def.key);
+        go.transform.SetParent(EliteSystem.Root, false);
+        go.transform.position = from;
+        var ship = go.AddComponent<EliteShip>();
+        ship.Init(def);
+        ship.liftTo = to;
+        ship.claim = to;
+        ship.EnterPlay();
+        ship.Dogfight = true;
+        ship.offstage = true;
+        ship.State = EliteState.Hide;
+        ship.stateTime = 0f;
+        ship.hidePhase = 1;
+        ship.hideSide = 2;
+        ship.hideLeft = Mathf.Max(0f, lead);
+        ship.reentryPlanned = true; ship.reentryFrom = from; ship.reentryTo = to;
+        ship.entryShadowCast = true;      // (the dogfight cast it when it called the ship in)
+        ship.escapeLeft = 0f;
+        ship.SetHittable(false);
+        return ship;
+    }
+
+    // An elite already in play when the pass turns hostile joins the dogfight as it is.
+    public void JoinDogfight() { if (State != EliteState.Dead) Dogfight = true; }
+
+    // Break off now: out by `side` (0 left, 1 right, 2 top), a diving pass across the view, back after `wait` seconds.
+    public bool BreakOff(int side, float wait)
+    {
+        if (!Dogfight || Leaving || (State != EliteState.Follow && State != EliteState.Attack)) return false;
+        BeginHide(side);
+        hideWait = Mathf.Max(.1f, wait);
+        reentryPlanned = entryShadowCast = false;
+        if (hideSide != 2)
+        {
+            // (a pass, not a sidestep: it leaves on a shallow dive past the pilot's height)
+            var pl = EliteSystem.Player;
+            float low = pl != null ? pl.position.y + 1.6f : hideTo.y;
+            hideTo = new Vector2(hideTo.x, Mathf.Clamp(Mathf.Min(hideTo.y, low), EliteSystem.ViewBottom + 2f, hideTo.y));
+        }
+        DogfightBreaks++;
+        return true;
+    }
+
+    // Out for good, with no penalty and no reward (the pass is winding down, or the boss is coming out of the ground).
+    public void LeaveQuietly()
+    {
+        if (State == EliteState.Dead || Leaving) return;
+        Leaving = true;
+        if (State == EliteState.Parked || State == EliteState.LiftOff) { Vanish(); return; }
+        if (State == EliteState.Hide) { if (hidePhase == 1) Vanish(); else if (hidePhase == 2) { hidePhase = 0; hideTo = reentryFrom; } return; }   // (on its way in: it turns back to where it came from)
+        if (State == EliteState.Retreat) return;      // (already boosting out: Escape charges nothing while Leaving)
+        BeginHide(-1);
+    }
+
+    // Removed without a death, a reward, a penalty or a codex entry.
+    void Vanish()
+    {
+        if (State == EliteState.Dead) return;
+        State = EliteState.Dead;
+        QuietExits++;
+        Live.Remove(this);
+        col.enabled = false;
+        if (target != null) ClearTarget.Release(gameObject);
+        if (footprint != null) footprint.enabled = false;
+        if (Attack != null) { Attack.OnDeath(); Attack.End(); }
+        sight.enabled = false;
+        BossUtil.Kill(gameObject);
     }
 
     void Init(EliteDef def)
@@ -683,6 +770,14 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
 
     void BeginRetreat()
     {
+        if (State == EliteState.Attack)
+        {
+            // (a boss can send it off mid-attack: a wind-up or an action is broken off, nothing more is fired)
+            if (attackPhase == 0) Attack.Cancel();
+            Attack.End();
+            Script.Revert();
+            attackPhase = 0;
+        }
         State = EliteState.Retreat;
         stateTime = 0f;
         evading = false;
@@ -694,55 +789,7 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         PlanEscape();
     }
 
-    // ---- the escape boost -------------------------------------------------------
-    // An elite that runs out of engagement time (and costs the pilot half its score by getting away) does not drift off: it
-    // SPOOLS its engines (EscapeSpoolSeconds: the hull nearly still, flames and glows growing, the damaged burn loop or the
-    // plume the elite already has), then BOOSTS straight out of the nearest edge -- the top or a side -- at EscapeBoostScale x
-    // its cruise speed, accelerating hard, the plume at EscapeThrust (a long trail). No new flash, no halo. It may cross the zone top
-    // on the way out; it never holds there. The same for every elite of every world.
-
-    public const float EscapeSpoolSeconds = .4f, EscapeBoostScale = 3f, EscapeAccelScale = 6f, EscapeThrust = 1.7f;
-    Vector2 retreatTo;
-    bool retreatSide;
-
-    // The edge it leaves by (a side only where that is clearly nearer than the top) and the point beyond it.
-    void PlanEscape()
-    {
-        Vector2 p = transform.position;
-        float half = EliteSystem.ViewHalfWidth;
-        float toTop = EliteSystem.ViewTop - p.y, toSide = half - Mathf.Abs(p.x);
-        retreatSide = toSide < toTop * .8f;
-        retreatTo = retreatSide ? new Vector2(Mathf.Sign(p.x == 0f ? 1f : p.x) * (half + Def.cellWorldSize + 1.5f), p.y)
-                                : new Vector2(p.x, EliteSystem.ViewTop + Def.cellWorldSize + 1.5f);
-    }
-
-    public bool EscapeSpooling => State == EliteState.Retreat && stateTime < EscapeSpoolSeconds;
-    public bool EscapeBoosting => State == EliteState.Retreat && stateTime >= EscapeSpoolSeconds;
-    public bool EscapeSide => retreatSide;
-
-    // Where a retreat is heading: out of the edge it picked.
-    public Vector2 RetreatGoal => retreatTo;
-
-    void StepRetreat(float dt)
-    {
-        Vector2 pos = transform.position;
-        float k = 1f - Mathf.Exp(-9f * dt);
-        if (stateTime < EscapeSpoolSeconds)
-        {
-            // engines lit, hull nearly still: the flames and the glow grow
-            velocity = Vector2.MoveTowards(velocity, Vector2.zero, Def.accel * 3f * dt);
-            thrust = Mathf.Lerp(thrust, Mathf.Lerp(.5f, 1.3f, stateTime / EscapeSpoolSeconds), k);
-            return;
-        }
-        Vector2 d = retreatTo - pos;
-        float dist = d.magnitude;
-        Vector2 want = dist > 1e-4f ? d / dist * (Def.speed * EscapeBoostScale) : Vector2.zero;
-        Accelerate(want, Def.accel * EscapeAccelScale, dt, 3f);
-        thrust = Mathf.Lerp(thrust, EscapeThrust, k);
-        bool gone = retreatSide ? Mathf.Abs(pos.x) > EliteSystem.ViewHalfWidth + Def.cellWorldSize * .55f
-                                : pos.y > EliteSystem.ViewTop + Def.cellWorldSize * .55f;
-        if (gone || stateTime >= RetreatMaxSeconds) Escape(false);
-    }
+    // ---- the escape boost: EliteShip.Exit.cs (the spool-up beat, then one of the boosted exits) ----
 
     // It got away: removed without a death, a reward or a codex entry; the pilot loses the flat elite escape penalty.
     void Escape(bool intoDock)
@@ -751,11 +798,13 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         Vector3 at = transform.position;
         State = EliteState.Dead;
         Escapes++;
+        CountExit();
         Live.Remove(this);
         col.enabled = false;
         if (target != null) ClearTarget.Release(gameObject);
         if (footprint != null) footprint.enabled = false;
         if (Attack != null) { Attack.OnDeath(); Attack.End(); }
+        if (Leaving) { QuietExits++; LastEscapeLoss = 0; BossUtil.Kill(gameObject); return; }   // (the dogfight sent it home: nothing lost)
         LastEscapeLoss = RunScore.OnEliteEscaped(at);
         if (EscapedCb != null) EscapedCb(this, LastEscapeLoss);
         BossUtil.Kill(gameObject);
@@ -778,6 +827,8 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
 
     void BeginHide(int forcedSide = -1)
     {
+        // (every way off the board -- a break-off, or hurt -- is a new way back in: the dogfight plans it and shadows it afresh)
+        reentryPlanned = entryShadowCast = false;
         if (State == EliteState.Attack)
         {
             // (a wind-up or an action broken off: nothing more is fired)
@@ -816,7 +867,17 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         if (hidePhase == 1)
         {
             velocity = Vector2.zero;
+            if (Leaving) { Vanish(); return; }
             hideLeft -= dt;
+            // the dogfight: where it comes back is settled a beat ahead, and its shadow runs in before it (EntryShadows)
+            if (Dogfight && !entryShadowCast && hideLeft <= EliteDogfight.ShadowLead)
+            {
+                EliteDogfight.PlanReentry(this, out reentryFrom, out reentryTo);
+                reentryPlanned = entryShadowCast = true;
+                // (always a full beat of warning: a short hide -- it was hurt off the board -- waits the beat out)
+                hideLeft = EliteDogfight.ShadowLead;
+                EliteDogfight.CastShadow(this, reentryFrom, reentryTo, hideLeft);
+            }
             if (hideLeft <= 0f) BeginReentry();
         }
         else
@@ -827,7 +888,11 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
             transform.position = new Vector3(next.x, next.y, 0f);
             if ((next - to).sqrMagnitude < 1e-4f)
             {
-                if (hidePhase == 0) { hidePhase = 1; hideLeft = hideWait > 0f ? hideWait : Def.hideSeconds; velocity = Vector2.zero; }
+                if (hidePhase == 0)
+                {
+                    if (Leaving) { Vanish(); return; }
+                    hidePhase = 1; hideLeft = hideWait > 0f ? hideWait : Def.hideSeconds; velocity = Vector2.zero;
+                }
                 else EndHide();
             }
         }
@@ -838,6 +903,16 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
     // Back in: from a side other than the one it left by.
     void BeginReentry()
     {
+        if (Dogfight && reentryPlanned)
+        {
+            // (the dogfight's way back in: the edge and the station it planned a beat ago)
+            reentryPlanned = false;
+            hideSide = 2;
+            hidePhase = 2;
+            hideTo = reentryTo;
+            transform.position = new Vector3(reentryFrom.x, reentryFrom.y, 0f);
+            return;
+        }
         // (scripted: back in from the OPPOSITE side -- left <-> right, the top the top)
         int side = hideSide == 0 ? 1 : hideSide == 1 ? 0 : 2;
         var p = EliteSystem.Player;
@@ -896,1405 +971,6 @@ public class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, I
         velocity = Vector2.zero;
         claim = p;
         Physics2D.SyncTransforms();
-    }
-
-    // ---- evasion -----------------------------------------------------------
-
-    // The brain's wish, made safe: every ReactionSeconds it reads the board
-    // (EliteEvasion.Plan) and from then on flies to the spot it chose --
-    // the wish itself whenever the way there is clear.
-    Vector2 Navigate(Vector2 goal, float speedScale, float dt)
-    {
-        // (a roamer flies where its brain says, off the view too; the reflex in Steer still turns it off what is about to hit it)
-        if (Brain.Roams) { evading = false; hitIn = -1f; claim = goal; return goal; }
-        goal = ClampGoal(goal);
-        if (!EliteEvasion.Enabled || Brain.Steadfast) { evading = false; hitIn = -1f; claim = goal; return goal; }
-        planIn -= dt;
-        if (planIn <= 0f)
-        {
-            planIn = EliteEvasion.ReactionFor(Def);
-            bool was = evading;
-            evadeTo = EliteEvasion.Plan(this, goal, speedScale, evadeTo, was, out evading, out hitIn);
-            if (evading && !was) Evasions++;
-        }
-        claim = evading ? evadeTo : goal;
-        return claim;
-    }
-
-    // Nothing it can steer to gets it clear in time (the skirmisher blinks).
-    bool Cornered => evading && hitIn >= 0f && hitIn < EliteEvasion.BlinkClearSeconds;
-
-    // May it start (or, `release`, go through with) its attack now? Not a
-    // dash down a blocked line -- up to the pilot and a little past, so what
-    // is BEHIND the pilot still catches it -- and not a shot through a
-    // friendly elite.
-    bool MayCommit(bool release)
-    {
-        if (!EliteEvasion.Enabled || forcedAttack) return true;
-        if (Attack.DrivesMovement && !Attack.CommitsBlind)
-        {
-            Vector2 d;
-            float reach;
-            Attack.DashLine(seen, release, out d, out reach);
-            float seconds = Mathf.Min(Def.actionSeconds * .8f, reach / Mathf.Max(.1f, Def.dashSpeed));
-            float wait = release ? 0f : Attack.TellSeconds;
-            // not into a rail: the whole run, brake included
-            Vector2 end = (Vector2)transform.position + d * (Def.dashSpeed * Def.actionSeconds * .9f);
-            if (Mathf.Abs(end.x) + Def.hullRadius * .7f > EliteSystem.RailEdge - .05f) return false;
-            if (EliteEvasion.Dash(this, wait, d * Def.dashSpeed, seconds, Attack.Ploughs || Def.armored).Hit) return false;
-        }
-        // a blink attack: only with somewhere safe to land
-        if (Attack.Blinks) { BlinkSpot(); if (!BlinkSpotSafe) return false; }
-        return !Attack.FriendlyInLine(seen);
-    }
-
-    // A wind-up given up: back to following, a short wait, nothing fired.
-    void BreakOff()
-    {
-        BreakOffs++;
-        Attack.Cancel();
-        Script.Revert();
-        State = EliteState.Follow;
-        stateTime = 0f;
-        attackPhase = 0;
-        sight.enabled = false;
-        cooldown = EliteEvasion.BreakOffCooldown;
-    }
-
-    // A wind-up that holds its ground (a lance, the siege cannon, the ram,
-    // the mortar): it stays planted while that is safe, jinks a little out
-    // of the way of something coming if a small move is enough, and gives
-    // the attack up if it is not.
-    // A big hull needs a longer jink to clear what comes down its lane (the size tier: docs/ship-scale-and-lockon-analysis.md).
-    float JinkReachFor { get { return EliteEvasion.JinkReach * Mathf.Max(1f, Def.hullRadius / .4f); } }
-
-    void HoldTell(float dt)
-    {
-        if (!EliteEvasion.Enabled || forcedAttack) { Brake(dt); return; }
-        Vector2 nav = Navigate(tellAnchor, .5f, dt);
-        if (!evading) { Brake(dt); return; }
-        if (hitIn >= 0f || (evadeTo - tellAnchor).sqrMagnitude > JinkReachFor * JinkReachFor) { BreakOff(); return; }
-        Steer(nav, 1f, dt);
-    }
-
-    // The brain's speed scale x the phase's.
-    float BrainSpeed => Brain.SpeedScale * Script.SpeedScale;
-
-    // Stuns it for `seconds` (a longer stun is kept). An attack in its tell or action is broken off the way a jink breaks it off,
-    // so the script is back at a clean Follow when it wakes. False when it is not in the fight (parked, lifting off, hiding,
-    // joining or leaving: those play out as authored).
-    public bool Stun(float seconds)
-    {
-        if (seconds <= 0f || (State != EliteState.Follow && State != EliteState.Attack)) return false;
-        if (State == EliteState.Attack) BreakOff();
-        stunLeft = Mathf.Max(stunLeft, seconds);
-        return true;
-    }
-
-    void StepStunned(float dt)
-    {
-        stunLeft = Mathf.Max(0f, stunLeft - dt);
-        velocity = Vector2.zero;
-        thrust = Mathf.Lerp(thrust, .25f, 1f - Mathf.Exp(-6f * dt));
-        Collide();
-    }
-
-    void StepPlay(float dt)
-    {
-        PlaySeconds += dt;
-        if (escapeLeft > 0f) escapeLeft -= dt;
-        Perceive(dt);
-        // the engagement runs out: it is still here, so it goes home (once it is between attacks)
-        if (State != EliteState.Retreat) engageLeft -= dt;
-        if (flinch > 0f) flinch = Mathf.Max(0f, flinch - dt);
-        StepExitWarning();
-        if (engageLeft <= 0f && State == EliteState.Follow) BeginRetreat();
-
-        Vector2 pos = transform.position;
-        bool driven = false;
-        if (State == EliteState.Join)
-        {
-            // THE ENTRANCE: a signature path from the lift-off's end to the brain's first spot, then the sparks that sign it.
-            Vector2 goal = ClampGoal(GoalFor(Brain.Goal(follow, dt)));
-            if (!entryInit) { entryInit = true; entrySide = entryFrom.x >= goal.x ? 1f : -1f; }
-            float k = stateTime / Script.EntranceSeconds;
-            Vector2 path = EliteEntrance.Path(Script.EntranceKind, entryFrom, goal, k, entrySide, Script.EntranceAmp);
-            float railX = EliteSystem.RailEdge - Def.hullRadius * .7f - .05f;
-            path.x = Mathf.Clamp(path.x, -railX, railX);
-            path.y = Mathf.Min(path.y, EliteSystem.ViewTop - Def.hullRadius);
-            velocity = (path - pos) / dt;
-            claim = goal;
-            if (k >= 1f)
-            {
-                State = EliteState.Follow;
-                stateTime = 0f;
-                velocity = Vector2.ClampMagnitude(velocity, Def.speed);
-                EliteSystem.Fx.Sparks(path, Def.ShotColor, EliteEntrance.Sparks(Script.EntranceKind));
-            }
-        }
-        else if (State == EliteState.Follow)
-        {
-            StepReachRise(dt);
-            Vector2 goal = GoalFor(Brain.Goal(follow, dt));
-            Steer(Navigate(goal, BrainSpeed, dt), BrainSpeed, dt);
-            if (Brain.DodgesByBlink && blinkCooldown <= 0f && (ThreatSeverity() > .55f || Cornered))
-            {
-                Vector2 spot = BlinkSpot();
-                if (BlinkSpotSafe) Blink(spot, false);   // (never out of one thing into another)
-            }
-            cooldown -= dt;
-            if (cooldown <= 0f && escapeLeft <= 0f && !exitWarn && Script.IsBeat)
-            {
-                // (a movement beat of the script: no attack, on to the next step)
-                Script.Advance();
-                cooldown = Script.WaitSeconds();
-            }
-            else if (cooldown <= 0f && escapeLeft <= 0f && !exitWarn && havePlayer && (Brain.Roams || InZone) && Brain.WantsAttack(seen))
-            {
-                if (MayCommit(false)) BeginAttack();
-                else { cooldown = EliteEvasion.HoldFireSeconds; HeldFire++; }
-            }
-        }
-        else if (State == EliteState.Retreat)
-        {
-            StepRetreat(dt);
-            if (State == EliteState.Dead) return;
-        }
-        else if (State == EliteState.Attack)
-        {
-            attackClock += dt;
-            if (attackPhase == 0)
-            {
-                if (!aimLocked)
-                {
-                    aimSeen = seen;
-                    if (attackClock >= Attack.TellSeconds * Def.aimCommit) aimLocked = true;   // the commit: from here the aim is where the pilot WAS
-                }
-                Attack.StepTell(dt);
-                if (Attack.HoldsDuringTell) HoldTell(dt);
-                else Steer(Navigate(GoalFor(Brain.Goal(follow, dt)), BrainSpeed * Brain.TellScale, dt), BrainSpeed * Brain.TellScale, dt);
-                if (State == EliteState.Attack && attackClock >= Attack.TellSeconds)
-                {
-                    if (!MayCommit(true)) BreakOff();
-                    else { attackPhase = 1; attackClock = 0f; evading = false; if (!aimLocked) { aimSeen = seen; aimLocked = true; } Attack.BeginAction(); }
-                }
-            }
-            else
-            {
-                bool done = Attack.StepAction(dt);
-                driven = Attack.DrivesMovement;
-                if (!driven)
-                {
-                    if (Attack.HoldsDuringAction) Brake(dt);
-                    else Steer(Navigate(GoalFor(Brain.Goal(follow, dt)), BrainSpeed, dt), BrainSpeed, dt);
-                }
-                else claim = transform.position;
-                if (done) EndAttack();
-            }
-        }
-
-        Vector2 next = (Vector2)transform.position + velocity * dt;
-        transform.position = new Vector3(next.x, next.y, 0f);
-        Face(dt);
-        if (Brain.Roams) StepOffstage(); else KeepInView(dt);
-        Collide();
-        if (State != EliteState.Dead && State != EliteState.Retreat) Attack.Passive(dt);
-        if (State != EliteState.Retreat) thrust = Mathf.Lerp(thrust, Mathf.Clamp01(velocity.magnitude / Mathf.Max(.1f, Def.speed)) * .8f + .25f, 1f - Mathf.Exp(-6f * dt));
-    }
-
-    void BeginAttack()
-    {
-        State = EliteState.Attack;
-        attackPhase = 0;
-        attackClock = 0f;
-        Attacks++;
-        tellAnchor = transform.position;
-        aimSeen = seen;
-        aimLocked = false;
-        Script.BeginAttack();    // (the step's variant goes on the def's numbers before the attack reads them)
-        Attack.BeginTell(seen);
-    }
-
-    void EndAttack()
-    {
-        Attack.End();
-        State = EliteState.Follow;
-        stateTime = 0f;
-        attackPhase = 0;
-        forcedAttack = false;
-        sight.enabled = false;
-        Script.Revert();
-        if (ApplyPhase()) cooldown = Mathf.Max(Script.WaitSeconds(), EliteTuning.Gap(EliteScriptRunner.PhaseBreath));
-        else
-        {
-            Script.Advance();
-            cooldown = Script.WaitSeconds();
-        }
-    }
-
-    // ---- the player's reach (HostileReach) --------------------------------------
-
-    // While it is not about to attack it holds no higher than the cap: the
-    // reach ceiling (a pause jump lands on it, a shielded ship flies into
-    // it), or the standoff above where it thinks the pilot is when that is
-    // higher. Only when the pilot is so close under the cap that its brain
-    // could not attack from there (MinAttackAbove) does it climb -- just to
-    // its brain's own attack height plus EliteRiseMargin, RiseLead before
-    // it is ready, at most RiseMaxSeconds if the attack never starts -- and
-    // drop back after the attack.
-    bool reachRise;
-    float reachRisen;
-    public bool ReachRising => reachRise;
-
-    // The highest it holds now.
-    public float ReachCap
-    {
-        get
-        {
-            if (!HostileReach.Enabled || !havePlayer) return float.PositiveInfinity;
-            float cap = HostileReach.Cap(seen.y, Def.hullRadius, Def.hullRadius);
-            if (reachRise) cap = Mathf.Max(cap, seen.y + Brain.MinAttackAbove + HostileReach.EliteRiseMargin);
-            return cap;
-        }
-    }
-
-    public float ReachY(float y) => Mathf.Min(y, ReachCap);
-    public Vector2 ReachGoal(Vector2 g) { g.y = ReachY(g.y); return g; }
-    // A brain's goal as flown: held inside the player's reach, except a roamer's (its path leaves the view).
-    Vector2 GoalFor(Vector2 g) => Brain.Roams ? g : ReachGoal(g);
-
-    void StepReachRise(float dt)
-    {
-        bool wants = false;
-        if (HostileReach.Enabled && havePlayer && Brain.MinAttackAbove > 0f)
-        {
-            float cap = HostileReach.Cap(seen.y, Def.hullRadius, Def.hullRadius);
-            wants = cap - seen.y < Brain.MinAttackAbove + .05f &&
-                    cooldown <= HostileReach.RiseLead && escapeLeft <= HostileReach.RiseLead;
-        }
-        if (wants && reachRisen < HostileReach.RiseMaxSeconds)
-        {
-            reachRise = true;
-            reachRisen += dt;
-            return;
-        }
-        if (reachRise && reachRisen >= HostileReach.RiseMaxSeconds) cooldown = Mathf.Max(cooldown, EliteTuning.Gap(Def.attackGap * .5f));
-        reachRise = false;
-        reachRisen = 0f;
-    }
-
-    // Where it thinks the pilot is. It follows every ordinary move, but a
-    // pause-teleport (a jump of TeleportFx.MinimumJump or more in one step)
-    // loses it: it keeps flying towards the old spot and only finds the
-    // ship again at `perception` u/s.
-    void Perceive(float dt)
-    {
-        var p = EliteSystem.Player;
-        if (p == null) { havePlayer = false; return; }
-        Vector2 actual = ShipDecoy.Active ? (Vector2)ShipDecoy.Position : (Vector2)p.position;
-        if (!havePlayer) { seen = lastPlayer = follow = actual; havePlayer = true; lost = false; return; }
-        Vector2 jump = actual - lastPlayer;
-        lastPlayer = actual;
-        if (!lost && jump.magnitude >= TeleportFx.MinimumJump) lost = true;
-        if (lost)
-        {
-            seen = Vector2.MoveTowards(seen, actual, Def.perception * dt);
-            if ((seen - actual).sqrMagnitude < .04f) lost = false;
-        }
-        else seen = actual;
-        follow += (seen - follow) * (1f - Mathf.Exp(-dt / Mathf.Clamp(Def.followLag, .02f, 5f)));
-    }
-
-    // Arrive at `goal`, dodging, within accel and turn limits.
-    public void Steer(Vector2 goal, float speedScale, float dt)
-    {
-        if (!Brain.Roams) goal = ClampGoal(goal);
-        // dodging: a little faster and sharper than its cruise, within limits
-        bool hot = evading && EliteEvasion.Enabled;
-        Vector2 pos = transform.position;
-        Vector2 d = goal - pos;
-        float max = Def.speed * Mathf.Max(.1f, speedScale);
-        float accel = Def.accel;
-        if (hot) { max = Mathf.Max(max, EliteEvasion.EvadeSpeedFor(Def)); accel = EliteEvasion.EvadeAccelFor(Def); }
-        float dist = d.magnitude;
-        float arrive = Mathf.Min(max, dist * (hot ? 6f : 2.4f));
-        // (never faster than it can stop in the room left: no overshooting into a rail)
-        if (EliteEvasion.Enabled) arrive = Mathf.Min(arrive, Mathf.Sqrt(2f * accel * dist) * .9f);
-        Vector2 want = dist > 1e-4f ? d / dist * arrive : Vector2.zero;
-        want += Avoid() * (EliteEvasion.Enabled ? EliteEvasion.ReflexWeight : 1f);
-        if (!Brain.Roams) want += Walls();
-        if (want.sqrMagnitude > max * max * 2.25f) want = want.normalized * max * 1.5f;
-        // (slowing down is never weaker than its evasive thrust: it can always pull up short of a rail)
-        if (EliteEvasion.Enabled && want.sqrMagnitude < velocity.sqrMagnitude) accel = Mathf.Max(accel, EliteEvasion.EvadeAccelFor(Def));
-        Accelerate(want, accel, dt, hot ? EliteEvasion.EvadeTurnScale : 1f);
-    }
-
-    public void Brake(float dt)
-    {
-        Accelerate(Avoid() * .5f, Def.accel, dt);
-    }
-
-    void Accelerate(Vector2 want, float accel, float dt, float turnScale = 1f)
-    {
-        Vector2 v = Vector2.MoveTowards(velocity, want, accel * dt);
-        // turn-rate limit on the heading of travel
-        float sp = v.magnitude, old = velocity.magnitude;
-        if (sp > .3f && old > .3f)
-        {
-            float a0 = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
-            float a1 = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
-            float turn = Mathf.Clamp(Mathf.DeltaAngle(a0, a1), -Def.turnRate * turnScale * dt, Def.turnRate * turnScale * dt);
-            float r = (a0 + turn) * Mathf.Deg2Rad;
-            v = new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * sp;
-        }
-        velocity = v;
-    }
-
-    // Set by attacks that take the stick (a dash, a dive).
-    public void Drive(Vector2 v) { velocity = v; }
-
-    public Vector2 ClampGoal(Vector2 g)
-    {
-        float edge = EliteSystem.RailEdge - Def.hullRadius - .3f;
-        g.x = Mathf.Clamp(g.x, -edge, edge);
-        float low = EliteSystem.ViewBottom + Def.hullRadius + .5f;
-        g.y = Mathf.Clamp(g.y, low, Mathf.Max(low, Mathf.Min(EliteSystem.ViewTop - Def.hullRadius - .4f, ZoneTop)));
-        return g;
-    }
-
-    // ---- the fighting zone (FightZone) ---------------------------------------------
-
-    // The highest centre it may hold: its whole hull under the HUD's top band. Every goal goes through ClampGoal (so every brain,
-    // present and future, inherits it); a roamer's perch / ready / re-entry points through ZoneY. It may pass through above on the
-    // way in or out, never hold there.
-    public float ZoneTop => FightZone.Top(FightZone.HalfOf(Def));
-    public float ZoneY(float y) => Mathf.Min(y, ZoneTop);
-    public bool InZone => transform.position.y <= ZoneTop + FightZone.AttackSlack;
-
-    // A soft push off the rails (the hard crash is Collide's).
-    Vector2 Walls()
-    {
-        float x = transform.position.x, edge = EliteSystem.RailEdge - Def.hullRadius;
-        float near = .6f;
-        Vector2 push = Vector2.zero;
-        if (x > edge - near) push.x -= (x - (edge - near)) / near * Def.speed * Def.avoidance;
-        if (x < -edge + near) push.x += ((-edge + near) - x) / near * Def.speed * Def.avoidance;
-        return push;
-    }
-
-    // How hard something on the board is about to hit it (0 none .. 1).
-    float lastThreat;
-    public float ThreatSeverity() { return lastThreat; }
-
-    // Dodging: every hazard it would meet within lookAhead seconds of
-    // closing (the board falls at the scroll speed; other elites fly their
-    // own velocity) pushes it sideways off the line, harder the sooner and
-    // the more squarely. Skill (avoidance) and reaction (lookAhead) are
-    // limited, so a fast board, a dash or a tight squeeze still catch it.
-    Vector2 Avoid()
-    {
-        Vector2 pos = transform.position;
-        Vector2 push = Vector2.zero;
-        float worst = 0f;
-        float scroll = EliteSystem.Scroll;
-        var live = ClearTarget.Live;
-        for (int i = 0; i < live.Count; i++)
-        {
-            var t = live[i];
-            if (t == null || !t.isActiveAndEnabled || t.gameObject == gameObject || t.Mother == this || !ClearTarget.IsHazard(t.gameObject)) continue;
-            Vector2 hp = t.transform.position;
-            // (what it was measured doing this step, when the sensor has it: a body that holds a
-            // station in the world does not ride the scroll)
-            Vector2 hv = EliteEvasion.Enabled && EliteEvasion.Measured(t) ? t.SensedVelocity : HazardVelocity(t, scroll);
-            Vector2 r = hp - pos;
-            Vector2 rv = hv - velocity;
-            float R = Def.hullRadius + t.Radius + .15f;
-            float rv2 = rv.sqrMagnitude;
-            float tca = rv2 > 1e-4f ? -Vector2.Dot(r, rv) / rv2 : 0f;
-            if (tca <= 0f)
-            {
-                if (r.sqrMagnitude < R * R) { push -= r.normalized; worst = Mathf.Max(worst, 1f); }
-                continue;
-            }
-            if (tca > Def.lookAhead) continue;
-            Vector2 closest = r + rv * tca;
-            float dd = closest.magnitude;
-            if (dd >= R) continue;
-            Vector2 away;
-            if (dd > 1e-3f) away = -closest / dd;
-            else
-            {
-                // dead centre: go towards the middle of the lane
-                away = new Vector2(pos.x > 0f ? -1f : 1f, 0f);
-            }
-            float urgency = (1f - tca / Def.lookAhead) * (1f - dd / R) + .25f;
-            push += away * urgency;
-            worst = Mathf.Max(worst, urgency);
-        }
-        lastThreat = worst;
-        return push * Def.avoidance * Def.speed * 2.2f;
-    }
-
-    static Vector2 HazardVelocity(ClearTarget t, float scroll)
-    {
-        var live = Live;
-        for (int i = 0; i < live.Count; i++)
-            if (live[i] != null && live[i].gameObject == t.gameObject) return live[i].velocity;
-        if (t.TryGetComponent(out ChaserEnemy _)) return Vector2.zero;
-        return new Vector2(0f, -scroll);
-    }
-
-    void KeepInView(float dt)
-    {
-        Vector3 p = transform.position;
-        // (a retreating elite leaves over the top; anything else is held under the HUD band: a dash or a shove cannot carry it up into it)
-        float bottom = EliteSystem.ViewBottom + Def.hullRadius * .6f, top = State == EliteState.Retreat ? EliteSystem.ViewTop + Def.cellWorldSize + 2f : Mathf.Max(bottom, ZoneTop + .1f);
-        if (p.y < bottom) { p.y = bottom; if (velocity.y < 0f) velocity.y = 0f; }
-        if (p.y > top) { p.y = top; if (velocity.y > 0f) velocity.y = 0f; }
-        transform.position = p;
-    }
-
-    void Face(float dt)
-    {
-        float want;
-        float? pref = State == EliteState.Attack ? Attack.FaceDeg : null;
-        if (pref == null) pref = Brain.FaceDeg(seen);
-        if (pref != null) want = pref.Value;
-        else if (velocity.sqrMagnitude > .16f) want = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
-        else want = facing;
-        facing = Mathf.MoveTowardsAngle(facing, want, Mathf.Min(Def.turnRate * 1.4f, Def.faceTurnMax) * dt);
-        float b = -Mathf.Clamp(velocity.x / Mathf.Max(.1f, Def.speed), -1f, 1f) * Mathf.Min(Def.maxBank, BankCap);
-        bank = Mathf.Lerp(bank, b, 1f - Mathf.Exp(-6f * dt));
-    }
-
-    // ---- collisions -------------------------------------------------------
-
-    void Collide()
-    {
-        if (!InPlay || offstage) return;
-        Vector2 pos = transform.position;
-
-        // the side rails (a roamer flies over them, in and out of the board)
-        float edge = EliteSystem.RailEdge;
-        if (!Brain.Roams && State != EliteState.Retreat && Mathf.Abs(pos.x) + Def.hullRadius * .7f > edge)   // (an escape boosting out of a side flies over the rail)
-
-        {
-            float side = Mathf.Sign(pos.x);
-            pos.x = side * (edge - Def.hullRadius * .7f - .01f);
-            transform.position = new Vector3(pos.x, pos.y, 0f);
-            velocity.x = -side * Mathf.Max(1.5f, Mathf.Abs(velocity.x) * .6f);
-            if (grace <= 0f)
-            {
-                Crashes++;
-                EliteSystem.Fx.Sparks(new Vector2(side * edge, pos.y), Def.ShotColor, 8);
-                HitBy = "rail";
-                TakeHit(EliteDamage.Rail, new Vector3(side * edge, pos.y, 0f));
-                if (State == EliteState.Dead) return;
-            }
-        }
-
-        if (grace > 0f || (State == EliteState.Join && EliteEvasion.Enabled)) return;   // (the entrance is a scripted path: nothing on the board crashes it)
-        var live = ClearTarget.Live;
-        for (int i = 0; i < live.Count; i++)
-        {
-            var t = live[i];
-            if (t == null || !t.isActiveAndEnabled || t.gameObject == gameObject || t.Mother == this || !ClearTarget.IsHazard(t.gameObject)) continue;
-            Vector2 hp = t.transform.position;
-            float R = Def.hullRadius * .85f + t.Radius * .8f;
-            if ((hp - pos).sqrMagnitude > R * R) continue;
-            CrashInto(t.gameObject, hp);
-            return;   // one crash a step (the registry changes under a kill)
-        }
-    }
-
-    void CrashInto(GameObject other, Vector2 at)
-    {
-        Crashes++;
-        Vector2 pos = transform.position;
-        Vector2 away = pos - at;
-        away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.down;
-        var elite = other.GetComponent<EliteShip>();
-        if (elite != null)
-        {
-            if (elite.grace > 0f) return;
-            velocity = away * 3f;
-            elite.velocity = -away * 3f;
-            FriendlyFire.Popup(at);
-            HitBy = "elite body";
-            elite.TakeHit(EliteDamage.Crash, pos);
-            HitBy = "elite body";
-            TakeHit(EliteDamage.Crash, at);
-            return;
-        }
-        bool rock = other.CompareTag("Astr");
-        string what = SourceName(other);
-        FriendlyFire.Popup(at);
-        FriendlyKill(other);
-        if (rock && Acting && Attack.Ploughs)
-        {
-            // a ploughing attack (ice_ram) breaks through rocks, keeps going
-            Ploughed++;
-            Attack.OnPlough(at);
-            return;
-        }
-        if (Def.armored && rock)
-        {
-            velocity += away * 1f;
-            return;
-        }
-        velocity = away * 2.5f + velocity * .3f;
-        HitBy = what;
-        TakeHit(EliteDamage.Crash, at);
-    }
-
-    // What a hazard is, for the diagnostics (constant strings).
-    public static string SourceName(GameObject go)
-    {
-        var d = EnemyIdentity.Of(go);
-        if (d == null) return go != null && go.CompareTag("Astr") ? "rock body" : "enemy body";
-        switch (d.role)
-        {
-            case EnemyRole.Rock: return "rock body";
-            case EnemyRole.Mine: return "mine body";
-            case EnemyRole.Chaser: return "chaser body";
-            case EnemyRole.Alien: return "alien body";
-            case EnemyRole.Big: return "heavy body";
-            default: return "fighter body";
-        }
-    }
-
-    // A hazard destroyed by an elite (a crash, its shots): the blast and the
-    // sound, but nothing for the pilot -- no score, no dust, no codex.
-    public static void FriendlyKill(GameObject go)
-    {
-        if (go == null) return;
-        FriendlyKills++;
-        TargetExplosion.Spawn(go, ShipId.None);
-        EnemyDeathAudio.Play(go);
-        ClearTarget.Release(go);
-        BossUtil.Kill(go);
-    }
-
-    // ---- damage -------------------------------------------------------------
-
-    // `amount` hearts; false if refused (its window, a soaking shield / plate).
-    // Weapon hits have no cooldown; Teleport (its own BlinkGuardSeconds), ShieldRam and
-    // Domino ignore every window; the rest (contact, crashes, rails, friendly fire, combo links) respect GraceSeconds.
-    public bool TakeHit(EliteDamage cause, Vector3 at, int amount = 1) => TakeHeartDamage(cause, at, Mathf.Max(1, amount));
-
-    // Coin damage arrives as actual quarter-heart amounts, with no second drone multiplier or hidden bank.
-    public bool TakeHeartDamage(EliteDamage cause, Vector3 at, float amount)
-    {
-        string by = HitBy;
-        HitBy = null;
-        if (State == EliteState.Dead || !InPlay || amount <= 0f) return false;
-        // Weapon hits can land continuously. Physical collisions retain their existing contact guard.
-        if (cause != EliteDamage.PlayerWeapon && grace > 0f && cause != EliteDamage.ShieldRam && cause != EliteDamage.Domino && cause != EliteDamage.Teleport) return false;
-        // (a shield link or an armour plate soaks it: no heart)
-        if (Attack != null && Attack.Absorbs(cause, at)) return false;
-        int before = Hearts;
-        int units = HeartDamage.Units(amount);
-        if (Shell.Any)
-        {
-            int broken;
-            units = Shell.Absorb(units, out broken);   // the outer bar first; overflow carries inward
-            LayersBroken += broken;
-        }
-        heartQuarters = Mathf.Max(0, heartQuarters - units);
-        LastHitCause = cause;
-        LastHitBy = by;
-        impactPending = true;
-        impactAt = at;
-        grace = GraceSeconds;
-        hitBlock = HitBlockSeconds;
-        hitFlash = HitFlashSeconds;
-        Vector2 away = (Vector2)transform.position - (Vector2)at;
-        if (away.sqrMagnitude > 1e-6f) velocity += away.normalized * 1.5f;
-        if (heartsView != null) heartsView.Refresh();
-        EliteSystem.Fx.Sparks(at, Def.HeartColor, 6);
-        if (Hearts <= 0) Die(cause);
-        else if (Hearts < before) HeartLost(at);
-        return true;
-    }
-
-    // ---- a lost heart: flinch, maybe a new phase, maybe the one scripted exit ------------------------------
-
-    // The hit is SEEN: a knock-back away from the impact and a shudder (no invulnerable disappearance). A wind-up in progress is
-    // broken off. When the hearts take it into a new phase (Script.OnHearts) the loop restarts after a breath with a harder kick
-    // and a ring of sparks. At its last heart a hurtHide elite may make ONE scripted exit-and-return (Script.LastExit).
-    void HeartLost(Vector3 at)
-    {
-        Vector2 pos = transform.position;
-        Vector2 away = pos - (Vector2)at;
-        away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up;
-        flinch = FlinchSeconds;
-        if (State == EliteState.Attack && attackPhase == 0) BreakOff();
-        // (an action in progress finishes under the old phase's numbers: EndAttack takes the new phase)
-        bool phased = State != EliteState.Attack && ApplyPhase();
-        velocity += away * (phased ? PhaseKick : FlinchKick);
-        if (phased) cooldown = Mathf.Max(Script.WaitSeconds(), EliteTuning.Gap(EliteScriptRunner.PhaseBreath));
-        if (ScriptHearts == 1 && Def.hurtHide && !Def.armored && !lastExitDone && State != EliteState.Retreat)
-        {
-            lastExitDone = true;
-            string how = Script.LastExit;
-            if (how == "none") return;
-            int side = how == "left" ? 0 : how == "right" ? 1 : how == "top" ? 2 : -1;
-            BeginHide(side);
-        }
-    }
-
-    // The hearts took it into a new phase of the script: the loop restarts at its first step, with the new phase's numbers.
-    bool ApplyPhase()
-    {
-        if (!Script.OnHearts(ScriptHearts)) return false;
-        EliteSystem.Fx.Sparks(transform.position, Def.ShotColor, 12);
-        Script.Begin();
-        Brain.OnPhase(Script.Phase);
-        return true;
-    }
-
-    void StepExitWarning()
-    {
-        bool want = State != EliteState.Retreat && State != EliteState.Dead && engageLeft > 0f && engageLeft <= Script.ExitTell;
-        if (want && !exitWarn) EliteSystem.Fx.Sparks(transform.position, Def.EngineColor, 10);
-        exitWarn = want;
-        if (!want && warnTinted) { warnTinted = false; hull.color = Color.white; }
-    }
-
-    public bool TakeImpact(out Vector3 at)
-    {
-        at = impactAt;
-        bool had = impactPending;
-        impactPending = false;
-        return had;
-    }
-
-    // A board clear that must not leave it standing (the boss's landing
-    // shockwave, FriendlyFire.ShockwaveHit): it dies now by `cause` -- its
-    // grace and armour aside -- through the ordinary death (reward, cue).
-    public void ForceDie(EliteDamage cause)
-    {
-        if (State == EliteState.Dead) { HitBy = null; return; }
-        LastHitCause = cause;
-        LastHitBy = HitBy;
-        HitBy = null;
-        Hearts = 0;
-        if (heartsView != null) heartsView.Refresh();
-        Die(cause);
-    }
-
-    // A boss starts: an elite on the board boosts away (-BossArrivalEscapePenalty score); one lifting off is destroyed through the normal
-    // death (explosion, debris), paying nothing and costing nothing; a parked or hidden one is simply removed.
-    public void DismissForBoss()
-    {
-        if (State == EliteState.Dead) return;
-        // An elite still on the board when a boss arrives is not destroyed: it boosts away (the normal escape) and the pilot loses a
-        // flat BossArrivalEscapePenalty (floored at 0). One already retreating just carries on with the normal escape.
-        if (InPlay)
-        {
-            if (State != EliteState.Retreat) { bossEscape = true; BeginRetreat(); }
-            return;
-        }
-        bool show = InPlay || State == EliteState.LiftOff;
-        Hearts = 0;
-        if (heartsView != null) heartsView.Refresh();
-        State = EliteState.Dead;
-        Dismissed++;
-        Live.Remove(this);
-        col.enabled = false;
-        if (target != null) ClearTarget.Release(gameObject);
-        if (footprint != null) footprint.enabled = false;
-        if (Attack != null) { Attack.OnDeath(); Attack.End(); }
-        sight.enabled = false;
-        if (show) EliteDeath.Play(this, EliteDamage.Domino);
-        BossUtil.Kill(gameObject);
-    }
-    public static int Dismissed;
-    public const int BossArrivalEscapePenalty = ScoreRules.EliteEscapePenalty;   // score lost when an elite boosts away because a boss arrived
-    bool bossEscape;
-
-    void Die(EliteDamage cause)
-    {
-        State = EliteState.Dead;
-        Kills++;
-        LastKillCause = cause;
-        if (cause == EliteDamage.Crash || cause == EliteDamage.Rail || cause == EliteDamage.FriendlyFire) CrashKills++;
-        Live.Remove(this);
-        col.enabled = false;
-        if (target != null) ClearTarget.Release(gameObject);
-        if (footprint != null) footprint.enabled = false;
-        if (Attack != null) { Attack.OnDeath(); Attack.End(); }
-        EliteRewards.Pay(this);
-        if (Died != null) Died(this, cause, LastHitBy);
-        EliteDeath.Play(this, cause);
-        // Brought down by the pilot: it may set off a DEATH COMBO.
-        if (cause == EliteDamage.PlayerWeapon || cause == EliteDamage.Teleport || cause == EliteDamage.ShieldRam)
-            DeathCombo.OnPlayerKill(gameObject);
-        BossUtil.Kill(gameObject);
-    }
-
-    // IShipAttackTarget: every player weapon, the ultimate's homing shots,
-    // the red atom's free shot and the secret powers (ShipAttackHits).
-    public void TakeShipAttack(int ship, float weight, Vector3 at)
-    {
-        if (!InPlay || weight <= 0f) return;
-        Vector3 blast = Vector3.Lerp(transform.position, at, .5f);
-        if (TakeHit(EliteDamage.PlayerWeapon, at))
-            TargetExplosion.Spawn(blast, TargetExplosion.KindForWorld(Def != null ? Def.world : null), TargetExplosion.Size.Small, ship);
-    }
-
-    public void TakeDroneAttack(int ship, float damage, Vector3 at)
-    {
-        if (!InPlay || damage <= 0f) return;
-        Vector3 blast = Vector3.Lerp(transform.position, at, .5f);
-        DroneScoring.InProgress = true;   // (a kill by this shot pays as a drone kill: DroneScoring)
-        bool landed;
-        try { landed = TakeHeartDamage(EliteDamage.PlayerWeapon, at, damage); }
-        finally { DroneScoring.InProgress = false; }
-        if (landed)
-            TargetExplosion.Spawn(blast, TargetExplosion.KindForWorld(Def != null ? Def.world : null), TargetExplosion.Size.Small, ship);
-    }
-
-    // ---- hooks for the pilot's side ----------------------------------------
-
-    // TeleportFx.Strike: a pause jump landed on it. An elite is a mini-boss
-    // (user, 2026-10-28): the pause does not erase it -- it costs exactly ONE
-    // heart through TakeHit (its grace window does not refuse it; a shield link
-    // or armour plate may still soak it) and, when it survives, a "PAUSE
-    // BLOCKED" popup over it. Then BlinkGuardSeconds of blink immunity: a blink
-    // landing again inside it (Strike and StrikeElites in one jump, a second
-    // jump inside the same pause) costs nothing. At its last heart the jump is
-    // an ordinary elite kill (ELITE DOWN). It resolves on the landing frame,
-    // while the world is still frozen; a survivor is flung out of the landing
-    // blast so the ship doesn't sit inside it. A jump onto an elite's shot
-    // erases the shot. True when handled.
-    public static bool TeleportStrike(GameObject go, Vector3 at)
-    {
-        if (go == null) return false;
-        var elite = go.GetComponent<EliteShip>();
-        if (elite != null)
-        {
-            if (!elite.InPlay) return true;
-            if (elite.blinkGuard > 1e-4f) { BlinksGuarded++; return true; }
-            bool hit = elite.TakeHit(EliteDamage.Teleport, at, TeleportHearts);
-            if (hit) elite.blinkGuard = BlinkGuardSeconds;
-            if (elite != null && elite.State != EliteState.Dead)
-            {
-                if (hit) elite.ShowPauseBlocked();
-                elite.Shove(at, TeleportFx.BlastRadius + elite.Def.hullRadius + .1f);
-            }
-            return true;
-        }
-        // (a rail mine's laser only where the hull lands on it: RailMineLaser.BlinkStrike)
-        return EliteShots.EraseHitbox(go) || RailMineLaser.BlinkStrike(go, at) || AttackHazard.BlinkStrike(go, at);
-    }
-
-    // The "PAUSE BLOCKED" word over a survivor of a pause jump: the ELITE DOWN popup's size and hold, in the elite's world cue
-    // colour (Space's own magenta; no pink elsewhere), no outline.
-    void ShowPauseBlocked()
-    {
-        PauseBlocks++;
-        ShowBlockedWord(PauseBlockedWord);
-    }
-
-    // "SHIELD BLOCKED": the same word, once per ShieldBlockedGap per elite, over a shield bash it survived.
-    void ShowShieldBlocked()
-    {
-        if (shieldWordGap > 1e-4f) return;
-        shieldWordGap = ShieldBlockedGap;
-        ShieldBlocks++;
-        ShowBlockedWord(ShieldBlockedWord);
-    }
-
-    void ShowBlockedWord(string word)
-    {
-        Color c = PauseBlockedColour(Def != null ? Def.WorldIndex : 0);
-        Vector3 at = transform.position;
-        if (PauseBlockedHook != null) PauseBlockedHook(word, at, c);
-        if (!Application.isPlaying) return;
-        var hud = ScoreHud.Current;
-        if (hud != null) hud.ShowWord(word, at, c, ScoreHud.EliteWordSize, ScoreHud.EliteWordSeconds, ScoreHud.EliteWordRise);
-    }
-
-    public static Color PauseBlockedColour(int world)
-    {
-        return WorldCue.IsSpace(world) ? AkiraPalette.Magenta : WorldCue.Body(world);
-    }
-
-    // collisionDetection, shielded (blue atom / Cloak): an elite is rammed like a boss (BossRam). A ram that lands is
-    // BossRam.RamWeight of a heart (banked in ramDamage; a whole heart goes through TakeHit, so the last one is an
-    // ordinary kill: ELITE DOWN, chain reward, death combo) and costs the shield BossRam.RamShieldCost seconds. The
-    // boss's hit window (BossConfig.HitInvulnerableSeconds) opens on it; a ram inside that window, or a heart
-    // window (hitBlock), is shrugged off for free. An elite shot is absorbed. True when handled.
-    public static bool ShieldRam(GameObject go, Vector3 shipAt, int ship = 0)
-    {
-        if (go == null) return false;
-        var elite = go.GetComponent<EliteShip>();
-        if (elite != null)
-        {
-            elite.Ram(shipAt, ship);
-            return true;
-        }
-        // (a rail mine's laser is absorbed the same way: RailMineLaser)
-        return EliteShots.EraseHitbox(go) || RailMineLaser.EraseHitbox(go) || AttackHazard.EraseHitbox(go);
-    }
-
-    public static int Rams;   // tests: landed shielded rams
-
-    void Ram(Vector3 at, int ship)
-    {
-        if (!InPlay) return;
-        if (ramBlock > 1e-4f || hitBlock > 1e-4f) { ShowShieldBlocked(); return; }
-        ramBlock = BossRam.EliteRamBlockSeconds;
-        Rams++;
-        BossRam.SpendShield(BossRam.EliteRamShieldCost);   // (none: an elite has double hearts now, a ram costs it a heart but the shield no time)
-        ramDamage += BossRam.RamWeight;
-        if (ramDamage >= 1f - 1e-4f)
-        {
-            // (a soaking Frost link / plate refuses it: the heart stays owed for the next ram)
-            if (TakeHit(EliteDamage.ShieldRam, at, 1)) ramDamage = Mathf.Max(0f, ramDamage - 1f);
-            else ramDamage = 1f;
-            if (State != EliteState.Dead) ShowShieldBlocked();   // (survived: a lost heart, or soaked by a link / plate)
-            return;
-        }
-        hitFlash = HitFlashSeconds;
-        ShowShieldBlocked();
-        EliteSystem.Fx.Sparks(at, Def.HeartColor, 4);
-        TargetExplosion.Spawn(Vector3.Lerp(transform.position, at, .5f), TargetExplosion.KindForWorld(Def != null ? Def.world : null), TargetExplosion.Size.Small, ship);
-    }
-
-    // collisionDetection, unshielded: the pilot pays a heart as for any
-    // enemy; the elite loses one too and is knocked away instead of being
-    // destroyed. True for an elite (don't Destroy it); an elite shot is
-    // left to the normal path (its hitbox is destroyed, the shot recycles).
-    public static bool Rammed(GameObject go, Vector3 shipAt)
-    {
-        if (go == null) return false;
-        var elite = go.GetComponent<EliteShip>();
-        if (elite == null) return false;
-        elite.TakeHit(EliteDamage.PlayerContact, shipAt);
-        if (elite != null && elite.State != EliteState.Dead) elite.Shove(shipAt, elite.Def.hullRadius + .75f);
-        return true;
-    }
-
-    void Shove(Vector3 from, float distance)
-    {
-        Vector2 away = (Vector2)transform.position - (Vector2)from;
-        away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up;
-        Vector2 p = (Vector2)from + away * distance;
-        p = ClampGoal(p);
-        transform.position = new Vector3(p.x, p.y, 0f);
-        velocity = away * 3f;
-        Physics2D.SyncTransforms();
-    }
-
-    // ---- blink (skirmisher) ---------------------------------------------------
-
-    public Vector2 BlinkSpot()
-    {
-        Vector2 pos = transform.position;
-        Vector2 toPilot = seen - pos;
-        Vector2 side = toPilot.sqrMagnitude > 1e-4f ? new Vector2(-toPilot.y, toPilot.x).normalized : Vector2.right;
-        Vector2 best = pos;
-        float bestScore = float.MinValue;
-        BlinkSpotSafe = true;
-        if (!EliteEvasion.Enabled)
-        {
-            for (int k = 0; k < 6; k++)
-            {
-                float sign = k % 2 == 0 ? 1f : -1f;
-                float dist = Def.blinkDistance * (1f - .15f * (k / 2));
-                Vector2 c = ClampGoal(pos + side * sign * dist + Vector2.up * (k / 2) * .3f);
-                float score = Clearance(c) - Mathf.Abs((c - seen).magnitude - Def.keepDistance) * .3f;
-                if (score > bestScore) { bestScore = score; best = c; }
-            }
-            return best;
-        }
-        // either side, three lengths, level / a little up / a little down:
-        // never into something that is on its way to that spot
-        for (int k = 0; k < 18; k++)
-        {
-            float sign = k % 2 == 0 ? 1f : -1f;
-            float dist = Def.blinkDistance * (1f - .2f * ((k / 2) % 3));
-            float lift = k < 6 ? 0f : k < 12 ? .5f : -.5f;
-            Vector2 c = ClampGoal(pos + side * sign * dist + Vector2.up * lift);
-            float score = Clearance(c) - Mathf.Abs((c - seen).magnitude - Def.keepDistance) * .3f - Mathf.Abs(lift) * .2f;
-            var o = EliteEvasion.Hold(this, c, 0f, EliteEvasion.BlinkClearSeconds);
-            if (o.Hit) score -= 5f + (EliteEvasion.BlinkClearSeconds - o.hitIn) * 6f;
-            if (score <= bestScore) continue;
-            bestScore = score;
-            best = c;
-            BlinkSpotSafe = !o.Hit;
-        }
-        return best;
-    }
-
-    // Whether the last BlinkSpot() found a spot that is.
-    public bool BlinkSpotSafe { get; private set; }
-
-    // Distance to the nearest hazard's edge from `at` (capped).
-    float Clearance(Vector2 at)
-    {
-        float best = 3f;
-        var live = ClearTarget.Live;
-        for (int i = 0; i < live.Count; i++)
-        {
-            var t = live[i];
-            if (t == null || !t.isActiveAndEnabled || t.gameObject == gameObject || !ClearTarget.IsHazard(t.gameObject)) continue;
-            float d = ((Vector2)t.transform.position - at).magnitude - t.Radius - Def.hullRadius;
-            if (d < best) best = d;
-        }
-        return best;
-    }
-
-    public int Blinks { get; private set; }
-    public int Ploughed { get; private set; }
-
-    public void Blink(Vector2 to, bool attack)
-    {
-        Vector2 from = transform.position;
-        EliteSystem.Fx.BlinkBurst(from, Def.ShotColor, Def.cellWorldSize);
-        transform.position = new Vector3(to.x, to.y, 0f);
-        EliteSystem.Fx.BlinkBurst(to, Def.ShotCore, Def.cellWorldSize * .8f);
-        velocity *= .3f;
-        blinkCooldown = attack ? 1f : 2.2f;
-        planIn = 0f;
-        evading = false;
-        claim = to;
-        Blinks++;
-        Physics2D.SyncTransforms();
-    }
-
-    // ---- muzzles ------------------------------------------------------------
-
-    public Transform HullTransform => hullTf;
-
-    // The drawing's rotation right now (degrees).
-    public float ArtRotation => (Def.turnsToFace ? facing - Def.noseDeg : bank) + lean;
-
-    public Vector2 MuzzleWorld(int i)
-    {
-        if (Def.muzzles.Length == 0) return transform.position;
-        var m = Def.muzzles[Mathf.Clamp(i, 0, Def.muzzles.Length - 1)];
-        Vector2 local = Def.PixelToLocal(m.x, m.y) * HullScale;
-        return (Vector2)transform.position + Rotate(local, ArtRotation);
-    }
-
-    // The way a shot leaves muzzle i (world degrees).
-    public float MuzzleDeg(int i)
-    {
-        if (Def.muzzles.Length == 0) return facing;
-        var m = Def.muzzles[Mathf.Clamp(i, 0, Def.muzzles.Length - 1)];
-        return m.dir >= 0f ? m.dir + ArtRotation : facing;
-    }
-
-    public Vector2 NozzleWorld(int i)
-    {
-        if (nozzleLocal == null || nozzleLocal.Length == 0) return transform.position;
-        return (Vector2)transform.position + Rotate(nozzleLocal[Mathf.Clamp(i, 0, nozzleLocal.Length - 1)] * HullScale, ArtRotation);
-    }
-
-    public int NozzleCount => nozzleLocal != null ? nozzleLocal.Length : 0;
-    // Nozzle i's mount in the hull's own frame (before scale / rotation), as currently drawn.
-    public Vector2 NozzleLocalNow(int i) => nozzleLocal != null && nozzleLocal.Length > 0 ? nozzleLocal[Mathf.Clamp(i, 0, nozzleLocal.Length - 1)] : Vector2.zero;
-    public int MountedCell => mountedCell;
-    // Where engine i's glow sits in the hull's frame now (tests: it follows the drawn bell).
-    public Vector2 GlowLocal(int i) => glows != null && i >= 0 && i < glows.Length && glows[i] != null ? (Vector2)glows[i].transform.localPosition : Vector2.zero;
-
-    // The engine glows / plume mounts sit on the drawn bells of strip cell `cell` (ElitePoint.offsets: the hull banks, lifts off and
-    // parks in other drawings, so the bells move); -1: the hover cell's points (a separate parked / lift-off strip). Only when the cell
-    // changes; no allocation.
-    void MountNozzles(int cell)
-    {
-        if (cell == mountedCell || nozzleLocal == null) return;
-        mountedCell = cell;
-        for (int i = 0; i < nozzleLocal.Length; i++)
-        {
-            nozzleLocal[i] = cell >= 0 ? Def.NozzleLocal(i, cell) : Def.PixelToLocal(Def.nozzles[i].x, Def.nozzles[i].y);
-            if (plumes != null && plumes[i] != null) plumes[i].transform.localPosition = nozzleLocal[i];
-            if (glows != null && glows[i] != null) glows[i].transform.localPosition = nozzleLocal[i];
-        }
-    }
-
-    public static Vector2 Rotate(Vector2 v, float deg)
-    {
-        float r = deg * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
-        return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
-    }
-
-    public bool SightShown => sight != null && sight.enabled;
-
-    // Shows a warning sight line (the Rift Lancer's rail, the siege cannon's lane...) from `from` along `deg`: ONE hairline of
-    // a chain of hollow squares (BeamKeyline.SquareSight; whatever width a caller asks for, the cells are at least SquareEliteMin) that blinks gently between LineAlpha and
-    // LineAlphaLow with `on` (it only goes out when there is no line to show: length <= 0).
-    public void ShowSight(Vector2 from, float deg, float length, bool on) { ShowSight(from, deg, length, on, TelegraphStyle.LineWidth); }
-
-    public void ShowSight(Vector2 from, float deg, float length, bool on, float width)
-    {
-        if (sight == null) return;
-        sight.enabled = length > .01f;
-        if (!sight.enabled) return;
-        BeamKeyline.SquareSight(sight, from, deg, length, width, Def.ShotColor, on ? TelegraphStyle.LineAlpha : TelegraphStyle.LineAlphaLow);
-    }
-    // The world side of the sight line's squares as drawn, and its strength (BeamKeyline.Alpha at the line's on-beat), for the tests.
-    public float SightWidth => sight != null ? sight.transform.localScale.x : 0f;
-    public float SightAlpha => sight != null && sight.enabled ? sight.color.a : 0f;
-
-    // ---- drawing ---------------------------------------------------------------
-
-    void Animate(float dt)
-    {
-        if (frames == null) return;
-        var c = Def.cells;
-        int frame;
-        lightCell = -1;     // (the drawn parked / lift-off strips carry their own light)
-        if (State == EliteState.Parked)
-        {
-            if (parkedFrames != null) { SetSprite(parkedFrames[Mathf.FloorToInt(stateTime / (4f * EliteArt.Tick)) % parkedFrames.Length]); CurrentFrame = 0; MountNozzles(-1); return; }
-            // the launch tell: the lit cell blinks with the engine lights
-            frame = c.parkedIdle >= 0 && ParkedLightsOn ? c.parkedIdle : c.Parked;
-        }
-        else if (State == EliteState.LiftOff && liftFrames != null)
-        {
-            int f = Mathf.Min(liftFrames.Length - 1, Mathf.FloorToInt(glide.Clock / LiftSeconds * liftFrames.Length));
-            SetSprite(liftFrames[f]);
-            CurrentFrame = 0;
-            MountNozzles(-1);
-            return;
-        }
-        else if (State == EliteState.LiftOff && c.liftoff >= 0)
-            frame = glide.Clock < LiftSeconds * LiftCellShare ? c.liftoff : FlightFrame(dt);
-        else if (hitFlash > 0f && c.hit >= 0) frame = c.hit;
-        else if (State == EliteState.Attack && attackPhase == 0 && c.tell >= 0) frame = c.tell;
-        else if (State == EliteState.Attack && attackPhase == 1 && c.action >= 0) frame = c.action;
-        else frame = AnimAttackFrame(dt);
-        if (frame < 0) frame = FlightFrame(dt);
-        CurrentFrame = frame;
-        SetSprite(frames[Mathf.Min(frame, frames.Length - 1)]);
-        MountNozzles(frame);
-        // the lights wear the hull's cell, the damaged one and the burn cycle included; parked they are off until the pilot lights
-        // blink on in the launch tell (the pilot-light cell)
-        lightCell = State != EliteState.Parked || (c.parkedIdle >= 0 && frame == c.parkedIdle) ? frame : -1;
-    }
-
-    // Hold ticks (24 fps) of the many-frame animation's drawings (EliteCells.animFlight ..: the review GIFs' numbers).
-    public const int AnimFlightTicks = 2, AnimTellTicks = 3;
-    public static readonly int[] AnimActionTicks = { 1, 2, 2 };
-    public static readonly int[] AnimRecoilTicks = { 2, 3, 3 };
-
-    // The anim's attack drawing (tell by the tell's progress, action from its start, the recoil once after), -1: none (the flight
-    // frame). A damaged hull keeps its burn loop, so it plays none of it.
-    int AnimAttackFrame(float dt)
-    {
-        var c = Def.cells;
-        bool acting = State == EliteState.Attack && attackPhase == 1;
-        if (!c.HasAnim || Damaged) { animActing = false; animRecoilT = -1f; return -1; }
-        if (acting && !animActing) animActionT = 0f;
-        else if (acting) animActionT += dt;
-        if (animActing && !acting && c.HasAnimRecoil) animRecoilT = 0f;
-        animActing = acting;
-        if (State == EliteState.Attack && attackPhase == 0 && c.HasAnimTell)
-        {
-            animRecoilT = -1f;
-            int n = c.animTell.Length;
-            float k = attackClock / Mathf.Max(.05f, Attack.TellSeconds);
-            if (k < 1f) return c.animTell[Mathf.Min(n - 1, Mathf.FloorToInt(k * n))];
-            // held past its tell: the last two tremble
-            int tick = Mathf.FloorToInt((attackClock - Attack.TellSeconds) / (AnimTellTicks * EliteArt.Tick));
-            return c.animTell[Mathf.Max(0, n - 2 + tick % 2)];
-        }
-        if (acting && c.HasAnimAction)
-        {
-            int i = TickStep(animActionT, AnimActionTicks);
-            return c.animAction[Mathf.Min(i, c.animAction.Length - 1)];
-        }
-        if (animRecoilT >= 0f && State != EliteState.Attack)
-        {
-            int i = TickStep(animRecoilT, AnimRecoilTicks);
-            animRecoilT += dt;
-            if (i < c.animRecoil.Length) return c.animRecoil[i];
-            animRecoilT = -1f;
-        }
-        return -1;
-    }
-
-    static int TickStep(float t, int[] ticks)
-    {
-        float acc = 0f;
-        for (int i = 0; i < ticks.Length; i++)
-        {
-            acc += ticks[i] * EliteArt.Tick;
-            if (t < acc - 1e-5f) return i;
-        }
-        return ticks.Length;
-    }
-
-    // ---- the hull's lights (an optional <key>_lights strip: same cells as the hull, drawn additively over it) ----
-
-    // One shared additive material (the backdrop's additive sprite shader: texture x vertex colour x its alpha added on the hull).
-    static Material lightsMat;
-    public const string LightsShader = "BackdropShaders/BackdropAdditive";
-    public static Material LightsMaterial
-    {
-        get
-        {
-            if (lightsMat != null) return lightsMat;
-            var shader = Resources.Load<Shader>(LightsShader);
-            if (shader == null) return null;
-            lightsMat = new Material(shader) { name = "EliteLights", hideFlags = HideFlags.DontSave };
-            return lightsMat;
-        }
-    }
-
-    // A damaged hull wears ONE held drawing, so its lights stutter instead: this brightness (x the lights' own alpha) steps every
-    // DamagedLightTicks 24 fps ticks through an irregular pattern (never fully out).
-    public static readonly float[] DamagedLightFlicker = { 1f, 1f, .35f, 1f, .15f, .15f, 1f, .6f, 1f, 1f, .2f, .8f };
-    public const int DamagedLightTicks = 2;
-
-    public bool HasLights => lights != null;
-    public SpriteRenderer Lights => lights;
-    // The hull cell the lights show (-1: dark: parked engines-off, or docked).
-    public int LightCell => lights != null && lights.enabled ? lightCell : -1;
-
-    // Every state draws them (they keep going while damaged, hiding and retreating); they are as visible as the hull is (docked: not).
-    void RenderLights()
-    {
-        if (lights == null) return;
-        bool on = lightCell >= 0 && hull.color.a > .01f && hull.enabled;
-        lights.enabled = on;
-        if (!on) return;
-        var s = lightFrames[Mathf.Min(lightCell, lightFrames.Length - 1)];
-        if (lights.sprite != s) lights.sprite = s;
-        Color c = hull.color;
-        if (Damaged) c.a *= DamagedLightFlicker[Mathf.FloorToInt(exhaustClock * 24f / DamagedLightTicks) % DamagedLightFlicker.Length];
-        lights.color = c;
-    }
-
-    // The share of the lift-off drawn with the lift-off cell (then flight).
-    public const float LiftCellShare = .6f;
-
-    // The flying drawing: the flight loop, a bank cell while it slides
-    // sideways (by its sideways speed, with a little hysteresis), the
-    // damaged cell for good once it has lost a heart.
-    int FlightFrame(float dt)
-    {
-        var c = Def.cells;
-        if (Damaged)
-        {
-            // the damaged burn loop: every engine's flames drawn weak and ragged on the damaged hull (no loop: the one held cell)
-            if (!c.HasDamagedLoop) return c.damaged;
-            int dn = c.damagedLoop.Length;
-            damagedHold -= dt;
-            if (damagedHold <= 0f)
-            {
-                damagedStep = (damagedStep + 1) % dn;
-                float hold = EliteArt.DamagedTicks[damagedStep % EliteArt.DamagedTicks.Length] * EliteArt.Tick;
-                damagedHold += hold;
-                if (damagedHold <= 0f) damagedHold = hold;
-            }
-            return c.damagedLoop[damagedStep % dn];
-        }
-        if (c.Banks)
-        {
-            float side = velocity.x / Mathf.Max(.1f, Def.speed);
-            int was = bankCell;
-            if (bankCell == 0 && Mathf.Abs(side) > BankEnter) bankCell = side < 0f ? -1 : 1;
-            else if (bankCell != 0 && (Mathf.Abs(side) < BankExit || Mathf.Sign(side) != bankCell)) bankCell = 0;
-            if (bankCell != 0)
-            {
-                int[] loop = c.BankLoop(bankCell);
-                // (a fresh bank starts on its first drawing; an animated bank keeps its plumes burning at the flight loop's rhythm)
-                if (bankCell != was) { bankStep = 0; bankHold = EliteArt.IdleTicks[0] * EliteArt.Tick; }
-                else if (loop.Length > 1)
-                {
-                    bankHold -= dt;
-                    if (bankHold <= 0f)
-                    {
-                        bankStep = (bankStep + 1) % loop.Length;
-                        float hold = EliteArt.IdleTicks[bankStep % EliteArt.IdleTicks.Length] * EliteArt.Tick;
-                        bankHold += hold;
-                        if (bankHold <= 0f) bankHold = hold;
-                    }
-                }
-                return loop[bankStep % loop.Length];
-            }
-        }
-        // (the many-frame hover loop, when it has one, at an even AnimFlightTicks a drawing)
-        bool anim = c.HasAnimFlight;
-        int[] hover = anim ? c.animFlight : c.flight;
-        int n = hover.Length;
-        if (n <= 1) return c.Flight0;
-        frameHold -= dt;
-        if (frameHold <= 0f)
-        {
-            idleStep = (idleStep + 1) % n;
-            float hold = (anim ? AnimFlightTicks : EliteArt.IdleTicks[idleStep % EliteArt.IdleTicks.Length]) * EliteArt.Tick;
-            frameHold += hold;
-            if (frameHold <= 0f) frameHold = hold;
-        }
-        return hover[idleStep % n];
-    }
-
-    public const float BankEnter = .35f, BankExit = .2f;
-    // calm-idle pass: an upright hull never leans more than this into a sideways move (defs asked for up to 10 deg)
-    public const float BankCap = 4f;
-    // Lost a heart and has a damaged drawing: shown from then on.
-    public bool Damaged => Def.cells.damaged >= 0 && (ScriptHearts < Def.hearts || Attack.ShowsDamaged) && Engaged;
-    public int BankCell => bankCell;
-
-    void SetSprite(Sprite s)
-    {
-        if (hull.sprite != s) hull.sprite = s;
-    }
-
-    // The launch tell: running lights blink on in its last parked second.
-    bool ParkedLightsOn => State == EliteState.Parked && stateTime >= parkSeconds - EngineTellSeconds &&
-                           EliteLaunchTell.On(stateTime - (parkSeconds - EngineTellSeconds));
-
-    void Render()
-    {
-        float shudder = flinch > 0f ? Mathf.Sin(exhaustClock * 70f) * 7f * (flinch / FlinchSeconds) : 0f;
-        hullTf.localRotation = Quaternion.Euler(0f, 0f, ArtRotation + shudder);
-        if (State == EliteState.Parked)
-        {
-            RenderEngines(0f, 0f);          // (the big engine glows stay off: the one small launch light is the tell)
-            EngineLightsOn = ParkedLightsOn;
-            RenderLights();
-            return;
-        }
-        if (exitWarn) thrust = Mathf.Max(thrust, Mathf.FloorToInt(exhaustClock * 8f) % 2 == 0 ? 1.25f : .6f);
-        RenderEngines(thrust, Mathf.Clamp01(thrust));
-        RenderProcedural();
-        if (exitWarn)
-        {
-            // the exit tell: the hull pulses to the engine colour and back in hard steps until it goes
-            hull.color = Mathf.FloorToInt(exhaustClock * 6f) % 2 == 0 ? Color.Lerp(Color.white, Def.EngineColor, .55f) : Color.white;
-            warnTinted = true;
-        }
-        // a damaged elite wears ONE held drawing: the engines and a hover bob keep it alive over it
-        float bob = Damaged && !Def.cells.HasDamagedLoop && Def.cellPixels > 0 ? Mathf.Round(Mathf.Sin(exhaustClock * DamagedBobRate) * DamagedBobPixels) * Def.PixelWorld : 0f;
-        hullTf.localPosition = (Vector3)(recoilDir * recoilLen) + Vector3.up * bob;
-        RenderLights();
-    }
-
-    // Damaged (one held drawing: the flight loop's drawn flames are gone): a procedural plume of this length (x the cell), a
-    // glow pulse and a stepped hover bob of this many strip pixels at this rate (rad/s) keep the engines animating.
-    public const float DamagedExhaustScale = .4f, DamagedGlowScale = .12f, DamagedBobPixels = 5f, DamagedBobRate = 4.2f;
-    public bool DamagedEngines => Damaged;
-    // A damaged hull with a damaged burn loop draws every engine's flames in the art (animated): no procedural plume over it.
-    public bool DamagedLoops => Damaged && Def.cells.HasDamagedLoop;
-
-    // ---- procedural tell / action / hit (strips without those cells) ----
-
-    public const float FlashSeconds = .1f, RecoilKick = .14f, SquashMax = .035f, LeanMax = 3f;   // calm-idle pass: was .07 / 6 (a visible squash-and-stretch wobble)
-    static readonly Color HitTint = new Color(1f, .55f, .95f, 1f);
-
-    public bool ChargeGlowOn { get; private set; }
-    public int MuzzleFlashesShown { get; private set; }
-    public float RecoilOffset => recoilLen;
-    public float Squash { get; private set; }
-    public float Lean => lean;
-
-    // EliteAttack.Fire: a shot left muzzle i heading `deg`.
-    public void OnFired(int muzzle, float deg)
-    {
-        if (muzzleFlash == null || muzzleFlash.Length == 0) return;
-        muzzleFlash[Mathf.Clamp(muzzle, 0, muzzleFlash.Length - 1)] = FlashSeconds;
-        MuzzleFlashesShown++;
-        float r = deg * Mathf.Deg2Rad;
-        recoilDir = -new Vector2(Mathf.Cos(r), Mathf.Sin(r));
-        recoilLen = RecoilKick * Def.cellWorldSize / 1.5f;
-    }
-
-    void RenderProcedural()
-    {
-        var c = Def.cells;
-        float dt = lastDt;
-        // the tell: a charge glow at the muzzles, growing in hard steps and
-        // blinking faster near the end, and a squash and lean into it
-        bool charging = Telling && c.tell < 0 && muzzleGlows.Length > 0;
-        float k = charging ? Mathf.Clamp01(attackClock / Mathf.Max(.05f, Attack.TellSeconds)) : 0f;
-        ChargeGlowOn = false;
-        for (int i = 0; i < muzzleGlows.Length; i++)
-        {
-            var g = muzzleGlows[i];
-            if (muzzleFlash[i] > 0f) muzzleFlash[i] = Mathf.Max(0f, muzzleFlash[i] - dt);
-            if (muzzleFlash[i] > 0f && c.action < 0)
-            {
-                g.enabled = true;
-                g.color = Def.ShotCore;
-                g.transform.localScale = Vector3.one * Def.cellWorldSize * (muzzleFlash[i] > FlashSeconds * .5f ? .34f : .22f);
-            }
-            else if (charging)
-            {
-                float step = k < .34f ? .1f : k < .67f ? .16f : .22f;
-                bool blinkOn = Mathf.FloorToInt(attackClock / ((k > .7f ? 2f : 4f) * EliteArt.Tick)) % 2 == 0;
-                g.enabled = true;
-                Color col = Def.ShotColor;
-                col.a = blinkOn ? 1f : .55f;
-                g.color = col;
-                g.transform.localScale = Vector3.one * Def.cellWorldSize * step;
-                ChargeGlowOn = true;
-            }
-            else g.enabled = false;
-        }
-        float squash = charging ? SquashMax * (k < .34f ? .4f : k < .67f ? .7f : 1f) : 0f;
-        Squash = squash;
-        float leanWant = charging ? -Mathf.Clamp(Attack.Aim.x - transform.position.x, -1f, 1f) * LeanMax : 0f;
-        lean = Mathf.MoveTowards(lean, leanWant, 40f * dt);
-        if (recoilLen > 0f) recoilLen = Mathf.Max(0f, recoilLen - recoilLen * 12f * dt - .05f * dt);
-        if (c.tell < 0 || c.action < 0)
-        {
-            hullTf.localScale = new Vector3(hullBase * (1f + squash), hullBase * (1f - squash), 1f);
-            hullTf.localPosition = recoilDir * recoilLen;
-        }
-        // a hit with no hit cell: the current frame flashes
-        if (InPlay && c.hit < 0)
-            hull.color = hitFlash > 0f && Mathf.FloorToInt(hitFlash / EliteArt.Tick) % 2 == 0 ? HitTint : Color.white;
-    }
-
-    public bool EngineLightsOn { get; private set; }
-    public float Thrust => thrust;
-
-    void RenderEngines(float plume) { RenderEngines(plume, plume); }
-
-    void RenderEngines(float plume, float light)
-    {
-        EngineLightsOn = light > .05f;
-        if (plumes == null) return;
-        int ticks = Mathf.FloorToInt(exhaustClock * 24f);
-        bool damaged = Damaged;
-        bool loops = damaged && Def.cells.HasDamagedLoop;
-        float scale = (damaged || State == EliteState.Retreat) && Def.exhaustScale <= 0f && !loops ? DamagedExhaustScale : Def.exhaustScale;   // (an escape boost always shows a trail)
-        float len = Def.cellWorldSize * scale * plume;
-        // (a damaged ship's engine light stutters in hard steps)
-        float pulse = damaged && !loops ? (ticks / 3 % 2 == 0 ? 1f : .8f) : 1f;
-        for (int i = 0; i < plumes.Length; i++)
-        {
-            var p = plumes[i];
-            bool showPlume = len > .02f && scale > 0f;
-            p.enabled = showPlume;
-            if (showPlume)
-            {
-                var s = ShipExhaust.Frame(Def.exhaustShip, false, ShipExhaust.FrameAt(Def.exhaustShip, ticks + i * 3));
-                if (s != null)
-                {
-                    if (p.sprite != s) p.sprite = s;
-                    float sx = len * .42f / Mathf.Max(.01f, s.bounds.size.x), sy = len / Mathf.Max(.01f, s.bounds.size.y);
-                    p.transform.localScale = new Vector3(sx, sy, 1f);
-                }
-                else p.enabled = false;
-            }
-            var g = glows[i];
-            g.enabled = light > .05f;
-            if (g.enabled)
-            {
-                Color c = Def.EngineColor;
-                c.a = Mathf.Clamp01(light);
-                g.color = c;
-                g.transform.localScale = Vector3.one * Def.cellWorldSize * (damaged && !loops ? Mathf.Max(Def.glowScale, DamagedGlowScale) : Def.glowScale) * (.7f + .5f * light) * pulse;
-            }
-        }
     }
 
     // ---- IMovementFootprint (SpawnSpace) ---------------------------------------

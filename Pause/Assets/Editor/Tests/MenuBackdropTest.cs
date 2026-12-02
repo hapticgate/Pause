@@ -21,6 +21,7 @@ public static class MenuBackdropTest
         try
         {
             Unlocks();
+            OnlyCodexUnlocked();
             NeverRepeats();
             Persistence();
             RealAssets();
@@ -95,6 +96,64 @@ public static class MenuBackdropTest
         Check("HighestWorld is clamped to the world list", MenuBackdropSelection.HighestWorld() == last);
     }
 
+    // The home screen shows only backdrops the player has unlocked (seen in play, the Codex BACKDROPS rule), never a
+    // locked one; a fresh save gets Space's first variant, every time.
+    static void OnlyCodexUnlocked()
+    {
+        DeveloperUnlocks.SetEnabled(false);
+        int last = WorldManager.Worlds.Length - 1;
+        var all = List(last);
+        PlayerPrefs.SetString(Codex.PrefsKey, "");
+        Codex.Reload();
+        var fresh = new List<MenuBackdropSelection.Pick>();
+        MenuBackdropSelection.Unlocked(0, fresh);
+        var firstSpace = List(0)[0];
+        Check("a fresh save: only Space's first variant is offered (" + (fresh.Count > 0 ? fresh[0].ToString() : "none") + ")",
+              fresh.Count == 1 && fresh[0].Same(firstSpace) && fresh[0].world == "Space");
+        PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, last);
+        var freshAll = new List<MenuBackdropSelection.Pick>();
+        MenuBackdropSelection.Unlocked(last, freshAll);
+        Check("... even with every world reached (a Season 2 reset before the first run)", freshAll.Count == 1 && freshAll[0].Same(firstSpace));
+        bool steady = true;
+        for (int i = 0; i < 20; i++)
+        {
+            MenuBackdropSelection.ResetForTests();
+            steady &= MenuBackdropSelection.Roll(new System.Random(i)).Same(firstSpace);
+            steady &= MenuBackdropSelection.Roll(new System.Random(i)).Same(firstSpace);   // the only one: kept, not failing
+        }
+        Check("... and every roll is that one (deterministic, safe with a single backdrop)", steady);
+
+        // two unlocked: one Space variant and one Frost variant -- the rolls only ever show those two
+        MenuBackdropSelection.Pick space2 = new MenuBackdropSelection.Pick(), frost = new MenuBackdropSelection.Pick();
+        foreach (var p in all) { if (p.world == "Space" && !p.Same(firstSpace) && !space2.Valid) space2 = p; if (p.world == "Frost" && !frost.Valid) frost = p; }
+        PlayerPrefs.SetString(Codex.PrefsKey, CodexBackdrops.IdFor(space2.world, space2.variant) + "," + CodexBackdrops.IdFor(frost.world, frost.variant));
+        Codex.Reload();
+        var some = new List<MenuBackdropSelection.Pick>();
+        MenuBackdropSelection.Unlocked(last, some);
+        Check("only the unlocked backdrops are offered (" + some.Count + ")", some.Count == 2 && some.Exists(p => p.Same(space2)) && some.Exists(p => p.Same(frost)));
+        bool onlyThose = true;
+        MenuBackdropSelection.ResetForTests();
+        var rng = new System.Random(5);
+        for (int i = 0; i < 100; i++)
+        {
+            var p = MenuBackdropSelection.Roll(rng);
+            onlyThose &= p.Same(space2) || p.Same(frost);
+        }
+        Check("100 rolls never show a locked backdrop", onlyThose);
+        var dock = MenuBackdropSelection.DockPick(frost, new System.Random(2));
+        Check("the dock's Space sky is an unlocked one too (" + dock + ")", dock.Same(space2));
+        Check("a world reached but not flown offers nothing of it", !some.Exists(p => p.world != "Space" && p.world != "Frost"));
+
+        DeveloperUnlocks.SetEnabled(true);
+        var dev = new List<MenuBackdropSelection.Pick>();
+        MenuBackdropSelection.Unlocked(last, dev);
+        Check("developer mode shows every backdrop", dev.Count == all.Count);
+        DeveloperUnlocks.SetEnabled(false);
+        PlayerPrefs.SetString(Codex.PrefsKey, "");
+        Codex.Reload();
+        MenuBackdropSelection.ResetForTests();
+    }
+
     static void NeverRepeats()
     {
         foreach (int h in new[] { 0, 1, WorldManager.Worlds.Length - 1 })
@@ -126,6 +185,7 @@ public static class MenuBackdropTest
     {
         MenuBackdropSelection.ResetForTests();
         PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);
+        TestHarness.SeeAllBackdrops();   // every backdrop flown: the roll may pick any of them
         var rng = new System.Random(3);
         var home = MenuBackdropSelection.Enter("startS4", rng);
         int rolls = MenuBackdropSelection.Rolls;

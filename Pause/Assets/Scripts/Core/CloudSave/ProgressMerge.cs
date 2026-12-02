@@ -213,11 +213,21 @@ public static class ProgressMerge
     }
 
     // A collected unlock reward stays collected on every device: union.
+    // Songs (CodexPayout: LEGACY MARKS): a side that is in Season 2 and never had Season 1 progress settles its own
+    // bare song marks as Season 2's BEFORE the union, so the other side's Season 1 proof of the same song (another
+    // history of the account) cannot reopen what this side collected in Season 2.
     public static string[] MergePaid(ProgressSnapshot a, ProgressSnapshot b)
     {
-        var all = new HashSet<string>(a.codexPaid ?? new string[0]);
-        all.UnionWith(b.codexPaid ?? new string[0]);
+        var all = SettledPaid(a);
+        all.UnionWith(SettledPaid(b));
         return ProgressSnapshot.IdList(all);
+    }
+
+    static HashSet<string> SettledPaid(ProgressSnapshot s)
+    {
+        var paid = new HashSet<string>(s.codexPaid ?? new string[0]);
+        if (s.season >= SeasonConfig.CurrentSeason && !Season2Migration.RefundSettled(s)) CodexPayout.SettleNeverSeason1(paid);
+        return paid;
     }
 
     // Codex rules. An entry is CLEARED on a side when that side knows it

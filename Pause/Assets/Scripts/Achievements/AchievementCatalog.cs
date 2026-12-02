@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 
-// The 69 achievements in one reviewable table (docs/achievements-redesign.md
+// The 70 achievements in one reviewable table (docs/achievements-redesign.md
 // has the design; this is its code form, and the store CSV exporter and the
 // tests read it). Ids are stable snake_case keys: they name the saved state,
 // the badge art (Resources/Achievements/<id>) and the store rows.
 //
-// All 69 are live.
+// All 70 are live.
 //
 // Counters (lifetime, shared between achievements):
 //   kills rocks mines elites stars deaths blinks spent   Add()ed per event
+//   home_kills                                           ships tapped down on the home screen (TitleScreenTraffic)
 //   ships codex bosses elite_w0..6                       recounted from owned state
 //   best_chain best_loop best_score                      SetAtLeast()
 public static class AchievementCatalog
@@ -33,7 +34,7 @@ public static class AchievementCatalog
             return n;
         }
     }
-    public const int Count = 69;
+    public const int Count = 73;
     public const int TotalPoints = 1000;
 
     // Single-run score thresholds. The design table had 10k / 50k / 150k, but a
@@ -43,7 +44,7 @@ public static class AchievementCatalog
 
     public const string CKills = "kills", CRocks = "rocks", CMines = "mines", CElites = "elites", CStars = "stars",
         CDeaths = "deaths", CBlinks = "blinks", CSpent = "spent", CShips = "ships", CCodex = "codex",
-        CBosses = "bosses", CChain = "best_chain", CLoop = "best_loop", CScore = "best_score";
+        CBosses = "bosses", CHomeKills = "home_kills", CLowDust = "low_dust", CChain = "best_chain", CLoop = "best_loop", CScore = "best_score";
 
     public static string EliteCounter(int world) { return "elite_w" + world; }
     public const int EliteWorlds = 7;
@@ -140,7 +141,22 @@ public static class AchievementCatalog
         D("pause_hoarder", "Time Banker", "Hold 15 pauses at once.", 10, S, Pause, "score.incromentPause"),
         D("pause_perfect_dodge", "Perfect Pause", "Blink out of a hostile shot's path.", 25, G, Pause, "movePlayer teleport probe + AchievementEvents.PlayerHurt", hidden: true),
         D("escape_danger_10", "Hot Escape", "Survive 10 portal danger levels in a single escape.", 5, G, Skill, "PortalPressure.Tick -> AchievementTracker.OnDangerSurvived(10)"),
+        // in game only (InGameOnly): no Play Games / Game Center row, never reported
+        D("meta_target_practice", "Target Practice", "Destroy 10 ships on the home screen.", 5, B, Meta, "TitleScreenTraffic.ShipTappedDown -> AchievementTracker.OnHomeShipTapped", CHomeKills, 10, steps: 10),
+        // the altitude change's low pass (in game only, like Target Practice)
+        D("low_treetop_flyer", "Treetop Flyer", "Fly a whole low pass without losing a heart.", 5, S, Skill, "AltitudeChange.Tally -> AchievementTracker.OnLowPass (clean)"),
+        D("low_dust_skimmer", "Dust Skimmer", "Collect 500 star dust during low passes.", 5, B, Dust, "AltitudeChange.Tally -> AchievementTracker.OnLowPass (dust)", CLowDust, LowDustTarget, steps: LowDustTarget),
+        D("low_into_the_maw", "Into the Maw", "Destroy the Dune-Eater or the Iron Kraken down low.", 10, G, Boss, "BossEncounter.BeginOutro -> AchievementTracker.OnBossOutro (AltitudeChange.LowBossFight)"),
     };
+    public const int LowDustTarget = 500;
+
+    // In-game only (user, 2026-11-29): unlocked, shown in the Codex tab and paid like any other, but never a Play Games
+    // or Game Center achievement (no store row, no id, never reported: AchievementSync / AchievementIds check InStores).
+    public static readonly HashSet<string> InGameOnly = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw" };
+    public static bool InStores(AchievementDef d) { return d != null && !InGameOnly.Contains(d.id); }
+    // The achievements the stores have (the CSV exports, the store ids, the 1000-point cap).
+    public static readonly AchievementDef[] StoreDefs = Array.FindAll(All, d => !InGameOnly.Contains(d.id));
+    public const int StoreCount = 69;
 
     // Points that the stores see (Play Games / Game Center: tier-independent).
     static Dictionary<string, AchievementDef> byId;

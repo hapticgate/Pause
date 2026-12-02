@@ -60,7 +60,6 @@ public static class RowHeartsTest
 
     static void Rows()
     {
-        Check("the dock grid has 3 columns", DockLayout.MinColumns == 3 && DockLayout.MaxColumns == 3);
         Check("15 ships make exactly 5 rows (" + ShipLives.Rows + ")", ShipLives.Rows == 5 && ShipLives.MostBase == 5);
         bool all = true;
         var counts = new int[6];

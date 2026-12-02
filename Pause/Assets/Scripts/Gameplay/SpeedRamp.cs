@@ -65,7 +65,7 @@ public static class SpeedRamp
     // holds the speed (BossEncounter.SpeedLocked).
     public static void AddBoost()
     {
-        if (BossEncounter.SpeedLocked) return;
+        if (BossEncounter.SpeedLocked || AltitudeSpeed.Held) return;   // (a boss, or the low pass, holds the speed)
         boostTarget = Mathf.Min(MaxBoost, boostTarget + BoostPerAtom);
     }
 

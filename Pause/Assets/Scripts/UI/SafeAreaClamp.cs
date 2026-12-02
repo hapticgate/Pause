@@ -17,7 +17,9 @@ public class SafeAreaClamp : MonoBehaviour
     // Scene object names this is attached to on load (like CameraFit's
     // BackdropNames): only elements that are centre-anchored with a big fixed
     // offset need it.
-    public static readonly string[] Names = { "BackButton", "placeFingerHereText" };
+    // (The scenes' BACK itself is the shared BackButton now, top-left: what is clamped is its foot, the empty slot it left
+    // at the bottom of the Options column, which the column still stands on.)
+    public static readonly string[] Names = { BackButton.FootName, "placeFingerHereText" };
     public static readonly string[] Scenes = { "creditsS7", "leaderboardS3", "gameS1" };
     public const float Margin = 16f;
     // The Options column's top rows (LEADERBOARD SETTINGS, the headings...) keep this much clear below the safe
@@ -59,12 +61,13 @@ public class SafeAreaClamp : MonoBehaviour
     {
         if (System.Array.IndexOf(Scenes, sceneName) < 0) return;
         if (System.Array.IndexOf(PortraitReferenceScenes, sceneName) >= 0) UsePortraitReference();
+        if (System.Array.IndexOf(BackButton.Scenes, sceneName) >= 0) BackButton.AdoptScene();
         foreach (string name in Names)
         {
             var go = SceneUtil.FindAny(name);
             if (go == null || !(go.transform is RectTransform)) continue;
             var c = go.GetComponent<SafeAreaClamp>() ?? go.AddComponent<SafeAreaClamp>();
-            c.carryColumn = name == "BackButton" && System.Array.IndexOf(ColumnScenes, sceneName) >= 0;
+            c.carryColumn = name == BackButton.FootName && System.Array.IndexOf(ColumnScenes, sceneName) >= 0;
             c.Apply();
         }
     }
@@ -120,9 +123,11 @@ public class SafeAreaClamp : MonoBehaviour
     }
 
     // The highest y (canvas units) the Options column may reach: under the safe area and any camera cutout, plus a margin.
+    // The column also stays under the shared BACK's band (top-left).
     public static float ColumnSafeTop(Rect area, float scaleFactor)
     {
-        return area.yMax - ScreenInfo.TopObstructionInset / scaleFactor - ColumnTopMargin;
+        float top = area.yMax - ScreenInfo.TopObstructionInset / scaleFactor - ColumnTopMargin;
+        return Mathf.Min(top, area.yMin + BackButton.ContentTopPixels() / Mathf.Max(scaleFactor, .0001f));
     }
 
     // The rows above BACK ride with it, or scroll when the canvas is too short for them (OptionsScroll). Rows added

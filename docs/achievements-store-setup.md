@@ -1,5 +1,14 @@
 # Achievements store setup (Google Play Games Services and Game Center)
 
+> **Update 2026-11-29 (the altitude change).** The game has 73 achievements: three more are **in game only**, like
+> Target Practice -- `low_treetop_flyer` "Treetop Flyer", `low_dust_skimmer` "Dust Skimmer" and `low_into_the_maw`
+> "Into the Maw" (`AchievementCatalog.InGameOnly`). No Play Games or Game Center row, no id, never reported: the stores
+> still have 69 achievements and 1000 points; nothing to create.
+
+> **Update 2026-11-29.** The game has 70 achievements, but `meta_target_practice` "Target Practice" (destroy 10 ships on
+> the home screen) is **in game only** (`AchievementCatalog.InGameOnly`): it has no Play Games or Game Center row, no id,
+> and is never reported. The stores still have 69 achievements and 1000 points; nothing to create.
+
 > **Update (68 achievements, 1000 points).** `escape_danger_10` "Hot Escape" (10 points, Revealed, standard, icon `play-icons-512/escape_danger_10.png`)
 > is new and still needs creating in Play Console and App Store Connect; until its id is pasted into `Resources/AchievementStoreIds.csv` it is never reported.
 

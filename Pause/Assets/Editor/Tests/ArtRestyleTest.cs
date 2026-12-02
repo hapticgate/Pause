@@ -79,14 +79,15 @@ public static class ArtRestyleTest
     // Palette compliance
     // ------------------------------------------------------------------
 
-    // Guide palette (§1), the UI sample tones (CARD, MUTED) and the white /
-    // grey template tones that are tinted at runtime.
+    // Guide palette (§1), the UI sample tones (CARD, MUTED), the white /
+    // grey template tones that are tinted at runtime, and the semantic tags' reward pair.
     static readonly string[] UiPalette =
     {
         "070A16", "0E1424", "1A1F45", "2A2E6B", "3A2A5C", "D8232C", "86121F", "FF5B45", "F2862B", "FFB43C",
         "A9481A", "1FB5B9", "6EF2EE", "0F5E6A", "FF2E88", "8E1450", "140C14", "F4EAD4", "2C2D40", "1A1A28",
         "5A5C78", "5A6A88", "262D44", "A3B4CC", "151B30", "8C93B8",
         "FFFFFF", "BFBFBF", "B8B8B8", "2C3346", "B4B4B4",
+        "FFD84A", "B7790F",     // the semantic tags' REWARD gold and its shade (TagPalette.Reward / RewardShade: dp_slab_reward)
     };
 
     // The pixel-atom family: INK + four ramps (shadow, base, light, kick),

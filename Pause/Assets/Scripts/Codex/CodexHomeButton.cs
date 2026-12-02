@@ -199,9 +199,9 @@ public class CodexHomeButton : MonoBehaviour
         }
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Truncate;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 22;
-        label.resizeTextMaxSize = 38;
+        // 22..38 like the other rows, no best-fit: HomeButtonFit.HugWidth gives it one size (best-fit's run of sizes per
+        // device scale overflowed Orbitron-Bold's atlas)
+        HomeButtonFit.SetRange(label, 22, 38);
         var lrt = label.rectTransform;
         lrt.anchorMin = new Vector2(0f, 1f - LabelShare);
         lrt.anchorMax = Vector2.one;
@@ -210,9 +210,7 @@ public class CodexHomeButton : MonoBehaviour
         counter = CodexUi.NewText("Counter", transform, font, "", 16, CodexUi.Title, TextAnchor.UpperCenter);
         counter.horizontalOverflow = HorizontalWrapMode.Wrap;
         counter.verticalOverflow = VerticalWrapMode.Truncate;
-        counter.resizeTextForBestFit = true;
-        counter.resizeTextMinSize = 11;
-        counter.resizeTextMaxSize = 16;
+        HomeButtonFit.SetRange(counter, 11, 16);
         CodexUi.AddOutline(counter.gameObject, CodexUi.Ink, 1.5f);
         var crt = counter.rectTransform;
         crt.anchorMin = Vector2.zero;
@@ -323,12 +321,12 @@ public class CodexHomeButton : MonoBehaviour
         var canvas = GetComponentInParent<Canvas>();
         float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
         var lr = label.rectTransform.rect;
-        string sig = label.text + "|" + lr.size + "|" + scale + "|" + label.cachedTextGenerator.fontSizeUsedForBestFit;
+        string sig = label.text + "|" + lr.size + "|" + scale + "|" + label.fontSize + "|" + label.cachedTextGenerator.fontSizeUsedForBestFit;
         if (!force && sig == badgeSig) return;
         // the plate hugs the word: a changed word re-hugs first, so the badge never has to sit over the last glyph
         HomeButtonFit.RefitRow((RectTransform)transform);
         lr = label.rectTransform.rect;
-        sig = label.text + "|" + lr.size + "|" + scale + "|" + label.cachedTextGenerator.fontSizeUsedForBestFit;
+        sig = label.text + "|" + lr.size + "|" + scale + "|" + label.fontSize + "|" + label.cachedTextGenerator.fontSizeUsedForBestFit;
         float right, top, lastTop;
         if (!MeasureWord(out right, out top, out lastTop)) return;
         badgeSig = sig;

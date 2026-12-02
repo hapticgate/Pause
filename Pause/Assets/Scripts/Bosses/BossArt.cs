@@ -716,6 +716,7 @@ public static class BossArt
                 into.Add(ImpactFolder + "attack/" + boss.damageKey.ToLowerInvariant() + "_" + names[c] + "_stage1");
         }
         if (!string.IsNullOrEmpty(boss.deathKey)) into.Add(Folder + boss.deathKey + "_death");
+        if (LowBossEmergence.Has(boss)) into.Add(LowBossEmergence.SheetPath(boss));   // a low boss's emergence flipbook
         BossAnim.WarmPaths(boss, into);
     }
 
@@ -746,6 +747,9 @@ public static class BossArt
         EnemyDeathAudio.QueueBossWarm(boss.artKey, k);   // its death scream and heart-loss blows, decoded before the fight
         if (!string.IsNullOrEmpty(boss.deathKey))
             FirstUseWarm.Add(k + "death", Folder + boss.deathKey + "_death", typeof(Texture2D), () => DeathStrip(boss, 0));
+        // a low boss (the Dune-Eater, the Iron Kraken): its emergence flipbook is loaded and sliced during the level too
+        if (LowBossEmergence.Has(boss))
+            FirstUseWarm.Add(k + "emerge", LowBossEmergence.SheetPath(boss), typeof(Texture2D), () => LowBossEmergence.FramesFor(boss));
     }
 
     public static string WarmKey(BossDef boss) { return "boss:" + boss.artKey + ":"; }

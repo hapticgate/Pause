@@ -4,8 +4,9 @@ using UnityEngine;
 
 // The elite-dock audit rules, in every planet world and ground set (DockGrade.Strict on, the game's own rules): never more than one dock on the
 // ground at a time (a new one only after the last has scrolled off), every dock on solid ground its world allows (Frost: snow flat / ice sheet /
-// quay, never a lead of water, no floating rig / icebreaker / rig bay; Ember: crust, never lava; Tide: a painted deck only, so none in the
-// open-sea sets; Desert: never the cliffs; Storm: only the four self-supporting launch rigs), each dock drawn in a per-backdrop colour that
+// quay, never a lead of water, no floating rig / icebreaker / rig bay; Ember: crust, never lava; Tide: a painted deck only -- but the story
+// loop v3, whose quays and roofs are all painted city under the keep-out discs, moors its floating launch sites on the roadstead's open water,
+// and the WILD open-sea sets v1 / v4 (TideTuning.IsWild: no deck at all) float theirs on the open sea, TideTuning.DockRule; Desert: never the cliffs; Storm: only the four self-supporting launch rigs), each dock drawn in a per-backdrop colour that
 // only ever darkens it, and Space's docks one at a time too.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod DockAuditTest.Run
@@ -94,7 +95,7 @@ public static class DockAuditTest
                         var cls = planner.ClassAt(p.x, planner.GroundY(p.y));
                         if (world == "Frost" && (cls & (GroundClass.Open | GroundClass.Canopy | GroundClass.Built)) == 0) onGround = false;
                         if (world == "Ember" && (cls & GroundClass.Land) == 0) onGround = false;
-                        if (world == "Tide" && (cls & GroundClass.Built) == 0) onGround = false;
+                        if (world == "Tide" && (cls & TideTuning.DockRule(variant).on) == 0) onGround = false;     // (a deck; the story loop's and the wild sets': open water)
                         if (world == "Desert" && cls == GroundClass.Canopy) onGround = false;
                     }
                     if (p.dockTint.r > 1.001f || p.dockTint.g > 1.001f || p.dockTint.b > 1.001f || p.dockTint.r < .1f) tinted = false;
@@ -108,8 +109,7 @@ public static class DockAuditTest
         Check(tag + "every dock on ground its world allows", onGround);
         Check(tag + "every dock drawn in a darkening colour", tinted);
         Check(tag + "no floating dock kind (rig, icebreaker, rig bay, old Storm machines)", !bannedKind);
-        if (world == "Tide" && TideTuning.OpenSea[variant]) Debug.Log("[DKA] note  " + tag + "open sea: " + seen + " frames with a dock, only on its few painted decks");
-        else Check(tag + "docks do come (" + seen + " frames with one in view)", seen > 0);
+        Check(tag + "docks do come (" + seen + " frames with one in view)", seen > 0);     // (Tide's wild open-sea sets too: their docks float)
         Object.DestroyImmediate(wb.gameObject);
     }
 }

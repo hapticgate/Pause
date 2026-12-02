@@ -9,7 +9,8 @@ using UnityEngine;
 //   * ART: the tile (its size is the json's tileW x tileH, the period; no pink), its class grid covering it in square cells, the overlay
 //     atlas (no pink, every overlay's 8 frames) and its site data agree with the placement lead's install manifest (placement_r3~/
 //     install_tide_v<n>.json: one overlay per `draw: true` entry, its site texel, its frame's top-left, its frame time = its kind's
-//     (TidePropsTuning, = props.json frameMs), its animated pixels per frame); the keep-out discs are keepout_tide_v<n>.json's;
+//     (TidePropsTuning, = props.json frameMs; a natural overlay of a WILD set -- TideTuning.IsWild: v1, v4 -- whose kind is no props
+//     kind, the json's own = the manifest's), its animated pixels per frame); the keep-out discs are keepout_tide_v<n>.json's;
 //   * PLACEMENT (no render): the director makes exactly one overlay per manifest entry, 8 frames each, deals no static prop (only the
 //     marine life) over 60 s, and draws each overlay's frame with its top-left at the manifest's frame_topleft_screen_px (+- 1 px) from
 //     the top-left of the mid tile copy it lies on (measured from the drawn tile copy and the drawn sprite, not from the data);
@@ -197,7 +198,9 @@ public static class TideBakedTest
             int k = TidePropsTuning.IndexOf(m.kind);
             if (d.kind != m.kind || d.x != m.site_texel[0] || d.y != m.site_texel[1] || Mathf.Abs(tlx - m.frame_topleft_screen_px[0]) > .06f || Mathf.Abs(tly - m.frame_topleft_screen_px[1]) > .06f ||
                 d.w != m.frame_px[0] || d.h != m.frame_px[1] || m.frames != TideBaked.Frames) bad += m.overlay + ":site ";
-            if (k < 0 || ms != m.frame_ms || ms != TidePropsTuning.Kinds[k].ms || d.ms != ms) bad += m.overlay + ":ms(" + ms + " vs " + m.frame_ms + ") ";
+            // (a kind of the props table runs at the table's frame time; a natural overlay of a wild set -- breakers, gannets, seals, the
+            // plankton glow: no kind of the table -- at the json's own, which must be the manifest's)
+            if (ms != m.frame_ms || d.ms != ms || (k >= 0 && ms != TidePropsTuning.Kinds[k].ms)) bad += m.overlay + ":ms(" + ms + " vs " + m.frame_ms + ") ";
             int count = 0; bool cells = true;
             for (int f = 0; f < TideBaked.Frames; f++)
             {

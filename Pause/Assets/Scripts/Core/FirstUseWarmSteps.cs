@@ -85,6 +85,8 @@ public static class FirstUseWarmSteps
     {
         FirstUseWarm.Add("cue:legacyexplosion", "Weapons/LegacyExplosion", typeof(Texture2D), () => LegacyExplosionFx.Frames());
         FirstUseWarm.Add("cue:damagefx", "ShipArt/DamageFx", typeof(Texture2D), () => ShipDamageFx.Frame(0, 0));
+        // the boss card's WARNING slab in DANGER red (BossIntroUI.DangerWarning: one GPU read-back, cached): before any boss, not mid-entrance
+        FirstUseWarm.Add("cue:bosswarning", () => BossIntroUI.DangerWarning(BossArt.Warning()));
     }
 
     public static int AchievementArtWarmed = 6;

@@ -285,9 +285,7 @@ public class PortalPressureHud : MonoBehaviour
         rt.sizeDelta = new Vector2(r.width / scale, r.height / scale);
         rt.anchoredPosition = new Vector2(r.center.x / scale, r.yMax / scale);
         // the text shrinks to the band rather than spill over a rail
-        chip.resizeTextForBestFit = true;
-        chip.resizeTextMinSize = 12;
-        chip.resizeTextMaxSize = ChipFontSize;
+        OneSizeText.Apply(chip, 12, ChipFontSize);
         chip.horizontalOverflow = HorizontalWrapMode.Wrap;
 
         float l = band.left / screen.x, rr = band.right / screen.x;
@@ -307,7 +305,7 @@ public class PortalPressureHud : MonoBehaviour
         switch (signal)
         {
             case PortalPressure.Signal.GraceOver:
-                WorldBanner.Show(PortalPressure.Urge);
+                WorldBanner.Show(PortalPressure.Urge, 2.5f, WorldBanner.Style.Classic, TagPalette.Role.Warn);   // an urge: a warning
                 BossWarningAudio.Play(BossWarningBeat.Announce, 0);
                 break;
             case PortalPressure.Signal.LevelUp:

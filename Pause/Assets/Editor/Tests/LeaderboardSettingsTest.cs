@@ -88,9 +88,8 @@ public static class LeaderboardSettingsTest
             LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
             LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
         };
-        foreach (int season in SeasonConfig.SharedSeasonFilters())
-            for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) keys.Add(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c, season));
-        keys.Add(SharedLeaderboardService.SeasonFilterKey);
+        for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) keys.Add(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c));
+        keys.Add(SharedLeaderboardService.LegacySeasonFilterKey);
         return keys.ToArray();
     }
 
@@ -314,59 +313,15 @@ public static class LeaderboardSettingsTest
         var panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
         int rows; bool allS1;
         int badges = Badges(panel, out rows, out allS1);
-        Check("seasons: the filter defaults to ALL, the chip says so, the board loads every season",
-              panel.SharedMode && panel.SeasonButton != null && panel.SeasonFilter == 0 && panel.SeasonChipText == "ALL"
-              && sharedFake.LoadSeasons.Count > 0 && sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == 0);
-        Check("seasons: ALL keeps the Season 1 rows and their scores, each with an S1 badge (p0, p3, p6, p9 in the top 10)",
+        Check("seasons: no SEASON filter chip: the tab row is just the tabs (2), full width",
+              panel.SharedMode && panel.Tabs.Count == 2 && panel.PanelRoot.Find("SeasonFilter") == null);
+        Check("seasons: one board keeps the Season 1 rows and their scores, each with an S1 badge (p0, p3, p6, p9 in the top 10)",
               rows == 10 && badges == 4 && allS1 && RowName(panel, 0).Contains("PILOT0") && RowName(panel, 3).Contains("PILOT3")
-              && panel.PanelRoot.Find("List/Rows/Row0/Season") != null && panel.PanelRoot.Find("List/Rows/Row1/Season") == null);
-        Check("seasons: the chip is a tab-height target that does not take a tab's place",
-              panel.Tabs.Count == 2 && ((RectTransform)panel.SeasonButton.transform).rect.height + 2f * LeaderboardPanel.TabTouchMargin >= LeaderboardPanel.MinTapUnits - .1f
-              && ((RectTransform)panel.SeasonButton.transform).rect.width >= LeaderboardPanel.MinTapUnits);
-
-        panel.SeasonButton.onClick.Invoke();
-        badges = Badges(panel, out rows, out allS1);
-        Check("seasons: one tap shows S2: only Season 2 rows (8 others + the own row), no badges, ranked from #1",
-              panel.SeasonFilter == SeasonConfig.CurrentSeason && panel.SeasonChipText == "S2" && rows == 9 && badges == 0
-              && sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == SeasonConfig.CurrentSeason
-              && RowName(panel, 0).Contains("PILOT1") && panel.PanelRoot.Find("List/Rows/Row0/Rank").GetComponent<Text>().text == "#1"
-              && panel.PlayerRowShown && panel.PlayerRankText == "#9");
-
-        panel.SeasonButton.onClick.Invoke();
-        badges = Badges(panel, out rows, out allS1);
-        var ownName = panel.PanelRoot.Find("PlayerRow/Row/Name");
-        Check("seasons: the next tap shows S1: the four Season 1 rows, badged, ranked #1..#4; the own (Season 2) row is not one of them",
-              panel.SeasonFilter == 1 && panel.SeasonChipText == "S1" && rows == 4 && badges == 4 && allS1
-              && RowName(panel, 0).Contains("PILOT0") && RowName(panel, 3).Contains("PILOT9")
-              && panel.PanelRoot.Find("List/Rows/Row3/Rank").GetComponent<Text>().text == "#4"
-              && panel.PlayerRankText == "#--" && ownName != null && ownName.GetComponent<Text>().text.Contains("NO SCORE YET"));
+              && panel.PanelRoot.Find("List/Rows/Row0/Season") != null && panel.PanelRoot.Find("List/Rows/Row1/Season") == null
+              && panel.PanelRoot.Find("List/Rows/Row0/Rank").GetComponent<Text>().text == "#1");
         panel.SelectBoard(LeaderboardBoards.BoostedRuns);
         badges = Badges(panel, out rows, out allS1);
-        Check("seasons: the filter holds on the Power-Ups tab too", sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == 1 && rows == 4 && badges == 4);
-        panel.SelectBoard(LeaderboardBoards.TopScore);
-        LeaderboardPanel.Close();
-
-        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
-        Check("seasons: the filter is kept between opens", panel.SeasonFilter == 1 && panel.SeasonChipText == "S1");
-        panel.SeasonButton.onClick.Invoke();
-        Check("seasons: and wraps back to ALL", panel.SeasonFilter == 0 && panel.SeasonChipText == "ALL" && SharedLeaderboardService.SeasonFilter == 0);
-        LeaderboardPanel.Close();
-
-        // A filter is a separate cached page: switching filters reads once each, switching back is free.
-        Setup();
-        sharedFake.Seed(SharedTable.Main, "a", Doc("A", SharedBoardLimits.Android, 100, 10, 1, 1));
-        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
-        int reads = sharedFake.LoadCalls;
-        panel.SetSeasonFilter(1);
-        panel.SetSeasonFilter(0);
-        Check("seasons: each filter has its own cached page (ALL again costs no read)", sharedFake.LoadCalls == reads + 1);
-        LeaderboardPanel.Close();
-
-        // The native panel has no season chip (the store boards are per season already).
-        Setup();
-        SharedLeaderboardService.SharingOn = false;
-        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
-        Check("seasons: the native panel shows no SEASON chip", !panel.SharedMode && panel.SeasonButton == null);
+        Check("seasons: the Power-Ups tab badges its Season 1 rows too", rows == 10 && badges == 4 && allS1);
         LeaderboardPanel.Close();
     }
 
@@ -575,10 +530,13 @@ public static class LeaderboardSettingsTest
         Setup();
         modal = LeaderboardSettingsPanel.Open(null, Phone, PhoneSafe);
         bool tall = true, type = true;
+        // The shared BACK (BackButton, top-left since 2026-12-01) is not one of the modal's panel-unit controls: it is
+        // sized by the screen (48 dp / 44 pt, BackButton.WidthDp x HeightDp), not in this canvas's units, so on a phone
+        // drawn above UiScale's floor it is fewer than 100 units tall. BackButtonTest and the ScreenFit BACK check size it.
         foreach (var b in modal.GetComponentsInChildren<Button>())
-            if (((RectTransform)b.transform).rect.height < 99.9f) tall = false;
+            if (b.GetComponent<BackButton>() == null && ((RectTransform)b.transform).rect.height < 99.9f) tall = false;
         foreach (var x in modal.GetComponentsInChildren<Text>())
-            if (x.resizeTextForBestFit ? x.resizeTextMinSize < 16 : x.fontSize < 16) type = false;
+            if (x.GetComponentInParent<BackButton>() == null && (x.resizeTextForBestFit ? x.resizeTextMinSize < 16 : x.fontSize < 16)) type = false;
         Check("sizes: every button is a 100-unit target", tall);
         Check("sizes: all type is 16 units or more", type);
         Check("sizes: the phone shows the whole modal without scrolling", !modal.Scrolls);

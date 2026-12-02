@@ -255,3 +255,59 @@ public static class BossBeat
         clock.Sample(AudioSettings.dspTime, hz > 0.0 ? source.timeSamples / hz : source.time, source.isPlaying);
     }
 }
+
+// THE LEVEL SONG's beat clock (BeatMaps.ForLevel): the same clock the boss fight runs on, over the world's own track while
+// the level plays. Only the altitude change listens (AltitudeFeel: its music sweep closes and opens on the beat, and the entry
+// shadows lead by a beat); nothing in play is timed by it. Attached while a pass is on, to the track actually playing: a
+// source playing anything but the map's clip (the boss track, a swap) has no clock, and the listeners fall back to a plain
+// AltitudeTuning.FallbackBeatSeconds beat.
+public static class LevelBeat
+{
+    static BeatClock clock;
+    static AudioSource source;
+    static AudioClip clip;
+
+    public static IBeatSource Source => clock != null && clock.Active ? clock : null;
+    public static bool Attached => clock != null;
+
+    // Seconds per beat right now (the fallback without a clock).
+    public static float BeatSeconds
+    {
+        get
+        {
+            var s = Source;
+            double spb = s != null ? s.SecondsPerBeat : 0.0;
+            return spb > .2 && spb < 2.0 ? (float)spb : AltitudeTuning.FallbackBeatSeconds;
+        }
+    }
+
+    public static bool Attach(AudioSource src, string worldName)
+    {
+        Detach();
+        var map = BeatMaps.ForLevel(worldName);
+        if (src == null || map == null || src.clip == null) return false;
+        // only the map's own track: "WorldMusic/Frost_Main" plays as a clip named "Frost_Main"
+        if (string.IsNullOrEmpty(map.clip) || !map.clip.EndsWith("/" + src.clip.name)) return false;
+        source = src;
+        clip = src.clip;
+        clock = new BeatClock(map, clip.length);
+        Tick();
+        return true;
+    }
+
+    public static void Detach()
+    {
+        clock = null;
+        source = null;
+        clip = null;
+    }
+
+    public static void Tick()
+    {
+        if (clock == null) return;
+        if (source == null || source.clip != clip) { Detach(); return; }
+        double hz = clip.frequency;
+        clock.Pitch = source.pitch;
+        clock.Sample(AudioSettings.dspTime, hz > 0.0 ? source.timeSamples / hz : source.time, source.isPlaying);
+    }
+}

@@ -9,7 +9,9 @@ using UnityEngine.SceneManagement;
 //           tutorial) rolls one backdrop: a random world among those the
 //           player has reached (Space always; Frost / Verdant / Ember / Tide once
 //           highestWorld gets there), then a random variant (v1..v4) of it,
-//           never the world + variant shown last. Navigating between the
+//           never the world + variant shown last. Only backdrops unlocked in
+//           the Codex (seen in play) are offered (MenuBackdropSelection.Unlocked);
+//           with none unlocked yet it is Space's first variant. Navigating between the
 //           menu pages (home, credits, options, shop) keeps that backdrop.
 //   WHAT    BackdropSet in its tiles-only mode: only the chosen variant's
 //           sky / far / mid / flow textures are loaded (no atlases, no
@@ -44,7 +46,7 @@ public static class MenuBackdropSelection
         if (menu.world == "Space") return menu;
         if (dockPick.Valid && dockPick.world == "Space") return dockPick;
         var list = new List<Pick>();
-        Candidates(0, list);   // Space only
+        Unlocked(0, list);   // Space only
         if (list.Count == 0) return new Pick();
         dockPick = WithTurn(list[(rng ?? new System.Random()).Next(list.Count)], rng ?? new System.Random());
         return dockPick;
@@ -89,6 +91,27 @@ public static class MenuBackdropSelection
         }
     }
 
+    // What the menus may show: Candidates(highest) narrowed to the backdrops the player has unlocked in the Codex
+    // (BACKDROPS: seen in play, CodexBackdrops.IsUnlocked; developer mode shows every one). A world reached but none of
+    // whose backdrops were flown yet offers nothing. When nothing is unlocked at all (a fresh save, or a Season 2 reset
+    // before the first run) the one fallback is Space's first installed variant, so the menus always have a backdrop
+    // and the choice is deterministic. Previews and tests that want every backdrop use Candidates.
+    public static void Unlocked(int highest, List<Pick> into)
+    {
+        Candidates(highest, into);
+        Pick fallback = new Pick();
+        foreach (var p in into) if (p.world == "Space") { fallback = p; break; }
+        into.RemoveAll(p => !IsUnlocked(p));
+        if (into.Count == 0 && fallback.Valid) into.Add(fallback);
+    }
+
+    // The pick's Codex backdrop is unlocked (a world with no Codex backdrop row is offered by its world gate alone).
+    public static bool IsUnlocked(Pick p)
+    {
+        var b = CodexBackdrops.Find(p.world, p.variant);
+        return b == null || CodexBackdrops.IsUnlocked(b);
+    }
+
     // One backdrop: a random world among the candidates', then a random
     // variant of it, never `last` while any other candidate exists.
     public static Pick Choose(List<Pick> candidates, Pick last, System.Random rng)
@@ -116,7 +139,7 @@ public static class MenuBackdropSelection
     public static Pick Roll(System.Random rng = null)
     {
         var list = new List<Pick>();
-        Candidates(HighestWorld(), list);
+        Unlocked(HighestWorld(), list);
         Current = Choose(list, Current, rng ?? new System.Random());
         Rolls++;
         return Current;
@@ -153,7 +176,7 @@ public static class MenuBackdropSelection
         int world = RunWorld();
         string name = WorldManager.Worlds[world].displayName;
         var list = new List<Pick>();
-        Candidates(world, list);
+        Unlocked(world, list);
         list.RemoveAll(p => p.world != name);
         if (list.Count == 0) return new Pick();
         Current = WithTurn(list[rng.Next(list.Count)], rng);

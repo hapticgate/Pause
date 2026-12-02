@@ -128,7 +128,8 @@ public static class ColdOpenHandOffTest
               open.Contains("IntroAudio.PlayBars()") && open.Contains("IntroAudio.PlayLetter()") && open.Contains("IntroAudio.PlayTick()") &&
               open.Contains("ColdOpenAudio.Play(ColdOpenAudio.Sound.TapeStop)") && open.Contains("ColdOpenAudio.Play(ColdOpenAudio.Sound.Snap)") &&
               open.Contains("ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter)"));
-        Check("the home music falls away as the ship dives (it is never cut before that)", open.Contains("home = MenuMusic.Keeper;") && open.Contains("home.volume = homeBase * SoundSettings.MusicGain"));
+        Check("no music under the cold open: the home music fades out as it begins (ColdOpenTest plays it through)",
+              open.Contains("home = MenuMusic.HushForTutorial();") && open.Contains("home.volume = homeBase * SoundSettings.MusicGain * k"));
     }
 
     // ---- across the hand-off, on one device ------------------------------------------------------------------------
@@ -316,6 +317,9 @@ public static class ColdOpenHandOffTest
                               Near(arrival.RingRenderer.transform.localScale.x, PortalArrival.PortalSize * ColdOpenHandOff.ExitPortalScale(ColdOpenHandOff.ExitSeconds), 1e-3f) &&
                               Near(live.transform.localScale.x, fullScale.x * PortalArrivalTimeline.ShipFromScale, 1e-4f) &&
                               Vector2.Distance(live.transform.position, arrival.Centre) < 1e-3f);
+                        Check(tag + "the arrival is the cold open's gateway played through: it runs on real time, a finger down or not (never frozen half open)",
+                              arrival.RealTime && PortalArrival.RealTimeMaxStep <= 1f / 30f + 1e-6f &&
+                              TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Worlds/PortalArrival.cs")).Contains("if (RealTime) { Step(Mathf.Min(Time.unscaledDeltaTime, RealTimeMaxStep)); return; }"));
                         Check(tag + "the carried finger still counts as held on arrival, so the world's clock (and the arrival on it) runs with no new touch",
                               carried && TouchInput.CarryActive && TouchInput.IsPressed && WorldManager.Flying);
                         bool grows = true, heldAll = true;

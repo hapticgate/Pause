@@ -292,7 +292,8 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     // Akira palette (docs/art-style.md): CYAN score, Kaneda RED for the
     // breakdown and MENU, AMBER star dust, BONE type over INK.
     static readonly Color Cyan = AkiraPalette.Cyan;
-    static readonly Color Coral = AkiraPalette.Red;
+    static readonly Color Coral = TagPalette.Danger;      // KILLED BY: what ended the run is the one danger card
+    static readonly Color Reward = TagPalette.Reward;     // NEW BEST capsules and tags (TagPalette: rewards are gold)
     static readonly Color Gold = AkiraPalette.Amber;
     static readonly Color Ink = AkiraPalette.WithAlpha(AkiraPalette.Ink, .95f);
     static readonly Color Muted = AkiraPalette.Muted;
@@ -300,7 +301,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
 
     public const string SpriteRoot = "DeathPanel/";
     // The sprites the panel builds with (FirstUseWarm reads them ahead of the first death).
-    public static readonly string[] WarmSprites = { "dp_slab", "dp_sparkle", "dp_divider", "dp_glow", "dp_pill", "dp_card", "dp_bar", "dp_button" };
+    public static readonly string[] WarmSprites = { "dp_slab", "dp_slab_info", "dp_sparkle", "dp_divider", "dp_glow", "dp_pill", "dp_card", "dp_bar", "dp_button" };
     const int SparklesPerBurst = 10;
 
     // ---- Built state (all cached; nothing is looked up per frame) ----
@@ -526,7 +527,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         // The score bonus line takes the same slot: never put the gold pill behind it.
         if (results.newDust && results.dustBonus <= 0f)
         {
-            var dp = NewImage("NewBestDust", cards[2], Load("dp_pill"), Gold);
+            var dp = NewImage("NewBestDust", cards[2], Load("dp_pill"), Reward);
             dp.type = Image.Type.Sliced;
             Place(dp.rectTransform, Centered(LabelLeft + 62f, -20f, 124f, 32f));
             var dl = NewText("Label", dp.rectTransform, "NEW BEST", 17, AkiraPalette.Ink, TextAnchor.MiddleCenter);
@@ -543,7 +544,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
             bestGlow.rectTransform.SetSiblingIndex(cards[0].GetSiblingIndex());
 
             // ... and a gold "NEW BEST" capsule in the sub-label slot.
-            var p = NewImage("NewBest", cards[0], Load("dp_pill"), Gold);
+            var p = NewImage("NewBest", cards[0], Load("dp_pill"), Reward);
             p.type = Image.Type.Sliced;
             Place(p.rectTransform, Centered(LabelLeft + 62f, -20f, 124f, 32f));
             var label = NewText("Label", p.rectTransform, "NEW BEST", 17, AkiraPalette.Ink, TextAnchor.MiddleCenter);
@@ -576,8 +577,8 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     RectTransform BuildBreakdown(Text unusedSceneText)
     {
         if (unusedSceneText != null) unusedSceneText.gameObject.SetActive(false);
-        var card = CardBody(1, Coral);
-        var title = NewText("Label", card, "BREAKDOWN", 20, Coral, TextAnchor.MiddleLeft);
+        var card = CardBody(1, Bone);
+        var title = NewText("Label", card, "BREAKDOWN", 20, Bone, TextAnchor.MiddleLeft);
         Place(title.rectTransform, Centered(LabelLeft + 100f, BreakdownTitleY, 200f, 30f));
         AddOutline(title.gameObject, Ink, 1.5f);
 
@@ -602,7 +603,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
             AddOutline(value.gameObject, Ink, 1.5f);
             if (i == WorldsRow && results.newWorlds)
             {
-                var tag = NewText("NewBest", rt, "NEW BEST", 13, Gold, TextAnchor.MiddleLeft);
+                var tag = NewText("NewBest", rt, "NEW BEST", 13, Reward, TextAnchor.MiddleLeft);
                 Place(tag.rectTransform, new Rect(LabelLeft + 92f, -BreakdownRowHeight * .5f, 100f, BreakdownRowHeight));
             }
             rowValues[i] = value;
@@ -726,7 +727,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     void BuildButtons(Button replay, Sprite replayGlyph, Button menu, Sprite menuGlyph)
     {
         buttonSlots[0] = BuildButton(0, replay, replayGlyph, "REPLAY", Cyan, buttonRects[0]);
-        buttonSlots[1] = BuildButton(1, menu, menuGlyph, "MENU", Coral, buttonRects[1]);
+        buttonSlots[1] = BuildButton(1, menu, menuGlyph, "MENU", Bone, buttonRects[1]);
         buttonSlots[2] = BuildButton(2, NewDockButton(), null, "SPACE DOCK", Gold, buttonRects[2]);
     }
 
@@ -1235,11 +1236,6 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     // which would read as a box inside this panel's button frame. Both are
     // rendered from Art/UI/Icons/src~ (render.sh / render.sh --glyph).
     public const string GlyphSuffix = "_glyph";
-
-    static Sprite QuickActionGlyph(string iconPath)
-    {
-        return Resources.Load<Sprite>(iconPath + GlyphSuffix);
-    }
 
     static Sprite Load(string name)
     {

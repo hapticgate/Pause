@@ -29,6 +29,9 @@ using UnityEngine.SceneManagement;
 // once: when the PAUSE sign surges (fully lit), or when the intro goes away
 // without getting there. It never plays under the gate.
 //
+// The first flight (the cold open, ColdOpen) plays no music: when it begins it takes the carried source
+// (HushForTutorial) and fades it out; the run that follows starts its own music as usual.
+//
 // Volume stays under SoundSettings (the source is registered as music there, so
 // the MUSIC toggle/slider keep applying); pausing on app focus loss is the
 // platform's, as before. The Codex MUSIC tab still finds the source by name and
@@ -161,6 +164,15 @@ public static class MenuMusic
             src.Stop();
             introHeld = true;
         }
+    }
+
+    /// <summary>The first flight (ColdOpen) takes the screen: no music plays under it. A cold start's held home music
+    /// is never started now, and the carried source (or null) is handed back for the cold open to fade out and stop;
+    /// the run it loads ends the carried music as any non-menu scene does, and the next home arrival starts it fresh.</summary>
+    public static AudioSource HushForTutorial()
+    {
+        introHeld = false;
+        return keeper;
     }
 
     /// <summary>The intro reached the lit sign (or ended early): start the held home music, once.

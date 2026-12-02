@@ -1,0 +1,111 @@
+{
+ "spots": [
+  {
+   "loop": "sandplume",
+   "x": 772,
+   "y": 1000,
+   "w": 96,
+   "alpha": 0.7,
+   "r": 40
+  },
+  {
+   "loop": "sandplume",
+   "x": 760,
+   "y": 2300,
+   "w": 96,
+   "alpha": 0.7,
+   "r": 40
+  },
+  {
+   "loop": "sandplume",
+   "x": 790,
+   "y": 3520,
+   "w": 90,
+   "alpha": 0.65,
+   "r": 38
+  },
+  {
+   "loop": "heat_shimmer",
+   "x": 345,
+   "y": 1446,
+   "w": 150,
+   "alpha": 0.7,
+   "r": 58
+  },
+  {
+   "loop": "mirage_glint",
+   "x": 380,
+   "y": 1440,
+   "w": 40,
+   "alpha": 0.8,
+   "r": 24
+  },
+  {
+   "loop": "heat_shimmer",
+   "x": 110,
+   "y": 1900,
+   "w": 130,
+   "alpha": 0.6,
+   "r": 50
+  }
+ ],
+ "circles": [
+  {
+   "x": 606,
+   "y": 612,
+   "r": 84,
+   "w": 24,
+   "period": 21,
+   "n": 3
+  }
+ ],
+ "riders": [
+  {
+   "kind": "camp",
+   "loop": "smoke_b",
+   "dx": 0.02,
+   "dy": 0.36,
+   "w": 0.7,
+   "alpha": 0.85,
+   "tint": [
+    0.92,
+    0.9,
+    0.86
+   ]
+  }
+ ],
+ "props": [
+  {
+   "kind": "caravan",
+   "x": 132.0,
+   "y": 3020.0
+  },
+  {
+   "kind": "camp",
+   "x": 250.0,
+   "y": 3020.0
+  }
+ ],
+ "sites": [
+  {
+   "kind": "crawler_bay",
+   "x": 110.0,
+   "y": 700.0
+  },
+  {
+   "kind": "glass_pad",
+   "x": 345.0,
+   "y": 1446.0
+  },
+  {
+   "kind": "buriedbunker",
+   "x": 105.0,
+   "y": 2200.0
+  },
+  {
+   "kind": "mirrorsilo",
+   "x": 110.0,
+   "y": 3600.0
+  }
+ ]
+}

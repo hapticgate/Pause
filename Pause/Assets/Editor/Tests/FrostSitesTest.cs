@@ -6,7 +6,7 @@ using UnityEngine;
 
 // Frost's DESIGNED SITES (FrostSites.cs, r1 user-approved 2026-11-28): each layout's sites are decals painted once onto a window of
 // the clean mid tile, drawn pinned CONGRUENT to their anchor on the tile copy about to scroll in, with their animated overlays above.
-//   * DATA: every layout.json site loads (6 / 5 / 4 / 5, the sites of decals.json beside it), its decal is w x h (the PNG and the
+//   * DATA: every layout.json site loads (v2 3, v3 4: the sites of decals.json beside it), its decal is w x h (the PNG and the
 //     imported texture), its ring (opaque texels of identical ground) and its clear texels equal mid.png at (x0, y0) + (i, j) mod the
 //     tile within 2 / 255, every overlay strip is 8 frames of fw x fh, every prop's kind index names it in FrostPropsTuning (no live
 //     creature, no sonde), its point inside the decal, no creature spot inside a decal box or disc, nothing pink; imported bilinear
@@ -20,7 +20,10 @@ using UnityEngine;
 //     the tile under it within 2 / 255 (a wrong anchor shows a step), the ground outside the decal is unchanged; the overlays animate
 //     (frame difference > 0 in their boxes over 8 x 125 ms with the scroll frozen) and are ungraded (the brightest changed pixel =
 //     the strip's peak +- 2 / 255); dt 0 is a still frame; the starship's decal darkens the ground lamps it paints over;
-//   * no allocation per frame.
+//   * no allocation per frame;
+//   * WILD (2026-11-30, FrostTuning.IsWild: v1 "The Long Lead", v4 "The Varr Ice Stream"): no designed site at all -- FrostSites.Load is null,
+//     no sites/ folder is installed, and over a seeded flight no decal is drawn and only whales / orcas / narwhals are dealt (none on the glacier).
+//     DATA / LIVE / DESK / CAPTURE run on the sited layouts (v2, v3).
 public static class FrostSitesTest
 {
     static int fails;
@@ -33,11 +36,13 @@ public static class FrostSitesTest
 
     const float Dt = 1f / 20f;
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Frost/Backdrop3/";
-    static readonly int[] SiteCount = { 6, 5, 4, 5 };
+    // (v2 Port Halvard, the story loop: seals, bears and a fish camp out on the ice; the port itself is painted. v3 Jernberg, the second story loop:
+    // none -- its life is drawn live at the story's spots (FrostAlive) and nothing is scattered on it: NoSites. v1 / v4 are wild: no designed site)
+    static readonly int[] SiteCount = { 0, 3, 0, 0 };
     const float Tol = 2f / 255f + 1e-4f;
     const int W = 1080, H = 2400;
 
-    // Preview (unity-tests.yml preview=FrostSitesTest.Probe): the v1 / v4 captures with each decal's box written out as PNGs
+    // Preview (unity-tests.yml preview=FrostSitesTest.Probe): the v2 / v3 captures (the sited layouts; v1 / v4 are wild) with each decal's box written out as PNGs
     // (with, without, |diff| x 8, ring map: bad ring pixels red, good ring pixels green) to $SHOWCASE_DIR.
     static string dumpDir;
     public static void Probe()
@@ -48,7 +53,7 @@ public static class FrostSitesTest
         fails = 0;
         try
         {
-            using (new TestHarness.Sandbox()) { Capture(1); Capture(4); }
+            using (new TestHarness.Sandbox()) { Capture(2); Capture(3); }
         }
         finally
         {
@@ -85,17 +90,27 @@ public static class FrostSitesTest
         Object.DestroyImmediate(ta); Object.DestroyImmediate(tb); Object.DestroyImmediate(td); Object.DestroyImmediate(tm);
     }
 
-    public static int Execute()
+    public static int Execute() { return Execute(1, 4); }
+
+    // CI registers one suite per backdrop variant (FrostSitesTest1..4) so the shards can balance:
+    // every check of every variant still runs, the variants share no state.
+    public static int Variant1() { return Execute(1, 1); }
+    public static int Variant2() { return Execute(2, 2); }
+    public static int Variant3() { return Execute(3, 3); }
+    public static int Variant4() { return Execute(4, 4); }
+
+    static int Execute(int first, int last)
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         float savedSpeed = moveBackGround.speed;
         try
         {
-            for (int v = 1; v <= 4; v++) Data(v);
-            for (int v = 1; v <= 4; v++) Live(v);
-            for (int v = 1; v <= 4; v++) Desk(v);
-            for (int v = 1; v <= 4; v++) Capture(v);
+            for (int v = first; v <= last; v++) if (FrostTuning.IsWild(v)) Wild(v);
+            for (int v = first; v <= last; v++) if (!FrostTuning.IsWild(v)) { if (SiteCount[v - 1] == 0) NoSites(v); else Data(v); }
+            for (int v = first; v <= last; v++) if (!FrostTuning.IsWild(v) && SiteCount[v - 1] > 0) Live(v);
+            for (int v = first; v <= last; v++) if (!FrostTuning.IsWild(v) && SiteCount[v - 1] > 0) Desk(v);
+            for (int v = first; v <= last; v++) if (!FrostTuning.IsWild(v) && SiteCount[v - 1] > 0) Capture(v);
         }
         finally
         {
@@ -144,8 +159,33 @@ public static class FrostSitesTest
 
     // ---- DATA ---------------------------------------------------------------------------------
 
+    // A story layout with no designed sites (v3 Jernberg): no layout.json, decal or overlay strip left in its sites folder, and over a seeded
+    // run neither a decal nor a prop is dealt (FrostPropsTuning.StoryOnly: nothing scattered on a story; its life is its alive overlays).
+    static void NoSites(int v)
+    {
+        cur = v;
+        string dir = ArtDir + "v" + v + "/sites/";
+        int left = Directory.Exists(dir) ? Directory.GetFiles(dir, "*.png").Length + Directory.GetFiles(dir, "*.json").Length : 0;
+        Check("v" + v + ": no designed sites (layout " + (FrostSites.Load(v) == null ? "none" : "PRESENT") + ", " + left + " site files left)", FrostSites.Load(v) == null && left == 0);
+        FrostDirector.SeedOverride = 71 + v;
+        var wb = Fresh(v, 1.5f);
+        var d = Director(wb);
+        int props = 0, decals = 0;
+        if (d != null)
+            for (float t = 0f; t < 90f; t += Dt)
+            {
+                wb.Step(Dt);
+                if (d.Props != null) foreach (var p in d.Props.items) if (p.active) props++;
+                if (d.Decal != null && d.Decal.active) decals++;
+            }
+        Check("v" + v + ": nothing scattered on the story over 90 s (" + props + " prop frames, " + decals + " decal frames)", d != null && props == 0 && decals == 0);
+        if (wb != null) Object.DestroyImmediate(wb.gameObject);
+    }
+
+    static int cur;      // the variant under test: its mid tile's texel size (FrostSites.TileW / TileH: 448 x 896, or a story loop's 896 x 4096)
     static void Data(int v)
     {
+        cur = v;
         string dir = ArtDir + "v" + v + "/sites/";
         var file = FrostSites.Load(v);
         var sites = file != null ? file.sites : new FrostSites.Site[0];
@@ -165,7 +205,7 @@ public static class FrostSitesTest
         var tile = mid.GetPixels32();
         int TW = mid.width, TH = mid.height;
         Object.DestroyImmediate(mid);
-        bool tileOk = TW == (int)FrostSites.TileW && TH == (int)FrostSites.TileH;
+        bool tileOk = TW == (int)FrostSites.TileW(cur) && TH == (int)FrostSites.TileH(cur);
         foreach (var s in sites)
         {
             string tag = "v" + v + " " + s.name;
@@ -210,8 +250,8 @@ public static class FrostSitesTest
                          p.kind != FrostPropsTuning.Sonde;
                 kindList += p.name + "=" + p.kind + " ";
                 inside &= p.dx >= 0 && p.dx < s.w && p.dy >= 0 && p.dy < s.h &&
-                          Mathf.Approximately(Mathf.Repeat(s.x0 + p.dx, FrostSites.TileW), Mathf.Repeat(p.x, FrostSites.TileW)) &&
-                          Mathf.Approximately(Mathf.Repeat(s.y0 + p.dy, FrostSites.TileH), Mathf.Repeat(p.y, FrostSites.TileH));
+                          Mathf.Approximately(Mathf.Repeat(s.x0 + p.dx, FrostSites.TileW(cur)), Mathf.Repeat(p.x, FrostSites.TileW(cur))) &&
+                          Mathf.Approximately(Mathf.Repeat(s.y0 + p.dy, FrostSites.TileH(cur)), Mathf.Repeat(p.y, FrostSites.TileH(cur)));
                 if (!p.draw) continue;
                 string path = dir + p.strip + ".png";
                 if (!File.Exists(path)) { strips = false; continue; }
@@ -232,7 +272,7 @@ public static class FrostSitesTest
         foreach (var c in file != null ? file.creatures : new FrostSites.Creature[0])
         {
             bool bad = !FrostSites.IsCreature(c.kind) || FrostPropsTuning.Names[c.kind] != c.name;
-            foreach (var s in sites) bad |= FrostSites.Inside(s, c.x, c.y, 0f);
+            foreach (var s in sites) bad |= FrostSites.Inside(s, c.x, c.y, 0f, FrostSites.TileW(cur), FrostSites.TileH(cur));
             if (bad) { crit++; where += c.name + "@" + c.x + "," + c.y + " "; }
         }
         Check("v" + v + ": no creature spot (" + (file != null ? file.creatures.Length : 0) + ", " + (file != null ? file.Dropped : 0) + " authored in a site dropped on load) inside a decal box or keep-out disc " + where, file != null && crit == 0);
@@ -243,6 +283,7 @@ public static class FrostSitesTest
     // site shown is in the view or above it, never stranded below.
     static void Desk(int v)
     {
+        cur = v;
         var sizes = new[] { new Vector2Int(1280, 720), new Vector2Int(1440, 900), new Vector2Int(2560, 1080) };
         int built = 0, runs = 0, shown = 0, stranded = 0;
         string err = "";
@@ -279,15 +320,15 @@ public static class FrostSitesTest
     // (0, 0 = congruent: its box's corner on (x0, y0) of the copy).
     static string Alignment(BackdropTile tile, FrostSites.Site def, Bounds b)
     {
-        float texel = tile.TileWidth / FrostSites.TileW;
+        float texel = tile.TileWidth / FrostSites.TileW(cur);
         for (int i = 0; i < tile.RendererCount; i++)
         {
             var sr = tile.CopyTransform(i).GetComponent<SpriteRenderer>();
             if (sr == null || !sr.enabled) continue;
             var cb = sr.bounds;
             if (b.center.x < cb.min.x || b.center.x >= cb.max.x || b.max.y < cb.min.y || b.max.y >= cb.max.y) continue;
-            float ex = Mathf.Repeat((b.min.x - cb.min.x) / texel - def.x0 + FrostSites.TileW * .5f, FrostSites.TileW) - FrostSites.TileW * .5f;
-            float ey = Mathf.Repeat((cb.max.y - b.max.y) / texel - def.y0 + FrostSites.TileH * .5f, FrostSites.TileH) - FrostSites.TileH * .5f;
+            float ex = Mathf.Repeat((b.min.x - cb.min.x) / texel - def.x0 + FrostSites.TileW(cur) * .5f, FrostSites.TileW(cur)) - FrostSites.TileW(cur) * .5f;
+            float ey = Mathf.Repeat((cb.max.y - b.max.y) / texel - def.y0 + FrostSites.TileH(cur) * .5f, FrostSites.TileH(cur)) - FrostSites.TileH(cur) * .5f;
             return "align " + ex.ToString("F3") + "," + ey.ToString("F3") + " size " + (b.size.x / texel).ToString("F2") + "x" + (b.size.y / texel).ToString("F2") +
                    " copy " + (cb.size.x / texel).ToString("F2") + "x" + (cb.size.y / texel).ToString("F2");
         }
@@ -360,8 +401,46 @@ public static class FrostSitesTest
 
     static float WrapDist(float a, float b, float n) { float d = Mathf.Repeat(a - b, n); return Mathf.Min(d, n - d); }
 
+    // A wild layout (FrostTuning.IsWild): no designed site loads or is installed, and a seeded flight draws no decal and deals only the
+    // live creatures (none on the glacier, which has no water).
+    static void Wild(int v)
+    {
+        cur = v;
+        Check("v" + v + " (wild): no designed sites -- FrostSites.Load is null and no sites/ folder is installed (" + ArtDir + "v" + v + "/sites/)",
+              FrostSites.Load(v) == null && !Directory.Exists(ArtDir + "v" + v + "/sites") && SiteCount[v - 1] == 0);
+        int decals = 0, props = 0, human = 0, runs = 0;
+        bool sites = false;
+        for (int run = 0; run < 2; run++)
+        {
+            FrostDirector.SeedOverride = 501 + run * 19 + v;
+            var wb = Fresh(v, 2f);
+            var d = Director(wb);
+            if (d == null) { if (wb != null) Object.DestroyImmediate(wb.gameObject); continue; }
+            runs++;
+            sites |= d.HasSites;
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                wb.Step(Dt);
+                if (d.Decal != null && d.Decal.active) decals++;
+                if (d.Props == null) continue;
+                for (int i = 0; i < d.Props.items.Count; i++)
+                {
+                    if (!d.Props.items[i].active) continue;
+                    props++;
+                    if (!FrostSites.IsCreature(d.PropKind(i))) human++;
+                }
+            }
+            Object.DestroyImmediate(wb.gameObject);
+        }
+        FrostDirector.SeedOverride = 0;
+        Check("v" + v + " (wild): over " + runs + " seeded flights no designed site is drawn (" + decals + " decal frames, HasSites " + sites + ") and only creatures are dealt (" +
+              props + " prop frames, " + human + " not a whale / orca / narwhal" + (FrostTuning.IsGlacier(v) ? "; the glacier: none at all" : "") + ")",
+              runs == 2 && !sites && decals == 0 && human == 0 && (!FrostTuning.IsGlacier(v) || props == 0));
+    }
+
     static void Live(int v)
     {
+        cur = v;
         const int Runs = 3;
         const float Seconds = 140f;
         int dealt = 0, repeats = 0, notAbove = 0, drift = 0, offAnchor = 0, wrongDraw = 0, ovWrong = 0, onSite = 0, plumes = 0, docks = 0;
@@ -403,7 +482,7 @@ public static class FrostSitesTest
                     if (Mathf.Abs((float)(p.y + d.Planner.Travel - p.gy)) > 1e-3f || p.rate != set.Spec.Rate("mid")) drift++;
                     // congruent: its top-left corner is the anchor texel of the tile copy under it
                     var uv = d.Planner.UV(bx - hx, by + hy);
-                    float ax = WrapDist(uv.x * FrostSites.TileW, def.x0, FrostSites.TileW), ay = WrapDist((1f - uv.y) * FrostSites.TileH, def.y0, FrostSites.TileH);
+                    float ax = WrapDist(uv.x * FrostSites.TileW(cur), def.x0, FrostSites.TileW(cur)), ay = WrapDist((1f - uv.y) * FrostSites.TileH(cur), def.y0, FrostSites.TileH(cur));
                     worstAnchor = Mathf.Max(worstAnchor, Mathf.Max(ax, ay));
                     if (ax > .02f || ay > .02f) offAnchor++;
                     var c = p.sr.color;
@@ -546,6 +625,7 @@ public static class FrostSitesTest
 
     static void Capture(int v)
     {
+        cur = v;
         FrostDirector.SeedOverride = 61 + v;
         var wb = Fresh(v, 0f);
         var d = Director(wb);
@@ -604,7 +684,7 @@ public static class FrostSitesTest
             {
                 var mpx = midTex.GetPixels32();
                 var cp = cutTex.GetPixels32();
-                int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = 448, th = 896;
+                int ax0 = Mathf.RoundToInt(def.x0), ay0 = Mathf.RoundToInt(def.y0), tw = (int)FrostSites.TileW(cur), th = (int)FrostSites.TileH(cur);
                 for (int j = 0; j < def.h; j++)
                     for (int i = 0; i < def.w; i++)
                     {
@@ -775,7 +855,7 @@ public static class FrostSitesTest
               n == d.SiteDefs.Length && ringOk == n && outsideOk == n);
         Check(tag + "overlays ungraded -- brightest changed pixel = the strip's peak +- 2 / 255 (" + peakOk + "), animated over 8 x 125 ms (" + animOk + "), dt 0 still (" + stillOk + ")",
               n == d.SiteDefs.Length && peakOk == n && animOk == n && stillOk == n);
-        if (v == 1)
+        if (v == 2)     // (was v1, a sited layout until it went wild)
         {
             long bytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 60; i++) wb.Step(1f / 60f); });
             Check("no allocation per frame with a site and its overlays live (" + bytes + " B over 60 steps, <= 256)", bytes <= 256);

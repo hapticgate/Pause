@@ -281,28 +281,10 @@ public static class TideBackdropPreview
         Object.DestroyImmediate(full);
     }
 
-    static Texture2D Render(Camera cam, int w, int h)
-    {
-        var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        var previous = cam.targetTexture;
-        cam.targetTexture = rt;
-        cam.Render();
-        var old = RenderTexture.active;
-        RenderTexture.active = rt;
-        var png = new Texture2D(w, h, TextureFormat.RGB24, false);
-        png.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-        png.Apply();
-        RenderTexture.active = old;
-        cam.targetTexture = previous;
-        Object.DestroyImmediate(rt);
-        return png;
-    }
+    static Texture2D Render(Camera cam, int w, int h) { return PreviewCapture.Render(cam, w, h); }
 
     static void Capture(Camera cam, string file, int downscale = 1)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(file));
-        var png = Render(cam, W / downscale, H / downscale);
-        File.WriteAllBytes(file, png.EncodeToPNG());
-        Object.DestroyImmediate(png);
+        PreviewCapture.SavePng(cam, W / downscale, H / downscale, file, true);
     }
 }

@@ -147,9 +147,7 @@ public sealed class CodexMusicView
         var t = CodexUi.NewText(name, parent, font, "", size, color, anchor);
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Truncate;
-        t.resizeTextForBestFit = true;
-        t.resizeTextMinSize = min;
-        t.resizeTextMaxSize = size;
+        OneSizeText.Apply(t, min, size);
         CodexUi.AddOutline(t.gameObject, CodexUi.Ink, outline);
         return t;
     }
@@ -175,7 +173,8 @@ public sealed class CodexMusicView
         r.chip = CodexUi.NewImage("Chip", r.rt, CodexUi.CodexSprite("cx_tab"), CodexUi.Accent, true);
         r.chipLabel = Label("Label", r.chip.rectTransform, 22, 12, CodexUi.Ink, TextAnchor.MiddleCenter, 0f);
         CodexUi.Stretch(r.chipLabel.rectTransform);
-        var o = r.chipLabel.GetComponent<Outline>(); if (o != null) Object.Destroy(o);
+        var o = r.chipLabel.GetComponent<Outline>();
+        if (o != null) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }   // (edit-mode builds: the screen-fit tests)
         return r;
     }
 

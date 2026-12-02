@@ -86,6 +86,36 @@ public static class RunScore
     static int teleportsThisWorld;
     static int shieldedShotsThisShield;
 
+    // THE LOW-ALTITUDE BONUS (AltitudeTuning.LowScoreMultiplier, x1.5): while the altitude change's low pass runs, everything the
+    // pilot EARNS by flying -- distance, kills, elites, star dust, atoms, blinks -- counts x this, after the chain / speed cap.
+    // It ADDS to a x2 streak carried into the dive (ScoreMultiplier.FactorFor: x2 + x1.5 = x3.5, x1.5 without it): one combined
+    // factor, applied once (Earn). The boss, world and danger bonuses and every penalty are never scaled by it. 1 outside the
+    // pass, with the feature off and once the run ends.
+    public static Func<float> LowBonusSource;   // tests: the factor instead of the altitude change's
+    public static float LowBonus
+    {
+        get
+        {
+            if (!Live) return 1f;
+            float k = LowBonusSource != null ? LowBonusSource() : AltitudeChange.ScoreBonus;
+            return k > 1f ? k : 1f;
+        }
+    }
+    // Points earned so far through the bonus alone (what the pass added over the x2 streak alone; already inside the rows, the
+    // death panel does not show it apart).
+    public static long LowBonusPoints { get; private set; }
+    // `points` (before the streak) at the combined streak + low-pass factor, then x `times` (a paused kill's multiplier).
+    static int Earn(int points, int times = 1)
+    {
+        long plain = (long)ScoreMultiplier.Gain(points) * times;
+        float k = LowBonus;
+        long r = points <= 0 || k <= 1f ? plain : (long)ScoreMultiplier.Earn(points, k) * times;
+        if (r > int.MaxValue) r = int.MaxValue;
+        if (plain > int.MaxValue) plain = int.MaxValue;
+        LowBonusPoints += r - plain;
+        return (int)r;
+    }
+
     // Run ends banked (tests, diagnostics).
     public static int BankCount { get; private set; }
 
@@ -165,6 +195,7 @@ public static class RunScore
         pauseBonusLeft = 0f; pauseUsedFrame = -1;
         teleportsThisWorld = 0;
         shieldedShotsThisShield = 0;
+        LowBonusPoints = 0;
         ScoreMultiplier.Reset();
         // The loop is part of the run: a new run is always on its first pass.
         RunLoop.Reset();
@@ -222,12 +253,22 @@ public static class RunScore
         if (!Live || dt <= 0f) return;
         // The max-speed streak runs on every live running frame, even while a
         // waiting portal has closed earnings (the pilot is still flying).
-        ScoreMultiplier.Tick(dt, speed);
+        // (paused as it is while the low pass holds the ship at 20: it neither builds nor breaks there)
+        if (!AltitudeSpeed.Held) ScoreMultiplier.Tick(dt, speed);
         pauseBonusLeft = Mathf.Max(0f, pauseBonusLeft - dt);
         if (Earning)
         {
             float m = ScoreRules.SpeedMultiplierFor(speed);
-            distance += ScoreMultiplier.Gain(ScoreRules.DistancePoints(speed, dt) * m * LoopRules.ScoreScale(RunLoop.Index));
+            float earned = ScoreRules.DistancePoints(speed, dt) * m * LoopRules.ScoreScale(RunLoop.Index);
+            double gained = ScoreMultiplier.Gain(earned);
+            float low = LowBonus;
+            if (low > 1f)
+            {
+                double all = earned * (double)ScoreMultiplier.FactorWith(low);   // x2 + x1.5 = x3.5 (or x1.5): one factor
+                LowBonusPoints += (long)Math.Floor(distance + all) - (long)Math.Floor(distance + gained);
+                gained = all;
+            }
+            distance += gained;
             if (speed > 0f) NoteMultiplier(m);
         }
         if (chainLeft > 0f)
@@ -258,6 +299,7 @@ public static class RunScore
         }
 
         int basePoints = BasePoints(target) + Mathf.Max(0, bonusPoints);
+        if (ShipAttackHits.SentryBoltHit) basePoints = SentryPoints(basePoints);   // a Warden sentry's kill pays half
         bool droneKill = DroneScoring.InProgress;
         int squad = DroneSquad.ActiveCount;
         chain = chainLeft > 0f ? chain + 1 : 1;
@@ -271,7 +313,7 @@ public static class RunScore
         float m = ScoreRules.Combined(ScoreRules.MultiplierFor(scored),
                                       ScoreRules.SpeedMultiplierFor(moveBackGround.speed));
         NoteMultiplier(m * PauseKillMultiplier);
-        int points = ScoreMultiplier.Gain(Mathf.RoundToInt(basePoints * m * LoopDifficulty.KillScale(RunLoop.Index) * (droneKill ? DroneScoring.Scale(squad) : 1f))) * PauseKillMultiplier;
+        int points = Earn(Mathf.RoundToInt(basePoints * m * LoopDifficulty.KillScale(RunLoop.Index) * (droneKill ? DroneScoring.Scale(squad) : 1f)), PauseKillMultiplier);
         parts.kills += points;
         parts.killCount++;
         Raise(points, target.transform.position, Source.Kill);
@@ -296,11 +338,20 @@ public static class RunScore
         if (m > 1) NoteMultiplier(m);
         // an elite finished by a drone's shot pays like any drone kill (DroneScoring.Scale); the pilot's own never does
         float droneScale = DroneScoring.InProgress ? DroneScoring.Scale(DroneSquad.ActiveCount) : 1f;
-        points = ScoreMultiplier.Gain(Mathf.RoundToInt(points * m * droneScale));
+        if (ShipAttackHits.SentryBoltHit) points = SentryPoints(points);   // finished by a Warden sentry: half
+        points = Earn(Mathf.RoundToInt(points * m * droneScale));
         parts.kills += points;
         parts.killCount++;
         Raise(points, at, Source.Elite);
         return points;
+    }
+
+    // A kill's points before the multipliers when a Gold Warden sentry bolt made it: WardenSentryScoreScale of them,
+    // rounded, at least 1 (0 stays 0).
+    public static int SentryPoints(int points)
+    {
+        if (points <= 0) return points;
+        return Mathf.Max(1, Mathf.RoundToInt(points * ShipLoadoutTable.WardenSentryScoreScale));
     }
 
     // The chain and pause multiplier on the last elite reward (the ELITE DOWN popup's xN).
@@ -415,7 +466,7 @@ public static class RunScore
     {
         int basePoints = DustPoints(size);
         if (!Earning) return 0;
-        int points = ScoreMultiplier.Gain(basePoints);
+        int points = Earn(basePoints);
         parts.dust += points;
         parts.dustCount++;
         if (at.HasValue) Raise(points, at.Value, Source.Dust);
@@ -439,7 +490,7 @@ public static class RunScore
     public static int OnAtom(Atom kind, Vector3? at = null)
     {
         if (!Earning) return 0;
-        int points = ScoreMultiplier.Gain(AtomPoints(kind));
+        int points = Earn(AtomPoints(kind));
         parts.atoms += points;
         parts.atomCount++;
         if (at.HasValue) Raise(points, at.Value, Source.Atom);
@@ -452,7 +503,7 @@ public static class RunScore
         if (teleportsThisWorld >= ScoreRules.TeleportsScoredPerWorld) return 0;
         int points = ScoreRules.TeleportPoints(Vector2.Distance(from, to));
         if (points <= 0) return 0;
-        points = ScoreMultiplier.Gain(points);
+        points = Earn(points);
         teleportsThisWorld++;
         parts.teleports += points;
         parts.teleportCount++;

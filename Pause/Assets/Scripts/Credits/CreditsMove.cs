@@ -138,7 +138,8 @@ public class CreditsMove : MonoBehaviour {
             left += safe.xMin * ux;
             right -= (ScreenInfo.Width - safe.xMax) * ux;
             bottom += safe.yMin * uy;
-            top -= (ScreenInfo.Height - safe.yMax) * uy;
+            // ...and under the shared BACK's band (top-left): the roll never passes under the button
+            top -= (ScreenInfo.Height - Mathf.Min(safe.yMax, BackButton.ContentTopPixels())) * uy;
             // The banner ad sits at the bottom of the screen: the roll never bounces down into it.
             bottom += AdManager.BannerReserveUnits(uy > 0f ? 1f / uy : 1f);
         }

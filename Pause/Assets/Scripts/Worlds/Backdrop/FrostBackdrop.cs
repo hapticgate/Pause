@@ -94,6 +94,27 @@ public static class FrostTuning
     // ground creeps by slower: the same ground distance per second in tile terms), the pinned pieces' sizes, gaps and spawn
     // bands, the sites' launch size, the cover boulders (CoverBoulders.GroundZoom).
     public const float GroundZoom = .49f;
+    // THE STORY LOOPS (2026-11-29, user: each variant "a real place with a real story"): v2 "Port Halvard, the ice-bound coast" is ONE
+    // two-column ground loop, 896 x 4096 texels, as Tide / Verdant / Desert / Ember draw theirs -- land to the west, sea to the
+    // east, one continuous coast, which a 448 px tile repeated across the view cannot hold. Its tiles are drawn at TileZoom
+    // (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.variantTileZoom): a texel is the same size on screen as the
+    // 448 px tiles' at GroundZoom, and everything standing on the ground stays keyed to GroundZoom (the altitude is unchanged).
+    public const float TileZoom = 2f * GroundZoom;
+    // (2026-11-30) v3 "Jernberg, the mine at the head of the Ore Line" (Art/Worlds/Frost/backdrop_story_v3~) is the second story loop, the same format;
+    // v1 "The Long Lead" and v4 "The Varr Ice Stream" are wild story loops of the same kind (896 x 4096 at TileZoom): every layout is a loop.
+    public static readonly float[] VariantTileZoom = { 0f, TileZoom, TileZoom, TileZoom, TileZoom };     // index = variant (0 none); 0: GroundZoom
+    public static readonly int[] TileTexels = { 448, 896, 896, 4096, 896, 4096, 896, 4096, 896, 4096 };   // per variant: width, height of its mid tile
+    public static bool IsLoop(int variant) { return variant >= 0 && variant < VariantTileZoom.Length && VariantTileZoom[variant] > 0f; }
+    // THE WILD LOOPS (user, 2026-11-30: "some of it can just be open seas or just icesheets"): v1 "The Long Lead" (open pack ice, a
+    // long open-water lead, a polynya, a berg) and v4 "The Varr Ice Stream" (a glacier ice stream at night) are WILDERNESS. Their
+    // ground holds one painted human trace (v1 a drifting survey beacon on the Old Floe, v4 a buried radio mast) and nothing human is
+    // dealt on it: no landmark (FamilyWeights rows all zero), no static prop and no designed site (FrostProps / FrostSites: only the
+    // live creatures swim, and the glacier has no water, so none there). The elites' launch sites still come on the mask's O plots
+    // (gameplay); the life is the painted ground's own alive overlays (FrostAlive: seals, bears, walrus, birds, spindrift).
+    public static readonly bool[] Wild = { false, true, false, false, true };   // index = variant (0 none)
+    public static bool IsWild(int variant) { return variant >= 0 && variant < Wild.Length && Wild[variant]; }
+    public static float TileTexelsW(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1)]; }
+    public static float TileTexelsH(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1) + 1]; }
     // The ground (far / mid tiles, the floe strip) drawn this much darker than graded: a tint, a step of its own on top of the
     // art and its grade (FrostTuning.Brightness), so a colour regrade of the tiles can drop or retune it. .85 (2026-11-28) did
     // not rescue the pale shots over the finer ground (HostileProjectileTest's worst moved 8 -> 4 px) and the render read
@@ -119,9 +140,18 @@ public static class FrostTuning
     public const int GroundPool = 24;                                  // landmarks alive at once (in view and just under it: ~6x the old ground)
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale;
     public static float SiteFirst = 3.2f * GroundZoom;                // ground distance before the first site
+    public const float WildSiteFirstShare = .25f;                      // ... of it on a wild ground (FrostTuning.IsWild): no landmark is dealt there
     public static float SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f;                         // seconds a site stays open after its elite left
     public static float SiteMinSize = 1.2f * PieceScale;
+    // THE SPREAD on a story loop (v2 Port Halvard, v3 Jernberg): what the company left stands where its story puts it, one thing to a
+    // place -- never a crowd stacked down one plot. A dealt landmark or launch pad keeps SpreadMin tile texels from every other one
+    // standing, and makes no near-straight line of three (a triangle under SpreadHeight texels high) with any two of them within
+    // SpreadSpan (one view): the deal just looks again further on (the user's playtest, 2026-12-01: six pieces piled in a column down
+    // Jernberg's tailings). Tile texels, as BackdropStoryLoopTest's DesertSpread measures the Desert's placed props.
+    public static readonly bool[] Spread = { false, false, true, true, false };   // index = variant (0 none)
+    public const float SpreadMin = 250f, SpreadSpan = 700f, SpreadHeight = 40f;
+    public static bool Spreads(int variant) { return variant >= 0 && variant < Spread.Length && Spread[variant]; }
     // where a new piece is looked for: a band SpawnBand tall starting SpawnAbove over the top of the view (just out of sight
     // for the small pieces), and how much further on the next look is when nothing fitted
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
@@ -148,10 +178,19 @@ public static class FrostTuning
     public static readonly int[][] FamilyWeights =
     {
         new[] { 3, 3, 1, 1, 1, 3, 1, 1, 0 },   // (none) = frozen ocean
-        new[] { 3, 3, 1, 1, 1, 3, 1, 1, 0 },   // v1 frozen ocean: rigs, platforms, icebreakers
-        new[] { 1, 1, 2, 1, 2, 3, 3, 0, 1 },   // v2 coast + harbour
-        new[] { 0, 1, 3, 3, 2, 0, 1, 3, 3 },   // v3 inland tundra industry
-        new[] { 0, 0, 1, 3, 1, 0, 3, 2, 2 },   // v4 glacier / crevasse night
+        // v1 The Long Lead and v4 The Varr Ice Stream are WILD (FrostTuning.Wild): nothing human is dealt on them, no landmark at all
+        new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 },   // v1 The Long Lead (wild: open pack ice)
+        // v2 Port Halvard (the story loop): the port, its ships, cliffs and quays are PAINTED in the ground, so no rig, causeway,
+        // icebreaker or cliff is dealt (each would be a second harbour dropped on the first). What is dealt stands only on the
+        // story's own plots -- the flat snowfields and the fast ice the mask marks O: a relay mast, a convoy on the ice road, a
+        // lone platform or depot.
+        new[] { 0, 1, 1, 2, 0, 0, 0, 0, 2 },   // v2 Port Halvard, the ice-bound coast
+        // v3 Jernberg (the story loop): the mine, the mill, the town and the yard are PAINTED. What is dealt stands only on the story's
+        // plots (mask O: the airstrip's apron, the open bench round the magazine, the tailings' two road aprons): what the company left on the
+        // flat ground it staged the closing from -- the last convoy, and the radio relays of the mast's network. Nothing that runs: no
+        // refinery (a smoking plant), derrick (oil drilling), rig or platform (sea), causeway (a second railway beside the Ore Line) or cliff.
+        new[] { 0, 0, 0, 1, 0, 0, 0, 0, 1 },   // v3 Jernberg, the mine at the head of the Ore Line
+        new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 },   // v4 The Varr Ice Stream (wild: glacier night)
     };
 
     // ---- WHERE A PIECE MAY STAND (GroundPlanner; mask.txt per variant from
@@ -198,9 +237,8 @@ public static class FrostTuning
         return 0f;
     }
 
-    // v3 (inland tundra) is mostly painted plant and roads with snow flats
-    // between: its flats are O like everywhere else (flat_masks.py reads them
-    // off the drawing; the plant, the tank roofs and the canyon walls are not).
+    // v3 (inland: Jernberg's mine and town) is painted plant, town and roads; its O plots are the story's own flat ground
+    // (Art/Worlds/Frost/backdrop_story_v3~/data.py), like everywhere else.
     public static readonly bool[] Inland = { false, false, false, true, false };
     static readonly PieceRule Unbuilt = Land;
     // Every launch pad stands like a landmark: its whole footprint on a flat top with a clear rim round it -- never in a lead,
@@ -349,6 +387,7 @@ public partial class FrostDirector : PlanetDirector
     Sprite[][] siteLaunch;                             // per site kind: its 6 launch cells (null: an old two-drawing site, or the atlas is missing)
     AmbientEmitters ambient;
     FrostGroundLights groundLights;                    // the tile's own painted lamps, glowing / blinking (FrostGroundLights.cs)
+    FrostAlive alive;                                  // the story loop's live overlays: smoke, steam, beacons, the beam (FrostAlive.cs)
     Sprite[] auroraFrames;
     Sprite[] siteClosed, siteOpen, banks, wispArt, mistArt, gustArt, snowArt;
     Sprite lampsOff, lampsOn;
@@ -419,9 +458,17 @@ public partial class FrostDirector : PlanetDirector
     public int SitesSpawned { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public FrostGroundLights GroundLights => groundLights;
+    public FrostAlive Alive => alive;
     public BackdropPool Ground => ground;
     public BackdropPool Sites => sites;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    // (an alive overlay's keep-out disc counts as taken too: GroundPropsTaken -- the ground cannons' "inside a painted area" tiers, which set the
+    // planner's KeepOut aside -- falls back to this, so no cannon ever stands on a seal haul-out or a bear's floe)
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return !PropClear(x, gy, rx, ry) || PropOverlap(x, gy, rx, ry) || AliveHit(x, gy, rx, ry); }
+    bool AliveHit(float x, double gy, float rx, float ry) { return alive != null && alive.InKeepout(planner, x, gy, rx, ry); }
+    // on the story's gun ground: also never on a decal site's pad (the planner's KeepOut, which the gun search sets aside) nor an alive overlay's disc
+    public override bool GunTaken(float x, double gy, float rx, float ry) { return base.GunTaken(x, gy, rx, ry) || DockPad(x, gy, rx, ry) || AliveHit(x, gy, rx, ry); }
     public BackdropPool Ceiling => ceiling;
     public BackdropPool Blizzard => blizzard;
     public BackdropPool Aurora => auroraPool;
@@ -470,6 +517,7 @@ public partial class FrostDirector : PlanetDirector
         weather = set.Atlas("weather");
         ambient = new AmbientEmitters(set);
         groundLights = new FrostGroundLights(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 1);
+        alive = new FrostAlive(set, planner.Tile, set.Variant, set.Spec.Order("flow") + 2);
         var spec = set.Spec;
         tintGround = spec.Tint("landmarks");
         tintAurora = spec.Tint("aurora");
@@ -479,19 +527,12 @@ public partial class FrostDirector : PlanetDirector
         tintBlizzard = spec.Tint("blizzard");
 
         dockArt = set.Atlas(FrostTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, FrostTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(FrostTuning.SiteClosed);
         dockTints = DockGrade.Tints("Frost", set.Variant, FrostTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, FrostTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(FrostTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[FrostTuning.SiteNames.Length][];
-        for (int k = FrostTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(FrostTuning.SiteNames[k]);
-            if (f.Length < FrostTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[FrostTuning.LaunchIdle];
-            siteOpen[k] = f[FrostTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, FrostTuning.SiteNames, FrostTuning.FirstLaunchSite, FrostTuning.LaunchCells,
+                                      FrostTuning.LaunchIdle, FrostTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");
@@ -545,9 +586,17 @@ public partial class FrostDirector : PlanetDirector
         CeilingMaterial = Grade(ceiling, "ceiling", FrostTuning.CeilingThicken, FrostTuning.CeilingSaturation);
         if (!FrostTuning.BlizzardAdditive) Grade(blizzard, "blizzard");
         BuildProps();     // the living props (FrostProps.cs): whales, orcas, an icebreaker, a station, a lab, a crashed plane
+        // the alive overlays' keep-out discs (FrostAlive.InKeepout) on the planner: no landmark, launch pad, creature, designed site or ground
+        // cannon is placed on one (with a designed-sites layout's dock pad, BuildSites, both hold)
+        if (alive != null && alive.KeepoutCount > 0)
+        {
+            var dock = planner.KeepOut;
+            if (dock == null) planner.KeepOut = AliveHit;
+            else planner.KeepOut = (x, gy, rx, ry) => dock(x, gy, rx, ry) || AliveHit(x, gy, rx, ry);
+        }
         if (FrostTuning.BlizzardAdditive)
         {
-            var shader = Resources.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
+            var shader = WorldArtPreload.Load<Shader>(SpaceAsteroidDrift.AdditiveShader);
             if (shader != null)
             {
                 additive = new Material(shader) { name = "FrostGust" };
@@ -557,7 +606,8 @@ public partial class FrostDirector : PlanetDirector
 
         // the opening view: ground already in place, under a thick ceiling
         groundGap = GRand(FrostTuning.GapMin, FrostTuning.GapMax);
-        siteGap = FrostTuning.SiteFirst;
+        // (a wild ground deals nothing else on its plots: its first launch pad comes in sooner, so the ground always has a pinned piece)
+        siteGap = FrostTuning.SiteFirst * (FrostTuning.IsWild(set.Variant) ? FrostTuning.WildSiteFirstShare : 1f);
         if (planner.Ready)
         {
             double t = planner.Travel;
@@ -568,13 +618,6 @@ public partial class FrostDirector : PlanetDirector
         BuildCeiling();
         BuildSnow();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     protected override void Step(float dt, float v)
@@ -622,6 +665,7 @@ public partial class FrostDirector : PlanetDirector
         StepSites(dt);
         ambient.Step(1f);
         groundLights.Step(dt);
+        alive.Step(dt);
 
         foreach (var m in mist.items)
             if (m.active && Drift(m, dt, v)) Tinted(m, tintMist, m.phase);
@@ -739,6 +783,7 @@ public partial class FrostDirector : PlanetDirector
             float x; double gy;
             if (!Spot(rule, size, lo, hi, out x, out gy)) continue;
             if (PlumeHitsProp(name, size, mirror, x, gy)) continue;     // its smoke / steam column would rise through a prop (FrostProps keep-out)
+            if (Crowds(x, gy)) continue;                                 // a story loop's spread: one thing to a place, no line of three
             var p = Put(ground, groundRules, landmarkArt.Get(name), rule, size, x, gy, mirror);
             if (p == null) return false;
             lastFamily = fam;
@@ -749,6 +794,53 @@ public partial class FrostDirector : PlanetDirector
             return true;
         }
         return false;
+    }
+
+    // Would a piece at (x, gy) break a story loop's spread (FrostTuning.Spread)? Every landmark and launch pad standing is counted.
+    public bool Crowds(float x, double gy)
+    {
+        if (!FrostTuning.Spreads(set.Variant) || !planner.Ready || planner.Tile.TileWidth <= 0f) return false;
+        float k = planner.Tile.TileWidth / 896f;                       // world units per tile texel
+        float min = FrostTuning.SpreadMin * k, span = FrostTuning.SpreadSpan * k, flat = FrostTuning.SpreadHeight * k;
+        var near = spreadScratch; near.Clear();
+        for (int q = 0; q < 2; q++)
+            foreach (var p in (q == 0 ? ground : sites).items)
+            {
+                if (!p.active) continue;
+                float dx = p.x - x, dy = (float)(p.gy - gy);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d < min) return true;
+                if (d < span) near.Add(new Vector2(dx, dy));
+            }
+        // the layout's designed sites stand in the line rule too (PlacementSenseTest: no three of the live pieces and the story's
+        // places in a line within one view), by their centres -- they are fixed, so only the line counts, not SpreadMin
+        if (siteDefs != null)
+        {
+            float TW = FrostSites.TileW(set.Variant), TH = FrostSites.TileH(set.Variant), kt = planner.Tile.TileWidth / TW;
+            var uv = planner.UV(x, gy);
+            float cx = uv.x * TW, cy = (1f - uv.y) * TH;
+            for (int s = 0; s < siteDefs.Length; s++)
+            {
+                var def = siteDefs[s];
+                float ddx = def.x0 + def.w * .5f - cx, ddy = def.y0 + def.h * .5f - cy;
+                ddy -= TH * Mathf.Round(ddy / TH);
+                var r = new Vector2(ddx * kt, -ddy * kt);
+                if (r.magnitude < span) near.Add(r);
+            }
+        }
+        for (int i = 0; i < near.Count; i++)
+            for (int j = i + 1; j < near.Count; j++)
+                if (Flat(Vector2.zero, near[i], near[j], span) < flat) return true;
+        return false;
+    }
+    readonly List<Vector2> spreadScratch = new List<Vector2>(16);     // (no allocation in the deal: FrostBackdropTest's 2-minute meter)
+
+    // The height of triangle a b c over its longest side (float.MaxValue when that side is over `span`): how far from a straight line.
+    public static float Flat(Vector2 a, Vector2 b, Vector2 c, float span)
+    {
+        float l = Mathf.Max(Vector2.Distance(a, b), Mathf.Max(Vector2.Distance(b, c), Vector2.Distance(a, c)));
+        if (l > span || l <= 0f) return float.MaxValue;
+        return Mathf.Abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / l;
     }
 
     // A spot for `rule` in the band (a causeway's rule also wants both
@@ -843,7 +935,7 @@ public partial class FrostDirector : PlanetDirector
                      !planner.Find(rule = FrostTuning.SiteRelaxedOld, size, XMin(size), XMax(size), lo, hi, groundRng, out x, out gy) &&
                      !planner.Find(rule = new PieceRule(GroundClass.Any, 0f, FrostTuning.SiteRelaxed.core), size, XMin(size), XMax(size), lo, hi, groundRng, out x, out gy))
                 return false;
-            placed = !SiteHitsProp(x, gy, size, rule.core);
+            placed = !SiteHitsProp(x, gy, size, rule.core) && !(float.IsNaN(y) && Crowds(x, gy));   // (a dealt pad keeps the spread; one the elite director asks for is never refused)
         }
         }
         finally { decalPadX = decalPadY = 0f; }

@@ -66,6 +66,39 @@ public static class ShipBalanceTest
             Check("Paragon tier " + t + " shield " + tr.shieldSeconds + " s every " + tr.shieldEvery + " s stays under the cap",
                   tr.shieldSeconds / tr.shieldEvery <= ShipBalance.MaxProtectedUptime && tr.shieldEvery >= tr.shieldSeconds * ShipBalance.MinPeriodFactor);
         }
+        UltimateRanking();
         return fails;
+    }
+
+    // The ultimate audit (UltimateAudit): the Gold Warden is the best ship overall -- #1 on the combined boss + clear score of every
+    // ship but Ligher, by at least WardenLeadMin -- without becoming a boss-melter (a top-level deployment takes at most
+    // WardenBossHeartsMax, about 2 hearts: user, 2026-11-30). Ligher is left out of the ranking: its Blowtorch's uncapped boss damage
+    // is intentional (user, 2026-11-30: "leave Ligher's alone that can be secretly op on bosses i like that"), so do not cap it to
+    // make room here. A retune of any other ship that drops the Warden from the top, or pushes it over the line, fails here.
+    static void UltimateRanking()
+    {
+        var table = new StringBuilder("\n[SB] ultimate audit (top level, mid cooldown) | boss hearts/firing | cooldown s | boss hearts/min | clear/firing | clear/min | score | rank\n");
+        foreach (int id in ShipId.All)
+            table.AppendLine("[SB] " + id + " " + ShipId.NameOf(id) + " | " + UltimateAudit.BossHeartsPerFiring(id).ToString("0.00") + " | " +
+                             UltimateAudit.CooldownSeconds(id).ToString("0.0") + " | " + UltimateAudit.BossHeartsPerMinute(id).ToString("0.00") + " | " +
+                             UltimateAudit.ClearPerFiring(id).ToString("0.0") + " | " + UltimateAudit.ClearPerMinute(id).ToString("0.0") + " | " +
+                             UltimateAudit.Score(id).ToString("0.000") + " | " + UltimateAudit.Rank(id));
+        Debug.Log(table.ToString());
+        const int warden = 7;
+        int next;
+        float other = UltimateAudit.BestOther(warden, out next, UltimateAudit.Excluded);
+        float lead = UltimateAudit.Score(warden) / Mathf.Max(1e-4f, other);
+        Debug.Log("[SB] Gold Warden: rank " + UltimateAudit.Rank(warden) + " of all ships, " + UltimateAudit.RankWithout(warden, UltimateAudit.Excluded) +
+                  " without " + ShipId.NameOf(UltimateAudit.Excluded) + " (score " + UltimateAudit.Score(warden).ToString("0.000") + " vs " +
+                  UltimateAudit.Score(UltimateAudit.Excluded).ToString("0.000") + ")");
+        Check("the Gold Warden is #1 on the ultimate audit, Ligher aside (score " + UltimateAudit.Score(warden).ToString("0.000") + ", next " +
+              ShipId.NameOf(next) + " " + other.ToString("0.000") + ")", UltimateAudit.RankWithout(warden, UltimateAudit.Excluded) == 1);
+        Check("...by a clear margin (" + ((lead - 1f) * 100f).ToString("0") + "%, at least " + ((UltimateAudit.WardenLeadMin - 1f) * 100f).ToString("0") + "%)",
+              lead >= UltimateAudit.WardenLeadMin);
+        Check("...but a top-level deployment takes at most " + UltimateAudit.WardenBossHeartsMax + " boss hearts (" +
+              UltimateAudit.BossHeartsPerFiring(warden).ToString("0.00") + ")",
+              UltimateAudit.BossHeartsPerFiring(warden) <= UltimateAudit.WardenBossHeartsMax + 1e-4f);
+        Check("the Dove's gust is held to its cap (" + UltimateAudit.BossHeartsPerFiring(14).ToString("0.00") + " hearts)",
+              UltimateAudit.BossHeartsPerFiring(14) <= ShipAttackRunner.ReturnBossHeartsPerGust + 1e-4f);
     }
 }

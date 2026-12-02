@@ -77,28 +77,23 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         done(SharedResult.Ok, merged.Clone());
     }
 
-    // The season filter of every load the client sent (0 = every season).
-    public readonly List<int> LoadSeasons = new List<int>();
-
-    public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
+    public void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done)
     {
         LoadCalls++;
-        LoadSeasons.Add(season);
-        Action run = () => done(Build(table, column, season, count));
+        Action run = () => done(Build(table, column, count));
         if (DeferLoads) deferred.Add(run); else run();
     }
 
-    public void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
+    public void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
     {
         AfterCalls++;
-        LoadSeasons.Add(season);
         AfterLimits.Add(count);
         LastCursor = after;
         Action run = () =>
         {
             if (!IsSignedIn) { done(LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn)); return; }
             if (Fail.HasValue || !SharedBoardLimits.AllowList(count)) { done(LeaderboardPage.Failed(LeaderboardStatus.Error)); return; }
-            var rows = Sorted(table, column, season);
+            var rows = Sorted(table, column);
             var page = new LeaderboardPage { status = LeaderboardStatus.Ok };
             int rank = startRank;
             foreach (var p in rows)
@@ -120,10 +115,9 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         return d != 0 ? d : string.CompareOrdinal(c.uid, row.Key);
     }
 
-    List<KeyValuePair<string, SharedDoc>> Sorted(SharedTable table, SharedColumn column, int season)
+    List<KeyValuePair<string, SharedDoc>> Sorted(SharedTable table, SharedColumn column)
     {
-        var rows = new List<KeyValuePair<string, SharedDoc>>();
-        foreach (var p in Docs[(int)table]) if (SharedBoardLimits.InSeason(p.Value, season)) rows.Add(p);
+        var rows = new List<KeyValuePair<string, SharedDoc>>(Docs[(int)table]);
         rows.Sort((a, b) =>
         {
             int c = b.Value.Metric(column).CompareTo(a.Value.Metric(column));
@@ -140,16 +134,16 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         foreach (var a in list) a();
     }
 
-    LeaderboardPage Build(SharedTable table, SharedColumn column, int season, int count)
+    LeaderboardPage Build(SharedTable table, SharedColumn column, int count)
     {
         if (!IsSignedIn) return LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn);
         if (Fail.HasValue) return LeaderboardPage.Failed(Fail.Value == SharedResult.SignedOut ? LeaderboardStatus.NotSignedIn : LeaderboardStatus.Error);
-        var rows = Sorted(table, column, season);   // one row per player, in every tab; ties by score, then document id (as the indexes do)
+        var rows = Sorted(table, column);   // one row per player, in every tab; ties by score, then document id (as the indexes do)
         var page = new LeaderboardPage { status = LeaderboardStatus.Ok };
         for (int i = 0; i < rows.Count && i < count; i++)
             page.entries.Add(SharedBoardRows.ToEntry(i + 1, rows[i].Key, rows[i].Value, column, rows[i].Key == Uid));
         SharedDoc mine = Get(table, Uid);
-        if (mine != null && SharedBoardLimits.InSeason(mine, season))
+        if (mine != null)
         {
             bool onPage = false;
             foreach (var e in page.entries) if (e.isLocalPlayer) { page.player = e; onPage = true; }

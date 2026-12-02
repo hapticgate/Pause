@@ -45,6 +45,7 @@ public class movePlayer : MonoBehaviour
     const float GlideMaxStep = 0.05f;          // dt clamp (hitch frames)
     private bool gliding;
     private float glideElapsed;
+    private bool pulled;          // the altitude change's pull had the ship (AltitudeChange.PullStep)
     // A press is down and already gliding/following during the countdown
     // (before GO). Cleared when the finger lifts.
     private bool launchHeld;
@@ -140,6 +141,28 @@ public class movePlayer : MonoBehaviour
             gliding = false;
             returning = false;
             return;
+        }
+
+        // THE ALTITUDE CHANGE'S PULL (AltitudeChange.PullStep): through the dive gravity has the ship -- no steering in the
+        // grab, then only a weak drift toward the finger, and no pause-jump. When it lets go with the finger still down,
+        // the ship glides back under it (no snap).
+        if (AltitudeChange.PullsShip && TouchInput.IsPressed)
+        {
+            if (PauseQuickActions.IsScreenPointOnAction(TouchInput.Position)) return;
+            fingerPos = CameraFit.Main.ScreenToWorldPoint(new Vector3(TouchInput.Position.x, TouchInput.Position.y, 0));
+            textPos = CameraFit.Main.WorldToScreenPoint(transform.position);
+            teleported = false;
+            teleportLockedUntilRelease = false;
+            gliding = false;
+            returning = false;
+            pulled = true;
+            PlaceShip(AltitudeChange.PullStep(transform.position, FollowTarget(fingerPos), Dt()));
+            return;
+        }
+        if (pulled && !AltitudeChange.PullsShip)
+        {
+            pulled = false;
+            if (TouchInput.IsPressed && !playoneshot) { gliding = true; glideElapsed = 0f; teleported = false; returning = false; }
         }
 
         if (TouchInput.IsPressed)

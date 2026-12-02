@@ -116,6 +116,8 @@ public static class ScreenFitScreens
         new FitScreen { id = "game-hint", scene = "gameS1", title = "First-time hint chip: the top band", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Hint) },
         new FitScreen { id = "game-hint-low", scene = "gameS1", title = "First-time hint chip: the bottom strip (finger high)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.HintLow) },
         new FitScreen { id = "game-world-banner", scene = "gameS1", title = "World banner + portal", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Banner) },
+        new FitScreen { id = "game-danger-card", scene = "gameS1", title = "Danger card: ASCENT DENIED (the longest lock line)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.DangerLock) },
+        new FitScreen { id = "game-danger-descent", scene = "gameS1", title = "Danger card: GRAVITY WELL descent", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.DangerDescent) },
         new FitScreen { id = "game-boss-intro", scene = "gameS1", title = "Boss intro: name plate", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.BossIntro) },
         new FitScreen { id = "game-boss-fight", scene = "gameS1", title = "Boss at rest (BossY)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.BossFight) },
         new FitScreen { id = "game-portal-pressure", scene = "gameS1", title = "Open portal: ENTER THE PORTAL, DANGER chip, lane glows", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.PortalPressure) },
@@ -128,6 +130,20 @@ public static class ScreenFitScreens
     {
         foreach (var s in All) if (s.id == id) return s;
         return null;
+    }
+
+    // The boss intro's WARNING slab, while it shows: important (on screen, inside the safe area), and inside the lane
+    // between the drawn rails (TopBand.LaneRect). Found by name, so it reads any version of the intro.
+    static void IntroWarning(ScreenFitRig rig, BossIntroUI ui)
+    {
+        var t = ui.transform.Find("Warning");
+        var img = t != null ? t.GetComponent<UnityEngine.UI.Image>() : null;
+        if (img == null || !img.enabled || img.canvasRenderer.cull || img.sprite == null) return;
+        Rect r = rig.PixelRect(img.rectTransform);
+        rig.AddImportant("boss intro WARNING slab", r);
+        Rect lane = TopBand.LaneRect(ScreenInfo.SafeArea, ScreenInfo.Size);
+        if (r.xMin < lane.xMin - 1f || r.xMax > lane.xMax + 1f)
+            rig.Fail("LANE", "~BossIntro/Warning", "the WARNING slab " + r + " reaches past the lane " + lane + " (under a rail or off screen)", r);
     }
 
     // ---- helpers ------------------------------------------------------------
@@ -362,7 +378,7 @@ public static class ScreenFitScreens
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.ShowGrid();
         panel.ShowCategory(CodexPanel.Tabs[0]);
         panel.SkipAnimations();
@@ -384,7 +400,7 @@ public static class ScreenFitScreens
             if (longest != null) panel.ShowDetail(longest);
             panel.SkipAnimations();
         }
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         // the home menu is behind the panel's scrim: covered, not part of this screen
@@ -433,10 +449,10 @@ public static class ScreenFitScreens
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.ShowTab(CodexPanel.MusicTab);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
@@ -466,7 +482,7 @@ public static class ScreenFitScreens
         var panel = CodexPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         CodexBackdrop longestBackdrop = null;
         foreach (var b in CodexBackdrops.All)
             if (CodexBackdrops.IsListed(b) && (longestBackdrop == null || b.title.Length > longestBackdrop.title.Length)) longestBackdrop = b;
@@ -474,7 +490,7 @@ public static class ScreenFitScreens
         panel.ShowDetail(Codex.Find(CodexCatalogue.WorldIds[longestBackdrop.worldIndex]));
         if (gallery) panel.SelectDetailTab(CodexPanel.DetailTabBackdrops);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexUi.SafeAreaUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
@@ -603,9 +619,8 @@ public static class ScreenFitScreens
     // down the list (rank 0: no number) with a long name of their own.
     static FakeSharedBoard StageShared(ScreenFitRig rig)
     {
-        foreach (int season in SeasonConfig.SharedSeasonFilters())
-            for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c, season));
-        PlayerPrefs.DeleteKey(SharedLeaderboardService.SeasonFilterKey);   // the default filter: ALL
+        for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c));
+        SharedLeaderboardService.ForgetSeasonFilter();
         PlayerPrefs.SetInt(SharedLeaderboardService.SharingKey, 1);
         var fakeShared = new FakeSharedBoard();
         for (int table = 0; table < 2; table++)
@@ -680,19 +695,9 @@ public static class ScreenFitScreens
             SharedRowChecks(rig, panel);
             // Own row off the page: no rank number.
             if (!panel.PlayerRowShown || panel.PlayerRankText != "#--") rig.Fail("STAGE", "shared board", "own row off the page should show no rank number (" + panel.PlayerRankText + ")");
-            // The season filter: ALL by default, then S2 and S1 on the main tab, each with the same row checks.
-            SeasonChecks(rig, panel, "ALL", true);
+            // Seasons: one board, the Season 1 rows badged.
+            SeasonChecks(rig, panel);
             panel.SelectBoard(LeaderboardBoards.TopScore);
-            foreach (string tag in new[] { "S2", "S1" })
-            {
-                panel.NextSeasonFilter();
-                rig.Sync();
-                panel.SendMessage("Update");
-                rig.Ignore("Canvas");
-                LeaderboardChecks(rig, panel);
-                SeasonChecks(rig, panel, tag, tag == "S1");
-            }
-            panel.NextSeasonFilter();   // back to ALL for the screenshot
             rig.Sync();
             panel.SendMessage("Update");
             rig.Ignore("Canvas");
@@ -716,31 +721,10 @@ public static class ScreenFitScreens
         SettingsChecks(rig, modal, shot);
     }
 
-    // The SEASON chip: a 100-unit target, its two labels whole inside the plate at 16 units or more, showing `tag`; and the
-    // S1 badges: present exactly when the filter can show Season 1 rows, inside their row, clear of the name.
-    static void SeasonChecks(ScreenFitRig rig, LeaderboardPanel panel, string tag, bool expectBadges)
+    // No SEASON filter chip (removed 2026-11-29), and the S1 badges: on the Season 1 rows, inside their row, clear of the name.
+    static void SeasonChecks(ScreenFitRig rig, LeaderboardPanel panel)
     {
-        var chip = panel.SeasonButton;
-        if (chip == null) { rig.Fail("STAGE", "season filter", "no SEASON chip in shared mode"); return; }
-        var rt = (RectTransform)chip.transform;
-        Rect plate = rig.PixelRect(rt);
-        if (rt.rect.height + 2f * LeaderboardPanel.TabTouchMargin < LeaderboardPanel.MinTapUnits - .1f || rt.rect.width < LeaderboardPanel.MinTapUnits - .1f)
-            rig.Fail("LEADERBOARD", "SeasonFilter", "tap target under 100 units", plate);
-        if (panel.SeasonChipText != tag) rig.Fail("STAGE", "season filter", "the chip shows " + panel.SeasonChipText + ", expected " + tag);
-        foreach (var t in chip.GetComponentsInChildren<Text>())
-        {
-            Rect glyphs; float fontPx; bool truncated;
-            if (!rig.MeasureText(t, out glyphs, out fontPx, out truncated)) continue;
-            if (t.resizeTextForBestFit ? t.resizeTextMinSize < 16 : t.fontSize < 16)
-                rig.Fail("LEADERBOARD", "SeasonFilter " + t.name, "label under the 16-unit floor", glyphs);
-            if (glyphs.xMin < plate.xMin - 1f || glyphs.xMax > plate.xMax + 1f || glyphs.yMin < plate.yMin - 1f || glyphs.yMax > plate.yMax + 1f)
-                rig.Fail("LEADERBOARD", "SeasonFilter " + t.name + " \"" + t.text + "\"", "label runs out of its plate", glyphs);
-        }
-        foreach (var tab in panel.Tabs)
-        {
-            Rect r = rig.PixelRect((RectTransform)tab.transform);
-            if (r.xMax > plate.xMin + 1f && r.xMin < plate.xMax - 1f) rig.Fail("LEADERBOARD", "SeasonFilter", "overlaps the tab " + tab.name, r);
-        }
+        if (panel.PanelRoot.Find("SeasonFilter") != null) rig.Fail("STAGE", "season", "a SEASON filter chip is back");
         int badges = 0;
         foreach (var t in panel.GetComponentsInChildren<Text>())
         {
@@ -761,8 +745,17 @@ public static class ScreenFitScreens
                 && glyphs.yMin < b.yMax && glyphs.yMax > b.yMin)
                 rig.Fail("LEADERBOARD", "season badge " + row.name, "sits on the name", glyphs);
         }
-        if (expectBadges ? badges < 3 : badges > 0)
-            rig.Fail("STAGE", "season filter", tag + " shows " + badges + " S1 badges");
+        if (badges < 3) rig.Fail("STAGE", "season", "the board shows only " + badges + " S1 badges");
+    }
+
+    // The rows a staged board must have built: the ten it stages, or -- on the shared board, whose list is a pool of row
+    // views (the rows in view plus three) -- every pooled view when the pool is smaller. Since the shared BACK took its
+    // band at the top-left (2026-12-01) the near-square Flip7 cover screen fits the panel below that band at UiScale's
+    // floor: its list shows about four rows, an eight-view pool (nine name cells with the own row), and every row the
+    // player can see is still checked.
+    static int StagedRows(LeaderboardPanel panel)
+    {
+        return panel.PoolSize > 0 ? Mathf.Min(10, panel.PoolSize) : 10;
     }
 
     // Every shared row carries a platform mark that sits clear of the name.
@@ -784,7 +777,8 @@ public static class ScreenFitScreens
             if (glyphs.xMin < icon.xMax - 1f)
                 rig.Fail("LEADERBOARD", "platform mark " + img.transform.parent.name, "name runs into the mark", glyphs);
         }
-        if (marks < 10) rig.Fail("STAGE", "shared board", "only " + marks + " platform marks");
+        int want = StagedRows(panel);
+        if (marks < want) rig.Fail("STAGE", "shared board", "only " + marks + " platform marks (want " + want + ")");
     }
 
     // The settings modal: four controls that are 100-unit targets, type at least 16 units, nothing cut.
@@ -792,11 +786,13 @@ public static class ScreenFitScreens
     {
         foreach (var t in modal.GetComponentsInChildren<Text>())
         {
+            if (t.GetComponentInParent<BackButton>() != null) continue;   // the shared BACK: sized by the screen (the rig's BACK check)
             if (t.resizeTextForBestFit ? t.resizeTextMinSize < 16 : t.fontSize < 16)
                 rig.Fail("LEADERBOARD", "settings " + t.name, "type under the 16-unit floor", rig.PixelRect(t.rectTransform));
         }
         foreach (var b in modal.GetComponentsInChildren<Button>())
         {
+            if (b.GetComponent<BackButton>() != null) continue;
             var rt = (RectTransform)b.transform;
             if (rt.rect.height < LeaderboardPanel.MinTapUnits - .1f)
                 rig.Fail("LEADERBOARD", "settings " + b.name, "tap target under 100 units", rig.PixelRect(rt));
@@ -850,7 +846,8 @@ public static class ScreenFitScreens
             else if (Mathf.Abs(prev - box.xMax) > 1f)
                 rig.Fail("LEADERBOARD", t.name + " column", t.transform.parent.name + " is " + (box.xMax - prev).ToString("F0") + "px out of line", box);
         }
-        if (cells < 10 * columns) rig.Fail("STAGE", "main tab", "only " + cells + " number cells");
+        int want = StagedRows(panel);
+        if (cells < want * columns) rig.Fail("STAGE", "main tab", "only " + cells + " number cells (want " + want * columns + ")");
     }
 
     // The Boosted board's star dust / worlds block and power-ups line: whole, inside their boxes, at least 16 units.
@@ -942,7 +939,8 @@ public static class ScreenFitScreens
             else if (Mathf.Abs(col - slotRect.xMin) > 1f)
                 rig.Fail("LEADERBOARD", slot.name + " column", row.name + " is " + (slotRect.xMin - col).ToString("F0") + "px out of line", slotRect);
         }
-        if (slots < 20) rig.Fail("STAGE", "leaderboard", "only " + slots + " hearts / pauses slots");
+        int want = StagedRows(panel);
+        if (slots < 2 * want) rig.Fail("STAGE", "leaderboard", "only " + slots + " hearts / pauses slots (want " + 2 * want + ")");
         if (dashes == 0 || counts == 0) rig.Fail("STAGE", "leaderboard", "the staged rows show " + counts + " counts and " + dashes + " dashes");
     }
 
@@ -983,7 +981,8 @@ public static class ScreenFitScreens
             }
         }
         RunLineChecks(rig, panel);
-        if (names < 10) rig.Fail("STAGE", "leaderboard", "only " + names + " name cells");
+        int want = StagedRows(panel);
+        if (names < want) rig.Fail("STAGE", "leaderboard", "only " + names + " name cells (want " + want + ")");
         if (cut < 3) rig.Fail("LEADERBOARD", "names", "the long names were not cut with an ellipsis (" + cut + ")");
     }
 
@@ -1493,7 +1492,7 @@ public static class ScreenFitScreens
 
     // ---- the run ---------------------------------------------------------------------------------
 
-    enum GameShot { Launch, Paused, Popups, Banner, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, Hint, HintLow }
+    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, Hint, HintLow }
 
     // HUD vetting: every world's score board + quick-action panel with the worst-case
     // text (7-digit score, 3-digit speed, 2-digit pauses). Not part of All.
@@ -1797,6 +1796,8 @@ public static class ScreenFitScreens
                     runner.SendMessage("Awake");
                     runner.Now = () => 100f;
                     runner.WorldRunning = () => false;
+                    runner.Scripted = () => false;
+                    runner.Covered = () => false;   // (the chip is what this screen is about: nothing owns the screen over it)
                     foreach (var key in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(key);
                     HintId longest = FirstTimeHints.Table[0].id;
                     foreach (var h in FirstTimeHints.Table)
@@ -1923,6 +1924,23 @@ public static class ScreenFitScreens
                     break;
                 }
 
+            case GameShot.DangerLock:
+                {
+                    // the longest denied-climb line on the danger card (DangerCard), mid-strobe
+                    string longest = AltitudeTuning.LockBanner(null);
+                    foreach (var w in WorldManager.Worlds)
+                    {
+                        string l = AltitudeTuning.LockBanner(w.displayName);
+                        if (l.Length > longest.Length) longest = l;
+                    }
+                    ShowCard(rig, AltitudeTuning.LockKickerFor(longest), longest, TagPalette.Role.Danger, 0f, .7f);
+                    break;
+                }
+
+            case GameShot.DangerDescent:
+                ShowCard(rig, AltitudeTuning.DescentKicker, AltitudeTuning.DescentTitle, TagPalette.Role.Danger, 0f, .45f);
+                break;
+
             case GameShot.BossIntro:
             case GameShot.BossFight:
                 {
@@ -1953,6 +1971,16 @@ public static class ScreenFitScreens
                             rig.AddImportant("boss name letter " + i, rig.PixelRect(ui.PieceAt(i)));
                             ClearOfBand(rig, styler, "boss name letter " + i, rig.PixelRect(ui.PieceAt(i)), false, false);
                         }
+                        IntroWarning(rig, ui);
+                    }
+                    else if (shot == GameShot.BossFight && boss != null)
+                    {
+                        // mid-fight: the intro's overlay stays up (the ultimate's hit flashes) after its WARNING slab slid out
+                        var ui = BossIntroUI.Play(boss);
+                        rig.Sync();
+                        for (int i = 0; i < 100000 && ui.Clock < BossIntroUI.FinishedAt + .1f; i++) ui.Step(Dt);
+                        Canvas.ForceUpdateCanvases();
+                        IntroWarning(rig, ui);
                     }
                     break;
                 }
@@ -2196,6 +2224,27 @@ public static class ScreenFitScreens
         return longest;
     }
 
+    // ... or the danger card (DangerCard.Show), at rest, `strobe` seconds into its strobe with its bar at `bar`.
+    public static void ShowCard(ScreenFitRig rig, string kicker, string title, TagPalette.Role role, float strobe, float bar)
+    {
+        var banner = BannerInstance(rig);
+        Call(banner, "ShowCardAtRest", kicker, title, (int)(role == TagPalette.Role.Danger ? WorldBanner.Style.Alarm : WorldBanner.Style.Classic), (int)role, strobe, bar);
+        Canvas.ForceUpdateCanvases();
+    }
+
+    static WorldBanner BannerInstance(ScreenFitRig rig)
+    {
+        var f = typeof(WorldBanner).GetField("instance", PrivateStatic);
+        var banner = (WorldBanner)f.GetValue(null);
+        if (banner == null)
+        {
+            banner = (WorldBanner)typeof(WorldBanner).GetMethod("Build", PrivateStatic).Invoke(null, null);
+            f.SetValue(null, banner);
+        }
+        rig.Sync();
+        return banner;
+    }
+
     // WorldBanner runs on a coroutine; put its card up on the rest pose.
     static void ShowBanner(ScreenFitRig rig, string message)
     {
@@ -2207,13 +2256,8 @@ public static class ScreenFitScreens
             f.SetValue(null, banner);
         }
         rig.Sync();
-        var label = (Text)Field(banner, "label");
-        var slab = (Image)Field(banner, "slab");
-        var card = (RectTransform)Field(banner, "card");
-        label.text = message;
-        card.gameObject.SetActive(true);
-        slab.rectTransform.sizeDelta = new Vector2(Mathf.Max(420f, label.preferredWidth + 140f), 88f);
-        Call(banner, "Apply", new Vector4(1f, 0f, 1f, 0f));
+        // (the banner fits its own card to the screen: WorldBanner.Layout)
+        Call(banner, "ShowAtRest", message);
         Canvas.ForceUpdateCanvases();
     }
 }

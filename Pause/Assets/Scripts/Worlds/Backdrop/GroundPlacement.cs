@@ -93,11 +93,14 @@ public class GroundMask
         return new GroundMask(cols, rows, c);
     }
 
+    public const string MaskFile = "mask", ContextFile = "ctx";
+
+    // (through the next-world preload, which queues both files: a cache hit at the swap, a plain load otherwise)
     public static GroundMask Load(string world, int variant)
     {
-        var t = Resources.Load<TextAsset>(BackdropCatalog.TileFolder(world, variant) + "mask");
+        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder(world, variant) + MaskFile);
         var m = t != null ? Parse(t.text) : null;
-        var ctx = m != null ? Resources.Load<TextAsset>(BackdropCatalog.TileFolder(world, variant) + "ctx") : null;
+        var ctx = m != null ? WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder(world, variant) + ContextFile) : null;
         return ctx != null ? m.WithContext(ctx.text) : m;
     }
 
@@ -235,6 +238,7 @@ public class GroundPlanner
     public bool Ready => tile != null && tile.TileHeight > 0f;
     public BackdropTile Tile => tile;
     public double Travel => tile != null ? tile.travel : 0.0;
+    public float HalfHeight => set != null ? set.HalfHeight : 0f;   // (the view's: UV's origin -- GunGround.CentreIn inverts it)
 
     // Screen y (set-root local) of ground coordinate gy, and back.
     public float Y(double gy) { return (float)(gy - Travel); }

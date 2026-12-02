@@ -47,6 +47,11 @@ public sealed class ScreenFitRig : IDisposable
     public Camera ui;
     public readonly List<Finding> findings = new List<Finding>();
     public readonly List<Tap> taps = new List<Tap>();
+    // The shared BACK (BackButton) on screen, as RunChecks found it (pixels).
+    public class Back { public string name; public Rect rect; public BackButton button; }
+    public readonly List<Back> backs = new List<Back>();
+    // Pixels the shared BACK may be off its PixelRect (the canvas units round-trip).
+    public const float BackTolerancePx = 1f;
     public float minTextPt = float.MaxValue;
     public string minTextName = "";
     public float bareFraction;
@@ -134,6 +139,8 @@ public sealed class ScreenFitRig : IDisposable
             if (scaler != null && scaler.enabled) scaler.enabled = false;
             if (!Mathf.Approximately(canvas.scaleFactor, scale)) canvas.scaleFactor = scale;
         }
+        Canvas.ForceUpdateCanvases();
+        BackButton.PlaceAll();   // the BACKs follow the canvases' new scales (on a device: their LateUpdate)
         Canvas.ForceUpdateCanvases();
     }
 
@@ -463,6 +470,56 @@ public sealed class ScreenFitRig : IDisposable
         }
     }
 
+    // The shared BACK (BackButton), wherever a page shows one: exactly on BackButton.PixelRect (the safe area's top-left
+    // corner, the same pixels on every page), a full finger target, and nothing of the page under it (no other tap
+    // target, no text).
+    void BackChecks()
+    {
+        backs.Clear();
+        foreach (var b in UnityEngine.Object.FindObjectsByType<BackButton>(FindObjectsSortMode.None))
+        {
+            if (!b.isActiveAndEnabled || Ignored(b.transform) || !CanvasOn(b.transform) || GroupAlpha(b.transform) < .05f) continue;
+            var r = PixelRect((RectTransform)b.transform);
+            backs.Add(new Back { name = PathOf(b.transform), rect = r, button = b });
+        }
+        if (backs.Count == 0) return;
+        Rect want = BackButton.PixelRect();
+        float minTap = device.MinTapPx;
+        foreach (var back in backs)
+        {
+            float off = Mathf.Max(Mathf.Max(Mathf.Abs(back.rect.xMin - want.xMin), Mathf.Abs(back.rect.xMax - want.xMax)),
+                                  Mathf.Max(Mathf.Abs(back.rect.yMin - want.yMin), Mathf.Abs(back.rect.yMax - want.yMax)));
+            if (off > BackTolerancePx)
+                Fail("BACK", back.name, "is " + off.ToString("F1") + "px off the shared spot " + Describe(want) + ": " + Describe(back.rect), back.rect);
+            if (back.rect.width < minTap - .5f || back.rect.height < minTap - .5f)
+                Fail("BACK", back.name, "is " + back.rect.width.ToString("F0") + "x" + back.rect.height.ToString("F0") + "px, under the " + minTap.ToString("F0") + "px finger target", back.rect);
+            if (back.button.Label == null || back.button.Label.text != BackButton.Caption || back.button.Label.color != TagPalette.Neutral
+                || back.button.Plate == null || back.button.Plate.color != TagPalette.NeutralPlate)
+                Fail("BACK", back.name, "is not drawn in the shared look (bone BACK on the card plate)", back.rect);
+        }
+        Rect band = backs[0].rect;
+        foreach (var tap in taps)
+        {
+            if (tap.t == null || tap.t.GetComponentInParent<BackButton>() != null) continue;
+            Rect hit;
+            if (Intersect(tap.rect, band, out hit) && hit.width * hit.height > 16f)
+                Fail("BACKBAND", tap.name, "tap target sits under the shared BACK (" + hit.width.ToString("F0") + "x" + hit.height.ToString("F0") + "px)", hit);
+        }
+        foreach (var t in UnityEngine.Object.FindObjectsByType<Text>(FindObjectsSortMode.None))
+        {
+            if (!t.IsActive() || string.IsNullOrWhiteSpace(t.text) || t.GetComponentInParent<BackButton>() != null) continue;
+            if (Ignored(t.transform) || !CanvasOn(t.transform) || t.color.a * GroupAlpha(t.transform) < .05f) continue;
+            if (t.canvasRenderer != null && t.canvasRenderer.cull) continue;
+            Rect glyphs; float fontPx; bool truncated;
+            if (!MeasureText(t, out glyphs, out fontPx, out truncated)) continue;
+            Rect clip;
+            if (ClipOf(t.transform, out clip) && !Intersect(glyphs, clip, out glyphs)) continue;
+            Rect hit;
+            if (Intersect(glyphs, band, out hit) && hit.width * hit.height > 16f)
+                Fail("BACKBAND", PathOf(t.transform) + " \"" + Short(t.text) + "\"", "text sits under the shared BACK", hit);
+        }
+    }
+
     static string Describe(Rect r)
     {
         return "[" + r.xMin.ToString("F0") + ".." + r.xMax.ToString("F0") + " x " + r.yMin.ToString("F0") + ".." + r.yMax.ToString("F0") + "]";
@@ -509,6 +566,8 @@ public sealed class ScreenFitRig : IDisposable
             {
                 var a = taps[i]; var b = taps[j];
                 if (a.t != null && b.t != null && (a.t.IsChildOf(b.t) || b.t.IsChildOf(a.t))) continue;
+                // two pages stacked (a modal over its page) show the one BACK on the very same pixels: one look, one place
+                if (a.t != null && b.t != null && a.t.GetComponent<BackButton>() != null && b.t.GetComponent<BackButton>() != null) continue;
                 Rect hit;
                 if (!Intersect(a.rect, b.rect, out hit)) continue;
                 float area = hit.width * hit.height;
@@ -516,6 +575,8 @@ public sealed class ScreenFitRig : IDisposable
                 if (area > 16f && area > small * .03f)
                     Fail("OVERLAP", a.name + " + " + b.name, "tap targets overlap by " + hit.width.ToString("F0") + "x" + hit.height.ToString("F0") + "px", hit);
             }
+
+        BackChecks();
 
         foreach (var t in UnityEngine.Object.FindObjectsByType<Text>(FindObjectsSortMode.None))
         {
@@ -593,9 +654,12 @@ public sealed class ScreenFitRig : IDisposable
         }
         ui.Render();
         target.filterMode = filter;
+        // (the active target is taken BEFORE the Blit: Graphics.Blit leaves `small` active, and restoring that would
+        // release the temporary while it is still bound -- "Releasing render texture that is set to be
+        // RenderTexture.active!", a texture freed under the software GL driver, the full lane's heap corruption)
+        var prev = RenderTexture.active;
         var small = RenderTexture.GetTemporary(ow, oh, 0, RenderTextureFormat.ARGB32);
         Graphics.Blit(target, small);
-        var prev = RenderTexture.active;
         RenderTexture.active = small;
         var tex = new Texture2D(ow, oh, TextureFormat.RGB24, false);
         tex.ReadPixels(new Rect(0, 0, ow, oh), 0, 0);
@@ -619,7 +683,11 @@ public sealed class ScreenFitRig : IDisposable
             ui.targetTexture = null;
             UnityEngine.Object.DestroyImmediate(ui.gameObject);
         }
-        if (target != null) UnityEngine.Object.DestroyImmediate(target);
+        if (target != null)
+        {
+            if (RenderTexture.active == target) RenderTexture.active = null;   // never free the bound target
+            UnityEngine.Object.DestroyImmediate(target);
+        }
         target = null;
         if (scope != null) scope.Dispose();
         scope = null;

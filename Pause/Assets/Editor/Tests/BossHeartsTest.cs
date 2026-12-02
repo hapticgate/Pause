@@ -586,8 +586,8 @@ public static class BossHeartsTest
               clearCorners && lit < px.Length / 2 && grow < 1.9f && grow > 1.05f);
         Check("two tones: a light core line (" + core + " texels) and a dark keyline (" + key + ")", core > 0 && key > 0);
         Check("its reach is a thin trace: " + HeartOutline.ReachShare(64).ToString("F3") + " of the heart's cell, bold style (bright worlds) " +
-              HeartOutline.BoldReachShare(64).ToString("F3") + " (<= 0.08)",
-              HeartOutline.ReachShare(64) <= .08f && HeartOutline.BoldReachShare(64) <= .08f);
+              HeartOutline.BoldReachShare(64).ToString("F3") + ", heavy (Ember's lava) " + HeartOutline.HeavyReachShare(64).ToString("F3") + " (<= 0.08)",
+              HeartOutline.ReachShare(64) <= .08f && HeartOutline.BoldReachShare(64) <= .08f && HeartOutline.HeavyReachShare(64) <= .08f);
         int savedWorld = PlayerPrefs.GetInt(WorldManager.PrefsCurrentWorld, 0);
         var bold = new bool[WorldManager.LiveWorldCount];
         for (int wi = 0; wi < bold.Length; wi++) { PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, wi); bold[wi] = HeartOutline.UseBold; }
@@ -596,8 +596,10 @@ public static class BossHeartsTest
         // (Spec.darkArt: lifted, it still reads as a dark sky), so since then it wears the standard one with the other dark worlds
         // 2026-11-28: Frost seen from high up (FrostTuning.GroundZoom) is a fine mid-tone ground under the lane: its hearts wear the
         // bold outline again (Spec.boldHearts), its shots keep the standard trace
-        Check("bright-painted Verdant and Frost (from up high) wear the bold outline, Space / Ember and the later worlds the standard one (" + string.Join(",", bold) + ")",
-              bold.Length == 7 && !bold[0] && bold[1] && bold[2] && !bold[3] && !bold[4] && !bold[5] && !bold[6]);
+        // 2026-11-30: Ember's story loops (v1 Hearthwell, v2 Anvil) run their lava through the boss's band, where the standard trace
+        // lost its 3:1 (14% of the outline): its hearts wear the bold outline too (Spec.boldHearts), its shots keep the standard trace
+        Check("bright-painted Verdant, Frost (from up high) and lava-lit Ember wear the bold outline, Space and the later worlds the standard one (" + string.Join(",", bold) + ")",
+              bold.Length == 7 && !bold[0] && bold[1] && bold[2] && bold[3] && !bold[4] && !bold[5] && !bold[6]);
         Color c = HeartOutline.Core;
         Check("the light line is not red (it's amber-white: saturation " + Saturation(c).ToString("F2") + ")", Saturation(c) < .25f);
         // no halo objects anywhere on a boss's or an elite's hearts

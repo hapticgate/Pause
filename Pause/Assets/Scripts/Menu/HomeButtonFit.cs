@@ -41,8 +41,41 @@ public static class HomeButtonFit
         return reach;
     }
 
+    // ---- the label size, from one measured size ----------------------------------------------------------
+    //
+    // The labels used to best-fit (and HugWidth tried every size from the max down): each size tried asks the dynamic
+    // font for the label's glyphs at that size times the canvas scale, all in one frame. Every device scale added its
+    // own run of sizes to Orbitron-Bold's atlas until it overflowed 4096 ("Failed to update dynamic font", glyphs
+    // dropped; ResponsiveLayoutTest's home@r-mac-900x1400). As everywhere else (OneSizeText), the text is measured
+    // once at one small size at scale 1 and the label gets one fixed fontSize (no best-fit), checked at its drawn size.
+
+    // A label sized here keeps its allowed range in resizeTextMinSize / resizeTextMaxSize, with best-fit off.
+    public static void SetRange(Text t, int min, int max)
+    {
+        if (t == null) return;
+        t.resizeTextForBestFit = false;
+        t.resizeTextMinSize = min;
+        t.resizeTextMaxSize = Mathf.Max(min, max);
+        t.fontSize = Mathf.Clamp(t.fontSize, t.resizeTextMinSize, t.resizeTextMaxSize);
+    }
+
+    // The label's size range: its min / max (SetRange, or a legacy best-fit label), else its one fixed size.
+    static void Range(Text t, out int low, out int top)
+    {
+        bool ranged = t.resizeTextForBestFit || (t.resizeTextMinSize > 0 && t.resizeTextMaxSize >= t.resizeTextMinSize);
+        top = ranged ? Mathf.Max(t.resizeTextMaxSize, t.resizeTextMinSize) : t.fontSize;
+        low = ranged ? t.resizeTextMinSize : top;
+    }
+
+    // The largest size in [low, top] whose one line fits `height` x `width` (canvas units), `low` when none does:
+    // OneSizeText's measured fit (the label is one line: HugWidth sets it to overflow horizontally first).
+    public static int SizeFor(Text t, int low, int top, float height, float width)
+    {
+        return OneSizeText.SizeFor(t, low, top, width, height);
+    }
+
     // The plate width (canvas units) that hugs `button`'s texts, never over `maxWidth`. Each label is also
-    // told the size it will draw at (one line, no wrapping), so the plate and the text always agree.
+    // given the size it will draw at (one line, no wrapping, no best-fit), so the plate and the text always agree.
     public static float HugWidth(RectTransform button, float rowHeight, float maxWidth)
     {
         float need = 0f;
@@ -51,14 +84,19 @@ public static class HomeButtonFit
             if (string.IsNullOrEmpty(t.text) || t.font == null) continue;
             var r = t.rectTransform;
             float h = rowHeight * (r.anchorMax.y - r.anchorMin.y) + (r.offsetMax.y - r.offsetMin.y);
-            bool best = t.resizeTextForBestFit;
-            int top = best ? Mathf.Max(t.resizeTextMaxSize, t.resizeTextMinSize) : t.fontSize;
-            int low = best ? t.resizeTextMinSize : top;
+            int low, top;
+            Range(t, out low, out top);
             float reach = EffectReach(t);
-            int size = top;
-            while (size > low && (PreferredHeight(t, size) > h || PreferredWidth(t, size) + reach + 2f * PadX > maxWidth)) size--;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            if (best) t.resizeTextMaxSize = size;
+            int size = SizeFor(t, low, top, h, maxWidth - reach - 2f * PadX);
+            if (t.resizeTextForBestFit)
+            {
+                // a legacy best-fit label: its range stays, the size becomes fixed
+                t.resizeTextForBestFit = false;
+                t.resizeTextMinSize = low;
+                t.resizeTextMaxSize = top;
+            }
+            t.fontSize = size;
             need = Mathf.Max(need, PreferredWidth(t, size) + reach);
         }
         if (need <= 0f) return maxWidth;

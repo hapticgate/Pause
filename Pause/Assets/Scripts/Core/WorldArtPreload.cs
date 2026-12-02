@@ -20,7 +20,9 @@ public static class WorldArtPreload
     // Test seam: replaces the synchronous load (type, path) -> object.
     public static System.Func<System.Type, string, Object> SyncLoader;
 
-    struct Item { public string path; public System.Type type; public string fallback; }
+    // `then`: called with the loaded object (never null) the moment it arrives -- a manifest that names more art to ask for
+    // (Frost's site layout -> its decals and strips, Verdant's overlay list -> its strips).
+    struct Item { public string path; public System.Type type; public string fallback; public System.Action<Object> then; }
 
     static readonly Queue<Item> queue = new Queue<Item>();
     static readonly List<ResourceRequest> inFlight = new List<ResourceRequest>(MaxInFlight);
@@ -29,6 +31,16 @@ public static class WorldArtPreload
     static readonly Dictionary<string, Object> held = new Dictionary<string, Object>();
     static readonly HashSet<string> asked = new HashSet<string>();
     static readonly HashSet<string> missing = new HashSet<string>();   // asked for and not installed: answered null from the cache too
+    // The atlases (texture + manifest at one path) asked for with RequestAtlas: once the loads are in, each is made a
+    // staged BackdropAtlas and cut AtlasCellsPerPump cells a frame, so the swap's BackdropSet takes it whole (TakeAtlas)
+    // instead of parsing the manifest and creating every sprite on the swap frame. Not taken: destroyed by Clear.
+    public const int AtlasCellsPerPump = 48;
+    static readonly List<string> atlasPaths = new List<string>();
+    static readonly Dictionary<string, BackdropAtlas> atlases = new Dictionary<string, BackdropAtlas>();
+    static int atlasAt;
+    static bool AtlasesPending { get { return atlasAt < atlasPaths.Count; } }
+    public static int AtlasesReady { get { return atlases.Count; } }
+    public static int AtlasesTaken { get; private set; }
 
     // The planetfall's procedural textures (PlanetfallProc) still being drawn, a fixed pixel budget per Pump.
     static bool warmProc;
@@ -45,7 +57,7 @@ public static class WorldArtPreload
     public static int Queued { get { return queue.Count; } }
     public static int InFlight { get { return inFlight.Count; } }
     public static int HeldCount { get { return held.Count; } }
-    public static bool Done { get { return queue.Count == 0 && inFlight.Count == 0 && !warmProc && !BackdropPieceStock.Filling; } }
+    public static bool Done { get { return queue.Count == 0 && inFlight.Count == 0 && !warmProc && !AtlasesPending && !BackdropPieceStock.Filling; } }
     public static bool Holds(string path, System.Type type) { return held.ContainsKey(K(type, path)); }
 
     static string K(System.Type t, string path) { return t.Name + ":" + path; }
@@ -61,10 +73,55 @@ public static class WorldArtPreload
     }
 
     // Queues one asset (once per path+type); `fallback` is asked for when the first is not there (anim_hires -> anim).
-    public static void Request<T>(string path, string fallback = null) where T : Object
+    public static void Request<T>(string path, string fallback = null, System.Action<Object> then = null) where T : Object
     {
         if (string.IsNullOrEmpty(path) || !asked.Add(K(typeof(T), path))) return;
-        queue.Enqueue(new Item { path = path, type = typeof(T), fallback = fallback });
+        queue.Enqueue(new Item { path = path, type = typeof(T), fallback = fallback, then = then });
+    }
+
+    // Queues an atlas: its texture and manifest, and (once both are held) its cutting, a few cells a frame.
+    public static void RequestAtlas(string path, string fallback = null)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        Request<Texture2D>(path, fallback);
+        Request<TextAsset>(path, fallback);
+        if (!atlasPaths.Contains(path)) atlasPaths.Add(path);
+        if (fallback != null && !atlasPaths.Contains(fallback)) atlasPaths.Add(fallback);
+    }
+
+    // The swap's atlas loader: the preloaded atlas at `path`, already cut (the caller owns and destroys it), or null.
+    public static BackdropAtlas TakeAtlas(string path)
+    {
+        BackdropAtlas a;
+        if (path == null || !atlases.TryGetValue(path, out a)) return null;
+        atlases.Remove(path);
+        AtlasesTaken++;
+        Hits += 2;   // its texture and its manifest, neither loaded now
+        return a;
+    }
+
+    // One frame of atlas cutting, once every load is in (a fallback or a follow-up may still be queueing art).
+    static void PumpAtlases(int cells)
+    {
+        while (cells > 0 && atlasAt < atlasPaths.Count && queue.Count == 0 && inFlight.Count == 0)
+        {
+            string path = atlasPaths[atlasAt];
+            BackdropAtlas a;
+            if (!atlases.TryGetValue(path, out a))
+            {
+                Object tex, json;
+                held.TryGetValue(K(typeof(Texture2D), path), out tex);
+                held.TryGetValue(K(typeof(TextAsset), path), out json);
+                if (tex == null || json == null) { atlasAt++; continue; }   // not installed (or the hi-res one was): nothing to cut
+                a = BackdropAtlas.Staged((Texture2D)tex, (TextAsset)json);
+                atlases[path] = a;
+                cells -= 8;   // the manifest's parse is this frame's share
+                continue;
+            }
+            int before = BackdropAtlas.SpritesCut;
+            if (a.SliceStep(cells)) atlasAt++;
+            cells -= Mathf.Max(1, BackdropAtlas.SpritesCut - before);
+        }
     }
 
     // Starts preloading under `key` ("backdrop:Desert"). The same key again does nothing (no double loads);
@@ -88,7 +145,12 @@ public static class WorldArtPreload
         {
             var r = inFlight[i];
             if (r != null && !r.isDone) continue;
-            if (r != null && r.asset != null) held[inFlightKey[i]] = r.asset;
+            if (r != null && r.asset != null)
+            {
+                held[inFlightKey[i]] = r.asset;
+                var then = inFlightItem[i].then;
+                if (then != null) Follow(then, r.asset);
+            }
             else if (r != null)
             {
                 missing.Add(inFlightKey[i]);
@@ -120,6 +182,7 @@ public static class WorldArtPreload
                     o = SyncLoader != null ? SyncLoader(it.type, it.path) : Resources.Load(it.path, it.type);
                 }
                 if (o != null) held[key] = o; else missing.Add(key);
+                if (o != null && it.then != null) Follow(it.then, o);
             }
             else
             {
@@ -130,6 +193,14 @@ public static class WorldArtPreload
                 break;   // one request per frame
             }
         }
+        PumpAtlases(sync ? int.MaxValue : AtlasCellsPerPump);
+    }
+
+    // A manifest arrived: it asks for the art it names (never fatal: what it would have queued just loads at the swap).
+    static void Follow(System.Action<Object> then, Object asset)
+    {
+        try { then(asset); }
+        catch (System.Exception e) { Debug.LogWarning("[WorldArtPreload] follow-up skipped: " + e.Message); }
     }
 
     // The swap has used the art: let go of the hold (the world's own objects keep what they use; a sweep frees the rest).
@@ -177,20 +248,32 @@ public static class WorldArtPreload
         held.Clear();
         asked.Clear();
         missing.Clear();
+        foreach (var a in atlases.Values) a.Destroy();   // cut and never taken: an aborted transition, a changed start world
+        atlases.Clear();
+        atlasPaths.Clear();
+        atlasAt = 0;
         Key = null;
         Target = null;
     }
 
     // The pump's scene is going away: the hold goes with it, except a run-start hold, which keeps what it already
-    // has (the unfinished loads are dropped; their art is loaded synchronously at the swap, as before).
+    // has. Its unfinished loads are asked for AGAIN in the game scene (RunStarted starts a new pump): the requests in
+    // flight go back on the queue (their handles are let go -- the scene load's own sweep may free an asset nobody
+    // holds yet), so a PLAY pressed before the menu's preload finished no longer leaves the rest to load synchronously
+    // inside the swap.
     public static void RunnerGone()
     {
         if (!Pinned) { Clear(); return; }
-        queue.Clear(); inFlight.Clear(); inFlightKey.Clear(); inFlightItem.Clear();
+        Requeued += inFlightItem.Count;
+        for (int i = 0; i < inFlightItem.Count; i++) queue.Enqueue(inFlightItem[i]);
+        inFlight.Clear(); inFlightKey.Clear(); inFlightItem.Clear();
     }
 
+    // Requests a dying pump handed back to the queue (RunnerGone).
+    public static int Requeued { get; private set; }
+
     // Tests.
-    public static void ResetCounters() { Hits = SyncLoads = AsyncStarted = 0; }
+    public static void ResetCounters() { Hits = SyncLoads = AsyncStarted = AtlasesTaken = Requeued = 0; }
 
     // ---- what a destination preloads ----
 
@@ -207,10 +290,11 @@ public static class WorldArtPreload
     {
         string folder = BackdropCatalog.Folder(spec.world);
         string tileFolder = folder;
+        int variant = 0;
         if (spec.variantSets > 0)
         {
-            int v = BackdropVariants.For(spec.world).Reserve(spec.variantSets);
-            tileFolder = BackdropCatalog.TileFolder(spec.world, v);
+            variant = BackdropVariants.For(spec.world).Reserve(spec.variantSets);
+            tileFolder = BackdropCatalog.TileFolder(spec.world, variant);
         }
         bool wrap = false;
         foreach (var layer in spec.layers)
@@ -226,22 +310,51 @@ public static class WorldArtPreload
             Request<Shader>(CloudShadowLayer.ShaderName);
             CloudShadowArt.Request();   // the cloud-shadow masks are procedural: built a slice a frame (Pump), not mid-play
         }
-        foreach (var atlas in AtlasesOf(spec.world))
-        {
-            Request<Texture2D>(folder + atlas);
-            Request<TextAsset>(folder + atlas);
-        }
-        foreach (var atlas in VariantAtlasesOf(spec.world))
-        {
-            Request<Texture2D>(tileFolder + atlas);
-            Request<TextAsset>(tileFolder + atlas);
-        }
+        foreach (var atlas in AtlasesOf(spec.world)) RequestAtlas(folder + atlas);
+        foreach (var atlas in VariantAtlasesOf(spec.world)) RequestAtlas(tileFolder + atlas);
         if (spec.world == "Desert") Request<TextAsset>(tileFolder + DesertTuning.GradeFileName);   // the layout's grade (its haze), data
+        if (spec.world == "Desert") Request<TextAsset>(tileFolder + DesertAliveTuning.File);       // a story layout's live loops (DesertAlive.cs; missing elsewhere)
         Request<Shader>(BackdropGrade.ShaderName);
-        Request<Texture2D>(folder + BackdropCatalog.AtlasFx);
-        Request<TextAsset>(folder + BackdropCatalog.AtlasFx);
-        Request<Texture2D>(folder + BackdropCatalog.AtlasAnimHires, folder + BackdropCatalog.AtlasAnim);
-        Request<TextAsset>(folder + BackdropCatalog.AtlasAnimHires, folder + BackdropCatalog.AtlasAnim);
+        RequestAtlas(folder + BackdropCatalog.AtlasFx);
+        RequestAtlas(folder + BackdropCatalog.AtlasAnimHires, folder + BackdropCatalog.AtlasAnim);
+        QueueLayoutData(spec.world, folder, tileFolder, variant);
+    }
+
+    // What a planet's director loads beside its atlases while it builds (the reserved ground set's data and loose strips).
+    // These were direct Resources.Loads inside the swap; the loaders now ask Load<T>, and PlanetfallHitchTest fails when a
+    // director starts loading something that is not queued here.
+    static void QueueLayoutData(string world, string folder, string tileFolder, int variant)
+    {
+        if (world == "Space") { Request<Shader>(SpaceAsteroidDrift.AdditiveShader); return; }   // the drift's sparks
+        // the ground planner's class grid (GroundMask.Load) and its optional context grid
+        Request<TextAsset>(tileFolder + GroundMask.MaskFile);
+        Request<TextAsset>(tileFolder + GroundMask.ContextFile);
+        // ... and the story's gun ground (GunGround: BackdropDirector.Init loads it for every planet; absent but on the story loops)
+        Request<TextAsset>(tileFolder + GunGround.File);
+        switch (world)
+        {
+            case "Frost":
+                // the layout's sites: its manifest names the decals and overlay strips (FrostDirector.BuildSites); a wild layout
+                // (FrostTuning.IsWild: v1, v4) has none, so nothing is asked for it
+                if (variant > 0 && !FrostTuning.IsWild(variant)) Request<TextAsset>(FrostSites.FolderOf(variant) + FrostSites.Layout, null, o => FrostSites.QueueArt(variant, o as TextAsset));
+                break;
+            case "Verdant":
+                Request<TextAsset>(folder + VerdantAmbientCatalog.PointsFile);
+                Request<TextAsset>(tileFolder + VerdantBaked.Keepouts);
+                Request<TextAsset>(tileFolder + VerdantBaked.Overlays, null, o => VerdantBaked.QueueArt(tileFolder, o as TextAsset));
+                Request<TextAsset>(tileFolder + VerdantBeasts.File);
+                Request<Texture2D>(tileFolder + VerdantBeasts.File);
+                Request<TextAsset>(tileFolder + VerdantBirds.File);
+                Request<Texture2D>(tileFolder + VerdantBirds.File);
+                break;
+            case "Ember": Request<TextAsset>(folder + EmberAmbientCatalog.PointsFile); break;
+            case "Tide": Request<TextAsset>(folder + TideAmbientCatalog.PointsFile); break;
+            case "Desert": Request<TextAsset>(folder + DesertAmbientCatalog.PointsFile); break;
+            case "Storm":
+                Request<Shader>(SpaceAsteroidDrift.AdditiveShader);                  // the cells' light (StormProps)
+                Request<TextAsset>(tileFolder + StormAliveTuning.File);              // a layout's story life (StormAlive.cs)
+                break;
+        }
     }
 
     // The menu, for a run that will begin on `world` with its planetfall (WorldEntry): the planet's backdrop and its
@@ -251,7 +364,12 @@ public static class WorldArtPreload
     // preloaded. WorldManager.Start lets go of a hold that is for another world.
     public static bool BeginRunStart(int world)
     {
-        return Application.isPlaying && QueueRunStart(world);
+        if (!Application.isPlaying) return false;
+        // the planet's song too (a streaming clip: no hold to speak of, so every phone asks): the entry's first frame
+        // starts it (Planetfall.StartLandingMusic) and would otherwise open the file there
+        if (world >= 0 && world < WorldManager.Worlds.Length && WorldEntry.Plan(world, false) == WorldEntry.Kind.Planetfall)
+            WorldMusic.PreloadNext(WorldManager.Worlds[world]);
+        return QueueRunStart(world);
     }
 
     // BeginRunStart without the play-mode guard (edit-mode suites drive it).
@@ -267,6 +385,7 @@ public static class WorldArtPreload
             var spec = BackdropCatalog.For(name);
             Target = spec.world;
             QueuePlanetfall(def);
+            QueueRails(WorldManager.Worlds[world]);
             QueueBackdrop(spec);
         });
         if (started) Pinned = true;
@@ -276,16 +395,30 @@ public static class WorldArtPreload
     // WorldManager.Start: the run begins on `world`. A hold from the menu for another world (the pilot changed the
     // start world, a developer jump, a replay) goes; a planetfall start with no menu hold preloads its own planet now,
     // so the clouds' swap (ShowEntryWorld, a few seconds on) is a cache hit.
+    // Either way the run-start path now asks for everything the entry's swap uses: the planetfall art, the rails, the
+    // planet's song and its pooled set pieces (BackdropPieceStock, built a few a frame under the entry), on every phone --
+    // a low-end one skips only the MENU's long hold (QueueRunStart), not this short one.
     public static void RunStarted(int world, bool planetfall)
     {
         if (Key != null && Key.StartsWith(RunStartPrefix) && Key != RunStartKey(world)) Clear();
-        if (!planetfall || !Application.isPlaying || Key == RunStartKey(world)) return;
-        Begin(RunStartKey(world), () =>
+        if (!planetfall || !Application.isPlaying) return;
+        var theme = WorldManager.Worlds[world];
+        var spec = BackdropCatalog.For(theme.displayName);
+        WorldMusic.PreloadNext(theme);
+        BackdropPieceStock.Want(spec.world);
+        if (Key != RunStartKey(world))
         {
-            var spec = BackdropCatalog.For(WorldManager.Worlds[world].displayName);
-            Target = spec.world;
-            QueueBackdrop(spec);
-        });
+            Begin(RunStartKey(world), () =>
+            {
+                Target = spec.world;
+                var def = PlanetfallCatalog.For(world - 1, world, false);
+                if (def != null) QueuePlanetfall(def);
+                QueueRails(theme);
+                QueueBackdrop(spec);
+            });
+        }
+        // a menu hold whose pump died with the menu (RunnerGone put its unfinished requests back), and the stock's build
+        WorldArtPreloadRunner.Ensure();
     }
 
     public static string RunStartKey(int world) { return RunStartPrefix + world; }
@@ -294,15 +427,26 @@ public static class WorldArtPreload
     // loaded synchronously inside the swap (up to 17 atlases for Tide); PerfPass2Test.EveryWorldSwapIsPreloaded builds
     // every world's set and fails when a director starts asking for one that is not listed here. An atlas listed but
     // not installed is simply remembered as missing. (The fx / anim atlases are queued by QueueBackdrop itself.)
+    // plus the sea life v2 sheet only while it plays (BackdropCatalog.SeaLifeV2): off, the director never asks for it
+    static string[] SeaLife(string[] atlases, string sea)
+    {
+        if (!BackdropCatalog.SeaLifeV2) return atlases;
+        var all = new string[atlases.Length + 1];
+        atlases.CopyTo(all, 0);
+        all[atlases.Length] = sea;
+        return all;
+    }
+
     public static string[] AtlasesOf(string world)
     {
         switch (world)
         {
-            case "Space": return new[] { "extras", "neon_frames", "asteroid_fx", "twinkle", "nebula", "debris", "outposts", "docks", SpaceDirector.StoryAtlas };
-            case "Frost": return new[] { "landmarks", "sites", "weather", "smoke", "steam", "fire_lights", "beacons", "aurora", "docks", "props", FrostPropsTuning.ScarAtlas };
+            case "Space": return new[] { "extras", "neon_frames", "asteroid_fx", "twinkle", "nebula", "debris", "outposts", "docks", SpaceDirector.StoryAtlas, SpaceDirector.LandmarkAtlas,
+                                         SpaceAsteroidDrift.AtlasName, SpaceAsteroidDrift.FxAtlasName };
+            case "Frost": return SeaLife(new[] { "landmarks", "sites", "weather", "smoke", "steam", "fire_lights", "beacons", "aurora", "docks", "props", FrostPropsTuning.ScarAtlas }, FrostPropsTuning.SeaLifeAtlas);
             case "Verdant": return new[] { "fires", "sites", "weather", "lights", "smoke", "wildfire", "firesmoke", "leaks" };   // (the round-1 landmarks and pipes retired 2026-11-28)
             case "Ember": return new[] { "fires", "sites", "weather", "lights", "smoke", "lavafire", "eruption", "leaks", "docks", EmberPropsTuning.ScarAtlas };
-            case "Tide": return new[] { "landmarks", "pipes", "fires", "sites", "weather", "smoke", "smoke_2", "flames", "flames_2", "leaks", "leaks_2", "lights", "lights_2", "surf", "surf_2", "surf_3", "surf_4", "docks", TidePropsTuning.Atlas };
+            case "Tide": return SeaLife(new[] { "landmarks", "pipes", "fires", "sites", "weather", "smoke", "smoke_2", "flames", "flames_2", "leaks", "leaks_2", "lights", "lights_2", "surf", "surf_2", "surf_3", "surf_4", "docks", TidePropsTuning.Atlas, TidePropsTuning.DiveAtlas }, TidePropsTuning.SeaLifeAtlas);
             case "Storm": return new[] { "landmarks", "sites", "weather", "lightning", "docks", "rotors", StormPropsTuning.Atlas, StormPropsTuning.AloftAtlas };
             case "Desert": return new[] { "sites", "docks", "weather", "smoke", "dust", "dust_2", "shimmer", "worm", "worm_giant" };
             default: return new string[0];
@@ -313,9 +457,10 @@ public static class WorldArtPreload
     // (Ember: a layout holds either a scattered props atlas or its baked props' overlays (v1 - v4 since 2026-11-28, EmberBaked); the other is missing.)
     public static string[] VariantAtlasesOf(string world)
     {
-        return world == "Desert" ? new[] { DesertPropsTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
-               world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3 has none)
-               world == "Storm" ? new[] { StormBaked.Atlas } : new string[0];   // (Storm: its baked sites' overlays, StormBaked)
+        return world == "Desert" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
+               world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3's are its alive pass)
+               world == "Storm" ? new[] { StormBaked.Atlas, StormAliveTuning.Atlas } :     // (Storm: its baked sites' overlays, StormBaked; its story life, StormAlive)
+               world == "Frost" ? new[] { FrostAlive.Atlas } : new string[0];   // (Frost: a story loop's live overlays, FrostAlive: v1, v2, v3, v4)
     }
 
     public static void QueuePlanetfall(PlanetfallDef def, bool staticPlanet = false)
@@ -343,7 +488,13 @@ public static class WorldArtPreload
     // WorldManager.OpenPortal: leaving `from` for `to` (loop: the way round to Space).
     public static void Next(int from, int to, bool loop, string toDisplayName)
     {
-        if (!Application.isPlaying) return;   // edit-mode suites drive Begin / QueueBackdrop themselves
+        if (!Application.isPlaying) return;   // edit-mode suites drive QueueNext / Begin / QueueBackdrop themselves
+        QueueNext(from, to, loop, toDisplayName);
+    }
+
+    // Next without the play-mode guard (edit-mode suites drive it; the queue is then loaded synchronously).
+    public static void QueueNext(int from, int to, bool loop, string toDisplayName)
+    {
         var def = PlanetfallCatalog.For(from, to, loop);
         var lift = LiftoffCatalog.For(from, to, loop);
         string key = "next:" + to + (def != null ? ":pf" : "");

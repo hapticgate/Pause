@@ -322,7 +322,8 @@ public static class EliteDeath
     public static void Play(EliteShip ship, EliteDamage cause)
     {
         Played++;
-        if (ship != null) LegacyExplosionFx.Spawn(ship.Position, LegacyExplosionFx.EliteSize);
+        // (a smaller one for an elite going down onto the guns as a wreck: its burning hull has to read coming out of it)
+        if (ship != null) LegacyExplosionFx.Spawn(ship.Position, GroundCannons.Falls(ship) ? LegacyExplosionFx.SmallSize : LegacyExplosionFx.EliteSize);
         // Its own authored death cue (Space elites today), whichever handler
         // draws the death; elites without one keep just the explosion.
         if (ship != null && ship.Def != null) EnemyDeathAudio.PlayElite(ship.Def.key);
@@ -332,8 +333,16 @@ public static class EliteDeath
 
     public static void Default(EliteShip ship, EliteDamage cause)
     {
-        var death = EliteArt.ExtraFrames(ship.Def, EliteArt.Extra.Death);
         Vector2 at = ship.Position;
+        // Shot down over the low pass's guns: its hull goes down onto a cannon as a burning wreck (GroundCannons.Wrecks) -- a
+        // small blast where it was hit, no death strip, no break-up, no debris: the hull is what falls.
+        if (GroundCannons.Falls(ship))
+        {
+            TargetExplosion.Spawn(at, TargetExplosion.KindForWorld(ship.Def.world), TargetExplosion.Size.Small, ShipId.Equipped());
+            collisionDetection.PlayExplosion();
+            return;
+        }
+        var death = EliteArt.ExtraFrames(ship.Def, EliteArt.Extra.Death);
         if (death != null)
         {
             EliteSystem.Fx.Flipbook(death, 12f, at, ship.Velocity * .3f, ship.Def.cellWorldSize, ship.ArtRotation);

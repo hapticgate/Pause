@@ -14,7 +14,7 @@ using UnityEngine;
 // shot starts at its part's muzzle pixel in the drawing on screen the
 // moment it fires, every laser is rooted there for as long as it burns, and
 // the tell's charge gathers at those same parts.
-public class BossActor : MonoBehaviour, IMusicPatternHost
+public partial class BossActor : MonoBehaviour, IMusicPatternHost
 {
     public enum Mode { Hidden, Arriving, Fighting, Dying, Retreating, Gone }
     const float MaxAlignHold = 2.5f;
@@ -117,6 +117,8 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     BossProjectilePool poolNow;
     int patternSeed = 11;
     public BossPatternRunner Runner => runner;
+    // The beat the pattern in its tell will start on (-1: none, or not beat-synced).
+    public double AlignBeat => alignBeat;
     // Tests: drive the fight from this clock instead of the boss song's (BossBeat.Source).
     public IBeatSource BeatOverride;
     // The musical director's last fire: which pose's fire drawing is up (the source that fired).
@@ -358,6 +360,9 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     }
 
     public void BeginArrival() { BeginArrival(BossEmergence.Pick()); }
+    Sprite[] lowEmerge;      // a low boss's emergence flipbook while it comes out of the ground (LowBossEmergence), else null
+    int lowEmergeFrame;
+    public bool LowEmerging => mode == Mode.Arriving && origin.low;
 
     public void BeginArrival(BossEmergence.Origin from)
     {
@@ -370,7 +375,15 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         transform.position = new Vector3(fromPos.x, fromPos.y, 0f);
         PlaceArrival(0f);
         SetFrame(BossArt.Idle0);
-        if (Application.isPlaying)
+        lowEmerge = from.low ? LowBossEmergence.FramesFor(boss) : null;
+        lowEmergeFrame = 0;
+        if (from.low)
+        {
+            // out of the ground: the tremor (its shadow is LowBossEmergence's), no dock flare
+            if (lowEmerge != null) body.sprite = lowEmerge[0];
+            if (Application.isPlaying) { CameraKick.Kick(CameraKick.MaxAmplitude * .6f); Haptics.Play(Haptics.Pulse.Medium); }
+        }
+        else if (Application.isPlaying)
         {
             float size = from.scale * BossConfig.BossWorldSize;
             if (from.emerge) EliteSystem.Fx.DockFlare(fromPos, boss.flash, from.order, size);
@@ -386,9 +399,20 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         BossBeat.Tick();
         realClock += realDt;
         // the site rides the backdrop's scroll: it rises from where the piece is now
-        if (origin.hasSite && origin.site.Valid && ArrivalProgress01 < BackdropShare) fromPos = origin.site.Position;
+        if (origin.low) LowBossEmergence.Ride(ArrivalProgress01);
+        if (origin.hasSite && origin.site.Valid && ArrivalProgress01 < (origin.low ? LowBossEmergence.HoldShare : BackdropShare)) fromPos = origin.site.Position;
         float dur = Mathf.Max(.05f, BossConfig.BossArriveSeconds);
         PlaceArrival(Mathf.Clamp01(realClock / dur));
+        if (lowEmerge != null && realClock < dur * LowBossEmergence.HoldShare)
+        {
+            // coming out of the ground: the emergence flipbook (its last frame is the idle pose), a second jolt as it breaks through
+            int f = LowBossEmergence.FrameAt(realClock / dur);
+            if (f >= 2 && lowEmergeFrame < 2 && Application.isPlaying) { CameraKick.Kick(CameraKick.MaxAmplitude); Haptics.Play(Haptics.Pulse.Firm); }
+            lowEmergeFrame = f;
+            BodyFrame = BossArt.Idle0;
+            body.sprite = lowEmerge[f];
+            return;
+        }
 
         if (realClock < dur)
             SetFrame(BossArt.Idle0 + BossArt.FrameAt(BossArt.IdleTicks, realClock, true));
@@ -409,7 +433,8 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         transform.localScale = Vector3.one * scale;
 
         // up off its pad, then an arc out to its resting place
-        float u = BossEntrance.Smooth(k);
+        // (a low boss holds on its patch while it comes out of the ground, then moves to its rest)
+        float u = origin.low ? BossEntrance.Smooth((k - LowBossEmergence.HoldShare) / (1f - LowBossEmergence.HoldShare)) : BossEntrance.Smooth(k);
         Vector3 c = new Vector3(fromPos.x * .4f + basePos.x * .6f, Mathf.Max(fromPos.y, basePos.y) + .6f, 0f);
         Vector3 p = (1f - u) * (1f - u) * fromPos + 2f * u * (1f - u) * c + u * u * basePos;
         transform.position = new Vector3(p.x, p.y, 0f);
@@ -418,8 +443,10 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         // out of a hangar / a surface it fades in, in hard steps
         Color col = Color.Lerp(EliteShip.Haze, Color.white, BossEntrance.Smooth((k - .1f) / .75f));
         if (origin.emerge && k < .15f) col.a = k < .05f ? .34f : k < .1f ? .67f : 1f;
+        if (origin.low) col = Color.white;   // (right under the ship: no haze, and its frames bring it in themselves)
         body.color = col;
-        body.sortingOrder = k < BackdropShare ? origin.order : k < PlayShare ? ApproachOrder : PlayOrder;
+        body.sortingOrder = origin.low ? (k < LowBossEmergence.HoldShare ? ApproachOrder : PlayOrder)
+                          : k < BackdropShare ? origin.order : k < PlayShare ? ApproachOrder : PlayOrder;
     }
 
     // ---- fight (world time) --------------------------------------------
@@ -494,6 +521,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         {
             // Musical cues expire with the song even while gameplay is frozen.
             if (musicRunning && markers != null) markers.Step(realDt);
+            StepPauseCue(0f, realDt, player);   // frozen with the world (or gone, if this freeze is the player's pause)
             RefreshFrame(); if (hearts != null) hearts.Step(realDt, 0f); return;
         }
 
@@ -516,6 +544,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
 
         if (fireLeft > 0f) fireLeft -= dt;
         StepAttacks(dt, realDt, player, progress01, pool, BeatOverride ?? BossBeat.Source);
+        StepPauseCue(dt, realDt, player);
         if (markers != null) markers.Step(musicRunning ? realDt : dt);
         BossTelegraphStyle.LiveIntensity = BossTelegraphStyle.ForcedIntensity >= 0f ? BossTelegraphStyle.ForcedIntensity : musicRunning && musicDirector != null ? musicDirector.Intensity : BossTelegraphStyle.NonMusicIntensity;
         RefreshFrame();
@@ -549,7 +578,8 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
                 musicDirector.Step(beatSource, dt, realDt, progress01);
                 if (special != null)
                 {
-                    specialRunning = true; Launch(special, player, pool, beatSource, progress01);
+                    // (a signature / pause wall lands on the scheduler's own beat: Launch is handed it)
+                    specialRunning = true; Launch(special, player, pool, beatSource, progress01, specials.LastLanding);
                     if (BossPauseCheck.Is(special)) AnnouncePauseCheck(special);
                 }
             }
@@ -596,7 +626,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
                     // holding for the bar line: the boss keeps its tell pose until the music gets there (never longer
                     // than MaxAlignHold, and not at all once the music stops)
                     var clk = alignBeat >= 0.0 && beatSource != null && beatSource.Active ? beatSource : null;
-                    if (clk != null && clk.BeatNow - alignBeat > realDt / clk.SecondsPerBeat + 1e-6)
+                    if (clk != null && clk.BeatNow - alignBeat > BossMusicDirector.AllowedLateBeats(realDt, clk.SecondsPerBeat))
                     {
                         // The song continued during a pause or slow motion. Wait for its next
                         // beat instead of launching at the expired tell target between beats.
@@ -659,7 +689,10 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
 
     // Starts `a` (its tell begins this frame): the beams are spawned with their sight lines, a hazard kind arms its hazards
     // on the boss's muzzles, a pattern plans and waits for the beat grid. Shared by the timed rotation and the specials.
-    void Launch(BossAttack a, Vector3 player, BossProjectilePool pool, IBeatSource beatSource, float progress01)
+    // `landBeat`: the absolute beat the scheduler (BossSpecials) planned this attack's first volley on, NaN for none. The
+    // pattern then starts on THAT beat. Rebuilding it from the float tell (BeatAlign.Target: now + tell / spb, rounded up)
+    // turned a landing on beat 48 into 48.0000001 and so into beat 49: the signature or the pause wall a whole beat late.
+    void Launch(BossAttack a, Vector3 player, BossProjectilePool pool, IBeatSource beatSource, float progress01, double landBeat = double.NaN)
     {
         current = a;
         phase = AttackPhase.Tell;
@@ -682,7 +715,7 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
             alignHold = 0f;
             if (src != null)
             {
-                alignBeat = BeatAlign.Target(src, tell, tune.barWaitMax);
+                alignBeat = !double.IsNaN(landBeat) && landBeat >= src.BeatNow ? landBeat : BeatAlign.Target(src, tell, tune.barWaitMax);
                 tell = Mathf.Max(tell, (float)((alignBeat - src.BeatNow) * src.SecondsPerBeat));
             }
             runner.Begin(current.pattern, this, current.signature ? BossSignatureTuning.Rate(progress01) : BossLadder.RateAt(World, progress01), patternSeed++, tell, src, tune);
@@ -769,6 +802,20 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     public static System.Func<bool> CanPauseOverride;   // tests
     bool IPatternHost.PlayerCanPause => CanPauseOverride != null ? CanPauseOverride() : score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0;
     public int WeakSpotBreaks { get; private set; }
+    ulong IPatternHost.ShotGroupsAlive(int baseGroup, int count)
+    {
+        if (poolNow == null) return 0UL;
+        ulong m = 0UL;
+        var shots = poolNow.Shots;
+        for (int i = 0; i < shots.Count; i++)
+        {
+            var s = shots[i];
+            if (s == null || !s.Active || s.Hitbox == null) continue;
+            int k = s.Group - baseGroup;
+            if (k >= 0 && k < count && k < 64) m |= 1UL << k;
+        }
+        return m;
+    }
     bool IPatternHost.ShotGroupAlive(int group)
     {
         if (poolNow == null) return false;
@@ -797,10 +844,55 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
     void AnnouncePauseCheck(BossAttack a)
     {
         PauseChecksStarted++;
-        BossWarningAudio.Play(BossWarningBeat.Announce, 0);
+        BossAttackAudio.Play(World, BossCue.Klaxon);   // the pause check's own klaxon (the warning's when its clips are missing)
         float warn = a.tellSeconds;
         if (a.pattern != null && a.pattern.streams.Length > 0) warn += a.pattern.streams[0].holdSeconds;
         if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(a.tellSeconds + .3f, warn);
+        // the cue (BossPauseCue): the pause icon and PAUSE under the wall's line, while the player has a pause to spend
+        bool can = ((IPatternHost)this).PlayerCanPause;
+        if (can) { WarmPauseCue(); pauseCueShown = true; }   // (built during the intro as a rule: BossEncounter)
+        pauseCue.Begin(runner.SealFormY(0), runner.SealWeakX(0), runner.SealWarning(0), can, BossPauseCue.WallsSeen, PauseCueFrame(), playerNow);
+        if (can) BossPauseCue.CountWall();
+    }
+
+    // ---- the pause check's cue (BossPauseCue) ----
+    readonly BossPauseCue pauseCue = new BossPauseCue();
+    BossPauseCueView pauseCueView;
+    bool pauseCueShown;   // a wall has shown the cue: from then on it is stepped (as it was from the moment it was built)
+
+    // Builds the cue's objects, inactive (its two sprites loaded, its caption measured): the boss's intro does this on a
+    // frame of its own, so the first wall's tell -- a combat frame -- no longer does.
+    public void WarmPauseCue()
+    {
+        if (pauseCueView != null) return;
+        pauseCueView = new BossPauseCueView();
+        pauseCueView.Build(pauseCue, transform);
+    }
+    public bool PauseCueBuilt => pauseCueView != null;
+    public BossPauseCue PauseCue => pauseCue;
+    public GameObject PauseCueObject => pauseCueView != null ? pauseCueView.Root : null;
+
+    // The room it may use: the screen's safe area through the gameplay camera, inside the rails.
+    static BossPauseCue.Frame PauseCueFrame()
+    {
+        var cam = CameraFit.Main;
+        float size = cam != null && cam.orthographic ? cam.orthographicSize : CameraFit.AuthoredSize;
+        float camY = cam != null ? cam.transform.position.y : 0f;
+        var screen = ScreenInfo.Size;
+        var safe = ScreenInfo.SafeArea;
+        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
+        return BossPauseCue.FrameFor(screen, safe, size, camY, BossRails.InnerEdge);
+    }
+
+    // dt 0: the world is frozen. Frozen with the finger up is the player's own pause: the cue was answered.
+    void StepPauseCue(float dt, float realDt, Vector3 player)
+    {
+        if (pauseCueView == null || !pauseCueShown) return;
+        var src = BeatOverride ?? BossBeat.Source;
+        double beat = src != null && src.Active ? src.BeatNow : double.NaN;
+        bool paused = dt <= 0f && !TouchInput.IsPressed;
+        pauseCue.Step(dt, realDt, paused, ((IPatternHost)this).PlayerCanPause, runner.SealHoles > 0, player, beat);
+        pauseCueView.Render(pauseCue);
     }
     float IPatternHost.SpawnTop => CameraFit.ViewTop + .15f;
     float IPatternHost.ZoneBottom => ShipReach.BottomFor(PlayField.Live);
@@ -825,9 +917,12 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         // already worked out to its spot, and a mine stands still
         var then = shot.then;
         if (!(shot.fuse > 0f)) { velocity *= BossConfig.ShotScale; shot.then *= BossConfig.ShotScale; }
-        poolNow.FireShot(boss, new Vector3(at.x, at.y, 0f), velocity, ref shot);
+        // no pew a bullet: the volley plays its own cue, once (IPatternHost.Cue -> BossAttackAudio)
+        poolNow.FireShot(boss, new Vector3(at.x, at.y, 0f), velocity, ref shot, false);
         shot.then = then;
     }
+
+    void IPatternHost.Cue(BossCue cue) => BossAttackAudio.Play(World, cue);
 
     // One part fired (the musical director's waves): its muzzle flashes, the fire drawing of its pose is held for at
     // least `holdSeconds` (the Drake's breath is a stream), and the slot of every other part goes dark.
@@ -1073,266 +1168,6 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
         RefreshDamage();
         RefreshWhite();
     }
-
-    // ---- the many-frame animation (BossAnim) ----------------------------
-
-    // World-time ages, and a turn each time the sway reverses (the limbs trail, swing through and settle).
-    void StepAnimClocks(float dt, float x)
-    {
-        turnAge += dt; animFireAge += dt; recoilAge += dt;
-        float dx = x - lastSwayX;
-        lastSwayX = x;
-        int dir = dx < -1e-5f ? -1 : dx > 1e-5f ? 1 : 0;
-        if (dir != 0 && dir != moveDir)
-        {
-            if (moveDir != 0) { turnAge = 0f; turnDir = dir; }
-            moveDir = dir;
-        }
-        if (turnAge >= BossAnim.TurnSeconds && turnAge - dt < BossAnim.TurnSeconds) idleFrom = animClock;   // the hover picks up where the turn ends
-    }
-
-    void AnimFire(int pose)
-    {
-        if (animFireAge > BossAnim.FireRestartSeconds || pose != animPose) animFireAge = 0f;
-        animPose = pose;
-        recoilPose = pose;
-    }
-
-    // The BossAnim drawing for this instant of the fight.
-    int ChooseAnim()
-    {
-        float fireEnd = BossAnim.FireSeconds, recoilEnd = fireEnd + BossAnim.RecoilSeconds;
-        bool music = musicRunning && !specialRunning && current != null && musicDirector != null;
-        if (music)
-        {
-            if (animFireAge < fireEnd) return BossAnim.FireAt(animPose, animFireAge);
-            // a held stream (the Drake's breath) keeps its release drawings flickering for as long as it pours
-            if (fireLeft > 0f) return BossAnim.Fire(animPose, BossAnim.FireFrames - 2 + (Mathf.FloorToInt(animFireAge / (2f * BossArt.Tick)) & 1));
-            if (musicDirector.Telling) return BossAnim.TellAt(BossAnim.TellPose(boss, musicDirector.TellPose), musicDirector.TellProgress);
-            if (animFireAge < recoilEnd) return BossAnim.RecoilAt(animPose, animFireAge - fireEnd);
-        }
-        else if (current != null && phase != AttackPhase.Cooldown)
-        {
-            int pose = BossAnim.PoseFor(boss, current);
-            if (phase == AttackPhase.Tell) return BossAnim.TellAt(pose, tellAge / Mathf.Max(.01f, current.tellSeconds));
-            if (animFireAge < fireEnd) return BossAnim.FireAt(animPose, animFireAge);
-            // lasers burn and hazards rage on the released drawing; between volleys / pattern waves it is wound up again
-            if (phase == AttackPhase.Beams || phase == AttackPhase.Hazards)
-                return BossAnim.Fire(pose, BossAnim.FireFrames - 2 + (Mathf.FloorToInt(animFireAge / (3f * BossArt.Tick)) & 1));
-            return BossAnim.Tell(pose, BossAnim.TellFrames - 1);
-        }
-        else if (recoilAge < BossAnim.RecoilSeconds) return BossAnim.RecoilAt(recoilPose, recoilAge);
-        if (hitAge < BossAnim.HitSeconds) return BossAnim.HitAt(hitAge);
-        if (turnAge < BossAnim.TurnSeconds) return BossAnim.TurnAt(turnDir, turnAge);
-        return BossAnim.IdleAt(animClock - idleFrom);
-    }
-
-    Sprite animSprite;
-    int animSpriteFrame = -1;
-    BossDef animSpriteBoss;
-
-    void ApplyAnim()
-    {
-        if (!animated || mode != Mode.Fighting || body == null) { AnimFrame = -1; if (decal != null) decal.enabled = false; return; }
-        // an attack that has just ended settles (the recoil), from this very frame
-        if (phase == AttackPhase.Cooldown && lastPhase != AttackPhase.Cooldown) { recoilAge = 0f; recoilPose = animPose; }
-        lastPhase = phase;
-        int f = ChooseAnim();
-        AnimFrame = f;
-        if (f != animSpriteFrame || !ReferenceEquals(animSpriteBoss, boss) || animSprite == null)
-        {
-            animSprite = BossAnim.Sprite(boss, f);
-            animSpriteFrame = f; animSpriteBoss = boss;
-        }
-        body.sprite = animSprite;
-        if (decal != null)
-        {
-            var d = damageStage > 0 ? BossAnim.Decal(boss, damageStage, BossArt.FrameAt(BossArt.DamageIdleTicksFor(boss), animClock, true)) : null;
-            decal.enabled = d != null && body.enabled;
-            if (decal.enabled) decal.sprite = d;
-        }
-    }
-
-    void RefreshWhite()
-    {
-        if (white == null) return;
-        bool on = whiteLeft > 0f && body.enabled && mode == Mode.Fighting;
-        white.enabled = on;
-        if (!on) return;
-        white.sprite = body.sprite;
-        white.color = new Color(1f, 1f, 1f, whitePeak * Mathf.Clamp01(whiteLeft / BossImpact.WhiteSeconds));
-    }
-
-    // Test / codex reads.
-    public float WhiteAlpha => white != null && white.enabled ? white.color.a : 0f;
-
-    // The tell's charge gathering at each part about to fire (a ring closing
-    // in, a core growing on 2s), and the muzzle flash at each part that just
-    // fired -- placed on the drawing now on screen.
-    void RefreshGlows()
-    {
-        bool fighting = mode == Mode.Fighting && current != null && current.parts != null;
-        // (a special in progress is told and fired like a timed attack: all its parts charge, then flash)
-        bool music = fighting && musicRunning && !specialRunning && musicDirector != null;
-        bool flashing = fighting && (phase == AttackPhase.Volleys || phase == AttackPhase.Pattern) && fireLeft > 0f;
-        bool telling = fighting && (music ? musicDirector.Telling && !flashing : phase == AttackPhase.Tell);
-        int n = fighting ? Mathf.Min(MaxParts, current.parts.Length) : 0;
-        float k = !telling ? 0f : music ? musicDirector.TellProgress : Mathf.Clamp01(tellAge / Mathf.Max(.05f, current.tellSeconds));
-        int chargeMask = music ? musicDirector.TellMask(current.parts) : -1;
-        int step = Mathf.FloorToInt(tellAge / (2f * BossArt.Tick));
-        for (int i = 0; i < MaxParts; i++)
-        {
-            var c = charges[i];
-            var r = rings[i];
-            bool on = i < n && current.parts[i] >= 0 && ((telling && (chargeMask & (1 << i)) != 0) || (flashing && (firedMask & (1 << i)) != 0));
-            c.enabled = on;
-            r.enabled = on && telling;
-            if (!on) continue;
-            float inten = music ? musicDirector.Intensity : BossTelegraphStyle.NonMusicIntensity;
-            float glow = BossTelegraphStyle.MuzzleAlpha(inten), glowSize = BossTelegraphStyle.MuzzleSize(inten);
-            c.color = new Color(1f, 1f, 1f, glow);
-            r.color = new Color(1f, 1f, 1f, glow);
-            Vector2 local = BossEmitters.Local(boss, current.parts[i], BodyFrame);
-            var at = new Vector3(local.x, local.y, 0f);
-            c.transform.localPosition = at;
-            if (telling)
-            {
-                float size = Mathf.Lerp(BossConfig.ChargeMinSize, BossConfig.ChargeMaxSize, Mathf.Floor(k * 4f) / 4f) *
-                             (step % 2 == 0 ? 1f : .86f);
-                c.sprite = BossArt.Shot(boss, BossArt.Charge);
-                c.transform.localScale = Vector3.one * size * glowSize;
-                // the ring closes in on the part in hard steps
-                r.sprite = BossAttackFx.Get(boss, BossAttackFx.Ring);
-                r.transform.localPosition = at;
-                r.transform.localScale = Vector3.one * Mathf.Lerp(1.1f, .45f, Mathf.Floor(k * 3f) / 3f);
-            }
-            else
-            {
-                int f = fireLeft > BossArt.FireTicks * BossArt.Tick * .5f ? 0 : 1;
-                c.sprite = BossAttackFx.Get(boss, BossAttackFx.Flash0 + f);
-                c.transform.localScale = Vector3.one * BossConfig.MuzzleFlashSize * glowSize;
-            }
-        }
-    }
-
-    // ---- hit flash (real time) -----------------------------------------
-
-    public void Flash() { Flash(1f); }
-
-    // `strength` 0..1 scales the white flash (a light hit is a dimmer pop).
-    // Back-to-back flashes (within RapidFlashGap) coalesce into one soft pop: the hit frame is not
-    // swapped again (no strobing) and the white stays dim, so a stream of light hits reads as calm.
-    public const float RapidFlashGap = .3f, RapidWhite = .22f, PopGap = .34f;   // PopGap: a coalesced stream pops at most ~3 a second
-    float lastFlashAt = -99f, lastPopAt = -99f;
-    public int Pops { get; private set; }
-    public int HitFrameSwaps { get; private set; }
-
-    public void Flash(float strength)
-    {
-        float now = BossImpact.ClockNow;
-        bool rapid = now - lastFlashAt < RapidFlashGap && strength < .8f;
-        lastFlashAt = now;
-        if (rapid)
-        {
-            if (now - lastPopAt < PopGap) return;
-            lastPopAt = now; Pops++;
-            whitePeak = Mathf.Min(Mathf.Clamp01(strength), RapidWhite);
-            whiteLeft = Mathf.Max(whiteLeft, BossImpact.WhiteSeconds * .5f);
-            return;
-        }
-        HitFrameSwaps++; Pops++; lastPopAt = now;
-        flashLeft = BossArt.HitTicks * BossArt.Tick;
-        hitAge = 0f;
-        whiteLeft = BossImpact.WhiteSeconds;
-        whitePeak = Mathf.Clamp01(strength);
-        if (mode == Mode.Fighting) RefreshFrame();
-    }
-
-    public bool Flashing => flashLeft > 0f;
-
-    void TickFlash(float realDt)
-    {
-        if (flashLeft > 0f) flashLeft -= realDt;
-        if (whiteLeft > 0f) whiteLeft -= realDt;
-    }
-
-    // ---- outro (world time) --------------------------------------------
-
-    public void BeginOutro(bool explode)
-    {
-        if (markers != null) markers.Clear();
-        runner.Stop();
-        musicDirector?.Suspend();
-        specials?.Suspend();
-        specialRunning = false;
-        mode = explode ? Mode.Dying : Mode.Retreating;
-        outroClock = 0f;
-        explosionsFired = 0;
-        legacyBlasts = explode ? new LegacyBossBlasts(BossConfig.BossWorldSize) : null;
-        retreatVy = 0f;
-        hasDeathArt = explode && BossArt.HasDeathArt(boss);
-        if (explode && boss != null) EnemyDeathAudio.PlayBossDeath(boss.artKey);
-        if (hasDeathArt && body != null) body.sprite = BossArt.DeathStrip(boss, 0);
-        for (int i = 0; i < MaxParts; i++) { charges[i].enabled = false; rings[i].enabled = false; }
-        ClearArmed();   // a hazard of the attack in progress goes with the boss
-        HideDamage();
-        AnimFrame = -1;   // the death strip / retreat play the legacy drawings
-        flashLeft = 0f;
-        whiteLeft = 0f;
-        if (white != null) white.enabled = false;
-        if (bodyHit != null) { BossUtil.Kill(bodyHit); bodyHit = null; }
-        // Retreating: its hearts go with it at once. Dying: the last one's
-        // crumble plays out over the blasts (StepOutro), then all of it goes.
-        if (hearts != null && !explode) hearts.Hide();
-    }
-
-    public void StepOutro(float dt, int ship)
-    {
-        if (mode != Mode.Dying && mode != Mode.Retreating) return;
-        if (dt <= 0f) return;
-        outroClock += dt;
-        if (hearts != null && mode == Mode.Dying) hearts.Step(dt, dt);
-
-        if (mode == Mode.Dying)
-        {
-            int f = BossArt.FrameAt(BossArt.DeathTicks, outroClock, false);
-            // A death strip outlasts the atlas frames if it must, never cuts them short.
-            if (hasDeathArt && outroClock < BossArt.DeathStripSeconds) f = Mathf.Min(f, BossArt.DeathFrames - 1);
-            if (f >= BossArt.DeathFrames) { body.enabled = false; mode = Mode.Gone; if (hearts != null) hearts.Hide(); return; }
-            SetFrame(BossArt.Death(f));
-            if (hasDeathArt) body.sprite = BossArt.DeathStrip(boss, BossArt.DeathStripCell(outroClock));
-            if (legacyBlasts != null) legacyBlasts.Step(dt, transform.position);   // legacy fireballs over the hull, left behind
-            // Cartoon blasts on the hull as it breaks up.
-            var at = BlastTimes;
-            while (explosionsFired < at.Length && outroClock >= at[explosionsFired])
-            {
-                Vector3 off = explosionsFired == 0 ? Vector3.zero
-                    : new Vector3((explosionsFired % 2 == 0 ? .75f : -.8f), .25f - explosionsFired * .12f, 0f);
-                TargetExplosion.Spawn(transform.position + off, ExplosionKind, TargetExplosion.Size.Large, ship);
-                if (explosionsFired == 0) collisionDetection.PlayExplosion();
-                explosionsFired++;
-            }
-            return;
-        }
-
-        // Retreat: a held dip (anticipation), then it warps up and away.
-        if (outroClock < 4 * BossArt.Tick)
-        {
-            SetFrame(BossArt.Tell(0, 0));
-            transform.position += Vector3.down * .5f * dt;
-            return;
-        }
-        retreatVy = Mathf.Min(16f, retreatVy + 40f * dt);
-        transform.position += Vector3.up * retreatVy * dt;
-        SetFrame(BossArt.Retreat0 + BossArt.FrameAt(BossArt.RetreatTicks, outroClock, true));
-        if (transform.position.y > Mathf.Max(8f, CameraFit.ViewTop + BossConfig.BossWorldSize * .5f + .3f))
-        { body.enabled = false; mode = Mode.Gone; }
-    }
-
-    static readonly float[] BlastTimes = { 0f, .12f, .26f, .4f };
-
-    // the boss bursts in its world's material (Space metal, Frost ice, Verdant spore, Ember magma)
-    public TargetExplosion.Kind ExplosionKind => TargetExplosion.KindForWorld(boss.artKey);
 }
 
 // Marks the boss's body hitbox as the target of the ship's attacks. It is a
@@ -1343,9 +1178,9 @@ public class BossActor : MonoBehaviour, IMusicPatternHost
 // Weighting (IShipAttackTarget): a rail slug, a fireball blast or one homing
 // shot of the volley is 1; a gatling shell 1/14, a beam or cone tick 0.2, an
 // orbit-disc pass 0.25, a seeker eye 1/3. So weak, spread-out hits shave
-// proportionally less of the fight than big ones. Nothing caps a firing, a
-// barrage or a ram (IShipAttackTargetUncapped): the only limit is the boss's
-// short hit window (BossEncounter.TakePlayerHit), and a hit it blocks still sparks.
+// proportionally less of the fight than big ones. Nothing caps a firing or a
+// barrage (IShipAttackTargetUncapped). A shield ram has its own per-boss
+// cooldown (BossRam.RamCooldownSeconds); a ram it blocks still sparks (ShowBlocked).
 public class BossTarget : MonoBehaviour, IBossAttackTarget
 {
     // A blocked hit shows a light spark, at most this often (a ram would spark every frame).
@@ -1397,19 +1232,29 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
         var result = encounter != null ? encounter.TakePlayerHit(weight * ShipAttackHits.BossScale, at, discrete) : BossEncounter.HitResult.Blocked;
         if (result == BossEncounter.HitResult.Blocked)
         {
-            float now = Application.isPlaying ? Time.unscaledTime : 0f;
-            if (Application.isPlaying && now - lastSpark < SparkGap) return false;
-            lastSpark = now;
-            if (!FxDue()) return false;
-            TargetExplosion.Spawn(at, kind, TargetExplosion.Size.Small, ship);
-            if (actor != null) actor.Flash(.3f);
+            ShowBlocked(ship, at);
             return false;
         }
+        ShipAttackHits.NoteBossDamage(weight * ShipAttackHits.BossScale);   // what came off (a firing's boss cap reads it)
         if (!FxDue(weight)) return true;
         TargetExplosion.Spawn(transform.position + Vector3.down * .35f, kind,
                               weight >= .5f ? TargetExplosion.Size.Medium : TargetExplosion.Size.Small, ship);
         collisionDetection.PlayExplosion();
         return true;
+    }
+
+    // A hit that did no damage (blocked, or a ram inside BossRam's cooldown): a small spark and flash at most every
+    // SparkGap, no sound, no shake, no heart effect, so it never looks like it passed through.
+    public void ShowBlocked(int ship, Vector3 at)
+    {
+        float now = Application.isPlaying ? Time.unscaledTime : 0f;
+        if (Application.isPlaying && now - lastSpark < SparkGap) return;
+        lastSpark = now;
+        if (!FxDue()) return;
+        var actor = GetComponentInParent<BossActor>();
+        var kind = actor != null ? actor.ExplosionKind : TargetExplosion.Kind.Metal;
+        TargetExplosion.Spawn(at, kind, TargetExplosion.Size.Small, ship);
+        if (actor != null) actor.Flash(.3f);
     }
 }
 

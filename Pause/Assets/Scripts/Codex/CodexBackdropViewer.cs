@@ -27,7 +27,6 @@ public sealed class CodexBackdropViewer : MonoBehaviour
     public const int MaxRenderEdge = 1920;       // the RenderTexture's longer edge, in pixels
     public const float DipSeconds = .16f;        // black dip out, then the same back in
     public const float Margin = 16f;
-    public const float BackWidth = 288f, BackHeight = 100f;   // as the codex's own BACK: >= 48 dp tall
     public const float ArrowHit = 120f, ArrowIcon = 64f;
     public const float DotSize = 22f, DotGap = 16f;
     public const float SwipeMinFraction = .12f, SwipeMinPixels = 60f, SwipeAxisRatio = 1.4f;
@@ -35,7 +34,7 @@ public sealed class CodexBackdropViewer : MonoBehaviour
 
     public struct Layout
     {
-        public Rect back, title, sub, dots, prev, next;
+        public Rect title, sub, dots, prev, next;   // BACK: the shared BackButton, placed by the screen
         public Rect shade;     // bottom gradient behind the text
     }
 
@@ -45,7 +44,6 @@ public sealed class CodexBackdropViewer : MonoBehaviour
         var l = new Layout();
         float left = safe.xMin + Margin, right = safe.xMax - Margin, bottom = safe.yMin + Margin, top = safe.yMax - Margin;
         float w = Mathf.Max(0f, right - left);
-        l.back = new Rect(left, top - BackHeight, Mathf.Min(BackWidth, w), BackHeight);
         float dotsW = 4f * DotSize + 3f * DotGap;
         l.dots = CodexUi.Centered(safe.center.x, bottom + DotSize * .5f + 4f, dotsW + 40f, DotSize + 8f);
         l.sub = CodexUi.Centered(safe.center.x, l.dots.yMax + 6f + 16f, w, 32f);
@@ -99,8 +97,9 @@ public sealed class CodexBackdropViewer : MonoBehaviour
     Image fade, shade;
     Texture2D shadeTexture;
     Text title, sub;
-    Button backBtn, prevBtn, nextBtn;
-    RectTransform backRt, prevRt, nextRt, titleRt, subRt, dotsRt;
+    Button prevBtn, nextBtn;
+    global::BackButton back;
+    RectTransform prevRt, nextRt, titleRt, subRt, dotsRt;
     Image[] dots;
     Image prevIcon, nextIcon;
 
@@ -126,11 +125,12 @@ public sealed class CodexBackdropViewer : MonoBehaviour
     public RenderTexture Target { get { return rt; } }
     public Text Title { get { return title; } }
     public Text Sub { get { return sub; } }
-    public Button BackButton { get { return backBtn; } }
+    public Button BackButton { get { return back != null ? back.Button : null; } }
+    public global::BackButton BackControl { get { return back; } }
     public Button PrevButton { get { return prevBtn; } }
     public Button NextButton { get { return nextBtn; } }
     public Image[] Dots { get { return dots; } }
-    public RectTransform BackRect { get { return backRt; } }
+    public RectTransform BackRect { get { return back != null ? (RectTransform)back.transform : null; } }
     public RectTransform PrevRect { get { return prevRt; } }
     public RectTransform NextRect { get { return nextRt; } }
     public RectTransform TitleRect { get { return titleRt; } }
@@ -196,18 +196,14 @@ public sealed class CodexBackdropViewer : MonoBehaviour
     {
         title = CodexUi.NewText("Title", root, font, "", 46, CodexUi.Body, TextAnchor.MiddleCenter, true);
         title.verticalOverflow = VerticalWrapMode.Truncate;
-        title.resizeTextForBestFit = true;
-        title.resizeTextMinSize = 22;
-        title.resizeTextMaxSize = 46;
+        OneSizeText.Apply(title, 22, 46);
         title.fontStyle = FontStyle.BoldAndItalic;
         CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
         titleRt = title.rectTransform;
 
         sub = CodexUi.NewText("Sub", root, font, "", 22, CodexUi.Title, TextAnchor.MiddleCenter, true);
         sub.verticalOverflow = VerticalWrapMode.Truncate;
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = 12;
-        sub.resizeTextMaxSize = 22;
+        OneSizeText.Apply(sub, 12, 22);
         CodexUi.AddOutline(sub.gameObject, CodexUi.Ink, 2f);
         subRt = sub.rectTransform;
 
@@ -219,30 +215,8 @@ public sealed class CodexBackdropViewer : MonoBehaviour
             dots[i].raycastTarget = false;
         }
 
-        // BACK: the codex's own cel button, smaller
-        var backSlot = CodexUi.NewRect("BackSlot", root);
-        backRt = backSlot;
-        var frame = CodexUi.NewImage("BackButton", backSlot, CodexUi.CodexSprite("cx_button"), Color.white, true);
-        frame.raycastTarget = true;
-        CodexUi.Stretch(frame.rectTransform);
-        var edge = CodexUi.NewImage("Edge", frame.rectTransform, CodexUi.CodexSprite("cx_button_edge"), CodexUi.Accent, true);
-        CodexUi.Stretch(edge.rectTransform);
-        backBtn = frame.gameObject.AddComponent<Button>();
-        backBtn.targetGraphic = frame;
-        var colors = backBtn.colors;
-        colors.pressedColor = CodexUi.Select;
-        colors.fadeDuration = .08f;
-        backBtn.colors = colors;
-        backBtn.onClick.AddListener(Close);
-        var label = CodexUi.NewText("Label", frame.rectTransform, font, "BACK", 26, CodexUi.Body, TextAnchor.MiddleLeft);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 2f);
-        const float iconSize = 36f, gap = 10f;
-        float textWidth = Mathf.Ceil(label.preferredWidth);
-        float x = -(textWidth + iconSize + gap) * .5f;
-        var icon = CodexUi.NewImage("Icon", frame.rectTransform, CodexUi.CodexSprite("cx_back"), Color.white);
-        icon.preserveAspect = true;
-        CodexUi.Place(icon.rectTransform, CodexUi.Centered(x + iconSize * .5f, 0f, iconSize, iconSize));
-        CodexUi.Place(label.rectTransform, new Rect(x + iconSize + gap, -24f, textWidth + 4f, 48f));
+        // BACK: the shared BackButton (top-left of the safe area, as on every page)
+        back = global::BackButton.Create(root, font);
 
         prevBtn = BuildArrow("Prev", false, out prevRt, out prevIcon);
         nextBtn = BuildArrow("Next", true, out nextRt, out nextIcon);
@@ -284,7 +258,7 @@ public sealed class CodexBackdropViewer : MonoBehaviour
     {
         var l = ComputeLayout(safeUnits);
         CurrentLayout = l;
-        CodexUi.Place(backRt, l.back);
+        if (back != null) back.Place();
         CodexUi.Place(titleRt, l.title);
         CodexUi.Place(subRt, l.sub);
         CodexUi.Place(dotsRt, l.dots);

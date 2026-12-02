@@ -24,14 +24,7 @@ using UnityEngine;
 // each loop's own ANCHOR. Rerun the script after any art change.
 public static class DesertAmbientCatalog
 {
-    [System.Serializable] public class PEmit { public string loop; public float x, y, scale; }
-    [System.Serializable] public class PEnd { public float x, y; }
-    [System.Serializable] public class PPiece { public string name, atlas; public int[] box; public PEmit[] emit; public PEnd[] ends; }
-    [System.Serializable] public class PLoop { public string name, kind; public float x, y, spread; }
-    [System.Serializable] class PFile { public PPiece[] pieces; public PLoop[] loops; }
-    [System.Serializable] class JRect { public string n; }
-    [System.Serializable] class JAtlas { public JRect[] sprites; }
-
+    // The measured points (points.json): schema and cache shared with the other ambient catalogs (AmbientPoints.cs).
     public const string PointsFile = "points";
 
     // name, atlas, fps, draw alpha, scale on its piece, centred (anchor at the
@@ -68,47 +61,21 @@ public static class DesertAmbientCatalog
     public static IEnumerable<string> LoopNames { get { foreach (var s in Specs) yield return s.name; } }
     public static string AtlasOf(string loop) { foreach (var s in Specs) if (s.name == loop) return s.atlas; return null; }
 
-    static PFile data;
-    static Dictionary<string, PPiece> byName;
+    static readonly AmbientPoints.Cache points = new AmbientPoints.Cache("Desert", PointsFile);
     static AmbientTable table;
     static HashSet<string> installed;      // every sprite name in the loop atlases that exist
 
-    static void Load()
-    {
-        if (data != null) return;
-        var t = Resources.Load<TextAsset>(BackdropCatalog.Folder("Desert") + PointsFile);
-        data = t != null ? JsonUtility.FromJson<PFile>(t.text) : null;
-        if (data == null) data = new PFile { pieces = new PPiece[0], loops = new PLoop[0] };
-        byName = new Dictionary<string, PPiece>();
-        foreach (var p in data.pieces) byName[p.name] = p;
-    }
-
-    public static PPiece Piece(string name)
-    {
-        Load();
-        PPiece p;
-        return name != null && byName.TryGetValue(name, out p) ? p : null;
-    }
-
-    public static PLoop[] MeasuredLoops { get { Load(); return data.loops; } }
-    public static PPiece[] Pieces { get { Load(); return data.pieces; } }
+    public static AmbientPoints.PPiece Piece(string name) { return points.Piece(name); }
+    public static AmbientPoints.PLoop[] MeasuredLoops { get { return points.Loops; } }
+    public static AmbientPoints.PPiece[] Pieces { get { return points.Pieces; } }
 
     // The run C atlases that are installed and the sprite names in them.
     static void LoadInstalled()
     {
         if (installed != null) return;
-        installed = new HashSet<string>();
-        var seen = new HashSet<string>();
-        foreach (var s in Specs)
-        {
-            if (!seen.Add(s.atlas)) continue;
-            var t = Resources.Load<TextAsset>(BackdropCatalog.Folder("Desert") + s.atlas);
-            var tex = Resources.Load<Texture2D>(BackdropCatalog.Folder("Desert") + s.atlas);
-            if (t == null || tex == null) continue;
-            var a = JsonUtility.FromJson<JAtlas>(t.text);
-            if (a != null && a.sprites != null) foreach (var r in a.sprites) installed.Add(s.atlas + "/" + r.n);
-        }
+        installed = AmbientPoints.ReadInstalledFrames("Desert", SpecAtlases);
     }
+    static IEnumerable<string> SpecAtlases { get { foreach (var s in Specs) yield return s.atlas; } }
 
     // Is the loop's first frame (<name>_00) in its installed atlas?
     public static bool Present(string loop)
@@ -131,17 +98,17 @@ public static class DesertAmbientCatalog
         get
         {
             if (table != null) return table;
-            Load();
+            var measured = points.Loops;
             var loops = new FrostAmbientCatalog.Loop[Specs.Length];
             for (int i = 0; i < Specs.Length; i++)
             {
                 var s = Specs[i];
                 Vector2 anchor = s.centred ? new Vector2(128f, 128f) : new Vector2(128f, 236f);
-                foreach (var m in data.loops) if (m.name == s.name) anchor = new Vector2(m.x, m.y);
+                foreach (var m in measured) if (m.name == s.name) anchor = new Vector2(m.x, m.y);
                 loops[i] = new FrostAmbientCatalog.Loop { name = s.name, atlas = s.atlas, fps = s.fps, alpha = s.alpha, scale = s.scale, anchor = anchor };
             }
             var bindings = new List<FrostAmbientCatalog.Binding>();
-            foreach (var p in data.pieces)
+            foreach (var p in points.Pieces)
             {
                 if (p.emit == null || p.emit.Length == 0) continue;
                 var e = new FrostAmbientCatalog.Emitter[Mathf.Min(p.emit.Length, MaxPerPiece)];
@@ -165,5 +132,5 @@ public static class DesertAmbientCatalog
     public const int MaxPerPiece = 4;
 
     // Drop the cached data (after re-measuring in the editor, after installing run C; tests).
-    public static void Reload() { data = null; byName = null; table = null; installed = null; }
+    public static void Reload() { points.Reset(); table = null; installed = null; }
 }

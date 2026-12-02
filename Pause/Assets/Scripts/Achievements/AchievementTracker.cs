@@ -49,6 +49,7 @@ public static class AchievementTracker
         SocialBridge.SignedIn += OnSignedIn;
         AchievementEvents.PlayerHurt += OnPlayerHurt;
         AchievementStore.Unlocked += OnUnlockedToast;
+        TitleScreenTraffic.ShipTappedDown += OnHomeShipTapped;
     }
 
     public static void Disable()
@@ -62,6 +63,7 @@ public static class AchievementTracker
         SocialBridge.SignedIn -= OnSignedIn;
         AchievementEvents.PlayerHurt -= OnPlayerHurt;
         AchievementStore.Unlocked -= OnUnlockedToast;
+        TitleScreenTraffic.ShipTappedDown -= OnHomeShipTapped;
     }
 
     public static bool Enabled { get { return enabled; } }
@@ -167,6 +169,19 @@ public static class AchievementTracker
         if (AchievementStore.MarkBoss(world))
             AchievementStore.SetCounterAtLeast(AchievementCatalog.CBosses, AchievementStore.BossesDestroyed());
         if (!bossHurt) AchievementStore.Unlock(AchievementCatalog.Find("boss_no_hit"));
+        // INTO THE MAW: a low boss world's boss (the Dune-Eater, the Iron Kraken) destroyed with the ship still down low
+        if (AltitudeChange.LowBossFight) AchievementStore.Unlock(AchievementCatalog.Find("low_into_the_maw"));
+    }
+
+    // ---- the altitude change's low pass (AltitudeChange.Tally) ----
+
+    // A low pass is over: `dust` star dust was caught down low (DUST SKIMMER counts them, a lifetime count) and `clean` says
+    // no heart was lost from reaching low altitude to the end of the pass (TREETOP FLYER).
+    public static void OnLowPass(string world, int dust, bool clean)
+    {
+        if (!Achievements.Real) return;
+        if (dust > 0) AchievementStore.AddCounter(AchievementCatalog.CLowDust, dust);
+        if (clean) AchievementStore.Unlock(AchievementCatalog.Find("low_treetop_flyer"));
     }
 
     // ---- portal danger ----
@@ -361,6 +376,15 @@ public static class AchievementTracker
     }
 
     // ---- meta ----
+
+    // A ship on the home screen tapped down (TitleScreenTraffic.ShipTappedDown, from ResolveTap: the passing traffic or its elite; never a crash
+    // between ships or a shot). A lifetime count (ach_c_home_kills, cloud-synced with the other counters, never reset); the
+    // home screen is not a run, so only developer mode keeps it closed (Achievements.Menu).
+    public static void OnHomeShipTapped()
+    {
+        if (!Achievements.Menu) return;
+        AchievementStore.AddCounter(AchievementCatalog.CHomeKills, 1);
+    }
 
     // Tutorial finished (or skipped): not behind the in-run guard, since it happens in the tutorial scene.
     public static void OnTutorialDone()

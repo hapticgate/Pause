@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Frost's DESIGNED SITES (r1, user-approved 2026-11-28: "nice job keep it up with other worlds too"): on a layout with
-// Backdrop3/v<n>/sites/layout.json the static props are no longer scattered at random (FrostProps.cs). Each designed site -- a
+// Backdrop3/v<n>/sites/layout.json (v2, v3; the WILD v1 / v4 have none since 2026-11-30, FrostTuning.IsWild: nothing human is
+// dealt on them, so Load returns null there) the static props are no longer scattered at random (FrostProps.cs). Each designed site -- a
 // research station with its radar and snowcat, a runway with a crashed plane, an icebreaker in its lead, a fishing camp, seals
 // on a floe, a frozen-in tanker, bears, a flare strip, a crashed heli, the crashed starship -- is a DECAL painted ONCE onto a
 // window of the clean installed tile (the mid tile is 448 x 896 and repeats across and down, ~4 copies in view, so a prop baked
@@ -27,12 +28,16 @@ using UnityEngine;
 public static class FrostSites
 {
     public const string Folder = "sites/", Layout = "layout";
-    public const float TileW = 448f, TileH = 896f;
+    // The mid tile's size in texels, per variant: 448 x 896 (repeated across and down), or the story redo's one two-column
+    // 896 x 4096 loop (FrostTuning.IsLoop: v2 Port Halvard; the wild v1 / v4, which have no sites) -- the same texel size on screen
+    // either way (PxPerTexel).
+    public static float TileW(int variant) { return FrostTuning.TileTexelsW(variant); }
+    public static float TileH(int variant) { return FrostTuning.TileTexelsH(variant); }
     public const int Frames = 8;
     // screen px a tile texel on the 1080 px reference phone (the tile is drawn GroundZoom of the view wide: 1.18125): the overlay
     // strips were cut at this scale, so one strip px is one screen px
     public const float ScreenPx = 1080f;
-    public static float PxPerTexel => FrostTuning.GroundZoom * ScreenPx / TileW;
+    public static float PxPerTexel => FrostTuning.GroundZoom * ScreenPx / 448f;
     // a ground lamp is hidden while the decal over it is drawn (layout.json `hide`, the install script: repainted by > 24 / 255)
 
     [System.Serializable] public class Prop { public int kind; public string name; public int var; public float x, y, dx, dy, px, py; public int fw, fh; public string strip; public bool draw = true; public bool mirror; }
@@ -46,11 +51,27 @@ public static class FrostSites
 
     public static string FolderOf(int variant) { return BackdropCatalog.TileFolder("Frost", variant) + Folder; }
 
+    // The next-world preload has the layout's manifest: ask for the decals and overlay strips it names, so BuildSites
+    // finds them held instead of loading them inside the swap (WorldArtPreload.QueueLayoutData).
+    public static void QueueArt(int variant, TextAsset layout)
+    {
+        var f = layout != null ? JsonUtility.FromJson<LayoutFile>(layout.text) : null;
+        if (f == null || f.sites == null) return;
+        string folder = FolderOf(variant);
+        foreach (var s in f.sites)
+        {
+            WorldArtPreload.Request<Texture2D>(folder + "decal_" + s.name);
+            if (s.props == null) continue;
+            foreach (var p in s.props)
+                if (p.draw && !string.IsNullOrEmpty(p.strip)) WorldArtPreload.Request<Texture2D>(folder + p.strip);
+        }
+    }
+
     // The layout's sites (null: none installed -- the random scatter of FrostProps then runs as before).
     public static LayoutFile Load(int variant)
     {
-        if (variant <= 0) return null;
-        var t = Resources.Load<TextAsset>(FolderOf(variant) + Layout);
+        if (variant <= 0 || FrostTuning.IsWild(variant)) return null;     // a wild ground: no sites, nothing loaded (none is preloaded)
+        var t = WorldArtPreload.Load<TextAsset>(FolderOf(variant) + Layout);
         if (t == null) return null;
         var f = JsonUtility.FromJson<LayoutFile>(t.text);
         Resources.UnloadAsset(t);
@@ -68,7 +89,7 @@ public static class FrostSites
         foreach (var c in f.creatures)
         {
             bool inside = false;
-            foreach (var s in f.sites) inside |= Inside(s, c.x, c.y, 0f);
+            foreach (var s in f.sites) inside |= Inside(s, c.x, c.y, 0f, TileW(variant), TileH(variant));
             if (!inside) open.Add(c);
         }
         f.Dropped = f.creatures.Length - open.Count;
@@ -82,7 +103,7 @@ public static class FrostSites
     static float Wrap(float d, float n) { d %= n; return d < 0f ? d + n : d; }
 
     // Is tile texel (tx, ty) within r texels of site s's decal box or one of its discs (the tile wraps both ways)?
-    public static bool Inside(Site s, float tx, float ty, float r)
+    public static bool Inside(Site s, float tx, float ty, float r, float TileW, float TileH)
     {
         float dx = Wrap(tx - s.x0, TileW), dy = Wrap(ty - s.y0, TileH);
         if ((dx <= s.w + r || dx >= TileW - r) && (dy <= s.h + r || dy >= TileH - r)) return true;
@@ -143,7 +164,7 @@ public partial class FrostDirector
     public Sprite DecalSprite(int site) { return decalArt != null ? decalArt[site] : null; }
     public int SitesDealt { get; private set; }
     // one tile texel in world units
-    public float Texel => planner != null && planner.Tile != null ? planner.Tile.TileWidth / FrostSites.TileW : 0f;
+    public float Texel => planner != null && planner.Tile != null ? planner.Tile.TileWidth / FrostSites.TileW(set.Variant) : 0f;
     // one overlay strip px in world units (a screen px of the 1080 px reference phone)
     public float OverlayPx => Texel / FrostSites.PxPerTexel;
 
@@ -164,7 +185,7 @@ public partial class FrostDirector
             var def = siteDefs[s];
             most = Mathf.Max(most, def.props.Length);
             discs = Mathf.Max(discs, def.discs.Length);
-            var tex = Resources.Load<Texture2D>(folder + "decal_" + def.name);
+            var tex = WorldArtPreload.Load<Texture2D>(folder + "decal_" + def.name);
             decalTex[s] = tex;
             if (tex != null)
             {
@@ -178,7 +199,7 @@ public partial class FrostDirector
             {
                 var p = def.props[k];
                 if (!p.draw || string.IsNullOrEmpty(p.strip)) continue;
-                var ot = Resources.Load<Texture2D>(folder + p.strip);
+                var ot = WorldArtPreload.Load<Texture2D>(folder + p.strip);
                 ovTex[s][k] = ot;
                 if (ot == null) continue;
                 float fw = ot.width / (float)FrostSites.Frames;
@@ -261,8 +282,9 @@ public partial class FrostDirector
     {
         if (!HasSites || planner == null || !planner.Ready) return false;
         var uv = planner.UV(x, gy);
-        float tx = uv.x * FrostSites.TileW, ty = (1f - uv.y) * FrostSites.TileH, rt = r / Mathf.Max(1e-4f, Texel);
-        for (int s = 0; s < siteDefs.Length; s++) if (FrostSites.Inside(siteDefs[s], tx, ty, rt)) return true;
+        float TW = FrostSites.TileW(set.Variant), TH = FrostSites.TileH(set.Variant);
+        float tx = uv.x * TW, ty = (1f - uv.y) * TH, rt = r / Mathf.Max(1e-4f, Texel);
+        for (int s = 0; s < siteDefs.Length; s++) if (FrostSites.Inside(siteDefs[s], tx, ty, rt, TW, TH)) return true;
         return DecalHit(x, gy, r, r);
     }
 
@@ -271,8 +293,8 @@ public partial class FrostDirector
     {
         var def = siteDefs[s];
         float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
-        x = ((def.x0 + def.w * .5f) / FrostSites.TileW - .5f + col) * tw;
-        gy = (1.0 - (def.y0 + def.h * .5) / FrostSites.TileH + row) * th - set.HalfHeight;
+        x = ((def.x0 + def.w * .5f) / FrostSites.TileW(set.Variant) - .5f + col) * tw;
+        gy = (1.0 - (def.y0 + def.h * .5) / FrostSites.TileH(set.Variant) + row) * th - set.HalfHeight;
     }
 
     // Site s on the tile copy whose decal centre is nearest `want` (row) at or above `lo` (its bottom edge) when `above`, in the
@@ -471,6 +493,11 @@ public partial class FrostDirector
         int col = Mathf.RoundToInt(-x0 / planner.Tile.TileWidth);
         float x; double gy;
         DecalAt(s, row, col, out x, out gy);
+        // A story loop (FrostTuning.IsLoop: one tile ~2 screens long) has its nearest copy of the site up to a screen away from y, where
+        // StepDecal drops it at once as "wholly below the view" (the 448 px tiles always have a copy within half a screen). The ground is
+        // brought to the site instead: the tile's own scroll is moved so that copy lies at y, as the caller asked.
+        if (FrostTuning.IsLoop(set.Variant) && planner.Tile != null && System.Math.Abs(gy - want) > 1e-4)
+            planner.Tile.travel += gy - want;
         foreach (var pool in new[] { ground, sites, props })
             if (pool != null)
                 foreach (var p in pool.items)

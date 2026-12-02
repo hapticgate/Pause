@@ -500,6 +500,12 @@ public partial class EmberDirector
     public bool TouchesProp(float x, double gy, float rx, float ry)
     {
         if (InKeepout(x, gy, rx, ry)) return true;           // a prop painted into the ground (EmberBaked)
+        return TouchesDealt(x, gy, rx, ry);
+    }
+
+    // ... a DEALT prop only (a live prop, a mountain, a wreck's scar): not the baked keep-out discs
+    public bool TouchesDealt(float x, double gy, float rx, float ry)
+    {
         if (TouchesIn(mountains, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry)) return true;
         if (propScar == null) return false;
         for (int i = 0; i < propScar.Length; i++)

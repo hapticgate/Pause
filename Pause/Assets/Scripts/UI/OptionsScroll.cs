@@ -40,6 +40,7 @@ public class OptionsScroll : MonoBehaviour
     static bool IsRow(RectTransform rt, RectTransform back, float backAuthoredY)
     {
         if (rt == back || rt.name == ViewportName) return false;
+        if (rt.GetComponent<BackButton>() != null) return false;   // the shared BACK stays top-left, out of the column
         if (rt.anchorMin != new Vector2(.5f, .5f) || rt.anchorMax != new Vector2(.5f, .5f)) return false;
         if (rt.anchoredPosition.y <= backAuthoredY || rt.sizeDelta.x > 700f) return false;
         if (rt.name.StartsWith("Leaderboard") && rt.name != LeaderboardSettingsOptions.RowName) return false;
@@ -109,8 +110,14 @@ public class OptionsScroll : MonoBehaviour
         if (top < bottom) return;
         float cy = (top + bottom) * .5f, span = top - bottom;
         float backTop = back.anchoredPosition.y + (1f - back.pivot.y) * back.rect.height;
-        float vpTop = safeTop, vpBottom = backTop;
-        bool nowScrolling = top + lift > safeTop + .5f && vpTop - vpBottom > 60f;
+        // The scene's BACK left the column (the shared BackButton, top-left): its foot is an empty slot the rows may
+        // come down into, so a column that no longer fits under BACK's band moves down before it scrolls.
+        bool emptyFoot = back.name == BackButton.FootName;
+        float floor = emptyFoot ? back.anchoredPosition.y - back.pivot.y * back.rect.height : backTop;
+        float vpTop = safeTop, vpBottom = floor;
+        float fitShift = Mathf.Min(lift, safeTop - top);           // as authored (lifted), or lowered to fit under the top
+        bool fits = bottom + fitShift >= floor - .5f;
+        bool nowScrolling = !fits && vpTop - vpBottom > 60f;
 
         float width = parent.rect.width;
         float vpCentre;
@@ -126,7 +133,7 @@ public class OptionsScroll : MonoBehaviour
         }
         viewport.anchoredPosition = new Vector2(0f, vpCentre);
         content.sizeDelta = new Vector2(width, span);
-        float shift = nowScrolling ? vpTop - top : lift;   // canvas units added to the authored heights
+        float shift = nowScrolling ? vpTop - top : fits ? fitShift : lift;   // canvas units added to the authored heights
         content.anchoredPosition = new Vector2(0f, cy + shift - vpCentre);
         for (int i = 0; i < rows.Count; i++)
             if (rows[i] != null) rows[i].anchoredPosition = authored[i] - new Vector2(0f, cy);

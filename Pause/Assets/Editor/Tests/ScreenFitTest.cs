@@ -60,7 +60,11 @@ public static class ScreenFitTest
     public static int Execute() { return Execute(0, 1); }
 
     // Slice k of n of ScreenFitScreens.All (contiguous, so a scene stays in one slice).
-    public static int Execute(int slice, int slices)
+    public static int Execute(int slice, int slices) { return Execute(slice, slices, 0, 1); }
+
+    // ... and only every `parts`-th device of the lane, starting at `part` (the codex backdrop viewer alone costs as
+    // much as every other screen together, so its devices are dealt over several suites; each cell is independent).
+    public static int Execute(int slice, int slices, int part, int parts)
     {
         int fails = 0, cells = 0, waived = 0;
         bool full = FullLane && TestHarness.Slow("screen-fit: the whole device matrix");
@@ -85,9 +89,11 @@ public static class ScreenFitTest
                     var swScreen = System.Diagnostics.Stopwatch.StartNew();
                     using (new TestHarness.Sandbox())
                     {
+                        int inLane = 0;
                         foreach (var device in FitDevice.All)
                         {
                             if (!full && System.Array.IndexOf(GateDevices, device.id) < 0) continue;
+                            if (inLane++ % parts != part) continue;
                             var unrep = full ? UnreportedDevices : GateUnreported;
                             if (dpi == ScreenFitRig.DpiMode.Unreported && System.Array.IndexOf(unrep, device.id) < 0) continue;
                             var shot = ScreenFitRunner.Run(screen, device, null, 0);
@@ -113,16 +119,22 @@ public static class ScreenFitTest
         return fails;
     }
 
-    // First screen of slices 2..4 (4 slices of ~15-21 s each in the gate lane; re-measure with the [FITTIME] log lines).
-    static readonly string[] SliceStarts = { "codex-music", "options-start-world", "game-launch" };
+    // First screen of slices 2..5 (re-measure with the [FITTIME] log lines). On CI's software GL the gate lane costs
+    // about 180 s (menus + codex), 830 s (the codex backdrop viewer alone), 200 s, 255 s (boss intro) and 270 s.
+    static readonly string[] SliceStarts = { "codex-backdrop-viewer", "shop", "game-boss-intro", "game-boss-fight" };
     static int IndexOf(string id)
     {
         for (int i = 0; i < ScreenFitScreens.All.Length; i++) if (ScreenFitScreens.All[i].id == id) return i;
         throw new System.InvalidOperationException("ScreenFitTest.SliceStarts names an unknown screen: " + id);
     }
 
-    public static int Slice1() { return Execute(0, 4); }
-    public static int Slice2() { return Execute(1, 4); }
-    public static int Slice3() { return Execute(2, 4); }
-    public static int Slice4() { return Execute(3, 4); }
+    public static int Slice1() { return Execute(0, 5); }
+    public static int Slice2() { return Execute(2, 5); }
+    public static int Slice3() { return Execute(3, 5); }
+    public static int Slice4() { return Execute(4, 5); }
+    // The codex backdrop viewer (slice index 1), its devices dealt over four suites.
+    public static int Viewer1() { return Execute(1, 5, 0, 4); }
+    public static int Viewer2() { return Execute(1, 5, 1, 4); }
+    public static int Viewer3() { return Execute(1, 5, 2, 4); }
+    public static int Viewer4() { return Execute(1, 5, 3, 4); }
 }

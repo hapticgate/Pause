@@ -113,7 +113,7 @@ public static class CodexCollectRowsTest
         panel.ShowCategory(CodexCategory.Enemies);
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
-        var expectOrder = Codex.PendingIdsIn(CodexCategory.Enemies);
+        var expectOrder = panel.PendingTabIds();
         int sum = expectOrder.Sum(id => CodexPayout.For(Codex.Find(id)));
         panel.CollectTabButton.onClick.Invoke();
         Check(screen + ": the collect sequence starts", panel.CollectSequenceActive);

@@ -851,7 +851,7 @@ Homes are the Storm backdrop's existing launch sites (`StormBackdrop.SiteKinds`)
 
 Storm art wiring (same PR): hull `_lights` strips and a six-cell damaged burn loop per elite (`<key>_damaged` + `<key>_lights_damaged` companions, cells 10..15,
 `EliteCells.damagedLoop`, the framework of Space/Ember/Tide); four launch-strip sites (floating airship dock, lightning-rod silo, skyhook cradle, refinery bay: docks
-atlas via `Art/Worlds/Storm/backdrop_v3~/src~/build_launch_atlas.py`, `StormTuning.LaunchCellAt`, `StormDirector.BringHome`, pad point at pixel (384,430) of each 768 cell)
+atlas via `Art/Worlds/Storm/backdrop_v3~/src~/build_launch_atlas.py` (the folder was archived out of the repo on 2026-11-29; git history keeps it), `StormTuning.LaunchCellAt`, `StormDirector.BringHome`, pad point at pixel (384,430) of each 768 cell)
 with homes: Anvil Cloud airshipdock/hangar, Refinery Tender refinerybay/rigbay, Rod Dancer rodsilo/towerbay, Skyhook Harrier skyhookcradle/padring, Static Bastion
 airshipdock/hatch (the old kinds are the fallbacks). Codex's launch_v2 strips (closed, lamp, opening x2, open, closing, vapour in the opening bay) are baked whole; the
 launch has no flash, flare, halo or lightning. While a strip is in its open cells Storm's existing weather wisps (`cloud_wisp`, played as a flipbook at 5 fps) play over the bay
@@ -1352,7 +1352,7 @@ and collider guides, and a smallest / typical / largest sheet per rock at 1080x2
 > score read-out + home/replay icons, measured per screen and safe area), i.e. 82-89% of the view (old: 70%): +2.2 to
 > +3.2 u (+14 to +20% of the view) on phones, +1.2 to +1.4 u on tablets. Unshielded, a boss still holds the ship under
 > its muzzles; a shielded ship (blue atom / Cloak with more than 1 s left) may fly all the way up and ram it
-> (`BossRam`: one hit of 0.3, 1.2 s of shield, 1 s cooldown, body stays; an unshielded touch still costs a heart).
+> (`BossRam`: one heart a ram, 0.75 s of shield, a 0.75 s per-boss ram cooldown on game time, body stays; an unshielded touch still costs a heart).
 > Scrolling hazards are not born over a ship parked up there with under 0.5 s to see them (`TopGuard`). Atoms still
 > float to the old 70% (`PickupTopShare`). The table below describes the old 70% design.
 
@@ -1506,8 +1506,8 @@ full value; heavier hits inside the window are dropped. Homing barrages (seeker 
 (`RamWeight` .3) costs the shield and opens the window, a contact the window blocks costs nothing.
 Supply: a fight guarantees `BossFreeShotAtoms.Count` = 2 free-shot atoms (~30% and ~65% of the fight), each a charged shot
 (`ChargedBudget` 1.5 now only matters to capped targets; against a boss it is an ordinary firing), plus one each of capacitor (twice), shield and heal at fixed shares (`RollPlan`).
-Other damage: the ultimate (30-60 s countdown, cut by pickups; one firing is about 1-1.5 hits) and rams (`BossRam.RamWeight` .3,
-about four per blue atom). Estimate for 12 hits: free shots 3 + ultimate 2-3 firings (~2.5-3.5) = ~6, so about 6 more
+Other damage: the ultimate (30-60 s countdown, cut by pickups; one firing is about 1-1.5 hits) and rams (`BossRam.RamWeight` 1, at most one
+per `BossRam.RamCooldownSeconds` 0.75 s, so at most four per blue atom and two per Aegis shield). Estimate for 12 hits: free shots 3 + ultimate 2-3 firings (~2.5-3.5) = ~6, so about 6 more
 hits must come from rams (~20 rams = 5 shield atoms) in 120 s: see the PR notes on the balance (not retuned).
 `BossFreeShotAtomsTest` / `BossEscapeClockTest` assert the numbers.
 
@@ -1597,11 +1597,28 @@ destroys every elite: the ones on the board or lifting off through the normal de
 hidden ones quietly (`EliteShip.DismissForBoss`). No score, no dust, no codex entry, no `ESCAPED` loss. Spawns stay blocked while the
 boss runs (`Blocked` -> "boss"). Their shots and area hazards already in the air expire on their own; the landing shockwave sweeps the rest.
 
-**Escape boost** (`EliteShip.StepRetreat`, all elites). When the engagement timer runs out the elite spools its engines for
-`EscapeSpoolSeconds` (0.4 s: hull nearly still, `thrust` ramping so the plume / glow / damaged burn loop grow), then boosts at
-`EscapeBoostScale` (3x) its cruise speed, accelerating at `EscapeAccelScale` (6x), `thrust` `EscapeThrust` (1.7: a long trail), straight
-out of the top or the nearest side (a side where it is clearly nearer). It flies over the rails (no rail crash) and may cross the zone
-top. It no longer flies home to its dock. Costs the pilot the flat 1,000-point escape penalty, capped at the current score.
+**Escape boost** (`EliteShip.Exit.cs`, all elites; `EliteExitTest`). When the engagement timer runs out (or a boss arrives) the
+elite **spools up** for `EscapeSpoolSeconds` (0.25 s): an engine flare at each of its own nozzles, `thrust` ramping so the plume /
+glow / damaged burn loop grow, a squash back and a lean into the way out, the jet spool SFX (`EliteExitSfx`, `boost_jet` pitched by
+size). Then it flies one of four **boosted exits** (`EliteExit`), each eased (never linear) and off the screen inside
+`ExitSeconds` (0.85 - 1.35 s), with a stretch along the nose at ignition and the Dove gust whoosh:
+
+* **ToCamera** -- pulls up past the lens: scales up to `ToCameraScale` (3.1x), banks toward the nearer side and sweeps off it,
+  drawn over the play layer, speed lines, afterimages and a dark blur sweep; it stays under the zone top (never over the HUD band).
+* **BlowBy** -- a very fast pass down the pilot's side (at least `BlowByClear` + both radii from the pilot) and out of that side at
+  the pilot's height, speed lines and a Doppler whoosh (the pitch falls through the pass).
+* **DiveLoop** -- drops toward the ground (`DiveScale` 0.6; on a ground world its shadow comes in under it with
+  `AltitudeShipFx`'s depth cues), one tight loop laid inside the lane and under the zone top, then rockets off the top.
+* **Afterburner** -- a hard accelerate straight off the top with a long afterburner trail.
+
+Picked per elite by personality (`EliteShip.StyleOf` / `ExitWeight`) with a weighted coin: **Heavy** (heavy brains, armoured)
+ToCamera 3 / Afterburner 3, never a loop or blow-by; **Agile** (turns to face and >= 2.5 u/s, or >= 2.9 u/s) BlowBy 3 / DiveLoop 3 /
+the others 1; **Steady** ToCamera 3 / DiveLoop 2 / Afterburner 2 / BlowBy 1. A blow-by needs the pilot under it with room beside
+them; a danger card on screen leaves only ToCamera. Through the spool it is hittable as before; from ignition it is out of reach
+(no collider, no hazard tag, not a target, no crash or contact: it cannot hit the pilot or anything on the board). It no longer
+attacks from the retreat on (an attack in progress when a boss sends it off is broken off). The world's clock moves it (a PAUSE
+holds it); the FX are the elites' fixed pool. It no longer flies home to its dock. Costs the pilot the flat 1,000-point escape
+penalty, capped at the current score -- once.
 
 **Attack cadence** (`EliteTuning.AttackRate`, 1.7). Every gap between two attacks (the first wait, the cooldown after an attack and
 after a hurt-hide, the Rimebreaker's pause between runs) is divided by it; wind-ups, telegraphs and hazards are unchanged.

@@ -88,9 +88,19 @@ public class WorldBackdropImport : AssetPostprocessor
     public static bool IsStormR3Tile(string path, bool tile)
     {
         // Ember's r1 ground (2026-11-28, the PixelLab repaint, EmberTuning.TileZoom) is the same format, and so is Verdant's (VerdantTuning.TileZoom)
-        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")));   // (Tide r3: all four grounds baked at 896 x 4096)
+        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")) || IsFrostLoopMid(path));   // (Tide r3: all four grounds baked at 896 x 4096; Frost's story loop)
     }
     public const float StormFlowPixelsPerUnit = 512f / 6f;
+    // Frost's story loops (2026-11-29, FrostTuning.VariantTileZoom: v2 "Port Halvard"; 2026-11-30 v3 "Jernberg" and the wild v1 "The Long Lead" and
+    // v4 "The Varr Ice Stream"): the mid tile is one two-column 896 x 4096 ground like the other worlds' (never clamped, bilinear, 896 / 6 px a unit:
+    // still 6 units wide); its sky / far are the same ground at half size (448 x 2048).
+    public static bool IsFrostLoopMid(string path)
+    {
+        if (!path.Contains("/Worlds/Frost/Backdrop3/v") || !path.EndsWith("/mid.png")) return false;
+        for (int v = 1; v < FrostTuning.VariantTileZoom.Length; v++)
+            if (FrostTuning.IsLoop(v) && path.Contains("/Worlds/Frost/Backdrop3/v" + v + "/")) return true;
+        return false;
+    }
     // Storm's living props (StormProps.cs): props (ground, ASTC 4x4) and aloft (hazed, ASTC 6x6). Painted, soft: bilinear; their
     // sheets are 2040 / 2016 px wide and up to 2424 tall, never clamped (the JSON carries sheetW / sheetH, so the rects hold).
     // Desert's living props (DesertProps.cs, Backdrop3/v<n>/props: 4096 x ~2200, one per ground set) take the same rules (ASTC 4x4).
@@ -107,6 +117,12 @@ public class WorldBackdropImport : AssetPostprocessor
     // Tide's baked props (TideBaked, Backdrop3/v<n>/overlays.png, placement r3: lamps, smoke, flares, turbine blades) are the same format,
     // and so are Storm's baked sites' (StormBaked: beacons, nav lights, windows, intakes, the rods' arc).
     public static bool IsBakedOverlays(string path) { return path.Contains("/Backdrop3/v") && path.EndsWith("/overlays.png"); }
+    // Storm's story life (StormAlive, Backdrop3/v<n>/life.png: its loops packed frame by frame, 1024 wide and up to ~1800 tall): never clamped
+    // (the 1024 cap halved v3's and v4's sheets), as its .meta's 2048 says.
+    public static bool IsStormLife(string path) { return path.Contains("/Worlds/Storm/Backdrop3/v") && path.EndsWith("/" + StormAliveTuning.Atlas + ".png"); }
+    // The PixelLab sea life (Backdrop3/sealife.png: the whale, orca and narwhal 40-frame cycles; Tide's 2048 x 512, Frost's 1024 x 1024):
+    // never clamped (the 1024 cap halved Tide's strip and its frames' rects), up to 2048.
+    public static bool IsSeaLife(string path) { return path.Contains("/Worlds/") && path.EndsWith("/Backdrop3/sealife.png"); }
     public static bool IsTideProps(string path) { return path.Contains("/Worlds/Tide/Backdrop3/props.png"); }
     public static bool IsStormProps(string path)
     {
@@ -157,11 +173,6 @@ public class WorldBackdropImport : AssetPostprocessor
     public static bool IsContinuousTone(string path)
     {
         return path.Contains("/Worlds/Storm/Backdrop3/") || path.Contains("/Worlds/Desert/Backdrop3/");
-    }
-
-    public static bool IsDesertWormSheet(string path, string file)
-    {
-        return path.Contains("/Worlds/Desert/Backdrop3/") && (file == "worm" || file == "worm_giant");
     }
 
     // Storm's v1 / v2 ground tiles are 1024x2048 (2x the other worlds' 512x1024, "HD neon pixel art"): they keep every pixel
@@ -276,7 +287,7 @@ public class WorldBackdropImport : AssetPostprocessor
         ti.npotScale = TextureImporterNPOTScale.None;
         bool stormHd = IsStormHdTile(assetPath, tile);
         ti.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 :
-            sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
+            sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || IsStormLife(assetPath) || IsSeaLife(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
         bool emberOverlays = IsBakedOverlays(assetPath);
         if (emberOverlays) ti.maxTextureSize = 2048;
         ti.textureCompression = sunDisc || emberOverlays ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
@@ -286,7 +297,7 @@ public class WorldBackdropImport : AssetPostprocessor
         {
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = stormR3 && file == "flow" ? StormFlowPixelsPerUnit : frostGround ? FrostHdPixelsPerUnit : IsTideHdTile(assetPath) || IsVerdantHdTile(assetPath) || IsEmberHdTile(assetPath) ? TideHdPixelsPerUnit : stormHd ? 1024f / 6f : tile ? TilePixelsPerUnit : BackdropAtlas.PixelsPerUnit;
+            ti.spritePixelsPerUnit = stormR3 && file == "flow" ? StormFlowPixelsPerUnit : frostGround ? (IsFrostLoopMid(assetPath) ? TideHdPixelsPerUnit : FrostHdPixelsPerUnit) : IsTideHdTile(assetPath) || IsVerdantHdTile(assetPath) || IsEmberHdTile(assetPath) ? TideHdPixelsPerUnit : stormHd ? 1024f / 6f : tile ? TilePixelsPerUnit : BackdropAtlas.PixelsPerUnit;
             var settings = new TextureImporterSettings();
             ti.ReadTextureSettings(settings);
             settings.spriteMeshType = file == "sky" || sharpSpaceSky || stormHd ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
@@ -320,7 +331,7 @@ public class WorldBackdropImport : AssetPostprocessor
             var ps = ti.GetPlatformTextureSettings(platform);
             ps.overridden = true;
             ps.maxTextureSize = sun || stormR3 || stormProps || IsFrostProps(assetPath) || IsFrostSite(assetPath) ? PlanetSheetMaxSize : planetSheet ? PlanetSheetMaxSize : file == "reference_planet" ? 1024 :
-                sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
+                sharpSpaceSky || stormHd || (!tile && assetPath.Contains("/Worlds/Space/")) || IsFrostLaunchSites(assetPath) || IsFrostSoftWeather(assetPath) || IsStormLife(assetPath) || IsSeaLife(assetPath) || file == "docks" ? 2048 : 1024;   // (docks: the launch-strip sites atlas, 1578 px wide, keeps every pixel)
             ps.format = sunDisc ? TextureImporterFormat.RGBA32 : stormProps ? (file == "aloft" || IsTideProps(assetPath) || IsEmberProps(assetPath) || IsVerdantProps(assetPath) ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4) : stormHd ? TextureImporterFormat.ASTC_6x6 : sun || planetSheet || IsContinuousTone(assetPath) ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
             ps.textureCompression = sunDisc ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
             if (emberOverlays) { ps.maxTextureSize = 2048; ps.format = TextureImporterFormat.RGBA32; ps.textureCompression = TextureImporterCompression.Uncompressed; }

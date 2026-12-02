@@ -100,6 +100,26 @@ public static class ScoreMultiplier
         streak = 0d;
     }
 
+    // THE LOW PASS ADDS TO IT (user, 2026-11-30: "make 2+1.5 = 3.5x"). The streak cannot build or break while the low pass
+    // holds the ship at 20 (RunScore.Tick), but a x2 carried into the dive keeps paying, and with the pass's own bonus (`low`,
+    // RunScore.LowBonus) the two ADD: x2 + x1.5 = x3.5 (they used to multiply, x3). Without the x2 the pass pays x1.5 alone;
+    // outside the pass (`low` <= 1) this is just Current. One combined factor, applied once (RunScore.Earn).
+    public static float FactorFor(bool on, float low)
+    {
+        if (low <= 1f) return on ? Factor : 1f;
+        return on ? Factor + low : low;
+    }
+
+    public static float FactorWith(float low) { return FactorFor(active, low); }
+
+    // `points` earned at the combined factor (rounded). Never negative, never overflows.
+    public static int Earn(int points, float low)
+    {
+        if (points <= 0) return 0;
+        double v = Math.Round(points * (double)FactorWith(low));
+        return v > int.MaxValue ? int.MaxValue : (int)v;
+    }
+
     // `points` as earned while the multiplier is (or is not) on. Never
     // negative, never overflows.
     public static int Gain(int points)

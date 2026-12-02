@@ -233,6 +233,7 @@ public class BossEncounter : MonoBehaviour
         hp = MaxHearts;
         hitBank = 0f;
         hitWindow = 0f;
+        ramCooldown = 0f;
         damage = 0f;
         heartsLeft = MaxHearts;
         Shell = HeartTierRun.Plan(HeartTierKind.Boss, MaxHearts);
@@ -303,7 +304,11 @@ public class BossEncounter : MonoBehaviour
         BossRails.Measure();   // the walls boss shots ricochet off or splash on
         pool = new BossProjectilePool(BossConfig.ProjectilePoolMax, BossConfig.BeamPoolMax);
         BossExecutors.WarmPools(boss);
-        if (BossCatalog.UseOverhaul && boss.overhaulAttacks) pool.Warm(boss, BossLadder.WarmShots(Mathf.Max(0, BossEmitters.World(boss))));   // the pools of its hazards, built now and not in the middle of a volley
+        // The shots of its patterns are built during the intro and not in the middle of a volley -- WarmPerFrame a frame
+        // (WarmStep), not all 144 on this one, which already spawns the actor, warms the hazards and starts the intro UI.
+        warmShots = BossCatalog.UseOverhaul && boss.overhaulAttacks ? BossLadder.WarmShots(Mathf.Max(0, BossEmitters.World(boss))) : 0;
+        cueWarmed = false;
+        if (!WarmOverFrames) FinishWarm();
         BossArt.ShotRim(boss, BossArt.Bolt0);   // build the shots' rims now, not at the first volley
         if (Application.isPlaying) ui = BossIntroUI.Play(boss);
         // The boss song starts here, on the entrance's first frame (prewarmed
@@ -316,8 +321,34 @@ public class BossEncounter : MonoBehaviour
         HeartCodex.Meet(Shell);   // and the heart layers it carries
     }
 
+    // ---- the intro's warm-up, a slice a frame ----
+    public const int WarmPerFrame = 12;
+    // Tests: null = spread over the intro's frames in play, all at once out of play (edit-mode suites start a fight in one step).
+    public static bool? WarmOverFramesOverride;
+    static bool WarmOverFrames => WarmOverFramesOverride ?? Application.isPlaying;
+    int warmShots;
+    bool cueWarmed;
+    public bool WarmDone => pool == null || (pool.Created >= Mathf.Min(warmShots, BossConfig.ProjectilePoolMax) && cueWarmed);
+
+    // One intro frame's share: a dozen shots, then (on a frame of its own) the pause wall's cue.
+    void WarmStep()
+    {
+        if (pool == null || boss == null) return;
+        if (pool.Created < Mathf.Min(warmShots, BossConfig.ProjectilePoolMax)) { pool.Warm(boss, pool.Created + WarmPerFrame > warmShots ? warmShots : pool.Created + WarmPerFrame); return; }
+        if (!cueWarmed) { cueWarmed = true; if (BossPauseCheck.Enabled && actor != null) actor.WarmPauseCue(); }
+    }
+
+    // Whatever is left, now: the fight is starting (the intro ended, or was skipped).
+    void FinishWarm()
+    {
+        if (pool == null || boss == null) return;
+        if (warmShots > 0) pool.Warm(boss, warmShots);
+        if (!cueWarmed) { cueWarmed = true; if (BossPauseCheck.Enabled && actor != null) actor.WarmPauseCue(); }
+    }
+
     void TickIntro(float realDt)
     {
+        WarmStep();
         introClock += realDt;
         float drain = BossEntrance.Smooth(introClock / Mathf.Max(.01f, BossConfig.SpeedDrainSeconds));
         moveBackGround.speed = Mathf.Lerp(preSpeed, BossConfig.FightSpeed, drain);
@@ -339,11 +370,13 @@ public class BossEncounter : MonoBehaviour
     }
 
     // It has landed: the shockwave goes out from it and clears the board
-    // (BossShockwave; its kills are friendly fire), the camera kicks and the
-    // landing is heard on the boss's own material.
+    // (BossShockwave; its kills are friendly fire), the camera kicks, the
+    // landing is heard on the boss's own material and felt (one firm haptic
+    // pulse, once per entrance: `landed`; OPTIONS > VIBRATION turns it off).
     void Land()
     {
         landed = true;
+        Haptics.Play(Haptics.Pulse.Firm);
         Vector3 at = actor != null ? actor.transform.position : new Vector3(0f, BossConfig.BossY, 0f);
         if (shockwave != null) shockwave.Dispose();
         shockwave = new BossShockwave(at, boss != null ? boss.flash : Color.white);
@@ -367,6 +400,7 @@ public class BossEncounter : MonoBehaviour
     {
         if (state != Phase.Intro && state != Phase.Pending) return;
         if (state == Phase.Pending) StartIntro();
+        FinishWarm();   // never an undersized pool in a fight, however short the intro was
         FinishShockwave();
         state = Phase.Fight;
         AchievementTracker.OnBossFightStart();   // boss_no_hit: hearts lost from here on count
@@ -378,6 +412,7 @@ public class BossEncounter : MonoBehaviour
             remaining = Mathf.Min(remaining, DevShortFightSeconds);
         }
         fightClock = 0f;
+        ramCooldown = 0f;
         freeAtomCount = BossFreeShotAtoms.RollPlan(remaining, freeAtomTimes, freeAtomKinds);
         freeAtomNext = 0;
         actor.BeginFight();
@@ -390,6 +425,7 @@ public class BossEncounter : MonoBehaviour
         remaining -= dt;
         fightClock += dt;
         if (hitWindow > 0f) hitWindow = Mathf.Max(0f, hitWindow - dt);
+        if (ramCooldown > 0f) ramCooldown = Mathf.Max(0f, ramCooldown - dt);
         actor.StepFight(dt, realDt, PlayerPosition(), PhaseProgress01, pool);
 
         // Whichever comes first: hit points (DESTROYED) or the clock
@@ -421,6 +457,14 @@ public class BossEncounter : MonoBehaviour
     // weapons come through TakePlayerHit (BossTarget.Strike), with no repeat-hit delay.
     float hitBank;
     float hitWindow;    // game seconds of invulnerability left after a damaging hit
+
+    // Game seconds before another shield ram can land on THIS boss (BossRam.RamCooldownSeconds). It lives on the
+    // encounter, so every part of the boss shares it (one ram heart per cooldown across the whole boss), a new boss
+    // starts without one, and it runs on the fight's dt: a frozen world (a lifted finger, the pause menu) freezes it.
+    float ramCooldown;
+    public float RamCooldownLeft => ramCooldown;
+    public bool RamReady => ramCooldown <= 1e-4f;
+    public void StartRamCooldown(float seconds) { ramCooldown = Mathf.Max(ramCooldown, seconds); }
 
     public enum HitResult { Blocked, Banked, Landed }
     public float HitWindowLeft => hitWindow;

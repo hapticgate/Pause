@@ -71,23 +71,6 @@ public static class Achievements
         if (Real) AchievementStore.SetCounterAtLeast(counter, value);
     }
 
-    // ---- the same, for menu-side events ----
-
-    public static bool ReportMenu(string id)
-    {
-        return Menu && AchievementStore.Unlock(AchievementCatalog.Find(id));
-    }
-
-    public static void AddMenu(string counter, int n)
-    {
-        if (Menu) AchievementStore.AddCounter(counter, n);
-    }
-
-    public static void SetAtLeastMenu(string counter, int value)
-    {
-        if (Menu) AchievementStore.SetCounterAtLeast(counter, value);
-    }
-
     // ---- claim (menu-only) ----
 
     public static int Claim(string id) { return AchievementStore.Claim(AchievementCatalog.Find(id)); }

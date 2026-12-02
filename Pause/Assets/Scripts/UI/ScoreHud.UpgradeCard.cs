@@ -65,7 +65,7 @@ public partial class ScoreHud
         var text = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
         text.transform.SetParent(parent, false); Style(text, font, UpgradeHeaderSize, AkiraPalette.Bone, TextAnchor.MiddleLeft);
         var rt = text.rectTransform; rt.pivot = new Vector2(0f, .5f); rt.anchoredPosition = at; rt.sizeDelta = new Vector2(width, 24f);
-        text.resizeTextForBestFit = true; text.resizeTextMinSize = 11; text.resizeTextMaxSize = UpgradeHeaderSize;
+        OneSizeText.Apply(text, 11, UpgradeHeaderSize);
         return text;
     }
     void ResetAtomCard(int index)

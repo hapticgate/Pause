@@ -20,8 +20,10 @@ using Object = UnityEngine.Object;
 //             ship at the top is under the band, not on it
 //   RAM       a shielded ship rams an enemy at the top and kills it (paid); an
 //             unshielded one loses a heart; a shielded ram on a boss is a hit
-//             of BossRam.RamWeight, costs the shield, applies on each contact and
-//             leaves the body; an unshielded touch hurts the pilot and the
+//             of BossRam.RamWeight, costs the shield, lands at most once per
+//             BossRam.RamCooldownSeconds of game time per boss (a pause freezes it,
+//             a new boss starts fresh, a blue atom / an Aegis shield buys only a
+//             few) and leaves the body; an unshielded touch hurts the pilot and the
 //             boss not at all; the boss ceiling opens for a shield and closes
 //             before it ends
 //   HOSTILES  pilots still hold above the hull and inside a pause jump's blast
@@ -420,22 +422,75 @@ public static class PlayerZoneTopTest
                 Check(id + ": ... it costs the shield " + BossRam.RamShieldCost + " s (" + F(collisionDetection.invTimer) + " left) and leaves the body standing",
                       Mathf.Abs(collisionDetection.invTimer - (5.8f - BossRam.RamShieldCost)) < 1e-3f && e.Actor.BodyHitbox == body);
                 float shield = collisionDetection.invTimer;
+                // 1.2.1 ram cooldown: re-entries inside RamCooldownSeconds are shrugged off (was: every entry a heart)
+                for (int k = 0; k < 5; k++)
+                {
+                    Ram(r, body);
+                    e.Step(BossRam.RamCooldownSeconds * .12f, 1f);   // 5 wiggles over .45 s: all inside the cooldown
+                }
+                Check(id + ": ... five more entries inside the " + BossRam.RamCooldownSeconds + " s ram cooldown cost the boss nothing and the shield nothing (" +
+                      (e.Hits - hits) + " hit, " + BossRam.Shrugged + " shrugged)",
+                      e.Hits == hits + 1 && Mathf.Abs(e.Damage - dmg - BossRam.RamWeight) < 1e-4f &&
+                      Mathf.Abs(collisionDetection.invTimer - shield) < 1e-4f && BossRam.Rams == 1 && BossRam.Shrugged == 5 && e.Actor.BodyHitbox == body);
+                // a pause (timeScale 0: a lifted finger, the pause menu) freezes the cooldown, however long it lasts
+                float left = e.RamCooldownLeft;
+                e.Step(.1f, 0f); e.Step(.1f, 0f); e.Step(.1f, 0f); e.Step(.1f, 0f); e.Step(.1f, 0f);
                 Ram(r, body);
-                Check(id + ": ... a consecutive same-frame ram counts and pays its shield cost",
+                Check(id + ": ... a pause freezes the cooldown (" + F(left) + " s left before and after .5 s paused) and a ram after it still does nothing",
+                      left > 0f && Mathf.Abs(e.RamCooldownLeft - left) < 1e-5f && e.Hits == hits + 1);
+                // the rest of the cooldown in game time: the next ram lands
+                e.Step(left + .02f, 1f);
+                Ram(r, body);
+                Check(id + ": ... once the cooldown has passed in game time the next ram costs another heart and " + BossRam.RamShieldCost + " s of shield",
                       e.Hits == hits + 2 && Mathf.Approximately(e.Damage - dmg, 2f * BossRam.RamWeight) &&
-                      Mathf.Abs(collisionDetection.invTimer - (shield - BossRam.RamShieldCost)) < 1e-4f);
+                      Mathf.Abs(collisionDetection.invTimer - (shield - BossRam.RamShieldCost)) < 1e-4f && !e.Invulnerable && BossRam.Rams == 2);
+                Check(id + ": ... the cooldown is ram-only: a weapon hit inside it still lands",
+                      e.RamCooldownLeft > 0f && e.Actor.BodyHitbox.GetComponent<BossTarget>().Strike(1, .25f, body.transform.position) &&
+                      Mathf.Approximately(e.Damage - dmg, 2f * BossRam.RamWeight + .25f));
+                Check(id + ": ... it can never melt the boss: a full blue atom (5.8 s) buys " + ShieldRams(5.8f) + " rams at most (1.2.0: " +
+                      Mathf.CeilToInt(5.8f / OldRamShieldCost) + ")", ShieldRams(5.8f) == 4 && ShieldRams(5.8f) * BossRam.RamWeight < BossConfig.HitPoints);
+                // each spam below on a fresh boss, so none of them can run out of hearts
+                e = FreshBoss(r, out body);
+                int blueHearts = SpamRams(r, e, body, 5.8f, false);
+                Check(id + ": ... a blue atom rammed on every frame deals " + blueHearts + " ram hearts (expected " + ShieldRams(5.8f) + ")",
+                      blueHearts == ShieldRams(5.8f));
+                // the Cloak clock (Blink Dash / Shield Pulse / FEATHER STORM; Phase Cloak's own ghosting passes through the boss)
+                e = FreshBoss(r, out body);
+                float cloak = ShipBalance.CloakSeconds;
+                int cloakHearts = SpamRams(r, e, body, cloak, true);
+                Check(id + ": a " + F(cloak) + " s Cloak clock rammed every frame deals " + cloakHearts + " ram hearts (expected " + ShieldRams(cloak) +
+                      "; 1.2.0: " + Mathf.CeilToInt(cloak / OldRamShieldCost) + ")", cloakHearts == ShieldRams(cloak) && cloakHearts == 3);
+                // Paragon's Aegis shield (2.5 s every ~8 s), rammed on every frame for its whole life
+                e = FreshBoss(r, out body);
+                float aegis = PremiumShips.Tier(PremiumShips.Paragon, 0).shieldSeconds;
+                int aegisHearts = SpamRams(r, e, body, aegis, false);
+                Check(id + ": a Paragon Aegis shield (" + F(aegis) + " s) rammed every frame deals " + aegisHearts + " ram hearts (expected " + ShieldRams(aegis) +
+                      ", at most 4; 1.2.0: " + Mathf.CeilToInt(aegis / OldRamShieldCost) + ")",
+                      aegisHearts == ShieldRams(aegis) && aegisHearts >= 1 && aegisHearts <= 4);
+
+                // boss A: a fresh ram lands and starts A's cooldown
+                e = FreshBoss(r, out body);
+                collisionDetection.atomCheck = true;
+                collisionDetection.invTimer = 5.8f;
+                int rams0 = BossRam.Rams;
                 Ram(r, body);
-                Check(id + ": ... the third contact also lands without a weapon repeat-hit window",
-                      e.Hits == hits + 3 && Mathf.Approximately(e.Damage - dmg, 3f * BossRam.RamWeight) &&
-                      Mathf.Abs(collisionDetection.invTimer - (shield - 2f * BossRam.RamShieldCost)) < 1e-4f && !e.Invulnerable);
-                Check(id + ": ... it can never melt the boss: a full blue atom's worth of rams (" + (int)(5.8f / BossRam.RamShieldCost) + " at most) leaves it standing",
-                      BossRam.RamWeight * Mathf.Floor(5.8f / BossRam.RamShieldCost) < BossConfig.HitPoints);
+                Check(id + ": boss A: a ram lands and starts A's cooldown (" + F(e.RamCooldownLeft) + " s)", BossRam.Rams == rams0 + 1 && e.RamCooldownLeft > .7f);
+
                 // unshielded: it hurts the pilot, not the boss
                 collisionDetection.atomCheck = false;
                 collisionDetection.invTimer = 0f;
                 hits = e.Hits;
                 Ram(r, body);
                 Check(id + ": an unshielded touch costs a heart and does not hurt the boss", collisionDetection.lifeCounter == 1 && e.Hits == hits);
+
+                // boss B (a new encounter) is not blocked by A's cooldown
+                var bossB = FreshBoss(r, out var bodyB);
+                collisionDetection.atomCheck = true;
+                collisionDetection.invTimer = 5.8f;
+                int hitsB = bossB.Hits;
+                Ram(r, bodyB);
+                Check(id + ": boss B starts with no ram cooldown of its own and its first ram lands (independent of A)",
+                      bossB != e && bossB.State == BossEncounter.Phase.Fight && bossB.Hits == hitsB + 1 && BossRam.Rams == rams0 + 2 && bossB.RamCooldownLeft > .7f);
             }
             finally
             {
@@ -449,6 +504,54 @@ public static class PlayerZoneTopTest
             }
         }
         Use(null);
+    }
+
+    // A new boss (world 0) in its fight, the ship on its body.
+    static BossEncounter FreshBoss(DeathCrashTest.Rig r, out GameObject body)
+    {
+        BossEncounter.ResetRun();
+        BossEncounter.Begin(0, null);
+        var e = BossEncounter.Instance;
+        e.Step(.1f, 1f);
+        for (int i = 0; i < 2000 && e.State == BossEncounter.Phase.Intro; i++) e.Step(.1f, 1f);
+        e.Step(.5f, 1f);
+        body = e.Actor.BodyHitbox;
+        r.ship.transform.position = body.transform.position;
+        return e;
+    }
+
+    const float OldRamShieldCost = .6f;   // 1.2.0, before the cooldown
+
+    // How many rams a shield of `seconds` buys at most with the cooldown: ram n lands at (n-1) * RamCooldownSeconds,
+    // with (n-1) * RamShieldCost of the shield already spent, and needs some shield left.
+    static int ShieldRams(float seconds)
+    {
+        int n = 0;
+        while (seconds - n * (BossRam.RamCooldownSeconds + BossRam.RamShieldCost) > 1e-3f) n++;
+        return n;
+    }
+
+    // A shield raised for `seconds` and an entry into the boss on every 60 Hz frame until it drops
+    // (the shield drains as collisionDetection.turnTextsOff does). Returns the ram hearts it dealt.
+    // `cloak`: the Cloak clock (collisionDetection.cloakTimer) instead of the blue-atom shield.
+    static int SpamRams(DeathCrashTest.Rig r, BossEncounter e, GameObject body, float seconds, bool cloak)
+    {
+        const float dt = 1f / 60f;
+        collisionDetection.atomCheck = !cloak;
+        collisionDetection.invTimer = cloak ? 0f : seconds;
+        collisionDetection.cloakTimer = cloak ? seconds : 0f;
+        int rams = BossRam.Rams;
+        for (int f = 0; f < 6000 && (cloak ? collisionDetection.cloakTimer : collisionDetection.invTimer) > 0f && e.State == BossEncounter.Phase.Fight; f++)
+        {
+            Ram(r, body);
+            if (cloak) collisionDetection.TickCloak(dt);
+            else collisionDetection.invTimer -= dt;
+            e.Step(dt, 1f);
+        }
+        collisionDetection.atomCheck = false;
+        collisionDetection.invTimer = 0f;
+        collisionDetection.cloakTimer = 0f;
+        return BossRam.Rams - rams;
     }
 
     // ---- 8. cost ----------------------------------------------------------------------------

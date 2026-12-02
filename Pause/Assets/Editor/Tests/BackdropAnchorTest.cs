@@ -143,9 +143,9 @@ public static class BackdropAnchorTest
             double phase0 = double.NaN, worstPhase = 0;
             {
                 // the tile's size comes from its current sprite, the view and the world's altitude, never from a constant
-                float want = set.HalfWidth * 2f * 1.02f * spec.groundZoom;
-                Check(world + " v" + v + ": mid tile drawn at width " + (mid != null ? mid.TileWidth : 0f).ToString("F2") + " = the view plus overscan x its ground zoom " +
-                      spec.groundZoom + " (" + want.ToString("F2") + ")", mid != null && Mathf.Abs(mid.TileWidth - want) < .01f);
+                float want = set.HalfWidth * 2f * 1.02f * spec.TileZoom(v);   // the variant's own tile zoom (Frost v2's loop: FrostTuning.TileZoom)
+                Check(world + " v" + v + ": mid tile drawn at width " + (mid != null ? mid.TileWidth : 0f).ToString("F2") + " = the view plus overscan x its tile zoom " +
+                      spec.TileZoom(v) + " (" + want.ToString("F2") + ")", mid != null && Mathf.Abs(mid.TileWidth - want) < .01f);
                 // ... and a narrower tile is repeated across, covering the whole view
                 Check(world + " v" + v + ": mid tile columns cover the view (" + (mid != null ? mid.Columns : 0) + " x " + (mid != null ? mid.TileWidth : 0f).ToString("F2") + ")",
                       mid != null && mid.Columns * mid.TileWidth >= set.HalfWidth * 2f - .01f && (spec.groundZoom < 1f) == (mid.Columns > 1));

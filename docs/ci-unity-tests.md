@@ -31,31 +31,74 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
 
 - `AllTests` is the stable check name. It fails if planning failed or any shard did not succeed.
 - `plan` runs `scripts/tools/ci_plan.py`, which picks the suites, then packs them longest-first into
-  duration-balanced shards using `scripts/ci-suite-times.txt` (seconds per suite from a full run; suites
-  missing from it count 8 s). Re-measure it occasionally from the `[ALL] <suite>: PASS (12.3s ...)` log lines.
-  The shard count is `min(max shards, suites, ceil(estimated seconds / 480))`, because each shard pays
-  roughly 10 minutes of editor start and import. Each shard runs `AllTests.RunSuites -suites ...`.
-- What runs:
-  - pull request: the changed files (GitHub API, `pulls/N/files`, renames included) are mapped to suites
+  duration-balanced shards using the lane's measured table: `scripts/ci-suite-times.txt` (gate lane) or
+  `scripts/ci-suite-times-full.txt` (full lane, where the sweeps make some suites ten times longer; a suite
+  missing from it uses its gate time, one missing from both counts 8 s). Re-measure them when the shards
+  drift apart: `gh run download <run id> -D /tmp/run`, then
+  `python3 -I scripts/tools/ci_suite_times.py /tmp/run > scripts/ci-suite-times.txt` (from an all-suites
+  gate run) or `> scripts/ci-suite-times-full.txt` (from a `full=true` run). A stale table is what made one
+  shard of the old full run take 97 minutes while another took 23. Times depend on the runner: the suites
+  that render through software GL took 2-4x longer on the 2-CPU / 8 GB runners GitHub gave this repository
+  from 2026-11-29 than on the 4-CPU / 16 GB ones before (each shard's log prints its CPU count and RAM).
+- Long suites are registered as slices so no single suite pins a shard: `FrostSitesTest1..4` (one per
+  backdrop variant), `BossSpecialsTest` + `BossSpecialsFairTest0..6` (the dodge-bot fairness section, one
+  per world), `ScreenFitTest1..4` + `ScreenFitViewerTest1..4` (the codex backdrop viewer screen, its devices
+  dealt over four suites). Each class's `Execute()` still runs the whole thing locally.
+  The shard count is `min(max shards, suites, ceil(estimated seconds / 900))`, because each shard pays
+  roughly 11 billed minutes of runner setup, image pull and editor start. Max shards defaults to 6 (8 in the
+  full lane); set the repository variable `UNITY_CI_SHARDS` or the `shards` input to change it.
+- Shards trade billed minutes for wall time; they never reduce the total. Measured on the 2-CPU runners,
+  all suites, gate lane (about 160 minutes of suite time): billed = 160 + 11 x shards, wall = 160 / shards + 11.
+
+  | shards | wall (min) | billed runner-minutes |
+  |---|---|---|
+  | 4 | ~51 | ~204 |
+  | 6 (default) | ~38 | ~226 |
+  | 8 | ~31 | ~248 |
+  | 12 | ~24 (27 measured) | ~292 (294 measured) |
+
+  What does cut billed minutes: the PR tier (only affected suites), not dispatching by hand on a branch whose
+  PR already runs, and faster runners (the same suites took 76 minutes on 4-CPU runners).
+  Each shard runs `AllTests.RunSuites -suites ...`.
+- Each shard frees disk space and pulls the editor image in the background while the checkout and the
+  Library cache restore run; the test step waits for both. Each shard's job summary has a phase table
+  (setup, image wait, activation, editor, seat return), the startup / suites split, and its slowest suites.
+- Tiers (what runs):
+  - **PR tier** (gate lane, selected suites) - pull request: the changed files (GitHub API, `pulls/N/files`, renames included) are mapped to suites
     by `scripts/tools/affected_tests.py` (a test file maps to its suites; other `.cs` to every test file
     that mentions a type it declares; art/audio/data to the tests that mention the asset or its folder),
     plus a smoke set (`AchievementCatalogTest,WorldLogicTest,RowHeartsTest,ColumnSpeedTest`).
-  - the FULL suite instead when the change touches this workflow, the planner or its tables, `AllTests.cs`,
+  - every suite instead when the change touches this workflow, the planner or its tables, `AllTests.cs`,
     `TestHarness*.cs`, `ProjectSettings/`, `Packages/` or an `.asmdef`, when more than 45 % of the suites
     are selected, or when the file list cannot be read. Files nothing maps to (new art no test mentions)
     run only the smoke set on the PR; the push to master afterwards runs everything.
-  - push to master and `workflow_dispatch`: the full suite, sharded.
+  - **Master tier** (gate lane, every suite) - push to `master` or `release/**`, and `workflow_dispatch`
+    without inputs. Gate lane means each suite's representative variant / device / seed subset
+    (`TestHarness.FullLane` false).
+  - **Full tier** (full lane, every suite) - the nightly schedule on master, and `workflow_dispatch` with
+    `full = true`: `PAUSE_TEST_FULL=1`, so every variant, device and seed runs. The suites that widen in
+    the full lane are the ones that read `TestHarness.FullLane` / `SweepVariants` / `SweepWorld`
+    (`grep -lE 'FullLane|SweepVariants|SweepWorld' Pause/Assets/Editor/Tests`): the AttackBudget family,
+    AttackFairness, AttackBotAb, BossSpecials, BossLadder, BossLadderBot, BossThemed, ScreenFit, Codex,
+    CodexNewDots, CodexWhiteSprite, CodexAchievementsTab, EliteEvasion, EnemyDensity, EnemyJitter,
+    HazardSize, HeartsPlacement, HostileReach, OpenPortal, PerfHitch, PlayerStartWorld, SpaceLegSpawn,
+    TitleScreenTraffic, WorldBackdrop, BackdropResolution and WorldLeak. No suite is PR-only or
+    full-only: the tiers differ in which suites are selected (PR) and how wide each one sweeps (full).
   - dispatch inputs: `suites` (exact list, still sharded), `graphics` (`skip` drops pixel-reading suites),
     `shards` (max shard count).
   - the chosen suites per shard are written to the job summary of `plan`.
 - Concurrency: one group per PR with `cancel-in-progress` (a newer push cancels that PR's older run only);
-  master pushes and manual runs are never cancelled. There is no repo-wide seat queue any more.
+  one group per pushed branch (a newer merge cancels the older master run); one group per branch and lane
+  for manual whole-suite runs (dispatching again on the same branch cancels the stale manual run). Manual
+  runs with `suites` or `preview`, and the nightly, are never cancelled. A PR run and a manual run on the
+  same branch are different events and do run side by side: a ready PR is already tested on every push, so
+  only dispatch by hand for a draft PR or for `full = true`. There is no repo-wide seat queue any more.
 - Serial fallback: set the repository variable `UNITY_CI_SHARDS=1` (Settings > Secrets and variables >
   Actions > Variables) or dispatch with `shards = 1`. That runs one shard and puts every run back on the
   single global `unity-personal-seat` group (no cancelling). Use it if Unity refuses parallel activations.
 - Licensing with parallel shards: GameCI documents that concurrent jobs need extra seats but that this is
   not an issue for free (Personal) licenses. Each shard is its own runner VM with its own container HOME,
-  so licensing state is never shared; shards start their login 20 s apart; each logs in exactly once and
+  so licensing state is never shared; shards start their login 4 s apart; each logs in exactly once and
   returns its seat on exit. Unknown: whether `--deactivate-all` in one shard also invalidates an
   entitlement another shard is using (it is a client-side return of that machine's seat as far as the
   client documents). If a shard dies with a licensing error while others finish, switch to the serial

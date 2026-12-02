@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The boss warning's code-drawn pieces, in the language of the boss intro's
-// WARNING slab (Art/Resources/Bosses/warning.png): a leaning indigo plate
-// with an ink contour and hard drop shadow, and bands of hazard stripes.
+// WARNING slab (Art/Resources/Bosses/warning.png): a leaning plate (TagPalette's
+// DANGER red over its blood-red foot: a boss arriving is real danger) with an
+// ink contour and hard drop shadow, and bands of hazard stripes.
 //
 // Plate and Stripes are separate graphics so the stripes can be recoloured
 // (CanvasRenderer.SetColor: no mesh rebuild, no allocation) while the plate
@@ -23,6 +24,8 @@ public class BossWarningSlabGraphic : MaskableGraphic
     public float contour = 3f;
     public Vector2 shadow = new Vector2(4f, -4f);
     public float plateAlpha = .94f;
+    public Color fill = TagPalette.Danger;
+    public Color foot = TagPalette.DangerShade;
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
@@ -35,8 +38,8 @@ public class BossWarningSlabGraphic : MaskableGraphic
     void Plate(VertexHelper vh, Rect r)
     {
         Color ink = AkiraPalette.Ink;
-        Color slab = AkiraPalette.WithAlpha(AkiraPalette.Indigo0, plateAlpha);
-        Color foot = AkiraPalette.WithAlpha(AkiraPalette.Night1, plateAlpha);
+        Color slab = AkiraPalette.WithAlpha(fill, plateAlpha);
+        Color footColour = AkiraPalette.WithAlpha(foot, plateAlpha);
         Slab(vh, ink, r.xMin + shadow.x, r.yMin + shadow.y, r.xMax + shadow.x, r.yMax + shadow.y);
         Slab(vh, ink, r.xMin, r.yMin, r.xMax, r.yMax);
         float c = contour;
@@ -44,7 +47,7 @@ public class BossWarningSlabGraphic : MaskableGraphic
         // a darker foot, like the name plate's
         float footTop = r.yMin + c + (r.height - 2f * c) * .16f;
         float k = lean * .16f;
-        Quad(vh, foot,
+        Quad(vh, footColour,
              new Vector2(r.xMin + c * 1.5f, r.yMin + c), new Vector2(r.xMin + c * 1.5f + k, footTop),
              new Vector2(r.xMax - c * 1.5f - lean + k, footTop), new Vector2(r.xMax - c * 1.5f - lean, r.yMin + c));
     }

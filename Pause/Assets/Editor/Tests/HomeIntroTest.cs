@@ -417,6 +417,7 @@ public static class HomeIntroTest
             MenuBackdropSelection.ColdOpenDue = () => false;
             DeveloperUnlocks.SetEnabled(false);
             WorldManager.ClearReplayWorld();
+            TestHarness.SeeAllBackdrops();   // every backdrop flown: the menus may show any of them
             var rng = new System.Random(7);
             for (int w = 0; w <= last; w++)
             {

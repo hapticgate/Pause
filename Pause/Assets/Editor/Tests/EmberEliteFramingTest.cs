@@ -51,15 +51,7 @@ public static class EmberEliteFramingTest
         return fails;
     }
 
-    static Color32[] Load(string path, out int w, out int h)
-    {
-        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        t.LoadImage(File.ReadAllBytes(path));
-        w = t.width; h = t.height;
-        var px = t.GetPixels32();
-        Object.DestroyImmediate(t);
-        return px;
-    }
+    static Color32[] Load(string path, out int w, out int h) { return TestHarness.ReadPngPixels(path, out w, out h); }
 
     static Color32[] Cell(Color32[] px, int w, int h, int cell)
     {

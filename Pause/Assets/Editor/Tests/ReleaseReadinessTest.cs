@@ -93,14 +93,14 @@ public static class ReleaseReadinessTest
             "world_storm_reached", "world_desert_reached", "boss_storm", "boss_desert", "elite_tide_all", "elite_storm_all", "elite_desert_all",
             "escape_danger_10", "score_1m",
         };
-        foreach (var d in AchievementCatalog.All)
+        foreach (var d in AchievementCatalog.StoreDefs)   // (in-game-only achievements have no store id)
         {
             string id = AchievementIds.AndroidId(d);
             if (awaitingStoreRow.Contains(d.id) && AchievementIds.IsPlaceholder(id)) continue;
             if (AchievementIds.IsPlaceholder(id) || !id.StartsWith("CgkI")) { bad++; Debug.Log("[RELEASE] bad achievement id: " + d.id + " -> " + id); }
         }
-        Check("all " + AchievementCatalog.All.Length + " Android achievement ids are real", bad == 0 && AchievementCatalog.All.Length > 0);
-        var ids = AchievementCatalog.All.Select(AchievementIds.AndroidId).ToList();
+        Check("all " + AchievementCatalog.StoreDefs.Length + " Android achievement ids are real", bad == 0 && AchievementCatalog.StoreDefs.Length > 0);
+        var ids = AchievementCatalog.StoreDefs.Select(AchievementIds.AndroidId).ToList();
         Check("Android achievement ids are unique", ids.Distinct().Count() == ids.Count);
         Check("... a placeholder id is never reportable", awaitingStoreRow.All(id => AchievementIds.IsPlaceholder(AchievementIds.AndroidId(AchievementCatalog.Find(id))) ? !AchievementIds.IsReportable(AchievementCatalog.Find(id), false) : true));
 

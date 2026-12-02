@@ -109,6 +109,17 @@ public static class DesertBackdropTest
         for (float t = 0f; t < seconds; t += Dt) { wb.Step(Dt); if (each != null) each(); }
     }
 
+    // the fewest pieces a seeded run of a story loop must show (-1: not one; a dealt layout shows more than four): its own people, the Erg
+    // Edge's camp and caravan (a wild story with none -- v3, the Dry Lake -- nothing at all), and Ammar's gorge (v2) every one of its story
+    // props in view (camp, caravan, dig, station: four since the balloons went, 2026-12-01)
+    static int Least(int v)
+    {
+        if (!DesertTuning.IsStoryLoop(v)) return -1;
+        if (v == 2) return DesertPropsTuning.StoryKinds(2).Length;
+        var k = DesertPropsTuning.StoryKinds(v);
+        return k != null && k.Length == 0 ? 0 : 1;
+    }
+
     static IEnumerable<BackdropPool> PinnedPools(DesertDirector d)
     {
         yield return d.Mountains; yield return d.Props; yield return d.Sites;
@@ -185,10 +196,20 @@ public static class DesertBackdropTest
             Check("v" + v + " has its affinity mask and context (" + (mask != null ? mask.Cols + "x" + mask.Rows + ", sand " +
                   mask.Share(GroundClass.Water).ToString("F2") + ", flats " + mask.Share(GroundClass.Open).ToString("F2") + ", painted " + mask.Share(GroundClass.Canopy).ToString("F2") +
                   ", flat " + mask.Share(GroundClass.Flat).ToString("F2") + ", rocky " + mask.Share(GroundClass.Rocky).ToString("F2") + ", open " + mask.Share(GroundClass.Plain).ToString("F2") : "-") + ")",
-                  mask != null && mask.Cols == 64 && mask.Rows == 292 && mask.HasContext && mask.Share(GroundClass.Water) + mask.Share(GroundClass.Open) > .4f &&
-                  mask.Share(GroundClass.Flat) > .1f && mask.Share(GroundClass.Rocky) > .1f && mask.Share(GroundClass.Plain) > .3f);
+                  mask != null && mask.Cols == 64 && mask.Rows == 292 && mask.HasContext &&
+                  (DesertTuning.IsStoryLoop(v)
+                      // a story loop (v2, the Gorge of Ammar): sand (the wash, the Sand Reach), the reservoir's crust and the benches are its free ground;
+                      // the context flags only the story's plots (the nomads' bench, the company's dig and station), no open dunes for rigs and wind farms
+                      // (the wild v1 / v4 Erg Edge: the erg's sand, the clay pan, the serir, a Flat plot under the camp and the caravan, nothing Rocky;
+                      // v3 the Dry Lake: the lunettes, the salt crust, the playa and fans, no plots at all -- StoryKinds is empty)
+                      ? mask.Share(GroundClass.Water) > .1f && mask.Share(GroundClass.Open) > (v == 2 ? .02f : 0f) && mask.Share(GroundClass.Built) > .05f &&
+                        (DesertPropsTuning.StoryKinds(v).Length > 0 ? mask.Share(GroundClass.Flat) > 0f && mask.Share(GroundClass.Flat) < .05f : mask.Share(GroundClass.Flat) == 0f) &&
+                        (v == 2 ? mask.Share(GroundClass.Rocky) > 0f : mask.Share(GroundClass.Rocky) == 0f) && mask.Share(GroundClass.Rocky) < .02f &&
+                        mask.Share(GroundClass.Plain) == 0f
+                      : mask.Share(GroundClass.Water) + mask.Share(GroundClass.Open) > .4f &&
+                        mask.Share(GroundClass.Flat) > .1f && mask.Share(GroundClass.Rocky) > .1f && mask.Share(GroundClass.Plain) > .3f));
             Check("v" + v + ": a shore (the skiffs' ground) only where the layout has one (" + (mask != null ? mask.Share(GroundClass.Shore).ToString("F3") : "-") + ")",
-                  mask != null && ((v == 2 || v == 3) ? mask.Share(GroundClass.Shore) > 0f : mask.Share(GroundClass.Shore) == 0f));
+                  mask != null && (v == 3 ? mask.Share(GroundClass.Shore) > 0f : mask.Share(GroundClass.Shore) == 0f));
             // the painted features (class C) are blocked yet leave room: a dock-sized footprint fits wholly on clear ground somewhere
             if (mask != null)
             {
@@ -208,9 +229,14 @@ public static class DesertBackdropTest
                             }
                         if (clear) fit++;
                     }
-                float blocked = mask.Share(GroundClass.Canopy);
-                Check("v" + v + " blocks its painted features (C " + blocked.ToString("F2") + " in .03..45) and still has room for a dock (" + (fit / (float)tot).ToString("F2") + " >= .3)",
-                      blocked >= .03f && blocked <= .45f && fit / (float)tot >= .3f);
+                float blocked = mask.Share(GroundClass.Canopy), most = DesertTuning.IsStoryLoop(v) ? .75f : .45f;   // (a story loop: the walls, rims, plateaus, the city and the talus at the walls' feet are all painted)
+                // (a story loop is one narrow gorge: its docks fit on the wash, the crust and the floor between the talus, a fifth of the grid)
+                float room = DesertTuning.IsStoryLoop(v) ? .2f : .3f;
+                // (a WILD story loop -- the wild redo 2026-11-30: v1 / v4 the Erg Edge, v3 the Dry Lake -- is open country: its painted
+                // features are a knoll, a carcass, cairns, a brine pool, an islet, never a city, so they block far less of the grid)
+                float least = DesertTuning.IsStoryLoop(v) && v != 2 ? .01f : .03f;
+                Check("v" + v + " blocks its painted features (C " + blocked.ToString("F3") + " in " + least + ".." + most + ") and still has room for a dock (" + (fit / (float)tot).ToString("F2") + " >= " + room + ")",
+                      blocked >= least && blocked <= most && fit / (float)tot >= room);
             }
         }
         Check("the sites' kinds are Desert's own and parse from launchFrom strings",
@@ -312,8 +338,10 @@ public static class DesertBackdropTest
                     worst = Mathf.Max(worst, Mathf.Max(du, dv));
                 }
         });
-        Check("over 60 s of scroll every pinned piece keeps its spot on the mid tile (" + tracked + " pieces, worst drift " +
-              worst.ToString("F3") + " tile px <= .5)", tracked >= 8 && worst <= .5f);
+        // (a story loop deals nothing: only its own people and sites come by, the Erg Edge's camp and caravan in this minute)
+        int enough = DesertTuning.IsStoryLoop(1) ? 2 : 8;
+        Check("over 60 s of scroll every pinned piece keeps its spot on the mid tile (" + tracked + " pieces >= " + enough + ", worst drift " +
+              worst.ToString("F3") + " tile px <= .5)", tracked >= enough && worst <= .5f);
         bool gyFixed = true;
         foreach (var pool in PinnedPools(d))
             foreach (var p in pool.items)
@@ -374,7 +402,7 @@ public static class DesertBackdropTest
             }
             DesertDirector.SeedOverride = 0;
             Check("v" + v + ": " + runs + " seeded runs, " + pieces + " pieces (" + docks + " sites): no site on ground its rule forbids (" + wrong + " " + bad + ")",
-                  runs == SeededRuns / 5 && pieces > runs * 4 && wrong == 0);
+                  runs == SeededRuns / 5 && (Least(v) < 0 ? pieces > runs * 4 : pieces >= runs * Least(v)) && wrong == 0);
             Check("v" + v + ": no site footprint overlaps another or a prop's keep-out (" + overlaps + ")", overlaps == 0);
             Check("v" + v + ": no launch site stands on a painted feature (" + onArt + " " + bad + ")", onArt == 0);
         }
@@ -885,21 +913,22 @@ public static class DesertBackdropTest
 
         var a = Scenario(777);
         var b2 = Scenario(777);
-        Check("the same seed plays the same way (" + a + " vs " + b2 + ")", a.Equals(b2) && a.spawned >= 1 && a.props >= 5);
+        Check("the same seed plays the same way (" + a + " vs " + b2 + ")", a.Equals(b2) && a.spawned >= 1 && a.props >= (DesertTuning.IsStoryLoop(1) ? 2 : 5));
     }
 
     // ---- elite launch sites ----------------------------------------------------------
 
     static void Sites()
     {
-        var wb = Fresh(3);
+        // (v1, the Erg Edge: four story sites spread down the loop; one dock at a time, so a longer flight sees three kinds)
+        var wb = Fresh(1);
         var d = Director(wb);
         if (d == null) { Check("Desert director", false); return; }
         var sites = new List<LandingSite>();
         var kinds = new HashSet<LandingKind>();
         bool shape = true;
         int samples = 0;
-        Run(wb, 240f, () =>
+        Run(wb, 360f, () =>
         {
             if (LandingSites.Collect(sites) == 0) return;
             samples++;
@@ -1083,6 +1112,12 @@ public static class DesertBackdropTest
               (gap == float.MaxValue ? "-" : gap.ToString("F0")) + " s)", giants <= sizes.Count / 2 && (gap == float.MaxValue || gap >= DesertTuning.GiantEvery - 1f));
         Object.DestroyImmediate(wb.gameObject);
 
+        // the worms are 20% bigger (user, 2026-11-29), their margin with them; small < medium < giant
+        float pk = DesertTuning.PieceScale * DesertTuning.WormSizeScale;
+        Check("worm sizes are x" + DesertTuning.WormSizeScale + " (" + string.Join(", ", DesertTuning.WormCell) + " units), the margin too",
+              Mathf.Approximately(DesertTuning.WormSizeScale, 1.2f) && Mathf.Approximately(DesertTuning.WormCell[0], 1.25f * pk) &&
+              Mathf.Approximately(DesertTuning.WormCell[1], 2.1f * pk) && Mathf.Approximately(DesertTuning.WormCell[2], 4.2f * pk) &&
+              Mathf.Approximately(DesertTuning.WormMargin, .14f * pk));
         // forced: each size runs its whole eruption, giant takes the screen
         for (int size = 0; size < 3; size++)
         {
@@ -1143,8 +1178,8 @@ public static class DesertBackdropTest
             d = Director(wb);
             Run(wb, 15f);
             bool any = false;
-            for (int t = 0; t < 48 && !any; t++) { any = d.SpawnWorm(); if (!any) Run(wb, 2f); }     // up to ~1.5 min of ground (was 24 tries: the painted salt flat has pools and rubble to route round): whether free sand is in view right now depends on the layout
-            Check("v" + v + " can carry a worm on its own sand (" + any + ")", any || v == 2);
+            for (int t = 0; t < 48 && !any; t++) { any = d.SpawnWorm(); if (!any) Run(wb, 2f); }     // up to ~1.5 min of ground (was 24 tries): whether free sand is in view right now depends on the layout (v2's sand is the gorge's wash and its Sand Reach)
+            Check("v" + v + " can carry a worm on its own sand (" + any + ")", any);
             Object.DestroyImmediate(wb.gameObject);
         }
     }

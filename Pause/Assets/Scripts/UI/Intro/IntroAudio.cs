@@ -172,14 +172,7 @@ public static class IntroAudio
 
     static AudioSource NewSource()
     {
-        if (host == null)
-        {
-            host = new GameObject("IntroNeonVoices");
-            Object.DontDestroyOnLoad(host);
-        }
-        var s = host.AddComponent<AudioSource>();
-        s.playOnAwake = false; s.loop = false; s.spatialBlend = 0f;
-        return s;
+        return AudioSourceFactory.Add(AudioSourceFactory.Host(ref host, "IntroNeonVoices"));
     }
 
     // Counters only (tests).

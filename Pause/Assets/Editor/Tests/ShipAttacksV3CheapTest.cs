@@ -34,6 +34,9 @@ public static class ShipAttacksV3CheapTest
         AbductLiftsAndHurls();
         GaleShovesAndCollides();
         GaleTurnsShots();
+        GaleDrawsItsArt();
+        GaleBossCapRules();
+        GaleCapsBossPerGust();
         UpgradesScale();
 
         AttackPool.StopAll();
@@ -662,6 +665,233 @@ public static class ShipAttacksV3CheapTest
               !ShipAttackRunner.InGust(ship, new Vector2(0f, -3f), .3f, 6f, 4f, 60f));
         Check("a return shot is worth a whole boss hit and half a hit elsewhere",
               ShipAttackRunner.ReturnBossWeight >= 1f && ShipAttackRunner.ReturnWeight <= .5f);
+    }
+
+    // The per-firing boss cap itself (AttackRun.bossCap, honoured by ShipAttackHits.Hit): off by default, so every other
+    // ship is untouched; once spent it stops boss damage only -- ordinary enemies and other uncapped targets take returns
+    // as before.
+    static void GaleBossCapRules()
+    {
+        FreshScene();
+        Check("a gust's returns take at most 3 boss hearts (ReturnBossHeartsPerGust)",
+              Mathf.Approximately(ShipAttackRunner.ReturnBossHeartsPerGust, 3f));
+        var run = new AttackRun();
+        run.Begin(ShipLoadoutTable.For(1), 1, 0f);
+        Check("a firing has no boss cap unless its attack sets one", run.bossCap < 0f && run.bossTaken == 0f);
+        run.Begin(ShipLoadoutTable.For(14), 14, 0f);
+        run.bossCap = ShipAttackRunner.ReturnBossHeartsPerGust;
+        run.bossTaken = run.bossCap;   // spent
+        var enemy = Hazard(1f, 2f);
+        float budget = 1f;
+        Check("with the boss cap spent, a return still kills an ordinary enemy",
+              ShipAttackHits.Hit(enemy, 14, ShipAttackRunner.ReturnWeight, ref budget, HitKind.Ultimate, run));
+        var rock = Boss(-1f, 2f);   // an uncapped target that is not a boss (field rocks)
+        float budget2 = 1f;
+        ShipAttackHits.Hit(rock.gameObject, 14, .75f, ref budget2, HitKind.Ultimate, run);
+        Check("and a non-boss uncapped target still takes its full weight (" + rock.weight + ")",
+              rock.hits == 1 && Mathf.Approximately(rock.weight, .75f));
+        Object.DestroyImmediate(rock.gameObject);
+        if (enemy != null) Object.DestroyImmediate(enemy);
+        Check("a new firing starts its boss tally over", RebeginClears(run));
+    }
+
+    static bool RebeginClears(AttackRun run)
+    {
+        run.bossTaken = 2f;
+        run.Begin(ShipLoadoutTable.For(14), 14, 1f);
+        return run.bossCap < 0f && run.bossTaken == 0f;
+    }
+
+    // A real boss fight (Space): the Dove's gust turns a dense volley straight into the boss. Uncapped, 16 returns at 1 x 0.75
+    // would take 12 hearts; with the cap one gust takes exactly 3 (measured on the boss's own quarters), the returns past it
+    // still crash on the boss for nothing, the top level's twins share the same cap, and the next gust has its own 3.
+    static void GaleCapsBossPerGust()
+    {
+        int max = ShipWeaponUpgrades.MaxLevel;
+        try
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool twins = pass == 1;
+                SetLevel(14, twins ? max : 0);
+                var e = GaleFight();
+                if (e == null || e.State != BossEncounter.Phase.Fight) { Check("a Space boss fight starts for the gale cap", false); continue; }
+                var bossTarget = Object.FindFirstObjectByType<BossTarget>();
+                var bossCt = bossTarget != null ? bossTarget.GetComponent<ClearTarget>() : null;
+                Check("the boss's hitbox is a target in view (" + (bossCt != null ? bossCt.transform.position.ToString() : "none") + ")",
+                      bossCt != null && ShipTargets.InHomingView(bossCt.transform.position));
+                var c = Ship(14);
+                // the twins fan 16 degrees either side of the aim, so from far off they pass beside the boss: with twins the ship
+                // flies up close (the volley 2.5 below the boss), where both of a pair reach it
+                if (twins && bossCt != null) c.transform.position = bossCt.transform.position + Vector3.down * 4.2f;
+                string tag = twins ? "twins (level " + max + "): " : "level 0: ";
+                // level 0: 16 shots, 16 returns; top level: 8 shots, each a pair, 16 returns
+                int q0 = e.TotalQuarters, capped0 = ShipAttackHits.BossHitsCapped, hits0 = ShipAttackHits.AttackTargetHits;
+                var shots = Volley(twins ? 8 : 16, c.Runner.Nose);
+                c.Runner.Fire();
+                Steps(c.Runner, 3.6f);
+                int lost = q0 - e.TotalQuarters;
+                int contacts = ShipAttackHits.AttackTargetHits - hits0 + ShipAttackHits.BossHitsCapped - capped0;
+                Check(tag + "every shot of the volley was turned", AllPopped(shots));
+                Check(tag + "one gust into a dense volley takes exactly the cap off the boss (" + lost / 4f + " hearts, " + contacts + " returns crashed on it)",
+                      lost == Mathf.RoundToInt(ShipAttackRunner.ReturnBossHeartsPerGust * 4f));
+                Check(tag + "returns past the cap still crashed on the boss, for nothing (" + (ShipAttackHits.BossHitsCapped - capped0) + ")",
+                      ShipAttackHits.BossHitsCapped - capped0 > 0);
+                if (twins) Check("the twins flew (" + contacts + " returns from 8 shots) and did not get past the cap", contacts > 8);
+                Unregister(shots);
+                if (!twins)
+                {
+                    // the cap is per firing: a second gust takes its own three
+                    int q1 = e.TotalQuarters;
+                    shots = Volley(16, c.Runner.Nose);
+                    c.Runner.Fire();
+                    Steps(c.Runner, 3.6f);
+                    int lost2 = q1 - e.TotalQuarters;
+                    Check("a second gust takes its own " + lost2 / 4f + " hearts (the cap resets per firing)",
+                          lost2 == Mathf.RoundToInt(ShipAttackRunner.ReturnBossHeartsPerGust * 4f));
+                    Unregister(shots);
+                }
+                Teardown(c);
+            }
+        }
+        finally
+        {
+            SetLevel(14, 0);
+            BossEncounter.ResetRun();
+            BossRails.Reset();
+            PlayField.Reset();
+            Time.timeScale = 1f;
+        }
+    }
+
+    static BossEncounter GaleFight()
+    {
+        FreshScene();
+        BossEncounter.ResetRun();
+        BossRails.Reset();
+        PlayField.Reset();
+        PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, 0);
+        BossEncounter.Begin(0, null);
+        var e = BossEncounter.Instance;
+        if (e == null) return null;
+        e.Step(.1f, 1f);
+        for (int i = 0; i < 400 && e.State == BossEncounter.Phase.Intro; i++) e.Step(.1f, 1f);
+        return e;
+    }
+
+    // `n` hostile shots on an arc 1.5 ahead of the nose, inside the gust's cone: all the same distance away, so the gust front
+    // turns them in the same frame (a column would let the first returns shoot the later shots down before the gust reached them).
+    static List<GaleShot> Volley(int n, Vector3 nose)
+    {
+        var list = new List<GaleShot>(n);
+        for (int i = 0; i < n; i++)
+        {
+            var go = new GameObject("~volley" + i);
+            var shot = go.AddComponent<GaleShot>();
+            float a = (n <= 1 ? 0f : -45f + 90f * i / (n - 1)) * Mathf.Deg2Rad;
+            shot.pos = (Vector2)nose + 1.5f * new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+            HostileShots.Register(shot);
+            list.Add(shot);
+        }
+        return list;
+    }
+
+    static bool AllPopped(List<GaleShot> shots)
+    {
+        foreach (var s in shots) if (!s.popped) return false;
+        return true;
+    }
+
+    static void Unregister(List<GaleShot> shots)
+    {
+        foreach (var s in shots) { HostileShots.Unregister(s); Object.DestroyImmediate(s.gameObject); }
+    }
+
+    // A hostile shot the gust can turn (the boss's / an elite's), for the art checks.
+    sealed class GaleShot : MonoBehaviour, IHostileShot
+    {
+        public Vector2 pos; public bool popped;
+        public bool ShotCollidable => !popped;
+        public Vector2 ShotPosition => pos;
+        public float ShotRadius => .1f;
+        public int ShotOwner => 7;
+        public float ShotAge => 1f;
+        public int ShotMass => HostileShots.Light;
+        public Color ShotTint => Color.white;
+        public void ShotPop(Vector2 at) { popped = true; }
+        public bool ShotShovable => !popped;
+        public void ShotShove(Vector2 by) { pos += by; }
+    }
+
+    static int Showing(Sprite cell)
+    {
+        int n = 0;
+        foreach (var fx in Object.FindObjectsByType<AttackSprite>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (fx.Active && cell != null && fx.CurrentSprite == cell) n++;
+        return n;
+    }
+
+    // Gale Wings' art (Powers2/Dove_attack, _attack_gust, _attack_shot): every strip resolves, 16 cells one world unit
+    // across, each its own texture; in flight the gust front is drawn as its feathered gust pieces, a caught shot gets
+    // the deflect whirl and flies home as the turned-shot drawing facing its way, and the spent gust breaks into feathers.
+    static void GaleDrawsItsArt()
+    {
+        var gale = ShipAttack.GaleWings;
+        Check("Gale Wings names its gust and turned-shot strips (ShipFxArt.UltimateStrip)",
+              ShipFxArt.UltimateStrip(gale, ShipFxArt.UltimatePart.Gust) == "attack_gust" &&
+              ShipFxArt.UltimateStrip(gale, ShipFxArt.UltimatePart.Shot) == "attack_shot" &&
+              System.Array.IndexOf(ShipFxArt.ExtraStrips, "attack_gust") >= 0);
+        var strips = new[] { ShipFxArt.Strip(14, "attack"), ShipFxArt.Strip(14, "attack_gust"), ShipFxArt.Strip(14, "attack_shot") };
+        bool cells = true;
+        foreach (var st in strips)
+        {
+            cells &= st != null && st.Length == ShipFxArt.StripCells;
+            if (st == null) continue;
+            foreach (var c in st) cells &= c != null && Mathf.Abs(c.bounds.size.x - 1f) < .01f && Mathf.Abs(c.bounds.size.y - 1f) < .01f;
+        }
+        Check("the Dove's attack, gust and turned-shot strips resolve: 16 cells each, one world unit across", cells);
+        if (!cells) return;
+        Check("each is its own drawing (three textures)", strips[0][0].texture != strips[1][0].texture &&
+              strips[1][0].texture != strips[2][0].texture && strips[0][0].texture != strips[2][0].texture);
+        Check("a turned shot's drawing faces the way it flies (art nose up)",
+              Mathf.Abs(Mathf.DeltaAngle(ShipAttackRunner.ReturnAngle(Vector2.up), 0f)) < .01f &&
+              Mathf.Abs(Mathf.DeltaAngle(ShipAttackRunner.ReturnAngle(Vector2.right * 18f), -90f)) < .01f &&
+              Mathf.Abs(Mathf.DeltaAngle(ShipAttackRunner.ReturnAngle(Vector2.left), 90f)) < .01f);
+
+        // the gust pieces lie on the front's arc, the left half mirroring the right
+        var l = ShipLoadoutTable.For(14);
+        bool arc = true;
+        for (int j = 0; j < ShipAttackRunner.GustPieces; j++)
+        {
+            Vector3 at, scale; float deg;
+            ShipAttackRunner.GustPiece(j, l, Vector3.zero, 4f, out at, out scale, out deg);
+            Vector3 mat, mscale; float mdeg;
+            ShipAttackRunner.GustPiece((j + ShipAttackRunner.GustPieces / 2) % ShipAttackRunner.GustPieces, l, Vector3.zero, 4f, out mat, out mscale, out mdeg);
+            arc &= at.magnitude < 4f + .01f && at.magnitude > 4f - ShipAttackRunner.GustPieceEdge * scale.y - .01f && at.y > 0f &&
+                   Mathf.Approximately(at.x, -mat.x) && Mathf.Approximately(scale.x, -mscale.x) && Mathf.Approximately(deg, -mdeg);
+        }
+        Check("the gust pieces lie along the front's arc inside the cone, mirrored left and right", arc);
+
+        FreshScene();
+        var ship = Ship(14);
+        var go = new GameObject("~galeShot");
+        var shot = go.AddComponent<GaleShot>();
+        shot.pos = new Vector2(0f, -1f);
+        HostileShots.Register(shot);
+        ship.Runner.Fire();
+        Steps(ship.Runner, .04f);
+        Check("the gust front is drawn as its " + ShipAttackRunner.GustPieces + " gust pieces (attack_gust), not the old smeared main loop (" +
+              Showing(strips[1][0]) + ")", Showing(strips[1][0]) == ShipAttackRunner.GustPieces && Showing(strips[0][0]) == 0);
+        for (float t = 0f; t < 1f && !shot.popped; t += .02f) Steps(ship.Runner, .02f);
+        Check("the gust caught the shot", shot.popped);
+        Check("where it turned, the deflect whirl plays (attack_shot's burst)", Showing(strips[2][ShipFxArt.LoopFrames]) >= 1);
+        Check("and it flies home as the turned-shot drawing (attack_shot's loop)", Showing(strips[2][0]) >= 1);
+        for (float t = 0f; t < 1f && Showing(strips[1][ShipFxArt.LoopFrames]) == 0; t += .02f) Steps(ship.Runner, .02f);
+        Check("the spent gust breaks into drifting feathers (attack_gust's burst) at every other piece (" + Showing(strips[1][ShipFxArt.LoopFrames]) + ")",
+              Showing(strips[1][ShipFxArt.LoopFrames]) == ShipAttackRunner.GustPieces / 2);
+        HostileShots.Unregister(shot);
+        Object.DestroyImmediate(go);
+        Teardown(ship);
     }
 
     static void UpgradesScale()

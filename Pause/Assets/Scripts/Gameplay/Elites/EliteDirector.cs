@@ -124,6 +124,10 @@ public class EliteDirector : MonoBehaviour
         }
         worldSeconds += dt;
 
+        // the altitude change's low pass: its elites are the dogfight's (EliteDogfight), not this director's -- the gap clock
+        // stands still, nothing parks, and when the pass winds down they leave without a penalty
+        if (EliteDogfight.Tick(this, w, dt)) { hadElite = true; return; }
+
         // a boss sends every elite in play boosting away (flat -25 score, EliteShip.DismissForBoss); launching or parked ones are removed
         // with no reward and no penalty; none spawn until it is over (Blocked: "boss")
         if (BossEncounter.Running) { DismissAll(); return; }
@@ -132,7 +136,7 @@ public class EliteDirector : MonoBehaviour
         if (AliveCount >= MaxAlive) { hadElite = true; return; }
         if (hadElite) { hadElite = false; untilNext = NextGap(); ResetHome(); homeWaited = 0f; }
 
-        untilNext -= dt;
+        untilNext -= dt * AltitudeChange.EliteGapRate;   // (the gap clock stands still through the altitude change's low pass)
         // a few seconds ahead: its home bodies into view, when none of them is
         if (!homeAsked && untilNext <= HomeLeadSeconds && Blocked(world, worldSeconds) == null)
         {
@@ -244,6 +248,15 @@ public class EliteDirector : MonoBehaviour
             }
         }
         return deck[deck.Count - 1];
+    }
+
+    // One elite for the low pass's dogfight: the world's next def, off the board at `from`, on it at `to` in `lead` seconds.
+    public EliteShip SpawnDogfight(int worldIndex, Vector2 from, Vector2 to, float lead, EliteDef def = null)
+    {
+        if (def == null) def = NextDef(worldIndex);
+        if (def == null) return null;
+        Spawned++;
+        return EliteShip.CreateDogfight(def, from, to, lead);
     }
 
     // One elite of `def` parked on `site` for `park` seconds.

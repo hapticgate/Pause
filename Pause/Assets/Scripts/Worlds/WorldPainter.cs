@@ -261,8 +261,8 @@ public static class WorldPainter
         float inset = RailInset.Shift;
         laidOutWorld = world;
         appliedInset = inset;
-        var left = GameObject.Find(LeftWallName);
-        var right = GameObject.Find(RightWallName);
+        var left = SceneLookup.Active(LeftWallName);
+        var right = SceneLookup.Active(RightWallName);
         if (left != null)
         {
             var p = left.transform.localPosition;
@@ -286,7 +286,7 @@ public static class WorldPainter
     public static void RefreshInset()
     {
         if (!cached || laidOutWorld == null) return;
-        if (GameObject.Find(LeftWallName) == null && GameObject.Find(RightWallName) == null) return;
+        if (SceneLookup.Active(LeftWallName) == null && SceneLookup.Active(RightWallName) == null) return;
         if (Mathf.Approximately(appliedInset, RailInset.Shift)) return;
         SetRailLayout(laidOutWorld);
         BossRails.Measure();
@@ -301,8 +301,8 @@ public static class WorldPainter
         cached = true;
         cachedLeft = MaterialOf(LeftWallName) != null ? MaterialOf(LeftWallName).mainTexture : null;
         cachedRight = MaterialOf(RightWallName) != null ? MaterialOf(RightWallName).mainTexture : null;
-        var left = GameObject.Find(LeftWallName);
-        var right = GameObject.Find(RightWallName);
+        var left = SceneLookup.Active(LeftWallName);
+        var right = SceneLookup.Active(RightWallName);
         if (left != null) cachedLeftWidth = left.transform.localScale.x;
         if (right != null) cachedRightWidth = right.transform.localScale.x;
         if (left != null) cachedLeftX = left.transform.localPosition.x;
@@ -332,8 +332,8 @@ public static class WorldPainter
 
     static void SetRailWidth(float factor)
     {
-        var left = GameObject.Find(LeftWallName);
-        var right = GameObject.Find(RightWallName);
+        var left = SceneLookup.Active(LeftWallName);
+        var right = SceneLookup.Active(RightWallName);
         if (left != null)
         {
             var s = left.transform.localScale;
@@ -350,7 +350,7 @@ public static class WorldPainter
 
     static Material MaterialOf(string objectName)
     {
-        var go = GameObject.Find(objectName);
+        var go = SceneLookup.Active(objectName);
         if (go == null) return null;
         var r = go.GetComponent<Renderer>();
         return r != null ? r.material : null;

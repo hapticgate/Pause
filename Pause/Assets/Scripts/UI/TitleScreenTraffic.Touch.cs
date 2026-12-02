@@ -81,6 +81,9 @@ public partial class TitleScreenTraffic
     public bool PointerOnUi(int slot) => pointers[slot].down && pointers[slot].ui;
     public int Shoves { get; private set; }
     public int TapKills { get; private set; }
+    // Raised once per ship (or elite) the pilot taps down: never for crashes, shots or anything else the traffic does to
+    // itself. The traffic stays cosmetic; whoever counts these (the home-screen tap-kill achievement) subscribes.
+    public static event System.Action ShipTappedDown;
     public int Flings { get; private set; }
 
     void BuildTouch()
@@ -163,6 +166,7 @@ public partial class TitleScreenTraffic
             p.id = pointerId;
             p.world = world;
             p.vel = Vector2.zero;
+            FinishArrivals();   // ships still flying in cruise on from where they are; the touch itself goes on as usual
             // decided once, when the touch lands
             p.ui = StartsOnUi(pointerId, screen);
             p.startWorld = world;
@@ -216,7 +220,7 @@ public partial class TitleScreenTraffic
         if ((p.world - p.startWorld).sqrMagnitude > TapSlop * TapSlop) return;
         if (p.tapElite)
         {
-            if (EliteHit(p.world) && KillElite()) TapKills++;
+            if (EliteHit(p.world) && KillElite()) { TapKills++; ShipTappedDown?.Invoke(); }
             return;
         }
         var f = p.tapTarget;
@@ -224,6 +228,7 @@ public partial class TitleScreenTraffic
         float r = TapReach(f) + TapSlop;
         if ((f.pos - p.world).sqrMagnitude > r * r) return;
         TapKills++;
+        ShipTappedDown?.Invoke();
         ShootDown(f, (f.pos - p.world).sqrMagnitude > 1e-4f ? (f.pos - p.world).normalized : Vector2.up, f.id, f.layer, false);
         collisionDetection.PlayExplosion();
     }
@@ -337,6 +342,6 @@ public partial class TitleScreenTraffic
     // Zips run on fixed launch curves and a diving ship is committed.
     static bool Pushable(Flyer f)
     {
-        return f.state != State.ZipIn && f.state != State.ZipOut && f.state != State.Plunge;
+        return f.state != State.ZipIn && f.state != State.ZipOut && f.state != State.Plunge && f.state != State.Arrive;
     }
 }

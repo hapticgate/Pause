@@ -5,15 +5,23 @@ using UnityEngine.UI;
 
 // Draws the boss warning (timing and rules: BossWarning.cs).
 //
-//   T-30  the BANNER snaps in under the top band -- "BOSS INCOMING" over the
-//         boss's name (or UNKNOWN SIGNAL until it has been met), hazard
-//         stripes blinking in the world's accent -- holds, then collapses
-//         up into ...
+//   T-30  the BANNER snaps in under the top band: the DANGER CARD (DangerCardArt,
+//         the user's boss card) -- the warning tab, "WARNING // BOSS" over the
+//         boss's name (or UNKNOWN SIGNAL until it has been met), the timer bar
+//         draining with the countdown -- its tab, border and bar strobing red /
+//         blood (TagPalette.StrobeHz) the whole time it is up; holds, then
+//         collapses up into ...
 //   ...   the CHIP: a compact plate in the top band, between the score
 //         read-out and the home / replay icons: BOSS, the seconds left, and
 //         a bar that drains with them.
-//   T-10  the chip steps up: figures in the accent, a punch on every second,
-//         the screen's edges start to throb in the accent.
+//   T-10  the chip steps up: its plate strobes like the banner's, a punch on
+//         every second, the screen's edges start to throb in the danger red.
+//
+// COLOUR (TagPalette; user, 2026-12-01: "for bosses ... I want something more
+// danger feeling, and it flashing"): every world's warning is the same DANGER
+// red (the world accents, BossWarningConfig.Accents, no longer tint it).
+// Only the plates strobe -- never the screen -- at under 3 flashes a second,
+// on the countdown's flight clock, so a PAUSE holds the strobe in its pose.
 //   T-3   bigger again, stripes flashing, a big 3 - 2 - 1 under the band,
 //         the edge glow strong.
 //   T-0   the boss intro starts: the chip bursts and the edge glow flares
@@ -37,6 +45,9 @@ public class BossWarningHud : MonoBehaviour
     public const float ChipW = 96f, ChipH = 84f;
     // The chip's largest pose (stage scale x punch); its slot is sized for it.
     public const float ChipMaxPunch = 1.16f;
+    // The hand-off's burst (the boss is here): 1.3, then a 1.6-wide smear. Held to the room the lane leaves either side of
+    // the chip (Layout.chipBurst), so the burst never reaches under a rail or past the screen's edge.
+    public const float ChipBurst = 1.3f, ChipBurstWide = 1.6f;
     public const float ChipGap = 10f;
     // Squeezed narrower than this share of its size, it moves under the icons.
     public const float ChipMinFit = .6f;
@@ -56,6 +67,14 @@ public class BossWarningHud : MonoBehaviour
         public Vector2 bannerTop;   // the banner's top-centre, screen px
         public float bannerScale;
         public Rect banner;         // screen px (the 3-2-1 sits in it too)
+        public Rect lane;           // the safe area inside the drawn rails (TopBand.LaneRect), screen px
+        public float chipBurst;     // the widest the hand-off's burst may scale the chip (x chipScale) and stay in the lane
+        // The chip's footprint at a scale of `k` x chipScale (pivot top-centre).
+        public Rect ChipAt(float kx, float ky)
+        {
+            float w = ChipW * kx * chipScale, h = ChipH * ky * chipScale;
+            return new Rect(chipTop.x - w * .5f, chipTop.y - h, w, h);
+        }
     }
 
     // Pure: where everything goes for a screen, its safe area and the score
@@ -96,10 +115,16 @@ public class BossWarningHud : MonoBehaviour
         float w = ChipW * ChipMaxPunch * l.chipScale, h = ChipH * ChipMaxPunch * l.chipScale;
         l.chip = new Rect(l.chipTop.x - w * .5f, l.chipTop.y - h, w, h);
 
+        // the hand-off's burst: as wide as the lane lets it be either side of the chip's centre
+        l.lane = TopBand.LaneRect(safe, screen);
+        float room = Mathf.Min(l.chipTop.x - l.lane.xMin, l.lane.xMax - l.chipTop.x);
+        l.chipBurst = Mathf.Clamp(2f * room / Mathf.Max(.0001f, ChipW * l.chipScale), 1f, ChipBurstWide);
+
         float bandBottom = Mathf.Min(actions.yMin, l.chip.yMin);
         if (hud.height > 0f) bandBottom = Mathf.Min(bandBottom, hud.yMin);
-        l.bannerScale = Mathf.Min(s, safe.width * BannerMaxWidthShare / BannerW) * BannerSizeScale;
-        l.bannerTop = new Vector2(safe.center.x, bandBottom - BannerGap * s);
+        // the banner (its 1.12 snap included) is a share of the lane, centred on it: never under a rail
+        l.bannerScale = Mathf.Min(s, l.lane.width * BannerMaxWidthShare / BannerW) * BannerSizeScale;
+        l.bannerTop = new Vector2(l.lane.center.x, bandBottom - BannerGap * s);
         float bw = BannerW * l.bannerScale, bh = BannerH * l.bannerScale;
         l.banner = new Rect(l.bannerTop.x - bw * .5f, l.bannerTop.y - bh, bw, bh);
         return l;
@@ -113,7 +138,11 @@ public class BossWarningHud : MonoBehaviour
     RectTransform chip, banner, finalRoot, barFill, titleRt, subRt;
     CanvasGroup chipGroup, bannerGroup, finalGroup;
     Text digits, label, title, sub, finalDigit;
-    Graphic chipStripes, bannerStripes, vignette, barGraphic, chipPlate;
+    Graphic chipStripes, vignette, barGraphic, chipPlate;
+    DangerCardArt bannerCard;
+    // The banner card's layout (banner units, centred): tab, the type column (centre x, width), kicker / name / bar rows.
+    public const float CardTab = 66f, CardContentX = 31f, CardContentW = 454f;
+    public const float CardKickerY = 36f, CardNameY = 2f, CardBarY = -38f, CardBarH = 7f;
     Texture2D vignetteTex;
     Sprite vignetteSprite;
 
@@ -151,6 +180,10 @@ public class BossWarningHud : MonoBehaviour
     public float VignetteAlpha { get { return vignette != null ? vignette.canvasRenderer.GetAlpha() : 0f; } }
     public float BarFill01 { get { return barFill != null ? barFill.localScale.x : 0f; } }
     public Color Accent { get { return accent; } }
+    // The plates' strobe multiplier right now (white: lit; TagPalette.StrobeDim: the blood pose).
+    public Color BannerPlateTint { get { return bannerCard != null ? bannerCard.BorderTint : Color.white; } }
+    public DangerCardArt BannerCard { get { return bannerCard; } }
+    public Color ChipPlateTint { get { return chipPlate != null ? chipPlate.canvasRenderer.GetColor() : Color.white; } }
     public RectTransform ChipRect { get { return chip; } }
     public RectTransform BannerRect { get { return banner; } }
 
@@ -169,6 +202,9 @@ public class BossWarningHud : MonoBehaviour
 
     // Builds the whole warning, hidden. Explicit (not Awake) so edit-mode
     // tests and the preview build it the same way.
+    // The warning built for this run, if any (the first-time hints hold their chip while its banner is up).
+    public static BossWarningHud Live { get; private set; }
+
     public static BossWarningHud Build()
     {
         var root = new GameObject(ObjectName, typeof(Canvas), typeof(CanvasScaler));
@@ -182,6 +218,7 @@ public class BossWarningHud : MonoBehaviour
 
         var hud = root.AddComponent<BossWarningHud>();
         hud.BuildPieces(root.transform);
+        Live = hud;
         hud.onBeat = hud.OnBeat;
         hud.countdown.OnBeat = hud.onBeat;
         BossWarning.Countdown = hud.countdown;
@@ -192,6 +229,7 @@ public class BossWarningHud : MonoBehaviour
 
     void OnDestroy()
     {
+        if (Live == this) Live = null;
         if (BossWarning.Countdown == countdown) BossWarning.Countdown = null;
         Drop(vignetteSprite);
         Drop(vignetteTex);
@@ -224,19 +262,19 @@ public class BossWarningHud : MonoBehaviour
 
         // -- banner --
         banner = Holder(root, "Banner", new Vector2(BannerW, BannerH), out bannerGroup);
-        Slab(banner, "Plate", BossWarningSlabGraphic.Part.Plate, 14f, 15f, 15f, true);
-        bannerStripes = Slab(banner, "Stripes", BossWarningSlabGraphic.Part.Stripes, 14f, 15f, 15f, true);
-        title = Label(banner, "Title", font, 50, FontStyle.BoldAndItalic, AkiraPalette.Bone,
-                      new Vector2(0f, 9f), new Vector2(BannerW - 60f, 60f), 3f);
-        title.gameObject.AddComponent<Shadow>().effectColor = AkiraPalette.Ink;
-        title.GetComponent<Shadow>().effectDistance = new Vector2(4f, -5f);
+        // the danger card: [tab | kicker / name / timer bar] (no percentage read-out)
+        bannerCard = DangerCardArt.Build(banner, font, false);
+        bannerCard.Lay(new Vector2(BannerW, BannerH), CardTab, CardContentX, CardContentW, CardBarY, CardBarH, 0f, 0, null);
+        bannerCard.Tone(TagPalette.Role.Danger);
+        title = Label(banner, "Title", font, 20, FontStyle.Bold, TagPalette.DangerText,
+                      new Vector2(CardContentX, CardKickerY), new Vector2(CardContentW, 26f), 1.5f);
         title.text = BossWarningConfig.Title;
         titleRt = title.rectTransform;
-        sub = Label(banner, "Name", font, 22, FontStyle.Bold, AkiraPalette.Bone,
-                    new Vector2(-4f, -26f), new Vector2(BannerW - 110f, 28f), 2f);
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = 12;
-        sub.resizeTextMaxSize = 22;
+        sub = Label(banner, "Name", font, 40, FontStyle.BoldAndItalic, AkiraPalette.Bone,
+                    new Vector2(CardContentX, CardNameY), new Vector2(CardContentW, 50f), 3f);
+        sub.gameObject.AddComponent<Shadow>().effectColor = AkiraPalette.Ink;
+        sub.GetComponent<Shadow>().effectDistance = new Vector2(3f, -4f);
+        OneSizeText.Apply(sub, 20, 40);
         subRt = sub.rectTransform;
 
         // -- the 3 - 2 - 1 --
@@ -479,6 +517,7 @@ public class BossWarningHud : MonoBehaviour
                 Show(finalGroup, false);
                 Show(chipGroup, true);
                 chipStripes.canvasRenderer.SetColor(AkiraPalette.Bone);
+                chipPlate.canvasRenderer.SetColor(Color.white);
                 break;
             case BossWarningBeat.Cancel:
                 HideAll();
@@ -488,17 +527,19 @@ public class BossWarningHud : MonoBehaviour
         BossWarning.Raise(beat);
     }
 
+    // Every world's warning is DANGER red (TagPalette); `world` is kept for the call sites and the name line.
     void SetAccent(int world)
     {
-        accent = BossWarningConfig.Accent(world);
-        accentDim = new Color(accent.r * .5f, accent.g * .5f, accent.b * .5f, 1f);
-        accentHi = Color.Lerp(accent, AkiraPalette.Bone, .45f);
+        accent = TagPalette.Danger;
+        accentDim = TagPalette.DangerShade;
+        accentHi = TagPalette.DangerText;
         vignette.color = accent;
         vignette.canvasRenderer.SetAlpha(0f);
-        bannerStripes.canvasRenderer.SetColor(accent);
-        chipStripes.canvasRenderer.SetColor(accentDim);
-        barGraphic.canvasRenderer.SetColor(accent);
-        sub.color = accentHi;
+        chipStripes.canvasRenderer.SetColor(AkiraPalette.Bone);
+        bannerCard.Strobe(true);
+        chipPlate.canvasRenderer.SetColor(Color.white);
+        barGraphic.canvasRenderer.SetColor(AkiraPalette.Bone);
+        sub.color = AkiraPalette.Bone;
     }
 
     void SetNameLine(int world)
@@ -553,9 +594,9 @@ public class BossWarningHud : MonoBehaviour
             banner.anchoredPosition = Vector2.Lerp(layout.bannerTop, layout.chipTop, lift);
             SetScale(titleRt, text, text);
             SetScale(subRt, text > 0f ? 1f : 0f, text > 0f ? 1f : 0f);
-            // stripes blink for the first second, then hold
-            bool dim = since < 1f && Mathf.FloorToInt(since * 8f) % 2 == 1;
-            bannerStripes.canvasRenderer.SetColor(dim ? accentDim : accent);
+            // the card strobes red / blood the whole time the banner is up; its bar drains with the countdown
+            bannerCard.Strobe(TagPalette.StrobeOn(since));
+            bannerCard.Bar(countdown.Shown / Mathf.Max(.01f, countdown.Total));
             // one flare of the edges as it lands
             glow = BossWarningConfig.AnnounceVignette * Mathf.Clamp01(1f - since / .7f);
         }
@@ -567,7 +608,7 @@ public class BossWarningHud : MonoBehaviour
         {
             if (chipSince < 0f) chipSince = since;
             SetText(digits, ref shownSeconds, countdown.Seconds);
-            float fill = Mathf.Clamp01(countdown.Shown / Mathf.Max(.01f, BossWarningConfig.LeadSeconds));
+            float fill = Mathf.Clamp01(countdown.Shown / Mathf.Max(.01f, Mathf.Min(BossWarningConfig.LeadSeconds, Mathf.Max(countdown.Total, BossWarningConfig.Lead))));
             barFill.localScale = new Vector3(fill, 1f, 1f);
 
             float rest = stage == BossWarningStage.Final ? 1.08f : stage == BossWarningStage.Close ? 1.04f : 1f;
@@ -579,12 +620,10 @@ public class BossWarningHud : MonoBehaviour
             float s = layout.chipScale * rest * punch;
             SetScale(chip, s, s);
 
-            if (stage == BossWarningStage.Final)
-            {
-                // stripes flash bone / accent four times a second
-                bool hot = Mathf.FloorToInt(since * 8f) % 2 == 0;
-                chipStripes.canvasRenderer.SetColor(hot ? AkiraPalette.Bone : accent);
-            }
+            // from T-10 the chip's plate strobes like the banner's (before that it is a steady danger plate)
+            bool lit = stage < BossWarningStage.Close || TagPalette.StrobeOn(since);
+            chipPlate.canvasRenderer.SetColor(lit ? Color.white : TagPalette.StrobeDim);
+            chipStripes.canvasRenderer.SetColor(lit ? AkiraPalette.Bone : AkiraPalette.Ink);
         }
 
         // -- edge glow: throbs once a second from T-10 --
@@ -613,18 +652,19 @@ public class BossWarningHud : MonoBehaviour
     void Style(BossWarningStage stage)
     {
         styled = stage;
-        digits.color = stage >= BossWarningStage.Close ? accentHi : AkiraPalette.Bone;
-        label.color = stage >= BossWarningStage.Close ? AkiraPalette.Bone : AkiraPalette.Muted;
+        // bone type on the red plate at every stage (an ink keyline holds it on the blood pose too)
+        digits.color = AkiraPalette.Bone;
+        label.color = AkiraPalette.Bone;
         finalDigit.color = accentHi;
-        chipStripes.canvasRenderer.SetColor(stage >= BossWarningStage.Close ? accent : accentDim);
     }
 
     // The boss intro has begun: the chip bursts, the edges flare and drain.
     void AnimateHandoff()
     {
         float k = handoff / Tick;
-        if (k < 2f) SetScale(chip, layout.chipScale * 1.3f, layout.chipScale * 1.3f);
-        else if (k < 3f) SetScale(chip, layout.chipScale * 1.6f, layout.chipScale * .4f);
+        float burst = Mathf.Min(ChipBurst, layout.chipBurst), wide = Mathf.Min(ChipBurstWide, layout.chipBurst);
+        if (k < 2f) SetScale(chip, layout.chipScale * burst, layout.chipScale * ChipBurst);
+        else if (k < 3f) SetScale(chip, layout.chipScale * wide, layout.chipScale * .4f);
         else Show(chipGroup, false);
         float t = Mathf.Clamp01(handoff / Mathf.Max(.01f, BossWarningConfig.HandoffSeconds));
         float from = Mathf.Max(handoffFrom, BossWarningConfig.HandoffVignette);

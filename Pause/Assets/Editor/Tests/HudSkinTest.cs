@@ -83,8 +83,9 @@ public static class HudSkinTest
     {
         var tex = sprite.texture;
         var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32);
+        var prev = RenderTexture.active;   // (before the Blit, which leaves `rt` bound)
         Graphics.Blit(tex, rt);
-        var prev = RenderTexture.active; RenderTexture.active = rt;
+        RenderTexture.active = rt;
         var copy = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
         copy.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0); copy.Apply();
         RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);

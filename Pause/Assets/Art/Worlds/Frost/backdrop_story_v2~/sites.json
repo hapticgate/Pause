@@ -1,0 +1,72 @@
+{
+ "ground": "/Users/sina/Developer/Pause/.claude/ws-backdrop-stories/Pause/Assets/Art/Backgrounds/Resources/Worlds/Frost/Backdrop3/v2/mid.png",
+ "gain": 1.8,
+ "ctx": "This is the frozen sea off an arctic port: a smooth snow-dusted sheet of fast ice with fine cracks and drift lines.",
+ "sites": [
+  {
+   "name": "seals",
+   "prompt": "A colony of seals hauls out on the smooth fast ice beside a small dark breathing hole they keep open, trodden slide marks round it. Same brightness as the surrounding ice: no light patch, no round pad, no white outline.",
+   "props": [
+    {
+     "kind": "seals",
+     "var": 0,
+     "x": 621,
+     "y": 3290,
+     "band": 0.8,
+     "edge": 7
+    }
+   ],
+   "ring": 12
+  },
+  {
+   "name": "bears",
+   "prompt": "A polar bear with cubs walks over the broken pack ice, their tracks behind them in the snow on the floe. Same brightness as the surrounding ice: no light patch, no round pad, no white outline.",
+   "props": [
+    {
+     "kind": "bears",
+     "var": 1,
+     "x": 756,
+     "y": 330,
+     "band": 0.8,
+     "edge": 7
+    }
+   ],
+   "ring": 12
+  },
+  {
+   "name": "fishcamp",
+   "prompt": "A small ice-fishing camp of huts stands on the flat snowy fast ice, the same pale blue-grey ice right up to the hut walls; beside the huts two or three tiny round fishing holes, each much smaller than a hut, a trodden path between them. The ground under the camp is solid pale ice, never dark water. Same brightness as the surrounding ice: no light patch, no round pad, no white outline.",
+   "props": [
+    {
+     "kind": "fishcamp",
+     "var": 2,
+     "x": 548,
+     "y": 2960,
+     "band": 0.8,
+     "edge": 5
+    }
+   ],
+   "ring": 12
+  }
+ ],
+ "creatures": [
+  {
+   "kind": "whale",
+   "var": 0,
+   "x": 624,
+   "y": 900
+  },
+  {
+   "kind": "orca",
+   "var": 1,
+   "x": 450,
+   "y": 2330
+  },
+  {
+   "kind": "narwhal",
+   "var": 2,
+   "x": 667,
+   "y": 3620
+  }
+ ]
+}

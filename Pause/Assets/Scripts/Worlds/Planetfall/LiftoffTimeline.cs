@@ -18,9 +18,22 @@ using UnityEngine;
 //                    below, the planet's horizon shows beneath the ship
 //    4.6  SETTLE     the ship eases to the pilot's finger (or its start);
 //                    the horizon recedes into the whole globe
-//    6.3  RELEASE    control returns: calm space, nothing spawns, the
-//                    planet sinks away behind
-//    9.6  GATEWAY    the way on opens (WorldManager.OpenGateway)
+//    6.3  RELEASE    control returns; the planet left sinks away behind.
+//                    From the break the NEXT planet (or, on the last
+//                    world's way round, Frost's) peeks in at the top edge
+//                    and the ship flies toward it (LegPlanet): it closes
+//                    at a constant speed, so it grows as 1 / distance --
+//                    slow at first, swelling at the end -- and comes down
+//                    to its station (Planetfall.StationRadius, its height)
+//    7.5  SKIRMISH   three light waves of the destination's regulars
+//                    (LegSkirmish), building as the planet grows; weapons,
+//                    score, star dust and drops as in a level
+//   16.0  CLEAR      nothing new; stragglers leave
+//   17.3  GATEWAY    the planet is on station: the way on opens
+//                    (WorldManager.OpenGateway) -- THE CHOICE: fly into it
+//                    (its planetfall; the last world's: the portal round to
+//                    Space) or stay on the hazardous route (PortalPressure).
+//                    Nothing lands or loops by itself.
 public static class LiftoffTimeline
 {
     // ---- tunables (seconds after the boss is over) ----
@@ -45,7 +58,15 @@ public static class LiftoffTimeline
     public static float SinkTo = 9.4f, PlanetOutFrom = 8.6f, PlanetOutTo = 9.4f;
     public static float SettleFrom = 4.6f, SettleTo = 6.1f;
     public static float ReleaseAt = 6.3f;
-    public static float GatewayAt = 9.6f;
+    // The flight to the next planet (LegPlanet) and the skirmish on the way (LegSkirmish).
+    public static float FlyFrom = 4.3f;                     // (the break: the planet peeks in at the top edge)
+    public static float SkirmishFrom = 7.5f, ClearAt = 16.0f;
+    public static float ArriveAt = 17.3f;
+    public static float GatewayAt = 17.3f;                  // = ArriveAt: the choice
+    // The planet's disc radius (world units) at first sight; it arrives at Planetfall.StationRadius.
+    public static float FlightR0 = .32f;
+    // The sky streams past this much faster through the flight (WorldBackdrop.ScrollBoost).
+    public static float FlightBoost = 2.6f, FlightBoostFrom = 5f, FlightBoostTo = 8f, FlightBoostOut = 1.5f;
     // The backdrop's scroll is multiplied up to this from the take to the
     // break (the ground rushes, then the stars), and eases back by release.
     public static float BackdropBoost = 5f, BoostFrom = .9f, BoostTo = 1.9f, BoostOutTo = 6.2f;
@@ -136,8 +157,31 @@ public static class LiftoffTimeline
 
     public static float Boost(float t)
     {
-        return 1f + (BackdropBoost - 1f) * Ramp(t, BoostFrom, BoostTo) * (1f - Ramp(t, BreakAt, BoostOutTo));
+        float lift = 1f + (BackdropBoost - 1f) * Ramp(t, BoostFrom, BoostTo) * (1f - Ramp(t, BreakAt, BoostOutTo));
+        float fly = 1f + (FlightBoost - 1f) * Ramp(t, FlightBoostFrom, FlightBoostTo) * (1f - Ramp(t, ArriveAt - FlightBoostOut, ArriveAt));
+        return Mathf.Max(lift, fly);
     }
+
+    // ---- the flight to the next planet ----
+
+    // 0 at first sight, 1 on station, by the disc's radius: a constant closing speed, so the apparent size is 1 / distance
+    // (slow at first, swelling at the end). `r1` is the radius on station.
+    public static float FlightRadius(float t, float r1)
+    {
+        float s = Mathf.Clamp01((t - FlyFrom) / Mathf.Max(.01f, ArriveAt - FlyFrom));
+        float r0 = Mathf.Min(FlightR0, r1);
+        return r0 * r1 / Mathf.Max(1e-4f, r1 - (r1 - r0) * s);
+    }
+
+    // How far the planet has come (0 first sight .. 1 on station), by its radius: its height follows the same perspective.
+    public static float Flight01(float t, float r1)
+    {
+        float r0 = Mathf.Min(FlightR0, r1);
+        return r1 - r0 < 1e-4f ? 1f : Mathf.Clamp01((FlightRadius(t, r1) - r0) / (r1 - r0));
+    }
+
+    // The skirmish window (LegSkirmish spawns only inside it).
+    public static bool InSkirmish(float t) { return t >= SkirmishFrom && t < ClearAt; }
 
     public static float Shake(float t)
     {

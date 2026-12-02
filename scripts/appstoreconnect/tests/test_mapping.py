@@ -30,6 +30,7 @@ class AchievementMapping(unittest.TestCase):
         self.assertIn("80000", by["score_150k"]["beforeEarnedDescription"])
         self.assertIn("1000000", by["score_1m"]["beforeEarnedDescription"])
         self.assertEqual(by["score_1m"]["points"], 35)
+        self.assertNotIn("meta_target_practice", by)   # Target Practice is in game only: never a Game Center row
 
     def test_attrs_shape(self):
         a = M.achievement_attrs(self.rows[0])

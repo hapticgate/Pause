@@ -127,7 +127,8 @@ public static class CodexBackdropTest
         Check("WorldBackdrop.Show marks the shown backdrop (Space: the run's sky; planets: the picked variant)",
               src.Contains("CodexBackdrops.SeenInPlay(next.Spec.world, next.Spec.world == \"Space\" ? SpaceSkySelection.Variant : next.Variant)"));
         string menu = System.IO.File.ReadAllText("Assets/Scripts/Worlds/Backdrop/MenuBackdrop.cs");
-        Check("the menu backdrop records nothing", !menu.Contains("CodexBackdrops") && !menu.Contains("SeeBackdrop"));
+        // (it reads the unlocks to pick only unlocked skies, CodexBackdrops.Find / IsUnlocked; it never marks one seen)
+        Check("the menu backdrop records nothing", !menu.Contains("SeenInPlay") && !menu.Contains("SeeBackdrop") && !menu.Contains("Codex.Discover"));
 
         // a cloud restore / reset reaches it through the same key
         PlayerPrefs.SetString(Codex.PrefsKey, "");
@@ -530,15 +531,14 @@ public static class CodexBackdropTest
             viewer.ApplyLayout(safe);
             Canvas.ForceUpdateCanvases();
             var vl = CodexBackdropViewer.ComputeLayout(safe);
-            bool inside = Inside(safe, vl.back) && Inside(safe, vl.title) && Inside(safe, vl.sub) && Inside(safe, vl.dots) && Inside(safe, vl.prev) && Inside(safe, vl.next);
+            bool inside = Inside(safe, vl.title) && Inside(safe, vl.sub) && Inside(safe, vl.dots) && Inside(safe, vl.prev) && Inside(safe, vl.next);
             Check(name + ": the viewer's controls sit inside the safe area", inside);
-            var parts = new[] { vl.back, vl.title, vl.sub, vl.dots, vl.prev, vl.next };
+            var parts = new[] { vl.title, vl.sub, vl.dots, vl.prev, vl.next };
             bool clear = true;
             for (int i = 0; i < parts.Length; i++) for (int j = 0; j < i; j++) clear &= !parts[i].Overlaps(parts[j]);
             Check(name + ": ... and none overlap each other", clear);
-            Check(name + ": BACK is a >= 80-unit touch target and each arrow >= 96", vl.back.height >= 80f && vl.back.width >= 160f && vl.prev.width >= 96f && vl.prev.height >= 96f && vl.next.width >= 96f);
-            var br = Drawn(panel, viewer.BackRect, viewer);
-            Check(name + ": the laid-out BACK matches", Mathf.Abs(br.center.x - vl.back.center.x) < 1f && Mathf.Abs(br.center.y - vl.back.center.y) < 1f);
+            Check(name + ": each arrow is a >= 96-unit touch target", vl.prev.width >= 96f && vl.prev.height >= 96f && vl.next.width >= 96f);
+            Check(name + ": BACK is the shared BackButton", viewer.BackControl != null && viewer.BackButton == viewer.BackControl.Button);
             Check(name + ": the title fits on one line or shrinks to fit (never truncated)", FitsAt(viewer.Title, 13) && FitsAt(viewer.Sub, 11));
             Check(name + ": the target matches the screen's aspect", Mathf.Abs((float)viewer.Target.width / viewer.Target.height - (float)ScreenInfo.Width / ScreenInfo.Height) < .02f);
             viewer.Close();

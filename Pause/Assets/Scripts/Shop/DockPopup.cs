@@ -78,6 +78,11 @@ public partial class DockPopup : MonoBehaviour
     // phone size. safeView is then the pane (the rack's vertical extent, the card share of the width); SetDensity
     // takes the unit that fills it, with no PopupScale shrink.
     public bool FitPane;
+    // How high (world y) the card's top may rise over the header when safeView is too short for the card at its full
+    // size (SpaceDock: the foot of the shared BACK's band). The card is modal, so on a very short screen whose header
+    // rows sit under BACK's band (a 4:5 phone, a portrait Mac window) it may cover those rows rather than be drawn with
+    // its touch targets under 48 dp / 44 pt. NaN: the card stays inside safeView as given.
+    [System.NonSerialized] public float riseTop = float.NaN;
     // The pane share of the view width a fit card takes (the rack gets the rest).
     public const float PaneShare = .38f;
 
@@ -170,6 +175,10 @@ public partial class DockPopup : MonoBehaviour
             return;
         }
         float u = (worldPerPoint > 0f ? worldPerPoint : DefaultUnit) * PopupScale;
+        // the full-size card (and its tail) wants this much height: the top rises toward riseTop (never past it) first
+        float full = (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits) * u;
+        if (!float.IsNaN(riseTop) && safeView.height > 0f && safeView.height < full && riseTop > safeView.yMax)
+            safeView.yMax = Mathf.Min(riseTop, safeView.yMin + full);
         if (safeView.width > 0f) u = Mathf.Min(u, safeView.width / PanelWidth);
         if (safeView.height > 0f) u = Mathf.Min(u, safeView.height / (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits));
         Unit = u;
@@ -221,9 +230,7 @@ public partial class DockPopup : MonoBehaviour
         notice.fontStyle = FontStyle.Bold;
         notice.horizontalOverflow = HorizontalWrapMode.Wrap;
         notice.verticalOverflow = VerticalWrapMode.Truncate;
-        notice.resizeTextForBestFit = true;
-        notice.resizeTextMinSize = SmallSize - 2;
-        notice.resizeTextMaxSize = SmallSize;
+        OneSizeText.Apply(notice, SmallSize - 2, SmallSize);
         notice.text = PremiumShips.LeaderboardNotice;
         Place(notice.rectTransform, new Vector2(.5f, 0f), new Vector2(0f, 3f), new Vector2(PanelWidth - 2f * Pad, NoticeHeight - 4f), new Vector2(.5f, 0f));
         notice.gameObject.SetActive(false);
@@ -233,9 +240,7 @@ public partial class DockPopup : MonoBehaviour
         title.fontStyle = FontStyle.Bold;
         title.horizontalOverflow = HorizontalWrapMode.Wrap;
         title.verticalOverflow = VerticalWrapMode.Truncate;
-        title.resizeTextForBestFit = true;
-        title.resizeTextMinSize = TitleMinSize;
-        title.resizeTextMaxSize = TitleSize;
+        OneSizeText.Apply(title, TitleMinSize, TitleSize);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, -Pad), new Vector2(PanelWidth - 2f * Pad - 36f, 24f), new Vector2(0f, 1f));
         BuildClose();
 
@@ -243,9 +248,7 @@ public partial class DockPopup : MonoBehaviour
         skinName = Label("SkinName", body, font, SmallSize + 1, TextAnchor.MiddleLeft, AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
         skinName.horizontalOverflow = HorizontalWrapMode.Wrap;
         skinName.verticalOverflow = VerticalWrapMode.Truncate;
-        skinName.resizeTextForBestFit = true;
-        skinName.resizeTextMinSize = SmallSize;
-        skinName.resizeTextMaxSize = SmallSize + 1;
+        OneSizeText.Apply(skinName, SmallSize, SmallSize + 1);
         Place(skinName.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, -Pad - 24f), new Vector2(150f, 20f), new Vector2(0f, 1f));
         status = Label("Status", body, font, StatusSize, TextAnchor.MiddleRight, DockArt.Gold);
         Place(status.rectTransform, new Vector2(1f, 1f), new Vector2(-Pad, -Pad - 24f), new Vector2(120f, 20f), new Vector2(1f, 1f));
@@ -507,7 +510,7 @@ public partial class DockPopup : MonoBehaviour
         previewArt.enabled = sprite != null;
         // the wave and the gust travel up the frame instead of sitting as a thin smudge
         if (!previewPower && PowerPreview.Rises(ShipIndex))
-            previewArtRect.anchoredPosition = previewArtAt + Vector2.up * PowerPreview.RiseOffset(tick, PreviewArtHeight);
+            previewArtRect.anchoredPosition = previewArtAt + Vector2.up * PowerPreview.RiseOffset(ShipIndex, tick, PreviewArtHeight);
     }
     // ---- END power preview ------------------------------------------------
 
@@ -526,20 +529,18 @@ public partial class DockPopup : MonoBehaviour
         // edge, and the card may sit against the screen edge.
         float grow = CloseSize - 28f - 8f;
         hit.raycastPadding = new Vector4(-grow, -grow, -8f, -8f);   // (outward 8: the frame is 6+ away)
-        var label = Label("X", rt, font, 16, TextAnchor.MiddleCenter, AkiraPalette.Muted);
-        label.fontStyle = FontStyle.Bold;
-        label.text = "X";
-        Stretch(label.rectTransform);
+        // drawn as the shared BACK is (BackButton): bone X on the card plate, ink outline, the same press, click and haptic
+        BackButton.StyleClose(rt, font, 2f, 16);
         CloseButton = rt.gameObject.AddComponent<Button>();
         CloseButton.targetGraphic = hit;
         CloseButton.transition = Selectable.Transition.None;
         CloseButton.onClick.AddListener(CloseClicked);
-        CelPress.AddTo(rt.gameObject);
     }
 
     void CloseClicked()
     {
         if (!Visible) return;
+        BackButton.Feedback();
         if (onClose != null) onClose();
         else Hide();
     }
@@ -559,9 +560,7 @@ public partial class DockPopup : MonoBehaviour
                            AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
         heartsLine.horizontalOverflow = HorizontalWrapMode.Wrap;
         heartsLine.verticalOverflow = VerticalWrapMode.Truncate;
-        heartsLine.resizeTextForBestFit = true;
-        heartsLine.resizeTextMinSize = SmallSize - 2;
-        heartsLine.resizeTextMaxSize = SmallSize;
+        OneSizeText.Apply(heartsLine, SmallSize - 2, SmallSize);
         Place(heartsLine.rectTransform, new Vector2(1f, 1f), new Vector2(-Pad - 4f, y),
               new Vector2(PanelWidth - 2f * Pad - StartSpeedWidth - 8f, StartSpeedLineHeight - 2f), new Vector2(1f, 1f));
         heartsLine.gameObject.SetActive(false);
@@ -630,9 +629,7 @@ public partial class DockPopup : MonoBehaviour
             w.price = Label("Price", w.root, font, SmallSize, TextAnchor.MiddleLeft, DockArt.Gold);
             // Whatever the price reads ("1,600", "50K"), it shrinks to fit the slot instead of
             // running past the chip row (five chips share the card's width).
-            w.price.resizeTextForBestFit = true;
-            w.price.resizeTextMinSize = PriceMinSize;
-            w.price.resizeTextMaxSize = SmallSize;
+            OneSizeText.Apply(w.price, PriceMinSize, SmallSize);
             w.price.horizontalOverflow = HorizontalWrapMode.Wrap;
             w.price.verticalOverflow = VerticalWrapMode.Truncate;
             Place(w.price.rectTransform, new Vector2(.5f, .5f), new Vector2(-13f, priceY),
@@ -702,7 +699,7 @@ public partial class DockPopup : MonoBehaviour
                 float price = ShipSkins.PriceOf(index, n);
                 // (a premium ship's 50,000 skins read "50K": five chips share the row)
                 w.price.text = price >= 10000f ? Mathf.RoundToInt(price / 1000f) + "K" : Mathf.RoundToInt(price).ToString("N0");
-                w.price.color = balance >= price ? DockArt.Gold : DockArt.Warn;
+                w.price.color = balance >= price ? DockArt.Gold : DockArt.Unaffordable;
             }
         }
         ShowWeaponRow(index, shown);   // weapon level row (ShipWeaponUpgrades)
@@ -735,7 +732,7 @@ public partial class DockPopup : MonoBehaviour
     void ShowPrice(float price, bool affordable)
     {
         status.text = Mathf.RoundToInt(price).ToString("N0");
-        status.color = affordable ? DockArt.Gold : DockArt.Warn;
+        status.color = affordable ? DockArt.Gold : DockArt.Unaffordable;
         status.fontSize = PriceSize;
         status.fontStyle = FontStyle.Bold;
     }
@@ -782,9 +779,7 @@ public partial class DockPopup : MonoBehaviour
         weaponLabel = Label("Next", weaponRow, font, SmallSize, TextAnchor.MiddleRight, DockArt.Gold);
         weaponLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
         weaponLabel.verticalOverflow = VerticalWrapMode.Truncate;
-        weaponLabel.resizeTextForBestFit = true;
-        weaponLabel.resizeTextMinSize = SmallSize - 1;
-        weaponLabel.resizeTextMaxSize = SmallSize;
+        OneSizeText.Apply(weaponLabel, SmallSize - 1, SmallSize);
         Place(weaponLabel.rectTransform, new Vector2(1f, .5f), Vector2.zero, new Vector2(rowW - labelX, WeaponRowHeight - 2f), new Vector2(1f, .5f));
     }
 
@@ -1190,56 +1185,96 @@ public static class PowerPreview
         return new[] { new Part(suffix, 0, 8, LoopCycles, loop), new Part(suffix, 8, 8, 1, burst) };
     }
 
-    // The attack preview of each ship; ships not listed play the default (loop x2, burst).
+    // The attack preview of each ship, shaped like its in-game ultimate (ShipAttacks*): the parts play in the order
+    // the flight draws them, and every strip but the ship's own "attack" one is named by ShipFxArt.UltimateStrip (the
+    // one table of which strip each part of an ultimate draws), so the card cannot drift from the flight. Attacks not
+    // listed draw their own strip only: the loop twice, then the burst (their impact).
     public static Plan AttackPlan(int ship)
     {
+        var attack = ShipLoadoutTable.For(ship).attack;
         var plan = new Plan { parts = Default("attack", ShipFxArt.LoopTicks, ShipFxArt.BurstTicks), maxZoom = 3f };
-        string burstStrip = BurstStrip(ship);
-        if (burstStrip != null)   // the loop of the ship's own strip, the burst of another (the Paranoid's rune mark)
-            plan.parts = new[] { new Part("attack", 0, 8, LoopCycles, ShipFxArt.LoopTicks), new Part("attack_" + burstStrip, 8, 8, 1, ShipFxArt.BurstTicks) };
-        switch (ship)
+        switch (attack)
         {
-            case 2:   // chain lightning: the spark flies, then the chain arcs and zaps
-                plan.parts = new[]
+            case ShipAttack.ChainLightning:   // the spark homes in (its own shot strip), then each link zaps; the chain itself is a
+                                              // VoltArcs line in play, so the main strip's old arc loop is not shown
                 {
-                    new Part("attack_shot", 0, 8, 1, ShipFxArt.LoopTicks),
-                    new Part("attack", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
-                };
+                    string shot = Strip(attack, ShipFxArt.UltimatePart.Shot);
+                    plan.parts = new[] { new Part(shot, 0, 8, LoopCycles, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks) };
+                }
                 break;
-            case 8:   // sky javelins: the rocket climbs and opens, then the javelin strikes
-                plan.parts = new[]
+            case ShipAttack.SkyJavelins:   // the rocket climbs and opens, then the javelin strikes
                 {
-                    new Part("attack_shot", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack_shot", 8, 8, 1, ShipFxArt.BurstTicks),
-                    new Part("attack", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
-                };
+                    string shot = Strip(attack, ShipFxArt.UltimatePart.Shot);
+                    plan.parts = new[]
+                    {
+                        new Part(shot, 0, 8, 1, ShipFxArt.LoopTicks), new Part(shot, 8, 8, 1, ShipFxArt.BurstTicks),
+                        new Part("attack", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
+                    };
+                }
                 break;
-            case 5:   // ion laser: a thin horizontal beam, so zoom well past the usual cap to read as a beam
+            case ShipAttack.IonLaser:   // a thin horizontal beam, so zoom well past the usual cap to read as a beam
                 plan.maxZoom = 8f;
                 break;
-            case 6:   // frost nova: the ring, its shards, then the ice crust cracking
-                plan.parts = new[]
+            case ShipAttack.FrostNova:   // the ring grows, what it reaches crusts over in ice and cracks, then it shatters
                 {
-                    new Part("attack", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
-                    new Part("attack_ice", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack_ice", 8, 8, 1, ShipFxArt.BurstTicks),
-                };
+                    string ice = Strip(attack, ShipFxArt.UltimatePart.Ice);
+                    plan.parts = new[]
+                    {
+                        new Part("attack", 0, 8, 1, ShipFxArt.LoopTicks),
+                        new Part(ice, 0, 8, 1, ShipFxArt.LoopTicks), new Part(ice, 8, 8, 1, ShipFxArt.BurstTicks),
+                        new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
+                    };
+                }
                 break;
-            case 7:   // warden sentries: hover, deploy, then a bolt
+            case ShipAttack.WardenSentries:   // the pod flies out, stands open as its turret, then its bolt flies and hits
+                {
+                    string shot = Strip(attack, ShipFxArt.UltimatePart.Shot);
+                    plan.parts = new[]
+                    {
+                        new Part("attack", 0, 8, LoopCycles, ShipFxArt.LoopTicks),
+                        new Part(Strip(attack, ShipFxArt.UltimatePart.Turret), 0, 1, 1, TurretHoldTicks),
+                        new Part(shot, 0, 8, 1, ShipFxArt.LoopTicks), new Part(shot, 8, 8, 1, ShipFxArt.BurstTicks),
+                    };
+                }
+                break;
+            case ShipAttack.ArcaneEye:   // the eye gazes, its runes mark, the marks detonate, the eye closes
+                {
+                    string mark = Strip(attack, ShipFxArt.UltimatePart.Mark);
+                    plan.parts = new[]
+                    {
+                        new Part("attack", 0, 8, LoopCycles, ShipFxArt.LoopTicks),
+                        new Part(mark, 0, 8, 1, ShipFxArt.LoopTicks), new Part(mark, 8, 8, 1, ShipFxArt.BurstTicks),
+                        new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
+                    };
+                }
+                break;
+            case ShipAttack.GaleWings:   // the gust wings rise and break into feathers, a shot is caught in a whirl, flies home and crashes
+                {
+                    string gust = Strip(attack, ShipFxArt.UltimatePart.Gust), shot = Strip(attack, ShipFxArt.UltimatePart.Shot);
+                    plan.parts = new[]
+                    {
+                        new Part("attack", 0, 8, LoopCycles, ShipFxArt.LoopTicks), new Part(gust, 8, 8, 1, ShipFxArt.BurstTicks),
+                        new Part(shot, 8, 8, 1, ShipFxArt.BurstTicks), new Part(shot, 0, 8, 1, ShipFxArt.LoopTicks),
+                        new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
+                    };
+                }
+                break;
+            case ShipAttack.Nuke:   // the warhead, the core flash, the red shockwave, the mushroom cloud
                 plan.parts = new[]
                 {
                     new Part("attack", 0, 8, 2, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
-                    new Part("attack_shot", 0, 8, 1, ShipFxArt.LoopTicks), new Part("attack_shot", 8, 8, 1, ShipFxArt.BurstTicks),
-                };
-                break;
-            case 16:  // nuke: the warhead, the core flash, the red shockwave, the mushroom cloud
-                plan.parts = new[]
-                {
-                    new Part("attack", 0, 8, 2, ShipFxArt.LoopTicks), new Part("attack", 8, 8, 1, ShipFxArt.BurstTicks),
-                    new Part("attack_shockwave", 0, 16, 1, OneTick), new Part("attack_mushroom", 0, 16, 1, OneTick),
+                    new Part(Strip(attack, ShipFxArt.UltimatePart.Shockwave), 0, 16, 1, OneTick),
+                    new Part(Strip(attack, ShipFxArt.UltimatePart.Mushroom), 0, 16, 1, OneTick),
                 };
                 break;
         }
         return plan;
     }
+
+    // The deployed turret is one drawing: held about as long as its pop-in.
+    static readonly int[] TurretHoldTicks = { 10 };
+
+    static string Strip(ShipAttack attack, ShipFxArt.UltimatePart part) { return ShipFxArt.UltimateStrip(attack, part); }
 
     static Plan PlanFor(int ship, bool secretPower)
     {
@@ -1273,16 +1308,25 @@ public static class PowerPreview
         return list.ToArray();
     }
 
-    // Which strip the attack preview's burst comes from (null: the ship's own attack strip): the Paranoid's
-    // eye loops, then its rune mark detonates.
-    public static string BurstStrip(int ship) { return ship == 10 ? "mark" : null; }
-
     // Attacks that travel up the screen (Solar Fang's heat wave, Dove's gust): the preview lifts them through
     // the frame during the loop, so a wide thin strip reads as motion and not a smudge.
     public static bool Rises(int ship) { return ship == 3 || ship == 14; }
     public static float RiseOffset(int tick, float panelHeight)
     {
         return Mathf.Lerp(-.32f, .32f, Mathf.Clamp01(tick / (float)(LoopCycles * ShipFxArt.LoopFrames))) * panelHeight;
+    }
+
+    // The same for a ship: the Dove's gust breaks up at the top, then its turned shot plays in the middle of the frame.
+    public static float RiseOffset(int ship, int tick, float panelHeight)
+    {
+        int rise = LoopCycles * ShipFxArt.LoopFrames;
+        if (ship == 14 && tick >= rise + DoveBreakTicks) return 0f;
+        return RiseOffset(tick, panelHeight);
+    }
+
+    static int DoveBreakTicks
+    {
+        get { int n = 0; foreach (int t in ShipFxArt.BurstTicks) n += t; return n; }
     }
 
     // The default sequence (the loop twice, the burst) of ship-agnostic callers.
@@ -1296,6 +1340,7 @@ public static class PowerPreview
             int i = burst ? cell - ShipFxArt.LoopFrames : cell;
             return burst ? ShipFxArt.AttackBurst(ship, i) : ShipFxArt.AttackLoop(ship, i);
         }
+        if (suffix == ShipFxArt.TurretStrip) return ShipFxArt.UltimateCell(ship, ShipFxArt.UltimatePart.Turret, false, 0);
         return ShipFxArt.Extra(ship, suffix, cell);
     }
 

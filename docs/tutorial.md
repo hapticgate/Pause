@@ -20,7 +20,7 @@ intro; it ends by loading `gameS1` the way PLAY does.
 | Hold | from 1.3 s | HOLD, a ring under the ship. The world runs only while the finger is down. | the held finger has steered 50 mock px |
 | Curtain | about 3.5 s | The dim Space boss fades in and a full-width pink curtain falls at 190 px/s. Inside 230 px time drags (down to 12 %) and LET GO strikes; 70 px short of the ship time stops itself. | the curtain is near and the world is frozen |
 | TapPast | about 5.5 s | Frozen: red inner glow, giant pause bars, colour drained. TAP PAST IT, a ring above the curtain. | a blink from 16 px under the curtain to 34 px over it |
-| Snap | about 7 s | The curtain shatters, the boss pulls back, PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left. `HasDoneTut` is set here. | 2.8 s |
+| Snap | about 7 s | The curtain shatters, the boss pulls back, PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left. `HasDoneTut` is set two frames after the blink (its disk write waits for the hand-off). The world eases from the drag back to full speed over 0.3 s. | 3.2 s (PAUSE and its line are read in it) |
 | Done | about 10 s | `gameS1` loads: the run's own entry, WORLD 1 · SPACE, READY / GO. | |
 
 Rules:
@@ -47,7 +47,7 @@ The cold open still plays in the home scene and the run still lives in `gameS1`.
 game's own gateway: the ship leaves the cold open through the portal and arrives in the run through it, the way every
 run in Space begins. The scene change happens inside the gateway.
 
-1. The cold open ends (2.8 s after the curtain is passed): the vortex opens at the ship (the portal arrival's own
+1. The cold open ends (3.2 s after the curtain is passed): the vortex opens at the ship (the portal arrival's own
    opening, `ColdOpenHandOff.ExitPortalScale`) and the ship dives into it (`ExitShipScale`). 1.1 s, `ExitSeconds`.
 2. The run is asked for, with the vortex standing open and empty in the last frame.
 3. The run (pinned to Space) plays its normal portal arrival (`WorldEntry`, `ColdOpenHandOff.EntryDue`), placed where
@@ -64,12 +64,13 @@ SKIP leaves at once (no dive); the run's arrival then opens from nothing at the 
 | The ship | Same hull (the equipped ship), same size on screen, same perch above the finger. It goes into the gateway and comes out of the same gateway. |
 | READY / GO, the SPACE banner | Neither on a hand-off: the countdown is skipped, the banner is not shown. |
 | The rails and the HUD | They fade in as the screenshot dissolves (0.55 s); the five pips fly onto the HUD's pause counter. |
-| The finger | A finger (or mouse button) that is down at the hand-off is still down in the run: the scene load clears Unity's input state, so the hold is carried over it (`TouchInput.CarryHold`, `HeldCarry`) until it is let go. The arrival runs on the world's clock, so the carried hold keeps it playing and the ship comes out onto the held finger. A lift is the pause and the next touch the blink, as ever. |
+| The finger | A finger (or mouse button) that is down at the hand-off is still down in the run: the scene load clears Unity's input state, so the hold is carried over it (`TouchInput.CarryHold`, `HeldCarry`) until it is let go. This arrival (the cold open's gateway, played through) runs on real time, finger or not (`PortalArrival.RealTime`), and the ship comes out onto the held finger, or its start. Once it is through, a lift is the pause and the next touch the blink, as ever. |
 | The safety | If the run never arrives, the cover and the carried hold are let go after 10 s (`MaxWaitSeconds`). |
 
 Music: the cold open has no song of its own (the old tutorial's track played under it for a while and took away from
-the intro; it is deleted). The home music the intro started plays on, falls away as the ship dives, and the run's
-song rises on its own swap curve. The cold open's own sounds (bars, sign buzz, tape stop, snap, shatter, pip ticks)
+the intro; it is deleted). No music plays under it either: the home music the intro started fades out
+over `ColdOpen.MusicFadeSeconds` as the cold open begins (`MenuMusic.HushForTutorial`) and is stopped, and the run's
+song starts with the run as after any PLAY. The cold open's own sounds (bars, sign buzz, tape stop, snap, shatter, pip ticks)
 are unchanged.
 
 Why not move the cold open into `gameS1`: the bars drop out of the logo the intro has just lit, on the home scene's
@@ -99,9 +100,16 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
   and rail mine lists, the pause count, hearts lost, `BossWarning.Beat`, `Codex.Discovered`, a 5 Hz scan of pickups
   and enemies) instead of being called by it.
 - The chip is the CodexToast strip (same plate, width, type floor). Top band under the HUD; the bottom strip while
-  the finger is high. Hides after 3 s. A tap on it puts it out and is nothing else: the world is held, no pause is
+  the finger is high. Hides after its reading time (`DwellSeconds`: its fade-in, 1.2 s and .06 s a character, at
+  least 3 s). A tap on it puts it out and is nothing else: the world is held, no pause is
   spent, the ship is not steered.
-- Reading time: a chip's 3 s (and a queued chip's wait) count only while the game is running. Pause and the chip
+- One at a time, with air: the next queued chip waits 0.8 s (`GapSeconds`) after the last one went by itself; an
+  urgent chip that cuts one off before it was read brings it back after. No chip shows while something else owns the
+  screen (`Covered`: a banner or danger card, BOSS INCOMING's banner, a boss entrance, the run's entry): the others
+  wait in the queue, an urgent one is not taken and fires the next time its moment comes. A chip already up when a
+  banner arrives keeps the rest of its time for after it. The codex chip waits for the NEW CODEX ENTRY toast it
+  explains to be read first.
+- Reading time: a chip's time (and a queued chip's wait) count only while the game is running. Pause and the chip
   stays at full strength until the game resumes, then finishes its remaining time. Its fade-in runs on real time.
 - A self-pause only starts when the world is running and no scripted moment owns it. It is free, a blink ends it
   early, and there are at most 6 a run.

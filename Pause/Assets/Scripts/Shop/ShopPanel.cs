@@ -33,7 +33,6 @@ public class ShopPanel : MonoBehaviour
     public const float RowPad = 20f;
     public const float SectionGap = 36f;
     public const float HeaderHeight = 84f;
-    public const float FooterHeight = ButtonHeight + 48f;
     public const float PollSeconds = .25f;
     public const float BoosterRowHeight = 216f;  // pad + buy button + switch tap strip (ButtonHeight) + pad
     public const float StatusHeight = 30f;
@@ -69,7 +68,8 @@ public class ShopPanel : MonoBehaviour
 
     Canvas canvas;
     Font font;
-    RectTransform panel, viewport, content, headerRoot, footerRoot;
+    RectTransform panel, viewport, content, headerRoot;
+    global::BackButton back;
     Image scrim;
     Text title, dust, storeNote, restoreNote, restoreLabel;
     RectTransform restoreRoot;
@@ -96,6 +96,7 @@ public class ShopPanel : MonoBehaviour
     public ScrollRect Scroll { get { return scroll; } }
     public ScrollHint Hint { get { return hint; } }
     public Button BackButton { get; private set; }
+    public global::BackButton BackControl { get { return back; } }
     public Text DustText { get { return dust; } }
     public Text StoreNote { get { return storeNote; } }
     public Button RestoreButton { get { return restoreButton; } }
@@ -140,13 +141,13 @@ public class ShopPanel : MonoBehaviour
         title = CodexUi.NewText("Title", headerRoot, font, ShopCatalog.Title, 52, CodexUi.Title, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.BoldAndItalic;
         CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
-        title.resizeTextForBestFit = true; title.resizeTextMinSize = 24; title.resizeTextMaxSize = 52;
+        OneSizeText.Apply(title, 24, 52);
         title.horizontalOverflow = HorizontalWrapMode.Wrap; title.verticalOverflow = VerticalWrapMode.Truncate;
         dustIcon = CodexUi.NewImage("DustIcon", headerRoot, DockArt.Get("icon_dust"), Color.white);
         dustIcon.preserveAspect = true;
         dust = CodexUi.NewText("Dust", headerRoot, font, "0", 30, AkiraPalette.Amber, TextAnchor.MiddleRight);
         CodexUi.AddOutline(dust.gameObject, CodexUi.Ink, 2f);
-        dust.resizeTextForBestFit = true; dust.resizeTextMinSize = 16; dust.resizeTextMaxSize = 30;
+        OneSizeText.Apply(dust, 16, 30);
         dust.horizontalOverflow = HorizontalWrapMode.Wrap; dust.verticalOverflow = VerticalWrapMode.Truncate;
 
         // scrolling body
@@ -173,7 +174,7 @@ public class ShopPanel : MonoBehaviour
         hint = ScrollHint.Attach(scroll, font, ScrollHintLabel, CodexUi.Accent, AkiraPalette.Night0);
         hint.UseBand(AkiraPalette.Night0);   // solid band: no row renders behind the hint
 
-        storeNote = CodexUi.NewText("StoreNote", content, font, ShopCatalog.StoreDownNote, 20, AkiraPalette.RedHi, TextAnchor.MiddleLeft, true);
+        storeNote = CodexUi.NewText("StoreNote", content, font, ShopCatalog.StoreDownNote, 20, TagPalette.Warn, TextAnchor.MiddleLeft, true);
         FitText(storeNote, 15, 20);
         restoreNote = CodexUi.NewText("RestoreNote", content, font, ShopCatalog.RestoreNote, 18, CodexUi.Muted, TextAnchor.UpperLeft, true);
         FitText(restoreNote, 15, 18);
@@ -202,26 +203,24 @@ public class ShopPanel : MonoBehaviour
             foreach (var row in section.rows) rows.Add(BuildRow(row));
         }
 
-        // footer: BACK
-        footerRoot = CodexUi.NewRect("Footer", panel);
-        var frame = CodexUi.NewImage("BackButton", footerRoot, CodexUi.CodexSprite("cx_button"), Color.white, true);
-        frame.raycastTarget = true;
-        CodexUi.Stretch(frame.rectTransform);
-        var backEdge = CodexUi.NewImage("Edge", frame.rectTransform, CodexUi.CodexSprite("cx_button_edge"), CodexUi.Accent, true);
-        CodexUi.Stretch(backEdge.rectTransform);
-        var back = frame.gameObject.AddComponent<Button>();
-        back.targetGraphic = frame;
-        var colors = back.colors; colors.pressedColor = CodexUi.Select; colors.fadeDuration = .08f; back.colors = colors;
-        back.onClick.AddListener(BackNavigator.Back);
-        BackButton = back;
-        var label = CodexUi.NewText("Label", frame.rectTransform, font, "BACK", 30, CodexUi.Body, TextAnchor.MiddleCenter);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 2f);
-        CodexUi.Stretch(label.rectTransform);
+        // BACK: the shared BackButton (top-left of the safe area, as on every page)
+        back = global::BackButton.Create(panel, font);
+        BackButton = back.Button;
+    }
+
+    // The tallest rounded display corner of a supported phone (the iPhone 16 Pro's, 62 pt), and a margin.
+    public const float CornerClearPt = 64f;
+
+    // CornerClearPt in this canvas's units (`canvasHeight` units tall): the same share of it as of the screen.
+    static float CornerClearUnits(float canvasHeight)
+    {
+        if (ScreenInfo.Height <= 0 || canvasHeight <= 0f) return 0f;
+        return CornerClearPt * UiScale.UnitPx * canvasHeight / ScreenInfo.Height;
     }
 
     static void FitText(Text t, int min, int max)
     {
-        t.resizeTextForBestFit = true; t.resizeTextMinSize = min; t.resizeTextMaxSize = max;
+        OneSizeText.Apply(t, min, max);
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
     }
 
@@ -346,7 +345,7 @@ public class ShopPanel : MonoBehaviour
         bool paragon = r.kind == ShopRowKind.Paragon;
         v.notice.gameObject.SetActive(paragon && r.state != ShopRowState.Owned);
         if (paragon) v.notice.text = PremiumShips.LeaderboardNotice;
-        v.sub.color = r.state == ShopRowState.Locked ? AkiraPalette.RedHi : CodexUi.Muted;
+        v.sub.color = r.state == ShopRowState.Locked ? TagPalette.Warn : CodexUi.Muted;   // what unlocks it: a warning, not a danger
     }
 
     void PaintSwitch(RowView v)
@@ -410,6 +409,7 @@ public class ShopPanel : MonoBehaviour
         var safe = CodexUi.SafeAreaUnits(canvas);
         lastSize = size;
         lastSafe = safe;
+        safe = global::BackButton.BelowBand(safe, canvas);   // the header sits under BACK's band
 
         float width = Mathf.Min(MaxContentWidth, safe.width - 2f * Margin);
         float centerX = safe.center.x;
@@ -423,13 +423,11 @@ public class ShopPanel : MonoBehaviour
         float numW = Mathf.Min(dustW - 52f, dust.preferredWidth);
         SetRect(dustIcon.rectTransform, width - numW - 52f, 20f, 44f, 44f, headerRoot);
         pulseShift = 0f;
-        // footer
-        float footerBottom = safe.yMin + 12f;
-        float backW = Mathf.Min(300f, width);
-        Place(footerRoot, new Rect(centerX - backW * .5f, footerBottom + 24f, backW, ButtonHeight));
-        // viewport between them
+        if (back != null) back.Place();
+        // the list: from under the header to the safe area's foot, and clear of the display's rounded corners (which
+        // Android does not report as a safe-area inset): the MORE BELOW band at its foot is a full-width tap target
         float vTop = headerTop - HeaderHeight - 8f;
-        float vBottom = footerBottom + 24f + ButtonHeight + 24f;
+        float vBottom = Mathf.Max(safe.yMin + 12f, -size.y * .5f + CornerClearUnits(size.y));
         Place(scroll.GetComponent<RectTransform>(), new Rect(centerX - width * .5f - Margin, vBottom, width + 2f * Margin, Mathf.Max(100f, vTop - vBottom)));
 
         // content: top to bottom

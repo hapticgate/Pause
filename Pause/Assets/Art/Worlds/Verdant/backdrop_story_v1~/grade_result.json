@@ -1,0 +1,17 @@
+{
+ "method": "pixel_finish.py verdant --colors 72 (palettes/verdant.png)",
+ "painted": {
+  "med": 0.208,
+  "p90": 0.439,
+  "chroma": 0.115,
+  "colours": 300084
+ },
+ "finished": {
+  "med": 0.227,
+  "p90": 0.541,
+  "chroma": 0.128,
+  "colours": 78
+ },
+ "then": "install.py verdant1: the shot line knee (.12, .35, linear light)",
+ "note": "despeckle tie fix 2026-11-30: ties go to the neighbour colour nearest the texel own (was the darkest); median before the fix 0.208"
+}

@@ -1,0 +1,226 @@
+[
+ {
+  "kind": "cauldron",
+  "what": "lava+heat",
+  "x": 296,
+  "y": 968,
+  "w": 100,
+  "h": 140,
+  "parts": [
+   {
+    "what": "lava",
+    "x": 295,
+    "y": 995,
+    "w": 96,
+    "h": 84
+   },
+   {
+    "what": "heat",
+    "x": 300,
+    "y": 959,
+    "w": 90,
+    "h": 120
+   }
+  ]
+ },
+ {
+  "kind": "notch",
+  "what": "lava",
+  "x": 528,
+  "y": 1205,
+  "w": 120,
+  "h": 110
+ },
+ {
+  "kind": "trestle",
+  "what": "lava",
+  "x": 450,
+  "y": 2022,
+  "w": 150,
+  "h": 100
+ },
+ {
+  "kind": "slag",
+  "what": "lava+sparks",
+  "x": 462,
+  "y": 2630,
+  "w": 255,
+  "h": 141,
+  "parts": [
+   {
+    "what": "lava",
+    "x": 445,
+    "y": 2655,
+    "w": 220,
+    "h": 90
+   },
+   {
+    "what": "sparks",
+    "x": 553,
+    "y": 2596,
+    "w": 70,
+    "h": 70
+   }
+  ]
+ },
+ {
+  "kind": "mouth",
+  "what": "lava",
+  "x": 205,
+  "y": 3660,
+  "w": 140,
+  "h": 100
+ },
+ {
+  "kind": "crawler",
+  "what": "lava+pops",
+  "x": 322,
+  "y": 232,
+  "w": 112,
+  "h": 82,
+  "parts": [
+   {
+    "what": "lava",
+    "x": 322,
+    "y": 232,
+    "w": 100,
+    "h": 70
+   },
+   {
+    "what": "pops",
+    "x": 322,
+    "y": 232,
+    "w": 110,
+    "h": 80
+   }
+  ]
+ },
+ {
+  "kind": "geoplant",
+  "what": "lamp+steam",
+  "x": 790,
+  "y": 1038,
+  "w": 162,
+  "h": 177,
+  "parts": [
+   {
+    "what": "lamp",
+    "x": 770,
+    "y": 1005,
+    "w": 120,
+    "h": 110
+   },
+   {
+    "what": "steam",
+    "x": 821,
+    "y": 1080,
+    "w": 90,
+    "h": 100
+   }
+  ]
+ },
+ {
+  "kind": "stilts",
+  "what": "lamp",
+  "x": 462,
+  "y": 1040,
+  "w": 60,
+  "h": 50
+ },
+ {
+  "kind": "foundry",
+  "what": "lamp",
+  "x": 700,
+  "y": 2500,
+  "w": 200,
+  "h": 80
+ },
+ {
+  "kind": "bunker",
+  "what": "lamp",
+  "x": 560,
+  "y": 2230,
+  "w": 80,
+  "h": 70
+ },
+ {
+  "kind": "quarry",
+  "what": "blink",
+  "x": 690,
+  "y": 3135,
+  "w": 110,
+  "h": 75
+ },
+ {
+  "kind": "geoplant",
+  "what": "steam",
+  "x": 790,
+  "y": 885,
+  "w": 90,
+  "h": 100
+ },
+ {
+  "kind": "springs",
+  "what": "steam",
+  "x": 285,
+  "y": 675,
+  "w": 80,
+  "h": 100
+ },
+ {
+  "kind": "foundry",
+  "what": "smoke",
+  "x": 794,
+  "y": 2414,
+  "w": 90,
+  "h": 140
+ },
+ {
+  "kind": "foundry",
+  "what": "flicker",
+  "x": 708,
+  "y": 2632,
+  "w": 44,
+  "h": 30
+ },
+ {
+  "kind": "foundry",
+  "what": "lamp",
+  "x": 770,
+  "y": 2683,
+  "w": 50,
+  "h": 30
+ },
+ {
+  "kind": "geoplant",
+  "what": "beacon",
+  "x": 750,
+  "y": 937,
+  "w": 18,
+  "h": 18
+ },
+ {
+  "kind": "starship",
+  "what": "wreck",
+  "x": 732,
+  "y": 3781,
+  "w": 110,
+  "h": 150
+ },
+ {
+  "kind": "spillway",
+  "what": "lava",
+  "x": 692,
+  "y": 1570,
+  "w": 80,
+  "h": 160
+ },
+ {
+  "kind": "spillway",
+  "what": "lava",
+  "x": 182,
+  "y": 3300,
+  "w": 70,
+  "h": 200
+ }
+]

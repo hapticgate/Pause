@@ -74,6 +74,9 @@ public static class TestHarness
     // process-wide collection. Repeated samples filter concurrent byte-counter noise without
     // hiding real allocation events: any nonzero event count produces a nonzero result.
     const int NoiseRepeats = 4;
+    // One measurement, no retries: for work that cannot be repeated (a frame of a sequence). -1: the meter is off.
+    public static long AllocatedBytesSingle(Action work) { return AllocatedBytesOnce(work, true); }
+
     public static long AllocatedBytes(Action work, bool currentThreadOnly = true)
     {
         long best = AllocatedBytesOnce(work, currentThreadOnly);
@@ -129,6 +132,29 @@ public static class TestHarness
     public const int FlushEvery = 600;
     public static void FlushGpu() { GL.Flush(); }
 
+    // A PNG on disk decoded to its pixels (bottom row first, as Texture2D gives them). A missing file throws,
+    // as File.ReadAllBytes does: the art tests that share this want that failure loud.
+    public static Color32[] ReadPngPixels(string path, out int width, out int height)
+    {
+        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        t.LoadImage(System.IO.File.ReadAllBytes(path));
+        width = t.width; height = t.height;
+        var px = t.GetPixels32();
+        UnityEngine.Object.DestroyImmediate(t);
+        return px;
+    }
+
+    // Two files hold the same bytes (false when either is missing).
+    public static bool SameFileBytes(string first, string second)
+    {
+        if (!System.IO.File.Exists(first) || !System.IO.File.Exists(second)) return false;
+        var x = System.IO.File.ReadAllBytes(first);
+        var y = System.IO.File.ReadAllBytes(second);
+        if (x.Length != y.Length) return false;
+        for (int i = 0; i < x.Length; i++) if (x[i] != y[i]) return false;
+        return true;
+    }
+
     // Every suite starts from this UnityEngine.Random state (set by AllTests before each suite and by
     // the Sandbox constructor, which every suite uses), so a failure that depends on the random
     // stream reproduces on the next run. A suite that wants its own stream seeds after this
@@ -138,6 +164,17 @@ public static class TestHarness
     // Source text without comments: `//...` to end of line and `/* ... */`, string and char literals kept
     // intact (a "//" inside "http://x" is not a comment). For source-text assertions that must not break on
     // a reworded or added comment (count call sites, check ordering) -- never on layout, never on distance.
+    // Marks every Codex backdrop seen in play (the menus only offer unlocked ones: MenuBackdropSelection.Unlocked), for
+    // suites that roll the menu backdrop across worlds. Callers run inside a Sandbox (it restores Codex.PrefsKey).
+    public static void SeeAllBackdrops()
+    {
+        var ids = new List<string>();
+        foreach (var b in CodexBackdrops.All) ids.Add(b.id);
+        string had = PlayerPrefs.GetString(Codex.PrefsKey, "");
+        PlayerPrefs.SetString(Codex.PrefsKey, (had.Length > 0 ? had + "," : "") + string.Join(",", ids));
+        Codex.Reload();
+    }
+
     public static string StripComments(string src)
     {
         var sb = new System.Text.StringBuilder(src.Length);
@@ -488,7 +525,7 @@ public static class TestHarness
             WorldManager.PrefsCurrentWorld, WorldManager.PrefsHighestWorld,
             DeveloperUnlocks.EnabledKey, DeveloperUnlocks.SelectedWorldKey, LeaderboardService.BoundPlayerKey,
             DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
-            Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, Codex.BackPaidKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
+            Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, Codex.BackPaidKey, Codex.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey,
         };
         for (int i = 0; i <= shopingShips.RosterTotal; i++) keys.Add("boughtship" + i);
@@ -523,7 +560,7 @@ public static class TestHarness
         keys.Add(LeaderboardService.SeasonKey);
         keys.Add(NewBestReset.FlagKey);
         keys.AddRange(NewBestReset.Keys());
-        keys.Add(SharedLeaderboardService.SeasonFilterKey);
+        keys.Add(SharedLeaderboardService.LegacySeasonFilterKey);
         // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
         keys.Add(AdFree.Key);
         // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.

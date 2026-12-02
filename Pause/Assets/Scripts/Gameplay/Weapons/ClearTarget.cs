@@ -188,9 +188,16 @@ public class ClearTarget : MonoBehaviour, IPoolReset
         return v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f;
     }
 
+    // The dust vacuum's per-acquisition cache (MagnetPull, DustOnly): is this pickup star dust (-1 not asked yet), and has its
+    // mover already been switched off by the pull. Cleared each time the (pooled) object comes back into play.
+    [System.NonSerialized] public sbyte DustCache = -1;
+    [System.NonSerialized] public bool PullLocked;
+
     void OnEnable()
     {
         PlayfieldSeconds = 0f;
+        DustCache = -1;
+        PullLocked = false;
         if (!live.Contains(this)) live.Add(this);
     }
 

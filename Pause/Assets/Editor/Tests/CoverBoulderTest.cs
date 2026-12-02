@@ -149,8 +149,10 @@ public static class CoverBoulderTest
             three &= e.Variants == 3;
         }
         Check("each entry is its world's, with a concept and three variants", names && three);
-        Check("Space is wired; a world is enabled only with its art in Resources/Boulders",
-              CoverBoulderTable.Enabled(0) && !CoverBoulderTable.Enabled(-1) && !CoverBoulderTable.Enabled(99));
+        Check("Space's lone boulder is retired (the belt clump is Space's big rock now: SpaceBeltClump) and its art still loads " +
+              "for the tests; a world is enabled only with its art in Resources/Boulders",
+              !CoverBoulderTable.Enabled(0) && CoverBoulderArt.Has(0) && CoverBoulderTable.Enabled(1) &&
+              !CoverBoulderTable.Enabled(-1) && !CoverBoulderTable.Enabled(99));
         for (int w = 0; w < CoverBoulderTable.Entries.Length; w++)
             if (CoverBoulderTable.Entries[w].enabled)
                 Check(CoverBoulderTable.Entries[w].world + ": an enabled world's art loads", CoverBoulderArt.Has(w));
@@ -497,7 +499,7 @@ public static class CoverBoulderTest
         // an elite parked and a world hazard running never keep a boulder from spawning (no mutual exclusion)
         Fresh();
         CoverBoulders.TestAnyWorld = false;
-        Check("nothing but the spawn rules gates the director (Space after 20 s: " + (CoverBoulderDirector.Blocked(0, 90f) ?? "free") + ")", CoverBoulderDirector.Blocked(0, 90f) == null);
+        Check("nothing but the spawn rules gates the director (Ember after 20 s: " + (CoverBoulderDirector.Blocked(3, 90f) ?? "free") + ")", CoverBoulderDirector.Blocked(3, 90f) == null);
         CoverBoulders.TestAnyWorld = true;
 
         // a boss starting: the boulder sinks out (nothing destroyed, no rumble); every world's
@@ -546,7 +548,8 @@ public static class CoverBoulderTest
         CoverBoulderTable.Entries[1].enabled = false;
         Check("a world whose art is not wired spawns nothing (Frost, switched off: " + CoverBoulderDirector.Blocked(1, 90f) + ")", CoverBoulderDirector.Blocked(1, 90f) == "no art");
         CoverBoulderTable.Entries[1].enabled = wasOn;
-        Check("Space spawns after its first 20 s", CoverBoulderDirector.Blocked(0, 90f) == null);
+        Check("Space's lone boulder is retired (" + CoverBoulderDirector.Blocked(0, 90f) + "); Ember spawns after its first 20 s",
+              CoverBoulderDirector.Blocked(0, 90f) == "no art" && CoverBoulderDirector.Blocked(3, 90f) == null);
         CoverBoulders.TestAnyWorld = true;
         Check("none in the first 20 s of a world (the 8 s calm start inside it)", CoverBoulderDirector.Blocked(0, 5f) == "too early" && CoverBoulderDirector.Blocked(0, 19f) == "too early" && CoverBoulderDirector.Blocked(0, 21f) == null);
         startMenu.youAreInTutorial = true;

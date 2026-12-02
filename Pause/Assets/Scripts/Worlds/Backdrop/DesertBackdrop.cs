@@ -2,14 +2,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Desert's backdrop: the ship flies HIGH over the dead strip-mined planet (r1, 2026-11-28: the user-approved .49 altitude, like
-// Frost and Storm), under a thin high haze of dust, looking down on bone-gold dune seas, a lilac salt mine, a rose dusk oasis in the
-// rock and the NIGHT side's purple craters -- and, under the sand, the GIANT WORMS.
+// Frost and Storm), under a thin high haze of dust, looking down on bone-gold dune seas, the red-rock Gorge of Ammar, a rose dusk oasis
+// in the rock and the NIGHT side's purple craters -- and, under the sand, the GIANT WORMS.
 //
 //   GROUND     one of four stitched ground tiles per landing (BackdropVariants; v<n>/mid.png, 896 x 4096: two ground columns side by
 //              side, drawn at DesertTuning.TileZoom of the view, so the ground reads at GroundZoom), quilted from the approved round-5
 //              paintings with their painted features re-scattered: never recoloured (the colour and life come from the props).
-//              v1 khaki dune sea, v2 lilac salt mine, v3 a golden-hour amber oasis in the rock, v4 the moonlit blue-grey NIGHT side
-//              (DesertTuning.Night) -- v3 / v4 the user-approved regrades; each layout's haze and weather tint are DATA (its grade.json).
+//              v1 khaki dune sea, v3 a golden-hour amber oasis in the rock, v4 the moonlit blue-grey NIGHT side (DesertTuning.Night) --
+//              v3 / v4 the user-approved regrades; each layout's haze and weather tint are DATA (its grade.json). v2 (2026-11-30) is a STORY
+//              LOOP: "The Gorge of Ammar" (Art/Worlds/Desert/backdrop_story_v2~: story.md + the approved layout sketch), one painted loop
+//              of a red-rock canyon with a ruined temple city; its live props are only the story's kinds on the story's plots (its props
+//              atlas carries nothing else; ctx.txt flags only those plots) and its worms swim only the sand (DesertTuning.SandOnly).
 //   PROPS      the living props and the big mountains (DesertProps.cs): PINNED to the mid tile, placed where they make sense
 //              (mask.txt + ctx.txt), each with a keep-out nothing moving enters. They replace the round-1 landmarks, pipes and
 //              ground features, retired with their loops (smoke stacks, lamps, leaks) on 2026-11-28.
@@ -31,7 +34,7 @@ using UnityEngine;
 public static class DesertTuning
 {
     // ---- brightness ----------------------------------------------------------
-    // ROUND 5 (2026-11): the four ground sets are the owner-approved painted scenes -- v1 khaki dune sea, v2 lilac salt mine, v3 rose
+    // ROUND 5 (2026-11): the four ground sets are the owner-approved painted scenes -- v1 khaki dune sea, v2 the red-rock Gorge of Ammar (2026-11-30 story loop), v3 rose
     // dusk rock oasis, v4 purple night craters -- bright and colourful, props in their natural colours, so NO set is darkened or
     // graded any more: every VariantBrightness entry is 1 (it was 1 / 1.05 / 1.12 / 1 for the old dark-base art, which was lifted to its
     // tile caps). The day sets are the bright ones (mean luminance .53 / .47 / .41) and the night side is held far below them (.17):
@@ -144,7 +147,11 @@ public static class DesertTuning
     // worm is ship-sized, a medium a few ships, a giant takes most of the screen.
     public static bool WormsEnabled = true;
     public static bool RidgeOnly = false;                       // the low-quality kill switch: the trail without the eruption
-    public static readonly float[] WormCell = { 1.25f * PieceScale, 2.1f * PieceScale, 4.2f * PieceScale };   // small, medium, giant (x PieceScale: seen from the new height)
+    // Every worm drawn this much bigger (user, 2026-11-29: "like 20% bigger"). Everything sized from the worm follows WormCell
+    // (its ridge trail and eruption spray are drawn in the worm's own scaled root; its footprints, the props' and sites'
+    // keep-out against it and the spawn-fit checks read WormCell / WormFoot), and WormMargin scales with it. Speed does not.
+    public const float WormSizeScale = 1.2f;
+    public static readonly float[] WormCell = { 1.25f * PieceScale * WormSizeScale, 2.1f * PieceScale * WormSizeScale, 4.2f * PieceScale * WormSizeScale };   // small, medium, giant (x PieceScale: seen from the new height)
     public static readonly float[] WormWeight = { 5f, 3f, 1f };               // (the giant is also rate-limited: GiantEvery)
     public static float WormFirst = 12f;                        // never in the first seconds
     public static float WormGapMin = 9f, WormGapMax = 18f;      // calm between one worm's end and the next one's start
@@ -164,7 +171,30 @@ public static class DesertTuning
     // PINNED ITEMS vs the worm: its ridge trail and eruption keep clear of every claimed footprint (sites, props and their keep-outs,
     // wanderers) by this margin (world units, on top of the footprints). A worm never razes anything (2026-11-28: the props replace
     // the razable landmarks): one that still meets a site or a prop dives and fades. Backdrop only: no collider.
-    public static float WormMargin = .14f * PieceScale;
+    public static float WormMargin = .14f * PieceScale * WormSizeScale;
+    // STORY LOOPS (v2 "The Gorge of Ammar"): a worm swims only the soft sand (mask W: the dry wash and the Sand Reach), never the reservoir's
+    // hard crust (O), the benches (B) or anything painted (C) -- its WHOLE planned path is checked, not just its key points -- and it heads up
+    // the gorge (within WormSandHeading radians of the wash), since the sand it may swim is a winding strip, not an open dune sea.
+    // (the wild redo, 2026-11-30: v1 "Day Dunes" and v4 "Night Dunes" -- the Erg Edge -- and v3 "Salt Flat" -- the Dry Lake -- are story loops too:
+    // their worms swim the erg's open sand / the lunettes, never the serir, the knoll, the clay pan, the salt crust or the playa)
+    public static readonly bool[] StoryLoop = { false, true, true, true, true };   // index = variant (0 none): a layout painted from a written story
+    public static bool IsStoryLoop(int variant) { return variant >= 0 && variant < StoryLoop.Length && StoryLoop[variant]; }
+    public const float WormSandHeading = .3f;
+    public static bool SandOnly(int variant) { return IsStoryLoop(variant); }
+    // The ground a wandering loop walks (DesertDirector.SpawnWanderer). Everywhere: a dust devil over the soft dunes (W), a mirage glint over
+    // the pans (O), a gust anywhere clear. The wild story loops steer them by their story (2026-11-30): a dust devil walks the HARD bare ground
+    // (B: v1's serir, v3's gravel fans and clay), a mirage glint the flats (O: v1's clay pan, v3's salt crust); at night (v4) neither walks
+    // (they need the sun: 0, none spawned) -- only the gusts.
+    public static GroundClass WandererGround(int variant, string loop)
+    {
+        bool devil = loop == "dustdevil", glint = loop == "mirage_glint";
+        if (IsStoryLoop(variant) && variant != 2)
+        {
+            if (variant == 4 && (devil || glint)) return 0;
+            return devil ? GroundClass.Built : glint ? GroundClass.Open : Clear;
+        }
+        return devil ? GroundClass.Water : glint ? GroundClass.Open : Clear;
+    }
 
     // ---- weather (the atlas bakes its translucency in) ----
     // CLOUD COVER: the knobs (CloudCover documents the timeline). How much
@@ -258,6 +288,8 @@ public partial class DesertDirector : PlanetDirector
     public int SitesSpawned { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return TouchesProp(x, gy, rx, ry); }
     public BackdropPool Sites => sites;
     // The six launch cells of a launch-strip site kind (DesertTuning.SiteNames index), null for an old two-drawing site (tests, previews).
     public Sprite[] LaunchStrip(int kind) { return siteLaunch != null && kind >= 0 && kind < siteLaunch.Length ? siteLaunch[kind] : null; }
@@ -298,19 +330,12 @@ public partial class DesertDirector : PlanetDirector
         ambient = new AmbientEmitters(set, DesertAmbientCatalog.Table) { Wind = DesertTuning.Wind };
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Desert", set.Variant), 64);
 
-        siteClosed = Sprites(siteArt, DesertTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(DesertTuning.SiteClosed);
         dockTints = DockGrade.Tints("Desert", set.Variant, DesertTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, DesertTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(DesertTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[DesertTuning.SiteNames.Length][];
-        for (int k = DesertTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(DesertTuning.SiteNames[k]);
-            if (f.Length < DesertTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[DesertTuning.LaunchIdle];
-            siteOpen[k] = f[DesertTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, DesertTuning.SiteNames, DesertTuning.FirstLaunchSite, DesertTuning.LaunchCells,
+                                      DesertTuning.LaunchIdle, DesertTuning.LaunchOpen, siteClosed, siteOpen);
         banks = weather.Frames("cloud_bank");
         wispArt = weather.Frames("cloud_wisp");
         mistArt = weather.Frames("mist");
@@ -337,6 +362,7 @@ public partial class DesertDirector : PlanetDirector
             wandererArt[i] = atlas.Frames(DesertAmbientCatalog.WandererNames[i]);
         }
         BuildWorms();
+        BuildAlive();      // the story layout's placed props, pinned loops, circling birds and prop riders (DesertAlive.cs)
         BuildProps();
         mist = Pool("mist", 3);
         wisps = Pool("wisps", 4);
@@ -356,13 +382,6 @@ public partial class DesertDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).
@@ -428,6 +447,7 @@ public partial class DesertDirector : PlanetDirector
         }
 
         StepProps(dt, scrolled);
+        StepAlive();
         StepPinned(sites, dt);
         StepSites(dt);
         StepWanderers(dt);
@@ -501,8 +521,9 @@ public partial class DesertDirector : PlanetDirector
         var frames = wandererArt[kind];
         if (frames == null || frames.Length == 0 || !planner.Ready) return;
         string loop = DesertAmbientCatalog.WandererNames[kind];
-        // a dust devil wants the soft dune sand, a mirage glint the flats; a gust goes anywhere
-        GroundClass on = loop == "dustdevil" ? GroundClass.Water : loop == "mirage_glint" ? GroundClass.Open : DesertTuning.Clear;     // (never over a painted feature)
+        // a dust devil wants the soft dune sand, a mirage glint the flats; a gust goes anywhere (a story loop: the ground its story gives each)
+        GroundClass on = DesertTuning.WandererGround(set.Variant, loop);     // (never over a painted feature)
+        if (on == 0) return;
         float size = Rand(DesertTuning.WandererMin, DesertTuning.WandererMax);
         float keep = size * DesertTuning.WandererKeep;
         for (int t = 0; t < 12; t++)
@@ -694,8 +715,8 @@ public partial class DesertDirector : PlanetDirector
         return 0;
     }
 
-    // (v2's salt flat has no dune sand: its worms swim the hardpan; never a painted prop)
-    GroundClass WormGround { get { return GroundClass.Water | GroundClass.Open; } }   // (a zone-flagged cell is Water / Open too)
+    // (a zone-flagged cell is Water / Open too; a story loop's worms swim only its sand: DesertTuning.SandOnly)
+    GroundClass WormGround { get { return DesertTuning.SandOnly(set.Variant) ? GroundClass.Water : GroundClass.Water | GroundClass.Open; } }
 
     // A worm's ridge starts crawling in the upper half of the view, on sand where the
     // whole of its path fits. `size` -1 picks one (the weights, the giant's cool-down).
@@ -715,7 +736,7 @@ public partial class DesertDirector : PlanetDirector
             float x = float.IsNaN(atX) ? Rand(XMin(cell * .5f), XMax(cell * .5f)) : atX;
             double gy = planner.Travel + Rand(-.05f, .5f) * HalfH;
             float speed = Rand(DesertTuning.WormSpeedMin, DesertTuning.WormSpeedMax) * (size == 2 ? .6f : 1f);
-            float a = float.IsNaN(heading) ? Rand(-.7f, .7f) : heading;
+            float a = float.IsNaN(heading) ? (DesertTuning.SandOnly(set.Variant) ? Rand(-DesertTuning.WormSandHeading, DesertTuning.WormSandHeading) : Rand(-.7f, .7f)) : heading;
             float vx = speed * Mathf.Sin(a), vy = speed * Mathf.Cos(a);
             if (Mathf.Abs(x) > EdgeX * .4f) vx = -Mathf.Sign(x) * Mathf.Abs(vx);
             float x3 = x + vx * ridge1;
@@ -777,7 +798,7 @@ public partial class DesertDirector : PlanetDirector
         return Mathf.Abs(item.x - x) < irx + rx + margin && System.Math.Abs(item.gy - gy) < iry + ry + margin;
     }
 
-    // The whole planned life of a worm (ridge, eruption, the ridge after it) clear of every claimed footprint.
+    // The whole planned life of a worm (ridge, eruption, the ridge after it) clear of every claimed footprint and every pinned story loop.
     bool PathClear(float x, double gy, float vx, float vy, float ridgeSeconds, float rx, float ry, float cell)
     {
         float m = DesertTuning.WormMargin;
@@ -790,6 +811,7 @@ public partial class DesertDirector : PlanetDirector
             float px = x + vx * tt; double pgy = gy + vy * tt;
             bool erupt = Mathf.Abs(t - ridgeSeconds) < .6f;
             if (!planner.Free(px, pgy, (erupt ? ex : rx) + m, (erupt ? ey : ry) + m)) return false;
+            if (TouchesAlive(px, pgy, (erupt ? ex : rx) + m, (erupt ? ey : ry) + m)) return false;     // a story layout's pinned loops (DesertAlive.cs)
         }
         return true;
     }
@@ -802,6 +824,17 @@ public partial class DesertDirector : PlanetDirector
         float ey = cell * .2f;
         float total = ridgeSeconds + 1.2f + 4.3f;
         float tEnd = ridgeSeconds + Mathf.Min(1.2f, 1.2f) * .25f + (total - ridgeSeconds - 1.2f);
+        if (DesertTuning.SandOnly(set.Variant))
+        {
+            // a story loop: the whole ridge, eruption and trail on the sand (the same timeline as PathClear)
+            for (float t = 0f; t <= total; t += .25f)
+            {
+                float tt = t <= ridgeSeconds ? t : ridgeSeconds + Mathf.Min(1.2f, t - ridgeSeconds) * .25f + Mathf.Max(0f, t - ridgeSeconds - 1.2f);
+                bool erupt = Mathf.Abs(t - ridgeSeconds) < .6f;
+                if (planner.Match(x + vx * tt, gy + vy * tt, erupt ? rx * .5f : rx * .4f, erupt ? ey * .6f : ry * .6f, WormGround) < 1f) return false;
+            }
+            return true;
+        }
         return planner.Match(x, gy, rx * .4f, ry * .6f, WormGround) >= 1f &&
                planner.Match(x + vx * tEnd, gy + vy * tEnd, rx * .4f, ry * .6f, WormGround) >= 1f &&
                planner.Match(x + vx * ridgeSeconds, gy + vy * ridgeSeconds, rx * .5f, ey * .6f, WormGround) >= 1f;
@@ -938,6 +971,7 @@ public partial class DesertDirector : PlanetDirector
     {
         if (!planner.Ready) return false;
         if (DockGrade.AnyOnGround(sites, HalfH)) return false;      // one dock at a time: the next comes once this one has scrolled off
+        if (StorySites && float.IsNaN(y)) return StorySite(kind, kind < 0);   // a story layout: its sites stand where its story puts them
         if (kind < 0)
         {
             int total = 0;

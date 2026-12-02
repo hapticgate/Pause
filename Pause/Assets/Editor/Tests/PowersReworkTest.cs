@@ -53,7 +53,9 @@ public static class PowersReworkTest
         PhaseCloakGhostsTheHull();
         FrostNovaFreezesAndShatters();
         GoldMagnetDoublesDust();
+        SentryDamageFollowsTheTuning();
         SentriesDeployAndShoot();
+        SentryKillsScoreHalf();
         SentriesIgnoreScenery();
         NukeDetonatesWithAShockwave();
         ThunderclapKills();
@@ -542,13 +544,43 @@ public static class PowersReworkTest
         Object.DestroyImmediate(rock);
     }
 
+    // The Warden's bolts follow its tuning: a pod fires round(rate x life) bolts that together deal WardenSentryDps x life, so
+    // its damage per second is WardenSentryDps at any rate or life (the top level's 7.8 s, a free shot's 3 s) -- no fixed
+    // per-pod budget squeezed into fewer, heavier bolts.
+    static void SentryDamageFollowsTheTuning()
+    {
+        bool ok = true;
+        string worst = "";
+        float[] rates = { .6f, 1f, 1.5f };
+        float[] lives = { 6f, 7.8f, 3f, 12f };
+        foreach (float r in rates)
+            foreach (float life in lives)
+            {
+                int n = ShipLoadoutTable.WardenBoltsPerSentry(r, life);
+                float total = n * ShipLoadoutTable.WardenBoltWeight(r, life);
+                float dps = total / life;
+                bool good = n == Mathf.RoundToInt(r * life) && Mathf.Abs(total - ShipLoadoutTable.WardenSentryDps * life) < 1e-4f &&
+                            Mathf.Abs(dps - ShipLoadoutTable.WardenSentryDps) < 1e-5f && (n - .5f) / r <= life + 1e-4f;
+                if (!good) { ok = false; worst = r + "/s x " + life + " s: " + n + " bolts, " + total.ToString("0.000"); }
+            }
+        Check("a pod's damage per second is WardenSentryDps (" + ShipLoadoutTable.WardenSentryDps + ") and its total dps x life, at every rate and life " + worst, ok);
+        var top = ShipWeaponUpgrades.LoadoutAt(7, ShipWeaponUpgrades.MaxLevel);
+        float topHits = 4 * ShipLoadoutTable.WardenSentryDps * top.duration;
+        Check("the top level's deployment: 4 pods x " + top.duration + " s = " + topHits.ToString("0.00") + " hits (" +
+              (topHits * ShipAttackHits.UltimateBossDamageScale).ToString("0.00") + " boss hearts), about 2 (at most " + UltimateAudit.WardenBossHeartsMax + ")",
+              top.shots == 4 && topHits * ShipAttackHits.UltimateBossDamageScale <= UltimateAudit.WardenBossHeartsMax &&
+              topHits * ShipAttackHits.UltimateBossDamageScale >= 1.9f &&
+              Mathf.Abs(UltimateAudit.WardenDeploymentHits - topHits) < 1e-3f);
+    }
+
     static void SentriesDeployAndShoot()
     {
         FreshScene();
         var gold = Ship(7);
         var l = gold.Loadout;
-        Check("Gold Warden flies 3 sentries for 12 s (2x the original 6 s) at 1.5 shots a second (cooldown doubled)",
-              l.attack == ShipAttack.WardenSentries && l.shots == 3 && Mathf.Approximately(l.duration, ShipLoadoutTable.WardenSentryBaseLifetime * 2f) && Mathf.Approximately(l.duration, 12f) && Mathf.Approximately(l.speed, 1.5f));
+        Check("Gold Warden flies 3 sentries for 6 s (the Warden nerf: was 12 s) at .6 shots a second (was 1.5)",
+              l.attack == ShipAttack.WardenSentries && l.shots == 3 && Mathf.Approximately(l.duration, ShipLoadoutTable.WardenSentryBaseLifetime) && Mathf.Approximately(l.duration, 6f)
+              && Mathf.Approximately(ShipLoadoutTable.WardenSentryLifetime, 6f) && Mathf.Approximately(l.speed, .6f));
         var fake = Hazard(0f, 3f).GetComponent<ClearTarget>().gameObject.AddComponent<FakeBoss>();
         gold.Runner.Fire();
         Steps(gold.Runner, .1f);
@@ -556,18 +588,75 @@ public static class PowersReworkTest
         Steps(gold.Runner, 1f);
         Check("once deployed the slow motion no longer needs the attack", !gold.Runner.CinematicHold && gold.Runner.ActiveRuns == 1);
         Steps(gold.Runner, 13f);
-        Check("they shoot, then fold away", gold.Runner.SentriesNow == 0 && gold.Runner.ActiveRuns == 0 && gold.Runner.SentryBolts > 30 && gold.Runner.SentryBolts < 60);
-        Check("a sentry is worth about one boss hit (" + fake.weight + " over " + fake.hits + " bolts)", fake.weight > 2.4f && fake.weight <= 3.01f);
+        // 3 pods x round(.6 a second x 6 s) = 3 x 4 = 12 bolts (was 3 x floor(3.6) = 9; before the nerf 3 x 18)
+        int perPod = ShipLoadoutTable.WardenBoltsPerSentry(.6f, 6f);
+        Check("they shoot every bolt of their life, then fold away (" + gold.Runner.SentryBolts + " bolts, " + perPod + " a pod)",
+              gold.Runner.SentriesNow == 0 && gold.Runner.ActiveRuns == 0 && perPod == 4 && gold.Runner.SentryBolts == 3 * perPod);
+        // one deployment's total is its documented share: pods x WardenSentryDps x life (3 x .0855 x 6 = 1.54 hits)
+        float share = 3f * ShipLoadoutTable.WardenSentryDps * 6f;
+        Check("level 0's documented share is 1.54 hits (" + share.ToString("0.000") + ")", Mathf.Abs(share - 1.539f) < .001f);
+        Check("a deployment deals 3 pods x dps x life = " + share.ToString("0.00") + " hits (" + fake.weight.ToString("0.000") + " over " + fake.hits + " bolts)",
+              fake.hits == 3 * perPod && Mathf.Abs(fake.weight - share) < .01f);
         Object.DestroyImmediate(fake.gameObject);
 
         // a bolt kills an ordinary target in range
         var t = Hazard(0f, 3.5f);
         gold.Runner.Fire();
-        Steps(gold.Runner, 1.8f);
+        Steps(gold.Runner, 2.9f);   // (the first bolt waits half a gap, .5 / .6 s, once the pods have unfolded)
         Check("a sentry's bolt kills a target in range", !Alive(t));
         Steps(gold.Runner, 7f);
         Check("upgrade: a fourth sentry at the top level", ShipWeaponUpgrades.LoadoutAt(7, 1).shots == 4);
         Teardown(gold);
+    }
+
+    // The Warden nerf: an enemy a sentry bolt kills scores half its kill points (before the multipliers, at least 1); the
+    // same enemy killed by the gun or by another ultimate (the nuke) pays in full.
+    static int KillPoints(System.Func<GameObject, bool> kill)
+    {
+        RunScore.EndRun(RunScore.RunId);
+        RunScore.BeginRun(true, true);
+        long before = RunScore.Parts.kills;
+        var t = Hazard(0f, 3.5f);
+        bool killed = kill(t);
+        int got = (int)(RunScore.Parts.kills - before);
+        if (t != null) Object.DestroyImmediate(t);
+        RunScore.EndRun(RunScore.RunId);
+        return killed ? got : -1;
+    }
+
+    static void SentryKillsScoreHalf()
+    {
+        Check("the half-score constant is .5", Mathf.Approximately(ShipLoadoutTable.WardenSentryScoreScale, .5f));
+        Check("sentry points: half, rounded, at least 1 (10 -> 5, 7 -> 4, 1 -> 1, 0 -> 0)",
+              RunScore.SentryPoints(10) == 5 && RunScore.SentryPoints(7) == 4 && RunScore.SentryPoints(1) == 1 && RunScore.SentryPoints(0) == 0);
+        try
+        {
+            FreshScene();
+            int gun = KillPoints(t => { RunScore.OnKill(t); return true; });   // the same enemy, a normal kill
+            int flagged = KillPoints(t =>
+            {
+                ShipAttackHits.SentryBoltHit = true;
+                try { RunScore.OnKill(t); } finally { ShipAttackHits.SentryBoltHit = false; }
+                return true;
+            });
+            Check("a sentry kill pays half a normal kill of the same enemy (" + flagged + " vs " + gun + ")",
+                  gun > 1 && flagged > 0 && flagged < gun && Mathf.Abs(flagged - gun * .5f) <= Mathf.Max(1f, gun * .05f));
+
+            // the real path: a Warden bolt's kill scores the halved points, the flag is down again afterwards
+            FreshScene();
+            var gold = Ship(7);
+            int sentry = KillPoints(t => { gold.Runner.Fire(); Steps(gold.Runner, 2.9f); return !Alive(t); });
+            Check("a Warden sentry's real kill scores half (" + sentry + " vs " + gun + ")", sentry == flagged && !ShipAttackHits.SentryBoltHit);
+            Teardown(gold);
+
+            // another ultimate: the nuke's kill pays in full
+            FreshScene();
+            var p = Ship(16);
+            int nuke = KillPoints(t => { t.transform.position = Vector3.zero; p.Runner.Fire(); Steps(p.Runner, 1.4f); return !Alive(t); });
+            Check("another ultimate (the nuke) kills for full points (" + nuke + " vs " + gun + ")", nuke == gun);
+            Teardown(p);
+        }
+        finally { ShipAttackHits.SentryBoltHit = false; RunScore.EndRun(RunScore.RunId); }
     }
 
     static void NukeDetonatesWithAShockwave()

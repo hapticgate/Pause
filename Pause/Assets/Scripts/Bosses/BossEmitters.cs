@@ -131,8 +131,8 @@ public static class BossRails
     public static void Measure()
     {
         measured = -1f;
-        var left = GameObject.Find("leftPipe");
-        var right = GameObject.Find("rightPipe");
+        var left = SceneLookup.Active("leftPipe");
+        var right = SceneLookup.Active("rightPipe");
         float edge = float.MaxValue;
         // A reinforced rail is narrower than its quad (the quad carries the
         // texture's transparent canvas), so the edge is the art's, not the

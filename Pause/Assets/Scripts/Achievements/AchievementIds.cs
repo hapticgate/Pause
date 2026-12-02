@@ -57,8 +57,8 @@ public static class AchievementIds
     static Dictionary<string, string> Table()
     {
         if (android != null) return android;
-        var map = new Dictionary<string, string>(AchievementCatalog.All.Length);
-        foreach (var d in AchievementCatalog.All) map[d.id] = Placeholder(d.id);
+        var map = new Dictionary<string, string>(AchievementCatalog.StoreDefs.Length);
+        foreach (var d in AchievementCatalog.StoreDefs) map[d.id] = Placeholder(d.id);   // in-game-only ones have no id
         var file = Resources.Load<TextAsset>(OverrideResource);
         if (file != null) ApplyOverrides(map, file.text);
         android = map;
@@ -104,7 +104,7 @@ public static class AchievementIds
     // Whether a report for this achievement may be sent from this platform.
     public static bool IsReportable(AchievementDef def, bool ios)
     {
-        if (def == null) return false;
+        if (def == null || !AchievementCatalog.InStores(def)) return false;   // in game only: never a store report
         if (ios) return IosIdsConfirmed && !IsPlaceholder(IosId(def));
         return !IsPlaceholder(AndroidId(def));
     }

@@ -776,4 +776,25 @@ def build_hot_escape():
  master=Image.new("RGB",(128,128),BG);master.paste(im,(0,0),im)
  master.resize((1024,1024),N).save(SRC/"escape_danger_10_1024.png")
 
-if __name__=="__main__":build();build_hot_escape()
+def build_target_practice():
+ """meta_target_practice (Target Practice: 10 home-screen ships tapped down): bronze frame, a small ship caught in a
+ crosshair with a pop of sparks, the meta accessory, round hard alpha (same steps as build())."""
+ if (OUT/"meta_target_practice.png").exists():
+  return
+ frame_im=Image.open(SRC/"frames"/"bronze_frame_128.png").convert("RGBA")
+ im=frame_im.copy();d=ImageDraw.Draw(im);glow(d,"general")
+ # the ship: a little arrow hull, nose up-right, mid-explosion
+ polygon(d,[(52,78),(66,56),(80,78),(66,72)],(120,190,214))
+ polygon(d,[(58,76),(66,64),(74,76),(66,72)],(206,240,247))
+ for x,y,c in [(79,52,(255,214,102)),(51,55,(255,166,70)),(82,82,(255,166,70)),(48,84,(255,214,102))]:star(d,x,y,c,True)
+ # the crosshair
+ ring(d,66,69,24,(255,206,118),3)
+ for xy in [[(66,38),(66,50)],[(66,88),(66,100)],[(35,69),(47,69)],[(85,69),(97,69)]]:line(d,xy,(255,226,150),3)
+ glass(im)
+ im.alpha_composite(Image.open(SRC/"frames"/"meta_accessory_128.png").convert("RGBA"))
+ a=im.getchannel("A");im.putalpha(Image.composite(a,Image.new("L",(128,128)),frame_im.getchannel("A")))
+ im.save(OUT/"meta_target_practice.png")
+ master=Image.new("RGB",(128,128),BG);master.paste(im,(0,0),im)
+ master.resize((1024,1024),N).save(SRC/"meta_target_practice_1024.png")
+
+if __name__=="__main__":build();build_hot_escape();build_target_practice()

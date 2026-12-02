@@ -136,6 +136,23 @@ public static class BeatMaps
         get { For(""); return file.bosses.Length; }
     }
 
+    // THE LEVEL SONGS' beat grids (Resources/LevelBeatMaps.json, scripts/tools/level_beatmap.py: bpm + first beat per
+    // WorldMusic/<World>_Main, the same shape as the boss file, no arrangement features): what the altitude change's music
+    // sweep is timed on (LevelBeat). Null for a world without one (Space).
+    public const string LevelResource = "LevelBeatMaps";
+    static BeatMapFile levelFile;
+    public static BeatMap ForLevel(string displayName)
+    {
+        if (levelFile == null)
+        {
+            var text = Resources.Load<TextAsset>(LevelResource);
+            levelFile = text != null ? Parse(text.text) : new BeatMapFile { bosses = new BeatMap[0] };
+        }
+        for (int i = 0; i < levelFile.bosses.Length; i++)
+            if (levelFile.bosses[i].name == displayName) return levelFile.bosses[i];
+        return null;
+    }
+
     static BeatMapFile Parse(string json)
     {
         var f = JsonUtility.FromJson<BeatMapFile>(json);

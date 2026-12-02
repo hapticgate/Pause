@@ -14,8 +14,14 @@ using UnityEngine.UI;
 //
 // THE CHIP is the CodexToast strip (the same plate, type and width), one line, in the top band under the HUD; it
 // moves to the bottom strip whenever the finger is high, so it is never under the finger. It hides itself after
-// FirstTimeHints.ChipSeconds; a tap on it puts it out at once, and that tap is nothing else: the world holds, no
-// pause is spent, the ship stays put.
+// FirstTimeHints.DwellSeconds (its fade-in and its reading time: 1.2 s + .06 s a character, at least 3 s); a tap on it
+// puts it out at once, and that tap is nothing else: the world holds, no pause is spent, the ship stays put.
+//
+// ONE AT A TIME, WITH AIR: a chip never replaces another before it has been read (only an urgent one may, and the one it
+// cut off comes back after it), the next queued chip waits FirstTimeHints.GapSeconds after the last one went, and no
+// chip shows while something else owns the screen (Covered: a world banner or danger card, BOSS INCOMING's banner, a
+// boss's entrance, the run's entry, a planetfall or a lift-off). An urgent hint that comes up then is not taken: it
+// stays unseen and fires again the next time its moment comes; the others wait in the queue.
 //
 // THE SELF-PAUSE: for a hint that has one, if the world is running (the finger is down) it freezes by itself for
 // the hint's seconds, a ring marks the thing, and a blink (lift, press somewhere else) ends it early. It is free --
@@ -34,7 +40,9 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public const float ScanEvery = .2f;
     public const float BlinkRangeShare = 230f / 844f;    // of the view's height: how close the first enemy gets
     public const float BlinkLaneUnits = 1.8f;            // ... and how near the ship's column
-    public const float BossDelay = .9f, CodexDelay = .4f;
+    // BOSS INCOMING's chip: after its banner (Covered holds it until the banner is gone). The codex chip: after the NEW
+    // CODEX ENTRY toast it explains has been read (CodexToast's in, hold and out), so the two never ask to be read at once.
+    public const float BossDelay = .9f, CodexDelay = CodexToast.InDuration + CodexToast.HoldDuration + CodexToast.OutDuration;
     public const int QueueMax = 3;
     public const float Requeue = 1.5f;                   // a chip cut off sooner than this by an urgent one comes back
     public const float HighFingerShare = .46f;           // a finger above this share of the screen: the chip goes down
@@ -51,6 +59,18 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public System.Func<bool> Paused = () => Time.timeScale <= 0f;
     public System.Func<bool> Scripted = () =>
         BossEncounter.ScriptedEntrance || WorldEntry.Active || Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip;
+    // Something else owns the screen: a banner or danger card (WorldBanner), BOSS INCOMING's banner. No chip shows then.
+    public System.Func<bool> Covered = DefaultCovered;
+
+    public static bool DefaultCovered()
+    {
+        if (WorldBanner.Showing) return true;
+        var hud = BossWarningHud.Live;
+        return hud != null && hud.BannerVisible;
+    }
+
+    // No chip may show now: the screen is someone else's.
+    public bool Blocked { get { return Scripted() || Covered(); } }
 
     struct Pending
     {
@@ -65,7 +85,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     readonly bool[] seen = new bool[FirstTimeHints.Count];
     bool showing, atBottom, chipPress, freePressHeld, fingerWasDown, subscribed;
     HintId shown;
-    float shownAt, hideAt, selfPauseUntil = -1f, nextScan;
+    float shownAt, shownRead, hideAt, goneAt = float.NegativeInfinity, selfPauseUntil = -1f, nextScan;
     float read, lastTick = -1f;     // reading time: seconds of unpaused game (hideAt and the queue's waits are in it)
     bool paused;
     public float ReadClock { get { return read; } }
@@ -95,6 +115,9 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public Text CloseMark { get { return close; } }
     public SpriteRenderer Ring { get { return ring; } }
     public bool SelfPausing { get { return selfPauseUntil >= 0f && Now() < selfPauseUntil; } }
+    // Reading time the chip now up has been read for, and the reading time it is owed in all (tests).
+    public float ShownFor { get { return showing ? read - shownRead : 0f; } }
+    public float ShownDwell { get { return showing ? hideAt - shownRead : 0f; } }
 
     // ---- what the run asks --------------------------------------------------------------------------------------
 
@@ -191,6 +214,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public void Clear()
     {
         queue.Clear();
+        goneAt = float.NegativeInfinity;
         selfPauseUntil = -1f;
         chipPress = freePressHeld = false;
         ringTarget = null;
@@ -298,13 +322,17 @@ public class FirstTimeHintsRunner : MonoBehaviour
         bool urgent = def.selfPause > 0f;
         if (urgent && delay <= 0f)
         {
-            // Something to read before reacting: it takes the chip now. A chip it cuts off early comes back after it.
-            if (showing && Now() - shownAt < Requeue && FirstTimeHints.Def(shown).selfPause <= 0f)
+            // Something to read before reacting -- but never over a moment that owns the screen: then it is not taken
+            // (still unseen, it fires again the next time its moment comes).
+            if (Blocked) return false;
+            // It takes the chip now. A chip it cuts off before it was read comes back after it.
+            if (showing && FirstTimeHints.Def(shown).selfPause <= 0f &&
+                (Now() - shownAt < Requeue || read - shownRead < FirstTimeHints.ReadSeconds(shown)))
                 queue.Insert(0, new Pending { id = shown, due = read, again = true });
             Show(p);
             return true;
         }
-        if (!showing && delay <= 0f) { Show(p); return true; }
+        if (!showing && delay <= 0f && !Blocked && Now() >= goneAt + FirstTimeHints.GapSeconds) { Show(p); return true; }
         if (queue.Count >= QueueMax) return false;   // a flood of firsts: it stays unseen and fires another time
         queue.Add(p);
         return true;
@@ -317,7 +345,8 @@ public class FirstTimeHintsRunner : MonoBehaviour
         showing = true;
         shown = p.id;
         shownAt = now;
-        hideAt = read + FirstTimeHints.ChipSeconds;
+        shownRead = read;
+        hideAt = read + FirstTimeHints.DwellSeconds(p.id);
         seen[IndexOf(p.id)] = true;
         FirstTimeHints.MarkSeen(p.id);
 
@@ -333,7 +362,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
             Haptics.Play(Haptics.Pulse.Light);
         }
 
-        line.text = FirstTimeHints.Rich(def.line, AkiraPalette.RedHi);
+        line.text = FirstTimeHints.Rich(def.line, TagPalette.Info);   // emphasis is information (TagPalette)
         // the pause bars also mark a chip that is holding the world: time has stopped, and this is why
         bool bars = def.icon == HintIcon.PauseBars || held;
         bool thing = !bars && def.icon == HintIcon.Thing && p.icon != null;
@@ -349,6 +378,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     void Hide()
     {
         showing = false;
+        goneAt = Now();
         if (group != null) group.alpha = 0f;
         if (canvas != null && queue.Count == 0) canvas.gameObject.SetActive(false);
     }
@@ -358,6 +388,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     {
         if (!showing) return;
         Hide();
+        goneAt = float.NegativeInfinity;   // (put out by the pilot: read, and no need for air before the next)
     }
 
     // One frame: the finger, the self-pause, the chip's life and place.
@@ -367,8 +398,11 @@ public class FirstTimeHintsRunner : MonoBehaviour
         float dt = lastTick >= 0f ? Mathf.Max(0f, now - lastTick) : 0f;
         lastTick = now;
         paused = Paused();
+        bool blocked = Blocked;
         if (!paused) read += dt;
         else if (showing && read > hideAt) hideAt = read;   // paused mid fade-out: back to full, the fade starts over on resume
+        // something else took the screen while a chip is up: the chip's reading time waits for it (the queue's waits run on)
+        if (showing && blocked && !paused && read <= hideAt) hideAt += dt;
 
         bool began = pressed && !fingerWasDown;
         if (began)
@@ -388,7 +422,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
         if (selfPauseUntil < 0f) ringTarget = null;
 
         if (showing && !paused && read >= hideAt + OutDuration) Hide();
-        if (!showing && queue.Count > 0)
+        if (!showing && queue.Count > 0 && !blocked && Now() >= goneAt + FirstTimeHints.GapSeconds)
         {
             for (int i = 0; i < queue.Count; i++)
             {
@@ -446,9 +480,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
         line.color = Color.white;
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
         line.verticalOverflow = VerticalWrapMode.Truncate;
-        line.resizeTextForBestFit = true;
-        line.resizeTextMinSize = CodexToast.MinType;
-        line.resizeTextMaxSize = ChipType;
+        OneSizeText.Apply(line, CodexToast.MinType, ChipType);
         line.raycastTarget = false;
         CodexUi.AddOutline(line.gameObject, CodexUi.Ink, 1.5f);
 
@@ -523,7 +555,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
             return;
         }
         // The top band, under the HUD and under whatever warning is hanging there (CodexToast's own rule).
-        if (warning == null) warning = FindFirstObjectByType<BossWarningHud>();
+        if (warning == null) warning = BossWarningHud.Live != null ? BossWarningHud.Live : FindFirstObjectByType<BossWarningHud>();
         bool warn = warning != null;
         var portal = PortalPressureHud.Instance;
         float safeTop = (ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / sf;

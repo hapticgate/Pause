@@ -68,6 +68,7 @@ public static class TitleScreenCombatTest
         TapDestroysShips();
         TapOnAButtonDestroysNothing();
         TapDestroysTheElite();
+        TapKillsCountForTargetPractice();
         SwipeFlingsShips();
         EverySkinFlies();
         NoGameplaySideEffects();
@@ -627,6 +628,95 @@ public static class TitleScreenCombatTest
         Done(t);
     }
 
+    // Target Practice (meta_target_practice): a lifetime count of ships tapped down on the home screen, unlocked at exactly 10.
+    // Only taps count: ships the traffic downs itself (crashes, ultimates) do not, nor empty-sky taps, long presses or developer mode.
+    static void TapKillsCountForTargetPractice()
+    {
+        var def = AchievementCatalog.Find("meta_target_practice");
+        Check("Target Practice is in the catalogue (Meta, Bronze, 5 points, counter home_kills, target 10)",
+              def != null && def.group == AchievementGroup.Meta && def.tier == AchievementTier.Bronze && def.points == 5 &&
+              def.counter == AchievementCatalog.CHomeKills && def.Target == 10 && def.title == "Target Practice" &&
+              def.description == "Destroy 10 ships on the home screen.");
+        if (def == null) return;
+        string key = AchievementStore.CounterKey(AchievementCatalog.CHomeKills);
+        int dev = PlayerPrefs.GetInt(DeveloperUnlocks.EnabledKey, 0);
+        var forced = Achievements.ForceReal;
+        AchievementStore.ResetAll();
+        AchievementTracker.Enable();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        Achievements.ForceReal = null;
+        int unlocks = 0;
+        System.Action<AchievementDef> onUnlock = d => { if (d == def) unlocks++; };
+        AchievementStore.Unlocked += onUnlock;
+        try
+        {
+            // the traffic shooting itself down counts nothing
+            var busy = Make("~TC_tp_busy", 41);
+            Run(busy, 120f);
+            Check("ships downed by crashes and ultimates (" + busy.ShootDowns + ") count nothing toward it", busy.ShootDowns > 0 && AchievementStore.Counter(AchievementCatalog.CHomeKills) == 0);
+            Done(busy);
+
+            var t = Quiet("~TC_tp", 42);
+            var c = t.Safe.center + new Vector2(0f, -2.2f);
+            int next = 1;
+            System.Func<TitleScreenTraffic.Flyer> place = () =>
+            {
+                for (int k = 0; k < 16; k++)
+                {
+                    var f = LaunchId(t, 1 + (next++ % 12), TitleScreenTraffic.Depth.Front, c, Mathf.PI * .5f);
+                    if (f != null) { f.baseSpeed = 0f; f.push = Vector2.zero; return f; }
+                }
+                return null;
+            };
+            Tap(t, 0, c + new Vector2(0f, 3f));
+            var held = place();
+            var hs = WorldToScreen(t, c);
+            for (int i = 0; i < 12; i++) { t.FeedPointer(0, 0, true, hs, Dt); t.Step(Dt); }
+            t.FeedPointer(0, 0, false, hs, Dt);
+            Check("an empty-sky tap and a long press count nothing", held != null && held.active && AchievementStore.Counter(AchievementCatalog.CHomeKills) == 0);
+            if (held != null) { held.active = false; held.go.SetActive(false); }
+
+            bool steps = true, earlyUnlock = false;
+            for (int n = 1; n <= 10; n++)
+            {
+                var f = place();
+                if (f == null) { steps = false; break; }
+                Tap(t, 0, c);
+                steps &= !f.active && AchievementStore.Counter(AchievementCatalog.CHomeKills) == n;
+                if (n < 10) earlyUnlock |= AchievementStore.IsUnlocked(def);
+                for (int i = 0; i < 10; i++) t.Step(Dt);
+            }
+            Check("each tap kill adds exactly one (1..10, " + AchievementStore.Counter(AchievementCatalog.CHomeKills) + ")", steps);
+            Check("not unlocked at 9, unlocked at exactly 10, once", !earlyUnlock && AchievementStore.IsUnlocked(def) && unlocks == 1 && AchievementStore.IsClaimable(def));
+            Check("the count is saved (" + key + " = " + PlayerPrefs.GetInt(key, 0) + ") and cloud-synced with the other counters",
+                  PlayerPrefs.GetInt(key, 0) == 10 && AchievementStore.SyncKeys().Contains(key));
+            Done(t);
+
+            // a new home screen (a later session) keeps counting from the saved total; the unlock stays, never re-fires
+            var u = Quiet("~TC_tp2", 43);
+            var g = LaunchId(u, 5, TitleScreenTraffic.Depth.Front, c, Mathf.PI * .5f);
+            if (g != null) { g.baseSpeed = 0f; Tap(u, 0, c); }
+            Check("the lifetime count persists across home screens (11) and the unlock stays",
+                  g != null && AchievementStore.Counter(AchievementCatalog.CHomeKills) == 11 && AchievementStore.IsUnlocked(def) && unlocks == 1);
+            // developer mode: nothing
+            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+            var h = LaunchId(u, 6, TitleScreenTraffic.Depth.Front, c, Mathf.PI * .5f);
+            if (h != null) { h.baseSpeed = 0f; Tap(u, 0, c); }
+            Check("developer mode: a tap kill counts nothing", h != null && !h.active && AchievementStore.Counter(AchievementCatalog.CHomeKills) == 11);
+            Done(u);
+
+            Check("in game only: no store id, never reportable to Play Games or Game Center",
+                  !AchievementCatalog.InStores(def) && AchievementIds.AndroidId(def) == null && !AchievementIds.IsReportable(def, true) && !AchievementIds.IsReportable(def, false));
+        }
+        finally
+        {
+            AchievementStore.Unlocked -= onUnlock;
+            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, dev);
+            Achievements.ForceReal = forced;
+            AchievementStore.ResetAll();
+        }
+    }
+
     static void SwipeFlingsShips()
     {
         var t = Quiet("~TC_fling", 25);
@@ -775,6 +865,10 @@ public static class TitleScreenCombatTest
             "Assets/Scripts/UI/TitleScreenTraffic.cs", "Assets/Scripts/UI/TitleScreenTraffic.Combat.cs",
             "Assets/Scripts/UI/TitleScreenTraffic.Touch.cs", "Assets/Scripts/UI/TitleScreenTraffic.Skins.cs",
             "Assets/Scripts/UI/TitleScreenTraffic.Elite.cs", "Assets/Scripts/UI/TitleScreenTraffic.Logo.cs",
+            // (the partials TitleScreenTraffic.cs and .Combat.cs were split into)
+            "Assets/Scripts/UI/TitleScreenTraffic.Flight.cs", "Assets/Scripts/UI/TitleScreenTraffic.Drawing.cs",
+            "Assets/Scripts/UI/TitleScreenTraffic.Ultimates.cs", "Assets/Scripts/UI/TitleScreenTraffic.Bolts.cs",
+            "Assets/Scripts/UI/TitleScreenTraffic.Crashes.cs", "Assets/Scripts/UI/TitleScreenTraffic.Entry.cs",
         };
         string[] banned =
         {

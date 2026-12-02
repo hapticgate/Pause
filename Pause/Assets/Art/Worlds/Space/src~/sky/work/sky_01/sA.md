@@ -1,0 +1,16 @@
+You are repainting ONE game-art backdrop for "Pause", a vertical phone-portrait 2D space shooter: a deep-space SKY tile seen from inside the system, scrolling slowly behind the gameplay.
+
+THIS SKY: THE SALVAGE LINE, the old freight lane along a dust river. A diagonal river of indigo and blue dust with a muted violet heart, edged by ragged near-black dust lanes, crosses the sky; its LEFT bank is a calm dark shore (a salvage crew works a broken freighter there: keep the left 15 percent of the picture dark and quiet, no bright cloud rim, no bright star).
+
+REFERENCE IMAGE 1: image 1 is the CURRENT sky of this area: an older soft, airbrushed painting. KEEP ITS COMPOSITION: every big cloud mass, dark lane, void and the overall diagonal / curve stays at the same position, size and angle and leaves the picture's edges where image 1's do. Change only the RENDERING: repaint it completely in the look of reference image 2. Do not copy image 1's soft airbrushed texture or its four-point star crosses.
+
+REFERENCE IMAGE 2 is the LOOK: four crops of THIS GAME's two approved backdrop paintings (a snowy sea-ice coast and a volcanic foundry ground). Take ONLY their rendering, never their content (no ice, rock, lava, buildings, rails, roads or towns in space): crisp pixel art at that exact pixel size (one art pixel = one output pixel), every surface built from small HARD-EDGED pixel clusters, colour in short stepped ramps of 3 to 5 tones per material, transitions between tones stepped or broken by a fine ordered dither, gritty high micro-detail, dark muted values, light from the upper left. Paint the gas and dust of the nebula the way those paintings paint snow and lava rock: irregular clumped clusters with a lit upper-left rim and a dark lower-right side, NOT soft clouds -- but natural, like a real dark nebula photographed and then hand-pixelled: never plates, tiles, cells, honeycomb, bricks, stripes or any regular pattern.
+
+STYLE: crisp pixel art, hard pixel edges, limited muted palette, NO soft gradients, NO airbrush, NO glow, NO bloom, NO blur, NO photographic nebula, NO smooth fractal noise. The nebula is made of hard pixel clusters and dithered bands. Dust lanes are ragged near-black bands with frayed, irregular edges (natural, never geometric, never smooth tubes, never a regular pattern). STARS: crisp single pixels or 2-pixel points only, mostly dim white, a few pale blue or pale amber; NO four-point crosses, NO sparkles, NO halos, NO lens flares; sparse, never a speckle field. Keep it DARK: the whole picture stays near-black to deep indigo, the brightest cloud tones are small rims, nothing glows. Muted colour: the violet stays dusky, never hot pink or neon.
+
+DO NOT PAINT: planets, moons, suns, galaxies, spiral galaxy cores, comets, ships, stations, asteroids, rocks, structures, text, frames, borders, vignettes or UI. Sky only: dust, gas and stars.
+
+FLIGHT LANE: the player's ship flies over the middle of the picture (20 to 80 percent of the width). There the sky keeps lower contrast than at the sides and has no bright speckle.
+
+Paint ONE opaque PORTRAIT image, 1024 wide by 1536 high (2:3), filled edge to edge, and save it to the exact output path at the end.
+Output: write the final PNG to /Users/sina/Developer/Pause/.claude/ws-space-sky/Pause/Assets/Art/Worlds/Space/src~/sky/work/sky_01/sA.png

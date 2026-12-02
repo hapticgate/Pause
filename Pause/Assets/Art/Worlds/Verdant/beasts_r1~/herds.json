@@ -1,122 +1,87 @@
 {
  "1": {
   "site": [
-   438,
-   2008
+   450,
+   1100
   ],
   "walk": [
    [
-    392,
-    1966
+    552,
+    1135
    ],
    [
-    445,
-    1960
+    492,
+    1185
    ],
    [
-    482,
-    1968
+    408,
+    1185
    ],
    [
-    490,
-    1990
+    348,
+    1135
    ],
    [
-    490,
-    2025
+    348,
+    1065
    ],
    [
-    470,
-    2040
+    408,
+    1015
    ],
    [
-    430,
-    2044
+    492,
+    1015
    ],
    [
-    398,
-    2036
-   ],
-   [
-    388,
-    2000
+    552,
+    1065
    ]
   ],
-  "avoid": [
-   [
-    478,
-    2006,
-    22
-   ]
-  ],
+  "avoid": [],
   "herd": [
    "deer0",
    "deer1",
    "tapir0",
    "herd3"
   ],
-  "story": "the herd grazes the glade by the pond (live walkers; the painted animals are erased)"
+  "story": "the herd grazes the Old Ones' terraces, an open autumn meadow on the spur above the Edge (The Highland Edge; live walkers, nothing painted)"
  },
  "2": {
   "site": [
-   290,
-   2127
+   397,
+   1160
   ],
   "walk": [
    [
-    248,
-    2090
+    335,
+    1095
    ],
    [
-    300,
-    2084
+    445,
+    1070
    ],
    [
-    350,
-    2092
+    462,
+    1180
    ],
    [
-    366,
-    2106
+    415,
+    1252
    ],
    [
-    364,
-    2150
+    335,
+    1235
    ],
    [
-    380,
-    2168
-   ],
-   [
-    372,
-    2186
-   ],
-   [
-    330,
-    2190
-   ],
-   [
-    280,
-    2184
-   ],
-   [
-    252,
-    2160
-   ],
-   [
-    246,
-    2120
+    325,
+    1160
    ]
   ],
   "avoid": [
    [
-    330,
-    2119,
-    26
-   ],
-   [
-    386,
-    2100,
+    350,
+    1150,
     18
    ]
   ],
@@ -126,7 +91,7 @@
    "herd1",
    "herd4"
   ],
-  "story": "the herd grazes the glade by the pond (live walkers; the painted animals are erased)"
+  "story": "Hullhaven's commons (the v2 story loop, 2026-11-30): the herd grazes the open meadow on the island's high nose, beside the paddies"
  },
  "4": {
   "site": [

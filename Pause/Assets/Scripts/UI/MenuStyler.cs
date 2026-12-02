@@ -27,6 +27,7 @@ public class MenuStyler : MonoBehaviour
         var styler = new GameObject("~MenuStyler").AddComponent<MenuStyler>();
         foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
+            if (button.GetComponent<BackButton>() != null) continue;   // the shared BACK keeps its own look (BackButton)
             var label = button.GetComponentInChildren<Text>(true);
             if (label == null) continue;
             // the space dock's ship card keeps its own clean type: no ink outline / red cel drop behind its labels
@@ -65,7 +66,7 @@ public class MenuStyler : MonoBehaviour
         outline.effectDistance = new Vector2(2.5f, -2.5f);
         outline.enabled = true;
         if (cel == null) cel = label.gameObject.AddComponent<Shadow>();
-        cel.effectColor = AkiraPalette.Red;
+        cel.effectColor = TagPalette.Brand;   // the logo's red: brand, not a tag
         cel.effectDistance = new Vector2(4f, -5f);
         cel.enabled = true;
     }

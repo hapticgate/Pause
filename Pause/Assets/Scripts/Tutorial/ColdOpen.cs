@@ -15,7 +15,8 @@ using UnityEngine.UI;
 // loads, where the first-time hints (FirstTimeHints) name everything else as it appears. The way out is the game's
 // own gateway: the vortex opens at the ship, the ship dives in (the exit, ColdOpenHandOff.Exit*), and the run begins
 // with its portal arrival at the same place (SKIP leaves at once; the run's arrival is then its whole gateway).
-// There is no song here: the home music the intro started plays on, and falls away as the ship dives.
+// There is no song here: the home music the intro started fades out as the cold open takes the screen (MusicFadeSeconds)
+// and stays silent through it; the run's own music starts with the run, as after any PLAY.
 public class ColdOpen : MonoBehaviour
 {
     public const string DoneKey = "HasDoneTut";          // (ProgressSnapshot.TutorialKey: synced, merged by OR)
@@ -41,14 +42,22 @@ public class ColdOpen : MonoBehaviour
         if (!Done)
         {
             PlayerPrefs.SetString(DoneKey, "true");
-            PrefsSaver.SaveNow();
+            // (the pass: the file is written at the hand-off, behind its held frame, not under the blink -- SaveOwed; a
+            // trip to the background before then writes it too, PrefsSaverRunner)
+            if (holdSave) { PrefsSaver.MarkDirty(); saveOwed = true; }
+            else PrefsSaver.SaveNow();
         }
         FirstFlightRamp.Arm();   // the run that follows starts gently
         AchievementTracker.OnTutorialDone();
     }
 
-    // What passing the curtain (or SKIP) does. Tests and the screen-fit rig replace it.
+    // What passing the curtain (or SKIP) does. Tests and the screen-fit rig replace it. On a pass it is called
+    // PassDeferFrames frames after the blink (nothing of it is seen, and the blink's frame has enough to do), and the
+    // tutorial flag's disk write waits for the hand-off.
     public static System.Action Completed = MarkDone;
+    public const int PassDeferFrames = 2;
+    static bool holdSave, saveOwed;
+    public static bool SaveOwed { get { return saveOwed; } }
 
     // Into the first real run, exactly as PLAY does it (startMenu.play). Tests replace it.
     public static System.Action LoadRun = DefaultLoadRun;
@@ -94,10 +103,13 @@ public class ColdOpen : MonoBehaviour
     public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, GateOrder = 14, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
     public const int Shots = 13;
     public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;   // (ShipPx: the mock's; the ship is drawn at the run's own size, ShipShare)
+    // The home music fades out over this, from the moment the cold open begins (then it is stopped).
+    public const float MusicFadeSeconds = .6f;
     public const float SignUnits = 94f, SubUnits = 24f, SkipUnits = 22f;    // type sizes on the 800-unit canvas
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
     // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
     public const float SkipMargin = SkipPad + 30f;
+    public const float SkipInkUnits = 3f;                                       // the plate's ink outline (BackButton.InkDp)
 
     public static readonly Color Red = HomeIntro.SeamRed;
     public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
@@ -125,10 +137,12 @@ public class ColdOpen : MonoBehaviour
     readonly ColdOpenSim sim = new ColdOpenSim();
     HomeIntro intro;
     Camera cam;
-    bool built, left, wasDown, exiting;
+    bool built, left, wasDown, exiting, completed;
+    int completeIn = -1, prewarmStep;
     float rate, drain, exitTime, homeBase = 1f;
     Vector2 exitAt;
     AudioSource home;
+    float musicClock;
     float menuSize, runSize, shipShare = ShipPx / ColdOpenSim.MockW;
     int shipId = ShipId.Starter;
 
@@ -152,6 +166,12 @@ public class ColdOpen : MonoBehaviour
     Canvas canvas;
     RectTransform signRect, skipRect;
     Text sign, sub, skipLabel;
+    Image skipPlate, skipInk;
+    CelPress skipPress;
+    bool skipHeld, skipOver;
+    public Image SkipPlate { get { return skipPlate; } }
+    public Image SkipInk { get { return skipInk; } }
+    public bool SkipHeld { get { return skipHeld; } }
     Image signGlow;
     CanvasGroup signGroup;
 
@@ -253,6 +273,12 @@ public class ColdOpen : MonoBehaviour
         float runUnit = IntroLayout.Compute(runViewW, runSize * 2f).unit;
         if (runUnit > 0f) sim.SetPerch(perch * PerchSettings.SinTilt / runUnit, perch * PerchSettings.CosTilt / runUnit);
 
+        // No music under the first flight: the home music fades from here (Apply) and is stopped.
+        home = MenuMusic.HushForTutorial();
+        float musicBus = SoundSettings.MusicGain;
+        homeBase = home != null && musicBus > .001f ? home.volume / musicBus : 1f;
+        musicClock = 0f;
+
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
         Apply(0f);
@@ -336,39 +362,102 @@ public class ColdOpen : MonoBehaviour
         signGlow.rectTransform.offsetMin = new Vector2(-30f, -24f);
         signGlow.rectTransform.offsetMax = new Vector2(30f, 24f);
 
+        // (no best-fit on the big word: best-fit asks the dynamic font for every size it tries in one frame, and at a tablet's
+        // scale the sign's sizes overflowed Orbitron's 4096 atlas -- "Failed to update dynamic font", glyphs dropped. ApplyUi
+        // fits one size from the word's advances instead: SignSizeFor)
         sign = NeonText("Word", signRect, font, style, Mathf.RoundToInt(SignUnits), Color.white);
-        sign.resizeTextForBestFit = true;
-        sign.resizeTextMinSize = Mathf.CeilToInt(CodexUi.TextUnits);
-        sign.resizeTextMaxSize = Mathf.RoundToInt(SignUnits);
         var srt = sign.rectTransform;
         srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(1f, 1f);
         srt.offsetMin = new Vector2(0f, SubUnits + 8f); srt.offsetMax = Vector2.zero;
 
         sub = NeonText("Sub", signRect, font, style, Mathf.RoundToInt(SubUnits), Ink);
-        sub.resizeTextForBestFit = true;
-        sub.resizeTextMinSize = Mathf.CeilToInt(CodexUi.TextUnits);
-        sub.resizeTextMaxSize = Mathf.RoundToInt(SubUnits);
+        OneSizeText.Apply(sub, Mathf.CeilToInt(CodexUi.TextUnits), Mathf.RoundToInt(SubUnits));
         var brt = sub.rectTransform;
         brt.anchorMin = new Vector2(0f, 0f); brt.anchorMax = new Vector2(1f, 0f);
         brt.pivot = new Vector2(.5f, 0f);
         brt.offsetMin = Vector2.zero; brt.offsetMax = new Vector2(0f, SubUnits + 8f);
 
+        // SKIP in the game's NEUTRAL button style, drawn as the shared BACK is (BackButton; user, 2026-12-01): BONE Orbitron at one
+        // fitted size (OneSizeText) with an ink stroke, on the CARD plate (#151B30) inside an INK outline (SkipInkUnits wide), the same
+        // cartoon press (CelPress), click and light haptic (BackButton.Feedback). Its tap area (the plate and SkipPad round it) is
+        // over 44 pt; it sits top right inside the safe area (Layout).
         var skip = new GameObject("Skip", typeof(RectTransform));
         skip.transform.SetParent(canvas.transform, false);
         skipRect = (RectTransform)skip.transform;
         skipRect.anchorMin = skipRect.anchorMax = skipRect.pivot = new Vector2(1f, 1f);
         skipRect.sizeDelta = new Vector2(SkipW, SkipH);
-        var plate = CodexUi.NewImage("Plate", skipRect, white, new Color(0f, 0f, 0f, .6f));
-        plate.raycastTarget = false;
-        CodexUi.Stretch(plate.rectTransform);
-        CodexUi.AddOutline(plate.gameObject, new Color(1f, 1f, 1f, .35f), 1.5f);
-        skipLabel = CodexUi.NewText("Label", skipRect, font, "SKIP", Mathf.RoundToInt(SkipUnits), Ink, TextAnchor.MiddleCenter);
-        skipLabel.fontStyle = style;
+        skipInk = CodexUi.NewImage("Ink", skipRect, white, TagPalette.Ink);
+        skipInk.raycastTarget = false;
+        CodexUi.Stretch(skipInk.rectTransform);
+        skipPlate = CodexUi.NewImage("Plate", skipRect, white, TagPalette.NeutralPlate);
+        skipPlate.raycastTarget = false;
+        CodexUi.Stretch(skipPlate.rectTransform);
+        skipPlate.rectTransform.offsetMin = new Vector2(SkipInkUnits, SkipInkUnits);
+        skipPlate.rectTransform.offsetMax = new Vector2(-SkipInkUnits, -SkipInkUnits);
+        Font ui = font != null && font.name.StartsWith("Orbitron") ? font : CodexUi.FindFont();   // (the game's UI face)
+        skipLabel = CodexUi.NewText("Label", skipRect, ui, "SKIP", Mathf.RoundToInt(SkipUnits), TagPalette.Neutral, TextAnchor.MiddleCenter);
+        skipLabel.fontStyle = FontStyle.Bold;
         skipLabel.raycastTarget = false;
+        OneSizeText.Apply(skipLabel, Mathf.CeilToInt(CodexUi.TextUnits), Mathf.RoundToInt(SkipUnits));
         CodexUi.Stretch(skipLabel.rectTransform);
+        skipLabel.rectTransform.offsetMin = new Vector2(10f, 4f);
+        skipLabel.rectTransform.offsetMax = new Vector2(-10f, -4f);
+        var ink = skipLabel.gameObject.AddComponent<Outline>();
+        ink.effectColor = TagPalette.Ink;
+        ink.effectDistance = new Vector2(1.5f, -1.5f);
+        skipPress = CelPress.AddTo(skip, skipRect);
     }
 
     // White type in a red glow: the sign's lit tube (two red outlines, tight and wide, around a white core).
+    // The sign's type size (canvas units) for `word` in a band `width` wide: SignUnits when it fits, else as large as fits, never
+    // under the canvas's body size. Measured from the glyph advances at one small size (SignMeasureSize) -- advances scale with
+    // the size -- so the font is asked for one extra small size, never for the run of large ones best-fit would try.
+    public const int SignMeasureSize = 32;
+    public const float SignOutlineRoom = 10f;   // the wide outline's 4 units each side, and a little air
+    // The sign's size for each word at the band's current width (measured once a word: SignWarm does it ahead of time).
+    readonly int[] signSizes = new int[5];
+    float signSizesWidth = -1f;
+
+    int SignSize(string word, float w)
+    {
+        if (!Mathf.Approximately(w, signSizesWidth)) { signSizesWidth = w; System.Array.Clear(signSizes, 0, signSizes.Length); }
+        int i = WordIndex(word);
+        if (signSizes[i] == 0) signSizes[i] = SignSizeFor(sign.font, sign.fontStyle, word, w - SignOutlineRoom);
+        return signSizes[i];
+    }
+
+    static int WordIndex(string word)
+    {
+        for (int i = 1; i < 5; i++) if (ColdOpenSim.Text((ColdOpenSim.Word)i) == word) return i;
+        return 0;
+    }
+
+    // The sign's band width on this screen (canvas units).
+    float SignBandWidth()
+    {
+        if (canvas == null) return 120f;
+        Rect area = ((RectTransform)canvas.transform).rect;
+        float sf = Mathf.Max(canvas.scaleFactor, .0001f);
+        Rect safe = ScreenInfo.SafeArea;
+        float safeRight = Mathf.Max(0f, ScreenInfo.Width - safe.xMax) / sf, safeLeft = Mathf.Max(0f, safe.xMin) / sf;
+        return Mathf.Max(120f, area.width - safeLeft - safeRight - 48f);
+    }
+
+    public static int SignSizeFor(Font font, FontStyle style, string word, float width)
+    {
+        int max = Mathf.RoundToInt(SignUnits), min = Mathf.CeilToInt(CodexUi.TextUnits);
+        if (font == null || string.IsNullOrEmpty(word)) return max;
+        font.RequestCharactersInTexture(word, SignMeasureSize, style);
+        float at = 0f;
+        for (int i = 0; i < word.Length; i++)
+        {
+            CharacterInfo info;
+            at += font.GetCharacterInfo(word[i], out info, SignMeasureSize, style) ? info.advance : SignMeasureSize * .6f;
+        }
+        if (at <= 0f) return max;
+        return Mathf.Clamp(Mathf.FloorToInt(width * SignMeasureSize / at), min, max);
+    }
+
     static Text NeonText(string name, RectTransform parent, Font font, FontStyle style, int size, Color colour)
     {
         var t = CodexUi.NewText(name, parent, font, "", size, colour, TextAnchor.MiddleCenter);
@@ -427,6 +516,8 @@ public class ColdOpen : MonoBehaviour
         if (!Mathf.Approximately(hw, sim.halfW) || !Mathf.Approximately(hh, sim.halfH)) sim.Resize(hw, hh, unit);
         sim.Advance(dt);
         if (exiting) exitTime += dt;
+        if (completeIn > 0 && --completeIn == 0) Complete(true);
+        Prewarm();
         Apply(dt);
         if (exiting && !left && exitTime >= ColdOpenHandOff.ExitSeconds) Leave();
     }
@@ -462,13 +553,20 @@ public class ColdOpen : MonoBehaviour
     {
         if (!built || left) return;
         uiPress = false;
-        if (OnSkip(screen)) { uiPress = true; Skip(); return; }
+        // SKIP is a button: it squashes under the finger and skips when the finger lifts on it (slide off to cancel)
+        if (OnSkip(screen)) { uiPress = true; skipHeld = skipOver = true; if (skipPress != null) skipPress.Press(); return; }
         if (OnSign(screen)) { uiPress = true; sim.DismissSign(); return; }   // a tap on a sign only puts it out
         sim.Press(Local(screen));
     }
 
     public void PointerMove(Vector2 screen)
     {
+        if (skipHeld)
+        {
+            bool over = OnSkip(screen);
+            if (over != skipOver && skipPress != null) { if (over) skipPress.Press(); else skipPress.Release(); }
+            skipOver = over;
+        }
         if (!built || left || uiPress) return;
         sim.Move(Local(screen));
     }
@@ -476,8 +574,21 @@ public class ColdOpen : MonoBehaviour
     public void PointerUp()
     {
         if (!built || left) return;
+        if (skipHeld)
+        {
+            skipHeld = false;
+            if (skipPress != null) skipPress.Release();
+            if (skipOver) { uiPress = false; SkipTapped(); return; }
+        }
         if (uiPress) { uiPress = false; return; }
         sim.Release();
+    }
+
+    // A tap on SKIP: the shared BACK's feel (the press above, its click and light pulse: BackButton.Feedback), then SKIP.
+    void SkipTapped()
+    {
+        BackButton.Feedback();
+        Skip();
     }
 
     public void Skip()
@@ -514,9 +625,10 @@ public class ColdOpen : MonoBehaviour
                 }
                 break;
             case ColdOpenSim.Cue.Passed:
-                if (Completed != null) Completed();
+                // what is felt and heard lands on the blink; the mark (and its save) a couple of frames later
                 ColdOpenAudio.Play(ColdOpenAudio.Sound.Snap);
                 Haptics.Play(Haptics.Pulse.Firm);
+                if (!completed && completeIn < 0) completeIn = PassDeferFrames;
                 break;
             case ColdOpenSim.Cue.Shatter:
                 ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter);
@@ -526,7 +638,7 @@ public class ColdOpen : MonoBehaviour
                 Haptics.Play(Haptics.Pulse.Light);
                 break;
             case ColdOpenSim.Cue.Skipped:
-                if (Completed != null) Completed();
+                Complete(false);
                 Leave();
                 break;
             case ColdOpenSim.Cue.Finished:
@@ -534,6 +646,64 @@ public class ColdOpen : MonoBehaviour
                 break;
         }
         if (Cued != null) Cued(cue);
+    }
+
+    // The tutorial counts as done: once, whichever way (the pass's deferred frame, SKIP, or the hand-off if neither came).
+    void Complete(bool holdTheSave)
+    {
+        completeIn = -1;
+        if (completed) return;
+        completed = true;
+        holdSave = holdTheSave;
+        try { if (Completed != null) Completed(); }
+        finally { holdSave = false; }
+    }
+
+    // The save the pass held back: written at the hand-off (its frame is held on screen while the run loads).
+    static void WriteOwedSave()
+    {
+        if (!saveOwed) return;
+        saveOwed = false;
+        PrefsSaver.SaveNow();
+    }
+
+    // ------------------------------------------------------------------ prewarm
+
+    // Everything the pass frame and the way out would otherwise build or load on the spot, made ready while the pilot is
+    // still flying the HOLD (and the curtain's approach): one piece a frame, so no frame carries it all. The run's own
+    // blink effect (its runner, voice, clip and flash rigs: TeleportFx.Prewarm), the snap's and the shatter's voices
+    // (ColdOpenAudio.Prewarm), the later signs' type sizes and glyphs, the gateway's frames.
+    public bool Prewarmed { get { return prewarmStep >= PrewarmSteps; } }
+    const int PrewarmSteps = 6;
+
+    void Prewarm()
+    {
+        if (prewarmStep >= PrewarmSteps || sim.beat == ColdOpenSim.Beat.BarsDrop) return;
+        switch (prewarmStep)
+        {
+            case 0: if (ColdOpenAudio.Prewarm()) prewarmStep++; break;
+            case 1: SignWarm(ColdOpenSim.Word.LetGo); prewarmStep++; break;
+            case 2: SignWarm(ColdOpenSim.Word.TapPastIt); prewarmStep++; break;
+            case 3: SignWarm(ColdOpenSim.Word.Pause); prewarmStep++; break;
+            case 4:
+                for (int i = 0; i < TeleportPortalSprites.FrameCount; i++) TeleportPortalSprites.FrameAt(i);
+                prewarmStep++;
+                break;
+            default:
+                if (TeleportFx.Prewarm()) prewarmStep++;   // (a piece a frame; the clip loads off the main thread)
+                break;
+        }
+    }
+
+    // A sign's type size for the band it will have, and its glyphs (and PAUSE's line under it) in the font's atlas.
+    void SignWarm(ColdOpenSim.Word w)
+    {
+        if (sign == null || sign.font == null) return;
+        string word = ColdOpenSim.Text(w);
+        int size = SignSize(word, SignBandWidth());
+        sign.font.RequestCharactersInTexture(word, size, sign.fontStyle);
+        if (w == ColdOpenSim.Word.Pause && sub != null && sub.font != null)
+            sub.font.RequestCharactersInTexture(ColdOpenSim.PauseSub, sub.fontSize, sub.fontStyle);
     }
 
     // The cold open is over: the gateway opens at the ship and takes it, and then the run is asked for (Step). The
@@ -544,19 +714,35 @@ public class ColdOpen : MonoBehaviour
         exiting = true;
         exitTime = 0f;
         exitAt = sim.ship;
-        home = MenuMusic.Keeper;
-        float bus = SoundSettings.MusicGain;
-        homeBase = home != null && bus > .001f ? home.volume / bus : 1f;
+    }
+
+    // The home music's share of its volume, t seconds after the cold open began: 1 down to 0 over MusicFadeSeconds.
+    public static float MusicK(float t)
+    {
+        float gone = Mathf.Clamp01(t / MusicFadeSeconds);
+        return 1f - gone * gone * (3f - 2f * gone);
+    }
+
+    void FadeMusic(float dt)
+    {
+        if (home == null) return;
+        musicClock += dt;
+        float k = MusicK(musicClock);
+        if (k <= 0f) { home.volume = 0f; if (home.isPlaying) home.Stop(); home = null; return; }
+        home.volume = homeBase * SoundSettings.MusicGain * k;
     }
 
     void Leave()
     {
         if (left) return;
         left = true;
+        if (sim.passed) Complete(true);   // (never left before the mark)
+        if (home != null) { home.volume = 0f; home.Stop(); home = null; }   // (SKIP before the fade is done: silent now)
         if (intro != null) intro.WorldRate = 1f;
         var plan = PlanHandOff();
         if (Application.isPlaying && isActiveAndEnabled) { StartCoroutine(HandOff(plan)); return; }
         ColdOpenHandOff.Set(plan);
+        WriteOwedSave();
         // a finger that is down stays down across the load (the run is being flown, not resumed); a tap on SKIP is no hold
         if (!uiPress) TouchInput.CarryHold();
         if (LoadRun != null) LoadRun();
@@ -574,6 +760,7 @@ public class ColdOpen : MonoBehaviour
         catch (System.Exception e) { Debug.LogException(e); }
         ColdOpenHandOff.Set(plan);
         ColdOpenHandOff.Begin(frame);
+        WriteOwedSave();   // (behind the held frame)
         // a finger that is down stays down across the load (the run is being flown, not resumed); a tap on SKIP is no hold
         if (!uiPress) TouchInput.CarryHold();
         if (LoadRun != null) LoadRun();
@@ -674,7 +861,10 @@ public class ColdOpen : MonoBehaviour
         // ---- the curtain, or its pieces
         DrawCurtain(u, hw);
 
-        // ---- the way out: the gateway opens at the ship, and the home music falls away as the ship dives
+        // ---- the home music, fading out (none plays under the cold open)
+        FadeMusic(dt);
+
+        // ---- the way out: the gateway opens at the ship
         float dive = 1f;   // the ship's size as a share of its own: 1 until the gateway takes it, 0 once it is through
         if (exiting)
         {
@@ -682,11 +872,6 @@ public class ColdOpen : MonoBehaviour
             PortalArrival.DrawVortex(gate, gateCore, gateSparks, WorldManager.Worlds[0].portalColor, exitTime,
                                      ColdOpenHandOff.ExitPortalScale(exitTime), ColdOpenHandOff.ExitPortalAlpha(exitTime));
             gate.transform.localPosition = gateCore.transform.localPosition = gateSparks.transform.localPosition = new Vector3(exitAt.x, exitAt.y, 0f);
-            if (home != null)
-            {
-                float gone = Mathf.Clamp01(exitTime / ColdOpenHandOff.ExitSeconds);
-                home.volume = homeBase * SoundSettings.MusicGain * (1f - gone * gone * (3f - 2f * gone));
-            }
         }
 
         // ---- the ship, its two bars, a blink's afterimage
@@ -843,6 +1028,8 @@ public class ColdOpen : MonoBehaviour
         signRect.anchorMin = signRect.anchorMax = new Vector2(.5f, bottom ? 0f : 1f);
         signRect.pivot = new Vector2(.5f, bottom ? 0f : 1f);
         signRect.sizeDelta = new Vector2(w, h);
+        int fit = SignSize(word, w);
+        if (sign.fontSize != fit) sign.fontSize = fit;
         float top = Mathf.Max(area.height * ColdOpenSim.ShipTopLimit / ColdOpenSim.MockH, safeTop + SkipMargin + SkipH + 12f);
         signRect.anchoredPosition = bottom ? new Vector2(cx, safeBottom + area.height * 70f / ColdOpenSim.MockH) : new Vector2(cx, -top);
     }

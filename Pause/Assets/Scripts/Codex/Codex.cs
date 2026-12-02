@@ -55,6 +55,10 @@ public static class Codex
     // BackPaidKey: set (1) once the one-time back-pay below ran, synced with the cloud save (ProgressSnapshot
     // codexBackPaid, merged by OR), never cleared by a restore.
     public const string BackPaidKey = "codexBackPaid";
+    // Retired: the first cut of the song-mark fix sorted legacy marks once per device under this flag, which a paid list
+    // restored from the account afterwards slipped past. The marks are now settled on every load (SettleSongMarks) and
+    // nothing reads the flag; the name is kept so the tests' sandbox still saves and restores a device that has it.
+    public const string SongMarksKey = "codexSongMarks";
 
     // Raised whenever a NEW marker appears or is cleared (the home bubble listens).
     public static event Action NewChanged;
@@ -224,7 +228,7 @@ public static class Codex
         RaiseNewChanged();
         if (Application.isPlaying && SceneManager.GetActiveScene().name == "gameS1")
         {
-            if (song && CodexPayout.ForExtra(trackId) > 0) CodexToast.Announce(CodexToast.EntryHeading, "NEW MUSIC - COLLECT IN CODEX", null);
+            if (song && IsSongPending(trackId)) CodexToast.Announce(CodexToast.EntryHeading, "NEW MUSIC - COLLECT IN CODEX", null);
             else if (dust > 0) CodexToast.Announce(CodexToast.EntryHeading + "   +" + dust + " STAR DUST", "NEW BACKDROP", null);
         }
         return true;
@@ -449,8 +453,57 @@ public static class Codex
 
     static HashSet<string> Paid()
     {
-        if (paid == null) paid = ReadSet(PaidKey);
+        if (paid == null)
+        {
+            paid = ReadSet(PaidKey);
+            if (SettleSongMarks(paid)) { WritePaid(paid); PrefsSaver.MarkDirty(); }
+        }
         return paid;
+    }
+
+    // The season an untagged song mark counts for (see CodexPayout: LEGACY MARKS).
+    public const int LegacySongSeason = CodexPayout.LegacySongSeason;
+
+    // Settles what THIS device can prove about its legacy (untagged) song marks, on every load of the paid list (so
+    // after every cloud merge too: ProgressSnapshot.Apply -> OnExternalChange -> Reload). Idempotent: it only ever adds
+    // marks, the same ones each time, and what it adds is saved and synced like any paid id.
+    //   * the device still holds its Season 1 backup: the songs that save had paid get their Season 1 proof;
+    //   * the device is stamped Season 2 and never had Season 1 progress (no refund ever granted, no backup): its bare
+    //     marks were all written in Season 2, and are tagged so.
+    // Everything else is decided by CodexPayout.SongPaid from the marks alone. There is no once-per-device flag: a
+    // paid list restored from the account later is settled the same way as one that was here all along.
+    static bool SettleSongMarks(HashSet<string> done)
+    {
+        bool changed = false;
+        string json = PlayerPrefs.GetString(Season2Migration.S1BackupKey, "");
+        bool backup = !string.IsNullOrEmpty(json);
+        if (backup)
+        {
+            ProgressSnapshot s1;
+            if (ProgressSnapshot.TryParse(json, out s1) == ProgressSnapshot.ParseResult.Ok && s1 != null)
+                changed |= CodexPayout.AddSeason1Proof(done, s1.codexPaid);
+        }
+        else if (PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) >= SeasonConfig.CurrentSeason
+                 && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 0)
+            changed |= CodexPayout.SettleNeverSeason1(done);
+        return changed;
+    }
+
+    // Season2Migration, before it lets go of the device's Season 1 backup: what the backup proves is written into the
+    // paid list first (and so into the next cloud save), because after this nothing on the device can prove it.
+    public static void KeepSeason1SongProof()
+    {
+        paid = null;
+        Paid();
+    }
+
+    // The mark that says `id` was paid: a song's carries this season (CodexPayout.SongPayId), anything else is its id.
+    static string PayMark(string id) { return IsSongId(id) ? CodexPayout.SongPayId(id) : id; }
+
+    // Is `id` paid, by the marks in `done`? A song: this season (CodexPayout.SongPaid reads its legacy marks too).
+    static bool HasPaid(HashSet<string> done, string id)
+    {
+        return IsSongId(id) ? CodexPayout.SongPaid(done, id, SeasonConfig.CurrentSeason) : done.Contains(id);
     }
 
     static bool RewardsActive { get { return !DeveloperUnlocks.Enabled; } }
@@ -458,9 +511,17 @@ public static class Codex
     // The entry earns a reward the player has not collected yet.
     public static bool IsRewardPending(CodexEntry entry)
     {
-        if (entry == null || entry.category == CodexCategory.Log || !RewardsActive) return false;
+        if (entry == null || !RewardsActive) return false;
         EnsureLoaded();
-        return seen.Contains(entry.id) && !Paid().Contains(entry.id);
+        return Pending(entry, Paid());
+    }
+
+    // THE pending rule for an entry, shared by every count, list, label and collect below, so whatever the bar says is
+    // waiting is exactly what one COLLECT ALL pays: discovered for real (in PrefsKey), not paid, not the Log (free),
+    // and worth something (an entry paying 0 would read "1 TO COLLECT" and could never be cleared).
+    static bool Pending(CodexEntry e, HashSet<string> done)
+    {
+        return e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id) && CodexPayout.For(e) > 0;
     }
 
     public static bool IsRewardPending(string id) { return IsRewardPending(Find(id)); }
@@ -468,7 +529,7 @@ public static class Codex
     public static bool IsRewardCollected(string id)
     {
         EnsureLoaded();
-        return Paid().Contains(id);
+        return HasPaid(Paid(), id);
     }
 
     // Uncollected rewards in one tab.
@@ -479,7 +540,7 @@ public static class Codex
         var done = Paid();
         int n = 0;
         foreach (var e in Entries)
-            if (e.category == category && e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id)) n++;
+            if (e.category == category && Pending(e, done)) n++;
         return n;
     }
 
@@ -525,7 +586,7 @@ public static class Codex
         int dust = 0;
         foreach (var e in Entries)
         {
-            if (e.category == CodexCategory.Log || !seen.Contains(e.id) || done.Contains(e.id) || !pick(e)) continue;
+            if (!Pending(e, done) || !pick(e)) continue;
             done.Add(e.id);
             dust += CodexPayout.For(e);
         }
@@ -582,9 +643,18 @@ public static class Codex
 
     static bool IsSongId(string id) { return id != null && id.StartsWith("music_", StringComparison.Ordinal); }
 
+    // A heard song whose dust is still waiting for COLLECT this season.
+    public static bool IsSongPending(string trackId)
+    {
+        if (!IsSongId(trackId) || !RewardsActive || CodexPayout.ForExtra(trackId) <= 0) return false;
+        EnsureLoaded();
+        return seen.Contains(trackId) && !HasPaid(Paid(), trackId);
+    }
+
     // ---- pending combos and songs (not CodexEntry rows, so derived here from the saves) ----
 
-    // Ids ("fusion_bloom", "music_world_ember") found and not yet collected.
+    // Ids ("fusion_bloom", "music_world_ember") found, worth something and not yet collected (combos and songs alike:
+    // the counts, the labels and CollectExtras all read this list, so they can never disagree).
     static List<string> PendingExtras(string prefix)
     {
         var list = new List<string>();
@@ -596,13 +666,13 @@ public static class Codex
             foreach (var f in AtomFusionTable.All)
             {
                 string id = CodexPayout.FusionPayId(f);
-                if (FusionDiscoveryStore.IsDiscovered(f.id) && !done.Contains(id)) list.Add(id);
+                if (FusionDiscoveryStore.IsDiscovered(f.id) && CodexPayout.ForExtra(id) > 0 && !done.Contains(id)) list.Add(id);
             }
         }
         else
         {
             foreach (string id in seenOrder)
-                if (id.StartsWith(prefix, StringComparison.Ordinal) && CodexPayout.ForExtra(id) > 0 && !done.Contains(id)) list.Add(id);
+                if (id.StartsWith(prefix, StringComparison.Ordinal) && CodexPayout.ForExtra(id) > 0 && !HasPaid(done, id)) list.Add(id);
         }
         return list;
     }
@@ -628,13 +698,14 @@ public static class Codex
         EnsureLoaded();
         var done = Paid();
         foreach (var e in Entries)
-            if (e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id)) list.Add(e.id);
+            if (Pending(e, done)) list.Add(e.id);
         list.AddRange(PendingExtras(CodexPayout.FusionPrefix));
         list.AddRange(PendingExtras("music_"));
         return list;
     }
 
-    // Ids waiting in one tab, in the order its list shows them (catalogue order).
+    // Ids waiting in one tab, in catalogue order (the panel's COLLECT ALL walks them in its own list order: the sectioned
+    // tabs sort by world, see CodexPanel.PendingTabIds).
     public static List<string> PendingIdsIn(CodexCategory category)
     {
         var list = new List<string>();
@@ -642,7 +713,7 @@ public static class Codex
         EnsureLoaded();
         var done = Paid();
         foreach (var e in Entries)
-            if (e.category == category && seen.Contains(e.id) && !done.Contains(e.id)) list.Add(e.id);
+            if (e.category == category && Pending(e, done)) list.Add(e.id);
         return list;
     }
 
@@ -678,7 +749,7 @@ public static class Codex
         var done = Paid();
         int dust = 0;
         foreach (string id in ids)
-            if (done.Add(id)) dust += CodexPayout.ForExtra(id);
+            if (!HasPaid(done, id) && done.Add(PayMark(id))) dust += CodexPayout.ForExtra(id);
         if (dust == 0) return 0;
         WritePaid(done);
         StarDustLedger.Grant(dust);
@@ -745,7 +816,7 @@ public static class Codex
         var done = Paid();
         int n = 0;
         foreach (var e in Entries)
-            if (e.category == category && e.category != CodexCategory.Log && seen.Contains(e.id) && !done.Contains(e.id)) n += CodexPayout.For(e);
+            if (e.category == category && Pending(e, done)) n += CodexPayout.For(e);
         return n;
     }
 

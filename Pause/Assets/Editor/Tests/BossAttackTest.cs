@@ -13,6 +13,8 @@ using UnityEngine;
 //   * every shot starts at its part in the drawing on screen when it fires,
 //     on the boss -- never anywhere else on the screen;
 //   * lasers are rooted at their part, follow it, and grow out of it;
+//   * a laser leaves from the glow its boss's animation charges it in (the Iron
+//     Kraken's beak jet came out of its forehead, above the orb in its maw);
 //   * ricochets reflect off the rails' inner faces and splash after their
 //     bounces; splashers stop at the rail; pass-through shots never reflect;
 //   * a frozen world freezes all of it; a blink still erases shots and lasers;
@@ -46,6 +48,7 @@ public static class BossAttackTest
         {
             EveryBossHasASensibleSet();
             EmittersLandOnTheArt();
+            BeamsLeaveFromTheirCharge();
             ShotsStartAtTheirPart();
             LasersGrowOutOfTheirPart();
             RicochetsReflectOffTheRails();
@@ -133,6 +136,8 @@ public static class BossAttackTest
     {
         foreach (var t in atlases.Values) if (t != null) Object.DestroyImmediate(t);
         atlases.Clear();
+        foreach (var t in animSheets.Values) if (t != null) Object.DestroyImmediate(t);
+        animSheets.Clear();
     }
 
     // Alpha of the boss's drawing `frame` at cell pixel (x right, y down).
@@ -158,6 +163,40 @@ public static class BossAttackTest
     }
 
     static int FireFrameOf(BossDef boss, BossAttack a) => BossArt.AttackFrame(boss, a);
+
+    // ---- the fight's animation (BossAnim: what is on screen while a boss fights) ----
+
+    static readonly Dictionary<string, Texture2D> animSheets = new Dictionary<string, Texture2D>();
+
+    static Texture2D AnimSheet(BossDef boss, int sheet)
+    {
+        string path = "Assets/Art/Resources/Bosses/" + boss.artKey + BossAnim.Suffix + sheet + ".png";
+        Texture2D t;
+        if (animSheets.TryGetValue(path, out t) && t != null) return t;
+        if (!File.Exists(path)) return null;
+        t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        t.LoadImage(File.ReadAllBytes(path));
+        animSheets[path] = t;
+        return t;
+    }
+
+    // Luminance (premultiplied by alpha, 0..255) of BossAnim drawing `frame` at 384 reference cell pixel (x right, y down; the
+    // body cell is the centred 1 / Margin of the drawing); -1 when the boss has no such drawing.
+    internal static float AnimLuma(BossDef boss, int frame, int px, int py)
+    {
+        int cols = BossAnim.ColumnsFor(boss), framePx = BossAnim.FramePx(boss);
+        int per = cols * (BossAnim.MaxTexture / framePx);
+        var t = AnimSheet(boss, frame / per);
+        if (t == null) return -1f;
+        int i = frame % per, col = i % cols, row = i / cols;
+        float cell = t.width / (float)cols;
+        float refFrame = BossEmitterTable.CellPixels * BossAnim.Margin, pad = (refFrame - BossEmitterTable.CellPixels) * .5f;
+        float k = cell / refFrame;
+        int x = Mathf.Clamp(Mathf.FloorToInt(col * cell + (px + pad + .5f) * k), 0, t.width - 1);
+        int y = Mathf.Clamp(t.height - 1 - Mathf.FloorToInt(row * cell + (py + pad + .5f) * k), 0, t.height - 1);
+        Color c = t.GetPixel(x, y);
+        return (c.r * .3f + c.g * .59f + c.b * .11f) * c.a * 255f;
+    }
 
     // ---- tests ---------------------------------------------------------
 
@@ -194,6 +233,62 @@ public static class BossAttackTest
               File.Exists("Assets/Art/BossAttacks/src~/build_boss_attack_fx.py") &&
               BossAttackFx.Get(BossCatalog.All[0], BossAttackFx.Spark0) != null &&
               BossAttackFx.Get(BossCatalog.All[3], BossAttackFx.Ring) != null);
+    }
+
+    // A laser leaves from the glow it is charged in. The fight draws the boss from its BossAnim sheet (not the legacy drawing the
+    // muzzle table is measured on), and its first fire drawing lights the muzzle up: the charge orb, the eye, the cannon mouth.
+    // Each beam's muzzle (in the drawing it fires from) is within ChargeReach reference px of that glow's brightest spot: the
+    // pixels, within ChargeSearch of the muzzle, whose 5 x 5 smoothed brightness is within 15% of the brightest there.
+    // (user, 1.2.1: "the tide boss is shooting from its forhead": the Kraken's beak point sat on its snout, ~40 px above the
+    // orb its maw charges.)
+    const int ChargeSearch = 40, ChargeReach = 12;
+
+    static void BeamsLeaveFromTheirCharge()
+    {
+        int checkedBeams = 0;
+        foreach (var boss in BossCatalog.All)
+        {
+            if (AnimSheet(boss, 0) == null) continue;
+            foreach (var a in boss.attacks)
+            {
+                if (a.kind != BossAttackKind.Beam) continue;
+                int fire = BossAnim.Fire(BossAnim.PoseFor(boss, a), 0);
+                int n = 2 * (ChargeSearch + 2) + 1;
+                var reach = new List<string>();
+                bool ok = true;
+                foreach (int p in a.parts)
+                {
+                    var m = BossEmitters.Pixel(boss, p, FireFrameOf(boss, a));
+                    // brightness around the muzzle (2 px of border for the smoothing)
+                    var lum = new float[n, n];
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++)
+                            lum[y, x] = Mathf.Max(0f, AnimLuma(boss, fire, m.x - ChargeSearch - 2 + x, m.y - ChargeSearch - 2 + y));
+                    int w = 2 * ChargeSearch + 1;
+                    var smooth = new float[w, w];
+                    float peak = 0f;
+                    for (int y = 0; y < w; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            float sum = 0f;
+                            for (int dy = 0; dy < 5; dy++) for (int dx = 0; dx < 5; dx++) sum += lum[y + dy, x + dx];
+                            smooth[y, x] = sum / 25f;
+                            peak = Mathf.Max(peak, smooth[y, x]);
+                        }
+                    float nearest = float.MaxValue;
+                    for (int y = 0; y < w; y++)
+                        for (int x = 0; x < w; x++)
+                            if (smooth[y, x] >= peak * .85f)
+                                nearest = Mathf.Min(nearest, Mathf.Sqrt((x - ChargeSearch) * (x - ChargeSearch) + (y - ChargeSearch) * (y - ChargeSearch)));
+                    ok &= peak > 0f && nearest <= ChargeReach;
+                    reach.Add(BossEmitters.PartName(boss, p) + " (" + m.x + "," + m.y + ") " + nearest.ToString("F1") + " px");
+                }
+                checkedBeams++;
+                Check(boss.artKey + " " + a.name + ": leaves from the glow its anim fire drawing " + fire + " charges (" +
+                      string.Join(", ", reach) + ", within " + ChargeReach + ")", ok);
+            }
+        }
+        Check("every animated boss's beam was checked against its charge glow (" + checkedBeams + ")", checkedBeams >= 7);
     }
 
     // Every part's muzzle, in every drawing the boss can tell or fire from,

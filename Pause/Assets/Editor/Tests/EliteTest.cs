@@ -990,7 +990,7 @@ public static class EliteTest
         Check("a shielded ram costs the elite exactly one heart (RamWeight " + BossRam.RamWeight + "), pilot standing",
               e != null && e.Hearts == hearts - 1 && EliteShip.Rams == rams + 1 && collisionDetection.lifeCounter == 0);
         Check("... and it leaves the shield time unchanged (elite ram cost " + BossRam.EliteRamShieldCost + " s; a boss still pays " + BossRam.RamShieldCost + " s)",
-              BossRam.EliteRamShieldCost == 0f && BossRam.RamShieldCost == .6f && Mathf.Abs(collisionDetection.invTimer - 5.8f) < 1e-3f);
+              BossRam.EliteRamShieldCost == 0f && BossRam.RamShieldCost == .75f && Mathf.Abs(collisionDetection.invTimer - 5.8f) < 1e-3f);
         float timer = collisionDetection.invTimer;
         rig.Touch(e.gameObject);
         Check("... a ram the contact cooldown refused is throttled: no second word inside " + EliteShip.ShieldBlockedGap + " s", shieldWords.Count == 1);
@@ -1235,10 +1235,17 @@ public static class EliteTest
         {
             Fresh(.3f);
             string world = WorldManager.Worlds[w].displayName;
+            // Verdant on a set that deals launch sites as it scrolls (v3, the one VerdantBackdropTest flies for them): the landing pick
+            // was unseeded, and on the story loops (v1 / v2 / v4) a site is rare enough that a run could see none in 120 s
+            if (w == 2) BackdropVariants.For(world).Force = 3;
             var wb = WorldBackdrop.Create(world);
             wb.Show(world, false);
             var sites = new List<LandingSite>();
             for (int i = 0; i < 1800 / (w == 1 ? FrostTuning.GroundZoom : 1f) && LandingSites.Collect(sites) == 0; i++) wb.Step(1f / 15f);   // Frost landmarks ride the ground at .024 x GroundZoom (was 0.030): the first site needs a longer flight
+            // (the landing variant is not seeded here: on a layout whose launch ground is rare -- the story loops' painted ground, since
+            // 2026-11-30 -- none may scroll in by chance, so the test asks for one as the elite director does in a run, LandingSites.BringHome)
+            if (sites.Count == 0 && w == 2 && LandingSites.BringHome(string.Join(",", System.Array.ConvertAll(VerdantTuning.SiteKinds, k => k.ToString().ToLowerInvariant()))))
+                for (int i = 0; i < 600 && LandingSites.Collect(sites) == 0; i++) wb.Step(1f / 15f);
             bool background = sites.Count > 0;
             foreach (var st in sites) background &= st.order < 0 && st.scale < .5f && st.Valid && st.Position.y > -CameraFit.ViewTop * .5f;
             Check(world + ": its backdrop reports elite landing sites on its terrain, at background depth (" + sites.Count + ")", background);
@@ -1252,6 +1259,7 @@ public static class EliteTest
             Check(world + ": a parked elite rides its landmark", pad != null && Vector2.Distance(pad.transform.position, pad.Site.Position) < .01f);
             Object.DestroyImmediate(dir.gameObject);
             Object.DestroyImmediate(wb.gameObject);
+            if (w == 2) BackdropVariants.For(world).Force = 0;
         }
         Check("Space allows elites too (its sites: SpaceEliteTest)", EliteDirector.Blocked(0, 60f) == null);
     }

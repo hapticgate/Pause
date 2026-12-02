@@ -1,9 +1,12 @@
 name: Unity tests
 
 # Runs the project's custom editor test runner (AllTests) headless in the GameCI Unity
-# container, split into duration-balanced shards that run in parallel. PRs run only the
-# suites their diff can affect (plus a smoke set); master pushes and manual runs run
-# everything. See docs/ci-unity-tests.md (secrets UNITY_EMAIL, UNITY_PASSWORD).
+# container, split into duration-balanced shards that run in parallel. Tiers:
+#   PR tier      pull requests: only the suites the diff can affect, plus a smoke set (gate lane)
+#   master tier  pushes to master and release/**, manual runs: every suite (gate lane)
+#   full tier    nightly, and manual runs with full=true: every suite with PAUSE_TEST_FULL=1
+#                (every variant / device / seed)
+# See docs/ci-unity-tests.md (secrets UNITY_EMAIL, UNITY_PASSWORD).
 
 on:
   pull_request:
@@ -11,7 +14,7 @@ on:
     # Draft PRs are not tested: agents push to drafts often. Marking a PR ready runs the tests.
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [master]
+    branches: [master, "release/**"]
   # Nightly full-lane run (PAUSE_TEST_FULL=1: every variant, device and seed) on master.
   schedule:
     - cron: "0 3 * * *"
@@ -33,7 +36,7 @@ on:
         type: choice
         options: [xvfb, skip]
       shards:
-        description: "Max parallel shards (empty = repo variable UNITY_CI_SHARDS, else 4). 1 = serial through the global seat queue"
+        description: "Max parallel shards (empty = repo variable UNITY_CI_SHARDS, else 6, or 8 with full). 1 = serial through the global seat queue"
         required: false
         default: ""
       preview:
@@ -44,25 +47,30 @@ on:
 permissions:
   contents: read
 
-# Scheduled runs and manual runs get a per-run group (unity-schedule-<run id>), so a nightly can
-# neither cancel nor queue behind a PR run.
+# Scheduled runs get a per-run group (unity-schedule-<run id>), so a nightly can neither cancel nor
+# queue behind a PR run, and is never cancelled.
 # PRs: a newer push cancels the older run of the same PR only. Pushes to master: one group per
 # branch, so a newer merge cancels the older master run still queued or running (a burst of merges
 # tests only the latest master; the cancelled run belonged to a superseded commit and gates nothing).
-# Manual / scheduled runs are never cancelled. Draft runs (all jobs skipped) get their own group so
-# they cannot cancel a real run. Serial fallback (shards = 1) queues every run on one global group,
-# like the single-seat days.
+# Manual runs of the whole suite (no `suites`, no `preview`): one group per branch and lane, so
+# dispatching again on the same branch cancels the stale manual run instead of running beside it.
+# Manual runs with `suites` or `preview` keep a per-run group and are never cancelled.
+# Draft runs (all jobs skipped) get their own group so they cannot cancel a real run. Serial
+# fallback (shards = 1) queues every run on one global group, like the single-seat days.
 concurrency:
   group: >-
     ${{ (inputs.shards || vars.UNITY_CI_SHARDS) == '1' && 'unity-personal-seat' ||
     github.event_name == 'pull_request' && format('unity-pr-{0}{1}', github.event.pull_request.number, github.event.pull_request.draft && '-draft' || '') ||
     github.event_name == 'push' && format('unity-push-{0}', github.ref) ||
+    github.event_name == 'workflow_dispatch' && !inputs.suites && !inputs.preview && format('unity-dispatch-{0}-{1}', github.ref, inputs.full && 'full' || 'gate') ||
     format('unity-{0}-{1}', github.event_name, github.run_id) }}
-  cancel-in-progress: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && (inputs.shards || vars.UNITY_CI_SHARDS) != '1' }}
+  cancel-in-progress: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft) || (github.event_name == 'workflow_dispatch' && !inputs.suites && !inputs.preview)) && (inputs.shards || vars.UNITY_CI_SHARDS) != '1' }}
 
 env:
   UNITY_IMAGE_TAG: ubuntu-6000.3.23f1-android-3.2.2
-  MAX_SHARDS: ${{ inputs.shards || vars.UNITY_CI_SHARDS || '4' }}
+  # Default cap: 6 shards for the gate lane, 8 for the (three times longer) full lane. Every extra shard
+  # buys wall time with about 11 billed runner-minutes of setup (docs/ci-unity-tests.md has the table).
+  MAX_SHARDS: ${{ inputs.shards || vars.UNITY_CI_SHARDS || ((github.event_name == 'schedule' || inputs.full) && '8' || '6') }}
 
 jobs:
   plan:
@@ -96,6 +104,8 @@ jobs:
           INPUT_SUITES: ${{ inputs.suites }}
           INPUT_GRAPHICS: ${{ inputs.graphics }}
           INPUT_PREVIEW: ${{ inputs.preview }}
+          # Same condition as PAUSE_TEST_FULL below: the full lane balances on its own (much longer) suite times.
+          LANE: ${{ (github.event_name == 'schedule' || inputs.full) && 'full' || 'gate' }}
         run: |
           set -euo pipefail
           if [ "$FORK" = "true" ]; then
@@ -114,7 +124,7 @@ jobs:
               || { echo "::warning::Could not list PR files; running the full suite"; : > changed.txt; }
           fi
           ROOT="$PWD" python3 -I scripts/tools/ci_plan.py --event "$EVENT" --files changed.txt \
-            --suites "$INPUT_SUITES" --graphics "${INPUT_GRAPHICS:-xvfb}" --max-shards "$MAX_SHARDS" --out plan.json > plan.md
+            --suites "$INPUT_SUITES" --graphics "${INPUT_GRAPHICS:-xvfb}" --max-shards "$MAX_SHARDS" --lane "$LANE" --out plan.json > plan.md
           cat plan.md >> "$GITHUB_STEP_SUMMARY"
           echo "run=true" >> "$GITHUB_OUTPUT"
           echo "matrix=$(python3 -c 'import json;print(json.dumps(json.load(open("plan.json"))["matrix"]))')" >> "$GITHUB_OUTPUT"
@@ -147,11 +157,30 @@ jobs:
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
 
-      - name: Free disk space
+      # Freeing disk (~2.5 min) and pulling the ~4 GB editor image (~3 min) used to run one after
+      # the other around the checkout (~1.5 min). They are independent, so they now run detached
+      # while the checkout and the cache restore proceed; "Run suites" waits for the `done` marker.
+      - name: Free disk space and pull the editor image (background)
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift /usr/local/lib/node_modules
-          sudo docker image prune --all --force >/dev/null || true
-          df -h /
+          mkdir -p "$RUNNER_TEMP/prep"
+          cat > "$RUNNER_TEMP/prep/prep.sh" <<'PREP'
+          set -u
+          cd "$(dirname "$0")"
+          date +%s > start
+          echo "runner: $(nproc) CPUs, $(free -m | awk '/^Mem:/{print $2}') MB RAM"
+          df -h / | tail -1
+          for d in /usr/local/lib/android /opt/hostedtoolcache /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift /usr/local/lib/node_modules; do
+            sudo rm -rf "$d" &
+          done
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          docker pull -q "unityci/editor:${UNITY_IMAGE_TAG}"
+          echo "docker pull exit $? after $(( $(date +%s) - $(cat start) )) s"
+          wait
+          echo "disk freed after $(( $(date +%s) - $(cat start) )) s"
+          df -h / | tail -1
+          date +%s > done
+          PREP
+          nohup setsid bash "$RUNNER_TEMP/prep/prep.sh" > "$RUNNER_TEMP/prep/prep.log" 2>&1 < /dev/null &
 
       - uses: actions/checkout@v4
 
@@ -218,16 +247,20 @@ jobs:
           # Deactivate (return the entitlement-based Personal seat) once, on any exit from here on.
           # Non-fatal; credentials come from the environment only; output is the client's own log.
           release() {
+            echo "editor_end $(date +%s)" >> /workspace/ci-out/phases.txt
             if "$LIC" --deactivate-all --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/deact.log 2>&1; then
               touch /workspace/ci-out/deactivated; echo "Unity seat deactivated"
             else
               echo "WARNING: Unity deactivation failed:"; cat /tmp/deact.log
             fi
+            echo "released $(date +%s)" >> /workspace/ci-out/phases.txt
           }
           trap release EXIT
           echo "Personal license activated"
+          echo "activated $(date +%s)" >> /workspace/ci-out/phases.txt
           apt-get update -qq >/dev/null 2>&1
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 >/dev/null 2>&1 || true
+          echo "editor_start $(date +%s)" >> /workspace/ci-out/phases.txt
           xvfb-run -a -s "-screen 0 1280x720x24" \
             /opt/unity/Editor/Unity -batchmode -quit -force-glcore \
             -projectPath /workspace/Pause \
@@ -239,8 +272,16 @@ jobs:
           INNER
           sed -i 's/^          //' ci-out/run.sh
 
+          # Wait for the background disk cleanup and image pull started before the checkout (20 min cap;
+          # if the pull failed or timed out, `docker run` below pulls the image itself).
+          echo "step_start $(date +%s)" > ci-out/phases.txt
+          for _ in $(seq 600); do [ -f "$RUNNER_TEMP/prep/done" ] && break; sleep 2; done
+          [ -f "$RUNNER_TEMP/prep/done" ] || echo "::warning::Background runner prep did not finish in 20 minutes; continuing"
+          cat "$RUNNER_TEMP/prep/prep.log" 2>/dev/null || true
+          echo "prep_done $(date +%s)" >> ci-out/phases.txt
           # Stagger logins so the shards do not hit the licensing service in the same second.
-          sleep $((SHARD * 20))
+          sleep $((SHARD * 4))
+          echo "container_start $(date +%s)" >> ci-out/phases.txt
           # Tail the log so progress is visible in the Actions UI.
           touch ci-out/unity.log
           ( tail -n +1 -F ci-out/unity.log 2>/dev/null & echo $! > ci-out/tail.pid )
@@ -283,6 +324,23 @@ jobs:
             fails=$(grep -E '^\[ALL\] [A-Za-z0-9_]+: FAIL' "$log" || true)
             if [ -n "$fails" ]; then echo "**Failed suites**"; echo '```'; echo "$fails"; echo '```'; fi
             echo "Passed suites: $(grep -cE '^\[ALL\] [A-Za-z0-9_]+: PASS' "$log")"
+            # Where this shard's time went (seconds), from the phase stamps written around the container.
+            if [ -s ci-out/phases.txt ]; then
+              echo; echo "| phase | seconds |"; echo "|---|---|"
+              awk -v job="$(cat "$RUNNER_TEMP/prep/start" 2>/dev/null)" '
+                { t[$1] = $2 }
+                function row(name, a, b) { if (a != "" && b != "") printf "| %s | %d |\n", name, b - a }
+                END {
+                  row("checkout + Library cache restore (disk cleanup and image pull run alongside)", job, t["step_start"])
+                  row("wait for the image pull to finish", t["step_start"], t["prep_done"])
+                  row("login stagger + container start + license activation", t["prep_done"], t["activated"])
+                  row("install Xvfb / Mesa", t["activated"], t["editor_start"])
+                  row("Unity editor (startup + import + suites)", t["editor_start"], t["editor_end"])
+                  row("return the license seat", t["editor_end"], t["released"])
+                }' ci-out/phases.txt
+              grep -E '^\[ALL\] [0-9]+ suites, ' "$log" | sed -E 's/.*tests ([0-9.]+)s \(startup ([0-9.]+)s\).*/\nOf the editor time: startup and import \2 s, suites \1 s./' | tail -2
+              echo; echo "Slowest suites: $(grep -E '^\[ALL\] slowest: ' "$log" | tail -1 | cut -c16-)"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
           if ! grep -q '^\[ALL\] RESULT: PASS' "$log"; then
             echo "::error::No '[ALL] RESULT: PASS' line in the Unity log"
@@ -298,6 +356,7 @@ jobs:
             ci-out/unity.log
             ci-out/suites.txt
             ci-out/exit-code.txt
+            ci-out/phases.txt
           if-no-files-found: ignore
 
       # Manual `preview` runs only: each <name>_frames/ folder of PNGs becomes <name>.gif (15 fps), then everything is uploaded.

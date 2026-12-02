@@ -48,6 +48,21 @@ public sealed class SentryTurret
         if (headSprite == null) headSprite = Cell("GoldWarden_turret_head");
     }
 
+    static Sprite assembled;
+
+    // The open turret as ONE drawing (the head straight up over the base, as Show draws it): what a single-image
+    // preview shows of the deployed sentry (the dock's attack preview, the title screen's sentries:
+    // ShipFxArt.UltimatePart.Turret). Baked offline (GoldWarden_turret_open = turret_head alpha-composited over
+    // turret_base, same 256 px cell); no texture is read back at runtime. Null when the art is missing.
+    public static Sprite Assembled
+    {
+        get
+        {
+            if (assembled == null) assembled = Cell("GoldWarden_turret_open");
+            return assembled;
+        }
+    }
+
     void Build()
     {
         LoadSprites();

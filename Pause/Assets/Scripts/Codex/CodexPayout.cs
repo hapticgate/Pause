@@ -26,7 +26,7 @@ using System.Collections.Generic;
 //   Combos (atomic fusions): pairs    8
 //   Combos: triples (Singularity)     15
 //   Music: a world / credits theme    5
-//   Music: a boss track               8
+//   Music: a boss track               8   (songs wait for COLLECT, once per season: SongPayId)
 //   Backdrops (one per world variant) 5
 //   SUPER RARE (25): the last world's boss, and the Paragon ship.
 //
@@ -45,6 +45,62 @@ public static class CodexPayout
     // Paid-list ids of the things that are not CodexEntry rows (they share Codex.PaidKey, so one guard covers all).
     public const string FusionPrefix = "fusion_";
     public static string FusionPayId(FusionDef f) { return FusionPrefix + f.key; }
+
+    // A song's mark in Codex.PaidKey is its track id tagged with the season it was collected in
+    // ("music_world_ember@s2"). Songs re-lock with each season reset (Season2Migration.ResetCodex clears the heard set),
+    // so a song heard again in a new season waits for COLLECT once more in that season, and its tagged mark (unioned
+    // like every paid id in cloud merges) stops it paying twice within the season.
+    //
+    // LEGACY MARKS. A bare track id was written before songs were tagged: in Season 1, and by the first Season 2 build
+    // (1.2.0) for a song collected in Season 2. The bare mark alone cannot say which, and guessing "Season 1" paid a
+    // 1.2.0 collection a second time. So the answer lives in the saved progress itself, cloud copy included:
+    //   * a bare mark counts as LegacySongSeason's (Season 2: paid, never again this season) ...
+    //   * ... unless the save also carries that song's SEASON 1 PROOF, "<track>@s1": then the bare mark is the Season 1
+    //     payment, and the song is collectable once in Season 2 (its "@s2" mark then settles it).
+    // The proof is written where a Season 1 save becomes a Season 2 one, the only moment every bare mark is known to
+    // be Season 1's (Season2Migration.ResetCodex, on the snapshot: the device's own migration and both sides of a cloud
+    // merge go through it), and from a device's Season 1 backup while it still has one (Codex.SettleSongMarks). A save
+    // that never had Season 1 progress gets its bare marks tagged "@s2" outright (SettleNeverSeason1). Every mark is a
+    // paid id like any other: unioned by the cloud merge, never removed, so the rule gives the same answer on every
+    // device of the account, on every load, however often it runs. What cannot be proven (a save migrated by 1.2.0
+    // whose Season 1 backup is gone) stays paid: a Season 1 song there is not offered again, and nothing pays twice.
+    public const string SongSeasonTag = "@s";
+    public const int LegacySongSeason = 2;
+    public static string SongPayId(string trackId) { return SongPayId(trackId, SeasonConfig.CurrentSeason); }
+    public static string SongPayId(string trackId, int season) { return trackId + SongSeasonTag + season; }
+
+    public static bool IsSongId(string id) { return id != null && id.StartsWith("music_", System.StringComparison.Ordinal); }
+    // A legacy (untagged) song mark.
+    public static bool IsBareSongMark(string id) { return IsSongId(id) && id.IndexOf(SongSeasonTag, System.StringComparison.Ordinal) < 0; }
+
+    // Was `trackId` paid in `season`, by the marks in `paid`?
+    public static bool SongPaid(System.Collections.Generic.ICollection<string> paid, string trackId, int season)
+    {
+        if (paid == null || trackId == null) return false;
+        if (paid.Contains(SongPayId(trackId, season))) return true;
+        return season == LegacySongSeason && paid.Contains(trackId) && !paid.Contains(SongPayId(trackId, 1));
+    }
+
+    // `s1Paid` is a SEASON 1 save's paid list: its bare song marks get their Season 1 proof in `paid`. True if any was added.
+    public static bool AddSeason1Proof(System.Collections.Generic.ISet<string> paid, System.Collections.Generic.IEnumerable<string> s1Paid)
+    {
+        bool changed = false;
+        if (paid == null || s1Paid == null) return false;
+        foreach (string id in new System.Collections.Generic.List<string>(s1Paid))
+            if (IsBareSongMark(id)) changed |= paid.Add(SongPayId(id, 1));
+        return changed;
+    }
+
+    // `paid` belongs to a Season 2 save that NEVER had Season 1 progress: every bare song mark in it was written in
+    // Season 2, and is tagged so (a proof arriving later from another history of the account cannot reopen it).
+    public static bool SettleNeverSeason1(System.Collections.Generic.ISet<string> paid)
+    {
+        bool changed = false;
+        if (paid == null) return false;
+        foreach (string id in new System.Collections.Generic.List<string>(paid))
+            if (IsBareSongMark(id) && !paid.Contains(SongPayId(id, 1))) changed |= paid.Add(SongPayId(id, LegacySongSeason));
+        return changed;
+    }
 
     // Star dust for a non-entry find: a combo ("fusion_bloom"), a music track ("music_..."), a backdrop ("bd_...").
     // 0 for anything else (unknown / future ids, the always-open codex theme).

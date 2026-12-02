@@ -9,7 +9,7 @@ using UnityEngine;
 //   * a roster pilot's hold row is clamped (EnemyBrain.ZoneHoldY);
 //   * an elite sorts UNDER the side rails (hull, plumes, lights, glows, hearts);
 //   * a boss starting destroys every elite for no score and no escape loss and blocks new ones;
-//   * an escape spools its engines, then boosts past its top speed and leaves;
+//   * an escape spools its engines, then boosts past its top speed and leaves (each exit in detail: EliteExitTest);
 //   * EliteTuning.AttackRate shortens every gap between attacks.
 //
 //   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites EliteFightZoneTest

@@ -88,9 +88,10 @@ public sealed partial class BossPatternRunner
 {
     public const int MaxSealShots = 62;
     readonly bool[] sealLive = new bool[MaxStreams], sealBroken = new bool[MaxStreams];
-    readonly float[] sealAt = new float[MaxStreams], sealFall = new float[MaxStreams], sealUntil = new float[MaxStreams];
+    readonly float[] sealAt = new float[MaxStreams], sealFall = new float[MaxStreams], sealUntil = new float[MaxStreams], sealWarn = new float[MaxStreams];
     readonly int[] sealCount = new int[MaxStreams], sealWeak = new int[MaxStreams], sealBase = new int[MaxStreams];
     readonly ulong[] sealSeen = new ulong[MaxStreams];   // the places already known to be gone (bit n = place n)
+    readonly bool[] sealFell = new bool[MaxStreams];     // its fall has started (its slam played)
 
     // (tests, the actor) the weak spot's place, whether it has crumbled, how long after the wall leaves the boss it starts to fall,
     // its line, and how many shots it was built from
@@ -99,6 +100,7 @@ public sealed partial class BossPatternRunner
     public float SealFallSeconds(int stream) => sealFall[stream];
     public float SealFormY(int stream) => FormY(pat.streams[stream]);
     public int SealShots(int stream) => sealCount[stream];
+    public float SealWarning(int stream) => sealWarn[stream];   // from the tell's start until the wall moves (BossPauseCue shows for it)
     public int SealHoles { get; private set; }   // holes opened round a shot the player shot down
 
     void ResetSeal()
@@ -106,7 +108,7 @@ public sealed partial class BossPatternRunner
         SealHoles = 0;
         for (int i = 0; i < MaxStreams; i++)
         {
-            sealLive[i] = sealBroken[i] = false; sealAt[i] = sealFall[i] = sealUntil[i] = 0f;
+            sealLive[i] = sealBroken[i] = sealFell[i] = false; sealAt[i] = sealFall[i] = sealUntil[i] = sealWarn[i] = 0f;
             sealCount[i] = sealWeak[i] = sealBase[i] = 0; sealSeen[i] = 0UL;
         }
     }
@@ -119,6 +121,7 @@ public sealed partial class BossPatternRunner
         gapNow[i] = Mathf.Clamp(p.x + away * BossPauseCheck.WeakStep, -lim, lim);
         float y = FormY(s), edge = host.RailEdge;
         float warn = tell + Spray(s) + s.holdSeconds;
+        sealWarn[i] = warn;
         host.Mark(new Vector2(-edge, y), new Vector2(edge, y), .22f, warn);                       // the wall's line, rail to rail
         host.Mark(new Vector2(gapNow[i], y), new Vector2(gapNow[i], y), s.pitch + .1f, warn);     // its weak spot
     }
@@ -136,7 +139,7 @@ public sealed partial class BossPatternRunner
         float x0 = g - pitch * .5f - (left - 1) * pitch;
         sealBase[i] = 1 + i * 64;
         for (int k = 0; k < n; k++) SealShot(i, s, x0 + k * pitch, y, t, m, sealBase[i] + k);
-        sealLive[i] = n > 0; sealBroken[i] = false; sealSeen[i] = 0UL;
+        sealLive[i] = n > 0; sealBroken[i] = sealFell[i] = false; sealSeen[i] = 0UL;
         sealCount[i] = n; sealWeak[i] = left - 1;
         sealAt[i] = clock; sealFall[i] = t + s.holdSeconds;
         // watched until it is well into the ship's rows (after that a shot leaving play is the wall leaving, not a hole)
@@ -161,6 +164,8 @@ public sealed partial class BossPatternRunner
     //   * a shot of it that is gone (shot down by a drone, an ultimate, a sentry, a blink landing; spent on the ship) takes its
     //     two neighbours with it, once: ONE hit is a hole three shots wide;
     //   * with no pause left to spend, the weak spot crumbles (once), from just before the wall moves on.
+    const float HoleSoundAfterFall = .6f;   // s after the wall lets go that a hole still sounds
+
     void SealStep()
     {
         if (pat == null || host == null) return;
@@ -169,11 +174,18 @@ public sealed partial class BossPatternRunner
             if (!sealLive[i]) continue;
             float age = clock - sealAt[i];
             if (age > sealUntil[i]) { sealLive[i] = false; continue; }
+            if (!sealFell[i] && age >= sealFall[i]) { sealFell[i] = true; host.Cue(BossCue.WallSlam); }   // the hanging wall lets go
             int n = sealCount[i];
+            // one pass over the pool for the whole wall (it was one per slot, every frame the wall is up), and none at all
+            // once every slot has been seen gone
+            ulong all = n >= 64 ? ulong.MaxValue : (1UL << n) - 1UL;
+            ulong alive = (sealSeen[i] & all) == all ? all : host.ShotGroupsAlive(sealBase[i], n);
             for (int k = 0; k < n; k++)
             {
-                if ((sealSeen[i] >> k & 1UL) != 0UL || host.ShotGroupAlive(sealBase[i] + k)) continue;
+                if ((sealSeen[i] >> k & 1UL) != 0UL || (k < 64 ? (alive >> k & 1UL) != 0UL : host.ShotGroupAlive(sealBase[i] + k))) continue;
                 SealHoles++;
+                // a hole shot in the hanging (or just-let-go) wall sounds; its shots leaving the screen below do not
+                if (age < sealFall[i] + HoleSoundAfterFall) host.Cue(BossCue.WallHole);
                 for (int d = -1; d <= 1; d++)
                 {
                     int q = k + d;
@@ -191,6 +203,7 @@ public sealed partial class BossPatternRunner
                 sealSeen[i] |= 1UL << q;
             }
             sealBroken[i] = true;
+            host.Cue(BossCue.WallHole);   // the weak spot crumbles
         }
     }
 }

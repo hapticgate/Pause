@@ -2,8 +2,9 @@
 """Plan the Unity CI run: pick suites, then pack them into duration-balanced shards.
 
 Usage (env ROOT = repo root; see .github/workflows/unity-tests.yml):
-  ci_plan.py --event pull_request --files changed.txt --max-shards 4 --out plan.json
-  ci_plan.py --event push --max-shards 4
+  ci_plan.py --event pull_request --files changed.txt --max-shards 6 --out plan.json
+  ci_plan.py --event push --max-shards 6
+  ci_plan.py --event schedule --lane full
   ci_plan.py --event workflow_dispatch --suites A,B --graphics skip
 
 Selection:
@@ -13,9 +14,13 @@ Selection:
     widened to EVERY suite when the change touches the workflow, this planner, the
     runner/harness (AllTests.cs, TestHarness*.cs), ProjectSettings, Packages, or when the
     mapping selects more than FULL_THRESHOLD of the suites (or the file list is unavailable).
-Packing: longest-first onto the least-loaded shard, using scripts/ci-suite-times.txt
-(seconds per suite; unknown suites get DEFAULT_SECONDS). Shard count is capped so a shard
-carries at least TARGET_SECONDS of work (each shard pays ~10 min of editor start/import).
+Packing: longest-first onto the least-loaded shard, using the lane's measured table:
+scripts/ci-suite-times.txt (gate lane) or scripts/ci-suite-times-full.txt (--lane full,
+PAUSE_TEST_FULL=1, where the sweeps make some suites 10x longer). Seconds per suite; a suite
+missing from the full table uses its gate time, one missing from both gets DEFAULT_SECONDS.
+Refresh both with scripts/tools/ci_suite_times.py. Shard count is capped so a shard carries
+at least TARGET_SECONDS of work (each shard pays ~11 billed minutes of runner setup, image pull
+and editor start, so a small PR selection stays on one or two shards).
 Writes JSON {"mode","reason","suites","shards","matrix":{"include":[{"shard","suites","est"}]}} and
 a markdown summary on stdout.
 """
@@ -24,14 +29,16 @@ import argparse, json, math, os, re, subprocess, sys
 ROOT = os.environ.get("ROOT") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TESTS = "Pause/Assets/Editor/Tests"
 DEFAULT_SECONDS = 8.0
-TARGET_SECONDS = 480.0
+TARGET_SECONDS = 900.0
 FULL_THRESHOLD = 0.45
 SMOKE = "AchievementCatalogTest,WorldLogicTest,RowHeartsTest,ColumnSpeedTest"
 FULL_TRIGGERS = (
     ".github/workflows/unity-tests.yml",
     "scripts/tools/ci_plan.py",
     "scripts/tools/affected_tests.py",
+    "scripts/tools/ci_suite_times.py",
     "scripts/ci-suite-times.txt",
+    "scripts/ci-suite-times-full.txt",
     TESTS + "/AllTests.cs",
     TESTS + "/TestHarness",
     "Pause/ProjectSettings/",
@@ -67,13 +74,18 @@ def graphics_suites(suites):
     return out
 
 
-def durations():
+def durations(lane="gate"):
     d = {}
-    with open(os.path.join(ROOT, "scripts", "ci-suite-times.txt")) as f:
-        for line in f:
-            p = line.split()
-            if len(p) == 2:
-                d[p[0]] = float(p[1])
+    names = ["ci-suite-times.txt"] + (["ci-suite-times-full.txt"] if lane == "full" else [])
+    for name in names:   # the full table overrides the gate one
+        p = os.path.join(ROOT, "scripts", name)
+        if not os.path.isfile(p):
+            continue
+        with open(p) as f:
+            for line in f:
+                p = line.split()
+                if len(p) == 2 and not p[0].startswith("#"):
+                    d[p[0]] = float(p[1])
     return d
 
 
@@ -103,12 +115,13 @@ def main():
     ap.add_argument("--files", help="file with changed paths, one per line (pull_request)")
     ap.add_argument("--suites", default="")
     ap.add_argument("--graphics", default="xvfb")
-    ap.add_argument("--max-shards", type=int, default=4)
+    ap.add_argument("--max-shards", type=int, default=6)
+    ap.add_argument("--lane", default="gate", choices=["gate", "full"])
     ap.add_argument("--out", default="plan.json")
     a = ap.parse_args()
 
     everything = all_suites()
-    dur = durations()
+    dur = durations(a.lane)
     notes = []
     if a.suites.strip():
         want = [s.strip() for s in a.suites.split(",") if s.strip()]
@@ -149,13 +162,13 @@ def main():
     n = max(1, min(a.max_shards, len(chosen), math.ceil(est / TARGET_SECONDS)))
     bins = pack(chosen, n, dur)
     include = [{"shard": i, "suites": ",".join(b[1]), "est": round(b[0])} for i, b in enumerate(bins)]
-    plan = {"mode": mode, "reason": reason, "suites": len(chosen), "shards": n,
+    plan = {"mode": mode, "reason": reason, "lane": a.lane, "suites": len(chosen), "shards": n,
             "matrix": {"include": include}}
     with open(a.out, "w") as f:
         json.dump(plan, f)
 
     print("### Test plan")
-    print(f"Mode **{mode}**: {reason}. {len(chosen)} of {len(everything)} suites, est. {round(est)} s of suite time over {n} shard(s).")
+    print(f"Mode **{mode}**, lane **{a.lane}**: {reason}. {len(chosen)} of {len(everything)} suites, est. {round(est)} s of suite time over {n} shard(s).")
     for it in include:
         print(f"- shard {it['shard']} (~{it['est']} s): {it['suites']}")
     if notes:

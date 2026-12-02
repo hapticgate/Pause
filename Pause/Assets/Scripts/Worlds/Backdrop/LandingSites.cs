@@ -180,7 +180,23 @@ public static class LandingSites
         var set = wb != null ? wb.Current : null;
         if (set == null || set.Director == null || !set.Complete) return 0;
         set.Director.LandingSites(into);
+        if (set.GroundScale > 1.001f) KeepInZoomedView(set, into);
         return into.Count;
+    }
+
+    // Down low (an altitude change) the ground is drawn GroundScale x larger about the view's centre, so a site the director
+    // still reports as on its ground band can be off the drawn view: only the sites whose drawn point is in view (the band the
+    // directors use at cruise: above the lower 15% of the bottom half, below the top 15%, clear of the side edges) are offered.
+    public const float ZoomedTop = .85f, ZoomedBottom = -.15f, ZoomedSide = .25f;
+    public static void KeepInZoomedView(BackdropSet set, List<LandingSite> into)
+    {
+        Vector3 c = set.Root.position;
+        float hw = set.HalfWidth, hh = set.HalfHeight;
+        for (int i = into.Count - 1; i >= 0; i--)
+        {
+            Vector3 p = into[i].Position - c;
+            if (p.y > hh * ZoomedTop || p.y < hh * ZoomedBottom || Mathf.Abs(p.x) > hw - ZoomedSide) into.RemoveAt(i);
+        }
     }
 
     // Test / preview hook: a fixed list instead of the backdrop's.

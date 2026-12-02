@@ -244,9 +244,10 @@ public partial class SpaceDirector : BackdropDirector
     public SpaceDirector() : base(1988) { }
 
     // Planetfall: hold back new planets and structures while its planet is up.
-    // Lift-off: the interlude is calm space with the planet left behind (no
-    // hero planet, no rocks).
-    public static bool Quiet { get { return Planetfall.Live != null || Liftoff.Live != null; } }
+    // Lift-off: the interlude is the flight to the next planet (LegPlanet: no
+    // other hero planet, no rocks), and that planet holding behind the last
+    // world's portal round to Space keeps it so.
+    public static bool Quiet { get { return Planetfall.Live != null || Liftoff.Live != null || LegPlanet.HoldsSky; } }
 
     // Planets, planetoids and moons: what the depth model governs.
     public IList<BackdropPool> Bodies { get { return bodies; } }
@@ -315,6 +316,7 @@ public partial class SpaceDirector : BackdropDirector
         BuildAsteroidDrift();
         BuildExtras();
         BuildDocks();
+        BuildLandmarks();
 
         // Stars sit at their own small spread of depths: the farther, the
         // smaller, dimmer and slower. Most are pinpoints, a few glint.
@@ -377,6 +379,7 @@ public partial class SpaceDirector : BackdropDirector
     protected override void Step(float dt, float v)
     {
         StepStory(dt, v);
+        StepLandmarks(dt, v);
         foreach (var w in wisps.items)
         {
             if (!w.active) continue;
@@ -884,6 +887,27 @@ public abstract class PlanetDirector : BackdropDirector
 
     protected PlanetDirector(int seed) : base(seed) { }
 
+    // The launch-strip sites (names[firstSite..]) take their idle / open
+    // cells, and the whole strip, from the docks atlas. A strip shorter than
+    // minCells (or a missing atlas) clears that site's closed and open
+    // drawings, so it is simply never spawned. Returns one strip per name
+    // (null below firstSite and for a cleared site); closed / open are
+    // filled in place.
+    protected static Sprite[][] BindLaunchFrames(BackdropAtlas docks, string[] names, int firstSite, int minCells,
+                                                 int idleCell, int openCell, Sprite[] closed, Sprite[] open)
+    {
+        var launch = new Sprite[names.Length][];
+        for (int k = firstSite; k < launch.Length; k++)
+        {
+            var f = docks.Frames(names[k]);
+            if (f.Length < minCells) { closed[k] = open[k] = null; continue; }
+            launch[k] = f;
+            closed[k] = f[idleCell];
+            open[k] = f[openCell];
+        }
+        return launch;
+    }
+
     public IList<BackdropPool> Landmarks { get { return landmarks; } }
 
     protected BackdropPool LandmarkPool(string layer, int capacity, int orderOffset = 0)
@@ -917,5 +941,52 @@ public abstract class PlanetDirector : BackdropDirector
         p.color = Color.white;
         if (Chance(0.5)) p.body.localScale = new Vector3(-1f, 1f, 1f);
         return p;
+    }
+
+    // The baked layouts' live overlays (EmberBaked / TideBaked / VerdantBaked): six copies of each overlay, [overlay * 6 + column * 2 + slot],
+    // each taken from the pool, given the layer's rate and the overlay's first frame, then all hidden. Every piece is taken before any is
+    // hidden: Spawn hands out the first idle one, so hiding early would hand the same piece out again.
+    protected void InitOverlayCopies(BackdropPool pool, BackdropPiece[] pieces, Sprite[][] frames, string layer)
+    {
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            var p = pool.Spawn();
+            pieces[i] = p;
+            if (p == null) continue;
+            p.rate = set.Spec.Rate(layer);
+            p.color = Color.white;
+            var fr = frames[i / 6];
+            if (fr.Length > 0) p.sr.sprite = fr[0];
+        }
+        // (every piece is taken before any is hidden: Spawn hands out the first idle one)
+        foreach (var p in pieces) if (p != null) p.Show(false);
+    }
+
+    // One overlay's six copies riding the ground: three columns (the tile's width apart) x the two tile rows nearest the view (Math.Ceiling of
+    // the first row whose copy can reach the view's bottom), each culled by reach, else placed at (x, gy), scaled k and showing fr[frame] at
+    // the set's alpha. x0 / g0 are the overlay's ground point in the centre column, size its drawn width; alwaysSetSprite assigns the frame
+    // every step (Verdant) instead of only when it changed (Ember, Tide).
+    protected void PlaceOverlayCopies(BackdropPiece[] pieces, int o, float tw, float th, double travel, float x0, double g0, float reach,
+                                      float size, float k, Sprite[] fr, int frame, bool alwaysSetSprite = false)
+    {
+        for (int c = 0; c < 3; c++)
+            for (int s = 0; s < 2; s++)
+            {
+                var p = pieces[o * 6 + c * 2 + s];
+                if (p == null) continue;
+                double row = System.Math.Ceiling((travel - HalfH - reach - g0) / th) + s;
+                double gy = g0 + row * th;
+                float y = (float)(gy - travel);
+                float x = x0 + (c - 1) * tw;
+                bool vis = y > -HalfH - reach && y < HalfH + reach && Mathf.Abs(x) < HalfW + reach;
+                if (!vis) { if (p.active) p.Show(false); continue; }
+                if (!p.active) p.Show(true);
+                p.gy = gy; p.x = x; p.y = y; p.size = size;
+                p.root.localScale = new Vector3(k, k, 1f);
+                Place(p);
+                if (alwaysSetSprite) p.sr.sprite = fr[frame];
+                else if (p.sr.sprite != fr[frame]) p.sr.sprite = fr[frame];
+                p.sr.color = new Color(1f, 1f, 1f, set.Alpha);
+            }
     }
 }

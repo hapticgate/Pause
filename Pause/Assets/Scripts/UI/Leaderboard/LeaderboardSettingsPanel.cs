@@ -57,7 +57,9 @@ public class LeaderboardSettingsPanel : MonoBehaviour
     public Button ConfirmButton { get; private set; }   // confirm stage: the destructive one
     public Button CancelButton { get; private set; }
     public Button PrivacyButton { get; private set; }
-    public Button CloseButton { get; private set; }
+    public Button CloseButton { get { return backControl != null ? backControl.Button : null; } }
+    public BackButton BackControl { get { return backControl; } }
+    BackButton backControl;
     public string SyncText { get; private set; }
     public string DeleteText { get; private set; }      // the outcome line under the delete block
     public DeleteStage Stage { get; private set; }
@@ -70,6 +72,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
     Canvas canvas;
     CanvasScaler scaler;
     RectTransform safeRoot, panelRoot, viewport, content;
+    float viewH;   // the scrolling middle's height (panel units) before BuildContent lets it take the bottom gap
     ScrollRect scroll;
     float panelW = LeaderboardPanel.DesignWidth, panelH = LeaderboardPanel.DesignHeight;
     float syncStartedAt;
@@ -147,6 +150,8 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         panelRoot.anchorMin = panelRoot.anchorMax = panelRoot.pivot = new Vector2(.5f, .5f);
         ApplyLayout(false);
         BuildPanel();
+        // BACK: the shared BackButton (top-left of the safe area, as on every page); BackNavigator closes the modal
+        backControl = BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
     }
 
     void BuildPanel()
@@ -165,14 +170,14 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         // Title slab, as the leaderboard's.
         float inner = Inner;
         var slabRect = LeaderboardPanel.Place(panelRoot, "TitleSlab", -6f, TitleTop, inner + 30f, 96f);
-        var slab = CelShape.Add(slabRect.gameObject, CelShape.Kind.Slab, AkiraPalette.Red, 4f).Shadow(AkiraPalette.Ink, new Vector2(8f, -8f));
+        var slab = CelShape.Add(slabRect.gameObject, CelShape.Kind.Slab, TagPalette.InfoSlab, 4f).Shadow(AkiraPalette.Ink, new Vector2(8f, -8f));
         slab.slant = 24f;
         var title = LeaderboardPanel.Child(slabRect, "Title");
         LeaderboardPanel.Stretch(title, TitleSideInset);
         LeaderboardPanel.LabelWith(font, title, Title, 40, AkiraPalette.Bone, TextAnchor.MiddleCenter, 3.5f, 24);
 
         // The scrolling middle.
-        float viewH = Mathf.Max(100f, LeaderboardPanel.ButtonsTopUnits - Drop - BottomGap - ContentTop);
+        viewH = Mathf.Max(100f, panelH - 30f - BottomGap - ContentTop);   // to the panel's foot (BACK is the shared top-left one)
         viewport = LeaderboardPanel.Place(panelRoot, "Content", 0f, ContentTop, inner, viewH);
         viewport.gameObject.AddComponent<RectMask2D>();
         scroll = viewport.gameObject.AddComponent<ScrollRect>();
@@ -190,8 +195,6 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         scroll.viewport = viewport;
         scroll.enabled = false;
 
-        CloseButton = LeaderboardPanel.ButtonWith(font, panelRoot, "Back", 0f, LeaderboardPanel.ButtonsTopUnits - Drop, 420f, ButtonH,
-                                                  "BACK", AkiraPalette.Red, Close);
         BuildContent();
     }
 
@@ -225,14 +228,14 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         DeleteButton = ConfirmButton = CancelButton = null;
         if (Stage == DeleteStage.Idle)
         {
-            DeleteButton = AddButton(ref y, "Delete", "DELETE MY SHARED SCORES", AkiraPalette.Red, OnDeletePressed, false);
+            DeleteButton = AddButton(ref y, "Delete", "DELETE MY SHARED SCORES", TagPalette.Danger, OnDeletePressed, false);
         }
         else if (Stage == DeleteStage.Confirm)
         {
             AddText(ref y, "ConfirmText", ConfirmText, 22, 72f, AkiraPalette.Bone, TextAnchor.MiddleCenter);
             float half = (w - 16f) * .5f;
             CancelButton = AddButton(content, "Cancel", -half * .5f - 8f, y, half, "CANCEL", AkiraPalette.Cyan, OnCancelPressed, false);
-            ConfirmButton = AddButton(content, "ConfirmDelete", half * .5f + 8f, y, half, "DELETE", AkiraPalette.Red, OnConfirmPressed, true);
+            ConfirmButton = AddButton(content, "ConfirmDelete", half * .5f + 8f, y, half, "DELETE", TagPalette.Danger, OnConfirmPressed, true);
             y += ButtonH + ContentGap;
         }
         else AddText(ref y, "Deleting", "Deleting...", 24, 40f, AkiraPalette.Amber, TextAnchor.MiddleCenter);
@@ -243,7 +246,14 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         PrivacyButton = AddButton(ref y, "Privacy", PrivacyCaption, AkiraPalette.Muted, OnPrivacyPressed, false);
 
         content.sizeDelta = new Vector2(0f, y);
-        bool scrolls = y > viewport.rect.height + .5f;
+        // The last control's foot (y less its trailing gap). When it fits once the view also takes the bottom gap, the
+        // view grows to it and nothing scrolls: a control is never left cut by a sliver at the view's foot (2026-12-01:
+        // the confirm step on a 480x854 phone left PRIVACY 1.6 units under the view, a 71 px target).
+        float foot = y - ContentGap;
+        bool scrolls = foot > viewH + BottomGap + .5f;
+        float h = scrolls ? viewH : Mathf.Max(viewH, foot);
+        viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, h);
+        viewport.anchoredPosition = new Vector2(viewport.anchoredPosition.x, -ContentTop - h * .5f);
         scroll.enabled = scrolls;
         viewport.GetComponent<Image>().raycastTarget = scrolls;
         content.anchoredPosition = new Vector2(0f, scrolls ? Mathf.Clamp(keep, 0f, y - viewport.rect.height) : 0f);
@@ -380,6 +390,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         safeRoot.anchorMin = new Vector2(layout.safe.xMin / screen.x, layout.safe.yMin / screen.y);
         safeRoot.anchorMax = new Vector2(layout.safe.xMax / screen.x, layout.safe.yMax / screen.y);
         safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
+        panelRoot.anchoredPosition = LeaderboardPanel.RoomOffset(layout);
         if (rebuild && resized)
         {
             for (int i = panelRoot.childCount - 1; i >= 0; i--)

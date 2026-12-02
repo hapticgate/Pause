@@ -36,17 +36,34 @@ using UnityEngine;
 //              ones slower, far ones slower (AsteroidSpeedMin..Max u/s), and a
 //              slow tumble of AsteroidSpinMin..Max deg/s either way.
 //   events     purely decorative (they never touch the ship or gameplay and
-//              pay nothing). Now and then a rock is "fated" at spawn: it eases
-//              onto a meeting course and
-//                - collides with another rock at its depth: the smaller bursts
-//                  (both, when they are alike) in the rock explosion with
-//                  smoke debris, the bigger one is only shaken; or
-//                - flies into a backdrop planet / planetoid: an impact burst
-//                  plays ON the planet's surface at the contact point, a smoke
-//                  plume leaves it, and a glowing crater mark fades over
-//                  MarkLife (it rides with the planet); the rock is consumed.
-//              Every other rock gives planets, planetoids and the
-//              other rocks of its depth a wide berth (a vertical dodge).
+//              pay nothing). COLLISIONS (the user, 2026-12-01: "can they crash
+//              into each other or crash into props?"): two rocks of one depth
+//              band (Band: deep+far, mid+near) never pass through each other.
+//              Every other rock dodges (a vertical slide: near misses), and
+//              about every EventGapMin..Max s the event clock deliberately lines
+//              one rock up with something ahead of it (a meeting course it
+//              eases onto, AimSpeed). What happens on contact:
+//                - alike rocks (sizes within AlikeSizeT): a glancing BOUNCE --
+//                  momentum traded along the travel (BounceRestitution), a
+//                  vertical kick apart, a spin change and a puff of dust;
+//                - unalike: the smaller SHATTERS into FragsMin..Max pixel
+//                  fragments that drift and step-fade, with dust and a flash;
+//                  the bigger is only shaken (a flash, a spin nudge);
+//                - into a story site part or a landmark (PropDiscs: a wreck,
+//                  the rig, the picket, the observatory, buoys...): an impact
+//                  flash on the part's edge, dust and chips; a small rock
+//                  shatters, a big one deflects (it turns back). The prop
+//                  never moves or changes (movers never damage props);
+//                - into the belt clump: the small rock shatters on it;
+//                - into a backdrop planet / planetoid: a flash on its surface,
+//                  a smoke plume and a crater glow that fades over MarkLife
+//                  (it rides with the planet); the rock breaks up.
+//              (The sun is never a target: it is not a body of the field.)
+//              The effects are this field's own pooled sprites in the rock's
+//              own backdrop layer, never the gameplay explosion.
+//   clump      THE BELT CLUMP (SpaceBeltClump.cs): the Space cover boulder (one
+//              huge lone asteroid) is retired; now and then a slow claim-staked
+//              clump of the old belt crosses instead (see the sky story.md).
 //   blink      only the cracks: an additive mask of the crack pixels
 //              (crack{i}_*, baked by build_asteroid_drift.py from the
 //              saturated magenta pixels of each PNG) stepped through three
@@ -86,7 +103,8 @@ public partial class SpaceDirector
     public const float AsteroidSizeMin = 0.85f, AsteroidSizeMax = 2.1f;
     public const float AsteroidSizeSkew = 2.0f;         // > 1: most rocks small / medium, a few big
     public const float AsteroidArtFill = 0.86f;         // the rock's art spans this share of its sprite
-    public const float AsteroidMaxScreenShare = 0.42f;  // the biggest rock's art: at most this share of the screen width
+    public const float AsteroidMaxScreenShare = 0.36f;  // the biggest rock's art: at most this share of the screen width (was .42:
+                                                        // no drift rock reads as a second lone giant now the clump is the big one)
     // ---- motion ----
     public const float AsteroidSpeedMin = 0.12f, AsteroidSpeedMax = 0.55f;       // own (horizontal) speed, u/s
     public const float AsteroidSpeedSmall = 0.48f, AsteroidSpeedBig = 0.16f;    // ... at the smallest / biggest size
@@ -137,6 +155,35 @@ public partial class SpaceDirector
     public const float MarkPerSize = 0.22f, MarkSizeMin = 0.12f;       // mark width: x rock size (u)
     public const int MarkOrder = 1;                     // sorting offset over the planet it sits on
 
+    // ---- collisions: rock vs rock / clump / prop (pure scenery; see the header) ----
+    public const float EventGapMin = 4f, EventGapMax = 9f;      // s between deliberate events (the clock restarts on every contact; a meeting that
+                                                                // will not line up lets the next one slip, so the pace lands around 6-12 s)
+    public const float EventMeetMin = 1.5f, EventMeetMax = 9f;  // a lined-up meeting happens this many s ahead
+    public const float BounceRestitution = 0.8f;        // share of the closing speed a bounce gives back
+    public const float BounceKick = 0.22f;              // u/s vertical push apart (eases out at KickDrag)
+    public const float KickDrag = 1.4f;                 // 1/s
+    public const float BounceSpinKick = 9f;             // deg/s added to a bounced rock's tumble (less for a big one)
+    public const float BounceSpeedMin = AsteroidSpeedMin;   // u/s a rock keeps after a bounce or a deflection
+    public const float ShatterBelow = 0.5f;             // sizeT under which a rock shatters on a prop (else it deflects)
+    public const float PropHitShare = 0.8f;             // a prop's art radius: this x its keep-out radius / KeepOutShare
+    public const float LandmarkHitShare = 0.62f;        // ... a landmark part's: this x its keep-out radius
+    public const float PropGrace = 3f;                  // s a deflected rock backs off before the keep-out backstop holds it again
+    public const int PropDiscsMax = 40;
+    public const int FragSlots = 24, FragsMin = 3, FragsMax = 5, FragShapes = 4, FragTexels = 8;
+    public const float FragLifeMin = 1.3f, FragLifeMax = 2.2f;          // s
+    public const float FragSpeedMin = 0.10f, FragSpeedMax = 0.34f;      // u/s out from the break
+    public const float FragInherit = 0.5f, FragDrag = 0.45f, FragFlipSeconds = 0.28f;
+    public const float FragPerSize = 0.09f, FragSizeMin = 0.05f, FragSizeMax = 0.14f;   // drawn width (u): 8 texels
+    public const int FlashSlots = 4;
+    public const float FlashLife = 0.22f, FlashPerSize = 0.34f, FlashSizeMin = 0.12f, FlashSizeMax = 0.5f;
+    public static readonly Color FlashTint = new Color(1f, 0.93f, 0.80f);     // warm white: rock on rock / metal
+    public const int FragOrder = 7, FlashOrder = 8;     // (inside the tier's layer: under the next layer at +10)
+    // The fragments' three tones (lit from the upper left, like every backdrop), x the drift grey of the rock they came from.
+    public static readonly Color32[] FragTones =
+    {
+        new Color32(196, 190, 212, 255), new Color32(138, 132, 156, 255), new Color32(84, 80, 102, 255),
+    };
+
     // ---- sparks ----
     public const float AsteroidSparkMin = 1.6f, AsteroidSparkMax = 4.2f, AsteroidSparkLife = 0.24f;
     public const float AsteroidSparkPerSize = 0.07f, AsteroidSparkSizeMin = 0.035f, AsteroidSparkSizeMax = 0.09f;
@@ -174,13 +221,12 @@ public partial class SpaceDirector
     {
         var pool = Pool(Tiers[0].layer, AsteroidSlots);
         string folder = BackdropCatalog.Folder("Space");
-        var atlas = new BackdropAtlas(Resources.Load<Texture2D>(folder + SpaceAsteroidDrift.AtlasName),
-                                      Resources.Load<TextAsset>(folder + SpaceAsteroidDrift.AtlasName));
-        var fxTexture = Resources.Load<Texture2D>(folder + SpaceAsteroidDrift.FxAtlasName);
+        // (both through the next-world preload, which queues them with Space's other atlases: WorldArtPreload.AtlasesOf)
+        var atlas = BackdropAtlas.Load(folder + SpaceAsteroidDrift.AtlasName);
+        var fxAtlas = BackdropAtlas.Load(folder + SpaceAsteroidDrift.FxAtlasName);
         // smoke stages and sparks are tiny pixel sprites drawn magnified: point
         // sampling keeps their pixels hard (the rocks stay bilinear: they turn)
-        if (fxTexture != null) fxTexture.filterMode = FilterMode.Point;
-        var fxAtlas = new BackdropAtlas(fxTexture, Resources.Load<TextAsset>(folder + SpaceAsteroidDrift.FxAtlasName));
+        if (fxAtlas.texture != null) fxAtlas.texture.filterMode = FilterMode.Point;
         asteroidDrift = new SpaceAsteroidDrift(this, pool, atlas, fxAtlas, asteroids);
     }
 
@@ -284,6 +330,9 @@ public class SpaceAsteroidDrift
         public float health, flash;
         public float ppu;                       // screen pixels per world unit when it spawned
         public int order;                       // the rock's sorting order
+        public float kickVy;                    // u/s vertical push of a bounce / deflection, easing out (piece.vy stays 0)
+        public float grace;                     // s a deflected rock backs off a prop before the keep-out backstop holds it again
+        public float aimPropX, aimPropY;        // FateProp: the prop disc it is lined up with (tracked as it scrolls)
         public float vx { get { return piece.vx; } }
         public float vy { get { return piece.vy; } }
     }
@@ -300,10 +349,16 @@ public class SpaceAsteroidDrift
     readonly int[] puffArt = new int[SpaceDirector.AsteroidPuffCap];
     readonly Color[] puffTint = new Color[SpaceDirector.AsteroidPuffCap];
 
-    public const int FateNone = 0, FateRock = 1, FatePlanet = 2;
+    public const int FateNone = 0, FateRock = 1, FatePlanet = 2, FateProp = 3, FateClump = 4;
     public int Spawned, PuffsEmitted, SparksPopped, SpawnRejects;
     public int RockCollisions, PlanetImpacts;       // decorative events so far (tests)
-    public int RockFates, PlanetFates;              // rocks fated at spawn
+    public int RockFates, PlanetFates;              // rocks fated (at spawn or lined up by the event clock)
+    public int PropFates, ClumpFates, PropImpacts, ClumpHits;
+    public int Bounces, Shatters, Deflects, FragsSpawned, Events;
+    // Every contact so far (rock, clump, prop or planet): the event clock's pace is measured on it.
+    public float EventIn { get { return eventIn; } }
+    // Depth band of a tier: deep + far (0), mid + near (1). Rocks of one band never pass through each other.
+    public static int Band(int tier) { return tier >> 1; }
     // Crater marks: pooled glows pinned on a planet; owner piece null = free.
     public readonly SpriteRenderer[] Marks = new SpriteRenderer[SpaceDirector.MarkSlots];
     public readonly BackdropPiece[] MarkPlanet = new BackdropPiece[SpaceDirector.MarkSlots];
@@ -318,6 +373,17 @@ public class SpaceAsteroidDrift
     public BackdropAtlas Atlas { get { return atlas; } }
     public BackdropAtlas FxAtlas { get { return fxAtlas; } }
     public Material CrackMaterial { get { return additive; } }
+    // (the belt clump draws with the field's own art and materials)
+    internal Material RockMaterial { get { return pool.items[0].sr.sharedMaterial; } }
+    internal Sprite SparkSprite(int i) { return sparkSprites[i]; }
+    internal float PixelsPerUnitNow() { return PixelsPerUnit(); }
+    // A cracked rock's art for a drawn size in screen px: the pre-shrunk copy nearest 1:1 (Codex's original when that fits).
+    internal Sprite RockArt(int art, float drawnPx)
+    {
+        int level = LevelFor(drawnPx);
+        if (level < 0 && (originals == null || originals[art] == null)) level = 0;
+        return level < 0 ? originals[art] : rockLevels[art][level];
+    }
     public Sprite[][][] PuffStages { get { return puffStages; } }
     public static readonly int[] PuffPx = { 64, 32, 16 };
 
@@ -335,6 +401,34 @@ public class SpaceAsteroidDrift
     int nextId;
     bool ready;
 
+    // ---- collisions: the event clock, the props in view, the pooled fragments and flashes ----
+    readonly System.Random evRng;               // its own stream: the field's spawns stay as seeded
+    float eventIn;
+    readonly Vector3[] props = new Vector3[SpaceDirector.PropDiscsMax];    // x, y, art radius (u) of every prop in view
+    int propCount;
+    public int PropCount { get { return propCount; } }
+    public Vector3 Prop(int i) { return props[i]; }
+    Texture2D fragTex;
+    readonly Sprite[] fragSprites = new Sprite[SpaceDirector.FragShapes];
+    public readonly SpriteRenderer[] Frags = new SpriteRenderer[SpaceDirector.FragSlots];
+    public readonly float[] FragAge = new float[SpaceDirector.FragSlots];
+    readonly float[] fragLife = new float[SpaceDirector.FragSlots];
+    readonly float[] fragX = new float[SpaceDirector.FragSlots], fragY = new float[SpaceDirector.FragSlots];
+    readonly float[] fragVx = new float[SpaceDirector.FragSlots], fragVy = new float[SpaceDirector.FragSlots];
+    readonly float[] fragW = new float[SpaceDirector.FragSlots], fragFlip = new float[SpaceDirector.FragSlots];
+    readonly int[] fragFlipStep = new int[SpaceDirector.FragSlots];
+    readonly Color[] fragTint = new Color[SpaceDirector.FragSlots];
+    readonly bool[] fragLive = new bool[SpaceDirector.FragSlots];
+    public readonly SpriteRenderer[] Flashes = new SpriteRenderer[SpaceDirector.FlashSlots];
+    public readonly float[] FlashAge = new float[SpaceDirector.FlashSlots];
+    readonly float[] flashW = new float[SpaceDirector.FlashSlots];
+    readonly bool[] flashLive = new bool[SpaceDirector.FlashSlots];
+    public Sprite[] FragSprites { get { return fragSprites; } }
+    public int LiveFrags { get { int n = 0; for (int i = 0; i < fragLive.Length; i++) if (fragLive[i]) n++; return n; } }
+    public int LiveFlashes { get { int n = 0; for (int i = 0; i < flashLive.Length; i++) if (flashLive[i]) n++; return n; } }
+    SpaceBeltClump clump;
+    public SpaceBeltClump Clump { get { return clump; } }
+
     public SpaceAsteroidDrift(SpaceDirector director, BackdropPool pool, BackdropAtlas atlas, BackdropAtlas fxAtlas,
                               Sprite[] originals)
     {
@@ -345,6 +439,8 @@ public class SpaceAsteroidDrift
         this.originals = originals;
         rng = new System.Random(SpaceDirector.AsteroidSeedOverride >= 0 ? SpaceDirector.AsteroidSeedOverride
                                                                           : SpaceDirector.AsteroidSeed);
+        evRng = new System.Random((SpaceDirector.AsteroidSeedOverride >= 0 ? SpaceDirector.AsteroidSeedOverride
+                                                                            : SpaceDirector.AsteroidSeed) * 31 + 17);
         ready = atlas != null && atlas.Count > 0 && fxAtlas != null && fxAtlas.Count > 0;
         for (int i = 0; i < 3 && ready; i++)
         {
@@ -366,7 +462,7 @@ public class SpaceAsteroidDrift
         }
         if (!ready) return;
 
-        var shader = Resources.Load<Shader>(AdditiveShader);
+        var shader = WorldArtPreload.Load<Shader>(AdditiveShader);
         if (shader != null) additive = new Material(shader) { name = "SpaceAsteroidCracks" };
 
         foreach (var p in pool.items)
@@ -391,6 +487,15 @@ public class SpaceAsteroidDrift
             Marks[i] = Child(holder, "crater");
             Marks[i].sprite = sparkSprites[1];
         }
+        BuildFragments(holder);
+        for (int i = 0; i < Flashes.Length; i++) Flashes[i] = Child(holder, "flash");
+        // (the layer every rock draws in: the fragments, flashes and clump share it, so they stay in the backdrop)
+        int layerId = pool.items[0].sr.sortingLayerID;
+        for (int i = 0; i < Frags.Length; i++) Frags[i].sortingLayerID = layerId;
+        for (int i = 0; i < Flashes.Length; i++) Flashes[i].sortingLayerID = layerId;
+        clump = new SpaceBeltClump(this, director, holder, layerId,
+                                   SpaceDirector.AsteroidSeedOverride >= 0 ? SpaceDirector.AsteroidSeedOverride : SpaceDirector.AsteroidSeed);
+        eventIn = EvRand(SpaceDirector.EventGapMin, SpaceDirector.EventGapMax);
 
         // The field is already there when the world opens (not in a
         // lift-off's calm interlude: SpaceDirector.Quiet).
@@ -503,6 +608,9 @@ public class SpaceAsteroidDrift
             double roll = rng.NextDouble();
             if (roll < SpaceDirector.RockCollideChance) aimRock = PickAimRock(dir, slot);
             else if (roll < SpaceDirector.RockCollideChance + SpaceDirector.PlanetImpactChance) aimPlanet = PickAimPlanet(dir);
+            // (the event clock paces the meetings: a spawn is only fated when one is due and none is under way; the
+            // picks above still draw from the stream, so the field's seeded sequence is unchanged)
+            if (eventIn > 3f || AnyFated()) { aimRock = null; aimPlanet = null; }
             if (aimRock != null) { fate = FateRock; tier = aimRock.piece.tier; }
             else if (aimPlanet != null) { fate = FatePlanet; tier = Mathf.Clamp(aimPlanet.tier, 0, SpaceDirector.Tiers.Length - 1); }
         }
@@ -575,6 +683,8 @@ public class SpaceAsteroidDrift
         r.aimId = aimRock != null ? aimRock.id : 0;
         r.aimPlanet = aimPlanet;
         r.aimAge = aimPlanet != null ? aimPlanet.age : 0f;
+        r.kickVy = 0f;
+        r.grace = 0f;
         if (fate == FateRock) RockFates++; else if (fate == FatePlanet) PlanetFates++;
         r.spin = Mathf.Clamp(Mathf.Lerp(SpaceDirector.AsteroidSpinMax, SpaceDirector.AsteroidSpinMin, sizeT) *
                              Rand(0.85f, 1.15f), SpaceDirector.AsteroidSpinMin, SpaceDirector.AsteroidSpinMax) *
@@ -702,61 +812,500 @@ public class SpaceAsteroidDrift
 
     // ---- decorative events: pure scenery, no score, no ship contact ----
 
-    // Two rocks at one depth meet. The smaller bursts (both when alike); the bigger is only shaken.
+    float EvRand(float a, float b) { return a + (float)evRng.NextDouble() * (b - a); }
+
+    // A contact happened: the event clock restarts (the next deliberate meeting is EventGapMin..Max away).
+    void EventDone()
+    {
+        Events++;
+        eventIn = EvRand(SpaceDirector.EventGapMin, SpaceDirector.EventGapMax);
+    }
+
+    static float Mass(Rock r) { float s = r.piece.size; return s * s; }
+
+    // A rock's horizontal travel after a bounce or deflection: kept inside the field's speed band, its heading following it.
+    static void SetTravel(Rock r, float vx, float away)
+    {
+        float s = Mathf.Clamp(Mathf.Abs(vx), SpaceDirector.BounceSpeedMin, SpaceDirector.AsteroidSpeedMax);
+        float sign = Mathf.Abs(vx) > 1e-3f ? Mathf.Sign(vx) : (away >= 0f ? 1f : -1f);
+        r.piece.vx = sign * s;
+        r.speed = s;
+        r.heading = sign > 0f ? 0f : 180f;
+    }
+
+    // A tumble change, kept in the field's spin band (a big rock is nudged less).
+    void Nudge(Rock r, float scale)
+    {
+        float kick = SpaceDirector.BounceSpinKick * scale * (1f - 0.6f * r.sizeT) * Rand(0.5f, 1f) * (rng.Next(2) == 0 ? -1f : 1f);
+        float s = r.spin + kick;
+        float mag = Mathf.Clamp(Mathf.Abs(s), SpaceDirector.AsteroidSpinMin, SpaceDirector.AsteroidSpinMax);
+        r.spin = (s >= 0f ? 1f : -1f) * mag;
+    }
+
+    // Two rocks of one depth band meet. Alike sizes bounce off each other; unalike, the smaller shatters and the bigger
+    // is only shaken (a flash, a hit point, a spin nudge).
     public void Collide(Rock a, Rock b)
     {
         if (!a.active || !b.active) return;
         RockCollisions++;
+        EventDone();
         Rock small = a.sizeT <= b.sizeT ? a : b, big = small == a ? b : a;
-        float mx = (a.piece.x + b.piece.x) * 0.5f, my = (a.piece.y + b.piece.y) * 0.5f;
-        bool both = Mathf.Abs(a.sizeT - b.sizeT) < SpaceDirector.AlikeSizeT;
-        Pop(small, mx, my);
-        if (both) Pop(big, mx, my);
-        else
+        float dx = small.piece.x - big.piece.x, dy = small.piece.y - big.piece.y, d = Mathf.Sqrt(dx * dx + dy * dy);
+        float nx = d > 1e-4f ? dx / d : (small.piece.vx <= 0f ? 1f : -1f), ny = d > 1e-4f ? dy / d : 0f;   // big -> small
+        float cx = big.piece.x + nx * Reach(big), cy = big.piece.y + ny * Reach(big);       // the contact point
+        if (small.fate == FateRock && small.aimRock == big) small.fate = FateNone;
+        if (big.fate == FateRock && big.aimRock == small) big.fate = FateNone;
+        if (Mathf.Abs(a.sizeT - b.sizeT) < SpaceDirector.AlikeSizeT) { Bounce(big, small, nx, ny, d, cx, cy); return; }
+        Shatter(small, cx, cy, nx, ny, big.piece.vx);
+        big.health = Mathf.Max(1f, big.health - 1f);   // shaken: a hit point, a flash, a spark, a puff (it never bursts)
+        big.flash = SpaceDirector.RockHitFlash;
+        big.sparkIn = 0f;
+        big.emitIn = 0f;
+        Nudge(big, 0.3f);
+    }
+
+    // A glancing bounce: momentum traded along the travel (restitution BounceRestitution), a vertical kick apart, a spin
+    // change each, a puff of dust and a small flash at the contact. `n` points from a to b.
+    void Bounce(Rock a, Rock b, float nx, float ny, float d, float cx, float cy)
+    {
+        Bounces++;
+        float ma = Mass(a), mb = Mass(b), m = ma + mb, e = SpaceDirector.BounceRestitution;
+        float va = a.piece.vx, vb = b.piece.vx;
+        float va2 = (ma * va + mb * vb + mb * e * (vb - va)) / m;
+        float vb2 = (ma * va + mb * vb + ma * e * (va - vb)) / m;
+        SetTravel(a, va2, -nx);
+        SetTravel(b, vb2, nx);
+        // apart vertically (the lower one down, the higher up; level: by the contact normal), the lighter one more
+        float side = Mathf.Abs(ny) > 0.05f ? Mathf.Sign(ny) : (b.baseY >= a.baseY ? 1f : -1f);
+        b.kickVy = side * SpaceDirector.BounceKick * 2f * ma / m;
+        a.kickVy = -side * SpaceDirector.BounceKick * 2f * mb / m;
+        // out of each other at once (the overlap shared by mass)
+        float min = (Reach(a) + Reach(b)) * SpaceDirector.CollideShare + 0.02f;
+        if (d < min)
         {
-            big.health -= 1f;                          // shaken: a hit point, a flash, a spark and a puff
-            big.flash = SpaceDirector.RockHitFlash;
-            big.sparkIn = 0f;
-            big.emitIn = 0f;
-            if (big.health <= 0.0001f) Pop(big, mx, my);
+            float push = min - d, pa = push * mb / m, pb = push * ma / m;
+            a.baseX -= nx * pa; a.baseY -= ny * pa; a.piece.x -= nx * pa; a.piece.y -= ny * pa;
+            b.baseX += nx * pb; b.baseY += ny * pb; b.piece.x += nx * pb; b.piece.y += ny * pb;
+        }
+        Nudge(a, 1f);
+        Nudge(b, 1f);
+        Flash(cx, cy, Mathf.Min(a.piece.size, b.piece.size) * 0.6f, b);
+        int ia = Rocks.IndexOf(a), ib = Rocks.IndexOf(b);
+        EmitPuff(a, ia, cx, cy, -nx * 0.08f + a.piece.vx * 0.3f, -ny * 0.08f + 0.04f, 0f);
+        EmitPuff(b, ib, cx, cy, nx * 0.08f + b.piece.vx * 0.3f, ny * 0.08f - 0.04f, 0f);
+    }
+
+    // A rock breaks up at (cx, cy): a flash on the contact, FragsMin..Max pixel fragments flung out of it (they keep some of
+    // its travel and the other body's: `carry`), a little dust. Its slot is freed; its smoke stays in the air.
+    void Shatter(Rock r, float cx, float cy, float nx, float ny, float carry)
+    {
+        if (!r.active) return;
+        Shatters++;
+        int index = Rocks.IndexOf(r);
+        Flash(cx, cy, r.piece.size, r);
+        int n = SpaceDirector.FragsMin + rng.Next(SpaceDirector.FragsMax - SpaceDirector.FragsMin + 1);
+        float baseVx = Mathf.Lerp(r.piece.vx, carry, 0.4f) * SpaceDirector.FragInherit;
+        for (int k = 0; k < n; k++)
+        {
+            // fanned out away from the contact (n points at the rock), some sideways
+            float ang = Mathf.Atan2(ny, nx) + Rand(-1.5f, 1.5f), sp = Rand(SpaceDirector.FragSpeedMin, SpaceDirector.FragSpeedMax);
+            float ox = Rand(-0.3f, 0.3f) * Reach(r), oy = Rand(-0.3f, 0.3f) * Reach(r);
+            Fragment(r, r.piece.x + ox, r.piece.y + oy, baseVx + Mathf.Cos(ang) * sp, Mathf.Sin(ang) * sp);
+        }
+        for (int k = 0; k < 3; k++)
+        {
+            float ang = Rand(0f, 6.283f), sp = Rand(SpaceDirector.DebrisSpeedMin, SpaceDirector.DebrisSpeedMax) * 0.5f;
+            EmitPuff(r, index, Mathf.Lerp(r.piece.x, cx, 0.5f), Mathf.Lerp(r.piece.y, cy, 0.5f),
+                     baseVx + Mathf.Cos(ang) * sp, Mathf.Sin(ang) * sp, 0f);
+        }
+        Consume(r);
+    }
+
+    // A rock flies into a prop -- a story site part or a landmark part (disc: x, y, art radius). The prop never moves or
+    // changes; on its edge a flash, dust and chips. A small rock shatters there, a big one deflects: it turns back the way
+    // it came, kicked off the prop's face, and backs off (PropGrace) before the keep-out backstop holds it again.
+    public void PropImpact(Rock r, Vector3 disc)
+    {
+        if (!r.active) return;
+        PropImpacts++;
+        EventDone();
+        float dx = r.piece.x - disc.x, dy = r.piece.y - disc.y, d = Mathf.Sqrt(dx * dx + dy * dy);
+        float nx = d > 1e-4f ? dx / d : -Mathf.Sign(r.piece.vx), ny = d > 1e-4f ? dy / d : 0f;     // prop -> rock
+        float cx = disc.x + nx * disc.z, cy = disc.y + ny * disc.z;
+        r.fate = FateNone;
+        if (r.sizeT < SpaceDirector.ShatterBelow) { Shatter(r, cx, cy, nx, ny, 0f); return; }
+        Deflect(r, nx, ny, cx, cy, 0f);
+    }
+
+    // A big rock glances off something that does not give (a prop, the clump): it turns back the way it came, kicked off
+    // the face (n: from the body to the rock), a flash, chips and dust there; `bodyVx` is the body's own travel.
+    void Deflect(Rock r, float nx, float ny, float cx, float cy, float bodyVx)
+    {
+        Deflects++;
+        Flash(cx, cy, r.piece.size * 0.8f, r);
+        SetTravel(r, bodyVx - (r.piece.vx - bodyVx) * SpaceDirector.BounceRestitution, nx);
+        r.kickVy = (Mathf.Abs(ny) > 0.05f ? Mathf.Sign(ny) : (rng.Next(2) == 0 ? 1f : -1f)) * SpaceDirector.BounceKick;
+        r.grace = SpaceDirector.PropGrace;
+        r.flash = SpaceDirector.RockHitFlash;
+        Nudge(r, 1f);
+        int index = Rocks.IndexOf(r);
+        for (int k = 0; k < 2; k++)
+        {
+            float ang = Mathf.Atan2(ny, nx) + Rand(-1.1f, 1.1f), sp = Rand(SpaceDirector.FragSpeedMin, SpaceDirector.FragSpeedMax);
+            Fragment(r, cx, cy, Mathf.Cos(ang) * sp, Mathf.Sin(ang) * sp);
+            EmitPuff(r, index, cx, cy, Mathf.Cos(ang) * sp * 0.5f, Mathf.Sin(ang) * sp * 0.5f, 0f);
         }
     }
 
-    // A rock flies into a planet / planetoid: an impact on its surface where it touched, the rock is consumed.
+    // A rock runs into the belt clump: it shatters on the clump's face; the clump only flashes (it is the big one).
+    public void HitClump(Rock r)
+    {
+        if (!r.active || clump == null || !clump.Active) return;
+        ClumpHits++;
+        EventDone();
+        float dx = r.piece.x - clump.X, dy = r.piece.y - clump.Y, d = Mathf.Sqrt(dx * dx + dy * dy);
+        float nx = d > 1e-4f ? dx / d : -Mathf.Sign(r.piece.vx), ny = d > 1e-4f ? dy / d : 0f;
+        float cx = clump.X + nx * clump.Reach, cy = clump.Y + ny * clump.Reach;
+        r.fate = FateNone;
+        clump.Struck();
+        // (the steering keeps the big ones off it; one that still arrives glances off rather than breaking on a smaller body)
+        if (r.sizeT >= SpaceDirector.ShatterBelow)     // (as every other contact: by sizeT, the size the fates are lined up by)
+        {
+            Deflect(r, nx, ny, cx, cy, clump.Vx);
+            r.grace = 0f;
+            float out_ = (clump.Reach + Reach(r)) * SpaceDirector.CollideShare + 0.02f - d;     // out of it at once
+            if (out_ > 0f) { r.baseX += nx * out_; r.baseY += ny * out_; r.piece.x += nx * out_; r.piece.y += ny * out_; }
+            return;
+        }
+        Shatter(r, cx, cy, nx, ny, clump.Vx);
+    }
+
+    // A rock flies into a planet / planetoid: a flash on its surface where it touched, a plume, a crater glow, chips; the
+    // rock breaks up there.
     public void Impact(Rock r, BackdropPiece planet)
     {
         if (!r.active) return;
         PlanetImpacts++;
+        EventDone();
         float dx = r.piece.x - planet.x, dy = r.piece.y - planet.y;
         float d = Mathf.Sqrt(dx * dx + dy * dy);
         float nx = d > 1e-4f ? dx / d : -Mathf.Sign(r.piece.vx), ny = d > 1e-4f ? dy / d : 0f;
         float radius = planet.size * SpaceDirector.PlanetRadiusShare;
         float cx = planet.x + nx * radius, cy = planet.y + ny * radius;     // the contact point on the surface
         int index = Rocks.IndexOf(r);
-        TargetExplosion.Spawn(WorldAt(cx, cy), TargetExplosion.Kind.Rock, TargetExplosion.Size.Small, 0);
+        Flash(cx, cy, r.piece.size, r);
         for (int k = 0; k < SpaceDirector.PlumePuffs; k++)
         {
             // a plume leaving the surface along its normal, fanned out; it rides the planet's own scroll
             float ang = Mathf.Atan2(ny, nx) + Rand(-0.9f, 0.9f), sp = Rand(SpaceDirector.DebrisSpeedMin, SpaceDirector.DebrisSpeedMax);
             EmitPuff(r, index, cx, cy, Mathf.Cos(ang) * sp, Mathf.Sin(ang) * sp, planet.rate);
         }
+        for (int k = 0; k < SpaceDirector.FragsMin; k++)
+        {
+            float ang = Mathf.Atan2(ny, nx) + Rand(-1.2f, 1.2f), sp = Rand(SpaceDirector.FragSpeedMin, SpaceDirector.FragSpeedMax);
+            Fragment(r, cx, cy, Mathf.Cos(ang) * sp, Mathf.Sin(ang) * sp);
+        }
         StartMark(planet, cx - planet.x, cy - planet.y, r.piece.size * SpaceDirector.MarkPerSize);
         Consume(r);
     }
 
-    // Bursts a rock in a collision at (mx, my): explosion, smoke debris flying out. No score, no codex.
-    void Pop(Rock r, float mx, float my)
+    // ---- the pooled fragments and flashes ----
+
+    // Four 8 x 8 pixel shards in the backdrop's hand (three tones, lit from the upper left), cut into sprites ONCE and drawn
+    // point-sampled, so they stay hard-edged pixels at any size. They never turn (a turn would smear the pixels): they
+    // tumble by flipping (FragFlipSeconds).
+    static readonly string[] FragArt =
     {
-        int index = Rocks.IndexOf(r);
-        TargetExplosion.Spawn(WorldAt(r.piece.x, r.piece.y), TargetExplosion.Kind.Rock,
-                              r.sizeT < SpaceDirector.RockBigShare ? TargetExplosion.Size.Small : TargetExplosion.Size.Medium, 0);
-        for (int k = 0; k < SpaceDirector.ImpactPuffs; k++)
+        "........" + "...12..." + "..1223.." + ".12223.." + ".22233.." + "..2333.." + "...33..." + "........",
+        "........" + ".12....." + ".122...." + "..223..." + "...233.." + "....33.." + "........" + "........",
+        "........" + "..112..." + ".12223.." + ".12223.." + "..2233.." + "...3...." + "........" + "........",
+        "........" + "........" + "...12..." + "..1223.." + "...23..." + "........" + "........" + "........",
+    };
+
+    void BuildFragments(Transform holder)
+    {
+        int t = SpaceDirector.FragTexels, n = SpaceDirector.FragShapes;
+        fragTex = new Texture2D(t * n, t, TextureFormat.RGBA32, false) { name = "SpaceRockFragments", filterMode = FilterMode.Point,
+                                                                       wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[t * n * t];
+        for (int s = 0; s < n; s++)
+            for (int y = 0; y < t; y++)
+                for (int x = 0; x < t; x++)
+                {
+                    char c = FragArt[s][y * t + x];
+                    // rows are written top-down, the texture is bottom-up
+                    px[(t - 1 - y) * t * n + s * t + x] = c == '.' ? new Color32(0, 0, 0, 0) : SpaceDirector.FragTones[c - '1'];
+                }
+        fragTex.SetPixels32(px);
+        fragTex.Apply(false, false);
+        for (int s = 0; s < n; s++)
         {
-            float ang = Rand(0f, 6.283f), sp = Rand(SpaceDirector.DebrisSpeedMin, SpaceDirector.DebrisSpeedMax);
-            EmitPuff(r, index, Mathf.Lerp(r.piece.x, mx, 0.5f), Mathf.Lerp(r.piece.y, my, 0.5f),
-                     Mathf.Cos(ang) * sp, Mathf.Sin(ang) * sp, 0f);
+            fragSprites[s] = Sprite.Create(fragTex, new Rect(s * t, 0, t, t), new Vector2(0.5f, 0.5f), t, 0, SpriteMeshType.FullRect);
+            fragSprites[s].name = "rockfrag_0" + s;
         }
-        Consume(r);
+        var mat = pool.items[0].sr.sharedMaterial;
+        for (int i = 0; i < Frags.Length; i++)
+        {
+            var go = new GameObject("fragment");
+            go.transform.SetParent(holder, false);
+            Frags[i] = go.AddComponent<SpriteRenderer>();
+            if (mat != null) Frags[i].sharedMaterial = mat;
+            Frags[i].enabled = false;
+        }
+    }
+
+    // One fragment of rock `r` at (x, y) flying at (vx, vy); false when the pool is full (it is simply not drawn).
+    bool Fragment(Rock r, float x, float y, float vx, float vy)
+    {
+        int slot = -1;
+        for (int i = 0; i < fragLive.Length; i++) if (!fragLive[i]) { slot = i; break; }
+        if (slot < 0 || fragSprites[0] == null) return false;
+        fragLive[slot] = true;
+        FragAge[slot] = 0f;
+        fragLife[slot] = Rand(SpaceDirector.FragLifeMin, SpaceDirector.FragLifeMax);
+        fragX[slot] = x; fragY[slot] = y;
+        fragVx[slot] = vx; fragVy[slot] = vy;
+        fragW[slot] = Mathf.Clamp(r.piece.size * SpaceDirector.FragPerSize * Rand(0.75f, 1.15f), SpaceDirector.FragSizeMin,
+                                  SpaceDirector.FragSizeMax);
+        fragFlip[slot] = Rand(0f, SpaceDirector.FragFlipSeconds);
+        fragFlipStep[slot] = rng.Next(4);
+        Color c = r.piece.color;
+        c.a = SpaceDirector.DriftHaze;
+        fragTint[slot] = c;
+        var sr = Frags[slot];
+        sr.sprite = fragSprites[rng.Next(fragSprites.Length)];
+        sr.sortingOrder = r.order - SpaceDirector.RockOrder + SpaceDirector.FragOrder;
+        sr.enabled = true;
+        FragsSpawned++;
+        return true;
+    }
+
+    // A short hard flash at (x, y): the spark pop then its core, additive, warm white; `size` is the body it lights.
+    void Flash(float x, float y, float size, Rock r)
+    {
+        int slot = -1;
+        for (int i = 0; i < flashLive.Length; i++) if (!flashLive[i]) { slot = i; break; }
+        if (slot < 0) return;
+        flashLive[slot] = true;
+        FlashAge[slot] = 0f;
+        flashW[slot] = Mathf.Clamp(size * SpaceDirector.FlashPerSize, SpaceDirector.FlashSizeMin, SpaceDirector.FlashSizeMax);
+        var sr = Flashes[slot];
+        sr.transform.localPosition = new Vector3(x, y, 0f);
+        sr.sortingOrder = r.order - SpaceDirector.RockOrder + SpaceDirector.FlashOrder;
+        sr.enabled = true;
+        PaintFlash(slot);
+    }
+
+    void PaintFlash(int i)
+    {
+        var sr = Flashes[i];
+        float f = FlashAge[i] / SpaceDirector.FlashLife;
+        bool pop = f < 0.45f;
+        sr.sprite = sparkSprites[pop ? 0 : 1];
+        float w = pop ? flashW[i] : flashW[i] * 0.6f;
+        float k = w / Mathf.Max(1e-4f, sr.sprite.bounds.size.x);
+        sr.transform.localScale = new Vector3(k, k, 1f);
+        Color c = SpaceDirector.FlashTint;
+        c.a = (pop ? 1f : 0.55f) * director.DriftAlpha;
+        sr.color = c;
+    }
+
+    void TickFx(float dt)
+    {
+        float alpha = director.DriftAlpha;
+        float drag = Mathf.Max(0f, 1f - SpaceDirector.FragDrag * dt);
+        for (int i = 0; i < fragLive.Length; i++)
+        {
+            if (!fragLive[i]) continue;
+            var sr = Frags[i];
+            FragAge[i] += dt;
+            float f = FragAge[i] / fragLife[i];
+            if (f >= 1f) { fragLive[i] = false; sr.enabled = false; continue; }
+            fragVx[i] *= drag;
+            fragVy[i] *= drag;
+            fragX[i] += fragVx[i] * dt;
+            fragY[i] += fragVy[i] * dt;
+            fragFlip[i] -= dt;
+            if (fragFlip[i] <= 0f) { fragFlip[i] += SpaceDirector.FragFlipSeconds; fragFlipStep[i] = (fragFlipStep[i] + 1) & 3; }
+            sr.flipX = (fragFlipStep[i] & 1) != 0;
+            sr.flipY = (fragFlipStep[i] & 2) != 0;
+            float k = fragW[i] / Mathf.Max(1e-4f, sr.sprite.bounds.size.x);
+            var tr = sr.transform;
+            tr.localPosition = new Vector3(fragX[i], fragY[i], 0f);
+            tr.localScale = new Vector3(k, k, 1f);
+            Color c = fragTint[i];
+            c.a *= (f < 0.5f ? 1f : f < 0.75f ? 0.65f : f < 0.9f ? 0.4f : 0.2f) * alpha;     // stepped fade
+            sr.color = c;
+        }
+        for (int i = 0; i < flashLive.Length; i++)
+        {
+            if (!flashLive[i]) continue;
+            FlashAge[i] += dt;
+            if (FlashAge[i] >= SpaceDirector.FlashLife) { flashLive[i] = false; Flashes[i].enabled = false; continue; }
+            PaintFlash(i);
+        }
+    }
+
+    // ---- the event clock: now and then one rock is lined up with something ahead of it ----
+
+    bool AnyFated()
+    {
+        for (int i = 0; i < Rocks.Count; i++) if (Rocks[i].active && Rocks[i].fate != FateNone) return true;
+        return false;
+    }
+
+    void TickEvents(float dt)
+    {
+        if (dt <= 0f || !SpaceDirector.EventsOn) return;
+        eventIn -= dt;
+        // look ahead: a meeting is lined up to land when the clock runs out (Reachable: no sooner than eventIn), so contacts come
+        // EventGapMin..Max apart, not gap + search + meeting. One deliberate meeting at a time; the contact restarts the clock.
+        if (eventIn > SpaceDirector.EventMeetMax || AnyFated()) return;
+        int first = evRng.Next(4);
+        for (int k = 0; k < 4; k++)
+        {
+            int kind = (first + k) & 3;
+            if (kind == 0 ? LineUpRocks() : kind == 1 ? LineUpProp() : kind == 2 ? LineUpClump() : LineUpPlanet()) return;
+        }
+    }
+
+    // How long until a rock at x moving at vx reaches a body at bx moving at bvx, to within `contact` (s; < 0: never).
+    static float MeetIn(float x, float vx, float bx, float bvx, float contact)
+    {
+        float dx = bx - x, closing = (vx - bvx) * Mathf.Sign(dx);
+        if (closing < 0.05f) return -1f;
+        float gap = Mathf.Abs(dx) - contact;
+        return gap <= 0f ? -1f : gap / closing;
+    }
+
+    bool Reachable(Rock r, float t, float targetY)
+    {
+        return t >= Mathf.Max(SpaceDirector.EventMeetMin, eventIn) && t <= SpaceDirector.EventMeetMax &&
+               Mathf.Abs(targetY - r.baseY) <= SpaceDirector.AimSpeed * t * 0.8f &&
+               Mathf.Abs(r.piece.x + r.piece.vx * t) < HalfW - 0.2f && Mathf.Abs(targetY) < HalfH * 0.85f;
+    }
+
+    bool LineUpRocks()
+    {
+        Rock bestA = null, bestB = null;
+        int n = 0;
+        for (int i = 0; i < Rocks.Count; i++)
+        {
+            var a = Rocks[i];
+            if (!a.active || a.fate != FateNone) continue;
+            for (int j = 0; j < Rocks.Count; j++)
+            {
+                var b = Rocks[j];
+                if (j == i || !b.active || b.fate != FateNone || Band(a.piece.tier) != Band(b.piece.tier)) continue;
+                if (a.sizeT > b.sizeT + 1e-4f) continue;               // the smaller (or either, alike) does the aiming
+                float t = MeetIn(a.piece.x, a.piece.vx, b.piece.x, b.piece.vx, (Reach(a) + Reach(b)) * SpaceDirector.CollideShare);
+                if (t < 0f || !Reachable(a, t, b.baseY)) continue;
+                if (evRng.Next(++n) == 0) { bestA = a; bestB = b; }
+            }
+        }
+        if (bestA == null) return false;
+        bestA.fate = FateRock; bestA.aimRock = bestB; bestA.aimId = bestB.id;
+        RockFates++;
+        return true;
+    }
+
+    bool LineUpProp()
+    {
+        Rock best = null;
+        int bestK = -1, n = 0;
+        for (int i = 0; i < Rocks.Count; i++)
+        {
+            var r = Rocks[i];
+            if (!r.active || r.fate != FateNone || r.grace > 0f) continue;
+            for (int k = 0; k < propCount; k++)
+            {
+                float t = MeetIn(r.piece.x, r.piece.vx, props[k].x, 0f, props[k].z + Reach(r) * 0.35f);
+                if (t < 0f || !Reachable(r, t, props[k].y)) continue;
+                if (evRng.Next(++n) == 0) { best = r; bestK = k; }
+            }
+        }
+        if (best == null) return false;
+        best.fate = FateProp; best.aimPropX = props[bestK].x; best.aimPropY = props[bestK].y;
+        PropFates++;
+        return true;
+    }
+
+    bool LineUpClump()
+    {
+        if (clump == null || !clump.Active) return false;
+        Rock best = null;
+        int n = 0;
+        for (int i = 0; i < Rocks.Count; i++)
+        {
+            var r = Rocks[i];
+            if (!r.active || r.fate != FateNone || r.sizeT >= SpaceDirector.ShatterBelow || Band(r.piece.tier) != Band(clump.Tier)) continue;
+            float t = MeetIn(r.piece.x, r.piece.vx, clump.X, clump.Vx, (clump.Reach + Reach(r)) * SpaceDirector.CollideShare);
+            if (t < 0f || !Reachable(r, t, clump.Y)) continue;
+            if (evRng.Next(++n) == 0) best = r;
+        }
+        if (best == null) return false;
+        best.fate = FateClump;
+        ClumpFates++;
+        return true;
+    }
+
+    bool LineUpPlanet()
+    {
+        Rock best = null;
+        BackdropPiece bestB = null;
+        int n = 0;
+        for (int g = 0; g < 2; g++)
+        {
+            var bodies = g == 0 ? director.DriftPlanets : director.DriftPlanetoids;
+            if (bodies == null) continue;
+            foreach (var b in bodies.items)
+            {
+                if (!b.active || b.parent != null || Mathf.Abs(b.y) > HalfH * 0.8f) continue;
+                for (int i = 0; i < Rocks.Count; i++)
+                {
+                    var r = Rocks[i];
+                    if (!r.active || r.fate != FateNone) continue;
+                    if (g == 1 && Band(r.piece.tier) != Band(b.tier)) continue;     // a planetoid is struck at its own depth
+                    float t = MeetIn(r.piece.x, r.piece.vx, b.x, 0f, b.size * SpaceDirector.PlanetRadiusShare + Reach(r) * 0.2f);
+                    if (t < 0f || !Reachable(r, t, b.y)) continue;
+                    if (evRng.Next(++n) == 0) { best = r; bestB = b; }
+                }
+            }
+        }
+        if (best == null) return false;
+        best.fate = FatePlanet; best.aimPlanet = bestB; best.aimAge = bestB.age;
+        PlanetFates++;
+        return true;
+    }
+
+    // Two rocks of one band whose art has come together (or a rock and the clump) resolve at once: no pass-through.
+    void Overlaps()
+    {
+        for (int i = 0; i < Rocks.Count; i++)
+        {
+            var a = Rocks[i];
+            if (!a.active) continue;
+            if (clump != null && clump.Active && Band(a.piece.tier) == Band(clump.Tier))
+            {
+                float cdx = a.piece.x - clump.X, cdy = a.piece.y - clump.Y, cmin = (clump.Reach + Reach(a)) * SpaceDirector.CollideShare;
+                if (cdx * cdx + cdy * cdy < cmin * cmin) { HitClump(a); continue; }
+            }
+            for (int j = i + 1; j < Rocks.Count; j++)
+            {
+                var b = Rocks[j];
+                if (!b.active || Band(a.piece.tier) != Band(b.piece.tier)) continue;
+                float dx = a.piece.x - b.piece.x, dy = a.piece.y - b.piece.y, min = (Reach(a) + Reach(b)) * SpaceDirector.CollideShare;
+                if (dx * dx + dy * dy < min * min) { Collide(a, b); if (!a.active) break; }
+            }
+        }
+    }
+
+    // Rocks of one band whose art overlaps right now (tests: none may stay so for more than a frame or two).
+    public bool Overlapping(Rock a, Rock b)
+    {
+        if (!a.active || !b.active || Band(a.piece.tier) != Band(b.piece.tier)) return false;
+        float dx = a.piece.x - b.piece.x, dy = a.piece.y - b.piece.y, min = (Reach(a) + Reach(b)) * SpaceDirector.CollideShare;
+        return dx * dx + dy * dy < min * min;
     }
 
     void StartMark(BackdropPiece planet, float offX, float offY, float width)
@@ -806,6 +1355,11 @@ public class SpaceAsteroidDrift
     public void Tick(float dt, float v)
     {
         if (!ready) return;
+        if (dt > 0f)
+        {
+            propCount = director.PropDiscs(props);
+            if (SpaceDirector.EventsOn) Overlaps();          // (last frame's contacts: nothing passes through)
+        }
         for (int i = 0; i < Rocks.Count; i++)
         {
             var r = Rocks[i];
@@ -815,8 +1369,14 @@ public class SpaceAsteroidDrift
             if (r.flash > 0f) r.flash = Mathf.Max(0f, r.flash - dt);
             p.age += dt;
             r.baseX += p.vx * dt;
-            r.baseY += p.vy * dt;          // (zero: purely horizontal)
-            if (dt > 0f) director.StoryResolve(r.baseX, ref r.baseY, Reach(r) + r.swayAmp);   // never across a story site (SpaceSites)
+            r.baseY += (p.vy + r.kickVy) * dt;     // (vy is zero: purely horizontal; a bounce's kick eases out)
+            if (dt > 0f)
+            {
+                r.kickVy *= Mathf.Max(0f, 1f - SpaceDirector.KickDrag * dt);
+                if (r.grace > 0f) r.grace -= dt;
+                // never across a story site (SpaceSites) -- but a rock lined up with a prop, or backing off one it struck
+                if (r.fate != FateProp && r.grace <= 0f) director.StoryResolve(r.baseX, ref r.baseY, Reach(r) + r.swayAmp);
+            }
             r.rot += r.spin * dt;
             Pose(r, dt);
             if (dt > 0f && Meet(r)) continue;
@@ -828,6 +1388,9 @@ public class SpaceAsteroidDrift
         }
         TickPuffs(dt, v);
         TickMarks(dt);
+        TickFx(dt);
+        if (clump != null) clump.Tick(dt);
+        TickEvents(dt);
 
         if (dt > 0f && !SpaceDirector.Quiet)
         {
@@ -858,15 +1421,60 @@ public class SpaceAsteroidDrift
             r.aimAge = b.age;
             ty = b.y;
         }
+        else if (r.fate == FateProp)
+        {
+            // the prop scrolls and bobs with its sky: follow the disc nearest where it was last frame
+            int k = NearestProp(r.aimPropX, r.aimPropY, 0.8f);
+            if (k < 0 || r.piece.vx * (props[k].x - r.piece.x) <= 0f) { r.fate = FateNone; return; }   // gone, or passed
+            r.aimPropX = props[k].x; r.aimPropY = props[k].y;
+            ty = r.aimPropY;
+        }
+        else if (r.fate == FateClump)
+        {
+            if (clump == null || !clump.Active || r.piece.vx * (clump.X - r.piece.x) <= 0f) { r.fate = FateNone; return; }
+            ty = clump.Y;
+        }
         else return;
         float d = ty - r.baseY, step = SpaceDirector.AimSpeed * dt;
         r.baseY += Mathf.Clamp(d, -step, step);
+    }
+
+    int NearestProp(float x, float y, float within)
+    {
+        int best = -1;
+        float bd = within * within;
+        for (int k = 0; k < propCount; k++)
+        {
+            float dx = props[k].x - x, dy = props[k].y - y, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = k; }
+        }
+        return best;
     }
 
     // Has a fated rock reached its target? Returns true when the rock was consumed.
     bool Meet(Rock r)
     {
         if (!SpaceDirector.EventsOn) return false;
+        if (r.fate == FateProp)
+        {
+            // whichever prop it touches first (its art: the disc's radius), with a bit of its own reach
+            for (int k = 0; k < propCount; k++)
+            {
+                float dx = r.piece.x - props[k].x, dy = r.piece.y - props[k].y, min = props[k].z + Reach(r) * 0.35f;
+                if (dx * dx + dy * dy > min * min) continue;
+                PropImpact(r, props[k]);
+                return !r.active;
+            }
+            return false;
+        }
+        if (r.fate == FateClump)
+        {
+            if (clump == null || !clump.Active) return false;
+            float dx = r.piece.x - clump.X, dy = r.piece.y - clump.Y, min = (clump.Reach + Reach(r)) * SpaceDirector.CollideShare;
+            if (dx * dx + dy * dy > min * min) return false;
+            HitClump(r);
+            return true;
+        }
         if (r.fate == FateRock)
         {
             var o = r.aimRock;
@@ -899,13 +1507,17 @@ public class SpaceAsteroidDrift
         float ax = 0f, ay = 0f;
         Repel(director.DriftPlanetoids, r, reach, ref ax, ref ay);
         Repel(director.DriftPlanets, r, reach, ref ax, ref ay);
-        director.StoryPush(r.baseX, r.baseY, reach, ref ay);     // (a story site's keep-out, every depth)
+        if (r.fate != FateProp && r.grace <= 0f)
+            director.StoryPush(r.baseX, r.baseY, reach, ref ay);     // (a story site's keep-out, every depth)
+        // the other rocks of its depth band, and the belt clump: a near miss, unless it is lined up with one of them
         for (int i = 0; i < Rocks.Count; i++)
         {
             var o = Rocks[i];
-            if (i == self || !o.active || o.piece.tier != p.tier || r.fate == FateRock || o.fate == FateRock) continue;
+            if (i == self || !o.active || Band(o.piece.tier) != Band(p.tier) || r.fate == FateRock || o.fate == FateRock) continue;
             Push(r.baseX - o.baseX, r.baseY - o.baseY, reach + Reach(o), ref ax, ref ay);
         }
+        if (clump != null && clump.Active && r.fate != FateClump && Band(clump.Tier) == Band(p.tier))
+            Push(r.baseX - clump.X, r.baseY - clump.Y, reach + clump.Reach, ref ax, ref ay);
         if (ay == 0f) return;
         r.baseY += Mathf.Clamp(ay, -1f, 1f) * SpaceDirector.AsteroidDodgeSpeed * dt;
     }
@@ -1135,6 +1747,11 @@ public class SpaceAsteroidDrift
 
     public void Destroy()
     {
+        if (clump != null) clump.Destroy();
+        clump = null;
+        for (int s = 0; s < fragSprites.Length; s++) { BackdropAtlas.Kill(fragSprites[s]); fragSprites[s] = null; }
+        BackdropAtlas.Kill(fragTex);
+        fragTex = null;
         if (atlas != null) atlas.Destroy();
         if (fxAtlas != null) fxAtlas.Destroy();
         BackdropAtlas.Kill(additive);

@@ -1,0 +1,137 @@
+[
+ {
+  "id": "P1",
+  "type": "plume",
+  "x": 626,
+  "y": 1835,
+  "r": 0,
+  "label": "rods steam vent",
+  "reason": "the weather station drains the towers through its rods; the rods vent steam after each strike"
+ },
+ {
+  "id": "P2",
+  "type": "plume",
+  "x": 676,
+  "y": 2420,
+  "r": 0,
+  "label": "wreck smoulder",
+  "reason": "a tower tore this hull open recently; it still burns"
+ },
+ {
+  "id": "P3",
+  "type": "plume",
+  "x": 75,
+  "y": 567,
+  "r": 0,
+  "label": "tug idle exhaust",
+  "reason": "the tug sits out the storm on the field's quiet west edge, engines idling"
+ },
+ {
+  "id": "N1",
+  "type": "nest",
+  "x": 112,
+  "y": 2916,
+  "r": 60,
+  "label": "lightning nest",
+  "reason": "the tallest lit tower in the field (also its cell X2)"
+ },
+ {
+  "id": "N2",
+  "type": "nest",
+  "x": 257,
+  "y": 1657,
+  "r": 60,
+  "label": "lightning nest",
+  "reason": "tower canyon north of the station"
+ },
+ {
+  "id": "N3",
+  "type": "nest",
+  "x": 613,
+  "y": 3149,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "canyon between the towers above the mast"
+ },
+ {
+  "id": "N4",
+  "type": "nest",
+  "x": 697,
+  "y": 1398,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "canyon downwind of the skimmer: why it waits"
+ },
+ {
+  "id": "N5",
+  "type": "nest",
+  "x": 355,
+  "y": 4025,
+  "r": 55,
+  "label": "lightning nest",
+  "reason": "the tower west of the gunship's crash: the cell that brought it down"
+ },
+ {
+  "id": "L1",
+  "type": "life",
+  "x": 729,
+  "y": 3000,
+  "r": 90,
+  "label": "manta rays circle an updraft",
+  "reason": "rays ride the updraft on a tower's flank (tower at 729,3115), clear of the mast"
+ },
+ {
+  "id": "R1",
+  "type": "rain",
+  "x": 277,
+  "y": 1379,
+  "r": 80,
+  "label": "rain shaft",
+  "reason": "the dark gap between towers west of the skimmer"
+ },
+ {
+  "id": "R2",
+  "type": "rain",
+  "x": 711,
+  "y": 2937,
+  "r": 80,
+  "label": "rain shaft",
+  "reason": "the dark gap under the east towers"
+ },
+ {
+  "id": "X1",
+  "type": "vortex",
+  "x": 150,
+  "y": 3974,
+  "r": 150,
+  "label": "vortex (story-placed)",
+  "reason": "the darkest gap, by the field's south end, away from the station"
+ },
+ {
+  "id": "X2",
+  "type": "cell",
+  "x": 112,
+  "y": 2916,
+  "r": 0,
+  "label": "lightning cell (story-placed)",
+  "reason": "the tallest tower: the field's main cell"
+ },
+ {
+  "id": "S1",
+  "type": "site",
+  "x": 330,
+  "y": 2050,
+  "r": 0,
+  "label": "launch zone: rod silo + refinery bay",
+  "reason": "the station's pads under its rods"
+ },
+ {
+  "id": "Q1",
+  "type": "quiet",
+  "x": 450,
+  "y": 3650,
+  "r": 0,
+  "label": "quiet: 3500-3800",
+  "reason": "tower tops with no history: only weather"
+ }
+]

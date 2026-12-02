@@ -226,7 +226,7 @@ public static class EliteArt
 // The procedural placeholder drawings, built once (never per frame).
 public static class EliteFxArt
 {
-    static Sprite markRing, glow, puff, streak, ring, bolt, slag, shell, shard, spark, sight, pool, slab, orb, plate, icicle;
+    static Sprite streakLine, markRing, glow, puff, streak, ring, bolt, slag, shell, shard, spark, sight, pool, slab, orb, plate, icicle;
 
     // A soft-looking dot drawn in four hard steps (white: tint it).
     public static Sprite Glow => glow != null ? glow : (glow = Disc("EliteGlow", 16, new[] { 1f, .78f, .45f, .2f }));
@@ -234,6 +234,8 @@ public static class EliteFxArt
     public static Sprite Puff => puff != null ? puff : (puff = Blob("EliteDust", 24, 11));
     // A rising heat-shimmer streak.
     public static Sprite Streak => streak != null ? streak : (streak = StreakSprite());
+    // A straight speed line along its length (an escape's motion streaks), tapering to both ends in hard steps.
+    public static Sprite StreakLine => streakLine != null ? streakLine : (streakLine = StreakLineSprite());
     // The telegraph marker ring (a landing / lock / fuse spot): a THIN ring, 1 u across -- a 2 px core line (about .02 u at 96 px per
     // unit) between two faint dark rim lines (TelegraphStyle). Scaled by radius it stays a hairline.
     public static Sprite MarkRing => markRing != null ? markRing : (markRing = MarkRingSprite("EliteMarkRing", 96));
@@ -448,6 +450,20 @@ public static class EliteFxArt
                 t.SetPixel(x, y, new Color(v, v, v, best < .8f ? 1f : .75f));
             }
         return Make(t, w);
+    }
+
+    static Sprite StreakLineSprite()
+    {
+        int w = 3, h = 32;
+        var t = NewTex(w, h, "EliteStreakLine");
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float along = 1f - Mathf.Abs(y + .5f - h * .5f) / (h * .5f);
+                float a = x == 1 ? (along > .5f ? 1f : along > .2f ? .6f : .25f) : (along > .6f ? .35f : 0f);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        return Make(t, h);
     }
 
     static Sprite StreakSprite()

@@ -12,7 +12,8 @@ public static class CodexUi
     // a colour is for and the palette itself lives in one place.
     public static Color Accent { get { return CodexPalette.Teal; } }
     public static Color Title { get { return CodexPalette.Sodium; } }
-    public static Color Select { get { return CodexPalette.Red; } }
+    public static Color Select { get { return TagPalette.Info; } }        // selection is information (TagPalette), never danger red
+    public static Color LockTint { get { return TagPalette.Muted; } }
     public static Color Ink { get { return CodexPalette.Ink; } }
     public static Color Muted { get { return CodexPalette.SteelHi; } }
     public static Color Body { get { return CodexPalette.Bone; } }

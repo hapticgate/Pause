@@ -261,9 +261,8 @@ public static class NewBestTest
         Check("a missing season stamp cannot wipe modern route bests", PlayerPrefs.GetInt(LeaderboardService.NormalBestKey) == 234 && PlayerPrefs.GetInt(LeaderboardService.BoostedBestKey) == 345);
         var old = new ProgressSnapshot { bestScore = 9999 };
         Check("legacy cloud scores cannot replace new-system records", ProgressMerge.Merge(modern, old).bestScore == 123 && ProgressMerge.Merge(old, modern).bestScore == 123);
-        // 7 records plus the shared board's cached pages: 2 tables x 3 sorts for each season filter (ALL, S2, S1).
-        Check("reset: exactly the expected keys", NewBestReset.Keys().Length == 7 + 6 * SeasonConfig.SharedSeasonFilters().Length
-              && NewBestReset.Keys().Length == 25);
+        // 7 records plus the shared board's cached pages: 2 tables x 3 sorts (no season filter since 2026-11-29).
+        Check("reset: exactly the expected keys", NewBestReset.Keys().Length == 7 + 6 && NewBestReset.Keys().Length == 13);
         foreach (string k in keep) PlayerPrefs.DeleteKey(k);
     }
 

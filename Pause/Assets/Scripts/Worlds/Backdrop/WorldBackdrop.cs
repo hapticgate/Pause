@@ -48,6 +48,13 @@ public class WorldBackdrop : MonoBehaviour
     // tests and previews do, never registers); its Root is gone once it is destroyed. Read by BackdropCatalog.CurrentUnderDeck.
     public static BackdropSet LastShown { get; private set; }
     BackdropSet outgoing;
+    // The next world's set, being built ahead of its swap a phase a frame (Stage); Show takes it. Null: none.
+    BackdropSet staged;
+    public BackdropSet StagedSet { get { return staged; } }
+    // Sets built whole inside Show / taken ready from the stage (tests).
+    public static int BuiltInShow { get; private set; }
+    public static int TakenStaged { get; private set; }
+    public static void ResetCounters() { BuiltInShow = TakenStaged = 0; }
     float fade = 1f;
     Renderer[] hiddenStarfields;
     Camera cam;
@@ -64,6 +71,43 @@ public class WorldBackdrop : MonoBehaviour
         if (theme == null) return;
         if (Instance == null) Create(theme.displayName);
         Instance.Show(theme.displayName, crossfade);
+    }
+
+    // One more build phase of `theme`'s set, ahead of the swap that will show it (Planetfall, on the frames its clouds
+    // already hide the whole view): the set is made under this backdrop, never ticked and not Current, until
+    // Show(theme) takes it. True once it is ready (or there is nothing to stage: no backdrop yet, already showing).
+    // A swap that comes before it is ready just finishes it, as an unstaged swap builds it whole.
+    public static bool Stage(WorldTheme theme)
+    {
+        if (theme == null || Instance == null) return true;
+        return Instance.StageStep(theme.displayName);
+    }
+
+    // The staged set is not wanted after all (the transition was aborted): it goes, unseen.
+    public static void DropStaged()
+    {
+        if (Instance != null) Instance.DropStagedSet();
+    }
+
+    bool StageStep(string world)
+    {
+        string target = BackdropCatalog.For(world).world;
+        if (Current != null && Current.Spec.world == target) return true;
+        if (staged != null && staged.Spec.world != target) DropStagedSet();
+        if (staged == null)
+        {
+            float hw, hh;
+            ViewExtents(out hw, out hh);
+            staged = BackdropSet.Staged(world, transform, hw, hh);
+            return false;
+        }
+        return staged.StageStep();
+    }
+
+    void DropStagedSet()
+    {
+        if (staged != null) staged.Destroy();
+        staged = null;
     }
 
     public static WorldBackdrop Create(string defaultWorldName)
@@ -84,10 +128,11 @@ public class WorldBackdrop : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Instance = null; AltitudeChange.Reset(); }
         if (Current != null) Current.Destroy();
         if (outgoing != null) outgoing.Destroy();
-        Current = outgoing = null;
+        if (staged != null) staged.Destroy();
+        Current = outgoing = staged = null;
     }
 
     public void Show(string world, bool crossfade)
@@ -96,7 +141,22 @@ public class WorldBackdrop : MonoBehaviour
 
         float hw, hh;
         ViewExtents(out hw, out hh);
-        var next = new BackdropSet(world, transform, hw, hh);
+        BackdropSet next;
+        if (staged != null && staged.Spec.world == BackdropCatalog.For(world).world)
+        {
+            // built ahead, under the clouds: only what is left of it (nothing, as a rule) is built now
+            next = staged;
+            staged = null;
+            while (!next.StageStep(true)) { }
+            next.Layout(hw, hh);
+            TakenStaged++;
+        }
+        else
+        {
+            DropStagedSet();   // staged for another world: the transition changed its mind
+            next = new BackdropSet(world, transform, hw, hh);
+            BuiltInShow++;
+        }
         if (!next.Complete)
         {
             // Missing art: keep (or restore) the scene's own background.
@@ -116,6 +176,8 @@ public class WorldBackdrop : MonoBehaviour
         else if (Current != null)
         {
             Current.Destroy();
+            // its textures go at the next covered moment (a planetfall's clouds, a few frames on), as after a cross-fade
+            AssetSweep.Defer();
         }
         Current = next;
         LastShown = next;
@@ -165,6 +227,8 @@ public class WorldBackdrop : MonoBehaviour
                 AssetSweep.Defer();
             }
         }
+        // the altitude change (a dive toward the ground mid-level and the climb back): the ground plane's scale for this frame
+        AltitudeChange.Step(this, dt);
         if (Current != null) Current.Tick(dt, v);
         // decorative landforms (CoverBoulders) are drawn on the ground tile's travel as it is NOW, not a frame ago
         CoverBoulders.AnchorToBackdrop();
@@ -225,7 +289,7 @@ public class WorldBackdrop : MonoBehaviour
     {
         foreach (string n in Walls)
         {
-            var go = GameObject.Find(n);
+            var go = SceneLookup.Active(n);
             var r = go != null ? go.GetComponent<Renderer>() : null;
             if (r == null) continue;
             var m = Application.isPlaying ? r.material : r.sharedMaterial;

@@ -94,9 +94,7 @@ public class DoubleDustOffer : MonoBehaviour
         outline.effectColor = AkiraPalette.Ink;
         outline.effectDistance = new Vector2(1.5f, -1.5f);
         label.raycastTarget = false;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = (int)MinFontSize;
-        label.resizeTextMaxSize = (int)MaxFontSize;
+        OneSizeText.Apply(label, (int)MinFontSize, (int)MaxFontSize);
         label.text = Caption();
         SetVisible(false);
         SetLit(false);

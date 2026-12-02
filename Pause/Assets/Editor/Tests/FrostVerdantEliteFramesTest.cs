@@ -23,15 +23,7 @@ public static class FrostVerdantEliteFramesTest
     const int S = 384, Cells = 10, Margin = 6;
     static readonly string[] Keys = { "frost_elite_cryo_siren", "frost_elite_rimebreaker", "verdant_elite_resin_warden" };
 
-    static Color32[] Load(string path, out int w, out int h)
-    {
-        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        t.LoadImage(File.ReadAllBytes(path));
-        w = t.width; h = t.height;
-        var px = t.GetPixels32();
-        Object.DestroyImmediate(t);
-        return px;
-    }
+    static Color32[] Load(string path, out int w, out int h) { return TestHarness.ReadPngPixels(path, out w, out h); }
 
     static string Dir(string key) { return "Assets/Art/Resources/Elites/" + char.ToUpper(key[0]) + key.Substring(1, key.IndexOf('_') - 1) + "/"; }
 

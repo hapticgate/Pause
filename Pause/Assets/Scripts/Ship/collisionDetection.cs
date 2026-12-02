@@ -62,16 +62,6 @@ public class collisionDetection : MonoBehaviour {
     [Tooltip("Small star-dust payout for an enemy or asteroid destroyed.")]
     public float enemyDustValue = 0.12f;
 
-    // Explosions used to hang in space while the world scrolled past them, so a
-    // blast appeared to race forward alongside the ship. Giving them the same
-    // scroller everything else uses keeps them pinned to the point of impact.
-    static GameObject ScrollWithWorld(GameObject go)
-    {
-        if (go != null && go.GetComponent<moveItemEnmInStrightLine>() == null)
-            go.AddComponent<moveItemEnmInStrightLine>();
-        return go;
-    }
-
     // The explosion sound only ever fired for asteroids destroyed while boosted,
     // so most blasts on screen were silent. Every explosion now makes a noise,
     // with a little pitch variation so repeats do not grate.
@@ -249,7 +239,6 @@ public class collisionDetection : MonoBehaviour {
         // Fills the needed componets for this player.
         hypeText = GameObject.Find("hypeText").GetComponent<Text>();
         boostText = GameObject.Find("boostText").GetComponent<Text>();
-        //destructionComboText = GameObject.Find("DestructionText").GetComponent<Text>();
         boost = GameObject.FindGameObjectWithTag("boost");
         boost.gameObject.SetActive(false);
         boostSound = GameObject.Find("RocketsSound").GetComponent<AudioSource>();
@@ -263,10 +252,8 @@ public class collisionDetection : MonoBehaviour {
         shield = ShipShield.For(gameObject).Visual;
 
 
-        //destructionComboText.gameObject.SetActive(false);
     
 
-        //source.clip = boostSound;
 
         // making sure atom is not active until player picks it up
         atomCheck = false;
@@ -337,6 +324,12 @@ public class collisionDetection : MonoBehaviour {
             // Cloak still smashes what it meets, as in normal play (the board
             // is the player's until the boss's shockwave wipes it).
             if (BossEncounter.ShieldsShip && !Invulnerable) return;
+            // The altitude change's barrel rolls (the dive, the climb, a low boss world's denied climb): the ship cannot be
+            // hit while it rolls (AltitudeShipFx.RollShield; the roll's clock is the world's, so a PAUSE holds both).
+            if (AltitudeShipFx.RollShield && !Invulnerable) return;
+            // ... and the whole dive is safe (AltitudeChange.DiveShield: the ship is dropping through the cloud, the field is
+            // held and the cannons are not live yet; it holds under PAUSE like the dive itself).
+            if (AltitudeChange.DiveShield && !Invulnerable) return;
             // A full secret meter whose power answers a hit (Shield Pulse,
             // Phase Cloak, Blink Dash) spends itself now, and a Hard Shell
             // eats the hit: either way it lands as a shielded hit.
@@ -467,6 +460,7 @@ public class collisionDetection : MonoBehaviour {
                 // i-frames carry the ship through it (RailMineLaser).
                 if (fatal) Pooled.Destroy(hit.gameObject);
                 else if (RailMineLaser.IsHitbox(hit.gameObject) || AttackHazard.IsHitbox(hit.gameObject)) { }   // (a laser / a themed hazard is not spent on the hull)
+                else if (GroundCannons.SpendHitbox(hit.gameObject)) { }   // (a cannon shell: its pooled hitbox is switched off, the shell bursts)
                 else if (!EliteShip.Rammed(hit.gameObject, shipPos))
                 {
                     RamKill.Blast(hit.gameObject, ShipId.Of(gameObject, ShipId.Equipped()));
@@ -540,7 +534,7 @@ public class collisionDetection : MonoBehaviour {
                 score.incromentPause();
                 if (refund != null) PowerUpRefund.OnRefundCollected(PowerUpRefund.Kind.Pause, 2);
                 BoostUltimate(dust: false, red: true);
-                PickupWord(PauseWord, hit.transform.position, AkiraPalette.RedHi);
+                PickupWord(PauseWord, hit.transform.position, TagPalette.BrandHi);   // the red pause atom's own colour (identity)
                 // ...and a free shot of the main weapon (the charge timer
                 // keeps its progress; ShipPowerController.FreeShot).
                 if (ShipPowerController.Instance != null) ShipPowerController.Instance.FreeShot();

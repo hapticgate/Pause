@@ -82,9 +82,6 @@ public static class SharedBoardLimits
             && ValidDetails(d.run, table);
     }
 
-    // A row is in a season filter: 0 = every season, else the season that wrote it (a row without one is Season 1).
-    public static bool InSeason(SharedDoc d, int filter) { return filter <= 0 || d.EffectiveSeason == filter; }
-
     // The season rule of an update: the season never goes down, and a lower best is allowed only when the season goes
     // up (the first write of a new season replaces the old season's row). A write without a season (an older build)
     // is Season 1, so it can never replace a Season 2 row.

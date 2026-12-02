@@ -67,6 +67,7 @@ public class ShipThruster : MonoBehaviour
     SpriteRenderer hullRenderer;
     Texture builtFor;            // the hull sheet the plumes were built for
     Sprite mountedFor;           // the hull frame the plumes are mounted on
+    bool rollPlaced;             // the plumes were last placed for a barrel roll (AltitudeShipFx)
     bool built;
     ShipSpinDrift drift;
 
@@ -148,6 +149,23 @@ public class ShipThruster : MonoBehaviour
         ShipExhaust.RemountBoost(boostObject.transform, sprite, ShipIndex);
     }
 
+    void PlaceForRoll(bool rolling)
+    {
+        rollPlaced = rolling;
+        var sprite = hullRenderer != null ? hullRenderer.sprite : null;
+        if (sprite == null || ShipExhaust.UsesSpinDrift(ShipIndex)) return;
+        int count = ShipExhaust.MountCount(ShipIndex);
+        Quaternion turn = rolling ? AltitudeShipFx.FlameTurn : Quaternion.identity;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 rest = ShipExhaust.MountAt(sprite, ShipIndex, i);
+            Vector3 at = rolling ? AltitudeShipFx.FlameAt(rest) : rest;
+            if (i < flames.Count) { flames[i].localPosition = at; flames[i].localRotation = turn; }
+            var plume = boostObject != null ? boostObject.transform.Find(ShipExhaust.NozzleName(i)) : null;
+            if (plume != null) { plume.localPosition = at; plume.localRotation = turn; }
+        }
+    }
+
     // Forgets the plume lists and removes plumes past `keep` (a hull with
     // fewer nozzles than the last one).
     void ClearFlames(int keep)
@@ -175,6 +193,10 @@ public class ShipThruster : MonoBehaviour
             if ((sprite != null ? sprite.texture : null) != builtFor) Build();
             else if (sprite != mountedFor) Remount(sprite);
         }
+        // THE BARREL ROLL (AltitudeShipFx): while the hull rolls, the plumes ride its nozzles across the turn; the
+        // frame after, they go back on the nozzles.
+        bool rolling = AltitudeShipFx.Carries(hullRenderer);
+        if (rolling || rollPlaced) PlaceForRoll(rolling);
         if (drift != null && ShipExhaust.UsesSpinDrift(ShipIndex))
         {
             drift.powered = powered;
@@ -221,6 +243,9 @@ public class ShipThruster : MonoBehaviour
         bool boostDrawings = target >= BoostDrawingsAt;
         for (int i = 0; i < flameBooks.Count; i++)
             if (flameBooks[i] != null) flameBooks[i].Boost = boostDrawings;
+        // The altitude change's dive (and climb): the engines flare through the drop (AltitudeShipFx.EngineFlare; 1 otherwise).
+        // Applied after the drawings are picked, so a flare only grows the plume it has.
+        target *= AltitudeShipFx.EngineFlare;
 
         // Scaled, like the flipbook: a frozen world holds the flame still.
         clock += Time.deltaTime;

@@ -183,6 +183,12 @@ Check any skin colour rows that break the art rules (no pink outside Space: e.g.
    nozzles are printed; open a crop around them.
 4. Never run Unity tests locally; CI runs them after the push. A local Unity run is only the bake (step 7).
 
+## 6b. Barrel-roll frames (re-render after any hull or skin change)
+
+`python3 TOOLS/roll_frames.py <Key>` re-renders `SHIP/<Key>_roll.png` and `SHIP/<Key>_roll_<Skin>.bytes` (the ship
+turned about its long axis, 12 steps, 3 damage states, every skin; code-rendered from the idle cells, ~20 s a ship).
+Commit them with the restyle; `ShipRollFramesTest` checks they match the hull's silhouette and rect.
+
 ## 7. Bake hitbox + shield silhouettes (Unity, one at a time)
 
 `ShipHitbox` / the shield contour read the ship's own `<Key>_shield.bytes` + `<Key>_hitbox.bytes`, baked from its

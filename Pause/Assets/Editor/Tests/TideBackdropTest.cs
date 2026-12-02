@@ -12,6 +12,11 @@ using UnityEngine;
 //     its rule forbids (vessels, whirlpools and slicks on open water, rigs and
 //     stacks on decks / shoals -- or anywhere on the open-sea sets, whose
 //     platforms stand on their own foam), and no two footprints overlap;
+//   * WILD (TideTuning.IsWild, 2026-11-30: v1 The Hollin Bank, v4 its night): over
+//     seeded runs nothing human is dealt -- the ground, pipe and fire pools and the
+//     smoke palls stay empty, no cluster grows even when one is asked for -- only the
+//     launch sites (afloat on open water, clear of the keep-out discs) and the
+//     marine life; the dealing machinery itself is held on the dressed sets (v2, v3);
 //   * EXACT EMITTERS: every binding draws its loop with the loop's anchor
 //     (plume base) within 3 px of the piece's measured point, mirrored or
 //     not, and that point is on the piece's opaque art -- the smoke over its
@@ -79,6 +84,7 @@ public static class TideBackdropTest
             EliteSystem.Clear();
             if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
         }
+        Unstage();
         Debug.Log("[TBD] failures: " + fails);
         return fails;
     }
@@ -102,6 +108,32 @@ public static class TideBackdropTest
     }
 
     static TideDirector Director(WorldBackdrop wb) { return wb.Current != null ? wb.Current.Director as TideDirector : null; }
+
+    // Stages a DEALT ocean world on v4's ground for the checks of what only a dealt set has (rigs, pipe runs, flare stacks, their live loops
+    // and palls): v4 un-wilded with its old night deal (flare stacks, vents, a lone lit rig), restored on Dispose. No layout deals these in
+    // the game since 2026-11-30 (v1 / v4 wild, v2 / v3 story loops with their rigs and pipes painted); the machinery is still held here.
+    static Staged staged;
+    static System.IDisposable DealtOcean() { Unstage(); staged = new Staged(); return staged; }
+    static void Unstage() { if (staged != null) staged.Dispose(); staged = null; }     // (also on a throw: Emitters' finally, Execute's end)
+    sealed class Staged : System.IDisposable
+    {
+        readonly bool wild = TideTuning.Wild[4];
+        readonly int[] weights = (int[])TideTuning.ClusterWeights[4].Clone();
+        bool done;
+        public Staged()
+        {
+            TideTuning.Wild[4] = false;
+            var night = new[] { 1, 3, 2, 3, 1 };   // v4 night: flare stacks, vents, a lone lit rig (its deal before the wild redo)
+            System.Array.Copy(night, TideTuning.ClusterWeights[4], night.Length);
+        }
+        public void Dispose()
+        {
+            if (done) return;
+            done = true;
+            TideTuning.Wild[4] = wild;
+            System.Array.Copy(weights, TideTuning.ClusterWeights[4], weights.Length);
+        }
+    }
 
     static void Run(WorldBackdrop wb, float seconds, System.Action each = null)
     {
@@ -260,9 +292,10 @@ public static class TideBackdropTest
         return false;
     }
 
+    // (on a dressed set: v1 is WILD, nothing but the launch sites and the marine life is pinned there)
     static void Pinned()
     {
-        var wb = Fresh(1, .6f);
+        var wb = Fresh(2, .6f);
         var d = Director(wb);
         Check("Tide builds its director on the v3 art", d != null && wb.Current.Complete && d.Planner.Ready && d.Planner.Mask != null);
         if (d == null) return;
@@ -270,7 +303,7 @@ public static class TideBackdropTest
         float worst = 0f;
         int tracked = 0;
         var tile = d.Planner.Tile;
-        var midTex = Resources.Load<Texture2D>(BackdropCatalog.TileFolder("Tide", 1) + "mid");   // tile pixel size from the art itself (896x1792 since 2026-10)
+        var midTex = Resources.Load<Texture2D>(BackdropCatalog.TileFolder("Tide", 2) + "mid");   // tile pixel size from the art itself (896x1792 since 2026-10)
         float tileW = midTex != null ? midTex.width : 896f, tileH = midTex != null ? midTex.height : 1792f;
         Run(wb, 60f, () =>
         {
@@ -300,10 +333,13 @@ public static class TideBackdropTest
 
     // ---- affinity and room, over many seeded runs -----------------------------------
 
+    // The dressed sets are swept for the dealing machinery (the gate lane: v2, the full lane: all four); a WILD set is held to the wild
+    // rule instead (Wild; the gate lane runs v1 too).
     static void Affinity()
     {
-        for (int v = 1; v <= TestHarness.SweepVariants(4); v++)
+        foreach (int v in TestHarness.FullLane ? new[] { 1, 2, 3, 4 } : new[] { 2, 1 })
         {
+            if (TideTuning.IsWild(v)) { Wild(v); continue; }
             int pieces = 0, wrong = 0, overlaps = 0, relaxed = 0, clusters = 0, runs = 0, pipes = 0;
             var byClass = new Dictionary<string, int>();
             string bad = "";
@@ -355,6 +391,68 @@ public static class TideBackdropTest
                   runs == SeededRuns && pieces > runs * 4 && wrong == 0);
             Check("v" + v + ": no two piece footprints overlap (" + overlaps + ")", overlaps == 0);
         }
+    }
+
+    // ---- the wild sets: nothing human dealt ---------------------------------------------------
+
+    public const int WildRuns = 30;
+
+    // A WILD set (TideTuning.IsWild): over seeded runs the ground, pipe and fire pools never hold a piece, no smoke pall rises, no cluster
+    // is grown (its ClusterWeights row is all zero, and a cluster of every kind asked for outright deals nothing, no lone piece in its
+    // place); the launch sites still come, each afloat on the mask's open water (DockRule) and clear of every keep-out disc, and the
+    // only props are the marine life.
+    static void Wild(int v)
+    {
+        int runs = 0, human = 0, palls = 0, clusters = 0, sites = 0, wrong = 0, inDisc = 0, asked = 0, dealt = 0, statics = 0, marine = 0;
+        string bad = "";
+        int weights = 0;
+        foreach (int w in TideTuning.ClusterWeights[v]) weights += w;
+        for (int run = 0; run < WildRuns; run++)
+        {
+            TideDirector.SeedOverride = 101 + run * 7;
+            var wb = Fresh(v, 1.5f);
+            var d = Director(wb);
+            if (d == null) continue;
+            runs++;
+            var seenSites = new HashSet<BackdropPiece>();
+            System.Action audit = () =>
+            {
+                human += d.Ground.ActiveCount + d.Pipes.ActiveCount + d.Fires.ActiveCount;
+                palls += d.Palls.ActiveCount;
+                statics += d.Bigs.ActiveCount;
+                foreach (var p in d.Props.items) if (p.active) { if (TidePropsTuning.Marine(p.kind)) marine++; else statics++; }
+                seenSites.RemoveWhere(q => !q.active);
+                foreach (var p in d.Sites.items)
+                {
+                    if (!p.active || p.sr.sprite == null || !seenSites.Add(p)) continue;
+                    sites++;
+                    var rule = TideTuning.Rule(p.sr.sprite.name, TideTuning.OpenSea[v]);
+                    if (DockGrade.Strict && !d.Planner.Accepts(TideTuning.DockRule(v), p.x, p.gy, p.size))
+                    { wrong++; if (bad.Length < 200) bad += p.sr.sprite.name + "@" + d.Planner.ClassAt(p.x, p.gy) + " "; }
+                    if (d.InKeepout(p.x, p.gy, GroundPlanner.HalfX(rule, p.size) * .98f, GroundPlanner.HalfY(rule, p.size) * .98f))
+                    { inDisc++; if (bad.Length < 200) bad += p.sr.sprite.name + "@disc "; }
+                }
+            };
+            audit();
+            for (int i = 0; i < 6; i++) { Run(wb, 1.5f); audit(); }
+            // every cluster kind asked for outright, on the band just above the view: nothing is dealt
+            for (int kind = 0; kind <= TideTuning.ClPipeline; kind++)
+            {
+                asked++;
+                dealt += d.SpawnCluster(d.Planner.Travel + 4.0, d.Planner.Travel + 5.5, kind);
+            }
+            audit();
+            clusters += d.Clusters + d.PipeRuns;
+            Object.DestroyImmediate(wb.gameObject);
+        }
+        TideDirector.SeedOverride = 0;
+        Check("v" + v + " is WILD (TideTuning.IsWild) and its cluster weights are all zero (" + weights + ")", TideTuning.IsWild(v) && weights == 0);
+        Check("v" + v + " (wild): " + runs + " seeded runs, nothing human dealt -- ground / pipe / fire pieces " + human + ", smoke palls " + palls +
+              ", clusters and pipe runs " + clusters + ", " + asked + " clusters asked for outright dealt " + dealt + " pieces",
+              runs == WildRuns && human == 0 && palls == 0 && clusters == 0 && dealt == 0);
+        Check("v" + v + " (wild): only the marine life lives on it (" + marine + " whale / manta samples, " + statics + " static prop samples)", statics == 0);
+        Check("v" + v + " (wild): the launch sites still come (" + sites + "), each afloat on open water (" + wrong + " off) and clear of every keep-out disc (" + inDisc + ") " + bad,
+              sites > 0 && wrong == 0 && inDisc == 0);
     }
 
     static void Overlap(TideDirector d, BackdropPiece a, ref int overlaps)
@@ -458,7 +556,7 @@ public static class TideBackdropTest
     {
         BackdropSet.AtlasOverride = FakeLoops;
         try { EmittersBody(); }
-        finally { BackdropSet.AtlasOverride = null; }
+        finally { BackdropSet.AtlasOverride = null; Unstage(); }
     }
 
     static void EmittersBody()
@@ -513,8 +611,11 @@ public static class TideBackdropTest
         Object.DestroyImmediate(root.gameObject);
         BackdropVariants.For("Tide").Reset();
 
-        // in a real run: the live plumes stay on their stacks while scrolling
-        var wb = Fresh(2, .5f);
+        // in a real run: the live plumes stay on their stacks while scrolling, over a DEALT ocean world with pipe runs and rigs. Since the
+        // story loops and the wild sets (2026-11-30) no layout deals one any more -- v1 / v4 are wild, v2 The Greyling Field and v3 the drowned
+        // city have their rigs and pipes painted -- so the test stages one: v4's ground with its old night deal (DealtOcean)
+        var stagedRun = DealtOcean();
+        var wb = Fresh(4, .5f);
         var d = Director(wb);
         float runWorst = 0f;
         int live = 0, peak = 0;
@@ -546,6 +647,7 @@ public static class TideBackdropTest
               " px of their points (worst " + runWorst.ToString("F2") + ") and animate", live > 1000 && peak >= 6 && runWorst <= EmitterTolerancePx && advanced);
         Check("the ocean world is busy: pipe runs " + d.PipeRuns + ", clusters " + d.Clusters + ", fires seen", d.PipeRuns >= 1 && d.Clusters >= 6);
         Object.DestroyImmediate(wb.gameObject);
+        stagedRun.Dispose();
 
         // without the loop atlases (Space has none) the emitters quietly show nothing
         BackdropSet.AtlasOverride = null;
@@ -768,6 +870,14 @@ public static class TideBackdropTest
         var renderers = wb.Current.Root.GetComponentsInChildren<SpriteRenderer>(true);
         foreach (var r in renderers) behind &= r.sortingOrder < 0;
         Check("every Tide backdrop renderer sorts behind gameplay (" + renderers.Length + ")", behind);
+        float dayBoost = TideTuning.LightBoostNow;
+        int dayRain = d.Rain.ActiveCount;
+        Object.DestroyImmediate(wb.gameObject);
+        // the smoke palls over the flare stacks: a dealt set's (no layout deals a flare stack since the story loops and the wild sets: the
+        // staged dealt night ocean, DealtOcean)
+        var stagedPalls = DealtOcean();
+        wb = Fresh(4);
+        d = Director(wb);
         int palls = 0;
         Run(wb, 120f, () => palls = Mathf.Max(palls, d.Palls.ActiveCount));
         // the chance of a flare stack in a 2-minute run is modest: grow vent fields until one has stood up
@@ -777,9 +887,8 @@ public static class TideBackdropTest
             Run(wb, .5f, () => palls = Mathf.Max(palls, d.Palls.ActiveCount));
         }
         Check("smoke palls hang over the flare stacks (peak " + palls + ")", palls > 0);
-        float dayBoost = TideTuning.LightBoostNow;
-        int dayRain = d.Rain.ActiveCount;
         Object.DestroyImmediate(wb.gameObject);
+        stagedPalls.Dispose();
         wb = Fresh(4);
         d = Director(wb);
         Run(wb, 2f);

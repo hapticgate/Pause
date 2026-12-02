@@ -39,7 +39,11 @@ public struct HintDef
 public static class FirstTimeHints
 {
     public const string KeyPrefix = "hint_seen_";
-    public const float ChipSeconds = 3f;          // a chip hides itself after this long
+    public const float ChipSeconds = 3f;          // the shortest a chip stays up (DwellSeconds: longer lines stay longer)
+    // Reading time: a line is up at least ReadBase + ReadPerChar a character after its fade-in, never under ChipSeconds.
+    public const float ReadBase = 1.2f, ReadPerChar = .06f;
+    // Breathing room: after a chip goes by itself, the next one waits this long (real time) before it shows.
+    public const float GapSeconds = .8f;
     public const int SelfPauseCap = 6;            // per run: a free freeze is a gift, never a habit
     public const float BlinkSelfPause = 2.2f, LaserSelfPause = 1.3f, EliteSelfPause = 1.4f;
 
@@ -71,6 +75,17 @@ public static class FirstTimeHints
     };
 
     public static int Count { get { return Table.Length; } }
+
+    // How long a line needs to be read (pure): ReadBase + ReadPerChar per character of its plain text.
+    public static float ReadSeconds(string line) { return ReadBase + ReadPerChar * Plain(line).Length; }
+    public static float ReadSeconds(HintId id) { return ReadSeconds(Def(id).line); }
+
+    // How long hint `id`'s chip stays up (reading time, so a pause never eats it): its fade-in and its reading time, at
+    // least ChipSeconds.
+    public static float DwellSeconds(HintId id)
+    {
+        return Mathf.Max(ChipSeconds, FirstTimeHintsRunner.InDuration + ReadSeconds(id));
+    }
 
     public static HintDef Def(HintId id)
     {
@@ -110,6 +125,7 @@ public static class FirstTimeHints
     public static void ResetAll()
     {
         foreach (string k in AllKeys()) PlayerPrefs.DeleteKey(k);
+        BossPauseCue.ResetSeen();   // the boss wall's PAUSE cue shows in full again
         PrefsSaver.MarkDirty();
     }
 

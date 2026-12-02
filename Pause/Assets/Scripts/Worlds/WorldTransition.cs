@@ -10,9 +10,11 @@
 //               the breakthrough -- until it hands the ship back (Finish)
 //   entry       a run's own start (WorldEntry): the portal arrival in Space,
 //               the planet's planetfall (above) on a planet
-//   lift-off    the beat, the rise and the calm interlude (all inside the
-//               Portal stage), then the gateway it opens (portal or
-//               planetfall, as above)
+//   lift-off    the beat and the rise (inside the Portal stage), then the
+//               gateway it opens (portal or planetfall, as above). NOT its
+//               interlude: that is the flight to the next planet with a
+//               skirmish on the way (LegSkirmish) -- play, so the weapons,
+//               the charge, score and drops work as in a level.
 //
 // It is DERIVED from the live transition objects every time it is read --
 // never a flag that something has to remember to clear -- so it can't be
@@ -35,6 +37,7 @@ public static class WorldTransition
             if (fall != null && fall.State != Planetfall.Stage.Done) return true;
             if (PortalArrival.Active) return true;
             var lift = Liftoff.Live;
+            if (lift != null && lift.State == Liftoff.Stage.Interlude) return false;   // the flight: play (see above)
             if (lift != null && lift.State != Liftoff.Stage.Done) return true;
             var wm = WorldManager.Instance;
             return wm != null && wm.PortalIsOpen;

@@ -49,7 +49,7 @@ public sealed class KilledBanner
         var plateGo = new GameObject("Plate", typeof(RectTransform), typeof(CanvasRenderer), typeof(BossPlateGraphic));
         plateGo.transform.SetParent(b.Root, false);
         var plate = plateGo.GetComponent<BossPlateGraphic>();
-        plate.light = AkiraPalette.Red;
+        plate.light = TagPalette.Danger;
         plate.raycastTarget = false;
         var prt = plate.rectTransform;
         prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(.5f, .5f);

@@ -50,13 +50,15 @@ public static class DesertDockTest
         ("desert_elite_mirror_bastion", "buriedbunker,ruindock", LandingKind.DesertBuriedBunker),
     };
 
-    // DesertTuning site index, its atlas tag, its LandingKind and its launchFrom word
-    static readonly (int site, string tag, LandingKind kind, string word)[] Sites =
+    // DesertTuning site index, its atlas tag, its LandingKind, its launchFrom word, and a layout whose story puts that site on its ground
+    // (every Desert layout is a story loop since the wild redo, 2026-11-30: its sites stand where its story puts them, never dealt --
+    // v1 the Erg Edge has the bunker and the mirror silo, v2 Ammar's gorge the crawler hangar and the canyon dock)
+    static readonly (int site, string tag, LandingKind kind, string word, int layout)[] Sites =
     {
-        (5, "buriedbunker", LandingKind.DesertBuriedBunker, "buriedbunker"),
-        (6, "crawlerhangar", LandingKind.DesertCrawlerHangar, "crawlerhangar"),
-        (7, "mirrorsilo", LandingKind.DesertMirrorSilo, "mirrorsilo"),
-        (8, "canyondock", LandingKind.DesertCanyonDock, "canyondock"),
+        (5, "buriedbunker", LandingKind.DesertBuriedBunker, "buriedbunker", 1),
+        (6, "crawlerhangar", LandingKind.DesertCrawlerHangar, "crawlerhangar", 2),
+        (7, "mirrorsilo", LandingKind.DesertMirrorSilo, "mirrorsilo", 1),
+        (8, "canyondock", LandingKind.DesertCanyonDock, "canyondock", 2),
     };
 
     public static int Execute()
@@ -135,25 +137,9 @@ public static class DesertDockTest
         for (float t = 0f; t < seconds && Alive(e) && e.Hidden; t += Dt) EliteSystem.Step(Dt);
     }
 
-    static Color32[] Load(string path, out int w, out int h)
-    {
-        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-        t.LoadImage(File.ReadAllBytes(path));
-        w = t.width; h = t.height;
-        var px = t.GetPixels32();
-        Object.DestroyImmediate(t);
-        return px;
-    }
+    static Color32[] Load(string path, out int w, out int h) { return TestHarness.ReadPngPixels(path, out w, out h); }
 
-    static bool SameBytes(string a, string b)
-    {
-        if (!File.Exists(a) || !File.Exists(b)) return false;
-        var x = File.ReadAllBytes(a);
-        var y = File.ReadAllBytes(b);
-        if (x.Length != y.Length) return false;
-        for (int i = 0; i < x.Length; i++) if (x[i] != y[i]) return false;
-        return true;
-    }
+    static bool SameBytes(string a, string b) { return TestHarness.SameFileBytes(a, b); }
 
     // ---- lights ----------------------------------------------------------------------------
 
@@ -337,7 +323,7 @@ public static class DesertDockTest
 
     // ---- the sites on the ground, and the launch through them ------------------------------------------
 
-    static DesertDirector NewDesert(out WorldBackdrop wb)
+    static DesertDirector NewDesert(out WorldBackdrop wb, int layout = 1)
     {
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         Time.timeScale = 1f;
@@ -345,7 +331,7 @@ public static class DesertDockTest
         var sel = BackdropVariants.For("Desert");
         sel.Reset();
         sel.Seed(11);
-        sel.Force = 1;
+        sel.Force = layout;
         var cam = Camera.main;
         cam.orthographic = true;
         cam.aspect = 1080f / 2400f;
@@ -368,7 +354,7 @@ public static class DesertDockTest
         {
             Fresh(.25f);
             WorldBackdrop wb;
-            var ed = NewDesert(out wb);
+            var ed = NewDesert(out wb, s.layout);
             string k = s.tag + " site: ";
             Check(k + "Desert's backdrop is up", ed != null);
             if (ed == null) continue;
@@ -380,7 +366,8 @@ public static class DesertDockTest
             LandingSite site = default;
             BackdropPiece piece = null;
             var list = new List<LandingSite>();
-            for (int i = 0; i < 30 * 12 && piece == null; i++)
+            // (a story site goes up at the next copy of its spot ahead, which may be most of a loop away: fly until it comes into view)
+            for (int i = 0; i < 30 * 400 && piece == null; i++)
             {
                 wb.Step(Dt);
                 list.Clear();

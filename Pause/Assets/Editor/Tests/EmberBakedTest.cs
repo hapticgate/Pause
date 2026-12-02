@@ -4,8 +4,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Ember's BAKED PROPS (EmberBaked.cs, placement r4 + r5, user-approved 2026-11-28: "install, make sure live smokes and things are installed
-// correctly"), layouts v1 - v4 (v4: the original layout 4 painting, 896 x 1792, three props, 2026-11-28). The props are painted into each ground tile; only their animated pixels are live overlays.
-//   * ART: the tile (896 x 4096; v4 the original's 896 x 1792, its json's tileH; no pink), the overlay atlas (no pink, every overlay's 8 frames) and its site data agree with the placement
+// correctly"), layouts v1 - v4 (v3 / v4 the wild redo's story loops, 2026-11-30: Ash Ridges, Cracked Crust). The props are painted into each ground tile; only their animated pixels are live overlays.
+//   * ART: the tile (896 x 4096; no pink), the overlay atlas (no pink, every overlay's 8 frames) and its site data agree with the placement
 //     lead's install manifest (Art/Worlds/Ember/placement_r5~/install_ember_v<n>.json: one overlay per `draw: true` entry, its site texel,
 //     its frame's top-left, its animated pixels per frame); the keep-out discs are all there; the hot springs stay blended (disc mean value
 //     <= 1.2 x its ring, saturation <= ring + .16: the lane guard's bound); the old props atlas is gone;
@@ -34,11 +34,14 @@ public static class EmberBakedTest
     const string ManifestDir = "Assets/Art/Worlds/Ember/placement_r5~/";
     const float Dt = 1f / 30f;
     public static readonly int[] Layouts = { 1, 2, 3, 4 };
-    static readonly int[] Discs = { 12, 9, 10, 3 };
-    // each layout's tile height in texels: v1 - v3 the 896 x 4096 repaints, v4 the original layout 4 painting at its own 896 x 1792 (2026-11-28)
-    static readonly int[] TileHeights = { 4096, 4096, 4096, 1792 };
-    // whether the layout's story has hot springs (v1 - v3 do; v4, the original with three props, kept none: geoplant, domes, miningrig)
-    static readonly bool[] HasSprings = { true, true, true, false };
+    static readonly int[] Discs = { 86, 82, 159, 213 };   // (v3 164 -> 159, 2026-12-01 placement sense: five of its gun discs and their keep-outs dropped)
+    // v1 / v2: the story loops "Hearthwell" / "Anvil" (2026-11-30): their painted ground covered whole, the open grounds left;
+    // v3 "Ash Ridges" / v4 "Cracked Crust" (the wild redo, 2026-11-30): the volcano, its flows and every live overlay / the spreading lake, its rifts and cones,
+    // plus each gun disc (29 / 30, kind 'gun ground': nothing is dealt over the guns' ground)
+    // each layout's tile height in texels: all four 896 x 4096 loops (v4 the original 896 x 1792 painting until the wild redo, 2026-11-30)
+    static readonly int[] TileHeights = { 4096, 4096, 4096, 4096 };
+    // whether the layout's story has hot springs (v1 does; v2 "Anvil", v3 "Ash Ridges" and v4 "Cracked Crust" have none in their stories)
+    static readonly bool[] HasSprings = { true, false, false, false };
     public const float SpringsValueRatioMax = 1.2f, SpringsSatAdd = .16f;
     static BackdropVariants Sel => BackdropVariants.For("Ember");
 
@@ -373,10 +376,12 @@ public static class EmberBakedTest
         }
         // the control: the same eruption planted clear of every disc is placed (so the refusals are the keep-out's)
         int planted = 0;
-        for (int k = 0; k < 40 && planted == 0; k++)
+        // (searched down the loop ahead: a story loop's open flats can be far from the start view)
+        for (int k = 0; k < 200 && planted == 0; k++)
         {
             float x = (k % 5 - 2) * .6f; double gy = d2.Planner.Travel + (k / 5 - 4) * .9f;
-            if (d2.InKeepout(x, gy, .6f, .6f)) continue;
+            float keep = .5f * EmberTuning.FireKeepShare;     // the planted pool's own footprint (Put's), clear of discs and of the story's nofire ground
+            if (d2.InKeepout(x, gy, keep, keep) || d2.InNoFire(x, gy, keep, keep)) continue;
             if (d2.Showcase(EmberTuning.Pools[0], .5f, x, (float)(gy - d2.Planner.Travel)) != null) planted++;
         }
         Check("v" + v + " FORCED OVERLAP control: the eruption is placed clear of the discs (" + planted + ")", planted > 0);

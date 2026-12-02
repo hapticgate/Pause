@@ -27,6 +27,7 @@ public static class AchievementReportingTest
             Offline();
             Progress();
             Switch();
+            InGameOnly();
         }
         finally
         {
@@ -59,6 +60,31 @@ public static class AchievementReportingTest
         Check("platform id mapping: Android real id verbatim, iOS = prefix + ach_ + id",
               AchievementIds.AndroidId(legacy).StartsWith("CgkI") && AchievementIds.IosId(fresh) == "me.hapticgate.pause.ach_loop_1");
         Check("PlatformPercent is exact below 100", SocialBridge.PlatformPercent(100.0) == 100.0);        AchievementIds.Reload();
+    }
+
+    // Target Practice is in game only: unlocking it, its progress and a sign-in resync never reach a store (the fake
+    // store would accept it), while it still unlocks and is claimable in game.
+    static void InGameOnly()
+    {
+        AchievementStore.ResetAll();
+        var fake = new FakeAchievementStore { available = true };
+        AchievementStores.Current = fake;
+        var def = AchievementCatalog.Find("meta_target_practice");
+        AchievementStore.SetCounter(AchievementCatalog.CHomeKills, 5);   // progress (an incremental counter)
+        AchievementSync.FlushReports();
+        AchievementStore.SetCounter(AchievementCatalog.CHomeKills, 10);  // unlock
+        AchievementSync.FlushReports();
+        var resent = AchievementSync.ResyncAll();
+        Check("in game only: Target Practice unlocks and is claimable, but nothing is sent to a store (progress, unlock or resync)",
+              AchievementStore.IsUnlocked(def) && AchievementStore.IsClaimable(def)
+              && !fake.reports.Any(r => r.Key == def.id) && !resent.Any(r => r.Key == def.id) && AchievementSync.PendingReports == 0);
+        Check("... and the real stores refuse it outright (no id on either platform)",
+              !new PlayGamesAchievementStore().CanReport(def) && !new GameCenterAchievementStore().CanReport(def));
+        bool called = false, result = true;
+        new PlayGamesAchievementStore().Report(def, 100.0, ok => { called = true; result = ok; });
+        Check("... a direct Play Games report fails at once without calling the platform", called && !result);
+        AchievementStores.Current = null;
+        AchievementStore.ResetAll();
     }
 
     static void Offline()

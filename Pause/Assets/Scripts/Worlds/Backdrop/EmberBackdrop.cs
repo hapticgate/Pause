@@ -6,7 +6,11 @@ using UnityEngine;
 // industrial age standing on them.
 //
 //   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at EmberTuning.TileZoom
-//              (two columns side by side): v1 caldera fields (lava rivers and lakes through black basalt), v2 cooled-crust plates,
+//              (two columns side by side): v1 caldera fields -- since 2026-11-30 the STORY LOOP "Hearthwell, the drowned concession"
+//              (Art/Worlds/Ember/backdrop_story_v1~/story.md: the Cauldron, the one lava river, the trestle, the foundry, Cinder Lake; dealt
+//              pieces only on its three ash flats, BackdropStoryLoopTest), v2 forge city -- since 2026-11-30 the STORY LOOP "Anvil, the
+//              company town on the Main Run" (backdrop_story_v2~/story.md: the walled lava river, the Mother Furnace, the slag terraces,
+//              Cinder Row, Company Hill, the Old Forge and the Breakout, the marshalling yard; eruptions only on the Breakout Flats),
 //              v3 ash ridges (furrowed ash, lava threads), v4 the cracked-crust NIGHT side (EmberTuning.Night: drawn darker).
 //              Each has its class grid (mask.txt: W lava, B built, O open, C crust) and context grid (ctx.txt: flat, rocky,
 //              shore, plain; GroundMask.WithContext).
@@ -119,8 +123,10 @@ public static class EmberTuning
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale, SiteFirst = 3f * GroundZoom, SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f, SiteMinSize = 1.2f * PieceScale;
     // how much further up the ground BringHome may place the dock it is asked for when the band over the view has no room
-    // (EmberDirector.SiteAhead's `ahead`: past the widest baked keep-out, v1's volcano, ~5.2 u across)
-    public static float HomeAhead = 8f;
+    // (EmberDirector.SiteAhead's `ahead`: past the widest stretch with no open ground; since 2026-11-30 the story loops, whose launch
+    // sites stand only on their open grounds: v2 "Anvil" from the Dead Sidings to the Parade, ~9.5 u; v1 "Hearthwell" the trestle and
+    // the foundry bench between the Bench Flats and the Fissure Field, ~8.5 u)
+    public static float HomeAhead = 10f;
     // Entries 0-4 are the old two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
     // SiteClosed / SiteOpen name the idle and the open cell (Rule picks the ground by the name).
     public static readonly string[] SiteNames = { "foundryhangar", "magmabay", "slagpad", "furnacebay", "hatch", "crucible", "bunker", "brassgantry", "kilnmouth" };
@@ -192,6 +198,8 @@ public static class EmberTuning
     public static int EmberCount = 5;
     public static float EmberMin = .7f, EmberMax = 1.1f, EmberAlpha = .55f;
     public static float PallAlpha = .5f, PallLife = 22f;
+    public const float PallCore = .25f, PallMinLife = .35f;     // a pall's dense core, half-size per unit of its size: kept off a story loop's baked keep-outs over its life (cut short
+                                                               // where the core would reach one; not drawn under PallMinLife of it)
     public const float PallSweep = .7f;     // the keep-out margin beyond its cell, for the drift (up to .05 x 22 s of rise, .06 x 22 s of lean)
 }
 
@@ -230,6 +238,12 @@ public partial class EmberDirector : PlanetDirector
     public int Clusters { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return TouchesProp(x, gy, rx, ry) || PallsTouch(x, gy, rx, ry); }
+    // inside a painted keep-out (GroundCannons' first tier): only on the story's gun ground, clear of the dealt pieces and the palls
+    public override bool GroundPropsTaken(float x, double gy, float rx, float ry) { return !OnGunGround(x, gy, rx, ry) || TouchesDealt(x, gy, rx, ry) || PallsTouch(x, gy, rx, ry); }
+    public override GunGround Guns => gunGround;
+    public override bool GunGroundOnly => false;      // (its open flats outside the keep-outs are story ground too: its discs are the first tier's painted places)
     public BackdropPool Fires => fires;
     public BackdropPool Sites => sites;
     // The six launch cells of a launch-strip site kind (EmberTuning.SiteNames index), null for an old two-drawing site (tests, previews).
@@ -272,19 +286,12 @@ public partial class EmberDirector : PlanetDirector
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Ember", set.Variant), 96);
 
         dockArt = set.Atlas(EmberTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, EmberTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(EmberTuning.SiteClosed);
         dockTints = DockGrade.Tints("Ember", set.Variant, EmberTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, EmberTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(EmberTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[EmberTuning.SiteNames.Length][];
-        for (int k = EmberTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(EmberTuning.SiteNames[k]);
-            if (f.Length < EmberTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[EmberTuning.LaunchIdle];
-            siteOpen[k] = f[EmberTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, EmberTuning.SiteNames, EmberTuning.FirstLaunchSite, EmberTuning.LaunchCells,
+                                      EmberTuning.LaunchIdle, EmberTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");
@@ -347,13 +354,6 @@ public partial class EmberDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).
@@ -543,6 +543,7 @@ public partial class EmberDirector : PlanetDirector
         float rx = pool == fires ? size * EmberTuning.FireKeepShare : GroundPlanner.HalfX(rule, size);
         float ry = pool == fires ? size * EmberTuning.FireKeepShare : GroundPlanner.HalfY(rule, size);
         if (InKeepout(x, gy, rx, ry)) return null;           // never over a prop painted into the ground (EmberBaked)
+        if (pool == fires && InNoFire(x, gy, rx, ry)) return null;   // nor on open ground its story keeps eruptions off (EmberBaked nofire)
         int foot = planner.Claim(x, gy, rx, ry);
         if (foot < 0) return null;
         var p = pool.Spawn();
@@ -645,13 +646,34 @@ public partial class EmberDirector : PlanetDirector
         int slot = palls.items.IndexOf(p);
         double cy = p.gy + p.vy * p.life * .5;
         float cx = p.x + p.vx * p.life * .5f;
-        if (TouchesProp(cx, cy, reach, reach)) { Despawn(p); return; }
+        // (a story loop's baked keep-outs leave only small open flats, far narrower than the whole sweep: there the pall's CORE, the
+        // dense middle of the cloud, keeps off every baked disc along its path -- start, middle, end -- while its thin edges may drift
+        // over painted ground like the rest of the weather; dealt props keep the whole box)
+        // A pall whose core would reach a baked disc late in its life lives only as long as its core stays clear (it fades out sooner);
+        // one blocked in its first PallMinLife of the way is not drawn.
+        float clear = PallCoreClearLife(p);
+        if (clear < EmberTuning.PallMinLife * p.life || TouchesDealt(cx, cy, reach, reach)) { Despawn(p); return; }
+        p.life = clear;
         pallX[slot] = cx; pallY[slot] = cy; pallR[slot] = reach;
         p.rate = set.Spec.Rate("ground");
         p.phase = EmberTuning.PallAlpha * Rand(.8f, 1f);
         p.y = planner.Y(p.gy);
         Place(p);
         Tinted(p, 0f);
+    }
+
+    // How long the pall's core (EmberTuning.PallCore of its size, the box the story-loop tests sample) stays off every baked disc
+    // along its path: its whole life, or the last of eight checkpoints that is still clear.
+    float PallCoreClearLife(BackdropPiece p)
+    {
+        float core = p.size * EmberTuning.PallCore, clear = 0f;
+        for (int k = 0; k <= 8; k++)
+        {
+            float t = p.life * k / 8f;
+            if (InKeepout(p.x + p.vx * t, p.gy + p.vy * t, core, core)) break;
+            clear = t;
+        }
+        return clear;
     }
 
     void ReleasePall(BackdropPiece p)
@@ -715,7 +737,7 @@ public partial class EmberDirector : PlanetDirector
 
     // A launch site entering at the top (or at screen `y`), where its rule fits.
     // ahead (a site entering at the top only): when the band just over the view has no room for it (a baked prop's keep-out disc spans
-    // the lane there: v1's volcano blocks ~5 u of ground), the next bands further up the ground are tried, up to `ahead` u more, so the
+    // the lane there: v2's works and Cinder Row hold ~9.5 u of painted ground, v1's trestle and foundry bench ~8.5 u), the next bands further up the ground are tried, up to `ahead` u more, so the
     // site is placed where the ground first has room and scrolls in from there (BringHome: "on its way").
     // (DockAuditTest finds SpawnSite(y, kind) by name: its signature stays, the `ahead` search is SiteAhead's.)
     public bool SpawnSite(float y, int kind = -1) { return SiteAhead(y, kind, 0f); }

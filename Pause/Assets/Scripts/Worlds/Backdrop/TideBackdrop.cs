@@ -5,12 +5,13 @@ using UnityEngine;
 // under a teal storm-cloud ceiling, looking down on open sea, a field of oil
 // rigs and refineries, a drowned city and the night side's glowing currents.
 //
-//   GROUND     one of four tile sets per landing (BackdropVariants): v1 the
-//              open sea (swell, whitecaps, a few buoys), v2 the rig field (rusted
+//   GROUND     one of four tile sets per landing (BackdropVariants): v1 "The
+//              Hollin Bank" (open sea over a shelf edge, a reef with one buoy: WILD,
+//              TideTuning.Wild -- nothing human is dealt on it), v2 the rig field (rusted
 //              decks, walkways and pipe bridges over dark water), v3 the drowned
 //              city (a lit street grid and tower crowns under shallow water), v4
-//              the NIGHT side (TideTuning.Night: drawn darker, lamps and plankton
-//              emphasised).
+//              the NIGHT side (TideTuning.Night: the Hollin Bank at night, WILD too:
+//              drawn darker, plankton emphasised).
 //   PIECES     landmarks (oil rigs, refineries, a crane gantry, tankers and
 //              trawlers, a lighthouse, sunken towers, pump platforms, a wind
 //              turbine, mooring buoys, a bridge section), pipes (straights,
@@ -76,7 +77,9 @@ public static class TideTuning
     // worlds' thin shot outlines). Re-check when the Tide roster's own palette
     // lands (add-world phase 12): a lighter hull lets these come back up.
     public static float Brightness = 1f;
-    public static readonly float[] VariantBrightness = { 1f, .7f, .55f, .5f, .55f };   // index = variant (0 none)
+    // (v3 .5 -> .7, 2026-11-30: the style repaint of The Drowned Harbour City is painted darker, in the anchors' worn values -- Port Halvard,
+    // Forge City -- so it is drawn less darkened: its lane median value as drawn stays where the old painting's was, ~.11)
+    public static readonly float[] VariantBrightness = { 1f, .7f, .55f, .7f, .55f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.3f;
     public static float PlumeShare = 1f;
@@ -98,8 +101,18 @@ public static class TideTuning
     static readonly PieceRule Platform = new PieceRule(GroundClass.Built | GroundClass.Open, .6f, .3f);   // rigs, refineries, stacks, sunken towers
     static readonly PieceRule Floating = new PieceRule(GroundClass.Water, .8f, .2f);                     // vessels, buoys, whirlpools, slicks
     static readonly PieceRule Shoal = new PieceRule(GroundClass.Open | GroundClass.Water, .85f, .3f);   // reefs, wrecks, vents, blooms
-    // Docks only stand on a painted deck / rig platform of the backdrop (the open-sea sets have none: no docks there).
+    // Docks only stand on a painted deck / rig platform of the backdrop (the wild open-sea sets have none: their docks float, DockRule).
     public static readonly PieceRule DockDeck = new PieceRule(GroundClass.Built, .75f, .3f);
+    // ... except on THE STORY LOOP (v3 "The Drowned Harbour City", 2026-11-29, Art/Worlds/Tide/backdrop_story_v3~/story.md): its quays, moles and
+    // roofs are the painted city itself, all under the keep-out discs (nothing is dealt on a painted structure), and its mask writes no deck. Its
+    // docks are the story's floating launch sites, riding at anchor on the open water of the roadstead -- the bay / lagoon, the Crescent's bay,
+    // the dock basin (the mask's W outside every disc: TideBaked's planner KeepOut). With the deck rule there it never got one (DockAuditTest).
+    // The second story loop (v2 "The Greyling Field", 2026-11-30) is the same: its rigs', wrecks' and gun barges' decks are painted and under
+    // the keep-out discs, so its docks ride the Outer Water and the Sound's south reach, its open roadstead (DockAuditTest: none came on a deck).
+    public static readonly bool[] DocksAfloat = { false, false, true, true, false };     // index = variant (0 none)
+    public static readonly PieceRule DockAfloat = new PieceRule(GroundClass.Water, .85f, .3f);
+    // ... and on the WILD sets (Wild: v1, v4 -- no deck at all) the docks ride the open water as well, clear of the keep-out discs.
+    public static PieceRule DockRule(int variant) { return IsWild(variant) || (variant >= 0 && variant < DocksAfloat.Length && DocksAfloat[variant]) ? DockAfloat : DockDeck; }
     static readonly PieceRule Anywhere = new PieceRule(GroundClass.Any, 0f, .2f);
     static readonly PieceRule SeaPlatform = new PieceRule(GroundClass.Any, 0f, .3f);                     // the sea sets: no deck to stand on
     // SPANS laid alone (SeaScene's banks): a bridge section or pipe bridge is
@@ -118,6 +131,16 @@ public static class TideTuning
     // The sets with next to no painted deck (open sea, night currents): a platform
     // there stands on its own foam base, anywhere free.
     public static readonly bool[] OpenSea = { false, true, false, false, true };
+
+    // THE WILD SETS (user, 2026-11-30: "some of it can just be open seas or just icesheets"; as FrostTuning.Wild): v1 "The Hollin Bank"
+    // (open sea over a shelf edge, a reef with one buoy) and v4 (the same ground at night) are WILDERNESS. Their ground holds one painted
+    // human trace (the buoy) and NOTHING human is dealt on it: no ground piece, cluster, lone piece, pipe run, fire or smoke pall
+    // (TideDirector.SpawnCluster deals nothing there; ClusterWeights rows all zero) and no static prop (TideProps: only the whales and
+    // mantas). The elites' launch sites still come (gameplay), afloat on the mask's open water clear of the keep-out discs (DockRule);
+    // the free ocean crests still wander the water; the life is the painted ground's own natural overlays (TideBaked: breakers, the
+    // current seam, gannets, seals on the sandbank, the buoy's flash, the night plankton glow).
+    public static readonly bool[] Wild = { false, true, false, false, true };   // index = variant (0 none)
+    public static bool IsWild(int variant) { return variant >= 0 && variant < Wild.Length && Wild[variant]; }
 
     public static PieceRule Rule(string piece, bool openSea = false)
     {
@@ -144,11 +167,24 @@ public static class TideTuning
     public static readonly int[][] ClusterWeights =
     {
         new[] { 2, 2, 2, 2, 1 },   // (none)
-        new[] { 1, 3, 3, 3, 1 },   // v1 open sea: vessels, whirlpools, lone rigs, reefs
-        new[] { 3, 1, 1, 2, 3 },   // v2 rig field: rigs, refineries, pipe runs
-        new[] { 2, 2, 2, 3, 1 },   // v3 drowned city: lone towers, vents, wrecks
-        new[] { 1, 3, 2, 3, 1 },   // v4 night: flare stacks, vents, a lone lit rig
+        // v1 The Hollin Bank and v4 its night are WILD (TideTuning.Wild): nothing human is dealt on them, no cluster and no lone piece
+        new[] { 0, 0, 0, 0, 0 },   // v1 The Hollin Bank (wild: open sea)
+        // v2 The Greyling Field (the story loop): its rigs, pipeline, tanker, buoys and wrecks are PAINTED in the ground and kept out of by the
+        // baked discs, which leave only the Outer Water and the Sound's south reach open: a roadstead off an abandoned field, so what is dealt
+        // there is vessels at anchor, buoys, wrecks and vents. No dealt rig, no pipe run (the field's own are painted).
+        new[] { 0, 2, 3, 2, 0 },   // v2 the Greyling Field: vessels at anchor, wrecks, vents off the field
+        // v3 The Drowned Harbour City (the story loop): the city, its quays, cranes, bridge and boats are PAINTED in the ground and
+        // kept out of by the baked discs; its mask marks only the open bay / lagoon, the dock basin and the Crescent's bay as water
+        // and nothing as deck, so what is dealt is what belongs in a roadstead: ships left riding at anchor, mooring buoys, the slick a drowned
+        // hulk still leaks, the eddy where the river meets the bay (the SEA scene). No rig, no pipe run, no vent field or flare stack (2026-11-30,
+        // the story-placement audit: nothing in the story vents or burns in the bay -- story.md, "Placement").
+        new[] { 0, 0, 1, 0, 0 },   // v3 drowned harbour city: vessels at anchor and the bay's slicks / eddies only
+        new[] { 0, 0, 0, 0, 0 },   // v4 The Hollin Bank at night (wild)
     };
+    // where each variant's run opens (as VerdantTuning.StartV: the first view's bottom row is texel (1 - StartV) x 4096). v2 The Greyling
+    // Field opens over its Outer Water off the field's entrance (bottom row (1 - .8176) x 4096 = 747, the view centred on row ~4032): the free
+    // roadstead where its dealt pieces go, the field itself just ahead. 0: the tile's own start (every other variant, as before).
+    public static readonly float[] StartV = { 0f, 0f, .8176f, 0f, 0f };   // index = variant (0 none)
     public static readonly string[] Rigs = { "oilrig_00", "oilrig_01", "oilrig_02", "refineryrig_00", "refineryrig_01", "pump_platform_00" };
     public static readonly string[] Neighbours = { "crane_gantry_00", "oilrig_02", "pump_platform_00", "sunken_city_01", "lighthouse_00", "pumphouse_00" };
     public static readonly string[] Fronts = { "bubbling_vent_00", "bubbling_vent_01", "flare_stack_00", "flare_stack_01" };
@@ -264,7 +300,7 @@ public partial class TideDirector : PlanetDirector
     Sprite lampsOff, lampsOn;
     float groundTravel, groundGap, siteTravel, siteGap, ceilingTravel;
     int lastCluster = -1, lastLone = -1;
-    bool night, openSea;
+    bool night, openSea, wild;
     float mistIn = 2.5f, wispIn = 6f;
     readonly Timer gustTimer = new Timer(TideTuning.GustEveryMin, TideTuning.GustEveryMax, TideTuning.GustFirst);
     int sheetsLeft;
@@ -277,12 +313,17 @@ public partial class TideDirector : PlanetDirector
 
     public float Clock => clock;
     public bool IsNight => night;
+    // a WILD set (TideTuning.IsWild): nothing human is dealt, only the launch sites and the marine life
+    public bool Wild => wild;
     public int Gusts { get; private set; }
     public int SitesSpawned { get; private set; }
     public int Clusters { get; private set; }
     public int PipeRuns { get; private set; }
     public AmbientEmitters Ambient => ambient;
     public GroundPlanner Planner => planner;
+    public override GroundPlanner GroundPlan { get { return planner; } }
+    public override bool GroundTaken(float x, double gy, float rx, float ry) { return TouchesProp(x, gy, rx, ry); }
+    public override bool GroundPropsTaken(float x, double gy, float rx, float ry) { return TouchesIn(bigs, x, gy, rx, ry) || TouchesIn(props, x, gy, rx, ry); }
     public BackdropPool Ground => ground;
     public BackdropPool Pipes => pipes;
     public BackdropPool Fires => fires;
@@ -327,22 +368,17 @@ public partial class TideDirector : PlanetDirector
         TideTuning.LightBoostNow = night ? TideTuning.NightLightBoost : 1f;
         ambient = new AmbientEmitters(set, TideAmbientCatalog.Table) { Wind = TideTuning.Wind };
         planner = new GroundPlanner(set, "mid", GroundMask.Load("Tide", set.Variant), 96);
+        if (planner.Tile != null) planner.Tile.travel = TideTuning.StartV[Mathf.Clamp(set.Variant, 0, TideTuning.StartV.Length - 1)] * planner.Tile.TileHeight;
         openSea = set.Variant >= 0 && set.Variant < TideTuning.OpenSea.Length && TideTuning.OpenSea[set.Variant];
+        wild = TideTuning.IsWild(set.Variant);
 
         dockArt = set.Atlas(TideTuning.DocksAtlas);
-        siteClosed = Sprites(siteArt, TideTuning.SiteClosed);
+        siteClosed = siteArt.GetSprites(TideTuning.SiteClosed);
         dockTints = DockGrade.Tints("Tide", set.Variant, TideTuning.SiteClosed);
-        siteOpen = Sprites(siteArt, TideTuning.SiteOpen);
+        siteOpen = siteArt.GetSprites(TideTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = new Sprite[TideTuning.SiteNames.Length][];
-        for (int k = TideTuning.FirstLaunchSite; k < siteLaunch.Length; k++)
-        {
-            var f = dockArt.Frames(TideTuning.SiteNames[k]);
-            if (f.Length < TideTuning.LaunchCells) { siteClosed[k] = siteOpen[k] = null; continue; }
-            siteLaunch[k] = f;
-            siteClosed[k] = f[TideTuning.LaunchIdle];
-            siteOpen[k] = f[TideTuning.LaunchOpen];
-        }
+        siteLaunch = BindLaunchFrames(dockArt, TideTuning.SiteNames, TideTuning.FirstLaunchSite, TideTuning.LaunchCells,
+                                      TideTuning.LaunchIdle, TideTuning.LaunchOpen, siteClosed, siteOpen);
         lampsOff = siteArt.Get("lights_off");
         lampsOn = siteArt.Get("lights_on");
         banks = weather.Frames("cloud_bank");
@@ -413,7 +449,7 @@ public partial class TideDirector : PlanetDirector
         groundGap = Rand(TideTuning.LoneGapMin, TideTuning.LoneGapMax);
         siteGap = TideTuning.SiteFirst;
         OpeningProps();        // the living props first: the opening clusters are dealt round them
-        if (planner.Ready)
+        if (planner.Ready && !wild)      // (a wild set opens on bare sea: nothing human is dealt)
         {
             double t = planner.Travel;
             for (float y = -HalfH * .85f; y < HalfH * .8f; y += Rand(2.6f, 3.6f) * TideTuning.GroundZoom)
@@ -422,13 +458,6 @@ public partial class TideDirector : PlanetDirector
         BuildCeiling();
         BuildParticles();
         SpawnMist(Rand(-HalfH * .2f, HalfH * .4f));
-    }
-
-    static Sprite[] Sprites(BackdropAtlas atlas, string[] names)
-    {
-        var s = new Sprite[names.Length];
-        for (int i = 0; i < names.Length; i++) s[i] = atlas.Get(names[i]);
-        return s;
     }
 
     // 1 while the ceiling is thick, falling fast to 0 at CeilingClearSeconds (CloudCover.Ceiling).
@@ -650,6 +679,8 @@ public partial class TideDirector : PlanetDirector
             siteGap = Rand(TideTuning.SiteGapMin, TideTuning.SiteGapMax);
             return Rand(TideTuning.LoneGapMin, TideTuning.LoneGapMax);
         }
+        // a WILD set deals nothing else: wait (in scrolled ground) for the next launch site, a short retry when one is due but did not fit
+        if (wild) return Mathf.Max(TideTuning.SpawnRetry, siteGap - siteTravel);
         int n = SpawnCluster(lo, hi);
         if (n == 0) return 0f;
         return n > 1 ? Rand(TideTuning.ClusterGapMin, TideTuning.ClusterGapMax)
@@ -664,6 +695,7 @@ public partial class TideDirector : PlanetDirector
         var w = TideTuning.ClusterWeights[Mathf.Clamp(set.Variant, 0, TideTuning.ClusterWeights.Length - 1)];
         int total = 0;
         for (int i = 0; i < w.Length; i++) if (i != lastCluster) total += w[i];
+        if (total == 0 && lastCluster >= 0 && lastCluster < w.Length && w[lastCluster] > 0) return lastCluster;   // a layout with ONE cluster kind repeats it
         int r = rng.Next(Mathf.Max(1, total));
         for (int i = 0; i < w.Length; i++)
         {
@@ -675,9 +707,11 @@ public partial class TideDirector : PlanetDirector
     }
 
     // Grows one cluster with its anchor in the ground band [lo, hi]; returns
-    // how many pieces it placed (0: nothing fitted).
+    // how many pieces it placed (0: nothing fitted). On a WILD set (TideTuning.IsWild) nothing human is dealt: 0, whatever is asked
+    // for -- no cluster, no lone piece in its place, no pipe run, fire or smoke pall.
     public int SpawnCluster(double lo, double hi, int kind = -1)
     {
+        if (wild) return 0;
         if (kind < 0) kind = PickCluster();
         int n = 0;
         switch (kind)
@@ -700,6 +734,7 @@ public partial class TideDirector : PlanetDirector
         var rule = TideTuning.Rule(name, openSea);
         float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
         if (TouchesProp(x, gy, rx, ry) || PlumeBoxTouchesProp(x, gy, Mathf.Min(size, BackdropCatalog.MaxLandmarkSize))) return null;      // (nothing rises or flows through a prop)
+        if (pool == ground && Lines(x, gy)) return null;                // the placement sense: no three dealt pieces in a line in one view
         int foot = planner.Claim(x, gy, rx, ry);
         if (foot < 0) return null;
         var p = pool.Spawn();
@@ -719,6 +754,29 @@ public partial class TideDirector : PlanetDirector
         ambient.Attach(p, name, rng);
         return p;
     }
+
+    // PLACEMENT SENSE (2026-12-01, the user: "cannons need to be placed sensibly"): a dealt piece at (x, gy) that would stand in a
+    // near-straight line with two others standing within one view -- a triangle under SpreadHeight tile texels high whose longest side
+    // is within SpreadSpan, PlacementSenseTest's dealt runs -- is not dealt (the cluster just places fewer pieces). Tile texels.
+    public const float SpreadSpan = 700f, SpreadHeight = 40f;
+    public bool Lines(float x, double gy)
+    {
+        if (!planner.Ready || planner.Tile.TileWidth <= 0f) return false;
+        float k = planner.Tile.TileWidth / 896f;                       // world units per tile texel
+        float span = SpreadSpan * k, flat = SpreadHeight * k;
+        var near = spreadScratch; near.Clear();
+        foreach (var p in ground.items)
+        {
+            if (!p.active || p.sr.sprite == null) continue;
+            var r = new Vector2(p.x - x, (float)(p.gy - gy));
+            if (r.magnitude < span) near.Add(r);
+        }
+        for (int i = 0; i < near.Count; i++)
+            for (int j = i + 1; j < near.Count; j++)
+                if (FrostDirector.Flat(Vector2.zero, near[i], near[j], span) < flat) return true;
+        return false;
+    }
+    readonly System.Collections.Generic.List<Vector2> spreadScratch = new System.Collections.Generic.List<Vector2>(16);
 
     bool Spot(string name, float size, double lo, double hi, out float x, out double gy)
     {
@@ -810,7 +868,7 @@ public partial class TideDirector : PlanetDirector
         return Mathf.Max(.3f, Mathf.Abs(e[1].x - e[0].x) / 256f);
     }
 
-    static TideAmbientCatalog.PEnd[] Ends(string pipe)
+    static AmbientPoints.PEnd[] Ends(string pipe)
     {
         var p = TideAmbientCatalog.Piece(pipe);
         return p != null && p.ends != null && p.ends.Length >= 2 ? p.ends : null;
@@ -965,8 +1023,8 @@ public partial class TideDirector : PlanetDirector
         double lo = float.IsNaN(y) ? planner.Travel + HalfH + TideTuning.SpawnAbove : planner.GroundY(y) - .3f * TideTuning.GroundZoom;
         double hi = lo + (float.IsNaN(y) ? TideTuning.SpawnBand : .6f * TideTuning.GroundZoom);
         float x; double gy;
-        if (!planner.Find(TideTuning.DockDeck, size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
-            (DockGrade.Strict || !planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy))) return false;   // only on a painted deck / rig platform: no deck, no dock
+        if (!planner.Find(TideTuning.DockRule(set.Variant), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
+            (DockGrade.Strict || !planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy))) return false;   // only on a painted deck / rig platform (the story loop and the wild sets: afloat on the open water): none there, no dock
         var p = Put(sites, siteLaunch[kind] != null ? dockArt : siteArt, TideTuning.SiteClosed[kind], size, x, gy, false);   // (doors face the viewer: never mirrored)
         if (p == null) return false;
         p.dockTint = dockTints[kind];

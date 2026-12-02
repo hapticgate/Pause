@@ -30,7 +30,7 @@ public static class EmberBackdropTest
 {
     // Each layout's ground tile height in texels (width 896 for all; the affinity mask is 64 cells across, MaskCell texels a cell):
     // v1 - v3 the stitched r1 repaints (896 x 4096), v4 the user's pick (2026-11-28), the ORIGINAL layout 4 painting at its own 896 x 1792.
-    static readonly int[] LayoutTileH = { 4096, 4096, 4096, 1792 };
+    static readonly int[] LayoutTileH = { 4096, 4096, 4096, 4096 };   // (v4: the wild redo's 896 x 4096 Cracked Crust, 2026-11-30)
     const int MaskCell = 14;
 
     static int fails;
@@ -457,8 +457,9 @@ public static class EmberBackdropTest
         Object.DestroyImmediate(root.gameObject);
         BackdropVariants.For("Ember").Reset();
 
-        // in a real run: the live plumes stay on their stacks while scrolling
-        var wb = Fresh(2, .5f);
+        // in a real run: the live plumes stay on their stacks while scrolling (on v3's ash ridges: v1 and v2 are story loops since
+        // 2026-11-30, erupting only on their open ash flats, one or two stretches a loop -- too few eruptions for 90 s of samples)
+        var wb = Fresh(3, .5f);
         var d = Director(wb);
         float runWorst = 0f;
         int live = 0, peak = 0;
@@ -554,8 +555,10 @@ public static class EmberBackdropTest
         var renderers = wb.Current.Root.GetComponentsInChildren<SpriteRenderer>(true);
         foreach (var r in renderers) behind &= r.sortingOrder < 0;
         Check("every Ember backdrop renderer sorts behind gameplay (" + renderers.Length + ")", behind);
+        // (v1 is a story loop: its eruptions stand only on its ash flats, a few stretches a loop, so the wait runs until the first pall,
+        // up to 360 s)
         int palls = 0;
-        Run(wb, 120f, () => palls = Mathf.Max(palls, d.Palls.ActiveCount));
+        for (int w = 0; w < 6 && palls == 0; w++) Run(wb, 60f, () => palls = Mathf.Max(palls, d.Palls.ActiveCount));
         Check("ash palls hang over the eruptions (peak " + palls + ")", palls > 0);
         float dayBoost = EmberTuning.LightBoostNow;
         int dayEmbers = d.Embers.ActiveCount;

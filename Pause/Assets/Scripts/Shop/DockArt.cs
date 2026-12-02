@@ -123,9 +123,11 @@ public static class DockArt
         return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     }
 
-    // Akira palette (docs/art-style.md): CYAN neon, AMBER star dust, INK, RED_HI warnings.
+    // Akira palette (docs/art-style.md): CYAN neon, AMBER star dust, INK; TagPalette's amber for warnings and its muted
+    // grey for a price out of reach (not affording a skin is not a danger).
     public static readonly Color Cyan = AkiraPalette.Cyan;
     public static readonly Color Gold = AkiraPalette.Amber;
     public static readonly Color Ink = AkiraPalette.Ink;
-    public static readonly Color Warn = AkiraPalette.RedHi;
+    public static readonly Color Warn = TagPalette.Warn;
+    public static readonly Color Unaffordable = TagPalette.Muted;
 }

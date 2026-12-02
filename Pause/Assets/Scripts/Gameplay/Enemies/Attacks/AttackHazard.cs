@@ -165,6 +165,7 @@ public abstract class AttackHazard : MonoBehaviour, IHostileZone, IAttackStep, I
         if (preview != null) { preview.GoLive(); preview = null; }
         OnIgnited();
         AttackAudio.Play(audioWorld, AttackAudio.CueOf(Label));
+        BossAttackAudio.HazardIgnited(shooter, audioWorld, Label);   // a boss's own lash / trunk / eruption
         if (hitbox == null) { EndLive(); return; }
         SyncHitbox();
         poly.enabled = true;

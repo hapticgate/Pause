@@ -69,6 +69,7 @@ public static class BossEmergence
         public float scale;    // the boss's scale there (1 = its play size)
         public int order;      // sorting order there (behind the near backdrop layers)
         public bool emerge;    // it comes out of the piece: fades in from nothing
+        public bool low;       // a LOW BOSS coming out of the ground in view (LowBossEmergence): its emergence frames play at the patch
     }
 
     // Size of the boss at the site, relative to a play-size ship there (the
@@ -82,6 +83,9 @@ public static class BossEmergence
 
     public static Origin Pick()
     {
+        // a low boss (the Dune-Eater, the Iron Kraken, with the ship down low): out of open sand / open water under the view
+        Origin lowOrigin;
+        if (LowBossEmergence.TryPick(out lowOrigin)) return lowOrigin;
         float top = CameraFit.ViewTop, bottom = CameraFit.ViewBottom;
         float halfW = HalfWidth();
         var mainCam = CameraFit.Main;

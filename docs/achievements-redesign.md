@@ -1,6 +1,6 @@
 # Achievements redesign
 
-Replaces the 28 store achievements (see `achievements-audit.md`) with a 60-achievement set built around the game as it is
+Replaces the 28 store achievements (see `archive/achievements-audit.md`) with a 60-achievement set built around the game as it is
 now: four live worlds plus dormant Tide, bosses, elites, the Codex, ships and skins, star dust, and the pause mechanic.
 Achievements pay **5 star dust (Bronze / Silver) or 25 (Gold / Platinum)** (reworked, see `docs/codex-and-achievement-rewards.md`; the original design was a flat 25), collected by the player in a new Codex ACHIEVEMENTS tab.
 

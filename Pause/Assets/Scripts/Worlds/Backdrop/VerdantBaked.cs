@@ -9,6 +9,23 @@ using UnityEngine;
 // and across the tile's columns. Keep-outs: keepout.json, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size): no wildfire, burn
 // piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd
 // (the beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
+// v3 "The Swallowed City" (the story loop, 2026-11-29: Art/Worlds/Verdant/backdrop_story_v3~): the whole ground is ONE painted place -- downtown, the
+// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (85 discs:
+// all but the unbroken jungle and the two open meadows, the school field and the mall's car park; measured with the tile's wrap in BOTH axes, as Dist
+// does: build_data.cover), and its overlays are the emergency beacon of the last lifter, down on the fairground field, and the ALIVE pass
+// (2026-11-30, Art/Worlds/Verdant/backdrop_story_v3~/alive.py): the river's current, sun glints, egrets, flocks, fish rising and the afternoon's steam.
+// v2 "Hullhaven, the Landing Delta" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~): the swamp delta -- one river round Hullhaven
+// Island, the colony ship's wreck and its stilt town, the karst, the paddies, the breached dyke and its drowned polders, the Lily Mere, big reed
+// marshes -- is ONE painted place: its keep-outs cover all of it but the low peat backswamp forest (and one clearing in the island's levee forest),
+// plus the commons' 'beasts' disc (the herd's glade). Its overlays are the survey mast's beacon on the karst and the town's ALIVE pass (2026-11-30,
+// src~/story_sketch/alive.py, every site on a painted thing inside its disc): cook smoke over the Furrow's houses and the hull, the fishing camp's
+// smoker and its ember, two fishers paddling, sun glints on the East Arm, the pump's outfall and the breach still running, a low haze breathing
+// over the Lily Mere; and three live flocks of egrets (VerdantBirds.cs) flying between the marshes, the polders and the mere's shallows.
+// v1 "The Highland Edge" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v1~): the autumn highlands -- the Edge (a tall cliff the
+// whole loop), the West Ridge and the Crown, the Upper River from the Tarn over the Great Fall, the Lower River, the Old Ones' weir, aqueduct,
+// terraces, stair and shrine -- is ONE painted place: its keep-outs cover all of it but the plateau's and the valley's unbroken forest, plus the
+// terraces' 'beasts' disc. Its overlays are the colony stream gauge's beacon on the Great Fall's lip and the alive pass (alive.py verdant1): the
+// Great Fall's water and spray, the channel's spill into the Lower River, leaves drifting onto the river, glints on the Tarn; its egrets are live.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";
@@ -21,14 +38,22 @@ public static class VerdantBaked
 
     public static Overlay[] LoadOverlays(string folder)
     {
-        var t = Resources.Load<TextAsset>(folder + Overlays);
+        var t = WorldArtPreload.Load<TextAsset>(folder + Overlays);
         var f = t != null ? JsonUtility.FromJson<OverlayFile>(t.text) : null;
         return f != null && f.overlays != null ? f.overlays : new Overlay[0];
     }
 
+    // The next-world preload has the overlay list: ask for the strips it names (WorldArtPreload.QueueLayoutData).
+    public static void QueueArt(string folder, TextAsset overlays)
+    {
+        var f = overlays != null ? JsonUtility.FromJson<OverlayFile>(overlays.text) : null;
+        if (f == null || f.overlays == null) return;
+        foreach (var o in f.overlays) WorldArtPreload.Request<Texture2D>(folder + "ov_" + o.i);
+    }
+
     public static Disc[] LoadDiscs(string folder)
     {
-        var t = Resources.Load<TextAsset>(folder + Keepouts);
+        var t = WorldArtPreload.Load<TextAsset>(folder + Keepouts);
         var f = t != null ? JsonUtility.FromJson<DiscFile>(t.text) : null;
         return f != null && f.keepouts != null ? f.keepouts : new Disc[0];
     }
@@ -84,8 +109,14 @@ public partial class VerdantDirector
     {
         string folder = BackdropCatalog.TileFolder("Verdant", set.Variant);
         discs = VerdantBaked.LoadDiscs(folder);
+        // the planner looks for room outside the discs too (as TideBaked / EmberBaked / StormBaked do), so a wildfire or launch site is searched for
+        // on the free ground and not only refused by Put after the search picked a spot inside one: on the story loop (v3), where the discs cover
+        // all but the jungle and the two open meadows, a search blind to them nearly always picked the city and no launch site ever came
+        // (EliteTest: "Verdant: its backdrop reports elite landing sites"). The same radius Put refuses with.
+        planner.KeepOut = (x, gy, rx, ry) => InKeepout(x, gy, Mathf.Max(rx, ry) * 1.2f);
         overlayDefs = VerdantBaked.LoadOverlays(folder);
         BuildBeasts(folder);      // the glade's live herd (VerdantBeasts.cs)
+        BuildBirds(folder);       // the layout's live birds (VerdantBirds.cs)
         int n = overlayDefs.Length;
         overlayFrames = new Sprite[n][];
         overlayTex = new Texture2D[n];
@@ -95,7 +126,7 @@ public partial class VerdantDirector
         for (int o = 0; o < n; o++)
         {
             var def = overlayDefs[o];
-            var tex = Resources.Load<Texture2D>(folder + "ov_" + def.i);
+            var tex = WorldArtPreload.Load<Texture2D>(folder + "ov_" + def.i);
             overlayTex[o] = tex;
             overlayFrames[o] = new Sprite[0];
             if (tex == null) continue;
@@ -112,18 +143,7 @@ public partial class VerdantDirector
             }
             overlayFrames[o] = fr;
         }
-        for (int i = 0; i < overlayPieces.Length; i++)
-        {
-            var p = overlayPool.Spawn();
-            overlayPieces[i] = p;
-            if (p == null) continue;
-            p.rate = set.Spec.Rate("ground");
-            p.color = Color.white;
-            var fr = overlayFrames[i / 6];
-            if (fr.Length > 0) p.sr.sprite = fr[0];
-        }
-        // (every piece is taken before any is hidden: Spawn hands out the first idle one)
-        foreach (var p in overlayPieces) if (p != null) p.Show(false);
+        InitOverlayCopies(overlayPool, overlayPieces, overlayFrames, "ground");
     }
 
     void DestroyProps()
@@ -132,12 +152,14 @@ public partial class VerdantDirector
         foreach (var t in overlayTex) if (t != null) Resources.UnloadAsset(t);
         overlayFrames = new Sprite[0][]; overlayTex = new Texture2D[0];
         DestroyBeasts();
+        DestroyBirds();
     }
 
     // Each frame: the overlays ride the ground (their ground coordinate is constant), repeated every tile height and in the tile's columns.
     void StepProps(float dt, float scrolled)
     {
         StepBeasts(dt);
+        StepBirds(dt);
         if (overlayDefs.Length == 0 || planner == null || !planner.Ready) return;
         float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
         int frame = (int)(clock * 1000f / VerdantBaked.FrameMs) % VerdantBaked.Frames;
@@ -151,24 +173,7 @@ public partial class VerdantDirector
             float x0 = (def.x / VerdantBaked.TileW - .5f) * tw;
             double g0 = (1.0 - def.y / VerdantBaked.TileH) * th - set.HalfHeight;
             float reach = def.h * k * .01f;
-            for (int c = 0; c < 3; c++)
-                for (int s = 0; s < 2; s++)
-                {
-                    var p = overlayPieces[o * 6 + c * 2 + s];
-                    if (p == null) continue;
-                    double row = System.Math.Ceiling((travel - HalfH - reach - g0) / th) + s;
-                    double gy = g0 + row * th;
-                    float y = (float)(gy - travel);
-                    float x = x0 + (c - 1) * tw;
-                    bool vis = y > -HalfH - reach && y < HalfH + reach && Mathf.Abs(x) < HalfW + reach;
-                    if (!vis) { if (p.active) p.Show(false); continue; }
-                    if (!p.active) p.Show(true);
-                    p.gy = gy; p.x = x; p.y = y; p.size = def.w * k * .01f;
-                    p.root.localScale = new Vector3(k, k, 1f);
-                    Place(p);
-                    p.sr.sprite = fr[frame];
-                    p.sr.color = new Color(1f, 1f, 1f, set.Alpha);
-                }
+            PlaceOverlayCopies(overlayPieces, o, tw, th, travel, x0, g0, reach, def.w * k * .01f, k, fr, frame, true);
         }
     }
 }
