@@ -213,7 +213,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
 
         AddText(ref y, "WhatIsShared", WhatIsShared, 20, 112f, AkiraPalette.Muted);
 
-        SyncButton = AddButton(ref y, "SyncNow", "SYNC NOW", AkiraPalette.Cyan, OnSyncPressed, true);
+        SyncButton = AddButton(ref y, "SyncNow", "SYNC NOW", TagPalette.InfoDeep, OnSyncPressed, true);   // filled under bone type: deep teal, not neon cyan
         if (!string.IsNullOrEmpty(SyncText))
         {
             bool good = SyncText == SyncedText;

@@ -233,7 +233,7 @@ public partial class CodexPanel
             bool shown = subTabsShown;
             subFrames[i].gameObject.SetActive(shown);
             bool active = i == detailTab;
-            subFrames[i].color = active ? CodexUi.Select : CodexUi.Idle;
+            subFrames[i].color = active ? CodexUi.SelectFill : CodexUi.Idle;
             subLabels[i].color = active ? CodexUi.Body : CodexUi.Muted;
         }
     }
@@ -387,6 +387,7 @@ public partial class CodexPanel
         detailName.text = Codex.DisplayName(entry);
         detailPillLabel.text = CategoryLabel(entry.category);
         detailPill.color = found ? CodexUi.Accent : CodexUi.Locked;
+        detailPillLabel.color = found ? CodexUi.Ink : CodexUi.Muted;   // ink on a locked (indigo) pill was ~1.6:1
         string sub = found ? entry.Subtitle : null;
         detailSubtitle.text = sub ?? string.Empty;
         detailSubtitle.gameObject.SetActive(sub != null);

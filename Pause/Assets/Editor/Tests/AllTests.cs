@@ -308,6 +308,7 @@ public static class AllTests
         ("ShipUnlocksTest", ShipUnlocksTest.Execute),
         ("ScoringTest", ScoringTest.Execute),
         ("TagPaletteTest", TagPaletteTest.Execute),
+        ("UiContrastTest", UiContrastTest.Execute),
         ("PauseEnhancementsTest", PauseEnhancementsTest.Execute),
         ("ScoreBonusTest", ScoreBonusTest.Execute),
         ("ScoreMultiplierTest", ScoreMultiplierTest.Execute),

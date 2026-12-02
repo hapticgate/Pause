@@ -124,6 +124,7 @@ public static class OptionsRowOverlapTest
                 }
             }
             TopChecks(rig, tag, scroller);
+            CentreChecks(rig, tag, scroller);
             if (!dev) GroupChecks(rig, tag);
             Check(tag + "Credits button exists", present.Contains("CreditsButton"));
             int overlaps = 0;
@@ -141,6 +142,48 @@ public static class OptionsRowOverlapTest
                 }
             Check(tag + rects.Count + " buttons, no two overlap", overlaps == 0);
         }
+    }
+
+    // The column -- the rows that actually show, developer mode on or off -- is centred vertically in the free band
+    // between the BACK band / camera cutout and the safe bottom (within a few px), and stays inside it; only a column
+    // that cannot fit even with its gaps closed scrolls, and then its first row sits at the band's top.
+    public const float CentreTolerancePx = 3f;
+    static void CentreChecks(ScreenFitRig rig, string tag, OptionsScroll scroller)
+    {
+        if (scroller == null || scroller.Viewport == null || scroller.Viewport.childCount == 0) { Check(tag + "options column exists", false); return; }
+        var parent = (RectTransform)scroller.transform;
+        var canvas = parent.GetComponentInParent<Canvas>().rootCanvas;
+        float sf = Mathf.Max(canvas.scaleFactor, .0001f);
+        Rect area = parent.rect;
+        float topU = SafeAreaClamp.ColumnSafeTop(area, sf);
+        float bottomU = area.yMin + ScreenInfo.SafeBottomInset / sf + SafeAreaClamp.Margin + AdManager.BannerReserveUnits(sf);
+        float areaTop = (topU - area.yMin) * sf, areaBottom = (bottomU - area.yMin) * sf;
+        var content = scroller.Viewport.GetChild(0);
+        float top = float.MinValue, bottom = float.MaxValue;
+        int shown = 0;
+        for (int i = 0; i < content.childCount; i++)
+        {
+            var rt = content.GetChild(i) as RectTransform;
+            if (rt == null || !rt.gameObject.activeInHierarchy) continue;
+            var r = rig.PixelRect(rt);
+            top = Mathf.Max(top, r.yMax);
+            bottom = Mathf.Min(bottom, r.yMin);
+            shown++;
+        }
+        Check(tag + "options column has rows (" + shown + ")", shown > 0);
+        if (shown == 0) return;
+        float gapScale = scroller.GapScale;
+        if (scroller.IsScrolling)
+        {
+            Check(tag + "scrolling column (gaps x" + gapScale.ToString("0.00") + ") starts at the band top (" + top + " vs " + areaTop + " px)",
+                  Mathf.Abs(top - areaTop) <= CentreTolerancePx && gapScale == 1f);
+            return;
+        }
+        float colMid = (top + bottom) * .5f, areaMid = (areaTop + areaBottom) * .5f;
+        Check(tag + "options column centred in its band: column " + bottom.ToString("0") + ".." + top.ToString("0") + " (mid " + colMid.ToString("0.0") +
+              "), band " + areaBottom.ToString("0") + ".." + areaTop.ToString("0") + " (mid " + areaMid.ToString("0.0") + "), gaps x" + gapScale.ToString("0.00"),
+              Mathf.Abs(colMid - areaMid) <= CentreTolerancePx);
+        Check(tag + "options column inside its band", top <= areaTop + 1f && bottom >= areaBottom - 1f);
     }
 
     static Rect Px(ScreenFitRig rig, string name)
