@@ -41,8 +41,78 @@ public static class BackdropSeamTest
                 Check(w + " v" + v + ": no stitch line across the ground loop (worst row " + y + " steps in " + span.ToString("F2") +
                       " of the width <= " + SpanLimit.ToString("F2") + ")", span <= SpanLimit);
             }
+        // SIDE WRAP (pass 2, 2026-12-02): the tile also repeats across (BackdropTile.Layout: TileZoom .98 of 1.02 x the view, three
+        // columns), so its right edge meets its left edge. The same measure turned on its side, at the wrap and the band either side of
+        // it (the repair's own cuts): before the pass the wraps stepped in .27 - 1.00 of the 64-row windows (Tide v1 / v4 a full-height
+        // line); after it <= .08 (Verdant v3, its canopy); a drawn vertical edge inside a tile reaches .39 (Ember v2's pipe rack) but
+        // none sits on the wrap.
+        foreach (var w in Worlds)
+            for (int v = 1; v <= 4; v++)
+            {
+                string dir = Res + w + "/Backdrop3/v" + v + "/";
+                if (File.Exists(dir + "mid.png"))
+                {
+                    int c; float span = WrapSpan(dir + "mid.png", false, SideBand, out c);
+                    Check(w + " v" + v + ": the ground loop's side wrap tiles (worst column " + c + " steps in " + span.ToString("F2") +
+                          " of the height <= " + SideLimit.ToString("F2") + ")", span <= SideLimit);
+                }
+                // the other looping layers: the flow strip (drawn over the ground, both ways) and Frost's far / sky (the ground at half
+                // size, re-derived from it). The other worlds' sky / far lie under the opaque ground and are not held to it.
+                var others = new System.Collections.Generic.List<string> { "flow" };
+                if (w == "Frost") { others.Add("far"); others.Add("sky"); }
+                foreach (var layer in others)
+                {
+                    string path = dir + layer + ".png";
+                    if (!File.Exists(path)) continue;
+                    int a, b; float sv = WrapSpan(path, true, 0, out a), sh = WrapSpan(path, false, 0, out b);
+                    Check(w + " v" + v + " " + layer + ": wraps tile (down " + sv.ToString("F2") + ", across " + sh.ToString("F2") +
+                          " <= " + SideLimit.ToString("F2") + ")", sv <= SideLimit && sh <= SideLimit);
+                }
+            }
         Debug.Log("[SEAM] failures: " + fails);
         return fails;
+    }
+
+    public const float SideLimit = .20f;
+    const int SideBand = 24;
+
+    // The wrap's step measure on premultiplied colour: `down` the loop's top / bottom join (row boundary 0, 64-column windows), else the
+    // side join (column boundary 0 and the `band` columns either side of it, 64-row windows). Returns the worst boundary's share.
+    public static float WrapSpan(string path, bool down, int band, out int worstAt)
+    {
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(path));
+        int W = tex.width, H = tex.height;
+        var px = tex.GetPixels32();
+        Object.DestroyImmediate(tex);
+        // L: length along the boundary, N: count across it; at(i, j) = texel j along boundary i (i across, j along)
+        int N = down ? H : W, L = down ? W : H, n = L / Win;
+        System.Func<int, int, Color32> at = (i, j) => down ? px[((i % N + N) % N) * W + j] : px[j * W + ((i % N + N) % N)];
+        System.Func<int, int, float> win = (i, k) =>
+        {
+            float s = 0f;
+            for (int j = k * Win; j < (k + 1) * Win; j++)
+            {
+                Color32 p = at(i, j), q = at(i - 1, j);
+                s += Mathf.Abs(p.r * p.a - q.r * q.a) / 255f + Mathf.Abs(p.g * p.a - q.g * q.a) / 255f + Mathf.Abs(p.b * p.a - q.b * q.a) / 255f;
+            }
+            return s / Win;
+        };
+        float worst = 0f; worstAt = 0;
+        for (int i = -band; i <= band; i++)
+        {
+            int hit = 0;
+            for (int k = 0; k < n; k++)
+            {
+                float nb = 0f;
+                foreach (int d in Nb) nb += win(i + d, k);
+                nb /= Nb.Length;
+                if (win(i, k) > Ratio * nb + Floor) hit++;
+            }
+            float f = hit / (float)n;
+            if (f > worst) { worst = f; worstAt = ((i % N) + N) % N; }
+        }
+        return worst;
     }
 
     public static float WorstSpan(string path, out int worstRow)
