@@ -70,6 +70,15 @@ public static class ShipSignaturesG3Test
         public bool TryStrike(int ship, float w, Vector3 at) { TakeShipAttack(ship, w, at); return true; }
     }
 
+    // A special target that is not the boss (an elite stands in the same way): the blast skips it like the boss, but the
+    // hurl does not home on it (while a real boss is up the body is thrown at the boss: UfoBossTest).
+    class FakeSpecial : MonoBehaviour, IShipAttackTargetUncapped
+    {
+        public float weight;
+        public int hits;
+        public void TakeShipAttack(int ship, float w, Vector3 at) { weight += w; hits++; }
+    }
+
     static ShipPowerController Ship(int id)
     {
         PlayerPrefs.SetInt("spawnShip", id);
@@ -185,7 +194,7 @@ public static class ShipSignaturesG3Test
         var inLine = Hazard(0f, 3f);
         var side = Hazard(1f, 3f);   // 1.0 from the impact: inside the level 2 blast, well off the hurl's line
         var boss = Hazard(-1.6f, 3f);   // the hurl picks the densest knot (the one in line, with both of these within 1.8), so neither is a direct hit
-        var fake = boss.AddComponent<FakeBoss>();
+        var fake = boss.AddComponent<FakeSpecial>();   // (not IBossAttackTarget: a real boss would draw the hurl itself)
         boss.GetComponent<ClearTarget>().SetRadius(.5f);
         c.Runner.Fire();
         Steps(c.Runner, 3f);

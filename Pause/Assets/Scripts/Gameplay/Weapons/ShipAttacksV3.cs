@@ -16,8 +16,8 @@ using UnityEngine;
 //                              different point of its hull, sticks and rides with it, then they blow one after
 //                              another (a ripple), each its own hit
 //   AbductHurl      UFO        a beam lifts the nearest enemy to a hold point, then hurls it at the densest
-//                              group; it kills what it hits and dies itself (bosses and elites are hit by
-//                              the beam instead)
+//                              group (at the boss, homing, while one is up); it kills what it hits and dies
+//                              itself (bosses and elites are hit by the beam instead; the boss anywhere on screen)
 //   GaleWings       Dove       a feathered gust sweeps up and shoves everything up and outward (EnemyShove,
 //                              displacement only); shoves into each other or the screen top hurt. Hostile
 //                              shots (boss, elite) are not shoved but turned: each becomes the player's own

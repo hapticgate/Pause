@@ -69,13 +69,17 @@ public partial class ShipAttackRunner
             v.link[s].Hide();
         }
         if (v.count > 0) return;
-        // Nothing it can lift: a boss or an elite takes the beam as one hit instead.
+        // Nothing it can lift: a boss or an elite takes the beam as one hit instead. The BOSS is reached anywhere on screen
+        // (as every homing shot reaches it, ShipTargets.CanHome), not just within the beam's range: on a tall phone the
+        // ship flying low sits more than l.range under it, and the beam then did nothing to it at all. An elite still has
+        // to be within range.
         ClearTarget special = null;
         float bestD = l.range * l.range;
         for (int i = 0; i < targets.Count; i++)
         {
             var t = targets[i];
             if (t == null || !t.isActiveAndEnabled || !Special(t.gameObject)) continue;
+            if (ShipTargets.IsBossTarget(t)) { special = t; break; }
             float sq = ((Vector2)(t.transform.position - nose)).sqrMagnitude;
             if (sq < bestD) { bestD = sq; special = t; }
         }
@@ -123,6 +127,13 @@ public partial class ShipAttackRunner
             else
             {
                 Vector3 prev = v.pos[g];
+                // while a boss is up the thrown body homes on it (the boss sways; a straight throw could pass it by)
+                var mark = BossMark(run, body);
+                if (mark != null)
+                {
+                    Vector3 d = mark.transform.position - prev;
+                    if (d.sqrMagnitude > 1e-6f) v.to[g] = d.normalized * v.to[g].magnitude;
+                }
                 Vector3 now = prev + v.to[g] * dt;   // to[] holds the velocity while hurling
                 v.pos[g] = now;
                 body.transform.position = now;
@@ -164,15 +175,28 @@ public partial class ShipAttackRunner
         beam.transform.localScale = new Vector3(width, Mathf.Max(.3f, d.magnitude), 1f);
     }
 
-    // The grabbed body is thrown at the densest knot of the other targets (straight up if there are none).
+    // The boss on screen (the thrown body's mark while it is up), or null: none, or this firing has already hit it
+    // (one hit per target per firing, run.hit). `body`: the thrown body, never its own mark.
+    ClearTarget BossMark(AttackRun run, ClearTarget body)
+    {
+        for (int i = 0; i < targets.Count; i++)
+        {
+            var t = targets[i];
+            if (t != null && t != body && t.isActiveAndEnabled && ShipTargets.IsBossTarget(t) && !run.hit.Contains(t.gameObject)) return t;
+        }
+        return null;
+    }
+
+    // The grabbed body is thrown at the boss while one is up (the homing shots' rule: ShipTargets.CanHome), else at
+    // the densest knot of the other targets (straight up if there are none).
     void Hurl(AttackRun run, AttackV3 v, int g, Vector3 from)
     {
         var l = run.loadout;
         var body = v.tgt[g];
-        ClearTarget best = null;
+        ClearTarget boss = BossMark(run, body), best = boss;
         int bestN = 0;
         float bestD = float.MaxValue;
-        for (int i = 0; i < targets.Count; i++)
+        for (int i = 0; i < targets.Count && boss == null; i++)
         {
             var t = targets[i];
             if (t == null || t == body || !t.isActiveAndEnabled || IsHeld(v, t)) continue;
