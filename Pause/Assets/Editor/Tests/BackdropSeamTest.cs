@@ -56,10 +56,10 @@ public static class BackdropSeamTest
                     Check(w + " v" + v + ": the ground loop's side wrap tiles (worst column " + c + " steps in " + span.ToString("F2") +
                           " of the height <= " + SideLimit.ToString("F2") + ")", span <= SideLimit);
                 }
-                // the other looping layers: the flow strip (drawn over the ground, both ways) and Frost's far / sky (the ground at half
-                // size, re-derived from it). The other worlds' sky / far lie under the opaque ground and are not held to it.
-                var others = new System.Collections.Generic.List<string> { "flow" };
-                if (w == "Frost") { others.Add("far"); others.Add("sky"); }
+                // the other looping layers: the flow strip (drawn over the ground, both ways) and every world's far / sky (pass 3,
+                // 2026-12-02: Desert's sky stepped across in .97 - 1.00 of its height -- install.py padded its rows only --, Verdant v1's
+                // in .34, Ember v2's in .11; all re-derived / re-laid to <= .06).
+                var others = new System.Collections.Generic.List<string> { "flow", "far", "sky" };
                 foreach (var layer in others)
                 {
                     string path = dir + layer + ".png";
@@ -69,8 +69,69 @@ public static class BackdropSeamTest
                           " <= " + SideLimit.ToString("F2") + ")", sv <= SideLimit && sh <= SideLimit);
                 }
             }
+        // THIN LINE (pass 3, 2026-12-02): a stitch can also leave a thin strip a shade lighter or darker than the ground either side
+        // (the multi-band blend smears its step over a few rows, so the one-row step above misses it). Smoothed: per 64-column window
+        // the mean luminance of rows y, y+1 against the mean of the 4 rows above and the 4 below; a window counts where it is over
+        // ThinLum lighter or darker, and the row's score is the longest run of windows that agree in sign. Before the pass: Tide v2
+        // row 3994 (a dark 2-row line, .93) and Verdant v4 row 3232 (a light 3-row line at its canopy join, 1.00); after it the worst
+        // row of any loop is .71 (Ember v4's drawn transform fault, Verdant v4's night canopy).
+        foreach (var w in Worlds)
+            for (int v = 1; v <= 4; v++)
+            {
+                string path = Res + w + "/Backdrop3/v" + v + "/mid.png";
+                if (!File.Exists(path)) continue;
+                int y; float span = ThinLineSpan(path, out y);
+                Check(w + " v" + v + ": no thin seam line across the ground loop (worst row " + y + " runs " + span.ToString("F2") +
+                      " of the width <= " + ThinLimit.ToString("F2") + ")", span <= ThinLimit);
+            }
         Debug.Log("[SEAM] failures: " + fails);
         return fails;
+    }
+
+    public const float ThinLimit = .80f;
+    const float ThinLum = 3f;      // (luminance, 0 .. 255)
+
+    public static float ThinLineSpan(string path, out int worstRow)
+    {
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(path));
+        int W = tex.width, H = tex.height, n = W / Win;
+        var px = tex.GetPixels32();
+        Object.DestroyImmediate(tex);
+        // lb[r, k]: mean luminance of image row r (top down) over window k (GetPixels32 is bottom-up)
+        var lb = new float[H, n];
+        for (int r = 0; r < H; r++)
+        {
+            int a = (H - 1 - r) * W;
+            for (int k = 0; k < n; k++)
+            {
+                float s = 0f;
+                for (int x = k * Win; x < (k + 1) * Win; x++) { Color32 p = px[a + x]; s += .3f * p.r + .59f * p.g + .11f * p.b; }
+                lb[r, k] = s / Win;
+            }
+        }
+        System.Func<int, int, float> row = (r, k) => lb[((r % H) + H) % H, k];
+        float worst = 0f; worstRow = 0;
+        var sign = new int[n];
+        for (int y = 0; y < H; y++)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float c = (row(y, k) + row(y + 1, k)) / 2f, f = 0f;
+                for (int d = 1; d <= 4; d++) f += row(y - d, k) + row(y + 1 + d, k);
+                float diff = c - f / 8f;
+                sign[k] = diff > ThinLum ? 1 : diff < -ThinLum ? -1 : 0;
+            }
+            int best = 0;
+            foreach (int sg in new[] { 1, -1 })
+            {
+                int cur = 0;
+                for (int j = 0; j < 2 * n; j++) { cur = sign[j % n] == sg ? cur + 1 : 0; if (cur > best) best = cur; }
+            }
+            float frac = Mathf.Min(best, n) / (float)n;
+            if (frac > worst) { worst = frac; worstRow = y; }
+        }
+        return worst;
     }
 
     public const float SideLimit = .20f;
