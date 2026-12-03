@@ -112,7 +112,11 @@ public class UltimateGun : MonoBehaviour
         else nozzleSize = NozzleSpan;
 
         restPos = transform.localPosition;
-        Reposition(0f, Time.unscaledDeltaTime);
+        // Laid out where it was made, with no easing: the gun lived through no frame yet. (It used to ease by the LAST frame's
+        // Time.unscaledDeltaTime, a wall-clock figure, so a new gun -- drone slot 0, the shared AIMED drone -- started up to
+        // ~.02 u off by how long the frame before it took, and in edit mode, where nothing steps it after, kept that offset:
+        // BossFightTimeTest's drones-only fight flipped a shot of 21 at random, 3 or 4 hearts. Its first Tick eases it on.)
+        Reposition(0f, 0f);
         ShipUiSlots.Register(transform.parent, this, () => ShipUiSlots.GunToWorld(transform.parent, shipIndex, LocalEnvelope()),
                              () => ShipUiSlots.DrawnBounds(transform));
     }
