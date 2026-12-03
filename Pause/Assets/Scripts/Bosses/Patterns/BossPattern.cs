@@ -52,7 +52,15 @@ public enum StreamKind
     Stutter,   // beat-stutter bursts: an aimed fan fired on the `mask` sixteenths; a burst keeps its first hit's aim and opens `amp` degrees a hit
     Sweep,     // a curtain sweep: a fast stream whose heading wipes `rotStep` degrees a volley across `spread` and back; the safe lane is its gap
     // ---- the pause check (BossPauseCheck): the ONE attack with no gap ----
-    Seal,      // a wall rail to rail (pitch) that forms under the boss, hangs `holdSeconds` and falls: no lane. A pause-blink skips it, any player shot opens it, and its weak spot crumbles when the player has no pause left
+    Seal,      // one row of a burst: rail to rail (pitch), shaped (shape / rise), settles `holdSeconds` under the boss and falls (fall / sweep): no lane. A pause-blink skips it, any player shot opens it, and with no pause left two shots by the ship crumble
+    // ---- the geometry library (BossGeometryPatterns): signature streams built on number sequences, fractals and star polygons ----
+    FiboRing,   // fans of F(n) shots (1, 1, 2, 3, 5, 8 ...: `count` terms) over `spread` degrees, each turned by the golden angle
+    Factorial,  // aimed bursts of n! shots (petals >= 2: petals^n) for n < `count`, capped at `burst`, `amp` degrees apart
+    Star,       // the star polygon {count/petals}, `burst` shots an edge, expanding as one star and turning `rotStep` a volley
+    Sierpinski, // Pascal's triangle mod 2, a row a volley (2^count rows), `amp` degrees between slots
+    PrimeRow,   // `count` shots standing at a window of the primes (`amp` degrees a unit), the window sliding `burst` primes a volley
+    Interfere,  // a ring from each of two muzzles whose speeds ripple 1 + gain cos(petals theta +- phase): interference
+    LogSpiral,  // `count` arms of `burst` shots on an equiangular spiral sweeping `amp` degrees, outer / inner speed = gain
 }
 
 // One shot's extras on top of its position and velocity (BossProjectile.Launch).
@@ -75,7 +83,7 @@ public struct PShot
     // lane; zero = a thrown mine settling on its spot). `then` is scaled with the launch velocity by the host.
     public float turnAt;
     public Vector2 then;
-    public int group;                    // > 0: the shot's place in a sealed wall (BossPauseCheck): the host can tell whether it is still in play
+    public int group;                    // > 0: the shot's place in a sealed row (BossPauseCheck): the host can tell whether it is still in play
 }
 
 public sealed class PatternStream
@@ -129,6 +137,13 @@ public sealed class PatternStream
     // the rhythm library (BossRhythmPatterns)
     public int mask;                    // which sixteenths of the bar the stream fires on (bit n = the n-th sixteenth, BossRhythm.Mask("x-x-..."); 0 = every one): the rests are part of the pattern
     public int crash;                   // extra shots across the downward arc on a PHRASE line (every BossPatternRunner.PhraseBars bars): the big hit of the phrase change
+    // the pause check's rows (BossPauseCheck): one stream a row of the burst
+    public int row;                     // its place in the burst (0 first)
+    public float rowBeats;              // beats between the burst's rows (BossPauseCheck.StepBeats keeps them far enough apart on a fast song)
+    public SealShape shape;             // the row's shape on its line (mirror: the other way)
+    public float rise;                  // u: how far the shape lifts the row above its line
+    public SealFall fall;               // how it lets go (mirror: from the other side)
+    public float sweep;                 // s: a wipe's / pincer's stagger from the first shot let go to the last
 
     public float End => start + duration;
 }
@@ -197,6 +212,9 @@ public interface IPatternHost
         return m;
     }
     void BreakShotGroup(int group) { }
+    // A row of the burst (stream `stream`) is formed and the row before it has gone past the ship: ready the drones for it
+    // (FloatieBattery.ReadyWithin). `leadSeconds`: how long until it reaches the ship.
+    void SealRowArmed(int stream, float leadSeconds) { }
     // A volley or a moment of the attack just happened: its sound, one a volley (BossAttackAudio). The sim plays none.
     void Cue(BossCue cue) { }
 }
@@ -278,7 +296,7 @@ public sealed partial class BossPatternRunner
     public float Clock => clock;
     public int Fired { get; private set; }
     public int Emissions { get; private set; }
-    public bool Finished => pat == null || clock >= pat.Duration;
+    public bool Finished => pat == null || (clock >= pat.Duration && !SealBusy());
 
     // Plans the pattern (the places mines and bombs will be, the first wall's gap: all marked as telegraphs lasting
     // `tell` seconds); Step then plays it from time 0.
@@ -418,7 +436,8 @@ public sealed partial class BossPatternRunner
                 if (beat != null && beat.Active) { StepBeats(i, s, realDt >= 0f ? realDt : dt); continue; }
                 // the music stopped under the pattern: this stream goes back to its own timer from now on
                 beatMode[i] = false;
-                next[i] = clock + Mathf.Max(.02f, s.interval / rate);
+                // (a pause check's row still to come keeps its place in the burst on the timer)
+                next[i] = s.kind == StreamKind.Seal && emitted[i] == 0 ? Mathf.Max(clock, s.start) : clock + Mathf.Max(.02f, s.interval / rate);
                 continue;
             }
             float step = Mathf.Max(Mathf.Max(IsSignature(s.kind) ? BossPatternScaling.MinInterval : .02f, FloorSeconds(s)), s.interval / rate);
@@ -436,7 +455,7 @@ public sealed partial class BossPatternRunner
                 if (s.kind == StreamKind.Mines || s.kind == StreamKind.Seal) { next[i] = 1e9f; break; }
             }
         }
-        return clock >= pat.Duration;
+        return clock >= pat.Duration && !SealBusy();   // (a burst of the pause check: until its last row is past the ship)
     }
 
     // The pattern's first frame: each stream's first volley is the first grid line at or after its start time.
@@ -448,7 +467,8 @@ public sealed partial class BossPatternRunner
         for (int i = 0; i < pat.streams.Length && i < MaxStreams; i++)
         {
             var s = pat.streams[i];
-            double at = startBeat + s.start * perSec;
+            // a pause check's rows: `rowBeats` apart on the song's grid from the landing (wider on a fast song: BossPauseCheck.StepBeats)
+            double at = s.kind == StreamKind.Seal ? startBeat + s.row * BossPauseCheck.StepBeats(s, beat.SecondsPerBeat) : startBeat + s.start * perSec;
             nextBeat[i] = System.Math.Ceiling((at - StartSlack) / GridBeats) * GridBeats;
             beatMode[i] = true;
         }

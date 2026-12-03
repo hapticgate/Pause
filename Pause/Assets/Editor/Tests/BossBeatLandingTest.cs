@@ -14,9 +14,8 @@ using UnityEngine;
 //      played, not dropped; a real freeze still skips, and nothing is replayed
 //   3  a stream with nothing due costs no interval arithmetic; a wall's live shots are found in one pass over the pool
 //   4  the projectile pool is warmed a dozen a frame over the intro (never undersized when the fight starts, however
-//      short the intro), and the pause wall's cue is built in the intro, inactive, not on its first tell
-//   5  the cue's distance check allocates nothing; the ultimate's sounds warm one take a step and only the flown ship's
-//      clips stay resident
+//      short the intro)
+//   5  the ultimate's sounds warm one take a step and only the flown ship's clips stay resident
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod BossBeatLandingTest.Run
 public static class BossBeatLandingTest
@@ -303,8 +302,7 @@ public static class BossBeatLandingTest
         int want = BossLadder.WarmShots(0);
         e.Step(1f / 60f, 1f);   // Pending -> Intro
         int atStart = e.Pool != null ? e.Pool.Created : -1;
-        bool cueAtStart = e.Actor != null && e.Actor.PauseCueBuilt;
-        int worst = 0, frames = 0, last = atStart, cueFrame = -1, shotsDoneFrame = -1;
+        int worst = 0, frames = 0, last = atStart, shotsDoneFrame = -1;
         for (int i = 0; i < 60 && e.State == BossEncounter.Phase.Intro && !e.WarmDone; i++)
         {
             e.Step(1f / 60f, 1f);
@@ -313,16 +311,13 @@ public static class BossBeatLandingTest
             last = e.Pool.Created;
             worst = Mathf.Max(worst, made);
             if (shotsDoneFrame < 0 && e.Pool.Created >= want) shotsDoneFrame = frames;
-            if (cueFrame < 0 && e.Actor.PauseCueBuilt) cueFrame = frames;
         }
-        Check("the intro's first frame builds no shot and no cue (" + atStart + " shots); the pool of " + want + " is then built " + BossEncounter.WarmPerFrame + " a frame (worst frame " + worst + ", " + frames + " frames)",
-              atStart == 0 && !cueAtStart && want > BossEncounter.WarmPerFrame && worst <= BossEncounter.WarmPerFrame && e.Pool.Created == want && e.WarmDone);
-        Check("... and the pause wall's cue on a frame of its own after them (frame " + cueFrame + " > " + shotsDoneFrame + "), inactive",
-              cueFrame > shotsDoneFrame && e.Actor.PauseCueObject != null && !e.Actor.PauseCueObject.activeSelf && !e.Actor.PauseCue.Visible);
+        Check("the intro's first frame builds no shot (" + atStart + " shots); the pool of " + want + " is then built " + BossEncounter.WarmPerFrame + " a frame (worst frame " + worst + ", " + frames + " frames, done on frame " + shotsDoneFrame + ")",
+              atStart == 0 && want > BossEncounter.WarmPerFrame && worst <= BossEncounter.WarmPerFrame && e.Pool.Created == want && e.WarmDone && shotsDoneFrame > 0);
         Check("... well inside the intro (" + (frames / 60f).ToString("F2") + " s of " + BossConfig.IntroSeconds + ")", e.State == BossEncounter.Phase.Intro && frames / 60f < BossConfig.IntroSeconds * .5f);
         BossEncounter.ResetRun();
 
-        // an intro cut short: the fight still starts with the whole pool and the cue
+        // an intro cut short: the fight still starts with the whole pool
         FreshScene();
         BossEncounter.Begin(0, null);
         e = BossEncounter.Instance;
@@ -330,8 +325,8 @@ public static class BossBeatLandingTest
         e.Step(1f / 60f, 1f);
         int part = e.Pool.Created;
         e.BeginFight();
-        Check("a fight begun two frames into the intro has its whole pool and its cue (" + part + " -> " + e.Pool.Created + ")",
-              part > 0 && part < want && e.Pool.Created == want && e.Actor.PauseCueBuilt && e.State == BossEncounter.Phase.Fight);
+        Check("a fight begun two frames into the intro has its whole pool (" + part + " -> " + e.Pool.Created + ")",
+              part > 0 && part < want && e.Pool.Created == want && e.State == BossEncounter.Phase.Fight);
         BossEncounter.ResetRun();
         BossEncounter.WarmOverFramesOverride = null;
 
@@ -347,21 +342,6 @@ public static class BossBeatLandingTest
     // ---- 5 ----
     static void SmallWins()
     {
-        var box = new Rect(-1f, -1f, 2f, 1f);
-        bool same = true;
-        foreach (var ship in new[] { new Vector2(0f, -.5f), new Vector2(-3f, -.5f), new Vector2(3f, 2f), new Vector2(0f, 4f), new Vector2(-2f, -3f) })
-        {
-            float dx = Mathf.Max(box.xMin - ship.x, 0f, ship.x - box.xMax), dy = Mathf.Max(box.yMin - ship.y, 0f, ship.y - box.yMax);
-            same &= Mathf.Approximately(BossPauseCue.ShipGap(box, ship), Mathf.Sqrt(dx * dx + dy * dy));
-        }
-        float sink = 0f;
-        Action work = () => { for (int i = 0; i < 200; i++) sink += BossPauseCue.ShipGap(box, new Vector2(i * .01f, 2f)); };
-        work();
-        long bytes = TestHarness.AllocatedBytes(work);
-        long control;
-        bool meter = TestHarness.AllocMeterWorks(out control);
-        Check("the cue's distance to the ship is the same number and allocates nothing (" + bytes + " B for 200 checks)", same && meter && bytes == 0 && sink > 0f);
-
         string ult = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Gameplay/Weapons/UltimateAudio.cs"));
         Check("the ultimate's sounds warm one take a step, asynchronously, the voice pool on a step of its own",
               ult.Contains("path + \"_v\" + take, typeof(AudioClip), null)") && ult.Contains("FirstUseWarm.Add(\"ultsfx:voices\"") && ult.Contains("CombatAudio.KeepOnly("));

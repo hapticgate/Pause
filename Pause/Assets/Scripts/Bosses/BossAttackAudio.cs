@@ -3,7 +3,7 @@ using UnityEngine;
 
 // What a boss's ATTACKS sound like: its own authored cues, three takes each, through CombatAudio (a random take a play, never
 // the same twice in a row, a little pitch jitter). Clips at Resources/Audio/BossAttack/<World>/<phase>_v1 .. _v3, and the
-// pause check's klaxon and its hole / crumble, shared by every boss, at Resources/Audio/BossAttack/Shared.
+// pause check's hole / crumble, shared by every boss, at Resources/Audio/BossAttack/Shared.
 //
 // The fight is locked to the boss song (~146-150 BPM: a beat .4 s, a sixteenth .1 s), so every cue is a short transient
 // that lands on the beat and sits UNDER the music, and a cue is one per VOLLEY, never one per bullet: the pattern streams'
@@ -11,13 +11,13 @@ using UnityEngine;
 //   Wave        a director wave leaves (BossMusicDirector), and an accent's heavy wave / bomb / mine throw
 //   Rhythm      a fast rhythm pattern's sixteenth (BossRhythmPatterns): a light tick, one voice that cuts itself off
 //   Signature   a signature pattern's volley
-//   WallForm    the pause check's wall leaves the boss; WallSlam  it starts to fall; WallHole  a shot of it goes down
-//               (taking its neighbours) or its weak spot crumbles; Klaxon  its three-beat tell (on a beat)
+//   WallForm    a row of the pause check's burst leaves the boss; WallSlam  it starts to fall; WallHole  a shot of it goes
+//               down (taking its neighbours) or its weak spot crumbles (the burst has no warning sound of its own)
 //   beams       the tell's charge (BossBeam.Begin) and a burn loop from Ignite until it fades
 //   hazards     the Bloom Queen's vine lash and trunk toss, the Cinder Drake's eruptions (AttackHazard.Ignite)
 //   bursts      the Drake's magma bomb, the Dune-Eater's mines (BossProjectile.Detonate)
-// A missing cue falls back to the old sound (the pew, the warning klaxon); nothing plays while Effects is off.
-public enum BossCue { Wave, Rhythm, Signature, WallForm, WallSlam, WallHole, Klaxon }
+// A missing volley cue falls back to the old pew; nothing plays while Effects is off.
+public enum BossCue { Wave, Rhythm, Signature, WallForm, WallSlam, WallHole }
 
 public static class BossAttackAudio
 {
@@ -37,7 +37,6 @@ public static class BossAttackAudio
     {
         var rows = new List<Row>
         {
-            R(Shared, "pause_klaxon", .9f, .5f, 1),
             R(Shared, "wall_hole", .6f, .08f, 2, 0f, .3f, 1f),
         };
         var slam = new Dictionary<string, float[]>
@@ -103,12 +102,11 @@ public static class BossAttackAudio
             case BossCue.Signature: return "signature_volley";
             case BossCue.WallForm: return "wall_form";
             case BossCue.WallSlam: return "wall_slam";
-            case BossCue.WallHole: return "wall_hole";
-            default: return "pause_klaxon";
+            default: return "wall_hole";
         }
     }
 
-    static bool IsShared(BossCue cue) => cue == BossCue.WallHole || cue == BossCue.Klaxon;
+    static bool IsShared(BossCue cue) => cue == BossCue.WallHole;
 
     // A volley / a moment of the pattern (IPatternHost.Cue from the runner and the director). A missing volley cue falls back to
     // the quiet pew (one for the volley), a missing klaxon to the warning's own.
@@ -116,11 +114,7 @@ public static class BossAttackAudio
     {
         var c = Cue(IsShared(cue) ? Shared : WorldKey(world), PhaseOf(cue));
         var r = c != null ? CombatAudio.Play(c) : CombatAudio.Result.Missing;
-        if (r == CombatAudio.Result.Missing)
-        {
-            if (cue == BossCue.Klaxon) BossWarningAudio.Play(BossWarningBeat.Announce, 0);
-            else if (cue == BossCue.Wave || cue == BossCue.Rhythm || cue == BossCue.Signature) PewSound.Play();
-        }
+        if (r == CombatAudio.Result.Missing && (cue == BossCue.Wave || cue == BossCue.Rhythm || cue == BossCue.Signature)) PewSound.Play();
         return r;
     }
 

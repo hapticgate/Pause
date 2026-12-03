@@ -1,34 +1,31 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE PAUSE CHECK (BossPauseCheck, docs/boss-rhythm-patterns.md): each boss's one sealed wall -- the deliberate exception to "every
-// pattern can be dodged without a pause". Per boss, on a phone, a tall phone and a wide screen:
+// THE PAUSE CHECK (BossPauseCheck, docs/boss-rhythm-patterns.md): once a phase each boss throws a burst of 2-3 sealed rows back to
+// back, in its own way -- the deliberate exception to "every pattern can be dodged without a pause". Per boss, on a phone, a tall
+// phone and a wide screen:
 //
-//   1  sealed    the wall has no gap a ship fits, rail to rail, and the survivable-path solver (a ship at top speed, knowing
-//                everything) finds NO way through it by flying: it is a real pause check
-//   2  warning   at least BossPauseCheck.MinWarning seconds from the start of the tell until the wall moves; its line and its weak
-//                spot are marked from the first frame; it hangs (all but still) before it falls
-//   3  pause     a pause gets through: frozen with the wall in the ship's rows, there is room above it to blink to, and the ship
-//                is never touched
-//   4  gun       basic-gun fire opens a gap in time: ONE drone bullet fired straight up while the wall hangs takes a shot and its
-//                two neighbours, the hole is wider than the ship, and the ship flies through it untouched
-//   5  no pause  with 0 pauses and no gun the weak spot crumbles before the wall moves (and the moment the last pause is spent
-//                while it falls): a ship that walks to the marked weak spot is never touched -- there is always a way out
-//   6  schedule  BossSpecials lands it on a bar line in a signature pattern's place, at most once a phase, never as the opener,
-//                on the first landing after the song turns into a drop when there is one; BossPauseCheck.Enabled = false: never
-//   7  pool      the real boss's pooled shots carry their place in the wall, a player projectile's sweep (HostileShots) shoots
-//                one down, and the actor's host calls see it gone and end its neighbours
-//   8  encounter THE BOT, BY DESIGN: the dodge bot (no pauses, no gun) flies the real BossEncounter on the real song with the
-//                signature library on. The boss does launch its wall; with no pause in hand the weak spot crumbles (two shots a
-//                wall) and the hits the bot takes from wall shots are logged; told the player HAS a pause the wall stays whole.
-//                (The other bot suites fly with the signature library off or on the timed rotation: they never meet the wall,
-//                and their checks are untouched.)
-//   9  cue       the on-screen cue (BossPauseCue): the pause icon and PAUSE under the wall's line through the tell and the hang,
-//                only with a pause in hand; gone the moment the player pauses or a hole opens (the real runner's hole); frozen
-//                with the world; pulsing on the beat; the whole word for the first walls, then the icon alone (saved); and on
-//                every screen (phones, a notch, a foldable, tablets, a wide window) inside the safe area and the rails, clear
-//                of the wall's row, its weak spot and the ship wherever the ship is in its reach. In the real fight (8) it
-//                shows for every wall with a pause in hand, never without one, and never over the bot's ship.
+//   1  burst     2 or 3 rows from the boss's own muzzles, in its own shape, rhythm and drawing; no two bosses throw the same burst;
+//                rows back to back (no more than 2.6 s apart) but never closer than BossPauseCheck.MinGapSeconds; a short settle,
+//                no hang
+//   2  no warn   no telegraph mark, no klaxon (the cue and its clips are gone), no on-screen PAUSE cue: it comes like any attack
+//   3  sealed    every row has no gap a ship fits, rail to rail, and the survivable-path solver (a ship at top speed, knowing
+//                everything) finds NO way through the burst by flying
+//   4  pause     a ship that blinks over each row in turn (lands above the row it is about to meet) always has room to land between
+//                rows, inside the ship's rows, and is never touched
+//   5  drones    for every row the drones are readied (IPatternHost.SealRowArmed) once the row before it has gone past the ship, well
+//                before the row arrives; ONE bullet fired straight up from the ship then meets THAT row, opens a hole three shots
+//                wide in time, and the ship walks through every row untouched
+//   6  no pause  with 0 pauses and no gun every row's two shots nearest the ship crumble when it is armed: a ship that walks to them
+//                is never touched; with a pause in hand nothing crumbles until the last pause goes, then every row still to come does
+//   7  music     on the song the rows land on its grid, `rowBeats` apart from the landing (wider on a fast song)
+//   8  schedule  BossSpecials lands the burst on a bar line in a signature pattern's place, at most once a phase, never as the
+//                opener, on the first landing after the song turns into a drop when there is one; BossPauseCheck.Enabled = false: never
+//   9  pool      the real boss's pooled shots carry their places in the row, a player projectile's sweep (HostileShots) shoots
+//                one down, the actor's host calls see it gone and end its neighbours, and the weak spot crumbles out of the pool
+//   10 encounter EVERY BOSS IN THE REAL BossEncounter on its real song: the burst throws its 2-3 rows back to back with no mark; the
+//                drones are readied for every row in time; there is room to blink above every row as it comes; with no pause
+//                every row crumbles, with a pause in hand none does; switched off, no burst
 public static class BossPauseCheckTest
 {
     static int fails;
@@ -47,27 +44,23 @@ public static class BossPauseCheckTest
     const float ShipSpeed = 7f;        // the ship's top speed (DodgeBot.Speed): the solver's
     const float WalkSpeed = 3.5f;      // half of it: the ship that walks to a hole
     const float BulletSpeed = 9f, BulletRadius = .09f;   // FloatieTuning.BulletSpeed / BulletRadius (asserted in Pool)
+    const float BackToBack = 2.6f;     // s: the most between two rows of a burst
 
     public static int Execute()
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        bool hadSeen = PlayerPrefs.HasKey(BossPauseCue.SeenKey);
-        int seenWas = BossPauseCue.WallsSeen;
         try
         {
+            NoWarning();
+            Distinct();
             for (int w = 0; w < 7; w++) Boss(w);
+            Music();
             Schedule();
             Pool();
-            Cue();
-            CueOnWall();
             Encounter();
         }
-        finally
-        {
-            BossPauseCheck.Enabled = true; BossPatternScaling.LoopFactor = 1f; BossActor.CanPauseOverride = null;
-            if (hadSeen) PlayerPrefs.SetInt(BossPauseCue.SeenKey, seenWas); else PlayerPrefs.DeleteKey(BossPauseCue.SeenKey);
-        }
+        finally { BossPauseCheck.Enabled = true; BossPatternScaling.LoopFactor = 1f; BossActor.CanPauseOverride = null; }
         Debug.Log("[PAUSECHECK] failures: " + fails);
         return fails;
     }
@@ -79,43 +72,67 @@ public static class BossPauseCheckTest
         return sim;
     }
 
-    // One wall on the sim: the tell (the ship may already move), then the pattern and its tail. `each(t, runner)` runs after every
-    // step with t = seconds since the wall left the boss (negative during the tell); it may move the ship or end shots.
+    // ---- 2 ----
+    static void NoWarning()
+    {
+        bool klaxonCue = System.Array.IndexOf(System.Enum.GetNames(typeof(BossCue)), "Klaxon") >= 0;
+        bool klaxonRow = false;
+        foreach (var kv in BossAttackAudio.All()) klaxonRow |= kv.Value == "pause_klaxon";
+        bool clip = Resources.Load<AudioClip>("Audio/BossAttack/Shared/pause_klaxon_v1") != null;
+        bool cue = typeof(BossActor).Assembly.GetType("BossPauseCue") != null;
+        Check("NO WARNING: no klaxon cue (" + klaxonCue + "), no klaxon row (" + klaxonRow + ") or clip (" + clip + "), no on-screen PAUSE cue (" + cue + ")", !klaxonCue && !klaxonRow && !clip && !cue);
+    }
+
+    // ---- 1: every boss its own burst ----
+    static string Burst(BossAttack a)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var st in a.pattern.streams)
+            sb.Append(st.row).Append(':').Append(st.shape).Append(st.rise).Append('/').Append(st.fall).Append(st.sweep).Append(st.mirror ? "m" : "")
+              .Append('@').Append(string.Join("+", st.emitters)).Append(" art").Append(st.art).Append(st.style).Append(' ').Append(st.speed).Append("u/s ").Append(st.rowBeats).Append("b; ");
+        return sb.ToString();
+    }
+
+    static void Distinct()
+    {
+        var full = new HashSet<string>(); var shape = new HashSet<string>();
+        bool ok = true; string rows = "";
+        for (int w = 0; w < 7; w++)
+        {
+            var a = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
+            var st = a.pattern.streams[0];
+            ok &= full.Add(Burst(a)) & shape.Add(BossPauseCheck.Rows(a) + "x" + st.rowBeats + " " + st.shape + " " + st.fall);
+            rows += " " + Names[w] + " " + a.name + " (" + BossPauseCheck.Rows(a) + " rows, " + st.rowBeats + " beats, " + st.shape + ", " + st.fall + ")";
+        }
+        Check("no two bosses throw the same burst -- not even the same rows / rhythm / shape / fall:" + rows, ok);
+    }
+
+    // One burst on the sim: the tell (the ship may already move), then the rows until the last is past the ship. `each(t, run)`
+    // runs after every step with t = seconds since the burst began (negative during the tell).
     sealed class Run1
     {
         public BossPatternRunner runner = new BossPatternRunner();
         public PatternSim sim;
         public Vector2 ship;
         public float worst = 99f;     // least clearance between the hull and any shot (negative: a hit)
-        public float wallY = 99f;     // the wall's line now (its lowest live shot)
-        public float maxHangSpeed;    // the fastest wall shot while it hangs
-        public float formed = -1f;    // when every shot had reached the line
+        public bool done;
     }
 
-    static Run1 Play(BossAttack wall, PatternSim sim, float startX, bool canPause, System.Action<float, Run1> each, float seconds = 6.5f)
+    static float Seconds(BossAttack a) => a.pattern.streams[a.pattern.streams.Length - 1].start + 4.5f;
+
+    static Run1 Play(BossAttack burst, PatternSim sim, float startX, bool canPause, System.Action<float, Run1> each)
     {
         var r = new Run1 { sim = sim, ship = new Vector2(startX, ShipY) };
         sim.Reset();
         sim.canPause = canPause; sim.broken = 0;
         sim.player = r.ship;
-        r.runner.Begin(wall.pattern, sim, 1f, 9, BossPauseCheck.Tell);
+        r.runner.Begin(burst.pattern, sim, 1f, 9, BossPauseCheck.Tell);
         for (float t = -BossPauseCheck.Tell; t < 0f; t += Dt) { each?.Invoke(t, r); sim.player = r.ship; }
-        var st = wall.pattern.streams[0];
-        for (float t = 0f; t < seconds; t += Dt)
+        float end = Seconds(burst);
+        for (float t = 0f; t < end; t += Dt)
         {
-            if (t < wall.pattern.Duration) r.runner.Step(Dt);
+            if (!r.done) r.done = r.runner.Step(Dt);
             sim.Advance(Dt);
-            float fall = r.runner.SealFallSeconds(0);
-            r.wallY = 99f;
-            bool moving = false;
-            for (int i = 0; i < sim.cap; i++)
-            {
-                if (!sim.shots[i].alive) continue;
-                r.wallY = Mathf.Min(r.wallY, sim.shots[i].p.y);
-                if (sim.shots[i].turnLeft > 0f) moving = true;
-                else if (t < fall - .05f) r.maxHangSpeed = Mathf.Max(r.maxHangSpeed, sim.shots[i].v.magnitude);
-            }
-            if (!moving && r.formed < 0f && sim.live > 0) r.formed = t + Dt;
             each?.Invoke(t + Dt, r);
             sim.player = r.ship;
             for (int i = 0; i < sim.cap; i++)
@@ -128,19 +145,16 @@ public static class BossPauseCheckTest
         return r;
     }
 
-    // The widest room for a ship's hull between the live shots of the wall's row (or between the wall and where the ship's reach
-    // ends): under the hull's width = sealed.
-    static float WidestHole(PatternSim sim) => WidestHole(sim, out _);
+    static bool InRow(PatternSim.Shot s, BossPatternRunner rn, int row) => s.alive && s.group >= rn.SealBase(row) && s.group < rn.SealBase(row) + rn.SealShots(row);
 
-    // ... and where a ship should sit in it (`centre`: its middle, kept inside the ship's reach).
-    static float WidestHole(PatternSim sim, out float centre)
+    // The widest room for a hull between the live shots of one row, along x (or between it and where the ship's reach ends).
+    static float WidestHole(PatternSim sim, BossPatternRunner rn, int row, out float centre)
     {
         centre = 0f;
         var xs = new List<(float x, float r)>();
-        for (int i = 0; i < sim.cap; i++) if (sim.shots[i].alive) xs.Add((sim.shots[i].p.x, sim.shots[i].r));
+        for (int i = 0; i < sim.cap; i++) if (InRow(sim.shots[i], rn, row)) xs.Add((sim.shots[i].p.x, sim.shots[i].r));
         if (xs.Count == 0) return 99f;
         xs.Sort((a, b) => a.x.CompareTo(b.x));
-        // at either end the hull's own edge can go as far as the ship's reach + its radius
         float lo = -sim.shipHalf - PatternSim.ShipRadius, hi = sim.shipHalf + PatternSim.ShipRadius;
         float best = xs[0].x - xs[0].r - lo;
         centre = -sim.shipHalf;
@@ -154,148 +168,237 @@ public static class BossPauseCheckTest
         return best;
     }
 
+    // The row's lowest / highest live shot within `reach` of x (NaN: none there).
+    static void RowNear(PatternSim sim, BossPatternRunner rn, int row, float x, float reach, out float lo, out float hi)
+    {
+        lo = float.NaN; hi = float.NaN;
+        for (int i = 0; i < sim.cap; i++)
+        {
+            if (!InRow(sim.shots[i], rn, row) || Mathf.Abs(sim.shots[i].p.x - x) > reach) continue;
+            float y = sim.shots[i].p.y;
+            if (float.IsNaN(lo) || y < lo) lo = y;
+            if (float.IsNaN(hi) || y > hi) hi = y;
+        }
+    }
+
+    static float Clearance(PatternSim sim, Vector2 at)
+    {
+        float c = 99f;
+        for (int i = 0; i < sim.cap; i++)
+            if (sim.shots[i].alive) c = Mathf.Min(c, (sim.shots[i].p - at).magnitude - sim.shots[i].r - PatternSim.ShipRadius);
+        return c;
+    }
+
     static void Boss(int w)
     {
         var boss = BossCatalog.ForWorld(w);
-        var wall = BossHell.PauseCheckFor(boss, w);
-        var st = wall != null && wall.pattern != null ? wall.pattern.streams[0] : null;
-        bool has = st != null && BossPauseCheck.Is(wall) && wall.pattern.streams.Length == 1 && st.parts != null && st.parts.Length > 0 && wall.signature && wall.kind == BossAttackKind.Pattern
-                && wall.tell >= 0 && wall.tell < BossAnim.Poses && wall.anim < BossAnim.PosesFor(boss) && !BossSpecials.IsFast(wall);
-        Check(Names[w] + ": one pause check, \"" + (wall != null ? wall.name : "none") + "\" -- a sealed wall from its own muzzles, with a pose", has);
+        var burst = BossHell.PauseCheckFor(boss, w);
+        int rows = BossPauseCheck.Rows(burst);
+        bool has = burst != null && rows == burst.pattern.streams.Length && rows >= BossPauseCheck.MinRows && rows <= BossPauseCheck.MaxRows && burst.signature && burst.kind == BossAttackKind.Pattern
+                && burst.tell >= 0 && burst.tell < BossAnim.Poses && burst.anim < BossAnim.PosesFor(boss) && !BossSpecials.IsFast(burst) && burst.tellSeconds <= BossConfig.MaxWindUpSeconds;
+        float leastGap = 99f, mostGap = 0f;
+        for (int k = 0; has && k < rows; k++)
+        {
+            var st = burst.pattern.streams[k];
+            has &= st.kind == StreamKind.Seal && st.row == k && st.parts != null && st.parts.Length > 0 && st.holdSeconds <= .3f && st.speed >= 2f && st.speed <= 3.5f;
+            if (k > 0)
+            {
+                float g = st.start - burst.pattern.streams[k - 1].start;
+                leastGap = Mathf.Min(leastGap, g - BossPauseCheck.MinGapSeconds(st)); mostGap = Mathf.Max(mostGap, g);
+            }
+        }
+        Check(Names[w] + ": \"" + (burst != null ? burst.name : "none") + "\" -- " + rows + " sealed rows from its own muzzles (" + (burst != null ? Burst(burst) : "") + "), a pose, a short settle, back to back (" + mostGap.ToString("F2") + " s apart at most, "
+              + leastGap.ToString("F2") + " s over the least gap)", has && leastGap >= -1e-4f && mostGap <= BackToBack);
         if (!has) return;
         float hull = 2f * PatternSim.ShipRadius;
-        float r0 = st.style == BossShotStyle.Bolt ? .13f : .12f;
+        float r0 = burst.pattern.streams[0].style == BossShotStyle.Bolt ? .13f : .12f;
 
-        // ---- 1 sealed, 2 warning ----
-        float widest = 0f, leastWarn = 99f, hang = 0f, lateForm = 0f; int marks = 99, shots = 0, off = 0, solved = 0, runs = 0;
+        // ---- 1 rows back to back, 2 no warning, 3 sealed ----
+        float widest = 0f; int marks = 0, off = 0, solved = 0, runs = 0, thrown = 0, shots = 0;
         foreach (var (sw, sh) in Screens)
             foreach (float share in new[] { -1f, 0f, .7f })
             {
                 var sim = Stage(sw, sh);
-                float w0 = 0f; int reach = 1; bool tracking = false;
-                var run = Play(wall, sim, share * sim.shipHalf, true, (t, r) =>
+                int reach = 1; bool tracking = false;
+                var run = Play(burst, sim, share * sim.shipHalf, true, (t, r) =>
                 {
                     if (t <= 0f) return;
-                    if (r.formed > 0f && r.wallY > sim.zoneBottom - .5f && sim.live > 0) w0 = Mathf.Max(w0, WidestHole(sim));
+                    for (int k = 0; k < rows; k++)
+                    {
+                        if (r.runner.SealShots(k) == 0) continue;
+                        RowNear(sim, r.runner, k, 0f, 99f, out float lo, out float hi);
+                        if (float.IsNaN(lo) || lo > sim.zoneTop || lo < sim.zoneBottom - .5f || t < r.runner.SealRowAt(k) + r.runner.SealFormSeconds(k)) continue;
+                        widest = Mathf.Max(widest, WidestHole(sim, r.runner, k, out _));
+                    }
                     if (!tracking) { sim.TrackBegin(r.ship); tracking = true; }
                     if (reach > 0) reach = sim.TrackStep(Dt, ShipSpeed, 0f);
                 });
-                widest = Mathf.Max(widest, w0);
-                leastWarn = Mathf.Min(leastWarn, BossPauseCheck.Tell + run.runner.SealFallSeconds(0));
-                hang = Mathf.Max(hang, run.maxHangSpeed); lateForm = Mathf.Max(lateForm, run.formed);
-                marks = Mathf.Min(marks, sim.marks); shots += run.runner.SealShots(0); off += sim.offView;
+                marks += sim.marks; off += sim.offView; thrown += run.runner.SealRows;
+                for (int k = 0; k < rows; k++) shots += run.runner.SealShots(k);
                 if (reach == 0) solved++;
                 runs++;
             }
-        Check(Names[w] + " / " + wall.name + ": SEALED -- the widest room between its shots is " + widest.ToString("F2") + " u (a hull is " + hull.ToString("F2") + " u) on all 3 screens, and the solver finds no way through by flying in " + solved + " of " + runs + " runs (" + shots + " shots, " + off + " spawned off view)",
-              widest < hull - .02f && solved == runs && shots > 0 && off == 0);
-        Check(Names[w] + " / " + wall.name + ": WARNING -- " + leastWarn.ToString("F2") + " s from the start of the tell until it moves (>= " + BossPauseCheck.MinWarning + "), its line and weak spot marked (" + marks + " marks), formed by " + lateForm.ToString("F2") + " s and hanging at " + hang.ToString("F2") + " u/s until then; it falls at " + st.speed + " u/s",
-              leastWarn >= BossPauseCheck.MinWarning && marks >= 2 && hang <= BossPauseCheck.Creep + .01f && lateForm > 0f && lateForm <= .6f && st.speed >= 2f && st.speed <= 3.5f && BossPauseCheck.Tell <= BossConfig.MaxWindUpSeconds);
+        Check(Names[w] + " / " + burst.name + ": NO WARNING and SEALED -- " + thrown + " rows thrown in " + runs + " runs (" + rows + " each), " + marks + " telegraph marks; the widest room in any row is " + widest.ToString("F2") + " u (a hull is " + hull.ToString("F2")
+              + " u) and the solver finds no way through by flying in " + solved + " of " + runs + " runs (" + shots + " shots, " + off + " spawned off view)",
+              thrown == rows * runs && marks == 0 && widest < hull - .02f && solved == runs && off == 0);
 
-        // ---- 3 a pause gets through ----
-        float worstPause = 99f, leastRoom = 99f; int blinks = 0;
+        // ---- 4 a pause-blink over each row in turn ----
+        float leastRoom = 99f, worstPause = 99f; int blinks = 0, pauseRuns = 0;
         foreach (var (sw, sh) in Screens)
             foreach (float share in new[] { -1f, 0f, .7f })
             {
                 var sim = Stage(sw, sh);
-                bool blinked = false;
-                var run = Play(wall, sim, share * sim.shipHalf, true, (t, r) =>
+                int next = 0; float above = float.NaN;
+                var run = Play(burst, sim, share * sim.shipHalf, true, (t, r) =>
                 {
-                    // the wall is in the ship's rows, 1.2 u above the ship: the finger lifts (the world is frozen at this instant) and
-                    // lands above the wall
-                    if (blinked || r.wallY > r.ship.y + 1.2f || r.wallY > 50f) return;
-                    float land = Mathf.Min(sim.zoneTop, r.wallY + 1f);
-                    leastRoom = Mathf.Min(leastRoom, land - r.wallY - r0 - PatternSim.ShipRadius);
-                    r.ship = new Vector2(r.ship.x, land);
-                    blinked = true; blinks++;
+                    if (t <= 0f) return;
+                    // after a blink, follow the row below down (a step above it) back toward the ship's usual row
+                    float target = ShipY;
+                    if (next > 0)
+                    {
+                        RowNear(sim, r.runner, next - 1, r.ship.x, .8f, out _, out float prevHi);
+                        if (!float.IsNaN(prevHi)) target = Mathf.Max(ShipY, prevHi + 1f);
+                    }
+                    if (next >= rows || r.runner.SealShots(next) == 0) { r.ship.y = Mathf.MoveTowards(r.ship.y, Mathf.Min(target, sim.zoneTop), WalkSpeed * Dt); return; }
+                    RowNear(sim, r.runner, next, r.ship.x, .8f, out float lo, out float hi);
+                    if (!float.IsNaN(lo) && lo <= r.ship.y + 1.2f && lo > r.ship.y)
+                    {
+                        // the finger lifts (the world is frozen), lands a step above the row
+                        float land = Mathf.Min(sim.zoneTop, hi + 1f);
+                        var at = new Vector2(r.ship.x, land);
+                        leastRoom = Mathf.Min(leastRoom, Mathf.Min(land - hi - r0 - PatternSim.ShipRadius, Clearance(sim, at)));
+                        r.ship = at; blinks++; next++;
+                        return;
+                    }
+                    r.ship.y = Mathf.MoveTowards(r.ship.y, Mathf.Min(target, sim.zoneTop), WalkSpeed * Dt);
                 });
-                worstPause = Mathf.Min(worstPause, run.worst);
+                worstPause = Mathf.Min(worstPause, run.worst); pauseRuns++;
             }
-        Check(Names[w] + " / " + wall.name + ": A PAUSE gets through -- frozen with the wall 1.2 u above the ship, there is " + leastRoom.ToString("F2") + " u of clear room above the wall inside the ship's rows to blink to, and the ship is never touched (least clearance " + worstPause.ToString("F2") + " u, " + blinks + " blinks)",
-              blinks == 9 && leastRoom > .2f && worstPause > .2f);
+        Check(Names[w] + " / " + burst.name + ": A PAUSE over each row -- " + blinks + " blinks for " + rows * pauseRuns + " rows; the least room to land between rows is " + leastRoom.ToString("F2") + " u, and the ship is never touched (least clearance " + worstPause.ToString("F2") + " u)",
+              blinks == rows * pauseRuns && leastRoom > .2f && worstPause > .1f);
 
-        // ---- 4 basic-gun fire opens a gap in time ----
-        float worstGun = 99f, leastHole = 99f, lateHole = -99f; int holes = 0, gunRuns = 0, lost = 0;
+        // ---- 5 the drones hole every row in time ----
+        float worstGun = 99f, leastHole = 99f, lateHole = -99f, leastLead = 99f; int holes = 0, gunRuns = 0, wrongRow = 0, lost = 0, armedRows = 0;
         foreach (var (sw, sh) in Screens)
             foreach (float share in new[] { -1f, -.31f, 0f, .7f, 1f })
             {
                 var sim = Stage(sw, sh);
-                // one bullet, straight up from the ship, leaving when the drones are readied (FloatieBattery.ReadyWithin: .3 s after the tell)
-                bool flying = false, spent = false; Vector2 bullet = Vector2.zero; float holeAt = -1f, target = 0f; int before = 0;
-                var run = Play(wall, sim, share * sim.shipHalf, true, (t, r) =>
+                int seen = 0, row = -1; bool flying = false; Vector2 bullet = Vector2.zero; float target = share * sim.shipHalf;
+                var holeAt = new float[rows]; for (int k = 0; k < rows; k++) holeAt[k] = -1f;
+                var reachAt = new float[rows]; for (int k = 0; k < rows; k++) reachAt[k] = -1f;
+                var shotAt = new bool[rows];
+                var run = Play(burst, sim, share * sim.shipHalf, true, (t, r) =>
                 {
-                    if (!flying && !spent && t >= .3f) { flying = true; bullet = r.ship + new Vector2(0f, .3f); before = sim.live; }
+                    if (t <= 0f) return;
+                    // a row is armed: one bullet straight up from the ship (the drones are readied: FloatieBattery.ReadyWithin)
+                    while (seen < sim.armed.Count)
+                    {
+                        var (stream, lead) = sim.armed[seen++];
+                        leastLead = Mathf.Min(leastLead, lead); armedRows++;
+                        row = stream; flying = true; bullet = r.ship + new Vector2(0f, .3f); shotAt[stream] = true;
+                    }
                     if (flying)
                     {
                         bullet.y += BulletSpeed * Dt;
                         for (int i = 0; i < sim.cap && flying; i++)
                         {
                             if (!sim.shots[i].alive || (sim.shots[i].p - bullet).magnitude > sim.shots[i].r + BulletRadius + BulletSpeed * Dt * .5f) continue;
+                            if (!InRow(sim.shots[i], r.runner, row)) wrongRow++;
                             sim.shots[i].alive = false; sim.live--;   // HostileShots.ShootDown: the shot and the bullet are both spent
-                            flying = false; spent = true;
+                            flying = false;
                         }
-                        if (bullet.y > sim.spawnTop) { flying = false; spent = true; lost++; }
+                        if (bullet.y > sim.spawnTop) { flying = false; lost++; }
                     }
-                    else if (spent && holeAt < 0f && sim.live <= before - 2 && sim.live > 0) { holeAt = t; leastHole = Mathf.Min(leastHole, WidestHole(sim, out target)); holes++; }
-                    if (holeAt >= 0f) r.ship.x = Mathf.MoveTowards(r.ship.x, target, WalkSpeed * Dt);
+                    for (int k = 0; k < rows; k++)
+                    {
+                        if (r.runner.SealShots(k) == 0) continue;
+                        if (holeAt[k] < 0f && shotAt[k] && reachAt[k] < 0f && r.runner.SealHoles > 0 && WidestHole(sim, r.runner, k, out float c) > PatternSim.ShipRadius * 2f + .2f)
+                        { holeAt[k] = t; leastHole = Mathf.Min(leastHole, WidestHole(sim, r.runner, k, out _)); target = c; holes++; }
+                        RowNear(sim, r.runner, k, r.ship.x, .6f, out float lo, out _);
+                        if (reachAt[k] < 0f && !float.IsNaN(lo) && lo <= r.ship.y + PatternSim.ShipRadius + .14f) reachAt[k] = t;
+                    }
+                    r.ship.x = Mathf.MoveTowards(r.ship.x, target, WalkSpeed * Dt);
                 });
-                worstGun = Mathf.Min(worstGun, run.worst);
-                if (holeAt >= 0f) lateHole = Mathf.Max(lateHole, holeAt - run.runner.SealFallSeconds(0));
-                gunRuns++;
+                for (int k = 0; k < rows; k++) if (holeAt[k] >= 0f && reachAt[k] >= 0f) lateHole = Mathf.Max(lateHole, holeAt[k] - reachAt[k]);
+                worstGun = Mathf.Min(worstGun, run.worst); gunRuns++;
             }
-        Check(Names[w] + " / " + wall.name + ": THE GUN opens a gap in time -- one drone bullet straight up from the ship (from the edge of its reach too) always meets the wall (" + lost + " missed) and takes a shot and its neighbours: a hole of "
-              + leastHole.ToString("F2") + " u at least (a hull is " + hull.ToString("F2") + " u), open " + (-lateHole).ToString("F2") + " s before the wall moves at the latest; the ship flies through it untouched (least clearance " + worstGun.ToString("F2") + " u, " + holes + " of " + gunRuns + " runs)",
-              holes == gunRuns && lost == 0 && leastHole > hull + .2f && BossPauseCheck.HoleFor(st.pitch, r0, 3) > 2f * hull && lateHole < -.3f && worstGun > .1f);
+        Check(Names[w] + " / " + burst.name + ": THE DRONES hole every row in time -- readied for " + armedRows + " of " + rows * gunRuns + " rows, " + leastLead.ToString("F2") + " s before the row arrives at least; the bullet meets that row every time ("
+              + wrongRow + " met another, " + lost + " missed); " + holes + " holes of " + leastHole.ToString("F2") + " u at least, open " + (-lateHole).ToString("F2") + " s before the row reaches the ship at the latest; the ship walks through untouched (least clearance " + worstGun.ToString("F2") + " u)",
+              armedRows == rows * gunRuns && leastLead >= .6f && wrongRow == 0 && lost == 0 && holes == rows * gunRuns && leastHole > hull + .2f && lateHole < -.3f && worstGun > .1f
+              && BossPauseCheck.HoleFor(burst.pattern.streams[0].pitch, r0, 3) > 2f * hull);
 
-        // ---- 5 always a way out with 0 pauses ----
-        float worstNone = 99f, worstLate = 99f, farthest = 0f; int crumbled = 0, noneRuns = 0, wholeWithPause = 0;
+        // ---- 6 always a way out with 0 pauses ----
+        float worstNone = 99f, worstLate = 99f; int crumbled = 0, noneRuns = 0, lateOk = 0; string why = "";
         foreach (var (sw, sh) in Screens)
             foreach (float share in new[] { -1f, -.5f, 0f, .5f, 1f })
             {
-                // no pause from the start: the weak spot is marked in the tell, the ship walks to it, it crumbles before the wall moves
                 var sim = Stage(sw, sh);
-                var run = Play(wall, sim, share * sim.shipHalf, false, (t, r) => { r.ship.x = Mathf.MoveTowards(r.ship.x, r.runner.SealWeakX(0), WalkSpeed * Dt); });
+                var run = Play(burst, sim, share * sim.shipHalf, false, (t, r) => WalkToWeak(r, rows));
                 worstNone = Mathf.Min(worstNone, run.worst);
-                farthest = Mathf.Max(farthest, Mathf.Abs(run.runner.SealWeakX(0) - share * sim.shipHalf));
-                if (run.runner.SealCrumbled(0) && sim.broken == BossPauseCheck.WeakShots && Mathf.Abs(run.runner.SealWeakX(0)) <= sim.shipHalf) crumbled++;
-                // the last pause spent on something else while the wall is already falling: it crumbles at once
+                int c = 0; for (int k = 0; k < rows; k++) if (run.runner.SealCrumbled(k)) c++;
+                if (c == rows && sim.broken == rows * BossPauseCheck.WeakShots) crumbled++;
+                else if (why.Length < 300) why += " [" + sw + "x" + sh + " at " + share + ": " + c + " rows crumbled, " + sim.broken + " shots broken, " + sim.armed.Count + " armed]";
+                // a pause in hand until the first row has gone past (the player blinks over it -- not modelled: its shots are left
+                // out of the clearance): nothing crumbles; then the last pause goes: every later row does, and the ship walks
+                // through them untouched
                 var sim2 = Stage(sw, sh);
                 bool whole = true;
-                var late = Play(wall, sim2, share * sim2.shipHalf, true, (t, r) =>
+                float lateWorst = 99f;
+                BossPatternRunner rn2 = null;
+                var late = Play(burst, sim2, share * sim2.shipHalf, true, (t, r) =>
                 {
-                    if (t > r.runner.SealFallSeconds(0) + .25f) sim2.canPause = false;
-                    else if (t > 0f && sim2.broken > 0) whole = false;
-                    r.ship.x = Mathf.MoveTowards(r.ship.x, r.runner.SealWeakX(0), WalkSpeed * Dt);
+                    rn2 = r.runner;
+                    if (sim2.canPause && sim2.armed.Count >= 2) sim2.canPause = false;
+                    if (sim2.canPause && sim2.broken > 0) whole = false;
+                    WalkToWeak(r, rows);
+                    if (sim2.canPause) return;
+                    for (int i = 0; i < sim2.cap; i++)
+                    {
+                        if (!sim2.shots[i].alive || InRow(sim2.shots[i], rn2, 0)) continue;
+                        lateWorst = Mathf.Min(lateWorst, (sim2.shots[i].p - r.ship).magnitude - sim2.shots[i].r - PatternSim.ShipRadius);
+                    }
                 });
-                worstLate = Mathf.Min(worstLate, late.worst);
-                if (whole && late.runner.SealCrumbled(0)) wholeWithPause++;
+                int c2 = 0; for (int k = 1; k < rows; k++) if (late.runner.SealCrumbled(k)) c2++;
+                if (whole && !late.runner.SealCrumbled(0) && c2 == rows - 1) lateOk++;
+                worstLate = Mathf.Min(worstLate, lateWorst);
                 noneRuns++;
             }
-        Check(Names[w] + " / " + wall.name + ": ALWAYS A WAY OUT with 0 pauses and no gun -- the weak spot (marked in the tell, " + farthest.ToString("F2") + " u from the ship at most, inside its reach) crumbles before the wall moves in " + crumbled + " of " + noneRuns
-              + " runs; a ship that walks to it at " + WalkSpeed + " u/s is never touched (least clearance " + worstNone.ToString("F2") + " u)",
-              crumbled == noneRuns && worstNone > .1f && farthest <= BossPauseCheck.WeakStep + .01f);
-        Check(Names[w] + " / " + wall.name + ": with a pause in hand the wall stays whole; the moment the last pause is gone while it falls, the weak spot crumbles (" + wholeWithPause + " of " + noneRuns + " runs) and the ship waiting under it is untouched (least clearance " + worstLate.ToString("F2") + " u)",
-              wholeWithPause == noneRuns && worstLate > .1f);
+        Check(Names[w] + " / " + burst.name + ": ALWAYS A WAY OUT with 0 pauses and no gun -- every row's two shots by the ship crumble in " + crumbled + " of " + noneRuns + " runs" + why + "; a ship that walks to them at " + WalkSpeed + " u/s is never touched (least clearance " + worstNone.ToString("F2") + " u)",
+              crumbled == noneRuns && worstNone > .1f);
+        Check(Names[w] + " / " + burst.name + ": with a pause in hand the rows stay whole; once the last pause goes every row still to come crumbles (" + lateOk + " of " + noneRuns + " runs), and the ship is untouched (least clearance " + worstLate.ToString("F2") + " u)",
+              lateOk == noneRuns && worstLate > .1f);
 
-        // loop 20: faster, still sealed, still a way out
+        // loop 20: faster, still a way out
         BossPatternScaling.LoopFactor = 20f;
-        float loopNone = 99f, loopWarn = 99f; int loopCrumbled = 0, loopRuns = 0;
+        float loopNone = 99f; int loopCrumbled = 0, loopRuns = 0;
         foreach (var (sw, sh) in Screens)
             foreach (float share in new[] { -1f, 0f, 1f })
             {
                 var sim = Stage(sw, sh);
-                var run = Play(wall, sim, share * sim.shipHalf, false, (t, r) => { r.ship.x = Mathf.MoveTowards(r.ship.x, r.runner.SealWeakX(0), WalkSpeed * Dt); });
+                var run = Play(burst, sim, share * sim.shipHalf, false, (t, r) => WalkToWeak(r, rows));
                 loopNone = Mathf.Min(loopNone, run.worst);
-                loopWarn = Mathf.Min(loopWarn, BossPauseCheck.Tell + run.runner.SealFallSeconds(0));
-                if (run.runner.SealCrumbled(0)) loopCrumbled++;
+                int c = 0; for (int k = 0; k < rows; k++) if (run.runner.SealCrumbled(k)) c++;
+                if (c == rows) loopCrumbled++;
                 loopRuns++;
             }
         BossPatternScaling.LoopFactor = 1f;
-        Check(Names[w] + " / " + wall.name + " at loop factor 20: the same warning (" + loopWarn.ToString("F2") + " s) and the same way out (least clearance " + loopNone.ToString("F2") + " u, crumbled " + loopCrumbled + " of " + loopRuns + ")",
-              loopWarn >= BossPauseCheck.MinWarning && loopNone > .1f && loopCrumbled == loopRuns);
+        Check(Names[w] + " / " + burst.name + " at loop factor 20: the same way out (least clearance " + loopNone.ToString("F2") + " u, every row crumbled in " + loopCrumbled + " of " + loopRuns + ")", loopNone > .1f && loopCrumbled == loopRuns);
     }
 
-    // ---- 6 ----
+    // The ship walks to the weak spot of the first row that has crumbled and is not yet past it.
+    static void WalkToWeak(Run1 r, int rows)
+    {
+        for (int k = 0; k < rows; k++)
+        {
+            if (!r.runner.SealCrumbled(k)) continue;
+            RowNear(r.sim, r.runner, k, r.ship.x, 99f, out _, out float hi);
+            if (float.IsNaN(hi) || hi < r.ship.y - PatternSim.ShipRadius) continue;
+            r.ship.x = Mathf.MoveTowards(r.ship.x, r.runner.SealWeakX(k), WalkSpeed * Dt);
+            return;
+        }
+    }
+
+    // ---- 7 ----
 
     sealed class Song : IMusicBeatSource
     {
@@ -310,6 +413,42 @@ public static class BossPauseCheckTest
         public MusicMoment MusicAhead(double beats) => At(now + beats);
         MusicMoment At(double beat) => new MusicMoment { energy = .5f, bass = .5f, accent = .5f, kind = beat >= dropFrom ? "drop" : "drive", section = beat >= dropFrom ? 1 : 0 };
     }
+
+    static void Music()
+    {
+        for (int w = 0; w < 7; w++)
+        {
+            var burst = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
+            int rows = BossPauseCheck.Rows(burst);
+            string got = ""; bool ok = true;
+            foreach (double spb in new[] { .375, .4, .63 })
+            {
+                var sim = Stage(1080, 1920); sim.Reset();
+                var song = new Song { spb = spb, now = 8.0 };
+                var runner = new BossPatternRunner();
+                runner.Begin(burst.pattern, sim, 1f, 9, 0f, song, BossBeatTuning.For(w));
+                runner.StartOnBeat(8.0);
+                var beats = new List<double>();
+                int seen = 0;
+                for (int f = 0; f < 60 * 12; f++)
+                {
+                    song.now += (1.0 / 60.0) / spb;
+                    bool done = runner.Step(1f / 60f, 1f / 60f);
+                    sim.Advance(1f / 60f);
+                    if (runner.SealRows > seen) { seen = runner.SealRows; beats.Add(runner.LastScheduledBeat); }
+                    if (done) break;
+                }
+                double step = BossPauseCheck.StepBeats(burst.pattern.streams[0], spb);
+                bool here = beats.Count == rows && step >= burst.pattern.streams[0].rowBeats && step * spb >= BossPauseCheck.MinGapSeconds(burst.pattern.streams[0]) - 1e-4;
+                for (int k = 0; here && k < rows; k++) here &= System.Math.Abs(beats[k] - (8.0 + k * step)) < 1e-6 && System.Math.Abs(beats[k] * 2 - System.Math.Round(beats[k] * 2)) < 1e-6;
+                ok &= here;
+                got += " " + spb + " s/beat: beats " + string.Join(", ", beats) + ";";
+            }
+            Check(Names[w] + " / " + burst.name + ": ON THE SONG -- the rows land on its grid " + burst.pattern.streams[0].rowBeats + " beats apart from the landing (wider on a fast song to keep the gap):" + got, ok);
+        }
+    }
+
+    // ---- 8 ----
 
     // A whole fight on a manual clock: `beats` long, its progress the clock's. Returns what landed (name, beat, phase).
     static List<(string name, double beat, int phase, bool check)> Fight(int w, Song song, double beats, out BossSpecials specials)
@@ -346,28 +485,28 @@ public static class BossPauseCheckTest
                 var inPhase = landed.FindAll(l => l.phase == ph);
                 second &= inPhase.Count < 2 || (!inPhase[0].check && inPhase[1].check);
             }
-            Check(Names[w] + ": in a fight of 96 s the pause check lands " + checks.Count + " times (" + string.Join(", ", checks.ConvertAll(c => "beat " + c.beat + " phase " + c.phase)) + "): once a phase at most, on a phrase line of the song, never the opener, the second pattern of its phase; "
+            Check(Names[w] + ": in a fight of 96 s the burst lands " + checks.Count + " times (" + string.Join(", ", checks.ConvertAll(c => "beat " + c.beat + " phase " + c.phase)) + "): once a phase at most, on a phrase line of the song, never the opener, the second pattern of its phase; "
                   + (landed.Count - checks.Count) + " ordinary patterns round it",
                   checks.Count >= 2 && checks.Count <= 3 && perPhase[1] <= 1 && perPhase[2] <= 1 && perPhase[3] <= 1 && bars && second && !landed[0].check && sp.PauseChecksFired == checks.Count && landed.Count - checks.Count >= 4);
 
-            // the song turns into a drop at beat 108 (the first landing of phase 2 is beat 112): the wall rides the drop
+            // the song turns into a drop at beat 108 (the first landing of phase 2 is beat 112): the burst rides the drop
             var onDrop = Fight(w, new Song { dropFrom = 108 }, 240, out _);
             var first2 = onDrop.Find(l => l.phase == 2);
-            Check(Names[w] + ": when the song turns into a drop the wall lands on it (the first pattern of phase 2, beat " + first2.beat + ": " + first2.name + ")", first2.check && first2.beat == 112);
+            Check(Names[w] + ": when the song turns into a drop the burst lands on it (the first pattern of phase 2, beat " + first2.beat + ": " + first2.name + ")", first2.check && first2.beat == 112);
 
             BossPauseCheck.Enabled = false;
             var none = Fight(w, new Song(), 240, out var off);
             BossPauseCheck.Enabled = true;
             var plain = new BossSpecials(BossCatalog.ForWorld(w), w);
-            Check(Names[w] + ": BossPauseCheck.Enabled = false -- no wall (" + none.FindAll(l => l.check).Count + "), and a fight without the signature library has none to schedule", none.FindAll(l => l.check).Count == 0 && off.PauseChecksFired == 0 && plain.PauseCheck == null);
+            Check(Names[w] + ": BossPauseCheck.Enabled = false -- no burst (" + none.FindAll(l => l.check).Count + "), and a fight without the signature library has none to schedule", none.FindAll(l => l.check).Count == 0 && off.PauseChecksFired == 0 && plain.PauseCheck == null);
         }
     }
 
-    // ---- 7 ----
+    // ---- 9 ----
 
     sealed class PoolHost : IPatternHost
     {
-        public BossProjectilePool pool; public BossDef boss; public Vector2 player = new Vector2(0f, -3.2f);
+        public BossProjectilePool pool; public BossDef boss; public Vector2 player = new Vector2(1.2f, -3.2f);
         public bool canPause = true;
         public Vector2 Emitter(int part) => new Vector2(part == 1 ? -1.4f : part == 2 ? 1.4f : 0f, 3.2f);
         public Vector2 Player => player;
@@ -380,7 +519,7 @@ public static class BossPauseCheckTest
         public readonly List<BossProjectile> fired = new List<BossProjectile>();
         public readonly List<int> firedGroup = new List<int>();
         public void Fire(Vector2 at, Vector2 v, ref PShot s) { var p = pool.FireShot(boss, new Vector3(at.x, at.y, 0f), v, ref s, false); fired.Add(p); firedGroup.Add(s.group); }
-        // what became of the wall's shots that are no longer in play (the failure message's diagnosis)
+        // what became of the row's shots that are no longer in play (the failure message's diagnosis)
         public string Lost()
         {
             var sb = new System.Text.StringBuilder();
@@ -407,7 +546,7 @@ public static class BossPauseCheckTest
         }
     }
 
-    static int Live(BossProjectilePool pool) { int n = 0; foreach (var s in pool.Shots) if (s != null && s.Active && s.Group > 0) n++; return n; }
+    static int Live(BossProjectilePool pool, int b, int n) { int c = 0; foreach (var s in pool.Shots) if (s != null && s.Active && s.Group >= b && s.Group < b + n) c++; return c; }
 
     static void Pool()
     {
@@ -415,293 +554,90 @@ public static class BossPauseCheckTest
         for (int w = 0; w < 7; w += 3)   // Space, Ember, Desert: the pooled path is the same for every boss
         {
             var boss = BossCatalog.ForWorld(w);
-            var wall = BossHell.PauseCheckFor(boss, w);
+            var burst = BossHell.PauseCheckFor(boss, w);
             var pool = new BossProjectilePool(BossConfig.ProjectilePoolMax, BossConfig.BeamPoolMax);
             try
             {
-                pool.Warm(boss, 64);
+                pool.Warm(boss, 96);
                 var host = new PoolHost { pool = pool, boss = boss };
                 var runner = new BossPatternRunner();
-                runner.Begin(wall.pattern, host, 1f, 5, BossPauseCheck.Tell);
+                runner.Begin(burst.pattern, host, 1f, 5, BossPauseCheck.Tell);
                 float t = 0f;
-                for (; t < .9f; t += 1f / 60f) { runner.Step(1f / 60f); pool.Step(1f / 60f); }
-                int built = runner.SealShots(0), live = Live(pool);
+                // the first row has formed on its line
+                for (; runner.SealShots(0) == 0 || t < runner.SealFormSeconds(0) + .05f; t += 1f / 60f) { runner.Step(1f / 60f); pool.Step(1f / 60f); }
+                int b = runner.SealBase(0), built = runner.SealShots(0), live = Live(pool, b, built);
                 string lost = live == built ? "" : "; LOST before any shot was fired at it (rail edge " + BossRails.InnerEdge.ToString("F3") + ", line y " + runner.SealFormY(0).ToString("F2") + "):" + host.Lost();
                 var groups = new HashSet<int>();
-                foreach (var s in pool.Shots) if (s != null && s.Active && s.Group > 0) groups.Add(s.Group);
-                // a player bullet's step straight up through the wall's line, well clear of the weak spot
+                foreach (var s in pool.Shots) if (s != null && s.Active && s.Group >= b && s.Group < b + built) groups.Add(s.Group);
+                // a player bullet's step straight up through the row's line, well clear of the ship (and so of the weak spot)
                 float y = runner.SealFormY(0);
-                // (the drones' own path: FloatieBullet.Resolve stops on the first hostile shot along its step and shoots it down)
-                var struck = HostileShots.FirstAlong(new Vector2(-.7f, y - 1f), new Vector2(-.7f, y + 1f), FloatieTuning.BulletRadius, out _);
+                var struck = HostileShots.FirstAlong(new Vector2(-.7f, y - 1f), new Vector2(-.7f, y + 1.2f), FloatieTuning.BulletRadius, out _);
                 int down = struck != null && HostileShots.ShootDown(struck) ? 1 : 0;
                 for (int f = 0; f < 3; f++) { runner.Step(1f / 60f); pool.Step(1f / 60f); }
-                int after = Live(pool);
-                Check(Names[w] + " / " + wall.name + ": the boss's pooled shots carry their places in the wall (" + live + " live of " + built + ", " + groups.Count + " places); a player projectile through its line shoots " + down + " down and the hole opens round it (" + after + " left, " + runner.SealHoles + " hole)" + lost,
+                int after = Live(pool, b, built);
+                Check(Names[w] + " / " + burst.name + ": the boss's pooled shots carry their places in the row (" + live + " live of " + built + ", " + groups.Count + " places); a player projectile through its line shoots " + down + " down and the hole opens round it (" + after + " left, " + runner.SealHoles + " hole)" + lost,
                       built > 8 && live == built && groups.Count == built && down == 1 && after == built - 3 && runner.SealHoles == 1);
-                // the last pause goes: the weak spot crumbles
+                // the last pause goes: the weak spot by the ship crumbles at once
                 host.canPause = false;
-                for (; t < 2.2f; t += 1f / 60f) { runner.Step(1f / 60f); pool.Step(1f / 60f); }
-                int end = Live(pool);
-                Check(Names[w] + " / " + wall.name + ": with no pause left its weak spot crumbles out of the pool too (" + end + " left of " + built + ")", runner.SealCrumbled(0) && end == built - 3 - BossPauseCheck.WeakShots);
+                for (int f = 0; f < 3; f++) { runner.Step(1f / 60f); pool.Step(1f / 60f); }
+                int end = Live(pool, b, built);
+                Check(Names[w] + " / " + burst.name + ": with no pause left the two shots by the ship crumble out of the pool too (" + end + " left of " + built + ", weak spot at x " + runner.SealWeakX(0).ToString("F2") + ")",
+                      runner.SealCrumbled(0) && end == built - 3 - BossPauseCheck.WeakShots && Mathf.Abs(runner.SealWeakX(0) - host.player.x) <= burst.pattern.streams[0].pitch);
             }
             finally { pool.Dispose(); }
         }
     }
 
-    // ---- 9 the cue ----
+    // ---- 10 ----
 
-    // (w, h, safe-area insets left, bottom, right, top in px): a phone, a tall phone with a notch, a small phone, a foldable
-    // open, a tablet, an iPad, a wide window
-    static readonly (int w, int h, int l, int b, int r, int t)[] CueScreens =
-    {
-        (1080, 1920, 0, 0, 0, 0), (1080, 2520, 0, 66, 0, 132), (480, 854, 0, 0, 0, 0), (1768, 2208, 0, 0, 0, 96),
-        (1600, 2560, 0, 48, 0, 72), (2048, 2732, 0, 40, 0, 48), (2400, 1080, 132, 0, 132, 0),
-    };
-
-    static BossPauseCue.Frame CueFrame((int w, int h, int l, int b, int r, int t) s, PatternSim sim, out float upp)
-    {
-        var screen = new Vector2(s.w, s.h);
-        float size = CameraFit.ComputeSize(CameraFit.AuthoredSize, CameraFit.GameplayHalfWidth, s.w, s.h);
-        upp = 2f * size / s.h;
-        var safe = new Rect(s.l, s.b, s.w - s.l - s.r, s.h - s.b - s.t);
-        return BossPauseCue.FrameFor(screen, safe, size, 0f, sim.railEdge);
-    }
-
-    // The cue on its own: when it shows, when it goes, the freeze, the beat, the save, and where it sits on every screen.
-    static void Cue()
-    {
-        // the view: the game's own pause icon (both glow frames) and the measured word
-        var view = new BossPauseCueView();
-        var probe = new BossPauseCue();
-        Vector2 full = BossPauseCue.FullSize;
-        try
-        {
-            view.Build(probe);
-            full = probe.FullSizeNow;
-            var icon = view.Root != null ? view.Root.GetComponentInChildren<SpriteRenderer>(true) : null;
-            var text = view.Root != null ? view.Root.GetComponentInChildren<UnityEngine.UI.Text>(true) : null;
-            Check("CUE: drawn with the game's own pause icon (PauseGlow/pausedGlow_a and _b) and \"" + BossPauseCue.Caption + "\" in the HUD face (" + (text != null && text.font != null ? text.font.name : "none") + "), " + full.x.ToString("F2") + " x " + full.y.ToString("F2") + " u, nothing raycastable",
-                  icon != null && icon.sprite != null && Resources.Load<Sprite>("PauseGlow/pausedGlow_b") != null && text != null && text.text == BossPauseCue.Caption && !text.raycastTarget
-                  && full.x > BossPauseCue.IconHeight && full.x < 3.2f && view.Root.GetComponentInChildren<UnityEngine.UI.GraphicRaycaster>(true) == null && !view.Root.activeSelf);
-        }
-        finally { view.Dispose(); }
-        if (full.x <= BossPauseCue.IconHeight) full = BossPauseCue.FullSize;
-
-        var boss = BossCatalog.ForWorld(0);
-        var wall = BossHell.PauseCheckFor(boss, 0);
-        var sim0 = Stage(1080, 1920);
-        var rn = new BossPatternRunner();
-        sim0.Reset();
-        rn.Begin(wall.pattern, sim0, 1f, 9, BossPauseCheck.Tell);
-        float line = rn.SealFormY(0), weak = rn.SealWeakX(0), warn = rn.SealWarning(0);
-        var fr0 = CueFrame(CueScreens[0], sim0, out _);
-        var ship = new Vector2(-1f, ShipY);
-        Check("CUE: it shows for the whole warning the runner plans (" + warn.ToString("F2") + " s = tell + forming + hang, >= " + BossPauseCheck.MinWarning + ")",
-              warn >= BossPauseCheck.MinWarning && warn >= BossPauseCheck.Tell + wall.pattern.streams[0].holdSeconds && warn < 5f);
-
-        // a pause in hand: up through the tell and the hang, pulsing on the beat, gone as the wall moves
-        var c = new BossPauseCue { FullSizeNow = full };
-        c.Begin(line, weak, warn, true, 0, fr0, ship);
-        float t = 0f, minA = 9f, maxPulse = 0f, minPulse = 9f; int beats = 0, lastBeat = -1;
-        for (; t < warn - .05f; t += Dt)
-        {
-            double beat = 10.0 + t / .5;   // 120 bpm
-            c.Step(Dt, Dt, false, true, false, ship, beat);
-            if (t > BossPauseCue.FadeIn + Dt) minA = Mathf.Min(minA, c.Alpha);
-            maxPulse = Mathf.Max(maxPulse, c.Pulse); minPulse = Mathf.Min(minPulse, c.Pulse);
-            if (c.BeatIndex != lastBeat) { beats++; lastBeat = c.BeatIndex; }
-        }
-        bool upAll = c.Visible && c.Live;
-        for (int i = 0; i < 30; i++) c.Step(Dt, Dt, false, true, false, ship, 99.0);
-        Check("CUE with a pause in hand: the whole cue (" + c.Kind + ") is up from the tell to the hang's end (alpha >= " + minA.ToString("F2") + "), pulses on the beat (scale " + minPulse.ToString("F2") + ".." + maxPulse.ToString("F2") + " over " + beats + " beats) and is gone once the wall moves (" + c.Why + ")",
-              c.Kind == BossPauseCue.Look.Full && upAll && minA >= .99f && maxPulse > 1f + BossPauseCue.PulseAmp * .8f && minPulse < 1.02f && beats >= 3 && !c.Visible && c.Why == "falls");
-
-        // no pause in hand: nothing at all
-        var none = new BossPauseCue { FullSizeNow = full };
-        none.Begin(line, weak, warn, false, 0, fr0, ship);
-        bool ever = false;
-        for (t = 0f; t < warn + .5f; t += Dt) { none.Step(Dt, Dt, false, false, false, ship, double.NaN); ever |= none.Visible; }
-        Check("CUE with 0 pauses: nothing shows (" + none.Kind + ")", none.Kind == BossPauseCue.Look.Off && !ever);
-
-        // the player pauses: it goes at once (real time; the world is frozen) and does not come back after the blink
-        var p = new BossPauseCue { FullSizeNow = full };
-        p.Begin(line, weak, warn, true, 0, fr0, ship);
-        for (t = 0f; t < .6f; t += Dt) p.Step(Dt, Dt, false, true, false, ship, double.NaN);
-        bool upBefore = p.Visible;
-        float frozenFor = 0f;
-        while (p.Visible && frozenFor < 1f) { p.Step(0f, Dt, true, true, false, ship, double.NaN); frozenFor += Dt; }
-        bool back = false;
-        for (t = 0f; t < .5f; t += Dt) { p.Step(Dt, Dt, false, true, false, ship, double.NaN); back |= p.Visible; }
-        Check("CUE: the player pauses -- it fades within " + frozenFor.ToString("F2") + " s of real time while the world is frozen (<= " + (BossPauseCue.DismissSeconds + .03f) + ") and stays gone after the blink (" + p.Why + ")",
-              upBefore && frozenFor <= BossPauseCue.DismissSeconds + .03f && !back && p.Why == "pause");
-
-        // a freeze that is not the player's pause (the world stands still, the finger is down): it holds its pose exactly
-        var f = new BossPauseCue { FullSizeNow = full };
-        f.Begin(line, weak, warn, true, 0, fr0, ship);
-        for (t = 0f; t < .37f; t += Dt) f.Step(Dt, Dt, false, true, false, ship, 10.0 + t * 2.0);
-        float a0 = f.Alpha, s0 = f.Pulse; var c0 = f.Centre; int b0 = f.BeatIndex;
-        bool held = true;
-        for (int i = 0; i < 200; i++)
-        {
-            f.Step(0f, Dt, false, true, false, ship + new Vector2(Mathf.Sin(i) * 2f, 0f), 11.0 + i * .04);
-            held &= f.Alpha == a0 && f.Pulse == s0 && f.Centre == c0 && f.BeatIndex == b0 && f.Live;
-        }
-        f.Step(Dt, Dt, false, true, false, ship, 20.3);
-        Check("CUE: FROZEN with the world -- 200 frozen frames (the song and the ship moving under it) leave its alpha, pulse, beat and place untouched, and it carries on when the world does",
-              held && f.Live && f.Visible);
-
-        // a hole opens (a shot of the wall shot down): it goes, on game time
-        var h = new BossPauseCue { FullSizeNow = full };
-        h.Begin(line, weak, warn, true, 0, fr0, ship);
-        for (t = 0f; t < .5f; t += Dt) h.Step(Dt, Dt, false, true, false, ship, double.NaN);
-        h.Step(Dt, Dt, false, true, true, ship, double.NaN);
-        bool goingH = !h.Live;
-        for (t = 0f; t < BossPauseCue.FadeOut + Dt; t += Dt) h.Step(Dt, Dt, false, true, false, ship, double.NaN);
-        // the last pause spent mid-warning: it goes too
-        var q = new BossPauseCue { FullSizeNow = full };
-        q.Begin(line, weak, warn, true, 0, fr0, ship);
-        for (t = 0f; t < .5f; t += Dt) q.Step(Dt, Dt, false, true, false, ship, double.NaN);
-        for (t = 0f; t < BossPauseCue.FadeOut + 2 * Dt; t += Dt) q.Step(Dt, Dt, false, false, false, ship, double.NaN);
-        Check("CUE: a hole opens -- it fades in " + BossPauseCue.FadeOut + " s (" + h.Why + "); the last pause spent mid-warning -- it fades too (" + q.Why + ")",
-              goingH && !h.Visible && h.Why == "hole" && !q.Visible && q.Why == "no pause");
-
-        // the first walls get the whole word, then the icon alone (saved)
-        PlayerPrefs.DeleteKey(BossPauseCue.SeenKey);
-        var kinds = new List<BossPauseCue.Look>();
-        for (int i = 0; i < BossPauseCue.FullWalls + 2; i++)
-        {
-            var k = new BossPauseCue { FullSizeNow = full };
-            k.Begin(line, weak, warn, true, BossPauseCue.WallsSeen, fr0, ship);
-            BossPauseCue.CountWall();
-            for (t = 0f; t < .5f; t += Dt) k.Step(Dt, Dt, false, true, false, ship, double.NaN);
-            kinds.Add(k.Kind);
-            if (i == BossPauseCue.FullWalls) Check("CUE: after " + BossPauseCue.FullWalls + " walls the icon alone, fainter (alpha " + k.Alpha.ToString("F2") + ", " + k.Size.x.ToString("F2") + " u wide)", Mathf.Abs(k.Alpha - BossPauseCue.CompactAlpha) < .01f && k.Size.x < .6f);
-        }
-        int saved = BossPauseCue.WallsSeen;
-        // (the first-time hints' own bits are put back as they were)
-        var hintKeys = FirstTimeHints.AllKeys();
-        var hintWas = new int[hintKeys.Length]; var hintHad = new bool[hintKeys.Length];
-        for (int i = 0; i < hintKeys.Length; i++) { hintHad[i] = PlayerPrefs.HasKey(hintKeys[i]); hintWas[i] = PlayerPrefs.GetInt(hintKeys[i], 0); }
-        FirstTimeHints.ResetAll();
-        for (int i = 0; i < hintKeys.Length; i++) if (hintHad[i]) PlayerPrefs.SetInt(hintKeys[i], hintWas[i]);
-        Check("CUE: the whole word for the first " + BossPauseCue.FullWalls + " walls, then the icon (" + string.Join(", ", kinds) + "), the count saved (" + saved + ", capped) and reset with the first-time hints (" + BossPauseCue.WallsSeen + ")",
-              kinds.FindAll(x => x == BossPauseCue.Look.Full).Count == BossPauseCue.FullWalls && kinds[kinds.Count - 1] == BossPauseCue.Look.Compact && saved == BossPauseCue.FullWalls && BossPauseCue.WallsSeen == 0);
-
-        // every screen, every boss, the ship anywhere in its reach: inside the safe area and the rails, clear of the wall's row,
-        // its weak spot and the ship; the letters a readable size
-        int placed = 0, bad = 0, moves = 0; float leastCap = 99f; string first = "";
-        foreach (var scr in CueScreens)
-            for (int w = 0; w < 7; w++)
-            {
-                var wl = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
-                var sim = Stage(scr.w, scr.h);
-                var fr = CueFrame(scr, sim, out float upp);
-                leastCap = Mathf.Min(leastCap, BossPauseCue.CapHeight / upp);
-                for (float sx = -1f; sx <= 1.001f; sx += .5f)
-                {
-                    sim.Reset();
-                    sim.player = new Vector2(sx * sim.shipHalf, ShipY);
-                    var r = new BossPatternRunner();
-                    r.Begin(wl.pattern, sim, 1f, 9, BossPauseCheck.Tell);
-                    float ly = r.SealFormY(0), wx = r.SealWeakX(0);
-                    foreach (var size in new[] { full, BossPauseCue.CompactSize })
-                    {
-                        var cue = new BossPauseCue { FullSizeNow = size };
-                        cue.Begin(ly, wx, r.SealWarning(0), true, size == full ? 0 : BossPauseCue.FullWalls, fr, sim.player);
-                        int slot = cue.Slot;
-                        // the ship flies its whole reach, row by row (the cue follows it with Step, as in the fight)
-                        for (float y = sim.zoneBottom; y <= sim.zoneTop + .001f; y += .2f)
-                            for (float x = -sim.shipHalf; x <= sim.shipHalf + .001f; x += .2f)
-                            {
-                                var s = new Vector2(x, y);
-                                cue.Step(.001f, .001f, false, true, false, s, double.NaN);
-                                placed++;
-                                if (cue.Slot != slot) { moves++; slot = cue.Slot; }
-                                var box = cue.Box;
-                                if (!BossPauseCue.Clear(box, fr, ly, wx, s, BossPauseCue.ShipKeep) || BossPauseCue.ShipGap(box, s) < BossPauseCue.ShipKeep)
-                                {
-                                    if (bad++ == 0) first = scr.w + "x" + scr.h + " " + Names[w] + " ship " + s + " box " + box + " line " + ly.ToString("F2") + " weak " + wx.ToString("F2") + " frame " + fr.left.ToString("F2") + ".." + fr.right.ToString("F2") + " / " + fr.bottom.ToString("F2") + ".." + fr.top.ToString("F2");
-                                }
-                            }
-                    }
-                }
-            }
-        Check("CUE FITS every screen (" + CueScreens.Length + " screens: phones, a notch, a foldable, tablets, a wide window; 7 bosses; the ship over its whole reach; " + placed + " places, " + moves + " moves): always inside the safe area and the rails, clear of the wall's row and weak spot, never within " + BossPauseCue.ShipKeep + " u of the ship (" + bad + " bad" + (bad > 0 ? ": first " + first : "") + "); letters at least " + leastCap.ToString("F1") + " px tall",
-              placed > 0 && bad == 0 && leastCap >= 15f);
-    }
-
-    // The cue against the real runner on the sim: shown through the warning; one drone bullet's hole (the runner's SealHoles)
-    // takes it down at once.
-    static void CueOnWall()
-    {
-        for (int w = 0; w < 7; w += 3)
-        {
-            var wall = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
-            var sim = Stage(1080, 1920);
-            var cue = new BossPauseCue();
-            var fr = CueFrame(CueScreens[0], sim, out _);
-            bool begun = false, upHang = false, goneAfterHole = false; float holeAt = -1f; int holesAt = 0;
-            Play(wall, sim, -.6f * sim.shipHalf, true, (tt, r) =>
-            {
-                if (!begun) { cue.Begin(r.runner.SealFormY(0), r.runner.SealWeakX(0), r.runner.SealWarning(0), true, 0, fr, r.ship); begun = true; }
-                cue.Step(Dt, Dt, false, true, r.runner.SealHoles > 0, r.ship, double.NaN);
-                if (tt > 0f && r.formed > 0f && tt < r.runner.SealFallSeconds(0) - .1f && holeAt < 0f)
-                {
-                    upHang |= cue.Visible && cue.Live;
-                    // a drone bullet takes one shot of the wall, away from the weak spot
-                    float wx = r.runner.SealWeakX(0);
-                    int best = -1; float far = 0f;
-                    for (int i = 0; i < sim.cap; i++)
-                        if (sim.shots[i].alive && sim.shots[i].group > 0 && Mathf.Abs(sim.shots[i].p.x - wx) > far) { far = Mathf.Abs(sim.shots[i].p.x - wx); best = i; }
-                    if (best >= 0 && tt > .7f) { sim.shots[best].alive = false; sim.live--; holeAt = tt; }
-                }
-                else if (holeAt >= 0f && tt > holeAt + BossPauseCue.FadeOut + 4 * Dt && holesAt == 0)
-                {
-                    holesAt = r.runner.SealHoles;
-                    goneAfterHole = !cue.Visible && cue.Why == "hole";
-                }
-            }, 3f);
-            Check(Names[w] + " / " + wall.name + ": CUE on the real runner -- up while the wall hangs (" + upHang + "), and gone within " + BossPauseCue.FadeOut + " s of a hole opening (" + holesAt + " hole, " + cue.Why + ")",
-                  upHang && holeAt > 0f && holesAt >= 1 && goneAfterHole);
-        }
-    }
-
-    // ---- 8 ----
-
-    // The real fight (AttackBudgetScenarios.Rotation on the boss's song), counting what the wall did before the scenario tears down.
+    // The real fight (AttackBudgetScenarios.Rotation on the boss's song), counting what each burst did before the scenario tears down.
     sealed class WallFight : DodgeBot.IScenario
     {
         readonly AttackBudgetScenarios.Rotation inner;
-        public int Walls, Breaks, WallShotsSeen;
-        // the cue (9): frames it was up, walls it showed for, frames its object was drawn, frames it came within reach of the ship
-        public int CueFrames, CueShown, CueDrawn, CueOverShip;
-        public float CueLeastGap = 99f;
-        Transform ship;
+        public int Walls, Breaks, WallShotsSeen, Marks, Armed;
+        public float LeastLead = 99f;
+        public readonly List<int> RowsPerBurst = new List<int>();
+        public float LeastGap = 99f, MostGap;   // s between rows of a burst
+        public int RowsLooked, NoRoom;         // rows checked for a landing spot above them as they came, and those with none
+        bool inBurst; int rowsNow; readonly bool[] looked = new bool[BossPatternRunner.MaxStreams];
+        readonly float[] rowAt = new float[BossPatternRunner.MaxStreams];
         public WallFight(int world, float seconds) { inner = new AttackBudgetScenarios.Rotation(world, seconds) { Music = BeatMaps.For(Names[world]) }; }
         public string Name => "pausecheck:" + inner.Name;
         public float MaxSeconds => inner.MaxSeconds;
-        public Transform Begin(System.Random rng, Vector2 shipStart) { ship = inner.Begin(rng, shipStart); return ship; }
+        public Transform Begin(System.Random rng, Vector2 shipStart) => inner.Begin(rng, shipStart);
         public void Step(float dt)
         {
             inner.Step(dt);
             var e = BossEncounter.Instance;
-            if (e != null && e.Actor != null && e.Actor.PauseCue.Visible)
+            if (e == null || e.Actor == null || e.Pool == null) return;
+            var a = e.Actor;
+            bool running = a.SpecialActive && BossPauseCheck.Is(a.CurrentAttack);
+            var rn = a.Runner;
+            if (running)
             {
-                var cue = e.Actor.PauseCue;
-                CueFrames++;
-                var o = e.Actor.PauseCueObject;
-                if (o != null && o.activeInHierarchy) CueDrawn++;
-                if (ship != null)
+                if (!inBurst) { inBurst = true; rowsNow = 0; for (int k = 0; k < looked.Length; k++) looked[k] = false; }
+                while (rowsNow < rn.SealRows && rowsNow < rowAt.Length) { rowAt[rowsNow] = rn.SealRowAt(rowsNow); rowsNow++; }
+                var host = (IPatternHost)a;
+                for (int k = 0; k < rowsNow && k < looked.Length; k++)
                 {
-                    float g = BossPauseCue.ShipGap(cue.Box, ship.position);
-                    CueLeastGap = Mathf.Min(CueLeastGap, g);
-                    if (g < BossPauseCue.ShipKeep - ShipSpeed * .03f) CueOverShip++;   // (less a frame of the ship's top speed: it is placed before the bot moves)
+                    if (looked[k] || rn.SealShots(k) == 0) continue;
+                    int b = rn.SealBase(k), n = rn.SealShots(k);
+                    float lo = 99f; int alive = 0;
+                    foreach (var s in e.Pool.Shots) if (s != null && s.Active && s.Group >= b && s.Group < b + n) { lo = Mathf.Min(lo, s.transform.position.y); alive++; }
+                    if (alive < 3 || lo > host.ZoneBottom + 1.6f) continue;
+                    looked[k] = true; RowsLooked++;
+                    if (!LandingAbove(e.Pool, b, n, host)) NoRoom++;
                 }
             }
-            if (e == null || e.Pool == null) return;
-            int n = 0;
-            foreach (var s in e.Pool.Shots) if (s != null && s.Active && s.Group > 0) n++;
-            if (n > WallShotsSeen) WallShotsSeen = n;
+            else if (inBurst)
+            {
+                inBurst = false;
+                RowsPerBurst.Add(rowsNow);
+                for (int k = 1; k < rowsNow; k++) { float g = rowAt[k] - rowAt[k - 1]; LeastGap = Mathf.Min(LeastGap, g); MostGap = Mathf.Max(MostGap, g); }
+            }
+            int c = 0;
+            foreach (var s in e.Pool.Shots) if (s != null && s.Active && s.Group > 0) c++;
+            if (c > WallShotsSeen) WallShotsSeen = c;
         }
         public void Collect(List<DodgeBot.Hz> into) => inner.Collect(into);
         public bool Telling => inner.Telling;
@@ -710,66 +646,87 @@ public static class BossPauseCheckTest
         public void End()
         {
             var e = BossEncounter.Instance;
-            if (e != null && e.Actor != null) { Walls += e.Actor.PauseChecksStarted; Breaks += e.Actor.WeakSpotBreaks; CueShown += e.Actor.PauseCue.Shown; }
+            if (e != null && e.Actor != null)
+            {
+                Walls += e.Actor.PauseChecksStarted; Breaks += e.Actor.WeakSpotBreaks; Marks += e.Actor.PauseCheckMarks; Armed += e.Actor.SealRowsArmed;
+                LeastLead = Mathf.Min(LeastLead, e.Actor.LeastSealLead);
+            }
             inner.End();
         }
+    }
+
+    // Is there a place inside the ship's reach, above the row (`b`, `n` shots) where it is, clear of every live shot, to blink to?
+    static bool LandingAbove(BossProjectilePool pool, int b, int n, IPatternHost host)
+    {
+        var all = new List<Vector2>(); var row = new List<Vector2>();
+        foreach (var s in pool.Shots)
+        {
+            if (s == null || !s.Active) continue;
+            Vector2 p = s.transform.position;
+            all.Add(p);
+            if (s.Group >= b && s.Group < b + n) row.Add(p);
+        }
+        float keep = PatternSim.ShipRadius + .13f + .1f;
+        for (float x = -host.ShipHalfWidth; x <= host.ShipHalfWidth; x += .1f)
+        {
+            float top = float.NaN;
+            foreach (var p in row) if (Mathf.Abs(p.x - x) < .5f && (float.IsNaN(top) || p.y > top)) top = p.y;
+            if (float.IsNaN(top)) continue;
+            for (float y = top + keep; y <= host.ZoneTop; y += .1f)
+            {
+                bool clear = true;
+                foreach (var p in all) if ((p - new Vector2(x, y)).sqrMagnitude < keep * keep) { clear = false; break; }
+                if (clear) return true;
+            }
+        }
+        return false;
     }
 
     static void Encounter()
     {
         var oldNow = BeatClock.Now;
         bool counted = DodgeBot.CountHits, wasSignatures = BossSignatureTuning.Enabled, wasSpecials = BossSpecials.Enabled;
-        var hook = DodgeBot.HitHook;
         DodgeBot.CountHits = true;
         BossSignatureTuning.Enabled = true; BossSpecials.Enabled = true;
-        const int Rolls = 2; const float Seconds = 34f;
+        const float Seconds = 34f;
         try
         {
-            foreach (int w in new[] { 0, 4 })   // Space (the first boss gets the full treatment) and Tide
+            for (int w = 0; w < 7; w++)
             {
-                // no pause in hand (the scenario's score.pauseCounter is 0): the weak spot crumbles
-                int wallHits = 0;
-                DodgeBot.HitHook = (at, id) =>
-                {
-                    var e = BossEncounter.Instance;
-                    if (e == null || e.Pool == null || id < 400 || id >= 400 + e.Pool.Shots.Count) return;
-                    var s = e.Pool.Shots[id - 400];
-                    if (s != null && s.Group > 0) wallHits++;
-                };
+                var burst = BossHell.PauseCheckFor(BossCatalog.ForWorld(w), w);
+                int rows = BossPauseCheck.Rows(burst);
+                float minGap = BossPauseCheck.MinGapSeconds(burst.pattern.streams[0]);
+                // no pause in hand (the scenario's score.pauseCounter is 0): every row crumbles by the ship
                 BossActor.CanPauseOverride = null;
-                PlayerPrefs.SetInt(BossPauseCue.SeenKey, 0);
                 var open = new WallFight(w, Seconds);
-                var r = DodgeBot.Run(open, Rolls, 9191u + (uint)w);
-                Debug.Log("[PAUSECHECK] INFO  " + Names[w] + " dodge bot, no pause, no gun (" + Rolls + " x " + Seconds + " s on the real song, signature library on): " + open.Walls + " walls, " + wallHits + " hits from wall shots, "
-                          + (r.hitEvents / Mathf.Max(1f, r.seconds) * 60f).ToString("F1") + " hits a minute in all");
-                Check(Names[w] + ": in the real fight the boss launches its wall (" + open.Walls + " in " + Rolls + " fights, up to " + open.WallShotsSeen + " wall shots live) and, the player having no pause, its weak spot crumbles (" + open.Breaks + " shots, " + BossPauseCheck.WeakShots + " a wall)",
-                      open.Walls >= Rolls && open.WallShotsSeen >= 8 && open.Breaks >= open.Walls * BossPauseCheck.WeakShots);
+                DodgeBot.Run(open, 1, 9191u + (uint)w);
+                int thrown = 0; bool counts = open.RowsPerBurst.Count > 0;
+                foreach (int n in open.RowsPerBurst) { thrown += n; counts &= n == rows; }
+                Check(Names[w] + " / " + burst.name + ": IN THE REAL FIGHT the boss throws its burst (" + open.Walls + " bursts, rows " + string.Join(", ", open.RowsPerBurst) + ") back to back ("
+                      + open.LeastGap.ToString("F2") + " to " + open.MostGap.ToString("F2") + " s apart, >= " + minGap.ToString("F2") + ") with no mark (" + open.Marks + "); the drones are readied for every row (" + open.Armed + " of " + thrown + ") at least "
+                      + open.LeastLead.ToString("F2") + " s before it arrives; with no pause every row crumbles (" + open.Breaks + " shots, " + BossPauseCheck.WeakShots + " a row)",
+                      open.Walls >= 1 && counts && open.Marks == 0 && open.LeastGap >= minGap - .05f && open.MostGap <= BackToBack + .5f && open.Armed >= thrown && open.LeastLead >= .6f
+                      && open.Breaks >= thrown * BossPauseCheck.WeakShots && open.WallShotsSeen >= 8);
 
-                // told the player has a pause: the wall stays whole (the bot cannot pause: what it takes here is the price of not pausing)
-                wallHits = 0;
+                // a pause in hand: nothing crumbles, and every row leaves room above it to blink to as it comes
                 BossActor.CanPauseOverride = () => true;
                 var whole = new WallFight(w, Seconds);
-                DodgeBot.Run(whole, Rolls, 9191u + (uint)w);
+                DodgeBot.Run(whole, 1, 9191u + (uint)w);
                 BossActor.CanPauseOverride = null;
-                Debug.Log("[PAUSECHECK] INFO  " + Names[w] + " dodge bot that will not pause, against the whole wall: " + whole.Walls + " walls, " + wallHits + " hits from wall shots");
-                Check(Names[w] + ": CUE in the real fight -- with a pause in hand it shows for every wall (" + whole.CueShown + " of " + whole.Walls + ", up " + whole.CueFrames + " frames, drawn " + whole.CueDrawn + ") and never within reach of the ship (least gap " + whole.CueLeastGap.ToString("F2") + " u, " + whole.CueOverShip + " frames closer than " + (BossPauseCue.ShipKeep - ShipSpeed * .03f).ToString("F2") + ")",
-                      whole.Walls >= Rolls && whole.CueShown >= whole.Walls && whole.CueFrames > 0 && whole.CueDrawn == whole.CueFrames && whole.CueOverShip == 0);
-                Check(Names[w] + ": CUE with no pause in hand -- nothing shows (" + open.CueShown + " walls, " + open.CueFrames + " frames up)", open.CueShown == 0 && open.CueFrames == 0);
-                Check(Names[w] + ": the whole wall is sealed on the real stage too -- the bot, which takes any way round there is, is hit by every one (" + wallHits + " of " + whole.Walls + ")", wallHits >= whole.Walls);
-                Check(Names[w] + ": with a pause in hand nothing crumbles by itself and no hole opens (" + whole.Walls + " walls, " + whole.Breaks + " shots broken)", whole.Walls >= Rolls && whole.Breaks == 0);
-
-                // switched off: no wall at all
-                BossPauseCheck.Enabled = false;
-                var off = new WallFight(w, Seconds);
-                DodgeBot.Run(off, 1, 9191u + (uint)w);
-                BossPauseCheck.Enabled = true;
-                Check(Names[w] + ": BossPauseCheck.Enabled = false -- the real fight has no wall (" + off.Walls + ", " + off.WallShotsSeen + " wall shots)", off.Walls == 0 && off.WallShotsSeen == 0);
+                Check(Names[w] + " / " + burst.name + ": IN THE REAL FIGHT with a pause in hand nothing crumbles (" + whole.Breaks + " shots broken) and every row leaves room to blink above it as it comes (" + (whole.RowsLooked - whole.NoRoom) + " of " + whole.RowsLooked + " rows)",
+                      whole.Walls >= 1 && whole.Breaks == 0 && whole.RowsLooked >= rows && whole.NoRoom == 0);
             }
+            // switched off: no burst at all
+            BossPauseCheck.Enabled = false;
+            var off = new WallFight(0, Seconds);
+            DodgeBot.Run(off, 1, 9191u);
+            BossPauseCheck.Enabled = true;
+            Check("Space: BossPauseCheck.Enabled = false -- the real fight has no burst (" + off.Walls + ", " + off.WallShotsSeen + " row shots)", off.Walls == 0 && off.WallShotsSeen == 0);
         }
         finally
         {
             BeatClock.Now = oldNow;
-            DodgeBot.CountHits = counted; DodgeBot.HitHook = hook;
+            DodgeBot.CountHits = counted;
             BossSignatureTuning.Enabled = wasSignatures; BossSpecials.Enabled = wasSpecials;
             BossActor.CanPauseOverride = null; BossPauseCheck.Enabled = true;
             BossCatalog.UseOverhaul = true;

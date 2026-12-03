@@ -58,6 +58,8 @@ Pose cells: Space, Ember and Tide have the 35-cell atlas (tell pose p = cells 26
 | | ring | Maw (0) | 0 | shards |
 | | accent mines | Boom crane (1), thrown onto their marked spots | 1: 7/8, 9 | mines |
 
+The pause check's bursts (`BossPauseCheck`, [boss-rhythm-patterns.md](boss-rhythm-patterns.md#the-pause-check)) come from these same wall sources, in each boss's own way: the Archon's pods, the Leviathan's icicle jaw, the Queen's acid cannons, the Drake's cannons and furnace, the Kraken's left arms then its right arms (one row each), the Tempest Engine's Tesla coils and the Dune-Eater's maw. Their rows are sealed (no gap) and have no telegraph mark.
+
 Flagged and re-mapped:
 
 * **Hoarfrost Leviathan cold-snap rings** came from the blowhole Crown at the top of its head. A ring from that high sweeps down through the body and meets the ship's row so unevenly that the gap chain could not be proved (`BossWaveTest` found dead ends); they now burst from the icicle jaw (its pose 0 open-jaw drawings). The timed fallback's "cold snap" / "frozen crown" still use the Crown.

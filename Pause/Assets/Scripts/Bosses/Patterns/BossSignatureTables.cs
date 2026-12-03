@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// THE SIGNATURE BULLET PATTERNS: SEVEN per boss (five shapes and two FAST rhythm patterns), themed to its world and its body, IN ADDITION to the boss's own rotation (its
+// THE SIGNATURE BULLET PATTERNS: NINE per boss (five shapes, two GEOMETRIC waves and two FAST rhythm patterns), themed to its world and its body, IN ADDITION to the boss's own rotation (its
 // lasers, vines, flames and waves all stay). Phase 1 unlocks the first two, phase 2 the next two, phase 3 the last
 // (BossSignatureTuning); the fast patterns (BossRhythmPatterns: whirls, flip fans, stutter bursts, curtain sweeps, counted in
 // sixteenths of the song) come one at phase 1 and one at phase 2, and BossSpecials prefers one on a drop / peak of the song. The shapes live here; the pace (AttackRate, phase rate, the live cap) in BossSignatureTuning; the maths
@@ -29,6 +29,18 @@ using UnityEngine;
 //   Tempest Engine       forked lightning (Fork) | plasma globe (Globe+Vortex) | tesla lissajous (Lissa) | storm eye (Halo) | ball lightning (Phyllo)
 //   Dune-Eater           sand serpent (Sine) | scarab pincers (Hook) | sand funnel (Vortex) | sirocco spiral (Phyllo) | dune surge (WaveWall)
 //
+// THE GEOMETRIC WAVES (the sixth and seventh of each row, phase 2 and phase 3: BossGeometryPatterns): real maths in the boss's own
+// style -- Fibonacci fans, factorial / doubling bursts, star polygons, Sierpinski rows, prime-gap fans, two-source interference,
+// logarithmic spirals. Each kind is worn by two bosses with their own numbers; every one keeps the safe lane like any signature.
+//
+//   Void Archon          void star (Star {7/3}) | event ripples (Interfere, the two pods)
+//   Hoarfrost Leviathan  ice fractal (Sierpinski, 8 rows) | frost hexagram (Star {6/2})
+//   Bloom Queen          fibonacci bloom (FiboRing to 13) | seed multiplier (Factorial 1 2 6 24, capped 12)
+//   Cinder Drake         magma doubling (Factorial 1 2 4 8 16) | prime slugs (PrimeRow, 6 primes)
+//   Iron Kraken          tidal interference (Interfere, two arms) | nautilus (LogSpiral, 2 arms)
+//   Tempest Engine       prime static (PrimeRow, 7 primes) | fractal lightning (Sierpinski, 16 rows)
+//   Dune-Eater           dune nautilus (LogSpiral, 3 arms) | golden dunes (FiboRing to 8)
+//
 // THE FAST PATTERNS (the last two of each row; every stream fires on the sixteenth grid, `mask` = the sixteenths of the bar it
 // plays, `crash` = the ring on a phrase line; speeds 4.3 u/s for the Archon to 5 u/s for the Dune-Eater: the first boss is no warm-up):
 //
@@ -42,12 +54,14 @@ using UnityEngine;
 public static class BossSignatureTables
 {
     public const int Bosses = 7;
-    public const int PerBoss = 7;
+    public const int PerBoss = 9;
+    public const int Geometric = 2;   // the two before the fast ones are the boss's geometric waves
     public const int Fast = 2;   // the last `Fast` of each boss are its rhythm patterns
     // the telegraph of every signature pattern (the lane it leaves free, the muzzle winding up): short, but never unread
     public const float Tell = .7f;
-    // phase of the i-th pattern: two from the first bar, two more at phase 2, the last at phase 3; then the two fast ones (1, 2)
-    public static readonly int[] Phases = { 1, 1, 2, 2, 3, 1, 2 };
+    // phase of the i-th pattern: two from the first bar, two more at phase 2, one at phase 3; the geometric waves at 2 and 3 (they
+    // ramp the fight up); then the two fast ones (1, 2)
+    public static readonly int[] Phases = { 1, 1, 2, 2, 3, 2, 3, 1, 2 };
     static PatternSlot[][] all;
 
     public static PatternSlot[] For(int world)
@@ -93,6 +107,12 @@ public static class BossSignatureTables
             // 6 shots circle each pod on a figure-8 for 1.3 s, then fly out
             S("twin eight", 3, 2, -1,
                 new PatternStream { kind = StreamKind.Orbit, emitters = E("PodL", "PodR"), duration = 4.6f, interval = 1.5f, count = 6, orbitR = 1.1f, hz = .42f, holdSeconds = 1.3f, speed = 3.4f, art = 2, style = H }),
+            // GEOMETRIC: the star polygon {7/3} -- 7 points, every third joined -- 2 shards an edge, expanding as one star and turning 17 deg a volley
+            S("void star", 2, 1, -1,
+                new PatternStream { kind = StreamKind.Star, emitters = E("Core"), beats = 3, duration = 4.2f, interval = 1.1f, count = 7, petals = 3, burst = 2, rotStep = 17, speed = 2.5f, swell = 1, barTurn = 8, art = 3, style = H }),
+            // GEOMETRIC: two sources -- a ring of 7 from each pod whose speeds ripple 1 + .35 cos(3 theta +- 40 deg k): their crests cross in a moire
+            S("event ripples", 3, 2, -1,
+                new PatternStream { kind = StreamKind.Interfere, emitters = E("PodL", "PodR"), beats = 3, duration = 4.2f, interval = 1.5f, count = 7, petals = 3, gain = .35f, rotStep = 40, speed = 2.6f, art = 2, style = H }),
             // FAST: 4 arms stepping 13 deg a sixteenth, fourteen sixteenths on and two off, turning back each bar; a ring of 6 on the phrase line
             S("pulsar whirl", 1, 1, -1,
                 With(R(StreamKind.Whirl, E("Core"), 4.3f, "xxxxxxxxxxxxxx--"), st => { st.count = 4; st.rotStep = 13; st.barFlip = true; st.swell = 1; st.crash = 6; st.art = 3; st.style = H; })),
@@ -120,6 +140,12 @@ public static class BossSignatureTables
             S("icicle maw", 3, 0, -1,
                 new PatternStream { kind = StreamKind.AccelFan, emitters = E("Jaw"), duration = 4.4f, interval = 1.15f, count = 6, spread = 60, speed = 5.2f, gain = 3.2f, turnSeconds = 1.5f, art = 1, style = B },
                 new PatternStream { kind = StreamKind.Hook, emitters = E("EyeL", "EyeR"), start = .55f, duration = 3.6f, interval = 1.15f, count = 2, angle = 42, spread = 18, speed = 2.6f, turnDeg = 52, turnSeconds = 1.3f, holdSeconds = .35f, art = 2, style = H }),
+            // GEOMETRIC: Pascal's triangle mod 2, a row a beat (8 rows, C(r, j) odd), 7 deg between slots: a Sierpinski triangle of ice
+            S("ice fractal", 2, 0, -1,
+                new PatternStream { kind = StreamKind.Sierpinski, emitters = E("Jaw"), beats = 1, duration = 4.2f, interval = .45f, count = 3, amp = 7, speed = 2.9f, art = 1, style = B }),
+            // GEOMETRIC: the star polygon {6/2} -- two triangles, a hexagram like a snow crystal -- turning 10 deg a volley, back each bar
+            S("frost hexagram", 3, 2, -1,
+                new PatternStream { kind = StreamKind.Star, emitters = E("Crown"), beats = 3, duration = 4.2f, interval = 1.2f, count = 6, petals = 2, burst = 2, rotStep = 10, barFlip = true, speed = 2.4f, art = 3, style = H }),
             // FAST: hail in threes and a two (xxx---xxx---xx--) out of the maw, each burst locked on the ship and opening 8 deg a hit
             S("hail stutter", 1, 0, -1,
                 With(R(StreamKind.Stutter, E("Jaw"), 4.5f, "xxx---xxx---xx--"), st => { st.count = 3; st.spread = 16; st.amp = 8; st.art = 1; st.style = B; })),
@@ -145,6 +171,12 @@ public static class BossSignatureTables
             // mirror-symmetric: 3 globs a cannon splayed 25..61 deg outward that curve back in at 62 deg/s
             S("acid pincers", 3, 2, 5,
                 new PatternStream { kind = StreamKind.Hook, emitters = E("CannonL", "CannonR"), duration = 4.2f, beats = 2, interval = .42f, count = 3, angle = 25, spread = 36, speed = 3f, turnDeg = 62, turnSeconds = 1.2f, holdSeconds = .3f, gain = 1.15f, swell = 1, barTurn = 12, art = 3, style = H }),
+            // GEOMETRIC: fans of 1, 1, 2, 3, 5, 8, 13 spores over 120 deg, each ring a golden angle on: the Fibonacci numbers in bloom
+            S("fibonacci bloom", 2, 1, 4,
+                new PatternStream { kind = StreamKind.FiboRing, emitters = E("Bulb"), beats = 1.5f, duration = 4.2f, interval = .55f, count = 7, spread = 120, speed = 2.6f, barTurn = 10, art = 2, style = H }),
+            // GEOMETRIC: aimed seed bursts of 1, 2, 6 then 24 capped at 12, 7 deg apart, from alternating cannons: n! seeds
+            S("seed multiplier", 3, 2, 5,
+                new PatternStream { kind = StreamKind.Factorial, emitters = E("CannonL", "CannonR"), alternate = true, beats = 2, duration = 4.2f, interval = .7f, count = 4, burst = 12, amp = 7, spread = 80, speed = 3f, art = 3, style = H }),
             // FAST: fans of 3 from alternating cannons, leaning 16 deg left then right, six sixteenths on and two off
             S("pollen flurry", 1, 2, 5,
                 With(R(StreamKind.FlipFan, E("CannonL", "CannonR"), 4.5f, "xxxxxx--xxxxxx--"), st => { st.alternate = true; st.count = 3; st.spread = 30; st.angle = 16; st.swell = 1; st.barTurn = 8; st.art = 3; st.style = H; })),
@@ -171,6 +203,12 @@ public static class BossSignatureTables
             S("ember ram", 3, 0, -1,
                 new PatternStream { kind = StreamKind.AccelFan, emitters = E("Furnace"), duration = 4.4f, interval = 1.1f, count = 6, spread = 54, speed = 5.5f, gain = 3.5f, turnSeconds = 1.5f, art = 1, style = H },
                 new PatternStream { kind = StreamKind.Hook, emitters = E("CannonL", "CannonR"), start = .55f, beats = 3, duration = 3.6f, interval = .7f, count = 2, angle = 40, spread = 20, speed = 2.9f, turnDeg = 56, turnSeconds = 1.3f, holdSeconds = .3f, art = 3, style = B }),
+            // GEOMETRIC: aimed magma bursts doubling 1, 2, 4, 8, 16 (2^n, capped 16), 5 deg apart, out of the furnace
+            S("magma doubling", 2, 1, -1,
+                new PatternStream { kind = StreamKind.Factorial, emitters = E("Furnace"), beats = 1.5f, duration = 4.2f, interval = .6f, count = 5, petals = 2, burst = 16, amp = 5, spread = 90, speed = 3.1f, art = 1, style = H }),
+            // GEOMETRIC: slug fans standing at 6 consecutive primes (2.5 deg a unit), the window sliding a prime a volley: the gaps are the prime gaps
+            S("prime slugs", 3, 1, -1,
+                new PatternStream { kind = StreamKind.PrimeRow, emitters = E("CannonL", "CannonR"), alternate = true, beats = 1, duration = 4.2f, interval = .5f, count = 6, burst = 1, amp = 2.5f, speed = 3.2f, art = 3, style = B }),
             // FAST: fans of 4 sparks out of the jaw, leaning 20 deg left then right, six sixteenths on and two off
             S("spark flurry", 1, 0, -1,
                 With(R(StreamKind.FlipFan, E("Jaw"), 4.7f, "xxxxxx--xxxxxx--"), st => { st.count = 4; st.spread = 42; st.angle = 20; st.swell = 2; st.art = 3; st.style = B; })),
@@ -196,6 +234,12 @@ public static class BossSignatureTables
             // 4 arms at 62 deg/s, shots looping on a .5 u epicycle at 1 Hz; reverses each bar
             S("maelstrom", 3, 0, -1,
                 new PatternStream { kind = StreamKind.Spiro, emitters = E("Beak"), duration = 4.6f, interval = .11f, count = 5, spin = 62, amp = .5f, hz = 1f, speed = 3f, barFlip = true, swell = 1, art = 3, style = H }),
+            // GEOMETRIC: two sources -- a ring of 8 off each front arm, rippling 1 + .3 cos(4 theta +- 30 deg k): waves from two stones crossing
+            S("tidal interference", 2, 1, -1,
+                new PatternStream { kind = StreamKind.Interfere, emitters = E("LeftA", "RightA"), beats = 3.5f, duration = 4.2f, interval = 1.5f, count = 8, petals = 4, gain = .3f, rotStep = 30, speed = 2.8f, art = 3, style = H }),
+            // GEOMETRIC: 2 arms of 7 on the equiangular spiral r = e^(b theta) (outer / inner 2.2) sweeping 160 deg, turning 23 deg a volley: a nautilus shell
+            S("nautilus", 3, 0, -1,
+                new PatternStream { kind = StreamKind.LogSpiral, emitters = E("Beak"), beats = 2, duration = 4.2f, interval = .9f, count = 2, burst = 7, amp = 160, gain = 2.2f, rotStep = 23, barFlip = true, speed = 3f, art = 1, style = B }),
             // FAST: sonar pings on a 3-3-2 tresillo (x--x--x-), a fan of 3 at the ship each; a ring of 10 on the phrase line
             S("sonar stutter", 1, 0, -1,
                 With(R(StreamKind.Stutter, E("Beak"), 4.8f, "x--x--x-x--x--x-"), st => { st.count = 3; st.spread = 20; st.swell = 2; st.crash = 10; st.art = 3; st.style = H; })),
@@ -222,6 +266,12 @@ public static class BossSignatureTables
             // a dense golden-angle spiral out of the eye, 3 more on each bar line
             S("ball lightning", 3, 0, -1,
                 new PatternStream { kind = StreamKind.Phyllo, emitters = E("Core"), duration = 4.6f, interval = .11f, count = 6, speed = 3.3f, swell = 3, barTurn = 25, art = 2, style = H }),
+            // GEOMETRIC: arc-bolt fans at 7 consecutive primes (2 deg a unit), the window sliding two primes a volley, from alternating coils
+            S("prime static", 2, 2, -1,
+                new PatternStream { kind = StreamKind.PrimeRow, emitters = E("CoilL", "CoilR"), alternate = true, beats = 1, duration = 4.2f, interval = .45f, count = 7, burst = 2, amp = 2f, speed = 3.5f, art = 1, style = B }),
+            // GEOMETRIC: Pascal's triangle mod 2 to 16 rows, a row every three sixteenths, 4.5 deg between slots: a Sierpinski bolt
+            S("fractal lightning", 3, 0, -1,
+                new PatternStream { kind = StreamKind.Sierpinski, emitters = E("Core"), beats = .75f, duration = 4.2f, interval = .36f, count = 4, amp = 4.5f, speed = 3.2f, barTurn = 10, art = 2, style = H }),
             // FAST: strobing bursts (xxxx----xx--xx--) from alternating coils, each locked on the ship and opening 9 deg a hit
             S("strobe stutter", 1, 2, -1,
                 With(R(StreamKind.Stutter, E("CoilL", "CoilR"), 5f, "xxxx----xx--xx--"), st => { st.alternate = true; st.count = 3; st.spread = 14; st.amp = 9; st.swell = 1; st.art = 1; st.style = B; })),
@@ -247,6 +297,12 @@ public static class BossSignatureTables
             // dune walls bobbing in a travelling sine with a stepping gap
             S("dune surge", 3, 1, -1,
                 new PatternStream { kind = StreamKind.WaveWall, emitters = E("Boom"), duration = 4.4f, interval = 1.15f, pitch = .55f, gap = 1.7f, gapStep = 1.1f, amp = .42f, hz = .75f, spread = 65, speed = 3.2f, art = 2, style = H }),
+            // GEOMETRIC: 3 arms of 6 on the equiangular spiral (outer / inner 2) sweeping 120 deg, winding the other way every volley
+            S("dune nautilus", 2, 0, -1,
+                new PatternStream { kind = StreamKind.LogSpiral, emitters = E("Maw"), beats = 2.5f, duration = 4.2f, interval = 1f, count = 3, burst = 6, amp = 120, gain = 2f, rotStep = -31, mirror = true, speed = 3.1f, art = 2, style = B }),
+            // GEOMETRIC: sand fans of 1, 1, 2, 3, 5, 8 over 90 deg off the sail lens, each a golden angle on
+            S("golden dunes", 3, 2, -1,
+                new PatternStream { kind = StreamKind.FiboRing, emitters = E("Lens"), beats = 1.5f, duration = 4.2f, interval = .5f, count = 6, spread = 90, speed = 3.2f, art = 1, style = H }),
             // FAST: fans of 5 out of the maw, leaning 18 deg left then right, seven sixteenths on and one off, swung 10 deg a bar
             S("sandblast flurry", 1, 0, -1,
                 With(R(StreamKind.FlipFan, E("Maw"), 5f, "xxxxxxx-xxxxxxx-"), st => { st.count = 5; st.spread = 56; st.angle = 18; st.swell = 2; st.barTurn = 10; st.art = 1; st.style = H; })),

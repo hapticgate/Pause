@@ -57,7 +57,7 @@ public static class BossHell
         return null;
     }
 
-    // The boss's pause check (BossPauseCheck: the one sealed wall) as an attack, resolved like a signature pattern. BossSpecials
+    // The boss's pause check (BossPauseCheck: its burst of sealed rows) as an attack, resolved like a signature pattern. BossSpecials
     // schedules it in a signature pattern's place; it is in no table of the BossDef.
     public static BossAttack PauseCheckFor(BossDef boss, int world)
     {

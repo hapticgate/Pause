@@ -2,7 +2,7 @@
 
 Mapped boss fights now use `BossMusicDirector`. The song schedules the encounter continuously; the old sequence of fixed-duration patterns, cooldowns, and repeated tells no longer runs while a mapped boss song is active.
 
-> See also [boss rhythm patterns and the pause check](boss-rhythm-patterns.md): two fast patterns per boss counted in sixteenths of the song (7 signature patterns a boss, not 5), a fast pattern on the song's drops, and one sealed wall per boss.
+> See also [boss rhythm patterns and the pause check](boss-rhythm-patterns.md): two fast patterns per boss counted in sixteenths of the song and two geometric waves (9 signature patterns a boss), a fast pattern on the song's drops, and a burst of 2-3 sealed rows once a phase.
 
 ## Song analysis
 

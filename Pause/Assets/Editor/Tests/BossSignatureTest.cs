@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE BOSS SIGNATURE BULLET PATTERNS (BossSignatureTables, ShotMotion, BossSignatureTuning, BossTrigPatterns, BossFormations3D, BossRhythmPatterns): seven patterns a boss
-// (five shapes and two fast rhythm patterns: BossRhythmTest has their beat, pause and lane-follower checks),
+// THE BOSS SIGNATURE BULLET PATTERNS (BossSignatureTables, ShotMotion, BossSignatureTuning, BossTrigPatterns, BossFormations3D, BossRhythmPatterns,
+// BossGeometryPatterns): nine patterns a boss (five shapes, two geometric waves and two fast rhythm patterns: BossRhythmTest has their beat, pause and lane-follower checks),
 // IN ADDITION to its own rotation.
 //
 //   1  assignment  every boss has 7 signature patterns (two from phase 1, two more at phase 2, one at phase 3; the fast two at 1 and 2), built from the
@@ -18,6 +18,10 @@ using UnityEngine;
 //                  lands OpenerBars bars into the fight
 //   8  trig        the new motions are the maths they say (surge, epicycle, Lissajous, fork); the golden angle; mirror symmetry
 //   9  beat        with a beat clock the volleys land on the grid, swell on the bar line and turn bar by bar
+//   11 geometry    every boss has at least two geometric waves (Fibonacci fans, factorial / doubling bursts, star polygons,
+//                  Sierpinski rows, prime-gap fans, interference, log spirals) with numbers no other boss shares; the sequences are
+//                  the maths they say (F(n), n! capped, Pascal mod 2 = Gould's 2^popcount, the primes); a factorial never floods
+//                  (its burst is capped); their free run, live cap and telegraphs are 3 (fairness) like every signature's
 //   10 depth       the 3D formations: a shot IS its projected position (path, hit circle); the flat sprite is only drawn larger and
 //                  in front on the near side, never smaller than authored; no shadow, no shading; other shots are untouched
 public static class BossSignatureTest
@@ -36,7 +40,7 @@ public static class BossSignatureTest
     static readonly (int w, int h)[] Screens = { (1080, 1920), (1080, 2520), (2400, 1080) };
 
     static bool IsNew(StreamKind k) => BossPatternRunner.IsSignature(k);
-    const int Kinds = 25;   // 9 signature + 7 trig + 5 3D-formation + 4 rhythm stream kinds (BossRhythmTest covers the last four's beat and lane)
+    const int Kinds = 32;   // 9 signature + 7 trig + 5 3D-formation + 4 rhythm + 7 geometry stream kinds (BossRhythmTest covers the rhythm four's beat and lane)
 
     public static int Execute()
     {
@@ -54,6 +58,7 @@ public static class BossSignatureTest
             Trig();
             BeatSync();
             Depth();
+            Geometry();
         }
         finally { BossPatternScaling.LoopFactor = 1f; BossEncounter.ResetRun(); BossRails.Reset(); }
         Debug.Log("[SIGNATURE] failures: " + fails);
@@ -89,7 +94,7 @@ public static class BossSignatureTest
                         resolved &= st.parts != null && st.parts.Length > 0;
                     }
                 }
-            Check(Names[w] + ": " + BossSignatureTables.PerBoss + " signature patterns (" + (ok ? string.Join(", ", System.Array.ConvertAll(sig, a => a.name)) : "none") + "), phases 1 1 2 2 3 and 1 2 for the two fast ones, all signature / trig / rhythm stream kinds, muzzles resolved, telegraphs on, tells .3-1 s, a pose each",
+            Check(Names[w] + ": " + BossSignatureTables.PerBoss + " signature patterns (" + (ok ? string.Join(", ", System.Array.ConvertAll(sig, a => a.name)) : "none") + "), phases 1 1 2 2 3, 2 3 for the two geometric waves and 1 2 for the two fast ones, all signature / trig / rhythm stream kinds, muzzles resolved, telegraphs on, tells .3-1 s, a pose each",
                   ok && phased && news && resolved && major && quick);
             Check(Names[w] + ": its set of patterns is its own (no other boss fires the same streams from the same parts)", ok && sets.Add(set));
 
@@ -519,6 +524,74 @@ public static class BossSignatureTest
     }
 
     // ---- 10 ----
+
+    // ---- 11 ----
+
+    static string Fingerprint(PatternStream st) =>
+        st.kind + "|" + string.Join("+", st.emitters) + "|" + st.count + "|" + st.burst + "|" + st.petals + "|" + st.amp + "|" + st.spread + "|" + st.gain + "|" + st.rotStep + "|" + st.speed + "|" + st.interval + "|" + st.beats + "|" + st.art;
+
+    static void Geometry()
+    {
+        var prints = new Dictionary<string, string>();
+        var kindsBy = new Dictionary<StreamKind, int>();
+        bool unique = true; string clash = "";
+        for (int w = 0; w < 7; w++)
+        {
+            var sig = BossCatalog.ForWorld(w).signatures;
+            var geo = new List<string>();
+            foreach (var a in sig)
+                foreach (var st in a.pattern.streams)
+                {
+                    if (!BossPatternRunner.IsGeometry(st.kind)) continue;
+                    geo.Add(a.name + " (" + st.kind + ", phase " + a.minPhase + ")");
+                    kindsBy[st.kind] = kindsBy.TryGetValue(st.kind, out int n) ? n + 1 : 1;
+                    string f = Fingerprint(st);
+                    if (prints.TryGetValue(f, out string other)) { unique = false; clash += " " + Names[w] + "/" + a.name + " = " + other; }
+                    else prints[f] = Names[w] + "/" + a.name;
+                }
+            Check(Names[w] + ": at least two geometric waves in its rotation (" + string.Join(", ", geo) + ")", geo.Count >= 2);
+        }
+        Check("no two geometric waves share their numbers (" + prints.Count + " waves)" + clash, unique);
+        bool spread = true; string uses = "";
+        for (var k = StreamKind.FiboRing; k <= StreamKind.LogSpiral; k++) { int n = kindsBy.TryGetValue(k, out int c) ? c : 0; uses += " " + k + " x" + n; spread &= n >= 1; }
+        Check("every geometry kind has a boss:" + uses, spread);
+
+        // the sequences
+        var fib = new int[8];
+        for (int n = 0; n < 8; n++) fib[n] = BossPatternRunner.Fibonacci(n);
+        Check("Fibonacci: " + string.Join(", ", fib), string.Join(",", fib) == "1,1,2,3,5,8,13,21");
+        var fact = new int[5]; var dbl = new int[6];
+        for (int n = 0; n < 5; n++) fact[n] = BossPatternRunner.GrowthCapped(n, 0f, 12);
+        for (int n = 0; n < 6; n++) dbl[n] = BossPatternRunner.GrowthCapped(n, 2f, 16);
+        Check("factorial capped at 12: " + string.Join(", ", fact) + "; doubling capped at 16: " + string.Join(", ", dbl),
+              string.Join(",", fact) == "1,2,6,12,12" && string.Join(",", dbl) == "1,2,4,8,16,16");
+        bool gould = true;
+        for (int r = 0; r < 16; r++)
+        {
+            int odd = 0, pop = 0;
+            for (int j = 0; j <= r; j++) if (BossPatternRunner.PascalOdd(r, j)) odd++;
+            for (int b = r; b > 0; b >>= 1) pop += b & 1;
+            long c = 1; bool same = true;
+            for (int j = 0; j <= r; j++) { same &= BossPatternRunner.PascalOdd(r, j) == ((c & 1) == 1); c = c * (r - j) / (j + 1); }
+            gould &= odd == (1 << pop) && same;
+        }
+        Check("Sierpinski: a row's odd binomials are C(r, j) mod 2 and number 2^popcount(r) (Gould's sequence), rows 0-15", gould);
+        bool prime = true;
+        foreach (int p in BossPatternRunner.Primes) for (int d = 2; d * d <= p; d++) prime &= p % d != 0;
+        Check("the prime table is primes, in order, none skipped (" + BossPatternRunner.Primes.Length + ")", prime && BossPatternRunner.Primes[0] == 2 && BossPatternRunner.Primes.Length == 30 && BossPatternRunner.Primes[29] == 113);
+
+        // a factorial / Fibonacci volley never floods: the runner's own count for the largest term on a free stage
+        int most = 0;
+        for (int w = 0; w < 7; w++)
+            foreach (var a in BossCatalog.ForWorld(w).signatures)
+                foreach (var st in a.pattern.streams)
+                {
+                    if (st.kind != StreamKind.Factorial && st.kind != StreamKind.FiboRing) continue;
+                    int cap = st.kind == StreamKind.Factorial ? st.burst : BossPatternRunner.Fibonacci(st.count - 1);
+                    most = Mathf.Max(most, cap);
+                }
+        Check("the biggest growing volley is " + most + " shots (<= 16): factorial and Fibonacci growth is capped", most > 0 && most <= 16);
+    }
 
     static void Depth()
     {
