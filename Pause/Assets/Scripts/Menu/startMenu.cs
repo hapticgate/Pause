@@ -360,6 +360,9 @@ public class startMenu : MonoBehaviour {
 
     public void play()
     {
+        // A build the server says must update never starts a run (ForceUpdateCard is up), nor does one whose launch
+        // update check is still out (at most ForceUpdate.TimeoutSeconds after launch).
+        if (ForceUpdate.BlocksPlay) { Debug.Log("[ForceUpdate] PLAY held: " + (ForceUpdate.Required ? "update required" : "update check pending")); return; }
         if(PlayerPrefs.GetString("HasDoneTut") == "true")
         {
             youAreInTutorial = false;

@@ -316,6 +316,7 @@ public static class AllTests
         ("NewRecordTest", NewRecordTest.Execute),
         ("NewBestTest", NewBestTest.Execute),
         ("Season2MigrationTest", Season2MigrationTest.Execute),
+        ("ForceUpdateTest", ForceUpdateTest.Execute),
         ("DustEconomyTest", DustEconomyTest.Execute),
         ("BoostersTest", BoostersTest.Execute),
         ("ShipPriceTest", ShipPriceTest.Execute),

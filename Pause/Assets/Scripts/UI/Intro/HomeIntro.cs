@@ -216,12 +216,16 @@ public class HomeIntro : MonoBehaviour
         int frame = Application.isPlaying ? Time.frameCount : lastTapFrame + 1;
         if (frame == lastTapFrame) return false;
         lastTapFrame = frame;
+        // TAP TO START waits for the launch update check (at most ForceUpdate.TimeoutSeconds) and refuses a build
+        // that must update (ForceUpdateCard is up): never into the cold open or the menu past it.
+        if (sim.stage == IntroSim.Stage.Ready && ForceUpdate.BlocksPlay) return false;
         if (sim.stage == IntroSim.Stage.Ready) sim.toPlay = PlayDue != null && PlayDue();
         return sim.Tap();
     }
 
     static bool MessageUp()
     {
+        if (ForceUpdateCard.Current != null) return true;   // UPDATE REQUIRED takes every tap
         var popup = Season2Popup.Current;
         return popup != null && popup.Showing;
     }

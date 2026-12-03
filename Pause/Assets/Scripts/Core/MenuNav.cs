@@ -33,6 +33,9 @@ public static class MenuNav
     public static void Load(string scene)
     {
         if (Loading) return;
+        // UPDATE REQUIRED (ForceUpdate): no way from a menu into a run, whichever button asked (PLAY, the dock). A run
+        // already going (the card waits for the next menu) may still replay.
+        if (scene == ForceUpdate.GameScene && ForceUpdate.Required && FromMenu()) { Debug.Log("[ForceUpdate] run refused: update required"); return; }
         if (!Playing() || !FromMenu())
         {
             SyncLoads++;

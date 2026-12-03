@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Shared leaderboard (docs/shared-leaderboard.md). Mirrored in C# by SharedBoardLimits; both are checked
+// Shared leaderboard (docs/shared-leaderboard.md) and the forced-update config (docs/force-update.md). Mirrored in C# by SharedBoardLimits; both are checked
 // against test-vectors.json. App Check is enforced in the Firebase console (Cloud Firestore and Authentication),
 // not here. Change the numbers here and in SharedBoardLimits together.
 service cloud.firestore {
@@ -97,6 +97,12 @@ service cloud.firestore {
                     && seasonOk(request.resource.data, resource.data)
                     && request.time > resource.data.updatedAt + duration.value(15, 's');
       allow delete: if ownerOnly(uid);
+    }
+
+    // Forced update (docs/force-update.md): anyone can read the version gate; no client can write it.
+    match /config/app {
+      allow get: if true;
+      allow list, write: if false;
     }
 
     match /{other=**} {
