@@ -112,7 +112,10 @@ public static class ShipBalanceTest
                 Check(id + " " + ShipId.NameOf(id) + ": ...and is no boss-melter (at most " + UltimateAudit.BossMelterPerMinute + " a minute)",
                       perMinute <= UltimateAudit.BossMelterPerMinute + 1e-3f);
         }
-        Check("the UFO's cast takes about 2.25 boss hearts, beam hit plus hurl (" + UltimateAudit.BossHeartsPerFiring(13).ToString("0.00") + ")",
+        Check("the UFO's cast takes about 2.25 boss hearts, its volley of grabbed shots (or beam hit plus hurl) (" + UltimateAudit.BossHeartsPerFiring(13).ToString("0.00") + ")",
               Mathf.Abs(UltimateAudit.BossHeartsPerFiring(13) - 2.25f) < .01f);
+        Check("the UFO's volley is held to its per-firing cap (" + ShipAttackRunner.UfoBossHeartsPerFiring.ToString("0.00") + " hearts)",
+              UltimateAudit.BossHeartsPerFiring(13) <= ShipAttackRunner.UfoBossHeartsPerFiring + 1e-4f &&
+              Mathf.Abs(ShipAttackRunner.UfoBossHeartsPerFiring - 2.25f) < .01f);
     }
 }

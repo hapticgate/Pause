@@ -180,7 +180,7 @@ public static class UltimateAudit
             case 10: return (1f + (l.shots - 1) * ShipAttackRunner.EyeSplash) / Mathf.Max(1, l.shots) * S;   // its mark + earlier splashes
             case 11: return 3f * 2f * .5f * S;                                           // three front stars, out and back
             case 12: return ShipAttackRunner.MineBossTotal * S;                          // the limpets share one hit
-            case 13: return (ShipAttackRunner.UfoBeamBossWeight + ShipAttackRunner.UfoHurlBossWeight) * S;   // the beam's touch + one hurl (or the beam alone, both shares)
+            case 13: return Mathf.Min(ShipAttackRunner.UfoVolleyBossWeight * S, ShipAttackRunner.UfoBossHeartsPerFiring);   // the grabbed shots' volley (capped), or the beam's touch + one hurl, or the beam alone: the same 2.25
             case 14: return Mathf.Min(AttackV3.ReturnMax * ShipAttackRunner.ReturnBossWeight * S, ShipAttackRunner.ReturnBossHeartsPerGust);
             case 15: return (l.maxHits + ShipSignaturesG3.DiscExtraBounces(Top)) * .25f * S;   // a quarter hit a bounce
             case 16: return ShipSignaturesG3.NukeBossDamage * S;

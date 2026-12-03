@@ -21,8 +21,9 @@ using UnityEngine;
 // boss's short hit window after a lost hit point (BossEncounter.TakePlayerHit,
 // BossConfig.HitInvulnerableSeconds). Weights bank into whole hits. The one
 // exception is an OPT-IN per-firing boss cap (AttackRun.bossCap, honoured by
-// ShipAttackHits.Hit when the firing is passed in): today only Gale Wings' returned
-// shots use it (ShipAttackRunner.ReturnBossHeartsPerGust).
+// ShipAttackHits.Hit when the firing is passed in): Gale Wings' returned shots
+// (ShipAttackRunner.ReturnBossHeartsPerGust) and the UFO's volley of grabbed shots
+// (ShipAttackRunner.UfoBossHeartsPerFiring) use it.
 public interface IShipAttackTarget
 {
     void TakeShipAttack(int ship, float weight, Vector3 at);

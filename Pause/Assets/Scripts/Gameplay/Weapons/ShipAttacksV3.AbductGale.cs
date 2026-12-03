@@ -26,7 +26,9 @@ public partial class ShipAttackRunner
     static readonly Color TractorTint = new Color(.75f, 1f, .85f, 1f);
     const string TractorCoreArt = "Vfx/Lines/UFO_tractor_core";   // the tiled beam art (AttackLink); TractorTint when it is missing
 
-    // The UFO's boss weights (user, 2026-12-02: about 2.25 boss hearts a firing, "beam hit plus hurl"). While a boss is up every cast
+    // The UFO's boss weights (user, 2026-12-02: about 2.25 boss hearts a firing, "beam hit plus hurl"). While a boss is up the beam
+    // first grabs the boss's shots and throws them back (ShipAttacksV3.Grab.cs: the volley lands the same total,
+    // UfoVolleyBossWeight, capped at UfoBossHeartsPerFiring). With no shot to grab every cast
     // strikes it with the beam (UfoBeamBossWeight) and the first body hurled at it lands UfoHurlBossWeight (a thrown body hits a boss
     // harder than a beam touch); with nothing to lift, the beam alone takes both shares. After ShipAttackHits.UltimateBossDamageScale
     // that is (1 + 2) x .75 = 2.25 hearts a cast. Ordinary enemies and elites still take one hit from a hurl or the beam.
@@ -44,6 +46,8 @@ public partial class ShipAttackRunner
             var t = targets[i];
             if (t != null && t.isActiveAndEnabled && ShipTargets.IsBossTarget(t)) boss = t;
         }
+        // a boss is up: the tractor takes its shots first, holds them and throws them back (ShipAttacksV3.Grab.cs)
+        if (boss != null && StartGrab(run, v, nose, boss)) return;
         for (int g = 0; g < grabs; g++)
         {
             // Enemies first; with none in reach, a hazard rock, then any backdrop rock or debris piece. The grab
@@ -118,6 +122,7 @@ public partial class ShipAttackRunner
 
     void StepAbduct(AttackRun run, AttackV3 v, float dt)
     {
+        if (v.grabbing) { StepGrab(run, v, dt); return; }
         var l = run.loadout;
         Vector3 nose = Nose;
         Rect view = ShipTargets.View(1f);
