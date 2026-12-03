@@ -104,6 +104,10 @@ public static class RemoveAdsPurchaseTest
             Check("owned: buy does nothing", !RemoveAdsPurchase.RequestBuy() && launches == 0);
 
             // ---- Cloud save ----
+            // Start from a fresh install: the editor shares PlayerPrefs with the Mac player, so real dust, ships
+            // or a best score would otherwise make the "only Remove Ads" snapshot below hold other progress too.
+            // The sandbox puts every one of these keys back on Dispose.
+            ProgressSnapshot.Fresh(0).Apply();
             PlayerPrefs.DeleteKey(AdFree.Key);
             var local = ProgressSnapshot.Capture(1000);
             Check("capture: not owned", !local.adFree);
