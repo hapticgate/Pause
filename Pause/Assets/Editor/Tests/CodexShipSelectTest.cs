@@ -48,6 +48,11 @@ public static class CodexShipSelectTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         PlayerPrefs.SetString("HasDoneTut", "true");
+        // No last stand on record: the editor shares PlayerPrefs with the Mac player, and a saved run flown in a colour
+        // makes the LAST STAND card (CodexCatalogue.LastStandArt) decode that skin's shared sheet as the codex opens, which
+        // the cold pass's ReleaseUnusedSkins then frees: the shared-sheet count would move for a reason that isn't the
+        // ships under test. The sandbox puts the record back on Dispose.
+        PlayerPrefs.DeleteKey(KillCamArchive.PrefsKey);
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var es = new GameObject("TestEventSystem", typeof(EventSystem));
         DeveloperUnlocks.SetEnabled(true);   // every ship discovered

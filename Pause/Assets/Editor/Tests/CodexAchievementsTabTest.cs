@@ -37,6 +37,10 @@ public static class CodexAchievementsTabTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        // Start from a fresh install: the editor shares PlayerPrefs with the Mac player, whose combos, songs and Codex
+        // finds would otherwise wait for COLLECT and light the home badge. The sandbox puts every key back on Dispose.
+        ProgressSnapshot.Fresh(0).Apply();
+        PlayerPrefs.DeleteKey(Codex.PaidKey);
         PlayerPrefs.SetString("HasDoneTut", "true");
         AchievementStore.ResetAll();
         PlayerPrefs.SetInt(AchievementStore.SchemaKey, AchievementMigration.Schema);   // no migration surprises
@@ -329,13 +333,29 @@ public static class CodexAchievementsTabTest
 
     static float Dust() { return PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey); }
 
+    // The taps run on a phone whose safe area IS Screens[0]: the shared BACK button places itself from the screen
+    // (ScreenInfo), the panel from the safe rect it is given, so the two must describe the same screen -- in batch mode
+    // the real one is 640x480, and BACK, at that screen's top-left, would sit on the 800-wide panel's ACHIEVEMENTS tab.
+    // The panel is laid out the way Fit does it (under BACK's band), then put back to Screens[0] for the later sections.
     static void Pointer(CodexPanel panel)
+    {
+        var root = panel.GetComponent<Canvas>().rootCanvas;
+        var rect = ((RectTransform)root.transform).rect;
+        float sf = Mathf.Max(root.scaleFactor, .0001f);
+        Rect safe = Screens[0].safe;
+        var safePx = new Rect((safe.x + rect.width * .5f) * sf, (safe.y + rect.height * .5f) * sf, safe.width * sf, safe.height * sf);
+        using (ScreenInfo.Override(Screen.width, Screen.height, safePx))
+            PointerTaps(panel, CodexPanel.PageSafeUnits(root));
+        panel.ApplyLayout(Screens[0].safe);
+    }
+
+    static void PointerTaps(CodexPanel panel, Rect pageSafe)
     {
         AchievementStore.ResetAll();
         PlayerPrefs.SetInt(AchievementStore.SchemaKey, AchievementMigration.Schema);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100f);
         foreach (string id in new[] { "meta_first_flight", "world_frost_reached", "boss_space", "stars_150" }) AchievementStore.Unlock(AchievementCatalog.Find(id));
-        panel.ApplyLayout(Screens[0].safe);
+        panel.ApplyLayout(pageSafe);
         panel.ShowAchievements();
         panel.Refresh();
         panel.SkipAnimations();

@@ -341,6 +341,9 @@ public static class SpaceHazardRocksTest
     static void CodexEntries()
     {
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        // Start from a fresh install: the editor shares PlayerPrefs with the Mac player, whose combos (fusionLog), songs
+        // and achievements would otherwise sit in the Codex's pending list beside the four rocks (the sandbox puts it all back).
+        ProgressSnapshot.Fresh(0).Apply();
         PlayerPrefs.SetString(Codex.PrefsKey, "");
         PlayerPrefs.DeleteKey(Codex.PaidKey);
         PlayerPrefs.DeleteKey(Codex.BackPaidKey);
