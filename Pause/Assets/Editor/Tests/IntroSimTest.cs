@@ -247,8 +247,13 @@ public static class IntroSimTest
     {
         var l = IntroLayout.Compute(3.9f, 8.44f);   // the mock's shape, 100 px per unit
         Check("mock shape: one mock pixel is the same on both axes", Near(l.unit, .01f, 1e-6f));
-        Check("the gate is 320 px wide around the seam at 40 % of the height; the seam is 6 x 190 px",
-              Near(l.gateWidth, 3.2f, 1e-4f) && Near(l.gateCentre.y, 4.22f - 3.4f, 1e-4f) && Near(l.seamSize.x, .06f, 1e-5f) && Near(l.seamSize.y, 1.9f, 1e-4f));
+        // the frame's own seam: rows 87 - 306 of the 512 px frame, so 220 + 54.375 .. 220 + 191.25 mock px down
+        Check("the gate is 320 px wide; the seam is the frame's own: 6 x 136.875 px, centred 342.8 px down, its glow pad 56 px",
+              Near(l.gateWidth, 3.2f, 1e-4f) && Near(l.gateCentre.y, 4.22f - 3.428125f, 1e-4f) && Near(l.seamSize.x, .06f, 1e-5f) &&
+              Near(l.seamSize.y, 1.36875f, 1e-4f) && Near(l.seamGlowPad, .56f, 1e-5f));
+        var tall = IntroLayout.Compute(3.9f, 8.44f * 1.2f);   // a taller screen: the seam keeps its place on the art
+        Check("on a taller screen the seam stays on the frame's seam (same offset from the gate image's centre)",
+              Near(tall.gateCentre.y - tall.gateArtCentre.y, l.gateCentre.y - l.gateArtCentre.y, 1e-5f) && Near(tall.seamSize.y, l.seamSize.y, 1e-5f));
         Check("the gate image (the HapticGate gate frame) is 320 x 320 px from 220 px down, centred on the seam's column",
               Near(l.gateArtCentre.y, 4.22f - 3.8f, 1e-4f) && l.gateArtCentre.x == 0f && l.gateCentre.x == 0f);
         Check("the moon is 56 % of the width at the top centre", Near(l.moonSize / 3.9f, .564f, .001f) && Near(l.moonCentre.y, 4.22f - 1.5f, 1e-4f) && l.moonCentre.x == 0f);
