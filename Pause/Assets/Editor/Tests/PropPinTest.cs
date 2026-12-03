@@ -82,6 +82,10 @@ public static class PropPinTest
     {
         EliteSystem.Clear();
         AltitudeChange.Reset();
+        // the input the override hands AltitudeChange starts at a menu's (not live, level clock 0): Show / Step(0) below already
+        // step the new set's pass, and the last run's live input (its clock left past the climb) would end this visit's pass
+        // before it began (AltitudePass: arrived past the window, Done -- no altitude change in the whole run)
+        live = false; forceClimb = false; clock = 0f; secondsLeft = 100f;
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         CoverBoulders.Dispose();
         Time.timeScale = 1f;

@@ -622,10 +622,12 @@ public static class AltitudeChangeTest
                 if (boulder != null && boulder.Alive)
                 {
                     boulderSeen++;
+                    // in the set's ground space (BackdropSet.LandformHolder, 2026-12-02): drawn at root + k x its ground place, at
+                    // k x its size, as every ground piece above (its own local scale stays its cruise size; the holder carries k)
                     var bt = boulder.GetComponentOnBody().transform.parent;
-                    Vector2 o = CoverBoulders.AnchorOrigin;
-                    if (Mathf.Abs(bt.position.x - (o.x + k * boulder.Pos.x)) > 1e-3f || Mathf.Abs(bt.position.y - (o.y + k * boulder.Pos.y)) > 1e-3f ||
-                        Mathf.Abs(bt.localScale.x - k * boulderScale0) > 1e-3f) boulderBad++;
+                    if (bt.parent != set.LandformHolder ||
+                        Mathf.Abs(bt.position.x - (root.x + k * boulder.Pos.x)) > 1e-3f || Mathf.Abs(bt.position.y - (root.y + k * boulder.Pos.y)) > 1e-3f ||
+                        Mathf.Abs(bt.lossyScale.x - k * boulderScale0) > 1e-3f) boulderBad++;
                 }
                 // (from the first frame the ground is really drawn larger: LandingSites filters from GroundScale 1.001 up)
                 if ((AltitudeChange.Low || AltitudeChange.Transitioning) && set.GroundScale > 1.001f)
