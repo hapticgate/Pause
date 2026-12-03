@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SKAdNetwork IDs for LevelPlay (ironSource Ads) and its Unity Ads adapter, merged with Google's list into Info.plist
+     (deduplicated) by Editor/Ads/AdsIosPods.cs on every iOS export. Snapshot of the lists the LevelPlay Network Manager
+     downloads at build time (vendored so an export never depends on the network):
+       https://s3.amazonaws.com/ssa.public/Unity/SKAdNetwork-IDs/All/skadnetworks.ironsource.plist.xml
+       https://s3.amazonaws.com/ssa.public/Unity/SKAdNetwork-IDs/All/skadnetworks.unityads.plist.xml
+     fetched 2026-12-03. Refresh from those URLs when adding a network or updating the SDK. -->
+<SKAdNetworkItems>
+  <!-- ironSource Ads (LevelPlay) -->
+  <SKAdNetworkIdentifier>22mmun2rn5.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>252b5q8x7y.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>2u9pt9hc89.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>32z4fx6l9h.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>3qy4746246.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>3rd42ekr43.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>424m5254lk.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>4468km3ulz.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>44jx6755aq.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>4fzdc2evr5.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>578prtvx9j.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>5l3tpt7t6e.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>5tjdwbrq8w.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>6yxyv74ff7.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>7fmhfwg9en.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>7ug5zh24hu.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>8s468mfl3y.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>97r2b46745.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>9nlqeag3gk.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>9t245vhmpl.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>a8cz6cu7e5.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>av6w8kgt66.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>cstr6suwn9.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>cwn433xbcr.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>e5fvkxwrpn.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>f38h382jlk.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>f7s53z58qe.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>hs6bdukanm.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>k674qkevps.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>kbd757ywx3.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>kbmxgpxpgc.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>m8dbw4sv7c.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>mlmmfzh3r3.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>mqn7fxpca7.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>ppxm28t8ap.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>prcb7njmu6.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>qqp299437r.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>s39g8k73mm.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>su67r6k2v3.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>t38b2kh725.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>v72qych5uu.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>vhf287vqwu.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>wg4vff78zm.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>wzmmz9fp6w.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>x44k69ngh6.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>yclnxrl5pm.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>zq492l623r.skadnetwork</SKAdNetworkIdentifier>
+  <!-- Unity Ads (IDs not already listed above) -->
+  <SKAdNetworkIdentifier>238da6jt44.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>294l99pt4k.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>2fnua5tdw4.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>3sh42y64q3.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>488r3q3dtq.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>4dzt52r2t5.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>4pfyvq9l8r.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>4w7y6s5ca2.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>5a6flpkh64.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>5f5u5tfb26.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>5lm9lj6jb7.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>77y3x8wds4.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>9rd848q2bz.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>a2p9lx4jpn.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>c6k4g5qg8m.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>f73kdq92p3.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>feyaarzu9v.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>g6gcrrvk4p.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>glqzh8vgby.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>k6y4y55b64.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>klf5c3l5u5.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>lr83yxwka7.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>mj797d8u6f.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>mp6xlyr22a.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>n9x2a789qt.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>p78axxw29g.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>pwa73g5rt2.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>tl55sbb4fm.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>uw77j35x4d.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>v79kvwwj4g.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>v9wttpbfk9.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>w9q455wk68.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>xga6mpmplv.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>ydx93a7ass.skadnetwork</SKAdNetworkIdentifier>
+  <SKAdNetworkIdentifier>zmvfpc5aq8.skadnetwork</SKAdNetworkIdentifier>
+</SKAdNetworkItems>

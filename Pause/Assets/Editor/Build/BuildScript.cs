@@ -117,6 +117,7 @@ public static class BuildScript
     public static void BuildAndroidRelease()
     {
         if (!SeasonReady(false, PlayerSettings.Android.bundleVersionCode)) { EditorApplication.Exit(1); return; }
+        if (!AdsReady(false)) { EditorApplication.Exit(1); return; }
         string dir = Path.Combine(OutputRoot, "Android/Release");
         Directory.CreateDirectory(dir);
         bool signed = ConfigureReleaseSigning();
@@ -149,6 +150,15 @@ public static class BuildScript
     {
         var problems = SeasonConfig.ReleaseProblems(ios, versionCode);
         foreach (string p in problems) Debug.LogError("[BUILD] ERROR Season 2 not ready: " + p + " (docs/season-2-boards.md)");
+        return problems.Count == 0;
+    }
+
+    // Ads release gate (AdsConfig.ReleaseProblems, docs/monetization/levelplay.md): no store build while LevelPlay is the
+    // compiled provider and one of this platform's LevelPlay release IDs is still a *_TODO placeholder.
+    static bool AdsReady(bool ios)
+    {
+        var problems = AdsConfig.ReleaseProblems(AdProviderChoice.Compiled, ios);
+        foreach (string p in problems) Debug.LogError("[BUILD] ERROR ads not ready: " + p + " (docs/monetization/levelplay.md)");
         return problems.Count == 0;
     }
 
@@ -223,6 +233,7 @@ public static class BuildScript
 #else
         int iosBuild;
         if (!SeasonReady(true, int.TryParse(IosReleaseBuildNumber(), out iosBuild) ? iosBuild : 0)) { EditorApplication.Exit(1); return; }
+        if (!AdsReady(true)) { EditorApplication.Exit(1); return; }
         AdsManifestGuard.DevBuild = false;
         Environment.SetEnvironmentVariable(IosReleaseMarkerEnv, "1");
         Debug.Log("[BUILD] iOS release: CFBundleVersion=" + IosReleaseBuildNumber()
@@ -233,7 +244,7 @@ public static class BuildScript
 
     public static void BuildIOSDev()
     {
-        AdsManifestGuard.DevBuild = true;   // dev builds carry the test AdMob App ID
+        AdsManifestGuard.DevBuild = true;   // dev builds carry the test AdMob App ID (and the "Pause DEV" LevelPlay IDs)
         // Keep this project separate from the release build so Xcode's derived
         // data and the two generated projects cannot be accidentally mixed.
         Run(BuildTarget.iOS, Path.Combine(OutputRoot, "iOS-dev"), DevDefine);

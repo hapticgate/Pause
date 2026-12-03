@@ -19,12 +19,14 @@ using UnityEditor.iOS.Xcode;
 //     Usage-description keys the game never needs (camera, microphone, location,
 //     photos, ...) are removed so review cannot ask why they are there. The
 //     tracking prompt text (NSUserTrackingUsageDescription), the AdMob app id
-//     (GADApplicationIdentifier) and SKAdNetworkItems are written by Google's
-//     PListProcessor; this step only checks they are present and logs a loud
-//     [BUILD] ERROR if one is missing.
+//     (GADApplicationIdentifier, which Google's UMP consent SDK also needs) and
+//     SKAdNetworkItems are written by Google's PListProcessor (AdsIosPods then
+//     merges in LevelPlay's and Unity Ads' SKAdNetwork IDs); this step only
+//     checks they are present and logs a loud [BUILD] ERROR if one is missing.
 //
 //   PrivacyInfo.xcprivacy
-//     Unity, Firebase and Google Mobile Ads ship their own manifests. The app's
+//     Unity, Firebase, Google Mobile Ads, LevelPlay (the Ads Mediation package
+//     and the IronSourceSDK pod) and Unity Ads ship their own manifests. The app's
 //     own code reads/writes PlayerPrefs (UserDefaults) and save files, which are
 //     required-reason APIs; they are declared here, merged into the manifest
 //     Unity wrote if there is one, otherwise added as a new resource.
@@ -93,11 +95,15 @@ public static class IOSReleasePostProcess
     // (type, reason) pairs for the app's own code. Reasons per Apple's required-reason list:
     //   UserDefaults CA92.1            PlayerPrefs: the app's own settings and saves.
     //   FileTimestamp C617.1           timestamps of files inside the app container (save files).
-    // Unity's own manifest already covers the engine's boot-time and disk-space use; only the app's code is added.
+    //   DiskSpace E174.1               LevelPlay's iOS privacy docs ask apps to repeat the SDK's declarations
+    //                                  (DiskSpace E174.1, UserDefaults CA92.1; Unity Ads adds FileTimestamp C617.1)
+    //                                  in the app's own manifest, as third-party SDK manifests are not always detected.
+    // Unity's own manifest already covers the engine's boot-time and disk-space use.
     static readonly string[][] ApiReasons =
     {
         new[] { "NSPrivacyAccessedAPICategoryUserDefaults", "CA92.1" },
         new[] { "NSPrivacyAccessedAPICategoryFileTimestamp", "C617.1" },
+        new[] { "NSPrivacyAccessedAPICategoryDiskSpace", "E174.1" },
     };
 
     static void PatchPrivacyManifest(string buildPath)

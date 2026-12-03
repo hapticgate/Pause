@@ -9,7 +9,8 @@ using UnityEngine;
 //     minBuild:    { ios: 10037, android: 10037 },   // below this the game is blocked (UPDATE REQUIRED)
 //     latestBuild: { ios: 10037, android: 10037 },   // below this a dismissible "Update available" chip shows
 //     iosUrl:      "https://apps.apple.com/app/id6837574460",                          // the store pages
-//     androidUrl:  "https://play.google.com/store/apps/details?id=me.hapticgate.pause"  // (the client has them too)
+//     androidUrl:  "https://play.google.com/store/apps/details?id=me.hapticgate.pause", // (the client has them too)
+//     adProvider:  "..."         // optional: which ad SDK the NEXT launch uses (AdProviderChoice has the values)
 //   }
 //
 // Anything missing, mistyped or unknown asks nothing of the player: a field that is not a whole number above 0 is
@@ -24,6 +25,7 @@ public sealed class AppVersionConfig
 {
     public int minIos, minAndroid, latestIos, latestAndroid;   // 0 = no rule
     public string urlIos, urlAndroid;                           // null = the built-in store page
+    public string adProvider;                                   // AdProviderChoice remote override (null = compiled default)
     public bool fromServer;                                     // read from Firestore (never made up on the device)
     public long fetchedAtUnix;
 
@@ -107,6 +109,8 @@ public static class ForceUpdateRules
         c.minIos = Build(min, Ios); c.minAndroid = Build(min, Android);
         c.latestIos = Build(latest, Ios); c.latestAndroid = Build(latest, Android);
         c.urlIos = Text(doc, IosUrlField); c.urlAndroid = Text(doc, AndroidUrlField);
+        string ad = Text(doc, AdProviderChoice.RemoteField);
+        c.adProvider = ad != null && ad.Length <= 40 ? ad : null;   // AdProviderChoice.Parse decides what it means
         return c;
     }
 

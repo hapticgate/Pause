@@ -12,6 +12,12 @@ using UnityEngine;
 // It does NOT apply to dev builds (BuildScript.BuildAndroidDev, or Unity's Development Build checkbox),
 // where ads are forced on for testing with Google's test IDs. With MasterSwitch true (the shipped state) nothing
 // is removed, so AD_ID is merged in and the SDK behaves as shipped.
+//
+// AdMob off (AdProviderChoice.Compiled is not AdMob, the default since the switch to LevelPlay): in EVERY build the
+// Google Mobile Ads SDK's MobileAdsInitProvider is removed. That content provider starts the SDK at app launch
+// (OPTIMIZE_INITIALIZATION), before any game code runs; without it the SDK stays completely idle unless AdMobProvider
+// calls MobileAds.Initialize, which it does only when AdMob is the chosen provider (the remote override can still pick
+// it: explicit initialisation works without the provider). AD_ID stays: LevelPlay / Unity Ads use the advertising ID.
 public class AdsManifestGuard : IPostGenerateGradleAndroidProject
 {
     public static bool DevBuild;   // set by BuildScript.BuildAndroidDev
@@ -36,10 +42,15 @@ public class AdsManifestGuard : IPostGenerateGradleAndroidProject
 
     public static bool ShouldStrip(bool masterSwitch, bool devBuild) { return !masterSwitch && !devBuild; }
 
+    // The Google Mobile Ads auto-start goes whenever AdMob is not the compiled provider.
+    public static bool ShouldStripAdMobInit(AdProviderKind compiled) { return compiled != AdProviderKind.AdMob; }
+
     public void OnPostGenerateGradleAndroidProject(string path)
     {
         bool dev = DevBuild || EditorUserBuildSettings.development;
-        if (!ShouldStrip(AdsConfig.MasterSwitch, dev)) return;
+        bool all = ShouldStrip(AdsConfig.MasterSwitch, dev);
+        bool init = ShouldStripAdMobInit(AdProviderChoice.Compiled);
+        if (!all && !init) return;
         // `path` is the unityLibrary module; the app's own manifest is the launcher's.
         string manifest = Path.GetFullPath(Path.Combine(path, "..", "launcher", "src", "main", "AndroidManifest.xml"));
         if (!File.Exists(manifest))
@@ -47,8 +58,22 @@ public class AdsManifestGuard : IPostGenerateGradleAndroidProject
             Debug.LogWarning("[ADS] launcher manifest not found at " + manifest + "; ads permissions were not stripped.");
             return;
         }
-        File.WriteAllText(manifest, Strip(File.ReadAllText(manifest)));
-        Debug.Log("[ADS] master switch off: stripped the ads permissions and init provider from " + manifest);
+        string xml = File.ReadAllText(manifest);
+        File.WriteAllText(manifest, all ? Strip(xml) : StripAdMobInit(xml));
+        Debug.Log(all ? "[ADS] master switch off: stripped the ads permissions and init provider from " + manifest
+                      : "[ADS] AdMob not selected (" + AdProviderChoice.Compiled + "): removed " + RemovedProvider + " from " + manifest);
+    }
+
+    // Pure: the manifest with only the Google Mobile Ads init provider removed (idempotent).
+    public static string StripAdMobInit(string manifestXml)
+    {
+        var doc = XDocument.Parse(manifestXml);
+        var root = doc.Root;
+        if (root.Attribute(XNamespace.Xmlns + "tools") == null) root.SetAttributeValue(XNamespace.Xmlns + "tools", Tools.NamespaceName);
+        var application = root.Element("application");
+        if (application == null) { application = new XElement("application"); root.Add(application); }
+        AddRemoval(application, "provider", RemovedProvider, application);
+        return doc.Declaration != null ? doc.Declaration + "\n" + doc.ToString() : doc.ToString();
     }
 
     // Pure: the manifest text with the removal markers added (idempotent).

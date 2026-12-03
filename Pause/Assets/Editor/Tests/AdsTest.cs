@@ -97,6 +97,7 @@ public static class AdsTest
             Boosters.Reload();
             Boosters.ResetRun();
             Time.timeScale = savedScale;
+            DeveloperUnlocks.TestAvailableOverride = null;
             AdManager.Reset();
         }
         return failures;
@@ -131,10 +132,17 @@ public static class AdsTest
         Check("App ID choice: dev builds carry the test App ID, release the real one",
             AdsConfig.AppIdFor(false, true) == AdsConfig.TestAndroidAppId && AdsConfig.AppIdFor(true, true) == AdsConfig.TestIosAppId
             && AdsConfig.AppIdFor(false, false) == AdsConfig.AndroidAppId && AdsConfig.AppIdFor(true, false) == AdsConfig.IosAppId);
-        Check("outside developer mode the live units are the real ones (not test)", !AdsConfig.UsingTestIds && !AdsConfig.InterstitialUnit.StartsWith(AdsConfig.TestPublisher));
+        // The build kind decides, not the developer-mode switch (a tester could turn that off in a dev build and
+        // request live units: the root cause of the December 2026 AdMob suspension).
+        DeveloperUnlocks.TestAvailableOverride = false;
+        Check("a release build uses the real units (not test)", !AdsConfig.UsingTestIds && !AdsConfig.InterstitialUnit.StartsWith(AdsConfig.TestPublisher));
+        DeveloperUnlocks.TestAvailableOverride = true;
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        Check("a test build uses Google's test units even with developer mode OFF", AdsConfig.UsingTestIds && AdsConfig.RewardedUnit.StartsWith(AdsConfig.TestPublisher));
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
-        Check("in developer mode the live units are Google's test units", AdsConfig.UsingTestIds && AdsConfig.RewardedUnit.StartsWith(AdsConfig.TestPublisher));
+        Check("a test build in developer mode uses Google's test units", AdsConfig.UsingTestIds && AdsConfig.RewardedUnit.StartsWith(AdsConfig.TestPublisher));
         PlayerPrefs.DeleteKey(DeveloperUnlocks.EnabledKey);
+        DeveloperUnlocks.TestAvailableOverride = null;
         Check("tracking text is set", !string.IsNullOrEmpty(AdsConfig.TrackingUsageDescription));
     }
 
@@ -216,10 +224,11 @@ public static class AdsTest
             && AdsConfig.AndroidBannerUnit == "ca-app-pub-4397064133944218/7474385975" && AdsConfig.IosBannerUnit == "ca-app-pub-4397064133944218/8592026521"
             && !AdsConfig.IsPlaceholder(AdsConfig.AndroidBannerUnit) && !AdsConfig.IsPlaceholder(AdsConfig.IosBannerUnit)
             && !AdsConfig.IsPlaceholder(AdsConfig.TestAndroidBannerUnit) && AdsConfig.IsPlaceholder(""));
+        DeveloperUnlocks.TestAvailableOverride = false;
         Check("BANNER: a release build requests the real unit", AdsConfig.BannerRequestable && AdsConfig.BannerUnit.StartsWith("ca-app-pub-4397064133944218/"));
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
-        Check("BANNER: developer mode uses the test unit, so it is requestable", AdsConfig.BannerRequestable && AdsConfig.BannerUnit.StartsWith(AdsConfig.TestPublisher));
-        PlayerPrefs.DeleteKey(DeveloperUnlocks.EnabledKey);
+        DeveloperUnlocks.TestAvailableOverride = true;
+        Check("BANNER: a test build uses the test unit, so it is requestable", AdsConfig.BannerRequestable && AdsConfig.BannerUnit.StartsWith(AdsConfig.TestPublisher));
+        DeveloperUnlocks.TestAvailableOverride = null;
         Check("BANNER: 50 dp is 50 px at 160 dpi and 131 px at 420 dpi; no density counts as 160",
             Mathf.Approximately(AdsConfig.BannerHeightPx(160f), 50f) && Mathf.Approximately(AdsConfig.BannerHeightPx(420f), 131.25f) && Mathf.Approximately(AdsConfig.BannerHeightPx(0f), 50f));
     }

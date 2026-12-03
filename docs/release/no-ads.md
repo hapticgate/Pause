@@ -1,5 +1,7 @@
 # No ads in v1.0
 
+> Historic. Ads came back with the free-with-ads release (AdMob, November 2026) and moved to Unity LevelPlay in December 2026: see [../monetization/levelplay.md](../monetization/levelplay.md). `NoAdsGuardTest` now allows the sanctioned ad SDKs only in the ad code and their plugin folders.
+
 Ads were removed on 2026-10-10 for v1.0. Pause ships on Google Play as a paid
 ($1.99) app with no ads, so the Play Console "contains ads: no" answer and the
 Data-safety form (no advertising id) must stay true.

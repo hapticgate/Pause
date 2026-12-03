@@ -12,6 +12,12 @@ using UnityEngine;
 // AdsConfig.MasterSwitch, and the go-live change flipped it to true. The rule is now:
 // an ad SDK may be named only inside the sanctioned ad code and plugin files
 // (AllowedPaths), and iOS ads are on (EnabledOnIos true) now StoreKit has shipped.
+//
+// The switch to Unity LevelPlay (Ads Mediation package, Unity Ads network; docs/monetization/levelplay.md) added the
+// LevelPlay SDK the same way: its names are ad terms too, sanctioned only in the ad code, its plugin folder
+// (Assets/LevelPlay: the Network Manager's dependency files), the gradle template, the package manifest's one
+// com.unity.services.levelplay line and the two LEVELPLAY_* defines in ProjectSettings that stop the package from
+// installing a second dependency manager.
 public static class NoAdsGuardTest
 {
     static int fails;
@@ -30,8 +36,13 @@ public static class NoAdsGuardTest
     static readonly Regex AdTerms = new Regex(
         @"AdMob|isAdsShowwing|GoogleMobileAds|google\.mobileads|play-services-ads|ca-app-pub|permission\.AD_ID|" +
         @"gms\.ads|BannerView|InterstitialAd|RewardedAd|AppLovin|IronSource|UnityAds|com\.unity\.ads|" +
-        @"Vungle|AdColony|Chartboost",
+        @"Vungle|AdColony|Chartboost|LevelPlay|ironsrc|unity3d\.ads|ads-mediation|UnityMediation",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // The one package line and the two scripting defines LevelPlay needs outside Assets.
+    static readonly Regex Sanctioned = new Regex(
+        @"""com\.unity\.services\.levelplay""\s*:\s*""[^""]*""|LEVELPLAY_EDM_INSTALLED|LEVELPLAY_DEPENDENCIES_INSTALLED",
+        RegexOptions.Compiled);
 
     public static int Execute()
     {
@@ -46,7 +57,7 @@ public static class NoAdsGuardTest
         {
             "Scripts/Ads/", "Editor/Ads/", "GoogleMobileAds/", "Plugins/Android/GoogleMobileAdsPlugin.androidlib/",
             "Plugins/Android/mainTemplate.gradle", "Plugins/Android/settingsTemplate.gradle", "Plugins/iOS/",
-            "Editor/Tests/AdsTest.cs", "Editor/Tests/UnusedAssetGuardTest.cs", "Editor/Build/BuildScript.cs", "Editor/Build/IOSCapabilitiesPostProcess.cs", "Editor/IOS/IOSReleasePostProcess.cs",
+            "LevelPlay/", "Editor/Tests/AllTests.cs", "Editor/Tests/AdsTest.cs", "Editor/Tests/LevelPlayProviderTest.cs", "Editor/Tests/UnusedAssetGuardTest.cs", "Editor/Build/BuildScript.cs", "Editor/Build/IOSCapabilitiesPostProcess.cs", "Editor/IOS/IOSReleasePostProcess.cs",
         };
 
         int scanned = 0;
@@ -75,8 +86,12 @@ public static class NoAdsGuardTest
         foreach (string rel in new[] { "Packages/manifest.json", "ProjectSettings/ProjectSettings.asset" })
         {
             string path = Path.Combine(project, rel);
-            Check(rel + " names no ad SDK", !File.Exists(path) || !AdTerms.IsMatch(File.ReadAllText(path)));
+            Check(rel + " names no ad SDK but the sanctioned LevelPlay package / defines",
+                  !File.Exists(path) || !AdTerms.IsMatch(Sanctioned.Replace(File.ReadAllText(path), "")));
         }
+        string packages = File.ReadAllText(Path.Combine(project, "Packages/manifest.json"));
+        Check("the LevelPlay (Ads Mediation) package is installed", packages.Contains("\"com.unity.services.levelplay\""));
+        Check("the legacy Unity Ads package (com.unity.ads) is NOT installed (LevelPlay replaces it)", !packages.Contains("\"com.unity.ads\""));
 
         Check("ads are on: AdsConfig.MasterSwitch is true (free-with-ads release; the Play Console declarations must match)", AdsConfig.MasterSwitch == true);
         Check("ads are on for iOS: AdsConfig.EnabledOnIos is true (StoreKit Remove Ads shipped)", AdsConfig.EnabledOnIos == true);

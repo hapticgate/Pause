@@ -70,6 +70,7 @@ public static class AllTests
         ("PlayTimeTest", PlayTimeTest.Execute),
         ("ShopScreenTest", ShopScreenTest.Execute),
         ("AdsTest", AdsTest.Execute),
+        ("LevelPlayProviderTest", LevelPlayProviderTest.Execute),
         ("AppIconTest", AppIconTest.Execute),
         ("AndroidPortraitFeatureTest", AndroidPortraitFeatureTest.Execute),
         ("ArtRestyleTest", ArtRestyleTest.Execute),

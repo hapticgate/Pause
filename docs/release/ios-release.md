@@ -9,7 +9,7 @@ Status: written 2026-11-20, **not yet run end to end** (the pipeline needs the H
 `make ios-release IOS_TEAM_ID=<HapticGate team id>`
 
 1. `ios-release-build`: Unity batch `BuildScript.BuildIOSRelease` exports `Pause/Builds/iOS-release` (non-dev: no `PAUSE_DEV`, no development flag; its own folder, never mixed with `iOS` / `iOS-dev`). The post-processors add Game Center, iCloud, App Attest, Info.plist compliance keys and the privacy manifest.
-2. `ios-archive`: `scripts/ios-release.sh archive` runs `pod install` if the export has a Podfile and no workspace (the EDM iOS resolver is off, `AdsIosPods` writes the Podfile: Firebase, Google Mobile Ads, UMP), then `xcodebuild archive` on `Unity-iPhone.xcworkspace`, Release, automatic signing, team from env.
+2. `ios-archive`: `scripts/ios-release.sh archive` runs `pod install` if the export has a Podfile and no workspace (the EDM iOS resolver is off, `AdsIosPods` writes the Podfile: Firebase, Google Mobile Ads, UMP, and the LevelPlay pods `IronSourceSDK` + `IronSourceUnityAdsAdapter`; see [levelplay.md](../monetization/levelplay.md)), then `xcodebuild archive` on `Unity-iPhone.xcworkspace`, Release, automatic signing, team from env.
 3. `ios-export`: `xcodebuild -exportArchive` with a generated `ExportOptions.plist` (method `app-store-connect`, automatic signing, team from env, upload symbols) into `Pause/Builds/iOS-release/ipa/Pause.ipa`.
 4. Upload (optional): either `IOS_UPLOAD=1 make ios-release` (ExportOptions `destination: upload`, sends straight to App Store Connect) or, after the fact, `make ios-upload` (`xcrun altool --upload-app` with the API key).
 
@@ -50,7 +50,7 @@ No devices on the team: `make ios-archive` cannot create the development profile
 | Export compliance | `IOSReleasePostProcess` | `ITSAppUsesNonExemptEncryption = false`. Verified in code: the game only uses HTTPS (Firebase, AdMob, Game Center), OS crypto and a SHA-1 id hash (`AccountLink`), all exempt. Re-check if custom encryption is ever added. |
 | ATT text | Google plist step, from `GoogleMobileAdsSettings.userTrackingUsageDescription` | present in the asset; the post-process logs `[BUILD] ERROR` if the key is missing from the output |
 | AdMob app id | Google plist step | `GADApplicationIdentifier` from `adMobIOSAppId` (`...~1298571462`) |
-| SKAdNetworkItems | Google plist step (`GoogleMobileAdsSKAdNetworkItems.xml`, GMA plugin 11.6.0) | injected by the plugin; refresh the plugin to refresh the list |
+| SKAdNetworkItems | Google plist step (`GoogleMobileAdsSKAdNetworkItems.xml`, GMA plugin 11.6.0), then `AdsIosPods` merges LevelPlay's and Unity Ads' IDs (`Editor/Ads/LevelPlaySKAdNetworkItems.xml`), deduplicated | refresh the plugin / the vendored LevelPlay list (URLs in its header) to refresh |
 | Unused usage keys | `IOSReleasePostProcess` | camera/mic/location/photos/contacts/etc. are removed if something added them |
 | Full screen | `IOSReleasePostProcess` | `UIRequiresFullScreen = true` (portrait only; without it iPad validation wants all four orientations) |
 | `UIRequiredDeviceCapabilities` | `IOSReleasePostProcess` | `arm64` ensured (Unity adds the rest, e.g. metal) |
@@ -77,7 +77,7 @@ Upload failure triage: "build number already used" -> raise `PAUSE_IOS_BUILD_NUM
 - [ ] Game Center: leaderboards and achievements configured (separate job), same ids as the code
 - [ ] `make ios-release` produces `Pause.ipa`; open `Builds/iOS-release/Pause.xcarchive` > Info.plist: check `ITSAppUsesNonExemptEncryption`, `GADApplicationIdentifier`, `SKAdNetworkItems`, `NSUserTrackingUsageDescription`, no stray usage keys; Xcode Organizer > archive > "Generate Privacy Report" lists the merged manifests (no missing-API warnings)
 - [ ] Upload processes in TestFlight without warnings emails (ITMS-9xxxx)
-- [ ] Internal testing on a real iPhone (and an iPad if iPad stays supported): launch, ATT prompt after the UMP form, ads load, Game Center sign-in, achievements, cloud save, shared leaderboard (App Check with App Attest: check the Firebase App Check metrics show verified iOS requests)
+- [ ] Internal testing on a real iPhone (and an iPad if iPad stays supported): launch, ATT prompt after the UMP form, ads load (LevelPlay / Unity Ads; the phone registered as a test device first, never tap a live ad), Game Center sign-in, achievements, cloud save, shared leaderboard (App Check with App Attest: check the Firebase App Check metrics show verified iOS requests)
 - [ ] App privacy answers entered (`docs/release/app-privacy-ios.md` plus the ads rows), privacy policy URL set
 - [ ] Screenshots: iPhone 6.9" (and iPad 13" if iPad is supported); age rating; export compliance answered; submit for review (never automatically)
 

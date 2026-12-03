@@ -1,10 +1,17 @@
 using System;
 
-// Used wherever a real SDK is not available (editor, tests, desktop): loads "succeed" at once,
+// Used wherever a real SDK is not available (editor, tests, desktop; Off() on devices with no usable provider): loads "succeed" at once,
 // shows are simulated by the caller ticking. Behaviour is scriptable for tests.
 public class StubAdProvider : IAdProvider
 {
     public bool canRequestAds = true;
+
+    // The no-ads provider for a device build (a placeholder LevelPlay ID, or the Stub choice): consent says "cannot
+    // request ads", so AdController blocks at once -- no consent form, no load, no show, no banner, ever.
+    public static StubAdProvider Off()
+    {
+        return new StubAdProvider { canRequestAds = false, loadSucceeds = false, bannerAvailable = false };
+    }
     public bool privacyOptionsRequired;
     public bool interstitialReady, rewardedReady, quickReady;
     public int quickLoads, quickShows;

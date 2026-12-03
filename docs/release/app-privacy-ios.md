@@ -2,6 +2,8 @@
 
 **Update 2026-11-21: ads are ON in iOS v1.0 (`AdsConfig.EnabledOnIos = true`).** The label must therefore include the AdMob rows in the next section, merged with the leaderboard rows further down. The leaderboard section's "Data Used to Track You: nothing" no longer holds for the app as a whole: the app tracks (IDFA, with ATT consent) for third-party advertising. The app's own privacy manifest does NOT set `NSPrivacyTracking` and has no `NSPrivacyTrackingDomains` (IOSReleasePostProcess removes them): Apple rejects tracking=true with an empty domain list (ITMS-91064), and listing Google's ad domains would block ads when ATT is denied. The App Store Connect label still declares tracking via IDFA after ATT.
 
+**Update 2026-12-03: the ads now come from Unity LevelPlay + Unity Ads** ([levelplay.md](../monetization/levelplay.md), "Store forms that change"). AdMob stays in the binary (off), so keep its rows and add LevelPlay's and Unity Ads' (Purchase History is new from Unity Ads; confirm at submission).
+
 ## AdMob ads rows (add to the label)
 
 Based on Google's published "Data disclosure" for the Google Mobile Ads SDK on iOS (https://developers.google.com/admob/ios/privacy/strategies and the Apple data-disclosure page linked there). Re-fetch at submission time; rows marked **CONFIRM** are uncertain.

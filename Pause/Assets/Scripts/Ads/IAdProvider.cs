@@ -1,8 +1,8 @@
 using System;
 
-// The seam between the game's ad rules and an ad SDK. AdMobProvider (Android / iOS device
-// builds) and StubAdProvider (editor, tests, other platforms) implement it; nothing else in
-// the game touches an SDK type. Every callback is invoked on Unity's main thread.
+// The seam between the game's ad rules and an ad SDK. LevelPlayProvider (the default on Android / iOS
+// devices), AdMobProvider (kept, off: AdProviderChoice) and StubAdProvider (editor, tests, other platforms,
+// and the no-ads device fallback) implement it; nothing else in the game touches an SDK type. Every callback is invoked on Unity's main thread.
 public sealed class AdShowEvents
 {
     public Action opened;        // the full-screen ad is on screen
@@ -13,7 +13,7 @@ public sealed class AdShowEvents
 
 public interface IAdProvider
 {
-    // UMP: update the consent state and show the form when one is required (EEA / UK).
+    // Consent (Google UMP for every provider): update the consent state and show the form when one is required (EEA / UK).
     // done(canRequestAds). Must be called before anything else.
     void GatherConsent(Action<bool> done);
 
