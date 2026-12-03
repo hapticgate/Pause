@@ -28,4 +28,4 @@ Per ship, two 256 px-cell strips in the neon pixel-art style, Point filter, tran
 Ultimates also get a muzzle flash and trail in the strip if room (cells 12-15 of impact optional).
 
 ## Previews (dock)
-Baked looping frame-sequence atlases (no VideoPlayer): for each ship, ~24 frames secondary + ~24 frames ultimate, captured in play mode by a batchmode editor tool, shown above the LAUNCH/BUY card (tap to toggle ultimate / secondary).
+Baked looping frame-sequence atlases (no VideoPlayer): for each ship, ~24 frames secondary + ~24 frames ultimate, captured in play mode by a batchmode editor tool, shown above the LOCK IN/BUY card (LAUNCH until 2026-12-03) (tap to toggle ultimate / secondary).

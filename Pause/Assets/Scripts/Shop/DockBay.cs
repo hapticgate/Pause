@@ -69,6 +69,8 @@ public partial class DockBay : MonoBehaviour
     float silhouette;                        // 1 = ink shadow, 0 = full art
     float flash;                             // white fill during the reveal
     float reveal = -1f;                      // reveal progress 0..1, <0 idle
+    float lockIn = -1f;                      // LOCK IN clamp progress 0..1, <0 idle
+    Vector3 restScale = Vector3.one;         // the parked hull's scale (the clamp squashes around it)
 
     public static DockBay Create(Transform parent, int index, Font font)
     {
@@ -121,6 +123,7 @@ public partial class DockBay : MonoBehaviour
         if (rest != null && rest.bounds.size.x > 0f && rest.bounds.size.y > 0f)
             k2 = Mathf.Min(HullBox.x / rest.bounds.size.x, HullBox.y / rest.bounds.size.y);
         ship.localScale = new Vector3(k2, k2, 1f);
+        restScale = ship.localScale;
         hullHalfSize = rest != null ? (Vector2)rest.bounds.extents * k2 : new Vector2(.3f, .3f);
         shadow.transform.localScale = new Vector3(hullHalfSize.x * 2.4f / .64f, hullHalfSize.y * 2.2f / .64f, 1f);
 
@@ -399,6 +402,48 @@ public partial class DockBay : MonoBehaviour
         if (reveal >= 1f) { reveal = -1f; silhouette = 0f; flash = 0f; }
     }
 
+    // LOCK IN (SpaceDock.LockIn): the bay's clamps take the hull -- a quick squash down onto the pad, a small
+    // rebound, and a white pulse through the hull -- while the bay stays powered and lit. No take-off.
+    public const float LockInTime = .45f;
+    public const float LockInSquash = .08f, LockInRebound = .035f, LockInFlash = .45f;
+    public bool LockingIn { get { return lockIn >= 0f; } }
+    public float LockInScale { get { return LockInScaleAt(lockIn); } }
+
+    public void BeginLockIn()
+    {
+        if (Launching || silhouette > 0f) return;
+        lockIn = 0f;
+        Powered = true;
+        enabled = true;
+    }
+
+    // Hull scale (x rest) over the beat: down to 1 - squash by 30%, up past 1 by the rebound, settle at 1.
+    public static float LockInScaleAt(float u)
+    {
+        if (u < 0f || u >= 1f) return 1f;
+        const float Down = .3f;
+        if (u < Down) return 1f - LockInSquash * Mathf.Sin(Mathf.PI * .5f * u / Down);
+        float k = (u - Down) / (1f - Down);
+        return Mathf.Lerp(1f - LockInSquash, 1f, DockTween.InOutCubic(Mathf.Clamp01(k * 2f))) + LockInRebound * Mathf.Sin(Mathf.PI * k) * (1f - k);
+    }
+
+    // The white pulse: sharp in at the clamp, then out.
+    public static float LockInFlashAt(float u)
+    {
+        if (u < 0f || u >= 1f) return 0f;
+        return u < .15f ? LockInFlash * u / .15f : LockInFlash * (1f - (u - .15f) / .85f) * (1f - (u - .15f) / .85f);
+    }
+
+    // Settles the beat at once (a launch starting mid-beat takes the hull at its rest scale).
+    public void EndLockIn() { if (lockIn >= 0f) StepLockIn(1f); }
+
+    void StepLockIn(float u)
+    {
+        lockIn = u >= 1f ? -1f : u;
+        if (reveal < 0f) flash = LockInFlashAt(lockIn);
+        if (!Launching) ship.localScale = restScale * LockInScaleAt(lockIn);
+    }
+
     public bool Silhouetted { get { return silhouette > 0f; } }
     public float SilhouetteAmount { get { return silhouette; } }
     public float FlashAmount { get { return flash; } }
@@ -430,6 +475,7 @@ public partial class DockBay : MonoBehaviour
         float target = Powered || Launching ? 1f : 0f;
         power = Mathf.MoveTowards(power, target, dt / PowerTime);
         if (reveal >= 0f) StepReveal(reveal + dt / RevealTime);
+        if (lockIn >= 0f) StepLockIn(lockIn + dt / LockInTime);
         float p = DockTween.InOutCubic(power);
         ApplyPower(p);
 
@@ -451,7 +497,7 @@ public partial class DockBay : MonoBehaviour
             SetShadow(bob * .6f, .55f);
         }
 
-        if (!Powered && !Launching && power <= 0f && reveal < 0f)
+        if (!Powered && !Launching && power <= 0f && reveal < 0f && lockIn < 0f)
         {
             if (wind) { spin = 0f; ship.localRotation = Quaternion.identity; }
             ApplyPower(0f);
@@ -494,6 +540,7 @@ public partial class DockBay : MonoBehaviour
     public void SnapPower()
     {
         if (reveal >= 0f) StepReveal(1f);
+        EndLockIn();
         power = Powered || Launching ? 1f : 0f;
         ApplyPower(power);
     }

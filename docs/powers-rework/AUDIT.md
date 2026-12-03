@@ -98,7 +98,7 @@ Rough meter economy: 100 points at +3 per small dust, +6 per large dust, +5 per 
 - Files in `Scripts/Shop/`:
   - `SpaceDock.cs`: berths, selection, `Select` `:487`, `ShowPopup` `:521`, `Launch`, `Buy`.
   - `DockBay.cs`: each berth with its hull sprite, `HullSize = .64`.
-  - `DockPopup.cs` (794 lines): the LAUNCH/BUY card.
+  - `DockPopup.cs` (794 lines): the LAUNCH/BUY card (since 2026-12-03 LOCK IN / LOCKED IN / BUY: LOCK IN equips without flying, LIFT OFF always flies the locked-in ship).
   - `DockLayout.cs`: rack math.
   - `DockArt.cs`: UI sprites.
   - `DockTween.cs`, `DockLaunchFlame.cs`.

@@ -65,7 +65,9 @@ public static class UiContrastTest
         Style("codex category pill / PLAY chip (ink on teal)", CodexUi.Ink, CodexUi.Accent);
         Style("leaderboard filled action: SIGN IN, RETRY, SYNC NOW (bone on InfoDeep)", AkiraPalette.Bone, TagPalette.InfoDeep);
         Style("leaderboard outline button (bone on card)", AkiraPalette.Bone, AkiraPalette.Card);
-        Style("dock LAUNCH (ink on cyan)", DockArt.Ink, DockArt.Cyan);
+        Style("dock LOCK IN (ink on cyan)", DockArt.Ink, DockArt.Cyan);
+        Style("dock LOCKED IN (cyan on gun metal)", DockPopup.LockedInLabel, DockPopup.LockedInFill);
+        Style("dock BUY (ink on gold)", DockArt.Ink, DockArt.Gold);
         // the neon cyan stays a TYPE / accent colour: it fails under bone type, which is why nothing fills with it
         Check("bone on the neon cyan is unreadable (" + Contrast(AkiraPalette.Bone, TagPalette.Info).ToString("0.00") + ":1), so it is not a fill",
               Contrast(AkiraPalette.Bone, TagPalette.Info) < MinContrast);

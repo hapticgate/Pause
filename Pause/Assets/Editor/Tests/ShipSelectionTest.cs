@@ -4,19 +4,22 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// "The ship picked in the space dock is the ship that flies."
+// "The ship locked in in the space dock is the ship that flies."
 //
 // For every roster ship this drives the real dock (shopS6): tap its berth,
-// press the popup's LAUNCH (or LIFT-OFF), then opens gameS1 and runs the real
+// press the popup's LOCK IN (no take-off), then LIFT-OFF, then opens gameS1 and runs the real
 // spawner, and checks the ship that appears is that ship -- by its art, not
 // just its index: the hull's texture is the roster ship's own art, the same
 // art its dock berth showed, and stays that way once the 2016 prefab's own
 // components (lifeControler, the hull Animator) have had their turn. The
 // hand-off between the scenes is PlayerPrefs alone ("spawnShip"), so each
-// LAUNCH's saved value is replayed into gameS1.
+// LOCK IN's saved value is replayed into gameS1.
 //
 // Also: developer mode, partial ownership and the not-owned fallback, the
-// tutorial, BACK then PLAY from the start menu, and the per-ship tables.
+// tutorial, BACK then PLAY from the start menu, the per-ship tables, and LOCK IN
+// itself: no take-off, kept across a dock re-open, LIFT-OFF flying the locked-in
+// ship whatever was browsed since, buying locking in, a skin preview never
+// locking in.
 public static class ShipSelectionTest
 {
     static int fails;
@@ -52,7 +55,8 @@ public static class ShipSelectionTest
         BackNavigator.LoadScene = scene => { };
         try { PartialOwnership(); }
         finally { BackNavigator.LoadScene = realLoad; ShopCatalog.OpenOnHome = false; }
-        LiftOffUsesTheSelection();
+        LiftOffFliesTheLockedInShip();
+        LockInKeepsTheShip();
         BackThenPlayKeepsTheSelection();
         Tutorial();
 
@@ -119,8 +123,8 @@ public static class ShipSelectionTest
 
     // Tap the ship's berth -- found by its slot in the cheapest-first rack,
     // not by its bay object, so the slot -> ShipId mapping is what's tested --
-    // and press the popup button (LAUNCH if owned). Returns the art the berth
-    // showed and what LAUNCH saved.
+    // and press the popup button (LOCK IN if owned; LOCKED IN does nothing). Returns the art the berth
+    // showed and what LOCK IN saved.
     static int TapAndPress(SpaceDock dock, int id, out Sprite dockArt)
     {
         dockArt = dock.bays[id] != null ? dock.bays[id].hull.sprite : null;
@@ -260,8 +264,12 @@ public static class ShipSelectionTest
             dockArt[id] = art;
             Check(context + ": berth slot " + SpaceDock.SlotOf(id) + " selects " + Label(id), tappedRight);
             Check(context + ": " + Label(id) + " is parked in full colour, not as a silhouette", !dock.bays[id].Silhouetted);
-            Check(context + ": LAUNCH on " + Label(id) + " starts the launch", dock.Launching);
-            Check(context + ": LAUNCH on " + Label(id) + " saves it (" + saved[id] + ")", saved[id] == id);
+            Check(context + ": LOCK IN on " + Label(id) + " saves it (" + saved[id] + ")", saved[id] == id);
+            Check(context + ": LOCK IN on " + Label(id) + " does not take off, the card reads LOCKED IN",
+                  !dock.Launching && dock.popup.Visible && dock.popup.CurrentMode == DockPopup.Mode.LockedIn &&
+                  dock.popup.ButtonLabel.text == DockPopup.LockedInText);
+            dock.LiftOff();
+            Check(context + ": LIFT-OFF then flies " + Label(id), dock.Launching && dock.LiftOffIndex() == id);
         }
 
         EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);
@@ -340,7 +348,7 @@ public static class ShipSelectionTest
             Check("partial: " + Label(id) + (isOwned ? " shows its art" : " is a black silhouette until bought"),
                   tappedRight && dock.bays[id].Silhouetted == !isOwned);
             if (isOwned)
-                Check("partial: LAUNCH on owned " + Label(id) + " saves it", saved[id] == id && dock.Launching);
+                Check("partial: LOCK IN on owned " + Label(id) + " saves it, no take-off", saved[id] == id && !dock.Launching);
             else
                 Check("partial: unowned " + Label(id) + " offers BUY, keeps the selection",
                       saved[id] == 4 && !dock.Launching && !ShipId.IsOwned(id));
@@ -375,18 +383,21 @@ public static class ShipSelectionTest
         CheckIsShip("bought key \"False\"", SpawnInGame(), ShipId.Starter, null);
     }
 
-    static void LiftOffUsesTheSelection()
+    // LIFT-OFF flies the locked-in ship. Tapping (browsing) another ship changes nothing that flies.
+    static void LiftOffFliesTheLockedInShip()
     {
         Own(9, 12);
         EditorSceneLoader.Open("shopS6", OpenSceneMode.Single);
 
-        // Equipped 12, tap 9, press LIFT-OFF (menuButton.play): flies 9.
+        // Locked in 12, tap 9, press LIFT-OFF (menuButton.play): flies 12.
         PlayerPrefs.SetInt(ShipId.SelectedKey, 12);
         var dock = FreshDock();
         dock.Tap(dock.bays[9].transform.position);
+        Check("tapping a ship only browses it: its card offers LOCK IN, nothing is saved",
+              dock.Selected == 9 && dock.popup.CurrentMode == DockPopup.Mode.LockIn && PlayerPrefs.GetInt(ShipId.SelectedKey) == 12);
         new GameObject("~menu").AddComponent<menuButton>().play();
-        Check("LIFT-OFF after tapping a ship launches that ship",
-              dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 9);
+        Check("LIFT-OFF after tapping another ship flies the locked-in ship",
+              dock.Launching && dock.LiftOffIndex() == 12 && PlayerPrefs.GetInt(ShipId.SelectedKey) == 12);
 
         // The legacy flyOffChecker hand-off does the same.
         PlayerPrefs.SetInt(ShipId.SelectedKey, 12);
@@ -394,23 +405,138 @@ public static class ShipSelectionTest
         dock.Tap(dock.bays[9].transform.position);
         rotateRight.flyOffChecker = true;
         Call(new GameObject("~rr").AddComponent<rotateRight>(), "Update");
-        Check("the flyOffChecker hand-off launches the tapped ship",
-              dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 9);
+        Check("the flyOffChecker hand-off flies the locked-in ship, not the tapped one",
+              dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 12);
 
-        // Tapping an unowned ship, then LIFT-OFF, flies the equipped one.
+        // Tapping an unowned ship, then LIFT-OFF, flies the locked-in one.
         PlayerPrefs.SetInt(ShipId.SelectedKey, 12);
         dock = FreshDock();
         dock.Tap(dock.bays[5].transform.position);
         new GameObject("~menu2").AddComponent<menuButton>().play();
-        Check("LIFT-OFF with an unowned ship tapped launches the equipped ship",
+        Check("LIFT-OFF with an unowned ship tapped flies the locked-in ship",
               dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 12);
 
-        // Nothing tapped: the equipped ship.
+        // Nothing tapped: the locked-in ship.
         PlayerPrefs.SetInt(ShipId.SelectedKey, 9);
         dock = FreshDock();
         new GameObject("~menu3").AddComponent<menuButton>().play();
-        Check("LIFT-OFF with nothing tapped launches the equipped ship",
+        Check("LIFT-OFF with nothing tapped flies the locked-in ship",
               dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 9);
+
+        // LOCK IN 9, browse 12, LIFT-OFF: flies 9.
+        PlayerPrefs.SetInt(ShipId.SelectedKey, 12);
+        dock = FreshDock();
+        dock.Tap(dock.bays[9].transform.position);
+        dock.popup.Press();
+        dock.Tap(dock.bays[12].transform.position);
+        Check("after LOCK IN on 9, browsing 12 shows LOCK IN on 12's card",
+              dock.Selected == 12 && dock.popup.CurrentMode == DockPopup.Mode.LockIn && dock.popup.ButtonLabel.text == DockPopup.LockInText);
+        new GameObject("~menu4").AddComponent<menuButton>().play();
+        Check("LIFT-OFF after locking in 9 and browsing 12 flies 9",
+              dock.Launching && dock.LiftOffIndex() == 9 && PlayerPrefs.GetInt(ShipId.SelectedKey) == 9);
+    }
+
+    // LOCK IN: equips and saves without taking off, moves with the next LOCK IN, survives leaving the dock, is what
+    // buying does, and never takes a skin preview.
+    static void LockInKeepsTheShip()
+    {
+        Own(9, 12);
+        PlayerPrefs.SetInt(ShipId.SelectedKey, 12);
+        EditorSceneLoader.Open("shopS6", OpenSceneMode.Single);
+        var dock = FreshDock();
+        Check("the locked-in ship's berth carries the equipped marker", dock.bays[12].Equipped && !dock.bays[9].Equipped);
+        dock.Select(12);
+        Check("the locked-in ship's card reads LOCKED IN on the dark fill, no EQUIPPED line",
+              dock.popup.CurrentMode == DockPopup.Mode.LockedIn && dock.popup.ButtonLabel.text == DockPopup.LockedInText &&
+              dock.popup.ButtonFill == DockPopup.LockedInFill && dock.popup.ButtonLabel.color == DockPopup.LockedInLabel);
+        int lockIns = dock.LockIns;
+        dock.popup.Press();
+        Check("pressing LOCKED IN does nothing", dock.LockIns == lockIns && !dock.Launching && dock.popup.CurrentMode == DockPopup.Mode.LockedIn);
+
+        // lock without launch
+        dock.Select(9);
+        Check("another owned ship's card offers LOCK IN (ink on cyan)",
+              dock.popup.CurrentMode == DockPopup.Mode.LockIn && dock.popup.ButtonFill == DockArt.Cyan && dock.popup.ButtonLabel.color == DockArt.Ink);
+        int saves = PrefsSaver.SaveCount, sounds = DockLockInSound.Plays;
+        dock.popup.Press();
+        Check("LOCK IN equips and saves at once", PlayerPrefs.GetInt(ShipId.SelectedKey) == 9 && ShipId.Equipped() == 9 && PrefsSaver.SaveCount > saves);
+        Check("LOCK IN never takes off: the dock stays, the card stays up and reads LOCKED IN",
+              !dock.Launching && dock.popup.Visible && dock.Selected == 9 && dock.popup.CurrentMode == DockPopup.Mode.LockedIn);
+        Check("the lock-in beat: the bay is powered and its clamps take the hull, with a confirm",
+              dock.bays[9].Powered && dock.bays[9].LockingIn && DockLockInSound.Plays == sounds + 1);
+        dock.bays[9].SendMessage("StepLockIn", .2f);
+        Check("the clamp squashes the hull and flashes it", dock.bays[9].LockInScale < 1f && dock.bays[9].FlashAmount > 0f);
+        dock.bays[9].EndLockIn();
+        Check("the beat settles back to the rest scale", !dock.bays[9].LockingIn && Mathf.Approximately(dock.bays[9].LockInScale, 1f) && dock.bays[9].FlashAmount == 0f);
+        Check("the berth markers move to 9", dock.bays[9].Equipped && !dock.bays[12].Equipped);
+
+        // locking another ship moves the lock
+        dock.Select(12);
+        dock.popup.Press();
+        Check("LOCK IN on 12 moves the lock", ShipId.Equipped() == 12 && dock.popup.CurrentMode == DockPopup.Mode.LockedIn && !dock.Launching);
+        dock.Select(9);
+        Check("and 9's card offers LOCK IN again", dock.popup.CurrentMode == DockPopup.Mode.LockIn);
+        dock.popup.Press();
+
+        // persists across a dock re-open (and what PrefsSaver wrote)
+        PrefsSaver.SaveNow();
+        PlayerPrefs.Save();
+        EditorSceneLoader.Open("shopS6", OpenSceneMode.Single);
+        var shop = Object.FindFirstObjectByType<shopingShips>();
+        if (shop != null) Call(shop, "Start");
+        dock = FreshDock();
+        Check("after leaving and coming back, 9 is still locked in", ShipId.Equipped() == 9 && dock.bays[9].Equipped && dock.LiftOffIndex() == 9);
+        dock.Select(9);
+        Check("and its card reads LOCKED IN", dock.popup.CurrentMode == DockPopup.Mode.LockedIn);
+        dock.Select(12);
+        dock.Deselect();
+        Check("browsing then closing a card keeps 9 locked in", ShipId.Equipped() == 9 && dock.LiftOffIndex() == 9);
+
+        // a skin preview never locks in
+        dock.Select(9);
+        int locked = 0;
+        for (int skin = 1; skin < ShipSkins.CountFor(9); skin++)
+            if (!ShipSkins.IsOwned(9, skin)) { locked = skin; break; }
+        if (locked > 0)
+        {
+            dock.popup.TapSwatch(locked);
+            Check("previewing an unbought colour offers BUY, not LOCK IN", dock.PreviewingSkin && dock.popup.CurrentMode == DockPopup.Mode.BuySkin);
+            int equippedSkin = ShipSkins.Equipped(9);
+            dock.Select(12);
+            dock.popup.TapSwatch(locked < ShipSkins.CountFor(12) ? locked : 1);
+            dock.LockIn(12);
+            Check("LOCK IN over a preview drops the preview: the ship locks in with its own colour",
+                  ShipId.Equipped() == 12 && !ShipSkins.IsPreviewing(12) && ShipSkins.Shown(12) == ShipSkins.Equipped(12) &&
+                  ShipSkins.Equipped(9) == equippedSkin);
+            dock.Select(9);
+            dock.popup.TapSwatch(locked);
+            dock.LiftOff();
+            Check("LIFT-OFF with a preview up flies the locked-in ship without the preview",
+                  dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 12 && !ShipSkins.IsPreviewing(9));
+        }
+        else Check("ship 9 has an unbought colour to preview", false);
+
+        // buying locks in
+        Own(9, 12);
+        PlayerPrefs.SetInt(ShipId.SelectedKey, 9);
+        int buy = 3;
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, shopingShips.CostFor(buy) + 10f);
+        dock = FreshDock();
+        dock.Select(buy);
+        Check("an unowned ship's card offers BUY", dock.popup.CurrentMode == DockPopup.Mode.Buy && dock.popup.ButtonLabel.text == "BUY");
+        dock.popup.Press();
+        Check("buying a ship locks it in", ShipId.IsOwned(buy) && ShipId.Equipped() == buy && dock.LiftOffIndex() == buy && !dock.Launching);
+        Check("its card reads LOCKED IN at once", dock.popup.CurrentMode == DockPopup.Mode.LockedIn && dock.popup.ButtonLabel.text == DockPopup.LockedInText);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
+
+        // the locked-in ship is the one PLAY from home and the tutorial fly
+        dock.Select(12);
+        dock.popup.Press();
+        dock.Select(9);   // browse, never lock
+        GameStateReset.Clear();
+        EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);
+        CheckIsShip("PLAY from home after LOCK IN on 12 and browsing 9", SpawnInGame(), 12, null);
+        Check("the tutorial (ColdOpen) takes the locked-in ship too", ShipId.Equipped() == 12);
     }
 
     static void BackThenPlayKeepsTheSelection()
@@ -421,7 +547,7 @@ public static class ShipSelectionTest
         var dock = FreshDock();
         Sprite art;
         TapAndPress(dock, 6, out art);
-        Check("back/play: LAUNCH saved ship 6", PlayerPrefs.GetInt(ShipId.SelectedKey) == 6);
+        Check("back/play: LOCK IN saved ship 6", PlayerPrefs.GetInt(ShipId.SelectedKey) == 6);
 
         // Back in the dock (statics re-run, shopingShips.Start runs again),
         // tap another ship but leave with BACK instead of launching.
@@ -432,7 +558,7 @@ public static class ShipSelectionTest
         dock.Tap(dock.bays[11].transform.position);
         GameStateReset.Clear();                       // what BACK does
         EditorSceneLoader.Open("startS4", OpenSceneMode.Single);
-        Check("back/play: the launched ship stays equipped (" + ShipId.Equipped() + ")", ShipId.Equipped() == 6);
+        Check("back/play: the locked-in ship stays equipped (" + ShipId.Equipped() + ")", ShipId.Equipped() == 6);
 
         // PLAY on the start menu goes straight to gameS1.
         EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);

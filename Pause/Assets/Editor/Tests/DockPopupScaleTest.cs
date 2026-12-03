@@ -168,8 +168,41 @@ public static class DockPopupScaleTest
         popup.ShowSkins(2, 0, 0f);
         Check("the tallest card (owned + preview) fits the safe view of a short phone",
               popup.WorldRect.height + popup.TailLength <= popup.safeView.height + .001f && popup.WorldRect.width <= popup.safeView.width + .001f);
+        // LOCK IN / LOCKED IN on that phone: whole, at the full type size, inside the button, and the card no taller.
+        float ownedH = popup.CurrentHeight;
+        int savedShip = PlayerPrefs.GetInt(ShipId.SelectedKey, ShipId.Starter);
+        PlayerPrefs.SetInt(ShipId.SelectedKey, ShipId.Starter);
+        popup.Show(2, anchor, .3f, true, false, 0f, 0f);
+        popup.ShowSkins(2, 0, 0f);
+        Check("owned, not locked in: the button reads LOCK IN",
+              popup.CurrentMode == DockPopup.Mode.LockIn && popup.ButtonLabel.text == DockPopup.LockInText);
+        LabelFits(popup, "LOCK IN");
+        PlayerPrefs.SetString(ShipId.OwnedKey(2), "True");
+        PlayerPrefs.SetInt(ShipId.SelectedKey, 2);
+        popup.Show(2, anchor, .3f, true, true, 0f, 0f);
+        popup.ShowSkins(2, 0, 0f);
+        Check("locked in: the button reads LOCKED IN and the status line is empty (no EQUIPPED)",
+              popup.CurrentMode == DockPopup.Mode.LockedIn && popup.ButtonLabel.text == DockPopup.LockedInText &&
+              popup.StatusText == "");
+        LabelFits(popup, "LOCKED IN");
+        Check("LOCKED IN keeps the card's size", Mathf.Approximately(popup.CurrentHeight, ownedH) &&
+              popup.WorldRect.height + popup.TailLength <= popup.safeView.height + .001f);
+        PlayerPrefs.SetInt(ShipId.SelectedKey, savedShip);
+        popup.Show(5, anchor, .3f, false, false, 3200f, 0f);
+        Check("an unowned ship still reads BUY", popup.CurrentMode == DockPopup.Mode.Buy && popup.ButtonLabel.text == "BUY");
+        LabelFits(popup, "BUY");
         popup.safeView = new Rect(-50f, -50f, 100f, 100f);
         popup.SetDensity(.0132f);
+    }
+
+    // The action label is drawn whole at its full size inside the button (SetButtonText shrinks only what overflows).
+    static void LabelFits(DockPopup popup, string what)
+    {
+        var label = popup.ButtonLabel;
+        float room = ((RectTransform)popup.ActionButton.transform).rect.width;
+        Check(what + ": the label is at the full " + DockPopup.ButtonSize + " (" + label.fontSize + ") and fits the button (" +
+              label.preferredWidth.ToString("F0") + " of " + room.ToString("F0") + " units)",
+              label.fontSize == DockPopup.ButtonSize && label.preferredWidth <= room);
     }
 
     // Wide / Ultra (a desktop window): the card is docked to its pane and fit to it, no PopupScale shrink.

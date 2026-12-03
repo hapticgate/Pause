@@ -227,10 +227,10 @@ public static class BackNavigationTest
         loads.Clear();
         dock.Tap(dock.bays[6].transform.position);
         dock.LiftOff();
-        Check("dock: LIFT-OFF launches the selection", dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 6);
+        Check("dock: LIFT-OFF flies the locked-in ship, not the one tapped", dock.Launching && PlayerPrefs.GetInt(ShipId.SelectedKey) == 11);
         BackNavigator.Back();
         Check("dock: Back during the launch does nothing", dock.Launching && loads.Count == 0 &&
-              PlayerPrefs.GetInt(ShipId.SelectedKey) == 6);
+              PlayerPrefs.GetInt(ShipId.SelectedKey) == 11);
 
         Object.DestroyImmediate(dock.gameObject);
         Check("dock: a destroyed dock is no longer a layer", !BackNavigator.IsRegistered(dock));
