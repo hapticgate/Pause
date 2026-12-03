@@ -36,12 +36,15 @@ public static class DesertTuning
     // ---- brightness ----------------------------------------------------------
     // ROUND 5 (2026-11): the four ground sets are the owner-approved painted scenes -- v1 khaki dune sea, v2 the red-rock Gorge of Ammar (2026-11-30 story loop), v3 rose
     // dusk rock oasis, v4 purple night craters -- bright and colourful, props in their natural colours, so NO set is darkened or
-    // graded any more: every VariantBrightness entry is 1 (it was 1 / 1.05 / 1.12 / 1 for the old dark-base art, which was lifted to its
+    // graded any more: every VariantBrightness entry is 1 but v3's lane dim (below) (it was 1 / 1.05 / 1.12 / 1 for the old dark-base art, which was lifted to its
     // tile caps). The day sets are the bright ones (mean luminance .53 / .47 / .41) and the night side is held far below them (.17):
     // DesertBackdropTest keeps v4 <= v1 and "night < .92 x day". Tile caps live in WorldBackdropTest (Desert-only, retuned to this art)
     // and enemy readability on the bright lanes in WorldBackdropTest.CheckReadability / DesertBackdropTest.Brightness.
     public static float Brightness = 1f;
-    public static readonly float[] VariantBrightness = { 1f, 1f, 1f, 1f, 1f };   // index = variant (0 none)
+    // 2026-12-03: v3 "Salt Flat" (the 2026-12-01 story-loop redo, a darker, salt-capped tile: lane median luminance ~.20 -> ~.157)
+    // landed its lane between the pale hull's and the indigo shadow's reach (2.48:1); v3 is drawn a touch darker (.88: lane ~.13,
+    // the hull reads >= 2.6:1 at every scroll position), the art untouched (DesertBackdropTest.Brightness).
+    public static readonly float[] VariantBrightness = { 1f, 1f, 1f, .88f, 1f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.3f;
     public static float PlumeShare = 1f;
