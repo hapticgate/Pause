@@ -44,6 +44,8 @@ public static class FirstTimeHintsTest
             GateAudio.MutedSource = () => false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Table();
+            ShieldLine();
+            ChipFits();
             Store();
             OptionsReplay();
             ChipLife();
@@ -53,6 +55,7 @@ public static class FirstTimeHintsTest
             Covering();
             Urgent();
             SelfPause();
+            MineFreeze();
             BlinkEndsIt();
             Cap();
             ChipTap();
@@ -71,6 +74,16 @@ public static class FirstTimeHintsTest
             TouchInput.PressedOverride = null;
             TouchInput.PositionOverride = null;
             FirstTimeHints.Runner = null;
+            EnemyThreat.ForceShooting = false;
+            EnemyThreat.Reset();
+            RailMineLaser.AngleOverride = null;
+            RailMineLasers.Clear();
+            SpawnSpace.ClockOverride = null;
+            EliteSystem.Clear();
+            EliteSystem.PlayerOverride = null;
+            ScreenInfo.ClearOverride();
+            BossRails.Reset();
+            score.pauseCounter = 0;
         }
         Debug.Log("[HINTS] failures: " + fails);
         return fails;
@@ -150,9 +163,10 @@ public static class FirstTimeHintsTest
         Check("one save bit each: eleven different PlayerPrefs keys under hint_seen_", unique && keys.Count == 11 && FirstTimeHints.AllKeys().Length == 11);
         Check("every line is one short line (longest " + longest + " characters, at most 48) with something emphasised, and a stated trigger", lines && marks && triggers);
 
-        Check("a self-pause only where the mock has one: the first enemy (2.2 s), a mine's aim line (1.3 s), the first elite (1.4 s)",
-              FirstTimeHints.Def(HintId.Blink).selfPause == 2.2f && FirstTimeHints.Def(HintId.MineLaser).selfPause == 1.3f &&
-              FirstTimeHints.Def(HintId.Elite).selfPause == 1.4f && SelfPauseCount() == 3);
+        Check("a self-pause only where the mock has one, all one length (" + FirstTimeHints.SelfPauseSeconds + " s): the first enemy, a mine's warning line, the first elite",
+              FirstTimeHints.SelfPauseSeconds == 3.5f && FirstTimeHints.Def(HintId.Blink).selfPause == FirstTimeHints.SelfPauseSeconds &&
+              FirstTimeHints.Def(HintId.MineLaser).selfPause == FirstTimeHints.SelfPauseSeconds &&
+              FirstTimeHints.Def(HintId.Elite).selfPause == FirstTimeHints.SelfPauseSeconds && SelfPauseCount() == 3);
         Check("a ring marks the enemy and the elite while it holds", FirstTimeHints.Def(HintId.Blink).ring && FirstTimeHints.Def(HintId.Elite).ring && !FirstTimeHints.Def(HintId.MineLaser).ring);
         bool readable = true;
         string dwell = "";
@@ -180,6 +194,68 @@ public static class FirstTimeHintsTest
               FirstTimeHints.Plain("*Aim line* = laser") == "Aim line = laser" &&
               FirstTimeHints.Rich("*Aim line* = laser", Color.red) == "<color=#FF0000>Aim line</color> = laser" &&
               FirstTimeHints.Rich("a *b", Color.red) == "a <color=#FF0000>b</color>" && FirstTimeHints.Rich(null, Color.red) == "");
+    }
+
+    // The shield chip says "ram them. Anything you touch breaks": the shielded hull's contact (collisionDetection's
+    // shielded branch) breaks what it touches, an elite it rams loses a heart (EliteShip.ShieldRam), a boss takes a ram hit.
+    static void ShieldLine()
+    {
+        var def = FirstTimeHints.Def(HintId.Shield);
+        Check("the shield chip teaches the ram, as a chip with no freeze",
+              def.line == "*Shield*: ram them. Anything you touch breaks" && def.selfPause == 0f && def.icon == HintIcon.Thing);
+        string hits = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs"));
+        int safe = hits.IndexOf("if (safe)"), elite = hits.IndexOf("EliteShip.ShieldRam(", safe), boss = hits.IndexOf("BossRam.Ram(", safe),
+            breaks = hits.IndexOf("Pooled.Destroy(hit.gameObject)", safe), unsafeHit = hits.IndexOf("lifeCounter += heartCost", safe);
+        Check("... and the game agrees: shielded, an elite is rammed (a heart), a boss takes a ram, anything else it touches is destroyed",
+              safe > 0 && elite > safe && boss > elite && breaks > boss && unsafeHit > breaks && BossRam.RamWeight >= 1f);
+    }
+
+    // Every line fits its chip, with its icon, at or above the type floor, on every phone the screen-fit rig knows
+    // (the narrowest first): nothing cut off.
+    static void ChipFits()
+    {
+        var runner = NewRunner();
+        var dot = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * .5f);
+        var floor = runner.Ui.GetComponent<UiScaleFloor>();
+        var gen = new TextGenerator();
+        var cut = new List<string>();
+        float narrowest = float.MaxValue;
+        string narrowestOn = "";
+        int devices = 0;
+        foreach (var d in FitDevice.All)
+        {
+            if (d.Aspect >= 1f) continue;   // phones and tablets held upright
+            using (ScreenInfo.Override(d.w, d.h, d.Safe, d.Cutouts, d.ReportedDpi, d.ios))
+            {
+                devices++;
+                if (floor != null) floor.Apply();
+                float sf = Mathf.Max(runner.Ui.scaleFactor, .0001f);
+                foreach (var h in FirstTimeHints.Table)
+                {
+                    runner.SeenForTests(h.id, false);
+                    PlayerPrefs.DeleteKey(FirstTimeHints.KeyOf(h.id));
+                    runner.Fire(h.id, h.icon == HintIcon.Thing ? dot : null);
+                    runner.Tick(now += 1f / 30f, false, Low);
+                    Canvas.ForceUpdateCanvases();
+                    OneSizeText.FitNow(runner.Line);
+                    var t = runner.Line;
+                    var rect = t.rectTransform.rect;
+                    if (rect.width < narrowest) { narrowest = rect.width; narrowestOn = d.id; }
+                    gen.Invalidate();
+                    gen.PopulateWithErrors(t.text, t.GetGenerationSettings(rect.size), t.gameObject);
+                    int want = FirstTimeHints.Plain(h.line).Length;
+                    float pt = t.fontSize * sf / Mathf.Max(.01f, d.pxPerPt);
+                    if (!runner.Showing || runner.Shown != h.id || gen.characterCountVisible < want || t.fontSize < t.resizeTextMinSize ||
+                        t.fontSize < CodexToast.MinType || pt < ScreenFitRig.MinTextPt)
+                        cut.Add(d.id + " " + h.key + " (" + gen.characterCountVisible + "/" + want + " at " + t.fontSize + ")");
+                    runner.Dismiss();
+                }
+            }
+        }
+        ClearBits();
+        Check("every line, with its icon, fits its chip at or above the type floor on " + devices + " upright screens (narrowest line box " +
+              narrowest.ToString("F0") + " units, " + narrowestOn + ")" + (cut.Count > 0 ? ": " + string.Join(", ", cut) : ""),
+              devices > 0 && cut.Count == 0);
     }
 
     static int SelfPauseCount()
@@ -451,7 +527,7 @@ public static class FirstTimeHintsTest
         target.position = new Vector3(1f, 2f, 0f);
         Check("something to read before reacting takes the chip at once", runner.Fire(HintId.Elite, null, target) && runner.Shown == HintId.Elite && runner.ShownLine.Contains("Elite"));
         Check("... and the chip it cut off after half a second is kept to show again", runner.Queued == 1);
-        Check("... and the world holds for the elite's 1.4 s", runner.SelfPausing && runner.HoldsWorld);
+        Check("... and the world holds for the elite's " + FirstTimeHints.SelfPauseSeconds + " s", runner.SelfPausing && runner.HoldsWorld);
         Step(runner, .1f, true, Low);
         Check("the ring sits on the elite", runner.Ring.enabled && Vector2.Distance(runner.Ring.transform.position, target.position) < 1e-4f);
         Step(runner, Turn(HintId.Elite), true, Low);
@@ -467,13 +543,15 @@ public static class FirstTimeHintsTest
     {
         var runner = NewRunner();
         runner.Tick(now, true, Low);
-        Check("a rail mine takes aim with the finger down: the world holds by itself, the press is free, the catch sound plays",
+        Check("a rail mine's warning line is up with the finger down: the world holds by itself, the press is free, the catch sound plays",
               runner.Fire(HintId.MineLaser) && runner.SelfPausing && runner.HoldsWorld && runner.FreePress && FirstTimeHints.HoldsWorld && FirstTimeHints.FreePress &&
               runner.SelfPausesUsed == 1 && ColdOpenAudio.Plays(ColdOpenAudio.Sound.Catch) == 1 && !runner.PressOnChip);
-        Step(runner, 1.2f, true, Low);
-        Check("still held at 1.2 s (finger down the whole time: the ship may still be moved, nothing is spent)", runner.HoldsWorld && runner.FreePress);
+        gamePaused = true;   // the held world is a frozen clock (timeScale 0): the chip's reading time waits, as in a run
+        Step(runner, 3.4f, true, Low);
+        Check("still held at 3.4 s (finger down the whole time: the ship may still be moved, nothing is spent)", runner.HoldsWorld && runner.FreePress);
         Step(runner, .2f, true, Low);
-        Check("released by itself after 1.3 s; the chip stays to be read", !runner.HoldsWorld && !runner.SelfPausing && !runner.FreePress && runner.Showing);
+        Check("released by itself after 3.5 s; the chip stays to be read", !runner.HoldsWorld && !runner.SelfPausing && !runner.FreePress && runner.Showing);
+        gamePaused = false;
 
         var paused = NewRunner();
         worldRunning = false;
@@ -489,6 +567,139 @@ public static class FirstTimeHintsTest
         Check("... it fires the next time its moment comes, with its free freeze", cinematic.Fire(HintId.Elite) && cinematic.Showing && cinematic.HoldsWorld);
     }
 
+    // The rail mine hint freezes on the mine's warning line: drawn, on screen, still a warning. The freeze holds the
+    // line for the whole self-pause (the windup is the world's clock), and the beam fires only after the rest of the
+    // warning has run once the world runs again.
+    const float MineDt = 1f / 60f;
+
+    static void MineFreeze()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        EliteSystem.Clear();
+        EnemyThreat.Reset();
+        EnemyThreat.ForceShooting = true;
+        RailMineLaser.AngleOverride = 20f;   // a tilted line: both its ends must be on screen
+        BossRails.Reset();
+        ScreenInfo.ClearOverride();
+        FriendlyFire.OnSceneLoaded("gameS1");
+        buttonClicks.playerDied = false;
+        score.pauseCounter = 0;
+        startMenu.youAreInTutorial = false;
+        moveBackGround.speed = 0f;
+        Time.timeScale = 1f;
+        float clock = 100f;
+        SpawnSpace.ClockOverride = clock;
+        var ship = new GameObject("~HintShip").transform;
+        ship.position = new Vector3(-.5f, 1f, 0f);
+        EliteSystem.PlayerOverride = ship;
+
+        var cam = new GameObject("~HintCam").AddComponent<Camera>();
+        cam.orthographic = true;
+        cam.aspect = 1080f / 2340f;
+        cam.orthographicSize = CameraFit.GameplayHalfWidth / cam.aspect;
+        cam.transform.position = new Vector3(0f, 0f, -10f);
+
+        var def = EnemyRoster.One(0, EnemyRole.Mine);
+        float x = enmiesOnBoard.WorldRailX(false);
+        var rail = new GameObject("RailMineLane");
+        rail.transform.position = new Vector3(x, 1f, 0f);
+        rail.AddComponent<RailLaneScroller>();
+        var mineGo = EnemyFactory.Create(def, new Vector3(x, 1f, 0f), Quaternion.identity);
+        var brain = mineGo.GetComponent<EnemyBrain>();
+        var mount = mineGo.AddComponent<RailMineMount>();
+        mount.MountTo(rail.transform);
+        mount.brain = brain;
+        brain.TargetOverride = ship;
+
+        var runner = NewRunner();
+        runner.Tick(now, true, Low);
+        // one running frame: the runner watches first (it updates before the run), then the mine and its laser
+        System.Action step = () =>
+        {
+            clock += MineDt;
+            SpawnSpace.ClockOverride = clock;
+            brain.Step(MineDt);
+            TestHarness.Send(mount, "LateUpdate");
+            var fb = brain.GetComponent<EnemyFlipbook>();
+            if (fb != null) fb.Advance(MineDt);
+            if (brain.Laser != null) brain.Laser.Place();
+        };
+
+        RailMineLaser l = null;
+        float time = 0f, armedAt = -1f, drawnAt = -1f, firedAt = -1f;
+        bool aimFiredEarly = false;
+        for (int i = 0; i < 60 * 12 && firedAt < 0f; i++)
+        {
+            if (runner.WatchMines(cam)) { firedAt = time; break; }
+            step();
+            time += MineDt;
+            l = brain.Laser ?? l;
+            if (l == null) continue;
+            if (l.State == RailMineLaser.Phase.Aim && armedAt < 0f) armedAt = time;
+            if (l.SightShown && drawnAt < 0f) drawnAt = time;
+            if (l.State == RailMineLaser.Phase.Aim && !l.SightShown && runner.Showing) aimFiredEarly = true;
+        }
+        if (l == null || firedAt < 0f)
+        {
+            Check("a rail mine's warning line sets off its hint", false);
+            Cleanup(runner, brain, rail, ship, cam);
+            return;
+        }
+        float aimLeft = l.AimLeft;
+        Check("the rail mine hint fires on the frame its warning line is first drawn (armed " + F(armedAt) + " s, line drawn " + F(drawnAt) +
+              " s, hint " + F(firedAt) + " s: " + F(firedAt - drawnAt) + " s after the line, " + F(drawnAt - armedAt) + " s after the mine took aim)",
+              !aimFiredEarly && drawnAt > armedAt && firedAt >= drawnAt && firedAt - drawnAt <= MineDt + 1e-4f && runner.Shown == HintId.MineLaser);
+        Check("... its frozen frame: the line is drawn, both its ends and the mine on screen, still a warning (" + F(aimLeft) + " s of it to come)",
+              l.State == RailMineLaser.Phase.Aim && l.SightShown && FirstTimeHintsRunner.LineInView(cam, l.From, l.To) &&
+              FirstTimeHintsRunner.LineInView(cam, brain.transform.position, brain.transform.position) && !l.Live &&
+              aimLeft >= RailMineLaser.AimSeconds * FirstTimeHintsRunner.MineAimShare && runner.HoldsWorld && runner.SelfPausing);
+
+        // The freeze: the world's clock is held (moveBackGround: timeScale 0, so the brain gets no running frame); only
+        // the per-frame placement runs. The line stays drawn and the beam never fires.
+        float held = 0f;
+        bool lineHeld = true;
+        while (runner.HoldsWorld && held < 10f)
+        {
+            now += 1f / 30f;
+            held += 1f / 30f;
+            runner.Tick(now, true, Low);
+            TestHarness.Send(l, "LateUpdate");
+            lineHeld &= l.State == RailMineLaser.Phase.Aim && l.SightShown && !l.Live;
+        }
+        Check("the freeze holds " + F(held) + " s (" + FirstTimeHints.SelfPauseSeconds + " s), the warning line drawn the whole time, no beam",
+              Mathf.Abs(held - FirstTimeHints.SelfPauseSeconds) <= 1f / 30f + 1e-3f && lineHeld && Mathf.Abs(l.AimLeft - aimLeft) < 1e-5f);
+
+        // the world runs again: the beam fires only once the rest of the warning has run
+        float ran = 0f;
+        for (int i = 0; i < 120 && l.State == RailMineLaser.Phase.Aim; i++) { step(); ran += MineDt; }
+        Check("after the freeze the pilot still gets the rest of the warning (" + F(ran) + " s, " + F(aimLeft) + " s left at the freeze) before the beam",
+              l.State == RailMineLaser.Phase.Beam && ran >= aimLeft - MineDt - 1e-4f);
+
+        // a line on screen that is no longer a warning (its beam burning) never sets the hint off
+        Check("a mine whose beam is burning, or whose line is off screen, is no warning to freeze on",
+              !FirstTimeHintsRunner.MineWarningShown(l) && !FirstTimeHintsRunner.LineInView(cam, new Vector3(0f, cam.orthographicSize + 1f, 0f), Vector3.zero));
+        Cleanup(runner, brain, rail, ship, cam);
+    }
+
+    static string F(float v) { return v.ToString("F3"); }
+
+    static void Cleanup(FirstTimeHintsRunner runner, EnemyBrain brain, GameObject rail, Transform ship, Camera cam)
+    {
+        if (brain != null && brain.Laser != null) brain.Laser.Cancel();
+        if (brain != null) Object.DestroyImmediate(brain.gameObject);
+        Object.DestroyImmediate(rail);
+        Object.DestroyImmediate(ship.gameObject);
+        Object.DestroyImmediate(cam.gameObject);
+        Object.DestroyImmediate(runner.gameObject);
+        RailMineLasers.Clear();
+        RailMineLaser.AngleOverride = null;
+        EnemyThreat.ForceShooting = false;
+        EnemyThreat.Reset();
+        SpawnSpace.ClockOverride = null;
+        EliteSystem.PlayerOverride = null;
+        ClearBits();
+    }
+
     static void BlinkEndsIt()
     {
         var runner = NewRunner();
@@ -496,7 +707,7 @@ public static class FirstTimeHintsTest
         runner.Tick(now, true, Low);
         runner.Fire(HintId.Blink, null, enemy);
         Step(runner, .4f, true, Low);
-        Check("the first enemy closes in: the world holds (up to 2.2 s), the pause bars are the chip's icon, the ring is on the enemy",
+        Check("the first enemy closes in: the world holds (up to 3.5 s), the pause bars are the chip's icon, the ring is on the enemy",
               runner.HoldsWorld && runner.Ring.enabled && runner.Box.Find("BarA").GetComponent<Image>().enabled && !runner.Box.Find("Icon").GetComponent<Image>().enabled);
         Step(runner, .2f, false, Low);
         Check("the finger lifts: still held, still free", runner.HoldsWorld && runner.FreePress);

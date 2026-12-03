@@ -7,10 +7,10 @@ using UnityEngine.UI;
 //
 // One of these rides along in a real run (gameS1) until every hint has been seen, then it deletes itself: a run on
 // an install that has seen them all never builds it. It WATCHES the run rather than being called by it -- the
-// elites' and rail mines' own lists, the pause count, the hearts lost, BOSS INCOMING's beat, the codex's discovery
-// event, and five times a second the pickups and enemies on screen -- so nothing in the run knows it exists, apart
-// from the three questions the run asks it: is the world held (moveBackGround), is this press free (score,
-// movePlayer, PauseSlam), is this press on a chip (movePlayer).
+// elites' and rail mines' own lists (a mine's hint waits for its warning line to be drawn), the pause count, the
+// hearts lost, BOSS INCOMING's beat, the codex's discovery event, and five times a second the pickups and enemies on
+// screen -- so nothing in the run knows it exists, apart from the three questions the run asks it: is the world held
+// (moveBackGround), is this press free (score, movePlayer, PauseSlam), is this press on a chip (movePlayer).
 //
 // THE CHIP is the CodexToast strip (the same plate, type and width), one line, in the top band under the HUD; it
 // moves to the bottom strip whenever the finger is high, so it is never under the finger. It hides itself after
@@ -24,7 +24,7 @@ using UnityEngine.UI;
 // stays unseen and fires again the next time its moment comes; the others wait in the queue.
 //
 // THE SELF-PAUSE: for a hint that has one, if the world is running (the finger is down) it freezes by itself for
-// the hint's seconds, a ring marks the thing, and a blink (lift, press somewhere else) ends it early. It is free --
+// FirstTimeHints.SelfPauseSeconds (3.5 s), a ring marks the thing, and a blink (lift, press somewhere else) ends it early. It is free --
 // no pause is spent on it or on the press that ends it -- and there are at most FirstTimeHints.SelfPauseCap a run.
 //
 // READING TIME: a chip's 3 s (and a queued chip's wait) count only while the game is running. Pause, and the chip
@@ -245,20 +245,11 @@ public class FirstTimeHintsRunner : MonoBehaviour
                 break;
             }
         }
-        if (!IsSeen(HintId.MineLaser))
-        {
-            var mines = RailMineLasers.All;
-            for (int i = 0; i < mines.Count; i++)
-            {
-                if (mines[i] == null || mines[i].State != RailMineLaser.Phase.Aim) continue;
-                Fire(HintId.MineLaser);
-                break;
-            }
-        }
+        var cam = CameraFit.Main;
+        WatchMines(cam);
 
         if (now < nextScan) return;
         nextScan = now + ScanEvery;
-        var cam = CameraFit.Main;
         if (cam == null) return;
         bool dust = !IsSeen(HintId.StarDust), shield = !IsSeen(HintId.Shield), shot = !IsSeen(HintId.ShotAtom);
         if (dust || shield || shot)
@@ -295,6 +286,40 @@ public class FirstTimeHintsRunner : MonoBehaviour
                 if (nearest != null) Fire(HintId.Blink, null, nearest);
             }
         }
+    }
+
+    // The rail mine hint: the first frame a mine's warning line is drawn on screen, still a warning (every frame, so the
+    // freeze lands on the line's first drawn frame). True when it fired.
+    public bool WatchMines(Camera cam)
+    {
+        if (IsSeen(HintId.MineLaser)) return false;
+        var mines = RailMineLasers.All;
+        for (int i = 0; i < mines.Count; i++)
+        {
+            var l = mines[i];
+            if (!MineWarningShown(l) || (cam != null && !LineInView(cam, l.From, l.To))) continue;
+            return Fire(HintId.MineLaser);
+        }
+        return false;
+    }
+
+    // A rail mine's warning, ready to freeze on (pure): the aim line is drawn and stays drawn past the frame the freeze
+    // takes hold (MineSightMargin), and at least MineAimShare of the warning is still to come, so after the freeze the
+    // pilot still has that long to get off the line before the beam burns. The world (and the windup with it) is frozen
+    // for the whole self-pause: the beam can never fire inside it.
+    public const float MineSightMargin = .05f, MineAimShare = .5f;
+
+    public static bool MineWarningShown(RailMineLaser l)
+    {
+        return l != null && l.State == RailMineLaser.Phase.Aim && l.SightShown && l.SightOnLeft >= MineSightMargin &&
+               l.AimLeft >= RailMineLaser.AimSeconds * MineAimShare;
+    }
+
+    // Both ends of a line across the lane are on screen (the far end lies on the rail's face, at the view's edge).
+    public static bool LineInView(Camera cam, Vector3 a, Vector3 b)
+    {
+        Vector3 u = cam.WorldToViewportPoint(a), v = cam.WorldToViewportPoint(b);
+        return u.y > .05f && u.y < .97f && v.y > .05f && v.y < .97f && u.x > 0f && u.x < 1f && v.x > -.01f && v.x < 1.01f;
     }
 
     static bool InView(Camera cam, Vector3 world)

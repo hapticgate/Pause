@@ -83,15 +83,15 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
 
 | Hint | Fires when | Self-pause |
 |---|---|---|
-| Blink | the first enemy closes on the ship (within 27 % of the view's height, in its column) | 2.2 s, ring on the enemy |
+| Blink | the first enemy closes on the ship (within 27 % of the view's height, in its column) | 3.5 s, ring on the enemy |
 | StarDust | the first star dust is on screen | |
 | ShotAtom | the first shot atom is on screen | |
 | PauseLimit | pauses first fall to 2 | |
 | OutOfPauses | pauses first reach 0 | |
 | FirstHit | the first heart is lost | |
-| Shield | the first blue atom is on screen | |
-| MineLaser | a rail mine first takes aim | 1.3 s |
-| Elite | the first elite joins the fight | 1.4 s, ring on the elite |
+| Shield | the first blue atom is on screen ("*Shield*: ram them. Anything you touch breaks") | |
+| MineLaser | a rail mine's warning line is first drawn on screen, mine and line in view, with at least half its warning still to come ("*Rail mine*: get off the line") | 3.5 s, on the drawn line |
+| Elite | the first elite joins the fight | 3.5 s, ring on the elite |
 | BossWarning | the first BOSS INCOMING (0.9 s after the banner) | |
 | Codex | the first codex entry | |
 
@@ -111,8 +111,16 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
   explains to be read first.
 - Reading time: a chip's time (and a queued chip's wait) count only while the game is running. Pause and the chip
   stays at full strength until the game resumes, then finishes its remaining time. Its fade-in runs on real time.
-- A self-pause only starts when the world is running and no scripted moment owns it. It is free, a blink ends it
-  early, and there are at most 6 a run.
+- A self-pause only starts when the world is running and no scripted moment owns it. Every one lasts the same 3.5 s
+  (`FirstTimeHints.SelfPauseSeconds`). It is free, a blink ends it early, and there are at most 6 a run.
+- The rail mine's freeze waits for the warning: a mine's windup draws its blinking aim line only for its last
+  `RailMineLaser.AimSeconds` (0.5 to 0.7 s), so the hint fires on the line's first drawn frame
+  (`FirstTimeHintsRunner.MineWarningShown`: drawn, and still drawn for at least 0.05 s, and at least half the warning
+  still to come), never on the windup's start. The windup is the world's clock, so it is frozen with the world:
+  the beam cannot fire inside the freeze, and after it the pilot still has the rest of the warning to get off the line.
+- The shield chip's "anything you touch breaks" is the shield's ram (`collisionDetection`): every ordinary enemy,
+  asteroid and hostile shot or beam it touches breaks. An elite it rams loses a heart instead (`EliteShip.ShieldRam`,
+  at most one every 0.5 s), and a boss takes a ram hit (`BossRam`).
 - The run asks three questions: `FirstTimeHints.HoldsWorld` (moveBackGround), `FreePress` (score, movePlayer,
   PauseSlam) and `PressOnChip` (movePlayer).
 
