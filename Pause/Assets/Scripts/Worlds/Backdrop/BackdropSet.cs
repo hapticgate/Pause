@@ -290,6 +290,27 @@ public class BackdropSet
         }
     }
 
+    // THE GROUND SPACE of the decorative landforms (CoverBoulder): a holder on the ground plane, made on first need. A landform
+    // parented here is placed exactly as a pinned piece is (x, its ground coordinate gy - the mid tile's travel, in Root's local
+    // units), so whatever moves or scales the ground -- the camera it follows and every shake of it, the altitude change, the
+    // scroll -- moves and scales the landform by the same transform. (It used to be a world-space object re-creating that
+    // transform by hand: a hit's or a boss impact's camera shake moved the ground and not the landform.)
+    public Transform LandformHolder
+    {
+        get
+        {
+            if (landforms == null && Root != null)
+            {
+                landforms = new GameObject("Landforms").transform;
+                landforms.SetParent(Root, false);
+                landforms.localPosition = new Vector3(0f, 0f, DepthZ("mid") - .01f);
+                AddToGround(landforms);
+            }
+            return landforms;
+        }
+    }
+    Transform landforms;
+
     // A holder under Root that is part of the ground plane (scaled with it from now on).
     public void AddToGround(Transform holder)
     {
@@ -353,6 +374,7 @@ public class BackdropSet
     // call WorldBackdrop makes once a cross-fade has finished.
     public void Destroy()
     {
+        CoverBoulders.Detach(this);   // a landform standing on this ground goes with it (its pooled object is kept)
         if (Director != null) Director.Teardown();
         if (Sun != null) { Sun.Teardown(); Sun = null; }
         if (CloudShadows != null) { CloudShadows.Teardown(); CloudShadows = null; }

@@ -13,7 +13,7 @@ public sealed class CoverBoulderEntry
     public bool enabled;                  // art vetted and wired
     public string concept;                // what it is (docs table)
     public float[] widths;                // drawn art width per variant, world u (the art's alpha bounding box)
-    public Vector2 gap;                   // seconds between one arrival and the next
+    public Vector2 gap;                   // (retired 2026-12-02: landforms come only at authored sites, LandformSites; kept for the table checks)
 
     // BACKDROP RULES (docs/cover-boulders.md section 13): the world's backdrop has four variants (BackdropSet.Variant 1..4, one per
     // visit). shapes[b-1] is the bit mask of the boulder shapes that blend into backdrop variant b (bit i = shape i; 0 = NO boulder
@@ -24,6 +24,10 @@ public sealed class CoverBoulderEntry
     public bool stormFx;                  // the animated storm-effects layer (CoverStormFx): wisps, rain, hail, static, cloud shadow
     public bool outline;                  // a thin pale one-sided rim (Storm: the user asked for it so the rock stays visible); every other world has none (docs 13)
     public string[] notes;                // one line per backdrop variant: what it is and why these shapes (docs / PR table)
+    // the ground a landform never stands on (LandformSites.Problem: none of its foot's mask cells may be one of these). Each world's
+    // mask letters mean its own ground: W is a river / lava / an open lead, but Tide's open sea (where a sea stack stands) and Desert's
+    // soft sand; B is a road or built ground; C a painted feature in Tide and Desert (the planet's textured ground elsewhere).
+    public GroundClass notOn = GroundClass.Water | GroundClass.Built;
 
     public int Variants => widths.Length;
 
@@ -107,6 +111,7 @@ public static class CoverBoulderTable
         },
         new CoverBoulderEntry {
             world = "Tide", folder = "Boulders/Tide", enabled = true,
+            notOn = GroundClass.Built | GroundClass.Canopy,   // a sea stack stands IN the sea, never on a painted deck or feature
             concept = "sea stack / coral reef arch",
             widths = new[] { 2.2f, 2.9f, 2.7f },
             gap = new Vector2(45f, 85f),
@@ -134,6 +139,7 @@ public static class CoverBoulderTable
         },
         new CoverBoulderEntry {
             world = "Desert", folder = "Boulders/Desert", enabled = true,
+            notOn = GroundClass.Built | GroundClass.Canopy,   // on the sand or the serir, never on a bench or a painted feature
             concept = "sandstone mesa / rock arch",
             widths = new[] { 2.5f, 2.9f, 2.6f },
             gap = new Vector2(50f, 90f),

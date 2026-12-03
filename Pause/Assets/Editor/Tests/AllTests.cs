@@ -453,6 +453,7 @@ public static class AllTests
         ("FrostSitesTest4", FrostSitesTest.Variant4),
         ("CloudShadowTest", CloudShadowTest.Execute),
         ("BackdropAnchorTest", BackdropAnchorTest.Execute),
+        ("PropPinTest", PropPinTest.Execute),
         ("AltitudeChangeTest", AltitudeChangeTest.Execute),
         ("AltitudeAirCloudsTest", AltitudeAirCloudsTest.Execute),
         ("AltitudeLowPassTest", AltitudeLowPassTest.Execute),

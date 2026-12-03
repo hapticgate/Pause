@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 // When a decorative boulder turns up (gameS1 only), and the one place the boulders are stepped from: docs/cover-boulders.md section 5.
 //
 // RULES (Blocked says which one stops a spawn):
-//   * at most one on screen; the next one comes a random world-table gap after the last arrived
+//   * only at an AUTHORED SITE of the live backdrop layout (LandformSites), as its spot of the ground comes into view; at most one up
 //   * none in the first FirstSeconds of a world (inside it: the 8 s calm start), none before the world's art is wired
 //   * none during a boss (BossEncounter.Running), in its run-up (BossLeadSeconds), a planetfall / lift-off / portal arrival /
 //     world entry, while a portal or planet waits, in the tutorial, after a death, in a cinematic ultimate
@@ -15,12 +15,10 @@ public class CoverBoulderDirector : MonoBehaviour
 {
     public static CoverBoulderDirector Instance { get; private set; }
 
-    float worldSeconds, untilNext;
+    float worldSeconds;
     int world = -1;
-    int lastVariant = -1;
 
     public float WorldSeconds => worldSeconds;
-    public float UntilNext => untilNext;
 
     void Awake() { Begin(); }
 
@@ -28,7 +26,6 @@ public class CoverBoulderDirector : MonoBehaviour
     public void Begin()
     {
         Instance = this;
-        untilNext = CoverBoulders.FirstSeconds + Random.Range(0f, 15f);
         CoverBoulders.Prewarm();
     }
 
@@ -84,7 +81,10 @@ public class CoverBoulderDirector : MonoBehaviour
         return null;
     }
 
-    // One running frame of scheduling (dt explicit for tests).
+    // One running frame of scheduling (dt explicit for tests). STORY-DRIVEN: a landform only ever comes at an AUTHORED SITE of the
+    // live backdrop layout (LandformSites, Backdrop3/v<n>/landforms.json), as that site's spot of the ground comes into view -- never
+    // at a random time or a random place, and on every pass of the loop at the same spot. (It used to come every 45-90 s, at a random
+    // x, whatever ground was under it: half over a river, across a road, over a painted prop's keep-out.)
     public void Tick(float dt)
     {
         int w = CurrentWorld;
@@ -92,7 +92,6 @@ public class CoverBoulderDirector : MonoBehaviour
         {
             // a new world: nothing of the old one stays
             world = w; worldSeconds = 0f;
-            untilNext = Mathf.Max(untilNext, CoverBoulders.FirstSeconds);
             CoverBoulders.DismissAll();
         }
         worldSeconds += dt;
@@ -102,34 +101,15 @@ public class CoverBoulderDirector : MonoBehaviour
             if (!BossEncounter.Running && CoverBoulders.AliveAny > 0) CoverBoulders.DismissAll();
             return;
         }
-        untilNext -= dt;
-        if (untilNext > 0f) return;
-        if (Blocked(world, worldSeconds) != null) { untilNext = 1f; return; }
-        if (SpawnOne(world) != null) untilNext = NextGap(world);
-        else untilNext = 5f;
+        string why = Blocked(world, worldSeconds);
+        if (why != null && why != "alive") return;   // (one up: SpawnAtSites still marks the sites it passes over)
+        CoverBoulders.SpawnAtSites(world);
     }
 
-    public static float NextGap(int worldIndex)
-    {
-        var e = CoverBoulderTable.For(worldIndex);
-        return Random.Range(e.gap.x, e.gap.y);
-    }
-
-    static int BitCount(int m) { int n = 0; while (m != 0) { n += m & 1; m >>= 1; } return n; }
-
+    // The landform of an authored site (tests, previews): site `i` of the live layout at its next copy ahead of the view. Null: none.
     public CoverBoulder SpawnOne(int worldIndex)
     {
-        var e = CoverBoulderTable.For(worldIndex);
-        int mask = e.Mask(BackdropVariant(worldIndex));
-        if (mask == 0) return null;
-        // a shape that blends into this backdrop, never the same silhouette twice running when another fits
-        int n = 0, pick = -1;
-        for (int i = 0; i < e.Variants; i++)
-            if ((mask & (1 << i)) != 0 && (i != lastVariant || BitCount(mask) == 1))
-                if (Random.Range(0, ++n) == 0) pick = i;
-        if (pick < 0) return null;
-        lastVariant = pick;
-        return CoverBoulders.Spawn(worldIndex, pick);
+        return CoverBoulders.SpawnAtSites(worldIndex) > 0 ? CoverBoulders.First : null;
     }
 }
 
