@@ -33,6 +33,11 @@ public static class CodexMusicTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        // Start from a fresh install: the editor shares PlayerPrefs with the Mac player, where Boom Boom's reward may
+        // already be collected (codexPaid) and other songs heard. Apply keeps the paid list (it never un-pays), so that
+        // goes too. The sandbox puts every one of these keys back on Dispose.
+        ProgressSnapshot.Fresh(0).Apply();
+        PlayerPrefs.DeleteKey(Codex.PaidKey);
         PlayerPrefs.SetString("HasDoneTut", "true");
         PlayerPrefs.SetString(Codex.PrefsKey, "");
         PlayerPrefs.DeleteKey(SoundSettings.Key);

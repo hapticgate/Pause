@@ -21,8 +21,9 @@ using UnityEngine;
 // boss's short hit window after a lost hit point (BossEncounter.TakePlayerHit,
 // BossConfig.HitInvulnerableSeconds). Weights bank into whole hits. The one
 // exception is an OPT-IN per-firing boss cap (AttackRun.bossCap, honoured by
-// ShipAttackHits.Hit when the firing is passed in): today only Gale Wings' returned
-// shots use it (ShipAttackRunner.ReturnBossHeartsPerGust).
+// ShipAttackHits.Hit when the firing is passed in): Gale Wings' returned shots
+// (ShipAttackRunner.ReturnBossHeartsPerGust) and the UFO's volley of grabbed shots
+// (ShipAttackRunner.UfoBossHeartsPerFiring) use it.
 public interface IShipAttackTarget
 {
     void TakeShipAttack(int ship, float weight, Vector3 at);
@@ -64,6 +65,34 @@ public static class ShipAttackHits
     public static float BossScale = 1f;
 
     public static float ScaleFor(HitKind kind) { return kind == HitKind.Ultimate || kind == HitKind.Power ? UltimateBossDamageScale : 1f; }
+
+    // ... and for one ship's hit: an ULTIMATE hit of a ship whose ultimate is light on bosses takes UltimateBossBoost(ship)
+    // times as much off the boss (a secret power's strike, drones and rams are untouched).
+    public static float ScaleFor(HitKind kind, int ship)
+    {
+        return kind == HitKind.Ultimate ? UltimateBossDamageScale * UltimateBossBoost(ship) : ScaleFor(kind);
+    }
+
+    // ULTIMATE BOSS FLOOR (user, 2026-12-02: "fix it for all the ships that are lacking like that"). Ultimates whose whole firing
+    // takes about one hit off a boss (a chain, a ring, a sweep, a share of one hit) wore a 13-heart boss down at under ~2.5 hearts a
+    // minute, while Halo / Warden do ~4. Their BOSS hits are multiplied by this so every ultimate takes at least
+    // UltimateAudit.BossFloorPerMinute (~4) hearts a minute at the top level and mid cooldown, without crossing
+    // UltimateAudit.BossMelterPerMinute. Bosses only: the weight an attack hands an ordinary enemy, an elite or a rock is unchanged,
+    // and so is how each attack reaches the boss. The UFO's own boss weights live with its beam (UfoBeamBossWeight, UfoHurlBossWeight).
+    public static float UltimateBossBoost(int ship)
+    {
+        switch (ship)
+        {
+            case 1: return 1.6f;    // Neon Comet: its streaks split one hit -> 1.2 hearts a firing
+            case 2: return 2f;      // Volt Viper: the chain hits the boss once -> 1.5
+            case 5: return 2f;      // Ion Lancer: one hit across its passes -> 1.5 (more lifts it past the Warden's lead, UltimateAudit)
+            case 6: return 2.7f;    // Jade Phantom: the ring's one hit -> ~2
+            case 8: return 2f;      // Lightning: three javelin lanes -> 1.5
+            case 10: return 4.6f;   // Paranoid: its mark and the splashes, a share of one hit -> ~2
+            case 12: return 2.7f;   // Saboteur: the limpets share one hit -> ~2
+        }
+        return 1f;
+    }
 
     // Set by the Gold Warden's sentry bolts around their hit (ShipAttackRunner.StepBolts): a kill made meanwhile scores
     // ShipLoadoutTable.WardenSentryScoreScale of its points (RunScore.OnKill / OnElite).
@@ -108,7 +137,7 @@ public static class ShipAttackHits
             }
             if (special is IShipAttackTargetUncapped)
             {
-                float scale = ScaleFor(kind);
+                float scale = ScaleFor(kind, ship);
                 bool capped = capRun != null && capRun.bossCap >= 0f && special is IBossAttackTarget;
                 if (capped)
                 {
@@ -148,7 +177,7 @@ public static class ShipAttackHits
     public static bool HitBoss(IBossAttackTarget boss, int ship, float weight, Vector3 at)
     {
         float was = BossScale;
-        BossScale = UltimateBossDamageScale;
+        BossScale = ScaleFor(HitKind.Ultimate, ship);
         bool landed;
         try { landed = boss.TryStrike(ship, weight, at); }
         finally { BossScale = was; }

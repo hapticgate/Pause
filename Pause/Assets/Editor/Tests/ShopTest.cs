@@ -172,7 +172,7 @@ public static class ShopTest
         Check("a selected unbought ship holds still on its rest drawing",
               dock.bays[3].hull.sprite == ShipHullArt.Get(3, dock.bays[3].Skin, 0, 0) &&
               Mathf.Abs(dock.bays[3].ship.localPosition.y - DockBay.ShipRest.y) < 1e-4f);
-        Check("an unbought ship can't launch: LAUNCH falls through to BUY",
+        Check("an unbought ship can't launch or lock in: both fall through to BUY",
               LaunchUnbought(dock, 3));
         PlayerPrefs.DeleteKey("boughtship2");
         dock.RefreshStatuses();
@@ -295,7 +295,8 @@ public static class ShopTest
         Check("buying marks the ship bought", PlayerPrefs.GetString("boughtship" + ship) == "True");
         Check("buying equips the ship", PlayerPrefs.GetInt("spawnShip") == ship);
         Check("buying saves immediately", PrefsSaver.SaveCount > saves);
-        Check("after buying, the popup offers LAUNCH", dock.popup.CurrentMode == DockPopup.Mode.Launch);
+        Check("after buying, the ship is locked in: the popup reads LOCKED IN",
+              dock.popup.CurrentMode == DockPopup.Mode.LockedIn && dock.popup.ButtonLabel.text == DockPopup.LockedInText);
         Check("after buying, the berth shows the owned marker", dock.bays[ship].ShowsStatusIcon && !dock.bays[ship].ShowsPrice);
         dock.Buy(ship);
         dock.Buy(ship);
@@ -356,8 +357,8 @@ public static class ShopTest
         PlayerPrefs.SetString("boughtship" + p, "True");   // what developer mode / the future IAP writes
         dock.RefreshStatuses();
         dock.Select(p);
-        Check("owned (dev mode / IAP): the popup offers LAUNCH and shows its skins",
-              dock.popup.CurrentMode == DockPopup.Mode.Launch && dock.popup.SkinRowVisible);
+        Check("owned (dev mode / IAP): the popup offers LOCK IN and shows its skins",
+              dock.popup.CurrentMode == DockPopup.Mode.LockIn && dock.popup.SkinRowVisible);
         PlayerPrefs.DeleteKey("boughtship" + p);
         dock.RefreshStatuses();
         dock.Deselect();
@@ -405,10 +406,16 @@ public static class ShopTest
         Check("launch goes to the tutorial first, like PLAY", SpaceDock.Destination == IntroLaunch.HomeScene);
 
         int saves = PrefsSaver.SaveCount;
+        PlayerPrefs.SetString("boughtship4", "True");
+        PlayerPrefs.SetInt("spawnShip", 4);   // another owned ship locked in: the starter's card offers LOCK IN
+        dock.RefreshStatuses();
         dock.Select(1);
+        Check("an owned ship that is not locked in offers LOCK IN", dock.popup.CurrentMode == DockPopup.Mode.LockIn);
         dock.popup.Press();
-        Check("LAUNCH starts the undock", dock.Launching);
-        Check("LAUNCH equips the ship and saves", PlayerPrefs.GetInt("spawnShip") == 1 && PrefsSaver.SaveCount > saves);
+        Check("LOCK IN does not take off", !dock.Launching && dock.popup.Visible);
+        Check("LOCK IN equips the ship and saves", PlayerPrefs.GetInt("spawnShip") == 1 && PrefsSaver.SaveCount > saves);
+        dock.LiftOff();
+        Check("LIFT-OFF starts the undock of the locked-in ship", dock.Launching && dock.LiftOffIndex() == 1);
         Check("the popup is gone during the launch", !dock.popup.Visible);
         Check("the launching ship is powered", dock.bays[1].Powered);
     }

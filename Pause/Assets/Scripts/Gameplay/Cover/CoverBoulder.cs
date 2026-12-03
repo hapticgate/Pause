@@ -4,7 +4,8 @@ using UnityEngine;
 //
 //   Off --Spawn--> Live --(world change, death, boss, scene)--> Fade --> Off
 //
-// It is PINNED to the ground tile of the backdrop it was spawned over, so it scrolls with the ground and never moves
+// It is PINNED to the ground tile of the backdrop it was spawned over and drawn IN that backdrop's ground space (parented to
+// BackdropSet.LandformHolder, placed like any pinned piece), so it scrolls, scales and shakes with the ground and never moves
 // against it. Purely visual: no collision, nothing queries it. Nothing allocates after Build().
 public sealed class CoverBoulder
 {
@@ -28,9 +29,13 @@ public sealed class CoverBoulder
     public float Bound { get; private set; }   // radius round the centre that holds the whole drawing
     public float Age { get; private set; }
     public bool Alive => State != Phase.Off;
+    public bool Lost => go == null;   // its object went with a scene / backdrop torn down under it: the pool builds a new one
     public CoverBoulderEntry Entry => entry;
     public float PhaseTime => t;
     public Transform StormFxRoot => stormFx != null ? stormFx.Root : null;
+    public int Site { get; private set; } = -1;   // the authored site it stands on (LandformSites), -1 none (tests, previews)
+    public BackdropSet Ground => groundSet;        // the backdrop whose ground it stands on (null: none up)
+    public double GroundGy => groundGy;           // its ground coordinate (y + the mid tile's travel)
 
     CoverBoulderEntry entry;
     CoverVariant art;
@@ -45,6 +50,7 @@ public sealed class CoverBoulder
     // y = gy - the tile's unwrapped travel, the same maths GroundPlanner uses for the pieces standing on that tile),
     // so it scrolls with the ground at exactly the ground's rate. Without a live backdrop (tests, previews) it falls
     // at the ground's nominal rate instead.
+    BackdropSet groundSet;
     BackdropTile groundTile;
     double groundGy;
 
@@ -69,8 +75,9 @@ public sealed class CoverBoulder
 
     // ---- life ----
 
-    public void Spawn(int world, int variant, CoverVariant v, float widthU, Vector2 at, float rng01, Color tint)
+    public void Spawn(int world, int variant, CoverVariant v, float widthU, Vector2 at, float rng01, Color tint, int site = -1)
     {
+        Site = site;
         bodyTint = tint;
         viewBottom = -100f;
         entry = CoverBoulderTable.For(world);
@@ -85,8 +92,12 @@ public sealed class CoverBoulder
         Pos = at;
         Age = t = 0f;
         State = Phase.Live;
-        groundTile = CoverBoulders.GroundTile(entry.world);
+        groundSet = CoverBoulders.GroundSet(entry.world);
+        groundTile = CoverBoulders.GroundTile(groundSet);
+        if (groundTile == null) groundSet = null;
         groundGy = Pos.y + (groundTile != null ? groundTile.travel : 0.0);
+        // the ground space: under the set's ground plane, or (no backdrop up: tests, previews) the pool's own root in world space
+        go.transform.SetParent(groundSet != null ? groundSet.LandformHolder : CoverBoulders.PoolRoot, false);
         float b = 0f;
         for (int i = 0; i < v.circles.Length && i < MaxCircles; i++)
             b = Mathf.Max(b, new Vector2(v.circles[i].x, v.circles[i].y).magnitude + v.circles[i].r);
@@ -117,7 +128,11 @@ public sealed class CoverBoulder
     public void Release()
     {
         State = Phase.Off;
+        Site = -1;
         groundTile = null;
+        groundSet = null;
+        var home = CoverBoulders.PoolRoot;   // (back under the pool's root: the backdrop it stood on may be going)
+        if (go != null && home != null && go.transform.parent != home) go.transform.SetParent(home, false);
         if (stormFx != null) stormFx.Hide();
         if (go != null) go.SetActive(false);
         if (body != null) body.enabled = false;
@@ -134,6 +149,7 @@ public sealed class CoverBoulder
     {
         if (settled) Age = Mathf.Max(Age, EmergeSeconds);
         Pos = at;
+        Site = -1;
         if (groundTile != null) groundGy = Pos.y + groundTile.travel;
         Place();
     }
@@ -175,16 +191,17 @@ public sealed class CoverBoulder
         presence = emerge * Mathf.Lerp(.25f, 1f, Recede());
 
         var tr = go.transform;
-        Vector2 origin = CoverBoulders.AnchorOrigin;   // the landform rides the backdrop, which rides the shaken camera
-        // ... and is drawn on its ground plane as it is drawn now: an altitude change scales the ground about the view's centre
-        float k = AltitudeChange.GroundScale;
-        tr.position = new Vector3(Pos.x * k + origin.x, Pos.y * k + origin.y, 0f);
-        tr.rotation = Quaternion.identity;
-        tr.localScale = new Vector3(scale * k, scale * k, 1f);
+        // in its backdrop's ground space (Pos: ground units under the set's root, as a pinned piece's x, y): the ground plane's own
+        // transform -- the camera it follows and every shake of it, the altitude change's scale -- draws it, exactly as it draws the
+        // tile under it. With no backdrop up it stands in world space at its own place.
+        tr.localPosition = new Vector3(Pos.x, Pos.y, 0f);
+        tr.localRotation = Quaternion.identity;
+        tr.localScale = new Vector3(scale, scale, 1f);
 
         if (stormFx != null && stormFx.Active) stormFx.Step(Age, FxAlpha());
 
         float a = State == Phase.Fade ? 1f - Smooth(t / FadeSeconds) : 1f;
+        if (groundSet != null) a *= groundSet.Alpha;   // painted on its ground: a cross-fade takes it with the ground
         body.enabled = true; body.sprite = art.intact;
         body.color = new Color(bodyTint.r, bodyTint.g, bodyTint.b, presence * a);
         // a steady depth haze over the silhouette, on top of the emerge fog

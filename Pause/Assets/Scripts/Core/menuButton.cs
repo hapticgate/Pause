@@ -23,8 +23,8 @@ public class menuButton : MonoBehaviour {
     {
         moveBackGround.speed = 0f;
         score.totalCurrency = 0;
-        // In the space dock, lift-off undocks the selected (else equipped) ship and the dock
-        // continues to the same place this always went (game, or tutorial).
+        // In the space dock, lift-off undocks the locked-in (equipped) ship -- never just the one
+        // tapped -- and the dock continues to the same place this always went (game, or tutorial).
         if (SpaceDock.Instance != null)
         {
             SpaceDock.Instance.LiftOff();

@@ -6,8 +6,8 @@ using UnityEngine;
 // There is no tutorial level. The cold open (ColdOpen) teaches the one thing that is Pause -- let go and time
 // stops, tap and you blink -- and everything else is named here, once per install, the first time it shows up in a
 // real run: a one-line chip in the CodexToast strip look (FirstTimeHintsRunner draws it), and, for the three things a
-// pilot has to READ before they can react (the first enemy closing in, a rail mine's aim line, the first elite), a
-// short SELF-PAUSE: the world freezes by itself for a moment, for free.
+// pilot has to READ before they can react (the first enemy closing in, a rail mine's warning line, the first elite), a
+// SELF-PAUSE (SelfPauseSeconds): the world freezes by itself for a moment, for free.
 //
 // This class is the table and the save bits (pure: no scene, no clock). One PlayerPrefs key per hint. Options >
 // Tutorial (leaderboard.playTut) and the Season 2 restart (Season2Migration) clear them all.
@@ -45,13 +45,15 @@ public static class FirstTimeHints
     // Breathing room: after a chip goes by itself, the next one waits this long (real time) before it shows.
     public const float GapSeconds = .8f;
     public const int SelfPauseCap = 6;            // per run: a free freeze is a gift, never a habit
-    public const float BlinkSelfPause = 2.2f, LaserSelfPause = 1.3f, EliteSelfPause = 1.4f;
+    // Every self-pause holds the same 3.5 s (the first enemy, a rail mine's warning line, the first elite): long enough to
+    // read the line and look at the thing; a blink still ends it early.
+    public const float SelfPauseSeconds = 3.5f;
 
     // The table, in the order a first run usually meets them (B-first-flight's beat list).
     public static readonly HintDef[] Table =
     {
         new HintDef(HintId.Blink,       "blink",       "the first enemy closes on the ship",  HintIcon.PauseBars,
-                    "Time stops when you *let go*. Tap to *blink*.", BlinkSelfPause, true),
+                    "Time stops when you *let go*. Tap to *blink*.", SelfPauseSeconds, true),
         new HintDef(HintId.StarDust,    "stardust",    "the first star dust is on screen",    HintIcon.Thing,
                     "*Star dust*: cash for ships and boosters"),
         new HintDef(HintId.ShotAtom,    "shotatom",    "the first shot atom is on screen",     HintIcon.Thing,
@@ -63,11 +65,11 @@ public static class FirstTimeHints
         new HintDef(HintId.FirstHit,    "firsthit",    "the first heart is lost",              HintIcon.None,
                     "A hit costs a *heart* and *5 speed*"),
         new HintDef(HintId.Shield,      "shield",      "the first blue atom is on screen",     HintIcon.Thing,
-                    "*Shield*: nothing can hurt you while it lasts"),
-        new HintDef(HintId.MineLaser,   "minelaser",   "a rail mine first takes aim",          HintIcon.None,
-                    "*Aim line* = laser. Get off it", LaserSelfPause),
+                    "*Shield*: ram them. Anything you touch breaks"),
+        new HintDef(HintId.MineLaser,   "minelaser",   "a rail mine's warning line is first on screen", HintIcon.None,
+                    "*Rail mine*: get off the line", SelfPauseSeconds),
         new HintDef(HintId.Elite,       "elite",       "the first elite joins the fight",      HintIcon.None,
-                    "*Elite*: a blink hits for 2 hearts, not a kill", EliteSelfPause, true),
+                    "*Elite*: a blink hits for 2 hearts, not a kill", SelfPauseSeconds, true),
         new HintDef(HintId.BossWarning, "bosswarning", "the first BOSS INCOMING",              HintIcon.None,
                     "A *boss* is coming. Dodge its fire"),
         new HintDef(HintId.Codex,       "codex",       "the first codex entry",                HintIcon.None,
@@ -125,7 +127,6 @@ public static class FirstTimeHints
     public static void ResetAll()
     {
         foreach (string k in AllKeys()) PlayerPrefs.DeleteKey(k);
-        BossPauseCue.ResetSeen();   // the boss wall's PAUSE cue shows in full again
         PrefsSaver.MarkDirty();
     }
 

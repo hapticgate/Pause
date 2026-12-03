@@ -16,10 +16,11 @@ public partial class LeaderboardPanel
     {
         public RectTransform rt;
         public int index = -1;
-        public bool hasShip, hasMark, hasRow, hasBadge;
+        public bool hasShip, hasMark, hasRow, hasBadge, hasAge;
         public int shipSlot = -1;
         public CelShape plate;
-        public Text rank, name, shipNone, hearts, pauses, badge;
+        public Text rank, name, shipNone, hearts, pauses, badge, age;
+        public CelShape agePlate;
         public Image ship, mark, heart, bar0, bar1;
         public Text[] cells;
     }
@@ -140,14 +141,18 @@ public partial class LeaderboardPanel
     }
 
     // The shape of a main-board row: what the entry has decides which children exist.
-    static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow, out bool hasBadge)
+    static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow, out bool hasBadge, out bool hasAge)
     {
         if (PremiumShips.IsPremium(e.startShip)) { e.startShip = 0; e.startHearts = 0; e.startSkin = 0; e.hasPauses = false; e.pauses = 0; }
         hasShip = ShipHullArt.Has(e.startShip);
         hasMark = PlatformMark.For(e.platform) != null;
         hasRow = e.rank > 0 || e.value != 0;
         hasBadge = hasRow && PastSeason(e);
+        hasAge = hasRow && LeaderboardAge.Label(e.updatedAtMs) != null;
     }
+
+    // The age chip fits the run line of a name column this wide (panel units).
+    public static bool AgeFits(float nameWidth) { return nameWidth >= RunLineAgeLeft + RunLineAgeWidth; }
 
     // A shared row written in an earlier season than this one: it shows the season badge ("S1").
     public static bool PastSeason(LeaderboardEntry e) { return e.season > 0 && e.season < SeasonConfig.CurrentSeason; }
@@ -155,9 +160,9 @@ public partial class LeaderboardPanel
     // Finds the children of a freshly built row so a later refill needs no lookups.
     void Capture(RowView v, LeaderboardEntry e, int shipsBefore)
     {
-        bool hasShip, hasMark, hasRow, hasBadge;
-        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
-        v.hasShip = hasShip; v.hasMark = hasMark; v.hasRow = hasRow; v.hasBadge = hasBadge;
+        bool hasShip, hasMark, hasRow, hasBadge, hasAge;
+        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge, out hasAge);
+        v.hasShip = hasShip; v.hasMark = hasMark; v.hasRow = hasRow; v.hasBadge = hasBadge; v.hasAge = hasAge;
         var rt = v.rt;
         v.plate = rt.GetComponent<CelShape>();
         v.rank = rt.Find("Rank").GetComponent<Text>();
@@ -166,6 +171,8 @@ public partial class LeaderboardPanel
         var noneT = rt.Find("ShipNone"); v.shipNone = noneT != null ? noneT.GetComponent<Text>() : null;
         var markT = rt.Find("Platform"); v.mark = markT != null ? markT.GetComponent<Image>() : null;
         var badgeT = rt.Find("Season/Label"); v.badge = badgeT != null ? badgeT.GetComponent<Text>() : null;
+        var ageT = rt.Find("Age"); v.age = ageT != null ? ageT.Find("Label").GetComponent<Text>() : null;
+        v.agePlate = ageT != null ? ageT.GetComponent<CelShape>() : null;
         // A built row adds its ship to the animated list; a view keeps one slot there for its whole life.
         if (shipImages.Count > shipsBefore)
         {
@@ -190,9 +197,10 @@ public partial class LeaderboardPanel
     bool TryRefill(RowView v, LeaderboardEntry e, bool mine)
     {
         if (v.rt == null) return false;
-        bool hasShip, hasMark, hasRow, hasBadge;
-        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge);
-        if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow || hasBadge != v.hasBadge) return false;
+        bool hasShip, hasMark, hasRow, hasBadge, hasAge;
+        Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge, out hasAge);
+        if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow || hasBadge != v.hasBadge || hasAge != v.hasAge) return false;
+        if (hasAge && v.age != null) FillAge(v.agePlate, v.age, LeaderboardAge.Label(e.updatedAtMs), mine);
         if (hasBadge && v.badge != null) v.badge.text = SeasonConfig.SeasonTag(e.season);
         v.plate.SetFill(mine ? TagPalette.InfoDeep : AkiraPalette.Card);
         v.rank.text = e.rank > 0 ? "#" + e.rank : "#--";
@@ -325,7 +333,7 @@ public partial class LeaderboardPanel
         if (own && e.rank > 0) who = "YOU  " + who;
         FitName(Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f), who, nameWidth - markRoom - 4f, LayoutScale);
 
-        if (hasRow) RunLine(rt, e, mine);
+        if (hasRow) RunLine(rt, e, mine, nameWidth);
 
         if (!boosted)
         {
@@ -424,7 +432,7 @@ public partial class LeaderboardPanel
 
     // The run line under the name: "Hearts" (heart glyph + the start hearts) and "Pauses" (two bars + the pauses left at the end).
     // A value the entry does not carry (an old score, a store with no tag, the premium ship) shows a dash.
-    void RunLine(RectTransform rt, LeaderboardEntry e, bool mine)
+    void RunLine(RectTransform rt, LeaderboardEntry e, bool mine, float nameWidth)
     {
         float left = NameLeft;
         int hearts = e.startHearts > 0 ? e.startHearts : -1;   // Row() already blanked a premium entry
@@ -456,6 +464,38 @@ public partial class LeaderboardPanel
             img.raycastTarget = false;
         }
         RunCount(p, pauses, RunLinePausesWidth, numColor, mine);
+
+        string age = LeaderboardAge.Label(e.updatedAtMs);
+        if (age != null && AgeFits(nameWidth)) AgeChip(rt, age, mine);
+    }
+
+    // The age chip: a small chamfered plate in the row's own muted tones, the label in muted type ("3D"), lit cyan for
+    // a best set in the last 24 hours ("TODAY"). Vertically centred on the run line, after the pauses slot.
+    void AgeChip(RectTransform row, string label, bool mine)
+    {
+        var rt = Child(row, "Age");
+        float y = NameBand * .5f;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, y);
+        rt.pivot = new Vector2(0f, .5f);
+        rt.sizeDelta = new Vector2(RunLineAgeWidth, RunLineAgeHeight);
+        rt.anchoredPosition = new Vector2(NameLeft + RunLineAgeLeft, 0f);
+        var plate = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Indigo0, 2f);
+        plate.cut = 5f;
+        var text = Child(rt, "Label");
+        Stretch(text);
+        var t = Label(text, label, RunLineAgeSize, AkiraPalette.Muted, TextAnchor.MiddleCenter, 1.5f, RunLineAgeSize);
+        t.resizeTextForBestFit = false;
+        t.horizontalOverflow = HorizontalWrapMode.Overflow;
+        FillAge(plate, t, label, mine);
+    }
+
+    // The chip's text and tones; shared by a new row and a recycled one.
+    static void FillAge(CelShape plate, Text text, string label, bool mine)
+    {
+        text.text = label;
+        bool fresh = label == LeaderboardAge.Today;
+        text.color = mine ? AkiraPalette.Bone : fresh ? AkiraPalette.Cyan : AkiraPalette.Muted;
+        if (plate != null) plate.SetFill(mine ? AkiraPalette.Card : AkiraPalette.Indigo0);
     }
 
     RectTransform RunSlot(RectTransform rt, string name, float left, float width)

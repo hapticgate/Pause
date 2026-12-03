@@ -62,7 +62,7 @@ public sealed partial class BossPatternRunner
     {
         if (!BossPatternScaling.Scaled || mh == null) return true;
         bool big = s.kind == StreamKind.Rose || s.kind == StreamKind.Halo || s.kind == StreamKind.WaveWall || s.kind == StreamKind.Pulse
-                || s.kind == StreamKind.Ring3D || s.kind == StreamKind.Globe || s.kind == StreamKind.Cube;
+                || s.kind == StreamKind.Ring3D || s.kind == StreamKind.Globe || s.kind == StreamKind.Cube || s.kind == StreamKind.Interfere || s.kind == StreamKind.Star;
         return mh.ActiveMusicShots + (big ? Big : Small) <= BossSignatureTuning.MaxLive;
     }
 
@@ -141,8 +141,7 @@ public sealed partial class BossPatternRunner
                 PlanRhythm(i, s, from, tell);
                 break;
             case StreamKind.Seal:
-                PlanSeal(i, s, tell);
-                return;   // no safe lane: this is the pause check
+                return;   // no safe lane and no marks: the pause check comes like any attack
             default:   // tornado, arms, orbit: the muzzle itself winds up
                 host.Mark(from, from, .3f, tell);
                 break;
@@ -153,7 +152,7 @@ public sealed partial class BossPatternRunner
 
     void EmitSignature(int i, PatternStream s, float ts, int k)
     {
-        if (!Room(s)) return;
+        if (s.kind != StreamKind.Seal && !Room(s)) return;   // (a row of the pause check is never held back: a part-built row is a hole)
         sigTime = s.start + ts;
         float saved = emitSpeed;
         emitSpeed *= BossPatternScaling.Speed;
@@ -322,7 +321,8 @@ public sealed partial class BossPatternRunner
                 EmitRhythm(i, s, ts, k);
                 break;
             default:
-                EmitTrig(i, s, ts, k);
+                if (IsGeometry(s.kind)) EmitGeometry(i, s, ts, k);
+                else EmitTrig(i, s, ts, k);
                 break;
         }
     }

@@ -119,6 +119,7 @@ public static class SharedBoardRows
             runScore = doc.score,
             platform = doc.platform,
             season = doc.EffectiveSeason,
+            updatedAtMs = doc.updatedAtMs,
         };
     }
 }

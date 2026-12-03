@@ -142,6 +142,18 @@ public class RailMineLaser : MonoBehaviour
     public bool Live => State == Phase.Beam && hitbox != null && box != null && box.enabled;
     public bool SightShown => sight != null && sight.enabled;
     public bool BeamShown => beam != null && beam.enabled;
+    // The warning: seconds of windup left before the beam burns (0 once it has), and how long the aim line's current
+    // blink stays drawn (0 while it is off or not up yet). The first-time hint freezes on a drawn line (FirstTimeHintsRunner).
+    public float AimLeft => State == Phase.Aim ? Mathf.Max(0f, tellTotal - t) : 0f;
+    public float SightOnLeft
+    {
+        get
+        {
+            if (State != Phase.Aim || !SightShown || t < aimDelay) return 0f;
+            float blink = BossArt.TelegraphBlinkTicks * BossArt.Tick;
+            return blink - Mathf.Repeat(t - aimDelay, blink);
+        }
+    }
     public GameObject Hitbox => hitbox;
     public Transform Owner => owner;
     // The mine's codex id, kept at Arm so the damage log still names a mine that burst while its beam burns (HurtBy).

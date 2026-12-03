@@ -133,6 +133,8 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     // Tests / previews: the next attack picked is this one (index into
     // boss.attacks), whatever is unlocked; -1 for the normal rotation.
     public int ForcedAttack = -1;
+    // Previews: the next attack of the timed rotation is this one (a signature or the pause check, which are in no table), once.
+    public BossAttack ForcedSpecial;
 
     public static BossActor Spawn(BossDef def)
     {
@@ -521,7 +523,6 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         {
             // Musical cues expire with the song even while gameplay is frozen.
             if (musicRunning && markers != null) markers.Step(realDt);
-            StepPauseCue(0f, realDt, player);   // frozen with the world (or gone, if this freeze is the player's pause)
             RefreshFrame(); if (hearts != null) hearts.Step(realDt, 0f); return;
         }
 
@@ -544,7 +545,6 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
 
         if (fireLeft > 0f) fireLeft -= dt;
         StepAttacks(dt, realDt, player, progress01, pool, BeatOverride ?? BossBeat.Source);
-        StepPauseCue(dt, realDt, player);
         if (markers != null) markers.Step(musicRunning ? realDt : dt);
         BossTelegraphStyle.LiveIntensity = BossTelegraphStyle.ForcedIntensity >= 0f ? BossTelegraphStyle.ForcedIntensity : musicRunning && musicDirector != null ? musicDirector.Intensity : BossTelegraphStyle.NonMusicIntensity;
         RefreshFrame();
@@ -578,7 +578,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
                 musicDirector.Step(beatSource, dt, realDt, progress01);
                 if (special != null)
                 {
-                    // (a signature / pause wall lands on the scheduler's own beat: Launch is handed it)
+                    // (a signature / pause-check burst lands on the scheduler's own beat: Launch is handed it)
                     specialRunning = true; Launch(special, player, pool, beatSource, progress01, specials.LastLanding);
                     if (BossPauseCheck.Is(special)) AnnouncePauseCheck(special);
                 }
@@ -607,6 +607,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         {
             case AttackPhase.Cooldown:
                 if (phaseTimer > 0f) return;
+                if (ForcedSpecial != null) { var f = ForcedSpecial; ForcedSpecial = null; Launch(f, player, pool, beatSource, progress01); return; }
                 int unlocked = Mathf.Max(1, BossCatalog.UnlockedAttacks(boss, progress01 + PatternHeadStart));
                 attackIndex = ForcedAttack >= 0 && ForcedAttack < boss.attacks.Length
                     ? ForcedAttack : (attackIndex + 1) % unlocked;
@@ -691,7 +692,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     // on the boss's muzzles, a pattern plans and waits for the beat grid. Shared by the timed rotation and the specials.
     // `landBeat`: the absolute beat the scheduler (BossSpecials) planned this attack's first volley on, NaN for none. The
     // pattern then starts on THAT beat. Rebuilding it from the float tell (BeatAlign.Target: now + tell / spb, rounded up)
-    // turned a landing on beat 48 into 48.0000001 and so into beat 49: the signature or the pause wall a whole beat late.
+    // turned a landing on beat 48 into 48.0000001 and so into beat 49: the signature or the pause check a whole beat late.
     void Launch(BossAttack a, Vector3 player, BossProjectilePool pool, IBeatSource beatSource, float progress01, double landBeat = double.NaN)
     {
         current = a;
@@ -797,8 +798,8 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     float IPatternHost.RailEdge => BossRails.InnerEdge;
     float IPatternHost.ShipHalfWidth => ShipReach.HalfWidth;
     float IPatternHost.LaneDensity => LaneMetrics.Density;
-    // The pause check (BossPauseCheck): a pause in hand (or a free stasis press) is a way past the sealed wall; with none its weak
-    // spot crumbles, and a shot of the wall shot down takes its two neighbours with it (BreakShotGroup: a pop like any shot's).
+    // The pause check (BossPauseCheck): a pause in hand (or a free stasis press) is a way past a sealed row; with none its weak
+    // spot crumbles, and a shot of a row shot down takes its two neighbours with it (BreakShotGroup: a pop like any shot's).
     public static System.Func<bool> CanPauseOverride;   // tests
     bool IPatternHost.PlayerCanPause => CanPauseOverride != null ? CanPauseOverride() : score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0;
     public int WeakSpotBreaks { get; private set; }
@@ -839,60 +840,18 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
             WeakSpotBreaks++;
         }
     }
-    // The pause check begins (its tell): the klaxon, and the ship's drones are readied so each fires while the wall still hangs.
+    // The pause check begins (its tell): nothing but the boss's pose, like any attack. Each row of the burst readies the ship's
+    // drones itself once it is formed and the row before it has gone past the ship (IPatternHost.SealRowArmed).
     public int PauseChecksStarted { get; private set; }
-    void AnnouncePauseCheck(BossAttack a)
+    public int SealRowsArmed { get; private set; }          // (tests) rows the drones were readied for
+    public float LeastSealLead { get; private set; } = 99f;  // (tests) the least time from readying the drones to a row reaching the ship
+    public int PauseCheckMarks { get; private set; }        // (tests) telegraph marks asked for while a pause check runs: none
+    void AnnouncePauseCheck(BossAttack a) { PauseChecksStarted++; }
+    void IPatternHost.SealRowArmed(int stream, float leadSeconds)
     {
-        PauseChecksStarted++;
-        BossAttackAudio.Play(World, BossCue.Klaxon);   // the pause check's own klaxon (the warning's when its clips are missing)
-        float warn = a.tellSeconds;
-        if (a.pattern != null && a.pattern.streams.Length > 0) warn += a.pattern.streams[0].holdSeconds;
-        if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(a.tellSeconds + .3f, warn);
-        // the cue (BossPauseCue): the pause icon and PAUSE under the wall's line, while the player has a pause to spend
-        bool can = ((IPatternHost)this).PlayerCanPause;
-        if (can) { WarmPauseCue(); pauseCueShown = true; }   // (built during the intro as a rule: BossEncounter)
-        pauseCue.Begin(runner.SealFormY(0), runner.SealWeakX(0), runner.SealWarning(0), can, BossPauseCue.WallsSeen, PauseCueFrame(), playerNow);
-        if (can) BossPauseCue.CountWall();
-    }
-
-    // ---- the pause check's cue (BossPauseCue) ----
-    readonly BossPauseCue pauseCue = new BossPauseCue();
-    BossPauseCueView pauseCueView;
-    bool pauseCueShown;   // a wall has shown the cue: from then on it is stepped (as it was from the moment it was built)
-
-    // Builds the cue's objects, inactive (its two sprites loaded, its caption measured): the boss's intro does this on a
-    // frame of its own, so the first wall's tell -- a combat frame -- no longer does.
-    public void WarmPauseCue()
-    {
-        if (pauseCueView != null) return;
-        pauseCueView = new BossPauseCueView();
-        pauseCueView.Build(pauseCue, transform);
-    }
-    public bool PauseCueBuilt => pauseCueView != null;
-    public BossPauseCue PauseCue => pauseCue;
-    public GameObject PauseCueObject => pauseCueView != null ? pauseCueView.Root : null;
-
-    // The room it may use: the screen's safe area through the gameplay camera, inside the rails.
-    static BossPauseCue.Frame PauseCueFrame()
-    {
-        var cam = CameraFit.Main;
-        float size = cam != null && cam.orthographic ? cam.orthographicSize : CameraFit.AuthoredSize;
-        float camY = cam != null ? cam.transform.position.y : 0f;
-        var screen = ScreenInfo.Size;
-        var safe = ScreenInfo.SafeArea;
-        if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, screen.x, screen.y);
-        return BossPauseCue.FrameFor(screen, safe, size, camY, BossRails.InnerEdge);
-    }
-
-    // dt 0: the world is frozen. Frozen with the finger up is the player's own pause: the cue was answered.
-    void StepPauseCue(float dt, float realDt, Vector3 player)
-    {
-        if (pauseCueView == null || !pauseCueShown) return;
-        var src = BeatOverride ?? BossBeat.Source;
-        double beat = src != null && src.Active ? src.BeatNow : double.NaN;
-        bool paused = dt <= 0f && !TouchInput.IsPressed;
-        pauseCue.Step(dt, realDt, paused, ((IPatternHost)this).PlayerCanPause, runner.SealHoles > 0, player, beat);
-        pauseCueView.Render(pauseCue);
+        SealRowsArmed++;
+        LeastSealLead = Mathf.Min(LeastSealLead, leadSeconds);
+        if (FloatieBattery.Current != null) FloatieBattery.Current.ReadyWithin(0f, .3f);
     }
     float IPatternHost.SpawnTop => CameraFit.ViewTop + .15f;
     float IPatternHost.ZoneBottom => ShipReach.BottomFor(PlayField.Live);
@@ -950,6 +909,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
 
     void IPatternHost.Mark(Vector2 a, Vector2 b, float halfWidth, float seconds)
     {
+        if (BossPauseCheck.Is(current)) PauseCheckMarks++;
         if (markers == null) return;
         // only a MAJOR attack gets a lane / line / ring overlay; ordinary bullet waves are read from their muzzles
         if (!BossTelegraphStyle.OverlayAllowed(current)) { markers.Suppressed++; return; }

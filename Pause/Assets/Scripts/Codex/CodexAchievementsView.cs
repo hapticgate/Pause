@@ -801,6 +801,7 @@ public sealed class CodexAchievementsView
         dLoreEdge.color = dFrameEdge.color;
         dPillLabel.text = secret ? "?" : TierName(d.tier) + "  -  " + AchievementCatalog.SectionLabel(d.Section);
         dPill.color = secret ? CodexUi.Locked : AchievementArt.Metal(d.tier);
+        dPillLabel.color = secret ? CodexUi.Muted : CodexUi.Ink;   // ink on the locked (indigo) pill was ~1.6:1
         dLore.text = secret ? HiddenHint : d.description;
         dLore.color = unlocked ? CodexUi.Body : CodexUi.Muted;
 

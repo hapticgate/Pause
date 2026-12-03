@@ -16,8 +16,11 @@ using UnityEngine;
 //                              different point of its hull, sticks and rides with it, then they blow one after
 //                              another (a ripple), each its own hit
 //   AbductHurl      UFO        a beam lifts the nearest enemy to a hold point, then hurls it at the densest
-//                              group; it kills what it hits and dies itself (bosses and elites are hit by
-//                              the beam instead)
+//                              group (at the boss, homing, while one is up); it kills what it hits and dies
+//                              itself (bosses and elites are hit by the beam instead; the boss anywhere on screen).
+//                              While a BOSS is up the beam is a tractor on its SHOTS first: it grabs a cluster of hostile
+//                              shots in its column, holds them in a swirl over the ship (harmless, a brief shield), then
+//                              throws them back at the boss as one homing volley (ShipAttacksV3.Grab.cs)
 //   GaleWings       Dove       a feathered gust sweeps up and shoves everything up and outward (EnemyShove,
 //                              displacement only); shoves into each other or the screen top hurt. Hostile
 //                              shots (boss, elite) are not shoved but turned: each becomes the player's own
@@ -50,6 +53,15 @@ public class AttackV3
     public readonly Vector2[] rPos = new Vector2[ReturnMax], rVel = new Vector2[ReturnMax];
     public readonly float[] rAge = new float[ReturnMax];
     public int rCount;
+    // Abduct & Hurl while a boss is up (ShipAttacksV3.Grab.cs): the hostile shots the tractor took, held in a swirl over the
+    // ship, then thrown back at the boss as one volley. gLive: still held or flying; gBoss: the volley's mark.
+    public const int GrabMax = 6;
+    public readonly GrabbedShot[] gFx = new GrabbedShot[GrabMax];
+    public readonly Vector2[] gFrom = new Vector2[GrabMax], gPos = new Vector2[GrabMax], gVel = new Vector2[GrabMax];
+    public readonly bool[] gLive = new bool[GrabMax];
+    public int gCount;
+    public bool grabbing, thrown;
+    public ClearTarget gBoss;
     public AttackSprite eye;
     public float nextPop;        // Arcane Eye: the earliest the next mark may pop (marks pop one after another)
     public bool fallbackDone;    // Arcane Eye: the no-enemy fallback has had its one look
@@ -80,6 +92,10 @@ public class AttackV3
         clock = nextBlow = 0f;
         for (int i = 0; i < ReturnMax; i++) { rFx[i] = null; rAge[i] = 0f; }
         rCount = 0;
+        HideGrabbed();
+        gCount = 0;
+        grabbing = thrown = false;
+        gBoss = null;
         eye = null;
         nextPop = 0f;
         fallbackDone = false;
@@ -103,8 +119,16 @@ public class AttackV3
             rFx[i] = null;
         }
         rCount = 0;
+        HideGrabbed();
+        gCount = 0;
+        grabbing = false;
         if (eye != null && eye.Active && eye.Run == owner) eye.Stop();
         eye = null;
+    }
+
+    void HideGrabbed()
+    {
+        for (int i = 0; i < GrabMax; i++) { gLive[i] = false; if (gFx[i] != null) gFx[i].Hide(); }
     }
 
     public int LiveMines

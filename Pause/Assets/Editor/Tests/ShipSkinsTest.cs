@@ -565,7 +565,7 @@ public static class ShipSkinsTest
               popup.CurrentMode == DockPopup.Mode.Buy && !popup.SkinRowVisible && dock.bays[5].Skin == 0);
         dock.Select(3);
         popup.SendMessage("LateUpdate");
-        Check("an owned ship's popup gains the skin row", popup.SkinRowVisible && popup.CurrentMode == DockPopup.Mode.Launch);
+        Check("an owned ship's popup gains the skin row", popup.SkinRowVisible && OwnedMode(popup));
         Check("the swatch row has one chip per skin", popup.swatches.Length == ShipSkins.PerShip);
         Check("owned swatches have a check, locked ones a price",
               popup.swatches[0].check.enabled && popup.swatches[1].check.enabled && !popup.swatches[1].price.enabled &&
@@ -584,7 +584,7 @@ public static class ShipSkinsTest
         int saves = PrefsSaver.SaveCount;
         popup.TapSwatch(1);
         Check("tapping an owned skin equips it and saves",
-              PlayerPrefs.GetInt("shipSkin3") == 1 && PrefsSaver.SaveCount > saves && popup.CurrentMode == DockPopup.Mode.Launch);
+              PlayerPrefs.GetInt("shipSkin3") == 1 && PrefsSaver.SaveCount > saves && OwnedMode(popup));
         Check("the berth's hull repaints in it", dock.bays[3].Skin == 1 &&
               dock.bays[3].hull.sprite.texture.name == ShipSkins.SheetName(3, 1));
 
@@ -613,7 +613,7 @@ public static class ShipSkinsTest
             BackNavigator.Back();
             Check("Back leaves the preview: the equipped skin is back on the hull",
                   !dock.PreviewingSkin && dock.bays[3].Skin == 1 && dock.Selected == 3 && popup.Visible &&
-                  popup.CurrentMode == DockPopup.Mode.Launch && loads.Count == 0);
+                  OwnedMode(popup) && loads.Count == 0);
             BackNavigator.Back();
             Check("the next Back deselects the ship", dock.Selected == 0 && !popup.Visible && loads.Count == 0);
             BackNavigator.Back();
@@ -661,5 +661,11 @@ public static class ShipSkinsTest
         popup.TapSwatch(4);
         dock.LiftOff();
         Check("launching ends an unbought preview", !ShipSkins.IsPreviewing(3) && dock.bays[3].Skin == 2);
+    }
+
+    // An owned ship's card: LOCK IN, or LOCKED IN on the locked-in ship.
+    static bool OwnedMode(DockPopup popup)
+    {
+        return popup.CurrentMode == DockPopup.Mode.LockIn || popup.CurrentMode == DockPopup.Mode.LockedIn;
     }
 }

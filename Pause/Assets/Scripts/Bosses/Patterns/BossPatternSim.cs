@@ -19,7 +19,7 @@ public sealed class PatternSim : IMusicPatternHost
         public bool alive;
         public PMotion mo;              // parametric motion (PatternMotion)
         public bool bouncy;             // a ricochet shot (BossBounce): keeps SpeedKeep of its speed per bounce
-        public int group;               // its place in a sealed wall (BossPauseCheck), 0 otherwise
+        public int group;               // its place in a sealed row (BossPauseCheck), 0 otherwise
     }
 
     // ---- the stage (defaults: the authored 10 u view, the narrowest ship reach) ----
@@ -83,6 +83,9 @@ public sealed class PatternSim : IMusicPatternHost
         for (int i = 0; i < cap; i++)
             if (shots[i].alive && shots[i].group == group) { shots[i].alive = false; live--; broken++; }
     }
+    // The rows the drones were readied for (IPatternHost.SealRowArmed): the stream, and how long before it reaches the ship.
+    public readonly List<(int stream, float lead)> armed = new List<(int, float)>();
+    public void SealRowArmed(int stream, float leadSeconds) { armed.Add((stream, leadSeconds)); }
 
     // The stage on a w x h screen's lane (tests at several aspects): the rails, the ship's reach and the view pushed
     // out by LaneMetrics.WideExtraFor, the density by LaneMetrics.DensityFor. A phone leaves the stage as it was.
@@ -99,6 +102,7 @@ public sealed class PatternSim : IMusicPatternHost
     {
         for (int i = 0; i < shots.Length; i++) shots[i].alive = false;
         live = fired = dropped = marks = 0;
+        armed.Clear();
         bouncyFired = ricochets = bouncyLive = maxBouncyLive = 0;
         fires = offView = 0; worstEmitterDist = 0f;
         time = 0f;

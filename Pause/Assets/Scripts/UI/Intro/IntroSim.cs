@@ -448,13 +448,23 @@ public struct IntroLayout
     };
     public static readonly float[] Columns = { 0f, 0.221f, 0.29f, 0.4355f, 0.5715f, 0.7105f, 1f };
 
+    // The HapticGate gate frame (HomeIntro.GateFramePath, 512 x 512), as fractions of the image from its top, measured
+    // on its solid pixels (alpha >= 0.5; HomeIntroTest re-measures them): the doors' inner edges (the columns either
+    // side of the cut, where the frame draws its own red seam) run from GateSeamTop to GateSeamBottom, the whole
+    // frame from GateFrameTop to GateFrameBottom. The live seam is that span, its glow stays inside the frame.
+    public const float GateSeamTop = 87f / 512f, GateSeamBottom = 306f / 512f;
+    public const float GateFrameTop = 36f / 512f, GateFrameBottom = 359f / 512f;
+    // The mock's gate image: 320 x 320 px from 220 px down. The seam is 6 px wide; its glow pads it by 56 px.
+    public const float GateTopPx = 220f, GatePx = 320f, SeamWidthPx = 6f, SeamGlowPx = 56f;
+
     public Vector2 view;          // visible world width / height
     public float unit;            // world units per mock pixel
     public float panelWidth;      // each black door panel
     public Vector2 gateCentre;    // the seam: where the two gate halves meet (its centre)
     public Vector2 gateArtCentre; // the centre of the HapticGate gate frame (both halves together)
     public float gateWidth;       // both halves together (the whole 512 px frame, as the mock's 320 px image)
-    public Vector2 seamSize;      // the seam at the gate
+    public Vector2 seamSize;      // the seam at the gate: the frame's own seam, between the doors' inner edges
+    public float seamGlowPad;     // its glow reaches this much further (in all), still inside the frame's height
     public Vector2 wordCentre; public float wordWidth;
     public Vector2 moonCentre; public float moonSize;
     public Vector2 logoCentre; public float logoSize;      // the intro's centre pose (the logo image is square)
@@ -468,10 +478,14 @@ public struct IntroLayout
         l.view = new Vector2(viewW, viewH);
         float u = l.unit = Mathf.Min(viewW / MockW, viewH / MockH);
         l.panelWidth = viewW * .5f * 1.01f;
-        l.gateCentre = new Vector2(0f, Y(340f, viewH));
-        l.gateArtCentre = new Vector2(0f, Y(380f, viewH));   // the mock's gate image: 320 x 320 from top 220
-        l.gateWidth = 320f * u;
-        l.seamSize = new Vector2(6f * u, 190f * u);
+        l.gateArtCentre = new Vector2(0f, Y(GateTopPx + GatePx * .5f, viewH));
+        l.gateWidth = GatePx * u;
+        // The seam is measured on the gate art, so it is placed from the art's centre in the art's own scale (u):
+        // it stays on the frame's seam whatever the screen's shape.
+        float seamPx = GatePx * (GateSeamBottom - GateSeamTop), framePx = GatePx * (GateFrameBottom - GateFrameTop);
+        l.gateCentre = l.gateArtCentre + new Vector2(0f, (.5f - (GateSeamTop + GateSeamBottom) * .5f) * GatePx * u);
+        l.seamSize = new Vector2(SeamWidthPx * u, seamPx * u);
+        l.seamGlowPad = Mathf.Min(SeamGlowPx, framePx - seamPx) * u;
         l.wordCentre = new Vector2(0f, Y(643.5f, viewH));
         l.wordWidth = 220f * u;
         l.moonCentre = new Vector2(0f, Y(150f, viewH));

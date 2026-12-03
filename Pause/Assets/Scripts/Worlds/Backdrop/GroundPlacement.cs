@@ -218,6 +218,48 @@ public struct PieceRule
     public bool HasEnds => endsOn != GroundClass.None;
 }
 
+// THE GROUND SPACE: the one mapping between a ground point (x, gy -- gy = y + the mid tile's unwrapped travel, both in the set
+// root's local units) and the spot of the ground tile's art drawn under it. Every piece pinned to the ground goes through it: the
+// planner's mask lookups (GroundPlanner.UV), the story's authored sites (DesertAlive, LandformSites, GunGround's discs) and the
+// landforms (CoverBoulder). The tile copies sit at bottom edges -V/2 + i h - offset (BackdropTile.Tick), so a point at y lies
+// (y + V/2 + offset) / h up its copy; with offset = travel mod h that is (gy + V/2) / h -- constant for a pinned piece. A tile drawn
+// narrower than the view repeats across in columns centred on x = k * TileWidth, so u wraps too.
+public static class GroundSpace
+{
+    // u across the tile (0 left .. 1 right), v up a copy (0 bottom .. 1 top) under ground point (x, gy).
+    public static Vector2 UV(BackdropTile tile, float halfHeight, float x, double gy)
+    {
+        float w = tile != null ? tile.TileWidth : 1f;
+        float h = tile != null ? Mathf.Max(.01f, tile.TileHeight) : 1f;
+        double v = (gy + halfHeight) / h;
+        float u = x / w + .5f;
+        if (tile != null && tile.Columns > 1) u -= Mathf.Floor(u);
+        return new Vector2(u, (float)(v - System.Math.Floor(v)));
+    }
+
+    // The inverse: the ground point of tile spot (u, v) on the copy nearest ground y `near`, in the centre column.
+    public static void FromUV(BackdropTile tile, float halfHeight, float u, float v, double near, out float x, out double gy)
+    {
+        float w = tile.TileWidth, h = tile.TileHeight;
+        x = (u - .5f) * w;
+        double g0 = v * (double)h - halfHeight;
+        gy = g0 + System.Math.Round((near - g0) / h) * h;
+    }
+
+    // ... from a texel of the tile's art (tx from the left, ty from the TOP, in an image of texW x texH texels).
+    public static void FromTexel(BackdropTile tile, float halfHeight, float tx, float ty, float texW, float texH, double near, out float x, out double gy)
+    {
+        FromUV(tile, halfHeight, tx / texW, 1f - ty / texH, near, out x, out gy);
+    }
+
+    // The texel (tx from the left, ty from the top) under ground point (x, gy).
+    public static Vector2 Texel(BackdropTile tile, float halfHeight, float x, double gy, float texW, float texH)
+    {
+        var uv = UV(tile, halfHeight, x, gy);
+        return new Vector2(uv.x * texW, (1f - uv.y) * texH);
+    }
+}
+
 public class GroundPlanner
 {
     readonly BackdropSet set;
@@ -253,15 +295,7 @@ public class GroundPlanner
     // A tile drawn narrower than the view (Spec.groundZoom < 1) repeats across
     // in columns centred on x = k * TileWidth (BackdropTile), so u wraps too:
     // the ground under x is the same spot of the art in every column.
-    public Vector2 UV(float x, double gy)
-    {
-        float w = tile != null ? tile.TileWidth : 1f;
-        float h = tile != null ? Mathf.Max(.01f, tile.TileHeight) : 1f;
-        double v = (gy + set.HalfHeight) / h;
-        float u = x / w + .5f;
-        if (tile != null && tile.Columns > 1) u -= Mathf.Floor(u);
-        return new Vector2(u, (float)(v - System.Math.Floor(v)));
-    }
+    public Vector2 UV(float x, double gy) { return GroundSpace.UV(tile, set.HalfHeight, x, gy); }
 
     public GroundClass ClassAt(float x, double gy)
     {

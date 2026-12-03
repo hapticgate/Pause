@@ -11,7 +11,7 @@ using UnityEngine;
 //   VOLLEY    a fast rhythm pattern plays ONE tick a volley (never one per bullet), a signature pattern one cue a volley, on every
 //             boss; the pattern shots themselves fire with no pew (BossActor's IPatternHost.Fire)
 //   FREEZE    frozen for 2.5 s of the song, a pattern plays nothing meanwhile and replays nothing after
-//   WALL      the pause check: the shared klaxon, the wall forming once and slamming once, a hole / crumble when it breaks
+//   WALL      the pause check: each row of the burst forms once and slams once, a hole / crumble when it breaks; no klaxon
 //   HOOKS     beams (charge, burn loop), hazards (vine lash, trunk, eruption: a boss's only), bomb burst and mine pop are wired
 //   TAKES     a random take a play, never the same twice in a row
 //   EFFECTS   nothing plays while Effects is off
@@ -172,7 +172,7 @@ public static class BossAttackAudioTest
                 { imports++; bad.Add(res + " import"); }
             }
         }
-        Check("the bosses have their cues (" + cues + ")", cues >= 54);
+        Check("the bosses have their cues (" + cues + ")", cues >= 53);   // 54 less the retired pause klaxon
         Check("every cue has its three takes, 44.1 kHz mono (" + missing + " missing, " + wrong + " wrong: " + string.Join(", ", bad.Take(6)) + ")", missing == 0 && wrong == 0);
         Check("loops import as Vorbis, one-shots as PCM, decompressed on load (" + imports + " off)", imports == 0);
     }
@@ -270,21 +270,20 @@ public static class BossAttackAudioTest
                 var host = new CueHost(sim, w);
                 var runner = new BossPatternRunner();
                 runner.Begin(wall.pattern, host, 1f, 9, BossPauseCheck.Tell);
-                for (float t = 0f; t < 6.5f; t += Dt)
+                bool done = false;
+                for (float t = 0f; t < 12f && !done; t += Dt)
                 {
                     clock += Dt;
-                    if (t < wall.pattern.Duration) runner.Step(Dt);
+                    done = runner.Step(Dt);
                     sim.Advance(Dt);
                 }
+                int rows = BossPauseCheck.Rows(wall);
                 int form = host.cues[(int)BossCue.WallForm], slam = host.cues[(int)BossCue.WallSlam], hole = host.cues[(int)BossCue.WallHole];
-                Check(W(w) + " / " + wall.pattern.name + (canPause ? " (a pause in hand)" : " (no pause left)") + ": forms once (" + form + "), slams once (" + slam + ")"
-                      + (canPause ? ", no hole by itself (" + hole + ")" : ", its weak spot crumbles with a sound (" + hole + ")"),
-                      form == 1 && slam == 1 && (canPause ? hole == 0 : hole >= 1)
-                      && CombatAudio.CountOf(PathOf(w, "wall_form")) == 1 && CombatAudio.CountOf(PathOf(w, "wall_slam")) == 1);
+                Check(W(w) + " / " + wall.pattern.name + (canPause ? " (a pause in hand)" : " (no pause left)") + ": each of its " + rows + " rows forms once (" + form + ") and slams once (" + slam + ")"
+                      + (canPause ? ", no hole by itself (" + hole + ")" : ", every row's weak spot crumbles with a sound (" + hole + ")"),
+                      done && form == rows && slam == rows && (canPause ? hole == 0 : hole >= rows)
+                      && CombatAudio.CountOf(PathOf(w, "wall_form")) == rows && CombatAudio.CountOf(PathOf(w, "wall_slam")) == rows);
             }
-            CombatAudio.Reset();
-            BossAttackAudio.Play(w, BossCue.Klaxon);
-            Check(W(w) + ": the pause check's klaxon is the shared one", CombatAudio.CountOf(BossAttackAudio.PathOf(BossAttackAudio.Shared, "pause_klaxon")) == 1);
         }
     }
 
@@ -294,7 +293,7 @@ public static class BossAttackAudioTest
         string actor = Read("Bosses/BossActor.cs"), pattern = Read("Bosses/Patterns/BossPattern.cs"), director = Read("Bosses/Patterns/BossMusicDirector.cs"),
                check = Read("Bosses/Patterns/BossPauseCheck.cs"), proj = Read("Bosses/BossProjectiles.cs"), hazard = Read("Gameplay/Enemies/Attacks/AttackHazard.cs");
         Check("the pattern shots fire with no pew of their own (the volley plays its cue)", actor.Contains("FireShot(boss, new Vector3(at.x, at.y, 0f), velocity, ref shot, false)"));
-        Check("the actor plays the volley cues and the klaxon", actor.Contains("void IPatternHost.Cue(BossCue cue) => BossAttackAudio.Play(World, cue)") && actor.Contains("BossAttackAudio.Play(World, BossCue.Klaxon)"));
+        Check("the actor plays the volley cues, and no klaxon for the pause check", actor.Contains("void IPatternHost.Cue(BossCue cue) => BossAttackAudio.Play(World, cue)") && !actor.Contains("Klaxon"));
         Check("every emitted volley calls its cue (timed and on the beat)", Count(pattern, "host.Cue(CueFor(s.kind))") == 2);
         Check("the director's waves and accents call theirs", Count(director, "host.Cue(BossCue.Wave)") == 3);
         Check("the wall's slam, hole and crumble call theirs", check.Contains("host.Cue(BossCue.WallSlam)") && Count(check, "host.Cue(BossCue.WallHole)") == 2);

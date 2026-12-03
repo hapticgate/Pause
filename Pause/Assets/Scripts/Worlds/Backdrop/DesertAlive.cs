@@ -105,10 +105,7 @@ public partial class DesertDirector
     // A tile texel's ground point: the copy nearest the ground point `near` (the view: planner.Travel).
     void TexelGround(float tx, float ty, double near, out float x, out double gy)
     {
-        float tw = planner.Tile.TileWidth, th = planner.Tile.TileHeight;
-        x = (tx / DesertAliveTuning.TileW - .5f) * tw;
-        double g0 = (1.0 - ty / DesertAliveTuning.TileH) * th - set.HalfHeight;
-        gy = g0 + System.Math.Round((near - g0) / th) * th;
+        GroundSpace.FromTexel(planner.Tile, set.HalfHeight, tx, ty, DesertAliveTuning.TileW, DesertAliveTuning.TileH, near, out x, out gy);
     }
 
     float TexelUnits { get { return planner.Tile.TileWidth / DesertAliveTuning.TileW; } }

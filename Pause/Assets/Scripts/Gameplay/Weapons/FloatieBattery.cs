@@ -294,9 +294,9 @@ public class FloatieBattery : MonoBehaviour
         return index == 1 ? cd * .5f : cd * (.25f + .1f * ((index - 2) % 4));
     }
 
-    // THE PAUSE CHECK (BossPauseCheck): a boss's sealed wall is forming. Every active drone's next shot is set to leave between
-    // `after` and `before` seconds from now (a moment apart from each other), so each fires once at the wall while it still hangs --
-    // a ready drone waits for the wall to exist, a cooling one is readied.
+    // THE PAUSE CHECK (BossPauseCheck): a row of a boss's burst is formed and is the next one coming at the ship. Every active
+    // drone's next shot is set to leave between `after` and `before` seconds from now (a moment apart from each other), so each
+    // fires at that row in time to open a hole in it -- a cooling drone is readied.
     public void ReadyWithin(float after, float before)
     {
         float step = count > 1 ? Mathf.Min(.12f, Mathf.Max(0f, before - after) / count) : 0f;

@@ -8,7 +8,9 @@ using UnityEngine.UI;
 // round; see BossDev), and a FUSION TEST button (cycles the combos; only that
 // combo's atoms spawn: FusionTestMode), +1000 STARDUST and a two-tap WIPE DUST &
 // COLLECTION (DeveloperDustTools; they sit above LEADERBOARD SETTINGS), and above them SIMULATE SEASON 2
-// (Season2Migration.Simulate: the migration run on a fake Season 1 save, logged, and its message shown).
+// (Season2Migration.Simulate: the migration run on a fake Season 1 save, logged, and its message shown), and on top
+// UPDATE CHECK: REAL / CHIP / CARD (ForceUpdate.DebugKey: shows the update chip or the UPDATE REQUIRED card on purpose;
+// dev builds never block on the server's word).
 //
 // Built at runtime from the screen's own "Tutorial" button, so it shares the
 // screen's font, size and transparent-button look; the labels are tinted
@@ -20,8 +22,8 @@ public class DeveloperOptions : MonoBehaviour
 
     const float RowH = 88f;   // rows are 90 apart (47, -43, -133)
 
-    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel, descentLabel;
-    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow;
+    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel, descentLabel, updateLabel;
+    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow, updateRow;
 
     // Row y for the two dust tools: one pitch above LEADERBOARD SETTINGS (340), so they join the
     // Options column (and its scroll on short screens) without touching any existing row.
@@ -30,6 +32,8 @@ public class DeveloperOptions : MonoBehaviour
     const float SeasonToolY = DustToolsY + 90f;
     // DESCENT RUSH: one pitch above that.
     const float DescentToolY = SeasonToolY + 90f;
+    // UPDATE CHECK: one pitch above that.
+    const float UpdateToolY = DescentToolY + 90f;
     const float FeedbackSeconds = 1.6f;
     float wipeArmedAt = -1f, feedbackUntil = -1f, wipedUntil = -1f;
     string dustFeedback;
@@ -96,6 +100,11 @@ public class DeveloperOptions : MonoBehaviour
                            new Vector2(0f, DescentToolY), new Vector2(540f, RowH), ToggleDescentRush);
         descentLabel = Label(descentRow);
 
+        // The update check's debug override (ForceUpdate): REAL -> CHIP -> CARD -> REAL.
+        updateRow = Clone(template, parent, "DeveloperUpdateCheck",
+                          new Vector2(0f, UpdateToolY), new Vector2(540f, RowH), StepUpdateCheck);
+        updateLabel = Label(updateRow);
+
         Refresh();
     }
 
@@ -145,6 +154,12 @@ public class DeveloperOptions : MonoBehaviour
     void StepFusion()
     {
         FusionTestMode.Step();
+        Refresh();
+    }
+
+    void StepUpdateCheck()
+    {
+        ForceUpdate.SetDebugOverride(ForceUpdate.NextDebug(ForceUpdate.DebugOverride));
         Refresh();
     }
 
@@ -217,6 +232,8 @@ public class DeveloperOptions : MonoBehaviour
         if (wipeRow != null) wipeRow.SetActive(on);
         if (seasonRow != null) seasonRow.SetActive(on);
         if (descentRow != null) descentRow.SetActive(on);
+        if (updateRow != null) updateRow.SetActive(on);
+        if (updateLabel != null) updateLabel.text = ForceUpdate.DebugLabel(ForceUpdate.DebugOverride);
         if (descentLabel != null) descentLabel.text = DescentDev.RushLabel(DescentDev.RushMode);
         if (seasonLabel != null) seasonLabel.text = seasonFeedback ?? "SIMULATE SEASON 2";
         if (dustLabel != null) dustLabel.text = dustFeedback ?? "+1000 STARDUST";

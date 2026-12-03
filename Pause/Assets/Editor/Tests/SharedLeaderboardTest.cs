@@ -67,13 +67,16 @@ public static class SharedLeaderboardTest
         return failures;
     }
 
-    // Source guards for the Firebase adapter (it compiles only with PAUSE_FIREBASE, so CI reads the text):
-    // the App Check debug provider may only sit under a conditional that names the editor or a dev build, and the
-    // release providers must be there.
+    // Source guards for the Firebase start-up (it compiles only with PAUSE_FIREBASE, so CI reads the text): App Check
+    // is registered in FirebaseCore (shared by this adapter and the forced-update check); the debug provider may only
+    // sit under a conditional that names the editor or a dev build, and the release providers must be there.
     static void AdapterGuards()
     {
-        string path = Path.Combine(Application.dataPath, "Scripts", "Core", "Leaderboards", "Shared", "FirebaseSharedBoard.cs");
-        if (!File.Exists(path)) { Check("adapter: FirebaseSharedBoard.cs exists", false); return; }
+        string board = Path.Combine(Application.dataPath, "Scripts", "Core", "Leaderboards", "Shared", "FirebaseSharedBoard.cs");
+        Check("adapter: FirebaseSharedBoard.cs exists and starts Firebase through FirebaseCore",
+              File.Exists(board) && File.ReadAllText(board).Contains("FirebaseCore.WhenReady") && !File.ReadAllText(board).Contains("SetAppCheckProviderFactory"));
+        string path = Path.Combine(Application.dataPath, "Scripts", "Core", "FirebaseCore.cs");
+        if (!File.Exists(path)) { Check("adapter: FirebaseCore.cs exists", false); return; }
         string[] lines = File.ReadAllLines(path);
         string cond = "";
         bool debugOk = true, sawDebug = false;

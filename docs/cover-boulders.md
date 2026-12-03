@@ -1,5 +1,14 @@
 # Cover boulders (Space) and backdrop landforms (every other world)
 
+> **Update (2026-12-02, "pinned props stay locked to the ground"): landforms are AUTHORED terrain.** A landform no longer comes every 45-90 s at a
+> random x over whatever ground is there (half over a river, across a road, over a painted prop). It stands only at an authored site of the live
+> layout -- `Backdrop3/v<n>/landforms.json` `{tileW, tileH, sites: [{shape, x, y, reason}]}`, texels of the variant's ground tile, a story reason
+> each (`LandformSites`) -- put up as that spot of the ground comes into view, at that spot on every pass of the loop. A site must sit wholly
+> inside the tile, on ground its kind may stand on (`CoverBoulderEntry.notOn`), off every painted / live keep-out and the gun ground
+> (`LandformSites.Problem`, checked by `PropPinTest`). No shipped layout authors one yet: every story paints its big terrain into the loop.
+> The landform is also drawn IN the backdrop's ground space (parented to `BackdropSet.LandformHolder`, placed like a pinned piece) instead of
+> in world space: a hit's or a boss impact's camera shake used to move the ground and not the mountain. The table's `gap` is retired.
+
 > **Update (feat/boulders-decorative-only): boulders are decorative only, in every world.** Space's boulder is now a backdrop landform like the others. Everything below that describes
 > blocking (the ship, shots, beams, shockwaves and shoves, rail-mine lasers, elite landing sites, the hazard seam), the lane/free-reach rules, the destruction sequence and the
 > boulder's own drift is removed. A boulder is pinned to the backdrop's ground, drawn ON the ground plane (`BackdropCatalog.Spec.BoulderOrder`: just above the world's `mid` ground tile, Space: above `planet_near`), under every other backdrop layer and all gameplay, and just fades out when a boss arrives, the world changes or the player dies.

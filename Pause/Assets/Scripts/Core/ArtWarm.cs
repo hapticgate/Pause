@@ -58,7 +58,7 @@ public static class ArtWarm
         World = world;
         FirstUseWarm.QueueWorld(world);   // the death panel's frame for this world, measured in the calm start
         BossArt.QueueWarm(BossCatalog.ForWorld(world));   // the boss's sprites and shot rims, made during the level
-        BossAttackAudio.QueueWarm(world);                 // its attack sounds (two steps: its own takes, the shared klaxon / hole)
+        BossAttackAudio.QueueWarm(world);                 // its attack sounds (two steps: its own takes, the shared hole)
         var paths = new List<string>();
         Paths(world, paths);
         foreach (var p in paths) if (!string.IsNullOrEmpty(p) && queued.Add(p)) queue.Add(p);

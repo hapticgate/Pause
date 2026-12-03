@@ -136,6 +136,10 @@ public static class UltimateAudit
     public const float WardenBossHeartsMax = 2.1f;   // boss hearts one top-level deployment may take (user, 2026-11-30: about 2)
     public const int Excluded = 9;   // Ligher: strong on bosses on purpose, left out of the Warden's ranking
     public const float PerFiringBossHeartsLine = 3f;   // the per-firing boss line the caps are proposed at (Dove's gust cap)
+    // The boss-damage band every ultimate sits in (user, 2026-12-02: raise the ones "lacking", about Halo / Warden level, ~4 hearts
+    // a minute; nothing new may melt a boss). Ligher's Blowtorch is above it on purpose (Excluded); every other ship is held inside.
+    public const float BossFloorPerMinute = 4f;
+    public const float BossMelterPerMinute = 6.25f;
 
     static float S => ShipAttackHits.UltimateBossDamageScale;
     static int Top => ShipWeaponUpgrades.MaxLevel;
@@ -153,7 +157,13 @@ public static class UltimateAudit
     }
 
     // Worst-case boss hearts per firing at the top level (see the audit table in the PR for how each was read).
+    // (Each ship's hits also carry its ShipAttackHits.UltimateBossBoost: the boss floor's multiplier, 1 for most.)
     public static float BossHeartsPerFiring(int ship)
+    {
+        return ShipAttackHits.UltimateBossBoost(ship) * BossHeartsPerFiringBase(ship);
+    }
+
+    static float BossHeartsPerFiringBase(int ship)
     {
         var l = Loadout(ship);
         switch (ship)
@@ -170,7 +180,7 @@ public static class UltimateAudit
             case 10: return (1f + (l.shots - 1) * ShipAttackRunner.EyeSplash) / Mathf.Max(1, l.shots) * S;   // its mark + earlier splashes
             case 11: return 3f * 2f * .5f * S;                                           // three front stars, out and back
             case 12: return ShipAttackRunner.MineBossTotal * S;                          // the limpets share one hit
-            case 13: return S;                                                           // one hurl or the beam
+            case 13: return Mathf.Min(ShipAttackRunner.UfoVolleyBossWeight * S, ShipAttackRunner.UfoBossHeartsPerFiring);   // the grabbed shots' volley (capped), or the beam's touch + one hurl, or the beam alone: the same 2.25
             case 14: return Mathf.Min(AttackV3.ReturnMax * ShipAttackRunner.ReturnBossWeight * S, ShipAttackRunner.ReturnBossHeartsPerGust);
             case 15: return (l.maxHits + ShipSignaturesG3.DiscExtraBounces(Top)) * .25f * S;   // a quarter hit a bounce
             case 16: return ShipSignaturesG3.NukeBossDamage * S;

@@ -103,7 +103,7 @@ public sealed class CodexMusicView
         stripCount = Label("Count", strip, 30, 16, CodexUi.Title, TextAnchor.MiddleLeft, 2f);
         stripLine = Label("Line", strip, 18, 11, CodexUi.Body, TextAnchor.MiddleLeft, 1.5f);
 
-        stopFrame = CodexUi.NewImage("Stop", strip, CodexUi.CodexSprite("cx_tab"), CodexUi.Select, true);
+        stopFrame = CodexUi.NewImage("Stop", strip, CodexUi.CodexSprite("cx_tab"), CodexUi.SelectFill, true);
         stopFrame.raycastTarget = true;
         stopFrame.raycastPadding = new Vector4(-12f, -12f, -12f, -12f);
         stopButton = stopFrame.gameObject.AddComponent<Button>();
@@ -285,7 +285,7 @@ public sealed class CodexMusicView
             r.edge.color = playing ? CodexUi.Select : unlocked ? CodexUi.Accent : CodexUi.Locked;
             r.frame.color = unlocked ? Color.white : new Color(.7f, .7f, .8f, 1f);
             r.chip.gameObject.SetActive(unlocked);
-            r.chip.color = playing ? CodexUi.Select : CodexUi.Accent;
+            r.chip.color = playing ? CodexUi.SelectFill : CodexUi.Accent;
             r.chipLabel.text = playing ? "STOP" : "PLAY";
             r.chipLabel.color = playing ? CodexUi.Body : CodexUi.Ink;
             r.button.interactable = unlocked;
@@ -297,7 +297,7 @@ public sealed class CodexMusicView
         stripLine.text = t != null ? t.title + "  -  " + t.kind
                        : SoundSettings.Muted ? SoundOffLine : IdleLine;
         stopButton.interactable = now != null;
-        stopFrame.color = now != null ? CodexUi.Select : CodexUi.Locked;
+        stopFrame.color = now != null ? CodexUi.SelectFill : CodexUi.Locked;
         stopLabel.color = now != null ? CodexUi.Body : CodexUi.Muted;
     }
 

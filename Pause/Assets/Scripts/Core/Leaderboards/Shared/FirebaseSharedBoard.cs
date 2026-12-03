@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Firebase;
-using Firebase.AppCheck;
 using Firebase.Auth;
 using Firebase.Extensions;
 using Firebase.Firestore;
@@ -28,24 +27,16 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     public FirebaseSharedBoard() { Init(); }
 
+    // FirebaseCore starts Firebase once (App Check's provider first) for this board and the forced-update check.
     void Init()
     {
         try
         {
-            // App Check first, before any other Firebase service is used.
-#if UNITY_EDITOR || DEVELOPMENT_BUILD || PAUSE_DEV
-            // Debug provider: dev builds only (its token is registered in the console, never committed).
-            FirebaseAppCheck.SetAppCheckProviderFactory(DebugAppCheckProviderFactory.Instance);
-#elif UNITY_ANDROID
-            FirebaseAppCheck.SetAppCheckProviderFactory(PlayIntegrityProviderFactory.Instance);
-#elif UNITY_IOS
-            FirebaseAppCheck.SetAppCheckProviderFactory(AppAttestProviderFactory.Instance);
-#endif
-            FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(t =>
+            FirebaseCore.WhenReady(ok =>
             {
+                if (!ok) { failed = true; return; }
                 try
                 {
-                    if (t.IsFaulted || t.IsCanceled || t.Result != DependencyStatus.Available) { failed = true; return; }
                     var app = FirebaseApp.DefaultInstance;   // throws without the config file
                     auth = FirebaseAuth.GetAuth(app);
                     db = FirebaseFirestore.GetInstance(app);

@@ -29,7 +29,7 @@ public class SafeAreaClamp : MonoBehaviour
     RectTransform rect;
     Vector2 authored;
     bool captured;
-    int lastW = -1, lastH = -1, lastSiblings = -1;
+    int lastW = -1, lastH = -1, lastSiblings = -1, lastShown = -1;
     Rect lastSafe;
 
     // The Options screen's BACK closes a column of rows stacked 100 units
@@ -93,7 +93,7 @@ public class SafeAreaClamp : MonoBehaviour
     void LateUpdate()
     {
         if (ScreenInfo.Width != lastW || ScreenInfo.Height != lastH || ScreenInfo.SafeArea != lastSafe ||
-            (carryColumn && rect != null && rect.parent != null && rect.parent.childCount != lastSiblings)) Apply();
+            (carryColumn && rect != null && rect.parent != null && (rect.parent.childCount != lastSiblings || ShownChanged()))) Apply();
     }
 
     public void Apply()
@@ -119,7 +119,7 @@ public class SafeAreaClamp : MonoBehaviour
         if (bottom < safeBottom) y += safeBottom - bottom;
         if (y + anchorY + (1f - rect.pivot.y) * h > safeTop) y = Mathf.Min(authored.y, safeTop - anchorY - (1f - rect.pivot.y) * h);
         rect.anchoredPosition = new Vector2(authored.x, y);
-        if (carryColumn) CarryColumn(parent, ColumnSafeTop(area, sf), Mathf.Max(0f, y - authored.y));
+        if (carryColumn) CarryColumn(parent, ColumnSafeTop(area, sf), Mathf.Max(0f, y - authored.y), safeBottom);
     }
 
     // The highest y (canvas units) the Options column may reach: under the safe area and any camera cutout, plus a margin.
@@ -132,9 +132,19 @@ public class SafeAreaClamp : MonoBehaviour
 
     // The rows above BACK ride with it, or scroll when the canvas is too short for them (OptionsScroll). Rows added
     // later (DeveloperOptions', PrivacyOptionsRow) are picked up when the canvas's child count changes.
-    void CarryColumn(RectTransform parent, float safeTop, float lift)
+    // The column is centred between safeTop and safeBottom (OptionsScroll), so a row shown or hidden (developer mode)
+    // lays it out again too.
+    void CarryColumn(RectTransform parent, float safeTop, float lift, float safeBottom)
     {
-        OptionsScroll.For(parent).Layout(rect, authored.y, safeTop, lift);
+        var scroll = OptionsScroll.For(parent);
+        scroll.Layout(rect, authored.y, safeTop, lift, safeBottom);
         lastSiblings = parent.childCount;
+        lastShown = scroll.ShownSignature();
+    }
+
+    bool ShownChanged()
+    {
+        var scroll = rect.parent.GetComponent<OptionsScroll>();
+        return scroll != null && scroll.ShownSignature() != lastShown;
     }
 }

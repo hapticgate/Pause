@@ -13,15 +13,15 @@ using UnityEngine.UI;
 public class HudStyler : MonoBehaviour
 {
     // Akira palette (docs/art-style.md, art-samples/ui_hud.png): CYAN speed,
-    // BONE pauses (a plain label: TagPalette.Neutral) that strobe danger red
-    // when nearly out -- the only time the count is a danger.
+    // Kaneda red pauses (the pause colour, like the PAUSE logo) that strobe
+    // bone when nearly out.
     //
     // There is no star dust row: the run's dust is shown when it ends (the
     // Flight Complete card), so the read-out is SCORE / SPEED / PAUSES in
     // gameS1 and SPEED / PAUSES in the tutorial.
     static readonly Color Speed = AkiraPalette.Cyan;
-    static readonly Color Pause = TagPalette.Neutral;
-    static readonly Color PauseLow = TagPalette.DangerText;
+    static readonly Color Pause = TagPalette.BrandHi;
+    static readonly Color PauseLow = TagPalette.Neutral;
 
     // The panel is a chamfered NIGHT plate with an INK contour and the red
     // title-card tab (Art/UI/Hud/src~/hud_panel.svg), drawn final.

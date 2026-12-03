@@ -216,12 +216,16 @@ public class HomeIntro : MonoBehaviour
         int frame = Application.isPlaying ? Time.frameCount : lastTapFrame + 1;
         if (frame == lastTapFrame) return false;
         lastTapFrame = frame;
+        // TAP TO START waits for the launch update check (at most ForceUpdate.TimeoutSeconds) and refuses a build
+        // that must update (ForceUpdateCard is up): never into the cold open or the menu past it.
+        if (sim.stage == IntroSim.Stage.Ready && ForceUpdate.BlocksPlay) return false;
         if (sim.stage == IntroSim.Stage.Ready) sim.toPlay = PlayDue != null && PlayDue();
         return sim.Tap();
     }
 
     static bool MessageUp()
     {
+        if (ForceUpdateCard.Current != null) return true;   // UPDATE REQUIRED takes every tap
         var popup = Season2Popup.Current;
         return popup != null && popup.Showing;
     }
@@ -637,7 +641,7 @@ public class HomeIntro : MonoBehaviour
             Place(seams[i].transform, at, size);
             seams[i].color = new Color(SeamRed.r, SeamRed.g, SeamRed.b, a);
             // the glow tightens as the seam becomes a bar, so nothing glows over the sign once it has landed
-            float pad = Mathf.Lerp(56f, 14f, k) * u;
+            float pad = Mathf.Lerp(layout.seamGlowPad, 14f * u, k);
             Place(seamGlows[i].transform, at, size + new Vector2(pad, pad));
             seamGlows[i].color = new Color(SeamRed.r, SeamRed.g, SeamRed.b, a * Mathf.Lerp(.7f, .35f, k));
         }
@@ -732,9 +736,11 @@ public class HomeIntro : MonoBehaviour
             return new Rect(p.x - logoNative.x * s.x * .5f, p.y - logoNative.y * s.y * .5f, logoNative.x * s.x, logoNative.y * s.y);
         }
     }
-    public Rect SeamRect(int i)
+    public Rect SeamRect(int i) { return Drawn(seams[i].transform); }
+    public Rect SeamGlowRect(int i) { return Drawn(seamGlows[i].transform); }
+    static Rect Drawn(Transform t)
     {
-        Vector3 p = seams[i].transform.position, s = seams[i].transform.localScale;
+        Vector3 p = t.position, s = t.localScale;
         return new Rect(p.x - s.x * .5f, p.y - s.y * .5f, s.x, s.y);
     }
 

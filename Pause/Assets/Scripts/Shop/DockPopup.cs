@@ -9,10 +9,14 @@ using UnityEngine.UI;
 // flips below it, pointer and all; if there is room on neither side (a short
 // phone) the dock slides the rack just far enough for it to fit (onNudge).
 //
-//   owned ship  -> one action, LAUNCH, plus a row of hull-skin swatches:
-//                  tap an owned one to equip it (saved at once), a locked one
-//                  to preview it on the hull -> its price and BUY
-//   locked ship -> its price and BUY; can't afford -> shake + "NEED n MORE"
+//   owned ship  -> one action, LOCK IN (makes it the ship that flies, saved at
+//                  once, no take-off; the dock's LIFT OFF flies it), or
+//                  LOCKED IN on the ship already locked in; plus a row of
+//                  hull-skin swatches: tap an owned one to equip it (saved at
+//                  once), a locked one to preview it on the hull -> its price
+//                  and BUY (a preview is never locked in)
+//   locked ship -> its price and BUY (buying locks it in); can't afford ->
+//                  shake + "NEED n MORE"
 //
 // Sizes: the card is laid out in canvas units that are POINTS / DP (SetDensity:
 // one unit = one point on iOS, one dp on Android, from UiScale), so its type
@@ -65,7 +69,14 @@ public partial class DockPopup : MonoBehaviour
     public const float PlumeClearance = .34f;
     const float AppearTime = .2f;
 
-    public enum Mode { Launch, Buy, BuySkin, Locked, OpenShop }
+    // LockIn: an owned ship that is not the one flying; LockedIn: the one that is (the button only names it).
+    // Locked is the ShipUnlocks gate (own N ships first), not a lock-in.
+    public enum Mode { LockIn, LockedIn, Buy, BuySkin, Locked, OpenShop }
+    public const string LockInText = "LOCK IN";
+    public const string LockedInText = "LOCKED IN";
+    // LOCKED IN reads as a state, not an action: the neon cyan as type on the dark gun-metal fill.
+    public static readonly Color LockedInFill = AkiraPalette.Gun;
+    public static readonly Color LockedInLabel = DockArt.Cyan;
 
     public int ShipIndex { get; private set; }
     public Mode CurrentMode { get; private set; }
@@ -86,7 +97,7 @@ public partial class DockPopup : MonoBehaviour
     // The pane share of the view width a fit card takes (the rack gets the rest).
     public const float PaneShare = .38f;
 
-    public System.Action<int> onLaunch;
+    public System.Action<int> onLockIn;
     public System.Action<int> onBuy;
     // Paragon's button: leave for the Shop screen.
     public System.Action onShop;
@@ -714,15 +725,9 @@ public partial class DockPopup : MonoBehaviour
             bool affordable = balance >= price;
             ShowPrice(price, affordable);
             SetButtonText("BUY");
-            buttonImage.color = affordable ? DockArt.Gold : AkiraPalette.GunHi;
+            SetButtonFill(affordable ? DockArt.Gold : AkiraPalette.GunHi);
         }
-        else
-        {
-            CurrentMode = Mode.Launch;
-            ShowStatus(shown == equipped && ShipIndex == SpaceDock.EquippedIndex() ? "EQUIPPED" : "");
-            SetButtonText("LAUNCH");
-            buttonImage.color = DockArt.Cyan;
-        }
+        else ShowLockIn(ShipIndex == SpaceDock.EquippedIndex());
         FitHeader();
         SetRowVisible(messageUntil <= 0f);
         Resize();
@@ -898,12 +903,8 @@ public partial class DockPopup : MonoBehaviour
         messageUntil = 0f;
         if (owned)
         {
-            CurrentMode = Mode.Launch;
-            // LAUNCH already says it's yours; only call out the equipped one.
-            ShowStatus(equipped ? "EQUIPPED" : "");
+            ShowLockIn(equipped);
             dustIcon.gameObject.SetActive(false);
-            SetButtonText("LAUNCH");
-            buttonImage.color = DockArt.Cyan;
         }
         else if (ShipUnlocks.IsLocked(index) && !PremiumShips.IsPremium(index))
         {
@@ -913,7 +914,7 @@ public partial class DockPopup : MonoBehaviour
             ShowStatus("LOCKED");
             dustIcon.gameObject.SetActive(false);
             SetButtonText(ShipUnlocks.LockedButtonText(index));
-            buttonImage.color = AkiraPalette.GunHi;
+            SetButtonFill(AkiraPalette.GunHi);
         }
         else if (PremiumShips.IsPremium(index))
         {
@@ -923,7 +924,7 @@ public partial class DockPopup : MonoBehaviour
             ShowStatus(ShipUnlocks.IsLocked(index) ? ShipUnlocks.LockedButtonText(index) : "");
             dustIcon.gameObject.SetActive(false);
             SetButtonText(ShopButtonText);
-            buttonImage.color = DockArt.Gold;
+            SetButtonFill(DockArt.Gold);
         }
         else
         {
@@ -932,7 +933,7 @@ public partial class DockPopup : MonoBehaviour
             ShowPrice(price, affordable);
             dustIcon.gameObject.SetActive(true);
             SetButtonText("BUY");
-            buttonImage.color = affordable ? DockArt.Gold : AkiraPalette.GunHi;
+            SetButtonFill(affordable ? DockArt.Gold : AkiraPalette.GunHi);
         }
         SetNotice(PremiumShips.IsPremium(index));
         HideSkins();
@@ -973,7 +974,8 @@ public partial class DockPopup : MonoBehaviour
         if (!Visible) return;
         if (CurrentMode == Mode.Locked) return;   // gated: the button only names the requirement
         if (CurrentMode == Mode.OpenShop) { if (onShop != null) onShop(); return; }
-        if (CurrentMode == Mode.Launch) { if (onLaunch != null) onLaunch(ShipIndex); }
+        if (CurrentMode == Mode.LockedIn) return;   // already the ship that flies: the button only says so
+        if (CurrentMode == Mode.LockIn) { if (onLockIn != null) onLockIn(ShipIndex); }
         else if (CurrentMode == Mode.BuySkin) { if (onBuySkin != null) onBuySkin(ShipIndex, SkinShown); }
         else if (onBuy != null) onBuy(ShipIndex);
     }
@@ -1130,6 +1132,26 @@ public partial class DockPopup : MonoBehaviour
     }
 
     public Text ButtonLabel { get { return buttonLabel; } }
+    public string StatusText { get { return status != null ? status.text : ""; } }
+    public Color ButtonFill { get { return buttonImage != null ? buttonImage.color : Color.clear; } }
+
+    // An owned ship's action. The status line stays empty: the button itself says LOCK IN or LOCKED IN (it used to
+    // read EQUIPPED over a LAUNCH button).
+    void ShowLockIn(bool lockedIn)
+    {
+        CurrentMode = lockedIn ? Mode.LockedIn : Mode.LockIn;
+        ShowStatus("");
+        SetButtonText(lockedIn ? LockedInText : LockInText);
+        SetButtonFill(lockedIn ? LockedInFill : DockArt.Cyan, lockedIn ? LockedInLabel : DockArt.Ink);
+    }
+
+    // The action button's fill and its label (ink unless given): every pair is checked by UiContrastTest.
+    void SetButtonFill(Color fill) { SetButtonFill(fill, DockArt.Ink); }
+    void SetButtonFill(Color fill, Color label)
+    {
+        buttonImage.color = fill;
+        buttonLabel.color = label;
+    }
 
     static Text Label(string name, Transform parent, Font font, int size, TextAnchor align, Color color)
     {

@@ -9,7 +9,7 @@ using UnityEngine;
 //   BACKDROP   a boulder only spawns where it blends into the backdrop variant in play; it emerges and recedes without a pop
 //   NOTHING    a boulder blocks nothing: the ship, shots, bodies, elite landing sites are all unaffected, in every world
 //   SORTING    a boulder is pinned ON the ground plane: every other backdrop layer, and all gameplay, sorts above it, in every world
-//   RULES      spawn rules and rarity per world, the first 20 s, tutorial, death, world change, a boss fades it
+//   RULES      spawn rules per world (only at an authored site: never at random), the first 20 s, tutorial, death, world change, a boss fades it
 //   COST       no allocation, pooled; every device shape keeps it inside the rails
 public static class CoverBoulderTest
 {
@@ -293,7 +293,7 @@ public static class CoverBoulderTest
     {
         Fresh();
         CoverBoulders.TestAnyWorld = false;
-        bool all = true, notes = true, noneBlocked = true, onlyAllowed = true, determinism = true, someWhere = true;
+        bool all = true, notes = true, noneBlocked = true, someWhere = true;
         int noneCount = 0;
         for (int w = 0; w < CoverBoulderTable.Entries.Length; w++)
         {
@@ -312,35 +312,6 @@ public static class CoverBoulderTest
                 {
                     if (why != null) { Debug.Log("[COVER] backdrop rule: " + CoverBoulderTable.Entries[w].world + " v" + b + " blocked by " + why); }
                     all &= why == null;
-                    CoverBoulderDirector.WorldOverride = w;
-                    var dir = new GameObject("~dir").AddComponent<CoverBoulderDirector>();
-                    dir.Begin();
-                    var seen = new List<int>();
-                    for (int i = 0; i < 24; i++)
-                    {
-                        CoverBoulders.Clear();
-                        var bd = dir.SpawnOne(w);
-                        if (bd == null) { onlyAllowed = false; break; }
-                        onlyAllowed &= (mask & (1 << bd.Variant)) != 0;
-                        seen.Add(bd.Variant);
-                    }
-                    // determinism: the same seed gives the same sequence
-                    var again = new List<int>();
-                    Random.InitState(4242);
-                    var dir2 = new GameObject("~dir2").AddComponent<CoverBoulderDirector>();
-                    dir2.Begin();
-                    Random.InitState(99); var first = new List<int>();
-                    for (int i = 0; i < 8; i++) { CoverBoulders.Clear(); var bd = dir2.SpawnOne(w); first.Add(bd != null ? bd.Variant : -1); }
-                    Object.DestroyImmediate(dir2.gameObject);
-                    var dir3 = new GameObject("~dir3").AddComponent<CoverBoulderDirector>();
-                    dir3.Begin();
-                    Random.InitState(99);
-                    for (int i = 0; i < 8; i++) { CoverBoulders.Clear(); var bd = dir3.SpawnOne(w); again.Add(bd != null ? bd.Variant : -1); }
-                    Object.DestroyImmediate(dir3.gameObject);
-                    determinism &= first.Count == again.Count;
-                    for (int i = 0; i < first.Count && i < again.Count; i++) determinism &= first[i] == again[i];
-                    Object.DestroyImmediate(dir.gameObject);
-                    CoverBoulderDirector.WorldOverride = -1;
                 }
             }
             // with no known backdrop variant (0: menus, tests) the union applies
@@ -357,8 +328,6 @@ public static class CoverBoulderTest
         Check("every backdrop variant of a wired world either has allowed shapes (spawns, nothing else blocks) or is explicitly 'none' (" + noneCount + " none)", all);
         Check("a 'none' backdrop never spawns a boulder (Blocked == backdrop)", noneBlocked);
         Check("every wired world documents each backdrop variant (notes)", notes);
-        Check("spawns only ever pick an allowed shape for the backdrop variant", onlyAllowed);
-        Check("the choice of shape is deterministic for a seed", determinism);
     }
     // ---- EMERGE / RECEDE: out of the backdrop into the play layer with no pop ----
 
@@ -567,8 +536,10 @@ public static class CoverBoulderTest
         CoverBoulders.Clear();
     }
 
-    // ---- rarity per world ----
-
+    // ---- story-driven: never at random ----
+    // A landform only ever comes at an authored site of the live backdrop layout (LandformSites; PropPinTest flies them over the
+    // real backdrops). With no backdrop up -- or a layout with no site, every shipped one today -- the director never puts one up,
+    // however long it runs, and a world change still takes one away.
     static void Rarity()
     {
         for (int w = 0; w < WorldManager.Worlds.Length; w++)
@@ -578,41 +549,14 @@ public static class CoverBoulderTest
             CoverBoulderDirector.WorldOverride = w;
             var dir = new GameObject("~dir").AddComponent<CoverBoulderDirector>();
             dir.Begin();
-            float total = 1800f, dt = .1f;
-            var times = new List<float>();
-            int spawnedBefore = CoverBoulders.Spawned, maxAlive = 0;
-            bool onScreenShort = true;
-            float aliveSince = -1f, longest = 0f;
-            // a boulder rides the ground: where the ground creeps by slower (a world seen from higher up, Spec.groundZoom) it
-            // stays in view that much longer, and the next one waits for it (one at a time)
-            float zoom = CoverBoulders.GroundZoom(e.world), onScreenMax = 140f / zoom;
-            for (float t = 0f; t < total; t += dt)
-            {
-                int n = CoverBoulders.Spawned;
-                dir.Tick(dt);
-                if (CoverBoulders.Spawned != n) times.Add(t);
-                CoverBoulders.Step(dt);
-                maxAlive = Mathf.Max(maxAlive, CoverBoulders.AliveAny);
-                if (CoverBoulders.AliveAny > 0 && aliveSince < 0f) aliveSince = t;
-                if (CoverBoulders.AliveAny == 0 && aliveSince >= 0f) { longest = Mathf.Max(longest, t - aliveSince); if (t - aliveSince > onScreenMax) onScreenShort = false; aliveSince = -1f; }
-            }
-            float first = times.Count > 0 ? times[0] : -1f;
-            float minGap = float.MaxValue, maxGap = 0f;
-            for (int i = 1; i < times.Count; i++) { float g = times[i] - times[i - 1]; minGap = Mathf.Min(minGap, g); maxGap = Mathf.Max(maxGap, g); }
-            // the longest gap: the table's, or (zoomed-out ground only) the last boulder's crossing plus the 1 s re-check
-            float gapMax = zoom < 1f ? Mathf.Max(e.gap.y, longest + 1f) : e.gap.y;
-            Check(e.world + ": 30 min -> " + times.Count + " boulders, first at " + first.ToString("F0") + " s, gaps " + minGap.ToString("F0") + "-" + maxGap.ToString("F0") + " s (table " + e.gap.x + "-" + e.gap.y +
-                  (zoom < 1f ? ", ground zoom " + zoom + ": up to " + gapMax.ToString("F0") + " s" : "") + ")",
-                  times.Count >= 1800f / (gapMax + 3f) * .85f && times.Count <= 1800f / e.gap.x + 1 &&
-                  first >= CoverBoulders.FirstSeconds && first <= CoverBoulders.FirstSeconds + 16f &&
-                  (times.Count < 2 || (minGap >= e.gap.x - .25f && maxGap <= gapMax + 3f)));
-            Check(e.world + ": never more than one at a time, and each is on screen under " + onScreenMax.ToString("F0") + " s (max " + maxAlive + ", longest " + longest.ToString("F0") + " s)", maxAlive == 1 && onScreenShort);
-            Check(e.world + ": none in the first 8 s calm start", times.Count == 0 || times[0] > 8f);
+            int before = CoverBoulders.Spawned;
+            for (float t = 0f; t < 1800f; t += .1f) { dir.Tick(.1f); CoverBoulders.Step(.1f); }
+            Check(e.world + ": 30 min with no authored site -> no landform at all (" + (CoverBoulders.Spawned - before) + ")", CoverBoulders.Spawned == before);
             // a world change takes the boulder away
             CoverBoulders.Clear();
             Place(0, new Vector2(.5f, 2f));
             CoverBoulderDirector.WorldOverride = (w + 1) % WorldManager.Worlds.Length;
-            dir.Tick(dt);
+            dir.Tick(.1f);
             Check(e.world + ": changing world dismisses it", CoverBoulders.First == null || CoverBoulders.First.State == CoverBoulder.Phase.Fade);
             Object.DestroyImmediate(dir.gameObject);
         }

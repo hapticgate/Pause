@@ -12,11 +12,14 @@ using UnityEngine.UI;
 // views get vertical lanes with a bay column on each side and the ships' noses pointing sideways into the lane. The
 // lot scrolls vertically behind opaque header and footer bands, so it never runs under the star dust read-out, the
 // start-world picker or the Back / Lift-off buttons. Parked ships are powered down. Tapping one powers it up and floats its card above (or
-// below) it (LAUNCH if owned, price + BUY if not); its X, tapping anywhere
-// else or Back dismisses it. An owned ship's popup also carries its hull-skin swatches: an owned
+// below) it (LOCK IN if owned, LOCKED IN on the locked-in ship, price + BUY if not); its X, tapping anywhere
+// else or Back dismisses it. LOCK IN makes that ship the player's ship everywhere (ShipId.Equip, saved at once) without
+// flying: the bay's clamps take it with a confirm (LockIn). Buying a ship locks it in too. Tapping or browsing ships
+// changes nothing that flies: LIFT OFF (and PLAY from home, and the tutorial) always flies the locked-in ship.
+// An owned ship's popup also carries its hull-skin swatches: an owned
 // skin equips on tap (saved at once); a locked one previews on the hull with
 // its price and BUY, and Back (or leaving the ship) puts the equipped skin
-// back. Launching undocks the ship -- it lifts and pulls straight out of its bay
+// back; a preview is never locked in or flown. LIFT OFF undocks the locked-in ship -- it lifts and pulls straight out of its bay
 // into the lane (forward = its nose), turns nose-up and accelerates up the lane and out of view with its engine flaring
 // -- and the game continues to the same scene the PLAY button always led to.
 //
@@ -283,7 +286,7 @@ public class SpaceDock : MonoBehaviour
         }
 
         popup = DockPopup.Create(transform, font, cam);
-        popup.onLaunch = Launch;
+        popup.onLockIn = LockIn;
         popup.onBuy = Buy;
         popup.onShop = GoToShop;
         popup.onSkin = TapSkin;
@@ -874,7 +877,8 @@ public class SpaceDock : MonoBehaviour
     }
 
     // BUY: the existing purchase rules -- deduct once, mark bought, equip,
-    // save immediately (shopingShips.TryPurchase).
+    // save immediately (shopingShips.TryPurchase). Equipping IS the lock-in: a bought ship is locked in at once and
+    // its card reads LOCKED IN.
     public void Buy(int index)
     {
         if (Launching || index < 1 || index >= bays.Length) return;
@@ -917,7 +921,33 @@ public class SpaceDock : MonoBehaviour
         if (!ShopCatalog.Open()) popup.ShowMessage(PremiumShips.ComingSoonLabel, DockArt.Cyan, 1.2f);
     }
 
-    // Equips the ship (saved at once) and launches it.
+    // LOCK IN: makes an owned ship the player's ship (ShipId.Equip, saved at once) without flying it. The bay's
+    // clamps take it (DockBay.BeginLockIn) with a confirm sound, and the card turns to LOCKED IN; locking another ship
+    // moves the lock. An unowned ship falls through to BUY (which locks it in when bought). A skin being previewed is
+    // put back first: an unbought preview is never locked in.
+    public void LockIn(int index)
+    {
+        if (Launching || index < 1 || index >= bays.Length || bays[index] == null) return;
+        if (!IsOwned(index)) { Buy(index); return; }
+        if (ShipSkins.PreviewShip > 0) RevertSkinPreview();
+        bool moved = EquippedIndex() != index;
+        ShipId.Equip(index);
+        PrefsSaver.SaveNow();
+        startMenu.spawnTracker = index;
+        LockIns++;
+        if (moved || !bays[index].LockingIn)
+        {
+            bays[index].BeginLockIn();
+            DockLockInSound.Play();
+        }
+        RefreshStatuses();
+        if (Selected == index && popup != null) ShowPopup(index);
+    }
+
+    // How many times LOCK IN has been pressed on an owned ship (tests).
+    public int LockIns { get; private set; }
+
+    // Equips the ship (saved at once) and launches it. LIFT OFF passes the locked-in ship (LiftOffIndex).
     public void Launch(int index)
     {
         if (Launching || index < 1 || index >= bays.Length || bays[index] == null) return;
@@ -933,6 +963,7 @@ public class SpaceDock : MonoBehaviour
 
         if (Selected > 0 && Selected != index && bays[Selected] != null) bays[Selected].SetPowered(false);
         Selected = index;
+        bays[index].EndLockIn();
         popup.Hide();
         Launching = true;
         shopingShips.turnOffCanves();
@@ -946,16 +977,15 @@ public class SpaceDock : MonoBehaviour
         Launch(EquippedIndex());
     }
 
-    // The ship the LIFT-OFF button launches: the one selected in the dock if
-    // it is owned, else the equipped one. LIFT-OFF used to always launch the
-    // equipped ship, so tapping a ship (its popup offering LAUNCH) and then
-    // pressing LIFT-OFF flew whichever ship had been equipped before.
+    // The ship the LIFT-OFF button launches: always the locked-in (equipped) ship. Tapping or browsing a ship never
+    // changes what flies; only LOCK IN (or buying a ship) does. (It used to prefer the ship tapped in the dock, so a
+    // glance at another ship's card changed the ship that took off.)
     public int LiftOffIndex()
     {
-        return Selected > 0 && IsOwned(Selected) ? Selected : EquippedIndex();
+        return EquippedIndex();
     }
 
-    // PLAY / LIFT-OFF button.
+    // PLAY / LIFT-OFF button (menuButton.play, rotateRight's flyOffChecker hand-off).
     public void LiftOff()
     {
         Launch(LiftOffIndex());

@@ -100,6 +100,9 @@ Pause/Assets/Art/Boulders~/*/storm_fx.gif
 # Commit hash baked by BuildScript for the DEV badge
 /Pause/Assets/Resources/BuildInfo.txt
 /Pause/Assets/Resources/BuildInfo.txt.meta
+# Build number baked by ForceUpdateBuildStamp for the forced-update check (docs/force-update.md)
+/Pause/Assets/Resources/BuildNumber.txt
+/Pause/Assets/Resources/BuildNumber.txt.meta
 
 # Mono crash dumps Unity writes next to the project
 mono_crash.*

@@ -77,7 +77,7 @@ public class shopingShips : MonoBehaviour {
     }
 
     // Legacy UnityEvent entry for the removed yes/no dialog's buttons: presses
-    // the floating popup's action (BUY or LAUNCH) for the selected ship.
+    // the floating popup's action (BUY or LOCK IN) for the selected ship.
     public void yes_no()
     {
         var dock = SpaceDock.Instance;

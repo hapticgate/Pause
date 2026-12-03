@@ -916,13 +916,13 @@ public partial class CodexPanel : MonoBehaviour
         RefreshCounter();
     }
 
-    // The tab row's selection colours (Kaneda red marks the selection).
+    // The tab row's selection colours (deep teal marks the selection: CodexUi.SelectFill).
     void PaintTabs()
     {
         for (int i = 0; i < TabCount; i++)
         {
             bool active = i == MusicTab ? musicOpen : i == CombosTab ? combosOpen : i == AchievementsTab ? achievementsOpen : (!OtherViewOpen && CategoryOfTab(i) == category);
-            tabFrames[i].color = active ? CodexUi.Select : CodexUi.Idle;
+            tabFrames[i].color = active ? CodexUi.SelectFill : CodexUi.Idle;
             tabLabels[i].color = active ? CodexUi.Body : CodexUi.Muted;
         }
     }

@@ -105,7 +105,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     public bool Bouncy => bouncy;
     public SpriteRenderer Cue => cue;
     public bool Patterned => patterned;
-    public int Group => Active ? group : 0;   // PShot.group: its place in a sealed wall (BossPauseCheck); 0 for every other shot
+    public int Group => Active ? group : 0;   // PShot.group: its place in a sealed row (BossPauseCheck); 0 for every other shot
     public float FuseLeft => fuseLeft;
     public int BurstCount => burst;
     public float BurstSpeed => burstSpeed;

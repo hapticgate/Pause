@@ -645,6 +645,7 @@ public static class ScreenFitScreens
                 run.pauses = i % 4 == 3 ? -1 : i % 2 == 0 ? 99 : 7;
                 run.powerUps = table == 1 ? 1 + i % 3 : 0;
                 d.Offer(run);
+                d.updatedAtMs = StagedAge(i);   // age chips: TODAY, 1D, 3D, 12D, 62D, 1Y and one row with no time
                 fakeShared.Seed((SharedTable)table, "p" + i, d);
             }
             var mine = new SharedDoc { name = "KANEDA_THE_LONG_NAMED_PILOT", platform = SharedBoardLimits.Ios, season = SeasonConfig.CurrentSeason };
@@ -652,6 +653,7 @@ public static class ScreenFitScreens
             low.score = 100; low.dust = 100; low.worlds = 1; low.ship = 2; low.hearts = 3;
             low.powerUps = table == 1 ? 1 : 0;
             mine.Offer(low);
+            mine.updatedAtMs = LeaderboardAge.NowMs - 5L * 3600000L;   // set a few hours ago: TODAY
             fakeShared.Seed((SharedTable)table, fakeShared.Uid, mine);
         }
         var svc = new SharedLeaderboardService(fakeShared, () => 0f)
@@ -685,6 +687,7 @@ public static class ScreenFitScreens
                 LeaderboardChecks(rig, panel);
                 MainChecks(rig, panel, 3);
                 SharedRowChecks(rig, panel);
+                AgeChecks(rig, panel);
             }
             panel.SelectBoard(LeaderboardBoards.BoostedRuns);
             rig.Sync();
@@ -693,6 +696,7 @@ public static class ScreenFitScreens
             LeaderboardChecks(rig, panel);
             BoostedChecks(rig, panel);
             SharedRowChecks(rig, panel);
+            AgeChecks(rig, panel);
             // Own row off the page: no rank number.
             if (!panel.PlayerRowShown || panel.PlayerRankText != "#--") rig.Fail("STAGE", "shared board", "own row off the page should show no rank number (" + panel.PlayerRankText + ")");
             // Seasons: one board, the Season 1 rows badged.
@@ -719,6 +723,50 @@ public static class ScreenFitScreens
         modal.SendMessage("Update");
         rig.Ignore("Canvas");
         SettingsChecks(rig, modal, shot);
+    }
+
+    // A staged row's updatedAt, relative to the panel's clock so the labels are the same on any day: every label kind,
+    // and every seventh row without a time (no chip).
+    static readonly long[] StagedAgeHours = { 2, 25, 3 * 24 + 1, 12 * 24 + 5, 62 * 24, 400 * 24, -1 };
+    static long StagedAge(int i)
+    {
+        long h = StagedAgeHours[i % StagedAgeHours.Length];
+        return h < 0 ? 0 : LeaderboardAge.NowMs - h * 3600000L;
+    }
+
+    // The age chips on the run line: shown where the name column has room for them, the label inside its plate, the
+    // plate inside its row's name column, clear of the pauses count before it and the number cells after it.
+    static void AgeChecks(ScreenFitRig rig, LeaderboardPanel panel)
+    {
+        int chips = 0;
+        foreach (var t in panel.GetComponentsInChildren<Text>())
+        {
+            if (t.name != "Label" || t.transform.parent == null || t.transform.parent.name != "Age") continue;
+            chips++;
+            var chip = (RectTransform)t.transform.parent;
+            var row = chip.parent as RectTransform;
+            Rect c = rig.PixelRect(chip), rowRect = rig.PixelRect(row);
+            Rect glyphs; float fontPx; bool truncated;
+            if (t.fontSize < 16) rig.Fail("LEADERBOARD", "age chip " + row.name, "under the 16-unit floor", c);
+            if (rig.MeasureText(t, out glyphs, out fontPx, out truncated) && (glyphs.xMin < c.xMin - 1f || glyphs.xMax > c.xMax + 1f + fontPx * .3f))
+                rig.Fail("LEADERBOARD", "age chip " + row.name, "label \"" + t.text + "\" runs out of its plate", glyphs);
+            if (c.yMin < rowRect.yMin - 1f || c.yMax > rowRect.yMax + 1f || c.xMin < rowRect.xMin - 1f || c.xMax > rowRect.xMax + 1f)
+                rig.Fail("LEADERBOARD", "age chip " + row.name, "leaves its row", c);
+            var pauses = row.Find("Pauses/Count");
+            if (pauses != null && rig.MeasureText(pauses.GetComponent<Text>(), out glyphs, out fontPx, out truncated) && glyphs.xMax > c.xMin + 1f)
+                rig.Fail("LEADERBOARD", "age chip " + row.name, "sits on the pauses count", glyphs);
+            for (int k = 0; k < row.childCount; k++)
+            {
+                var cell = row.GetChild(k);
+                if (!cell.name.StartsWith("Cell_") && cell.name != "Stats" && cell.name != "Value") continue;
+                var text = cell.GetComponent<Text>();
+                if (text != null && rig.MeasureText(text, out glyphs, out fontPx, out truncated) && glyphs.xMin < c.xMax - 1f && glyphs.yMin < c.yMax && glyphs.yMax > c.yMin)
+                    rig.Fail("LEADERBOARD", "age chip " + row.name, "runs into " + cell.name, glyphs);
+            }
+        }
+        bool room = LeaderboardPanel.AgeFits(panel.MainNameWidth);
+        if (room && chips < 3) rig.Fail("STAGE", "age", "the board shows only " + chips + " age chips");
+        if (!room && chips > 0) rig.Fail("STAGE", "age", "age chips drawn in a name column without room for them");
     }
 
     // No SEASON filter chip (removed 2026-11-29), and the S1 badges: on the Season 1 rows, inside their row, clear of the name.

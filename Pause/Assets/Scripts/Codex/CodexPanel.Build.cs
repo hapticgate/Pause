@@ -378,7 +378,7 @@ public partial class CodexPanel
         collectDetailFrame = NewCollectButton("CollectEntry", infoRoot, 26, 12, out collectDetailButton, out collectDetailLabel);
         collectDetailButton.onClick.AddListener(OnCollectDetail);
         watchFrame = NewCollectButton("WatchReplay", infoRoot, 24, 12, out watchButton, out watchLabel);
-        watchFrame.color = CodexUi.Select;
+        watchFrame.color = CodexUi.SelectFill;
         watchLabel.color = CodexUi.Body;
         watchLabel.text = WatchLabel;
         watchButton.onClick.AddListener(() => OpenReplay());

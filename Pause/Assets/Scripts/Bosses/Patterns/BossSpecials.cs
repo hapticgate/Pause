@@ -84,7 +84,7 @@ public sealed class BossSpecials
     public int FastOnDrops { get; private set; }
     public bool LastSignatureOnDrop { get; private set; }
 
-    // The pause check (BossPauseCheck: the boss's one sealed wall), scheduled in a signature pattern's place.
+    // The pause check (BossPauseCheck: the boss's burst of sealed rows), scheduled in a signature pattern's place.
     readonly BossAttack pauseCheck;
     readonly float pauseTell0;
     int checkedPhase, checkPhaseSeen, sigInPhase;
@@ -219,8 +219,6 @@ public sealed class BossSpecials
         double now = music.BeatNow, spb = music.SecondsPerBeat;
         int bar = Math.Max(1, music.BeatsPerBar);
         double tellBeats = tell0 / spb;
-        // (the wall's warning starts ON a beat: its klaxon is a cue of the song)
-        if (check) tellBeats = Math.Ceiling(tellBeats - 1e-6);
         if (now < sigLand - tellBeats) return null;
         double late = (now - (sigLand - tellBeats)) * spb;
         double allowed = Math.Max(Math.Max(0, realDt), BossMusicDirector.AudioStepSeconds);

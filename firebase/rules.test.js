@@ -158,3 +158,46 @@ test('an old-shape document is readable by anyone', async () => {
   await seed('main', OWNER, old, 100);
   await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'main', OWNER)));
 });
+
+// The forced-update config (docs/force-update.md): config/app is public to read, closed to every client write.
+const APP_CONFIG = {
+  minBuild: { ios: 10037, android: 10037 },
+  latestBuild: { ios: 10037, android: 10037 },
+  iosUrl: 'https://apps.apple.com/app/id6837574460',
+  androidUrl: 'https://play.google.com/store/apps/details?id=me.hapticgate.pause',
+};
+
+test('config/app: anyone can read it, signed in or not', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'config', 'app'), APP_CONFIG); });
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'config', 'app')));
+  await assertSucceeds(getDoc(doc(asUser(OWNER, 'playgames.google.com'), 'config', 'app')));
+  await assertSucceeds(getDoc(doc(asUser(OWNER, 'gc.apple.com'), 'config', 'app')));
+});
+
+test('config/app: a missing document reads as missing (the client then plays normally)', async () => {
+  const snap = await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'config', 'app')));
+  if (snap.exists()) throw new Error('config/app should not exist in a fresh emulator');
+});
+
+test('config/app: no client can create, change or delete it', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'config', 'app'), APP_CONFIG); });
+  for (const db of [env.unauthenticatedContext().firestore(), asUser(OWNER, 'playgames.google.com'), asUser(OWNER, 'gc.apple.com')]) {
+    await assertFails(setDoc(doc(db, 'config', 'app'), { minBuild: { ios: 1, android: 1 } }));
+    await assertFails(setDoc(doc(db, 'config', 'app'), { latestBuild: { android: 99999 } }, { merge: true }));
+    await assertFails(deleteDoc(doc(db, 'config', 'app')));
+  }
+  await env.clearFirestore();
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'config', 'app'), APP_CONFIG));
+  await assertFails(setDoc(doc(asUser(OWNER, 'playgames.google.com'), 'config', 'app'), APP_CONFIG));
+});
+
+test('config: the collection cannot be listed and no other config document is readable', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'config', 'app'), APP_CONFIG);
+    await setDoc(doc(ctx.firestore(), 'config', 'secret'), { a: 1 });
+  });
+  const anon = env.unauthenticatedContext().firestore();
+  await assertFails(getDocs(query(collection(anon, 'config'), limit(1))));
+  await assertFails(getDoc(doc(anon, 'config', 'secret')));
+  await assertFails(setDoc(doc(anon, 'config', 'secret'), { a: 2 }));
+});

@@ -50,7 +50,6 @@ public partial class BossActor
     public void BeginOutro(bool explode)
     {
         if (markers != null) markers.Clear();
-        pauseCue.Stop(); if (pauseCueView != null) pauseCueView.Render(pauseCue);
         runner.Stop();
         musicDirector?.Suspend();
         specials?.Suspend();

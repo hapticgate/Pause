@@ -230,7 +230,7 @@ public class WorldBackdrop : MonoBehaviour
         // the altitude change (a dive toward the ground mid-level and the climb back): the ground plane's scale for this frame
         AltitudeChange.Step(this, dt);
         if (Current != null) Current.Tick(dt, v);
-        // decorative landforms (CoverBoulders) are drawn on the ground tile's travel as it is NOW, not a frame ago
+        // decorative landforms (CoverBoulders) are placed on the ground tile's travel as it is NOW, not a frame ago
         CoverBoulders.AnchorToBackdrop();
     }
 
@@ -240,11 +240,8 @@ public class WorldBackdrop : MonoBehaviour
         if (cam != null)
         {
             Vector3 p = cam.transform.position;
+            // (the camera's every shake with it: everything on the ground -- the landforms too, BackdropSet.LandformHolder -- rides it)
             transform.position = new Vector3(p.x, p.y, 0f);
-            // An explosion's CameraKick has shaken the camera by `Applied`, so the backdrop root sits that far off the camera's
-            // resting position. Landforms (world-space objects) are told, so they ride the backdrop's ground, not the camera.
-            var kick = CameraKick.Current;
-            CoverBoulders.AnchorOrigin = kick != null ? (Vector2)kick.Applied : Vector2.zero;
         }
         float hw, hh;
         ViewExtents(out hw, out hh);

@@ -231,7 +231,7 @@ public static class ShipLoadoutTable
             PowerTrigger.EnemiesOnScreen, 3, 0f,
             shots: 4),
         // 13 UFO (2400)
-        Row(13, ShipAttack.AbductHurl, "ABDUCT & HURL", "Lifts the nearest enemy and hurls it into the crowd, and with colours it blasts on impact.",
+        Row(13, ShipAttack.AbductHurl, "ABDUCT & HURL", "Lifts an enemy and hurls it into the crowd, blasting with colours, or throws a boss's own shots back.",
             SecretPower.TractorPull, "TRACTOR PULL", "Pulls nearby enemies and debris in for 1.8 s, and kills drop star dust.",
             PowerTrigger.HazardsNearShip, 2, 3.5f,
             maxHits: 1, range: 9f, speed: 15f),
