@@ -412,6 +412,21 @@ public static class SharedLeaderboardTest
         Advance(s, 3f);
         Check("sign-in: without the Play Games / Game Center account nothing is attempted", fake.SignInCalls == 0 && fake.UploadCalls == 0 && s.HasPending);
 
+        // Nothing queued and the uid already bound (bests up, or the Season 2 reset): it still signs in, so the home
+        // Leaderboard button can open the shared board.
+        s = Service(signedIn: false);
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        Check("sign-in: idle start: not usable before the first tick", !s.HasPending && !s.BoardUsable);
+        Advance(s, 1f);
+        Check("sign-in: idle start: signs in with nothing queued and the board is usable",
+              fake.SignInCalls == 1 && fake.UploadCalls == 0 && s.BoardUsable);
+
+        s = Service(signedIn: false);
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        s.Disconnected = () => true;
+        Advance(s, 5f);
+        Check("sign-in: idle start: signed out in Pause, nothing is attempted", fake.SignInCalls == 0 && !s.BoardUsable);
+
         // Disconnected in Pause.
         s = Service();
         bool disconnected = true;
