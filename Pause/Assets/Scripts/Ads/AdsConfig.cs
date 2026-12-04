@@ -175,11 +175,11 @@ public static class AdsConfig
     public const string LevelPlayIosBannerUnit = "d5rc2axw8ov09d44";
 
     // ---- test ("Pause DEV" apps, Test Mode forever) ----
-    public const string LevelPlayTestAndroidAppKey = "LEVELPLAY_DEV_ANDROID_APP_KEY_TODO";
-    public const string LevelPlayTestAndroidInterstitialUnit = "LEVELPLAY_DEV_ANDROID_INTERSTITIAL_TODO";
-    public const string LevelPlayTestAndroidRewardedUnit = "LEVELPLAY_DEV_ANDROID_REWARDED_TODO";
-    public const string LevelPlayTestAndroidQuickUnit = "LEVELPLAY_DEV_ANDROID_QUICK_REWARDED_TODO";
-    public const string LevelPlayTestAndroidBannerUnit = "LEVELPLAY_DEV_ANDROID_BANNER_TODO";
+    public const string LevelPlayTestAndroidAppKey = "2a30080c5";
+    public const string LevelPlayTestAndroidInterstitialUnit = "q91krv6vuc9c085h";
+    public const string LevelPlayTestAndroidRewardedUnit = "n0xvo85bdyi27dg4";
+    public const string LevelPlayTestAndroidQuickUnit = "he2y9hw2o66jhjbj";
+    public const string LevelPlayTestAndroidBannerUnit = "0t1jshe2tuuxru2d";
     public const string LevelPlayTestIosAppKey = "LEVELPLAY_DEV_IOS_APP_KEY_TODO";
     public const string LevelPlayTestIosInterstitialUnit = "LEVELPLAY_DEV_IOS_INTERSTITIAL_TODO";
     public const string LevelPlayTestIosRewardedUnit = "LEVELPLAY_DEV_IOS_REWARDED_TODO";
