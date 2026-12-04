@@ -10,7 +10,8 @@ using UnityEngine.UI;
 // COLLECTION (DeveloperDustTools; they sit above LEADERBOARD SETTINGS), and above them SIMULATE SEASON 2
 // (Season2Migration.Simulate: the migration run on a fake Season 1 save, logged, and its message shown), and on top
 // UPDATE CHECK: REAL / CHIP / CARD (ForceUpdate.DebugKey: shows the update chip or the UPDATE REQUIRED card on purpose;
-// dev builds never block on the server's word).
+// dev builds never block on the server's word), and above it AD TEST SUITE (the ad mediation SDK's integration test
+// suite: AdManager.LaunchTestSuite; only a build with the "Pause DEV" ad IDs has one, otherwise it says NOT AVAILABLE).
 //
 // Built at runtime from the screen's own "Tutorial" button, so it shares the
 // screen's font, size and transparent-button look; the labels are tinted
@@ -22,8 +23,8 @@ public class DeveloperOptions : MonoBehaviour
 
     const float RowH = 88f;   // rows are 90 apart (47, -43, -133)
 
-    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel, descentLabel, updateLabel;
-    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow, updateRow;
+    Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel, descentLabel, updateLabel, adSuiteLabel;
+    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow, updateRow, adSuiteRow;
 
     // Row y for the two dust tools: one pitch above LEADERBOARD SETTINGS (340), so they join the
     // Options column (and its scroll on short screens) without touching any existing row.
@@ -34,6 +35,9 @@ public class DeveloperOptions : MonoBehaviour
     const float DescentToolY = SeasonToolY + 90f;
     // UPDATE CHECK: one pitch above that.
     const float UpdateToolY = DescentToolY + 90f;
+    // AD TEST SUITE: one pitch above that.
+    public const float AdSuiteToolY = UpdateToolY + 90f;
+    public const string AdSuiteCaption = "AD TEST SUITE", AdSuiteMissing = "AD TEST SUITE  NOT AVAILABLE";
     const float FeedbackSeconds = 1.6f;
     float wipeArmedAt = -1f, feedbackUntil = -1f, wipedUntil = -1f;
     string dustFeedback;
@@ -105,6 +109,11 @@ public class DeveloperOptions : MonoBehaviour
                           new Vector2(0f, UpdateToolY), new Vector2(540f, RowH), StepUpdateCheck);
         updateLabel = Label(updateRow);
 
+        // The ad mediation test suite (dev builds; Options is built with this component only where DeveloperUnlocks.Available).
+        adSuiteRow = Clone(template, parent, "DeveloperAdTestSuite",
+                           new Vector2(0f, AdSuiteToolY), new Vector2(540f, RowH), LaunchAdTestSuite);
+        adSuiteLabel = Label(adSuiteRow);
+
         Refresh();
     }
 
@@ -116,6 +125,7 @@ public class DeveloperOptions : MonoBehaviour
         if (wipedUntil >= 0f && now >= wipedUntil) { wipedUntil = -1f; changed = true; }
         if (wipeArmedAt >= 0f && now - wipeArmedAt > DeveloperDustTools.ConfirmSeconds) { wipeArmedAt = -1f; changed = true; }
         if (seasonUntil >= 0f && now >= seasonUntil) { seasonUntil = -1f; seasonFeedback = null; changed = true; }
+        if (adSuiteUntil >= 0f && now >= adSuiteUntil) { adSuiteUntil = -1f; adSuiteFeedback = null; changed = true; }
         if (changed) Refresh();
     }
 
@@ -154,6 +164,19 @@ public class DeveloperOptions : MonoBehaviour
     void StepFusion()
     {
         FusionTestMode.Step();
+        Refresh();
+    }
+
+    string adSuiteFeedback;
+    float adSuiteUntil = -1f;
+
+    void LaunchAdTestSuite()
+    {
+        if (!AdManager.LaunchTestSuite())
+        {
+            adSuiteFeedback = AdSuiteMissing;
+            adSuiteUntil = Time.unscaledTime + FeedbackSeconds;
+        }
         Refresh();
     }
 
@@ -233,6 +256,8 @@ public class DeveloperOptions : MonoBehaviour
         if (seasonRow != null) seasonRow.SetActive(on);
         if (descentRow != null) descentRow.SetActive(on);
         if (updateRow != null) updateRow.SetActive(on);
+        if (adSuiteRow != null) adSuiteRow.SetActive(on);
+        if (adSuiteLabel != null) adSuiteLabel.text = adSuiteFeedback ?? AdSuiteCaption;
         if (updateLabel != null) updateLabel.text = ForceUpdate.DebugLabel(ForceUpdate.DebugOverride);
         if (descentLabel != null) descentLabel.text = DescentDev.RushLabel(DescentDev.RushMode);
         if (seasonLabel != null) seasonLabel.text = seasonFeedback ?? "SIMULATE SEASON 2";

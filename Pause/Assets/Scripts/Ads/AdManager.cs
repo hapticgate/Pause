@@ -115,6 +115,18 @@ public static class AdManager
 
     public static bool PrivacyOptionsRequired { get { return Controller != null && Controller.PrivacyOptionsRequired; } }
 
+    // Options > developer: the mediation test suite (LevelPlay, test builds with real test IDs only).
+    public static bool TestSuiteAvailable
+    {
+        get { var t = Controller != null ? Controller.Provider as ITestSuiteProvider : null; return t != null && t.TestSuiteAvailable; }
+    }
+
+    public static bool LaunchTestSuite()
+    {
+        var t = Controller != null ? Controller.Provider as ITestSuiteProvider : null;
+        return t != null && t.LaunchTestSuite();
+    }
+
     public static void ShowPrivacyOptions(Action done)
     {
         if (Controller != null) Controller.ShowPrivacyOptions(done); else if (done != null) done();
@@ -172,13 +184,40 @@ public sealed class AdRunner : MonoBehaviour
 
 public static class AdProviders
 {
+    // The provider for this launch (AdProviderChoice.Active). Only a device build gets a real SDK; the editor, tests
+    // and desktop builds get the scriptable stub.
     public static IAdProvider Create()
     {
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-        return new AdMobProvider();
+        return Create(AdProviderChoice.Active, true, AdsConfig.LevelPlayIds, AdsConfig.TestBuild,
+                      () => new AdMobProvider(),
+                      ids => new LevelPlayProvider(new LevelPlaySdkBridge(), new UmpConsentFlow(), ids, AdsConfig.TestBuild));
 #else
-        return new StubAdProvider();
+        return Create(AdProviderChoice.Active, false, AdsConfig.LevelPlayIds, AdsConfig.TestBuild, null, null);
 #endif
+    }
+
+    // Pure choice, for tests. `admob` / `levelPlay` build the real providers; they are called ONLY for the provider
+    // chosen, so with LevelPlay (or Stub) chosen the AdMob provider -- and with it the Google Mobile Ads SDK -- is never
+    // constructed. LevelPlay with placeholder IDs gets the no-ads stub (nothing is requested anywhere).
+    public static IAdProvider Create(AdProviderKind kind, bool device, LevelPlayIds ids, bool testBuild,
+                                     Func<IAdProvider> admob, Func<LevelPlayIds, IAdProvider> levelPlay)
+    {
+        if (!device) return new StubAdProvider();
+        switch (kind)
+        {
+            case AdProviderKind.AdMob:
+                return admob != null ? admob() : StubAdProvider.Off();
+            case AdProviderKind.LevelPlay:
+                if (!AdsConfig.Usable(ids))
+                {
+                    Debug.Log("[ADS] LevelPlay " + (testBuild ? "test" : "release") + " IDs are placeholders: no ads this launch");
+                    return StubAdProvider.Off();
+                }
+                return levelPlay != null ? levelPlay(ids) : StubAdProvider.Off();
+            default:
+                return StubAdProvider.Off();
+        }
     }
 }
 

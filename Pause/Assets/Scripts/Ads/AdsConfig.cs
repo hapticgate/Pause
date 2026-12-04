@@ -2,6 +2,9 @@ using UnityEngine;
 
 // Everything about ads that is a decision or an ID, in ONE file.
 //
+// PROVIDER. Which SDK serves the ads is AdProviderChoice (LevelPlay by default; AdMob kept in the build, off; a remote
+// override in Firestore config/app). The LevelPlay IDs are below the AdMob ones.
+//
 // MASTER SWITCH. MasterSwitch is TRUE (flipped by the go-live PR): Android release builds
 // run UMP consent, initialise the Google SDK and show ads. Set it to false (and ship a new
 // release) to turn ads off again; with it false the SDK is never initialised, no consent
@@ -18,8 +21,9 @@ using UnityEngine;
 //
 // IDs. The real AdMob IDs (publisher pub-4397064133944218) are the constants without "Test". Google's
 // published TEST IDs sit beside them. A real ad unit must never be requested by our own devices (AdMob treats a
-// publisher's own traffic as invalid), so whenever developer mode is on (editor, development and PAUSE_DEV builds
-// only) the unit getters return the test units; release builds get the real ones. Dev builds also carry the test
+// publisher's own traffic as invalid: the December 2026 suspension), so EVERY editor, development and PAUSE_DEV build
+// gets the test units (TestBuild: the build kind, not the developer-mode switch, which a tester can turn off);
+// release builds get the real ones. Dev builds also carry the test
 // App ID in the manifest / Info.plist (Editor/Ads/AdsBuildSync.cs). The Google Mobile Ads settings asset is filled
 // from this file at build time, so changing an ID here is the only edit.
 public static class AdsConfig
@@ -93,24 +97,27 @@ public static class AdsConfig
         return ios ? Pick(devBuild, IosAppId, TestIosAppId) : Pick(devBuild, AndroidAppId, TestAndroidAppId);
     }
 
-    public static string AppId { get { return AppIdFor(IsIos, DeveloperUnlocks.Enabled); } }
+    // Editor, development and PAUSE_DEV builds: never a live ad unit, whatever the developer-mode switch says.
+    public static bool TestBuild { get { return DeveloperUnlocks.Available; } }
+
+    public static string AppId { get { return AppIdFor(IsIos, TestBuild); } }
     public static string InterstitialUnit
     {
-        get { return IsIos ? Pick(DeveloperUnlocks.Enabled, IosInterstitialUnit, TestIosInterstitialUnit) : Pick(DeveloperUnlocks.Enabled, AndroidInterstitialUnit, TestAndroidInterstitialUnit); }
+        get { return IsIos ? Pick(TestBuild, IosInterstitialUnit, TestIosInterstitialUnit) : Pick(TestBuild, AndroidInterstitialUnit, TestAndroidInterstitialUnit); }
     }
     public static string RewardedUnit
     {
-        get { return IsIos ? Pick(DeveloperUnlocks.Enabled, IosRewardedUnit, TestIosRewardedUnit) : Pick(DeveloperUnlocks.Enabled, AndroidRewardedUnit, TestAndroidRewardedUnit); }
+        get { return IsIos ? Pick(TestBuild, IosRewardedUnit, TestIosRewardedUnit) : Pick(TestBuild, AndroidRewardedUnit, TestAndroidRewardedUnit); }
     }
 
     public static string QuickUnit
     {
-        get { return IsIos ? Pick(DeveloperUnlocks.Enabled, IosQuickUnit, TestIosQuickUnit) : Pick(DeveloperUnlocks.Enabled, AndroidQuickUnit, TestAndroidQuickUnit); }
+        get { return IsIos ? Pick(TestBuild, IosQuickUnit, TestIosQuickUnit) : Pick(TestBuild, AndroidQuickUnit, TestAndroidQuickUnit); }
     }
 
     public static string BannerUnit
     {
-        get { return IsIos ? Pick(DeveloperUnlocks.Enabled, IosBannerUnit, TestIosBannerUnit) : Pick(DeveloperUnlocks.Enabled, AndroidBannerUnit, TestAndroidBannerUnit); }
+        get { return IsIos ? Pick(TestBuild, IosBannerUnit, TestIosBannerUnit) : Pick(TestBuild, AndroidBannerUnit, TestAndroidBannerUnit); }
     }
 
     // True while a banner ID is empty or still a TODO placeholder: nothing may be requested with it.
@@ -132,9 +139,111 @@ public static class AdsConfig
         return BannerHeightDp * d / 160f;
     }
 
-    // True when the IDs the running game uses are Google test IDs (developer mode).
+    // True when the IDs the running game uses are Google test IDs (a test build).
     public static bool UsingTestIds
     {
         get { return InterstitialUnit.StartsWith(TestPublisher, System.StringComparison.Ordinal) && RewardedUnit.StartsWith(TestPublisher, System.StringComparison.Ordinal); }
+    }
+
+    // ================= LevelPlay (the default provider, AdProviderChoice) =================
+    //
+    // The LevelPlay dashboard (platform.ironsrc.com) gives one App Key per app and one ad unit ID per ad unit.
+    // docs/monetization/levelplay.md has the owner's setup steps. Until the real values replace the *_TODO
+    // placeholders, a release build refuses to build while LevelPlay is selected (BuildScript, ReleaseProblems), and
+    // a build that runs anyway requests nothing (Usable is false: no SDK, no ads).
+    //
+    // TWO SETS OF IDS, so our own phones never see a live ad:
+    //   Release  the "Pause" apps. Store builds only.
+    //   Test     the "Pause DEV" apps, which stay in LevelPlay Test Mode forever (never set live in the dashboard), with
+    //            the Unity Ads instance pointing at a Unity Ads project whose test mode is forced ON. Every editor,
+    //            development and PAUSE_DEV build uses these (TestBuild). With them still placeholders, test builds
+    //            run with no ad SDK at all (no ads, no test suite).
+    // LevelPlay has no client-side "test mode" flag and no test-device API: test devices are registered in the
+    // dashboards (LevelPlay > Settings > Test devices, ironSource Ads > Testing, Unity Ads > Monetization > Testing).
+    public const string LevelPlayPlaceholderSuffix = "_TODO";
+
+    // ---- release ("Pause" apps) ----
+    public const string LevelPlayAndroidAppKey = "2a2fcaebd";
+    public const string LevelPlayAndroidInterstitialUnit = "76tsl88vnerikm9g";   // "Forced Ad"
+    public const string LevelPlayAndroidRewardedUnit = "0ozmu4w4jcfbcdj7";           // "Double Dust"
+    public const string LevelPlayAndroidQuickUnit = "j0oz66o47doeiw8g";        // "Quick Dust" (2nd rewarded unit)
+    public const string LevelPlayAndroidBannerUnit = "00514954nlm0a7u9";               // "Pause Banner"
+    public const string LevelPlayIosAppKey = "2a2fd5b55";
+    public const string LevelPlayIosInterstitialUnit = "em5esxqy6runucav";
+    public const string LevelPlayIosRewardedUnit = "g5l1vxb3kizewjcq";
+    public const string LevelPlayIosQuickUnit = "5dl9u9sfmpztvlzo";
+    public const string LevelPlayIosBannerUnit = "d5rc2axw8ov09d44";
+
+    // ---- test ("Pause DEV" apps, Test Mode forever) ----
+    public const string LevelPlayTestAndroidAppKey = "LEVELPLAY_DEV_ANDROID_APP_KEY_TODO";
+    public const string LevelPlayTestAndroidInterstitialUnit = "LEVELPLAY_DEV_ANDROID_INTERSTITIAL_TODO";
+    public const string LevelPlayTestAndroidRewardedUnit = "LEVELPLAY_DEV_ANDROID_REWARDED_TODO";
+    public const string LevelPlayTestAndroidQuickUnit = "LEVELPLAY_DEV_ANDROID_QUICK_REWARDED_TODO";
+    public const string LevelPlayTestAndroidBannerUnit = "LEVELPLAY_DEV_ANDROID_BANNER_TODO";
+    public const string LevelPlayTestIosAppKey = "LEVELPLAY_DEV_IOS_APP_KEY_TODO";
+    public const string LevelPlayTestIosInterstitialUnit = "LEVELPLAY_DEV_IOS_INTERSTITIAL_TODO";
+    public const string LevelPlayTestIosRewardedUnit = "LEVELPLAY_DEV_IOS_REWARDED_TODO";
+    public const string LevelPlayTestIosQuickUnit = "LEVELPLAY_DEV_IOS_QUICK_REWARDED_TODO";
+    public const string LevelPlayTestIosBannerUnit = "LEVELPLAY_DEV_IOS_BANNER_TODO";
+
+    // ---- Unity Ads network: the Game IDs and placements of the HapticGate organisation's Unity Ads projects. They are
+    // entered in the LevelPlay dashboard as the Unity Ads instance and are not used by the game's code; they are
+    // recorded here so a release cannot ship before the network is set up (ReleaseProblems). Placements map:
+    // interstitial -> Forced Ad, rewarded -> Double Dust and Quick Dust, banner -> Pause Banner. ----
+    public const string UnityAdsAndroidGameId = "800487647";   // me.hapticgate.pause
+    public const string UnityAdsIosGameId = "800487650";           // App Store id 6837574460
+    public const string UnityAdsAndroidInterstitialPlacement = "BP_Interstitial_Android";
+    public const string UnityAdsAndroidRewardedPlacement = "BP_Rewarded_Android";
+    public const string UnityAdsAndroidBannerPlacement = "BP_Banner_Android";
+    public const string UnityAdsIosInterstitialPlacement = "BP_Interstitial_iOS";
+    public const string UnityAdsIosRewardedPlacement = "BP_Rewarded_iOS";
+    public const string UnityAdsIosBannerPlacement = "BP_Banner_iOS";
+
+    // True while a LevelPlay key or unit is empty or still a *_TODO placeholder.
+    public static bool IsLevelPlayPlaceholder(string id)
+    {
+        return string.IsNullOrEmpty(id) || id.Trim().Length == 0 || id.EndsWith(LevelPlayPlaceholderSuffix, System.StringComparison.Ordinal);
+    }
+
+    // Pure: the IDs for a platform and build kind.
+    public static LevelPlayIds LevelPlayFor(bool ios, bool testBuild)
+    {
+        if (ios)
+            return testBuild
+                ? new LevelPlayIds { appKey = LevelPlayTestIosAppKey, interstitial = LevelPlayTestIosInterstitialUnit, rewarded = LevelPlayTestIosRewardedUnit, quick = LevelPlayTestIosQuickUnit, banner = LevelPlayTestIosBannerUnit }
+                : new LevelPlayIds { appKey = LevelPlayIosAppKey, interstitial = LevelPlayIosInterstitialUnit, rewarded = LevelPlayIosRewardedUnit, quick = LevelPlayIosQuickUnit, banner = LevelPlayIosBannerUnit };
+        return testBuild
+            ? new LevelPlayIds { appKey = LevelPlayTestAndroidAppKey, interstitial = LevelPlayTestAndroidInterstitialUnit, rewarded = LevelPlayTestAndroidRewardedUnit, quick = LevelPlayTestAndroidQuickUnit, banner = LevelPlayTestAndroidBannerUnit }
+            : new LevelPlayIds { appKey = LevelPlayAndroidAppKey, interstitial = LevelPlayAndroidInterstitialUnit, rewarded = LevelPlayAndroidRewardedUnit, quick = LevelPlayAndroidQuickUnit, banner = LevelPlayAndroidBannerUnit };
+    }
+
+    public static LevelPlayIds LevelPlayIds { get { return LevelPlayFor(IsIos, TestBuild); } }
+
+    // The SDK may start only with a real App Key and the three full-screen units (a placeholder banner just means
+    // no banner). Otherwise the provider is the no-ads stub.
+    public static bool Usable(LevelPlayIds ids)
+    {
+        return ids != null && !IsLevelPlayPlaceholder(ids.appKey) && !IsLevelPlayPlaceholder(ids.interstitial)
+            && !IsLevelPlayPlaceholder(ids.rewarded) && !IsLevelPlayPlaceholder(ids.quick);
+    }
+
+    // The release gate (BuildScript): a store build of `ios` / Android while LevelPlay is the compiled provider must
+    // carry every release ID (banner included). Empty = ready.
+    public static System.Collections.Generic.List<string> ReleaseProblems(AdProviderKind compiled, bool ios)
+    {
+        var problems = new System.Collections.Generic.List<string>();
+        if (compiled != AdProviderKind.LevelPlay) return problems;
+        var ids = LevelPlayFor(ios, false);
+        string p = ios ? "iOS" : "Android";
+        if (IsLevelPlayPlaceholder(ids.appKey)) problems.Add(p + " LevelPlay App Key is a placeholder (" + ids.appKey + ")");
+        if (IsLevelPlayPlaceholder(ids.interstitial)) problems.Add(p + " LevelPlay interstitial ad unit is a placeholder (" + ids.interstitial + ")");
+        if (IsLevelPlayPlaceholder(ids.rewarded)) problems.Add(p + " LevelPlay rewarded ad unit is a placeholder (" + ids.rewarded + ")");
+        if (IsLevelPlayPlaceholder(ids.quick)) problems.Add(p + " LevelPlay quick rewarded ad unit is a placeholder (" + ids.quick + ")");
+        if (IsLevelPlayPlaceholder(ids.banner)) problems.Add(p + " LevelPlay banner ad unit is a placeholder (" + ids.banner + ")");
+        foreach (string unity in ios
+            ? new[] { UnityAdsIosGameId, UnityAdsIosInterstitialPlacement, UnityAdsIosRewardedPlacement, UnityAdsIosBannerPlacement }
+            : new[] { UnityAdsAndroidGameId, UnityAdsAndroidInterstitialPlacement, UnityAdsAndroidRewardedPlacement, UnityAdsAndroidBannerPlacement })
+            if (IsLevelPlayPlaceholder(unity)) problems.Add(p + " Unity Ads network ID is a placeholder (" + unity + ")");
+        return problems;
     }
 }

@@ -73,6 +73,7 @@ public sealed class AdController
     }
 
     public bool Initialised { get { return phase == Phase.Ready; } }
+    public IAdProvider Provider { get { return provider; } }
     public bool Busy { get { return busy; } }
     public bool WatchedRewardedAtDeath { get { return watchedRewardedAtDeath; } }
     public bool PrivacyOptionsRequired { get { return phase == Phase.Ready && enabled() && provider.PrivacyOptionsRequired; } }

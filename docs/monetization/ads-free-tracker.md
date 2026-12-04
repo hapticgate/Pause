@@ -4,6 +4,8 @@ Pause is moving from a paid game to a free game with ads. This page tracks the d
 
 ## Decisions made
 
+- 2026-12-03: the AdMob account got a 29-day invalid-traffic suspension. Ads moved to **Unity LevelPlay with Unity Ads**; AdMob stays in the build behind `AdProviderChoice`, off. See [levelplay.md](levelplay.md) (setup checklist, the provider flag, store-form changes).
+
 - First 15 minutes of play is ad-free.
 - $4 one-time Remove Ads, named "Support the devs by removing the ads".
 - $20 / 6,000 dust pack added.

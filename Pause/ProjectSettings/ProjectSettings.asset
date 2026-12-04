@@ -968,8 +968,9 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: PAUSE_FIREBASE
-    iPhone: PAUSE_FIREBASE
+    Android: PAUSE_FIREBASE;LEVELPLAY_EDM_INSTALLED;LEVELPLAY_DEPENDENCIES_INSTALLED
+    Standalone: LEVELPLAY_EDM_INSTALLED;LEVELPLAY_DEPENDENCIES_INSTALLED
+    iPhone: PAUSE_FIREBASE;LEVELPLAY_EDM_INSTALLED;LEVELPLAY_DEPENDENCIES_INSTALLED
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:

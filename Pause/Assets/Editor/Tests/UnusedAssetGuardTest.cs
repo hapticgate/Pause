@@ -260,7 +260,8 @@ public static class UnusedAssetGuardTest
     // EliteArtSync).
     static readonly string[] ExemptPrefixes =
     {
-        "Assets/Plugins/", "Assets/GooglePlayGames/", "Assets/ExternalDependencyManager/", "Assets/GoogleMobileAds/",
+        "Assets/Plugins/", "Assets/GooglePlayGames/", "Assets/ExternalDependencyManager/", "Assets/GoogleMobileAds/", "Assets/LevelPlay/",
+        "Assets/GeneratedLocalRepo/",   // gitignored: the Firebase Android libraries EDM copies here on every Android build
         "Assets/Firebase/", "Assets/Editor Default Resources/",
         "Assets/Art/AppIcon/", "Assets/Art/Enemies/Elite/",
     };
