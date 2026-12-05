@@ -228,7 +228,8 @@ public static class AppleStoreRouter
                 if (AppleStoreMessages.TryParseTransaction(payload, out tx)) Deliver(tx, true);
                 break;
             case "pending":
-                foreach (var id in AppleStoreMessages.ParseIds(payload)) { PendingToast(id); EndBuy(id); }
+                // Ask to Buy: a dust offer's bonus waits for the approved purchase (DustOfferBonus.HoldPending).
+                foreach (var id in AppleStoreMessages.ParseIds(payload)) { PendingToast(id); DustOfferBonus.HoldPending(id); EndBuy(id); }
                 break;
             case "cancelled":
                 foreach (var id in AppleStoreMessages.ParseIds(payload)) EndBuy(id);
@@ -314,7 +315,7 @@ public static class AppleStoreRouter
                 result = r == SupportPurchase.Result.Granted ? Delivery.Granted
                        : r == SupportPurchase.Result.Pending ? Delivery.Pending
                        : r == SupportPurchase.Result.AlreadyGranted ? Delivery.AlreadyGranted : Delivery.Ignored;
-                if (r == SupportPurchase.Result.Granted && announce) Toast(pack.grantedMessage);
+                if (r == SupportPurchase.Result.Granted && announce) Toast(SupportPurchase.LastGrantedMessage);
             }
             if (pack != null) pack.EndBuy();
         }

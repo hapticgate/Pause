@@ -146,6 +146,8 @@ public class SpaceDock : MonoBehaviour
 
     // The popup's line after the last skin bought ("ACQUIRED  +1 HEART"): tests.
     public string LastPurchaseMessage { get; private set; }
+    // The "short on stardust" card the last short BUY opened, or null (tests).
+    public DustOfferCard LastDustOffer { get; private set; }
 
     // A swatch was tapped in the popup of owned ship `index`.
     public void TapSkin(int index, int skin)
@@ -185,6 +187,9 @@ public class SpaceDock : MonoBehaviour
         else if (result == ShipSkins.PurchaseResult.CantAfford)
         {
             popup.ShowCantAfford(ShipSkins.ShortBy(index, skin));
+            // Short on the ship's NEXT upgrade: the paced "short on stardust" offer may follow (DustOffer). A colour
+            // further down the row is not the next upgrade and only gets the NEED n MORE above.
+            if (skin == UpgradeOfferStore.NextSkin(index).skin) LastDustOffer = DustOffer.TryOffer(index);
         }
         else ShowPopup(index);
     }

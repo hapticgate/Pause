@@ -567,6 +567,13 @@ public static class TestHarness
         keys.Add(IapDustLedger.PurchasesKey);
         keys.Add(IapDustLedger.ResetSeasonKey);
         keys.Add(SupportPurchase.GrantedKey);
+        // The dust offer's bonus marks and pacing (DustOfferBonus, DustOffer), and the shared offers switch.
+        keys.Add(DustOfferBonus.ArmKey);
+        keys.Add(DustOfferBonus.PaidKey);
+        keys.Add(DustOfferBonus.PromisedKey);
+        keys.Add(DustOffer.LastShownKey);
+        keys.Add(DustOffer.DeclinesKey);
+        keys.Add(UpgradeOfferStore.EnabledKey);
         // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
         keys.AddRange(Season2Migration.AllKeys);
 

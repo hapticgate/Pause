@@ -65,6 +65,7 @@ public static class AllTests
         ("ParagonPurchaseTest", ParagonPurchaseTest.Execute),
         ("SupportPurchaseTest", SupportPurchaseTest.Execute),
         ("IapDustLedgerTest", IapDustLedgerTest.Execute),
+        ("DustOfferTest", DustOfferTest.Execute),
         ("RemoveAdsPurchaseTest", RemoveAdsPurchaseTest.Execute),
         ("AppleStoreTest", AppleStoreTest.Execute),
         ("PlayTimeTest", PlayTimeTest.Execute),
