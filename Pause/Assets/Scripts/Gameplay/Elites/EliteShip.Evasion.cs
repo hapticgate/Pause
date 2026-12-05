@@ -13,7 +13,7 @@ public partial class EliteShip
     Vector2 Navigate(Vector2 goal, float speedScale, float dt)
     {
         // (a roamer flies where its brain says, off the view too; the reflex in Steer still turns it off what is about to hit it)
-        if (Brain.Roams) { evading = false; hitIn = -1f; claim = goal; return goal; }
+        if (Roaming) { evading = false; hitIn = -1f; claim = goal; return goal; }
         goal = ClampGoal(goal);
         if (!EliteEvasion.Enabled || Brain.Steadfast) { evading = false; hitIn = -1f; claim = goal; return goal; }
         planIn -= dt;
@@ -112,10 +112,10 @@ public partial class EliteShip
         if (escapeLeft > 0f) escapeLeft -= dt;
         Perceive(dt);
         // the engagement runs out: it is still here, so it goes home (once it is between attacks)
-        if (State != EliteState.Retreat) engageLeft -= dt;
+        if (State != EliteState.Retreat && !RushHeld) engageLeft -= dt;   // (the gravity run: a held elite never times out)
         if (flinch > 0f) flinch = Mathf.Max(0f, flinch - dt);
         StepExitWarning();
-        if (engageLeft <= 0f && State == EliteState.Follow) BeginRetreat();
+        if (engageLeft <= 0f && State == EliteState.Follow && !RushHeld) BeginRetreat();
 
         Vector2 pos = transform.position;
         bool driven = false;
@@ -156,7 +156,7 @@ public partial class EliteShip
                 Script.Advance();
                 cooldown = Script.WaitSeconds();
             }
-            else if (cooldown <= 0f && escapeLeft <= 0f && !exitWarn && havePlayer && (Brain.Roams || InZone) && Brain.WantsAttack(seen)
+            else if (cooldown <= 0f && escapeLeft <= 0f && !exitWarn && havePlayer && !GravityRun.Pulling && (Roaming || InZone) && Brain.WantsAttack(seen)
                      && (!Dogfight || EliteDogfight.MayAttack(this)))   // (down low: never while a cannon volley is in the air, one elite at a time)
             {
                 if (MayCommit(false)) BeginAttack();
@@ -204,7 +204,8 @@ public partial class EliteShip
         Vector2 next = (Vector2)transform.position + velocity * dt;
         transform.position = new Vector3(next.x, next.y, 0f);
         Face(dt);
-        if (Brain.Roams) StepOffstage(); else KeepInView(dt);
+        if (Roaming) StepOffstage(); else KeepInView(dt);
+        if (!Roaming && offstage && State != EliteState.Hide) { offstage = false; SetHittable(true); Physics2D.SyncTransforms(); }   // (a roamer held by the gravity run: back on the board)
         Collide();
         if (State != EliteState.Dead && State != EliteState.Retreat) Attack.Passive(dt);
         if (State != EliteState.Retreat) thrust = Mathf.Lerp(thrust, Mathf.Clamp01(velocity.magnitude / Mathf.Max(.1f, Def.speed)) * .8f + .25f, 1f - Mathf.Exp(-6f * dt));
@@ -240,6 +241,13 @@ public partial class EliteShip
         }
     }
 
+    // ---- THE GRAVITY RUN (GravityRun): down low a dogfight elite is ALWAYS ENGAGEABLE ------------------------------------
+    // It holds the board (no break-off, no last-heart hide, no timed retreat, no roaming off the view), never above
+    // GravityRunTuning.ReachTop of the view, and the guns hit it harder, through its shields.
+    public bool RushHeld => Dogfight && !Leaving && GravityRun.ElitesHeld;
+    bool Roaming => Brain.Roams && !RushHeld;
+    public static float RushReachTop => Mathf.Lerp(EliteSystem.ViewBottom, EliteSystem.ViewTop, GravityRunTuning.ReachTop);
+
     // ---- the player's reach (HostileReach) --------------------------------------
 
     // While it is not about to attack it holds no higher than the cap: the
@@ -269,7 +277,7 @@ public partial class EliteShip
     public float ReachY(float y) => Mathf.Min(y, ReachCap);
     public Vector2 ReachGoal(Vector2 g) { g.y = ReachY(g.y); return g; }
     // A brain's goal as flown: held inside the player's reach, except a roamer's (its path leaves the view).
-    Vector2 GoalFor(Vector2 g) => Brain.Roams ? g : ReachGoal(g);
+    Vector2 GoalFor(Vector2 g) => Roaming ? g : ReachGoal(g);
 
     void StepReachRise(float dt)
     {
@@ -316,7 +324,7 @@ public partial class EliteShip
     // Arrive at `goal`, dodging, within accel and turn limits.
     public void Steer(Vector2 goal, float speedScale, float dt)
     {
-        if (!Brain.Roams) goal = ClampGoal(goal);
+        if (!Roaming) goal = ClampGoal(goal);
         // dodging: a little faster and sharper than its cruise, within limits
         bool hot = evading && EliteEvasion.Enabled;
         Vector2 pos = transform.position;
@@ -330,7 +338,7 @@ public partial class EliteShip
         if (EliteEvasion.Enabled) arrive = Mathf.Min(arrive, Mathf.Sqrt(2f * accel * dist) * .9f);
         Vector2 want = dist > 1e-4f ? d / dist * arrive : Vector2.zero;
         want += Avoid() * (EliteEvasion.Enabled ? EliteEvasion.ReflexWeight : 1f);
-        if (!Brain.Roams) want += Walls();
+        if (!Roaming) want += Walls();
         if (want.sqrMagnitude > max * max * 2.25f) want = want.normalized * max * 1.5f;
         // (slowing down is never weaker than its evasive thrust: it can always pull up short of a rail)
         if (EliteEvasion.Enabled && want.sqrMagnitude < velocity.sqrMagnitude) accel = Mathf.Max(accel, EliteEvasion.EvadeAccelFor(Def));
@@ -366,7 +374,9 @@ public partial class EliteShip
         float edge = EliteSystem.RailEdge - Def.hullRadius - .3f;
         g.x = Mathf.Clamp(g.x, -edge, edge);
         float low = EliteSystem.ViewBottom + Def.hullRadius + .5f;
-        g.y = Mathf.Clamp(g.y, low, Mathf.Max(low, Mathf.Min(EliteSystem.ViewTop - Def.hullRadius - .4f, ZoneTop)));
+        float top = Mathf.Min(EliteSystem.ViewTop - Def.hullRadius - .4f, ZoneTop);
+        if (RushHeld) top = Mathf.Min(top, RushReachTop);   // (the gravity run: never above the guns' reach)
+        g.y = Mathf.Clamp(g.y, low, Mathf.Max(low, top));
         return g;
     }
 
@@ -484,7 +494,7 @@ public partial class EliteShip
 
         // the side rails (a roamer flies over them, in and out of the board)
         float edge = EliteSystem.RailEdge;
-        if (!Brain.Roams && State != EliteState.Retreat && Mathf.Abs(pos.x) + Def.hullRadius * .7f > edge)   // (an escape boosting out of a side flies over the rail)
+        if (!Roaming && State != EliteState.Retreat && Mathf.Abs(pos.x) + Def.hullRadius * .7f > edge)   // (an escape boosting out of a side flies over the rail)
 
         {
             float side = Mathf.Sign(pos.x);

@@ -452,10 +452,12 @@ public static class AltitudeChangeTest
         WorldHazards.Disabled = false;
         var sit = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning };
         Check("no weather event starts during a dive (" + WorldHazards.Blocked(sit, 60f, 99f) + ")", WorldHazards.Blocked(sit, 60f, 99f) == "altitude change");
-        Check("the rewards wait for low altitude (dust x" + AltitudeChange.DustRate + ", score x" + AltitudeChange.ScoreBonus + ")", AltitudeChange.DustRate == 1f && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile);
+        // (1.3.0: the gravity run's dust starts with the pull itself; the pass's own rewards -- score -- still wait for low altitude)
+        Check("the score waits for low altitude, the gravity run's dust starts with the pull (dust x" + AltitudeChange.DustRate + ", score x" + AltitudeChange.ScoreBonus + ")",
+              AltitudeChange.DustRate == GravityRunTuning.DustMultiplier && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile);
         StepLive(wb, AltitudeTuning.DiveSeconds);
-        Check("down low: the star dust shower x" + AltitudeTuning.LowDustRate + " (" + AltitudeChange.DustRate + ", PickupRules " + PickupRules.StarDustRate() + ")",
-              Mathf.Approximately(AltitudeChange.DustRate, AltitudeTuning.LowDustRate) && Mathf.Approximately(PickupRules.StarDustRate(), AltitudeTuning.LowDustRate));
+        Check("down low (the gravity run, 1.3.0): the star dust x" + GravityRunTuning.DustMultiplier + " (" + AltitudeChange.DustRate + ", PickupRules " + PickupRules.StarDustRate() + ")",
+              Mathf.Approximately(AltitudeChange.DustRate, GravityRunTuning.DustMultiplier) && Mathf.Approximately(PickupRules.StarDustRate(), GravityRunTuning.DustMultiplier));
         Check("down low: score x" + AltitudeTuning.LowScoreMultiplier + ", the threat is live, ordinary spawns and the elite director's gap clock stand still",
               Mathf.Approximately(AltitudeChange.ScoreBonus, AltitudeTuning.LowScoreMultiplier) && AltitudeChange.Hostile && AltitudeChange.SuspendsSpawning && AltitudeChange.EliteGapRate == 0f);
         var sitLow = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning };
@@ -774,7 +776,7 @@ public static class AltitudeChangeTest
             if ((veil == null || veil.Root == null || !sr.transform.IsChildOf(veil.Root)) && sr.transform.parent.name != "AltitudeShells")   // (shells and reticles fly in the air, over the veil)
                 topBackdrop = Mathf.Max(topBackdrop, sr.sortingOrder);
         Check(world + ": the veil sorts above every backdrop layer (" + topBackdrop + ") and under the play layer", AltitudeVeil.Order - 2 > topBackdrop && AltitudeVeil.Order < -7);
-        Check(world + ": held low the decks are clear, faint speed lines stay", veil != null && veil.DeckAlpha <= .002f && Mathf.Approximately(veil.StreakAlpha, AltitudeTuning.StreakLowAlpha));
+        Check(world + ": held low the decks are clear, faint speed lines stay", veil != null && veil.DeckAlpha <= .002f && veil.StreakAlpha >= AltitudeTuning.StreakLowAlpha - 1e-4f && veil.StreakAlpha <= GravityRunTuning.StreakAlpha + 1e-4f);   // (the gravity run holds them brighter, easing in)
         ClimbNow(world, plan);
         StepLive(wb, AltitudeTuning.ClimbSeconds + .5f);
         Check(world + ": the veil is released after the climb", AltitudeChange.Veil == null && (veil == null || veil.Root == null));
@@ -813,7 +815,9 @@ public static class AltitudeChangeTest
             if (p < .15f) { earlyOver += cl.OverBanks; if (cl.VisibleBanks == 0) underFirst = false; }
             overSeen += cl.OverBanks;
             if (cl.Whiteout > whitePeak) { whitePeak = cl.Whiteout; whiteAt = p; }
-            if (p > AltitudeClouds.PunchAt + .05f) wispsAfter += cl.VisibleWisps; else if (p < AltitudeClouds.PunchAt - .06f) wispsBefore += cl.VisibleWisps;
+            // (1.3.0: the warning's build-up wisps hold the dive's first CloudWispHold and thin out over CloudWispFade first)
+            if (p > AltitudeClouds.PunchAt + .05f) wispsAfter += cl.VisibleWisps;
+            else if (p < AltitudeClouds.PunchAt - .06f && p > GravityRunTuning.CloudWispHold + GravityRunTuning.CloudWispFade + .01f) wispsBefore += cl.VisibleWisps;
         });
         Check(world + ": the dive lasts " + dive.ToString("0.00") + " s (at least 2)", dive >= 2f - 1e-3f);
         Check(world + ": its clouds come with the warning and are drawn (a shape a frame) before the dive", warned && builtBefore);

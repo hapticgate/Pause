@@ -544,6 +544,10 @@ public class FloatieBattery : MonoBehaviour
         float lean = 0f;
         if (ricochet > 0 && pick.lockOn == null && Mathf.Abs(angle) < ShotAtomTuning.RicochetStraightWithin)
             lean = Random.value < .5f ? ShotAtomTuning.RicochetLeanDegrees : -ShotAtomTuning.RicochetLeanDegrees;
+        // A RUSH GUN (RushGuns: the gravity run's temporary guns) replaces the volley while it is armed
+        RushGuns.Volley rushVolley;
+        bool rushed = RushGuns.Shape(out rushVolley);
+        if (rushed) { n = rushVolley.shots; lean = 0f; }
         Vector3 side = new Vector3(heading.y, -heading.x, 0f).normalized;
         // FAIR SHARE: the volley leaves room for every other floatie that has nothing in the air (they are about to fire), but always
         // fires at least one bullet.
@@ -566,6 +570,15 @@ public class FloatieBattery : MonoBehaviour
             mods.tier = GunBoltArt.Tier(index);
             mods.celebrated = celebrationShots[index] > 0;
             mods.rapid = ShotAtoms.Level(index, ShotAtom.Rapid) > 0;
+            if (rushed)
+            {
+                mods.damage = rushVolley.damage; mods.pierce = rushVolley.pierce; mods.shards = rushVolley.shards; mods.arc = rushVolley.arc;
+                mods.speed = rushVolley.speed; mods.bounces = 0; mods.life = 0f; mods.rush = RushGuns.Armed;
+                Vector3 rh = Quaternion.Euler(0f, 0f, RushGuns.Angle(k, n, rushVolley.spread)) * heading;
+                bullet.Launch(this, ship, from, rh, Color.Lerp(tint, RushGuns.Colour(RushGuns.Armed), .7f), pick, mods);
+                fired++;
+                continue;
+            }
             Vector3 h = Quaternion.Euler(0f, 0f, angles[k] + lean) * heading;
             bullet.Launch(this, ship, from + side * offsets[k], h, tint, pick, mods);
             if (twin > 0 && k < 2) FloatieFx.Spark(FloatieFx.Kind.Muzzle, from + side * offsets[k], h, tint);

@@ -25,7 +25,15 @@ using UnityEngine;
 //   Walk     a slanted line walking down the lane.               Dodge: step out on the side it leans away from.
 //   Curtain  a wall across the whole lane with ONE gap.          Dodge: fly to the gap.
 //   Ring     a ring of shells around the ship.                   Dodge: hold your ground in the middle.
-public enum CannonPattern { Heavy, Flak, Volley, Walk, Curtain, Ring, Tracker }
+// THE GRAVITY RUN'S GUNS (1.3.0; docs/altitude-change.md, "Cannon varieties"): a 4th type on every world, each with a shape
+// and a TELL of its own -- all long guns (one barrel, one tube), all through the same budget:
+//   Rail     a LONG glint (RailGlintSeconds), then a hard multi-tap: heavy slugs on the SAME point, RailTapGap apart.
+//            Dodge: leave the spot and stay off it.
+//   Cross    an X of shells round the led point, the centre first and the arms landing outward.
+//            Dodge: sidestep along the ship's row (the arms lie on the diagonals, two steps out).
+//   Bracket  ranging pairs either side of the ship (the second wider), then the killing shell on the led point BracketDelay later.
+//            Dodge: hold until the pair has landed, then leave through either side.
+public enum CannonPattern { Heavy, Flak, Volley, Walk, Curtain, Ring, Tracker, Rail, Cross, Bracket }
 
 public sealed class CannonDef
 {
@@ -44,7 +52,10 @@ public sealed class CannonDef
     public Color glow;          // the reticle's and the flash's tint
     // A LONG GUN (a strafing column, a flak burst): one long barrel on a ball mount. The rest are TUBE BATTERIES (rows,
     // curtains, rings: patterns laid across the lane), a short block of tubes. Every turret turns after the ship either way.
-    public bool Tracks => pattern == CannonPattern.Heavy || pattern == CannonPattern.Tracker || pattern == CannonPattern.Flak;
+    public bool Tracks => pattern == CannonPattern.Heavy || pattern == CannonPattern.Tracker || pattern == CannonPattern.Flak ||
+                          pattern == CannonPattern.Rail || pattern == CannonPattern.Cross || pattern == CannonPattern.Bracket;
+    // Its muzzle's glint before a salvo (the whole tell at the cannon): GlintSeconds, the Rail's long one RailGlintSeconds.
+    public float Glint => pattern == CannonPattern.Rail ? GroundCannonTuning.RailGlintSeconds : GroundCannonTuning.GlintSeconds;
     // Its muzzle tip, from the turret's pivot along the barrel, in cannon widths (measured on the art: AltitudeLowPassTest).
     public float Muzzle => Tracks ? GroundCannonTuning.MuzzleOffset : GroundCannonTuning.BatteryMuzzleOffset;
     // Which way its drawing faces: a long gun's barrel runs UP its cell (+1); a battery's tubes open at the BOTTOM of theirs
@@ -79,6 +90,11 @@ public static class GroundCannonTuning
     public const float LullSeconds = .6f;           // the breath between spells with no elite in the fight
     public const float EliteTurnSeconds = 2.4f;     // with an elite in the fight: after a spell has landed, the cannons wait at least this long (the elites' turn)
     public const float GlintSeconds = .25f;         // the muzzle glint before a cannon's salvo: the whole warning at the cannon
+    // ---- the gravity run's guns (CannonPattern.Rail / Cross / Bracket) ----
+    public const float RailGlintSeconds = .6f;      // the Rail's long tell: its muzzle glints this long before the multi-tap
+    public const float RailTapGap = .22f;           // ... its slugs land this far apart, all on the same point
+    public const float BracketDelay = .32f;         // the Bracket's killing shell lands this long after its ranging pair
+    public const float BracketSpread = 1.25f;       // ... the pair lands this far either side of the led point (x its spread)
     public const float IdleTrackSpeed = 4f;         // a turret's aim point follows the ship (u/s): the long guns look at you
     public const float LeadSeconds = .18f, LeadMaxSpeed = 4f;   // a salvo is aimed where the ship will be this much later (a slight lead)
     // THE TURRET (user: "this cannon is not really following"). It turns toward its aim point at TurretTurnRate -- heavy: a
@@ -283,7 +299,7 @@ public static class GroundCannonTuning
         return new CannonDef { world = world, index = index, name = name, pattern = p, shells = shells, radius = radius, flight = flight, stagger = stagger, spread = spread, on = on, alt = alt, glow = glow };
     }
 
-    // The 18. Materials follow the world: ice, vines and seeds, fire, water, neon and lightning, sand and glass. WHERE each
+    // The 24 (18, and the gravity run's six). Materials follow the world: ice, vines and seeds, fire, water, neon and lightning, sand and glass. WHERE each
     // stands follows the world's story: Frost on Port Halvard's quays and the headland (built or open ground, never the leads);
     // Verdant in the clearings, else an overgrown bunker in the jungle edge (never on a road, a rail or a bridge; never the river); Ember on the lava-rock crust (never the lava);
     // Tide on a rooftop, a breakwater or a quay edge -- and only where a stretch has none, afloat on a moored gun platform
@@ -310,6 +326,13 @@ public static class GroundCannonTuning
         D("Desert",  1, "Sand Mortar",          CannonPattern.Heavy,   4, .43f, .85f, 0f,   .8f,   Dune,     None,  Sand),
         D("Desert",  2, "Glass Flak",           CannonPattern.Flak,    6, .3f,  .85f, 0f,   .86f,  Dune,     None,  Sand),
         D("Desert",  3, "Dune Battery",         CannonPattern.Walk,    6, .32f, .7f,  0f,   .55f,  Dune,     None,  Sand),
+        // the gravity run's guns (1.3.0): one more per world, each a shape and a tell of its own
+        D("Frost",   4, "Glacier Rail",         CannonPattern.Rail,    4, .4f,  .8f,  0f,   .6f,   Clearing, Land,  Ice),
+        D("Verdant", 4, "Bramble Cross",        CannonPattern.Cross,   9, .32f, .75f, 0f,   .72f,  Clearing, Land,  Leaf),
+        D("Ember",   4, "Caldera Bracket",      CannonPattern.Bracket, 5, .38f, .8f,  0f,   .9f,   Land,     None,  Fire),
+        D("Tide",    4, "Harpoon Rail",         CannonPattern.Rail,    4, .4f,  .8f,  0f,   .6f,   Deck,     Water, Sea),
+        D("Storm",   4, "Arc Cross",            CannonPattern.Cross,   9, .32f, .75f, 0f,   .72f,  GroundClass.Built, Land, Neon),
+        D("Desert",  4, "Dust Bracket",         CannonPattern.Bracket, 5, .38f, .8f,  0f,   .9f,   Dune,     None,  Sand),
     };
 
     // Verdant's mask marks roads, rails and bridges Built like its ruins, so nothing stands on Built there (never on a road):
@@ -329,7 +352,10 @@ public static class GroundCannonTuning
         For("Desert", 3).tubes = Four;     // Dune Battery
     }
 
-    public const int PerWorld = 3;
+    public const int PerWorld = 4;
+    // The order a pass places its types in: the gravity run's gun (4) second, so every pass shows it (a short pass places 3).
+    static readonly int[] typeOrder = { 1, 4, 2, 3 };
+    public static int TypeAt(int turn) { return typeOrder[((turn % PerWorld) + PerWorld) % PerWorld]; }
 
     public static CannonDef For(string world, int index)
     {

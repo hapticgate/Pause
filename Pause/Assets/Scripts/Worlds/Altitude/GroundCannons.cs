@@ -469,7 +469,7 @@ public static partial class GroundCannons
         for (int i = 0; i < cannons.Length && free < 0; i++) if (cannons[i] == null || !cannons[i].on) free = i;
         if (free < 0) return false;
         string world = set.Spec.world;
-        var def = GroundCannonTuning.For(world, 1 + typeTurn % GroundCannonTuning.PerWorld);
+        var def = GroundCannonTuning.For(world, GroundCannonTuning.TypeAt(typeTurn));
         if (def == null) return false;
         var a = ArtFor(def);
         if (a.cannon == null && AltitudeChange.Playing) return false;   // (art not installed: no cannon)
@@ -743,7 +743,7 @@ public static partial class GroundCannons
             Color g = c.def.glow;
             if (c == firing)
             {
-                float u = Mathf.Clamp01(c.aim.clock / GroundCannonTuning.GlintSeconds);
+                float u = Mathf.Clamp01(c.aim.clock / c.aim.Length);
                 c.beacon.enabled = true;
                 c.beacon.transform.localPosition = tip;
                 c.beacon.transform.localScale = Vector3.one * Mathf.Lerp(.35f, GroundCannonTuning.GlintScale, u);
@@ -960,7 +960,7 @@ public static partial class GroundCannons
         firing = best;
         best.shots++;
         best.turn = Charges;
-        best.aim.Begin();
+        best.aim.Begin(best.def.Glint);   // (the Rail's long tell: CannonDef.Glint)
         Charges++;
     }
 

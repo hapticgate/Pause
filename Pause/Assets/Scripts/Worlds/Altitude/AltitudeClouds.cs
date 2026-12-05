@@ -43,7 +43,12 @@ public sealed class AltitudeClouds
     public const float PunchKick = .045f;      // CameraKick (its ceiling is .07)
     public const float ClimbKick = .02f;       // the climb's lighter bump through the deck
     public const float TrailSeconds = .7f;     // wisps keep streaming off the edges this long into the low pass
-    public const float AppearSeconds = .6f;    // the banks condense under the ship over the last of "DESCENDING"
+    public const float AppearSeconds = .6f;    // (before 1.3.0: the banks condensed over the last .6 s of "DESCENDING")
+    public const float BuildSeconds = GravityRunTuning.CloudBuildSeconds;   // the build-up: wisps, then the banks thickening
+    public const float BuildGrow = 1.7f;       // ... the banks rise this much toward the camera over it (and the dive starts from there)
+    const float HeldWispR = .82f;              // the build-up's wisps sit this far out (of the half view): on the edges, not the play
+    // How far the build-up has come: 0 .. 1 through the warning's last BuildSeconds, 1 through the dive, 0 otherwise.
+    public float Build { get; private set; }
     // ---- sorting ----
     public const int UnderOrder = AltitudeVeil.Order + 3;   // -17..-15 by layer: over the backdrop and the veil's streaks, under weather (-8)
     public const int OverOrder = 48;                         // 48..51: over the ship and the elites, under floaties (75) and HUD sprites (84+)
@@ -410,7 +415,12 @@ public sealed class AltitudeClouds
         else if (AltitudeSfx.PullLevel > 0f) AltitudeSfx.Pull(0f, 1f);
         if (phase == AltitudePhase.Warn && root == null) { BuildStep(); return; }
         bool diving = phase == AltitudePhase.Dive, climbing = phase == AltitudePhase.Climb;
-        bool warnTail = phase == AltitudePhase.Warn && pass.PhaseTime > AltitudeTuning.WarnSeconds - AppearSeconds;
+        // THE BUILD-UP (GravityRunTuning.CloudBuild*): over the last CloudBuildSeconds of the warning the cover comes in under
+        // the ship -- wisps first, then the banks condensing (thin -> thick, alpha rising) and rising toward the camera -- and
+        // only once it is full does the pull start and the board sink into it. Monotonic, frame by frame (GravityRunTest).
+        bool warnTail = phase == AltitudePhase.Warn && pass.PhaseTime > AltitudeTuning.WarnSeconds - BuildSeconds;
+        float build = phase == AltitudePhase.Warn ? Mathf.Clamp01((pass.PhaseTime - (AltitudeTuning.WarnSeconds - BuildSeconds)) / BuildSeconds) : 1f;
+        Build = phase == AltitudePhase.Warn ? build : phase == AltitudePhase.Dive ? 1f : 0f;
         if (lastPhase == AltitudePhase.Dive && phase == AltitudePhase.Low) trail = TrailSeconds;
         if (phase != AltitudePhase.Low) { if (!diving) trail = 0f; }
         else if (dt > 0f) trail = Mathf.Max(0f, trail - dt);
@@ -435,9 +445,13 @@ public sealed class AltitudeClouds
         float e = climbing ? 1f - p : diving ? p : warnTail ? 0f : 1f;
         // condensing in under the ship (the warning's last moment), and thinning under it at the end of a climb (to the first
         // dissolve step: the linger takes them on from there)
-        float appear = warnTail ? Mathf.Clamp01((pass.PhaseTime - (AltitudeTuning.WarnSeconds - AppearSeconds)) / AppearSeconds)
+        float bankBuild = Mathf.Clamp01((build - GravityRunTuning.CloudBankFrom) / (1f - GravityRunTuning.CloudBankFrom));
+        float appear = warnTail || phase == AltitudePhase.Warn ? bankBuild
                      : climbing ? Mathf.Max(ClimbEndAppear, Mathf.Clamp01((1f - p) / .14f)) : 1f;
         int appearLevel = appear >= 1f ? 0 : appear > .66f ? 1 : appear > .33f ? 2 : 3;
+        // the banks fade up as they condense (the warning only), and rise toward the camera through the build-up and the dive
+        float buildAlpha = phase == AltitudePhase.Warn ? AltitudePass.Ease(bankBuild) : 1f;
+        float grow = phase == AltitudePhase.Warn ? 1f + (BuildGrow - 1f) * AltitudePass.Ease(build) : diving ? BuildGrow : 1f;
         float whitePeak = climbing ? WhiteoutClimb : WhiteoutDive;
 
         // the events: the whoosh just ahead of the punch, the kick on it (the dive; the climb only whooshes)
@@ -454,21 +468,22 @@ public sealed class AltitudeClouds
             var b = banks[i];
             var sr = bankSr[i];
             float ahead = b.passAt - e;
-            if (ahead <= 0f || (!diving && !climbing && !warnTail)) { sr.enabled = false; continue; }
+            if (ahead <= 0f || (!diving && !climbing && !warnTail) || (warnTail && bankBuild <= 0f)) { sr.enabled = false; continue; }
             float rel = (b.passAt + E) / (ahead + E);   // its size now over its size at cruise: 1 / its distance
             int level = rel < 2.2f ? 0 : rel < 3.1f ? 1 : rel < 4.3f ? 2 : rel < 6.2f ? 3 : 4;
             level = Mathf.Max(level, appearLevel);
             if (level >= Levels) { sr.enabled = false; continue; }
             bool over = rel >= OverAt;
-            float k = b.size * rel;
+            float drawn = rel * grow;
+            float k = b.size * drawn;
             // out from the view's centre as it nears (perspective), drifting a little with the flight
-            float x = b.dir.x * halfW * rel + b.drift * e, y = b.dir.y * halfH * rel - .5f * e;
+            float x = b.dir.x * halfW * drawn + b.drift * e, y = b.dir.y * halfH * drawn - .5f * e;
             float hx = k * .5f, hy = k * CellH / (float)CellW * .5f;
             if (x - hx > halfW || x + hx < -halfW || y - hy > halfH || y + hy < -halfH) { sr.enabled = false; continue; }
             sr.sprite = cells[b.shape * Levels + level];
             sr.flipX = b.flip;
             sr.sortingOrder = over ? OverOrder + b.layer : UnderOrder + b.layer;
-            sr.color = new Color(1f, 1f, 1f, over ? .85f : b.layer == 0 ? .85f : 1f);
+            sr.color = new Color(1f, 1f, 1f, (over ? .85f : b.layer == 0 ? .85f : 1f) * buildAlpha);
             var t = sr.transform;
             t.localPosition = new Vector3(x, y, 0f);
             t.localScale = new Vector3(k, k, 1f);
@@ -492,6 +507,27 @@ public sealed class AltitudeClouds
 
         // the wisps: streaming off the edges once the ship is through, into the first moment of the low pass (the climb has
         // them before the punch, as it rises into the deck)
+        // (the build-up's wisps: held still at the view's edges -- they come in, they do not stream -- through the warning and
+        // the first moment of the pull, then they thin out as the dive's own banks take over)
+        float held = phase == AltitudePhase.Warn ? GravityRunTuning.CloudWispPeak * AltitudePass.Ease(Mathf.Clamp01(build / GravityRunTuning.CloudWispShare))
+                   : diving ? GravityRunTuning.CloudWispPeak * (1f - Mathf.Clamp01((p - GravityRunTuning.CloudWispHold) / GravityRunTuning.CloudWispFade)) : 0f;
+        if (held > .005f)
+        {
+            for (int i = 0; i < WispCount; i++)
+            {
+                var w = wisps[i];
+                var sr = wispSr[i];
+                Vector2 d = w.dir;
+                var t = sr.transform;
+                t.localPosition = new Vector3(d.x * halfW * HeldWispR, d.y * halfH * HeldWispR * .8f, 0f);
+                t.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+                t.localScale = new Vector3(.9f, w.len, 1f);
+                sr.color = new Color(1f, 1f, 1f, held);
+                sr.enabled = true;
+                VisibleWisps++;
+            }
+            return;
+        }
         float wispOn = diving ? Mathf.Clamp01((p - PunchAt + .05f) / .12f)
                      : climbing ? Mathf.Clamp01((PunchAt + .05f - p) / .12f) * Mathf.Clamp01(p / .1f) * .8f
                      : phase == AltitudePhase.Low ? trail / TrailSeconds : 0f;

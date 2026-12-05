@@ -135,6 +135,10 @@ public static class EliteDogfight
         if (!hostile) CannonsTurn = false;
 
         var live = EliteShip.Live;
+        // THE PULL (GravityRun): no elite takes or deals damage while the ship is pulled down -- any on the board flees
+        if (GravityRun.Pulling)
+            for (int i = live.Count - 1; i >= 0; i--)
+                if (live[i] != null && !live[i].Leaving && live[i].State != EliteState.Dead) { live[i].JoinDogfight(); live[i].LeaveQuietly(); }
         if (!hostile)
         {
             // the pass is winding down (or never was): its elites go home, quietly
@@ -222,6 +226,7 @@ public static class EliteDogfight
         s.engaged += dt;
         if (e.State == EliteState.Attack) { s.attacked = true; s.sinceAttack = 0f; return; }
         if (e.State != EliteState.Follow) return;
+        if (e.RushHeld) { s.attacked = false; s.sinceAttack = 0f; return; }   // (the gravity run: it holds the board, in the guns' reach)
         if (s.attacked) s.sinceAttack += dt;
         bool due = s.attacked ? s.sinceAttack >= BreakDelaySeconds : s.engaged >= EngageSeconds;
         if (!due) return;

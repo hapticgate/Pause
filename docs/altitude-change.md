@@ -480,6 +480,43 @@ only as shadows on the ground), which are unchanged.
   the first group, or with "DESCENDING"); a frame allocates nothing (`AltitudeAirCloudsTest`); scaled dt, so a PAUSE holds
   it. The knobs are in `AltitudeTuning` ("clouds at the ship's own altitude").
 
+## The gravity run (1.3.0)
+
+The low section from **the pull** (the dive's first frame) until **the boss approach** (the wind-down's "ASCENDING"; on a
+low boss world the denied climb's "ASCENDING") is an adrenaline rush. `GravityRun` owns the window (`Pulling`, `Active`,
+`ElitesHeld`); every number is in `GravityRunTuning`.
+
+**Clouds come in first.** Over the last `CloudBuildSeconds` (1.6 s) of "DESCENDING", `AltitudeClouds` builds the cover:
+held wisps first (the first 40 %, up to alpha .55), then the banks condensing thin to thick from 25 % of the build while
+they grow to 1.7x. Only once the cover is up does the pull start and the board sink into it (`AltitudeSwallow`).
+
+**Elites: always engageable down low.** Root cause of "unkillable" elites: the dogfight's break-off cycle
+(`EliteDogfight.Fly` -> `EliteShip.BreakOff` -> Hide: untouchable, off the board for the loop, shadow and re-entry) kept each
+elite out of reach 40-55 % of its time; the last-heart hide, the timed retreat (`engageLeft`), Verdant's roamers going
+offstage and shield links / plates against 1-heart drone bolts did the rest, so the pass wound down before they died. Down
+low (`EliteShip.RushHeld`) none of those apply: no break-off, no hide, no retreat, no roaming offstage, held under
+`ReachTop` (.72 of the view), the guns hit it x`GunEliteDamage` (2) through its shields. During the pull every elite leaves
+quietly, takes no damage and starts no attack.
+
+**Rewards** (exactly inside the window): star dust x3, every atom kind x2 (clocks run x2, every 2nd atom charged to the
+planet's allowance), drone fire rate x1.5 (`FloatieTuning.Cooldown`).
+
+**Feel:** a warm amber edge vignette pulsing on the song's beat, the song's pitch x1.05, a light heartbeat haptic every 2
+beats, the speed lines held brighter (.22).
+
+**Rush guns** (`RushGuns`, temporary): pickups come in 2.5 s after the pull, then every 8 s, and where an elite is shot
+down. One arms the squad for 12 s: SCATTER (5-pellet 44 deg fan, .5 heart each), LANCE (one 2-heart slug, pierces 3),
+FLAK (one shell bursting into 2 shards + an arc). At the boss approach the gun and any uncollected pickups are gone; nothing
+is saved.
+
+**Cannon varieties.** A 4th cannon per world (24 types), all long guns, each through the same budget:
+Rail (Frost "Glacier Rail", Tide "Harpoon Rail": a .6 s glint, then 4 slugs on one point .22 s apart),
+Cross (Verdant "Bramble Cross", Storm "Arc Cross": a 9-shell X round the led point, centre first, arms two steps out),
+Bracket (Ember "Caldera Bracket", Desert "Dust Bracket": two ranging pairs either side, the killing shell .32 s later).
+Every pass places the run's gun second (`GroundCannonTuning.TypeAt`: 1, 4, 2, 3). Art: PixelLab, `Altitude/<world>_cannon_4_base|turret`, `<world>_round_4`.
+
+Tests: `GravityRunTest` (`make test-fast SUITES=GravityRunTest`).
+
 ## Feel
 
 - **Barrel roll** on the dive, on the climb, and when a low boss world's lock breaks: one full turn in .9 s. No ship has

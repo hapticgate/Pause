@@ -36,6 +36,8 @@ public class HitFeedback : MonoBehaviour
 
     static HitFeedback instance;
     static Sprite vignetteSprite;
+    // The soft edge vignette (white: tint it), 1 x 2 world units; shared with the gravity run's adrenaline tint (GravityRun).
+    public static Sprite VignetteSprite => vignetteSprite != null ? vignetteSprite : (vignetteSprite = MakeVignette());
 
     Camera cam;
     Vector3 applied;        // the offset currently added to the camera

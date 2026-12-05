@@ -468,6 +468,7 @@ public static class AllTests
         ("WarningCardFitTest", WarningCardFitTest.Execute),
         ("AltitudeGlitchTest", AltitudeGlitchTest.Execute),
         ("AltitudeReplayTest", AltitudeReplayTest.Execute),
+        ("GravityRunTest", GravityRunTest.Execute),
         ("CannonFriendlyFireTest", CannonFriendlyFireTest.Execute),
         ("DoveGustShellsTest", DoveGustShellsTest.Execute),
         ("CannonShellsReadableTest", CannonShellsReadableTest.Execute),

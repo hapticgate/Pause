@@ -129,13 +129,16 @@ public class spawnGoodStuff : MonoBehaviour {
         float dustDt = dt * PickupRules.StarDustRate() * AdaptiveDifficulty.DustScale;
         smStarTimer -= dustDt;
         midStarTimer -= dustDt;
-        atomTimer -= dt * PickupRules.ShieldAtomRate * HazardScaling.ShieldRate;   // thinner with a big drone squad (HeartTierTuning.ShieldMin)
-        redAtomDelayTimer -= dt * AdaptiveDifficulty.RecoveryScale * PickupRules.PauseAtomRate;
-        cooldownAtomDelayTimer -= dt * PickupRules.CooldownAtomRate;
-        magnetAtomDelayTimer -= dt * PickupRules.MagnetAtomRate;
+        // (THE GRAVITY RUN: every atom's clock x GravityRun.AtomRate, the spacing gap with it, and its atoms charged at
+        // 1 / AtomRate of the allowance: GravityRun.ChargeAtom)
+        float atomRush = GravityRun.AtomRate;
+        atomTimer -= dt * atomRush * PickupRules.ShieldAtomRate * HazardScaling.ShieldRate;   // thinner with a big drone squad (HeartTierTuning.ShieldMin)
+        redAtomDelayTimer -= dt * atomRush * AdaptiveDifficulty.RecoveryScale * PickupRules.PauseAtomRate;
+        cooldownAtomDelayTimer -= dt * atomRush * PickupRules.CooldownAtomRate;
+        magnetAtomDelayTimer -= dt * atomRush * PickupRules.MagnetAtomRate;
         // No two atoms (this spawner's or the green one's) within
         // AtomSpacing.Gap: one that comes due inside it waits its turn.
-        AtomSpacing.Tick(dt);
+        AtomSpacing.Tick(dt * atomRush);
         // ...and the same atom not twice in a row within FusionTuning.SameKindGap,
         // plus the occasional fusion partner after a catch (AtomSpawnBias)
         AtomSpawnBias.Tick(dt);
@@ -200,7 +203,7 @@ public class spawnGoodStuff : MonoBehaviour {
         {
             atomDelayTimer = Random.Range(55f, 95f);
             spawnAtom();
-            blueSpawned++;
+            blueSpawned += GravityRun.ChargeAtom(AtomKind.Shield);
             atomTimer = atomDelayTimer;
         }
 
@@ -222,7 +225,7 @@ public class spawnGoodStuff : MonoBehaviour {
         {
             redAtomDelayTimer = Random.Range(50f, 90f);
             spawnRedAtom();
-            redSpawned++;
+            redSpawned += GravityRun.ChargeAtom(AtomKind.Pause);
         }
 
 
@@ -231,7 +234,7 @@ public class spawnGoodStuff : MonoBehaviour {
         {
             cooldownAtomDelayTimer = PickupRules.CooldownAtomRepeatDelay();
             spawnCooldownAtom();
-            cooldownSpawned++;
+            cooldownSpawned += GravityRun.ChargeAtom(AtomKind.Capacitor);
         }
 
         // The magnetic atom: a fixed allowance per planet, held back through a
@@ -241,7 +244,7 @@ public class spawnGoodStuff : MonoBehaviour {
         {
             magnetAtomDelayTimer = PickupRules.MagnetAtomRepeatDelay();
             spawnMagnetAtom();
-            magnetSpawned++;
+            magnetSpawned += GravityRun.ChargeAtom(AtomKind.Magnet);
         }
 
         // A fusion partner asked for after a catch (AtomSpawnBias), out of
