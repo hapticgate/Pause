@@ -61,7 +61,7 @@ public static class AdaptiveDifficulty
         {
             if (HeldOverride.HasValue) return HeldOverride.Value;
             return BossEncounter.Running || BossEncounter.ScriptedEntrance || EliteFight.Active ||
-                   Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning ||
+                   Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning ||
                    WorldEntry.Active || PortalPressure.Active || buttonClicks.playerDied;
         }
     }

@@ -29,6 +29,11 @@ using System.Collections.Generic;
 //                                    (a Season 1 save meeting a Season 2 one: Season2Migration.Merge)
 //   real-money dust ledger           purchases: set union by purchase id (IapDustLedger);
 //                                    iapResetSeason: max
+//   planet skips (PlanetSkip)       skipped / reached world masks: OR (a world is locked while
+//                                    skipped and not reached); planetSkips: max; skipRewarded: OR
+//   currency, first skip             plus PlanetSkip.FirstSkipDust when only the OTHER side was paid
+//                                    the first-skip reward (SkipRewardMissing): the merged flag is set,
+//                                    so it is paid exactly once and never lost to the newer balance
 //   fusion log (COMBOS)              per fusion: larger count, larger best chain,
 //                                    earlier first day (FusionDiscoveryStore.Merge)
 //   currency, spawnShip,             from whichever side has the newer
@@ -103,7 +108,8 @@ public static class ProgressMerge
         MergeCodex(local, cloud, out seen, out fresh, out acked);
 
         var other = cloudNewer ? local : cloud;
-        float currency = newer.currency - UnpaidPurchases(newer, other) + (packTopUp ? PackDustMissing(newer, other) : 0f);
+        float currency = newer.currency - UnpaidPurchases(newer, other) + (packTopUp ? PackDustMissing(newer, other) : 0f) +
+                         SkipRewardMissing(newer, other);
         if (currency < 0f) currency = 0f;
 
         int highestWorld = Math.Max(local.highestWorld, cloud.highestWorld);
@@ -156,6 +162,10 @@ public static class ProgressMerge
             // Real-money dust: one entry per purchase id, so the union never counts a purchase twice nor drops one.
             iapDustPurchases = IapDustLedger.Union(local.iapDustPurchases, cloud.iapDustPurchases),
             iapResetSeason = Math.Max(local.iapResetSeason, cloud.iapResetSeason),
+            skippedWorlds = local.skippedWorlds | cloud.skippedWorlds,
+            reachedWorlds = local.reachedWorlds | cloud.reachedWorlds,
+            skipRewarded = local.skipRewarded || cloud.skipRewarded,
+            planetSkips = Math.Max(local.planetSkips, cloud.planetSkips),
         };
         return result;
     }
@@ -192,6 +202,13 @@ public static class ProgressMerge
                 total += dust;
         }
         return total;
+    }
+
+    // The first-skip reward (PlanetSkip) paid only on `other`: newer's balance never held it, so it is added once.
+    public static float SkipRewardMissing(ProgressSnapshot newer, ProgressSnapshot other)
+    {
+        if (newer == null || other == null) return 0f;
+        return other.skipRewarded && !newer.skipRewarded ? PlanetSkip.FirstSkipDust : 0f;
     }
 
     // Boosters bought only on `other` (more purchases than newer knows of): the max keeps them, so newer's balance pays for them.

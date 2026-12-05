@@ -72,7 +72,7 @@ public class CoverBoulderDirector : MonoBehaviour
         if (CoverBoulderTable.For(worldIndex).Mask(BackdropVariant(worldIndex)) == 0) return "backdrop";   // nothing blends into this backdrop
         if (CoverBoulders.AliveAny >= CoverBoulders.MaxAlive) return "alive";   // (one at a time)
         if (BossEncounter.Running) return "boss";
-        if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || WorldEntry.Active) return "transition";
+        if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning || WorldEntry.Active) return "transition";
         var wm = WorldManager.Instance;
         if (wm != null && wm.DistanceLeft > 0f && wm.SecondsLeftInWorld < CoverBoulders.BossLeadSeconds) return "boss soon";
         if (wm != null && wm.PortalIsOpen) return "portal";
@@ -95,7 +95,7 @@ public class CoverBoulderDirector : MonoBehaviour
             CoverBoulders.DismissAll();
         }
         worldSeconds += dt;
-        if (BossEncounter.Running || Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning)
+        if (BossEncounter.Running || Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning)
         {
             // a boss: OnBossBegin has faded it; a transition: it fades here
             if (!BossEncounter.Running && CoverBoulders.AliveAny > 0) CoverBoulders.DismissAll();

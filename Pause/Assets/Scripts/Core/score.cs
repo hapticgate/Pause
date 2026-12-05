@@ -111,6 +111,8 @@ public class score : MonoBehaviour {
         if (Liftoff.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and so is a run's entry (WorldEntry: the portal arrival).
         if (PortalArrival.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
+        // ... and an orbit slingshot (OrbitSling: the swing is the cinematic's).
+        if (OrbitSling.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and a first-time hint's self-pause, or a tap on its chip (FirstTimeHints).
         if (FirstTimeHints.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
 

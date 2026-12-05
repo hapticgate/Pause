@@ -395,3 +395,10 @@ began on (`LoopRules.CompletesLoop`, `WorldManager.RunStart`). A run that began
 in Frost passes Desert -> Space as a plain wrap (bosses reset, no count) and
 loops on returning to Frost. A Space run behaves as before. The start world is
 per run, in memory only; nothing is saved, so old saves are unaffected.
+
+## Outlasting the portal: the orbit slingshot (1.3.0)
+
+Surviving PORTAL DANGER 10 ends the wait: the waiting planet slings the ship past itself to the world after it on the
+roster (Storm -> past Desert -> Space, Desert -> past Space -> Frost). Passing over the run's start world completes
+the loop just as arriving on it does (`LoopRules.SlingCompletesLoop`). Rules, save/merge and the transition:
+docs/planet-skip.md.

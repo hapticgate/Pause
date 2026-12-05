@@ -35,6 +35,15 @@ public static class LoopRules
     // Space, exactly as before the START WORLD option existed.)
     public static bool CompletesLoop(int arrived, int runStartWorld) { return arrived == runStartWorld; }
 
+    // An orbit slingshot (OrbitSling, PlanetSkip) from a gateway leading to `skipped` that lands on `arrived`:
+    // passing OVER the run's start world completes the loop just as arriving on it would (a run that began in
+    // Frost and is slung past Frost has come all the way round), so a skip can neither cheat the loop count
+    // nor dodge the next loop's difficulty.
+    public static bool SlingCompletesLoop(int skipped, int arrived, int runStartWorld)
+    {
+        return skipped == runStartWorld || arrived == runStartWorld;
+    }
+
     // ---- per loop ----
     public static int MaxScaledLoops = 3;
     public static float ArrivalSpeedPerLoop = .04f;

@@ -37,6 +37,7 @@ public class WorldBackdrop : MonoBehaviour
     {
         get
         {
+            if (OrbitSling.Live != null) return OrbitSling.Live.BackdropBoost;   // (over the gateway it swings round)
             if (Planetfall.Live != null) return Planetfall.Live.BackdropBoost;
             if (PortalArrival.Live != null) return PortalArrival.Live.BackdropBoost;
             return Liftoff.Live != null ? Liftoff.Live.BackdropBoost : 1f;

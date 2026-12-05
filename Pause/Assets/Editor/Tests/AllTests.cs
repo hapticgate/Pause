@@ -272,6 +272,7 @@ public static class AllTests
         ("HudSkinTest", HudSkinTest.Execute),
         ("OpenPortalTest", OpenPortalTest.Execute),
         ("EscapeWaveTest", EscapeWaveTest.Execute),
+        ("PlanetSkipTest", PlanetSkipTest.Execute),
         ("PlanetfallTest", PlanetfallTest.Execute),
         ("PlanetfallHitchTest", PlanetfallHitchTest.Execute),
         ("EntryAnimTest", EntryAnimTest.Execute),

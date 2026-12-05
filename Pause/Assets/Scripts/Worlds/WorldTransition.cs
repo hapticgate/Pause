@@ -36,6 +36,7 @@ public static class WorldTransition
             var fall = Planetfall.Live;
             if (fall != null && fall.State != Planetfall.Stage.Done) return true;
             if (PortalArrival.Active) return true;
+            if (OrbitSling.Active) return true;   // the slingshot past a planet (OrbitSling), swing to hand-off
             var lift = Liftoff.Live;
             if (lift != null && lift.State == Liftoff.Stage.Interlude) return false;   // the flight: play (see above)
             if (lift != null && lift.State != Liftoff.Stage.Done) return true;

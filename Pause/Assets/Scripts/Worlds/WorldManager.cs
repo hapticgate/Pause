@@ -34,6 +34,9 @@ using UnityEngine.SceneManagement;
 //           Space with the same pressure (OpenGateway flown): the loop is
 //           the pilot's choice too. Never a landing or a loop by itself.
 //
+// Outlasting the gateway: survive PORTAL DANGER 10 and the waiting planet slings the ship past itself to the
+// world after it (OrbitSling, SlingAdvance; PlanetSkip has the rules and docs/planet-skip.md the table).
+//
 // Through the portal: the next planet. After the final world there is no
 // portal: the ship lifts off and the run starts over in Space, the first
 // world of the chain, one loop on (RunLoop, LoopRules; LoopWorld). The score
@@ -161,6 +164,7 @@ public class WorldManager : MonoBehaviour
             PlayerPrefs.SetInt(PrefsCurrentWorld, v);
             if (v > PlayerPrefs.GetInt(PrefsHighestWorld, 0))
                 PlayerPrefs.SetInt(PrefsHighestWorld, v);
+            PlanetSkip.Reached(v);   // a world slung past is unlocked once it is really reached
             // Written by PrefsSaver on a later frame (and at once when the app is backgrounded or quit), not here: this
             // setter runs on the frame of a world change, and rewriting the whole prefs file there was part of its hitch.
             PrefsSaver.MarkDirty();
@@ -498,6 +502,8 @@ public class WorldManager : MonoBehaviour
         if (portalOpen)
         {
             PortalPressure.Tick(dt);
+            // PORTAL DANGER 10 survived: the gateway's planet slings the ship on, past itself (OrbitSling).
+            if (OrbitSling.Due) OrbitSling.Begin(this);
             return;
         }
 
@@ -659,13 +665,43 @@ public class WorldManager : MonoBehaviour
     // instead of faded over 1.1 s that nobody can see -- one teardown and one asset sweep, not two.
     public string Advance(bool showBanner, bool crossfade)
     {
+        // An orbit slingshot owns the way on once it has begun (OrbitSling: it changes the world itself, SlingAdvance).
+        if (OrbitSling.Active) return null;
         bool wrap = !HasNext;   // past the final world: round to Space again
         // The way round again only exists as an open portal.
         if (wrap && !portalOpen) return null;
         int destination = wrap ? LoopWorld : CurrentIndex + 1;
-        bool firstArrival = destination > PlayerPrefs.GetInt(PrefsHighestWorld, 0);   // a world never reached before
         // A loop counts only on arriving back at the world the run began on.
         bool loop = LoopRules.CompletesLoop(destination, runStartWorld);
+        return Arrive(destination, loop, wrap, showBanner, crossfade, -1);
+    }
+
+    // ORBIT SLINGSHOT (OrbitSling; PlanetSkip has the rules): PORTAL DANGER 10 was survived, so the waiting
+    // gateway's planet swings the ship round itself and on to the world AFTER it -- the world the gateway leads to
+    // (PortalDestination) is skipped. The world left is cleared as on any way out (its bonus is paid); the skipped
+    // one pays nothing, is not entered and stays locked if never reached (PlanetSkip.RecordSkip); the world slung
+    // into is arrived at as through a portal. Passing over the run's start world completes the loop
+    // (LoopRules.SlingCompletesLoop); going round the end of the chain brings every boss back. OrbitSling calls
+    // it while its flash covers the view (`crossfade` false). Null: nothing changed (no gateway open).
+    public string SlingAdvance(bool showBanner, bool crossfade)
+    {
+        if (!portalOpen) return null;
+        int from = CurrentIndex;
+        int skipped = PortalDestination;
+        int destination = PlanetSkip.NextOnRoster(skipped);
+        bool wrap = PlanetSkip.WrapsFrom(from);
+        bool loop = LoopRules.SlingCompletesLoop(skipped, destination, runStartWorld);
+        Debug.Log("[WorldManager] orbit slingshot: " + Worlds[from].displayName + " -> past " + Worlds[skipped].displayName +
+                  " -> " + Worlds[destination].displayName + (loop ? " (loop)" : wrap ? " (round the chain)" : ""));
+        return Arrive(destination, loop, wrap, showBanner, crossfade, skipped);
+    }
+
+    // The world change shared by a portal / planetfall (Advance) and a slingshot (SlingAdvance, `skipped` >= 0:
+    // the world passed over, recorded before the arrival raises highestWorld).
+    string Arrive(int destination, bool loop, bool wrap, bool showBanner, bool crossfade, int skipped)
+    {
+        int highestBefore = PlayerPrefs.GetInt(PrefsHighestWorld, 0);
+        bool firstArrival = destination > highestBefore;   // a world never reached before
         spaceLegWorld = -1;   // the next world takes the spawners over
 
         // Nothing of the world left comes along (a planetfall cleared the
@@ -677,6 +713,8 @@ public class WorldManager : MonoBehaviour
         RunScore.OnWorldCleared(CurrentIndex);
         AchievementTracker.OnWorldCleared();
         PortalPressure.Close(true);
+        // The slingshot: the skipped world is marked (never its bonus, boss or arrival), the first one ever is paid.
+        bool firstSkip = skipped >= 0 && PlanetSkip.RecordSkip(skipped, highestBefore);
         string banner;
         if (loop)
         {
@@ -718,7 +756,12 @@ public class WorldManager : MonoBehaviour
         if (showBanner) WorldBanner.Show(banner);
         Codex.Discover(Codex.WorldId(CurrentIndex));
         AchievementTracker.OnWorldEntered(CurrentIndex);
-        ShowStartWorldHint(firstArrival);
+        if (firstSkip)
+        {
+            try { AccountHintToast.Show(PlanetSkip.FirstSkipToast); }
+            catch (System.Exception e) { Debug.LogException(e); }
+        }
+        else ShowStartWorldHint(firstArrival);
         return banner;
     }
 
@@ -783,6 +826,7 @@ public class WorldManager : MonoBehaviour
         if (Liftoff.Live != null) BossUtil.Kill(Liftoff.Live.gameObject);
         LegPlanet.End();
         if (PortalArrival.Live != null) BossUtil.Kill(PortalArrival.Live.gameObject);
+        if (OrbitSling.Live != null) OrbitSling.Live.Abort();
         if (CurrentIndex == last) return;
         CurrentIndex = last;
         var theme = Current;

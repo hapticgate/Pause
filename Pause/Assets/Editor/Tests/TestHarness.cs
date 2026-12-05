@@ -569,6 +569,8 @@ public static class TestHarness
         keys.Add(SupportPurchase.GrantedKey);
         // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
         keys.AddRange(Season2Migration.AllKeys);
+        // Planet skips (PlanetSkip: the orbit slingshot's masks, first-skip flag and count).
+        keys.AddRange(PlanetSkip.AllKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

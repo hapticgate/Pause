@@ -125,6 +125,14 @@ public class ProgressSnapshot
     // Merged by set union and max (ProgressMerge), so a purchase is never counted twice nor lost.
     public string[] iapDustPurchases = new string[0];
     public int iapResetSeason;
+    // Planet skips (PlanetSkip, the orbit slingshot). Additive, no schema bump: an older blob lacks them (= none).
+    // skippedWorlds / reachedWorlds: bit masks of the worlds slung past while never reached, and of the worlds reached
+    // (Capture also sets every world at or below highestWorld that is not skipped: reached the normal way); merged by
+    // OR, a world counts as skipped (locked) while skipped and not reached. skipRewarded: the first-skip reward was
+    // paid (merged by OR, never cleared by Apply: once only). planetSkips: lifetime skips, merged by max.
+    public int skippedWorlds, reachedWorlds;
+    public bool skipRewarded;
+    public int planetSkips;
     // Not serialized: the parsed blob had no iapDustPurchases field (written by a build before the ledger), so its
     // set says nothing about which packs its balance already holds (ProgressMerge.PackDustMissing).
     [NonSerialized] public bool iapLedgerUnknown;
@@ -246,6 +254,10 @@ public class ProgressSnapshot
         s.season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0;
         s.iapDustPurchases = IapDustLedger.Load();
         s.iapResetSeason = IapDustLedger.ResetSeason;
+        s.skippedWorlds = PlayerPrefs.GetInt(PlanetSkip.SkippedKey, 0);
+        s.reachedWorlds = PlanetSkip.ReachedForSync(PlayerPrefs.GetInt(PlanetSkip.ReachedKey, 0), s.skippedWorlds, s.highestWorld);
+        s.skipRewarded = PlanetSkip.Rewarded;
+        s.planetSkips = PlanetSkip.Count;
 
         var counters = new List<Counter>();
         foreach (string key in CounterKeys())
@@ -332,6 +344,10 @@ public class ProgressSnapshot
         // own ledger on a switch, the previous one is parked with its backup).
         IapDustLedger.Store(iapDustPurchases);
         SetOrDelete(IapDustLedger.ResetSeasonKey, iapResetSeason);
+        SetOrDelete(PlanetSkip.SkippedKey, skippedWorlds);
+        SetOrDelete(PlanetSkip.ReachedKey, reachedWorlds);
+        SetOrDelete(PlanetSkip.CountKey, planetSkips);
+        if (skipRewarded) PlayerPrefs.SetInt(PlanetSkip.RewardKey, 1);   // never cleared: the first-skip reward stays once-only
         Codex.OnExternalChange();   // drop the cached sets so the next write can't undo this
     }
 
