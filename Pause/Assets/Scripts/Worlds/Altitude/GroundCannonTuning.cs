@@ -9,7 +9,7 @@ using UnityEngine;
 // A CANNON is a base on its emplacement pad and a TURRET drawn apart from it, turning on the base (user, playtest 2026-11-30:
 // "this cannon is not really following"). EVERY turret turns after the ship -- the long guns (a tank turret, a flak gun:
 // CannonDef.Tracks) and the tube batteries alike -- at TurretTurnRate, a heavy turn, in TurretSteps stepped headings (no
-// pixel crawl), snapping onto its exact aim for the shot so the shells leave along the barrel, from its tip (CannonDef.Muzzle).
+// pixel crawl), laid on its shot through its glint so the shells leave along the barrel it showed, from its tip (CannonDef.Muzzle).
 //
 // WHAT THE PILOT IS TOLD (the warnings are subtle: no swing-and-lock, no bullseye):
 //   every turret looks at the ship; the cannon that fires next GLINTS at its muzzle for GlintSeconds; it flashes as each of
@@ -69,7 +69,7 @@ public sealed class CannonDef
     public float TubeX(int k) { return tubes != null && tubes.Length > 0 ? tubes[((k % tubes.Length) + tubes.Length) % tubes.Length] : 0f; }
     public string Art => "Altitude/" + world.ToLowerInvariant() + "_cannon_" + index;
     public string BaseArt => Art + "_base";       // 128 x 128: the mount, no barrel
-    public string TurretArt => Art + "_turret";   // 4 x 192: idle, aiming, locked, fire (recoil); pivot at the cell's centre; a long barrel drawn pointing up (it overhangs the base), a battery's tube mouths down (ArtUp)
+    public string TurretArt => Art + "_turret";   // TurretFrames x 192 (GroundCannonTuning.Frame*: idle, hum, aim, charge, glint, fire, cool, wreck); pivot at the cell's centre; a long barrel drawn pointing up (it overhangs the base), a battery's tube mouths down (ArtUp)
     public string PadArt => "Altitude/" + world.ToLowerInvariant() + "_pad";   // 192 x 192: the emplacement footprint, soft-edged, of the ground's own material
     public string AfloatPadArt => PadArt + "_afloat";   // ... and, where the world has one (Tide), the moored floating platform a cannon on water stands on
     public string ShellArt => "Altitude/" + world.ToLowerInvariant() + "_round_" + index;
@@ -110,6 +110,22 @@ public static class GroundCannonTuning
     public const float MuzzleOffset = .66f;         // a long gun's muzzle tip, from the turret's pivot, in cannon widths along the barrel (84 px of a 128 px base)
     public const float BatteryMuzzleOffset = .25f;  // a tube battery's (the tubes' mouths: 32 px below the pivot on the art)
     public const float FlashSeconds = .09f;
+    // THE TURRET'S ANIMATION (1.3.0; the strip's cells, one cannon family drawn on PixelLab): it HUMS at rest (a vent breathing
+    // HumOn of every HumEvery s), lights its sight while it slews after the ship (AIM: turning faster than AimTurnRate),
+    // winds up through its glint (CHARGE for the first ChargeShare of the type's own glint, then GLINT), FIRES (kicked, the
+    // flash at its mouths, a puff of smoke off them), cools (COOL: its mouths glowing CoolSeconds after the last shell) and,
+    // a wreck on it, is a charred bent WRECK for the rest of the pass.
+    public const int TurretFrames = 8;
+    public const int FrameIdle = 0, FrameHum = 1, FrameAim = 2, FrameCharge = 3, FrameGlint = 4, FrameFire = 5, FrameCool = 6, FrameWreck = 7;
+    public const float HumEvery = 1.1f, HumOn = .28f;
+    public const float AimTurnRate = 12f;           // deg/s: a turret slewing faster than this lights its sight (the AIM cell)
+    public const float ChargeShare = .5f;
+    public const float CoolSeconds = .45f;
+    public const float FireSmokeAlpha = .55f, FireSmokeLife = .55f;   // the puff off the mouths as a shell leaves
+    // The barrel's lay: through its glint the aim point IS the led point (CannonAim.Lead, every frame), so the barrel the pilot
+    // sees glint is the barrel that fires -- the shell is laid along it (where its line crosses the led point's row), never a
+    // snap to somewhere else. Only a barrel still more than LayMaxSlack off (an aim point that jumped) is laid onto it.
+    public const float LayMaxSlack = 25f;
     public const float BreatherSeconds = .5f;       // after an elite's attack (or its last shot) before a cannon may fire
 
     public static float ShotGap(float intensity) { return Mathf.Lerp(ShotGapStart, ShotGapEnd, Mathf.Clamp01(intensity)); }

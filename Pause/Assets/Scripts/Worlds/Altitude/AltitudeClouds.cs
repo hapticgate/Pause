@@ -80,7 +80,10 @@ public sealed class AltitudeClouds
     }
 
     readonly string world;
-    readonly Palette pal;
+    Palette pal;
+    float[] swatch;            // the world's ENTRY cloud deck (planetfall), as tone: its billows shape the banks' tones (EntryClouds)
+    float swatchMean;
+    public bool FromEntryDeck => swatch != null;
     readonly Bank[] banks = new Bank[BankCount];
     readonly Wisp[] wisps = new Wisp[WispCount];
     Color32[] pixels;
@@ -148,6 +151,12 @@ public sealed class AltitudeClouds
     AltitudeClouds(string world, Palette pal)
     {
         this.world = world; this.pal = pal;
+        // THE SAME WEATHER AS THE PLANETFALL (user, 1.3.0: "the clouds for atmosphere entry and the clouds for altitude change
+        // are different"): the four tones are the world's entry cloud decks' own (PlanetfallDef.deck / deckDark), and the decks'
+        // billows modulate every bank's tone steps -- still four crisp dithered tones, point filtered, now the entry's colours
+        // and forms. The swallow's sink tones and the wisps follow the palette.
+        float[] sw; float mean;
+        if (EntryClouds.Sample(world, ref this.pal, out sw, out mean)) { swatch = sw; swatchMean = mean; }
         airRng = new System.Random(Seed() * 13 + 5);
         cruiseWait = Range(AltitudeTuning.CruiseFirstMin, AltitudeTuning.CruiseFirstMax);
     }
@@ -278,6 +287,13 @@ public sealed class AltitudeClouds
         return density[y * CellW + x];
     }
 
+    float Swatch(int x, int y)
+    {
+        int w = EntryClouds.SwatchW, h = EntryClouds.SwatchH;
+        x = ((x % w) + w) % w; y = ((y % h) + h) % h;
+        return swatch[y * w + x];
+    }
+
     // A top-down cluster of lobes: the density field, then its four dissolve levels in four dithered tones.
     void DrawShape(int s)
     {
@@ -336,6 +352,7 @@ public sealed class AltitudeClouds
                         // lit from the upper left: denser toward the lower right is the lit side
                         float g = D(x + 3, y - 3) - D(x - 3, y + 3);
                         float lit = .45f + 2.2f * g + .7f * (Mathf.Clamp01(d) - .35f);
+                        if (swatch != null) lit += (Swatch(x + s * 61, y + s * 23) - swatchMean) * EntryClouds.FormWeight;   // (the entry deck's billows)
                         int tone = Mathf.Clamp(Mathf.FloorToInt(lit * 3f + dz - .5f), 0, 3);
                         px = tone == 3 ? pal.light : tone == 2 ? pal.mid : tone == 1 ? pal.shadow : pal.deep;
                         if (pal.accentChance > 0f && (pal.accentOnDark ? tone <= 1 : tone >= 2) && Hash(x, y, seed + 77) < pal.accentChance) px = pal.accent;
@@ -743,4 +760,103 @@ public sealed class AltitudeClouds
         built = -1;
         EndAir();
     }
+}
+
+// The planetfall's cloud decks, read once a world (a GPU downsample of the imported textures: they are not CPU-readable) for
+// AltitudeClouds: its four tones (luminance bands of the bright and the deep deck) and the bright deck's billows as tone.
+public static class EntryClouds
+{
+    public const int SwatchW = 256, SwatchH = 128;
+    public const float FormWeight = .8f;     // how strongly the deck's billows move a bank's tone steps
+    struct Entry { public bool ok; public AltitudeClouds.Palette pal; public float[] lum; public float mean; }
+    static readonly System.Collections.Generic.Dictionary<string, Entry> cache = new System.Collections.Generic.Dictionary<string, Entry>();
+    public static int Reads { get; private set; }
+    public static bool Off;                  // tests: the old script palette (the before of a before/after)
+
+    public static bool Sample(string world, ref AltitudeClouds.Palette pal, out float[] lum, out float mean)
+    {
+        lum = null; mean = .5f;
+        if (Off) return false;
+        Entry e;
+        if (!cache.TryGetValue(world, out e))
+        {
+            e = Read(world, pal);
+            cache[world] = e;
+        }
+        if (!e.ok) return false;
+        var keep = pal;
+        pal = e.pal;
+        // (the shape knobs -- lobes, stretch, rough, holes -- and the accent stay the world's own)
+        pal.lobes = keep.lobes; pal.stretch = keep.stretch; pal.rough = keep.rough; pal.holes = keep.holes;
+        pal.accent = keep.accent; pal.accentChance = keep.accentChance; pal.accentOnDark = keep.accentOnDark;
+        lum = e.lum; mean = e.mean;
+        return true;
+    }
+
+    static PlanetfallDef DefOf(string world)
+    {
+        foreach (var d in PlanetfallCatalog.All) if (d != null && d.folder != null && d.folder.Contains("/" + world + "/")) return d;
+        return null;
+    }
+
+    static Entry Read(string world, AltitudeClouds.Palette pal)
+    {
+        var e = new Entry();
+        var def = DefOf(world);
+        if (def == null || !SystemInfo.supportsRenderTextures) return e;
+        var bright = Resources.Load<Texture2D>(def.folder + def.deck);
+        var dark = Resources.Load<Texture2D>(def.folder + def.deckDark);
+        if (bright == null || dark == null) return e;
+        var b = Pixels(bright); var k = Pixels(dark);
+        if (b == null || k == null) return e;
+        Reads++;
+        e.pal = pal;
+        e.pal.light = Band(b, .86f, .97f);
+        e.pal.mid = Band(b, .40f, .58f);
+        e.pal.shadow = Band(k, .55f, .72f);
+        e.pal.deep = Band(k, .12f, .30f);
+        e.lum = new float[SwatchW * SwatchH];
+        double sum = 0;
+        for (int i = 0; i < b.Length; i++) { e.lum[i] = Lum(b[i]); sum += e.lum[i]; }
+        e.mean = (float)(sum / b.Length);
+        e.ok = true;
+        return e;
+    }
+
+    static float Lum(Color32 c) { return (.299f * c.r + .587f * c.g + .114f * c.b) / 255f; }
+
+    // The mean colour of the pixels between two luminance quantiles.
+    static Color32 Band(Color32[] px, float lo, float hi)
+    {
+        var order = new int[px.Length];
+        var keys = new float[px.Length];
+        for (int i = 0; i < px.Length; i++) { order[i] = i; keys[i] = Lum(px[i]); }
+        System.Array.Sort(keys, order);
+        int a = Mathf.Clamp((int)(lo * px.Length), 0, px.Length - 1), z = Mathf.Clamp((int)(hi * px.Length), a + 1, px.Length);
+        float r = 0f, g = 0f, bl = 0f;
+        for (int i = a; i < z; i++) { var c = px[order[i]]; r += c.r; g += c.g; bl += c.b; }
+        int n = z - a;
+        return new Color32((byte)(r / n), (byte)(g / n), (byte)(bl / n), 255);
+    }
+
+    static Color32[] Pixels(Texture2D tex)
+    {
+        var rt = RenderTexture.GetTemporary(SwatchW, SwatchH, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        var prev = RenderTexture.active;
+        try
+        {
+            Graphics.Blit(tex, rt);
+            RenderTexture.active = rt;
+            var t = new Texture2D(SwatchW, SwatchH, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, SwatchW, SwatchH), 0, 0);
+            t.Apply(false);
+            var px = t.GetPixels32();
+            if (Application.isPlaying) Object.Destroy(t); else Object.DestroyImmediate(t);
+            return px;
+        }
+        catch (System.Exception ex) { Debug.LogException(ex); return null; }
+        finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
+    }
+
+    public static void Clear() { cache.Clear(); }
 }

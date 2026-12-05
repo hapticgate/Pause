@@ -249,8 +249,8 @@ public static class AltitudeLowPassTest
                 var shell = Resources.Load<Texture2D>(d.ShellArt);
                 var flash = Resources.Load<Texture2D>(d.FlashArt);
                 if (d.Tracks) trackers++;
-                Check(w + " " + d.name + (d.Tracks ? " (long gun)" : " (tube battery)") + ": a base 128, a turret strip 4 x 192 (idle, aim, glint, recoil: the long barrel overhangs the base) drawn apart from it, the world's pad 192, shell strip 4 x 64, flash strip 3 x 96 (also the beacon and the glint)",
-                      cannon != null && cannon.width == 128 && cannon.height == 128 && turret != null && turret.width == 768 && turret.height == 192 &&
+                Check(w + " " + d.name + (d.Tracks ? " (long gun)" : " (tube battery)") + ": a base 128, a turret strip " + GroundCannonTuning.TurretFrames + " x 192 (idle, hum, aim, charge, glint, fire, cool, wreck: the long barrel overhangs the base) drawn apart from it, the world's pad 192, shell strip 4 x 64, flash strip 3 x 96 (also the beacon and the glint)",
+                      cannon != null && cannon.width == 128 && cannon.height == 128 && turret != null && turret.width == 192 * GroundCannonTuning.TurretFrames && turret.height == 192 &&
                       pad != null && pad.width == 192 && pad.height == 192 && shell != null && shell.width == 256 && shell.height == 64 &&
                       flash != null && flash.width == 288 && flash.height == 96);
                 Check(w + " " + d.name + ": the old one-piece strip is gone", Resources.Load<Texture2D>(d.Art) == null);
@@ -278,12 +278,12 @@ public static class AltitudeLowPassTest
             if (!File.Exists(path)) { offTip++; worstTip = d.name + " (no art)"; continue; }
             var tex = new Texture2D(2, 2);
             tex.LoadImage(File.ReadAllBytes(path));
-            int cell = tex.width / 4, top = -1, bottom = -1;
+            int cell = tex.width / GroundCannonTuning.TurretFrames, top = -1, bottom = -1;
             float glowY = 0f, glowN = 0f;
             for (int y = 0; y < tex.height; y++)
                 for (int x = 0; x < cell; x++)
                 {
-                    Color idle = tex.GetPixel(x, y), fire = tex.GetPixel(3 * cell + x, y);
+                    Color idle = tex.GetPixel(x, y), fire = tex.GetPixel(GroundCannonTuning.FrameFire * cell + x, y);
                     if (idle.a > .5f) { if (bottom < 0) bottom = y; top = y; }
                     if (Mathf.Abs(idle.r - fire.r) + Mathf.Abs(idle.g - fire.g) + Mathf.Abs(idle.b - fire.b) > .7f) { glowY += y; glowN++; }
                 }
@@ -297,7 +297,7 @@ public static class AltitudeLowPassTest
                 bool lit = false;
                 for (int y = Mathf.Max(0, bandLo); x < cell && y <= Mathf.Min(tex.height - 1, bandHi) && !lit; y++)
                 {
-                    Color idle = tex.GetPixel(x, y), glint = tex.GetPixel(2 * cell + x, y);
+                    Color idle = tex.GetPixel(x, y), glint = tex.GetPixel(GroundCannonTuning.FrameGlint * cell + x, y);
                     lit = Mathf.Abs(idle.r - glint.r) + Mathf.Abs(idle.g - glint.g) + Mathf.Abs(idle.b - glint.b) > 150f / 255f;
                 }
                 if (lit) { if (runStart < 0 || x - lastLit > 3) { if (runStart >= 0) { worstX = Mathf.Max(worstX, TubeOff(d, runs, runStart, lastLit, cell)); runs++; } runStart = x; } lastLit = x; }

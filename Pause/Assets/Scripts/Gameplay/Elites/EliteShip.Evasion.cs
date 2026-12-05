@@ -469,6 +469,13 @@ public partial class EliteShip
         float bottom = EliteSystem.ViewBottom + Def.hullRadius * .6f, top = State == EliteState.Retreat ? EliteSystem.ViewTop + Def.cellWorldSize + 2f : Mathf.Max(bottom, ZoneTop + .1f);
         if (p.y < bottom) { p.y = bottom; if (velocity.y < 0f) velocity.y = 0f; }
         if (p.y > top) { p.y = top; if (velocity.y > 0f) velocity.y = 0f; }
+        // (the gravity run: whatever its brain or attack carried it up to -- a flank hauler's perch, a dash -- it is brought
+        // back down under the guns' reach at its own speed, never snapped)
+        if (RushHeld && State != EliteState.Retreat)
+        {
+            float rushTop = RushReachTop;
+            if (p.y > rushTop) { p.y = Mathf.MoveTowards(p.y, rushTop, Mathf.Max(Def.speed, 3f) * dt); if (velocity.y > 0f) velocity.y = 0f; }
+        }
         transform.position = p;
     }
 

@@ -515,6 +515,19 @@ Cross (Verdant "Bramble Cross", Storm "Arc Cross": a 9-shell X round the led poi
 Bracket (Ember "Caldera Bracket", Desert "Dust Bracket": two ranging pairs either side, the killing shell .32 s later).
 Every pass places the run's gun second (`GroundCannonTuning.TypeAt`: 1, 4, 2, 3). Art: PixelLab, `Altitude/<world>_cannon_4_base|turret`, `<world>_round_4`.
 
+**One cannon family (1.3.0).** All 24 types are redrawn on PixelLab in the 4th types' style (each generation given its
+world's 4th-type sprites as the forced palette); a battery's tubes are drawn onto its housing at exactly `TubeX`. Every turret
+strip is `TurretFrames` (8) cells of 192: idle, hum, aim, charge, glint, fire, cool, wreck (`GroundCannonTuning.Frame*`).
+A turret HUMS at rest (`HumOn` of every `HumEvery` s), lights its sight while slewing after the ship (AIM: turning faster
+than `AimTurnRate`), winds up through its own glint (CHARGE for `ChargeShare` of it, then GLINT -- the Rail's long
+.6 s tell included), FIRES (the cell's own 3 px kick plus the pixel-snapped `RecoilKick`, the flash, a smoke puff off the
+mouth), COOLS (`CoolSeconds`), and is a charred bent WRECK once an elite crashes on it.
+
+**The tell is the shot.** Through its glint a turret's aim point IS the led point (`CannonAim.Lead`, every frame) and the
+barrel turns onto it at `TurretTurnRate`; the salvo is laid along that barrel (where its line crosses the led point's row,
+`GroundCannons.AlongBarrel`), so the barrel that glinted is the barrel that fires. Only a barrel more than `LayMaxSlack` off
+is laid onto the led point.
+
 Tests: `GravityRunTest` (`make test-fast SUITES=GravityRunTest`).
 
 ## Feel

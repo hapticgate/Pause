@@ -31,7 +31,8 @@ public static class GravityRunTest
     const float Speed = .6f;
     const float GunnerSpeed = 5.5f;          // a pilot lining up under an elite (the ship flies 7 u/s free)
     const int Guns = 2;                      // a stock squad: two drone guns, firing straight up
-    const float KillBound = 15f;             // seconds from reaching the board to dead, at most, for every elite
+    const float KillBound = 15f;
+    const float TelegraphSlack = 1f;          // degrees between the barrel's last glint frame and the shot             // seconds from reaching the board to dead, at most, for every elite
     const float ReachShare = .95f;           // share of its time since reaching the board an elite is hittable and in reach
     static readonly string[] Worlds = { "Ember", "Frost", "Tide" };
 
@@ -55,12 +56,17 @@ public static class GravityRunTest
             if (TestHarness.FullLane) { Elites("Frost"); Elites("Storm"); }
             Elites("Tide");
             PullImmunity("Ember");
+            EntryWeather("Ember");
+            EntryWeather("Frost");
             CloudRamp("Ember");
             CloudRamp("Storm");
             Rewards("Ember");
             Rewards("Tide");
             RushGunWindow("Ember");
             foreach (var d in GroundCannonTuning.All) if (d.index == 4) CannonVariety(d);
+            CannonFamily();
+            Turrets("Ember");
+            Turrets("Tide");
         }
         finally
         {
@@ -177,7 +183,8 @@ public static class GravityRunTest
         if (e.gameObject.tag != "Enimey") return false;
         var view = ShipTargets.View(0f);
         Vector2 p = e.Position;
-        return view.Contains(p) && p.y > pilot.position.y + .5f;
+        // (and, down low, no higher than the reach it is held under: EliteShip.RushReachTop)
+        return view.Contains(p) && p.y > pilot.position.y + .5f && (!GravityRun.ElitesHeld || p.y <= EliteShip.RushReachTop + .35f);
     }
 
     class Track { public float firstOn = -1f, died = -1f, inPlay, reach, under; public bool leftAlive, inRun; public string key, note; public int q0 = -1; }
@@ -202,10 +209,21 @@ public static class GravityRunTest
         bool hostileSeen = false;
         var patternsFired = new HashSet<CannonPattern>();
         int lastVolleys = GroundCannons.Volleys;
+        int telegraphs = 0, telegraphOff = 0; float worstTelegraph = 0f;
+        System.Array.Clear(GroundCannons.FramesShown, 0, GroundCannons.FramesShown.Length);
+        int wreckedBefore = GroundCannons.CannonsWrecked, smokesBefore = GroundCannons.FireSmokes;
         System.Action each = () =>
         {
             t += Dt;
-            if (GroundCannons.Volleys != lastVolleys) { lastVolleys = GroundCannons.Volleys; if (GroundCannons.Volley.Def != null) patternsFired.Add(GroundCannons.Volley.Def.pattern); }
+            if (GroundCannons.Volleys != lastVolleys)
+            {
+                lastVolleys = GroundCannons.Volleys;
+                if (GroundCannons.Volley.Def != null) patternsFired.Add(GroundCannons.Volley.Def.pattern);
+                // THE TELL IS THE SHOT: the barrel that glinted is the barrel the salvo left along
+                float off = Mathf.Abs(Mathf.DeltaAngle(GroundCannons.GlintHeadingAtFire, GroundCannons.LastHeading));
+                telegraphs++; worstTelegraph = Mathf.Max(worstTelegraph, off);
+                if (off > TelegraphSlack) telegraphOff++;
+            }
             director.Tick(Dt);
             EliteSystem.Step(Dt);
             var target = Nearest();
@@ -230,7 +248,7 @@ public static class GravityRunTest
                     if (tr.q0 < 0) tr.q0 = e.QuartersLeft;
                     if (Mathf.Abs(e.Position.x - pilot.position.x) < .4f) tr.under += Dt;
                     var chased = Nearest();
-                    tr.note = "chasing " + (chased == null ? "none" : chased.Def.key + (chased.Leaving ? "(leaving)" : "")) + "; " + e.State + " at " + e.Position.x.ToString("0.0") + "," + e.Position.y.ToString("0.0") + " quarters " + tr.q0 + "->" + e.QuartersLeft + " tag " + e.gameObject.tag + " col " + (e.Collider != null && e.Collider.enabled) + " pilot under " + tr.under.ToString("0.0") + " s";
+                    tr.note = "chasing " + (chased == null ? "none" : chased.Def.key + (chased.Leaving ? "(leaving)" : "")) + "; " + e.State + " at " + e.Position.x.ToString("0.0") + "," + e.Position.y.ToString("0.0") + " quarters " + tr.q0 + "->" + e.QuartersLeft + " tag " + e.gameObject.tag + " col " + (e.Collider != null && e.Collider.enabled) + " pilot under " + tr.under.ToString("0.0") + " s, pilot x " + pilot.position.x.ToString("0.0") + ", held " + e.RushHeld + ", reach top " + EliteShip.RushReachTop.ToString("0.0") + ", view top " + EliteSystem.ViewTop.ToString("0.0") + ", zone top " + e.ZoneTop.ToString("0.0");
                     tr.inPlay += Dt;
                     if (InReach(e)) tr.reach += Dt;
                 }
@@ -285,10 +303,21 @@ public static class GravityRunTest
             detail += " " + tr.key + "(" + (dead ? (tr.died - tr.firstOn).ToString("0.0") + "s" : "ALIVE, on " + (sectionEnd - tr.firstOn).ToString("0.0") + " s before the approach: " + tr.note) + ", reach " + (share * 100f).ToString("0") + "%)";
         }
         killedByGuns.Clear();
+        Check(world + ": every salvo leaves along the barrel that glinted (" + telegraphs + " salvos, worst " + worstTelegraph.ToString("0.00") + " deg between the last glint frame and the shot; " + telegraphOff + " over " + TelegraphSlack + ")",
+              telegraphs >= 5 && telegraphOff == 0);
+        // EVERY ANIMATION STATE WIRED: the cells the live cannons were drawn in over the pass (the wreck: a shot-down elite crashed on one)
+        var shown = GroundCannons.FramesShown;
+        string cells = "";
+        for (int f = 0; f < shown.Length; f++) cells += (f > 0 ? " " : "") + FrameName(f) + " " + shown[f];
+        bool wrecked = GroundCannons.CannonsWrecked > wreckedBefore;
+        bool all = true;
+        for (int f = 0; f < shown.Length; f++) if (shown[f] == 0 && (f != GroundCannonTuning.FrameWreck || wrecked)) all = false;
+        Check(world + ": every animation state is drawn in the real pass (" + cells + "; " + (GroundCannons.CannonsWrecked - wreckedBefore) + " cannons wrecked) and every shot puffs smoke off its mouth (" + (GroundCannons.FireSmokes - smokesBefore) + " puffs)",
+              all && GroundCannons.FireSmokes - smokesBefore >= telegraphs);
         var fourth = GroundCannonTuning.For(world, 4);
         string fired = ""; foreach (var pf in patternsFired) fired += pf + " ";
-        Check(world + ": the gravity run's own gun (" + (fourth != null ? fourth.name + ", " + fourth.pattern : "none") + ") fires in the real pass beside the other three (" + fired + ")",
-              fourth != null && patternsFired.Contains(fourth.pattern) && patternsFired.Count >= 3);
+        Check(world + ": the gravity run's own gun (" + (fourth != null ? fourth.name + ", " + fourth.pattern : "none") + ") fires in the real pass beside the world's others (" + fired + "; a cannon a shot-down elite crashes on fires no more)",
+              fourth != null && patternsFired.Contains(fourth.pattern) && patternsFired.Count >= 2);
         Check(world + ": after the pull every dogfight elite is in gun reach >= " + (ReachShare * 100f).ToString("0") + "% of its time on the board (worst " + (worstReach * 100f).ToString("0") + "%) --" + detail,
               met >= 2 && worstReach >= ReachShare);
         Check(world + ": ... and every one dies to the guns within " + KillBound + " s of reaching the board (" + killed + " of " + met + " killed, worst " + worstKill.ToString("0.0") + " s, " + slow + " slow, " + survived + " survived the section; " + late + " came on under " + KillBound + " s before the boss approach, " + after + " after it)",
@@ -597,5 +626,141 @@ public static class GravityRunTest
         }
         Check(d.world + " " + d.name + " (" + d.pattern + "): fires its own shape -- " + what + "; its art is in (" + d.TurretArt + ")", shape && Resources.Load<Texture2D>(d.TurretArt) != null && Resources.Load<Texture2D>(d.ShellArt) != null);
         Check(d.world + " " + d.name + ": a pilot standing on the led point is hit (" + stillHits + " frames) and the budget's walker never is (" + walkHits + ")", stillHits > 0 && walkHits == 0);
+    }
+
+    // ------------------------------------------------------------------ the cannon family (1.3.0) --
+
+    static string FrameName(int f)
+    {
+        switch (f)
+        {
+            case GroundCannonTuning.FrameIdle: return "idle"; case GroundCannonTuning.FrameHum: return "hum"; case GroundCannonTuning.FrameAim: return "aim";
+            case GroundCannonTuning.FrameCharge: return "charge"; case GroundCannonTuning.FrameGlint: return "glint"; case GroundCannonTuning.FrameFire: return "fire";
+            case GroundCannonTuning.FrameCool: return "cool"; case GroundCannonTuning.FrameWreck: return "wreck";
+        }
+        return "?";
+    }
+
+    // ONE FAMILY, EVERY STATE DRAWN: all 24 types' turret strips hold TurretFrames cells, and each state's cell is its own
+    // drawing (it differs from the idle cell), the wind-up lighting the mouths' end, the wreck darker than the idle.
+    static void CannonFamily()
+    {
+        int types = 0, bad = 0; string first = "";
+        foreach (var d in GroundCannonTuning.All)
+        {
+            types++;
+            string path = "Assets/Art/Resources/" + d.TurretArt + ".png";
+            var tex = new Texture2D(2, 2);
+            if (!System.IO.File.Exists(path) || !tex.LoadImage(System.IO.File.ReadAllBytes(path))) { bad++; if (first == "") first = d.name + ": no art"; continue; }
+            int cell = tex.width / GroundCannonTuning.TurretFrames;
+            var px = tex.GetPixels32();
+            string why = "";
+            if (tex.width != 192 * GroundCannonTuning.TurretFrames || tex.height != 192) why = "strip " + tex.width + "x" + tex.height;
+            float idleLum = 0f, wreckLum = 0f; int idleN = 0, wreckN = 0;
+            for (int f = 1; f < GroundCannonTuning.TurretFrames && why == ""; f++)
+            {
+                int diff = 0;
+                for (int y = 0; y < tex.height; y++)
+                    for (int x = 0; x < cell; x++)
+                    {
+                        var a = px[y * tex.width + x]; var b = px[y * tex.width + f * cell + x];
+                        if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) + Mathf.Abs(a.a - b.a) > 60) diff++;
+                        if (f == GroundCannonTuning.FrameWreck)
+                        {
+                            if (a.a > 128) { idleLum += a.r + a.g + a.b; idleN++; }
+                            if (b.a > 128) { wreckLum += b.r + b.g + b.b; wreckN++; }
+                        }
+                    }
+                if (diff < 4) why = FrameName(f) + " cell is the idle drawing (" + diff + " px differ)";
+            }
+            if (why == "" && wreckN > 0 && idleN > 0 && wreckLum / wreckN > .7f * idleLum / idleN) why = "the wreck is not charred";
+            if (why == "" && GroundCannons.TurretCells(d) != GroundCannonTuning.TurretFrames) why = "sliced " + GroundCannons.TurretCells(d) + " cells";
+            if (why != "") { bad++; if (first == "") first = d.world + " " + d.name + ": " + why; }
+            Object.DestroyImmediate(tex);
+        }
+        Check("ONE CANNON FAMILY: all " + types + " types' turrets are " + GroundCannonTuning.TurretFrames + "-cell strips (idle, hum, aim, charge, glint, fire, cool, wreck), every state its own drawing, the wreck charred (" + bad + " off" + (first != "" ? ": " + first : "") + ")",
+              types == 24 && bad == 0);
+    }
+
+    // TURRETS TRACK THE SHIP: with the guns held (no salvo), the pilot jumps across the lane and every turret in view turns
+    // onto it at its heavy rate -- each within its bound (the aim point's travel at IdleTrackSpeed, a half turn at
+    // TurretTurnRate, and a step's drawing), and none ever turns faster than TurretTurnRate.
+    static void Turrets(string world)
+    {
+        var wb = Fresh(world);
+        var plan = AltitudeTuning.For(world);
+        GroundCannons.AllowOverride = () => false;
+        try
+        {
+            pilot.position = new Vector3(-1.6f, -3.2f, 0f);
+            Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+            StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 3f);
+            pilot.position = new Vector3(1.6f, -3.2f, 0f);
+            float bound = 3.2f / GroundCannonTuning.IdleTrackSpeed + 180f / GroundCannonTuning.TurretTurnRate + .3f;
+            var settled = new float[GroundCannonTuning.Pool];
+            var lastDeg = new float[GroundCannonTuning.Pool];
+            for (int i = 0; i < settled.Length; i++) { settled[i] = -1f; float dd, dr; Vector3 m; Transform tr; lastDeg[i] = GroundCannons.TurretAt(i, out dd, out dr, out m, out tr) ? dd : float.NaN; }
+            float t = 0f, fastest = 0f; int seen = 0;
+            StepLive(wb, bound + .5f, () =>
+            {
+                t += Dt;
+                for (int i = 0; i < settled.Length; i++)
+                {
+                    float deg, drawn; Vector3 muzzle; Transform tr;
+                    if (!GroundCannons.TurretAt(i, out deg, out drawn, out muzzle, out tr) || GroundCannons.IsWrecked(i)) { lastDeg[i] = float.NaN; continue; }
+                    if (!float.IsNaN(lastDeg[i])) fastest = Mathf.Max(fastest, Mathf.Abs(Mathf.DeltaAngle(lastDeg[i], deg)) / Dt);
+                    lastDeg[i] = deg;
+                    Vector2 at = GroundCannons.CannonPoint(i);
+                    float want = GroundCannons.Heading((Vector2)pilot.position - at, deg);
+                    if (settled[i] < 0f && Mathf.Abs(Mathf.DeltaAngle(deg, want)) < 4f) settled[i] = t;
+                }
+            });
+            int late = 0; float worst = 0f;
+            for (int i = 0; i < settled.Length; i++)
+            {
+                float deg, drawn; Vector3 m; Transform tr;
+                if (!GroundCannons.TurretAt(i, out deg, out drawn, out m, out tr) || GroundCannons.IsWrecked(i)) continue;
+                seen++;
+                if (settled[i] < 0f || settled[i] > bound) late++;
+                worst = Mathf.Max(worst, settled[i] < 0f ? 99f : settled[i]);
+            }
+            Check(world + ": TURRETS TRACK THE SHIP -- the pilot jumps 3.2 u across the lane and all " + seen + " turrets settle on it within " + worst.ToString("0.00") + " s (bound " + bound.ToString("0.00") +
+                  " s; " + late + " late), never turning faster than " + GroundCannonTuning.TurretTurnRate + " deg/s (" + fastest.ToString("0") + ")",
+                  seen >= 2 && late == 0 && fastest <= GroundCannonTuning.TurretTurnRate + 1f);
+        }
+        finally { GroundCannons.AllowOverride = null; }
+    }
+
+    // THE SAME WEATHER AS THE PLANETFALL: the altitude clouds' four tones are the world's entry cloud decks' own (each tone
+    // within reach of a deck pixel band), they differ from the old script palette, and the crisp-art rules hold (four tones,
+    // hard alpha). PAUSE_CLOUD_DUMP=<dir>: the atlas before and after, for the review sheet.
+    static void EntryWeather(string world)
+    {
+        EntryClouds.Off = true;
+        var before = AltitudeClouds.For(world);
+        EntryClouds.Off = false;
+        var after = AltitudeClouds.For(world);
+        before.Ensure(); after.Ensure();
+        var a = after.Colors; var b = before.Colors;
+        System.Func<Color32, Color32, float> dist = (x, y) => (Mathf.Abs(x.r - y.r) + Mathf.Abs(x.g - y.g) + Mathf.Abs(x.b - y.b)) / 255f;
+        bool moved = dist(a.light, b.light) + dist(a.mid, b.mid) + dist(a.shadow, b.shadow) + dist(a.deep, b.deep) > .15f;
+        float la = (a.light.r + a.light.g + a.light.b), ld = (a.deep.r + a.deep.g + a.deep.b);
+        var px = after.Atlas.GetPixels32();
+        var tones = new HashSet<int>(); bool hard = true;
+        for (int i = 0; i < px.Length; i++)
+        {
+            if (px[i].a != 0 && px[i].a != 255) hard = false;
+            if (px[i].a == 255) tones.Add(px[i].r << 16 | px[i].g << 8 | px[i].b);
+        }
+        string dump = System.Environment.GetEnvironmentVariable("PAUSE_CLOUD_DUMP");
+        if (!string.IsNullOrEmpty(dump))
+        {
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dump, world.ToLowerInvariant() + "_clouds_before.png"), before.Atlas.EncodeToPNG());
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dump, world.ToLowerInvariant() + "_clouds_after.png"), after.Atlas.EncodeToPNG());
+        }
+        Check(world + ": THE SAME WEATHER AS THE PLANETFALL -- the altitude clouds take their tones and billows from the entry cloud decks (" + after.FromEntryDeck + "; light " + a.light + ", deep " + a.deep +
+              ", the script palette's light was " + b.light + "), still crisp: hard alpha (" + hard + "), " + tones.Count + " tones",
+              after.FromEntryDeck && !before.FromEntryDeck && moved && la > ld && hard && tones.Count <= 6);
+        before.Release(); after.Release();
     }
 }
