@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 // Preview-only stills (no video): the "short on stardust" offer over the Space Dock, opened by the REAL dock path
 // (SpaceDock.BuySkin on the ship's next colour, 600 dust short), and the line-by-line reset refund popup
@@ -18,6 +19,7 @@ public static class DustOfferCapture
         var screens = new[]
         {
             new FitScreen { id = "dust-offer", scene = "shopS6", fullBleed = true, title = "Dock: short on stardust offer", stage = StageOffer },
+            new FitScreen { id = "upgrade-short", scene = "gameS1", gameplayView = true, fullBleed = true, title = "Death: next upgrade too dear (SHORT card)", stage = StageShort },
             new FitScreen { id = "refund-breakdown", scene = "startS4", fullBleed = true, title = "Reset refund, line by line", stage = StageRefund },
         };
         foreach (var s in screens)
@@ -76,6 +78,21 @@ public static class DustOfferCapture
         card.GetType().GetMethod("Refit", flags).Invoke(card, null);
         card.GetType().GetMethod("Apply", flags).Invoke(card, new object[] { 1f });
         Canvas.ForceUpdateCanvases();
+    }
+
+    // The post-death upgrade card for an upgrade the player can't afford: no buy, the shortfall, the Space Dock note.
+    static void StageShort(ScreenFitRig rig)
+    {
+        ScreenFitScreens.Find("game-upgrade-offer").stage(rig);
+        var canvas = SceneUtil.FindAny("PopUpCanvas");
+        var old = canvas.transform.Find(UpgradeOfferCard.RootName);
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var card = UpgradeOfferCard.Show(canvas.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+            new UpgradeOfferRules.Candidate { shipId = 1, skin = 1, price = 3200f, title = "JADE PHANTOM", detail = "CRIMSON COLOUR" },
+            2600f, b => { });
+        Debug.Log("[DUSTCAP] short card: short=" + card.IsShort + " buy=" + (card.BuyButton != null));
+        rig.Sync();
+        FullyIn(card);
     }
 
     static void StageRefund(ScreenFitRig rig)

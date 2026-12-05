@@ -11,10 +11,19 @@ using UnityEngine.UI;
 // Same look as the Flight Complete panel (its sprites, palette and press
 // feedback), built on PopUpCanvas over a dimmed, frozen run; animation runs on
 // unscaled time. No bordered line boxes.
+//
+// SHORT kind (UpgradeOfferRules.ShouldOfferAny, affordable = false): the same
+// card for an upgrade the player can't afford yet. It sells nothing -- no BUY,
+// no real money, nothing in a run: the upgrade, its price, the balance and how
+// much is missing, and "BUY IT IN THE SPACE DOCK", with one CONTINUE that goes
+// on to the results (and counts as a decline in the offer backoff).
 public class UpgradeOfferCard : MonoBehaviour
 {
     public const string RootName = "UpgradeOffer";
     public const string BuyName = "OfferBuy", DeclineName = "OfferDecline";
+    public const string ShortHeading = "NEXT UPGRADE";
+    public const string ContinueLabel = "CONTINUE";
+    public const string DockNote = "BUY IT IN THE SPACE DOCK";
     public const float Width = 640f, Height = 470f, GlowMargin = 20f;
     const float ButtonW = 270f, ButtonH = 96f, PopIn = .2f;
     const string SpriteRoot = "DeathPanel/";
@@ -32,6 +41,17 @@ public class UpgradeOfferCard : MonoBehaviour
         return gain > 0 ? "+" + gain + " " + SkinHearts.HeartsWord(gain) : "";
     }
 
+    // "YOU HAVE 2,600  /  600 SHORT"
+    public static string ShortLine(float balance, float price)
+    {
+        int have = Mathf.FloorToInt(Mathf.Max(0f, balance));
+        int missing = DustOfferRules.Shortfall(price, balance);
+        return "YOU HAVE " + have.ToString("N0") + "  /  " + missing.ToString("N0") + " SHORT";
+    }
+
+    // The card can sell this upgrade here: a colour within the balance. Anything else is the SHORT kind.
+    public static bool CanBuy(UpgradeOfferRules.Candidate c, float balance) { return c.skin > 0 && c.price > 0f && c.price <= balance; }
+
     public static string BalanceLine(float balance, float price)
     {
         return "BALANCE  " + Mathf.FloorToInt(balance).ToString("N0") + "  >  " +
@@ -46,8 +66,15 @@ public class UpgradeOfferCard : MonoBehaviour
     float shownAt;
     bool finished;
 
+    // Null on the SHORT kind: it sells nothing.
     public Button BuyButton { get; private set; }
+    // NO THANKS, or CONTINUE on the SHORT kind.
     public Button DeclineButton { get; private set; }
+    public bool IsShort { get; private set; }
+    public Text BalanceText { get; private set; }
+    public Text NoteText { get; private set; }
+    // Laid out and answerable (playerIsDead.PresentationReady).
+    public bool Ready { get { return DeclineButton != null && (IsShort || BuyButton != null); } }
 
     // Builds the card under `canvasRoot`. onDone(bought) runs after it closes.
     public static UpgradeOfferCard Show(Transform canvasRoot, Font font, UpgradeOfferRules.Candidate offer,
@@ -68,6 +95,7 @@ public class UpgradeOfferCard : MonoBehaviour
         card.onDone = onDone;
         card.font = font;
         card.group = root.GetComponent<CanvasGroup>();
+        card.IsShort = !CanBuy(offer, balance);
         card.Build(rootRt, balance);
         card.Refit();
         card.shownAt = Time.unscaledTime;
@@ -98,7 +126,7 @@ public class UpgradeOfferCard : MonoBehaviour
 
         var slab = NewImage("TitleSlab", panel, Load("dp_slab_info"), Color.white);   // a neutral title (TagPalette)
         Place(slab.rectTransform, Centered(0f, 172f, 600f, 80f));
-        var heading = NewText("Heading", panel, "UPGRADE OFFER", 36, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+        var heading = NewText("Heading", panel, IsShort ? ShortHeading : "UPGRADE OFFER", 36, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         Place(heading.rectTransform, Centered(0f, 174f, 560f, 56f));
         Outline(heading.gameObject, AkiraPalette.Ink, 2f);
 
@@ -123,8 +151,23 @@ public class UpgradeOfferCard : MonoBehaviour
         Place(price.rectTransform, Centered(0f, -36f, 560f, 52f));
         Outline(price.gameObject, AkiraPalette.Ink, 2f);
 
+        if (IsShort)
+        {
+            // No buy here: what is missing, and where to buy it.
+            BalanceText = NewText("Balance", panel, ShortLine(balance, offer.price), 22, DockArt.Warn, TextAnchor.MiddleCenter);
+            Fit(BalanceText, 14, 22);
+            Place(BalanceText.rectTransform, Centered(0f, -76f, 560f, 30f));
+            NoteText = NewText("DockNote", panel, DockNote, 22, AkiraPalette.Cyan, TextAnchor.MiddleCenter);
+            Fit(NoteText, 14, 22);
+            Place(NoteText.rectTransform, Centered(0f, -106f, 560f, 30f));
+            Outline(NoteText.gameObject, AkiraPalette.Ink, 1.5f);
+            DeclineButton = NewButton(DeclineName, ContinueLabel, TagPalette.Neutral, Centered(0f, -172f, ButtonW, ButtonH), Decline);
+            return;
+        }
+
         var after = NewText("Balance", panel, BalanceLine(balance, offer.price), 22, AkiraPalette.Muted, TextAnchor.MiddleCenter);
         Place(after.rectTransform, Centered(0f, -80f, 560f, 32f));
+        BalanceText = after;
 
         BuyButton = NewButton(BuyName, BuyLabel, AkiraPalette.Cyan, Centered(-150f, -166f, ButtonW, ButtonH), Buy);
         DeclineButton = NewButton(DeclineName, DeclineLabel, TagPalette.Neutral, Centered(150f, -166f, ButtonW, ButtonH), Decline);
@@ -156,7 +199,7 @@ public class UpgradeOfferCard : MonoBehaviour
 
     void Buy()
     {
-        if (finished) return;
+        if (finished || IsShort) return;   // the SHORT kind sells nothing
         // A failed buy (the balance changed under the card) just moves on.
         Finish(UpgradeOfferStore.Buy(offer));
     }
@@ -199,7 +242,7 @@ public class UpgradeOfferCard : MonoBehaviour
         fitW = ScreenInfo.Width; fitH = ScreenInfo.Height;
         if (panel == null) return;
         fit = PopupFit.Place((RectTransform)transform, panel, Width + 2f * GlowMargin, Height + 2f * GlowMargin);
-        PopupFit.PadTouch(new[] { BuyButton, DeclineButton }, fit, ButtonH, GlowMargin + 10f);
+        PopupFit.PadTouch(IsShort ? new[] { DeclineButton } : new[] { BuyButton, DeclineButton }, fit, ButtonH, GlowMargin + 10f);
     }
 
     void Update()

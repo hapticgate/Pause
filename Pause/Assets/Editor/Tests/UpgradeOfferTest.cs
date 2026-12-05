@@ -26,6 +26,7 @@ public static class UpgradeOfferTest
             Store();
             HeartsText();
             Card();
+            ShortOffer();
         }
         Debug.Log("[OFFER] failures: " + fails);
         return fails;
@@ -163,6 +164,118 @@ public static class UpgradeOfferTest
         {
             BackNavigator.LoadScene = loadScene;
             Object.DestroyImmediate(canvasGo);
+        }
+    }
+
+    // Can't afford the next upgrade: the SHORT card (no buy, no IAP, the dock note), same pacing; affordable unchanged.
+    static void ShortOffer()
+    {
+        R.Candidate c; bool affordable;
+        var sel = Skin(3, 1, 3200f);
+        Check("short: too dear is shown as the SHORT kind",
+              R.ShouldOfferAny(true, Streak(2), 2600f, sel, out c, out affordable) && !affordable && c.price == 3200f);
+        Check("short: affordable is the BUY kind, unchanged",
+              R.ShouldOfferAny(true, Streak(2), 3200f, sel, out c, out affordable) && affordable
+              && R.ShouldOffer(true, Streak(2), 3200f, sel, out c));
+        Check("short: the affordable-only decision is unchanged (still no offer when too dear)", !R.ShouldOffer(true, Streak(2), 2600f, sel, out c));
+        Check("short: setting off -> never", !R.ShouldOfferAny(false, Streak(2), 0f, sel, out c, out affordable));
+        Check("short: not due -> never (same 2/4/8 backoff)", !R.ShouldOfferAny(true, Streak(1), 0f, sel, out c, out affordable)
+              && !R.ShouldOfferAny(true, Streak(3, 1), 0f, sel, out c, out affordable)
+              && R.ShouldOfferAny(true, Streak(4, 1), 0f, sel, out c, out affordable));
+        Check("short: three declines -> never", !R.ShouldOfferAny(true, Streak(100, 3), 0f, sel, out c, out affordable));
+        Check("short: nothing left -> nothing", !R.ShouldOfferAny(true, Streak(2), 0f, default(R.Candidate), out c, out affordable));
+        var step = new R.Candidate { shipId = 3, skin = 0, price = 5000f, title = "S3", detail = "NEXT UPGRADE" };
+        Check("a colourless step (limit break): SHORT when too dear, never a BUY card when affordable",
+              R.ShouldOfferAny(true, Streak(2), 100f, step, out c, out affordable) && !affordable
+              && !R.ShouldOfferAny(true, Streak(2), 99999f, step, out c, out affordable));
+
+        // the store: the flown ship's next colour too dear
+        DeveloperUnlocks.SetEnabled(false);
+        ClearShips();
+        PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+        ShipId.Equip(1);
+        float price = ShipSkins.PriceOf(1, 1);
+        float shortBalance = Mathf.Max(0f, price - 600f);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, shortBalance);
+        UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+        Check("store: one death, nothing (pacing)", !UpgradeOfferStore.TryGetOffer(out c, out affordable));
+        UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+        Check("store: 2nd death in a row, too dear -> the SHORT offer of the flown ship's next colour",
+              UpgradeOfferStore.TryGetOffer(out c, out affordable) && !affordable && c.shipId == 1 && c.skin == 1 && c.price == price);
+        R.Candidate legacy;
+        Check("store: the affordable-only call still says no", !UpgradeOfferStore.TryGetOffer(out legacy));
+        UpgradeOfferStore.Enabled = false;
+        Check("store: Options switch off -> no SHORT card either", !UpgradeOfferStore.TryGetOffer(out legacy, out affordable));
+        UpgradeOfferStore.Enabled = true;
+
+        // the seam: past the last colour, a limit-break step (DustOffer.NextUpgradePrice) is shown SHORT
+        for (int n = 1; n < ShipSkins.CountFor(1); n++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(1, n), 1);
+        var wired = DustOffer.NextUpgradePrice;
+        DustOffer.NextUpgradePrice = id => id == 1 ? 9000 : (int?)null;
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100f);
+        R.Candidate lb;
+        Check("seam: a limit-break step past the last colour is shown SHORT",
+              UpgradeOfferStore.TryGetOffer(out lb, out affordable) && !affordable && lb.skin == 0 && lb.price == 9000f && lb.detail == "NEXT UPGRADE");
+        Check("seam: the card's buy path refuses a colourless step", !UpgradeOfferStore.Buy(lb));
+        DustOffer.NextUpgradePrice = id => null;
+        Check("seam: nothing past the last colour -> no upgrade card (the ship offer may follow)",
+              !UpgradeOfferStore.TryGetOffer(out lb, out affordable));
+        DustOffer.NextUpgradePrice = wired;
+        for (int n = 1; n < ShipSkins.PerShip; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(1, n));
+
+        // the SHORT card: no buy button, the numbers, the dock note; CONTINUE = a decline; no IAP
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, shortBalance);
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var canvasGo = new GameObject("~UpgradeOfferShortCanvas", typeof(RectTransform), typeof(Canvas));
+        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        try
+        {
+            int declined = PlayerPrefs.GetInt(UpgradeOfferStore.DeclinedKey);
+            int doneCount = 0; bool doneBought = true;
+            float dustBefore = PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey);
+            var card = UpgradeOfferCard.Show(canvasGo.transform, font, c, dustBefore, b => { doneCount++; doneBought = b; });
+            var texts = card.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            var buttons = card.GetComponentsInChildren<UnityEngine.UI.Button>(true);
+            bool anyBuyLabel = false, anyMoney = false;
+            foreach (var t in texts)
+            {
+                if (t.text.Contains("BUY") && t.text != UpgradeOfferCard.DockNote) anyBuyLabel = true;
+                if (t.text.Contains("$") || t.text.Contains("STARDUST PACK")) anyMoney = true;
+            }
+            Check("SHORT card: no BUY button, one CONTINUE, ready for the results flow",
+                  card.IsShort && card.BuyButton == null && buttons.Length == 1 && card.DeclineButton != null
+                  && card.DeclineButton.GetComponentInChildren<UnityEngine.UI.Text>().text == UpgradeOfferCard.ContinueLabel
+                  && card.Ready && !anyBuyLabel && !anyMoney);
+            Check("SHORT card: price, balance and shortfall, and the Space Dock note",
+                  card.BalanceText.text == UpgradeOfferCard.ShortLine(dustBefore, price)
+                  && card.BalanceText.text.EndsWith(DustOfferRules.Shortfall(price, dustBefore).ToString("N0") + " SHORT")
+                  && UpgradeOfferCard.ShortLine(2600f, 3200f) == "YOU HAVE " + 2600.ToString("N0") + "  /  600 SHORT" && card.NoteText.text == "BUY IT IN THE SPACE DOCK"
+                  && System.Array.Exists(texts, t => t.text == UpgradeOfferCard.PriceLine(price)));
+            Check("SHORT card: no dust-pack offer or store sheet opened from it",
+                  DustOfferCard.Current == null && SupportPurchase.Buying == null && !DustOfferBonus.ArmedFor(SupportPurchase.Small));
+            typeof(UpgradeOfferCard).GetMethod("Buy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(card, null);   // even a stray call sells nothing
+            Check("SHORT card: Buy is inert", doneCount == 0 && Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), dustBefore)
+                  && !ShipSkins.IsOwned(1, 1));
+            card.DeclineButton.onClick.Invoke();
+            Check("SHORT card: CONTINUE goes on to the results and counts as a decline (pacing)",
+                  doneCount == 1 && !doneBought && PlayerPrefs.GetInt(UpgradeOfferStore.DeclinedKey) == declined + 1
+                  && Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), dustBefore));
+            UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+            Check("SHORT card: after the decline the next one waits for a longer streak", !UpgradeOfferStore.TryGetOffer(out c, out affordable));
+
+            // affordable: unchanged BUY / NO THANKS card
+            PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100000f);
+            var buyCard = UpgradeOfferCard.Show(canvasGo.transform, font, Skin(1, 1, price), 100000f, b => { });
+            Check("affordable card unchanged: BUY + NO THANKS, not SHORT",
+                  !buyCard.IsShort && buyCard.BuyButton != null && buyCard.DeclineButton != null && buyCard.Ready
+                  && buyCard.BalanceText.text == UpgradeOfferCard.BalanceLine(100000f, price));
+            Object.DestroyImmediate(buyCard.gameObject);
+        }
+        finally
+        {
+            Object.DestroyImmediate(canvasGo);
+            ClearShips();
         }
     }
 
