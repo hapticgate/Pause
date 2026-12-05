@@ -22,7 +22,7 @@ public partial class DockPopup
         int level = ShipWeaponUpgrades.Level(ship);
         bool preview = SkinRowVisible && !ShipSkins.IsOwned(ship, SkinShown);
         int next = DroneSquad.UnlockedAtLevel(Mathf.Min(ShipWeaponUpgrades.MaxLevel, level + 1));
-        droneBadgeCount.text = StartingDronesShown + (preview && next > StartingDronesShown ? "+1" : "");
+        droneBadgeCount.text = StartingDronesShown + ((preview && next > StartingDronesShown) || LimitDronePreviewed(ship) ? "+1" : "");
     }
     void FitDroneBadge(ref float x)
     {

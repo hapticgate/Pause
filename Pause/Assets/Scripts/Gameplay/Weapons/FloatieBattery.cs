@@ -457,7 +457,7 @@ public class FloatieBattery : MonoBehaviour
     }
 
     // Running count of this battery's bullets in the air, per source floatie (FloatieBullets keeps it).
-    readonly int[] liveBy = new int[DroneSquad.MaxSlots + 1];
+    readonly int[] liveBy = new int[DroneSquad.Capacity + 1];
     internal void NoteLive(int source, int d)
     {
         if (source >= 0 && source < liveBy.Length) liveBy[source] = Mathf.Max(0, liveBy[source] + d);

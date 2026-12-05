@@ -21,7 +21,9 @@ public partial class ShotAtomHud : MonoBehaviour
     public static int PipSlot(int drone) => Columns + drone;
     public const int GlyphColumn = 0, RapidColumn = 6, MaxRows = ShotAtomTuning.MaxDrones;
     public const int SortOrder = 88;           // above the boss warning (85) and PORTAL DANGER (84), under the booster column (89)
-    public const int MaxSlots = Columns + DroneSquad.MaxSlots;
+    public const int MaxSlots = Columns + DroneSquad.Capacity;
+    // The pips share the coin row's width six ways (the standard squad cap); a limit-broken run (DroneSquad.RunCap up to 10) splits it further.
+    public static int PipSlots => Mathf.Max(DroneSquad.MaxSlots, DroneSquad.RunCap);
 
     public struct Geometry
     {
@@ -213,6 +215,7 @@ public partial class ShotAtomHud : MonoBehaviour
     int hudLookFrame = -1000;
 
     int appliedWorld = -1;
+    int appliedPipSlots = -1;   // the pip row's width share (PipSlots): a limit-broken squad has more pips
     Geometry geometry;
     Rect liveHud;
 
@@ -411,9 +414,10 @@ public partial class ShotAtomHud : MonoBehaviour
         Rect hud = LiveHudRect(band, screen);
         int world = HudSkin.CurrentWorld;
         // re-anchored whenever the screen, the read-out, the drone count or the board's frame (the world) changes; never for a warning
-        if (placed && placedRows == 1 && screen == appliedScreen && safe == appliedSafe && band.Same(appliedBand) && hud == appliedHud && world == appliedWorld) return;
+        if (placed && placedRows == 1 && screen == appliedScreen && safe == appliedSafe && band.Same(appliedBand) && hud == appliedHud && world == appliedWorld && PipSlots == appliedPipSlots) return;
         placed = true;
         appliedWorld = world;
+        appliedPipSlots = PipSlots;
         appliedScreen = screen; appliedSafe = safe; appliedBand = band; appliedHud = hud;
         liveHud = hud;
         var g = Compute(band, safe, screen, hud, world, 1);
@@ -427,7 +431,7 @@ public partial class ShotAtomHud : MonoBehaviour
             Rect ic = IconRect(g, r);
             if (i >= Columns)
             {
-                float width = (Columns * g.pitch - Mathf.Max(1f, GapUnits * PauseQuickActions.CanvasScaleFor(screen))) / DroneSquad.MaxSlots;
+                float width = (Columns * g.pitch - Mathf.Max(1f, GapUnits * PauseQuickActions.CanvasScaleFor(screen))) / PipSlots;
                 float icon = Mathf.Clamp(width - 2f, 8f, 22f), label = Mathf.Max(8f, icon * .45f);
                 float top = g.top - g.slotHeight - g.label - 4f;
                 r = new Rect(g.left + (i - Columns) * width, top - icon - label, width, icon + label);

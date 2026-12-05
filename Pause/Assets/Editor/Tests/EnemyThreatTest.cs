@@ -26,15 +26,19 @@ public static class EnemyThreatTest
         return fails;
     }
 
-    // The squad is capped at six: the constant, a saved or forced count above it, and every recruit / offer.
+    // The squad is capped at six (ten after a LIMIT BREAK, ShipLimitBreak): the constants, a saved or forced count above it, and every recruit / offer.
     static void Cap()
     {
-        Check("the squad maximum is 6 (and the starting maximum stays 3)", DroneSquad.MaxSlots == 6 && DroneSquad.MaxStartingSlots == 3);
+        Check("the squad maximum is 6 (and the colours' starting maximum stays 3); limit broken 5 + 5 = 10",
+              DroneSquad.MaxSlots == 6 && DroneSquad.MaxStartingSlots == 3 && DroneSquad.LimitStartingSlots == 5 && DroneSquad.Capacity == 10);
         DroneSquad.BeginRun(12);   // a run, save or tool asking for 12 starting slots
-        Check("asking for 12 starting slots clamps to the starting cap", DroneSquad.Slots <= DroneSquad.MaxStartingSlots);
+        Check("asking for 12 starting slots clamps to the limit-break starting cap", DroneSquad.Slots == DroneSquad.LimitStartingSlots);
         DroneSquad.SetSlots(12);   // (what a restored squad of 12 would do)
-        Check("a squad of 12 clamps to 6 slots", DroneSquad.Slots == 6);
-        Check("the HUD and loadout sizes follow the cap", ShotAtomHud.MaxSlots == ShotAtomHud.Columns + 6 && ShotAtomTuning.MaxDrones == 6 && FloatieTuning.MaxFloaties == 6);
+        Check("...whose squad of 12 clamps to 10 slots", DroneSquad.Slots == 10);
+        DroneSquad.BeginRun(3);
+        DroneSquad.SetSlots(12);
+        Check("an unbroken squad of 12 clamps to 6 slots", DroneSquad.Slots == 6);
+        Check("the HUD and loadout sizes follow the capacity", ShotAtomHud.MaxSlots == ShotAtomHud.Columns + 10 && ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10);
         Check("no recruit past six: a full squad offers none and keeps its size", DroneSquad.AddBossDrone() == -1 && DroneSquad.Slots == 6);
         DroneSquad.BeginRun(1);
     }

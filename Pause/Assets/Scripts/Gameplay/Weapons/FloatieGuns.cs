@@ -8,7 +8,7 @@ using UnityEngine;
 // Pooled bullets deal direct quarter-heart damage to ordinary enemies, elites and bosses.
 public static class FloatieTuning
 {
-    public const int MaxFloaties = DroneSquad.MaxSlots;
+    public const int MaxFloaties = DroneSquad.Capacity;
     public const float FanDegrees = 10f;           // floaties 4 and 5 fire this far off straight up (left, right)
     // The normal gun fires half as often (combat rework, 2026-11-22: x2 on every base cooldown; was 1 s / 2 s). The boss rate is unchanged.
     public const float NormalCooldown = 2f;        // floatie #1 and #2, seconds

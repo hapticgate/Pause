@@ -537,6 +537,8 @@ public static class TestHarness
             keys.Add(ShipSkins.DeveloperEquippedKey(i));
             for (int n = 0; n < ShipSkins.PerShip; n++) keys.Add(ShipSkins.OwnedKey(i, n));
         }
+        // Limit-break steps bought per ship (ShipLimitBreak).
+        for (int i = 0; i <= shopingShips.RosterTotal; i++) { keys.Add(ShipLimitBreak.HeartsKey(i)); keys.Add(ShipLimitBreak.DronesKey(i)); }
 
         // Achievement state (unlocked / claimed / counters / store marks / schema) and the legacy counts it migrates from.
         keys.AddRange(AchievementStore.AllKeys());

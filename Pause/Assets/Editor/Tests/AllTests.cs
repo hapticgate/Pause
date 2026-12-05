@@ -320,6 +320,7 @@ public static class AllTests
         ("ForceUpdateTest", ForceUpdateTest.Execute),
         ("DustEconomyTest", DustEconomyTest.Execute),
         ("BoostersTest", BoostersTest.Execute),
+        ("LimitBreakTest", LimitBreakTest.Execute),
         ("ShipPriceTest", ShipPriceTest.Execute),
         ("ShieldFitTest", ShieldFitTest.Execute),
         ("SpaceBossMusicTest", SpaceBossMusicTest.Execute),

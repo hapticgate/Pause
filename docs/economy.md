@@ -96,3 +96,7 @@ A held charge (up to 9), spent when a real run starts (`Boosters.BeginRush`, fro
 ### Cloud save
 
 Six monotonic counters (`ProgressSnapshot.boostDustBought`, `boostDustUsedMs`, `boostClearBought`, `boostClearUsed`, `boostHomingBought`, `boostHomingUsedMs`), merged per counter by the LARGER value (`ProgressMerge`). Held = bought - used. A max can't duplicate a paid item (a sum would) or bring back a used one; a booster bought only on the other device is paid for from the newer balance (`UnpaidBoosters`), as ships and skins are. A purchase writes the new balance and the counter together and saves at once, so a restart never leaves "paid, nothing received".
+
+## Limit break (star dust sink after the final upgrade)
+
+Hearts (to 10, Paragon 20) and dock drones (to 5) bought per ship after its final colour: first heart 1.6x the ship's dearest colour, x1.35 a step, drones 2x, each step rounded to 50 and never over 30,000 (Paragon: 50,000 flat). With this model's ~1,650 dust an hour, every standard step takes 0.8 h to 18 h of typical play; a starter's whole break ~21 h, a mid-roster ship's ~77-87 h. Tables, the simulation and the cloud rule: [limit-break.md](limit-break.md) (`LimitBreakTest`).

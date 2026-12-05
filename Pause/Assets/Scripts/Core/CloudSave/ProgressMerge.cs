@@ -10,6 +10,9 @@ using System.Collections.Generic;
 //   achievement/kill counters
 //   HasDoneTut                       true if either side has it
 //   owned hull skins                 union
+//   limit break steps (per ship,     max per ship (ShipLimitBreak: hearts and drones apart);
+//   limitHearts / limitDrones)       a step only the OTHER side has is paid for from the newer
+//                                    balance (UnpaidPurchases), like a ship or a skin
 //   codex discoveries               union
 //   codex NEW markers                union of both sides' NEW, minus any entry
 //                                    the other side already cleared (known there
@@ -126,6 +129,8 @@ public static class ProgressMerge
             hasDoneTut = local.hasDoneTut || cloud.hasDoneTut,
             counters = mergedCounters.ToArray(),
             ownedSkins = new List<int>(skins).ToArray(),
+            limitHearts = MergeLimit(local.limitHearts, cloud.limitHearts),
+            limitDrones = MergeLimit(local.limitDrones, cloud.limitDrones),
             equippedSkins = (int[])(newer.equippedSkins ?? new int[0]).Clone(),
             codexSeen = seen,
             codexNew = fresh,
@@ -176,7 +181,43 @@ public static class ProgressMerge
                 int id = code / ProgressSnapshot.SkinCode, skin = code % ProgressSnapshot.SkinCode;
                 total += ShipSkins.PriceOf(id, skin);
             }
-        return total + UnpaidBoosters(newer, other);
+        return total + UnpaidBoosters(newer, other) + UnpaidLimitBreak(newer, other);
+    }
+
+    // Limit-break steps per ship: the larger count of the two sides (codes id * SkinCode + count, sorted by id).
+    public static int[] MergeLimit(int[] a, int[] b)
+    {
+        var merged = ProgressSnapshot.LimitCounts(a);
+        foreach (var pair in ProgressSnapshot.LimitCounts(b))
+        {
+            int have;
+            merged[pair.Key] = merged.TryGetValue(pair.Key, out have) ? Math.Max(have, pair.Value) : pair.Value;
+        }
+        var ids = new List<int>(merged.Keys);
+        ids.Sort();
+        var codes = new List<int>();
+        foreach (int id in ids) codes.Add(id * ProgressSnapshot.SkinCode + merged[id]);
+        return codes.ToArray();
+    }
+
+    // The dust of the limit-break steps `other` bought that `newer` has not: the price ladders are per kind, so the cost of the
+    // merged count less newer's own is exactly what those steps cost (ShipLimitBreak.CostOf).
+    public static float UnpaidLimitBreak(ProgressSnapshot newer, ProgressSnapshot other)
+    {
+        float total = 0f;
+        var nh = ProgressSnapshot.LimitCounts(newer.limitHearts); var nd = ProgressSnapshot.LimitCounts(newer.limitDrones);
+        var oh = ProgressSnapshot.LimitCounts(other.limitHearts); var od = ProgressSnapshot.LimitCounts(other.limitDrones);
+        var ids = new HashSet<int>(oh.Keys);
+        ids.UnionWith(od.Keys);
+        foreach (int id in ids)
+        {
+            int h0, d0, h1, d1;
+            nh.TryGetValue(id, out h0); nd.TryGetValue(id, out d0);
+            oh.TryGetValue(id, out h1); od.TryGetValue(id, out d1);
+            int h = Math.Max(h0, h1), d = Math.Max(d0, d1);
+            if (h > h0 || d > d0) total += ShipLimitBreak.CostOf(id, h, d) - ShipLimitBreak.CostOf(id, h0, d0);
+        }
+        return total;
     }
 
     // Real-money pack dust `other` was granted that `newer` never saw: the dust of each purchase id in other's

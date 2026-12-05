@@ -236,6 +236,8 @@ public class collisionDetection : MonoBehaviour {
         // plus the hearts its colours add -- SkinHearts).
         int flown = ShipId.Of(gameObject, ShipId.Equipped());
         MAXLIFE = ShipLives.Max(flown);
+        // a limit-broken ship (ShipLimitBreak) flies with its small electric pulse (never in the tutorial)
+        if (!startMenu.youAreInTutorial && ShipLimitBreak.IsBroken(flown)) LimitBreakPulse.Attach(gameObject, flown);
         // Fills the needed componets for this player.
         hypeText = GameObject.Find("hypeText").GetComponent<Text>();
         boostText = GameObject.Find("boostText").GetComponent<Text>();
@@ -641,6 +643,17 @@ public class collisionDetection : MonoBehaviour {
                     string droneName = got.drone >= 0 ? "DRONE " + (got.drone + 1) + (got.activated ? " ONLINE" : "") : null;
                     AtomUpgradePopup(ShotAtoms.UpgradeTitle(got.atom, got.drone, droneName), ShotAtoms.BenefitChange(got.atom, got.beforeLevel, got.level), coinColour,
                                      ShotAtoms.UpgradeLevel(got.level));
+                    // LIMIT BREAK overcharge: the bonus level is its own (electric) card, queued after the catch's, and the
+                    // ship's pulse fires with it.
+                    if (got.overcharged)
+                    {
+                        if (battery != null && got.bonusDrone >= 0) { battery.Refresh(); battery.NotifyUpgrade(got.bonusDrone); }
+                        string bonusName = got.bonusDrone >= 0 ? "DRONE " + (got.bonusDrone + 1) + (got.bonusActivated ? " ONLINE" : "") : null;
+                        AtomUpgradePopup(ShipLimitBreak.OverchargePrefix + ShotAtoms.UpgradeTitle(got.atom, got.bonusDrone, bonusName),
+                                         ShotAtoms.BenefitChange(got.atom, got.bonusBefore, got.bonusLevel), ShipLimitBreak.Electric,
+                                         ShotAtoms.UpgradeLevel(got.bonusLevel));
+                        LimitBreakPulse.Kick(gameObject);
+                    }
                 }
                 Pooled.Destroy(hit.gameObject);
             }

@@ -71,6 +71,11 @@ public class ProgressSnapshot
     public int[] equippedSkins = new int[0];
 
     public const int SkinCode = 100;
+    // LIMIT BREAK (ShipLimitBreak): steps bought per ship, id * SkinCode + count, one entry per ship that has any (hearts and
+    // drones apart). Merged per ship by the LARGER count (ProgressMerge), so a step bought on either device is never lost and
+    // never doubled; no schema bump (additive, like skins).
+    public int[] limitHearts = new int[0];
+    public int[] limitDrones = new int[0];
 
     // Codex (Codex.PrefsKey / NewKey / AckKey), each a sorted, de-duplicated id
     // list. Discovered entries; entries marked NEW (opened-detail not yet seen);
@@ -165,6 +170,7 @@ public class ProgressSnapshot
         if (adFree || boostDustBought > 0 || boostClearBought > 0 || boostHomingBought > 0 || boostDustBought5m > 0 || boostHomingBought5m > 0) return true;
         if (currency > 0f || highestWorld > 0 || currentWorld > 0 || bestScore > 0 || highestSpeed > 0f) return true;
         if (ownedSkins != null && ownedSkins.Length > 0) return true;
+        if ((limitHearts != null && limitHearts.Length > 0) || (limitDrones != null && limitDrones.Length > 0)) return true;
         foreach (int id in boughtShips ?? new int[0])
             if (id != 0 && id != shopingShips.StarterShip) return true;
         return false;
@@ -218,6 +224,17 @@ public class ProgressSnapshot
         }
         s.ownedSkins = ownedSkins.ToArray();
         s.equippedSkins = equippedSkins.ToArray();
+
+        var lbHearts = new List<int>();
+        var lbDrones = new List<int>();
+        for (int id = 1; id < MaxShipIndex; id++)
+        {
+            int h = Mathf.Min(ShipLimitBreak.StoredHearts(id), SkinCode - 1), d = Mathf.Min(ShipLimitBreak.StoredDrones(id), SkinCode - 1);
+            if (h > 0) lbHearts.Add(id * SkinCode + h);
+            if (d > 0) lbDrones.Add(id * SkinCode + d);
+        }
+        s.limitHearts = lbHearts.ToArray();
+        s.limitDrones = lbDrones.ToArray();
 
         s.codexSeen = IdList(PlayerPrefs.GetString(Codex.PrefsKey, ""));
         s.codexNew = IdList(PlayerPrefs.GetString(Codex.NewKey, ""));
@@ -292,6 +309,15 @@ public class ProgressSnapshot
             else PlayerPrefs.DeleteKey(ShipSkins.EquippedKey(id));
         }
 
+        var lbH = LimitCounts(limitHearts);
+        var lbD = LimitCounts(limitDrones);
+        for (int id = 1; id < MaxShipIndex; id++)
+        {
+            int h, d;
+            lbH.TryGetValue(id, out h); lbD.TryGetValue(id, out d);
+            ShipLimitBreak.SetStored(id, h, d);
+        }
+
         var values = new Dictionary<string, int>();
         foreach (var c in counters ?? new Counter[0])
             if (!string.IsNullOrEmpty(c.key)) values[c.key] = c.value;
@@ -333,6 +359,19 @@ public class ProgressSnapshot
         IapDustLedger.Store(iapDustPurchases);
         SetOrDelete(IapDustLedger.ResetSeasonKey, iapResetSeason);
         Codex.OnExternalChange();   // drop the cached sets so the next write can't undo this
+    }
+
+    // id -> count from limitHearts / limitDrones codes (the larger when an id is listed twice).
+    public static Dictionary<int, int> LimitCounts(int[] codes)
+    {
+        var map = new Dictionary<int, int>();
+        foreach (int code in codes ?? new int[0])
+        {
+            int id = code / SkinCode, n = code % SkinCode, have;
+            if (id <= 0 || n <= 0) continue;
+            map[id] = map.TryGetValue(id, out have) ? Math.Max(have, n) : n;
+        }
+        return map;
     }
 
     // Sorted ordinal, trimmed, de-duplicated, capped: a compact, stable list
@@ -456,6 +495,8 @@ public class ProgressSnapshot
         if (snapshot.counters == null) snapshot.counters = new Counter[0];
         if (snapshot.ownedSkins == null) snapshot.ownedSkins = new int[0];
         if (snapshot.equippedSkins == null) snapshot.equippedSkins = new int[0];
+        if (snapshot.limitHearts == null) snapshot.limitHearts = new int[0];
+        if (snapshot.limitDrones == null) snapshot.limitDrones = new int[0];
         snapshot.codexSeen = IdList(snapshot.codexSeen);
         snapshot.codexNew = IdList(snapshot.codexNew);
         snapshot.codexNewAck = IdList(snapshot.codexNewAck);

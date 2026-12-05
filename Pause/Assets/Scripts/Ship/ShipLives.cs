@@ -71,6 +71,10 @@ public static class ShipLives
     // ships' Most, or a premium hull's top tier when that is more.
     public static int MostHearts { get { return Mathf.Max(Most, Mathf.Min(PremiumCap, PremiumShips.MostHearts)); } }
 
+    // ...and after a LIMIT BREAK (ShipLimitBreak.PremiumHeartCap, 20 on Paragon): the heart orbit's real capacity.
+    // MostHearts stays the pre-break figure (leaderboard tags: a ranked ship's limit-broken 10 is within it).
+    public static int MostLimitBroken { get { return Mathf.Max(MostHearts, Mathf.Max(ShipLimitBreak.HeartCap, ShipLimitBreak.PremiumHeartCap)); } }
+
     // Rows in the dock grid (the roster over the dock's column count).
     public static int Rows
     {
@@ -96,10 +100,14 @@ public static class ShipLives
     // What ship `id` flies with right now: its hull plus what the colours
     // owned add (SkinHearts), never past its cap. Which skin is equipped
     // doesn't matter.
+    // After a LIMIT BREAK (ShipLimitBreak) the bought hearts go on top, up to the break's own cap (10, Paragon 20).
     public static int Max(int id)
     {
-        return Capped(id, Uncapped(id));
+        return ShipLimitBreak.MaxHearts(id, Capped(id, Uncapped(id)));
     }
+
+    // The most hearts ship `id` can fly with right now: its cap, or the limit-break cap once it is broken.
+    public static int CapNow(int id) { return ShipLimitBreak.IsBroken(id) ? ShipLimitBreak.HeartCapFor(id) : Cap(id); }
 
     // Hull plus colours plus set, before the cap.
     public static int Uncapped(int id) { return Base(id) + SkinHearts.Bonus(id); }

@@ -4,8 +4,8 @@ using UnityEngine.UI;
 public partial class ShotAtomHud
 {
     RectTransform pausedRoot;
-    readonly Slot[] pausedSlots = new Slot[DroneSquad.MaxSlots * Columns];
-    readonly CanvasGroup[] pausedRows = new CanvasGroup[DroneSquad.MaxSlots];
+    readonly Slot[] pausedSlots = new Slot[DroneSquad.Capacity * Columns];
+    readonly CanvasGroup[] pausedRows = new CanvasGroup[DroneSquad.Capacity];
     bool expanded, pausePlaced;
     float expandAge;
     int pauseVersion = -1, pauseSquadVersion = -1, pauseCount;
@@ -47,7 +47,7 @@ public partial class ShotAtomHud
         var root = new GameObject("PausedDroneUpgrades", typeof(RectTransform));
         pausedRoot = root.GetComponent<RectTransform>(); pausedRoot.SetParent(parent, false);
         pausedRoot.anchorMin = pausedRoot.anchorMax = pausedRoot.pivot = Vector2.zero;
-        for (int drone = 0; drone < DroneSquad.MaxSlots; drone++)
+        for (int drone = 0; drone < DroneSquad.Capacity; drone++)
         {
             var row = new GameObject("Drone" + (drone + 1), typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
             row.transform.SetParent(pausedRoot, false);
@@ -79,7 +79,7 @@ public partial class ShotAtomHud
     {
         pausePlaced = false;
         pauseVersion = ShotAtoms.Version; pauseSquadVersion = DroneSquad.Version;
-        for (int drone = 0; drone < DroneSquad.MaxSlots; drone++)
+        for (int drone = 0; drone < DroneSquad.Capacity; drone++)
         {
             pausedRows[drone].gameObject.SetActive(drone < DroneSquad.Slots);
             for (int col = 0; col < Columns; col++)
@@ -105,7 +105,7 @@ public partial class ShotAtomHud
         float rowHeight = Mathf.Min(Mathf.Clamp(34f * PauseQuickActions.CanvasScaleFor(screen), 32f, 58f),
             Mathf.Max(24f, (g.top - safe.yMin - 34f) / Mathf.Max(1, DroneSquad.Slots)));
         float labelHeight = Mathf.Clamp(rowHeight * .34f, 11f, 20f), icon = Mathf.Min(cell - 6f, rowHeight - labelHeight - 5f);
-        for (int drone = 0; drone < DroneSquad.MaxSlots; drone++)
+        for (int drone = 0; drone < DroneSquad.Capacity; drone++)
         {
             var row = (RectTransform)pausedRows[drone].transform;
             row.anchoredPosition = new Vector2(g.left, g.top - (drone + 1) * rowHeight);

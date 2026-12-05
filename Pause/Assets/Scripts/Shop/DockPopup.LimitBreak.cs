@@ -1,0 +1,156 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// LIMIT BREAK in the dock card (ShipLimitBreak). Once a ship has its final upgrade the weapon row has nothing left to show
+// (four lit pips and MAX), so it turns into the LIMIT row: the title in the break's electric blue, then two chips, +HEART and
+// +DRONE, each with the next step's price (MAX once that ladder is done). Tapping a chip PREVIEWS that step the way a swatch
+// previews a colour: the chip lights, the header badge reads e.g. "5+1", the status shows the price and the action button
+// reads LIMIT BREAK (the ship's first step) or BUY. The action buys it (SpaceDock.BuyLimit); a swatch tap or Back drops it.
+public partial class DockPopup
+{
+    public System.Action<int, ShipLimitBreak.Kind> onLimit;      // (ship, kind) chip tapped
+    public System.Action<int, ShipLimitBreak.Kind> onBuyLimit;   // (ship, kind) the action on a previewed step
+
+    public class LimitChip
+    {
+        public RectTransform root;
+        public Image plate, ring, icon, hit;
+        public Text price;
+        public Button button;
+        public bool maxed;
+    }
+
+    RectTransform limitRow;
+    Text limitTitle;
+    readonly LimitChip[] limitChips = new LimitChip[2];
+
+    // -1: no step previewed; else the ShipLimitBreak.Kind shown on the action button.
+    public int LimitPreview { get; private set; } = -1;
+    public bool LimitRowVisible => limitRow != null && limitRow.gameObject.activeInHierarchy;
+    public LimitChip LimitChipFor(ShipLimitBreak.Kind kind) => limitChips[(int)kind];
+    public string LimitChipText(ShipLimitBreak.Kind kind) => limitChips[(int)kind] != null ? limitChips[(int)kind].price.text : "";
+
+    public const float LimitChipH = 24f;
+    public const string LimitButtonText = ShipLimitBreak.Title;
+    static readonly Color LimitPlate = new Color(.05f, .09f, .16f, .95f);
+
+    void BuildLimitRow()
+    {
+        float rowW = PanelWidth - 2f * Pad;
+        limitRow = Rect("Limit", skinRow);
+        Place(limitRow, new Vector2(.5f, 1f), new Vector2(0f, -SkinRowHeight - 1f), new Vector2(rowW, WeaponRowHeight - 2f), new Vector2(.5f, 1f));
+        limitTitle = Label("Title", limitRow, font, SmallSize, TextAnchor.MiddleLeft, ShipLimitBreak.Electric);
+        limitTitle.fontStyle = FontStyle.Bold;
+        limitTitle.text = ShipLimitBreak.RowTitle;
+        Place(limitTitle.rectTransform, new Vector2(0f, .5f), Vector2.zero, new Vector2(PipX - 4f, WeaponRowHeight - 2f), new Vector2(0f, .5f));
+        float chipsW = rowW - PipX, chipW = (chipsW - 6f) * .5f;
+        for (int k = 0; k < limitChips.Length; k++)
+        {
+            var kind = (ShipLimitBreak.Kind)k;
+            var c = new LimitChip();
+            c.root = Rect(kind + "Chip", limitRow);
+            Place(c.root, new Vector2(0f, .5f), new Vector2(PipX + k * (chipW + 6f), 0f), new Vector2(chipW, LimitChipH), new Vector2(0f, .5f));
+            c.hit = c.root.gameObject.AddComponent<Image>();
+            c.hit.color = new Color(0f, 0f, 0f, 0f);
+            c.hit.raycastTarget = true;
+            // a finger-sized target: the drawn chip is 24 tall, the touch reaches 8 more above and below
+            c.hit.raycastPadding = new Vector4(0f, -8f, 0f, -8f);
+            c.ring = ChipImage(c.root, "Ring", DockArt.Get("chip", 6f), Vector2.zero);
+            c.ring.type = Image.Type.Sliced;
+            c.ring.rectTransform.sizeDelta = new Vector2(4f, 4f);
+            Stretch(c.ring.rectTransform); c.ring.rectTransform.offsetMin = new Vector2(-2f, -2f); c.ring.rectTransform.offsetMax = new Vector2(2f, 2f);
+            c.plate = ChipImage(c.root, "Plate", DockArt.Get("chip", 6f), Vector2.zero);
+            c.plate.type = Image.Type.Sliced;
+            Stretch(c.plate.rectTransform);
+            c.plate.color = LimitPlate;
+            c.icon = ChipImage(c.root, "Icon", kind == ShipLimitBreak.Kind.Heart ? DockLoadoutArt.Heart : DockLoadoutArt.Drone, new Vector2(14f, 14f));
+            c.icon.preserveAspect = true;
+            Place(c.icon.rectTransform, new Vector2(0f, .5f), new Vector2(6f, 0f), new Vector2(14f, 14f), new Vector2(0f, .5f));
+            c.price = Label("Price", c.root, font, SmallSize, TextAnchor.MiddleRight, DockArt.Gold);
+            c.price.horizontalOverflow = HorizontalWrapMode.Wrap;
+            c.price.verticalOverflow = VerticalWrapMode.Truncate;
+            OneSizeText.Apply(c.price, PriceMinSize, SmallSize);
+            Place(c.price.rectTransform, new Vector2(1f, .5f), new Vector2(-6f, 0f), new Vector2(chipW - 28f, LimitChipH - 4f), new Vector2(1f, .5f));
+            c.button = c.root.gameObject.AddComponent<Button>();
+            c.button.targetGraphic = c.hit;
+            c.button.transition = Selectable.Transition.None;
+            c.button.onClick.AddListener(() => LimitClicked(kind));
+            CelPress.AddTo(c.root.gameObject);
+            limitChips[k] = c;
+        }
+        limitRow.gameObject.SetActive(false);
+    }
+
+    Image ChipImage(RectTransform parent, string name, Sprite sprite, Vector2 size)
+    {
+        var rt = Rect(name, parent);
+        Place(rt, new Vector2(.5f, .5f), Vector2.zero, size, new Vector2(.5f, .5f));
+        var image = rt.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    void LimitClicked(ShipLimitBreak.Kind kind)
+    {
+        if (!Visible || !LimitRowVisible) return;
+        if (onLimit != null) onLimit(ShipIndex, kind);
+    }
+
+    // Taps a chip as a player would (tests, previews).
+    public void TapLimit(ShipLimitBreak.Kind kind) { LimitClicked(kind); }
+
+    // SpaceDock: the previewed step (-1 none); the next ShowSkins draws it.
+    public void SetLimitPreview(int kind) { LimitPreview = kind; }
+
+    // The weapon row or, at the final upgrade, the LIMIT row (with what is previewed). Called from ShowSkins.
+    void ShowLimitRow(int index, float balance)
+    {
+        bool on = SkinRowVisible && ShipLimitBreak.Eligible(index) && ShipSkins.IsOwned(index, SkinShown);
+        if (!on) LimitPreview = -1;
+        limitRow.gameObject.SetActive(on);
+        weaponRow.gameObject.SetActive(!on);
+        if (!on) return;
+        for (int k = 0; k < limitChips.Length; k++)
+        {
+            var kind = (ShipLimitBreak.Kind)k;
+            var c = limitChips[k];
+            int price;
+            bool next = ShipLimitBreak.TryNextPrice(index, kind, out price);
+            c.maxed = !next;
+            bool previewed = LimitPreview == k && next;
+            c.price.text = next ? (price >= 100000 ? Mathf.RoundToInt(price / 1000f) + "K" : price.ToString("N0")) : "MAX";
+            c.price.color = !next ? ShipLimitBreak.Electric : balance >= price ? DockArt.Gold : DockArt.Unaffordable;
+            c.ring.enabled = previewed;
+            c.ring.color = ShipLimitBreak.Electric;
+            c.icon.color = next ? Color.white : new Color(1f, 1f, 1f, .55f);
+        }
+        if (LimitPreview >= 0 && limitChips[LimitPreview].maxed) LimitPreview = -1;
+    }
+
+    // The action for a previewed step: its price in the status, LIMIT BREAK (the first step) or BUY on the button.
+    bool ShowLimitAction(int index, float balance)
+    {
+        if (LimitPreview < 0 || !LimitRowVisible) return false;
+        int price;
+        if (!ShipLimitBreak.TryNextPrice(index, (ShipLimitBreak.Kind)LimitPreview, out price)) return false;
+        CurrentMode = Mode.BuyLimit;
+        bool affordable = balance >= price;
+        ShowPrice(price, affordable);
+        SetButtonText(ShipLimitBreak.IsBroken(index) ? "BUY" : LimitButtonText);
+        SetButtonFill(affordable ? ShipLimitBreak.Electric : AkiraPalette.GunHi);
+        return true;
+    }
+
+    // Header gains while a step is previewed (the hearts badge "5+1", the drone badge "3+1").
+    int LimitHeartGain(int index)
+    {
+        if (LimitPreview != (int)ShipLimitBreak.Kind.Heart || !SkinRowVisible || index != ShipIndex) return 0;
+        return ShipLives.Max(index) < ShipLimitBreak.HeartCapFor(index) ? 1 : 0;
+    }
+
+    bool LimitDronePreviewed(int index)
+    {
+        return LimitPreview == (int)ShipLimitBreak.Kind.Drone && SkinRowVisible && index == ShipIndex && ShipLimitBreak.DronesLeft(index) > 0;
+    }
+}

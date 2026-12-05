@@ -167,11 +167,17 @@ public static class SkinHearts
     // "HEARTS 9: 5 +2 COLOURS +2 SET", and at the ship's cap (ShipLives.Cap)
     // "HEARTS 3: THIS SHIP'S MAX" (no breakdown that would add up past it).
     public const string AtCapNote = "THIS SHIP'S MAX";
+    public const string LimitMaxNote = "LIMIT MAX";
     public static string HeartsLine(int id)
     {
         int b = ShipLives.Base(id), c = FromColours(id), s = PremiumShips.IsPremium(id) ? 0 : SetBonus;
         int max = ShipLives.Max(id);
         string line = "HEARTS " + max;
+        // limit broken (ShipLimitBreak): "HEARTS 6: 3 +3 LIMIT", "HEARTS 10: LIMIT MAX"
+        int broken = ShipLimitBreak.Hearts(id);
+        if (broken > 0)
+            return max >= ShipLimitBreak.HeartCapFor(id) ? line + ": " + LimitMaxNote
+                 : line + ": " + ShipLimitBreak.PreBreakHearts(id) + " +" + broken + " " + ShipLimitBreak.RowTitle;
         if (max >= ShipLives.Cap(id)) return line + ": " + AtCapNote;
         if (c == 0 && s == 0) return line;
         line += ": " + b;

@@ -14,7 +14,12 @@ public partial class ScoreHud
         public CanvasGroup group;
         public Image drone, atom;
         public Text recipient, upgrade;
+        public Image edgeTop, edgeBottom;
+        public bool overcharge;   // a LIMIT BREAK bonus level (ShipLimitBreak.OverchargePrefix): electric keylines and recipient
     }
+    // The overcharge card's keylines: the limit-break electric, brighter than the cyan keyline.
+    public static readonly Color OverchargeKeyline = new Color(ShipLimitBreak.Electric.r, ShipLimitBreak.Electric.g, ShipLimitBreak.Electric.b, .9f);
+    public bool AtomUpgradeOvercharged => AtomUpgradeShowing && upgradeCards[atomSlot].overcharge;
     UpgradeCard[] upgradeCards;
     string upgradeBenefit, upgradeHeader;
     public string AtomUpgradeBenefit => AtomUpgradeShowing ? upgradeBenefit : null;
@@ -35,7 +40,7 @@ public partial class ScoreHud
             // The backing is a see-through indigo glass plate with a thin neon keyline,
             // in the HUD's Akira palette, so the world still shows through (the user found the old near-black .92 plate too dark).
             var backing = go.GetComponent<Image>(); backing.color = CardBacking; backing.raycastTarget = false;
-            CardEdge("EdgeTop", card.root, new Vector2(0f, 1f)); CardEdge("EdgeBottom", card.root, new Vector2(0f, 0f));
+            card.edgeTop = CardEdge("EdgeTop", card.root, new Vector2(0f, 1f)); card.edgeBottom = CardEdge("EdgeBottom", card.root, new Vector2(0f, 0f));
             card.group.blocksRaycasts = false; card.group.interactable = false;
             card.drone = CardIcon("Drone", card.root, new Vector2(-145f, 20f));
             card.drone.sprite = DockLoadoutArt.Drone;
@@ -46,12 +51,13 @@ public partial class ScoreHud
         }
     }
     // A 1.5 px neon keyline along the card's top or bottom edge (a child Image, not an Outline, which would tint the see-through plate).
-    void CardEdge(string name, Transform parent, Vector2 anchorY)
+    Image CardEdge(string name, Transform parent, Vector2 anchorY)
     {
         var edge = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
         edge.transform.SetParent(parent, false); edge.raycastTarget = false; edge.color = CardKeyline;
         var rt = edge.rectTransform; rt.anchorMin = new Vector2(0f, anchorY.y); rt.anchorMax = new Vector2(1f, anchorY.y);
         rt.pivot = new Vector2(.5f, anchorY.y); rt.sizeDelta = new Vector2(0f, 1.5f); rt.anchoredPosition = Vector2.zero;
+        return edge;
     }
     Image CardIcon(string name, Transform parent, Vector2 at)
     {
@@ -79,6 +85,8 @@ public partial class ScoreHud
     void ConfigureAtomCard(int index, string title, string level)
     {
         var card = upgradeCards[index];
+        card.overcharge = title.StartsWith(ShipLimitBreak.OverchargePrefix, System.StringComparison.Ordinal);
+        if (card.overcharge) title = title.Substring(ShipLimitBreak.OverchargePrefix.Length);
         string recipient = "SQUAD", name = title;
         int arrow = title.IndexOf("->", System.StringComparison.Ordinal);
         if (arrow >= 0) recipient = title.Substring(arrow + 2).Trim();
@@ -99,7 +107,11 @@ public partial class ScoreHud
             card.atom.sprite = frames[0]; card.atom.gameObject.SetActive(true); break;
         }
         card.recipient.text = recipient;
-        card.upgrade.text = name + (string.IsNullOrEmpty(level) ? "" : " · " + level);
+        card.recipient.color = card.overcharge ? ShipLimitBreak.Electric : AkiraPalette.Bone;
+        card.edgeTop.color = card.edgeBottom.color = card.overcharge ? OverchargeKeyline : CardKeyline;
+        card.edgeTop.rectTransform.sizeDelta = card.edgeBottom.rectTransform.sizeDelta = new Vector2(0f, card.overcharge ? 2f : 1.5f);
+        // (the bonus card names the break instead of the level; the benefit line under it shows the before -> after)
+        card.upgrade.text = name + (card.overcharge ? " · " + ShipLimitBreak.OverchargeTag : string.IsNullOrEmpty(level) ? "" : " · " + level);
         upgradeHeader = recipient + "  " + card.upgrade.text;
         card.root.gameObject.SetActive(true); card.root.SetAsLastSibling();
     }

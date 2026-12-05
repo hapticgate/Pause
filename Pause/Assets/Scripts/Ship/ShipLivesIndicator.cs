@@ -60,7 +60,7 @@ public class ShipLivesIndicator : HeartOrbit
         BuildHearts(ShipLives.RunMax);
     }
 
-    protected override int MaxHearts { get { return ShipLives.MostHearts; } }
+    protected override int MaxHearts { get { return ShipLives.MostLimitBroken; } }
 
     // Hearts left: the lives built, less the hits taken (ShipLives).
     protected override int RemainingHearts()
