@@ -822,7 +822,9 @@ public static class ScreenFitScreens
             var text = name != null ? name.GetComponent<Text>() : null;
             Rect glyphs; float fontPx; bool truncated;
             if (text == null || !rig.MeasureText(text, out glyphs, out fontPx, out truncated)) continue;
-            if (glyphs.xMin < icon.xMax - 1f)
+            // on a narrow name column the mark sits on the run line under the name (LeaderboardPanel.MarkRoom): only a mark
+            // level with the name can be run into
+            if (glyphs.xMin < icon.xMax - 1f && glyphs.xMax > icon.xMin + 1f && glyphs.yMin < icon.yMax - 1f && glyphs.yMax > icon.yMin + 1f)
                 rig.Fail("LEADERBOARD", "platform mark " + img.transform.parent.name, "name runs into the mark", glyphs);
         }
         int want = StagedRows(panel);

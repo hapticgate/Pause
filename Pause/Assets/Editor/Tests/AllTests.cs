@@ -263,6 +263,7 @@ public static class AllTests
         ("SharedLeaderboardTest", SharedLeaderboardTest.Execute),
         ("LeaderboardSettingsTest", LeaderboardSettingsTest.Execute),
         ("LeaderboardAgeTest", LeaderboardAgeTest.Execute),
+        ("LeaderboardReadabilityTest", LeaderboardReadabilityTest.Execute),
         ("LiftoffTest", LiftoffTest.Execute),
         ("LoopTest", LoopTest.Execute),
         ("MissingScriptsTest", MissingScriptsTest.Execute),
