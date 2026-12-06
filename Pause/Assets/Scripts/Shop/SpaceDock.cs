@@ -134,8 +134,9 @@ public class SpaceDock : MonoBehaviour
     // selection. Otherwise it passes, and the scene root goes home.
     bool OnBackPressed()
     {
-        if (Launching) return true;
+        if (Launching || SmashBlocking) return true;
         if (Selected > 0 && ShipSkins.IsPreviewing(Selected)) { RevertSkinPreview(); return true; }
+        if (Selected > 0 && popup != null && popup.LimitPreview >= 0) { popup.SetLimitPreview(-1); ShowPopup(Selected); return true; }
         if (HasSelection) { UndoSelection(); return true; }
         return false;
     }
@@ -146,11 +147,14 @@ public class SpaceDock : MonoBehaviour
 
     // The popup's line after the last skin bought ("ACQUIRED  +1 HEART"): tests.
     public string LastPurchaseMessage { get; private set; }
+    // The "short on stardust" card the last short BUY opened, or null (tests).
+    public DustOfferCard LastDustOffer { get; private set; }
 
     // A swatch was tapped in the popup of owned ship `index`.
     public void TapSkin(int index, int skin)
     {
         if (Launching || index != Selected || !IsOwned(index) || !ShipSkins.Has(index, skin)) return;
+        popup.SetLimitPreview(-1);   // a colour tap leaves any previewed limit-break step
         if (ShipSkins.IsOwned(index, skin))
         {
             ShipSkins.Equip(index, skin);   // saved at once; ends any preview
@@ -185,8 +189,74 @@ public class SpaceDock : MonoBehaviour
         else if (result == ShipSkins.PurchaseResult.CantAfford)
         {
             popup.ShowCantAfford(ShipSkins.ShortBy(index, skin));
+            // Short on the ship's NEXT upgrade: the paced "short on stardust" offer may follow (DustOffer). A colour
+            // further down the row is not the next upgrade and only gets the NEED n MORE above.
+            if (skin == UpgradeOfferStore.NextSkin(index).skin) LastDustOffer = DustOffer.TryOffer(index);
         }
         else ShowPopup(index);
+    }
+
+    // ------------------------------------------------------- limit break
+
+    // The popup's line after the last limit-break step bought ("LIMIT BREAK  +1 HEART"): tests.
+    public string LastLimitMessage { get; private set; }
+
+    // A LIMIT chip (+HEART / +DRONE) was tapped: preview that step (tapping the previewed one again drops it).
+    public void TapLimit(int index, ShipLimitBreak.Kind kind)
+    {
+        if (SmashBlocking || Launching || index != Selected || !IsOwned(index) || !ShipLimitBreak.Eligible(index)) return;
+        popup.SetLimitPreview(popup.LimitPreview == (int)kind ? -1 : (int)kind);
+        ShowPopup(index);
+    }
+
+    // The smash that plays each limit-break purchase (LimitBreakSmash); input waits only while it winds up and freezes.
+    public LimitBreakSmash smash;
+    public bool SmashBlocking => smash != null && smash.BlocksInput;
+    int smashShip;
+    ShipLimitBreak.Kind smashKind;
+    bool smashFirst;
+    System.Action smashImpact, smashSettle;
+
+    // The action on a previewed step: deduct once, add the step, save at once (ShipLimitBreak.TryBuy). The card then plays the
+    // smash: the purchase shows on the card (badge, chip, dust, berth) when its hit-stop ends, the berth's pulse once it settles.
+    public void BuyLimit(int index, ShipLimitBreak.Kind kind)
+    {
+        if (SmashBlocking || Launching || index < 1 || index >= bays.Length) return;
+        bool first = !ShipLimitBreak.IsBroken(index);
+        var result = ShipLimitBreak.TryBuy(index, kind);
+        if (result == ShipLimitBreak.PurchaseResult.Bought)
+        {
+            smashShip = index; smashKind = kind; smashFirst = first;
+            bool maxed = !ShipLimitBreak.TryNextPrice(index, kind, out _);
+            if (smash == null) { LimitImpact(); LimitSettle(); return; }
+            if (smashImpact == null) { smashImpact = LimitImpact; smashSettle = LimitSettle; }
+            smash.Begin(LimitBreakSmash.Choose(first, maxed), kind, first, smashImpact, smashSettle);
+        }
+        else if (result == ShipLimitBreak.PurchaseResult.CantAfford)
+        {
+            popup.ShowCantAfford(ShipLimitBreak.ShortBy(index, kind));
+        }
+        else { popup.SetLimitPreview(-1); ShowPopup(index); }
+    }
+
+    // The smash's impact: the bought step lands on the card.
+    void LimitImpact()
+    {
+        int index = smashShip;
+        if (shop != null) shop.RefreshStarDust();
+        if (!ShipLimitBreak.TryNextPrice(index, smashKind, out _)) popup.SetLimitPreview(-1);   // that ladder is done
+        RefreshStatuses();
+        if (popup.Visible && popup.ShipIndex == index) ShowPopup(index);
+        LastLimitMessage = ShipLimitBreak.PurchaseMessage(smashKind, smashFirst);
+    }
+
+    // ...and once the badge has settled (the card's header line would hide its slam), the purchase line shows and the berth's
+    // pulse kicks in.
+    void LimitSettle()
+    {
+        int index = smashShip;
+        if (popup.Visible && popup.ShipIndex == index) popup.ShowMessage(LastLimitMessage, ShipLimitBreak.Electric, 1.4f);
+        if (index > 0 && index < bays.Length && bays[index] != null) LimitBreakPulse.Kick(bays[index].ship.gameObject);
     }
 
     // Leaves a preview without buying: the hull goes back to its equipped skin.
@@ -291,8 +361,11 @@ public class SpaceDock : MonoBehaviour
         popup.onShop = GoToShop;
         popup.onSkin = TapSkin;
         popup.onBuySkin = BuySkin;
+        popup.onLimit = TapLimit;
+        popup.onBuyLimit = BuyLimit;
         popup.onClose = UndoSelection;
         popup.onNudge = Nudge;
+        smash = LimitBreakSmash.Create(transform, popup, cam);
 
         FindChrome();
         RefreshStatuses();
@@ -825,6 +898,8 @@ public class SpaceDock : MonoBehaviour
             {
                 bays[i].RefreshStatus(IsOwned(i), i == equipped, shopingShips.CostFor(i));
                 if (!Launching) bays[i].ShowSkin(ShipSkins.Shown(i));
+                // a limit-broken berth crackles (ShipLimitBreak); unscaled: the dock's own clock
+                LimitBreakPulse.Sync(bays[i].ship.gameObject, i, true, bays[i].hull);
             }
         if (!Launching) ShipHullArt.ReleaseUnusedSkins();
         if (popup != null && popup.Visible && !Launching) ShowPopup(popup.ShipIndex);
@@ -1078,6 +1153,7 @@ public class SpaceDock : MonoBehaviour
             return;
         }
 
+        if (SmashBlocking) { pressing = false; return; }   // the limit-break smash holds taps until its freeze ends
         float dt = Time.unscaledDeltaTime;
         TickSlide(dt);
         TickPage(dt);

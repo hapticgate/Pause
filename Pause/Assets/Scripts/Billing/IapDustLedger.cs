@@ -155,18 +155,56 @@ public static class IapDustLedger
     }
 }
 
-// What a season reset refunds when real-money dust is known (IapDustLedger): the dust bought since the last reset
-// comes back in full, up to what was spent, and the rest of the spend at the season's normal rate (rounded down).
-// Season 2 does NOT use this (its 65% refund predates the ledger); the next reset should call it with
-// SpentOf(save).Total, the save's iapDustSinceReset and SeasonConfig.RefundPercent.
+// What a season reset refunds, line by line (the refund policy for every reset after Season 2):
+//   purchased   real-money star dust (IapDustLedger: the packs bought since the last reset) that was spent comes
+//               back at 100% (PurchasedPercent). Spending is assumed to use purchased dust FIRST, the reading most in
+//               the player's favour: purchased dust still in the balance is not refunded because the balance is
+//               kept, and the refund never exceeds what was spent.
+//   earned      the rest of the spend (dust earned in play: runs, achievements, codex, ads, gifts, and the dust
+//               offer's +25% bonus, which is never in the IAP ledger) comes back at the reset's earned rate
+//               (SeasonConfig.EarnedRefundPercent, 60%), rounded down.
+//   premium     ships bought with money (Paragon) are not refunded: the player keeps them (ResetToStock), and their
+//               price is not in the spend (ProgressMerge.ShipDustPrice is 0 for them).
+//   total       purchased + earned.
+// Season 2 does NOT use this (its flat 65% refund predates the ledger and is history: SeasonConfig.RefundPercent);
+// the next reset calls For(save) (or Compute(SpentOf(save).Total, iapDustSinceReset, EarnedRefundPercent)) and shows
+// the lines in the reset popup (Season2Popup.ShowBreakdown).
 public static class SeasonRefund
 {
+    public const int PurchasedPercent = 100;
+
+    public struct Breakdown
+    {
+        public long spent;              // all star dust spent on what the reset takes back
+        public long purchasedSpent;     // the part of it that was real-money dust
+        public long purchasedRefund;    // purchasedSpent x 100%
+        public long earnedSpent;        // spent - purchasedSpent
+        public int earnedPercent;
+        public long earnedRefund;       // earnedSpent x earnedPercent / 100, rounded down
+        public long Total { get { return purchasedRefund + earnedRefund; } }
+    }
+
+    public static Breakdown Lines(long spent, long iapSinceReset, int earnedPercent)
+    {
+        var b = new Breakdown { earnedPercent = Math.Max(0, Math.Min(100, earnedPercent)) };
+        if (spent <= 0) return b;
+        b.spent = spent;
+        b.purchasedSpent = Math.Min(spent, Math.Max(0L, iapSinceReset));
+        b.purchasedRefund = b.purchasedSpent * PurchasedPercent / 100;
+        b.earnedSpent = spent - b.purchasedSpent;
+        b.earnedRefund = b.earnedSpent * b.earnedPercent / 100;
+        return b;
+    }
+
     public static long Compute(long spent, long iapSinceReset, int ratePercent)
     {
-        if (spent <= 0) return 0;
-        long full = Math.Min(spent, Math.Max(0L, iapSinceReset));
-        long rest = spent - full;
-        long rate = Math.Max(0, Math.Min(100, ratePercent));
-        return full + rest * rate / 100;
+        return Lines(spent, iapSinceReset, ratePercent).Total;
+    }
+
+    // The next reset's refund for a save, at the policy's earned rate.
+    public static Breakdown For(ProgressSnapshot s)
+    {
+        if (s == null) return Lines(0, 0, SeasonConfig.EarnedRefundPercent);
+        return Lines(Season2Migration.SpentOf(s).Total, s.IapDustSinceReset, SeasonConfig.EarnedRefundPercent);
     }
 }

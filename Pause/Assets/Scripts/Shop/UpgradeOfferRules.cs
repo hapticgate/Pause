@@ -6,10 +6,20 @@
 // toggle is on, and the backoff allows another offer (below).
 //
 // WHAT: stardust only, never real money, and only for the ship the player is
-// flying: its next unbought colour (which is also its next weapon step and
-// heart), starting with the discounted first colour (ShipSkins.FirstColourPrice)
-// and moving on as each is bought. If the player cannot afford it, or the
-// ship has none left, nothing is shown.
+// flying: its next upgrade (its next unbought colour, which is also its next
+// weapon step and heart, starting with the discounted first colour
+// ShipSkins.FirstColourPrice; past the last colour, whatever
+// DustOffer.NextUpgradePrice names, e.g. a limit-break step).
+//   affordable colour -> BUY / NO THANKS, as always
+//   too dear          -> a SHORT card (ShouldOfferAny: affordable = false): the
+//                        upgrade, its price, the balance and the shortfall, and
+//                        "buy it in the Space Dock". No buy button, no real
+//                        money, nothing sold in a run. Its CONTINUE counts as a
+//                        decline in the backoff below, so it never nags.
+//   a step the card can't buy (no colour: a limit-break step) is only ever
+//                        shown as the SHORT card when too dear; when affordable
+//                        it is left to the dock (the ship offer may follow).
+// If the ship has nothing left, nothing is shown.
 // When the flown ship has no colour left at all, the same due offer becomes
 // a ship offer instead: the next roster ship (ShipOfferRules / ShipOfferCard),
 // sharing this backoff state.
@@ -101,6 +111,33 @@ public static class UpgradeOfferRules
     }
 
     static bool Valid(Candidate c) { return c.price > 0f; }
+
+    // The upgrade to show, affordable or not: false only when there is none.
+    // `affordable`: it can be bought from the card (a colour within the
+    // balance); otherwise the card is the SHORT kind. An affordable step with
+    // no colour (buyable only in the dock) is not shown.
+    public static bool ChooseAny(float balance, Candidate selected, out Candidate chosen, out bool affordable)
+    {
+        chosen = default(Candidate);
+        affordable = false;
+        if (!Valid(selected)) return false;
+        bool withinBalance = selected.price <= balance;
+        if (withinBalance && selected.skin <= 0) return false;
+        chosen = selected;
+        affordable = withinBalance;
+        return true;
+    }
+
+    // The death screen's decision: setting on, streak due, a next upgrade at
+    // all (affordable -> the BUY card, too dear -> the SHORT card).
+    public static bool ShouldOfferAny(bool settingOn, State s, float balance, Candidate selected,
+                                      out Candidate chosen, out bool affordable)
+    {
+        chosen = default(Candidate);
+        affordable = false;
+        if (!settingOn || !Due(s)) return false;
+        return ChooseAny(balance, selected, out chosen, out affordable);
+    }
 
     // The whole decision: setting on, streak due, the next upgrade affordable.
     public static bool ShouldOffer(bool settingOn, State s, float balance, Candidate selected, out Candidate chosen)

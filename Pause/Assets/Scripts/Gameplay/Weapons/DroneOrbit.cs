@@ -34,10 +34,10 @@ public static class DroneOrbit
     public static float Rx { get; private set; }   // current ring radii (local units)
     public static float Ry { get; private set; }
 
-    static readonly float[] phase = new float[DroneSquad.MaxSlots];
-    static readonly float[] target = new float[DroneSquad.MaxSlots];
-    static readonly bool[] member = new bool[DroneSquad.MaxSlots];
-    static readonly bool[] seen = new bool[DroneSquad.MaxSlots];
+    static readonly float[] phase = new float[DroneSquad.Capacity];
+    static readonly float[] target = new float[DroneSquad.Capacity];
+    static readonly bool[] member = new bool[DroneSquad.Capacity];
+    static readonly bool[] seen = new bool[DroneSquad.Capacity];
     static int members;
     static bool ringSeen;
 

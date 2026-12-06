@@ -51,8 +51,9 @@ using UnityEngine;
 // Today's price tables are used (a few prices were rescaled since launch). Season 2 does not read the IAP ledger: it
 // starts recording with this release, so the 65% above stays exactly as it is.
 //
-// FUTURE RESETS. A later reset should refund min(spent, iapDustSinceReset) at 100% and the rest of the spend at its
-// normal rate: SeasonRefund.Compute(SpentOf(s).Total, s.IapDustSinceReset, SeasonConfig.RefundPercent), then move
+// FUTURE RESETS. A later reset should refund min(spent, iapDustSinceReset) at 100% and the rest of the spend (earned
+// dust, the dust offer's bonus included) at 60%: SeasonRefund.For(s) (= Lines(SpentOf(s).Total, s.IapDustSinceReset,
+// SeasonConfig.EarnedRefundPercent)), show it line by line (Season2Popup.ShowBreakdown), then move
 // iapResetSeason to the new season (ResetToStock does) so the next season counts its own packs from zero.
 //
 // ONCE. The device keeps season / lastVersionCode / s2Refunded keys, and the cloud save carries them

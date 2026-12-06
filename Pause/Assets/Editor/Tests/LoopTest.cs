@@ -107,6 +107,8 @@ public static class LoopTest
     static void FreshScene(int world, int startWorld)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // the orbit slingshot (PlanetSkipTest) stands aside: this suite holds gateways open past PORTAL DANGER 10
+        PlanetSkip.Enabled = false;
         BossEncounter.ResetRun();
         var camGo = new GameObject("Main Camera", typeof(Camera));
         camGo.tag = "MainCamera";

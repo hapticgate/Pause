@@ -537,6 +537,8 @@ public static class TestHarness
             keys.Add(ShipSkins.DeveloperEquippedKey(i));
             for (int n = 0; n < ShipSkins.PerShip; n++) keys.Add(ShipSkins.OwnedKey(i, n));
         }
+        // Limit-break steps bought per ship (ShipLimitBreak).
+        for (int i = 0; i <= shopingShips.RosterTotal; i++) { keys.Add(ShipLimitBreak.HeartsKey(i)); keys.Add(ShipLimitBreak.DronesKey(i)); }
 
         // Achievement state (unlocked / claimed / counters / store marks / schema) and the legacy counts it migrates from.
         keys.AddRange(AchievementStore.AllKeys());
@@ -567,8 +569,17 @@ public static class TestHarness
         keys.Add(IapDustLedger.PurchasesKey);
         keys.Add(IapDustLedger.ResetSeasonKey);
         keys.Add(SupportPurchase.GrantedKey);
+        // The dust offer's bonus marks and pacing (DustOfferBonus, DustOffer), and the shared offers switch.
+        keys.Add(DustOfferBonus.ArmKey);
+        keys.Add(DustOfferBonus.PaidKey);
+        keys.Add(DustOfferBonus.PromisedKey);
+        keys.Add(DustOffer.LastShownKey);
+        keys.Add(DustOffer.DeclinesKey);
+        keys.Add(UpgradeOfferStore.EnabledKey);
         // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
         keys.AddRange(Season2Migration.AllKeys);
+        // Planet skips (PlanetSkip: the orbit slingshot's masks, first-skip flag and count).
+        keys.AddRange(PlanetSkip.AllKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

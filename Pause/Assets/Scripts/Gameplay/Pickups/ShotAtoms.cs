@@ -125,6 +125,10 @@ public static class ShotAtoms
         order.Clear();
         Catches = 0;
         MaxedCatches = 0;
+        ModifierCatches = 0;
+        Overcharges = 0;
+        // LIMIT BREAK: the flown ship's bonus-level rhythm (never in the tutorial, whose lessons stay the same)
+        OverchargeEvery = startMenu.youAreInTutorial ? 0 : ShipLimitBreak.OverchargeEveryFor(ShipId.Equipped());
         ShotAtomDrops.Clear();
         ShotAtomDrops.NewRun();
         Version++;
@@ -240,6 +244,40 @@ public static class ShotAtoms
         public bool activated;
         public int level;        // the level after the catch (the cap when it was already there)
         public bool maxed;       // maxed on every drone: the catch pays dust, no level
+        // LIMIT BREAK overcharge: this catch also gave a free level of the same atom (to bonusDrone; -1 for Rapid)
+        public bool overcharged;
+        public int bonusDrone, bonusBefore, bonusLevel;
+        public bool bonusActivated;
+    }
+
+    // ---- LIMIT BREAK OVERCHARGE (ShipLimitBreak) ----
+    // A limit-broken ship's every OverchargeEvery-th levelling catch gives one more level of the same atom to the next drone in
+    // line (ModifierRecipient: a dormant slot first, then the weakest), or one more shared Rapid level. 0 = no bonus (BeginRun
+    // reads the flown ship; tests set it).
+    public static int OverchargeEvery { get; set; }
+    public static int ModifierCatches { get; private set; }   // catches that gave a level this run
+    public static int Overcharges { get; private set; }       // bonus levels given this run
+
+    static void Overcharge(ref Catch c)
+    {
+        ModifierCatches++;
+        if (OverchargeEvery <= 0 || ModifierCatches % OverchargeEvery != 0) return;
+        if (IsShared(c.atom))
+        {
+            if (rapidLevel >= ShotAtomTuning.MaxLevel) return;
+            c.bonusDrone = -1; c.bonusBefore = rapidLevel; c.bonusLevel = ++rapidLevel;
+        }
+        else
+        {
+            int target = DroneSquad.ModifierRecipient(c.atom);
+            if (target < 0) return;
+            c.bonusDrone = target; c.bonusBefore = Level(target, c.atom);
+            c.bonusActivated = DroneSquad.Activate(target);
+            c.bonusLevel = ++droneLevels[DL(target, (int)c.atom)];
+            DroneSquad.Select(c.drone >= 0 ? c.drone : target);
+        }
+        c.overcharged = true;
+        Overcharges++;
     }
 
     // A coin was caught: ONE drone, picked at random among those not maxed for the atom (`roll01` 0..1 picks which; -1 rolls it), goes up a
@@ -267,6 +305,7 @@ public static class ShotAtoms
             c.level = ++droneLevels[DL(target, (int)atom)];
             DroneSquad.Select(target);
         }
+        Overcharge(ref c);
         if (!order.Contains(atom)) order.Add(atom);
         Version++;
         return c;

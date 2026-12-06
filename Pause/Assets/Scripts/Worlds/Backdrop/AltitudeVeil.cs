@@ -114,7 +114,7 @@ public sealed class AltitudeVeil
         // the dive and the climb go through AltitudeClouds' crisp banks; the painted decks only brush a denied climb
         DeckAlpha = pass.Phase == AltitudePhase.Stall ? bell * .45f * AltitudeTuning.VeilStallPeak : 0f;
         StreakAlpha = pass.Moving ? Mathf.Max(bell * AltitudeTuning.StreakMovePeak, AltitudeTuning.StreakLowAlpha * pass.Depth)
-                    : pass.Phase == AltitudePhase.Low ? AltitudeTuning.StreakLowAlpha : 0f;
+                    : pass.Phase == AltitudePhase.Low ? GravityRun.StreakLowAlpha : 0f;   // (brighter through the gravity run)
         if (DeckAlpha <= .002f && StreakAlpha <= .002f && !built) return;
         if (!Ready()) return;
 

@@ -78,7 +78,9 @@ public struct CannonAim
     public bool aiming;
 
     public bool Glinting => aiming;
-    public bool Done => aiming && clock >= GroundCannonTuning.GlintSeconds;
+    public float length;      // this glint's length (CannonDef.Glint; 0: GlintSeconds)
+    public float Length => length > 0f ? length : GroundCannonTuning.GlintSeconds;
+    public bool Done => aiming && clock >= Length;
 
     static Vector2 InLane(Vector2 ship, float laneHalf) { return new Vector2(Mathf.Clamp(ship.x, -laneHalf, laneHalf), ship.y); }
 
@@ -87,7 +89,8 @@ public struct CannonAim
         if (dt > 0f) dot = Vector2.MoveTowards(dot, InLane(ship, laneHalf), GroundCannonTuning.IdleTrackSpeed * dt);
     }
 
-    public void Begin() { aiming = true; clock = 0f; }
+    public void Begin() { Begin(GroundCannonTuning.GlintSeconds); }
+    public void Begin(float seconds) { aiming = true; clock = 0f; length = seconds; }
     public void End() { aiming = false; clock = 0f; }
 
     // One step of a glint under way. True once it has been shown in full and it is time to fire.
@@ -324,6 +327,53 @@ public sealed class CannonVolley
                     int k = Shot(def, salvo, n, flight, s) > 0 ? lastLaid : -1;
                     n++;
                     if (k >= 0) Drop(k, false);
+                }
+                break;
+            }
+            case CannonPattern.Rail:
+            {
+                // the multi-tap: every slug on the SAME led point, RailTapGap apart (leave the spot and stay off it)
+                for (int i = 0; i < count; i++)
+                {
+                    int got = Shot(def, salvo, n++, flight, s);
+                    if (got > 0) { shells[lastLaid].delay = i * GroundCannonTuning.RailTapGap; shells[lastLaid].age = -shells[lastLaid].delay; shells[lastLaid].burst = false; shells[lastLaid].radius = def.radius; }
+                    laid += got;
+                }
+                break;
+            }
+            case CannonPattern.Cross:
+            {
+                // an X round the led point: the centre first, then the arms outward along the diagonals (sidestep along the row)
+                laid += Shot(def, salvo, n++, flight, s);
+                for (int i = 1; i < count; i++)
+                {
+                    int arm = (i - 1) % 4, step = 1 + (i - 1) / 4;
+                    float sx = (arm & 1) == 0 ? -1f : 1f, sy = (arm & 2) == 0 ? 1f : -1f;
+                    laid += Shot(def, salvo, n++, flight, new Vector2(s.x + sx * step * def.spread, Mathf.Clamp(s.y + sy * step * def.spread, zoneBottom - .4f, zoneTop + .6f)));
+                }
+                break;
+            }
+            case CannonPattern.Bracket:
+            {
+                // the ranging pair either side of the led point, then the killing shell on it BracketDelay later
+                float off = def.spread * GroundCannonTuning.BracketSpread;
+                int pairs = Mathf.Max(1, (count - 1) / 2);
+                for (int i = 0; i < pairs; i++)
+                {
+                    float o = off * (1f + i * .55f);
+                    laid += Shot(def, salvo, n++, flight, new Vector2(Mathf.Clamp(s.x - o, -laneHalf, laneHalf), s.y));
+                    laid += Shot(def, salvo, n++, flight, new Vector2(Mathf.Clamp(s.x + o, -laneHalf, laneHalf), s.y));
+                }
+                // the killing shell(s) on the led point (a long salvo's extra ones follow it a shot gap apart)
+                for (int i = 0, kills = Mathf.Max(1, count - 2 * pairs); i < kills; i++)
+                {
+                    int got = Shot(def, salvo, n++, flight, s);
+                    if (got > 0)
+                    {
+                        float at = shells[lastLaid].delay + GroundCannonTuning.BracketDelay;
+                        shells[lastLaid].delay = at; shells[lastLaid].age = -at; shells[lastLaid].burst = false; shells[lastLaid].radius = def.radius;
+                    }
+                    laid += got;
                 }
                 break;
             }

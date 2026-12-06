@@ -64,6 +64,9 @@ public static partial class GroundCannons
         public Art art;                // its type's sprites (resolved once, when it is placed)
         public bool wrecked;           // a shot-down elite crashed onto it: dead for the rest of the pass (GroundCannons.Wrecks)
         public float smokeIn;          // ... the next smoke puff off its wreck
+        public float cool;             // seconds of its COOL frame left (its mouths glowing after a shot)
+        public int frame;              // the strip cell drawn this frame (GroundCannonTuning.Frame*)
+        public float turning;          // how fast its turret turned this frame (deg/s): the AIM cell while it slews
     }
 
     class Art { public Sprite[] cannon, turret, shell, flash, pad, afloat; public Color glow; }
@@ -179,7 +182,7 @@ public static partial class GroundCannons
         {
             // (one sprite unit = the whole cell: the drawn size is set by the scale, never by the pixel count)
             cannon = Slice(d.BaseArt, 1, 128f),
-            turret = Slice(d.TurretArt, 4, 128f),
+            turret = Slice(d.TurretArt, GroundCannonTuning.TurretFrames, 128f),
             shell = Slice(d.ShellArt, 4, 64f),
             flash = Slice(d.FlashArt, 3, 96f),
             pad = Slice(d.PadArt, 1, 128f),      // (192 px at the base's 128 px a unit: PadScale x the cannon's width)
@@ -469,7 +472,7 @@ public static partial class GroundCannons
         for (int i = 0; i < cannons.Length && free < 0; i++) if (cannons[i] == null || !cannons[i].on) free = i;
         if (free < 0) return false;
         string world = set.Spec.world;
-        var def = GroundCannonTuning.For(world, 1 + typeTurn % GroundCannonTuning.PerWorld);
+        var def = GroundCannonTuning.For(world, GroundCannonTuning.TypeAt(typeTurn));
         if (def == null) return false;
         var a = ArtFor(def);
         if (a.cannon == null && AltitudeChange.Playing) return false;   // (art not installed: no cannon)
@@ -675,15 +678,30 @@ public static partial class GroundCannons
             if (c.flashFor > 0f) c.flashFor -= dt;
             c.blink += dt;
             if (c.recoil > 0f) c.recoil = Mathf.Max(0f, c.recoil - dt);
-            if (c.wrecked) { Smoulder(c, dt); Paint(set, c, 0); continue; }   // (dead: it neither turns nor fires)
-            // the turret: every turret turns after its aim point, which follows the ship
+            if (c.cool > 0f) c.cool = Mathf.Max(0f, c.cool - dt);
+            if (c.wrecked) { Smoulder(c, dt); Paint(set, c, GroundCannonTuning.FrameWreck); continue; }   // (dead: it neither turns nor fires)
+            // the turret: every turret turns after its aim point, which follows the ship (the firing one's is laid by Fire)
             if (c != firing && dt > 0f) c.aim.Idle(dt, ship, laneHalf);
             Turn(c, dt);
-            int frame = c.flashFor > 0f ? 3 : c == firing ? 2 : 0;
-            Paint(set, c, frame);
+            Paint(set, c, FrameOf(c));
         }
         if (inView > MostInView) MostInView = inView;
     }
+
+    // ITS ANIMATION: the strip cell for what it is doing (GroundCannonTuning.Frame*).
+    static int FrameOf(Cannon c)
+    {
+        if (c.wrecked) return GroundCannonTuning.FrameWreck;
+        if (c.flashFor > 0f) return GroundCannonTuning.FrameFire;
+        if (c == firing) return c.aim.clock < c.aim.Length * GroundCannonTuning.ChargeShare ? GroundCannonTuning.FrameCharge : GroundCannonTuning.FrameGlint;
+        if (c.cool > 0f) return GroundCannonTuning.FrameCool;
+        if (c.turning > GroundCannonTuning.AimTurnRate) return GroundCannonTuning.FrameAim;
+        return c.blink % GroundCannonTuning.HumEvery < GroundCannonTuning.HumOn ? GroundCannonTuning.FrameHum : GroundCannonTuning.FrameIdle;
+    }
+    // Tests: the cells drawn so far, by frame (every state wired), and live cannon `i`'s cell this frame.
+    public static readonly int[] FramesShown = new int[GroundCannonTuning.TurretFrames];
+    public static int FrameNow(int i) { return i >= 0 && i < cannons.Length && cannons[i] != null && cannons[i].on ? cannons[i].frame : -1; }
+    public static int TurretCells(CannonDef d) { var a = ArtFor(d); return a != null && a.turret != null ? a.turret.Length : 0; }
 
     // The emplacement as drawn: pad, contact shadow and base at the ground's grade inside a crisp dark outline; the turret
     // a step brighter (its rim of light), bright while it glints and fires; the beacon blinking in the world's colour.
@@ -697,13 +715,16 @@ public static partial class GroundCannons
         c.shadow.color = new Color(0f, 0f, 0f, GroundCannonTuning.ShadowAlpha * alpha);
         Color line = GroundCannonTuning.OutlineColor(c.def); line.a *= alpha;
         if (a.turret != null) c.turretSr.sprite = a.turret[Mathf.Clamp(frame, 0, a.turret.Length - 1)];
+        c.frame = frame;
+        if (frame >= 0 && frame < FramesShown.Length) FramesShown[frame]++;
         for (int o = 0; o < 4; o++)
         {
             c.outline[o].color = line;
             c.turretOutline[o].color = line;
             c.turretOutline[o].sprite = c.turretSr.sprite;
         }
-        float lit = Mathf.Lerp(dim, 1f, frame == 0 ? GroundCannonTuning.TurretRim : .85f);
+        bool hot = frame == GroundCannonTuning.FrameCharge || frame == GroundCannonTuning.FrameGlint || frame == GroundCannonTuning.FrameFire || frame == GroundCannonTuning.FrameCool;
+        float lit = Mathf.Lerp(dim, 1f, hot ? .85f : GroundCannonTuning.TurretRim);
         c.turretSr.color = new Color(lit, lit, lit, alpha);
         if (c.wrecked)
         {
@@ -711,7 +732,7 @@ public static partial class GroundCannons
             Color burnt = GroundCannonTuning.WreckTint;
             c.sr.color = new Color(burnt.r * dim, burnt.g * dim, burnt.b * dim, alpha);
             c.shadow.color = new Color(0f, 0f, 0f, GroundCannonTuning.ScorchAlpha * alpha);   // (the scorch round it)
-            c.turretSr.color = new Color(burnt.r, burnt.g, burnt.b, alpha);
+            c.turretSr.color = new Color(Mathf.Lerp(burnt.r, 1f, .5f), Mathf.Lerp(burnt.g, 1f, .5f), Mathf.Lerp(burnt.b, 1f, .5f), alpha);   // (the WRECK cell is charred already)
             c.flash.enabled = false;
             // still burning: an ember glow on it, flickering (the beacon's renderer; PlaceOne gives it its own sprite back)
             if (c.beacon != null)
@@ -743,7 +764,7 @@ public static partial class GroundCannons
             Color g = c.def.glow;
             if (c == firing)
             {
-                float u = Mathf.Clamp01(c.aim.clock / GroundCannonTuning.GlintSeconds);
+                float u = Mathf.Clamp01(c.aim.clock / c.aim.Length);
                 c.beacon.enabled = true;
                 c.beacon.transform.localPosition = tip;
                 c.beacon.transform.localScale = Vector3.one * Mathf.Lerp(.35f, GroundCannonTuning.GlintScale, u);
@@ -788,14 +809,64 @@ public static partial class GroundCannons
     {
         bool locked = Locked(c);
         if (!locked && dt > 0f)
+        {
+            float was = c.deg;
             c.deg = Mathf.MoveTowardsAngle(c.deg, Heading(c.aim.dot - (Vector2)c.root.position, c.deg), GroundCannonTuning.TurretTurnRate * dt);
+            c.turning = Mathf.Abs(Mathf.DeltaAngle(was, c.deg)) / dt;
+        }
+        else if (dt > 0f) c.turning = 0f;
         c.drawn = exact || locked || c == firing ? c.deg : Stepped(c.deg);
         var turn = Quaternion.Euler(0f, 0f, c.drawn);
         // (a battery's drawing faces down its cell: turned half round, its mouths face along the heading)
         c.turret.rotation = c.def.ArtUp > 0f ? turn : Quaternion.Euler(0f, 0f, c.drawn + 180f);
         float r = c.recoil / GroundCannonTuning.RecoilSeconds;
-        c.turret.localPosition = turn * new Vector3(0f, -GroundCannonTuning.RecoilKick * r * r, 0f);
+        // (snapped to the art's pixels: 128 a cannon width -- a kick never smears a crisp drawing across half pixels)
+        float kick = Mathf.Round(GroundCannonTuning.RecoilKick * r * r * 128f) / 128f;
+        c.turret.localPosition = turn * new Vector3(0f, -kick, 0f);
     }
+
+    // Through its glint: the aim point is the led point itself, every frame, and the barrel turns onto it at the turret's rate
+    // (Ride turns it); true once the glint has been shown in full.
+    static bool Lay(Cannon c, Vector2 lead, float dt)
+    {
+        if (!c.aim.aiming || dt <= 0f) return c.aim.Done;
+        c.aim.dot = lead;
+        c.aim.clock += dt;
+        GlintHeading = c.deg;
+        return c.aim.Done;
+    }
+
+    // Where a barrel at its heading puts a shell on the led point's row: its line's crossing, in the lane. A barrel still more
+    // than LayMaxSlack off the led point (or one pointing along the row) lays onto the led point instead.
+    static Vector2 AlongBarrel(Cannon c, Vector2 lead, float laneHalf)
+    {
+        Vector2 o = c.root.position;
+        float want = Heading(lead - o, c.deg);
+        if (Mathf.Abs(Mathf.DeltaAngle(c.deg, want)) > GroundCannonTuning.LayMaxSlack) return lead;
+        float rad = (c.deg + 90f) * Mathf.Deg2Rad;
+        Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+        if (Mathf.Abs(dir.y) < .2f) return lead;
+        float t = (lead.y - o.y) / dir.y;
+        if (t <= 0f) return lead;
+        Vector2 at = o + dir * t;
+        at.x = Mathf.Clamp(at.x, -laneHalf, laneHalf);
+        return at;
+    }
+    // Tests: the glinting barrel's heading this frame, and as its glint ran out (the tell the pilot saw last).
+    public static float GlintHeading { get; private set; }
+    public static float GlintHeadingAtFire { get; private set; }
+
+    // A puff of smoke off a mouth as a shell leaves it (the wrecks' smoke pool; it rides the ground).
+    static void FireSmoke(Cannon c, Vector2 at)
+    {
+        if (c.root == null) return;
+        float k = Mathf.Max(.2f, c.root.lossyScale.x);
+        float rad = (c.deg + 90f) * Mathf.Deg2Rad;
+        Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+        Trail(at, dir * .35f * k + new Vector2(0f, .1f), .1f * k, .42f * k, GroundCannonTuning.FireSmokeLife, GroundCannonTuning.FireSmokeAlpha, false, true, GroundCannonTuning.ReticleOrder + 3);
+        FireSmokes++;
+    }
+    public static int FireSmokes { get; private set; }
 
     // As it fires: snapped onto `at` (the led point), drawn there exactly.
     static void Snap(Cannon c, Vector2 at)
@@ -894,12 +965,15 @@ public static partial class GroundCannons
         {
             // a glint under way runs out and fires (the tell is never cut short), unless the threat stood down
             if (!hostile || !firing.on || firing.wrecked) { firing.aim.End(); firing = null; }
-            else if (firing.aim.Step(dt, ship, lane.x))
+            else if (Lay(firing, CannonAim.Lead(ship, shipVel, lane.x), dt))
             {
                 var c = firing;
                 firing = null;
                 c.aim.End();
-                Vector2 at = CannonAim.Lead(ship, shipVel, lane.x);
+                // THE SHOT IS THE TELL: laid along the barrel the pilot saw glint (where its line crosses the led point's row)
+                Vector2 lead = CannonAim.Lead(ship, shipVel, lane.x);
+                Vector2 at = AlongBarrel(c, lead, lane.x);
+                GlintHeadingAtFire = c.deg;
                 LastAim = at;
                 Snap(c, at);
                 LastMuzzle = MuzzleOf(c); LastHeading = c.deg;
@@ -960,7 +1034,7 @@ public static partial class GroundCannons
         firing = best;
         best.shots++;
         best.turn = Charges;
-        best.aim.Begin();
+        best.aim.Begin(best.def.Glint);   // (the Rail's long tell: CannonDef.Glint)
         Charges++;
     }
 
@@ -1008,7 +1082,11 @@ public static partial class GroundCannons
                     if (s.parent < 0)
                     {
                         var c = CannonOf(s.salvo);
-                        if (c != null && !c.wrecked) { c.flashFor = GroundCannonTuning.FlashSeconds; c.recoil = GroundCannonTuning.RecoilSeconds; }
+                        if (c != null && !c.wrecked)
+                        {
+                            c.flashFor = GroundCannonTuning.FlashSeconds; c.recoil = GroundCannonTuning.RecoilSeconds; c.cool = GroundCannonTuning.CoolSeconds;
+                            FireSmoke(c, s.from);
+                        }
                         QueueBoom(s.from, ship);
                         if (!s.harmless) AltitudeSfx.Whistle(s.flight);
                     }

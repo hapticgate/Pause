@@ -16,7 +16,8 @@ using UnityEngine;
 //
 // Run start priority (WorldManager.RunStartWorld):
 //   replay pin > developer pick (mode on) > this choice > furthest planet.
-// Starting early never lowers highestWorld (CurrentIndex only raises it).
+// Starting early never lowers highestWorld (CurrentIndex only raises it). A world slung past by the orbit
+// slingshot and never reached (PlanetSkip.IsSkipped) is not a choice: Selected and Step pass over it.
 public static class PlayerStartWorld
 {
     public const string Key = "playerStartWorld";
@@ -45,9 +46,15 @@ public static class PlayerStartWorld
         get
         {
             int highest = Highest;
-            return HasChoice ? Mathf.Clamp(PlayerPrefs.GetInt(Key, highest), 0, highest) : highest;
+            int pick = HasChoice ? Mathf.Clamp(PlayerPrefs.GetInt(Key, highest), 0, highest) : highest;
+            // A world slung past and never reached (PlanetSkip) is locked: the nearest reached world below it.
+            while (pick > 0 && PlanetSkip.IsSkipped(pick)) pick--;
+            return pick;
         }
     }
+
+    // A world the pilot may start on: reached (at or below the furthest) and not one slung past (PlanetSkip).
+    public static bool Startable(int world) { return world >= 0 && world <= Highest && !PlanetSkip.IsSkipped(world); }
 
     // The world to start on, or -1 when this setting has no say (nothing
     // finished yet, or no choice saved: the normal rule applies).
@@ -69,7 +76,13 @@ public static class PlayerStartWorld
     public static void Step(int direction)
     {
         int count = Highest + 1;
-        Select((Selected + direction + count) % count);
+        int next = Selected;
+        for (int i = 0; i < count; i++)
+        {
+            next = (next + direction + count) % count;
+            if (Startable(next)) break;   // over any world slung past and never reached (PlanetSkip)
+        }
+        Select(next);
     }
 
     public static string Label(int world)

@@ -90,7 +90,9 @@ public static class AltitudeChange
         (pass.Phase == AltitudePhase.Warn || pass.Phase == AltitudePhase.Dive || pass.Phase == AltitudePhase.Low || pass.Phase == AltitudePhase.Stall);
 
     // Star dust is released this many times as fast (PickupRules.StarDustRate): the shower, while the rewards are on down low.
-    public static float DustRate => Rewarding && pass.Phase == AltitudePhase.Low ? AltitudeTuning.LowDustRate : 1f;
+    // THE GRAVITY RUN (GravityRun: the pull to the boss approach) releases x3 instead; after it the shower's x1.71 runs on
+    // while the rewards are (a low boss world's warning down low).
+    public static float DustRate => GravityRun.Active ? GravityRun.DustRate : Rewarding && pass.Phase == AltitudePhase.Low ? AltitudeTuning.LowDustRate : 1f;
     // Everything earned counts x this (RunScore.LowBonus): x1.5 while the rewards are on.
     public static float ScoreBonus => Rewarding ? AltitudeTuning.LowScoreMultiplier : 1f;
     // The EliteDirector's own gap clock does not run during the pass (the dogfight brings the pass's elites in).
@@ -158,6 +160,7 @@ public static class AltitudeChange
         if (AltitudeGlitchText.Active && (!input.live || input.blocked || input.forceClimb)) AltitudeGlitchText.Reset();
         AltitudeGlitchText.Step(dt);
         AltitudeShipFx.Step(pass, set, dt);
+        GravityRun.Step(dt);
         if (pass.Phase == AltitudePhase.Warn && dt > 0f && !AltitudeSwallow.Warmed) AltitudeSwallow.WarmStep();
         AltitudeSwallow.Step(dt);
         GroundCannons.Step(set, pass, dt);
@@ -376,6 +379,7 @@ public static class AltitudeChange
         reachedLow = passOver = holdSpawns = ascendDue = false;
         AltitudeGlitchText.Reset();
         AltitudeFeel.Reset();
+        GravityRun.Reset();
     }
 
     // THE RUN IS LEFT (GameStateReset.Clear: Replay, Home, the dock, a quit -- every way out of gameS1). The way out sets
@@ -422,6 +426,7 @@ public static class AltitudeChange
         Safe("dogfight", EliteDogfight.Reset);
         Safe("low boss", LowBossEmergence.Release);
         Safe("descent rush", DescentDev.Reset);
+        Safe("gravity run", GravityRun.Reset);
     }
 
     static void Safe(string part, System.Action reset)

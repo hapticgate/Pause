@@ -53,7 +53,7 @@ public static class DroneSquadReview
         }
         if (state == 5)
         {
-            while (DroneSquad.Slots < 12) DroneSquad.AddBossDrone();
+            while (DroneSquad.AddBossDrone() >= 0) { }   // to the run cap (six; ten limit broken)
             for (int atom = 0; atom < ShotAtomTuning.Count; atom++) ShotAtoms.SetLevel((ShotAtom)atom, 6);
         }
         ship.battery.Refresh();

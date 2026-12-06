@@ -431,7 +431,7 @@ public class PlayBilling : MonoBehaviour
                 PreRegistrationReward.Handle(p, Consume);
                 var pack = SupportPurchase.ForProduct(p.productId);
                 var sr = SupportPurchase.Handle(p, Consume);
-                if (sr == SupportPurchase.Result.Granted) AccountHintToast.Show(pack.grantedMessage);
+                if (sr == SupportPurchase.Result.Granted) AccountHintToast.Show(SupportPurchase.LastGrantedMessage);
                 else if (sr == SupportPurchase.Result.Pending && supporting) AccountHintToast.Show(SupportPurchase.PendingMessage);
                 if (sr != SupportPurchase.Result.Ignored) pack.EndBuy();
                 var r = ParagonPurchase.Handle(p, Acknowledge);

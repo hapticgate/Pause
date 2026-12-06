@@ -58,7 +58,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     // The game is paused (the finger is up with pauses left, or time is frozen for any other reason): the chip waits.
     public System.Func<bool> Paused = () => Time.timeScale <= 0f;
     public System.Func<bool> Scripted = () =>
-        BossEncounter.ScriptedEntrance || WorldEntry.Active || Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip;
+        BossEncounter.ScriptedEntrance || WorldEntry.Active || Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip || OrbitSling.HoldsShip;
     // Something else owns the screen: a banner or danger card (WorldBanner), BOSS INCOMING's banner. No chip shows then.
     public System.Func<bool> Covered = DefaultCovered;
 

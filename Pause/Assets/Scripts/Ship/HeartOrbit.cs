@@ -72,6 +72,9 @@ public abstract class HeartOrbit : MonoBehaviour
     // loops, and a train never longer
     // than the orbit -- so a crowd passes, never piles up head-on.
     public const int CalmAbove = 5;
+    // The orbit stops widening past this many hearts (the pre-limit-break most, Paragon's 12): a limit-broken
+    // 13..20 hearts share that orbit (ShipLimitBreak).
+    public const int CrowdCapHearts = 12;
     // Easing apart may slow a heart to this share of its speed, never turn it.
     public const float MinSpeed = .35f;
     // A loop-de-loop flourish.
@@ -1295,7 +1298,9 @@ public abstract class HeartOrbit : MonoBehaviour
         if (n == 0) return;
 
         // A crowd of hearts flies a little wider (eased as hearts come and go).
-        float wantCrowd = 1f + CrowdGrowth * Mathf.Max(0, n - 3) + BigCrowdGrow * Mathf.Max(0, n - CalmAbove);
+        // (a limit-broken crowd past CrowdCapHearts flies the 12-heart orbit, tighter, rather than an ever wider one)
+        int crowdN = Mathf.Min(n, CrowdCapHearts);
+        float wantCrowd = 1f + CrowdGrowth * Mathf.Max(0, crowdN - 3) + BigCrowdGrow * Mathf.Max(0, crowdN - CalmAbove);
         crowd = crowd <= 0f ? wantCrowd : Mathf.Lerp(crowd, wantCrowd, 1f - Mathf.Exp(-2f * dt));
         Vector2 r = radii * crowd;
         rxR = Mathf.Clamp(screen.xMax - half - c.x, .02f, r.x);

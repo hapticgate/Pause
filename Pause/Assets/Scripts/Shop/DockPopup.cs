@@ -71,7 +71,7 @@ public partial class DockPopup : MonoBehaviour
 
     // LockIn: an owned ship that is not the one flying; LockedIn: the one that is (the button only names it).
     // Locked is the ShipUnlocks gate (own N ships first), not a lock-in.
-    public enum Mode { LockIn, LockedIn, Buy, BuySkin, Locked, OpenShop }
+    public enum Mode { LockIn, LockedIn, Buy, BuySkin, Locked, OpenShop, BuyLimit }
     public const string LockInText = "LOCK IN";
     public const string LockedInText = "LOCKED IN";
     // LOCKED IN reads as a state, not an action: the neon cyan as type on the dark gun-metal fill.
@@ -308,6 +308,7 @@ public partial class DockPopup : MonoBehaviour
 
         BuildSkinRow();
         BuildWeaponRow();   // weapon level row (ShipWeaponUpgrades)
+        BuildLimitRow();    // ...which turns into the LIMIT row at the final upgrade (ShipLimitBreak, DockPopup.LimitBreak.cs)
         BuildStartSpeedLine();
     }
 
@@ -714,6 +715,7 @@ public partial class DockPopup : MonoBehaviour
             }
         }
         ShowWeaponRow(index, shown);   // weapon level row (ShipWeaponUpgrades)
+        ShowLimitRow(index, balance);  // or, at the final upgrade, the LIMIT row (ShipLimitBreak)
         // The colour's name: line 2, under the ship's.
         skinName.text = shown == ShipSkins.Stock ? "" : ShipSkins.Get(index, shown).DisplayName;
         title.text = (shopingShips.NameFor(index) ?? "").ToUpperInvariant();
@@ -727,7 +729,7 @@ public partial class DockPopup : MonoBehaviour
             SetButtonText("BUY");
             SetButtonFill(affordable ? DockArt.Gold : AkiraPalette.GunHi);
         }
-        else ShowLockIn(ShipIndex == SpaceDock.EquippedIndex());
+        else if (!ShowLimitAction(index, balance)) ShowLockIn(ShipIndex == SpaceDock.EquippedIndex());
         FitHeader();
         SetRowVisible(messageUntil <= 0f);
         Resize();
@@ -852,7 +854,7 @@ public partial class DockPopup : MonoBehaviour
         ShowDrones(index);
         LivesShown = ShipLives.Max(index);
         LivesGainShown = SkinRowVisible && index == ShipIndex && !ShipSkins.IsOwned(index, SkinShown)
-            ? SkinHearts.GainIfBought(index, SkinShown) : 0;
+            ? SkinHearts.GainIfBought(index, SkinShown) : LimitHeartGain(index);
         livesLabel.text = LivesGainShown > 0
             ? LivesShown + "<color=#" + ColorUtility.ToHtmlStringRGB(DockArt.Gold) + ">+" + LivesGainShown + "</color>"
             : LivesShown.ToString();
@@ -862,7 +864,7 @@ public partial class DockPopup : MonoBehaviour
     // price), the hearts, then whatever is left for the colour's name.
     void FitHeader()
     {
-        bool price = CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin;
+        bool price = CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin || CurrentMode == Mode.BuyLimit;
         float statusWidth = status.text.Length > 0 ? status.preferredWidth : 0f;
         float x = Pad + statusWidth + (statusWidth > 0f ? 6f : 0f);
         if (price)
@@ -892,6 +894,7 @@ public partial class DockPopup : MonoBehaviour
                      float price, float balance)
     {
         bool wasVisible = Visible && ShipIndex == index;
+        if (ShipIndex != index) LimitPreview = -1;   // a previewed limit-break step belongs to its own ship
         ShipIndex = index;
         target = ship;
         above = halfHeight + Gap;
@@ -977,6 +980,7 @@ public partial class DockPopup : MonoBehaviour
         if (CurrentMode == Mode.LockedIn) return;   // already the ship that flies: the button only says so
         if (CurrentMode == Mode.LockIn) { if (onLockIn != null) onLockIn(ShipIndex); }
         else if (CurrentMode == Mode.BuySkin) { if (onBuySkin != null) onBuySkin(ShipIndex, SkinShown); }
+        else if (CurrentMode == Mode.BuyLimit) { if (onBuyLimit != null && LimitPreview >= 0) onBuyLimit(ShipIndex, (ShipLimitBreak.Kind)LimitPreview); }
         else if (onBuy != null) onBuy(ShipIndex);
     }
 
@@ -993,7 +997,7 @@ public partial class DockPopup : MonoBehaviour
         status.enabled = row;
         livesBadge.gameObject.SetActive(row);
         droneBadge.gameObject.SetActive(row);
-        dustIcon.gameObject.SetActive(row && (CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin));
+        dustIcon.gameObject.SetActive(row && (CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin || CurrentMode == Mode.BuyLimit));
         message.enabled = !row;
     }
 

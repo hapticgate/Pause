@@ -70,7 +70,9 @@ public static class SupportPurchase
             return true;
         }
 
-        public void EndBuy() { Buying = false; }
+        // The sheet closed, whatever the outcome. Also ends a "short on stardust" offer's bonus arm for this pack
+        // (DustOfferBonus.OnBuyEnded), unless it is held for a deferred purchase.
+        public void EndBuy() { Buying = false; DustOfferBonus.OnBuyEnded(this); }
 
         internal void Reset() { Price = null; Buying = false; LaunchFlow = null; }
     }
@@ -107,8 +109,17 @@ public static class SupportPurchase
     // Raised when any price arrives or goes away, so the Shop redraws.
     public static event Action Changed;
 
-    // Raised after dust is paid, with the amount.
+    // Raised after dust is paid, with the amount (the pack's dust plus any offer bonus).
     public static event Action<int> Rewarded;
+
+    // The toast for the last grant: "+2,500 star dust" or "+2,500 star dust +625 bonus".
+    public static string LastGrantedMessage { get; private set; }
+
+    public static string GrantedMessage(Pack pack, int bonus)
+    {
+        if (pack == null) return "";
+        return bonus > 0 ? pack.grantedMessage + " +" + bonus.ToString("N0") + " bonus" : pack.grantedMessage;
+    }
 
     static readonly HashSet<string> consuming = new HashSet<string>();
     // Tokens whose consume succeeded this session. The store's owned list is
@@ -124,8 +135,9 @@ public static class SupportPurchase
     {
         var pack = ForProduct(purchase.productId);
         if (pack == null) return Result.Ignored;
-        // Not paid yet: wait for it to become Purchased.
-        if (purchase.state == PlayPurchaseState.Pending) return Result.Pending;
+        // Not paid yet: wait for it to become Purchased. Bought through the dust offer, its bonus is promised to this
+        // purchase now (the arm ends with the sheet).
+        if (purchase.state == PlayPurchaseState.Pending) { DustOfferBonus.Promise(purchase.token, pack); return Result.Pending; }
         if (purchase.state != PlayPurchaseState.Purchased || string.IsNullOrEmpty(purchase.token)) return Result.Ignored;
 
         string token = purchase.token;
@@ -135,16 +147,19 @@ public static class SupportPurchase
         bool fresh = !granted.Contains(token) && !IapDustLedger.WasGranted(token);
         if (fresh)
         {
-            // The token, the dust and the IAP ledger entry land in one save, so a kill can't pay (or count)
-            // without remembering it.
+            // The token, the dust, the IAP ledger entry and the offer bonus's paid mark land in one save, so a kill
+            // can't pay (or count) without remembering it. The IAP ledger records the PACK's dust only: the offer's
+            // bonus is a gift, not real-money dust (DustOfferBonus), so a reset refunds it like earned dust.
             granted.Add(token);
             PlayerPrefs.SetString(GrantedKey, string.Join("\n", granted));
             IapDustLedger.Record(token, pack.dust);
-            StarDustLedger.Grant(pack.dust);
+            int bonus = DustOfferBonus.Claim(token, pack);
+            StarDustLedger.Grant(pack.dust + bonus);
             PrefsSaver.SaveNow();
-            Debug.Log("[Support] granted " + pack.dust + " star dust");
+            LastGrantedMessage = GrantedMessage(pack, bonus);
+            Debug.Log("[Support] granted " + pack.dust + " star dust" + (bonus > 0 ? " + " + bonus + " offer bonus" : ""));
             var handler = Rewarded;
-            if (handler != null) handler(pack.dust);
+            if (handler != null) handler(pack.dust + bonus);
         }
 
         // Duplicate deliveries (launch query + live callback) share one consume.

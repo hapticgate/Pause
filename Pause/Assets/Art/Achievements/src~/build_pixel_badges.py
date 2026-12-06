@@ -797,4 +797,54 @@ def build_target_practice():
  master=Image.new("RGB",(128,128),BG);master.paste(im,(0,0),im)
  master.resize((1024,1024),N).save(SRC/"meta_target_practice_1024.png")
 
-if __name__=="__main__":build();build_hot_escape();build_target_practice()
+def build_slingshot():
+ """skip_slingshot (Slingshot: outlast PORTAL DANGER 10 and get slung past a planet; 1.3.0): gold frame, a banded
+ planet low in the lens with a dotted orbit, the ship's afterimage arc whipping round it and the ship flung up and
+ out past the rim on a speed streak, the world accessory, round hard alpha (same steps as build())."""
+ if (OUT/"skip_slingshot.png").exists():
+  return
+ frame_im=Image.open(SRC/"frames"/"gold_frame_128.png").convert("RGBA")
+ im=frame_im.copy();d=ImageDraw.Draw(im);glow(d,"space")
+ lo,mid,hi=ACCENTS["space"]
+ # the planet: an inked disc with two hard bands and a lit limb
+ cx,cy,r=58,76,14
+ d.ellipse((cx-r-1,cy-r-1,cx+r+1,cy+r+1),fill=INK)
+ d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=(62,120,160,255))
+ d.chord((cx-r,cy-r,cx+r,cy+r),200,340,fill=(97,176,206,255))
+ for yy,c in ((cy-3,(41,86,128)),(cy+5,(41,86,128))):
+  d.line((cx-r+2,yy,cx+r-2,yy),fill=rgba(c),width=2)
+ d.arc((cx-r,cy-r,cx+r,cy+r),195,280,fill=(214,248,255,255),width=2)
+ d.point((cx-6,cy-8),fill=(255,255,255,255))
+ # the orbit: a dotted ellipse round the planet
+ pts=orbit_points(cx,cy,24,15,-18,64)
+ for i,(x,y) in enumerate(pts):
+  if i%3==0:d.point((x,y),fill=rgba(hi))
+ # the swing: afterimage squares round the far side of the orbit, growing and brightening toward the release
+ for i in range(9):
+  t=math.radians(150+i*21)
+  rot=math.radians(-18)
+  x=cx+24*math.cos(t)*math.cos(rot)-15*math.sin(t)*math.sin(rot)
+  y=cy+24*math.cos(t)*math.sin(rot)+15*math.sin(t)*math.cos(rot)
+  s=1+i//3
+  k=i/8
+  col=(round(255*k+mid[0]*(1-k)),round(240*k+mid[1]*(1-k)),round(250*k+mid[2]*(1-k)))
+  d.rectangle((round(x)-s,round(y)-s,round(x)+s,round(y)+s),fill=rgba(col))
+ # the fling: a speed streak from the release up and out to the upper right, past the lens
+ line(d,[(82,67),(90,46)],INK,7)
+ line(d,[(82,67),(90,46)],(255,111,222),4)
+ line(d,[(83,64),(89,48)],(255,236,250),1)
+ for x0,y0,x1,y1 in ((76,58,80,48),(94,62,98,52)):
+  line(d,[(x0,y0),(x1,y1)],(255,190,239),1)
+ # the ship: an arrow hull, nose up along the fling
+ polygon(d,[(92,30),(100,46),(92,42),(84,46)],(250,208,96))
+ polygon(d,[(92,34),(97,44),(92,41),(87,44)],(255,244,180),None)
+ d.rectangle((90,46,94,48),fill=(255,111,222,255))
+ star(d,40,46,(214,253,255),True)
+ glass(im)
+ im.alpha_composite(Image.open(SRC/"frames"/"world_accessory_128.png").convert("RGBA"))
+ a=im.getchannel("A");im.putalpha(Image.composite(a,Image.new("L",(128,128)),frame_im.getchannel("A")))
+ im.save(OUT/"skip_slingshot.png")
+ master=Image.new("RGB",(128,128),BG);master.paste(im,(0,0),im)
+ master.resize((1024,1024),N).save(SRC/"skip_slingshot_1024.png")
+
+if __name__=="__main__":build();build_hot_escape();build_target_practice();build_slingshot()
