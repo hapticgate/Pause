@@ -204,6 +204,7 @@ public static class FeatureFlags
         PlayerPrefs.DeleteKey(f.Key);
         hasMask &= ~Bit(f);
         onMask &= ~Bit(f);
+        PlayerPrefs.Save();   // (as Set: a flag flipped back to its default must not return after a kill)
         Apply();
     }
 

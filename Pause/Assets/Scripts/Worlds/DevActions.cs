@@ -102,25 +102,27 @@ public static class DevActions
     }
 
     // DescentDev.Tick (AltitudeChange.Step, every frame of a world with ground): an armed pull fires here.
-    public static void TickPull(AltitudePass pass, string world, in AltitudeInput input)
+    // True when it moved the level clock (the caller's input for this frame is then stale: AltitudeChange.Step reads it again).
+    public static bool TickPull(AltitudePass pass, string world, in AltitudeInput input)
     {
-        if (!PullArmed) return;
-        if (!DeveloperUnlocks.Enabled) { Disarm(); return; }
-        if (pass == null || string.IsNullOrEmpty(world)) return;
-        if (!input.live || input.blocked || input.bossNear || input.forceClimb) return;
+        if (!PullArmed) return false;
+        if (!DeveloperUnlocks.Enabled) { Disarm(); return false; }
+        if (pass == null || string.IsNullOrEmpty(world)) return false;
+        if (!input.live || input.blocked || input.bossNear || input.forceClimb) return false;
         var plan = AltitudeTuning.For(world);
-        if (!plan.Valid) return;   // (Space: no ground; the next world)
+        if (!plan.Valid) return false;   // (Space: no ground; the next world)
         var phase = pass.Phase;
-        if (phase == AltitudePhase.Warn || phase == AltitudePhase.Dive) { PullArmed = false; return; }   // already on its way
+        if (phase == AltitudePhase.Warn || phase == AltitudePhase.Dive) { PullArmed = false; return false; }   // already on its way
         if (phase == AltitudePhase.Done || phase == AltitudePhase.Low || phase == AltitudePhase.Climb || phase == AltitudePhase.Stall)
         {
-            if (phase != AltitudePhase.Done) return;   // a pass under way: let it finish first
+            if (phase != AltitudePhase.Done) return false;   // a pass under way: let it finish first
             AltitudeChange.DevRestartPass();
         }
         PullArmed = false;
         Pulls++;
         SetClock(plan.diveAt - AltitudeTuning.WarnSeconds);
         LastResult = "DESCENDING: THE PULL IN " + AltitudeTuning.WarnSeconds.ToString("0") + " S";
+        return true;
     }
 
     static void SetClock(float clock)

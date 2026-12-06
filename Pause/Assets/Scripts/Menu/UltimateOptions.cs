@@ -51,8 +51,16 @@ public class UltimateOptions : MonoBehaviour
         Refresh();
     }
 
+    void Update()
+    {
+        // the FEATURE FLAGS page can switch the feature off while this screen is open: the row goes, and a tap never rewrites
+        // the saved mode (Release130VerifyTest)
+        if (row != null && row.activeSelf != UltimateSettings.Available) row.SetActive(UltimateSettings.Available);
+    }
+
     public void Toggle()
     {
+        if (!UltimateSettings.Available) return;
         UltimateSettings.Choose(UltimateSettings.Mode == UltimateMode.PullBack ? UltimateMode.Auto : UltimateMode.PullBack);
         PrefsSaver.SaveNow();
         Refresh();

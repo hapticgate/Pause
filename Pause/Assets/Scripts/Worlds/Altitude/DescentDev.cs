@@ -53,19 +53,21 @@ public static class DescentDev
         return plan.Valid ? plan.diveAt - AltitudeTuning.WarnSeconds - LeadSeconds : -1f;
     }
 
-    // One frame (AltitudeChange.Step), dt scaled.
-    public static void Tick(AltitudePass pass, string world, in AltitudeInput input, float dt)
+    // One frame (AltitudeChange.Step), dt scaled. True when the level clock was moved this frame: the input the caller read
+    // before it is stale (a pass restarted at Cruise and stepped with the OLD clock, past its climb, went straight back to
+    // Done -- the replay never played), so AltitudeChange.Step reads it again.
+    public static bool Tick(AltitudePass pass, string world, in AltitudeInput input, float dt)
     {
-        DevActions.TickPull(pass, world, input);   // (FEATURE FLAGS > START GRAVITY PULL NOW, armed)
-        if (!RushEnabled || string.IsNullOrEmpty(world)) { clock = 0f; skippedWorld = null; return; }
-        if (!input.live || input.blocked || input.bossNear || input.forceClimb) return;
+        if (DevActions.TickPull(pass, world, input)) return true;   // (FEATURE FLAGS > START GRAVITY PULL NOW, armed)
+        if (!RushEnabled || string.IsNullOrEmpty(world)) { clock = 0f; skippedWorld = null; return false; }
+        if (!input.live || input.blocked || input.bossNear || input.forceClimb) return false;
         float target = TargetClock(world);
         if (target < 0f)
         {
             // no pass here (Space): on to its boss, like BOSS RUSH
             clock += dt;
             if (clock >= BossConfig.DevRushAfterSeconds) { clock = 0f; if (BossOverride != null) BossOverride(); else BossDev.TriggerNow(); }
-            return;
+            return false;
         }
         // LOOP: the pass is over -- wind the level back and play it again
         if (LoopEnabled && skippedWorld == world && (pass.Phase == AltitudePhase.Done || (pass.StaysLow && pass.Locked && pass.Phase == AltitudePhase.Low)))
@@ -73,14 +75,15 @@ public static class DescentDev
             Replays++;
             AltitudeChange.DevRestartPass();
             Skip(target);
-            return;
+            return true;
         }
-        if (skippedWorld == world || pass.Phase != AltitudePhase.Cruise || input.levelClock >= target) { clock = 0f; return; }
+        if (skippedWorld == world || pass.Phase != AltitudePhase.Cruise || input.levelClock >= target) { clock = 0f; return false; }
         clock += dt;
-        if (clock < BossConfig.DevRushAfterSeconds) return;
+        if (clock < BossConfig.DevRushAfterSeconds) return false;
         clock = 0f;
         skippedWorld = world;
         Skip(target);
+        return true;
     }
 
     static void Skip(float levelClock)

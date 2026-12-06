@@ -298,6 +298,12 @@ public static class TestHarness
             for (int id = 0; id <= shopingShips.RosterTotal; id++)
                 for (int n = 1; n < ShipSkins.PerShip; n++)
                     PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(id, n));
+            // ... and no limit-break steps (they are part of what a save spent: Season2Migration.SpentOf).
+            for (int id = 0; id <= shopingShips.RosterTotal; id++)
+            {
+                PlayerPrefs.DeleteKey(ShipLimitBreak.HeartsKey(id));
+                PlayerPrefs.DeleteKey(ShipLimitBreak.DronesKey(id));
+            }
         }
 
         public void Dispose()

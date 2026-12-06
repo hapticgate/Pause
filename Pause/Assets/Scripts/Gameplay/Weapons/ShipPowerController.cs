@@ -229,7 +229,8 @@ public class ShipPowerController : MonoBehaviour
             cooldown = RollCooldown();
             timer = cooldown;
         }
-        if (manual && pullWanted > 0f && TryPullFire(running, transit)) pullWanted = 0f;
+        // (not into a stopped clock: a first-time hint's self-pause freezes the world with the finger still down)
+        if (manual && pullWanted > 0f && TryPullFire(running && Time.timeScale > 0f, transit)) pullWanted = 0f;
 
         // after the ultimate, so a free shot waiting on it goes right after
         ServiceFreeShots(running && Time.timeScale > 0f);

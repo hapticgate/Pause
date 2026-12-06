@@ -89,8 +89,8 @@ public static class Season2Migration
 
     public struct Spent
     {
-        public long ships, skins, boosters;
-        public long Total { get { return ships + skins + boosters; } }
+        public long ships, skins, boosters, limitBreak;
+        public long Total { get { return ships + skins + boosters + limitBreak; } }
         public long Refund { get { return Total * SeasonConfig.RefundPercent / 100; } }   // whole dust, rounded down
     }
 
@@ -108,6 +108,18 @@ public static class Season2Migration
                        + (long)Math.Max(0, s.boostClearBought) * Whole(Boosters.HazardClearPrice)
                        + (long)(Math.Max(0, s.boostHomingBought) + Math.Max(0, s.boostHomingBought5m)) * Whole(Boosters.HomingPrice)
                        + (long)Math.Max(0, s.boostRushBought) * Whole(Boosters.AtomRushPrice);
+        // Limit-break steps (1.3.0; a Season 1 save has none, so Season 2's refund is unchanged): the next reset takes
+        // them back with the colours (ResetToStock), so their ladder cost is part of what it refunds.
+        var hearts = ProgressSnapshot.LimitCounts(s.limitHearts);
+        var drones = ProgressSnapshot.LimitCounts(s.limitDrones);
+        var broken = new HashSet<int>(hearts.Keys);
+        broken.UnionWith(drones.Keys);
+        foreach (int id in broken)
+        {
+            int h, d;
+            hearts.TryGetValue(id, out h); drones.TryGetValue(id, out d);
+            spent.limitBreak += Whole(ShipLimitBreak.CostOf(id, h, d));
+        }
         return spent;
     }
 
@@ -150,6 +162,10 @@ public static class Season2Migration
         s.spawnShip = PremiumShips.IsPremium(s.spawnShip) && ships.Contains(s.spawnShip) ? s.spawnShip : ShipId.Starter;
         s.ownedSkins = new int[0];
         s.equippedSkins = new int[0];
+        // ... and the limit-break steps bought on top of them (else they would sit dormant, unrefunded, and come back
+        // free with the colours)
+        s.limitHearts = new int[0];
+        s.limitDrones = new int[0];
         s.boostDustBought = s.boostDustBought5m = s.boostDustUsedMs = 0;
         s.boostClearBought = s.boostClearUsed = 0;
         s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
@@ -520,7 +536,7 @@ public static class Season2Migration
         var spent = SpentOf(before);
         return "dust " + Mathf.FloorToInt(before.currency) + " -> " + Mathf.FloorToInt(after.currency)
              + " (+" + refund + " = " + SeasonConfig.RefundPercent + "% of " + spent.Total + " spent: ships " + spent.ships
-             + ", skins " + spent.skins + ", boosters " + spent.boosters + ")"
+             + ", skins " + spent.skins + ", boosters " + spent.boosters + ", limit break " + spent.limitBreak + ")"
              + "; ships " + Ids(before.boughtShips) + " -> " + Ids(after.boughtShips)
              + "; flown " + before.spawnShip + " -> " + after.spawnShip
              + "; skins " + (before.ownedSkins ?? new int[0]).Length + " -> " + (after.ownedSkins ?? new int[0]).Length

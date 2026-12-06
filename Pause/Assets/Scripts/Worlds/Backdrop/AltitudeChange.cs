@@ -121,7 +121,12 @@ public static class AltitudeChange
         string world = set.Spec.world;
         var input = InputOverride != null ? InputOverride() : Read(world);
         if (!AltitudeTuning.Enabled) input.live = false;   // the switch wins over everything (a pass under way climbs back out)
-        DescentDev.Tick(pass, world, input, dt);           // (developer: DESCENT RUSH jumps the level to the pass)
+        if (DescentDev.Tick(pass, world, input, dt))       // (developer: DESCENT RUSH jumps the level to the pass)
+        {
+            // ... which moved the level clock: this frame's pass reads the clock it was moved to
+            input = InputOverride != null ? InputOverride() : Read(world);
+            if (!AltitudeTuning.Enabled) input.live = false;
+        }
         if (pass.Step(dt, input))
         {
             Banner(AltitudeTuning.WarnBanner);

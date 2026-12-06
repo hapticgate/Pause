@@ -309,7 +309,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
                 else if (PullBackHint.OnCharged()) Fire(HintId.PullBack);
             }
         }
-        if (!IsSeen(HintId.PullBackOffer) && !power.Manual && lastUltimates >= 0 && power.UltimatesFired > lastUltimates)
+        if (!IsSeen(HintId.PullBackOffer) && UltimateSettings.Available && !power.Manual && lastUltimates >= 0 && power.UltimatesFired > lastUltimates)
             Fire(HintId.PullBackOffer);
         lastBanks = power.BanksEarned;
         lastPullsFired = power.PullsFired;

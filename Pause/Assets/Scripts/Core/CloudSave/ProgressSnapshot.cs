@@ -144,6 +144,10 @@ public class ProgressSnapshot
     // Not serialized: the parsed blob had no iapDustPurchases field (written by a build before the ledger), so its
     // set says nothing about which packs its balance already holds (ProgressMerge.PackDustMissing).
     [NonSerialized] public bool iapLedgerUnknown;
+    // Not serialized: the parsed blob had no limit-break / planet-skip fields (rewritten by a build before 1.3.0, which
+    // drops them). Its balance may already be net of steps another device bought, and may already hold the first-skip
+    // reward, so the merge neither charges for those steps again nor pays the reward again (ProgressMerge).
+    [NonSerialized] public bool limitBreakUnknown, planetSkipUnknown;
 
     // All pack dust ever bought, and the pack dust bought since the last season reset (derived from the set).
     public long IapDustLifetime { get { return IapDustLedger.Lifetime(iapDustPurchases); } }
@@ -530,6 +534,8 @@ public class ProgressSnapshot
         snapshot.fusionLog = FusionDiscoveryStore.Normalize(snapshot.fusionLog);
         snapshot.iapDustPurchases = IapDustLedger.Normalize(snapshot.iapDustPurchases);
         snapshot.iapLedgerUnknown = json.IndexOf("\"iapDustPurchases\"", StringComparison.Ordinal) < 0;
+        snapshot.limitBreakUnknown = json.IndexOf("\"limitHearts\"", StringComparison.Ordinal) < 0;
+        snapshot.planetSkipUnknown = json.IndexOf("\"skipRewarded\"", StringComparison.Ordinal) < 0;
         return ParseResult.Ok;
     }
 

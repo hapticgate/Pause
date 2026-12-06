@@ -215,9 +215,13 @@ public static class ProgressMerge
 
     // The dust of the limit-break steps `other` bought that `newer` has not: the price ladders are per kind, so the cost of the
     // merged count less newer's own is exactly what those steps cost (ShipLimitBreak.CostOf).
+    // Zero when newer's blob has no limit-break fields at all (a build before 1.3.0 rewrote it and dropped them): that
+    // device merged the other side's balance, already net of the steps, so charging here would charge them again on
+    // every such rewrite. The steps themselves are kept either way (MergeLimit).
     public static float UnpaidLimitBreak(ProgressSnapshot newer, ProgressSnapshot other)
     {
         float total = 0f;
+        if (newer == null || other == null || newer.limitBreakUnknown) return 0f;
         var nh = ProgressSnapshot.LimitCounts(newer.limitHearts); var nd = ProgressSnapshot.LimitCounts(newer.limitDrones);
         var oh = ProgressSnapshot.LimitCounts(other.limitHearts); var od = ProgressSnapshot.LimitCounts(other.limitDrones);
         var ids = new HashSet<int>(oh.Keys);
@@ -251,7 +255,8 @@ public static class ProgressMerge
     // The first-skip reward (PlanetSkip) paid only on `other`: newer's balance never held it, so it is added once.
     public static float SkipRewardMissing(ProgressSnapshot newer, ProgressSnapshot other)
     {
-        if (newer == null || other == null) return 0f;
+        // (a blob from a build before 1.3.0 has no flag to say: its balance came from a merge that may hold the reward)
+        if (newer == null || other == null || newer.planetSkipUnknown) return 0f;
         return other.skipRewarded && !newer.skipRewarded ? PlanetSkip.FirstSkipDust : 0f;
     }
 

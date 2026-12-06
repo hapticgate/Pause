@@ -9,7 +9,8 @@ using UnityEngine;
 //
 // Saved locally (PlayerPrefs "shopAdWatches": the paid watches' UTC unix seconds, comma-separated, only the ones still
 // inside the window are kept). A clock set back so a stored watch sits in the future does not block for longer than
-// one window: such a stamp is treated as made now at most.
+// one window: such a stamp is treated as made now at most, and is saved as that (the first read after the clock went
+// back), so the window then runs out with real time instead of staying "just watched" until the clock catches up.
 public static class ShopAdLimit
 {
     public const int MaxPerWindow = 2;
@@ -29,14 +30,16 @@ public static class ShopAdLimit
         long now = NowSeconds, w = WindowSeconds;
         string raw = PlayerPrefs.GetString(Key, "");
         if (string.IsNullOrEmpty(raw)) return list;
+        bool clamped = false;
         foreach (var part in raw.Split(','))
         {
             long t;
             if (!long.TryParse(part, out t)) continue;
-            if (t > now) t = now;                 // (a clock set back: never blocks past one window)
+            if (t > now) { t = now; clamped = true; }   // (a clock set back: never blocks past one window)
             if (now - t < w) list.Add(t);
         }
         list.Sort();
+        if (clamped) PlayerPrefs.SetString(Key, string.Join(",", list));   // ... counted from now on, not from the future stamp
         return list;
     }
 
