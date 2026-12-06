@@ -92,7 +92,7 @@ public static class RushGuns
     // One frame (GravityRun.Step, dt scaled): the held gun runs down, the pickups come in while the elites are held down low.
     public static void Step(float dt, bool active, bool low, float runClock)
     {
-        if (!active) { if (Armed != RushGun.None || LivePickups > 0) EndRun(); return; }
+        if (!active || !FeatureFlags.On(FeatureFlags.RushGuns)) { if (Armed != RushGun.None || LivePickups > 0) EndRun(); return; }   // (FEATURE FLAGS)
         if (Armed != RushGun.None && dt > 0f)
         {
             Left -= dt;

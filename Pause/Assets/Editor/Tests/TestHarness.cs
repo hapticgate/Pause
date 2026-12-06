@@ -274,6 +274,8 @@ public static class TestHarness
             // Written raw, not via SetEnabled, so nothing is restored here;
             // the key itself is put back on Dispose like every other pref.
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+            // ... and with no developer FEATURE FLAGS override (the editor's own prefs may hold some; put back on Dispose).
+            FeatureFlags.ClearForTests();
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -580,6 +582,8 @@ public static class TestHarness
         keys.AddRange(Season2Migration.AllKeys);
         // Planet skips (PlanetSkip: the orbit slingshot's masks, first-skip flag and count).
         keys.AddRange(PlanetSkip.AllKeys);
+        // Developer FEATURE FLAGS overrides.
+        keys.AddRange(FeatureFlags.AllKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

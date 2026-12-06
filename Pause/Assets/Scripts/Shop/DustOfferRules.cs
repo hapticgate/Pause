@@ -34,7 +34,7 @@ public static class DustOfferRules
     // The offer's bonus for a pack of `dust`: 25%, rounded up (850 -> 213, 2,500 -> 625, 6,000 -> 1,500).
     public static int BonusFor(int dust)
     {
-        if (dust <= 0) return 0;
+        if (dust <= 0 || !FeatureFlags.On(FeatureFlags.DustOfferBonus)) return 0;   // (developer FEATURE FLAGS)
         return (int)(((long)dust * BonusPercent + 99) / 100);
     }
 

@@ -75,6 +75,7 @@ public static class DustOffer
     public static bool TryBuild(int id, float balance, out Offer offer)
     {
         offer = default(Offer);
+        if (!FeatureFlags.On(FeatureFlags.DustOffer)) return false;   // (developer FEATURE FLAGS)
         int? price = NextUpgradePrice != null ? NextUpgradePrice(id) : null;
         if (!price.HasValue || price.Value <= 0) return false;
         int shortfall = DustOfferRules.Shortfall(price.Value, balance);

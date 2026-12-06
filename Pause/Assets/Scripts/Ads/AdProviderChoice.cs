@@ -57,7 +57,7 @@ public static class AdProviderChoice
     {
         get
         {
-            if (!active.HasValue) active = Resolve(Compiled, ReadRemote());
+            if (!active.HasValue) active = FeatureFlags.On(FeatureFlags.AdMob) ? AdProviderKind.AdMob : Resolve(Compiled, ReadRemote());   // (FEATURE FLAGS)
             return active.Value;
         }
     }

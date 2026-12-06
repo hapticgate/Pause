@@ -183,6 +183,15 @@ public static class PortalPressure
         Chip = ChipPrefix;
         Refresh();
         Raise(Signal.Open);
+        DevActions.OnPortalOpened();   // (developer: JUMP TO PORTAL DANGER 10, armed)
+    }
+
+    // Developer (DevActions): the open portal's clock jumps forward to `seconds`, as if flown -- every DANGER number passed
+    // on the way is survived in order (the slingshot then waits only for the next one).
+    public static void DevJumpTo(float seconds)
+    {
+        if (!Active || !DeveloperUnlocks.Enabled || seconds <= Seconds) return;
+        Tick(seconds - Seconds);
     }
 
     // WorldManager: one flying frame with the portal open.

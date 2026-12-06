@@ -56,6 +56,7 @@ public static class DescentDev
     // One frame (AltitudeChange.Step), dt scaled.
     public static void Tick(AltitudePass pass, string world, in AltitudeInput input, float dt)
     {
+        DevActions.TickPull(pass, world, input);   // (FEATURE FLAGS > START GRAVITY PULL NOW, armed)
         if (!RushEnabled || string.IsNullOrEmpty(world)) { clock = 0f; skippedWorld = null; return; }
         if (!input.live || input.blocked || input.bossNear || input.forceClimb) return;
         float target = TargetClock(world);

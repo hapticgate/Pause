@@ -814,6 +814,17 @@ public class WorldManager : MonoBehaviour
         levelSeconds = total - left;
     }
 
+    // JUMP TO PORTAL DANGER 10 (DevActions): the level's gateway now, without its boss -- the same OpenPortal the level's end
+    // takes (a lift-off / planetfall plays as usual). False (nothing done) outside a level in flight.
+    public bool DevOpenGateway()
+    {
+        if (!DeveloperUnlocks.Enabled || !levelBegun || portalOpen || BossEncounter.Running || WorldEntry.Active ||
+            WorldTransition.InProgress || OrbitSling.Active || buttonClicks.playerDied) return false;
+        distanceLeft = 0f;
+        OpenPortal();
+        return true;
+    }
+
     // BOSS RUSH FINAL (BossDev.TriggerFinal): straight to the final world,
     // no points for the worlds skipped. Its lift-off loops to Space.
     public void DevJumpToFinal()

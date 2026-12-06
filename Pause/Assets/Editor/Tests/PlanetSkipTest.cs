@@ -75,7 +75,7 @@ public static class PlanetSkipTest
 
     // ---- fixtures (as OpenPortalTest's) ---------------------------------------------------
 
-    static void FreshScene(int world, int highest)
+    internal static void FreshScene(int world, int highest)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         BossEncounter.ResetRun();
@@ -109,7 +109,7 @@ public static class PlanetSkipTest
         ResumeSlowMo.ResetRun();
     }
 
-    static WorldManager World(int runStart = 0)
+    internal static WorldManager World(int runStart = 0)
     {
         var wm = new GameObject("~WorldManager").AddComponent<WorldManager>();
         wm.SendMessage("Awake");
@@ -122,7 +122,7 @@ public static class PlanetSkipTest
 
     // The level flown and the boss dealt with: the real EndLevel path opens the gateway. The final world's gateway
     // is the portal round to Space that its lift-off's flight opens (OpenGateway flown), as in the game.
-    static void OpenGateway(WorldManager wm)
+    internal static void OpenGateway(WorldManager wm)
     {
         typeof(BossEncounter).GetField("doneWorld", Stat).SetValue(null, WorldManager.CurrentIndex);
         typeof(WorldManager).GetField("distanceLeft", Inst).SetValue(wm, 0f);
@@ -144,7 +144,7 @@ public static class PlanetSkipTest
     }
 
     // One flying frame: the level / portal clock, the portal, the sling and the arrival.
-    static void Fly(WorldManager wm)
+    internal static void Fly(WorldManager wm)
     {
         frame++;
         if (WorldManager.Flying) wm.Tick(Dt);
@@ -154,20 +154,20 @@ public static class PlanetSkipTest
     }
 
     // Flies until the sling has begun (or `seconds` of flight are up). Returns the seconds flown.
-    static float FlyToSling(WorldManager wm, float seconds = 200f)
+    internal static float FlyToSling(WorldManager wm, float seconds = 200f)
     {
         float t = 0f;
         for (int i = 0; i < (int)(seconds / Dt) && OrbitSling.Live == null; i++) { Fly(wm); t += Dt; }
         return t;
     }
 
-    static void FinishSling()
+    internal static void FinishSling()
     {
         if (OrbitSling.Live != null) OrbitSling.Live.Complete();
         for (int i = 0; i < 200 && PortalArrival.Live != null; i++) PortalArrival.Live.Step(Dt);
     }
 
-    static void Clean(WorldManager wm)
+    internal static void Clean(WorldManager wm)
     {
         if (OrbitSling.Live != null) Object.DestroyImmediate(OrbitSling.Live.gameObject);
         if (PortalArrival.Live != null) Object.DestroyImmediate(PortalArrival.Live.gameObject);
@@ -176,7 +176,7 @@ public static class PlanetSkipTest
         PortalPressure.Reset();
     }
 
-    static void ResetSaves()
+    internal static void ResetSaves()
     {
         foreach (string k in PlanetSkip.AllKeys) PlayerPrefs.DeleteKey(k);
         AchievementStore.ResetAll();

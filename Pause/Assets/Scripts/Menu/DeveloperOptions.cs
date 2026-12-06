@@ -12,6 +12,8 @@ using UnityEngine.UI;
 // UPDATE CHECK: REAL / CHIP / CARD (ForceUpdate.DebugKey: shows the update chip or the UPDATE REQUIRED card on purpose;
 // dev builds never block on the server's word), and above it AD TEST SUITE (the ad mediation SDK's integration test
 // suite: AdManager.LaunchTestSuite; only a build with the "Pause DEV" ad IDs has one, otherwise it says NOT AVAILABLE).
+// On top of them all, FEATURE FLAGS opens FeatureFlagsPanel: every runtime feature switch (FeatureFlags) and the DEV ACTIONS
+// (JUMP TO PORTAL DANGER 10, START GRAVITY PULL NOW: DevActions).
 //
 // Built at runtime from the screen's own "Tutorial" button, so it shares the
 // screen's font, size and transparent-button look; the labels are tinted
@@ -24,7 +26,7 @@ public class DeveloperOptions : MonoBehaviour
     const float RowH = 88f;   // rows are 90 apart (47, -43, -133)
 
     Text toggleLabel, worldLabel, bossLabel, fusionLabel, dustLabel, wipeLabel, seasonLabel, descentLabel, updateLabel, adSuiteLabel;
-    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow, updateRow, adSuiteRow;
+    GameObject worldRow, bossRow, fusionRow, dustRow, wipeRow, seasonRow, descentRow, updateRow, adSuiteRow, flagsRow;
 
     // Row y for the two dust tools: one pitch above LEADERBOARD SETTINGS (340), so they join the
     // Options column (and its scroll on short screens) without touching any existing row.
@@ -38,6 +40,9 @@ public class DeveloperOptions : MonoBehaviour
     // AD TEST SUITE: one pitch above that.
     public const float AdSuiteToolY = UpdateToolY + 90f;
     public const string AdSuiteCaption = "AD TEST SUITE", AdSuiteMissing = "AD TEST SUITE  NOT AVAILABLE";
+    // FEATURE FLAGS (FeatureFlagsPanel: every runtime switch, and the DEV ACTIONS): the top of the developer block.
+    public const float FeatureFlagsY = AdSuiteToolY + 90f;
+    public const string FeatureFlagsRowName = "DeveloperFeatureFlags", FeatureFlagsCaption = "FEATURE FLAGS";
     const float FeedbackSeconds = 1.6f;
     float wipeArmedAt = -1f, feedbackUntil = -1f, wipedUntil = -1f;
     string dustFeedback;
@@ -113,6 +118,12 @@ public class DeveloperOptions : MonoBehaviour
         adSuiteRow = Clone(template, parent, "DeveloperAdTestSuite",
                            new Vector2(0f, AdSuiteToolY), new Vector2(540f, RowH), LaunchAdTestSuite);
         adSuiteLabel = Label(adSuiteRow);
+
+        // The FEATURE FLAGS page (developer mode only, like every row above the switch).
+        flagsRow = Clone(template, parent, FeatureFlagsRowName,
+                         new Vector2(0f, FeatureFlagsY), new Vector2(540f, RowH), () => FeatureFlagsPanel.Open());
+        var flagsLabel = Label(flagsRow);
+        if (flagsLabel != null) flagsLabel.text = FeatureFlagsCaption;
 
         Refresh();
     }
@@ -257,6 +268,7 @@ public class DeveloperOptions : MonoBehaviour
         if (descentRow != null) descentRow.SetActive(on);
         if (updateRow != null) updateRow.SetActive(on);
         if (adSuiteRow != null) adSuiteRow.SetActive(on);
+        if (flagsRow != null) flagsRow.SetActive(on);
         if (adSuiteLabel != null) adSuiteLabel.text = adSuiteFeedback ?? AdSuiteCaption;
         if (updateLabel != null) updateLabel.text = ForceUpdate.DebugLabel(ForceUpdate.DebugOverride);
         if (descentLabel != null) descentLabel.text = DescentDev.RushLabel(DescentDev.RushMode);
