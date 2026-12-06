@@ -63,7 +63,6 @@ public static class GravityRunTest
             CloudRamp("Storm");
             Rewards("Ember");
             Rewards("Tide");
-            RushGunWindow("Ember");
             foreach (var d in GroundCannonTuning.All) if (d.index == 4) CannonVariety(d);
             CannonFamily();
             Turrets("Ember");
@@ -588,47 +587,6 @@ public static class GravityRunTest
         Check(world + ": x" + GravityRunTuning.DustMultiplier + " DUST, x" + GravityRunTuning.AtomMultiplier + " ATOMS, x" + GravityRunTuning.FireRateMultiplier + " FIRE RATE on exactly from the pull to the boss approach -- " +
               inWindow + " frames in, " + before + " before, " + after + " after, " + wrong + " wrong" + firstWrong,
               inWindow > 60 * 30 && before > 30 && after > 30 && wrong == 0);
-    }
-
-    // THE RUSH GUNS ARE TEMPORARY: they come only in the run, arm the squad, and are gone -- the gun and every pickup still on
-    // the board -- at the boss approach; outside the run a pickup arms nothing; nothing of them is ever saved.
-    static void RushGunWindow(string world)
-    {
-        var wb = Fresh(world);
-        var plan = AltitudeTuning.For(world);
-        GravityRun.ResetCounters();
-        RushGuns.SpawnAtOverride = () => pilot.position + new Vector3(0f, 6f, 0f);
-        try
-        {
-            Check(world + ": no rush gun can be armed before the run", !RushGuns.Arm(RushGun.Scatter) && RushGuns.Armed == RushGun.None);
-            Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
-            StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + GravityRunTuning.GunFirstSeconds + .5f);
-            int spawned = RushGuns.Spawned;
-            bool armed = RushGuns.Arm(RushGun.Lance);
-            RushGuns.Volley v;
-            bool shaped = RushGuns.Shape(out v);
-            Check(world + ": down low the rush guns come in (" + spawned + " pickups) and one arms the squad (LANCE: " + v.shots + " bolt, " + v.damage + " hearts, pierce " + v.pierce + ")",
-                  spawned >= 1 && armed && shaped && RushGuns.Armed == RushGun.Lance && v.pierce > 0);
-            bool distinct = RushGuns.Of(RushGun.Scatter).shots > 1 && RushGuns.Of(RushGun.Lance).pierce > 0 && RushGuns.Of(RushGun.Flak).shards > 0 && RushGuns.Of(RushGun.Flak).arc > 0;
-            Check("three distinct rush guns: SCATTER fans " + RushGuns.Of(RushGun.Scatter).shots + " pellets, LANCE pierces, FLAK bursts and arcs; each has its pickup art and its own bolt",
-                  distinct && RushGunArt.Pickup(RushGun.Scatter) != null && Resources.Load<Sprite>(RushGunArt.Root + "scatter") != null &&
-                  Resources.Load<Sprite>(RushGunArt.Root + "lance") != null && Resources.Load<Sprite>(RushGunArt.Root + "flak") != null &&
-                  RushGunArt.Bolt(RushGun.Scatter) != RushGunArt.Bolt(RushGun.Lance) && RushGunArt.Bolt(RushGun.Flak) != RushGunArt.Bolt(RushGun.Lance));
-            // re-arm just before the boss approach so the gun is still held there
-            clock = plan.climbAt - AltitudeTuning.WindDownSeconds - .5f;
-            StepLive(wb, .3f);
-            RushGuns.Arm(RushGun.Flak);
-            bool heldBefore = RushGuns.Armed == RushGun.Flak;
-            int liveBefore = RushGuns.LivePickups;
-            StepLive(wb, .5f);
-            bool approached = AltitudeChange.Pass.WindDowns > 0;
-            Check(world + ": AT THE BOSS APPROACH the rush gun ends (" + (heldBefore ? "held" : "not held") + " -> " + RushGuns.Armed + ") and the pickups still on the board go (" + liveBefore + " -> " + RushGuns.LivePickups + ")",
-                  heldBefore && approached && RushGuns.Armed == RushGun.None && RushGuns.LivePickups == 0 && !GravityRun.Active);
-            Check(world + ": ... and after it no pickup arms anything", !RushGuns.Arm(RushGun.Scatter) && RushGuns.Armed == RushGun.None);
-            string src = System.IO.File.ReadAllText("Assets/Scripts/Gameplay/Weapons/RushGuns.cs");
-            Check("the rush guns are never saved (no PlayerPrefs, no save data in RushGuns)", !src.Contains("PlayerPrefs") && !src.Contains("SaveData") && !src.Contains("GameSave"));
-        }
-        finally { RushGuns.SpawnAtOverride = null; RushGuns.EndRun(); }
     }
 
     // ------------------------------------------------------------------ the cannon varieties --

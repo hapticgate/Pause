@@ -604,14 +604,6 @@ public class collisionDetection : MonoBehaviour {
                 }
                 coreCoin.Consume();
             }
-            else if (hit.gameObject.TryGetComponent(out RushGunPickup rushGun))
-            {
-                // A RUSH GUN (the gravity run's temporary guns): the squad is armed with it until it runs out or the boss approaches
-                if (!rushGun.TryClaim()) return;
-                if (RushGuns.Arm(rushGun.kind))
-                    AtomUpgradePopup(RushGuns.Name(rushGun.kind) + " GUN", RushGuns.Hint(rushGun.kind), RushGuns.Colour(rushGun.kind), "RUSH " + Mathf.RoundToInt(GravityRunTuning.GunHoldSeconds) + "s");
-                rushGun.Consume();
-            }
             else if (hit.gameObject.TryGetComponent(out DroneRewardPickup droneReward))
             {
                 int slot = DroneSquad.AddBossDrone();

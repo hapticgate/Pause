@@ -504,10 +504,8 @@ planet's allowance), drone fire rate x1.5 (`FloatieTuning.Cooldown`).
 **Feel:** a warm amber edge vignette pulsing on the song's beat, the song's pitch x1.05, a light heartbeat haptic every 2
 beats, the speed lines held brighter (.22).
 
-**Rush guns** (`RushGuns`, temporary): pickups come in 2.5 s after the pull, then every 8 s, and where an elite is shot
-down. One arms the squad for 12 s: SCATTER (5-pellet 44 deg fan, .5 heart each), LANCE (one 2-heart slug, pierces 3),
-FLAK (one shell bursting into 2 shards + an arc). At the boss approach the gun and any uncollected pickups are gone; nothing
-is saved.
+**Rush guns:** removed in 1.3.0 before release (user: "normal attoms and drone upgrades is enough"). The gravity run has no
+pickups of its own: its rewards are the x3 dust, x2 atoms and the faster drone guns.
 
 **Cannon varieties.** A 4th cannon per world (24 types), all long guns, each through the same budget:
 Rail (Frost "Glacier Rail", Tide "Harpoon Rail": a .6 s glint, then 4 slugs on one point .22 s apart),

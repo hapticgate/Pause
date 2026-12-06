@@ -158,7 +158,6 @@ public class FloatieBullet : MonoBehaviour
         public ClearTarget ignore;   // a shard's parent: it starts inside it
         public int source;           // the floatie (0-based) that fired it: the battery's fair share counts bullets by it
         public int tier;
-        public RushGun rush;         // fired by a rush gun (RushGuns: the gravity run's temporary guns): its bolt's drawing
         public bool celebrated;
         public bool rapid;           // RAPID is active: a slightly longer tail
         public static Mods Plain { get { return new Mods { damage = 1f }; } }
@@ -252,7 +251,7 @@ public class FloatieBullet : MonoBehaviour
         age = 0f;
         transform.position = new Vector3(at.x, at.y, 0f);
         Face();
-        body.sprite = mods.rush != RushGun.None ? RushGunArt.Bolt(mods.rush) : GunBoltArt.For(mods.tier);
+        body.sprite = GunBoltArt.For(mods.tier);
         // a little lifted toward white so the core reads on dark and light backdrops alike (the dark edge pixel carries the light ones)
         float lift = mods.celebrated ? .5f : mods.pierce > 0 ? .3f : .12f;
         body.color = new Color(Mathf.Lerp(tint.r, 1f, lift), Mathf.Lerp(tint.g, 1f, lift), Mathf.Lerp(tint.b, 1f, lift), Alpha);

@@ -9,8 +9,8 @@ using UnityEngine;
 //   THE ELITES   down low, ALWAYS ENGAGEABLE (ElitesHeld): a dogfight elite holds the board inside the guns' reach -- no
 //                break-off passes, no last-heart hide, no timed retreat, no roaming off the view -- and the guns hit it
 //                GunEliteDamage x as hard, through its shield links and plates.
-//   THE REWARDS  x3 star dust, x2 atoms of every kind, the drone guns firing x1.5 as fast, and the RUSH GUNS (RushGuns: new
-//                temporary gun pickups, gone at the boss approach, never saved).
+//   THE REWARDS  x3 star dust, x2 atoms of every kind, and the drone guns firing x1.5 as fast. (No pickups of
+//                its own: the 1.3.0 rush guns were removed -- user: "normal attoms and drone upgrades is enough".)
 //   THE FEEL     a warm edge tint pulsing on the song's beat, the song driven a touch faster, the speed lines held brighter.
 //
 // Every number is GravityRunTuning's. Stepped by AltitudeChange with the backdrop's SCALED dt (a PAUSE holds all of it); a
@@ -83,7 +83,6 @@ public static class GravityRun
         if (!active && wasActive) End();
         wasActive = active;
         if (active && dt > 0f) runClock += dt;
-        RushGuns.Step(dt, active, ElitesHeld, runClock);
         StepFeel(dt);
     }
 
@@ -97,7 +96,6 @@ public static class GravityRun
     static void End()
     {
         Ends++;
-        RushGuns.EndRun();
         for (int i = 0; i < owed.Length; i++) owed[i] = 0f;
     }
 
@@ -193,8 +191,7 @@ public static class GravityRun
         }
         pitched = false;
         MusicPitchNow = 1f;
-        RushGuns.EndRun();
     }
 
-    public static void ResetCounters() { Runs = Ends = Heartbeats = 0; RushGuns.ResetCounters(); }
+    public static void ResetCounters() { Runs = Ends = Heartbeats = 0; }
 }

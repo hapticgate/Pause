@@ -76,7 +76,6 @@ public static class FeatureFlags
     public static readonly Flag DustOfferBonus = Pull("dust_offer_bonus", "OFFER +25% BONUS", Group130, "DustOfferRules.BonusFor");
     public static readonly Flag UpgradeCardShort = Pull("upgrade_card_short", "UPGRADE CARD: SHORT", Group130, "UpgradeOfferRules.ChooseAny");
     public static readonly Flag GravityRun = Pull("gravity_run", "GRAVITY RUN RUSH", Group130, "GravityRun.Active: x3 dust, x2 atoms, x1.5 fire, held elites");
-    public static readonly Flag RushGuns = Pull("rush_guns", "RUSH GUNS", Group130, "RushGuns.Step");
     public static readonly Flag FourthCannon = Pull("cannon_4", "4TH CANNON TYPE", Group130, "GroundCannonTuning.TypeAt");
     public static readonly Flag CloudBuildUp = Pull("cloud_buildup", "CLOUD BUILD-UP", Group130, "AltitudeClouds.BuildSeconds / BuildGrow");
     // Off: the ultimate fires itself as before 1.3.0 (AUTO), Options has no ULTIMATE row, the cold open has no second lesson.

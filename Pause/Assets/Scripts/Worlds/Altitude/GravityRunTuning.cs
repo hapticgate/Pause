@@ -51,9 +51,5 @@ public static class GravityRunTuning
     public const int HeartbeatBeats = 2;              // a light heartbeat haptic every this many beats (OPTIONS > VIBRATION)
     public const float StreakAlpha = .22f;            // the speed lines held down low (AltitudeTuning.StreakLowAlpha .1 without)
 
-    // ---- the rush guns (RushGuns; new pickups, only down low) ----
-    public const float GunFirstSeconds = 2.5f;        // the first rush gun pickup comes in this long after the pull ends
-    public const float GunEverySeconds = 8f;          // then one every this long
-    public const float GunHoldSeconds = 12f;          // a collected rush gun arms the squad this long (a new one replaces it)
     public const float GunDropChance = 1f;            // an elite shot down in the rush drops one where it fell
 }

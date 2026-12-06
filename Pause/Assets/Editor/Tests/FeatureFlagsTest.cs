@@ -56,8 +56,6 @@ public static class FeatureFlagsTest
             DevActions.Disarm();
             DevActions.ClockOverride = null;
             DustOffer.ResetForTests();
-            RushGuns.SpawnAtOverride = null;
-            RushGuns.EndRun();
             AdProviderChoice.RemoteSource = null;
             AdProviderChoice.ResetForTests();
             AltitudeChange.InputOverride = null;
@@ -109,9 +107,9 @@ public static class FeatureFlagsTest
         Check("the registry has " + FeatureFlags.All.Count + " flags, at most 64 (the override masks)", FeatureFlags.All.Count > 0 && FeatureFlags.All.Count <= 64);
         Check("every id is unique and every flag is in a shown group", unique && grouped);
         Check("each flag has its own PlayerPrefs key under " + FeatureFlags.KeyPrefix, FeatureFlags.LimitBreak.Key == "featureFlag.limit_break");
-        Check("1.3.0 is all there: limit break, offer, +25%, short card, gravity run, rush guns, 4th cannon, cloud build-up, slingshot",
+        Check("1.3.0 is all there: limit break, offer, +25%, short card, gravity run, 4th cannon, cloud build-up, slingshot",
               FeatureFlags.Find("limit_break") != null && FeatureFlags.Find("dust_offer") != null && FeatureFlags.Find("dust_offer_bonus") != null &&
-              FeatureFlags.Find("upgrade_card_short") != null && FeatureFlags.Find("gravity_run") != null && FeatureFlags.Find("rush_guns") != null &&
+              FeatureFlags.Find("upgrade_card_short") != null && FeatureFlags.Find("gravity_run") != null && FeatureFlags.Find("rush_guns") == null &&
               FeatureFlags.Find("cannon_4") != null && FeatureFlags.Find("cloud_buildup") != null && FeatureFlags.Find("planet_skip") != null);
         Check("... and the pull-back ultimate: pullback_ultimate, in 1.3.0, ON by default",
               FeatureFlags.PullbackUltimate == FeatureFlags.Find("pullback_ultimate") && FeatureFlags.PullbackUltimate.Group == FeatureFlags.Group130 &&
@@ -165,17 +163,6 @@ public static class FeatureFlagsTest
             var c = new UpgradeOfferRules.Candidate { shipId = ShipId.Starter, skin = 2, price = 900f, title = "T", detail = "D" };
             UpgradeOfferRules.Candidate chosen; bool affordable;
             return UpgradeOfferRules.ChooseAny(100f, c, out chosen, out affordable) && !affordable;
-        }
-        if (f == FeatureFlags.RushGuns)
-        {
-            RushGuns.EndRun();
-            RushGuns.SpawnAtOverride = () => new Vector3(0f, 3f, 0f);
-            int before = RushGuns.Spawned;
-            RushGuns.Step(.1f, true, true, 0f);     // (the first frame down low books the first gun GunFirstSeconds on)
-            RushGuns.Step(.1f, true, true, 100f);
-            bool spawned = RushGuns.Spawned > before;
-            RushGuns.EndRun();
-            return spawned;
         }
         if (f == FeatureFlags.FourthCannon)
         {

@@ -160,7 +160,6 @@ public partial class EliteShip
         if (footprint != null) footprint.enabled = false;
         if (Attack != null) { Attack.OnDeath(); Attack.End(); }
         EliteRewards.Pay(this);
-        if (RushHeld && (cause == EliteDamage.PlayerWeapon || cause == EliteDamage.Teleport || cause == EliteDamage.ShieldRam)) RushGuns.EliteDown(transform.position);
         if (Died != null) Died(this, cause, LastHitBy);
         EliteDeath.Play(this, cause);
         // Brought down by the pilot: it may set off a DEATH COMBO.
