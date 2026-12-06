@@ -210,23 +210,46 @@ public class WorldManager : MonoBehaviour
 
     // Where the way on leads: the next planet, or (after the final world)
     // Space again, one loop on (LoopWorld).
+    // In an orbit slingshot's orbit (SlingAdvance) the way on is the planet waiting there (OrbitWorld).
     public static int PortalDestination
     {
-        get { return HasNext ? CurrentIndex + 1 : LoopWorld; }
+        get
+        {
+            var run = Instance;
+            if (run != null && run.orbitWorld >= 0) return run.orbitWorld;
+            return HasNext ? CurrentIndex + 1 : LoopWorld;
+        }
+    }
+
+    // ---- the orbit slingshot's chain (SlingAdvance) ----
+    // The world whose planet waits in orbit after a sling (its planetfall's approach, the gateway's pressure), or -1.
+    // CurrentIndex is still the world LEFT while it waits, as at any gateway; the arrival happens at its planetfall.
+    int orbitWorld = -1;
+    // The world left has been cleared (its bonus paid) by the chain's first sling: an arrival or a further sling
+    // never pays it again.
+    bool chainCleared;
+    // A sling of this chain passed over the run's start world: the loop was counted then, the arrival banner says so.
+    bool chainLooped;
+    public static int OrbitWorld { get { var run = Instance; return run != null ? run.orbitWorld : -1; } }
+    public static bool InSlingOrbit { get { return OrbitWorld >= 0; } }
+
+    void EndChain()
+    {
+        orbitWorld = -1;
+        chainCleared = chainLooped = false;
     }
 
     // The world whose planet the Space sky must show now: the gateway is open after a boss and leads on to a planet
     // (SpaceDirector.NextWorldPlanet). -1 otherwise (and on the way round to Space again: no planet).
-    // An orbit slingshot's end waits in the orbit of the world slung into (Planetfall.OrbitWaiting): its planet too.
+    // In an orbit slingshot's orbit: the planet waiting there (OrbitWorld).
     public static int OpenGatewayWorld
     {
         get
         {
             var run = Instance;
-            if (run == null) return -1;
-            if (run.portalOpen) return HasNext ? CurrentIndex + 1 : -1;
-            var fall = Planetfall.Live;
-            return Planetfall.OrbitWaiting && fall.Def != null ? fall.Def.world : -1;
+            if (run == null || !run.portalOpen) return -1;
+            if (run.orbitWorld >= 0) return run.orbitWorld;
+            return HasNext ? CurrentIndex + 1 : -1;
         }
     }
 
@@ -439,6 +462,7 @@ public class WorldManager : MonoBehaviour
         // world the pilot died in (RunStartWorld).
         string source = RunStartSource(startAtHighestUnlocked);
         spaceLegWorld = -1;
+        EndChain();
         CurrentIndex = RunStartWorld(startAtHighestUnlocked);
         runStartWorld = CurrentIndex;
         Debug.Log("[WorldManager] run start: " + Current.displayName + " (index " + CurrentIndex + ", source " + source +
@@ -660,14 +684,8 @@ public class WorldManager : MonoBehaviour
         WorldMusic.Apply(theme);
         WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // under the clouds: its boss, elites and boulders load before they are wanted
-        // (after an orbit slingshot: the arrival's own banner, "LOOP n" included)
-        string banner = orbitBanner ?? theme.displayName;
-        orbitBanner = null;
-        return banner;
+        return theme.displayName;
     }
-
-    // The banner an orbit slingshot's arrival holds back for its planetfall's clouds (SlingAdvance, ShowEntryWorld).
-    string orbitBanner;
 
     // Called by Portal when the player flies through.
     public void Advance() { Advance(true); }
@@ -682,61 +700,109 @@ public class WorldManager : MonoBehaviour
     {
         // An orbit slingshot owns the way on once it has begun (OrbitSling: it changes the world itself, SlingAdvance).
         if (OrbitSling.Active) return null;
+        // In a sling's orbit: the planet waiting there (its planetfall's switch). The world left was cleared and any end
+        // of the chain gone round by the sling; a loop counts here only on arriving on the start world.
+        if (orbitWorld >= 0)
+        {
+            if (!portalOpen) return null;
+            int to = orbitWorld;
+            return Arrive(to, LoopRules.CompletesLoop(to, runStartWorld), false, showBanner, crossfade);
+        }
         bool wrap = !HasNext;   // past the final world: round to Space again
         // The way round again only exists as an open portal.
         if (wrap && !portalOpen) return null;
         int destination = wrap ? LoopWorld : CurrentIndex + 1;
         // A loop counts only on arriving back at the world the run began on.
         bool loop = LoopRules.CompletesLoop(destination, runStartWorld);
-        return Arrive(destination, loop, wrap, showBanner, crossfade, -1, null);
+        return Arrive(destination, loop, wrap, showBanner, crossfade);
     }
 
     // ORBIT SLINGSHOT (OrbitSling; PlanetSkip has the rules): PORTAL DANGER 10 was survived, so the waiting
-    // gateway's planet swings the ship round itself and on to the world AFTER it -- the world the gateway leads to
-    // (PortalDestination) is skipped. The world left is cleared as on any way out (its bonus is paid); the skipped
-    // one pays nothing, is not entered and stays locked if never reached (PlanetSkip.RecordSkip); the world slung
-    // into is arrived at (bookkeeping, as through a portal). Passing over the run's start world completes the loop
-    // (LoopRules.SlingCompletesLoop); going round the end of the chain brings every boss back. OrbitSling calls
-    // it while its flash covers the view (`crossfade` false). Null: nothing changed (no gateway open).
+    // gateway's planet swings the ship round itself and on, past itself -- the world the gateway leads to
+    // (PortalDestination) is skipped. OrbitSling calls it while its flash covers the view (`crossfade` false). Null:
+    // nothing changed (no gateway open).
     //
-    // The sling flings the ship out into SPACE: the sky, rails, palette and music become (or stay) Space's, never the
-    // planet's surface, and the world slung into comes on station there -- its planetfall's approach, waiting for the
-    // ship (Planetfall.SpawnOrbit; no pressure, no second sling) -- and its usual descent takes the pilot down, the
-    // planet's presentation switching in under its clouds (ShowEntryWorld), as a run that starts on a planet does
-    // (Start). A sling into Space itself (from Storm), or one whose planet can't be drawn, shows the world at once.
+    // The sling itself books the LEAVING: the world left is cleared as on any way out (its bonus, once per chain); the
+    // skipped one pays nothing, is not entered and stays locked if never reached (PlanetSkip.RecordSkip, the first
+    // skip ever paid once); passing OVER the run's start world completes the loop; going round the end of the chain
+    // (past Desert or Space) brings every boss back.
+    //
+    // Then the ship is out in SPACE, in the ORBIT of the world after the skipped one: the sky, rails, palette and music
+    // are (or become) Space's -- never the planet's surface -- and that world's planet comes on station there, a gateway
+    // like any other (OrbitWorld): its planetfall's approach and PORTAL DANGER from the start. The pilot flies into it
+    // (Advance: the ARRIVAL, a loop if it is the start world, its presentation under the planetfall's clouds), or
+    // survives DANGER 10 again and is slung past this one too: chains run for as long as the pilot keeps surviving.
+    // Slung into Space itself (from Storm or Desert's orbit), or a planet that can't be drawn: the arrival at once.
     public string SlingAdvance(bool showBanner, bool crossfade)
     {
         if (!portalOpen) return null;
         int from = CurrentIndex;
         int skipped = PortalDestination;
         int destination = PlanetSkip.NextOnRoster(skipped);
-        bool wrap = PlanetSkip.WrapsFrom(from);
-        bool loop = LoopRules.SlingCompletesLoop(skipped, destination, runStartWorld);
-        Debug.Log("[WorldManager] orbit slingshot: " + Worlds[from].displayName + " -> past " + Worlds[skipped].displayName +
-                  " -> " + Worlds[destination].displayName + (loop ? " (loop)" : wrap ? " (round the chain)" : ""));
-        var orbit = PlanetSkip.OrbitPlanetfall(destination);
+        bool wrap = PlanetSkip.WrapsPast(skipped);
+        bool passOver = skipped == runStartWorld;
+        Debug.Log("[WorldManager] orbit slingshot: " + Worlds[from].displayName + (orbitWorld >= 0 ? " (in orbit)" : "") +
+                  " -> past " + Worlds[skipped].displayName + " -> " + Worlds[destination].displayName +
+                  (passOver ? " (loop)" : wrap ? " (round the chain)" : ""));
         // the gateway's own planet is behind the ship (OrbitSling took it down already; a direct call takes it here)
-        if (Planetfall.Live != null && !Planetfall.Live.IsOrbit) BossUtil.Kill(Planetfall.Live.gameObject);
-        if (orbit == null) return Arrive(destination, loop, wrap, showBanner, crossfade, skipped, null);
-        // the bookkeeping now; the presentation stays Space's until the planetfall's clouds
-        string banner = Arrive(destination, loop, wrap, false, crossfade, skipped, Worlds[LoopWorld]);
-        if (Planetfall.SpawnOrbit(orbit) != null)
+        if (Planetfall.Live != null) BossUtil.Kill(Planetfall.Live.gameObject);
+        Planetfall.ClearBoard(Camera.main);
+
+        // ---- leaving ----
+        if (!chainCleared)
         {
-            orbitBanner = banner;
-            return banner;
+            RunScore.OnWorldCleared(CurrentIndex);
+            AchievementTracker.OnWorldCleared();
+            chainCleared = true;
         }
-        // its planet can't be drawn: the world at once
-        ShowEntryWorld(crossfade);
-        if (showBanner) WorldBanner.Show(banner);
-        return banner;
+        PortalPressure.Close(true);
+        bool firstSkip = PlanetSkip.RecordSkip(skipped, PlayerPrefs.GetInt(PrefsHighestWorld, 0));
+        if (passOver)
+        {
+            int loopIndex = RunLoop.Advance();
+            RunScore.OnLoop(loopIndex);
+            AchievementTracker.OnLoop(loopIndex);
+            BossEncounter.ForgetDone();
+            chainLooped = true;
+        }
+        else if (wrap) BossEncounter.ForgetDone();
+        if (firstSkip)
+        {
+            try { AccountHintToast.Show(PlanetSkip.FirstSkipToast); }
+            catch (System.Exception e) { Debug.LogException(e); }
+        }
+
+        // ---- the next world's orbit: a gateway wait under Space's sky ----
+        var def = PlanetSkip.OrbitPlanetfall(destination);
+        if (def != null)
+        {
+            orbitWorld = destination;
+            ShowSpace(crossfade);
+            BeginSpaceLeg(LoopWorld);   // Space's sky: Space's cast presses, as on a lift-off's flight
+            PortalPressure.Open(destination);
+            if (Planetfall.Spawn(def) != null) return Worlds[destination].displayName;
+            // its planet can't be drawn: the arrival at once
+        }
+        orbitWorld = -1;
+        return Arrive(destination, LoopRules.CompletesLoop(destination, runStartWorld), false, showBanner, crossfade);
     }
 
-    // The world change shared by a portal / planetfall (Advance) and a slingshot (SlingAdvance, `skipped` >= 0:
-    // the world passed over, recorded before the arrival raises highestWorld). `shown`: the world the presentation
-    // (palette, music, backdrop) shows meanwhile -- null, the world arrived in; Space's for a sling's orbit.
-    string Arrive(int destination, bool loop, bool wrap, bool showBanner, bool crossfade, int skipped, WorldTheme shown)
+    // A sling's orbit is out in space: Space's palette, music and sky (no world change).
+    static void ShowSpace(bool crossfade)
     {
-        orbitBanner = null;
+        var space = Worlds[LoopWorld];
+        WorldPainter.Apply(space);
+        WorldMusic.Apply(space);
+        WorldBackdrop.Apply(space, crossfade);
+    }
+
+    // The world change shared by a portal / planetfall (Advance) and a slingshot's arrival (SlingAdvance, or Advance in
+    // its orbit). After a sling chain the world left was already cleared (chainCleared) and a loop passed over is
+    // already counted (chainLooped: the banner says so); the skips were booked by the slings.
+    string Arrive(int destination, bool loop, bool wrap, bool showBanner, bool crossfade)
+    {
+        bool cleared = chainCleared, looped = chainLooped;
+        EndChain();
         int highestBefore = PlayerPrefs.GetInt(PrefsHighestWorld, 0);
         bool firstArrival = destination > highestBefore;   // a world never reached before
         spaceLegWorld = -1;   // the next world takes the spawners over
@@ -747,11 +813,12 @@ public class WorldManager : MonoBehaviour
         Planetfall.ClearBoard(Camera.main);
 
         // Points for the world just cleared; the run score carries on.
-        RunScore.OnWorldCleared(CurrentIndex);
-        AchievementTracker.OnWorldCleared();
+        if (!cleared)
+        {
+            RunScore.OnWorldCleared(CurrentIndex);
+            AchievementTracker.OnWorldCleared();
+        }
         PortalPressure.Close(true);
-        // The slingshot: the skipped world is marked (never its bonus, boss or arrival), the first one ever is paid.
-        bool firstSkip = skipped >= 0 && PlanetSkip.RecordSkip(skipped, highestBefore);
         string banner;
         if (loop)
         {
@@ -769,6 +836,7 @@ public class WorldManager : MonoBehaviour
             if (wrap) BossEncounter.ForgetDone();
             CurrentIndex = destination;
             banner = Current.displayName;
+            if (looped) banner += "  LOOP " + RunLoop.DisplayNumber;
         }
 
         // Speed resets on arrival to the selected ship's start speed, the same
@@ -786,20 +854,14 @@ public class WorldManager : MonoBehaviour
 
         var theme = Current;
         ApplyDifficulty(theme);
-        var look = shown ?? theme;
-        WorldPainter.Apply(look);
-        WorldMusic.Apply(look);
-        WorldBackdrop.Apply(look, crossfade);
+        WorldPainter.Apply(theme);
+        WorldMusic.Apply(theme);
+        WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // the next world's lazy art, loaded now rather than at its boss's entrance
         if (showBanner) WorldBanner.Show(banner);
         Codex.Discover(Codex.WorldId(CurrentIndex));
         AchievementTracker.OnWorldEntered(CurrentIndex);
-        if (firstSkip)
-        {
-            try { AccountHintToast.Show(PlanetSkip.FirstSkipToast); }
-            catch (System.Exception e) { Debug.LogException(e); }
-        }
-        else ShowStartWorldHint(firstArrival);
+        ShowStartWorldHint(firstArrival);
         return banner;
     }
 
@@ -869,6 +931,7 @@ public class WorldManager : MonoBehaviour
     {
         int last = LastLiveWorld;
         portalOpen = false;
+        EndChain();
         PortalPressure.Close(false);
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) BossUtil.Kill(p.gameObject);
         if (Planetfall.Live != null) BossUtil.Kill(Planetfall.Live.gameObject);

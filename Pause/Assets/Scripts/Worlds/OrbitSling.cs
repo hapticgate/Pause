@@ -12,17 +12,18 @@ using UnityEngine;
 //    1.55  FLING    released on the tangent straight up past the top of the view, stretched by the speed; speed
 //                   lines rush down the screen
 //    1.80  FLASH    the white-out builds ...
-//    2.05  SWITCH   ... and at full cover the world changes (WorldManager.SlingAdvance: the planet after the skipped
-//                   one) and the gateway is gone. The ship is out in SPACE: the sky stays (or becomes) Space's, never
-//                   the planet's surface, the ship is back at its start and the world slung into comes on station
-//                   from the top of the view: its planetfall's approach (Planetfall.SpawnOrbit, "LAND ON ...")
+//    2.05  SWITCH   ... and at full cover the sling is booked (WorldManager.SlingAdvance: the skip) and the gateway is
+//                   gone. The ship is out in SPACE: the sky stays (or becomes) Space's, never the planet's surface, the
+//                   ship is back at its start and the world after the skipped one comes on station from the top of the
+//                   view: a gateway like any other (WorldManager.OrbitWorld) -- its planetfall's approach ("LAND ON
+//                   ...") and PORTAL DANGER from the start
 //    2.50  CLEAR    the flash has faded; the sling is over. The pilot flies in the new world's orbit
-//    6.55  ON STATION  the planet holds there, waiting (no pressure, nothing spawns)
-//    9.05  (at most) its gravity takes the ship if the pilot has not flown into it (Planetfall.OrbitHoldSeconds):
-//                   the usual descent; its clouds switch Space's sky to the planet's (ShowEntryWorld, at +3.6 s) and
-//                   hand the ship back over the new level (+7 s)
-//   A sling INTO Space (from Storm) has no planet to wait for: at the switch the portal ARRIVAL (PortalArrival) opens
-//   at the ship's start and the ship comes out of it into Space's level (the same if the planet can't be drawn).
+//    6.55  ON STATION  the planet holds there. The pilot flies into it whenever they like (the usual planetfall, its
+//                   clouds switching Space's sky to the planet's and arriving there), or survives PORTAL DANGER 10
+//                   again and is slung past this planet too -- as many times as they keep surviving
+//   A sling INTO Space (from Storm, or Desert's orbit) has no planet to wait for: at the switch the portal ARRIVAL
+//   (PortalArrival) opens at the ship's start and the ship comes out of it into Space's level (the same if the planet
+//   can't be drawn).
 public static class OrbitSlingTimeline
 {
     public static float CaptureTo = .45f;
@@ -261,7 +262,7 @@ public class OrbitSling : MonoBehaviour
         {
             var theme = WorldManager.Worlds[destination];
             WorldMusic.PreloadNext(theme);
-            if (Application.isPlaying) WorldArtPreload.Next(from, destination, PlanetSkip.WrapsFrom(from), theme.displayName);
+            if (Application.isPlaying) WorldArtPreload.Next(from, destination, PlanetSkip.WrapsPast(skipped), theme.displayName);
         }
         catch (System.Exception e) { Debug.LogException(e); }
 
@@ -539,7 +540,7 @@ public class OrbitSling : MonoBehaviour
             try { manager.SlingAdvance(true, false); }
             catch (System.Exception e) { Debug.LogException(e); }   // never strand the ship in the white
         }
-        if (ship != null && !Planetfall.OrbitWaiting)
+        if (ship != null && !WorldManager.InSlingOrbit)
         {
             try { PortalArrival.Spawn(ship, arrival); }
             catch (System.Exception e) { Debug.LogException(e); }
