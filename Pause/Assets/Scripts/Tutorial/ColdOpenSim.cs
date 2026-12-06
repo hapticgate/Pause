@@ -561,8 +561,10 @@ public sealed class ColdOpenSim
     }
     public const string PauseSub = "5 A RUN · TOP LEFT";
     // Under PULL BACK: what to do, then (after an attempt that was not a pull) what it lacked.
-    public const string PullSub = "SWIPE DOWN FAST TO FIRE", PullChargingSub = "ULTIMATE CHARGING";
-    public const string CoachFaster = "FASTER, LIKE A TRIGGER", CoachFarther = "A LITTLE FARTHER", CoachStraight = "STRAIGHT DOWN", CoachSteady = "HOLD STILL, THEN PULL";
+    // (1.3.0: a relaxed straight pull fires now, PullBackDetector's tug, so the words no longer ask for speed: "FAST" and
+    // "LIKE A TRIGGER" taught the hard flick the device test showed players don't make)
+    public const string PullSub = "SWIPE DOWN TO FIRE", PullChargingSub = "ULTIMATE CHARGING";
+    public const string CoachFaster = "A LITTLE QUICKER", CoachFarther = "A LITTLE FARTHER", CoachStraight = "STRAIGHT DOWN", CoachSteady = "HOLD STILL, THEN PULL";
 
     public static string CoachLine(PullBackDetector.Miss miss)
     {
