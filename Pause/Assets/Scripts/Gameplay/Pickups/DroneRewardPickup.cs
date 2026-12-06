@@ -24,7 +24,7 @@ public sealed class DroneRewardPickup : MonoBehaviour
         var wander = AtomWander.Roll(); wander.descentScale = LingerDescentScale; mover.SetWander(wander);
         go.AddComponent<DronePickupPreview>();
         SpawnFootprint.Attach(go, Vector2.one * .25f, SpawnLayer.Pickup);
-        DroneUpgradePing.Notify();   // a new drone is coming in: its own ping (rate-limited)
+        DroneUpgradePing.WhenInView(go);   // its own ping, once it is on screen (rate-limited)
         return go;
     }
 }

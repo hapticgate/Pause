@@ -92,13 +92,22 @@ public static class DroneSquadTest
     {
         Fresh();
         float now = 100f;
-        var clock = DroneUpgradePing.Clock; var muted = DroneUpgradePing.MutedSource;
-        DroneUpgradePing.Clock = () => now; DroneUpgradePing.MutedSource = () => false;
+        var clock = DroneUpgradePing.Clock; var muted = DroneUpgradePing.MutedSource; var inView = DroneUpgradePing.InView;
+        bool seen = false;
+        DroneUpgradePing.Clock = () => now; DroneUpgradePing.MutedSource = () => false; DroneUpgradePing.InView = p => seen;
         try
         {
             DroneUpgradePing.Reset();
             var core = DroneCorePickup.Spawn(DroneMode.Aimed, Vector3.zero);
-            Check("a drone core coming in pings once", core != null && DroneUpgradePing.Played == 1);
+            var watch = core != null ? core.GetComponent<DroneUpgradePingWatch>() : null;
+            Check("a drone core spawned out of view is silent (user: no reload for a pickup off screen)", watch != null && DroneUpgradePing.Played == 0);
+            watch.Tick();
+            Check("... still silent while it stays out of view", DroneUpgradePing.Played == 0 && !watch.Done);
+            seen = true;
+            watch.Tick();
+            Check("a drone core coming into view pings once", DroneUpgradePing.Played == 1 && watch.Done);
+            watch.Tick();
+            Check("... and only once", DroneUpgradePing.Played == 1);
             var twin = ShotAtomPickup.Build(ShotAtom.Twin, Vector3.zero);
             now += 5f;
             Check("a shot atom does not ping", DroneUpgradePing.Played == 1);
@@ -117,7 +126,7 @@ public static class DroneSquadTest
                   res != null && res.channels == 1 && res.frequency == 44100 && res.length < 1.5f && imp != null && imp.forceToMono);
             foreach (var go in new Object[] { core, twin, reward, again }) if (go != null) Object.DestroyImmediate(go is Component c ? c.gameObject : go);
         }
-        finally { DroneUpgradePing.Clock = clock; DroneUpgradePing.MutedSource = muted; DroneUpgradePing.Reset(); }
+        finally { DroneUpgradePing.Clock = clock; DroneUpgradePing.MutedSource = muted; DroneUpgradePing.InView = inView; DroneUpgradePing.Reset(); }
     }
 
     static void Modes()

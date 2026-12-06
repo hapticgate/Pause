@@ -21,7 +21,7 @@ public sealed class DroneCorePickup : MonoBehaviour
         at = SpawnSpace.PickupSpot(at, Vector2.one * .20f, -RailInset.PickupLaneHalf, RailInset.PickupLaneHalf);
         var go = Build(mode, at);
         SpawnFootprint.Attach(go, Vector2.one * .20f, SpawnLayer.Pickup);
-        DroneUpgradePing.Notify();   // a drone upgrade is coming in: its own ping (rate-limited)
+        DroneUpgradePing.WhenInView(go);   // its own ping, once it is on screen (rate-limited)
         return go;
     }
     public static GameObject SpawnRandom(Vector3 at, float roll = -1f)
