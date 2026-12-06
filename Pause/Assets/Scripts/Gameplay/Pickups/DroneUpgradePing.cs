@@ -6,8 +6,10 @@ using UnityEngine;
 // atom queue) or the boss's NEW DRONE (DroneRewardPickup.Spawn). Not on the catch: catching keeps its own sound. Shot atoms
 // are not drone upgrades and stay silent here (they come far too often).
 //
-// THE SOUND. Its own clip, made for it with PixelLab (Audio/DroneUpgrade/drone_upgrade_ping_0: a short bright rising chime,
-// mono 44.1 kHz, peak -1 dBFS, trimmed and faded with ffmpeg, importer normalize off), unlike anything else in the run.
+// THE SOUND. Its own clip, made for it with PixelLab (Audio/DroneUpgrade/drone_upgrade_ping_0: a gun RELOAD -- a magazine
+// sliding in with a metal click, then the charging handle's clack; user, 1.3.0: "i dont like the drone bell, i want something
+// like a reload sound" -- the first take's chime is gone; mono 44.1 kHz, peak -1 dBFS, trimmed and faded with ffmpeg, importer
+// normalize off), unlike anything else in the run.
 //
 // NOT SPAMMY. At most one ping every MinGapSeconds (real time): a boss's reward and a core that land together ping once.
 // OPTIONS > EFFECTS off starts nothing; the effects volume is the listener's (SoundSettings), like every effect.
