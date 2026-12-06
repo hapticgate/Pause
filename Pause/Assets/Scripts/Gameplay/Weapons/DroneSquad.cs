@@ -37,7 +37,7 @@ public static class DroneSquad
         // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor
         StartingSlots = Mathf.Clamp(startingSlots > 0 ? startingSlots : StartingFor(ShipId.Equipped()), 1, LimitStartingSlots);
         Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterOffered = false;
-        for (int i = 0; i < Capacity; i++) { modes[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
+        for (int i = 0; i < Capacity; i++) { modes[i] = DroneMode.Dormant; lastMode[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
         KnockOuts = 0;
         Version++;
     }
@@ -110,7 +110,7 @@ public static class DroneSquad
         got.beforeMode = modes[slot]; got.beforeLevel = coreLevels[slot];
         got.activated = !IsActive(slot);
         coreLevels[slot] = modes[slot] == mode ? Mathf.Min(MaxCoreLevel, coreLevels[slot] + 1) : 1;
-        modes[slot] = mode; got.level = coreLevels[slot];
+        modes[slot] = mode; lastMode[slot] = mode; got.level = coreLevels[slot];
         PreferredMode = mode; Selected = slot; Version++;
         return got;
     }
@@ -126,10 +126,23 @@ public static class DroneSquad
         }
         return best;
     }
+    // THE FIRST DRONE IS STRAIGHT, THE REST RANDOM (user, 1.3.0: "relace the first drone from aimed to straight one and rest
+    // all random"). The run's starter core (OfferStarter) is StarterMode. A drone that lights up any other way -- a TWIN coin
+    // waking a dormant slot, a boss's recruit -- rolls its firing mode (RollMode: STRAIGHT / SWEEP / AIMED, a third each). A
+    // knocked-out drone that comes back keeps the mode it had (lastMode). A caught core still sets its own mode (CollectCore).
+    public const DroneMode StarterMode = DroneMode.Straight;
+    static readonly DroneMode[] lastMode = new DroneMode[Capacity];
+    // Tests: the roll (0..1); null = UnityEngine.Random.
+    public static System.Func<float> ModeRoll;
+    public static DroneMode RollMode(float roll)
+    {
+        return (DroneMode)(1 + Mathf.Min(2, Mathf.FloorToInt(Mathf.Clamp01(roll) * 3f)));
+    }
     public static bool Activate(int slot)
     {
         if (slot < 0 || slot >= Slots || IsActive(slot)) return false;
-        modes[slot] = PreferredMode; coreLevels[slot] = 1; Selected = slot; Version++;
+        var mode = lastMode[slot] != DroneMode.Dormant ? lastMode[slot] : RollMode(ModeRoll != null ? ModeRoll() : Random.value);
+        modes[slot] = mode; lastMode[slot] = mode; coreLevels[slot] = 1; Selected = slot; Version++;
         return true;
     }
     public static void OfferStarter()
@@ -138,7 +151,7 @@ public static class DroneSquad
             WorldEntry.Active || WorldTransition.InProgress || BossEncounter.Running) return;
         var battery = FloatieBattery.Current;
         Vector3 at = new Vector3(battery != null ? battery.transform.position.x : 0f, CameraFit.ViewTop + .6f, 0f);
-        DroneCorePickup.Spawn(DroneMode.Aimed, at);
+        DroneCorePickup.Spawn(StarterMode, at);
         StarterOffered = true;
         AtomSpacing.Released();
     }
