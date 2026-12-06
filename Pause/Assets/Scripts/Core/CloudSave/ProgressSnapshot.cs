@@ -169,6 +169,7 @@ public class ProgressSnapshot
     {
         var keys = AchievementStore.SyncKeys();
         keys.AddRange(AchievementMigration.LegacyKeys());
+        keys.Add(TriggerLesson.DoneKey);   // the update's pull-back lesson was taught (OR, like the tutorial flag)
         return keys;
     }
 

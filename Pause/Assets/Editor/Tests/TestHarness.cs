@@ -281,6 +281,7 @@ public static class TestHarness
             // put back on Dispose like every other.
             UltimateSettings.Forced = UltimateMode.Auto;
             ColdOpen.PullLessonOverride = false;
+            TriggerLesson.Override = false;   // (the update's pull-only lesson: PullBackUltimateTest / ColdOpen*Test set their own)
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -580,6 +581,7 @@ public static class TestHarness
         keys.AddRange(PullBackHint.AllKeys);
         keys.Add(FirstTimeHints.KeyOf(HintId.PullBack));
         keys.Add(FirstTimeHints.KeyOf(HintId.PullBackOffer));
+        keys.Add(TriggerLesson.DoneKey);   // the update's pull-back lesson (synced)
         // Leaderboard season stamp and the scoring-format reset (its flag and the route bests it clears).
         keys.Add(LeaderboardService.SeasonKey);
         keys.Add(NewBestReset.FlagKey);

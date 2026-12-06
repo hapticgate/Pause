@@ -66,6 +66,10 @@ public class ColdOpen : MonoBehaviour
     // Tests (TestHarness.Sandbox pins false, so every suite written for the one-lesson cold open runs as it always
     // has; the pull-back suites and previews set true). Null in the game: the feature flag decides.
     public static bool? PullLessonOverride;
+    // The 1.3.0 update's pull-only lesson (TriggerLesson): decided in Build (TriggerLesson.Due while the full cold open is
+    // not). It marks TriggerLesson done instead of the tutorial (already done). Tests and the screen-fit rig replace it.
+    public static System.Action LessonCompleted = TriggerLesson.MarkDone;
+    public bool PullOnly { get { return sim.pullOnly; } }
     static bool holdSave, saveOwed;
     public static bool SaveOwed { get { return saveOwed; } }
 
@@ -311,7 +315,9 @@ public class ColdOpen : MonoBehaviour
         // Lesson two belongs to the pull-back ultimate; and the install's default way to fire is decided before this
         // cold open can set the tutorial flag (UltimateSettings.Resolve: a new pilot gets PULL BACK).
         UltimateSettings.Resolve();
-        sim.pullLesson = PullLessonOverride ?? UltimateSettings.Available;
+        // An existing pilot after the update: only the pull (TriggerLesson); the full cold open always wins.
+        sim.pullOnly = !Due && TriggerLesson.Due;
+        sim.pullLesson = sim.pullOnly || (PullLessonOverride ?? UltimateSettings.Available);
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
         Apply(0f);
@@ -708,7 +714,12 @@ public class ColdOpen : MonoBehaviour
         if (completed) return;
         completed = true;
         holdSave = holdTheSave;
-        try { if (Completed != null) Completed(); }
+        try
+        {
+            // the pull-only lesson marks itself, not the tutorial; any cold open that taught the pull marks it too
+            if (!sim.pullOnly && Completed != null) Completed();
+            if (sim.pullLesson && LessonCompleted != null) LessonCompleted();
+        }
         finally { holdSave = false; }
     }
 
@@ -1116,7 +1127,7 @@ public class ColdOpen : MonoBehaviour
     {
         bool live = sim.curtainLive;
         float burst = sim.Shatter01;
-        bool pieces = !live && sim.crossed && burst < 1f;
+        bool pieces = !live && sim.crossed && !sim.pullOnly && burst < 1f;   // (the pull-only lesson had no curtain)
         Color pink = WorldCue.Body(0);
         Show(strip, live); Show(stripGlow, live);
         if (live)

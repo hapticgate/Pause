@@ -51,7 +51,10 @@ public class HomeIntro : MonoBehaviour
 
     // Does TAP TO START go into play (the cold open, ColdOpen) instead of handing the home menu over? Asked at the
     // tap: a first launch, or a replay from Options. Tests replace it.
-    public static System.Func<bool> PlayDue = () => ColdOpen.Due;
+    public static System.Func<bool> PlayDue = () => ColdOpen.Due || TriggerLesson.Due;
+    // Only the update's pull-back lesson is due (TriggerLesson): when the cold open cannot run, nothing is marked (the
+    // tutorial is already done; the lesson waits for the next TAP TO START).
+    static bool LessonOnly { get { return !ColdOpen.Due && TriggerLesson.Due; } }
 
     public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
     public static readonly Color GlowRed = new Color32(0xff, 0x28, 0x28, 0xff);
@@ -161,7 +164,7 @@ public class HomeIntro : MonoBehaviour
         if (!Build())
         {
             // No intro, so no TAP TO START to play the cold open from: it must not stand between the pilot and PLAY.
-            if (PlayDue != null && PlayDue()) ColdOpen.Completed?.Invoke();
+            if (PlayDue != null && PlayDue() && !LessonOnly) ColdOpen.Completed?.Invoke();
             End(true);
             return;
         }
@@ -469,7 +472,7 @@ public class HomeIntro : MonoBehaviour
             Debug.LogWarning("[HomeIntro] the cold open could not be built: handing the home menu over instead");
             if (coldOpen != null) BackdropAtlas.Kill(coldOpen.gameObject);
             coldOpen = null;
-            ColdOpen.Completed?.Invoke();
+            if (!LessonOnly) ColdOpen.Completed?.Invoke();
             sim.toPlay = false;
         }
         if (menuGroup != null) menuGroup.alpha = 1f;   // seen again, still not clickable

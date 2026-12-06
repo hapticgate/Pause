@@ -49,6 +49,7 @@ public static class PullBackUltimateTest
         var runWas = ColdOpen.LoadRun;
         var preloadWas = ColdOpen.BeginPreload;
         var pullWas = ColdOpen.PullPassed;
+        var lessonWas = ColdOpen.LessonCompleted;
         try
         {
             GateAudio.Simulate = true;
@@ -65,7 +66,10 @@ public static class PullBackUltimateTest
             HintLive();
             screen.Dispose(); screen = null;
             TutorialSim();
+            TriggerLessonRule();
+            TriggerLessonSim();
             TutorialBuilt();
+            TriggerLessonBuilt();
             OptionsRow();
         }
         finally
@@ -77,6 +81,8 @@ public static class PullBackUltimateTest
             ColdOpen.LoadRun = runWas;
             ColdOpen.BeginPreload = preloadWas;
             ColdOpen.PullPassed = pullWas;
+            ColdOpen.LessonCompleted = lessonWas;
+            TriggerLesson.Override = false;
             IntroAudio.Reset();
             ColdOpenAudio.Reset();
             MenuMusic.Reset();
@@ -842,6 +848,159 @@ public static class PullBackUltimateTest
         Check("the coaching lines", ColdOpenSim.CoachLine(PullBackDetector.Miss.TooSlow) == ColdOpenSim.CoachFaster &&
               ColdOpenSim.CoachLine(PullBackDetector.Miss.TooShort) == ColdOpenSim.CoachFarther && ColdOpenSim.CoachLine(PullBackDetector.Miss.Sideways) == ColdOpenSim.CoachStraight &&
               ColdOpenSim.CoachLine(PullBackDetector.Miss.NotCalm) == ColdOpenSim.CoachSteady && ColdOpenSim.CoachLine(PullBackDetector.Miss.None) == ColdOpenSim.PullSub);
+    }
+
+    // ---- 7b. the update's pull-only lesson (TriggerLesson) ------------------------------------------------------------
+
+    static void TriggerLessonRule()
+    {
+        Check("due, pure: an existing pilot, flag on, not taught, not developer, not a replay",
+              TriggerLesson.DueFor(true, false, false, true, false) && !TriggerLesson.DueFor(false, false, false, true, false) &&
+              !TriggerLesson.DueFor(true, true, false, true, false) && !TriggerLesson.DueFor(true, false, true, true, false) &&
+              !TriggerLesson.DueFor(true, false, false, false, false) && !TriggerLesson.DueFor(true, false, false, true, true));
+        var was = TriggerLesson.Override;
+        TriggerLesson.Override = null;
+        WipeSetting();
+        PlayerPrefs.DeleteKey(TriggerLesson.DoneKey);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetString(ColdOpen.DoneKey, "true");
+        IntroLaunch.Reset();
+        Check("an existing pilot after the update: the pull-only lesson is due (the full cold open is not)", TriggerLesson.Due && !ColdOpen.Due);
+        PlayerPrefs.DeleteKey(ColdOpen.DoneKey);
+        Check("a new pilot: not this one (the full cold open teaches both lessons)", !TriggerLesson.Due && ColdOpen.Due);
+        PlayerPrefs.SetString(ColdOpen.DoneKey, "true");
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        Check("developer mode: never due", !TriggerLesson.Due);
+        TriggerLesson.MarkDone();
+        Check("developer mode: nothing marks it", !TriggerLesson.IsDone);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        TriggerLesson.MarkDone();
+        Check("marked: no longer due", TriggerLesson.IsDone && !TriggerLesson.Due);
+
+        // synced like the tutorial flag: a counter merged by the larger value
+        Check("the mark is synced (ProgressSnapshot.CounterKeys)", ProgressSnapshot.CounterKeys().Contains(TriggerLesson.DoneKey));
+        var snap = ProgressSnapshot.Capture(1000);
+        bool carried = false;
+        foreach (var c in snap.counters) carried |= c.key == TriggerLesson.DoneKey && c.value == 1;
+        Check("... it is in the snapshot", carried);
+        var other = ProgressSnapshot.Fresh(2000);
+        var merged = ProgressMerge.Merge(other, snap);
+        bool mergedDone = false;
+        foreach (var c in merged.counters) mergedDone |= c.key == TriggerLesson.DoneKey && c.value == 1;
+        Check("... a newer save from another device without it never erases it (OR)", mergedDone);
+        PlayerPrefs.DeleteKey(TriggerLesson.DoneKey);
+        merged.Apply();
+        Check("... and a second device that pulls the merged save never plays it", TriggerLesson.IsDone && !TriggerLesson.Due);
+        PlayerPrefs.DeleteKey(TriggerLesson.DoneKey);
+        PlayerPrefs.DeleteKey(DeveloperUnlocks.EnabledKey);
+        TriggerLesson.Override = was;
+        WipeSetting();
+    }
+
+    static ColdOpenSim NewPullOnlySim(List<ColdOpenSim.Cue> cues)
+    {
+        var sim = new ColdOpenSim { pullOnly = true };
+        if (cues != null) sim.Raise = cues.Add;
+        sim.Begin(HalfW, HalfH, U);
+        return sim;
+    }
+
+    static void TriggerLessonSim()
+    {
+        var cues = new List<ColdOpenSim.Cue>();
+        var sim = NewPullOnlySim(cues);
+        RunSim(sim, ColdOpenSim.HoldSignAt + .1f);
+        Check("pull-only: the bars drop as ever, but no HOLD sign", sim.beat == ColdOpenSim.Beat.BarsDrop && sim.word != ColdOpenSim.Word.Hold);
+        for (int i = 0; i < 600 && sim.beat == ColdOpenSim.Beat.BarsDrop; i++) sim.Advance(SimDt);
+        float bossIn = sim.BossAlpha01;   // (the first frame of PULL BACK)
+        Check("pull-only: straight to PULL BACK after the bars (no HOLD, no curtain, no TAP PAST IT)",
+              sim.beat == ColdOpenSim.Beat.PullBack && sim.pullLesson && sim.word == ColdOpenSim.Word.PullBack && !sim.curtainLive &&
+              Count(cues, ColdOpenSim.Cue.Crossed) == 0 && Count(cues, ColdOpenSim.Cue.Shatter) == 0 && sim.Shatter01 == 0f);
+        RunSim(sim, ColdOpenSim.BossInSeconds + .05f);
+        Check("pull-only: the boss fades in rather than popping (" + bossIn.ToString("0.00") + " on the first frame, " + sim.BossAlpha01.ToString("0.00") + " after " + ColdOpenSim.BossInSeconds + " s)",
+              bossIn < .5f && sim.BossAlpha01 >= 1f);
+        Check("pull-only: the ring shows where to put the finger", sim.RingOn);
+        Vector2 finger = sim.ship - sim.Perch;
+        sim.Press(finger);
+        RunSim(sim, ColdOpenSim.ChargeSeconds + .3f);
+        Check("pull-only: the ultimate charges, the demonstration plays, the line says what to do",
+              sim.charged && sim.PullDemoOn && sim.SubLine == ColdOpenSim.PullSub && sim.BossAlpha01 == 1f && !sim.passed);
+        Drag(sim, finger, 28f, .09f);
+        Check("pull-only: a real pull fires it and passes it", sim.pullFired && sim.passed && sim.beat == ColdOpenSim.Beat.Fire &&
+              Count(cues, ColdOpenSim.Cue.PullFire) == 1 && Count(cues, ColdOpenSim.Cue.Passed) == 1);
+        sim.Release();
+        RunSim(sim, ColdOpenSim.FireSeconds + ColdOpenSim.SnapSeconds + .1f);
+        Check("pull-only: then PAUSE and the pips, and done", sim.beat == ColdOpenSim.Beat.Done && Count(cues, ColdOpenSim.Cue.Finished) == 1);
+
+        sim = NewPullOnlySim(null);
+        RunSim(sim, ColdOpenSim.BarsDropSeconds + .1f);
+        sim.Skip();
+        Check("pull-only: SKIP still leaves at once (skipped, not passed)", sim.beat == ColdOpenSim.Beat.Done && sim.skipped && !sim.passed);
+    }
+
+    // The pull-only lesson, built from TAP TO START for an existing pilot: passing it marks the lesson (not the tutorial,
+    // already done) and moves them to PULL BACK; SKIP marks it and keeps AUTO and the one-time chip.
+    static void TriggerLessonBuilt()
+    {
+        int completed = 0, lessons = 0, runLoads = 0;
+        ColdOpen.LoadRun = () => runLoads++;
+        foreach (bool pass in new[] { true, false })
+        {
+            EditorSceneLoader.Open("startS4");
+            using (var rig = new ScreenFitRig(FitDevice.Find("and-1080x2340-notch"), 2.85f))
+            {
+                completed = lessons = runLoads = 0;
+                WipeSetting();
+                PlayerPrefs.SetString(ColdOpen.DoneKey, "true");   // an existing pilot
+                PlayerPrefs.DeleteKey(TriggerLesson.DoneKey);
+                ColdOpen.PullLessonOverride = false;              // (the flag's own lesson two: not this one)
+                TriggerLesson.Override = true;
+                ColdOpen.PullPassed = UltimateSettings.OnTutorialPull;
+                ColdOpen.LessonCompleted = () => { lessons++; TriggerLesson.MarkDone(); };
+                IntroLaunch.Reset();
+                IntroLaunch.Arm();
+                var open = ScreenFitScreens.ColdOpenStage(rig, 0);
+                ColdOpen.Completed = () => completed++;
+                var intro = Object.FindFirstObjectByType<HomeIntro>();
+                var sim = open.Sim;
+                Action<float> run = seconds => { for (float t = 0f; t < seconds; t += Dt) { if (intro != null) intro.Step(Dt); open.Step(Dt); } };
+                Check("update lesson (" + (pass ? "pass" : "skip") + "): built pull-only, on PULL BACK right after the bars, AUTO until then",
+                      open.PullOnly && sim.pullLesson && sim.beat == ColdOpenSim.Beat.PullBack && open.Sign.text == "PULL BACK" &&
+                      UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue);
+                if (pass)
+                {
+                    sim.Press(sim.ship - sim.Perch);
+                    for (int i = 0; i < 300 && !sim.charged; i++) run(Dt);
+                    run(.3f);
+                    rig.Sync();
+                    Check("update lesson: the prompt is drawn (charge at the nose, the line, no curtain pieces)",
+                          open.Charge.enabled && open.Sub.text == ColdOpenSim.PullSub);
+                    ScreenFitScreens.ColdOpenPull(open, intro, 28f, .09f);
+                    run(.1f);
+                    Check("update lesson: the pull passes it: marked once, the tutorial untouched, PULL BACK from now (the offer spent)",
+                          sim.passed && lessons == 1 && completed == 0 && TriggerLesson.IsDone && UltimateSettings.Mode == UltimateMode.PullBack && !UltimateSettings.OfferDue);
+                    run(ColdOpenSim.FireSeconds + ColdOpenSim.SnapSeconds + ColdOpenHandOff.ExitSeconds + .3f);
+                    Check("update lesson: then into the run, once", open.Left && runLoads == 1 && lessons == 1);
+                }
+                else
+                {
+                    open.Skip();
+                    Check("update lesson: SKIP marks it (never again), keeps AUTO and the one-time chip, never the tutorial's own mark",
+                          lessons == 1 && completed == 0 && TriggerLesson.IsDone && UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue);
+                }
+            }
+        }
+        // a chosen mode is never overridden by the lesson (the tutorial replay's rule)
+        WipeSetting();
+        PlayerPrefs.SetString(ColdOpen.DoneKey, "true");
+        UltimateSettings.Choose(UltimateMode.Auto);
+        UltimateSettings.OnTutorialPull();
+        Check("update lesson: a pilot who chose AUTO in Options stays AUTO after passing it", UltimateSettings.Mode == UltimateMode.Auto);
+        TriggerLesson.Override = false;
+        PlayerPrefs.DeleteKey(TriggerLesson.DoneKey);
+        ColdOpenHandOff.Clear();
+        TouchInput.EndCarry();
+        WipeSetting();
     }
 
     // ---- 8. the cold open, built ---------------------------------------------------------------------------------

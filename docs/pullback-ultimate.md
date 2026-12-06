@@ -80,6 +80,13 @@ that restores a pre-1.3.0 cloud save keeps its own PULL BACK default; the in-run
 ## Teaching it
 
 - Cold open, lesson two: see `docs/tutorial.md`.
+- Existing pilots, once, after the update (`TriggerLesson`, flag `trigger_lesson_on_update`): their first TAP TO START
+  plays the cold open in its pull-only form (`ColdOpenSim.pullOnly`): the bars drop into their ship, then straight to
+  PULL BACK with the boss fading in. No HOLD, no curtain. Passing it (`UltimateSettings.OnTutorialPull`) moves them to
+  PULL BACK unless they chose a mode in Options; SKIP keeps AUTO and the one-time chip. Either way `triggerLessonDone`
+  is set: synced as a `ProgressSnapshot` counter (merged by max = OR), so a second device that pulls the save never
+  plays it. Any cold open that carries the pull lesson (a new pilot's, a replay) sets it too. Never in developer mode
+  (not due, never marked), never with `pullback_ultimate` off. The run after it is pinned to Space like any cold open's.
 - In a run (`FirstTimeHints.PullBack`, `PullBackHint`): "PULL BACK TO FIRE" the first time a charge is held, then on
   held charges 3, 6 and 11, then never. It stops for good once the pilot has fired three ultimates by pulling. Counted
   in charges, device-local; Options > Tutorial clears it.

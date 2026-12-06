@@ -143,6 +143,11 @@ public static class FeatureFlagsTest
         }
         if (f == FeatureFlags.LimitBreakStorm) return LimitBreakPulse.Storm;
         if (f == FeatureFlags.DustOfferBonus) return DustOfferRules.BonusFor(1000) == 250;
+        if (f == FeatureFlags.TriggerLessonOnUpdate)
+        {
+            // an existing pilot not yet taught (developer mode is on for this probe: the rule itself, without that guard)
+            return TriggerLesson.DueFor(TriggerLesson.Enabled, false, false, true, false);
+        }
         if (f == FeatureFlags.DockShopLink) return DockShopLink.Enabled;   // (SpaceDock.OfferShortLink reads it: ShopScreenTest drives the dock)
         if (f == FeatureFlags.UpgradeCardShort)
         {

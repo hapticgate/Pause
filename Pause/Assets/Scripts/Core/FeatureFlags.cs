@@ -81,6 +81,8 @@ public static class FeatureFlags
     public static readonly Flag PullbackUltimate = Pull("pullback_ultimate", "PULL-BACK ULTIMATE", Group130, "UltimateSettings.PullBack / Available");
     // Off: a short BUY in the Space Dock only says NEED n MORE (no GET STAR DUST action, no Shop over the dock).
     public static readonly Flag DockShopLink = Pull("dock_shop_link", "DOCK: GET STAR DUST", Group130, "DockShopLink.Enabled");
+    // Off: existing pilots get no pull-only cold open after the update (AUTO + the one-time chip only, as before).
+    public static readonly Flag TriggerLessonOnUpdate = Pull("trigger_lesson_on_update", "UPDATE: PULL-BACK LESSON", Group130, "TriggerLesson.Due");
     public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
 
     // ---- scoring and achievements (PUSH) ----

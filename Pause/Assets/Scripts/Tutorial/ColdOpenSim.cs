@@ -102,6 +102,9 @@ public sealed class ColdOpenSim
     // Lesson two is part of this cold open. Off in a bare sim; the view switches it on (ColdOpen.Build, from
     // UltimateSettings.Available) before Begin.
     public bool pullLesson;
+    // 1.3.0 update (TriggerLesson): ONLY lesson two, for a pilot who already knows the rest. The bars drop, then straight
+    // to PULL BACK (no HOLD, no curtain); the boss fades in over BossInSeconds. Implies pullLesson. Set before Begin.
+    public bool pullOnly;
     public float charge01 { get; private set; }   // the ultimate's charge in lesson two, 0 .. 1
     public bool charged { get { return charge01 >= 1f; } }
     public bool pullFired { get; private set; }
@@ -312,6 +315,20 @@ public sealed class ColdOpenSim
         Say(Word.Pause);
     }
 
+    // The pull-only lesson (TriggerLesson): lesson two on its own, as if the curtain had just been passed (crossed: the
+    // whole band is open and the lesson draws), with no curtain to shatter and no drag to ease out of.
+    void BeginPullOnly()
+    {
+        pullLesson = true;
+        crossed = true;
+        crossedAt = clock - PassEaseSeconds;
+        timeScale = 1f;
+        Enter(Beat.PullBack);
+        detector.Release();
+        if (pressed) { started = true; target = PerchFor(finger); }   // a finger already down flies at once
+        Say(Word.PullBack);
+    }
+
     // The pull (lesson two): the ultimate fires. The tutorial is passed here.
     void PullFire()
     {
@@ -366,10 +383,11 @@ public sealed class ColdOpenSim
             float k = IntroSim.Ease.Out(Mathf.Clamp01(beatTime / ShipRiseSeconds));
             ship = new Vector2(0f, Mathf.Lerp(-halfH - 60f * unit, RestPoint.y, k));
             worldTime += dt;
-            if (beatTime >= HoldSignAt && word == Word.None) Say(Word.Hold);
+            if (beatTime >= HoldSignAt && word == Word.None && !pullOnly) Say(Word.Hold);
             if (beatTime >= BarsDropSeconds)
             {
                 ship = target = RestPoint;
+                if (pullOnly) { BeginPullOnly(); return; }
                 Enter(Beat.Hold);
                 if (pressed) { started = true; target = PerchFor(finger); }   // a finger already down flies at once
             }
@@ -636,6 +654,7 @@ public sealed class ColdOpenSim
         get
         {
             if (beat == Beat.Curtain) return IntroSim.Ease.Std(beatTime / BossInSeconds);
+            if (beat == Beat.PullBack && pullOnly && beatTime < BossInSeconds && !pullFired) return IntroSim.Ease.Std(beatTime / BossInSeconds);
             if (beat == Beat.TapPast || beat == Beat.PullBack || beat == Beat.Fire) return 1f;
             if (beat == Beat.Snap) return 1f - IntroSim.Ease.Std(beatTime / BossAwaySeconds);
             return 0f;
@@ -654,7 +673,7 @@ public sealed class ColdOpenSim
         }
     }
 
-    public float Shatter01 { get { return !crossed ? 0f : beat == Beat.Done ? 1f : Mathf.Clamp01((clock - crossedAt) / ShatterSeconds); } }
+    public float Shatter01 { get { return !crossed || pullOnly ? 0f : beat == Beat.Done ? 1f : Mathf.Clamp01((clock - crossedAt) / ShatterSeconds); } }
 
     // Pip i's flight from the sign's bars to its place in the HUD row: 0 at the sign, 1 landed.
     public float PipK(int i)
