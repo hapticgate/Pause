@@ -24,7 +24,10 @@ public class UpgradeOfferCard : MonoBehaviour
     public const string ShortHeading = "NEXT UPGRADE";
     public const string ContinueLabel = "CONTINUE";
     public const string DockNote = "BUY IT IN THE SPACE DOCK";
-    public const float Width = 640f, Height = 470f, GlowMargin = 20f;
+    public const float Width = 640f, Height = 650f, GlowMargin = 20f;
+    // The upgrade's SHADOW in a dock berth under the title (OfferShipShadow); the card grew by Drop * 2 for it.
+    public const float BerthW = 200f, BerthH = 168f, HullSize = 104f, BerthY = 128f;
+    const float Drop = 90f;
     const float ButtonW = 270f, ButtonH = 96f, PopIn = .2f;
     const string SpriteRoot = "DeathPanel/";
 
@@ -63,14 +66,35 @@ public class UpgradeOfferCard : MonoBehaviour
     Font font;
     CanvasGroup group;
     RectTransform panel;
-    float shownAt;
-    bool finished;
+    float shownAt, revealAt = -1f;
+    bool finished, bought;
+    Text priceText;
 
     // Null on the SHORT kind: it sells nothing.
     public Button BuyButton { get; private set; }
     // NO THANKS, or CONTINUE on the SHORT kind.
     public Button DeclineButton { get; private set; }
     public bool IsShort { get; private set; }
+    // The upgrade's shadow (always present, every kind).
+    public OfferShipShadow Shadow { get; private set; }
+    // BUY went through: the shadow is revealing into the colour (ShipOfferCard's reveal), then the card closes.
+    public bool Revealing { get { return revealAt >= 0f; } }
+    public float RevealStartedAt { get { return revealAt; } }
+    public const string AcquiredLabel = "ACQUIRED";
+
+    // The badge for a step that is not a colour (limit break: DustOffer.NextUpgradeBadge), "" for a colour.
+    public static string BadgeFor(UpgradeOfferRules.Candidate c)
+    {
+        if (c.skin > 0) return "";
+        string b = DustOffer.NextUpgradeBadge != null ? DustOffer.NextUpgradeBadge(c.shipId) : null;
+        return string.IsNullOrEmpty(b) ? "NEXT STEP" : b;
+    }
+
+    // The hull shown as the shadow: the upgrade's colour, or (a step that is not a colour) the colour flown now.
+    public static int ShadowSkin(UpgradeOfferRules.Candidate c)
+    {
+        return c.skin > 0 ? c.skin : ShipSkins.Equipped(c.shipId);
+    }
     public Text BalanceText { get; private set; }
     public Text NoteText { get; private set; }
     // Laid out and answerable (playerIsDead.PresentationReady).
@@ -125,30 +149,34 @@ public class UpgradeOfferCard : MonoBehaviour
         Place(frame.rectTransform, Centered(0f, 0f, Width + 2f * GlowMargin, Height + 2f * GlowMargin));
 
         var slab = NewImage("TitleSlab", panel, Load("dp_slab_info"), Color.white);   // a neutral title (TagPalette)
-        Place(slab.rectTransform, Centered(0f, 172f, 600f, 80f));
+        Place(slab.rectTransform, Centered(0f, 172f + Drop, 600f, 80f));
         var heading = NewText("Heading", panel, IsShort ? ShortHeading : "UPGRADE OFFER", 36, AkiraPalette.Bone, TextAnchor.MiddleCenter);
-        Place(heading.rectTransform, Centered(0f, 174f, 560f, 56f));
+        Place(heading.rectTransform, Centered(0f, 174f + Drop, 560f, 56f));
         Outline(heading.gameObject, AkiraPalette.Ink, 2f);
+
+        Shadow = OfferShipShadow.Build(panel, font, offer.shipId, ShadowSkin(offer), new Vector2(0f, BerthY),
+                                       BerthW, BerthH, HullSize, BadgeFor(offer));
 
         var title = NewText("Item", panel, offer.title ?? "", 42, AkiraPalette.Cyan, TextAnchor.MiddleCenter);
         Fit(title, 24, 42);
-        Place(title.rectTransform, Centered(0f, 82f, 560f, 56f));
+        Place(title.rectTransform, Centered(0f, 82f - Drop, 560f, 56f));
         Outline(title.gameObject, AkiraPalette.Ink, 2f);
 
         var detail = NewText("Detail", panel, offer.detail ?? "", 22, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         Fit(detail, 14, 22);
-        Place(detail.rectTransform, Centered(0f, 32f, 560f, 40f));
+        Place(detail.rectTransform, Centered(0f, 32f - Drop, 560f, 40f));
 
         string heartsText = HeartsLine(offer);
         if (heartsText.Length > 0)
         {
             var hearts = NewText("Hearts", panel, heartsText, 24, DockArt.Gold, TextAnchor.MiddleCenter);
             Fit(hearts, 16, 24);
-            Place(hearts.rectTransform, Centered(0f, 0f, 560f, 28f));
+            Place(hearts.rectTransform, Centered(0f, 0f - Drop, 560f, 28f));
         }
 
         var price = NewText("Price", panel, PriceLine(offer.price), 38, AkiraPalette.Amber, TextAnchor.MiddleCenter);
-        Place(price.rectTransform, Centered(0f, -36f, 560f, 52f));
+        priceText = price;
+        Place(price.rectTransform, Centered(0f, -36f - Drop, 560f, 52f));
         Outline(price.gameObject, AkiraPalette.Ink, 2f);
 
         if (IsShort)
@@ -156,21 +184,21 @@ public class UpgradeOfferCard : MonoBehaviour
             // No buy here: what is missing, and where to buy it.
             BalanceText = NewText("Balance", panel, ShortLine(balance, offer.price), 22, DockArt.Warn, TextAnchor.MiddleCenter);
             Fit(BalanceText, 14, 22);
-            Place(BalanceText.rectTransform, Centered(0f, -76f, 560f, 30f));
+            Place(BalanceText.rectTransform, Centered(0f, -76f - Drop, 560f, 30f));
             NoteText = NewText("DockNote", panel, DockNote, 22, AkiraPalette.Cyan, TextAnchor.MiddleCenter);
             Fit(NoteText, 14, 22);
-            Place(NoteText.rectTransform, Centered(0f, -106f, 560f, 30f));
+            Place(NoteText.rectTransform, Centered(0f, -106f - Drop, 560f, 30f));
             Outline(NoteText.gameObject, AkiraPalette.Ink, 1.5f);
-            DeclineButton = NewButton(DeclineName, ContinueLabel, TagPalette.Neutral, Centered(0f, -172f, ButtonW, ButtonH), Decline);
+            DeclineButton = NewButton(DeclineName, ContinueLabel, TagPalette.Neutral, Centered(0f, -172f - Drop, ButtonW, ButtonH), Decline);
             return;
         }
 
         var after = NewText("Balance", panel, BalanceLine(balance, offer.price), 22, AkiraPalette.Muted, TextAnchor.MiddleCenter);
-        Place(after.rectTransform, Centered(0f, -80f, 560f, 32f));
+        Place(after.rectTransform, Centered(0f, -80f - Drop, 560f, 32f));
         BalanceText = after;
 
-        BuyButton = NewButton(BuyName, BuyLabel, AkiraPalette.Cyan, Centered(-150f, -166f, ButtonW, ButtonH), Buy);
-        DeclineButton = NewButton(DeclineName, DeclineLabel, TagPalette.Neutral, Centered(150f, -166f, ButtonW, ButtonH), Decline);
+        BuyButton = NewButton(BuyName, BuyLabel, AkiraPalette.Cyan, Centered(-150f, -166f - Drop, ButtonW, ButtonH), Buy);
+        DeclineButton = NewButton(DeclineName, DeclineLabel, TagPalette.Neutral, Centered(150f, -166f - Drop, ButtonW, ButtonH), Decline);
     }
 
     Button NewButton(string name, string label, Color accent, Rect rect, UnityEngine.Events.UnityAction click)
@@ -199,14 +227,38 @@ public class UpgradeOfferCard : MonoBehaviour
 
     void Buy()
     {
-        if (finished || IsShort) return;   // the SHORT kind sells nothing
+        if (finished || IsShort || Revealing) return;   // the SHORT kind sells nothing
         // A failed buy (the balance changed under the card) just moves on.
-        Finish(UpgradeOfferStore.Buy(offer));
+        if (!UpgradeOfferStore.Buy(offer)) { Finish(false); return; }
+        // Bought: the shadow inks into the colour (ShipOfferCard's reveal), holds on ACQUIRED, then the results.
+        bought = true;
+        BuyButton.gameObject.SetActive(false);
+        DeclineButton.gameObject.SetActive(false);
+        if (priceText != null) { priceText.text = AcquiredLabel; priceText.color = AkiraPalette.Cyan; }
+        if (BalanceText != null)
+            BalanceText.text = "BALANCE  " + Mathf.FloorToInt(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey)).ToString("N0");
+        revealAt = Time.unscaledTime;
+    }
+
+    // Advances the reveal to `elapsed` seconds after BUY; closes after the hold.
+    public void StepReveal(float elapsed)
+    {
+        if (!Revealing || finished) return;
+        bool done = Shadow == null || Shadow.StepReveal(elapsed);
+        if (done) Finish(bought);
+    }
+
+    // One frame at unscaled time `now` (tests drive it directly).
+    public void Tick(float now)
+    {
+        if (finished) return;
+        if (Revealing) { StepReveal(now - revealAt); return; }
+        Apply(Mathf.Clamp01((now - shownAt) / PopIn));
     }
 
     void Decline()
     {
-        if (finished) return;
+        if (finished || Revealing) return;
         UpgradeOfferStore.Declined();
         Finish(false);
     }
@@ -215,6 +267,7 @@ public class UpgradeOfferCard : MonoBehaviour
     bool OnBack()
     {
         if (finished) return false;
+        if (Revealing) { StepReveal(float.MaxValue); return true; }
         Decline();
         return true;
     }
@@ -249,7 +302,7 @@ public class UpgradeOfferCard : MonoBehaviour
     {
         if (finished) return;
         if (ScreenInfo.Width != fitW || ScreenInfo.Height != fitH) Refit();
-        Apply(Mathf.Clamp01((Time.unscaledTime - shownAt) / PopIn));
+        Tick(Time.unscaledTime);
     }
 
     void Apply(float t)
@@ -260,6 +313,7 @@ public class UpgradeOfferCard : MonoBehaviour
             float s = Mathf.Lerp(.92f, 1f, 1f - (1f - t) * (1f - t));
             panel.localScale = new Vector3(s * fit, s * fit, 1f);
         }
+        if (Shadow != null) Shadow.Paint(1f, 0f, t);   // the silhouette fades in with the card (the shader ignores vertex alpha)
     }
 
     // ---- small builders (same as DeathPanelView's; ShipOfferCard shares them) ----

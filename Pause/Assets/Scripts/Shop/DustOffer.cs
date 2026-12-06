@@ -25,6 +25,12 @@ public static class DustOffer
     public static Func<int, int?> NextUpgradePrice = DefaultNextUpgradePrice;
     static readonly Func<int, int?> WiredNextUpgradePrice = NextUpgradePrice;   // what tests restore (declared after it)
 
+    // What a next upgrade that is NOT a colour gives, for the shadow's badge on the offer cards ("+1 HEART", "+1 DRONE");
+    // null = the generic "NEXT STEP". Colours never ask (their card says the colour and its hearts). Limit break wires
+    // its own text here at integration (second, optional line), e.g.  NextUpgradeBadge = ShipLimitBreak.NextStepBadge;
+    public static Func<int, string> NextUpgradeBadge = id => null;
+    static readonly Func<int, string> WiredNextUpgradeBadge = NextUpgradeBadge;
+
     public static int? DefaultNextUpgradePrice(int id)
     {
         var next = UpgradeOfferStore.NextSkin(id);
@@ -129,6 +135,7 @@ public static class DustOffer
         PlayerPrefs.DeleteKey(LastShownKey);
         PlayerPrefs.DeleteKey(DeclinesKey);
         NextUpgradePrice = WiredNextUpgradePrice;
+        NextUpgradeBadge = WiredNextUpgradeBadge;
         InRun = DefaultInRun;
     }
 }

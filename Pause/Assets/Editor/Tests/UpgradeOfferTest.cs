@@ -27,6 +27,7 @@ public static class UpgradeOfferTest
             HeartsText();
             Card();
             ShortOffer();
+            ShadowAndReveal();
         }
         Debug.Log("[OFFER] failures: " + fails);
         return fails;
@@ -274,6 +275,83 @@ public static class UpgradeOfferTest
         }
         finally
         {
+            Object.DestroyImmediate(canvasGo);
+            ClearShips();
+        }
+    }
+
+    // Every kind shows the upgrade's SHADOW in a berth (the colour's hull, inked); BUY reveals it (ShipOfferCard's reveal).
+    static void ShadowAndReveal()
+    {
+        DeveloperUnlocks.SetEnabled(false);
+        ClearShips();
+        PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+        ShipId.Equip(1);
+        float price = ShipSkins.PriceOf(1, 1);
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var canvasGo = new GameObject("~UpgradeOfferShadowCanvas", typeof(RectTransform), typeof(Canvas));
+        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var wiredBadge = DustOffer.NextUpgradeBadge;
+        try
+        {
+            // SHORT kind
+            var shortCard = UpgradeOfferCard.Show(canvasGo.transform, font, Skin(1, 1, price), Mathf.Max(0f, price - 1f), b => { });
+            Check("SHORT card: the upgrade's shadow in a berth (colour 1's hull, fully inked, no badge)",
+                  shortCard.IsShort && shortCard.Shadow != null && shortCard.Shadow.Berth != null && shortCard.Shadow.Berth.sprite != null
+                  && shortCard.Shadow.Hull != null && shortCard.Shadow.Hull.sprite != null && shortCard.Shadow.Hull.enabled
+                  && shortCard.Shadow.Skin == 1 && shortCard.Shadow.IsShadow && shortCard.Shadow.Badge == null);
+            Check("shadow: drawn by the dock's silhouette material when it is available",
+                  shortCard.Shadow.UsesDockMaterial == (DockArt.ShipMaterial != null));
+            Object.DestroyImmediate(shortCard.gameObject);
+
+            // a limit-break step: the flown colour's hull with the step's badge
+            DustOffer.NextUpgradeBadge = id => "+1 HEART";
+            var step = new R.Candidate { shipId = 1, skin = 0, price = 9000f, title = "S1", detail = "NEXT UPGRADE" };
+            var stepCard = UpgradeOfferCard.Show(canvasGo.transform, font, step, 100f, b => { });
+            Check("limit-break step: the ship's shadow with its +HEART badge",
+                  stepCard.IsShort && stepCard.Shadow != null && stepCard.Shadow.IsShadow && stepCard.Shadow.Badge != null
+                  && stepCard.Shadow.Badge.text == "+1 HEART" && stepCard.Shadow.Skin == ShipSkins.Equipped(1));
+            Object.DestroyImmediate(stepCard.gameObject);
+            DustOffer.NextUpgradeBadge = id => null;
+            Check("limit-break step without a wired badge: NEXT STEP", UpgradeOfferCard.BadgeFor(step) == "NEXT STEP"
+                  && UpgradeOfferCard.BadgeFor(Skin(1, 1, 50f)) == "");
+
+            // affordable: shadow, then BUY reveals it, holds, and only then goes on to the results
+            PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, price + 100f);
+            int doneCount = 0; bool doneBought = false;
+            var card = UpgradeOfferCard.Show(canvasGo.transform, font, UpgradeOfferStore.NextSkin(1), price + 100f, b => { doneCount++; doneBought = b; });
+            Check("BUY card: the shadow too (inked until bought)",
+                  !card.IsShort && card.Shadow != null && card.Shadow.Skin == 1 && card.Shadow.IsShadow);
+            card.BuyButton.onClick.Invoke();
+            Check("BUY: bought at once, the reveal starts, the results wait",
+                  card != null && card.Revealing && doneCount == 0 && ShipSkins.IsOwned(1, 1)
+                  && !card.BuyButton.gameObject.activeSelf && !card.DeclineButton.gameObject.activeSelf);
+            var shadow = card.Shadow;
+            card.StepReveal(ShipOfferRules.RevealSeconds * .5f);
+            float mid = shadow.InkAmount;
+            card.StepReveal(ShipOfferRules.RevealSeconds);
+            Check("reveal: the ink fades into the colours (ShipOfferCard's curve)",
+                  mid < 1f && mid > 0f && Mathf.Approximately(mid, ShipOfferRules.RevealInk(.5f)) && shadow.InkAmount <= .001f && doneCount == 0);
+            card.StepReveal(ShipOfferRules.RevealSeconds + ShipOfferRules.RevealHoldSeconds);
+            Check("reveal: after the hold the card closes as bought", doneCount == 1 && doneBought && card == null);
+
+            // Back during the reveal skips to the end (still bought)
+            ClearShips();
+            PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+            PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, price + 100f);
+            doneCount = 0; doneBought = false;
+            card = UpgradeOfferCard.Show(canvasGo.transform, font, UpgradeOfferStore.NextSkin(1), price + 100f, b => { doneCount++; doneBought = b; });
+            card.BuyButton.onClick.Invoke();
+            var loadScene = BackNavigator.LoadScene;
+            string loaded = null;
+            BackNavigator.LoadScene = sc => loaded = sc;
+            BackNavigator.Back();
+            BackNavigator.LoadScene = loadScene;
+            Check("Back during the reveal: skips it, still bought, no scene change", doneCount == 1 && doneBought && loaded == null);
+        }
+        finally
+        {
+            DustOffer.NextUpgradeBadge = wiredBadge;
             Object.DestroyImmediate(canvasGo);
             ClearShips();
         }

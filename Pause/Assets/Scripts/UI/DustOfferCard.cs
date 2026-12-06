@@ -13,13 +13,16 @@ public class DustOfferCard : MonoBehaviour
 {
     public const string RootName = "~DustOfferCard";
     public const string BuyName = "DustOfferBuy", DeclineName = "DustOfferDecline";
-    public const float Width = 640f, Height = 540f, GlowMargin = 20f;
+    public const float Width = 640f, Height = 720f, GlowMargin = 20f;
+    // The upgrade's SHADOW in a dock berth under the title (OfferShipShadow), as on the post-death upgrade card.
+    public const float BerthW = 200f, BerthH = 168f, HullSize = 104f;
+    const float Drop = 180f;   // everything under the berth moved down by this
     const float ButtonW = 270f, ButtonH = 96f, PopIn = .2f;
     public const int SortingOrder = 690;
 
     public const string Heading = "SHORT ON STARDUST";
     public const string DeclineLabel = "NOT NOW";
-    public const string FinePrint = "REAL-MONEY PURCHASE  /  BONUS ADDED IN GAME, THIS OFFER ONLY";
+    public const string FinePrint = "REAL-MONEY PURCHASE  /  BONUS IN GAME, THIS OFFER ONLY";
 
     static string N(long v) { return v.ToString("N0", CultureInfo.InvariantCulture); }
 
@@ -60,6 +63,7 @@ public class DustOfferCard : MonoBehaviour
     public Text PackText { get; private set; }
     public Text BonusText { get; private set; }
     public Text ResultText { get; private set; }
+    public OfferShipShadow Shadow { get; private set; }
 
     public static DustOfferCard Show(DustOffer.Offer offer, Action onClosed = null)
     {
@@ -102,6 +106,12 @@ public class DustOfferCard : MonoBehaviour
         UpgradeOfferCard.Place(heading.rectTransform, UpgradeOfferCard.Centered(0f, top - 51f, 560f, 56f));
         UpgradeOfferCard.Outline(heading.gameObject, AkiraPalette.Ink, 2f);
 
+        var next = UpgradeOfferStore.NextUpgrade(offer.shipId);
+        if (next.price <= 0f) next = new UpgradeOfferRules.Candidate { shipId = offer.shipId, skin = 0, price = offer.price };
+        Shadow = OfferShipShadow.Build(panel, font, offer.shipId, UpgradeOfferCard.ShadowSkin(next), new Vector2(0f, top - 186f),
+                                       BerthW, BerthH, HullSize, UpgradeOfferCard.BadgeFor(next));
+        top -= Drop;
+
         var item = NewText("Item", offer.item ?? "", 30, AkiraPalette.Cyan);
         UpgradeOfferCard.Fit(item, 18, 30);
         UpgradeOfferCard.Place(item.rectTransform, UpgradeOfferCard.Centered(0f, top - 128f, 580f, 42f));
@@ -129,7 +139,7 @@ public class DustOfferCard : MonoBehaviour
         DeclineButton = NewButton(DeclineName, DeclineLabel, TagPalette.Neutral, UpgradeOfferCard.Centered(150f, top - 420f, ButtonW, ButtonH), Decline);
 
         var fine = NewText("FinePrint", FinePrint, 15, AkiraPalette.Muted);
-        UpgradeOfferCard.Fit(fine, 11, 15);
+        UpgradeOfferCard.Fit(fine, 13, 17);   // >= 7 dp on a 480x854 phone (the card draws at ~.6 there)
         UpgradeOfferCard.Place(fine.rectTransform, UpgradeOfferCard.Centered(0f, top - 512f, 580f, 40f));
     }
 
@@ -228,6 +238,7 @@ public class DustOfferCard : MonoBehaviour
     void Apply(float t)
     {
         if (group != null) group.alpha = t;
+        if (Shadow != null) Shadow.Paint(1f, 0f, t);
         if (panel != null)
         {
             float s = Mathf.Lerp(.92f, 1f, 1f - (1f - t) * (1f - t));

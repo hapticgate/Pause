@@ -15,20 +15,24 @@ public static class DustOfferCapture
         string dir = Environment.GetEnvironmentVariable("DUST_OFFER_CAPTURE_DIR");
         if (string.IsNullOrEmpty(dir)) dir = "Builds/DustOffer";
         Directory.CreateDirectory(dir);
-        var device = FitDevice.Find("flip7-1080x2520");
+        // The Flip 7 test device for the sheet, and a small 16:9 phone for the fit / 48 dp touch-target checks.
+        var devices = new[] { FitDevice.Find("flip7-1080x2520"), FitDevice.Find("and-480x854") };
         var screens = new[]
         {
             new FitScreen { id = "dust-offer", scene = "shopS6", fullBleed = true, title = "Dock: short on stardust offer", stage = StageOffer },
             new FitScreen { id = "upgrade-short", scene = "gameS1", gameplayView = true, fullBleed = true, title = "Death: next upgrade too dear (SHORT card)", stage = StageShort },
+            new FitScreen { id = "upgrade-buy", scene = "gameS1", gameplayView = true, fullBleed = true, title = "Death: next upgrade affordable (BUY card, shadow)", stage = StageBuy },
             new FitScreen { id = "refund-breakdown", scene = "startS4", fullBleed = true, title = "Reset refund, line by line", stage = StageRefund },
         };
+        foreach (var device in devices)
         foreach (var s in screens)
             using (new TestHarness.Sandbox())
             {
                 try
                 {
-                    var shot = ScreenFitRunner.Run(s, device, Path.Combine(dir, s.id + ".png"), 0);
-                    Debug.Log("[DUSTCAP] " + s.id + " err=" + shot.error + " failures=" + shot.failures);
+                    string file = device.id.StartsWith("flip7") ? s.id + ".png" : s.id + "@" + device.id + ".png";
+                    var shot = ScreenFitRunner.Run(s, device, Path.Combine(dir, file), 0);
+                    Debug.Log("[DUSTCAP] " + s.id + " @ " + device.id + " err=" + shot.error + " failures=" + shot.failures);
                     foreach (var f in shot.findings) Debug.Log("[DUSTCAP]   " + f.kind + " " + f.element + ": " + f.detail);
                 }
                 catch (Exception e) { Debug.Log("[DUSTCAP] " + s.id + " failed: " + e); }
@@ -81,7 +85,10 @@ public static class DustOfferCapture
     }
 
     // The post-death upgrade card for an upgrade the player can't afford: no buy, the shortfall, the Space Dock note.
-    static void StageShort(ScreenFitRig rig)
+    static void StageShort(ScreenFitRig rig) { StageUpgradeCard(rig, 2600f); }
+    static void StageBuy(ScreenFitRig rig) { StageUpgradeCard(rig, 9999f); }
+
+    static void StageUpgradeCard(ScreenFitRig rig, float balance)
     {
         ScreenFitScreens.Find("game-upgrade-offer").stage(rig);
         var canvas = SceneUtil.FindAny("PopUpCanvas");
@@ -89,7 +96,7 @@ public static class DustOfferCapture
         if (old != null) Object.DestroyImmediate(old.gameObject);
         var card = UpgradeOfferCard.Show(canvas.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
             new UpgradeOfferRules.Candidate { shipId = 1, skin = 1, price = 3200f, title = "JADE PHANTOM", detail = "CRIMSON COLOUR" },
-            2600f, b => { });
+            balance, b => { });
         Debug.Log("[DUSTCAP] short card: short=" + card.IsShort + " buy=" + (card.BuyButton != null));
         rig.Sync();
         FullyIn(card);

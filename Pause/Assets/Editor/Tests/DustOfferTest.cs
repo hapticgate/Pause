@@ -356,6 +356,8 @@ public static class DustOfferTest
             Check("card: the store's own price on BUY, NOT NOW the same size",
                   buyLabel.text == "BUY  $3.99" && noLabel.text == "NOT NOW"
                   && ((RectTransform)card.BuyButton.transform).sizeDelta == ((RectTransform)card.DeclineButton.transform).sizeDelta);
+            Check("card: the upgrade's shadow in a berth (inked)", card.Shadow != null && card.Shadow.ShipIndex == 5
+                  && card.Shadow.IsShadow && card.Shadow.Berth != null);
             card.Decline();
         }
         Check("declined: counted, the card is gone", DustOffer.Load().declines == 1 && DustOfferCard.Current == null);
