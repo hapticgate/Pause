@@ -185,6 +185,8 @@ public static class PerfWarmupTest
         int covered = 0;
         at = 0;
         while ((at = wm.IndexOf("WorldBackdrop.Apply(theme, crossfade)", at, System.StringComparison.Ordinal)) >= 0) { covered++; at++; }
+        at = 0;   // (the arrival may display another world than it arrives in: the orbit slingshot keeps Space's look, PlanetSkip)
+        while ((at = wm.IndexOf("WorldBackdrop.Apply(look, crossfade)", at, System.StringComparison.Ordinal)) >= 0) { covered++; at++; }
         Check("the developer jump crossfades; the world change and the planetfall entry crossfade unless their caller's clouds hide the swap (" + fades + " + " + covered + " sites)",
               fades == 1 && covered == 2 && wm.Contains("public string Advance(bool showBanner) { return Advance(showBanner, true); }"));
         string pf = Src("Worlds/Planetfall/Planetfall.cs");

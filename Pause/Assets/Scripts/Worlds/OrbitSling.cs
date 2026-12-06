@@ -13,9 +13,16 @@ using UnityEngine;
 //                   lines rush down the screen
 //    1.80  FLASH    the white-out builds ...
 //    2.05  SWITCH   ... and at full cover the world changes (WorldManager.SlingAdvance: the planet after the skipped
-//                   one), the gateway is gone and the portal ARRIVAL (PortalArrival) opens at the ship's start in the
-//                   new world's colour: the ship comes out of it
-//    2.50  CLEAR    the flash has faded off the arrival; the sling is over (the arrival hands the ship back)
+//                   one) and the gateway is gone. The ship is out in SPACE: the sky stays (or becomes) Space's, never
+//                   the planet's surface, the ship is back at its start and the world slung into comes on station
+//                   from the top of the view: its planetfall's approach (Planetfall.SpawnOrbit, "LAND ON ...")
+//    2.50  CLEAR    the flash has faded; the sling is over. The pilot flies in the new world's orbit
+//    6.55  ON STATION  the planet holds there, waiting (no pressure, nothing spawns)
+//    9.05  (at most) its gravity takes the ship if the pilot has not flown into it (Planetfall.OrbitHoldSeconds):
+//                   the usual descent; its clouds switch Space's sky to the planet's (ShowEntryWorld, at +3.6 s) and
+//                   hand the ship back over the new level (+7 s)
+//   A sling INTO Space (from Storm) has no planet to wait for: at the switch the portal ARRIVAL (PortalArrival) opens
+//   at the ship's start and the ship comes out of it into Space's level (the same if the planet can't be drawn).
 public static class OrbitSlingTimeline
 {
     public static float CaptureTo = .45f;
@@ -77,7 +84,8 @@ public static class OrbitSlingTimeline
 }
 
 // The ORBIT SLINGSHOT (PlanetSkip has the rules; WorldManager.SlingAdvance the world change): the waiting gateway's
-// planet swings the ship round itself and flings it on to the world after it.
+// planet swings the ship round itself and flings it out into Space, into the orbit of the world after it, whose
+// planetfall then takes it down.
 //
 // Built at runtime from procedural pixel sprites (point-filtered: rings, a pixel square, a streak, the white
 // quad) plus the portal arrival's own vortex for the far side (PortalArrival) -- no new art. Like every transition
@@ -353,7 +361,8 @@ public class OrbitSling : MonoBehaviour
         View();
         if (state == Stage.Swing)
         {
-            // the destination's backdrop is built a phase a frame under the swing; the switch then only publishes it
+            // the backdrop the switch shows is built a phase a frame under the swing; the switch then only publishes it
+            // (Space's, for a sling that ends in orbit: usually already showing, so nothing to build)
             if (staging && t >= .3f) StageNext();
             if (t >= OrbitSlingTimeline.SwitchAt) Switch();
         }
@@ -489,7 +498,7 @@ public class OrbitSling : MonoBehaviour
     {
         try
         {
-            if (WorldBackdrop.Stage(WorldManager.Worlds[destination])) staging = false;
+            if (WorldBackdrop.Stage(WorldManager.Worlds[ShownAfter(destination)])) staging = false;
         }
         catch (System.Exception e)
         {
@@ -499,7 +508,15 @@ public class OrbitSling : MonoBehaviour
         }
     }
 
-    // Full white: the world changes unseen, the gateway goes, and the portal arrival opens in the new world.
+    // The world whose sky shows after the switch: Space's while the ship waits in the destination's orbit
+    // (PlanetSkip.OrbitPlanetfall), else the destination's own (a sling into Space).
+    public static int ShownAfter(int destination)
+    {
+        return PlanetSkip.OrbitPlanetfall(destination) != null ? WorldManager.LoopWorld : destination;
+    }
+
+    // Full white: the world changes unseen and the gateway goes. The ship is out in Space, in the orbit of the world
+    // slung into (its planetfall waits on station), or -- slung into Space itself -- the portal arrival opens.
     void Switch()
     {
         state = Stage.Arrive;
@@ -522,7 +539,7 @@ public class OrbitSling : MonoBehaviour
             try { manager.SlingAdvance(true, false); }
             catch (System.Exception e) { Debug.LogException(e); }   // never strand the ship in the white
         }
-        if (ship != null)
+        if (ship != null && !Planetfall.OrbitWaiting)
         {
             try { PortalArrival.Spawn(ship, arrival); }
             catch (System.Exception e) { Debug.LogException(e); }

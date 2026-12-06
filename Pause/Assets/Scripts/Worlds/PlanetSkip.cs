@@ -20,7 +20,9 @@ using UnityEngine;
 //   - the world LEFT was beaten as usual (its boss is behind the pilot): its world bonus is paid as on any way out
 //   - the SKIPPED world is not visited: no boss, no world bonus, no "world reached" achievement, no Codex
 //     discovery, it is not a START WORLD choice, and (if it was never reached before) it stays LOCKED: Skipped()
-//   - the world slung INTO is reached as by any arrival (highestWorld rises, its achievement, its Codex entry)
+//   - the world slung INTO is reached as by any arrival (highestWorld rises, its achievement, its Codex entry);
+//     the ship is flung out into Space and waits in that planet's orbit (Space's sky, no pressure) until its
+//     planetfall takes it down (OrbitPlanetfall, Planetfall.SpawnOrbit) -- never straight onto the planet
 //   - so a skip only changes the ORDER worlds unlock in: the skipped one unlocks the first time it is really
 //     reached (a later run's normal flight or a loop; Reached clears the mark)
 //   - loops (LoopRules.SlingCompletesLoop): passing OVER the world the run began on completes the loop, exactly
@@ -78,6 +80,15 @@ public static class PlanetSkip
 
     // A sling from `current` goes round the end of the chain (from the last world, or past it).
     public static bool WrapsFrom(int current) { return current >= Last || GatewayFrom(current) >= Last; }
+
+    // How a sling ENDS: it flings the ship out into Space (the sky stays Space's) and the world slung into comes on
+    // station there, waiting for the ship -- that world's own planetfall (Planetfall.SpawnOrbit), which takes the pilot
+    // down into it the usual way. Null: no planet to wait in orbit of (a sling INTO Space -- from Storm -- arrives in
+    // Space itself; planetfalls off): the ship comes out of the portal arrival straight into the world.
+    public static PlanetfallDef OrbitPlanetfall(int destination)
+    {
+        return destination == WorldManager.LoopWorld ? null : PlanetfallCatalog.Into(destination);
+    }
 
     // ---- the saved state ----
 

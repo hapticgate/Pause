@@ -14,7 +14,10 @@ using UnityEngine;
 //   5  ... also across a cloud merge (the flag ORs, the dust is topped up once, never twice); the masks merge
 //   6  the last worlds and loops: Storm -> past Desert -> Space, Desert -> past Space -> Frost, loop counting
 //   7  the transition: holds, shields and suspends while it swings, the gateway can't be entered, the hand-off
-//   8  (PAUSE_SLING_SHEET=<png path>) one still sheet of the sling's moments
+//   8  the end: flung out into SPACE (the sky stays / becomes Space's, never the planet's surface), the next world's
+//      planet comes on station and waits (no pressure, no second sling), its planetfall takes the ship down and only
+//      its clouds switch the sky to the planet's; a sling into Space (from Storm) arrives through the portal arrival
+//   9  (PAUSE_SLING_SHEET=<png path>) one still sheet of the sling's moments, through the orbit and the planetfall
 public static class PlanetSkipTest
 {
     static int fails;
@@ -45,6 +48,7 @@ public static class PlanetSkipTest
             CloudMerge();
             LastWorlds();
             Transition();
+            OrbitEnd();
             string sheet = System.Environment.GetEnvironmentVariable("PAUSE_SLING_SHEET");
             if (!string.IsNullOrEmpty(sheet)) StillSheet(sheet);
         }
@@ -52,6 +56,9 @@ public static class PlanetSkipTest
         {
             if (OrbitSling.Live != null) Object.DestroyImmediate(OrbitSling.Live.gameObject);
             if (PortalArrival.Live != null) Object.DestroyImmediate(PortalArrival.Live.gameObject);
+            if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
+            PlanetfallCatalog.Enabled = true;
+            LiftoffCatalog.Enabled = true;
             PortalPressure.Reset();
             ShipStartSpeed.EquippedHudOverride = null;
             SpeedRamp.FrameOverride = null;
@@ -151,6 +158,8 @@ public static class PlanetSkipTest
         if (Portal.Live != null) Portal.Live.Step(Dt);
         if (OrbitSling.Live != null) OrbitSling.Live.Step(Dt);
         if (PortalArrival.Live != null) PortalArrival.Live.Step(Dt);
+        var fall = Planetfall.Live;
+        if (fall != null && fall.State != Planetfall.Stage.Done) fall.Step(Dt);
     }
 
     // Flies until the sling has begun (or `seconds` of flight are up). Returns the seconds flown.
@@ -172,6 +181,7 @@ public static class PlanetSkipTest
         if (OrbitSling.Live != null) Object.DestroyImmediate(OrbitSling.Live.gameObject);
         if (PortalArrival.Live != null) Object.DestroyImmediate(PortalArrival.Live.gameObject);
         foreach (var p in Object.FindObjectsByType<Portal>(FindObjectsSortMode.None)) Object.DestroyImmediate(p.gameObject);
+        if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
         if (wm != null) Object.DestroyImmediate(wm.gameObject);
         PortalPressure.Reset();
     }
@@ -551,7 +561,152 @@ public static class PlanetSkipTest
         Clean(wm);
     }
 
-    // ---- 8. one still sheet ------------------------------------------------------------------------
+    // ---- 8. the end: out into Space, the next world's orbit, its planetfall --------------------------
+
+    static string Sky() { var b = WorldBackdrop.Instance; return b != null && b.Current != null ? b.Current.Spec.world : null; }
+    static string SpecOf(int world) { return BackdropCatalog.For(WorldManager.Worlds[world].displayName).world; }
+
+    // A fresh scene whose sky shows `sky` (WorldBackdrop.Instance, the one WorldManager's presentation drives).
+    static void ShowSky(int sky)
+    {
+        WorldBackdrop.Create(WorldManager.Worlds[sky].displayName);
+        WorldBackdrop.Instance.Show(WorldManager.Worlds[sky].displayName, false);
+    }
+
+    // The planetfall stages the edit-mode kill leaves behind (no OnDestroy outside play): every one but the live one's.
+    static void DropStaleStages()
+    {
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            if (t != null && t.name == "~PlanetfallStage" && t.parent == null && !LiveStage(t)) Object.DestroyImmediate(t.gameObject);
+    }
+
+    static bool LiveStage(Transform t)
+    {
+        var p = Planetfall.Live;
+        if (p == null) return false;
+        var stage = typeof(Planetfall).GetField("stage", Inst).GetValue(p) as Transform;
+        return stage == t;
+    }
+
+    static void OrbitEnd()
+    {
+        // (from, the sky its gateway waits under, the start world, the case). Space's own sky; Desert's and Tide's after
+        // their lift-off's flight (Space's sky), and Tide's again under its own surface (no lift-off art): the sling must
+        // fling the ship out into Space from there too.
+        var cases = new[]
+        {
+            (0, 0, 0, false, "Space -> past Frost -> Verdant"),
+            (4, 0, 4, false, "Tide (after its lift-off) -> past Storm -> Desert"),
+            (4, 4, 4, true, "Tide (under its own sky) -> past Storm -> Desert; the pilot flies into it"),
+            (6, 0, 0, true, "Desert -> past Space -> Frost, LOOP 2; the pilot flies into it"),
+        };
+        foreach (var c in cases)
+        {
+            int from = c.Item1, sky = c.Item2;
+            int dest = PlanetSkip.SlingFrom(from);
+            string name = c.Item5;
+            ResetSaves();
+            FreshScene(from, from);
+            PlanetfallCatalog.Enabled = true;
+            BeginRealRun();
+            ShowSky(sky);
+            var wm = World(c.Item3);
+            var ship = Ship();
+            OpenGateway(wm);
+            FlyToSling(wm);
+            Check(name + ": the sling begins", OrbitSling.Live != null && OrbitSling.Live.Destination == dest);
+            bool held = true, neverStagedPlanet = true;
+            for (int i = 0; i < 400 && OrbitSling.Active; i++)
+            {
+                Fly(wm);
+                var staged = WorldBackdrop.Instance != null ? WorldBackdrop.Instance.StagedSet : null;
+                neverStagedPlanet &= staged == null || staged.Spec.world != SpecOf(dest) || dest == 0;
+                if (OrbitSling.Active) held &= Sky() == SpecOf(sky);
+            }
+            DropStaleStages();
+            var p = Planetfall.Live;
+            Check("... the sky holds through the swing and the destination's surface is never built under it", held && neverStagedPlanet);
+            Check("... at the switch the ship is out in SPACE: Space's sky (" + Sky() + "), not " + SpecOf(dest) + "'s; no portal arrival",
+                  Sky() == SpecOf(0) && PortalArrival.Live == null && WorldManager.CurrentIndex == dest);
+            Check("... " + WorldManager.Worlds[dest].displayName + "'s planet comes on station: its planetfall's approach waits for the ship",
+                  p != null && p.IsOrbit && p.IsEntry && p.Def.world == dest && p.State == Planetfall.Stage.Approach && Planetfall.OrbitWaiting &&
+                  WorldManager.OpenGatewayWorld == dest);
+            Check("... the wait: no PORTAL DANGER, no gateway, the run not begun, nothing spawns, presses free, the ship flies",
+                  !PortalPressure.Active && !wm.PortalIsOpen && WorldEntry.Active && Planetfall.SuspendsSpawning && Planetfall.FreePress &&
+                  !Planetfall.HoldsShip && !OrbitSling.HoldsShip);
+            Check("... the skip is booked at the sling (count 1, the skipped world marked if never reached)",
+                  PlanetSkip.Count == 1 && (dest == 1 ? !PlanetSkip.IsSkipped(0) : PlanetSkip.IsSkipped(PlanetSkip.GatewayFrom(from))));
+            if (from == 6) Check("... a sling round the chain that passes over the start world: LOOP 2, every boss again, its banner kept for the clouds",
+                                 RunLoop.Index == 1 && !BossEncounter.DoneInWorld(6) &&
+                                 ((string)typeof(WorldManager).GetField("orbitBanner", Inst).GetValue(wm) ?? "").Contains("LOOP"));
+
+            // the orbit: the planet arrives and holds; nothing presses, no second sling, the sky stays Space's
+            bool calm = true, sawStation = false;
+            float waited = 0f;
+            for (int i = 0; i < (int)(20f / Dt) && Planetfall.OrbitWaiting; i++)
+            {
+                if (c.Item4 && p.OnStation && p.Seconds >= Planetfall.ArriveSeconds + .5f) { p.Commit(ship); break; }
+                Fly(wm);
+                waited += Dt;
+                sawStation |= p.OnStation;
+                calm &= !PortalPressure.Active && !OrbitSling.Active && !OrbitSling.Due && Sky() == SpecOf(0) && WorldManager.CurrentIndex == dest;
+            }
+            Check("... the orbit stays calm: no pressure, no second sling, still Space's sky, still " + WorldManager.Worlds[dest].displayName, calm);
+            float expect = Planetfall.ArriveSeconds + Planetfall.OrbitHoldSeconds;
+            if (c.Item4) Check("... the pilot flies into it: the usual descent", p.State == Planetfall.Stage.Descent);
+            else Check("... on station, then its gravity takes the ship (" + waited.ToString("F2") + " s after the switch, ~" + expect.ToString("F2") + ")",
+                       sawStation && p.State == Planetfall.Stage.Descent && Mathf.Abs(waited - expect) < .25f);
+
+            // the descent: Space's sky until its clouds cover the view, then the planet's
+            bool spaceUntilClouds = true;
+            string after = null;
+            float descent = 0f;
+            for (int i = 0; i < (int)(12f / Dt) && Planetfall.Live != null; i++)
+            {
+                bool was = p.Switched;
+                Fly(wm);
+                descent += Dt;
+                if (!was && !p.Switched) spaceUntilClouds &= Sky() == SpecOf(0);
+                if (!was && p.Switched)
+                {
+                    after = Sky();
+                    spaceUntilClouds &= PlanetfallTimeline.Cover(p.Seconds) >= .999f;
+                }
+                if (p.State == Planetfall.Stage.Done || Planetfall.Live == null) break;
+            }
+            Check("... the planetfall keeps Space's sky until its clouds cover the view, then " + after,
+                  spaceUntilClouds && after == SpecOf(dest));
+            Check("... it is the usual descent (" + descent.ToString("F2") + " s, " + PlanetfallTimeline.Seconds + " s of timeline at x1)",
+                  Mathf.Abs(descent - PlanetfallTimeline.Seconds) < .2f);
+            Check("... and hands over in " + WorldManager.Worlds[dest].displayName + "'s level: the run on, nothing left over",
+                  Planetfall.Live == null && !WorldEntry.Active && !WorldTransition.InProgress && WorldManager.CurrentIndex == dest &&
+                  wm.Stage == WorldManager.LevelStage.Level && !PortalPressure.Active && !Planetfall.OrbitWaiting);
+            Object.DestroyImmediate(ship.gameObject);
+            Clean(wm);
+        }
+
+        // Storm -> past Desert -> Space: no planet to wait for; the portal arrival into Space's own level, Space's sky
+        ResetSaves();
+        FreshScene(5, 5);
+        PlanetfallCatalog.Enabled = true;
+        BeginRealRun();
+        ShowSky(0);
+        var w5 = World(0);
+        var s5 = Ship();
+        OpenGateway(w5);
+        bool planetGateway = Planetfall.Live != null && Planetfall.Live.Def.world == 6;
+        FlyToSling(w5);
+        for (int i = 0; i < 400 && OrbitSling.Active; i++) Fly(w5);
+        DropStaleStages();
+        Check("Storm (Desert's planet waiting) -> past Desert -> Space: the portal arrival into Space, Space's sky, no orbit to wait in",
+              planetGateway && WorldManager.CurrentIndex == 0 && PortalArrival.Live != null && !Planetfall.OrbitWaiting && Sky() == SpecOf(0));
+        FinishSling();
+        Object.DestroyImmediate(s5.gameObject);
+        Clean(w5);
+        PlanetfallCatalog.Enabled = false;
+    }
+
+    // ---- 9. one still sheet ------------------------------------------------------------------------
 
     const int CellW = 270, CellH = 585;
 
@@ -564,8 +719,9 @@ public static class PlanetSkipTest
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(.02f, .02f, .06f);
         cam.aspect = CellW / (float)CellH;
-        var backdrop = new GameObject("~Backdrop").AddComponent<WorldBackdrop>();
-        try { backdrop.Show("Space", false); for (int i = 0; i < 60; i++) backdrop.Step(Dt); }
+        // the sky WorldManager's presentation drives (WorldBackdrop.Instance): Space's, as at Frost's gateway
+        WorldBackdrop backdrop = null;
+        try { ShowSky(0); backdrop = WorldBackdrop.Instance; for (int i = 0; i < 60; i++) backdrop.Step(Dt); }
         catch (System.Exception e) { Debug.Log("[SKIP] sheet backdrop: " + e.Message); }
         var wm = World();
         var ship = Ship();
@@ -574,14 +730,17 @@ public static class PlanetSkipTest
         OpenGateway(wm);
         for (int i = 0; i < 200 && Planetfall.Live != null; i++) Planetfall.Live.Step(Dt);
         PortalPressure.Tick(PortalPressure.GraceSeconds + PortalPressure.LevelSeconds * 10f + .01f);
-        float[] moments = { .25f, .8f, 1.3f, 1.7f, 2.05f, 2.45f };
+        // capture, swing, fling into the flash, out in Space, Verdant coming on station, waiting in its orbit, the
+        // descent's swell (still Space's sky), the clouds breaking over Verdant
+        float[] moments = { .5f, 1.3f, 1.9f, 2.45f, 4.6f, 7.5f, 10.2f, 15.2f };
         var shots = new List<Texture2D>();
         var rt = new RenderTexture(CellW, CellH, 24);
         cam.targetTexture = rt;
         bool sheetGateway = Planetfall.Live != null;
+        var gatewayStage = GameObject.Find("~PlanetfallStage");
         if (OrbitSling.Due) OrbitSling.Begin(wm);
-        var s = OrbitSling.Live;
         float t = 0f;
+        var skies = new List<string>();
         foreach (float at in moments)
         {
             while (t < at - 1e-4f)
@@ -589,14 +748,13 @@ public static class PlanetSkipTest
                 frame++;
                 if (OrbitSling.Live != null) OrbitSling.Live.Step(Dt);
                 if (PortalArrival.Live != null) PortalArrival.Live.Step(Dt);
-                if (Planetfall.Live != null) Planetfall.Live.Step(Dt);
+                if (Planetfall.Live != null && Planetfall.Live.State != Planetfall.Stage.Done) Planetfall.Live.Step(Dt);
                 // (edit mode calls no OnDestroy: the planet the sling killed leaves its stage behind; play mode tears it down)
-                if (OrbitSling.Live != null && OrbitSling.Live.State != OrbitSling.Stage.Swing)
-                    foreach (var go in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
-                        if (go != null && go.name == "~PlanetfallStage") Object.DestroyImmediate(go.gameObject);
-                try { backdrop.Step(Dt); } catch (System.Exception) { }
+                if (gatewayStage != null && !OrbitSling.Active) { Object.DestroyImmediate(gatewayStage); gatewayStage = null; }
+                try { if (WorldBackdrop.Instance != null) WorldBackdrop.Instance.Step(Dt); } catch (System.Exception) { }
                 t += Dt;
             }
+            skies.Add(at + "s " + (Sky() ?? "-"));
             cam.Render();
             var tex = new Texture2D(CellW, CellH, TextureFormat.RGB24, false);
             var old = RenderTexture.active;
@@ -615,9 +773,9 @@ public static class PlanetSkipTest
         sheet.Apply();
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         File.WriteAllBytes(path, sheet.EncodeToPNG());
-        Debug.Log("[SKIP] still sheet (" + string.Join(", ", moments) + " s; gateway " + (sheetGateway ? "planet" : "portal") + ") -> " + path);
+        Debug.Log("[SKIP] still sheet (" + string.Join(", ", skies) + "; gateway " + (sheetGateway ? "planet" : "portal") + ") -> " + path);
         Object.DestroyImmediate(ship.gameObject);
-        Object.DestroyImmediate(backdrop.gameObject);
+        if (WorldBackdrop.Instance != null) Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
         rt.Release();
         if (Planetfall.Live != null) Object.DestroyImmediate(Planetfall.Live.gameObject);
         Clean(wm);

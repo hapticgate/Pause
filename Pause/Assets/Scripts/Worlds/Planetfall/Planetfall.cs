@@ -129,6 +129,18 @@ public class Planetfall : MonoBehaviour
     // A planetfall is the run's entry and has not handed the ship back yet.
     public static bool EntryActive { get { return Live != null && Live.entry && Live.state != Stage.Done; } }
 
+    // ---- the orbit after a slingshot (SpawnOrbit) ----
+    // The ORBIT SLINGSHOT (OrbitSling, WorldManager.SlingAdvance) flings the ship out into Space and the world after
+    // the skipped one comes on station: this planetfall, an entry (the world is already the destination's, so its
+    // switch is ShowEntryWorld, Space's sky until the clouds) that opens with the APPROACH -- the planet drifting down
+    // onto station with its reticle and its pull, as any waiting gateway -- instead of committing at once. No pressure
+    // (no PORTAL DANGER, so no second sling), nothing spawns and a press is free while it waits; the pilot flies into
+    // it, and if they have not after OrbitHoldSeconds on station its gravity takes the ship down. The descent runs at
+    // the mid-run pace (not EntryTimeScale): it is the usual planetfall.
+    public static float OrbitHoldSeconds = 2.5f;
+    // A slingshot's orbit is waiting for the ship (the approach of SpawnOrbit's planetfall).
+    public static bool OrbitWaiting { get { return Live != null && Live.orbit && Live.state == Stage.Approach; } }
+
     // The planetfall in progress, if any (one at a time).
     public static Planetfall Live { get; private set; }
 
@@ -138,9 +150,10 @@ public class Planetfall : MonoBehaviour
     // collisionDetection: hazards pass through harmlessly.
     public static bool ShieldsShip { get { return HoldsShip; } }
     // enmiesOnBoard, spawnGoodStuff: nothing new arrives.
-    public static bool SuspendsSpawning { get { return HoldsShip; } }
-    // score: a press during the descent never spends a pause.
-    public static bool FreePress { get { return HoldsShip; } }
+    // (and the slingshot's orbit, which has no pressure: OrbitWaiting)
+    public static bool SuspendsSpawning { get { return HoldsShip || OrbitWaiting; } }
+    // score: a press during the descent (or the slingshot's orbit) never spends a pause.
+    public static bool FreePress { get { return HoldsShip || OrbitWaiting; } }
 
     // Does [xMin, xMax] cross the column the waiting planet's zone drifts in?
     public static bool Reserves(float xMin, float xMax)
@@ -160,7 +173,7 @@ public class Planetfall : MonoBehaviour
     float clock, held, homeX;       // approach
     float radius;                   // approach: the disc's radius now
     float t;                        // descent: seconds since the commit
-    bool switched, bannered, entry;
+    bool switched, bannered, entry, orbit;
     // The backdrop's build ahead of the switch (StageNext): off once it is ready, or after it threw.
     bool staging = true;
     // Descent frames since the switch: the asset sweep waits SweepDelayFrames of them (see StepDescent).
@@ -201,6 +214,8 @@ public class Planetfall : MonoBehaviour
 
     public Stage State { get { return state; } }
     public bool IsEntry { get { return entry; } }
+    // The slingshot's orbit (SpawnOrbit): an entry that waits on station first.
+    public bool IsOrbit { get { return orbit; } }
     public PlanetfallDef Def { get { return def; } }
     public PlanetfallArt Art { get { return art; } }
     public float Seconds { get { return state == Stage.Approach ? clock : t; } }
@@ -271,6 +286,20 @@ public class Planetfall : MonoBehaviour
             BossUtil.Kill(p.gameObject);
             return null;
         }
+        return p;
+    }
+
+    // The ORBIT SLINGSHOT's end (WorldManager.SlingAdvance): the run is already on `def`'s world, its sky still Space's;
+    // the planet comes on station from the top of the view (the approach) and waits for the ship (OrbitWaiting), then
+    // the usual descent, its clouds switching Space's sky to the planet's (ShowEntryWorld). Null (and nothing built)
+    // when its art is missing: the caller shows the world at once.
+    public static Planetfall SpawnOrbit(PlanetfallDef def)
+    {
+        var p = Create(def, true);
+        if (p == null) return null;
+        p.orbit = true;
+        p.Step(0f, true);
+        if (!string.IsNullOrEmpty(def.openBanner)) WorldBanner.Show(def.openBanner);
         return p;
     }
 
@@ -400,7 +429,7 @@ public class Planetfall : MonoBehaviour
         if (!force && dt <= 0f) return;
         if (state == Stage.Done) return;
         dt = Mathf.Min(Mathf.Max(0f, dt), MaxStep);
-        if (entry && state == Stage.Descent) dt *= EntryTimeScale;
+        if (entry && !orbit && state == Stage.Descent) dt *= EntryTimeScale;
         View();
         if (state == Stage.Approach) StepApproach(dt);
         else StepDescent(dt);
@@ -443,6 +472,12 @@ public class Planetfall : MonoBehaviour
         }
         else at.x = homeX;
         transform.position = at;
+        // the slingshot's orbit has no pressure to push the pilot in: once it has been seen on station, its gravity does
+        if (orbit && OnStation && held >= OrbitHoldSeconds && !buttonClicks.playerDied)
+        {
+            var mover = Object.FindFirstObjectByType<movePlayer>();
+            if (mover != null && Commit(mover.transform)) return;
+        }
         zone.radius = ZoneRadius;
 
         // the surface group: the disc centred on the zone
