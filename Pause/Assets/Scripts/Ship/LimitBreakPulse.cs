@@ -13,30 +13,33 @@ using UnityEngine;
 // lines are a hair thinner than a weapon arc (OuterWidth vs VoltArcs.OuterWidth). Points snap to the hull's texel grid so the
 // lines land on whole art pixels. In a run it steps on scaled time (frozen with the world); the dock passes unscaled time.
 //
-// THE STORM (FeatureFlags.LimitBreakStorm, on by default): under the procedural arcs, the PixelLab SWIRL ring
-// (LimitBreakFxArt.Swirl: three jagged arcs orbiting an empty centre) spins round the hull all the time, breathing between
-// SwirlAlpha +- SwirlBreath. Every pulse it FLASHES like thunder: a stepped double flicker to full white, a FlashGrow pop and
-// a faster spin for FlashSeconds. A kick in the run (the overcharge bonus) also plays the PixelLab crackle
+// THE STORM (FeatureFlags.LimitBreakStorm, on by default): a quiet thunderstorm, not a swirl (user, 1.3.0: "the electricity
+// swirling around the ship is bad ... a more subtle thunderstorm flashing"). Between pulses nothing orbits the hull: the
+// PixelLab ring (LimitBreakFxArt.Swirl, one still frame picked at random per strike) is hidden, and the arcs flicker where they
+// strike instead of crawling round the rim. Pulses come at uneven gaps (PulseEvery x PulseSpread) like distant lightning, and
+// each one FLASHES the ring faintly: a stepped double flicker toward white (never past FlashAlpha) for FlashSeconds. A kick in the run (the overcharge bonus) also plays the PixelLab crackle
 // (LimitBreakSmashAudio.Cue.Crackle). The ring sits SwirlReach x the rim out (clear of the hull) and is thin, so bullets read
 // through it. One sprite renderer, frames cut once; a frame only swaps a sprite and a colour: no allocation.
 [DisallowMultipleComponent]
 public sealed class LimitBreakPulse : MonoBehaviour
 {
-    public const float PulseEvery = 3.2f, PulseSeconds = .5f;
+    public const float PulseEvery = 3.2f, PulseSeconds = .4f;
+    public static readonly Vector2 PulseSpread = new Vector2(.9f, 1.6f);   // the gap after the first strike, x PulseEvery (uneven, like a storm)
     public const int Arcs = 3, ArcPoints = 6;
-    public const float ArcSpan = 55f;            // degrees of the rim one arc covers
-    public const float CrawlDegPerSec = 240f;    // how fast the arcs run round the rim during a pulse
+    public const float ArcSpan = 40f;            // degrees of the rim one arc covers
+    public const float CrawlDegPerSec = 0f;      // the arcs strike in place (no running round the rim: no swirl)
     public const float JagEvery = .05f;
     public const float RimReach = 1.12f;         // the rim, x the hull's half-size (just outside the hull)
     public const float Jitter = .22f;            // radial jag, x the rim's thickness band (a share of the half-size)
     public const float Swell = .1f;              // the ring grows this share over a pulse
     public const float SparkEvery = .7f, SparkSeconds = .08f;
-    public const float OuterWidth = .1f, CoreWidth = .035f, StarSize = .14f, StarWidth = .03f;
+    public const float ArcAlpha = .7f;           // the arcs' peak opacity (quiet)
+    public const float OuterWidth = .08f, CoreWidth = .03f, StarSize = .14f, StarWidth = .03f;
     // the storm swirl
-    public const float SwirlAlpha = .36f, SwirlBreath = .08f, BreathHz = .6f;   // (user, 1.3.0: the first take was too much -- a middle ground)
+    public const float SwirlAlpha = 0f, SwirlBreath = 0f, BreathHz = .6f;   // (user, 1.3.0: no ring at rest -- it only shows in a flash)
     public const float SwirlReach = 1.06f;       // the swirl ring's radius, x the rim's longest radius
-    public const float FlashSeconds = .3f, FlashGrow = .07f, FlashSpin = 1.35f, FlickerEvery = .06f;
-    public const float FlashAlpha = .8f, FlashWhite = .6f;   // the flash's peak opacity and how far toward white it goes
+    public const float FlashSeconds = .28f, FlashGrow = .04f, FlashSpin = 0f, FlickerEvery = .06f;
+    public const float FlashAlpha = .5f, FlashWhite = .45f;   // the flash's peak opacity and how far toward white it goes
     public const float CrackleGain = .45f;
 
     // Developer FEATURE FLAGS: off = the procedural arcs only (no PixelLab swirl, no crackle).
@@ -47,12 +50,12 @@ public sealed class LimitBreakPulse : MonoBehaviour
     bool unscaled;
     LineRenderer[] outer, core;
     LineRenderer spark;
-    float clock, pulseAge = -1f, jagIn, sparkIn = SparkEvery, sparkAge = -1f, crawl;
+    float clock, nextPulse = PulseEvery, pulseAge = -1f, jagIn, sparkIn = SparkEvery, sparkAge = -1f, crawl;
     Vector2 sparkAt;
     readonly Vector2[][] shape = new Vector2[Arcs][];
     float texel = .01f;
     SpriteRenderer swirl;
-    float swirlClock, swirlFrames, flashAge = -1f;
+    float swirlClock, flashAge = -1f;
     int swirlAt = -1;
 
     public int Ship => shipId;
@@ -251,7 +254,13 @@ public sealed class LimitBreakPulse : MonoBehaviour
         if (outer == null) return;
         pulseAge = 0f; jagIn = JagEvery; crawl = Random.Range(0f, 360f); Jag(); Jags++;
         Pulses++;
-        if (swirl != null) { flashAge = 0f; Flashes++; }
+        if (swirl != null)
+        {
+            flashAge = 0f; Flashes++;
+            var frames = LimitBreakFxArt.Swirl.Frames;   // a still strike: one random frame, turned at random (no spin)
+            if (frames != null && frames.Length > 0) { swirlAt = Random.Range(0, frames.Length); swirl.sprite = frames[swirlAt]; SwirlFrameSwaps++; }
+            swirl.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+        }
     }
 
     void Update()
@@ -266,12 +275,11 @@ public sealed class LimitBreakPulse : MonoBehaviour
         if (dt <= 0f) { Draw(); return; }
         if (!unscaled && buttonClicks.playerDied) { Hide(); return; }
         swirlClock += dt;
-        swirlFrames += dt * (flashAge >= 0f ? FlashSpin : 1f);
         if (flashAge >= 0f) { flashAge += dt; if (flashAge >= FlashSeconds) flashAge = -1f; }
         if (pulseAge < 0f)
         {
             clock += dt;
-            if (clock >= PulseEvery) { clock = 0f; StartPulse(); }   // (it runs from the next frame)
+            if (clock >= nextPulse) { clock = 0f; nextPulse = PulseEvery * Random.Range(PulseSpread.x, PulseSpread.y); StartPulse(); }   // (it runs from the next frame)
         }
         else
         {
@@ -324,7 +332,7 @@ public sealed class LimitBreakPulse : MonoBehaviour
         float life = on ? Mathf.Clamp01(1f - pulseAge / PulseSeconds) : 0f;
         // stepped flicker, like VoltArcs: alternate full / .78 between half-jags
         float flicker = on && (Mathf.FloorToInt(pulseAge / (JagEvery * .5f)) & 1) == 1 ? .78f : 1f;
-        float k = Mathf.Sqrt(life) * flicker;
+        float k = Mathf.Sqrt(life) * flicker * ArcAlpha;
         float grow = 1f + Swell * (1f - life);
         for (int i = 0; i < Arcs; i++)
         {
@@ -365,9 +373,7 @@ public sealed class LimitBreakPulse : MonoBehaviour
     void DrawSwirl(Vector3 c)
     {
         if (swirl == null) return;
-        var frames = LimitBreakFxArt.Swirl.Frames;
-        int f = LimitBreakFxArt.Swirl.FrameAt(swirlFrames, LimitBreakFxArt.Swirl.Fps, true);
-        if (f != swirlAt) { swirlAt = f; swirl.sprite = frames[f]; SwirlFrameSwaps++; }
+        if (flashAge < 0f && SwirlAlpha <= 0f) { swirl.enabled = false; return; }   // nothing orbits between strikes
         float a = SwirlAlpha + SwirlBreath * Mathf.Sin(swirlClock * BreathHz * 6.2832f);
         Color tint = ShipLimitBreak.Electric;
         float grow = 1f;

@@ -583,24 +583,22 @@ public static class LimitBreakTest
             Check("a broken ship gets the PixelLab swirl over the hull's sorting order", pulse.Swirl != null && pulse.Swirl.sortingOrder == 12 &&
                   pulse.Swirl.sprite != null && pulse.Swirl.sprite.texture.filterMode == FilterMode.Point);
             pulse.Step(.02f);
-            float extent = pulse.Swirl.bounds.extents.x;
-            Check("it swirls round the hull, clear of it (ring " + pulse.SwirlRadius.ToString("F2") + " > rim " + pulse.RimRadiusX.ToString("F2") + ")",
-                  pulse.SwirlLive && pulse.SwirlRadius >= pulse.RimRadiusX && pulse.SwirlRadius > .32f && extent > pulse.SwirlRadius);
-            int swaps = pulse.SwirlFrameSwaps;
-            float lo = 1f, hi = 0f;
-            for (int i = 0; i < 60; i++) { pulse.Step(1f / 60f); if (!pulse.Flashing) { lo = Mathf.Min(lo, pulse.SwirlAlphaNow); hi = Mathf.Max(hi, pulse.SwirlAlphaNow); } }
-            Check("it spins (frames swap) and breathes between pulses (" + lo.ToString("F2") + ".." + hi.ToString("F2") + ")", pulse.SwirlFrameSwaps >= swaps + 10 &&
-                  hi - lo > .1f && hi <= LimitBreakPulse.SwirlAlpha + LimitBreakPulse.SwirlBreath + 1e-3f);
-            float idle = pulse.SwirlAlphaNow;
+            float rest = 0f;
+            for (int i = 0; i < 60; i++) { pulse.Step(1f / 60f); if (!pulse.Flashing) rest = Mathf.Max(rest, pulse.SwirlAlphaNow); }
+            Check("nothing swirls round the hull between strikes (user: \"the electricity swirling around the ship is bad\")",
+                  !pulse.Flashing && !pulse.SwirlLive && rest == 0f && LimitBreakPulse.CrawlDegPerSec == 0f && LimitBreakPulse.FlashSpin == 0f);
             pulse.StartPulse();
             pulse.Step(.01f);
-            Check("a pulse FLASHES it like thunder (a middle ground): brighter, toward white, a little bigger, never full", pulse.Flashing && pulse.Flashes >= 1 &&
-                  pulse.SwirlAlphaNow > idle + .2f && pulse.SwirlAlphaNow <= LimitBreakPulse.FlashAlpha + 1e-3f &&
-                  pulse.Swirl.color.r > ShipLimitBreak.Electric.r + .15f && pulse.Swirl.color.r < .95f && pulse.Swirl.bounds.extents.x > extent * 1.03f);
+            float extent = pulse.Swirl.bounds.extents.x;
+            Check("a pulse is a faint thunder flash round the hull, clear of it (ring " + pulse.SwirlRadius.ToString("F2") + " > rim " + pulse.RimRadiusX.ToString("F2") + ")",
+                  pulse.Flashing && pulse.Flashes >= 1 && pulse.SwirlLive && pulse.SwirlRadius >= pulse.RimRadiusX && pulse.SwirlRadius > .32f && extent > pulse.SwirlRadius * .9f &&
+                  pulse.SwirlAlphaNow > .3f && pulse.SwirlAlphaNow <= LimitBreakPulse.FlashAlpha + 1e-3f && LimitBreakPulse.FlashAlpha <= .5f &&
+                  pulse.Swirl.color.r > ShipLimitBreak.Electric.r + .1f && pulse.Swirl.color.r < .9f);
+            int swaps = pulse.SwirlFrameSwaps;
             pulse.Step(LimitBreakPulse.FlickerEvery);
-            Check("...with a flicker dip (the double strike)", pulse.SwirlAlphaNow < LimitBreakPulse.FlashAlpha - .05f);
+            Check("...with a flicker dip (the double strike), the frame held still", pulse.SwirlAlphaNow < LimitBreakPulse.FlashAlpha - .05f && pulse.SwirlFrameSwaps == swaps);
             pulse.Step(LimitBreakPulse.FlashSeconds);
-            Check("...then it settles back to its breath", !pulse.Flashing && pulse.SwirlAlphaNow <= LimitBreakPulse.SwirlAlpha + LimitBreakPulse.SwirlBreath + 1e-3f);
+            Check("...then it is gone again", !pulse.Flashing && !pulse.SwirlLive);
             LimitBreakPulse.Kick(ship);
             Check("an in-run kick (overcharge) flashes and plays the PixelLab crackle", pulse.Flashing && pulse.Crackles == 1 &&
                   LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Crackle] == 1);
@@ -614,6 +612,7 @@ public static class LimitBreakTest
             long bytes = System.GC.GetAllocatedBytesForCurrentThread() - a0;
             Check("10 s of pulse + storm allocate nothing (" + bytes + " B)", bytes == 0);
 
+            LimitBreakPulse.Kick(ship); pulse.Step(.01f);
             buttonClicks.playerDied = true;
             pulse.Step(.02f);
             Check("the ship's death hides the swirl", !pulse.SwirlLive);
