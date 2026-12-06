@@ -161,6 +161,11 @@ public static class WorldArtPreload
             inFlightKey.RemoveAt(i);
             inFlightItem.RemoveAt(i);
         }
+        if (cloudWarm != null && inFlight.Count == 0 && queue.Count == 0)
+        {
+            string w = cloudWarm; cloudWarm = null;
+            AltitudeClouds.WarmEntry(w);
+        }
         if (warmProc)
         {
             if (!Application.isPlaying) PlanetfallProc.Ensure();
@@ -213,7 +218,6 @@ public static class WorldArtPreload
     // (the run's Space sky is swapped in first while the starting planet's art is still on its way).
     public static void Swapped(string world)
     {
-        if (!string.IsNullOrEmpty(world)) AltitudeClouds.WarmEntry(world);   // (the altitude clouds' entry-deck read-back, here not mid-run)
         if (Target != null && Target != world) return;
         Clear();
     }
@@ -287,8 +291,13 @@ public static class WorldArtPreload
         Begin(key, () => { Target = spec.world; QueueBackdrop(spec); });
     }
 
+    // The world whose altitude clouds still need their entry-deck swatch (AltitudeClouds.WarmEntry): read on a quiet Pump
+    // frame after its art has loaded, never on the swap frame or when the gravity pull's warning comes up.
+    static string cloudWarm;
+
     public static void QueueBackdrop(BackdropCatalog.Spec spec)
     {
+        cloudWarm = spec.world;
         string folder = BackdropCatalog.Folder(spec.world);
         string tileFolder = folder;
         int variant = 0;

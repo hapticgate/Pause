@@ -57,7 +57,7 @@ public static class NoAdsGuardTest
         {
             "Scripts/Ads/", "Editor/Ads/", "GoogleMobileAds/", "Plugins/Android/GoogleMobileAdsPlugin.androidlib/",
             "Plugins/Android/mainTemplate.gradle", "Plugins/Android/settingsTemplate.gradle", "Plugins/iOS/",
-            "LevelPlay/", "Editor/Tests/AllTests.cs", "Editor/Tests/AdsTest.cs", "Editor/Tests/LevelPlayProviderTest.cs", "Editor/Tests/UnusedAssetGuardTest.cs", "Editor/Build/BuildScript.cs", "Scripts/Core/FeatureFlags.cs", "Editor/Tests/FeatureFlagsTest.cs", "Editor/Build/IOSCapabilitiesPostProcess.cs", "Editor/IOS/IOSReleasePostProcess.cs",
+            "LevelPlay/", "Editor/Tests/AllTests.cs", "Editor/Tests/AdsTest.cs", "Editor/Tests/LevelPlayProviderTest.cs", "Editor/Tests/UnusedAssetGuardTest.cs", "Editor/Build/BuildScript.cs", "Scripts/Core/FeatureFlags.cs", "Editor/Tests/FeatureFlagsTest.cs", "Editor/Tests/ShopScreenTest.cs", "Editor/Build/IOSCapabilitiesPostProcess.cs", "Editor/IOS/IOSReleasePostProcess.cs",
         };
 
         int scanned = 0;

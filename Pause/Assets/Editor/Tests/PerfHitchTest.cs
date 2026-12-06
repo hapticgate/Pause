@@ -53,7 +53,7 @@ public static class PerfHitchTest
         { "DockPopup.cs", "the dock (a menu)" },
         { "FrameInsets.cs", "HUD frame measurements, warmed by FirstUseWarm" },
         { "KillCamArchive.cs", "saving a kill-cam replay (after the run)" },
-        { "AltitudeClouds.cs", "EntryClouds: one 256x128 swatch of the entry deck per world, cached, warmed at the world swap (WorldArtPreload.Swapped -> AltitudeClouds.WarmEntry)" },
+        { "AltitudeClouds.cs", "EntryClouds: one 256x128 swatch of the entry deck per world, cached, warmed on a quiet preload frame before the world arrives (WorldArtPreload.Pump -> AltitudeClouds.WarmEntry)" },
     };
 
     public static int Execute()

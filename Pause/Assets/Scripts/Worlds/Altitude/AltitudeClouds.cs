@@ -165,8 +165,8 @@ public sealed class AltitudeClouds
     float Range(float a, float b) { return a + (float)airRng.NextDouble() * (b - a); }
 
     // The world's clouds (null for a world with no pass: Space).
-    // Reads the world's entry-deck swatch now (EntryClouds caches it), so the one GPU read-back happens at the world swap,
-    // not when the gravity pull's warning comes up mid-run (WorldArtPreload.Swapped).
+    // Reads the world's entry-deck swatch now (EntryClouds caches it), so the one GPU read-back happens while the world preloads,
+    // not when the gravity pull's warning comes up mid-run (WorldArtPreload.Pump).
     public static void WarmEntry(string world)
     {
         Palette p; float[] sw; float mean;

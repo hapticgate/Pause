@@ -164,22 +164,23 @@ public static class CodexAchievementsTabTest
         Check("locked counter: bar 40/400 at 10%", v.CardBarText(locked).text == "40/400" &&
               Mathf.Abs(v.CardBarFill(locked).rectTransform.anchorMax.x - 40f / 400f) < .001f && v.CardLock(locked).gameObject.activeSelf);
         Check("locked: the badge is dimmed but still readable", v.CardBadge(locked).color.r < .75f && v.CardBadge(locked).color.r > .45f && v.CardEdge(locked).color == CodexUi.Locked);
-        Check("unlocked (claimable): COLLECT 25 chip (Gold badge pays 25), no padlock, full-colour badge, gold edge",
-              v.CardCollectVisible(claimable) && v.CardCollect(claimable).label.text == "COLLECT 25" && !v.CardLock(claimable).gameObject.activeSelf &&
+        int loopR = AchievementCatalog.Find("loop_1").Reward, megaR = AchievementCatalog.Find("mega_domino").Reward;
+        Check("unlocked (claimable): COLLECT " + loopR + " chip (the Gold badge's reward), no padlock, full-colour badge, gold edge",
+              v.CardCollectVisible(claimable) && v.CardCollect(claimable).label.text == "COLLECT " + loopR && !v.CardLock(claimable).gameObject.activeSelf &&
               v.CardBadge(claimable).color == Color.white && v.CardEdge(claimable).color == CodexPalette.Amber && !v.CardCollected(claimable).gameObject.activeSelf);
         Check("claimed: COLLECTED, no chip, teal edge, no padlock", v.CardCollected(claimed).gameObject.activeSelf && !v.CardCollectVisible(claimed) &&
               v.CardEdge(claimed).color == CodexUi.Accent && !v.CardLock(claimed).gameObject.activeSelf);
         Check("a hidden one shows its real name once earned", v.CardName(secret).text == "MEGA DOMINO" && v.CardCollectVisible(secret));
-        Check("strip counts 3 unlocked, 2 to collect, COLLECT ALL +30",
+        Check("strip counts 3 unlocked, 2 to collect, COLLECT ALL +" + (loopR + megaR),
               v.StripCount.text == "3/74 UNLOCKED" && v.StripLine.text.StartsWith("2 TO COLLECT") && v.CollectAll.button.interactable &&
-              v.CollectAll.label.text == "COLLECT ALL +30");
+              v.CollectAll.label.text == "COLLECT ALL +" + (loopR + megaR));
         Check("the sticky/section counters follow", v.SectionAt(0).counter.StartsWith("1/") && panel.Counter.text.StartsWith("3 / 74"));
 
         panel.ShowAchievements();   // already open: closes a detail, never re-enters
         v.ShowDetail(AchievementCatalog.Find("loop_1"));
-        Check("detail: claimable shows the big COLLECT 25, the description and the reward",
+        Check("detail: claimable shows the big COLLECT, the description and the reward",
               v.InDetail && v.DetailCollect.rt.gameObject.activeSelf && v.DetailName.text == "Full Circle" &&
-              v.DetailDescription.text == AchievementCatalog.Find("loop_1").description && v.DetailReward.text == "REWARD  25 STAR DUST" &&
+              v.DetailDescription.text == AchievementCatalog.Find("loop_1").description && v.DetailReward.text == "REWARD  " + loopR + " STAR DUST" &&
               !v.DetailCollected.gameObject.activeSelf && v.DetailPillLabel.text == "GOLD  -  JOURNEY");
         v.ShowDetail(AchievementCatalog.Find("kills_100"));
         Check("detail: claimed shows COLLECTED, no button", v.DetailCollected.gameObject.activeSelf && !v.DetailCollect.rt.gameObject.activeSelf);
@@ -355,6 +356,9 @@ public static class CodexAchievementsTabTest
         PlayerPrefs.SetInt(AchievementStore.SchemaKey, AchievementMigration.Schema);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100f);
         foreach (string id in new[] { "meta_first_flight", "world_frost_reached", "boss_space", "stars_150" }) AchievementStore.Unlock(AchievementCatalog.Find(id));
+        int mffR = AchievementCatalog.Find("meta_first_flight").Reward, frostR = AchievementCatalog.Find("world_frost_reached").Reward;
+        int restR = AchievementCatalog.Find("boss_space").Reward + AchievementCatalog.Find("stars_150").Reward;
+        float afterOne = 100f + mffR, afterTwo = afterOne + frostR, afterAll = afterTwo + restR;
         panel.ApplyLayout(pageSafe);
         panel.ShowAchievements();
         panel.Refresh();
@@ -378,13 +382,13 @@ public static class CodexAchievementsTabTest
         Reveal(v, idx);
         var hit = Tap(panel, ScreenCentre(chip.rt));
         Check("a real tap on the COLLECT chip hits the chip (hit " + (hit != null ? hit.name : "nothing") + ")", hit == chip.frame.gameObject);
-        Check("... pays exactly 5 star dust and marks it claimed", Dust() == 105f && AchievementStore.IsClaimed(AchievementCatalog.Find("meta_first_flight")));
+        Check("... pays exactly " + mffR + " star dust and marks it claimed", Dust() == afterOne && AchievementStore.IsClaimed(AchievementCatalog.Find("meta_first_flight")));
         Check("... the card flips to COLLECTED at once", !v.CardCollectVisible(idx) && v.CardCollected(idx).gameObject.activeSelf);
-        Check("... the strip updates (3 to collect, balance counts up to 105)", v.StripLine.text.StartsWith("3 TO COLLECT"));
+        Check("... the strip updates (3 to collect, balance counts up to " + afterOne + ")", v.StripLine.text.StartsWith("3 TO COLLECT"));
         v.SkipAnimations();
-        Check("... the balance reads 105 after the count-up", v.StripLine.text.EndsWith("DUST 105") && v.ShownBalance == 105);
+        Check("... the balance reads " + afterOne + " after the count-up", v.StripLine.text.EndsWith("DUST " + afterOne.ToString("N0")) && v.ShownBalance == (int)afterOne);
         Tap(panel, ScreenCentre(chip.rt));   // the chip is gone: the tap lands on the card and opens its detail
-        Check("tapping the (gone) chip again pays nothing", Dust() == 105f);
+        Check("tapping the (gone) chip again pays nothing", Dust() == afterOne);
         v.CloseDetail();
 
         // tap a card: detail opens; COLLECT in the detail
@@ -399,7 +403,7 @@ public static class CodexAchievementsTabTest
         Canvas.ForceUpdateCanvases();
         var h3 = Tap(panel, ScreenCentre(v.DetailCollect.rt));
         Check("a real tap on the detail's COLLECT hits it", h3 == v.DetailCollect.frame.gameObject);
-        Check("... pays 5 and shows COLLECTED", Dust() == 110f && v.DetailCollected.gameObject.activeSelf && !v.DetailCollect.rt.gameObject.activeSelf);
+        Check("... pays " + frostR + " and shows COLLECTED", Dust() == afterTwo && v.DetailCollected.gameObject.activeSelf && !v.DetailCollect.rt.gameObject.activeSelf);
         Check("while the detail is up the list under it takes no taps",
               Tap(panel, ScreenCentre(v.CardRect(idx))) == null || v.InDetail);
         panel.BackButton.onClick.Invoke();
@@ -407,14 +411,14 @@ public static class CodexAchievementsTabTest
 
         // COLLECT ALL
         Canvas.ForceUpdateCanvases();
-        Check("2 left to collect", AchievementStore.ClaimableCount == 2 && v.CollectAll.label.text == "COLLECT ALL +10");
+        Check("2 left to collect", AchievementStore.ClaimableCount == 2 && v.CollectAll.label.text == "COLLECT ALL +" + restR);
         var h4 = Tap(panel, ScreenCentre(v.CollectAll.rt));
         Check("a real tap on COLLECT ALL hits it", h4 == v.CollectAll.frame.gameObject);
         for (int i = 0; i < 40 && panel.CollectSequenceActive; i++) panel.TickCollect(.1f);   // COLLECT ALL plays as a sequence
-        Check("... pays the sum of the rewards (2 x 5 = 10) once", Dust() == 120f && AchievementStore.ClaimableCount == 0 && !panel.CollectSequenceActive);
+        Check("... pays the sum of the two rewards (" + restR + ") once", Dust() == afterAll && AchievementStore.ClaimableCount == 0 && !panel.CollectSequenceActive);
         Check("... and disables itself", !v.CollectAll.button.interactable && v.CollectAll.label.text == "COLLECT ALL");
         Tap(panel, ScreenCentre(v.CollectAll.rt));
-        Check("a second COLLECT ALL pays nothing", Dust() == 120f);
+        Check("a second COLLECT ALL pays nothing", Dust() == afterAll);
 
         // a tab tap through the real pipeline
         panel.ShowCategory(CodexCategory.Log);
