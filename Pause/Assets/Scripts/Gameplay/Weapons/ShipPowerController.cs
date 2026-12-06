@@ -106,7 +106,8 @@ public class ShipPowerController : MonoBehaviour
     bool launchesDone;
     float holdUntil;
     // ---- PULL BACK: the bank and the trigger ---------------------------------------------------------------
-    // A pull that cannot fire this very frame (the last ultimate is still playing) is kept this long.
+    // A pull that cannot fire this very frame (the world is stopped for a moment: a hint's self-pause, a boss's
+    // entrance) is kept this long. An ultimate still playing never holds a pull up: the charges stack (TryPullFire).
     public const float PullBufferSeconds = .35f;
     public const string ReadyLabel = "ULTIMATE READY", ReadyTwoLabel = "ULTIMATE x2", BankFullLabel = "CHARGE FULL";
 
@@ -250,14 +251,13 @@ public class ShipPowerController : MonoBehaviour
     }
 
     // The trigger: one banked charge fires, if it can right now. It cannot while the world is stopped (dead, paused,
-    // a world transition, a boss's entrance), nor on top of an ultimate that is still playing (the pull is kept for
-    // PullBufferSeconds and fires as that one ends).
+    // a world transition, a boss's entrance). There is NO wait between charges (user, 1.3.0: "you should be able to
+    // spam all your shots"): a pull on top of an ultimate that is still playing fires at once and the two attacks
+    // overlap -- the runner plays up to ShipAttackRunner.MaxRuns at a time, every verb's state is kept per run, and a
+    // second cinematic fired into the first extends the one cinematic state (Fire).
     public bool TryPullFire(bool running, bool transit)
     {
         if (!Manual || banked <= 0 || !running || transit || buttonClicks.playerDied) return false;
-        if (CinematicClearActive) return false;
-        if (runner == null) runner = ShipAttackRunner.Attach(gameObject, shipIndex);
-        if (runner.ActiveRuns > 0) return false;
         banked--;
         PullsFired++;
         if (gun != null) gun.Punch();   // straight to its firing slot: the shot leaves on the pull
@@ -424,13 +424,19 @@ public class ShipPowerController : MonoBehaviour
             runner.Fire();
             return;
         }
-        if (!BeginCinematic()) return;
+        // a second cinematic fired while one plays (two banked charges pulled back to back): both attacks run, and the
+        // one cinematic state is extended to cover the newer -- its ease-out (if it had begun) is called off, and it
+        // holds until the newer has played its part. Never refused: a refused fire would spend the charge for nothing.
+        BeginCinematic();
         onScreenAtStart = ClearTarget.CountOnScreen(CameraFit.Main);
         // nothing on screen: there is nothing to "clear", so the state keeps its ordinary hold
         // rather than ending on the very first frame (CheckCleared)
         runner.Fire();
-        StartCoroutine(CinematicClear());
+        if (cinematicRoutine != null) StopCoroutine(cinematicRoutine);
+        cinematicRoutine = StartCoroutine(CinematicClear());
     }
+
+    Coroutine cinematicRoutine;
 
     // ---- cinematic attack ------------------------------------------------
     //
@@ -442,16 +448,15 @@ public class ShipPowerController : MonoBehaviour
     // attack, scrolled off, or destroyed some other way. Both endings go through
     // BeginExit(), a short ease-out before the state clears.
 
-    bool BeginCinematic()
+    // Starts the state, or (already running) restarts its hold for a newer attack.
+    void BeginCinematic()
     {
-        if (CinematicClearActive) return false;
         CinematicClearActive = true;
         LastCinematicEndedEarly = false;
         exiting = false;
         launchesDone = false;
         holdUntil = float.MaxValue;
         onScreenAtStart = 0;
-        return true;
     }
 
     // Per frame, on the pause-aware clock (PauseClock). Ends the state on death, when the hold
@@ -517,6 +522,7 @@ public class ShipPowerController : MonoBehaviour
         }
         launchesDone = true;
         holdUntil = PauseClock.Now + cinematicHoldSeconds;
+        cinematicRoutine = null;
     }
 
     // The state never outlasts this, whatever an attack is doing.

@@ -15,8 +15,9 @@ using Object = UnityEngine.Object;
 //   3. AUTO IS UNCHANGED: the ultimate fires itself at zero, nothing banks, no pips, a pull is nothing; and the flag
 //      off is AUTO whatever the setting says.
 //   4. PULL BACK: the charge banks instead of firing, the bank caps at 2 (the countdown waits), one pull fires exactly
-//      one charge, a pull with nothing charged does nothing (and is not kept), a pull on top of a playing ultimate is
-//      kept for PullBufferSeconds, nothing fires in a world transition or with the world stopped.
+//      one charge, a pull with nothing charged does nothing (and is not kept), NO COOLDOWN: a pull on top of a playing
+//      ultimate fires at once and the two overlap (a cinematic extends its state), a pull with the world stopped a
+//      moment is kept for PullBufferSeconds, nothing fires in a world transition or with the world stopped.
 //   5. THE INDICATOR: two pips, their fill levels, the ready drawing while a charge is held.
 //   6. THE HINTS: "PULL BACK TO FIRE" on charges 1, 3, 6 and 11 then never; never again after three pulls; the
 //      existing pilot's offer, once.
@@ -410,44 +411,90 @@ public static class PullBackUltimateTest
         return c.UltimatesFired == total;
     }
 
-    // The top tier's cinematic flag, set and cleared as ShipPowerController does it.
-    static void Cinematic(bool on)
+    // A pull right after the last: `before` seconds of a still hand, the pull, then a moment.
+    static void QuickPull(ShipPowerController c, float before = .15f)
     {
-        const System.Reflection.BindingFlags f = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
-        if (on) typeof(ShipPowerController).GetProperty("CinematicClearActive", f).SetValue(null, true);
-        else typeof(ShipPowerController).GetMethod("FinishCinematic", f).Invoke(null, null);
+        Hold(c, before, Rest);
+        float px = 30f / PullBackInput.MmPerPixel;
+        Vector2 at = Rest;
+        for (int i = 1; i <= 6; i++) { at = Rest + Vector2.down * px * PullBackDetectorTest.Ease(i / 6f); c.FeedFinger(true, at, Dt); c.Step(Dt); }
+        Hold(c, .03f, at);
     }
 
     static void Blocked()
     {
         FreshScene();
         UltimateSettings.Forced = UltimateMode.PullBack;
-        var c = Ship(4);
+
+        // NO COOLDOWN (user, 1.3.0: "you should be able to spam all your shots"). Two charges, two pulls back to back:
+        // both fire at once, the second ON TOP of the first, which is still playing (the blowtorch's cone lasts; in edit
+        // mode the runner is not stepped, so it stays live).
+        var c = Ship(9);
+        Check("(the blowtorch: a lasting, ordinary attack)", c.Loadout.attack == ShipAttack.Blowtorch && !c.Loadout.IsTopTier);
         Charge(c, 2);
+        QuickPull(c);
+        bool first = c.UltimatesFired == 1 && c.Runner.ActiveRuns == 1;
+        QuickPull(c);
+        Check("two charges, two pulls 0.15 s apart: both fire, the second while the first still plays (fired " + c.UltimatesFired +
+              ", live " + c.Runner.ActiveRuns + ", held " + c.Banked + ")", first && c.UltimatesFired == 2 && c.PullsFired == 2 && c.Runner.ActiveRuns == 2 && c.Banked == 0);
+        QuickPull(c);
+        Check("... a third pull with nothing held does nothing", c.UltimatesFired == 2 && c.Banked == 0);
+        Teardown(c);
 
-        // a pull while an ultimate still owns the moment (the top tier's cinematic stands in for "still playing": in
-        // edit mode a plain attack's run ends at once): kept, and fired as that one ends
-        Check("the first pull fires", Fires(c, 1) && c.Banked == 1);
-        c.Runner.StopAll();
-        Cinematic(true);
-        PullFinger(c, 30f, .09f, 0f);
-        Check("a pull while the last ultimate still plays does not stack a second on top (seen " + c.PullsSeen + ", fired " + c.PullsFired + ")",
-              c.PullsSeen == 2 && c.PullsFired == 1 && c.Banked == 1);
-        Cinematic(false);
-        Hold(c, 2f * Dt, Rest);
-        Check("... it is kept (" + ShipPowerController.PullBufferSeconds + " s) and fires the moment that one ends", c.PullsFired == 2 && c.UltimatesFired == 2 && c.Banked == 0);
-
-        // ... but not for longer than the buffer
+        // the top tier: a second cinematic stacks on the first and extends the one cinematic state
+        FreshScene();
+        c = Ship(5);
+        Check("(the Ion Lancer: a cinematic attack)", c.Loadout.IsTopTier);
+        Charge(c, 2);
+        QuickPull(c);
+        Check("a cinematic pull starts the cinematic state", c.UltimatesFired == 1 && ShipPowerController.CinematicClearActive && c.Runner.ActiveRuns == 1);
+        QuickPull(c);
+        Check("a pull during the cinematic fires AT ONCE: a second laser on top, the state held for both (fired " + c.UltimatesFired + ", live " +
+              c.Runner.ActiveRuns + ")", c.UltimatesFired == 2 && c.Banked == 0 && c.Runner.ActiveRuns == 2 && c.Runner.CinematicHold &&
+              ShipPowerController.CinematicClearActive && !ShipPowerController.CinematicExiting);
+        // ... and one fired into the state's closing ease-out calls the ease-out off
+        const System.Reflection.BindingFlags inst = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         c.Runner.StopAll();
         Charge(c, 1);
-        Cinematic(true);
+        typeof(ShipPowerController).GetMethod("BeginExit", inst).Invoke(c, new object[] { false });
+        bool easing = ShipPowerController.CinematicExiting;
+        QuickPull(c);
+        Check("a pull during the cinematic's ease-out fires at once and the state holds again for it", easing && c.UltimatesFired == 3 &&
+              ShipPowerController.CinematicClearActive && !ShipPowerController.CinematicExiting && c.Runner.CinematicHold);
+        // the runner plays them through and the state ends as ever
+        for (int i = 0; i < 600 && c.Runner.ActiveRuns > 0; i++) c.Runner.Step(Dt);
+        typeof(ShipPowerController).GetField("launchesDone", inst).SetValue(c, true);
+        typeof(ShipPowerController).GetField("holdUntil", inst).SetValue(c, PauseClock.Now - 1f);
+        Hold(c, Dt, Rest);
+        typeof(ShipPowerController).GetField("exitStartedAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, PauseClock.Now - 1f);
+        Hold(c, Dt, Rest);
+        Check("... and once they have played, the cinematic state ends", c.Runner.ActiveRuns == 0 && !ShipPowerController.CinematicClearActive);
+        Teardown(c);
+        Check("room for every warhead that can be up at once (two pulled nukes, a free one, a premium volley): " + ShipAttackRunner.MaxWarheads,
+              ShipAttackRunner.MaxWarheads >= 2 * 2 + 2 + 5);
+        string src = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Gameplay/Weapons/ShipPowerController.cs"));
+        Check("nothing playing holds the trigger: TryPullFire asks neither runner.ActiveRuns nor CinematicClearActive",
+              !src.Contains("if (runner.ActiveRuns > 0) return false;") && !src.Contains("if (CinematicClearActive) return false;"));
+
+        // a pull while the world is stopped for a moment (a hint's self-pause): kept, and fired as it runs again
+        FreshScene();
+        c = Ship(4);
+        Charge(c, 1);
+        Time.timeScale = 0f;
+        PullFinger(c, 30f, .09f, 0f);
+        Check("a pull with the world stopped does not fire (seen " + c.PullsSeen + ", fired " + c.PullsFired + ")", c.PullsSeen == 1 && c.PullsFired == 0 && c.Banked == 1);
+        Time.timeScale = 1f;
+        Hold(c, 2f * Dt, Rest);
+        Check("... it is kept (" + ShipPowerController.PullBufferSeconds + " s) and fires the moment the world runs", c.PullsFired == 1 && c.UltimatesFired == 1 && c.Banked == 0);
+
+        // ... but not for longer than the buffer
+        Charge(c, 1);
+        Time.timeScale = 0f;
         PullFinger(c, 30f, .09f, ShipPowerController.PullBufferSeconds + .15f);
         int fired = c.UltimatesFired;
-        Cinematic(false);
+        Time.timeScale = 1f;
         Hold(c, .2f, Rest);
-        Check("a pull kept longer than the buffer is dropped: the charge stays held", c.PullsSeen == 3 && c.UltimatesFired == fired && c.Banked == 1);
-        string src = TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Gameplay/Weapons/ShipPowerController.cs"));
-        Check("an attack still in flight holds the trigger the same way (runner.ActiveRuns)", src.Contains("if (runner.ActiveRuns > 0) return false;"));
+        Check("a pull kept longer than the buffer is dropped: the charge stays held", c.PullsSeen == 2 && c.UltimatesFired == fired && c.Banked == 1);
 
         // the world stopped (the finger up with pauses in hand): nothing fires, the pull is not even tracked
         score.pauseCounter = 3;

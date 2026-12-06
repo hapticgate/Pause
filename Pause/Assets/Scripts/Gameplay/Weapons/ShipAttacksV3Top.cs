@@ -940,7 +940,10 @@ public partial class ShipAttackRunner
     // same thing small: straight ahead, detonating at MiniRange with a MiniRadius shockwave.
 
     public const float MiniRange = 4f, MiniRadius = 1.4f, MiniSpeed = 16f, MiniStagger = .12f, MiniSpread = .35f;
-    public const int MaxWarheads = 8;
+    // Room for every warhead that can be up at once: two nukes pulled back to back (PULL BACK fires every banked charge
+    // at once, 2 x 2 at the top level), a red atom's free nuke (2) and a premium mini volley (up to 5) = 11. A nuke that
+    // found no free warhead would end at once and waste its charge.
+    public const int MaxWarheads = 12;
     // Every warhead, big or small, is SEEN falling nose-down onto its impact point for this long before it
     // detonates (damage lands on the detonation). Independent of the loadout's speed so it is never a blink.
     public const float FallSeconds = .4f, MiniFallSeconds = .3f, FallHeight = 3.2f, MiniFallHeight = 1.6f;

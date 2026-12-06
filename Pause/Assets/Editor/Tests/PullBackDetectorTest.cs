@@ -10,7 +10,8 @@ using UnityEngine;
 //      drifts slowly sideways, on a 120 fps screen whose touch panel reports at 60 Hz (every sample repeated).
 //   2. NOTHING ELSE DOES: slow drifts back, sideways and diagonal dodges, zig-zags, circling, jitter, a twitch, a fast
 //      pull UPWARD, a pull out of a weave (not from calm), a finger that has just landed, a hitch frame.
-//   3. ONE PULL, ONE FIRE: once a stroke, and the refractory gap between two.
+//   3. ONE PULL, ONE FIRE: once a stroke (a hesitation or a hitch frame inside it included), and NO cooldown: two quick
+//      pulls are two.
 //   4. FALSE POSITIVES PER MINUTE OF PLAY. The repository holds no recorded human touch traces (the marketing autopilot
 //      is a bot, the kill-cam archive lives on devices), so dodging is synthesized: (a) a stream of aimed moves whose
 //      durations follow Fitts' law at four paces, headed sideways-mostly, anywhere, as zig-zags, or straight down and
@@ -269,10 +270,55 @@ public static class PullBackDetectorTest
         // two pulls a second apart: two
         int twice = Play(new[] { Down(28f, .09f, .5f), new Move(.8f, .3f, 0f, 28f), Down(28f, .09f, 1.6f) }, 60);
         Check("two pulls, the finger brought back up between them: two (" + twice + ")", twice == 2);
-        // two strokes inside the refractory gap: one
-        int gap = Play(new[] { Down(26f, .08f, .5f), Down(26f, .08f, .5f + .08f + .14f) }, 120);
-        Check("a second stroke " + Mathf.RoundToInt((.08f + .14f) * 1000f) + " ms after the first (inside the " + PullBackDetector.RefractorySeconds +
-              " s gap, the hand not yet calm): still one (" + gap + ")", gap == 1);
+        // NO COOLDOWN (user, 1.3.0): two quick pulls, the finger NOT brought back up, are two -- the second charge fires
+        // on the second pull. (Was one: a 0.3 s refractory swallowed it.)
+        int quick = 0;
+        foreach (int hz in new[] { 60, 120 })
+            for (int s = 0; s < 4; s++) quick += Play(new[] { Down(26f, .08f, .5f), Down(26f, .08f, .5f + .08f + .14f) }, hz, 300 + s);
+        Check("two quick pulls back to back (the second " + Mathf.RoundToInt((.08f + .14f) * 1000f) + " ms after the first began), finger not brought back up: two, every time (" +
+              quick + " of 16)", quick == 16);
+        // the shortest pause between two 25 mm flicks at which both fire, written down (the calm rule, not a timer, sets it)
+        float shortest = -1f;
+        for (float pause = 0f; pause <= .3f + 1e-4f; pause += .01f)
+        {
+            int both = 0;
+            foreach (int hz in new[] { 60, 120 })
+                for (int s = 0; s < 4; s++) if (Play(new[] { Down(25f, .08f, .5f), Down(25f, .08f, .58f + pause) }, hz, 400 + s) == 2) both++;
+            if (both == 8) { shortest = pause; break; }
+        }
+        Debug.Log("[PULLDET] two 25 mm / 0.08 s flicks both fire from a pause of " + Mathf.RoundToInt(shortest * 1000f) + " ms between them (refractory " +
+                  PullBackDetector.RefractorySeconds + " s)");
+        Check("two flicks both fire with a pause of at most 0.15 s between them (" + Mathf.RoundToInt(shortest * 1000f) + " ms)", shortest >= 0f && shortest <= .15f);
+        Check("the refractory is only a guard (<= 0.1 s), not a cooldown", PullBackDetector.RefractorySeconds <= .1f);
+
+        // ... and still ONE stroke is ONE pull, however the touch stream treats it:
+        // a stroke that hesitates halfway: two firm pulls (25 mm in 0.09 s each, from the table above: they fire at 30 fps
+        // too) run straight on, the second starting the instant the first stops -- the speed dips to nothing between them
+        int stutterOnce = 0;
+        foreach (int hz in new[] { 30, 60, 120 })
+            for (int s = 0; s < 8; s++) if (Play(new[] { Down(25f, .09f, .5f), Down(25f, .09f, .59f) }, hz, 500 + s) == 1) stutterOnce++;
+        Check("a pull that hesitates halfway (25 mm, then 25 mm straight on, no pause) is one pull, every run (" + stutterOnce + " of 24)", stutterOnce == 24);
+        // a hitch frame in the middle of a pull, 0 to 3 frames after it fired: tracking starts over mid-stroke, and the
+        // rest of the stroke is not a second pull (the finger has to be seen slow first)
+        int hitched = 0, runs = 0;
+        foreach (int hz in new[] { 60, 120 })
+            for (int after = 0; after <= 3; after++)
+            {
+                var hd = new PullBackDetector();
+                float dt = 1f / hz, t = 0f;
+                int firedAt = -1, frame = 0;
+                while (t < 1.2f)
+                {
+                    float step = firedAt >= 0 && frame == firedAt + 1 + after ? PullBackDetector.MaxSampleGap + .02f : dt;
+                    t += step;
+                    float y = -50f * Ease((t - .5f) / .14f);
+                    if (hd.Sample(new Vector2(0f, y), step)) { hitched++; if (firedAt < 0) firedAt = frame; }
+                    frame++;
+                }
+                runs++;
+            }
+        Check("a hitch frame (" + (PullBackDetector.MaxSampleGap + .02f) + " s) in the middle of a pull (50 mm, 0.14 s), 0 to 3 frames after it fired, does not make it two (" +
+              hitched + " pulls over " + runs + " runs)", hitched == runs);
         var det = new PullBackDetector();
         Play(det, new[] { Down(28f, .09f) }, 60, 1, .05f, 1, .3f);
         Check("the detector counts its pulls (" + det.Pulls + ") and is not mid-stroke once the hand stops", det.Pulls == 1 && !det.InStroke);

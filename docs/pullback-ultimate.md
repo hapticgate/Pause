@@ -19,8 +19,9 @@ every line runs as it did.
 | Second charge | The cooldown is rerolled and keeps running while one charge is held. With two held it waits, and pickups' cuts are ignored (a capacitor atom says CHARGE FULL). |
 | Fire | One sudden pull of the finger toward the bottom of the screen fires **one** charge (`TryPullFire`). The gun jumps to its firing slot on the pull (`UltimateGun.Punch`). |
 | Nothing charged | A pull does nothing, and is not remembered for a charge that arrives later. |
-| Already firing | A pull made while the last ultimate is still playing is kept for `PullBufferSeconds` (0.35 s) and fires as that one ends. |
-| Never | Dead, paused (finger up), a world transition, a boss's entrance, the top tier's cinematic. |
+| No cooldown | A pull made while the last ultimate is still playing fires **at once**: the two attacks overlap (`ShipAttackRunner` plays up to 4 runs, every verb keeps its state per run). A second top-tier cinematic fired into the first extends the one cinematic state (its ease-out is called off) instead of being refused. Two charges, two quick pulls: two shots. |
+| World stopped a moment | A pull made while the world is stopped (a hint's self-pause, a boss's entrance) is kept for `PullBufferSeconds` (0.35 s) and fires as it runs again. |
+| Never | Dead, paused (finger up), a world transition, a boss's entrance. |
 | Shown | The indicator stays on its ready drawing while a charge is held, and two pips sit over it: full gold = held, filling in four steps = the one being built, dim outline = empty. `ULTIMATE READY` / `ULTIMATE x2` pops at the ship when a charge banks. |
 
 ## The detector (`PullBackDetector`, pure)
@@ -39,7 +40,7 @@ stroke a pull fires at once, on the first frame all of this holds:
 | Short | `MaxStrokeSeconds` | 0.2 s | a slow drag that ends fast |
 | From calm | `CalmWindow`, `CalmMaxTravel` | at most 12 mm of travel in the 0.12 s before | zig-zags, circling, a dodge under way |
 | Settled | `PressSettleSeconds` | 0.05 s after the finger lands | the landing slide of a blink |
-| Once | `RefractorySeconds` | one a stroke, 0.3 s between two | a double fire |
+| Once | `RefractorySeconds` | one a stroke (the next needs the finger seen slow or lifted first, so a hitch can't split one stroke into two); a 0.1 s guard between two (was 0.3 s: a cooldown on the second charge) | a double fire |
 | Hitch | `MaxSampleGap` | a frame over 0.1 s restarts tracking | a load hitch |
 
 A pull is about 20 to 50 mm in 0.07 to 0.14 s. It fires 30 to 50 ms into the stroke.

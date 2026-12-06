@@ -20,7 +20,10 @@ using UnityEngine;
 //     FROM CALM in the CalmWindow before the stroke began the finger travelled at most CalmMaxTravel: the trigger is
 //               pulled from a steady hand. Mid-weave (zig-zags, circling, a dodge already under way) nothing fires.
 //     SETTLED   the stroke began at least PressSettleSeconds after the finger landed (a landing finger slides).
-//   One pull a stroke, and RefractorySeconds between two pulls.
+//   One pull a stroke: after a pull the next needs the finger to have been seen slow (under StrokeEndSpeed) or lifted
+//   first, so a stroke the tracking lost and picked up again (a hitch frame) can't fire twice. RefractorySeconds is
+//   only a short guard behind that (user, 1.3.0: no cooldown between pulls -- two quick pulls fire two banked
+//   charges). Both only ever act right after a pull fired, so neither can add a false pull.
 //
 // It never looks at the ship: a ship held at the floor by its clamp still fires, and nothing the world does to the
 // ship (a dash, a shove, the gravity pull) can fire it. The caller drops a pull while nothing is charged.
@@ -40,7 +43,7 @@ public sealed class PullBackDetector
     public const float CalmWindow = .12f;           // before the stroke ...
     public const float CalmMaxTravel = 12f;         // ... the finger moved at most this far (100 mm/s on average)
     public const float PressSettleSeconds = .05f;   // no stroke counts this soon after the finger lands
-    public const float RefractorySeconds = .3f;     // between two pulls
+    public const float RefractorySeconds = .1f;     // between two pulls (was .3: a cooldown on the second charge)
     public const float MaxSampleGap = .1f;          // a longer frame than this is a hitch: tracking starts over
     public const float MinSpeedWindow = .012f;      // no speed is read from less history than this
     public const int Capacity = 128;                // samples kept (over half a second at 120 fps)
@@ -56,6 +59,7 @@ public sealed class PullBackDetector
     int head, count;        // ring[head] is the oldest sample
     float now;
     bool tracking, inStroke, valid, ramped, strokeFired, calm;
+    bool rearmed = true;    // false from a pull until the finger is seen slow (or lifted)
     float pressAt, strokeAt, strokeX, strokeY, strokePeak, lastFireAt = float.NegativeInfinity;
 
     public int Pulls { get; private set; }
@@ -73,6 +77,7 @@ public sealed class PullBackDetector
         count = 0;
         head = 0;
         DownSpeed = 0f;
+        rearmed = true;
     }
 
     public void Reset()
@@ -110,6 +115,7 @@ public sealed class PullBackDetector
         At(now - window, out x0, out y0);
         float down = (y0 - mm.y) / window;
         DownSpeed = down;
+        if (down < StrokeEndSpeed) rearmed = true;
 
         if (!inStroke && down >= StrokeStartSpeed)
         {
@@ -140,10 +146,11 @@ public sealed class PullBackDetector
             if (age - window > MaxRampSeconds) valid = false;
         }
         if (age > MaxStrokeSeconds) valid = false;
-        if (valid && !strokeFired && ramped && sy >= MinDistance && Mathf.Abs(sx) <= MaxSideRatio * sy &&
+        if (valid && !strokeFired && rearmed && ramped && sy >= MinDistance && Mathf.Abs(sx) <= MaxSideRatio * sy &&
             now - lastFireAt >= RefractorySeconds)
         {
             strokeFired = true;
+            rearmed = false;
             lastFireAt = now;
             Pulls++;
             LastMiss = Miss.None;
