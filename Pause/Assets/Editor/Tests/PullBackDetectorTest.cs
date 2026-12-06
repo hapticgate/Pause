@@ -226,8 +226,12 @@ public static class PullBackDetectorTest
         foreach (int hz in new[] { 30, 60, 120 })
             jit += Play(new[] { new Move(0f, 5f, 0f, 0f) }, hz, 7, .4f);
         Check("a held finger with heavy touch jitter (0.4 mm a sample, 5 s) never fires", jit == 0);
-        Check("small twitches never fire: 5 mm in 0.03 s, 8 mm in 0.04 s, 10 mm in 0.04 s (under the distance)",
-              Never(new[] { Down(5f, .03f) }) && Never(new[] { Down(8f, .04f) }) && Never(new[] { Down(10f, .04f) }));
+        Check("small twitches never fire: 3 mm in 0.02 s, 4 mm in 0.03 s, 5 mm in 0.03 s (under the distance)",
+              Never(new[] { Down(3f, .02f) }) && Never(new[] { Down(4f, .03f) }) && Never(new[] { Down(5f, .03f) }));
+        // (user, 1.3.0: "it takes too much effort"): with MinDistance 12 only a 14 mm flick fired (and only in 0.04 s at 60 fps);
+        // at 6 mm a 12 mm flick fires at 120 fps and a 14 mm one over a wider range of speeds
+        Check("a quick 12 mm flick fires at 120 fps (0.03 - 0.04 s), and 14 mm in 0.03 - 0.05 s at 120", Always(new[] { Down(12f, .04f) }, 120) &&
+              Always(new[] { Down(12f, .03f) }, 120) && Always(new[] { Down(14f, .03f) }, 120) && Always(new[] { Down(14f, .05f) }, 120));
 
         // a pull straight out of a fast sideways move: not from calm
         Check("a pull straight out of a fast sideways dodge (no steady hand first) never fires",

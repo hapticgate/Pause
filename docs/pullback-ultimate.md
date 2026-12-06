@@ -34,7 +34,7 @@ stroke a pull fires at once, on the first frame all of this holds:
 | Rule | Constant | Value | Keeps out |
 |---|---|---|---|
 | Spike | `MinSpikeSpeed`, `MaxRampSeconds` | 400 mm/s, reached within 0.04 s of the stroke's start | a drift back, however long |
-| Distance | `MinDistance` | 12 mm down | a twitch |
+| Distance | `MinDistance` | 6 mm down (was 12: too much effort) | a twitch |
 | Straight | `MaxSideRatio` | sideways at most 0.5 of down (26.6 degrees) | a diagonal dodge |
 | Short | `MaxStrokeSeconds` | 0.2 s | a slow drag that ends fast |
 | From calm | `CalmWindow`, `CalmMaxTravel` | at most 12 mm of travel in the 0.12 s before | zig-zags, circling, a dodge under way |
@@ -44,7 +44,7 @@ stroke a pull fires at once, on the first frame all of this holds:
 
 A pull is about 20 to 50 mm in 0.07 to 0.14 s. It fires 30 to 50 ms into the stroke.
 
-Known limits: a finger resting at the very bottom of the screen has no room to pull (12 mm is needed). A fast,
+Known limits: a finger resting at the very bottom of the screen has no room to pull (6 mm is needed). A fast,
 straight-down retreat from a steady hand *is* the gesture, so it fires a held charge; that is the same thing AUTO does
 with every charge.
 

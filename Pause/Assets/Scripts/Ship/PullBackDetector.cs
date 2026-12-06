@@ -32,9 +32,9 @@ public sealed class PullBackDetector
     public const float SpeedWindow = .025f;         // the trailing window the downward speed is measured over
     public const float StrokeStartSpeed = 150f;     // mm/s down: a stroke begins
     public const float StrokeEndSpeed = 75f;        // mm/s down: it is over
-    public const float MinSpikeSpeed = 400f;         // mm/s down: the spike a pull must reach
+    public const float MinSpikeSpeed = 400f;        // mm/s down: the spike a pull must reach
     public const float MaxRampSeconds = .04f;       // ... within this long of the stroke's start
-    public const float MinDistance = 12f;           // mm down since the stroke began
+    public const float MinDistance = 6f;            // mm down since the stroke began (user, 1.3.0: 12 "takes too much effort": a short, fast flick)
     public const float MaxSideRatio = .5f;          // sideways / downward travel (26.6 degrees off straight down)
     public const float MaxStrokeSeconds = .2f;      // a pull is over in a fifth of a second
     public const float CalmWindow = .12f;           // before the stroke ...
@@ -48,7 +48,7 @@ public sealed class PullBackDetector
     // Why the last stroke that looked like an attempt (straight down, a few millimetres) was not a pull. The cold
     // open coaches from it; the run ignores it.
     public enum Miss { None, TooSlow, TooShort, Sideways, NotCalm }
-    public const float AttemptDistance = 6f;        // a stroke this long, mostly down, was an attempt
+    public const float AttemptDistance = 3f;        // a stroke this long, mostly down, was an attempt
 
     struct Point { public float t, x, y; }
 
