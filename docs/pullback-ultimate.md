@@ -33,7 +33,7 @@ stroke a pull fires at once, on the first frame all of this holds:
 
 | Rule | Constant | Value | Keeps out |
 |---|---|---|---|
-| Spike | `MinPeakSpeed`, `MaxRampSeconds` | 400 mm/s, reached within 0.04 s of the stroke's start | a drift back, however long |
+| Spike | `MinSpikeSpeed`, `MaxRampSeconds` | 400 mm/s, reached within 0.04 s of the stroke's start | a drift back, however long |
 | Distance | `MinDistance` | 12 mm down | a twitch |
 | Straight | `MaxSideRatio` | sideways at most 0.5 of down (26.6 degrees) | a diagonal dodge |
 | Short | `MaxStrokeSeconds` | 0.2 s | a slow drag that ends fast |

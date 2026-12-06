@@ -118,13 +118,13 @@ public static class PullBackDetectorTest
     static void Tuning()
     {
         Debug.Log("[PULLDET] TUNING speed window " + PullBackDetector.SpeedWindow + " s | stroke starts " + PullBackDetector.StrokeStartSpeed +
-                  " mm/s, ends " + PullBackDetector.StrokeEndSpeed + " mm/s | spike " + PullBackDetector.MinPeakSpeed + " mm/s within " +
+                  " mm/s, ends " + PullBackDetector.StrokeEndSpeed + " mm/s | spike " + PullBackDetector.MinSpikeSpeed + " mm/s within " +
                   PullBackDetector.MaxRampSeconds + " s | distance " + PullBackDetector.MinDistance + " mm | sideways <= " + PullBackDetector.MaxSideRatio +
                   " of down | stroke <= " + PullBackDetector.MaxStrokeSeconds + " s | calm: <= " + PullBackDetector.CalmMaxTravel + " mm in the " +
                   PullBackDetector.CalmWindow + " s before | settle " + PullBackDetector.PressSettleSeconds + " s | refractory " + PullBackDetector.RefractorySeconds + " s");
         Check("the tuning is sane: the stroke's end is under its start, the spike over both, a pull fits in the stroke's time",
-              PullBackDetector.StrokeEndSpeed < PullBackDetector.StrokeStartSpeed && PullBackDetector.MinPeakSpeed > PullBackDetector.StrokeStartSpeed &&
-              PullBackDetector.MinDistance / PullBackDetector.MinPeakSpeed < PullBackDetector.MaxStrokeSeconds && PullBackDetector.MaxSideRatio < 1f);
+              PullBackDetector.StrokeEndSpeed < PullBackDetector.StrokeStartSpeed && PullBackDetector.MinSpikeSpeed > PullBackDetector.StrokeStartSpeed &&
+              PullBackDetector.MinDistance / PullBackDetector.MinSpikeSpeed < PullBackDetector.MaxStrokeSeconds && PullBackDetector.MaxSideRatio < 1f);
     }
 
     // ---- 1. pulls fire -------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 using System.Linq;
 using UnityEngine;
 
-// Claiming: once, the achievement's star dust exactly (5, or 25 for a Gold / Platinum one), one save, never while locked or dormant,
+// Claiming: once, the achievement's star dust exactly (AchievementCatalog.RewardFor: 10..50 by points), one save, never while locked or dormant,
 // COLLECT ALL, and the ledger (which overwrites prefs during runs) keeps a grant.
 public static class AchievementClaimTest
 {
@@ -47,10 +47,11 @@ public static class AchievementClaimTest
         Check("unlocked: claimable", AchievementStore.IsClaimable(d) && AchievementStore.ClaimableCount == 1);
         int saves = PrefsSaver.SaveCount;
         int paid = AchievementStore.Claim(d);
-        Check("claim pays 25 and sets the flag", paid == 25 && Dust() == 125f && AchievementStore.IsClaimed(d));
+        int r = d.Reward;
+        Check("claim pays its reward (" + r + ") and sets the flag", r > 0 && paid == r && Dust() == 100f + r && AchievementStore.IsClaimed(d));
         Check("claim is ONE save, flag and dust in the same write", PrefsSaver.SaveCount == saves + 1);
         saves = PrefsSaver.SaveCount;
-        Check("claiming again pays nothing", AchievementStore.Claim(d) == 0 && Dust() == 125f && PrefsSaver.SaveCount == saves);
+        Check("claiming again pays nothing", AchievementStore.Claim(d) == 0 && Dust() == 100f + r && PrefsSaver.SaveCount == saves);
         Check("claimed: no longer claimable", !AchievementStore.IsClaimable(d) && AchievementStore.ClaimableCount == 0);
         Check("claim by id facade", Achievements.Claim("loop_1") == 0);
         Check("an unknown id claims nothing", AchievementStore.Claim(null) == 0 && Achievements.Claim("nope") == 0);
@@ -62,10 +63,11 @@ public static class AchievementClaimTest
         float before = Dust();
         int saves = PrefsSaver.SaveCount;
         Check("3 waiting", AchievementStore.ClaimableCount == 3);
+        int sum = 0; foreach (string id in new[] { "kills_100", "stars_150", "meta_logged_on" }) sum += AchievementCatalog.Find(id).Reward;
         int paid = AchievementStore.ClaimAll();
-        Check("COLLECT ALL pays the sum of the rewards (3 x 5 = 15)", paid == 15 && Dust() == before + 15f);
+        Check("COLLECT ALL pays the sum of the rewards (" + sum + ")", paid == sum && Dust() == before + sum);
         Check("... with one save", PrefsSaver.SaveCount == saves + 1);
-        Check("... and a second COLLECT ALL pays nothing", AchievementStore.ClaimAll() == 0 && Dust() == before + 15f);
+        Check("... and a second COLLECT ALL pays nothing", AchievementStore.ClaimAll() == 0 && Dust() == before + sum);
         Check("claimed count", AchievementStore.ClaimedCount == 4 && AchievementStore.UnlockedCount == 4);
     }
 
@@ -80,15 +82,17 @@ public static class AchievementClaimTest
         float saved = StarDustLedger.Saved;
         int paid = AchievementStore.Claim(AchievementCatalog.Find("loop_2"));
         StarDustLedger.Commit(token);
-        Check("a claim during an active ledger run survives the next Commit (" + Dust() + ")", paid == 25 && Dust() == 235f);
+        int r2 = AchievementCatalog.Find("loop_2").Reward;
+        float expect = 210f + r2;
+        Check("a claim during an active ledger run survives the next Commit (" + Dust() + ")", paid == r2 && Dust() == expect);
         StarDustLedger.EndRun(token);
-        Check("... and the run's end", Dust() == 235f);
+        Check("... and the run's end", Dust() == expect);
         // not in a run: plain add
         StarDustLedger.Grant(5f);
-        Check("Grant adds to the saved balance", Dust() == 240f);
+        Check("Grant adds to the saved balance", Dust() == expect + 5f);
         StarDustLedger.Grant(-3f);
         StarDustLedger.Grant(0f);
-        Check("Grant ignores zero and negative amounts", Dust() == 240f);
+        Check("Grant ignores zero and negative amounts", Dust() == expect + 5f);
     }
 
     static void Events()

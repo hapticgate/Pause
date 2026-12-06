@@ -12,7 +12,7 @@ using UnityEngine;
 //   A STROKE begins when the finger's downward speed (over the trailing SpeedWindow, so it reads the same at 30, 60
 //   and 120 fps and through a repeated touch sample) reaches StrokeStartSpeed, and ends when it falls under
 //   StrokeEndSpeed. Inside one stroke the pull fires AT ONCE, on the first frame all of this holds:
-//     SPIKE     the speed reached MinPeakSpeed, and got there within MaxRampSeconds of the stroke's start: an
+//     SPIKE     the speed reached MinSpikeSpeed, and got there within MaxRampSeconds of the stroke's start: an
 //               acceleration spike. A drift back that only gets fast late is not one (and is spent for the stroke).
 //     DISTANCE  the finger has come down MinDistance since the stroke began (a twitch is not a pull).
 //     STRAIGHT  sideways travel is at most MaxSideRatio of the downward travel (a diagonal dodge is not a pull).
@@ -32,7 +32,7 @@ public sealed class PullBackDetector
     public const float SpeedWindow = .025f;         // the trailing window the downward speed is measured over
     public const float StrokeStartSpeed = 150f;     // mm/s down: a stroke begins
     public const float StrokeEndSpeed = 75f;        // mm/s down: it is over
-    public const float MinPeakSpeed = 400f;         // mm/s down: the spike a pull must reach
+    public const float MinSpikeSpeed = 400f;         // mm/s down: the spike a pull must reach
     public const float MaxRampSeconds = .04f;       // ... within this long of the stroke's start
     public const float MinDistance = 12f;           // mm down since the stroke began
     public const float MaxSideRatio = .5f;          // sideways / downward travel (26.6 degrees off straight down)
@@ -134,7 +134,7 @@ public sealed class PullBackDetector
         }
         float age = now - strokeAt;
         if (down > strokePeak) strokePeak = down;
-        if (!ramped && down >= MinPeakSpeed)
+        if (!ramped && down >= MinSpikeSpeed)
         {
             ramped = true;
             if (age - window > MaxRampSeconds) valid = false;

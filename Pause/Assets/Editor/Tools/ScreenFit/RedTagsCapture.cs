@@ -2,16 +2,15 @@ using System;
 using System.IO;
 using UnityEngine;
 
-// Preview-only: the screens that showed red tags, one phone, stills (the semantic tag colours pass: TagPalette, the
-// danger card). Adds the boss warning's banner card (BossWarningPreview, a second in) beside the ScreenFit screens.
+// Preview-only: the screens that show red tags, one phone, stills (red tags design pass, phase 1).
 //   SHOWCASE_DIR = output folder
 public static class RedTagsCapture
 {
     static readonly string[] Ids =
     {
-        "game-popups", "game-world-banner", "game-danger-card", "game-danger-descent", "game-boss-intro",
-        "game-portal-pressure", "game-hint", "game-paused", "game-death", "game-upgrade-offer", "dock-popup-buy",
-        "leaderboard", "codex-grid",
+        "game-popups", "game-world-banner", "game-boss-intro", "game-portal-pressure", "game-hint", "game-paused",
+        "game-death", "game-upgrade-offer", "game-ship-offer", "shop-unavailable", "dock-popup-buy", "leaderboard",
+        "home", "codex-grid",
     };
 
     public static void Run()
@@ -28,8 +27,6 @@ public static class RedTagsCapture
                 var shot = ScreenFitRunner.Run(s, d, Path.Combine(dir, id + ".png"), 0);
                 Debug.Log("[REDTAGS] " + id + " err=" + shot.error);
             }
-            try { BossWarningPreview.Shot(new Vector2Int(720, 1280), 1, 28.8f, true, false, false, Path.Combine(dir, "boss-warning.png")); }
-            catch (Exception e) { Debug.Log("[REDTAGS] boss-warning failed: " + e); }
         }
         UnityEditor.EditorApplication.Exit(0);
     }
