@@ -114,7 +114,8 @@ public static class ShipLoadoutTable
 {
     // Gold Warden sentries: the original on-screen life was 6 s. They stood twice as long (12 s) for a while; the Warden
     // nerf (user, 2026-11-29) puts them back to 6 s (they can still be shot down early).
-    public const float WardenSentryBaseLifetime = 6f;
+    // (user, 1.3.0: "make it lifetime 10 seconds ... shoot slightly faster", damage kept: was 6 s at .6 a second, .0855 a second)
+    public const float WardenSentryBaseLifetime = 10f;
     public const float WardenSentryLifetime = WardenSentryBaseLifetime;
     // A sentry's damage per second of its firing life, in shares of one full hit (the boss then takes
     // ShipAttackHits.UltimateBossDamageScale of it). ShipAttackRunner.StartSentries derives every bolt from it:
@@ -129,7 +130,8 @@ public static class ShipLoadoutTable
     // UltimateAudit.WardenBossHeartsMax 2.1). That keeps the Warden #1 of every ship but Ligher (whose uncapped boss
     // Blowtorch is intentional) by about 30%, and still just ahead of Ligher too. (Before the nerf, 12 s at 1.5 a
     // second: 1/12 = .083 a second, a whole hit a pod; after it: about .58 a pod over 6 s.)
-    public const float WardenSentryDps = .0855f;
+    // 1.3.0: life 6 -> 10 s at the same damage a deployment: .0855 x 6 / 10 = .0513 (3 x .513 = 1.54 hits at level 0, 4 x .667 = 2.67 at the top).
+    public const float WardenSentryDps = .0513f;
 
     // Bolts one pod fires over `life` at `rate` a second (at least one): the first leaves half a gap after the pod opens,
     // then one every gap, so the count is exactly round(rate x life) and never loses the last one to frame timing.
@@ -204,7 +206,7 @@ public static class ShipLoadoutTable
         Row(7, ShipAttack.WardenSentries, "WARDEN SENTRIES", "Three sentry pods deploy across the screen and shoot the nearest targets for 6 s.",
             SecretPower.GoldMagnet, "GOLD MAGNET", "Pulls in star dust for 5 s, worth double meanwhile.",
             PowerTrigger.PickupsOnScreen, 4, 0f,
-            shots: 3, duration: WardenSentryLifetime, range: 6f, speed: .6f, hits: 2),   // speed = shots a second per pod (was 3, then 1.5; .6 since the Warden nerf; damage per second is WardenSentryDps, not this); hits = enemy hits that shoot a sentry down
+            shots: 3, duration: WardenSentryLifetime, range: 6f, speed: .7f, hits: 2),   // speed = shots a second per pod (was 3, then 1.5, then .6 after the Warden nerf; .7 in 1.3.0; damage per second is WardenSentryDps, not this); hits = enemy hits that shoot a sentry down
         // 8 Lightning (1650)
         Row(8, ShipAttack.SkyJavelins, "SKY JAVELINS", "Rockets climb, then javelins strike down three lanes; colours add lanes up to five.",
             SecretPower.Thunderclap, "THUNDERCLAP", "Lightning strikes everything within 2.6 dead, bosses take half a hit.",

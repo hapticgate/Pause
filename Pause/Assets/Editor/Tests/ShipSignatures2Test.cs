@@ -457,7 +457,7 @@ public static class ShipSignatures2Test
         Check("timer: untouched sentries stand through their life (" + calm.Runner.SentriesNow + " of " + n + ")", n > 0 && calm.Runner.SentriesNow == n);
         float life = ShipWeaponUpgrades.LoadoutFor(7).duration;
         Steps(calm.Runner, life + 2f * ShipAttackRunner.DeploySeconds);
-        Check("timer: lifetime is back to the original 6 s (" + life + ")", Mathf.Approximately(life, 6f) && Mathf.Approximately(life, ShipLoadoutTable.WardenSentryBaseLifetime));
+        Check("timer: lifetime is the base 10 s (1.3.0; was 6) (" + life + ")", Mathf.Approximately(life, 10f) && Mathf.Approximately(life, ShipLoadoutTable.WardenSentryBaseLifetime));
         Check("timer: expiring plays no death explosion (" + calm.Runner.SentryBursts + ")", calm.Runner.SentryBursts == 0);
         Check("timer: they fold away on their timer (" + calm.Runner.SentriesNow + " left), none shot down",
               calm.Runner.SentriesNow == 0 && calm.Runner.SentriesShotDown == 0);

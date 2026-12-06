@@ -327,7 +327,8 @@ public class ShipPowerController : MonoBehaviour
     // ship's weapon level (ShipWeaponUpgrades: bought hull colours).
     float RollCooldown()
     {
-        return Random.Range(cooldownRange.x, cooldownRange.y) * ShipWeaponUpgrades.CooldownScale(shipIndex);
+        float s = Random.Range(cooldownRange.x, cooldownRange.y) * ShipWeaponUpgrades.CooldownScale(shipIndex);
+        return Mathf.Max(1f, s - ShipWeaponUpgrades.CooldownSecondsCut(shipIndex));
     }
 
     public int WeaponLevel => ShipWeaponUpgrades.Level(shipIndex);
