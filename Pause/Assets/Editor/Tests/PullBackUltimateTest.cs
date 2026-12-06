@@ -558,21 +558,24 @@ public static class PullBackUltimateTest
               ind.Pip(0).bounds.size.x < ChargeIndicator.WorldSize * .7f && ind.Pip(0).bounds.size.x > ChargeIndicator.WorldSize * .3f);
         Charge(c);
         Hold(c, .1f, Rest);
-        Check("one held: the first pip is full, the indicator shows its ready drawing and stays on it",
-              ind.PipLevel(0) == ChargeIndicator.PipSteps && ind.PipLevel(1) < ChargeIndicator.PipSteps && ind.Ready && ind.BankFlashCount == 1 && ind.ReleaseCount == 0);
+        Check("one held: the first pip is full and the indicator starts building the next charge (user: no holding look)",
+              ind.PipLevel(0) == ChargeIndicator.PipSteps && ind.PipLevel(1) < ChargeIndicator.PipSteps && !ind.Ready && ind.BankFlashCount == 1 && ind.ReleaseCount == 0);
         var ready = new HashSet<Sprite>();
         for (int i = 0; i < WeaponArt.ReadyFrames; i++) ready.Add(WeaponArt.Ready(4, i));
-        Check("... (a frame of the ship's own ready loop, not the squash before a shot)", ready.Contains(ind.CurrentSprite) && ind.CurrentSprite != WeaponArt.Release(4, 0));
+        Check("... (a charge drawing near empty, not the ready loop)", !ready.Contains(ind.CurrentSprite) && ind.CurrentSprite == WeaponArt.Charge(4, ind.ChargeFrame) && ind.ChargeFrame <= 2);
         c.Arm(10f);
         Hold(c, 7.6f, Rest);
-        Check("one held, the next three quarters built: full + level 3 (" + ind.PipLevel(1) + "), still ready", ind.PipLevel(0) == 4 && ind.PipLevel(1) == 3 && ind.Ready);
+        int frameAt3q = ind.ChargeFrame;
+        Check("one held, the next three quarters built: full + level 3 (" + ind.PipLevel(1) + "), the drawing three quarters built (" + frameAt3q + ")",
+              ind.PipLevel(0) == 4 && ind.PipLevel(1) == 3 && !ind.Ready && frameAt3q >= 8);
         Charge(c);
         Hold(c, .1f, Rest);
         Check("two held: both pips full, two bank flashes", ind.PipLevel(0) == 4 && ind.PipLevel(1) == 4 && ind.BankFlashCount == 2 && c.Banked == 2);
+        Check("... a full bank holds the ready loop (nothing more can charge)", ind.Ready && ready.Contains(ind.CurrentSprite));
         PullFinger(c, 30f, .09f, .02f);
         Check("a pull: the release drawings play, one pip is spent", ind.ReleaseCount == 1 && ind.Releasing && c.Banked == 1);
         Hold(c, ChargeIndicator.ReleaseSeconds + .2f, Rest);
-        Check("... and with one still held it settles back on ready, first pip full", !ind.Releasing && ind.Ready && ind.PipLevel(0) == 4 && ind.PipLevel(1) < 4);
+        Check("... and with one still held it goes back to building the next charge, first pip full", !ind.Releasing && !ind.Ready && ind.PipLevel(0) == 4 && ind.PipLevel(1) < 4);
         c.Runner.StopAll();
         Teardown(c);
     }

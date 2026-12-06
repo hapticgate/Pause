@@ -24,7 +24,9 @@ using UnityEngine;
 // tweened here.
 //
 // PULL BACK (ShipPowerController.Manual): the ultimate waits for the pilot, so the indicator says what is held.
-//  * a held charge shows the ready drawing, looping, for as long as it is held (no squash: nothing is about to fire);
+//  * a banked charge goes into its pip and the drawing starts building the NEXT charge from empty (user, 1.3.0: "when the
+//    yellow diamond fills make the gun filler refill again, don't have it look like it's holding"); only a full bank
+//    (both pips gold: nothing more can charge) shows the ready drawing, looping, for as long as it is held (no squash);
 //  * two PIPS sit over it, one per charge the bank can hold (UltimateSettings.MaxBank): a held charge is a full gold
 //    pip, the charge being built fills its pip in four steps, an empty slot is a dim outline. One glance says 0, 1 or
 //    2 charges and how far the next one is. The pips are hard pixels drawn here (no art file), hidden in AUTO.
@@ -123,8 +125,7 @@ public class ChargeIndicator : MonoBehaviour
         }
 
         int held = controller.Banked;   // (always 0 in AUTO)
-        bool armed = held > 0;
-        bool ready = !releasing && (left <= ReadySeconds || armed);
+        bool ready = !releasing && (left <= ReadySeconds || controller.BankFull);   // (one banked: the next one builds)
         if (ready && !Ready) { ReadyTellCount++; nextTick = 0; }
         Ready = ready;
         if (ready)
@@ -147,7 +148,7 @@ public class ChargeIndicator : MonoBehaviour
         }
         else if (ready)
         {
-            view.sprite = left <= AnticipationSeconds && !armed
+            view.sprite = left <= AnticipationSeconds && !controller.BankFull
                 ? WeaponArt.Release(ship, 0) // anticipation: the drawn squash pose
                 : WeaponArt.Ready(ship, WeaponArt.FrameAt(WeaponArt.ReadyTicks, ambient, true));
         }
