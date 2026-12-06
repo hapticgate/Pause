@@ -9,15 +9,14 @@ using UnityEngine.UI;
 //   SHIP PERCH its own block between the groups: title, LEFT / TOP / RIGHT buttons, then the DISTANCE slider
 //   SLIDERS    EFFECTS + MUSIC volume
 //
-// Builds that offer developer mode keep their older stack (the developer rows fill the middle), so every Y here has
-// a developer-mode twin where the row exists there at all. Rows are 88 units tall (finger-sized with the hit pad),
+// Builds that offer developer mode (DeveloperUnlocks.Available) show exactly this column too, with two developer rows on
+// top of it (DeveloperOptions): DEVELOPER ON / OFF right over LEADERBOARD SETTINGS and, while developer mode is on,
+// DEVELOPER MENU over that (it opens DeveloperMenuPanel, where every developer control lives). Player builds never
+// build those two rows, so nothing here moves for them. Rows are 88 units tall (finger-sized with the hit pad),
 // the SHIP PERCH direction selector 112 (title + 88 buttons) with its 88 slider directly under it, the two group headings 34.
 public static class OptionsLayout
 {
     public const float HeadingH = 34f, PerchDirectionH = 112f, PerchSliderH = 88f;
-
-    // Switches and sliders are separate groups only in the player's build.
-    public static bool Grouped { get { return !DeveloperUnlocks.Available; } }
 
     // Rows are 88 tall plus 6 units of touch padding top and bottom, so they sit 102 apart (tap rects never touch).
     // (1.3.0: the ULTIMATE row joined the switches, so everything from the sound switches up moved one pitch higher)
@@ -29,6 +28,8 @@ public static class OptionsLayout
     public const float PerchDirectionY = 215f, PerchSliderY = 104f;
     public const float SlidersHeadingY = 22f;
     public const float SoundSliderY = -47f;
+    // The developer rows (DeveloperUnlocks.Available builds only): on top of the column, clear of every player row.
+    public const float DeveloperToggleY = LeaderboardY + RowPitch, DeveloperMenuY = DeveloperToggleY + RowPitch;
 
     // The order a player meets the rows in, for the layout tests.
     public static readonly string[] SwitchRows =

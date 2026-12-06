@@ -4,8 +4,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The developer start-world pick as a developer really uses it: the Options
-// screen's own buttons (leaderboardS3: DEVELOPER ON/OFF, the START < NAME >
-// row, BOSS RUSH) clicked through their onClick, then the PLAY that follows
+// screen's own buttons (leaderboardS3: DEVELOPER ON/OFF, DEVELOPER MENU) and the
+// Developer menu's (the START < NAME > row, BOSS RUSH: DeveloperMenuPanel)
+// clicked through their onClick, then the PLAY that follows
 // (SpaceDock.Destination: the game or the tutorial), then gameS1 loading in
 // the order Unity runs it (sceneLoaded attaches the WorldManager, Awake,
 // other scripts' Start reading the world, WorldManager.Start). After every
@@ -45,13 +46,21 @@ public static class DeveloperUiStartTest
     static DeveloperOptions options;
 
     // The Options screen as the player opens it (leaderboardS3 loads fresh
-    // each visit; the dev rows are built in its Start).
+    // each visit; the dev rows are built in its Start), and, in developer mode,
+    // the Developer menu opened from its DEVELOPER MENU row.
     static void EnsureOptions()
     {
-        if (options != null) return;
-        EditorSceneManager.OpenScene("Assets/Scenes/leaderboardS3.unity", OpenSceneMode.Single);
-        options = new GameObject("~DeveloperOptions").AddComponent<DeveloperOptions>();
-        options.SendMessage("Start");
+        if (options == null)
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/leaderboardS3.unity", OpenSceneMode.Single);
+            options = new GameObject("~DeveloperOptions").AddComponent<DeveloperOptions>();
+            options.SendMessage("Start");
+        }
+        if (DeveloperUnlocks.Enabled && !DeveloperMenuPanel.IsOpen)
+        {
+            var row = SceneUtil.FindAny(DeveloperOptions.MenuRowName);
+            if (row != null && row.activeInHierarchy) row.GetComponent<Button>().onClick.Invoke();
+        }
     }
 
     static Button Find(string name)
@@ -89,11 +98,13 @@ public static class DeveloperUiStartTest
         // ---- the Options screen ----
         EnsureOptions();
         Check("Options has the DEVELOPER switch", Find("DeveloperToggle") != null);
-        Check("Options has the start-world row", SceneUtil.FindAny("DeveloperStartWorld") != null);
+        Check("developer OFF: no DEVELOPER MENU row, no menu", !SceneUtil.FindAny(DeveloperOptions.MenuRowName).activeSelf && !DeveloperMenuPanel.IsOpen);
         Check("developer OFF label", LabelOf("DeveloperToggle") == "DEVELOPER  OFF");
         Click("DeveloperToggle");
         Check("DEVELOPER ON after one tap", DeveloperUnlocks.Enabled && LabelOf("DeveloperToggle") == "DEVELOPER  ON");
-        Check("the start-world row appears", SceneUtil.FindAny("DeveloperStartWorld").activeSelf);
+        Check("the DEVELOPER MENU row appears", SceneUtil.FindAny(DeveloperOptions.MenuRowName).activeSelf);
+        EnsureOptions();   // DEVELOPER MENU tapped
+        Check("DEVELOPER MENU opens the Developer menu with the start-world row", DeveloperMenuPanel.IsOpen && SceneUtil.FindAny("DeveloperStartWorld") != null);
         Check("the tutorial gate is open", PlayerPrefs.GetString("HasDoneTut") == "true");
         Check("PLAY goes to the game, not the tutorial", SpaceDock.Destination == "gameS1");
 
@@ -127,6 +138,7 @@ public static class DeveloperUiStartTest
         DeveloperUnlocks.SelectWorld(2);
         Click("DeveloperToggle");
         Check("OFF: the next run is the real progress (Frost)", DeveloperUnlocks.StartWorld(true) == 1);
+        Check("OFF: the Developer menu is closed", !DeveloperMenuPanel.IsOpen);
         Click("DeveloperToggle");
         Check("ON again: the pick (Verdant) rules", DeveloperUnlocks.StartWorld(true) == 2);
         RunFromPick(2, "toggled");

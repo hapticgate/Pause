@@ -670,9 +670,9 @@ public static class AltitudeLowPassTest
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
             DescentDev.SetRushMode(DescentDev.RushOn);
             Check("DESCENT RUSH needs developer mode, like BOSS RUSH (the switch alone does nothing)", !DescentDev.RushEnabled && !DescentDev.LoopEnabled && !BossDev.RushEnabled);
-            string options = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Menu/DeveloperOptions.cs"));
-            Check("its row is built beside BOSS RUSH's in the developer section and shown under the same condition (developer mode on)",
-                  options.Contains("descentRow.SetActive(on)") && options.Contains("bossRow.SetActive(on)") && options.Contains("DescentDev.NextRushMode"));
+            string menu = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/DeveloperMenuPanel.cs"));
+            Check("its row is built beside BOSS RUSH's in the DEVELOPER MENU (RUN section; the menu opens only in developer mode)",
+                  menu.Contains("Row(ref y, DescentName, ToggleDescentRush)") && menu.Contains("BossRushName") && menu.Contains("DescentDev.NextRushMode"));
             Check("the developer section itself exists only where developer mode is available (never a release build)",
                   File.ReadAllText("Assets/Scripts/Menu/DeveloperOptions.cs").Contains("DeveloperUnlocks.Available"));
             Check("the labels: " + DescentDev.RushLabel(0) + " / " + DescentDev.RushLabel(1) + " / " + DescentDev.RushLabel(2) + ", cycling OFF -> ON -> LOOP -> OFF",

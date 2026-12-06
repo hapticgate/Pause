@@ -6,15 +6,15 @@ using UnityEngine.UI;
 // switch and DELETE MY SHARED SCORES (LeaderboardSettingsPanel). Built at runtime from the screen's own "Tutorial"
 // button like the other rows, so it shares their font and look.
 //
-// It tops the column in every build: y 340 in builds with developer mode (the developer stack ends at 147), the
-// head of the grouped player layout otherwise (OptionsLayout).
+// It heads the player's column in every build (OptionsLayout.LeaderboardY); in builds that offer developer mode only
+// the two developer rows (DeveloperOptions) sit above it.
 public class LeaderboardSettingsOptions : MonoBehaviour
 {
     public const string RowName = "LeaderboardSettingsRow";
     public const string Caption = "LEADERBOARD SETTINGS";
-    public const float DevRowY = 340f, RowH = 88f, RowW = 520f, HitPad = 6f;
+    public const float RowH = 88f, RowW = 520f, HitPad = 6f;
 
-    public static float RowY { get { return OptionsLayout.Grouped ? OptionsLayout.LeaderboardY : DevRowY; } }
+    public const float RowY = OptionsLayout.LeaderboardY;
 
     [RuntimeInitializeOnLoadMethod]
     static void Init()

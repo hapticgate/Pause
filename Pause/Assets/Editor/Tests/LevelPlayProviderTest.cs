@@ -550,9 +550,9 @@ public static class LevelPlayProviderTest
         AdManager.Install(new AdController(new StubAdProvider(), () => 0f, () => true, new FakeEnv(), new FakeStore()));
         Check("AdManager: a provider without one says no", !AdManager.TestSuiteAvailable && !AdManager.LaunchTestSuite());
         AdManager.Reset();
-        string options = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Menu/DeveloperOptions.cs"));
-        Check("Options > developer has the AD TEST SUITE row", options.Contains("\"DeveloperAdTestSuite\"") && options.Contains("AdManager.LaunchTestSuite()")
-            && DeveloperOptions.AdSuiteCaption == "AD TEST SUITE");
+        string options = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/UI/DeveloperMenuPanel.cs"));
+        Check("Options > DEVELOPER MENU has the AD TEST SUITE control", options.Contains("\"DeveloperAdTestSuite\"") && options.Contains("AdManager.LaunchTestSuite()")
+            && DeveloperMenuPanel.AdSuiteCaption == "AD TEST SUITE");
     }
 
     // ---- consent ----

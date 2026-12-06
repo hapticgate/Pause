@@ -7,9 +7,7 @@ using UnityEngine.UI;
 // default ON). Built at runtime from the screen's own "Tutorial" button like
 // the other rows, so it shares their font and look.
 //
-// It heads the SWITCHES group of the grouped player layout (OptionsLayout), under its heading. Builds that offer
-// developer mode fill that area, so the row is left out there (the setting
-// still works; it is just not shown).
+// It heads the SWITCHES group of the Options column (OptionsLayout), under its heading, in every build.
 public class VibrationOptions : MonoBehaviour
 {
     public const string RowName = "VibrationToggle";
@@ -27,7 +25,7 @@ public class VibrationOptions : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "leaderboardS3" && !DeveloperUnlocks.Available && FindFirstObjectByType<VibrationOptions>() == null)
+        if (scene.name == "leaderboardS3" && FindFirstObjectByType<VibrationOptions>() == null)
             new GameObject("~VibrationOptions").AddComponent<VibrationOptions>();
     }
 

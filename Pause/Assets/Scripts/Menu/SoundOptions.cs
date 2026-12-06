@@ -13,17 +13,13 @@ using UnityEngine.UI;
 // no waves / 1 / 2 / 3 waves (bars for music) as the volume grows, and a slashed, grey one when
 // the volume is 0 or the toggle is off. No outline boxes.
 //
-// In the player's build the toggles and the sliders are separate groups (OptionsLayout); in builds that offer
-// developer mode (whose rows fill -133 / -43 / 47) it is one row on top of the developer stack (147). It stays inside +-270 canvas units so a curved-edge safe area
-// never clips it.
+// The toggles and the sliders are separate groups (OptionsLayout), in every build. Each pair stays inside +-270 canvas
+// units so a curved-edge safe area never clips it.
 public class SoundOptions : MonoBehaviour
 {
     const float RowH = 88f;
     const float HitPad = 6f;       // finger-sized: 88 + 2 x 6 clears 48 dp on a 1080-wide phone
-    const float ToggleW = 110f, SliderW = 140f;
-    // centres of the (effects, music) toggle and slider
-    const float EffToggleX = -215f, EffSliderX = -80f, MusToggleX = 65f, MusSliderX = 200f;
-    // The player's grouped layout (OptionsLayout): the two on/off toggles sit in the SWITCHES group, the two volume
+    // The grouped layout (OptionsLayout): the two on/off toggles sit in the SWITCHES group, the two volume
     // sliders in the SLIDERS group, each pair side by side.
     const float GroupToggleW = 250f, GroupSliderW = 250f, GroupX = 135f;
     public const string RowName = "EffectsToggle";
@@ -57,8 +53,7 @@ public class SoundOptions : MonoBehaviour
         return iconSprites[(music ? 4 : 0) + Mathf.Clamp(level, 0, 3)];
     }
 
-    public static float EffectsY { get { return DeveloperUnlocks.Available ? 147f : OptionsLayout.SoundSliderY; } }
-    public static float MusicY { get { return EffectsY; } }
+    public const float EffectsY = OptionsLayout.SoundSliderY, MusicY = OptionsLayout.SoundSliderY;
 
     class Row
     {
@@ -90,8 +85,7 @@ public class SoundOptions : MonoBehaviour
     {
         var template = SceneUtil.FindAny("Tutorial");
         if (template == null) return;
-        if (OptionsLayout.Grouped)
-            OptionsLayout.Heading(OptionsScroll.RowParent(template), template, "SlidersHeading", OptionsLayout.SlidersHeading, OptionsLayout.SlidersHeadingY);
+        OptionsLayout.Heading(OptionsScroll.RowParent(template), template, "SlidersHeading", OptionsLayout.SlidersHeading, OptionsLayout.SlidersHeadingY);
         effects = Build(template, false, EffectsY);
         music = Build(template, true, MusicY);
         Refresh();
@@ -103,11 +97,10 @@ public class SoundOptions : MonoBehaviour
     {
         var row = new Row { music = isMusic };
         var parent = OptionsScroll.RowParent(template);
-        bool grouped = OptionsLayout.Grouped;
         float side = isMusic ? 1f : -1f;
-        var togglePos = grouped ? new Vector2(side * GroupX, OptionsLayout.SoundSwitchY) : new Vector2(isMusic ? MusToggleX : EffToggleX, y);
+        var togglePos = new Vector2(side * GroupX, OptionsLayout.SoundSwitchY);
         row.toggle = DeveloperOptions.Clone(template, parent, isMusic ? MusicRowName : RowName,
-                        togglePos, new Vector2(grouped ? GroupToggleW : ToggleW, RowH), () => Toggle(row));
+                        togglePos, new Vector2(GroupToggleW, RowH), () => Toggle(row));
         row.label = row.toggle.GetComponentInChildren<Text>(true);
         var button = row.toggle.GetComponent<Button>();
         if (button != null && button.targetGraphic != null)
@@ -117,8 +110,7 @@ public class SoundOptions : MonoBehaviour
             OneSizeText.Apply(row.label, 18, 28);
         }
         BuildSlider(parent, row, isMusic ? MusicSliderName : EffectsSliderName,
-                    grouped ? new Vector2(side * GroupX, y) : new Vector2(isMusic ? MusSliderX : EffSliderX, y),
-                    grouped ? GroupSliderW : SliderW);
+                    new Vector2(side * GroupX, y), GroupSliderW);
         return row;
     }
 

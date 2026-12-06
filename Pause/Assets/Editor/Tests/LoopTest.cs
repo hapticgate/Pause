@@ -904,7 +904,7 @@ public static class LoopTest
         Check("BOSS RUSH cycles OFF -> ON -> FINAL -> OFF",
               BossDev.NextRushMode(BossDev.RushOff) == BossDev.RushOn && BossDev.NextRushMode(BossDev.RushOn) == BossDev.RushFinal &&
               BossDev.NextRushMode(BossDev.RushFinal) == BossDev.RushOff && BossDev.RushLabel(BossDev.RushFinal) == "BOSS RUSH  FINAL");
-        Check("Options cycles the switch", File.ReadAllText("Assets/Scripts/Menu/DeveloperOptions.cs")
+        Check("the DEVELOPER MENU cycles the switch", File.ReadAllText("Assets/Scripts/UI/DeveloperMenuPanel.cs")
               .Contains("BossDev.SetRushMode(BossDev.NextRushMode(BossDev.RushMode))"));
 
         FreshScene(0, 0);

@@ -100,7 +100,9 @@ public static class ScreenFitScreens
         new FitScreen { id = "shop", fullBleed = true, scene = "startS4", title = "Shop: every product priced", stage = r => ShopScreen(r, 0) },
         new FitScreen { id = "shop-owned-gated", fullBleed = true, scene = "startS4", title = "Shop: Remove Ads owned, Paragon gated (OWN 5 SHIPS)", stage = r => ShopScreen(r, 1) },
         new FitScreen { id = "shop-unavailable", fullBleed = true, scene = "startS4", title = "Shop: no store (iOS / editor / no price)", stage = r => ShopScreen(r, 2) },
-        new FitScreen { id = "options", fullBleed = true, scene = "leaderboardS3", title = "Options: developer rows", stage = r => Options(r, 0) },
+        new FitScreen { id = "options", fullBleed = true, scene = "leaderboardS3", title = "Options: developer build, developer mode on (the player's column + DEVELOPER MENU / DEVELOPER ON)", stage = r => Options(r, 0) },
+        new FitScreen { id = "developer-menu", fullBleed = true, scene = "leaderboardS3", title = "Developer menu (DeveloperMenuPanel): top", stage = r => Options(r, 11) },
+        new FitScreen { id = "developer-menu-end", fullBleed = true, scene = "leaderboardS3", title = "Developer menu (DeveloperMenuPanel): scrolled to the end", stage = r => Options(r, 12) },
         new FitScreen { id = "options-player", fullBleed = true, scene = "leaderboardS3", title = "Options: player build, switches and sliders grouped", stage = r => StagePlayerOptions(r) },
         new FitScreen { id = "options-start-world", fullBleed = true, scene = "leaderboardS3", title = "Options: START WORLD row (unlocked)", stage = r => Options(r, 3) },
         new FitScreen { id = "options-start-locked", fullBleed = true, scene = "leaderboardS3", title = "Options: START WORLD row (locked)", stage = r => Options(r, 4) },
@@ -593,7 +595,7 @@ public static class ScreenFitScreens
     {
         PlayerPrefs.SetString("HasDoneTut", "true");
         MenuStyler.StyleScene();
-        if (shot >= 3)
+        if (shot >= 3 && shot <= 10)
         {
             // The player's Options: developer mode off, a level finished (or not).
             DeveloperUnlocks.SetEnabled(false);
@@ -608,14 +610,31 @@ public static class ScreenFitScreens
         var service = new LeaderboardService(fake, () => 0f) { Ios = rig.device.ios };
         LeaderboardService.Instance = service;
         rig.Sync();
+        // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
+        Add<VibrationOptions>("~VibrationOptions");
+        Add<PerchOptions>("~PerchOptions");
+        Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
         Add<SoundOptions>("~SoundOptions");
+        Add<UltimateOptions>("~UltimateOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();   // it may change the canvas scaler
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();
         DevBadge(rig);
+        if (shot >= 11)
+        {
+            // The Developer menu over Options (DEVELOPER MENU tapped): its top, or scrolled to its last control.
+            var menu = DeveloperMenuPanel.Open(null, new Vector2(rig.W, rig.H), rig.device.Safe, true);
+            rig.Sync();
+            if (menu == null) { rig.Fail("STAGE", "developer menu", "did not open"); return; }
+            if (shot == 12 && menu.Scrolls) menu.Scroll.verticalNormalizedPosition = 0f;
+            Canvas.ForceUpdateCanvases();
+            rig.Sync();
+            rig.Ignore("Canvas");
+            return;
+        }
         if (shot >= 7)
         {
             SharedShots(rig, shot);

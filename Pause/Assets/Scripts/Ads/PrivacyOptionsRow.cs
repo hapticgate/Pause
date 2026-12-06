@@ -8,12 +8,10 @@ using UnityEngine.UI;
 public class PrivacyOptionsRow : MonoBehaviour
 {
     public const string RowName = "PrivacyOptions";
-    // The row gets a slot of its own (never shared with another row), per layout of the Options column:
-    //  - release builds: -133, the free slot between the sound row (-33) and Credits (-233);
-    //  - developer builds: 243, the free slot between LEADERBOARD SETTINGS (340) and the sound row (147).
-    // (-133 is the DEVELOPER switch in developer builds, -223 lands on Credits at -233.)
-    public const float ReleaseRowY = -133f, DevRowY = 243f, RowH = 88f, RowW = 520f;
-    public static float RowY { get { return DeveloperUnlocks.Available ? DevRowY : ReleaseRowY; } }
+    // The row gets a slot of its own (never shared with another row) in the Options column, in every build: -133, the
+    // free slot between the sound sliders (-47) and Credits (-233). (The developer rows sit on top of the column.)
+    public const float ReleaseRowY = -133f, RowH = 88f, RowW = 520f;
+    public const float RowY = ReleaseRowY;
 
 #if UNITY_EDITOR
     // Edit-mode tests only: pretend UMP does / does not require the privacy-options entry.

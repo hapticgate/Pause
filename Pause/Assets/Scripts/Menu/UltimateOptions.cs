@@ -7,15 +7,14 @@ using UnityEngine.UI;
 // finger toward the bottom of the screen fires one) or AUTO (it fires itself the moment it is charged, as before
 // 1.3.0). Built at runtime from the screen's own "Tutorial" button like the other switch rows.
 //
-// The player's build: the last row of the SWITCHES group (OptionsLayout.UltimateY), right over SHIP PERCH. Builds
-// that offer developer mode keep their own stack, so there it sits on top of the developer block and shows with it
-// (developer mode on). With FeatureFlags.PullbackUltimate off the row is not there at all: the game is AUTO.
+// The last row of the SWITCHES group (OptionsLayout.UltimateY), right over SHIP PERCH, in every build: it is a player
+// setting, so builds that offer developer mode show it where players have it, developer mode on or off. With
+// FeatureFlags.PullbackUltimate off the row is not there at all: the game is AUTO.
 public class UltimateOptions : MonoBehaviour
 {
     public const string RowName = "UltimateModeToggle";
     public const float RowH = 88f, RowW = 520f, HitPad = 6f;
-    public const float DevRowY = DeveloperOptions.FeatureFlagsY + 90f;
-    public static float RowY { get { return OptionsLayout.Grouped ? OptionsLayout.UltimateY : DevRowY; } }
+    public const float RowY = OptionsLayout.UltimateY;
 
     Text label;
     OptionsSwitch toggle;
@@ -52,12 +51,6 @@ public class UltimateOptions : MonoBehaviour
         Refresh();
     }
 
-    void Update()
-    {
-        // the developer stack shows its rows only while developer mode is on
-        if (row != null && !OptionsLayout.Grouped && row.activeSelf != DeveloperUnlocks.Enabled) row.SetActive(DeveloperUnlocks.Enabled);
-    }
-
     public void Toggle()
     {
         UltimateSettings.Choose(UltimateSettings.Mode == UltimateMode.PullBack ? UltimateMode.Auto : UltimateMode.PullBack);
@@ -73,6 +66,5 @@ public class UltimateOptions : MonoBehaviour
         label.text = Caption(mode);
         label.color = AkiraPalette.Bone;   // (both are a way to play: neither reads as "off")
         if (toggle != null) toggle.Set(pull);
-        if (row != null && !OptionsLayout.Grouped) row.SetActive(DeveloperUnlocks.Enabled);
     }
 }

@@ -202,6 +202,7 @@ public static class AllTests
         ("DeveloperDustToolsTest", DeveloperDustToolsTest.Execute),
         ("DeveloperModeTest", DeveloperModeTest.Execute),
         ("DeveloperUiStartTest", DeveloperUiStartTest.Execute),
+        ("DeveloperMenuTest", DeveloperMenuTest.Execute),
         ("DifficultyRebalanceTest", DifficultyRebalanceTest.Execute),
         ("DifficultyRetuneTest", DifficultyRetuneTest.Execute),
         ("PlayerStartWorldTest", PlayerStartWorldTest.Execute),

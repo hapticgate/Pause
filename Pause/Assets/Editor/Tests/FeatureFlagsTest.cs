@@ -517,27 +517,36 @@ public static class FeatureFlagsTest
               rig.device.MinTapPx.ToString("F0") + " px)", hit >= rig.device.MinTapPx - .5f && action >= rig.device.MinTapPx - .5f);
     }
 
-    // The developer section's FEATURE FLAGS row: there in developer mode, gone with it.
+    // The FEATURE FLAGS entry: in the Developer menu (Options > DEVELOPER MENU) in developer mode, gone with it.
     static void DeveloperRow()
     {
         EditorSceneLoader.Open("leaderboardS3");
         Developer(true);
         var dev = new GameObject("~DeveloperOptions").AddComponent<DeveloperOptions>();
         dev.SendMessage("Start");
-        var row = GameObject.Find(DeveloperOptions.FeatureFlagsRowName);
-        Check("Options, developer mode on: the FEATURE FLAGS row shows", row != null && row.activeInHierarchy &&
-              row.GetComponentInChildren<Text>(true).text == DeveloperOptions.FeatureFlagsCaption);
+        Check("Options has no FEATURE FLAGS row of its own (it lives in the Developer menu)", GameObject.Find(DeveloperMenuPanel.FeatureFlagsName) == null);
+        var menuRow = GameObject.Find(DeveloperOptions.MenuRowName);
+        if (menuRow != null) menuRow.GetComponent<Button>().onClick.Invoke();
+        var menu = DeveloperMenuPanel.Current;
+        Button row = null;
+        if (menu != null) menu.Controls.TryGetValue(DeveloperMenuPanel.FeatureFlagsName, out row);
+        Check("Options, developer mode on: DEVELOPER MENU opens the menu and its FEATURE FLAGS entry shows", row != null && row.gameObject.activeInHierarchy &&
+              row.GetComponentInChildren<Text>(true).text == DeveloperMenuPanel.FeatureFlagsCaption);
         if (row != null)
         {
-            row.GetComponent<Button>().onClick.Invoke();
-            Check("... a tap opens the page", FeatureFlagsPanel.IsOpen);
-            FeatureFlagsPanel.Close();
+            row.onClick.Invoke();
+            Check("... a tap opens the page (DEV ACTIONS reachable)", FeatureFlagsPanel.IsOpen && FeatureFlagsPanel.Current.JumpButton != null && FeatureFlagsPanel.Current.PullButton != null);
+            Check("... over the Developer menu", FeatureFlagsPanel.Current.GetComponent<Canvas>().sortingOrder > menu.GetComponent<Canvas>().sortingOrder);
+            BackNavigator.Back();
+            Check("... Back closes the flags page first, the menu stays", !FeatureFlagsPanel.IsOpen && DeveloperMenuPanel.IsOpen);
+            row.onClick.Invoke();
         }
-        // the developer switch itself (its row's tap) turns the mode off: the row goes
-        var toggle = GameObject.Find("DeveloperToggle");
+        // the developer switch itself (its row's tap) turns the mode off: the menu row, the menu and the page go
+        var toggle = GameObject.Find(DeveloperOptions.ToggleRowName);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         if (toggle != null) toggle.GetComponent<Button>().onClick.Invoke();
-        Check("developer mode switched off in Options: the FEATURE FLAGS row is hidden", row != null && !row.activeInHierarchy && !DeveloperUnlocks.Enabled);
+        Check("developer mode switched off in Options: DEVELOPER MENU hidden, the menu and the flags page closed",
+              menuRow != null && !menuRow.activeInHierarchy && !DeveloperMenuPanel.IsOpen && !FeatureFlagsPanel.IsOpen && !DeveloperUnlocks.Enabled);
         Developer(false);
     }
 

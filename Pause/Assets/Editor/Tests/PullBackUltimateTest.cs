@@ -932,10 +932,11 @@ public static class PullBackUltimateTest
             Check("another tap: back to AUTO", label.text == "ULTIMATE  AUTO" && !sw.On && UltimateSettings.Mode == UltimateMode.Auto);
         }
 
-        // a developer build's stack: the row sits on top of the developer block; and with the flag off there is no row
+        // a developer build: the row is a player setting, so it sits in the player's slot (developer mode on or off; the
+        // developer controls live in the Developer menu); and with the flag off there is no row
         EditorSceneLoader.Open("leaderboardS3");
         DeveloperUnlocks.TestAvailableOverride = true;
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);   // (flag overrides apply only in developer mode)
         FeatureFlags.Set(FeatureFlags.PullbackUltimate, false);
         go = new GameObject("~UltimateOptions");
         go.AddComponent<UltimateOptions>().SendMessage("Start");
@@ -946,8 +947,18 @@ public static class PullBackUltimateTest
         go = new GameObject("~UltimateOptions");
         go.AddComponent<UltimateOptions>().SendMessage("Start");
         row = GameObject.Find(UltimateOptions.RowName);
-        Check("flag ON, a developer build: the row is on top of the developer block (y " + UltimateOptions.DevRowY + ")",
-              row != null && Mathf.Approximately(((RectTransform)row.transform).anchoredPosition.y, UltimateOptions.DevRowY) && UltimateOptions.DevRowY > DeveloperOptions.FeatureFlagsY);
+        Check("flag ON, a developer build, developer mode on: the row shows in the player's slot (y " + OptionsLayout.UltimateY + "), under the developer rows",
+              row != null && row.activeInHierarchy && Mathf.Approximately(((RectTransform)row.transform).anchoredPosition.y, OptionsLayout.UltimateY) &&
+              UltimateOptions.RowY == OptionsLayout.UltimateY && OptionsLayout.DeveloperToggleY > OptionsLayout.LeaderboardY);
+        // developer mode off (the flag back at its default, on): the same row, the same slot
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        Object.DestroyImmediate(go);
+        if (row != null) Object.DestroyImmediate(row);
+        go = new GameObject("~UltimateOptions");
+        go.AddComponent<UltimateOptions>().SendMessage("Start");
+        row = GameObject.Find(UltimateOptions.RowName);
+        Check("... and with developer mode off (nothing hides it)",
+              row != null && row.activeInHierarchy && Mathf.Approximately(((RectTransform)row.transform).anchoredPosition.y, OptionsLayout.UltimateY));
         DeveloperUnlocks.TestAvailableOverride = null;
         FeatureFlags.ClearForTests();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);

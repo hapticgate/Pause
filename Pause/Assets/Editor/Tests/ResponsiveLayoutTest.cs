@@ -60,6 +60,7 @@ public static class ResponsiveLayoutTest
     static readonly string[] Screens =
     {
         "home", "home-signin", "codex-grid", "codex-detail", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
+        "developer-menu", "developer-menu-end",
         "credits", "dock", "dock-popup-owned", "game-paused", "game-death",
         // the first flight (ColdOpen over the home intro, then the portal into the run) replaced the tutorial scene
         // and its complete panel: its three beats, SKIP on each
