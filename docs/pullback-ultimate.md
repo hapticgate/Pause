@@ -42,7 +42,7 @@ stroke a pull fires at once, on the first frame all of this holds:
 | Distance | `MinDistance` | 6 mm down (was 12: too much effort) | a twitch |
 | Straight | `MaxSideRatio` | sideways at most 0.5 of down (26.6 degrees) | a diagonal dodge |
 | Short | `MaxStrokeSeconds` | 0.2 s | a slow drag that ends fast |
-| From calm | `CalmWindow`, `CalmMaxTravel` | at most 12 mm of travel in the 0.12 s before | zig-zags, circling, a dodge under way |
+| From calm | `CalmWindow`, `CalmMaxTravel` | at most 18 mm of travel in the 0.12 s before (12 until the device log: measured, it barely matters; the tug's STEADY rule is the one that keeps dodges out) | zig-zags, circling, a dodge under way |
 | Settled | `PressSettleSeconds` | 0.05 s after the finger lands | the landing slide of a blink |
 | Once | `RefractorySeconds` | one a stroke (the next needs the finger seen slow or lifted first, so a hitch can't split one stroke into two); a 0.1 s guard between two (was 0.3 s: a cooldown on the second charge) | a double fire |
 | Hitch | `MaxSampleGap` | a frame over 0.1 s restarts tracking | a load hitch |
@@ -51,62 +51,81 @@ A spike is about 20 to 50 mm in 0.07 to 0.14 s. It fires 30 to 50 ms into the st
 (user, 1.3.0, on a Flip 7: it "still requires too quick and slightly too long of pull back"): the 25 ms peak caps what
 a short stroke can show, so nothing under 12 mm fired, and a 25 mm pull had to be over in 0.1 s.
 
-### The tug: a short, relaxed pull, judged whole
+### The tug: a pull at the hand's own pace, fired mid-stroke
 
-A tug is judged on the whole stroke, not a 25 ms peak: how far it went and how long it took, read once it has stopped.
+The first tug (judged whole once the finger had stopped and held still 0.04 s, at most 0.11 s long) still missed the
+user's real pulls. A Samsung Flip 7 (60 fps, 0.0605 mm a pixel) logged every stroke (`[PULLDBG]`, developer builds):
+the user's pulls are 14 to 44 mm, peak at 190 to 380 mm/s, and take 0.11 to 0.4 s; every one of them turned straight
+back up at 30 to 55 mm/s within 0.03 to 0.05 s, so none was ever "held", and none came close to 0.11 s. All the misses
+were the detector's: none was a pull refused for want of a charge.
+
+So the tug now fires mid-stroke, as soon as its speed has peaked. A hand's stroke (minimum jerk) peaks halfway at 1.875
+times its average speed: twice the way to the peak is the stroke's distance, and that over the peak its pace. The peak
+is read off a parabola through the speeds around it, and the speed window's averaging taken back out.
 
 | Rule | Constant | Value | Keeps out |
 |---|---|---|---|
 | Begins | `TugStartSpeed`, `TugLookBack` | 50 mm/s down over the drift the finger had before it; it starts where the finger was highest in the 0.05 s before that | |
-| Stops | `TugEndSpeed`, `TugHoldSeconds`, `TugHoldRadius` | under 25 mm/s over that drift, and then stays there (up and down, on its drift) 0.04 s within 0.6 mm | a dodge that turns straight back up, or runs on into the next |
-| Quick | `TugSeconds`, `TugSpeed` | a hand's stroke (minimum jerk) fitted to its samples took at most 0.11 s, at 68 mm/s or better | an aimed move: 8 mm takes 0.18 s at a brisk pace |
-| Distance | `TugDistance` | 5.5 mm down, start to rest, the drift taken out | a twitch |
-| Straight | `MaxSideRatio` | as the spike's, the drift taken out | a diagonal dodge |
+| Judged | `TugPeakDrop`, `TugMinPeak` | once, the frame the speed falls under 0.95 of its best (a peak of 100 mm/s or more) | touch jitter |
+| Quick | `TugPaceSeconds`, `TugPacePerBit` | at most 0.06 + 0.06 s x log2(distance / 8 mm + 1): 8 mm in 0.12 s, 12 mm in 0.14 s | an aimed short move (8 mm takes 0.18 s at a brisk pace) |
+| ... or a longer pull | `TugLongDistance`, `TugLongPeak`, `TugLongPeakPerMm` | 10 mm or more, peaking at 125 mm/s plus 6 for each mm over 10: 12 mm at 137 mm/s, 20 at 185, 30 at 245 | a slow move straight down |
+| Distance | `TugDistance` | 5.5 mm, both the whole stroke and the way come when it fires | a twitch |
+| Straight | `MaxSideRatio` | as the spike's, the drift taken out, when it fires | a diagonal dodge |
 | Steady | `CalmMaxTravel`, `TugSteadyWindow`, `TugSteadyTolerance` | the spike's calm, and over the 0.3 s before it the finger held one velocity (still, or steering) within 40 mm/s | a move made just as a dodge ends |
 | Settled, once | as the spike's | | |
 
-What fires, every seed and frame phase: 8 mm in up to 0.105 s, 7 mm in 0.095 s, 6 mm in 0.08 s (0.06 s at 30 fps),
-at 30, 60 and 120 fps, made from a still hand or out of a steering drift. It fires 0.04 s after the stop, about 0.15 s
-after an 8 mm tug began. The spike's rules and numbers did not change, so every pull that fired before fires the same
-way and at the same moment.
+What the finger does after does not matter. A stroke too short for its peak to be read off a frame or two (a 6 mm
+flick at 30 fps) is judged whole when it stops instead, its duration a minimum-jerk stroke fitted to its samples, on
+the same QUICK bound. A 23 mm pull of 0.13 s fires 0.1 s in, as its speed turns, not after it has stopped.
 
-Why 0.11 s and not slower: the dodges in the false-positive model below are the same hand movements as tugs (an aimed
-move IS a minimum-jerk stroke), so what keeps them apart is the duration. A brisk aimed 8 mm move takes 0.18 s, and its
-fast tail is what a slower tug would catch. Measured (240 min a cell, 60 + 120 fps; brisk pace; the casual pace and the
-game-timed patterns are 0.00 for every row, SideZigZag 0.00 for every row, Lateral 0.00 down to 0.12 and 0.004 to
-0.025 below it; the last column is the suite's own run, `make test-fast`, brisk pace):
+The user's logged strokes are regression traces in `PullBackDetectorTest` (each as the minimum-jerk stroke that reads
+back the same distance, time and peak at 60 fps, the finger turning back up as it ends). All 14 straight pulls fire,
+every phase and seed (7 of them had missed); the 4 slanted ones (sideways over half of down) never do. Two 36 mm pulls
+that took 0.37 to 0.4 s still do not: a pull that slow is a casual dodge straight down (below).
 
-| `TugSeconds` / `TugSpeed` | 8 mm fires up to (30 / 60 / 120 fps) | brisk Anywhere | brisk UpDownZigZag | brisk DownAndBack | brisk, all five | `make test-fast` (8 min a cell) |
-|---|---|---|---|---|---|---|
-| spike only (before) | never (12 mm and up only) | 0.004 | 0.013 | 0.033 | 0.050 | 0.00 |
-| 0.10 / 75 | 0.095 s | 0.008 | 0.013 | 0.038 | 0.058 | 0.00 |
-| **0.11 / 68 (shipped)** | **0.105 s** | 0.013 | 0.017 | 0.050 | **0.079** | **0.00** |
-| 0.115 / 65 | 0.105 / 0.105 / 0.110 s | 0.025 | 0.033 | 0.058 | 0.117 | UpDownZigZag 0.13 |
-| 0.12 / 62.5 | 0.110 s | 0.042 | 0.058 | 0.088 | 0.188 | UpDownZigZag 0.13 |
-| 0.125 / 60 | 0.115 s | 0.050 | 0.071 | 0.125 | 0.250 | UpDownZigZag 0.13 |
-| 0.13 / 57.7 | 0.120 s | 0.075 | 0.100 | 0.167 | 0.354 | UpDownZigZag 0.13 |
-| 0.135 / 55.5 | 0.125 s | 0.083 | 0.183 | 0.238 | 0.529 | UpDownZigZag 0.25 |
-| 0.14 / 53.5 | 0.130 s | 0.100 | 0.263 | 0.321 | 0.708 | UpDownZigZag 0.25, DownAndBack 0.25 |
+Why not slower: the dodges in the false-positive model are the same hand movements (an aimed move IS a minimum-jerk
+stroke), and the user's relaxed pulls are as slow as a brisk aimed move straight down, so every step slower costs false
+pulls in the straight-down weaves. Measured (60 min a cell, 60 + 120 fps; "user" = logged straight pulls that fire
+every time; the game-timed patterns are 0.00 and SideZigZag 0.00 in every row):
 
-So "8 mm in 0.12 s" at every frame rate (0.13 / 57.7) costs about 0.35 false pulls a minute of brisk dodging, one every
-3 minutes, 0.3 more than before, and the suite's brisk check fails; the shipped tuning adds 0.03 a minute over the
-spike alone and keeps it at 0.00. The two constants are the dial.
+| Longer pull: peak at 10 mm + per mm | user | casual, avg of 5 / worst | brisk avg / worst | aggressive avg / worst |
+|---|---|---|---|---|
+| before (release 1.3.0: the held tug) | 7 of 16 | 0.00 / 0.00 | 0.01 / 0.05 | 1.19 / 2.77 |
+| none (the mid-stroke tug's QUICK bound alone) | 12 of 16 | 0.00 / 0.00 | 0.30 / 0.75 | 5.19 / 11.18 |
+| 150 + 6 | 12 of 16 | 0.00 / 0.00 | 0.37 / 0.98 | 5.71 / 12.15 |
+| **125 + 6 (shipped)** | **14 of 16** | **0.02 / 0.05** | **0.89 / 1.95** | **7.63 / 15.88** |
+| 125 + 4 | 14 of 16 | 0.15 / 0.33 | 3.32 / 6.95 | 11.08 / 23.03 |
+| 125 + 2 | 16 of 16 | 1.99 / 4.18 | 8.41 / 17.72 | 12.71 / 26.33 |
+| 125 flat | 16 of 16 | 7.45 / 16.08 | 10.54 / 21.85 | 12.97 / 26.93 |
+
+The shipped setting, per heading (false pulls a minute):
+
+| pace | Lateral | Anywhere | SideZigZag | UpDownZigZag | DownAndBack |
+|---|---|---|---|---|---|
+| casual | 0.00 | 0.02 | 0.00 | 0.05 | 0.05 |
+| brisk | 0.18 | 0.58 | 0.00 | 1.72 | 1.95 |
+| aggressive | 1.42 | 5.00 | 0.00 | 15.85 | 15.88 |
+
+(before: casual 0.00 everywhere; brisk 0.00 / 0.00 / 0.00 / 0.02 / 0.05; aggressive 0.23 / 0.63 / 0.00 / 2.77 / 2.30.)
+The cost sits in the straight-down-and-up weaves; sideways dodging (Lateral) stays near zero at the casual and brisk
+paces, and dodges timed by the game's own attacks stay at 0. The user chose the slower pull over this cost. The three
+`TugLong*` constants are the dial.
 
 Known limits: a finger resting at the very bottom of the screen has no room to pull (5.5 mm is needed). A fast,
 straight-down retreat from a steady hand *is* the gesture, so it fires a held charge; that is the same thing AUTO does
-with every charge. A tug made and lifted before it has stopped (0.04 s) is not a pull, but lifting the finger pauses
-the run anyway.
+with every charge.
 
 ### False positives
 
 The repository has no recorded human touch traces, so `PullBackDetectorTest` synthesizes dodging: streams of
 minimum-jerk moves whose durations follow Fitts' law at four paces, in five heading patterns, plus sidesteps timed by
 the game's own windups (`EnemyBrain.TellFloorSeconds`, a lancer's and a rail mine's aim) and a weave at an elite
-burst's shot interval. It logs fires per minute for every cell (`[PULLDET] FP/min ...`) and asserts 0 at the casual and
-brisk paces and for the game-timed patterns. The aggressive and frantic paces move faster than an aimed hand does; their
-rates are logged and bounded, and come only from fast straight-down moves. (Over longer runs the brisk pace is not
-quite 0 for the spike either: the full suite's 30-min cells see one spike in DownAndBack, 0.03 a minute, before the tug
-and after it.)
+burst's shot interval. It logs fires per minute for every cell (`[PULLDET] FP/min ...`) and asserts: 0 for the game-timed
+patterns and for side-to-side zig-zags at every pace; the casual pace at most 0.1 a minute over its five headings (the
+worst under 0.3 in the suite's short run); the brisk pace under 1 a minute sideways-mostly and anywhere, under 3 in the
+straight-down weaves; the aggressive pace bounded (under 2.5 and 7). The aggressive and frantic paces move faster than
+an aimed hand does; their rates come from fast straight-down moves. (Before the device-log retune the casual and brisk
+paces were asserted 0; the slower pull the user asked for costs what the table above shows.)
 
 ## The setting (`UltimateSettings`, Options > ULTIMATE)
 

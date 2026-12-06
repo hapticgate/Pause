@@ -23,23 +23,26 @@ using UnityEngine;
 //               pulled from a steady hand. Mid-weave (zig-zags, circling, a dodge already under way) nothing fires.
 //     SETTLED   the stroke began at least PressSettleSeconds after the finger landed (a landing finger slides).
 //
-// THE TUG, a short relaxed pull (user, 1.3.0: the spike alone "still requires too quick and slightly too long of pull
-// back"), judged WHOLE, once it has stopped. Its speed is not a 25 ms peak but the stroke's own duration:
+// THE TUG, a pull at the hand's own pace (user, 1.3.0: the spike alone "still requires too quick and slightly too long
+// of pull back"; then, from a Samsung Flip 7's [PULLDBG] log, "won't fire until we really quickly slide back"), fired
+// MID-STROKE, as soon as its speed has peaked. Its measure is a hand's stroke (minimum jerk), which peaks halfway at
+// 1.875 times its average speed: twice the way to the peak is its distance, and that over the peak its pace.
 //   A TUG begins when the downward speed, over the drift the finger had before it, reaches TugStartSpeed; it starts
-//   where the finger was highest in the TugLookBack before that, and stops when the speed falls under TugEndSpeed.
-//     STOPPED   the finger then stays there (up and down, on its drift) for TugHoldSeconds, within TugHoldRadius. A
-//               dodge that turns straight back up, or runs on into the next one, never stopped.
-//     QUICK     a hand's stroke (minimum jerk) fitted to its samples took at most TugSeconds, and covered its distance
-//               at TugSpeed or better (so the shortest tugs must be the quickest): 8 mm in 0.11 s, 6 mm in 0.088 s.
-//     DISTANCE  at least TugDistance down, start to rest, the drift taken out.
-//     STRAIGHT  as the spike's, sideways (drift taken out) at most MaxSideRatio of down.
+//   where the finger was highest in the TugLookBack before that. It is judged once, the frame the speed falls under
+//   TugPeakDrop of its best (the peak read off a parabola through the speeds around it), and fires as soon as it has
+//   also come TugDistance down:
+//     QUICK     a short tug took at most TugPaceSeconds + TugPacePerBit * log2(distance / 8 mm + 1) (an aimed hand's
+//               Fitts pace, quicker: 8 mm in 0.12 s); a longer one (TugLongDistance and up) may instead peak at
+//               TugLongPeak, plus TugLongPeakPerMm a mm over it (12 mm at 137 mm/s, 20 at 185, 30 at 245).
+//     DISTANCE  at least TugDistance down (and, judged, at least that whole).
+//     STRAIGHT  as the spike's, sideways (drift taken out) at most MaxSideRatio of down, when it fires.
 //     FROM CALM as the spike's, and STEADY: over the TugSteadyWindow before it the finger held one velocity (still, or
 //               a steering drift) within TugSteadyTolerance; a dodge that has just ended is not steady.
 //     SETTLED   as the spike's.
-//   It fires TugHoldSeconds after the stop (about 0.15 s after an 8 mm tug began). Dodges are the same hand movements
-//   as tugs, so the bound that keeps them apart is QUICK: an aimed 8 mm move takes 0.18 s at a brisk pace (Fitts), a
-//   tug at most 0.11 s. Raising TugSeconds (and lowering TugSpeed) makes slower tugs fire, at a measured cost in false
-//   pulls (docs/pullback-ultimate.md).
+//   What the finger does after does not matter (on the device it always turned back up at once). A stroke too short
+//   for its peak to be read off a frame or two (a 6 mm flick at 30 fps) is judged whole when it stops instead, its
+//   duration a hand's stroke fitted to its samples. A slower pull than the bound is a slow dodge straight down: each
+//   step slower costs false pulls in the dodge simulation (docs/pullback-ultimate.md has the curve).
 //
 //   One pull a stroke: after a pull the next needs the finger to have been seen slow (under StrokeEndSpeed) or lifted
 //   first, so a stroke the tracking lost and picked up again (a hitch frame) can't fire twice. RefractorySeconds is
@@ -62,26 +65,29 @@ public sealed class PullBackDetector
     public const float MaxSideRatio = .5f;          // sideways / downward travel (26.6 degrees off straight down)
     public const float MaxStrokeSeconds = .2f;      // a pull is over in a fifth of a second
     public const float CalmWindow = .12f;           // before the stroke ...
-    public const float CalmMaxTravel = 12f;         // ... the finger moved at most this far (100 mm/s on average)
+    public const float CalmMaxTravel = 18f;         // ... the finger moved at most this far (150 mm/s on average; 12 before the device log: measured, it barely matters)
     public const float PressSettleSeconds = .05f;   // no stroke counts this soon after the finger lands
     public const float RefractorySeconds = .1f;     // between two pulls (was .3: a cooldown on the second charge)
     public const float MaxSampleGap = .1f;          // a longer frame than this is a hitch: tracking starts over
     public const float MinSpeedWindow = .012f;      // no speed is read from less history than this
+    const int FitIterations = 16;
     public const int Capacity = 128;                // samples kept (over half a second at 120 fps)
-    // the TUG: a short, relaxed pull, judged whole once it has stopped (user, 1.3.0: the spike "still requires too
-    // quick and slightly too long of pull back")
+    // the TUG: a pull at a hand's own pace, judged the moment its speed has peaked (user, 1.3.0: the spike "still
+    // requires too quick and slightly too long of pull back"; tuned on the user's own logged pulls, [PULLDBG])
     public const float TugStartSpeed = 50f;         // mm/s down, over the drift before it: a tug begins
-    public const float TugEndSpeed = 25f;           // mm/s down, over that drift: it has stopped
+    public const float TugEndSpeed = 25f;           // mm/s down, over that drift: it is over
     public const float TugLookBack = .05f;          // its start: the highest the finger was this long before that
-    public const float TugDistance = 5.5f;          // mm down, start to rest
-    public const float TugSeconds = .11f;           // its duration (a hand's stroke fitted to the samples) at most this ...
-    public const float TugSpeed = 68f;              // ... and its distance over that duration at least this (mm/s)
-    public const float TugMaxSeconds = .3f;         // a tug still moving this long after it began is a drag
+    public const float TugPeakDrop = .95f;          // its speed has peaked once it falls under this share of its best (not a jitter)
+    public const float TugMinPeak = 100f;           // mm/s: a peak under this is no pull
+    public const float TugDistance = 5.5f;          // mm: the whole stroke (twice the way to its peak) at least this
+    public const float TugPaceSeconds = .06f;       // its duration (from its peak) at most TugPaceSeconds +
+    public const float TugPacePerBit = .06f;        // ... TugPacePerBit * log2(distance / 8 mm + 1): a faster pace than an aimed hand's
+    public const float TugLongDistance = 10f;       // or: a longer tug (mm) ...
+    public const float TugLongPeak = 125f;          // ... peaking at least this fast (mm/s) (user, 1.3.0: "slid back slightly slower")
+    public const float TugLongPeakPerMm = 6f;       // ... plus this for each mm over TugLongDistance
+    public const float TugMaxSeconds = .3f;         // a tug still going this long after it began is a drag
     public const float TugSteadyWindow = .3f;       // before it the hand held one velocity this long ...
     public const float TugSteadyTolerance = 40f;    // ... every quarter of it within this of the whole's (mm/s)
-    public const float TugHoldSeconds = .04f;       // after it stops the finger stays there this long ...
-    public const float TugHoldRadius = .6f;         // ... within this up or down (mm, on its drift)
-    const int FitIterations = 16;
 
     // Why the last stroke that looked like an attempt (straight down, a few millimetres) was not a pull. The cold
     // open coaches from it; the run ignores it.
@@ -91,14 +97,14 @@ public sealed class PullBackDetector
     struct Point { public float t, x, y; }
 
     readonly Point[] ring = new Point[Capacity];
-    readonly float[] crossings = new float[5];
     int head, count;        // ring[head] is the oldest sample
     float now;
     bool tracking, inStroke, valid, ramped, strokeFired, calm;
     bool rearmed = true;    // false from a pull until the finger is seen slow (or lifted)
     float pressAt, strokeAt, strokeX, strokeY, strokePeak, lastFireAt = float.NegativeInfinity;
-    bool inTug, tugCalm, tugFired, holding;
-    float tugAt, tugX, tugY, tugSx, tugDriftX, tugDriftY, holdAt, holdY;
+    readonly float[] crossings = new float[5];
+    bool inTug, tugCalm, tugFired, tugJudged, tugPass;
+    float tugAt, tugX, tugY, tugDriftX, tugDriftY, tugPeak, tugPeakAt, tugBefore, tugBeforeAt, tugAfter, tugAfterAt, tugLast, tugLastAt;
 
     public int Pulls { get; private set; }
     public Miss LastMiss { get; private set; }
@@ -113,7 +119,6 @@ public sealed class PullBackDetector
         tracking = false;
         inStroke = false;
         inTug = false;
-        holding = false;
         count = 0;
         head = 0;
         DownSpeed = 0f;
@@ -145,7 +150,6 @@ public sealed class PullBackDetector
             tracking = true;
             inStroke = false;
             inTug = false;
-            holding = false;
             count = 0;
             head = 0;
             pressAt = now;
@@ -168,7 +172,6 @@ public sealed class PullBackDetector
         {
             // one pull a stroke: the tug this spike is part of is spent
             tugFired = true;
-            holding = false;
         }
         return (spike || tug) && Fire();
     }
@@ -225,27 +228,10 @@ public sealed class PullBackDetector
         return false;
     }
 
-    // The TUG: a short, relaxed pull, judged whole once it has stopped. Measured against the finger's own drift before
-    // it (a pull made while steering is the pull, not the steering).
+    // The TUG: a pull at a hand's own pace, judged once, the frame its speed has peaked. Measured against the finger's
+    // own drift before it (a pull made while steering is the pull, not the steering).
     bool TugStep(Vector2 mm, float x0, float y0, float down, float window)
     {
-        if (holding)
-        {
-            // a tug that stopped: it is judged once the finger has stayed there (up and down, on its drift) for
-            // TugHoldSeconds. Steering on sideways is fine; going back up or on down is not a stop.
-            float h = now - holdAt;
-            if (Mathf.Abs(mm.y - holdY + tugDriftY * h) > TugHoldRadius || down - tugDriftY >= TugEndSpeed)
-            {
-                holding = false;
-                Trace(string.Format("tug hold broken after {0:F3}s (moved {1:F2}mm, down {2:F0}mm/s)", h, Mathf.Abs(mm.y - holdY + tugDriftY * h), down - tugDriftY));
-            }
-            else if (h < TugHoldSeconds) return false;
-            else
-            {
-                holding = false;
-                return Judge(mm) && rearmed && now - lastFireAt >= RefractorySeconds;
-            }
-        }
         if (!inTug)
         {
             // the drift down: over a CalmWindow that ended TugLookBack before the speed window
@@ -278,46 +264,99 @@ public sealed class PullBackDetector
             tugDriftY = driftDown;
             tugFired = !rearmed || tugAt - pressAt < PressSettleSeconds;   // (spent before it begins)
             tugCalm = Travel(tugAt - CalmWindow, tugAt) <= CalmMaxTravel && Steady(tugAt);
+            tugJudged = tugPass = false;
+            tugPeak = tugLast = tugBefore = 0f;
+            tugPeakAt = tugLastAt = tugBeforeAt = tugAfterAt = tugAt;
         }
-        if (down - tugDriftY >= TugEndSpeed) return false;
-
-        // it stopped: held still a moment it is judged (a calm one that may be a pull), or judged now. Its sideways
-        // travel is read here, where it stopped (the steering after it is not the tug's).
-        inTug = false;
-        tugSx = mm.x - tugX - tugDriftX * (now - tugAt);
-        if (!(!tugFired && tugCalm && now - tugAt <= TugMaxSeconds) && tugY - mm.y >= AttemptDistance)
-            Trace(string.Format("tug not held: spent={0} calm={1} dur={2:F3}s dist={3:F1}mm", tugFired, tugCalm, now - tugAt, tugY - mm.y));
-        if (!tugFired && tugCalm && now - tugAt <= TugMaxSeconds)
+        float speed = down - tugDriftY, age = now - tugAt;
+        float sy = tugY - mm.y - tugDriftY * age, sx = mm.x - tugX - tugDriftX * age;
+        if (speed > tugPeak)
         {
-            holding = true;
-            holdAt = now;
-            holdY = mm.y;
-            return false;
+            tugBefore = tugLast;
+            tugBeforeAt = tugLastAt;
+            tugPeak = speed;
+            tugPeakAt = now - window * .5f;   // (the speed window's middle)
         }
-        Judge(mm);
-        return false;
-    }
+        else if (tugLastAt <= tugPeakAt + 1e-6f)
+        {
+            // the speed right after the peak
+            tugAfter = speed;
+            tugAfterAt = now - window * .5f;
+        }
+        tugLast = speed;
+        tugLastAt = now - window * .5f;
+        if (!tugJudged && tugPeak >= TugMinPeak && speed < TugPeakDrop * tugPeak)
+        {
+            // just past its peak. A hand's stroke (minimum jerk) peaks halfway, at 1.875 times its average speed: the
+            // whole of it is twice the way to the peak, in 1.875 * that / the peak. The peak's moment and speed are
+            // read off a parabola through the speeds either side of it (frames are coarse next to a stroke), and the
+            // speed window's averaging is taken back out.
+            tugJudged = true;
+            float c = tugPeakAt, v = tugPeak;
+            float h1 = tugPeakAt - tugBeforeAt, h2 = tugAfterAt - tugPeakAt;
+            if (tugBeforeAt > tugAt && h1 > 1e-4f && h2 > 1e-4f)
+            {
+                // a parabola through three speeds (before, peak, after) at their windows' middles: its top
+                float s1 = (tugPeak - tugBefore) / h1, s2 = (tugAfter - tugPeak) / h2, a = (s2 - s1) / (h1 + h2), b = s1 + a * h1;
+                if (a < 0f)
+                {
+                    float shift = Mathf.Clamp(-b / (2f * a), -h1, h2);
+                    c = tugPeakAt + shift;
+                    v = tugPeak + b * shift + a * shift * shift;
+                }
+            }
+            float px, py;
+            At(c, out px, out py);
+            float distance = 2f * (tugY - py - tugDriftY * (c - tugAt)), seconds = 1.875f * distance / v;
+            // the speed is an average over the window (at least a frame): it reads a stroke's peak low by this share
+            float width = Mathf.Max(window, now - ring[(head + count - 2) % Capacity].t);
+            for (int i = 0; i < 2; i++)
+            {
+                float half = Mathf.Min(.5f, width * .5f / seconds);
+                float u1 = .5f - half, u2 = .5f + half;
+                float share = half > 1e-4f ? (Ease(u2) - Ease(u1)) / (2f * half * 1.875f) : 1f;
+                seconds = 1.875f * distance * share / v;
+            }
+            bool quick = seconds <= TugPaceSeconds + TugPacePerBit * Mathf.Log(distance / 8f + 1f, 2f) ||
+                         distance >= TugLongDistance && 1.875f * distance / seconds >= TugLongPeak + TugLongPeakPerMm * (distance - TugLongDistance);
+            tugPass = tugCalm && quick && distance >= TugDistance && tugPeakAt - tugAt <= TugMaxSeconds;
+            if (distance >= AttemptDistance)
+                Trace(string.Format("tug at peak pass={0} dist={1:F1}mm dur={2:F3}s peak={3:F0}mm/s age={4:F3}s so far={5:F1}mm side={6:F1} calm={7} quick={8} spent={9} drift=({10:F0},{11:F0})mm/s",
+                    tugPass, distance, seconds, 1.875f * distance / seconds, age, sy, sx, tugCalm, quick, tugFired, tugDriftX, tugDriftY));
+        }
+        // it fires once it has come TugDistance down, straight (at once if it has: a short one waits for its travel)
+        if (tugPass && !tugFired && sy >= TugDistance && Mathf.Abs(sx) <= MaxSideRatio * sy && now - lastFireAt >= RefractorySeconds)
+        {
+            Trace(string.Format("tug fired dist={0:F1}mm age={1:F3}s side={2:F1}", sy, age, sx));
+            tugFired = true;
+            return true;
+        }
+        if (speed >= TugEndSpeed) return false;
 
-    // The whole tug, start to where the finger came to rest at `mm`: a pull, or (if it looked like an attempt at one)
-    // a miss that says what it lacked (the cold open coaches from it).
-    bool Judge(Vector2 mm)
-    {
-        float age = now - tugAt;
-        float sy = tugY - mm.y - tugDriftY * age, sx = tugSx;
-        bool straight = Mathf.Abs(sx) <= MaxSideRatio * sy;
-        float seconds = age <= TugMaxSeconds + TugHoldSeconds && sy > 0f ? TugDuration(sy) : float.PositiveInfinity;
-        bool quick = seconds <= TugSeconds && sy >= TugSpeed * seconds;
-        if (sy >= AttemptDistance) Trace(string.Format("tug judged dist={0:F1}mm dur={1:F3}s age={2:F3}s side={3:F1} calm={4} straight={5} quick={6} spent={7} rearmed={8} drift=({9:F0},{10:F0})mm/s",
-            sy, seconds, age, sx, tugCalm, straight, quick, tugFired, rearmed, tugDriftX, tugDriftY));
-        if (!tugFired && tugCalm && straight && sy >= TugDistance && quick) return true;
+        // it is over: if it looked like an attempt at a pull and was none, say what it lacked (the cold open coaches
+        // from it)
+        inTug = false;
+        if (!tugFired && tugCalm && sy >= TugDistance && Mathf.Abs(sx) <= MaxSideRatio * sy && age <= TugMaxSeconds + SpeedWindow &&
+            now - lastFireAt >= RefractorySeconds)
+        {
+            // a stroke too short for its peak to be read off a frame or two: judged whole now it has stopped, its
+            // duration a hand's stroke fitted to its samples (what the finger does next does not matter)
+            float seconds = TugDuration(sy);
+            bool quick = seconds <= TugPaceSeconds + TugPacePerBit * Mathf.Log(sy / 8f + 1f, 2f);
+            Trace(string.Format("tug stopped quick={0} dist={1:F1}mm dur={2:F3}s age={3:F3}s side={4:F1}", quick, sy, seconds, age, sx));
+            if (quick) { tugFired = true; return true; }
+        }
         if (tugFired || sy < AttemptDistance || Mathf.Abs(sx) > sy) return false;
         Misses++;
         if (!tugCalm) LastMiss = Miss.NotCalm;
-        else if (!straight) LastMiss = Miss.Sideways;
+        else if (Mathf.Abs(sx) > MaxSideRatio * sy) LastMiss = Miss.Sideways;
         else if (sy < TugDistance) LastMiss = Miss.TooShort;
         else LastMiss = Miss.TooSlow;
+        Trace(string.Format("tug over, no pull: {0} dist={1:F1}mm age={2:F3}s side={3:F1}", LastMiss, sy, age, sx));
         return false;
     }
+
+    static float Ease(float u) { u = Mathf.Clamp01(u); return u * u * u * (10f - 15f * u + 6f * u * u); }
 
     // The hand was steady before `t`: over the TugSteadyWindow before it the finger held one velocity (still, or a
     // steering drift), within TugSteadyTolerance on every quarter of it. A dodge that has just ended is not steady.

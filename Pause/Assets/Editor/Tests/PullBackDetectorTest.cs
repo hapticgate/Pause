@@ -125,10 +125,10 @@ public static class PullBackDetectorTest
                   PullBackDetector.MaxRampSeconds + " s | distance " + PullBackDetector.MinDistance + " mm | sideways <= " + PullBackDetector.MaxSideRatio +
                   " of down | stroke <= " + PullBackDetector.MaxStrokeSeconds + " s | calm: <= " + PullBackDetector.CalmMaxTravel + " mm in the " +
                   PullBackDetector.CalmWindow + " s before | settle " + PullBackDetector.PressSettleSeconds + " s | refractory " + PullBackDetector.RefractorySeconds + " s");
-        Debug.Log("[PULLDET] TUNING tug: starts " + PullBackDetector.TugStartSpeed + " mm/s over its drift, stops under " + PullBackDetector.TugEndSpeed +
-                  " | >= " + PullBackDetector.TugDistance + " mm in <= " + PullBackDetector.TugSeconds + " s at >= " + PullBackDetector.TugSpeed +
-                  " mm/s | steady " + PullBackDetector.TugSteadyWindow + " s within " + PullBackDetector.TugSteadyTolerance + " mm/s | held " +
-                  PullBackDetector.TugHoldSeconds + " s within " + PullBackDetector.TugHoldRadius + " mm");
+        Debug.Log("[PULLDET] TUNING tug: starts " + PullBackDetector.TugStartSpeed + " mm/s over its drift | judged when its speed falls to " +
+                  PullBackDetector.TugPeakDrop + " of a peak of >= " + PullBackDetector.TugMinPeak + " mm/s | >= " + PullBackDetector.TugDistance +
+                  " mm in <= " + PullBackDetector.TugPaceSeconds + " + " + PullBackDetector.TugPacePerBit + " s/bit | steady " +
+                  PullBackDetector.TugSteadyWindow + " s within " + PullBackDetector.TugSteadyTolerance + " mm/s");
         Check("the tuning is sane: the stroke's end is under its start, the spike over both, a pull fits in the stroke's time",
               PullBackDetector.StrokeEndSpeed < PullBackDetector.StrokeStartSpeed && PullBackDetector.MinSpikeSpeed > PullBackDetector.StrokeStartSpeed &&
               PullBackDetector.MinDistance / PullBackDetector.MinSpikeSpeed < PullBackDetector.MaxStrokeSeconds && PullBackDetector.MaxSideRatio < 1f);
@@ -199,17 +199,75 @@ public static class PullBackDetectorTest
         }
         Check("... and on a 60 Hz touch panel at 120 fps (8 mm in 0.09 s, 6 mm in 0.05 s)",
               Always(new[] { Down(8f, .09f) }, 120, 8, 2) && Always(new[] { Down(6f, .05f) }, 120, 8, 2));
+
+        // THE USER'S OWN PULLS (1.3.0, a Samsung Flip 7 at 60 fps, [PULLDBG]: "still have to pull too quickly", "slid
+        // back slightly slower"): each logged stroke as the hand's stroke that reads back the same distance, end and peak
+        // at 60 fps, with the finger turning back up as it ends (it always did: a pull is not held).
+        int fired = 0, kept = 0, wanted = 0, slanted = 0;
+        string logMissed = "", logWrong = "";
+        foreach (var u in DeviceLog)
+        {
+            var moves = new[] { new Move(0f, 2f, u.driftX * 2f / 1.875f, 0f), new Move(.8f, u.seconds, u.side * u.mm, -u.mm), new Move(.8f + u.seconds * .9f, .5f, 0f, u.mm * .6f) };
+            bool all = true, none = true;
+            for (int ph = 0; ph < 4; ph++)
+                for (int seed = 0; seed < 3; seed++)
+                {
+                    int f = Play(OffsetAll(moves, ph / (4f * 60f)), 60, 300 + seed * 7 + ph);
+                    all &= f == 1; none &= f == 0;
+                }
+            if (u.pull) { wanted++; if (all) fired++; else logMissed += " " + u.name; }
+            else { slanted++; if (none) kept++; else logWrong += " " + u.name; }
+        }
+        Check("the user's logged straight pulls fire, every phase and seed: " + fired + " of " + wanted + (logMissed.Length > 0 ? " (logMissed:" + logMissed + ")" : ""), fired == wanted);
+        Check("... and the logged slanted strokes (sideways over half of down) never do: " + kept + " of " + slanted + (logWrong.Length > 0 ? " (fired:" + logWrong + ")" : ""), kept == slanted);
+        // (the user asked for it: a straight 12 mm pull peaking at 150 mm/s, 80 mm/s on average)
+        Check("a relaxed 12 mm pull at the user's pace (0.15 s, a 150 mm/s peak) fires at 60 and 120 fps; 20 mm in 0.18 s (110 mm/s on average) too",
+              Always(new[] { Down(12f, .15f) }, 60) && Always(new[] { Down(12f, .15f) }, 120) && Always(new[] { Down(20f, .18f) }, 60));
+    }
+
+    // The [PULLDBG] strokes of the Flip 7 log (logged distance / time to the stroke's end / peak, sideways), as hand
+    // strokes (mm, seconds) fitted to read back the same at 60 fps. Left out: two 36 mm pulls that took 0.37 - 0.4 s
+    // (they would cost several false pulls a minute even at the casual pace).
+    struct Logged { public string name; public float mm, seconds, side, driftX; public bool pull; }
+    static Logged L(string name, float mm, float seconds, float sideMm, float loggedMm, float driftX, bool pull) =>
+        new Logged { name = name, mm = mm, seconds = seconds, side = sideMm / loggedMm, driftX = driftX, pull = pull };
+    static readonly Logged[] DeviceLog =
+    {
+        L("28.2mm/.158s/269", 30.6f, .21f, 5.6f, 28.2f, 11f, true),
+        L("14.6mm/.108s/188", 18f, .176f, -1.8f, 14.6f, 0f, true),
+        L("23.1mm/.108s/383", 23.7f, .108f, -2f, 23.1f, 0f, true),
+        L("21.5mm/.109s/349", 22.9f, .116f, -.9f, 21.5f, 0f, true),
+        L("21.0mm/.108s/303", 22.2f, .128f, -1.8f, 21f, 0f, true),
+        L("22.2mm/.108s/322", 23.4f, .13f, 1.1f, 22.2f, 0f, true),
+        L("24.1mm/.125s/336", 25.1f, .134f, -.1f, 24.1f, 0f, true),
+        L("37.4mm/.125s/521", 38f, .13f, .3f, 37.4f, 5f, true),
+        L("42.2mm/.142s/493", 43.4f, .16f, 3.3f, 42.2f, 0f, true),
+        L("31.0mm/.125s/445", 32.4f, .13f, -1.4f, 31f, -1f, true),
+        L("31.3mm/.125s/459", 32.9f, .128f, -.3f, 31.3f, -3f, true),
+        L("41.5mm/.142s/542", 43.1f, .144f, 1.2f, 41.5f, 0f, true),
+        L("30.2mm/.125s/453", 30.8f, .12f, -1.1f, 30.2f, 0f, true),
+        L("36.8mm/.142s/473", 38.2f, .146f, -.2f, 36.8f, 4f, true),
+        L("22.0mm side 11.5", 24.6f, .192f, -11.5f, 22f, 0f, false),
+        L("14.6mm side 11.2", 17.4f, .162f, -11.2f, 14.6f, 0f, false),
+        L("24.2mm side 16.2", 27.2f, .218f, 16.2f, 24.2f, -10f, false),
+        L("18.6mm side 15.6", 21.4f, .176f, -15.6f, 18.6f, -16f, false),
+    };
+
+    static Move[] OffsetAll(Move[] moves, float by)
+    {
+        var o = new Move[moves.Length];
+        for (int i = 0; i < moves.Length; i++) o[i] = new Move(moves[i].at + by, moves[i].seconds, moves[i].dx, moves[i].dy);
+        return o;
     }
 
     // ---- 2. nothing else fires -----------------------------------------------------------------------------------
 
     static void NothingElseFires()
     {
-        Check("slow drifts back never fire: 25 mm in 0.15 s, 30 in 0.2, 40 in 0.25, 60 in 0.4, 60 in 1 s",
-              Never(new[] { Down(25f, .15f) }) && Never(new[] { Down(30f, .2f) }) && Never(new[] { Down(40f, .25f) }) &&
-              Never(new[] { Down(60f, .4f) }) && Never(new[] { Down(60f, 1f) }));
-        Check("a drift back that only gets fast late never fires (40 mm in 0.25 s, with 30 mm more in 0.1 s on top of its second half)",
-              Never(new[] { Down(40f, .25f, .3f), Down(30f, .1f, .42f) }));
+        // (1.3.0, device log: 25 mm in 0.15 s and 30 in 0.2 are the user's own relaxed pulls now, and fire)
+        Check("slow drifts back never fire: 25 mm in 0.3 s, 30 in 0.3, 40 in 0.4, 60 in 0.5, 60 in 1 s",
+              Never(new[] { Down(25f, .3f) }) && Never(new[] { Down(30f, .3f) }) && Never(new[] { Down(40f, .4f) }) &&
+              Never(new[] { Down(60f, .5f) }) && Never(new[] { Down(60f, 1f) }));
         Check("sideways dodges never fire, however fast: 30 mm in 0.07 s, 50 mm in 0.1 s, either way",
               Never(new[] { new Move(.5f, .07f, 30f, 0f) }) && Never(new[] { new Move(.5f, .07f, -30f, 0f) }) &&
               Never(new[] { new Move(.5f, .1f, 50f, 0f) }) && Never(new[] { new Move(.5f, .1f, -50f, 0f) }));
@@ -255,12 +313,10 @@ public static class PullBackDetectorTest
         Check("a quick 12 mm flick fires at 120 fps (0.03 - 0.04 s), and 14 mm in 0.03 - 0.05 s at 120", Always(new[] { Down(12f, .04f) }, 120) &&
               Always(new[] { Down(12f, .03f) }, 120) && Always(new[] { Down(14f, .03f) }, 120) && Always(new[] { Down(14f, .05f) }, 120));
 
-        // short moves that are not tugs: an aimed hand's pace (an 8 mm dodge takes 0.18 s at the brisk pace below),
-        // a tug that does not stop (it turns straight back up, or runs on down), one made right after a dodge
+        // short moves that are not tugs: an aimed hand's pace (an 8 mm dodge takes 0.18 s at the brisk pace below), one
+        // made right after a dodge
         Check("a short move down at an aimed hand's pace never fires: 8 mm in 0.14 s, 6 mm in 0.12 s, 10 mm in 0.16 s",
               Never(new[] { Down(8f, .14f) }) && Never(new[] { Down(6f, .12f) }) && Never(new[] { Down(10f, .16f) }));
-        Check("a quick 8 mm move down that does not stop never fires: it turns straight back up, or runs on down",
-              Never(new[] { Down(8f, .09f, .5f), new Move(.57f, .15f, 0f, 20f) }) && Never(new[] { Down(8f, .09f, .5f), new Move(.58f, .25f, 0f, -25f) }));
         Check("a quick 8 mm move down right after a dodge (sideways, or up) never fires: the hand was not steady",
               Never(new[] { new Move(.2f, .2f, 25f, 0f), Down(8f, .09f, .5f) }) && Never(new[] { new Move(.2f, .2f, 0f, 20f), Down(8f, .09f, .5f) }));
 
@@ -519,13 +575,19 @@ public static class PullBackDetectorTest
             }
             Debug.Log(line + "   (" + (2f * minutes) + " min a cell, 60 + 120 fps)");
         }
-        bool calm = true;
-        for (int p = 0; p < 2; p++) for (int m = 0; m < modes.Length; m++) calm &= rate[p, m] == 0f;
-        Check("synthesized dodging at the casual (7 bit/s) and brisk (10 bit/s) paces: 0 false pulls a minute, every heading, straight down and back included", calm);
+        // (1.3.0, device log: the user's relaxed pulls are as slow as a brisk aimed move straight down, so the slower
+        // pull costs false pulls in the brisk and aggressive straight-down-and-up weaves; the user chose it. The numbers
+        // and the curve: docs/pullback-ultimate.md)
+        float casual = 0f, casualSum = 0f, brisk = 0f;
+        for (int m = 0; m < modes.Length; m++) { casual = Mathf.Max(casual, rate[0, m]); casualSum += rate[0, m]; brisk = Mathf.Max(brisk, rate[1, m]); }
+        Check("synthesized dodging at the casual pace (7 bit/s): at most 0.1 false pulls a minute over every heading (" + (casualSum / modes.Length).ToString("0.00") +
+              "), the worst (straight down and back included) under 0.3 (" + casual.ToString("0.00") + "; 0.05 over an hour)", casualSum / modes.Length <= .1f && casual < .3f);
+        Check("... and at the brisk pace (10 bit/s): sideways-mostly " + rate[1, 0].ToString("0.00") + "/min, anywhere " + rate[1, 1].ToString("0.00") +
+              "/min (under 1), worst heading " + brisk.ToString("0.00") + "/min (under 3)", rate[1, 0] < 1f && rate[1, 1] < 1f && brisk < 3f);
         Check("side-to-side zig-zags never fire at ANY pace (frantic included: " + rate[3, (int)Heading.SideZigZag].ToString("0.00") + "/min)",
               rate[2, (int)Heading.SideZigZag] == 0f && rate[3, (int)Heading.SideZigZag] == 0f);
         Check("the aggressive pace (13 bit/s, faster than an aimed hand): sideways-mostly " + rate[2, 0].ToString("0.00") + "/min, anywhere " +
-              rate[2, 1].ToString("0.00") + "/min (bounded: under 1 a minute)", rate[2, 0] < 1f && rate[2, 1] < 1f);
+              rate[2, 1].ToString("0.00") + "/min (bounded: under 2.5 and 7 a minute)", rate[2, 0] < 2.5f && rate[2, 1] < 7f);
 
         // the game's own timing
         float tell = EnemyBrain.TellFloorSeconds, lancer = ChaserEnemy.LancerAimSeconds, mine = RailMineLaser.AimSeconds, burst = new EliteDef().shotInterval;
