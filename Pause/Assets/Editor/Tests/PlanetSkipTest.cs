@@ -343,10 +343,10 @@ public static class PlanetSkipTest
     {
         ResetSaves();
         var def = AchievementCatalog.Find(PlanetSkip.AchievementId);
-        Check("Slingshot is in the catalogue: World group (JOURNEY), Gold, 5 store points, a one-shot in both stores",
+        Check("Slingshot is in the catalogue: World group (JOURNEY), Gold, 5 points, a one-shot, in game only (no store row)",
               def != null && def.group == AchievementGroup.World && def.tier == AchievementTier.Gold && def.points == 5 && !def.IsCounter &&
-              AchievementCatalog.InStores(def) && def.Reward == AchievementCatalog.RewardFor(def.points, def.tier) && def.Reward >= AchievementCatalog.RewardFloorHard);
-        Check("its Android id is a placeholder until it is created in Play Console", AchievementIds.IsPlaceholder(AchievementIds.AndroidId(def)));
+              !AchievementCatalog.InStores(def) && def.Reward == AchievementCatalog.RewardFor(def.points, def.tier) && def.Reward >= AchievementCatalog.RewardFloorHard);
+        Check("it is never reported to either store", !AchievementIds.IsReportable(def, false) && !AchievementIds.IsReportable(def, true));
 
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 40f);
         int unlocks = 0;

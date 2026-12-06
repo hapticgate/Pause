@@ -138,7 +138,7 @@ public static class AchievementCatalog
         D("score_10k", "Rookie Score", "Score " + ScoreRookie.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 5, B, Skill, "RunScore.Scored / Bank", CScore, ScoreRookie),
         D("score_50k", "Ace Score", "Score " + ScoreAce.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 20, S, Skill, "RunScore.Scored / Bank", CScore, ScoreAce),
         D("score_150k", "Legend Score", "Score " + ScoreLegend.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 35, P, Skill, "RunScore.Scored / Bank", CScore, ScoreLegend),
-        D("score_1m", "Million Score", "Score " + ScoreMillion.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 30, P, Skill, "RunScore.Scored / Bank", CScore, ScoreMillion),
+        D("score_1m", "Million Score", "Score " + ScoreMillion.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " points in a run.", 35, P, Skill, "RunScore.Scored / Bank", CScore, ScoreMillion),
         D("speed_flash", "Flash", "Reach the speed cap.", 15, S, Skill, "SpeedMilestones.Step"),
         D("speed_speedster", "Speedster", "Break the speed limit.", 20, S, Skill, "SpeedMilestones.Step"),
         D("speed_super_sonic", "Super Sonic", "Max out the limit break.", 35, P, Skill, "SpeedMilestones.Step"),
@@ -151,7 +151,7 @@ public static class AchievementCatalog
         D("pause_hoarder", "Time Banker", "Hold 15 pauses at once.", 10, S, Pause, "score.incromentPause"),
         D("pause_perfect_dodge", "Perfect Pause", "Blink out of a hostile shot's path.", 25, G, Pause, "movePlayer teleport probe + AchievementEvents.PlayerHurt", hidden: true),
         D("escape_danger_10", "Hot Escape", "Survive 10 portal danger levels in a single escape.", 5, G, Skill, "PortalPressure.Tick -> AchievementTracker.OnDangerSurvived(10)"),
-        // the orbit slingshot (PlanetSkip; 1.3.0): 5 points taken from score_1m (35 -> 30, not yet created in either store), so the stores stay at 1000
+        // the orbit slingshot (PlanetSkip; 1.3.0): in game only (user, 2026-12-06), so no store row and score_1m keeps its 35
         D(PlanetSkip.AchievementId, "Slingshot", "Outlast portal danger 10 and get slung past a planet.", 5, G, World, "WorldManager.SlingAdvance -> PlanetSkip.RecordSkip (first skip ever)"),
         // in game only (InGameOnly): no Play Games / Game Center row, never reported
         D("meta_target_practice", "Target Practice", "Destroy 10 ships on the home screen.", 5, B, Meta, "TitleScreenTraffic.ShipTappedDown -> AchievementTracker.OnHomeShipTapped", CHomeKills, 10, steps: 10),
@@ -164,11 +164,11 @@ public static class AchievementCatalog
 
     // In-game only (user, 2026-11-29): unlocked, shown in the Codex tab and paid like any other, but never a Play Games
     // or Game Center achievement (no store row, no id, never reported: AchievementSync / AchievementIds check InStores).
-    public static readonly HashSet<string> InGameOnly = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw" };
+    public static readonly HashSet<string> InGameOnly = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", PlanetSkip.AchievementId };
     public static bool InStores(AchievementDef d) { return d != null && !InGameOnly.Contains(d.id); }
     // The achievements the stores have (the CSV exports, the store ids, the 1000-point cap).
     public static readonly AchievementDef[] StoreDefs = Array.FindAll(All, d => !InGameOnly.Contains(d.id));
-    public const int StoreCount = 70;
+    public const int StoreCount = 69;
 
     // Points that the stores see (Play Games / Game Center: tier-independent).
     static Dictionary<string, AchievementDef> byId;

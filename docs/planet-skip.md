@@ -119,8 +119,8 @@ with the planetfall's clouds, as after any gateway.
 While it swings the ship is held and shielded, presses are free, nothing spawns, the weapon charge is frozen
 (`WorldTransition.InProgress`), and `WorldManager.Advance` refuses (the gateway can't be entered mid-sling).
 
-## Store setup (owner, not done by code)
+## Store setup: none
 
-`skip_slingshot` "Slingshot" -- "Outlast portal danger 10 and get slung past a planet." -- **5 points**, standard
-(not incremental), Revealed (not hidden), not repeatable. To stay at the 1000-point cap, **`score_1m` drops 35 -> 30**
-(it is not yet created in either store, so nothing live changes). See docs/achievements-store-setup.md.
+`skip_slingshot` "Slingshot" -- "Outlast portal danger 10 and get slung past a planet." -- is **in game only**
+(`AchievementCatalog.InGameOnly`, user 2026-12-06): it unlocks, shows in the Codex and pays like any other, but has no
+Play Games or Game Center row and is never reported. `score_1m` keeps its 35 points. See docs/achievements-store-setup.md.

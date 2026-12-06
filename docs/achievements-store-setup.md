@@ -1,19 +1,9 @@
 # Achievements store setup (Google Play Games Services and Game Center)
 
-> **Update 2026-12-05 (1.3.0, the orbit slingshot: 74 achievements, 70 in the stores, 1000 points).** New:
-> `skip_slingshot` "Slingshot" -- "Outlast portal danger 10 and get slung past a planet." -- 5 points, standard (not
-> incremental), Revealed, not repeatable; icons `play-icons-512/skip_slingshot.png` and `gamecenter-1024/skip_slingshot.png`;
-> rows in `play-console.csv` (order 70), `game-center.csv` (`me.hapticgate.pause.ach_skip_slingshot`) and `android-ids.csv`.
-> To keep the 1000-point cap, **`score_1m` "Million Score" goes from 35 to 30 points**.
-> To do:
-> 1. **Play Console** (Play Games Services > Achievements): create Slingshot (5 points, Revealed, 512 px icon). If
->    `score_1m` was already created there, edit its points to 30 (create it with 30 if not). Paste the new `CgkI...`
->    ids into `Pause/Assets/Resources/AchievementStoreIds.csv` (`skip_slingshot,CgkI...`); until then Android never
->    reports it. Publish the Play Games configuration.
-> 2. **App Store Connect** (Game Center > Achievements): create `me.hapticgate.pause.ach_skip_slingshot`, 5 points,
->    Hidden: No, Achievable more than once: No, en-US title "Slingshot", pre-earned and earned description as above,
->    the 1024 px image (`asc.py achievements --apply` does this from `game-center.csv`). Set `score_1m` to 30 points
->    (edit it if it already exists). iOS reports as soon as the row exists (`AchievementIds.IosIdsConfirmed`).
+> **Update 2026-12-06 (1.3.0, the orbit slingshot: 74 achievements, 69 in the stores, 1000 points).** New:
+> `skip_slingshot` "Slingshot" -- "Outlast portal danger 10 and get slung past a planet." -- is **in game only** (user,
+> 2026-12-06), like Target Practice and the low-pass three: no Play Games or Game Center row, never reported, and
+> `score_1m` "Million Score" keeps its 35 points. Nothing to create in either console for it.
 
 > **Update 2026-11-29 (the altitude change).** The game has 73 achievements: three more are **in game only**, like
 > Target Practice -- `low_treetop_flyer` "Treetop Flyer", `low_dust_skimmer` "Dust Skimmer" and `low_into_the_maw`
