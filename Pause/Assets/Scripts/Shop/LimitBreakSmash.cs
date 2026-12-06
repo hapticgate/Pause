@@ -499,7 +499,7 @@ public sealed class LimitBreakSmash : MonoBehaviour
             if (!shatter || t < w || u >= .22f) { img.enabled = false; continue; }
             var rt = img.rectTransform;
             float x = (c + .5f) / cracks.Length - .5f;
-            rt.anchoredPosition = rowCentre + new Vector2(x * rowWidth * .9f, (Hash(c, 6) - .5f) * 8f);
+            rt.anchoredPosition = rowCentre + new Vector2(x * rowWidth * .9f, (Hash(c, 6) - .5f) * DockPopup.LimitRowH * .28f);
             rt.sizeDelta = new Vector2(18f + 10f * Hash(c, 7), 2f);
             rt.localRotation = Quaternion.Euler(0f, 0f, (Hash(c, 8) - .5f) * 150f);
             Color cc = Color.white; cc.a = u < 0f ? 1f : 1f - u / .22f;
@@ -514,7 +514,7 @@ public sealed class LimitBreakSmash : MonoBehaviour
             var rt = img.rectTransform;
             float x = (s + .5f) / Shards - .5f;
             rt.anchoredPosition = rowCentre + new Vector2(x * rowWidth * .9f, 0f) + shardVel[s] * u + new Vector2(0f, -620f * u * u);
-            rt.sizeDelta = Vector2.one * (6f + 4f * Hash(s, 9));
+            rt.sizeDelta = Vector2.one * (6f + 4f * Hash(s, 9)) * (DockPopup.LimitChipH / 24f);
             rt.localRotation = Quaternion.Euler(0f, 0f, shardSpin[s] * u);
             Color sc = s % 2 == 0 ? electric : ShipLimitBreak.ElectricCore; sc.a = 1f - DockTween.InCubic(u / ShardSeconds);
             img.color = sc; img.enabled = true;

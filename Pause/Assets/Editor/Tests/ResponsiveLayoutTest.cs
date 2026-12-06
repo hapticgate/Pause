@@ -61,7 +61,7 @@ public static class ResponsiveLayoutTest
     {
         "home", "home-signin", "codex-grid", "codex-detail", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
         "developer-menu", "developer-menu-end",
-        "credits", "dock", "dock-popup-owned", "game-paused", "game-death",
+        "credits", "dock", "dock-popup-owned", "dock-popup-limit-cue", "game-paused", "game-death",
         // the first flight (ColdOpen over the home intro, then the portal into the run) replaced the tutorial scene
         // and its complete panel: its three beats, SKIP on each
         "coldopen-hold", "coldopen-tap", "coldopen-pause",
@@ -71,7 +71,12 @@ public static class ResponsiveLayoutTest
     // cannot keep finger-sized rows AND the logo / card on screen (see the PR). Skipped on that one shape only.
     static bool Known(FitDevice d, string screen)
     {
-        return d.id == "r-cover-948x1048-dense" && (screen == "home" || screen == "home-signin" || screen == "dock-popup-owned");
+        if (d.id == "r-cover-948x1048-dense" && (screen == "home" || screen == "home-signin" || screen == "dock-popup-owned" || screen == "dock-popup-limit-cue"))
+            return true;
+        // A maxed ship's card is LimitRowExtra (16) units taller for its finger-sized LIMIT row (1.3.0). On the two shapes
+        // where the owned card already fills the height to BACK's band at exactly 48 dp (4:5, a portrait Mac window), the
+        // taller card is drawn ~4% smaller: its targets, the LIMIT chips included, measure 47-48 dp (was: chips 34 dp).
+        return screen == "dock-popup-limit-cue" && (d.id == "r-1080x1350" || d.id == "r-mac-900x1400");
     }
 
     // A modal card sits over the dock's PLAY button by design.

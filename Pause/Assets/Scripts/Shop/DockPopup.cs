@@ -44,6 +44,9 @@ public partial class DockPopup : MonoBehaviour
     public const float WeaponRowHeight = 30f;   // two lines: a step with a signature note ("NEXT -15% COOLDOWN, 3+ PIERCE") wraps
     public const float StartSpeedLineHeight = 18f;
     public const float OwnedHeight = BaseHeight + SkinRowHeight + WeaponRowHeight + StartSpeedLineHeight;
+    // A maxed ship's card: the LIMIT row (DockPopup.LimitBreak.cs) takes the weapon row's slot but is finger-sized, so the
+    // card grows by LimitRowExtra while it shows (and is fitted to the screen at that height: FitHeightUnits).
+    public const float TallestHeight = OwnedHeight + LimitRowExtra;
     // Paragon only: a one-line warning strip along the card's bottom edge
     // (PremiumShips.LeaderboardNotice). Other ships' cards are unchanged.
     public const float NoticeHeight = 18f;
@@ -122,7 +125,7 @@ public partial class DockPopup : MonoBehaviour
     // (the skin on the hull right now).
     public bool SkinRowVisible { get; private set; }
     public int SkinShown { get; private set; }
-    public float CurrentHeightUnits { get { return (SkinRowVisible ? OwnedHeight : BaseHeight) + (noticeOn ? NoticeHeight : 0f); } }
+    public float CurrentHeightUnits { get { return (SkinRowVisible ? OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) : BaseHeight) + (noticeOn ? NoticeHeight : 0f); } }
     // The leaderboard warning strip (Paragon's card only).
     bool noticeOn;
     Text notice;
@@ -189,15 +192,43 @@ public partial class DockPopup : MonoBehaviour
             if (gameObject.activeInHierarchy) Follow();
             return;
         }
-        float u = (worldPerPoint > 0f ? worldPerPoint : DefaultUnit) * PopupScale;
+        densityPerPoint = worldPerPoint;
+        densityView = safeView;
+        ApplyDensity();
+        if (gameObject.activeInHierarchy) Follow();
+    }
+
+    // The phone-size fit (SetDensity) is measured at FitHeightUnits: an owned card's height for every ship (a locked card
+    // is drawn at the same unit), plus LimitRowExtra while the LIMIT row shows -- so a maxed ship's taller card is refitted
+    // when it shows or hides (Resize) and every other card keeps exactly the unit it had before the LIMIT row grew.
+    float densityPerPoint = -1f;
+    bool densityLimit;
+    Rect densityView, densityApplied;
+    float FitHeightUnits => OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) + (noticeOn ? NoticeHeight : 0f);
+
+    void ApplyDensity()
+    {
+        safeView = densityView;
+        float u = (densityPerPoint > 0f ? densityPerPoint : DefaultUnit) * PopupScale;
+        float fitHeight = FitHeightUnits;
         // the full-size card (and its tail) wants this much height: the top rises toward riseTop (never past it) first
-        float full = (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits) * u;
+        float full = (fitHeight + TailUnits) * u;
         if (!float.IsNaN(riseTop) && safeView.height > 0f && safeView.height < full && riseTop > safeView.yMax)
             safeView.yMax = Mathf.Min(riseTop, safeView.yMin + full);
         if (safeView.width > 0f) u = Mathf.Min(u, safeView.width / PanelWidth);
-        if (safeView.height > 0f) u = Mathf.Min(u, safeView.height / (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits));
+        if (safeView.height > 0f) u = Mathf.Min(u, safeView.height / (fitHeight + TailUnits));
         Unit = u;
-        if (gameObject.activeInHierarchy) Follow();
+        densityLimit = LimitRowOn;
+        densityApplied = safeView;
+    }
+
+    // Resize: the phone-size fit again if the LIMIT row came or went (the notice keeps its SetDensity-time fit). Only while the
+    // view is still the one SetDensity was given (a caller that moved safeView since owns the fit until its next SetDensity).
+    void RefitDensity()
+    {
+        if (FitPane && Docked) return;
+        if (densityPerPoint < 0f || LimitRowOn == densityLimit || safeView != densityApplied) return;
+        ApplyDensity();
     }
 
     void Build(Font font, Camera eventCamera)
@@ -563,9 +594,19 @@ public partial class DockPopup : MonoBehaviour
 
     // ---- START SPEED line: the colour shown's start speed, under the weapon
     // row, above the action button.
+    float StartSpeedY => -(SkinRowTop + SkinRowHeight + WeaponRowHeight) - 1f;
+
+    // The line sits under the weapon row, or LimitRowExtra lower under the taller LIMIT row.
+    void PlaceStartSpeedLine(bool underLimit)
+    {
+        float y = StartSpeedY - (underLimit ? LimitRowExtra : 0f);
+        startSpeed.rectTransform.anchoredPosition = new Vector2(startSpeed.rectTransform.anchoredPosition.x, y);
+        heartsLine.rectTransform.anchoredPosition = new Vector2(heartsLine.rectTransform.anchoredPosition.x, y);
+    }
+
     void BuildStartSpeedLine()
     {
-        float y = -(SkinRowTop + SkinRowHeight + WeaponRowHeight) - 1f;
+        float y = StartSpeedY;
         startSpeed = Label("StartSpeed", body, font, SmallSize, TextAnchor.MiddleLeft,
                            AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
         Place(startSpeed.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, y),
@@ -836,6 +877,7 @@ public partial class DockPopup : MonoBehaviour
     {
         ((RectTransform)transform).sizeDelta = new Vector2(PanelWidth, CurrentHeightUnits);
         RefitUnit();
+        RefitDensity();
     }
 
     // Wide / Ultra: the unit that fills the pane with the card as it is now (its height changes with owned / locked).

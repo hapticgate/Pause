@@ -52,13 +52,6 @@ public static class ScreenFitScreens
         // (the padding makes the picker finger-sized; the card sits on top, so no tap is stolen or ambiguous).
         new FitWaiver { screen = "dock-popup", kind = "OVERLAP", element = "~DockStartWorld",
                         reason = "modal ship card over the start-world picker's invisible tap padding" },
-        // The LIMIT row's +HEART / +DRONE chips (DockPopup.LimitBreak, 1.3.0) were first put under screen-fit by the LIMIT BREAK
-        // cue's screen: their touch strips (24 drawn + 8 above and below) are 34 dp and reach 8 units into the swatch slots.
-        // Pre-existing row geometry, flagged to the user (2026-12-05); a fix needs a taller card or a re-laid LIMIT row.
-        new FitWaiver { screen = "dock-popup-limit-cue", kind = "TAPSIZE", element = "/Limit/",
-                        reason = "pre-existing LIMIT row chips under 48 dp (flagged, 2026-12-05)" },
-        new FitWaiver { screen = "dock-popup-limit-cue", kind = "OVERLAP", element = "/Limit/",
-                        reason = "pre-existing LIMIT row chips' touch strips reach into the swatch slots (flagged, 2026-12-05)" },
         // Developer-only rows: left as they are on purpose (user decision).
         new FitWaiver { screen = "options", kind = "TAPSIZE", element = "/Developer",
                         reason = "DEVELOPER-ONLY rows (DeveloperUnlocks.Available builds; not shipped to players): left as is by decision" },
@@ -1384,6 +1377,10 @@ public static class ScreenFitScreens
                     hits.Add(new KeyValuePair<string, Rect>(w.root.name, rig.HitRect(w.button)));
                     chips.Add(rig.PixelRect(w.body.rectTransform));
                 }
+        // the LIMIT row's +HEART / +DRONE (a maxed ship): finger-sized too
+        if (popup.LimitRowVisible)
+            foreach (ShipLimitBreak.Kind kind in System.Enum.GetValues(typeof(ShipLimitBreak.Kind)))
+                hits.Add(new KeyValuePair<string, Rect>("Limit/" + kind, rig.HitRect(popup.LimitChipFor(kind).button)));
         foreach (var kv in hits)
             if (kv.Value.width < minTap - .5f || kv.Value.height < minTap - .5f)
                 rig.Fail("POPUP", "~DockPopup/" + kv.Key, "touch target " + (kv.Value.width / rig.device.pxPerPt).ToString("F0") + "x" +

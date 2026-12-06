@@ -675,6 +675,52 @@ public static class LimitBreakTest
     }
 
     // ---- 7 ----
+    // The LIMIT row is finger-sized (1.3.0): the card grows by LimitRowExtra for it, each chip's touch is HitUnits (48 dp at
+    // PopupScale) tall and clear of the swatch slots above and the action button below, and the START SPEED line sits under it.
+    static void LimitRowLayout(DockPopup popup)
+    {
+        popup.SkipAppear();
+        popup.SendMessage("LateUpdate");
+        Check("the LIMIT row's card is LimitRowExtra (" + DockPopup.LimitRowExtra + ") taller than an owned card (" + popup.CurrentHeightUnits + ")",
+              popup.CurrentHeightUnits == DockPopup.OwnedHeight + DockPopup.LimitRowExtra && DockPopup.TallestHeight == popup.CurrentHeightUnits);
+        Check("...and the whole taller card sits inside its view (unit " + popup.Unit + ")",
+              popup.WorldRect.yMin >= popup.safeView.yMin - 1e-4f && popup.WorldRect.yMax <= popup.safeView.yMax + 1e-4f);
+        float lowestSwatch = float.MaxValue;
+        foreach (var w in popup.swatches) if (w.root.gameObject.activeInHierarchy) lowestSwatch = Mathf.Min(lowestSwatch, HitSpanY(w.hit).x);
+        float actionTop = HitSpanY(popup.ActionButton.targetGraphic).y;
+        foreach (ShipLimitBreak.Kind kind in System.Enum.GetValues(typeof(ShipLimitBreak.Kind)))
+        {
+            var c = popup.LimitChipFor(kind);
+            Vector2 hit = HitSpanY(c.hit);
+            Vector4 pad = c.hit.raycastPadding;
+            float units = c.hit.rectTransform.rect.height - pad.y - pad.w, chip = c.root.rect.height;   // card units (its own scale)
+            Check(kind + " chip: drawn " + chip + " units, touch " + units.ToString("F1") + " units = " + (units * DockPopup.PopupScale).ToString("F1") +
+                  " dp at PopupScale (>= 48), icon " + c.icon.rectTransform.rect.height + ", price " + c.price.fontSize,
+                  chip == DockPopup.LimitChipH && units >= DockPopup.HitUnits - .01f && units * DockPopup.PopupScale >= 48f - .01f &&
+                  c.icon.rectTransform.rect.height == DockPopup.LimitIconSize && c.price.fontSize == DockPopup.LimitTextSize);
+            Check("...its touch clears the swatch slots above and the action's touch below",
+                  hit.y <= lowestSwatch + 1e-5f && hit.x >= actionTop - 1e-5f);
+        }
+        Check("the START SPEED line sits under the LIMIT chips", popup.StartSpeedText != "" &&
+              HitSpanY(popup.LimitChipFor(ShipLimitBreak.Kind.Heart).plate).x >= StartSpeedTop(popup) - 1e-5f);
+    }
+
+    // World y of a graphic's touch rect (its raycastPadding applied): (bottom, top).
+    static Vector2 HitSpanY(UnityEngine.UI.Graphic g)
+    {
+        var rt = g.rectTransform;
+        Rect r = rt.rect;
+        Vector4 p = g.raycastPadding;
+        return new Vector2(rt.TransformPoint(new Vector3(0f, r.yMin + p.y, 0f)).y, rt.TransformPoint(new Vector3(0f, r.yMax - p.w, 0f)).y);
+    }
+
+    static float StartSpeedTop(DockPopup popup)
+    {
+        foreach (var t in popup.GetComponentsInChildren<UnityEngine.UI.Text>())
+            if (t.name == "StartSpeed") return HitSpanY(t).y;
+        return float.MaxValue;
+    }
+
     static void Dock()
     {
         Clear();
@@ -721,7 +767,9 @@ public static class LimitBreakTest
               popup.LimitChipFor(ShipLimitBreak.Kind.Drone).ring.enabled && popup.LimitSweepBar.gameObject.activeInHierarchy && !popup.LimitButtonSweepOn);
         dock.Select(Viper);
         Check("a ship short of its final upgrade: no LIMIT row, no cue", !popup.LimitRowVisible && !popup.LimitCueOn);
+        Check("...and its card keeps the owned height (" + popup.CurrentHeightUnits + ")", popup.CurrentHeightUnits == DockPopup.OwnedHeight);
         dock.Select(Comet);
+        LimitRowLayout(popup);
         Check("the final-upgrade card shows the LIMIT row with both prices (" + popup.LimitChipText(ShipLimitBreak.Kind.Heart) + " / " +
               popup.LimitChipText(ShipLimitBreak.Kind.Drone) + ")", popup.LimitRowVisible && popup.LimitChipText(ShipLimitBreak.Kind.Heart) == heart.ToString("N0") &&
               popup.LimitChipText(ShipLimitBreak.Kind.Drone) == drone.ToString("N0") && popup.CurrentMode == DockPopup.Mode.LockedIn);

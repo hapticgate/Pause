@@ -30,6 +30,8 @@ public partial class DockPopup
     // -1: no step previewed; else the ShipLimitBreak.Kind shown on the action button.
     public int LimitPreview { get; private set; } = -1;
     public bool LimitRowVisible => limitRow != null && limitRow.gameObject.activeInHierarchy;
+    // Shown in the card's layout (CurrentHeightUnits), whether or not the card itself is active yet.
+    bool LimitRowOn => SkinRowVisible && limitRow != null && limitRow.gameObject.activeSelf;
     public LimitChip LimitChipFor(ShipLimitBreak.Kind kind) => limitChips[(int)kind];
     public string LimitChipText(ShipLimitBreak.Kind kind) => limitChips[(int)kind] != null ? limitChips[(int)kind].price.text : "";
 
@@ -40,7 +42,22 @@ public partial class DockPopup
     public RectTransform LimitTitleRect => limitTitle != null ? limitTitle.rectTransform : null;
     public RectTransform LimitBadge(ShipLimitBreak.Kind kind) => kind == ShipLimitBreak.Kind.Heart ? livesBadge : droneBadge;
 
-    public const float LimitChipH = 24f;
+    // The LIMIT row is finger-sized (1.3.0): +HEART / +DRONE are the card's only small buttons, so they get a full 48 dp
+    // touch target and bigger type and icons than the weapon row they replace. The row is LimitRowExtra taller than the
+    // weapon row's slot and the card grows by that while it shows (CurrentHeightUnits, TallestHeight), pushing the START
+    // SPEED line down; the action button stays bottom-anchored. Body layout (units from the body's top):
+    //   swatch slots' touch reach ends at SkinRowTop + SkinRowHeight / 2 + HitUnits / 2 = 115.2
+    //   the row: 117..157 (LimitRowGap below the swatch row); the chips drawn 121..153 (LimitChipH 32)
+    //   the chips' touch: 116..172.5 = HitUnits (48 dp at PopupScale), LimitHitAbove over the chip, the rest below it
+    //     (over the inert START SPEED line), clear of the swatch slots above and the action's touch (from 175.8) below
+    public const float LimitRowExtra = 16f;
+    public const float LimitRowGap = 5f;
+    public const float LimitRowH = WeaponRowHeight + LimitRowExtra - LimitRowGap - 1f;   // 40
+    public const float LimitChipH = 32f;
+    public const float LimitHitAbove = 5f;
+    public const float LimitHitBelow = HitUnits - LimitChipH - LimitHitAbove;
+    public const float LimitIconSize = 18f;
+    public const int LimitTextSize = 14;
     public const string LimitButtonText = ShipLimitBreak.Title;
     static readonly Color LimitPlate = new Color(.05f, .09f, .16f, .95f);
 
@@ -48,11 +65,11 @@ public partial class DockPopup
     {
         float rowW = PanelWidth - 2f * Pad;
         limitRow = Rect("Limit", skinRow);
-        Place(limitRow, new Vector2(.5f, 1f), new Vector2(0f, -SkinRowHeight - 1f), new Vector2(rowW, WeaponRowHeight - 2f), new Vector2(.5f, 1f));
-        limitTitle = Label("Title", limitRow, font, SmallSize, TextAnchor.MiddleLeft, ShipLimitBreak.Electric);
+        Place(limitRow, new Vector2(.5f, 1f), new Vector2(0f, -SkinRowHeight - LimitRowGap), new Vector2(rowW, LimitRowH), new Vector2(.5f, 1f));
+        limitTitle = Label("Title", limitRow, font, LimitTextSize, TextAnchor.MiddleLeft, ShipLimitBreak.Electric);
         limitTitle.fontStyle = FontStyle.Bold;
         limitTitle.text = ShipLimitBreak.RowTitle;
-        Place(limitTitle.rectTransform, new Vector2(0f, .5f), Vector2.zero, new Vector2(PipX - 4f, WeaponRowHeight - 2f), new Vector2(0f, .5f));
+        Place(limitTitle.rectTransform, new Vector2(0f, .5f), Vector2.zero, new Vector2(PipX - 4f, LimitRowH), new Vector2(0f, .5f));
         float chipsW = rowW - PipX, chipW = (chipsW - 6f) * .5f;
         for (int k = 0; k < limitChips.Length; k++)
         {
@@ -63,8 +80,8 @@ public partial class DockPopup
             c.hit = c.root.gameObject.AddComponent<Image>();
             c.hit.color = new Color(0f, 0f, 0f, 0f);
             c.hit.raycastTarget = true;
-            // a finger-sized target: the drawn chip is 24 tall, the touch reaches 8 more above and below
-            c.hit.raycastPadding = new Vector4(0f, -8f, 0f, -8f);
+            // a finger-sized target: HitUnits (48 dp) tall, LimitHitAbove over the drawn chip and the rest under it
+            c.hit.raycastPadding = new Vector4(0f, -LimitHitBelow, 0f, -LimitHitAbove);
             c.ring = ChipImage(c.root, "Ring", DockArt.Get("chip", 6f), Vector2.zero);
             c.ring.type = Image.Type.Sliced;
             c.ring.rectTransform.sizeDelta = new Vector2(4f, 4f);
@@ -73,14 +90,14 @@ public partial class DockPopup
             c.plate.type = Image.Type.Sliced;
             Stretch(c.plate.rectTransform);
             c.plate.color = LimitPlate;
-            c.icon = ChipImage(c.root, "Icon", kind == ShipLimitBreak.Kind.Heart ? DockLoadoutArt.Heart : DockLoadoutArt.Drone, new Vector2(14f, 14f));
+            c.icon = ChipImage(c.root, "Icon", kind == ShipLimitBreak.Kind.Heart ? DockLoadoutArt.Heart : DockLoadoutArt.Drone, new Vector2(LimitIconSize, LimitIconSize));
             c.icon.preserveAspect = true;
-            Place(c.icon.rectTransform, new Vector2(0f, .5f), new Vector2(6f, 0f), new Vector2(14f, 14f), new Vector2(0f, .5f));
-            c.price = Label("Price", c.root, font, SmallSize, TextAnchor.MiddleRight, DockArt.Gold);
+            Place(c.icon.rectTransform, new Vector2(0f, .5f), new Vector2(7f, 0f), new Vector2(LimitIconSize, LimitIconSize), new Vector2(0f, .5f));
+            c.price = Label("Price", c.root, font, LimitTextSize, TextAnchor.MiddleRight, DockArt.Gold);
             c.price.horizontalOverflow = HorizontalWrapMode.Wrap;
             c.price.verticalOverflow = VerticalWrapMode.Truncate;
-            OneSizeText.Apply(c.price, PriceMinSize, SmallSize);
-            Place(c.price.rectTransform, new Vector2(1f, .5f), new Vector2(-6f, 0f), new Vector2(chipW - 28f, LimitChipH - 4f), new Vector2(1f, .5f));
+            OneSizeText.Apply(c.price, PriceMinSize, LimitTextSize);
+            Place(c.price.rectTransform, new Vector2(1f, .5f), new Vector2(-7f, 0f), new Vector2(chipW - LimitIconSize - 16f, LimitChipH - 4f), new Vector2(1f, .5f));
             c.button = c.root.gameObject.AddComponent<Button>();
             c.button.targetGraphic = c.hit;
             c.button.transition = Selectable.Transition.None;
@@ -242,6 +259,7 @@ public partial class DockPopup
         if (!on) LimitPreview = -1;
         limitRow.gameObject.SetActive(on);
         weaponRow.gameObject.SetActive(!on);
+        PlaceStartSpeedLine(on);   // (the card grows by LimitRowExtra: CurrentHeightUnits, Resize in ShowSkins)
         if (!on) return;
         for (int k = 0; k < limitChips.Length; k++)
         {
