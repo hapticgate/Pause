@@ -27,11 +27,13 @@ drones out and their levels, so a limit-broken run meets crystal enemies sooner.
 Two ladders per ship, one for hearts and one for drones, so what a ship's break costs never depends on the order of purchase
 (that is what makes the cloud merge exact):
 
-- first heart = **1.6 x the ship's last upgrade price** (its dearest colour, the Special; a Paragon skin)
+- first heart = **1.6 x the ship's last upgrade price** (its dearest colour, the Special)
 - heart step k = first x **1.35^k**
 - drone step j = **2 x** first x 1.35^j
-- every step rounded to 50 and never over **30,000** (about the dearest hull, Gold Warden 29,250), or the ship's own last
-  upgrade price when that is higher (Paragon: a flat 50,000 a step, one Paragon skin)
+- every step rounded to 50 and never over **30,000** (about the dearest hull, Gold Warden 29,250)
+- **Paragon** (the premium cheat ship) has its own flat ladder, the same for hearts and drones: the first step of each ladder
+  **10,000**, every step after it **25,000** (`PremiumFirstStep`, `PremiumStep`). Its skins cost 50,000, so the curve above
+  would start at 80,000 and sit on any ceiling from the first step.
 
 | Ship (pre-break hearts) | Hearts (each step) | Drones | All of it | Hours* |
 |---|---|---|---|---|
@@ -41,7 +43,7 @@ Two ladders per ship, one for hearts and one for drones, so what a ship's break 
 | Ninja, Saboteur, UFO (5) | 9,950 13,450 18,150 24,500 30,000 | 19,900 26,900 | 142,850 | 87 |
 | Crimson Halo, Dove, Turtle (6) | 13,500 18,200 24,550 30,000 | 26,950 30,000 | 143,200 | 87 |
 | Ion Lancer, Jade Phantom, Gold Warden (7) | 16,800 22,700 30,000 | 30,000 30,000 | 129,500 | 78 |
-| Paragon (12) | 8 x 50,000 | 2 x 50,000 | 500,000 | 303 |
+| Paragon (12) | 10,000, then 7 x 25,000 | 10,000 25,000 | 220,000 | 135 |
 
 \* hours of a typical player's play (the income model below). Pre-break hearts without the all-skins set; the set's +2 means
 two fewer heart steps.
@@ -56,9 +58,11 @@ the time to afford it:
 - **no step in minutes**: the quickest (Neon Comet's first heart, 1,350) is ~0.8 h of typical play, ~36 min for a flawless
   player (x1.35, adaptive difficulty's best case). Floor: 0.5 h typical, 20 min flawless.
 - **none effectively unreachable**: the slowest standard step (the 30,000 ceiling) is ~18 h. Ceiling: 20 h. Without the
-  ceiling the row 3-4 ladders' last steps would be 33,000+ and Paragon's would climb to 650,000 (400 h for one heart).
-- Paragon is a premium ship priced in its own currency of time already (50,000 a skin); its steps never cost more than one of
-  its skins.
+  ceiling the row 3-4 ladders' last steps would be 33,000+.
+- Paragon is on its own flat ladder: 10,000 (~6 h) for the first heart and the first drone, 25,000 (~15 h) for every step
+  after, 220,000 (~135 h) fully broken. The test pins those exact prices and the total. Drones cost the same as hearts
+  here: with only two drone steps, a 2x drone price (50,000) would put one Paragon drone at ~31 h, outside the 20 h band
+  every other step lives in.
 
 The first heart always costs more than the Special before it (1.6x), so the break reads as the next tier up, and the starters'
 whole break (~34k) costs about what the dearest hull does: a 10-heart Neon Comet is an investment, not a shortcut past the
@@ -86,6 +90,47 @@ badge reads `5+1`, the status shows the price, and the action button reads **LIM
 fill) or **BUY**. Buying shows `LIMIT BREAK  +1 HEART` (then `+1 HEART` / `+1 DRONE`) and kicks the berth's pulse. A swatch tap
 or Back drops the preview; `NEED n MORE` when short. The hearts line reads `HEARTS 6: 3 +3 LIMIT`, then `HEARTS 10: LIMIT MAX`.
 Code: `DockPopup.LimitBreak.cs`, `SpaceDock.TapLimit` / `BuyLimit`.
+
+### The purchase smash
+
+Every bought step is a hammer hit on the card (`LimitBreakSmash`, `Shop/LimitBreakSmash.cs`). The purchase itself is paid and
+saved on the tap. The card shows it when the hit lands.
+
+1. **Anticipation**: the previewed chip and the card's ship pull back (scale −14 % / −12 %, ease-in). The ship trembles harder
+   and harder, an electric ring implodes onto it, the Storm arc crackle starts, and a light haptic ticks.
+2. **Impact**: a **hit-stop** holds the impact pose under a full flash (white, fading through electric blue). The sound is the
+   gate smash, a louder arc crackle and the shield-release whoosh; the haptic is firm.
+3. **After the freeze**: the camera rattles (the dock and the card, which is a world-space canvas), shockwave rings and a spark
+   burst blow out from the ship, and the bought step lands. The header badge (hearts or drones) slams in from large (crash
+   under 1, overshoot, settle), the chip punches with its next price, and the dust read-out drops. Once the badge settles, the
+   purchase line (`LIMIT BREAK  +1 HEART`) shows and the berth's pulse kicks in.
+
+| | STEP (every later buy) | FIRST (the ship's first step) | FINALE (10th heart / last drone) |
+|---|---|---|---|
+| wind-up | 0.16 s | 0.24 s | 0.22 s |
+| hit-stop | 0.05 s (3 frames) | 0.10 s (6 frames) | 0.08 s (5 frames) |
+| shake | 0.26 s, 2.2 % of the view | 0.42 s, 4.5 % | 0.36 s, 3.6 % |
+| flash | 0.42, 0.16 s fade | 0.85, 0.32 s | 0.70, 0.26 s |
+| rings / sparks | 1 / 8 | 2 / 16 | 3 / 12 |
+| badge lands from | x1.6 | x2.2 | x2.0 |
+| extra | | the LIMIT row **cracks**: crack lines on the freeze frame, then 12 shards fly off it; gate crack sound; a second firm thump | storm thunder crack; medium + firm double thump |
+| input held | 0.21 s | 0.34 s | 0.30 s |
+| whole smash | 0.53 s | 0.87 s | 0.84 s |
+
+A first step that also maxes a ladder plays the FINALE and still cracks the row. Input is held only from the tap to the end of
+the hit-stop. A full-screen raycast blocker and `SpaceDock.SmashBlocking` cover dock taps, chips, BUY and Android back. That is
+0.34 s at most, inside the 0.6 s budget. The rest plays under live input.
+
+Settings:
+
+- **EFFECTS off**: no sound.
+- **VIBRATION off**: no haptics (`Haptics`' own gate).
+- **Reduce motion** (`HitFeedback.Enabled`, the game's screen-effects / reduced-motion hook): no shake, hit-stop, tremble,
+  pull-back or flying debris, and the flash drops to a third. The rings and the badge punch stay so the purchase still reads.
+
+The sound reuses existing clips: `Audio/Gate/gate_smash_*`, `gate_crack_*`, `Audio/Attack/Storm/arc_*`,
+`Audio/Shockwave/shield_release_*` and `Audio/EnemyDeath/storm_crack_*`. The FX are procedural, built once, and do no
+per-frame allocation.
 
 ## The pulse
 

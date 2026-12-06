@@ -30,6 +30,13 @@ public partial class DockPopup
     public LimitChip LimitChipFor(ShipLimitBreak.Kind kind) => limitChips[(int)kind];
     public string LimitChipText(ShipLimitBreak.Kind kind) => limitChips[(int)kind] != null ? limitChips[(int)kind].price.text : "";
 
+    // What the purchase smash (LimitBreakSmash) animates: the card root (its FX layer lives there), the LIMIT row and its title
+    // (the first break cracks them open) and the header badge a step lands in (hearts or drones).
+    public RectTransform Root => (RectTransform)transform;
+    public RectTransform LimitRowRect => limitRow;
+    public RectTransform LimitTitleRect => limitTitle != null ? limitTitle.rectTransform : null;
+    public RectTransform LimitBadge(ShipLimitBreak.Kind kind) => kind == ShipLimitBreak.Kind.Heart ? livesBadge : droneBadge;
+
     public const float LimitChipH = 24f;
     public const string LimitButtonText = ShipLimitBreak.Title;
     static readonly Color LimitPlate = new Color(.05f, .09f, .16f, .95f);

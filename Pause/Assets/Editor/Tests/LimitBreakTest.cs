@@ -7,12 +7,14 @@ using UnityEngine;
 //     up in a run (RunCap 10), an unbroken ship keeps the six-drone cap; only after the final upgrade; dormant when it is lost
 //   2 the price curve: 1.6x the last upgrade, x1.35 a step, drones x2, rounded to 50, never over the ceiling; Paragon flat
 //   3 ECONOMY: a typical player's time to every step of every ship, from the DustEconomyTest / BoostersTest income model: no step
-//     in minutes (MinHours), none effectively unreachable (MaxHours; Paragon: one of its own skins' worth)
+//     in minutes (MinHours), none effectively unreachable (MaxHours); Paragon on its own flat ladder: 10,000 then 25,000 a step
 //   4 buying: pays once, saves, refuses when not eligible / maxed / short; TryNextUpgradePrice (the public price API)
 //   5 save + cloud: capture / JSON / apply round trip, merge by MAX per ship, the other side's steps paid from the newer balance,
 //     merging again changes nothing
 //   6 in run: the OVERCHARGE bonus levels (every 3rd catch, every 2nd once complete, none unbroken), Rapid included, dormant first
-//   7 the dock: the LIMIT row, preview, LIMIT BREAK / BUY, badges, the purchase line, the pulse on the berth
+//   7 the dock: the LIMIT row, preview, LIMIT BREAK / BUY, badges, the purchase line, the pulse on the berth; the purchase SMASH
+//     (LimitBreakSmash): first-break / step / finale tiers, hit-stop, input held only within the budget, reduce motion, sound and
+//     vibration settings honoured
 //   8 the pulse: attaches only to a broken ship, pulses on its clock and on a kick, stays outside the hull, on whole texels
 public static class LimitBreakTest
 {
@@ -171,6 +173,7 @@ public static class LimitBreakTest
         bool curve = true, ceiling = true, drones = true, rounded = true;
         foreach (int id in ShipId.All)
         {
+            if (PremiumShips.IsPremium(id)) continue;   // Paragon has its own flat ladder (checked below)
             float last = ShipLimitBreak.LastUpgradePrice(id);
             float cap = ShipLimitBreak.CeilingFor(id);
             int prev = 0;
@@ -195,7 +198,9 @@ public static class LimitBreakTest
         Check("every step a round 50 and never over its ceiling", ceiling && rounded);
         Check("the starter's first heart: 1.6 x its 850 Special = 1,350 (" + ShipLimitBreak.HeartPrice(Comet, 0) + ")", ShipLimitBreak.HeartPrice(Comet, 0) == 1350);
         Check("the ceiling is the dearest hull's price, 30,000", ShipLimitBreak.StepCeiling == 30000f && ShipLimitBreak.StepCeiling >= shopingShips.Prices[Gold]);
-        Check("Paragon's steps: one Paragon skin each (50,000)", ShipLimitBreak.HeartPrice(Paragon, 0) == 50000 && ShipLimitBreak.HeartPrice(Paragon, 7) == 50000);
+        Check("Paragon's ladders: the first heart / drone 10,000, every step after 25,000", ShipLimitBreak.HeartPrice(Paragon, 0) == 10000 &&
+              ShipLimitBreak.HeartPrice(Paragon, 1) == 25000 && ShipLimitBreak.HeartPrice(Paragon, 7) == 25000 &&
+              ShipLimitBreak.DronePrice(Paragon, 0) == 10000 && ShipLimitBreak.DronePrice(Paragon, 1) == 25000);
         Check("a step costs more than the colour before it (first heart > Special)", ShipLimitBreak.HeartPrice(Gold, 0) > ShipSkins.PriceOf(Gold, ShipSkins.Special));
     }
 
@@ -243,7 +248,7 @@ public static class LimitBreakTest
                 float h = p / perHour;
                 shipDust += p;
                 line.Append(" h" + (pre + k + 1) + "=" + p + "(" + h.ToString("F1") + "h)");
-                if (PremiumShips.IsPremium(id)) { premiumOk &= p <= PremiumShips.SkinPrice; continue; }
+                if (PremiumShips.IsPremium(id)) { premiumOk &= p == (k == 0 ? 10000 : 25000); continue; }
                 if (h < fastest) { fastest = h; fastestAt = ShipId.KeyOf(id) + " heart " + (pre + k + 1); }
                 if (h > slowest) { slowest = h; slowestAt = ShipId.KeyOf(id) + " heart " + (pre + k + 1); }
             }
@@ -253,11 +258,12 @@ public static class LimitBreakTest
                 float h = p / perHour;
                 shipDust += p;
                 line.Append(" d" + (ShipLimitBreak.ColourDrones + j + 1) + "=" + p + "(" + h.ToString("F1") + "h)");
-                if (PremiumShips.IsPremium(id)) { premiumOk &= p <= PremiumShips.SkinPrice; continue; }
+                if (PremiumShips.IsPremium(id)) { premiumOk &= p == (j == 0 ? 10000 : 25000); continue; }
                 if (h < fastest) { fastest = h; fastestAt = ShipId.KeyOf(id) + " drone " + (j + 4); }
                 if (h > slowest) { slowest = h; slowestAt = ShipId.KeyOf(id) + " drone " + (j + 4); }
             }
             if (!PremiumShips.IsPremium(id)) { total += shipDust; totalHours += shipDust / perHour; }
+            else premiumOk &= Mathf.Approximately(shipDust, 220000f);   // 8 hearts (10,000 + 7 x 25,000) + 2 drones (10,000 + 25,000)
             Debug.Log("[LIMITBREAK] " + ShipId.KeyOf(id) + " (last upgrade " + ShipLimitBreak.LastUpgradePrice(id) + ", hearts " + pre + "->" +
                       ShipLimitBreak.HeartCapFor(id) + ", all " + shipDust.ToString("N0") + " = " + (shipDust / perHour).ToString("F0") + " h):" + line);
         }
@@ -266,7 +272,7 @@ public static class LimitBreakTest
         Check("no step is reachable in minutes: the quickest is " + fastest.ToString("F1") + " h of typical play (>= " + MinHours + " h)", fastest >= MinHours);
         Check("...nor in minutes for a flawless player (>= 20 min): " + (fastest * perHour / veteran * 60f).ToString("F0") + " min", fastest * perHour / veteran >= 1f / 3f);
         Check("no standard step is effectively unreachable: the slowest is " + slowest.ToString("F1") + " h (<= " + MaxHours + " h)", slowest <= MaxHours);
-        Check("Paragon's steps never cost more than one of its own skins", premiumOk);
+        Check("Paragon: 10,000 for each ladder's first step, 25,000 after; 220,000 fully broken (" + (220000f / perHour).ToString("F0") + " h)", premiumOk);
         Clear();
     }
 
@@ -472,6 +478,12 @@ public static class LimitBreakTest
         Clear();
     }
 
+    // Steps the smash in frame-sized slices (as Update would).
+    static void Drive(LimitBreakSmash smash, float seconds)
+    {
+        for (float left = seconds; left > 1e-6f; left -= 1f / 60f) smash.Step(Mathf.Min(1f / 60f, left));
+    }
+
     // ---- 7 ----
     static void Dock()
     {
@@ -496,18 +508,102 @@ public static class LimitBreakTest
         popup.TapLimit(ShipLimitBreak.Kind.Heart);
         Check("tapping +HEART previews it: LIMIT BREAK, its price, the badge 3+1", popup.CurrentMode == DockPopup.Mode.BuyLimit &&
               popup.ButtonLabel.text == DockPopup.LimitButtonText && popup.StatusText == heart.ToString("N0") && popup.LivesGainShown == 1 && popup.LimitPreview == 0);
-        popup.Press();
-        var bay = Object.FindObjectsByType<DockBay>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        LimitBreakPulse pulse = null;
-        foreach (var b in bay) if (b.index == Comet) pulse = b.ship.GetComponent<LimitBreakPulse>();
-        Check("buying it: " + dock.LastLimitMessage + ", 4 hearts, the dust taken, the berth crackles", dock.LastLimitMessage == "LIMIT BREAK  +1 HEART" &&
-              ShipLives.Max(Comet) == 4 && popup.LivesShown == 4 && Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), drone) &&
-              pulse != null && pulse.Pulsing);
-        popup.TapLimit(ShipLimitBreak.Kind.Drone);
-        Check("a broken ship's next step reads BUY; the drone badge 3+1", popup.ButtonLabel.text == "BUY" && popup.CurrentMode == DockPopup.Mode.BuyLimit);
-        popup.Press();
-        Check("buying a drone: " + dock.LastLimitMessage + ", 4 dock drones", dock.LastLimitMessage == "+1 DRONE" && DroneSquad.StartingFor(Comet) == 4 &&
-              popup.StartingDronesShown == 4 && PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey) < 1f);
+
+        // ---- the smash (LimitBreakSmash): settings forced on, haptics and sound counted ----
+        var smash = dock.smash;
+        bool hadVibration = DeathHaptics.Enabled, hadFx = HitFeedback.Enabled;
+        var supported = Haptics.SupportedSource; var muted = LimitBreakSmashAudio.MutedSource;
+        var haptics = new List<Haptics.Pulse>();
+        System.Action<Haptics.Pulse> onHaptic = haptics.Add;
+        Haptics.Played += onHaptic;
+        Haptics.SupportedSource = () => true;
+        DeathHaptics.Enabled = true; HitFeedback.Enabled = true;
+        LimitBreakSmashAudio.MutedSource = () => false;
+        LimitBreakSmashAudio.Reset();
+        try
+        {
+            Vector3 camAt = cam.transform.position;
+            popup.Press();
+            var bay = Object.FindObjectsByType<DockBay>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            LimitBreakPulse pulse = null;
+            System.Func<LimitBreakPulse> berthPulse = () => { foreach (var b in bay) if (b.index == Comet) return b.ship.GetComponent<LimitBreakPulse>(); return null; };
+            Check("the first break plays the FIRST smash (row cracks) and holds input; the card still reads the old count", smash != null && smash.Active &&
+                  smash.Current == LimitBreakSmash.Tier.First && smash.Shatter && smash.BlocksInput && dock.SmashBlocking && popup.LivesShown == 3 &&
+                  ShipLimitBreak.StoredHearts(Comet) == 1);
+            popup.Press();
+            Check("a second press during the wind-up buys nothing", ShipLimitBreak.StoredHearts(Comet) == 1);
+            Check("anticipation: the crackle and a light tick at the tap", LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Arc] == 1 &&
+                  haptics.Count == 1 && haptics[0] == Haptics.Pulse.Light);
+            float w = LimitBreakSmash.Windup[1], block = LimitBreakSmash.BlockSeconds(LimitBreakSmash.Tier.First, false);
+            Drive(smash, w + .01f);
+            Check("IMPACT: hit-stop (frozen, full flash, camera still), the smash + crack sounds, a firm haptic", smash.Frozen &&
+                  smash.FlashNow > .8f && smash.ShakeOffset == Vector3.zero && LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Smash] == 1 &&
+                  LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Crack] == 1 && haptics.Contains(Haptics.Pulse.Firm) && !smash.Impacted);
+            Drive(smash, block - w + .02f);
+            Check("the freeze ends inside the input budget (" + block.ToString("F2") + " s <= " + LimitBreakSmash.InputBudget + "): input back, " + dock.LastLimitMessage +
+                  ", 4 hearts landed, the dust taken", block <= LimitBreakSmash.InputBudget && !smash.BlocksInput && !dock.SmashBlocking && smash.Impacted &&
+                  dock.LastLimitMessage == "LIMIT BREAK  +1 HEART" && ShipLives.Max(Comet) == 4 && popup.LivesShown == 4 &&
+                  Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), drone));
+            Check("payoff: the camera rattles, the badge slams in big (" + smash.BadgeScale.ToString("F2") + "), rings + sparks blow out, the row shatters",
+                  smash.ShakeOffset != Vector3.zero && smash.BadgeScale > 1.3f && smash.RingsShown >= 1 && smash.SparksFlying == LimitBreakSmash.Sparks[1]);
+            Drive(smash, .12f);
+            Check("...shards fly off the LIMIT row, a second thump", smash.ShardsFlying == LimitBreakSmash.Shards && haptics.Count >= 3);
+            Drive(smash, LimitBreakSmash.SlamSeconds[1]);
+            pulse = berthPulse();
+            Check("once the badge settles the berth's pulse kicks in", smash.Settled && pulse != null && pulse.Pulsing);
+            Drive(smash, 1f);
+            Check("the smash ends in " + LimitBreakSmash.TotalSeconds(LimitBreakSmash.Tier.First, false, true).ToString("F2") +
+                  " s: camera back where it was, badge at 1", !smash.Active && (cam.transform.position - camAt).sqrMagnitude < 1e-10f && smash.BadgeScale == 1f);
+
+            popup.TapLimit(ShipLimitBreak.Kind.Drone);
+            Check("a broken ship's next step reads BUY; the drone badge 3+1", popup.ButtonLabel.text == "BUY" && popup.CurrentMode == DockPopup.Mode.BuyLimit);
+            popup.Press();
+            Check("a later step plays the smaller STEP smash (no crack)", smash.Active && smash.Current == LimitBreakSmash.Tier.Step && !smash.Shatter &&
+                  LimitBreakSmash.Windup[0] < LimitBreakSmash.Windup[1] && LimitBreakSmash.ShakeAmp[0] < LimitBreakSmash.ShakeAmp[1] &&
+                  LimitBreakSmash.FlashAlpha[0] < LimitBreakSmash.FlashAlpha[1]);
+            Drive(smash, 2f);
+            Check("buying a drone: " + dock.LastLimitMessage + ", 4 dock drones", dock.LastLimitMessage == "+1 DRONE" && DroneSquad.StartingFor(Comet) == 4 &&
+                  popup.StartingDronesShown == 4 && PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey) < 1f);
+
+            // the last drone, with reduce motion, vibration off and effects off: the FINALE, calm and silent
+            PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, ShipLimitBreak.DronePrice(Comet, 1));
+            HitFeedback.Enabled = false; DeathHaptics.Enabled = false; LimitBreakSmashAudio.MutedSource = () => true;
+            haptics.Clear(); LimitBreakSmashAudio.Reset();
+            if (popup.LimitPreview != (int)ShipLimitBreak.Kind.Drone) popup.TapLimit(ShipLimitBreak.Kind.Drone);   // still previewed after the last buy
+            popup.Press();
+            Check("maxing a ladder (the last drone) plays the FINALE", smash.Active && smash.Current == LimitBreakSmash.Tier.Finale && !smash.Shatter &&
+                  LimitBreakSmash.Rings[2] > LimitBreakSmash.Rings[0]);
+            Drive(smash, LimitBreakSmash.Windup[2] + .005f);
+            Check("reduce motion: no hit-stop, no shake, a softer flash; input back at once after the wind-up", smash.Calm && !smash.Frozen && !smash.BlocksInput &&
+                  smash.Impacted && smash.ShakeOffset == Vector3.zero && smash.FlashNow <= LimitBreakSmash.FlashAlpha[2] * LimitBreakSmash.CalmFlash + 1e-3f);
+            Drive(smash, .2f);
+            Check("...no debris, the badge still punches; effects off: no sound; vibration off: no haptic", smash.SparksFlying == 0 && smash.ShardsFlying == 0 &&
+                  smash.ShakeOffset == Vector3.zero && LimitBreakSmashAudio.Muted > 0 && LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Smash] == 0 &&
+                  haptics.Count == 0 && smash.HapticsFired > 0);
+            Drive(smash, 2f);
+            Check("the drone ladder is done: 5 dock drones, the chip reads MAX", DroneSquad.StartingFor(Comet) == 5 && popup.LimitChipText(ShipLimitBreak.Kind.Drone) == "MAX");
+        }
+        finally
+        {
+            Haptics.Played -= onHaptic;
+            Haptics.SupportedSource = supported; LimitBreakSmashAudio.MutedSource = muted;
+            DeathHaptics.Enabled = hadVibration; HitFeedback.Enabled = hadFx;
+            if (smash != null) smash.Finish();
+        }
+
+        bool budget = true, order = true;
+        foreach (LimitBreakSmash.Tier tier in new[] { LimitBreakSmash.Tier.Step, LimitBreakSmash.Tier.First, LimitBreakSmash.Tier.Finale })
+            foreach (bool calm in new[] { false, true })
+                budget &= LimitBreakSmash.BlockSeconds(tier, calm) <= LimitBreakSmash.InputBudget && LimitBreakSmash.TotalSeconds(tier, calm, true) < 1.2f;
+        order &= LimitBreakSmash.Choose(true, false) == LimitBreakSmash.Tier.First && LimitBreakSmash.Choose(false, false) == LimitBreakSmash.Tier.Step &&
+                 LimitBreakSmash.Choose(false, true) == LimitBreakSmash.Tier.Finale && LimitBreakSmash.Choose(true, true) == LimitBreakSmash.Tier.Finale;
+        Check("the tiers: first break FIRST, a ladder's last step FINALE (over FIRST), else STEP", order);
+        Check("every tier holds input <= " + LimitBreakSmash.InputBudget + " s (calm or not) and is over within 1.2 s", budget);
+        bool slam = LimitBreakSmash.SlamScale(LimitBreakSmash.Tier.Step, 0f) > 1.5f && LimitBreakSmash.SlamScale(LimitBreakSmash.Tier.Step, .3f) < 1f &&
+                    LimitBreakSmash.SlamScale(LimitBreakSmash.Tier.Step, .6f) > 1.1f && LimitBreakSmash.SlamScale(LimitBreakSmash.Tier.Step, 1f) == 1f;
+        Check("the slam lands big, crashes under 1, overshoots, settles at 1", slam);
+
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
         popup.TapLimit(ShipLimitBreak.Kind.Heart);
         popup.Press();
         Check("short of dust: NEED n MORE, nothing bought", ShipLimitBreak.StoredHearts(Comet) == 1);

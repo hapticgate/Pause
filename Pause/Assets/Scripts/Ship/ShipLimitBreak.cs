@@ -18,8 +18,9 @@ using UnityEngine;
 //   first heart   FirstStepFactor (1.6) x the ship's last upgrade price (its dearest colour, ShipSkins.PriceOf)
 //   heart k       first x StepGrowth^k (1.35)
 //   drone j       DroneFactor (2) x first x StepGrowth^j
-//   every step    rounded to 50 dust, never over CeilingFor(id): StepCeiling (30,000, about the dearest hull, Gold Warden 29,250),
-//                 or the ship's own last upgrade price when that is higher (Paragon: a flat 50,000, one Paragon skin).
+//   every step    rounded to 50 dust, never over StepCeiling (30,000, about the dearest hull, Gold Warden 29,250).
+//   Paragon       its own ladder, the same for hearts and drones: the first step of each PremiumFirstStep (10,000), every step
+//                 after it PremiumStep (25,000) flat. (The curve would start at 1.6 x a 50,000 skin and never leave the ceiling.)
 // LimitBreakTest simulates the time each step takes a typical player (the DustEconomyTest income model) and pins the band.
 //
 // Saved (PlayerPrefs, synced by ProgressSnapshot.limitHearts / limitDrones, merged by MAX per ship):
@@ -39,6 +40,8 @@ public static class ShipLimitBreak
     public const float DroneFactor = 2f;
     public const float StepCeiling = 30000f;
     public const float PriceRound = 50f;
+    public const int PremiumFirstStep = 10000;   // Paragon: the first heart / the first drone
+    public const int PremiumStep = 25000;        // Paragon: every step after the first, flat
 
     // ---- in-run bonus (ShotAtoms.Collect) ----
     public const int OverchargeEvery = 3;       // limit broken: every third modifier coin also levels the next drone
@@ -112,24 +115,29 @@ public static class ShipLimitBreak
         return most;
     }
 
-    public static float CeilingFor(int id) { return Mathf.Max(StepCeiling, LastUpgradePrice(id)); }
+    public static float CeilingFor(int id) { return PremiumShips.IsPremium(id) ? PremiumStep : StepCeiling; }
 
     static int Round(float price) { return Mathf.RoundToInt(Mathf.Round(price / PriceRound) * PriceRound); }
 
-    public static int FirstHeartPrice(int id) { return StepPrice(id, LastUpgradePrice(id) * FirstStepFactor); }
+    public static int FirstHeartPrice(int id) { return HeartPrice(id, 0); }
 
     static int StepPrice(int id, float raw) { return Round(Mathf.Min(CeilingFor(id), raw)); }
 
     // The price of heart step `k` (0 = the first bought) and drone step `j`.
     public static int HeartPrice(int id, int k)
     {
+        if (PremiumShips.IsPremium(id)) return PremiumPrice(k);
         return StepPrice(id, LastUpgradePrice(id) * FirstStepFactor * Mathf.Pow(StepGrowth, Mathf.Max(0, k)));
     }
 
     public static int DronePrice(int id, int j)
     {
+        if (PremiumShips.IsPremium(id)) return PremiumPrice(j);
         return StepPrice(id, LastUpgradePrice(id) * FirstStepFactor * DroneFactor * Mathf.Pow(StepGrowth, Mathf.Max(0, j)));
     }
+
+    // Paragon's flat ladder (hearts and drones alike): 10,000 for the first step, 25,000 for each after it.
+    public static int PremiumPrice(int step) { return step <= 0 ? PremiumFirstStep : PremiumStep; }
 
     public static int PriceOf(int id, Kind kind, int step) { return kind == Kind.Heart ? HeartPrice(id, step) : DronePrice(id, step); }
 

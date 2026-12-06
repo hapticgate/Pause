@@ -3,8 +3,9 @@ using UnityEditor;
 using UnityEngine;
 
 // LIMIT BREAK review stills (ShipLimitBreak): the Space Dock card of a limit-broken Lightning with the LIMIT row and a heart step
-// previewed (its berth mid-pulse), and the same ship in flight mid-pulse with an OVERCHARGE upgrade card. Two PNGs on a 480x854
-// phone; scripts compose them into one sheet.
+// previewed (its berth mid-pulse), the same ship in flight mid-pulse with an OVERCHARGE upgrade card, and the purchase SMASH
+// (LimitBreakSmash) on its first break, a few frames after the hit-stop: shockwave rings, sparks, the LIMIT row's shards, the
+// hearts badge slamming in, the camera mid-rattle. Three PNGs on a 480x854 phone; scripts compose them into one sheet.
 //
 //   scripts/unity-batch.sh -executeMethod LimitBreakPreview.Export      (out: /private/tmp/pause-limitbreak-review)
 public static class LimitBreakPreview
@@ -17,11 +18,11 @@ public static class LimitBreakPreview
         using var sandbox = new TestHarness.Sandbox();
         System.IO.Directory.CreateDirectory(Folder);
         var device = Array.Find(FitDevice.All, d => d.id == "and-480x854");
-        for (int scene = 0; scene < 2; scene++)
+        for (int scene = 0; scene < 3; scene++)
         {
             int state = scene;
-            var screen = new FitScreen { id = "limitbreak-" + state, scene = state == 0 ? "shopS6" : "gameS1", gameplayView = state == 1,
-                stage = rig => { if (state == 0) Dock(rig); else Flight(rig); } };
+            var screen = new FitScreen { id = "limitbreak-" + state, scene = state == 1 ? "gameS1" : "shopS6", gameplayView = state == 1,
+                stage = rig => { if (state == 0) Dock(rig); else if (state == 1) Flight(rig); else Smash(rig); } };
             var shot = ScreenFitRunner.Run(screen, device, Folder + "/limitbreak-" + state + ".png", 854);
             if (shot.error != null) Debug.LogError("[LIMITBREAK-PREVIEW] " + shot.error);
         }
@@ -54,6 +55,27 @@ public static class LimitBreakPreview
             if (pulse == null) continue;
             pulse.StartPulse(); pulse.Step(.12f);
         }
+        rig.Sync();
+    }
+
+    static void Smash(ScreenFitRig rig)
+    {
+        ScreenFitScreens.Dock(rig, 0, false);
+        Broken();
+        ShipLimitBreak.SetStored(Ship, 0, 0);   // the first break: the biggest smash
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 24000f);
+        var dock = SpaceDock.Instance;
+        dock.RefreshStatuses(); dock.Relayout();
+        dock.Select(Ship);
+        dock.popup.SkipAppear();
+        dock.popup.TapLimit(ShipLimitBreak.Kind.Heart);
+        dock.SendMessage("LateUpdate");
+        dock.popup.Press();
+        var smash = dock.smash;
+        float at = LimitBreakSmash.BlockSeconds(smash.Current, smash.Calm) + .06f;
+        for (float left = at; left > 1e-6f; left -= 1f / 60f) smash.Step(Mathf.Min(1f / 60f, left));
+        Debug.Log("[LIMITBREAK-PREVIEW] smash " + smash.Current + " at " + smash.Elapsed.ToString("F2") + " s: badge x" + smash.BadgeScale.ToString("F2") +
+                  ", flash " + smash.FlashNow.ToString("F2") + ", shake " + smash.ShakeOffset);
         rig.Sync();
     }
 
