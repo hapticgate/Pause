@@ -6,6 +6,9 @@ using UnityEngine.UI;
 // +DRONE, each with the next step's price (MAX once that ladder is done). Tapping a chip PREVIEWS that step the way a swatch
 // previews a colour: the chip lights, the header badge reads e.g. "5+1", the status shows the price and the action button
 // reads LIMIT BREAK (the ship's first step) or BUY. The action buys it (SpaceDock.BuyLimit); a swatch tap or Back drops it.
+// While the ship has never been broken (LimitBreakCue.ShowsFor) the row is PROMOTED: an electric frame breathes round it, a
+// highlight sweeps across the chips, both chips' rings breathe until one is tapped, and a previewed first break sweeps the
+// LIMIT BREAK button too. All of it steps from LateUpdate on pure functions of time (TickLimitCue): nothing allocates.
 public partial class DockPopup
 {
     public System.Action<int, ShipLimitBreak.Kind> onLimit;      // (ship, kind) chip tapped
@@ -85,7 +88,129 @@ public partial class DockPopup
             CelPress.AddTo(c.root.gameObject);
             limitChips[k] = c;
         }
+        BuildLimitCue();
         limitRow.gameObject.SetActive(false);
+    }
+
+    // ---- the "LIMIT BREAK available" cue (LimitBreakCue) ----
+    readonly Image[] limitEdges = new Image[4];
+    RectTransform limitSweepClip, limitSweepBar, buttonSweepClip, buttonSweepBar;
+    Image limitSweepImage, buttonSweepImage;
+    public const float CueEdge = 1.5f, CueEdgeOut = 1f, SweepBarW = 14f;
+
+    // The row is promoted (the ship shows the cue), and the action button sweeps (a previewed first break).
+    public bool LimitCueOn { get; private set; }
+    public bool LimitButtonSweepOn { get; private set; }
+    public float LimitCueLevel { get; private set; }
+    public Image LimitCueEdge(int i) => limitEdges[i];
+    public RectTransform LimitSweepBar => limitSweepBar;
+
+    void BuildLimitCue()
+    {
+        // four crisp edges just outside the row: bottom, top, left, right
+        for (int i = 0; i < 4; i++)
+        {
+            var rt = Rect("CueEdge" + i, limitRow);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = LimitBreakCue.White;
+            img.raycastTarget = false;
+            img.color = ShipLimitBreak.Electric;
+            bool horizontal = i < 2;
+            rt.anchorMin = horizontal ? new Vector2(0f, i) : new Vector2(i - 2, 0f);
+            rt.anchorMax = horizontal ? new Vector2(1f, i) : new Vector2(i - 2, 1f);
+            rt.pivot = new Vector2(.5f, .5f);
+            float o = CueEdgeOut + CueEdge * .5f;
+            if (horizontal)
+            {
+                rt.offsetMin = new Vector2(-CueEdgeOut - CueEdge, (i == 0 ? -o : o) - CueEdge * .5f);
+                rt.offsetMax = new Vector2(CueEdgeOut + CueEdge, (i == 0 ? -o : o) + CueEdge * .5f);
+            }
+            else
+            {
+                rt.offsetMin = new Vector2((i == 2 ? -o : o) - CueEdge * .5f, -CueEdgeOut);
+                rt.offsetMax = new Vector2((i == 2 ? -o : o) + CueEdge * .5f, CueEdgeOut);
+            }
+            rt.gameObject.SetActive(false);
+            limitEdges[i] = img;
+        }
+        float rowW = PanelWidth - 2f * Pad;
+        limitSweepClip = Rect("CueSweep", limitRow);
+        Place(limitSweepClip, new Vector2(0f, .5f), new Vector2(PipX - 2f, 0f), new Vector2(rowW - PipX + 2f, LimitChipH + 4f), new Vector2(0f, .5f));
+        limitSweepClip.gameObject.AddComponent<RectMask2D>();
+        limitSweepImage = SweepBar(limitSweepClip, LimitChipH + 4f, out limitSweepBar);
+        limitSweepClip.gameObject.SetActive(false);
+
+        var action = (RectTransform)buttonImage.transform;
+        buttonSweepClip = Rect("CueSweep", action);
+        Stretch(buttonSweepClip);
+        buttonSweepClip.gameObject.AddComponent<RectMask2D>();
+        buttonSweepImage = SweepBar(buttonSweepClip, ButtonHeight, out buttonSweepBar);
+        buttonSweepClip.gameObject.SetActive(false);
+    }
+
+    static Image SweepBar(RectTransform clip, float height, out RectTransform bar)
+    {
+        bar = Rect("Bar", clip);
+        Place(bar, new Vector2(0f, .5f), Vector2.zero, new Vector2(SweepBarW, height), new Vector2(.5f, .5f));
+        // a slanted highlight: the bar leans like a glint across glass
+        bar.localRotation = Quaternion.Euler(0f, 0f, -18f);
+        var img = bar.gameObject.AddComponent<Image>();
+        img.sprite = LimitBreakCue.White;
+        img.raycastTarget = false;
+        img.color = new Color(1f, 1f, 1f, 0f);
+        return img;
+    }
+
+    // Turns the cue on or off for the ship shown (ShowSkins, after the row and the action are set).
+    void ShowLimitCue(int index)
+    {
+        bool on = LimitRowVisible && LimitBreakCue.ShowsFor(index);
+        LimitCueOn = on;
+        LimitButtonSweepOn = on && CurrentMode == Mode.BuyLimit;
+        for (int i = 0; i < limitEdges.Length; i++)
+            if (limitEdges[i].gameObject.activeSelf != on) limitEdges[i].gameObject.SetActive(on);
+        if (limitSweepClip.gameObject.activeSelf != on) limitSweepClip.gameObject.SetActive(on);
+        if (buttonSweepClip.gameObject.activeSelf != LimitButtonSweepOn) buttonSweepClip.gameObject.SetActive(LimitButtonSweepOn);
+        if (on) TickLimitCue(Time.unscaledTime);
+    }
+
+    void HideLimitCue()
+    {
+        LimitCueOn = LimitButtonSweepOn = false;
+        if (limitSweepClip == null) return;
+        for (int i = 0; i < limitEdges.Length; i++) limitEdges[i].gameObject.SetActive(false);
+        limitSweepClip.gameObject.SetActive(false);
+        buttonSweepClip.gameObject.SetActive(false);
+    }
+
+    // One frame of the cue (LateUpdate): the frame and the idle rings breathe, the sweeps cross. Allocation free.
+    public void TickLimitCue(float now)
+    {
+        if (!LimitCueOn) return;
+        float b = LimitBreakCue.Breath(now);
+        LimitCueLevel = b;
+        Color edge = ShipLimitBreak.Electric; edge.a = b;
+        for (int i = 0; i < limitEdges.Length; i++) limitEdges[i].color = edge;
+        // the rings invite a tap while nothing is previewed
+        for (int k = 0; k < limitChips.Length; k++)
+        {
+            var c = limitChips[k];
+            if (c == null || LimitPreview == k) continue;
+            bool idle = LimitPreview < 0 && !c.maxed;
+            if (c.ring.enabled != idle) c.ring.enabled = idle;
+            if (idle) { Color r = ShipLimitBreak.Electric; r.a = .25f + .5f * b; c.ring.color = r; }
+        }
+        float u = LimitBreakCue.Sweep(now);
+        Sweep(limitSweepImage, limitSweepBar, limitSweepClip.rect.width, u, .6f);
+        if (LimitButtonSweepOn) Sweep(buttonSweepImage, buttonSweepBar, PanelWidth - 2f * Pad, LimitBreakCue.Sweep(now + LimitBreakCue.SweepSeconds), .55f);
+    }
+
+    static void Sweep(Image img, RectTransform bar, float width, float u, float alpha)
+    {
+        Color c = ShipLimitBreak.ElectricCore;
+        c.a = u < 0f ? 0f : alpha * Mathf.Sin(u * Mathf.PI);
+        img.color = c;
+        if (u >= 0f) bar.anchoredPosition = new Vector2(Mathf.Lerp(-SweepBarW, width + SweepBarW, u), 0f);
     }
 
     Image ChipImage(RectTransform parent, string name, Sprite sprite, Vector2 size)

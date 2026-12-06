@@ -730,6 +730,7 @@ public partial class DockPopup : MonoBehaviour
             SetButtonFill(affordable ? DockArt.Gold : AkiraPalette.GunHi);
         }
         else if (!ShowLimitAction(index, balance)) ShowLockIn(ShipIndex == SpaceDock.EquippedIndex());
+        ShowLimitCue(index);           // promoted while the ship can be limit broken and never was (LimitBreakCue)
         FitHeader();
         SetRowVisible(messageUntil <= 0f);
         Resize();
@@ -813,6 +814,7 @@ public partial class DockPopup : MonoBehaviour
         if (startSpeed != null) startSpeed.gameObject.SetActive(false);
         if (heartsLine != null) heartsLine.gameObject.SetActive(false);
         if (skinName != null) skinName.text = "";
+        HideLimitCue();
         Resize();
     }
 
@@ -1006,6 +1008,7 @@ public partial class DockPopup : MonoBehaviour
         if (target == null) { Hide(); return; }
         float now = Time.unscaledTime;
         TickPreview(now);
+        TickLimitCue(now);
         if (messageUntil > 0f && now >= messageUntil)
         {
             messageUntil = 0f;

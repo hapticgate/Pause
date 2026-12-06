@@ -7,6 +7,10 @@ on master (28ccb3775, PR #261). Related docs: `achievements-store-setup.md` (Pla
 
 Status of the Apple side: StoreKit 2 code exists (section 5); the App Store Connect products still have to be created by hand from the table in 5.2.
 
+## 0a. 1.3.0 pack amounts (2026-12-05)
+
+The three star dust packs pay more from 1.3.0 (`SupportPurchase.Small/Large/Huge`): **$3.99 -> 1,000**, **$9.99 -> 3,000**, **$19.99 -> 10,000** (were 850 / 2,500 / 6,000). Product ids and internal pack ids keep their old names (`support_developer_850`, `support_developer_2500`, `stardust_6000`; `support850` etc.), so no store product changes and old purchases still route. In-game labels, toasts and the dust offer read the new amounts from the pack table (offer bonus +25% rounded up: 250 / 750 / 2,500). **Still to do by hand:** rename the store-side display names and descriptions ("850 Star Dust" -> "1,000 Star Dust", "2,500" -> "3,000", "6,000" -> "10,000") in the Play Console and App Store Connect; the section 0 / 1 records below keep the old names as history.
+
 ## 0. Free-with-ads update (2026-11-02)
 
 Pause is moving to a free game with ads (tracker: `monetization/ads-free-tracker.md`). Product changes, code in PR "feat/iap-remove-ads-and-dust-pack":
@@ -68,9 +72,9 @@ Paragon is a real-money cheat ship: it is not on leaderboards and star dust neve
 | Product | Hard-coded id | Handler |
 |---|---|---|
 | Paragon | `PremiumShips.ParagonProductId` (`Pause/Assets/Scripts/Ship/PremiumShips.cs:38`) | `Billing/ParagonPurchase.cs` |
-| 2,500 pack | `SupportPurchase.ProductId` (`Billing/SupportPurchase.cs:25`), `DustAmount = 2500` | `Billing/SupportPurchase.cs` |
-| 850 pack | `support_developer_850` (`SupportPurchase.Small`) | `Billing/SupportPurchase.cs` |
-| 6,000 pack | `stardust_6000` (`SupportPurchase.Huge`) | `Billing/SupportPurchase.cs` |
+| 1,000 pack ($3.99) | `support_developer_850` (`SupportPurchase.Small`, 1,000 dust since 1.3.0) | `Billing/SupportPurchase.cs` |
+| 3,000 pack ($9.99) | `support_developer_2500` (`SupportPurchase.Large`, 3,000 dust since 1.3.0) | `Billing/SupportPurchase.cs` |
+| 10,000 pack ($19.99) | `stardust_6000` (`SupportPurchase.Huge`, 10,000 dust since 1.3.0) | `Billing/SupportPurchase.cs` |
 | Remove Ads | `RemoveAdsPurchase.ProductId` = `me.hapticgate.pause.remove_ads` | `Billing/RemoveAdsPurchase.cs` |
 | Pre-reg | `PreRegistrationReward.ProductId` (`Billing/PreRegistrationReward.cs:24`), `DustAmount = 100` | `Billing/PreRegistrationReward.cs` |
 
@@ -81,10 +85,10 @@ Rules:
 - **Support packs (repeatable):** pay `StarDustLedger.Grant(DustAmount)`, then consume so it can be bought again. Idempotence: the purchase token is written to PlayerPrefs (`supportGrantedTokens`, newline separated) in the same save as the dust and removed only after a confirmed consume; a failed consume retries next launch without paying twice; a new purchase has a new token. `Pending` pays nothing.
 - **Pre-reg reward:** identical token scheme with key `preregGrantedTokens`; it arrives without developerPayload and maybe without orderId, so neither is read. Sets `ToastDue`; the home screen shows "Pre-registration reward: +100 star dust" (`PlayBilling.cs:50-53`).
 - **Store gating:** price comes from the store layer; `Available` is `Price != null && LaunchFlow != null`, so in the editor (and on iOS until the App Store answers, section 5) every Shop row reads UNAVAILABLE and nothing looks buyable. The Shop itself has no platform-specific UI: a later StoreKit layer only sets `Price` and `LaunchFlow`.
-- **Toasts:** `ParagonPurchase.GrantedMessage` "Paragon unlocked"; each `SupportPurchase.Pack.grantedMessage` is now just "+2,500 star dust" / "+850 star dust" / "+6,000 star dust" (it used to read "Thank you for supporting the developer! ..."); pending and error messages exist for both.
+- **Toasts:** `ParagonPurchase.GrantedMessage` "Paragon unlocked"; each `SupportPurchase.Pack.grantedMessage` is now just "+1,000 star dust" / "+3,000 star dust" / "+10,000 star dust" (1.3.0 amounts) (it used to read "Thank you for supporting the developer! ..."); pending and error messages exist for both.
 - **UI on master:** a "SUPPORT THE DEVELOPER" header button (`Shop/SupportButton.cs`, sprite `Resources/Vfx/support_developer_2500_ui`) and support tiles in the dock rack (`Shop/DockSupportTile.cs`; the bottom news ticker was removed). `SpaceDock.cs` subscribes to `SupportPurchase.Changed/Rewarded`.
 - **UI after PR #262:** the header button is removed; the two support packs become dock tiles in the two spare berths (slots 17 and 18 of 18) of the 16-ship rack (`Shop/DockSupportTile.cs`), shown only when Play returns a price; one ticker line per pack.
-- **UI after the Shop PR (current):** a Shop screen (`Shop/ShopPanel.cs`, rows from `Shop/ShopCatalog.cs`) opens over the home menu from a SHOP row under Space dock (`Shop/ShopHomeEntry.cs`; on every platform). It scrolls and has three sections: ADS (Remove Ads: "Support the devs by removing the ads", Play's price, OWNED once bought, no second purchase), SHIP (Paragon, with its leaderboard warning and no ownership gate since 2026-11-08, formerly "OWN 5 SHIPS") and STAR DUST (850, 2,500, 6,000, each with Play's price, repeatable). Rows with no price read UNAVAILABLE and do nothing. Purchase results keep the existing toasts; the dust read-out follows `SupportPurchase.Rewarded`. Restore is automatic (the owned-purchases query on every launch and focus return), and the Shop says so. The dock no longer sells anything: the pack tiles and `Pack.inDock` are gone, Paragon's berth (tag SHOP) and card button point to the Shop, and the lone last berth is centred in the rack. A Boosters section later is one more entry in `ShopCatalog.Sections()`. Art: placeholders from existing assets (the dock's star dust glyph, Paragon's hull, a NO ADS tile); the pink-heart pack art is unused. Tests: `ShopScreenTest`, plus the updated `ShopTest`, `SupportPurchaseTest`, `ParagonPurchaseTest`, `PremiumShipTest`.
+- **UI after the Shop PR (current):** a Shop screen (`Shop/ShopPanel.cs`, rows from `Shop/ShopCatalog.cs`) opens over the home menu from a SHOP row under Space dock (`Shop/ShopHomeEntry.cs`; on every platform). It scrolls and has three sections: ADS (Remove Ads: "Support the devs by removing the ads", Play's price, OWNED once bought, no second purchase), SHIP (Paragon, with its leaderboard warning and no ownership gate since 2026-11-08, formerly "OWN 5 SHIPS") and STAR DUST (1,000, 3,000, 10,000 since 1.3.0, each with Play's price, repeatable). Rows with no price read UNAVAILABLE and do nothing. Purchase results keep the existing toasts; the dust read-out follows `SupportPurchase.Rewarded`. Restore is automatic (the owned-purchases query on every launch and focus return), and the Shop says so. The dock no longer sells anything: the pack tiles and `Pack.inDock` are gone, Paragon's berth (tag SHOP) and card button point to the Shop, and the lone last berth is centred in the rack. A Boosters section later is one more entry in `ShopCatalog.Sections()`. Art: placeholders from existing assets (the dock's star dust glyph, Paragon's hull, a NO ADS tile); the pink-heart pack art is unused. Tests: `ShopScreenTest`, plus the updated `ShopTest`, `SupportPurchaseTest`, `ParagonPurchaseTest`, `PremiumShipTest`.
 - **Editor/dev:** `SupportPurchase.Simulate()` and `PreRegistrationReward.Simulate()` (developer mode only) via `Editor/Tools/PreRegistrationRewardMenu.cs`.
 - **Tests (run on CI only):** `PreRegistrationRewardTest`, `SupportPurchaseTest`, `ParagonPurchaseTest`, `PremiumShipTest` (all in `Pause/Assets/Editor/Tests/`).
 
@@ -110,9 +114,9 @@ Apple product ids are free-form per app, so the Play ids are reused unchanged: o
 |---|---|---|---|---|---|
 | Paragon Ship | `me.hapticgate.pause.ship_paragon` | Non-Consumable | 4.99 | Paragon Ship | Unlock the premium Paragon ship. |
 | Remove Ads | `me.hapticgate.pause.remove_ads` | Non-Consumable | 3.99 | Remove Ads | Remove all forced ads, forever. |
-| Star Dust 850 | `support_developer_850` | Consumable | 3.99 | 850 Star Dust | 850 star dust to spend in the game. |
-| Star Dust 2500 | `support_developer_2500` | Consumable | 9.99 | 2,500 Star Dust | 2,500 star dust to spend in the game. |
-| Star Dust 6000 | `stardust_6000` | Consumable | 19.99 | 6,000 Star Dust | 6,000 star dust to spend in the game. |
+| Star Dust 850 | `support_developer_850` | Consumable | 3.99 | 1,000 Star Dust | 1,000 star dust to spend in the game. |
+| Star Dust 2500 | `support_developer_2500` | Consumable | 9.99 | 3,000 Star Dust | 3,000 star dust to spend in the game. |
+| Star Dust 6000 | `stardust_6000` | Consumable | 19.99 | 10,000 Star Dust | 10,000 star dust to spend in the game. |
 
 Notes:
 - Apple prices come from its own price points; the nearest US points are used above (Play's 10.00 and 20.00 become 9.99 and 19.99). Keep value per dust consistent across the three packs. Pick the same or comparable points for other territories, or accept Apple's auto-conversion.

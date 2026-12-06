@@ -111,12 +111,13 @@ public static class ShopScreenTest
               sections.Count == 5 && sections[4].label == "FREE STAR DUST" && sections[4].rows.Count == (ShopCatalog.QuickAdOffered ? 2 : 1) && sections[4].rows[0].kind == ShopRowKind.WatchAd && (!ShopCatalog.QuickAdOffered || sections[4].rows[1].kind == ShopRowKind.QuickAd) && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
               sections[3].label == "BOOSTERS" && sections[3].rows.Count == 4 && sections[3].rows[3].kind == ShopRowKind.AtomRush);
         var rows = ShopCatalog.Rows();
-        Check("rows: Remove Ads, Paragon, 850 / 2,500 / 6,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 11 : 10) &&
+        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 11 : 10) &&
               rows[9].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[10].title == ShopCatalog.QuickAdTitle) && rows[8].kind == ShopRowKind.AtomRush && rows[8].IsBooster && rows[8].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
               rows[5].kind == ShopRowKind.DustBooster && rows[6].kind == ShopRowKind.HazardClear && rows[7].kind == ShopRowKind.HomingAtoms &&
               rows[7].IsBooster &&
               rows[0].kind == ShopRowKind.RemoveAds && rows[1].kind == ShopRowKind.Paragon &&
-              rows[2].pack.dust == 850 && rows[3].pack.dust == 2500 && rows[4].pack.dust == 6000);
+              rows[2].pack == SupportPurchase.Small && rows[3].pack == SupportPurchase.Large && rows[4].pack == SupportPurchase.Huge &&
+              rows[2].pack.dust == 1000 && rows[3].pack.dust == 3000 && rows[4].pack.dust == 10000);
         Check("QUICK AD is offered only with a short rewarded format", ShopCatalog.QuickAdOffered == AdProviderChoice.HasQuickFormat);
         Check("Remove Ads row says what it does", rows[0].subtitle == "Support the devs by removing the ads");
 
@@ -157,7 +158,7 @@ public static class ShopScreenTest
         Check("Paragon owned: reads OWNED and is not buyable",
               ShopCatalog.ParagonRow().state == ShopRowState.Owned && !ShopCatalog.ParagonRow().Tappable && !ParagonPurchase.RequestBuy());
         Check("packs are repeatable: still buyable after other purchases", ShopCatalog.PackRow(SupportPurchase.Small).Tappable);
-        Check("dust pack row text uses the pack label", ShopCatalog.PackRow(SupportPurchase.Huge).title == "+6,000 STAR DUST");
+        Check("dust pack row text uses the pack label", ShopCatalog.PackRow(SupportPurchase.Huge).title == "+10,000 STAR DUST");
         Reset();
     }
 
@@ -351,7 +352,8 @@ public static class ShopScreenTest
         Check("the held line is readable (min size >= 15) and does not overlap the description",
               panel.RowStatus(5).resizeTextMinSize >= 15 && panel.RowSwitchLabel(5).resizeTextMinSize >= 15 &&
               panel.RowStatus(5).rectTransform.anchoredPosition.y - panel.RowStatus(5).rectTransform.sizeDelta.y >= panel.RowSubtitle(5).rectTransform.anchoredPosition.y - .5f);
-        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1234f);
+        // (the small pack pays 1,000: 1,084 + 1,000 = 2,084)
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 2084f - SupportPurchase.Small.dust);
         foreach (string k in BoosterKeys) PlayerPrefs.DeleteKey(k);
         Boosters.Reload();
         panel.Refresh();
@@ -359,7 +361,7 @@ public static class ShopScreenTest
         // a pack paid while open: the balance follows
         SupportPurchase.Handle(new PlayPurchase { productId = SupportPurchase.Small.productId, token = "shop-t1", state = PlayPurchaseState.Purchased },
                                (t, done) => done(true));
-        Check("a pack grant starts the burst; the shown total begins at the old balance", panel.FxActive && panel.DustText.text == "1,234" && Mathf.FloorToInt(StarDustLedger.Saved) == 2084);
+        Check("a pack grant starts the burst; the shown total begins at the old balance", panel.FxActive && panel.DustText.text == (2084 - SupportPurchase.Small.dust).ToString("N0") && Mathf.FloorToInt(StarDustLedger.Saved) == 2084);
         RunFx(panel);
         Check("after a pack is granted the balance updates (count-up ends at the true balance)", !panel.FxActive && panel.DustText.text == "2,084");
 
@@ -459,8 +461,8 @@ public static class ShopScreenTest
         AdProviderChoice.RemoteSource = remoteWas; AdProviderChoice.ResetForTests();
         ShopPanel.Open();
 
-        // the timeline itself: 50, and a 6,000 pack, take about the same time and land exactly
-        foreach (int amount in new[] { 40, 50, 100, 850, 2500, 6000 })
+        // the timeline itself: 50, and a 10,000 pack, take about the same time and land exactly
+        foreach (int amount in new[] { 40, 50, 100, SupportPurchase.Small.dust, SupportPurchase.Large.dust, SupportPurchase.Huge.dust })
         {
             var m = new ShopDustFx(null);
             m.Begin(Vector2.zero, new Vector2(100f, 100f), 1000, 1000 + amount, null);

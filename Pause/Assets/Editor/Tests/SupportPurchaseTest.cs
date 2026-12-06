@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// Star dust packs (repeatable: 850, 2,500, 6,000): granted once per
+// Star dust packs (repeatable: 1,000, 3,000, 10,000): granted once per
 // purchase token, only when Purchased, only for its product, never twice after
 // a failed consume, and a new purchase (new token) pays again.
 //
@@ -29,6 +29,11 @@ public static class SupportPurchaseTest
 
     static float Dust { get { return PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey); } }
 
+    // The packs' amounts, read from the table (the explicit 1,000 / 3,000 / 10,000 check is the first one below).
+    static float S { get { return SupportPurchase.Small.dust; } }
+    static float L { get { return SupportPurchase.Large.dust; } }
+    static float H { get { return SupportPurchase.Huge.dust; } }
+
     public static int Execute()
     {
         failures = 0;
@@ -50,17 +55,17 @@ public static class SupportPurchaseTest
         try
         {
             Check("product ids", SupportPurchase.Large.productId == "support_developer_2500" && SupportPurchase.Small.productId == "support_developer_850");
-            Check("pays 2500 and 850", SupportPurchase.Large.dust == 2500 && SupportPurchase.Small.dust == 850);
+            Check("the shipped packs pay 1,000 / 3,000 / 10,000", SupportPurchase.Small.dust == 1000 && SupportPurchase.Large.dust == 3000 && SupportPurchase.Huge.dust == 10000);
             Check("thank-you toast shows each pack's amount",
-                  SupportPurchase.Large.grantedMessage == "+2,500 star dust" &&
-                  SupportPurchase.Small.grantedMessage == "+850 star dust");
+                  SupportPurchase.Large.grantedMessage == "+3,000 star dust" &&
+                  SupportPurchase.Small.grantedMessage == "+1,000 star dust");
             Check("routing finds the right pack", SupportPurchase.ForProduct("support_developer_850") == SupportPurchase.Small &&
                   SupportPurchase.ForProduct("support_developer_2500") == SupportPurchase.Large && SupportPurchase.ForProduct("x") == null);
 
             var r = SupportPurchase.Handle(Buy("tok-1"), autoOk);
             Check("purchased is granted", r == SupportPurchase.Result.Granted);
-            Check("pays 2,500 star dust", Mathf.Approximately(Dust, 2510f));
-            Check("raises Rewarded with the amount", rewarded == 2500);
+            Check("pays the large pack's star dust", Mathf.Approximately(Dust, 10f + L));
+            Check("raises Rewarded with the amount", rewarded == (int)L);
             Check("consumed once", consumes == 1);
             Check("token forgotten after a confirmed consume", SupportPurchase.GrantedTokens().Count == 0);
 
@@ -69,41 +74,41 @@ public static class SupportPurchaseTest
             // must not read as a fresh purchase now that GrantedTokens has let it go.
             r = SupportPurchase.Handle(Buy("tok-1"), autoOk);
             Check("the same token delivered again after its consume does not pay again",
-                  r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 2510f) && rewarded == 2500);
+                  r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 10f + L) && rewarded == (int)L);
             Check("nor is it consumed again", consumes == 1);
 
             // Repeatable: a second purchase with a new token pays again.
             consumes = 0;
             r = SupportPurchase.Handle(Buy("tok-2"), autoOk);
-            Check("a new purchase pays again", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 5010f));
+            Check("a new purchase pays again", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 10f + 2 * L));
             Check("and is consumed", consumes == 1);
 
             // Pending waits.
             consumes = 0;
             r = SupportPurchase.Handle(Buy("tok-p", PlayPurchaseState.Pending), autoOk);
             Check("pending is not granted", r == SupportPurchase.Result.Pending);
-            Check("pending pays and consumes nothing", Mathf.Approximately(Dust, 5010f) && consumes == 0);
+            Check("pending pays and consumes nothing", Mathf.Approximately(Dust, 10f + 2 * L) && consumes == 0);
             r = SupportPurchase.Handle(Buy("tok-p", PlayPurchaseState.Unspecified), autoOk);
-            Check("unspecified state is ignored", r == SupportPurchase.Result.Ignored && Mathf.Approximately(Dust, 5010f));
+            Check("unspecified state is ignored", r == SupportPurchase.Result.Ignored && Mathf.Approximately(Dust, 10f + 2 * L));
             r = SupportPurchase.Handle(Buy("tok-p"), autoOk);
-            Check("pays once it becomes Purchased", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 7510f));
+            Check("pays once it becomes Purchased", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 10f + 3 * L));
 
             // Wrong product / no token.
             consumes = 0;
             r = SupportPurchase.Handle(Buy("tok-x", PlayPurchaseState.Purchased, PreRegistrationReward.ProductId), autoOk);
             Check("other product is ignored", r == SupportPurchase.Result.Ignored);
-            Check("other product pays and consumes nothing", Mathf.Approximately(Dust, 7510f) && consumes == 0);
+            Check("other product pays and consumes nothing", Mathf.Approximately(Dust, 10f + 3 * L) && consumes == 0);
             r = SupportPurchase.Handle(Buy(""), autoOk);
             Check("no token is ignored", r == SupportPurchase.Result.Ignored);
 
             // Failed consume: token kept, retry consumes without paying again.
             consumes = 0;
             r = SupportPurchase.Handle(Buy("tok-3"), failing);
-            Check("failed-consume purchase is still granted", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 10010f));
+            Check("failed-consume purchase is still granted", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 10f + 4 * L));
             Check("token kept while the consume is unconfirmed", SupportPurchase.GrantedTokens().Contains("tok-3"));
             SupportPurchase.ResetSession();   // next launch
             r = SupportPurchase.Handle(Buy("tok-3"), autoOk);
-            Check("retry does not pay again", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 10010f));
+            Check("retry does not pay again", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 10f + 4 * L));
             Check("retry consumes", consumes == 2);
             Check("token forgotten once the retry consumed", SupportPurchase.GrantedTokens().Count == 0);
 
@@ -111,31 +116,31 @@ public static class SupportPurchaseTest
             consumes = 0;
             SupportPurchase.Handle(Buy("tok-4"), hanging);
             r = SupportPurchase.Handle(Buy("tok-4"), hanging);
-            Check("duplicate delivery pays once", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 12510f));
+            Check("duplicate delivery pays once", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 10f + 5 * L));
             Check("duplicate delivery consumes once", consumes == 1);
             pendingDone(true);
             Check("consume answer clears the token", SupportPurchase.GrantedTokens().Count == 0);
 
-            // The 850 pack: same rules, its own amount, tokens shared in one list.
+            // The small pack: same rules, its own amount, tokens shared in one list.
             consumes = 0; rewarded = 0;
             float before = Dust;
             r = SupportPurchase.Handle(Buy("small-1", PlayPurchaseState.Purchased, "support_developer_850"), autoOk);
-            Check("850 pack is granted and pays 850", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 850f) && rewarded == 850);
-            Check("850 pack is consumed", consumes == 1 && SupportPurchase.GrantedTokens().Count == 0);
+            Check("small pack is granted and pays 1,000", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + S) && rewarded == (int)S);
+            Check("small pack is consumed", consumes == 1 && SupportPurchase.GrantedTokens().Count == 0);
             r = SupportPurchase.Handle(Buy("small-2", PlayPurchaseState.Purchased, "support_developer_850"), autoOk);
-            Check("850 pack repeats and pays again", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 1700f));
+            Check("small pack repeats and pays again", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 2 * S));
             r = SupportPurchase.Handle(Buy("small-3", PlayPurchaseState.Purchased, "support_developer_850"), failing);
-            Check("850 failed consume still pays", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 2550f));
+            Check("small failed consume still pays", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 3 * S));
             SupportPurchase.ResetSession();
             r = SupportPurchase.Handle(Buy("small-3", PlayPurchaseState.Purchased, "support_developer_850"), autoOk);
-            Check("850 retry does not pay twice", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + 2550f) && SupportPurchase.GrantedTokens().Count == 0);
+            Check("small retry does not pay twice", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + 3 * S) && SupportPurchase.GrantedTokens().Count == 0);
             r = SupportPurchase.Handle(Buy("small-p", PlayPurchaseState.Pending, "support_developer_850"), autoOk);
-            Check("850 pending waits", r == SupportPurchase.Result.Pending && Mathf.Approximately(Dust, before + 2550f));
+            Check("small pending waits", r == SupportPurchase.Result.Pending && Mathf.Approximately(Dust, before + 3 * S));
 
-            // The 6,000 pack ($20): same rules, never pays twice after a failed consume.
+            // The 10,000 pack ($19.99): same rules, never pays twice after a failed consume.
             var huge = SupportPurchase.Huge;
-            Check("6000 pack: id, amount, message, sold in the Shop",
-                  huge.productId == "stardust_6000" && huge.dust == 6000 && huge.grantedMessage == "+6,000 star dust" &&
+            Check("huge pack: id (old name kept), amount, message, sold in the Shop",
+                  huge.productId == "stardust_6000" && huge.dust == 10000 && huge.grantedMessage == "+10,000 star dust" &&
                   SupportPurchase.Packs.Length == 3 && SupportPurchase.Packs[2] == huge &&
                   SupportPurchase.ForProduct("stardust_6000") == huge);
             Check("no player text says support the developer",
@@ -144,17 +149,17 @@ public static class SupportPurchaseTest
             consumes = 0; rewarded = 0;
             before = Dust;
             r = SupportPurchase.Handle(Buy("huge-1", PlayPurchaseState.Purchased, "stardust_6000"), failing);
-            Check("6000 pays once even when the consume fails", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 6000f) && rewarded == 6000);
-            Check("6000 token kept until the consume is confirmed", SupportPurchase.GrantedTokens().Contains("huge-1"));
+            Check("huge pays once even when the consume fails", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + H) && rewarded == (int)H);
+            Check("huge token kept until the consume is confirmed", SupportPurchase.GrantedTokens().Contains("huge-1"));
             r = SupportPurchase.Handle(Buy("huge-1", PlayPurchaseState.Purchased, "stardust_6000"), failing);
-            Check("6000 failed consume retried same session pays nothing", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + 6000f));
+            Check("huge failed consume retried same session pays nothing", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + H));
             SupportPurchase.ResetSession();   // next launch
             r = SupportPurchase.Handle(Buy("huge-1", PlayPurchaseState.Purchased, "stardust_6000"), autoOk);
-            Check("6000 retry after relaunch consumes without paying again", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + 6000f) && SupportPurchase.GrantedTokens().Count == 0);
+            Check("huge retry after relaunch consumes without paying again", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + H) && SupportPurchase.GrantedTokens().Count == 0);
             r = SupportPurchase.Handle(Buy("huge-2", PlayPurchaseState.Purchased, "stardust_6000"), autoOk);
-            Check("6000 repeats with a new token", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 12000f));
+            Check("huge repeats with a new token", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 2 * H));
             r = SupportPurchase.Handle(Buy("huge-p", PlayPurchaseState.Pending, "stardust_6000"), autoOk);
-            Check("6000 pending pays nothing", r == SupportPurchase.Result.Pending && Mathf.Approximately(Dust, before + 12000f));
+            Check("huge pending pays nothing", r == SupportPurchase.Result.Pending && Mathf.Approximately(Dust, before + 2 * H));
 
             // A pack needs a price and a launcher; buying is one at a time, per pack.
             var big = SupportPurchase.Large; var small = SupportPurchase.Small;

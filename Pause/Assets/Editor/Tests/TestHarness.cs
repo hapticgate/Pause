@@ -522,6 +522,9 @@ public static class TestHarness
         }
     }
 
+    // The keys a Sandbox saves and puts back (tests check a new key is covered).
+    public static List<string> SandboxKeys() { return new List<string>(PrefsKeys()); }
+
     // Every PlayerPrefs key the game writes that a suite can reach, directly
     // or through component Start()s (shop, WorldManager, DeveloperUnlocks).
     static IEnumerable<string> PrefsKeys()
@@ -546,6 +549,8 @@ public static class TestHarness
         }
         // Limit-break steps bought per ship (ShipLimitBreak).
         for (int i = 0; i <= shopingShips.RosterTotal; i++) { keys.Add(ShipLimitBreak.HeartsKey(i)); keys.Add(ShipLimitBreak.DronesKey(i)); }
+        // ...and the one-time "NEW: LIMIT BREAK" callout (LimitBreakCue).
+        keys.Add(LimitBreakCue.CalloutSeenKey);
 
         // Achievement state (unlocked / claimed / counters / store marks / schema) and the legacy counts it migrates from.
         keys.AddRange(AchievementStore.AllKeys());

@@ -52,6 +52,13 @@ public static class ScreenFitScreens
         // (the padding makes the picker finger-sized; the card sits on top, so no tap is stolen or ambiguous).
         new FitWaiver { screen = "dock-popup", kind = "OVERLAP", element = "~DockStartWorld",
                         reason = "modal ship card over the start-world picker's invisible tap padding" },
+        // The LIMIT row's +HEART / +DRONE chips (DockPopup.LimitBreak, 1.3.0) were first put under screen-fit by the LIMIT BREAK
+        // cue's screen: their touch strips (24 drawn + 8 above and below) are 34 dp and reach 8 units into the swatch slots.
+        // Pre-existing row geometry, flagged to the user (2026-12-05); a fix needs a taller card or a re-laid LIMIT row.
+        new FitWaiver { screen = "dock-popup-limit-cue", kind = "TAPSIZE", element = "/Limit/",
+                        reason = "pre-existing LIMIT row chips under 48 dp (flagged, 2026-12-05)" },
+        new FitWaiver { screen = "dock-popup-limit-cue", kind = "OVERLAP", element = "/Limit/",
+                        reason = "pre-existing LIMIT row chips' touch strips reach into the swatch slots (flagged, 2026-12-05)" },
         // Developer-only rows: left as they are on purpose (user decision).
         new FitWaiver { screen = "options", kind = "TAPSIZE", element = "/Developer",
                         reason = "DEVELOPER-ONLY rows (DeveloperUnlocks.Available builds; not shipped to players): left as is by decision" },
@@ -110,6 +117,7 @@ public static class ScreenFitScreens
         new FitScreen { id = "dock-popup-buy", fullBleed = true, scene = "shopS6", title = "Dock popup: unbought ship", stage = r => Dock(r, 4, false) },
         new FitScreen { id = "dock-popup-top-row", fullBleed = true, scene = "shopS6", title = "Dock popup: top-row ship (flips below)", stage = r => Dock(r, -1, false) },
         new FitScreen { id = "dock-popup-edge", fullBleed = true, scene = "shopS6", title = "Dock popup: edge-column ship", stage = r => Dock(r, -2, false) },
+        new FitScreen { id = "dock-popup-limit-cue", fullBleed = true, scene = "shopS6", title = "Dock: LIMIT BREAK cue (berth frame + pill, promoted card row)", stage = r => DockLimitCue(r, true) },
         new FitScreen { id = "game-launch", scene = "gameS1", title = "Run start: READY countdown", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Launch) },
         new FitScreen { id = "game-paused", scene = "gameS1", title = "Paused: PAUSED label, quick actions", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Paused) },
         new FitScreen { id = "game-popups", scene = "gameS1", title = "Score popups, banner, codex toast", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Popups) },
@@ -1176,6 +1184,37 @@ public static class ScreenFitScreens
         for (int k = 0; k < 20; k++)
             foreach (var thruster in UnityEngine.Object.FindObjectsByType<ShipThruster>(FindObjectsSortMode.None)) thruster.SendMessage("LateUpdate");
         DevBadge(rig);
+    }
+
+    // The LIMIT BREAK cue (LimitBreakCue): ship 8 at its final upgrade, never broken -- its berth's electric frame and LIMIT BREAK
+    // pill, and (selected) the card's promoted LIMIT row. The one-time callout is marked seen unless `callout` asks for it.
+    internal static void DockLimitCue(ScreenFitRig rig, bool select, bool callout = false)
+    {
+        Dock(rig, 0, false);
+        for (int n = 1; n < ShipSkins.CountFor(8); n++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(8, n), 1);
+        ShipLimitBreak.SetStored(8, 0, 0);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 2600f);
+        if (callout) PlayerPrefs.DeleteKey(LimitBreakCue.CalloutSeenKey); else PlayerPrefs.SetInt(LimitBreakCue.CalloutSeenKey, 1);
+        var dock = SpaceDock.Instance;
+        dock.RefreshStatuses();
+        dock.Relayout();
+        rig.Sync();
+        dock.Relayout();
+        var bay = dock.bays[8];
+        if (bay.ShowsLimitCue) bay.LimitCueBlink.Step(.2f);
+        if (select)
+        {
+            dock.Select(8);
+            dock.bays[8].SnapPower();
+            dock.popup.SkipAppear();
+            dock.popup.SendMessage("LateUpdate");
+            dock.popup.TickLimitCue(LimitBreakCue.SweepSeconds * .45f);   // a still mid-sweep
+            Canvas.ForceUpdateCanvases();
+            PopupChecks(rig, dock, 8);
+        }
+        else if (dock.Selected > 0) dock.UndoSelection();
+        for (int k = 0; k < 20; k++)
+            foreach (var thruster in UnityEngine.Object.FindObjectsByType<ShipThruster>(FindObjectsSortMode.None)) thruster.SendMessage("LateUpdate");
     }
 
     // The parking lot's own layout floors (DOCKLOT findings): the right mode for the shape, every bay present and

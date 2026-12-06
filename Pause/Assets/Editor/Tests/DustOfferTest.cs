@@ -89,14 +89,15 @@ public static class DustOfferTest
 
     static void PackChoice()
     {
-        var dust = new List<int> { 850, 2500, 6000 };
+        var dust = new List<int> { SupportPurchase.Small.dust, SupportPurchase.Large.dust, SupportPurchase.Huge.dust };
         var all = new List<bool> { true, true, true };
-        Check("bonus: 25% rounded up (850 -> 213, 2,500 -> 625, 6,000 -> 1,500), none for nothing",
-              DustOfferRules.BonusFor(850) == 213 && DustOfferRules.BonusFor(2500) == 625 && DustOfferRules.BonusFor(6000) == 1500
-              && DustOfferRules.BonusFor(0) == 0 && DustOfferRules.TotalFor(850) == 1063);
-        Check("the shipped packs are the existing 850 / 2,500 / 6,000 (no new products)",
-              SupportPurchase.Packs.Length == 3 && SupportPurchase.Small.dust == 850 && SupportPurchase.Large.dust == 2500
-              && SupportPurchase.Huge.dust == 6000);
+        Check("bonus: 25% rounded up (1,000 -> 250, 3,000 -> 750, 10,000 -> 2,500, 850 -> 213), none for nothing",
+              DustOfferRules.BonusFor(1000) == 250 && DustOfferRules.BonusFor(3000) == 750 && DustOfferRules.BonusFor(10000) == 2500
+              && DustOfferRules.BonusFor(850) == 213 && DustOfferRules.BonusFor(0) == 0 && DustOfferRules.TotalFor(1000) == 1250);
+        Check("the shipped packs are 1,000 / 3,000 / 10,000 on the existing products (no new products)",
+              SupportPurchase.Packs.Length == 3 && SupportPurchase.Small.dust == 1000 && SupportPurchase.Large.dust == 3000
+              && SupportPurchase.Huge.dust == 10000 && SupportPurchase.Small.productId == "support_developer_850"
+              && SupportPurchase.Large.productId == "support_developer_2500" && SupportPurchase.Huge.productId == "stardust_6000");
         Check("shortfall: whole dust, a fraction never hides a missing unit, affordable = 0",
               DustOfferRules.Shortfall(3200f, 2600f) == 600 && DustOfferRules.Shortfall(3200f, 2600.9f) == 600
               && DustOfferRules.Shortfall(3200f, 3200f) == 0 && DustOfferRules.Shortfall(3200f, 9000f) == 0
@@ -104,8 +105,8 @@ public static class DustOfferTest
 
         var cases = new[]
         {
-            new[] { 0, -1 }, new[] { -5, -1 }, new[] { 1, 0 }, new[] { 600, 0 }, new[] { 850, 0 }, new[] { 1063, 0 },
-            new[] { 1064, 1 }, new[] { 2500, 1 }, new[] { 3125, 1 }, new[] { 3126, 2 }, new[] { 7500, 2 }, new[] { 7501, -1 },
+            new[] { 0, -1 }, new[] { -5, -1 }, new[] { 1, 0 }, new[] { 600, 0 }, new[] { 1000, 0 }, new[] { 1250, 0 },
+            new[] { 1251, 1 }, new[] { 3000, 1 }, new[] { 3750, 1 }, new[] { 3751, 2 }, new[] { 12500, 2 }, new[] { 12501, -1 },
         };
         foreach (var c in cases)
             Check("shortfall " + c[0] + " -> " + (c[1] < 0 ? "no offer" : dust[c[1]] + " pack"),
@@ -118,8 +119,8 @@ public static class DustOfferTest
         Check("no store prices (iOS without products, editor): no offer",
               DustOfferRules.ChoosePack(600, dust, new List<bool> { false, false, false }) == -1);
         Check("pack order does not matter: smallest covering wins",
-              DustOfferRules.ChoosePack(900, new List<int> { 6000, 2500, 850 }, all) == 2
-              && DustOfferRules.ChoosePack(1100, new List<int> { 6000, 2500, 850 }, all) == 1);
+              DustOfferRules.ChoosePack(900, new List<int> { 10000, 3000, 1000 }, all) == 2
+              && DustOfferRules.ChoosePack(1300, new List<int> { 10000, 3000, 1000 }, all) == 1);
     }
 
     // ---------------------------------------------------------------- pacing
@@ -148,6 +149,10 @@ public static class DustOfferTest
 
     // ---------------------------------------------------------------- bonus exactly once
 
+    // A pack's dust, and its dust + the offer's bonus.
+    static float D(SupportPurchase.Pack p) { return p.dust; }
+    static float T(SupportPurchase.Pack p) { return DustOfferRules.TotalFor(p.dust); }
+
     static void BonusOnce()
     {
         Clear();
@@ -155,19 +160,19 @@ public static class DustOfferTest
         DustOfferBonus.Arm(pack);
         var r = SupportPurchase.Handle(Buy("GPA.offer-1", pack), Ok);
         pack.EndBuy();
-        Check("offer purchase: pack dust + 625 bonus in one grant",
-              r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 3125f) && DustOfferBonus.WasPaid("GPA.offer-1"));
-        Check("offer purchase: the toast names the bonus", SupportPurchase.LastGrantedMessage == "+2,500 star dust +625 bonus");
+        Check("offer purchase: pack dust + 750 bonus in one grant",
+              r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, 3750f) && DustOfferBonus.WasPaid("GPA.offer-1"));
+        Check("offer purchase: the toast names the bonus", SupportPurchase.LastGrantedMessage == "+3,000 star dust +750 bonus");
         Check("offer purchase: the arm is spent", !DustOfferBonus.ArmedFor(pack));
 
         SupportPurchase.Handle(Buy("GPA.offer-1", pack), Ok);
-        Check("replayed token (same session): no second bonus", Mathf.Approximately(Dust, 3125f));
+        Check("replayed token (same session): no second bonus", Mathf.Approximately(Dust, T(pack)));
 
         DustOfferBonus.Arm(pack);   // even with a fresh arm
         SupportPurchase.ResetSession();
         r = SupportPurchase.Handle(Buy("GPA.offer-1", pack), Ok);
         Check("replayed token after a relaunch, re-armed: no dust, no bonus, the arm untouched",
-              r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, 3125f) && DustOfferBonus.ArmedFor(pack));
+              r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, T(pack)) && DustOfferBonus.ArmedFor(pack));
         DustOfferBonus.Disarm();
 
         // A failed consume retried next launch.
@@ -176,7 +181,7 @@ public static class DustOfferTest
         SupportPurchase.ResetSession();
         DustOfferBonus.Arm(SupportPurchase.Small);
         SupportPurchase.Handle(Buy("GPA.offer-2", SupportPurchase.Small), Ok);
-        Check("retried consume: 850 + 213 once", Mathf.Approximately(Dust, 3125f + 1063f));
+        Check("retried consume: 1,000 + 250 once", Mathf.Approximately(Dust, T(pack) + 1250f));
         DustOfferBonus.Disarm();
 
         // Restore on a new device: the synced IAP ledger came down, the device-local marks did not.
@@ -196,24 +201,24 @@ public static class DustOfferTest
     {
         Clear();
         SupportPurchase.Handle(Buy("GPA.plain", SupportPurchase.Large), Ok);
-        Check("a Shop purchase (no offer): no bonus", Mathf.Approximately(Dust, 2500f) && SupportPurchase.LastGrantedMessage == "+2,500 star dust");
+        Check("a Shop purchase (no offer): no bonus", Mathf.Approximately(Dust, D(SupportPurchase.Large)) && SupportPurchase.LastGrantedMessage == "+3,000 star dust");
 
         DustOfferBonus.Arm(SupportPurchase.Small);
         SupportPurchase.Handle(Buy("GPA.other-pack", SupportPurchase.Large), Ok);
         Check("armed for another pack: no bonus, the arm stays for its own pack",
-              Mathf.Approximately(Dust, 5000f) && DustOfferBonus.ArmedFor(SupportPurchase.Small));
+              Mathf.Approximately(Dust, 2 * D(SupportPurchase.Large)) && DustOfferBonus.ArmedFor(SupportPurchase.Small));
 
         SupportPurchase.Small.EndBuy();   // the sheet was cancelled
         SupportPurchase.Handle(Buy("GPA.after-cancel", SupportPurchase.Small), Ok);
         Check("cancelled sheet: the arm ends, a later purchase gets no bonus",
-              !DustOfferBonus.ArmedFor(SupportPurchase.Small) && Mathf.Approximately(Dust, 5850f));
+              !DustOfferBonus.ArmedFor(SupportPurchase.Small) && Mathf.Approximately(Dust, 2 * D(SupportPurchase.Large) + D(SupportPurchase.Small)));
 
         var now = DateTime.UtcNow;
         DustOfferBonus.Now = () => now;
         DustOfferBonus.Arm(SupportPurchase.Small);
         DustOfferBonus.Now = () => now.AddHours(DustOfferBonus.ArmWindowHours + 1);
         SupportPurchase.Handle(Buy("GPA.stale", SupportPurchase.Small), Ok);
-        Check("an arm past the window pays nothing", Mathf.Approximately(Dust, 6700f));
+        Check("an arm past the window pays nothing", Mathf.Approximately(Dust, 2 * D(SupportPurchase.Large) + 2 * D(SupportPurchase.Small)));
         DustOfferBonus.ResetAll();
     }
 
@@ -227,12 +232,12 @@ public static class DustOfferTest
         Check("Play pending: nothing paid yet, the arm ends with the sheet",
               r == SupportPurchase.Result.Pending && Mathf.Approximately(Dust, 0f) && !DustOfferBonus.ArmedFor(pack));
         SupportPurchase.Handle(Buy("GPA.unrelated", pack), Ok);
-        Check("another purchase meanwhile: no bonus", Mathf.Approximately(Dust, 2500f));
+        Check("another purchase meanwhile: no bonus", Mathf.Approximately(Dust, D(pack)));
         SupportPurchase.Handle(Buy("GPA.slow", pack), Ok);
-        Check("Play pending completes: its promised bonus is paid", Mathf.Approximately(Dust, 2500f + 3125f));
+        Check("Play pending completes: its promised bonus is paid", Mathf.Approximately(Dust, D(pack) + T(pack)));
         SupportPurchase.ResetSession();
         SupportPurchase.Handle(Buy("GPA.slow", pack), Ok);
-        Check("...once", Mathf.Approximately(Dust, 5625f));
+        Check("...once", Mathf.Approximately(Dust, D(pack) + T(pack)));
 
         // App Store Ask to Buy: "pending" carries no transaction.
         DustOfferBonus.Arm(SupportPurchase.Small);
@@ -240,7 +245,7 @@ public static class DustOfferTest
         SupportPurchase.Small.EndBuy();
         Check("App Store pending: the arm is held past the sheet", DustOfferBonus.ArmedFor(SupportPurchase.Small));
         SupportPurchase.Handle(Buy("2000000999", SupportPurchase.Small), Ok);
-        Check("App Store approved later: 850 + 213", Mathf.Approximately(Dust, 5625f + 1063f) && !DustOfferBonus.ArmedFor(SupportPurchase.Small));
+        Check("App Store approved later: 1,000 + 250", Mathf.Approximately(Dust, D(pack) + T(pack) + T(SupportPurchase.Small)) && !DustOfferBonus.ArmedFor(SupportPurchase.Small));
     }
 
     static void AppleOnce()
@@ -252,7 +257,7 @@ public static class DustOfferTest
         DustOfferBonus.Arm(SupportPurchase.Small);
         AppleStoreRouter.OnMessage("tx", "7001\t" + small + "\t7001\tpurchased");
         AppleStoreRouter.OnMessage("tx", "7001\t" + small + "\t7001\tpurchased");   // updates + unfinished both deliver it
-        Check("iOS: offer purchase pays 850 + 213 once", Mathf.Approximately(Dust, 1063f));
+        Check("iOS: offer purchase pays 1,000 + 250 once", Mathf.Approximately(Dust, 1250f));
         AppleStoreRouter.OnMessage("finished", "7001");
         SupportPurchase.ResetSession();
         AppleStoreRouter.ResetSession();
@@ -260,7 +265,7 @@ public static class DustOfferTest
         AppleStoreRouter.Toast = t => { };
         DustOfferBonus.Arm(SupportPurchase.Small);
         AppleStoreRouter.OnMessage("tx", "7001\t" + small + "\t7001\tpurchased");
-        Check("iOS: a redelivery after a relaunch (re-armed): no dust, no bonus", Mathf.Approximately(Dust, 1063f));
+        Check("iOS: a redelivery after a relaunch (re-armed): no dust, no bonus", Mathf.Approximately(Dust, T(SupportPurchase.Small)));
         DustOfferBonus.Disarm();
     }
 
@@ -272,21 +277,21 @@ public static class DustOfferTest
         Price(pack, "$9.99", () => { SupportPurchase.Simulate(pack); pack.EndBuy(); });
         var offer = new DustOffer.Offer { shipId = 3, price = 3000, balance = 0, shortfall = 3000, pack = pack, bonus = DustOfferRules.BonusFor(pack.dust) };
         Check("Simulate through the offer: BUY opens the (simulated) sheet", DustOffer.Buy(offer));
-        Check("Simulate through the offer: 2,500 + 625", Mathf.Approximately(Dust, 3125f));
+        Check("Simulate through the offer: 3,000 + 750", Mathf.Approximately(Dust, 3750f));
         SupportPurchase.Simulate(pack);
-        Check("Simulate again without the offer: 2,500, no bonus", Mathf.Approximately(Dust, 5625f));
+        Check("Simulate again without the offer: 3,000, no bonus", Mathf.Approximately(Dust, T(pack) + D(pack)));
         Check("simulated purchases never reach the IAP ledger", IapDustLedger.LifetimeDust == 0);
 
         // A simulated token is not in the IAP ledger, so a relaunch can re-grant its pack (developer only) -- the
         // bonus's own paid marks still stop a second bonus.
         DustOfferBonus.Arm(pack);
         SupportPurchase.Handle(Buy("simulated-42", pack), Ok);
-        Check("simulated token via offer: bonus", Mathf.Approximately(Dust, 5625f + 3125f));
+        Check("simulated token via offer: bonus", Mathf.Approximately(Dust, 2 * T(pack) + D(pack)));
         SupportPurchase.ResetSession();
         PlayerPrefs.DeleteKey(SupportPurchase.GrantedKey);
         DustOfferBonus.Arm(pack);
         SupportPurchase.Handle(Buy("simulated-42", pack), Ok);
-        Check("simulated token re-granted after a relaunch: pack only, bonus never twice", Mathf.Approximately(Dust, 8750f + 2500f));
+        Check("simulated token re-granted after a relaunch: pack only, bonus never twice", Mathf.Approximately(Dust, 2 * T(pack) + 2 * D(pack)));
         DustOfferBonus.Disarm();
 
         // BUY that the store refuses (a sheet already open): no arm left behind.
@@ -300,12 +305,12 @@ public static class DustOfferTest
         Clear();
         DustOfferBonus.Arm(SupportPurchase.Large);
         SupportPurchase.Handle(Buy("GPA.ledger", SupportPurchase.Large), Ok);
-        Check("ledger: the pack's 2,500 only, not the 625 bonus",
-              IapDustLedger.LifetimeDust == 2500 && IapDustLedger.SinceResetDust == 2500 && Mathf.Approximately(Dust, 3125f));
-        // All 3,125 spent, then a reset: 2,500 back at 100%, the 625 bonus at the earned 60% (375).
-        var b = SeasonRefund.Lines(3125, IapDustLedger.SinceResetDust, SeasonConfig.EarnedRefundPercent);
-        Check("reset: the bonus is refunded as earned dust (2,500 + 375)",
-              b.purchasedRefund == 2500 && b.earnedSpent == 625 && b.earnedRefund == 375 && b.Total == 2875);
+        Check("ledger: the pack's 3,000 only, not the 750 bonus",
+              IapDustLedger.LifetimeDust == 3000 && IapDustLedger.SinceResetDust == 3000 && Mathf.Approximately(Dust, 3750f));
+        // All 3,750 spent, then a reset: 3,000 back at 100%, the 750 bonus at the earned 60% (450).
+        var b = SeasonRefund.Lines(3750, IapDustLedger.SinceResetDust, SeasonConfig.EarnedRefundPercent);
+        Check("reset: the bonus is refunded as earned dust (3,000 + 450)",
+              b.purchasedRefund == 3000 && b.earnedSpent == 750 && b.earnedRefund == 450 && b.Total == 3450);
     }
 
     // ---------------------------------------------------------------- the seam and the card
@@ -325,12 +330,17 @@ public static class DustOfferTest
 
         Check("seam: no next upgrade -> no offer", !DustOffer.TryBuild(6, 0f, out o));
         Check("seam: affordable -> no offer", !DustOffer.TryBuild(5, 3200f, out o));
-        Check("seam: 600 short -> the 850 pack", DustOffer.TryBuild(5, 2600f, out o) && o.pack == SupportPurchase.Small
-              && o.shortfall == 600 && o.price == 3200 && o.bonus == 213 && o.Total == 1063 && o.Left == 463);
-        Check("seam: 1,200 short -> the 2,500 pack (850 + 213 does not cover it)",
-              DustOffer.TryBuild(5, 2000f, out o) && o.pack == SupportPurchase.Large);
+        Check("seam: 600 short -> the 1,000 pack", DustOffer.TryBuild(5, 2600f, out o) && o.pack == SupportPurchase.Small
+              && o.shortfall == 600 && o.price == 3200 && o.bonus == 250 && o.Total == 1250 && o.Left == 650);
+        Check("seam: 1,200 short -> still the 1,000 pack (1,000 + 250 covers it)",
+              DustOffer.TryBuild(5, 2000f, out o) && o.pack == SupportPurchase.Small && o.Left == 50);
+        Check("seam: 1,300 short -> the 3,000 pack (1,000 + 250 does not cover it)",
+              DustOffer.TryBuild(5, 1900f, out o) && o.pack == SupportPurchase.Large);
         DustOffer.NextUpgradePrice = id => 12000;   // what a limit-break step could cost
-        Check("seam: 12,000 short -> no pack covers it -> no offer", !DustOffer.TryBuild(5, 0f, out o));
+        Check("seam: 12,000 short -> the 10,000 pack (10,000 + 2,500 covers it)",
+              DustOffer.TryBuild(5, 0f, out o) && o.pack == SupportPurchase.Huge && o.Left == 500);
+        DustOffer.NextUpgradePrice = id => 13000;
+        Check("seam: 13,000 short -> no pack covers it -> no offer", !DustOffer.TryBuild(5, 0f, out o));
         DustOffer.NextUpgradePrice = id => id == 5 ? 3200 : (int?)null;
 
         Check("the default seam reads the next unbought colour (UpgradeOfferStore.NextSkin)",
@@ -349,8 +359,8 @@ public static class DustOfferTest
         if (card != null)
         {
             Check("card: honest numbers", card.NeedText.text == "COSTS 3,200  /  YOU HAVE 2,600  /  600 SHORT"
-                  && card.PackText.text == "850 STARDUST" && card.BonusText.text == "+213 BONUS (+25%)"
-                  && card.ResultText.text == "YOU GET 1,063  /  463 LEFT AFTER THE UPGRADE");
+                  && card.PackText.text == "1,000 STARDUST" && card.BonusText.text == "+250 BONUS (+25%)"
+                  && card.ResultText.text == "YOU GET 1,250  /  650 LEFT AFTER THE UPGRADE");
             var buyLabel = card.BuyButton.GetComponentInChildren<UnityEngine.UI.Text>();
             var noLabel = card.DeclineButton.GetComponentInChildren<UnityEngine.UI.Text>();
             Check("card: the store's own price on BUY, NOT NOW the same size",

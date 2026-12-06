@@ -16,6 +16,9 @@ using UnityEngine;
 //     (LimitBreakSmash): first-break / step / finale tiers, hit-stop, input held only within the budget, reduce motion, sound and
 //     vibration settings honoured
 //   8 the pulse: attaches only to a broken ship, pulses on its clock and on a kick, stays outside the hull, on whole texels
+//   9 the "LIMIT BREAK available" cue (LimitBreakCue): only for an owned ship at its final upgrade that was never broken and has
+//     a step left; off with its flag; the one-time callout once; the berth frame + pill and the promoted card row in the dock;
+//     its animation allocates nothing
 public static class LimitBreakTest
 {
     static int fails;
@@ -50,6 +53,7 @@ public static class LimitBreakTest
             Cloud();
             Overcharge();
             Pulse();
+            Cue();
             Dock();
         }
         finally
@@ -478,6 +482,81 @@ public static class LimitBreakTest
         Clear();
     }
 
+    // ---- 9 ----
+    static void Cue()
+    {
+        Clear();
+        PlayerPrefs.DeleteKey(LimitBreakCue.CalloutSeenKey);
+        Check("the cue's flag: limit_break_cue, in 1.3.0, ON by default, a pull flag",
+              FeatureFlags.LimitBreakCue == FeatureFlags.Find("limit_break_cue") && FeatureFlags.LimitBreakCue.Group == FeatureFlags.Group130 &&
+              FeatureFlags.LimitBreakCue.Default && !FeatureFlags.LimitBreakCue.Pushed && LimitBreakCue.Enabled);
+        Check("not owned: no cue", !ShipId.IsOwned(Viper) && !LimitBreakCue.ShowsFor(Viper));
+        OwnFinal(Viper, 3);
+        Check("owned, three colours (not at the final upgrade): no cue", ShipId.IsOwned(Viper) && !ShipLimitBreak.AtFinalUpgrade(Viper) && !LimitBreakCue.ShowsFor(Viper));
+        Check("...and no callout", !LimitBreakCue.CalloutDue() && !LimitBreakCue.TryCallout() && !LimitBreakCue.CalloutSeen);
+        PlayerPrefs.DeleteKey(ShipId.OwnedKey(Viper));
+        for (int n = 1; n < ShipSkins.CountFor(Viper); n++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(Viper, n), 1);
+        Check("every colour owned but not the hull itself: no cue", !ShipId.IsOwned(Viper) && !LimitBreakCue.ShowsFor(Viper));
+        OwnFinal(Viper);
+        Check("owned + final upgrade, never broken: the cue shows", ShipLimitBreak.Eligible(Viper) && LimitBreakCue.ShowsFor(Viper) && LimitBreakCue.AnyShows());
+        Check("only that ship", !LimitBreakCue.ShowsFor(Lightning) && !LimitBreakCue.ShowsFor(ShipId.Starter));
+        Rich(); ShipLimitBreak.TryBuy(Viper, ShipLimitBreak.Kind.Heart);
+        Check("broken (a step bought): the cue retires (the berth's crackle marks it now)", ShipLimitBreak.IsBroken(Viper) && !LimitBreakCue.ShowsFor(Viper));
+        ShipLimitBreak.SetStored(Viper, 0, 0);
+        Check("the step undone (a restore): back", LimitBreakCue.ShowsFor(Viper));
+
+        // the flag (developer FEATURE FLAGS: overrides only count in developer mode, where every ship is at its final upgrade)
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1); FeatureFlags.Apply();
+        bool devOn = LimitBreakCue.ShowsFor(Viper);
+        FeatureFlags.Set(FeatureFlags.LimitBreakCue, false);
+        bool flagOff = !LimitBreakCue.ShowsFor(Viper) && !LimitBreakCue.AnyShows() && !LimitBreakCue.CalloutDue();
+        FeatureFlags.Set(FeatureFlags.LimitBreakCue, true);
+        bool flagOn = LimitBreakCue.ShowsFor(Viper);
+        Check("developer mode: never spends the one-time callout", devOn && !LimitBreakCue.CalloutDue());
+        FeatureFlags.ClearForTests();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0); FeatureFlags.Apply();
+        Check("flag OFF: no cue, no callout; ON: the cue", flagOff && flagOn);
+        Check("...cleared: back to its default (ON)", FeatureFlags.LimitBreakCue.On && LimitBreakCue.ShowsFor(Viper));
+
+        // the one-time callout
+        Check("the callout is due once a ship shows the cue", LimitBreakCue.CalloutDue() && !LimitBreakCue.CalloutSeen);
+        bool first = LimitBreakCue.TryCallout();
+        Check("...spent once, remembered, pointing at that ship", first && LimitBreakCue.CalloutSeen &&
+              PlayerPrefs.GetInt(LimitBreakCue.CalloutSeenKey, 0) == 1 && LimitBreakCue.FirstShowing() == Viper);
+        OwnFinal(Lightning);
+        Check("...never again, for another ship either", !LimitBreakCue.TryCallout() && !LimitBreakCue.CalloutDue());
+        Check("the callout key is in the test sandbox", TestHarness.SandboxKeys().Contains(LimitBreakCue.CalloutSeenKey));
+
+        // the animation: quantised breath, two dash phases, the sweep window; pure and allocation free
+        bool levels = true;
+        var seen = new HashSet<float>();
+        for (float t = 0f; t < LimitBreakCue.BreathPeriod; t += .01f)
+        {
+            float b = LimitBreakCue.Breath(t);
+            levels &= b >= LimitBreakCue.BreathLow - 1e-4f && b <= LimitBreakCue.BreathHigh + 1e-4f;
+            seen.Add(Mathf.Round(b * 1000f));
+        }
+        Check("the breath: " + seen.Count + " hard levels between " + LimitBreakCue.BreathLow + " and " + LimitBreakCue.BreathHigh + ", under 3 a second",
+              levels && seen.Count == LimitBreakCue.BreathSteps && 1f / LimitBreakCue.BreathPeriod < 3f);
+        Check("the dashes march: two phases", LimitBreakCue.DashPhase(0f) != LimitBreakCue.DashPhase(LimitBreakCue.DashStep * 1.01f) &&
+              LimitBreakCue.Frame(0) != null && LimitBreakCue.Frame(1) != null && LimitBreakCue.Frame(0) != LimitBreakCue.Frame(1) &&
+              LimitBreakCue.Frame(0).texture.filterMode == FilterMode.Point);
+        Check("the sweep crosses then rests", LimitBreakCue.Sweep(0f) == 0f && LimitBreakCue.Sweep(LimitBreakCue.SweepSeconds * .5f) > .4f &&
+              LimitBreakCue.Sweep(LimitBreakCue.SweepSeconds + .01f) < 0f);
+        var go = new GameObject("cue");
+        var frame = new GameObject("frame").AddComponent<SpriteRenderer>();
+        var ring = new GameObject("ring").AddComponent<SpriteRenderer>();
+        var blink = go.AddComponent<DockLimitCueBlink>();
+        blink.Bind(frame, ring, null);
+        blink.Step(0f);
+        float clock = 0f;
+        long bytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 600; i++) { clock += 1f / 60f; blink.Step(clock); } });
+        Check("the berth cue's 600 frames allocate nothing (" + bytes + " B)", bytes == 0);
+        Object.DestroyImmediate(go); Object.DestroyImmediate(frame.gameObject); Object.DestroyImmediate(ring.gameObject);
+        PlayerPrefs.DeleteKey(LimitBreakCue.CalloutSeenKey);
+        Clear();
+    }
+
     // Steps the smash in frame-sized slices (as Update would).
     static void Drive(LimitBreakSmash smash, float seconds)
     {
@@ -490,10 +569,33 @@ public static class LimitBreakTest
         Clear();
         EditorSceneLoader.Open("shopS6", OpenSceneMode.Single);
         OwnFinal(Comet);
+        OwnFinal(Viper, 2);   // owned, not at its final upgrade
+        PlayerPrefs.DeleteKey(LimitBreakCue.CalloutSeenKey);
         ShopSceneExtender.Build();
         var dock = SpaceDock.Instance;
         Check("dock built", dock != null);
         if (dock == null) return;
+        var callout = dock.LimitCallout;
+        Check("the dock opening on a ship that can be limit broken shows the one-time callout beside its berth (" +
+              (callout != null ? callout.HeadingText + " / " + callout.LineText : "none") + ")", dock.LimitCalloutShown && LimitBreakCue.CalloutSeen &&
+              callout != null && callout.Showing && callout.Ship == Comet && callout.HeadingText == LimitBreakCue.CalloutHeading &&
+              callout.LineText == LimitBreakCue.CalloutText);
+        if (callout != null)
+        {
+            callout.Place();
+            Rect view = dock.ViewportWorldRect, bayAt = dock.BayWorldRect(Comet), at = callout.WorldRect;
+            Check("...inside the lot's view, next to the berth, not over it", view.Contains(at.min) && view.Contains(at.max) && !at.Overlaps(bayAt) &&
+                  Mathf.Abs(at.center.x - bayAt.center.x) < bayAt.width * 1.5f);
+        }
+        Check("...only once", !LimitBreakCue.CalloutDue() && !LimitBreakCue.TryCallout());
+        var comet = dock.bays[Comet];
+        Check("the berth cue: " + comet.LimitCueText + ", frame on, on that berth only", comet.ShowsLimitCue && comet.LimitCueFrame.gameObject.activeInHierarchy &&
+              comet.LimitCueText == LimitBreakCue.PillText && !dock.bays[Viper].ShowsLimitCue &&
+              !dock.bays[Lightning].ShowsLimitCue);
+        bool pillClear = true;
+        Rect bayRect = new Rect(-comet.Extent.x, -comet.Extent.y, comet.Extent.x * 2f, comet.Extent.y * 2f), pill = comet.LimitCuePillRect;
+        pillClear &= pill.width > 0f && pill.width < bayRect.width && !pill.Overlaps(comet.NumberRect) && pill.center.y != 0f;
+        Check("the pill sits on the bay's lane edge, narrower than the bay, clear of its number (" + pill + ")", pillClear);
         var cam = Camera.main;
         cam.aspect = 1080f / 1920f;
         cam.orthographicSize = CameraFit.ComputeSize(5f, 2.85f, 1080, 1920);
@@ -502,12 +604,23 @@ public static class LimitBreakTest
         int heart = ShipLimitBreak.HeartPrice(Comet, 0), drone = ShipLimitBreak.DronePrice(Comet, 0);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, heart + drone);
         dock.Select(Comet);
+        Check("tapping a ship retires the callout", callout == null || !callout.Showing);
+        Check("the card promotes the LIMIT row: the frame breathes, both chips invite a tap, the sweep is on",
+              popup.LimitCueOn && popup.LimitCueEdge(0).gameObject.activeInHierarchy && popup.LimitChipFor(ShipLimitBreak.Kind.Heart).ring.enabled &&
+              popup.LimitChipFor(ShipLimitBreak.Kind.Drone).ring.enabled && popup.LimitSweepBar.gameObject.activeInHierarchy && !popup.LimitButtonSweepOn);
+        dock.Select(Viper);
+        Check("a ship short of its final upgrade: no LIMIT row, no cue", !popup.LimitRowVisible && !popup.LimitCueOn);
+        dock.Select(Comet);
         Check("the final-upgrade card shows the LIMIT row with both prices (" + popup.LimitChipText(ShipLimitBreak.Kind.Heart) + " / " +
               popup.LimitChipText(ShipLimitBreak.Kind.Drone) + ")", popup.LimitRowVisible && popup.LimitChipText(ShipLimitBreak.Kind.Heart) == heart.ToString("N0") &&
               popup.LimitChipText(ShipLimitBreak.Kind.Drone) == drone.ToString("N0") && popup.CurrentMode == DockPopup.Mode.LockedIn);
         popup.TapLimit(ShipLimitBreak.Kind.Heart);
         Check("tapping +HEART previews it: LIMIT BREAK, its price, the badge 3+1", popup.CurrentMode == DockPopup.Mode.BuyLimit &&
               popup.ButtonLabel.text == DockPopup.LimitButtonText && popup.StatusText == heart.ToString("N0") && popup.LivesGainShown == 1 && popup.LimitPreview == 0);
+        Check("...the previewed first break sweeps the LIMIT BREAK button; the other chip stops inviting", popup.LimitButtonSweepOn &&
+              !popup.LimitChipFor(ShipLimitBreak.Kind.Drone).ring.enabled);
+        long cueBytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 300; i++) popup.TickLimitCue(i / 60f); });
+        Check("the card's cue: 300 frames allocate nothing (" + cueBytes + " B)", cueBytes == 0);
 
         // ---- the smash (LimitBreakSmash): settings forced on, haptics and sound counted ----
         var smash = dock.smash;
@@ -551,6 +664,8 @@ public static class LimitBreakTest
             Drive(smash, LimitBreakSmash.SlamSeconds[1]);
             pulse = berthPulse();
             Check("once the badge settles the berth's pulse kicks in", smash.Settled && pulse != null && pulse.Pulsing);
+            Check("...and the cue retires: berth and card (the crackle marks the ship now)", !dock.bays[Comet].ShowsLimitCue && !popup.LimitCueOn &&
+                  !popup.LimitButtonSweepOn);
             Drive(smash, 1f);
             Check("the smash ends in " + LimitBreakSmash.TotalSeconds(LimitBreakSmash.Tier.First, false, true).ToString("F2") +
                   " s: camera back where it was, badge at 1", !smash.Active && (cam.transform.position - camAt).sqrMagnitude < 1e-10f && smash.BadgeScale == 1f);

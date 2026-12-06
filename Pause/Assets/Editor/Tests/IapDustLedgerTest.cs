@@ -87,59 +87,61 @@ public static class IapDustLedgerTest
     static void GrantCountsOnce()
     {
         Clear();
+        int L = SupportPurchase.Large.dust, S = SupportPurchase.Small.dust, H = SupportPurchase.Huge.dust;
         Action<string, Action<bool>> ok = (t, done) => done(true);
         Action<string, Action<bool>> fail = (t, done) => done(false);
 
         SupportPurchase.Handle(Buy("tok-a"), ok);
-        Check("grant: 2,500 recorded once, lifetime and since-reset",
-              IapDustLedger.LifetimeDust == 2500 && IapDustLedger.SinceResetDust == 2500 && IapDustLedger.Load().Length == 1);
-        Check("grant: recorded in the same save as the dust", Mathf.Approximately(Dust, 2500f));
+        Check("grant: the large pack recorded once, lifetime and since-reset",
+              IapDustLedger.LifetimeDust == L && IapDustLedger.SinceResetDust == L && IapDustLedger.Load().Length == 1);
+        Check("grant: recorded in the same save as the dust", Mathf.Approximately(Dust, L));
 
         SupportPurchase.Handle(Buy("tok-a"), ok);   // stale owned-list after the consume
-        Check("replayed token (same session): not counted again", IapDustLedger.LifetimeDust == 2500 && Mathf.Approximately(Dust, 2500f));
+        Check("replayed token (same session): not counted again", IapDustLedger.LifetimeDust == L && Mathf.Approximately(Dust, L));
 
         SupportPurchase.ResetSession();   // relaunch: the session's consumed set and the pending token are both gone
         var r = SupportPurchase.Handle(Buy("tok-a"), ok);
         Check("replayed token after a relaunch: the ledger stops a second payout and a second count",
-              r == SupportPurchase.Result.AlreadyGranted && IapDustLedger.LifetimeDust == 2500 && Mathf.Approximately(Dust, 2500f));
+              r == SupportPurchase.Result.AlreadyGranted && IapDustLedger.LifetimeDust == L && Mathf.Approximately(Dust, L));
 
         SupportPurchase.Handle(Buy("tok-b", "support_developer_850"), fail);
-        Check("failed consume: counted once", IapDustLedger.LifetimeDust == 3350);
+        Check("failed consume: counted once", IapDustLedger.LifetimeDust == L + S);
         SupportPurchase.ResetSession();
         r = SupportPurchase.Handle(Buy("tok-b", "support_developer_850"), ok);
         Check("retried consume: not counted again",
-              r == SupportPurchase.Result.AlreadyGranted && IapDustLedger.LifetimeDust == 3350 && Mathf.Approximately(Dust, 3350f) &&
+              r == SupportPurchase.Result.AlreadyGranted && IapDustLedger.LifetimeDust == L + S && Mathf.Approximately(Dust, L + S) &&
               SupportPurchase.GrantedTokens().Count == 0);
 
         SupportPurchase.Handle(Buy("tok-c", "stardust_6000"), ok);
-        Check("a new purchase adds its own entry", IapDustLedger.LifetimeDust == 9350 && IapDustLedger.Load().Length == 3);
+        Check("a new purchase adds its own entry", IapDustLedger.LifetimeDust == L + S + H && IapDustLedger.Load().Length == 3);
         Check("entries are tagged with the current season",
               IapDustLedger.Load().All(e => e.EndsWith(":" + SeasonConfig.CurrentSeason)));
         Check("the raw token is never stored", PlayerPrefs.GetString(IapDustLedger.PurchasesKey, "").IndexOf("tok-", StringComparison.Ordinal) < 0);
 
         r = SupportPurchase.Handle(new PlayPurchase { productId = "support_developer_850", token = "tok-p", state = PlayPurchaseState.Pending }, ok);
-        Check("pending: nothing recorded", r == SupportPurchase.Result.Pending && IapDustLedger.LifetimeDust == 9350);
+        Check("pending: nothing recorded", r == SupportPurchase.Result.Pending && IapDustLedger.LifetimeDust == L + S + H);
     }
 
     static void AppleCountsOnce()
     {
         Clear();
+        int S = SupportPurchase.Small.dust;
         var finished = new System.Collections.Generic.List<string>();
         AppleStoreRouter.NativeFinish = id => finished.Add(id);
         AppleStoreRouter.Toast = t => { };
         string small = SupportPurchase.Small.productId;
         AppleStoreRouter.OnMessage("tx", "5001\t" + small + "\t5001\tpurchased");
         AppleStoreRouter.OnMessage("tx", "5001\t" + small + "\t5001\tpurchased");   // updates + unfinished both deliver it
-        Check("iOS: a consumable pack is recorded once", IapDustLedger.LifetimeDust == 850 && Mathf.Approximately(Dust, 850f));
+        Check("iOS: a consumable pack is recorded once", IapDustLedger.LifetimeDust == S && Mathf.Approximately(Dust, S));
         AppleStoreRouter.OnMessage("finished", "5001");
         SupportPurchase.ResetSession();
         AppleStoreRouter.ResetSession();
         AppleStoreRouter.NativeFinish = id => finished.Add(id);
         AppleStoreRouter.Toast = t => { };
         AppleStoreRouter.OnMessage("tx", "5001\t" + small + "\t5001\tpurchased");
-        Check("iOS: a redelivery after a relaunch is not counted", IapDustLedger.LifetimeDust == 850 && Mathf.Approximately(Dust, 850f));
+        Check("iOS: a redelivery after a relaunch is not counted", IapDustLedger.LifetimeDust == S && Mathf.Approximately(Dust, S));
         AppleStoreRouter.OnMessage("tx", "5002\t" + small + "\t5002\trevoked");
-        Check("iOS: a refunded (revoked) transaction that was never granted is not counted", IapDustLedger.LifetimeDust == 850);
+        Check("iOS: a refunded (revoked) transaction that was never granted is not counted", IapDustLedger.LifetimeDust == S);
         AppleStoreRouter.ResetSession();
     }
 
@@ -157,26 +159,27 @@ public static class IapDustLedgerTest
     static void RestoreDoesNotDoubleCount()
     {
         Clear();
+        int both = SupportPurchase.Large.dust + SupportPurchase.Small.dust;
         SupportPurchase.Handle(Buy("tok-r1"), (t, done) => done(true));
         SupportPurchase.Handle(Buy("tok-r2", "support_developer_850"), (t, done) => done(true));
         var snap = ProgressSnapshot.Capture(1);
         Check("capture: the snapshot carries the set and both totals",
-              snap.iapDustPurchases.Length == 2 && snap.IapDustLifetime == 3350 && snap.IapDustSinceReset == 3350);
+              snap.iapDustPurchases.Length == 2 && snap.IapDustLifetime == both && snap.IapDustSinceReset == both);
 
         ProgressSnapshot parsed;
         Check("json round trip", ProgressSnapshot.TryParse(snap.ToJson(), out parsed) == ProgressSnapshot.ParseResult.Ok &&
-                                 parsed.IapDustLifetime == 3350 && parsed.iapDustPurchases.SequenceEqual(snap.iapDustPurchases));
+                                 parsed.IapDustLifetime == both && parsed.iapDustPurchases.SequenceEqual(snap.iapDustPurchases));
 
         parsed.Apply();
         parsed.Apply();
-        Check("applying the same save twice (restore) does not double count", IapDustLedger.LifetimeDust == 3350 && IapDustLedger.Load().Length == 2);
+        Check("applying the same save twice (restore) does not double count", IapDustLedger.LifetimeDust == both && IapDustLedger.Load().Length == 2);
 
         // A blob with the same purchase listed twice (or with junk) still counts it once.
         var dup = ProgressSnapshot.Capture(1);
         dup.iapDustPurchases = dup.iapDustPurchases.Concat(dup.iapDustPurchases).Concat(new[] { "junk", "a:-5:2" }).ToArray();
         ProgressSnapshot cleaned;
         ProgressSnapshot.TryParse(dup.ToJson(), out cleaned);
-        Check("a duplicated / corrupt list parses to one entry per purchase", cleaned.iapDustPurchases.Length == 2 && cleaned.IapDustLifetime == 3350);
+        Check("a duplicated / corrupt list parses to one entry per purchase", cleaned.iapDustPurchases.Length == 2 && cleaned.IapDustLifetime == both);
 
         // A fresh device restores the cloud save, then Play redelivers one of those purchases: not paid, not counted.
         Clear();
@@ -184,7 +187,7 @@ public static class IapDustLedgerTest
         float restored = Dust;
         var r = SupportPurchase.Handle(Buy("tok-r1"), (t, done) => done(true));
         Check("restored device: a redelivered purchase is neither paid nor counted again",
-              r == SupportPurchase.Result.AlreadyGranted && IapDustLedger.LifetimeDust == 3350 && Mathf.Approximately(Dust, restored));
+              r == SupportPurchase.Result.AlreadyGranted && IapDustLedger.LifetimeDust == both && Mathf.Approximately(Dust, restored));
 
         // An older blob without the fields parses as nothing recorded.
         ProgressSnapshot old;
@@ -344,7 +347,7 @@ public static class IapDustLedgerTest
         SupportPurchase.Handle(Buy("tok-real-1", "support_developer_850"), (t, done) => done(true));
         var device = Save(5, Dust, IapDustLedger.Load());   // this device's balance and its recorded set
         var ms = ProgressMerge.Merge(device, Save(99, 100f));
-        Check("simulated purchase excluded: only the real pack is topped up", Mathf.Approximately(ms.currency, 100f + 850f));
+        Check("simulated purchase excluded: only the real pack is topped up", Mathf.Approximately(ms.currency, 100f + SupportPurchase.Small.dust));
     }
 
     static void Season2MergeRestoresPackDust()

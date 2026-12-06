@@ -907,7 +907,20 @@ public class SpaceDock : MonoBehaviour
             }
         if (!Launching) ShipHullArt.ReleaseUnusedSkins();
         if (popup != null && popup.Visible && !Launching) ShowPopup(popup.ShipIndex);
+        // the first time any berth shows the LIMIT BREAK cue (a final colour just bought, or the dock opening on one): the
+        // one-time "NEW: LIMIT BREAK" toast (LimitBreakCue)
+        if (!Launching && LimitBreakCue.TryCallout())
+        {
+            LimitCalloutShown = true;
+            if (limitCallout == null) limitCallout = DockLimitCallout.Create(this, DockArt.FindSceneFont());
+            limitCallout.Show(LimitBreakCue.FirstShowing());
+        }
     }
+
+    // The one-time LIMIT BREAK callout was shown by this dock (tests), and the bubble itself.
+    public bool LimitCalloutShown { get; private set; }
+    DockLimitCallout limitCallout;
+    public DockLimitCallout LimitCallout => limitCallout;
 
     public void Select(int index)
     {
@@ -925,6 +938,7 @@ public class SpaceDock : MonoBehaviour
             preSelectLastShip = shopingShips.LastShipSelected;
         }
         Selected = index;
+        if (limitCallout != null) limitCallout.Hide();   // a ship tapped: the one-time callout has done its job
         ClearNudge();
         SlideRack();
         shopingShips.LastShipSelected = shopingShips.shipNumber;

@@ -135,6 +135,12 @@ public static class FeatureFlagsTest
             return built;
         }
         if (f == FeatureFlags.LimitBreakSmash) return LimitBreakSmash.Enabled;
+        if (f == FeatureFlags.LimitBreakCue)
+        {
+            // (developer mode: every colour owned; the editor's own save may have broken the starter: nothing bought here)
+            ShipLimitBreak.SetStored(ShipId.Starter, 0, 0);
+            return LimitBreakCue.ShowsFor(ShipId.Starter);
+        }
         if (f == FeatureFlags.DustOfferBonus) return DustOfferRules.BonusFor(1000) == 250;
         if (f == FeatureFlags.UpgradeCardShort)
         {

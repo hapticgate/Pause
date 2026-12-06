@@ -10,7 +10,7 @@ using UnityEngine.UI;
 //     header: SHOP + the star dust balance
 //     ADS          Remove Ads (one-time, owned/not)
 //     SHIP         Paragon (one-time; bought here, then it sits in the Space Dock)
-//     STAR DUST    the 850 / 2,500 / 6,000 packs (repeatable)
+//     STAR DUST    the 1,000 / 3,000 / 10,000 packs (repeatable)
 //     BOOSTERS     Dust x2, Hazard Clear and Homing Atoms (bought with star dust, no store). Each row has a held line under its
 //                  name (ON 4:32 left / OFF x3 / NOT OWNED) and, while something is held, a small pixel switch under the
 //                  buy button that turns the booster off (time frozen, nothing fires) and on again (Boosters.SetOn).

@@ -91,6 +91,23 @@ fill) or **BUY**. Buying shows `LIMIT BREAK  +1 HEART` (then `+1 HEART` / `+1 DR
 or Back drops the preview; `NEED n MORE` when short. The hearts line reads `HEARTS 6: 3 +3 LIMIT`, then `HEARTS 10: LIMIT MAX`.
 Code: `DockPopup.LimitBreak.cs`, `SpaceDock.TapLimit` / `BuyLimit`.
 
+### The "available" cue
+
+Players did not notice a ship could be limit broken, so until a ship's first step is bought (`LimitBreakCue.ShowsFor`: owned,
+final upgrade, a step left, never broken) the dock says so. Flag `limit_break_cue` (1.3.0, default ON).
+
+- **Berth** (`DockBay.LimitCue.cs`): an electric dashed frame just outside the bay that marches (two dash phases every 0.12 s)
+  and breathes in four hard levels (1.4 s), plus a small `LIMIT BREAK` pill on the bay's lane edge (the nose end of a row bay,
+  the top edge of a lane bay; never on the service wall with the number and loadout). Procedural, point-filtered pixels.
+- **Card**: the LIMIT row gets the same electric frame, a slanted highlight sweeps across its chips every 2.2 s, both chips'
+  rings breathe until one is tapped, and a previewed first break sweeps the LIMIT BREAK button too.
+- **Once**: the first time any berth shows the cue, an opaque `NEW: LIMIT BREAK` / `TAP THIS SHIP TO GO PAST MAX` bubble
+  (`DockLimitCallout`) sits right beside that berth (above it, or below when the lot's top edge is close), over the lot's bands;
+  it goes when a ship is tapped, on lift-off or after 8 s. Remembered in `limitBreakCueSeen` (device-local). Never in developer
+  mode (every ship qualifies there). (The Codex toast was tried first: it lands on the dock's header text and did not read.)
+- Once the first step is bought the cue retires: the berth's crackle (`LimitBreakPulse`) marks a broken ship from then on.
+- Everything animates from pure functions of unscaled time; nothing allocates per frame (LimitBreakTest checks both).
+
 ### The purchase smash
 
 Every bought step is a hammer hit on the card (`LimitBreakSmash`, `Shop/LimitBreakSmash.cs`). The purchase itself is paid and

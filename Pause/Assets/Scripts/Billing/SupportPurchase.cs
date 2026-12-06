@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Star dust packs: repeatable real-money one-time Google Play products (the
-// Packs table below: $4 pays 850 star dust, $10 pays 2,500, $20 pays 6,000)
+// Packs table below: $3.99 pays 1,000 star dust, $9.99 pays 3,000, $19.99 pays 10,000; 1.3.0 -- the ids keep the old amounts)
 // that each pay their dust every time they are bought. (The class and the
 // support_developer_* product ids keep their old names; the player-visible
 // text no longer says "support the developer".) Adding a pack is one row in Packs.
@@ -31,7 +31,7 @@ public static class SupportPurchase
         public readonly string id;          // stable short id
         public readonly string productId;   // the Play Console product id
         public readonly int dust;
-        public readonly string label;       // "+850 STAR DUST"
+        public readonly string label;       // "+1,000 STAR DUST"
         public readonly string grantedMessage;
 
         // The store's formatted price ("$3.99"), null while unknown or unavailable.
@@ -79,9 +79,9 @@ public static class SupportPurchase
 
     // The pack table, in Shop order (smallest first). Add a pack by adding a row (and the same
     // product id in the Play Console).
-    public static readonly Pack Small = new Pack("support850", "support_developer_850", 850);
-    public static readonly Pack Large = new Pack("support2500", "support_developer_2500", 2500);
-    public static readonly Pack Huge = new Pack("stardust6000", "stardust_6000", 6000);
+    public static readonly Pack Small = new Pack("support850", "support_developer_850", 1000);
+    public static readonly Pack Large = new Pack("support2500", "support_developer_2500", 3000);
+    public static readonly Pack Huge = new Pack("stardust6000", "stardust_6000", 10000);
     public static readonly Pack[] Packs = { Small, Large, Huge };
 
     // Purchase tokens already paid whose consume has not been confirmed yet,
@@ -112,7 +112,7 @@ public static class SupportPurchase
     // Raised after dust is paid, with the amount (the pack's dust plus any offer bonus).
     public static event Action<int> Rewarded;
 
-    // The toast for the last grant: "+2,500 star dust" or "+2,500 star dust +625 bonus".
+    // The toast for the last grant: "+3,000 star dust" or "+3,000 star dust +750 bonus".
     public static string LastGrantedMessage { get; private set; }
 
     public static string GrantedMessage(Pack pack, int bonus)

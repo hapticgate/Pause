@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // Plain C#, no Unity types, so DustOfferTest can drive every branch.
 //
 // WHAT. The player tapped BUY on a ship's next upgrade in the Space Dock and is short. The offer recommends ONE of
-// the existing star dust packs (SupportPurchase.Packs: 850 / 2,500 / 6,000 -- no new store products): the SMALLEST
+// the existing star dust packs (SupportPurchase.Packs: 1,000 / 3,000 / 10,000 -- no new store products): the SMALLEST
 // pack that covers the shortfall once the offer's bonus is added. Bought through the offer, a pack pays its dust plus
 // a +25% bonus (BonusFor, rounded up), granted in game (DustOfferBonus). If no available pack covers the shortfall
 // (or the store has no prices: iOS without products, the editor) there is no offer: we never sell a pack that does
@@ -31,7 +31,7 @@ public static class DustOfferRules
         public int declines;          // "not now"s in a row
     }
 
-    // The offer's bonus for a pack of `dust`: 25%, rounded up (850 -> 213, 2,500 -> 625, 6,000 -> 1,500).
+    // The offer's bonus for a pack of `dust`: 25%, rounded up (1,000 -> 250, 3,000 -> 750, 10,000 -> 2,500).
     public static int BonusFor(int dust)
     {
         if (dust <= 0 || !FeatureFlags.On(FeatureFlags.DustOfferBonus)) return 0;   // (developer FEATURE FLAGS)

@@ -97,11 +97,11 @@ public static class AppleStoreTest
             // ---- consumable: exactly once, finished after the grant ----
             SupportPurchase.Large.RequestBuy();
             AppleStoreRouter.OnMessage("tx", Tx("1001", large));
-            Check("consumable: dust paid and the sheet released", Dust == 2510f && !SupportPurchase.Large.Buying && toasts.Contains("+2,500 star dust"));
+            Check("consumable: dust paid and the sheet released", Dust == 10f + SupportPurchase.Large.dust && !SupportPurchase.Large.Buying && toasts.Contains(SupportPurchase.Large.grantedMessage));
             Check("consumable: finish asked once, after the grant", finished.Count == 1 && finished[0] == "1001");
             Check("consumable: not recorded as finished until the store confirms", !AppleStoreLedger.WasFinished("1001") && SupportPurchase.GrantedTokens().Contains("1001"));
             AppleStoreRouter.OnMessage("tx", Tx("1001", large));   // updates + unfinished both deliver it
-            Check("consumable: a duplicate delivery pays nothing and does not finish twice", Dust == 2510f && finished.Count == 1);
+            Check("consumable: a duplicate delivery pays nothing and does not finish twice", Dust == 10f + SupportPurchase.Large.dust && finished.Count == 1);
             AppleStoreRouter.OnMessage("finished", "1001");
             Check("consumable: confirmed finish clears the pending token and records it",
                   AppleStoreLedger.WasFinished("1001") && !SupportPurchase.GrantedTokens().Contains("1001"));
@@ -111,15 +111,15 @@ public static class AppleStoreTest
             AppleStoreRouter.NativeFinish = id => finished.Add(id);
             AppleStoreRouter.Toast = t => toasts.Add(t);
             AppleStoreRouter.OnMessage("tx", Tx("1001", large));
-            Check("consumable: a redelivery after a relaunch never pays again", Dust == 2510f);
+            Check("consumable: a redelivery after a relaunch never pays again", Dust == 10f + SupportPurchase.Large.dust);
             AppleStoreRouter.OnMessage("tx", Tx("1002", large));
-            Check("consumable: a new transaction id pays again", Dust == 5010f);
+            Check("consumable: a new transaction id pays again", Dust == 10f + 2 * SupportPurchase.Large.dust);
             AppleStoreRouter.OnMessage("finished", "1002");
 
             // crash between grant and finish: paid and remembered, finish retried on the next launch, still paid once
             AppleStoreRouter.OnMessage("tx", Tx("1003", small));
             float afterSmall = Dust;
-            Check("crash case: 850 paid", afterSmall == 5860f);
+            Check("crash case: the small pack paid", afterSmall == 10f + 2 * SupportPurchase.Large.dust + SupportPurchase.Small.dust);
             SupportPurchase.ResetSession();   // killed before the store confirmed the finish
             AppleStoreRouter.ResetSession();
             int finishesBefore = finished.Count;
@@ -139,7 +139,7 @@ public static class AppleStoreTest
             Check("pending: nothing paid, a pending toast, the button is free again",
                   Dust == afterSmall && toasts.Count == 1 && toasts[0] == SupportPurchase.PendingMessage && !SupportPurchase.Small.Buying);
             AppleStoreRouter.OnMessage("tx", Tx("1004", small));
-            Check("pending: the approved transaction arrives later through updates and pays", Dust == afterSmall + 850f);
+            Check("pending: the approved transaction arrives later through updates and pays", Dust == afterSmall + SupportPurchase.Small.dust);
             AppleStoreRouter.OnMessage("finished", "1004");
             float beforeRefund = Dust;
             int f0 = finished.Count;
