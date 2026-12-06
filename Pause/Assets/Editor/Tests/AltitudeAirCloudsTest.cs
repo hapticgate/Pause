@@ -6,11 +6,15 @@ using UnityEngine;
 // like when we rise up above the clouds from ascending, have the clouds stay and drift away slowly vs just disappear ... and
 // sometimes just in general have the clouds be there". Separate from the cloud shadows (CloudShadowLayer), which stay as they are.
 //
+//   Soft        every bank at the ship's height is the world's own soft painted cloud (its ceiling's banks and wisps, in its
+//               ceiling material; user, 1.3.0: "i like these clouds ... i dont like these clouds"), never a script-drawn blob.
 //   Linger      after a climb (the scheduled one, and the forced way out of a low boss world) the banks stay: still drawn 2 s
-//               on, drifting down and sideways with parallax, thinning by dissolve steps, gone by about 10 s; a PAUSE holds them.
+//               on, drifting down and sideways with parallax, fading, gone by about 10 s; a PAUSE holds them.
 //   Cruise      at cruise a bank group comes within the first-group window and then every CruiseEveryMin..Max s of calm, never
 //               in the room before the dive's warning; none while the boss warning or fight is on or a danger card is up, and
 //               a group under way thins out within CruiseOutSeconds when one comes; never in Space.
+//   Rush        down low in the gravity run a lighter, faster group comes now and then: its low banks under the ground
+//               cannons, at most a faint wisp at the ship's height; none in the pull, none after the wind-down.
 //   Readable    nothing at the ship's height is drawn more opaque than ShipPlaneAlphaCap; no air bank sorts at or over the
 //               weather (-8), so every hazard, enemy, shot, shell, pickup and HUD sprite stays over it.
 //   Shadows     with the world's cloud shadows on: the two layers together stay within AirCoverCap (bar the fade's moment), and
@@ -52,6 +56,8 @@ public static class AltitudeAirCloudsTest
             Linger("Tide");      // (a low boss world: its way out is a forced climb)
             LingerPause("Verdant");
             foreach (string w in Planets) Cruise(w);
+            Rush("Ember");
+            Rush("Tide");      // (a low boss world: the run ends with the boss coming out, no wind-down climb)
             Quiet("Verdant");
             SpaceHasNone();
             WithShadows("Frost");
@@ -226,7 +232,8 @@ public static class AltitudeAirCloudsTest
         var plan = AltitudeTuning.For(world);
         float quietFrom = plan.diveAt - AltitudeTuning.WarnSeconds - AltitudeTuning.CruiseGroupSeconds, lastClock = -1f;
         Level(0f);
-        int groups = 0, shown = 0, planeFrames = 0, top = int.MinValue;
+        int groups = 0, shown = 0, planeFrames = 0, top = int.MinValue, foreign = 0;
+        var mine = wb.Current != null && wb.Current.Director != null ? wb.Current.Director.SoftClouds : default;
         float first = -1f, lastStart = -1f, gapMin = float.MaxValue, gapMax = 0f, planeAlpha = 0f, flown = 0f;
         bool clean = true;
         // 150 s of calm cruise in the level's opening (the level clock held at 10 s: the descent never comes), then the run
@@ -243,7 +250,7 @@ public static class AltitudeAirCloudsTest
                 lastStart = flown;
                 lastClock = clock;
             }
-            if (cl.CruiseBanks > 0) { shown++; top = Mathf.Max(top, cl.TopAirOrder); }
+            if (cl.CruiseBanks > 0) { shown++; top = Mathf.Max(top, cl.TopAirOrder); foreign += Foreign(cl, mine); }
             if (cl.ShipPlaneBanks > 0) planeFrames++;
             planeAlpha = Mathf.Max(planeAlpha, cl.ShipPlaneAlpha);
             if (cl.LingerBanks > 0 || AltitudeChange.Phase != AltitudePhase.Cruise) clean = false;
@@ -262,6 +269,7 @@ public static class AltitudeAirCloudsTest
         Check(world + ": its banks are seen (" + shown + " frames), some at the ship's height (" + planeFrames + " frames), never more opaque there than " + AltitudeTuning.ShipPlaneAlphaCap + " (" + planeAlpha.ToString("0.00") + ")",
               shown > 60 && planeFrames > 30 && planeAlpha <= AltitudeTuning.ShipPlaneAlphaCap + 1e-4f && planeAlpha > .05f);
         Check(world + ": and every one sorts under the weather and play (top order " + top + ")", top < WeatherLayer.SortingOrder);
+        Check(world + ": every one is the world's own soft painted cloud (its ceiling's banks and wisps: " + foreign + " drawn with anything else)", mine.Ok && foreign == 0);
         // the dive still runs to time and the cruise banks are out of its way
         int airInDive = 0; float dive = 0f;
         StepLive(wb, AltitudeTuning.WarnSeconds + .4f + AltitudeTuning.DiveSeconds + .3f, () =>
@@ -307,6 +315,72 @@ public static class AltitudeAirCloudsTest
         int back = 0;
         StepLive(wb, 2f, () => back += c != null ? c.CruiseBanks : 0);
         Check(world + ": and it does not come back after the card (" + back + ")", back == 0);
+    }
+
+    // Air banks drawn this frame that are not the world's soft cloud (its ceiling's banks in the ceiling material, or its wisps).
+    static int Foreign(AltitudeClouds cl, BackdropDirector.SoftCloudArt mine)
+    {
+        int n = 0;
+        for (int i = 0; i < AltitudeClouds.BankCount; i++)
+        {
+            var sr = cl.BankRenderer(i);
+            if (sr == null || !sr.enabled || cl.AirKindOf(i) == AltitudeClouds.AirKind.None) continue;
+            bool bank = mine.banks != null && System.Array.IndexOf(mine.banks, sr.sprite) >= 0 && sr.sharedMaterial == mine.bankMaterial;
+            bool wisp = mine.wisps != null && System.Array.IndexOf(mine.wisps, sr.sprite) >= 0;
+            if (!bank && !wisp) n++;
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------ the rush --
+
+    // THE GRAVITY RUN DOWN LOW: the world's soft cloud comes by now and then, lighter and faster than at cruise -- the low banks
+    // under the ground cannons, at most a faint wisp at the ship's height -- none in the pull, and none once the run is over.
+    static void Rush(string world)
+    {
+        var wb = Fresh(world);
+        var mine = wb.Current != null && wb.Current.Director != null ? wb.Current.Director.SoftClouds : default;
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        int inPull = 0;
+        StepLive(wb, AltitudeTuning.WarnSeconds + .1f + AltitudeTuning.DiveSeconds + .2f, () =>
+        {
+            var cl = AltitudeChange.Clouds;
+            if (cl != null && AltitudeChange.Phase == AltitudePhase.Dive) inPull += cl.RushBanks;
+        });
+        var c = AltitudeChange.Clouds;
+        bool low = AltitudeChange.Low && c != null;
+        int frames = 0, plane = 0, foreign = 0, overGuns = 0, cruise = 0, rushes0 = c != null ? c.Rushes : 0;
+        float planeAlpha = 0f, firstAt = -1f, flown = 0f;
+        // 30 s down low (well before the wind-down)
+        StepLive(wb, 30f, () =>
+        {
+            flown += Dt;
+            var cl = AltitudeChange.Clouds;
+            if (cl == null) return;
+            if (cl.RushBanks > 0) { frames++; if (firstAt < 0f) firstAt = flown; }
+            cruise += cl.CruiseBanks + cl.LingerBanks;
+            foreign += Foreign(cl, mine);
+            if (cl.ShipPlaneBanks > 0) { plane++; planeAlpha = Mathf.Max(planeAlpha, cl.ShipPlaneAlpha); }
+            for (int i = 0; i < AltitudeClouds.BankCount; i++)
+            {
+                var sr = cl.BankRenderer(i);
+                if (sr != null && sr.enabled && cl.AirRush(i) && sr.sortingOrder < AltitudeClouds.ShipPlaneOrder && sr.sortingOrder >= GroundCannonTuning.Order) overGuns++;
+            }
+        });
+        int rushes = c != null ? c.Rushes - rushes0 : 0;
+        Check(world + ": down low in the run, rush groups come (" + rushes + " in 30 s, the first " + firstAt.ToString("0.0") + " s in; " + frames + " frames), none in the pull (" + inPull + ")",
+              low && rushes >= 2 && rushes <= 5 && frames > 60 && firstAt >= AltitudeTuning.RushFirstMin - .3f && inPull == 0);
+        Check(world + ": they are the world's own soft cloud (" + foreign + " frames of anything else), their low banks under the ground cannons (" + overGuns + " over them), at the ship's height never over " +
+              AltitudeTuning.RushWispAlpha + " (" + planeAlpha.ToString("0.00") + ", " + plane + " frames), and they are not cruise groups (" + cruise + ")",
+              foreign == 0 && overGuns == 0 && planeAlpha <= AltitudeTuning.RushWispAlpha + 1e-4f && cruise == 0 && c.Groups == 0);
+        // the run ends: the wind-down (or the boss coming out of the ground): what is left goes, nothing new comes
+        if (AltitudeTuning.LowBoss(world)) { bossNear = true; clock = 160f - AltitudeTuning.LowBossWarnSeconds; }
+        else clock = plan.climbAt - AltitudeTuning.WindDownSeconds;
+        StepLive(wb, AltitudeTuning.CruiseOutSeconds + .2f);
+        int after = 0;
+        StepLive(wb, 8f, () => { var cl = AltitudeChange.Clouds; if (cl != null && AltitudeChange.Phase == AltitudePhase.Low) after += cl.RushBanks; });
+        Check(world + ": once the run is over no rush bank shows (" + after + " bank-frames in 8 s)", after == 0);
     }
 
     static void SpaceHasNone()

@@ -1,8 +1,8 @@
 using UnityEngine;
 
 // The speed lines of the ALTITUDE CHANGE (AltitudeChange; docs/altitude-change.md): the world's planetfall speed lines down the
-// sides through every move, faint while the ship is held down low. The cloud of the dive and the climb is AltitudeClouds (crisp
-// pixel banks, playtest of #615); this veil's painted planetfall decks (PlanetfallDef.deck / deckDark) only brush a low boss
+// sides through every move, faint while the ship is held down low. The cloud of the dive and the climb is AltitudeClouds (the
+// world's soft painted banks with crisp streaks, 1.3.0); this veil's painted planetfall decks (PlanetfallDef.deck / deckDark) only brush a low boss
 // world's denied climb, growing as it rises into them (VeilZoomThrough) and swelling to VeilStallPeak x .45 at its middle.
 //
 // Drawn above every backdrop layer and the docks, under the weather and everything that plays (Order): it never hides a shot,
@@ -111,7 +111,7 @@ public sealed class AltitudeVeil
         float p = pass.MoveProgress;
         float bell = pass.Moving ? Mathf.Pow(Mathf.Sin(Mathf.PI * p), 1.2f) : 0f;
         bool diving = pass.Phase == AltitudePhase.Dive;
-        // the dive and the climb go through AltitudeClouds' crisp banks; the painted decks only brush a denied climb
+        // the dive and the climb go through AltitudeClouds' banks; the painted decks only brush a denied climb
         DeckAlpha = pass.Phase == AltitudePhase.Stall ? bell * .45f * AltitudeTuning.VeilStallPeak : 0f;
         StreakAlpha = pass.Moving ? Mathf.Max(bell * AltitudeTuning.StreakMovePeak, AltitudeTuning.StreakLowAlpha * pass.Depth)
                     : pass.Phase == AltitudePhase.Low ? GravityRun.StreakLowAlpha : 0f;   // (brighter through the gravity run)

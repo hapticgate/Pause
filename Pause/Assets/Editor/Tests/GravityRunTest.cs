@@ -765,9 +765,10 @@ public static class GravityRunTest
         finally { GroundCannons.AllowOverride = null; }
     }
 
-    // THE SAME WEATHER AS THE PLANETFALL: the altitude clouds' four tones are the world's entry cloud decks' own (each tone
-    // within reach of a deck pixel band), they differ from the old script palette, and the crisp-art rules hold (four tones,
-    // hard alpha). PAUSE_CLOUD_DUMP=<dir>: the atlas before and after, for the review sheet.
+    // THE SAME WEATHER AS THE PLANETFALL: the altitude clouds' four tones (the whiteout, the dive's crisp streaks, the swallow's
+    // sink) are the world's entry cloud decks' own, they differ from the script palette, and the streaks stay crisp (hard alpha,
+    // a few tones). The banks themselves are the world's own painted cloud (AltitudeChangeTest.CloudArt). PAUSE_CLOUD_DUMP=<dir>:
+    // the streak atlas before and after.
     static void EntryWeather(string world)
     {
         EntryClouds.Off = true;
@@ -792,8 +793,8 @@ public static class GravityRunTest
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(dump, world.ToLowerInvariant() + "_clouds_before.png"), before.Atlas.EncodeToPNG());
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(dump, world.ToLowerInvariant() + "_clouds_after.png"), after.Atlas.EncodeToPNG());
         }
-        Check(world + ": THE SAME WEATHER AS THE PLANETFALL -- the altitude clouds take their tones and billows from the entry cloud decks (" + after.FromEntryDeck + "; light " + a.light + ", deep " + a.deep +
-              ", the script palette's light was " + b.light + "), still crisp: hard alpha (" + hard + "), " + tones.Count + " tones",
+        Check(world + ": THE SAME WEATHER AS THE PLANETFALL -- the altitude clouds take their tones from the entry cloud decks (" + after.FromEntryDeck + "; light " + a.light + ", deep " + a.deep +
+              ", the script palette's light was " + b.light + "), the streaks still crisp: hard alpha (" + hard + "), " + tones.Count + " tones",
               after.FromEntryDeck && !before.FromEntryDeck && moved && la > ld && hard && tones.Count <= 6);
         before.Release(); after.Release();
     }

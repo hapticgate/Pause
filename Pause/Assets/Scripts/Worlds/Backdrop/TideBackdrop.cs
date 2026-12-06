@@ -336,6 +336,8 @@ public partial class TideDirector : PlanetDirector
     public BackdropPool Rain => rain;
     public BackdropPool Crests => crests;
     public Material CeilingMaterial { get; private set; }
+    // the ceiling's painted banks and the wisps, as this world draws them (AltitudeClouds: the clouds at the ship's height, the dive's deck)
+    public override SoftCloudArt SoftClouds => new SoftCloudArt { banks = banks, wisps = wispArt, bankMaterial = CeilingMaterial, wispMaterial = MaterialOf(wisps), bankTint = TideTuning.CeilingTint, wispTint = Color.white };
     public Material PlateMaterial { get; private set; }
 
     public override void Teardown()

@@ -8,7 +8,7 @@ public static class GravityRunTuning
     // ---- the clouds come in first (AltitudeClouds; user, 1.3.0: "the board is swallowed and clouds appear on the dive's
     // first frame -- jarring") ----
     // Over the last CloudBuildSeconds of "DESCENDING" the cover builds up under the ship: wisps first, then the banks
-    // condensing through their dissolve steps (thin -> thick) while their alpha rises. Only once it is full does the pull
+    // condensing (thin -> thick) while their alpha rises. Only once it is full does the pull
     // start (the dive's first frame) and the board sink into it (AltitudeSwallow). Never longer than the warning itself.
     public const float CloudBuildSeconds = 1.6f;
     public const float CloudWispShare = .4f;          // the first share of the build-up is wisps only ...

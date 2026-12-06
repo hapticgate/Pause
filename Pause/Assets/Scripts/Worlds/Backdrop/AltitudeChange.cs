@@ -8,9 +8,10 @@ using UnityEngine;
 //   * the GROUND PLANE of the live backdrop set scaled by the pass's Scale about the view's centre (BackdropSet.SetGroundScale:
 //     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
-//   * the cloud banks the dive punches through (AltitudeClouds: three layers rushing up past the camera, the whiteout, the
-//     wisps) and the speed lines (AltitudeVeil; its painted decks only brush a denied climb); the same banks linger after the
-//     climb and drift by now and then at cruise (AltitudeClouds' air banks: Air says when);
+//   * the cloud banks the dive punches through (AltitudeClouds: three layers of the world's soft painted cloud rushing up past
+//     the camera, the whiteout, the crisp streaks) and the speed lines (AltitudeVeil; its painted decks only brush a denied
+//     climb); the same banks linger after the climb and drift by now and then at cruise and in the gravity run down low
+//     (AltitudeClouds' air banks: Air says when);
 //   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
 //     (AltitudeGlitchText: "ASCENDING" as a climb's card, hacked as the pull-up starts, the lock line on the lock), the
 //     tally as the ship levels out (WorldBanner).
@@ -144,7 +145,7 @@ public static class AltitudeChange
             if (veil == null) veil = AltitudeVeil.For(world);
             if (veil != null) veil.Prepare();
             if (clouds == null) clouds = AltitudeClouds.For(world);
-            if (clouds != null) clouds.Prepare();   // (drawn one shape a frame while the warning is up)
+            if (clouds != null) clouds.Prepare();   // (its pool is made on the warning's first frame)
             GroundCannons.Prepare(world);
         }
         Events(world, input);
@@ -273,10 +274,15 @@ public static class AltitudeChange
         var plan = pass.Plan;
         bool room = input.secondsLeft > AltitudeTuning.BossWarnSeconds + AltitudeTuning.CruiseGroupSeconds &&
                     (phase != AltitudePhase.Cruise || !plan.Valid || input.levelClock + AltitudeTuning.CruiseGroupSeconds < plan.diveAt - AltitudeTuning.WarnSeconds);
+        // THE RUSH (the gravity run down low, before the wind-down and the boss): a lighter, faster group now and then
+        bool rush = input.live && !input.blocked && !input.forceClimb && !input.bossNear && !input.bossRunning && phase == AltitudePhase.Low && pass.ReachedLow &&
+                    !pass.WindDown && !pass.PassOver && !pass.Locked && !CardUp && !AltitudeGlitchText.Active;
+        bool rushRoom = input.secondsLeft > (pass.StaysLow ? AltitudeTuning.LowBossWarnSeconds : AltitudeTuning.BossWarnSeconds) + AltitudeTuning.RushRoom &&
+                        (pass.StaysLow || !plan.Valid || input.levelClock + AltitudeTuning.RushRoom < plan.climbAt - AltitudeTuning.WindDownSeconds);
         var ship = AltitudeShipFx.ShipOverride != null ? AltitudeShipFx.ShipOverride : Application.isPlaying ? ShipSpawn.Live : null;
         return new AltitudeClouds.AirInput
         {
-            calm = calm, canStart = calm && room, hurry = !input.live || input.bossRunning,
+            calm = calm, canStart = calm && room, rush = rush, rushStart = rush && rushRoom, hurry = !input.live || input.bossRunning,
             hasShip = ship != null, ship = ship != null ? ship.transform.position : Vector3.zero,
             shadows = set != null ? set.CloudShadows : null,
         };

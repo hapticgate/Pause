@@ -291,7 +291,7 @@ public static class WorldArtPreload
         Begin(key, () => { Target = spec.world; QueueBackdrop(spec); });
     }
 
-    // The world whose altitude clouds still need their entry-deck swatch (AltitudeClouds.WarmEntry): read on a quiet Pump
+    // The world whose altitude clouds still need their entry-deck tones (AltitudeClouds.WarmEntry): read on a quiet Pump
     // frame after its art has loaded, never on the swap frame or when the gravity pull's warning comes up.
     static string cloudWarm;
 
