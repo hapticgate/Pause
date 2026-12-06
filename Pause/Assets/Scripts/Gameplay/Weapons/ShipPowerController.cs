@@ -194,6 +194,9 @@ public class ShipPowerController : MonoBehaviour
         if (!pressed || PauseQuickActions.IsScreenPointOnAction(screen) || FirstTimeHints.PressOnChip) { pull.Release(); return; }
         if (!pull.Sample(PullBackInput.ToMm(screen), unscaledDt)) return;
         PullsSeen++;
+#if PAUSE_DEV
+        if (!Application.isEditor) Debug.Log("[PULLDBG] PULL recognised: banked=" + banked + " runs=" + (runner != null ? runner.ActiveRuns : 0) + " cinematic=" + CinematicClearActive + " timeScale=" + Time.timeScale.ToString("F2") + " mmPerPx=" + PullBackInput.MmPerPixel.ToString("F4"));
+#endif
         // nothing charged: the pull is nothing (never kept for a charge that arrives later)
         if (banked > 0) pullWanted = PullBufferSeconds;
     }
@@ -232,6 +235,9 @@ public class ShipPowerController : MonoBehaviour
         }
         // (not into a stopped clock: a first-time hint's self-pause freezes the world with the finger still down)
         if (manual && pullWanted > 0f && TryPullFire(running && Time.timeScale > 0f, transit)) pullWanted = 0f;
+#if PAUSE_DEV
+        else if (manual && pullWanted > 0f && !Application.isEditor) Debug.Log("[PULLDBG] pull waiting: banked=" + banked + " running=" + running + " timeScale=" + Time.timeScale.ToString("F2") + " transit=" + transit + " dead=" + buttonClicks.playerDied);
+#endif
 
         // after the ultimate, so a free shot waiting on it goes right after
         ServiceFreeShots(running && Time.timeScale > 0f);

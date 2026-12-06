@@ -132,6 +132,10 @@ public sealed class PullBackDetector
 
     // One frame with the finger down at `mm` (millimetres, +y up), `dt` seconds after the last one. True on the frame
     // a pull is recognised.
+    // Developer builds only: one logcat line per stroke ([PULLDBG]) so a device's real pulls can be tuned against.
+    [System.Diagnostics.Conditional("PAUSE_DEV")]
+    static void Trace(string s) { if (!Application.isEditor) Debug.Log("[PULLDBG] " + s); }
+
     public bool Sample(Vector2 mm, float dt)
     {
         if (dt <= 0f) return false;
@@ -200,6 +204,8 @@ public sealed class PullBackDetector
         if (down < StrokeEndSpeed)
         {
             inStroke = false;
+            if (sy >= AttemptDistance) Trace(string.Format("spike end fired={0} dist={1:F1}mm age={2:F3}s peak={3:F0}mm/s ramped={4} calm={5} valid={6} rearmed={7} side={8:F1}",
+                strokeFired, sy, now - strokeAt, strokePeak, ramped, calm, valid, rearmed, sx));
             return false;
         }
         float age = now - strokeAt;
@@ -228,7 +234,11 @@ public sealed class PullBackDetector
             // a tug that stopped: it is judged once the finger has stayed there (up and down, on its drift) for
             // TugHoldSeconds. Steering on sideways is fine; going back up or on down is not a stop.
             float h = now - holdAt;
-            if (Mathf.Abs(mm.y - holdY + tugDriftY * h) > TugHoldRadius || down - tugDriftY >= TugEndSpeed) holding = false;
+            if (Mathf.Abs(mm.y - holdY + tugDriftY * h) > TugHoldRadius || down - tugDriftY >= TugEndSpeed)
+            {
+                holding = false;
+                Trace(string.Format("tug hold broken after {0:F3}s (moved {1:F2}mm, down {2:F0}mm/s)", h, Mathf.Abs(mm.y - holdY + tugDriftY * h), down - tugDriftY));
+            }
             else if (h < TugHoldSeconds) return false;
             else
             {
@@ -275,6 +285,8 @@ public sealed class PullBackDetector
         // travel is read here, where it stopped (the steering after it is not the tug's).
         inTug = false;
         tugSx = mm.x - tugX - tugDriftX * (now - tugAt);
+        if (!(!tugFired && tugCalm && now - tugAt <= TugMaxSeconds) && tugY - mm.y >= AttemptDistance)
+            Trace(string.Format("tug not held: spent={0} calm={1} dur={2:F3}s dist={3:F1}mm", tugFired, tugCalm, now - tugAt, tugY - mm.y));
         if (!tugFired && tugCalm && now - tugAt <= TugMaxSeconds)
         {
             holding = true;
@@ -295,6 +307,8 @@ public sealed class PullBackDetector
         bool straight = Mathf.Abs(sx) <= MaxSideRatio * sy;
         float seconds = age <= TugMaxSeconds + TugHoldSeconds && sy > 0f ? TugDuration(sy) : float.PositiveInfinity;
         bool quick = seconds <= TugSeconds && sy >= TugSpeed * seconds;
+        if (sy >= AttemptDistance) Trace(string.Format("tug judged dist={0:F1}mm dur={1:F3}s age={2:F3}s side={3:F1} calm={4} straight={5} quick={6} spent={7} rearmed={8} drift=({9:F0},{10:F0})mm/s",
+            sy, seconds, age, sx, tugCalm, straight, quick, tugFired, rearmed, tugDriftX, tugDriftY));
         if (!tugFired && tugCalm && straight && sy >= TugDistance && quick) return true;
         if (tugFired || sy < AttemptDistance || Mathf.Abs(sx) > sy) return false;
         Misses++;
