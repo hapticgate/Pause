@@ -56,6 +56,7 @@ public static class GravityRunTest
             if (TestHarness.FullLane) { Elites("Frost"); Elites("Storm"); }
             Elites("Tide");
             PullImmunity("Ember");
+            EliteDrip("Ember");
             EntryWeather("Ember");
             EntryWeather("Frost");
             CloudRamp("Ember");
@@ -325,6 +326,81 @@ public static class GravityRunTest
         RunScore.EndRun(RunScore.RunId);
         EliteDirector.WorldOverride = -1;
         EliteDogfight.EligibleOverride = null;
+        Object.DestroyImmediate(director.gameObject);
+        EliteSystem.Clear();
+    }
+
+    // THE DRIP: shoot every elite down the moment it is on the board -- the pass's allowance (MaxPerPass) is gone in seconds,
+    // and still a new one comes in, slowly (GravityRunTuning.EliteDripSeconds after the last is gone), one at a time, held in
+    // reach like the rest, until the boss approach; none during the pull.
+    static void EliteDrip(string world)
+    {
+        var wb = Fresh(world);
+        int wi = WorldIndex(world);
+        EliteDirector.WorldOverride = wi;
+        EliteDogfight.EligibleOverride = w => w == wi;
+        EliteDogfight.CannonBusyOverride = () => false;
+        EliteDogfight.ResetCounters();
+        Random.InitState(977);
+        var director = new GameObject("~EliteDirector").AddComponent<EliteDirector>();
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        var seen = new HashSet<EliteShip>();
+        var onBoard = new Dictionary<EliteShip, float>();
+        float t = 0f, lastGone = -1f, lastDrip = -1f, worstWait = 0f, closest = float.MaxValue;
+        int waits = 0, notHeld = 0, overCap = 0, inPull = 0, killedHeld = 0, drips = 0;
+        bool hostileSeen = false;
+        System.Action each = () =>
+        {
+            t += Dt;
+            director.Tick(Dt);
+            EliteSystem.Step(Dt);
+            bool held = GravityRun.ElitesHeld;
+            hostileSeen |= held;
+            var ships = EliteShip.Live;
+            for (int i = ships.Count - 1; i >= 0; i--)
+            {
+                var e = ships[i];
+                if (e == null || !e.Dogfight || e.State == EliteState.Dead || !e.InPlay || e.Leaving || e.Collider == null || !e.Collider.enabled) continue;
+                if (seen.Add(e))
+                {
+                    if (GravityRun.Pulling) inPull++;
+                    if (held && !e.RushHeld) notHeld++;
+                    onBoard[e] = t;
+                }
+                // a beat on the board, then the guns have it
+                if (t - onBoard[e] >= .6f && e.TakeHeartDamage(EliteDamage.PlayerWeapon, e.Position, 999f) && e.State == EliteState.Dead && held) killedHeld++;
+            }
+            if (EliteDogfight.Dripping && EliteDogfight.Alive > GravityRunTuning.EliteDripOnScreen) overCap++;
+            // the board empty (the allowance spent) -> the next one called in by the drip, and drip to drip
+            if (held && EliteDogfight.Alive == 0 && EliteDogfight.Entered >= EliteDogfight.MaxPerPass && lastGone < 0f) lastGone = t;
+            if (EliteDogfight.Drips != drips)
+            {
+                drips = EliteDogfight.Drips;
+                if (lastGone >= 0f) { waits++; worstWait = Mathf.Max(worstWait, t - lastGone); }
+                if (lastDrip >= 0f) closest = Mathf.Min(closest, t - lastDrip);
+                lastDrip = t;
+                lastGone = -1f;
+            }
+        };
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + .3f, each);
+        float heldFor = plan.climbAt - AltitudeTuning.WindDownSeconds - clock - .1f;
+        if (AltitudeTuning.LowBoss(world)) heldFor = 160f - AltitudeTuning.LowBossAttemptLead - AltitudeTuning.WindDownSeconds - clock - .1f;
+        StepLive(wb, heldFor, each);
+        float dripBound = GravityRunTuning.EliteDripSeconds.y + .5f;
+        Check(world + ": THE DRIP -- shot down as they come, the pass's " + EliteDogfight.MaxPerPass + " are spent and still they come: " + EliteDogfight.Entered +
+              " in (" + EliteDogfight.Drips + " by the drip), " + killedHeld + " shot down in the hold",
+              hostileSeen && EliteDogfight.Entered > EliteDogfight.MaxPerPass && EliteDogfight.Drips >= 2 && killedHeld >= EliteDogfight.MaxPerPass + 2);
+        Check(world + ": ... slowly: never more than " + GravityRunTuning.EliteDripOnScreen + " on the board while dripping (" + overCap + " frames over), each called in within " +
+              dripBound.ToString("0.0") + " s of the board going empty (" + waits + " waits, worst " + worstWait.ToString("0.0") + " s), and never two drips closer than " +
+              GravityRunTuning.EliteDripSeconds.x + " s (closest " + (closest < float.MaxValue ? closest : 0f).ToString("0.0") + " s)",
+              overCap == 0 && waits >= 2 && worstWait <= dripBound && closest >= GravityRunTuning.EliteDripSeconds.x - .05f);
+        Check(world + ": ... each held in reach like the rest (" + notHeld + " not), none coming on during the pull (" + inPull + ")", notHeld == 0 && inPull == 0);
+        int before = EliteDogfight.Entered;
+        StepLive(wb, AltitudeTuning.WindDownSeconds + GravityRunTuning.EliteDripSeconds.y + 2f, each);
+        Check(world + ": ... and it stops with the run (the boss approach): " + (EliteDogfight.Entered - before) + " more after it", !GravityRun.ElitesHeld && EliteDogfight.Entered - before <= 1);
+        EliteDirector.WorldOverride = -1;
+        EliteDogfight.EligibleOverride = null; EliteDogfight.CannonBusyOverride = null;
         Object.DestroyImmediate(director.gameObject);
         EliteSystem.Clear();
     }

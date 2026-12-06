@@ -85,6 +85,8 @@ public static class FeatureFlags
     public static readonly Flag DockShopLink = Pull("dock_shop_link", "DOCK: GET STAR DUST", Group130, "DockShopLink.Enabled");
     // Off: existing pilots get no pull-only cold open after the update (AUTO + the one-time chip only, as before).
     public static readonly Flag TriggerLessonOnUpdate = Pull("trigger_lesson_on_update", "UPDATE: PULL-BACK LESSON", Group130, "TriggerLesson.Due");
+    // Off: down low the dogfight stops at its MaxPerPass allowance (no more elites for the rest of the gravity run).
+    public static readonly Flag GravityEliteDrip = Pull("gravity_elite_drip", "GRAVITY RUN ELITE DRIP", Group130, "GravityRunTuning.EliteDrip (EliteDogfight)");
     public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
 
     // ---- scoring and achievements (PUSH) ----

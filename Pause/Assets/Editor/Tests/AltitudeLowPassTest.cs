@@ -2635,8 +2635,8 @@ public static class AltitudeLowPassTest
         var liveNow = EliteShip.Live;
         for (int i = 0; i < liveNow.Count; i++) if (liveNow[i] != null) breaks += liveNow[i].DogfightBreaks;
         int entered = EliteDogfight.Entered;
-        Check(world + ": only the dogfight's elites are in the air (" + nonDogfight + " others), at most " + EliteDogfight.MaxOnScreen + " at once (" + peak + "), at most " + EliteDogfight.MaxPerPass + " a pass (" + entered + ")",
-              nonDogfight == 0 && peak >= 1 && peak <= EliteDogfight.MaxOnScreen && entered >= 2 && entered <= EliteDogfight.MaxPerPass);
+        Check(world + ": only the dogfight's elites are in the air (" + nonDogfight + " others), at most " + EliteDogfight.MaxOnScreen + " at once (" + peak + "), at most " + EliteDogfight.MaxPerPass + " a pass (" + entered + ", plus the gravity run's drip: " + EliteDogfight.Drips + ")",
+              nonDogfight == 0 && peak >= 1 && peak <= EliteDogfight.MaxOnScreen && entered >= 2 && entered <= EliteDogfight.MaxPerPass + EliteDogfight.Drips);
         Check(world + ": dogfight style -- they come in " + entriesSeen + " times over the pass (first entries and re-engagements: " + EliteDogfight.Entries + " shadows cast), attack " + attacks + " times",
               entriesSeen >= 2 && EliteDogfight.Entries >= entriesSeen && attacks >= 1);   // (1.3.0, the gravity run: down low they hold the board -- no break-off re-entries)
         Check(world + ": SHADOWS AS WARNINGS -- every way in was shadowed on the ground a beat (" + beat.ToString("0.00") + " s) before the elite was on the board (" + shadowLate + " late or missing of " + entriesSeen + ")",

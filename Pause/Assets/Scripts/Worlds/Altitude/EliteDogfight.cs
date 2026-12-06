@@ -23,6 +23,8 @@ using UnityEngine;
 //              (MayAttack); a cannon may charge only when no elite is attacking and no elite shot or hazard is live
 //              (AllowsCannon). So a cannon volley and an elite's attack never overlap: each is dodged on its own, by its own
 //              telegraph, and they cannot combine into a spot with no way out.
+//   THE DRIP   in the GRAVITY RUN (GravityRun.ElitesHeld) the allowance is no ceiling: past MaxPerPass a new elite drips in
+//              GravityRunTuning.EliteDripSeconds after the last one is gone, at most EliteDripOnScreen on the board (Dripping).
 //   THE END    at the wind-down (and when a low boss world's boss comes out of the ground) every dogfight elite LEAVES
 //              QUIETLY: it breaks off for good -- no escape penalty, no reward.
 //
@@ -56,6 +58,12 @@ public static class EliteDogfight
     static bool wasHostile;
 
     public static int Entered => entered;
+    public static int Drips { get; private set; }         // elites called in past the allowance by the gravity run's drip (tests)
+    // Past the pass's allowance in the gravity run's hold: the drip calls elites in, slowly, one at a time.
+    public static bool Dripping => entered >= MaxPerPass && GravityRun.ElitesHeld && GravityRunTuning.EliteDrip;
+    // (its own seeded roll, fresh each pass: the drip never shifts the entries' sides drawn from `rng`)
+    static System.Random dripRng = new System.Random(1302);
+    static float DripGap() { var r = GravityRunTuning.EliteDripSeconds; return r.x + (float)dripRng.NextDouble() * (r.y - r.x); }
     public static int Entries { get; private set; }      // ways in so far, first entries and re-engagements (each casts a shadow)
     public static int Overlaps { get; private set; }     // frames a cannon threat and an elite attack were both live (must stay 0)
     public static float ShadowLead => EntryShadows.Lead;
@@ -152,6 +160,7 @@ public static class EliteDogfight
             wasHostile = true;
             clock = 0f; entered = 0;
             nextEntry = FirstEntrySeconds;
+            dripRng = new System.Random(1302);
         }
         clock += dt;
 
@@ -170,15 +179,20 @@ public static class EliteDogfight
         {
             if (s.ship == null || s.ship.State == EliteState.Dead)
             {
-                if (s.ship != null) { s.ship = null; nextEntry = Mathf.Max(nextEntry, clock + ReplaceSeconds); }   // shot down (or gone)
+                if (s.ship != null) { s.ship = null; nextEntry = Mathf.Max(nextEntry, clock + (Dripping ? DripGap() : ReplaceSeconds)); }   // shot down (or gone)
                 continue;
             }
             alive++;
             Fly(s, dt);
         }
-        if (alive < MaxOnScreen && entered < MaxPerPass && clock >= nextEntry && director != null)
+        bool drip = Dripping;
+        if (alive < (drip ? GravityRunTuning.EliteDripOnScreen : MaxOnScreen) && (entered < MaxPerPass || drip) && clock >= nextEntry && director != null)
         {
-            if (CallIn(director, world)) nextEntry = entered == 1 ? Mathf.Max(SecondEntrySeconds, clock + 2f) : clock + ReplaceSeconds;
+            if (CallIn(director, world))
+            {
+                if (drip) Drips++;
+                nextEntry = Dripping ? clock + DripGap() : entered == 1 ? Mathf.Max(SecondEntrySeconds, clock + 2f) : clock + ReplaceSeconds;
+            }
             else nextEntry = clock + 1f;
         }
         return true;
@@ -315,5 +329,5 @@ public static class EliteDogfight
         CannonsTurn = false;
     }
 
-    public static void ResetCounters() { Entries = 0; Overlaps = 0; }
+    public static void ResetCounters() { Entries = 0; Overlaps = 0; Drips = 0; }
 }
