@@ -141,6 +141,7 @@ public static class FeatureFlagsTest
             ShipLimitBreak.SetStored(ShipId.Starter, 0, 0);
             return LimitBreakCue.ShowsFor(ShipId.Starter);
         }
+        if (f == FeatureFlags.LimitBreakStorm) return LimitBreakPulse.Storm;
         if (f == FeatureFlags.DustOfferBonus) return DustOfferRules.BonusFor(1000) == 250;
         if (f == FeatureFlags.UpgradeCardShort)
         {

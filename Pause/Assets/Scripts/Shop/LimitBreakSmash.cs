@@ -12,17 +12,20 @@ using UnityEngine.UI;
 //   3 PAYOFF        the purchase lands on screen as the freeze ends (SpaceDock's impact handler: badge, chip price, dust
 //                   read-out, the berth's pulse): the header badge (hearts or drones) slams in from big with an overshoot
 //                   and settles, the chip punches; once it has settled the berth's LimitBreakPulse is kicked.
+//                   Over the card's ship, from the impact: the PixelLab ELECTRIC BURST (LimitBreakFxArt.Burst: bolts blow out
+//                   under a white flash) and the CONFETTI (LimitBreakFxArt.Confetti), both at BurstFps / ConfettiFps, whole-number
+//                   scales so they stay crisp; the thunder (LimitBreakSmashAudio.Cue.Thunder, a PixelLab clip) lands on every tier.
 //
 // Three sizes (Choose): STEP (every later buy: a smaller smash so it stays satisfying, not tiring), FIRST (the ship's first
 // step, the "breaking the limit" moment: the biggest; the LIMIT row CRACKS: crack lines on the freeze frame, then shards fly
 // off it with the gate crack sound and a second haptic thump) and FINALE (the step that maxes a ladder, the 10th heart / the
-// last drone: three rings, a thunder crack, a double haptic). A first step that also maxes a ladder plays the finale and
+// last drone: three rings, a double haptic). A first step that also maxes a ladder plays the finale and
 // still cracks the row.
 //
 // Settings: OPTIONS > EFFECTS off (SoundSettings.SfxGain 0) plays no sound; OPTIONS > VIBRATION off (Haptics' own gate) no
 // haptics; reduce motion (CalmSource: HitFeedback.Enabled, the game's screen-effects / reduced-motion hook) drops the shake,
-// the hit-stop, the tremble, the pull-back and the flying debris and softens the flash: the rings and the badge punch stay
-// so the purchase still reads. Input is held (a full-screen raycast blocker + SpaceDock's guards) only from the tap to the
+// the hit-stop, the tremble, the pull-back and the flying debris (the confetti too) and softens the flash: the rings, the
+// electric burst (dimmed) and the badge punch stay so the purchase still reads. Input is held (a full-screen raycast blocker + SpaceDock's guards) only from the tap to the
 // end of the hit-stop: BlockSeconds, at most .34 s (InputBudget .6). The rest plays under live input.
 //
 // Everything is built once (Build); a smash only moves, scales and tints pooled images and the camera: no allocation per
@@ -53,6 +56,13 @@ public sealed class LimitBreakSmash : MonoBehaviour
     public static readonly float[] SlamFrom = { 1.6f, 2.2f, 2f };        // the badge lands from this scale
     public const float InputBudget = .6f;
     public const float CalmFlash = .35f;                                 // reduce motion: flash x this
+    // the PixelLab sheets over the ship (LimitBreakFxArt), played faster than authored so the smash stays short
+    public const float BurstFps = 20f, ConfettiFps = 20f;
+    public static readonly int[] BurstScale = { 2, 3, 3 };               // x the sheet's 96 px cell, card units
+    public static readonly int[] ConfettiScale = { 2, 2, 2 };            // x the sheet's 128 px cell
+    public const float CalmBurst = .6f;                                  // reduce motion: the burst's alpha
+    public static float BurstSeconds { get { return LimitBreakFxArt.Burst.Count / BurstFps; } }
+    public static float ConfettiSeconds { get { return LimitBreakFxArt.Confetti.Count / ConfettiFps; } }
 
     // Reduce motion (shake, hit-stop, debris off). The game's screen-effects / reduced-motion hook is HitFeedback.Enabled.
     public static System.Func<bool> CalmSource = () => !HitFeedback.Enabled;
@@ -74,7 +84,8 @@ public sealed class LimitBreakSmash : MonoBehaviour
     {
         int i = (int)tier;
         float tail = Mathf.Max(calm ? 0f : ShakeSeconds[i], FlashSeconds[i], RingSeconds[i] + RingGap * (Rings[i] - 1),
-                               SlamSeconds[i], calm ? 0f : SparkSeconds, shatter && !calm ? ShardSeconds : 0f);
+                               SlamSeconds[i], calm ? 0f : SparkSeconds, shatter && !calm ? ShardSeconds : 0f,
+                               BurstSeconds, calm ? 0f : ConfettiSeconds);
         return BlockSeconds(tier, calm) + tail;
     }
 
@@ -120,6 +131,11 @@ public sealed class LimitBreakSmash : MonoBehaviour
     public int RingsShown { get; private set; }
     public int HapticsFired { get; private set; }
     public int CuesFired { get; private set; }
+    public int BurstFrames { get; private set; }      // distinct sheet frames shown this smash (the electric burst)
+    public int ConfettiFrames { get; private set; }
+    public bool BurstLive { get { return burst != null && burst.enabled; } }
+    public bool ConfettiLive { get { return confetti != null && confetti.enabled; } }
+    public bool FxArtLoaded { get { return LimitBreakFxArt.Burst.Loaded && LimitBreakFxArt.Confetti.Loaded; } }
     public static int Plays { get; private set; }
 
     System.Action onImpact, onSettle;
@@ -133,6 +149,8 @@ public sealed class LimitBreakSmash : MonoBehaviour
     float[] shardSpin;
     Canvas overlay;
     Image flash, blocker;
+    Image burst, confetti;
+    int burstAt = -1, confettiAt = -1;
 
     // ---- per smash ----
     float t;
@@ -164,10 +182,13 @@ public sealed class LimitBreakSmash : MonoBehaviour
         fx.SetParent(popup.Root, false);
         fx.anchorMin = fx.anchorMax = fx.pivot = new Vector2(.5f, .5f);
         fx.sizeDelta = Vector2.zero;
+        burst = Pool("Burst", 1, null)[0];
         rings = Pool("Ring", 3, ringSprite);
         sparks = Pool("Spark", 16, dotSprite);
         shards = Pool("Shard", Shards, shardSprite);
         cracks = Pool("Crack", Cracks, dotSprite);
+        confetti = Pool("Confetti", 1, null)[0];
+        LimitBreakFxArt.Warm();   // the sheets cut once, up front
         sparkDir = new Vector2[sparks.Length];
         shardVel = new Vector2[Shards];
         shardSpin = new float[Shards];
@@ -256,7 +277,8 @@ public sealed class LimitBreakSmash : MonoBehaviour
         Current = tier; Shatter = shatter; Calm = CalmSource != null && CalmSource();
         onImpact = impact; onSettle = settle;
         Active = true; Impacted = false; Settled = false;
-        t = 0f; ShardsFlying = SparksFlying = RingsShown = HapticsFired = CuesFired = 0;
+        t = 0f; ShardsFlying = SparksFlying = RingsShown = HapticsFired = CuesFired = BurstFrames = ConfettiFrames = 0;
+        burstAt = confettiAt = -1;
         phase = (Plays * 2.399f) % 6.283f;
         Plays++;
         if (Played != null) Played(tier);
@@ -317,6 +339,8 @@ public sealed class LimitBreakSmash : MonoBehaviour
         if (badge != null) badge.localScale = Vector3.one;
         if (title != null) title.localScale = Vector3.one;
         Hide(rings); Hide(sparks); Hide(shards); Hide(cracks);
+        if (burst != null) burst.enabled = false;
+        if (confetti != null) confetti.enabled = false;
         if (fx != null) fx.gameObject.SetActive(false);
         if (flash != null) flash.enabled = false;
         if (blocker != null) blocker.enabled = false;
@@ -369,11 +393,12 @@ public sealed class LimitBreakSmash : MonoBehaviour
             Hit(Haptics.Pulse.Light);
             return;
         }
-        Sound(LimitBreakSmashAudio.Cue.Smash, Current == Tier.Step ? .8f : 1f, pitch);
-        Sound(LimitBreakSmashAudio.Cue.Arc, .9f, pitch);
-        Sound(LimitBreakSmashAudio.Cue.Whoosh, .7f, pitch);
-        if (Shatter) Sound(LimitBreakSmashAudio.Cue.Crack, .9f, 1f);
-        if (Current == Tier.Finale) Sound(LimitBreakSmashAudio.Cue.Thunder, .8f, 1f);
+        // the PixelLab thunder carries the impact; the old layers sit under it (the sum stays under full scale)
+        Sound(LimitBreakSmashAudio.Cue.Thunder, Current == Tier.Step ? .7f : .95f, Current == Tier.Step ? 1.08f : 1f);
+        Sound(LimitBreakSmashAudio.Cue.Smash, Current == Tier.Step ? .5f : .65f, pitch);
+        Sound(LimitBreakSmashAudio.Cue.Arc, .6f, pitch);
+        Sound(LimitBreakSmashAudio.Cue.Whoosh, .5f, pitch);
+        if (Shatter) Sound(LimitBreakSmashAudio.Cue.Crack, .7f, 1f);
         Hit(Haptics.Pulse.Firm);
     }
 
@@ -497,6 +522,12 @@ public sealed class LimitBreakSmash : MonoBehaviour
         }
         ShardsFlying = Mathf.Max(ShardsFlying, shardsOut);
 
+        // ---- the PixelLab electric burst and confetti over the ship (from the impact) ----
+        Sheet(burst, LimitBreakFxArt.Burst, u >= 0f ? LimitBreakFxArt.Burst.FrameAt(u, BurstFps, false) : -1, BurstScale[i],
+              calm ? CalmBurst : 1f, ref burstAt, true);
+        Sheet(confetti, LimitBreakFxArt.Confetti, u >= 0f && !calm ? LimitBreakFxArt.Confetti.FrameAt(u, ConfettiFps, false) : -1,
+              ConfettiScale[i], 1f, ref confettiAt, false);
+
         // ---- payoff: the badge slams in ----
         if (badge != null)
         {
@@ -504,6 +535,24 @@ public sealed class LimitBreakSmash : MonoBehaviour
             if (calm && u >= 0f) bs = 1f + (bs - 1f) * .3f;
             badge.localScale = Vector3.one * bs;
         }
+    }
+
+    // One sheet frame on its pooled image (the sprite swaps only when the frame changes: no allocation).
+    void Sheet(Image img, LimitBreakFxArt.Sheet sheet, int frame, int scale, float alpha, ref int shownAt, bool isBurst)
+    {
+        var frames = sheet.Frames;
+        if (img == null || frames == null || frame < 0) { if (img != null) img.enabled = false; return; }
+        if (frame != shownAt)
+        {
+            shownAt = frame;
+            img.sprite = frames[frame];
+            if (isBurst) BurstFrames++; else ConfettiFrames++;
+        }
+        var rt = img.rectTransform;
+        rt.anchoredPosition = origin;
+        rt.sizeDelta = new Vector2(sheet.Cell * scale, sheet.Cell * scale);
+        img.color = new Color(1f, 1f, 1f, alpha);
+        img.enabled = true;
     }
 
     void Ring(int r, float diameter, float alpha, Color colour)
@@ -533,22 +582,25 @@ public sealed class LimitBreakSmash : MonoBehaviour
     }
 }
 
-// The smash's sound: existing clips layered, no new asset. The heavy hit is the gate smash (the home intro's), the crackle the
-// Storm world's arc, the shockwave the shield's release whoosh, the FIRST break's crack the gate crack and the FINALE's thunder
-// the Storm death crack. A few pooled voices on one kept host; OPTIONS > EFFECTS off starts nothing. Edit mode counts only.
+// The smash's sound. The impact's THUNDER is the PixelLab clip (Audio/LimitBreak/limit_break_thunder_0: a close crack and a
+// rolling rumble, mono 44.1 kHz, peak -1 dBFS); under it the existing layers: the gate smash (the home intro's), the Storm
+// world's arc crackle, the shield's release whoosh and, on the FIRST break, the gate crack. CRACKLE (the PixelLab
+// limit_break_crackle_0, a short zap and thunder pop) is the in-run pulse's kick (LimitBreakPulse). A few pooled voices on one
+// kept host; OPTIONS > EFFECTS off starts nothing (and the effects volume is the listener's, SoundSettings). Edit mode counts only.
 public static class LimitBreakSmashAudio
 {
-    public enum Cue { Arc = 0, Smash = 1, Whoosh = 2, Crack = 3, Thunder = 4 }
-    public static readonly string[] Paths = { "Audio/Attack/Storm/arc_", "Audio/Gate/gate_smash_", "Audio/Shockwave/shield_release_", "Audio/Gate/gate_crack_", "Audio/EnemyDeath/storm_crack_" };
-    public static readonly int[] Variants = { 3, 2, 3, 2, 3 };
-    public const int Voices = 5;
+    public enum Cue { Arc = 0, Smash = 1, Whoosh = 2, Crack = 3, Thunder = 4, Crackle = 5 }
+    public static readonly string[] Paths = { "Audio/Attack/Storm/arc_", "Audio/Gate/gate_smash_", "Audio/Shockwave/shield_release_", "Audio/Gate/gate_crack_",
+                                              "Audio/LimitBreak/limit_break_thunder_", "Audio/LimitBreak/limit_break_crackle_" };
+    public static readonly int[] Variants = { 3, 2, 3, 2, 1, 1 };
+    public const int Voices = 6;
 
     public static System.Func<bool> MutedSource = () => SoundSettings.SfxGain <= 0f;
-    public static readonly int[] Played = new int[5];
+    public static readonly int[] Played = new int[6];
     public static int Muted { get; private set; }
 
     static AudioClip[][] clips;
-    static readonly int[] next = new int[5];
+    static readonly int[] next = new int[6];
     static AudioSource[] voices;
     static int voice;
 

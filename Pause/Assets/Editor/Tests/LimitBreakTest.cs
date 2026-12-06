@@ -15,8 +15,11 @@ using UnityEngine;
 //   7 the dock: the LIMIT row, preview, LIMIT BREAK / BUY, badges, the purchase line, the pulse on the berth; the purchase SMASH
 //     (LimitBreakSmash): first-break / step / finale tiers, hit-stop, input held only within the budget, reduce motion, sound and
 //     vibration settings honoured
-//   8 the pulse: attaches only to a broken ship, pulses on its clock and on a kick, stays outside the hull, on whole texels
-//   9 the "LIMIT BREAK available" cue (LimitBreakCue): only for an owned ship at its final upgrade that was never broken and has
+//   8 the pulse: attaches only to a broken ship, pulses on its clock and on a kick, stays outside the hull, on whole texels;
+//     the STORM (PixelLab swirl ring): spins round the hull outside it, breathes, flashes on every pulse, crackles on an
+//     in-run kick, allocates nothing per frame, and is gone with the flag off
+//   9 the PixelLab art and sound: the three sheets and the two clips load (44.1 kHz mono, the thunder not clipping)
+//  10 the "LIMIT BREAK available" cue (LimitBreakCue): only for an owned ship at its final upgrade that was never broken and has
 //     a step left; off with its flag; the one-time callout once; the berth frame + pill and the promoted card row in the dock;
 //     its animation allocates nothing
 public static class LimitBreakTest
@@ -54,6 +57,8 @@ public static class LimitBreakTest
             Overcharge();
             Pulse();
             Cue();
+            Storm();
+            FxAssets();
             Dock();
         }
         finally
@@ -557,6 +562,112 @@ public static class LimitBreakTest
         Clear();
     }
 
+    // ---- 8b: the storm swirl ----
+    static void Storm()
+    {
+        Clear();
+        Rich(); OwnFinal(Comet); ShipLimitBreak.TryBuy(Comet, ShipLimitBreak.Kind.Heart);
+        var muted = LimitBreakSmashAudio.MutedSource;
+        LimitBreakSmashAudio.MutedSource = () => false;
+        LimitBreakSmashAudio.Reset();
+        bool died = buttonClicks.playerDied;
+        buttonClicks.playerDied = false;
+        var ship = new GameObject("ship1");
+        try
+        {
+            var sr = ship.AddComponent<SpriteRenderer>();
+            sr.sprite = Sprite.Create(new Texture2D(64, 64), new Rect(0, 0, 64, 64), new Vector2(.5f, .5f), 100f);
+            sr.sortingOrder = 11;
+            Check("the storm flag is on by default", FeatureFlags.LimitBreakStorm.Default && LimitBreakPulse.Storm);
+            var pulse = LimitBreakPulse.Attach(ship, Comet);
+            Check("a broken ship gets the PixelLab swirl over the hull's sorting order", pulse.Swirl != null && pulse.Swirl.sortingOrder == 12 &&
+                  pulse.Swirl.sprite != null && pulse.Swirl.sprite.texture.filterMode == FilterMode.Point);
+            pulse.Step(.02f);
+            float extent = pulse.Swirl.bounds.extents.x;
+            Check("it swirls round the hull, clear of it (ring " + pulse.SwirlRadius.ToString("F2") + " > rim " + pulse.RimRadiusX.ToString("F2") + ")",
+                  pulse.SwirlLive && pulse.SwirlRadius >= pulse.RimRadiusX && pulse.SwirlRadius > .32f && extent > pulse.SwirlRadius);
+            int swaps = pulse.SwirlFrameSwaps;
+            float lo = 1f, hi = 0f;
+            for (int i = 0; i < 60; i++) { pulse.Step(1f / 60f); if (!pulse.Flashing) { lo = Mathf.Min(lo, pulse.SwirlAlphaNow); hi = Mathf.Max(hi, pulse.SwirlAlphaNow); } }
+            Check("it spins (frames swap) and breathes between pulses (" + lo.ToString("F2") + ".." + hi.ToString("F2") + ")", pulse.SwirlFrameSwaps >= swaps + 10 &&
+                  hi - lo > .1f && hi <= LimitBreakPulse.SwirlAlpha + LimitBreakPulse.SwirlBreath + 1e-3f);
+            float idle = pulse.SwirlAlphaNow;
+            pulse.StartPulse();
+            pulse.Step(.01f);
+            Check("a pulse FLASHES it like thunder: near full, white, bigger", pulse.Flashing && pulse.Flashes >= 1 && pulse.SwirlAlphaNow > .9f &&
+                  pulse.Swirl.color.r > .95f && pulse.Swirl.bounds.extents.x > extent * 1.05f);
+            pulse.Step(LimitBreakPulse.FlickerEvery);
+            Check("...with a flicker dip (the double strike)", pulse.SwirlAlphaNow < .9f);
+            pulse.Step(LimitBreakPulse.FlashSeconds);
+            Check("...then it settles back to its breath", !pulse.Flashing && pulse.SwirlAlphaNow <= LimitBreakPulse.SwirlAlpha + LimitBreakPulse.SwirlBreath + 1e-3f);
+            LimitBreakPulse.Kick(ship);
+            Check("an in-run kick (overcharge) flashes and plays the PixelLab crackle", pulse.Flashing && pulse.Crackles == 1 &&
+                  LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Crackle] == 1);
+            LimitBreakSmashAudio.MutedSource = () => true;
+            LimitBreakPulse.Kick(ship);
+            Check("...and none with OPTIONS > EFFECTS off", pulse.Crackles == 1 && LimitBreakSmashAudio.Muted > 0);
+
+            for (int i = 0; i < 30; i++) pulse.Step(1f / 60f);   // warm
+            long a0 = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 600; i++) pulse.Step(1f / 60f);   // 10 s: several pulses, flashes, jags, sparks
+            long bytes = System.GC.GetAllocatedBytesForCurrentThread() - a0;
+            Check("10 s of pulse + storm allocate nothing (" + bytes + " B)", bytes == 0);
+
+            buttonClicks.playerDied = true;
+            pulse.Step(.02f);
+            Check("the ship's death hides the swirl", !pulse.SwirlLive);
+            buttonClicks.playerDied = false;
+
+            var dockShip = new GameObject("dock1");
+            dockShip.AddComponent<SpriteRenderer>().sprite = sr.sprite;
+            LimitBreakSmashAudio.MutedSource = () => false;
+            var dockPulse = LimitBreakPulse.Attach(dockShip, Comet, true);
+            LimitBreakPulse.Kick(dockShip);
+            Check("a dock kick flashes the swirl but leaves the sound to the smash's thunder", dockPulse.Flashing && dockPulse.Crackles == 0);
+            Object.DestroyImmediate(dockShip);
+
+            LimitBreakPulse.Detach(ship);
+            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);   // (an override is only written in developer mode)
+            FeatureFlags.LimitBreakStorm.Set(false);
+            var plain = LimitBreakPulse.Attach(ship, Comet);
+            plain.Step(.02f);
+            Check("flag off: the procedural arcs only, no swirl", !LimitBreakPulse.Storm && plain.Swirl == null && !plain.SwirlLive);
+        }
+        finally
+        {
+            FeatureFlags.LimitBreakStorm.Clear();
+            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+            LimitBreakSmashAudio.MutedSource = muted;
+            buttonClicks.playerDied = died;
+            Object.DestroyImmediate(ship);
+            Clear();
+        }
+    }
+
+    // ---- 9: the PixelLab assets ----
+    static void FxAssets()
+    {
+        bool sheets = LimitBreakFxArt.Warm();
+        Check("the PixelLab sheets load and cut: burst " + LimitBreakFxArt.Burst.Count + ", confetti " + LimitBreakFxArt.Confetti.Count + ", swirl " +
+              LimitBreakFxArt.Swirl.Count + " frames, point-filtered", sheets && LimitBreakFxArt.Burst.Frames.Length == 12 && LimitBreakFxArt.Confetti.Frames.Length == 16 &&
+              LimitBreakFxArt.Swirl.Frames.Length == 8 && LimitBreakFxArt.Swirl.Frames[0].texture.filterMode == FilterMode.Point &&
+              LimitBreakFxArt.Burst.Frames[3].rect.width == 96f);
+        Check("the frames are cut once (the same sprites every time)", LimitBreakFxArt.Swirl.Frames == LimitBreakFxArt.Swirl.Frames);
+        foreach (var cue in new[] { LimitBreakSmashAudio.Cue.Thunder, LimitBreakSmashAudio.Cue.Crackle })
+        {
+            var clip = Resources.Load<AudioClip>(LimitBreakSmashAudio.Paths[(int)cue] + "0");
+            bool ok = clip != null && clip.channels == 1 && clip.frequency == 44100 && clip.length > .5f && clip.length < 2.5f;
+            float peak = 0f;
+            if (clip != null && clip.loadType == AudioClipLoadType.DecompressOnLoad)
+            {
+                var data = new float[clip.samples * clip.channels];
+                if (clip.GetData(data, 0)) foreach (var v in data) peak = Mathf.Max(peak, Mathf.Abs(v));
+            }
+            Check("the PixelLab " + cue + " clip loads: 44.1 kHz mono, " + (clip != null ? clip.length.ToString("F2") : "-") + " s, peak " + peak.ToString("F2") + " (< 1, not clipping)",
+                  ok && peak > .5f && peak < .98f);
+        }
+    }
+
     // Steps the smash in frame-sized slices (as Update would).
     static void Drive(LimitBreakSmash smash, float seconds)
     {
@@ -659,6 +770,8 @@ public static class LimitBreakTest
                   Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), drone));
             Check("payoff: the camera rattles, the badge slams in big (" + smash.BadgeScale.ToString("F2") + "), rings + sparks blow out, the row shatters",
                   smash.ShakeOffset != Vector3.zero && smash.BadgeScale > 1.3f && smash.RingsShown >= 1 && smash.SparksFlying == LimitBreakSmash.Sparks[1]);
+            Check("the impact played the PixelLab thunder, and the electric burst + confetti are over the ship", LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Thunder] == 1 &&
+                  smash.FxArtLoaded && smash.BurstLive && smash.ConfettiLive && smash.BurstFrames >= 1 && smash.ConfettiFrames >= 1);
             Drive(smash, .12f);
             Check("...shards fly off the LIMIT row, a second thump", smash.ShardsFlying == LimitBreakSmash.Shards && haptics.Count >= 3);
             Drive(smash, LimitBreakSmash.SlamSeconds[1]);
@@ -669,6 +782,9 @@ public static class LimitBreakTest
             Drive(smash, 1f);
             Check("the smash ends in " + LimitBreakSmash.TotalSeconds(LimitBreakSmash.Tier.First, false, true).ToString("F2") +
                   " s: camera back where it was, badge at 1", !smash.Active && (cam.transform.position - camAt).sqrMagnitude < 1e-10f && smash.BadgeScale == 1f);
+            Check("...the burst played all " + LimitBreakFxArt.Burst.Count + " frames (" + smash.BurstFrames + "), the confetti all " + LimitBreakFxArt.Confetti.Count +
+                  " (" + smash.ConfettiFrames + "), and both are cleaned up", smash.BurstFrames == LimitBreakFxArt.Burst.Count &&
+                  smash.ConfettiFrames == LimitBreakFxArt.Confetti.Count && !smash.BurstLive && !smash.ConfettiLive);
 
             popup.TapLimit(ShipLimitBreak.Kind.Drone);
             Check("a broken ship's next step reads BUY; the drone badge 3+1", popup.ButtonLabel.text == "BUY" && popup.CurrentMode == DockPopup.Mode.BuyLimit);
@@ -695,6 +811,7 @@ public static class LimitBreakTest
             Check("...no debris, the badge still punches; effects off: no sound; vibration off: no haptic", smash.SparksFlying == 0 && smash.ShardsFlying == 0 &&
                   smash.ShakeOffset == Vector3.zero && LimitBreakSmashAudio.Muted > 0 && LimitBreakSmashAudio.Played[(int)LimitBreakSmashAudio.Cue.Smash] == 0 &&
                   haptics.Count == 0 && smash.HapticsFired > 0);
+            Check("...reduce motion keeps the electric burst (dimmed) but drops the confetti", smash.BurstFrames >= 1 && smash.ConfettiFrames == 0);
             Drive(smash, 2f);
             Check("the drone ladder is done: 5 dock drones, the chip reads MAX", DroneSquad.StartingFor(Comet) == 5 && popup.LimitChipText(ShipLimitBreak.Kind.Drone) == "MAX");
         }

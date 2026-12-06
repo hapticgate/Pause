@@ -5,7 +5,9 @@ using UnityEngine;
 // LIMIT BREAK review stills (ShipLimitBreak): the Space Dock card of a limit-broken Lightning with the LIMIT row and a heart step
 // previewed (its berth mid-pulse), the same ship in flight mid-pulse with an OVERCHARGE upgrade card, and the purchase SMASH
 // (LimitBreakSmash) on its first break, a few frames after the hit-stop: shockwave rings, sparks, the LIMIT row's shards, the
-// hearts badge slamming in, the camera mid-rattle. Three PNGs on a 480x854 phone; scripts compose them into one sheet.
+// hearts badge slamming in, the camera mid-rattle, the PixelLab electric burst + confetti over the ship (two moments). The
+// in-run PixelLab storm swirl three ways: idle (breathing), at a thunder flash's peak, and in its flicker dip. Seven PNGs on a
+// 480x854 phone (limitbreak-<n>.png: 0 dock, 1-3 flight idle / flash / dip, 4-5 smash early / late); scripts compose a sheet.
 //
 //   scripts/unity-batch.sh -executeMethod LimitBreakPreview.Export      (out: /private/tmp/pause-limitbreak-review)
 public static class LimitBreakPreview
@@ -18,11 +20,12 @@ public static class LimitBreakPreview
         using var sandbox = new TestHarness.Sandbox();
         System.IO.Directory.CreateDirectory(Folder);
         var device = Array.Find(FitDevice.All, d => d.id == "and-480x854");
-        for (int scene = 0; scene < 3; scene++)
+        for (int scene = 0; scene < 6; scene++)
         {
             int state = scene;
-            var screen = new FitScreen { id = "limitbreak-" + state, scene = state == 1 ? "gameS1" : "shopS6", gameplayView = state == 1,
-                stage = rig => { if (state == 0) Dock(rig); else if (state == 1) Flight(rig); else Smash(rig); } };
+            bool flight = state >= 1 && state <= 3;
+            var screen = new FitScreen { id = "limitbreak-" + state, scene = flight ? "gameS1" : "shopS6", gameplayView = flight,
+                stage = rig => { if (state == 0) Dock(rig); else if (flight) Flight(rig, state); else Smash(rig, state == 4 ? .06f : .3f); } };
             var shot = ScreenFitRunner.Run(screen, device, Folder + "/limitbreak-" + state + ".png", 854);
             if (shot.error != null) Debug.LogError("[LIMITBREAK-PREVIEW] " + shot.error);
         }
@@ -58,7 +61,7 @@ public static class LimitBreakPreview
         rig.Sync();
     }
 
-    static void Smash(ScreenFitRig rig)
+    static void Smash(ScreenFitRig rig, float after)
     {
         ScreenFitScreens.Dock(rig, 0, false);
         Broken();
@@ -72,14 +75,15 @@ public static class LimitBreakPreview
         dock.SendMessage("LateUpdate");
         dock.popup.Press();
         var smash = dock.smash;
-        float at = LimitBreakSmash.BlockSeconds(smash.Current, smash.Calm) + .06f;
+        float at = LimitBreakSmash.BlockSeconds(smash.Current, smash.Calm) + after;
         for (float left = at; left > 1e-6f; left -= 1f / 60f) smash.Step(Mathf.Min(1f / 60f, left));
         Debug.Log("[LIMITBREAK-PREVIEW] smash " + smash.Current + " at " + smash.Elapsed.ToString("F2") + " s: badge x" + smash.BadgeScale.ToString("F2") +
                   ", flash " + smash.FlashNow.ToString("F2") + ", shake " + smash.ShakeOffset);
         rig.Sync();
     }
 
-    static void Flight(ScreenFitRig rig)
+    // look: 1 idle (no pulse, breathing), 2 a thunder flash's peak, 3 the flash's flicker dip
+    static void Flight(ScreenFitRig rig, int look)
     {
         ScreenFitScreens.WorldBase(rig, 0, false);
         Broken();
@@ -94,7 +98,9 @@ public static class LimitBreakPreview
         var battery = ship.GetComponent<FloatieBattery>(); battery.Refresh();
         battery.SendMessage("LateUpdate");
         var pulse = LimitBreakPulse.Attach(ship, Ship);
-        pulse.StartPulse(); pulse.Step(.12f);
+        pulse.Step(.7f);
+        if (look == 2) { pulse.StartPulse(); pulse.Step(.02f); }
+        else if (look == 3) { pulse.StartPulse(); pulse.Step(LimitBreakPulse.FlickerEvery * 1.2f); }
         TouchInput.PressedOverride = () => true;
         rig.Sync();
         var hud = UnityEngine.Object.FindFirstObjectByType<ScoreHud>();

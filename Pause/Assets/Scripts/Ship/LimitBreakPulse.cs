@@ -12,6 +12,13 @@ using UnityEngine;
 // Ship FX rule (ship-fx-restraint): thin, low glow, never over the hull: the rim sits RimReach x the hull's half-size out and the
 // lines are a hair thinner than a weapon arc (OuterWidth vs VoltArcs.OuterWidth). Points snap to the hull's texel grid so the
 // lines land on whole art pixels. In a run it steps on scaled time (frozen with the world); the dock passes unscaled time.
+//
+// THE STORM (FeatureFlags.LimitBreakStorm, on by default): under the procedural arcs, the PixelLab SWIRL ring
+// (LimitBreakFxArt.Swirl: three jagged arcs orbiting an empty centre) spins round the hull all the time, breathing between
+// SwirlAlpha +- SwirlBreath. Every pulse it FLASHES like thunder: a stepped double flicker to full white, a FlashGrow pop and
+// a faster spin for FlashSeconds. A kick in the run (the overcharge bonus) also plays the PixelLab crackle
+// (LimitBreakSmashAudio.Cue.Crackle). The ring sits SwirlReach x the rim out (clear of the hull) and is thin, so bullets read
+// through it. One sprite renderer, frames cut once; a frame only swaps a sprite and a colour: no allocation.
 [DisallowMultipleComponent]
 public sealed class LimitBreakPulse : MonoBehaviour
 {
@@ -25,6 +32,14 @@ public sealed class LimitBreakPulse : MonoBehaviour
     public const float Swell = .1f;              // the ring grows this share over a pulse
     public const float SparkEvery = .7f, SparkSeconds = .08f;
     public const float OuterWidth = .1f, CoreWidth = .035f, StarSize = .14f, StarWidth = .03f;
+    // the storm swirl
+    public const float SwirlAlpha = .5f, SwirlBreath = .16f, BreathHz = .8f;
+    public const float SwirlReach = 1.06f;       // the swirl ring's radius, x the rim's longest radius
+    public const float FlashSeconds = .36f, FlashGrow = .14f, FlashSpin = 1.8f, FlickerEvery = .045f;
+    public const float CrackleGain = .45f;
+
+    // Developer FEATURE FLAGS: off = the procedural arcs only (no PixelLab swirl, no crackle).
+    public static bool Storm { get { return FeatureFlags.On(FeatureFlags.LimitBreakStorm); } }
 
     int shipId;
     SpriteRenderer hull;
@@ -35,6 +50,9 @@ public sealed class LimitBreakPulse : MonoBehaviour
     Vector2 sparkAt;
     readonly Vector2[][] shape = new Vector2[Arcs][];
     float texel = .01f;
+    SpriteRenderer swirl;
+    float swirlClock, swirlFrames, flashAge = -1f;
+    int swirlAt = -1;
 
     public int Ship => shipId;
     public bool Pulsing => pulseAge >= 0f;
@@ -44,6 +62,13 @@ public sealed class LimitBreakPulse : MonoBehaviour
     public LineRenderer OuterLine(int i) => outer != null && i >= 0 && i < outer.Length ? outer[i] : null;
     public float RimRadiusX { get; private set; }
     public float RimRadiusY { get; private set; }
+    public SpriteRenderer Swirl => swirl;
+    public bool SwirlLive => swirl != null && swirl.enabled;
+    public bool Flashing => flashAge >= 0f;
+    public int Flashes { get; private set; }
+    public int SwirlFrameSwaps { get; private set; }
+    public int Crackles { get; private set; }
+    public float SwirlRadius { get; private set; }   // the ring's world radius
 
     static Material plain, banded;
     static bool bandedMissing;
@@ -87,7 +112,10 @@ public sealed class LimitBreakPulse : MonoBehaviour
     public static void Kick(GameObject ship)
     {
         var pulse = ship != null ? ship.GetComponent<LimitBreakPulse>() : null;
-        if (pulse != null) pulse.StartPulse();
+        if (pulse == null) return;
+        pulse.StartPulse();
+        // in the run, the storm's kick crackles (the dock's purchase already has its thunder)
+        if (!pulse.unscaled && pulse.swirl != null && LimitBreakSmashAudio.Play(LimitBreakSmashAudio.Cue.Crackle, CrackleGain, 1f)) pulse.Crackles++;
     }
 
     static SpriteRenderer LargestSprite(GameObject ship)
@@ -148,6 +176,18 @@ public sealed class LimitBreakPulse : MonoBehaviour
             shape[i] = new Vector2[ArcPoints];
         }
         spark = Line(root, "spark", StarWidth, order + 1, layer, 5);
+        var frames = Storm ? LimitBreakFxArt.Swirl.Frames : null;
+        if (frames != null)
+        {
+            var go = new GameObject("swirl");
+            go.transform.SetParent(root, false);
+            swirl = go.AddComponent<SpriteRenderer>();
+            swirl.sprite = frames[0];
+            swirl.sortingLayerID = layer;
+            swirl.sortingOrder = order;
+            swirl.enabled = false;
+            swirlAt = 0;
+        }
         Measure();
         Hide();
         sparkIn = SparkEvery * .5f;
@@ -157,7 +197,7 @@ public sealed class LimitBreakPulse : MonoBehaviour
     {
         var root = transform.Find("~LimitBreakPulse");
         if (root != null) { if (Application.isPlaying) Destroy(root.gameObject); else DestroyImmediate(root.gameObject); }
-        outer = core = null; spark = null;
+        outer = core = null; spark = null; swirl = null;
     }
 
     static LineRenderer Line(Transform parent, string name, float width, int order, int layer, int points)
@@ -193,6 +233,14 @@ public sealed class LimitBreakPulse : MonoBehaviour
         // a nearly round rim (the hull may be turned in a side berth): mostly its longest half-size
         RimRadiusX = (half.x * .35f + r * .65f) * RimReach;
         RimRadiusY = (half.y * .35f + r * .65f) * RimReach;
+        SwirlRadius = Mathf.Max(RimRadiusX, RimRadiusY) * SwirlReach;
+        if (swirl != null)
+        {
+            // the ring's art radius (SwirlRingPx at 100 px a unit) to SwirlRadius, in the ship's own scale
+            float world = SwirlRadius / (LimitBreakFxArt.SwirlRingPx / 100f);
+            float parent = Mathf.Max(1e-4f, Mathf.Abs(swirl.transform.parent.lossyScale.x));
+            swirl.transform.localScale = Vector3.one * (world / parent);
+        }
     }
 
     Vector3 Centre => hull != null ? hull.bounds.center : transform.position;
@@ -202,6 +250,7 @@ public sealed class LimitBreakPulse : MonoBehaviour
         if (outer == null) return;
         pulseAge = 0f; jagIn = JagEvery; crawl = Random.Range(0f, 360f); Jag(); Jags++;
         Pulses++;
+        if (swirl != null) { flashAge = 0f; Flashes++; }
     }
 
     void Update()
@@ -215,6 +264,9 @@ public sealed class LimitBreakPulse : MonoBehaviour
         if (outer == null) return;
         if (dt <= 0f) { Draw(); return; }
         if (!unscaled && buttonClicks.playerDied) { Hide(); return; }
+        swirlClock += dt;
+        swirlFrames += dt * (flashAge >= 0f ? FlashSpin : 1f);
+        if (flashAge >= 0f) { flashAge += dt; if (flashAge >= FlashSeconds) flashAge = -1f; }
         if (pulseAge < 0f)
         {
             clock += dt;
@@ -294,6 +346,7 @@ public sealed class LimitBreakPulse : MonoBehaviour
             Color w = ShipLimitBreak.ElectricCore; w.a *= k;
             core[i].startColor = core[i].endColor = w;
         }
+        DrawSwirl(c);
         bool sparkOn = sparkAge >= 0f;
         spark.enabled = sparkOn;
         if (sparkOn)
@@ -307,8 +360,39 @@ public sealed class LimitBreakPulse : MonoBehaviour
         }
     }
 
+    // The storm ring: its frame (spinning faster in a flash), its breath, the thunder flash (a stepped double flicker to white).
+    void DrawSwirl(Vector3 c)
+    {
+        if (swirl == null) return;
+        var frames = LimitBreakFxArt.Swirl.Frames;
+        int f = LimitBreakFxArt.Swirl.FrameAt(swirlFrames, LimitBreakFxArt.Swirl.Fps, true);
+        if (f != swirlAt) { swirlAt = f; swirl.sprite = frames[f]; SwirlFrameSwaps++; }
+        float a = SwirlAlpha + SwirlBreath * Mathf.Sin(swirlClock * BreathHz * 6.2832f);
+        Color tint = ShipLimitBreak.Electric;
+        float grow = 1f;
+        if (flashAge >= 0f)
+        {
+            float k = 1f - flashAge / FlashSeconds;
+            int step = Mathf.FloorToInt(flashAge / FlickerEvery);
+            float flicker = step == 1 || step == 3 ? .45f : 1f;   // flash, dip, flash, dip, then the fade: thunder's double strike
+            a = Mathf.Lerp(a, 1f, k * flicker);
+            tint = Color.Lerp(tint, Color.white, k * flicker);
+            grow = 1f + FlashGrow * k;
+        }
+        tint.a = a;
+        swirl.color = tint;
+        var tr = swirl.transform;
+        tr.position = new Vector3(c.x, c.y, tr.position.z);
+        float parent = Mathf.Max(1e-4f, Mathf.Abs(tr.parent.lossyScale.x));
+        tr.localScale = Vector3.one * (SwirlRadius / (LimitBreakFxArt.SwirlRingPx / 100f) / parent * grow);
+        swirl.enabled = true;
+    }
+
+    public float SwirlAlphaNow => swirl != null && swirl.enabled ? swirl.color.a : 0f;
+
     void Hide()
     {
+        if (swirl != null) swirl.enabled = false;
         if (outer == null) return;
         for (int i = 0; i < Arcs; i++) { outer[i].enabled = false; if (core[i] != null) core[i].enabled = false; }
         if (spark != null) spark.enabled = false;
