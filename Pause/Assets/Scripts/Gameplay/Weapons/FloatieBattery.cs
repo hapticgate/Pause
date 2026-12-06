@@ -23,6 +23,10 @@ public class FloatieCompanion : MonoBehaviour
     Vector3 arrivalFrom;
     bool folded, ownArt;
     Vector3 rest;
+    int hullOrder;
+    // Over the front of the flow: over the hull (and its exhaust), under the hearts' front. Round its back (DroneOrbit.Behind): under
+    // the hull and under the hearts' back.
+    public const int FrontOrderOverHull = 1, BackOrderUnderHull = -2;
 
     public int Slot => slot;
     public SpriteRenderer Renderer => sr;
@@ -65,7 +69,8 @@ public class FloatieCompanion : MonoBehaviour
         sr = body.GetComponent<SpriteRenderer>();
         sr.sprite = UltimateGun.CompanionSprite(ship, slot + 1);   // DroneSquad slot slot+1 (slot 0 is the UltimateGun)
         ownArt = DroneArt.Has(ship, DroneArt.TierForSlot(slot + 1));
-        sr.sortingOrder = (hr != null ? hr.sortingOrder : 0) + 1;
+        hullOrder = hr != null ? hr.sortingOrder : 0;
+        sr.sortingOrder = hullOrder + FrontOrderOverHull;
         bodyScale = 1f;
         if (sr.sprite != null)
         {
@@ -152,7 +157,7 @@ public class FloatieCompanion : MonoBehaviour
         bool orbit = FloatieBattery.Orbiting(slot + 1);
         Vector3 target = orbit ? (Vector3)DroneOrbit.Local(slot + 1) + Hover() : rest + Hover();
         target.z = .02f;
-        if (sr != null) sr.enabled = DroneOrbit.Ready ? orbit || DroneOrbit.IsMember(slot + 1) : true;   // a knocked-out drone is gone from the ring until it returns
+        if (sr != null) sr.enabled = DroneOrbit.Ready ? orbit || DroneOrbit.IsMember(slot + 1) : true;   // a knocked-out drone is gone from the flow until it returns
         if (ShipUiSlots.Spins(ship))
         {
             // Ninja and UFO spin their whole hull: stay upright beside it, as the main floatie does.
@@ -165,13 +170,21 @@ public class FloatieCompanion : MonoBehaviour
             if (orbit) { folded = false; transform.position = DroneOrbit.Clamp(transform.position, sr.bounds, ShipTargets.View()); }
             else transform.position = DroneFormation.KeepVisible(hull, transform.position, sr.bounds, out folded);
         }
+        // the flow's depth: smaller and under the hull round the back, a touch larger over the front (off the flow: 1, over the hull)
+        float depthScale = orbit ? DroneOrbit.DepthScaleOf(slot + 1) : 1f;
+        if (sr != null)
+        {
+            int order = hullOrder + (orbit && DroneOrbit.Behind(slot + 1) ? BackOrderUnderHull : FrontOrderOverHull);
+            if (sr.sortingOrder != order) sr.sortingOrder = order;
+        }
         if (arrivalAge < .7f)
         {
             arrivalAge += Time.deltaTime;
             float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(arrivalAge / .7f));
             transform.position = Vector3.Lerp(arrivalFrom, transform.position, u);
-            transform.localScale = Vector3.one * Mathf.Lerp(.4f, 1f, u);
+            transform.localScale = Vector3.one * (Mathf.Lerp(.4f, 1f, u) * depthScale);
         }
+        else if (transform.localScale.x != depthScale) transform.localScale = Vector3.one * depthScale;
     }
 
     void LateUpdate()
@@ -407,7 +420,7 @@ public class FloatieBattery : MonoBehaviour
     }
 
 
-    // The squad's slow orbit (DroneOrbit): who is on the ring, and the hull's size and place, once a frame.
+    // The squad's flow (DroneOrbit): who flies, and the hull's size and place, once a frame.
     HeartOrbit hearts;
     void StepOrbit(float dt)
     {
@@ -419,7 +432,7 @@ public class FloatieBattery : MonoBehaviour
         float scale = Mathf.Max(.0001f, Mathf.Abs(transform.lossyScale.x));
         if (hearts == null) hearts = GetComponentInChildren<HeartOrbit>(true);
         if (hearts == null && Time.frameCount % 30 == 0) hearts = FindFirstObjectByType<ShipLivesIndicator>();   // (found once; the lives indicator may be built after the battery)
-        // the hearts' live outer reach (their orbit, a loop and half a heart), in the hull's local units: the drone ring stays outside it
+        // the hearts' live outer reach (their orbit, a loop and half a heart), in the hull's local units: over the front the drones stay outside it
         float heartClear = hearts != null && hearts.isActiveAndEnabled ? (hearts.OrbitRadius + HeartOrbit.LoopRadius + hearts.heartSize * .5f) / scale : 0f;
         DroneOrbit.Advance(dt, mask, count, e, e.y * .72f, heartClear, transform.position, scale, ShipTargets.View());
     }
@@ -604,7 +617,10 @@ public class FloatieBattery : MonoBehaviour
             // the ship's own (skinned, full-colour) drone art takes only a hint of the mode colour, so the skin reads
             if (DroneSquad.IsActive(i) && DroneArt.Has(ship, DroneArt.TierForSlot(i))) colour = Color.Lerp(Color.white, colour, ArtTint);
             float highlight = upgradeGlow[i] > 0f ? .5f + .5f * Mathf.Sin(upgradeGlow[i] * 32f) : (previewSlot == i && Time.unscaledTime < previewUntil ? .35f : 0f);
-            sr.color = Color.Lerp(colour, Color.white, highlight);
+            Color c = Color.Lerp(colour, Color.white, highlight);
+            // round the back of the flow a drone dims, the way a heart does (DroneOrbit.Lit: 1 over the front)
+            float lit = Orbiting(i) ? DroneOrbit.Lit(i) : 1f;
+            sr.color = new Color(c.r * lit, c.g * lit, c.b * lit, c.a);
             if (i == 0 && gun != null) gun.DroneTint = sr.color;
         }
     }

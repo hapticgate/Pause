@@ -36,7 +36,7 @@ public class UltimateGun : MonoBehaviour
     float flashT = -1f; // seconds since Fire() on the world clock; < 0 when idle
     const float MuzzleWorldSize = .62f;
     float firePop;
-    int shipIndex;
+    int shipIndex, hullOrder;
     Vector3 restingOffset, firingOffset;
     public Vector2 HullExtents { get; private set; }
     Vector3 muzzleBaseScale;
@@ -71,7 +71,8 @@ public class UltimateGun : MonoBehaviour
         barrelRenderer = barrelGo.GetComponent<SpriteRenderer>();
         barrelRenderer.sprite = CompanionSprite(shipIndex, 0);   // drone slot 0: the ship's T1 drone (or the roster tile)
         barrelRenderer.color = Color.white;
-        barrelRenderer.sortingOrder = (hull != null ? hull.sortingOrder : 0) + 1;
+        hullOrder = hull != null ? hull.sortingOrder : 0;
+        barrelRenderer.sortingOrder = hullOrder + FloatieCompanion.FrontOrderOverHull;
         if (barrelRenderer.sprite != null)
         {
             float fit = Mathf.Max(barrelRenderer.sprite.bounds.size.x, barrelRenderer.sprite.bounds.size.y);
@@ -124,6 +125,7 @@ public class UltimateGun : MonoBehaviour
     void Reposition(float extend01, float unscaledDt)
     {
         Vector3 hover = HoverOffset(shipIndex, Time.time); // the world clock: the hover stops with a pause
+        if (FloatieBattery.Orbiting(0)) hover *= FlowHoverShare;   // (the flow is its drift: a gentle bob on top)
         Vector3 rest0 = FloatieBattery.Orbiting(0) ? new Vector3(DroneOrbit.Local(0).x, DroneOrbit.Local(0).y, restingOffset.z) : restingOffset;   // (the squad's orbit, DroneOrbit)
         Vector3 target = Vector3.Lerp(rest0 + hover, firingOffset + hover * .2f, extend01);
         var hull = transform.parent;
@@ -184,7 +186,21 @@ public class UltimateGun : MonoBehaviour
 
         firePop = Mathf.Max(0f, firePop - unscaledDt * 3.8f);
         float scale = 1f + extend * ExtendGrow + firePop * FirePopGrow + startlePop;
+        // the flow's depth (DroneOrbit): at rest it shrinks and slips under the hull round the back; sliding out to fire or hurrying to
+        // a fire it comes back over the front at full size
+        float atRest = FloatieBattery.Orbiting(0) ? (1f - extend) * (1f - Smooth01(duty)) : 0f;
+        scale *= 1f + DroneOrbit.DepthScale * DroneOrbit.Depth(0) * atRest;
         transform.localScale = Vector3.one * scale;
+        if (barrelRenderer != null)
+        {
+            bool under = atRest > .5f && DroneOrbit.Behind(0) && !Busy;
+            int order = hullOrder + (under ? FloatieCompanion.BackOrderUnderHull : FloatieCompanion.FrontOrderOverHull);
+            if (barrelRenderer.sortingOrder != order)
+            {
+                barrelRenderer.sortingOrder = order;
+                if (nozzleRenderer != null) nozzleRenderer.sortingOrder = order + 1;
+            }
+        }
         Reposition(extend, unscaledDt);
         // the drone's idle light pulse (its own art only; same rect every frame, so nothing re-sizes)
         if (barrelRenderer != null && DroneArt.Has(shipIndex, DroneTier.T1)) barrelRenderer.sprite = CompanionSprite(shipIndex, 0);
@@ -461,6 +477,7 @@ public class UltimateGun : MonoBehaviour
     // ---- ShipUiSlots footprint ------------------------------------------
 
     const float ExtendGrow = .14f, FirePopGrow = .24f;
+    public const float FlowHoverShare = .3f;   // of its own hover, on the flow (DroneOrbit): the plane carries it, the hover only bobs
     const float MaxGrow = 1f + ExtendGrow + FirePopGrow;
 
     // Every place the gun's mount can be, in the hull's local space: tucked

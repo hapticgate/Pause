@@ -2,7 +2,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Enemy threat at high power (EnemyTierThreat, DroneHunters, DroneOrbit): tiered enemies fight back, hunters appear only at power, the
-// squad orbits the ship. Pure rules first, then a few real enemies.
+// squad flows round the ship. Pure rules first, then a few real enemies.
 public static class EnemyThreatTest
 {
     static int fails;
@@ -210,108 +210,148 @@ public static class EnemyThreatTest
         DroneSquad.BeginRun(1);
     }
 
+    // The squad's flow (DroneOrbit): one calm tilted lap that hugs the hearts over the front and dips under the hull round the back.
     static void Orbit()
     {
         var e = new Vector2(.45f, .55f);
-        float size = e.y * .72f;
-        bool even = true, grows = true, clear = true;
+        float size = e.y * .72f, hearts = 1f;
+        var none = new Rect(0, 0, 0, 0);
+        bool grows = true, hugs = true, even = true;
         float lastR = 0f;
-        for (int n = 1; n <= DroneSquad.MaxSlots; n++)
+        for (int n = 1; n <= DroneSquad.Capacity; n++)
         {
             DroneOrbit.Reset();
             int mask = (1 << n) - 1;
-            DroneOrbit.Advance(0f, mask, n, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-            float r = DroneOrbit.Rx;
+            DroneOrbit.Advance(0f, mask, n, e, size, hearts, Vector2.zero, 1f, none);
+            float r = DroneOrbit.Rx, clear = DroneOrbit.Clearance(e, size, hearts);
             grows &= r >= lastR - 1e-5f; lastR = r;
-            clear &= r >= DroneOrbit.HullClear(e.x, e.y, size) - 1e-5f;
+            hugs &= r >= clear - 1e-5f && r <= clear * 1.25f;
             for (int i = 0; i < n; i++)
-            {
-                Vector2 a = DroneOrbit.Local(i), b = DroneOrbit.Local((i + 1) % n);
-                clear &= a.magnitude >= DroneOrbit.HullClear(e.x, e.y, size) - 1e-4f;
-                if (n >= 2) even &= Mathf.Abs(Vector2.Distance(a, b) - 2f * r * Mathf.Sin(Mathf.PI / n)) < 1e-3f;
-                if (n >= 2) even &= Vector2.Distance(a, b) >= size * DroneOrbit.ChordClearance - 1e-3f;
-            }
+                even &= Mathf.Abs(Mathf.DeltaAngle(DroneOrbit.Phase(i) * Mathf.Rad2Deg, DroneOrbit.PhaseFor(i, n) * Mathf.Rad2Deg)) < 1e-3f;
         }
-        Check("drones sit evenly spaced (equal chords, none touching) for 1..max", even);
-        Check("the ring never shrinks as the squad grows", grows);
-        DroneOrbit.Reset();
-        DroneOrbit.Advance(0f, (1 << DroneSquad.MaxSlots) - 1, DroneSquad.MaxSlots, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-        float r12 = DroneOrbit.Rx;
-        DroneOrbit.Reset();
-        DroneOrbit.Advance(0f, 1, 1, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-        Check("the ring is wider with a full squad than with one drone", r12 > DroneOrbit.Rx);
-        Check("no drone inside the hull's clearance at any count", clear);
+        Check("drones are evenly spaced round the lap for 1..10", even);
+        Check("the lap never shrinks as the squad grows", grows);
+        Check("even ten drones (5 dock + 5 run) fly a lap just outside the hearts (at most 1.25x their clearance): close, not a wide ring", hugs);
 
         DroneOrbit.Reset();
-        DroneOrbit.Advance(0f, 7, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
+        DroneOrbit.Advance(0f, 7, 3, e, size, hearts, Vector2.zero, 1f, none);
         float a0 = DroneOrbit.Angle;
-        DroneOrbit.Advance(1f, 7, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
+        DroneOrbit.Advance(1f, 7, 3, e, size, hearts, Vector2.zero, 1f, none);
         float turned = Mathf.Abs(Mathf.DeltaAngle(a0 * Mathf.Rad2Deg, DroneOrbit.Angle * Mathf.Rad2Deg));
-        Check("the shared angle advances: a full turn takes about 7 s", Mathf.Abs(turned - 360f / DroneOrbit.TurnSeconds) < .1f);
-        for (int i = 0; i < 70; i++) DroneOrbit.Advance(.1f, 7, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-        Check("after seven seconds it is back where it began", Mathf.Abs(Mathf.DeltaAngle((a0 + Mathf.PI * 2f / DroneOrbit.TurnSeconds) * Mathf.Rad2Deg, DroneOrbit.Angle * Mathf.Rad2Deg)) < 1f);
+        Check("the shared angle advances slowly: a full lap takes " + DroneOrbit.TurnSeconds + " s", Mathf.Abs(turned - 360f / DroneOrbit.TurnSeconds) < .1f);
+        int laps = Mathf.RoundToInt(DroneOrbit.TurnSeconds * 10f);
+        for (int i = 0; i < laps; i++) DroneOrbit.Advance(.1f, 7, 3, e, size, hearts, Vector2.zero, 1f, none);
+        Check("after one lap it is back where it began", Mathf.Abs(Mathf.DeltaAngle((a0 + Mathf.PI * 2f / DroneOrbit.TurnSeconds) * Mathf.Rad2Deg, DroneOrbit.Angle * Mathf.Rad2Deg)) < 1f);
 
         // a drone leaves: the others ease, not snap, then settle on the new even spacing
         DroneOrbit.Reset();
-        DroneOrbit.Advance(0f, 7, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-        float p2 = DroneOrbit.Phase(2), want = DroneOrbit.PhaseFor(1, 2);
-        DroneOrbit.Advance(1f / 60f, 3, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));   // slot 2 knocked out
-        float moved = Mathf.Abs(Mathf.DeltaAngle(p2 * Mathf.Rad2Deg, DroneOrbit.Phase(1) * Mathf.Rad2Deg));
+        DroneOrbit.Advance(0f, 7, 3, e, size, hearts, Vector2.zero, 1f, none);
+        float want = DroneOrbit.PhaseFor(1, 2);
+        Vector2 before = DroneOrbit.Local(2);
+        DroneOrbit.Advance(1f / 60f, 3, 3, e, size, hearts, Vector2.zero, 1f, none);   // slot 2 knocked out
         float jump = Mathf.Abs(Mathf.DeltaAngle(DroneOrbit.PhaseFor(1, 3) * Mathf.Rad2Deg, want * Mathf.Rad2Deg));
         float stepped = Mathf.Abs(Mathf.DeltaAngle(DroneOrbit.PhaseFor(1, 3) * Mathf.Rad2Deg, DroneOrbit.Phase(1) * Mathf.Rad2Deg));
-        Check("a leaving drone: the others move toward the new spacing but not instantly", stepped > 0f && stepped < jump && moved >= 0f);
-        for (int i = 0; i < 120; i++) DroneOrbit.Advance(1f / 60f, 3, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
+        Check("a leaving drone: the others move toward the new spacing but not instantly", stepped > 0f && stepped < jump);
+        for (int i = 0; i < 120; i++) DroneOrbit.Advance(1f / 60f, 3, 3, e, size, hearts, Vector2.zero, 1f, none);
         Check("and settle on the even spacing", Mathf.Abs(Mathf.DeltaAngle(DroneOrbit.Phase(1) * Mathf.Rad2Deg, want * Mathf.Rad2Deg)) < 1f);
-        // a joining drone: the first one eases, the radius grows smoothly
-        DroneOrbit.Advance(1f / 60f, 15, 4, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
+        DroneOrbit.Advance(1f / 60f, 15, 4, e, size, hearts, Vector2.zero, 1f, none);
         float step1 = Mathf.Abs(Mathf.DeltaAngle(DroneOrbit.Phase(1) * Mathf.Rad2Deg, DroneOrbit.PhaseFor(1, 4) * Mathf.Rad2Deg));
         Check("a joining drone: the others ease (not at their new place yet)", step1 > .5f);
-        // near an edge the ring narrows but never under the hull clearance, and Clamp keeps a body in view
+        // near an edge Clamp keeps a body in view
         DroneOrbit.Reset();
         var view = new Rect(-2f, -4f, 4f, 8f);
-        DroneOrbit.Advance(0f, 0xFF, 8, e, size, 0f, new Vector2(1.8f, 0f), 1f, view);
+        DroneOrbit.Advance(0f, 0xFF, 8, e, size, hearts, new Vector2(1.8f, 0f), 1f, view);
         var c = DroneOrbit.Clamp(new Vector3(5f, 9f, 0f), new Bounds(new Vector3(5f, 9f, 0f), new Vector3(.3f, .3f, 0f)), view);
         Check("a drone body is kept inside the view", c.x <= view.xMax && c.y <= view.yMax);
         DroneOrbit.Reset();
-        Separation();
+        Flow();
         Edges();
     }
 
-    // Drones vs hearts: the hearts live inside their orbit radius H (+ a loop and half a heart); sampled over a full turn, for 1..max
-    // drones and a range of hearts' radii, no drone body comes nearer to the ship than H + half a drone.
-    static void Separation()
+    // Over the front a drone never covers the hull or a heart (centre outside the hull rectangle + half a drone and the hearts' reach +
+    // half a drone); round the back it may come in to the hull's edge, never nearer (half of it peeks out from under the hull).
+    static bool Placed(Vector2 l, float z, Vector2 e, float size, float hearts)
+    {
+        bool front = z < 0f || ((Mathf.Abs(l.x) >= e.x + size * .5f - 1e-3f || Mathf.Abs(l.y) >= e.y + size * .5f - 1e-3f) &&
+                                (hearts <= 0f || l.magnitude >= hearts + size * .5f - 1e-3f));
+        float d = l.magnitude;
+        bool back = d >= DroneOrbit.BackFloor(d > 1e-5f ? l / d : Vector2.up, e) - 1e-3f;
+        return front && back;
+    }
+
+    // A full lap at 60 fps for 1..10 drones and a range of hearts' reaches: every drone goes round the back (under the hull, smaller and
+    // dimmer) and comes back over the front, comes in closer than the hearts' reach while it is under, glides without a snap, keeps
+    // the front / back rules, never sits on the hull art for most of its lap, and neighbours over the front never touch.
+    static void Flow()
     {
         var e = new Vector2(.45f, .55f);
         float size = e.y * .72f;
-        bool apart = true;
-        foreach (float h in new[] { 0f, .9f, 1.3f, 1.8f })
+        bool placed = true, round = true, dips = true, glides = true, offHull = true, apart = true, drawn = true;
+        float worstStep = 0f, worstOver = 0f;
+        var minZ = new float[DroneSquad.Capacity]; var maxZ = new float[DroneSquad.Capacity]; var nearest = new float[DroneSquad.Capacity];
+        var last = new Vector2[DroneSquad.Capacity]; var over = new int[DroneSquad.Capacity];
+        foreach (float hearts in new[] { 0f, 1f, 1.4f })
+        for (int n = 1; n <= DroneSquad.Capacity; n++)
         {
-            float heartReach = h > 0f ? h + .1f + .11f : 0f;
-            for (int n = 1; n <= DroneSquad.MaxSlots; n++)
+            DroneOrbit.Reset();
+            int mask = (1 << n) - 1;
+            DroneOrbit.Advance(0f, mask, n, e, size, hearts, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
+            for (int i = 0; i < n; i++) { minZ[i] = 1f; maxZ[i] = -1f; nearest[i] = float.MaxValue; over[i] = 0; last[i] = DroneOrbit.Local(i); }
+            int steps = Mathf.RoundToInt(DroneOrbit.TurnSeconds * 60f);
+            for (int step = 0; step < steps; step++)
             {
-                DroneOrbit.Reset();
-                int mask = (1 << n) - 1;
-                DroneOrbit.Advance(0f, mask, n, e, size, heartReach, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-                for (int step = 0; step < 140; step++)
+                DroneOrbit.Advance(1f / 60f, mask, n, e, size, hearts, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
+                for (int i = 0; i < n; i++)
                 {
-                    DroneOrbit.Advance(DroneOrbit.TurnSeconds / 140f, mask, n, e, size, heartReach, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-                    for (int i = 0; i < n; i++) apart &= DroneOrbit.Local(i).magnitude >= heartReach + size * .5f - 1e-3f;
+                    Vector2 l = DroneOrbit.Local(i);
+                    float z = DroneOrbit.Depth(i);
+                    placed &= Placed(l, z, e, size, hearts);
+                    minZ[i] = Mathf.Min(minZ[i], z); maxZ[i] = Mathf.Max(maxZ[i], z);
+                    if (z < 0f) nearest[i] = Mathf.Min(nearest[i], l.magnitude);
+                    worstStep = Mathf.Max(worstStep, Vector2.Distance(l, last[i])); last[i] = l;
+                    if (Mathf.Abs(l.x) < e.x + size * .5f && Mathf.Abs(l.y) < e.y + size * .5f) over[i]++;
+                    if (z < -.2f) drawn &= DroneOrbit.DepthScaleOf(i) < 1f && DroneOrbit.Lit(i) < 1f;
+                    if (z > .2f) drawn &= DroneOrbit.DepthScaleOf(i) > 1f && Mathf.Approximately(DroneOrbit.Lit(i), 1f);
+                    for (int j = i + 1; j < n; j++)
+                        if (z >= 0f && DroneOrbit.Depth(j) >= 0f) apart &= Vector2.Distance(l, DroneOrbit.Local(j)) >= size - 1e-3f;
                 }
             }
+            for (int i = 0; i < n; i++)
+            {
+                round &= minZ[i] < -.9f && maxZ[i] > .9f;
+                dips &= nearest[i] < Mathf.Max(hearts, DroneOrbit.Clearance(e, size, 0f)) * .75f;
+                worstOver = Mathf.Max(worstOver, over[i] / (float)steps);
+            }
         }
-        Check("drones keep clear of the hearts' orbit at every count over a full turn", apart);
-        // and the battery feeds the hearts' LIVE reach: a bigger heart orbit pushes the ring out
+        glides = worstStep < .05f;
+        offHull = worstOver < .5f;
+        Check("every drone goes round the back (under the hull) and back up over the front each lap", round);
+        Check("round the back it dips in close, well inside the hearts' reach (hugging the hull)", dips);
+        Check("drawn like the hearts: smaller and dimmer behind, a touch larger in front", drawn);
+        Check("over the front no drone covers the hull or a heart; behind, half of it always peeks out (1..10 drones, any hearts)", placed);
+        Check("it glides: no drone moves more than .05 in a frame at 60 fps (worst " + worstStep.ToString("0.000") + ")", glides);
+        Check("a drone overlaps the hull only on its pass under it, never for most of its lap (worst " + (worstOver * 100f).ToString("0") + "%)", offHull);
+        Check("neighbours over the front never touch (1..10 drones)", apart);
+        // a wider heart orbit pushes the lap out (the battery feeds the hearts' LIVE reach)
         DroneOrbit.Reset();
         DroneOrbit.Advance(0f, 7, 3, e, size, 0f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
         float plain = DroneOrbit.Rx;
         DroneOrbit.Reset();
         DroneOrbit.Advance(0f, 7, 3, e, size, 3f, Vector2.zero, 1f, new Rect(0, 0, 0, 0));
-        Check("a wider heart orbit widens the drone ring", DroneOrbit.Rx > plain);
+        Check("a wider heart orbit widens the lap", DroneOrbit.Rx > plain);
+        // no allocations: a lap of ten drones
+        long control;
+        bool meter = TestHarness.AllocMeterWorks(out control);
+        long allocated = meter ? TestHarness.AllocatedBytes(() =>
+        {
+            for (int step = 0; step < 600; step++) DroneOrbit.Advance(1f / 60f, 1023, 10, e, size, 1f, new Vector2(1f, -2f), 1f, new Rect(-2.4f, -4.3f, 4.8f, 8.6f));
+        }) : -1;
+        Check("ten seconds of a ten-drone flow allocate nothing", meter && allocated == 0);
         DroneOrbit.Reset();
     }
 
-    // The ship hugging either edge, on a narrow cover and a wide screen: every drone, over a full turn, stays inside the view and
-    // outside the hull rectangle (and outside the hearts' reach).
+    // The ship hugging either edge, on a narrow cover and a wide screen: every drone, over a full lap, stays inside the view, over the
+    // front off the hull and the hearts, behind peeking out from under the hull.
     static void Edges()
     {
         var e = new Vector2(.45f, .55f);
@@ -323,7 +363,7 @@ public static class EnemyThreatTest
             var view = new Rect(-half.x, -half.y, half.x * 2f, half.y * 2f);
             foreach (float shipX in new[] { -half.x + e.x, 0f, half.x - e.x })
             foreach (float shipY in new[] { -half.y + e.y, 0f, half.y - e.y })
-            for (int n = 1; n <= DroneSquad.MaxSlots; n += 2)
+            for (int n = 1; n <= DroneSquad.Capacity; n += 3)
             {
                 DroneOrbit.Reset();
                 int mask = (1 << n) - 1;
@@ -335,16 +375,14 @@ public static class EnemyThreatTest
                     for (int i = 0; i < n; i++)
                     {
                         Vector2 l = DroneOrbit.Local(i);
-                        // never over the hull rectangle (a drone's half size around it)
-                        ok &= Mathf.Abs(l.x) >= e.x + size * .5f - 1e-3f || Mathf.Abs(l.y) >= e.y + size * .5f - 1e-3f;
-                        ok &= l.magnitude >= hearts + size * .5f - 1e-3f;
+                        ok &= Placed(l, DroneOrbit.Depth(i), e, size, hearts);
                         Vector2 w = ship + l;
                         inView &= w.x >= view.xMin + size * .5f - .06f && w.x <= view.xMax - size * .5f + .06f && w.y >= view.yMin + size * .5f - .06f && w.y <= view.yMax - size * .5f + .06f;
                     }
                 }
             }
         }
-        Check("with the ship at any edge or corner of a narrow, phone or wide view, no drone covers the hull or the hearts", ok);
+        Check("with the ship at any edge or corner of a narrow, phone or wide view, no drone covers the hull or the hearts over the front", ok);
         Check("and every drone stays inside the view", inView);
         DroneOrbit.Reset();
     }
