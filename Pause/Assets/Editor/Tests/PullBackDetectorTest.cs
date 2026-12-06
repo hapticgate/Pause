@@ -7,9 +7,11 @@ using UnityEngine;
 // jitter, in millimetres.
 //
 //   1. PULLS FIRE: quick pulls over a range of distances and durations, tilted up to 20 degrees, made while the finger
-//      drifts slowly sideways, on a 120 fps screen whose touch panel reports at 60 Hz (every sample repeated).
+//      drifts slowly sideways, on a 120 fps screen whose touch panel reports at 60 Hz (every sample repeated). And the
+//      TUG, a short relaxed pull: 8 mm in 0.1 s, a 6 mm flick, out of a steering drift, at 30, 60 and 120 fps.
 //   2. NOTHING ELSE DOES: slow drifts back, sideways and diagonal dodges, zig-zags, circling, jitter, a twitch, a fast
-//      pull UPWARD, a pull out of a weave (not from calm), a finger that has just landed, a hitch frame.
+//      pull UPWARD, a pull out of a weave (not from calm), a finger that has just landed, a hitch frame; a short move
+//      down at an aimed hand's pace, one that turns straight back up or runs on, one right after a dodge.
 //   3. ONE PULL, ONE FIRE: once a stroke (a hesitation or a hitch frame inside it included), and NO cooldown: two quick
 //      pulls are two.
 //   4. FALSE POSITIVES PER MINUTE OF PLAY. The repository holds no recorded human touch traces (the marketing autopilot
@@ -123,6 +125,10 @@ public static class PullBackDetectorTest
                   PullBackDetector.MaxRampSeconds + " s | distance " + PullBackDetector.MinDistance + " mm | sideways <= " + PullBackDetector.MaxSideRatio +
                   " of down | stroke <= " + PullBackDetector.MaxStrokeSeconds + " s | calm: <= " + PullBackDetector.CalmMaxTravel + " mm in the " +
                   PullBackDetector.CalmWindow + " s before | settle " + PullBackDetector.PressSettleSeconds + " s | refractory " + PullBackDetector.RefractorySeconds + " s");
+        Debug.Log("[PULLDET] TUNING tug: starts " + PullBackDetector.TugStartSpeed + " mm/s over its drift, stops under " + PullBackDetector.TugEndSpeed +
+                  " | >= " + PullBackDetector.TugDistance + " mm in <= " + PullBackDetector.TugSeconds + " s at >= " + PullBackDetector.TugSpeed +
+                  " mm/s | steady " + PullBackDetector.TugSteadyWindow + " s within " + PullBackDetector.TugSteadyTolerance + " mm/s | held " +
+                  PullBackDetector.TugHoldSeconds + " s within " + PullBackDetector.TugHoldRadius + " mm");
         Check("the tuning is sane: the stroke's end is under its start, the spike over both, a pull fits in the stroke's time",
               PullBackDetector.StrokeEndSpeed < PullBackDetector.StrokeStartSpeed && PullBackDetector.MinSpikeSpeed > PullBackDetector.StrokeStartSpeed &&
               PullBackDetector.MinDistance / PullBackDetector.MinSpikeSpeed < PullBackDetector.MaxStrokeSeconds && PullBackDetector.MaxSideRatio < 1f);
@@ -178,6 +184,21 @@ public static class PullBackDetectorTest
         Check("a pull 20 degrees off straight down (a thumb's arc), either way: " + tilted + " of " + firm, tilted >= firm - 1);
         Check("a pull made while the finger drifts sideways at 50 mm/s: " + drifting + " of " + firm, drifting >= firm - 1);
         Check("a 60 Hz touch panel on a 120 fps screen (every sample repeated): " + doubled + " of " + firm, doubled >= firm - 1);
+
+        // THE TUG (user, 1.3.0: the spike alone "still requires too quick and slightly too long of pull back"): a short,
+        // relaxed pull fires once it has stopped, at every frame rate. (Before it, nothing under 12 mm ever fired, and
+        // a 25 mm pull needed to be over in 0.1 s.)
+        foreach (int hz in new[] { 30, 60, 120 })
+        {
+            Check("a relaxed tug fires at " + hz + " fps: 8 mm in 0.1 s (80 mm/s on average), 7 mm in 0.09 s",
+                  Always(new[] { Down(8f, .1f) }, hz) && Always(new[] { Down(7f, .09f) }, hz));
+            Check("... a quick 6 mm flick in 0.05 s", Always(new[] { Down(6f, .05f) }, hz));
+            Check("... and an 8 mm tug out of a steering drift: sideways (50 mm/s), sideways slow (25 mm/s), down (30 mm/s)",
+                  Always(new[] { new Move(0f, 1.2f, 60f, 0f), Down(8f, .1f) }, hz) && Always(new[] { new Move(0f, 2f, 50f, 0f), Down(8f, .1f, 1f) }, hz) &&
+                  Always(new[] { new Move(0f, 2f, 0f, -60f), Down(8f, .1f, 1f) }, hz));
+        }
+        Check("... and on a 60 Hz touch panel at 120 fps (8 mm in 0.09 s, 6 mm in 0.05 s)",
+              Always(new[] { Down(8f, .09f) }, 120, 8, 2) && Always(new[] { Down(6f, .05f) }, 120, 8, 2));
     }
 
     // ---- 2. nothing else fires -----------------------------------------------------------------------------------
@@ -233,6 +254,15 @@ public static class PullBackDetectorTest
         // at 6 mm a 12 mm flick fires at 120 fps and a 14 mm one over a wider range of speeds
         Check("a quick 12 mm flick fires at 120 fps (0.03 - 0.04 s), and 14 mm in 0.03 - 0.05 s at 120", Always(new[] { Down(12f, .04f) }, 120) &&
               Always(new[] { Down(12f, .03f) }, 120) && Always(new[] { Down(14f, .03f) }, 120) && Always(new[] { Down(14f, .05f) }, 120));
+
+        // short moves that are not tugs: an aimed hand's pace (an 8 mm dodge takes 0.18 s at the brisk pace below),
+        // a tug that does not stop (it turns straight back up, or runs on down), one made right after a dodge
+        Check("a short move down at an aimed hand's pace never fires: 8 mm in 0.14 s, 6 mm in 0.12 s, 10 mm in 0.16 s",
+              Never(new[] { Down(8f, .14f) }) && Never(new[] { Down(6f, .12f) }) && Never(new[] { Down(10f, .16f) }));
+        Check("a quick 8 mm move down that does not stop never fires: it turns straight back up, or runs on down",
+              Never(new[] { Down(8f, .09f, .5f), new Move(.57f, .15f, 0f, 20f) }) && Never(new[] { Down(8f, .09f, .5f), new Move(.58f, .25f, 0f, -25f) }));
+        Check("a quick 8 mm move down right after a dodge (sideways, or up) never fires: the hand was not steady",
+              Never(new[] { new Move(.2f, .2f, 25f, 0f), Down(8f, .09f, .5f) }) && Never(new[] { new Move(.2f, .2f, 0f, 20f), Down(8f, .09f, .5f) }));
 
         // a pull straight out of a fast sideways move: not from calm
         Check("a pull straight out of a fast sideways dodge (no steady hand first) never fires",
@@ -339,9 +369,9 @@ public static class PullBackDetectorTest
     {
         Check("an attempt that was too slow says so (30 mm in 0.25 s -> " + MissOf(new[] { Down(30f, .25f) }) + ")",
               MissOf(new[] { Down(30f, .25f) }) == PullBackDetector.Miss.TooSlow);
-        var shortOne = MissOf(new[] { Down(10f, .035f) });
-        Check("a short flick is a miss too (10 mm in 0.035 s -> " + shortOne + ": under the distance, or under the spike as the 25 ms window reads it)",
-              shortOne == PullBackDetector.Miss.TooShort || shortOne == PullBackDetector.Miss.TooSlow);
+        // (was 10 mm in 0.035 s: that is a tug now, and fires)
+        var shortOne = MissOf(new[] { Down(4f, .03f) });
+        Check("a twitch is a miss too, and says so (4 mm in 0.03 s -> " + shortOne + ")", shortOne == PullBackDetector.Miss.TooShort);
         var slant = new[] { new Move(.5f, .09f, 22f, -30f) };
         Check("one that slanted says so (22 mm across for 30 down -> " + MissOf(slant) + ")", MissOf(slant) == PullBackDetector.Miss.Sideways);
         var busy = new[] { new Move(.38f, .12f, 0f, 30f), Down(30f, .09f, .5f) };

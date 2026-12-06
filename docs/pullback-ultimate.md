@@ -29,6 +29,10 @@ every line runs as it did.
 Fed one sample of the **finger** a frame, in millimetres (`PullBackInput`: the screen's dpi, held to a 110 to 200 mm
 long side so a mouse or a wrong dpi report still works). It never looks at the ship.
 
+There are two ways to pull, and one stroke is one pull between them.
+
+### The spike: a sudden pull, fired mid-stroke
+
 A stroke begins when the downward speed (over the trailing 25 ms) reaches 150 mm/s and ends under 75 mm/s. Inside one
 stroke a pull fires at once, on the first frame all of this holds:
 
@@ -43,11 +47,55 @@ stroke a pull fires at once, on the first frame all of this holds:
 | Once | `RefractorySeconds` | one a stroke (the next needs the finger seen slow or lifted first, so a hitch can't split one stroke into two); a 0.1 s guard between two (was 0.3 s: a cooldown on the second charge) | a double fire |
 | Hitch | `MaxSampleGap` | a frame over 0.1 s restarts tracking | a load hitch |
 
-A pull is about 20 to 50 mm in 0.07 to 0.14 s. It fires 30 to 50 ms into the stroke.
+A spike is about 20 to 50 mm in 0.07 to 0.14 s. It fires 30 to 50 ms into the stroke. On its own it was too much
+(user, 1.3.0, on a Flip 7: it "still requires too quick and slightly too long of pull back"): the 25 ms peak caps what
+a short stroke can show, so nothing under 12 mm fired, and a 25 mm pull had to be over in 0.1 s.
 
-Known limits: a finger resting at the very bottom of the screen has no room to pull (6 mm is needed). A fast,
+### The tug: a short, relaxed pull, judged whole
+
+A tug is judged on the whole stroke, not a 25 ms peak: how far it went and how long it took, read once it has stopped.
+
+| Rule | Constant | Value | Keeps out |
+|---|---|---|---|
+| Begins | `TugStartSpeed`, `TugLookBack` | 50 mm/s down over the drift the finger had before it; it starts where the finger was highest in the 0.05 s before that | |
+| Stops | `TugEndSpeed`, `TugHoldSeconds`, `TugHoldRadius` | under 25 mm/s over that drift, and then stays there (up and down, on its drift) 0.04 s within 0.6 mm | a dodge that turns straight back up, or runs on into the next |
+| Quick | `TugSeconds`, `TugSpeed` | a hand's stroke (minimum jerk) fitted to its samples took at most 0.11 s, at 68 mm/s or better | an aimed move: 8 mm takes 0.18 s at a brisk pace |
+| Distance | `TugDistance` | 5.5 mm down, start to rest, the drift taken out | a twitch |
+| Straight | `MaxSideRatio` | as the spike's, the drift taken out | a diagonal dodge |
+| Steady | `CalmMaxTravel`, `TugSteadyWindow`, `TugSteadyTolerance` | the spike's calm, and over the 0.3 s before it the finger held one velocity (still, or steering) within 40 mm/s | a move made just as a dodge ends |
+| Settled, once | as the spike's | | |
+
+What fires, every seed and frame phase: 8 mm in up to 0.105 s, 7 mm in 0.095 s, 6 mm in 0.08 s (0.06 s at 30 fps),
+at 30, 60 and 120 fps, made from a still hand or out of a steering drift. It fires 0.04 s after the stop, about 0.15 s
+after an 8 mm tug began. The spike's rules and numbers did not change, so every pull that fired before fires the same
+way and at the same moment.
+
+Why 0.11 s and not slower: the dodges in the false-positive model below are the same hand movements as tugs (an aimed
+move IS a minimum-jerk stroke), so what keeps them apart is the duration. A brisk aimed 8 mm move takes 0.18 s, and its
+fast tail is what a slower tug would catch. Measured (240 min a cell, 60 + 120 fps; brisk pace; the casual pace and the
+game-timed patterns are 0.00 for every row, SideZigZag 0.00 for every row, Lateral 0.00 down to 0.12 and 0.004 to
+0.025 below it; the last column is the suite's own run, `make test-fast`, brisk pace):
+
+| `TugSeconds` / `TugSpeed` | 8 mm fires up to (30 / 60 / 120 fps) | brisk Anywhere | brisk UpDownZigZag | brisk DownAndBack | brisk, all five | `make test-fast` (8 min a cell) |
+|---|---|---|---|---|---|---|
+| spike only (before) | never (12 mm and up only) | 0.004 | 0.013 | 0.033 | 0.050 | 0.00 |
+| 0.10 / 75 | 0.095 s | 0.008 | 0.013 | 0.038 | 0.058 | 0.00 |
+| **0.11 / 68 (shipped)** | **0.105 s** | 0.013 | 0.017 | 0.050 | **0.079** | **0.00** |
+| 0.115 / 65 | 0.105 / 0.105 / 0.110 s | 0.025 | 0.033 | 0.058 | 0.117 | UpDownZigZag 0.13 |
+| 0.12 / 62.5 | 0.110 s | 0.042 | 0.058 | 0.088 | 0.188 | UpDownZigZag 0.13 |
+| 0.125 / 60 | 0.115 s | 0.050 | 0.071 | 0.125 | 0.250 | UpDownZigZag 0.13 |
+| 0.13 / 57.7 | 0.120 s | 0.075 | 0.100 | 0.167 | 0.354 | UpDownZigZag 0.13 |
+| 0.135 / 55.5 | 0.125 s | 0.083 | 0.183 | 0.238 | 0.529 | UpDownZigZag 0.25 |
+| 0.14 / 53.5 | 0.130 s | 0.100 | 0.263 | 0.321 | 0.708 | UpDownZigZag 0.25, DownAndBack 0.25 |
+
+So "8 mm in 0.12 s" at every frame rate (0.13 / 57.7) costs about 0.35 false pulls a minute of brisk dodging, one every
+3 minutes, 0.3 more than before, and the suite's brisk check fails; the shipped tuning adds 0.03 a minute over the
+spike alone and keeps it at 0.00. The two constants are the dial.
+
+Known limits: a finger resting at the very bottom of the screen has no room to pull (5.5 mm is needed). A fast,
 straight-down retreat from a steady hand *is* the gesture, so it fires a held charge; that is the same thing AUTO does
-with every charge.
+with every charge. A tug made and lifted before it has stopped (0.04 s) is not a pull, but lifting the finger pauses
+the run anyway.
 
 ### False positives
 
@@ -56,7 +104,9 @@ minimum-jerk moves whose durations follow Fitts' law at four paces, in five head
 the game's own windups (`EnemyBrain.TellFloorSeconds`, a lancer's and a rail mine's aim) and a weave at an elite
 burst's shot interval. It logs fires per minute for every cell (`[PULLDET] FP/min ...`) and asserts 0 at the casual and
 brisk paces and for the game-timed patterns. The aggressive and frantic paces move faster than an aimed hand does; their
-rates are logged and bounded, and come only from fast straight-down moves.
+rates are logged and bounded, and come only from fast straight-down moves. (Over longer runs the brisk pace is not
+quite 0 for the spike either: the full suite's 30-min cells see one spike in DownAndBack, 0.03 a minute, before the tug
+and after it.)
 
 ## The setting (`UltimateSettings`, Options > ULTIMATE)
 
