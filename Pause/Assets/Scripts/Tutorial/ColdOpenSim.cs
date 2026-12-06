@@ -18,13 +18,22 @@ using UnityEngine;
 //   Hold      the held finger steered FlownGoal mock px
 //   Curtain   the curtain is near and the world is frozen
 //   TapPast   a blink crossed the curtain
+//   PullBack  (1.3.0, lesson two) a sudden pull of the held finger toward the bottom of the screen, once the ultimate is charged
+//   Fire      0.8 s (the ultimate goes off and hits the boss)
 //   Snap      3.2 s (PAUSE and its line stay lit long enough to read: SignMinSeconds)
 //   Done      (the view loads the first real run)
+//
+// TWO LESSONS (1.3.0, pullLesson; FeatureFlags.PullbackUltimate): JUMP OVER (the blink past the curtain, as ever) and
+// FIRE THE ULTIMATE. The blink shatters the curtain but the boss stays; the ship's ultimate charges in ChargeSeconds,
+// PULL BACK lights, and the same detector the run uses (PullBackDetector, fed the held finger in millimetres) waits for
+// one real pull. It fires, the boss takes the hit and leaves, and only then does the tutorial count as passed. With
+// pullLesson off the blink itself is the pass, exactly as before.
 public sealed class ColdOpenSim
 {
-    public enum Beat { BarsDrop, Hold, Curtain, TapPast, Snap, Done }
-    public enum Cue { BarsDrop, Sign, Slow, Freeze, Unfreeze, Blink, Retry, Passed, Shatter, PipTick, Finished, Skipped }
-    public enum Word { None, Hold, LetGo, TapPastIt, Pause }
+    public enum Beat { BarsDrop, Hold, Curtain, TapPast, PullBack, Fire, Snap, Done }
+    public enum Cue { BarsDrop, Sign, Slow, Freeze, Unfreeze, Blink, Retry, Passed, Shatter, PipTick, Finished, Skipped, Crossed, Charged, PullFire, BossHit }
+    public enum Word { None, Hold, LetGo, TapPastIt, Pause, PullBack }
+    public const int Words = 6;
 
     // The mock's frame (C-first-pause.html, engine.js): every length below is in its pixels.
     public const float MockW = 390f, MockH = 844f;
@@ -59,6 +68,18 @@ public sealed class ColdOpenSim
     public const float ReadBase = 1.2f, ReadPerChar = .06f;
     public const int Pips = 5;
 
+    // ---- lesson two: PULL BACK ----
+    public const float ChargeSeconds = .7f;       // the ultimate charges, on real time, once the curtain is passed
+    public const float FireSeconds = .8f;         // the shot and the hit, before PAUSE lights
+    public const float BeamSeconds = .28f;        // the shot is on screen this long
+    public const float BossHitAt = .08f, BossHitSeconds = .45f;
+    public const float CoachSeconds = 2.2f;       // a near miss's coaching line stays this long
+    // The demonstration (the pull, drawn): every PullLoopSeconds a ghost of the ship and the touch ring snap PullShowPx
+    // down in PullSnapSeconds after holding PullHoldSeconds, then fade.
+    public const float PullLoopSeconds = 1.35f, PullHoldSeconds = .45f, PullSnapSeconds = .12f, PullFadeSeconds = .45f, PullShowPx = 84f;
+    // The mock's frame as a phone in the hand (the view sets the real screen's own: SetMmPerUnit).
+    public const float MockScreenMm = 150f;
+
     public Beat beat { get; private set; }
     public float beatTime { get; private set; }   // seconds in this beat
     public float clock { get; private set; }      // seconds since Begin
@@ -75,7 +96,18 @@ public sealed class ColdOpenSim
     public bool near { get; private set; }
     public int blinks { get; private set; }
     public int retries { get; private set; }
-    public bool passed { get; private set; }      // the curtain was crossed: the tutorial counts as done from here
+    public bool crossed { get; private set; }     // the curtain was crossed (lesson one)
+    public float crossedAt { get; private set; }  // clock of the crossing (-1: not yet)
+    public bool passed { get; private set; }      // the tutorial counts as done from here: the pull fired (the crossing, with pullLesson off)
+    // Lesson two is part of this cold open. Off in a bare sim; the view switches it on (ColdOpen.Build, from
+    // UltimateSettings.Available) before Begin.
+    public bool pullLesson;
+    public float charge01 { get; private set; }   // the ultimate's charge in lesson two, 0 .. 1
+    public bool charged { get { return charge01 >= 1f; } }
+    public bool pullFired { get; private set; }
+    public int pullMisses { get; private set; }   // attempts that were not a pull (coached)
+    public PullBackDetector.Miss coach { get; private set; }
+    public PullBackDetector Detector { get { return detector; } }
     public bool skipped { get; private set; }
     public Word word { get; private set; }
     public float wordAt { get; private set; }     // clock when the word lit
@@ -103,6 +135,15 @@ public sealed class ColdOpenSim
     public Vector2 Perch { get { return perchPx * unit; } }
     float curtainSpeed, dismissedAt;
     bool slowRaised;
+    readonly PullBackDetector detector = new PullBackDetector();
+    float mmPerUnit, coachAt = -99f;
+    int missesSeen;
+    bool hitRaised;
+
+    // Millimetres of screen per world unit of this view (the view: from the real screen's density; a pure sim: the
+    // mock frame held as a MockScreenMm phone).
+    public void SetMmPerUnit(float mm) { mmPerUnit = Mathf.Max(0f, mm); }
+    public float MmPerUnit { get { return mmPerUnit > 0f ? mmPerUnit : MockScreenMm / MockH / unit; } }
 
     public ColdOpenSim() { Begin(MockW * .5f, MockH * .5f, 1f); }
 
@@ -118,6 +159,9 @@ public sealed class ColdOpenSim
         pressed = frozen = selfFrozen = started = false;
         flown = 0f;
         curtainLive = near = passed = skipped = slowRaised = false;
+        crossed = pullFired = hitRaised = false;
+        crossedAt = -1f; charge01 = 0f; pullMisses = missesSeen = 0; coach = PullBackDetector.Miss.None; coachAt = -99f;
+        detector.Reset();
         blinks = retries = pipsLit = 0;
         word = Word.None; wordAt = 0f; wordDismissed = false;
         frozeAt = -1f; lastBlinkAt = -1f;
@@ -144,7 +188,7 @@ public sealed class ColdOpenSim
     public float Y(float mockTop) { return (.5f - mockTop / MockH) * halfH * 2f; }
     public Vector2 RestPoint { get { return new Vector2(0f, Y(ShipRestTop)); } }
     public float ShipTop { get { return Y(ShipTopLimit); } }
-    public float Ceiling { get { return passed ? ShipTop : Y(CeilingTop); } }
+    public float Ceiling { get { return crossed ? ShipTop : Y(CeilingTop); } }
     public float ShipBottom { get { return -halfH + ShipBottomMargin * unit; } }
     public float ShipReachX { get { return Mathf.Max(0f, halfW - ShipSideMargin * unit); } }
 
@@ -197,7 +241,7 @@ public sealed class ColdOpenSim
     {
         if (!pressed) return;
         pressed = false;
-        if (!started || Scripted || beat == Beat.Snap || skipped) return;
+        if (!started || Scripted || beat == Beat.Snap || beat == Beat.Fire || skipped) return;
         if (!frozen) Freeze(false);
     }
 
@@ -244,16 +288,58 @@ public sealed class ColdOpenSim
         return fromY < curtainY - CrossBelowPx * unit && toY > curtainY + CrossAbovePx * unit;
     }
 
+    // The curtain is crossed (lesson one). With lesson two ahead the boss stays and the ultimate starts charging;
+    // without it this is the pass.
     void Pass()
     {
-        passed = true;
+        crossed = true;
+        crossedAt = clock;
         shatterY = curtainY;
         curtainLive = false;
         near = false;
         timeScale = DragFloor;   // (eased back to 1 over PassEaseSeconds: PassEase)
+        if (pullLesson)
+        {
+            Enter(Beat.PullBack);
+            detector.Release();
+            if (Raise != null) { Raise(Cue.Crossed); Raise(Cue.Shatter); }
+            Say(Word.PullBack);
+            return;
+        }
+        passed = true;
         Enter(Beat.Snap);
         if (Raise != null) { Raise(Cue.Passed); Raise(Cue.Shatter); }
         Say(Word.Pause);
+    }
+
+    // The pull (lesson two): the ultimate fires. The tutorial is passed here.
+    void PullFire()
+    {
+        pullFired = true;
+        passed = true;
+        coach = PullBackDetector.Miss.None;
+        Enter(Beat.Fire);
+        Say(Word.None);
+        if (Raise != null) { Raise(Cue.PullFire); Raise(Cue.Passed); }
+    }
+
+    // Lesson two, each frame: the charge builds, and the held finger is the detector's (in millimetres, on real time).
+    void StepPull(float dt)
+    {
+        if (charge01 < 1f)
+        {
+            charge01 = Mathf.Min(1f, charge01 + dt / ChargeSeconds);
+            if (charge01 >= 1f && Raise != null) Raise(Cue.Charged);
+        }
+        if (!pressed || frozen) { detector.Release(); return; }
+        bool pulled = detector.Sample(finger * MmPerUnit, dt);
+        if (detector.Misses != missesSeen)
+        {
+            // an attempt that was not a pull: say what it lacked (once charged; before that there is nothing to fire)
+            missesSeen = detector.Misses;
+            if (charged) { pullMisses++; coach = detector.LastMiss; coachAt = clock; }
+        }
+        if (pulled && charged) PullFire();
     }
 
     void Say(Word w)
@@ -302,13 +388,13 @@ public sealed class ColdOpenSim
             if (!nowNear) slowRaised = false;
             if (d < SelfFreezePx && !frozen) Freeze(true);
         }
-        else timeScale = beat == Beat.Snap ? PassEase(beatTime) : 1f;
+        else timeScale = crossed ? PassEase(clock - crossedAt) : 1f;
 
         float wdt = Running ? dt * timeScale : 0f;
         worldTime += wdt;
 
         // A sign that was tapped away, in a beat that only the pilot can end, lights again after a while.
-        if (wordDismissed && word != Word.None && (beat == Beat.Hold || beat == Beat.TapPast) && clock - dismissedAt >= RelightSeconds)
+        if (wordDismissed && word != Word.None && (beat == Beat.Hold || beat == Beat.TapPast || beat == Beat.PullBack) && clock - dismissedAt >= RelightSeconds)
         {
             wordDismissed = false;
             wordAt = clock;
@@ -359,6 +445,19 @@ public sealed class ColdOpenSim
                 }
                 if (word != Word.TapPastIt) Say(Word.TapPastIt);
                 break;
+            case Beat.PullBack:
+                if (word != Word.PullBack) Say(Word.PullBack);
+                if (coach != PullBackDetector.Miss.None && clock - coachAt >= CoachSeconds) coach = PullBackDetector.Miss.None;
+                StepPull(dt);
+                break;
+            case Beat.Fire:
+                if (!hitRaised && beatTime >= BossHitAt) { hitRaised = true; if (Raise != null) Raise(Cue.BossHit); }
+                if (beatTime >= FireSeconds)
+                {
+                    Enter(Beat.Snap);
+                    Say(Word.Pause);
+                }
+                break;
             case Beat.Snap:
                 int lit = beatTime < PipsAt ? 0 : Mathf.Min(Pips, 1 + Mathf.FloorToInt((beatTime - PipsAt) / PipStagger));
                 while (pipsLit < lit) { pipsLit++; if (Raise != null) Raise(Cue.PipTick); }
@@ -408,6 +507,7 @@ public sealed class ColdOpenSim
             if (skipped) return false;
             if (beat == Beat.Hold) return !pressed;
             if (beat == Beat.TapPast) return frozen;
+            if (beat == Beat.PullBack) return !pressed;   // (held: the demonstration draws its own ring, PullDemo)
             return false;
         }
     }
@@ -437,10 +537,76 @@ public sealed class ColdOpenSim
             case Word.LetGo: return "LET GO";
             case Word.TapPastIt: return "TAP PAST IT";
             case Word.Pause: return "PAUSE";
+            case Word.PullBack: return "PULL BACK";
             default: return "";
         }
     }
     public const string PauseSub = "5 A RUN · TOP LEFT";
+    // Under PULL BACK: what to do, then (after an attempt that was not a pull) what it lacked.
+    public const string PullSub = "SWIPE DOWN FAST TO FIRE", PullChargingSub = "ULTIMATE CHARGING";
+    public const string CoachFaster = "FASTER, LIKE A TRIGGER", CoachFarther = "A LITTLE FARTHER", CoachStraight = "STRAIGHT DOWN", CoachSteady = "HOLD STILL, THEN PULL";
+
+    public static string CoachLine(PullBackDetector.Miss miss)
+    {
+        switch (miss)
+        {
+            case PullBackDetector.Miss.TooSlow: return CoachFaster;
+            case PullBackDetector.Miss.TooShort: return CoachFarther;
+            case PullBackDetector.Miss.Sideways: return CoachStraight;
+            case PullBackDetector.Miss.NotCalm: return CoachSteady;
+            default: return PullSub;
+        }
+    }
+
+    // The line under the sign's word right now.
+    public string SubLine
+    {
+        get
+        {
+            if (word == Word.Pause) return PauseSub;
+            if (word != Word.PullBack) return "";
+            if (!charged) return PullChargingSub;
+            return CoachLine(coach);
+        }
+    }
+
+    // ---- lesson two, drawn ----
+
+    // The demonstration is playing (charged, the world running, the finger down or not).
+    public bool PullDemoOn { get { return beat == Beat.PullBack && charged && !frozen && !skipped; } }
+    // Its loop, as two numbers: how far down the ghost has snapped (0 .. 1) and how strongly it shows (0 .. 1).
+    public float PullDemoK
+    {
+        get
+        {
+            float t = Mathf.Repeat(clock, PullLoopSeconds) - PullHoldSeconds;
+            if (t <= 0f) return 0f;
+            float k = Mathf.Clamp01(t / PullSnapSeconds);
+            return k * k;   // slow out of the hold, fast into the stop: a snap
+        }
+    }
+    public float PullDemoAlpha
+    {
+        get
+        {
+            float t = Mathf.Repeat(clock, PullLoopSeconds);
+            if (t < PullHoldSeconds) return Mathf.Clamp01(t / .15f);
+            float after = t - PullHoldSeconds - PullSnapSeconds;
+            return after <= 0f ? 1f : 1f - Mathf.Clamp01(after / PullFadeSeconds);
+        }
+    }
+    // The shot: 1 at the pull, 0 once it is gone. The boss's flash from the hit: 1 at the hit, 0 after it.
+    public float Beam01 { get { return beat == Beat.Fire ? 1f - Mathf.Clamp01(beatTime / BeamSeconds) : 0f; } }
+    public float BossHit01
+    {
+        get
+        {
+            if (beat != Beat.Fire || beatTime < BossHitAt) return 0f;
+            return 1f - Mathf.Clamp01((beatTime - BossHitAt) / BossHitSeconds);
+        }
+    }
+    // Seconds since the pull fired (-1: it has not).
+    public float FiredFor { get { return !pullFired ? -1f : beat == Beat.Fire ? beatTime : FireSeconds + (beat == Beat.Snap ? beatTime : 99f); } }
 
     // The sign strikes like the logo's neon: the intro's letter flicker for its first half second, then steady.
     public float SignAlpha
@@ -470,7 +636,7 @@ public sealed class ColdOpenSim
         get
         {
             if (beat == Beat.Curtain) return IntroSim.Ease.Std(beatTime / BossInSeconds);
-            if (beat == Beat.TapPast) return 1f;
+            if (beat == Beat.TapPast || beat == Beat.PullBack || beat == Beat.Fire) return 1f;
             if (beat == Beat.Snap) return 1f - IntroSim.Ease.Std(beatTime / BossAwaySeconds);
             return 0f;
         }
@@ -488,7 +654,7 @@ public sealed class ColdOpenSim
         }
     }
 
-    public float Shatter01 { get { return beat == Beat.Snap ? Mathf.Clamp01(beatTime / ShatterSeconds) : (beat == Beat.Done && passed ? 1f : 0f); } }
+    public float Shatter01 { get { return !crossed ? 0f : beat == Beat.Done ? 1f : Mathf.Clamp01((clock - crossedAt) / ShatterSeconds); } }
 
     // Pip i's flight from the sign's bars to its place in the HUD row: 0 at the sign, 1 landed.
     public float PipK(int i)

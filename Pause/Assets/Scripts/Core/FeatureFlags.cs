@@ -74,6 +74,8 @@ public static class FeatureFlags
     public static readonly Flag RushGuns = Pull("rush_guns", "RUSH GUNS", Group130, "RushGuns.Step");
     public static readonly Flag FourthCannon = Pull("cannon_4", "4TH CANNON TYPE", Group130, "GroundCannonTuning.TypeAt");
     public static readonly Flag CloudBuildUp = Pull("cloud_buildup", "CLOUD BUILD-UP", Group130, "AltitudeClouds.BuildSeconds / BuildGrow");
+    // Off: the ultimate fires itself as before 1.3.0 (AUTO), Options has no ULTIMATE row, the cold open has no second lesson.
+    public static readonly Flag PullbackUltimate = Pull("pullback_ultimate", "PULL-BACK ULTIMATE", Group130, "UltimateSettings.PullBack / Available");
     public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
 
     // ---- scoring and achievements (PUSH) ----

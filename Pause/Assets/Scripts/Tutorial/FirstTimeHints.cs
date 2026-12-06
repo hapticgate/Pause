@@ -14,6 +14,10 @@ using UnityEngine;
 public enum HintId
 {
     Blink, StarDust, ShotAtom, PauseLimit, OutOfPauses, FirstHit, Shield, MineLaser, Elite, BossWarning, Codex,
+    // 1.3.0, the pull-back ultimate (UltimateSettings). PullBack REPEATS, with backoff (PullBackHint), for a pilot who
+    // fires by pulling; PullBackOffer shows once to an existing pilot still on AUTO. Each applies to one kind of pilot
+    // only (FirstTimeHints.Applies): to everyone else it counts as seen.
+    PullBack, PullBackOffer,
 }
 
 // The chip's icon: none, the two pause bars (drawn), or the sprite of the thing itself (the pickup that set it off).
@@ -74,6 +78,10 @@ public static class FirstTimeHints
                     "A *boss* is coming. Dodge its fire"),
         new HintDef(HintId.Codex,       "codex",       "the first codex entry",                HintIcon.None,
                     "Your *codex* lives on the home screen"),
+        new HintDef(HintId.PullBack,    "pullback",    "an ultimate is charged and held (PULL BACK), with backoff", HintIcon.None,
+                    "*PULL BACK* TO FIRE"),
+        new HintDef(HintId.PullBackOffer, "pullbackoffer", "an existing pilot's ultimate fires itself (AUTO)", HintIcon.None,
+                    "New: *pull back* to fire. *Options* > ULTIMATE"),
     };
 
     public static int Count { get { return Table.Length; } }
@@ -107,6 +115,18 @@ public static class FirstTimeHints
 
     public static bool Seen(HintId id) { return PlayerPrefs.GetInt(KeyOf(id), 0) != 0; }
 
+    // Is hint `id` for this pilot at all? The two pull-back hints are each for one kind of pilot (the feature on, and
+    // the ultimate fired by a pull / an existing pilot on AUTO who has not been offered it); every other hint is for
+    // everyone. A hint that does not apply counts as seen: it never fires and never keeps the runner alive.
+    public static bool Applies(HintId id)
+    {
+        if (id == HintId.PullBack) return UltimateSettings.PullBack;
+        if (id == HintId.PullBackOffer) return UltimateSettings.Available && UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
+        return true;
+    }
+    // Shown again and again (PullBackHint decides when, and when it has been shown enough).
+    public static bool Repeats(HintId id) { return id == HintId.PullBack; }
+
     public static void MarkSeen(HintId id)
     {
         if (Seen(id)) return;
@@ -118,7 +138,8 @@ public static class FirstTimeHints
     {
         get
         {
-            for (int i = 0; i < Table.Length; i++) if (PlayerPrefs.GetInt(KeyPrefix + Table[i].key, 0) == 0) return false;
+            for (int i = 0; i < Table.Length; i++)
+                if (PlayerPrefs.GetInt(KeyPrefix + Table[i].key, 0) == 0 && Applies(Table[i].id)) return false;
             return true;
         }
     }
@@ -127,6 +148,7 @@ public static class FirstTimeHints
     public static void ResetAll()
     {
         foreach (string k in AllKeys()) PlayerPrefs.DeleteKey(k);
+        PullBackHint.Reset();
         PrefsSaver.MarkDirty();
     }
 
@@ -165,4 +187,72 @@ public static class FirstTimeHints
 
     // The cap, pure: may self-pause number `used + 1` of this run start?
     public static bool MaySelfPause(int used, float seconds) { return seconds > 0f && used < SelfPauseCap; }
+}
+
+// "PULL BACK TO FIRE", with backoff (FirstTimeHints' PullBack chip; FirstTimeHintsRunner watches the bank).
+//
+// The chip shows the FIRST time an ultimate is charged and held, and then a few times more, each further apart: after
+// a show, the next Gaps[shows] charges pass without one. It stops for good after MaxShows shows, or as soon as the
+// pilot has fired MasteredPulls ultimates by pulling (they have it). Counted in charges, not seconds or runs, so a
+// pilot who rarely charges is not nagged and one who never pulls is reminded on charges 1, 3, 6 and 11.
+//
+// Three small PlayerPrefs counters, device-local like every hint bit; Options > Tutorial clears them (ResetAll).
+public static class PullBackHint
+{
+    public const string ShowsKey = "hint_pullback_shows", SkippedKey = "hint_pullback_skipped", PullsKey = "hint_pullback_pulls";
+    public const int MaxShows = 4, MasteredPulls = 3;
+    // Charges that pass without the chip after show number i + 1 (so the shows land on charges 1, 3, 6, 11).
+    public static readonly int[] Gaps = { 1, 2, 4 };
+
+    public static readonly string[] AllKeys = { ShowsKey, SkippedKey, PullsKey };
+
+    public static int Shows { get { return PlayerPrefs.GetInt(ShowsKey, 0); } }
+    public static int Skipped { get { return PlayerPrefs.GetInt(SkippedKey, 0); } }
+    public static int Pulls { get { return PlayerPrefs.GetInt(PullsKey, 0); } }
+
+    // Pure: nothing more to show.
+    public static bool DoneFor(int shows, int pulls) { return shows >= MaxShows || pulls >= MasteredPulls; }
+    // Pure: with `shows` chips shown, `skipped` charges gone by since the last one and `pulls` fired, does this
+    // charge show the chip?
+    public static bool ShowsOn(int shows, int skipped, int pulls)
+    {
+        if (DoneFor(shows, pulls)) return false;
+        if (shows <= 0) return true;
+        return skipped >= Gaps[Mathf.Min(shows, Gaps.Length) - 1];
+    }
+
+    public static bool Done { get { return DoneFor(Shows, Pulls); } }
+
+    // An ultimate was just charged and is held. True when the chip is due now (the caller then asks for it; Shown()
+    // counts it only when it really reached the screen). False: the charge is one of the backoff's skipped ones.
+    public static bool OnCharged()
+    {
+        if (ShowsOn(Shows, Skipped, Pulls)) return true;
+        if (!Done) { PlayerPrefs.SetInt(SkippedKey, Skipped + 1); PrefsSaver.MarkDirty(); }
+        return false;
+    }
+
+    // The chip was shown.
+    public static void Shown()
+    {
+        PlayerPrefs.SetInt(ShowsKey, Shows + 1);
+        PlayerPrefs.SetInt(SkippedKey, 0);
+        if (Done) FirstTimeHints.MarkSeen(HintId.PullBack);
+        PrefsSaver.MarkDirty();
+    }
+
+    // The pilot fired an ultimate by pulling.
+    public static void OnPullFired()
+    {
+        int pulls = Pulls;
+        if (pulls >= MasteredPulls) return;
+        PlayerPrefs.SetInt(PullsKey, pulls + 1);
+        if (Done) FirstTimeHints.MarkSeen(HintId.PullBack);
+        PrefsSaver.MarkDirty();
+    }
+
+    public static void Reset()
+    {
+        foreach (string k in AllKeys) PlayerPrefs.DeleteKey(k);
+    }
 }

@@ -20,8 +20,15 @@ intro; it ends by loading `gameS1` the way PLAY does.
 | Hold | from 1.3 s | HOLD, a ring under the ship. The world runs only while the finger is down. | the held finger has steered 50 mock px |
 | Curtain | about 3.5 s | The dim Space boss fades in and a full-width pink curtain falls at 190 px/s. Inside 230 px time drags (down to 12 %) and LET GO strikes; 70 px short of the ship time stops itself. | the curtain is near and the world is frozen |
 | TapPast | about 5.5 s | Frozen: red inner glow, giant pause bars, colour drained. TAP PAST IT, a ring above the curtain. | a blink from 16 px under the curtain to 34 px over it |
-| Snap | about 7 s | The curtain shatters, the boss pulls back, PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left. `HasDoneTut` is set two frames after the blink (its disk write waits for the hand-off). The world eases from the drag back to full speed over 0.3 s. | 3.2 s (PAUSE and its line are read in it) |
+| PullBack (1.3.0) | from the blink | LESSON TWO. The curtain shatters but the boss stays. The ship's own charge drawing fills at its nose in 0.7 s, PULL BACK lights ("SWIPE DOWN FAST TO FIRE"), and every 1.35 s a ghost of the ship and the touch ring snap 84 px down while chevrons run down both sides of the ship. Letting go still pauses. An attempt that was not a pull is coached for 2.2 s (FASTER, LIKE A TRIGGER / A LITTLE FARTHER / STRAIGHT DOWN / HOLD STILL, THEN PULL). | one real pull of the held finger, with the ultimate charged (`PullBackDetector`, the run's own detector and thresholds) |
+| Fire (1.3.0) | 0.8 s | The shot goes from the nose into the boss (white core, Space pink, gone in 0.28 s), the ship's shot sound plays, the boss flashes and shakes at 0.08 s. `HasDoneTut` is set two frames after the pull. | 0.8 s |
+| Snap | about 7 s (after Fire with lesson two) | The curtain shatters, the boss pulls back, PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left. `HasDoneTut` is set two frames after the blink (its disk write waits for the hand-off). The world eases from the drag back to full speed over 0.3 s. | 3.2 s (PAUSE and its line are read in it) |
 | Done | about 10 s | `gameS1` loads: the run's own entry, WORLD 1 · SPACE, READY / GO. | |
+
+Two lessons since 1.3.0 (`ColdOpenSim.pullLesson`, on with `FeatureFlags.PullbackUltimate`): JUMP OVER (the blink past
+the curtain) and FIRE THE ULTIMATE (PullBack, Fire). With the lesson on, the blink is `crossed`, not `passed`: the
+tutorial is marked done when the pull fires (or on SKIP). With the flag off the two rows marked 1.3.0 do not exist and
+the blink is the pass, as before. See `docs/pullback-ultimate.md`.
 
 Rules:
 
@@ -94,8 +101,12 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
 | Elite | the first elite joins the fight | 3.5 s, ring on the elite |
 | BossWarning | the first BOSS INCOMING (0.9 s after the banner) | |
 | Codex | the first codex entry | |
+| PullBack (1.3.0) | an ultimate is charged and held, for a pilot on PULL BACK: charges 1, 3, 6 and 11, never after three pulls (`PullBackHint`) | |
+| PullBackOffer (1.3.0) | an existing pilot's ultimate fires itself (AUTO), once ("New: pull back to fire. Options > ULTIMATE") | |
 
 - One PlayerPrefs bit each (`hint_seen_<key>`), device-local. A hint is marked seen when its chip actually shows.
+  The two pull-back hints are each for one kind of pilot (`FirstTimeHints.Applies`); to anyone else they count as seen.
+  PullBack repeats: its bit is set only when its backoff is spent.
 - The runner rides along in `gameS1` until every hint is seen, then deletes itself. It watches the run (the elite
   and rail mine lists, the pause count, hearts lost, `BossWarning.Beat`, `Codex.Discovered`, a 5 Hz scan of pickups
   and enemies) instead of being called by it.
@@ -160,5 +171,5 @@ already opens at the starter ship's speed 0 and ramps on the normal curve, so sp
 ## Tests
 
 `ColdOpenSimTest` (the rules on a fake clock), `ColdOpenTest` (the built cold open over `startS4`),
-`ColdOpenHandOffTest` (the hand-off, measured), `FirstFlightRampTest`, `FirstTimeHintsTest`, `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
+`ColdOpenHandOffTest` (the hand-off, measured), `FirstFlightRampTest`, `FirstTimeHintsTest`, `PullBackUltimateTest` (lesson two, the pull-back hints), `Season2MigrationTest.TutorialRestarts`, `IntroSimTest.IntoPlay`, and the `coldopen-*` and
 `game-hint*` screens of `ScreenFitTest`.

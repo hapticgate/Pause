@@ -294,6 +294,63 @@ public static class ScreenFitScreens
         }
     }
 
+    // The two-lesson cold open (1.3.0) staged past the blink: the PULL BACK prompt with the ultimate charged and the
+    // demonstration at `demoPhase` (0 .. 1 of its loop; < 0: wherever it is), or -- `fire` -- the shot just after a real pull.
+    public static ColdOpen ColdOpenPullStage(ScreenFitRig rig, bool fire, float demoPhase = -1f)
+    {
+        bool? lessonWas = ColdOpen.PullLessonOverride;
+        var pullWas = ColdOpen.PullPassed;
+        var doneWas = ColdOpen.Completed;
+        ColdOpen.PullLessonOverride = true;
+        ColdOpen.PullPassed = () => { };
+        try
+        {
+            var open = ColdOpenStage(rig, 2);   // (lesson on: the tap on the ring crosses the curtain and PULL BACK lights)
+            var intro = UnityEngine.Object.FindFirstObjectByType<HomeIntro>();
+            var sim = open.Sim;
+            ColdOpen.Completed = () => { };
+            Action<float> run = seconds => { for (float t = 0f; t < seconds; t += Dt) { if (intro != null) intro.Step(Dt); open.Step(Dt); } };
+            for (int i = 0; i < 600 && !sim.charged; i++) run(Dt);
+            if (fire)
+            {
+                ColdOpenPull(open, intro, 28f, .09f);
+                run(ColdOpenSim.BossHitAt + .05f);
+            }
+            else if (demoPhase >= 0f)
+                for (int i = 0; i < 400 && Mathf.Abs(Mathf.Repeat(sim.clock, ColdOpenSim.PullLoopSeconds) / ColdOpenSim.PullLoopSeconds - demoPhase) > .01f; i++) run(Dt);
+            rig.Sync();
+            Canvas.ForceUpdateCanvases();
+            open.Step(1e-4f);
+            rig.Sync();
+            return open;
+        }
+        finally
+        {
+            ColdOpen.PullLessonOverride = lessonWas;
+            ColdOpen.PullPassed = pullWas;
+            ColdOpen.Completed = doneWas;
+        }
+    }
+
+    // One pull of the held finger in the cold open: `mm` millimetres straight down in `seconds` (a minimum-jerk
+    // stroke, as a hand makes it), frame by frame. The finger stays down after it.
+    public static void ColdOpenPull(ColdOpen open, HomeIntro intro, float mm, float seconds)
+    {
+        var sim = open.Sim;
+        Vector2 from = sim.ship - sim.Perch;
+        sim.Move(from);
+        for (int i = 0; i < 12; i++) { if (intro != null) intro.Step(Dt); open.Step(Dt); }   // a steady hand first
+        float travel = mm / sim.MmPerUnit;
+        int frames = Mathf.Max(1, Mathf.CeilToInt(seconds / Dt));
+        for (int i = 1; i <= frames; i++)
+        {
+            float u = Mathf.Clamp01(i * Dt / seconds), k = u * u * u * (10f - 15f * u + 6f * u * u);
+            sim.Move(from + Vector2.down * travel * k);
+            if (intro != null) intro.Step(Dt);
+            open.Step(Dt);
+        }
+    }
+
     static void ColdOpenScreen(ScreenFitRig rig, int beat)
     {
         var open = ColdOpenStage(rig, beat);
@@ -516,6 +573,7 @@ public static class ScreenFitScreens
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
         Add<SoundOptions>("~SoundOptions");
+        Add<UltimateOptions>("~UltimateOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();

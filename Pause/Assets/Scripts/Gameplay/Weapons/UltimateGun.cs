@@ -217,6 +217,13 @@ public class UltimateGun : MonoBehaviour
         firePop = 1f;
     }
 
+    // PULL BACK (ShipPowerController.TryPullFire): the shot leaves on the pull, so the gun is in its firing slot now
+    // (no slide-out to wait for); it eases there from wherever it was and slides back in as usual.
+    public void Punch()
+    {
+        extend = 1f;
+    }
+
     // 0 tucked beside the hull .. 1 in the forward firing slot.
     public float Extend01 => extend;
     public bool Flashing => flashT >= 0f;

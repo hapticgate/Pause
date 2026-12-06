@@ -276,6 +276,8 @@ public static class AllTests
         ("EscapeWaveTest", EscapeWaveTest.Execute),
         ("PlanetSkipTest", PlanetSkipTest.Execute),
         ("FeatureFlagsTest", FeatureFlagsTest.Execute),
+        ("PullBackDetectorTest", PullBackDetectorTest.Execute),
+        ("PullBackUltimateTest", PullBackUltimateTest.Execute),
         ("PlanetfallTest", PlanetfallTest.Execute),
         ("PlanetfallHitchTest", PlanetfallHitchTest.Execute),
         ("EntryAnimTest", EntryAnimTest.Execute),

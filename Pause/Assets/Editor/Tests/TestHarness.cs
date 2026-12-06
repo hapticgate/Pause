@@ -276,6 +276,11 @@ public static class TestHarness
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
             // ... and with no developer FEATURE FLAGS override (the editor's own prefs may hold some; put back on Dispose).
             FeatureFlags.ClearForTests();
+            // The pull-back ultimate (1.3.0): the suites written for the ultimate that fires itself, and for the one-lesson
+            // cold open, run as they always have (AUTO, no second lesson). PullBack*Test set their own; both statics are
+            // put back on Dispose like every other.
+            UltimateSettings.Forced = UltimateMode.Auto;
+            ColdOpen.PullLessonOverride = false;
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -560,6 +565,10 @@ public static class TestHarness
         keys.Add(LeaderboardService.NormalBestKey);
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
+        keys.AddRange(UltimateSettings.AllKeys);
+        keys.AddRange(PullBackHint.AllKeys);
+        keys.Add(FirstTimeHints.KeyOf(HintId.PullBack));
+        keys.Add(FirstTimeHints.KeyOf(HintId.PullBackOffer));
         // Leaderboard season stamp and the scoring-format reset (its flag and the route bests it clears).
         keys.Add(LeaderboardService.SeasonKey);
         keys.Add(NewBestReset.FlagKey);

@@ -62,6 +62,9 @@ public class ProgressSnapshot
     // so 0 is "never chosen" (older saves lack it). Clamped to highestWorld
     // when read, so a merge can't strand a run on an unreached world.
     public int startWorld;
+    // How the ultimate is fired (UltimateSettings.ModeKey: 1 AUTO, 2 PULL BACK). Additive, no schema bump: a blob
+    // from before 1.3.0 lacks it (= 0, "never decided"), and 0 never replaces a value (ProgressMerge, Apply).
+    public int ultimateMode;
     public bool hasDoneTut;
     public Counter[] counters = new Counter[0];
     // Hull skins (ShipSkins). Owned: id * SkinCode + skin, for each bought
@@ -205,6 +208,7 @@ public class ProgressSnapshot
         s.highestWorld = RealInt(HighestWorldKey);
         s.startWorld = PlayerPrefs.HasKey(StartWorldKey) ? PlayerPrefs.GetInt(StartWorldKey, 0) + 1 : 0;
         s.hasDoneTut = RealString(TutorialKey) == "true";
+        s.ultimateMode = UltimateSettings.SyncValue;
 
         var ships = new List<int>();
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -301,6 +305,7 @@ public class ProgressSnapshot
         if (startWorld > 0) PlayerPrefs.SetInt(StartWorldKey, startWorld - 1);
         else PlayerPrefs.DeleteKey(StartWorldKey);
         WriteRealString(TutorialKey, "true", hasDoneTut);
+        UltimateSettings.ApplySync(ultimateMode);
 
         var owned = new HashSet<int>(boughtShips ?? new int[0]);
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -441,6 +446,9 @@ public class ProgressSnapshot
     {
         return DeveloperUnlocks.Enabled && PlayerPrefs.HasKey(ExistsKey(key));
     }
+
+    // The tutorial flag as the player's own progress has it (developer mode shows it set, and parks the real one).
+    public static bool RealTutorialDone { get { return RealString(TutorialKey) == "true"; } }
 
     static string RealString(string key)
     {

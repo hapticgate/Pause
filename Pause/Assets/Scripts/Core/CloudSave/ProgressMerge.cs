@@ -39,6 +39,8 @@ using System.Collections.Generic;
 //                                    so it is paid exactly once and never lost to the newer balance
 //   fusion log (COMBOS)              per fusion: larger count, larger best chain,
 //                                    earlier first day (FusionDiscoveryStore.Merge)
+//   ultimateMode (UltimateSettings)  the newer side's, unless it has none (0: a save from before 1.3.0),
+//                                    then the other side's: a choice is never erased by an old save
 //   currency, spawnShip,             from whichever side has the newer
 //   currentWorld, startWorld,        savedAtUtc (local wins a tie). A side with
 //   equipped skins                   no progress at all (HasProgress false: a
@@ -124,6 +126,7 @@ public static class ProgressMerge
             spawnShip = newer.spawnShip,
             currentWorld = Math.Min(newer.currentWorld, highestWorld),
             startWorld = newer.startWorld,
+            ultimateMode = UltimateSettings.MergeSync(newer.ultimateMode, other.ultimateMode),
             boughtShips = new List<int>(ships).ToArray(),
             highestSpeed = Math.Max(local.highestSpeed, cloud.highestSpeed),
             // A legacy score cannot resurrect a record reset for the new scoring system.

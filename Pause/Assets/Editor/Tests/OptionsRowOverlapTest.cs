@@ -71,6 +71,7 @@ public static class OptionsRowOverlapTest
                 Add<VibrationOptions>("~VibrationOptions");
                 Add<PerchOptions>("~PerchOptions");
                 Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
+                Add<UltimateOptions>("~UltimateOptions");   // (1.3.0: the last of the switches)
             }
             Add<SoundOptions>("~SoundOptions");
             Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");

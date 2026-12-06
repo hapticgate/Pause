@@ -11,7 +11,11 @@ using UnityEngine.UI;
 //
 // The ship rides above the finger; the signs sit in the top band and move to the bottom when the finger is high, so
 // a prompt is never under it. SKIP is always on screen (Android Back does the same), and a tap on a sign puts it out.
-// The tutorial counts as done (HasDoneTut) the moment the curtain is passed, or on SKIP; then the first real run
+// 1.3.0: TWO LESSONS (ColdOpenSim.pullLesson). After the blink past the curtain the boss stays, the ship's own charge
+// drawing (WeaponArt) fills at its nose, PULL BACK lights, and a ghost of the ship and the touch ring snap downward, with
+// chevrons at its sides, to show the pull; one real pull of the held finger (PullBackDetector) fires a shot into the boss.
+// The tutorial counts as done (HasDoneTut) the moment that shot fires (the moment the curtain is passed, with the
+// lesson off), or on SKIP; then the first real run
 // loads, where the first-time hints (FirstTimeHints) name everything else as it appears. The way out is the game's
 // own gateway: the vortex opens at the ship, the ship dives in (the exit, ColdOpenHandOff.Exit*), and the run begins
 // with its portal arrival at the same place (SKIP leaves at once; the run's arrival is then its whole gateway).
@@ -56,6 +60,12 @@ public class ColdOpen : MonoBehaviour
     // tutorial flag's disk write waits for the hand-off.
     public static System.Action Completed = MarkDone;
     public const int PassDeferFrames = 2;
+    // The second lesson was passed with a real pull: the pilot flies PULL BACK from here (unless they chose a mode in
+    // Options). Tests and the screen-fit rig replace it.
+    public static System.Action PullPassed = UltimateSettings.OnTutorialPull;
+    // Tests (TestHarness.Sandbox pins false, so every suite written for the one-lesson cold open runs as it always
+    // has; the pull-back suites and previews set true). Null in the game: the feature flag decides.
+    public static bool? PullLessonOverride;
     static bool holdSave, saveOwed;
     public static bool SaveOwed { get { return saveOwed; } }
 
@@ -101,6 +111,9 @@ public class ColdOpen : MonoBehaviour
 
     // Sorting, inside the intro's world: over the stand-in sign (0..1), under the doors (2000).
     public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, GateOrder = 14, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
+    public const int BeamOrder = 12, ChargeOrder = 24, DemoOrder = 38;
+    public const int Chevrons = 3;                    // a side
+    public const float ChevronPx = 13f, ChevronThickPx = 3.5f, ChevronGapPx = 15f, ChevronLean = 38f;
     public const int Shots = 13;
     public const float ShipPx = 58f, BossPx = 240f, ShotPx = 22f, RingPx = 56f;   // (ShipPx: the mock's; the ship is drawn at the run's own size, ShipShare)
     // The home music fades out over this, from the moment the cold open begins (then it is stopped).
@@ -133,6 +146,12 @@ public class ColdOpen : MonoBehaviour
     public SpriteRenderer Shot(int i) { return shots[i]; }
     public SpriteRenderer Bar(int i) { return bars[i]; }
     public SpriteRenderer Pip(int i) { return pips[i]; }
+    // Lesson two's pieces: the charge drawing at the nose, the demonstration (ghost, ring, chevron bars), the shot.
+    public SpriteRenderer Charge { get { return charge; } }
+    public SpriteRenderer PullGhost { get { return pullGhost; } }
+    public SpriteRenderer PullRing { get { return pullRing; } }
+    public SpriteRenderer Chevron(int i) { return chevrons[i]; }
+    public SpriteRenderer Beam { get { return beam; } }
 
     readonly ColdOpenSim sim = new ColdOpenSim();
     HomeIntro intro;
@@ -157,6 +176,8 @@ public class ColdOpen : MonoBehaviour
     readonly SpriteRenderer[] freezeBars = new SpriteRenderer[2];
     readonly SpriteRenderer[] shots = new SpriteRenderer[Shots], shards = new SpriteRenderer[Shots];
     readonly SpriteRenderer[] pips = new SpriteRenderer[ColdOpenSim.Pips * 2];
+    SpriteRenderer charge, pullGhost, pullRing, beam, beamGlow, hitFlash;
+    readonly SpriteRenderer[] chevrons = new SpriteRenderer[Chevrons * 2 * 2];   // (side, row, bar)
     readonly Rect[] barFrom = new Rect[2];
     Material neon;
     MaterialPropertyBlock block;
@@ -241,7 +262,15 @@ public class ColdOpen : MonoBehaviour
             bars[i] = Make("bar " + i, white, BarOrder - 6, null);
         }
         ship = Make("ship", hull, ShipOrder, null);
+        // lesson two: the shot, the charge at the nose, the pull's demonstration
+        beamGlow = Make("shot glow", soft, BeamOrder, null);
+        beam = Make("shot", white, BeamOrder + 1, null);
+        hitFlash = Make("boss hit", soft, BossOrder + 1, null);
+        charge = Make("charge", WeaponArt.Charge(shipId, 0), ChargeOrder, null);
+        pullGhost = Make("pull ghost", hull, DemoOrder, null);
+        for (int i = 0; i < chevrons.Length; i++) chevrons[i] = Make("pull chevron " + i, white, DemoOrder + 1, null);
 
+        pullRing = Make("pull ring", ringSprite, DemoOrder + 2, null);
         ringPulse = Make("ring pulse", ringSprite, RingOrder, null);
         ring = Make("ring", ringSprite, RingOrder + 1, null);
         edge = Make("freeze edge", edgeSprite, FreezeOrder, null);
@@ -279,6 +308,10 @@ public class ColdOpen : MonoBehaviour
         homeBase = home != null && musicBus > .001f ? home.volume / musicBus : 1f;
         musicClock = 0f;
 
+        // Lesson two belongs to the pull-back ultimate; and the install's default way to fire is decided before this
+        // cold open can set the tutorial flag (UltimateSettings.Resolve: a new pilot gets PULL BACK).
+        UltimateSettings.Resolve();
+        sim.pullLesson = PullLessonOverride ?? UltimateSettings.Available;
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
         Apply(0f);
@@ -415,7 +448,7 @@ public class ColdOpen : MonoBehaviour
     public const int SignMeasureSize = 32;
     public const float SignOutlineRoom = 10f;   // the wide outline's 4 units each side, and a little air
     // The sign's size for each word at the band's current width (measured once a word: SignWarm does it ahead of time).
-    readonly int[] signSizes = new int[5];
+    readonly int[] signSizes = new int[ColdOpenSim.Words];
     float signSizesWidth = -1f;
 
     int SignSize(string word, float w)
@@ -428,7 +461,7 @@ public class ColdOpen : MonoBehaviour
 
     static int WordIndex(string word)
     {
-        for (int i = 1; i < 5; i++) if (ColdOpenSim.Text((ColdOpenSim.Word)i) == word) return i;
+        for (int i = 1; i < ColdOpenSim.Words; i++) if (ColdOpenSim.Text((ColdOpenSim.Word)i) == word) return i;
         return 0;
     }
 
@@ -514,6 +547,8 @@ public class ColdOpen : MonoBehaviour
         ViewExtents(out hw, out hh);
         float unit = IntroLayout.Compute(hw * 2f, hh * 2f).unit;
         if (!Mathf.Approximately(hw, sim.halfW) || !Mathf.Approximately(hh, sim.halfH)) sim.Resize(hw, hh, unit);
+        // the pull is measured in millimetres of this screen (the view is zooming during the bars' drop)
+        if (hh > 0f && ScreenInfo.Height > 0) sim.SetMmPerUnit(PullBackInput.MmPerPixel * ScreenInfo.Height / (hh * 2f));
         sim.Advance(dt);
         if (exiting) exitTime += dt;
         if (completeIn > 0 && --completeIn == 0) Complete(true);
@@ -625,10 +660,28 @@ public class ColdOpen : MonoBehaviour
                 }
                 break;
             case ColdOpenSim.Cue.Passed:
-                // what is felt and heard lands on the blink; the mark (and its save) a couple of frames later
+                // what is felt and heard lands on the blink (lesson two: on the shot, PullFire); the mark (and its
+                // save) a couple of frames later
+                if (!sim.pullFired) { ColdOpenAudio.Play(ColdOpenAudio.Sound.Snap); Haptics.Play(Haptics.Pulse.Firm); }
+                if (!completed && completeIn < 0) completeIn = PassDeferFrames;
+                break;
+            case ColdOpenSim.Cue.Crossed:
+                // lesson one is done (the blink): the same snap, but the tutorial is not passed yet
                 ColdOpenAudio.Play(ColdOpenAudio.Sound.Snap);
                 Haptics.Play(Haptics.Pulse.Firm);
-                if (!completed && completeIn < 0) completeIn = PassDeferFrames;
+                break;
+            case ColdOpenSim.Cue.Charged:
+                IntroAudio.PlayTick();
+                Haptics.Play(Haptics.Pulse.Light);
+                break;
+            case ColdOpenSim.Cue.PullFire:
+                UltimateShotSound.Play(shipId);          // the ship's own shot
+                Haptics.Play(Haptics.Pulse.Firm);
+                if (PullPassed != null) PullPassed();
+                break;
+            case ColdOpenSim.Cue.BossHit:
+                ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter);
+                Haptics.Play(Haptics.Pulse.Medium);
                 break;
             case ColdOpenSim.Cue.Shatter:
                 ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter);
@@ -674,7 +727,7 @@ public class ColdOpen : MonoBehaviour
     // blink effect (its runner, voice, clip and flash rigs: TeleportFx.Prewarm), the snap's and the shatter's voices
     // (ColdOpenAudio.Prewarm), the later signs' type sizes and glyphs, the gateway's frames.
     public bool Prewarmed { get { return prewarmStep >= PrewarmSteps; } }
-    const int PrewarmSteps = 6;
+    const int PrewarmSteps = 7;
 
     void Prewarm()
     {
@@ -686,6 +739,14 @@ public class ColdOpen : MonoBehaviour
             case 2: SignWarm(ColdOpenSim.Word.TapPastIt); prewarmStep++; break;
             case 3: SignWarm(ColdOpenSim.Word.Pause); prewarmStep++; break;
             case 4:
+                if (sim.pullLesson)
+                {
+                    SignWarm(ColdOpenSim.Word.PullBack);
+                    for (int i = 0; i < WeaponArt.ChargeFrames; i++) WeaponArt.Charge(shipId, i);   // (the sheet, cut once)
+                }
+                prewarmStep++;
+                break;
+            case 5:
                 for (int i = 0; i < TeleportPortalSprites.FrameCount; i++) TeleportPortalSprites.FrameAt(i);
                 prewarmStep++;
                 break;
@@ -702,8 +763,11 @@ public class ColdOpen : MonoBehaviour
         string word = ColdOpenSim.Text(w);
         int size = SignSize(word, SignBandWidth());
         sign.font.RequestCharactersInTexture(word, size, sign.fontStyle);
-        if (w == ColdOpenSim.Word.Pause && sub != null && sub.font != null)
-            sub.font.RequestCharactersInTexture(ColdOpenSim.PauseSub, sub.fontSize, sub.fontStyle);
+        if (sub == null || sub.font == null) return;
+        if (w == ColdOpenSim.Word.Pause) sub.font.RequestCharactersInTexture(ColdOpenSim.PauseSub, sub.fontSize, sub.fontStyle);
+        if (w == ColdOpenSim.Word.PullBack)
+            sub.font.RequestCharactersInTexture(ColdOpenSim.PullSub + ColdOpenSim.PullChargingSub + ColdOpenSim.CoachFaster + ColdOpenSim.CoachFarther +
+                                                ColdOpenSim.CoachStraight + ColdOpenSim.CoachSteady, sub.fontSize, sub.fontStyle);
     }
 
     // The cold open is over: the gateway opens at the ship and takes it, and then the run is asked for (Step). The
@@ -846,12 +910,15 @@ public class ColdOpen : MonoBehaviour
         {
             float w = BossPx * u;
             float h = boss.sprite != null ? w * boss.sprite.bounds.size.y / Mathf.Max(boss.sprite.bounds.size.x, .0001f) : w;
-            Vector2 at = new Vector2(0f, sim.Y(-40f) - h * .5f + sim.BossRise01 * 300f * u);
+            // (lesson two: the shot's hit shakes it and lights it up)
+            float hit = sim.BossHit01;
+            Vector2 at = new Vector2(Mathf.Sin(sim.clock * 95f) * 7f * u * hit, sim.Y(-40f) - h * .5f + sim.BossRise01 * 300f * u);
+            bossAt = at;
             if (boss.sprite != null)
             {
                 Size(boss, at, w);
-                boss.color = new Color(1f, 1f, 1f, ColdOpenSim.BossAlpha * bossA);
-                Neon(boss, Mathf.Lerp(.35f, 1f, drain), .55f);
+                boss.color = new Color(1f, 1f, 1f, Mathf.Lerp(ColdOpenSim.BossAlpha, 1f, hit) * bossA);
+                Neon(boss, Mathf.Lerp(.35f, 1f, drain) * (1f - hit), .55f + 1.6f * hit);
             }
             Place(bossGlow, at, new Vector2(w * 1.5f, w * 1.5f));
             Color pink = WorldCue.Body(0);
@@ -911,6 +978,8 @@ public class ColdOpen : MonoBehaviour
             ghost.color = new Color(1f, 1f, 1f, .5f * (1f - since / .35f));
         }
 
+        DrawPullLesson(u, s, shipW, shipHalfH, dive);
+
         // ---- the ring: where to touch
         bool ringOn = sim.RingOn;
         Show(ring, ringOn); Show(ringPulse, ringOn);
@@ -956,11 +1025,98 @@ public class ColdOpen : MonoBehaviour
         ApplyUi();
     }
 
+    // ---- lesson two: the charge at the nose, the pull's demonstration, the shot and its hit
+    Vector2 bossAt;
+
+    void DrawPullLesson(float u, Vector2 s, float shipW, float shipHalfH, float dive)
+    {
+        bool lesson = sim.pullLesson && sim.crossed && !sim.skipped && dive > 0f;
+
+        // the ship's own charge drawing, filling, then ready, then its release frames as the shot leaves
+        float firedFor = sim.FiredFor;
+        bool chargeOn = lesson && (firedFor < 0f || firedFor < ChargeIndicator.ReleaseSeconds) && charge.sprite != null;
+        Show(charge, chargeOn);
+        float chargeW = ChargeIndicator.WorldSize / (CameraFit.GameplayHalfWidth * 2f) * sim.halfW * 2f;
+        Vector2 nose = new Vector2(s.x, s.y + shipHalfH + chargeW * .5f);
+        if (chargeOn)
+        {
+            if (firedFor >= 0f)
+                charge.sprite = WeaponArt.Release(shipId, Mathf.Clamp(WeaponArt.FrameAt(WeaponArt.ReleaseTicks, firedFor + WeaponArt.ReleaseTicks[0] * WeaponArt.Tick, false), 1, WeaponArt.ReleaseFrames - 1));
+            else if (sim.charged)
+                charge.sprite = WeaponArt.Ready(shipId, WeaponArt.FrameAt(WeaponArt.ReadyTicks, sim.clock, true));
+            else
+                charge.sprite = WeaponArt.Charge(shipId, ChargeIndicator.ChargeFrameFor(sim.charge01));
+            if (charge.sprite != null) Size(charge, nose, chargeW);
+            else Show(charge, false);
+        }
+
+        // the demonstration: a ghost of the ship and the touch ring snap down together, chevrons run down its sides
+        bool demo = lesson && sim.PullDemoOn;
+        float k = sim.PullDemoK, a = sim.PullDemoAlpha;
+        Vector2 drop = new Vector2(0f, -ColdOpenSim.PullShowPx * u * k);
+        Show(pullGhost, demo && pullGhost.sprite != null && k > 0f);
+        if (pullGhost.enabled)
+        {
+            Size(pullGhost, s + drop, shipW);
+            pullGhost.color = new Color(1f, 1f, 1f, .5f * a);
+        }
+        Show(pullRing, demo);
+        if (demo)
+        {
+            Place(pullRing, s - sim.Perch + drop, Vector2.one * RingPx * u);
+            pullRing.color = new Color(1f, 1f, 1f, .9f * a);
+        }
+        for (int side = 0; side < 2; side++)
+            for (int row = 0; row < Chevrons; row++)
+            {
+                // (each chevron is two bars leaning into a point that faces down; they light top to bottom with the snap)
+                float lit = demo ? a * (.28f + .72f * Mathf.Clamp01(k * Chevrons - row + .25f)) : 0f;
+                Vector2 tip = new Vector2(s.x + (side == 0 ? -1f : 1f) * (shipW * .5f + 20f * u), s.y - (6f + row * ChevronGapPx) * u);
+                for (int bar = 0; bar < 2; bar++)
+                {
+                    var c = chevrons[(side * Chevrons + row) * 2 + bar];
+                    Show(c, demo);
+                    if (!demo) continue;
+                    float lean = (bar == 0 ? -1f : 1f) * ChevronLean;
+                    float len = ChevronPx * u;
+                    Vector2 mid = tip + (Vector2)(Quaternion.Euler(0f, 0f, lean) * Vector3.up) * (len * .5f);
+                    Place(c, mid, new Vector2(ChevronThickPx * u, len));
+                    c.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
+                    c.color = new Color(1f, 1f, 1f, lit);
+                }
+            }
+
+        // the shot: from the nose into the boss, a white core in the Space pink, gone in a blink
+        float shot = lesson ? sim.Beam01 : 0f;
+        Show(beam, shot > 0f); Show(beamGlow, shot > 0f);
+        if (shot > 0f)
+        {
+            Color pink = WorldCue.Body(0);
+            Vector2 to = bossAt, d = to - nose;
+            float len = d.magnitude;
+            Quaternion turn = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.x, d.y) * Mathf.Rad2Deg);
+            Place(beam, (nose + to) * .5f, new Vector2(9f * u * shot, len));
+            beam.transform.localRotation = turn;
+            beam.color = new Color(1f, 1f, 1f, .95f);
+            Place(beamGlow, (nose + to) * .5f, new Vector2(46f * u * (.5f + .5f * shot), len * 1.04f));
+            beamGlow.transform.localRotation = turn;
+            beamGlow.color = new Color(pink.r, pink.g, pink.b, .7f * shot);
+        }
+        float flash = lesson ? sim.BossHit01 : 0f;
+        Show(hitFlash, flash > 0f);
+        if (flash > 0f)
+        {
+            float w = BossPx * u * (1.1f + .9f * (1f - flash));
+            Place(hitFlash, bossAt, new Vector2(w, w));
+            hitFlash.color = new Color(1f, 1f, 1f, .75f * flash);
+        }
+    }
+
     void DrawCurtain(float u, float hw)
     {
         bool live = sim.curtainLive;
         float burst = sim.Shatter01;
-        bool pieces = !live && sim.passed && burst < 1f;
+        bool pieces = !live && sim.crossed && burst < 1f;
         Color pink = WorldCue.Body(0);
         Show(strip, live); Show(stripGlow, live);
         if (live)
@@ -1016,7 +1172,7 @@ public class ColdOpen : MonoBehaviour
         if (!on) return;
         string word = ColdOpenSim.Text(sim.word);
         if (sign.text != word) sign.text = word;
-        string under = sim.word == ColdOpenSim.Word.Pause ? ColdOpenSim.PauseSub : "";
+        string under = sim.SubLine;
         if (sub.text != under) sub.text = under;
         signGroup.alpha = sim.SignAlpha * .92f;
 

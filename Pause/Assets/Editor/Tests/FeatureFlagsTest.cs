@@ -113,6 +113,9 @@ public static class FeatureFlagsTest
               FeatureFlags.Find("limit_break") != null && FeatureFlags.Find("dust_offer") != null && FeatureFlags.Find("dust_offer_bonus") != null &&
               FeatureFlags.Find("upgrade_card_short") != null && FeatureFlags.Find("gravity_run") != null && FeatureFlags.Find("rush_guns") != null &&
               FeatureFlags.Find("cannon_4") != null && FeatureFlags.Find("cloud_buildup") != null && FeatureFlags.Find("planet_skip") != null);
+        Check("... and the pull-back ultimate: pullback_ultimate, in 1.3.0, ON by default",
+              FeatureFlags.PullbackUltimate == FeatureFlags.Find("pullback_ultimate") && FeatureFlags.PullbackUltimate.Group == FeatureFlags.Group130 &&
+              FeatureFlags.PullbackUltimate.Default && !FeatureFlags.PullbackUltimate.Pushed);
     }
 
     // ---- 2. each flag off and on, at its entry point -------------------------------------------------
@@ -168,6 +171,15 @@ public static class FeatureFlagsTest
             return admob;
         }
         if (f == FeatureFlags.GravityRun) return null;   // (needs a live pass: GravityPull checks it frame by frame)
+        if (f == FeatureFlags.PullbackUltimate)
+        {
+            // a pilot set to PULL BACK: the flag alone decides whether the ultimate waits for the pull
+            var was = UltimateSettings.Forced;
+            UltimateSettings.Forced = UltimateMode.PullBack;
+            bool pull = UltimateSettings.PullBack && UltimateSettings.Available;
+            UltimateSettings.Forced = was;
+            return pull;
+        }
         return f.Live;
     }
 
