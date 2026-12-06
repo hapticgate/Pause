@@ -70,6 +70,8 @@ public static class FeatureFlags
     // Off: no LIMIT BREAK cue on the berths and the card, no one-time callout (the LIMIT row itself is unchanged).
     public static readonly Flag LimitBreakCue = Pull("limit_break_cue", "LIMIT BREAK CUE", Group130, "LimitBreakCue.ShowsFor");
     public static readonly Flag LimitBreakStorm = Pull("limit_break_storm", "LIMIT BREAK STORM FX", Group130, "LimitBreakPulse.Storm (PixelLab swirl + crackle)");
+    // Off: a drone core or the boss's new drone comes in silently, as before (DroneUpgradePing).
+    public static readonly Flag DroneUpgradePing = Pull("drone_upgrade_ping", "DRONE UPGRADE PING", Group130, "DroneUpgradePing.Notify");
     public static readonly Flag DustOffer = Pull("dust_offer", "SHORT ON STARDUST OFFER", Group130, "DustOffer.TryBuild");
     public static readonly Flag DustOfferBonus = Pull("dust_offer_bonus", "OFFER +25% BONUS", Group130, "DustOfferRules.BonusFor");
     public static readonly Flag UpgradeCardShort = Pull("upgrade_card_short", "UPGRADE CARD: SHORT", Group130, "UpgradeOfferRules.ChooseAny");

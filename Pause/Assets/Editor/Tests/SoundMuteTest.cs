@@ -186,6 +186,14 @@ public static class SoundMuteTest
         var late = new GameObject("late").AddComponent<AudioSource>();
         late.volume = 1f;
         Check("sounds started while effects are off: listener still 0", AudioListener.volume == 0f);
+        // the drone upgrade ping (DroneUpgradePing) reads the same switch: off starts nothing
+        DroneUpgradePing.Reset();
+        var pingMuted = DroneUpgradePing.MutedSource;
+        DroneUpgradePing.MutedSource = () => SoundSettings.SfxGain <= 0f;
+        bool pinged = DroneUpgradePing.Notify();
+        Check("drone upgrade ping with effects off: not started, counted muted", !pinged && DroneUpgradePing.Muted == 1 && DroneUpgradePing.Played == 0);
+        DroneUpgradePing.MutedSource = pingMuted;
+        DroneUpgradePing.Reset();
         Object.DestroyImmediate(late.gameObject);
 
         // effects slider while off turns the bus back on at that level

@@ -15,7 +15,7 @@ public static class DroneSquadTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        try { Opening(); PickupRoute(); Modes(); Bosses(); Armour(); Stress(); }
+        try { Opening(); PickupRoute(); Ping(); Modes(); Bosses(); Armour(); Stress(); }
         finally { FloatieBullets.ReleaseAll(); EliteSystem.Clear(); ShotAtoms.BeginRun(3); }
         Debug.Log("[SQUAD] failures: " + fails); return fails;
     }
@@ -74,6 +74,39 @@ public static class DroneSquadTest
         while (!DroneSquad.CollectCore(DroneMode.Aimed).maxed) { }
         Check("a fully upgraded matching core pays dust rather than changing the squad", DroneSquad.CoreRecipient(DroneMode.Aimed) == -1 && DroneSquad.CollectCore(DroneMode.Aimed).maxed);
         Object.DestroyImmediate(catcher.ship);
+    }
+
+    // THE DRONE UPGRADE PING: a core or the boss's new drone coming in pings once (its own clip), rate-limited, never a shot atom.
+    static void Ping()
+    {
+        Fresh();
+        float now = 100f;
+        var clock = DroneUpgradePing.Clock; var muted = DroneUpgradePing.MutedSource;
+        DroneUpgradePing.Clock = () => now; DroneUpgradePing.MutedSource = () => false;
+        try
+        {
+            DroneUpgradePing.Reset();
+            var core = DroneCorePickup.Spawn(DroneMode.Aimed, Vector3.zero);
+            Check("a drone core coming in pings once", core != null && DroneUpgradePing.Played == 1);
+            var twin = ShotAtomPickup.Build(ShotAtom.Twin, Vector3.zero);
+            now += 5f;
+            Check("a shot atom does not ping", DroneUpgradePing.Played == 1);
+            now += .5f;
+            var reward = DroneRewardPickup.Spawn(Vector3.zero);
+            Check("a boss's new drone later pings again", reward != null && DroneUpgradePing.Played == 2 && DroneUpgradePing.Held == 0);
+            var again = DroneRewardPickup.Spawn(Vector3.zero);
+            Check("... and a second inside " + DroneUpgradePing.MinGapSeconds + " s is held, not stacked", DroneUpgradePing.Played == 2 && DroneUpgradePing.Held == 1);
+            now += DroneUpgradePing.MinGapSeconds + .01f;
+            DroneUpgradePing.MutedSource = () => true;
+            DroneCorePickup.Spawn(DroneMode.Aimed, Vector3.zero);
+            Check("effects off: counted muted, nothing played", DroneUpgradePing.Played == 2 && DroneUpgradePing.Muted == 1);
+            var res = Resources.Load<AudioClip>(DroneUpgradePing.ClipPath);
+            var imp = UnityEditor.AssetImporter.GetAtPath("Assets/Audio/Resources/" + DroneUpgradePing.ClipPath + ".wav") as UnityEditor.AudioImporter;
+            Check("its own clip loads: mono, 44.1 kHz, under 1.5 s, importer normalize off",
+                  res != null && res.channels == 1 && res.frequency == 44100 && res.length < 1.5f && imp != null && imp.forceToMono);
+            foreach (var go in new Object[] { core, twin, reward, again }) if (go != null) Object.DestroyImmediate(go is Component c ? c.gameObject : go);
+        }
+        finally { DroneUpgradePing.Clock = clock; DroneUpgradePing.MutedSource = muted; DroneUpgradePing.Reset(); }
     }
 
     static void Modes()

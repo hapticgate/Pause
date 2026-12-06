@@ -135,6 +135,16 @@ public static class FeatureFlagsTest
             return built;
         }
         if (f == FeatureFlags.LimitBreakSmash) return LimitBreakSmash.Enabled;
+        if (f == FeatureFlags.DroneUpgradePing)
+        {
+            DroneUpgradePing.Reset();
+            var muted = DroneUpgradePing.MutedSource;
+            DroneUpgradePing.MutedSource = () => false;
+            bool pinged = DroneUpgradePing.Notify();
+            DroneUpgradePing.MutedSource = muted;
+            DroneUpgradePing.Reset();
+            return pinged;
+        }
         if (f == FeatureFlags.LimitBreakCue)
         {
             // (developer mode: every colour owned; the editor's own save may have broken the starter: nothing bought here)
