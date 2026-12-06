@@ -143,6 +143,7 @@ public static class FeatureFlagsTest
         }
         if (f == FeatureFlags.LimitBreakStorm) return LimitBreakPulse.Storm;
         if (f == FeatureFlags.DustOfferBonus) return DustOfferRules.BonusFor(1000) == 250;
+        if (f == FeatureFlags.DockShopLink) return DockShopLink.Enabled;   // (SpaceDock.OfferShortLink reads it: ShopScreenTest drives the dock)
         if (f == FeatureFlags.UpgradeCardShort)
         {
             var c = new UpgradeOfferRules.Candidate { shipId = ShipId.Starter, skin = 2, price = 900f, title = "T", detail = "D" };

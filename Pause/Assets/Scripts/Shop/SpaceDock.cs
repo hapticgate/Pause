@@ -189,6 +189,7 @@ public class SpaceDock : MonoBehaviour
         else if (result == ShipSkins.PurchaseResult.CantAfford)
         {
             popup.ShowCantAfford(ShipSkins.ShortBy(index, skin));
+            OfferShortLink(index, ShipSkins.PriceOf(index, skin));
             // Short on the ship's NEXT upgrade: the paced "short on stardust" offer may follow (DustOffer). A colour
             // further down the row is not the next upgrade and only gets the NEED n MORE above.
             if (skin == UpgradeOfferStore.NextSkin(index).skin) LastDustOffer = DustOffer.TryOffer(index);
@@ -235,6 +236,7 @@ public class SpaceDock : MonoBehaviour
         else if (result == ShipLimitBreak.PurchaseResult.CantAfford)
         {
             popup.ShowCantAfford(ShipLimitBreak.ShortBy(index, kind));
+            if (ShipLimitBreak.TryNextPrice(index, kind, out int shortPrice)) OfferShortLink(index, shortPrice);
             // Short on the ship's NEXT upgrade (the cheaper LIMIT step): the paced "short on stardust" offer may follow, as for
             // colours. The dearer ladder is not the next upgrade and only gets the NEED n MORE above.
             if (ShipLimitBreak.TryNextPrice(index, kind, out int stepPrice) && DustOffer.NextUpgradePrice(index) == stepPrice)
@@ -368,6 +370,7 @@ public class SpaceDock : MonoBehaviour
         popup.onLimit = TapLimit;
         popup.onBuyLimit = BuyLimit;
         popup.onClose = UndoSelection;
+        popup.onGetDust = GetDust;
         popup.onNudge = Nudge;
         smash = LimitBreakSmash.Create(transform, popup, cam);
 
@@ -1005,8 +1008,50 @@ public class SpaceDock : MonoBehaviour
         else
         {
             popup.ShowCantAfford(price - StarDustLedger.Saved);
+            OfferShortLink(index, price);
         }
     }
+
+    // ------------------------------------------------------- GET STAR DUST (DockShopLink)
+
+    // What the last short BUY cost (dust) and on which ship: GET STAR DUST covers it.
+    public int ShortPrice { get; private set; }
+    int shortShip;
+    // The Shop is open over the dock from GET STAR DUST, and how many times it came back (tests).
+    public bool InShop { get; private set; }
+    public int ShopReturns { get; private set; }
+
+    // A short BUY: the card's action turns into GET STAR DUST (flag dock_shop_link).
+    void OfferShortLink(int index, float price)
+    {
+        if (!DockShopLink.Enabled || price <= 0f) return;
+        shortShip = index;
+        ShortPrice = Mathf.CeilToInt(price);
+        popup.ShowShortLink();
+    }
+
+    // GET STAR DUST: the Shop over the dock, the covering pack highlighted (+25%); back here when it closes.
+    public void GetDust(int index)
+    {
+        if (Launching || SmashBlocking || index != shortShip || ShortPrice <= 0) return;
+        if (DockShopLink.Open(index, ShortPrice, StarDustLedger.Saved, () => ReturnFromShop(index))) InShop = true;
+    }
+
+    // The Shop closed: the dust read-out, the berths and the card as they are now -- the item still previewed, its BUY
+    // gold when the pack covered it.
+    void ReturnFromShop(int index)
+    {
+        InShop = false;
+        ShopReturns++;
+        if (this == null) return;
+        if (shop != null) shop.RefreshStarDust();
+        RefreshStatuses();
+        if (Selected != index || popup == null || !popup.Visible) return;
+        ShowPopup(index);
+        if (StarDustLedger.Saved >= ShortPrice) popup.ShowMessage(ReadyText, DockArt.Cyan, 1.4f);
+    }
+
+    public const string ReadyText = "ENOUGH STAR DUST NOW";
 
     // Leaves for the Shop (home, with the Shop panel opening). Where it cannot, the berth says so.
     public void GoToShop()

@@ -343,6 +343,16 @@ public static class DustOfferTest
         Check("seam: 13,000 short -> no pack covers it -> no offer", !DustOffer.TryBuild(5, 0f, out o));
         DustOffer.NextUpgradePrice = id => id == 5 ? 3200 : (int?)null;
 
+        // The dock's GET STAR DUST (DockShopLink): the same pack choice for ANY price the player was short on.
+        Check("any price: 600 short on a colour further down -> the 1,000 pack, +250",
+              DustOffer.TryBuildFor(6, 3200, 2600f, out o) && o.pack == SupportPurchase.Small && o.shortfall == 600 && o.bonus == 250);
+        Check("any price: affordable or nothing covers it -> no pack",
+              !DustOffer.TryBuildFor(6, 3200, 3200f, out o) && !DustOffer.TryBuildFor(6, 20000, 0f, out o));
+        DustOffer.TryBuildFor(6, 3200, 2600f, out o);
+        Check("the highlighted Shop row's line: bonus and what it covers",
+              DockShopLink.FocusLine(o) == "+250 BONUS (+25%)  /  COVERS YOUR 600 SHORT");
+        Check("no Shop opened from the dock: no row is highlighted", !DockShopLink.HasFocus && !ShopCatalog.PackRow(SupportPurchase.Small).focus);
+
         Check("the default seam reads the next unbought colour (UpgradeOfferStore.NextSkin)",
               DustOffer.DefaultNextUpgradePrice(PremiumShips.Paragon) == null);
 

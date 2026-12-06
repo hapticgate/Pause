@@ -32,6 +32,9 @@ public sealed class ShopRow
     public bool owned;        // time left / a charge held
     public bool switchedOn;   // the player's switch (Boosters.IsOn)
     public bool HasSwitch { get { return IsBooster && owned; } }
+    // Pack rows only: the pack the dock's GET STAR DUST highlights (DockShopLink): bought here it pays the offer's bonus.
+    public bool focus;
+    public int bonus;
     public bool Tappable { get { return state == ShopRowState.Buyable; } }
 }
 
@@ -137,6 +140,12 @@ public static class ShopCatalog
     public static ShopRow PackRow(SupportPurchase.Pack pack)
     {
         var row = new ShopRow { kind = ShopRowKind.Pack, pack = pack, title = pack.label };
+        if (DockShopLink.IsFocus(pack))
+        {
+            row.focus = true;
+            row.bonus = DockShopLink.Focus.bonus;
+            row.subtitle = DockShopLink.FocusLine(DockShopLink.Focus);
+        }
         if (pack.Buying) Set(row, ShopRowState.Buying, BuyingLabel);
         else if (pack.Available) Set(row, ShopRowState.Buyable, pack.Price);
         else Set(row, ShopRowState.Unavailable, UnavailableLabel);
@@ -277,7 +286,8 @@ public static class ShopCatalog
         {
             case ShopRowKind.RemoveAds: return RemoveAdsPurchase.RequestBuy();
             case ShopRowKind.Paragon: return ParagonPurchase.RequestBuy();
-            default: return row.pack != null && row.pack.RequestBuy();
+            // the dock's highlighted pack: the offer's BUY (arms the +25% bonus first, DustOfferBonus)
+            default: return row.pack != null && (row.focus && DockShopLink.IsFocus(row.pack) ? DockShopLink.BuyFocused() : row.pack.RequestBuy());
         }
     }
 

@@ -79,6 +79,8 @@ public static class FeatureFlags
     public static readonly Flag CloudBuildUp = Pull("cloud_buildup", "CLOUD BUILD-UP", Group130, "AltitudeClouds.BuildSeconds / BuildGrow");
     // Off: the ultimate fires itself as before 1.3.0 (AUTO), Options has no ULTIMATE row, the cold open has no second lesson.
     public static readonly Flag PullbackUltimate = Pull("pullback_ultimate", "PULL-BACK ULTIMATE", Group130, "UltimateSettings.PullBack / Available");
+    // Off: a short BUY in the Space Dock only says NEED n MORE (no GET STAR DUST action, no Shop over the dock).
+    public static readonly Flag DockShopLink = Pull("dock_shop_link", "DOCK: GET STAR DUST", Group130, "DockShopLink.Enabled");
     public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
 
     // ---- scoring and achievements (PUSH) ----

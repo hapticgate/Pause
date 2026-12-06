@@ -36,6 +36,9 @@ public class ShopPanel : MonoBehaviour
     public const float PollSeconds = .25f;
     public const float BoosterRowHeight = 216f;  // pad + buy button + switch tap strip (ButtonHeight) + pad
     public const float StatusHeight = 30f;
+    public const float FocusPackRowHeight = 168f;   // the dock's highlighted pack: headline + its bonus line (at least)
+    const float MenuScrimAlpha = .86f, DockScrimAlpha = .97f;
+    public const float ReturnSeconds = .6f;         // opened from the dock: after a pack's count-up, back to the dock
     public const string ScrollHintLabel = "MORE BELOW";
     public const string PeekedKey = "shop_scroll_peeked";   // the one-time first-open nudge has played
     public const float SwitchTrackW = 84f, SwitchTrackH = 40f, SwitchInset = 4f, SwitchKnob = 24f;
@@ -106,6 +109,8 @@ public class ShopPanel : MonoBehaviour
     public Button RowButton(int i) { return rows[i].click; }
     public Text RowButtonText(int i) { return rows[i].buttonText; }
     public Text RowSubtitle(int i) { return rows[i].sub; }
+    public Text RowTitle(int i) { return rows[i].title; }
+    public float ScrimAlpha { get { return scrim != null ? scrim.color.a : 0f; } }
     public Text RowNotice(int i) { return rows[i].notice; }
     public Text RowStatus(int i) { return rows[i].status; }
     public Button RowSwitch(int i) { return rows[i].switchClick; }
@@ -128,7 +133,7 @@ public class ShopPanel : MonoBehaviour
     void BuildAll()
     {
         var root = (RectTransform)transform;
-        var scrimColor = AkiraPalette.Night0; scrimColor.a = .86f;   // the menu's star backdrop shows through; the menu rows themselves are hidden while open
+        var scrimColor = AkiraPalette.Night0; scrimColor.a = MenuScrimAlpha;   // the menu's star backdrop shows through; the menu rows themselves are hidden while open
         scrim = CodexUi.NewImage("Scrim", root, null, scrimColor);
         CodexUi.Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;   // the home screen underneath stays untouchable
@@ -346,6 +351,13 @@ public class ShopPanel : MonoBehaviour
         v.notice.gameObject.SetActive(paragon && r.state != ShopRowState.Owned);
         if (paragon) v.notice.text = PremiumShips.LeaderboardNotice;
         v.sub.color = r.state == ShopRowState.Locked ? TagPalette.Warn : CodexUi.Muted;   // what unlocks it: a warning, not a danger
+        // the dock's GET STAR DUST pack (DockShopLink): a deep teal band, its bonus line in gold, a cyan plate edge
+        v.band.color = r.focus ? WithAlpha(AkiraPalette.TealShadow, .9f) : WithAlpha(AkiraPalette.Indigo0, .85f);
+        if (r.focus)
+        {
+            v.sub.color = DockArt.Gold;
+            if (live) v.edge.color = AkiraPalette.Cyan;
+        }
     }
 
     void PaintSwitch(RowView v)
@@ -507,7 +519,8 @@ public class ShopPanel : MonoBehaviour
         bool pack = v.row.kind == ShopRowKind.Pack;
         float iconBox = paragon ? 150f : 96f;
         bool booster = v.row.IsBooster;
-        float h = paragon ? 210f : pack ? 128f : booster ? BoosterRowHeight : 140f;   // boosters: held line, 2-3 line description, switch
+        bool packSub = pack && !string.IsNullOrEmpty(v.sub.text);   // the dock's highlighted pack has a bonus line
+        float h = paragon ? 210f : packSub ? FocusPackRowHeight : pack ? 128f : booster ? BoosterRowHeight : 140f;   // boosters: held line, 2-3 line description, switch
         float btnW = Mathf.Min(ButtonMaxWidth, width * .36f);
         SetRect(v.icon.rectTransform, RowPad, (h - iconBox) * .5f, iconBox, iconBox, v.rt, true);
         v.icon.rectTransform.localScale = Vector3.one;
@@ -518,6 +531,13 @@ public class ShopPanel : MonoBehaviour
         float titleH = 44f;
         float statusH = booster ? StatusHeight : 0f;
         float subTop = RowPad + titleH + statusH + 2f;
+        if (packSub)
+        {
+            // the dock's highlighted pack: the headline (wrapped as it needs), the bonus line under it, the band grows to fit
+            titleH = Mathf.Max(titleH, WrappedHeight(v.title, textW, v.title.fontSize) + 4f);
+            subTop = RowPad + titleH + 2f;
+            h = Mathf.Max(h, subTop + WrappedHeight(v.sub, textW, v.sub.fontSize) + 4f + RowPad);
+        }
         if (paragon)
         {
             // the Paragon line shrinks to its floor first, then the band grows (narrow / low-dpi views: a skinny column)
@@ -525,13 +545,13 @@ public class ShopPanel : MonoBehaviour
             h = Mathf.Max(h, subTop + need + RowPad + noticeH);
         }
         float subH = Mathf.Max(24f, h - subTop - RowPad - noticeH);
-        if (!pack || string.IsNullOrEmpty(v.sub.text))
+        if (!pack || packSub)
         {
             SetRect(v.title.rectTransform, textX, RowPad, textW, titleH, v.rt, true);
             SetRect(v.sub.rectTransform, textX, subTop, textW, subH, v.rt, true);
             v.title.alignment = TextAnchor.LowerLeft;
         }
-        if (pack)
+        if (pack && !packSub)
         {
             // pack rows have only the headline, centred on the row
             SetRect(v.title.rectTransform, textX, RowPad, textW, h - 2f * RowPad, v.rt, true);
@@ -612,12 +632,51 @@ public class ShopPanel : MonoBehaviour
         Refresh();
     }
 
+    // Opened from the dock (DockShopLink): once a pack's dust has landed and counted up, the Shop closes by itself.
+    public bool ReturnAfterReward { get; set; }
+    float returnAt = -1f;
+
+    // Scrolls the list so `pack`'s row is in view (the dock's highlighted pack).
+    public void ScrollToPack(SupportPurchase.Pack pack)
+    {
+        if (pack == null) return;
+        Layout();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i].row.pack != pack) continue;
+            float rowTop = -rows[i].rt.anchoredPosition.y;
+            float range = content.sizeDelta.y - viewport.rect.height;
+            if (range > 0f) scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01((rowTop - 60f) / range);
+            return;
+        }
+    }
+
+    public bool RowFocused(int i) { return rows[i].row.focus; }
+    public Color RowBand(int i) { return rows[i].band.color; }
+
+    // Test seam: whether the auto-return is waiting (the count-up done, the short beat running).
+    public bool ReturnArmed { get { return returnAt >= 0f; } }
+
+    void TickReturn(float now)
+    {
+        if (!ReturnAfterReward || pending || FxActive) { if (!ReturnAfterReward) returnAt = -1f; return; }
+        if (returnAt < 0f) { returnAt = now + ReturnSeconds; return; }
+        if (now >= returnAt) Close();
+    }
+
+    // Steps the auto-return by hand (tests).
+    public void StepReturn(float now) { TickReturn(now); }
+
     void Show()
     {
         if (open) return;
         open = true;
+        ReturnAfterReward = false;
+        returnAt = -1f;
         gameObject.SetActive(true);
         HideMenu(true);
+        // over the Space Dock (GET STAR DUST) the dock's own header and HUD sit on other canvases: a near-solid scrim covers them
+        if (scrim != null) { var sc = scrim.color; sc.a = DockShopLink.Linked ? DockScrimAlpha : MenuScrimAlpha; scrim.color = sc; }
         BackNavigator.Register(this, OnBackPressed);
         RemoveAdsPurchase.Changed += OnChanged;
         ParagonPurchase.Changed += OnChanged;
@@ -641,6 +700,8 @@ public class ShopPanel : MonoBehaviour
     {
         if (!open) return;
         open = false;
+        ReturnAfterReward = false;
+        returnAt = -1f;
         EndFx();
         BackNavigator.Unregister(this);
         RemoveAdsPurchase.Changed -= OnChanged;
@@ -749,7 +810,7 @@ public class ShopPanel : MonoBehaviour
         for (int i = 0; i < rows.Count && from_ == null; i++)
         {
             var r = rows[i].row;
-            if (pack ? (r.pack != null && r.pack.dust == Mathf.RoundToInt(amount)) : r.kind == (Mathf.Approximately(amount, ShopCatalog.QuickAdDust) ? ShopRowKind.QuickAd : ShopRowKind.WatchAd)) from_ = rows[i].button.rectTransform;
+            if (pack ? (r.pack != null && (r.pack.dust == Mathf.RoundToInt(amount) || r.focus && r.pack.dust + r.bonus == Mathf.RoundToInt(amount))) : r.kind == (Mathf.Approximately(amount, ShopCatalog.QuickAdDust) ? ShopRowKind.QuickAd : ShopRowKind.WatchAd)) from_ = rows[i].button.rectTransform;
         }
         if (from_ == null) from_ = panel;
         fx.Begin(LocalOf(from_), LocalOf(dust.rectTransform), from, to, dustIcon.sprite);
@@ -824,6 +885,8 @@ public class ShopPanel : MonoBehaviour
         BackNavigator.Unregister(this);
         Unsubscribe();
         if (instance == this) instance = null;
+        // destroyed while open (its scene unloaded): it closed all the same (the dock's GET STAR DUST link ends with it)
+        if (open) { open = false; var handler = Closed; if (handler != null) handler(); }
     }
 
     // What the rows would show right now, read FRESH from the catalog (not the painted rows), so the poll sees a store answer, a
@@ -845,6 +908,8 @@ public class ShopPanel : MonoBehaviour
     {
         if (!open) return;
         TickFx(Time.unscaledDeltaTime);
+        TickReturn(Time.unscaledTime);
+        if (!open) return;
         hint.Tick(Time.unscaledDeltaTime);
         // The store answers without an event for some changes (a cancelled sheet clears Buying): poll cheaply.
         if (Time.unscaledTime >= nextPoll)

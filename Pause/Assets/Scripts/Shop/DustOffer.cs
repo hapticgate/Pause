@@ -96,7 +96,16 @@ public static class DustOffer
         if (!FeatureFlags.On(FeatureFlags.DustOffer)) return false;   // (developer FEATURE FLAGS)
         int? price = NextUpgradePrice != null ? NextUpgradePrice(id) : null;
         if (!price.HasValue || price.Value <= 0) return false;
-        int shortfall = DustOfferRules.Shortfall(price.Value, balance);
+        return TryBuildFor(id, price.Value, balance, out offer);
+    }
+
+    // The same offer for ANY dust price the player came up short on (the dock's GET STAR DUST: a colour further down the
+    // row, the dearer limit ladder, a ship), ignoring pacing: false when it is affordable or no available pack covers it.
+    public static bool TryBuildFor(int id, int price, float balance, out Offer offer)
+    {
+        offer = default(Offer);
+        if (!FeatureFlags.On(FeatureFlags.DustOffer) || price <= 0) return false;
+        int shortfall = DustOfferRules.Shortfall(price, balance);
         var dust = new List<int>();
         var available = new List<bool>();
         foreach (var p in SupportPurchase.Packs) { dust.Add(p.dust); available.Add(p.Available); }
@@ -107,7 +116,7 @@ public static class DustOffer
         {
             shipId = id,
             item = (ShipId.NameOf(id) ?? "SHIP").ToUpperInvariant() + "  NEXT UPGRADE",
-            price = price.Value,
+            price = price,
             balance = Mathf.FloorToInt(Mathf.Max(0f, balance)),
             shortfall = shortfall,
             pack = pack,

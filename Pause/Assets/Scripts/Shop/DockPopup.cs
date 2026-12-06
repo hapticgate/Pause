@@ -105,6 +105,10 @@ public partial class DockPopup : MonoBehaviour
     public System.Action<int, int> onSkin;      // (ship, skin) swatch tapped
     public System.Action<int, int> onBuySkin;   // (ship, skin) BUY on a previewed skin
     public System.Action onClose;               // the close button
+    // GET STAR DUST (DockShopLink): after a short BUY the action button leads to the Shop over the dock.
+    public System.Action<int> onGetDust;
+    public bool ShortLinkShown { get; private set; }
+    float shortLinkFrom;
     // Asked to move the ship by `dy` world units (the dock slides its rack)
     // when the card fits neither above nor below it.
     public System.Action<float> onNudge;
@@ -898,6 +902,7 @@ public partial class DockPopup : MonoBehaviour
         bool wasVisible = Visible && ShipIndex == index;
         if (ShipIndex != index) LimitPreview = -1;   // a previewed limit-break step belongs to its own ship
         ShipIndex = index;
+        ShortLinkShown = false;   // a fresh card: the action is the item's own again
         target = ship;
         above = halfHeight + Gap;
         below = halfHeight + PlumeClearance;
@@ -959,6 +964,19 @@ public partial class DockPopup : MonoBehaviour
         SetRowVisible(false);
     }
 
+    // After ShowCantAfford: the action button reads GET STAR DUST (gold, like SHOP) until the card is shown again. A tap within
+    // DockShopLink.TapGuard of the short BUY is ignored, so a double tap on BUY never lands in the Shop.
+    public void ShowShortLink()
+    {
+        ShortLinkShown = true;
+        shortLinkFrom = Time.unscaledTime + DockShopLink.TapGuard;
+        SetButtonText(DockShopLink.ButtonText);
+        SetButtonFill(DockArt.Gold);
+    }
+
+    // Tests: lifts the double-tap guard.
+    public void SkipShortLinkGuard() { shortLinkFrom = -100f; }
+
     public void ShowMessage(string text, Color color, float seconds)
     {
         message.text = text;
@@ -977,6 +995,11 @@ public partial class DockPopup : MonoBehaviour
     void Clicked()
     {
         if (!Visible) return;
+        if (ShortLinkShown)
+        {
+            if (Time.unscaledTime >= shortLinkFrom && onGetDust != null) onGetDust(ShipIndex);
+            return;
+        }
         if (CurrentMode == Mode.Locked) return;   // gated: the button only names the requirement
         if (CurrentMode == Mode.OpenShop) { if (onShop != null) onShop(); return; }
         if (CurrentMode == Mode.LockedIn) return;   // already the ship that flies: the button only says so
