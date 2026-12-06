@@ -594,10 +594,11 @@ public static class LimitBreakTest
             float idle = pulse.SwirlAlphaNow;
             pulse.StartPulse();
             pulse.Step(.01f);
-            Check("a pulse FLASHES it like thunder: near full, white, bigger", pulse.Flashing && pulse.Flashes >= 1 && pulse.SwirlAlphaNow > .9f &&
-                  pulse.Swirl.color.r > .95f && pulse.Swirl.bounds.extents.x > extent * 1.05f);
+            Check("a pulse FLASHES it like thunder (a middle ground): brighter, toward white, a little bigger, never full", pulse.Flashing && pulse.Flashes >= 1 &&
+                  pulse.SwirlAlphaNow > idle + .2f && pulse.SwirlAlphaNow <= LimitBreakPulse.FlashAlpha + 1e-3f &&
+                  pulse.Swirl.color.r > ShipLimitBreak.Electric.r + .15f && pulse.Swirl.color.r < .95f && pulse.Swirl.bounds.extents.x > extent * 1.03f);
             pulse.Step(LimitBreakPulse.FlickerEvery);
-            Check("...with a flicker dip (the double strike)", pulse.SwirlAlphaNow < .9f);
+            Check("...with a flicker dip (the double strike)", pulse.SwirlAlphaNow < LimitBreakPulse.FlashAlpha - .05f);
             pulse.Step(LimitBreakPulse.FlashSeconds);
             Check("...then it settles back to its breath", !pulse.Flashing && pulse.SwirlAlphaNow <= LimitBreakPulse.SwirlAlpha + LimitBreakPulse.SwirlBreath + 1e-3f);
             LimitBreakPulse.Kick(ship);

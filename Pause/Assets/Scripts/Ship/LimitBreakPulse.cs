@@ -22,7 +22,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class LimitBreakPulse : MonoBehaviour
 {
-    public const float PulseEvery = 2.4f, PulseSeconds = .5f;
+    public const float PulseEvery = 3.2f, PulseSeconds = .5f;
     public const int Arcs = 3, ArcPoints = 6;
     public const float ArcSpan = 55f;            // degrees of the rim one arc covers
     public const float CrawlDegPerSec = 240f;    // how fast the arcs run round the rim during a pulse
@@ -33,9 +33,10 @@ public sealed class LimitBreakPulse : MonoBehaviour
     public const float SparkEvery = .7f, SparkSeconds = .08f;
     public const float OuterWidth = .1f, CoreWidth = .035f, StarSize = .14f, StarWidth = .03f;
     // the storm swirl
-    public const float SwirlAlpha = .5f, SwirlBreath = .16f, BreathHz = .8f;
+    public const float SwirlAlpha = .36f, SwirlBreath = .08f, BreathHz = .6f;   // (user, 1.3.0: the first take was too much -- a middle ground)
     public const float SwirlReach = 1.06f;       // the swirl ring's radius, x the rim's longest radius
-    public const float FlashSeconds = .36f, FlashGrow = .14f, FlashSpin = 1.8f, FlickerEvery = .045f;
+    public const float FlashSeconds = .3f, FlashGrow = .07f, FlashSpin = 1.35f, FlickerEvery = .06f;
+    public const float FlashAlpha = .8f, FlashWhite = .6f;   // the flash's peak opacity and how far toward white it goes
     public const float CrackleGain = .45f;
 
     // Developer FEATURE FLAGS: off = the procedural arcs only (no PixelLab swirl, no crackle).
@@ -375,8 +376,8 @@ public sealed class LimitBreakPulse : MonoBehaviour
             float k = 1f - flashAge / FlashSeconds;
             int step = Mathf.FloorToInt(flashAge / FlickerEvery);
             float flicker = step == 1 || step == 3 ? .45f : 1f;   // flash, dip, flash, dip, then the fade: thunder's double strike
-            a = Mathf.Lerp(a, 1f, k * flicker);
-            tint = Color.Lerp(tint, Color.white, k * flicker);
+            a = Mathf.Lerp(a, FlashAlpha, k * flicker);
+            tint = Color.Lerp(tint, Color.white, FlashWhite * k * flicker);
             grow = 1f + FlashGrow * k;
         }
         tint.a = a;
