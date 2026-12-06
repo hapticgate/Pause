@@ -13,7 +13,7 @@ using UnityEngine;
 // lines are a hair thinner than a weapon arc (OuterWidth vs VoltArcs.OuterWidth). Points snap to the hull's texel grid so the
 // lines land on whole art pixels. In a run it steps on scaled time (frozen with the world); the dock passes unscaled time.
 //
-// THE STORM (FeatureFlags.LimitBreakStorm, on by default): a quiet thunderstorm, not a swirl (user, 1.3.0: "the electricity
+// THE STORM: a quiet thunderstorm, not a swirl (user, 1.3.0: "the electricity
 // swirling around the ship is bad ... a more subtle thunderstorm flashing"). Between pulses nothing orbits the hull: the
 // PixelLab ring (LimitBreakFxArt.Swirl, one still frame picked at random per strike) is hidden, and the arcs flicker where they
 // strike instead of crawling round the rim. Pulses come at uneven gaps (PulseEvery x PulseSpread) like distant lightning, and
@@ -41,9 +41,6 @@ public sealed class LimitBreakPulse : MonoBehaviour
     public const float FlashSeconds = .28f, FlashGrow = .04f, FlashSpin = 0f, FlickerEvery = .06f;
     public const float FlashAlpha = .5f, FlashWhite = .45f;   // the flash's peak opacity and how far toward white it goes
     public const float CrackleGain = .45f;
-
-    // Developer FEATURE FLAGS: off = the procedural arcs only (no PixelLab swirl, no crackle).
-    public static bool Storm { get { return FeatureFlags.On(FeatureFlags.LimitBreakStorm); } }
 
     int shipId;
     SpriteRenderer hull;
@@ -180,7 +177,7 @@ public sealed class LimitBreakPulse : MonoBehaviour
             shape[i] = new Vector2[ArcPoints];
         }
         spark = Line(root, "spark", StarWidth, order + 1, layer, 5);
-        var frames = Storm ? LimitBreakFxArt.Swirl.Frames : null;
+        var frames = LimitBreakFxArt.Swirl.Frames;
         if (frames != null)
         {
             var go = new GameObject("swirl");

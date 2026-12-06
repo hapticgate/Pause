@@ -210,8 +210,16 @@ public static class ForceUpdateTest
         dev.Check();
         Check("dev service: a too-old build only gets the chip", dev.Need == UpdateNeed.Available && !dev.HoldsStart);
         ForceUpdate.Instance = dev;
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);   // (UPDATE CHECK is a developer-mode tool)
         ForceUpdate.SetDebugOverride(UpdateNeed.Required);
         Check("dev service: override CARD -> required (" + ForceUpdate.DebugLabel(ForceUpdate.DebugOverride) + ")", dev.Need == UpdateNeed.Required && ForceUpdate.DebugLabel(ForceUpdate.DebugOverride) == "UPDATE CHECK  CARD");
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        ForceUpdate.DeveloperModeChanged();   // (DeveloperUnlocks.Changed in the game)
+        Check("dev service, developer mode switched OFF: the saved CARD override no longer applies (back to the chip)", dev.Need == UpdateNeed.Available);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        ForceUpdate.DeveloperModeChanged();
+        Check("... developer mode back ON: the card again", dev.Need == UpdateNeed.Required);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         ForceUpdate.SetDebugOverride(null);
         Check("dev service: override REAL -> back to the chip", dev.Need == UpdateNeed.Available);
         Check("override cycles REAL -> CHIP -> CARD -> REAL",

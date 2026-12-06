@@ -620,6 +620,7 @@ public class BossEncounter : MonoBehaviour
     {
         if (!BossDev.RushEnabled || WorldManager.Instance == null) return;
         if (WorldManager.Instance.PortalIsOpen) return;
+        if (BossDev.HeldForPass) { rushClock = 0f; return; }   // (START GRAVITY PULL NOW: the pass first, then the rush)
         bool final = BossDev.FinalRushEnabled && RunLoop.Index == 0;
         if (!final && DoneInWorld(WorldManager.CurrentIndex)) return;
         if (final && DoneInWorld(WorldManager.LastLiveWorld)) return;

@@ -15,14 +15,12 @@ using UnityEngine;
 // RULES. The pack is DustOffer.TryBuildFor's (the smallest available pack whose dust + bonus covers the shortfall); when
 // none covers it, or the store has no prices, nothing is highlighted and no bonus is armed: the Shop still opens. The Shop
 // itself is unchanged (Remove Ads, Paragon, boosters, ads all as before; one purchase flow at a time). Pacing does not
-// apply: the player asked. Flag: dock_shop_link (off: only NEED n MORE).
+// apply: the player asked.
 public static class DockShopLink
 {
     public const string ButtonText = "GET STAR DUST";
     // Seconds after a short BUY before GET STAR DUST takes a tap (a double tap on BUY never lands in the Shop).
     public const float TapGuard = .35f;
-
-    public static bool Enabled { get { return FeatureFlags.On(FeatureFlags.DockShopLink); } }
 
     // The pack the Shop highlights while it is open from the dock (null: nothing covers the shortfall).
     static DustOffer.Offer focus;
@@ -44,10 +42,9 @@ public static class DockShopLink
     }
 
     // GET STAR DUST: the Shop over the dock for a dust `price` on ship `shipId` with this `balance`. `returned` runs when the
-    // Shop closes (bought or not). False (nothing opened) with the flag off.
+    // Shop closes (bought or not).
     public static bool Open(int shipId, int price, float balance, Action returned)
     {
-        if (!Enabled) return false;
         End(false);
         hasFocus = DustOffer.TryBuildFor(shipId, price, balance, out focus);
         onReturn = returned;

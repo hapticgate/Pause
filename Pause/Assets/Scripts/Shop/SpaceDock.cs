@@ -229,7 +229,7 @@ public class SpaceDock : MonoBehaviour
         {
             smashShip = index; smashKind = kind; smashFirst = first;
             bool maxed = !ShipLimitBreak.TryNextPrice(index, kind, out _);
-            if (smash == null || !LimitBreakSmash.Enabled) { LimitImpact(); LimitSettle(); return; }
+            if (smash == null) { LimitImpact(); LimitSettle(); return; }
             if (smashImpact == null) { smashImpact = LimitImpact; smashSettle = LimitSettle; }
             smash.Begin(LimitBreakSmash.Choose(first, maxed), kind, first, smashImpact, smashSettle);
         }
@@ -1021,10 +1021,10 @@ public class SpaceDock : MonoBehaviour
     public bool InShop { get; private set; }
     public int ShopReturns { get; private set; }
 
-    // A short BUY: the card's action turns into GET STAR DUST (flag dock_shop_link).
+    // A short BUY: the card's action turns into GET STAR DUST.
     void OfferShortLink(int index, float price)
     {
-        if (!DockShopLink.Enabled || price <= 0f) return;
+        if (price <= 0f) return;
         shortShip = index;
         ShortPrice = Mathf.CeilToInt(price);
         popup.ShowShortLink();

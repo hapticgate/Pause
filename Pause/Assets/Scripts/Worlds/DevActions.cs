@@ -23,6 +23,7 @@ public static class DevActions
     public const string PullCaption = "START GRAVITY PULL NOW";
     public const float ArmedLeadSeconds = 2f;   // an armed run: its level flies this long before the gateway opens
     public const float DangerMargin = .05f;     // seconds into the DANGER number the jump lands
+    public const string SlingOffResult = "ORBIT SLINGSHOT FLAG IS OFF: NOTHING TO JUMP TO";
     public const float SlingAfterSeconds = 5.5f;   // user: the jump forces the slingshot ~5-6 s later (DANGER 10's level nearly flown)
 
     public static bool DangerArmed { get; private set; }
@@ -56,6 +57,9 @@ public static class DevActions
     public static bool JumpToSlingDanger()
     {
         if (!DeveloperUnlocks.Enabled) { Disarm(); LastResult = "DEVELOPER MODE IS OFF"; return false; }
+        // the ORBIT SLINGSHOT flag off: no slingshot would ever fire, so the jump is refused (it used to open the gateway
+        // and promise "SURVIVE IT FOR THE SLINGSHOT" anyway)
+        if (!PlanetSkip.Enabled) { DangerArmed = false; LastResult = SlingOffResult; return false; }
         // a portal already waiting: straight in
         if (PortalPressure.Active) return ApplyDanger();
         DangerArmed = true;
@@ -70,6 +74,7 @@ public static class DevActions
     {
         if (!DangerArmed) return;
         if (!DeveloperUnlocks.Enabled) { Disarm(); return; }
+        if (!PlanetSkip.Enabled) { DangerArmed = false; LastResult = SlingOffResult; return; }
         ApplyDanger();
     }
 
@@ -87,6 +92,7 @@ public static class DevActions
     {
         if (!DangerArmed || wm == null) return;
         if (!DeveloperUnlocks.Enabled) { Disarm(); return; }
+        if (!PlanetSkip.Enabled) { DangerArmed = false; LastResult = SlingOffResult; return; }
         if (wm.PortalIsOpen || !wm.HasLevelClock || wm.LevelClockSeconds < ArmedLeadSeconds) return;
         if (wm.DevOpenGateway()) { GatewaysOpened++; LastResult = "PORTAL OPENING: DANGER 10 NEXT"; }
     }

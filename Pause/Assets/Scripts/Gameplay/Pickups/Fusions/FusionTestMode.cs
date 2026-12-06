@@ -1,8 +1,10 @@
 using UnityEngine;
 
-// DEV TOOL (Options > developer section > "FUSION TEST"): flip through the
-// fusion combos and the spawner releases ONLY the atoms that make up the
-// chosen combo, so every effect can be seen in any world, on demand.
+// DEV TOOL: a fusion combo picked and the spawner releases ONLY the atoms
+// that make up the chosen combo, so its effect plays in any world, on demand.
+// Driven by the marketing capture (MarketingRunner: SetForTest); the
+// developer menu's FUSION TEST row was removed in 1.3.0 (the fusions have
+// shipped; the menu keeps only the tools still in use).
 //
 //   * Not a feature flag and not progress: the choice lives in memory only
 //     (never PlayerPrefs), so it is OFF after a restart, and it is cleared

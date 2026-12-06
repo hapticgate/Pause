@@ -91,8 +91,6 @@ on `season == 2` for a Season 2 page (rows without `season` are Season 1).
   refunded amount, the ships and colours are stock, the dock balance went up, the in-game (shared) leaderboard still
   lists the player's Season 1 row with an S1 badge until their first Season 2 run replaces it, and its SEASON chip
   cycles ALL / S2 / S1. Play Games shows the new Season 2 boards (empty at first) next to the Season 1 ones.
-* A developer build has **SIMULATE SEASON 2** in Options (developer mode on). It runs the migration on a fake Season 1
-  save, never on the real progress, logs `[Season2] SIMULATED ...` and shows the message.
 
 ## How it works
 

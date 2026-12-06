@@ -373,7 +373,6 @@ public static class GroundCannonTuning
     static readonly int[] typeOrder = { 1, 4, 2, 3 };
     public static int TypeAt(int turn)
     {
-        if (!FeatureFlags.On(FeatureFlags.FourthCannon)) return 1 + ((turn % 3) + 3) % 3;   // (developer FEATURE FLAGS: the three before 1.3.0)
         return typeOrder[((turn % PerWorld) + PerWorld) % PerWorld];
     }
 

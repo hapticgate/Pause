@@ -3,7 +3,7 @@ using UnityEngine;
 // "LIMIT BREAK AVAILABLE" (1.3.0, user: "right now its not easy to see a ship can be limit broken"): the cue that tells the
 // player a ship has something new to buy once it has had its final upgrade (ShipLimitBreak).
 //
-//   WHEN    ShowsFor(id): the flag is on (FeatureFlags.LimitBreakCue), the ship is Eligible (owned + final upgrade), it has a
+//   WHEN    ShowsFor(id): the ship is Eligible (owned + final upgrade), it has a
 //           step left to buy and it is NOT limit broken yet. Once the first step is bought the berth's own crackle
 //           (LimitBreakPulse) marks it instead, so the cue retires. Dust is not part of it: the cue says what the ship CAN do;
 //           the chips' prices say what the player can afford.
@@ -31,12 +31,10 @@ public static class LimitBreakCue
     public const float BreathLow = .45f, BreathHigh = 1f;
     public const int BreathSteps = 4;           // the breath is quantised (pixel-art style: a few hard levels, no smooth glow)
 
-    public static bool Enabled => FeatureFlags.On(FeatureFlags.LimitBreakCue);
-
     // The cue is shown for ship `id` (berth and card).
     public static bool ShowsFor(int id)
     {
-        if (!Enabled || !ShipLimitBreak.Eligible(id) || ShipLimitBreak.IsBroken(id)) return false;
+        if (!ShipLimitBreak.Eligible(id) || ShipLimitBreak.IsBroken(id)) return false;
         return ShipLimitBreak.HeartsLeft(id) > 0 || ShipLimitBreak.DronesLeft(id) > 0;
     }
 
@@ -51,7 +49,7 @@ public static class LimitBreakCue
     public static bool CalloutSeen => PlayerPrefs.GetInt(CalloutSeenKey, 0) == 1;
 
     // The callout is due: never seen, a ship shows the cue, not developer mode.
-    public static bool CalloutDue() { return Enabled && !CalloutSeen && !DeveloperUnlocks.Enabled && AnyShows(); }
+    public static bool CalloutDue() { return !CalloutSeen && !DeveloperUnlocks.Enabled && AnyShows(); }
 
     // Spends the one-time callout when it is due (the dock calls this whenever its berths refresh): true = show it now
     // (SpaceDock points a DockLimitCallout at FirstShowing()).

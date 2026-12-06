@@ -43,10 +43,8 @@ public sealed class AltitudeClouds
     public const float PunchKick = .045f;      // CameraKick (its ceiling is .07)
     public const float ClimbKick = .02f;       // the climb's lighter bump through the deck
     public const float TrailSeconds = .7f;     // wisps keep streaming off the edges this long into the low pass
-    public const float AppearSeconds = .6f;    // (before 1.3.0: the banks condensed over the last .6 s of "DESCENDING")
-    // (developer FEATURE FLAGS, CLOUD BUILD-UP off: the .6 s condense from before 1.3.0, no rise, no held wisps)
-    public static float BuildSeconds => FeatureFlags.On(FeatureFlags.CloudBuildUp) ? GravityRunTuning.CloudBuildSeconds : AppearSeconds;   // the build-up: wisps, then the banks thickening
-    public static float BuildGrow => FeatureFlags.On(FeatureFlags.CloudBuildUp) ? 1.7f : 1f;   // ... the banks rise this much toward the camera over it (and the dive starts from there)
+    public static float BuildSeconds => GravityRunTuning.CloudBuildSeconds;   // the build-up: wisps, then the banks thickening
+    public const float BuildGrow = 1.7f;   // ... the banks rise this much toward the camera over it (and the dive starts from there)
     const float HeldWispR = .82f;              // the build-up's wisps sit this far out (of the half view): on the edges, not the play
     // How far the build-up has come: 0 .. 1 through the warning's last BuildSeconds, 1 through the dive, 0 otherwise.
     public float Build { get; private set; }

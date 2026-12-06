@@ -123,7 +123,6 @@ public static class UpgradeOfferRules
         if (!Valid(selected)) return false;
         bool withinBalance = selected.price <= balance;
         if (withinBalance && selected.skin <= 0) return false;
-        if (!withinBalance && !FeatureFlags.On(FeatureFlags.UpgradeCardShort)) return false;   // (developer FEATURE FLAGS: the affordable card only)
         chosen = selected;
         affordable = withinBalance;
         return true;

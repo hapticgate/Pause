@@ -9,9 +9,10 @@ using UnityEngine.UI;
 //   1  a build without developer mode (DeveloperUnlocks.Available false): no developer row in Options, the menu and the
 //      flags page refuse to open, no developer control exists anywhere -- even with the mode's pref left on
 //   2  a developer build: DEVELOPER OFF shows, DEVELOPER MENU only while the mode is on; a tap opens the menu
-//   3  the menu holds every developer control (RUN / ECONOMY / SAVE & SEASON / ADS & UPDATES / FEATURE FLAGS), each
-//      still works through its button: the start-world picker, BOSS RUSH, FUSION TEST, DESCENT RUSH, +1000 STARDUST,
-//      the two-tap WIPE, SIMULATE SEASON 2, UPDATE CHECK, AD TEST SUITE (status labels fall back), FEATURE FLAGS
+//   3  the menu holds every developer control (RUN / ECONOMY / ADS & UPDATES / FEATURE FLAGS), each still works
+//      through its button: the start-world picker, BOSS RUSH, DESCENT RUSH (one rush at a time), +1000 STARDUST, the
+//      two-tap WIPE, UPDATE CHECK, AD TEST SUITE (status labels fall back), FEATURE FLAGS. FUSION TEST and SIMULATE
+//      SEASON 2 are gone (1.3.0 trim)
 //   4  BACK (and Android back: BackNavigator) closes the flags page first, then the menu, back to Options; the mode
 //      switched off closes the menu, and a control tapped after that does nothing
 //   5  it fits small phones (720x1280 and the screen-fit set): every control a real touch target inside the safe
@@ -31,8 +32,8 @@ public static class DeveloperMenuTest
     // Every control the menu must hold (one per developer feature that used to sit in Options).
     static readonly string[] Expected =
     {
-        "PrevWorld", "WorldName", "NextWorld", "DeveloperBossRush", "DeveloperFusionTest", "DeveloperDescentRush",
-        "DeveloperAddDust", "DeveloperWipeDust", "DeveloperSeason2", "DeveloperUpdateCheck", "DeveloperAdTestSuite",
+        "PrevWorld", "WorldName", "NextWorld", "DeveloperBossRush", "DeveloperDescentRush",
+        "DeveloperAddDust", "DeveloperWipeDust", "DeveloperUpdateCheck", "DeveloperAdTestSuite",
         "DeveloperFeatureFlags",
     };
 
@@ -157,8 +158,9 @@ public static class DeveloperMenuTest
         var headings = new List<string>();
         foreach (var t in panel.GetComponentsInChildren<Text>(true))
             if (t.transform.name.StartsWith("Section_")) headings.Add(t.text);
-        Check("sections RUN, ECONOMY, SAVE & SEASON, ADS & UPDATES, FEATURE FLAGS in that order (" + string.Join(", ", headings) + ")",
-              string.Join("|", headings) == string.Join("|", DeveloperMenuPanel.Sections) && headings.Count == 5);
+        Check("sections RUN, ECONOMY, ADS & UPDATES, FEATURE FLAGS in that order (" + string.Join(", ", headings) + ")",
+              string.Join("|", headings) == string.Join("|", DeveloperMenuPanel.Sections) && headings.Count == 4);
+        Check("FUSION TEST and SIMULATE SEASON 2 are gone", !panel.Controls.ContainsKey("DeveloperFusionTest") && !panel.Controls.ContainsKey("DeveloperSeason2"));
         System.Func<string, string> L = n => panel.LabelOf(n);
         System.Func<string, Button> B = n => panel.Controls[n];
 
@@ -177,26 +179,34 @@ public static class DeveloperMenuTest
         B("WorldName").onClick.Invoke();
         Check("the name steps forward too", DeveloperUnlocks.SelectedWorld == 0 && L("WorldName") == Name(0));
 
-        // RUN: the rush switches and the fusion test
+        // RUN: the rush switches (one at a time)
         BossDev.SetRushMode(0);
         DescentDev.SetRushMode(0);
-        FusionTestMode.Reset();
         panel.Refresh();
         bool boss = true, descent = true;
         for (int i = 1; i <= 3; i++)
         {
             B("DeveloperBossRush").onClick.Invoke();
             boss &= BossDev.RushMode == i % 3 && L("DeveloperBossRush") == BossDev.RushLabel(i % 3);
+        }
+        for (int i = 1; i <= 3; i++)
+        {
             B("DeveloperDescentRush").onClick.Invoke();
             descent &= DescentDev.RushMode == i % 3 && L("DeveloperDescentRush") == DescentDev.RushLabel(i % 3);
         }
         Check("BOSS RUSH cycles OFF > ON > FINAL > OFF, its label with it", boss);
         Check("DESCENT RUSH cycles OFF > ON > LOOP > OFF, its label with it", descent);
-        int before = FusionTestMode.Selected;
-        B("DeveloperFusionTest").onClick.Invoke();
-        Check("FUSION TEST steps to the next combo (" + L("DeveloperFusionTest") + ")",
-              FusionTestMode.Selected != before && L("DeveloperFusionTest") == FusionTestMode.Label(FusionTestMode.Selected));
-        FusionTestMode.Reset();
+        B("DeveloperBossRush").onClick.Invoke();
+        B("DeveloperDescentRush").onClick.Invoke();
+        bool descentWon = DescentDev.RushMode == DescentDev.RushOn && BossDev.RushMode == BossDev.RushOff &&
+                          L("DeveloperBossRush") == BossDev.RushLabel(BossDev.RushOff);
+        B("DeveloperBossRush").onClick.Invoke();
+        bool bossWon = BossDev.RushMode == BossDev.RushOn && DescentDev.RushMode == DescentDev.RushOff &&
+                       L("DeveloperDescentRush") == DescentDev.RushLabel(DescentDev.RushOff);
+        Check("one rush at a time: DESCENT RUSH on turns BOSS RUSH off and back, both labels with it", descentWon && bossWon);
+        BossDev.SetRushMode(0);
+        DescentDev.SetRushMode(0);
+        panel.Refresh();
 
         // ECONOMY
         float now = Time.unscaledTime;
@@ -217,12 +227,6 @@ public static class DeveloperMenuTest
               L("DeveloperWipeDust") == DeveloperMenuPanel.WipedCaption && DeveloperUnlocks.Enabled);
         panel.Tick(Time.unscaledTime + DeveloperMenuPanel.FeedbackSeconds + 1f);
         Check("... then reads WIPE DUST & COLLECTION again", L("DeveloperWipeDust") == DeveloperMenuPanel.WipeCaption);
-
-        // SAVE & SEASON
-        B("DeveloperSeason2").onClick.Invoke();
-        Check("SIMULATE SEASON 2 runs the simulation and shows its refund (" + L("DeveloperSeason2") + ")", L("DeveloperSeason2").StartsWith("SIMULATED  +"));
-        panel.Tick(Time.unscaledTime + DeveloperMenuPanel.FeedbackSeconds + 1f);
-        Check("... and falls back", L("DeveloperSeason2") == DeveloperMenuPanel.SeasonCaption);
 
         // ADS & UPDATES
         ForceUpdate.SetDebugOverride(null);

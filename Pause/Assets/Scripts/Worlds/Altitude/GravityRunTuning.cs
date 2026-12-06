@@ -12,7 +12,7 @@ public static class GravityRunTuning
     // start (the dive's first frame) and the board sink into it (AltitudeSwallow). Never longer than the warning itself.
     public const float CloudBuildSeconds = 1.6f;
     public const float CloudWispShare = .4f;          // the first share of the build-up is wisps only ...
-    public static float CloudWispPeak => FeatureFlags.On(FeatureFlags.CloudBuildUp) ? .55f : 0f;   // ... up to this alpha (they hold it until the dive lets them go; FEATURE FLAGS)
+    public const float CloudWispPeak = .55f;          // ... up to this alpha (they hold it until the dive lets them go)
     public const float CloudBankFrom = .25f;          // the banks start condensing from this share of the build-up
     public const float CloudWispHold = .12f;          // the build-up's wisps hold this share of the dive, then thin out ...
     public const float CloudWispFade = .2f;           // ... over this share
@@ -40,7 +40,6 @@ public static class GravityRunTuning
     // the board. Each is an ordinary dogfight elite of the world (shadow first, the run's held / x3 dust / x2 atoms rules).
     public static readonly Vector2 EliteDripSeconds = new Vector2(8f, 12f);
     public const int EliteDripOnScreen = 1;
-    public static bool EliteDrip => FeatureFlags.On(FeatureFlags.GravityEliteDrip);   // (developer FEATURE FLAGS)
 
     // ---- the feel ----
     public const float FeelIn = .6f, FeelOut = .8f;   // seconds the rush's feel takes to come up after the pull / to go

@@ -8,12 +8,14 @@ using UnityEngine;
 //   A FLAG    id (the PlayerPrefs key's suffix), label, group, default, and how the game reads it:
 //             PULL  the feature's own entry point asks FeatureFlags.On(flag) -- one line there, nowhere else
 //                   (the 1.3.0 features, the ads switch)
-//             PUSH  the feature already has a static switch (ScoreRules.ComboEnabled, KillCam.Enabled, ...): the flag
+//             PUSH  the feature already has a static switch (ScoreRules.ComboEnabled, PlanetSkip.Enabled, ...): the flag
 //                   writes it (Apply) and the feature's code is not touched at all
 //   OVERRIDE  a flag set on the page is saved as "featureFlag.<id>" (1 / 0); no key = the default. Overrides take
 //             effect ONLY while developer mode is on (DeveloperUnlocks.Enabled: editor, development and PAUSE_DEV builds,
 //             never a release build): with it off -- and always for players -- every flag is its default. Switching
 //             developer mode off or on re-applies the PUSH flags (DeveloperUnlocks.Changed); RESET ALL drops every override.
+//   RETIRED   a flag taken out of the registry (its feature permanently on) is listed in RetiredIds: its old saved key is
+//             never read and is deleted once on launch (SweepRetired).
 //
 // Hot paths read On(): with no override saved it is two mask tests (no PlayerPrefs read), so a release build pays nothing.
 public static class FeatureFlags
@@ -59,39 +61,26 @@ public static class FeatureFlags
     public const string Group130 = "1.3.0";
     public const string GroupScoring = "SCORING";
     public const string GroupAds = "ADS";
-    public const string GroupWorlds = "WORLDS";
-    public const string GroupCombat = "COMBAT";
-    public const string GroupBosses = "BOSSES";
-    public static readonly string[] Groups = { Group130, GroupScoring, GroupAds, GroupWorlds, GroupCombat, GroupBosses };
+    public static readonly string[] Groups = { Group130, GroupScoring, GroupAds };
+
+    // ONLY KILL-SWITCHES (1.3.0 trim, user: "features we've fully launched we can remove the ff"): a flag stays only while
+    // the owner may need to switch its feature off to test or rule it out -- the big new 1.3.0 systems, the scoring rules
+    // the boards compare, the ads. Launched polish, cosmetics and the systems shipped before 1.3.0 are permanently on and
+    // their flags are gone (RetiredIds: their saved overrides are ignored and swept once).
 
     // ---- 1.3.0 (PULL: one check at each feature's entry point) ----
     public static readonly Flag LimitBreak = Pull("limit_break", "LIMIT BREAK", Group130, "ShipLimitBreak.AtFinalUpgrade");
-    public static readonly Flag LimitBreakSmash = Pull("limit_break_smash", "LIMIT BREAK SMASH FX", Group130, "SpaceDock.BuyLimit");
-    // Off: no LIMIT BREAK cue on the berths and the card, no one-time callout (the LIMIT row itself is unchanged).
-    public static readonly Flag LimitBreakCue = Pull("limit_break_cue", "LIMIT BREAK CUE", Group130, "LimitBreakCue.ShowsFor");
-    public static readonly Flag LimitBreakStorm = Pull("limit_break_storm", "LIMIT BREAK STORM FX", Group130, "LimitBreakPulse.Storm (PixelLab swirl + crackle)");
-    // Off: a drone core or the boss's new drone comes in silently, as before (DroneUpgradePing).
-    public static readonly Flag DroneUpgradePing = Pull("drone_upgrade_ping", "DRONE UPGRADE PING", Group130, "DroneUpgradePing.Notify");
     public static readonly Flag DustOffer = Pull("dust_offer", "SHORT ON STARDUST OFFER", Group130, "DustOffer.TryBuild");
-    public static readonly Flag DustOfferBonus = Pull("dust_offer_bonus", "OFFER +25% BONUS", Group130, "DustOfferRules.BonusFor");
-    public static readonly Flag UpgradeCardShort = Pull("upgrade_card_short", "UPGRADE CARD: SHORT", Group130, "UpgradeOfferRules.ChooseAny");
     public static readonly Flag GravityRun = Pull("gravity_run", "GRAVITY RUN RUSH", Group130, "GravityRun.Active: x3 dust, x2 atoms, x1.5 fire, held elites");
-    public static readonly Flag FourthCannon = Pull("cannon_4", "4TH CANNON TYPE", Group130, "GroundCannonTuning.TypeAt");
-    public static readonly Flag CloudBuildUp = Pull("cloud_buildup", "CLOUD BUILD-UP", Group130, "AltitudeClouds.BuildSeconds / BuildGrow");
     // Off: the ultimate fires itself as before 1.3.0 (AUTO), Options has no ULTIMATE row, the cold open has no second lesson.
     public static readonly Flag PullbackUltimate = Pull("pullback_ultimate", "PULL-BACK ULTIMATE", Group130, "UltimateSettings.PullBack / Available");
-    // Off: a short BUY in the Space Dock only says NEED n MORE (no GET STAR DUST action, no Shop over the dock).
-    public static readonly Flag DockShopLink = Pull("dock_shop_link", "DOCK: GET STAR DUST", Group130, "DockShopLink.Enabled");
     // Off: existing pilots get no pull-only cold open after the update (AUTO + the one-time chip only, as before).
     public static readonly Flag TriggerLessonOnUpdate = Pull("trigger_lesson_on_update", "UPDATE: PULL-BACK LESSON", Group130, "TriggerLesson.Due");
-    // Off: down low the dogfight stops at its MaxPerPass allowance (no more elites for the rest of the gravity run).
-    public static readonly Flag GravityEliteDrip = Pull("gravity_elite_drip", "GRAVITY RUN ELITE DRIP", Group130, "GravityRunTuning.EliteDrip (EliteDogfight)");
     public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
 
-    // ---- scoring and achievements (PUSH) ----
+    // ---- scoring (PUSH) ----
     public static readonly Flag KillChain = Push("kill_chain", "KILL CHAIN COMBO", GroupScoring, () => ScoreRules.ComboEnabled, v => ScoreRules.ComboEnabled = v);
     public static readonly Flag SpeedMultiplier = Push("speed_multiplier", "SPEED MULTIPLIER", GroupScoring, () => ScoreRules.SpeedMultiplierEnabled, v => ScoreRules.SpeedMultiplierEnabled = v);
-    public static readonly Flag DodgeProbe = Push("dodge_probe", "PERFECT DODGE PROBE", GroupScoring, () => AchievementTracker.DodgeProbeEnabled, v => AchievementTracker.DodgeProbeEnabled = v);
 
     // ---- ads ----
     // (developer mode otherwise forces ads on with test units: AdsConfig.Resolve)
@@ -99,33 +88,18 @@ public static class FeatureFlags
     // Read once per launch (AdProviderChoice.Active): takes effect on the next launch.
     public static readonly Flag AdMob = Pull("admob", "ADMOB PROVIDER (RELAUNCH)", GroupAds, "AdProviderChoice.Active", false);
 
-    // ---- worlds (PUSH) ----
-    public static readonly Flag AltitudeChange = Push("altitude_change", "ALTITUDE CHANGE", GroupWorlds, () => AltitudeTuning.Enabled, v => AltitudeTuning.Enabled = v);
-    public static readonly Flag Planetfall = Push("planetfall", "PLANETFALL", GroupWorlds, () => PlanetfallCatalog.Enabled, v => PlanetfallCatalog.Enabled = v);
-    public static readonly Flag Liftoff = Push("liftoff", "LIFT-OFF", GroupWorlds, () => LiftoffCatalog.Enabled, v => LiftoffCatalog.Enabled = v);
-    public static readonly Flag RunEntry = Push("run_entry", "RUN ENTRY CINEMATIC", GroupWorlds, () => WorldEntry.Enabled, v => WorldEntry.Enabled = v);
-    public static readonly Flag CloudShadows = Push("cloud_shadows", "CLOUD SHADOWS", GroupWorlds, () => CloudShadowLayer.Enabled, v => CloudShadowLayer.Enabled = v);
-    public static readonly Flag DesertWorms = Push("desert_worms", "DESERT SAND WORMS", GroupWorlds, () => DesertTuning.WormsEnabled, v => DesertTuning.WormsEnabled = v);
-    public static readonly Flag WideLane = Push("lane_metrics", "WIDE-SCREEN LANE", GroupWorlds, () => LaneMetrics.Enabled, v => LaneMetrics.Enabled = v);
-
-    // ---- combat (PUSH) ----
-    public static readonly Flag Pilots = Push("pilots", "ENEMY PILOTS", GroupCombat, () => EnemyBrain.PilotsEnabled, v => EnemyBrain.PilotsEnabled = v);
-    public static readonly Flag EliteEvasion = Push("elite_evasion", "ELITE EVASION", GroupCombat, () => global::EliteEvasion.Enabled, v => global::EliteEvasion.Enabled = v);
-    public static readonly Flag HostileFire = Push("hostile_fire", "HOSTILE FRIENDLY FIRE", GroupCombat, () => FriendlyFire.HostileFireEnabled, v => FriendlyFire.HostileFireEnabled = v);
-    public static readonly Flag HazardSizes = Push("hazard_size", "HAZARD SIZES", GroupCombat, () => HazardSize.Enabled, v => HazardSize.Enabled = v);
-    public static readonly Flag TopGuard = Push("top_guard", "TOP SPAWN GUARD", GroupCombat, () => global::TopGuard.Enabled, v => global::TopGuard.Enabled = v);
-    public static readonly Flag DeathCombo = Push("death_combo", "DEATH COMBO", GroupCombat, () => global::DeathCombo.Enabled, v => global::DeathCombo.Enabled = v);
-    public static readonly Flag ShoveCrash = Push("shove_crash", "SHOVE CRASH", GroupCombat, () => global::ShoveCrash.Enabled, v => global::ShoveCrash.Enabled = v);
-    public static readonly Flag KillCam = Push("kill_cam", "KILL CAM", GroupCombat, () => global::KillCam.Enabled, v => global::KillCam.Enabled = v);
-    public static readonly Flag CrashDomino = Push("crash_domino", "CRASH DOMINO", GroupCombat, () => DeathCrash.DominoEnabled, v => DeathCrash.DominoEnabled = v);
-    public static readonly Flag HitFeedback = Push("hit_feedback", "HIT SCREEN EFFECTS", GroupCombat, () => global::HitFeedback.Enabled, v => global::HitFeedback.Enabled = v);
-
-    // ---- bosses (PUSH) ----
-    public static readonly Flag BossSignatures = Push("boss_signatures", "BOSS SIGNATURE ATTACKS", GroupBosses, () => BossSignatureTuning.Enabled, v => BossSignatureTuning.Enabled = v);
-    public static readonly Flag BossSpecials = Push("boss_specials", "BOSS SPECIALS", GroupBosses, () => global::BossSpecials.Enabled, v => global::BossSpecials.Enabled = v);
-    public static readonly Flag BossPauseCheck = Push("boss_pause_check", "BOSS PAUSE CHECK", GroupBosses, () => global::BossPauseCheck.Enabled, v => global::BossPauseCheck.Enabled = v);
-    public static readonly Flag BossBeat = Push("boss_beat", "BOSS BEAT SYNC", GroupBosses, () => global::BossBeat.Enabled, v => global::BossBeat.Enabled = v);
-    public static readonly Flag BossShotDepth = Push("boss_shot_depth", "BOSS 3D SHOTS", GroupBosses, () => global::BossShotDepth.Enabled, v => global::BossShotDepth.Enabled = v);
+    // Flags removed from the registry (their features are permanently on). A developer's saved "featureFlag.<id>" override
+    // for one of these is never read (Load reads registered flags only) and is deleted the first time it is found
+    // (SweepRetired, on launch). An id still registered is skipped (a flag retired by a change not merged yet).
+    public static readonly string[] RetiredIds =
+    {
+        "limit_break_smash", "limit_break_cue", "limit_break_storm", "drone_upgrade_ping", "dust_offer_bonus", "upgrade_card_short",
+        "rush_guns", "cannon_4", "cloud_buildup", "dock_shop_link", "gravity_elite_drip", "dodge_probe",
+        "altitude_change", "planetfall", "liftoff", "run_entry", "cloud_shadows", "desert_worms", "lane_metrics",
+        "pilots", "elite_evasion", "hostile_fire", "hazard_size", "top_guard", "death_combo", "shove_crash", "kill_cam",
+        "crash_domino", "hit_feedback",
+        "boss_signatures", "boss_specials", "boss_pause_check", "boss_beat", "boss_shot_depth",
+    };
 
     static Flag Pull(string id, string label, string group, string note, bool on = true)
     {
@@ -150,6 +124,27 @@ public static class FeatureFlags
     public static IEnumerable<string> AllKeys
     {
         get { foreach (var f in all) yield return f.Key; }
+    }
+
+    // The keys of the retired flags (RetiredIds) that are no longer registered.
+    public static IEnumerable<string> RetiredKeys
+    {
+        get { foreach (string id in RetiredIds) if (Find(id) == null) yield return KeyPrefix + id; }
+    }
+
+    // A retired flag's saved override is deleted the first time it is found (on launch): a key left behind by an older
+    // developer build would otherwise sit in PlayerPrefs for good. Returns how many it deleted (0 once swept).
+    public static int SweepRetired()
+    {
+        int n = 0;
+        foreach (string key in RetiredKeys)
+        {
+            if (!PlayerPrefs.HasKey(key)) continue;
+            PlayerPrefs.DeleteKey(key);
+            n++;
+        }
+        if (n > 0) PlayerPrefs.Save();
+        return n;
     }
 
     // ---- the overrides: cached as two bit masks (value types: a test sandbox's snapshot puts them back exactly) ----
@@ -243,6 +238,9 @@ public static class FeatureFlags
     // Test sandbox: start with no override at all (whatever the editor's own PlayerPrefs hold).
     public static void ClearForTests()
     {
+        // a PUSH switch this registry changed goes back to its default first (zeroing pushedMask alone left it at the
+        // override: Apply would never put it back)
+        foreach (var f in all) if ((pushedMask & Bit(f)) != 0) f.Write(f.Default);
         foreach (var f in all) PlayerPrefs.DeleteKey(f.Key);
         loaded = true;
         hasMask = onMask = pushedMask = 0UL;
@@ -253,6 +251,7 @@ public static class FeatureFlags
     {
         DeveloperUnlocks.Changed -= Apply;
         DeveloperUnlocks.Changed += Apply;
+        SweepRetired();
         Reload();
         Apply();
     }

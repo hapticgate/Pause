@@ -60,7 +60,7 @@ public static class EliteDogfight
     public static int Entered => entered;
     public static int Drips { get; private set; }         // elites called in past the allowance by the gravity run's drip (tests)
     // Past the pass's allowance in the gravity run's hold: the drip calls elites in, slowly, one at a time.
-    public static bool Dripping => entered >= MaxPerPass && GravityRun.ElitesHeld && GravityRunTuning.EliteDrip;
+    public static bool Dripping => entered >= MaxPerPass && GravityRun.ElitesHeld;
     // (its own seeded roll, fresh each pass: the drip never shifts the entries' sides drawn from `rng`)
     static System.Random dripRng = new System.Random(1302);
     static float DripGap() { var r = GravityRunTuning.EliteDripSeconds; return r.x + (float)dripRng.NextDouble() * (r.y - r.x); }

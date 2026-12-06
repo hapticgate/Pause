@@ -24,9 +24,12 @@ public static class DescentDev
     public static bool RushEnabled => DeveloperUnlocks.Enabled && RushMode != RushOff;
     public static bool LoopEnabled => DeveloperUnlocks.Enabled && RushMode == RushLoop;
 
+    // One rush at a time: switching DESCENT RUSH on switches BOSS RUSH off (BossDev.RushEnabled also yields to it).
     public static void SetRushMode(int mode)
     {
-        PlayerPrefs.SetInt(RushKey, Mathf.Clamp(mode, RushOff, RushLoop));
+        mode = Mathf.Clamp(mode, RushOff, RushLoop);
+        PlayerPrefs.SetInt(RushKey, mode);
+        if (mode != RushOff) PlayerPrefs.SetInt(BossDev.RushKey, BossDev.RushOff);
         PlayerPrefs.Save();
     }
 

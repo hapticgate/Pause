@@ -514,19 +514,6 @@ public static class Season2Migration
         };
     }
 
-    // Developer mode only: runs the migration on FakeOldSave (never on the real progress), logs before / after and
-    // shows the Season 2 message with that refund. Returns the refund, or -1 when developer mode is off.
-    public static long Simulate()
-    {
-        if (!DeveloperUnlocks.Enabled) return -1;
-        var fake = FakeOldSave();
-        var before = Clone(fake);
-        long refund = Migrate(fake);
-        Log("SIMULATED on a fake Season 1 save (real progress untouched)", before, fake, refund);
-        if (Application.isPlaying) Season2Popup.Show(refund);
-        return refund;
-    }
-
     // ---------------------------------------------------------------- logging
 
     static string Ids(int[] ids) { return "[" + string.Join(",", Array.ConvertAll(ids ?? new int[0], i => i.ToString())) + "]"; }

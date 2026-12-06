@@ -11,14 +11,12 @@ using UnityEngine;
 //
 // NOT SPAMMY. At most one ping every MinGapSeconds (real time): a boss's reward and a core that land together ping once.
 // OPTIONS > EFFECTS off starts nothing; the effects volume is the listener's (SoundSettings), like every effect.
-// One kept voice. Flag drone_upgrade_ping (off: silent, as before). Edit mode counts only.
+// One kept voice. Edit mode counts only.
 public static class DroneUpgradePing
 {
     public const string ClipPath = "Audio/DroneUpgrade/drone_upgrade_ping_0";
     public const float MinGapSeconds = 1.5f;
     public const float Gain = .7f;
-
-    public static bool Enabled { get { return FeatureFlags.On(FeatureFlags.DroneUpgradePing); } }
 
     // Test seams.
     public static System.Func<bool> MutedSource = () => SoundSettings.SfxGain <= 0f;
@@ -35,7 +33,6 @@ public static class DroneUpgradePing
     // A drone upgrade just came into the run. True when the ping started.
     public static bool Notify()
     {
-        if (!Enabled) return false;
         float now = Clock != null ? Clock() : 0f;
         if (now - last < MinGapSeconds && now >= last) { Held++; return false; }
         if (MutedSource != null && MutedSource()) { Muted++; return false; }

@@ -59,6 +59,17 @@ public static class AltitudeChange
     public static float GroundScale => set != null && set.Root != null ? pass.Scale : 1f;
     public static bool Low => pass.Phase == AltitudePhase.Low;
     public static bool Transitioning => pass.Moving;
+    // A pass is under way: its warning, the pull, the low pass before its boss comes up, or the climb (developer BOSS RUSH
+    // waits for it: BossDev.HeldForPass).
+    public static bool PassUnderWay
+    {
+        get
+        {
+            if (set == null) return false;
+            var p = pass.Phase;
+            return p == AltitudePhase.Warn || p == AltitudePhase.Dive || p == AltitudePhase.Climb || (p == AltitudePhase.Low && !pass.PassOver);
+        }
+    }
     // THE DIVE IS SAFE: nothing can hit the ship from the dive's first frame to the bottom (collisionDetection; the roll's
     // shield covers only its first RollSeconds). The cannons are not live yet and nothing new spawns; this covers what was
     // already in the air.

@@ -21,20 +21,38 @@ public static class BossDev
 
     public static int RushMode => Mathf.Clamp(PlayerPrefs.GetInt(RushKey, 0), RushOff, RushFinal);
 
+    // DESCENT RUSH wins when both are saved on (a save from before they were made exclusive): it brings each boss itself,
+    // after the pass. With both live they fired on the same second (BossConfig.DevRushAfterSeconds) and the boss cut the
+    // pass short (or the pass never came).
     public static bool RushEnabled =>
-        DeveloperUnlocks.Enabled && RushMode != RushOff;
+        DeveloperUnlocks.Enabled && RushMode != RushOff && !DescentDev.RushEnabled;
 
     public static bool FinalRushEnabled =>
-        DeveloperUnlocks.Enabled && RushMode == RushFinal;
+        RushEnabled && RushMode == RushFinal;
+
+    // BOSS RUSH steps aside for the altitude change's own dev tool: an armed START GRAVITY PULL NOW on a world with a pass,
+    // or a pass under way (the warning, the pull, the low pass, the climb). Without it the rush's boss arrived a few seconds
+    // into the level and forced the pulled pass straight back up.
+    public static bool HeldForPass
+    {
+        get
+        {
+            if (AltitudeChange.PassUnderWay) return true;
+            return DevActions.PullArmed && AltitudeTuning.For(AltitudeChange.World).Valid;
+        }
+    }
 
     public static void SetRush(bool on)
     {
         SetRushMode(on ? RushOn : RushOff);
     }
 
+    // One rush at a time: switching BOSS RUSH on switches DESCENT RUSH off.
     public static void SetRushMode(int mode)
     {
-        PlayerPrefs.SetInt(RushKey, Mathf.Clamp(mode, RushOff, RushFinal));
+        mode = Mathf.Clamp(mode, RushOff, RushFinal);
+        PlayerPrefs.SetInt(RushKey, mode);
+        if (mode != RushOff) PlayerPrefs.SetInt(DescentDev.RushKey, DescentDev.RushOff);
         PlayerPrefs.Save();
     }
 

@@ -6,10 +6,10 @@ using UnityEngine.UI;
 // Every developer control lives here, grouped, top to bottom:
 //
 //   RUN              START < WORLD > (DeveloperUnlocks.SelectWorld: < and > step, the name steps forward too),
-//                    BOSS RUSH (BossDev: OFF / ON / FINAL), FUSION TEST (FusionTestMode: cycles the combos),
-//                    DESCENT RUSH (DescentDev: OFF / ON / LOOP)
+//                    BOSS RUSH (BossDev: OFF / ON / FINAL), DESCENT RUSH (DescentDev: OFF / ON / LOOP). The two rushes
+//                    are one or the other: switching one on switches the other off (both on, they fired on the same
+//                    second and the boss cut the pass short).
 //   ECONOMY          +1000 STARDUST, WIPE DUST & COLLECTION (two taps: DeveloperDustTools)
-//   SAVE & SEASON    SIMULATE SEASON 2 (Season2Migration.Simulate, its refund shown)
 //   ADS & UPDATES    UPDATE CHECK (ForceUpdate.DebugKey: REAL / CHIP / CARD), AD TEST SUITE (AdManager.LaunchTestSuite;
 //                    NOT AVAILABLE where the build has none)
 //   FEATURE FLAGS    opens FeatureFlagsPanel over this page: every runtime switch, and the DEV ACTIONS
@@ -23,24 +23,23 @@ using UnityEngine.UI;
 public class DeveloperMenuPanel : MonoBehaviour
 {
     public const string Title = "DEVELOPER";
-    public const string RunHeading = "RUN", EconomyHeading = "ECONOMY", SaveHeading = "SAVE & SEASON",
-                        AdsHeading = "ADS & UPDATES", FlagsHeading = "FEATURE FLAGS";
-    public static readonly string[] Sections = { RunHeading, EconomyHeading, SaveHeading, AdsHeading, FlagsHeading };
+    public const string RunHeading = "RUN", EconomyHeading = "ECONOMY", AdsHeading = "ADS & UPDATES", FlagsHeading = "FEATURE FLAGS";
+    public static readonly string[] Sections = { RunHeading, EconomyHeading, AdsHeading, FlagsHeading };
 
     // The controls, by their object names (tests and the still sheet find them by these).
     public const string WorldRowName = "DeveloperStartWorld", PrevWorldName = "PrevWorld", NextWorldName = "NextWorld", WorldNameName = "WorldName";
-    public const string BossRushName = "DeveloperBossRush", FusionName = "DeveloperFusionTest", DescentName = "DeveloperDescentRush";
-    public const string AddDustName = "DeveloperAddDust", WipeName = "DeveloperWipeDust", SeasonName = "DeveloperSeason2";
+    public const string BossRushName = "DeveloperBossRush", DescentName = "DeveloperDescentRush";
+    public const string AddDustName = "DeveloperAddDust", WipeName = "DeveloperWipeDust";
     public const string UpdateName = "DeveloperUpdateCheck", AdSuiteName = "DeveloperAdTestSuite", FeatureFlagsName = "DeveloperFeatureFlags";
     public static readonly string[] ControlNames =
     {
-        PrevWorldName, WorldNameName, NextWorldName, BossRushName, FusionName, DescentName,
-        AddDustName, WipeName, SeasonName, UpdateName, AdSuiteName, FeatureFlagsName,
+        PrevWorldName, WorldNameName, NextWorldName, BossRushName, DescentName,
+        AddDustName, WipeName, UpdateName, AdSuiteName, FeatureFlagsName,
     };
 
     public const string AdSuiteCaption = "AD TEST SUITE", AdSuiteMissing = "AD TEST SUITE  NOT AVAILABLE";
     public const string FeatureFlagsCaption = "FEATURE FLAGS", FeatureFlagsNote = "AND THE DEV ACTIONS: PORTAL DANGER 10, GRAVITY PULL";
-    public const string AddDustCaption = "+1000 STARDUST", SeasonCaption = "SIMULATE SEASON 2";
+    public const string AddDustCaption = "+1000 STARDUST";
     public const string WipeCaption = "WIPE DUST & COLLECTION", WipeArmedCaption = "TAP AGAIN TO WIPE", WipedCaption = "WIPED";
     public const float FeedbackSeconds = 1.6f;
 
@@ -71,8 +70,8 @@ public class DeveloperMenuPanel : MonoBehaviour
     Rect safeArea;
 
     // the status labels' timers (unscaled time; -1 = idle)
-    float wipeArmedAt = -1f, dustUntil = -1f, wipedUntil = -1f, seasonUntil = -1f, adSuiteUntil = -1f;
-    string dustFeedback, seasonFeedback, adSuiteFeedback;
+    float wipeArmedAt = -1f, dustUntil = -1f, wipedUntil = -1f, adSuiteUntil = -1f;
+    string dustFeedback, adSuiteFeedback;
 
     float Inner { get { return panelW - (LeaderboardPanel.DesignWidth - 640f); } }
 
@@ -199,15 +198,11 @@ public class DeveloperMenuPanel : MonoBehaviour
         AddButton(worldRow, NextWorldName, (w - StepW) * .5f, 0f, StepW, ">", () => Step(1));
         y += ButtonH + Gap;
         Row(ref y, BossRushName, ToggleBossRush);
-        Row(ref y, FusionName, StepFusion);
         Row(ref y, DescentName, ToggleDescentRush);
 
         Heading(ref y, "Section_Economy", EconomyHeading);
         Row(ref y, AddDustName, AddDust);
         Row(ref y, WipeName, WipeDust);
-
-        Heading(ref y, "Section_Save", SaveHeading);
-        Row(ref y, SeasonName, SimulateSeason);
 
         Heading(ref y, "Section_Ads", AdsHeading);
         Row(ref y, UpdateName, StepUpdateCheck);
@@ -268,11 +263,9 @@ public class DeveloperMenuPanel : MonoBehaviour
     {
         Set(WorldNameName, "START  " + WorldManager.Worlds[DeveloperUnlocks.SelectedWorld].displayName.ToUpperInvariant());
         Set(BossRushName, BossDev.RushLabel(BossDev.RushMode));
-        Set(FusionName, FusionTestMode.Label(FusionTestMode.Selected));
         Set(DescentName, DescentDev.RushLabel(DescentDev.RushMode));
         Set(AddDustName, dustFeedback ?? AddDustCaption);
         Set(WipeName, wipedUntil >= 0f ? WipedCaption : wipeArmedAt >= 0f ? WipeArmedCaption : WipeCaption);
-        Set(SeasonName, seasonFeedback ?? SeasonCaption);
         Set(UpdateName, ForceUpdate.DebugLabel(ForceUpdate.DebugOverride));
         Set(AdSuiteName, adSuiteFeedback ?? AdSuiteCaption);
         Set(FeatureFlagsName, FeatureFlagsCaption);
@@ -300,13 +293,6 @@ public class DeveloperMenuPanel : MonoBehaviour
         if (!Live()) return;
         // OFF -> ON -> FINAL (straight to the final boss and its choice) -> OFF.
         BossDev.SetRushMode(BossDev.NextRushMode(BossDev.RushMode));
-        Refresh();
-    }
-
-    void StepFusion()
-    {
-        if (!Live()) return;
-        FusionTestMode.Step();
         Refresh();
     }
 
@@ -338,15 +324,6 @@ public class DeveloperMenuPanel : MonoBehaviour
             if (DeveloperDustTools.Wipe()) wipedUntil = Time.unscaledTime + FeedbackSeconds;
         }
         else wipeArmedAt = armed;
-        Refresh();
-    }
-
-    void SimulateSeason()
-    {
-        if (!Live()) return;
-        long refund = Season2Migration.Simulate();
-        seasonFeedback = refund < 0 ? null : "SIMULATED  +" + refund.ToString("N0");
-        seasonUntil = Time.unscaledTime + FeedbackSeconds;
         Refresh();
     }
 
@@ -395,7 +372,6 @@ public class DeveloperMenuPanel : MonoBehaviour
         if (dustUntil >= 0f && now >= dustUntil) { dustUntil = -1f; dustFeedback = null; changed = true; }
         if (wipedUntil >= 0f && now >= wipedUntil) { wipedUntil = -1f; changed = true; }
         if (wipeArmedAt >= 0f && now - wipeArmedAt > DeveloperDustTools.ConfirmSeconds) { wipeArmedAt = -1f; changed = true; }
-        if (seasonUntil >= 0f && now >= seasonUntil) { seasonUntil = -1f; seasonFeedback = null; changed = true; }
         if (adSuiteUntil >= 0f && now >= adSuiteUntil) { adSuiteUntil = -1f; adSuiteFeedback = null; changed = true; }
         if (changed) Refresh();
     }

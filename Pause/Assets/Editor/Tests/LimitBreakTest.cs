@@ -492,9 +492,7 @@ public static class LimitBreakTest
     {
         Clear();
         PlayerPrefs.DeleteKey(LimitBreakCue.CalloutSeenKey);
-        Check("the cue's flag: limit_break_cue, in 1.3.0, ON by default, a pull flag",
-              FeatureFlags.LimitBreakCue == FeatureFlags.Find("limit_break_cue") && FeatureFlags.LimitBreakCue.Group == FeatureFlags.Group130 &&
-              FeatureFlags.LimitBreakCue.Default && !FeatureFlags.LimitBreakCue.Pushed && LimitBreakCue.Enabled);
+        Check("the cue is launched: no feature flag of its own any more", FeatureFlags.Find("limit_break_cue") == null);
         Check("not owned: no cue", !ShipId.IsOwned(Viper) && !LimitBreakCue.ShowsFor(Viper));
         OwnFinal(Viper, 3);
         Check("owned, three colours (not at the final upgrade): no cue", ShipId.IsOwned(Viper) && !ShipLimitBreak.AtFinalUpgrade(Viper) && !LimitBreakCue.ShowsFor(Viper));
@@ -510,18 +508,12 @@ public static class LimitBreakTest
         ShipLimitBreak.SetStored(Viper, 0, 0);
         Check("the step undone (a restore): back", LimitBreakCue.ShowsFor(Viper));
 
-        // the flag (developer FEATURE FLAGS: overrides only count in developer mode, where every ship is at its final upgrade)
+        // developer mode (every ship at its final upgrade there): the cue shows, the one-time callout is never spent
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1); FeatureFlags.Apply();
         bool devOn = LimitBreakCue.ShowsFor(Viper);
-        FeatureFlags.Set(FeatureFlags.LimitBreakCue, false);
-        bool flagOff = !LimitBreakCue.ShowsFor(Viper) && !LimitBreakCue.AnyShows() && !LimitBreakCue.CalloutDue();
-        FeatureFlags.Set(FeatureFlags.LimitBreakCue, true);
-        bool flagOn = LimitBreakCue.ShowsFor(Viper);
         Check("developer mode: never spends the one-time callout", devOn && !LimitBreakCue.CalloutDue());
-        FeatureFlags.ClearForTests();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0); FeatureFlags.Apply();
-        Check("flag OFF: no cue, no callout; ON: the cue", flagOff && flagOn);
-        Check("...cleared: back to its default (ON)", FeatureFlags.LimitBreakCue.On && LimitBreakCue.ShowsFor(Viper));
+        Check("...developer mode off: the cue still shows", LimitBreakCue.ShowsFor(Viper));
 
         // the one-time callout
         Check("the callout is due once a ship shows the cue", LimitBreakCue.CalloutDue() && !LimitBreakCue.CalloutSeen);
@@ -578,7 +570,7 @@ public static class LimitBreakTest
             var sr = ship.AddComponent<SpriteRenderer>();
             sr.sprite = Sprite.Create(new Texture2D(64, 64), new Rect(0, 0, 64, 64), new Vector2(.5f, .5f), 100f);
             sr.sortingOrder = 11;
-            Check("the storm flag is on by default", FeatureFlags.LimitBreakStorm.Default && LimitBreakPulse.Storm);
+            Check("the storm is launched: no feature flag of its own any more", FeatureFlags.Find("limit_break_storm") == null);
             var pulse = LimitBreakPulse.Attach(ship, Comet);
             Check("a broken ship gets the PixelLab swirl over the hull's sorting order", pulse.Swirl != null && pulse.Swirl.sortingOrder == 12 &&
                   pulse.Swirl.sprite != null && pulse.Swirl.sprite.texture.filterMode == FilterMode.Point);
@@ -627,16 +619,9 @@ public static class LimitBreakTest
             Object.DestroyImmediate(dockShip);
 
             LimitBreakPulse.Detach(ship);
-            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);   // (an override is only written in developer mode)
-            FeatureFlags.LimitBreakStorm.Set(false);
-            var plain = LimitBreakPulse.Attach(ship, Comet);
-            plain.Step(.02f);
-            Check("flag off: the procedural arcs only, no swirl", !LimitBreakPulse.Storm && plain.Swirl == null && !plain.SwirlLive);
         }
         finally
         {
-            FeatureFlags.LimitBreakStorm.Clear();
-            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
             LimitBreakSmashAudio.MutedSource = muted;
             buttonClicks.playerDied = died;
             Object.DestroyImmediate(ship);

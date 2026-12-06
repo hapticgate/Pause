@@ -276,6 +276,10 @@ public static class TestHarness
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
             // ... and with no developer FEATURE FLAGS override (the editor's own prefs may hold some; put back on Dispose).
             FeatureFlags.ClearForTests();
+            // ... and with neither developer rush switched on (BOSS RUSH / DESCENT RUSH are saved prefs: the editor's own
+            // could make a suite's boss or pass jump; put back on Dispose).
+            PlayerPrefs.DeleteKey(BossDev.RushKey);
+            PlayerPrefs.DeleteKey(DescentDev.RushKey);
             // The pull-back ultimate (1.3.0): the suites written for the ultimate that fires itself, and for the one-lesson
             // cold open, run as they always have (AUTO, no second lesson). PullBack*Test set their own; both statics are
             // put back on Dispose like every other.
@@ -544,6 +548,7 @@ public static class TestHarness
             DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
             Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, Codex.BackPaidKey, Codex.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey,
+            BossDev.RushKey, DescentDev.RushKey,
         };
         for (int i = 0; i <= shopingShips.RosterTotal; i++) keys.Add("boughtship" + i);
 
@@ -604,8 +609,9 @@ public static class TestHarness
         keys.AddRange(Season2Migration.AllKeys);
         // Planet skips (PlanetSkip: the orbit slingshot's masks, first-skip flag and count).
         keys.AddRange(PlanetSkip.AllKeys);
-        // Developer FEATURE FLAGS overrides.
+        // Developer FEATURE FLAGS overrides (and the retired flags' leftover keys, which the sweep deletes).
         keys.AddRange(FeatureFlags.AllKeys);
+        keys.AddRange(FeatureFlags.RetiredKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

@@ -94,7 +94,7 @@ Code: `DockPopup.LimitBreak.cs`, `SpaceDock.TapLimit` / `BuyLimit`.
 ### The "available" cue
 
 Players did not notice a ship could be limit broken, so until a ship's first step is bought (`LimitBreakCue.ShowsFor`: owned,
-final upgrade, a step left, never broken) the dock says so. Flag `limit_break_cue` (1.3.0, default ON).
+final upgrade, a step left, never broken) the dock says so (1.3.0; always on, no flag).
 
 - **Berth** (`DockBay.LimitCue.cs`): an electric dashed frame just outside the bay that marches (two dash phases every 0.12 s)
   and breathes in four hard levels (1.4 s), plus a small `LIMIT BREAK` pill on the bay's lane edge (the nose end of a row bay,
