@@ -66,6 +66,7 @@ public static class FeatureFlags
 
     // ---- 1.3.0 (PULL: one check at each feature's entry point) ----
     public static readonly Flag LimitBreak = Pull("limit_break", "LIMIT BREAK", Group130, "ShipLimitBreak.AtFinalUpgrade");
+    public static readonly Flag LimitBreakSmash = Pull("limit_break_smash", "LIMIT BREAK SMASH FX", Group130, "SpaceDock.BuyLimit");
     public static readonly Flag DustOffer = Pull("dust_offer", "SHORT ON STARDUST OFFER", Group130, "DustOffer.TryBuild");
     public static readonly Flag DustOfferBonus = Pull("dust_offer_bonus", "OFFER +25% BONUS", Group130, "DustOfferRules.BonusFor");
     public static readonly Flag UpgradeCardShort = Pull("upgrade_card_short", "UPGRADE CARD: SHORT", Group130, "UpgradeOfferRules.ChooseAny");

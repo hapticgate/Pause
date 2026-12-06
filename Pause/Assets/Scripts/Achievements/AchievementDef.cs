@@ -53,8 +53,8 @@ public sealed class AchievementDef
         syncedKey = "ach_s_" + id;
     }
 
-    // Star dust paid when claimed: 25 for the hard ones (Gold and Platinum badges), 5 for the rest.
-    public int Reward { get { return AchievementCatalog.RewardFor(tier); } }
+    // Star dust paid when claimed: curved over its store points, 10 .. 50 (AchievementCatalog.RewardFor).
+    public int Reward { get { return AchievementCatalog.RewardFor(points, tier); } }
 
     public bool IsCounter { get { return counter != null; } }
 

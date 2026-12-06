@@ -180,7 +180,7 @@ public class FeatureFlagsPanel : MonoBehaviour
         float w = Inner, y = 0f;
 
         Heading(ref y, "ActionsHeading", ActionsHeading, AkiraPalette.Amber);
-        JumpButton = AddButton(ref y, "JumpDanger10", DevActions.JumpCaption, ButtonH, TagPalette.Danger, OnJump, true);
+        JumpButton = AddButton(ref y, "JumpDanger10", DevActions.JumpCaption, ButtonH, AkiraPalette.Amber, OnJump, true);
         PullButton = AddButton(ref y, "StartGravityPull", DevActions.PullCaption, ButtonH, TagPalette.InfoDeep, OnPull, true);
         shownStatus = Status();
         var statusRect = LeaderboardPanel.Place(content, "Status", 0f, y, w, 56f);

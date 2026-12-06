@@ -62,6 +62,9 @@ public static class AdProviderChoice
         }
     }
 
+    // The Shop's QUICK AD exists only on the provider with a short rewarded format (ShopCatalog.QuickAdOffered).
+    public static bool HasQuickFormat { get { return Active == AdProviderKind.AdMob; } }
+
     // Tests: forget the launch decision.
     public static void ResetForTests() { active = null; }
 

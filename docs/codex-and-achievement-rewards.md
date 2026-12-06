@@ -24,7 +24,21 @@
   (`ProgressMerge.MergePaid`). `ProgressSnapshot.Apply` unions the incoming list with the local one, so a restore of
   an older blob can never un-collect a reward (no double payment).
 
-## 2. Achievement rewards: 5 or 25
+## 2. Achievement rewards: a curve from 10 to 50 (1.3.0)
+
+Reward = `AchievementDef.Reward` = `AchievementCatalog.RewardFor(points, tier)`: a curve over the achievement's store
+points (5..40, how hard it is): `10 + 40 x ((points - 5) / 35)^0.8`, in steps of 5, top 50. Every badge also pays at
+least its old reward + 5 (Bronze / Silver 5 -> at least 10, Gold / Platinum 25 -> at least 30), so nothing pays less.
+
+| store points | 5 | 10 | 15 | 20 | 25 | 35 | 40 |
+|---|---|---|---|---|---|---|---|
+| star dust | 10 (Gold: 30) | 20 | 25 | 30 | 35 | 45 | 50 |
+
+Rewards stay claimable, never auto-granted. **Achievements already claimed are not topped up**: the claimed flag is
+untouched and the new amounts apply only to claims made from 1.3.0 on (user decision 2026-12-05). The full payout for
+a new player roughly doubles from the 1.2 table (830); AchievementCatalogTest logs the exact total.
+
+### Before 1.3.0 (history): 5 or 25
 
 Reward = `AchievementDef.Reward` = `AchievementCatalog.RewardFor(tier)`: **25 for Gold and Platinum badges,
 5 for Bronze and Silver**. Criteria for 25: long grinds (5,000 kills / 5,000 pickups), high loops and scores

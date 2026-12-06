@@ -131,6 +131,7 @@ public static class FeatureFlagsTest
             DustOffer.ResetForTests();
             return built;
         }
+        if (f == FeatureFlags.LimitBreakSmash) return LimitBreakSmash.Enabled;
         if (f == FeatureFlags.DustOfferBonus) return DustOfferRules.BonusFor(1000) == 250;
         if (f == FeatureFlags.UpgradeCardShort)
         {
@@ -292,9 +293,9 @@ public static class FeatureFlagsTest
               PortalPressure.DangerNumber == PlanetSkip.SlingDanger && PortalPressure.DangersSurvived == PlanetSkip.SlingDanger - 1 &&
               !DevActions.DangerArmed && DevActions.DangerJumps == 1);
         float t = FlyUntil(wm, () => OrbitSling.Live != null, PortalPressure.LevelSeconds + 2f);
-        Check("... surviving that level (" + t.ToString("F2") + " s) fires the orbit slingshot: Space -> past Frost -> Verdant",
+        Check("... about " + DevActions.SlingAfterSeconds + " s later (" + t.ToString("F2") + " s) the orbit slingshot fires: Space -> past Frost -> Verdant",
               OrbitSling.Live != null && OrbitSling.Live.Skipped == 1 && OrbitSling.Live.Destination == 2 &&
-              t <= PortalPressure.LevelSeconds + .1f);
+              t >= DevActions.SlingAfterSeconds - .6f && t <= DevActions.SlingAfterSeconds + .6f);
         for (int i = 0; i < 400 && OrbitSling.Active; i++) PlanetSkipTest.Fly(wm);
         Check("... and lands in Verdant", WorldManager.CurrentIndex == 2);
         PlanetSkipTest.FinishSling();

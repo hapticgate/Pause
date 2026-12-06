@@ -48,18 +48,21 @@ public static class AchievementCatalogTest
         Check("in game only: exactly Target Practice and the three low-pass ones; the stores have the other 70",
               AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw" }) && store.Length == AchievementCatalog.StoreCount && store.Length == 70
               && !AchievementCatalog.InStores(AchievementCatalog.Find("meta_target_practice")) && !AchievementCatalog.InStores(AchievementCatalog.Find("low_into_the_maw")) && all.Count(AchievementCatalog.InStores) == 70);
-        // Reward table: 5 star dust for routine milestones (Bronze / Silver badges), 25 for the hard ones (Gold / Platinum).
-        string[] hard =
-        {
-            "loop_1", "loop_2", "loop_5", "boss_ember", "boss_tide", "boss_storm", "boss_desert", "boss_no_hit", "boss_all", "elite_50", "elite_ember_all",
-            "kills_5000", "low_into_the_maw", "codex_complete", "ship_all", "skin_full_set", "stars_5000", "score_150k", "score_1m", "speed_super_sonic", "pause_perfect_dodge", "escape_danger_10", "skip_slingshot",
-        };
-        Check("every achievement pays exactly 5 or 25 star dust", all.All(d => d.Reward == 5 || d.Reward == 25));
-        Check("23 pay 25 and 51 pay 5 (" + all.Count(d => d.Reward == 25) + " / " + all.Count(d => d.Reward == 5) + ")", all.Count(d => d.Reward == 25) == 23 && all.Count(d => d.Reward == 5) == 51);
-        Check("the 25-dust set is exactly the hard list: " + string.Join(",", all.Where(d => d.Reward == 25).Select(d => d.id)),
-              all.Where(d => d.Reward == 25).Select(d => d.id).OrderBy(x => x).SequenceEqual(hard.OrderBy(x => x)));
-        Check("25 is exactly the Gold and Platinum badges, 5 the Bronze and Silver ones", all.All(d => (d.tier >= AchievementTier.Gold) == (d.Reward == 25)));
-        Check("the total reward is 51 x 5 + 23 x 25 = 830", AchievementCatalog.TotalReward == 830);
+        // Reward curve (1.3.0): 10 .. 50 star dust over store points (AchievementCatalog.RewardFor), never less than the old
+        // 5 / 25 + 5 (Bronze / Silver at least 10, Gold / Platinum at least 30).
+        Check("every reward is a multiple of 5 within 10..50", all.All(d => d.Reward % 5 == 0 && d.Reward >= 10 && d.Reward <= 50));
+        Check("each pays more than its old 5 / 25 (at least +5)", all.All(d => d.Reward >= (d.tier >= AchievementTier.Gold ? 25 : 5) + 5));
+        Check("the curve over points (Bronze/Silver): 5->10 10->20 15->25 20->30 25->35 35->45 40->50",
+              AchievementCatalog.RewardFor(5, AchievementTier.Bronze) == 10 && AchievementCatalog.RewardFor(10, AchievementTier.Silver) == 20 &&
+              AchievementCatalog.RewardFor(15, AchievementTier.Silver) == 25 && AchievementCatalog.RewardFor(20, AchievementTier.Silver) == 30 &&
+              AchievementCatalog.RewardFor(25, AchievementTier.Silver) == 35 && AchievementCatalog.RewardFor(35, AchievementTier.Platinum) == 45 &&
+              AchievementCatalog.RewardFor(40, AchievementTier.Platinum) == 50);
+        Check("Gold / Platinum never under 30 (a 5-point Gold pays 30)", AchievementCatalog.RewardFor(5, AchievementTier.Gold) == 30);
+        Check("the top pays exactly 50", all.Max(d => d.Reward) == 50 && all.Where(d => d.points == 40).All(d => d.Reward == 50));
+        Check("harder never pays less: within a tier, more points pay at least as much",
+              all.All(x => all.All(y => x.tier != y.tier || x.points <= y.points || x.Reward >= y.Reward)));
+        Debug.Log("[ACH] total reward over all " + all.Count() + " achievements: " + AchievementCatalog.TotalReward + " (was 830)");
+        Check("the total reward is above the old 830 and at most every badge at 50", AchievementCatalog.TotalReward > 830 && AchievementCatalog.TotalReward <= all.Count() * 50);
         Check("3 hidden", all.Count(d => d.hidden) == 3 && all.Where(d => d.hidden).All(d => d.id == "mega_domino" || d.id == "deaths_100" || d.id == "pause_perfect_dodge"));
         Check("every achievement names its tracking hook", all.All(d => !string.IsNullOrEmpty(d.hook)));
         Check("counter achievements have a target, one-shots none",

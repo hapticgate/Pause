@@ -213,6 +213,7 @@ public static class WorldArtPreload
     // (the run's Space sky is swapped in first while the starting planet's art is still on its way).
     public static void Swapped(string world)
     {
+        if (!string.IsNullOrEmpty(world)) AltitudeClouds.WarmEntry(world);   // (the altitude clouds' entry-deck read-back, here not mid-run)
         if (Target != null && Target != world) return;
         Clear();
     }

@@ -6,8 +6,8 @@ using UnityEngine.SceneManagement;
 //   JUMP TO PORTAL DANGER 10   tests the ORBIT SLINGSHOT (PlanetSkip, OrbitSling) without flying a level and waiting a
 //                              hundred seconds at the portal. In a run: the level's gateway opens now (WorldManager.
 //                              DevOpenGateway: no boss; a lift-off or planetfall plays as usual) and, the moment its pressure
-//                              starts (PortalPressure.Open), the portal clock jumps into PORTAL DANGER 10 (DANGER 9 survived):
-//                              surviving that one level -- LevelSeconds of flight -- fires the slingshot. A portal already
+//                              starts (PortalPressure.Open), the portal clock jumps into PORTAL DANGER 10 (DANGER 9 survived)
+//                              with only SlingAfterSeconds (~5.5 s) of it left, so the slingshot fires ~5.5 s later. A portal already
 //                              waiting jumps at once. From the Options page (no run): ARMED, and the next run opens its
 //                              gateway ArmedLeadSeconds after its level starts, then the same.
 //   START GRAVITY PULL NOW     tests the GRAVITY RUN (GravityRun): the level jumps to the altitude change's warning
@@ -23,6 +23,7 @@ public static class DevActions
     public const string PullCaption = "START GRAVITY PULL NOW";
     public const float ArmedLeadSeconds = 2f;   // an armed run: its level flies this long before the gateway opens
     public const float DangerMargin = .05f;     // seconds into the DANGER number the jump lands
+    public const float SlingAfterSeconds = 5.5f;   // user: the jump forces the slingshot ~5-6 s later (DANGER 10's level nearly flown)
 
     public static bool DangerArmed { get; private set; }
     public static bool PullArmed { get; private set; }
@@ -40,6 +41,14 @@ public static class DevActions
     public static float SecondsForDanger(int danger)
     {
         return PortalPressure.GraceSeconds + PortalPressure.LevelSeconds * Mathf.Max(0, danger - 1) + DangerMargin;
+    }
+
+    // The portal clock that lands inside PORTAL DANGER 10 with only SlingAfterSeconds of it left: the slingshot fires that much
+    // later (never before DANGER 10 itself starts).
+    public static float SecondsForSling()
+    {
+        float start = SecondsForDanger(PlanetSkip.SlingDanger);
+        return Mathf.Max(start, start - DangerMargin + PortalPressure.LevelSeconds - SlingAfterSeconds);
     }
 
     // ---------------------------------------------------------------- JUMP TO PORTAL DANGER 10
@@ -67,7 +76,7 @@ public static class DevActions
     static bool ApplyDanger()
     {
         DangerArmed = false;
-        PortalPressure.DevJumpTo(SecondsForDanger(PlanetSkip.SlingDanger));
+        PortalPressure.DevJumpTo(SecondsForSling());
         DangerJumps++;
         LastResult = "PORTAL DANGER " + PortalPressure.DangerNumber + ": SURVIVE IT FOR THE SLINGSHOT";
         return true;

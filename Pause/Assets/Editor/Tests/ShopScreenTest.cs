@@ -108,15 +108,16 @@ public static class ShopScreenTest
     {
         var sections = ShopCatalog.Sections();
         Check("five sections: ads, ship, star dust, boosters, free star dust (one list the panel lays out from)",
-              sections.Count == 5 && sections[4].label == "FREE STAR DUST" && sections[4].rows.Count == 2 && sections[4].rows[0].kind == ShopRowKind.WatchAd && sections[4].rows[1].kind == ShopRowKind.QuickAd && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
+              sections.Count == 5 && sections[4].label == "FREE STAR DUST" && sections[4].rows.Count == (ShopCatalog.QuickAdOffered ? 2 : 1) && sections[4].rows[0].kind == ShopRowKind.WatchAd && (!ShopCatalog.QuickAdOffered || sections[4].rows[1].kind == ShopRowKind.QuickAd) && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
               sections[3].label == "BOOSTERS" && sections[3].rows.Count == 4 && sections[3].rows[3].kind == ShopRowKind.AtomRush);
         var rows = ShopCatalog.Rows();
-        Check("rows: Remove Ads, Paragon, 850 / 2,500 / 6,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then the two ad rows", rows.Count == 11 &&
-              rows[9].title == ShopCatalog.WatchAdTitle && rows[10].title == ShopCatalog.QuickAdTitle && rows[8].kind == ShopRowKind.AtomRush && rows[8].IsBooster && rows[8].button == "500 DUST" && ShopCatalog.WatchAdDust == 55f && ShopCatalog.QuickAdDust == 25f &&
+        Check("rows: Remove Ads, Paragon, 850 / 2,500 / 6,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 11 : 10) &&
+              rows[9].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[10].title == ShopCatalog.QuickAdTitle) && rows[8].kind == ShopRowKind.AtomRush && rows[8].IsBooster && rows[8].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
               rows[5].kind == ShopRowKind.DustBooster && rows[6].kind == ShopRowKind.HazardClear && rows[7].kind == ShopRowKind.HomingAtoms &&
               rows[7].IsBooster &&
               rows[0].kind == ShopRowKind.RemoveAds && rows[1].kind == ShopRowKind.Paragon &&
               rows[2].pack.dust == 850 && rows[3].pack.dust == 2500 && rows[4].pack.dust == 6000);
+        Check("QUICK AD is offered only with a short rewarded format", ShopCatalog.QuickAdOffered == AdProviderChoice.HasQuickFormat);
         Check("Remove Ads row says what it does", rows[0].subtitle == "Support the devs by removing the ads");
 
         // unavailable (iOS, the editor, no Play price): shown, never buyable (the gate is open: 5 ships owned)
@@ -305,6 +306,10 @@ public static class ShopScreenTest
         ParagonPurchase.SetPrice("$4.99");
         foreach (var p in SupportPurchase.Packs) p.SetPrice("$4.00");
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1234f);
+        // The panel cases cover both ad rows, so they run as on AdMob (QUICK AD shown); LevelPlay hides it (checked above).
+        var remoteWas = AdProviderChoice.RemoteSource;
+        AdProviderChoice.RemoteSource = () => "admob"; AdProviderChoice.ResetForTests();
+        ShopAdLimit.ResetForTests();
         var panel = ShopPanel.Open();
         var defaultGate = ShopPanel.RewardGate;
         ShopPanel.RewardGate = () => true;   // the pre-existing cases: no ad up, app focused
@@ -451,6 +456,7 @@ public static class ShopScreenTest
         panel.Close(); panel.StepFx(1f);
         Check("closing the Shop with a queued reward snaps to the true balance", !panel.RewardPending && panel.DustText.text == (before + 240).ToString("N0"));
         ShopPanel.RewardGate = defaultGate;
+        AdProviderChoice.RemoteSource = remoteWas; AdProviderChoice.ResetForTests();
         ShopPanel.Open();
 
         // the timeline itself: 50, and a 6,000 pack, take about the same time and land exactly

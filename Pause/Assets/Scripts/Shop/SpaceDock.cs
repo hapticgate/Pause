@@ -228,13 +228,17 @@ public class SpaceDock : MonoBehaviour
         {
             smashShip = index; smashKind = kind; smashFirst = first;
             bool maxed = !ShipLimitBreak.TryNextPrice(index, kind, out _);
-            if (smash == null) { LimitImpact(); LimitSettle(); return; }
+            if (smash == null || !LimitBreakSmash.Enabled) { LimitImpact(); LimitSettle(); return; }
             if (smashImpact == null) { smashImpact = LimitImpact; smashSettle = LimitSettle; }
             smash.Begin(LimitBreakSmash.Choose(first, maxed), kind, first, smashImpact, smashSettle);
         }
         else if (result == ShipLimitBreak.PurchaseResult.CantAfford)
         {
             popup.ShowCantAfford(ShipLimitBreak.ShortBy(index, kind));
+            // Short on the ship's NEXT upgrade (the cheaper LIMIT step): the paced "short on stardust" offer may follow, as for
+            // colours. The dearer ladder is not the next upgrade and only gets the NEED n MORE above.
+            if (ShipLimitBreak.TryNextPrice(index, kind, out int stepPrice) && DustOffer.NextUpgradePrice(index) == stepPrice)
+                LastDustOffer = DustOffer.TryOffer(index);
         }
         else { popup.SetLimitPreview(-1); ShowPopup(index); }
     }

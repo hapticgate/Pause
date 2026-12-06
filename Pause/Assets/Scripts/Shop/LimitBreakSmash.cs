@@ -100,6 +100,8 @@ public sealed class LimitBreakSmash : MonoBehaviour
 
     // ---- state (tests, previews) ----
 
+    // Developer FEATURE FLAGS: off = a purchase lands at once with no smash (SpaceDock.BuyLimit).
+    public static bool Enabled { get { return FeatureFlags.On(FeatureFlags.LimitBreakSmash); } }
     public static System.Action<Tier> Played;     // every smash that starts
     public bool Active { get; private set; }
     public Tier Current { get; private set; }

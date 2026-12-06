@@ -15,13 +15,23 @@ using System.Collections.Generic;
 //   best_chain best_loop best_score                      SetAtLeast()
 public static class AchievementCatalog
 {
-    // Star dust paid per achievement, by difficulty: routine milestones (Bronze and Silver badges) pay 5, the hard
-    // ones (Gold and Platinum: long grinds, high loops and scores, boss / elite feats, collect-everything) pay 25.
-    public const int RewardStandard = 5, RewardHard = 25;
+    // Star dust paid per achievement (1.3.0): a curve over its store points (5 .. 40, how hard it is), 10 at the bottom up to
+    // RewardTop = 50 at the top, in steps of 5:  10 + 40 x ((points - 5) / 35)^0.8.  Every badge also pays at least its old
+    // reward + 5 (Bronze / Silver 5 -> 10, Gold / Platinum 25 -> 30), so nothing pays less than before. Points -> dust:
+    //   5 -> 10   10 -> 20   15 -> 25   20 -> 30   25 -> 35   35 -> 45   40 -> 50   (Gold / Platinum never under 30)
+    // Achievements already claimed stay claimed and are not topped up: the new amounts apply to claims made from now on.
+    public const int RewardBottom = 10, RewardTop = 50, RewardStep = 5;
+    public const int PointsLow = 5, PointsHigh = 40;
+    public const int RewardFloorStandard = 10, RewardFloorHard = 30;   // old 5 / 25, +5
+    const double RewardCurve = .8;
 
-    public static int RewardFor(AchievementTier tier)
+    public static int RewardFor(int points, AchievementTier tier)
     {
-        return tier >= AchievementTier.Gold ? RewardHard : RewardStandard;
+        double t = Math.Max(0.0, Math.Min(1.0, (points - PointsLow) / (double)(PointsHigh - PointsLow)));
+        double raw = RewardBottom + (RewardTop - RewardBottom) * Math.Pow(t, RewardCurve);
+        int curved = (int)Math.Round(raw / RewardStep, MidpointRounding.AwayFromZero) * RewardStep;
+        int floor = tier >= AchievementTier.Gold ? RewardFloorHard : RewardFloorStandard;
+        return Math.Min(RewardTop, Math.Max(floor, curved));
     }
 
     // Every achievement's reward added up (what claiming them all pays).

@@ -22,14 +22,32 @@ public static class DustOffer
     // Ship LIMIT BREAK (more hearts / drone steps after the final colour) replaces the initializer below with its API,
     // ShipLimitBreak.TryNextUpgradePrice(int shipId, out int price) (false: unowned or nothing left to buy):
     //     public static Func<int, int?> NextUpgradePrice = id => ShipLimitBreak.TryNextUpgradePrice(id, out int p) ? p : (int?)null;
-    public static Func<int, int?> NextUpgradePrice = DefaultNextUpgradePrice;
+    // Wired (1.3.0): the next colour while one is left, then the cheaper next LIMIT BREAK step (ShipLimitBreak).
+    public static Func<int, int?> NextUpgradePrice = id =>
+    {
+        int? colour = DefaultNextUpgradePrice(id);
+        if (colour != null) return colour;
+        return ShipLimitBreak.TryNextUpgradePrice(id, out int p) ? p : (int?)null;
+    };
     static readonly Func<int, int?> WiredNextUpgradePrice = NextUpgradePrice;   // what tests restore (declared after it)
 
     // What a next upgrade that is NOT a colour gives, for the shadow's badge on the offer cards ("+1 HEART", "+1 DRONE");
     // null = the generic "NEXT STEP". Colours never ask (their card says the colour and its hearts). Limit break wires
     // its own text here at integration (second, optional line), e.g.  NextUpgradeBadge = ShipLimitBreak.NextStepBadge;
-    public static Func<int, string> NextUpgradeBadge = id => null;
+    public static Func<int, string> NextUpgradeBadge = LimitStepBadge;
     static readonly Func<int, string> WiredNextUpgradeBadge = NextUpgradeBadge;
+
+    // The badge of the step NextUpgradePrice names past the last colour: "+1 HEART" or "+1 DRONE" (the cheaper ladder,
+    // hearts on a tie, as ShipLimitBreak.TryNextUpgradePrice picks); null when the next upgrade is still a colour.
+    public static string LimitStepBadge(int id)
+    {
+        if (DefaultNextUpgradePrice(id) != null) return null;
+        bool heart = ShipLimitBreak.TryNextPrice(id, ShipLimitBreak.Kind.Heart, out int hp);
+        bool drone = ShipLimitBreak.TryNextPrice(id, ShipLimitBreak.Kind.Drone, out int dp);
+        if (heart && (!drone || hp <= dp)) return "+1 HEART";
+        if (drone) return "+1 DRONE";
+        return null;
+    }
 
     public static int? DefaultNextUpgradePrice(int id)
     {
