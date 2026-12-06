@@ -437,6 +437,8 @@ public partial class FrostDirector : PlanetDirector
     }
 
     public Material CeilingMaterial { get; private set; }
+    // the ceiling's painted banks and the wisps, as this world draws them (AltitudeClouds: the clouds at the ship's height, the dive's deck)
+    public override SoftCloudArt SoftClouds => new SoftCloudArt { banks = banks, wisps = wispArt, bankMaterial = CeilingMaterial, wispMaterial = MaterialOf(wisps), bankTint = tintCeiling, wispTint = tintWisps };
 
     // Tests: > 0 seeds the next directors' streams (statistics over many runs).
     public static int SeedOverride;

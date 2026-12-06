@@ -44,6 +44,9 @@ public partial class DockPopup : MonoBehaviour
     public const float WeaponRowHeight = 30f;   // two lines: a step with a signature note ("NEXT -15% COOLDOWN, 3+ PIERCE") wraps
     public const float StartSpeedLineHeight = 18f;
     public const float OwnedHeight = BaseHeight + SkinRowHeight + WeaponRowHeight + StartSpeedLineHeight;
+    // A maxed ship's card: the LIMIT row (DockPopup.LimitBreak.cs) takes the weapon row's slot but is finger-sized, so the
+    // card grows by LimitRowExtra while it shows (and is fitted to the screen at that height: FitHeightUnits).
+    public const float TallestHeight = OwnedHeight + LimitRowExtra;
     // Paragon only: a one-line warning strip along the card's bottom edge
     // (PremiumShips.LeaderboardNotice). Other ships' cards are unchanged.
     public const float NoticeHeight = 18f;
@@ -71,7 +74,7 @@ public partial class DockPopup : MonoBehaviour
 
     // LockIn: an owned ship that is not the one flying; LockedIn: the one that is (the button only names it).
     // Locked is the ShipUnlocks gate (own N ships first), not a lock-in.
-    public enum Mode { LockIn, LockedIn, Buy, BuySkin, Locked, OpenShop }
+    public enum Mode { LockIn, LockedIn, Buy, BuySkin, Locked, OpenShop, BuyLimit }
     public const string LockInText = "LOCK IN";
     public const string LockedInText = "LOCKED IN";
     // LOCKED IN reads as a state, not an action: the neon cyan as type on the dark gun-metal fill.
@@ -105,6 +108,10 @@ public partial class DockPopup : MonoBehaviour
     public System.Action<int, int> onSkin;      // (ship, skin) swatch tapped
     public System.Action<int, int> onBuySkin;   // (ship, skin) BUY on a previewed skin
     public System.Action onClose;               // the close button
+    // GET STAR DUST (DockShopLink): after a short BUY the action button leads to the Shop over the dock.
+    public System.Action<int> onGetDust;
+    public bool ShortLinkShown { get; private set; }
+    float shortLinkFrom;
     // Asked to move the ship by `dy` world units (the dock slides its rack)
     // when the card fits neither above nor below it.
     public System.Action<float> onNudge;
@@ -118,7 +125,7 @@ public partial class DockPopup : MonoBehaviour
     // (the skin on the hull right now).
     public bool SkinRowVisible { get; private set; }
     public int SkinShown { get; private set; }
-    public float CurrentHeightUnits { get { return (SkinRowVisible ? OwnedHeight : BaseHeight) + (noticeOn ? NoticeHeight : 0f); } }
+    public float CurrentHeightUnits { get { return (SkinRowVisible ? OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) : BaseHeight) + (noticeOn ? NoticeHeight : 0f); } }
     // The leaderboard warning strip (Paragon's card only).
     bool noticeOn;
     Text notice;
@@ -185,15 +192,43 @@ public partial class DockPopup : MonoBehaviour
             if (gameObject.activeInHierarchy) Follow();
             return;
         }
-        float u = (worldPerPoint > 0f ? worldPerPoint : DefaultUnit) * PopupScale;
+        densityPerPoint = worldPerPoint;
+        densityView = safeView;
+        ApplyDensity();
+        if (gameObject.activeInHierarchy) Follow();
+    }
+
+    // The phone-size fit (SetDensity) is measured at FitHeightUnits: an owned card's height for every ship (a locked card
+    // is drawn at the same unit), plus LimitRowExtra while the LIMIT row shows -- so a maxed ship's taller card is refitted
+    // when it shows or hides (Resize) and every other card keeps exactly the unit it had before the LIMIT row grew.
+    float densityPerPoint = -1f;
+    bool densityLimit;
+    Rect densityView, densityApplied;
+    float FitHeightUnits => OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) + (noticeOn ? NoticeHeight : 0f);
+
+    void ApplyDensity()
+    {
+        safeView = densityView;
+        float u = (densityPerPoint > 0f ? densityPerPoint : DefaultUnit) * PopupScale;
+        float fitHeight = FitHeightUnits;
         // the full-size card (and its tail) wants this much height: the top rises toward riseTop (never past it) first
-        float full = (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits) * u;
+        float full = (fitHeight + TailUnits) * u;
         if (!float.IsNaN(riseTop) && safeView.height > 0f && safeView.height < full && riseTop > safeView.yMax)
             safeView.yMax = Mathf.Min(riseTop, safeView.yMin + full);
         if (safeView.width > 0f) u = Mathf.Min(u, safeView.width / PanelWidth);
-        if (safeView.height > 0f) u = Mathf.Min(u, safeView.height / (OwnedHeight + (noticeOn ? NoticeHeight : 0f) + TailUnits));
+        if (safeView.height > 0f) u = Mathf.Min(u, safeView.height / (fitHeight + TailUnits));
         Unit = u;
-        if (gameObject.activeInHierarchy) Follow();
+        densityLimit = LimitRowOn;
+        densityApplied = safeView;
+    }
+
+    // Resize: the phone-size fit again if the LIMIT row came or went (the notice keeps its SetDensity-time fit). Only while the
+    // view is still the one SetDensity was given (a caller that moved safeView since owns the fit until its next SetDensity).
+    void RefitDensity()
+    {
+        if (FitPane && Docked) return;
+        if (densityPerPoint < 0f || LimitRowOn == densityLimit || safeView != densityApplied) return;
+        ApplyDensity();
     }
 
     void Build(Font font, Camera eventCamera)
@@ -308,6 +343,7 @@ public partial class DockPopup : MonoBehaviour
 
         BuildSkinRow();
         BuildWeaponRow();   // weapon level row (ShipWeaponUpgrades)
+        BuildLimitRow();    // ...which turns into the LIMIT row at the final upgrade (ShipLimitBreak, DockPopup.LimitBreak.cs)
         BuildStartSpeedLine();
     }
 
@@ -558,9 +594,19 @@ public partial class DockPopup : MonoBehaviour
 
     // ---- START SPEED line: the colour shown's start speed, under the weapon
     // row, above the action button.
+    float StartSpeedY => -(SkinRowTop + SkinRowHeight + WeaponRowHeight) - 1f;
+
+    // The line sits under the weapon row, or LimitRowExtra lower under the taller LIMIT row.
+    void PlaceStartSpeedLine(bool underLimit)
+    {
+        float y = StartSpeedY - (underLimit ? LimitRowExtra : 0f);
+        startSpeed.rectTransform.anchoredPosition = new Vector2(startSpeed.rectTransform.anchoredPosition.x, y);
+        heartsLine.rectTransform.anchoredPosition = new Vector2(heartsLine.rectTransform.anchoredPosition.x, y);
+    }
+
     void BuildStartSpeedLine()
     {
-        float y = -(SkinRowTop + SkinRowHeight + WeaponRowHeight) - 1f;
+        float y = StartSpeedY;
         startSpeed = Label("StartSpeed", body, font, SmallSize, TextAnchor.MiddleLeft,
                            AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
         Place(startSpeed.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, y),
@@ -714,6 +760,7 @@ public partial class DockPopup : MonoBehaviour
             }
         }
         ShowWeaponRow(index, shown);   // weapon level row (ShipWeaponUpgrades)
+        ShowLimitRow(index, balance);  // or, at the final upgrade, the LIMIT row (ShipLimitBreak)
         // The colour's name: line 2, under the ship's.
         skinName.text = shown == ShipSkins.Stock ? "" : ShipSkins.Get(index, shown).DisplayName;
         title.text = (shopingShips.NameFor(index) ?? "").ToUpperInvariant();
@@ -727,7 +774,8 @@ public partial class DockPopup : MonoBehaviour
             SetButtonText("BUY");
             SetButtonFill(affordable ? DockArt.Gold : AkiraPalette.GunHi);
         }
-        else ShowLockIn(ShipIndex == SpaceDock.EquippedIndex());
+        else if (!ShowLimitAction(index, balance)) ShowLockIn(ShipIndex == SpaceDock.EquippedIndex());
+        ShowLimitCue(index);           // promoted while the ship can be limit broken and never was (LimitBreakCue)
         FitHeader();
         SetRowVisible(messageUntil <= 0f);
         Resize();
@@ -811,6 +859,7 @@ public partial class DockPopup : MonoBehaviour
         if (startSpeed != null) startSpeed.gameObject.SetActive(false);
         if (heartsLine != null) heartsLine.gameObject.SetActive(false);
         if (skinName != null) skinName.text = "";
+        HideLimitCue();
         Resize();
     }
 
@@ -828,6 +877,7 @@ public partial class DockPopup : MonoBehaviour
     {
         ((RectTransform)transform).sizeDelta = new Vector2(PanelWidth, CurrentHeightUnits);
         RefitUnit();
+        RefitDensity();
     }
 
     // Wide / Ultra: the unit that fills the pane with the card as it is now (its height changes with owned / locked).
@@ -852,7 +902,7 @@ public partial class DockPopup : MonoBehaviour
         ShowDrones(index);
         LivesShown = ShipLives.Max(index);
         LivesGainShown = SkinRowVisible && index == ShipIndex && !ShipSkins.IsOwned(index, SkinShown)
-            ? SkinHearts.GainIfBought(index, SkinShown) : 0;
+            ? SkinHearts.GainIfBought(index, SkinShown) : LimitHeartGain(index);
         livesLabel.text = LivesGainShown > 0
             ? LivesShown + "<color=#" + ColorUtility.ToHtmlStringRGB(DockArt.Gold) + ">+" + LivesGainShown + "</color>"
             : LivesShown.ToString();
@@ -862,7 +912,7 @@ public partial class DockPopup : MonoBehaviour
     // price), the hearts, then whatever is left for the colour's name.
     void FitHeader()
     {
-        bool price = CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin;
+        bool price = CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin || CurrentMode == Mode.BuyLimit;
         float statusWidth = status.text.Length > 0 ? status.preferredWidth : 0f;
         float x = Pad + statusWidth + (statusWidth > 0f ? 6f : 0f);
         if (price)
@@ -892,7 +942,9 @@ public partial class DockPopup : MonoBehaviour
                      float price, float balance)
     {
         bool wasVisible = Visible && ShipIndex == index;
+        if (ShipIndex != index) LimitPreview = -1;   // a previewed limit-break step belongs to its own ship
         ShipIndex = index;
+        ShortLinkShown = false;   // a fresh card: the action is the item's own again
         target = ship;
         above = halfHeight + Gap;
         below = halfHeight + PlumeClearance;
@@ -954,6 +1006,19 @@ public partial class DockPopup : MonoBehaviour
         SetRowVisible(false);
     }
 
+    // After ShowCantAfford: the action button reads GET STAR DUST (gold, like SHOP) until the card is shown again. A tap within
+    // DockShopLink.TapGuard of the short BUY is ignored, so a double tap on BUY never lands in the Shop.
+    public void ShowShortLink()
+    {
+        ShortLinkShown = true;
+        shortLinkFrom = Time.unscaledTime + DockShopLink.TapGuard;
+        SetButtonText(DockShopLink.ButtonText);
+        SetButtonFill(DockArt.Gold);
+    }
+
+    // Tests: lifts the double-tap guard.
+    public void SkipShortLinkGuard() { shortLinkFrom = -100f; }
+
     public void ShowMessage(string text, Color color, float seconds)
     {
         message.text = text;
@@ -972,11 +1037,17 @@ public partial class DockPopup : MonoBehaviour
     void Clicked()
     {
         if (!Visible) return;
+        if (ShortLinkShown)
+        {
+            if (Time.unscaledTime >= shortLinkFrom && onGetDust != null) onGetDust(ShipIndex);
+            return;
+        }
         if (CurrentMode == Mode.Locked) return;   // gated: the button only names the requirement
         if (CurrentMode == Mode.OpenShop) { if (onShop != null) onShop(); return; }
         if (CurrentMode == Mode.LockedIn) return;   // already the ship that flies: the button only says so
         if (CurrentMode == Mode.LockIn) { if (onLockIn != null) onLockIn(ShipIndex); }
         else if (CurrentMode == Mode.BuySkin) { if (onBuySkin != null) onBuySkin(ShipIndex, SkinShown); }
+        else if (CurrentMode == Mode.BuyLimit) { if (onBuyLimit != null && LimitPreview >= 0) onBuyLimit(ShipIndex, (ShipLimitBreak.Kind)LimitPreview); }
         else if (onBuy != null) onBuy(ShipIndex);
     }
 
@@ -993,7 +1064,7 @@ public partial class DockPopup : MonoBehaviour
         status.enabled = row;
         livesBadge.gameObject.SetActive(row);
         droneBadge.gameObject.SetActive(row);
-        dustIcon.gameObject.SetActive(row && (CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin));
+        dustIcon.gameObject.SetActive(row && (CurrentMode == Mode.Buy || CurrentMode == Mode.BuySkin || CurrentMode == Mode.BuyLimit));
         message.enabled = !row;
     }
 
@@ -1002,6 +1073,7 @@ public partial class DockPopup : MonoBehaviour
         if (target == null) { Hide(); return; }
         float now = Time.unscaledTime;
         TickPreview(now);
+        TickLimitCue(now);
         if (messageUntil > 0f && now >= messageUntil)
         {
             messageUntil = 0f;

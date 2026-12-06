@@ -8,9 +8,10 @@ using UnityEngine;
 //   * the GROUND PLANE of the live backdrop set scaled by the pass's Scale about the view's centre (BackdropSet.SetGroundScale:
 //     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
 //   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
-//   * the cloud banks the dive punches through (AltitudeClouds: three layers rushing up past the camera, the whiteout, the
-//     wisps) and the speed lines (AltitudeVeil; its painted decks only brush a denied climb); the same banks linger after the
-//     climb and drift by now and then at cruise (AltitudeClouds' air banks: Air says when);
+//   * the cloud banks the dive punches through (AltitudeClouds: three layers of the world's soft painted cloud rushing up past
+//     the camera, the whiteout, the crisp streaks) and the speed lines (AltitudeVeil; its painted decks only brush a denied
+//     climb); the same banks linger after the climb and drift by now and then at cruise and in the gravity run down low
+//     (AltitudeClouds' air banks: Air says when);
 //   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
 //     (AltitudeGlitchText: "ASCENDING" as a climb's card, hacked as the pull-up starts, the lock line on the lock), the
 //     tally as the ship levels out (WorldBanner).
@@ -59,6 +60,17 @@ public static class AltitudeChange
     public static float GroundScale => set != null && set.Root != null ? pass.Scale : 1f;
     public static bool Low => pass.Phase == AltitudePhase.Low;
     public static bool Transitioning => pass.Moving;
+    // A pass is under way: its warning, the pull, the low pass before its boss comes up, or the climb (developer BOSS RUSH
+    // waits for it: BossDev.HeldForPass).
+    public static bool PassUnderWay
+    {
+        get
+        {
+            if (set == null) return false;
+            var p = pass.Phase;
+            return p == AltitudePhase.Warn || p == AltitudePhase.Dive || p == AltitudePhase.Climb || (p == AltitudePhase.Low && !pass.PassOver);
+        }
+    }
     // THE DIVE IS SAFE: nothing can hit the ship from the dive's first frame to the bottom (collisionDetection; the roll's
     // shield covers only its first RollSeconds). The cannons are not live yet and nothing new spawns; this covers what was
     // already in the air.
@@ -90,7 +102,9 @@ public static class AltitudeChange
         (pass.Phase == AltitudePhase.Warn || pass.Phase == AltitudePhase.Dive || pass.Phase == AltitudePhase.Low || pass.Phase == AltitudePhase.Stall);
 
     // Star dust is released this many times as fast (PickupRules.StarDustRate): the shower, while the rewards are on down low.
-    public static float DustRate => Rewarding && pass.Phase == AltitudePhase.Low ? AltitudeTuning.LowDustRate : 1f;
+    // THE GRAVITY RUN (GravityRun: the pull to the boss approach) releases x3 instead; after it the shower's x1.71 runs on
+    // while the rewards are (a low boss world's warning down low).
+    public static float DustRate => GravityRun.Active ? GravityRun.DustRate : Rewarding && pass.Phase == AltitudePhase.Low ? AltitudeTuning.LowDustRate : 1f;
     // Everything earned counts x this (RunScore.LowBonus): x1.5 while the rewards are on.
     public static float ScoreBonus => Rewarding ? AltitudeTuning.LowScoreMultiplier : 1f;
     // The EliteDirector's own gap clock does not run during the pass (the dogfight brings the pass's elites in).
@@ -119,14 +133,19 @@ public static class AltitudeChange
         string world = set.Spec.world;
         var input = InputOverride != null ? InputOverride() : Read(world);
         if (!AltitudeTuning.Enabled) input.live = false;   // the switch wins over everything (a pass under way climbs back out)
-        DescentDev.Tick(pass, world, input, dt);           // (developer: DESCENT RUSH jumps the level to the pass)
+        if (DescentDev.Tick(pass, world, input, dt))       // (developer: DESCENT RUSH jumps the level to the pass)
+        {
+            // ... which moved the level clock: this frame's pass reads the clock it was moved to
+            input = InputOverride != null ? InputOverride() : Read(world);
+            if (!AltitudeTuning.Enabled) input.live = false;
+        }
         if (pass.Step(dt, input))
         {
             Banner(AltitudeTuning.WarnBanner);
             if (veil == null) veil = AltitudeVeil.For(world);
             if (veil != null) veil.Prepare();
             if (clouds == null) clouds = AltitudeClouds.For(world);
-            if (clouds != null) clouds.Prepare();   // (drawn one shape a frame while the warning is up)
+            if (clouds != null) clouds.Prepare();   // (its pool is made on the warning's first frame)
             GroundCannons.Prepare(world);
         }
         Events(world, input);
@@ -158,6 +177,7 @@ public static class AltitudeChange
         if (AltitudeGlitchText.Active && (!input.live || input.blocked || input.forceClimb)) AltitudeGlitchText.Reset();
         AltitudeGlitchText.Step(dt);
         AltitudeShipFx.Step(pass, set, dt);
+        GravityRun.Step(dt);
         if (pass.Phase == AltitudePhase.Warn && dt > 0f && !AltitudeSwallow.Warmed) AltitudeSwallow.WarmStep();
         AltitudeSwallow.Step(dt);
         GroundCannons.Step(set, pass, dt);
@@ -254,10 +274,15 @@ public static class AltitudeChange
         var plan = pass.Plan;
         bool room = input.secondsLeft > AltitudeTuning.BossWarnSeconds + AltitudeTuning.CruiseGroupSeconds &&
                     (phase != AltitudePhase.Cruise || !plan.Valid || input.levelClock + AltitudeTuning.CruiseGroupSeconds < plan.diveAt - AltitudeTuning.WarnSeconds);
+        // THE RUSH (the gravity run down low, before the wind-down and the boss): a lighter, faster group now and then
+        bool rush = input.live && !input.blocked && !input.forceClimb && !input.bossNear && !input.bossRunning && phase == AltitudePhase.Low && pass.ReachedLow &&
+                    !pass.WindDown && !pass.PassOver && !pass.Locked && !CardUp && !AltitudeGlitchText.Active;
+        bool rushRoom = input.secondsLeft > (pass.StaysLow ? AltitudeTuning.LowBossWarnSeconds : AltitudeTuning.BossWarnSeconds) + AltitudeTuning.RushRoom &&
+                        (pass.StaysLow || !plan.Valid || input.levelClock + AltitudeTuning.RushRoom < plan.climbAt - AltitudeTuning.WindDownSeconds);
         var ship = AltitudeShipFx.ShipOverride != null ? AltitudeShipFx.ShipOverride : Application.isPlaying ? ShipSpawn.Live : null;
         return new AltitudeClouds.AirInput
         {
-            calm = calm, canStart = calm && room, hurry = !input.live || input.bossRunning,
+            calm = calm, canStart = calm && room, rush = rush, rushStart = rush && rushRoom, hurry = !input.live || input.bossRunning,
             hasShip = ship != null, ship = ship != null ? ship.transform.position : Vector3.zero,
             shadows = set != null ? set.CloudShadows : null,
         };
@@ -376,6 +401,7 @@ public static class AltitudeChange
         reachedLow = passOver = holdSpawns = ascendDue = false;
         AltitudeGlitchText.Reset();
         AltitudeFeel.Reset();
+        GravityRun.Reset();
     }
 
     // THE RUN IS LEFT (GameStateReset.Clear: Replay, Home, the dock, a quit -- every way out of gameS1). The way out sets
@@ -422,6 +448,7 @@ public static class AltitudeChange
         Safe("dogfight", EliteDogfight.Reset);
         Safe("low boss", LowBossEmergence.Release);
         Safe("descent rush", DescentDev.Reset);
+        Safe("gravity run", GravityRun.Reset);
     }
 
     static void Safe(string part, System.Action reset)

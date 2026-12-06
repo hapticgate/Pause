@@ -32,6 +32,9 @@ public sealed class ShopRow
     public bool owned;        // time left / a charge held
     public bool switchedOn;   // the player's switch (Boosters.IsOn)
     public bool HasSwitch { get { return IsBooster && owned; } }
+    // Pack rows only: the pack the dock's GET STAR DUST highlights (DockShopLink): bought here it pays the offer's bonus.
+    public bool focus;
+    public int bonus;
     public bool Tappable { get { return state == ShopRowState.Buyable; } }
 }
 
@@ -95,7 +98,7 @@ public static class ShopCatalog
             packs,
             new ShopSection("BOOSTERS", BoosterRow(Boosters.Kind.DustMultiplier), BoosterRow(Boosters.Kind.HazardClear),
                             BoosterRow(Boosters.Kind.HomingAtoms), BoosterRow(Boosters.Kind.AtomRush)),
-            new ShopSection("FREE STAR DUST", WatchAdRow(), QuickAdRow()),
+            FreeDustSection(),
         };
     }
 
@@ -137,33 +140,52 @@ public static class ShopCatalog
     public static ShopRow PackRow(SupportPurchase.Pack pack)
     {
         var row = new ShopRow { kind = ShopRowKind.Pack, pack = pack, title = pack.label };
+        if (DockShopLink.IsFocus(pack))
+        {
+            row.focus = true;
+            row.bonus = DockShopLink.Focus.bonus;
+            row.subtitle = DockShopLink.FocusLine(DockShopLink.Focus);
+        }
         if (pack.Buying) Set(row, ShopRowState.Buying, BuyingLabel);
         else if (pack.Available) Set(row, ShopRowState.Buyable, pack.Price);
         else Set(row, ShopRowState.Unavailable, UnavailableLabel);
         return row;
     }
 
-    public const string WatchAdTitle = "WATCH AD  +55";
+    public const string WatchAdTitle = "WATCH AD  +100";
     public const string QuickAdTitle = "QUICK AD  +25";
-    public const string WatchAdText = "Watch an ad for +55 star dust. As often as you like, even with Remove Ads.";
+    public const string WatchAdText = "Watch an ad for +100 star dust. Twice every 6 hours, even with Remove Ads.";
     public const string QuickAdText = "A quick ad for +25 star dust. As often as you like, even with Remove Ads.";
     public const string WatchAdLoadingLabel = "LOADING";
-    public const string WatchAdButton = "+55 DUST";
+    public const string WatchAdButton = "+100 DUST";
     public const string QuickAdButton = "+25 DUST";
     public const float WatchAdDust = AdController.ShopAdDust;
     public const float QuickAdDust = AdController.QuickAdDust;
 
-    // "Watch ad: +55 Star Dust" and "Quick ad: +25 Star Dust" (a rewarded interstitial): ALWAYS on offer (Remove Ads owners too), repeatable. Buyable only while a
+    // "Watch ad: +100 Star Dust" (twice per 6 hours, ShopAdLimit) and "Quick ad: +25 Star Dust" (short-format provider only): on offer to Remove Ads owners too. Buyable only while a
     // rewarded ad is loaded; otherwise a disabled LOADING state (UNAVAILABLE where ads are off altogether). The dust is
     // credited only by the SDK's reward callback (AdController.TryShowShopReward -> StarDustLedger.Grant).
     // Raised (main thread) once the ad's star dust is granted and saved; the open Shop plays its burst and count-up.
     public static event System.Action<float> AdRewarded;
     public static void RaiseAdRewarded(float amount) { var h = AdRewarded; if (h != null) h(amount); }
 
+    // QUICK AD is offered only where the ad provider has a short rewarded format (AdProviderChoice.HasQuickFormat). Otherwise
+    // it would be a second full-length rewarded video for less dust, so it is hidden until that provider is back.
+    public static bool QuickAdOffered { get { return AdProviderChoice.HasQuickFormat; } }
+
+    static ShopSection FreeDustSection()
+    {
+        return QuickAdOffered ? new ShopSection("FREE STAR DUST", WatchAdRow(), QuickAdRow())
+                              : new ShopSection("FREE STAR DUST", WatchAdRow());
+    }
+
     public static ShopRow WatchAdRow()
     {
         var row = new ShopRow { kind = ShopRowKind.WatchAd, title = WatchAdTitle, subtitle = WatchAdText };
         Fill(row, AdManager.ShopAdReady, WatchAdButton);
+        // twice per 6 hours (ShopAdLimit): when both are used, the button says when the next one opens
+        if (row.state != ShopRowState.Buying && AdManager.ShopAdEnabled && !ShopAdLimit.Available)
+            Set(row, ShopRowState.Unavailable, ShopAdLimit.NextInLabel());
         return row;
     }
 
@@ -264,7 +286,8 @@ public static class ShopCatalog
         {
             case ShopRowKind.RemoveAds: return RemoveAdsPurchase.RequestBuy();
             case ShopRowKind.Paragon: return ParagonPurchase.RequestBuy();
-            default: return row.pack != null && row.pack.RequestBuy();
+            // the dock's highlighted pack: the offer's BUY (arms the +25% bonus first, DustOfferBonus)
+            default: return row.pack != null && (row.focus && DockShopLink.IsFocus(row.pack) ? DockShopLink.BuyFocused() : row.pack.RequestBuy());
         }
     }
 

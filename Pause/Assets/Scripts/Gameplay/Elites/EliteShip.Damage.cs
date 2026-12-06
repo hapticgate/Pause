@@ -18,11 +18,14 @@ public partial class EliteShip
         string by = HitBy;
         HitBy = null;
         if (State == EliteState.Dead || !InPlay || amount <= 0f) return false;
+        if (GravityRun.Pulling) return false;   // (THE PULL: no elite takes damage while the ship is pulled down -- it flees)
         if (EscapeBoosting) return false;   // (boosting away after the spool-up: out of reach, EliteShip.Exit.cs)
         // Weapon hits can land continuously. Physical collisions retain their existing contact guard.
         if (cause != EliteDamage.PlayerWeapon && grace > 0f && cause != EliteDamage.ShieldRam && cause != EliteDamage.Domino && cause != EliteDamage.Teleport) return false;
         // (a shield link or an armour plate soaks it: no heart)
-        if (Attack != null && Attack.Absorbs(cause, at)) return false;
+        // (down low in the gravity run the guns go through: GravityRunTuning.GunsPierceShields)
+        bool pierce = GravityRunTuning.GunsPierceShields && RushHeld && cause == EliteDamage.PlayerWeapon;
+        if (Attack != null && !pierce && Attack.Absorbs(cause, at)) return false;
         int before = Hearts;
         int units = HeartDamage.Units(amount);
         if (Shell.Any)
@@ -64,7 +67,7 @@ public partial class EliteShip
         bool phased = State != EliteState.Attack && ApplyPhase();
         velocity += away * (phased ? PhaseKick : FlinchKick);
         if (phased) cooldown = Mathf.Max(Script.WaitSeconds(), EliteTuning.Gap(EliteScriptRunner.PhaseBreath));
-        if (ScriptHearts == 1 && Def.hurtHide && !Def.armored && !lastExitDone && State != EliteState.Retreat)
+        if (ScriptHearts == 1 && Def.hurtHide && !Def.armored && !lastExitDone && State != EliteState.Retreat && !RushHeld)   // (never in the gravity run: it holds the board)
         {
             lastExitDone = true;
             string how = Script.LastExit;
@@ -179,6 +182,7 @@ public partial class EliteShip
     {
         if (!InPlay || damage <= 0f) return;
         Vector3 blast = Vector3.Lerp(transform.position, at, .5f);
+        if (Dogfight) damage *= GravityRun.EliteGunDamage;   // (THE GRAVITY RUN: the guns hit a held elite harder)
         DroneScoring.InProgress = true;   // (a kill by this shot pays as a drone kill: DroneScoring)
         bool landed;
         try { landed = TakeHeartDamage(EliteDamage.PlayerWeapon, at, damage); }

@@ -158,7 +158,7 @@ public static class BossFightTimeTest
         int slots = DroneSquad.UnlockedAtLevel(MidLevel);
         DroneSquad.BeginRun(slots);
         ShotAtoms.SetDroneCount(slots);
-        if (mode != Mode.UltimateOnly) DroneSquad.CollectCore(DroneMode.Aimed);   // the starter core every run is offered
+        if (mode != Mode.UltimateOnly) DroneSquad.CollectCore(DroneSquad.StarterMode);   // the starter core every run is offered
 
         PlayerPrefs.SetInt("spawnShip", id);
         var rig = new ShotFeelTest.Rig();

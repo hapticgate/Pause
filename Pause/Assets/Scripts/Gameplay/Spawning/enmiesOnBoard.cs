@@ -294,7 +294,7 @@ public class enmiesOnBoard : MonoBehaviour {
 
         // A planetfall's descent suspends spawning (Planetfall), as does a
         // lift-off from the boss's end to its gateway (Liftoff) ...
-        if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning)
+        if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning)
         {
             // The run's entry (WorldEntry) is not part of the calm start: the
             // window waits so all of it is still ahead at the hand-off.

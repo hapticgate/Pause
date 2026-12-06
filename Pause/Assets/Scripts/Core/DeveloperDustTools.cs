@@ -8,8 +8,8 @@ using UnityEngine;
 // The wipe resets what dust or play earned and keeps what real money or the account owns:
 //
 //   WIPED   star dust (to 0); every owned ship except Paragon (back to the starter, selected);
-//           every owned / equipped hull skin (the ship upgrades); world progress (highest and
-//           current world, the START WORLD pick); Codex discoveries, NEW dots, collected-reward
+//           every owned / equipped hull skin (the ship upgrades) and every limit-break step; world progress (highest and
+//           current world, the START WORLD pick, the planet-skip marks and first-skip reward); Codex discoveries, NEW dots, collected-reward
 //           marks, killed / hurt tallies, atomic combo discoveries and the last-stand replay;
 //           boosters (bought / used counters and their on-off switches); the dust-offer
 //           streak; achievement unlocks, claims, counters and boss / elite flags.
@@ -88,10 +88,15 @@ public static class DeveloperDustTools
             for (int n = 0; n < ShipSkins.PerShip; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(id, n));
         }
 
+        // Limit break steps (bought with dust, Paragon's too): otherwise they come back the moment the colours do --
+        // at once in developer mode, which shows every colour owned.
+        for (int id = 1; id < shopingShips.RosterTotal; id++) ShipLimitBreak.SetStored(id, 0, 0);
+
         // World progress.
         PlayerPrefs.DeleteKey(WorldManager.PrefsHighestWorld);
         PlayerPrefs.DeleteKey(WorldManager.PrefsCurrentWorld);
         PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
+        foreach (string key in PlanetSkip.AllKeys) PlayerPrefs.DeleteKey(key);   // skipped / reached worlds, the first-skip reward
 
         // Codex and combo discoveries.
         PlayerPrefs.DeleteKey(Codex.PrefsKey);
@@ -109,6 +114,8 @@ public static class DeveloperDustTools
         PlayerPrefs.DeleteKey(UpgradeOfferStore.StreakKey);
         PlayerPrefs.DeleteKey(UpgradeOfferStore.DeclinedKey);
         PlayerPrefs.DeleteKey(UpgradeOfferStore.LastDiedKey);
+        PlayerPrefs.DeleteKey(DustOffer.LastShownKey);
+        PlayerPrefs.DeleteKey(DustOffer.DeclinesKey);
 
         // Achievement progress (the store-side schema / sync marks stay).
         foreach (string key in AchievementStore.SyncKeys()) PlayerPrefs.DeleteKey(key);

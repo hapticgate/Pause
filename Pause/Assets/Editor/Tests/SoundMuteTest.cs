@@ -142,7 +142,7 @@ public static class SoundMuteTest
 
         // geometry: finger-sized, clear of the other rows and of each other
         var names = new List<string> { "PlayerStartWorld", "PlayerStartWorldLocked", "CreditsButton", "Tutorial", "BackButton", BackButton.FootName,
-            "DeveloperToggle", "DeveloperStartWorld", "DeveloperBossRush" };
+            DeveloperOptions.ToggleRowName, DeveloperOptions.MenuRowName };
         foreach (var mine in new[] { SoundOptions.RowName, SoundOptions.MusicRowName, SoundOptions.EffectsSliderName, SoundOptions.MusicSliderName })
         {
             var rt = (RectTransform)Obj(mine).transform;
@@ -160,15 +160,13 @@ public static class SoundMuteTest
         var sl = (RectTransform)Obj(SoundOptions.EffectsSliderName).transform;
         var tm = (RectTransform)Obj(SoundOptions.MusicRowName).transform;
         var sm = (RectTransform)Obj(SoundOptions.MusicSliderName).transform;
-        var four = new[] { tg, sl, tm, sm };
-        bool sideBySide = true;
-        for (int i = 0; i < 4; i++)
-        {
-            if (!Near(four[i].anchoredPosition.y, tg.anchoredPosition.y)) sideBySide = false;
-            if (i > 0 && four[i - 1].anchoredPosition.x + four[i - 1].sizeDelta.x * .5f > four[i].anchoredPosition.x - four[i].sizeDelta.x * .5f) sideBySide = false;
-        }
-        Check("effects toggle, effects slider, music toggle, music slider: one row, left to right, none overlapping", sideBySide);
-        Check("the row stays inside +-270 units (curved-edge safe areas)", tg.anchoredPosition.x - tg.sizeDelta.x * .5f >= -270f && sm.anchoredPosition.x + sm.sizeDelta.x * .5f <= 270f);
+        // the grouped column (every build): the two switches side by side among the SWITCHES, the two sliders side by side below
+        bool Pair(RectTransform a, RectTransform b) { return Near(a.anchoredPosition.y, b.anchoredPosition.y) && a.anchoredPosition.x + a.sizeDelta.x * .5f <= b.anchoredPosition.x - b.sizeDelta.x * .5f; }
+        Check("effects toggle left of music toggle, one row, not overlapping", Pair(tg, tm) && Near(tg.anchoredPosition.y, OptionsLayout.SoundSwitchY));
+        Check("effects slider left of music slider, one row, not overlapping", Pair(sl, sm) && Near(sl.anchoredPosition.y, OptionsLayout.SoundSliderY));
+        Check("the switches sit above the sliders", tg.anchoredPosition.y - tg.sizeDelta.y * .5f >= sl.anchoredPosition.y + sl.sizeDelta.y * .5f);
+        Check("each pair stays inside +-270 units (curved-edge safe areas)", tg.anchoredPosition.x - tg.sizeDelta.x * .5f >= -270f && tm.anchoredPosition.x + tm.sizeDelta.x * .5f <= 270f &&
+              sl.anchoredPosition.x - sl.sizeDelta.x * .5f >= -270f && sm.anchoredPosition.x + sm.sizeDelta.x * .5f <= 270f);
 
         // a music source on the bus
         var music = new GameObject("StoreMusic").AddComponent<AudioSource>();
@@ -188,6 +186,14 @@ public static class SoundMuteTest
         var late = new GameObject("late").AddComponent<AudioSource>();
         late.volume = 1f;
         Check("sounds started while effects are off: listener still 0", AudioListener.volume == 0f);
+        // the drone upgrade ping (DroneUpgradePing) reads the same switch: off starts nothing
+        DroneUpgradePing.Reset();
+        var pingMuted = DroneUpgradePing.MutedSource;
+        DroneUpgradePing.MutedSource = () => SoundSettings.SfxGain <= 0f;
+        bool pinged = DroneUpgradePing.Notify();
+        Check("drone upgrade ping with effects off: not started, counted muted", !pinged && DroneUpgradePing.Muted == 1 && DroneUpgradePing.Played == 0);
+        DroneUpgradePing.MutedSource = pingMuted;
+        DroneUpgradePing.Reset();
         Object.DestroyImmediate(late.gameObject);
 
         // effects slider while off turns the bus back on at that level
@@ -271,13 +277,15 @@ public static class SoundMuteTest
             Check(scene + ": no BoostingMusic source in the scene",
                   !System.IO.File.ReadAllText("Assets/Scenes/" + scene + ".unity").Contains("m_Name: BoostingMusic"));
 
-        // developer builds: the rows sit on top of the developer stack
+        // developer builds: the same grouped slots (the developer rows sit on top of the column, above every player row)
         if (DeveloperUnlocks.Available)
         {
             Open(true);
             var r2 = (RectTransform)Obj(SoundOptions.RowName).transform;
             var r3 = (RectTransform)Obj(SoundOptions.MusicRowName).transform;
-            Check("developer: the row above the developer rows", r2.anchoredPosition.y > 47f + 88f && Near(r3.anchoredPosition.y, r2.anchoredPosition.y));
+            var dev = (RectTransform)Obj(DeveloperOptions.ToggleRowName).transform;
+            Check("developer: the switches keep the player's slot, under the developer rows",
+                  Near(r2.anchoredPosition.y, OptionsLayout.SoundSwitchY) && Near(r3.anchoredPosition.y, r2.anchoredPosition.y) && dev.anchoredPosition.y > r2.anchoredPosition.y + 88f);
         }
 
         // cloud snapshot: untouched by the preference (device-local)

@@ -62,6 +62,9 @@ public class ProgressSnapshot
     // so 0 is "never chosen" (older saves lack it). Clamped to highestWorld
     // when read, so a merge can't strand a run on an unreached world.
     public int startWorld;
+    // How the ultimate is fired (UltimateSettings.ModeKey: 1 AUTO, 2 PULL BACK). Additive, no schema bump: a blob
+    // from before 1.3.0 lacks it (= 0, "never decided"), and 0 never replaces a value (ProgressMerge, Apply).
+    public int ultimateMode;
     public bool hasDoneTut;
     public Counter[] counters = new Counter[0];
     // Hull skins (ShipSkins). Owned: id * SkinCode + skin, for each bought
@@ -71,6 +74,11 @@ public class ProgressSnapshot
     public int[] equippedSkins = new int[0];
 
     public const int SkinCode = 100;
+    // LIMIT BREAK (ShipLimitBreak): steps bought per ship, id * SkinCode + count, one entry per ship that has any (hearts and
+    // drones apart). Merged per ship by the LARGER count (ProgressMerge), so a step bought on either device is never lost and
+    // never doubled; no schema bump (additive, like skins).
+    public int[] limitHearts = new int[0];
+    public int[] limitDrones = new int[0];
 
     // Codex (Codex.PrefsKey / NewKey / AckKey), each a sorted, de-duplicated id
     // list. Discovered entries; entries marked NEW (opened-detail not yet seen);
@@ -125,9 +133,21 @@ public class ProgressSnapshot
     // Merged by set union and max (ProgressMerge), so a purchase is never counted twice nor lost.
     public string[] iapDustPurchases = new string[0];
     public int iapResetSeason;
+    // Planet skips (PlanetSkip, the orbit slingshot). Additive, no schema bump: an older blob lacks them (= none).
+    // skippedWorlds / reachedWorlds: bit masks of the worlds slung past while never reached, and of the worlds reached
+    // (Capture also sets every world at or below highestWorld that is not skipped: reached the normal way); merged by
+    // OR, a world counts as skipped (locked) while skipped and not reached. skipRewarded: the first-skip reward was
+    // paid (merged by OR, never cleared by Apply: once only). planetSkips: lifetime skips, merged by max.
+    public int skippedWorlds, reachedWorlds;
+    public bool skipRewarded;
+    public int planetSkips;
     // Not serialized: the parsed blob had no iapDustPurchases field (written by a build before the ledger), so its
     // set says nothing about which packs its balance already holds (ProgressMerge.PackDustMissing).
     [NonSerialized] public bool iapLedgerUnknown;
+    // Not serialized: the parsed blob had no limit-break / planet-skip fields (rewritten by a build before 1.3.0, which
+    // drops them). Its balance may already be net of steps another device bought, and may already hold the first-skip
+    // reward, so the merge neither charges for those steps again nor pays the reward again (ProgressMerge).
+    [NonSerialized] public bool limitBreakUnknown, planetSkipUnknown;
 
     // All pack dust ever bought, and the pack dust bought since the last season reset (derived from the set).
     public long IapDustLifetime { get { return IapDustLedger.Lifetime(iapDustPurchases); } }
@@ -149,6 +169,7 @@ public class ProgressSnapshot
     {
         var keys = AchievementStore.SyncKeys();
         keys.AddRange(AchievementMigration.LegacyKeys());
+        keys.Add(TriggerLesson.DoneKey);   // the update's pull-back lesson was taught (OR, like the tutorial flag)
         return keys;
     }
 
@@ -165,6 +186,7 @@ public class ProgressSnapshot
         if (adFree || boostDustBought > 0 || boostClearBought > 0 || boostHomingBought > 0 || boostDustBought5m > 0 || boostHomingBought5m > 0) return true;
         if (currency > 0f || highestWorld > 0 || currentWorld > 0 || bestScore > 0 || highestSpeed > 0f) return true;
         if (ownedSkins != null && ownedSkins.Length > 0) return true;
+        if ((limitHearts != null && limitHearts.Length > 0) || (limitDrones != null && limitDrones.Length > 0)) return true;
         foreach (int id in boughtShips ?? new int[0])
             if (id != 0 && id != shopingShips.StarterShip) return true;
         return false;
@@ -191,6 +213,7 @@ public class ProgressSnapshot
         s.highestWorld = RealInt(HighestWorldKey);
         s.startWorld = PlayerPrefs.HasKey(StartWorldKey) ? PlayerPrefs.GetInt(StartWorldKey, 0) + 1 : 0;
         s.hasDoneTut = RealString(TutorialKey) == "true";
+        s.ultimateMode = UltimateSettings.SyncValue;
 
         var ships = new List<int>();
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -219,6 +242,17 @@ public class ProgressSnapshot
         s.ownedSkins = ownedSkins.ToArray();
         s.equippedSkins = equippedSkins.ToArray();
 
+        var lbHearts = new List<int>();
+        var lbDrones = new List<int>();
+        for (int id = 1; id < MaxShipIndex; id++)
+        {
+            int h = Mathf.Min(ShipLimitBreak.StoredHearts(id), SkinCode - 1), d = Mathf.Min(ShipLimitBreak.StoredDrones(id), SkinCode - 1);
+            if (h > 0) lbHearts.Add(id * SkinCode + h);
+            if (d > 0) lbDrones.Add(id * SkinCode + d);
+        }
+        s.limitHearts = lbHearts.ToArray();
+        s.limitDrones = lbDrones.ToArray();
+
         s.codexSeen = IdList(PlayerPrefs.GetString(Codex.PrefsKey, ""));
         s.codexNew = IdList(PlayerPrefs.GetString(Codex.NewKey, ""));
         s.codexNewAck = IdList(PlayerPrefs.GetString(Codex.AckKey, ""));
@@ -246,6 +280,10 @@ public class ProgressSnapshot
         s.season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0;
         s.iapDustPurchases = IapDustLedger.Load();
         s.iapResetSeason = IapDustLedger.ResetSeason;
+        s.skippedWorlds = PlayerPrefs.GetInt(PlanetSkip.SkippedKey, 0);
+        s.reachedWorlds = PlanetSkip.ReachedForSync(PlayerPrefs.GetInt(PlanetSkip.ReachedKey, 0), s.skippedWorlds, s.highestWorld);
+        s.skipRewarded = PlanetSkip.Rewarded;
+        s.planetSkips = PlanetSkip.Count;
 
         var counters = new List<Counter>();
         foreach (string key in CounterKeys())
@@ -272,6 +310,7 @@ public class ProgressSnapshot
         if (startWorld > 0) PlayerPrefs.SetInt(StartWorldKey, startWorld - 1);
         else PlayerPrefs.DeleteKey(StartWorldKey);
         WriteRealString(TutorialKey, "true", hasDoneTut);
+        UltimateSettings.ApplySync(ultimateMode);
 
         var owned = new HashSet<int>(boughtShips ?? new int[0]);
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -290,6 +329,15 @@ public class ProgressSnapshot
             int on;
             if (skinsOn.TryGetValue(id, out on) && on != ShipSkins.Stock) PlayerPrefs.SetInt(ShipSkins.EquippedKey(id), on);
             else PlayerPrefs.DeleteKey(ShipSkins.EquippedKey(id));
+        }
+
+        var lbH = LimitCounts(limitHearts);
+        var lbD = LimitCounts(limitDrones);
+        for (int id = 1; id < MaxShipIndex; id++)
+        {
+            int h, d;
+            lbH.TryGetValue(id, out h); lbD.TryGetValue(id, out d);
+            ShipLimitBreak.SetStored(id, h, d);
         }
 
         var values = new Dictionary<string, int>();
@@ -332,7 +380,24 @@ public class ProgressSnapshot
         // own ledger on a switch, the previous one is parked with its backup).
         IapDustLedger.Store(iapDustPurchases);
         SetOrDelete(IapDustLedger.ResetSeasonKey, iapResetSeason);
+        SetOrDelete(PlanetSkip.SkippedKey, skippedWorlds);
+        SetOrDelete(PlanetSkip.ReachedKey, reachedWorlds);
+        SetOrDelete(PlanetSkip.CountKey, planetSkips);
+        if (skipRewarded) PlayerPrefs.SetInt(PlanetSkip.RewardKey, 1);   // never cleared: the first-skip reward stays once-only
         Codex.OnExternalChange();   // drop the cached sets so the next write can't undo this
+    }
+
+    // id -> count from limitHearts / limitDrones codes (the larger when an id is listed twice).
+    public static Dictionary<int, int> LimitCounts(int[] codes)
+    {
+        var map = new Dictionary<int, int>();
+        foreach (int code in codes ?? new int[0])
+        {
+            int id = code / SkinCode, n = code % SkinCode, have;
+            if (id <= 0 || n <= 0) continue;
+            map[id] = map.TryGetValue(id, out have) ? Math.Max(have, n) : n;
+        }
+        return map;
     }
 
     // Sorted ordinal, trimmed, de-duplicated, capped: a compact, stable list
@@ -386,6 +451,9 @@ public class ProgressSnapshot
     {
         return DeveloperUnlocks.Enabled && PlayerPrefs.HasKey(ExistsKey(key));
     }
+
+    // The tutorial flag as the player's own progress has it (developer mode shows it set, and parks the real one).
+    public static bool RealTutorialDone { get { return RealString(TutorialKey) == "true"; } }
 
     static string RealString(string key)
     {
@@ -456,6 +524,8 @@ public class ProgressSnapshot
         if (snapshot.counters == null) snapshot.counters = new Counter[0];
         if (snapshot.ownedSkins == null) snapshot.ownedSkins = new int[0];
         if (snapshot.equippedSkins == null) snapshot.equippedSkins = new int[0];
+        if (snapshot.limitHearts == null) snapshot.limitHearts = new int[0];
+        if (snapshot.limitDrones == null) snapshot.limitDrones = new int[0];
         snapshot.codexSeen = IdList(snapshot.codexSeen);
         snapshot.codexNew = IdList(snapshot.codexNew);
         snapshot.codexNewAck = IdList(snapshot.codexNewAck);
@@ -465,6 +535,8 @@ public class ProgressSnapshot
         snapshot.fusionLog = FusionDiscoveryStore.Normalize(snapshot.fusionLog);
         snapshot.iapDustPurchases = IapDustLedger.Normalize(snapshot.iapDustPurchases);
         snapshot.iapLedgerUnknown = json.IndexOf("\"iapDustPurchases\"", StringComparison.Ordinal) < 0;
+        snapshot.limitBreakUnknown = json.IndexOf("\"limitHearts\"", StringComparison.Ordinal) < 0;
+        snapshot.planetSkipUnknown = json.IndexOf("\"skipRewarded\"", StringComparison.Ordinal) < 0;
         return ParseResult.Ok;
     }
 

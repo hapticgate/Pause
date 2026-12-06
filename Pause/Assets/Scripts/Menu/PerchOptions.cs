@@ -9,8 +9,7 @@ using UnityEngine.UI;
 // DISTANCE caption directly under the buttons, so title, buttons and slider read as one block (OptionsLayout). Built at runtime from the screen's own "Tutorial" button
 // like the sound row, with the same neon slider art.
 //
-// Builds that offer developer mode fill that area (the sound row moves there), so the rows are
-// left out there; the setting still works.
+// The same block in every build (builds that offer developer mode included).
 public class PerchOptions : MonoBehaviour
 {
     public const string RowName = "PerchToggle", SliderName = "PerchSlider", DirName = "PerchDir", TitleName = "PerchTitle";
@@ -38,7 +37,7 @@ public class PerchOptions : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "leaderboardS3" && !DeveloperUnlocks.Available && FindFirstObjectByType<PerchOptions>() == null)
+        if (scene.name == "leaderboardS3" && FindFirstObjectByType<PerchOptions>() == null)
             new GameObject("~PerchOptions").AddComponent<PerchOptions>();
     }
 

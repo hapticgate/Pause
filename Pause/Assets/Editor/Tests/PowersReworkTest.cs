@@ -578,9 +578,11 @@ public static class PowersReworkTest
         FreshScene();
         var gold = Ship(7);
         var l = gold.Loadout;
-        Check("Gold Warden flies 3 sentries for 6 s (the Warden nerf: was 12 s) at .6 shots a second (was 1.5)",
-              l.attack == ShipAttack.WardenSentries && l.shots == 3 && Mathf.Approximately(l.duration, ShipLoadoutTable.WardenSentryBaseLifetime) && Mathf.Approximately(l.duration, 6f)
-              && Mathf.Approximately(ShipLoadoutTable.WardenSentryLifetime, 6f) && Mathf.Approximately(l.speed, .6f));
+        Check("Gold Warden flies 3 sentries for 10 s (1.3.0; was 6 after the nerf, 12 before) at .7 shots a second (was .6, 1.5 before)",
+              l.attack == ShipAttack.WardenSentries && l.shots == 3 && Mathf.Approximately(l.duration, ShipLoadoutTable.WardenSentryBaseLifetime) && Mathf.Approximately(l.duration, 10f)
+              && Mathf.Approximately(ShipLoadoutTable.WardenSentryLifetime, 10f) && Mathf.Approximately(l.speed, .7f));
+        Check("its ultimate charges 1 s sooner (1.3.0): a flat " + ShipWeaponUpgrades.CooldownSecondsCut(7) + " s off, no other ship's",
+              ShipWeaponUpgrades.CooldownSecondsCut(7) == 1f && ShipWeaponUpgrades.CooldownSecondsCut(1) == 0f && ShipWeaponUpgrades.CooldownSecondsCut(6) == 0f);
         var fake = Hazard(0f, 3f).GetComponent<ClearTarget>().gameObject.AddComponent<FakeBoss>();
         gold.Runner.Fire();
         Steps(gold.Runner, .1f);
@@ -588,12 +590,12 @@ public static class PowersReworkTest
         Steps(gold.Runner, 1f);
         Check("once deployed the slow motion no longer needs the attack", !gold.Runner.CinematicHold && gold.Runner.ActiveRuns == 1);
         Steps(gold.Runner, 13f);
-        // 3 pods x round(.6 a second x 6 s) = 3 x 4 = 12 bolts (was 3 x floor(3.6) = 9; before the nerf 3 x 18)
-        int perPod = ShipLoadoutTable.WardenBoltsPerSentry(.6f, 6f);
+        // 3 pods x round(.7 a second x 10 s) = 3 x 7 = 21 bolts (1.3.0; was 3 x round(.6 x 6) = 12; before the nerf 3 x 18)
+        int perPod = ShipLoadoutTable.WardenBoltsPerSentry(.7f, 10f);
         Check("they shoot every bolt of their life, then fold away (" + gold.Runner.SentryBolts + " bolts, " + perPod + " a pod)",
-              gold.Runner.SentriesNow == 0 && gold.Runner.ActiveRuns == 0 && perPod == 4 && gold.Runner.SentryBolts == 3 * perPod);
-        // one deployment's total is its documented share: pods x WardenSentryDps x life (3 x .0855 x 6 = 1.54 hits)
-        float share = 3f * ShipLoadoutTable.WardenSentryDps * 6f;
+              gold.Runner.SentriesNow == 0 && gold.Runner.ActiveRuns == 0 && perPod == 7 && gold.Runner.SentryBolts == 3 * perPod);
+        // one deployment's total is its documented share: pods x WardenSentryDps x life (3 x .0513 x 10 = 1.54 hits, as before 1.3.0)
+        float share = 3f * ShipLoadoutTable.WardenSentryDps * 10f;
         Check("level 0's documented share is 1.54 hits (" + share.ToString("0.000") + ")", Mathf.Abs(share - 1.539f) < .001f);
         Check("a deployment deals 3 pods x dps x life = " + share.ToString("0.00") + " hits (" + fake.weight.ToString("0.000") + " over " + fake.hits + " bolts)",
               fake.hits == 3 * perPod && Mathf.Abs(fake.weight - share) < .01f);

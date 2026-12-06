@@ -4,33 +4,38 @@ using UnityEngine.UI;
 // Where the player's Options rows sit (leaderboardS3), top to bottom, grouped by control type:
 //
 //   LEADERBOARD SETTINGS                       (opens a modal)
-//   SWITCHES   VIBRATION, UPGRADE OFFERS, EFFECTS + MUSIC on/off
+//   SWITCHES   VIBRATION, UPGRADE OFFERS, EFFECTS + MUSIC on/off, ULTIMATE (PULL BACK / AUTO: the gameplay switch,
+//              last in the group so it sits right over SHIP PERCH, the other "how the ship handles" setting)
 //   SHIP PERCH its own block between the groups: title, LEFT / TOP / RIGHT buttons, then the DISTANCE slider
 //   SLIDERS    EFFECTS + MUSIC volume
 //
-// Builds that offer developer mode keep their older stack (the developer rows fill the middle), so every Y here has
-// a developer-mode twin where the row exists there at all. Rows are 88 units tall (finger-sized with the hit pad),
+// Builds that offer developer mode (DeveloperUnlocks.Available) show exactly this column too, with two developer rows on
+// top of it (DeveloperOptions): DEVELOPER ON / OFF right over LEADERBOARD SETTINGS and, while developer mode is on,
+// DEVELOPER MENU over that (it opens DeveloperMenuPanel, where every developer control lives). Player builds never
+// build those two rows, so nothing here moves for them. Rows are 88 units tall (finger-sized with the hit pad),
 // the SHIP PERCH direction selector 112 (title + 88 buttons) with its 88 slider directly under it, the two group headings 34.
 public static class OptionsLayout
 {
     public const float HeadingH = 34f, PerchDirectionH = 112f, PerchSliderH = 88f;
 
-    // Switches and sliders are separate groups only in the player's build.
-    public static bool Grouped { get { return !DeveloperUnlocks.Available; } }
-
     // Rows are 88 tall plus 6 units of touch padding top and bottom, so they sit 102 apart (tap rects never touch).
-    public const float LeaderboardY = 667f;
-    public const float SwitchesHeadingY = 606f;
+    // (1.3.0: the ULTIMATE row joined the switches, so everything from the sound switches up moved one pitch higher)
+    public const float RowPitch = 102f;
+    public const float LeaderboardY = 667f + RowPitch;
+    public const float SwitchesHeadingY = 606f + RowPitch;
     // The SHIP PERCH block (title + buttons, then the distance slider right under them) sits between the two groups.
-    public const float VibrationY = 539f, UpgradeY = 437f, SoundSwitchY = 335f;
+    public const float VibrationY = 539f + RowPitch, UpgradeY = 437f + RowPitch, SoundSwitchY = 335f + RowPitch, UltimateY = 335f;
     public const float PerchDirectionY = 215f, PerchSliderY = 104f;
     public const float SlidersHeadingY = 22f;
     public const float SoundSliderY = -47f;
+    // The developer rows (DeveloperUnlocks.Available builds only): on top of the column, clear of every player row.
+    public const float DeveloperToggleY = LeaderboardY + RowPitch, DeveloperMenuY = DeveloperToggleY + RowPitch;
 
     // The order a player meets the rows in, for the layout tests.
     public static readonly string[] SwitchRows =
     {
         VibrationOptions.RowName, UpgradeOfferOptions.RowName, SoundOptions.RowName, SoundOptions.MusicRowName,
+        UltimateOptions.RowName,
     };
     public static readonly string[] SliderRows = { SoundOptions.EffectsSliderName, SoundOptions.MusicSliderName };
 

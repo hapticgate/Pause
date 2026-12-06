@@ -116,6 +116,109 @@ public static class FloatiePreview
         collisionDetection.lifeCounter = 0;
     }
 
+    // One still sheet of the squad's flow (DroneOrbit): six drones and the hearts round one hull, six moments over a lap (3 x 2).
+    //   Unity -batchmode -quit -projectPath Pause -executeMethod FloatiePreview.FlowSheet
+    //   (writes $FLOATIE_PREVIEW_DIR/drone-flow-sheet.png; $FLOATIE_SHIPS: the first id is the ship, default 1)
+    public static void FlowSheet()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("FLOATIE_PREVIEW_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "Builds/FloatiePreview";
+        Directory.CreateDirectory(dir);
+        string ships = System.Environment.GetEnvironmentVariable("FLOATIE_SHIPS");
+        int id = string.IsNullOrEmpty(ships) ? 1 : int.Parse(ships.Split(',')[0].Trim());
+        const int Cols = 3, Rows = 2;
+        using (var sandbox = new TestHarness.Sandbox())
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/gameS1.unity", OpenSceneMode.Single);
+            buttonClicks.playerDied = false;
+            score.pauseCounter = 0;
+            ShipUiSlots.ScreenOverride = () => Rect.MinMaxRect(Far.x - 3f, Far.y - 5f, Far.x + 3f, Far.y + 5f);
+            var main = CameraFit.Main;
+            if (main != null) main.transform.position = Far + new Vector3(0f, 0f, -10f);   // (the drones' view: round the ship)
+            int max = ShipLives.Max(id);
+            collisionDetection.MAXLIFE = max;
+            collisionDetection.lifeCounter = 0;
+            PlayerPrefs.SetInt("spawnShip", id);
+            DroneSquad.BeginRun(3);
+            while (DroneSquad.Slots < 6 && DroneSquad.AddBossDrone() >= 0) { }
+            for (int i = 0; i < DroneSquad.Slots; i++) DroneSquad.Activate(i);
+
+            var go = new GameObject(ShipId.ObjectName(id) + "(Clone)", typeof(SpriteRenderer));
+            go.GetComponent<SpriteRenderer>().sortingOrder = 10;
+            go.transform.position = Far;
+            var life = go.AddComponent<lifeControler>();
+            life.SendMessage("Start");
+            var power = go.AddComponent<ShipPowerController>();
+            power.SendMessage("Awake");
+            power.SendMessage("Start");
+            typeof(ShipPowerController).GetField("timer", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(power, 999f);
+            var gun = go.GetComponentInChildren<UltimateGun>();
+            if (gun != null && gun.transform.childCount == 0) gun.SendMessage("Awake");
+            var battery = go.GetComponent<FloatieBattery>();
+            battery.Refresh();
+            var thruster = go.AddComponent<ShipThruster>();
+            thruster.SendMessage("Start");
+            var hearts = go.AddComponent<ShipLivesIndicator>();
+            hearts.BuildHearts(max);
+
+            var camGo = new GameObject("~FlowCam", typeof(Camera));
+            var cam = camGo.GetComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 2f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(.05f, .06f, .12f);
+            cam.transform.position = Far + new Vector3(0f, -.05f, -10f);
+            cam.aspect = Px / (float)Py;
+            var rt = new RenderTexture(Px, Py, 24);
+            cam.targetTexture = rt;
+            var label = Label(Far + new Vector3(0f, 2.5f, 0f));
+            label.characterSize = .04f;
+            var sheet = new Texture2D(Px * Cols, Py * Rows, TextureFormat.RGB24, false);
+            float lap = DroneOrbit.TurnSeconds, t = 0f;
+            for (int k = 0; k < Cols * Rows; k++)
+            {
+                float until = 1f + lap * k / (Cols * Rows);
+                for (; t < until; t += Dt)
+                {
+                    life.SendMessage("Update");
+                    battery.Step(Dt);
+                    gun.Step(0f, Dt, Dt);
+                    for (int i = 0; i < battery.Count - 1; i++) battery.Extra(i).Place();
+                    battery.SendMessage("LateUpdate");
+                    hearts.SendMessage("Update");
+                    hearts.Place(Dt, Dt);
+                    thruster.SendMessage("LateUpdate");
+                }
+                label.text = ShipId.NameOf(id) + "  t=" + t.ToString("0.0") + "s";
+                cam.transform.position = go.transform.position + new Vector3(0f, 0f, -10f);   // (centred on the hull wherever it is)
+                label.transform.position = go.transform.position + new Vector3(0f, 1.95f, -2f);
+                cam.Render();
+                var old = RenderTexture.active;
+                RenderTexture.active = rt;
+                sheet.ReadPixels(new Rect(0, 0, Px, Py), (k % Cols) * Px, (Rows - 1 - k / Cols) * Py);
+                RenderTexture.active = old;
+            }
+            sheet.Apply();
+            string path = Path.GetFullPath(Path.Combine(dir, "drone-flow-sheet.png"));
+            File.WriteAllBytes(path, sheet.EncodeToPNG());
+            var hullSr = go.GetComponent<SpriteRenderer>();
+            Debug.Log("[FLOATIE] flow sheet " + path + " drones " + battery.Count + " lap " + DroneOrbit.Rx.ToString("0.00") + " x " + DroneOrbit.Ry.ToString("0.00") +
+                      " hull half " + (hullSr.sprite != null ? hullSr.sprite.bounds.extents.ToString("0.00") : "-") + " scale " + go.transform.lossyScale.x.ToString("0.00") +
+                      " hearts reach " + hearts.OrbitRadius.ToString("0.00") + " (world) heart " + hearts.heartSize.ToString("0.00"));
+            cam.targetTexture = null;
+            Object.DestroyImmediate(sheet);
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(camGo);
+            Object.DestroyImmediate(label.gameObject);
+            power.SendMessage("OnDestroy");
+            Object.DestroyImmediate(go);
+            ShipUiSlots.ScreenOverride = null;
+            collisionDetection.lifeCounter = 0;
+            DroneSquad.BeginRun(1);
+        }
+        EditorApplication.Exit(0);
+    }
+
     static TextMesh Label(Vector3 at)
     {
         var go = new GameObject("~Label");

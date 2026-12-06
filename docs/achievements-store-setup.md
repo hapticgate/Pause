@@ -1,5 +1,10 @@
 # Achievements store setup (Google Play Games Services and Game Center)
 
+> **Update 2026-12-06 (1.3.0, the orbit slingshot: 74 achievements, 69 in the stores, 1000 points).** New:
+> `skip_slingshot` "Slingshot" -- "Outlast portal danger 10 and get slung past a planet." -- is **in game only** (user,
+> 2026-12-06), like Target Practice and the low-pass three: no Play Games or Game Center row, never reported, and
+> `score_1m` "Million Score" keeps its 35 points. Nothing to create in either console for it.
+
 > **Update 2026-11-29 (the altitude change).** The game has 73 achievements: three more are **in game only**, like
 > Target Practice -- `low_treetop_flyer` "Treetop Flyer", `low_dust_skimmer` "Dust Skimmer" and `low_into_the_maw`
 > "Into the Maw" (`AchievementCatalog.InGameOnly`). No Play Games or Game Center row, no id, never reported: the stores

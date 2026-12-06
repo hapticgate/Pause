@@ -18,6 +18,12 @@ using UnityEngine;
 // time off the current countdown (see ReduceTimer, called from
 // collisionDetection's pickup handling), so playing well gets the ultimate
 // back faster.
+//
+// 1.3.0, PULL BACK (UltimateSettings.PullBack; Options > ULTIMATE; docs/pullback-ultimate.md): the charged ultimate
+// no longer fires itself. It BANKS -- up to UltimateSettings.MaxBank (2) charges, the countdown rerolled and running on
+// for the second while the first waits, and stopped while both are held -- and a sudden pull of the finger toward the
+// bottom of the screen (PullBackDetector, fed from Update) fires ONE of them, like a trigger. A pull with nothing
+// banked does nothing. In AUTO (and with FeatureFlags.PullbackUltimate off) every line below behaves as it always did.
 public class ShipPowerController : MonoBehaviour
 {
     [Header("Timing")]
@@ -99,6 +105,26 @@ public class ShipPowerController : MonoBehaviour
     int onScreenAtStart;
     bool launchesDone;
     float holdUntil;
+    // ---- PULL BACK: the bank and the trigger ---------------------------------------------------------------
+    // A pull that cannot fire this very frame (the world is stopped for a moment: a hint's self-pause, a boss's
+    // entrance) is kept this long. An ultimate still playing never holds a pull up: the charges stack (TryPullFire).
+    public const float PullBufferSeconds = .35f;
+    public const string ReadyLabel = "ULTIMATE READY", ReadyTwoLabel = "ULTIMATE x2", BankFullLabel = "CHARGE FULL";
+
+    readonly PullBackDetector pull = new PullBackDetector();
+    int banked;
+    float pullWanted;      // seconds a recognised pull is still waiting to fire
+    // The ultimate is fired by a pull (asked every frame: the flag and the setting can change under a developer's hand).
+    public bool Manual => UltimateSettings.PullBack;
+    // Charges held, ready to fire (always 0 in AUTO).
+    public int Banked => banked;
+    public bool BankFull => banked >= UltimateSettings.MaxBank;
+    // Charges banked this run, pulls the detector recognised, and pulls that fired.
+    public int BanksEarned { get; private set; }
+    public int PullsSeen { get; private set; }
+    public int PullsFired { get; private set; }
+    public PullBackDetector Pull => pull;
+
     public float Charge01 => cooldown <= 0f ? 1f : Mathf.Clamp01(1f - timer / cooldown);
     // Seconds of running world time until the ultimate fires.
     public float SecondsLeft => timer;
@@ -154,7 +180,25 @@ public class ShipPowerController : MonoBehaviour
 
     void Update()
     {
+        FeedFinger(TouchInput.IsPressed, TouchInput.Position, Time.unscaledDeltaTime);
         Step(Time.deltaTime);
+    }
+
+    // One frame of the finger (screen pixels), on real time: the pull-back detector's only input. A press that belongs
+    // to the pause menu's buttons or to a hint chip is not the pilot's steering hand, and neither is a finger in the air.
+    // Public so edit-mode tests can replay a touch trace.
+    public void FeedFinger(bool pressed, Vector2 screen, float unscaledDt)
+    {
+        if (pullWanted > 0f) pullWanted = Mathf.Max(0f, pullWanted - unscaledDt);
+        if (!Manual) { pull.Release(); pullWanted = 0f; return; }
+        if (!pressed || PauseQuickActions.IsScreenPointOnAction(screen) || FirstTimeHints.PressOnChip) { pull.Release(); return; }
+        if (!pull.Sample(PullBackInput.ToMm(screen), unscaledDt)) return;
+        PullsSeen++;
+#if PAUSE_DEV
+        if (!Application.isEditor) Debug.Log("[PULLDBG] PULL recognised: banked=" + banked + " runs=" + (runner != null ? runner.ActiveRuns : 0) + " cinematic=" + CinematicClearActive + " timeScale=" + Time.timeScale.ToString("F2") + " mmPerPx=" + PullBackInput.MmPerPixel.ToString("F4"));
+#endif
+        // nothing charged: the pull is nothing (never kept for a charge that arrives later)
+        if (banked > 0) pullWanted = PullBufferSeconds;
     }
 
     // One frame. Public so edit-mode tests can step it with a real dt.
@@ -167,8 +211,13 @@ public class ShipPowerController : MonoBehaviour
         // (a boss's entrance holds the charge too: nothing fires into its slow motion)
         bool transit = TransitionFrozen || BossEncounter.ScriptedEntrance;
 
+        bool manual = Manual;
+        // (the setting or the flag went back to AUTO with charges held: the next running frame fires as AUTO does)
+        if (!manual && banked > 0) { banked = 0; timer = 0f; pullWanted = 0f; }
+
         float before = timer;
-        if (running && timer > 0f && !transit) timer -= dt;
+        // both charges held: the countdown waits (a fresh one, rolled when the second banked)
+        if (running && timer > 0f && !transit && !(manual && BankFull)) timer -= dt;
         // the gun starts sliding out: a ship with a charge cue (the Ion Lancer's whine) starts it now
         if (before > extendLeadSeconds && timer <= extendLeadSeconds && timer > 0f) UltimateAudio.Charge(shipIndex);
 
@@ -179,13 +228,47 @@ public class ShipPowerController : MonoBehaviour
 
         if (running && timer <= 0f && !transit)
         {
-            Fire();
+            if (manual) Bank();
+            else Fire();
             cooldown = RollCooldown();
             timer = cooldown;
         }
+        // (not into a stopped clock: a first-time hint's self-pause freezes the world with the finger still down)
+        if (manual && pullWanted > 0f && TryPullFire(running && Time.timeScale > 0f, transit)) pullWanted = 0f;
+#if PAUSE_DEV
+        else if (manual && pullWanted > 0f && !Application.isEditor) Debug.Log("[PULLDBG] pull waiting: banked=" + banked + " running=" + running + " timeScale=" + Time.timeScale.ToString("F2") + " transit=" + transit + " dead=" + buttonClicks.playerDied);
+#endif
 
         // after the ultimate, so a free shot waiting on it goes right after
         ServiceFreeShots(running && Time.timeScale > 0f);
+    }
+
+    // PULL BACK: the countdown ran out. The charge is held, not fired.
+    void Bank()
+    {
+        if (BankFull) return;
+        banked++;
+        BanksEarned++;
+        if (indicator != null) indicator.Banked(banked);
+        UltimateShotSound.Tick(shipIndex, 2);   // the top of the three rising ticks: armed
+        if (Application.isPlaying) Haptics.Play(Haptics.Pulse.Light);
+        var hud = ScoreHud.Current;
+        if (hud != null) hud.ShowWord(banked >= 2 ? ReadyTwoLabel : ReadyLabel, transform.position + Vector3.up * 1.1f, TagPalette.Reward);
+    }
+
+    // The trigger: one banked charge fires, if it can right now. It cannot while the world is stopped (dead, paused,
+    // a world transition, a boss's entrance). There is NO wait between charges (user, 1.3.0: "you should be able to
+    // spam all your shots"): a pull on top of an ultimate that is still playing fires at once and the two attacks
+    // overlap -- the runner plays up to ShipAttackRunner.MaxRuns at a time, every verb's state is kept per run, and a
+    // second cinematic fired into the first extends the one cinematic state (Fire).
+    public bool TryPullFire(bool running, bool transit)
+    {
+        if (!Manual || banked <= 0 || !running || transit || buttonClicks.playerDied) return false;
+        banked--;
+        PullsFired++;
+        if (gun != null) gun.Punch();   // straight to its firing slot: the shot leaves on the pull
+        Fire();
+        return true;
     }
 
     // ---- red atom free shot ---------------------------------------------
@@ -218,7 +301,7 @@ public class ShipPowerController : MonoBehaviour
     public bool FreeShotBlocked =>
         CinematicClearActive ||
         TransitionFrozen ||
-        timer <= extendLeadSeconds ||
+        timer <= extendLeadSeconds ||   // (PULL BACK: a held charge is not "about to fire"; only the slide-out to a bank waits)
         (runner != null && runner.ActiveRuns > 0);
 
     // collisionDetection: a red atom was collected. A pickup only happens
@@ -250,7 +333,8 @@ public class ShipPowerController : MonoBehaviour
     // ship's weapon level (ShipWeaponUpgrades: bought hull colours).
     float RollCooldown()
     {
-        return Random.Range(cooldownRange.x, cooldownRange.y) * ShipWeaponUpgrades.CooldownScale(shipIndex);
+        float s = Random.Range(cooldownRange.x, cooldownRange.y) * ShipWeaponUpgrades.CooldownScale(shipIndex);
+        return Mathf.Max(1f, s - ShipWeaponUpgrades.CooldownSecondsCut(shipIndex));
     }
 
     public int WeaponLevel => ShipWeaponUpgrades.Level(shipIndex);
@@ -261,6 +345,7 @@ public class ShipPowerController : MonoBehaviour
     {
         // Ignore non-positive cuts; an already-ready weapon (timer 0) stays at 0.
         if (seconds <= 0f || ChargeHeld) return;
+        if (Manual && BankFull) return;   // both charges held: nothing left to charge
         timer = Mathf.Max(0f, timer - seconds);
     }
 
@@ -278,6 +363,13 @@ public class ShipPowerController : MonoBehaviour
     {
         cooldown = Mathf.Max(.01f, seconds);
         timer = cooldown;
+    }
+
+    // Tests and previews: this many charges held, as if banked (PULL BACK only).
+    public void SetBanked(int charges)
+    {
+        banked = Manual ? Mathf.Clamp(charges, 0, UltimateSettings.MaxBank) : 0;
+        if (indicator != null) indicator.Banked(banked);
     }
 
     // Violet capacitor atom: a stronger, dedicated cut to the weapon charge.
@@ -315,6 +407,7 @@ public class ShipPowerController : MonoBehaviour
     public string CollectCooldownAtom()
     {
         if (TransitionFrozen) return ChargeHeldLabel;
+        if (Manual && BankFull) return BankFullLabel;
         float cut = ReduceWeaponCooldown();
         return CooldownAtomLabel(cut, timer <= 0f);
     }
@@ -337,13 +430,19 @@ public class ShipPowerController : MonoBehaviour
             runner.Fire();
             return;
         }
-        if (!BeginCinematic()) return;
+        // a second cinematic fired while one plays (two banked charges pulled back to back): both attacks run, and the
+        // one cinematic state is extended to cover the newer -- its ease-out (if it had begun) is called off, and it
+        // holds until the newer has played its part. Never refused: a refused fire would spend the charge for nothing.
+        BeginCinematic();
         onScreenAtStart = ClearTarget.CountOnScreen(CameraFit.Main);
         // nothing on screen: there is nothing to "clear", so the state keeps its ordinary hold
         // rather than ending on the very first frame (CheckCleared)
         runner.Fire();
-        StartCoroutine(CinematicClear());
+        if (cinematicRoutine != null) StopCoroutine(cinematicRoutine);
+        cinematicRoutine = StartCoroutine(CinematicClear());
     }
+
+    Coroutine cinematicRoutine;
 
     // ---- cinematic attack ------------------------------------------------
     //
@@ -355,16 +454,15 @@ public class ShipPowerController : MonoBehaviour
     // attack, scrolled off, or destroyed some other way. Both endings go through
     // BeginExit(), a short ease-out before the state clears.
 
-    bool BeginCinematic()
+    // Starts the state, or (already running) restarts its hold for a newer attack.
+    void BeginCinematic()
     {
-        if (CinematicClearActive) return false;
         CinematicClearActive = true;
         LastCinematicEndedEarly = false;
         exiting = false;
         launchesDone = false;
         holdUntil = float.MaxValue;
         onScreenAtStart = 0;
-        return true;
     }
 
     // Per frame, on the pause-aware clock (PauseClock). Ends the state on death, when the hold
@@ -430,6 +528,7 @@ public class ShipPowerController : MonoBehaviour
         }
         launchesDone = true;
         holdUntil = PauseClock.Now + cinematicHoldSeconds;
+        cinematicRoutine = null;
     }
 
     // The state never outlasts this, whatever an attack is doing.

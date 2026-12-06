@@ -301,6 +301,8 @@ public partial class DesertDirector : PlanetDirector
     public BackdropPool Grit => grit;
     public BackdropPool Wanderers => wanderers;
     public Material CeilingMaterial { get; private set; }
+    // the ceiling's painted banks and the wisps, as this world draws them (AltitudeClouds: the clouds at the ship's height, the dive's deck)
+    public override SoftCloudArt SoftClouds => new SoftCloudArt { banks = banks, wisps = wispArt, bankMaterial = CeilingMaterial, wispMaterial = MaterialOf(wisps), bankTint = new Color(haze.r, haze.g, haze.b, haze.a * DesertTuning.CeilingAlpha), wispTint = Color.white };
 
     public override void Teardown()
     {

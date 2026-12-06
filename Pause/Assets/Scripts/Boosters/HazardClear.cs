@@ -41,7 +41,7 @@ public static class HazardClear
     {
         if (!score.paysRealDust || startMenu.youAreInTutorial) return Block.NotInRun;   // the tutorial and practice runs
         if (buttonClicks.playerDied || DeathCrash.Running) return Block.Dead;
-        if (WorldEntry.Active || Liftoff.HoldsShip || Planetfall.HoldsShip || PortalArrival.HoldsShip || WorldTransition.InProgress ||
+        if (WorldEntry.Active || Liftoff.HoldsShip || Planetfall.HoldsShip || PortalArrival.HoldsShip || OrbitSling.HoldsShip || WorldTransition.InProgress ||
             BossEncounter.ScriptedEntrance || ShipPowerController.CinematicClearActive) return Block.Scripted;
         if (Boosters.ClearCharges <= 0) return Block.NoCharge;
         if (!Boosters.IsOn(Boosters.Kind.HazardClear)) return Block.SwitchedOff;

@@ -22,6 +22,14 @@ using UnityEngine;
 //    which it starts again from empty.
 // Squash and stretch are drawn into the frames (docs/art-style.md), never
 // tweened here.
+//
+// PULL BACK (ShipPowerController.Manual): the ultimate waits for the pilot, so the indicator says what is held.
+//  * a banked charge goes into its pip and the drawing starts building the NEXT charge from empty (user, 1.3.0: "when the
+//    yellow diamond fills make the gun filler refill again, don't have it look like it's holding"); only a full bank
+//    (both pips gold: nothing more can charge) shows the ready drawing, looping, for as long as it is held (no squash);
+//  * two PIPS sit over it, one per charge the bank can hold (UltimateSettings.MaxBank): a held charge is a full gold
+//    pip, the charge being built fills its pip in four steps, an empty slot is a dim outline. One glance says 0, 1 or
+//    2 charges and how far the next one is. The pips are hard pixels drawn here (no art file), hidden in AUTO.
 public class ChargeIndicator : MonoBehaviour
 {
     public const float ReadySeconds = 1f;
@@ -116,7 +124,8 @@ public class ChargeIndicator : MonoBehaviour
             spin += style.indicatorSpin * shown * shown * dt;
         }
 
-        bool ready = !releasing && left <= ReadySeconds;
+        int held = controller.Banked;   // (always 0 in AUTO)
+        bool ready = !releasing && (left <= ReadySeconds || controller.BankFull);   // (one banked: the next one builds)
         if (ready && !Ready) { ReadyTellCount++; nextTick = 0; }
         Ready = ready;
         if (ready)
@@ -139,7 +148,7 @@ public class ChargeIndicator : MonoBehaviour
         }
         else if (ready)
         {
-            view.sprite = left <= AnticipationSeconds
+            view.sprite = left <= AnticipationSeconds && !controller.BankFull
                 ? WeaponArt.Release(ship, 0) // anticipation: the drawn squash pose
                 : WeaponArt.Ready(ship, WeaponArt.FrameAt(WeaponArt.ReadyTicks, ambient, true));
         }
@@ -150,6 +159,123 @@ public class ChargeIndicator : MonoBehaviour
         }
         StepFreeFlash(unscaledDt);
         Place();
+        StepPips(held, target, unscaledDt);
+    }
+
+    // ---- PULL BACK: the bank's pips ----------------------------------------------------------------------------
+
+    public const float PipSize = .5f;        // of the indicator's size
+    public const float PipRise = .82f;       // above the indicator's centre, of its size
+    public const float PipSpread = .3f;      // each side of its centre, of its size
+    public const int PipSteps = 4;           // fill levels of the charge being built (0 empty .. 4 full)
+    public const float PipFlashSeconds = .3f;
+    static readonly Color PipHeld = TagPalette.Reward;
+    static readonly Color PipBuilding = new Color(1f, 1f, 1f, .9f);
+    static readonly Color PipEmpty = new Color(1f, 1f, 1f, .55f);
+
+    readonly SpriteRenderer[] pips = new SpriteRenderer[UltimateSettings.MaxBank];
+    readonly int[] pipLevels = new int[UltimateSettings.MaxBank];
+    float pipFlashT = -1f;
+    int pipFlashSlot = -1;
+
+    public bool PipsShown => pips[0] != null && pips[0].enabled;
+    public SpriteRenderer Pip(int slot) { return pips[slot]; }
+    // Slot `slot`'s fill: PipSteps for a held charge, 0 .. PipSteps - 1 for the one being built, 0 for an empty slot.
+    public int PipLevel(int slot) { return pipLevels[slot]; }
+    public int BankFlashCount { get; private set; }
+
+    // Pure: the fill level of pip `slot` with `held` charges banked and the next one `charge01` built.
+    public static int PipLevelFor(int slot, int held, float charge01)
+    {
+        if (slot < held) return PipSteps;
+        if (slot > held) return 0;
+        return Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(charge01) * PipSteps), 0, PipSteps - 1);
+    }
+
+    // A charge was just banked (ShipPowerController.Bank): its pip blinks, in 24 fps ticks like the atom flashes.
+    public void Banked(int held)
+    {
+        BankFlashCount++;
+        pipFlashT = 0f;
+        pipFlashSlot = Mathf.Clamp(held - 1, 0, pips.Length - 1);
+        nextTick = 0;   // the next charge's three ticks play again as it comes up
+    }
+
+    void StepPips(int held, float charge01, float unscaledDt)
+    {
+        bool on = controller.Manual && view != null;
+        if (!on && pips[0] == null) return;
+        if (pips[0] == null) BuildPips();
+        if (pipFlashT >= 0f)
+        {
+            pipFlashT += unscaledDt;
+            if (pipFlashT >= PipFlashSeconds) pipFlashT = -1f;
+        }
+        float size = WorldSize * PortalArrival.ShipFactor(transform);
+        Vector3 lossy = transform.lossyScale;
+        Vector3 at = view.transform.position;
+        for (int i = 0; i < pips.Length; i++)
+        {
+            var p = pips[i];
+            if (p.enabled != on) p.enabled = on;
+            if (!on) continue;
+            int level = PipLevelFor(i, held, charge01);
+            pipLevels[i] = level;
+            p.sprite = PipSprite(level);
+            bool blink = pipFlashT >= 0f && i == pipFlashSlot && Mathf.FloorToInt(pipFlashT * 24f) % 3 == 2;
+            p.color = blink ? Color.white : level >= PipSteps ? PipHeld : level > 0 ? PipBuilding : PipEmpty;
+            float side = (i - (pips.Length - 1) * .5f) * 2f * PipSpread;
+            var t = p.transform;
+            t.position = new Vector3(at.x + side * size, at.y + PipRise * size, at.z);
+            t.rotation = Quaternion.identity;
+            float k = size * PipSize;
+            t.localScale = new Vector3(k / Mathf.Max(.0001f, Mathf.Abs(lossy.x)), k / Mathf.Max(.0001f, Mathf.Abs(lossy.y)), 1f);
+        }
+    }
+
+    void BuildPips()
+    {
+        for (int i = 0; i < pips.Length; i++)
+        {
+            var go = new GameObject("~ChargePip" + i, typeof(SpriteRenderer));
+            go.transform.SetParent(transform, false);
+            pips[i] = go.GetComponent<SpriteRenderer>();
+            pips[i].sortingOrder = view.sortingOrder + 1;
+            pips[i].sprite = PipSprite(0);
+            pips[i].enabled = false;
+        }
+    }
+
+    // The pip: a 7 x 7 pixel diamond, ink outline, its inside filled from the bottom up by `level` (0 .. PipSteps).
+    // One unit square at scale 1 (pixelsPerUnit = its size), point filtered: hard pixels at any size.
+    const int PipPx = 7;
+    static readonly int[] PipRows = { 0, 1, 2, 4, 5 };   // inside rows lit at each level (of 5)
+    static readonly Sprite[] pipSprites = new Sprite[PipSteps + 1];
+
+    public static Sprite PipSprite(int level)
+    {
+        level = Mathf.Clamp(level, 0, PipSteps);
+        if (pipSprites[level] != null) return pipSprites[level];
+        var tex = new Texture2D(PipPx, PipPx, TextureFormat.RGBA32, false)
+        { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        var px = new Color32[PipPx * PipPx];
+        Color32 ink = TagPalette.Ink, lit = new Color32(255, 255, 255, 255), dim = new Color32(40, 44, 70, 150);
+        int c = PipPx / 2;
+        for (int y = 0; y < PipPx; y++)
+            for (int x = 0; x < PipPx; x++)
+            {
+                int d = Mathf.Abs(x - c) + Mathf.Abs(y - c);
+                Color32 col = new Color32(0, 0, 0, 0);
+                if (d == c) col = ink;
+                else if (d < c) col = y - 1 < PipRows[level] ? lit : dim;   // (inside rows are y = 1 .. 5)
+                px[y * PipPx + x] = col;
+            }
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, PipPx, PipPx), new Vector2(.5f, .5f), PipPx, 0, SpriteMeshType.FullRect);
+        sprite.hideFlags = HideFlags.HideAndDontSave;
+        pipSprites[level] = sprite;
+        return sprite;
     }
 
     void Place()

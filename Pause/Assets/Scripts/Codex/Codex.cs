@@ -284,7 +284,7 @@ public static class Codex
             // Space itself is discovered by flying in it (WorldManager's
             // hook); a planet reached is proof the space before it was flown.
             int index = CodexCatalogue.WorldIndex(entry.id);
-            return index >= 0 && index <= highest && highest > 0;
+            return index >= 0 && index <= highest && highest > 0 && !PlanetSkip.IsSkipped(index);   // (a world slung past is not known)
         }
         return false;
     }

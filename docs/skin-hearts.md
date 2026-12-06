@@ -90,3 +90,7 @@ the codex all update from them. `SkinHeartsTest` pins the current numbers
 (the per-row numbers and the 9-heart maximum), `ShipLivesTest` the caps and
 the everything-owned hearts per ship, `PremiumShipTest` Paragon's tiers, so
 update them to match.
+
+## Limit break
+
+Once a ship owns every colour it can be limit broken ([limit-break.md](limit-break.md)): hearts bought on top of the table above, up to 10 on every standard ship (the 3 / 4 caps of the first berths included) and 20 on Paragon. `ShipLives.Max` adds them (`ShipLimitBreak.MaxHearts`); `ShipLives.Cap` stays the pre-break cap and `ShipLives.CapNow` is the cap in force. `ShipLives.MostHearts` stays 12 (leaderboard tags); the heart orbit has room for `ShipLives.MostLimitBroken` (20) and stops widening past 12 hearts (`HeartOrbit.CrowdCapHearts`).

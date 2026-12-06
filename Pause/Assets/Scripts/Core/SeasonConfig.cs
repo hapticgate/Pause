@@ -27,8 +27,14 @@ public static class SeasonConfig
     // (Season2Migration.EffectiveSeason).
     public const int LeaderboardGeneration = 3;
 
-    // Share of all star dust ever spent that comes back, in percent, rounded down.
+    // SEASON 2 ONLY (history): share of all star dust ever spent that came back, in percent, rounded down. Season 2
+    // predates the IAP ledger, so it refunded everything at one rate. It still applies to a Season 1 save migrating
+    // late, so it must not change.
     public const int RefundPercent = 65;
+
+    // EVERY LATER RESET (SeasonRefund): real-money star dust spent comes back at 100%, the rest of the spend (dust earned
+    // in play, the dust offer's bonus included) at this rate, rounded down. Premium (real-money) ships are kept.
+    public const int EarnedRefundPercent = 60;
 
     // ---- Season 2 store board ids: NEW Play Games boards (platform boards can't be wiped per player) ----
 
@@ -143,6 +149,28 @@ public static class SeasonConfig
     public const string PopupButton = "LET'S GO";
     // The small line under the refund: what else started fresh (Season2Migration.ResetToStock), and what did not.
     public const string PopupNote = "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, BOOSTERS AND THE CODEX START FRESH. ACHIEVEMENTS ARE KEPT.";
+
+    // ---- the line-by-line refund (SeasonRefund.Breakdown; Season2Popup.ShowBreakdown) ----
+    public const string BreakdownTitle = "NEW SEASON";
+    public const string BreakdownMessage = "Welcome to the new season! Everything you bought with stardust has been refunded. Here is how:";
+    public const string BreakdownNote = "SHIPS BOUGHT WITH MONEY ARE KEPT, NOT REFUNDED. COLOURS, DUST SHIPS AND BOOSTERS START FRESH.";
+
+    static string N(long v) { return v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
+
+    // "PURCHASED STARDUST  2,500 x 100%  +2,500"
+    public static string PurchasedLine(SeasonRefund.Breakdown b)
+    {
+        return "PURCHASED STARDUST  " + N(b.purchasedSpent) + " x " + SeasonRefund.PurchasedPercent + "%  +" + N(b.purchasedRefund);
+    }
+
+    // "EARNED STARDUST SPENT  10,000 x 60%  +6,000"
+    public static string EarnedLine(SeasonRefund.Breakdown b)
+    {
+        return "EARNED STARDUST SPENT  " + N(b.earnedSpent) + " x " + b.earnedPercent + "%  +" + N(b.earnedRefund);
+    }
+
+    // "TOTAL  +8,500 STARDUST"
+    public static string TotalLine(SeasonRefund.Breakdown b) { return "TOTAL  +" + N(b.Total) + " STARDUST"; }
 
     public static string RefundLine(long amount)
     {

@@ -86,7 +86,8 @@ public static class AchievementMigration
         int highest = PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0);
         string[] reached = { null, "world_frost_reached", "world_verdant_reached", "world_ember_reached", "world_tide_reached", "world_storm_reached", "world_desert_reached" };
         for (int w = 1; w < reached.Length; w++)
-            if (highest >= w) AchievementStore.Unlock(AchievementCatalog.Find(reached[w]));
+            if (highest >= w && !PlanetSkip.IsSkipped(w)) AchievementStore.Unlock(AchievementCatalog.Find(reached[w]));   // (not one slung past)
+        PlanetSkip.Reevaluate();   // the first-skip flag restored from the cloud: its achievement
 
         int ships = AchievementTracker.OwnedShips();
         AchievementStore.SetCounterAtLeast(AchievementCatalog.CShips, ships);

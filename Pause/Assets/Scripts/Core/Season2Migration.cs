@@ -51,8 +51,9 @@ using UnityEngine;
 // Today's price tables are used (a few prices were rescaled since launch). Season 2 does not read the IAP ledger: it
 // starts recording with this release, so the 65% above stays exactly as it is.
 //
-// FUTURE RESETS. A later reset should refund min(spent, iapDustSinceReset) at 100% and the rest of the spend at its
-// normal rate: SeasonRefund.Compute(SpentOf(s).Total, s.IapDustSinceReset, SeasonConfig.RefundPercent), then move
+// FUTURE RESETS. A later reset should refund min(spent, iapDustSinceReset) at 100% and the rest of the spend (earned
+// dust, the dust offer's bonus included) at 60%: SeasonRefund.For(s) (= Lines(SpentOf(s).Total, s.IapDustSinceReset,
+// SeasonConfig.EarnedRefundPercent)), show it line by line (Season2Popup.ShowBreakdown), then move
 // iapResetSeason to the new season (ResetToStock does) so the next season counts its own packs from zero.
 //
 // ONCE. The device keeps season / lastVersionCode / s2Refunded keys, and the cloud save carries them
@@ -88,8 +89,8 @@ public static class Season2Migration
 
     public struct Spent
     {
-        public long ships, skins, boosters;
-        public long Total { get { return ships + skins + boosters; } }
+        public long ships, skins, boosters, limitBreak;
+        public long Total { get { return ships + skins + boosters + limitBreak; } }
         public long Refund { get { return Total * SeasonConfig.RefundPercent / 100; } }   // whole dust, rounded down
     }
 
@@ -107,6 +108,18 @@ public static class Season2Migration
                        + (long)Math.Max(0, s.boostClearBought) * Whole(Boosters.HazardClearPrice)
                        + (long)(Math.Max(0, s.boostHomingBought) + Math.Max(0, s.boostHomingBought5m)) * Whole(Boosters.HomingPrice)
                        + (long)Math.Max(0, s.boostRushBought) * Whole(Boosters.AtomRushPrice);
+        // Limit-break steps (1.3.0; a Season 1 save has none, so Season 2's refund is unchanged): the next reset takes
+        // them back with the colours (ResetToStock), so their ladder cost is part of what it refunds.
+        var hearts = ProgressSnapshot.LimitCounts(s.limitHearts);
+        var drones = ProgressSnapshot.LimitCounts(s.limitDrones);
+        var broken = new HashSet<int>(hearts.Keys);
+        broken.UnionWith(drones.Keys);
+        foreach (int id in broken)
+        {
+            int h, d;
+            hearts.TryGetValue(id, out h); drones.TryGetValue(id, out d);
+            spent.limitBreak += Whole(ShipLimitBreak.CostOf(id, h, d));
+        }
         return spent;
     }
 
@@ -149,6 +162,10 @@ public static class Season2Migration
         s.spawnShip = PremiumShips.IsPremium(s.spawnShip) && ships.Contains(s.spawnShip) ? s.spawnShip : ShipId.Starter;
         s.ownedSkins = new int[0];
         s.equippedSkins = new int[0];
+        // ... and the limit-break steps bought on top of them (else they would sit dormant, unrefunded, and come back
+        // free with the colours)
+        s.limitHearts = new int[0];
+        s.limitDrones = new int[0];
         s.boostDustBought = s.boostDustBought5m = s.boostDustUsedMs = 0;
         s.boostClearBought = s.boostClearUsed = 0;
         s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
@@ -497,19 +514,6 @@ public static class Season2Migration
         };
     }
 
-    // Developer mode only: runs the migration on FakeOldSave (never on the real progress), logs before / after and
-    // shows the Season 2 message with that refund. Returns the refund, or -1 when developer mode is off.
-    public static long Simulate()
-    {
-        if (!DeveloperUnlocks.Enabled) return -1;
-        var fake = FakeOldSave();
-        var before = Clone(fake);
-        long refund = Migrate(fake);
-        Log("SIMULATED on a fake Season 1 save (real progress untouched)", before, fake, refund);
-        if (Application.isPlaying) Season2Popup.Show(refund);
-        return refund;
-    }
-
     // ---------------------------------------------------------------- logging
 
     static string Ids(int[] ids) { return "[" + string.Join(",", Array.ConvertAll(ids ?? new int[0], i => i.ToString())) + "]"; }
@@ -519,7 +523,7 @@ public static class Season2Migration
         var spent = SpentOf(before);
         return "dust " + Mathf.FloorToInt(before.currency) + " -> " + Mathf.FloorToInt(after.currency)
              + " (+" + refund + " = " + SeasonConfig.RefundPercent + "% of " + spent.Total + " spent: ships " + spent.ships
-             + ", skins " + spent.skins + ", boosters " + spent.boosters + ")"
+             + ", skins " + spent.skins + ", boosters " + spent.boosters + ", limit break " + spent.limitBreak + ")"
              + "; ships " + Ids(before.boughtShips) + " -> " + Ids(after.boughtShips)
              + "; flown " + before.spawnShip + " -> " + after.spawnShip
              + "; skins " + (before.ownedSkins ?? new int[0]).Length + " -> " + (after.ownedSkins ?? new int[0]).Length

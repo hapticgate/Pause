@@ -46,6 +46,7 @@ public static class AdsTest
         {
             if (p != null) provider = (StubAdProvider)p;
             controller = new AdController(provider, () => now, () => enabled, env, store);
+            ShopAdLimit.ResetForTests();   // (each rig starts with both WATCH AD views of the 6-hour window free)
         }
         public void BootReady() { controller.Boot(); controller.Tick(); }
     }
@@ -83,6 +84,7 @@ public static class AdsTest
             ReplaySpam();
             RewardEventOrder();
             QuickAdFlow();
+            ShopAdLimitFlow();
             BannerLayout();
             DoubleDustButton();
             Controller();
@@ -275,7 +277,7 @@ public static class AdsTest
         r.provider.lastEvents.opened();
         r.provider.lastEvents.earned();
         r.provider.lastEvents.earned();
-        Check("SHOP AD: +55 star dust on the reward callback, once", r.store.grants == 1 && Mathf.Approximately(r.store.granted, 55f) && Mathf.Approximately(paid, 55f) && AdController.ShopAdDust == 55f);
+        Check("SHOP AD: +100 star dust on the reward callback, once", r.store.grants == 1 && Mathf.Approximately(r.store.granted, 100f) && Mathf.Approximately(paid, 100f) && AdController.ShopAdDust == 100f);
         r.provider.lastEvents.closed();
         Check("SHOP AD: it does not touch the death token or the death-ad flag", r.store.pays == 0 && !c.WatchedRewardedAtDeath);
         Check("SHOP AD: counts as an ad for the minimum gap (a forced ad cannot follow)",
@@ -358,6 +360,32 @@ public static class AdsTest
 
     // The "quick ad" (rewarded interstitial): +25, its own load / ready state, and the same exactly-once, late-reward and
     // abandoned-show guarantees as the full rewarded ad.
+    // WATCH AD: twice in any 6 hours; only a PAID watch counts; the quick ad is not limited by it.
+    static void ShopAdLimitFlow()
+    {
+        var t0 = new System.DateTime(2026, 12, 5, 12, 0, 0, System.DateTimeKind.Utc);
+        var clock = t0;
+        var r = new Rig(); r.BootReady(); var c = r.controller;
+        ShopAdLimit.Now = () => clock;
+        System.Action watch = () => { r.provider.rewardedReady = true; c.TryShowShopReward(null, null); r.provider.lastEvents.opened(); r.provider.lastEvents.earned(); r.provider.lastEvents.closed(); };
+
+        r.provider.rewardedReady = true;
+        c.TryShowShopReward(null, null); r.provider.lastEvents.opened(); r.provider.lastEvents.closed();
+        Check("LIMIT: an ad closed early pays nothing and uses no view", r.store.grants == 0 && ShopAdLimit.Left == 2);
+        watch(); clock = t0.AddMinutes(10); watch();
+        Check("LIMIT: two paid views, then none left", r.store.grants == 2 && ShopAdLimit.Left == 0 && !ShopAdLimit.Available);
+        r.provider.rewardedReady = true;
+        Check("LIMIT: a third view cannot start", !c.TryShowShopReward(null, null) && r.store.grants == 2);
+        Check("LIMIT: the button says when the next opens (" + ShopAdLimit.NextInLabel() + ")", ShopAdLimit.NextInLabel() == "NEXT IN 5H 50M");
+        clock = t0.AddHours(6).AddSeconds(1);
+        Check("LIMIT: 6 hours after the first view, one view is free again", ShopAdLimit.Left == 1 && c.TryShowShopReward(null, null));
+        r.provider.lastEvents.opened(); r.provider.lastEvents.earned(); r.provider.lastEvents.closed();
+        Check("... and it pays", r.store.grants == 3 && ShopAdLimit.Left == 0);
+        clock = t0.AddDays(-2);
+        Check("LIMIT: a clock set back never blocks longer than one window", ShopAdLimit.NextIn <= System.TimeSpan.FromHours(ShopAdLimit.WindowHours));
+        ShopAdLimit.ResetForTests();
+    }
+
     static void QuickAdFlow()
     {
         Rig Fresh() { var rg = new Rig(); rg.BootReady(); return rg; }

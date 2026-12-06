@@ -134,7 +134,7 @@ public class movePlayer : MonoBehaviour
         // (Planetfall, Liftoff): no steering and
         // no teleport. A touch held into the hand-back steers on from where
         // the descent left the ship (under the finger), not as an arrival.
-        if (Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip)
+        if (Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip || OrbitSling.HoldsShip)
         {
             teleported = false;
             teleportLockedUntilRelease = false;
@@ -263,7 +263,7 @@ public class movePlayer : MonoBehaviour
                 // Arm before arrival damage, regardless of whether score.Update has spent
                 // this press's pause yet. Cooldown-only jumps with no pauses earn no window.
                 bool pauseAvailable = (score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0) &&
-                    !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress &&
+                    !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
                     !FirstTimeHints.FreePress;
                 if (pauseAvailable || RunScore.PauseUsedThisFrame) RunScore.OnPauseUsed();
                 TeleportFx.Play(before, land);

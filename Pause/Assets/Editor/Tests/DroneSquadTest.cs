@@ -15,7 +15,7 @@ public static class DroneSquadTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        try { Opening(); PickupRoute(); Modes(); Bosses(); Armour(); Stress(); }
+        try { Opening(); PickupRoute(); Ping(); Modes(); Bosses(); Armour(); Stress(); }
         finally { FloatieBullets.ReleaseAll(); EliteSystem.Clear(); ShotAtoms.BeginRun(3); }
         Debug.Log("[SQUAD] failures: " + fails); return fails;
     }
@@ -31,12 +31,23 @@ public static class DroneSquadTest
         Check("a fully upgraded ship begins with three visible dormant slots and no bullets", rig.battery.Count == 3 && DroneSquad.ActiveCount == 0 && !rig.battery.Fire(0) && !rig.battery.Fire(1) && !rig.battery.Fire(2));
         DroneSquad.OfferStarter(); DroneSquad.OfferStarter();
         var starters = Object.FindObjectsByType<DroneCorePickup>(FindObjectsSortMode.None);
-        Check("the immediate starter is exactly one aimed directional coin", starters.Length == 1 && starters[0].mode == DroneMode.Aimed);
-        var core = DroneSquad.CollectCore(DroneMode.Aimed); rig.battery.Refresh();
-        Check("starter activates only drone 1", core.slot == 0 && core.activated && DroneSquad.ActiveCount == 1 && DroneSquad.Mode(0) == DroneMode.Aimed && !DroneSquad.IsActive(1));
+        Check("the immediate starter is exactly one STRAIGHT coin (user: the first drone is straight)", starters.Length == 1 && starters[0].mode == DroneMode.Straight && DroneSquad.StarterMode == DroneMode.Straight);
+        var core = DroneSquad.CollectCore(starters[0].mode); rig.battery.Refresh();
+        Check("starter activates only drone 1, STRAIGHT", core.slot == 0 && core.activated && DroneSquad.ActiveCount == 1 && DroneSquad.Mode(0) == DroneMode.Straight && !DroneSquad.IsActive(1));
+        float[] rolls = { .9f, .5f };
+        int r = 0;
+        DroneSquad.ModeRoll = () => rolls[Mathf.Min(r++, rolls.Length - 1)];
         var twin1 = ShotAtoms.Collect(ShotAtom.Twin, .99f);
         var twin2 = ShotAtoms.Collect(ShotAtom.Twin, 0f);
-        Check("first two TWIN coins activate dormant drones in order, independent of random rolls", twin1.drone == 1 && twin2.drone == 2 && twin1.activated && twin2.activated && DroneSquad.ActiveCount == 3 && DroneSquad.Mode(1) == DroneMode.Aimed && DroneSquad.Mode(2) == DroneMode.Aimed);
+        DroneSquad.ModeRoll = null;
+        Check("first two TWIN coins activate dormant drones in order, each with a RANDOM mode (rolled AIMED, SWEEP)", twin1.drone == 1 && twin2.drone == 2 && twin1.activated && twin2.activated && DroneSquad.ActiveCount == 3 && DroneSquad.Mode(1) == DroneMode.Aimed && DroneSquad.Mode(2) == DroneMode.Alternating);
+        Check("the roll covers all three modes evenly", DroneSquad.RollMode(0f) == DroneMode.Straight && DroneSquad.RollMode(.34f) == DroneMode.Alternating && DroneSquad.RollMode(.67f) == DroneMode.Aimed && DroneSquad.RollMode(1f) == DroneMode.Aimed);
+        bool lostOne;
+        DroneSquad.KnockOut(2, out lostOne);
+        DroneSquad.ModeRoll = () => 0f;
+        DroneSquad.TickKnockOuts(DroneSquad.KnockOutSeconds + .1f);
+        DroneSquad.ModeRoll = null;
+        Check("a knocked-out drone comes back with the mode it had (SWEEP), not a new roll", lostOne && DroneSquad.IsActive(2) && DroneSquad.Mode(2) == DroneMode.Alternating);
         var arc = ShotAtoms.Collect(ShotAtom.Arc);
         Check("ARC upgrades the predictable weakest eligible drone", arc.drone == 0 && !arc.activated && ShotAtoms.Level(0, ShotAtom.Arc) == 1);
         Check("the upgrade reports actual before/after behavior", ShotAtoms.BenefitChange(ShotAtom.Twin, 1, 2).Contains("2 SHOTS → 3 SHOTS"));
@@ -74,6 +85,48 @@ public static class DroneSquadTest
         while (!DroneSquad.CollectCore(DroneMode.Aimed).maxed) { }
         Check("a fully upgraded matching core pays dust rather than changing the squad", DroneSquad.CoreRecipient(DroneMode.Aimed) == -1 && DroneSquad.CollectCore(DroneMode.Aimed).maxed);
         Object.DestroyImmediate(catcher.ship);
+    }
+
+    // THE DRONE UPGRADE PING: a core or the boss's new drone coming in pings once (its own clip), rate-limited, never a shot atom.
+    static void Ping()
+    {
+        Fresh();
+        float now = 100f;
+        var clock = DroneUpgradePing.Clock; var muted = DroneUpgradePing.MutedSource; var inView = DroneUpgradePing.InView;
+        bool seen = false;
+        DroneUpgradePing.Clock = () => now; DroneUpgradePing.MutedSource = () => false; DroneUpgradePing.InView = p => seen;
+        try
+        {
+            DroneUpgradePing.Reset();
+            var core = DroneCorePickup.Spawn(DroneMode.Aimed, Vector3.zero);
+            var watch = core != null ? core.GetComponent<DroneUpgradePingWatch>() : null;
+            Check("a drone core spawned out of view is silent (user: no reload for a pickup off screen)", watch != null && DroneUpgradePing.Played == 0);
+            watch.Tick();
+            Check("... still silent while it stays out of view", DroneUpgradePing.Played == 0 && !watch.Done);
+            seen = true;
+            watch.Tick();
+            Check("a drone core coming into view pings once", DroneUpgradePing.Played == 1 && watch.Done);
+            watch.Tick();
+            Check("... and only once", DroneUpgradePing.Played == 1);
+            var twin = ShotAtomPickup.Build(ShotAtom.Twin, Vector3.zero);
+            now += 5f;
+            Check("a shot atom does not ping", DroneUpgradePing.Played == 1);
+            now += .5f;
+            var reward = DroneRewardPickup.Spawn(Vector3.zero);
+            Check("a boss's new drone later pings again", reward != null && DroneUpgradePing.Played == 2 && DroneUpgradePing.Held == 0);
+            var again = DroneRewardPickup.Spawn(Vector3.zero);
+            Check("... and a second inside " + DroneUpgradePing.MinGapSeconds + " s is held, not stacked", DroneUpgradePing.Played == 2 && DroneUpgradePing.Held == 1);
+            now += DroneUpgradePing.MinGapSeconds + .01f;
+            DroneUpgradePing.MutedSource = () => true;
+            DroneCorePickup.Spawn(DroneMode.Aimed, Vector3.zero);
+            Check("effects off: counted muted, nothing played", DroneUpgradePing.Played == 2 && DroneUpgradePing.Muted == 1);
+            var res = Resources.Load<AudioClip>(DroneUpgradePing.ClipPath);
+            var imp = UnityEditor.AssetImporter.GetAtPath("Assets/Audio/Resources/" + DroneUpgradePing.ClipPath + ".wav") as UnityEditor.AudioImporter;
+            Check("its own clip loads: mono, 44.1 kHz, under 1.5 s, importer normalize off",
+                  res != null && res.channels == 1 && res.frequency == 44100 && res.length < 1.5f && imp != null && imp.forceToMono);
+            foreach (var go in new Object[] { core, twin, reward, again }) if (go != null) Object.DestroyImmediate(go is Component c ? c.gameObject : go);
+        }
+        finally { DroneUpgradePing.Clock = clock; DroneUpgradePing.MutedSource = muted; DroneUpgradePing.InView = inView; DroneUpgradePing.Reset(); }
     }
 
     static void Modes()
@@ -131,8 +184,10 @@ public static class DroneSquadTest
         int power = ShotAtoms.PowerLevel;
         ShotAtomDrops.OnBossDestroyed(Vector3.up);
         Check("boss reward is a new drone pickup, not modifier coins", Object.FindObjectsByType<DroneRewardPickup>(FindObjectsSortMode.None).Length == 1 && Object.FindObjectsByType<ShotAtomPickup>(FindObjectsSortMode.None).Length == 0);
+        DroneSquad.ModeRoll = () => .5f;
         int first = DroneSquad.AddBossDrone();
-        Check("new drone joins active with the preferred mode and useful inherited upgrades", first == 3 && DroneSquad.ActiveCount == 4 && DroneSquad.Mode(3) == DroneMode.Aimed && ShotAtoms.Level(3, ShotAtom.Twin) == 2 && ShotAtoms.PowerLevel >= power);
+        DroneSquad.ModeRoll = null;
+        Check("new drone joins active with a rolled mode and useful inherited upgrades", first == 3 && DroneSquad.ActiveCount == 4 && DroneSquad.Mode(3) == DroneMode.Alternating && ShotAtoms.Level(3, ShotAtom.Twin) == 2 && ShotAtoms.PowerLevel >= power);
         while (DroneSquad.Slots < DroneSquad.MaxSlots) DroneSquad.AddBossDrone();
         Check("boss recruitment caps at six without overwriting any drone", DroneSquad.MaxSlots == 6 && DroneSquad.Slots == 6 && DroneSquad.ActiveCount == 6 && DroneSquad.AddBossDrone() == -1 && ShotAtoms.Level(0, ShotAtom.Twin) == 4);
         ShotAtoms.BeginRun(3); Check("a new run clears boss recruits", DroneSquad.Slots == 3 && DroneSquad.ActiveCount == 0);

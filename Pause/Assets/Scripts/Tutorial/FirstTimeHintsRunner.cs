@@ -58,7 +58,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     // The game is paused (the finger is up with pauses left, or time is frozen for any other reason): the chip waits.
     public System.Func<bool> Paused = () => Time.timeScale <= 0f;
     public System.Func<bool> Scripted = () =>
-        BossEncounter.ScriptedEntrance || WorldEntry.Active || Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip;
+        BossEncounter.ScriptedEntrance || WorldEntry.Active || Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.HoldsShip || OrbitSling.HoldsShip;
     // Something else owns the screen: a banner or danger card (WorldBanner), BOSS INCOMING's banner. No chip shows then.
     public System.Func<bool> Covered = DefaultCovered;
 
@@ -147,7 +147,9 @@ public class FirstTimeHintsRunner : MonoBehaviour
     void Awake()
     {
         FirstTimeHints.Runner = this;
-        for (int i = 0; i < seen.Length; i++) seen[i] = FirstTimeHints.Seen(FirstTimeHints.Table[i].id);
+        // (a hint that is not for this pilot counts as seen: FirstTimeHints.Applies)
+        for (int i = 0; i < seen.Length; i++)
+            seen[i] = FirstTimeHints.Seen(FirstTimeHints.Table[i].id) || !FirstTimeHints.Applies(FirstTimeHints.Table[i].id);
         BuildUi();
     }
 
@@ -245,6 +247,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
                 break;
             }
         }
+        WatchUltimate();
         var cam = CameraFit.Main;
         WatchMines(cam);
 
@@ -286,6 +289,31 @@ public class FirstTimeHintsRunner : MonoBehaviour
                 if (nearest != null) Fire(HintId.Blink, null, nearest);
             }
         }
+    }
+
+    // The pull-back ultimate (1.3.0). PULL BACK: every charge that is banked asks PullBackHint whether "PULL BACK TO
+    // FIRE" is due (the first one, then with backoff), and every pull that fires is counted toward "they have it".
+    // AUTO, an existing pilot: the first ultimate that goes off by itself brings the offer chip, once.
+    int lastBanks = -1, lastPullsFired = -1, lastUltimates = -1;
+
+    public void WatchUltimate()
+    {
+        var power = ShipPowerController.Instance;
+        if (power == null) { lastBanks = lastPullsFired = lastUltimates = -1; return; }
+        if (!IsSeen(HintId.PullBack) && power.Manual)
+        {
+            if (lastPullsFired >= 0) for (int n = lastPullsFired; n < power.PullsFired; n++) PullBackHint.OnPullFired();
+            if (lastBanks >= 0 && power.BanksEarned > lastBanks)
+            {
+                if (PullBackHint.Done) seen[IndexOf(HintId.PullBack)] = true;
+                else if (PullBackHint.OnCharged()) Fire(HintId.PullBack);
+            }
+        }
+        if (!IsSeen(HintId.PullBackOffer) && UltimateSettings.Available && !power.Manual && lastUltimates >= 0 && power.UltimatesFired > lastUltimates)
+            Fire(HintId.PullBackOffer);
+        lastBanks = power.BanksEarned;
+        lastPullsFired = power.PullsFired;
+        lastUltimates = power.UltimatesFired;
     }
 
     // The rail mine hint: the first frame a mine's warning line is drawn on screen, still a warning (every frame, so the
@@ -372,8 +400,18 @@ public class FirstTimeHintsRunner : MonoBehaviour
         shownAt = now;
         shownRead = read;
         hideAt = read + FirstTimeHints.DwellSeconds(p.id);
-        seen[IndexOf(p.id)] = true;
-        FirstTimeHints.MarkSeen(p.id);
+        if (FirstTimeHints.Repeats(p.id))
+        {
+            // shown again on a later charge, until PullBackHint has had enough (it sets the save bit then)
+            PullBackHint.Shown();
+            seen[IndexOf(p.id)] = PullBackHint.Done;
+        }
+        else
+        {
+            seen[IndexOf(p.id)] = true;
+            FirstTimeHints.MarkSeen(p.id);
+            if (p.id == HintId.PullBackOffer) UltimateSettings.OfferShown();
+        }
 
         // The free freeze: only when the world is actually running, never over a scripted moment, a few a run.
         ringTarget = null;

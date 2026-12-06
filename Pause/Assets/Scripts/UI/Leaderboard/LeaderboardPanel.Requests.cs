@@ -337,7 +337,9 @@ public partial class LeaderboardPanel
         // Own row, always: the player's rank even outside the top 10.
         PlayerRowShown = true;
         var prt = playerRow.GetComponent<RectTransform>();
-        var label = Place(prt, "YourRank", -Inner * .5f + 90f, -34f, 180f, 30f);
+        // The caption sits in the 30-unit gap between the list and the own row (4..30 above the row), clear of the list's
+        // last (clipped) row on a short panel.
+        var label = Place(prt, "YourRank", -Inner * .5f + 90f, -30f, 180f, 26f);
         Label(label, "YOUR RANK", 18, AkiraPalette.Muted, TextAnchor.MiddleLeft, 2f);
         var rowRect = Child(prt, "Row");
         Stretch(rowRect);

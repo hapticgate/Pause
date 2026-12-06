@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-// The 73-achievement table: counts, uniqueness, limits, points, targets, the
+// The 74-achievement table: counts, uniqueness, limits, points, targets, the
 // Tide / Storm / Desert additions, store ids, badge art (painted or placeholder) and the CSV export.
 public static class AchievementCatalogTest
 {
@@ -37,29 +37,32 @@ public static class AchievementCatalogTest
     static void Catalogue()
     {
         var all = AchievementCatalog.All;
-        Check("73 achievements", all.Length == 73 && AchievementCatalog.Count == 73);
-        Check("unique ids", all.Select(d => d.id).Distinct().Count() == 73);
+        Check("74 achievements", all.Length == 74 && AchievementCatalog.Count == 74);
+        Check("unique ids", all.Select(d => d.id).Distinct().Count() == 74);
         Check("ids are snake_case", all.All(d => d.id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')));
-        Check("titles <= 24 chars and unique", all.All(d => d.title.Length > 0 && d.title.Length <= 24) && all.Select(d => d.title).Distinct().Count() == 73);
+        Check("titles <= 24 chars and unique", all.All(d => d.title.Length > 0 && d.title.Length <= 24) && all.Select(d => d.title).Distinct().Count() == 74);
         Check("descriptions <= 100 chars", all.All(d => d.description.Length > 0 && d.description.Length <= 100));
         Check("points are multiples of 5 within 5..40", all.All(d => d.points % 5 == 0 && d.points >= 5 && d.points <= 40));
         var store = AchievementCatalog.StoreDefs;
         Check("store points total exactly " + AchievementCatalog.TotalPoints + " and never above the Play Games cap of 1000 (" + store.Sum(d => d.points) + ")", store.Sum(d => d.points) == AchievementCatalog.TotalPoints && AchievementCatalog.TotalPoints <= 1000);
-        Check("in game only: exactly Target Practice and the three low-pass ones; the stores have the other 69",
-              AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw" }) && store.Length == AchievementCatalog.StoreCount && store.Length == 69
-              && !AchievementCatalog.InStores(AchievementCatalog.Find("meta_target_practice")) && !AchievementCatalog.InStores(AchievementCatalog.Find("low_into_the_maw")) && all.Count(AchievementCatalog.InStores) == 69);
-        // Reward table: 5 star dust for routine milestones (Bronze / Silver badges), 25 for the hard ones (Gold / Platinum).
-        string[] hard =
-        {
-            "loop_1", "loop_2", "loop_5", "boss_ember", "boss_tide", "boss_storm", "boss_desert", "boss_no_hit", "boss_all", "elite_50", "elite_ember_all",
-            "kills_5000", "low_into_the_maw", "codex_complete", "ship_all", "skin_full_set", "stars_5000", "score_150k", "score_1m", "speed_super_sonic", "pause_perfect_dodge", "escape_danger_10",
-        };
-        Check("every achievement pays exactly 5 or 25 star dust", all.All(d => d.Reward == 5 || d.Reward == 25));
-        Check("22 pay 25 and 51 pay 5 (" + all.Count(d => d.Reward == 25) + " / " + all.Count(d => d.Reward == 5) + ")", all.Count(d => d.Reward == 25) == 22 && all.Count(d => d.Reward == 5) == 51);
-        Check("the 25-dust set is exactly the hard list: " + string.Join(",", all.Where(d => d.Reward == 25).Select(d => d.id)),
-              all.Where(d => d.Reward == 25).Select(d => d.id).OrderBy(x => x).SequenceEqual(hard.OrderBy(x => x)));
-        Check("25 is exactly the Gold and Platinum badges, 5 the Bronze and Silver ones", all.All(d => (d.tier >= AchievementTier.Gold) == (d.Reward == 25)));
-        Check("the total reward is 51 x 5 + 22 x 25 = 805", AchievementCatalog.TotalReward == 805);
+        Check("in game only: exactly Target Practice, the three low-pass ones and Slingshot; the stores have the other 69",
+              AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", "skip_slingshot" }) && store.Length == AchievementCatalog.StoreCount && store.Length == 69
+              && !AchievementCatalog.InStores(AchievementCatalog.Find("meta_target_practice")) && !AchievementCatalog.InStores(AchievementCatalog.Find("low_into_the_maw")) && all.Count(AchievementCatalog.InStores) == 69 && !AchievementCatalog.InStores(AchievementCatalog.Find("skip_slingshot")));
+        // Reward curve (1.3.0): 10 .. 50 star dust over store points (AchievementCatalog.RewardFor), never less than the old
+        // 5 / 25 + 5 (Bronze / Silver at least 10, Gold / Platinum at least 30).
+        Check("every reward is a multiple of 5 within 10..50", all.All(d => d.Reward % 5 == 0 && d.Reward >= 10 && d.Reward <= 50));
+        Check("each pays more than its old 5 / 25 (at least +5)", all.All(d => d.Reward >= (d.tier >= AchievementTier.Gold ? 25 : 5) + 5));
+        Check("the curve over points (Bronze/Silver): 5->10 10->20 15->25 20->30 25->35 35->45 40->50",
+              AchievementCatalog.RewardFor(5, AchievementTier.Bronze) == 10 && AchievementCatalog.RewardFor(10, AchievementTier.Silver) == 20 &&
+              AchievementCatalog.RewardFor(15, AchievementTier.Silver) == 25 && AchievementCatalog.RewardFor(20, AchievementTier.Silver) == 30 &&
+              AchievementCatalog.RewardFor(25, AchievementTier.Silver) == 35 && AchievementCatalog.RewardFor(35, AchievementTier.Platinum) == 45 &&
+              AchievementCatalog.RewardFor(40, AchievementTier.Platinum) == 50);
+        Check("Gold / Platinum never under 30 (a 5-point Gold pays 30)", AchievementCatalog.RewardFor(5, AchievementTier.Gold) == 30);
+        Check("the top pays exactly 50", all.Max(d => d.Reward) == 50 && all.Where(d => d.points == 40).All(d => d.Reward == 50));
+        Check("harder never pays less: within a tier, more points pay at least as much",
+              all.All(x => all.All(y => x.tier != y.tier || x.points <= y.points || x.Reward >= y.Reward)));
+        Debug.Log("[ACH] total reward over all " + all.Count() + " achievements: " + AchievementCatalog.TotalReward + " (was 830)");
+        Check("the total reward is above the old 830 and at most every badge at 50", AchievementCatalog.TotalReward > 830 && AchievementCatalog.TotalReward <= all.Count() * 50);
         Check("3 hidden", all.Count(d => d.hidden) == 3 && all.Where(d => d.hidden).All(d => d.id == "mega_domino" || d.id == "deaths_100" || d.id == "pause_perfect_dodge"));
         Check("every achievement names its tracking hook", all.All(d => !string.IsNullOrEmpty(d.hook)));
         Check("counter achievements have a target, one-shots none",
@@ -104,9 +107,9 @@ public static class AchievementCatalogTest
 
     static void AllLive()
     {
-        Check("all 73 achievements are live and listed in the Codex tab (Tide, Storm and Desert included)",
-              AchievementCatalog.All.Length == 73 && AchievementCatalog.ActiveCount == 73 &&
-              CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 73);
+        Check("all 74 achievements are live and listed in the Codex tab (Tide, Storm and Desert included)",
+              AchievementCatalog.All.Length == 74 && AchievementCatalog.ActiveCount == 74 &&
+              CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 74);
         AchievementStore.ResetAll();
         var tideWorld = AchievementCatalog.Find("world_tide_reached");
         PlayerPrefs.SetInt(tideWorld.unlockedKey, 1);   // e.g. restored from the cloud
@@ -116,7 +119,7 @@ public static class AchievementCatalogTest
         AchievementStore.ResetAll();
     }
 
-    // The 73 pixel-art badges: Art/Resources/Achievements/<id>.png, 128 x 128 RGBA with real transparency,
+    // The 74 pixel-art badges: Art/Resources/Achievements/<id>.png, 128 x 128 RGBA with real transparency,
     // imported as point-filtered sprites, and nothing in the folder that is not an achievement.
     static void Icons()
     {
@@ -139,14 +142,14 @@ public static class AchievementCatalogTest
                 imp.mipmapEnabled || !imp.alphaIsTransparency || imp.textureCompression != UnityEditor.TextureImporterCompression.Uncompressed)
                 badImport.Add(id);
         }
-        Check("every one of the 73 ids has an icon (missing: " + string.Join(",", missing) + ")", missing.Count == 0 && ids.Count == 73);
+        Check("every one of the 74 ids has an icon (missing: " + string.Join(",", missing) + ")", missing.Count == 0 && ids.Count == 74);
         Check("all icons are 128 x 128 (bad: " + string.Join(",", badSize) + ")", badSize.Count == 0);
         Check("all icons have a transparent corner area and an opaque body (bad: " + string.Join(",", noAlpha) + ")", noAlpha.Count == 0);
         Check("all icons import as point-filtered, uncompressed, mip-less sprites (bad: " + string.Join(",", badImport) + ")", badImport.Count == 0);
         var orphans = Directory.GetFiles(folder, "*.png").Select(f => Path.GetFileNameWithoutExtension(f)).Where(n => !ids.Contains(n)).ToList();
         Check("no icon without an achievement (orphans: " + string.Join(",", orphans) + ")", orphans.Count == 0);
         AchievementArt.Reload();
-        Check("AchievementArt.HasArt for all 73", ids.All(AchievementArt.HasArt));
+        Check("AchievementArt.HasArt for all 74", ids.All(AchievementArt.HasArt));
         string setup = File.ReadAllText("../docs/achievements-store-setup.md");
         Check("docs/achievements-store-setup.md documents installing the icons", setup.Contains("Art/Resources/Achievements") && setup.Contains("play-icons-512"));
     }
@@ -223,7 +226,7 @@ public static class AchievementCatalogTest
         var csvIds = File.ReadAllLines(Path.Combine(dir, "game-center.csv")).Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',')[1]).ToList();
         var catIds = AchievementCatalog.StoreDefs.Select(AchievementIds.IosId).ToList();
         Check("export: committed game-center.csv ids == the store achievements' iOS ids (69, none extra or missing)",
-              !play.Contains("meta_target_practice") && !gc.Contains("meta_target_practice") &&
+              !play.Contains("meta_target_practice") && !gc.Contains("meta_target_practice") && !play.Contains("Slingshot") && !gc.Contains("skip_slingshot") &&
               csvIds.Count == 69 && catIds.Count == 69 && csvIds.Distinct().Count() == 69 && !csvIds.Except(catIds).Any() && !catIds.Except(csvIds).Any());
     }
 }

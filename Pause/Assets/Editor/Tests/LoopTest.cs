@@ -107,6 +107,8 @@ public static class LoopTest
     static void FreshScene(int world, int startWorld)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // the orbit slingshot (PlanetSkipTest) stands aside: this suite holds gateways open past PORTAL DANGER 10
+        PlanetSkip.Enabled = false;
         BossEncounter.ResetRun();
         var camGo = new GameObject("Main Camera", typeof(Camera));
         camGo.tag = "MainCamera";
@@ -902,7 +904,7 @@ public static class LoopTest
         Check("BOSS RUSH cycles OFF -> ON -> FINAL -> OFF",
               BossDev.NextRushMode(BossDev.RushOff) == BossDev.RushOn && BossDev.NextRushMode(BossDev.RushOn) == BossDev.RushFinal &&
               BossDev.NextRushMode(BossDev.RushFinal) == BossDev.RushOff && BossDev.RushLabel(BossDev.RushFinal) == "BOSS RUSH  FINAL");
-        Check("Options cycles the switch", File.ReadAllText("Assets/Scripts/Menu/DeveloperOptions.cs")
+        Check("the DEVELOPER MENU cycles the switch", File.ReadAllText("Assets/Scripts/UI/DeveloperMenuPanel.cs")
               .Contains("BossDev.SetRushMode(BossDev.NextRushMode(BossDev.RushMode))"));
 
         FreshScene(0, 0);

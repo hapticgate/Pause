@@ -71,6 +71,20 @@ public abstract class BackdropDirector
     // The painted keep-outs are set aside: a disc may lie on the painted place itself, its whole footprint on the story's ground.
     public virtual bool GunTaken(float x, double gy, float rx, float ry) { return !OnGunGround(x, gy, rx, ry) || GroundPropsTaken(x, gy, rx, ry); }
 
+    // THE WORLD'S SOFT CLOUD (user, 1.3.0: "i like these clouds ... can we use the first clouds i showed you for around the level
+    // and for gravity rush"): the painted banks of its ceiling and its wisps, with the materials (the grade, the ceiling's alpha
+    // thickening) and the tints the world draws them in. AltitudeClouds borrows them -- never copies or owns them -- for every
+    // cloud at the ship's height and for the dive's deck, so a planet's clouds are one hand. A world without them: default.
+    public struct SoftCloudArt
+    {
+        public Sprite[] banks, wisps;
+        public Material bankMaterial, wispMaterial;   // (null: the sprites' default material)
+        public Color bankTint, wispTint;              // rgb the world's tint; a its alpha share
+        public bool Ok => banks != null && banks.Length > 0;
+    }
+    public virtual SoftCloudArt SoftClouds => default;
+    protected static Material MaterialOf(BackdropPool pool) { return pool != null && pool.items.Count > 0 ? pool.items[0].sr.sharedMaterial : null; }
+
     // seconds this director has run (scaled time)
     public float Elapsed => clock;
 

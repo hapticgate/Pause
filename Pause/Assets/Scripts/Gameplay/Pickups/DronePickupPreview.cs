@@ -4,7 +4,7 @@ using UnityEngine;
 // Stable, visible recipient before collection. Only the nearest nearby pickup draws a receiver line.
 public sealed class DronePickupPreview : MonoBehaviour
 {
-    static readonly List<DronePickupPreview> live = new List<DronePickupPreview>(DroneSquad.MaxSlots);
+    static readonly List<DronePickupPreview> live = new List<DronePickupPreview>(DroneSquad.Capacity);
     TextMesh label;
     LineRenderer line;
     ShotAtomPickup modifier;
@@ -53,7 +53,7 @@ public sealed class DronePickupPreview : MonoBehaviour
         }
         else if (reward != null)
         {
-            recipient = DroneSquad.Slots < DroneSquad.MaxSlots ? DroneSquad.Slots : -1;
+            recipient = DroneSquad.Slots < DroneSquad.RunCap ? DroneSquad.Slots : -1;
             label.text = recipient < 0 ? "SQUAD FULL\n+5 DUST" : "NEW DRONE " + (recipient + 1);
             colour = new Color(1f, .85f, .3f);
         }

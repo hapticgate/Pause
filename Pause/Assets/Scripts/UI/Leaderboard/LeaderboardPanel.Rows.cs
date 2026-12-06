@@ -203,7 +203,7 @@ public partial class LeaderboardPanel
         if (hasAge && v.age != null) FillAge(v.agePlate, v.age, LeaderboardAge.Label(e.updatedAtMs), mine);
         if (hasBadge && v.badge != null) v.badge.text = SeasonConfig.SeasonTag(e.season);
         v.plate.SetFill(mine ? TagPalette.InfoDeep : AkiraPalette.Card);
-        v.rank.text = e.rank > 0 ? "#" + e.rank : "#--";
+        FitRank(v.rank, e.rank);
         v.rank.color = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
         if (hasShip)
         {
@@ -212,7 +212,7 @@ public partial class LeaderboardPanel
         }
         else if (hasRow && v.shipNone != null) v.shipNone.color = mine ? AkiraPalette.Bone : AkiraPalette.Muted;
         float markRoom = 0f;
-        if (hasMark) { v.mark.sprite = PlatformMark.For(e.platform); markRoom = PlatformMark.Reserve; }
+        if (hasMark) { v.mark.sprite = PlatformMark.For(e.platform); markRoom = MarkRoom(hasRow, MainNameWidth); }
         string who = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
         FitName(v.name, who, MainNameWidth - markRoom - 4f, LayoutScale);
         if (!hasRow) return true;
@@ -280,8 +280,8 @@ public partial class LeaderboardPanel
         Color valueColor = mine ? AkiraPalette.Bone : AkiraPalette.Cyan;
 
         var rank = Child(rt, "Rank");
-        Anchor(rank, 14f, RankWidth);
-        Label(rank, e.rank > 0 ? "#" + e.rank : "#--", 26, rankColor, TextAnchor.MiddleLeft, 2.5f);
+        Anchor(rank, RankLeft, RankWidth);
+        FitRank(Label(rank, "#--", RankSize, rankColor, TextAnchor.MiddleLeft, 2.5f, ValueMinSize), e.rank);
 
         // The premium (cheat) ship is never shown: such an entry reads as unknown.
         if (PremiumShips.IsPremium(e.startShip)) { e.startShip = 0; e.startHearts = 0; e.startSkin = 0; e.hasPauses = false; e.pauses = 0; }
@@ -314,24 +314,34 @@ public partial class LeaderboardPanel
         if (markSprite != null)
         {
             // Shared board: the robot / apple mark sits before the name and takes its room from the name column.
+            // A name column too narrow to spare it (a small phone) puts the mark on the run line instead (MarkRoom).
             var mark = Child(rt, "Platform");
-            float markY = hasRow ? (NameBand + 1f) * .5f : .5f;   // level with the name line
+            markRoom = MarkRoom(hasRow, nameWidth);
+            bool onRunLine = hasRow && markRoom == 0f;
+            float markY = onRunLine ? NameBand * .5f : hasRow ? (NameBand + 1f) * .5f : .5f;   // level with its line
+            float markSize = onRunLine ? RunLineMarkUnits : PlatformMark.Units;
             mark.anchorMin = new Vector2(0f, markY);
             mark.anchorMax = new Vector2(0f, markY);
             mark.pivot = new Vector2(0f, .5f);
-            mark.sizeDelta = new Vector2(PlatformMark.Units, PlatformMark.Units);
-            mark.anchoredPosition = new Vector2(NameLeft, 0f);
+            mark.sizeDelta = new Vector2(markSize, markSize);
+            mark.anchoredPosition = new Vector2(onRunLine ? NameLeft + RunLineAgeLeft : NameLeft, 0f);
             var markImage = mark.gameObject.AddComponent<Image>();
             markImage.sprite = markSprite;
             markImage.preserveAspect = true;
             markImage.raycastTarget = false;
-            markRoom = PlatformMark.Reserve;
         }
         Anchor(name, NameLeft + markRoom, nameWidth - markRoom);
         if (hasRow) { name.anchorMin = new Vector2(0f, NameBand); name.anchorMax = new Vector2(0f, 1f); }
         string who = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
-        if (own && e.rank > 0) who = "YOU  " + who;
-        FitName(Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f), who, nameWidth - markRoom - 4f, LayoutScale);
+        var nameText = Label(name, who, NameSize, nameColor, TextAnchor.MiddleLeft, 2.5f);
+        float nameRoom = nameWidth - markRoom - 4f;
+        // The own row's "YOU" goes first when the name would be cut for it: the red plate and YOUR RANK already say whose row it is.
+        if (own && e.rank > 0)
+        {
+            FitName(nameText, YouPrefix + who, nameRoom, LayoutScale);
+            if (nameText.text.EndsWith(Ellipsis)) FitName(nameText, who, nameRoom, LayoutScale);
+        }
+        else FitName(nameText, who, nameRoom, LayoutScale);
 
         if (hasRow) RunLine(rt, e, mine, nameWidth);
 
@@ -526,7 +536,9 @@ public partial class LeaderboardPanel
         count.pivot = new Vector2(0f, .5f);
         count.sizeDelta = new Vector2(width - x, 0f);
         count.anchoredPosition = new Vector2(x, 0f);
-        FillCount(Label(count, Dash, RunLineSize, Color.white, TextAnchor.MiddleLeft, 2f, ValueMinSize), value, width, color, mine);
+        var text = Label(count, Dash, RunLineSize, Color.white, TextAnchor.MiddleLeft, 2f, ValueMinSize);
+        text.alignByGeometry = true;   // a slanted "4" leans left of its first advance, past the glyph slot's edge
+        FillCount(text, value, width, color, mine);
     }
 
     // The number (or dash) of a run-line slot: shared by a new row and a recycled one.
@@ -612,13 +624,81 @@ public partial class LeaderboardPanel
         }
     }
 
-    // 999 as is, then 1.2K, 12K, 1M: the star dust block is only 150 units wide.
+    // A number in five characters at most: 999 as is, then three significant figures with K / M / B / T (1.23K, 12.3K, 123K,
+    // 1.5M, 9.99B), trailing zeros dropped (1K, 12K). Cut down, never rounded up: a board never shows more than was scored,
+    // and two close scores (9,999,999,999 and 9,991,000,000) still read apart (9.99B, 9.99B is the worst case, not 9999M).
     public static string Compact(long v)
     {
-        if (v < 1000L) return Mathf.Max(0L, v).ToString();
-        if (v < 10000L) return (v / 1000L) + "." + ((v % 1000L) / 100L) + "K";
-        if (v < 1000000L) return (v / 1000L) + "K";
-        return (v / 1000000L) + "M";
+        if (v < 1000L) return System.Math.Max(0L, v).ToString();
+        string[] units = { "K", "M", "B", "T" };
+        long scale = 1000L;
+        int u = 0;
+        while (u < units.Length - 1 && v >= scale * 1000L) { scale *= 1000L; u++; }
+        long whole = v / scale;
+        int decimals = whole >= 100L ? 0 : whole >= 10L ? 1 : 2;
+        long step = scale;
+        for (int i = 0; i < decimals; i++) step /= 10L;
+        long digits = v / step;   // the significant figures, cut down
+        string s = digits.ToString();
+        if (decimals > 0)
+        {
+            string frac = s.Substring(s.Length - decimals).TrimEnd('0');
+            s = s.Substring(0, s.Length - decimals) + (frac.Length > 0 ? "." + frac : "");
+        }
+        return s + units[u];
+    }
+
+    // ---- the rank column ----
+    //
+    // Ranks are whole while they fit the column at the 16 floor or more ("#1" .. "#9999" at 26 shrinking to 16); then the
+    // "#" goes ("99996"); then the number is abbreviated ("99.9K", "1.23M"). Never wrapped, never under the floor, never
+    // into the ship cell (a 6-digit own rank used to shrink to 13 units and wrap onto two lines).
+    const float RankLeft = 14f;
+    const int RankSize = 26;
+    public const string YouPrefix = "YOU  ";
+
+    public static string[] RankForms(int rank)
+    {
+        if (rank <= 0) return new[] { "#--" };
+        string n = rank.ToString();
+        return new[] { "#" + n, n, Compact(rank) };
+    }
+
+    void FitRank(Text text, int rank)
+    {
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        float width = RankWidth - 2f;   // the bold italic leans past its last advance; the ship cell starts 2 units on
+        var forms = RankForms(rank);
+        // The form is picked on the widest digits ("0") and unit (M), so it depends on the number of digits only: the
+        // ranks of one column all keep or all drop their "#" (#9991 and 9992 would otherwise sit under each other).
+        string form = forms[forms.Length - 1];
+        for (int i = 0; i < forms.Length; i++)
+        {
+            text.text = WidestGlyphs(forms[i]);
+            FitText(text, RankSize, ValueMinSize, width);
+            if (MeasuredWidth(text, LayoutScale, false) <= width) { form = forms[i]; break; }
+        }
+        text.text = form;
+        FitText(text, RankSize, ValueMinSize, width);
+        OneSizeText.FitNow(text);
+    }
+
+    static string WidestGlyphs(string s)
+    {
+        var c = s.ToCharArray();
+        for (int i = 0; i < c.Length; i++)
+            c[i] = char.IsDigit(c[i]) ? '0' : char.IsLetter(c[i]) ? 'M' : c[i];
+        return new string(c);
+    }
+
+    // How much of the name line a row's platform mark takes: PlatformMark.Reserve before the name -- or none when the name
+    // column has no room for the age chip (a small phone): the mark then sits on the run line in the chip's place, and
+    // the name keeps those 28 units (about two characters).
+    const float RunLineMarkUnits = 20f;
+    public static float MarkRoom(bool hasRow, float nameWidth)
+    {
+        bool runLine = hasRow && !AgeFits(nameWidth) && nameWidth >= RunLineAgeLeft + RunLineMarkUnits + 4f;
+        return runLine ? 0f : PlatformMark.Reserve;
     }
 
     // `text` at `size`, one unit at a time down to `min` until its widest line fits `width` (never smaller, never cut).
@@ -644,6 +724,7 @@ public partial class LeaderboardPanel
         var text = descriptionText;
         var rt = text.rectTransform;
         text.lineSpacing = 1f;
+        text.alignByGeometry = true;   // the italic's descender leans left of the first advance: keep it inside the box
         rt.sizeDelta = new Vector2(Inner, DescriptionHeight);
         rt.anchoredPosition = new Vector2(0f, -DescriptionTop - DescriptionHeight * .5f);
         FitText(text, 20, ValueMinSize, Inner - FitMargin);

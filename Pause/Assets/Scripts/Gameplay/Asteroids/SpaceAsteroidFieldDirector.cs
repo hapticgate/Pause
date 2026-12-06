@@ -65,7 +65,7 @@ public class SpaceAsteroidFieldDirector : MonoBehaviour
         if (buttonClicks.playerDied) return "dead";
         if (SpaceAsteroidField.Alive >= SpaceAsteroidField.MaxAlive) return "alive";
         if (BossEncounter.Running) return "boss";
-        if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || WorldEntry.Active) return "transition";
+        if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning || WorldEntry.Active) return "transition";
         var wm = WorldManager.Instance;
         if (wm != null && wm.DistanceLeft > 0f && wm.SecondsLeftInWorld < SpaceAsteroidField.BossLeadSeconds) return "boss soon";
         if (wm != null && wm.PortalIsOpen) return "portal";
@@ -88,7 +88,7 @@ public class SpaceAsteroidFieldDirector : MonoBehaviour
             SpaceAsteroidField.ClearAll();
         }
         worldSeconds += dt;
-        if (BossEncounter.Running || Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning)
+        if (BossEncounter.Running || Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning)
         {
             if (SpaceAsteroidField.Live.Count > 0) SpaceAsteroidField.ClearAll();
             return;

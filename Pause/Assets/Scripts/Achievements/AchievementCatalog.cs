@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-// The 70 achievements in one reviewable table (docs/achievements-redesign.md
+// The 74 achievements in one reviewable table (docs/achievements-redesign.md
 // has the design; this is its code form, and the store CSV exporter and the
 // tests read it). Ids are stable snake_case keys: they name the saved state,
 // the badge art (Resources/Achievements/<id>) and the store rows.
 //
-// All 70 are live.
+// All 74 are live.
 //
 // Counters (lifetime, shared between achievements):
 //   kills rocks mines elites stars deaths blinks spent   Add()ed per event
@@ -15,13 +15,23 @@ using System.Collections.Generic;
 //   best_chain best_loop best_score                      SetAtLeast()
 public static class AchievementCatalog
 {
-    // Star dust paid per achievement, by difficulty: routine milestones (Bronze and Silver badges) pay 5, the hard
-    // ones (Gold and Platinum: long grinds, high loops and scores, boss / elite feats, collect-everything) pay 25.
-    public const int RewardStandard = 5, RewardHard = 25;
+    // Star dust paid per achievement (1.3.0): a curve over its store points (5 .. 40, how hard it is), 10 at the bottom up to
+    // RewardTop = 50 at the top, in steps of 5:  10 + 40 x ((points - 5) / 35)^0.8.  Every badge also pays at least its old
+    // reward + 5 (Bronze / Silver 5 -> 10, Gold / Platinum 25 -> 30), so nothing pays less than before. Points -> dust:
+    //   5 -> 10   10 -> 20   15 -> 25   20 -> 30   25 -> 35   35 -> 45   40 -> 50   (Gold / Platinum never under 30)
+    // Achievements already claimed stay claimed and are not topped up: the new amounts apply to claims made from now on.
+    public const int RewardBottom = 10, RewardTop = 50, RewardStep = 5;
+    public const int PointsLow = 5, PointsHigh = 40;
+    public const int RewardFloorStandard = 10, RewardFloorHard = 30;   // old 5 / 25, +5
+    const double RewardCurve = .8;
 
-    public static int RewardFor(AchievementTier tier)
+    public static int RewardFor(int points, AchievementTier tier)
     {
-        return tier >= AchievementTier.Gold ? RewardHard : RewardStandard;
+        double t = Math.Max(0.0, Math.Min(1.0, (points - PointsLow) / (double)(PointsHigh - PointsLow)));
+        double raw = RewardBottom + (RewardTop - RewardBottom) * Math.Pow(t, RewardCurve);
+        int curved = (int)Math.Round(raw / RewardStep, MidpointRounding.AwayFromZero) * RewardStep;
+        int floor = tier >= AchievementTier.Gold ? RewardFloorHard : RewardFloorStandard;
+        return Math.Min(RewardTop, Math.Max(floor, curved));
     }
 
     // Every achievement's reward added up (what claiming them all pays).
@@ -34,7 +44,7 @@ public static class AchievementCatalog
             return n;
         }
     }
-    public const int Count = 73;
+    public const int Count = 74;
     public const int TotalPoints = 1000;
 
     // Single-run score thresholds. The design table had 10k / 50k / 150k, but a
@@ -141,6 +151,8 @@ public static class AchievementCatalog
         D("pause_hoarder", "Time Banker", "Hold 15 pauses at once.", 10, S, Pause, "score.incromentPause"),
         D("pause_perfect_dodge", "Perfect Pause", "Blink out of a hostile shot's path.", 25, G, Pause, "movePlayer teleport probe + AchievementEvents.PlayerHurt", hidden: true),
         D("escape_danger_10", "Hot Escape", "Survive 10 portal danger levels in a single escape.", 5, G, Skill, "PortalPressure.Tick -> AchievementTracker.OnDangerSurvived(10)"),
+        // the orbit slingshot (PlanetSkip; 1.3.0): in game only (user, 2026-12-06), so no store row and score_1m keeps its 35
+        D(PlanetSkip.AchievementId, "Slingshot", "Outlast portal danger 10 and get slung past a planet.", 5, G, World, "WorldManager.SlingAdvance -> PlanetSkip.RecordSkip (first skip ever)"),
         // in game only (InGameOnly): no Play Games / Game Center row, never reported
         D("meta_target_practice", "Target Practice", "Destroy 10 ships on the home screen.", 5, B, Meta, "TitleScreenTraffic.ShipTappedDown -> AchievementTracker.OnHomeShipTapped", CHomeKills, 10, steps: 10),
         // the altitude change's low pass (in game only, like Target Practice)
@@ -152,7 +164,7 @@ public static class AchievementCatalog
 
     // In-game only (user, 2026-11-29): unlocked, shown in the Codex tab and paid like any other, but never a Play Games
     // or Game Center achievement (no store row, no id, never reported: AchievementSync / AchievementIds check InStores).
-    public static readonly HashSet<string> InGameOnly = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw" };
+    public static readonly HashSet<string> InGameOnly = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", PlanetSkip.AchievementId };
     public static bool InStores(AchievementDef d) { return d != null && !InGameOnly.Contains(d.id); }
     // The achievements the stores have (the CSV exports, the store ids, the 1000-point cap).
     public static readonly AchievementDef[] StoreDefs = Array.FindAll(All, d => !InGameOnly.Contains(d.id));

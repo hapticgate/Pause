@@ -6,12 +6,19 @@ public enum DroneMode { Dormant = 0, Straight = 1, Alternating = 2, Aimed = 3 }
 
 public static class DroneSquad
 {
+    // MaxStartingSlots: the dock drones the colours unlock (1 / 2 / 3). MaxSlots: the squad cap of an UNBROKEN ship (6).
+    // LIMIT BREAK (ShipLimitBreak): up to LimitStartingSlots (5) dock drones, and a run may recruit as many drones as it
+    // started with (RunCap: 5 + 5 = Capacity, 10). Every per-slot array is sized Capacity.
     public const int MaxStartingSlots = 3, MaxSlots = 6, MaxCoreLevel = 4;
+    public const int LimitStartingSlots = ShipLimitBreak.StartingDroneCap, Capacity = 10;
     public static int StartingSlots { get; private set; } = 1;
     public static int UnlockedAtLevel(int level) => level >= ShipWeaponUpgrades.MaxLevel ? 3 : level >= 3 ? 2 : 1;
-    public static int StartingFor(int ship) => UnlockedAtLevel(ShipWeaponUpgrades.Level(ship));
-    static readonly DroneMode[] modes = new DroneMode[MaxSlots];
-    static readonly int[] coreLevels = new int[MaxSlots];
+    public static int StartingFor(int ship) => UnlockedAtLevel(ShipWeaponUpgrades.Level(ship)) + ShipLimitBreak.Drones(ship);
+    // The most slots this run's squad may reach: the six-drone cap, or (limit broken) twice the starting drones, never past Capacity.
+    public static int RunCapFor(int starting) => Mathf.Min(Capacity, Mathf.Max(MaxSlots, 2 * starting));
+    public static int RunCap => RunCapFor(StartingSlots);
+    static readonly DroneMode[] modes = new DroneMode[Capacity];
+    static readonly int[] coreLevels = new int[Capacity];
     public static int Slots { get; private set; } = StartingSlots;
     public static int Version { get; private set; }
     public static bool StarterOffered { get; private set; }
@@ -27,9 +34,10 @@ public static class DroneSquad
     public static float RateBonus(int slot) => Mathf.Max(0, CoreLevel(slot) - 1) * .25f;
     public static void BeginRun(int startingSlots = -1)
     {
-        StartingSlots = startingSlots > 0 ? Mathf.Clamp(startingSlots, 1, MaxStartingSlots) : StartingFor(ShipId.Equipped());
+        // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor
+        StartingSlots = Mathf.Clamp(startingSlots > 0 ? startingSlots : StartingFor(ShipId.Equipped()), 1, LimitStartingSlots);
         Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterOffered = false;
-        for (int i = 0; i < MaxSlots; i++) { modes[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
+        for (int i = 0; i < Capacity; i++) { modes[i] = DroneMode.Dormant; lastMode[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
         KnockOuts = 0;
         Version++;
     }
@@ -37,7 +45,7 @@ public static class DroneSquad
     // normal coins cannot grant a locked dock slot.
     public static void SetSlots(int count)
     {
-        count = Mathf.Clamp(count, 1, MaxSlots);
+        count = Mathf.Clamp(count, 1, RunCap);
         if (Slots == count) return;
         Slots = count; Selected = Mathf.Clamp(Selected, 0, count - 1); Version++;
     }
@@ -102,7 +110,7 @@ public static class DroneSquad
         got.beforeMode = modes[slot]; got.beforeLevel = coreLevels[slot];
         got.activated = !IsActive(slot);
         coreLevels[slot] = modes[slot] == mode ? Mathf.Min(MaxCoreLevel, coreLevels[slot] + 1) : 1;
-        modes[slot] = mode; got.level = coreLevels[slot];
+        modes[slot] = mode; lastMode[slot] = mode; got.level = coreLevels[slot];
         PreferredMode = mode; Selected = slot; Version++;
         return got;
     }
@@ -118,10 +126,23 @@ public static class DroneSquad
         }
         return best;
     }
+    // THE FIRST DRONE IS STRAIGHT, THE REST RANDOM (user, 1.3.0: "relace the first drone from aimed to straight one and rest
+    // all random"). The run's starter core (OfferStarter) is StarterMode. A drone that lights up any other way -- a TWIN coin
+    // waking a dormant slot, a boss's recruit -- rolls its firing mode (RollMode: STRAIGHT / SWEEP / AIMED, a third each). A
+    // knocked-out drone that comes back keeps the mode it had (lastMode). A caught core still sets its own mode (CollectCore).
+    public const DroneMode StarterMode = DroneMode.Straight;
+    static readonly DroneMode[] lastMode = new DroneMode[Capacity];
+    // Tests: the roll (0..1); null = UnityEngine.Random.
+    public static System.Func<float> ModeRoll;
+    public static DroneMode RollMode(float roll)
+    {
+        return (DroneMode)(1 + Mathf.Min(2, Mathf.FloorToInt(Mathf.Clamp01(roll) * 3f)));
+    }
     public static bool Activate(int slot)
     {
         if (slot < 0 || slot >= Slots || IsActive(slot)) return false;
-        modes[slot] = PreferredMode; coreLevels[slot] = 1; Selected = slot; Version++;
+        var mode = lastMode[slot] != DroneMode.Dormant ? lastMode[slot] : RollMode(ModeRoll != null ? ModeRoll() : Random.value);
+        modes[slot] = mode; lastMode[slot] = mode; coreLevels[slot] = 1; Selected = slot; Version++;
         return true;
     }
     public static void OfferStarter()
@@ -130,7 +151,7 @@ public static class DroneSquad
             WorldEntry.Active || WorldTransition.InProgress || BossEncounter.Running) return;
         var battery = FloatieBattery.Current;
         Vector3 at = new Vector3(battery != null ? battery.transform.position.x : 0f, CameraFit.ViewTop + .6f, 0f);
-        DroneCorePickup.Spawn(DroneMode.Aimed, at);
+        DroneCorePickup.Spawn(StarterMode, at);
         StarterOffered = true;
         AtomSpacing.Released();
     }
@@ -139,10 +160,10 @@ public static class DroneSquad
     // stays in the squad; a level-1 drone goes DORMANT for KnockOutSeconds, then comes back through Activate (its shot atoms were never
     // touched, only its mode: the same way a fresh slot lights up). ----
     public const float KnockOutSeconds = 14f;
-    static readonly float[] returnIn = new float[MaxSlots];
+    static readonly float[] returnIn = new float[Capacity];
     public static int KnockOuts { get; private set; }
-    public static bool IsKnockedOut(int slot) => slot >= 0 && slot < MaxSlots && returnIn[slot] > 0f;
-    public static float ReturnIn(int slot) => slot >= 0 && slot < MaxSlots ? returnIn[slot] : 0f;
+    public static bool IsKnockedOut(int slot) => slot >= 0 && slot < Capacity && returnIn[slot] > 0f;
+    public static float ReturnIn(int slot) => slot >= 0 && slot < Capacity ? returnIn[slot] : 0f;
 
     // True when the drone was hit (an active slot). `lost`: it left the squad for a while (false: it only lost a core level).
     public static bool KnockOut(int slot, out bool lost)
@@ -160,7 +181,7 @@ public static class DroneSquad
     public static void TickKnockOuts(float dt)
     {
         if (dt <= 0f) return;
-        for (int i = 0; i < MaxSlots; i++)
+        for (int i = 0; i < Capacity; i++)
         {
             if (returnIn[i] <= 0f) continue;
             returnIn[i] -= dt;
@@ -172,7 +193,7 @@ public static class DroneSquad
 
     public static int AddBossDrone()
     {
-        if (Slots >= MaxSlots) return -1;
+        if (Slots >= RunCap) return -1;
         int added = Slots;
         // Give the recruit a useful catch-up floor without weakening or copying the strongest gun.
         for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++)

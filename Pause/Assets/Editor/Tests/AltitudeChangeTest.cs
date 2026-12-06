@@ -452,10 +452,12 @@ public static class AltitudeChangeTest
         WorldHazards.Disabled = false;
         var sit = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning };
         Check("no weather event starts during a dive (" + WorldHazards.Blocked(sit, 60f, 99f) + ")", WorldHazards.Blocked(sit, 60f, 99f) == "altitude change");
-        Check("the rewards wait for low altitude (dust x" + AltitudeChange.DustRate + ", score x" + AltitudeChange.ScoreBonus + ")", AltitudeChange.DustRate == 1f && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile);
+        // (1.3.0: the gravity run's dust starts with the pull itself; the pass's own rewards -- score -- still wait for low altitude)
+        Check("the score waits for low altitude, the gravity run's dust starts with the pull (dust x" + AltitudeChange.DustRate + ", score x" + AltitudeChange.ScoreBonus + ")",
+              AltitudeChange.DustRate == GravityRunTuning.DustMultiplier && AltitudeChange.ScoreBonus == 1f && !AltitudeChange.Hostile);
         StepLive(wb, AltitudeTuning.DiveSeconds);
-        Check("down low: the star dust shower x" + AltitudeTuning.LowDustRate + " (" + AltitudeChange.DustRate + ", PickupRules " + PickupRules.StarDustRate() + ")",
-              Mathf.Approximately(AltitudeChange.DustRate, AltitudeTuning.LowDustRate) && Mathf.Approximately(PickupRules.StarDustRate(), AltitudeTuning.LowDustRate));
+        Check("down low (the gravity run, 1.3.0): the star dust x" + GravityRunTuning.DustMultiplier + " (" + AltitudeChange.DustRate + ", PickupRules " + PickupRules.StarDustRate() + ")",
+              Mathf.Approximately(AltitudeChange.DustRate, GravityRunTuning.DustMultiplier) && Mathf.Approximately(PickupRules.StarDustRate(), GravityRunTuning.DustMultiplier));
         Check("down low: score x" + AltitudeTuning.LowScoreMultiplier + ", the threat is live, ordinary spawns and the elite director's gap clock stand still",
               Mathf.Approximately(AltitudeChange.ScoreBonus, AltitudeTuning.LowScoreMultiplier) && AltitudeChange.Hostile && AltitudeChange.SuspendsSpawning && AltitudeChange.EliteGapRate == 0f);
         var sitLow = new WorldHazards.Situation { world = 3, altitudeMove = AltitudeChange.Transitioning || AltitudeChange.SuspendsSpawning };
@@ -767,14 +769,14 @@ public static class AltitudeChangeTest
             if (v != null && AltitudeChange.Phase == AltitudePhase.Dive && v.DeckAlpha > peak) { peak = v.DeckAlpha; peakAt = AltitudeChange.Pass.MoveProgress; }
         });
         var veil = AltitudeChange.Veil;
-        Check(world + ": the painted planetfall decks stay out of the dive (" + peak.ToString("0.00") + "): its cloud is AltitudeClouds' crisp banks", peak <= .002f);
+        Check(world + ": the painted planetfall decks stay out of the dive (" + peak.ToString("0.00") + "): its cloud is AltitudeClouds' banks", peak <= .002f);
         Check(world + ": the veil (speed lines; decks for a denied climb) is built from the world's planetfall art", veil != null && veil.Built && veil.DeckRenderer != null && veil.DeckRenderer.sprite != null);
         int topBackdrop = int.MinValue;
         foreach (var sr in set.Root.GetComponentsInChildren<SpriteRenderer>(true))
             if ((veil == null || veil.Root == null || !sr.transform.IsChildOf(veil.Root)) && sr.transform.parent.name != "AltitudeShells")   // (shells and reticles fly in the air, over the veil)
                 topBackdrop = Mathf.Max(topBackdrop, sr.sortingOrder);
         Check(world + ": the veil sorts above every backdrop layer (" + topBackdrop + ") and under the play layer", AltitudeVeil.Order - 2 > topBackdrop && AltitudeVeil.Order < -7);
-        Check(world + ": held low the decks are clear, faint speed lines stay", veil != null && veil.DeckAlpha <= .002f && Mathf.Approximately(veil.StreakAlpha, AltitudeTuning.StreakLowAlpha));
+        Check(world + ": held low the decks are clear, faint speed lines stay", veil != null && veil.DeckAlpha <= .002f && veil.StreakAlpha >= AltitudeTuning.StreakLowAlpha - 1e-4f && veil.StreakAlpha <= GravityRunTuning.StreakAlpha + 1e-4f);   // (the gravity run holds them brighter, easing in)
         ClimbNow(world, plan);
         StepLive(wb, AltitudeTuning.ClimbSeconds + .5f);
         Check(world + ": the veil is released after the climb", AltitudeChange.Veil == null && (veil == null || veil.Root == null));
@@ -813,10 +815,12 @@ public static class AltitudeChangeTest
             if (p < .15f) { earlyOver += cl.OverBanks; if (cl.VisibleBanks == 0) underFirst = false; }
             overSeen += cl.OverBanks;
             if (cl.Whiteout > whitePeak) { whitePeak = cl.Whiteout; whiteAt = p; }
-            if (p > AltitudeClouds.PunchAt + .05f) wispsAfter += cl.VisibleWisps; else if (p < AltitudeClouds.PunchAt - .06f) wispsBefore += cl.VisibleWisps;
+            // (1.3.0: the warning's build-up wisps hold the dive's first CloudWispHold and thin out over CloudWispFade first)
+            if (p > AltitudeClouds.PunchAt + .05f) wispsAfter += cl.VisibleWisps;
+            else if (p < AltitudeClouds.PunchAt - .06f && p > GravityRunTuning.CloudWispHold + GravityRunTuning.CloudWispFade + .01f) wispsBefore += cl.VisibleWisps;
         });
         Check(world + ": the dive lasts " + dive.ToString("0.00") + " s (at least 2)", dive >= 2f - 1e-3f);
-        Check(world + ": its clouds come with the warning and are drawn (a shape a frame) before the dive", warned && builtBefore);
+        Check(world + ": its clouds come with the warning and are ready before the dive", warned && builtBefore);
         Check(world + ": three cloud layers show over the dive (" + maxBanks + " banks at most), under the ship as it starts", layers == 7 && maxBanks >= 6 && underFirst && earlyOver == 0);
         Check(world + ": they rush up past the ship (drawn over it as they go by: " + overSeen + " bank-frames)", overSeen > 0);
         Check(world + ": one whiteout as the ship punches through (" + whitePeak.ToString("0.00") + " at " + whiteAt.ToString("0.00") + "), one whoosh, one kick",
@@ -852,44 +856,53 @@ public static class AltitudeChangeTest
               lingers && cl.LingerBanks == 0 && !cl.Lingering);
     }
 
-    // Every world's cloud is its own, crisp: a hard alpha (every texel fully clear or fully drawn), a handful of tones from its
-    // palette, dithered (no soft airbrush), never cut by its cell, and thinner at each dissolve level.
+    // ONE HAND (user, 1.3.0: "i like these clouds ... i dont like these clouds"): every world's altitude cloud is its OWN soft
+    // painted cloud -- the ceiling's banks and its wisps, drawn with the world's ceiling material and tint, borrowed from the live
+    // backdrop (never a texture made for it) -- and the only crisp pixels left are the dive's small streaks and the whiteout's
+    // texel. The dive draws those banks (soft: partial alpha, the backdrop's weather art) and never a script-drawn blob.
     static void CloudArt()
     {
+        var seen = new HashSet<Texture>();
         foreach (string w in Planets)
         {
+            var wb = Fresh(w, 1);
+            var d = wb.Current != null ? wb.Current.Director : null;
             var c = AltitudeClouds.For(w);
-            if (c == null) { Check(w + ": has a cloud palette", false); continue; }
+            if (c == null || d == null) { Check(w + ": has altitude clouds and a backdrop", false); continue; }
             c.Ensure();
-            var tex = c.Atlas;
-            var px = c.Pixels;
-            bool hard = px != null, inPalette = true, uncut = true;
-            var levelInk = new int[AltitudeClouds.Levels];
-            var colours = new HashSet<int>();
-            if (px != null)
-                for (int s = 0; s < AltitudeClouds.Shapes; s++)
-                    for (int l = 0; l < AltitudeClouds.Levels; l++)
-                        for (int y = 0; y < AltitudeClouds.CellH; y++)
-                            for (int x = 0; x < AltitudeClouds.CellW; x++)
-                            {
-                                var q = px[(s * AltitudeClouds.CellH + y) * AltitudeClouds.AtlasW + l * AltitudeClouds.CellW + x];
-                                if (q.a != 0 && q.a != 255) hard = false;
-                                if (q.a == 0) continue;
-                                levelInk[l]++;
-                                colours.Add((q.r << 16) | (q.g << 8) | q.b);
-                                if (x == 0 || y == 0 || x == AltitudeClouds.CellW - 1 || y == AltitudeClouds.CellH - 1) uncut = false;
-                            }
-            if (colours.Count > 5) inPalette = false;
-            bool thins = levelInk[0] > 0;
-            for (int l = 1; l < AltitudeClouds.Levels; l++) if (levelInk[l] >= levelInk[l - 1]) thins = false;
-            Check(w + ": its cloud art is crisp pixel art -- hard-edged (no partial alpha), " + colours.Count + " palette tones, never cut by its cell, thinner at every dissolve level (" +
-                  string.Join("/", levelInk) + " texels)", hard && inPalette && colours.Count >= 3 && uncut && thins && tex.filterMode == FilterMode.Point);
+            var mine = d.SoftClouds;
+            var art = c.SoftArt;
+            bool own = art.Ok && mine.Ok && art.banks == mine.banks && art.bankMaterial == mine.bankMaterial && art.bankTint == mine.bankTint && art.wisps == mine.wisps;
+            var tex = art.Ok && art.banks[0] != null ? art.banks[0].texture : null;
+            bool weather = tex != null && tex.name.Contains("weather") && tex.filterMode != FilterMode.Point;
+            bool distinct = tex != null && seen.Add(tex);
+            var crisp = c.Atlas;
+            bool small = crisp != null && crisp.width * crisp.height <= AltitudeClouds.AtlasW * AltitudeClouds.AtlasH;
+            Check(w + ": its altitude cloud is the world's own soft painted cloud -- the ceiling's banks (" + (tex != null ? tex.name : "none") + ", " + (art.banks != null ? art.banks.Length : 0) +
+                  "), its material and tint, its own wisps -- its own texture (no other world's), and the only crisp art is the " + (crisp != null ? crisp.width + " x " + crisp.height : "?") + " streak atlas",
+                  own && weather && distinct && small && art.bankMaterial != null);
+            // the dive: the banks drawn are those sprites, in the ceiling's material
+            var pass = new AltitudePass();
+            pass.Begin(w);
+            var input = new AltitudeInput { live = true, levelClock = pass.Plan.diveAt - AltitudeTuning.WarnSeconds, secondsLeft = 100f };
+            int drawn = 0, foreign = 0;
+            for (float t = 0f; t < AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds; t += Dt)
+            {
+                pass.Step(Dt, input);
+                input.levelClock += Dt;
+                c.Step(Dt, pass, Vector3.zero, 2.7f, 6f);
+                for (int i = 0; i < AltitudeClouds.BankCount; i++)
+                {
+                    var sr = c.BankRenderer(i);
+                    if (sr == null || !sr.enabled) continue;
+                    drawn++;
+                    if (System.Array.IndexOf(mine.banks, sr.sprite) < 0 || sr.sharedMaterial != mine.bankMaterial) foreign++;
+                }
+            }
+            Check(w + ": the dive draws only those soft banks (" + drawn + " bank-frames, " + foreign + " of anything else)", drawn > 100 && foreign == 0);
             c.Release();
         }
-        AltitudeClouds.Palette a, b;
-        AltitudeClouds.PaletteOf("Storm", out a); AltitudeClouds.PaletteOf("Desert", out b);
-        Check("the worlds' clouds differ (Storm's thunderheads are not Desert's dust haze); Space has none",
-              !a.light.Equals(b.light) && AltitudeClouds.For("Space") == null);
+        Check("Space has no altitude cloud", AltitudeClouds.For("Space") == null);
     }
 
     // A dive's frame moves, scales and re-sprites the pooled banks: no allocation (the second dive, after the first warmed every path).

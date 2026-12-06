@@ -77,7 +77,7 @@ public static class AdsConfig
     // The live answer. True in Android release builds; iOS release builds follow EnabledOnIos.
     public static bool Enabled
     {
-        get { return Resolve(MasterSwitch, EnabledOnIos, IsIos, DeveloperUnlocks.Enabled); }
+        get { return Resolve(MasterSwitch, EnabledOnIos, IsIos, DeveloperUnlocks.Enabled) && FeatureFlags.On(FeatureFlags.Ads); }   // (developer FEATURE FLAGS)
     }
 
     // Pure form of Enabled, for tests.

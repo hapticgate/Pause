@@ -86,13 +86,16 @@ public class playerIsDead : MonoBehaviour
             var canvas = SceneUtil.FindAny("PopUpCanvas");
             if (canvas == null) return;
 
-            // After a second death in a row, maybe offer an affordable upgrade
-            // first (UpgradeOfferRules); either answer goes on to the results.
+            // After a second death in a row, maybe show the flown ship's next
+            // upgrade first (UpgradeOfferRules): BUY when affordable, else the
+            // SHORT card (price, balance, shortfall, "buy it in the Space Dock";
+            // nothing sold in a run). Either answer goes on to the results.
             UpgradeOfferRules.Candidate offer;
+            bool offerAffordable;
             if (score.paysRealDust)
             {
                 UpgradeOfferStore.RunDied();
-                if (UpgradeOfferStore.TryGetOffer(out offer))
+                if (UpgradeOfferStore.TryGetOffer(out offer, out offerAffordable))
                 {
                     float balance = PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey);
                     UpgradeOfferCard.Show(canvas.transform, deathHighScoreText.font, offer, balance, bought =>
@@ -153,7 +156,7 @@ public class playerIsDead : MonoBehaviour
         if (root != null && root.gameObject.activeSelf && results != null && results.PresentationReady) return true;
         root = canvas.Find(UpgradeOfferCard.RootName);
         var upgrade = root != null ? root.GetComponent<UpgradeOfferCard>() : null;
-        if (root != null && root.gameObject.activeSelf && upgrade != null && upgrade.BuyButton != null && upgrade.DeclineButton != null) return true;
+        if (root != null && root.gameObject.activeSelf && upgrade != null && upgrade.Ready) return true;
         root = canvas.Find(ShipOfferCard.RootName);
         var ship = root != null ? root.GetComponent<ShipOfferCard>() : null;
         return root != null && root.gameObject.activeSelf && ship != null && ship.BuyButton != null && ship.DeclineButton != null;

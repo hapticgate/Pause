@@ -8,9 +8,7 @@ using UnityEngine.UI;
 // screen's own "Tutorial" button like the sound and start-world rows, so it
 // shares their font and look.
 //
-// It is the second row of the SWITCHES group (OptionsLayout). Builds that
-// offer developer mode fill that area with the developer rows, so the row is
-// left out there (the setting still works; it is just not shown).
+// It is the second row of the SWITCHES group (OptionsLayout), in every build.
 public class UpgradeOfferOptions : MonoBehaviour
 {
     public const string RowName = "UpgradeOffersToggle";
@@ -28,7 +26,7 @@ public class UpgradeOfferOptions : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "leaderboardS3" && !DeveloperUnlocks.Available && FindFirstObjectByType<UpgradeOfferOptions>() == null)
+        if (scene.name == "leaderboardS3" && FindFirstObjectByType<UpgradeOfferOptions>() == null)
             new GameObject("~UpgradeOfferOptions").AddComponent<UpgradeOfferOptions>();
     }
 

@@ -39,7 +39,11 @@ public partial class LeaderboardPanel : MonoBehaviour
     // Share of the safe area the panel may take at most.
     public const float FillWidth = .94f, FillHeight = .95f;
 
-    const float SideInset = (DesignWidth - 640f) * .5f;   // frame -> content, each side
+    // Frame -> content, each side: 40 at the design width. A narrower panel (a small phone at UiScale's floor) gives
+    // the frame margin to the content first -- half of every unit it lacks, down to MinSideInset -- so the name column
+    // (the row's most squeezed text) keeps its characters before anything is shrunk or cut.
+    const float SideInset = (DesignWidth - 640f) * .5f, MinSideInset = 24f;
+    public static float SideInsetFor(float panelWidth) { return Mathf.Clamp(SideInset - (DesignWidth - panelWidth) * .5f, MinSideInset, SideInset); }
     const float RowHeight = 52f, RowStep = 58f;   // 10 rows exactly fill the list at the design height
     const float ListTop = 316f;               // from the panel top (below the sort headers)
     const float PlayerRowTop = 920f, PlayerRowHeight = 66f;
@@ -50,6 +54,7 @@ public partial class LeaderboardPanel : MonoBehaviour
     // is as wide as its column (100), and the three columns replace the old hearts / pauses / score block.
     public const float HeaderTop = 262f, HeaderHeight = 48f, HeaderTouchMargin = 26f;
     public const float ColWidth = 100f;
+    const float HeaderLabelInset = 3f;
     public const string MainTab = "main";
     public const string Dash = "-";
     // Player names: NameSize, shrinking to NameMinSize at the least for a
@@ -156,7 +161,7 @@ public partial class LeaderboardPanel : MonoBehaviour
 
     // ---- this panel's size (panel units) and what follows from it ----
     float panelW = DesignWidth, panelH = DesignHeight;
-    float Inner { get { return panelW - 2f * SideInset; } }
+    float Inner { get { return panelW - 2f * SideInsetFor(panelW); } }
     float Drop { get { return DesignHeight - panelH; } }   // the lower block moves up by this
     float ListHeight { get { return PlayerRowTop - Drop - 30f - ListTop; } }
     public float BoostedNameWidth { get { return NameColumnWidth + 2f * BadgeWidth + (ValueWidth - BoostedValueWidth) - StatsWidth; } }
@@ -379,7 +384,7 @@ public partial class LeaderboardPanel : MonoBehaviour
         BuildHeaders();
 
         var desc = Place(panelRoot, "Description", 0f, DescriptionTop, Inner, DescriptionHeight);
-        descriptionText = Label(desc, "", 20, AkiraPalette.Muted, TextAnchor.MiddleLeft, 2f);
+        descriptionText = Label(desc, "", 20, AkiraPalette.Muted, TextAnchor.MiddleLeft, 2f, ValueMinSize);   // wrapped, never under the floor
 
         body = Place(panelRoot, "Body", 0f, ListTop, Inner, ListHeight);
 
@@ -506,9 +511,13 @@ public partial class LeaderboardPanel : MonoBehaviour
             shape.cut = 10f;
             shape.raycastTarget = true;
             shape.raycastPadding = new Vector4(-3f, -HeaderTouchMargin, -3f, -HeaderTouchMargin);   // 100 tall, columns touch
+            // One line always: WORLDS is 84 units at the 16 floor, so the label keeps all but 3 units a side of its plate
+            // (wrapped, it read "WORLD / S" on every phone).
             var label = Child(rt, "Label");
-            Stretch(label, 6f);
-            Label(label, HeaderLabel(board), 22, AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, TabMinSize);
+            Stretch(label, HeaderLabelInset);
+            var caption = Label(label, HeaderLabel(board), 22, AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, TabMinSize);
+            caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            OneSizeText.FitNow(caption);
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = shape;
             button.transition = Selectable.Transition.None;

@@ -57,10 +57,13 @@ public static class AdProviderChoice
     {
         get
         {
-            if (!active.HasValue) active = Resolve(Compiled, ReadRemote());
+            if (!active.HasValue) active = FeatureFlags.On(FeatureFlags.AdMob) ? AdProviderKind.AdMob : Resolve(Compiled, ReadRemote());   // (FEATURE FLAGS)
             return active.Value;
         }
     }
+
+    // The Shop's QUICK AD exists only on the provider with a short rewarded format (ShopCatalog.QuickAdOffered).
+    public static bool HasQuickFormat { get { return Active == AdProviderKind.AdMob; } }
 
     // Tests: forget the launch decision.
     public static void ResetForTests() { active = null; }

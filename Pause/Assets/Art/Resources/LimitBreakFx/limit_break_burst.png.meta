@@ -1,0 +1,2668 @@
+fileFormatVersion: 2
+guid: f6d1f5885d13849f3910e62c92cddae3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8361036861926793749
+    second: limit_break_burst_0
+  - first:
+      213: 8501672686428872541
+    second: limit_break_burst_1
+  - first:
+      213: -3811212039379481454
+    second: limit_break_burst_2
+  - first:
+      213: 6795849673995593602
+    second: limit_break_burst_3
+  - first:
+      213: -6584970681528853609
+    second: limit_break_burst_4
+  - first:
+      213: 2444737525483631839
+    second: limit_break_burst_5
+  - first:
+      213: -538109538248284980
+    second: limit_break_burst_6
+  - first:
+      213: 3072231429089307360
+    second: limit_break_burst_7
+  - first:
+      213: 7646335917037998077
+    second: limit_break_burst_8
+  - first:
+      213: 2004733180976361944
+    second: limit_break_burst_9
+  - first:
+      213: -2875379261291825516
+    second: limit_break_burst_10
+  - first:
+      213: -3872076205770308012
+    second: limit_break_burst_11
+  - first:
+      213: 8365866732415556289
+    second: limit_break_burst_12
+  - first:
+      213: -5260560258174494310
+    second: limit_break_burst_13
+  - first:
+      213: -8990372016740231366
+    second: limit_break_burst_14
+  - first:
+      213: -7705573718240112942
+    second: limit_break_burst_15
+  - first:
+      213: 6503989101381599256
+    second: limit_break_burst_16
+  - first:
+      213: 40582923636225950
+    second: limit_break_burst_17
+  - first:
+      213: -1341994713804451903
+    second: limit_break_burst_18
+  - first:
+      213: -212847141389545513
+    second: limit_break_burst_19
+  - first:
+      213: -3968823822105915644
+    second: limit_break_burst_20
+  - first:
+      213: 1083151035631774564
+    second: limit_break_burst_21
+  - first:
+      213: -3810712236680323203
+    second: limit_break_burst_22
+  - first:
+      213: -8206557999258967537
+    second: limit_break_burst_23
+  - first:
+      213: 9198692748914015340
+    second: limit_break_burst_24
+  - first:
+      213: 474576198128848451
+    second: limit_break_burst_25
+  - first:
+      213: -7316053608996812913
+    second: limit_break_burst_26
+  - first:
+      213: -9008364540318324665
+    second: limit_break_burst_27
+  - first:
+      213: 1250540479460824512
+    second: limit_break_burst_28
+  - first:
+      213: 3363307762519190302
+    second: limit_break_burst_29
+  - first:
+      213: -4200243672646073917
+    second: limit_break_burst_30
+  - first:
+      213: -5511733005948097295
+    second: limit_break_burst_31
+  - first:
+      213: -2560418410387097223
+    second: limit_break_burst_32
+  - first:
+      213: 3029968407851774529
+    second: limit_break_burst_33
+  - first:
+      213: -8413295575700429118
+    second: limit_break_burst_34
+  - first:
+      213: 8378811668230687659
+    second: limit_break_burst_35
+  - first:
+      213: -6262162608369572316
+    second: limit_break_burst_36
+  - first:
+      213: -6404486300357931955
+    second: limit_break_burst_37
+  - first:
+      213: 7475036517010732198
+    second: limit_break_burst_38
+  - first:
+      213: 5197589498828203750
+    second: limit_break_burst_39
+  - first:
+      213: 7261379692684953622
+    second: limit_break_burst_40
+  - first:
+      213: -2661528687205075167
+    second: limit_break_burst_41
+  - first:
+      213: -5344613316879316576
+    second: limit_break_burst_42
+  - first:
+      213: 7333328623564411768
+    second: limit_break_burst_43
+  - first:
+      213: -1289217133381156464
+    second: limit_break_burst_44
+  - first:
+      213: -4708407337742545966
+    second: limit_break_burst_45
+  - first:
+      213: -3913472922122390703
+    second: limit_break_burst_46
+  - first:
+      213: -2939158774629605942
+    second: limit_break_burst_47
+  - first:
+      213: -8614293190677034999
+    second: limit_break_burst_48
+  - first:
+      213: -3865528864047730575
+    second: limit_break_burst_49
+  - first:
+      213: 2355821036092800426
+    second: limit_break_burst_50
+  - first:
+      213: -4418016343449667740
+    second: limit_break_burst_51
+  - first:
+      213: 3592179770842441785
+    second: limit_break_burst_52
+  - first:
+      213: 3789476073710108838
+    second: limit_break_burst_53
+  - first:
+      213: 4632968845763426937
+    second: limit_break_burst_54
+  - first:
+      213: 9128551423666061957
+    second: limit_break_burst_55
+  - first:
+      213: 1658793956912643873
+    second: limit_break_burst_56
+  - first:
+      213: -3544950452332025881
+    second: limit_break_burst_57
+  - first:
+      213: -6816953193718645246
+    second: limit_break_burst_58
+  - first:
+      213: 7533473125823664010
+    second: limit_break_burst_59
+  - first:
+      213: 1463877630145271613
+    second: limit_break_burst_60
+  - first:
+      213: -1059737956144009830
+    second: limit_break_burst_61
+  - first:
+      213: -4281841268926032576
+    second: limit_break_burst_62
+  - first:
+      213: 6533980902339983081
+    second: limit_break_burst_63
+  - first:
+      213: -6790443868008466539
+    second: limit_break_burst_64
+  - first:
+      213: -6276128666117263032
+    second: limit_break_burst_65
+  - first:
+      213: -6310240915583742598
+    second: limit_break_burst_66
+  - first:
+      213: -868192621931500708
+    second: limit_break_burst_67
+  - first:
+      213: 1377250423596966255
+    second: limit_break_burst_68
+  - first:
+      213: -2503162559156438652
+    second: limit_break_burst_69
+  - first:
+      213: 449613924595558426
+    second: limit_break_burst_70
+  - first:
+      213: 1560054239677964266
+    second: limit_break_burst_71
+  - first:
+      213: -1581201366052403142
+    second: limit_break_burst_72
+  - first:
+      213: -4308728668010049651
+    second: limit_break_burst_73
+  - first:
+      213: 1240245227465474970
+    second: limit_break_burst_74
+  - first:
+      213: 4935918282274360150
+    second: limit_break_burst_75
+  - first:
+      213: -5903632674451039090
+    second: limit_break_burst_76
+  - first:
+      213: 5125402708360133885
+    second: limit_break_burst_77
+  - first:
+      213: 1278697684978861484
+    second: limit_break_burst_78
+  - first:
+      213: 4354845415431407067
+    second: limit_break_burst_79
+  - first:
+      213: 6880966855442371695
+    second: limit_break_burst_80
+  - first:
+      213: 423782493188991753
+    second: limit_break_burst_81
+  - first:
+      213: -7050119708678378968
+    second: limit_break_burst_82
+  - first:
+      213: 1123860125411840095
+    second: limit_break_burst_83
+  - first:
+      213: -3692122359117033271
+    second: limit_break_burst_84
+  - first:
+      213: -3378818659298162276
+    second: limit_break_burst_85
+  - first:
+      213: -2049175895103663915
+    second: limit_break_burst_86
+  - first:
+      213: 8253601173985563710
+    second: limit_break_burst_87
+  - first:
+      213: -8100042625915215474
+    second: limit_break_burst_88
+  - first:
+      213: -8349194992367298857
+    second: limit_break_burst_89
+  - first:
+      213: 8190583127171829274
+    second: limit_break_burst_90
+  - first:
+      213: -8653697461361362764
+    second: limit_break_burst_91
+  - first:
+      213: -6195452731347730829
+    second: limit_break_burst_92
+  - first:
+      213: 1814572776482726502
+    second: limit_break_burst_93
+  - first:
+      213: 4327492178717509054
+    second: limit_break_burst_94
+  - first:
+      213: -1537539436663827152
+    second: limit_break_burst_95
+  - first:
+      213: 2982712022888072899
+    second: limit_break_burst_96
+  - first:
+      213: -443638722427894531
+    second: limit_break_burst_97
+  - first:
+      213: -5464535029784657508
+    second: limit_break_burst_98
+  - first:
+      213: 6515944469416831375
+    second: limit_break_burst_99
+  - first:
+      213: 9038869962759786317
+    second: limit_break_burst_100
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: limit_break_burst_0
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 206
+        width: 68
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 512e71d2abe580470800000000000000
+      internalID: 8361036861926793749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_1
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 255
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5fdb37b3420cf570800000000000000
+      internalID: 8501672686428872541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_2
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 250
+        width: 15
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29c0815c7dadb1bc0800000000000000
+      internalID: -3811212039379481454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_3
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 210
+        width: 85
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2872675c545bf4e50800000000000000
+      internalID: 6795849673995593602
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_4
+      rect:
+        serializedVersion: 2
+        x: 330
+        y: 273
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79b5c17cd0c7d94a0800000000000000
+      internalID: -6584970681528853609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_5
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 246
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd4f48f93d37de120800000000000000
+      internalID: 2444737525483631839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_6
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 250
+        width: 8
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc4267ad9304888f0800000000000000
+      internalID: -538109538248284980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_7
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 246
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0eaa8a61532c2aa20800000000000000
+      internalID: 3072231429089307360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_8
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 229
+        width: 50
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dff4c58210e3d1a60800000000000000
+      internalID: 7646335917037998077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_9
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 237
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d1f881e43e32db10800000000000000
+      internalID: 2004733180976361944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_10
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 235
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 496fc28dbc99818d0800000000000000
+      internalID: -2875379261291825516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_11
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 238
+        width: 13
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45681dbb43f934ac0800000000000000
+      internalID: -3872076205770308012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_12
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 234
+        width: 33
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ca13e70877891470800000000000000
+      internalID: 8365866732415556289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_13
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 234
+        width: 33
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a99d8fb115cbef6b0800000000000000
+      internalID: -5260560258174494310
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_14
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 223
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a371697a848cb3380800000000000000
+      internalID: -8990372016740231366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_15
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 217
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2de46b5778d401590800000000000000
+      internalID: -7705573718240112942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_16
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 222
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 810ccdac0afc24a50800000000000000
+      internalID: 6503989101381599256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_17
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 210
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e97b84b34fd209000800000000000000
+      internalID: 40582923636225950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_18
+      rect:
+        serializedVersion: 2
+        x: 230
+        y: 198
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cfcb310be6406de0800000000000000
+      internalID: -1341994713804451903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_19
+      rect:
+        serializedVersion: 2
+        x: 246
+        y: 210
+        width: 32
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dfc40217a0db0df0800000000000000
+      internalID: -212847141389545513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_20
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 198
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40fc443f2c7ebe8c0800000000000000
+      internalID: -3968823822105915644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_21
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 180
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46badecc020280f00800000000000000
+      internalID: 1083151035631774564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_22
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 153
+        width: 14
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7f5f672961ad1bc0800000000000000
+      internalID: -3810712236680323203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_23
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 180
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f026789daf27c1e80800000000000000
+      internalID: -8206557999258967537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_24
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 154
+        width: 14
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6c3bf0815258af70800000000000000
+      internalID: 9198692748914015340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_25
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 155
+        width: 18
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34e435ca988069600800000000000000
+      internalID: 474576198128848451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_26
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 179
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f87c7063108287a90800000000000000
+      internalID: -7316053608996812913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_27
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 169
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 748e91fcd2cdbf280800000000000000
+      internalID: -9008364540318324665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_28
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 179
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c5528fb0ffca5110800000000000000
+      internalID: 1250540479460824512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_29
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 150
+        width: 26
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1b2547279edcae20800000000000000
+      internalID: 3363307762519190302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_30
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 150
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c149d132acb5b5c0800000000000000
+      internalID: -4200243672646073917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_31
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 150
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fceaa398046283b0800000000000000
+      internalID: -5511733005948097295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_32
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 150
+        width: 25
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 979b18c7501977cd0800000000000000
+      internalID: -2560418410387097223
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_33
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 156
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14239a6a63c9c0a20800000000000000
+      internalID: 3029968407851774529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_34
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 142
+        width: 35
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c6a20cdf38fd3b80800000000000000
+      internalID: -8413295575700429118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_35
+      rect:
+        serializedVersion: 2
+        x: 308
+        y: 156
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: babc9c4c1d4874470800000000000000
+      internalID: 8378811668230687659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_36
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 155
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 426e56a39445819a0800000000000000
+      internalID: -6262162608369572316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_37
+      rect:
+        serializedVersion: 2
+        x: 347
+        y: 142
+        width: 26
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4c4f4a64a1be17a0800000000000000
+      internalID: -6404486300357931955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_38
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 165
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a47f779b1aacb760800000000000000
+      internalID: 7475036517010732198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_39
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 139
+        width: 37
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e6a4f57c1c812840800000000000000
+      internalID: 5197589498828203750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_40
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 150
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 618c8b9ab5a95c460800000000000000
+      internalID: 7261379692684953622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_41
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 135
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12731a7a2c9501bd0800000000000000
+      internalID: -2661528687205075167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_42
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 140
+        width: 27
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a90699518e14d5b0800000000000000
+      internalID: -5344613316879316576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_43
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 139
+        width: 37
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 873d2cc878735c560800000000000000
+      internalID: 7333328623564411768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_44
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 138
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 091087609d7cb1ee0800000000000000
+      internalID: -1289217133381156464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_45
+      rect:
+        serializedVersion: 2
+        x: 154
+        y: 139
+        width: 32
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2db4308f87068aeb0800000000000000
+      internalID: -4708407337742545966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_46
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 139
+        width: 36
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 153f8ce9c1d80b9c0800000000000000
+      internalID: -3913472922122390703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_47
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 150
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acddab3baa20637d0800000000000000
+      internalID: -2939158774629605942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_48
+      rect:
+        serializedVersion: 2
+        x: 251
+        y: 142
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90801aacbf1e37880800000000000000
+      internalID: -8614293190677034999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_49
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 141
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1707a658af1ea5ac0800000000000000
+      internalID: -3865528864047730575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_50
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 150
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aad34ba20ce81b020800000000000000
+      internalID: 2355821036092800426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_51
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 151
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 467ffc41b8d00b2c0800000000000000
+      internalID: -4418016343449667740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_52
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 141
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 938686a287cf9d130800000000000000
+      internalID: 3592179770842441785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_53
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 139
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a0455a596ce69430800000000000000
+      internalID: 3789476073710108838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_54
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 139
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97a3e236e9c9b4040800000000000000
+      internalID: 4632968845763426937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_55
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 141
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 582808997212fae70800000000000000
+      internalID: 9128551423666061957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_56
+      rect:
+        serializedVersion: 2
+        x: 331
+        y: 139
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12fb75da058350710800000000000000
+      internalID: 1658793956912643873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_57
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 114
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e7a366785ecdcec0800000000000000
+      internalID: -3544950452332025881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_58
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 102
+        width: 16
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20e7fe520315561a0800000000000000
+      internalID: -6816953193718645246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_59
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 114
+        width: 25
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8fcba5d4e54c8860800000000000000
+      internalID: 7533473125823664010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_60
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 114
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d37137bd2fcb05410800000000000000
+      internalID: 1463877630145271613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_61
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 102
+        width: 19
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9da90191fd0b41f0800000000000000
+      internalID: -1059737956144009830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_62
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 114
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0455e055d08d394c0800000000000000
+      internalID: -4281841268926032576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_63
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 114
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e6392d130d5daa50800000000000000
+      internalID: 6533980902339983081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_64
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 127
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5973024874f73c1a0800000000000000
+      internalID: -6790443868008466539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_65
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 119
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8413f630b36b6e8a0800000000000000
+      internalID: -6276128666117263032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_66
+      rect:
+        serializedVersion: 2
+        x: 246
+        y: 114
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7dce7302558d68a0800000000000000
+      internalID: -6310240915583742598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_67
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 115
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5b6825096f83f3f0800000000000000
+      internalID: -868192621931500708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_68
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 127
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f61e04996f9fc1310800000000000000
+      internalID: 1377250423596966255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_69
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 121
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4893c6e2aeaf24dd0800000000000000
+      internalID: -2503162559156438652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_70
+      rect:
+        serializedVersion: 2
+        x: 347
+        y: 114
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1866957b795d3600800000000000000
+      internalID: 449613924595558426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_71
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 102
+        width: 11
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aefd852c01d66a510800000000000000
+      internalID: 1560054239677964266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_72
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 112
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3885123cb17e0ae0800000000000000
+      internalID: -1581201366052403142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_73
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 113
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8f08b5ea125434c0800000000000000
+      internalID: -4308728668010049651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_74
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 102
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a930479967c363110800000000000000
+      internalID: 1240245227465474970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_75
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 112
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65bc15fa687ef7440800000000000000
+      internalID: 4935918282274360150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_76
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 46
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8cd4f28c55121ea0800000000000000
+      internalID: -5903632674451039090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_77
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 42
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfc71a29b96112740800000000000000
+      internalID: 5125402708360133885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_78
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 19
+        width: 22
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca5874805c8deb110800000000000000
+      internalID: 1278697684978861484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_79
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 54
+        width: 32
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd5078615d48f6c30800000000000000
+      internalID: 4354845415431407067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_80
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 43
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6411e9e5ea1e7f50800000000000000
+      internalID: 6880966855442371695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_81
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 19
+        width: 8
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90b2f88aee391e500800000000000000
+      internalID: 423782493188991753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_82
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 6
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82aae346a71f82e90800000000000000
+      internalID: -7050119708678378968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_83
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 44
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f50166064d0c89f00800000000000000
+      internalID: 1123860125411840095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_84
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 63
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c05d8da642f2ccc0800000000000000
+      internalID: -3692122359117033271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_85
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 43
+        width: 23
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c994214c4560c11d0800000000000000
+      internalID: -3378818659298162276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_86
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 29
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d09d02616ddf83e0800000000000000
+      internalID: -2049175895103663915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_87
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 21
+        width: 21
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e34182dc98eaa8270800000000000000
+      internalID: 8253601173985563710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_88
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 43
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e812dc8c52ed69f80800000000000000
+      internalID: -8100042625915215474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_89
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 46
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d61a7fe363b12c80800000000000000
+      internalID: -8349194992367298857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_90
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 42
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1e826665fbcaa170800000000000000
+      internalID: 8190583127171829274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_91
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 19
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b83bd51204e7e780800000000000000
+      internalID: -8653697461361362764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_92
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 21
+        width: 28
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37e7b45d094550aa0800000000000000
+      internalID: -6195452731347730829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_93
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 54
+        width: 30
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 662e8518358ae2910800000000000000
+      internalID: 1814572776482726502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_94
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 45
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb50db065375e0c30800000000000000
+      internalID: 4327492178717509054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_95
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 6
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0359f71570099aae0800000000000000
+      internalID: -1537539436663827152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_96
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 43
+        width: 31
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c6c78f18c8b46920800000000000000
+      internalID: 2982712022888072899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_97
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 31
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df4c315bee0e7d9f0800000000000000
+      internalID: -443638722427894531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_98
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 22
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c91c10fb7521a24b0800000000000000
+      internalID: -5464535029784657508
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_99
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 45
+        width: 24
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f89e2c3d8f84d6a50800000000000000
+      internalID: 6515944469416831375
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: limit_break_burst_100
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 7
+        width: 71
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4fce355754807d70800000000000000
+      internalID: 9038869962759786317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

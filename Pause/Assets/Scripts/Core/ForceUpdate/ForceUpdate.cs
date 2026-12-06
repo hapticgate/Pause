@@ -125,6 +125,12 @@ public sealed class ForceUpdate
         }
     }
 
+    // Developer mode switched on or off: the override starts or stops applying at once (DeveloperUnlocks.Changed).
+    public static void DeveloperModeChanged()
+    {
+        if (Instance != null) { Instance.chipDebugDismissed = false; Instance.Recompute(); }
+    }
+
     public static void SetDebugOverride(UpdateNeed? need)
     {
         PlayerPrefs.SetInt(DebugKey, need == UpdateNeed.Available ? 1 : need == UpdateNeed.Required ? 2 : 0);
@@ -208,7 +214,9 @@ public sealed class ForceUpdate
         var was = Need;
         Config = ForceUpdateRules.Effective(LastFetch, fresh, Cached());
         var need = ForceUpdateRules.Decide(Build(), Platform(), Config);
-        Need = ForceUpdateRules.ForBuildKind(need, DevBuild(), DevBuild() ? DebugOverride : null);
+        // The UPDATE CHECK override is a developer-mode tool: with developer mode off (a PAUSE_DEV build switched to player
+        // mode) it is ignored like every other developer override, not left forcing the card or the chip.
+        Need = ForceUpdateRules.ForBuildKind(need, DevBuild(), DevBuild() && DeveloperUnlocks.Enabled ? DebugOverride : null);
         if (Need != was) Raise();
         return Need;
     }
@@ -234,6 +242,8 @@ public sealed class ForceUpdate
     {
         if (!Application.isPlaying) return;
         Instance = new ForceUpdate(AppConfigSources.CreateForPlatform());
+        DeveloperUnlocks.Changed -= DeveloperModeChanged;
+        DeveloperUnlocks.Changed += DeveloperModeChanged;
         var go = new GameObject("~ForceUpdate");
         UnityEngine.Object.DontDestroyOnLoad(go);
         go.AddComponent<ForceUpdateRunner>();

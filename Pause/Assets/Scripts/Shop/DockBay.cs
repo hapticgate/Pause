@@ -170,6 +170,7 @@ public partial class DockBay : MonoBehaviour
 
         SetNumber(i);
         BuildLoadout(font);
+        BuildLimitCue(font);
         SetFacing(Facing.Up);
         SetLabelScale(1f);
         ApplyPower(0f);
@@ -238,6 +239,7 @@ public partial class DockBay : MonoBehaviour
         Owned = owned;
         Equipped = equipped;
         RefreshLoadout();
+        RefreshLimitCue();
         nameText.color = equipped ? DockArt.Cyan : owned ? NameOwned : NameLocked;
         statusIcon.enabled = owned;
         statusIcon.sprite = DockArt.Get(equipped ? "icon_active" : "icon_owned");
@@ -329,6 +331,7 @@ public partial class DockBay : MonoBehaviour
         statusIcon.transform.localPosition = iconAt;
         PlaceChip();
         PlaceLoadout();
+        PlaceLimitCue();
     }
 
     int number;
@@ -460,7 +463,7 @@ public partial class DockBay : MonoBehaviour
     }
 
     // The launching hull has left its bay: the selection highlight goes out.
-    public void SetHighlightOff() { highlight.color = new Color(1f, 1f, 1f, 0f); }
+    public void SetHighlightOff() { highlight.color = new Color(1f, 1f, 1f, 0f); HideLimitCue(); }
 
     public void SetShadow(float altitude, float alpha)
     {

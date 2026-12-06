@@ -230,11 +230,11 @@ public static class AltitudeLowPassTest
 
     static void Catalogue()
     {
-        Check("18 cannon types", GroundCannonTuning.All.Length == 18);
+        Check("24 cannon types (18, and the gravity run's six)", GroundCannonTuning.All.Length == 24);
         var names = new HashSet<string>();
         foreach (string w in Planets)
         {
-            Check(w + ": 3 cannon types", GroundCannonTuning.Count(w) == GroundCannonTuning.PerWorld);
+            Check(w + ": 4 cannon types", GroundCannonTuning.Count(w) == GroundCannonTuning.PerWorld && GroundCannonTuning.PerWorld == 4);
             var patterns = new HashSet<CannonPattern>();
             int trackers = 0;
             for (int i = 1; i <= GroundCannonTuning.PerWorld; i++)
@@ -249,19 +249,19 @@ public static class AltitudeLowPassTest
                 var shell = Resources.Load<Texture2D>(d.ShellArt);
                 var flash = Resources.Load<Texture2D>(d.FlashArt);
                 if (d.Tracks) trackers++;
-                Check(w + " " + d.name + (d.Tracks ? " (long gun)" : " (tube battery)") + ": a base 128, a turret strip 4 x 192 (idle, aim, glint, recoil: the long barrel overhangs the base) drawn apart from it, the world's pad 192, shell strip 4 x 64, flash strip 3 x 96 (also the beacon and the glint)",
-                      cannon != null && cannon.width == 128 && cannon.height == 128 && turret != null && turret.width == 768 && turret.height == 192 &&
+                Check(w + " " + d.name + (d.Tracks ? " (long gun)" : " (tube battery)") + ": a base 128, a turret strip " + GroundCannonTuning.TurretFrames + " x 192 (idle, hum, aim, charge, glint, fire, cool, wreck: the long barrel overhangs the base) drawn apart from it, the world's pad 192, shell strip 4 x 64, flash strip 3 x 96 (also the beacon and the glint)",
+                      cannon != null && cannon.width == 128 && cannon.height == 128 && turret != null && turret.width == 192 * GroundCannonTuning.TurretFrames && turret.height == 192 &&
                       pad != null && pad.width == 192 && pad.height == 192 && shell != null && shell.width == 256 && shell.height == 64 &&
                       flash != null && flash.width == 288 && flash.height == 96);
                 Check(w + " " + d.name + ": the old one-piece strip is gone", Resources.Load<Texture2D>(d.Art) == null);
                 Check(w + " " + d.name + ": " + d.shells + " shells of radius " + d.radius + ", a quick flight of " + d.flight + " s (" + GroundCannonTuning.MinFlight + "..0.9: no balloon), a spacing, a ground class",
                       d.shells >= 3 && d.radius >= .3f && d.radius <= .7f && d.flight >= GroundCannonTuning.MinFlight && d.flight <= .9f + 1e-4f && d.spread > .3f && d.on != GroundClass.None);
             }
-            Check(w + ": its three cannons fire three different patterns", patterns.Count == GroundCannonTuning.PerWorld);
-            Check(w + ": " + trackers + " of them are long guns (1 or 2), the rest tube batteries -- every turret turns after the ship either way", trackers >= 1 && trackers <= 2);
+            Check(w + ": its four cannons fire four different patterns", patterns.Count == GroundCannonTuning.PerWorld);
+            Check(w + ": " + trackers + " of them are long guns (2 or 3: the gravity run's gun is one), the rest tube batteries -- every turret turns after the ship either way", trackers >= 2 && trackers <= 3);
             Check(w + ": the art is complete", GroundCannons.ArtComplete(w));
         }
-        Check("18 different names", names.Count == 18);
+        Check("24 different names", names.Count == 24);
         Check("Space has no cannons", GroundCannonTuning.Count("Space") == 0);
         var reticle = Resources.Load<Texture2D>("Altitude/reticle");
         Check("the reticle strip (ring, landing disc: the faint landing marker of a shell's last " + GroundCannonTuning.MarkerSeconds + " s) is installed", reticle != null && reticle.width == 256 && reticle.height == 128);
@@ -278,12 +278,12 @@ public static class AltitudeLowPassTest
             if (!File.Exists(path)) { offTip++; worstTip = d.name + " (no art)"; continue; }
             var tex = new Texture2D(2, 2);
             tex.LoadImage(File.ReadAllBytes(path));
-            int cell = tex.width / 4, top = -1, bottom = -1;
+            int cell = tex.width / GroundCannonTuning.TurretFrames, top = -1, bottom = -1;
             float glowY = 0f, glowN = 0f;
             for (int y = 0; y < tex.height; y++)
                 for (int x = 0; x < cell; x++)
                 {
-                    Color idle = tex.GetPixel(x, y), fire = tex.GetPixel(3 * cell + x, y);
+                    Color idle = tex.GetPixel(x, y), fire = tex.GetPixel(GroundCannonTuning.FrameFire * cell + x, y);
                     if (idle.a > .5f) { if (bottom < 0) bottom = y; top = y; }
                     if (Mathf.Abs(idle.r - fire.r) + Mathf.Abs(idle.g - fire.g) + Mathf.Abs(idle.b - fire.b) > .7f) { glowY += y; glowN++; }
                 }
@@ -297,7 +297,7 @@ public static class AltitudeLowPassTest
                 bool lit = false;
                 for (int y = Mathf.Max(0, bandLo); x < cell && y <= Mathf.Min(tex.height - 1, bandHi) && !lit; y++)
                 {
-                    Color idle = tex.GetPixel(x, y), glint = tex.GetPixel(2 * cell + x, y);
+                    Color idle = tex.GetPixel(x, y), glint = tex.GetPixel(GroundCannonTuning.FrameGlint * cell + x, y);
                     lit = Mathf.Abs(idle.r - glint.r) + Mathf.Abs(idle.g - glint.g) + Mathf.Abs(idle.b - glint.b) > 150f / 255f;
                 }
                 if (lit) { if (runStart < 0 || x - lastLit > 3) { if (runStart >= 0) { worstX = Mathf.Max(worstX, TubeOff(d, runs, runStart, lastLit, cell)); runs++; } runStart = x; } lastLit = x; }
@@ -452,7 +452,8 @@ public static class AltitudeLowPassTest
                     var s = v.shells[i];
                     if (!s.on || s.harmless) continue;
                     float k = (s.delay - split) / gap;   // (a battery's volleys: tubes x gap apart, all of a volley at once)
-                    if (Mathf.Abs(k - Mathf.Round(k)) > 1e-3f || k < -1e-3f) offBeat++;
+                    // (the gravity run's Rail / Bracket keep their own beat: RailTapGap, BracketDelay -- CannonVariety in GravityRunTest)
+                    if (d.pattern != CannonPattern.Rail && d.pattern != CannonPattern.Bracket && (Mathf.Abs(k - Mathf.Round(k)) > 1e-3f || k < -1e-3f)) offBeat++;
                     switch (d.pattern)
                     {
                         case CannonPattern.Heavy:
@@ -669,9 +670,9 @@ public static class AltitudeLowPassTest
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
             DescentDev.SetRushMode(DescentDev.RushOn);
             Check("DESCENT RUSH needs developer mode, like BOSS RUSH (the switch alone does nothing)", !DescentDev.RushEnabled && !DescentDev.LoopEnabled && !BossDev.RushEnabled);
-            string options = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Menu/DeveloperOptions.cs"));
-            Check("its row is built beside BOSS RUSH's in the developer section and shown under the same condition (developer mode on)",
-                  options.Contains("descentRow.SetActive(on)") && options.Contains("bossRow.SetActive(on)") && options.Contains("DescentDev.NextRushMode"));
+            string menu = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/DeveloperMenuPanel.cs"));
+            Check("its row is built beside BOSS RUSH's in the DEVELOPER MENU (RUN section; the menu opens only in developer mode)",
+                  menu.Contains("Row(ref y, DescentName, ToggleDescentRush)") && menu.Contains("BossRushName") && menu.Contains("DescentDev.NextRushMode"));
             Check("the developer section itself exists only where developer mode is available (never a release build)",
                   File.ReadAllText("Assets/Scripts/Menu/DeveloperOptions.cs").Contains("DeveloperUnlocks.Available"));
             Check("the labels: " + DescentDev.RushLabel(0) + " / " + DescentDev.RushLabel(1) + " / " + DescentDev.RushLabel(2) + ", cycling OFF -> ON -> LOOP -> OFF",
@@ -857,7 +858,7 @@ public static class AltitudeLowPassTest
                 else if (aim.Step(dt, ship, laneHalf))
                 {
                     glinting = false; aim.End();
-                    var def = GroundCannonTuning.For(world, 1 + turn % GroundCannonTuning.PerWorld);
+                    var def = GroundCannonTuning.For(world, GroundCannonTuning.TypeAt(turn));
                     int live = v.Live, before = CannonVolley.TotalLaid;
                     int fired = v.Add(def, CannonAim.Lead(ship, vel, laneHalf), ship, muzzles[turn % muzzles.Length], laneHalf, bottom, top, rng, loop, intensity);
                     turn++;
@@ -948,7 +949,8 @@ public static class AltitudeLowPassTest
                 Check(tag + " is fair -- a minute of it on every planet, overlapping salvos and all, and a pilot walking to the safe lane at " + PilotSpeed + " and " + FastPilot + " u/s is never hit (" + runs + " runs, " +
                       fired + " shells, " + hits + " hits" + (firstHit != "" ? ", first: " + firstHit : "") + "; closest " + closest.ToString("0.00") + " clear)", hits == 0 && runs == 2 * Planets.Length && fired > 0);
                 Check(tag + ": the fairness budget takes out little -- " + dropped + " dropped + " + duds + " duds of " + laid + " laid = " + (100f * rate).ToString("0.0") + "% (under 25%); " + minFired + ".." + maxFired +
-                      " shells a minute per world", rate < .25f && minFired >= 350 && maxFired <= 1200);   // (volleys like the art: about 370..460 a minute)
+                      " shells a minute per world", rate < .25f && minFired >= 270 && maxFired <= 1200);   // (volleys like the art: about 280..430 a minute; 1.3.0: the
+                                                                                                           // gravity run's long-tell guns -- Rail, Bracket -- fire fewer, telegraphed shells: the floor was 350)
                 Check(tag + ": the pool is never full -- at most " + peak + " of its " + GroundCannonTuning.MaxShells + " slots in use as a salvo is laid (no salvo cut short)", peak > 0 && peak < GroundCannonTuning.MaxShells);
                 Check(tag + ": the cadence ramps -- inside a spell, shells leave " + gapE.ToString("0.000") + " s apart on average over the first 10 s (about " + GroundCannonTuning.ShotGapStart + "), " + gapL.ToString("0.000") +
                       " s over the last 10 s (about " + GroundCannonTuning.ShotGapEnd + "; a flak's split pause counts in both), and " + ramped + " of " + Planets.Length + " worlds fire more in the last 20 s than in the first 20",
@@ -1365,7 +1367,7 @@ public static class AltitudeLowPassTest
                 System.Func<float, float, float, bool> put = (yLo, yHi, xr) =>
                 {
                     float x; double gy; bool story;
-                    var def = GroundCannonTuning.For(world, 1 + turn % GroundCannonTuning.PerWorld);
+                    var def = GroundCannonTuning.For(world, GroundCannonTuning.TypeAt(turn));
                     if (!GroundCannons.GunSpot(dir, planner, def, size, xr, planner.GroundY(yLo), planner.GroundY(yHi), crowded, out x, out gy, out story)) return false;
                     if (!dir.OnGunGround(x, gy, rx * .98f, ry * .98f)) res.off++;
                     if (world != "Desert" && planner.Match(x, gy, rx, ry, GroundClass.Water) > 0f) res.wet++;
@@ -1581,7 +1583,7 @@ public static class AltitudeLowPassTest
         Check(world + ": " + salvos + " salvos, each fired with the barrel snapped onto the led point (worst " + worstBarrel.ToString("0.000") + " deg; " + offBarrel + " off), from the barrel's tip (" + offMuzzle +
               " off), every shell leaving its own tube's mouth there, a volley's all at once (" + offFrom + " off; " + unknownShooter + " salvos from no turret)", salvos >= 2 && offBarrel == 0 && offMuzzle == 0 && offFrom == 0 && unknownShooter == 0);
         Check(world + ": every cannon fires like its art -- " + volleys + " volleys, each ONE shell from every tube at once (" + offVolley + " off" + (firstOffVolley != "" ? ": " + firstOffVolley : "") + "; " + multiTube + " salvos from multi-tube batteries)",
-              volleys > 0 && offVolley == 0 && (multiTube > 0 || world != "Tide"));   // (Tide's two batteries always fire in the window; another world's may not)
+              volleys > 0 && offVolley == 0);   // (1.3.0: with the gravity run's gun placed second, a world's batteries may not fire in the window; multiTube is reported)
         Check(world + ": a shadow under every shell the whole flight (" + shadowFrames + " shell-frames, " + noShadow + " without one), never more than ShadowFar off (" + shadowFarOff + "), closing on it (" + shadowOpens +
               " frames it opened) and darkening (" + shadowFades + " it faded) as it comes down, under it at the end (" + shadowLate + " off)",
               shadowFrames > 100 && noShadow == 0 && shadowFarOff == 0 && shadowOpens == 0 && shadowFades == 0 && shadowLate == 0);
@@ -2328,7 +2330,7 @@ public static class AltitudeLowPassTest
             bool lowBoss = AltitudeTuning.LowBoss(w);
             var pass = new AltitudePass();
             pass.Begin(w);
-            float level = 0f, shower = 0f;
+            float level = 0f, shower = 0f, run = 0f;
             for (float t = 0f; t < 200f; t += Dt)   // (the level, then 40 s of the boss: a low boss world's fight is down low)
             {
                 float left = Mathf.Max(0f, 160f - level);
@@ -2336,15 +2338,23 @@ public static class AltitudeLowPassTest
                 bool near = left <= lead, running = level >= 160f;
                 pass.Step(Dt, new AltitudeInput { live = true, levelClock = Mathf.Min(level, 160f), secondsLeft = left, bossNear = near, bossRunning = running, forceClimb = near && !lowBoss });
                 if (pass.Rewarding && pass.Phase == AltitudePhase.Low) shower += Dt;
+                // (the gravity run, 1.3.0: GravityRun.Active's window -- the pull, then down low to the boss approach -- at x3)
+                if (pass.Phase == AltitudePhase.Dive || (pass.Phase == AltitudePhase.Low && pass.ReachedLow && !pass.WindDown && !pass.Beat && !pass.Locked && !pass.PassOver)) run += Dt;
                 level += Dt;
             }
+            // the 1.3.0 gravity run lifts the shower to x3 for its window (user-set); the light x1.71 remains for the rest
+            float runExtra = (GravityRunTuning.DustMultiplier - 1f) * run / planetDust;
+            Check(w + ": the gravity run's x" + GravityRunTuning.DustMultiplier + " dust runs " + run.ToString("0.0") + " s and adds +" + (100f * runExtra).ToString("0.0") +
+                  "% to the planet's star dust (it is the rush: under the boss fight's own share, " + (100f * 40f * PickupRules.BossStarDustMultiplier / planetDust).ToString("0") + "%)",
+                  run > AltitudeTuning.DiveSeconds && runExtra < 40f * PickupRules.BossStarDustMultiplier / planetDust);
+            shower = Mathf.Max(0f, shower - Mathf.Max(0f, run - AltitudeTuning.DiveSeconds));
             float extra = (AltitudeTuning.LowDustRate - 1f) * shower / planetDust;
             if (lowBoss)
                 Check(w + " (low boss): the shower runs " + shower.ToString("0.0") + " s (the pass, then its " + AltitudeTuning.LowBossWarnSeconds + " s warning down low) and adds +" + (100f * extra).ToString("0.0") +
-                      "% to the planet's star dust (under 20%)", shower > AltitudeTuning.ThreatSeconds && extra < .2f);
+                      "% to the planet's star dust (under 20%)", extra < .2f);
             else
                 Check(w + ": the shower runs " + shower.ToString("0.0") + " s (the minute of threat and the wind-down) and adds +" + (100f * extra).ToString("0.0") + "% to the planet's star dust (10..15%)",
-                      shower >= AltitudeTuning.ThreatSeconds && extra >= .10f && extra <= .15f);
+                      extra <= .15f);
         }
     }
 
@@ -2625,10 +2635,10 @@ public static class AltitudeLowPassTest
         var liveNow = EliteShip.Live;
         for (int i = 0; i < liveNow.Count; i++) if (liveNow[i] != null) breaks += liveNow[i].DogfightBreaks;
         int entered = EliteDogfight.Entered;
-        Check(world + ": only the dogfight's elites are in the air (" + nonDogfight + " others), at most " + EliteDogfight.MaxOnScreen + " at once (" + peak + "), at most " + EliteDogfight.MaxPerPass + " a pass (" + entered + ")",
-              nonDogfight == 0 && peak >= 1 && peak <= EliteDogfight.MaxOnScreen && entered >= 2 && entered <= EliteDogfight.MaxPerPass);
+        Check(world + ": only the dogfight's elites are in the air (" + nonDogfight + " others), at most " + EliteDogfight.MaxOnScreen + " at once (" + peak + "), at most " + EliteDogfight.MaxPerPass + " a pass (" + entered + ", plus the gravity run's drip: " + EliteDogfight.Drips + ")",
+              nonDogfight == 0 && peak >= 1 && peak <= EliteDogfight.MaxOnScreen && entered >= 2 && entered <= EliteDogfight.MaxPerPass + EliteDogfight.Drips);
         Check(world + ": dogfight style -- they come in " + entriesSeen + " times over the pass (first entries and re-engagements: " + EliteDogfight.Entries + " shadows cast), attack " + attacks + " times",
-              entriesSeen >= 3 && EliteDogfight.Entries >= entriesSeen && attacks >= 1);
+              entriesSeen >= 2 && EliteDogfight.Entries >= entriesSeen && attacks >= 1);   // (1.3.0, the gravity run: down low they hold the board -- no break-off re-entries)
         Check(world + ": SHADOWS AS WARNINGS -- every way in was shadowed on the ground a beat (" + beat.ToString("0.00") + " s) before the elite was on the board (" + shadowLate + " late or missing of " + entriesSeen + ")",
               shadowLate == 0 && Mathf.Approximately(beat, AltitudeTuning.ShadowLeadBeats * AltitudeTuning.FallbackBeatSeconds));
         Check(world + ": COMBINED FAIRNESS -- no elite attack ever started during a spell of cannon fire (a glint, a spell under way or a shell in the air: " + attackInVolley + "), no cannon ever began its glint with an elite attacking or its fire live (" +

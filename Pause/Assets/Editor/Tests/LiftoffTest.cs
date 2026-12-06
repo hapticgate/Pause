@@ -118,6 +118,8 @@ public static class LiftoffTest
     static void FreshScene(int world)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // the orbit slingshot (PlanetSkipTest) stands aside: this suite holds gateways open past PORTAL DANGER 10
+        PlanetSkip.Enabled = false;
         BossEncounter.ResetRun();
         RunLoop.Reset();
         PortalPressure.Reset();

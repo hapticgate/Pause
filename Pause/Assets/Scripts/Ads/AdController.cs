@@ -57,7 +57,7 @@ public sealed class AdController
     long sessionToken; float sessionEarned; Action<float> sessionOnPaid;
 
     // Shop rewarded ad: always available, no death token.
-    public const float ShopAdDust = 55f;    // the full rewarded ad
+    public const float ShopAdDust = 100f;   // the full rewarded ad (1.3.0: 55 -> 100, twice per 6 hours: ShopAdLimit)
     public const float QuickAdDust = 25f;    // the rewarded interstitial ("quick ad")
     bool sessionShop, sessionQuick;
     float sessionShopAmount;
@@ -356,6 +356,7 @@ public sealed class AdController
     bool TryShowShop(bool quick, Action<float> onPaid, Action onDone)
     {
         if (!enabled() || phase != Phase.Ready || busy || !(quick ? provider.QuickReady : provider.RewardedReady)) return false;
+        if (!quick && !ShopAdLimit.Available) return false;   // (WATCH AD: twice per 6 hours)
         BeginShow(true);
         sessionShop = true;
         sessionQuick = quick;
@@ -439,6 +440,7 @@ public sealed class AdController
         sessionPaid = true;
         try { store.Grant(sessionShopAmount); }
         catch (Exception e) { Debug.Log("[ADS] shop reward store threw: " + e.Message); return; }
+        if (!sessionQuick) ShopAdLimit.Record();
         Debug.Log("[ADS] shop ad rewarded +" + sessionShopAmount);
         var cb = sessionOnPaid;
         if (cb != null) { try { cb(sessionShopAmount); } catch (Exception) { } }

@@ -6,7 +6,7 @@ The directional starter core is the only free opening coin. Enemy kills earn the
 
 Modifiers activate dormant slots first, then upgrade the lowest eligible modifier level with a stable slot-order tie break. RAPID affects the whole squad. Subsequent coin drops have a 20% chance to offer one random directional core, equally chosen from STRAIGHT, SWEEP and AIMED. Each pickup is independent; collecting one never removes another drop. Matching cores upgrade the weakest matching drone to core level four (+25% fire rate per level after the first); alternative modes explicitly reprogram a drone. Labels show the recipient and old/new mode before collection. Fully capped matching cores pay dust.
 
-Each boss drops one recruit. It joins with the preferred mode and half the squad's average modifier levels, rounded down. Existing drones keep their builds. The squad caps at twelve; further recruits pay five dust. All run progress resets on a new run, and carries across worlds/loops.
+Each boss drops one recruit. It joins with the preferred mode and half the squad's average modifier levels, rounded down. Existing drones keep their builds. The squad caps at six; further recruits pay five dust. All run progress resets on a new run, and carries across worlds/loops.
 
 Upgrades highlight their recipient, reset its firing timer, show the actual before/after benefit, and emphasize its next three volleys. Four projectile silhouettes mark accumulated modifier milestones (4, 12, 25 levels), alongside recoil, dual TWIN muzzle flashes and stronger hit/heart-break/kill bursts. Quarter-heart damage uses the same direct math for ordinary enemies, elites and bosses; enemies have no weapon-hit cooldown.
 
@@ -23,3 +23,9 @@ Spending a pause opens five seconds of double enemy/elite kill points, including
 Fusion notices use the actual contributing atom icons with a small combo name below (for example OVERCLOCK), replacing the large recipe/discovery text. Re-triggering replaces the same compact notice; it freezes with the world and clears on death.
 
 The dock badges show current health and starting drone slots on owned berths and ship cards. A previewed colour that crosses a drone threshold shows +1. Printed bay 15 (Turtle) anchors hull pricing at 15,000 dust; ships 03–15 and their colour prices scale proportionally, while ships 01/02 and Paragon prices stay unchanged. See [the complete ultimate audit](ship-ultimate-power-audit.md) for every ship, all five tiers, benchmark limits and proposed next balance steps.
+
+## Limit break (1.3.0)
+
+After a ship's final upgrade it can be limit broken ([limit-break.md](limit-break.md)). Up to two more dock drones can be bought (5 starting slots, dormant like the others), and the run's squad cap becomes twice the starting drones (`DroneSquad.RunCap`: 5 bought + 5 recruits = 10; an unbroken ship keeps 6). Per-slot arrays are sized `DroneSquad.Capacity` (10); the compact HUD's pip row splits its width `ShotAtomHud.PipSlots` ways (6, or the run cap).
+
+**Overcharge** (the limit-broken in-run bonus): every 3rd levelling modifier catch gives one more level of the same atom to the next drone in line (`ModifierRecipient`: a dormant slot first, then the weakest), or one more shared RAPID level; every 2nd once the ship's break is complete. Maxed catches pay dust and never overcharge. The bonus shows as its own upgrade card after the catch's, with electric keylines and the tag OVERCHARGE, and fires the ship's limit-break pulse. 12 catches: 12 levels unbroken, 16 limit broken, 18 complete.

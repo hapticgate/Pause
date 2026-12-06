@@ -274,6 +274,18 @@ public static class TestHarness
             // Written raw, not via SetEnabled, so nothing is restored here;
             // the key itself is put back on Dispose like every other pref.
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+            // ... and with no developer FEATURE FLAGS override (the editor's own prefs may hold some; put back on Dispose).
+            FeatureFlags.ClearForTests();
+            // ... and with neither developer rush switched on (BOSS RUSH / DESCENT RUSH are saved prefs: the editor's own
+            // could make a suite's boss or pass jump; put back on Dispose).
+            PlayerPrefs.DeleteKey(BossDev.RushKey);
+            PlayerPrefs.DeleteKey(DescentDev.RushKey);
+            // The pull-back ultimate (1.3.0): the suites written for the ultimate that fires itself, and for the one-lesson
+            // cold open, run as they always have (AUTO, no second lesson). PullBack*Test set their own; both statics are
+            // put back on Dispose like every other.
+            UltimateSettings.Forced = UltimateMode.Auto;
+            ColdOpen.PullLessonOverride = false;
+            TriggerLesson.Override = false;   // (the update's pull-only lesson: PullBackUltimateTest / ColdOpen*Test set their own)
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -291,6 +303,12 @@ public static class TestHarness
             for (int id = 0; id <= shopingShips.RosterTotal; id++)
                 for (int n = 1; n < ShipSkins.PerShip; n++)
                     PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(id, n));
+            // ... and no limit-break steps (they are part of what a save spent: Season2Migration.SpentOf).
+            for (int id = 0; id <= shopingShips.RosterTotal; id++)
+            {
+                PlayerPrefs.DeleteKey(ShipLimitBreak.HeartsKey(id));
+                PlayerPrefs.DeleteKey(ShipLimitBreak.DronesKey(id));
+            }
         }
 
         public void Dispose()
@@ -515,6 +533,9 @@ public static class TestHarness
         }
     }
 
+    // The keys a Sandbox saves and puts back (tests check a new key is covered).
+    public static List<string> SandboxKeys() { return new List<string>(PrefsKeys()); }
+
     // Every PlayerPrefs key the game writes that a suite can reach, directly
     // or through component Start()s (shop, WorldManager, DeveloperUnlocks).
     static IEnumerable<string> PrefsKeys()
@@ -527,6 +548,7 @@ public static class TestHarness
             DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
             Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, Codex.BackPaidKey, Codex.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey,
+            BossDev.RushKey, DescentDev.RushKey,
         };
         for (int i = 0; i <= shopingShips.RosterTotal; i++) keys.Add("boughtship" + i);
 
@@ -537,6 +559,10 @@ public static class TestHarness
             keys.Add(ShipSkins.DeveloperEquippedKey(i));
             for (int n = 0; n < ShipSkins.PerShip; n++) keys.Add(ShipSkins.OwnedKey(i, n));
         }
+        // Limit-break steps bought per ship (ShipLimitBreak).
+        for (int i = 0; i <= shopingShips.RosterTotal; i++) { keys.Add(ShipLimitBreak.HeartsKey(i)); keys.Add(ShipLimitBreak.DronesKey(i)); }
+        // ...and the one-time "NEW: LIMIT BREAK" callout (LimitBreakCue).
+        keys.Add(LimitBreakCue.CalloutSeenKey);
 
         // Achievement state (unlocked / claimed / counters / store marks / schema) and the legacy counts it migrates from.
         keys.AddRange(AchievementStore.AllKeys());
@@ -556,6 +582,11 @@ public static class TestHarness
         keys.Add(LeaderboardService.NormalBestKey);
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
+        keys.AddRange(UltimateSettings.AllKeys);
+        keys.AddRange(PullBackHint.AllKeys);
+        keys.Add(FirstTimeHints.KeyOf(HintId.PullBack));
+        keys.Add(FirstTimeHints.KeyOf(HintId.PullBackOffer));
+        keys.Add(TriggerLesson.DoneKey);   // the update's pull-back lesson (synced)
         // Leaderboard season stamp and the scoring-format reset (its flag and the route bests it clears).
         keys.Add(LeaderboardService.SeasonKey);
         keys.Add(NewBestReset.FlagKey);
@@ -567,8 +598,20 @@ public static class TestHarness
         keys.Add(IapDustLedger.PurchasesKey);
         keys.Add(IapDustLedger.ResetSeasonKey);
         keys.Add(SupportPurchase.GrantedKey);
+        // The dust offer's bonus marks and pacing (DustOfferBonus, DustOffer), and the shared offers switch.
+        keys.Add(DustOfferBonus.ArmKey);
+        keys.Add(DustOfferBonus.PaidKey);
+        keys.Add(DustOfferBonus.PromisedKey);
+        keys.Add(DustOffer.LastShownKey);
+        keys.Add(DustOffer.DeclinesKey);
+        keys.Add(UpgradeOfferStore.EnabledKey);
         // Season 2 markers, the pending message and the pre-migration backup (Season2Migration).
         keys.AddRange(Season2Migration.AllKeys);
+        // Planet skips (PlanetSkip: the orbit slingshot's masks, first-skip flag and count).
+        keys.AddRange(PlanetSkip.AllKeys);
+        // Developer FEATURE FLAGS overrides (and the retired flags' leftover keys, which the sweep deletes).
+        keys.AddRange(FeatureFlags.AllKeys);
+        keys.AddRange(FeatureFlags.RetiredKeys);
 
         // DeveloperUnlocks keeps its own backup copies of the progress keys.
         var backed = new List<string>

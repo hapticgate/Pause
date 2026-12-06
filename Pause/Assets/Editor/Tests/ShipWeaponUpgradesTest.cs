@@ -313,7 +313,8 @@ public static class ShipWeaponUpgradesTest
                 var c = Ship(id);
                 float k = ShipWeaponUpgrades.CooldownScaleAt(id, lv);
                 float left = c.SecondsLeft;
-                inRange &= left >= c.cooldownRange.x * k - .01f && left <= c.cooldownRange.y * k + .01f &&
+                float cut = ShipWeaponUpgrades.CooldownSecondsCut(id);   // (the Warden's flat second off, 1.3.0)
+                inRange &= left >= c.cooldownRange.x * k - cut - .01f && left <= c.cooldownRange.y * k - cut + .01f &&
                            c.WeaponLevel == lv;
                 Teardown(c);
             }

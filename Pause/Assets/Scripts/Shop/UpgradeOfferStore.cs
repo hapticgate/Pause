@@ -53,14 +53,39 @@ public static class UpgradeOfferStore
 
     public static void Declined() { Save(UpgradeOfferRules.OnDeclined(Load())); }
 
-    // Returns the candidate to offer now, or false. Reads the saved dust.
+    // Returns the affordable candidate to offer now, or false. Reads the saved dust.
     public static bool TryGetOffer(out UpgradeOfferRules.Candidate offer)
     {
+        bool affordable;
+        return TryGetOffer(out offer, out affordable) && affordable;
+    }
+
+    // The death screen: the flown ship's next upgrade when due, affordable (BUY card) or not (SHORT card: price,
+    // balance, shortfall, "buy it in the Space Dock"; nothing sold).
+    public static bool TryGetOffer(out UpgradeOfferRules.Candidate offer, out bool affordable)
+    {
         offer = default(UpgradeOfferRules.Candidate);
+        affordable = false;
         if (DeveloperUnlocks.Enabled) return false;   // developer mode owns everything
-        var selected = NextSkin(ShipId.Equipped());
+        var selected = NextUpgrade(ShipId.Equipped());
         float balance = PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey);
-        return UpgradeOfferRules.ShouldOffer(Enabled, Load(), balance, selected, out offer);
+        return UpgradeOfferRules.ShouldOfferAny(Enabled, Load(), balance, selected, out offer, out affordable);
+    }
+
+    // The flown ship's next upgrade: its next colour, else (past the last colour) the step DustOffer.NextUpgradePrice
+    // names (a limit-break step once that is wired; skin 0: the card never buys it). price 0 = none.
+    public static UpgradeOfferRules.Candidate NextUpgrade(int id)
+    {
+        var skin = NextSkin(id);
+        if (skin.price > 0f) return skin;
+        if (!ShipId.IsValid(id) || !ShipId.IsOwned(id) || DustOffer.NextUpgradePrice == null) return default(UpgradeOfferRules.Candidate);
+        int? price = DustOffer.NextUpgradePrice(id);
+        if (!price.HasValue || price.Value <= 0) return default(UpgradeOfferRules.Candidate);
+        return new UpgradeOfferRules.Candidate
+        {
+            shipId = id, skin = 0, price = price.Value,
+            title = (ShipId.NameOf(id) ?? "SHIP").ToUpperInvariant(), detail = "NEXT UPGRADE",
+        };
     }
 
     // The next unbought colour of an owned dust ship (the flown one); price 0 = none left.
@@ -89,6 +114,7 @@ public static class UpgradeOfferStore
     // Spends the dust and grants the item. A buy restarts the backoff cycle.
     public static bool Buy(UpgradeOfferRules.Candidate c)
     {
+        if (c.skin <= 0) return false;   // a step without a colour is bought in the dock only
         if (ShipSkins.TryPurchase(c.shipId, c.skin) != ShipSkins.PurchaseResult.Bought) return false;
         // The run's ledger and score still hold the pre-purchase balance and
         // would write it back over the spend (StarDustLedger.Spend).

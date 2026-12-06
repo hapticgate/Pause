@@ -607,7 +607,7 @@ public static class PowerUpsLeaderboardTest
         panel.SelectBoard(LeaderboardBoards.BoostedRuns);
         Check("panel: populated", panel.CurrentState == LeaderboardPanel.State.Populated && panel.RowCount == 5);
         var rows = panel.PanelRoot.Find("List/Rows");
-        Check("panel: row 0 star dust and worlds", rows.Find("Row0/Stats").GetComponent<Text>().text == "DUST 1.2K\nWORLDS 12");
+        Check("panel: row 0 star dust and worlds", rows.Find("Row0/Stats").GetComponent<Text>().text == "DUST 1.23K\nWORLDS 12");
         Check("panel: row 0 shows its two power-up icons", IconNames(rows.Find("Row0/PowerUps")) == "booster_dust_x2,booster_hazard_clear");
         Check("panel: row 1 shows the Dust x2 icon", IconNames(rows.Find("Row1/PowerUps")) == "booster_dust_x2");
         Check("panel: row 2 shows the Clear icon", IconNames(rows.Find("Row2/PowerUps")) == "booster_hazard_clear");
@@ -641,7 +641,7 @@ public static class PowerUpsLeaderboardTest
         Check("panel: tabs keep their 100-unit tap target", taps);
         // the name column must stay readable at the narrowest panel
         Check("panel: the name column keeps at least 80 units at the design width", panel.BoostedNameWidth >= 80f);
-        Check("panel: compact counts", LeaderboardPanel.Compact(999) == "999" && LeaderboardPanel.Compact(1234) == "1.2K" && LeaderboardPanel.Compact(9999) == "9.9K" && LeaderboardPanel.Compact(12345) == "12K" && LeaderboardPanel.Compact(2500000) == "2M" && LeaderboardPanel.Compact(0) == "0");
+        Check("panel: compact counts", LeaderboardPanel.Compact(999) == "999" && LeaderboardPanel.Compact(1234) == "1.23K" && LeaderboardPanel.Compact(9999) == "9.99K" && LeaderboardPanel.Compact(12345) == "12.3K" && LeaderboardPanel.Compact(2500000) == "2.5M" && LeaderboardPanel.Compact(0) == "0");
 
         // a store with no tags at all (Game Center): rows blank, no crash
         var bare = new FakeLeaderboards();

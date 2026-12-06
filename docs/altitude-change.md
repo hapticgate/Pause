@@ -381,14 +381,13 @@ reads as falling out of the sky through cloud:
 - **Three cloud layers** lie between cruise and the ground, 15 banks in all (6 far, 5 mid, 4 near). They condense under the
   ship over the last .6 s of "DESCENDING"; as it drops they rush **up and outward** past the camera in perspective (size and
   distance from the centre both go as 1 / the bank's distance), the near layer first (.40 of the dive), then the mid (.51),
-  then the far (.62), so the layers separate as the ship falls. A bank **thins as it grows**, stepping through four
-  pre-dissolved drawings of itself (eroded edges, then chunky holes), and is drawn over the ship once it is 2.6x its size
-  (it is going past). The ground's own scale is unchanged (one factor for every ground holder: every keep-out holds).
+  then the far (.62), so the layers separate as the ship falls. A bank **thins as it grows** (its alpha, from 2.2x to 6.2x
+  its size), and is drawn over the ship once it is 2.6x its size (it is going past). The ground's own scale is unchanged (one factor for every ground holder: every keep-out holds).
 - **The punch** at .5 of the dive (1.2 s in): a world-tinted **whiteout** (peak .62, about .3 s wide: the ship and its
   shots stay visible), a **camera kick** of .045 (`CameraKick`), and a **whoosh** (the Dove's gust take,
   `Audio/Ultimate/Dove/gust_v2`, pitched to .78; `AltitudeSfx.Whoosh`), started at .36 so its swell lands on the punch.
-- **After it** the ground is clear and **wisps** (10, pooled) stream off the edges of the view, into the first .7 s of the
-  low pass.
+- **After it** the ground is clear and small crisp pixel **streaks** (10, pooled) stream off the edges of the view, into the
+  first .7 s of the low pass: the mix's fast, near-camera part (speed and parallax; never a bank).
 - **The pull** (playtest of #615, again: "gravity pulling... something scary in the middle of a fight as enemies disappear
   in the clouds as player is pulled down into lower altitudes shaking left and right barrel rolling"). On the dive's own
   2.4 s, a PAUSE holding every part (the danger card that names it, "GRAVITY WELL", is the banner's, from the dive's first
@@ -421,47 +420,46 @@ reads as falling out of the sky through cloud:
 - **The cannons** are seeded at .44 of the dive (was .35), as the near banks go by and the whiteout comes, and have faded in
   (.7 s) by .74, before the ship levels out.
 
-| World | Cloud | Palette (light, mid, shadow, deep) | Shape |
-|-------|-------|------------------------------------|-------|
-| Storm | thunderheads | lavender-grey to bruised navy, a few lightning-lit rims | 5 big lobes |
-| Frost | snow haze | white, blue shadows | 8 lobes, wider |
-| Desert | dust haze | ochre | 10 lobes, flat, holed |
-| Tide | sea mist | grey-green | 9 lobes, flat, holed |
-| Verdant | humid cloud | green-grey | 7 lobes |
-| Ember | ash and smoke | warm greys, embers glinting in the folds | 8 lobes, rough |
-
-**Art:** drawn by script, crisp pixel art: each bank is a top-down cluster of lobes in four tones of the world's palette, lit
-from the upper left, with Bayer-dithered edges and tone steps; hard alpha (every texel clear or drawn), point filtered, never
-cut by its cell. One 400 x 256 atlas a world (four shapes x four dissolve levels, a wisp, a texel for the whiteout), drawn one
-shape a frame while "DESCENDING" is up. The painted planetfall decks (`AltitudeVeil`) now only brush a denied climb; the veil
+**Art (1.3.0, user: "i like these clouds ... i dont like these clouds ... use the first clouds i showed you for around the level
+and for gravity rush ... and for gravity pull maybe a mix of both"):** every bank is the world's **own soft painted cloud**,
+the banks of its ceiling (the deck the planetfall drops through, `cloud_bank_*` in its `weather` atlas) and its wisps
+(`cloud_wisp_*`), drawn in the world's own ceiling material (its grade and alpha thickening) and tint
+(`BackdropDirector.SoftClouds`): Storm's thunderheads, Frost's snow cloud, Desert's dust haze, Tide's sea mist, Verdant's
+spore cloud, Ember's ash. Borrowed from the live backdrop, never copied: no texture is made or read for them. The script-drawn
+pixel banks (four-tone lobes, Bayer dither, dissolve steps, hard drop shadows) are gone. The only crisp pixels left are the
+dive's streaks and the whiteout's texel (one 16 x 40 atlas a world); the whiteout, the streaks and the swallow's sink take the
+entry cloud decks' tones (`EntryClouds`). The painted planetfall decks (`AltitudeVeil`) only brush a denied climb; the veil
 keeps the speed lines.
 
 **Sorting:** a bank below the ship at -17..-15 (over the backdrop, under the weather); going by it, the wisps and the whiteout
 at 48..51 (over the ship and the elites, under the bullets, floaties and every HUD sprite): the HUD reads through the move.
 
-**Cost:** everything is pooled with the atlas; a frame moves, scales and re-sprites 15 banks, 10 wisps and the whiteout and
+**Cost:** everything is pooled; a frame moves, scales, tints and re-sprites 15 banks, 10 wisps and the whiteout and
 allocates nothing (`AltitudeChangeTest`). A PAUSE holds it all as a still frame.
 
 ### Clouds at the ship's height
 
 User, 2026-12-01: "since we are so high have the ship pass clouds on the same plane sometimes, like when we rise up above the
 clouds from ascending, have the clouds stay and drift away slowly vs just disappear ... and sometimes just in general have the
-clouds be there". These are the dive's own pixel banks out at the ship's altitude (`AltitudeClouds`' air banks, the same pool
-and atlas, kept for the whole planet visit). They are **not** the cloud shadows (`CloudShadowLayer`: clouds far above, seen
+clouds be there". These are the world's own soft painted banks out at the ship's altitude (`AltitudeClouds`' air banks, the
+same pool, kept for the whole planet visit). They are **not** the cloud shadows (`CloudShadowLayer`: clouds far above, seen
 only as shadows on the ground), which are unchanged.
 
 - **The linger.** The climb (the scheduled one, a forced one, the way out after a low boss and its ALTITUDE RESTORED) no
-  longer dissolves its banks away at the top: it leaves them at the first dissolve step, and they stay below the ship,
+  longer clears its banks away at the top: it leaves them a little thinned, and they stay below the ship,
   scroll slowly down with the world (`LingerFall` .06 view heights / s for the far layer, x1.4 / x1.9 for the mid and near
-  ones: parallax), drift sideways on a shared breeze at each bank's own pace (`LingerDrift`), and thin out by the dithered
-  dissolve: the near layer over 5.6 s, the far one over `LingerSeconds` 8. Still there 2 s after the climb, gone by about 8.
+  ones: parallax), drift sideways on a shared breeze at each bank's own pace (`LingerDrift`), and fade out: the near layer over 5.6 s, the far one over `LingerSeconds` 8. Still there 2 s after the climb, gone by about 8.
   The boss coming out or the run ending hurries what is left off in .6 s.
 - **The cruise banks.** At cruise, now and then a group drifts by, sized to the view (a bank is .6-1.2 of its half width
-  across, not a puff): 3-4 banks under the ship (opaque as the dive's, crossing the view in 9 s), 2-3 thin wisps at the
-  ship's height (the holed second dissolve step; .3 alpha, 6.5 s) and, in 40% of groups, a big near bank the ship flies
+  across, not a puff): 3-4 banks under the ship (.7 alpha: the ground reads through, crossing the view in 9 s), 2-3 of the
+  world's wisps at the ship's height (.3 alpha, 6.5 s) and, in 40% of groups, a big near bank the ship flies
   across (.34 alpha, 4.8 s, laid on the ship's lane). One group every 25-45 s of calm cruise, start to start; the first 10-30 s into the visit. Each world's own
   cloud: Storm's thunderheads, Desert's dust haze, Ember's ash, Frost's snow haze, Tide's sea mist, Verdant's humid cloud.
   None in Space.
+- **The rush groups** (the gravity run down low): from 3-5 s after the pull, one every 7-11 s until `RushRoom` (5 s) before
+  the wind-down or the boss warning: 2-3 banks at .5 alpha sliding by fast (3.4 s across) **under the ground cannons**
+  (`RushUnderOrder`, low mist over every backdrop layer: never hiding a gun) and, in half of them, one faint wisp at the ship's
+  height (.22, 2.4 s). They thin out in .5 s when the run ends (wind-down, boss, card); `AltitudeAirCloudsTest` (Rush).
 - **When.** A group shows only through calm cruise: a live planet level, at cruise (or back at cruise after the pass), no
   danger card, no glitch card, no boss warning, intro or fight, no entry, transition or way out. It starts only with
   `CruiseGroupSeconds` (12 s) of room before the dive's warning and the boss warning. A group under way when one of those
@@ -476,9 +474,57 @@ only as shadows on the ground), which are unchanged.
   group waits while the shadows alone already take most of that. A bank never sits on the ship while a cloud shadow is on it
   too: it fades out of the way as the two come within `AirShipMargin` of each other, and goes at once if the ship darts
   under both.
-- **Cost.** No new texture or renderer: the 15 pooled bank renderers and the world's atlas, built one shape a frame (ahead of
-  the first group, or with "DESCENDING"); a frame allocates nothing (`AltitudeAirCloudsTest`); scaled dt, so a PAUSE holds
+- **Cost.** No new texture or renderer: the 15 pooled bank renderers and the backdrop's own weather atlas, made a moment
+  ahead of the first group (or with "DESCENDING"); a frame allocates nothing (`AltitudeAirCloudsTest`); scaled dt, so a PAUSE holds
   it. The knobs are in `AltitudeTuning` ("clouds at the ship's own altitude").
+
+## The gravity run (1.3.0)
+
+The low section from **the pull** (the dive's first frame) until **the boss approach** (the wind-down's "ASCENDING"; on a
+low boss world the denied climb's "ASCENDING") is an adrenaline rush. `GravityRun` owns the window (`Pulling`, `Active`,
+`ElitesHeld`); every number is in `GravityRunTuning`.
+
+**Clouds come in first.** Over the last `CloudBuildSeconds` (1.6 s) of "DESCENDING", `AltitudeClouds` builds the cover:
+held wisps first (the first 40 %, up to alpha .55), then the banks condensing thin to thick from 25 % of the build while
+they grow to 1.7x. Only once the cover is up does the pull start and the board sink into it (`AltitudeSwallow`).
+
+**Elites: always engageable down low.** Root cause of "unkillable" elites: the dogfight's break-off cycle
+(`EliteDogfight.Fly` -> `EliteShip.BreakOff` -> Hide: untouchable, off the board for the loop, shadow and re-entry) kept each
+elite out of reach 40-55 % of its time; the last-heart hide, the timed retreat (`engageLeft`), Verdant's roamers going
+offstage and shield links / plates against 1-heart drone bolts did the rest, so the pass wound down before they died. Down
+low (`EliteShip.RushHeld`) none of those apply: no break-off, no hide, no retreat, no roaming offstage, held under
+`ReachTop` (.72 of the view), the guns hit it x`GunEliteDamage` (2) through its shields. During the pull every elite leaves
+quietly, takes no damage and starts no attack.
+
+**Rewards** (exactly inside the window): star dust x3, every atom kind x2 (clocks run x2, every 2nd atom charged to the
+planet's allowance), drone fire rate x1.5 (`FloatieTuning.Cooldown`).
+
+**Feel:** a warm amber edge vignette pulsing on the song's beat, the song's pitch x1.05, a light heartbeat haptic every 2
+beats, the speed lines held brighter (.22).
+
+**Rush guns:** removed in 1.3.0 before release (user: "normal attoms and drone upgrades is enough"). The gravity run has no
+pickups of its own: its rewards are the x3 dust, x2 atoms and the faster drone guns.
+
+**Cannon varieties.** A 4th cannon per world (24 types), all long guns, each through the same budget:
+Rail (Frost "Glacier Rail", Tide "Harpoon Rail": a .6 s glint, then 4 slugs on one point .22 s apart),
+Cross (Verdant "Bramble Cross", Storm "Arc Cross": a 9-shell X round the led point, centre first, arms two steps out),
+Bracket (Ember "Caldera Bracket", Desert "Dust Bracket": two ranging pairs either side, the killing shell .32 s later).
+Every pass places the run's gun second (`GroundCannonTuning.TypeAt`: 1, 4, 2, 3). Art: PixelLab, `Altitude/<world>_cannon_4_base|turret`, `<world>_round_4`.
+
+**One cannon family (1.3.0).** All 24 types are redrawn on PixelLab in the 4th types' style (each generation given its
+world's 4th-type sprites as the forced palette); a battery's tubes are drawn onto its housing at exactly `TubeX`. Every turret
+strip is `TurretFrames` (8) cells of 192: idle, hum, aim, charge, glint, fire, cool, wreck (`GroundCannonTuning.Frame*`).
+A turret HUMS at rest (`HumOn` of every `HumEvery` s), lights its sight while slewing after the ship (AIM: turning faster
+than `AimTurnRate`), winds up through its own glint (CHARGE for `ChargeShare` of it, then GLINT -- the Rail's long
+.6 s tell included), FIRES (the cell's own 3 px kick plus the pixel-snapped `RecoilKick`, the flash, a smoke puff off the
+mouth), COOLS (`CoolSeconds`), and is a charred bent WRECK once an elite crashes on it.
+
+**The tell is the shot.** Through its glint a turret's aim point IS the led point (`CannonAim.Lead`, every frame) and the
+barrel turns onto it at `TurretTurnRate`; the salvo is laid along that barrel (where its line crosses the led point's row,
+`GroundCannons.AlongBarrel`), so the barrel that glinted is the barrel that fires. Only a barrel more than `LayMaxSlack` off
+is laid onto the led point.
+
+Tests: `GravityRunTest` (`make test-fast SUITES=GravityRunTest`).
 
 ## Feel
 
@@ -623,7 +669,7 @@ Previews compare the same patch of ground at cruise and low at 1:1 phone pixels 
   real backdrop: one scale on every ground holder, none on the air, pieces at `root + k p`, pinned pieces pinned, the
   ground covering the view on 8 screens, the veil, PAUSE; **the descent** (Tide, Storm, Desert live: the dive at least
   2 s, the clouds built before it, three layers under the ship then past it, one whiteout, whoosh and kick at the punch,
-  wisps after, all gone low, the lighter climb and its banks lingering at cruise, the dive shield; every world's cloud art crisp and its own; no allocation
+  wisps after, all gone low, the lighter climb and its banks lingering at cruise, the dive shield; every world's cloud its own soft painted cloud; no allocation
   a frame; PAUSE holds the banks).
 - **`AltitudeAirCloudsTest`:** the linger after a climb on Frost and Tide (still drawn at +2 s, drifting down and sideways,
   gone by +10 s, below the ship) and held by a PAUSE; on every planet the cruise cadence (the first group 10-30 s in, then

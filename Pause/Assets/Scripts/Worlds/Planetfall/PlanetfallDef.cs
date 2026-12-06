@@ -349,4 +349,13 @@ public static class PlanetfallCatalog
         foreach (var d in Defs) if (d.world == to) return d;
         return null;
     }
+
+    // The planetfall that lands on `world`, wherever the ship comes from (the orbit slingshot's end: OrbitSling,
+    // WorldManager.SlingAdvance), or null (Space has none; planetfalls off).
+    public static PlanetfallDef Into(int world)
+    {
+        if (!Enabled || world < 1) return null;
+        foreach (var d in Defs) if (d.world == world) return d;
+        return null;
+    }
 }

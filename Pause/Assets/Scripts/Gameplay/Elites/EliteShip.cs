@@ -1010,7 +1010,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
 
     public void ForceLiftOff() { if (State == EliteState.Parked) { stateTime = parkSeconds; } }
     // (a forced attack runs whatever is in its way: no hold, jink or break-off)
-    public void ForceAttack() { if (State == EliteState.Follow || State == EliteState.Join) { State = EliteState.Follow; cooldown = 0f; escapeLeft = 0f; forcedAttack = true; BeginAttack(); } }
+    public void ForceAttack() { if (GravityRun.Pulling) return; if (State == EliteState.Follow || State == EliteState.Join) { State = EliteState.Follow; cooldown = 0f; escapeLeft = 0f; forcedAttack = true; BeginAttack(); } }
     public void SetSeen(Vector2 p) { seen = p; lastPlayer = p; follow = p; if (!aimLocked) aimSeen = p; havePlayer = true; lost = false; }
     public float ParkSeconds => parkSeconds;
 }

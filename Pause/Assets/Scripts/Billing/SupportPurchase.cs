@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Star dust packs: repeatable real-money one-time Google Play products (the
-// Packs table below: $4 pays 850 star dust, $10 pays 2,500, $20 pays 6,000)
+// Packs table below: $3.99 pays 1,000 star dust, $9.99 pays 3,000, $19.99 pays 10,000; 1.3.0 -- the ids keep the old amounts)
 // that each pay their dust every time they are bought. (The class and the
 // support_developer_* product ids keep their old names; the player-visible
 // text no longer says "support the developer".) Adding a pack is one row in Packs.
@@ -31,7 +31,7 @@ public static class SupportPurchase
         public readonly string id;          // stable short id
         public readonly string productId;   // the Play Console product id
         public readonly int dust;
-        public readonly string label;       // "+850 STAR DUST"
+        public readonly string label;       // "+1,000 STAR DUST"
         public readonly string grantedMessage;
 
         // The store's formatted price ("$3.99"), null while unknown or unavailable.
@@ -70,16 +70,18 @@ public static class SupportPurchase
             return true;
         }
 
-        public void EndBuy() { Buying = false; }
+        // The sheet closed, whatever the outcome. Also ends a "short on stardust" offer's bonus arm for this pack
+        // (DustOfferBonus.OnBuyEnded), unless it is held for a deferred purchase.
+        public void EndBuy() { Buying = false; DustOfferBonus.OnBuyEnded(this); }
 
         internal void Reset() { Price = null; Buying = false; LaunchFlow = null; }
     }
 
     // The pack table, in Shop order (smallest first). Add a pack by adding a row (and the same
     // product id in the Play Console).
-    public static readonly Pack Small = new Pack("support850", "support_developer_850", 850);
-    public static readonly Pack Large = new Pack("support2500", "support_developer_2500", 2500);
-    public static readonly Pack Huge = new Pack("stardust6000", "stardust_6000", 6000);
+    public static readonly Pack Small = new Pack("support850", "support_developer_850", 1000);
+    public static readonly Pack Large = new Pack("support2500", "support_developer_2500", 3000);
+    public static readonly Pack Huge = new Pack("stardust6000", "stardust_6000", 10000);
     public static readonly Pack[] Packs = { Small, Large, Huge };
 
     // Purchase tokens already paid whose consume has not been confirmed yet,
@@ -107,8 +109,17 @@ public static class SupportPurchase
     // Raised when any price arrives or goes away, so the Shop redraws.
     public static event Action Changed;
 
-    // Raised after dust is paid, with the amount.
+    // Raised after dust is paid, with the amount (the pack's dust plus any offer bonus).
     public static event Action<int> Rewarded;
+
+    // The toast for the last grant: "+3,000 star dust" or "+3,000 star dust +750 bonus".
+    public static string LastGrantedMessage { get; private set; }
+
+    public static string GrantedMessage(Pack pack, int bonus)
+    {
+        if (pack == null) return "";
+        return bonus > 0 ? pack.grantedMessage + " +" + bonus.ToString("N0") + " bonus" : pack.grantedMessage;
+    }
 
     static readonly HashSet<string> consuming = new HashSet<string>();
     // Tokens whose consume succeeded this session. The store's owned list is
@@ -124,8 +135,9 @@ public static class SupportPurchase
     {
         var pack = ForProduct(purchase.productId);
         if (pack == null) return Result.Ignored;
-        // Not paid yet: wait for it to become Purchased.
-        if (purchase.state == PlayPurchaseState.Pending) return Result.Pending;
+        // Not paid yet: wait for it to become Purchased. Bought through the dust offer, its bonus is promised to this
+        // purchase now (the arm ends with the sheet).
+        if (purchase.state == PlayPurchaseState.Pending) { DustOfferBonus.Promise(purchase.token, pack); return Result.Pending; }
         if (purchase.state != PlayPurchaseState.Purchased || string.IsNullOrEmpty(purchase.token)) return Result.Ignored;
 
         string token = purchase.token;
@@ -135,16 +147,19 @@ public static class SupportPurchase
         bool fresh = !granted.Contains(token) && !IapDustLedger.WasGranted(token);
         if (fresh)
         {
-            // The token, the dust and the IAP ledger entry land in one save, so a kill can't pay (or count)
-            // without remembering it.
+            // The token, the dust, the IAP ledger entry and the offer bonus's paid mark land in one save, so a kill
+            // can't pay (or count) without remembering it. The IAP ledger records the PACK's dust only: the offer's
+            // bonus is a gift, not real-money dust (DustOfferBonus), so a reset refunds it like earned dust.
             granted.Add(token);
             PlayerPrefs.SetString(GrantedKey, string.Join("\n", granted));
             IapDustLedger.Record(token, pack.dust);
-            StarDustLedger.Grant(pack.dust);
+            int bonus = DustOfferBonus.Claim(token, pack);
+            StarDustLedger.Grant(pack.dust + bonus);
             PrefsSaver.SaveNow();
-            Debug.Log("[Support] granted " + pack.dust + " star dust");
+            LastGrantedMessage = GrantedMessage(pack, bonus);
+            Debug.Log("[Support] granted " + pack.dust + " star dust" + (bonus > 0 ? " + " + bonus + " offer bonus" : ""));
             var handler = Rewarded;
-            if (handler != null) handler(pack.dust);
+            if (handler != null) handler(pack.dust + bonus);
         }
 
         // Duplicate deliveries (launch query + live callback) share one consume.

@@ -140,7 +140,8 @@ public static class AltitudeTuning
         return false;
     }
 
-    // ---- the cloud the dive punches through: AltitudeClouds (three layers of crisp pixel banks, the whiteout, the wisps) ----
+    // ---- the cloud the dive punches through: AltitudeClouds (three layers of the world's soft painted banks, the whiteout, the
+    // crisp streaks after the punch) ----
     // ---- and AltitudeVeil (the planetfall speed lines; its painted decks only brush a denied climb) ----
     public const float VeilStallPeak = .45f;        // deck alpha at the middle of a denied climb (x .45: a brush)
     public const float VeilZoomThrough = 3f;        // the deck's art grows this much over a move
@@ -149,8 +150,8 @@ public static class AltitudeTuning
     // ---- clouds at the ship's own altitude (AltitudeClouds' air banks; user, 2026-12-01: "since we are so high have the ship
     // pass clouds on the same plane sometimes ... when we rise up above the clouds from ascending, have the clouds stay and drift
     // away slowly vs just disappear ... and sometimes just in general have the clouds be there") ----
-    // Not the cloud SHADOWS (CloudShadowLayer: clouds far above, seen only as shadows on the ground): these are the dive's own
-    // pixel banks, out at the ship's height. Both layers together never cover more than AirCoverCap of the view, and a bank never
+    // Not the cloud SHADOWS (CloudShadowLayer: clouds far above, seen only as shadows on the ground): these are the world's own
+    // soft painted banks (its ceiling and wisps; user, 1.3.0: "i like these clouds"), out at the ship's height. Both layers together never cover more than AirCoverCap of the view, and a bank never
     // sits on the ship while a cloud shadow is on it too.
     // THE LINGER: the banks the climb came up through stay below the ship at the top, drift and thin out.
     public const float LingerSeconds = 8f;          // the last (far) layer is gone this long after the climb; the near one sooner
@@ -167,9 +168,18 @@ public static class AltitudeTuning
     public const float CruiseWispCross = 6.5f;      // ... a wisp at the ship's height
     public const float CruiseNearCross = 4.8f;      // ... the near bank the ship flies through (nearest: fastest)
     public const float CruiseNearChance = .4f;      // share of groups with a near bank
-    public const float CruiseUnderAlpha = .85f;     // the banks under the ship (as the dive's)
+    public const float CruiseUnderAlpha = .7f;      // the banks under the ship (soft: the ground still reads through them)
     public const float CruiseWispAlpha = .3f, CruiseNearAlpha = .34f;   // at the ship's height: see-through
     public const float ShipPlaneAlphaCap = .35f;    // nothing at the ship's height is ever drawn more opaque than this
+    // THE RUSH GROUPS (the gravity run down low; user, 1.3.0: "use the first clouds ... for gravity rush"): lighter and faster
+    // than a cruise group -- the speed of the run under the fight, never a wall over it.
+    public const float RushFirstMin = 3f, RushFirstMax = 5f;          // seconds into the run (after the pull) to the first
+    public const float RushEveryMin = 7f, RushEveryMax = 11f;         // ... then from one to the next, start to start
+    public const float RushRoom = 5f;               // none starts this close to the wind-down or the boss warning
+    public const float RushUnderCross = 3.4f;       // seconds a bank under the ship takes to cross the view (down low: fast)
+    public const float RushWispCross = 2.4f;        // ... a wisp at the ship's height
+    public const float RushUnderAlpha = .5f, RushWispAlpha = .22f;    // lighter than at cruise: the fight reads through them
+    public const float RushWispChance = .5f;        // share of rush groups with a wisp at the ship's height
     public const float CruiseOutSeconds = .5f;      // a card, the boss or the warning comes: the group thins out this fast
     public const float AirCoverCap = .65f;          // the air banks and the cloud shadows together cover at most this of the view ...
     public const float AirCoverResume = .58f;       // ... and the banks come back once there is this much room again

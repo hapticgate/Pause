@@ -10,6 +10,9 @@ using System.Collections.Generic;
 //   achievement/kill counters
 //   HasDoneTut                       true if either side has it
 //   owned hull skins                 union
+//   limit break steps (per ship,     max per ship (ShipLimitBreak: hearts and drones apart);
+//   limitHearts / limitDrones)       a step only the OTHER side has is paid for from the newer
+//                                    balance (UnpaidPurchases), like a ship or a skin
 //   codex discoveries               union
 //   codex NEW markers                union of both sides' NEW, minus any entry
 //                                    the other side already cleared (known there
@@ -29,8 +32,15 @@ using System.Collections.Generic;
 //                                    (a Season 1 save meeting a Season 2 one: Season2Migration.Merge)
 //   real-money dust ledger           purchases: set union by purchase id (IapDustLedger);
 //                                    iapResetSeason: max
+//   planet skips (PlanetSkip)       skipped / reached world masks: OR (a world is locked while
+//                                    skipped and not reached); planetSkips: max; skipRewarded: OR
+//   currency, first skip             plus PlanetSkip.FirstSkipDust when only the OTHER side was paid
+//                                    the first-skip reward (SkipRewardMissing): the merged flag is set,
+//                                    so it is paid exactly once and never lost to the newer balance
 //   fusion log (COMBOS)              per fusion: larger count, larger best chain,
 //                                    earlier first day (FusionDiscoveryStore.Merge)
+//   ultimateMode (UltimateSettings)  the newer side's, unless it has none (0: a save from before 1.3.0),
+//                                    then the other side's: a choice is never erased by an old save
 //   currency, spawnShip,             from whichever side has the newer
 //   currentWorld, startWorld,        savedAtUtc (local wins a tie). A side with
 //   equipped skins                   no progress at all (HasProgress false: a
@@ -103,7 +113,8 @@ public static class ProgressMerge
         MergeCodex(local, cloud, out seen, out fresh, out acked);
 
         var other = cloudNewer ? local : cloud;
-        float currency = newer.currency - UnpaidPurchases(newer, other) + (packTopUp ? PackDustMissing(newer, other) : 0f);
+        float currency = newer.currency - UnpaidPurchases(newer, other) + (packTopUp ? PackDustMissing(newer, other) : 0f) +
+                         SkipRewardMissing(newer, other);
         if (currency < 0f) currency = 0f;
 
         int highestWorld = Math.Max(local.highestWorld, cloud.highestWorld);
@@ -115,6 +126,7 @@ public static class ProgressMerge
             spawnShip = newer.spawnShip,
             currentWorld = Math.Min(newer.currentWorld, highestWorld),
             startWorld = newer.startWorld,
+            ultimateMode = UltimateSettings.MergeSync(newer.ultimateMode, other.ultimateMode),
             boughtShips = new List<int>(ships).ToArray(),
             highestSpeed = Math.Max(local.highestSpeed, cloud.highestSpeed),
             // A legacy score cannot resurrect a record reset for the new scoring system.
@@ -126,6 +138,8 @@ public static class ProgressMerge
             hasDoneTut = local.hasDoneTut || cloud.hasDoneTut,
             counters = mergedCounters.ToArray(),
             ownedSkins = new List<int>(skins).ToArray(),
+            limitHearts = MergeLimit(local.limitHearts, cloud.limitHearts),
+            limitDrones = MergeLimit(local.limitDrones, cloud.limitDrones),
             equippedSkins = (int[])(newer.equippedSkins ?? new int[0]).Clone(),
             codexSeen = seen,
             codexNew = fresh,
@@ -156,6 +170,10 @@ public static class ProgressMerge
             // Real-money dust: one entry per purchase id, so the union never counts a purchase twice nor drops one.
             iapDustPurchases = IapDustLedger.Union(local.iapDustPurchases, cloud.iapDustPurchases),
             iapResetSeason = Math.Max(local.iapResetSeason, cloud.iapResetSeason),
+            skippedWorlds = local.skippedWorlds | cloud.skippedWorlds,
+            reachedWorlds = local.reachedWorlds | cloud.reachedWorlds,
+            skipRewarded = local.skipRewarded || cloud.skipRewarded,
+            planetSkips = Math.Max(local.planetSkips, cloud.planetSkips),
         };
         return result;
     }
@@ -176,7 +194,47 @@ public static class ProgressMerge
                 int id = code / ProgressSnapshot.SkinCode, skin = code % ProgressSnapshot.SkinCode;
                 total += ShipSkins.PriceOf(id, skin);
             }
-        return total + UnpaidBoosters(newer, other);
+        return total + UnpaidBoosters(newer, other) + UnpaidLimitBreak(newer, other);
+    }
+
+    // Limit-break steps per ship: the larger count of the two sides (codes id * SkinCode + count, sorted by id).
+    public static int[] MergeLimit(int[] a, int[] b)
+    {
+        var merged = ProgressSnapshot.LimitCounts(a);
+        foreach (var pair in ProgressSnapshot.LimitCounts(b))
+        {
+            int have;
+            merged[pair.Key] = merged.TryGetValue(pair.Key, out have) ? Math.Max(have, pair.Value) : pair.Value;
+        }
+        var ids = new List<int>(merged.Keys);
+        ids.Sort();
+        var codes = new List<int>();
+        foreach (int id in ids) codes.Add(id * ProgressSnapshot.SkinCode + merged[id]);
+        return codes.ToArray();
+    }
+
+    // The dust of the limit-break steps `other` bought that `newer` has not: the price ladders are per kind, so the cost of the
+    // merged count less newer's own is exactly what those steps cost (ShipLimitBreak.CostOf).
+    // Zero when newer's blob has no limit-break fields at all (a build before 1.3.0 rewrote it and dropped them): that
+    // device merged the other side's balance, already net of the steps, so charging here would charge them again on
+    // every such rewrite. The steps themselves are kept either way (MergeLimit).
+    public static float UnpaidLimitBreak(ProgressSnapshot newer, ProgressSnapshot other)
+    {
+        float total = 0f;
+        if (newer == null || other == null || newer.limitBreakUnknown) return 0f;
+        var nh = ProgressSnapshot.LimitCounts(newer.limitHearts); var nd = ProgressSnapshot.LimitCounts(newer.limitDrones);
+        var oh = ProgressSnapshot.LimitCounts(other.limitHearts); var od = ProgressSnapshot.LimitCounts(other.limitDrones);
+        var ids = new HashSet<int>(oh.Keys);
+        ids.UnionWith(od.Keys);
+        foreach (int id in ids)
+        {
+            int h0, d0, h1, d1;
+            nh.TryGetValue(id, out h0); nd.TryGetValue(id, out d0);
+            oh.TryGetValue(id, out h1); od.TryGetValue(id, out d1);
+            int h = Math.Max(h0, h1), d = Math.Max(d0, d1);
+            if (h > h0 || d > d0) total += ShipLimitBreak.CostOf(id, h, d) - ShipLimitBreak.CostOf(id, h0, d0);
+        }
+        return total;
     }
 
     // Real-money pack dust `other` was granted that `newer` never saw: the dust of each purchase id in other's
@@ -192,6 +250,14 @@ public static class ProgressMerge
                 total += dust;
         }
         return total;
+    }
+
+    // The first-skip reward (PlanetSkip) paid only on `other`: newer's balance never held it, so it is added once.
+    public static float SkipRewardMissing(ProgressSnapshot newer, ProgressSnapshot other)
+    {
+        // (a blob from a build before 1.3.0 has no flag to say: its balance came from a merge that may hold the reward)
+        if (newer == null || other == null || newer.planetSkipUnknown) return 0f;
+        return other.skipRewarded && !newer.skipRewarded ? PlanetSkip.FirstSkipDust : 0f;
     }
 
     // Boosters bought only on `other` (more purchases than newer knows of): the max keeps them, so newer's balance pays for them.

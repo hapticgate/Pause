@@ -93,7 +93,9 @@ public static class ScreenFitScreens
         new FitScreen { id = "shop", fullBleed = true, scene = "startS4", title = "Shop: every product priced", stage = r => ShopScreen(r, 0) },
         new FitScreen { id = "shop-owned-gated", fullBleed = true, scene = "startS4", title = "Shop: Remove Ads owned, Paragon gated (OWN 5 SHIPS)", stage = r => ShopScreen(r, 1) },
         new FitScreen { id = "shop-unavailable", fullBleed = true, scene = "startS4", title = "Shop: no store (iOS / editor / no price)", stage = r => ShopScreen(r, 2) },
-        new FitScreen { id = "options", fullBleed = true, scene = "leaderboardS3", title = "Options: developer rows", stage = r => Options(r, 0) },
+        new FitScreen { id = "options", fullBleed = true, scene = "leaderboardS3", title = "Options: developer build, developer mode on (the player's column + DEVELOPER MENU / DEVELOPER ON)", stage = r => Options(r, 0) },
+        new FitScreen { id = "developer-menu", fullBleed = true, scene = "leaderboardS3", title = "Developer menu (DeveloperMenuPanel): top", stage = r => Options(r, 11) },
+        new FitScreen { id = "developer-menu-end", fullBleed = true, scene = "leaderboardS3", title = "Developer menu (DeveloperMenuPanel): scrolled to the end", stage = r => Options(r, 12) },
         new FitScreen { id = "options-player", fullBleed = true, scene = "leaderboardS3", title = "Options: player build, switches and sliders grouped", stage = r => StagePlayerOptions(r) },
         new FitScreen { id = "options-start-world", fullBleed = true, scene = "leaderboardS3", title = "Options: START WORLD row (unlocked)", stage = r => Options(r, 3) },
         new FitScreen { id = "options-start-locked", fullBleed = true, scene = "leaderboardS3", title = "Options: START WORLD row (locked)", stage = r => Options(r, 4) },
@@ -110,6 +112,7 @@ public static class ScreenFitScreens
         new FitScreen { id = "dock-popup-buy", fullBleed = true, scene = "shopS6", title = "Dock popup: unbought ship", stage = r => Dock(r, 4, false) },
         new FitScreen { id = "dock-popup-top-row", fullBleed = true, scene = "shopS6", title = "Dock popup: top-row ship (flips below)", stage = r => Dock(r, -1, false) },
         new FitScreen { id = "dock-popup-edge", fullBleed = true, scene = "shopS6", title = "Dock popup: edge-column ship", stage = r => Dock(r, -2, false) },
+        new FitScreen { id = "dock-popup-limit-cue", fullBleed = true, scene = "shopS6", title = "Dock: LIMIT BREAK cue (berth frame + pill, promoted card row)", stage = r => DockLimitCue(r, true) },
         new FitScreen { id = "game-launch", scene = "gameS1", title = "Run start: READY countdown", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Launch) },
         new FitScreen { id = "game-paused", scene = "gameS1", title = "Paused: PAUSED label, quick actions", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Paused) },
         new FitScreen { id = "game-popups", scene = "gameS1", title = "Score popups, banner, codex toast", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Popups) },
@@ -291,6 +294,63 @@ public static class ScreenFitScreens
             HomeIntro.PlayDue = dueWas;
             ColdOpen.Completed = doneWas;
             ColdOpen.LoadRun = loadWas;
+        }
+    }
+
+    // The two-lesson cold open (1.3.0) staged past the blink: the PULL BACK prompt with the ultimate charged and the
+    // demonstration at `demoPhase` (0 .. 1 of its loop; < 0: wherever it is), or -- `fire` -- the shot just after a real pull.
+    public static ColdOpen ColdOpenPullStage(ScreenFitRig rig, bool fire, float demoPhase = -1f)
+    {
+        bool? lessonWas = ColdOpen.PullLessonOverride;
+        var pullWas = ColdOpen.PullPassed;
+        var doneWas = ColdOpen.Completed;
+        ColdOpen.PullLessonOverride = true;
+        ColdOpen.PullPassed = () => { };
+        try
+        {
+            var open = ColdOpenStage(rig, 2);   // (lesson on: the tap on the ring crosses the curtain and PULL BACK lights)
+            var intro = UnityEngine.Object.FindFirstObjectByType<HomeIntro>();
+            var sim = open.Sim;
+            ColdOpen.Completed = () => { };
+            Action<float> run = seconds => { for (float t = 0f; t < seconds; t += Dt) { if (intro != null) intro.Step(Dt); open.Step(Dt); } };
+            for (int i = 0; i < 600 && !sim.charged; i++) run(Dt);
+            if (fire)
+            {
+                ColdOpenPull(open, intro, 28f, .09f);
+                run(ColdOpenSim.BossHitAt + .05f);
+            }
+            else if (demoPhase >= 0f)
+                for (int i = 0; i < 400 && Mathf.Abs(Mathf.Repeat(sim.clock, ColdOpenSim.PullLoopSeconds) / ColdOpenSim.PullLoopSeconds - demoPhase) > .01f; i++) run(Dt);
+            rig.Sync();
+            Canvas.ForceUpdateCanvases();
+            open.Step(1e-4f);
+            rig.Sync();
+            return open;
+        }
+        finally
+        {
+            ColdOpen.PullLessonOverride = lessonWas;
+            ColdOpen.PullPassed = pullWas;
+            ColdOpen.Completed = doneWas;
+        }
+    }
+
+    // One pull of the held finger in the cold open: `mm` millimetres straight down in `seconds` (a minimum-jerk
+    // stroke, as a hand makes it), frame by frame. The finger stays down after it.
+    public static void ColdOpenPull(ColdOpen open, HomeIntro intro, float mm, float seconds)
+    {
+        var sim = open.Sim;
+        Vector2 from = sim.ship - sim.Perch;
+        sim.Move(from);
+        for (int i = 0; i < 12; i++) { if (intro != null) intro.Step(Dt); open.Step(Dt); }   // a steady hand first
+        float travel = mm / sim.MmPerUnit;
+        int frames = Mathf.Max(1, Mathf.CeilToInt(seconds / Dt));
+        for (int i = 1; i <= frames; i++)
+        {
+            float u = Mathf.Clamp01(i * Dt / seconds), k = u * u * u * (10f - 15f * u + 6f * u * u);
+            sim.Move(from + Vector2.down * travel * k);
+            if (intro != null) intro.Step(Dt);
+            open.Step(Dt);
         }
     }
 
@@ -516,6 +576,7 @@ public static class ScreenFitScreens
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
         Add<SoundOptions>("~SoundOptions");
+        Add<UltimateOptions>("~UltimateOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();
@@ -527,7 +588,7 @@ public static class ScreenFitScreens
     {
         PlayerPrefs.SetString("HasDoneTut", "true");
         MenuStyler.StyleScene();
-        if (shot >= 3)
+        if (shot >= 3 && shot <= 10)
         {
             // The player's Options: developer mode off, a level finished (or not).
             DeveloperUnlocks.SetEnabled(false);
@@ -542,14 +603,31 @@ public static class ScreenFitScreens
         var service = new LeaderboardService(fake, () => 0f) { Ios = rig.device.ios };
         LeaderboardService.Instance = service;
         rig.Sync();
+        // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
+        Add<VibrationOptions>("~VibrationOptions");
+        Add<PerchOptions>("~PerchOptions");
+        Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
         Add<SoundOptions>("~SoundOptions");
+        Add<UltimateOptions>("~UltimateOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();   // it may change the canvas scaler
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();
         DevBadge(rig);
+        if (shot >= 11)
+        {
+            // The Developer menu over Options (DEVELOPER MENU tapped): its top, or scrolled to its last control.
+            var menu = DeveloperMenuPanel.Open(null, new Vector2(rig.W, rig.H), rig.device.Safe, true);
+            rig.Sync();
+            if (menu == null) { rig.Fail("STAGE", "developer menu", "did not open"); return; }
+            if (shot == 12 && menu.Scrolls) menu.Scroll.verticalNormalizedPosition = 0f;
+            Canvas.ForceUpdateCanvases();
+            rig.Sync();
+            rig.Ignore("Canvas");
+            return;
+        }
         if (shot >= 7)
         {
             SharedShots(rig, shot);
@@ -822,7 +900,9 @@ public static class ScreenFitScreens
             var text = name != null ? name.GetComponent<Text>() : null;
             Rect glyphs; float fontPx; bool truncated;
             if (text == null || !rig.MeasureText(text, out glyphs, out fontPx, out truncated)) continue;
-            if (glyphs.xMin < icon.xMax - 1f)
+            // on a narrow name column the mark sits on the run line under the name (LeaderboardPanel.MarkRoom): only a mark
+            // level with the name can be run into
+            if (glyphs.xMin < icon.xMax - 1f && glyphs.xMax > icon.xMin + 1f && glyphs.yMin < icon.yMax - 1f && glyphs.yMax > icon.yMin + 1f)
                 rig.Fail("LEADERBOARD", "platform mark " + img.transform.parent.name, "name runs into the mark", glyphs);
         }
         int want = StagedRows(panel);
@@ -1118,6 +1198,37 @@ public static class ScreenFitScreens
         DevBadge(rig);
     }
 
+    // The LIMIT BREAK cue (LimitBreakCue): ship 8 at its final upgrade, never broken -- its berth's electric frame and LIMIT BREAK
+    // pill, and (selected) the card's promoted LIMIT row. The one-time callout is marked seen unless `callout` asks for it.
+    internal static void DockLimitCue(ScreenFitRig rig, bool select, bool callout = false)
+    {
+        Dock(rig, 0, false);
+        for (int n = 1; n < ShipSkins.CountFor(8); n++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(8, n), 1);
+        ShipLimitBreak.SetStored(8, 0, 0);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 2600f);
+        if (callout) PlayerPrefs.DeleteKey(LimitBreakCue.CalloutSeenKey); else PlayerPrefs.SetInt(LimitBreakCue.CalloutSeenKey, 1);
+        var dock = SpaceDock.Instance;
+        dock.RefreshStatuses();
+        dock.Relayout();
+        rig.Sync();
+        dock.Relayout();
+        var bay = dock.bays[8];
+        if (bay.ShowsLimitCue) bay.LimitCueBlink.Step(.2f);
+        if (select)
+        {
+            dock.Select(8);
+            dock.bays[8].SnapPower();
+            dock.popup.SkipAppear();
+            dock.popup.SendMessage("LateUpdate");
+            dock.popup.TickLimitCue(LimitBreakCue.SweepSeconds * .45f);   // a still mid-sweep
+            Canvas.ForceUpdateCanvases();
+            PopupChecks(rig, dock, 8);
+        }
+        else if (dock.Selected > 0) dock.UndoSelection();
+        for (int k = 0; k < 20; k++)
+            foreach (var thruster in UnityEngine.Object.FindObjectsByType<ShipThruster>(FindObjectsSortMode.None)) thruster.SendMessage("LateUpdate");
+    }
+
     // The parking lot's own layout floors (DOCKLOT findings): the right mode for the shape, every bay present and
     // reachable by scrolling, bays finger-sized and not overlapping, numbers clear of each other, the lot's viewport
     // clear of the header (start-world picker included) and of Back / Lift-off.
@@ -1266,6 +1377,10 @@ public static class ScreenFitScreens
                     hits.Add(new KeyValuePair<string, Rect>(w.root.name, rig.HitRect(w.button)));
                     chips.Add(rig.PixelRect(w.body.rectTransform));
                 }
+        // the LIMIT row's +HEART / +DRONE (a maxed ship): finger-sized too
+        if (popup.LimitRowVisible)
+            foreach (ShipLimitBreak.Kind kind in System.Enum.GetValues(typeof(ShipLimitBreak.Kind)))
+                hits.Add(new KeyValuePair<string, Rect>("Limit/" + kind, rig.HitRect(popup.LimitChipFor(kind).button)));
         foreach (var kv in hits)
             if (kv.Value.width < minTap - .5f || kv.Value.height < minTap - .5f)
                 rig.Fail("POPUP", "~DockPopup/" + kv.Key, "touch target " + (kv.Value.width / rig.device.pxPerPt).ToString("F0") + "x" +

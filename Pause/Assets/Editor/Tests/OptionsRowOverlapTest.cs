@@ -5,7 +5,9 @@ using UnityEngine.UI;
 // The Options screen (leaderboardS3) built the way the player gets it -- every runtime row, PRIVACY OPTIONS
 // included -- on a spread of screens (tall Flip7, its square cover, regular, tablet, wide foldable), with
 // developer mode on and off: no two buttons may overlap. The PRIVACY OPTIONS row used to sit at -223 in dev
-// builds, on top of the Credits button at -233.
+// builds, on top of the Credits button at -233. Every build lays out the same grouped player column; a build that offers
+// developer mode adds only DEVELOPER ON / OFF and (mode on) DEVELOPER MENU on top of it (the controls live in
+// DeveloperMenuPanel), never between the player's rows.
 public static class OptionsRowOverlapTest
 {
     static int fails;
@@ -66,12 +68,10 @@ public static class OptionsRowOverlapTest
             LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
             rig.Sync();
             if (dev) Add<DeveloperOptions>("~DeveloperOptions");
-            else
-            {
-                Add<VibrationOptions>("~VibrationOptions");
-                Add<PerchOptions>("~PerchOptions");
-                Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
-            }
+            Add<VibrationOptions>("~VibrationOptions");
+            Add<PerchOptions>("~PerchOptions");
+            Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
+            Add<UltimateOptions>("~UltimateOptions");   // (1.3.0: the last of the switches)
             Add<SoundOptions>("~SoundOptions");
             Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
             PrivacyOptionsRow.TestRequiredOverride = privacy;
@@ -102,7 +102,7 @@ public static class OptionsRowOverlapTest
                 names.Add(b.name); rects.Add(r);
             }
             Check(tag + "PRIVACY OPTIONS row " + (privacy ? "exists" : "absent"), present.Contains(PrivacyOptionsRow.RowName) == privacy);
-            if (!dev)
+            DevChecks(rig, tag, dev, present);
             {
                 foreach (var rowName in new[] { VibrationOptions.RowName, UpgradeOfferOptions.RowName })
                 {
@@ -125,7 +125,7 @@ public static class OptionsRowOverlapTest
             }
             TopChecks(rig, tag, scroller);
             CentreChecks(rig, tag, scroller);
-            if (!dev) GroupChecks(rig, tag);
+            GroupChecks(rig, tag);
             Check(tag + "Credits button exists", present.Contains("CreditsButton"));
             int overlaps = 0;
             for (int i = 0; i < rects.Count; i++)
@@ -142,6 +142,29 @@ public static class OptionsRowOverlapTest
                 }
             Check(tag + rects.Count + " buttons, no two overlap", overlaps == 0);
         }
+    }
+
+    // A developer build: DEVELOPER ON / OFF and DEVELOPER MENU, nothing else of the developer's, both above every player
+    // row (LEADERBOARD SETTINGS heads the player's column). A player build has neither.
+    static readonly string[] OldDeveloperRows =
+    {
+        "DeveloperStartWorld", "DeveloperBossRush", "DeveloperFusionTest", "DeveloperAddDust", "DeveloperWipeDust", "DeveloperSeason2",
+        "DeveloperDescentRush", "DeveloperUpdateCheck", "DeveloperAdTestSuite", "DeveloperFeatureFlags",
+    };
+    static void DevChecks(ScreenFitRig rig, string tag, bool dev, List<string> present)
+    {
+        Check(tag + "DEVELOPER switch " + (dev ? "shown" : "absent"), (GameObject.Find(DeveloperOptions.ToggleRowName) != null) == dev);
+        Check(tag + "DEVELOPER MENU row " + (dev ? "shown (mode on)" : "absent"), (GameObject.Find(DeveloperOptions.MenuRowName) != null) == dev);
+        int stray = 0;
+        foreach (var n in OldDeveloperRows) if (SceneUtil.FindAny(n) != null) { stray++; Debug.Log("[OPTROWS] (developer control in Options: " + n + ")"); }
+        Check(tag + "no developer control left in the Options column (" + stray + ")", stray == 0);
+        if (!dev) return;
+        var lb = Px(rig, LeaderboardSettingsOptions.RowName);
+        var toggle = Px(rig, DeveloperOptions.ToggleRowName);
+        var menu = Px(rig, DeveloperOptions.MenuRowName);
+        bool shown = present.Contains(DeveloperOptions.ToggleRowName) && present.Contains(DeveloperOptions.MenuRowName);
+        Check(tag + "DEVELOPER MENU over DEVELOPER ON over LEADERBOARD SETTINGS (nothing of the developer's among the player rows)",
+              shown && menu.yMin >= toggle.yMax - 1f && toggle.yMin >= lb.yMax - 1f);
     }
 
     // The column -- the rows that actually show, developer mode on or off -- is centred vertically in the free band

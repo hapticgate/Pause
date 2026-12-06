@@ -176,6 +176,8 @@ public partial class VerdantDirector : PlanetDirector
     public BackdropPool Palls => palls;
     public BackdropPool Fireflies => flies;
     public Material CeilingMaterial { get; private set; }
+    // the ceiling's painted banks and the wisps, as this world draws them (AltitudeClouds: the clouds at the ship's height, the dive's deck)
+    public override SoftCloudArt SoftClouds => new SoftCloudArt { banks = banks, wisps = wispArt, bankMaterial = CeilingMaterial, wispMaterial = MaterialOf(wisps), bankTint = VerdantTuning.CeilingTint, wispTint = Color.white };
     public Material PlateMaterial { get; private set; }
 
     public override void Teardown()

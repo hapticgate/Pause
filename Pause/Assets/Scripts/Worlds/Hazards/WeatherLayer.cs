@@ -82,7 +82,7 @@ public sealed class WeatherLayer
 
     public static bool Quiet
     {
-        get { return Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.Active; }
+        get { return Planetfall.HoldsShip || Liftoff.HoldsShip || PortalArrival.Active || OrbitSling.Active; }
     }
 
     // One frame. dt 0 while the world is frozen (nothing moves, nothing flickers).

@@ -817,25 +817,16 @@ public static class Season2MigrationTest
         }
     }
 
-    // ---------------------------------------------------------------- developer simulation
+    // ---------------------------------------------------------------- the fake Season 1 save (tests)
 
     static void DeveloperSimulation()
     {
-        DeveloperUnlocks.SetEnabled(false);
-        Check("dev simulation: does nothing outside developer mode", Season2Migration.Simulate() == -1);
         var fake = Season2Migration.FakeOldSave();
         Check("dev simulation: the fake save is a Season 1 save with data", Season2Migration.IsBehind(fake));
         long refund = Season2Migration.Migrate(fake);
         Check("dev simulation: the fake save migrates (refund, stock, Paragon kept, codex fresh)", refund > 0
               && fake.boughtShips.SequenceEqual(new[] { 1, Paragon }) && fake.adFree && fake.codexSeen.Length == 0 && fake.codexKilled == ""
               && fake.highestWorld == 0 && fake.currentWorld == 0);
-        SeedOldSave();
-        float before = Dust();
-        DeveloperUnlocks.SetEnabled(true);
-        long simulated = Season2Migration.Simulate();
-        DeveloperUnlocks.SetEnabled(false);
-        Check("dev simulation: runs on the fake save only (real progress untouched)", simulated == refund
-              && Dust() == before && DustShips.All(Owns) && !Season2Migration.PopupPending);
     }
 
     // ---------------------------------------------------------------- release gate
