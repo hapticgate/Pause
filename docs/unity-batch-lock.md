@@ -51,8 +51,8 @@ and nothing starts while it runs. A MEDIUM job starts when fewer than
 from its own (Unity cannot open a project twice; same-project jobs serialise).
 N concurrent jobs therefore need N worktrees. Strict FIFO still holds: a
 blocked head job (a build waiting to drain, a same-project job) holds back
-everyone behind it, so a build is never starved. The 25 s start stagger and the
-memory guard apply to every start.
+everyone behind it, so a build is never starved. The 25 s start stagger applies to every start,
+the memory guard to every medium start.
 
 ## Compatibility with old copies
 

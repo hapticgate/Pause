@@ -1,15 +1,14 @@
 # Unity tests on GitHub Actions
 
 `.github/workflows/unity-tests.yml` runs the project's own test runner
-(`AllTests.RunAll`, see `Pause/Assets/Editor/Tests/AllTests.cs`) on every PR to
-`master` and every push to `master`, so it does not have to run on a dev Mac.
+(`AllTests.RunSuites`, see `Pause/Assets/Editor/Tests/AllTests.cs`) on every non-draft PR to
+`master`, every push to `master` or `release/**`, and nightly, so it does not have to run on a dev Mac.
 
 ## How it works
 
-- Image: `unityci/editor:ubuntu-6000.3.23f1-android-3.2.2` (GameCI, exact editor version; the android variant because `BuildScript.cs` references the Android build-support assemblies, so the base image fails to compile
-  from `ProjectVersion.txt`). Bump the `UNITY_IMAGE_TAG` env when the project's Unity version changes.
+- Image: `unityci/editor:ubuntu-6000.3.23f1-android-3.2.2` (GameCI, exact editor version from `ProjectVersion.txt`; the android variant because `BuildScript.cs` references the Android build-support assemblies, so the base image fails to compile). Bump the `UNITY_IMAGE_TAG` env when the project's Unity version changes.
 - The editor is launched directly in the container:
-  `xvfb-run Unity -batchmode -quit -force-glcore -projectPath Pause -executeMethod AllTests.RunAll`.
+  `xvfb-run Unity -batchmode -quit -force-glcore -projectPath Pause -executeMethod AllTests.RunSuites -suites <the shard's list>`.
   Pass/fail is the editor exit code (0 pass, 1 fail) plus the `[ALL] RESULT: PASS|FAIL` log line;
   the job requires both.
 - Graphics suites: a dozen suites read rendered pixels back, so `-nographics` is not used.
@@ -78,7 +77,7 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
   - **Full tier** (full lane, every suite) - the nightly schedule on master, and `workflow_dispatch` with
     `full = true`: `PAUSE_TEST_FULL=1`, so every variant, device and seed runs. The suites that widen in
     the full lane are the ones that read `TestHarness.FullLane` / `SweepVariants` / `SweepWorld`
-    (`grep -lE 'FullLane|SweepVariants|SweepWorld' Pause/Assets/Editor/Tests`): the AttackBudget family,
+    (`grep -rlE 'FullLane|SweepVariants|SweepWorld' Pause/Assets/Editor/Tests`; the list that follows is not complete, the grep is the current one, and the AttackBudget / AttackFairness family reads `AttackBudgetTest.Full` instead): the AttackBudget family,
     AttackFairness, AttackBotAb, BossSpecials, BossLadder, BossLadderBot, BossThemed, ScreenFit, Codex,
     CodexNewDots, CodexWhiteSprite, CodexAchievementsTab, EliteEvasion, EnemyDensity, EnemyJitter,
     HazardSize, HeartsPlacement, HostileReach, OpenPortal, PerfHitch, PlayerStartWorld, SpaceLegSpawn,

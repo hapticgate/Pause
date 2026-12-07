@@ -1,7 +1,7 @@
 # Leaderboards
 
 Status: **live on Android once the Play Games project is published** (the boards exist as drafts in the `me.hapticgate.pause` project,
-Cloud project 528367766818; Review and publish is still to do). **iOS: both boards have an id** (Top Score and Boosted, `me.hapticgate.pause.boosted_runs`), and both exist in App Store Connect (created 2026-11-20 / 2026-11-21); Game Center achievements are live too (`AchievementIds.IosIdsConfirmed = true`).
+Cloud project 528367766818; Review and publish is still to do; that sentence predates the launch: on 2026-12-07 the game is public on both stores and the code submits to the Season 2 boards below, which `docs/season-2-boards.md` records as created and published in Play Console, not verifiable by command). **iOS: both boards have an id** (Top Score and Boosted, `me.hapticgate.pause.boosted_runs`), and both exist in App Store Connect (created 2026-11-20 / 2026-11-21); Game Center achievements are live too (`AchievementIds.IosIdsConfirmed = true`).
 
 **2026-10: the Top Speed board is retired.** Speed is now capped at HUD 35 (`SpeedRamp.Cap`,
 `docs/speed-and-loops.md`), so a best speed ranks nothing. The board is gone from the table, nothing
@@ -13,11 +13,11 @@ the queue is sent. See "Top Speed (retired)" below.
 worlds, ship, hearts and pauses are metadata on those rows (the score tag already carries them). Only the shared Firebase board can still
 be sorted by dust or worlds. The old Play Console boards can't be deleted: after the release they are **hidden in Play Console** and left
 unused (see "Retired Star Dust and Worlds boards" below). Board ids and `Season` are unchanged; the new boards and the Season bump come
-later, after release.
+later, after release. (They came with Season 2, see "Season reset" below.)
 
 ## Shared board
 
-A cross-platform Firebase board (live on Android builds, SDK imported and rules deployed; iOS unverified; dormant in the Editor and Mac) sits next to the store boards: see `docs/shared-leaderboard.md`.
+A cross-platform Firebase board (live on Android and iOS builds, SDK imported and rules deployed; rows from both platforms were on the board when read on 2026-12-07; dormant in the Editor and Mac) sits next to the store boards: see `docs/shared-leaderboard.md`.
 
 ## Architecture
 
@@ -35,7 +35,7 @@ All code is in `Pause/Assets/Scripts/Core/Leaderboards/`, and the panel is in `S
 | `LeaderboardService` | The submission pipeline, the loading done for the panel, and native UI. `Instance` can be swapped out in tests. |
 | `LeaderboardRunTracker` | Added at runtime when `gameS1` loads. It tracks the run score (`RunScore.Total`), star dust, the worlds cleared (`RunScore.Parts.worldCount`) and the pauses left (`score.pauseCounter`), and calls `SubmitRun` when the run ends. No gameplay script or scene references it. |
 | Power-Ups board | See "Power-Ups board" below: boosted runs only, ranked by score, columns in the tag. |
-| `LeaderboardPanel` | The in-game panel, opened by Options → LeaderBoard (`leaderboard.pull_up_leaderboard`). It's built at runtime on its own overlay canvas, so `leaderboardS3.unity` is unchanged. |
+| `LeaderboardPanel` | The in-game panel, opened by the home screen's Leaderboard button (`startMenu` calls `LeaderboardPanel.OpenHome`; the old Options → LeaderBoard button, `leaderboard.pull_up_leaderboard`, is gone and its slot is CREDITS). It's built at runtime on its own overlay canvas, so `leaderboardS3.unity` is unchanged. |
 
 Sign-in still belongs to `CloudSync`/`IPlayerAccount`. The interactive sign-in is `AccountLink.SignIn`
 (this panel's SIGN IN through `SocialBridge.Authenticate`).
@@ -49,11 +49,11 @@ The table order is the panel's tab order: **Top Score** is the primary board and
 
 | Logical id | Name | Android id | iOS id | Sort | Format | Status |
 |---|---|---|---|---|---|---|
-| `top_score` | Top Score | `CgkIopqxqbAPEAIQRA` | `me.hapticgate.pause.top_score` | higher is better | integer with thousands separators (`RunScore.Total`, see `Scripts/Core/Scoring/ScoreRules.cs`) | enabled on Android and iOS |
+| `top_score` | Top Score | `CgkIopqxqbAPEAIQRQ` ("Top Score (Season 2)", `SeasonConfig.PlayGamesBoardIds`; Season 1 was `CgkIopqxqbAPEAIQRA`) | `me.hapticgate.pause.top_score` | higher is better | integer with thousands separators (`RunScore.Total`, see `Scripts/Core/Scoring/ScoreRules.cs`) | enabled on Android and iOS |
 | ~~`top_speed`~~ | ~~Top Speed~~ | (retired) | (retired) | | | **retired** (2026-10, the speed cap): not in the table, `LeaderboardBoards.RetiredSpeedBoard` only names it so old queues drop it |
 | ~~`run_star_dust`~~ | ~~Star Dust~~ | ~~`CgkIopqxqbAPEAIQPw`~~ | (never created) | | | **retired native board** (2026-11-08): not in `All`. The id survives only as the DUST column / shared-board id (`LeaderboardBoards.DustColumn`, no store ids, never enabled) and as the name the device migration drops |
 | ~~`furthest_world`~~ | ~~Worlds~~ | ~~`CgkIopqxqbAPEAIQQA`~~ (console name "Furthest Loop") | (never created) | | | **retired native board** (2026-11-08), same as above (`WorldsColumn`) |
-| `boosted_runs` | **Boosted** (Power-Ups board) | `CgkIopqxqbAPEAIQQg` | `me.hapticgate.pause.boosted_runs` (ASC reference name "Boosted", BEST_SCORE, high to low, integer, en-US name "Boosted") | higher is better | integer with thousands separators (`RunScore.Total`) | enabled on Android and iOS |
+| `boosted_runs` | **Boosted** (Power-Ups board) | `CgkIopqxqbAPEAIQRg` ("Power-Ups (Season 2)"; Season 1 was `CgkIopqxqbAPEAIQQg`) | `me.hapticgate.pause.boosted_runs` (ASC reference name "Boosted", BEST_SCORE, high to low, integer, en-US name "Boosted") | higher is better | integer with thousands separators (`RunScore.Total`) | enabled on Android and iOS |
 
 **Worlds cleared (value and label; used for the shared board and the row cells now).** The submitted number is the TOTAL worlds the run cleared, across loops (one loop = the 7-world cycle).
 A world is *cleared* when its portal / planetfall / the last world's lift-off is flown, the same event that pays the world-cleared points
@@ -126,13 +126,13 @@ opens the store's own screen. The panel follows `docs/art-style.md`: flat chamfe
 
 ## Power-Ups board
 
-A fourth board, **Boosted** (logical id `boosted_runs`; this page calls it the Power-Ups board), holds the runs that used a paid **booster**. It is the other half of an exclusive split:
+A second native board (the fourth when it was added), **Boosted** (logical id `boosted_runs`; this page calls it the Power-Ups board), holds the runs that used a paid **booster**. It is the other half of an exclusive split:
 
 * A run that used a booster is submitted **only** to Power-Ups. Any other run is submitted **only** to Top Score (its dust and worlds ride in the tag). Paragon stays on no board, including this one.
 * "Booster" means the three Shop boosters (`Boosters.cs`): **Dust x2**, **Hazard Clear** and **Homing Atoms**. Ship powers, ultimates, in-run pickups and the double-dust ad are not boosters.
 * A run counts as boosted when Dust x2 was active on at least one unfrozen frame of real flight (`Boosters.RunDustUsed`, set in `Boosters.Tick`, so it stays set when the time runs out mid-run), or when a Hazard Clear charge fired (`HazardClear.UsedThisRun > 0`), or when Homing Atoms time was spent the same way (`Boosters.RunHomingUsed`). Owning booster time or a held charge does not count. `LeaderboardRunTracker` latches the bits for the run (`powerUps`: 1 = Dust x2, 2 = Clear, 4 = Homing) at every sample, so they cannot reset mid-run.
 * Routing lives in `LeaderboardService.SubmitRun`: `board.poweredUpOnly != run.PoweredUp` skips the board. The live "NEW RECORD" popup (`NewRecordTracker.Poll`) applies the same split.
-* **Live on Android and iOS:** `LeaderboardBoards` has the Play Console id (`CgkIopqxqbAPEAIQQg`) and the Game Center id `me.hapticgate.pause.boosted_runs`, so the board is Usable on both and a boosted run submits to it on either store. A board with an empty id on a store is still not Usable there and does **not** fall back to the normal boards (tested with a table that has no id). On iOS Game Center has no score tag, so other players' rows show the score only and the own row is filled from the device record (same as Top Score).
+* **Live on Android and iOS:** `LeaderboardBoards` has the Play Console id (through `SeasonConfig`: `CgkIopqxqbAPEAIQRg` for Season 2, `CgkIopqxqbAPEAIQQg` in Season 1) and the Game Center id `me.hapticgate.pause.boosted_runs`, so the board is Usable on both and a boosted run submits to it on either store. A board with an empty id on a store is still not Usable there and does **not** fall back to the normal boards (tested with a table that has no id). On iOS Game Center has no score tag, so other players' rows show the score only and the own row is filled from the device record (same as Top Score).
 
 **Ranking and columns.** Ranked by run score (`RunScore.Total`), higher is better. Play Games keeps one sort value per board, so the row's other columns ride in the score tag (`LeaderboardRunTag`): `s<ship>h<hearts>e<end>p<pauses>k<skin>` as before, then `d<star dust in hundredths>w<worlds cleared>u<bits>`, e.g. `s7h4e2p3k2d123456w12u3` (every normal-board tag now also carries `d`, `w` and `r`, see "Unified panel"). The columns therefore show the stats of the player's **best-scoring powered-up run**, not separate bests for dust and worlds. Star dust is everything the run earned, booster doubling included (the Star Dust board still ranks dust without the booster's share). Longest tag an in-range run writes: 32 characters (dust clamps at 999,999,999 hundredths, worlds at 9999); the widest string the parser accepts is 42; the Play Games limit is 64 (`PowerUpsLeaderboardTest` pins both). Old tags keep parsing (no columns) and a reader that predates the fields skips them. (Normal-board tags used to carry none of `d`, `w`, `u`; they now carry `d`, `w`, `r` and still never `u`.)
 
@@ -140,7 +140,7 @@ A fourth board, **Boosted** (logical id `boosted_runs`; this page calls it the P
 
 **Local bests, one per route.** `RunScore.SavedBest` banks every ranked run, boosted or not (score rules are unchanged), so the tracker does not use it for leaderboard decisions. `LeaderboardService.LocalBest(false)` (normal, key `leaderboards_bestNormal`, seeded once from the saved best before any boosted run can raise it) and `LocalBest(true)` (key `leaderboards_bestBoosted`, starts at 0) are device-local. A run left early (Menu, Replay, Back, backgrounded) is submitted only when it beats **its own route's** best, so a boosted score never raises the bar for normal runs and a normal best never blocks a boosted run. Death always offers, and the service keeps only improvements. The one-time backfill on account bind offers the normal best to Top Score, never the saved best. A run backgrounded before its first booster is used queues its pre-booster score on the normal boards (an honest unboosted score); once a booster is used, the run's final score goes only to Power-Ups.
 
-*Limits.* After a reinstall, with only the cloud save restored, the normal best is read from `RunScore.SavedBest` (the key is device-local), which could include a boosted score from another device until the first normal run seeds it. Game Center cannot store the columns (see iOS todo in the tracker, section 7): rows of other players are blank there and the player's own row is filled from the device record. The board has no iOS id and stays off on iOS (live on Android).
+*Limits.* After a reinstall, with only the cloud save restored, the normal best is read from `RunScore.SavedBest` (the key is device-local), which could include a boosted score from another device until the first normal run seeds it. Game Center cannot store the columns (see iOS todo in the tracker, section 7): rows of other players are blank there and the player's own row is filled from the device record. (An earlier version of this note said the board had no iOS id and stayed off on iOS; it has the Game Center id `me.hapticgate.pause.boosted_runs`, see above.)
 
 ### Play Console: create the Power-Ups board
 
@@ -152,7 +152,7 @@ Play Console, Pause, Play Games Services, Setup and management, Leaderboards, **
 * **Score format:** Numeric, 0 decimal places
 * **Limits:** lowest 1, no highest limit (no score cap; the game never offers 0). The console board is still an unpublished draft.
 * **Tamper protection:** On
-* Save, **Get resources**, paste the id into the Android id of the `BoostedRuns` row in `LeaderboardBoards.cs` (done: `CgkIopqxqbAPEAIQQg`), run `AllTests.RunAll`, and publish the Play Games changes.
+* Save, **Get resources**, paste the id into the Android id of the `BoostedRuns` row in `LeaderboardBoards.cs` (done: `CgkIopqxqbAPEAIQQg`), run `AllTests.RunAll`, and publish the Play Games changes. (These steps made the Season 1 board. The store ids now live in `SeasonConfig.cs`, and the Season 2 board is `CgkIopqxqbAPEAIQRg`.)
 
 ## Unified panel (two tabs, sortable columns)
 
@@ -171,7 +171,7 @@ The panel has **two tabs**: **MAIN** (non-boosted runs) and **POWER-UPS** (the B
 Shared mode only. The shared board keeps one row per player across seasons, tagged with the season that wrote it
 (`docs/season-2-boards.md`, step 3), so the panel:
 
-* **SEASON chip.** The tab row ends in a 150-unit chip (tab height, 80 art + 2 x 10 touch margin, like the tabs) with
+* **SEASON chip (removed 2026-11-29; kept here as history).** There is no season filter any more: every season's rows are in one order, the `season` equality queries are gone, and `SharedLeaderboardService.Install` forgets the stored filter and its cached pages (`ForgetSeasonFilter`). As it was: the tab row ends in a 150-unit chip (tab height, 80 art + 2 x 10 touch margin, like the tabs) with
   "SEASON" small over the filter in cyan: **ALL** (default), **S2**, **S1**. A tap moves to the next filter and reloads
   (`LeaderboardPanel.NextSeasonFilter` / `SetSeasonFilter`); the choice is kept between opens
   (`SharedLeaderboardService.SeasonFilter`). The tabs share what is left of the row. Each filter has its own cached
@@ -183,13 +183,14 @@ Shared mode only. The shared board keeps one row per player across seasons, tagg
   no width from the name column (96.7 units at 320 dp, nothing to spare). Current-season rows have no badge.
 * **Checks.** `LeaderboardSettingsTest` (chip, cycling, persistence, badges, per-filter cache), `SharedLeaderboardTest`
   (merge, rules mirror, filtered reads), and the ScreenFit `leaderboard-shared` sheet, which stages two in five rows as
-  Season 1 and checks the chip and the badges on every device under ALL, S2 and S1.
+  Season 1 and checks the chip and the badges on every device under ALL, S2 and S1. (Written for the chip; since its
+  removal on 2026-11-29 the chip and filter parts no longer apply.)
 
 ## Season reset (live: Season 2)
 
-**Game Season 2 (2026-11) is board generation 3:** new Play Games boards "Top Score (Season 2)" `CgkIopqxqbAPEAIQRQ` and "Power-Ups (Season 2)" `CgkIopqxqbAPEAIQRg` (Season 1's `CgkIopqxqbAPEAIQRA` / `CgkIopqxqbAPEAIQQg` stay as history), the existing Game Center boards `me.hapticgate.pause.top_score` / `boosted_runs` (iOS first ships with 1.2.0, so they start empty), a one-time wipe of the device's score records, a one-time reset of purchases and records with a 65% star dust refund, and a season tag on the shared board's rows (same collections; see "Shared board seasons" below). See `docs/season-2-boards.md`. `LeaderboardBoards.CurrentSeason` follows `SeasonConfig.LeaderboardGeneration` (3); "Season 2" in the paragraphs below is board generation 2.
+**Game Season 2 (2026-11) is board generation 3:** new Play Games boards "Top Score (Season 2)" `CgkIopqxqbAPEAIQRQ` and "Power-Ups (Season 2)" `CgkIopqxqbAPEAIQRg` (Season 1's `CgkIopqxqbAPEAIQRA` / `CgkIopqxqbAPEAIQQg` stay as history), the existing Game Center boards `me.hapticgate.pause.top_score` / `boosted_runs` (iOS first ships with 1.2.0, so they start empty), a one-time wipe of the device's score records, a one-time reset of purchases and records with a 65% star dust refund, and a season tag on the shared board's rows (same collections; see "Shared board seasons" above). See `docs/season-2-boards.md`. `LeaderboardBoards.CurrentSeason` follows `SeasonConfig.LeaderboardGeneration` (3); "Season 2" in the paragraphs below is board generation 2.
 
-A leaderboard "season" is a set of store boards. The plan for a fresh start with no carryover and only the latest build able to see it: **new store boards with new ids**; old builds keep writing to the old boards and cannot see the new ones (there is no force-update). Season 2 is live: it shipped with the new Top Score board `CgkIopqxqbAPEAIQRA` (Season 1 board `CgkIopqxqbAPEAIQPg` is renamed "Top Score (Season 1)" and retired; the Power-Ups board kept its id because it had no scores).
+A leaderboard "season" is a set of store boards. The plan for a fresh start with no carryover and only the latest build able to see it: **new store boards with new ids**; old builds keep writing to the old boards and cannot see the new ones (there is no force-update; true when written, a forced-update gate exists from 1.2.2, `docs/force-update.md`). Season 2 is live: it shipped with the new Top Score board `CgkIopqxqbAPEAIQRA` (Season 1 board `CgkIopqxqbAPEAIQPg` is renamed "Top Score (Season 1)" and retired; the Power-Ups board kept its id because it had no scores).
 
 * `LeaderboardBoards.CurrentSeason = 2` (`FirstSeason = 1`). This version identifies a leaderboard generation, not an app release or build number. Installing another build on the same scoreboard generation preserves scores.
 * `NewBestReset.Run()` migrates saves from the old scoring system once, using `scores.resetV2`. An existing Season 2-or-newer stamp also proves the save has the current scoreboard, so a missing reset flag is repaired without clearing scores. A new personal best written by the current scorer stamps the scoring format too.
@@ -224,7 +225,7 @@ tutorial are off. The developer flag is ignored by boards anyway (developer runs
    a name, a description, the sort order, a formatter and the metric taken from
    `LeaderboardRunStats`. If the metric needs a new number, add the field and fill it in
    `LeaderboardRunTracker.Stats()`.
-4. (Leaderboard ids live only in `LeaderboardBoards`; `AchievementIds` is for achievements.)
+4. (Leaderboard store ids live in `SeasonConfig` and are read by the `LeaderboardBoards` rows; `AchievementIds` is for achievements.)
 5. Run `AllTests.RunAll`. `LeaderboardTest` checks the id rules.
 
 To turn on one of the placeholders, just fill in its two empty strings. Top Score and Boosted have both ids in.
@@ -246,7 +247,7 @@ To turn on one of the placeholders, just fill in its two empty strings. Top Scor
      `Pause/Assets/Scripts/Core/Leaderboards/LeaderboardBoards.cs`. Don't reuse the
      speed board's id: it is a different metric. The board turns on, and becomes the first tab, as soon
      as that string is filled in. Run `AllTests.RunAll`.
-3. **Boosted (Power-Ups)** is the only other native board (`CgkIopqxqbAPEAIQQg`, a draft until published). Numeric, 0 decimals, larger is better, tamper protection on.
+3. **Boosted (Power-Ups)** is the only other native board (`CgkIopqxqbAPEAIQQg` in Season 1, a draft until published; `CgkIopqxqbAPEAIQRg` in Season 2). Numeric, 0 decimals, larger is better, tamper protection on.
    Do **not** create Star Dust or Worlds boards: they are retired (below).
 4. Copy each new id (*Get resources*) into `LeaderboardBoards`.
 5. **Publish** the Play Games Services changes. Until they're published, only the tester accounts

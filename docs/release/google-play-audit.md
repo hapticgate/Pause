@@ -1,5 +1,7 @@
 # Google Play release audit (v1.0.0, branch feature/release-rc)
 
+> **Status note (2026-12-07).** The public Google Play listing now shows Pause as free, with "Contains ads" and "In-app purchases" (read from the listing page on 2026-12-07), and the App Store listing is free too. This audit describes the paid, ad-free 1.0 build and is kept as written.
+
 Package `me.hapticgate.pause`, paid app (USD 1.99), v1.0 scope: four worlds (Space, Frost, Verdant, Ember; Tide, Storm and Desert are built but not part of 1.0). Unity 6000.3.23f1. Note (2026-10-14, updated 2026-10-27): the Paragon "COMING SOON" premium berth is always shown (its feature flag was removed; the roster is 16 ships with no switch); the "no IAP" statements below hold only while the ship is not purchasable. Decide before submission. Checked against an audit build (see section 12) and the code.
 
 ## Verdict

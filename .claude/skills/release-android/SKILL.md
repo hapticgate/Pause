@@ -46,7 +46,7 @@ git worktree list                       # read-only listing is fine
 ls -d .claude/ws-* .claude/worktrees/agent-* .claude/release-* .claude/rel* /Users/sina/Developer/Pause-* 2>/dev/null
 ```
 For each candidate, find its branch/bookmark and decide:
-- `gh pr list --repo Wintersina/Pause --head <branch> --state all --json number,state,mergedAt`
+- `gh pr list --repo hapticgate/Pause --head <branch> --state all --json number,state,mergedAt`
   must show MERGED (or the branch tip is an ancestor of master:
   `jj --no-pager log -r '<tip> & ::master'` non-empty), AND
 - its working copy is clean: `jj --no-pager diff --stat` run from inside that workspace shows
@@ -74,7 +74,7 @@ export PATH=/opt/homebrew/bin:$PATH
 cd /Users/sina/Developer/Pause
 jj --no-pager git fetch
 jj --no-pager log -r 'master' -n 1 -T builtin_log_oneline --no-graph    # note the commit
-gh run list --repo Wintersina/Pause --branch master --limit 3             # latest must be success
+gh run list --repo hapticgate/Pause --branch master --limit 3             # latest must be success
 ```
 If CI on master is red or running, tell the user and stop (or wait if it is running).
 Then a fresh workspace, in its own step cd into it:
@@ -90,7 +90,7 @@ plus the Library clone. Do not make additional full repo copies.
 ## 3. Bump the version code
 
 Read `AndroidBundleVersionCode` in `Pause/ProjectSettings/ProjectSettings.asset` (was 10008 after
-PR #213; `bundleVersion` 1.0.0; iOS buildNumber is NOT bumped per release). Ask the user ONE
+PR #213 with `bundleVersion` 1.0.0; on master on 2026-12-07 it is 10040 with `bundleVersion` 1.3.0; iOS buildNumber is NOT bumped per release). Ask the user ONE
 question only if unknown: "What is the highest version code already uploaded to Play?" (or read it
 in Play Console > Test and release > App bundle explorer). If current code <= uploaded code, set
 code = uploaded + 1; if the current number is not yet uploaded, no bump is needed, skip to step 4.
@@ -100,14 +100,14 @@ Do the bump in the release workspace:
 jj --no-pager bookmark create chore/version-code-<N> -r @     # after editing the one line
 jj --no-pager describe -m "Bump Android version code to <N> (<N-1> shipped to Play)"
 jj --no-pager git push --bookmark chore/version-code-<N>
-gh pr create --repo Wintersina/Pause --base master --head chore/version-code-<N> \
+gh pr create --repo hapticgate/Pause --base master --head chore/version-code-<N> \
   --title "Bump Android version code to <N>" --body "Version code <N> for the next Play upload."
 ```
 Season 2 (`docs/season-2-boards.md`): the release's code must equal `SeasonConfig.Season2VersionCode` (10035, set as the
 code after 10034). If the release gets another code, change that constant in the same PR (then the diff shows that file
 too). The build refuses a code below it, and refuses while a Season 2 board id is still a placeholder.
 `jj --no-pager diff --stat` must show only ProjectSettings.asset (plus SeasonConfig.cs in that case). If jj push is blocked by the
-sandbox, fall back to the GitHub API for that ONE file (`gh api -X PUT repos/Wintersina/Pause/contents/...`
+sandbox, fall back to the GitHub API for that ONE file (`gh api -X PUT repos/hapticgate/Pause/contents/...`
 on a new branch, as done for PR #213), never the whole tree. Wait for CI green
 (`gh pr checks <n> --watch`), then merge (pre-approved for this PR only):
 `gh pr merge <n> --merge`. Then `jj git fetch` and `jj new master` in the release workspace so the
@@ -154,8 +154,8 @@ unzip -p "$AAB" BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.p
 keytool -printcert -jarfile "$AAB" | grep -E "SHA1|SHA256"
 ```
 Checks (all must pass; report pass/fail):
-- package `me.hapticgate.pause`; versionCode == the bumped number; versionName `1.0.0`.
-- permissions: INTERNET, ACCESS_NETWORK_STATE, `com.android.vending.BILLING` (intentional, pre-registration reward). Flag `AD_ID` or anything else.
+- package `me.hapticgate.pause`; versionCode == the bumped number; versionName == `bundleVersion` in ProjectSettings.asset (1.3.0 on 2026-12-07; it was 1.0.0 when this playbook was written).
+- permissions: INTERNET, ACCESS_NETWORK_STATE, `com.android.vending.BILLING` (intentional: Play Billing for the shop and the pre-registration reward). Since ads went live (`AdsConfig.MasterSwitch` true) `com.google.android.gms.permission.AD_ID` and the other ad-SDK permissions listed in `AdsManifestGuard.RemovedPermissions` are expected too (the guard removes them only while the switch is off). Flag anything else. (This list was corrected from the code on 2026-12-07, not re-measured on a built AAB.)
 - no `androidx.fragment` 1.1.0 in dependencies.pb (1.6.2 expected).
 - signing SHA-1 printed. Remind the user: the Play Games OAuth client must use the Play App Signing SHA-1 (App signing page), not only this upload key.
 - size: Play's base-module download limit warning is 200 MB; last AAB ~385 MB. Report the size.
@@ -172,8 +172,12 @@ open -R /Users/sina/Developer/Pause-releases/<code>/Pause.aab
 Load `claude-in-chrome` first (one ToolSearch for the whole tool set). Use the user's signed-in Chrome,
 a new tab. HapticGate Play account, app dashboard:
 `https://play.google.com/console/u/1/developers/8173525466058968827/app/4974749408591263517/app-dashboard`
+(Note 2026-12-07: `8173525466058968827` is the older developer account Pause is still published from; the public
+listing still shows that developer id. The owner reports a new HapticGate LLC organisation account exists but the app
+has NOT been transferred, checklist in `hapticgate/hapticgate` `docs/pause-transfer-checklist.md`. This URL changes
+after the transfer; do not change it before.)
 Find the track of the most recent release: Test and release > Testing > Closed testing (the 12 testers
-for 14 days plan) or Internal testing; or Production if the user says so. Ask the user which track only
+for 14 days plan, from before launch; the app is public in production now, listing read 2026-12-07) or Internal testing; or Production if the user says so. Ask the user which track only
 if it is ambiguous. Navigate to that track's "Create new release" page
 (`.../tracks/<id>/releases/<n>/prepare` after clicking "Create new release"; do not guess ids, click through).
 
@@ -181,7 +185,7 @@ The Chrome file_upload tool only takes files under 10 MB, so the agent cannot up
 page ready and tell the user to drag the .aab (and optionally symbols.zip under "native debug symbols")
 from the open Finder window into the "App bundles" box. Put the release name and notes on the clipboard:
 ```bash
-printf '%s (1.0.0)' <code> | pbcopy      # release name; then offer the notes (step 7) the same way
+printf '%s (<bundleVersion>)' <code> | pbcopy      # release name; then offer the notes (step 7) the same way
 ```
 Or fill them into the form after the user confirms the upload finished; then check the review summary.
 Open extra tabs when relevant: App bundle explorer, and Setup > App signing (for the SHA-1 reminder).
@@ -194,7 +198,7 @@ Find the previous release boundary: the last merged version bump,
 `jj --no-pager log -r 'description(glob:"*version code*") & ::master' -n 3 -T builtin_log_oneline --no-graph`
 (convention: `chore/version-code-10007 | Bump Android version code to 10007 (10006 shipped to Play)`).
 Collect merged PR titles after the previous shipped bump:
-`gh pr list --repo Wintersina/Pause --state merged --search "merged:>=<date>" --limit 100 --json number,title`.
+`gh pr list --repo hapticgate/Pause --state merged --search "merged:>=<date>" --limit 100 --json number,title`.
 Rewrite as short, player-facing bullets (no internal jargon: drop CI, refactor, tests, version bumps),
 at most 500 characters per language, in Play's tag format:
 ```
@@ -207,7 +211,7 @@ Show the draft to the user, then clipboard it (`pbcopy`) or paste it into the fo
 
 ## 8. Final report
 
-- Version: `<code> (1.0.0)`, master commit built, bump PR link.
+- Version: `<code> (<bundleVersion>)`, master commit built, bump PR link.
 - AAB path `/Users/sina/Developer/Pause-releases/<code>/Pause.aab`, symbols path, size.
 - Verify table (package, versionCode, permissions, fragment, SHA-1, size).
 - Clean-up result (removed/skipped, disk before/after).

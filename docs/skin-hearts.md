@@ -64,7 +64,8 @@ the most any ship can have, and the heart orbit is sized for it.
 - Every run starts at full hearts at the new max. Heal atoms and Mending undo
   hits, so they can never go over the max.
 - The tutorial uses the bare hull (`ShipLives.TutorialMax` = base), so its
-  lessons stay the same.
+  lessons stay the same. (2026-12-07: `ShipLives.TutorialMax` no longer exists in the code; the run's hearts are
+  always `ShipLives.Max` (`collisionDetection`), so this rule is not in force.)
 - Dock: the heart badge shows the ship's hearts. While you preview an
   unbought colour that adds hearts, it reads e.g. `3+1` with the gain in
   gold. The line under the weapon row shows `START SPD n` on the left and,

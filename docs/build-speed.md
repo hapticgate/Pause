@@ -5,7 +5,7 @@ Measured 2026-10-13 on this Mac (11 cores, 18 GB), Unity 6000.3.23f1, dev APK
 
 ## Fast path
 
-    scripts/build-android-dev.sh [--install]     # or: make android-dev-build
+    scripts/build-android-dev.sh [--install]     # or: make android-dev-build (the same Unity build, without the timings, APK check or --install)
 
 It runs `scripts/unity-batch.sh -buildTarget Android -executeMethod
 BuildScript.BuildAndroidDev`, prints phase timings (also in
@@ -40,7 +40,7 @@ cost of RAM: build peak RSS is ~2-2.4 GB plus Gradle (4 GB heap cap) and clang).
 - Never open the project (Editor or batch) at another build target (Standalone,
   iOS): switching the Library's active target reimports every texture (ASTC is
   compressed at import for Android and iOS). Always pass `-buildTarget Android`
-  for builds (the script and Makefile do). Tests run without it and stay on the
+  for builds (the script and the Makefile's `android-build` / `android-dev-build` do; `android-release` does not). Tests run without it and stay on the
   Library's current target.
 - A new workspace should clone the Library from a warm copy instead of starting
   cold: `make worktree NAME=<n>` does it (APFS clone, seconds; see

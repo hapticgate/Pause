@@ -5,6 +5,8 @@ Open items waiting on the team. Code that depends on an item carries a matching
 
 ## Boss music `TODO(boss-music)`
 
+(Status 2026-12-07: all seven worlds have their track in that folder, `Boss_Space` ... `Boss_Desert`, as `.mp3`, so nothing is open here; the text is kept because `BossEncounterTest` checks for it.)
+
 Boss music: user will supply a custom track per world boss. Drop files at
 Resources/WorldMusic/Boss_<World>.(wav|ogg); WorldMusic picks them up automatically.
 
@@ -16,4 +18,4 @@ Resources/WorldMusic/Boss_<World>.(wav|ogg); WorldMusic picks them up automatica
   encounter ends. Until a file exists, the world's current track keeps
   playing at a slightly raised pitch (`BossFallbackPitch`).
 
-- Codex-only scream boost: when the Codex triple-taps a ship (`EnemyDeathAudio` forceScream), the scream plays at cue volume x `CodexScreamBoost` (2.6, clamped to 1, no BorrowVolume cut, 0-20 ms delay) over a death cue ducked by `CodexDeathDuck` (-6 dB); in-game deaths are unchanged.
+- (No longer in the code as of 2026-12-07: `forceScream`, `CodexScreamBoost` and `CodexDeathDuck` do not exist any more.) Codex-only scream boost: when the Codex triple-taps a ship (`EnemyDeathAudio` forceScream), the scream plays at cue volume x `CodexScreamBoost` (2.6, clamped to 1, no BorrowVolume cut, 0-20 ms delay) over a death cue ducked by `CodexDeathDuck` (-6 dB); in-game deaths are unchanged.

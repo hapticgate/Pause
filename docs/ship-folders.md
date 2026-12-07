@@ -56,7 +56,7 @@ idle cell, x right, y DOWN, image pixels; scale 1.0 = one sheet pixel per cell p
 no mipmaps, ppu 100). `ShipRotors` (Scripts/Ship) discovers the file by art key; `lifeControler` (flight, tutorial,
 shop ships) and `DockBay` (dock berth, unscaled time) attach it, nothing shared is edited. Rotors are children of
 the hull transform at sorting order hull+1, freeze with the pause, hide when the hull is disabled (DeathCrash) and
-take the hull's colour (invulnerability blink, dock dimming). Codex / title / leaderboard use plain sprites and show
+take the hull's colour (invulnerability blink, dock dimming). `TitleScreenTraffic` (title sky) attaches it too. Codex / leaderboard use plain sprites and show
 no rotors. `ShipRotorsTest` checks every rotors file (parses, hubs inside the hull rect, non-zero speed, sheet loads).
 Example generator: `ShipArt/Turtle/src~/make_rotor.py`.
 

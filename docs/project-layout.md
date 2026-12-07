@@ -9,20 +9,20 @@ generators and source art that render the PNGs next to them.
 | Folder | What is in it |
 | --- | --- |
 | `Scenes/` | The 6 build scenes (`bootS0`, `startS4`, `gameS1`, `shopS6`, `leaderboardS3`, `creditsS7`) and their lighting settings. |
-| `Scripts/` | Runtime C#, by domain: `Bosses`, `Codex`, `Core` (+ `CloudSave`, `Leaderboards`, `Scoring`), `Credits`, `Gameplay` (+ `Elites`, `Enemies`, `Pickups`, `Spawning`, `Weapons`), `Menu`, `Ship`, `Shop`, `Tutorial` (the cold open and the first-time hints; there is no tutorial scene), `UI` (+ `Leaderboard`; no ad code, see `docs/release/no-ads.md`), `Worlds` (+ `Backdrop`), `Audio`. |
+| `Scripts/` | Runtime C#, by domain: `Achievements`, `Ads` (see `docs/monetization/levelplay.md`; `docs/release/no-ads.md` is historic), `Billing`, `Boosters`, `Bosses`, `Codex`, `Core` (+ `CloudSave`, `ForceUpdate`, `Leaderboards`, `Scoring`), `Credits`, `Gameplay` (+ `Elites`, `Enemies`, `Pickups`, `Spawning`, `Weapons` and others), `Menu`, `Ship`, `Shop`, `Tutorial` (the cold open and the first-time hints; there is no tutorial scene), `UI` (+ `Intro`, `Leaderboard`), `Worlds` (+ `Backdrop` and others), `Audio`. |
 | `Editor/Build/` | `BuildScript` (the Makefile's `-executeMethod` targets) and the iOS post-process. |
-| `Editor/Importers/` | Asset importers and bakers keyed on art folders: boss / boss-attack / weapon / ship / resume-fx importers, `EliteArtSync` (Codex's elite strips -> `Art/Resources/Elites`), `ShipHitboxBaker`, `ShieldSilhouetteBaker`. |
+| `Editor/Importers/` | Asset importers and bakers keyed on art folders: ship / resume-fx / limit-break-fx / dock / boulder / planetfall / achievement art importers, the combat and enemy-death audio importers, `RuntimeAtlasImporter`, `AndroidTextureDiet`, `EliteSilhouetteBaker`, `EliteArtSync` (Codex's elite strips -> `Art/Resources/Elites`), `ShipHitboxBaker`, `ShieldSilhouetteBaker`. |
 | `Editor/Tests/` | Editor test suites; every suite is registered in `AllTests.cs` (`AllTests.RunAll`). |
 | `Editor/Tools/` | Batch tools (`AppIconSetter`, `PlayGamesSetup`, `WorldBackdropImport`, `WorldRailImport`, `EditorSceneLoader`, `ScreenFit/`); `Previews/` holds the `-executeMethod X.Run` review renders (`*Preview`, `*Render`, `WorldRailReview`). |
-| `Shaders/Resources/` | Every project shader, at the Resources path its loader uses: `WorldRailRepeat`, `BackdropShaders/*`, `CodexSilhouette/*`, `Dock/DockSprite`, `ShipArt/Exhaust/ExhaustRemap` (+ `.cginc`), `TitleTraffic/TitleTrafficHaze`. |
+| `Shaders/Resources/` | Every project shader, at the Resources path its loader uses: `WorldRailRepeat`, `BackdropShaders/*`, `CodexSilhouette/*`, `Dock/*`, `ShipArt/Exhaust/ExhaustRemap` (+ `.cginc`), `TitleTraffic/TitleTrafficHaze`, `Intro/IntroNeon`, `Planetfall/PlanetfallLayer`, `LashLaneClip`, `KillCamDownsample`, `BossFlash`, `AltitudeFill`. |
 | `Resources/` | Prefabs loaded by path (`prefabs/...`, ships in `prefabs/Ships/inGameShips/shipN`), `HapticGate/` (splash textures). |
 | `Art/Resources/` | Runtime art loaded by path: bosses, elites, enemies, pickups, ship hulls/skins/exhaust, weapons, codex, HUD, `Vfx/` (incl. `Vfx/Kenney` particles), world rails (`Worlds/<World>/rail_*`). |
-| `Art/Backgrounds/` | World backdrops (`Resources/Worlds/<World>/Backdrop/*`, loaded by `BackdropCatalog`) and the scenes' star-field materials (`Materials/`). |
+| `Art/Backgrounds/` | World backdrops (`Resources/Worlds/<World>/Backdrop3/*`, Space: `Backdrop/*`; loaded by `BackdropCatalog`) and the scenes' star-field materials (`Materials/`). |
 | `Art/Worlds/` | Codex's world staging art and the backdrop generators (`src~`). Nothing here ships until promoted into `Art/Backgrounds/Resources`. |
 | `Art/Enemies/Elite/` | Codex's elite source strips (copied into `Art/Resources/Elites` by `EliteArtSync`). |
 | `Art/AppIcon/` | The app-icon candidates `AppIconSetter` switches between. |
 | `Art/UI/`, `Art/Ships/`, `Art/Walls/`, `Art/Pickups/`, `Art/Animation/`, `Art/Fonts/`, `Art/PixelKit/`, `Art/Bosses/`, `Art/BossAttacks/`, `Art/Weapons/` | Scene-referenced art by domain, plus each family's generators in `src~`. `Art/Weapons/<Ship>/` are output folders for `weapons.py`. |
-| `Audio/` | `Music/` and `Sfx/` (scene-referenced), `Resources/WorldMusic` + `Resources/Audio` (loaded by path). |
+| `Audio/` | `Music/` and `Sfx/` (scene-referenced), `Resources/WorldMusic`, `Resources/CodexMusic`, `Resources/CreditsMusic` + `Resources/Audio` (loaded by path). |
 | `Plugins/` | Android Gradle templates / manifest lib, iOS Game Center bridge. |
 | `GooglePlayGames/`, `ExternalDependencyManager/` | Third-party SDKs; leave in place (they locate their own files). |
 
@@ -33,6 +33,7 @@ safe but costs a full reimport on the next editor launch.
 
 ## Sound setting
 
+(Corrected from the code on 2026-12-07: Options now has EFFECTS and MUSIC controls in one row, each an on/off toggle with a volume slider (`Menu/SoundOptions.cs`), saved as PlayerPrefs `sfxOn` / `musicOn` (int, absent = on) and `sfxVolume` / `musicVolume` (float, absent = 1); the single `soundMuted` switch described next is migrated at startup to both toggles off. The rest of this paragraph is the earlier single-switch design.)
 Options has a `SOUND: ON / SOUND: OFF` row (`Menu/SoundOptions.cs`, y -33, or 147 on top of the developer stack in
 developer builds). It drives `Audio/SoundSettings`, the one central switch: muted means `AudioListener.volume = 0`
 (every source, including later/one-shot ones, goes silent while still playing, so nothing that waits on audio is
@@ -53,4 +54,4 @@ as NEW (cleared on either side stays cleared, so no dot is resurrected); acknowl
 (only while the entry is still NEW). Restoring on a fresh install therefore lights nothing: only entries the cloud itself
 listed as NEW stay NEW. `Apply()` ends with `Codex.OnExternalChange()` so cached sets cannot overwrite the restore.
 Schema stays at 1: the fields are additive (old saves load as empty; old clients ignore them, though an old client's
-next upload drops them until a newer client uploads again). Device-local: settings, developer switches, cloud bookkeeping.
+next upload drops them until a newer client uploads again). Device-local: sound settings, developer switches, cloud bookkeeping. (`ProgressSnapshot.cs` has grown since this list was written: it also carries, among others, the ultimate mode, limit-break hearts and drones, Codex kill / hurt tallies and the fusion log, the Remove Ads entitlement, play time, the season markers, IAP dust purchases and planet skips; the file is the full list.)

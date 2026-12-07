@@ -63,9 +63,9 @@ A ship can wear code-driven spinning parts (Turtle's four helicopter rotors). Ad
 idle cell, x right, y DOWN, image pixels; scale 1.0 = one sheet pixel per cell pixel; direction +1 / -1) and
 `<Key>_rotor.png` (2 square cells: blades with the pivot at the hub, then a static faint blur disc; point filter,
 no mipmaps, ppu 100). `ShipRotors` (Scripts/Ship) discovers the file by art key; `lifeControler` (flight, tutorial,
-shop ships) and `DockBay` (dock berth, unscaled time) attach it, nothing shared is edited. Rotors are children of
+shop ships), `DockBay` (dock berth, unscaled time) and `TitleScreenTraffic` (title sky) attach it, nothing shared is edited. Rotors are children of
 the hull transform at sorting order hull+1, freeze with the pause, hide when the hull is disabled (DeathCrash) and
-take the hull's colour (invulnerability blink, dock dimming). Codex / title / leaderboard use plain sprites and show
+take the hull's colour (invulnerability blink, dock dimming). Codex / leaderboard use plain sprites and show
 no rotors. `ShipRotorsTest` checks every rotors file (parses, hubs inside the hull rect, non-zero speed, sheet loads).
 Example generator: `ShipArt/Turtle/src~/make_rotor.py`.
 
@@ -83,8 +83,8 @@ Example generator: `ShipArt/Turtle/src~/make_rotor.py`.
 | heart orbit style | `Ship/ShipHeartStyles.cs` |
 | hearts, start speed | `Ship/ShipLives.cs`, `Ship/SkinHearts.cs`, `Ship/ShipStartSpeed.cs` (by dock row / column, unless premium) |
 | ultimate (attack) + secret power rows | `Gameplay/Weapons/ShipLoadout.cs` (`ShipAttack`, `SecretPower`, `PowerTrigger`, `Row(...)`) |
-| ultimate runner | `Gameplay/Weapons/ShipAttacks.cs` (`StartRun` + `Step` cases); title screen mirror `UI/TitleScreenTraffic.Combat.cs` |
-| ultimate look | `Gameplay/Weapons/WeaponStyleTable.cs` (+ `Resources/Weapons/<Key>.png`, `AttackFx.png` row, `SecretMeter.png` row, `ShipFxArt.Rows`) |
+| ultimate runner | `Gameplay/Weapons/ShipAttacks.cs` (`StartRun` + `Step` cases); title screen mirror `UI/TitleScreenTraffic.Ultimates.cs` |
+| ultimate look | `Gameplay/Weapons/WeaponStyleTable.cs` (+ `Resources/Weapons/<Key>.png`, the `Resources/Weapons/Powers2/<Key>_attack.png` strip and the power's own strip, `SecretMeter.png` row, `ShipFxArt.Rows`) |
 | gun pod that slides out before the ultimate | `Gameplay/Weapons/UltimateGun.cs` (tile in `ShipArt/Guns/ship_gun_roster.png`) |
 | drone art: t1/t2/t3 gun drones (one per drone slot) + heal drone, per skin, idle pulse | drop `ShipArt/<Key>/src~/drones/{t1,t2,t3,heal}.png` (+ optional `config.json` armourHue/hueTol when the drones' armour is not the data file's stock hue, see Paragon), run `python3 ShipArt/src~/build_drones.py <Key>` (writes `<Key>_dronelayout.json` + `<Key>_drones[_<Skin>].bytes`, read by `Scripts/Ship/DroneArt.cs`); a missing tier falls back to the roster tile; add the ship to `DroneArtTest.Complete` once all four are in |
 | skin weapon upgrades | `Gameplay/Weapons/ShipWeaponUpgrades.cs` (4 steps per ship) |
@@ -103,10 +103,10 @@ ship); run `-executeMethod ShieldSilhouetteBaker.Bake` after the art is final an
 Standard ship: a dust price in `Prices` (it also sets the berth order, base hearts = dock row,
 start speed = dock column, top-tier ultimate = the 3 priciest). **Premium ship** (real-money IAP):
 see `PremiumShips.cs` -- no dust price (`CostFor` = `float.MaxValue`, sorts last), `TryPurchase`
-refuses it, dock reads COMING SOON, own hearts / speed / timers by tier, excluded from the
+refuses it, dock reads COMING SOON where no store price is available, own hearts / speed / timers by tier, excluded from the
 all-skins set, Fleet Admiral and price tiers. Developer mode (`DeveloperUnlocks`) owns every
-roster id, which is the debug grant. The IAP gate is `ShipId.IsOwned`; the future store flow calls
-`PremiumShips.Grant(id)`. Grep `TODO(IAP)` for every place to touch.
+roster id, which is the debug grant. The IAP gate is `ShipId.IsOwned`; the store flow (`ParagonPurchase`, fed by `PlayBilling` on Google Play and `AppleStore` / `AppStoreBilling` on the App Store) calls
+`PremiumShips.Grant(id)`. The `TODO(IAP)` comment left in `ShipId.cs` predates both.
 
 ### 2. Art (Codex), then assemble with scripts
 
@@ -147,14 +147,14 @@ Assemble with scripts only (no hand painting):
   ship's restyle use `ShipArt/src~/build_restyle.py <Ship>` + `patch_restyle.py <Ship>` (restyle-ship skill).
 - `Weapons/src~/paragon_weapons.py` (scripted placeholders for every weapon cell) then
   `ingest_paragon_codex.py` (overwrites with Codex's: charge, ready/shot/impact, shot redo, muzzle/release/trail,
-  fx row 16, meter row 16, gun tile 16). Always run them in that order: the first one resets the atlas.
+  meter row 16, gun tile 16). Always run them in that order: the first one resets the atlas.
 - Skins: 4 besides stock (`ShipSkins.PerShip = 5`, `ShipWeaponUpgrades.MaxLevel = 4` assume it), written
   as PNG bytes to `Resources/ShipArt/<Key>/<Key>_<Skin>.bytes` (+ copy a neighbour's `.bytes.meta` with a
   new guid). The `skins` of the data file use the colours the brief named, not measured medians.
 - Import settings: hull sheet = copy a neighbour's `.meta` (new guid, empty `internalIDToNameTable`);
   weapon atlas likewise; atlases keep their metas.
 - Barrel-roll frames (last, once the hull sheet and every skin are final): `python3 ShipArt/src~/roll_frames.py <Key>`
-  renders `<Key>_roll.png` + `<Key>_roll_<Skin>.bytes` (+ their `.meta`) from the idle cells -- code only, no
+  renders `<Key>_roll.bytes` + `<Key>_roll_<Skin>.bytes` (+ their `.meta`) from the idle cells -- code only, no
   painting. `ShipRollFramesTest` fails for a ship without them.
 
 ### 3. Wire the tables (Paragon is the worked example)
@@ -166,13 +166,13 @@ Assemble with scripts only (no hand painting):
    must be one of the hull's identity tones: Paragon's identity hue is its blue, not its red armour), the
    strips of `<Key>_flame.png` (written by `shiplib.write_flame_sheet`, no atlas slot to find).
 4. Heart style, weapon style row (`ChargeStyle` / `ShotStyle` enum values + artKey), loadout row
-   (new `ShipAttack` value goes BEFORE `ScreenClear`, which must stay last: title traffic sizes an array by it),
+   (new `ShipAttack` value; title traffic sizes `AttacksFired` by the enum length),
    `ShipWeaponUpgrades` track (4 steps), runner cases, title-traffic case, `ShipFxArt.Rows`,
    `UltimateGun` slot clamp, codex lore.
 5. Premium extras: `PremiumShips` tiers (hearts / speed / missile cadence + count / shield cadence + seconds, one
    row per skin tier -- every number strictly better per tier except hearts, which never decrease and stop at
-   `ShipLives.PremiumCap`, 12; a standard ship's hearts are capped by its dock position, `ShipLives.Cap`), `ParagonMissiles` (timed homing missiles through
-   `ShipAttackRunner.FireMissiles`), `SecretPower.AegisShield` (timer-filled meter, `PowerTrigger.Always`,
+   `ShipLives.PremiumCap`, 12; a standard ship's hearts are capped by its dock position, `ShipLives.Cap`), `ParagonMissiles` (timed mini-warheads through
+   `ShipAttackRunner.FireMiniWarheads`, nothing homes), `SecretPower.AegisShield` (timer-filled meter, `PowerTrigger.Always`,
    `collisionDetection.RaiseShield` = the blue-atom shield without its boost), `ShipDamageTable.StateFor`
    wrecks on the last two hearts of a 10+ heart hull.
 
@@ -228,7 +228,7 @@ shield, missile volley, barrage, damage states); output dirs via `PAUSE_DOCK_PRE
 - Codex headless refuses a non-git dir unless `--skip-git-repo-check`; it writes finished PNGs to the
   folder you name, a half-written PNG ("truncated") means it is still working. Its final message is
   not evidence: measure the files (see the audit above).
-- `ShipLoadout` enums: adding after `ScreenClear` overflows `TitleScreenTraffic.AttacksFired`.
+- `ShipLoadout` enums: adding after `ScreenClear` overflowed `TitleScreenTraffic.AttacksFired` (`ScreenClear` is gone; the array is now sized by the enum length).
 - `ShipLives.Rows` is derived from the roster count: a premium ship must not add a dock row's worth of
   hearts to every other ship (`PremiumShips.StandardCount`).
 - Premium price sentinel: `CostFor` returning 0 would sort it first and make the dock sell it; return

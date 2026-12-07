@@ -68,7 +68,7 @@ public const AdProviderKind Compiled = AdProviderKind.LevelPlay;   // LevelPlay 
 
 ## Owner setup checklist
 
-IDs go into `Pause/Assets/Scripts/Ads/AdsConfig.cs`, in the "LevelPlay" section. Replace each `*_TODO` value.
+IDs go into `Pause/Assets/Scripts/Ads/AdsConfig.cs`, in the "LevelPlay" section. Replace each `*_TODO` value. (State on master on 2026-12-07: every release App Key, ad unit, Unity Ads Game ID and placement is filled in, and so are the Android `LevelPlayTest*` constants; only the iOS `LevelPlayTestIos*` constants of step 7 are still `*_TODO`. The dashboard side of each step is not verifiable from the repo.)
 
 1. **Account.** Sign in at https://platform.ironsrc.com with the **HapticGate** Unity organisation, the same organisation that owns the Unity Ads projects. Do not use a personal organisation: IDs created in the wrong organisation have to be made again.
 2. **Add the apps.** Add two release apps, "Pause" Android (`me.hapticgate.pause`) and "Pause" iOS (App Store id 6837574460). Mark both general audience, not child-directed.
@@ -109,6 +109,7 @@ IDs go into `Pause/Assets/Scripts/Ads/AdsConfig.cs`, in the "LevelPlay" section.
    - Add the Unity Ads lines from the Unity Monetization dashboard > Setup > Organization Settings > App-ads.txt (Unity Ads needs app-ads.txt to serve banners).
    - Keep the existing Google line, which is still needed if AdMob returns.
    - Copy the lines from the dashboards: do not type them by hand.
+   - Read on 2026-12-07: the site repo (`hapticgate/hapticgate-games-site`, PR #27, merged 2026-12-06) holds the full file (175 lines), but that merge's `deploy` run failed, and the live `https://hapticgategames.com/app-ads.txt` still serves only the one Google line.
 9. **UMP partners.** Add ironSource and Unity Ads to the UMP GDPR message (see Consent).
 10. **Build.** Once every release `*_TODO` is gone, `make android-release` and `make ios-release` build again.
 
@@ -159,4 +160,4 @@ The app gains a second ad stack: the LevelPlay SDK and the Unity Ads SDK. Google
 - Purchases > Purchase History: Unity Ads lists it. Confirm against the Apple survey page.
 - Tracking stays **Yes**.
 
-**Privacy policy (site).** Name Unity (LevelPlay / ironSource and Unity Ads) as an ad partner next to Google, and link Unity's privacy policy.
+**Privacy policy (site).** Name Unity (LevelPlay / ironSource and Unity Ads) as an ad partner next to Google, and link Unity's privacy policy. (Read on 2026-12-07: site PR #27 does this and is merged, but its deploy failed; the live policy at `https://hapticgategames.com/privacy/` still reads "Last updated: 2026-11-21" and names only AdMob.)

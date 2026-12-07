@@ -35,7 +35,7 @@ Collection `config`, document `app`:
 
 In the Firebase console, create the build numbers as **number** fields, not strings. A string is ignored, so nobody is blocked. The URLs are optional. The game has the same two URLs built in, and it uses a URL from the document only if it is an `https://apps.apple.com/` or `https://play.google.com/` page, so the document cannot send players anywhere else.
 
-With 10037 everywhere, nobody running 1.2.2 or later is blocked or shown the chip. Builds older than 1.2.2 do not read the document at all.
+With 10037 everywhere, nobody running 1.2.2 or later is blocked or shown the chip. Builds older than 1.2.2 do not read the document at all. The numbers above are the ones from the first deploy; the live document moves with every forced update (read on 2026-12-07: `minBuild` and `latestBuild` both at `android: 10040`, `ios: 10039`).
 
 ## How to force an update
 
@@ -61,7 +61,7 @@ The Editor and `PAUSE_DEV` builds never block on the server's word. In those bui
 
 ## Rules
 
-In `firebase/firestore.rules`, anyone can `get` `config/app`, and no client can list, create, update or delete it. The Firebase console and the Admin SDK bypass rules. App Check is enforced in the console, as it is for the boards. The read goes through `FirebaseCore`, which registers the App Check provider before Firestore is touched, so it carries a token. `firebase/rules.test.js` covers the new block (run with `npm test` in `firebase/`, which needs Java for the emulator; CI runs it in `.github/workflows/firestore-rules.yml`).
+In `firebase/firestore.rules`, anyone can `get` `config/app`, and no client can list, create, update or delete it. The Firebase console and the Admin SDK bypass rules. App Check enforcement is a console setting, as it is for the boards (see `docs/shared-leaderboard.md`); on 2026-12-07 it was not enforced for Cloud Firestore (a read of `config/app` with no App Check token succeeded). The read goes through `FirebaseCore`, which registers the App Check provider before Firestore is touched, so it carries a token and keeps working once enforcement is turned on. `firebase/rules.test.js` covers the new block (run with `npm test` in `firebase/`, which needs Java for the emulator; CI runs it in `.github/workflows/firestore-rules.yml`).
 
 Deploy (the user does this, never an agent):
 

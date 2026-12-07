@@ -57,11 +57,11 @@ intensity = min(level, max(raw, intensityFloor * level))
 | --- | ---: | ---: | ---: | ---: | --- |
 | Void Archon | 6 s | .70 | .50 | x1.00 | yes |
 | Hoarfrost Leviathan | 6 s | .70 | .50 | x1.00 | yes |
-| Bloom Queen | 6 s | .70 | .50 | x1.02 | yes |
+| Bloom Queen | 6 s | .70 | .50 | x1.00 | yes |
 | Cinder Drake | 5 s | .70 | .50 | x1.04 | yes |
-| Iron Kraken | 3 s | .85 | .58 | x1.06 | yes |
-| Tempest Engine | none | 1 | .66 | x1.08 | yes |
-| Dune-Eater | none | 1 | .72 | x1.10 | yes |
+| Iron Kraken | 3 s | .90 | .62 | x1.07 | yes |
+| Tempest Engine | none | 1 | .70 | x1.10 | yes |
+| Dune-Eater | none | 1 | .74 | x1.12 | yes |
 
 - Boss 1 no longer waits for its sparse ~40-second musical intro. Its intensity starts at least .25 (two waves per bar) and reaches a .50 floor after a six-second ramp (starting capped at .70), applied on bar lines. Song accents still drive variation above that floor.
 - The floor is the attack-rate knob: >= .25 two waves a bar, >= .45 three, >= .62 a wave on every beat. Every floor stays under .75, where a wave stops showing its gap telegraph.
