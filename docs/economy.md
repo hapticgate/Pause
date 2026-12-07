@@ -1,6 +1,6 @@
 # Star dust economy
 
-Star dust is a float (`StarDustLedger`, saved as `PlayerCurrecny`). Shop prices (ships 300-12,000, Volt Viper 300 and Lightning 500 being the entry ships, skins 350-1,700 per colour and 850-4,300 per Special by dock row, `ShipSkins.RowPrices`)
+Star dust is a float (`StarDustLedger`, saved as `PlayerCurrecny`). Shop prices (ships 300-29,250, Volt Viper 300 and Lightning 1,200 being the entry ships, as pinned by `ShipPriceTest`; skins from the `ShipSkins.RowPrices` base of 350-1,700 per colour and 850-4,300 per Special by dock row, scaled up for ships 03-15 by `shopingShips.UpgradePriceFor`)
 and saved balances are unchanged.
 
 ## The dial
@@ -19,8 +19,8 @@ tidied to 0.01 after scaling.
 | Any kill (weapons, ultimate, powers, ram, teleport kill, death combo chain) | 0.12 | 0.072 | `AwardDestroyedTarget` -> `score.AwardRewardDust` |
 | Elite down | 15 | 9 | `EliteRewards.Pay` -> `score.AwardRewardDust` |
 | End-of-run score bonus | min(1.5, 0.02 sqrt(score)) | x0.60, cap 0.90 | `ScoreRules.ScoreDustBonus` |
-| Achievements (claimed in the Codex) | 5 or 25 each, 640 total | same | `AchievementStore.Claim` -> `StarDustLedger.Grant` |
-| Codex unlock (claimed in the Codex) | 5 per entry | same | `Codex.CollectReward` -> `StarDustLedger.Grant` |
+| Achievements (claimed in the Codex) | 10 to 50 each (`AchievementCatalog.RewardFor`; 5 or 25 before 1.3.0) | same | `AchievementStore.Claim` -> `StarDustLedger.Grant` |
+| Codex unlock | 5-25 per entry (`CodexPayout.For`); some kinds are paid on discovery, others on COLLECT, see `docs/codex-and-achievement-rewards.md` | same | `Codex.PayDiscovery` / `Codex.CollectReward` -> `StarDustLedger.Grant` |
 | Bosses, worlds, loops, daily, leaderboards | no dust | - | - |
 
 See `docs/codex-and-achievement-rewards.md` for the claimable rewards.
@@ -44,7 +44,7 @@ doubling a 3,000-point run moves it from 0.66 to 0.78 dust at most. No retune ne
 
 ## Boosters (bought with star dust)
 
-Three repeatable purchases, `Boosters` (`Scripts/Boosters/`). No store product, no platform code: iOS is the same code.
+Four repeatable purchases (the fourth, Atom Rush, is at the end of this section), `Boosters` (`Scripts/Boosters/`). No store product, no platform code: iOS is the same code.
 
 | | Price | What it does |
 |---|---|---|
@@ -72,7 +72,7 @@ Three repeatable purchases, `Boosters` (`Scripts/Boosters/`). No store product, 
 | Flawless run (adaptive difficulty's best case, x1.35) | about 370 = 62% of 600 |
 | Rule: earn back under 70% | 420 at a price of 600 |
 
-So even a flawless player never earns back the price (it is a net cost; the value is the ad-free 10 minutes and a faster ramp). `BoostersTest` fails if a retune of the economy moves the extra dust over 70% of the price.
+So even a flawless player never earns back the price (it is a net cost; the value is the ad-free time (one purchase is 5 minutes, `Boosters.DustBoosterSeconds`; the table above models 10) and a faster ramp). `BoostersTest` fails if a retune of the economy moves the extra dust over 70% of the price.
 **How far to trust it:** the sim uses seeded pickup, kill and elite counts that match the `DustEconomyTest` model, not logged play. The star counts per level (45-80 small, 8-18 large) and the 120 s level length are assumptions, and pickups are most of the income. A player who collects far more than the model (a magnet or Gold Magnet run, a very good player) can pass 70%; the 1.35x flawless case is the adaptive-difficulty estimate, itself "not measured in play". Re-check with real averages once the Play Console or leaderboard stats give dust per run.
 
 **Hazard clear, 200:** one typical 4-level run earns about 220 (same sim), so a charge costs about one run's earnings. It saves a heart (or the run, on a fatal hit), but extending a run by a level only pays about 55 dust, so it never pays for itself. Max 9 held so a hoard cannot sit on screen.
@@ -91,11 +91,11 @@ It is not a kill: it never calls `AwardDestroyedTarget`, so there is no run scor
 
 ### Atom Rush (500 dust per charge)
 
-A held charge (up to 9), spent when a real run starts (`Boosters.BeginRush`, from `score.Awake`; never in the tutorial or a practice run, never while switched off). For that one run every shot-atom drop chance is x3 (`ShotAtomTuning.RushMultiplier`): ordinary kills 1.5% -> 4.5% with the 20 s cooldown halved to 10 s, later elites 80% -> 100%, a boss's second atom 50% -> 100%. Shown in the run HUD column as "x3". It is not a leaderboard power-up bit (the shared board's rules cap the bits at 1..7).
+A held charge (up to 9), spent when a real run starts (`Boosters.BeginRush`, from `score.Awake`; never in the tutorial or a practice run, never while switched off). For that one run every shot-atom drop chance is x3 (`ShotAtomTuning.RushMultiplier`): ordinary kills 8% -> 24% (18% -> 54% on the world the run began on) with the 12 s cooldown halved to 6 s; elites already always drop, so Rush does not change them (`ShotAtoms.EnemyDropChance`, `StartingLevelDropChance`, `EnemyDropCooldown`, `EliteDropChance`; corrected from the code on 2026-12-07). Shown in the run HUD column as "x3". It is not a leaderboard power-up bit (the shared board's rules cap the bits at 1..7).
 
 ### Cloud save
 
-Six monotonic counters (`ProgressSnapshot.boostDustBought`, `boostDustUsedMs`, `boostClearBought`, `boostClearUsed`, `boostHomingBought`, `boostHomingUsedMs`), merged per counter by the LARGER value (`ProgressMerge`). Held = bought - used. A max can't duplicate a paid item (a sum would) or bring back a used one; a booster bought only on the other device is paid for from the newer balance (`UnpaidBoosters`), as ships and skins are. A purchase writes the new balance and the counter together and saves at once, so a restart never leaves "paid, nothing received".
+Ten monotonic counters (the six named here plus `boostDustBought5m`, `boostHomingBought5m`, `boostRushBought`, `boostRushUsed`) (`ProgressSnapshot.boostDustBought`, `boostDustUsedMs`, `boostClearBought`, `boostClearUsed`, `boostHomingBought`, `boostHomingUsedMs`), merged per counter by the LARGER value (`ProgressMerge`). Held = bought - used. A max can't duplicate a paid item (a sum would) or bring back a used one; a booster bought only on the other device is paid for from the newer balance (`UnpaidBoosters`), as ships and skins are. A purchase writes the new balance and the counter together and saves at once, so a restart never leaves "paid, nothing received".
 
 ## Limit break (star dust sink after the final upgrade)
 

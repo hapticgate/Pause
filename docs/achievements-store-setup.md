@@ -14,7 +14,7 @@
 > the home screen) is **in game only** (`AchievementCatalog.InGameOnly`): it has no Play Games or Game Center row, no id,
 > and is never reported. The stores still have 69 achievements and 1000 points; nothing to create.
 
-> **Update (68 achievements, 1000 points).** `escape_danger_10` "Hot Escape" (10 points, Revealed, standard, icon `play-icons-512/escape_danger_10.png`)
+> **Update (68 achievements, 1000 points).** `escape_danger_10` "Hot Escape" (5 points in the code and the CSVs on 2026-12-07, Revealed, standard, icon `play-icons-512/escape_danger_10.png`)
 > is new and still needs creating in Play Console and App Store Connect; until its id is pasted into `Resources/AchievementStoreIds.csv` it is never reported.
 
 > **Update 2026-10-25 (67 achievements, 990 points).** Early thresholds were raised and 7 achievements added (world reached: Storm, Desert;
@@ -129,7 +129,7 @@ After creating them, copy the generated resource ids (`CgkI...`) back as a two-c
 
 App Store Connect > your app > Services > Game Center > Achievements (inside an Achievement Group if you use groups). Required per achievement: reference
 name, ID, points, hidden, "Achievable More Than Once" = No, and per localization (English U.S. at minimum): title, pre-earned description, earned
-description, image. Id scheme: `me.sinaserati.Pause.ach_<internal id>`.
+description, image. Id scheme: `me.hapticgate.pause.ach_<internal id>` (`AchievementIds.AchievementIosPrefix`; this note first said `me.sinaserati.Pause.`).
 
 ```csv
 Reference name,Achievement ID,Point value,Hidden,Achievable more than once,Title,Pre-earned description,Earned description,Image
@@ -226,5 +226,5 @@ Tests: id uniqueness, 1000-point total, <= 100 points each, title and descriptio
 | Style | one family: a round riveted brass/iron medal, neon rim light, subject centred, consistent line weight; rim metal by tier (copper, steel, brass, white-gold); world accent in the glow. No locked variant is drawn (greyscale is applied in code). |
 | Count | 60 icons; per-id concepts in `achievements-redesign.md` section 4 |
 
-Install locations: `Pause/Assets/Art/Resources/Achievements/<id>.png` (128) and staged masters in `Pause/Assets/Art/Achievements/src~/<id>_1024.png` (tilde folder, Unity ignores it). INSTALLED: the 60 pixel-art badges are in both places; `AchievementArtImporter` sets the sprite import (point filter, no mipmaps, uncompressed, 100 PPU) and `AchievementCatalogTest` guards presence, size, alpha and orphans.
+Install locations: `Pause/Assets/Art/Resources/Achievements/<id>.png` (128) and staged masters in `Pause/Assets/Art/Achievements/src~/<id>_1024.png` (tilde folder, Unity ignores it). INSTALLED (74 in-game badges in the first folder on 2026-12-07): the 60 pixel-art badges are in both places; `AchievementArtImporter` sets the sprite import (point filter, no mipmaps, uncompressed, 100 PPU) and `AchievementCatalogTest` guards presence, size, alpha and orphans.
 Store uploads: `Pause > Achievements > Export store icons` (or `-executeMethod AchievementStoreExport.ExportIcons`) writes `docs/achievements-export/play-icons-512/<id>.png` (nearest-neighbour from the masters; committed, upload these to Play) and `docs/achievements-export/gamecenter-1024/<id>.png` (RGB, no alpha; committed too, about 1.8 MB).
