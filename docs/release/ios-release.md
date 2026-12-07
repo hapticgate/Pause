@@ -2,7 +2,7 @@
 
 Mirror of the Android flow (`.claude/skills/release-android`, `docs/build-and-share.md`). Bundle id `me.hapticgate.pause`, iOS 15.0+, portrait, iPhone + iPad (`targetDevice: 2`).
 
-Status: written 2026-11-20, **not yet run end to end** (the pipeline needs the HapticGate Team ID and a Mac signed in to that account). Everything below marked "check" has to be confirmed on the first run.
+Status: written 2026-11-20, **not yet run end to end** (the pipeline needs the HapticGate Team ID and a Mac signed in to that account). Everything below marked "check" has to be confirmed on the first run. (Update 2026-12-07: iOS has shipped since this was written. The App Store listing, `id6837574460`, shows version 1.2.2, seller HapticGate LLC, first released 2026-12-01, read from Apple's public lookup. Whether every step below ran exactly as written is not recorded here.)
 
 ## What the pipeline does
 
@@ -31,7 +31,7 @@ No devices on the team: `make ios-archive` cannot create the development profile
 
 ## Build number
 
-`CFBundleVersion` has to increase on every upload for a given version (`CFBundleShortVersionString` = `bundleVersion`, currently 1.1.3). `BuildIOSRelease` sets the iPhone build number to **`AndroidBundleVersionCode`** (10018 today) at build time, so the Android bump PR (`release-android` step 3) also bumps iOS and nothing else needs editing. The committed `buildNumber: 0` in ProjectSettings is not touched. For an iOS-only re-upload of the same Android code, run with `PAUSE_IOS_BUILD_NUMBER=<n>` (keep it above every earlier upload; mixing the override with Android codes later is fine as long as it only goes up).
+`CFBundleVersion` has to increase on every upload for a given version (`CFBundleShortVersionString` = `bundleVersion`, 1.1.3 when this was written, 1.3.0 on master on 2026-12-07). `BuildIOSRelease` sets the iPhone build number to **`AndroidBundleVersionCode`** (10018 when this was written, 10040 on 2026-12-07) at build time, so the Android bump PR (`release-android` step 3) also bumps iOS and nothing else needs editing. The committed `buildNumber: 0` in ProjectSettings is not touched. For an iOS-only re-upload of the same Android code, run with `PAUSE_IOS_BUILD_NUMBER=<n>` (keep it above every earlier upload; mixing the override with Android codes later is fine as long as it only goes up).
 
 ## One-time setup
 
@@ -58,7 +58,7 @@ No devices on the team: `make ios-archive` cannot create the development profile
 | App Attest | `IOSCapabilitiesPostProcess` | entitlement `com.apple.developer.devicecheck.appattest-environment = production` |
 | App icon | ProjectSettings iPhone icon slots | `OrbitalRail_ios_1024.png`, verified no alpha (`sips`: hasAlpha no, 1024x1024) |
 
-App Check: `FirebaseSharedBoard` registers `AppAttestProviderFactory` on iOS release builds (debug provider only in the Editor / `DEVELOPMENT_BUILD` / `PAUSE_DEV`). There is no DeviceCheck fallback in the code; App Attest is available on every iPhone/iPad that can run iOS 15 (the minimum), so none is needed. App Attest does not work in the simulator, which is why the simulator build is a dev build.
+App Check: `FirebaseCore` registers `AppAttestProviderFactory` on iOS release builds (debug provider only in the Editor / `DEVELOPMENT_BUILD` / `PAUSE_DEV`). There is no DeviceCheck fallback in the code; App Attest is available on every iPhone/iPad that can run iOS 15 (the minimum), so none is needed. App Attest does not work in the simulator, which is why the simulator build is a dev build.
 
 ## Per-release steps
 

@@ -10,8 +10,9 @@ Hold to fly. Lift your finger to freeze the universe, but you only get so many p
 
 ---
 
-Pause is a Unity game for **Android and iOS** (currently a paid app on Google Play at $1.99; the plan is to
-go free with ads, see [the tracker](docs/monetization/ads-free-tracker.md)). You
+Pause is a Unity game for **Android and iOS** (free with ads and in-app purchases on Google Play and the App Store,
+read from the public listings on 2026-12-07; it was a paid app on Google Play at $1.99 before going free, see
+[the tracker](docs/monetization/ads-free-tracker.md)). You
 survive across seven worlds: Space, Frost, Verdant, Ember, Tide, Storm and Desert.
 
 - Package / bundle id: `me.hapticgate.pause`

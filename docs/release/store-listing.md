@@ -1,5 +1,7 @@
 # Google Play store listing draft
 
+> **Status note (2026-12-07).** The public Google Play listing now shows Pause as free, with "Contains ads" and "In-app purchases" (read from the listing page on 2026-12-07), and the App Store listing is free too. The "paid app (USD 1.99)" line and the wording rules below describe the 1.0 paid listing; the current Play Console listing text is not readable by command.
+
 Package `me.hapticgate.pause`, paid app (USD 1.99). Default language: English (US). Every figure below is within the Play limit and checked for accuracy against the shipping build (four worlds: Space, Frost, Verdant, Ember; Tide, Storm and Desert are not mentioned).
 
 ## App title (max 30)

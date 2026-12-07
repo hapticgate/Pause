@@ -1,5 +1,7 @@
 # Go-free checklist (launch day)
 
+> **Status note (2026-12-07).** The public Google Play listing now shows Pause as free, with "Contains ads" and "In-app purchases" (read from the listing page on 2026-12-07), and the App Store listing is free too. So the price change below has happened; "still a paid app" and the unchecked boxes are the state of 2026-11-02 and have not been re-checked item by item (Play Console is not readable by command).
+
 Part of the [ads-free tracker](ads-free-tracker.md), phase 6. Prepared 2026-11-02. **Nothing here has been done yet**: Pause is still a paid app on Google Play at USD 1.99, and nobody has touched the price, the Data safety form or AdMob.
 
 Legend: **[user]** only the user can do it (account, legal, money). **[agent]** a coding agent can do it. Tick boxes as you go. Where Google's or Apple's rules may have changed, the item says "re-check at the time": do that rather than trusting this page. Sources are linked inline; "unconfirmed" means I could not verify it from an official page.
@@ -49,7 +51,7 @@ Ads-related declarations must be correct at the time of the release that contain
 - [x] **[user]** All four ad units (interstitial and rewarded, Android and iOS) are created, and their ids are in `AdsConfig.cs` on PR #432. Nothing to create or enter again.
 - [ ] **[user]** Consent message: AdMob > Privacy & messaging. Create the GDPR message (EEA, UK, Switzerland) and, if wanted, the US state-regulations message; for iOS the ATT message later ([UMP docs](https://developers.google.com/admob/ump/android/quick-start); not fetched, re-check). Publish the messages; the in-game UMP calls do nothing without them. **Not created yet (2026-11-02).**
 - [ ] **[user]** Add the test devices (Settings > Test devices) so real ad units can be tested without invalid-traffic risk. Never tap live ads.
-- [ ] **[agent]** `app-ads.txt` (the code of AdMob verification): the hapticgate-site PR #9 adds it and awaits merge (the Dockerfile `COPY` line must include it, or it 404s in production). The file is exactly this line (the second field is Google's fixed certification-authority id, re-check at [Google's page](https://support.google.com/admob/answer/9363762)); after the merge deploys, check `https://hapticgategames.com/app-ads.txt` in a browser.
+- [ ] **[agent]** `app-ads.txt` (the code of AdMob verification): the hapticgate-site PR #9 adds it and awaits merge (update 2026-12-07: merged 2026-11-03 in the repo now named `hapticgate/hapticgate-games-site`, and the Google line is live at the URL below) (the Dockerfile `COPY` line must include it, or it 404s in production). The file is exactly this line (the second field is Google's fixed certification-authority id, re-check at [Google's page](https://support.google.com/admob/answer/9363762)); after the merge deploys, check `https://hapticgategames.com/app-ads.txt` in a browser.
 
   ```
   google.com, pub-4397064133944218, DIRECT, f08c47fec0942fa0
@@ -94,7 +96,7 @@ All of these must say the same thing as the game does at the moment ads go live.
 - [ ] **App Store privacy labels** (App Store Connect > App Privacy) when iOS ships (section 4). **[user]**
 - [ ] **In-game access.** The game already links to the policy: the home screen footer has a "Privacy Policy" button (`startMenu.cs`, opens `ExternalLinks.PrivacyPolicy` = `https://hapticgategames.com/privacy/`; moved there from Options on 2026-10-12). No code change needed. **[agent]** The consent "privacy options" entry (branch `feat/ads-admob`) should sit in the **Options screen** (`leaderboardS3`, next to the sign-in / sign-out rows) and may also be offered beside the footer Privacy Policy button; Google expects players to be able to reopen their consent choices from the app's settings (re-check the UMP docs).
 
-## 6. Website (hapticgate-site)
+## 6. Website (hapticgate-site, now `hapticgate/hapticgate-games-site`)
 
 - [ ] **[user]** A human reviews the privacy-policy PR (legal text, drafted by an agent).
 - [ ] **[agent]** Merge it **at go-live**, when the ads build is live (the policy would be inaccurate earlier: it describes ads). Its deploy is automatic on push to `main` (Cloud Run).

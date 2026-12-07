@@ -54,7 +54,7 @@ Paragon is a real-money cheat ship: it is not on leaderboards and star dust neve
 
 ## 2. Pre-registration reward on Play
 
-- Play Console > Pre-registration > Rewards: choose product `prereg_stardust_100`, upload the 512x512 reward badge (PNG/JPEG, up to 1 MB), and give a **required Terms and Conditions URL**: `https://hapticgategames.com/pause/100dust-terms/` (website PR https://github.com/Wintersina/hapticgate-site/pull/4). The terms page says that where a country requires a minimum payment the player pays it to receive the reward.
+- Play Console > Pre-registration > Rewards: choose product `prereg_stardust_100`, upload the 512x512 reward badge (PNG/JPEG, up to 1 MB), and give a **required Terms and Conditions URL**: `https://hapticgategames.com/pause/100dust-terms/` (website PR https://github.com/hapticgate/hapticgate-games-site/pull/4, merged 2026-10-26; the page is live, read 2026-12-07). The terms page says that where a country requires a minimum payment the player pays it to receive the reward.
 - Why the product costs 0.10 USD: Play cannot save a $0 one-time product ("Price must be between USD 0.05 and USD 999.99", with per-currency minimums). The bulk price 0.10 USD worked; some regions round up to their own minimum (CAD 0.10, AUD 0.10, BRL 0.30, PEN 0.30).
 - Limits Play states: one reward per pre-registration campaign; it cannot be edited or deleted after saving; it must be a product made specifically for it and be active before the campaign starts. When recorded, the pre-registration track itself was still "Inactive".
 

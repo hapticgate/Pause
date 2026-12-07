@@ -1,6 +1,6 @@
 # App Store Connect setup (scripted + manual)
 
-`scripts/appstoreconnect/` creates the Game Center achievements, the Top Score leaderboard and the in-app
+`scripts/appstoreconnect/` creates the Game Center achievements, the Top Score and Boosted leaderboards and the in-app
 products through the official App Store Connect API. Everything is **dry-run by default**, idempotent
 (re-run = update, never duplicate) and **never deletes** (Apple never frees an achievement, leaderboard or
 product id once used).
@@ -48,11 +48,11 @@ resolves that); leaderboard from `docs/leaderboards.md`; products from `scripts/
 
 ## 3. Points split
 
-The catalogue has **68** achievements (not 60) and the export CSV already totals **exactly 1000** points
-(Game Center cap: 1000 per app, 100 per achievement; max used is 40). Tiers: 5 for the 24 easy/early ones,
+The catalogue has **69** achievements (68 until Million Score was added on 2026-11-26; not 60) and the export CSV already totals **exactly 1000** points
+(Game Center cap: 1000 per app, 100 per achievement; max used is 40). Tiers: 5 for the 31 easy/early ones,
 10 / 15 / 20 for mid ones, 25 for hard (all bosses from Ember, Perfect Pause...), 35 for Boss Collector, Completionist,
-Legend Score, Super Sonic; 40 for Fleet Admiral and Orbit Lifer. Score ladder: Rookie 5,000 = 5, Ace 20,000 = 20,
-Legend 80,000 = 35. Three are hidden (MEGA DOMINO, Frequent Flyer, Perfect Pause): the API's
+Legend Score, Million Score, Super Sonic; 40 for Fleet Admiral and Orbit Lifer. Score ladder: Rookie 5,000 = 5, Ace 20,000 = 20,
+Legend 80,000 = 35, Million 1,000,000 = 35. Three are hidden (MEGA DOMINO, Frequent Flyer, Perfect Pause): the API's
 `showBeforeEarned=false`. None repeatable. Edit points in the CSV (regenerate via the Unity export) and re-run.
 
 ## 4. What the scripts cannot do (manual checklist)
@@ -64,7 +64,7 @@ Legend 80,000 = 35. Three are hidden (MEGA DOMINO, Frequent Flyer, Perfect Pause
 5. **App Privacy**: answer the nutrition-label questions from `docs/release/app-privacy-ios.md`. Privacy policy URL.
 6. **Age rating** questionnaire, category (Games > Arcade/Action), copyright, support URL, contact (business phone / dev@ forwarders).
 7. **Screenshots** (iPhone 6.9" and 6.5", iPad if universal), description, keywords, promo text, app icon in the build.
-8. **Firebase console** (project for the shared leaderboard): iOS app > add the **App Store ID** and **Team ID** so Game Center auth works.
+8. **Firebase console** (project for the shared leaderboard): iOS app > add the **App Store ID** and **Team ID** so Game Center auth works. (Done: the Firebase iOS app carries both, read from the Firebase Management API on 2026-12-07.)
 9. **AdMob**: once the app is live, Apps > the iOS app > **Add store** link (the iOS app ids are in the notes).
 10. Nothing in code: `AchievementIds.IosIdsConfirmed` is already `true` and both leaderboard ids (Top Score, Boosted) are in `LeaderboardBoards`.
 11. TestFlight / sandbox: test one unlock and one score submission before review.

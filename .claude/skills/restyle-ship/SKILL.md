@@ -213,7 +213,7 @@ One commit per ship, only files inside `ShipArt/<Key>/` (by path): `<Key>.png`, 
 quantize big Codex sheets if needed) and the new `.meta` files. A restyle edits NO shared file (no `.cs`, no
 `ships.py`, no atlas). Message: `art: restyle <Key> in the Paragon style (hull, damage, skins, flames)`.
 Dock / codex / hearts / weapons read the sheet and data file above and need no change. Push the branch
-(`git push origin <branch>`), never merge to master; the final PR to Wintersina/Pause is opened by the coordinator.
+(`git push origin <branch>`), never merge to master; the final PR to hapticgate/Pause is opened by the coordinator.
 
 ## Moving an older branch onto the per-ship layout (branches started before the refactor)
 

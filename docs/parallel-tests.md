@@ -4,7 +4,7 @@
 editors at once and prints one summary. Same pass/fail results as `AllTests.RunAll`.
 
 ```
-scripts/run-tests-parallel.sh                  # gate lane, 2 shards (the machine's UNITY_BATCH_MAX_JOBS default)
+scripts/run-tests-parallel.sh                  # gate lane, 2 shards (side by side only with UNITY_BATCH_MAX_JOBS=2 or more: unity-batch.sh admits 1 editor by default)
 UNITY_BATCH_MAX_JOBS=3 scripts/run-tests-parallel.sh -j 3
 scripts/run-tests-parallel.sh --full           # exhaustive lane (sets PAUSE_TEST_FULL=1 for the editors)
 scripts/run-tests-parallel.sh --suites ShopTest,CodexTest
@@ -13,7 +13,7 @@ scripts/run-tests-parallel.sh --clean          # delete the shard copies afterwa
 ```
 
 Exit code 0 only when every suite ran and passed. `-j` is clamped to `UNITY_BATCH_MAX_JOBS`
-(default 2); the queue's memory / swap guards (`UNITY_BATCH_MIN_FREE_MB`,
+(the runner assumes 2 when it is unset, but `unity-batch.sh` itself defaults to 1, so export it to run shards at once); the queue's memory / swap guards (`UNITY_BATCH_MIN_FREE_MB`,
 `UNITY_BATCH_MAX_SWAP_MB`) apply to every shard unchanged, so a busy machine makes shards wait
 instead of crash. Each editor needs 2-3 GB.
 
@@ -23,7 +23,7 @@ instead of crash. Each editor needs 2-3 GB.
    lines). A suite added or split there is picked up automatically.
 2. **Balancing**: durations come from `scripts/test-durations.txt` (gate lane) or
    `scripts/test-durations-full.txt` (`--full`), `Suite seconds` per line. Suites missing from the
-   seed take the newest full-run log's time in `/tmp/pause-unity-logs`, else the median. Suites are
+   seed take the newest full-run log's time in `/tmp/pause-unity-logs` (gate lane, or when the `--full` seed is empty), else the median. Suites are
    handed out longest first to the least-loaded shard. `--plan` prints the result.
 3. **Shard copies**: `/tmp/pause-shards/shard<i>/Pause`, one project per editor (Unity cannot open a
    project twice). The first run clones this workspace's `Pause/Library` with APFS `cp -Rc` (instant,

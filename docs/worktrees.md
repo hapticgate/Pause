@@ -60,7 +60,7 @@ which is the only full Library that has to exist.
 ## make worktree-done / worktree-slim / worktree-list
 
 `worktree-done` snapshots the workspace (`jj status` inside it), then refuses if
-`(::<n>@ ~ ::trunk()) ~ empty()` is non-empty, i.e. it has unmerged non-empty
+`(::<n>@ ~ ::trunk()) ~ empty() ~ root()` is non-empty, i.e. it has unmerged non-empty
 commits or uncommitted edits, unless `FORCE=1`. With `FORCE=1` the commits stay
 in jj (only the files on disk go). It always refuses the default workspace,
 the workspace you run it from, and one Unity has open (FORCE does not override

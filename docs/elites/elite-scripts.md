@@ -41,7 +41,7 @@ covers the board), **denier** (area denial: walls, pools, fields), **summoner** 
 
 | Elite | Role | Entrance | Phase 1 loop (fixed) | Phase 2 | Last heart | Exit | Tempo / engage |
 |---|---|---|---|---|---|---|---|
-| Rift Lancer | sniper | dash from the gate side | perch right flank: snipe, snipe, mine run; cross to left flank (token `R`/`L`), repeat | double-rail snipes, perches swap every shot | triple rail from the top centre, then its one scripted exit by the top | tell, boost out the top | 1.2 / 48 |
+| Rift Lancer | sniper | dash from the gate side | perch right flank: snipe, snipe, mine run; cross to left flank (token `R`/`L`), repeat | double-rail snipes, perches swap every shot | triple rail from the top centre, then its one scripted exit by the right | tell, boost | 1.2 / 48 |
 | Orbit Reaver | sweeper | swirl | racetrack loops: pass right to left on the upper lane, U-turn at the rail, return on the lower lane; one volley per pass | faster loops (x1.25), volley is 5 shards | figure-eight with a volley at each crossing, one scripted exit left | tell, boost | 0.8 / 42 |
 | Eventide Bastion | anchor / denier | slam | slides at a crawl; curtain A (gap left), curtain B (gap right), shield mine beat | two staggered rows | rows plus mines every beat | tell, boost | 1.35 / 55 |
 | Singularity Hauler | summoner / rammer | overshoot | tow-sling lane left, well, tow-sling lane right, well | slings in pairs | double well + sling | tell, boost | 1.35 / 55 |
@@ -50,7 +50,7 @@ covers the board), **denier** (area denial: walls, pools, fields), **summoner** 
 
 | Elite | Role | Entrance | Phase 1 | Phase 2 | Last heart | Exit | Tempo / engage |
 |---|---|---|---|---|---|---|---|
-| Rimebreaker | rammer | slam from the top | one ice-crack run per cycle on lanes 1, 3, 2 (fixed order), then a U-turn up the rail and a rest at the top | runs in pairs | triple run, lanes left to right | tell, boost | 0.8 / 42 |
+| Rimebreaker | rammer | dash | one ice-crack run per cycle on lanes 1, 3, 2 (fixed order), then a U-turn up the rail and a rest at the top | runs in pairs | triple run, lanes left to right | tell, boost | 0.8 / 42 |
 | Floe Harrower | sweeper / denier | arc | slides the top rail away from the pilot: floe_cast row, single skid slabs between | slab rows with the gap moving a hand each cast | rows back to back | tell, boost | 1.1 / 48 |
 | Cryo Siren | sniper | swirl | three fixed perches left, right, centre; one bloom per perch; a short VISIBLE hop (blink trail) between them | two blooms | beam every cast | tell, boost | 1.2 / 48 |
 | Glacier Tender | summoner | overshoot | hangs near the top; drones out (2), fog vent, drones refill | three drones | all drones released at once | tell, boost | 1.35 / 55 |
@@ -61,10 +61,10 @@ covers the board), **denier** (area denial: walls, pools, fields), **summoner** 
 | Elite | Role | Entrance | Phase 1 | Phase 2 | Last heart | Exit | Tempo / engage |
 |---|---|---|---|---|---|---|---|
 | Timber Hauler | denier | slam | lobs trunks onto fixed row (left, centre, right); rolls to the nearer rail | two trunk rows | trunks plus a second wave | tell, boost | 1.35 / 55 |
-| Thornlash | rammer (melee) | arc | latches beside the left rail, whip, latches right rail, whip, swing across the top | double whip | whip from both rails | tell, boost | 0.8 / 42 |
+| Thornlash | rammer (melee) | arc | latches beside the right rail, whip, swing across the top, latches left rail, whip | double whip | whip from both rails | tell, boost | 0.8 / 42 |
 | Sporebloom | summoner / denier | swirl | floats, spore burst left, right; sinks and rises at fixed canopy slots | more pods | all pods | tell, boost | 1.1 / 48 |
 | Leafblade | diver | dash | circle, dive down a drawn lane (lanes cycle left, right, centre), crescent along the row | two crescents | dive pair | tell, boost | 0.8 / 42 |
-| Resin Warden | sniper / mortar | arc | four canopy perches in fixed order, mortar row at each | wider rows | double mortar | tell, boost | 1.1 / 48 |
+| Resin Warden | sniper / mortar | overshoot | four canopy perches in fixed order, mortar row at each | wider rows | double mortar | tell, boost | 1.1 / 48 |
 
 ### Ember
 
@@ -85,13 +85,13 @@ covers the board), **denier** (area denial: walls, pools, fields), **summoner** 
 | Bathyscaphe | summoner / denier | slam | surfaces at fixed column 1, 3, 2: mine chain down to the pilot's column, hold; slides low along the zone rather than leaving | longer chains | chain plus a second column | tell, boost | 1.35 / 55 |
 | Trawler | denier | dash | works the left flank: net lines, turn at the top, works the right flank | double nets | nets from both rails | tell, boost | 1.1 / 48 |
 | Thunderfin | sniper / denier | swirl | slow ellipse; thunder columns sweep in the direction it flies, direction flips each cast | faster ellipse | both directions at once | tell, boost | 1.1 / 48 |
-| Pearl Warden | anchor | slam | three stations in fixed order; pearl spiral with the gap toward the pilot | wider spirals | double spiral | tell, boost | 1.35 / 55 |
+| Pearl Warden | anchor | overshoot | three stations in fixed order; pearl spiral with the gap toward the pilot | wider spirals | double spiral | tell, boost | 1.35 / 55 |
 
 ### Storm
 
 | Elite | Role | Entrance | Phase 1 | Phase 2 | Last heart | Exit | Tempo / engage |
 |---|---|---|---|---|---|---|---|
-| Anvil Cloud | denier (stationary) | slam | holds three fixed stations left, centre, right; diamond of static fields at each | fifth field at the centre | fields everywhere | tell, boost | 1.1 / 48 |
+| Anvil Cloud | denier (stationary) | arc | holds three fixed stations left, centre, right; diamond of static fields at each | fifth field at the centre | fields everywhere | tell, boost | 1.1 / 48 |
 | Refinery Tender | summoner | overshoot | slow airship: a leg across the top laying flare staircase, wide U-turn at the rail one tier lower, next leg | tier lowers faster | flares both legs | tell, boost | 1.35 / 55 |
 | Rod Dancer | sweeper / striker | swirl | figure eight; rod columns strike outside in | inside out | both | tell, boost | 0.8 / 42 |
 | Skyhook Harrier | diver | dash | V-shaped swoop: top corner down to mid centre and up to the opposite corner, cables raked during the dip | deeper dip | double rake | tell, boost | 0.8 / 42 |

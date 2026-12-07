@@ -25,7 +25,7 @@ What that means:
 * **Game Center starts empty** because iOS ships for the first time with this release.
 * **The in-game shared board keeps its rows.** It is our own Firestore, so instead of new collections every row says
   which season wrote it (step 3). A player's first Season 2 run replaces their Season 1 row; a player who never plays
-  Season 2 keeps their row and score, shown with an **S1** badge; the panel filters **ALL / S2 / S1**.
+  Season 2 keeps their row and score, shown with an **S1** badge. (The panel's **ALL / S2 / S1** filter was removed on 2026-11-29; every season is in one order.)
 * **The device's own score records** (local bests, queues, submitted marks) are wiped once
   (`Season2Migration.WipeLocalScores`, board generation 3), so nothing from Season 1 is offered to a Season 2 board.
 
@@ -66,6 +66,10 @@ optional on create and update (old clients), an int 1..99 when present. Everythi
 shape, platform tied to the sign-in provider, the 15 s interval, public reads with `limit <= 25`) is unchanged.
 `firebase/test-vectors.json` has the season cases (checked by the emulator test and by `SharedLeaderboardTest`).
 
+(The season filter described in this paragraph and the next was removed from the game on 2026-11-29: the client no
+longer runs `season` queries and `FirebaseSharedBoard.ScanCap` is gone. The six season indexes stay in
+`firebase/firestore.indexes.json`, deployed and READY when read on 2026-12-07, but unused by the game.)
+
 The season filter's S2 view is `where season == 2` plus the tab's order, which needs six new composite indexes
 (`season` + `score`, `season` + `dust` + `score`, `season` + `worlds` + `score`, on `main` and `power`). The S1 view
 cannot be a query (Firestore cannot match a missing field), so it reads the unfiltered order and keeps the Season 1
@@ -89,8 +93,8 @@ on `season == 2` for a Season 2 page (rows without `season` are Season 1).
   at or above the threshold too.
 * Check after install on a test device with an old save: the Season 2 message shows on the home screen with the
   refunded amount, the ships and colours are stock, the dock balance went up, the in-game (shared) leaderboard still
-  lists the player's Season 1 row with an S1 badge until their first Season 2 run replaces it, and its SEASON chip
-  cycles ALL / S2 / S1. Play Games shows the new Season 2 boards (empty at first) next to the Season 1 ones.
+  lists the player's Season 1 row with an S1 badge until their first Season 2 run replaces it (the SEASON chip that
+  cycled ALL / S2 / S1 was removed on 2026-11-29). Play Games shows the new Season 2 boards (empty at first) next to the Season 1 ones.
 
 ## How it works
 
@@ -185,6 +189,7 @@ The dev console logs it as
   is not touched.
 * Prices are today's tables. Ships 03-15 were rescaled once, so a very early buyer's refund follows the new price.
 * The shared board's S1 filter is the unfiltered order with the Season 1 rows kept (100 rows scanned at most per
-  load), so a Season 1 row far below many Season 2 rows may not show under S1; it still shows under ALL.
+  load), so a Season 1 row far below many Season 2 rows may not show under S1; it still shows under ALL. (No longer
+  applies: the filter was removed on 2026-11-29.)
 * An old build that has never synced can still CREATE a new Season 1 row for a player with no row yet (it is shown
   with the S1 badge, and replaced by that player's first Season 2 run).

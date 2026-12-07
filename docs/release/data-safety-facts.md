@@ -1,5 +1,7 @@
 # Privacy and data safety facts (Play Console forms)
 
+> **Status note (2026-12-07).** The public Google Play listing now shows Pause as free, with "Contains ads" and "In-app purchases" (read from the listing page on 2026-12-07), and the App Store listing is free too. Statements below that the app is paid upfront, has no ads, no purchases and does not use the advertising ID describe the 1.0 build; see `docs/monetization/levelplay.md` ("Store forms that change") and `docs/monetization/go-free-checklist.md` for the later answers. What is entered in Play Console today is not readable by command.
+
 Derived from the code and plugins at branch `feature/release-rc`, not from memory of the design. Re-run the greps at the bottom if anything is added before release.
 
 ## 1. What the game collects and sends

@@ -26,7 +26,7 @@ forces the debug key), and no Play or Game Center credentials are involved.
 
 | | `apk-share` | `android-dev-build` | `android-release` (Play) |
 |---|---|---|---|
-| Signing | debug key | debug key | release keystore (AAB + APK) |
+| Signing | debug key | debug key (the release keystore if `PAUSE_KEYSTORE_PASS` and `PAUSE_KEYALIAS_PASS` are set) | release keystore (AAB + APK) |
 | `PAUSE_DEV` (developer mode) | off | on | off |
 | Unity development build flag | off | off | off |
 | Output | APK | APK | AAB + APK |
