@@ -870,10 +870,14 @@ public static class LimitBreakTest
 
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
         popup.TapLimit(ShipLimitBreak.Kind.Heart);
-        popup.Press();
-        Check("short of dust: NEED n MORE, nothing bought", ShipLimitBreak.StoredHearts(Comet) == 1);
+        int shortHeart;
+        ShipLimitBreak.TryNextPrice(Comet, ShipLimitBreak.Kind.Heart, out shortHeart);
+        Check("short of dust: the step opens on GET STAR DUST, no greyed button, nothing bought (the dock knows the price)",
+              popup.CurrentMode == DockPopup.Mode.BuyLimit && popup.ShortLinkShown && popup.ButtonLabel.text == DockShopLink.ButtonText &&
+              dock.ShortPrice == shortHeart && ShipLimitBreak.StoredHearts(Comet) == 1);
         popup.TapSwatch(2);
-        Check("a swatch tap drops the previewed step", popup.LimitPreview == -1 && popup.CurrentMode != DockPopup.Mode.BuyLimit);
+        Check("a swatch tap drops the previewed step, and its GET STAR DUST with it", popup.LimitPreview == -1 && popup.CurrentMode != DockPopup.Mode.BuyLimit &&
+              !popup.ShortLinkShown);
         Clear();
     }
 }

@@ -6,11 +6,11 @@ using UnityEngine;
 // attack read as one cause and effect:
 //
 //   0.00 s  CHAMBER: the munition leaves its wing and slides (ease-out, growing a little) into the firing slot ahead of
-//           the nose, sparks of the weapon's own trail behind it.
+//           the nose, sparks of the weapon's own trail behind it; the first haptic pulse (Light).
 //   0.12 s  LOCK (ShipPowerController.ChamberSeconds, when the ultimate itself fires): two ticks of white silhouette, and
 //           round the ship the weapon's flash star (two ticks white, then its energy colour), a shockwave ring in that
-//           colour opening to RingWorld, SpeedLines hard white streaks bursting outward, a camera kick, a medium haptic
-//           and the ultimate's name popping at the ship ("COMET DIVE!") in its energy colour.
+//           colour opening to RingWorld, SpeedLines hard white streaks bursting outward, a camera kick, the second
+//           haptic pulse (Medium) and the ultimate's name popping at the ship ("COMET DIVE!") in its energy colour.
 //   then    the munition streaks up from the slot (accelerating, LaunchSeconds) on its sparks and bursts in the weapon's
 //           muzzle flash (WeaponArt.Muzzle).
 //
@@ -122,7 +122,9 @@ public class UltimateTriggerFx
         locked = false;
         word = string.IsNullOrEmpty(attackName) ? null : attackName + "!";
         for (int i = 0; i < TrailCount; i++) trailAge[i] = -1f;
-        if (Application.isPlaying) Haptics.Play(Haptics.Pulse.Light);   // the pull, felt; the lock is the big one
+        // the pull, felt: a slight pulse the instant the pilot fires it, then a firmer one at the lock -- a double buzz (user,
+        // 2026-12-08: "I like buzz twice")
+        Haptics.Play(Haptics.Pulse.Light);
         Step(0f);
     }
 
@@ -131,7 +133,7 @@ public class UltimateTriggerFx
     {
         locked = true;
         if (HitFeedback.Enabled) CameraKick.Kick(KickAmount);
-        if (Application.isPlaying) Haptics.Play(Haptics.Pulse.Medium);
+        Haptics.Play(Haptics.Pulse.Medium);   // the second buzz: it fires
         LastWord = word;
         var hud = ScoreHud.Current;
         if (hud != null && LastWord != null) hud.ShowWord(LastWord, centre + Vector3.up * 1.4f, energy, 30);

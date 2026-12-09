@@ -156,6 +156,10 @@ public static class WingAmmoTest
                   && wing.Ammo(0).sortingOrder < c.Indicator.View.GetComponent<SpriteRenderer>().sortingOrder && wing.GlowRing(0).sortingOrder < wing.Ammo(0).sortingOrder);
 
             int firedBefore = c.UltimatesFired;
+            int light = 0, medium = 0, other = 0;
+            System.Action<Haptics.Pulse> felt = p => { if (p == Haptics.Pulse.Light) light++; else if (p == Haptics.Pulse.Medium) medium++; else other++; };
+            Haptics.SupportedSource = () => true;
+            Haptics.Played += felt;
             bool fired = c.TryPullFire(true, false);
             wing.Step(0f);
             var mun = wing.Fx.Munition.transform;
@@ -168,6 +172,10 @@ public static class WingAmmoTest
             Check(name + ": ... sliding toward the firing slot ahead of the nose", c.UltimatesFired == firedBefore && Mathf.Abs(mun.position.x - slot.x) < Mathf.Abs(r.x - slot.x) && slot.y > go.transform.position.y);
             int frames = Mathf.CeilToInt(ShipPowerController.ChamberSeconds / Dt) + 1;
             for (int i = 0; i < frames; i++) { c.Step(Dt); wing.Step(Dt); }
+            Haptics.Played -= felt;
+            Haptics.ResetHooks();
+            Check(name + ": the pull buzzes twice: Light on the pull, Medium at the lock (" + light + " light, " + medium + " medium, " + other + " other)",
+                  !DeathHaptics.Enabled || (light == 1 && medium == 1 && other == 0));
             Check(name + ": it locks in the slot and the ultimate fires there, with the trigger burst (fired " + (c.UltimatesFired - firedBefore) + ")",
                   c.Chambering == 0 && c.UltimatesFired == firedBefore + 1 && wing.Fx.Locked && wing.Fx.Ring.enabled && Mathf.Abs(mun.position.x - slot.x) < .02f && mun.position.y >= slot.y - .01f);
             for (int i = 0; i < 90; i++) { c.Step(Dt); wing.Step(Dt); }

@@ -746,6 +746,7 @@ public partial class DockPopup : MonoBehaviour
         skinName.text = shown == ShipSkins.Stock ? "" : ShipSkins.Get(index, shown).DisplayName;
         title.text = (shopingShips.NameFor(index) ?? "").ToUpperInvariant();
         ShowLives(index);
+        if (limitShort && LimitPreview < 0) { limitShort = false; ShortLinkShown = false; }   // (a step's GET STAR DUST ends with its preview)
         if (!ShipSkins.IsOwned(index, shown))
         {
             CurrentMode = Mode.BuySkin;
@@ -918,6 +919,7 @@ public partial class DockPopup : MonoBehaviour
         if (ShipIndex != index) LimitPreview = -1;   // a previewed limit-break step belongs to its own ship
         ShipIndex = index;
         ShortLinkShown = false;   // a fresh card: the action is the item's own again
+        limitShort = false;
         target = ship;
         above = halfHeight + Gap;
         below = halfHeight + PlumeClearance;

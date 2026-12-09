@@ -369,6 +369,7 @@ public class SpaceDock : MonoBehaviour
         popup.onBuySkin = BuySkin;
         popup.onLimit = TapLimit;
         popup.onBuyLimit = BuyLimit;
+        popup.onShortLink = (i, p) => { shortShip = i; ShortPrice = Mathf.CeilToInt(p); };   // (a step it can't afford: GET STAR DUST covers it)
         popup.onClose = UndoSelection;
         popup.onGetDust = GetDust;
         popup.onNudge = Nudge;

@@ -279,7 +279,20 @@ public partial class DockPopup
     }
 
     // The action for a previewed step: its price in the status, LIMIT BREAK (the first step) or BUY on the button.
+    // A previewed step the player can't afford: no greyed button, the action is GET STAR DUST straight away (user, 2026-12-08, as
+    // for a ship: "did you change it where gray buy doesn't show up when they try to limit break too?"). The dock learns the price
+    // (onShortLink) so GET STAR DUST covers it. Set by this preview only: leaving the preview gives the button back.
+    public System.Action<int, float> onShortLink;
+    bool limitShort;
+
     bool ShowLimitAction(int index, float balance)
+    {
+        bool shown = ShowLimitActionCore(index, balance);
+        if (!shown && limitShort) { limitShort = false; ShortLinkShown = false; }
+        return shown;
+    }
+
+    bool ShowLimitActionCore(int index, float balance)
     {
         if (LimitPreview < 0 || !LimitRowVisible) return false;
         int price;
@@ -288,7 +301,14 @@ public partial class DockPopup
         bool affordable = balance >= price;
         ShowPrice(price, affordable);
         SetButtonText(ShipLimitBreak.IsBroken(index) ? "BUY" : LimitButtonText);
-        SetButtonFill(affordable ? ShipLimitBreak.Electric : AkiraPalette.GunHi);
+        SetButtonFill(ShipLimitBreak.Electric);
+        if (!affordable)
+        {
+            limitShort = true;
+            ShowShortLink(false);
+            if (onShortLink != null) onShortLink(index, price);
+        }
+        else if (limitShort) { limitShort = false; ShortLinkShown = false; }
         return true;
     }
 
