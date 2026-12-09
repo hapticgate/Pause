@@ -782,9 +782,9 @@ public static class ShopScreenTest
         foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
         dock.Select(5);
         float shipPrice = shopingShips.CostFor(5);
-        dock.Buy(5);
-        Check("get dust: a ship BUY short turns into GET STAR DUST too", popup.ShortLinkShown && dock.ShortPrice == Mathf.CeilToInt(shipPrice));
-        popup.SkipShortLinkGuard();
+        Check("get dust: a ship the player can't afford opens on GET STAR DUST, no greyed BUY (gold, the price still shown)",
+              popup.CurrentMode == DockPopup.Mode.Buy && popup.ShortLinkShown && popup.ButtonLabel.text == DockShopLink.ButtonText &&
+              popup.ButtonFill == DockArt.Gold && dock.ShortPrice == Mathf.CeilToInt(shipPrice));
         popup.Press();
         panel = ShopPanel.Current;
         bool anyFocus = false;

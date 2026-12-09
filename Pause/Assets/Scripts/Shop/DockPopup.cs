@@ -980,10 +980,10 @@ public partial class DockPopup : MonoBehaviour
 
     // After ShowCantAfford: the action button reads GET STAR DUST (gold, like SHOP) until the card is shown again. A tap within
     // DockShopLink.TapGuard of the short BUY is ignored, so a double tap on BUY never lands in the Shop.
-    public void ShowShortLink()
+    public void ShowShortLink(bool guard = true)
     {
         ShortLinkShown = true;
-        shortLinkFrom = Time.unscaledTime + DockShopLink.TapGuard;
+        shortLinkFrom = guard ? Time.unscaledTime + DockShopLink.TapGuard : -100f;
         SetButtonText(DockShopLink.ButtonText);
         SetButtonFill(DockArt.Gold);
     }

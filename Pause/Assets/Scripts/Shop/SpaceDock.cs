@@ -970,6 +970,10 @@ public class SpaceDock : MonoBehaviour
                    index == EquippedIndex(), shopingShips.CostFor(index), StarDustLedger.Saved);
         // Skins appear once the ship itself is owned.
         if (IsOwned(index)) popup.ShowSkins(index, ShipSkins.Shown(index), StarDustLedger.Saved);
+        // A ship the player can't afford: no greyed BUY, the action is GET STAR DUST straight away (user, 2026-12-08:
+        // "instead of saying buy and grayed out just show the get star dust button"). The price stays on the card.
+        else if (popup.CurrentMode == DockPopup.Mode.Buy && StarDustLedger.Saved < shopingShips.CostFor(index))
+            OfferShortLink(index, shopingShips.CostFor(index), false);
     }
 
     // BUY: the existing purchase rules -- deduct once, mark bought, equip,
@@ -1022,12 +1026,13 @@ public class SpaceDock : MonoBehaviour
     public int ShopReturns { get; private set; }
 
     // A short BUY: the card's action turns into GET STAR DUST.
-    void OfferShortLink(int index, float price)
+    // (`guard`: after a BUY tap, so a double tap never lands in the Shop; a card that opens short needs none)
+    void OfferShortLink(int index, float price, bool guard = true)
     {
         if (price <= 0f) return;
         shortShip = index;
         ShortPrice = Mathf.CeilToInt(price);
-        popup.ShowShortLink();
+        popup.ShowShortLink(guard);
     }
 
     // GET STAR DUST: the Shop over the dock, the covering pack highlighted (+25%); back here when it closes.
