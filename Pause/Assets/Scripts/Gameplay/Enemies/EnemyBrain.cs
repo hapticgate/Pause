@@ -272,6 +272,7 @@ public class EnemyBrain : MonoBehaviour
 
     public void Init(EnemyDef def, EnemyBehaviour behaviour)
     {
+        behaviour = EnemyBeams.Pick(def, behaviour);   // (from loop 2 a share of the bullet shooters fly a beam instead)
         Def = def;
         Behaviour = behaviour;
         if (behaviour == null) { enabled = false; return; }

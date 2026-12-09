@@ -130,3 +130,67 @@ public static class EnemyTierThreat
         return t;
     }
 }
+
+
+// LOOP BEAMS (user, 2026-12-08: "for loop 2 and such have more enemies do laser type attacks" -> flying enemies get beams). From
+// the second pass on, a growing share of the flying enemies that shoot bullets (a fan, a ring, a cross) fly a beam instead: the
+// jet column (AttackJet) -- a thin straight beam from the nose at the point the pilot was in when the tell began, with the
+// dotted outline of exactly where it burns shown for the whole tell, so it is read and dodged like the rail mines' lasers.
+// Frost fires its cold ray, every other world the neon lance. Each enemy is rolled once, at spawn; the first pass is untouched.
+//
+//   loop 1: 0 | loop 2: 35% | loop 3: 58% | loop 4: 73% | ... at most MaxShare (85%), so some bullets always remain.
+public static class EnemyBeams
+{
+    public const float KeepPerLoop = .65f;   // share still on bullets = KeepPerLoop ^ loop index
+    public const float MaxShare = .85f;
+    public const float MaxLength = 7f;
+
+    public static int LoopOverride = -1;                              // tests: stand in for RunLoop.Index
+    public static System.Func<float> Roll = () => Random.value;       // tests: a fixed roll
+    static int LoopIndex => LoopOverride >= 0 ? LoopOverride : RunLoop.Index;
+
+    public static float ShareFor(int loopIndex)
+    {
+        if (loopIndex <= 0) return 0f;
+        return Mathf.Min(MaxShare, 1f - Mathf.Pow(KeepPerLoop, loopIndex));
+    }
+
+    // A flying enemy that fires bullets (never a chaser, a mine or a hazard).
+    public static bool Eligible(EnemyDef def, EnemyBehaviour b)
+    {
+        if (b == null || def == null || !b.IsPilot) return false;
+        if (def.role == EnemyRole.Chaser || def.role == EnemyRole.Mine) return false;
+        return b.attack == EnemyAttack.Shot || b.attack == EnemyAttack.Ring || b.attack == EnemyAttack.Cross;
+    }
+
+    static readonly System.Collections.Generic.Dictionary<EnemyBehaviour, EnemyBehaviour> cache =
+        new System.Collections.Generic.Dictionary<EnemyBehaviour, EnemyBehaviour>();
+
+    // The beam copy of a bullet row (built once per row, then reused).
+    public static EnemyBehaviour BeamOf(EnemyDef def, EnemyBehaviour b)
+    {
+        EnemyBehaviour beam;
+        if (cache.TryGetValue(b, out beam)) return beam;
+        int world = def != null ? def.world : 0;
+        var spec = world == 1 ? JetSpec.Ray(world) : JetSpec.Lance(world);
+        spec.length = Mathf.Max(spec.length, 3.2f);
+        spec.maxLength = MaxLength;
+        beam = b.Clone().Jet(spec);
+        beam.key = b.key + "+beam";
+        beam.armedChance = Mathf.Max(b.armedChance, .9f);
+        beam.tell = Mathf.Max(b.tell, .8f);   // (AttackJet's tell is >= .7 s; the beam gives a little more)
+        cache[b] = beam;
+        return beam;
+    }
+
+    // What this enemy flies: its own row, or (from loop 2, by the roll) the beam copy of it.
+    public static EnemyBehaviour Pick(EnemyDef def, EnemyBehaviour b)
+    {
+        if (!Eligible(def, b)) return b;
+        float share = ShareFor(LoopIndex);
+        if (share <= 0f || Roll() >= share) return b;
+        return BeamOf(def, b);
+    }
+
+    public static void ClearCache() { cache.Clear(); }
+}

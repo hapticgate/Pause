@@ -16,14 +16,42 @@ public static class EnemyThreatTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        try { Cap(); FireGate(); Tiers(); Loops(); Hunters(); Shots(); Colours(); Knock(); Orbit(); Live(); }
+        try { Cap(); FireGate(); Tiers(); Loops(); Hunters(); Shots(); Colours(); Knock(); Orbit(); Live(); Beams(); }
         finally
         {
             HeartTierRun.ForceTier = -1; HeartTierRun.Live = false; RunPower.Override = -1f;
-            EnemyTierThreat.LoopOverride = -1; EnemyTierThreat.ClearCache(); DroneHunters.ResetAll(); DroneOrbit.Reset();
+            EnemyTierThreat.LoopOverride = -1; EnemyTierThreat.ClearCache(); EnemyBeams.LoopOverride = -1; EnemyBeams.Roll = () => Random.value; EnemyBeams.ClearCache(); DroneHunters.ResetAll(); DroneOrbit.Reset();
         }
         Debug.Log("[THREAT] failures: " + fails);
         return fails;
+    }
+
+    // From loop 2 a share of the flying bullet-shooters fly a beam (EnemyBeams): none on the first pass, a column jet when rolled.
+    static void Beams()
+    {
+        Check("beam share: 0 on the first pass, 35% on loop 2, more each loop, never over 85%",
+              EnemyBeams.ShareFor(0) == 0f && Mathf.Abs(EnemyBeams.ShareFor(1) - .35f) < .001f && EnemyBeams.ShareFor(2) > EnemyBeams.ShareFor(1) &&
+              EnemyBeams.ShareFor(3) > EnemyBeams.ShareFor(2) && EnemyBeams.ShareFor(20) <= EnemyBeams.MaxShare);
+        int eligible = 0; bool shapes = true, kept = true, first = true;
+        foreach (var def in EnemyRoster.All)
+        {
+            var b = EnemyBehaviours.For(def);
+            if (!EnemyBeams.Eligible(def, b)) continue;
+            eligible++;
+            EnemyBeams.Roll = () => .1f;
+            EnemyBeams.LoopOverride = 0;
+            first &= EnemyBeams.Pick(def, b) == b;
+            EnemyBeams.LoopOverride = 1;
+            var beam = EnemyBeams.Pick(def, b);
+            shapes &= beam != b && beam.attack == EnemyAttack.Jet && !beam.jet.IsCone && beam.IsPilot && beam.tell >= .7f && b.attack != EnemyAttack.Jet;
+            EnemyBeams.Roll = () => .9f;
+            kept &= EnemyBeams.Pick(def, b) == b;
+        }
+        EnemyBeams.LoopOverride = -1; EnemyBeams.Roll = () => Random.value;
+        Check("there are flying bullet-shooters to turn (" + eligible + ")", eligible > 3);
+        Check("first pass: none fly a beam", first);
+        Check("loop 2, a won roll: the row flies a straight column beam (a pilot, a tell of at least .7 s), the table row is untouched", shapes);
+        Check("loop 2, a lost roll: it keeps its bullets", kept);
     }
 
     // The squad is capped at six (ten after a LIMIT BREAK, ShipLimitBreak): the constants, a saved or forced count above it, and every recruit / offer.
