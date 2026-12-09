@@ -3,8 +3,9 @@ name: Unity tests
 # Runs the project's custom editor test runner (AllTests) headless in the GameCI Unity
 # container, split into duration-balanced shards that run in parallel. Tiers:
 #   PR tier      pull requests: only the suites the diff can affect, plus a smoke set (gate lane)
-#   master tier  pushes to master and release/**, manual runs: every suite (gate lane)
-#   full tier    nightly, and manual runs with full=true: every suite with PAUSE_TEST_FULL=1
+#   master tier  pushes to master, manual runs: every suite (gate lane). release/** branches are
+#                covered by their PR runs, so pushes there do not trigger a second, duplicate run
+#   full tier    manual runs with full=true (no nightly: it cost ~500 min a night): every suite with PAUSE_TEST_FULL=1
 #                (every variant / device / seed)
 # See docs/ci-unity-tests.md (secrets UNITY_EMAIL, UNITY_PASSWORD).
 
@@ -14,10 +15,7 @@ on:
     # Draft PRs are not tested: agents push to drafts often. Marking a PR ready runs the tests.
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [master, "release/**"]
-  # Nightly full-lane run (PAUSE_TEST_FULL=1: every variant, device and seed) on master.
-  schedule:
-    - cron: "0 3 * * *"
+    branches: [master]
   workflow_dispatch:
     inputs:
       full:
@@ -358,6 +356,8 @@ jobs:
             ci-out/exit-code.txt
             ci-out/phases.txt
           if-no-files-found: ignore
+          # Org storage quota is small: logs are only needed to debug the run that just failed.
+          retention-days: 3
 
       # Manual `preview` runs only: each <name>_frames/ folder of PNGs becomes <name>.gif (15 fps), then everything is uploaded.
       - name: Assemble preview GIFs
@@ -393,6 +393,8 @@ jobs:
           name: showcase
           path: ci-out/showcase/**
           if-no-files-found: warn
+          # Preview captures can be hundreds of MB: download them right away, they expire next day.
+          retention-days: 1
 
       # Saved even when tests failed, by shard 0 only, and only when the exact key was not restored.
       - name: Save Library cache

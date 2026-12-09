@@ -2,7 +2,7 @@
 
 `.github/workflows/unity-tests.yml` runs the project's own test runner
 (`AllTests.RunSuites`, see `Pause/Assets/Editor/Tests/AllTests.cs`) on every non-draft PR to
-`master`, every push to `master` or `release/**`, and nightly, so it does not have to run on a dev Mac.
+`master`, and every push to `master`, so it does not have to run on a dev Mac.
 
 ## How it works
 
@@ -71,10 +71,10 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
     `TestHarness*.cs`, `ProjectSettings/`, `Packages/` or an `.asmdef`, when more than 45 % of the suites
     are selected, or when the file list cannot be read. Files nothing maps to (new art no test mentions)
     run only the smoke set on the PR; the push to master afterwards runs everything.
-  - **Master tier** (gate lane, every suite) - push to `master` or `release/**`, and `workflow_dispatch`
+  - **Master tier** (gate lane, every suite) - push to `master`, and `workflow_dispatch` (`release/**` is tested by its PR to `master`, not by a second push run)
     without inputs. Gate lane means each suite's representative variant / device / seed subset
     (`TestHarness.FullLane` false).
-  - **Full tier** (full lane, every suite) - the nightly schedule on master, and `workflow_dispatch` with
+  - **Full tier** (full lane, every suite) - `workflow_dispatch` with
     `full = true`: `PAUSE_TEST_FULL=1`, so every variant, device and seed runs. The suites that widen in
     the full lane are the ones that read `TestHarness.FullLane` / `SweepVariants` / `SweepWorld`
     (`grep -rlE 'FullLane|SweepVariants|SweepWorld' Pause/Assets/Editor/Tests`; the list that follows is not complete, the grep is the current one, and the AttackBudget / AttackFairness family reads `AttackBudgetTest.Full` instead): the AttackBudget family,
@@ -89,7 +89,7 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
 - Concurrency: one group per PR with `cancel-in-progress` (a newer push cancels that PR's older run only);
   one group per pushed branch (a newer merge cancels the older master run); one group per branch and lane
   for manual whole-suite runs (dispatching again on the same branch cancels the stale manual run). Manual
-  runs with `suites` or `preview`, and the nightly, are never cancelled. A PR run and a manual run on the
+  runs with `suites` or `preview` are never cancelled. A PR run and a manual run on the
   same branch are different events and do run side by side: a ready PR is already tested on every push, so
   only dispatch by hand for a draft PR or for `full = true`. There is no repo-wide seat queue any more.
 - Serial fallback: set the repository variable `UNITY_CI_SHARDS=1` (Settings > Secrets and variables >
