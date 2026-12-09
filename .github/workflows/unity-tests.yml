@@ -3,8 +3,8 @@ name: Unity tests
 # Runs the project's custom editor test runner (AllTests) headless in the GameCI Unity
 # container, split into duration-balanced shards that run in parallel. Tiers:
 #   PR tier      pull requests: only the suites the diff can affect, plus a smoke set (gate lane)
-#   master tier  pushes to master, manual runs: every suite (gate lane). release/** branches are
-#                covered by their PR runs, so pushes there do not trigger a second, duplicate run
+#   master tier  manual runs: every suite (gate lane). Pushes to master and release/** do not run
+#                the tests: the PR already did, and the org is on the free Actions quota
 #   full tier    manual runs with full=true (no nightly: it cost ~500 min a night): every suite with PAUSE_TEST_FULL=1
 #                (every variant / device / seed)
 # See docs/ci-unity-tests.md (secrets UNITY_EMAIL, UNITY_PASSWORD).
@@ -14,8 +14,6 @@ on:
     branches: [master]
     # Draft PRs are not tested: agents push to drafts often. Marking a PR ready runs the tests.
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [master]
   workflow_dispatch:
     inputs:
       full:
@@ -34,7 +32,7 @@ on:
         type: choice
         options: [xvfb, skip]
       shards:
-        description: "Max parallel shards (empty = repo variable UNITY_CI_SHARDS, else 6, or 8 with full). 1 = serial through the global seat queue"
+        description: "Max parallel shards (empty = repo variable UNITY_CI_SHARDS, else 2, or 4 with full). 1 = serial through the global seat queue"
         required: false
         default: ""
       preview:
@@ -66,9 +64,9 @@ concurrency:
 
 env:
   UNITY_IMAGE_TAG: ubuntu-6000.3.23f1-android-3.2.2
-  # Default cap: 6 shards for the gate lane, 8 for the (three times longer) full lane. Every extra shard
+  # Default cap: 2 shards for the gate lane, 4 for the (three times longer) full lane (free-quota org). Every extra shard
   # buys wall time with about 11 billed runner-minutes of setup (docs/ci-unity-tests.md has the table).
-  MAX_SHARDS: ${{ inputs.shards || vars.UNITY_CI_SHARDS || ((github.event_name == 'schedule' || inputs.full) && '8' || '6') }}
+  MAX_SHARDS: ${{ inputs.shards || vars.UNITY_CI_SHARDS || ((github.event_name == 'schedule' || inputs.full) && '4' || '2') }}
 
 jobs:
   plan:
