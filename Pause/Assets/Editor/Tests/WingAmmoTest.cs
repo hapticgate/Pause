@@ -137,7 +137,7 @@ public static class WingAmmoTest
             if (wing == null || hull.sprite == null) { Object.DestroyImmediate(go); continue; }
 
             c.SetBanked(2);
-            for (int i = 0; i < 20; i++) { c.Step(Dt); wing.Step(Dt); }
+            for (int i = 0; i < 20; i++) { c.Step(Dt); wing.Step(Dt); c.Indicator.Step(Dt, Dt); }   // (the indicator is LateUpdate-driven in play)
             Bounds hb = hull.bounds;
             Vector3 l = wing.Ammo(0).transform.position, r = wing.Ammo(1).transform.position;
             var shown = wing.Ammo(0).sprite;

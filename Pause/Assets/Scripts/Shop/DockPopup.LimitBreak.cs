@@ -285,6 +285,13 @@ public partial class DockPopup
     public System.Action<int, float> onShortLink;
     bool limitShort;
 
+    bool LimitAffordableNow()
+    {
+        int price;
+        return CurrentMode == Mode.BuyLimit && LimitPreview >= 0 &&
+               ShipLimitBreak.TryNextPrice(ShipIndex, (ShipLimitBreak.Kind)LimitPreview, out price) && StarDustLedger.Saved >= price;
+    }
+
     bool ShowLimitAction(int index, float balance)
     {
         bool shown = ShowLimitActionCore(index, balance);

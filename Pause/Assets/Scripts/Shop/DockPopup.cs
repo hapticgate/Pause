@@ -1011,6 +1011,11 @@ public partial class DockPopup : MonoBehaviour
     void Clicked()
     {
         if (!Visible) return;
+        // a Limit Break step that read GET STAR DUST, and the dust has since arrived: the press buys it (the card shows its button again)
+        if (ShortLinkShown && limitShort && LimitAffordableNow())
+        {
+            ShowLimitAction(ShipIndex, StarDustLedger.Saved);
+        }
         if (ShortLinkShown)
         {
             if (Time.unscaledTime >= shortLinkFrom && onGetDust != null) onGetDust(ShipIndex);
