@@ -123,7 +123,7 @@ public static class AdsTest
             && AdsConfig.AndroidInterstitialUnit.Contains("/") && AdsConfig.AndroidRewardedUnit.Contains("/")
             && AdsConfig.IosInterstitialUnit.Contains("/") && AdsConfig.IosRewardedUnit.Contains("/"));
         Check("real IDs are the publisher's, not Google's",
-            AdsConfig.AndroidAppId.StartsWith("ca-app-pub-4397064133944218~") && AdsConfig.IosRewardedUnit.StartsWith("ca-app-pub-4397064133944218/")
+            AdsConfig.AndroidAppId.StartsWith("ca-app-pub-8196594727097881~") && AdsConfig.IosRewardedUnit.StartsWith("ca-app-pub-8196594727097881/")
             && !AdsConfig.AndroidInterstitialUnit.StartsWith(AdsConfig.TestPublisher) && !AdsConfig.IosInterstitialUnit.StartsWith(AdsConfig.TestPublisher));
         Check("test IDs are Google's", AdsConfig.TestAndroidAppId.StartsWith(AdsConfig.TestPublisher) && AdsConfig.TestAndroidInterstitialUnit.StartsWith(AdsConfig.TestPublisher)
             && AdsConfig.TestAndroidRewardedUnit.StartsWith(AdsConfig.TestPublisher) && AdsConfig.TestIosAppId.StartsWith(AdsConfig.TestPublisher)
@@ -239,11 +239,11 @@ public static class AdsTest
         // banner ids
         Check("BANNER: test ids are Google's, the real ones are the Pause Banner units",
             AdsConfig.TestAndroidBannerUnit.StartsWith(AdsConfig.TestPublisher) && AdsConfig.TestIosBannerUnit.StartsWith(AdsConfig.TestPublisher)
-            && AdsConfig.AndroidBannerUnit == "ca-app-pub-4397064133944218/7474385975" && AdsConfig.IosBannerUnit == "ca-app-pub-4397064133944218/8592026521"
+            && AdsConfig.AndroidBannerUnit == "ca-app-pub-8196594727097881/8176602283" && AdsConfig.IosBannerUnit == "ca-app-pub-8196594727097881/9294242839"
             && !AdsConfig.IsPlaceholder(AdsConfig.AndroidBannerUnit) && !AdsConfig.IsPlaceholder(AdsConfig.IosBannerUnit)
             && !AdsConfig.IsPlaceholder(AdsConfig.TestAndroidBannerUnit) && AdsConfig.IsPlaceholder(""));
         DeveloperUnlocks.TestAvailableOverride = false;
-        Check("BANNER: a release build requests the real unit", AdsConfig.BannerRequestable && AdsConfig.BannerUnit.StartsWith("ca-app-pub-4397064133944218/"));
+        Check("BANNER: a release build requests the real unit", AdsConfig.BannerRequestable && AdsConfig.BannerUnit.StartsWith("ca-app-pub-8196594727097881/"));
         DeveloperUnlocks.TestAvailableOverride = true;
         Check("BANNER: a test build uses the test unit, so it is requestable", AdsConfig.BannerRequestable && AdsConfig.BannerUnit.StartsWith(AdsConfig.TestPublisher));
         DeveloperUnlocks.TestAvailableOverride = null;
