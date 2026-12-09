@@ -27,7 +27,7 @@ RES = REPO + '/Pause/Assets/Art/Backgrounds/Resources/Worlds/'
 ART = REPO + '/Pause/Assets/Art/Worlds/'
 
 TILE_UNITS = 7.3                       # GroundCannonTuning.TileGroundUnits: an 896 texel tile's width in ground units
-MIN_SPACING = 2.0                      # GroundCannonTuning.MinSpacing (ground units)
+MIN_SPACING = 1.15                     # GroundCannonTuning.MinSpacing (ground units)
 MAX_SIZE = .37                         # GroundCannonTuning.MaxSize
 SEED_AT = .35                          # GroundCannons.SeedAt
 HALF_W = 3.72                          # CameraFit.GameplayHalfWidth

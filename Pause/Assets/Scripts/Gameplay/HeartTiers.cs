@@ -36,6 +36,19 @@ public static class HeartTierTuning
     // ---- toughness: total hearts = red x G^P, per kind (a boss or elite a little steeper), capped at a multiple of red ----
     public const float GEnemy = 1.14f, GElite = 1.15f, GBoss = 1.16f;     // maxed ship (P ~16.6): enemy x8.8, elite x10.5 -> capped, boss capped
     public const float EnemyMultCap = 12f, EliteMultCap = 3f, BossMultCap = 2.5f;
+
+    // ---- RUN GROWTH (user, 2026-12-08: "enemy health needs to exponentially grow"): every world further into the run multiplies an
+    // ordinary enemy's total hearts by RunGrowth, ON TOP of the power growth above and its cap. The stage is the worlds cleared this run
+    // (none yet = 0, entering loop 2 = 7): x1 at the start, ~x3 by loop 1's last world, ~x3.6 entering loop 2, ~x12.8 entering
+    // loop 3, ~x46 entering loop 4, and on with NO CAP (user, 2026-12-08: "there should be no cap"). Only MaxStoredHearts stops the
+    // number overflowing (hearts are stored as int quarters), reached around 80 worlds into one run. Extra hearts sit in the blue / crystal bars, so the hull still draws cleanly. The ultimate still kills an
+    // ordinary enemy outright. ----
+    public const float RunGrowth = 1.2f;
+    public const int MaxStoredHearts = 100000000;   // not a balance cap: int quarters (x4) must not overflow
+    public static int StageOverride = -1;   // tests: stand in for the run's stage
+    // (the worlds cleared this run, across loops: a run that starts on a later planet still starts at x1)
+    public static int RunStage => StageOverride >= 0 ? StageOverride : Mathf.Max(0, RunScore.Parts.worldCount);
+    public static float RunGrowthFor(int stage) { return Mathf.Pow(RunGrowth, Mathf.Max(0, stage)); }
     // (an elite's and a boss's red bar is already 6..13 hearts, so their multiple is capped low: the fight stays inside its clock)
 
     // ---- threat: ThreatScale(P) = T^P, capped. Read by the enemy-threat code (fire rate, shot speed, extras on crystal hulls). ----
@@ -142,12 +155,14 @@ public static class PlayerPower
 
     // Total hearts (red + blue + crystal) of an entity with `red` red hearts at power `levels`: red x G^P, never under red, capped.
     // `loopD` (LoopDifficulty.Current) multiplies an elite's or boss's growth on a later loop; an ordinary enemy's red hearts already carry it.
-    public static int TotalHearts(HeartTierKind kind, int red, float levels, float loopD = 1f)
+    // `stage` (HeartTierTuning.RunStage) multiplies an ordinary enemy's total by the run's growth, past the power cap.
+    public static int TotalHearts(HeartTierKind kind, int red, float levels, float loopD = 1f, int stage = 0)
     {
         red = Mathf.Max(1, red);
         float loop = kind == HeartTierKind.Enemy ? 1f : Mathf.Max(1f, loopD);
-        float want = red * Mathf.Min(HeartTierTuning.MultCap(kind), Growth(levels, kind) * loop);
-        return Mathf.Max(red, Mathf.RoundToInt(want));
+        float want = red * Mathf.Min(HeartTierTuning.MultCap(kind), Growth(levels, kind) * loop)
+                         * (kind == HeartTierKind.Enemy ? HeartTierTuning.RunGrowthFor(stage) : 1f);
+        return Mathf.Max(red, want >= HeartTierTuning.MaxStoredHearts ? HeartTierTuning.MaxStoredHearts : Mathf.RoundToInt(want));
     }
 }
 
@@ -335,7 +350,7 @@ public static class HeartTierRun
     {
         red = Mathf.Max(1, red);
         if (ForceTier >= 0) return HeartShell.FromTotal(red, red * (1 + Mathf.Clamp(ForceTier, 0, 2)));
-        return HeartShell.FromTotal(red, PlayerPower.TotalHearts(kind, red, PlayerPower.Levels, LoopDifficulty.Current));
+        return HeartShell.FromTotal(red, PlayerPower.TotalHearts(kind, red, PlayerPower.Levels, LoopDifficulty.Current, HeartTierTuning.RunStage));
     }
 }
 

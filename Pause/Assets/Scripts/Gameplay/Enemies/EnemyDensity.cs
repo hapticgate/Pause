@@ -67,7 +67,8 @@ public static class EnemyDensity
     public static readonly float[] PilotLoadAtLowSpeed = { 3f, 3f, 3.5f, 3.5f, 3.5f, 4.5f, 5f };
     public static readonly float[] PilotLoadAtHighSpeed = { 2f, 2f, 2.5f, 2.5f, 2.5f, 3.5f, 4f };
     // Chasers hold no column; they have their own cap.
-    public static int ChasersAtLowSpeed = 2, ChasersAtHighSpeed = 1;
+    // (user, 2026-12-08: "enemies need to come from behind a lot more": was 2 / 1)
+    public static int ChasersAtLowSpeed = 4, ChasersAtHighSpeed = 3;
 
     // (Speed is capped at HUD 35 -- SpeedRamp.Cap -- and K clamps there, so a
     // limit break's few seconds above it field what 35 fields. Later loops

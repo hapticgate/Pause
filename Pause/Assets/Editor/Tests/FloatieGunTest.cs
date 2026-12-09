@@ -442,6 +442,20 @@ public static class FloatieGunTest
         Check("a bullet destroys an enemy projectile and is consumed", !shot.live && !b.Active && HostileShots.ShotDown == down + 1);
         Unreg(shot);
 
+        // LOOP 2 on: the drone's bullet flies straight through an enemy bullet, and a seeker never picks one
+        Check("drones clear enemy bullets on the first pass only", FloatieTuning.ClearsShots(0) && !FloatieTuning.ClearsShots(1) && !FloatieTuning.ClearsShots(3));
+        FloatieTuning.LoopOverride = 1;
+        var looped = Shot(0f, 1f);
+        down = HostileShots.ShotDown;
+        b = BulletAt(new Vector3(0f, 1f, 0f));
+        FloatieAim.Pick pick;
+        bool aimed = FloatieAim.Nearest(new Vector3(0f, .5f, 0f), FloatieTuning.SeekerRange, out pick) && pick.lockOn == looped.transform;
+        Check("loop 2: an enemy bullet is not shot down by a drone (it lives, the bullet flies on, no seeker aims at it)",
+              looped.live && b.Active && HostileShots.ShotDown == down && !aimed);
+        FloatieTuning.LoopOverride = -1;
+        b.Release();
+        Unreg(looped);
+
         // a small enemy has 2 hearts: the first bullet takes one (it lives on), the second kills it, with the usual kill credit (paid once)
         var enemy = EnemyFactory.Create(EnemyRoster.One(3, EnemyRole.Fighter), new Vector2(1f, 1f), Quaternion.identity);
         ClearTarget.Ensure(enemy);

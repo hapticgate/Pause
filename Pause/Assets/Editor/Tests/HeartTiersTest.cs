@@ -48,6 +48,15 @@ public static class HeartTiersTest
     // P and what grows from it: deterministic, exponential, capped.
     static void Growth()
     {
+        Check("run growth: x1 at the start, exponential world by world (x1.2 each), no cap",
+              HeartTierTuning.RunGrowthFor(0) == 1f && Mathf.Approximately(HeartTierTuning.RunGrowthFor(1), 1.2f) &&
+              HeartTierTuning.RunGrowthFor(31) / HeartTierTuning.RunGrowthFor(30) > 1.19f && HeartTierTuning.RunGrowthFor(40) > 1000f);
+        Check("... and a huge stage never overflows the stored hearts",
+              PlayerPower.TotalHearts(HeartTierKind.Enemy, 4, 500f, 1f, 1000) == HeartTierTuning.MaxStoredHearts);
+        Check("run growth multiplies an ordinary enemy past the power cap, never an elite or a boss",
+              PlayerPower.TotalHearts(HeartTierKind.Enemy, 3, 0f, 1f, 7) == Mathf.RoundToInt(3 * Mathf.Pow(1.2f, 7)) &&
+              PlayerPower.TotalHearts(HeartTierKind.Enemy, 3, 500f, 1f, 7) > PlayerPower.TotalHearts(HeartTierKind.Enemy, 3, 500f) &&
+              PlayerPower.TotalHearts(HeartTierKind.Elite, 10, 0f, 1f, 7) == 10 && PlayerPower.TotalHearts(HeartTierKind.Boss, 13, 0f, 1f, 7) == 13);
         Check("a fresh ship has power 0 and gives exactly today's hearts", PlayerPower.LevelsFor(0, 0, 0, 0, 0) == 0f && PlayerPower.TotalHearts(HeartTierKind.Enemy, 3, 0f) == 3 &&
               PlayerPower.TotalHearts(HeartTierKind.Elite, 10, 0f) == 10 && PlayerPower.TotalHearts(HeartTierKind.Boss, 13, 0f) == 13 && !HeartShell.FromTotal(3, 3).Any);
         float a = PlayerPower.LevelsFor(1, 1, 5, 1, 1);

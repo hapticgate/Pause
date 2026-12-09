@@ -5,7 +5,9 @@ using UnityEngine;
 // Aimed shots choose a heading at launch and never track afterward. Weapon skins retain
 // their colour and final-tier cooldown cut. Core levels and shared RAPID increase fire rate.
 // Firing holds during pauses, entry, transitions, death and tutorial, but not ultimates.
-// Pooled bullets deal direct quarter-heart damage to ordinary enemies, elites and bosses.
+// Pooled bullets deal direct quarter-heart damage to ordinary enemies, elites and bosses. On the first pass they also shoot
+// down enemy bullets; from LOOP 2 on they pass straight through every enemy bullet and never aim at one (user, 2026-12-08:
+// ten drones clearing the bullets made loop 2 too easy). The ship's own weapons still shoot them down.
 public static class FloatieTuning
 {
     public const int MaxFloaties = DroneSquad.Capacity;
@@ -21,6 +23,11 @@ public static class FloatieTuning
     public const float EliteWeight = 1f;         // one plain bullet, in hearts
     public const float BossWeight = 1f;          // one plain bullet, in hearts
     public const int PoolSize = ShotAtomTuning.MaxBullets;   // bullets alive at once, at most (the shot atoms' cap; twin and split need the room)
+
+    // Whether the drones can shoot down enemy bullets on loop `loopIndex` (RunLoop.Index: 0 is the first pass).
+    public static bool ClearsShots(int loopIndex) { return loopIndex <= 0; }
+    public static int LoopOverride = -1;            // tests: stand in for RunLoop.Index
+    public static bool ClearsShotsNow => ClearsShots(LoopOverride >= 0 ? LoopOverride : RunLoop.Index);
 
     public static int CountAt(int level) => DroneSquad.UnlockedAtLevel(level);
     public static int CountAt(int ship, int level) => DroneSquad.UnlockedAtLevel(level);
@@ -110,7 +117,8 @@ public static class FloatieAim
             pick.at = p; pick.lockOn = t.transform; pick.target = t;
         }
         var shots = HostileShots.All;
-        for (int i = 0; i < shots.Count; i++)
+        // (from loop 2 the drones never aim at an enemy bullet)
+        for (int i = 0; FloatieTuning.ClearsShotsNow && i < shots.Count; i++)
         {
             var s = shots[i];
             if (s == null || (Object)s == null || !s.ShotCollidable || s.ShotMass == HostileShots.Fixed) continue;
@@ -321,8 +329,9 @@ public class FloatieBullet : MonoBehaviour
         Vector2 a = from, b = to, ab = b - a;
         float len = ab.sqrMagnitude;
 
-        float shotAlong;
-        var shot = HostileShots.FirstAlong(a, b, r, out shotAlong);
+        float shotAlong = 2f;
+        // from loop 2 it flies straight through enemy bullets (FloatieTuning.ClearsShots)
+        var shot = FloatieTuning.ClearsShotsNow ? HostileShots.FirstAlong(a, b, r, out shotAlong) : null;
 
         ClearTarget best = null;
         float bestAlong = 2f;

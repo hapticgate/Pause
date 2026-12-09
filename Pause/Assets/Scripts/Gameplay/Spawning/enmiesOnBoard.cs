@@ -183,7 +183,7 @@ public class enmiesOnBoard : MonoBehaviour {
         spawnAnimatedEnimeOneDelayTimer = 6f;
         extraEnemyDelayTimer = 24f;
         mineDelayTimer = 10f;
-        chaserDelayTimer = 20f;
+        chaserDelayTimer = 20f;   // (the first one as the Debris phase starts)
 
         arrivalKey = ArrivalKey();
         calmEndsAt = CalmArrivalSeconds;
@@ -235,19 +235,22 @@ public class enmiesOnBoard : MonoBehaviour {
             },
             new SpawnPhase {
                 name = "Debris", activeAfterSeconds = 20f,
-                rails = true, mines = true, bigEnemy = true, smallEnemy = true, midAstroid = true,
+                // (user, 2026-12-08: "enemies need to come from behind a lot more": chasers from the second phase on, and twice as often)
+                rails = true, mines = true, chasers = true, bigEnemy = true, smallEnemy = true, midAstroid = true,
                 railInterval = new Vector2(0.55f, 0.85f),
                 mineInterval = new Vector2(6f, 9f),
+                chaserInterval = new Vector2(8f, 11f),
                 enemyInterval = new Vector2(1.8f, 3f),
                 heavyInterval = new Vector2(4.5f, 6.5f),
                 astroidInterval = new Vector2(2.2f, 3.5f),
             },
             new SpawnPhase {
                 name = "Asteroid field", extraEnemies = true, activeAfterSeconds = 45f,
-                rails = true, mines = true, bigEnemy = true, smallEnemy = true,
+                rails = true, mines = true, chasers = true, bigEnemy = true, smallEnemy = true,
                 midAstroid = true, smallAstroid = true, aliens = true,
                 railInterval = new Vector2(0.5f, 0.8f),
                 mineInterval = new Vector2(5f, 8f),
+                chaserInterval = new Vector2(5.5f, 8f),
                 enemyInterval = new Vector2(1.4f, 2.4f),
                 heavyInterval = new Vector2(5f, 7.5f),
                 astroidInterval = new Vector2(1.5f, 2.8f),
@@ -259,7 +262,7 @@ public class enmiesOnBoard : MonoBehaviour {
                 midAstroid = true, smallAstroid = true, bigAstroid = true, aliens = true,
                 railInterval = new Vector2(0.4f, 0.7f),
                 mineInterval = new Vector2(4f, 7f),
-                chaserInterval = new Vector2(7f, 10f),
+                chaserInterval = new Vector2(3.5f, 5f),       // was 7 .. 10
                 enemyInterval = new Vector2(0.9f, 1.8f),
                 heavyInterval = new Vector2(4.5f, 7f),
                 astroidInterval = new Vector2(1.1f, 2.2f),
@@ -271,7 +274,7 @@ public class enmiesOnBoard : MonoBehaviour {
                 midAstroid = true, smallAstroid = true, bigAstroid = true, aliens = true,
                 railInterval = new Vector2(0.4f, 0.65f),
                 mineInterval = new Vector2(3.5f, 6f),
-                chaserInterval = new Vector2(5f, 8f),
+                chaserInterval = new Vector2(2.5f, 4f),       // was 5 .. 8
                 enemyInterval = new Vector2(0.5f, 1.1f),
                 heavyInterval = new Vector2(4f, 6f),
                 astroidInterval = new Vector2(0.6f, 1.4f),

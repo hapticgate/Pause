@@ -271,7 +271,8 @@ public static class GroundCannonTuning
     public const float MaxSize = .37f;              // the largest base on any world (placement margins)
     public const float ShipWidth = .78f;            // the flown hull's width in play (shopingShips.ReferenceHullSize x ShipScale.Main)
     public const float MaxOfStructure = 1.05f, MinOfStructure = .5f;   // a base is between these shares of its world's median house-sized structure, and never over its largest
-    public const float MinSpacing = 2f;             // ground units between any two cannons: a battery here, another there, never a clump
+    // (user, 2026-12-08: "when going low make sure there are a lot more cannons present": was 2 apart, 6 alive)
+    public const float MinSpacing = 1.15f;          // ground units between any two cannons: close batteries, never one footprint on another
     public const float PadScale = 1.5f;             // its emplacement pad, x the cannon's width (the pad art is 192 px to the base's 128)
     public const float Core = .75f;                 // its footprint (GroundPlanner.HalfX) as a share of Size: the pad's solid part
     // GROUNDED: a contact shadow down-right of the base (the backdrops' light is upper-left), and the whole emplacement drawn
@@ -279,7 +280,7 @@ public static class GroundCannonTuning
     public const float ShadowAlpha = .28f, ShadowOffset = .1f;
     public const float Dim = .82f, MinDim = .45f;
     public const float MaxDrawnLuminance = .66f;    // as drawn, a cannon stays under the backdrops' set-piece ceiling (WorldBackdropTest)
-    public const int Pool = 6;                      // cannons alive at once at the very most (the ground crawls: one stays in view ~30 s)
+    public const int Pool = 14;                     // cannons alive at once at the very most (the ground crawls: one stays in view ~30 s)
     public const float FireFromY = .08f, FireToY = .88f;   // a cannon fires only between these shares of the view's upper half
     // pad; shadow +1, outline +2 (four copies), base +3, turret outline +4 (four copies), turret +5, flash +6, beacon +7: on the ground, over every
     // backdrop layer, under the far shells, the ship's shadow and the veil

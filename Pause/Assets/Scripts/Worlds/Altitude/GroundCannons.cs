@@ -432,18 +432,25 @@ public static partial class GroundCannons
         {
             if (pass.Phase == AltitudePhase.Dive && pass.MoveProgress < SeedAt) return;
             seeded = true;
-            PlaceOne(set, planner, top * .12f, top * .42f, true);
-            PlaceOne(set, planner, top * .5f, top * .82f, true);
+            // (a lot of guns: as many as each band's ground takes, up to SeedPerBand)
+            for (int k = 0; k < SeedPerBand; k++) PlaceOne(set, planner, top * .12f, top * .42f, true);
+            for (int k = 0; k < SeedPerBand; k++) PlaceOne(set, planner, top * .5f, top * .82f, true);
             if (!PlaceOne(set, planner, top + GroundCannonTuning.MaxSize * .7f, top + GroundCannonTuning.MaxSize * .7f + 1.6f, false)) retryAt = planner.Travel + RetryTravel;
             return;
         }
         double newest = double.NegativeInfinity;
         for (int i = 0; i < cannons.Length; i++)
             if (cannons[i] != null && cannons[i].on) newest = System.Math.Max(newest, cannons[i].gy);
-        if (newest > planner.Travel + top * .7f) return;
+        // (another row comes in as soon as the newest has nearly reached the view, not once it is well inside it)
+        if (newest > planner.Travel + top * RefillAt) return;
         // (no room in the rows just above the view: the search is not repeated until the ground has moved on a little)
-        if (!PlaceOne(set, planner, top + GroundCannonTuning.MaxSize * .7f, top + GroundCannonTuning.MaxSize * .7f + 1.6f, false)) retryAt = planner.Travel + RetryTravel;
+        bool any = false;
+        for (int k = 0; k < RowPerPlace; k++) any |= PlaceOne(set, planner, top + GroundCannonTuning.MaxSize * .7f, top + GroundCannonTuning.MaxSize * .7f + 1.6f, false);
+        if (!any) retryAt = planner.Travel + RetryTravel;
     }
+    // (user, 2026-12-08: "a lot more cannons" low: was one cannon a band, and a new one only once the newest was .7 into the view)
+    public const int SeedPerBand = 3, RowPerPlace = 3;
+    public const float RefillAt = 1.05f;
     public const float RetryTravel = .3f;
     // the exhaustive search's step (ground units) over a story loop's gun ground: fine enough for its smallest disc (~.1 u of room)
     public const float GunScanStep = .06f;
