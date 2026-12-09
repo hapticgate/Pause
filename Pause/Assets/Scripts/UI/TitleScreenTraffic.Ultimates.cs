@@ -258,7 +258,7 @@ public partial class TitleScreenTraffic
         float s = f.scale;
         switch (l.attack)
         {
-            case ShipAttack.CometStreak:
+            case ShipAttack.CometDive:
                 while (u.fired < l.shots && u.t >= u.fired * .16f)
                 {
                     Launch(f, BoltKind.Straight, Nose(f), Rotate(Dir(f.heading), -ShipAttackRunner.StreakAngle(u.fired) * Mathf.Deg2Rad),

@@ -31,12 +31,12 @@ using UnityEngine.SceneManagement;
 //     per player on this device, BindAccount backfills: marks of an unknown
 //     owner go back into the queue and the saved best score is offered, so a
 //     score a store never took is finally sent (the store keeps only the best,
-//     so a resend can't lower a rank). It passes the same developer-mode,
-//     premium and tutorial gates as a run end, and uses only values that
+//     so a resend can't lower a rank). It passes the same developer-mode
+//     and tutorial gates as a run end, and uses only values that
 //     already went through them (marks) or that RunScore never saves from
-//     developer mode or the premium ship (the saved best).
+//     developer mode (the saved best).
 //   - Opening the in-game panel sends what is queued right away (FlushNow):
-//     it skips the backoff wait, but not sign-in, the developer-mode/premium/
+//     it skips the backoff wait, but not sign-in, the developer-mode/
 //     tutorial gates or a board still being read back. Confirmed is raised
 //     when the store is seen to hold a value, so the open panel can refresh.
 //   - Nothing here ever blocks: every store call is async and fire-and-forget.
@@ -228,14 +228,11 @@ public sealed class LeaderboardService
 
     // ---- rules ----
 
-    // Developer mode, the premium ship, or a practice run (tutorial scene or
+    // Developer mode or a practice run (tutorial scene or
     // tutorial replay). A skipped tutorial ranks like a completed one.
     public static bool SubmissionBlocked(out string reason)
     {
         if (DeveloperUnlocks.Enabled) { reason = "developer mode"; return true; }
-        // The premium (cheat) ship never ranks: the flown ship is checked here
-        // too, besides the run's own start ship (SubmitRun).
-        if (PremiumShips.IsPremium(ShipId.Equipped())) { reason = "premium ship"; return true; }
         // Only the tutorial itself is unranked, not "tutorial never completed":
         // skipping it (or a lost HasDoneTut flag) must not close the boards.
         bool practice = score.IsTutorialRun(SceneManager.GetActiveScene().name, startMenu.youAreInTutorial);
@@ -275,11 +272,6 @@ public sealed class LeaderboardService
             Debug.Log("[Leaderboards] not submitting: " + reason);
             return 0;
         }
-        if (run.UsedPremium)
-        {
-            Debug.Log("[Leaderboards] not submitting: premium ship");
-            return 0;
-        }
         // EXCLUSIVE routing: a run that used a booster feeds the Power-Ups board and nothing else, any other run feeds
         // every board but that one. A boosted run with no usable Power-Ups board (no store id yet) goes nowhere.
         bool powered = run.PoweredUp;
@@ -298,16 +290,16 @@ public sealed class LeaderboardService
     // "Sync now": puts everything this device holds back in the queue and sends it. The submitted marks (what an
     // earlier send confirmed) are queued again, the normal local best is offered, and the backoff is skipped. The
     // store keeps only each player's best, so a resend can't lower a rank. Nothing happens while the session is
-    // blocked (developer mode, premium ship, tutorial). Returns how many boards are queued afterwards.
+    // blocked (developer mode, tutorial). Returns how many boards are queued afterwards.
     public int SyncNow()
     {
-        if (SubmissionBlocked() || PremiumShips.IsPremium(ShipId.Equipped())) return 0;
+        if (SubmissionBlocked()) return 0;
         var submitted = ScoreTable.Load(SubmittedKey);
         var pending = ScoreTable.Load(PendingKey);
         foreach (var e in submitted.entries)
         {
             var board = Usable(e.board);
-            if (board == null || LeaderboardRunTag.IsPremium(e.tag)) continue;
+            if (board == null) continue;
             long have;
             if (pending.TryGet(e.board, out have) && !Supersedes(board, e.value, e.tag, have, pending.TagOf(e.board))) continue;
             pending.Set(e.board, e.value, e.tag);
@@ -362,8 +354,6 @@ public sealed class LeaderboardService
 
     bool OfferUnchecked(LeaderboardBoard board, long value, string tag)
     {
-        // The last gate before the queue: nothing from the premium ship, ever.
-        if (PremiumShips.IsPremium(ShipId.Equipped()) || LeaderboardRunTag.IsPremium(tag)) return false;
         if (value < board.minValue) return false;   // below the store board's lower limit (a run that cleared no world)
         var submitted = ScoreTable.Load(SubmittedKey);
         var pending = ScoreTable.Load(PendingKey);
@@ -449,13 +439,6 @@ public sealed class LeaderboardService
             if (board == null)
             {
                 // The board was disabled since; nothing to send it to.
-                pending.Remove(entry.board);
-                pending.Save(PendingKey);
-                continue;
-            }
-            if (LeaderboardRunTag.IsPremium(entry.tag))
-            {
-                // Never send a premium-ship score (nothing queues one; this is the net).
                 pending.Remove(entry.board);
                 pending.Save(PendingKey);
                 continue;
@@ -664,9 +647,8 @@ public sealed class LeaderboardService
     //     scores the store never took (the plugin's instant "true"), so they
     //     go back into the queue.
     //   - The saved best score is offered too (a score made before its board
-    //     existed was never sent). RunScore saves a best neither from developer
-    //     mode nor from the premium ship.
-    // Blocked right now (developer mode, premium ship, tutorial): nothing
+    //     existed was never sent). RunScore saves no best from developer mode.
+    // Blocked right now (developer mode, tutorial): nothing
     // happens and the binding is left for a later Flush, so a tainted session
     // can neither send anything nor use up the backfill.
     void BindAccount()
@@ -676,9 +658,9 @@ public sealed class LeaderboardService
         string bound = PlayerPrefs.GetString(BoundPlayerKey, "");
         if (bound == id) return;
         string reason;
-        if (SubmissionBlocked(out reason) || PremiumShips.IsPremium(ShipId.Equipped()))
+        if (SubmissionBlocked(out reason))
         {
-            Debug.Log("[Leaderboards] backfill waits: " + (reason ?? "premium ship"));
+            Debug.Log("[Leaderboards] backfill waits: " + reason);
             return;
         }
 
@@ -689,7 +671,7 @@ public sealed class LeaderboardService
             foreach (var e in submitted.entries)
             {
                 var board = Usable(e.board);
-                if (board == null || LeaderboardRunTag.IsPremium(e.tag)) continue;
+                if (board == null) continue;
                 long have;
                 if (pending.TryGet(e.board, out have) && !Supersedes(board, e.value, e.tag, have, pending.TagOf(e.board))) continue;
                 pending.Set(e.board, e.value, e.tag);

@@ -20,7 +20,7 @@ using UnityEngine;
 // (ShipLoadoutTable.IsCinematic) are exactly the top tier by price.
 public enum ShipAttack
 {
-    CometStreak,    // two comet streaks straight ahead, each stops at the first hit
+    CometDive,      // two blazing comets arc out and dive up the screen, crashing through a line of enemies (CometDive)
     ChainLightning, // a homing spark that then chains lightning between nearby enemies
     SkyJavelins,    // three rockets (up to five with weapon upgrades) fly up from the nose, each opens into a javelin that strikes down its lane
     Blowtorch,      // a short-range flame cone held in front of the ship
@@ -173,7 +173,7 @@ public static class ShipLoadoutTable
     {
         default(ShipLoadout), // 0: filled from the starter below
         // 1 Neon Comet (starter, free)
-        Row(1, ShipAttack.CometStreak, "COMET STREAK", "Two comet streaks straight ahead.",
+        Row(1, ShipAttack.CometDive, "COMET DIVE", "Two blazing comets dive up the screen, crashing through a line of enemies.",
             SecretPower.ShieldPulse, "SHIELD PULSE", "Just before a hit: 1.2 s invulnerable, and a ring deletes enemy shots.",
             PowerTrigger.ImminentHit, 1, 0f,
             shots: 2, range: 11f, width: .3f, speed: 13f),

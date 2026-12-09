@@ -427,10 +427,10 @@
    "sinceLastSeconds": 100
   },
   {
-   "name": "create denied: the premium ship",
+   "name": "create allowed: Paragon (ship 16) ranks like any ship",
    "table": "main",
    "op": "create",
-   "expect": "deny",
+   "expect": "allow",
    "owner": true,
    "rulesOnly": false,
    "doc": {
@@ -1331,10 +1331,10 @@
    }
   },
   {
-   "name": "update denied: an improved doc that picks the premium ship",
+   "name": "update allowed: an improved doc that picks Paragon (ship 16)",
    "table": "main",
    "op": "update",
-   "expect": "deny",
+   "expect": "allow",
    "owner": true,
    "rulesOnly": false,
    "doc": {

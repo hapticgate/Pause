@@ -71,11 +71,10 @@ public struct SharedRun
     }
 
     // The run behind a native score mark (a board value plus its run tag). What the tag does not say stays unknown.
-    // False when the mark can not become a shared run (premium tag, a Power-Ups mark with no power-up bits).
+    // False when the mark can not become a shared run (a Power-Ups mark with no power-up bits).
     public static bool TryFromMark(string boardId, long value, string tag, out SharedRun run)
     {
         run = Blank();
-        if (LeaderboardRunTag.IsPremium(tag)) return false;
         int ship, hearts, end, pauses, skin, worlds, powerUps;
         long dust, runScore;
         if (!string.IsNullOrEmpty(tag)

@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 // When a FORCED ad (the interstitial between runs) may show. Pure: every input is a
 // parameter, nothing reads PlayerPrefs, time or the scene, so every rule is tested.
@@ -15,8 +16,9 @@ using System;
 // Paragon does NOT remove ads (user decision 2026-11-08): only the Remove Ads purchase does. Run length is no gate
 // either: every run end counts toward RunsPerInterstitial (see CountsRunEnd).
 //
-// The OPTIONAL rewarded "double dust" offer is a separate question (DoubleDustOffered):
-// Remove Ads owners still get it while RemoveAdsOwnersSeeDoubleDust is true.
+// The OPTIONAL "double dust" offer is a separate question (DoubleDustFor). Remove Ads owners never see an ad for it
+// (user, 2026-12-08): every AdFreeFreeDoubleEvery-th eligible death offers them a FREE 2x they collect with no ad, and
+// the deaths in between offer nothing.
 public static class AdPolicy
 {
     public const float AdFreePlaySeconds = 900f;
@@ -30,8 +32,8 @@ public static class AdPolicy
     // full interstitial before the new run starts. Shown replay ads and run-end ads reset each other's counters.
     public const int ReplaysPerForcedAd = 3;
 
-    // Default the user has not confirmed (tracker open question 3).
-    public const bool RemoveAdsOwnersSeeDoubleDust = true;
+    // Remove Ads owners: the free 2x comes on every Nth eligible death (counted since their last free collect).
+    public const int AdFreeFreeDoubleEvery = 3;
 
     // A booster being active blocks forced ads ("no forced ads while a booster is active"). Wired to the boosters by
     // the field initializer itself, so it holds in every build and in edit-mode tests, with no init order to get wrong.
@@ -86,11 +88,23 @@ public static class AdPolicy
 
     public static bool MayShowForcedAd(Inputs i) { return ForcedAd(i) == Reason.Allowed; }
 
-    // Whether the optional double dust button may be offered (before checking an ad is loaded).
-    public static bool DoubleDustOffered(bool removeAdsOwned, bool tutorialOrPractice, float dustEarned)
+    // Which double dust button a death panel gets (before checking an ad is loaded).
+    public enum DoubleDust { None, WatchAd, Free }
+
+    // Eligible = a real run that earned dust. A normal player gets WATCH AD on every eligible death. A Remove Ads owner
+    // gets FREE on the AdFreeFreeDoubleEvery-th eligible death since their last free collect and nothing on the others;
+    // `adFreeEligibleBefore` is how many eligible deaths came before this one since that collect
+    // (DoubleDustRules.AdFreeCountKey). A free one left uncollected stays due, so the next eligible death offers it again.
+    public static DoubleDust DoubleDustFor(bool removeAdsOwned, bool tutorialOrPractice, float dustEarned, int adFreeEligibleBefore)
     {
-        if (tutorialOrPractice || !(dustEarned > 0f)) return false;
-        return !removeAdsOwned || RemoveAdsOwnersSeeDoubleDust;
+        if (tutorialOrPractice || !(dustEarned > 0f)) return DoubleDust.None;
+        if (!removeAdsOwned) return DoubleDust.WatchAd;
+        return AdFreeFreeDue(adFreeEligibleBefore) ? DoubleDust.Free : DoubleDust.None;
+    }
+
+    public static bool AdFreeFreeDue(int adFreeEligibleBefore)
+    {
+        return Mathf.Max(0, adFreeEligibleBefore) + 1 >= AdFreeFreeDoubleEvery;
     }
 
     // Whether a Replay press counts toward ReplaysPerForcedAd (and may show the ad): the same exemptions as forced ads

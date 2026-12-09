@@ -1,9 +1,9 @@
 id,dock_position,ship,price,ultimate,level,boss_hearts,boss_hearts_near,boss_hearts_far,shots,max_hits,duration,range,width,speed,mean_cooldown,boss_hearts_per_minute
-1,1,Neon Comet,0,COMET STREAK,0,1,1,1,2,1,0,11,0.3,13,45,1.333
-1,1,Neon Comet,0,COMET STREAK,1,1,1,1,3,1,0,11,0.3,13,45,1.333
-1,1,Neon Comet,0,COMET STREAK,2,1,1,1,3,1,0,11,0.3,13,38.25,1.569
-1,1,Neon Comet,0,COMET STREAK,3,1,1,1,4,1,0,11,0.3,13,38.25,1.569
-1,1,Neon Comet,0,COMET STREAK,4,1,1,1,4,1,0,11,0.3,13,29.25,2.051
+1,1,Neon Comet,0,COMET DIVE,0,1,1,1,2,1,0,11,0.3,13,45,1.333
+1,1,Neon Comet,0,COMET DIVE,1,1,1,1,3,1,0,11,0.3,13,45,1.333
+1,1,Neon Comet,0,COMET DIVE,2,1,1,1,3,1,0,11,0.3,13,38.25,1.569
+1,1,Neon Comet,0,COMET DIVE,3,1,1,1,4,1,0,11,0.3,13,38.25,1.569
+1,1,Neon Comet,0,COMET DIVE,4,1,1,1,4,1,0,11,0.3,13,29.25,2.051
 2,2,Volt Viper,300,CHAIN LIGHTNING,0,1,1,1,1,5,0,4.6,2.5,0,45,1.333
 2,2,Volt Viper,300,CHAIN LIGHTNING,1,1,1,1,1,7,0,4.6,2.5,0,45,1.333
 2,2,Volt Viper,300,CHAIN LIGHTNING,2,1,1,1,1,7,0,4.6,2.5,0,38.25,1.569

@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Premium ships: hulls that are NOT part of the star-dust economy.
 //
-// Today there is one: Paragon, the "cheat ship" (id 16). It is meant to be
+// Today there is one: Paragon (id 16). It is meant to be
 // sold for real money (App Store / Google Play in-app purchase), so:
 //   * it has no dust price and the dock shows it locked as "COMING SOON";
 //   * nothing in normal play can own it (shopingShips.TryPurchase refuses it);
@@ -58,13 +58,6 @@ public static class PremiumShips
     public static bool ComingSoon(int id) { return IsPremium(id) && !ShipId.IsOwned(id); }
 
     public const string ComingSoonLabel = "COMING SOON";
-
-    // The warning every place that meets a premium ship shows (dock card, codex,
-    // the offer before any purchase, the results screen says it shorter): a Paragon run never
-    // reaches a leaderboard (RunScore.Unranked, LeaderboardService). The IAP flow
-    // MUST show this line before the player pays.
-    public const string LeaderboardNotice = "CHEAT SHIP: NOT ON LEADERBOARDS";
-    public const string UnrankedRunLabel = "CHEAT SHIP - UNRANKED";
 
     // The only code path that may mark a premium ship owned: the IAP
     // flow (ParagonPurchase). Developer mode writes the key itself.

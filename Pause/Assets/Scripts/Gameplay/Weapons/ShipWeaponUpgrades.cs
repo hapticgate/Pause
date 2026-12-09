@@ -33,7 +33,7 @@ public struct WeaponStep
     public int shots, maxHits;
     public float duration, range, width, speed;
     public float cooldownCut;   // fraction of the charge time removed (additive)
-    public string label;        // dock text, e.g. "+1 STREAK", "-15% COOLDOWN"
+    public string label;        // dock text, e.g. "+1 COMET", "-15% COOLDOWN"
 }
 
 public static class ShipWeaponUpgrades
@@ -78,7 +78,7 @@ public static class ShipWeaponUpgrades
     static readonly WeaponStep[][] tracks =
     {
         null,
-        /*  1 Neon Comet   */ new[] { Up("+1 STREAK", shots: 1), Cd(.15f, ShipSignatures.CometExtrasPierceNote), Up("+1 STREAK", shots: 1), Cd(.20f, ShipSignatures.CometAllPierceNote) },
+        /*  1 Neon Comet   */ new[] { Up("+1 COMET", shots: 1), Cd(.15f, ShipSignatures.CometExtrasPierceNote), Up("+1 COMET", shots: 1), Cd(.20f, ShipSignatures.CometAllPierceNote) },
         /*  2 Volt Viper   */ new[] { Up("+2 JUMPS", maxHits: 2), Cd(.15f), Up(ShipSignatures.Note("+2 JUMPS", ShipSignatures.ViperStunNote), maxHits: 2, width: .5f), Cd(.20f, ShipSignatures.ViperLongStunNote) },
         /*  3 Solar Fang   */ new[] { Up("THICKER BAND, +1/4 BOSS HEART", width: .3f), CdPlus(.15f, "+1/4 BOSS HEART"), Up("+1 WAVE, +1/2 BOSS HEART", shots: 1), CdPlus(.20f, "+1/2 BOSS HEART") },
         /*  4 Crimson Halo */ new[] { Cd(.15f), Up("WIDER RAIL", width: .14f), Cd(.20f, ShipSignatures.HaloPierceNote), Up("+2 SIDE RAILS", shots: 2) },

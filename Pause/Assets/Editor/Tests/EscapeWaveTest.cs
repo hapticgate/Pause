@@ -75,7 +75,7 @@ public static class EscapeWaveTest
         var raised = new List<KeyValuePair<int, RunScore.Source>>();
         System.Action<int, Vector3, RunScore.Source> onScored = (p, at, s) => raised.Add(new KeyValuePair<int, RunScore.Source>(p, s));
         RunScore.EndRun(RunScore.RunId);
-        RunScore.BeginRun(true, true, false);
+        RunScore.BeginRun(true, true);
         RunScore.Scored += onScored;
         try
         {
@@ -102,7 +102,7 @@ public static class EscapeWaveTest
             Check("a dead run is paid nothing", RunScore.Total == before);
 
             raised.Clear();
-            RunScore.BeginRun(true, true, false);
+            RunScore.BeginRun(true, true);
             OpenAndGrace();
             Level();
             Check("a new escape starts again from DANGER 1 (25)", RunScore.Total == 25 && raised.Count == 1 && raised[0].Key == 25);
@@ -111,7 +111,7 @@ public static class EscapeWaveTest
             Check("a portal that was flown pays no more", RunScore.Total == 25);
 
             RunScore.EndRun(RunScore.RunId);
-            RunScore.BeginRun(false, false, false);   // the tutorial: not scoring
+            RunScore.BeginRun(false, false);   // the tutorial: not scoring
             OpenAndGrace();
             Level();
             Check("a run that does not score pays nothing", RunScore.Total == 0);
@@ -134,7 +134,7 @@ public static class EscapeWaveTest
 
             Achievements.ForceReal = true;
             RunScore.EndRun(RunScore.RunId);
-            RunScore.BeginRun(true, true, false);
+            RunScore.BeginRun(true, true);
             OpenAndGrace();
             for (int i = 0; i < 9; i++) Level();
             Check("DANGER 9 survived: not yet", PortalPressure.DangersSurvived == 9 && !AchievementStore.IsUnlocked(def));
@@ -159,11 +159,6 @@ public static class EscapeWaveTest
             for (int i = 0; i < 12; i++) Level();
             Check("not a real run (tutorial / developer mode): no unlock", !AchievementStore.IsUnlocked(def));
             Achievements.ForceReal = true;
-            RunScore.EndRun(RunScore.RunId);
-            RunScore.BeginRun(true, true, true);   // the premium ship
-            OpenAndGrace();
-            for (int i = 0; i < 12; i++) Level();
-            Check("an unranked premium-ship run: no unlock", !AchievementStore.IsUnlocked(def));
         }
         finally { AchievementStore.Unlocked -= onUnlocked; }
     }

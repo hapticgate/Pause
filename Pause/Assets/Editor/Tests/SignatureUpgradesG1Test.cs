@@ -159,7 +159,7 @@ public static class SignatureUpgradesG1Test
         Check("comet labels name the pierce at steps 2 and 4",
               ShipWeaponUpgrades.Step(1, 2).label.Contains(ShipSignatures.CometExtrasPierceNote) &&
               ShipWeaponUpgrades.Step(1, 4).label.Contains(ShipSignatures.CometAllPierceNote) &&
-              ShipWeaponUpgrades.Step(1, 1).label == "+1 STREAK");
+              ShipWeaponUpgrades.Step(1, 1).label == "+1 COMET");
         Check("viper labels name the stun at steps 3 and 4 (numbers kept)",
               ShipWeaponUpgrades.Step(2, 3).label.StartsWith("+2 JUMPS") && ShipWeaponUpgrades.Step(2, 3).label.Contains(ShipSignatures.ViperStunNote) &&
               ShipWeaponUpgrades.Step(2, 4).label.Contains(ShipSignatures.ViperLongStunNote) &&
@@ -174,38 +174,43 @@ public static class SignatureUpgradesG1Test
               CodexCatalogue.ColoursLore(2).Contains(ShipSignatures.ViperStunNote));
     }
 
-    // Two enemies close together in the streak's line: the first streak alone takes both at level 4, one before.
+    // COMET DIVE (CometDive): every comet crashes through CometDive.Pierce ordinary enemies; the signature adds one more for
+    // comets 3+ at level 2 and for every comet at level 4. A line of enemies straight ahead: the first comet stops on the
+    // one after its pierce runs out (the second, .16 s behind it in the same lane, has not reached anything new yet).
     static void CometPiercesAtLevelFour()
     {
+        var l0 = ShipLoadoutTable.For(1);
+        Check("comet dive pierce, pure: two through at level 0, comets 3+ three at level 2, all three at level 4",
+              CometDive.PierceFor(At(l0, 0), 0) == CometDive.Pierce && CometDive.PierceFor(At(l0, 2), 1) == CometDive.Pierce &&
+              CometDive.PierceFor(At(l0, 2), 2) == CometDive.Pierce + 1 && CometDive.PierceFor(At(l0, 4), 0) == CometDive.Pierce + 1);
         var foes = new List<GameObject>();
-        var kills = new int[ShipWeaponUpgrades.MaxLevel + 1];
-        for (int lv = 0; lv <= ShipWeaponUpgrades.MaxLevel; lv++)
+        foreach (int lv in new[] { 0, ShipWeaponUpgrades.MaxLevel })
         {
             SetLevel(1, lv);
             FreshScene();
             var c = Ship(1);
-            foes.Add(Hazard(0f, -2f));
-            foes.Add(Hazard(0f, -1.4f));
+            for (int i = 0; i < 5; i++) foes.Add(Hazard(0f, -1.6f + i * .45f));
             int k = ShipAttackHits.Kills;
             c.Runner.Fire();
-            Steps(c.Runner, .12f, .01f);   // before the second streak leaves (0.16 s)
-            kills[lv] = ShipAttackHits.Kills - k;
+            AttackProjectile first = null;
+            foreach (var p in AttackPool.Projectiles) if (p != null && p.Active && p.Owner == c.Runner) first = p;
+            bool dove = first != null && first.Diving;
+            int stoppedAt = -1;
+            for (float t = 0f; t < 1.5f && stoppedAt < 0; t += .01f)
+            {
+                c.Runner.Step(.01f);
+                if (first != null && !first.Active) stoppedAt = ShipAttackHits.Kills - k;
+            }
+            int want = CometDive.PierceFor(ShipWeaponUpgrades.Apply(ShipLoadoutTable.For(1), lv), 0) + 1;
+            Check("level " + lv + ": the first comet is a diving comet and crashes through " + (want - 1) + ", stopping on enemy " + want + " (" + stoppedAt + ")",
+                  dove && stoppedAt == want);
             Teardown(c);
             Clear(foes);
         }
-        Check("a comet streak stops at its first enemy below level 4 (" + kills[0] + "/" + kills[3] + ") and takes two at level 4 (" + kills[4] + ")",
-              kills[0] == 1 && kills[3] == 1 && kills[4] == 2);
-
-        SetLevel(1, 4);
-        FreshScene();
-        var c4 = Ship(1);
-        c4.Runner.Fire();
-        bool piercing = false;
-        foreach (var p in AttackPool.Projectiles) if (p != null && p.Active && p.Owner == c4.Runner && p.PierceLeft > 0) piercing = true;
-        Check("a level 4 streak is launched carrying its pierce", piercing);
-        Teardown(c4);
         SetLevel(1, 0);
     }
+
+    static ShipLoadout At(ShipLoadout l, int level) { l.weaponLevel = level; return l; }
 
     // A tight grid has more enemies than hops: the ones left standing beside the chain are stunned at level 3+.
     static void ViperStunsBystanders()

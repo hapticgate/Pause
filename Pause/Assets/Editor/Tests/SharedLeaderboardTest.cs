@@ -211,7 +211,8 @@ public static class SharedLeaderboardTest
         Check("marks: a Power-Ups mark without power-up bits is refused", !SharedRun.TryFromMark(LeaderboardBoards.BoostedRuns, 100, "s7h4", out m));
         Check("marks: a Power-Ups mark with bits is kept",
               SharedRun.TryFromMark(LeaderboardBoards.BoostedRuns, 100, LeaderboardRunTag.Encode(7, 4, 2, 3, 0, 500, 2, 3), out m) && m.powerUps == 3 && m.score == 100);
-        Check("marks: a premium tag is refused", !SharedRun.TryFromMark(LeaderboardBoards.TopScore, 100, "s16h14", out m));
+        Check("marks: a Paragon tag becomes a run with ship 16", SharedRun.TryFromMark(LeaderboardBoards.TopScore, 100, "s16h14", out m)
+              && m.ship == PremiumShips.Paragon && m.hearts == 14 && SharedBoardLimits.ValidRun(m, SharedTable.Main));
         Check("marks: an unknown board is refused", !SharedRun.TryFromMark("top_speed", 100, "", out m));
 
         Check("name: control characters are dropped and 24 characters kept",
@@ -317,10 +318,9 @@ public static class SharedLeaderboardTest
         Check("routing: a boosted run is queued for Power-Ups only",
               s.OfferRun(Stats(5000, 1f, 1, 7, 1)) == 3 && s.Pending(SharedTable.Main).IsEmpty && !s.Pending(SharedTable.Power).IsEmpty);
         Context();
-        Check("routing: the premium ship is queued nowhere",
-              s.OfferRun(Stats(5000, 1f, 1, PremiumShips.Paragon)) == 0 && !s.HasPending);
-        var premiumFlag = Stats(5000, 1f, 1); premiumFlag.premiumRun = true;
-        Check("routing: a run that ever flew the premium ship is queued nowhere", s.OfferRun(premiumFlag) == 0 && !s.HasPending);
+        Check("routing: a Paragon run is queued for Main like any ship",
+              s.OfferRun(Stats(5000, 1f, 1, PremiumShips.Paragon)) == 3 && !s.Pending(SharedTable.Main).IsEmpty && s.Pending(SharedTable.Power).IsEmpty);
+        Context();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         Check("routing: developer mode is queued nowhere", s.OfferRun(Stats(5000, 1f, 1)) == 0 && !s.HasPending);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);

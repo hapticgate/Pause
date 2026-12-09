@@ -8,7 +8,7 @@ using UnityEngine;
 //     file present, Firebase initialised) and the player's sharing switch is on (default on). Without that no
 //     run is queued and nothing is sent; the native boards are untouched either way.
 //   - Upload: after each run (SubmitRun, same gates and same routing as the native boards: a boosted run goes to
-//     the Power-Ups table only, any other run to Main only, the premium ship nowhere). Improve-only, offline-safe
+//     the Power-Ups table only, any other run to Main only). Improve-only, offline-safe
 //     queue in PlayerPrefs, per table one candidate run per column, debounced, retried with LeaderboardService's
 //     backoff. A queued run leaves only when the server transaction commits.
 //   - Failure never blocks or throws: the run stays queued, the panel falls back to the native boards.
@@ -198,7 +198,7 @@ public sealed class SharedLeaderboardService
     public int OfferRun(LeaderboardRunStats run)
     {
         if (!Enabled || deleting) return 0;
-        if (LeaderboardService.SubmissionBlocked() || run.UsedPremium) return 0;
+        if (LeaderboardService.SubmissionBlocked()) return 0;
         var table = run.PoweredUp ? SharedTable.Power : SharedTable.Main;
         return OfferCandidate(table, SharedRun.From(run));
     }
@@ -385,7 +385,7 @@ public sealed class SharedLeaderboardService
     }
 
     // The submitted records belong to one Firebase uid. A different uid forgets them and queues this device's
-    // bests again. Waits while the session is blocked (developer mode, premium ship, tutorial).
+    // bests again. Waits while the session is blocked (developer mode, tutorial).
     void BindUid()
     {
         string id = Backend.UserId;

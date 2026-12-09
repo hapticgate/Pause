@@ -143,7 +143,6 @@ public partial class LeaderboardPanel
     // The shape of a main-board row: what the entry has decides which children exist.
     static void Shape(ref LeaderboardEntry e, out bool hasShip, out bool hasMark, out bool hasRow, out bool hasBadge, out bool hasAge)
     {
-        if (PremiumShips.IsPremium(e.startShip)) { e.startShip = 0; e.startHearts = 0; e.startSkin = 0; e.hasPauses = false; e.pauses = 0; }
         hasShip = ShipHullArt.Has(e.startShip);
         hasMark = PlatformMark.For(e.platform) != null;
         hasRow = e.rank > 0 || e.value != 0;
@@ -283,8 +282,6 @@ public partial class LeaderboardPanel
         Anchor(rank, RankLeft, RankWidth);
         FitRank(Label(rank, "#--", RankSize, rankColor, TextAnchor.MiddleLeft, 2.5f, ValueMinSize), e.rank);
 
-        // The premium (cheat) ship is never shown: such an entry reads as unknown.
-        if (PremiumShips.IsPremium(e.startShip)) { e.startShip = 0; e.startHearts = 0; e.startSkin = 0; e.hasPauses = false; e.pauses = 0; }
         if (ShipHullArt.Has(e.startShip))
         {
             var ship = Child(rt, "Ship");
@@ -441,11 +438,11 @@ public partial class LeaderboardPanel
     }
 
     // The run line under the name: "Hearts" (heart glyph + the start hearts) and "Pauses" (two bars + the pauses left at the end).
-    // A value the entry does not carry (an old score, a store with no tag, the premium ship) shows a dash.
+    // A value the entry does not carry (an old score, a store with no tag) shows a dash.
     void RunLine(RectTransform rt, LeaderboardEntry e, bool mine, float nameWidth)
     {
         float left = NameLeft;
-        int hearts = e.startHearts > 0 ? e.startHearts : -1;   // Row() already blanked a premium entry
+        int hearts = e.startHearts > 0 ? e.startHearts : -1;
         int pauses = e.hasPauses ? Mathf.Clamp(e.pauses, 0, LeaderboardRunTag.MostPauses) : -1;
         Color numColor = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
 

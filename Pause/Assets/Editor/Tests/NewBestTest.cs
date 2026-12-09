@@ -86,7 +86,7 @@ public static class NewBestTest
     {
         RunScore.EndRun(RunScore.RunId);   // bank the previous run first so it cannot move the saved best below
         if (savedBest >= 0) PlayerPrefs.SetInt(RunScore.BestScoreKey, savedBest);
-        RunScore.BeginRun(true, true, false);
+        RunScore.BeginRun(true, true);
         RunScore.OnWorldCleared(1);   // some points so a local-best comparison has a run to judge
         NewBestCheck.Capture();
     }
@@ -132,11 +132,14 @@ public static class NewBestTest
         f = NewBestCheck.Evaluate(Stats(300, 2f, 2, LeaderboardRunTag.PowerDust));
         Check("a boosted run is judged against the Power-Ups row, not Main", f.score && f.dust && f.worlds);
 
-        // Never ranked: premium / developer / practice runs flag nothing.
-        RunScore.BeginRun(true, true, true);
-        NewBestCheck.Capture();
-        Check("an unranked (premium) run never flags", !NewBestCheck.Evaluate(Stats(9999, 9f, 9)).Any);
-        RunScore.BeginRun(false, false, false);
+        // Paragon ranks like any ship: its run flags a new best too.
+        Begin();
+        var paragon = Stats(9999, 9f, 9);
+        paragon.startShip = PremiumShips.Paragon; paragon.startHearts = 10;
+        Check("a Paragon run flags like any other ship", NewBestCheck.Evaluate(paragon).score);
+
+        // Never ranked: developer / practice runs flag nothing.
+        RunScore.BeginRun(false, false);
         Check("a practice run never flags", !NewBestCheck.Evaluate(Stats(9999, 9f, 9)).Any);
     }
 

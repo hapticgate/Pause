@@ -8,7 +8,7 @@ tuning block). Test: `LimitBreakTest` (`make test-fast SUITES=LimitBreakTest`).
 
 | | Before the break | Limit broken | Where |
 |---|---|---|---|
-| Hearts | the hull + colours, under the dock-position cap (3 / 3 / 4 / 4, then 10; Paragon 12) | buy one at a time up to **10** on every standard ship, **20** on Paragon (the premium cheat ship: the same 10 -> 12 relationship, doubled) | `ShipLives.Max`, `ShipLimitBreak.MaxHearts` |
+| Hearts | the hull + colours, under the dock-position cap (3 / 3 / 4 / 4, then 10; Paragon 12) | buy one at a time up to **10** on every standard ship, **20** on Paragon (the premium ship: the same 10 -> 12 relationship, doubled) | `ShipLives.Max`, `ShipLimitBreak.MaxHearts` |
 | Dock (starting) drones | 1 / 2 / 3 by colours | buy up to **5** (two buys after the final upgrade's 3) | `DroneSquad.StartingFor` |
 | In-run squad cap | 6 (boss recruits) | **twice the starting drones**: 5 bought + 5 picked up = 10 (4 + 4 = 8 after one buy) | `DroneSquad.RunCap` |
 | In-run drone upgrades | one level per modifier coin | **OVERCHARGE**: every 3rd levelling coin also gives a free level of the same atom to the next drone in line; every 2nd once nothing is left to buy on the ship | `ShotAtoms.Collect`, `ShipLimitBreak.OverchargeEveryFor` |
@@ -31,7 +31,7 @@ Two ladders per ship, one for hearts and one for drones, so what a ship's break 
 - heart step k = first x **1.35^k**
 - drone step j = **2 x** first x 1.35^j
 - every step rounded to 50 and never over **30,000** (about the dearest hull, Gold Warden 29,250)
-- **Paragon** (the premium cheat ship) has its own flat ladder, the same for hearts and drones: the first step of each ladder
+- **Paragon** (the premium ship) has its own flat ladder, the same for hearts and drones: the first step of each ladder
   **10,000**, every step after it **25,000** (`PremiumFirstStep`, `PremiumStep`). Its skins cost 50,000, so the curve above
   would start at 80,000 and sit on any ceiling from the first step.
 

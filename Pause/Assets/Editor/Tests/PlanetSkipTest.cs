@@ -201,7 +201,7 @@ public static class PlanetSkipTest
     {
         Achievements.ForceReal = true;
         RunScore.EndRun(RunScore.RunId);
-        RunScore.BeginRun(true, true, false);
+        RunScore.BeginRun(true, true);
     }
 
     // ---- 1. the roster ------------------------------------------------------------------------
@@ -358,9 +358,6 @@ public static class PlanetSkipTest
             Achievements.ForceReal = false;
             Check("not a real run: no reward, flag still clear", !PlanetSkip.RecordSkip(3, 2) && !PlanetSkip.Rewarded && Dust == 40f && unlocks == 0);
             Achievements.ForceReal = true;
-            RunScore.EndRun(RunScore.RunId);
-            RunScore.BeginRun(true, true, true);   // the premium ship: unranked
-            Check("an unranked premium-ship run: no reward either", !PlanetSkip.RecordSkip(3, 2) && !PlanetSkip.Rewarded && Dust == 40f);
 
             // the real thing, through the real sling (the worlds' Codex entries known already: their own discovery dust aside)
             ResetSaves();

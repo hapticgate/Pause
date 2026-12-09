@@ -25,8 +25,6 @@ using UnityEngine;
 //            from the device-local record LeaderboardService keeps next to the
 //            submitted score.
 //
-// A tag naming a premium (cheat) ship is never written, and one found on a
-// board is read as unknown, so that ship never shows up in a leaderboard row.
 public static class LeaderboardRunTag
 {
     public const int MaxLength = 64;
@@ -50,9 +48,9 @@ public static class LeaderboardRunTag
     public static string Encode(int ship, int hearts, int endHearts = -1, int pauses = -1, int skin = 0,
                                 long dustHundredths = -1, int worlds = -1, int powerUps = 0, long score = -1)
     {
-        if (!ShipId.IsValid(ship) || PremiumShips.IsPremium(ship) || hearts < 1) return "";
+        if (!ShipId.IsValid(ship) || hearts < 1) return "";
         string tag = "s" + ship + "h" + hearts;
-        if (endHearts >= 0) tag += "e" + Mathf.Min(endHearts, ShipLives.MostHearts);
+        if (endHearts >= 0) tag += "e" + Mathf.Min(endHearts, ShipLives.MostLimitBroken);
         if (pauses >= 0) tag += "p" + Mathf.Min(pauses, MostPauses);
         if (skin > 0) tag += "k" + Mathf.Min(skin, MostSkin);
         if (dustHundredths >= 0) tag += "d" + System.Math.Min(dustHundredths, MostDust);
@@ -63,7 +61,7 @@ public static class LeaderboardRunTag
     }
 
     // True when the tag is readable; ship / hearts are 0 for what is unknown
-    // or out of range (a hearts count a ship can't have, a premium ship).
+    // or out of range (a hearts count a ship can't have).
     public static bool TryParse(string tag, out int ship, out int hearts)
     {
         int end, pauses;
@@ -146,10 +144,9 @@ public static class LeaderboardRunTag
             else if (key == 'r' && r < 0) r = digits <= 10 ? n : MostScore;
             // any other letter is a field from a newer build: skipped
         }
-        if (PremiumShips.IsPremium((int)s)) return false;   // never shown, hearts included
         if (ShipId.IsValid((int)s)) ship = (int)s;
-        if (h >= 1 && h <= ShipLives.MostHearts) hearts = (int)h;
-        if (e >= 0 && e <= ShipLives.MostHearts) endHearts = (int)e;
+        if (h >= 1 && h <= ShipLives.MostLimitBroken) hearts = (int)h;
+        if (e >= 0 && e <= ShipLives.MostLimitBroken) endHearts = (int)e;
         if (p >= 0 && p <= MostPauses) pauses = (int)p;
         if (ship != 0 && k >= 1 && k <= MostSkin && ShipSkins.Has(ship, (int)k)) skin = (int)k;
         if (d >= 0 && d <= MostDust) dust = d;
@@ -197,15 +194,5 @@ public static class LeaderboardRunTag
         if ((powerUps & PowerClear) != 0) label += (label.Length > 0 ? " + " : "") + "CLEAR";
         if ((powerUps & PowerHoming) != 0) label += (label.Length > 0 ? " + " : "") + "HOMING";
         return label;
-    }
-
-    // Whether a tag names the premium ship (the queue drops such an entry).
-    public static bool IsPremium(string tag)
-    {
-        if (string.IsNullOrEmpty(tag) || tag.Length > MaxLength || tag[0] != 's') return false;
-        int i = 1;
-        long s = 0;
-        while (i < tag.Length && tag[i] >= '0' && tag[i] <= '9' && i < 6) { s = s * 10 + (tag[i] - '0'); i++; }
-        return i > 1 && PremiumShips.IsPremium((int)s);
     }
 }

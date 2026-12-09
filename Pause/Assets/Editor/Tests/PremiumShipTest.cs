@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Paragon, the premium "cheat" ship (PremiumShips): a real-money ship that
+// Paragon, the premium ship (PremiumShips): a real-money ship that
 // star dust can never buy, with 50,000-dust skins that make it stronger.
 //   1  identity: id 16, roster / key / art / tables all have its row
 //   2  the IAP gate: no dust purchase, not owned, "COMING SOON" in the dock;
@@ -100,8 +100,8 @@ public static class PremiumShipTest
         }
     }
 
-    // The leaderboard warning: the dock card for Paragon (locked and owned), none on other ships,
-    // the results sub-label, and the rule it states (a Paragon run is unranked).
+    // Paragon ranks like every ship: its dock card is the same height as any other (no warning strip), a ranked
+    // Paragon run's results card shows the best to beat, and no player-facing text calls it a cheat ship.
     static void Notice()
     {
         var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -110,23 +110,18 @@ public static class PremiumShipTest
         popup.safeView = new Rect(-50f, -50f, 100f, 100f);
         PlayerPrefs.DeleteKey(ShipId.OwnedKey(P));
         popup.Show(P, anchor, .3f, false, false, 0f, 0f);
-        Check("notice: locked Paragon card shows the warning, amber, one line",
-              popup.NoticeVisible && popup.NoticeText == PremiumShips.LeaderboardNotice &&
-              popup.NoticeColor == AkiraPalette.Amber && popup.CurrentHeightUnits == DockPopup.BaseHeight + DockPopup.NoticeHeight);
+        Check("ranked: locked Paragon card has the plain height (no warning strip)", popup.CurrentHeightUnits == DockPopup.BaseHeight);
         PlayerPrefs.SetString(ShipId.OwnedKey(P), "True");
         popup.Show(P, anchor, .3f, true, false, 0f, 0f);
         popup.ShowSkins(P, 0, 0f);
-        Check("notice: owned Paragon card keeps it above the full-height card",
-              popup.NoticeVisible && popup.CurrentHeightUnits == DockPopup.OwnedHeight + DockPopup.NoticeHeight);
-        popup.Show(5, anchor, .3f, false, false, 3200f, 0f);
-        Check("notice: another ship's card has none and its old height",
-              !popup.NoticeVisible && popup.NoticeText == "" && popup.CurrentHeightUnits == DockPopup.BaseHeight);
-        // [FIT] by hand: 12-unit bold caps, 31 chars at <= 8.4 units = 260 <= the 276-unit strip; x PopupScale .85 is 10.2 dp (min 10 units = 8.5 dp, >= 7)
-        Check("notice: short enough for the strip", PremiumShips.LeaderboardNotice.Length <= 34 && PremiumShips.UnrankedRunLabel.Length <= 24);
-        var r = new DeathPanelView.Results { ranked = false, unranked = true };
-        Check("notice: results sub-label says the run is unranked", DeathPanelView.ScoreSubLabel(r) == PremiumShips.UnrankedRunLabel);
+        Check("ranked: owned Paragon card is the plain full-height card", popup.CurrentHeightUnits == DockPopup.OwnedHeight);
+        var r = new DeathPanelView.Results { ranked = true, bestScore = 1234 };
+        Check("ranked: a Paragon run's results card shows the best to beat", DeathPanelView.ScoreSubLabel(r) == "BEST  " + RunScore.Format(1234));
         r.practice = true;
-        Check("notice: a practice run still reads practice", DeathPanelView.ScoreSubLabel(r) == "PRACTICE RUN");
+        Check("ranked: a practice run still reads practice", DeathPanelView.ScoreSubLabel(r) == "PRACTICE RUN");
+        Check("ranked: no 'cheat' or leaderboard wording in the Shop text",
+              ShopCatalog.ParagonText.IndexOf("cheat", System.StringComparison.OrdinalIgnoreCase) < 0
+              && ShopCatalog.ParagonText.IndexOf("leaderboard", System.StringComparison.OrdinalIgnoreCase) < 0);
         Object.DestroyImmediate(popup.gameObject);
         Object.DestroyImmediate(anchor.gameObject);
         PlayerPrefs.DeleteKey(ShipId.OwnedKey(P));

@@ -258,7 +258,7 @@ public static partial class LeaderboardTest
         Check("backfill after developer mode is off: sent",
               fake.SubmissionsTo(TopScoreId) == 1 && fake.SubmissionsTo(LeaderboardBoards.Get(LeaderboardBoards.FurthestWorld).androidId) == 1);
 
-        // Premium ship equipped: same.
+        // Paragon equipped: no gate, the backfill runs.
         ConfirmContext();
         PlayerPrefs.SetInt(RunScore.BestScoreKey, 777);
         marks.Save(LeaderboardService.SubmittedKey);
@@ -269,12 +269,12 @@ public static partial class LeaderboardTest
         service.Flush();
         now += 100f;
         service.Tick();
-        Check("backfill blocked on the premium ship: nothing sent, nothing bound",
-              fake.Submissions.Count == 0 && PlayerPrefs.GetString(LeaderboardService.BoundPlayerKey) == "");
+        Check("backfill on Paragon: sent and bound like any ship",
+              fake.SubmissionsTo(TopScoreId) == 1 && PlayerPrefs.GetString(LeaderboardService.BoundPlayerKey) == "gp-A");
         PlayerPrefs.SetInt(ShipId.SelectedKey, ShipId.Starter);
         PlayerPrefs.DeleteKey(ShipId.OwnedKey(PremiumShips.Paragon));
 
-        // A premium-tagged mark is never re-queued, whoever flies now.
+        // A Paragon-tagged mark is re-queued like any other.
         ConfirmContext();
         var tainted = new LeaderboardService.ScoreTable();
         tainted.Set(LeaderboardBoards.TopScore, 9999, "s16h14");
@@ -282,7 +282,8 @@ public static partial class LeaderboardTest
         fake = new FakeLeaderboards();
         service = PlayerService(fake, "gp-A");
         service.Flush();
-        Check("backfill: a premium-tagged mark is not re-sent", fake.Submissions.Count == 0);
+        Check("backfill: a Paragon-tagged mark is re-sent with its tag",
+              fake.Submissions.Exists(x => x.board == TopScoreId && x.score == 9999 && x.tag == "s16h14"));
 
         // SIGN OUT in Pause: nothing is bound or sent until the player signs in again.
         ConfirmContext();

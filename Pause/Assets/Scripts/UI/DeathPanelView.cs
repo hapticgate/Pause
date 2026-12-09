@@ -33,7 +33,6 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         public bool newDust;        // ... a new best star dust (shared board only)
         public bool newWorlds;      // ... a new best worlds count (shared board only)
         public bool ranked;         // a run that may set a best (not developer mode / practice)
-        public bool unranked;       // flown on the premium cheat ship: never ranked (RunScore.Unranked)
         public bool practice;       // the run scored nothing (practice run)
         public RunScore.Breakdown parts;
         public float dustAtStart;
@@ -496,7 +495,6 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     public static string ScoreSubLabel(Results r)
     {
         if (r.practice) return "PRACTICE RUN";
-        if (r.unranked) return PremiumShips.UnrankedRunLabel;
         if (!r.ranked) return "DEV RUN - NOT SAVED";
         return "BEST  " + RunScore.Format(r.bestScore);
     }

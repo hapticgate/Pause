@@ -57,7 +57,7 @@ public static class NewBestCheck
     public static Flags Evaluate(LeaderboardRunStats run)
     {
         var f = new Flags();
-        if (!RunScore.Scoring || !RunScore.SavesBest || RunScore.Unranked || run.UsedPremium) return f;
+        if (!RunScore.Scoring || !RunScore.SavesBest) return f;
         if (!SharedMode())
         {
             f.score = RunScore.IsNewBest;

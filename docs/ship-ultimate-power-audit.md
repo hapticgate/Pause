@@ -4,7 +4,7 @@ One ultimate cast against a stationary, unlimited-health boss at near (0, -1) an
 
 | ID | Dock position | Ship | Price | Ultimate | Boss damage near/far, base → full | Mean cooldown base → full | Boss damage / min base → full |
 |---|---|---|---:|---|---:|---:|---:|
-| 01 | 1 | Neon Comet | 0 | COMET STREAK | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |
+| 01 | 1 | Neon Comet | 0 | COMET DIVE | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |
 | 02 | 2 | Volt Viper | 300 | CHAIN LIGHTNING | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |
 | 03 | 6 | Solar Fang | 7,050 | HEAT WAVE | 1.5/1.5 → 3/3 | 45 → 29.25 s | 2 → 6.15 |
 | 04 | 10 | Crimson Halo | 11,100 | RAIL GUN | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |

@@ -280,6 +280,7 @@ public static class AllTests
         ("Release130VerifyTest", Release130VerifyTest.Execute),
         ("PullBackDetectorTest", PullBackDetectorTest.Execute),
         ("PullBackUltimateTest", PullBackUltimateTest.Execute),
+        ("WingAmmoTest", WingAmmoTest.Execute),
         ("PlanetfallTest", PlanetfallTest.Execute),
         ("PlanetfallHitchTest", PlanetfallHitchTest.Execute),
         ("EntryAnimTest", EntryAnimTest.Execute),

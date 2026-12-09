@@ -112,7 +112,7 @@ public static class UnifiedLeaderboardTest
               && ship == 7 && dust == 123456 && worlds == 12
               && LeaderboardRunTag.TryParse("s7h4e2r500", out ship, out hearts, out end) && ship == 7 && end == 2
               && LeaderboardRunTag.TryParse("s7h4e2r500q9", out ship, out hearts, out end) && end == 2);
-        Check("tag: Paragon is never encoded with a score", LeaderboardRunTag.Encode(PremiumShips.Paragon, 14, 1, 1, 0, 5, 1, 0, 5) == "");
+        Check("tag: Paragon is encoded with a score like any ship", LeaderboardRunTag.Encode(PremiumShips.Paragon, 14, 1, 1, 0, 5, 1, 0, 5) == "s16h14e1p1d5w1r5");
         Check("tag: an absurd r is clamped, an over-long one reads as the maximum",
               LeaderboardRunTag.Encode(7, 4, -1, -1, 0, -1, -1, 0, long.MaxValue) == "s7h4r" + LeaderboardRunTag.MostScore
               && LeaderboardRunTag.TryParse("s7h4r99999999999999", out ship, out hearts, out end, out pauses, out skin, out dust, out worlds, out powerUps, out score)

@@ -22,7 +22,46 @@ every line runs as it did.
 | No cooldown | A pull made while the last ultimate is still playing fires **at once**: the two attacks overlap (`ShipAttackRunner` plays up to 4 runs, every verb keeps its state per run). A second top-tier cinematic fired into the first extends the one cinematic state (its ease-out is called off) instead of being refused. Two charges, two quick pulls: two shots. |
 | World stopped a moment | A pull made while the world is stopped (a hint's self-pause, a boss's entrance) is kept for `PullBufferSeconds` (0.35 s) and fires as it runs again. |
 | Never | Dead, paused (finger up), a world transition, a boss's entrance. |
-| Shown | The indicator stays on its ready drawing while a charge is held, and two pips sit over it: full gold = held, filling in four steps = the one being built, dim outline = empty. `ULTIMATE READY` / `ULTIMATE x2` pops at the ship when a charge banks. |
+| Shown | Each banked charge is a munition **hovering just ahead of a wing** (`WingAmmo`, below): left wing = the first, right wing = the second. The charge indicator at the nose is **not drawn** in PULL BACK (it still runs: ticks, release, the firing slot). `ULTIMATE READY` / `ULTIMATE x2` pops at the ship when a charge banks. (Until 2026-12-08 two small yellow diamond pips over the indicator did this; the user found them not clear enough and they are gone.) |
+| Fired | The pull spends the outer loaded munition: it slides into the firing slot ahead of the nose, locks, and the ultimate fires at the lock (`ShipPowerController.ChamberSeconds`, 0.12 s), with the trigger effect (`UltimateTriggerFx`, below). |
+
+## The wing ammo and the trigger effect (2026-12-08)
+
+User: the diamonds "seem to not be a good enough indicator that it's ready ... we [want] the ultimates to be like a loaded
+'something' under each ship's wings, clear as day that they are ready and able to shoot", for every ship, and "an effect
+that shows when an ultimate was triggered via pull mechanic".
+
+Same day, after seeing the first version (munitions under the wings, the loader still at the nose): "have the weapons
+hover in front of the wings so it can be visible and get rid of that loader in front of the ships too ... less bloat
+around the ship ... when a firing happens the armed ammo comes into position and then gets triggered".
+
+**Wing ammo** (`WingAmmo`, PULL BACK only). Each ship carries its own ultimate's ammunition: Neon Comet a comet canister,
+Volt Viper a capacitor cell, Solar Fang a sunfire fang, Crimson Halo a haloed rail slug, Ion Lancer an ion cell, Jade
+Phantom a ghost-fire capsule, Gold Warden a missile, Lightning a javelin rocket, Ligher a lit fuel canister, Paranoid an
+eye pod, Ninja a shuriken clip, Saboteur a limpet mine, UFO a probe saucer, Dove a feather dart, Turtle a shell disc,
+Paragon a warhead. Art: PixelLab, one drawing per ship (`Art/Weapons~/wing-ammo/`, `picks.json`), assembled by
+`tools/build_sheet.py` into `Resources/Weapons/WingAmmo.png` with its derived drawings (glint x3, ghost, three fill steps,
+white silhouette, glow ring). Drawn at the hull's own pixel density, hovering with a slow 1.5-pixel bob (both wings
+together). Pickup flashes the nose indicator used to show (red atom, capacitor) flash the munitions instead.
+
+| Slot state | Shown |
+|---|---|
+| Loaded (a held charge) | The munition, a glow ring in the weapon's energy colour breathing in four hard levels, a white glint down its body every 1.1 s (the two wings half a beat apart). It arrives with two ticks of white silhouette and a scale punch (1.45 to 1 over 0.22 s). |
+| Filling (the charge being built) | Its ghost filling from the bottom up in four steps. |
+| Empty | The ghost, faint. |
+
+The mounts (`WingHardpoints`) are measured off each hull by `tools/wings.py` (the painted column at 0.62 of the
+half-width; the top of its paint is the wing's leading edge) and written by `tools/emit_hardpoints.py`: the munition's
+drawing sits 3 px clear above that edge. The hull's bob and bank per column are carried. A spinning hull (Ninja, UFO) keeps its ammo level beside it.
+
+**The trigger** (`UltimateTriggerFx`), when a pull spends a charge. CHAMBER (0.12 s): the outer munition (the right wing
+when both are held) slides off its wing into the firing slot ahead of the nose, growing a little, light haptic. LOCK: the
+ultimate fires (`ShipPowerController.ServiceChamber`); the munition flashes white; round the ship the weapon's flash star,
+a shockwave ring in its energy colour, twelve speed lines, a camera kick, a medium haptic and the ultimate's name
+(`COMET DIVE!`). Then the munition streaks up from the slot on the weapon's own sparks and bursts in its muzzle flash.
+Two pulls back to back both chamber (no wait between charges); a red atom's free shot waits for a chambering one; a
+death drops it. Reduce motion: no kick, no speed lines. Tests: `WingAmmoTest` (every ship), the
+indicator section of `PullBackUltimateTest`.
 
 ## The detector (`PullBackDetector`, pure)
 

@@ -107,15 +107,14 @@ public static class AchievementTracker
 
     static void OnScored(int points, Vector3 at, RunScore.Source source)
     {
-        if (!Achievements.Real || RunScore.Unranked || !RunScore.Scoring) return;   // (a practice popup scores nothing)
+        if (!Achievements.Real || !RunScore.Scoring) return;   // (a practice popup scores nothing)
         OnScore(RunScore.Total);
     }
 
     // A run's score so far (also when the run is banked).
     public static void OnScore(long total)
     {
-        // A premium-ship run ranks nothing, so it feeds no score achievement.
-        if (!Achievements.Real || RunScore.Unranked) return;
+        if (!Achievements.Real) return;
         AchievementStore.SetCounterAtLeast(AchievementCatalog.CScore, (int)System.Math.Min(total, int.MaxValue));
     }
 
@@ -193,7 +192,7 @@ public static class AchievementTracker
     // test: reaching it in one escape, whenever, unlocks once (the store ignores an unlocked one).
     public static void OnDangerSurvived(int level)
     {
-        if (!Achievements.Real || RunScore.Unranked || level < EscapeDangerLevel) return;
+        if (!Achievements.Real || level < EscapeDangerLevel) return;
         AchievementStore.Unlock(AchievementCatalog.Find("escape_danger_10"));
     }
 
@@ -217,7 +216,7 @@ public static class AchievementTracker
     // WorldManager.Advance loop branch: the run is on pass `loopIndex`.
     public static void OnLoop(int loopIndex)
     {
-        if (Achievements.Real && !RunScore.Unranked) AchievementStore.SetCounterAtLeast(AchievementCatalog.CLoop, loopIndex);
+        if (Achievements.Real) AchievementStore.SetCounterAtLeast(AchievementCatalog.CLoop, loopIndex);
     }
 
     // ---- pickups, deaths ----

@@ -221,7 +221,7 @@ public partial class ShipAttackRunner : MonoBehaviour
     public const float SideRailSpacing = 1.1f;
     public static float RailOffset(int i) { return i == 0 ? 0f : (i % 2 == 1 ? -1f : 1f) * ((i + 1) / 2) * SideRailSpacing; }
 
-    // Streak i of the comet: the first two straight ahead, upgraded extras
+    // Lane i of the comets (CometDive): the first two straight ahead, upgraded extras
     // splay a few degrees to alternate sides.
     public static float StreakAngle(int i) { return i < 2 ? 0f : (i % 2 == 0 ? -1f : 1f) * 6f * ((i / 2)); }
 
@@ -326,18 +326,24 @@ public partial class ShipAttackRunner : MonoBehaviour
         var l = run.loadout;
         switch (l.attack)
         {
-            case ShipAttack.CometStreak:
-                while (run.fired < l.shots && run.t >= run.fired * .16f)
+            case ShipAttack.CometDive:
+                while (run.fired < l.shots && run.t >= run.fired * CometDive.Stagger)
                 {
-                    var streak = Launch(run, AttackProjectile.Kind.Straight, Nose,
-                           Quaternion.Euler(0f, 0f, -StreakAngle(run.fired)) * Vector3.up, l.speed, l.width, .8f, null,
-                           1f / Mathf.Max(1, l.shots));
-                    if (streak != null) streak.SetPierce(ShipSignatures.CometPierce(l, run.fired));   // signature: later streaks pierce
-                    UltimateAudio.Shot(ship, "shot");   // one punchy gun shot a streak
+                    int i = run.fired;
+                    var comet = Launch(run, AttackProjectile.Kind.Straight, Nose, CometDive.Heading(CometDive.LaunchDegrees(i)),
+                           l.speed * CometDive.StartSpeed, l.width, .8f, null, 1f / Mathf.Max(1, l.shots));
+                    if (comet != null)
+                    {
+                        comet.SetPierce(CometDive.PierceFor(l, i));   // crashes through a line of enemies (signature: later comets further)
+                        comet.SetDive(CometDive.Heading(CometDive.LaneDegrees(i)), l.speed * CometDive.TopSpeed);
+                    }
+                    UltimateAudio.Shot(ship, "shot");   // one punchy shot a comet
+                    if (i == 0 && HitFeedback.Enabled) CameraKick.Kick(CometDive.Kick);
                     run.fired++;
                 }
                 if (run.fired >= l.shots) run.active = false;
                 break;
+
 
             case ShipAttack.IonLaser:
             case ShipAttack.FrostNova:
@@ -1050,7 +1056,10 @@ public class AttackProjectile : MonoBehaviour
     Transform target;
     GameObject lastSpecial;
     int hops;
-    int pierceLeft;        // Straight: enemies it can still pass through (ShipSignatures.CometPierce)
+    int pierceLeft;        // Straight: enemies it can still pass through (CometDive.PierceFor)
+    bool dive;             // a Comet Dive comet (CometDive): swings into its lane, accelerates, sheds embers
+    Vector3 diveLane;
+    float diveTop, emberIn;
     readonly System.Collections.Generic.List<GameObject> struck = new System.Collections.Generic.List<GameObject>(16);   // Javelin: already hit by this strike
     Vector3 rocketTo;      // Rocket: where the javelin manifests
     float rocketStopY;     // ...and where it will strike down to
@@ -1089,6 +1098,18 @@ public class AttackProjectile : MonoBehaviour
     // A Straight shot that passes through `n` enemies before it stops (never a boss or elite). Drawn a little
     // larger while it still can, so a piercing streak reads at a glance.
     public void SetPierce(int n) { pierceLeft = Mathf.Max(0, n); Draw(0f); }
+
+    // A Comet Dive comet: it swings from its launch heading into `lane` and accelerates to `topSpeed` (CometDive).
+    public void SetDive(Vector3 lane, float topSpeed)
+    {
+        dive = true;
+        diveLane = lane.sqrMagnitude > 1e-6f ? lane.normalized : Vector3.up;
+        diveTop = topSpeed;
+        emberIn = 0f;
+        Draw(0f);
+    }
+    public bool Diving => dive;
+    public float Speed => speed;
     public int PierceLeft => pierceLeft;
     const float PierceDrawScale = 1.25f;
 
@@ -1123,6 +1144,7 @@ public class AttackProjectile : MonoBehaviour
         lastSpecial = null;
         hops = 0;
         pierceLeft = 0;
+        dive = false;
         StopAtY = float.MinValue;
         telegraph = null;
         struck.Clear();
@@ -1153,6 +1175,20 @@ public class AttackProjectile : MonoBehaviour
         }
         if (kind == Kind.Homing && target != null)
             dir = PowerFx.SteerHeading(dir, target.position - from, 420f, dt);
+        if (dive)
+        {
+            dir = PowerFx.SteerHeading(dir, diveLane, CometDive.TurnDegrees, dt);
+            speed = Mathf.MoveTowards(speed, diveTop, CometDive.Accel * dt);
+            emberIn -= dt;
+            if (emberIn <= 0f)
+            {
+                // the burning trail: an ember puff behind the head, crimson and orange in turn, left where it fell
+                emberIn = CometDive.EmberEvery;
+                var ember = AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, from - dir * CometDive.EmberBack,
+                    Vector3.one * CometDive.EmberSize, age * 900f % 360f, ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 70);
+                if (ember != null) ember.SetColor(Mathf.FloorToInt(age / CometDive.EmberEvery) % 2 == 0 ? CometDive.EmberHot : CometDive.EmberDeep);
+            }
+        }
 
         Vector3 to = from + dir * speed * dt;
         travelled += speed * dt;
@@ -1271,6 +1307,15 @@ public class AttackProjectile : MonoBehaviour
         int frame = Mathf.FloorToInt(age * 24f);
         // a Sky Javelins rocket draws the ship's "attack_shot" strip, every other shot (comet, javelin) its attack loop
         Sprite sprite = kind == Kind.Rocket ? ShipFxArt.Extra(ship, "attack_shot", frame % ShipFxArt.LoopFrames) : null;
+        Sprite comet = dive ? CometDive.Frame(age) : null;
+        if (comet != null)
+        {
+            // the comet: its head on the shot's point, its tail streaming back along its heading
+            body.sprite = comet;
+            body.transform.localScale = Vector3.one * CometDive.WorldHeight;
+            body.transform.up = dir;
+            return;
+        }
         body.sprite = sprite != null ? sprite : ShipFxArt.AttackLoop(ship, frame);
         body.transform.localScale = Vector3.one * size * (pierceLeft > 0 ? PierceDrawScale : 1f);
         body.transform.up = dir;
@@ -1286,9 +1331,9 @@ public class AttackProjectile : MonoBehaviour
         lastSpecial = null;
         if (hit)
         {
-            AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, transform.position, Vector3.one * .5f, 0f,
+            AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, transform.position, Vector3.one * (dive ? CometDive.CrashSize : .5f), 0f,
                 ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71);
-            if (kind == Kind.Straight) UltimateAudio.Hit(ship, "impact");   // a comet streak's first hit
+            if (kind == Kind.Straight) UltimateAudio.Hit(ship, "impact");   // a comet's crash
         }
         gameObject.SetActive(false);
     }

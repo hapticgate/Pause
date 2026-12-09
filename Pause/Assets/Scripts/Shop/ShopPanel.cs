@@ -60,7 +60,7 @@ public class ShopPanel : MonoBehaviour
         public ShopRow row;
         public RectTransform rt;
         public Image band, icon, button, edge;
-        public Text title, sub, notice, buttonText, iconText;
+        public Text title, sub, buttonText, iconText;
         public Button click;
         // booster rows: the held line and the on/off switch (a transparent finger-sized hit strip holding the pixel track)
         public Text status, switchLabel;
@@ -111,7 +111,6 @@ public class ShopPanel : MonoBehaviour
     public Text RowSubtitle(int i) { return rows[i].sub; }
     public Text RowTitle(int i) { return rows[i].title; }
     public float ScrimAlpha { get { return scrim != null ? scrim.color.a : 0f; } }
-    public Text RowNotice(int i) { return rows[i].notice; }
     public Text RowStatus(int i) { return rows[i].status; }
     public Button RowSwitch(int i) { return rows[i].switchClick; }
     public Text RowSwitchLabel(int i) { return rows[i].switchLabel; }
@@ -259,8 +258,6 @@ public class ShopPanel : MonoBehaviour
         FitText(v.title, 18, 32);
         v.sub = CodexUi.NewText("Sub", v.rt, font, row.subtitle ?? "", 20, CodexUi.Muted, TextAnchor.UpperLeft, true);
         FitText(v.sub, 15, 20);
-        v.notice = CodexUi.NewText("Notice", v.rt, font, "", 18, AkiraPalette.Amber, TextAnchor.MiddleLeft, true);
-        FitText(v.notice, 11, 18);
 
         v.button = CodexUi.NewImage("Buy", v.rt, CodexUi.CodexSprite("cx_button"), Color.white, true);
         v.button.raycastTarget = true;
@@ -347,9 +344,6 @@ public class ShopPanel : MonoBehaviour
         v.click.interactable = !other && (live || r.state == ShopRowState.Locked);
         PaintIcon(v);
         PaintSwitch(v);
-        bool paragon = r.kind == ShopRowKind.Paragon;
-        v.notice.gameObject.SetActive(paragon && r.state != ShopRowState.Owned);
-        if (paragon) v.notice.text = PremiumShips.LeaderboardNotice;
         v.sub.color = r.state == ShopRowState.Locked ? TagPalette.Warn : CodexUi.Muted;   // what unlocks it: a warning, not a danger
         // the dock's GET STAR DUST pack (DockShopLink): a deep teal band, its bonus line in gold, a cyan plate edge
         v.band.color = r.focus ? WithAlpha(AkiraPalette.TealShadow, .9f) : WithAlpha(AkiraPalette.Indigo0, .85f);
@@ -526,8 +520,6 @@ public class ShopPanel : MonoBehaviour
         v.icon.rectTransform.localScale = Vector3.one;
         float textX = RowPad + iconBox + 16f;
         float textW = Mathf.Max(60f, width - textX - btnW - 2f * RowPad);
-        bool showNotice = v.notice.gameObject.activeSelf;
-        float noticeH = showNotice ? 56f : 0f;
         float titleH = 44f;
         float statusH = booster ? StatusHeight : 0f;
         float subTop = RowPad + titleH + statusH + 2f;
@@ -542,9 +534,9 @@ public class ShopPanel : MonoBehaviour
         {
             // the Paragon line shrinks to its floor first, then the band grows (narrow / low-dpi views: a skinny column)
             float need = WrappedHeight(v.sub, textW, v.sub.resizeTextMinSize) + 4f;
-            h = Mathf.Max(h, subTop + need + RowPad + noticeH);
+            h = Mathf.Max(h, subTop + need + RowPad);
         }
-        float subH = Mathf.Max(24f, h - subTop - RowPad - noticeH);
+        float subH = Mathf.Max(24f, h - subTop - RowPad);
         if (!pack || packSub)
         {
             SetRect(v.title.rectTransform, textX, RowPad, textW, titleH, v.rt, true);
@@ -558,7 +550,6 @@ public class ShopPanel : MonoBehaviour
             v.title.alignment = TextAnchor.MiddleLeft;
             SetRect(v.sub.rectTransform, textX, h - RowPad, textW, 1f, v.rt, true);
         }
-        SetRect(v.notice.rectTransform, textX, h - RowPad - noticeH, textW + btnW * .0f, noticeH, v.rt, true);
         if (booster)
         {
             // buy plate on top, the switch's finger-sized strip under it (to the band's bottom edge)

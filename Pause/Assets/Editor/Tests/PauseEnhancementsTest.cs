@@ -21,7 +21,7 @@ public static class PauseEnhancementsTest
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         PortalPressure.Reset(); buttonClicks.playerDied = false; startMenu.youAreInTutorial = false;
         moveBackGround.speed = 0f; AtomFusions.BeginRun(null);
-        RunScore.BeginRun(true, false, false);
+        RunScore.BeginRun(true, false);
     }
     static GameObject Target()
     {
@@ -31,7 +31,7 @@ public static class PauseEnhancementsTest
     {
         Fresh(); var target = Target();
         int ordinary = RunScore.OnKill(target, ScoreRules.TeleportKillBonus);
-        RunScore.BeginRun(true, false, false); RunScore.OnPauseUsed();
+        RunScore.BeginRun(true, false); RunScore.OnPauseUsed();
         Check("pause arrival kill receives double its full score, including the blink bonus", RunScore.OnKill(target, ScoreRules.TeleportKillBonus) == ordinary * 2);
         int elite = RunScore.OnElite(Vector3.zero, 100);
         Check("elite kill score doubles during the same window", elite == 200 && RunScore.LastEliteMultiplier == 2);
@@ -45,9 +45,9 @@ public static class PauseEnhancementsTest
         Check("the bonus expires exactly at five flight seconds", RunScore.PauseKillMultiplier == 1 && RunScore.OnElite(Vector3.zero, 100) == 100);
         RunScore.OnPauseUsed();
         Check("pickups keep their ordinary point value", RunScore.OnDust(true) == ScoreRules.LargeDust);
-        RunScore.BeginRun(true, false, false);
+        RunScore.BeginRun(true, false);
         Check("new runs clear the window", RunScore.PauseBonusLeft == 0f && !RunScore.PauseUsedThisFrame);
-        RunScore.BeginRun(false, false, false); RunScore.OnPauseUsed();
+        RunScore.BeginRun(false, false); RunScore.OnPauseUsed();
         Check("practice runs never arm a score bonus", RunScore.PauseKillMultiplier == 1);
     }
     static void PauseHook()

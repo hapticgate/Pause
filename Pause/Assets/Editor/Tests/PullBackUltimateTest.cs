@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using UnityEditor.SceneManagement;
@@ -266,11 +267,11 @@ public static class PullBackUltimateTest
     // `seconds` of flight with the finger held still at `at`.
     static void Hold(ShipPowerController c, float seconds, Vector2 at)
     {
-        for (float t = 0f; t < seconds - 1e-5f; t += Dt) { c.FeedFinger(true, at, Dt); c.Step(Dt); c.Indicator.Step(Dt, Dt); }
+        for (float t = 0f; t < seconds - 1e-5f; t += Dt) { c.FeedFinger(true, at, Dt); c.Step(Dt); c.Indicator.Step(Dt, Dt); c.Wing.Step(Dt); }
     }
 
     // A steady hand, then one pull of `mm` millimetres straight down in `seconds`, then steady again for `after`.
-    static void PullFinger(ShipPowerController c, float mm, float seconds, float after = .1f)
+    static void PullFinger(ShipPowerController c, float mm, float seconds, float after = .2f)
     {
         Hold(c, .25f, Rest);
         float px = mm / PullBackInput.MmPerPixel;
@@ -281,6 +282,7 @@ public static class PullBackUltimateTest
             at = Rest + Vector2.down * px * PullBackDetectorTest.Ease(i * Dt / seconds);
             c.FeedFinger(true, at, Dt);
             c.Step(Dt);
+            c.Wing.Step(Dt);
         }
         Hold(c, after, at);
     }
@@ -307,7 +309,7 @@ public static class PullBackUltimateTest
               c.UltimatesFired == 1 && c.Runner.FireCount == 1 && c.Indicator.ReleaseCount == 1);
         Check("AUTO: nothing banks, the countdown is rerolled and running (" + c.SecondsLeft.ToString("0.0") + " s)",
               c.Banked == 0 && c.BanksEarned == 0 && c.SecondsLeft > 5f);
-        Check("AUTO: no pips on the indicator", !c.Indicator.PipsShown);
+        Check("AUTO: nothing loaded under the wings", !c.Wing.Shown);
         c.Runner.StopAll();
         PullFinger(c, 30f, .09f);
         Check("AUTO: a pull is nothing (the detector is not even fed)", c.PullsSeen == 0 && c.PullsFired == 0 && c.UltimatesFired == 1);
@@ -325,7 +327,7 @@ public static class PullBackUltimateTest
         c.Arm(.2f);
         Hold(c, .3f, Rest);
         Check("flag pullback_ultimate OFF, setting PULL BACK: the ultimate fires itself (AUTO), nothing banks, no pips",
-              !UltimateSettings.Available && !c.Manual && c.UltimatesFired == 1 && c.Banked == 0 && !c.Indicator.PipsShown);
+              !UltimateSettings.Available && !c.Manual && c.UltimatesFired == 1 && c.Banked == 0 && !c.Wing.Shown);
         FeatureFlags.Set(FeatureFlags.PullbackUltimate, true);
         c.Runner.StopAll();
         c.Arm(.2f);
@@ -418,7 +420,7 @@ public static class PullBackUltimateTest
         float px = 30f / PullBackInput.MmPerPixel;
         Vector2 at = Rest;
         for (int i = 1; i <= 6; i++) { at = Rest + Vector2.down * px * PullBackDetectorTest.Ease(i / 6f); c.FeedFinger(true, at, Dt); c.Step(Dt); }
-        Hold(c, .03f, at);
+        Hold(c, .03f + ShipPowerController.ChamberSeconds, at);   // (through the munition locking into its slot)
     }
 
     static void Blocked()
@@ -484,7 +486,7 @@ public static class PullBackUltimateTest
         PullFinger(c, 30f, .09f, 0f);
         Check("a pull with the world stopped does not fire (seen " + c.PullsSeen + ", fired " + c.PullsFired + ")", c.PullsSeen == 1 && c.PullsFired == 0 && c.Banked == 1);
         Time.timeScale = 1f;
-        Hold(c, 2f * Dt, Rest);
+        Hold(c, 2f * Dt + ShipPowerController.ChamberSeconds + Dt, Rest);   // (the world runs: it fires, through its chamber)
         Check("... it is kept (" + ShipPowerController.PullBufferSeconds + " s) and fires the moment the world runs", c.PullsFired == 1 && c.UltimatesFired == 1 && c.Banked == 0);
 
         // ... but not for longer than the buffer
@@ -530,52 +532,54 @@ public static class PullBackUltimateTest
 
     static void Indicator()
     {
-        Check("pip levels, pure: 0 held builds the first pip, 1 held fills it and builds the second, 2 held fills both",
-              ChargeIndicator.PipLevelFor(0, 0, 0f) == 0 && ChargeIndicator.PipLevelFor(0, 0, .5f) == 2 && ChargeIndicator.PipLevelFor(0, 0, .99f) == 3 &&
-              ChargeIndicator.PipLevelFor(1, 0, .9f) == 0 && ChargeIndicator.PipLevelFor(0, 1, 0f) == ChargeIndicator.PipSteps &&
-              ChargeIndicator.PipLevelFor(1, 1, .5f) == 2 && ChargeIndicator.PipLevelFor(0, 2, 0f) == ChargeIndicator.PipSteps &&
-              ChargeIndicator.PipLevelFor(1, 2, 0f) == ChargeIndicator.PipSteps);
-        bool sprites = true;
-        for (int i = 0; i <= ChargeIndicator.PipSteps; i++)
-        {
-            var s = ChargeIndicator.PipSprite(i);
-            sprites &= s != null && s.texture.filterMode == FilterMode.Point && s.texture.width == 7 && Mathf.Approximately(s.bounds.size.x, 1f);
-        }
-        Check("the pip drawings: five fill levels, 7 x 7 hard pixels, one unit square", sprites && ChargeIndicator.PipSprite(0) != ChargeIndicator.PipSprite(4));
+        Check("wing levels, pure: 0 held builds the left wing, 1 held loads it and builds the right, 2 held loads both",
+              WingAmmo.LevelFor(0, 0, 0f) == 0 && WingAmmo.LevelFor(0, 0, .5f) == 2 && WingAmmo.LevelFor(0, 0, .99f) == 3 &&
+              WingAmmo.LevelFor(1, 0, .9f) == 0 && WingAmmo.LevelFor(0, 1, 0f) == WingAmmo.Steps &&
+              WingAmmo.LevelFor(1, 1, .5f) == 2 && WingAmmo.LevelFor(0, 2, 0f) == WingAmmo.Steps &&
+              WingAmmo.LevelFor(1, 2, 0f) == WingAmmo.Steps);
+        Check("a pull spends the outer loaded wing: the right with two held, the left with one, none with none",
+              WingAmmo.LaunchSlot(2) == WingHardpoints.Right && WingAmmo.LaunchSlot(1) == WingHardpoints.Left && WingAmmo.LaunchSlot(0) == -1);
 
         FreshScene();
         UltimateSettings.Forced = UltimateMode.PullBack;
         var c = Ship(4);
         var ind = c.Indicator;
+        var wing = c.Wing;
         c.Arm(10f);
         Hold(c, 5.2f, Rest);
-        Check("PULL BACK, half charged: two pips over the indicator, the first half built (" + ind.PipLevel(0) + "), the second empty",
-              ind.PipsShown && ind.Pip(0).enabled && ind.Pip(1).enabled && ind.PipLevel(0) == 2 && ind.PipLevel(1) == 0 && !ind.Ready);
-        Vector3 view = ind.View.position;
-        Check("... side by side above it (left of centre, right of centre), smaller than it",
-              ind.Pip(0).transform.position.x < view.x && ind.Pip(1).transform.position.x > view.x && ind.Pip(0).transform.position.y > view.y &&
-              Mathf.Approximately(ind.Pip(0).transform.position.y, ind.Pip(1).transform.position.y) &&
-              ind.Pip(0).bounds.size.x < ChargeIndicator.WorldSize * .7f && ind.Pip(0).bounds.size.x > ChargeIndicator.WorldSize * .3f);
+        Check("PULL BACK, half charged: a munition under each wing, the left half built (" + wing.Level(0) + "), the right empty",
+              wing.Shown && wing.Ammo(0).enabled && wing.Ammo(1).enabled && wing.Level(0) == 2 && wing.Level(1) == 0 && !ind.Ready &&
+              !wing.GlowRing(0).enabled && !wing.GlowRing(1).enabled);
+        Check("... the left one left of the ship, the right one right of it, level with each other",
+              wing.Ammo(0).transform.position.x < c.transform.position.x && wing.Ammo(1).transform.position.x > c.transform.position.x &&
+              Mathf.Approximately(wing.Ammo(0).transform.position.y, wing.Ammo(1).transform.position.y));
+        Check("... no diamond pips any more (user: not a good enough indicator)", c.GetComponentsInChildren<Transform>(true).All(t => !t.name.StartsWith("~ChargePip")));
+        Check("... and no loader drawn at the nose (user: less bloat round the ship)", !ind.View.GetComponent<SpriteRenderer>().enabled);
         Charge(c);
         Hold(c, .1f, Rest);
-        Check("one held: the first pip is full and the indicator starts building the next charge (user: no holding look)",
-              ind.PipLevel(0) == ChargeIndicator.PipSteps && ind.PipLevel(1) < ChargeIndicator.PipSteps && !ind.Ready && ind.BankFlashCount == 1 && ind.ReleaseCount == 0);
+        Check("one held: the left wing is loaded and glowing, the indicator builds the next charge (user: no holding look)",
+              wing.Loaded(0) && wing.GlowRing(0).enabled && !wing.Loaded(1) && !ind.Ready && ind.BankFlashCount == 1 && wing.LoadPops == 1 && ind.ReleaseCount == 0);
         var ready = new HashSet<Sprite>();
         for (int i = 0; i < WeaponArt.ReadyFrames; i++) ready.Add(WeaponArt.Ready(4, i));
         Check("... (a charge drawing near empty, not the ready loop)", !ready.Contains(ind.CurrentSprite) && ind.CurrentSprite == WeaponArt.Charge(4, ind.ChargeFrame) && ind.ChargeFrame <= 2);
         c.Arm(10f);
         Hold(c, 7.6f, Rest);
         int frameAt3q = ind.ChargeFrame;
-        Check("one held, the next three quarters built: full + level 3 (" + ind.PipLevel(1) + "), the drawing three quarters built (" + frameAt3q + ")",
-              ind.PipLevel(0) == 4 && ind.PipLevel(1) == 3 && !ind.Ready && frameAt3q >= 8);
+        Check("one held, the next three quarters built: left loaded + right level 3 (" + wing.Level(1) + "), the drawing three quarters built (" + frameAt3q + ")",
+              wing.Level(0) == 4 && wing.Level(1) == 3 && !ind.Ready && frameAt3q >= 8);
         Charge(c);
         Hold(c, .1f, Rest);
-        Check("two held: both pips full, two bank flashes", ind.PipLevel(0) == 4 && ind.PipLevel(1) == 4 && ind.BankFlashCount == 2 && c.Banked == 2);
+        Check("two held: both wings loaded and glowing, two load pops", wing.Loaded(0) && wing.Loaded(1) && wing.GlowRing(1).enabled &&
+              ind.BankFlashCount == 2 && wing.LoadPops == 2 && c.Banked == 2);
         Check("... a full bank holds the ready loop (nothing more can charge)", ind.Ready && ready.Contains(ind.CurrentSprite));
-        PullFinger(c, 30f, .09f, .02f);
-        Check("a pull: the release drawings play, one pip is spent", ind.ReleaseCount == 1 && ind.Releasing && c.Banked == 1);
+        PullFinger(c, 30f, .09f, ShipPowerController.ChamberSeconds + .03f);
+        Check("a pull: the right wing's munition chambers and locks, the trigger effect plays, the ultimate fires, one charge is spent",
+              ind.ReleaseCount == 1 && ind.Releasing && c.Banked == 1 && wing.Launches == 1 && wing.Fx.Plays == 1 && !wing.Loaded(1) && wing.Loaded(0));
+        Check("... the trigger names the ultimate", wing.Fx.LastWord == c.Loadout.attackName + "!");
         Hold(c, ChargeIndicator.ReleaseSeconds + .2f, Rest);
-        Check("... and with one still held it goes back to building the next charge, first pip full", !ind.Releasing && !ind.Ready && ind.PipLevel(0) == 4 && ind.PipLevel(1) < 4);
+        Check("... and with one still held it goes back to building the next charge, left wing still loaded", !ind.Releasing && !ind.Ready && wing.Level(0) == 4 && wing.Level(1) < 4);
+        Hold(c, 1f, Rest);
+        Check("... the trigger effect is over and all of it is hidden again", !wing.Fx.Playing && !wing.Fx.Munition.enabled && !wing.Fx.Ring.enabled && !wing.Fx.Line(0).enabled);
         c.Runner.StopAll();
         Teardown(c);
     }

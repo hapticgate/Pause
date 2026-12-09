@@ -95,7 +95,6 @@ public static class SharedBoardRows
     public static LeaderboardEntry ToEntry(int rank, string uid, SharedDoc doc, SharedColumn column, bool isLocal)
     {
         var r = doc.run;
-        bool premium = PremiumShips.IsPremium(r.ship);   // never shown, as a premium tag read from a native board
         return new LeaderboardEntry
         {
             rank = rank,
@@ -103,9 +102,9 @@ public static class SharedBoardRows
             playerName = doc.name,
             value = doc.Metric(column),
             isLocalPlayer = isLocal,
-            startShip = premium ? 0 : r.ship,
-            startHearts = premium ? 0 : r.hearts,
-            startSkin = premium ? 0 : r.skin,
+            startShip = r.ship,
+            startHearts = r.hearts,
+            startSkin = r.skin,
             hasEnd = r.endHearts >= 0,
             endHearts = Math.Max(0, r.endHearts),
             hasPauses = r.pauses >= 0,

@@ -151,7 +151,7 @@ public static class AdsTest
     static void Policy()
     {
         Check("policy numbers", AdPolicy.AdFreePlaySeconds == 900f && AdPolicy.MinSecondsBetweenAds == 180f);
-        Check("policy defaults: Remove Ads owners keep the double dust offer", AdPolicy.RemoveAdsOwnersSeeDoubleDust);
+        Check("policy defaults: Remove Ads owners get a free 2x every third eligible death", AdPolicy.AdFreeFreeDoubleEvery == 3);
         Check("all clear -> allowed", AdPolicy.ForcedAd(Good()) == AdPolicy.Reason.Allowed && AdPolicy.MayShowForcedAd(Good()));
 
         var i = Good(); i.removeAdsOwned = true;
@@ -184,10 +184,26 @@ public static class AdsTest
         Check("a null booster hook counts as none", !AdPolicy.BoosterActive);
         AdPolicy.BoosterActiveCheck = () => false;
 
-        Check("double dust: offered to a normal player", AdPolicy.DoubleDustOffered(false, false, 3f));
-        Check("double dust: Remove Ads owners still see it (default)", AdPolicy.DoubleDustOffered(true, false, 3f));
-        Check("double dust: not in the tutorial or practice", !AdPolicy.DoubleDustOffered(false, true, 3f));
-        Check("double dust: nothing earned, nothing to double", !AdPolicy.DoubleDustOffered(false, false, 0f));
+        Check("double dust: a normal player watches an ad, every death", AdPolicy.DoubleDustFor(false, false, 3f, 0) == AdPolicy.DoubleDust.WatchAd
+            && AdPolicy.DoubleDustFor(false, false, 3f, 2) == AdPolicy.DoubleDust.WatchAd);
+        Check("double dust: Remove Ads owners never get the ad button", AdPolicy.DoubleDustFor(true, false, 3f, 0) == AdPolicy.DoubleDust.None
+            && AdPolicy.DoubleDustFor(true, false, 3f, 1) == AdPolicy.DoubleDust.None);
+        Check("double dust: Remove Ads owners' third eligible death is FREE", AdPolicy.DoubleDustFor(true, false, 3f, 2) == AdPolicy.DoubleDust.Free);
+        Check("double dust: an uncollected free one stays due", AdPolicy.DoubleDustFor(true, false, 3f, 5) == AdPolicy.DoubleDust.Free);
+        Check("double dust: not in the tutorial or practice", AdPolicy.DoubleDustFor(false, true, 3f, 0) == AdPolicy.DoubleDust.None
+            && AdPolicy.DoubleDustFor(true, true, 3f, 2) == AdPolicy.DoubleDust.None);
+        Check("double dust: nothing earned, nothing to double", AdPolicy.DoubleDustFor(false, false, 0f, 0) == AdPolicy.DoubleDust.None
+            && AdPolicy.DoubleDustFor(true, false, 0f, 2) == AdPolicy.DoubleDust.None);
+        // the count over a Remove Ads owner's deaths: none, none, FREE (collected: back to 0), none, none, FREE
+        int count = 0, frees = 0; var seen = new System.Text.StringBuilder();
+        for (int death = 0; death < 6; death++)
+        {
+            var kind = AdPolicy.DoubleDustFor(true, false, 3f, count);
+            seen.Append(kind == AdPolicy.DoubleDust.Free ? 'F' : '-');
+            count = DoubleDustRules.AdFreeCountAfterDeath(count);
+            if (kind == AdPolicy.DoubleDust.Free) { frees++; count = 0; }
+        }
+        Check("double dust: Remove Ads owner, six collected deaths read --F--F (" + seen + ")", seen.ToString() == "--F--F" && frees == 2);
     }
 
     // ---- run cadence, banner vs interstitial, the shop ad, the banner layout ----
@@ -703,6 +719,18 @@ public static class AdsTest
         Check("store starts unpaid", store.LastPaidToken == 0L);
         store.Pay(777L, 2.5f);
         Check("store credits the dust and remembers the death", Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 12.5f) && store.LastPaidToken == 777L);
+
+        // The Remove Ads owner's free 2x: paid on the tap, no ad, once per death, and it restarts the free count.
+        var fake = new FakeStore();
+        int collected = 0; float shownPaid = 0f;
+        var free = DoubleDustOffer.FreeState(900L, 40f, fake, () => collected++, x => shownPaid += x);
+        Check("free 2x: the tap pays at once with no ad", free.Click() && free.Used && !free.Working && fake.LastPaidToken == 900L);
+        Check("free 2x: pays a copy of the run's dust and the panel shows it", Mathf.Approximately(fake.total, 40f) && fake.pays == 1 && Mathf.Approximately(shownPaid, 40f));
+        Check("free 2x: restarts the free count once", collected == 1);
+        Check("free 2x: a second tap pays nothing", !free.Click() && Mathf.Approximately(fake.total, 40f) && fake.pays == 1 && collected == 1);
+        var stale = DoubleDustOffer.FreeState(900L, 40f, fake, () => collected++, null);
+        Check("free 2x: an already paid death cannot collect again", !stale.Click() && Mathf.Approximately(fake.total, 40f) && fake.pays == 1 && collected == 1);
+        Check("free 2x: caption is one short line", !DoubleDustOffer.FreeCaption.Contains("\n") && DoubleDustOffer.FreeCaption.Length <= DoubleDustOffer.Caption().Length);
     }
 
     // The results screen's star dust tick-up after the ad pays (DustTickUp, driven by DeathPanelView.AddDustWon).

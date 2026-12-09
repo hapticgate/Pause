@@ -12,13 +12,12 @@ service cloud.firestore {
     // The run details of a document (`run`): the loadout and end state of its best-SCORE run, falling back to the
     // dust run, then the worlds run. Unknown stays unknown: ship 0, hearts 0, endHearts -1, pauses -1.
     // `power` = the Power-Ups table (powerUps 1..7: dust 1, clear 2, homing 4 = LeaderboardRunTag.PowerAll); the main table needs powerUps 0.
-    // Ship 16 (Paragon, the premium ship) is never allowed. Ships up to 40 leave room for new ships
-    // without a rules deploy.
+    // Every ship ranks, Paragon (16) included. Ships up to 40 leave room for new ships without a rules deploy.
     function validRun(r, power) {
       return r is map
         && r.keys().hasOnly(['ship', 'hearts', 'endHearts', 'pauses', 'skin', 'powerUps'])
         && r.keys().hasAll(['ship', 'hearts', 'endHearts', 'pauses', 'skin', 'powerUps'])
-        && ofInt(r.ship, 0, 40) && r.ship != 16
+        && ofInt(r.ship, 0, 40)
         && ofInt(r.hearts, 0, 20)
         && ofInt(r.endHearts, -1, 20)
         && ofInt(r.pauses, -1, 99)

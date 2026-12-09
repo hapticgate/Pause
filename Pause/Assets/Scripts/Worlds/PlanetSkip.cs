@@ -32,8 +32,7 @@ using UnityEngine;
 //     every boss comes back (BossEncounter.ForgetDone)
 //
 // The FIRST skip ever (per account): FirstSkipDust star dust and the Slingshot achievement, once. Only real runs
-// (Achievements.Real: not the tutorial, not developer mode) and ranked ones (a premium-ship run waits for a
-// ranked skip). The flag is synced and merged by OR, and a flag known only to the side whose balance lost the
+// (Achievements.Real: not the tutorial, not developer mode). The flag is synced and merged by OR, and a flag known only to the side whose balance lost the
 // merge pays its dust into the merged balance (ProgressMerge.SkipRewardMissing), so it is paid exactly once.
 //
 // Saved (PlayerPrefs, synced in ProgressSnapshot):
@@ -157,11 +156,10 @@ public static class PlanetSkip
     }
 
     // The first skip ever: the star dust and the achievement, exactly once per account (RewardKey, synced by OR).
-    // Not in the tutorial / developer mode (Achievements.Real) nor a premium-ship run (RunScore.Unranked): those
-    // leave it for a run that counts.
+    // Not in the tutorial / developer mode (Achievements.Real): those leave it for a run that counts.
     public static bool PayFirstSkip()
     {
-        if (Rewarded || !Achievements.Real || RunScore.Unranked) return false;
+        if (Rewarded || !Achievements.Real) return false;
         PlayerPrefs.SetInt(RewardKey, 1);
         StarDustLedger.Grant(FirstSkipDust);
         AchievementStore.Unlock(AchievementCatalog.Find(AchievementId));

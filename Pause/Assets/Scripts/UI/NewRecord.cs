@@ -9,7 +9,7 @@ using UnityEngine.UI;
 //   Top Score   the saved best score (RunScore.BestAtStart)
 //   other boards the best already on the offline queues (LeaderboardService's submitted / pending tables)
 // A board with no stored best yet (a first run) never fires, or every first run would at once.
-// Each board fires at most once per run (a crossing is remembered), and premium / developer / tutorial runs fire nothing.
+// Each board fires at most once per run (a crossing is remembered), and developer / tutorial runs fire nothing.
 public sealed class NewRecordTracker
 {
     public delegate bool BaselineFn(LeaderboardBoard board, out long best);
@@ -88,7 +88,7 @@ public sealed class NewRecordTracker
 
     static bool DefaultEligible()
     {
-        return RunScore.Scoring && RunScore.SavesBest && !RunScore.Unranked && !RunScore.Ended;
+        return RunScore.Scoring && RunScore.SavesBest && !RunScore.Ended;
     }
 
     public static LeaderboardRunStats DefaultLive()

@@ -133,7 +133,7 @@ public static class LimitBreakTest
         OwnFinal(Paragon);
         int pPre = ShipLives.Max(Paragon);
         int pBought = BuyAll(Paragon, ShipLimitBreak.Kind.Heart);
-        Check("Paragon (the cheat ship) goes " + pPre + " -> " + ShipLives.Max(Paragon) + ", its cap 20", pPre == 12 && ShipLives.Max(Paragon) == 20 && pBought == 8);
+        Check("Paragon (the premium ship) goes " + pPre + " -> " + ShipLives.Max(Paragon) + ", its cap 20", pPre == 12 && ShipLives.Max(Paragon) == 20 && pBought == 8);
         Check("the heart orbit has room for 20 (MostHearts stays the pre-break 12 for the leaderboard tags)",
               ShipLives.MostLimitBroken == 20 && ShipLives.MostHearts == 12);
 

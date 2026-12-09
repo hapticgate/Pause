@@ -47,9 +47,6 @@ public partial class DockPopup : MonoBehaviour
     // A maxed ship's card: the LIMIT row (DockPopup.LimitBreak.cs) takes the weapon row's slot but is finger-sized, so the
     // card grows by LimitRowExtra while it shows (and is fitted to the screen at that height: FitHeightUnits).
     public const float TallestHeight = OwnedHeight + LimitRowExtra;
-    // Paragon only: a one-line warning strip along the card's bottom edge
-    // (PremiumShips.LeaderboardNotice). Other ships' cards are unchanged.
-    public const float NoticeHeight = 18f;
     public const float TailUnits = 14f;
     // The whole card is drawn at this fraction of its original size (the
     // layout above is the original, 100%): one constant, applied to the unit
@@ -125,13 +122,7 @@ public partial class DockPopup : MonoBehaviour
     // (the skin on the hull right now).
     public bool SkinRowVisible { get; private set; }
     public int SkinShown { get; private set; }
-    public float CurrentHeightUnits { get { return (SkinRowVisible ? OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) : BaseHeight) + (noticeOn ? NoticeHeight : 0f); } }
-    // The leaderboard warning strip (Paragon's card only).
-    bool noticeOn;
-    Text notice;
-    public bool NoticeVisible { get { return noticeOn; } }
-    public string NoticeText { get { return noticeOn && notice != null ? notice.text : ""; } }
-    public Color NoticeColor { get { return notice != null ? notice.color : Color.clear; } }
+    public float CurrentHeightUnits { get { return (SkinRowVisible ? OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) : BaseHeight); } }
     public float CurrentHeight { get { return CurrentHeightUnits * Unit; } }
 
     public class Swatch
@@ -204,7 +195,7 @@ public partial class DockPopup : MonoBehaviour
     float densityPerPoint = -1f;
     bool densityLimit;
     Rect densityView, densityApplied;
-    float FitHeightUnits => OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f) + (noticeOn ? NoticeHeight : 0f);
+    float FitHeightUnits => OwnedHeight + (LimitRowOn ? LimitRowExtra : 0f);
 
     void ApplyDensity()
     {
@@ -222,7 +213,7 @@ public partial class DockPopup : MonoBehaviour
         densityApplied = safeView;
     }
 
-    // Resize: the phone-size fit again if the LIMIT row came or went (the notice keeps its SetDensity-time fit). Only while the
+    // Resize: the phone-size fit again if the LIMIT row came or went. Only while the
     // view is still the one SetDensity was given (a caller that moved safeView since owns the fit until its next SetDensity).
     void RefitDensity()
     {
@@ -270,16 +261,6 @@ public partial class DockPopup : MonoBehaviour
         Stretch(body);
         body.offsetMax = new Vector2(0f, -PreviewHeight);
         BuildPreview();
-
-        // Paragon's warning strip: amber, under the action button (the body is raised above it while it shows).
-        notice = Label("Notice", panel, font, SmallSize, TextAnchor.MiddleCenter, AkiraPalette.Amber);
-        notice.fontStyle = FontStyle.Bold;
-        notice.horizontalOverflow = HorizontalWrapMode.Wrap;
-        notice.verticalOverflow = VerticalWrapMode.Truncate;
-        OneSizeText.Apply(notice, SmallSize - 2, SmallSize);
-        notice.text = PremiumShips.LeaderboardNotice;
-        Place(notice.rectTransform, new Vector2(.5f, 0f), new Vector2(0f, 3f), new Vector2(PanelWidth - 2f * Pad, NoticeHeight - 4f), new Vector2(.5f, 0f));
-        notice.gameObject.SetActive(false);
 
         // Line 1: the ship's name, and the close button in the corner.
         title = Label("Title", body, font, TitleSize, TextAnchor.MiddleLeft, AkiraPalette.Bone);
@@ -865,14 +846,6 @@ public partial class DockPopup : MonoBehaviour
 
     static Color Dim(Color c, float k) { return new Color(c.r * k, c.g * k, c.b * k, 1f); }
 
-    // Shows / hides Paragon's warning strip and makes room for it (Resize follows).
-    void SetNotice(bool on)
-    {
-        noticeOn = on;
-        notice.gameObject.SetActive(on);
-        body.offsetMin = new Vector2(0f, on ? NoticeHeight : 0f);
-    }
-
     void Resize()
     {
         ((RectTransform)transform).sizeDelta = new Vector2(PanelWidth, CurrentHeightUnits);
@@ -987,7 +960,6 @@ public partial class DockPopup : MonoBehaviour
             SetButtonText("BUY");
             SetButtonFill(affordable ? DockArt.Gold : AkiraPalette.GunHi);
         }
-        SetNotice(PremiumShips.IsPremium(index));
         HideSkins();
         if (!owned) ShowLockedSpeed(index);
         FitHeader();

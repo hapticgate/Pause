@@ -1848,7 +1848,7 @@ public static class AltitudeLowPassTest
         GroundCannons.ResetCounters();
         GroundCannons.AllowOverride = () => true;
         RunScore.EndRun(RunScore.RunId);
-        RunScore.BeginRun(true, false, false);
+        RunScore.BeginRun(true, false);
         Random.InitState(4242);
         var director = new GameObject("~EliteDirector").AddComponent<EliteDirector>();
         var plan = AltitudeTuning.For(world);
@@ -2242,7 +2242,7 @@ public static class AltitudeLowPassTest
         RunScore.EndRun(RunScore.RunId);
         float k = 1f;
         RunScore.LowBonusSource = () => k;
-        RunScore.BeginRun(true, false, false);
+        RunScore.BeginRun(true, false);
         int dust = RunScore.OnDust(DustSize.Large), atom = RunScore.OnAtom(RunScore.Atom.Heal), elite = RunScore.OnElite(Vector3.zero, 100, false);
         int world = RunScore.OnWorldCleared(1);
         k = AltitudeTuning.LowScoreMultiplier;
@@ -2559,7 +2559,7 @@ public static class AltitudeLowPassTest
         EliteDogfight.ResetCounters();
         GroundCannons.ResetCounters();
         RunScore.EndRun(RunScore.RunId);
-        RunScore.BeginRun(true, false, false);
+        RunScore.BeginRun(true, false);
         Random.InitState(977);
         var director = new GameObject("~EliteDirector").AddComponent<EliteDirector>();
         var plan = AltitudeTuning.For(world);

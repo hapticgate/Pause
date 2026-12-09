@@ -36,9 +36,6 @@ public struct LeaderboardRunStats
     // The pauses the run FINISHED with (score.pauseCounter at its end).
     public bool hasPauses;
     public int endPauses;
-    // The run flew the premium (cheat) ship at any point, or ranked nothing
-    // (RunScore.Unranked). Such a run is never submitted anywhere.
-    public bool premiumRun;
     // Boosters the run used (LeaderboardRunTag.PowerDust / PowerClear / PowerHoming bits): Dust x2 or homing atoms active during real flight at any
     // point, or a Hazard Clear charge fired. Non-zero routes the run to the Power-Ups board ONLY, and every
     // other board then gets nothing from it.
@@ -48,7 +45,6 @@ public struct LeaderboardRunStats
     public float dustEarned;
 
     public bool PoweredUp { get { return powerUps != 0; } }
-    public bool UsedPremium { get { return premiumRun || PremiumShips.IsPremium(startShip); } }
     // Every tag carries the run's star dust (d) and worlds (w). A normal run (the normal boards) also carries its score (r),
     // so the main leaderboard can show all three numbers from one run on any of the three boards. A powered-up run
     // (the Power-Ups board only) carries the dust it earned with the booster's doubling, and its power-ups (u).

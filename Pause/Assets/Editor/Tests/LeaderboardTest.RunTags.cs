@@ -4,11 +4,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// LeaderboardTest: what a run's tag carries (start ship, hearts, the premium ship, skin, worlds cleared,
+// LeaderboardTest: what a run's tag carries (start ship, hearts, Paragon, skin, worlds cleared,
 // pauses left, star dust, the pauses a run died with).
 public static partial class LeaderboardTest
 {
-    // ---- start ship + hearts, and the premium (cheat) ship ----
+    // ---- start ship + hearts, and Paragon (ranks like every ship) ----
 
     static void RunTagsAndParagon()
     {
@@ -16,8 +16,9 @@ public static partial class LeaderboardTest
         Check("tag: encode s<ship>h<hearts>", LeaderboardRunTag.Encode(7, 4) == "s7h4");
         int ship, hearts;
         Check("tag: round trip", LeaderboardRunTag.TryParse("s7h4", out ship, out hearts) && ship == 7 && hearts == 4);
-        Check("tag: Paragon is never encoded", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10) == "");
-        Check("tag: a Paragon tag reads as unknown", !LeaderboardRunTag.TryParse("s16h10", out ship, out hearts) && ship == 0 && hearts == 0 && LeaderboardRunTag.IsPremium("s16h10"));
+        Check("tag: Paragon is encoded like any ship", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10) == "s16h10");
+        Check("tag: a Paragon tag reads ship 16", LeaderboardRunTag.TryParse("s16h10", out ship, out hearts) && ship == PremiumShips.Paragon && hearts == 10);
+        Check("tag: Paragon's limit-broken 20 hearts read back", LeaderboardRunTag.TryParse("s16h20", out ship, out hearts) && ship == PremiumShips.Paragon && hearts == 20);
         Check("tag: garbage is unknown", !LeaderboardRunTag.TryParse("hello", out ship, out hearts) && ship == 0 && hearts == 0
               && !LeaderboardRunTag.TryParse("", out ship, out hearts) && !LeaderboardRunTag.TryParse(null, out ship, out hearts)
               && !LeaderboardRunTag.TryParse("s7h", out ship, out hearts) && !LeaderboardRunTag.TryParse("s7h4x", out ship, out hearts));
@@ -35,8 +36,8 @@ public static partial class LeaderboardTest
               && !LeaderboardRunTag.TryParse("s7h4E2", out ship, out hearts));
         Check("tag: an unknown field is skipped (future builds)", LeaderboardRunTag.TryParse("s7h4f2", out ship, out hearts) && ship == 7 && hearts == 4);
         Check("tag: absurd end hearts read as unknown end", LeaderboardRunTag.TryParse("s7h4e999", out ship, out hearts, out end) && hearts == 4 && end == -1);
-        Check("tag: Paragon never encoded with an end either", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10, 3) == ""
-              && !LeaderboardRunTag.TryParse("s16h10e3", out ship, out hearts, out end) && end == -1 && LeaderboardRunTag.IsPremium("s16h10e3"));
+        Check("tag: Paragon with an end round-trips", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10, 3) == "s16h10e3"
+              && LeaderboardRunTag.TryParse("s16h10e3", out ship, out hearts, out end) && ship == PremiumShips.Paragon && end == 3);
         Check("tag: well under the 64-character limit, URL-safe", LeaderboardRunTag.Encode(15, ShipLives.MostHearts, ShipLives.MostHearts).Length < 20);
 
         // A normal run carries its start ship and hearts to the store.
@@ -62,65 +63,63 @@ public static partial class LeaderboardTest
         Check("old queue entry (no tag) is still sent, with an empty tag",
               fake.SubmissionsTo(TopScoreId) == 1 && fake.Submissions[0].score == 77 && fake.Submissions[0].tag == "");
 
-        // Paragon: nothing reaches any board.
+        // Paragon ranks like every other ship: its run is submitted with its own tag.
         RealRunContext();
         fake = new FakeLeaderboards();
         service = Service(fake);
         long v;
-        var paragonRun = new LeaderboardRunStats { score = 9999, worldsCleared = 3, startShip = PremiumShips.Paragon, startHearts = 14 };
-        Check("Paragon start: run not submitted", service.SubmitRun(paragonRun) == 0);
-        var switched = new LeaderboardRunStats { score = 9999, worldsCleared = 3, startShip = 5, startHearts = 3, premiumRun = true };
-        Check("started on Paragon, ship changed mid-run: not submitted (premiumRun)", service.SubmitRun(switched) == 0);
-        Check("a premium tag is refused at the queue", !service.Offer(LeaderboardBoards.TopScore, 9999, "s16h14"));
-        service.Flush();
-        now = 120f;
+        var paragonRun = new LeaderboardRunStats { score = 9999, worldsCleared = 3, startShip = PremiumShips.Paragon, startHearts = 10, hasEnd = true, endHearts = 4 };
+        Check("Paragon start: run submitted", service.SubmitRun(paragonRun) > 0);
+        Check("Paragon run: queued with an s16 tag", service.HasPending(LeaderboardBoards.TopScore, out v) && v == 9999
+              && LeadboardTag(LeaderboardService.PendingKey, LeaderboardBoards.TopScore) == "s16h10e4d0w3r9999");
+        now = 60f;
         service.Tick();
-        Check("Paragon runs: nothing queued, nothing sent",
-              !service.HasPending(LeaderboardBoards.TopScore, out v) && fake.Submissions.Count == 0);
+        Check("Paragon run: sent to the store with its tag",
+              fake.SubmissionsTo(TopScoreId) == 1 && fake.Submissions.All(sub => sub.tag == "s16h10e4d0w3r9999"));
 
-        // Paragon equipped (e.g. a run with a stale stats object): blocked at the single gate.
+        // Paragon equipped: no gate.
+        RealRunContext();
+        fake = new FakeLeaderboards();
+        service = Service(fake);
         PlayerPrefs.SetString(ShipId.OwnedKey(PremiumShips.Paragon), "True");
         PlayerPrefs.SetInt(ShipId.SelectedKey, PremiumShips.Paragon);
-        Check("Paragon equipped: SubmissionBlocked", LeaderboardService.SubmissionBlocked());
-        Check("Paragon equipped: even a clean-looking run is refused", service.SubmitRun(run) == 0);
-        Check("Paragon equipped: Offer refused", !service.Offer(LeaderboardBoards.TopScore, 12345));
-        // ... and a premium entry already in the queue is dropped, never sent.
+        Check("Paragon equipped: not SubmissionBlocked", !LeaderboardService.SubmissionBlocked());
+        Check("Paragon equipped: a run is accepted", service.SubmitRun(run) > 0);
+        // ... and a Paragon entry already in the queue is sent.
+        RealRunContext();
+        PlayerPrefs.SetString(ShipId.OwnedKey(PremiumShips.Paragon), "True");
+        PlayerPrefs.SetInt(ShipId.SelectedKey, PremiumShips.Paragon);
+        fake = new FakeLeaderboards();
+        service = Service(fake);
         var table = new LeaderboardService.ScoreTable();
         table.Set(LeaderboardBoards.TopScore, 4242, "s16h10");
         table.Save(LeaderboardService.PendingKey);
         service.Flush();
-        Check("a queued premium entry is dropped, not sent",
-              fake.Submissions.Count == 0 && !service.HasPending(LeaderboardBoards.TopScore, out v));
+        Check("a queued Paragon entry is sent", fake.SubmissionsTo(TopScoreId) == 1 && fake.Submissions[0].tag == "s16h10");
         PlayerPrefs.SetInt(ShipId.SelectedKey, ShipId.Starter);
         PlayerPrefs.DeleteKey(ShipId.OwnedKey(PremiumShips.Paragon));
 
-        // Local best and the score achievements: a Paragon run is unranked.
+        // Local best and the score achievements: a Paragon run counts like any run.
+        PlayerPrefs.SetString(ShipId.OwnedKey(PremiumShips.Paragon), "True");
+        PlayerPrefs.SetInt(ShipId.SelectedKey, PremiumShips.Paragon);
         PlayerPrefs.SetInt(RunScore.BestScoreKey, 100);
-        int scoreCounter = AchievementStore.Counter(AchievementCatalog.CScore);
-        int loopCounter = AchievementStore.Counter(AchievementCatalog.CLoop);
         Achievements.ForceReal = true;
         try
         {
-            RunScore.BeginRun(true, true, true);
-            Check("Paragon run: unranked, saves no best, still pays the dust score bonus",
-                  RunScore.Unranked && !RunScore.SavesBest && RunScore.PaysScoreBonus);
+            RunScore.BeginRun(true, true);
+            Check("Paragon run: ranked, saves a best, pays the dust score bonus", RunScore.SavesBest && RunScore.PaysScoreBonus);
             AchievementTracker.OnScore(999999);
             AchievementTracker.OnLoop(5);
-            Check("Paragon run: no score or loop achievement progress",
-                  AchievementStore.Counter(AchievementCatalog.CScore) == scoreCounter &&
-                  AchievementStore.Counter(AchievementCatalog.CLoop) == loopCounter);
-            RunScore.EndRun(RunScore.RunId);
-            Check("Paragon run: the saved best is untouched", RunScore.SavedBest == 100);
-
-            RunScore.BeginRun(true, true, false);
-            Check("normal run: ranked", !RunScore.Unranked && RunScore.SavesBest);
-            AchievementTracker.OnScore(1234);
-            Check("normal run: score achievement still counts", AchievementStore.Counter(AchievementCatalog.CScore) >= 1234);
+            Check("Paragon run: score and loop achievements progress",
+                  AchievementStore.Counter(AchievementCatalog.CScore) >= 999999 &&
+                  AchievementStore.Counter(AchievementCatalog.CLoop) >= 5);
         }
         finally
         {
             Achievements.ForceReal = null;
-            RunScore.BeginRun(false, false, false);
+            RunScore.BeginRun(false, false);
+            PlayerPrefs.SetInt(ShipId.SelectedKey, ShipId.Starter);
+            PlayerPrefs.DeleteKey(ShipId.OwnedKey(PremiumShips.Paragon));
         }
 
         // Rows: ship icon + heart + count where known, blank where not.
@@ -131,7 +130,7 @@ public static partial class LeaderboardTest
         fake.SetBoard(TopScoreId,
             FakeLeaderboards.Entry(1, "TETSUO", 1000, false, 7, 4, 2),
             FakeLeaderboards.Entry(2, "KAI", 900),
-            FakeLeaderboards.Entry(3, "CHEAT", 800, false, PremiumShips.Paragon, 14),
+            FakeLeaderboards.Entry(3, "PARAGON", 800, false, PremiumShips.Paragon, 10),
             mineNoTag);
         var companion = new LeaderboardService.ScoreTable();
         companion.Set(LeaderboardBoards.TopScore, 700, "s3h2e1");
@@ -144,9 +143,8 @@ public static partial class LeaderboardTest
         Check("old entry (no tag): a dash for the ship, the hearts and the pauses",
               rows.Find("Row1/Ship") == null && rows.Find("Row1/ShipNone") != null
               && RunCount(rows, "Row1", "Hearts") == LeaderboardPanel.Dash && RunCount(rows, "Row1", "Pauses") == LeaderboardPanel.Dash);
-        Check("a Paragon entry never shows the cheat ship, its hearts or its pauses",
-              rows.Find("Row2/Ship") == null && RunCount(rows, "Row2", "Hearts") == LeaderboardPanel.Dash
-              && RunCount(rows, "Row2", "Pauses") == LeaderboardPanel.Dash);
+        Check("a Paragon entry shows its ship and hearts like any other",
+              rows.Find("Row2/Ship") != null && RunCount(rows, "Row2", "Hearts") == "10");
         Check("the run line glyphs are drawn (heart sprite, two pause bars)",
               rows.Find("Row0/Hearts/Glyph").GetComponent<Image>().sprite != null && rows.Find("Row0/Pauses/Glyph/Bar1") != null);
         Check("own entry: filled from the device's record of the submitted score",
@@ -219,15 +217,15 @@ public static partial class LeaderboardTest
         Check("worlds: record keeps the tag",
               LeadboardTag(LeaderboardService.SubmittedKey, LeaderboardBoards.FurthestWorld) == "s7h4e1d0w3r500");
 
-        // Paragon: never encoded or sent on this board either.
+        // Paragon: sent on this board too, with its s16 tag.
         RealRunContext();
         fake = new FakeLeaderboards();
         service = Service(fake);
-        var paragon = new LeaderboardRunStats { score = 9, worldsCleared = 5, startShip = PremiumShips.Paragon, startHearts = 14 };
-        Check("worlds: Paragon run not submitted", service.SubmitRun(paragon) == 0 && fake.Submissions.Count == 0);
+        var paragon = new LeaderboardRunStats { score = 9, worldsCleared = 5, startShip = PremiumShips.Paragon, startHearts = 10 };
+        Check("worlds: Paragon run submitted", service.SubmitRun(paragon) > 0);
         long v;
-        Check("worlds: premium tag refused", !service.Offer(LeaderboardBoards.FurthestWorld, 5, "s16h14")
-              && !service.HasPending(LeaderboardBoards.FurthestWorld, out v));
+        Check("worlds: Paragon queued with its tag", service.HasPending(LeaderboardBoards.FurthestWorld, out v) && v == 5
+              && LeadboardTag(LeaderboardService.PendingKey, LeaderboardBoards.FurthestWorld) == "s16h10d0w5r9");
 
         // Tying an old, tagless best now sends the tag (loops tie constantly); a tagged tie does not resend.
         RealRunContext();
@@ -245,14 +243,14 @@ public static partial class LeaderboardTest
         Check("worlds: once tagged, a tie is ignored", !service.Offer(LeaderboardBoards.FurthestWorld, 3, "s2h3e0"));
         Check("worlds: a lower loop is still ignored", !service.Offer(LeaderboardBoards.FurthestWorld, 2, "s2h3e0"));
 
-        // Rows: the Furthest Loop tab shows ship + hearts, hides Paragon, and fills the own row.
+        // Rows: the Furthest Loop tab shows ship + hearts (Paragon too), and fills the own row.
         RealRunContext();
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         fake = new FakeLeaderboards();
         fake.SetBoard(worldId,
             FakeLeaderboards.Entry(1, "TETSUO", 5, false, 7, 4, 2),
             FakeLeaderboards.Entry(2, "KAI", 4),
-            FakeLeaderboards.Entry(3, "CHEAT", 3, false, PremiumShips.Paragon, 14),
+            FakeLeaderboards.Entry(3, "PARAGON", 3, false, PremiumShips.Paragon, 14),
             FakeLeaderboards.Entry(4, "KANEDA", 2, true));
         var companion = new LeaderboardService.ScoreTable();
         companion.Set(LeaderboardBoards.FurthestWorld, 2, "s3h2e1");
@@ -263,7 +261,7 @@ public static partial class LeaderboardTest
         Check("worlds sort: ship shown, no hearts badge", rows.Find("Row0/Ship") != null && RunCount(rows, "Row0", "Hearts") == "4");
         Check("worlds sort: the worlds value is a plain number", rows.Find("Row0/Cell_" + LeaderboardBoards.FurthestWorld).GetComponent<Text>().text == "5");
         Check("worlds sort: untagged entry has no ship", rows.Find("Row1/Ship") == null);
-        Check("worlds tab: Paragon entry hidden", rows.Find("Row2/Ship") == null);
+        Check("worlds tab: Paragon entry shows its ship", rows.Find("Row2/Ship") != null);
         Check("worlds tab: own entry filled from the device record",
               rows.Find("Row3/Ship") != null);
     }
@@ -300,7 +298,7 @@ public static partial class LeaderboardTest
               LeaderboardRunTag.TryParse("s7h4k98", out ship, out hearts, out end, out pauses, out skin) && ship == 7 && skin == 0
               && LeaderboardRunTag.TryParse("s7h4k99999999", out ship, out hearts, out end, out pauses, out skin) && skin == 0);
         Check("tag: skin tag still short and URL-safe", LeaderboardRunTag.Encode(15, ShipLives.MostHearts, ShipLives.MostHearts, LeaderboardRunTag.MostPauses, 9).Length < 30);
-        Check("tag: Paragon never carries a skin", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10, 3, 4, 1) == "");
+        Check("tag: Paragon carries its skin like any ship", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10, 3, 4, 1) == "s16h10e3p4k1");
         Check("tag: the run stats carry the skin", new LeaderboardRunStats { startShip = 7, startHearts = 4, startSkin = 1 }.Tag == "s7h4k1d0w0r0");
 
         // The row draws the ship in the recorded skin (stock when none / the ship has no such skin).
@@ -334,8 +332,8 @@ public static partial class LeaderboardTest
         Check("tag: absurd pauses read as unknown pauses", LeaderboardRunTag.TryParse("s7h4p500", out ship, out hearts, out end, out pauses) && ship == 7 && pauses == -1
               && LeaderboardRunTag.TryParse("s7h4p99999999", out ship, out hearts, out end, out pauses) && pauses == -1);
         Check("tag: a field without a number is malformed", !LeaderboardRunTag.TryParse("s7h4p", out ship, out hearts) && !LeaderboardRunTag.TryParse("s7h4p3x", out ship, out hearts));
-        Check("tag: Paragon never carries pauses", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10, 3, 4) == ""
-              && !LeaderboardRunTag.TryParse("s16h10e3p4", out ship, out hearts, out end, out pauses) && pauses == -1 && LeaderboardRunTag.IsPremium("s16h10e3p4"));
+        Check("tag: Paragon carries pauses like any ship", LeaderboardRunTag.Encode(PremiumShips.Paragon, 10, 3, 4) == "s16h10e3p4"
+              && LeaderboardRunTag.TryParse("s16h10e3p4", out ship, out hearts, out end, out pauses) && ship == PremiumShips.Paragon && pauses == 4);
         Check("tag: still short", LeaderboardRunTag.Encode(15, ShipLives.MostHearts, ShipLives.MostHearts, LeaderboardRunTag.MostPauses).Length < 24);
 
         // A run's pauses go out in every board's tag.
@@ -351,12 +349,12 @@ public static partial class LeaderboardTest
         foreach (var sub in fake.Submissions) tagged &= sub.tag == "s7h4e2p3d0w3r500";
         Check("pauses run: every board's submission carries s7h4e2p3 + the run columns", tagged);
 
-        // Paragon: unranked, never submitted.
+        // Paragon: ranked, submitted with its pauses.
         RealRunContext();
         fake = new FakeLeaderboards();
         service = Service(fake);
-        var paragon = new LeaderboardRunStats { score = 9, worldsCleared = 9, startShip = PremiumShips.Paragon, startHearts = 14, hasPauses = true, endPauses = 9 };
-        Check("pauses: Paragon run excluded", service.SubmitRun(paragon) == 0 && fake.Submissions.Count == 0);
+        var paragon = new LeaderboardRunStats { score = 9, worldsCleared = 9, startShip = PremiumShips.Paragon, startHearts = 10, hasPauses = true, endPauses = 9 };
+        Check("pauses: Paragon run submitted", service.SubmitRun(paragon) > 0 && paragon.Tag == "s16h10p9d0w9r9");
 
         // A run that cleared no world sends nothing to the worlds board (store minimum 1).
         RealRunContext();

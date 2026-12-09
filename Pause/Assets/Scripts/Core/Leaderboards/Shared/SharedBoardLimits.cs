@@ -62,7 +62,7 @@ public static class SharedBoardLimits
     // The run details on the document (`run` map).
     public static bool ValidDetails(SharedRun r, SharedTable table)
     {
-        return In(r.ship, 0, MaxShip) && r.ship != PremiumShips.Paragon
+        return In(r.ship, 0, MaxShip)
             && In(r.hearts, 0, MaxHearts)
             && In(r.endHearts, -1, MaxHearts)
             && In(r.pauses, -1, MaxPauses)

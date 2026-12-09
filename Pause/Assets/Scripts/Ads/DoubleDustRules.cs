@@ -45,4 +45,10 @@ public static class DoubleDustRules
     {
         return token > 0L && token > lastPaidToken;
     }
+
+    // Remove Ads owners' free 2x (AdPolicy.DoubleDustFor): eligible deaths since their last free collect. Device-local.
+    public const string AdFreeCountKey = "adsFreeDoubleCount";
+
+    // The count after an eligible death: one more, until a free 2x is collected, which starts it again from 0.
+    public static int AdFreeCountAfterDeath(int before) { return Mathf.Max(0, before) + 1; }
 }

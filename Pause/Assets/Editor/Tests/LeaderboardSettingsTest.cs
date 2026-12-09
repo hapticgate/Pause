@@ -358,10 +358,10 @@ public static class LeaderboardSettingsTest
         Check("shared: unknown pauses and unknown hearts show a dash",
               LeaderboardTest.RunCount(shRows, "Row2", "Pauses") == LeaderboardPanel.Dash && LeaderboardTest.RunCount(shRows, "Row3", "Hearts") == LeaderboardPanel.Dash
               && shRows.Find("Row3/Ship") != null);
-        // The board's rules never accept the premium ship, but a premium tag read from elsewhere still reads as unknown.
-        var paragonDoc = Doc("CHEAT", SharedBoardLimits.Android, 100, 1, 1, PremiumShips.Paragon, 0, 14, 9);
+        // Paragon ranks like any ship: its row keeps its ship and hearts.
+        var paragonDoc = Doc("PARAGON", SharedBoardLimits.Android, 100, 1, 1, PremiumShips.Paragon, 0, 10, 9);
         var paragon = SharedBoardRows.ToEntry(1, "x", paragonDoc, SharedColumn.Score, false);
-        Check("shared: a Paragon run reads as no ship, no hearts (the panel then shows dashes)", paragon.startShip == 0 && paragon.startHearts == 0);
+        Check("shared: a Paragon run keeps its ship and hearts", paragon.startShip == PremiumShips.Paragon && paragon.startHearts == 10);
         panel.SelectBoard(LeaderboardBoards.RunStarDust);
         Check("shared: the DUST header loads that sort from the service", sharedFake.LoadCalls == 2 && panel.SortedBoard == LeaderboardBoards.RunStarDust);
         var first = panel.PanelRoot.Find("List/Rows/Row0/Name");

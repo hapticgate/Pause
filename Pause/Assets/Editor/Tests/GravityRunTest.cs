@@ -198,7 +198,7 @@ public static class GravityRunTest
         EliteDogfight.EligibleOverride = w => w == wi;
         EliteDogfight.ResetCounters();
         RunScore.EndRun(RunScore.RunId);
-        RunScore.BeginRun(true, false, false);
+        RunScore.BeginRun(true, false);
         Random.InitState(977);
         var director = new GameObject("~EliteDirector").AddComponent<EliteDirector>();
         var plan = AltitudeTuning.For(world);

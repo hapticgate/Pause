@@ -73,7 +73,7 @@ public static class PullBackPreview
         var gun = ship.GetComponentInChildren<UltimateGun>();
         if (gun != null) gun.SendMessage("Awake");
         c.SetBanked(2);
-        for (int i = 0; i < 40; i++) { c.Step(1f / 60f); c.Indicator.Step(1f / 60f, 1f / 60f); }
+        for (int i = 0; i < 40; i++) { c.Step(1f / 60f); c.Indicator.Step(1f / 60f, 1f / 60f); c.Wing.Step(1f / 60f); }
 
         // the hint chip of a first charge
         var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
@@ -91,8 +91,8 @@ public static class PullBackPreview
         Canvas.ForceUpdateCanvases();
         runner.Tick(100.6f, false, new Vector2(rig.W * .5f, rig.H * .2f));
         rig.AddImportant("hint chip", rig.PixelRect(runner.Box));
-        rig.AddImportant("charge pip 0", rig.PixelRect(c.Indicator.Pip(0)));
-        rig.AddImportant("charge pip 1", rig.PixelRect(c.Indicator.Pip(1)));
+        rig.AddImportant("left wing ammo", rig.PixelRect(c.Wing.Ammo(0)));
+        rig.AddImportant("right wing ammo", rig.PixelRect(c.Wing.Ammo(1)));
         rig.Sync();
     }
 

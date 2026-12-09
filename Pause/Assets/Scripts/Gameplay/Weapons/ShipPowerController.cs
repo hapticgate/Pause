@@ -101,6 +101,7 @@ public class ShipPowerController : MonoBehaviour
     float cooldown;
     UltimateGun gun;
     ChargeIndicator indicator;
+    WingAmmo wing;
     // Cinematic clear bookkeeping (see BeginCinematic / TickCinematic).
     int onScreenAtStart;
     bool launchesDone;
@@ -130,6 +131,7 @@ public class ShipPowerController : MonoBehaviour
     public float SecondsLeft => timer;
     public int ShipIndex => shipIndex;
     public ChargeIndicator Indicator => indicator;
+    public WingAmmo Wing => wing;
     public ShipLoadout Loadout => loadout;
     public ShipAttackRunner Runner => runner;
     public SecretPowerController Secret => secret;
@@ -156,6 +158,7 @@ public class ShipPowerController : MonoBehaviour
         gun = UltimateGun.Attach(gameObject);
         FloatieBattery.Attach(gameObject, shipIndex, gun);   // the floaties' small guns (FloatieGuns.cs)
         indicator = ChargeIndicator.Attach(this);
+        wing = WingAmmo.Attach(this);   // PULL BACK: the held charges, loaded under the wings
         runner = ShipAttackRunner.Attach(gameObject, shipIndex);
         secret = SecretPowerController.Attach(gameObject, shipIndex);
         // a premium hull's timed mini-warheads (PremiumShips tiers)
@@ -238,6 +241,8 @@ public class ShipPowerController : MonoBehaviour
 #if PAUSE_DEV
         else if (manual && pullWanted > 0f && !Application.isEditor) Debug.Log("[PULLDBG] pull waiting: banked=" + banked + " running=" + running + " timeScale=" + Time.timeScale.ToString("F2") + " transit=" + transit + " dead=" + buttonClicks.playerDied);
 #endif
+        // a pulled charge locking into its firing slot goes off
+        ServiceChamber(dt, running && Time.timeScale > 0f && !transit);
 
         // after the ultimate, so a free shot waiting on it goes right after
         ServiceFreeShots(running && Time.timeScale > 0f);
@@ -250,6 +255,7 @@ public class ShipPowerController : MonoBehaviour
         banked++;
         BanksEarned++;
         if (indicator != null) indicator.Banked(banked);
+        if (wing != null) wing.Banked(banked);   // its munition pops onto its wing
         UltimateShotSound.Tick(shipIndex, 2);   // the top of the three rising ticks: armed
         if (Application.isPlaying) Haptics.Play(Haptics.Pulse.Light);
         var hud = ScoreHud.Current;
@@ -264,11 +270,38 @@ public class ShipPowerController : MonoBehaviour
     public bool TryPullFire(bool running, bool transit)
     {
         if (!Manual || banked <= 0 || !running || transit || buttonClicks.playerDied) return false;
+        if (wing != null) wing.Launch(banked, loadout.attackName);   // the trigger, seen: the munition leaves its wing
         banked--;
         PullsFired++;
-        if (gun != null) gun.Punch();   // straight to its firing slot: the shot leaves on the pull
-        Fire();
+        // the armed munition slides into the firing slot; the ultimate goes off when it locks there (ServiceChamber)
+        if (chambered < chamber.Length) chamber[chambered++] = ChamberSeconds;
+        else { if (gun != null) gun.Punch(); Fire(); }
         return true;
+    }
+
+    // PULL BACK: a pull's munition moves from its wing into the firing slot ahead of the nose, locks there, and the
+    // ultimate fires at the lock (user, 2026-12-08: "when a firing happens the armed ammo comes into position and then
+    // gets triggered"). Short, so the pull still feels instant. One timer per pull in flight (two pulls back to back
+    // both chamber: there is still no wait between charges). Gameplay time: it holds while the world is stopped; a
+    // death drops what is still chambering.
+    public const float ChamberSeconds = .12f;
+    readonly float[] chamber = new float[UltimateSettings.MaxBank];
+    int chambered;
+    public int Chambering => chambered;
+
+    void ServiceChamber(float dt, bool live)
+    {
+        if (chambered == 0) return;
+        if (buttonClicks.playerDied) { chambered = 0; return; }
+        if (!live) return;
+        for (int i = 0; i < chambered; i++) chamber[i] -= dt;
+        while (chambered > 0 && chamber[0] <= 0f)
+        {
+            for (int i = 1; i < chambered; i++) chamber[i - 1] = chamber[i];
+            chambered--;
+            if (gun != null) gun.Punch();   // straight to its firing slot: the shot leaves at the lock
+            Fire();
+        }
     }
 
     // ---- red atom free shot ---------------------------------------------
@@ -302,6 +335,7 @@ public class ShipPowerController : MonoBehaviour
         CinematicClearActive ||
         TransitionFrozen ||
         timer <= extendLeadSeconds ||   // (PULL BACK: a held charge is not "about to fire"; only the slide-out to a bank waits)
+        chambered > 0 ||                // (a pulled one locking into its slot IS)
         (runner != null && runner.ActiveRuns > 0);
 
     // collisionDetection: a red atom was collected. A pickup only happens

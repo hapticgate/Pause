@@ -65,7 +65,6 @@ public class playerIsDead : MonoBehaviour
             newWorlds = bests.worlds,
             ranked = RunScore.SavesBest,
             practice = !RunScore.Scoring,
-            unranked = RunScore.Unranked,
             parts = RunScore.Parts,
             dustAtStart = score.runStartCurrency,
             dustWon = Mathf.Max(0f, score.totalCurrency - score.runStartCurrency),

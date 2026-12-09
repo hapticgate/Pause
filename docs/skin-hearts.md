@@ -17,7 +17,7 @@ never past the ship's heart cap (`ShipLives.Cap`, by dock position):
 | 1-2 (Neon Comet, Volt Viper) | 3 |
 | 3-4 (Lightning, Ligher) | 4 |
 | every other standard ship (`ShipLives.StandardCap`) | 10 |
-| Paragon, the premium cheat ship (`ShipLives.PremiumCap`) | 12 |
+| Paragon, the premium ship (`ShipLives.PremiumCap`) | 12 |
 
 | colours owned for that ship | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|

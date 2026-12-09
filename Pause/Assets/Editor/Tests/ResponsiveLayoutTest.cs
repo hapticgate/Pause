@@ -195,7 +195,7 @@ public static class ResponsiveLayoutTest
             using (new TestHarness.Sandbox())
             {
                 RunScore.LowBonusSource = () => k;
-                RunScore.BeginRun(true, false, false);
+                RunScore.BeginRun(true, false);
                 ScoreMultiplier.Reset();
                 root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
                 var panel = new GameObject("Model Panel", typeof(RectTransform)).GetComponent<RectTransform>();

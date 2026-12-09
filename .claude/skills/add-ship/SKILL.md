@@ -1,6 +1,6 @@
 ---
 name: add-ship
-description: Add a new PLAYER ship (hull) to Pause end to end -- roster id, hull flipbook sheet with damage rows, exhaust flames and nozzles, damage emitters, skins and their prices, ultimate weapon art + loadout, secret power, hearts / start speed, dock + codex + save data, tests -- as an ordered playbook, with Paragon (the premium real-money "cheat ship", id 16) as the worked example. Use when the user says "add a new ship", "new player ship", "premium / IAP ship", or when auditing that a ship missed a piece. Not for enemy ships (add-elite-ship) or worlds (add-world).
+description: Add a new PLAYER ship (hull) to Pause end to end -- roster id, hull flipbook sheet with damage rows, exhaust flames and nozzles, damage emitters, skins and their prices, ultimate weapon art + loadout, secret power, hearts / start speed, dock + codex + save data, tests -- as an ordered playbook, with Paragon (the premium real-money ship, id 16) as the worked example. Use when the user says "add a new ship", "new player ship", "premium / IAP ship", or when auditing that a ship missed a piece. Not for enemy ships (add-elite-ship) or worlds (add-world).
 ---
 
 # Add a player ship

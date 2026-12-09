@@ -39,7 +39,6 @@ public class LeaderboardRunTracker : MonoBehaviour
     int endPauses;
     // The star dust earned at the last sample: the next scene's BeginRun resets the ledger.
     float endDust;
-    bool premiumRun;
 
     void Start()
     {
@@ -56,7 +55,6 @@ public class LeaderboardRunTracker : MonoBehaviour
         startShip = ShipId.Equipped();
         startHearts = ShipLives.Max(startShip);
         startSkin = ShipSkins.Equipped(startShip);
-        premiumRun = PremiumShips.IsPremium(startShip) || RunScore.Unranked;
         endHearts = startHearts;
         endPauses = score.pauseCounter;
         endDust = 0f;
@@ -75,21 +73,10 @@ public class LeaderboardRunTracker : MonoBehaviour
         Sample();
     }
 
-    // PremiumShips.IsPremium(ShipId.Equipped()) without the ownership read (a prefs string per call) unless the
-    // saved selection is the premium ship, the only case where Equipped() can answer it.
-    static bool EquippedIsPremium()
-    {
-        if (!PremiumShips.IsPremium(ShipId.SavedSelection)) return false;
-        return PremiumShips.IsPremium(ShipId.Equipped());
-    }
-
     void Sample()
     {
         // Worlds cleared = portals / lift-offs flown (the world-cleared event).
         worldsCleared = Mathf.Max(worldsCleared, RunScore.Parts.worldCount);
-        // A run that started on the premium ship stays premium whatever the
-        // selection becomes; one that ever flies it is premium from then on.
-        if (RunScore.Unranked || EquippedIsPremium()) premiumRun = true;
         // Cached rather than read at teardown: the next scene's run may
         // already have begun by then.
         endHearts = ShipLives.Left;
@@ -110,7 +97,7 @@ public class LeaderboardRunTracker : MonoBehaviour
     // The run is over for good (death or left early): its score becomes its route's local best, as a saved best would.
     void RecordBest()
     {
-        if (!savesBest || premiumRun || LeaderboardService.SubmissionBlocked()) return;
+        if (!savesBest || LeaderboardService.SubmissionBlocked()) return;
         LeaderboardService.RecordLocalBest(powerUps != 0, runScore);
     }
 
@@ -128,7 +115,6 @@ public class LeaderboardRunTracker : MonoBehaviour
             endHearts = endHearts,
             hasPauses = true,
             endPauses = endPauses,
-            premiumRun = premiumRun,
             powerUps = powerUps,
             dustEarned = endDustAll,
         };

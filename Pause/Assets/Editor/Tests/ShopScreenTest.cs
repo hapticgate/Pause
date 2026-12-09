@@ -328,8 +328,9 @@ public static class ShopScreenTest
               panel.RowButtonText(6).text == "200 DUST" && panel.RowButton(6).interactable &&
               panel.RowButtonText(7).text == "1,000 DUST" && panel.RowButton(7).interactable);
         Check("Remove Ads price on its button", panel.RowButtonText(0).text == "$3.99" && panel.RowButton(0).interactable);
-        Check("Paragon carries the leaderboard warning before payment", panel.RowNotice(1).gameObject.activeSelf &&
-              panel.RowNotice(1).text == PremiumShips.LeaderboardNotice);
+        Check("Paragon's line names no cheat ship and no leaderboard ban",
+              panel.RowSubtitle(1).text.IndexOf("cheat", System.StringComparison.OrdinalIgnoreCase) < 0
+              && panel.RowSubtitle(1).text.IndexOf("leaderboard", System.StringComparison.OrdinalIgnoreCase) < 0);
 
         // booster rows: held line and the switch
         Check("booster rows show NOT OWNED and no switch while nothing is held",

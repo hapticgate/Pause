@@ -67,7 +67,7 @@ sling is a gateway like any other, so the same trigger fires there too (a chain)
 Once per account: **100 star dust** (`PlanetSkip.FirstSkipDust`, granted straight into the balance through
 `StarDustLedger.Grant`, with a "FIRST SLINGSHOT +100 STAR DUST" toast) and the **Slingshot** achievement
 (`skip_slingshot`, World group / JOURNEY, Gold: its Codex claim pays the usual 25 on top). Only in a run that counts
-(`Achievements.Real`: not the tutorial, not developer mode) and a ranked one (not a premium-ship run, as Hot Escape):
+(`Achievements.Real`: not the tutorial, not developer mode):
 otherwise the skip still happens and the reward waits for a run that counts.
 
 ## Saved state and cloud merge

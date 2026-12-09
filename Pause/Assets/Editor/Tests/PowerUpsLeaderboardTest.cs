@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 // The Power-Ups leaderboard (docs/leaderboards.md, "Power-Ups board"):
 //   1  routing: a run that used a booster feeds ONLY the Power-Ups board, any other run never does
 //   2  the latch: Dust x2 active in flight, expiring mid-run, a charge held vs fired, both
-//   3  gates: Paragon, the tutorial, developer mode, a build with no store id for the board
+//   3  gates: the tutorial, developer mode, a build with no store id for the board
 //   4  local bests per route (early quits) and the backfill never offering a boosted score to Top Score
 //   5  the score tag: round trip, the length limit at worst-case values, old tags, the normal boards' tags unchanged
 //   6  the panel: columns with and without tag data, no hearts/pauses badges, font floors
@@ -316,7 +316,7 @@ public static class PowerUpsLeaderboardTest
 
             // a late booster: a normal snapshot at pause, the boosted end only to the Power-Ups board
             Context();
-            RunScore.BeginRun(true, true, false);
+            RunScore.BeginRun(true, true);
             PlayerPrefs.SetInt(Boosters.ClearBoughtKey, 1);
             Boosters.Reload();
             var fake = new FakeLeaderboards();
@@ -351,14 +351,13 @@ public static class PowerUpsLeaderboardTest
         Context();
         var fake = new FakeLeaderboards();
         var service = Service(fake);
-        Check("Paragon + booster: submitted nowhere", service.SubmitRun(Run(900, LeaderboardRunTag.PowerAll, PremiumShips.Paragon)) == 0
-              && !Pending(service, LeaderboardBoards.BoostedRuns) && !Pending(service, LeaderboardBoards.TopScore));
-        var unranked = Run(900, LeaderboardRunTag.PowerDust);
-        unranked.premiumRun = true;
-        Check("unranked (premium) run + booster: submitted nowhere", service.SubmitRun(unranked) == 0 && !Pending(service, LeaderboardBoards.BoostedRuns));
-        long v;
-        Check("a premium-tagged offer to the Power-Ups board is refused", !service.Offer(LeaderboardBoards.BoostedRuns, 5, "s16h14d1w1u1")
-              && !service.HasPending(LeaderboardBoards.BoostedRuns, out v));
+        // Paragon is not a gate: a boosted Paragon run goes to the Power-Ups board like any other.
+        Check("Paragon + booster: the Power-Ups board only", service.SubmitRun(Run(900, LeaderboardRunTag.PowerAll, PremiumShips.Paragon)) == 1
+              && Pending(service, LeaderboardBoards.BoostedRuns) && !Pending(service, LeaderboardBoards.TopScore));
+
+        Context();
+        fake = new FakeLeaderboards();
+        service = Service(fake);
 
         startMenu.youAreInTutorial = true;
         Check("tutorial/practice + booster: nowhere", service.SubmitRun(Run(900, LeaderboardRunTag.PowerDust)) == 0 && !Pending(service, LeaderboardBoards.BoostedRuns));
@@ -368,14 +367,14 @@ public static class PowerUpsLeaderboardTest
         Check("developer mode + booster: nowhere", service.SubmitRun(Run(900, LeaderboardRunTag.PowerDust)) == 0);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
 
-        // Paragon already queued would never be sent: the Flush net drops it.
+        // A Paragon entry already queued is sent like any other.
         var table = new LeaderboardService.ScoreTable();
         table.Set(LeaderboardBoards.BoostedRuns, 50, "s16h14d1w1u1");
         table.Save(LeaderboardService.PendingKey);
         service.Flush();
         now = 60f;
         service.Tick();
-        Check("a premium-tagged queued Power-Ups entry is dropped, not sent", fake.Submissions.Count == 0 && !service.HasPending(LeaderboardBoards.BoostedRuns, out v));
+        Check("a queued Paragon Power-Ups entry is sent with its tag", fake.Submissions.Exists(x => x.score == 50 && x.tag == "s16h14d1w1u1"));
     }
 
     // A build whose Power-Ups board has no store id (a store where the board is not created yet).
@@ -471,7 +470,7 @@ public static class PowerUpsLeaderboardTest
             Object.DestroyImmediate(go); go = new GameObject("~pu-best");
 
             // a death always offers (the service keeps only improvements) and records the route's best
-            RunScore.BeginRun(true, true, false);
+            RunScore.BeginRun(true, true);
             t = NewTracker(go);
             SetField(t, "savesBest", true);
             SetField(t, "runScore", 2000L);
@@ -557,7 +556,7 @@ public static class PowerUpsLeaderboardTest
         Check("tag: no columns given writes none of the column fields", LeaderboardRunTag.Encode(7, 4, 2, 3, 2) == "s7h4e2p3k2");
         Check("tag: a power-ups value of 0 writes no u part", !LeaderboardRunTag.Encode(7, 4, 2, 3, 0, 5, 1, 0).Contains("u"));
         Check("tag: bad power-ups bits read as none", LeaderboardRunTag.TryParse("s7h4d5w1u9", out ship, out hearts, out end, out pauses, out skin, out dust, out worlds, out powerUps) && powerUps == 0 && dust == 5);
-        Check("tag: Paragon is never encoded with columns either", LeaderboardRunTag.Encode(PremiumShips.Paragon, 14, 1, 1, 0, 5, 1, 3) == "");
+        Check("tag: Paragon is encoded with columns like any ship", LeaderboardRunTag.Encode(PremiumShips.Paragon, 14, 1, 1, 0, 5, 1, 3) == "s16h14e1p1d5w1u3");
         Check("tag: labels", LeaderboardRunTag.PowerUpLabel(1) == "DUST x2" && LeaderboardRunTag.PowerUpLabel(2) == "CLEAR"
               && LeaderboardRunTag.PowerUpLabel(3) == "DUST x2 + CLEAR" && LeaderboardRunTag.PowerUpShort(3) == "BOTH" && LeaderboardRunTag.PowerUpLabel(0) == "");
         Check("tag: homing labels", LeaderboardRunTag.PowerUpLabel(LeaderboardRunTag.PowerHoming) == "HOMING"
