@@ -2,7 +2,8 @@
 
 `.github/workflows/unity-tests.yml` runs the project's own test runner
 (`AllTests.RunSuites`, see `Pause/Assets/Editor/Tests/AllTests.cs`) on every non-draft PR to
-`master`, and every push to `master`, so it does not have to run on a dev Mac.
+`master`, and on manual runs, so it does not have to run on a dev Mac. Pushes to `master` do not run it:
+the org is on the free Actions quota (2,000 min a month), so the full suite runs only when dispatched.
 
 ## How it works
 
@@ -44,7 +45,7 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
   per world), `ScreenFitTest1..4` + `ScreenFitViewerTest1..4` (the codex backdrop viewer screen, its devices
   dealt over four suites). Each class's `Execute()` still runs the whole thing locally.
   The shard count is `min(max shards, suites, ceil(estimated seconds / 900))`, because each shard pays
-  roughly 11 billed minutes of runner setup, image pull and editor start. Max shards defaults to 6 (8 in the
+  roughly 11 billed minutes of runner setup, image pull and editor start. Max shards defaults to 2 (4 in the
   full lane); set the repository variable `UNITY_CI_SHARDS` or the `shards` input to change it.
 - Shards trade billed minutes for wall time; they never reduce the total. Measured on the 2-CPU runners,
   all suites, gate lane (about 160 minutes of suite time): billed = 160 + 11 x shards, wall = 160 / shards + 11.
@@ -70,8 +71,8 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
   - every suite instead when the change touches this workflow, the planner or its tables, `AllTests.cs`,
     `TestHarness*.cs`, `ProjectSettings/`, `Packages/` or an `.asmdef`, when more than 45 % of the suites
     are selected, or when the file list cannot be read. Files nothing maps to (new art no test mentions)
-    run only the smoke set on the PR; the push to master afterwards runs everything.
-  - **Master tier** (gate lane, every suite) - push to `master`, and `workflow_dispatch` (`release/**` is tested by its PR to `master`, not by a second push run)
+    run only the smoke set on the PR; dispatch a manual run to test everything.
+  - **Master tier** (gate lane, every suite) - `workflow_dispatch` (pushes to `master` and `release/**` no longer run the tests)
     without inputs. Gate lane means each suite's representative variant / device / seed subset
     (`TestHarness.FullLane` false).
   - **Full tier** (full lane, every suite) - `workflow_dispatch` with
