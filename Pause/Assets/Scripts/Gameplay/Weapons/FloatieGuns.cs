@@ -6,8 +6,10 @@ using UnityEngine;
 // their colour and final-tier cooldown cut. Core levels and shared RAPID increase fire rate.
 // Firing holds during pauses, entry, transitions, death and tutorial, but not ultimates.
 // Pooled bullets deal direct quarter-heart damage to ordinary enemies, elites and bosses. On the first pass they also shoot
-// down enemy bullets; from LOOP 2 on they pass straight through every enemy bullet and never aim at one (user, 2026-12-08:
-// ten drones clearing the bullets made loop 2 too easy). The ship's own weapons still shoot them down.
+// down enemy bullets -- every time on the first pass, then less often each loop: each bullet rolls once as it is fired
+// (ClearChance: 50% on loop 2, 25% on loop 3, halving on) and one that loses the roll flies straight through enemy bullets
+// (user, 2026-12-08: ten drones clearing the bullets made loop 2 too easy; "maybe it clears 50% of the time on the second loop
+// and 75% it won't on the 3rd"). The ship's own weapons still shoot them down every time.
 public static class FloatieTuning
 {
     public const int MaxFloaties = DroneSquad.Capacity;
@@ -25,9 +27,13 @@ public static class FloatieTuning
     public const int PoolSize = ShotAtomTuning.MaxBullets;   // bullets alive at once, at most (the shot atoms' cap; twin and split need the room)
 
     // Whether the drones can shoot down enemy bullets on loop `loopIndex` (RunLoop.Index: 0 is the first pass).
-    public static bool ClearsShots(int loopIndex) { return loopIndex <= 0; }
-    public static int LoopOverride = -1;            // tests: stand in for RunLoop.Index
-    public static bool ClearsShotsNow => ClearsShots(LoopOverride >= 0 ? LoopOverride : RunLoop.Index);
+    // The chance a drone bullet can shoot down enemy bullets on loop `loopIndex` (RunLoop.Index: 0 is the first pass): 1, .5, .25 ...
+    public static float ClearChance(int loopIndex) { return Mathf.Pow(.5f, Mathf.Max(0, loopIndex)); }
+    public static int LoopOverride = -1;                              // tests: stand in for RunLoop.Index
+    public static System.Func<float> ClearRoll = () => Random.value;   // tests: a fixed roll
+    public static float ClearChanceNow => ClearChance(LoopOverride >= 0 ? LoopOverride : RunLoop.Index);
+    // One bullet's roll, as it is fired.
+    public static bool RollClears() { float c = ClearChanceNow; return c >= 1f || ClearRoll() < c; }
 
     public static int CountAt(int level) => DroneSquad.UnlockedAtLevel(level);
     public static int CountAt(int ship, int level) => DroneSquad.UnlockedAtLevel(level);
@@ -117,8 +123,7 @@ public static class FloatieAim
             pick.at = p; pick.lockOn = t.transform; pick.target = t;
         }
         var shots = HostileShots.All;
-        // (from loop 2 the drones never aim at an enemy bullet)
-        for (int i = 0; FloatieTuning.ClearsShotsNow && i < shots.Count; i++)
+        for (int i = 0; i < shots.Count; i++)
         {
             var s = shots[i];
             if (s == null || (Object)s == null || !s.ShotCollidable || s.ShotMass == HostileShots.Fixed) continue;
@@ -235,6 +240,9 @@ public class FloatieBullet : MonoBehaviour
         gameObject.SetActive(false);
     }
 
+    // Whether this bullet can shoot down an enemy bullet (rolled at launch: FloatieTuning.RollClears).
+    public bool ClearsShots { get; private set; } = true;
+
     public void Launch(FloatieBattery by, int shipId, Vector3 at, Vector3 heading, Color tint, FloatieAim.Pick lockOnPick)
     {
         Launch(by, shipId, at, heading, tint, lockOnPick, Mods.Plain);
@@ -244,6 +252,7 @@ public class FloatieBullet : MonoBehaviour
     {
         if (Active) { Active = false; FloatieBullets.NoteGone(this); }   // launched again while still in the air: the old shot is over
         mods = withMods;
+        ClearsShots = FloatieTuning.RollClears();   // (once per bullet: 100% on the first pass, 50% on loop 2, 25% on loop 3 ...)
         if (mods.damage <= 0f) mods.damage = 1f;
         speed = mods.speed > 0f ? mods.speed : FloatieTuning.BulletSpeed;
         maxAge = mods.life > 0f ? mods.life : MaxAge;
@@ -330,8 +339,8 @@ public class FloatieBullet : MonoBehaviour
         float len = ab.sqrMagnitude;
 
         float shotAlong = 2f;
-        // from loop 2 it flies straight through enemy bullets (FloatieTuning.ClearsShots)
-        var shot = FloatieTuning.ClearsShotsNow ? HostileShots.FirstAlong(a, b, r, out shotAlong) : null;
+        // a bullet that lost its roll (later loops) flies straight through enemy bullets (FloatieTuning.ClearChance)
+        var shot = ClearsShots ? HostileShots.FirstAlong(a, b, r, out shotAlong) : null;
 
         ClearTarget best = null;
         float bestAlong = 2f;

@@ -442,19 +442,30 @@ public static class FloatieGunTest
         Check("a bullet destroys an enemy projectile and is consumed", !shot.live && !b.Active && HostileShots.ShotDown == down + 1);
         Unreg(shot);
 
-        // LOOP 2 on: the drone's bullet flies straight through an enemy bullet, and a seeker never picks one
-        Check("drones clear enemy bullets on the first pass only", FloatieTuning.ClearsShots(0) && !FloatieTuning.ClearsShots(1) && !FloatieTuning.ClearsShots(3));
+        // later loops: each bullet rolls once whether it can clear enemy bullets -- 100%, 50%, 25%, halving each loop
+        Check("clear chance: 1 on the first pass, .5 on loop 2, .25 on loop 3, .125 on loop 4",
+              FloatieTuning.ClearChance(0) == 1f && FloatieTuning.ClearChance(1) == .5f && FloatieTuning.ClearChance(2) == .25f && FloatieTuning.ClearChance(3) == .125f);
         FloatieTuning.LoopOverride = 1;
+        FloatieTuning.ClearRoll = () => .7f;   // loses a 50% roll
         var looped = Shot(0f, 1f);
         down = HostileShots.ShotDown;
         b = BulletAt(new Vector3(0f, 1f, 0f));
-        FloatieAim.Pick pick;
-        bool aimed = FloatieAim.Nearest(new Vector3(0f, .5f, 0f), FloatieTuning.SeekerRange, out pick) && pick.lockOn == looped.transform;
-        Check("loop 2: an enemy bullet is not shot down by a drone (it lives, the bullet flies on, no seeker aims at it)",
-              looped.live && b.Active && HostileShots.ShotDown == down && !aimed);
-        FloatieTuning.LoopOverride = -1;
+        Check("loop 2, a lost roll: the drone's bullet flies straight through the enemy bullet (it lives, the bullet flies on)",
+              !b.ClearsShots && looped.live && b.Active && HostileShots.ShotDown == down);
         b.Release();
+        FloatieTuning.ClearRoll = () => .3f;   // wins it
+        b = BulletAt(new Vector3(0f, 1f, 0f));
+        Check("loop 2, a won roll: it shoots the enemy bullet down as on the first pass", b.ClearsShots && !looped.live && !b.Active && HostileShots.ShotDown == down + 1);
         Unreg(looped);
+        FloatieTuning.ClearRoll = () => Random.value;
+        int wins = 0;
+        for (int i = 0; i < 2000; i++) if (FloatieTuning.RollClears()) wins++;
+        Check("loop 2: about half of the bullets can clear (" + wins + " of 2000)", wins > 880 && wins < 1120);
+        FloatieTuning.LoopOverride = 0;
+        bool all = true;
+        for (int i = 0; i < 200; i++) all &= FloatieTuning.RollClears();
+        Check("first pass: every bullet can clear", all);
+        FloatieTuning.LoopOverride = -1;
 
         // a small enemy has 2 hearts: the first bullet takes one (it lives on), the second kills it, with the usual kill credit (paid once)
         var enemy = EnemyFactory.Create(EnemyRoster.One(3, EnemyRole.Fighter), new Vector2(1f, 1f), Quaternion.identity);

@@ -368,7 +368,8 @@ public class ShipPowerController : MonoBehaviour
     float RollCooldown()
     {
         float s = Random.Range(cooldownRange.x, cooldownRange.y) * ShipWeaponUpgrades.CooldownScale(shipIndex);
-        return Mathf.Max(1f, s - ShipWeaponUpgrades.CooldownSecondsCut(shipIndex));
+        // (from loop 2, longer every world, no cap: LoopDifficulty.CooldownScale)
+        return Mathf.Max(1f, s - ShipWeaponUpgrades.CooldownSecondsCut(shipIndex)) * LoopDifficulty.CooldownScale;
     }
 
     public int WeaponLevel => ShipWeaponUpgrades.Level(shipIndex);

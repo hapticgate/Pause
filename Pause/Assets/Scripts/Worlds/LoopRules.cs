@@ -124,6 +124,26 @@ public static class LoopDifficulty
     public static float Current { get { return For(RunLoop.Index); } }
     public static bool Looped { get { return RunLoop.Index > 0; } }
 
+    // ---- SLOWER POWERS FROM LOOP 2, FOREVER (user, 2026-12-08: "make the ultimates and secondary options on each ship cool down
+    // longer for each world on second loop for ever"). Nothing changes on the first pass. From loop 2 every world multiplies the
+    // ultimate's countdown (ShipPowerController.RollCooldown) and the secret power's recharge (SecretPowerController: its fill, its
+    // lockout, the Aegis Shield's timer) by CooldownGrowthPerWorld: x1.1 on loop 2's first world, ~x1.9 on its last, ~x3.8 on
+    // loop 3's last, and on, with NO CAP. ----
+    public const float CooldownGrowthPerWorld = 1.1f;
+    public static int WorldsOverride = -1;   // tests: stand in for the worlds flown since loop 2 began
+    // Worlds flown on loop 2 or later, the one being flown included (0 on the first pass).
+    public static int WorldsSinceLoopTwo
+    {
+        get
+        {
+            if (WorldsOverride >= 0) return WorldsOverride;
+            if (RunLoop.Index <= 0) return 0;
+            return Mathf.Max(1, RunScore.Parts.worldCount - (LeaderboardBoards.WorldsPerLoop - 1));
+        }
+    }
+    public static float CooldownScaleFor(int worlds) { return worlds <= 0 ? 1f : Mathf.Pow(CooldownGrowthPerWorld, worlds); }
+    public static float CooldownScale { get { return CooldownScaleFor(WorldsSinceLoopTwo); } }
+
     // Enemy red hearts on this loop: exponential, capped (EnemyHeartCap); never below the first-pass count.
     public static int EnemyHearts(int baseHearts, int loopIndex)
     {

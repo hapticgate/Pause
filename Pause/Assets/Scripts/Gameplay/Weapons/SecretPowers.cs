@@ -188,6 +188,7 @@ public class SecretPowerController : MonoBehaviour
         // no refill while the power's own window runs (ShipBalance): kills it makes cannot charge the next one
         if (windowLeft > 0f) return;
         if (loadout.power == SecretPower.Mending) amount *= MendingFillScale;
+        amount /= LoopDifficulty.CooldownScale;   // (from loop 2, slower every world, no cap)
         meter = Mathf.Min(Full, meter + amount);
     }
 
@@ -223,7 +224,7 @@ public class SecretPowerController : MonoBehaviour
         if (lockLeft > 0f) lockLeft = Mathf.Max(0f, lockLeft - dt);
         if (windowLeft > 0f) windowLeft = Mathf.Max(0f, windowLeft - dt);
         if (loadout.power == SecretPower.AegisShield && !Ready && !ShipPowerController.TransitionFrozen)
-            meter = Mathf.Min(Full, meter + Full * dt / Mathf.Max(.5f, PremiumShips.Current(ship).shieldEvery * ShipBalance.ScaleNow));
+            meter = Mathf.Min(Full, meter + Full * dt / Mathf.Max(.5f, PremiumShips.Current(ship).shieldEvery * ShipBalance.ScaleNow * LoopDifficulty.CooldownScale));
         if (Ready && ShouldTrigger()) Fire();
     }
 
@@ -324,7 +325,7 @@ public class SecretPowerController : MonoBehaviour
         // ShipBalance: the window refuses refills, the lockout keeps the power from being ready again too soon
         int tier = PremiumShips.TierOf(ship);
         windowLeft = ShipBalance.Window(loadout.power, ship, tier);
-        lockLeft = loadout.power == SecretPower.AegisShield ? 0f : ShipBalance.Period(loadout.power, ship, tier, RunPower.Score01, LoopDifficulty.RecoverScale);
+        lockLeft = loadout.power == SecretPower.AegisShield ? 0f : ShipBalance.Period(loadout.power, ship, tier, RunPower.Score01, LoopDifficulty.RecoverScale) * LoopDifficulty.CooldownScale;
         FireCount++;
         AchievementTracker.OnSecretPower();
         if (badge != null) badge.Flash();

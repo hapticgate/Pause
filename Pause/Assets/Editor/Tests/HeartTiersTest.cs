@@ -355,6 +355,13 @@ public static class HeartTiersTest
         }
         Check("D(loop 1) is exactly 1, strictly increasing, and each loop is Base times the last", first && inc && ratio && B > 1.3f && B < 1.6f);
         Check("D stops growing at LoopMaxIndex", LoopDifficulty.For(HeartTierTuning.LoopMaxIndex) == LoopDifficulty.For(99));
+        Check("power cooldowns: x1 on the first pass, x1.1 a world from loop 2, no cap",
+              LoopDifficulty.CooldownScaleFor(0) == 1f && Mathf.Approximately(LoopDifficulty.CooldownScaleFor(1), 1.1f) &&
+              LoopDifficulty.CooldownScaleFor(21) / LoopDifficulty.CooldownScaleFor(20) > 1.09f && LoopDifficulty.CooldownScaleFor(50) > 100f);
+        LoopDifficulty.WorldsOverride = 7;
+        Check("... read live through CooldownScale (" + LoopDifficulty.CooldownScale.ToString("0.00") + " after 7 worlds of loop 2+)",
+              Mathf.Approximately(LoopDifficulty.CooldownScale, Mathf.Pow(1.1f, 7)));
+        LoopDifficulty.WorldsOverride = -1;
 
         // first pass identical to before
         Check("first pass: hearts, fire, density, boss, recovery, kill points are unchanged",
