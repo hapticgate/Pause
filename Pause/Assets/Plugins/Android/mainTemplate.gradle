@@ -29,6 +29,7 @@ dependencies {
     implementation 'com.google.firebase:firebase-common:22.2.1' // Assets/Firebase/Editor/AppDependencies.xml:16
     implementation 'com.google.firebase:firebase-firestore:26.6.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:16
     implementation 'com.google.firebase:firebase-firestore-unity:13.17.1' // Assets/Firebase/Editor/FirestoreDependencies.xml:23
+    implementation 'com.unity3d.ads-mediation:admob-adapter:5.20.0' // Assets/LevelPlay/Editor/ISAdMobAdapterDependencies.xml:4
     implementation 'com.unity3d.ads-mediation:mediation-sdk:9.7.0' // Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml:6
     implementation 'com.unity3d.ads-mediation:unityads-adapter:5.17.0' // Assets/LevelPlay/Editor/ISUnityAdsAdapterDependencies.xml:5
 // Android Resolver Dependencies End

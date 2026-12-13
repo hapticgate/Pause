@@ -22,11 +22,15 @@ public static class AdsIosPods
     public const string UmpPod = "GoogleUserMessagingPlatform";
     public const string UmpPodVersion = "3.1.0";
 
-    // Keep equal to Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml and ISUnityAdsAdapterDependencies.xml.
+    // Keep equal to Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml, ISUnityAdsAdapterDependencies.xml and
+    // ISAdMobAdapterDependencies.xml.
     public const string LevelPlayPod = "IronSourceSDK";
     public const string LevelPlayPodVersion = "9.7.0.0";
     public const string UnityAdsAdapterPod = "IronSourceUnityAdsAdapter";
     public const string UnityAdsAdapterPodVersion = "5.14.0.0";
+    // AdMob as a LevelPlay bidder. 5.20.0.0 pins Google-Mobile-Ads-SDK = 13.13.0, inside AdsPodVersion's "~> 13.11".
+    public const string AdMobAdapterPod = "IronSourceAdMobAdapter";
+    public const string AdMobAdapterPodVersion = "5.20.0.0";
 
     public const string SkAdNetworkListPath = "Assets/Editor/Ads/LevelPlaySKAdNetworkItems.xml";
 
@@ -57,6 +61,7 @@ public static class AdsIosPods
             + "  pod '" + UmpPod + "', '" + UmpPodVersion + "'\n"
             + "  pod '" + LevelPlayPod + "', '" + LevelPlayPodVersion + "'\n"
             + "  pod '" + UnityAdsAdapterPod + "', '" + UnityAdsAdapterPodVersion + "'\n"
+            + "  pod '" + AdMobAdapterPod + "', '" + AdMobAdapterPodVersion + "'\n"
             + "end\n"
             + "target 'Unity-iPhone' do\nend\n"
             // Older transitive pods (gRPC, leveldb, GoogleUtilities...) declare iOS 10-12, which current Xcode rejects.
