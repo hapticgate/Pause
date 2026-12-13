@@ -19,7 +19,7 @@ using UnityEngine;
 // PR #526, so an iOS player can remove ads. Set it false to turn iOS ads off again; with it
 // false an iOS release build never shows ads even with MasterSwitch true.
 //
-// IDs. The real AdMob IDs (publisher pub-4397064133944218) are the constants without "Test". Google's
+// IDs. The real AdMob IDs (publisher pub-8196594727097881) are the constants without "Test". Google's
 // published TEST IDs sit beside them. A real ad unit must never be requested by our own devices (AdMob treats a
 // publisher's own traffic as invalid: the December 2026 suspension), so EVERY editor, development and PAUSE_DEV build
 // gets the test units (TestBuild: the build kind, not the developer-mode switch, which a tester can turn off);
@@ -31,23 +31,23 @@ public static class AdsConfig
     public const bool MasterSwitch = true;
     public const bool EnabledOnIos = true;
 
-    // ---- real IDs (AdMob account, created 2026-11-02) ----
-    public const string AndroidAppId = "ca-app-pub-4397064133944218~1721630335";
-    public const string AndroidInterstitialUnit = "ca-app-pub-4397064133944218/9827798178";   // "Pause Forced Ad"
-    public const string AndroidRewardedUnit = "ca-app-pub-4397064133944218/3137607605";       // "Pause Double Dust"
+    // ---- real IDs (hapticgate@gmail.com AdMob account, created 2026-12-13) ----
+    public const string AndroidAppId = "ca-app-pub-8196594727097881~1120239347";
+    public const string AndroidInterstitialUnit = "ca-app-pub-8196594727097881/9485814523";   // "Pause Forced Ad"
+    public const string AndroidRewardedUnit = "ca-app-pub-8196594727097881/6859651184";       // "Pause Double Dust"
 
-    public const string AndroidQuickUnit = "ca-app-pub-4397064133944218/7000577403";          // "Pause Quick Dust" (rewarded interstitial)
+    public const string AndroidQuickUnit = "ca-app-pub-8196594727097881/7763724650";          // "Pause Quick Dust" (rewarded interstitial)
 
     // Banner on the results modal. NOT created in AdMob yet: the user must add a "Pause Banner" banner ad unit to each
     // app and paste the IDs here. While an ID still ends in the placeholder suffix, release builds request no banner.
     public const string BannerPlaceholderSuffix = "BANNER_TODO";
-    public const string AndroidBannerUnit = "ca-app-pub-4397064133944218/7474385975";        // "Pause Banner"
-    public const string IosBannerUnit = "ca-app-pub-4397064133944218/8592026521";            // "Pause Banner"
+    public const string AndroidBannerUnit = "ca-app-pub-8196594727097881/8176602283";        // "Pause Banner"
+    public const string IosBannerUnit = "ca-app-pub-8196594727097881/9294242839";            // "Pause Banner"
 
-    public const string IosAppId = "ca-app-pub-4397064133944218~1298571462";
-    public const string IosInterstitialUnit = "ca-app-pub-4397064133944218/3266259255";       // "Pause Forced Ad"
-    public const string IosRewardedUnit = "ca-app-pub-4397064133944218/8095466996";           // "Pause Double Dust"
-    public const string IosQuickUnit = "ca-app-pub-4397064133944218/2869760700";               // "Pause Quick Dust" (rewarded interstitial)
+    public const string IosAppId = "ca-app-pub-8196594727097881~9216407128";
+    public const string IosInterstitialUnit = "ca-app-pub-8196594727097881/6807680291";       // "Pause Forced Ad"
+    public const string IosRewardedUnit = "ca-app-pub-8196594727097881/7981161166";           // "Pause Double Dust"
+    public const string IosQuickUnit = "ca-app-pub-8196594727097881/6616108606";               // "Pause Quick Dust" (rewarded interstitial)
 
     // The owner's devices (hashed Google Mobile Ads ids). They get test ads even from the real units, so our own
     // TestFlight / device runs never touch live ads. Hashed ids only affect those exact devices; safe to ship.
