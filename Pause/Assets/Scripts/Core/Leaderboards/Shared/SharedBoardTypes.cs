@@ -124,6 +124,17 @@ public sealed class SharedDoc
     // The season that wrote the row (`season` on the server). 0 = not stated: a row written before Season 2 (older
     // builds never send it), which counts as Season 1. The service stamps every upload with SeasonConfig.CurrentSeason.
     public int season;
+    // Lifetime rounds played on this table (`rounds` on the server): every finished run routed here, best or not.
+    // 0 = none counted yet. hasRounds says the server document carries the field (rows written before it existed
+    // have none; the panel shows a dash for those).
+    public int rounds;
+    public bool hasRounds;
+    // An upload overlay only (never on the wire): finished runs this device counted that the server has not taken
+    // yet. The merge adds them to the stored count.
+    public int newRounds;
+    // Set by SharedBoardMerge.Apply on the document it returns: how many of the overlay's newRounds the write carried
+    // (0 when nothing was written). Not stored.
+    [NonSerialized] public int roundsAdded;
 
     public int EffectiveSeason { get { return season < 1 ? 1 : season; } }
 
@@ -211,16 +222,37 @@ public static class SharedBoardMerge
     {
         int season = overlay.EffectiveSeason;
         changed = false;
-        if (server != null && server.EffectiveSeason > season) return server.Clone();
+        if (server != null && server.EffectiveSeason > season) return Unwritten(server);
         bool newSeason = server != null && server.EffectiveSeason < season;
         var doc = server != null && !newSeason ? server.Clone() : new SharedDoc();
+        doc.roundsAdded = 0;
         // Candidate runs rebuilt from the overlay: its bests, with its details attached to whichever it leads.
         var cand = overlay.run;
         cand.score = overlay.score; cand.dust = overlay.dust; cand.worlds = overlay.worlds;
         if (doc.Offer(cand)) changed = true;
         if (newSeason && !doc.IsEmpty) changed = true;
-        if (changed) { doc.name = name ?? ""; doc.platform = platform ?? ""; doc.legacy = false; doc.season = overlay.season; }
-        else if (newSeason) return server.Clone();   // an empty overlay replaces nothing
+        // Rounds are lifetime: never lowered, carried over a season change, and the runs this device counted since its
+        // last write are added to what the server holds (a second device's runs are not lost). The device's own view
+        // (overlay.rounds) is a floor too, so the result is never below max(local, server).
+        int have = server != null ? Math.Max(0, server.rounds) : 0;
+        int add = Math.Max(0, overlay.newRounds);
+        int want = (int)Math.Min(SharedBoardLimits.MaxRounds, Math.Max((long)have + add, (long)overlay.rounds));
+        if (want > have && !doc.IsEmpty) changed = true;   // a rounds-only write (a row still needs a best above 0)
+        if (changed)
+        {
+            doc.name = name ?? ""; doc.platform = platform ?? ""; doc.legacy = false; doc.season = overlay.season;
+            doc.rounds = Math.Max(have, want);
+            doc.hasRounds = true;
+            doc.roundsAdded = add;
+        }
+        else if (newSeason) return Unwritten(server);   // an empty overlay replaces nothing
         return doc;
+    }
+
+    static SharedDoc Unwritten(SharedDoc server)
+    {
+        var d = server.Clone();
+        d.roundsAdded = 0;
+        return d;
     }
 }

@@ -397,11 +397,17 @@ public partial class LeaderboardPanel
         rt.pivot = new Vector2(1f, 0f);
         rt.sizeDelta = new Vector2(SeasonBadgeWidth, SeasonBadgeHeight);
         rt.anchoredPosition = new Vector2(ShipLeft + ShipWidth + 4f, 1f);
+        SeasonPlate(font, rt, season);
+    }
+
+    // The badge's plate and "S1" label inside `rt` (also the full-screen board's badge).
+    internal static void SeasonPlate(Font font, RectTransform rt, int season)
+    {
         var plate = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Violet, 2f);
         plate.cut = 6f;
         var label = Child(rt, "Label");
         Stretch(label);
-        var text = Label(label, SeasonConfig.SeasonTag(season), SeasonBadgeSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, 1.5f, SeasonBadgeSize);
+        var text = LabelWith(font, label, SeasonConfig.SeasonTag(season), SeasonBadgeSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, 1.5f, SeasonBadgeSize);
         text.resizeTextForBestFit = false;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
     }

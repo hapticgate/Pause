@@ -536,7 +536,8 @@ public static partial class LeaderboardTest
         Check("populated: the main tab (the table has no Power-Ups board here), one header per enabled normal board",
               panel.Tabs.Count == 1 && panel.TabBoards[0] == LeaderboardPanel.MainTab && panel.Headers.Count == 3 && !panel.Headers[1].interactable);
         Check("populated: first tab selected, sorted on score", panel.SelectedBoard == LeaderboardBoards.TopScore && panel.SortedBoard == LeaderboardBoards.TopScore);
-        Check("populated: View all shown", panel.ViewAllButton.gameObject.activeSelf);
+        Check("populated: no View all without the shared board (it opens the full-screen shared board, never the store's screen)",
+              !panel.ViewAllButton.gameObject.activeSelf);
         var row0 = panel.PanelRoot.Find("List/Rows/Row0");
         var shape0 = row0 != null ? row0.GetComponent<CelShape>() : null;
         Check("populated: other players' rows are card-coloured", shape0 != null && shape0.fill == AkiraPalette.Card);
@@ -775,14 +776,8 @@ public static partial class LeaderboardTest
         Check("panel sits above the home canvas", panel.GetComponent<Canvas>().sortingOrder > GameObject.Find("MainMenuCanvas").GetComponent<Canvas>().sortingOrder);
 
         panel.ViewAllButton.onClick.Invoke();
-        Check("View all opens the native UI for the selected board",
-              fake.NativeUICalls.Count == 1 && fake.NativeUICalls[0] == TopScoreId);
-
-        fake.SignedIn = false;
-        fake.NativeUICalls.Clear();
-        panel.ViewAllButton.onClick.Invoke();
-        Check("View all signed out: signs in first, then opens",
-              fake.SignInCalls == 1 && fake.NativeUICalls.Count == 1);
+        Check("View all no longer opens the store's native screen (and is not offered without the shared board)",
+              fake.NativeUICalls.Count == 0 && !panel.ViewAllButton.gameObject.activeSelf && !LeaderboardFullView.IsOpen);
 
         Check("back closes the panel instead of leaving Options", LeaderboardPanel.CloseIfOpen());
         Check("panel gone", !LeaderboardPanel.IsOpen && !LeaderboardPanel.CloseIfOpen());

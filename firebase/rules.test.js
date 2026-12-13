@@ -98,6 +98,24 @@ test('a string or fractional score is refused', async () => {
   await assertFails(setDoc(doc(db, 'main', OWNER), withScore(1000.5)));
 });
 
+// Lifetime rounds (`rounds`): an int, never lowered. The vectors cover range, rounds-only, season-up and old clients;
+// these check the types the C# vector reader cannot hold, and the full rounds-only round trip.
+test('rounds: a string, fractional or null rounds is refused', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  for (const rounds of ['3', 2.5, null, true]) {
+    await assertFails(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, season: 2, rounds, updatedAt: serverTimestamp() }));
+  }
+});
+
+test('rounds: a run that improves nothing still bumps rounds, the row keeps its bests', async () => {
+  const v = { ...vectors[0].doc, season: 2 };
+  await seed('main', OWNER, { ...v, rounds: 9 }, 100);
+  const db = asUser(OWNER, 'playgames.google.com');
+  await assertSucceeds(setDoc(doc(db, 'main', OWNER), { ...v, rounds: 10, updatedAt: serverTimestamp() }));
+  const row = (await getDoc(doc(env.unauthenticatedContext().firestore(), 'main', OWNER))).data();
+  if (row.rounds !== 10 || row.score !== v.score) throw new Error(`row is ${JSON.stringify(row)}`);
+});
+
 test('a client-chosen timestamp is refused', async () => {
   const db = asUser(OWNER, 'playgames.google.com');
   await assertFails(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, updatedAt: Timestamp.fromMillis(Date.now() - 100000) }));

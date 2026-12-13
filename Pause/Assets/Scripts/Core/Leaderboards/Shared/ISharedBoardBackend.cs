@@ -119,6 +119,8 @@ public static class SharedBoardRows
             platform = doc.platform,
             season = doc.EffectiveSeason,
             updatedAtMs = doc.updatedAtMs,
+            hasRounds = doc.hasRounds,
+            rounds = doc.hasRounds ? doc.rounds : 0,
         };
     }
 }

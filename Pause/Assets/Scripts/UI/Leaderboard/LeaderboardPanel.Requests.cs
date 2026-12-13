@@ -179,9 +179,26 @@ public partial class LeaderboardPanel
         Reload();
     }
 
+    // VIEW ALL: the full-screen shared board (LeaderboardFullView) on this tab and sort. It needs only the shared board,
+    // not Play Games / Game Center. (The store's own screen, LeaderboardService.ShowNativeUI, is no longer opened from
+    // here; the platform code is kept.)
     void ViewAll()
     {
-        service.ShowNativeUI(SelectedBoard);
+        var board = FullViewBoard;
+        if (board == null || SelectedBoard == null) return;
+        LeaderboardFullView.Open(board, TableOf(SelectedBoard), ColumnOf(SelectedBoard), font, screenSize, safeArea, screenOverridden);
+    }
+
+    // The shared board VIEW ALL reads: this panel's (shared mode), else the shared service when it is usable (the native
+    // panel on a device that also has the shared board). Null: no VIEW ALL.
+    public SharedLeaderboardService FullViewBoard
+    {
+        get
+        {
+            if (shared != null) return shared;
+            var s = SharedLeaderboardService.HasInstance ? SharedLeaderboardService.Instance : null;
+            return s != null && s.BoardUsable ? s : null;
+        }
     }
 
     // The list catches drags (and blocks taps under it) only while it scrolls.
@@ -221,14 +238,14 @@ public partial class LeaderboardPanel
                 ActionButton = MakeButton(body, "SignIn", 0f, 330f, 420f, ButtonHeight, "SIGN IN", TagPalette.InfoDeep, SignIn, true);
                 break;
             case State.Loading:
-                Message("LOADING RANKINGS", "");
+                Message(LoadingTitle, "");
                 BuildLoadingBar();
                 break;
             case State.Empty:
-                Message("NO SCORES YET", "Finish a run to set the first one.");
+                Message(EmptyTitle, EmptySub);
                 break;
             case State.Error:
-                Message("CAN'T REACH THE RANKINGS", "You may be offline. Your best runs are kept and sent later.");
+                Message(ErrorTitle, ErrorSub);
                 if (shared == null)
                 {
                     ActionButton = MakeButton(body, "Retry", 0f, 330f, 420f, ButtonHeight, "RETRY", TagPalette.InfoDeep, Reload, true);
@@ -255,10 +272,17 @@ public partial class LeaderboardPanel
                 break;
         }
 
-        bool storeReachable = (state == State.Populated || state == State.Empty || state == State.Error)
-                              && (shared == null || service.Platform.IsAvailable);
-        ViewAllButton.gameObject.SetActive(storeReachable);
+        // VIEW ALL needs only the shared board (offline, the full view shows the same message as here, with RETRY).
+        bool viewAll = (state == State.Populated || state == State.Empty || state == State.Error) && FullViewBoard != null;
+        ViewAllButton.gameObject.SetActive(viewAll);
     }
+
+    // The state messages, shared with the full-screen board (LeaderboardFullView).
+    public const string ErrorTitle = "CAN'T REACH THE RANKINGS";
+    public const string ErrorSub = "You may be offline. Your best runs are kept and sent later.";
+    public const string LoadingTitle = "LOADING RANKINGS";
+    public const string EmptyTitle = "NO SCORES YET";
+    public const string EmptySub = "Finish a run to set the first one.";
 
     static string StoreName(string platformName)
     {

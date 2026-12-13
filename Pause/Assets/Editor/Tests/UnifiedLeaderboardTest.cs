@@ -241,7 +241,7 @@ public static class UnifiedLeaderboardTest
         // The native UI button opens the board that is currently selected.
         panel.Headers[1].onClick.Invoke();
         panel.ViewAllButton.onClick.Invoke();
-        Check("view all: opens the currently selected (sorted) board", fake.NativeUICalls.Count == 1 && fake.NativeUICalls[0] == dust);
+        Check("view all: never the store's native screen (the full-screen board reads the shared board only)", fake.NativeUICalls.Count == 0);
 
         // Power-Ups tab: unchanged behaviour, headers hidden; MAIN returns to the last sort.
         panel.Tabs[1].onClick.Invoke();

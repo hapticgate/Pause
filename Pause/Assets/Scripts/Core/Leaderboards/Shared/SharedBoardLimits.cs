@@ -17,6 +17,8 @@ public static class SharedBoardLimits
     public const int MaxSkin = 99;
     // The `season` field: absent (an older build, read as Season 1) or 1..MaxSeason.
     public const int MaxSeason = 99;
+    // The `rounds` field (lifetime rounds played on the table): absent (an older build, read as 0) or 0..MaxRounds.
+    public const int MaxRounds = 9999999;
     public const string Android = "android";
     public const string Ios = "ios";
     // Firebase's sign_in_provider claim for each platform's sign-in (Play Games / Game Center).
@@ -79,6 +81,7 @@ public static class SharedBoardLimits
             && In(d.score, 0, MaxScore) && In(d.dust, 0, MaxDust) && In(d.worlds, 0, MaxWorlds)
             && (d.score > 0 || d.dust > 0 || d.worlds > 0)
             && In(d.season, 0, MaxSeason)   // 0 = the field is absent
+            && In(d.rounds, 0, MaxRounds)   // 0 = none yet, or the field is absent (the rules read absent as 0)
             && ValidDetails(d.run, table);
     }
 
@@ -97,11 +100,15 @@ public static class SharedBoardLimits
         return n.score >= o.score && n.dust >= o.dust && n.worlds >= o.worlds;
     }
 
+    // Lifetime rounds never go down, in every case (a season-up write included). Absent counts as 0, so an older
+    // build that does not send `rounds` may update only a row that holds none (it can never wipe the count).
+    public static bool RoundsOk(SharedDoc n, SharedDoc o) { return n.rounds >= o.rounds; }
+
     public static bool AllowCreate(SharedDoc d, SharedTable table, string provider) { return ValidDoc(d, table, provider); }
 
     public static bool AllowUpdate(SharedDoc old, SharedDoc d, SharedTable table, double secondsSinceLastWrite, string provider)
     {
-        return ValidDoc(d, table, provider) && SeasonOk(d, old) && secondsSinceLastWrite > MinWriteIntervalSeconds;
+        return ValidDoc(d, table, provider) && SeasonOk(d, old) && RoundsOk(d, old) && secondsSinceLastWrite > MinWriteIntervalSeconds;
     }
 
     // The name shown on the row: the platform profile name, control characters dropped, at most 24 characters.

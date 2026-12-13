@@ -6,8 +6,8 @@ using UnityEngine.UI;
 //
 // Built entirely at runtime on its own overlay canvas, so the scene only
 // keeps its existing button. TWO tabs: MAIN (non-boosted runs; one table with three sortable column headers, SCORE /
-// DUST / WORLDS) and POWER-UPS (the Boosted board). Then the top 10, the player's own rank row, and "View all" for the
-// store's native screen.
+// DUST / WORLDS) and POWER-UPS (the Boosted board). Then the top 10, the player's own rank row, and "View all": the
+// full-screen shared board (LeaderboardFullView), offered whenever the shared board is usable.
 //
 // Sorting a column loads THAT column's store board (Top Score / Star Dust / Worlds) and shows its real ranks; rows
 // are never re-sorted on the client (a page is only the top N of one stat). Each row shows its three numbers from the
@@ -281,6 +281,7 @@ public partial class LeaderboardPanel : MonoBehaviour
 
     public static void Close()
     {
+        LeaderboardFullView.Close();   // VIEW ALL's board sits on top of the panel and goes with it
         if (Current == null) return;
         var go = Current.gameObject;
         BackNavigator.Unregister(Current);

@@ -8,6 +8,9 @@ using UnityEngine.UI;
 //      platform marks, the error state with the native-board fallback
 //   2c seasons: the SEASON chip (ALL / S2 / S1, kept between opens), the S1 badge on rows from Season 1
 //   3  the Leaderboard Settings modal: sync now results, the sharing switch, delete with its confirm step, privacy link, back
+//   4  VIEW ALL: the full-screen shared board (LeaderboardFullView): the pager (25 per page, 100 cap, no repeats, own
+//      rank), the row model (every number under its label, ROUNDS, dashes), the view (paging on scroll, tabs, sorts,
+//      own row, offline message and retry, back), and VIEW ALL needing only the shared board
 public static class LeaderboardSettingsTest
 {
     static int failures;
@@ -61,9 +64,11 @@ public static class LeaderboardSettingsTest
             Paging();
             Seasons();
             Modal();
+            FullView();
         }
         finally
         {
+            LeaderboardAge.OverrideClockForTests(null);
             LeaderboardPanel.Close();
             LeaderboardSettingsPanel.Close();
             LeaderboardBoards.OverrideForTests(null);
@@ -84,7 +89,7 @@ public static class LeaderboardSettingsTest
         var keys = new List<string>
         {
             SharedLeaderboardService.SharingKey, SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
-            SharedLeaderboardService.BoundUidKey,
+            SharedLeaderboardService.BoundUidKey, SharedLeaderboardService.RoundsKey,
             LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
             LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
         };
@@ -138,6 +143,155 @@ public static class LeaderboardSettingsTest
                         i == 3 ? 0 : 3 + i % 3, i == 2 ? -1 : i % 4));
             sharedFake.Seed((SharedTable)t, sharedFake.Uid, Doc("KANEDA", SharedBoardLimits.Ios, 50, 10, 1, 2, t == 1 ? 1 : 0));
         }
+    }
+
+    // ---- 4 VIEW ALL: the full-screen shared board ----
+
+    static void FullView()
+    {
+        // The pager: 130 players with ties, the local player at #47 (off the first page).
+        Setup();
+        for (int i = 0; i < 130; i++)
+        {
+            string uid = i == 46 ? sharedFake.Uid : "f" + i.ToString("D3");
+            var d = Doc("F" + i, i % 2 == 0 ? SharedBoardLimits.Android : SharedBoardLimits.Ios, 20000 - (i / 3) * 10, 100 + i, 1 + i % 7, 1 + i % 9);
+            d.rounds = i; d.hasRounds = i % 5 != 0;
+            sharedFake.Seed(SharedTable.Main, uid, d);
+        }
+        var svc = SharedLeaderboardService.Instance;
+        var pager = new SharedBoardPager(svc);
+        bool ok = false;
+        pager.Start(SharedTable.Main, SharedColumn.Score, true, r => ok = r);
+        Check("pager: the first page is the service's top 10, more is available",
+              ok && pager.Loaded && pager.Count == 10 && pager.MoreAvailable && !pager.LoadingFirst);
+        Check("pager: the player off the first page: no row held, no rank known (rank 0)",
+              pager.HasPlayer && pager.PlayerIndex < 0 && pager.PlayerRank == 0);
+        sharedFake.AfterLimits.Clear();
+        int pages = 0;
+        while (pager.RequestMore()) pages++;
+        var ids = new HashSet<string>();
+        bool ranks = true;
+        for (int i = 0; i < pager.Count; i++) { ids.Add(pager.Rows[i].playerId); if (pager.Rows[i].rank != i + 1) ranks = false; }
+        bool limits = sharedFake.AfterLimits.Count == pages;
+        foreach (int l in sharedFake.AfterLimits) if (l > SharedBoardLimits.MaxListLimit) limits = false;
+        Check("pager: pages of 25 up to the 100-row cap (10 + 25 + 25 + 25 + 15), then stops",
+              pager.Count == 100 && pages == 4 && pager.AtCap && !pager.MoreAvailable && !pager.RequestMore() && limits);
+        Check("pager: no player repeated across pages (ties included), ranks 1..100", ids.Count == 100 && ranks);
+        int at = pager.PlayerIndex;
+        Check("pager: the player's row is found on a later page and its rank is known",
+              at >= 44 && at <= 46 && pager.Rows[at].playerId == sharedFake.Uid && pager.PlayerRank == at + 1);
+
+        pager.Start(SharedTable.Main, SharedColumn.Dust, false);
+        Check("pager: another sort starts over at the top 10", pager.Count == 10 && pager.Column == SharedColumn.Dust);
+        sharedFake.Fail = SharedResult.Offline;
+        Check("pager: a failed page is asked for, rows stay", pager.RequestMore() && pager.MoreFailed && pager.Count == 10 && pager.MoreAvailable);
+        sharedFake.Fail = null;
+        Check("pager: and a later ask gets it", pager.RequestMore() && !pager.MoreFailed && pager.Count == 35);
+
+        Setup();
+        for (int i = 0; i < 7; i++) sharedFake.Seed(SharedTable.Power, "s" + i, Doc("S" + i, SharedBoardLimits.Android, 500 - i, 10, 1, 1, 3));
+        pager = new SharedBoardPager(SharedLeaderboardService.Instance);
+        pager.Start(SharedTable.Power, SharedColumn.Score, false);
+        Check("pager: a short board has nothing more to load", pager.Count == 7 && !pager.MoreAvailable && !pager.RequestMore() && !pager.HasPlayer && pager.PlayerRank == 0);
+        Setup();
+        sharedFake.Fail = SharedResult.Offline;
+        pager = new SharedBoardPager(SharedLeaderboardService.Instance);
+        pager.Start(SharedTable.Main, SharedColumn.Score, true);
+        Check("pager: offline with no cache fails the first page", pager.Failed && !pager.Loaded && pager.Count == 0);
+
+        // The row model.
+        long nowMs = 1800000000000L;
+        LeaderboardAge.OverrideClockForTests(() => nowMs);
+        var full = new SharedDoc { name = "Kaneda", platform = SharedBoardLimits.Ios, score = 12345, dust = 123456, worlds = 12, season = SeasonConfig.CurrentSeason,
+                                   rounds = 1087, hasRounds = true, updatedAtMs = nowMs - 3 * LeaderboardAge.DayMs };
+        full.run = new SharedRun { ship = 7, hearts = 4, endHearts = 2, pauses = 3, skin = 1, powerUps = LeaderboardRunTag.PowerDust | LeaderboardRunTag.PowerClear };
+        var m = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
+        Check("row model: every number under its label",
+              m.rank == "#12" && m.name == "KANEDA" && m.platform == "ios" && m.score == "12,345" && m.dust == "1,234" && m.worlds == "12"
+              && m.rounds == "1,087" && m.hearts == "4 / 2" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "3D AGO" && m.season == null);
+        Check("row model: the Power-Ups table spells out the boosters", m.powerText == LeaderboardRunTag.PowerUpLabel(LeaderboardRunTag.PowerDust | LeaderboardRunTag.PowerClear)
+              && m.powerText.Contains("CLEAR"));
+        var bare = new SharedDoc { name = "", platform = SharedBoardLimits.Android, worlds = 2, season = 0 };
+        bare.run = SharedRun.Blank();
+        var b = LeaderboardFullRow.From(SharedBoardRows.ToEntry(0, "v", bare, SharedColumn.Worlds, true), SharedTable.Main);
+        Check("row model: what the row does not know is a dash (no rounds field: a dash, not 0)",
+              b.rank == "#--" && b.name == "PILOT" && b.score == LeaderboardFullRow.Dash && b.dust == LeaderboardFullRow.Dash && b.worlds == "2"
+              && b.rounds == LeaderboardFullRow.Dash && b.hearts == LeaderboardFullRow.Dash && b.pauses == LeaderboardFullRow.Dash
+              && b.ship == 0 && b.updated == LeaderboardFullRow.Dash && b.powerText == LeaderboardFullRow.Dash && b.mine);
+        Check("row model: a past season's row carries its badge", b.season == "S1" && b.seasonNumber == 1);
+        var zero = new SharedDoc { name = "Z", platform = SharedBoardLimits.Android, score = 5, rounds = 0, hasRounds = true, updatedAtMs = nowMs };
+        var z = LeaderboardFullRow.From(SharedBoardRows.ToEntry(1, "z", zero, SharedColumn.Score, false), SharedTable.Main);
+        Check("row model: a counted 0 rounds shows 0, today shows TODAY, the main table shows no boosters",
+              z.rounds == "0" && z.updated == LeaderboardAge.Today && z.powerText == LeaderboardFullRow.Dash);
+        LeaderboardAge.OverrideClockForTests(null);
+
+        // The view.
+        Setup();
+        for (int i = 0; i < 130; i++)
+        {
+            string uid = i == 60 ? sharedFake.Uid : "g" + i.ToString("D3");
+            var d = Doc("G" + i, SharedBoardLimits.Android, 30000 - i * 10, 100 + i, 1 + i % 7, 1 + i % 9);
+            d.rounds = 1000 + i; d.hasRounds = true;
+            sharedFake.Seed(SharedTable.Main, uid, d);
+        }
+        for (int i = 0; i < 4; i++) sharedFake.Seed(SharedTable.Power, "h" + i, Doc("H" + i, SharedBoardLimits.Ios, 900 - i, 10, 1, 1, 1));
+        var panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
+        Check("view all: offered on the shared panel", panel.SharedMode && panel.ViewAllButton.gameObject.activeSelf);
+        nativeFake.Available = false;
+        panel.Reload();
+        Check("view all: needs only the shared board, not Play Games / Game Center", panel.ViewAllButton.gameObject.activeSelf);
+        panel.ViewAllButton.onClick.Invoke();
+        var view = LeaderboardFullView.Current;
+        Check("view all: opens the full-screen board on the panel's table and sort, above the panel",
+              view != null && view.Table == SharedTable.Main && view.Column == SharedColumn.Score && LeaderboardPanel.IsOpen
+              && view.GetComponent<Canvas>().sortingOrder > panel.GetComponent<Canvas>().sortingOrder && nativeFake.NativeUICalls.Count == 0);
+        if (view == null) return;
+        Check("view: populated with the first 10 rows, the footer says more is coming",
+              view.CurrentState == LeaderboardFullView.State.Populated && view.RowCount == 10 && view.FooterText == LeaderboardFullView.Footer_Loading);
+        Check("view: each row breaks its numbers out (rank, name, score, dust, worlds, ROUNDS, hearts, pauses, updated)",
+              view.CellText(0, "Rank") == "#1" && view.CellText(0, "Name") == "G0" && view.CellText(0, "Score") == "30,000" && view.CellText(0, "Dust") == "1"
+              && view.CellText(0, "Worlds") == "1" && view.CellText(0, "Rounds") == "1,000" && view.CellText(0, "Hearts") == "3 / 0"
+              && view.CellText(0, "Pauses") == "1" && view.CellText(0, "RoundsLabel") == "ROUNDS" && view.CellText(0, "PowerUps") == null);
+        Check("view: the player's row is pinned, rank unknown while off the loaded pages", view.PlayerRankText == "#--");
+        for (int i = 0; i < 10 && view.RowCount < 100; i++) view.ScrollTo(view.ContentHeight);
+        Check("view: scrolling pages in 25 at a time up to the 100 cap", view.RowCount == 100 && view.FooterText == LeaderboardFullView.FooterCap
+              && view.Pager.Count == 100);
+        Check("view: the player's row is highlighted in the list and its rank is pinned", view.RowHighlighted(60) && !view.RowHighlighted(59)
+              && view.PlayerRankText == "#61");
+        view.Sorts[2].onClick.Invoke();
+        Check("view: a sort switches in place (worlds) and starts at the top", view.Column == SharedColumn.Worlds && view.RowCount == 10 && view.Table == SharedTable.Main);
+        view.Tabs[1].onClick.Invoke();
+        Check("view: the POWER-UPS tab shows its table, no sorts, the boosters cell",
+              view.Table == SharedTable.Power && view.RowCount == 4 && !view.Sorts[0].gameObject.activeSelf
+              && view.CellText(0, "PowerUps") == LeaderboardRunTag.PowerUpLabel(1) && view.FooterText == null);
+        view.Tabs[0].onClick.Invoke();
+        Check("view: MAIN again keeps the last sort", view.Table == SharedTable.Main && view.Column == SharedColumn.Worlds && view.Sorts[0].gameObject.activeSelf);
+        Check("view: the back layer is the view's, above the panel's", ReferenceEquals(BackNavigator.Top, view));
+        Check("view: back closes the view and leaves the panel open", LeaderboardFullView.CloseIfOpen() && !LeaderboardFullView.IsOpen && LeaderboardPanel.IsOpen
+              && ReferenceEquals(BackNavigator.Top, panel));
+        LeaderboardPanel.Close();
+
+        // Offline: the panel's message, RETRY; closing the panel closes the view too.
+        Setup();
+        for (int i = 0; i < 3; i++) sharedFake.Seed(SharedTable.Main, "o" + i, Doc("O" + i, SharedBoardLimits.Android, 100 - i, 10, 1, 1));
+        sharedFake.Fail = SharedResult.Offline;
+        view = LeaderboardFullView.Open(SharedLeaderboardService.Instance, SharedTable.Main, SharedColumn.Score, null, Phone, PhoneSafe);
+        Check("view offline: the panel's own message and RETRY", view.CurrentState == LeaderboardFullView.State.Error
+              && view.MessageText == LeaderboardPanel.ErrorTitle && view.RetryButton != null && view.RowCount == 0);
+        sharedFake.Fail = null;
+        view.RetryButton.onClick.Invoke();
+        Check("view offline: RETRY loads once back online", view.CurrentState == LeaderboardFullView.State.Populated && view.RowCount == 3
+              && view.PlayerRankText == "#--" && view.FooterText == null);
+        LeaderboardPanel.Open(null, null, Phone, PhoneSafe, true, SharedLeaderboardService.Instance);
+        Check("view: opening or closing the panel takes the view with it", !LeaderboardFullView.IsOpen);
+        LeaderboardPanel.Close();
+
+        // The native panel on a device without the shared board: no VIEW ALL (it no longer opens the store's screen).
+        Setup();
+        SharedLeaderboardService.Instance = new SharedLeaderboardService(new NullSharedBoard(), () => 0f);
+        panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
+        Check("view all: not offered without the shared board", !panel.SharedMode && !panel.ViewAllButton.gameObject.activeSelf);
+        LeaderboardPanel.Close();
     }
 
     // A native score mark with its run, in the submitted or the pending record.
@@ -406,7 +560,10 @@ public static class LeaderboardSettingsTest
         Setup();
         SeedBoards();
         sharedFake.Fail = SharedResult.Offline;
-        nativeFake.SetBoard("CgkUScore", new LeaderboardEntry { rank = 1, playerId = "x", playerName = "NATIVEPILOT", value = 5000 });
+        // The store id the service asks for on this build target (Android "CgkUScore", or the iOS id when the editor targets iOS).
+        var nativeService = LeaderboardService.Instance;
+        nativeFake.SetBoard(nativeService.Usable(LeaderboardBoards.TopScore).PlatformId(nativeService.Ios),
+                            new LeaderboardEntry { rank = 1, playerId = "x", playerName = "NATIVEPILOT", value = 5000 });
         panel = LeaderboardPanel.OpenHome(Phone, PhoneSafe, true);
         panel.NativeButton.onClick.Invoke();
         Check("fallback: the action turns the panel into the native board", !panel.SharedMode && panel.NativeButton == null);

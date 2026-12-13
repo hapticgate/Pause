@@ -11,6 +11,10 @@ using UnityEngine;
 //     the Power-Ups table only, any other run to Main only). Improve-only, offline-safe
 //     queue in PlayerPrefs, per table one candidate run per column, debounced, retried with LeaderboardService's
 //     backoff. A queued run leaves only when the server transaction commits.
+//   - Rounds: every finished run that passes the same gates (SubmitRun with finished: the FLIGHT COMPLETE end, not a
+//     mid-run quit or background) adds 1 to its table's lifetime `rounds`, best or not. The count waits on the device
+//     (RoundsKey) and rides on the next write; a rounds-only write is sent when the table's server row of this
+//     season is known. The merge adds the unsent runs to the server's count (never lowered, kept across seasons).
 //   - Failure never blocks or throws: the run stays queued, the panel falls back to the native boards.
 //   - Reading uses the caching rule: a (table, sort) page is reused for CacheSeconds, a forced refresh is limited
 //     to once per MinRefreshSeconds, and a failed load serves the last page with its age.
@@ -22,6 +26,8 @@ public sealed class SharedLeaderboardService
     public const string PendingKey = "sharedlb_pending";
     // Device-local JSON: the last server documents this device saw.
     public const string SubmittedKey = "sharedlb_submitted";
+    // Device-local JSON: per table, the finished runs counted for `rounds` that the server has not taken yet.
+    public const string RoundsKey = "sharedlb_rounds";
     // The Firebase uid the submitted records belong to.
     public const string BoundUidKey = "sharedlb_uid";
     public const string CachePrefix = "sharedlb_cache_";
@@ -122,9 +128,21 @@ public sealed class SharedLeaderboardService
         public int rejected;
         public float nextSendAt;
         public float lastWriteAt = -1e9f;
+        // A write that carried unsent rounds came back without taking them (the server row is from a newer season):
+        // no rounds-only retry until the next counted run.
+        public bool roundsStuck;
     }
 
     readonly Lane[] lanes = { new Lane(), new Lane() };
+
+    [Serializable]
+    sealed class RoundsStore
+    {
+        public int main;
+        public int power;
+        public int Of(SharedTable t) { return t == SharedTable.Power ? power : main; }
+        public void Set(SharedTable t, int v) { if (t == SharedTable.Power) power = v; else main = v; }
+    }
     float flushDueAt = -1f;
     bool signingIn;
     float nextSignInAt;
@@ -189,17 +207,78 @@ public sealed class SharedLeaderboardService
         var queued = LoadStore(PendingKey).Of(table);
         return Math.Max(store.Metric(column), queued.Metric(column));
     }
-    public bool HasPending { get { var s = LoadStore(PendingKey); return !s.main.IsEmpty || !s.power.IsEmpty; } }
+    public bool HasPending
+    {
+        get
+        {
+            var s = LoadStore(PendingKey);
+            return !s.main.IsEmpty || !s.power.IsEmpty || RoundsDue(SharedTable.Main) || RoundsDue(SharedTable.Power);
+        }
+    }
+
+    // ---- rounds ----
+
+    static RoundsStore LoadRounds()
+    {
+        string json = PlayerPrefs.GetString(RoundsKey, "");
+        if (!string.IsNullOrEmpty(json))
+        {
+            try { var r = JsonUtility.FromJson<RoundsStore>(json); if (r != null) return r; }
+            catch (Exception) { }
+        }
+        return new RoundsStore();
+    }
+
+    static void SaveRounds(RoundsStore r)
+    {
+        if (r.main <= 0 && r.power <= 0) PlayerPrefs.DeleteKey(RoundsKey);
+        else PlayerPrefs.SetString(RoundsKey, JsonUtility.ToJson(r));
+    }
+
+    // Finished runs counted on this device that the server has not taken yet.
+    public int UnsentRounds(SharedTable table) { return Math.Max(0, LoadRounds().Of(table)); }
+
+    // The lifetime rounds this device knows for the table: the server's count it last saw plus what it still owes.
+    public int LocalRounds(SharedTable table)
+    {
+        long n = (long)Math.Max(0, LoadStore(SubmittedKey).Of(table).rounds) + UnsentRounds(table);
+        return (int)Math.Min(SharedBoardLimits.MaxRounds, n);
+    }
+
+    // Unsent rounds may go up on their own (a rounds-only write) only onto a known row of this season: a new row
+    // needs a best, and an older season's row is replaced by the season's first best, which carries the count.
+    bool RoundsDue(SharedTable table)
+    {
+        if (UnsentRounds(table) <= 0 || lanes[(int)table].roundsStuck) return false;
+        var known = LoadStore(SubmittedKey).Of(table);
+        return known.IsFull && known.EffectiveSeason >= SeasonConfig.CurrentSeason;
+    }
+
+    void CountRound(SharedTable table)
+    {
+        var r = LoadRounds();
+        r.Set(table, (int)Math.Min(SharedBoardLimits.MaxRounds, (long)Math.Max(0, r.Of(table)) + 1));
+        SaveRounds(r);
+        var lane = lanes[(int)table];
+        lane.roundsStuck = false;
+        lane.failures = 0;
+        lane.nextSendAt = 0f;
+        PrefsSaver.SaveNow();   // a run end: must survive the app being killed
+        if (RoundsDue(table) && flushDueAt < 0f) flushDueAt = clock() + DebounceSeconds;
+    }
 
     // ---- offering runs ----
 
     // Offers a finished run (LeaderboardService.SubmitRun calls this after its own gates). Returns how many
-    // columns the run is now queued for.
-    public int OfferRun(LeaderboardRunStats run)
+    // columns the run is now queued for. `finished`: the run ended (FLIGHT COMPLETE), so it adds 1 to its table's
+    // lifetime rounds whether or not it improves a best. A mid-run offer (quit or background with a new best) is
+    // not finished and counts nothing, so a run is counted once.
+    public int OfferRun(LeaderboardRunStats run, bool finished = false)
     {
         if (!Enabled || deleting) return 0;
         if (LeaderboardService.SubmissionBlocked()) return 0;
         var table = run.PoweredUp ? SharedTable.Power : SharedTable.Main;
+        if (finished) CountRound(table);
         return OfferCandidate(table, SharedRun.From(run));
     }
 
@@ -219,6 +298,7 @@ public sealed class SharedLeaderboardService
         }
         if (taken > 0) pending.Offer(filtered);
         if (taken == 0) return 0;
+        lanes[(int)table].roundsStuck = false;
         SaveStore(PendingKey, pendingStore);
         var lane = lanes[(int)table];
         lane.failures = 0;
@@ -272,7 +352,7 @@ public sealed class SharedLeaderboardService
         {
             var store = LoadStore(PendingKey);
             var overlay = store.Of(table);
-            if (overlay.IsEmpty) continue;
+            if (overlay.IsEmpty && !RoundsDue(table)) continue;
             var lane = lanes[(int)table];
             if (lane.inFlight)
             {
@@ -290,6 +370,8 @@ public sealed class SharedLeaderboardService
             UploadCount++;
             var sent = overlay.Clone();
             sent.season = SeasonConfig.CurrentSeason;   // every write says its season (the rules' overwrite rule)
+            sent.newRounds = UnsentRounds(table);        // added to the server's count by the merge
+            sent.rounds = LocalRounds(table);            // the device's own view: a floor (never below max(local, server))
             var t = table;
             string name = SharedBoardLimits.CleanName(PlayerName(), Backend.UserId);
             Backend.Upload(t, name, sent, (result, doc) => OnUploaded(t, sent, result, doc));
@@ -335,6 +417,15 @@ public sealed class SharedLeaderboardService
                 lane.lastWriteAt = clock();
                 var submittedStore = LoadStore(SubmittedKey);
                 if (doc != null && doc.IsFull) { var cur = submittedStore.Of(table); CopyInto(cur, doc); SaveStore(SubmittedKey, submittedStore); }
+                // The runs the write carried leave the device's count; runs counted while it was in flight stay.
+                int added = doc != null ? doc.roundsAdded : 0;
+                if (added > 0)
+                {
+                    var rs = LoadRounds();
+                    rs.Set(table, Math.Max(0, rs.Of(table) - added));
+                    SaveRounds(rs);
+                }
+                else if (sent.newRounds > 0) lane.roundsStuck = true;
                 var pendingStore = LoadStore(PendingKey);
                 var pending = pendingStore.Of(table);
                 var known = LoadStore(SubmittedKey).Of(table);
@@ -344,7 +435,7 @@ public sealed class SharedLeaderboardService
                 InvalidateCache(table);
                 PrefsSaver.MarkDirty();
                 Debug.Log("[SharedBoard] uploaded to " + SharedBoardLimits.Collection(table) + ".");
-                if (!pending.IsEmpty && flushDueAt < 0f) flushDueAt = clock() + DebounceSeconds;
+                if ((!pending.IsEmpty || RoundsDue(table)) && flushDueAt < 0f) flushDueAt = clock() + DebounceSeconds;
                 if (Uploaded != null) Uploaded(table);
                 return;
             }
@@ -381,6 +472,9 @@ public sealed class SharedLeaderboardService
         target.score = source.score; target.dust = source.dust; target.worlds = source.worlds;
         target.run = source.run;
         target.season = source.season;
+        target.rounds = source.rounds;
+        target.hasRounds = source.hasRounds;
+        target.newRounds = 0;
         target.legacy = false;
     }
 
@@ -391,6 +485,9 @@ public sealed class SharedLeaderboardService
         string id = Backend.UserId;
         if (string.IsNullOrEmpty(id) || PlayerPrefs.GetString(BoundUidKey, "") == id) return;
         if (LeaderboardService.SubmissionBlocked()) return;
+        // Another account signed in on this device: the runs counted for the last one are not this one's.
+        if (!string.IsNullOrEmpty(PlayerPrefs.GetString(BoundUidKey, ""))) PlayerPrefs.DeleteKey(RoundsKey);
+        foreach (var lane in lanes) lane.roundsStuck = false;
         SaveStore(SubmittedKey, new Store());
         PlayerPrefs.SetString(BoundUidKey, id);
         PrefsSaver.SaveNow();
@@ -610,6 +707,7 @@ public sealed class SharedLeaderboardService
             {
                 PlayerPrefs.DeleteKey(PendingKey);
                 PlayerPrefs.DeleteKey(SubmittedKey);
+                PlayerPrefs.DeleteKey(RoundsKey);
                 PlayerPrefs.DeleteKey(BoundUidKey);
                 InvalidateCache(SharedTable.Main);
                 InvalidateCache(SharedTable.Power);
