@@ -601,6 +601,17 @@ public static class LevelPlayProviderTest
             Check("Android gradle: the LevelPlay SDK and Unity Ads adapter from the dependency files",
                 sdkSpec.Length > 0 && uaSpec.Length > 0 && gradle.Contains("'" + sdkSpec + "'") && gradle.Contains("'" + uaSpec + "'")
                 && gradle.Contains("play-services-ads-identifier"));
+            string admobXml = Path.Combine(Application.dataPath, "LevelPlay/Editor/ISAdMobAdapterDependencies.xml");
+            Check("AdMob adapter dependency file is installed", File.Exists(admobXml));
+            if (File.Exists(admobXml))
+            {
+                string am = File.ReadAllText(admobXml);
+                var amSpec = Regex.Match(am, "spec=\"(com\\.unity3d\\.ads-mediation:admob-adapter:[^\"]+)\"").Groups[1].Value;
+                Check("AdMob adapter: gradle and AdsIosPods equal the dependency file",
+                    amSpec.Length > 0 && gradle.Contains("'" + amSpec + "'")
+                    && am.Contains("name=\"" + AdsIosPods.AdMobAdapterPod + "\" version=\"" + AdsIosPods.AdMobAdapterPodVersion + "\"")
+                    && AdsIosPods.Podfile().Contains("pod '" + AdsIosPods.AdMobAdapterPod + "', '" + AdsIosPods.AdMobAdapterPodVersion + "'"));
+            }
             Check("Android gradle: the kotlin-bom line and the androidx.fragment 1.6.2 force stay",
                 gradle.Contains("implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')")
                 && File.ReadAllText(Path.Combine(Application.dataPath, "Editor/AndroidxFragmentDependencies.xml")).Contains("androidx.fragment:fragment:1.6.2"));
