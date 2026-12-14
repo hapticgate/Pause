@@ -89,22 +89,30 @@ public class playerIsDead : MonoBehaviour
             // upgrade first (UpgradeOfferRules): BUY when affordable, else the
             // SHORT card (price, balance, shortfall, "buy it in the Space Dock";
             // nothing sold in a run). Either answer goes on to the results.
+            // On the FIRST death of a streak, a run that earned more than 50
+            // dust may get the same card framed as an extra heart instead
+            // (UpgradeOfferRules.ShouldOfferFirstDeathHeart). One card at most.
             UpgradeOfferRules.Candidate offer;
             bool offerAffordable;
             if (score.paysRealDust)
             {
                 UpgradeOfferStore.RunDied();
-                if (UpgradeOfferStore.TryGetOffer(out offer, out offerAffordable))
+                bool heart = UpgradeOfferStore.TryGetFirstDeathHeart(score.paysRealDust, results.dustWon, out offer);
+                offerAffordable = heart;
+                if (heart || UpgradeOfferStore.TryGetOffer(out offer, out offerAffordable))
                 {
                     float balance = PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey);
-                    UpgradeOfferCard.Show(canvas.transform, deathHighScoreText.font, offer, balance, bought =>
+                    var chosen = offer;
+                    System.Action<bool> onDone = bought =>
                     {
                         // The panel's TOTAL line is built from this: keep it the real balance.
-                        if (bought) results.dustAtStart -= offer.price;
+                        if (bought) results.dustAtStart -= chosen.price;
                         DeathPanelView.Build(canvas.transform, deathScoreText, deathSpareText,
                                              deathHighScoreText, FindButton("Replay"), FindButton("MainMenu"), results);
                         RevealResults(canvas);
-                    });
+                    };
+                    if (heart) UpgradeOfferCard.ShowHeart(canvas.transform, deathHighScoreText.font, chosen, balance, onDone);
+                    else UpgradeOfferCard.Show(canvas.transform, deathHighScoreText.font, chosen, balance, onDone);
                     RevealResults(canvas);
                     return;
                 }

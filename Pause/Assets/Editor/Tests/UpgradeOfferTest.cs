@@ -28,6 +28,9 @@ public static class UpgradeOfferTest
             Card();
             ShortOffer();
             ShadowAndReveal();
+            FirstDeathHeartRules();
+            FirstDeathHeartStore();
+            FirstDeathHeartCard();
         }
         Debug.Log("[OFFER] failures: " + fails);
         return fails;
@@ -352,6 +355,179 @@ public static class UpgradeOfferTest
         finally
         {
             DustOffer.NextUpgradeBadge = wiredBadge;
+            Object.DestroyImmediate(canvasGo);
+            ClearShips();
+        }
+    }
+
+    // ---- the first-death heart offer (UpgradeOfferRules.ShouldOfferFirstDeathHeart) ----
+
+    static R.State FirstDeath(int declined = 0) { return new R.State { streak = 1, declined = declined, lastRunDied = true }; }
+
+    static void FirstDeathHeartRules()
+    {
+        R.Candidate c;
+        var sel = Skin(3, 1, 50f);
+        Check("heart: 1st death, 51 earned, affordable, adds a heart -> offered",
+              R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 51f, 500f, sel, 1, out c) && c.shipId == 3 && c.skin == 1);
+        Check("heart: exactly 50 earned -> none (MORE than 50)", !R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 50f, 500f, sel, 1, out c));
+        Check("heart: 0 earned -> none", !R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 0f, 500f, sel, 1, out c));
+        Check("heart: can't afford -> none (no SHORT kind for this trigger)",
+              !R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 51f, 49f, sel, 1, out c));
+        Check("heart: exact balance is affordable", R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 51f, 50f, sel, 1, out c));
+        Check("heart: next step adds no heart -> none", !R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 999f, 9999f, sel, 0, out c));
+        Check("heart: a colourless step (limit break) -> none",
+              !R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 999f, 99999f, new R.Candidate { shipId = 3, skin = 0, price = 900f }, 1, out c));
+        Check("heart: nothing left -> none", !R.ShouldOfferFirstDeathHeart(true, FirstDeath(), 999f, 99999f, default(R.Candidate), 1, out c));
+        Check("heart: Options toggle off -> none", !R.ShouldOfferFirstDeathHeart(false, FirstDeath(), 999f, 99999f, sel, 1, out c));
+        Check("heart: only on the 1st death of a streak (not 0, not 2: the normal offer's)",
+              !R.ShouldOfferFirstDeathHeart(true, Streak(0), 999f, 99999f, sel, 1, out c)
+              && !R.ShouldOfferFirstDeathHeart(true, Streak(2), 999f, 99999f, sel, 1, out c)
+              && !R.ShouldOfferFirstDeathHeart(true, Streak(3), 999f, 99999f, sel, 1, out c));
+        Check("heart: after any decline this cycle -> none", !R.ShouldOfferFirstDeathHeart(true, FirstDeath(1), 999f, 99999f, sel, 1, out c)
+              && !R.ShouldOfferFirstDeathHeart(true, FirstDeath(3), 999f, 99999f, sel, 1, out c));
+        Check("heart: never on the same death as a normal offer (death 1 is never due)", !R.Due(FirstDeath()));
+
+        // a whole schedule: heart offered at death 1 and declined -> the normal offers come at 4 and 8, then stop
+        var s = default(R.State);
+        var heartAt = new List<int>(); var normalAt = new List<int>();
+        for (int death = 1; death <= 30; death++)
+        {
+            s = R.OnDeath(R.OnRunStart(s));
+            bool h = R.ShouldOfferFirstDeathHeart(true, s, 100f, 500f, sel, 1, out c);
+            bool n = R.Due(s);
+            if (h) heartAt.Add(death);
+            if (n) normalAt.Add(death);
+            if (h || n) s = R.OnDeclined(s);
+        }
+        Check("heart declined: normal offers at 4 and 8 only, one offer per death, 3 in all",
+              heartAt.Count == 1 && heartAt[0] == 1 && normalAt.Count == 2 && normalAt[0] == 4 && normalAt[1] == 8);
+        s = R.OnRunStart(R.OnRunStart(s));   // a run that is not a death breaks the streak
+        s = R.OnDeath(R.OnRunStart(s));
+        Check("heart declined: a new streak's 1st death does not offer it again", s.streak == 1 && !R.ShouldOfferFirstDeathHeart(true, s, 100f, 500f, sel, 1, out c));
+        s = R.OnBought(s);
+        s = R.OnDeath(R.OnRunStart(s));
+        Check("heart: a buy starts a new cycle, the next 1st death may offer it again", R.ShouldOfferFirstDeathHeart(true, s, 100f, 500f, sel, 1, out c));
+    }
+
+    static void FirstDeathHeartStore()
+    {
+        DeveloperUnlocks.SetEnabled(false);
+        ClearShips();
+        PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+        ShipId.Equip(1);
+        float price = ShipSkins.PriceOf(1, 1);
+        Check("heart store: precondition, the first colour adds a heart and the second none",
+              SkinHearts.GainIfBought(1, 1) > 0 && price == ShipSkins.FirstColourPrice);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, price + 10f);
+        R.Candidate c, other; bool affordable; ShipOfferRules.Offer ship;
+        UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+
+        Check("heart store: 1st death, 51 earned, affordable -> the flown ship's first colour",
+              UpgradeOfferStore.TryGetFirstDeathHeart(true, 51f, out c) && c.shipId == 1 && c.skin == 1 && c.price == price);
+        Check("heart store: and no other offer on that death (normal, SHORT, ship)",
+              !UpgradeOfferStore.TryGetOffer(out other, out affordable) && !ShipOfferStore.TryGetOffer(out ship));
+        Check("heart store: 50 earned -> none", !UpgradeOfferStore.TryGetFirstDeathHeart(true, 50f, out c));
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, price - 1f);
+        Check("heart store: can't afford -> none, and no SHORT card on the 1st death",
+              !UpgradeOfferStore.TryGetFirstDeathHeart(true, 51f, out c) && !UpgradeOfferStore.TryGetOffer(out other, out affordable));
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100000f);
+        UpgradeOfferStore.Enabled = false;
+        Check("heart store: Options toggle off -> none", !UpgradeOfferStore.TryGetFirstDeathHeart(true, 999f, out c));
+        UpgradeOfferStore.Enabled = true;
+        Check("heart store: a tutorial / practice run (no real dust) -> none", !UpgradeOfferStore.TryGetFirstDeathHeart(false, 999f, out c));
+        DeveloperUnlocks.SetEnabled(true);
+        Check("heart store: developer mode (and the marketing autopilot's runs) -> none", !UpgradeOfferStore.TryGetFirstDeathHeart(true, 999f, out c));
+        DeveloperUnlocks.SetEnabled(false);
+        ClearShips();
+        PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100000f);
+        UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+
+        // next step is not a heart: colour 1 owned, colour 2 adds none
+        PlayerPrefs.SetInt(ShipSkins.OwnedKey(1, 1), 1);
+        Check("heart store: next colour adds no heart -> none",
+              SkinHearts.GainIfBought(1, 2) == 0 && !UpgradeOfferStore.TryGetFirstDeathHeart(true, 999f, out c));
+        // fully coloured: nothing, and no ship offer on the 1st death either
+        for (int n = 1; n < ShipSkins.CountFor(1); n++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(1, n), 1);
+        var wired = DustOffer.NextUpgradePrice;
+        DustOffer.NextUpgradePrice = id => null;
+        Check("heart store: ship fully coloured -> nothing, no ship offer",
+              !UpgradeOfferStore.TryGetFirstDeathHeart(true, 999f, out c) && !UpgradeOfferStore.TryGetOffer(out other, out affordable)
+              && !ShipOfferStore.TryGetOffer(out ship));
+        DustOffer.NextUpgradePrice = wired;
+        for (int n = 1; n < ShipSkins.PerShip; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(1, n));
+
+        // not taken at death 1 (only 40 earned): the 2nd death in a row is the normal offer, never a duplicate
+        Check("heart store: 40 earned at death 1 -> none", !UpgradeOfferStore.TryGetFirstDeathHeart(true, 40f, out c));
+        UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+        Check("heart store: 2nd death in a row -> the normal offer, not the heart one",
+              UpgradeOfferStore.TryGetOffer(out other, out affordable) && affordable && other.skin == 1
+              && !UpgradeOfferStore.TryGetFirstDeathHeart(true, 999f, out c));
+        ClearShips();
+    }
+
+    static void FirstDeathHeartCard()
+    {
+        DeveloperUnlocks.SetEnabled(false);
+        ClearShips();
+        PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+        ShipId.Equip(1);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1000f);
+        UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+        R.Candidate c;
+        if (!UpgradeOfferStore.TryGetFirstDeathHeart(true, 120f, out c)) { Check("heart card: an offer to draw", false); ClearShips(); return; }
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var canvasGo = new GameObject("~UpgradeOfferHeartCanvas", typeof(RectTransform), typeof(Canvas));
+        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        try
+        {
+            int heartsNow = ShipLives.Max(1);
+            int doneCount = 0; bool doneBought = true;
+            var card = UpgradeOfferCard.ShowHeart(canvasGo.transform, font, c, 1000f, b => { doneCount++; doneBought = b; });
+            var texts = card.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Check("heart card: leads with +1 HEART, then the next run's hearts (" + (card.HeartsText != null ? card.HeartsText.text : "-") + ")",
+                  card.IsHeart && !card.IsShort && card.HeadingText.text == "+1 HEART"
+                  && card.HeartsText != null && card.HeartsText.text == "YOUR NEXT RUN STARTS WITH " + (heartsNow + 1) + " HEARTS"
+                  && UpgradeOfferCard.NextRunLine(1) == "YOUR NEXT RUN STARTS WITH 1 HEART");
+            Check("heart card: ship and colour, price, balance, BUY / NO THANKS",
+                  System.Array.Exists(texts, t => t.text == c.title) && System.Array.Exists(texts, t => t.text == c.detail)
+                  && System.Array.Exists(texts, t => t.text == UpgradeOfferCard.PriceLine(c.price))
+                  && card.BalanceText.text == UpgradeOfferCard.BalanceLine(1000f, c.price)
+                  && card.BuyButton != null && card.DeclineButton != null && card.Ready
+                  && card.Shadow != null && card.Shadow.Skin == c.skin);
+            card.DeclineButton.onClick.Invoke();
+            Check("heart card: NO THANKS goes on to the results and is a decline in the shared backoff",
+                  doneCount == 1 && !doneBought && UpgradeOfferStore.Load().declined == 1 && !ShipSkins.IsOwned(1, c.skin));
+            R.Candidate other; bool affordable;
+            UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+            Check("heart declined: the 2nd death in a row offers nothing (the normal schedule now waits for 4)",
+                  !UpgradeOfferStore.TryGetOffer(out other, out affordable) && !UpgradeOfferStore.TryGetFirstDeathHeart(true, 999f, out other));
+            UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+            UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+            Check("heart declined: the 4th death in a row is the normal offer", UpgradeOfferStore.TryGetOffer(out other, out affordable));
+
+            // BUY: bought, the heart is the ship's, the cycle restarts
+            ClearShips();
+            PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+            PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1000f);
+            UpgradeOfferStore.RunStarted(); UpgradeOfferStore.RunDied();
+            doneCount = 0; doneBought = false;
+            card = UpgradeOfferCard.ShowHeart(canvasGo.transform, font, c, 1000f, b => { doneCount++; doneBought = b; });
+            card.BuyButton.onClick.Invoke();
+            card.StepReveal(float.MaxValue);
+            Check("heart card: BUY spends, grants the colour and its heart, resets the backoff",
+                  doneCount == 1 && doneBought && ShipSkins.IsOwned(1, c.skin) && ShipLives.Max(1) == heartsNow + 1
+                  && Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 1000f - c.price)
+                  && UpgradeOfferStore.Load().streak == 0 && UpgradeOfferStore.Load().declined == 0);
+
+            // the balance moved under it: never a heart-framed SHORT card
+            var shortCard = UpgradeOfferCard.ShowHeart(canvasGo.transform, font, Skin(1, 1, 50f), 10f, b => { });
+            Check("heart card: unaffordable falls back to the plain SHORT kind", !shortCard.IsHeart && shortCard.IsShort);
+            Object.DestroyImmediate(shortCard.gameObject);
+        }
+        finally
+        {
             Object.DestroyImmediate(canvasGo);
             ClearShips();
         }

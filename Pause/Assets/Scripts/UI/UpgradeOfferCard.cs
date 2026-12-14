@@ -17,6 +17,12 @@ using UnityEngine.UI;
 // no real money, nothing in a run: the upgrade, its price, the balance and how
 // much is missing, and "BUY IT IN THE SPACE DOCK", with one CONTINUE that goes
 // on to the results (and counts as a decline in the offer backoff).
+//
+// HEART kind (ShowHeart; UpgradeOfferRules.ShouldOfferFirstDeathHeart, the
+// first death of a streak): the same BUY card, led by what it buys -- the
+// title slab reads "+1 HEART" in gold, then the ship in its new colour, the
+// ship and colour, "YOUR NEXT RUN STARTS WITH N HEARTS", the price and
+// balance, BUY / NO THANKS. Answers count exactly as on the BUY card.
 public class UpgradeOfferCard : MonoBehaviour
 {
     public const string RootName = "UpgradeOffer";
@@ -33,6 +39,24 @@ public class UpgradeOfferCard : MonoBehaviour
 
     public static string BuyLabel { get { return "BUY"; } }
     public static string DeclineLabel { get { return "NO THANKS"; } }
+
+    // The HEART kind's heading: "+1 HEART" ("+2 HEARTS" if a colour ever adds two).
+    public static string HeartHeading(UpgradeOfferRules.Candidate c)
+    {
+        int gain = Mathf.Max(1, SkinHearts.GainIfBought(c.shipId, c.skin));
+        return "+" + gain + " " + SkinHearts.HeartsWord(gain);
+    }
+
+    // "YOUR NEXT RUN STARTS WITH 3 HEARTS": the flown ship's hearts after the buy.
+    public static string NextRunLine(int hearts)
+    {
+        return "YOUR NEXT RUN STARTS WITH " + hearts + " " + SkinHearts.HeartsWord(hearts);
+    }
+
+    public static string NextRunLine(UpgradeOfferRules.Candidate c)
+    {
+        return NextRunLine(ShipLives.Max(c.shipId) + SkinHearts.GainIfBought(c.shipId, c.skin));
+    }
 
     public static string PriceLine(float price) { return "PRICE  " + Mathf.RoundToInt(price).ToString("N0"); }
 
@@ -75,6 +99,10 @@ public class UpgradeOfferCard : MonoBehaviour
     // NO THANKS, or CONTINUE on the SHORT kind.
     public Button DeclineButton { get; private set; }
     public bool IsShort { get; private set; }
+    // The first-death HEART kind (ShowHeart): a BUY card led by "+1 HEART".
+    public bool IsHeart { get; private set; }
+    public Text HeadingText { get; private set; }
+    public Text HeartsText { get; private set; }
     // The upgrade's shadow (always present, every kind).
     public OfferShipShadow Shadow { get; private set; }
     // BUY went through: the shadow is revealing into the colour (ShipOfferCard's reveal), then the card closes.
@@ -104,6 +132,19 @@ public class UpgradeOfferCard : MonoBehaviour
     public static UpgradeOfferCard Show(Transform canvasRoot, Font font, UpgradeOfferRules.Candidate offer,
                                         float balance, Action<bool> onDone)
     {
+        return Create(canvasRoot, font, offer, balance, onDone, false);
+    }
+
+    // The first-death HEART kind (see the header). Falls back to the plain kinds if the balance moved under it.
+    public static UpgradeOfferCard ShowHeart(Transform canvasRoot, Font font, UpgradeOfferRules.Candidate offer,
+                                             float balance, Action<bool> onDone)
+    {
+        return Create(canvasRoot, font, offer, balance, onDone, true);
+    }
+
+    static UpgradeOfferCard Create(Transform canvasRoot, Font font, UpgradeOfferRules.Candidate offer,
+                                   float balance, Action<bool> onDone, bool heart)
+    {
         var old = canvasRoot.Find(RootName);
         if (old != null) DestroyImmediate(old.gameObject);
 
@@ -120,6 +161,7 @@ public class UpgradeOfferCard : MonoBehaviour
         card.font = font;
         card.group = root.GetComponent<CanvasGroup>();
         card.IsShort = !CanBuy(offer, balance);
+        card.IsHeart = heart && !card.IsShort;
         card.Build(rootRt, balance);
         card.Refit();
         card.shownAt = Time.unscaledTime;
@@ -150,9 +192,12 @@ public class UpgradeOfferCard : MonoBehaviour
 
         var slab = NewImage("TitleSlab", panel, Load("dp_slab_info"), Color.white);   // a neutral title (TagPalette)
         Place(slab.rectTransform, Centered(0f, 172f + Drop, 600f, 80f));
-        var heading = NewText("Heading", panel, IsShort ? ShortHeading : "UPGRADE OFFER", 36, AkiraPalette.Bone, TextAnchor.MiddleCenter);
-        Place(heading.rectTransform, Centered(0f, 174f + Drop, 560f, 56f));
+        var heading = IsHeart
+            ? NewText("Heading", panel, HeartHeading(offer), 48, DockArt.Gold, TextAnchor.MiddleCenter)
+            : NewText("Heading", panel, IsShort ? ShortHeading : "UPGRADE OFFER", 36, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+        Place(heading.rectTransform, Centered(0f, 174f + Drop, 560f, IsHeart ? 64f : 56f));
         Outline(heading.gameObject, AkiraPalette.Ink, 2f);
+        HeadingText = heading;
 
         Shadow = OfferShipShadow.Build(panel, font, offer.shipId, ShadowSkin(offer), new Vector2(0f, BerthY),
                                        BerthW, BerthH, HullSize, BadgeFor(offer));
@@ -166,12 +211,13 @@ public class UpgradeOfferCard : MonoBehaviour
         Fit(detail, 14, 22);
         Place(detail.rectTransform, Centered(0f, 32f - Drop, 560f, 40f));
 
-        string heartsText = HeartsLine(offer);
+        string heartsText = IsHeart ? NextRunLine(offer) : HeartsLine(offer);
         if (heartsText.Length > 0)
         {
             var hearts = NewText("Hearts", panel, heartsText, 24, DockArt.Gold, TextAnchor.MiddleCenter);
             Fit(hearts, 16, 24);
             Place(hearts.rectTransform, Centered(0f, 0f - Drop, 560f, 28f));
+            HeartsText = hearts;
         }
 
         var price = NewText("Price", panel, PriceLine(offer.price), 38, AkiraPalette.Amber, TextAnchor.MiddleCenter);
