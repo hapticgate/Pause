@@ -72,6 +72,20 @@ public static class UpgradeOfferStore
         return UpgradeOfferRules.ShouldOfferAny(Enabled, Load(), balance, selected, out offer, out affordable);
     }
 
+    // The first death of a streak (UpgradeOfferRules.ShouldOfferFirstDeathHeart): the flown ship's next colour,
+    // when it adds a heart, is affordable, and the run that just ended (`runDustEarned`, the death panel's "+"
+    // figure) earned more than 50 dust. Only the BUY kind; nothing in developer mode (the marketing autopilot's
+    // runs too) or a run that pays no real dust (the tutorial, practice).
+    public static bool TryGetFirstDeathHeart(bool paysRealDust, float runDustEarned, out UpgradeOfferRules.Candidate offer)
+    {
+        offer = default(UpgradeOfferRules.Candidate);
+        if (!paysRealDust || DeveloperUnlocks.Enabled) return false;
+        var selected = NextSkin(ShipId.Equipped());
+        int gain = selected.price > 0f && selected.skin > 0 ? SkinHearts.GainIfBought(selected.shipId, selected.skin) : 0;
+        float balance = PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey);
+        return UpgradeOfferRules.ShouldOfferFirstDeathHeart(Enabled, Load(), runDustEarned, balance, selected, gain, out offer);
+    }
+
     // The flown ship's next upgrade: its next colour, else (past the last colour) the step DustOffer.NextUpgradePrice
     // names (a limit-break step once that is wired; skin 0: the card never buys it). price 0 = none.
     public static UpgradeOfferRules.Candidate NextUpgrade(int id)

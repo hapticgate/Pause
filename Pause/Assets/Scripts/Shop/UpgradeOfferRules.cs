@@ -1,5 +1,5 @@
 // The decision logic of the "upgrade offer" shown after a second death in a
-// row (UpgradeOfferStore wires it to the save, UpgradeOfferCard draws it).
+// row, and of its first-death heart variant (below) (UpgradeOfferStore wires it to the save, UpgradeOfferCard draws it).
 // Plain C#, no Unity types, so UpgradeOfferTest can drive every branch.
 //
 // WHEN: the player has died in StreakForFirstOffer runs in a row, the Options
@@ -31,6 +31,29 @@
 // resets the cycle. Breaking the streak (a run that is not a death) resets
 // the streak but keeps the decline count, so a player who keeps saying no
 // needs ever longer streaks.
+//
+// FIRST-DEATH HEART (ShouldOfferFirstDeathHeart): the same card, one death
+// early, framed as an extra heart. On the 1st death of a streak (streak == 1)
+// it is offered when ALL of these hold:
+//   the Options toggle is on, and no offer was declined this cycle
+//     (declined == 0: it is only ever the cycle's opening offer);
+//   the run that just ended earned MORE than FirstDeathDustEarned (50) dust
+//     (the death panel's "+" figure: the run's pickups and flight dust plus
+//     its end-of-run score bonus; a rewarded double-dust comes later and does
+//     not count);
+//   the flown ship's next upgrade is a colour that adds a heart
+//     (SkinHearts.GainIfBought > 0, after the ship's cap);
+//   the player can afford it (balance after the run >= price).
+// Otherwise nothing is shown on that death: never the SHORT card, never the
+// ship offer (both wait for the normal schedule, which is not due at 1).
+// It is an offer in this same backoff: BUY resets the cycle as any buy does;
+// NO THANKS (or Back) is a decline, so the normal schedule then waits for 4
+// deaths in a row, then 8, and the first-death heart is not offered again
+// until a buy starts a new cycle. Being death 1 of a streak, it can never
+// fall on the same death as a normal offer (due at 2+), so one death screen
+// never shows two offers. Skipped wherever the normal offer is: developer
+// mode (which covers the marketing autopilot's runs), the tutorial and
+// practice runs (no real dust: the store is never asked).
 public static class UpgradeOfferRules
 {
     public const int StreakForFirstOffer = 2;
@@ -38,6 +61,8 @@ public static class UpgradeOfferRules
     public const int MaxDeclines = 3;
     // The streak counter stops here; far past the last threshold (8).
     public const int StreakCap = 1000;
+    // The first-death heart offer needs a run that earned MORE than this.
+    public const float FirstDeathDustEarned = 50f;
 
     public struct Candidate
     {
@@ -137,6 +162,25 @@ public static class UpgradeOfferRules
         affordable = false;
         if (!settingOn || !Due(s)) return false;
         return ChooseAny(balance, selected, out chosen, out affordable);
+    }
+
+    // The 1st death of a streak, in a cycle with no decline yet: the moment for the first-death heart offer.
+    public static bool FirstDeathHeartDue(State s)
+    {
+        return s.streak == 1 && s.declined == 0;
+    }
+
+    // The first-death heart offer (see the header). `runDustEarned`: what the run that just ended earned;
+    // `heartsGained`: what buying `selected` adds to the ship's hearts (SkinHearts.GainIfBought).
+    // Only the BUY kind: a colour that adds a heart, within the balance; never the SHORT card.
+    public static bool ShouldOfferFirstDeathHeart(bool settingOn, State s, float runDustEarned, float balance,
+                                                  Candidate selected, int heartsGained, out Candidate chosen)
+    {
+        chosen = default(Candidate);
+        if (!settingOn || !FirstDeathHeartDue(s)) return false;
+        if (!(runDustEarned > FirstDeathDustEarned)) return false;
+        if (selected.skin <= 0 || heartsGained <= 0) return false;
+        return Choose(balance, selected, out chosen);
     }
 
     // The whole decision: setting on, streak due, the next upgrade affordable.

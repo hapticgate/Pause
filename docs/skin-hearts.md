@@ -78,6 +78,14 @@ the most any ship can have, and the heart orbit is sized for it.
 - Every gain shown (dock badge, `BUY:` line, purchase message, the upgrade
   offer card) is worked out after the cap (`SkinHearts.GainIfBought`), so a
   capped ship is never promised a heart it can't get.
+- First-death heart offer: on the first death of a streak, when the run
+  earned more than 50 star dust (the death panel's `+` figure) and the flown
+  ship's next colour adds a heart and is affordable, the upgrade offer card
+  comes one death early, led by `+1 HEART` and `YOUR NEXT RUN STARTS WITH
+  N HEARTS`. It shares the offer's backoff (a decline pushes the normal
+  2/4/8 schedule to 4; only offered while no offer was declined this cycle)
+  and its Options toggle. The full rule is the header of
+  `Shop/UpgradeOfferRules.cs`.
 - Codex: each ship's lore lists its hull hearts, the most its colours can
   reach, the most with every skin (only when the set still adds a heart to
   that ship) and its max, plus the colour-heart and all-skins lines.
