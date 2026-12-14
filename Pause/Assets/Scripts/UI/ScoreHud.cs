@@ -24,6 +24,9 @@ using UnityEngine.UI;
 //                         (SCORE and SPEED are too full for it: SCORE
 //                         9,999,999 + x4, SPEED 60 + SPD x2.5 leave no room
 //                         for a second badge in the 323-unit row.)
+//   [heart] 3 [pause] 5 [drone] 2 ULT   the PAUSES row is drawn as an icon strip
+//                         (ScoreHud.Status): hearts, pauses and drones as large icons with
+//                         bold counts, and a lamp lit only while the ultimate can be fired
 //   +5                    pops up and rises from where a kill, a star dust or
 //                         atom pickup, a boss or a world clear happened
 //                         (RunScore.Scored), coloured by what it was; bosses
@@ -534,6 +537,8 @@ public partial class ScoreHud : MonoBehaviour
 
         TickBadges(now);
         TickLowTag(now);
+        TickStatus(now);
+        TickBoardFade(now, dt);
         CheckRecords(now);
 
         // Popups live on the explosions' clock (TargetExplosion.Delta): they

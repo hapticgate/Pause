@@ -54,6 +54,9 @@ public class HomeIntro : MonoBehaviour
     public static System.Func<bool> PlayDue = () => ColdOpen.Due || TriggerLesson.Due;
     // Only the update's pull-back lesson is due (TriggerLesson): when the cold open cannot run, nothing is marked (the
     // tutorial is already done; the lesson waits for the next TAP TO START).
+    // The first launch (the tutorial never passed: ColdOpen.SkipAllowed is false): the intro cannot be hurried
+    // (IntroSim.noRush) and the cold open after it has no SKIP. Tests replace it.
+    public static System.Func<bool> FirstLaunch = () => !ColdOpen.SkipAllowed;
     static bool LessonOnly { get { return !ColdOpen.Due && TriggerLesson.Due; } }
 
     public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
@@ -176,7 +179,8 @@ public class HomeIntro : MonoBehaviour
     void OnEnable() { if (Application.isPlaying) BackNavigator.Register(this, OnBackPressed); }
     void OnDisable() { BackNavigator.Unregister(this); }
 
-    // Android Back does what a tap does, and never reaches the home screen's "press back again to quit".
+    // Android Back does what a tap does, and never reaches the home screen's "press back again to quit". In the cold
+    // open it is SKIP, which the first launch does not have: there it is consumed and does nothing.
     public bool OnBackPressed()
     {
         if (coldOpen != null) { coldOpen.Skip(); return true; }   // in the cold open, Back is SKIP
@@ -288,6 +292,7 @@ public class HomeIntro : MonoBehaviour
     public bool Build()
     {
         if (built) return true;
+        sim.noRush = FirstLaunch != null && FirstLaunch();   // the first launch: the intro cannot be hurried
         cam = Camera.main;
         var title = GameObject.Find("menuTitle");
         realLogo = title != null ? title.GetComponent<SpriteRenderer>() : null;

@@ -205,7 +205,7 @@ public static class HudButtonsTest
     {
         var screens = new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2560, 1080), new Vector2(3440, 1440),
                               new Vector2(1080, 2520), new Vector2(1080, 1080), new Vector2(2048, 1536), new Vector2(1080, 2340), new Vector2(720, 1280) };
-        var hudSize = new Vector2(351f, 131f);
+        var hudSize = new Vector2(351f, HudStyler.GameReadoutHeight);   // the live gameS1 board (SCORE, SPEED, PAUSES, STATUS)
         var reference = new Vector2(800f, 600f);
         for (int w = 0; w < HudSkin.WorldCount; w++)
         {
@@ -254,7 +254,7 @@ public static class HudButtonsTest
         // 9:16 phones, 9:19.5 and 9:21 tall phones, 21:9 (Z Flip) and a 3:4 tablet
         var screens = new[] { new Vector2(480, 854), new Vector2(720, 1280), new Vector2(1080, 2340), new Vector2(1080, 2520),
                               new Vector2(720, 1680), new Vector2(1170, 2532), new Vector2(1536, 2048), new Vector2(2520, 1080) };
-        var hudSize = new Vector2(351f, 131f);
+        var hudSize = new Vector2(351f, HudStyler.GameReadoutHeight);   // the live gameS1 board (SCORE, SPEED, PAUSES, STATUS)
         foreach (var size in screens)
         {
             var safe = new Rect(0, 0, size.x, size.y);

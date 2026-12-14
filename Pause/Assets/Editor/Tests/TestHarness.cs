@@ -285,6 +285,7 @@ public static class TestHarness
             // put back on Dispose like every other.
             UltimateSettings.Forced = UltimateMode.Auto;
             ColdOpen.PullLessonOverride = false;
+            ColdOpen.SkipOverride = true;     // (SKIP on, as before; ColdOpenTest checks the first launch's no-skip itself)
             TriggerLesson.Override = false;   // (the update's pull-only lesson: PullBackUltimateTest / ColdOpen*Test set their own)
 
             // Every ship starts in its stock skin: suites that check

@@ -75,6 +75,24 @@ public static class HudSkin
         return BoardBottomClearPx[Mathf.Clamp(world, 0, BoardBottomClearPx.Length - 1)] * BoardCanvasRefPpu / BoardSpritePpu;
     }
 
+    // Each world's hud_board CLEAR inside, sprite px in from the sprite's edges: { left, bottom, right, top }. Measured from the
+    // art (the largest rectangle with no bezel piece, corner bracket, connector or snow over it, the inside's own flat
+    // colour only); ScoreHudStatusTest re-measures every PNG and checks this table. ScoreHud.BoardClear maps it through the
+    // frame's nine-slice into canvas units; the STATUS strip keeps ScoreHud.ClearMargin inside it. Re-measure after changing
+    // frame art.
+    static readonly float[][] BoardClearPxs =
+    {
+        new[]{39f, 59f, 39f, 60f},   // Space
+        new[]{60f, 77f, 60f, 67f},   // Frost
+        new[]{60f, 77f, 60f, 67f},   // Verdant
+        new[]{60f, 77f, 60f, 67f},   // Ember
+        new[]{46f, 57f, 46f, 50f},   // Tide
+        new[]{60f, 77f, 60f, 67f},   // Storm
+        new[]{60f, 77f, 60f, 67f},   // Desert
+    };
+    // x = left, y = bottom, z = right, w = top.
+    public static Vector4 BoardClearPx(int world) { return OutFor(BoardClearPxs, world); }
+
     static Vector4 OutFor(float[][] table, int world)
     {
         var m = table[Mathf.Clamp(world, 0, table.Length - 1)];

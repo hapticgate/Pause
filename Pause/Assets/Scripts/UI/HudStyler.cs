@@ -18,7 +18,8 @@ public class HudStyler : MonoBehaviour
     //
     // There is no star dust row: the run's dust is shown when it ends (the
     // Flight Complete card), so the read-out is SCORE / SPEED / PAUSES in
-    // gameS1 and SPEED / PAUSES in the tutorial.
+    // gameS1 (the PAUSES row drawn as ScoreHud's icon strip: hearts, pauses, drones, ULT) and SPEED / PAUSES in the
+    // tutorial.
     static readonly Color Speed = AkiraPalette.Cyan;
     static readonly Color Pause = TagPalette.BrandHi;
     static readonly Color PauseLow = TagPalette.Neutral;
@@ -33,11 +34,13 @@ public class HudStyler : MonoBehaviour
     // it never reaches the text rows and the layout, the read-out's size and
     // everything placed around it stay exactly as they were.
     static int basePadLeft = -1;
-    const string SkinFrameName = "SkinFrame";
+    public const string SkinFrameName = "SkinFrame";
 
     // The read-out's authored size and canvas, for the button panel's height
-    // (ReadoutHeightFor). Set from the live read-out; gameS1's own numbers until then.
-    static float authoredHeight = 131f, authoredWidth = 351f;
+    // (ReadoutHeightFor). Set from the live read-out; gameS1's own numbers until then (SCORE, SPEED and the PAUSES row's
+    // icon strip: the scene's 91 plus one row of ScoreHud.RowStep).
+    public const float GameReadoutHeight = 131f;
+    static float authoredHeight = GameReadoutHeight, authoredWidth = 351f;
     static Vector2 authoredReference = new Vector2(800f, 600f);
     static CanvasScaler.ScreenMatchMode authoredMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
     static float authoredMatch = 0f;
@@ -107,6 +110,16 @@ public class HudStyler : MonoBehaviour
         return Mathf.Max(0f, HudSkin.BoardOut(w).y - HudSkin.BoardVisibleBottomClear(w)) * k;
     }
 
+    // How much wider (canvas units) the board could be at this place without shrinking (negative: it already shrinks to fit
+    // beside the quick actions). The read-out's lane: the band's left end to the actions less MinGapToActions.
+    public static float BoardFreeUnits(TopBand.Frame band, Vector2 screen, float hudScale, float boardWidth)
+    {
+        float actionScale = PauseQuickActions.CanvasScaleFor(screen);
+        Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
+        float available = actions.xMin - MinGapToActions * actionScale - band.left;
+        return available / (Mathf.Max(hudScale, .0001f) * WideShrink(screen)) - boardWidth;
+    }
+
     public static float SideBySideFit(TopBand.Frame band, Vector2 screen)
     {
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
@@ -126,6 +139,7 @@ public class HudStyler : MonoBehaviour
     }
 
     Text speedText, pauseText;
+    ScoreHud statusHud;
     int skinWorld = -1;
 
     // Reactive motion (unscaled: the HUD lives on through the freeze).
@@ -153,7 +167,7 @@ public class HudStyler : MonoBehaviour
     {
         NarrowBand = default(Rect);
         PauseQuickActions.LiveReadoutHeightPx = 0f;
-        authoredHeight = 131f;
+        authoredHeight = GameReadoutHeight;
         authoredWidth = 351f;
         authoredReference = new Vector2(800f, 600f);
         authoredMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
@@ -166,7 +180,11 @@ public class HudStyler : MonoBehaviour
         pauseText = Find("PauseCounter");
 
         // SCORE row on top. Before placement: it grows the panel.
-        if (ScoreHud.ShouldShow(speedText)) ScoreHud.Attach(gameObject, speedText);
+        if (ScoreHud.ShouldShow(speedText))
+        {
+            ScoreHud.Attach(gameObject, speedText);
+            statusHud = ScoreHud.AttachStatusRow(gameObject, speedText);   // the icon strip (hearts, pauses, drones, ULT) drawn on the PAUSES row: no row added
+        }
 
         Style(speedText, Speed, ScoreHud.FontSize);
         Style(pauseText, Pause, ScoreHud.FontSize);
@@ -254,6 +272,8 @@ public class HudStyler : MonoBehaviour
         Vector2 position;
         float fit;
         bool narrow;
+        // the room the status strip may widen the board into before the lane would shrink it (ScoreHud.SizeBoard)
+        if (statusHud != null && statusHud.BoardBaseWidth > 0f) statusHud.BoardFree = BoardFreeUnits(band, screen, hudScale, statusHud.BoardBaseWidth);
         ComputeHudLayout(band, screen, hudScale, hudRoot.rect.size, out position, out fit, out narrow);
         hudRoot.anchoredPosition = position;
         hudRoot.localScale = new Vector3(fit, fit, 1f);
@@ -368,7 +388,7 @@ public class HudStyler : MonoBehaviour
     // Styling
     // ---------------------------------------------------------------------
 
-    static void StylePanel(RectTransform panel)
+    public static void StylePanel(RectTransform panel)
     {
         var image = panel.GetComponent<Image>();
         if (image == null) return;

@@ -63,7 +63,7 @@ public static class HeartTierTuning
     // ---- LASER MINES (MineScaling): the rail mines that fire beams scale with the pilot's power and the loop. More of them: spawn rate
     // x min(MineRatePerLevel^P, MineRateCap) (x3 maxed; MineRateCapLoop on a later loop), at most MineAliveCap alive (4 at no power,
     // growing with the rate). Stronger: the beam burns up to +50% longer and is up to +30% wider, the aim line (telegraph) shortens from .7 s
-    // but NEVER under MineAimMin (.5 s), and a beam hit costs hearts like any hazard (HazardDamage, at most 2). Authored rails and
+    // but NEVER under MineAimMin (.5 s), and a beam hit costs ONE heart like every other hit. Authored rails and
     // docks keep their places; extra mines are placed by the same spawn-space check, so a dodge lane always remains. Beams are pooled
     // (RailMineLasers.Max), nothing allocates per frame. ----
     public const float MineRatePerLevel = 1.08f, MineRateCap = 3f, MineRateCapLoop = 4f;
@@ -78,11 +78,11 @@ public static class HeartTierTuning
     // restore delay all follow one rate, x1 at no power down to HealMin (never zero) at full power ----
     public const float HealMin = .35f;
 
-    // ---- hazards hit harder at high power (HazardDamage): a hazard hit costs 1 heart at no power, rising to 1 + HazardExtraHearts on
-    // average at full power (carried in quarter hearts, so the sequence is 1,1,2,1,2,... never random), rocks fall up to
-    // HazardSpeedMax faster, and a rock slot adds a second rock with a chance up to HazardBurstMax. Every rock still goes through the
-    // spawn-space check, so a dodge gap always exists; rail mines, rides and elite docks are authored and untouched. ----
-    public const float HazardExtraHearts = .75f, HazardSpeedMax = .2f, HazardBurstMax = .35f;
+    // ---- hazards get busier at high power: rocks fall up to HazardSpeedMax faster, and a rock slot adds a second rock with a chance
+    // up to HazardBurstMax. Every rock still goes through the spawn-space check, so a dodge gap always exists; rail mines, rides and
+    // elite docks are authored and untouched. A hit NEVER costs more than one heart, at any power or loop (user, 2026-12-13: "an
+    // attack takes 2 hearts... this should NEVER happen"; collisionDetection.HeartsPerHit). ----
+    public const float HazardSpeedMax = .2f, HazardBurstMax = .35f;
 
     // ---- LOOPS (LoopDifficulty): from the second pass on everything gets harder, exponentially: D(index) = LoopBase ^ index, index 0 (the
     // first pass) = exactly 1, so the first pass is identical to before. Every use below is CAPPED, and nothing grows past loop 6
@@ -97,7 +97,6 @@ public static class HeartTierTuning
     public const float DensityCap = 1.8f;               // extra spawn density = min(sqrt(D), this); EnemyDensity.MaxThreats still caps enemies alive
     public const float BossRateCap = 2f, BossCooldownMin = .3f;   // boss cooldowns divided by min(D, 2), never under x0.3
     public const float HazardLoopRateMax = 1.8f, HazardLoopRateCap = 3.2f;   // extra hazard rate cap by loop; total rate cap from index 1
-    public const float HazardCostPerLoop = .15f, HazardCostCap = 2f;       // hearts a hazard hit costs on average: capped at 2
     public const float RecoverMin = .2f;                // heals and shields x max(this, 1/D): never zero
     public const float KillScorePerLoop = .5f; public const int KillScoreLoopCap = 5;   // kill points x (1 + .5 x index)
 
@@ -234,46 +233,6 @@ public static class HealScaling
     public static float DelayScale { get { return 1f / Mathf.Max(.05f, Rate); } }
 }
 
-// What a hazard (rock or mine) costs the ship's hearts. Whole hearts, carried in quarters.
-public static class HazardDamage
-{
-    static int bankQuarters;
-    public static void Reset() { bankQuarters = 0; }
-
-    // Hearts one hazard hit costs at this power, on average (1 .. 1 + HazardExtraHearts).
-    public static float HeartsFor(float power01) { return HeartsFor(power01, 0); }
-
-    // On a later loop a hazard hits harder still, but never past HazardCostCap (2) hearts on average.
-    public static float HeartsFor(float power01, int loopIndex)
-    {
-        float h = 1f + HeartTierTuning.HazardExtraHearts * Mathf.Clamp01(power01);
-        if (loopIndex > 0) h = Mathf.Min(HeartTierTuning.HazardCostCap, h * (1f + HeartTierTuning.HazardCostPerLoop * loopIndex));
-        return h;
-    }
-
-    // The cost of this hit: always at least 1, the extra quarters carried until they make a whole heart. Not a hazard: 1.
-    public static int Cost(bool isHazard, float power01) { return Cost(isHazard, power01, 0); }
-
-    public static int Cost(bool isHazard, float power01, int loopIndex)
-    {
-        if (!isHazard) return 1;
-        bankQuarters += Mathf.RoundToInt(HeartsFor(power01, loopIndex) * HeartDamage.PerHeart);
-        int cost = Mathf.Max(1, bankQuarters / HeartDamage.PerHeart);
-        bankQuarters -= cost * HeartDamage.PerHeart;
-        return cost;
-    }
-
-    public static bool IsHazard(GameObject go)
-    {
-        if (go == null) return false;
-        var def = EnemyIdentity.Of(go);
-        if (def != null) return def.IsHazard;
-        return go.CompareTag("Astr") || go.name == RailMineLaser.HitboxName;   // a rail mine's beam hurts like any hazard
-    }
-
-    public static int Cost(GameObject go) { return Cost(IsHazard(go), RunPower.Score01, RunLoop.Index); }
-}
-
 // Laser mines (rail mines that fire beams): how many, how strong. All values are PURE functions of the pilot's power (levels) and the
 // loop; a snapshot is taken (Refresh) when a mine spawns, so the beam code reads cached numbers and does no work per frame. Neutral
 // (all x1, aim .7 s) until Refresh runs in a real run, and exactly neutral at P = 0 on the first pass.
@@ -343,7 +302,7 @@ public static class HeartTierRun
 
     // Only a real run has power (set by BeginRun; the tutorial, menus and editor-mode fixtures stay red-only unless a test forces it).
     public static bool Live;
-    public static void BeginRun(bool live = true) { HazardDamage.Reset(); Live = live && !startMenu.youAreInTutorial; MineScaling.Refresh(); }
+    public static void BeginRun(bool live = true) { Live = live && !startMenu.youAreInTutorial; MineScaling.Refresh(); }
 
     // The shell for a new entity of `kind` with `red` red hearts, at the current power and loop.
     public static HeartShell Plan(HeartTierKind kind, int red)

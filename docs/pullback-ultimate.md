@@ -110,7 +110,7 @@ is read off a parabola through the speeds around it, and the speed window's aver
 | ... or a longer pull | `TugLongDistance`, `TugLongPeak`, `TugLongPeakPerMm` | 10 mm or more, peaking at 125 mm/s plus 6 for each mm over 10: 12 mm at 137 mm/s, 20 at 185, 30 at 245 | a slow move straight down |
 | Distance | `TugDistance` | 5.5 mm, both the whole stroke and the way come when it fires | a twitch |
 | Straight | `MaxSideRatio` | as the spike's, the drift taken out, when it fires | a diagonal dodge |
-| Steady | `CalmMaxTravel`, `TugSteadyWindow`, `TugSteadyTolerance` | the spike's calm, and over the 0.3 s before it the finger held one velocity (still, or steering) within 40 mm/s | a move made just as a dodge ends |
+| Steady | `CalmMaxTravel`, `TugSteadyWindow`, `TugSteadyTolerance` | the spike's calm, and over the 0.345 s before it the finger held one velocity (still, or steering) within 35 mm/s (0.3 s / 40 mm/s until 2026-12-13) | a move made just as a dodge ends |
 | Settled, once | as the spike's | | |
 
 What the finger does after does not matter. A stroke too short for its peak to be read off a frame or two (a 6 mm
@@ -149,6 +149,21 @@ The shipped setting, per heading (false pulls a minute):
 The cost sits in the straight-down-and-up weaves; sideways dodging (Lateral) stays near zero at the casual and brisk
 paces, and dodges timed by the game's own attacks stay at 0. The user chose the slower pull over this cost. The three
 `TugLong*` constants are the dial.
+
+**2026-12-13, a little harder to fire by accident** (user: "auto-fire a little less easily"; recall still comes
+first). The steady hand before a tug is asked for 15% longer (`TugSteadyWindow` 0.3 -> 0.345 s) and 12.5% steadier
+(`TugSteadyTolerance` 40 -> 35 mm/s). Measured with the suite's own generators and seeds (60 min a cell, 60 + 120 fps):
+
+| | user's logged pulls | relaxed-pull band (16 pulls, 6-40 mm, 60 + 120 fps, 8 seeds) | casual avg | brisk avg / worst | aggressive avg / worst |
+|---|---|---|---|---|---|
+| before (0.3 s / 40) | 14 of 14 | 69.9% | 0.01 | 0.90 / 2.03 | 7.83 / 16.94 |
+| **after (0.345 s / 35)** | **14 of 14** | **69.9%** | **0.01** | **0.72 / 1.63** | **6.42 / 13.83** |
+
+Per heading after (Lateral / Anywhere / SideZigZag / UpDownZigZag / DownAndBack): brisk 0.13 / 0.38 / 0.00 / 1.63 /
+1.45, aggressive 1.08 / 3.91 / 0.00 / 13.83 / 13.28; game-timed patterns 0.00. About 20% fewer false pulls, and no pull
+lost. The `TugLong*` dial was measured too and not moved: its smallest useful step (`TugLongPeakPerMm` 6 -> 6.3, or
+`TugLongPeak` 125 -> 130) already drops the 12 mm / 0.15 s relaxed pull the user asked for, or one of the logged
+device pulls.
 
 Known limits: a finger resting at the very bottom of the screen has no room to pull (5.5 mm is needed). A fast,
 straight-down retreat from a steady hand *is* the gesture, so it fires a held charge; that is the same thing AUTO does
@@ -206,3 +221,35 @@ that restores a pre-1.3.0 cloud save keeps its own PULL BACK default; the in-run
 unchanged, banking, one pull one shot, pips, hint backoff, the cold open pure and built, the Options row),
 `FeatureFlagsTest` (the flag's probe). `TestHarness.Sandbox` pins AUTO and the one-lesson cold open, so every older
 suite runs as it always has.
+
+## The score board's icon strip and see-through flying (2026-12-13)
+
+- The PAUSES row is drawn as an icon strip (`ScoreHud.Status`): the hull hearts' heart + hearts left, the pause
+  pickup's drawing + pauses left, the flown ship's drone drawing + drones flying, all as large icons (up to 24-26 units drawn,
+  over the rows' 19-point type) with bold counts at 21, and in PULL BACK a short `ULT` lamp lit while a charge is banked. The
+  PAUSES word is not drawn (its text still runs). No row is added: the board is 351 x 131 (a separate HEARTS row made it
+  351 x 171). Beside a LOOP badge the strip shrinks to fit rather than overlap.
+- Nothing clips: the strip sits in the board frame's CLEAR inside, 3 units in from it on every side. Each world's clear
+  inside is measured from its `hud_board` art (`HudSkin.BoardClearPx`, sprite px in from each edge, so the bezel's corner
+  brackets, connectors and snow are outside it) and mapped through the frame's nine-slice (`ScoreHud.BoardClear`). The
+  strip's band is the PAUSES row cut to that area, reaching up to 3 units into the gap above the row; the icons are sized
+  from the band's height (the pause icon at most 26 drawn, hearts and drones 24/26 of it), about 22 units on the
+  opt3 frames. `StatusStripClear` checks every icon's drawn part and every count's glyphs against the frame PNG's own
+  pixels (2-unit margin, no two parts touching, the LOOP badge included) with 999 hearts, pauses and drones, ULT and
+  LOOP 999, on every world's frame and every ScreenFit device (`ScoreHudStatusTest`, and ResponsiveLayout's `STRIP` kind).
+  Re-measure `BoardClearPx` after changing frame art (`ScoreHudStatusTest` fails until it matches).
+- Never under 0.9x (`ScoreHud.SizeBoard`, every tick): when the strip would shrink, the board first widens to the right
+  (up to `ScoreHud.BoardFree`, the width the lane leaves before the board would shrink beside the quick actions:
+  `HudStyler.BoardFreeUnits`) if that keeps the strip at 0.9x or more beside the LOOP badge. Otherwise the LOOP badge
+  moves just under the frame's painted bottom edge, right-aligned, and the board widens until the strip fits at full size
+  on its own (past `BoardFree` if it must; the lane then fits the wider board, never into the quick actions). A normal run
+  never triggers it: the board stays 351 x 131. With 999 hearts, pauses and drones, ULT and LOOP 999: about +18 to +29
+  units with LOOP under the board on most phones (the narrowest included), up to +108 with LOOP on the row on 1080-wide
+  phones in Space, and +140 to +150 with LOOP on the row on tablets and desktop windows. The LOOP badge on the row also
+  stays inside the frame's clear inside (`LoopInset`). `ScoreHudStatusTest` checks every ScreenFit device (44) for the
+  0.9x floor, the clearance, the widened board inside the safe area and clear of the quick actions and booster slots, and
+  the 351-wide board in a normal run.
+- While the world runs (`WorldManager.Flying`: the finger down, or no PAUSES left) the whole board (rows, plate, strip;
+  not the popups) fades to 25 % over 0.2 s through one CanvasGroup on its panel, and comes back to full over 0.12 s on
+  PAUSE, on unscaled time; raycasts are untouched. A heart lost or gained, or the ULT lamp lighting, shows it at full for
+  0.8 s. Always full in the tutorial run and on death (`ScoreHud.Fade`).

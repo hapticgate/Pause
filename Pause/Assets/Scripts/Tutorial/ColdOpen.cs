@@ -10,10 +10,15 @@ using UnityEngine.UI;
 // freeze and pips are drawn in code in the intro's neon red and white. Pink is the Space cue, and this is Space.
 //
 // The ship rides above the finger; the signs sit in the top band and move to the bottom when the finger is high, so
-// a prompt is never under it. SKIP is always on screen (Android Back does the same), and a tap on a sign puts it out.
+// a prompt is never under it. A tap on a sign puts it out. SKIP (Android Back does the same) is on screen only for a
+// replay of a passed tutorial or the update's pull-only lesson: the first launch cannot be skipped (SkipAllowed).
 // 1.3.0: TWO LESSONS (ColdOpenSim.pullLesson). After the blink past the curtain the boss stays, the ship's own charge
-// drawing (WeaponArt) fills at its nose, PULL BACK lights, and a ghost of the ship and the touch ring snap downward, with
-// chevrons at its sides, to show the pull; one real pull of the held finger (PullBackDetector) fires a shot into the boss.
+// drawing (WeaponArt) fills at its nose, PULL BACK lights, and THE SLINGSHOT shows the pull (2026-12-13: players kept
+// tapping): a ghost fingertip presses under the ship, drags straight down on an elastic band from the ship's wings, the
+// ship stretches back with it, and the band snaps; chevrons run down the ship's sides. It plays with the finger lifted
+// too. A held finger gets a live band that tightens as it comes down, and taps in a row light a stronger hint (the
+// demonstration grows, draws its track, and the line says DON'T TAP); one real pull of the held finger
+// (PullBackDetector) fires a shot into the boss.
 // The tutorial counts as done (HasDoneTut) the moment that shot fires (the moment the curtain is passed, with the
 // lesson off), or on SKIP; then the first real run
 // loads, where the first-time hints (FirstTimeHints) name everything else as it appears. The way out is the game's
@@ -66,6 +71,15 @@ public class ColdOpen : MonoBehaviour
     // Tests (TestHarness.Sandbox pins false, so every suite written for the one-lesson cold open runs as it always
     // has; the pull-back suites and previews set true). Null in the game: the feature flag decides.
     public static bool? PullLessonOverride;
+    // FIRST LAUNCH CANNOT BE SKIPPED (user, 2026-12-13: "folks cannot skip it either"): while the tutorial has never been
+    // passed (Done false: the first launch, or PLAY before it was ever passed) there is no SKIP button and Android Back is
+    // consumed and does nothing. A replay of a passed tutorial (Options > Tutorial) and the update's pull-only lesson
+    // (TriggerLesson: an existing pilot) keep SKIP. Decided once, in Build. Tests (TestHarness.Sandbox pins true, so the
+    // suites that skip through it run as they always have; ColdOpenTest's first-launch checks set false). Null in the game.
+    public static bool? SkipOverride;
+    public static bool SkipAllowed { get { return SkipOverride ?? Done; } }
+    bool skippable;
+    public bool Skippable { get { return skippable; } }
     // The 1.3.0 update's pull-only lesson (TriggerLesson): decided in Build (TriggerLesson.Due while the full cold open is
     // not). It marks TriggerLesson done instead of the tutorial (already done). Tests and the screen-fit rig replace it.
     public static System.Action LessonCompleted = TriggerLesson.MarkDone;
@@ -116,6 +130,10 @@ public class ColdOpen : MonoBehaviour
     // Sorting, inside the intro's world: over the stand-in sign (0..1), under the doors (2000).
     public const int DrainOrder = -338, BossOrder = 6, CurtainOrder = 10, GateOrder = 14, ShipOrder = 20, BarOrder = 25, RingOrder = 40, FreezeOrder = 50, PipOrder = 60;
     public const int BeamOrder = 12, ChargeOrder = 24, DemoOrder = 38;
+    // the slingshot: the band (mock px), its glow, the tap-spam hint's growth and track
+    public const float BandPx = 2.5f, BandStretchPx = 2f, BandGlowPx = 12f, HelpGrow = .15f;
+    public const int TrackDots = 5;
+    public const float TrackDotPx = 7f;
     public const int Chevrons = 3;                    // a side
     public const float ChevronPx = 13f, ChevronThickPx = 3.5f, ChevronGapPx = 15f, ChevronLean = 38f;
     public const int Shots = 13;
@@ -155,6 +173,9 @@ public class ColdOpen : MonoBehaviour
     public SpriteRenderer PullGhost { get { return pullGhost; } }
     public SpriteRenderer PullRing { get { return pullRing; } }
     public SpriteRenderer Chevron(int i) { return chevrons[i]; }
+    public SpriteRenderer Band(int i) { return bands[i]; }
+    public SpriteRenderer PullDot { get { return pullDot; } }
+    public SpriteRenderer TrackDot(int i) { return track[i]; }
     public SpriteRenderer Beam { get { return beam; } }
 
     readonly ColdOpenSim sim = new ColdOpenSim();
@@ -180,7 +201,9 @@ public class ColdOpen : MonoBehaviour
     readonly SpriteRenderer[] freezeBars = new SpriteRenderer[2];
     readonly SpriteRenderer[] shots = new SpriteRenderer[Shots], shards = new SpriteRenderer[Shots];
     readonly SpriteRenderer[] pips = new SpriteRenderer[ColdOpenSim.Pips * 2];
-    SpriteRenderer charge, pullGhost, pullRing, beam, beamGlow, hitFlash;
+    SpriteRenderer charge, pullGhost, pullRing, beam, beamGlow, hitFlash, pullDot, snapFlash;
+    readonly SpriteRenderer[] bands = new SpriteRenderer[2], bandGlows = new SpriteRenderer[2];
+    readonly SpriteRenderer[] track = new SpriteRenderer[TrackDots];
     readonly SpriteRenderer[] chevrons = new SpriteRenderer[Chevrons * 2 * 2];   // (side, row, bar)
     readonly Rect[] barFrom = new Rect[2];
     Material neon;
@@ -274,7 +297,15 @@ public class ColdOpen : MonoBehaviour
         pullGhost = Make("pull ghost", hull, DemoOrder, null);
         for (int i = 0; i < chevrons.Length; i++) chevrons[i] = Make("pull chevron " + i, white, DemoOrder + 1, null);
 
-        pullRing = Make("pull ring", ringSprite, DemoOrder + 2, null);
+        for (int i = 0; i < 2; i++)
+        {
+            bandGlows[i] = Make("pull band glow " + i, soft, DemoOrder - 2, null);
+            bands[i] = Make("pull band " + i, white, DemoOrder - 1, null);
+        }
+        for (int i = 0; i < TrackDots; i++) track[i] = Make("pull track " + i, soft, DemoOrder, null);
+        snapFlash = Make("pull snap", soft, DemoOrder + 1, null);
+        pullDot = Make("pull dot", soft, DemoOrder + 2, null);
+        pullRing = Make("pull ring", ringSprite, DemoOrder + 3, null);
         ringPulse = Make("ring pulse", ringSprite, RingOrder, null);
         ring = Make("ring", ringSprite, RingOrder + 1, null);
         edge = Make("freeze edge", edgeSprite, FreezeOrder, null);
@@ -317,6 +348,8 @@ public class ColdOpen : MonoBehaviour
         UltimateSettings.Resolve();
         // An existing pilot after the update: only the pull (TriggerLesson); the full cold open always wins.
         sim.pullOnly = !Due && TriggerLesson.Due;
+        skippable = SkipAllowed;
+        if (skipRect != null) skipRect.gameObject.SetActive(skippable);   // the first launch has no SKIP at all
         sim.pullLesson = sim.pullOnly || (PullLessonOverride ?? UltimateSettings.Available);
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
@@ -573,7 +606,7 @@ public class ColdOpen : MonoBehaviour
     }
 
     // A screen point on SKIP (with its extra reach), or on the lit sign.
-    public bool OnSkip(Vector2 screen) { return Hit(skipRect, screen, SkipPad); }
+    public bool OnSkip(Vector2 screen) { return skippable && Hit(skipRect, screen, SkipPad); }
     // SKIP's whole tap area in canvas units (the pill and its reach): at least a finger's size on any phone.
     public static Vector2 SkipTapUnits { get { return new Vector2(SkipW + 2f * SkipPad, SkipH + 2f * SkipPad); } }
     public bool OnSign(Vector2 screen) { return sim.SignVisible && Hit(signRect, screen, 0f); }
@@ -634,7 +667,7 @@ public class ColdOpen : MonoBehaviour
 
     public void Skip()
     {
-        if (!built || left) return;
+        if (!built || left || !skippable) return;   // (the first launch: SKIP and Back do nothing)
         sim.Skip();
     }
 
@@ -684,6 +717,11 @@ public class ColdOpen : MonoBehaviour
                 UltimateShotSound.Play(shipId);          // the ship's own shot
                 Haptics.Play(Haptics.Pulse.Firm);
                 if (PullPassed != null) PullPassed();
+                break;
+            case ColdOpenSim.Cue.TapHelp:
+                // taps in a row: the stronger hint lights with a nudge (the sign strikes again)
+                IntroAudio.PlayLetter();
+                Haptics.Play(Haptics.Pulse.Medium);
                 break;
             case ColdOpenSim.Cue.BossHit:
                 ColdOpenAudio.Play(ColdOpenAudio.Sound.Shatter);
@@ -778,7 +816,7 @@ public class ColdOpen : MonoBehaviour
         if (w == ColdOpenSim.Word.Pause) sub.font.RequestCharactersInTexture(ColdOpenSim.PauseSub, sub.fontSize, sub.fontStyle);
         if (w == ColdOpenSim.Word.PullBack)
             sub.font.RequestCharactersInTexture(ColdOpenSim.PullSub + ColdOpenSim.PullChargingSub + ColdOpenSim.CoachFaster + ColdOpenSim.CoachFarther +
-                                                ColdOpenSim.CoachStraight + ColdOpenSim.CoachSteady, sub.fontSize, sub.fontStyle);
+                                                ColdOpenSim.CoachStraight + ColdOpenSim.CoachSteady + ColdOpenSim.CoachNoTap + ColdOpenSim.CoachLift, sub.fontSize, sub.fontStyle);
     }
 
     // The cold open is over: the gateway opens at the ship and takes it, and then the run is asked for (Step). The
@@ -1061,28 +1099,77 @@ public class ColdOpen : MonoBehaviour
             else Show(charge, false);
         }
 
-        // the demonstration: a ghost of the ship and the touch ring snap down together, chevrons run down its sides
+        // THE SLINGSHOT: a ghost fingertip presses under the ship and drags straight down on an elastic band from the ship's
+        // wings; the ghost ship is pulled back with it, then the band snaps and the ship springs home with a flash. With
+        // the tap-spam hint lit it grows and draws its track. Chevrons run down the ship's sides as it drags.
         bool demo = lesson && sim.PullDemoOn;
-        float k = sim.PullDemoK, a = sim.PullDemoAlpha;
-        Vector2 drop = new Vector2(0f, -ColdOpenSim.PullShowPx * u * k);
-        Show(pullGhost, demo && pullGhost.sprite != null && k > 0f);
+        float k = sim.PullDemoK, a = sim.PullDemoAlpha, help = sim.TapHelp01, press = sim.PullDemoPress, snap = sim.PullDemoSnap;
+        float reach = ColdOpenSim.PullShowPx * u * (1f + HelpGrow * help);
+        Vector2 tip0 = s - sim.Perch, tip = tip0 + new Vector2(0f, -reach * k);
+        Vector2 ghostAt = s + new Vector2(0f, -reach * ColdOpenSim.PullShipShare * sim.PullDemoShip);
+        Show(pullGhost, demo && pullGhost.sprite != null && (k > 0f || snap > 0f));
         if (pullGhost.enabled)
         {
-            Size(pullGhost, s + drop, shipW);
-            pullGhost.color = new Color(1f, 1f, 1f, .5f * a);
+            Size(pullGhost, ghostAt, shipW);
+            pullGhost.color = new Color(1f, 1f, 1f, (.45f + .2f * help) * a);
+        }
+        Show(snapFlash, demo && snap > 0f);
+        if (snapFlash.enabled)
+        {
+            Place(snapFlash, ghostAt + new Vector2(0f, shipHalfH * .6f), Vector2.one * shipW * (1.1f + .8f * (1f - snap)));
+            snapFlash.color = new Color(1f, 1f, 1f, .75f * snap * a);
         }
         Show(pullRing, demo);
         if (demo)
         {
-            Place(pullRing, s - sim.Perch + drop, Vector2.one * RingPx * u);
+            Place(pullRing, tip, Vector2.one * RingPx * u * (1f - .22f * press) * (1f + HelpGrow * help));
             pullRing.color = new Color(1f, 1f, 1f, .9f * a);
+        }
+        Show(pullDot, demo && press > 0f);
+        if (pullDot.enabled)
+        {
+            Place(pullDot, tip, Vector2.one * RingPx * u * .62f * press * (1f + HelpGrow * help));
+            pullDot.color = new Color(1f, 1f, 1f, .8f * a * press);
+        }
+        // the track (the hint): dots from where the fingertip lands to where it lets go, each lit as it passes
+        for (int i = 0; i < TrackDots; i++)
+        {
+            bool on = demo && help > 0f;
+            Show(track[i], on);
+            if (!on) continue;
+            float share = (i + 1f) / (TrackDots + 1f);
+            float lit = k >= share ? 1f : .3f;
+            Place(track[i], tip0 + new Vector2(0f, -reach * share), Vector2.one * TrackDotPx * u * (1f + .4f * lit));
+            track[i].color = new Color(Red.r, Red.g, Red.b, help * a * lit);
+        }
+
+        // the band: the live one (the real finger held, and pulling) wins over the demonstration's
+        float live = lesson ? sim.LiveStretch01 : 0f;
+        bool liveOn = lesson && sim.LiveBandOn && live > .02f;
+        bool bandOn = liveOn || (demo && sim.PullDemoBand);
+        Vector2 bandFrom = liveOn ? s : ghostAt, bandTo = liveOn ? sim.Finger : tip;
+        float tight = liveOn ? live : k, bandA = liveOn ? .35f + .65f * live : a * (.55f + .45f * k);
+        for (int side = 0; side < 2; side++)
+        {
+            Show(bands[side], bandOn); Show(bandGlows[side], bandOn);
+            if (!bandOn) continue;
+            Vector2 wing = bandFrom + new Vector2((side == 0 ? -1f : 1f) * shipW * .42f, -shipHalfH * .15f);
+            Vector2 d = bandTo - wing;
+            float len = Mathf.Max(d.magnitude, .0001f);
+            Quaternion turn = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.x, d.y) * Mathf.Rad2Deg);
+            Place(bands[side], (wing + bandTo) * .5f, new Vector2((BandPx + BandStretchPx * tight) * u, len));
+            bands[side].transform.localRotation = turn;
+            bands[side].color = new Color(Mathf.Lerp(Red.r, 1f, .35f * tight), Mathf.Lerp(Red.g, 1f, .35f * tight), Mathf.Lerp(Red.b, 1f, .35f * tight), bandA);
+            Place(bandGlows[side], (wing + bandTo) * .5f, new Vector2(BandGlowPx * u, len * 1.05f));
+            bandGlows[side].transform.localRotation = turn;
+            bandGlows[side].color = new Color(Red.r, Red.g, Red.b, .3f * bandA * (.4f + .6f * tight));
         }
         for (int side = 0; side < 2; side++)
             for (int row = 0; row < Chevrons; row++)
             {
-                // (each chevron is two bars leaning into a point that faces down; they light top to bottom with the snap)
+                // (each chevron is two bars leaning into a point that faces down; they light top to bottom with the drag)
                 float lit = demo ? a * (.28f + .72f * Mathf.Clamp01(k * Chevrons - row + .25f)) : 0f;
-                Vector2 tip = new Vector2(s.x + (side == 0 ? -1f : 1f) * (shipW * .5f + 20f * u), s.y - (6f + row * ChevronGapPx) * u);
+                Vector2 chev = new Vector2(s.x + (side == 0 ? -1f : 1f) * (shipW * .5f + 20f * u), s.y - (6f + row * ChevronGapPx) * u);
                 for (int bar = 0; bar < 2; bar++)
                 {
                     var c = chevrons[(side * Chevrons + row) * 2 + bar];
@@ -1090,7 +1177,7 @@ public class ColdOpen : MonoBehaviour
                     if (!demo) continue;
                     float lean = (bar == 0 ? -1f : 1f) * ChevronLean;
                     float len = ChevronPx * u;
-                    Vector2 mid = tip + (Vector2)(Quaternion.Euler(0f, 0f, lean) * Vector3.up) * (len * .5f);
+                    Vector2 mid = chev + (Vector2)(Quaternion.Euler(0f, 0f, lean) * Vector3.up) * (len * .5f);
                     Place(c, mid, new Vector2(ChevronThickPx * u, len));
                     c.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
                     c.color = new Color(1f, 1f, 1f, lit);
@@ -1186,6 +1273,11 @@ public class ColdOpen : MonoBehaviour
         string under = sim.SubLine;
         if (sub.text != under) sub.text = under;
         signGroup.alpha = sim.SignAlpha * .92f;
+        // the lifted reminder breathes: the line swells a touch and brightens toward white with the pulse
+        float liftPulse = sim.LiftPulse01;
+        float swell = 1f + .06f * liftPulse;
+        sub.rectTransform.localScale = new Vector3(swell, swell, 1f);
+        sub.color = Color.Lerp(Ink, Color.white, liftPulse);
 
         // The top band (the mock's 150 of 844 px down, never under SKIP), or the bottom when the finger is high.
         // (as wide as the safe area lets it be, centred on it: a waterfall edge or a landscape notch never clips a word)

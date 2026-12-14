@@ -183,6 +183,7 @@ public static class AllTests
         ("CinematicEarlyClearTest", CinematicEarlyClearTest.Execute),
         ("PauseFreezesWeaponsTest", PauseFreezesWeaponsTest.Execute),
         ("CloakShieldTest", CloakShieldTest.Execute),
+        ("ScoreHudStatusTest", ScoreHudStatusTest.Execute),
         ("CoverBoulderTest", CoverBoulderTest.Execute),
         ("CodexTest", CodexTest.Execute),
         ("CodexWhiteSpriteTest", CodexWhiteSpriteTest.Execute),

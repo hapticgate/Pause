@@ -330,18 +330,9 @@ public static class HeartTiersTest
 
     static void HazardHits()
     {
-        HazardDamage.Reset();
-        int costLow = 0;
-        for (int i = 0; i < 8; i++) costLow += HazardDamage.Cost(true, 0f);
-        Check("at no power a hazard costs exactly one heart a hit", costLow == 8);
-        HazardDamage.Reset();
-        int costHigh = 0, worst = 0;
-        for (int i = 0; i < 8; i++) { int c = HazardDamage.Cost(true, 1f); costHigh += c; worst = Mathf.Max(worst, c); }
-        Check("at full power a hazard averages 1.75 hearts (14 over 8 hits) and never costs more than 2", costHigh == 14 && worst <= 2);
-        Check("anything that is not a hazard always costs one", HazardDamage.Cost(false, 1f) == 1);
-        bool cap = HeartTierTuning.HazardExtraHearts <= 1f && HeartTierTuning.HazardSpeedMax <= .25f && HeartTierTuning.HazardBurstMax <= .5f;
-        Check("hazard tuning is capped (extra heart <= 1, speed <= +25%, burst <= 50%)", cap && HazardScaling.SpeedFor(0f) == 1f && HazardScaling.SpeedFor(1f) <= 1.25f && HazardScaling.BurstChanceFor(0f) == 0f && HazardScaling.BurstChanceFor(1f) <= .5f);
-        HazardDamage.Reset();
+        Check("a hit costs exactly ONE heart, whatever the power or loop (no heart-cost scaling)", collisionDetection.HeartsPerHit == 1);
+        bool cap = HeartTierTuning.HazardSpeedMax <= .25f && HeartTierTuning.HazardBurstMax <= .5f;
+        Check("hazard tuning is capped (speed <= +25%, burst <= 50%)", cap && HazardScaling.SpeedFor(0f) == 1f && HazardScaling.SpeedFor(1f) <= 1.25f && HazardScaling.BurstChanceFor(0f) == 0f && HazardScaling.BurstChanceFor(1f) <= .5f);
     }
 
     static void Loops()
@@ -366,7 +357,7 @@ public static class HeartTiersTest
         // first pass identical to before
         Check("first pass: hearts, fire, density, boss, recovery, kill points are unchanged",
               LoopDifficulty.EnemyHearts(3, 0) == 3 && LoopDifficulty.VolleyGapScale(0) == 1f && LoopDifficulty.ShotBonus(0) == 0 && LoopDifficulty.ExtraDensity(0) == 1f &&
-              LoopDifficulty.BossCooldownScale(0) == 1f && LoopDifficulty.KillScale(0) == 1f && HazardDamage.HeartsFor(.5f, 0) == HazardDamage.HeartsFor(.5f) &&
+              LoopDifficulty.BossCooldownScale(0) == 1f && LoopDifficulty.KillScale(0) == 1f &&
               HazardScaling.ExtraRate(.5f, 1.5f, 1f, 0) == HazardScaling.ExtraRate(.5f, 1.5f));
 
         // caps hold at loop 20
@@ -376,7 +367,6 @@ public static class HeartTiersTest
                     1f / LoopDifficulty.VolleyGapScale(far) <= HeartTierTuning.FireRateCap + 1e-4f &&
                     LoopDifficulty.ExtraDensity(far) <= HeartTierTuning.DensityCap + 1e-4f &&
                     LoopDifficulty.BossCooldownScale(far) >= HeartTierTuning.BossCooldownMin - 1e-4f &&
-                    HazardDamage.HeartsFor(1f, far) <= HeartTierTuning.HazardCostCap + 1e-4f &&
                     HazardScaling.ExtraRate(1f, 1f, LoopDifficulty.For(far), far) <= HazardScaling.RateFor(1f) * HeartTierTuning.HazardLoopRateMax + 1e-4f &&
                     HazardScaling.ExtraRate(1f, 2f, LoopDifficulty.For(far), far) * 2f <= HeartTierTuning.HazardLoopRateCap + 1e-4f;
         Check("every loop-scaled number respects its cap at loop 20", caps);
@@ -394,7 +384,6 @@ public static class HeartTiersTest
         bool kill = true;
         for (int i = 1; i <= 5; i++) kill &= LoopDifficulty.KillScale(i) > LoopDifficulty.KillScale(i - 1);
         Check("kill points rise 50% a loop", kill && Mathf.Approximately(LoopDifficulty.KillScale(1), 1.5f) && Mathf.Approximately(LoopDifficulty.KillScale(2), 2f));
-        Check("the hazard cost rises with the loop and caps at 2 hearts", HazardDamage.HeartsFor(1f, 1) > HazardDamage.HeartsFor(1f, 0) && HazardDamage.HeartsFor(1f, 20) <= 2f + 1e-4f);
     }
 
     // Kill-driven meters: the secret power's meter (its cooldown) is the only one kills fill. A drone's kill does not fill it.
@@ -456,13 +445,10 @@ public static class HeartTiersTest
         Check("a maxed ship: x3 mines, at most 8 alive, wider and longer beams, telegraph .5 s",
               MineScaling.Rate == HeartTierTuning.MineRateCap && MineScaling.AliveCap == HeartTierTuning.MineAliveCap && MineScaling.Width > 1.25f && MineScaling.Duration > 1.45f && MineScaling.Aim == .5f &&
               RailMineLaser.AimSeconds >= .5f && RailMineLaser.HitThickness > RailMineLaser.BaseHitThickness);
-        var hit = new GameObject(RailMineLaser.HitboxName);
-        bool beamHurts = HazardDamage.IsHazard(hit);
-        HazardDamage.Reset();
-        int worst = 0;
-        for (int i = 0; i < 12; i++) worst = Mathf.Max(worst, HazardDamage.Cost(true, 1f, 5));
+        var hit = new GameObject(RailMineLaser.HitboxName, typeof(RailMineLaserHitbox));
+        bool beamHurts = RailMineLaser.IsHitbox(hit);
         Object.DestroyImmediate(hit);
-        Check("a beam hit counts as a hazard hit: up to the 2-heart cap", beamHurts && worst <= 2 && HazardDamage.HeartsFor(1f, 5) <= HeartTierTuning.HazardCostCap + 1e-4f);
+        Check("a beam hit is a hit like any other: one heart (the end-to-end check is DeathCrashTest.OneHeartPerHit)", beamHurts && collisionDetection.HeartsPerHit == 1);
         HeartTierRun.Live = false; PlayerPower.Override = -1f; MineScaling.Reset();
         // pooled: scaling never builds beams, the pool is the same six
         RailMineLasers.Prewarm();

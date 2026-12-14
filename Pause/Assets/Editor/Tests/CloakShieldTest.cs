@@ -355,7 +355,8 @@ public static class CloakShieldTest
         // gone (dust shows at the end of the run): SCORE, SPEED, PAUSES.
         Check("gameS1: the read-out stacks exactly SCORE, SPEED, PAUSES (" + rows.childCount + " rows)",
               rows.childCount == 3 && rows.GetChild(0).name == ScoreHud.RowName &&
-              rows.GetChild(1).name == "SpeedText" && rows.GetChild(2).name == "PauseCounter");
+              rows.GetChild(1).name == "SpeedText" && rows.GetChild(2).name == "PauseCounter" &&
+              rows.GetChild(2).Find(ScoreHud.StatusRowName) != null);   // (the PAUSES row drawn as the icon strip: no row added)
 
         // The scene's 2-row stack (91 / 73) plus one row (33) and one gap
         // (7) for SCORE, with the panel's own padding round it unchanged.

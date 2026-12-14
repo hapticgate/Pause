@@ -81,6 +81,9 @@ The moon (`luna_moon`, 56 % of the width, top centre) turns on its axis like a p
   (capped). Everything still plays, events included; the music still starts at the
   surge, once. At TAP TO START the speed is 1x again.
 * Taps in the first 0.15 s (real time) are dropped. Taps during the hand-off do nothing.
+* The first launch (the tutorial never passed: `HomeIntro.FirstLaunch`, user 2026-12-13) drops every tap
+  before TAP TO START (`IntroSim.noRush`): the gate opens at 1.6 s and the show plays at 1x. TAP TO START still
+  starts. A returning pilot keeps both taps above.
 * A press is the frame a finger / mouse button / key goes down; several in one frame are
   one. Android Back is a tap too (a `BackNavigator` layer that always consumes it, so the
   home screen's "press back again to quit" cannot fire under the intro).

@@ -30,6 +30,7 @@ public static class IntroSimTest
             Curves();
             NaturalRun();
             FastForward();
+            FirstLaunchNoRush();
             HandOff();
             Layout();
             ColdStartOnly();
@@ -151,6 +152,21 @@ public static class IntroSimTest
         for (int i = 0; i < 120 * 60; i++) sim.Advance(Dt);
         Check("with no tap it waits on TAP TO START for good (no hand-off, the menu stays held)",
               sim.stage == IntroSim.Stage.Ready && log.Count("handoff") == 0 && sim.DockK == 0f && sim.ButtonK(0) == 0f);
+    }
+
+    // The first launch (user, 2026-12-13: "folks cannot skip it"): taps before TAP TO START are dropped.
+    static void FirstLaunchNoRush()
+    {
+        var sim = new IntroSim { noRush = true };
+        var log = new Log(sim);
+        sim.Advance(.3f);
+        Check("first launch: a tap on the shut gate does not open it", !sim.Tap() && sim.stage == IntroSim.Stage.Closed && sim.tapsTaken == 0 && log.Count("doors") == 0);
+        while (sim.stage == IntroSim.Stage.Closed) sim.Advance(Dt);
+        Check("first launch: the gate opens on its own time (" + sim.real.ToString("F2") + " s)", sim.stage == IntroSim.Stage.Open && Near(sim.real, IntroSim.OpenAt, .03f));
+        Check("first launch: taps on the open gate never speed it up", !sim.Tap() && !sim.Tap() && sim.Speed == 1f);
+        while (sim.stage != IntroSim.Stage.Ready && sim.real < 20f) sim.Advance(Dt);
+        Check("first launch: the whole show plays at its own pace (" + sim.real.ToString("F2") + " s)", Near(sim.real, IntroSim.OpenAt + IntroSim.ReadyAt, .03f));
+        Check("first launch: TAP TO START still starts", sim.Tap() && sim.stage == IntroSim.Stage.HandOff);
     }
 
     static void FastForward()

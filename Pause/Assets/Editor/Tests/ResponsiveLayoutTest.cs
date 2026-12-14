@@ -85,7 +85,7 @@ public static class ResponsiveLayoutTest
         return f.kind == "OVERLAP" && f.element.Contains("~DockPopup") && f.element.Contains("Canvas/PlayButton");
     }
 
-    static readonly HashSet<string> LayoutKinds = new HashSet<string> { "OFFSCREEN", "SAFE", "CUTOUT", "CORNER", "HOMEBAR", "OVERLAP", "TAPSIZE", "PROPORTION", "DOCKLOT" };
+    static readonly HashSet<string> LayoutKinds = new HashSet<string> { "OFFSCREEN", "SAFE", "CUTOUT", "CORNER", "HOMEBAR", "OVERLAP", "TAPSIZE", "PROPORTION", "DOCKLOT", "STRIP" };
 
     // A dynamic font's atlas overflowing ("Failed to update dynamic font (...) texture; all the needed characters do not fit
     // onto a single texture"): glyphs dropped on that screen, and under the CI's software GL the rebuild corrupted the heap
