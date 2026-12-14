@@ -1,14 +1,14 @@
 using UnityEngine;
 
-// The shot-atom row, on the first frame it is ever visible. The run's HUD is built the way the game builds it, then the first atom
-// is caught: ShotAtomHud builds lazily in that same Update. The visible coin art must move halfway toward the score board's VISIBLE bottom edge
-// (measured on the drawn board frame, not through the row's own maths), for every world, on phones and on desktop / Mac windows.
+// The drone strip, on the first frame it is ever visible. The run's HUD is built the way the game builds it, then the first atom
+// is caught: ShotAtomHud builds lazily in that same Update. Its first line must hang one gap under the score board's VISIBLE bottom edge
+// (measured on the drawn board frame, not through the strip's own maths), for every world, on phones and on desktop / Mac windows.
 //   Unity -batchmode -quit -projectPath Pause -executeMethod ShotRowFirstFrameTest.Run
 public static class ShotRowFirstFrameTest
 {
     public static void Run() { TestHarness.Exit(Execute()); }
 
-    // Pure sweep over desktop windows: compare the visible art gap with half its former gap.
+    // Pure sweep over desktop windows: the strip's top is one gap under the board's visible frame (the 171-unit STATUS panel).
     static int Sweep()
     {
         int bad = 0, n = 0;
@@ -21,14 +21,14 @@ public static class ShotRowFirstFrameTest
                     var safe = new Rect(0, 0, w, h);
                     var band = TopBand.FrameFor(safe, screen, rail, new Rect[0]);
                     float scale = HudStyler.ScaleWithScreenSize(screen, new Vector2(800f, 600f), UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, 0f);
-                    Rect hud = HudStyler.HudScreenRect(band, screen, scale, new Vector2(351f, 131f));
+                    Rect hud = HudStyler.HudScreenRect(band, screen, scale, new Vector2(351f, HudStyler.GameReadoutHeight));
                     for (int world = 0; world < HudSkin.WorldCount; world++)
                     {
-                        var g = ShotAtomHud.Compute(band, safe, screen, hud, world);
+                        var g = ShotAtomHud.Compute(band, safe, screen, hud, world, 1);
                         float gap = Mathf.Max(1f, Mathf.Round(ShotAtomHud.GapUnits * PauseQuickActions.CanvasScaleFor(screen)));
-                        float want = hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world) - g.originalVisibleGap * .5f;
+                        float want = hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world) - gap;
                         n++;
-                        if (Mathf.Abs(ShotAtomHud.VisibleIconTop(g) - want) > 2f)
+                        if (Mathf.Abs(g.top - want) > 2f)
                         {
                             bad++;
                             if (first == null) first = w + "x" + h + " rail " + rail + " world " + world + ": top " + g.top + " vs " + want + " hud " + hud + " band " + band.left + "," + band.right + "," + band.top;

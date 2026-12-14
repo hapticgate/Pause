@@ -54,6 +54,7 @@ public static class DockDroneProgressionTest
         Vector3 bank = HealBankIcon.Place(hull, false, default, new Rect(-3f, -5f, 6f, 10f), .25f, true);
         Check("a banked heal sits directly under the hull", Mathf.Abs(bank.x) < .001f && bank.y < hull.min.y && !ShipUiSlots.Overlaps(HealBankIcon.FootprintAt(bank, .25f, true), hull));
     }
+    // The drone strip is the same live and paused (the paused review rows are retired: every drone's line is always up).
     static void Paused()
     {
         EditorSceneLoader.Open("gameS1"); ShotAtoms.BeginRun(3);
@@ -62,28 +63,25 @@ public static class DockDroneProgressionTest
         for (int drone = 0; drone < DroneSquad.MaxSlots; drone++) ShotAtoms.SetLevel(drone, ShotAtom.Twin, drone % 10 + 1);
         var hud = new GameObject(ShotAtomHud.HostName).AddComponent<ShotAtomHud>();
         TouchInput.PressedOverride = () => false; score.pauseCounter = 5;
-        hud.SendMessage("Update"); hud.AdvancePausedReview(2f);
+        hud.SendMessage("Update");
         bool levels = true;
-        for (int drone = 0; drone < DroneSquad.MaxSlots; drone++) levels &= hud.PausedLevelLabel(drone, ShotAtom.Twin) == "x" + (drone % 10 + 1);
-        Check("pause expands all six individual drone modifier rows", hud.PauseExpanded && hud.ExpandedRowsVisible == DroneSquad.MaxSlots && levels);
+        for (int drone = 0; drone < DroneSquad.MaxSlots; drone++) levels &= hud.ChipLabel(drone, 0) == "x" + (drone % 10 + 1) && hud.ChipAtom(drone, 0) == ShotAtom.Twin;
+        Check("paused, the strip still shows all six drone lines with their own levels", hud.LineCount == DroneSquad.MaxSlots && levels);
         bool separated = true;
-        for (int drone = 1; drone < DroneSquad.MaxSlots; drone++) separated &= hud.PausedRowRect(drone).yMax <= hud.PausedRowRect(drone - 1).yMin;
-        Check("all expanded rows remain distinct and inside the screen", separated && hud.PausedRowRect(DroneSquad.MaxSlots - 1).yMin >= ScreenInfo.SafeArea.yMin);
-        foreach (var image in hud.GetComponentsInChildren<Image>(true)) levels &= !image.raycastTarget;
+        for (int drone = 1; drone < DroneSquad.MaxSlots; drone++)
+            separated &= hud.LineRoot(drone).anchoredPosition.y + hud.LineRoot(drone).sizeDelta.y <= hud.LineRoot(drone - 1).anchoredPosition.y;
+        Check("all lines remain distinct and inside the screen", separated && hud.LineRoot(DroneSquad.MaxSlots - 1).anchoredPosition.y >= ScreenInfo.SafeArea.yMin);
+        bool inert = true;
+        foreach (var graphic in hud.GetComponentsInChildren<Graphic>(true)) inert &= !graphic.raycastTarget;
         ShotAtoms.SetLevel(0, ShotAtom.Twin, 0);
         ShotAtoms.SetLevel(1, ShotAtom.Arc, 2);
         hud.SendMessage("Update");
-        Check("each paused row omits uncollected modifiers and all zero labels",
-            hud.PausedLevelLabel(0, ShotAtom.Twin) == null && hud.PausedUpgradeCount(0) == 0 &&
-            hud.PausedUpgradeCount(1) == 2 && hud.PausedLevelLabel(1, ShotAtom.Arc) == "x2");
-        ShotAtoms.SetLevel(0, ShotAtom.Arc, 1); ShotAtoms.SetLevel(0, ShotAtom.Twin, 1);
-        hud.SendMessage("Update");
-        Check("newly collected modifiers insert in first-catch order without empty columns",
-            hud.PausedUpgradeCount(0) == 2 && hud.PausedColumn(0, ShotAtom.Twin) == 1 && hud.PausedColumn(0, ShotAtom.Arc) == 2);
-        Check("expanded rows never intercept the resume press", levels);
+        Check("each line omits uncollected upgrades", hud.ChipsAt(0) == 0 && hud.ChipLabel(0, 0) == null && hud.ChipsAt(1) == 2);
+        Check("the strip never intercepts the resume press", inert);
         TouchInput.PressedOverride = () => true; hud.SendMessage("Update");
-        Check("flight collapses back to the selected drone", !hud.PauseExpanded);
-        ShotFeelTest.Teardown(rig); TouchInput.PressedOverride = null;
+        Check("flight keeps the same lines", hud.LineCount == DroneSquad.MaxSlots);
+        Object.DestroyImmediate(hud.gameObject);
+        ShotFeelTest.Teardown(rig); TouchInput.PressedOverride = null; score.pauseCounter = 0;
     }
     static void DockBadges()
     {

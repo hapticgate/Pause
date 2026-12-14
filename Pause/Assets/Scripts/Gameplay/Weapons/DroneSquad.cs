@@ -31,7 +31,8 @@ public static class DroneSquad
     public static bool IsActive(int slot) => slot >= 0 && slot < Slots && modes[slot] != DroneMode.Dormant;
     public static DroneMode Mode(int slot) => slot >= 0 && slot < Slots ? modes[slot] : DroneMode.Dormant;
     public static int CoreLevel(int slot) => slot >= 0 && slot < Slots ? coreLevels[slot] : 0;
-    public static float RateBonus(int slot) => Mathf.Max(0, CoreLevel(slot) - 1) * .25f;
+    public static float RateBonus(int slot) => RateBonusAt(CoreLevel(slot));
+    public static float RateBonusAt(int coreLevel) => Mathf.Max(0, coreLevel - 1) * .25f;   // +25% fire rate a core level past 1
     public static void BeginRun(int startingSlots = -1)
     {
         // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor

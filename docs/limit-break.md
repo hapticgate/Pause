@@ -156,8 +156,8 @@ for 0.5 s, crawling one way, re-jagging every 0.05 s with VoltArcs' stepped flic
 the rim. It uses the Volt Viper's banded arc texture (`Vfx/Lines/VoltViper_arc`, point filtered) on lines a hair thinner than a
 weapon arc, and every point snaps to the hull's texel grid, so it stays crisp pixel art next to `VoltArcs` and the shot atom ARC.
 On the dock berth (unscaled time, `SpaceDock.RefreshStatuses` -> `LimitBreakPulse.Sync`) and on the flown ship in a run (scaled
-time: frozen with the world; hidden once dead; never in the tutorial). An OVERCHARGE fires it at once, and its upgrade card gets
-electric keylines and recipient with the tag `OVERCHARGE` (`ScoreHud.UpgradeCard.cs`).
+time: frozen with the world; hidden once dead; never in the tutorial). An OVERCHARGE fires it at once, and its catch line over the drone
+ends with the tag `OVERCHARGE` in the electric (`DroneCatchFx`).
 
 ## Save and cloud
 

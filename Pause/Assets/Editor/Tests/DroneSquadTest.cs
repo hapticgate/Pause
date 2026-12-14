@@ -50,11 +50,11 @@ public static class DroneSquadTest
         Check("a knocked-out drone comes back with the mode it had (SWEEP), not a new roll", lostOne && DroneSquad.IsActive(2) && DroneSquad.Mode(2) == DroneMode.Alternating);
         var arc = ShotAtoms.Collect(ShotAtom.Arc);
         Check("ARC upgrades the predictable weakest eligible drone", arc.drone == 0 && !arc.activated && ShotAtoms.Level(0, ShotAtom.Arc) == 1);
-        Check("the upgrade reports actual before/after behavior", ShotAtoms.BenefitChange(ShotAtom.Twin, 1, 2).Contains("2 SHOTS → 3 SHOTS"));
+        Check("the upgrade reports actual before/after behavior", DroneUpgradeView.AtomEffect(ShotAtom.Twin, 1, 2) == "+1 BULLET");
         Check("plateau upgrades describe the fan or damage that actually changes",
-            ShotAtoms.BenefitChange(ShotAtom.Twin, 3, 4).Contains("FAN") &&
-            ShotAtoms.BenefitChange(ShotAtom.Split, 1, 2).Contains("FAN") &&
-            ShotAtoms.BenefitChange(ShotAtom.Arc, 1, 2).Contains("DAMAGE"));
+            DroneUpgradeView.AtomEffect(ShotAtom.Twin, 3, 4) == "WIDER FAN" &&
+            DroneUpgradeView.AtomEffect(ShotAtom.Split, 1, 2) == "WIDER SHARDS" &&
+            DroneUpgradeView.AtomEffect(ShotAtom.Arc, 1, 2) == "STRONGER ZAP");
         ShotFeelTest.Teardown(rig);
         ShotAtoms.BeginRun(3);
         Check("new run clears activation and restores three dormant slots", DroneSquad.Slots == 3 && DroneSquad.ActiveCount == 0 && !DroneSquad.StarterOffered);

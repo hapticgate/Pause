@@ -190,6 +190,7 @@ public class UltimateGun : MonoBehaviour
         // a fire it comes back over the front at full size
         float atRest = FloatieBattery.Orbiting(0) ? (1f - extend) * (1f - Smooth01(duty)) : 0f;
         scale *= 1f + DroneOrbit.DepthScale * DroneOrbit.Depth(0) * atRest;
+        scale *= DroneUpgradeView.GrowthScale(DroneSquad.CoreLevel(0));   // the main drone grows a little per core level, like the others
         transform.localScale = Vector3.one * scale;
         if (barrelRenderer != null)
         {

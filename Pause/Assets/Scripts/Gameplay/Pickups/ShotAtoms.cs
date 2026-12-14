@@ -311,27 +311,6 @@ public static class ShotAtoms
         return c;
     }
 
-    public static string BenefitChange(ShotAtom atom, int before, int after)
-    {
-        switch (atom)
-        {
-            case ShotAtom.Twin:
-                if (ShotAtomTuning.TwinShots[before] == ShotAtomTuning.TwinShots[after]) return "FAN " + (ShotAtomTuning.TwinHalfFan[before] * 2f) + " → " + (ShotAtomTuning.TwinHalfFan[after] * 2f) + " DEGREES";
-                return ShotAtomTuning.TwinShots[before] + " SHOT" + (ShotAtomTuning.TwinShots[before] == 1 ? "" : "S") + " → " + ShotAtomTuning.TwinShots[after] + " SHOTS";
-            case ShotAtom.Pierce: return "PASSES THROUGH " + ShotAtomTuning.PierceThrough[before] + " → " + ShotAtomTuning.PierceThrough[after] + " ENEMIES";
-            case ShotAtom.Split:
-                if (ShotAtomTuning.SplitShards[before] == ShotAtomTuning.SplitShards[after])
-                    return ShotAtomTuning.SplitDamage[before] != ShotAtomTuning.SplitDamage[after] ? "SHARD DAMAGE " + Mathf.RoundToInt(ShotAtomTuning.SplitDamage[before] * 100f) + "% → " + Mathf.RoundToInt(ShotAtomTuning.SplitDamage[after] * 100f) + "%" : "SHARD FAN " + (ShotAtomTuning.SplitHalfFan[before] * 2f) + " → " + (ShotAtomTuning.SplitHalfFan[after] * 2f) + " DEGREES";
-                return ShotAtomTuning.SplitShards[before] + " → " + ShotAtomTuning.SplitShards[after] + " SHARDS, " + Mathf.RoundToInt(ShotAtomTuning.SplitDamage[after] * 100f) + "% EACH";
-            case ShotAtom.Arc:
-                if (ShotAtomTuning.ArcJumps[before] == ShotAtomTuning.ArcJumps[after])
-                    return ShotAtomTuning.ArcDamage[before] != ShotAtomTuning.ArcDamage[after] ? "ARC DAMAGE " + Mathf.RoundToInt(ShotAtomTuning.ArcDamage[before] * 100f) + "% → " + Mathf.RoundToInt(ShotAtomTuning.ArcDamage[after] * 100f) + "%" : "ARC REACH " + ShotAtomTuning.ArcRange[before] + " → " + ShotAtomTuning.ArcRange[after];
-                return ShotAtomTuning.ArcJumps[before] + " → " + ShotAtomTuning.ArcJumps[after] + " CHAIN JUMPS";
-            case ShotAtom.Ricochet: return ShotAtomTuning.Bounces[before] + " → " + ShotAtomTuning.Bounces[after] + " BOUNCES";
-            default: return "+" + Mathf.RoundToInt(ShotAtomTuning.RapidBonus[before] * 100f) + "% → +" + Mathf.RoundToInt(ShotAtomTuning.RapidBonus[after] * 100f) + "% FIRE RATE";
-        }
-    }
-
     public const string MaxedWord = "MAXED +DUST";
 
     public static readonly string[] Roman = { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
@@ -358,58 +337,7 @@ public static class ShotAtoms
         return Name(atom) + " " + Roman[Mathf.Clamp(level, 0, ShotAtomTuning.MaxLevel)];
     }
 
-    // ---- the catch popup (ScoreHud.ShowAtomUpgrade): a title and a one-line effect hint ----
-    public const float UpgradeSeconds = 1.1f;
-
-    // Recipient and atom metadata for the compact upgrade card; UpgradeHint supplies its benefit line.
-    public static string UpgradeTitle(ShotAtom atom, int drone, string droneName)
-    {
-        if (atom == ShotAtom.Rapid) return "RAPID FIRE  ALL DRONES";
-        return Name(atom) + " SHOT -> " + (string.IsNullOrEmpty(droneName) ? "DRONE" : droneName);
-    }
-
-    // Small header metadata: "LV 4"
-    public static string UpgradeLevel(int level)
-    {
-        return "LV " + Mathf.Clamp(level, 1, ShotAtomTuning.MaxLevel);
-    }
-
-    // "2 shots at once", "+20% fire rate": what this level does; the top level leads with "MAXED" (the title stays short: LV 10)
-    public static string UpgradeHint(ShotAtom atom, int level)
-    {
-        level = Mathf.Clamp(level, 1, ShotAtomTuning.MaxLevel);
-        string effect = EffectHint(atom, level);
-        return level >= ShotAtomTuning.MaxLevel ? MaxedTag + effect : effect;
-    }
-
-    public const string MaxedTag = "MAXED  ";
-
-    static string EffectHint(ShotAtom atom, int level)
-    {
-        switch (atom)
-        {
-            case ShotAtom.Twin:
-                return ShotAtomTuning.TwinShots[level] + (level == 1 ? " shots at once" : " shots in a fan");
-            case ShotAtom.Pierce:
-                return "shots pass through " + ShotAtomTuning.PierceThrough[level] + (level == 1 ? " enemy" : " enemies");
-            case ShotAtom.Split:
-                return "hits break into " + ShotAtomTuning.SplitShards[level] + " shards";
-            case ShotAtom.Ricochet:
-                return "shots bounce " + ShotAtomTuning.Bounces[level] + (level == 1 ? " time" : " times") + " off the sides";
-            case ShotAtom.Arc:
-                return ShotAtomTuning.ArcJumps[level] == 1 ? "hits zap a nearby enemy" : "zaps jump to " + ShotAtomTuning.ArcJumps[level] + " enemies";
-            default:
-                return "+" + Mathf.RoundToInt(ShotAtomTuning.RapidBonus[level] * 100f) + "% fire rate";
-        }
-    }
-
-    // "TWIN MAXED  +2 DUST"
-    public static string MaxedTitle(ShotAtom atom)
-    {
-        return Name(atom) + " MAXED  +" + ShotAtomTuning.MaxedDust.ToString("0.##") + " DUST";
-    }
-
-    public static string MaxedHint() { return "maxed on every drone"; }
+    // (the catch's words: DroneUpgradeView.AtomLabel / MaxedLabel, shown by DroneCatchFx over the drone that got it)
 
     public static Color Colour(ShotAtom atom)
     {
