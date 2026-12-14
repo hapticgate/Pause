@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 // it ends. Added at runtime when gameS1 loads, so no gameplay script or scene
 // has to know about leaderboards.
 //
-//   death          -> SubmitRun (the service keeps only improvements)
+//   death          -> SubmitRun, finished (the service keeps only improvements; the shared board counts a round)
 //   left mid-run   -> SubmitRun only if the run beat the local best score OF ITS ROUTE (see below)
 //   app backgrounded mid-run with a new best -> queued too (the app may be
 //                     killed in the background); death later re-offers and
@@ -127,7 +127,7 @@ public class LeaderboardRunTracker : MonoBehaviour
         Sample();
         if (buttonClicks.playerDied) endHearts = 0;   // the fatal hit may not be counted yet
         ended = true;
-        LeaderboardService.Instance.SubmitRun(Stats());
+        LeaderboardService.Instance.SubmitRun(Stats(), finished: true);   // the one place a run counts as a round played
         RecordBest();
     }
 

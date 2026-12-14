@@ -118,6 +118,9 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         };
         // The season that writes the row (the rules let a higher season replace a lower one, never the reverse).
         if (d.season > 0) dict["season"] = (long)d.season;
+        // Lifetime rounds played on this table: always sent, so the rules' never-lower check sees it (an older build
+        // that omits it can not update a row that holds a count).
+        dict["rounds"] = (long)Math.Max(0, d.rounds);
         return dict;
     }
 
@@ -150,6 +153,8 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         doc.platform = d.TryGetValue("platform", out plat) && plat != null ? plat.ToString() : "";
         doc.name = d.TryGetValue("name", out name) && name != null ? name.ToString() : "";
         doc.season = Has(d, "season") ? (int)L(d, "season") : 0;   // absent: a row from before Season 2 (Season 1)
+        doc.hasRounds = Has(d, "rounds");                              // absent: a row from before the field (0)
+        doc.rounds = doc.hasRounds ? (int)Math.Max(0, Math.Min(SharedBoardLimits.MaxRounds, L(d, "rounds"))) : 0;
         if (d.TryGetValue("updatedAt", out ts) && ts is Timestamp) doc.updatedAtMs = new DateTimeOffset(((Timestamp)ts).ToDateTime()).ToUnixTimeMilliseconds();
         object o;
         if (d.ContainsKey("byScore") || d.ContainsKey("byDust") || d.ContainsKey("byWorlds"))

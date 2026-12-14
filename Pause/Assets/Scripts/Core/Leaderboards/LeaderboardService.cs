@@ -264,7 +264,9 @@ public sealed class LeaderboardService
 
     // Offers every usable board its value from this run. Returns how many
     // were accepted into the queue.
-    public int SubmitRun(LeaderboardRunStats run)
+    // `finished`: the run ended on the FLIGHT COMPLETE panel (LeaderboardRunTracker.End), so the shared board counts it
+    // as a round played; mid-run offers (quit or background with a new best) pass false.
+    public int SubmitRun(LeaderboardRunStats run, bool finished = false)
     {
         string reason;
         if (SubmissionBlocked(out reason))
@@ -278,7 +280,7 @@ public sealed class LeaderboardService
         int accepted = 0;
         string tag = run.Tag;
         // The shared board (dormant unless Firebase is live) gets the same run under the same gates and routing.
-        SharedLeaderboardService.Instance.OfferRun(run);
+        SharedLeaderboardService.Instance.OfferRun(run, finished);
         foreach (var board in UsableBoards())
         {
             if (board.poweredUpOnly != powered) continue;

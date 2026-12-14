@@ -37,10 +37,15 @@ service cloud.firestore {
     function seasonOf(d) { return d.get('season', 1); }
     function validSeason(d) { return !('season' in d) || ofInt(d.season, 1, 99); }
 
+    // Lifetime rounds played on this table (every finished run routed here, best or not). Optional: builds before
+    // the field never send it, and a document without it counts as 0.
+    function roundsOf(d) { return d.get('rounds', 0); }
+    function validRounds(d) { return !('rounds' in d) || ofInt(d.rounds, 0, 9999999); }
+
     // ONE document per player: the three personal bests (each from any run; 0 = none / unknown, at least one
     // above 0) at the top level, so every tab can orderBy one number and every player is in every tab.
     function validDoc(d, power) {
-      return d.keys().hasOnly(['name', 'platform', 'updatedAt', 'score', 'dust', 'worlds', 'run', 'season'])
+      return d.keys().hasOnly(['name', 'platform', 'updatedAt', 'score', 'dust', 'worlds', 'run', 'season', 'rounds'])
         && d.keys().hasAll(['name', 'platform', 'updatedAt', 'score', 'dust', 'worlds', 'run'])
         && platformOk(d)
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 24
@@ -50,6 +55,7 @@ service cloud.firestore {
         && ofInt(d.worlds, 0, 9999)
         && (d.score > 0 || d.dust > 0 || d.worlds > 0)
         && validSeason(d)
+        && validRounds(d)
         && validRun(d.run, power);
     }
 
@@ -73,6 +79,12 @@ service cloud.firestore {
       return seasonOf(n) >= seasonOf(o) && (seasonOf(n) > seasonOf(o) || improves(n, o));
     }
 
+    // Rounds never go down, in every case: a same-season write, a rounds-only write (bests equal, which improves()
+    // allows) and a season-up write that lowers the bests all carry the count over. Absent counts as 0, so an older
+    // build that does not send `rounds` can still update a row that holds none (or 0), but never one with a count:
+    // it can not wipe it. SharedBoardLimits.RoundsOk mirrors this.
+    function roundsOk(n, o) { return roundsOf(n) >= roundsOf(o); }
+
     function ownerOnly(uid) { return signedIn() && request.auth.uid == uid; }
 
     // Every season writes here (SeasonConfig.SharedMain / SharedPower); each row carries its `season`.
@@ -83,6 +95,7 @@ service cloud.firestore {
       allow create: if ownerOnly(uid) && validDoc(request.resource.data, false);
       allow update: if ownerOnly(uid) && validDoc(request.resource.data, false)
                     && seasonOk(request.resource.data, resource.data)
+                    && roundsOk(request.resource.data, resource.data)
                     && request.time > resource.data.updatedAt + duration.value(15, 's');
       allow delete: if ownerOnly(uid);
     }
@@ -94,6 +107,7 @@ service cloud.firestore {
       allow create: if ownerOnly(uid) && validDoc(request.resource.data, true);
       allow update: if ownerOnly(uid) && validDoc(request.resource.data, true)
                     && seasonOk(request.resource.data, resource.data)
+                    && roundsOk(request.resource.data, resource.data)
                     && request.time > resource.data.updatedAt + duration.value(15, 's');
       allow delete: if ownerOnly(uid);
     }

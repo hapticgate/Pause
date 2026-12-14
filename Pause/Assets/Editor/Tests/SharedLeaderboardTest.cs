@@ -12,6 +12,8 @@ using UnityEngine;
 //   6  the hook in LeaderboardService.SubmitRun and the native SyncNow
 //   7  seasons: one row per player across seasons, tagged; the first Season 2 write replaces a Season 1 row; an old
 //      client never writes over a Season 2 row; the season filter (ALL / S2 / S1) on reads and the cache
+//   8  lifetime rounds: one per finished run per table, best or not; throttle / offline accumulation; never lowered
+//      (a second device or a reinstall adds, never overwrites); carried over a season change; the rules mirror
 public static class SharedLeaderboardTest
 {
     static int failures;
@@ -31,7 +33,7 @@ public static class SharedLeaderboardTest
     static readonly string[] Keys =
     {
         SharedLeaderboardService.SharingKey, SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
-        SharedLeaderboardService.BoundUidKey,
+        SharedLeaderboardService.BoundUidKey, SharedLeaderboardService.RoundsKey,
         LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
         LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
     };
@@ -54,6 +56,7 @@ public static class SharedLeaderboardTest
             SyncAndDelete();
             Hook();
             Seasons();
+            Rounds();
             AdapterGuards();
         }
         finally
@@ -800,6 +803,177 @@ public static class SharedLeaderboardTest
 
     // ---- 6 the hook ----
 
+    // ---- 8 lifetime rounds ----
+
+    static SharedDoc WithRounds(SharedDoc d, int rounds) { d.rounds = rounds; d.hasRounds = true; return d; }
+
+    static void Rounds()
+    {
+        int cur = SeasonConfig.CurrentSeason;
+        string prov = SharedBoardLimits.ProviderAndroid;
+
+        // Counting: per table, by the same routing as the bests; only a finished run counts; the same gates.
+        var s = Service();
+        s.OfferRun(Stats(5000, 1f, 1), finished: true);
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);   // improves nothing, still a round
+        s.OfferRun(Stats(5000, 1f, 1, 7, 1), finished: true);
+        Check("rounds: finished runs count per table (2 Main, 1 Power-Ups)", s.UnsentRounds(SharedTable.Main) == 2 && s.UnsentRounds(SharedTable.Power) == 1);
+        s.OfferRun(Stats(9000, 1f, 1));   // a mid-run offer (quit / background with a new best): not a round
+        Check("rounds: a mid-run offer counts nothing (a run is counted once, at its end)", s.UnsentRounds(SharedTable.Main) == 2);
+        Check("rounds: a finished run that says nothing still counts, and queues no best",
+              s.OfferRun(Stats(0, 0f, 0), finished: true) == 0 && s.UnsentRounds(SharedTable.Main) == 3);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        s.OfferRun(Stats(5000, 1f, 1), finished: true);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        Check("rounds: developer mode counts nothing", s.UnsentRounds(SharedTable.Main) == 3);
+        SharedLeaderboardService.SharingOn = false;
+        s.OfferRun(Stats(5000, 1f, 1), finished: true);
+        SharedLeaderboardService.SharingOn = true;
+        Check("rounds: sharing off counts nothing", s.UnsentRounds(SharedTable.Main) == 3);
+        Check("rounds: the count is kept in PlayerPrefs", PlayerPrefs.HasKey(SharedLeaderboardService.RoundsKey));
+        Advance(s, 3f);
+        var main = fake.Get(SharedTable.Main, fake.Uid);
+        var power = fake.Get(SharedTable.Power, fake.Uid);
+        Check("rounds: the first write of each table carries its count",
+              main != null && main.rounds == 3 && main.hasRounds && power != null && power.rounds == 1);
+        Check("rounds: the sent runs leave the device count, the lifetime view stays",
+              s.UnsentRounds(SharedTable.Main) == 0 && s.UnsentRounds(SharedTable.Power) == 0 && s.LocalRounds(SharedTable.Main) == 3
+              && s.Submitted(SharedTable.Main).rounds == 3 && !s.HasPending);
+
+        // A run that improves nothing: a rounds-only write. Inside the 15 s throttle runs accumulate and ride together.
+        int calls = fake.UploadCalls;
+        Check("rounds: a run that improves nothing queues no best but has something to upload",
+              s.OfferRun(Stats(100, 0.1f, 0), finished: true) == 0 && s.HasPending);
+        Advance(s, 3f);
+        Check("rounds: the rounds-only write waits out the write interval", fake.UploadCalls == calls);
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);
+        Advance(s, 3f);
+        Check("rounds: still inside the interval: three rounds waiting", fake.UploadCalls == calls && s.UnsentRounds(SharedTable.Main) == 3);
+        Advance(s, 10f);
+        main = fake.Get(SharedTable.Main, fake.Uid);
+        Check("rounds: one write carries the three, the bests are untouched (9000: the mid-run best above)",
+              fake.UploadCalls == calls + 1 && main.rounds == 6 && main.score == 9000 && s.UnsentRounds(SharedTable.Main) == 0 && !s.HasPending);
+        Check("rounds: the rounds-only write passed the rules mirror", fake.Uploads[fake.Uploads.Count - 1].rounds == 6);
+
+        // Offline and signed out: the count waits and rides on the next allowed write.
+        fake.Fail = SharedResult.Offline;
+        Advance(s, 20f);
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);
+        Advance(s, 3f);
+        Check("rounds: offline: the round stays on the device", s.UnsentRounds(SharedTable.Main) == 1 && fake.Get(SharedTable.Main, fake.Uid).rounds == 6);
+        fake.Fail = null;
+        fake.SignedIn = false;
+        fake.SignInSucceeds = false;
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);
+        Advance(s, 10f);
+        Check("rounds: signed out: it keeps counting", s.UnsentRounds(SharedTable.Main) == 2 && fake.Get(SharedTable.Main, fake.Uid).rounds == 6);
+        fake.SignInSucceeds = true;
+        for (int i = 0; i < 10 && s.UnsentRounds(SharedTable.Main) > 0; i++) Advance(s, 61f);
+        Check("rounds: signed in again, both ride on the next write", fake.Get(SharedTable.Main, fake.Uid).rounds == 8 && s.UnsentRounds(SharedTable.Main) == 0);
+
+        // Never lowered: a second device (or a reinstall) adds its runs to the server's count, never overwrites it.
+        s = Service();
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        var row = WithRounds(Row(5000, 100, 2, cur), 50);
+        row.updatedAtMs = 0;
+        fake.Seed(SharedTable.Main, fake.Uid, row);
+        PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey,
+            "{\"main\":{\"name\":\"P\",\"platform\":\"android\",\"score\":5000,\"dust\":100,\"worlds\":2,\"season\":" + cur + ",\"rounds\":10},\"power\":{}}");
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);
+        s.OfferRun(Stats(100, 0.1f, 0), finished: true);
+        Check("rounds: the device's view before the write: its stale server count plus its own", s.LocalRounds(SharedTable.Main) == 12);
+        Advance(s, 3f);
+        Check("rounds: a second device's write adds to the server's 50 (52), it does not overwrite it with 12",
+              fake.Get(SharedTable.Main, fake.Uid).rounds == 52 && s.LocalRounds(SharedTable.Main) == 52 && s.UnsentRounds(SharedTable.Main) == 0);
+
+        s = Service();   // a reinstall: nothing on the device, the server row has 50
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        fake.Seed(SharedTable.Main, fake.Uid, row);
+        s.OfferRun(Stats(9000, 1f, 1), finished: true);
+        Advance(s, 3f);
+        Check("rounds: a reinstall's first run takes the server's count and adds one (51), the device then holds max",
+              fake.Get(SharedTable.Main, fake.Uid).rounds == 51 && s.LocalRounds(SharedTable.Main) == 51);
+
+        bool ch;
+        var ov = Row(9000, 0, 0, cur); ov.newRounds = 1; ov.rounds = 80;
+        Check("rounds: merge: the device's own view is a floor (max(local, server))",
+              SharedBoardMerge.Apply(WithRounds(Row(5000, 0, 0, cur), 50), ov, "P", out ch).rounds == 80 && ch);
+        var plain = Row(9000, 0, 0, cur);
+        var keep = SharedBoardMerge.Apply(WithRounds(Row(5000, 0, 0, cur), 50), plain, "P", out ch);
+        Check("rounds: merge: a better run with no rounds keeps the server's count", ch && keep.rounds == 50 && keep.roundsAdded == 0);
+        var none = new SharedDoc { season = cur, newRounds = 3, rounds = 3 };
+        var nothing = SharedBoardMerge.Apply(null, none, "P", out ch);
+        Check("rounds: merge: rounds alone never create a row (a row needs a best)", !ch && nothing.roundsAdded == 0);
+        var capped = WithRounds(Row(5000, 0, 0, cur), SharedBoardLimits.MaxRounds);
+        var over = new SharedDoc { season = cur, newRounds = 5 };
+        Check("rounds: merge: the count stops at the cap", SharedBoardMerge.Apply(capped, over, "P", out ch).rounds == SharedBoardLimits.MaxRounds && !ch);
+
+        // Seasons: lifetime, so a season change carries it; the first write of a new season may lower the bests, not rounds.
+        var oldSeason = WithRounds(Row(50000, 9000, 12, 0), 40);
+        var s2 = Row(1200, 200, 1, cur); s2.newRounds = 1; s2.rounds = 1;
+        var replaced = SharedBoardMerge.Apply(oldSeason, s2, "P", out ch);
+        Check("rounds: season: the first write of a new season lowers the bests and carries the rounds (40 + 1)",
+              ch && replaced.score == 1200 && replaced.season == cur && replaced.rounds == 41);
+        Check("rounds: season: the rules mirror allows that write, and refuses one that resets rounds",
+              SharedBoardLimits.AllowUpdate(oldSeason, replaced, SharedTable.Main, 100, prov)
+              && !SharedBoardLimits.AllowUpdate(oldSeason, WithRounds(replaced.Clone(), 0), SharedTable.Main, 100, prov));
+
+        s = Service();
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        var s1Row = WithRounds(Row(50000, 9000, 12, 0), 40);
+        fake.Seed(SharedTable.Main, fake.Uid, s1Row);
+        PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey,
+            "{\"main\":{\"name\":\"P\",\"platform\":\"android\",\"score\":50000,\"dust\":9000,\"worlds\":12,\"season\":1,\"rounds\":40},\"power\":{}}");
+        s.OfferRun(Stats(0, 0f, 0), finished: true);
+        Advance(s, 3f);
+        Check("rounds: season: an older season's row is not rewritten for rounds alone (it waits for the season's first best)",
+              fake.UploadCalls == 0 && s.UnsentRounds(SharedTable.Main) == 1 && fake.Get(SharedTable.Main, fake.Uid).season == 0);
+        s.OfferRun(Stats(1200, 2f, 1), finished: true);
+        Advance(s, 3f);
+        var mine = fake.Get(SharedTable.Main, fake.Uid);
+        Check("rounds: season: the season's first best replaces the row and carries 40 + 2",
+              mine.season == cur && mine.score == 1200 && mine.rounds == 42 && s.UnsentRounds(SharedTable.Main) == 0);
+
+        // A newer season's row (this build is the old one): the rounds can not ride, and there is no retry loop.
+        s = Service();
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, fake.Uid);
+        fake.Seed(SharedTable.Main, fake.Uid, WithRounds(Row(5000, 0, 0, cur + 1), 7));
+        PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey,
+            "{\"main\":{\"name\":\"P\",\"platform\":\"android\",\"score\":5000,\"season\":" + (cur + 1) + ",\"rounds\":7},\"power\":{}}");
+        s.OfferRun(Stats(1, 0f, 0), finished: true);
+        Advance(s, 3f);
+        int after = fake.UploadCalls;
+        for (int i = 0; i < 5; i++) Advance(s, 30f);
+        Check("rounds: a newer season's row takes no rounds and is not retried in a loop",
+              after == 1 && fake.UploadCalls == 1 && fake.Get(SharedTable.Main, fake.Uid).rounds == 7 && s.UnsentRounds(SharedTable.Main) == 1);
+
+        // The rules mirror (the vectors run the same cases against the emulator).
+        var a = WithRounds(Row(5000, 0, 0, cur), 7);
+        Check("rounds: rules: a rounds-only update is allowed", SharedBoardLimits.AllowUpdate(a, WithRounds(a.Clone(), 8), SharedTable.Main, 100, prov));
+        Check("rounds: rules: rounds may not go down, even with a better best",
+              !SharedBoardLimits.AllowUpdate(a, WithRounds(Row(9000, 0, 0, cur), 6), SharedTable.Main, 100, prov));
+        Check("rounds: rules: an old client (no rounds) can not update a row with a count, but can one without",
+              !SharedBoardLimits.AllowUpdate(a, Row(9000, 0, 0, cur), SharedTable.Main, 100, prov)
+              && SharedBoardLimits.AllowUpdate(Row(5000, 0, 0, cur), Row(9000, 0, 0, cur), SharedTable.Main, 100, prov));
+        Check("rounds: rules: out of range is refused",
+              !SharedBoardLimits.AllowCreate(WithRounds(Row(1, 0, 0, cur), -1), SharedTable.Main, prov)
+              && !SharedBoardLimits.AllowCreate(WithRounds(Row(1, 0, 0, cur), SharedBoardLimits.MaxRounds + 1), SharedTable.Main, prov)
+              && SharedBoardLimits.AllowCreate(WithRounds(Row(1, 0, 0, cur), SharedBoardLimits.MaxRounds), SharedTable.Main, prov));
+
+        // Another account on this device does not inherit the last one's unsent rounds; delete forgets them.
+        s = Service(signedIn: false);
+        PlayerPrefs.SetString(SharedLeaderboardService.BoundUidKey, "uid-someone-else");
+        s.OfferRun(Stats(100, 0f, 0), finished: true);
+        fake.SignedIn = true;
+        s.Flush();
+        Check("rounds: a different uid drops the unsent rounds of the last one", s.UnsentRounds(SharedTable.Main) == 0);
+        s.OfferRun(Stats(100, 0f, 0), finished: true);
+        s.DeleteMyScores(r => { });
+        Check("rounds: delete my shared scores forgets the count", !PlayerPrefs.HasKey(SharedLeaderboardService.RoundsKey));
+        SharedLeaderboardService.SharingOn = true;
+    }
+
     static void Hook()
     {
         var s = Service();
@@ -809,6 +983,11 @@ public static class SharedLeaderboardTest
         int accepted = native.SubmitRun(Stats(5000, 2f, 3));
         Check("hook: SubmitRun feeds the native boards and the shared board", accepted > 0 && !s.Pending(SharedTable.Main).IsEmpty);
         Check("hook: the shared queue holds the same run the native tag describes", s.Pending(SharedTable.Main).score == 5000 && s.Pending(SharedTable.Main).run.ship == 7);
+        Check("hook: a mid-run SubmitRun is not a round", s.UnsentRounds(SharedTable.Main) == 0);
+        native.SubmitRun(Stats(10, 0f, 0), finished: true);
+        native.SubmitRun(Stats(10, 0f, 0, 7, 1), finished: true);
+        Check("hook: a finished SubmitRun counts one round on its route's table",
+              s.UnsentRounds(SharedTable.Main) == 1 && s.UnsentRounds(SharedTable.Power) == 1);
 
         s = Service();
         native = new LeaderboardService(platform, () => now) { Ios = false, PlayerId = () => "p1" };

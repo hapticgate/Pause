@@ -89,6 +89,10 @@ public struct LeaderboardEntry
     // The shared board's document time (`updatedAt`, epoch ms): when the row's best was last set. 0 = unknown (native
     // boards, older rows). The panel shows it as an age chip on the run line (LeaderboardAge).
     public long updatedAtMs;
+    // The shared board's lifetime rounds played on the row's table (`rounds`); only meaningful when hasRounds (a row
+    // written before the field, a native board, an older cached page: none, shown as a dash).
+    public bool hasRounds;
+    public int rounds;
 }
 
 public sealed class LeaderboardPage
