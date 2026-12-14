@@ -185,16 +185,19 @@ public class Planetfall : MonoBehaviour
 
     // renderers
     Transform stage, group;
-    SpriteRenderer planet, planetNext, rim, limb, reticle, dark, deck, streakL, streakR, tint, vignette, flash, shroud, shroudGlow, burst;
-    Material planetMat, limbMat, darkMat, deckMat, streakLMat, streakRMat, glowMat;
+    SpriteRenderer planet, rim, limb, reticle, dark, deck, streakL, streakR, tint, vignette, flash, shroud, shroudGlow, burst;
+    Material limbMat, darkMat, deckMat, streakLMat, streakRMat, glowMat;
     // The hull at the commit: its width and its middle's offset from the
     // ship's position, world units (the shroud is fitted to it).
     float shipSpan, shroudScale;
     Vector3 shipMid;
     readonly List<Renderer> lifted = new List<Renderer>(32);
+    // The planet's turn and its horizon clip (PlanetSpin), per renderer.
+    // (made on first use: Unity refuses a MaterialPropertyBlock in a MonoBehaviour's field initializer)
+    MaterialPropertyBlock planetBlock;
+    Vector4 planetClip;
 
     static readonly int UvId = Shader.PropertyToID("_UV");
-    static readonly int ClipId = Shader.PropertyToID("_Clip");
     static readonly int FadeId = Shader.PropertyToID("_Fade");
     static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
     public const string ShaderPath = "Planetfall/PlanetfallLayer";
@@ -277,12 +280,11 @@ public class Planetfall : MonoBehaviour
     static Planetfall Create(PlanetfallDef def, bool asEntry)
     {
         if (def == null) return null;
-        // a landfall draws the world's NEW rotating planet, never the old static art (which is not even loaded)
-        bool turns = def.world >= 1 && def.world < PlanetFlipbooks.PlanetfallRotates.Length && PlanetFlipbooks.PlanetfallRotates[def.world];
-        var art = PlanetfallArt.Load(def, turns);
+        // the world's one planet (PlanetFlipbooks' sheet, turned by PlanetSpin): the planet the Space sky showed on the
+        // way in, and the one its lift-off will leave
+        var art = PlanetfallArt.Load(def);
         var shader = WorldArtPreload.Load<Shader>(ShaderPath);
-        if (art.Complete && turns) art.AttachRotation();   // the planet turns (the same art the Space backdrop showed on its way in)
-        if (!art.Complete || shader == null || (turns && !art.Rotating))
+        if (!art.Complete || shader == null || PlanetSpin.Material == null)
         {
             Debug.LogWarning("[Planetfall] art or shader missing for world " + def.world + "; opening a portal instead");
             art.Release();
@@ -318,9 +320,7 @@ public class Planetfall : MonoBehaviour
         group = new GameObject("Surface").transform;
         group.SetParent(stage, false);
 
-        planetMat = Layer(shader, false);
-        planet = Part("Planet", group, art.Rotating ? art.Rotation[0] : art.Planet, PlanetOrder, planetMat);
-        if (art.Rotating) planetNext = Part("PlanetNext", planet.transform, art.Rotation[1], PlanetOrder + 1, planetMat);
+        planet = Part("Planet", group, art.Globe, PlanetOrder, PlanetSpin.Material);
         rim = Part("Rim", group, art.Ring, RimOrder, null);
         limbMat = Layer(shader, false);
         limb = Part("Limb", group, art.Limb, LimbOrder, limbMat);
@@ -594,19 +594,19 @@ public class Planetfall : MonoBehaviour
             Vector3 pivot = new Vector3(centre.x, centre.y + DivePivotShare * halfH, 0f);
             SetGroup(pivot + (apexView - pivot) * s, s);
         }
-        ShowPlanet(PlanetfallTimeline.PlanetAlpha(tl), clock + tl);
         {
             float k = PlanetfallTimeline.Ramp(tl, PlanetfallTimeline.LimbInFrom - .25f, PlanetfallTimeline.LimbInFrom + .1f);
             float ra = ArcRadius();
             float r = ra * group.localScale.x * Mathf.Lerp(1.5f, DiscClipMargin, k);
             Vector3 c = planet.transform.position;
-            planetMat.SetVector(ClipId, k <= 0f ? Vector4.zero : new Vector4(c.x, c.y, r, .03f * group.localScale.x));
+            planetClip = k <= 0f ? Vector4.zero : new Vector4(c.x, c.y, r, .03f * group.localScale.x);
         }
+        ShowPlanet(PlanetfallTimeline.PlanetAlpha(tl), clock + tl);
         Color rc = Color.Lerp(def.cue, Color.white, .5f * PlanetfallTimeline.RimGlow(tl));
         rc.a = Mathf.Max(.8f * (1f - PlanetfallTimeline.Ramp(tl, 0f, .5f)), PlanetfallTimeline.RimGlow(tl));
         rim.color = rc;
         rim.enabled = rc.a > .002f;
-        Show(limb, PlanetfallTimeline.LimbAlpha(tl), art.Rotating ? def.limbTint : Color.white);
+        Show(limb, PlanetfallTimeline.LimbAlpha(tl), def.limbTint);
 
         // the reticle snaps shut on the ship
         float lockOn = 1f - PlanetfallTimeline.Ramp(tl, 0f, .35f);
@@ -705,17 +705,14 @@ public class Planetfall : MonoBehaviour
         return Mathf.Max(LimbWidthShare, need);
     }
 
-    // The planet at `alpha`; a rotating planet shows its turn at `seconds` (this frame, the next faded over it).
+    // The planet at `alpha`, `seconds` into its turn (PlanetSpin: a continuous rotation, never frames swapping). The
+    // turn is remembered for the world (PlanetFlipbooks.SetTurn): its lift-off picks the planet up in that very pose.
     void ShowPlanet(float alpha, float seconds)
     {
         Show(planet, alpha);
-        if (planetNext == null) return;
-        int next; float blend;
-        int i = PlanetFlipbooks.FrameAt(seconds, out next, out blend);
-        planet.sprite = art.Rotation[i];
-        planetNext.sprite = art.Rotation[next];
-        planetNext.enabled = planet.enabled;
-        planetNext.color = new Color(1f, 1f, 1f, alpha * blend);
+        if (planetBlock == null) planetBlock = new MaterialPropertyBlock();
+        PlanetSpin.Apply(planet, planetBlock, seconds, planetClip);
+        PlanetFlipbooks.SetTurn(def.world, seconds);
     }
 
     // The planet's horizon radius at the horizon view, world units.
@@ -929,8 +926,8 @@ public class Planetfall : MonoBehaviour
         backdropBoost = 1f;
         if (stage != null) BossUtil.Kill(stage.gameObject);
         stage = null;
-        foreach (var m in new[] { planetMat, limbMat, darkMat, deckMat, streakLMat, streakRMat, glowMat }) if (m != null) BossUtil.Kill(m);
-        planetMat = limbMat = darkMat = deckMat = streakLMat = streakRMat = glowMat = null;
+        foreach (var m in new[] { limbMat, darkMat, deckMat, streakLMat, streakRMat, glowMat }) if (m != null) BossUtil.Kill(m);
+        limbMat = darkMat = deckMat = streakLMat = streakRMat = glowMat = null;
         if (art != null) art.Release();
         art = null;
     }

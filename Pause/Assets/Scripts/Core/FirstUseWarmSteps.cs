@@ -48,12 +48,13 @@ public static class FirstUseWarmSteps
         }
     }
 
-    // First liftoff and planetfall: the layer shader's variant, compiled off to the side.
-    public const string LiftoffShaderKey = "shader:planetfall";
+    // First liftoff and planetfall: the layer shader's variant and the planet's turn (PlanetSpin), compiled off to the side.
+    public const string LiftoffShaderKey = "shader:planetfall", PlanetSpinShaderKey = "shader:planetspin";
     static ShaderVariantCollection variants;
     public static void Liftoff()
     {
         FirstUseWarm.Add(LiftoffShaderKey, Planetfall.ShaderPath, typeof(Shader), () => WarmShader(Planetfall.ShaderPath));
+        FirstUseWarm.Add(PlanetSpinShaderKey, PlanetSpin.ShaderPath, typeof(Shader), () => WarmShader(PlanetSpin.ShaderPath));
     }
 
     public static bool ShaderWarmed { get; private set; }

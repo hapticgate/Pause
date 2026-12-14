@@ -629,7 +629,7 @@ def subject(im,ident,world):
   d=ImageDraw.Draw(im)
   if ident=="loop_1":
    ring(d,64,67,30,mid,4)
-   polygon(d,[(88,43),(96,52),(85,55)],hi);paste_asset(im,f"{B}Frost/Planetfall/frost_planet.png",1024,32,64,68,55)
+   polygon(d,[(88,43),(96,52),(85,55)],hi);paste_asset(im,f"{B}Dock/frost_rot_bare.png",1024,32,64,68,55)
   elif ident=="loop_2":
    # Two crossing tilted elliptical paths create a wide infinity silhouette.
    for cx,rot,planet,arrow in [(51,-38,(37,77),(72,43)),(77,38,(91,78),(56,44))]:

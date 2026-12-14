@@ -473,17 +473,18 @@ public static class WorldArtPreload
                world == "Frost" ? new[] { FrostAlive.Atlas } : new string[0];   // (Frost: a story loop's live overlays, FrostAlive: v1, v2, v3, v4)
     }
 
-    public static void QueuePlanetfall(PlanetfallDef def, bool staticPlanet = false)
+    // A planetfall onto, or a lift-off off, `def`'s planet: both draw the world's one planet (its rotation sheet, turned by
+    // PlanetSpin) over the same descent art.
+    public static void QueuePlanetfall(PlanetfallDef def)
     {
         warmProc = true;   // the ring / reticle / vignette / plume textures, drawn in slices alongside the loads
         string f = def.folder;
-        bool turns = !staticPlanet && def.world >= 1 && def.world < PlanetFlipbooks.PlanetfallRotates.Length && PlanetFlipbooks.PlanetfallRotates[def.world];
-        foreach (var n in new[] { turns ? null : def.planet, def.limb, def.deck, def.deckDark, def.entryFx, def.burst, def.streaks })
+        foreach (var n in new[] { def.limb, def.deck, def.deckDark, def.entryFx, def.burst, def.streaks })
             if (n != null) Request<Texture2D>(f + n);
         Request<Shader>(Planetfall.ShaderPath);
-        // the planet's rotation sheet (every planetfall turns it; PlanetFlipbooks takes it from the hold)
-        if (turns)
-            Request<Texture2D>(PlanetFlipbooks.PathOf(def.world));
+        // the planet: its rotation sheet (PlanetFlipbooks takes it from the hold) and the shader that turns it
+        Request<Texture2D>(PlanetFlipbooks.PathOf(def.world));
+        Request<Shader>(PlanetSpin.ShaderPath);
     }
 
     // The reinforced rails WorldPainter.Apply draws at the swap (texture + shader), held so the swap does not load them.
@@ -514,7 +515,7 @@ public static class WorldArtPreload
             Target = spec.world;
             // the lift-off (the planet being LEFT) and its interlude: its art, its Space backdrop and the rails are
             // asked for first, because they are the first things the transition shows and swaps in
-            if (lift != null && lift.planet != null) QueuePlanetfall(lift.planet, true);
+            if (lift != null && lift.planet != null) QueuePlanetfall(lift.planet);
             if (lift != null && lift.interludeWorld >= 0 && lift.interludeWorld < WorldManager.Worlds.Length)
             {
                 var interlude = WorldManager.Worlds[lift.interludeWorld];

@@ -352,6 +352,13 @@ public static class LiftoffTest
         Vector3 shipWas = ship.position;
         Vector3 releasedPos = Vector3.zero;
         int hullAtRelease = -1, plumeAtRelease = -1;
+        // the planet left below: the world's sheet, one cell, turned by PlanetSpin from where the landing left it
+        Sprite leftCell = l.PlanetRenderer.sprite;
+        string leftSheet = leftCell != null ? AssetDatabase.GetAssetPath(leftCell.texture) : null;
+        bool leftSpins = PlanetSpin.Turns(l.PlanetRenderer);
+        int leftTurned = 0, leftShown = 0;
+        float leftView = -1f;
+        var leftBlock = new MaterialPropertyBlock();
         for (int i = 0; i < (int)(25f / Dt) && l != null && l.State != Liftoff.Stage.Done; i++)
         {
             if (i == 100)
@@ -400,6 +407,15 @@ public static class LiftoffTest
                 legLive &= Liftoff.InFlight && !WorldTransition.InProgress && !ShipPowerController.TransitionFrozen;
                 calm &= Liftoff.SuspendsSpawning && SpaceDirector.Quiet;
                 globeSeen |= l.PlanetRenderer.enabled && !l.LimbRenderer.enabled;
+                if (l.PlanetRenderer.enabled)
+                {
+                    leftShown++;
+                    leftSpins &= PlanetSpin.Turns(l.PlanetRenderer) && l.PlanetRenderer.sprite == leftCell;
+                    l.PlanetRenderer.GetPropertyBlock(leftBlock);
+                    float v = leftBlock.GetFloat("_Frame") + leftBlock.GetFloat("_Phase");
+                    if (leftView >= 0f && Mathf.Repeat(v - leftView, PlanetFlipbooks.FrameCount) > 1e-6f) leftTurned++;
+                    leftView = v;
+                }
                 if (backdrop != null) interludeSky = backdrop.Current;
             }
             if (l.State != Liftoff.Stage.Done) noPortalBefore &= Portal.Live == null && !PortalPressure.Active;
@@ -414,6 +430,10 @@ public static class LiftoffTest
         Check("... and the cover is total from before the swap to the break",
               LiftoffTimeline.Cover(LiftoffTimeline.SwapAt - .35f) >= .999f && LiftoffTimeline.Cover(LiftoffTimeline.BreakAt) >= .999f);
         Check("the planet's horizon showed below after the break, the globe in the interlude", planetSeen && globeSeen);
+        Check("the planet left is the world's rotation sheet (" + leftSheet + "), one cell, turned continuously by PlanetSpin (" +
+              leftTurned + " of " + leftShown + " frames)",
+              leftSheet == "Assets/Art/Backgrounds/Resources/" + PlanetFlipbooks.PathOf(from) + ".png" && leftSpins && leftShown > 10 &&
+              leftTurned >= leftShown - 1);
         Check("control returned at release (" + releasedAt.ToString("F2") + " s): hooks off, renderers back (hull " + hullAtRelease +
               ", plume " + plumeAtRelease + "), the ship at its start " + releasedPos,
               released && freeAfter && hullAtRelease == 0 && plumeAtRelease == -1 &&
@@ -443,7 +463,7 @@ public static class LiftoffTest
                   LegPlanet.Live != null && LegPlanet.Live == leg && leg.Holding && leg.World == Frost && SpaceDirector.Quiet);
             Check("... nothing of the lift-off is left in the scene, its art released",
                   GameObject.Find("~LiftoffStage") == null && GameObject.Find("~Liftoff") == null &&
-                  !liftArt.Complete && liftArt.PlanetTex == null && liftArt.DeckTex == null && liftArt.Entry == null);
+                  !liftArt.Complete && liftArt.Rotation == null && liftArt.DeckTex == null && liftArt.Entry == null);
             for (int i = 0; i < 120; i++) { wm.Tick(Dt); if (LegPlanet.Live != null) LegPlanet.Live.StepHold(Dt); }
             Check("... and nothing happens by itself (2 s on): no loop, no world change", RunLoop.Index == loopBefore &&
                   WorldManager.CurrentIndex == from && Portal.Live != null && PortalPressure.Active);
@@ -477,7 +497,7 @@ public static class LiftoffTest
               LegPlanet.Live != null && LegPlanet.Live == leg && leg.Holding && leg.World == to);
         Check("... nothing of it is left in the scene, its art released",
               GameObject.Find("~LiftoffStage") == null && GameObject.Find("~Liftoff") == null &&
-              !liftArt.Complete && liftArt.PlanetTex == null && liftArt.DeckTex == null && liftArt.Entry == null);
+              !liftArt.Complete && liftArt.Rotation == null && liftArt.DeckTex == null && liftArt.Entry == null);
         Check("score carried through (no world bonus yet: " + before + " -> " + RunScore.Total + "), hearts untouched",
               RunScore.Total == before && collisionDetection.lifeCounter == 1);
 
@@ -552,7 +572,7 @@ public static class LiftoffTest
               WorldManager.CurrentIndex == from && wm.Stage == WorldManager.LevelStage.Portal);
         if (p == null) { Gone(); Object.DestroyImmediate(ship.gameObject); Object.DestroyImmediate(wm.gameObject); return; }
         Check("... in the interlude's quiet Space sky, with " + next + "'s own art loaded",
-              SpaceDirector.Quiet && p.Art.Complete && p.Art.Rotating && p.Art.PlanetTex == null && p.Art.Rotation[0].name.StartsWith(Stem(fall.world)) && p.Art.EntryTex.name == fall.entryFx);
+              SpaceDirector.Quiet && p.Art.Complete && p.Art.Rotating && p.Art.Globe == p.Art.Rotation[0] && p.Art.Rotation[0].name.StartsWith(Stem(fall.world)) && p.Art.EntryTex.name == fall.entryFx);
 
         // the hand-off: the flight brought it here, so the approach starts on station in the very same pose
         Check("... on station at once, where the flight left it (x " + p.transform.position.x.ToString("F3") + " vs " + legAt.x.ToString("F3") +
@@ -596,7 +616,7 @@ public static class LiftoffTest
         Check("control returns: every hook off, the hull back (" + hull.sortingOrder + "), nothing left, the art released",
               Planetfall.Live == null && Liftoff.Live == null && !Planetfall.HoldsShip && !Planetfall.ShieldsShip &&
               !Planetfall.SuspendsSpawning && !Liftoff.SuspendsSpawning && !SpaceDirector.Quiet && hull.sortingOrder == 0 &&
-              GameObject.Find("~PlanetfallStage") == null && !art.Complete && art.PlanetTex == null && art.Entry == null);
+              GameObject.Find("~PlanetfallStage") == null && !art.Complete && art.Rotation == null && art.Entry == null);
         Gone();
         Object.DestroyImmediate(ship.gameObject);
         Object.DestroyImmediate(wm.gameObject);

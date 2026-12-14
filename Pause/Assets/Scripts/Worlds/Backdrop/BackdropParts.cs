@@ -305,7 +305,6 @@ public class BackdropPiece
     public Color dockTint = Color.white;   // an elite dock's own per-backdrop colour (DockGrade), multiplied into its draw colour
     public Sprite[] frames;
     public float fps;
-    public bool smoothBlend;             // a rotating planet: the next frame fades in continuously, not in six steps
     public bool loop = true;
     public int kind, tier;               // tier: depth tier, where a director has them
     // Pinned to the ground (GroundPlanner): `gy` is the piece's ground
@@ -325,6 +324,9 @@ public class BackdropPiece
     public bool planet;
     public float turn, turnRate;
     public Vector4 disc;
+    // A WORLD planet (Space's next-world planet after a boss): one cell of the world's rotation sheet turned by
+    // PlanetSpin, `turn` seconds into its turn (turnRate 1), never a flipbook.
+    public bool worldSpin;
 
     public void Show(bool on)
     {
@@ -349,7 +351,7 @@ public class BackdropPiece
             // frames, followed by the next frame. Quantizing the dissolve
             // avoids a sharp jump without allocating extra sprite textures.
             float fr = f - Mathf.Floor(f);
-            c.a *= loop ? (smoothBlend ? fr : Mathf.Floor(fr * 6f) / 6f) : 0f;
+            c.a *= loop ? Mathf.Floor(fr * 6f) / 6f : 0f;
             blend.color = c;
         }
     }
@@ -414,10 +416,10 @@ public class BackdropPool
             p.edge = false;
             if (p.smoke != null) p.smoke.enabled = false;
             p.loop = true;
-            p.smoothBlend = false;
             p.children = null;
             p.parent = null;
             p.planet = false;
+            p.worldSpin = false;
             p.dyingT = -1f;
             p.fade = 1f;
             p.turn = p.turnRate = 0f;

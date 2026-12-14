@@ -46,17 +46,21 @@ public static class FlipbookGrid
     }
 }
 
-// The destination planets' rotation sheets: per world, 16 frames of one full turn in a 4x4 atlas
-// (Worlds/Dock/<world>_rot_bare, frame 1 top-left, row-major). The FINAL art is 4096x4096 (1024 px frames); the
-// first drop is 2048x2048 (512 px frames, repacked from Codex's 8192x512 strips): the loader reads the frame size
-// from the texture, so replacing a file with the hi-res one needs nothing else.
+// EVERY WORLD PLANET'S ONE SOURCE OF TRUTH: its art and its rotation. Per world, the rotation sheet
+// (Worlds/Dock/<world>_rot_bare: 16 views of one full turn in a 4x4 atlas, frame 1 top-left, row-major) is the ONLY
+// art a world's planet is drawn with, and PlanetSpin is the ONLY way it turns. Every place that shows a world's
+// planet goes through here: the Space Dock's destination (DockBody), the Space sky's next-world planet after a boss
+// (SpaceDirector), the lift-off flight's planet ahead (LegPlanet), the planetfall's approach and descent and the
+// lift-off's planet left below (PlanetfallArt: Planetfall, Liftoff). The old static orbital planets (<world>_planet,
+// with their halo and ring city) were deleted 2026-12-13: entering and leaving a world showed two different planets.
+// (LegPlanet's far end draws <world>_rot_far: these very frames area-averaged to 256 px with mips, the same art.)
+//
+// The FINAL art is 4096x4096 (1024 px frames); the loader reads the frame size from the texture, so a re-render at
+// another size needs nothing else.
 //
 // MEMORY. A sheet is a 4096 ASTC texture (7.5 MB at 6x6 on phones, 16 MB DXT5 on the Mac), so at most MaxLoaded (2)
 // are ever resident: the one on show and the one warping in. Users Acquire / Request a world and Release it; the
 // last release cuts the sprites loose and unloads the texture. Nothing here allocates per frame.
-//
-// Users: the Space Dock's destination planet (DockPlanet), the Space backdrop's next-world planet after a boss
-// (SpaceDirector) and the Frost planetfall (Planetfall).
 public static class PlanetFlipbooks
 {
     public const int FrameCount = 16, MaxLoaded = 2;
@@ -64,10 +68,8 @@ public static class PlanetFlipbooks
     // The drawn disc's share of a frame's width (the art leaves a clear border; measured on the first drop: .92 at
     // 512 px, .91 at 1024 px).
     public const float DiscShare = .91f;
-    // Seconds for one whole turn: calm but clearly turning (the frames are cross-faded smoothly, never stepped).
+    // Seconds for one whole turn: calm but clearly turning (PlanetSpin reprojects the views: a continuous turn).
     public static float TurnSeconds = 20f;
-    // The worlds whose planetfall approach draws the rotation (instead of its own static planet art).
-    public static readonly bool[] PlanetfallRotates = { false, true, true, true, true, true, true };
 
     // File stem by WorldManager index (0 = Space has no planet).
     static readonly string[] Names = { null, "frost", "verdant", "ember", "tide", "storm", "desert" };
@@ -209,9 +211,17 @@ public static class PlanetFlipbooks
         }
     }
 
+    // Where each world's planet was left in its turn (seconds on the PlanetSpin clock): the planetfall records it
+    // every frame it draws the planet, and the lift-off off that world picks the turn up from there, so the planet
+    // the ship leaves is the planet it landed on, in the same pose, turning the same way at the same pace.
+    static readonly float[] turnAt = new float[Names.Length];
+    public static float TurnAt(int world) { return world >= 1 && world < Names.Length ? turnAt[world] : 0f; }
+    public static void SetTurn(int world, float seconds) { if (world >= 1 && world < Names.Length) turnAt[world] = seconds; }
+
     // Tests: forget everything (and free it).
     public static void ResetForTests()
     {
+        System.Array.Clear(turnAt, 0, turnAt.Length);
         for (int i = 0; i < entries.Length; i++)
         {
             if (entries[i] == null) continue;
@@ -231,5 +241,72 @@ public static class PlanetFlipbooks
         next = (i + 1) % FrameCount;
         blend = f - i;
         return i;
+    }
+}
+
+// How every world planet turns (Shaders/Resources/BackdropShaders/PlanetSpin.shader): ONE cell of the world's
+// rotation sheet on the renderer, never swapped, and the shader reprojects the two views either side of the turn clock
+// onto the moving sphere -- a continuous rotation with a stationary light, never a flipbook (frames swapped, or two
+// frames cross-faded, which reads as a frame transition). The clock is PlanetFlipbooks.FrameAt's: one whole turn in
+// PlanetFlipbooks.TurnSeconds. One shared material; each renderer carries its own state in a property block.
+public static class PlanetSpin
+{
+    public const string ShaderPath = "BackdropShaders/PlanetSpin";
+    public const string ShaderName = "Pause/PlanetSpin";
+    static Material material;
+    static readonly int FrameId = Shader.PropertyToID("_Frame"), PhaseId = Shader.PropertyToID("_Phase"),
+                        ClipId = Shader.PropertyToID("_Clip"), DiscShareId = Shader.PropertyToID("_DiscShare");
+
+    public static Material Material
+    {
+        get
+        {
+            if (material == null)
+            {
+                var shader = WorldArtPreload.Load<Shader>(ShaderPath);   // held by the planetfall / lift-off preload, else loaded now
+                if (shader != null)
+                {
+                    material = new Material(shader) { name = "PlanetSpin", hideFlags = HideFlags.DontSave };
+                    material.SetFloat(DiscShareId, PlanetFlipbooks.DiscShare);
+                }
+            }
+            return material;
+        }
+    }
+
+    // True when `r` draws a world planet's turn (tests, the kill cam).
+    public static bool Turns(Renderer r)
+    {
+        return r != null && r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == ShaderName;
+    }
+
+    // The renderer shows its planet `seconds` into the turn (optionally clipped to a world circle: x, y, radius, softness).
+    public static void Apply(SpriteRenderer renderer, MaterialPropertyBlock block, float seconds)
+    {
+        Apply(renderer, block, seconds, Vector4.zero);
+    }
+
+    public static void Apply(SpriteRenderer renderer, MaterialPropertyBlock block, float seconds, Vector4 clip)
+    {
+        int next; float phase;
+        int frame = PlanetFlipbooks.FrameAt(seconds, out next, out phase);
+        Apply(renderer, block, frame, phase, clip);
+    }
+
+    // The views directly: `frame` (0..15) and the share of the way to the next.
+    public static void Apply(SpriteRenderer renderer, MaterialPropertyBlock block, int frame, float phase)
+    {
+        Apply(renderer, block, frame, phase, Vector4.zero);
+    }
+
+    public static void Apply(SpriteRenderer renderer, MaterialPropertyBlock block, int frame, float phase, Vector4 clip)
+    {
+        if (renderer == null) return;
+        var m = Material;
+        if (m != null && renderer.sharedMaterial != m) renderer.sharedMaterial = m;
+        block.SetFloat(FrameId, frame);   // (the block is the caller's: anything else it holds is kept)
+        block.SetFloat(PhaseId, phase);
+        block.SetVector(ClipId, clip);
+        renderer.SetPropertyBlock(block);
     }
 }

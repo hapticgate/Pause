@@ -218,7 +218,7 @@ public static class WorldLogicTest
               BossCatalog.ForWorld(Storm).id == "boss_storm");
         Check("... its planetfall art is installed, the numbers are the manifest's",
               PlanetfallCatalog.Storm.world == Storm && LiftoffCatalog.Storm.world == Storm &&
-              AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetfallCatalog.Storm.folder + PlanetfallCatalog.Storm.planet + ".png") != null &&
+              AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetFlipbooks.PathOf(Storm) + ".png") != null &&
               AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetfallCatalog.Storm.folder + PlanetfallCatalog.Storm.limb + ".png") != null);
         DeveloperUnlocks.SelectWorld(Storm);
         Check("... a developer run may start on it: the picker can pick it", DeveloperUnlocks.SelectedWorld == Storm);
@@ -313,7 +313,7 @@ public static class WorldLogicTest
         Check("... its planetfall art is installed under Resources, the limb is the R1250 one (apex 355, edge 887)",
               PlanetfallCatalog.Desert.world == Desert && LiftoffCatalog.Desert.world == Desert &&
               PlanetfallCatalog.Desert.limbApexPx == 355f && PlanetfallCatalog.Desert.limbEdgePx == 887f &&
-              AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetfallCatalog.Desert.folder + PlanetfallCatalog.Desert.planet + ".png") != null &&
+              AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetFlipbooks.PathOf(Desert) + ".png") != null &&
               AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetfallCatalog.Desert.folder + PlanetfallCatalog.Desert.limb + ".png") != null);
         DeveloperUnlocks.SelectWorld(99);
         Check("... a developer run may start on it: the picker clamps to the full list", DeveloperUnlocks.SelectedWorld == Desert);

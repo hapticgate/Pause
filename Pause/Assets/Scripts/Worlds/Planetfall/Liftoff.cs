@@ -41,7 +41,9 @@ using UnityEngine;
 // and a press during the rise never spends a pause (FreePress). Every
 // renderer is built at the start and reused; a frame allocates nothing.
 // It draws with the planet's planetfall art and Planetfall's own layers
-// and helpers; only the plume is its own.
+// and helpers; only the plume is its own. The planet below is the world's ONE
+// planet (PlanetfallArt.Globe: PlanetFlipbooks' sheet turned by PlanetSpin),
+// exactly the planet the planetfall landed on, turning on from the same pose.
 public class Liftoff : MonoBehaviour
 {
     // ---- tunables (the timing is LiftoffTimeline's) ----
@@ -101,6 +103,11 @@ public class Liftoff : MonoBehaviour
     SpriteRenderer planet, rim, limb, dark, deck, streakL, streakR, tint, vignette, flash, shroud, shroudGlow, burst, plume;
     Material limbMat, darkMat, deckMat, streakLMat, streakRMat, glowMat, plumeMat;
     readonly List<Renderer> lifted = new List<Renderer>(32);
+    // The planet's turn (PlanetSpin): seconds on the world's turn clock where the landing left it, plus the lift-off's own.
+    // (made on first use: Unity refuses a MaterialPropertyBlock in a MonoBehaviour's field initializer)
+    MaterialPropertyBlock planetBlock;
+    float turnFrom;
+    public float Turn { get { return turnFrom + t; } }
     LegPlanet legPlanet;
 
     static readonly int FadeId = Shader.PropertyToID("_Fade");
@@ -134,7 +141,7 @@ public class Liftoff : MonoBehaviour
         if (def == null || def.planet == null) return null;
         var art = PlanetfallArt.Load(def.planet);
         var shader = WorldArtPreload.Load<Shader>(Planetfall.ShaderPath);   // held by WorldArtPreload.Next (the boss fight), else loaded now
-        if (!art.Complete || shader == null)
+        if (!art.Complete || shader == null || PlanetSpin.Material == null)
         {
             Debug.LogWarning("[Liftoff] art or shader missing for world " + def.world + "; opening the gateway instead");
             art.Release();
@@ -164,7 +171,10 @@ public class Liftoff : MonoBehaviour
         group = new GameObject("Surface").transform;
         group.SetParent(stage, false);
 
-        planet = Planetfall.Part("Planet", group, art.Planet, Planetfall.PlanetOrder, null);
+        // the planet left below: the world's one planet (the very sheet and turn its planetfall landed on), picking the
+        // turn up where the landing left it (PlanetFlipbooks.TurnAt)
+        turnFrom = PlanetFlipbooks.TurnAt(def.world);
+        planet = Planetfall.Part("Planet", group, art.Globe, Planetfall.PlanetOrder, PlanetSpin.Material);
         rim = Planetfall.Part("Rim", group, art.Ring, Planetfall.RimOrder, null);
         limbMat = Planetfall.Layer(shader, false);
         limb = Planetfall.Part("Limb", group, art.Limb, Planetfall.LimbOrder, limbMat);
@@ -422,7 +432,10 @@ public class Liftoff : MonoBehaviour
         }
         Planetfall.PlaceSurface(group, planet, rim, limb, pdef, art, halfW, halfH, new Vector3(centre.x, apexY, 0f), scale);
         Planetfall.Show(planet, alpha);
-        Planetfall.Show(limb, LiftoffTimeline.LimbAlpha(tl));
+        if (planetBlock == null) planetBlock = new MaterialPropertyBlock();
+        PlanetSpin.Apply(planet, planetBlock, Turn);
+        PlanetFlipbooks.SetTurn(def.world, Turn);
+        Planetfall.Show(limb, LiftoffTimeline.LimbAlpha(tl), pdef.limbTint);
         Color rc = pdef.cue;
         rc.a = LiftoffTimeline.RimAlpha(tl);
         rim.color = rc;

@@ -137,8 +137,9 @@ public partial class SpaceDirector : BackdropDirector
     }
     // AFTER A BOSS the planet turning in Space is the NEXT world's (the one the way on leads to), never a random giant:
     // Space's boss -> Frost, and through each world's lift-off interlude (which flies Space's sky) the planet its
-    // planetfall comes in on. It is that world's rotation (PlanetFlipbooks), the same art the planetfall approach
-    // draws, so the planet in the sky and the one that grows into the approach are one planet. -1: none (random).
+    // planetfall comes in on. It is that world's one planet (PlanetFlipbooks' sheet, turned by PlanetSpin), the same
+    // art and the same turn the planetfall approach and the world's lift-off draw, so the planet in the sky and the one
+    // that grows into the approach are one planet. -1: none (random).
     // Tests set ForcedWorldOverride (>= -1) to stand in for the open gateway.
     public static int ForcedWorldOverride = -2;
     public static int NextWorldPlanet { get { return ForcedWorldOverride > -2 ? ForcedWorldOverride : WorldManager.OpenGatewayWorld; } }
@@ -171,7 +172,7 @@ public partial class SpaceDirector : BackdropDirector
         forcedWorld = -1;
     }
 
-    // The spawned planet's own turn: one cell-sprite flipbook, one full turn in PlanetFlipbooks.TurnSeconds.
+    // The spawned planet's own turn: one cell of the sheet, turned by PlanetSpin (one full turn in PlanetFlipbooks.TurnSeconds).
     public bool IsForcedPlanet(Sprite s)
     {
         return forcedFrames != null && s != null && System.Array.IndexOf(forcedFrames, s) >= 0;
@@ -634,15 +635,16 @@ public partial class SpaceDirector : BackdropDirector
         if (n.kind == Planet) selected = RunPlanetCell(art, selected);
         if (n.kind == Planet) { selected = NoRepeat(art, selected, lastPlanetSprite); lastPlanetSprite = selected; }
         else if (n.kind == Planetoid) { selected = NoRepeat(art, selected, lastRockSprite); lastRockSprite = selected; }
-        if (flip != null) { selected = flip[Random.Range(0, flip.Length)]; lastPlanetSprite = null; }
+        if (flip != null) { selected = flip[0]; lastPlanetSprite = null; }
         Dress(p, selected, n.kind, n.tier, n.size, 0, planetClass);
-        if (flip != null)
+        if (flip != null && PlanetSpin.Material != null)
         {
-            p.frames = flip;
-            p.fps = PlanetFlipbooks.FrameCount / Mathf.Max(1f, PlanetFlipbooks.TurnSeconds);
-            p.age = System.Array.IndexOf(flip, selected) / p.fps;   // starts on the frame it was dressed with
-            p.loop = true;
-            p.smoothBlend = true;
+            // the world's one rotation: a continuous turn from a random pose, never frames swapping
+            p.worldSpin = true;
+            p.sr.sharedMaterial = PlanetSpin.Material;
+            p.turn = Random.Range(0f, PlanetFlipbooks.TurnSeconds);
+            p.turnRate = 1f;
+            PaintSphere(p);
         }
         if (p.smoke != null)
         {
@@ -749,6 +751,7 @@ public partial class SpaceDirector : BackdropDirector
 
     void PaintSphere(BackdropPiece p)
     {
+        if (p.worldSpin) { mpb.Clear(); PlanetSpin.Apply(p.sr, mpb, p.turn); return; }
         if (!p.planet) return;
         mpb.Clear();
         mpb.SetTexture(IdMainTex, p.sr.sprite.texture);
