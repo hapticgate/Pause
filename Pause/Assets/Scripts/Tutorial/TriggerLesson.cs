@@ -16,8 +16,7 @@ using UnityEngine;
 // SYNCED like the tutorial flag: DoneKey is one of ProgressSnapshot.CounterKeys (merged by the larger value = OR), so a
 // second device that pulls a save where it is done never plays it.
 //
-// NEVER: with the flag trigger_lesson_on_update off, with the pull-back ultimate off (FeatureFlags.PullbackUltimate),
-// in developer mode (its unlocked-everything tutorial flag is not the pilot's, and nothing there marks the lesson), or
+// NEVER: in developer mode (its unlocked-everything tutorial flag is not the pilot's, and nothing there marks the lesson), or
 // while the full cold open is due (a new pilot gets both lessons there).
 public static class TriggerLesson
 {
@@ -26,7 +25,6 @@ public static class TriggerLesson
     // Tests and previews. Null in the game.
     public static bool? Override;
 
-    public static bool Enabled { get { return FeatureFlags.On(FeatureFlags.TriggerLessonOnUpdate) && UltimateSettings.Available; } }
     public static bool IsDone { get { return PlayerPrefs.GetInt(DoneKey, 0) != 0; } }
 
     // The next TAP TO START plays the pull-only lesson.
@@ -35,7 +33,7 @@ public static class TriggerLesson
         get
         {
             if (Override.HasValue) return Override.Value;
-            return Enabled && !IsDone && !DeveloperUnlocks.Enabled && ProgressSnapshot.RealTutorialDone && !IntroLaunch.Replay;
+            return !IsDone && !DeveloperUnlocks.Enabled && ProgressSnapshot.RealTutorialDone && !IntroLaunch.Replay;
         }
     }
 

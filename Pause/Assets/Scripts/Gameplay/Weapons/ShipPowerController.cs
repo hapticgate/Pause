@@ -23,7 +23,7 @@ using UnityEngine;
 // no longer fires itself. It BANKS -- up to UltimateSettings.MaxBank (2) charges, the countdown rerolled and running on
 // for the second while the first waits, and stopped while both are held -- and a sudden pull of the finger toward the
 // bottom of the screen (PullBackDetector, fed from Update) fires ONE of them, like a trigger. A pull with nothing
-// banked does nothing. In AUTO (and with FeatureFlags.PullbackUltimate off) every line below behaves as it always did.
+// banked does nothing. In AUTO every line below behaves as it always did.
 public class ShipPowerController : MonoBehaviour
 {
     [Header("Timing")]

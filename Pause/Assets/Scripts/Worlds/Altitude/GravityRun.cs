@@ -33,7 +33,7 @@ public static class GravityRun
         get
         {
             var p = Pass;
-            if (p == null || !FeatureFlags.On(FeatureFlags.GravityRun)) return false;   // (developer FEATURE FLAGS)
+            if (p == null) return false;
             if (p.Phase == AltitudePhase.Dive) return true;
             return p.Phase == AltitudePhase.Low && p.ReachedLow && !p.WindDown && !p.Beat && !p.Locked && !p.PassOver;
         }

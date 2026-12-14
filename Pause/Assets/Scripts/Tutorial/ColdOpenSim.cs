@@ -23,7 +23,7 @@ using UnityEngine;
 //   Snap      4.8 s (PAUSE and its line stay lit long enough to read: SignMinSeconds)
 //   Done      (the view loads the first real run)
 //
-// TWO LESSONS (1.3.0, pullLesson; FeatureFlags.PullbackUltimate): JUMP OVER (the blink past the curtain, as ever) and
+// TWO LESSONS (1.3.0, pullLesson): JUMP OVER (the blink past the curtain, as ever) and
 // FIRE THE ULTIMATE. The blink shatters the curtain but the boss stays; the ship's ultimate charges in ChargeSeconds,
 // PULL BACK lights, and the same detector the run uses (PullBackDetector, fed the held finger in millimetres) waits for
 // one real pull. It fires, the boss takes the hit and leaves, and only then does the tutorial count as passed. With
@@ -127,8 +127,7 @@ public sealed class ColdOpenSim
     public bool crossed { get; private set; }     // the curtain was crossed (lesson one)
     public float crossedAt { get; private set; }  // clock of the crossing (-1: not yet)
     public bool passed { get; private set; }      // the tutorial counts as done from here: the pull fired (the crossing, with pullLesson off)
-    // Lesson two is part of this cold open. Off in a bare sim; the view switches it on (ColdOpen.Build, from
-    // UltimateSettings.Available) before Begin.
+    // Lesson two is part of this cold open. Off in a bare sim; the view switches it on (ColdOpen.Build) before Begin.
     public bool pullLesson;
     // 1.3.0 update (TriggerLesson): ONLY lesson two, for a pilot who already knows the rest. The bars drop, then straight
     // to PULL BACK (no HOLD, no curtain); the boss fades in over BossInSeconds. Implies pullLesson. Set before Begin.

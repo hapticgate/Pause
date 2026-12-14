@@ -8,8 +8,7 @@ using UnityEngine.UI;
 // 1.3.0). Built at runtime from the screen's own "Tutorial" button like the other switch rows.
 //
 // The last row of the SWITCHES group (OptionsLayout.UltimateY), right over SHIP PERCH, in every build: it is a player
-// setting, so builds that offer developer mode show it where players have it, developer mode on or off. With
-// FeatureFlags.PullbackUltimate off the row is not there at all: the game is AUTO.
+// setting, so builds that offer developer mode show it where players have it, developer mode on or off.
 public class UltimateOptions : MonoBehaviour
 {
     public const string RowName = "UltimateModeToggle";
@@ -29,7 +28,7 @@ public class UltimateOptions : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "leaderboardS3" && UltimateSettings.Available && FindFirstObjectByType<UltimateOptions>() == null)
+        if (scene.name == "leaderboardS3" && FindFirstObjectByType<UltimateOptions>() == null)
             new GameObject("~UltimateOptions").AddComponent<UltimateOptions>();
     }
 
@@ -37,7 +36,6 @@ public class UltimateOptions : MonoBehaviour
 
     void Start()
     {
-        if (!UltimateSettings.Available) return;
         var template = SceneUtil.FindAny("Tutorial");
         if (template == null) return;
         row = DeveloperOptions.Clone(template, OptionsScroll.RowParent(template), RowName,
@@ -51,16 +49,8 @@ public class UltimateOptions : MonoBehaviour
         Refresh();
     }
 
-    void Update()
-    {
-        // the FEATURE FLAGS page can switch the feature off while this screen is open: the row goes, and a tap never rewrites
-        // the saved mode (Release130VerifyTest)
-        if (row != null && row.activeSelf != UltimateSettings.Available) row.SetActive(UltimateSettings.Available);
-    }
-
     public void Toggle()
     {
-        if (!UltimateSettings.Available) return;
         UltimateSettings.Choose(UltimateSettings.Mode == UltimateMode.PullBack ? UltimateMode.Auto : UltimateMode.PullBack);
         PrefsSaver.SaveNow();
         Refresh();

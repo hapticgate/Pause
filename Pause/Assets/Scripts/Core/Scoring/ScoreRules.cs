@@ -183,7 +183,6 @@ public static class ScoreRules
     // Kills inside ComboWindowSeconds of each other build a chain; the chain
     // length picks the multiplier on kill points (x1 -> x4). The window runs
     // on the world's clock, so a pause neither drops nor extends a chain.
-    public static bool ComboEnabled = true;
     public static float ComboWindowSeconds = 2f;
     // Chain length needed for x2, x3, x4. (x4 was 10 kills; 25 since 2026-11-27, "much harder to get the 4x". The elite
     // multiplier follows it: EliteMultiplier reads MultiplierFor.)
@@ -191,7 +190,6 @@ public static class ScoreRules
 
     public static int MultiplierFor(int chain)
     {
-        if (!ComboEnabled) return 1;
         int m = 1;
         for (int i = 0; i < ComboThresholds.Length; i++)
             if (chain >= ComboThresholds[i]) m = i + 2;
@@ -221,7 +219,6 @@ public static class ScoreRules
     // and kill points are then worth LoopRules.ScoreScale(loop) more on each
     // loop (applied after that cap: it is the loop's reward, not a
     // multiplier to chain).
-    public static bool SpeedMultiplierEnabled = true;
     public static readonly int[] SpeedTierHud = { 20, 30, 35 };
     public static readonly float[] SpeedTierMultiplier = { 1.25f, 1.5f, 2f };
     // Any HUD speed above the cap's: only a boost gets there.
@@ -234,7 +231,6 @@ public static class ScoreRules
 
     public static float SpeedMultiplierFor(float speed)
     {
-        if (!SpeedMultiplierEnabled) return 1f;
         int hud = HudSpeed(speed);
         if (hud > SpeedRamp.CapHud) return LimitBreakMultiplier;
         float m = 1f;

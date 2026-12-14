@@ -318,29 +318,6 @@ public static class PullBackUltimateTest
         Hold(c, .3f, Rest);
         Check("AUTO: and it keeps firing itself, charge after charge", c.UltimatesFired == 2 && c.Banked == 0);
         Teardown(c);
-
-        // the flag off: AUTO whatever the setting says
-        FreshScene();
-        UltimateSettings.Forced = UltimateMode.PullBack;
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
-        FeatureFlags.Set(FeatureFlags.PullbackUltimate, false);
-        c = Ship(4);
-        c.Arm(.2f);
-        Hold(c, .3f, Rest);
-        Check("flag pullback_ultimate OFF, setting PULL BACK: the ultimate fires itself (AUTO), nothing banks, no pips",
-              !UltimateSettings.Available && !c.Manual && c.UltimatesFired == 1 && c.Banked == 0 && !c.Wing.Shown);
-        FeatureFlags.Set(FeatureFlags.PullbackUltimate, true);
-        c.Runner.StopAll();
-        c.Arm(.2f);
-        Hold(c, .3f, Rest);
-        Check("flag back ON: the next charge is held", c.Manual && c.UltimatesFired == 1 && c.Banked == 1);
-        // ... and off again with a charge held: it goes off as AUTO does
-        FeatureFlags.Set(FeatureFlags.PullbackUltimate, false);
-        Hold(c, .05f, Rest);
-        Check("flag OFF with a charge held: it fires on the next running frame, the bank is empty", c.UltimatesFired == 2 && c.Banked == 0);
-        FeatureFlags.ClearForTests();
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        Teardown(c);
     }
 
     // ---- 4. PULL BACK: the bank and the trigger -------------------------------------------------------------------
@@ -835,7 +812,7 @@ public static class PullBackUltimateTest
         var cues = new List<ColdOpenSim.Cue>();
         var sim = NewSim(false, cues);
         PastTheCurtain(sim);
-        Check("lesson off (the flag off): the blink past the curtain IS the pass, straight to PAUSE, as before 1.3.0",
+        Check("lesson off (a bare sim, the test pin): the blink past the curtain IS the pass, straight to PAUSE, as before 1.3.0",
               sim.crossed && sim.passed && sim.beat == ColdOpenSim.Beat.Snap && sim.word == ColdOpenSim.Word.Pause &&
               Count(cues, ColdOpenSim.Cue.Passed) == 1 && Count(cues, ColdOpenSim.Cue.Crossed) == 0 && Count(cues, ColdOpenSim.Cue.PullFire) == 0);
         RunSim(sim, ColdOpenSim.SnapSeconds + .1f);
@@ -1297,24 +1274,17 @@ public static class PullBackUltimateTest
         }
 
         // a developer build: the row is a player setting, so it sits in the player's slot (developer mode on or off; the
-        // developer controls live in the Developer menu); and with the flag off there is no row
+        // developer controls live in the Developer menu)
         EditorSceneLoader.Open("leaderboardS3");
         DeveloperUnlocks.TestAvailableOverride = true;
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);   // (flag overrides apply only in developer mode)
-        FeatureFlags.Set(FeatureFlags.PullbackUltimate, false);
-        go = new GameObject("~UltimateOptions");
-        go.AddComponent<UltimateOptions>().SendMessage("Start");
-        Check("flag pullback_ultimate OFF: the row is not built (the game is AUTO, there is nothing to choose)",
-              !UltimateSettings.Available && GameObject.Find(UltimateOptions.RowName) == null);
-        Object.DestroyImmediate(go);
-        FeatureFlags.Set(FeatureFlags.PullbackUltimate, true);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         go = new GameObject("~UltimateOptions");
         go.AddComponent<UltimateOptions>().SendMessage("Start");
         row = GameObject.Find(UltimateOptions.RowName);
-        Check("flag ON, a developer build, developer mode on: the row shows in the player's slot (y " + OptionsLayout.UltimateY + "), under the developer rows",
+        Check("a developer build, developer mode on: the row shows in the player's slot (y " + OptionsLayout.UltimateY + "), under the developer rows",
               row != null && row.activeInHierarchy && Mathf.Approximately(((RectTransform)row.transform).anchoredPosition.y, OptionsLayout.UltimateY) &&
               UltimateOptions.RowY == OptionsLayout.UltimateY && OptionsLayout.DeveloperToggleY > OptionsLayout.LeaderboardY);
-        // developer mode off (the flag back at its default, on): the same row, the same slot
+        // developer mode off: the same row, the same slot
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         Object.DestroyImmediate(go);
         if (row != null) Object.DestroyImmediate(row);

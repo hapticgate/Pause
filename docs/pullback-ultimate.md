@@ -1,14 +1,15 @@
 # The pull-back ultimate (1.3.0)
 
-Feature flag `pullback_ultimate` (`FeatureFlags.PullbackUltimate`, group 1.3.0, default ON). Off: the ultimate fires
-itself as before 1.3.0, Options has no ULTIMATE row, the cold open has one lesson, no hint mentions the pull.
+Always on. It shipped behind the feature flag `pullback_ultimate` (default ON) in 1.3.0 and 1.4.0; the flag was retired
+in 1.5.0 (its saved developer override is swept: `FeatureFlags.RetiredIds`), and with it the flag-off path (no Options
+row, a one-lesson cold open).
 
 ## Before 1.3.0 (and AUTO today)
 
 `ShipPowerController` counts a cooldown down (rolled in 30 to 60 s, shortened by the weapon level and by pickups) while
 the world runs, and calls `Fire()` the frame it reaches zero. There is no input. `UltimateGun` slides out over the last
 1.2 s, `ChargeIndicator` shows the charge building and its ready tell, `ShipAttackRunner.Fire()` plays the ship's attack
-and `UltimateAudio` / `UltimateShotSound` its sound. That path is untouched: with the setting on AUTO, or the flag off,
+and `UltimateAudio` / `UltimateShotSound` its sound. That path is untouched: with the setting on AUTO
 every line runs as it did.
 
 ## PULL BACK
@@ -204,13 +205,13 @@ that restores a pre-1.3.0 cloud save keeps its own PULL BACK default; the in-run
 ## Teaching it
 
 - Cold open, lesson two: see `docs/tutorial.md`.
-- Existing pilots, once, after the update (`TriggerLesson`, flag `trigger_lesson_on_update`): their first TAP TO START
+- Existing pilots, once, after the update (`TriggerLesson`; its flag `trigger_lesson_on_update` retired in 1.5.0): their first TAP TO START
   plays the cold open in its pull-only form (`ColdOpenSim.pullOnly`): the bars drop into their ship, then straight to
   PULL BACK with the boss fading in. No HOLD, no curtain. Passing it (`UltimateSettings.OnTutorialPull`) moves them to
   PULL BACK unless they chose a mode in Options; SKIP keeps AUTO and the one-time chip. Either way `triggerLessonDone`
   is set: synced as a `ProgressSnapshot` counter (merged by max = OR), so a second device that pulls the save never
   plays it. Any cold open that carries the pull lesson (a new pilot's, a replay) sets it too. Never in developer mode
-  (not due, never marked), never with `pullback_ultimate` off. The run after it is pinned to Space like any cold open's.
+  (not due, never marked). The run after it is pinned to Space like any cold open's.
 - In a run (`FirstTimeHints.PullBack`, `PullBackHint`): "PULL BACK TO FIRE" the first time a charge is held, once per
   save, then never (2026-12-14; it used to come back on held charges 3, 6 and 11). It never shows to a pilot who has
   already fired one by pulling, and the cold open's own pull counts (`UltimateSettings.OnTutorialPull`), so a pilot who
@@ -221,7 +222,7 @@ that restores a pre-1.3.0 cloud save keeps its own PULL BACK default; the in-run
 
 `PullBackDetectorTest` (synthetic traces, false positives per minute), `PullBackUltimateTest` (default and sync, AUTO
 unchanged, banking, one pull one shot, pips, hint backoff, the cold open pure and built, the Options row),
-`FeatureFlagsTest` (the flag's probe). `TestHarness.Sandbox` pins AUTO and the one-lesson cold open, so every older
+`TestHarness.Sandbox` pins AUTO and the one-lesson cold open, so every older
 suite runs as it always has.
 
 ## The score board's icon strip and see-through flying (2026-12-13)

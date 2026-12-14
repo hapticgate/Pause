@@ -49,7 +49,7 @@ public static class PlanetSkip
     // ---- tunables ----
     // The PORTAL DANGER number that must be survived for the sling (AchievementTracker.EscapeDangerLevel too).
     public static int SlingDanger = 10;
-    // Off: no sling (the pressure goes on for ever, as before 1.3.0). Tests / developer switch.
+    // Off: no sling (the pressure goes on for ever, as before 1.3.0). A test switch (suites that fly a gateway without the sling).
     public static bool Enabled = true;
     // Star dust for the first skip ever (on top of the achievement's own claimable reward).
     public const int FirstSkipDust = 100;

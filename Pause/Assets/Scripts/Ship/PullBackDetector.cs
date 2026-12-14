@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// THE PULL-BACK TRIGGER, detected (1.3.0, FeatureFlags.PullbackUltimate; docs/pullback-ultimate.md).
+// THE PULL-BACK TRIGGER, detected (1.3.0; docs/pullback-ultimate.md).
 //
 // A sudden pull of the finger toward the bottom of the screen -- against the flight direction, the way a trigger is
 // pulled -- fires a banked ultimate (ShipPowerController) and is the cold open's second lesson (ColdOpenSim). This is

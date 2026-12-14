@@ -25,10 +25,10 @@ intro; it ends by loading `gameS1` the way PLAY does.
 | Snap | about 9 s (after Fire with lesson two) | The curtain shatters, the boss pulls back (1.2 s), PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left (from 1.35 s). `HasDoneTut` is set two frames after the blink (its disk write waits for the hand-off). The world eases from the drag back to full speed over 0.3 s. | 4.8 s (PAUSE and its line are read in it) |
 | Done | about 12 s | `gameS1` loads: the run's own entry, WORLD 1 · SPACE, READY / GO. | |
 
-Two lessons since 1.3.0 (`ColdOpenSim.pullLesson`, on with `FeatureFlags.PullbackUltimate`): JUMP OVER (the blink past
+Two lessons since 1.3.0 (`ColdOpenSim.pullLesson`; `ColdOpen.PullLessonOverride` turns it off for tests and captures): JUMP OVER (the blink past
 the curtain) and FIRE THE ULTIMATE (PullBack, Fire). With the lesson on, the blink is `crossed`, not `passed`: the
-tutorial is marked done when the pull fires (or on SKIP). With the flag off the two rows marked 1.3.0 do not exist and
-the blink is the pass, as before. See `docs/pullback-ultimate.md`.
+tutorial is marked done when the pull fires (or on SKIP). With the lesson off (tests only) the two rows marked 1.3.0 do not
+exist and the blink is the pass, as before. See `docs/pullback-ultimate.md`.
 
 Rules:
 

@@ -8,7 +8,8 @@ using UnityEngine.UI;
 // DEVELOPER FEATURE FLAGS (FeatureFlags, FeatureFlagsPanel) and the DEV ACTIONS (DevActions):
 //
 //   1  the registry: unique ids, every group shown, under 64 flags (the override masks), one key each; only the
-//      kill-switches are left (the launched features' flags retired), a retired flag's saved key is ignored and swept once
+//      kill-switches and the work in progress are left (the launched features' flags retired), a retired flag's saved key
+//      is ignored and swept once
 //   2  every flag turns its feature OFF and back ON, read at the feature's own entry point (a PUSH flag: its switch)
 //   3  developer mode off: saved overrides are ignored (every flag its default, PUSH switches back to theirs), the page
 //      refuses to open, a flag can't be set and the dev actions are refused
@@ -21,8 +22,7 @@ using UnityEngine.UI;
 //      units or more and inside its box; the developer section's FEATURE FLAGS row shows only in developer mode
 //   9  (PAUSE_FLAGS_SHEET=<png path>) one still sheet of the page on that phone: top, middle, bottom
 //  10  the developer-mode clashes fixed in the 1.3.0 trim: BOSS RUSH and DESCENT RUSH one at a time (DESCENT wins a stale
-//      both-on save), BOSS RUSH holding for an armed / running gravity pull, JUMP TO PORTAL DANGER 10 refused with the
-//      slingshot flag off, the test sandbox's clear putting a PUSH switch back
+//      both-on save), BOSS RUSH holding for an armed / running gravity pull
 public static class FeatureFlagsTest
 {
     static int fails;
@@ -115,14 +115,10 @@ public static class FeatureFlagsTest
         }
         Check("the registry has " + FeatureFlags.All.Count + " flags, at most 64 (the override masks)", FeatureFlags.All.Count > 0 && FeatureFlags.All.Count <= 64);
         Check("every id is unique and every flag is in a shown group", unique && grouped);
-        Check("each flag has its own PlayerPrefs key under " + FeatureFlags.KeyPrefix, FeatureFlags.LimitBreak.Key == "featureFlag.limit_break");
-        Check("the 1.3.0 kill-switches are there: limit break, the offer, gravity run, pull-back ultimate, its lesson, slingshot",
-              FeatureFlags.Find("limit_break") != null && FeatureFlags.Find("dust_offer") != null && FeatureFlags.Find("gravity_run") != null &&
-              FeatureFlags.Find("pullback_ultimate") != null && FeatureFlags.Find("trigger_lesson_on_update") != null && FeatureFlags.Find("planet_skip") != null);
-        Check("... and the scoring rules and the ads: kill_chain, speed_multiplier, ads, admob",
-              FeatureFlags.Find("kill_chain") != null && FeatureFlags.Find("speed_multiplier") != null && FeatureFlags.Find("ads") != null && FeatureFlags.Find("admob") != null);
+        Check("each flag has its own PlayerPrefs key under " + FeatureFlags.KeyPrefix, FeatureFlags.Ads.Key == "featureFlag.ads");
+        Check("the ads kill-switches are there: ads, admob", FeatureFlags.Find("ads") != null && FeatureFlags.Find("admob") != null);
         int live = FeatureFlags.All.Count;
-        Check("small and trustworthy: " + live + " flags, at most 11 (the ten kill-switches + dust_levelup's)", live <= 11);
+        Check("small and trustworthy: " + live + " flags, at most 3 (the two ads switches + dust_levelup's kill-switch)", live <= 3);
         bool pinned = RunLevel.ForceOffForTests;
         RunLevel.ForceOffForTests = false;   // (the sandbox's old-rules pin: off for this one check of the real default)
         bool defaultOn = RunLevel.On;
@@ -136,9 +132,11 @@ public static class FeatureFlagsTest
                                       "altitude_change", "hit_feedback", "boss_signatures", "rush_guns" })
             retiredGone &= FeatureFlags.Find(id) == null && System.Array.IndexOf(FeatureFlags.RetiredIds, id) >= 0;
         Check("the launched features' flags are retired (limit-break FX, drone ping, cloud build-up, 4th cannon, ... the pre-1.3.0 switches)", retiredGone);
-        Check("... and the pull-back ultimate: pullback_ultimate, in 1.3.0, ON by default",
-              FeatureFlags.PullbackUltimate == FeatureFlags.Find("pullback_ultimate") && FeatureFlags.PullbackUltimate.Group == FeatureFlags.Group130 &&
-              FeatureFlags.PullbackUltimate.Default && !FeatureFlags.PullbackUltimate.Pushed);
+        retiredGone = true;
+        foreach (string id in new[] { "limit_break", "dust_offer", "gravity_run", "pullback_ultimate", "trigger_lesson_on_update", "planet_skip",
+                                      "kill_chain", "speed_multiplier" })
+            retiredGone &= FeatureFlags.Find(id) == null && System.Array.IndexOf(FeatureFlags.RetiredIds, id) >= 0;
+        Check("... and the 1.3.0 systems and the scoring rules, on in 1.3.0 and 1.4.0 (limit break, the offer, gravity run, pull-back ultimate, its lesson, slingshot, kill chain, speed multiplier)", retiredGone);
     }
 
     // ---- 1b. retired flags: a leftover override is ignored, and swept once ------------------------------
@@ -147,22 +145,22 @@ public static class FeatureFlagsTest
     {
         FeatureFlags.ClearForTests();
         Developer(true);
-        string[] leftovers = { "cannon_4", "kill_cam", "limit_break_storm" };
+        string[] leftovers = { "cannon_4", "kill_cam", "limit_break_storm", "planet_skip", "pullback_ultimate" };
         foreach (string id in leftovers) PlayerPrefs.SetInt(FeatureFlags.KeyPrefix + id, 0);   // (an older developer build's overrides)
         FeatureFlags.Reload();
         FeatureFlags.Apply();
         bool four = false;
         for (int t = 0; t < 8; t++) four |= GroundCannonTuning.TypeAt(t) == 4;
-        Check("a retired flag's leftover override is ignored: nothing changed, the 4th cannon and the kill cam still on",
-              FeatureFlags.ChangedCount == 0 && four && KillCam.Enabled);
+        Check("a retired flag's leftover override is ignored: nothing changed, the 4th cannon, the kill cam and the slingshot still on",
+              FeatureFlags.ChangedCount == 0 && four && KillCam.Enabled && PlanetSkip.Enabled);
         int swept = FeatureFlags.SweepRetired();
         bool gone = true;
         foreach (string id in leftovers) gone &= !PlayerPrefs.HasKey(FeatureFlags.KeyPrefix + id);
         Check("... and the launch sweep deletes those keys (" + swept + ")", swept == leftovers.Length && gone);
         Check("... once: the next launch finds nothing to sweep", FeatureFlags.SweepRetired() == 0);
-        FeatureFlags.Set(FeatureFlags.LimitBreak, false);
+        FeatureFlags.Set(FeatureFlags.Ads, false);
         FeatureFlags.SweepRetired();
-        Check("... a live flag's override is never swept", PlayerPrefs.GetInt(FeatureFlags.LimitBreak.Key, -1) == 0 && !FeatureFlags.LimitBreak.On);
+        Check("... a live flag's override is never swept", PlayerPrefs.GetInt(FeatureFlags.Ads.Key, -1) == 0 && !FeatureFlags.Ads.On);
         FeatureFlags.ResetAll();
     }
 
@@ -171,22 +169,6 @@ public static class FeatureFlagsTest
     // What the feature itself says now (null: a PUSH flag, read through its own switch).
     static bool? Probe(FeatureFlags.Flag f)
     {
-        if (f == FeatureFlags.LimitBreak) return ShipLimitBreak.AtFinalUpgrade(ShipId.Starter);   // (developer mode owns every colour)
-        if (f == FeatureFlags.DustOffer)
-        {
-            DustOffer.NextUpgradePrice = id => 600;
-            foreach (var p in SupportPurchase.Packs) { p.SetPrice("$0.99"); p.LaunchFlow = () => { }; }
-            DustOffer.Offer o;
-            bool built = DustOffer.TryBuild(ShipId.Starter, 100f, out o);
-            foreach (var p in SupportPurchase.Packs) { p.SetPrice(null); p.LaunchFlow = null; }
-            DustOffer.ResetForTests();
-            return built;
-        }
-        if (f == FeatureFlags.TriggerLessonOnUpdate)
-        {
-            // an existing pilot not yet taught (developer mode is on for this probe: the rule itself, without that guard)
-            return TriggerLesson.DueFor(TriggerLesson.Enabled, false, false, true, false);
-        }
         if (f == FeatureFlags.Ads) return AdsConfig.Enabled;
         if (f == FeatureFlags.AdMob)
         {
@@ -196,7 +178,6 @@ public static class FeatureFlagsTest
             AdProviderChoice.ResetForTests();
             return admob;
         }
-        if (f == FeatureFlags.GravityRun) return null;   // (needs a live pass: GravityPull checks it frame by frame)
         if (f == FeatureFlags.DustLevelUp)
         {
             // (the flag alone, not the sandbox's old-rules pin: RunLevel.ForceOffForTests)
@@ -205,15 +186,6 @@ public static class FeatureFlagsTest
             bool level = RunLevel.On;
             RunLevel.ForceOffForTests = pinned;
             return level;
-        }
-        if (f == FeatureFlags.PullbackUltimate)
-        {
-            // a pilot set to PULL BACK: the flag alone decides whether the ultimate waits for the pull
-            var was = UltimateSettings.Forced;
-            UltimateSettings.Forced = UltimateMode.PullBack;
-            bool pull = UltimateSettings.PullBack && UltimateSettings.Available;
-            UltimateSettings.Forced = was;
-            return pull;
         }
         return f.Live;
     }
@@ -233,7 +205,7 @@ public static class FeatureFlagsTest
             bool probed = pOff.HasValue && pOn.HasValue;
             bool featureOk = !probed || (!pOff.Value && pOn.Value);
             Check(f.Id + ": OFF -> " + (pOff.HasValue ? (pOff.Value ? "on" : "off") : "-") + ", ON -> " + (pOn.HasValue ? (pOn.Value ? "on" : "off") : "-") +
-                  " at " + (f.Pushed ? "its switch" : f.Note), setOff && setOn && off && on && featureOk && (probed || f == FeatureFlags.GravityRun));
+                  " at " + (f.Pushed ? "its switch" : f.Note), setOff && setOn && off && on && featureOk && probed);
             f.Clear();
             Check(f.Id + ": cleared, back to its default (" + (f.Default ? "ON" : "OFF") + ")", f.On == f.Default && !f.Overridden &&
                   (!f.Pushed || f.Live == f.Default));
@@ -252,11 +224,14 @@ public static class FeatureFlagsTest
         Developer(false);
         Check("developer mode off: every saved override is ignored -- each flag is its default", AllOn(f => f.On == f.Default));
         Check("... every PUSH switch is back at its default", AllOn(f => !f.Pushed || f.Live == f.Default));
-        Check("... at the entry points too: limit break, the slingshot, the kill chain, ads",
-              ShipLimitBreak.AtFinalUpgrade(ShipId.Starter) == (ShipWeaponUpgrades.Level(ShipId.Starter) >= ShipWeaponUpgrades.MaxLevel) &&
-              PlanetSkip.Enabled && ScoreRules.ComboEnabled && FeatureFlags.On(FeatureFlags.Ads));
+        bool pinnedOff = RunLevel.ForceOffForTests;
+        RunLevel.ForceOffForTests = false;   // (the flag alone, not the sandbox's old-rules pin)
+        bool levelAtDefault = RunLevel.On == FeatureFlags.DustLevelUp.Default;
+        RunLevel.ForceOffForTests = pinnedOff;
+        Check("... at the entry points too: ads, dust level-ups",
+              FeatureFlags.On(FeatureFlags.Ads) && levelAtDefault);
         Check("... the overrides are still saved (for when developer mode comes back)", FeatureFlags.ChangedCount == FeatureFlags.All.Count);
-        Check("... a flag can't be set", !FeatureFlags.Set(FeatureFlags.LimitBreak, true));
+        Check("... a flag can't be set", !FeatureFlags.Set(FeatureFlags.Ads, false));
         Check("... the page refuses to open", FeatureFlagsPanel.Open(null, new Vector2(480f, 854f), new Rect(0f, 0f, 480f, 854f)) == null);
         DevActions.ResetCounters();
         bool jump = DevActions.JumpToSlingDanger(), pull = DevActions.StartGravityPull();
@@ -277,15 +252,14 @@ public static class FeatureFlagsTest
     static void ResetAll()
     {
         Developer(true);
-        FeatureFlags.Set(FeatureFlags.GravityRun, false);
-        FeatureFlags.Set(FeatureFlags.KillChain, false);
+        FeatureFlags.Set(FeatureFlags.Ads, false);
         FeatureFlags.Set(FeatureFlags.AdMob, true);
-        Check("three changed", FeatureFlags.ChangedCount == 3 && !ScoreRules.ComboEnabled);
+        Check("two changed", FeatureFlags.ChangedCount == 2 && !FeatureFlags.On(FeatureFlags.Ads));
         FeatureFlags.ResetAll();
         bool keys = true;
         foreach (string k in FeatureFlags.AllKeys) keys &= !PlayerPrefs.HasKey(k);
-        Check("RESET ALL: nothing changed, no key left, every flag its default, the kill chain back on",
-              FeatureFlags.ChangedCount == 0 && keys && AllOn(f => f.On == f.Default && !f.Overridden) && ScoreRules.ComboEnabled);
+        Check("RESET ALL: nothing changed, no key left, every flag its default, the ads back on",
+              FeatureFlags.ChangedCount == 0 && keys && AllOn(f => f.On == f.Default && !f.Overridden) && FeatureFlags.On(FeatureFlags.Ads));
     }
 
     // ---- 5. persistence -------------------------------------------------------------------------------
@@ -294,18 +268,13 @@ public static class FeatureFlagsTest
     {
         Developer(true);
         FeatureFlags.ResetAll();
-        FeatureFlags.Set(FeatureFlags.DustOffer, false);
+        FeatureFlags.Set(FeatureFlags.Ads, false);
         FeatureFlags.Set(FeatureFlags.AdMob, true);
-        Check("an override is saved in PlayerPrefs (featureFlag.dust_offer = 0, featureFlag.admob = 1)",
-              PlayerPrefs.GetInt(FeatureFlags.DustOffer.Key, -1) == 0 && PlayerPrefs.GetInt(FeatureFlags.AdMob.Key, -1) == 1);
+        Check("an override is saved in PlayerPrefs (featureFlag.ads = 0, featureFlag.admob = 1)",
+              PlayerPrefs.GetInt(FeatureFlags.Ads.Key, -1) == 0 && PlayerPrefs.GetInt(FeatureFlags.AdMob.Key, -1) == 1);
         FeatureFlags.Reload();   // (a relaunch: the cache read again from PlayerPrefs)
-        Check("... and comes back after a relaunch", !FeatureFlags.DustOffer.On && FeatureFlags.AdMob.On && FeatureFlags.ChangedCount == 2);
-        PlayerPrefs.SetInt(FeatureFlags.SpeedMultiplier.Key, 0);
-        FeatureFlags.Reload();
-        FeatureFlags.Apply();
-        Check("... a saved PUSH override is applied on launch (SPEED MULTIPLIER off)", !ScoreRules.SpeedMultiplierEnabled);
+        Check("... and comes back after a relaunch", !FeatureFlags.Ads.On && FeatureFlags.AdMob.On && FeatureFlags.ChangedCount == 2);
         FeatureFlags.ResetAll();
-        Check("... RESET ALL puts it back", ScoreRules.SpeedMultiplierEnabled);
     }
 
     // ---- 6. JUMP TO PORTAL DANGER 10 -> the slingshot -----------------------------------------------
@@ -442,11 +411,7 @@ public static class FeatureFlagsTest
             Check("... the warning comes up at once (" + warnAt.ToString("F2") + " s: DESCENDING, the cloud build-up)", warnAt >= 0f && warnAt < .1f && DevActions.Pulls == 1);
             Check("... and the PULL starts " + AltitudeTuning.WarnSeconds + " s later (" + pullAt.ToString("F2") + " s): the gravity run is on",
                   pullAt > 0f && Mathf.Abs(pullAt - warnAt - AltitudeTuning.WarnSeconds) < .1f && rushSeen && GravityRun.Runs == 1);
-            FeatureFlags.Set(FeatureFlags.GravityRun, false);
-            Check("gravity_run: OFF -> no rush (GravityRun.Active false, x1 dust) in the pull", !GravityRun.Active && Mathf.Approximately(GravityRun.DustRate, 1f));
-            FeatureFlags.Set(FeatureFlags.GravityRun, true);
-            Check("gravity_run: ON -> the rush again (x" + GravityRun.DustRate + " dust)", GravityRun.Active && GravityRun.DustRate > 1f);
-            FeatureFlags.ResetAll();
+            Check("... the rush pays (x" + GravityRun.DustRate + " dust)", GravityRun.Active && GravityRun.DustRate > 1f);
 
             // armed with no ground under the ship (Space): it waits for the next world with a pass
             var space = Ground("Space");
@@ -492,24 +457,24 @@ public static class FeatureFlagsTest
             Check("one row per flag (" + panel.Rows.Count + "), the two dev actions and RESET ALL",
                   panel.Rows.Count == FeatureFlags.All.Count && panel.JumpButton != null && panel.PullButton != null && panel.ResetButton != null);
             Check("the list scrolls on a 480 x 854 phone", panel.Scrolls);
-            var row = panel.Rows[FeatureFlags.LimitBreak.Id];
+            var row = panel.Rows[FeatureFlags.Ads.Id];
             var label = row.GetComponentInChildren<Text>(true);
-            Check("a row reads its label and ON (" + label.text + ") with the Options ON/OFF switch on", label.text == "LIMIT BREAK  ON" && OptionsSwitch.Find(row.gameObject).On);
+            Check("a row reads its label and ON (" + label.text + ") with the Options ON/OFF switch on", label.text == "ADS  ON" && OptionsSwitch.Find(row.gameObject).On);
             row.onClick.Invoke();
-            row = panel.Rows[FeatureFlags.LimitBreak.Id];
+            row = panel.Rows[FeatureFlags.Ads.Id];
             label = row.GetComponentInChildren<Text>(true);
             Check("a tap turns it OFF and marks it changed (" + label.text + ", amber bar)",
-                  !FeatureFlags.LimitBreak.On && label.text == FeatureFlagsPanel.ChangedMark + "LIMIT BREAK  OFF" &&
+                  !FeatureFlags.Ads.On && label.text == FeatureFlagsPanel.ChangedMark + "ADS  OFF" &&
                   row.transform.Find("ChangedMark") != null && !OptionsSwitch.Find(row.gameObject).On);
             row.onClick.Invoke();
-            row = panel.Rows[FeatureFlags.LimitBreak.Id];
+            row = panel.Rows[FeatureFlags.Ads.Id];
             Check("a second tap: back to its default, the override dropped, the mark gone",
-                  FeatureFlags.LimitBreak.On && !FeatureFlags.LimitBreak.Overridden && row.transform.Find("ChangedMark") == null);
-            panel.Rows[FeatureFlags.KillChain.Id].onClick.Invoke();
+                  FeatureFlags.Ads.On && !FeatureFlags.Ads.Overridden && row.transform.Find("ChangedMark") == null);
+            panel.Rows[FeatureFlags.Ads.Id].onClick.Invoke();
             panel.Rows[FeatureFlags.AdMob.Id].onClick.Invoke();
-            Check("two more changed: RESET ALL says so", panel.ResetButton.GetComponentInChildren<Text>(true).text.Contains("2 CHANGED") && !ScoreRules.ComboEnabled);
+            Check("two changed: RESET ALL says so", panel.ResetButton.GetComponentInChildren<Text>(true).text.Contains("2 CHANGED") && !FeatureFlags.Ads.On);
             panel.ResetButton.onClick.Invoke();
-            Check("RESET ALL on the page: nothing changed", FeatureFlags.ChangedCount == 0 && ScoreRules.ComboEnabled);
+            Check("RESET ALL on the page: nothing changed", FeatureFlags.ChangedCount == 0 && FeatureFlags.Ads.On);
             panel.JumpButton.onClick.Invoke();
             Check("JUMP from the page (no run): armed, and the page says so (" + panel.StatusText.text + ")",
                   DevActions.DangerArmed && panel.StatusText.text.StartsWith("ARMED"));
@@ -577,23 +542,6 @@ public static class FeatureFlagsTest
             AltitudeChange.Reset();
             live = false;
         }
-
-        // c) the ORBIT SLINGSHOT flag off: JUMP TO PORTAL DANGER 10 opened the gateway and promised a slingshot that never came
-        DevActions.ResetCounters();
-        FeatureFlags.Set(FeatureFlags.PlanetSkip, false);
-        bool jumped = DevActions.JumpToSlingDanger();
-        Check("slingshot flag OFF: JUMP is refused, nothing armed, and says why (" + DevActions.LastResult + ")",
-              !jumped && !DevActions.DangerArmed && DevActions.LastResult == DevActions.SlingOffResult && DevActions.GatewaysOpened == 0);
-        FeatureFlags.ResetAll();
-        Check("... flag back ON: JUMP arms again", DevActions.JumpToSlingDanger() && DevActions.DangerArmed);
-        DevActions.Disarm();
-
-        // d) the test sandbox's clear left a PUSH switch at its override (Apply never put it back)
-        FeatureFlags.Set(FeatureFlags.KillChain, false);
-        bool overridden = !ScoreRules.ComboEnabled;
-        FeatureFlags.ClearForTests();
-        FeatureFlags.Apply();
-        Check("ClearForTests puts an overridden PUSH switch back to its default", overridden && ScoreRules.ComboEnabled);
     }
 
     // Every text at 16 units or more, nothing cut by its box, every glyph inside the panel's width.
@@ -615,7 +563,7 @@ public static class FeatureFlagsTest
         Check("480 x 854: " + n + " texts, all at 16 units or more (" + small + " under)", n > 0 && small == 0);
         Check("... none cut by its box (" + cut + ")", cut == 0);
         Check("... all inside the panel's width (" + outside + " outside)", outside == 0);
-        float hit = rig.HitRect(panel.Rows[FeatureFlags.LimitBreak.Id]).height, action = rig.HitRect(panel.JumpButton).height;
+        float hit = rig.HitRect(panel.Rows[FeatureFlags.Ads.Id]).height, action = rig.HitRect(panel.JumpButton).height;
         Check("... a flag row taps " + hit.ToString("F0") + " px tall, a dev action " + action.ToString("F0") + " px: each at least 48 dp (" +
               rig.device.MinTapPx.ToString("F0") + " px)", hit >= rig.device.MinTapPx - .5f && action >= rig.device.MinTapPx - .5f);
     }
@@ -659,8 +607,7 @@ public static class FeatureFlagsTest
     {
         Developer(true);
         FeatureFlags.ResetAll();
-        FeatureFlags.Set(FeatureFlags.LimitBreak, false);
-        FeatureFlags.Set(FeatureFlags.KillChain, false);
+        FeatureFlags.Set(FeatureFlags.Ads, false);
         FeatureFlags.Set(FeatureFlags.AdMob, true);
         DevActions.ResetCounters();
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
