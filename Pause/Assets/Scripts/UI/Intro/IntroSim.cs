@@ -17,7 +17,7 @@ using UnityEngine;
 // doors part"); taps after that never skip: each one raises the playback speed
 // (Speeds), so everything still plays, only quicker (N4's note). Taps in the
 // first TapLockout real seconds are dropped (a stray tap carried over from the
-// launch).
+// launch). On the first launch (noRush) every tap before TAP TO START is dropped.
 //
 // Sound (HomeIntro / IntroAudio play it): the user's HapticGate clip starts at
 // GateSoundAt so its latch hit (GateHit seconds into the clip) lands on the
@@ -82,6 +82,9 @@ public sealed class IntroSim
     // from Options): the prompt, the moon and its glow still leave, but nothing wipes, docks or rolls in, and the
     // hand-off never finishes by itself (the cold open ends by loading the run).
     public bool toPlay;
+    // The first launch (HomeIntro.FirstLaunch, user 2026-12-13: "folks cannot skip it"): a tap before TAP TO START is
+    // dropped: it neither opens the gate early nor speeds the intro up. TAP TO START itself still starts.
+    public bool noRush;
     public float Speed { get { return Speeds[speedIndex]; } }
     public float Open { get { return time - OpenAt; } }
     public bool Running { get { return stage != Stage.Done; } }
@@ -117,6 +120,7 @@ public sealed class IntroSim
     {
         if (stage == Stage.Done || stage == Stage.HandOff) return false;
         if (real < TapLockout) return false;
+        if (noRush && stage != Stage.Ready) return false;
         tapsTaken++;
         if (stage == Stage.Ready)
         {

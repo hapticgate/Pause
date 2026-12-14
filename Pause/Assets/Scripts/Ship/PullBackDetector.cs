@@ -36,8 +36,8 @@ using UnityEngine;
 //               TugLongPeak, plus TugLongPeakPerMm a mm over it (12 mm at 137 mm/s, 20 at 185, 30 at 245).
 //     DISTANCE  at least TugDistance down (and, judged, at least that whole).
 //     STRAIGHT  as the spike's, sideways (drift taken out) at most MaxSideRatio of down, when it fires.
-//     FROM CALM as the spike's, and STEADY: over the TugSteadyWindow before it the finger held one velocity (still, or
-//               a steering drift) within TugSteadyTolerance; a dodge that has just ended is not steady.
+//     FROM CALM as the spike's, and STEADY: over the TugSteadyWindow (0.345 s) before it the finger held one velocity
+//               (still, or a steering drift) within TugSteadyTolerance (35 mm/s); a dodge that has just ended is not steady.
 //     SETTLED   as the spike's.
 //   What the finger does after does not matter (on the device it always turned back up at once). A stroke too short
 //   for its peak to be read off a frame or two (a 6 mm flick at 30 fps) is judged whole when it stops instead, its
@@ -86,8 +86,12 @@ public sealed class PullBackDetector
     public const float TugLongPeak = 125f;          // ... peaking at least this fast (mm/s) (user, 1.3.0: "slid back slightly slower")
     public const float TugLongPeakPerMm = 6f;       // ... plus this for each mm over TugLongDistance
     public const float TugMaxSeconds = .3f;         // a tug still going this long after it began is a drag
-    public const float TugSteadyWindow = .3f;       // before it the hand held one velocity this long ...
-    public const float TugSteadyTolerance = 40f;    // ... every quarter of it within this of the whole's (mm/s)
+    // (user, 2026-12-13: "auto-fire a little less easily". The steady hand is asked for a little longer and a little
+    // steadier (.3 s / 40 mm/s before): ~20% fewer false pulls in the brisk and aggressive dodge simulation, and NO
+    // pull lost -- every logged device pull, and the 12 mm / 0.15 s relaxed pull, still fire. A step on the TugLong*
+    // dial instead costs those pulls first: docs/pullback-ultimate.md)
+    public const float TugSteadyWindow = .345f;     // before it the hand held one velocity this long ...
+    public const float TugSteadyTolerance = 35f;    // ... every quarter of it within this of the whole's (mm/s)
 
     // Why the last stroke that looked like an attempt (straight down, a few millimetres) was not a pull. The cold
     // open coaches from it; the run ignores it.

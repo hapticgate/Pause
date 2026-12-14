@@ -206,7 +206,7 @@ public static class FirstTimeHintsTest
               def.line == "*Shield*: ram them. Anything you touch breaks" && def.selfPause == 0f && def.icon == HintIcon.Thing);
         string hits = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs"));
         int safe = hits.IndexOf("if (safe)"), elite = hits.IndexOf("EliteShip.ShieldRam(", safe), boss = hits.IndexOf("BossRam.Ram(", safe),
-            breaks = hits.IndexOf("Pooled.Destroy(hit.gameObject)", safe), unsafeHit = hits.IndexOf("lifeCounter += heartCost", safe);
+            breaks = hits.IndexOf("Pooled.Destroy(hit.gameObject)", safe), unsafeHit = hits.IndexOf("lifeCounter += HeartsPerHit", safe);
         Check("... and the game agrees: shielded, an elite is rammed (a heart), a boss takes a ram, anything else it touches is destroyed",
               safe > 0 && elite > safe && boss > elite && breaks > boss && unsafeHit > breaks && BossRam.RamWeight >= 1f);
     }

@@ -1504,6 +1504,8 @@ public static class ScreenFitScreens
             Canvas.ForceUpdateCanvases();
             LayoutRebuilder.ForceRebuildLayoutImmediate(styler.HudRoot);
             Vector2 hudSize = styler.HudRoot.rect.size;
+            var status = styler.GetComponent<ScoreHud>();   // as HudStyler.PlaceHud: the room the strip may widen the board into
+            if (status != null && status.BoardBaseWidth > 0f) status.BoardFree = HudStyler.BoardFreeUnits(Band(rig), screen, hudScale, status.BoardBaseWidth);
             HudStyler.ComputeHudLayout(Band(rig), screen, hudScale, hudSize, out Vector2 at, out float fit, out bool narrow);
             styler.HudRoot.anchoredPosition = at;
             styler.HudRoot.localScale = new Vector3(fit, fit, 1f);
@@ -1523,6 +1525,42 @@ public static class ScreenFitScreens
     // The band itself (its own suites check its arithmetic): the quick
     // actions finger-sized, inside the band's right end; the read-out inside
     // its left end, at no less than TopBand.ReadoutMinScale, clear of them.
+    // The read-out as the status strip's worst case leaves it (a wider board, the LOOP badge maybe under it): the frame and
+    // the badge inside the safe area, clear of the quick actions and the booster column; the read-out at its usual place.
+    static List<string> WidenedBoardChecks(ScreenFitRig rig, HudStyler styler, ScoreHud hud)
+    {
+        var problems = new List<string>();
+        var screen = new Vector2(rig.W, rig.H);
+        Rect safe = rig.device.Safe;
+        var band = Band(rig);
+        Rect board = rig.PixelRect(styler.HudRoot);
+        var frameT = styler.HudRoot.Find(HudStyler.SkinFrameName) as RectTransform;
+        Rect frame = frameT != null ? rig.PixelRect(frameT) : board;
+        Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
+        string wide = " (board +" + hud.BoardExtra.ToString("0") + ")";
+        if (board.xMin < band.left - 1f || board.yMax > band.top + 1f) problems.Add("the read-out left its place at the band's left end" + wide + ": " + board);
+        if (frame.xMax > safe.xMax + 1f) problems.Add("the widened frame runs past the safe area's right edge" + wide + ": " + frame);
+        if (Overlap(frame, actions)) problems.Add("the widened frame runs into the quick actions" + wide + ": " + frame + " vs " + actions);
+        var parts = new List<KeyValuePair<string, Rect>> { new KeyValuePair<string, Rect>("the frame", frame) };
+        if (hud.LoopBadge != null && !string.IsNullOrEmpty(hud.LoopBadge.text) && rig.MeasureText(hud.LoopBadge, out Rect loop, out _, out _))
+        {
+            parts.Add(new KeyValuePair<string, Rect>("the LOOP badge" + (hud.LoopUnderBoard ? " under the board" : ""), loop));
+            if (!safe.Overlaps(loop) || loop.xMin < safe.xMin - 1f || loop.xMax > safe.xMax + 1f || loop.yMax > safe.yMax + 1f)
+                problems.Add("the LOOP badge is outside the safe area" + wide + ": " + loop);
+            if (Overlap(loop, actions)) problems.Add("the LOOP badge runs into the quick actions" + wide + ": " + loop);
+        }
+        for (int i = 0; i < BoosterHud.MaxSlots; i++)
+        {
+            Rect slot = BoosterHud.SlotRect(band, safe, screen, board, i);
+            foreach (var p in parts)
+                if (Overlap(p.Value, slot)) problems.Add(p.Key + " runs into booster slot " + i + wide + ": " + p.Value + " vs " + slot);
+        }
+        return problems;
+    }
+
+    static readonly HashSet<string> stripChecked = new HashSet<string>();   // devices whose STATUS strip was checked this session
+    public static void ForgetStripChecks() { stripChecked.Clear(); }
+
     static void BandChecks(ScreenFitRig rig, HudStyler styler, float fit)
     {
         var screen = new Vector2(rig.W, rig.H);
@@ -1562,6 +1600,21 @@ public static class ScreenFitScreens
             rig.Fail("BAND", "boss chip", "overlaps the " + (Overlap(warn.chip, hud) ? "read-out" : "quick actions") + ": " + warn.chip, warn.chip);
         if (warn.chip.xMin < band.left - 1f || warn.chip.xMax > band.right + 1f)
             rig.Fail("BAND", "boss chip", "outside the band: " + warn.chip, warn.chip);
+        // the STATUS strip (ScoreHud.Status): every icon and count on the frame's clear inside with a margin, none touching
+        // another or the LOOP badge -- the widest content, on every world's frame, once per device (StatusStripClear)
+        var statusHud = styler.GetComponent<ScoreHud>();
+        if (statusHud != null && statusHud.StatusStrip != null && stripChecked.Add(rig.device.id))
+        {
+            var stripProblems = StatusStripClear.CheckWorstCase(statusHud, statusHud.BoardPanel, out string stripSummary,
+                () => PlaceHudBand(rig, styler, false), () => WidenedBoardChecks(rig, styler, statusHud));
+            foreach (var stripProblem in stripProblems)
+                rig.Fail("STRIP", "score board status strip", stripProblem, rig.PixelRect(statusHud.StatusStrip));
+            StatusStripClear.LastSummary = stripSummary;
+            StatusStripClear.LastProblems = stripProblems.Count;
+            float hs = styler.HudRoot.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+            Debug.Log("[STRIP] " + rig.device.id + ": " + stripSummary + " | fit " + fit.ToString("0.000") + " free " +
+                      HudStyler.BoardFreeUnits(band, screen, hs, styler.HudRoot.rect.width).ToString("0.0") + " vertical " + PauseQuickActions.Vertical(band, screen));
+        }
         // the read-out's type, at the size the band leaves it
         foreach (var t in styler.HudRoot.GetComponentsInChildren<Text>())
         {

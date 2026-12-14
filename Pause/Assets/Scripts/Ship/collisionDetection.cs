@@ -39,6 +39,9 @@ public class collisionDetection : MonoBehaviour {
     public Text hypeText;
     public Text boostText;
     public static int lifeCounter;
+    // What any one hit costs, whatever hit the ship: rock, mine, laser, cannon shell, enemy, elite, boss. NEVER more than this
+    // (user, 2026-12-13: "an attack takes 2 hearts... this should NEVER happen").
+    public const int HeartsPerHit = 1;
     // Atoms picked up this session, by kind. The tutorial watches these to
     // know the player caught the atom it just introduced.
     public static int healAtomPickups, shieldAtomPickups, pauseAtomPickups, cooldownAtomPickups, magnetAtomPickups, shotAtomPickups;
@@ -353,9 +356,9 @@ public class collisionDetection : MonoBehaviour {
             // The last life: the ship breaks up and crashes into the rails
             // (DeathCrash), and the killer with it -- a mine tumbles into a
             // rail rather than bursting here.
-            // a hazard hits harder as the run's power rises (HazardDamage: 1 heart at no power, up to ~1.75 on average)
-            int heartCost = safe ? 1 : HazardDamage.Cost(hit.gameObject);
-            bool lastHeart = !safe && lifeCounter + heartCost >= MAXLIFE;
+            // ONE heart per hit, always: no power, loop, hazard or attack kind ever costs more (HeartsPerHit). A second contact in
+            // the same physics step, or inside the 2 s i-frames that this hit starts, is turned away above (PlayerInvuln.Active).
+            bool lastHeart = !safe && lifeCounter + HeartsPerHit >= MAXLIFE;
             // A banked green atom (HealBank) is the safety net: the healing drone spends it on this hit. The last heart is
             // absorbed outright; any other comes back after a short beat (ShipDamageFx restores it). Only an unshielded hit spends one.
             HealBank.Hit bankHit = safe ? HealBank.Hit.None : HealBank.OnHit(lastHeart);
@@ -401,7 +404,7 @@ public class collisionDetection : MonoBehaviour {
                 // The target still breaks on an unshielded collision, even
                 // though the player's own explosion is the visual focus.
                 if (!PrefabName.Is(hit.gameObject, "mine")) EnemyDeathAudio.Play(hit.gameObject);
-                lifeCounter += heartCost;
+                lifeCounter += HeartsPerHit;
                 if (bankHit == HealBank.Hit.Absorb) lifeCounter = MAXLIFE - 1;   // the banked atom took the last heart's hit
                 AdaptiveDifficulty.OnHeartTaken();
                 ScoreMultiplier.OnHeartLost();   // the max-speed streak ends with the heart

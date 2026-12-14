@@ -43,6 +43,7 @@ public static class DeathCrashTest
         foreach (int id in ShipId.All) EveryShip(id);
         Killers();
         DoubleHit();
+        OneHeartPerHit();
         FatalHitBanksDust();
         PanelWaits();
         TapToSkip();
@@ -306,6 +307,64 @@ public static class DeathCrashTest
         Check("and the KILLED BY stays the first killer (" + killer + ")", DamageLog.RunKiller == killer);
         Cleanup(first);
         Cleanup(second);
+        rig.Dispose();
+    }
+
+    // ONE HEART PER HIT, NEVER MORE (user, 2026-12-13: "an attack takes 2 hearts... this should NEVER happen"). At a maxed ship's power
+    // on a late loop (where a hazard used to cost up to 2), every kind of hit -- rock, mine, enemy, mine laser -- costs exactly one heart,
+    // and a second contact inside the i-frames it starts (the same physics step included) costs nothing.
+    static void OneHeartPerHit()
+    {
+        var rig = new Rig(1);
+        int savedMax = collisionDetection.MAXLIFE;
+        collisionDetection.MAXLIFE = 9;
+        RunPower.Override = 1f; PlayerPower.Override = 20f; HeartTierRun.Live = true;
+        RunLoop.Reset();
+        for (int i = 0; i < 5; i++) RunLoop.Advance();
+        var at = rig.ship.transform.position;
+        int worst = 0, hits = 0;
+        bool each = true;
+        string[] names = { "aestroid_1", EnemyRoster.MineObjectName, EnemyRoster.AlienObjectName, RailMineLaser.HitboxName };
+        string[] tags = { "Astr", "Enimey", "Enimey", "Enimey" };
+        for (int round = 0; round < 3; round++)
+            for (int n = 0; n < names.Length; n++)
+            {
+                var k = Killer(names[n], tags[n], at + Vector3.up * .4f);   // a fresh one: a hit spends most of them
+                if (names[n] == RailMineLaser.HitboxName) k.AddComponent<RailMineLaserHitbox>();
+                collisionDetection.lifeCounter = round;   // a few hearts already gone
+                PlayerInvuln.Reset();
+                HealBank.Reset();
+                int before = collisionDetection.lifeCounter;
+                rig.Hit(k);
+                int cost = collisionDetection.lifeCounter - before;
+                worst = Mathf.Max(worst, cost);
+                each &= cost == 1;
+                hits++;
+                Cleanup(k);
+            }
+        Check("max power, loop 6: every rock / mine / enemy / laser hit costs exactly one heart (" + hits + " hits, worst " + worst + ")", each && worst == 1 && hits == 12);
+
+        collisionDetection.lifeCounter = 0;
+        PlayerInvuln.Reset();
+        var a = Killer("aestroid_3", "Astr", at + Vector3.up * .4f);
+        var b = Killer("aestroid_4", "Astr", at + Vector3.down * .4f);
+        rig.Hit(a);
+        rig.Hit(b);   // the same physics step: delivered right after, with no clock between
+        Check("two hits in one physics step cost one heart, not two (" + collisionDetection.lifeCounter + ")", collisionDetection.lifeCounter == 1);
+        PlayerInvuln.Tick(PlayerInvuln.PostHitInvulnSeconds * .9f);
+        var c = Killer("aestroid_5", "Astr", at + Vector3.up * .4f);
+        rig.Hit(c);
+        Check("a hit inside the 2 s i-frames costs nothing", collisionDetection.lifeCounter == 1);
+        PlayerInvuln.Tick(PlayerInvuln.PostHitInvulnSeconds);
+        var d = Killer("aestroid_6", "Astr", at + Vector3.up * .4f);
+        rig.Hit(d);
+        Check("after the i-frames the next hit costs exactly one more", collisionDetection.lifeCounter == 2);
+
+        Cleanup(a); Cleanup(b); Cleanup(c); Cleanup(d);
+        RunPower.Override = -1f; PlayerPower.Override = -1f; HeartTierRun.Live = false;
+        RunLoop.Reset();
+        PlayerInvuln.Reset();
+        collisionDetection.MAXLIFE = savedMax;
         rig.Dispose();
     }
 

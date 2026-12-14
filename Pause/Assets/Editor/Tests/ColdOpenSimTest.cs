@@ -124,13 +124,13 @@ public static class ColdOpenSimTest
         Run(sim, .35f);
         Check("no control during the drop: a press does not move the ship off its rise", sim.ship.x == 0f && !sim.started && sim.flown == 0f && !sim.frozen);
         Check("the bars are on their way, the second just behind the first", sim.BarK(0) > .02f && sim.BarK(0) < 1f && sim.BarK(1) < sim.BarK(0) && sim.BarsFlying);
-        Run(sim, .35f + Dt);
-        Check("HOLD lights at 0.7 s, with one sign cue", sim.word == ColdOpenSim.Word.Hold && sim.SignVisible && Count(cues, ColdOpenSim.Cue.Sign) == 1 && sim.beatTime >= ColdOpenSim.HoldSignAt);
-        Run(sim, .3f);
-        Check("by 1 s the bars have landed in the ship and the logo has let go of the screen", sim.BarK(0) == 1f && sim.BarK(1) == 1f && sim.LogoAlpha == 0f);
+        Run(sim, ColdOpenSim.HoldSignAt - .35f + Dt);
+        Check("HOLD lights at " + ColdOpenSim.HoldSignAt + " s, with one sign cue", sim.word == ColdOpenSim.Word.Hold && sim.SignVisible && Count(cues, ColdOpenSim.Cue.Sign) == 1 && sim.beatTime >= ColdOpenSim.HoldSignAt);
+        Run(sim, ColdOpenSim.BarFlightSeconds + .1f - sim.clock);
+        Check("by " + (ColdOpenSim.BarFlightSeconds + .1f) + " s the bars have landed in the ship and the logo has let go of the screen", sim.BarK(0) == 1f && sim.BarK(1) == 1f && sim.LogoAlpha == 0f);
         Check("the world scrolls while the ship rises in", sim.worldTime > .9f && sim.Running);
-        Run(sim, .32f);
-        Check("at 1.3 s the pilot has the ship (HOLD), at rest; a finger held since the tap flies at once",
+        Run(sim, ColdOpenSim.BarsDropSeconds + .02f - sim.clock);
+        Check("at " + ColdOpenSim.BarsDropSeconds + " s the pilot has the ship (HOLD), at rest; a finger held since the tap flies at once",
               sim.beat == ColdOpenSim.Beat.Hold && !sim.Scripted && sim.started && sim.pressed && sim.clock >= ColdOpenSim.BarsDropSeconds && sim.clock < ColdOpenSim.BarsDropSeconds + .05f);
 
         var idle = New();
@@ -372,11 +372,11 @@ public static class ColdOpenSimTest
         sim.Advance(Dt);
         sim.Press(sim.RingPoint);
         Check("the snap: the boss is still there for a moment, then pulls back", sim.BossAlpha01 > .9f && sim.BossRise01 < .1f && sim.Shatter01 < .1f);
-        Run(sim, .85f);
-        Check("0.85 s in: the curtain's pieces are gone, the boss has left, no pip yet",
+        Run(sim, ColdOpenSim.PipsAt - .05f - sim.beatTime);
+        Check((ColdOpenSim.PipsAt - .05f) + " s in: the curtain's pieces are gone, the boss has left, no pip yet",
               sim.Shatter01 == 1f && sim.BossAlpha01 == 0f && sim.pipsLit == 0 && Count(cues, ColdOpenSim.Cue.PipTick) == 0 && sim.PipK(0) == 0f);
         Run(sim, .1f);
-        Check("at 0.9 s the first pip leaves the sign, with its tick", sim.pipsLit == 1 && Count(cues, ColdOpenSim.Cue.PipTick) == 1 && sim.PipK(0) > 0f && sim.PipK(4) == 0f);
+        Check("at " + ColdOpenSim.PipsAt + " s the first pip leaves the sign, with its tick", sim.pipsLit == 1 && Count(cues, ColdOpenSim.Cue.PipTick) == 1 && sim.PipK(0) > 0f && sim.PipK(4) == 0f);
         Run(sim, ColdOpenSim.PipStagger * 4f + .6f);
         Check("five pips, five ticks, all landed", sim.pipsLit == 5 && Count(cues, ColdOpenSim.Cue.PipTick) == 5 && sim.PipK(0) == 1f && sim.PipK(4) == 1f);
         sim.Release();
@@ -447,7 +447,8 @@ public static class ColdOpenSimTest
         Check("no finger down: the top band", !sim.SignAtBottom);
     }
 
-    // The mock's promise: about ten seconds from TAP TO START to a live run for a pilot who does what the words say.
+    // The mock's promise: about ten seconds from TAP TO START to a live run for a pilot who does what the words say
+    // (Pace times that since 2026-12-13: the first launch is slowed down).
     static void TenSeconds()
     {
         var sim = New();
@@ -458,8 +459,8 @@ public static class ColdOpenSimTest
         sim.Press(sim.RingPoint);
         float control = ColdOpenSim.BarsDropSeconds;
         for (int i = 0; i < 2000 && sim.beat != ColdOpenSim.Beat.Done; i++) sim.Advance(Dt);
-        Check("in control at " + control.ToString("F1") + " s, in the run after " + sim.clock.ToString("F1") + " s (about ten)",
-              control <= 1.5f && sim.beat == ColdOpenSim.Beat.Done && sim.passed && sim.clock > 6f && sim.clock < 12f);
+        Check("in control at " + control.ToString("F1") + " s, in the run after " + sim.clock.ToString("F1") + " s (about ten, times the pace)",
+              control <= 1.5f * ColdOpenSim.Pace && sim.beat == ColdOpenSim.Beat.Done && sim.passed && sim.clock > 6f && sim.clock < 12f * ColdOpenSim.Pace);
     }
 
     static void Allocations()

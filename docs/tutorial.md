@@ -16,14 +16,14 @@ intro; it ends by loading `gameS1` the way PLAY does.
 
 | Beat | Time | What happens | Ends when |
 |---|---|---|---|
-| BarsDrop | 0 to 1.3 s | The logo's two pause bars leave the sign and land under Neon Comet as its exhaust; the ship rises in; HOLD strikes at 0.7 s. No control. | 1.3 s |
-| Hold | from 1.3 s | HOLD, a ring under the ship. The world runs only while the finger is down. | the held finger has steered 50 mock px |
+| BarsDrop | 0 to 1.95 s | The logo's two pause bars leave the sign (1.35 s flight) and land under Neon Comet as its exhaust; the ship rises in (1.65 s); HOLD strikes at 1.05 s. No control. | 1.95 s |
+| Hold | from 1.95 s | HOLD, a ring under the ship. The world runs only while the finger is down. | the held finger has steered 50 mock px |
 | Curtain | about 3.5 s | The dim Space boss fades in and a full-width pink curtain falls at 190 px/s. Inside 230 px time drags (down to 12 %) and LET GO strikes; 70 px short of the ship time stops itself. | the curtain is near and the world is frozen |
 | TapPast | about 5.5 s | Frozen: red inner glow, giant pause bars, colour drained. TAP PAST IT, a ring above the curtain. | a blink from 16 px under the curtain to 34 px over it |
-| PullBack (1.3.0) | from the blink | LESSON TWO. The curtain shatters but the boss stays. The ship's own charge drawing fills at its nose in 0.7 s, PULL BACK lights ("SWIPE DOWN TO FIRE"), and every 1.35 s a ghost of the ship and the touch ring snap 84 px down while chevrons run down both sides of the ship. Letting go still pauses. An attempt that was not a pull is coached for 2.2 s (A LITTLE QUICKER / A LITTLE FARTHER / STRAIGHT DOWN / HOLD STILL, THEN PULL). | one real pull of the held finger, with the ultimate charged (`PullBackDetector`, the run's own detector and thresholds) |
-| Fire (1.3.0) | 0.8 s | The shot goes from the nose into the boss (white core, Space pink, gone in 0.28 s), the ship's shot sound plays, the boss flashes and shakes at 0.08 s. `HasDoneTut` is set two frames after the pull. | 0.8 s |
-| Snap | about 7 s (after Fire with lesson two) | The curtain shatters, the boss pulls back, PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left. `HasDoneTut` is set two frames after the blink (its disk write waits for the hand-off). The world eases from the drag back to full speed over 0.3 s. | 3.2 s (PAUSE and its line are read in it) |
-| Done | about 10 s | `gameS1` loads: the run's own entry, WORLD 1 · SPACE, READY / GO. | |
+| PullBack (1.3.0) | from the blink | LESSON TWO. The curtain shatters but the boss stays. The ship's own charge drawing fills at its nose in 1.05 s, PULL BACK lights ("SWIPE DOWN TO FIRE"), and every 2.6 s THE SLINGSHOT plays (2026-12-13, players kept tapping): a ghost fingertip lands under the ship and presses (0.45 s), holds (to 0.83 s), drags 110 px straight down in 0.17 s (a pull that fires) on an elastic band from the ship's wings while the ghost ship is pulled back, then the band snaps and the ship springs home with a flash; chevrons run down both sides of the ship. It plays with the finger lifted too (no bare "touch here" ring once charged). A held finger gets a live band that tightens as the finger comes down. Two quick taps in a row (each under 0.3 s and 14 px) light the stronger hint: the line says DON'T TAP · HOLD, THEN DRAG DOWN, the slingshot grows and draws its track, one nudge (sound + haptic); a held stroke puts it out. Letting go still pauses, and the moment the finger lifts the line says PUT YOUR FINGER BACK · THEN PULL DOWN, breathing (a gentle swell and brighten, 1.2 Hz; a sign tapped away lights again for it) until the finger touches again; the tap hint wins over it. An attempt that was not a pull is coached for 3.3 s (A LITTLE QUICKER / A LITTLE FARTHER / STRAIGHT DOWN / HOLD STILL, THEN PULL). | one real pull of the held finger, with the ultimate charged (`PullBackDetector`, the run's own detector and thresholds) |
+| Fire (1.3.0) | 1.2 s | The shot goes from the nose into the boss (white core, Space pink, gone in 0.28 s), the ship's shot sound plays, the boss flashes and shakes at 0.08 s. `HasDoneTut` is set two frames after the pull. | 0.8 s |
+| Snap | about 9 s (after Fire with lesson two) | The curtain shatters, the boss pulls back (1.2 s), PAUSE lights with "5 A RUN · TOP LEFT", five pips fly to the top left (from 1.35 s). `HasDoneTut` is set two frames after the blink (its disk write waits for the hand-off). The world eases from the drag back to full speed over 0.3 s. | 4.8 s (PAUSE and its line are read in it) |
+| Done | about 12 s | `gameS1` loads: the run's own entry, WORLD 1 · SPACE, READY / GO. | |
 
 Two lessons since 1.3.0 (`ColdOpenSim.pullLesson`, on with `FeatureFlags.PullbackUltimate`): JUMP OVER (the blink past
 the curtain) and FIRE THE ULTIMATE (PullBack, Fire). With the lesson on, the blink is `crossed`, not `passed`: the
@@ -35,7 +35,18 @@ Rules:
 - The ship rides 64 mock px above the finger. Until the curtain is passed it flies only in the lower 55 % of the
   screen, so there is always room above the curtain to land in; a blink past it may land higher.
 - A sign sits in the top band and moves to the bottom when the finger is above 46 % of the screen. A tap on a sign
-  puts it out. SKIP is always on screen (top right, finger-sized tap area); Android Back is SKIP.
+  puts it out. Every sign that goes by itself stays lit 1.5 x as long as it did (ReadBase 1.8 s + 0.09 s a character).
+- PACE (user, 2026-12-13: "slow it down"): every scripted beat, sign hold, demonstration loop and transition is 1.5 x
+  what it was (`ColdOpenSim.Pace`). Not slowed: the curtain's fall, the drag and the self-freeze (the world's own
+  motion), the slingshot's 0.17 s drag (it is a pull that fires), the band snap, the shot, the shatter, the sign's strike
+  flicker, the pip flights, the hand-off's gateway (it matches the run's portal arrival) and `PullBackDetector`.
+- THE FIRST LAUNCH CANNOT BE SKIPPED (user, 2026-12-13): while the tutorial has never been passed (`ColdOpen.Done`
+  false: the first launch, or PLAY before it was ever passed) there is no SKIP button, Android Back in the cold open is
+  consumed and does nothing, and the intro before it cannot be hurried (`IntroSim.noRush`: taps before TAP TO START
+  neither open the gate early nor speed it up). A replay of a passed tutorial (Options > Tutorial) and the update's
+  pull-only lesson keep SKIP (top right, finger-sized tap area; Android Back is SKIP there) and the intro's tap to
+  hurry. The flag is only set by the pass (the pull, or the blink with lesson two off): an app killed mid-way plays
+  the cold open again from the logo on its next launch.
 - Steering up into the curtain only meets the self-freeze. If a hitch carries the ship across without a blink, the
   curtain comes again above the ship (never a pass, never a hit).
 - The drag is scripted and exists only here. The game has no slow motion mechanic.

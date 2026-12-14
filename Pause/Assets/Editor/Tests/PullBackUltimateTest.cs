@@ -68,6 +68,7 @@ public static class PullBackUltimateTest
             HintLive();
             screen.Dispose(); screen = null;
             TutorialSim();
+            SlingshotSim();
             TriggerLessonRule();
             TriggerLessonSim();
             TutorialBuilt();
@@ -835,7 +836,7 @@ public static class PullBackUltimateTest
               !sim.passed && !sim.pullFired && sim.beat == ColdOpenSim.Beat.PullBack && sim.Detector.Pulls == 1 && !sim.charged);
         finger = Drag(sim, low, 30f, .5f, Vector2.up);
         RunSim(sim, ColdOpenSim.ChargeSeconds + .2f);
-        Check("0.7 s on it is charged: one cue, the demonstration plays, the line says what to do",
+        Check(ColdOpenSim.ChargeSeconds + " s on it is charged: one cue, the demonstration plays, the line says what to do",
               sim.charged && Count(cues, ColdOpenSim.Cue.Charged) == 1 && sim.PullDemoOn && sim.SubLine == ColdOpenSim.PullSub);
 
         // the demonstration's loop
@@ -846,7 +847,7 @@ public static class PullBackUltimateTest
             kMax = Mathf.Max(kMax, sim.PullDemoK); aMax = Mathf.Max(aMax, sim.PullDemoAlpha);
             rests |= sim.PullDemoK == 0f && sim.PullDemoAlpha > .9f;
         }
-        Check("the demonstration loops: it holds on the ship, snaps all the way down, and fades", rests && kMax > .99f && aMax > .99f);
+        Check("the demonstration loops: it holds on the ship, drags all the way down, and fades", rests && kMax > .99f && aMax > .99f);
 
         // waiting does not pass it; neither do things that are not a pull
         RunSim(sim, 4f);
@@ -870,7 +871,8 @@ public static class PullBackUltimateTest
         // letting go pauses (the game's own rule), and a press resumes: still not passed
         sim.Release();
         RunSim(sim, .3f);
-        Check("letting go is a pause here too (frozen, the ring shows where to touch, no demonstration)", sim.frozen && sim.RingOn && !sim.PullDemoOn && !sim.passed);
+        Check("letting go is a pause here too (frozen), and the slingshot keeps showing HOW to pull, not a bare ring to tap",
+              sim.frozen && !sim.RingOn && sim.PullDemoOn && !sim.passed);
         sim.Press(sim.ship - sim.Perch);
         RunSim(sim, .4f);
         finger = sim.ship - sim.Perch;
@@ -887,7 +889,7 @@ public static class PullBackUltimateTest
         Check("the boss takes the hit (one cue, a flash)", Count(cues, ColdOpenSim.Cue.BossHit) == 1 && sim.BossHit01 > .5f && sim.BossAlpha01 == 1f);
         sim.Release();
         RunSim(sim, ColdOpenSim.FireSeconds);
-        Check("0.8 s later PAUSE lights, as it always did (a finger lifted meanwhile freezes nothing), and the boss leaves",
+        Check(ColdOpenSim.FireSeconds + " s later PAUSE lights, as it always did (a finger lifted meanwhile freezes nothing), and the boss leaves",
               sim.beat == ColdOpenSim.Beat.Snap && sim.word == ColdOpenSim.Word.Pause && sim.SubLine == ColdOpenSim.PauseSub && !sim.frozen && sim.BossRise01 > 0f);
         RunSim(sim, ColdOpenSim.SnapSeconds + .1f);
         Check("... the five pips, and done", sim.beat == ColdOpenSim.Beat.Done && sim.pipsLit == ColdOpenSim.Pips && Count(cues, ColdOpenSim.Cue.Finished) == 1 &&
@@ -902,6 +904,120 @@ public static class PullBackUltimateTest
         Check("the coaching lines", ColdOpenSim.CoachLine(PullBackDetector.Miss.TooSlow) == ColdOpenSim.CoachFaster &&
               ColdOpenSim.CoachLine(PullBackDetector.Miss.TooShort) == ColdOpenSim.CoachFarther && ColdOpenSim.CoachLine(PullBackDetector.Miss.Sideways) == ColdOpenSim.CoachStraight &&
               ColdOpenSim.CoachLine(PullBackDetector.Miss.NotCalm) == ColdOpenSim.CoachSteady && ColdOpenSim.CoachLine(PullBackDetector.Miss.None) == ColdOpenSim.PullSub);
+    }
+
+    // ---- 7a. THE SLINGSHOT (2026-12-13: players kept lifting the finger and tapping again) ------------------------------
+
+    static ColdOpenSim ChargedLesson(List<ColdOpenSim.Cue> cues, out Vector2 finger)
+    {
+        var sim = NewSim(true, cues);
+        finger = PastTheCurtain(sim);
+        RunSim(sim, ColdOpenSim.ChargeSeconds + .1f);
+        return sim;
+    }
+
+    static void SlingshotSim()
+    {
+        // the demonstration, phase by phase: the ghost fingertip lands and presses, holds, drags straight down on the band,
+        // the band snaps (the ghost ship springs home), and it fades
+        var sim = ChargedLesson(null, out Vector2 finger);
+        float loopStart = Mathf.Ceil(sim.clock / ColdOpenSim.PullLoopSeconds) * ColdOpenSim.PullLoopSeconds;
+        RunSim(sim, loopStart - sim.clock + .005f);
+        bool landing = sim.PullDemoK == 0f && sim.PullDemoPress < .2f && !sim.PullDemoBand;
+        RunSim(sim, ColdOpenSim.PullPressSeconds + .05f);
+        bool pressedStill = sim.PullDemoPress >= 1f && sim.PullDemoK == 0f && sim.PullDemoBand;
+        RunSim(sim, ColdOpenSim.PullHoldSeconds - ColdOpenSim.PullPressSeconds + ColdOpenSim.PullDragSeconds * .5f - .05f);
+        float midK = sim.PullDemoK, midShip = sim.PullDemoShip;
+        bool dragging = midK > .2f && midK < .8f && sim.PullDemoPress >= 1f && sim.PullDemoBand && midShip > .2f;
+        RunSim(sim, ColdOpenSim.PullDragSeconds * .5f + ColdOpenSim.PullSnapSeconds * .5f);
+        bool snapped = sim.PullDemoK > .99f && sim.PullDemoSnap > 0f && sim.PullDemoSnap < 1f && !sim.PullDemoBand;
+        RunSim(sim, ColdOpenSim.PullSnapSeconds * .5f + .02f);
+        snapped &= sim.PullDemoShip == 0f && sim.PullDemoSnap == 0f;   // home
+        RunSim(sim, ColdOpenSim.PullFadeSeconds + .02f);
+        Check("the slingshot: a ghost fingertip lands (" + landing + "), presses and holds (" + pressedStill + "), drags down on the band with the ship pulled back (" +
+              dragging + ", k " + midK.ToString("0.00") + "), the band snaps and the ship springs home (" + snapped + "), and it fades (" + sim.PullDemoAlpha.ToString("0.00") + ")",
+              landing && pressedStill && dragging && snapped && sim.PullDemoAlpha < .05f);
+        Check("its drag is a pull that fires: " + ColdOpenSim.PullShowPx + " mock px (" + (ColdOpenSim.PullShowPx * ColdOpenSim.MockScreenMm / ColdOpenSim.MockH).ToString("0.0") +
+              " mm on a phone) in " + ColdOpenSim.PullDragSeconds + " s",
+              PullBackDetectorTest.Play(new[] { new PullBackDetectorTest.Move(.5f, ColdOpenSim.PullDragSeconds, 0f, -ColdOpenSim.PullShowPx * ColdOpenSim.MockScreenMm / ColdOpenSim.MockH) }, 60) == 1);
+
+        // the live band: a held finger coming down tightens it; steering sideways does not
+        Vector2 side = Drag(sim, finger, 12f, .5f, Vector2.right);
+        RunSim(sim, .1f);
+        float steer = sim.LiveStretch01;
+        Drag(sim, side, 14f, .3f);   // a slow drag down: not a pull (it is coached), but the band feels it
+        float tight = sim.LiveStretch01;
+        Check("the live band: on while the finger is held (" + sim.LiveBandOn + "), slack while steering (" + steer.ToString("0.00") + "), tight as the finger comes down (" + tight.ToString("0.00") + ")",
+              sim.LiveBandOn && steer < .05f && tight > .4f && !sim.passed);
+        RunSim(sim, 3f);
+        Check("... and it slackens again once the finger rests (" + sim.LiveStretch01.ToString("0.00") + ")", sim.LiveStretch01 < .05f);
+        sim.Release();
+        RunSim(sim, .1f);
+        Check("... off with the finger lifted", !sim.LiveBandOn && sim.LiveStretch01 == 0f);
+
+        // TAP-SPAM: quick taps in a row light the stronger hint, once
+        Check("a tap is a quick press that hardly moved (pure)", ColdOpenSim.IsTap(.12f, 3f) && !ColdOpenSim.IsTap(.5f, 3f) && !ColdOpenSim.IsTap(.12f, 40f));
+        var cues = new List<ColdOpenSim.Cue>();
+        sim = ChargedLesson(cues, out finger);
+        sim.Release();
+        RunSim(sim, .4f);
+        Check("one long hold let go is not a tap (taps " + sim.taps + ")", sim.taps == 0 && !sim.tapHelp);
+        sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, .3f);
+        Check("one quick tap: counted, no tap hint yet (the finger is up: the lifted reminder shows)", sim.taps == 1 && !sim.tapHelp && sim.SubLine == ColdOpenSim.CoachLift);
+        sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, .3f);
+        Check("two quick taps in a row: the stronger hint lights (one cue), the line says \"" + sim.SubLine + "\"",
+              sim.tapHelp && Count(cues, ColdOpenSim.Cue.TapHelp) == 1 && sim.SubLine == ColdOpenSim.CoachNoTap && sim.TapHelp01 > .99f && sim.PullDemoOn);
+        for (int i = 0; i < 3; i++) { sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, .2f); }
+        Check("more taps: still lit, still one cue", sim.tapHelp && Count(cues, ColdOpenSim.Cue.TapHelp) == 1 && !sim.passed);
+        sim.Press(finger);
+        RunSim(sim, .6f);
+        Vector2 low = Drag(sim, finger, 30f, .25f);   // a held stroke, too slow: an attempt
+        RunSim(sim, .2f);
+        Check("a held stroke (an attempt) puts the hint out: the hint did its job (\"" + sim.SubLine + "\")", !sim.tapHelp && sim.TapHelp01 == 0f && sim.SubLine == ColdOpenSim.CoachFaster);
+        finger = Drag(sim, low, 30f, .5f, Vector2.up);
+        RunSim(sim, .8f);
+        Drag(sim, finger, 28f, .09f);
+        Check("... and the pull still fires it", sim.pullFired && sim.passed);
+
+        // LIFTED: the finger off the glass in lesson two reminds the pilot to put it back and pull (user, 2026-12-13)
+        sim = ChargedLesson(null, out finger);
+        Check("lifted: no reminder while the finger is held", !sim.LiftReminderOn && sim.SubLine == ColdOpenSim.PullSub && sim.LiftPulse01 == 0f);
+        sim.Release();
+        Check("lifted: the reminder is up the moment the finger leaves (\"" + sim.SubLine + "\"), the world frozen",
+              sim.LiftReminderOn && sim.SubLine == ColdOpenSim.CoachLift && sim.frozen && sim.PullDemoOn);
+        float pulseLo = 1f, pulseHi = 0f;
+        for (float t = 0f; t < 1.5f / ColdOpenSim.LiftPulseHz; t += SimDt)
+        {
+            sim.Advance(SimDt);
+            pulseLo = Mathf.Min(pulseLo, sim.LiftPulse01); pulseHi = Mathf.Max(pulseHi, sim.LiftPulse01);
+        }
+        Check("lifted: it pulses gently (" + pulseLo.ToString("0.00") + " .. " + pulseHi.ToString("0.00") + "), and stays while the finger is up",
+              pulseLo < .05f && pulseHi > .95f && sim.SubLine == ColdOpenSim.CoachLift);
+        RunSim(sim, 5f);
+        Check("lifted: still there after a long wait", sim.LiftReminderOn && sim.SubLine == ColdOpenSim.CoachLift && !sim.passed);
+        sim.Press(finger);
+        Check("lifted: the finger back clears it at once (\"" + sim.SubLine + "\")", !sim.LiftReminderOn && sim.LiftPulse01 == 0f && sim.SubLine == ColdOpenSim.PullSub);
+        RunSim(sim, .3f);
+        sim.DismissSign();
+        sim.Release();
+        Check("lifted: a sign tapped away lights again for the reminder", sim.SignVisible && sim.SubLine == ColdOpenSim.CoachLift);
+        RunSim(sim, .3f);
+        sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, .3f);
+        sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, .3f);
+        Check("lifted, then tap-spam: the tap hint takes over the line (\"" + sim.SubLine + "\"), the pulse rests",
+              sim.tapHelp && !sim.pressed && sim.SubLine == ColdOpenSim.CoachNoTap && sim.LiftPulse01 == 0f);
+        sim.Press(finger);
+        RunSim(sim, .8f);
+        Drag(sim, finger, 28f, .09f);
+        sim.Release();
+        Check("lifted after the pull fired: no reminder", sim.pullFired && !sim.LiftReminderOn && sim.SubLine != ColdOpenSim.CoachLift);
+
+        // taps spaced far apart are not spam
+        sim = ChargedLesson(null, out finger);
+        sim.Release(); RunSim(sim, .4f);
+        sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, ColdOpenSim.TapGapSeconds + .5f);
+        sim.Press(finger); RunSim(sim, .08f); sim.Release(); RunSim(sim, .2f);
+        Check("two taps " + (ColdOpenSim.TapGapSeconds + .5f) + " s apart are not a run (taps " + sim.taps + ")", !sim.tapHelp && sim.taps == 1);
     }
 
     // ---- 7b. the update's pull-only lesson (TriggerLesson) ------------------------------------------------------------
@@ -1083,19 +1199,31 @@ public static class PullBackUltimateTest
                 Check(device + ": built with the lesson, the blink leaves it on PULL BACK, not completed",
                       sim.pullLesson && sim.beat == ColdOpenSim.Beat.PullBack && !sim.passed && completed == 0 && open.Sign.text == "PULL BACK");
                 for (int i = 0; i < 300 && !sim.charged; i++) run(Dt);
-                run(ColdOpenSim.PullHoldSeconds + ColdOpenSim.PullSnapSeconds);
+                // (the demonstration loops on the sim's own clock: step to the middle of a drag, the band out)
+                for (int i = 0; i < 400 && !(sim.PullDemoBand && sim.PullDemoK > .3f && sim.PullDemoK < .7f); i++) run(Dt);
                 rig.Sync();
                 Check(device + ": the prompt is drawn: the ship's charge at its nose, the line under the word (\"" + open.Sub.text + "\")",
                       open.Charge.enabled && open.Charge.sprite != null && open.Charge.transform.position.y > open.Ship.transform.position.y &&
                       open.Sub.text == ColdOpenSim.PullSub);
                 bool chevrons = true;
                 for (int i = 0; i < ColdOpen.Chevrons * 4; i++) chevrons &= open.Chevron(i).enabled;
-                Check(device + ": ... and the demonstration: the ring, the chevrons at both sides of the ship", open.PullRing.enabled && chevrons &&
+                Check(device + ": ... and the slingshot: the ghost fingertip under the ship, its band, the chevrons at both sides of the ship",
+                      open.PullRing.enabled && open.PullRing.transform.position.y < open.Ship.transform.position.y && open.Band(0).enabled && open.Band(1).enabled && chevrons &&
                       open.Chevron(0).transform.position.x < open.Ship.transform.position.x && open.Chevron(ColdOpen.Chevrons * 2).transform.position.x > open.Ship.transform.position.x);
                 Rect sign = rig.PixelRect(open.SignRect), ship = rig.PixelRect(open.Ship), skip = rig.PixelRect(open.SkipRect);
                 Check(device + ": the sign is clear of the ship and of SKIP",
                       !(sign.yMin < ship.yMax && sign.yMax > ship.yMin && sign.xMax > ship.xMin && sign.xMin < ship.xMax) &&
                       !(sign.yMax > skip.yMin && sign.yMin < skip.yMax && sign.xMax > skip.xMin && sign.xMin < skip.xMax));
+                // the finger lifted: the line reminds the pilot to put it back, breathing; back on the glass, the instruction again
+                sim.Release();
+                run(.4f);
+                rig.Sync();
+                Check(device + ": the finger lifted: the line says \"" + open.Sub.text + "\" and swells (" + open.Sub.rectTransform.localScale.x.ToString("0.000") + ")",
+                      open.Sub.text == ColdOpenSim.CoachLift && open.Sub.rectTransform.localScale.x > 1.01f && open.Sign.text == "PULL BACK");
+                sim.Press(sim.ship - sim.Perch);
+                run(Dt);
+                Check(device + ": the finger back: the instruction again, at rest (\"" + open.Sub.text + "\")",
+                      open.Sub.text == ColdOpenSim.PullSub && Mathf.Approximately(open.Sub.rectTransform.localScale.x, 1f) && open.Sub.color == ColdOpen.Ink);
                 run(3f);
                 Check(device + ": three more seconds of holding: still not completed", completed == 0 && !sim.passed);
                 ScreenFitScreens.ColdOpenPull(open, intro, 28f, .09f);

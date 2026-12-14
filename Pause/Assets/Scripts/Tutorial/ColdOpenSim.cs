@@ -14,13 +14,13 @@ using UnityEngine;
 // own (the game has none, and this one is scripted and only here).
 //
 //   beat      ends when
-//   BarsDrop  1.3 s (scripted: the ship rises in, no control)
+//   BarsDrop  1.95 s (scripted: the ship rises in, no control)
 //   Hold      the held finger steered FlownGoal mock px
 //   Curtain   the curtain is near and the world is frozen
 //   TapPast   a blink crossed the curtain
 //   PullBack  (1.3.0, lesson two) a sudden pull of the held finger toward the bottom of the screen, once the ultimate is charged
-//   Fire      0.8 s (the ultimate goes off and hits the boss)
-//   Snap      3.2 s (PAUSE and its line stay lit long enough to read: SignMinSeconds)
+//   Fire      1.2 s (the ultimate goes off and hits the boss)
+//   Snap      4.8 s (PAUSE and its line stay lit long enough to read: SignMinSeconds)
 //   Done      (the view loads the first real run)
 //
 // TWO LESSONS (1.3.0, pullLesson; FeatureFlags.PullbackUltimate): JUMP OVER (the blink past the curtain, as ever) and
@@ -31,7 +31,7 @@ using UnityEngine;
 public sealed class ColdOpenSim
 {
     public enum Beat { BarsDrop, Hold, Curtain, TapPast, PullBack, Fire, Snap, Done }
-    public enum Cue { BarsDrop, Sign, Slow, Freeze, Unfreeze, Blink, Retry, Passed, Shatter, PipTick, Finished, Skipped, Crossed, Charged, PullFire, BossHit }
+    public enum Cue { BarsDrop, Sign, Slow, Freeze, Unfreeze, Blink, Retry, Passed, Shatter, PipTick, Finished, Skipped, Crossed, Charged, PullFire, BossHit, TapHelp }
     public enum Word { None, Hold, LetGo, TapPastIt, Pause, PullBack }
     public const int Words = 6;
 
@@ -55,9 +55,16 @@ public sealed class ColdOpenSim
     public const float RetryAbovePx = 150f, RetrySpeed = 120f;
     public const float SignHighShare = .46f;      // a finger above this share of the screen sends the sign to the bottom
 
-    public const float BarsDropSeconds = 1.3f, BarFlightSeconds = .9f, ShipRiseSeconds = 1.1f, HoldSignAt = .7f;
-    public const float BossInSeconds = .6f, BossAwaySeconds = .8f, BossAlpha = .75f;
-    public const float SnapSeconds = 3.2f, PipsAt = .9f, PipStagger = .09f, ShatterSeconds = .5f;
+    // PACE (user, 2026-12-13: "the cold open from logo first time to open the app lets slow it down"): every scripted
+    // beat, sign hold, read time, demonstration loop and transition below is Pace times what it was (was: 1.3 s bars,
+    // 3.2 s snap, ...). Not scaled: the world's own motion (the curtain's fall, the drag, the self-freeze, the ship's
+    // follow), the pull itself (PullDragSeconds: the demonstration's drag is a pull that fires, at the detector's pace),
+    // the band's snap, the shot's flash, the curtain's shatter and the sign's strike flicker (effects, timed to their
+    // sounds), and the detector (PullBackDetector, untouched).
+    public const float Pace = 1.5f;
+    public const float BarsDropSeconds = 1.3f * Pace, BarFlightSeconds = .9f * Pace, ShipRiseSeconds = 1.1f * Pace, HoldSignAt = .7f * Pace;
+    public const float BossInSeconds = .6f * Pace, BossAwaySeconds = .8f * Pace, BossAlpha = .75f;
+    public const float SnapSeconds = 3.2f * Pace, PipsAt = .9f * Pace, PipStagger = .09f * Pace, ShatterSeconds = .5f;
     public const float SignFlickerSeconds = .5f, FreezeBuzzSeconds = .5f;
     public const float RelightSeconds = 6f;       // a sign tapped away comes back if the beat is still waiting on the pilot
     // After the pass the world does not jump from the drag to full speed in one frame: it eases from the drag's floor
@@ -65,18 +72,39 @@ public sealed class ColdOpenSim
     public const float PassEaseSeconds = .3f;
     // Reading time (FirstTimeHints' rule): a sign that goes by itself is lit at least ReadBase + ReadPerChar a character
     // after its strike flicker. The prompts that wait on the pilot (HOLD, LET GO, TAP PAST IT) go when the pilot acts.
-    public const float ReadBase = 1.2f, ReadPerChar = .06f;
+    public const float ReadBase = 1.2f * Pace, ReadPerChar = .06f * Pace;
     public const int Pips = 5;
 
     // ---- lesson two: PULL BACK ----
-    public const float ChargeSeconds = .7f;       // the ultimate charges, on real time, once the curtain is passed
-    public const float FireSeconds = .8f;         // the shot and the hit, before PAUSE lights
+    public const float ChargeSeconds = .7f * Pace;      // the ultimate charges, on real time, once the curtain is passed
+    public const float FireSeconds = .8f * Pace;       // the shot and the hit, before PAUSE lights
     public const float BeamSeconds = .28f;        // the shot is on screen this long
     public const float BossHitAt = .08f, BossHitSeconds = .45f;
-    public const float CoachSeconds = 2.2f;       // a near miss's coaching line stays this long
-    // The demonstration (the pull, drawn): every PullLoopSeconds a ghost of the ship and the touch ring snap PullShowPx
-    // down in PullSnapSeconds after holding PullHoldSeconds, then fade.
-    public const float PullLoopSeconds = 1.35f, PullHoldSeconds = .45f, PullSnapSeconds = .12f, PullFadeSeconds = .45f, PullShowPx = 84f;
+    public const float CoachSeconds = 2.2f * Pace;      // a near miss's coaching line stays this long
+    // THE SLINGSHOT (user, 2026-12-13: players in the cold open "kept lifting the finger and tapping again"; the old
+    // demonstration, a ghost ship snapping down, read as a tap). Every PullLoopSeconds a ghost FINGERTIP lands under the
+    // ship and PRESSES (PullPressSeconds: the ring tightens, its dot fills), stays down, then DRAGS PullShowPx straight
+    // down over PullDragSeconds at the pace of a pull that fires (110 mock px: ~20 mm on a phone in 0.17 s) on an
+    // elastic band from the ship's wings; the ship stretches back with it; then the band SNAPS (PullSnapSeconds: the
+    // ship springs forward and flashes), and the ghost fades. It plays whether the finger is down or not: a lifted
+    // finger sees "press, hold, drag down", never a bare ring that asks for a tap.
+    public const float PullLoopSeconds = 1.75f * Pace, PullPressSeconds = .3f * Pace, PullHoldSeconds = .55f * Pace, PullDragSeconds = .17f, PullSnapSeconds = .12f,
+                       PullFadeSeconds = .45f * Pace, PullShowPx = 110f;
+    public const float PullShipShare = .4f;       // the ghost ship is pulled back this share of the finger's drag
+    // A live band while the real finger is down: it tightens as the finger comes down from where it rested (the anchor
+    // follows a finger that rises at once, and creeps after one that drifts down at AnchorCreepPx a second, so steering
+    // builds no tension and a pull does). Full at PullShowPx.
+    public const float AnchorCreepPx = 60f;
+    // TAP-SPAM HELP: a press let go within TapSeconds, having moved under TapSlopPx, is a TAP. TapSpamCount taps, each
+    // within TapGapSeconds of the last, light the stronger hint (TapHelp: the line says CoachNoTap, the demonstration
+    // grows and draws its track) until the pilot holds a stroke (an attempt or the pull).
+    public const float TapSeconds = .3f, TapSlopPx = 14f, TapGapSeconds = 3f;
+    public const int TapSpamCount = 2;
+    public const float TapHelpEaseSeconds = .3f;
+    // LIFTED (user, 2026-12-13: "when player lifts their finger off during pull back scene have them be reminded to put
+    // the finger back and pull back"): the moment the finger leaves the glass in lesson two the line under PULL BACK says
+    // CoachLift, breathing at LiftPulseHz, until the finger touches again. The tap-spam hint still wins.
+    public const float LiftPulseHz = 1.2f;
     // The mock's frame as a phone in the hand (the view sets the real screen's own: SetMmPerUnit).
     public const float MockScreenMm = 150f;
 
@@ -109,6 +137,10 @@ public sealed class ColdOpenSim
     public bool charged { get { return charge01 >= 1f; } }
     public bool pullFired { get; private set; }
     public int pullMisses { get; private set; }   // attempts that were not a pull (coached)
+    public int taps { get; private set; }         // quick taps in a row in lesson two (TapSeconds, TapSlopPx)
+    public bool tapHelp { get; private set; }     // the stronger hint is lit (TapSpamCount taps in a row)
+    public float tapHelpAt { get; private set; }  // clock it lit (-1: never)
+    public float liftedAt { get; private set; }   // clock the finger last left the glass in lesson two (-1: on the glass / never)
     public PullBackDetector.Miss coach { get; private set; }
     public PullBackDetector Detector { get { return detector; } }
     public bool skipped { get; private set; }
@@ -142,6 +174,9 @@ public sealed class ColdOpenSim
     float mmPerUnit, coachAt = -99f;
     int missesSeen;
     bool hitRaised;
+    // the press under way (tap-spam), and the live band's anchor (mock px are unit-free here: world units)
+    float pressAt = -99f, pressTravel, lastTapAt = -99f;
+    Vector2 pressFrom, anchor;
 
     // Millimetres of screen per world unit of this view (the view: from the real screen's density; a pure sim: the
     // mock frame held as a MockScreenMm phone).
@@ -164,6 +199,7 @@ public sealed class ColdOpenSim
         curtainLive = near = passed = skipped = slowRaised = false;
         crossed = pullFired = hitRaised = false;
         crossedAt = -1f; charge01 = 0f; pullMisses = missesSeen = 0; coach = PullBackDetector.Miss.None; coachAt = -99f;
+        taps = 0; tapHelp = false; tapHelpAt = -1f; pressAt = lastTapAt = -99f; pressTravel = 0f; liftedAt = -1f;
         detector.Reset();
         blinks = retries = pipsLit = 0;
         word = Word.None; wordAt = 0f; wordDismissed = false;
@@ -218,6 +254,8 @@ public sealed class ColdOpenSim
         finger = at;
         if (beat == Beat.Done || skipped) return false;
         pressed = true;
+        pressAt = clock; pressFrom = anchor = at; pressTravel = 0f;
+        liftedAt = -1f;   // the finger is back: the lifted reminder goes at once
         if (Scripted) return false;
         Vector2 to = beat == Beat.TapPast && frozen ? LandFor(at) : PerchFor(at);
         bool far = Vector2.Distance(to, ship) > BlinkMin * unit;
@@ -234,6 +272,7 @@ public sealed class ColdOpenSim
     {
         Vector2 was = finger;
         finger = at;
+        if (pressed) pressTravel = Mathf.Max(pressTravel, Vector2.Distance(at, pressFrom) / unit);
         if (!pressed || frozen || Scripted) return;
         // Steering is the finger moving (the ship's first glide onto a finger that just landed is not).
         flown += Vector2.Distance(at, was) / unit;
@@ -244,6 +283,13 @@ public sealed class ColdOpenSim
     {
         if (!pressed) return;
         pressed = false;
+        if (beat == Beat.PullBack && !skipped)
+        {
+            CountTap();
+            liftedAt = clock;
+            // the reminder lives on the sign: a sign tapped away lights again for it, at once
+            if (wordDismissed && word == Word.PullBack) { wordDismissed = false; wordAt = clock; if (Raise != null) Raise(Cue.Sign); }
+        }
         if (!started || Scripted || beat == Beat.Snap || beat == Beat.Fire || skipped) return;
         if (!frozen) Freeze(false);
     }
@@ -329,12 +375,31 @@ public sealed class ColdOpenSim
         Say(Word.PullBack);
     }
 
+    // A press in lesson two was let go: a quick one that hardly moved is a TAP. Enough of them in a row light the
+    // stronger hint (once a run of them; it goes when the pilot holds a stroke: StepPull).
+    void CountTap()
+    {
+        if (!IsTap(clock - pressAt, pressTravel)) { taps = 0; return; }
+        taps = clock - lastTapAt <= TapGapSeconds ? taps + 1 : 1;
+        lastTapAt = clock;
+        if (taps >= TapSpamCount && !tapHelp)
+        {
+            tapHelp = true;
+            tapHelpAt = clock;
+            if (Raise != null) Raise(Cue.TapHelp);
+        }
+    }
+
+    // A press held `seconds`, the finger `travelPx` mock px from where it landed at most, was a tap (pure).
+    public static bool IsTap(float seconds, float travelPx) { return seconds >= 0f && seconds <= TapSeconds && travelPx <= TapSlopPx; }
+
     // The pull (lesson two): the ultimate fires. The tutorial is passed here.
     void PullFire()
     {
         pullFired = true;
         passed = true;
         coach = PullBackDetector.Miss.None;
+        tapHelp = false;
         Enter(Beat.Fire);
         Say(Word.None);
         if (Raise != null) { Raise(Cue.PullFire); Raise(Cue.Passed); }
@@ -349,12 +414,15 @@ public sealed class ColdOpenSim
             if (charge01 >= 1f && Raise != null) Raise(Cue.Charged);
         }
         if (!pressed || frozen) { detector.Release(); return; }
+        // the live band's anchor: up with the finger at once, after it down only at a creep
+        anchor = new Vector2(finger.x, Mathf.Max(finger.y, Mathf.Min(anchor.y, finger.y + 4f * PullShowPx * unit) - AnchorCreepPx * unit * dt));
         bool pulled = detector.Sample(finger * MmPerUnit, dt);
         if (detector.Misses != missesSeen)
         {
-            // an attempt that was not a pull: say what it lacked (once charged; before that there is nothing to fire)
+            // an attempt that was not a pull: say what it lacked (once charged; before that there is nothing to fire). A
+            // held stroke is what the tap-spam hint asked for: it has done its job.
             missesSeen = detector.Misses;
-            if (charged) { pullMisses++; coach = detector.LastMiss; coachAt = clock; }
+            if (charged) { pullMisses++; coach = detector.LastMiss; coachAt = clock; tapHelp = false; taps = 0; }
         }
         if (pulled && charged) PullFire();
     }
@@ -525,7 +593,7 @@ public sealed class ColdOpenSim
             if (skipped) return false;
             if (beat == Beat.Hold) return !pressed;
             if (beat == Beat.TapPast) return frozen;
-            if (beat == Beat.PullBack) return !pressed;   // (held: the demonstration draws its own ring, PullDemo)
+            if (beat == Beat.PullBack) return !pressed && !charged;   // (charged: the demonstration's ghost fingertip shows where, and how)
             return false;
         }
     }
@@ -565,6 +633,22 @@ public sealed class ColdOpenSim
     // "LIKE A TRIGGER" taught the hard flick the device test showed players don't make)
     public const string PullSub = "SWIPE DOWN TO FIRE", PullChargingSub = "ULTIMATE CHARGING";
     public const string CoachFaster = "A LITTLE QUICKER", CoachFarther = "A LITTLE FARTHER", CoachStraight = "STRAIGHT DOWN", CoachSteady = "HOLD STILL, THEN PULL";
+    // The tap-spam hint (tapHelp): what the taps were missing, said plainly.
+    public const string CoachNoTap = "DON'T TAP · HOLD, THEN DRAG DOWN";
+    // The finger lifted in lesson two: put it back, then pull.
+    public const string CoachLift = "PUT YOUR FINGER BACK · THEN PULL DOWN";
+
+    // The lifted reminder is up: lesson two, the finger off the glass after a press, nothing fired yet.
+    public bool LiftReminderOn { get { return started && !Scripted && beat == Beat.PullBack && !pressed && liftedAt >= 0f && !pullFired && !skipped; } }
+    // Its gentle pulse (0 .. 1, rising from 0 at the lift); 0 when the reminder is not the line showing.
+    public float LiftPulse01
+    {
+        get
+        {
+            if (!LiftReminderOn || tapHelp) return 0f;
+            return .5f - .5f * Mathf.Cos((clock - liftedAt) * LiftPulseHz * 2f * Mathf.PI);
+        }
+    }
 
     public static string CoachLine(PullBackDetector.Miss miss)
     {
@@ -585,6 +669,8 @@ public sealed class ColdOpenSim
         {
             if (word == Word.Pause) return PauseSub;
             if (word != Word.PullBack) return "";
+            if (tapHelp) return CoachNoTap;               // taps in a row: the stronger hint wins
+            if (LiftReminderOn) return CoachLift;         // the finger is off the glass: put it back, then pull
             if (!charged) return PullChargingSub;
             return CoachLine(coach);
         }
@@ -592,29 +678,66 @@ public sealed class ColdOpenSim
 
     // ---- lesson two, drawn ----
 
-    // The demonstration is playing (charged, the world running, the finger down or not).
-    public bool PullDemoOn { get { return beat == Beat.PullBack && charged && !frozen && !skipped; } }
-    // Its loop, as two numbers: how far down the ghost has snapped (0 .. 1) and how strongly it shows (0 .. 1).
+    // The demonstration is playing: charged, the finger down or not, the world running or paused (it runs on real
+    // time: a lifted finger is shown how to pull, not where to tap).
+    public bool PullDemoOn { get { return beat == Beat.PullBack && charged && !skipped; } }
+    float DemoT { get { return Mathf.Repeat(clock, PullLoopSeconds); } }
+    // How far down the ghost fingertip has dragged (0 .. 1): still through the press and hold, an eased drag, held at the
+    // bottom through the snap and the fade.
     public float PullDemoK
     {
         get
         {
-            float t = Mathf.Repeat(clock, PullLoopSeconds) - PullHoldSeconds;
+            float t = DemoT - PullHoldSeconds;
             if (t <= 0f) return 0f;
-            float k = Mathf.Clamp01(t / PullSnapSeconds);
-            return k * k;   // slow out of the hold, fast into the stop: a snap
+            float k = Mathf.Clamp01(t / PullDragSeconds);
+            return k * k * (3f - 2f * k);
         }
     }
+    // The ghost fingertip pressed into the glass (0 .. 1): it lands and presses, stays pressed through the drag, lifts as
+    // the band snaps.
+    public float PullDemoPress
+    {
+        get
+        {
+            float t = DemoT;
+            if (t < PullPressSeconds) return Mathf.Clamp01((t - .1f) / (PullPressSeconds - .1f));
+            return t < PullHoldSeconds + PullDragSeconds ? 1f : 0f;
+        }
+    }
+    // The band snapped (1 the frame it lets go, 0 after PullSnapSeconds): the ghost ship springs back and flashes.
+    public float PullDemoSnap
+    {
+        get
+        {
+            float t = DemoT - PullHoldSeconds - PullDragSeconds;
+            return t < 0f ? 0f : 1f - Mathf.Clamp01(t / PullSnapSeconds);
+        }
+    }
+    // How far back the ghost ship is pulled (0 .. 1 of PullShipShare x the drag): with the band, then home on the snap.
+    public float PullDemoShip { get { return DemoT < PullHoldSeconds + PullDragSeconds ? PullDemoK : PullDemoSnap * PullDemoSnap; } }
+    // The band is drawn (pressed and down): from the ship's wings to the fingertip.
+    public bool PullDemoBand { get { return PullDemoOn && PullDemoPress > 0f; } }
     public float PullDemoAlpha
     {
         get
         {
-            float t = Mathf.Repeat(clock, PullLoopSeconds);
+            float t = DemoT;
             if (t < PullHoldSeconds) return Mathf.Clamp01(t / .15f);
-            float after = t - PullHoldSeconds - PullSnapSeconds;
+            float after = t - PullHoldSeconds - PullDragSeconds - PullSnapSeconds;
             return after <= 0f ? 1f : 1f - Mathf.Clamp01(after / PullFadeSeconds);
         }
     }
+    // The tap-spam hint's weight, eased in (0 .. 1): the view grows the demonstration and draws its track with it.
+    public float TapHelp01 { get { return !tapHelp || beat != Beat.PullBack ? 0f : IntroSim.Ease.Std(Mathf.Clamp01((clock - tapHelpAt) / TapHelpEaseSeconds)); } }
+
+    // The live band (the real finger, held in lesson two): where it is anchored, and how tight (0 .. 1: PullShowPx below
+    // the anchor). Off while frozen, before the charge, and once the pull has fired.
+    public bool LiveBandOn { get { return beat == Beat.PullBack && charged && pressed && !frozen && !skipped; } }
+    public Vector2 Finger { get { return finger; } }
+    public Vector2 BandAnchor { get { return anchor; } }
+    public float LiveStretch01 { get { return LiveBandOn ? Mathf.Clamp01((anchor.y - finger.y) / (PullShowPx * unit)) : 0f; } }
+
     // The shot: 1 at the pull, 0 once it is gone. The boss's flash from the hit: 1 at the hit, 0 after it.
     public float Beam01 { get { return beat == Beat.Fire ? 1f - Mathf.Clamp01(beatTime / BeamSeconds) : 0f; } }
     public float BossHit01
@@ -648,7 +771,7 @@ public sealed class ColdOpenSim
     public bool BarsFlying { get { return beat == Beat.BarsDrop && beatTime < BarFlightSeconds + .1f; } }
 
     // The logo lets go of the screen as its bars leave it.
-    public float LogoAlpha { get { return beat != Beat.BarsDrop ? 0f : 1f - IntroSim.Ease.Std(beatTime / .6f); } }
+    public float LogoAlpha { get { return beat != Beat.BarsDrop ? 0f : 1f - IntroSim.Ease.Std(beatTime / (.6f * Pace)); } }
 
     // The dim boss: in as the curtain is fired, up and away after the snap.
     public float BossAlpha01

@@ -50,6 +50,7 @@ public static class TagPaletteTest
     {
         "UI/TagPalette.cs", "UI/DangerCard.cs", "UI/DangerCardGraphic.cs",
         "UI/HudStyler.cs",                              // the SPEED flash on a hit; PAUSES strobing at 1 left
+        "UI/ScoreHud.Status.cs",                        // the HEARTS row strobing on the last heart
         "UI/DeathPanelView.cs",                         // KILLED BY
         "Gameplay/KillCam/KilledBanner.cs",             // KILLED
         "Bosses/BossWarningHud.cs", "Bosses/BossWarningSlabGraphic.cs", "Bosses/BossIntroUI.cs",   // a boss arriving

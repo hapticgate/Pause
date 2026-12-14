@@ -43,8 +43,8 @@ public static class PullBackPreview
 
     static void Tutorial(ScreenFitRig rig)
     {
-        // the demonstration just past the middle of its snap: the ghost and the ring on their way down
-        float phase = (ColdOpenSim.PullHoldSeconds + ColdOpenSim.PullSnapSeconds * .8f) / ColdOpenSim.PullLoopSeconds;
+        // the slingshot most of the way down its drag: the fingertip pressed, the band stretched, the ship pulled back
+        float phase = (ColdOpenSim.PullHoldSeconds + ColdOpenSim.PullDragSeconds * .8f) / ColdOpenSim.PullLoopSeconds;
         ScreenFitScreens.ColdOpenPullStage(rig, false, phase);
     }
 
