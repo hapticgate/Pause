@@ -596,11 +596,10 @@ public static class PullBackUltimateTest
             if (PullBackHint.ShowsOn(shows, skipped, 0)) { shown.Add(charge); shows++; skipped = 0; }
             else skipped++;
         }
-        Check("the backoff, pure: with no pull ever, the chip shows on charges " + string.Join(", ", shown) + " and never again",
-              shown.Count == PullBackHint.MaxShows && shown[0] == 1 && shown[1] == 3 && shown[2] == 6 && shown[3] == 11);
-        Check("... each gap longer than the last", shown[1] - shown[0] < shown[2] - shown[1] && shown[2] - shown[1] < shown[3] - shown[2]);
-        Check("three pulls and it never shows again (they have it); two and it still does",
-              !PullBackHint.ShowsOn(1, 99, PullBackHint.MasteredPulls) && PullBackHint.DoneFor(0, PullBackHint.MasteredPulls) && PullBackHint.ShowsOn(1, 99, 2));
+        Check("once per save, pure (2026-12-14; it was charges 1, 3, 6 and 11): with no pull ever, the chip shows on charge " + string.Join(", ", shown) + " and never again",
+              PullBackHint.MaxShows == 1 && shown.Count == 1 && shown[0] == 1);
+        Check("one pull and it never shows (they have it); none and it does",
+              PullBackHint.MasteredPulls == 1 && !PullBackHint.ShowsOn(0, 0, 1) && PullBackHint.DoneFor(0, 1) && PullBackHint.ShowsOn(0, 0, 0));
         Check("the line", FirstTimeHints.Plain(FirstTimeHints.Def(HintId.PullBack).line) == "PULL BACK TO FIRE");
 
         // who each hint is for
@@ -623,7 +622,18 @@ public static class PullBackUltimateTest
         Check("... while a PULL BACK pilot still has the pull-back hint to come", !FirstTimeHints.AllSeen);
         PlayerPrefs.SetInt(PullBackHint.ShowsKey, 2);
         FirstTimeHints.ResetAll();
-        Check("Options > Tutorial (ResetAll) clears the backoff's counters too", PullBackHint.Shows == 0 && PullBackHint.Skipped == 0 && PullBackHint.Pulls == 0);
+        Check("a new save (ResetAll, the Season 2 restart) clears its counters too", PullBackHint.Shows == 0 && PullBackHint.Skipped == 0 && PullBackHint.Pulls == 0);
+        Check("... and they ride the cloud save with the hint bits", ProgressSnapshot.CounterKeys().Contains(PullBackHint.ShowsKey) &&
+              ProgressSnapshot.CounterKeys().Contains(PullBackHint.PullsKey) && ProgressSnapshot.CounterKeys().Contains(FirstTimeHints.KeyOf(HintId.PullBack)));
+        // the cold open's pull is a pull: a pilot who just passed lesson two is not taught it again in the run
+        foreach (string k in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(k);
+        PullBackHint.Reset();
+        UltimateSettings.OnTutorialPull();
+        Check("the cold open's pull counts: the in-run PULL BACK TO FIRE chip is done before it ever shows",
+              PullBackHint.Pulls == 1 && PullBackHint.Done && FirstTimeHints.Seen(HintId.PullBack) && !PullBackHint.OnCharged());
+        UltimateSettings.Forced = null;
+        WipeSetting();
+        PullBackHint.Reset();
         foreach (string k in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(k);
     }
 
@@ -652,7 +662,7 @@ public static class PullBackUltimateTest
 
     static void HintLive()
     {
-        // ---- PULL BACK TO FIRE, with backoff, on a live controller
+        // ---- PULL BACK TO FIRE, once, on a live controller
         FreshScene();
         WipeSetting();
         PullBackHint.Reset();
@@ -679,11 +689,24 @@ public static class PullBackUltimateTest
             }
             Tick(runner, .1f);
         }
-        Check("in a run it shows on charges " + string.Join(", ", shownOn) + " (1, 3, 6, 11) and then never", shownOn.Count == 4 && shownOn[0] == 1 && shownOn[1] == 3 && shownOn[2] == 6 && shownOn[3] == 11);
+        Check("in a run it shows on charge " + string.Join(", ", shownOn) + " (the first) and then never", shownOn.Count == 1 && shownOn[0] == 1);
         Check("... counted (" + PullBackHint.Shows + " shows), and only then is its save bit set", PullBackHint.Shows == PullBackHint.MaxShows && FirstTimeHints.Seen(HintId.PullBack));
         Teardown(c);
 
-        // ---- three pulls: they have it
+        // ---- a pilot who pulled in the cold open: they have it, no chip
+        FreshScene();
+        PullBackHint.Reset();
+        foreach (string k in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(k);
+        UltimateSettings.OnTutorialPull();
+        c = Ship(4);
+        runner = NewRunner();
+        runner.WatchUltimate();
+        bool any = false;
+        for (int i = 0; i < 6; i++) { c.SetBanked(0); Charge(c); runner.WatchUltimate(); Tick(runner, .1f); any |= runner.Showing; if (runner.Showing) runner.Dismiss(); }
+        Check("after the cold open's pull, six charges in the run bring no chip (" + PullBackHint.Shows + " shows)", !any && PullBackHint.Shows == 0 && FirstTimeHints.Seen(HintId.PullBack));
+        Teardown(c);
+
+        // ---- the chip seen, then a pull: still never again
         FreshScene();
         PullBackHint.Reset();
         foreach (string k in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(k);
@@ -695,19 +718,19 @@ public static class PullBackUltimateTest
         Tick(runner, .1f);
         bool first = runner.Showing && runner.Shown == HintId.PullBack;
         runner.Dismiss();
-        for (int i = 0; i < 3; i++)
-        {
-            if (c.Banked == 0) { Charge(c); runner.WatchUltimate(); }
-            PullFinger(c, 30f, .09f);
-            c.Runner.StopAll();
-            runner.WatchUltimate();
-            Tick(runner, .1f);
-            runner.Dismiss();
-        }
-        Check("the chip showed on the first charge, the pilot then fired 3 by pulling (" + PullBackHint.Pulls + " counted)", first && c.PullsFired == 3 && PullBackHint.Pulls == 3);
+        PullFinger(c, 30f, .09f);
+        c.Runner.StopAll();
+        runner.WatchUltimate();
+        Tick(runner, .1f);
         int showsBefore = PullBackHint.Shows;
         for (int i = 0; i < 8; i++) { c.SetBanked(0); Charge(c); runner.WatchUltimate(); Tick(runner, .1f); if (runner.Showing) runner.Dismiss(); }
-        Check("... and it never shows again (" + PullBackHint.Shows + " shows), its bit set", PullBackHint.Shows == showsBefore && PullBackHint.Done && FirstTimeHints.Seen(HintId.PullBack));
+        Check("the chip showed on the first charge, the pilot pulled, and it never shows again (" + PullBackHint.Shows + " shows), its bit set",
+              first && c.PullsFired == 1 && PullBackHint.Shows == showsBefore && showsBefore == 1 && PullBackHint.Done && FirstTimeHints.Seen(HintId.PullBack));
+        // a new run on the same save (Replay after a death): nothing
+        var again = NewRunner();
+        again.WatchUltimate();
+        c.SetBanked(0); Charge(c); again.WatchUltimate(); Tick(again, .1f);
+        Check("... nor in the next run (Replay)", !again.Showing && PullBackHint.Shows == 1);
         Teardown(c);
 
         // ---- the existing pilot's offer: AUTO, once, when their ultimate goes off

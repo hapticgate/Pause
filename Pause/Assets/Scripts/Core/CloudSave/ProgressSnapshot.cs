@@ -170,6 +170,8 @@ public class ProgressSnapshot
         var keys = AchievementStore.SyncKeys();
         keys.AddRange(AchievementMigration.LegacyKeys());
         keys.Add(TriggerLesson.DoneKey);   // the update's pull-back lesson was taught (OR, like the tutorial flag)
+        keys.AddRange(FirstTimeHints.AllKeys());   // the first-time hints seen: once per save, on every device (OR)
+        keys.AddRange(PullBackHint.AllKeys);       // ... and the pull-back chip's counters (max)
         return keys;
     }
 

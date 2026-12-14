@@ -35,7 +35,7 @@ public static class FirstFlightRamp
     public const float StartThreats = 1f;
     // What is held back, and until when (each after the hint before it has had its time; a chip lasts its reading time,
     // 3 - 4.2 s, then .8 s of air before the next: FirstTimeHints.DwellSeconds, GapSeconds):
-    public const float HazardAt = 40f;   // the asteroid field and world hazards: after star dust and the first shot atom
+    public const float HazardAt = 25f;   // the asteroid field and world hazards (40 s until the star dust and shot atom chips were retired, 2026-12-14)
     public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
     public const float EliteAt = 85f;    // elites: last, on the normal curve, 75 s before the boss warning (normal: from 20 s)
 

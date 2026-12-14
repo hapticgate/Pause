@@ -13,7 +13,8 @@ public class leaderboard : MonoBehaviour {
         LoadScene(CreditsScene);
 	}
     // Options > Tutorial: the cold open plays again (the home screen's TAP TO START, then THE FIRST PAUSE, then a
-    // real run), and every first-time hint fires again. Progress is untouched: the tutorial flag stays set.
+    // real run). Progress is untouched: the tutorial flag stays set, and so do the first-time hints' bits -- a hint
+    // already seen is never shown again on this save (2026-12-14: the replay used to clear them all).
     public void playTut()
     {
         ReplayTutorial();
@@ -21,7 +22,6 @@ public class leaderboard : MonoBehaviour {
 
     public static void ReplayTutorial()
     {
-        FirstTimeHints.ResetAll();
         ColdOpen.Launch();
     }
 	

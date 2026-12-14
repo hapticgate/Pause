@@ -99,9 +99,11 @@ public static class UltimateSettings
         PrefsSaver.MarkDirty();
     }
 
-    // The cold open's second lesson was passed with a pull: the pilot flies PULL BACK from here, unless they chose.
+    // The cold open's second lesson was passed with a pull: the pilot flies PULL BACK from here, unless they chose. The
+    // pull counts as one fired by pulling, so the in-run "PULL BACK TO FIRE" chip does not teach it again (PullBackHint).
     public static void OnTutorialPull()
     {
+        PullBackHint.OnPullFired();
         if (!Available || Chosen) return;
         Load();
         if (mode != UltimateMode.PullBack) Write(UltimateMode.PullBack);

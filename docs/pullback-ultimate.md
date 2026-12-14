@@ -211,9 +211,11 @@ that restores a pre-1.3.0 cloud save keeps its own PULL BACK default; the in-run
   is set: synced as a `ProgressSnapshot` counter (merged by max = OR), so a second device that pulls the save never
   plays it. Any cold open that carries the pull lesson (a new pilot's, a replay) sets it too. Never in developer mode
   (not due, never marked), never with `pullback_ultimate` off. The run after it is pinned to Space like any cold open's.
-- In a run (`FirstTimeHints.PullBack`, `PullBackHint`): "PULL BACK TO FIRE" the first time a charge is held, then on
-  held charges 3, 6 and 11, then never. It stops for good once the pilot has fired three ultimates by pulling. Counted
-  in charges, device-local; Options > Tutorial clears it.
+- In a run (`FirstTimeHints.PullBack`, `PullBackHint`): "PULL BACK TO FIRE" the first time a charge is held, once per
+  save, then never (2026-12-14; it used to come back on held charges 3, 6 and 11). It never shows to a pilot who has
+  already fired one by pulling, and the cold open's own pull counts (`UltimateSettings.OnTutorialPull`), so a pilot who
+  just passed lesson two is not taught it again. Its counters ride the cloud save with the hint bits; only a new save
+  (the Season 2 restart) clears them.
 
 ## Tests
 
