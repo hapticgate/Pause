@@ -73,7 +73,7 @@ help:
 	@echo "          UNITY=<path> overrides Unity."
 	@echo ""
 	@echo "Workspaces (docs/worktrees.md):"
-	@echo "  make worktree NAME=<n> [BASE=master]  jj workspace in ../Pause-worktrees/<n> + APFS clone of the warm Library"
+	@echo "  make worktree NAME=<n> [BASE=master]  jj workspace on the external drive (/Volumes/DeveloperStorage/workspaces/Pause/<n>) + APFS clone of the warm Library"
 	@echo "  make warm-library [FROM=<workspace>]  refresh the warm Library (default FROM: the newest idle Library)"
 	@echo "  make worktree-library NAME=<n>        clone the warm Library into an existing workspace"
 	@echo "  make worktree-slim NAME=<n>           delete only that workspace's Pause/Library + Pause/Temp"

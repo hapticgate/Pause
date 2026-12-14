@@ -7,7 +7,7 @@ own. `.git` / `.jj` are shared and cost nothing per workspace.
 Now a new workspace gets an APFS copy-on-write clone of one warm Library, which
 costs ~15 MB of real disk and opens in Unity without a full import.
 
-    make worktree NAME=<n> [BASE=master]   # ../Pause-worktrees/<n> + cloned Library
+    make worktree NAME=<n> [BASE=master]   # /Volumes/DeveloperStorage/workspaces/Pause/<n> + cloned Library
     make worktree-list                     # every workspace: disk, merge state, Unity in use
     make worktree-slim NAME=<n>            # delete only Pause/Library + Pause/Temp
     make worktree-done NAME=<n> [FORCE=1]  # jj workspace forget + delete the folder
@@ -24,8 +24,9 @@ touches the default workspace.
 ## make worktree
 
 1. `jj git fetch` (skip with `FETCH=0`), then
-   `jj workspace add --name <n> -r <BASE> <default root>/../Pause-worktrees/<n>`
-   (`WORKTREES_DIR=` overrides the parent folder).
+   `jj workspace add --name <n> -r <BASE> /Volumes/DeveloperStorage/workspaces/Pause/<n>`
+   (`WORKTREES_DIR=` overrides the parent folder). Workspaces live on the external drive, never the Mac disk:
+   the script stops if the drive (`DRIVE=`, default `/Volumes/DeveloperStorage`) is not mounted.
 2. `cp -cR <warm>/Library <n>/Pause/Library` (clonefile), then deletes the
    clone's `ilpp.pid` (the source's IL post-processor pid).
 
@@ -38,7 +39,7 @@ a Unity process has the warm copy open. With no warm Library it leaves
 
 ## The warm Library
 
-Default: `~/Developer/Pause-warm-library/Library` (`WARM_LIBRARY=` overrides).
+Default: `/Volumes/DeveloperStorage/workspaces/Pause-warm-library/Library` (same APFS volume as the workspaces, so the clone is copy-on-write) (`WARM_LIBRARY=` overrides).
 Unity never opens it; it only serves as the clone source, so it is never
 half-written. `SOURCE.txt` next to it says where and when it came from.
 

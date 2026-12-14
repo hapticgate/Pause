@@ -12,8 +12,10 @@
 #   scripts/worktree.sh list                   path, disk, merge state, Unity   (make worktree-list)
 #
 # Env:
-#   WARM_LIBRARY   warm Library copy (default ~/Developer/Pause-warm-library/Library)
-#   WORKTREES_DIR  where new workspaces go (default <default workspace>/../Pause-worktrees)
+#   DRIVE          the external drive that holds both (default /Volumes/DeveloperStorage); add/library/warm stop
+#                  when it is not mounted rather than filling the Mac disk
+#   WARM_LIBRARY   warm Library copy (default $DRIVE/workspaces/Pause-warm-library/Library)
+#   WORKTREES_DIR  where new workspaces go (default $DRIVE/workspaces/Pause)
 #   FORCE=1        done: delete even with unmerged work / uncommitted edits
 #   FETCH=0        add: skip `jj git fetch`
 #   DU=0           list: skip the (slow) disk-use column
@@ -21,12 +23,17 @@ set -euo pipefail
 
 export PATH="/opt/homebrew/bin:$PATH"   # jj git fetch needs Homebrew git
 
-WARM_LIBRARY="${WARM_LIBRARY:-$HOME/Developer/Pause-warm-library/Library}"
+# Workspaces and the warm Library live on the external drive: each workspace grows to 5-26 GB (Library + Builds) and
+# the Mac disk is tight. Both on one APFS volume keeps the Library clone a copy-on-write clonefile.
+DRIVE="${DRIVE:-/Volumes/DeveloperStorage}"
+WARM_LIBRARY="${WARM_LIBRARY:-$DRIVE/workspaces/Pause-warm-library/Library}"
+WORKTREES_DIR="${WORKTREES_DIR:-$DRIVE/workspaces/Pause}"
 FORCE="${FORCE:-0}"
 FETCH="${FETCH:-1}"
 DU="${DU:-1}"
 
 die() { echo "worktree: $*" >&2; exit 1; }
+need_drive() { [ -d "$DRIVE" ] || die "the external drive is not mounted ($DRIVE): plug it in (workspaces never go on the Mac disk)"; }
 say() { echo "worktree: $*"; }
 JJ() { jj --no-pager "$@"; }
 
@@ -110,7 +117,9 @@ cmd_add() {
   [ -n "$name" ] || die "usage: make worktree NAME=<name> [BASE=master]"
   valid_name "$name"
   droot="$(default_root)"
-  dir="${WORKTREES_DIR:-$(dirname "$droot")/Pause-worktrees}/$name"
+  need_drive
+  mkdir -p "$WORKTREES_DIR"
+  dir="$WORKTREES_DIR/$name"
   [ -z "$(ws_root "$name")" ] || die "a workspace named '$name' already exists at $(ws_root "$name")"
   [ ! -e "$dir" ] || die "$dir already exists"
   if [ "$FETCH" = 1 ]; then JJ git fetch; fi
@@ -163,6 +172,7 @@ freshest_library_ws() {
 }
 
 cmd_warm() {
+  need_drive
   local from="${1:-}" root src reason warm_parent tmp
   if [ -z "$from" ]; then
     from="$(freshest_library_ws)"
