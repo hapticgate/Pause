@@ -4,8 +4,11 @@ using UnityEngine;
 //
 // Every entry is a craft cruising in, never a ship yanked onto the screen:
 //
-//   * The opening fly-in (Arrive, BeginArrival / FlyArrive) runs the same soft arc as before, from beyond the nearer
-//     side edge to the resting spot the ship would have popped in at, but at the ship's own cruise speed: it starts a
+//   * The opening fly-in (Arrive, StartArrivals / BeginArrival / FlyArrive) runs a soft arc from beyond an edge to
+//     the resting spot the ship would have popped in at. The ships set off one after another at irregular, random
+//     moments (ArrivalTimes) and come from a random mix of edges (LayArrivalPath: mostly the nearer side or top
+//     corner, sometimes the far side, the top or from below), each arc bending its own way. It flies at the ship's
+//     own cruise speed: it starts a
 //     little quicker (at most ArriveLead x cruise) and eases down to exactly its cruise speed, with zero acceleration,
 //     the moment it hands over to Cruise. The ease is capped at ArriveMaxAccel, so a short arc just drifts in nearly
 //     flat. Speed follows arc length (not the Bezier parameter), so it never surges round the bend, and the nose
@@ -24,6 +27,220 @@ public partial class TitleScreenTraffic
     public const float ZoomerLead = 2.2f;        // a zoomer's speed as it comes on screen, x its layer's cruise
     public const float ZoomerMaxSeconds = 7f;    // a long curve coasts a little quicker rather than drag on
     const int PathSteps = 16;                    // arc-length samples per Bezier
+
+    // ---- the opening fly-in's timing and directions
+
+    public enum ArriveEdge { Left, Right, TopLeft, TopRight, Top, Bottom, BottomLeft, BottomRight }
+    const int ArriveEdges = 8;
+    public const float ArriveBendMin = .06f, ArriveBendMax = .3f;   // the arc's bow, x the chord, either way
+    const float ArriveTurnAccel = 1.2f;                             // world units / s^2: the most the bow turns it by
+    readonly Vector2[] arriveStarts = new Vector2[ArriveEdges];
+    readonly float[] arriveWeights = new float[ArriveEdges];
+    readonly float[] arrivalShows = new float[PoolSize];
+
+    // `count` start times into `into`, ascending: the first within ArriveFirstBy, the last at most ArriveWindow, no two
+    // closer than ArriveMinGap, the gaps between them irregular (random, exponentially distributed on top of the
+    // minimum): a trickle with little bursts and lulls, never a wave.
+    public static void ArrivalTimes(int count, System.Random rng, float[] into)
+    {
+        if (count <= 0) return;
+        into[0] = (float)rng.NextDouble() * ArriveFirstBy;
+        if (count == 1) return;
+        float last = ArriveWindow - (float)rng.NextDouble() * .5f;
+        float span = last - into[0];
+        float gap = Mathf.Min(ArriveMinGap, span / (count - 1));
+        float free = span - gap * (count - 1), sum = 0f;
+        for (int i = 1; i < count; i++)
+        {
+            float w = -Mathf.Log(1f - (float)rng.NextDouble() * .999f);
+            into[i] = w;
+            sum += w;
+        }
+        float at = into[0];
+        for (int i = 1; i < count; i++)
+        {
+            at += gap + free * into[i] / sum;
+            into[i] = i == count - 1 ? last : Mathf.Min(at, last);
+        }
+    }
+
+    // Lays out every opening ship's arc, then gives each a moment to come into view: the random ArrivalTimes,
+    // shifted by the quickest ship's run-in from its start to the edge of the view, are handed out in turn to a
+    // random ship that can make it by then (its arc starts that much earlier; never before now), preferring one
+    // that will also be home inside ArriveTotalSeconds. So the ships the player sees show up one by one at those
+    // irregular moments, whatever their layer, speed or edge.
+    void StartArrivals(int count, System.Random rng)
+    {
+        float quickest = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            var f = arrivals[i];
+            BeginArrival(f, 0f, rng);
+            arrivalShows[i] = f != null && f.state == State.Arrive ? ArriveShowsAfter(f) : 0f;
+            quickest = Mathf.Min(quickest, arrivalShows[i]);
+        }
+        if (count <= 0) return;
+        ArrivalTimes(count, rng, arrivalTimes);
+        float home = ArriveTotalSeconds - .5f;
+        for (int k = 0; k < count; k++)
+        {
+            float due = arrivalTimes[k] + quickest;
+            // a random one of those left that can be in view by `due` (and home in time); failing that, the one
+            // that gets there soonest
+            int pick = -1, fits = 0;
+            for (int i = k; i < count; i++)
+            {
+                var f = arrivals[i];
+                bool ok = f == null || (arrivalShows[i] <= due + 1e-4f && due - arrivalShows[i] + f.entrySeconds <= home);
+                if (ok && rng.Next(++fits) == 0) pick = i;
+            }
+            if (pick < 0)
+            {
+                pick = k;
+                for (int i = k + 1; i < count; i++) if (arrivalShows[i] < arrivalShows[pick]) pick = i;
+            }
+            var chosen = arrivals[pick]; arrivals[pick] = arrivals[k]; arrivals[k] = chosen;
+            float shows = arrivalShows[pick]; arrivalShows[pick] = arrivalShows[k]; arrivalShows[k] = shows;
+            if (chosen != null && chosen.active && chosen.state == State.Arrive) DelayArrival(chosen, Mathf.Max(0f, due - shows));
+        }
+        for (int k = 0; k < count; k++) arrivals[k] = null;
+    }
+
+    // Seconds from the start of its arc until any of its hull is in view (the first frame the player can see it).
+    float ArriveShowsAfter(Flyer f)
+    {
+        float pad = HullReach(f);
+        for (float t = 0f; t < f.entrySeconds; t += 1f / 60f)
+        {
+            float s = BezierParamAt(f.arriveFrom, f.arriveBend, f.arriveRest, ArriveCoveredAt(t / f.entrySeconds, f.entryLead) * f.entryLength);
+            if (Overlaps(view, ArriveAt(f, s), pad)) return t;
+        }
+        return f.entrySeconds;
+    }
+
+    // Where an opening ship comes in from, toward its resting spot f.pos: a weighted random pick among the edges (the
+    // nearer side and top corner most often, the far side, the top and below now and then, closer ones favoured; any
+    // too far for it to be home in time is skipped), then an arc bowing a random amount either way.
+    void LayArrivalPath(Flyer f, System.Random rng)
+    {
+        Vector2 rest = f.pos;
+        float m = ReferenceHull * f.scale + .5f;
+        bool left = rest.x < view.center.x;
+        float cruise = Mathf.Max(.05f, f.baseSpeed);
+        float budget = ArriveTotalSeconds - .5f - ArriveWindow;
+        var from = arriveStarts;
+        var weight = arriveWeights;
+        float nearest = float.MaxValue;
+        for (int e = 0; e < ArriveEdges; e++)
+        {
+            from[e] = ArriveStart((ArriveEdge)e, rest, m, rng, f);
+            nearest = Mathf.Min(nearest, (rest - from[e]).magnitude);
+        }
+        float total = 0f;
+        for (int e = 0; e < ArriveEdges; e++)
+        {
+            var edge = (ArriveEdge)e;
+            float d = (rest - from[e]).magnitude;
+            float secs = 1.06f * d / (cruise * (1f + (ArriveLeadFor(cruise, d) - 1f) / 3f));
+            bool near = edge == (left ? ArriveEdge.Left : ArriveEdge.Right);
+            if (!near && secs > budget) { weight[e] = 0f; continue; }
+            float w;
+            switch (edge)
+            {
+                case ArriveEdge.Left: case ArriveEdge.Right: w = near ? 1f : .25f; break;
+                case ArriveEdge.TopLeft: w = left ? .7f : .25f; break;
+                case ArriveEdge.TopRight: w = left ? .25f : .7f; break;
+                case ArriveEdge.Top: w = .45f; break;
+                case ArriveEdge.Bottom: w = .35f; break;
+                case ArriveEdge.BottomLeft: w = left ? .3f : .1f; break;
+                default: w = left ? .1f : .3f; break;
+            }
+            w *= Mathf.Exp(-(d - nearest) / Mathf.Max(1f, view.width * .6f));
+            weight[e] = w;
+            total += w;
+        }
+        int pick = left ? (int)ArriveEdge.Left : (int)ArriveEdge.Right;
+        float roll = (float)rng.NextDouble() * total;
+        for (int e = 0; e < ArriveEdges && total > 0f; e++)
+        {
+            if (weight[e] <= 0f) continue;
+            pick = e;
+            roll -= weight[e];
+            if (roll <= 0f) break;
+        }
+        f.arriveEdge = (ArriveEdge)pick;
+        f.arriveFrom = from[pick];
+        f.arriveRest = rest;
+
+        // a soft arc, bowing a random amount either way; never so tight it swings the ship round, and always heading
+        // into the view at the start, so the run-up behind it (ArrivePreroll) stays off-screen
+        Vector2 chord = rest - f.arriveFrom;
+        float len = chord.magnitude;
+        Vector2 perp = len > 1e-5f ? new Vector2(-chord.y, chord.x) / len : Vector2.up;
+        float v = cruise * ArriveLead;
+        float bow = Mathf.Min(Mathf.Lerp(ArriveBendMin, ArriveBendMax, (float)rng.NextDouble()) * len,
+                              ArriveTurnAccel * len * len / (4f * v * v));
+        float side = rng.NextDouble() < .5 ? -1f : 1f;
+        Vector2 mid = (f.arriveFrom + rest) * .5f;
+        f.arriveBend = mid + perp * side * bow;
+        if (!RunUpOffscreen(f, f.arriveBend - f.arriveFrom)) f.arriveBend = mid - perp * side * bow;
+        // straight in always works: the line from its spot out through its start never comes back into the view
+        if (!RunUpOffscreen(f, f.arriveBend - f.arriveFrom)) f.arriveBend = mid;
+    }
+
+    // Off-screen start for `edge` toward `rest` (fully outside the view, hull and all).
+    Vector2 ArriveStart(ArriveEdge edge, Vector2 rest, float m, System.Random rng, Flyer f)
+    {
+        Vector2 p;
+        Vector2 outward = ArriveOutward(edge);
+        float r1 = (float)rng.NextDouble();
+        switch (edge)
+        {
+            case ArriveEdge.Left:
+            case ArriveEdge.Right:
+                p = new Vector2(edge == ArriveEdge.Left ? view.xMin - m : view.xMax + m,
+                                Mathf.Clamp(rest.y + Mathf.Lerp(-1.6f, 1f, r1), view.yMin + .4f, view.yMax - .4f));
+                break;
+            case ArriveEdge.Top:
+            case ArriveEdge.Bottom:
+                p = new Vector2(Mathf.Clamp(rest.x + Mathf.Lerp(-1.4f, 1.4f, r1), view.xMin + .3f, view.xMax - .3f),
+                                edge == ArriveEdge.Top ? view.yMax + m : view.yMin - m);
+                break;
+            default:
+                Vector2 corner = new Vector2(outward.x > 0f ? view.xMax : view.xMin, outward.y > 0f ? view.yMax : view.yMin);
+                p = corner + outward * m + new Vector2(-outward.y, outward.x) * Mathf.Lerp(-.9f, .9f, r1);
+                break;
+        }
+        EnsureOffscreen(ref p, outward, f);
+        return p;
+    }
+
+    static Vector2 ArriveOutward(ArriveEdge edge)
+    {
+        switch (edge)
+        {
+            case ArriveEdge.Left: return Vector2.left;
+            case ArriveEdge.Right: return Vector2.right;
+            case ArriveEdge.Top: return Vector2.up;
+            case ArriveEdge.Bottom: return Vector2.down;
+            case ArriveEdge.TopLeft: return new Vector2(-1f, 1f).normalized;
+            case ArriveEdge.TopRight: return new Vector2(1f, 1f).normalized;
+            case ArriveEdge.BottomLeft: return new Vector2(-1f, -1f).normalized;
+            default: return new Vector2(1f, -1f).normalized;
+        }
+    }
+
+    // Whether the line it is already flying along before its turn (back from arriveFrom against `dir`, as far as
+    // ArrivePreroll can put it) keeps the whole hull outside the view.
+    bool RunUpOffscreen(Flyer f, Vector2 dir)
+    {
+        if (dir.sqrMagnitude < 1e-8f) return false;
+        dir.Normalize();
+        float pad = HullReach(f), reach = Mathf.Max(.05f, f.baseSpeed) * ArriveLead * ArriveWindow + .5f;
+        for (float k = 0f; k <= reach; k += .2f)
+            if (Overlaps(view, f.arriveFrom - dir * k, pad)) return false;
+        return true;
+    }
 
     // ---- arc length on a quadratic Bezier (no allocation; a few dozen evaluations per arriving ship per frame)
 

@@ -174,6 +174,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
         // the opening fly-in (Arrive): a curved path from off-screen to the resting spot it would have popped in at
         public Vector2 arriveFrom, arriveBend, arriveRest;
         public float arriveDelay, arriveHeading;
+        public ArriveEdge arriveEdge;         // where it came in from (Entry.cs)
         // Entry.cs: the entry's arc length, duration and starting speed (Arrive: x cruise; ZipIn: world units / s)
         public float entryLength, entrySeconds, entryLead;
         public Trail trail;
@@ -366,7 +367,8 @@ public partial class TitleScreenTraffic : MonoBehaviour
         nextPlungeAt = Random.Range(plungeInterval.x * .5f, plungeInterval.y * .6f);
 
         // open on a populated sky rather than an empty one filling up: each opening ship flies in from off-screen
-        // to the spot it would have appeared at (BeginArrival), cruising in at its own speed, staggered, so nothing
+        // to the spot it would have appeared at (BeginArrival), cruising in at its own speed, one after another at
+        // random moments and from a random mix of edges (StartArrivals; its own seeded RNG), so nothing
         // pops in or gets yanked on screen when the home screen comes up (after TAP TO START, and on every return home)
         int opening = 0;
         for (int d = 0; d < 3; d++)
@@ -375,7 +377,7 @@ public partial class TitleScreenTraffic : MonoBehaviour
                 var f = Launch((Depth)d, true, false, null);
                 if (f != null) arrivals[opening++] = f;
             }
-        for (int i = 0; i < opening; i++) { BeginArrival(arrivals[i], i * ArriveStagger); arrivals[i] = null; }
+        StartArrivals(opening, new System.Random(Random.Range(int.MinValue, int.MaxValue)));
 
         StartElite();
     }
