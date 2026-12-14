@@ -2,7 +2,8 @@ using System;
 using System.IO;
 using UnityEngine;
 
-// Preview-only: every page with a BACK (or a popup's X), stills, for the uniform back button pass (BackButton): each
+// Preview-only: every page with a BACK (or a popup's X), the cold open's SKIP and two pages of the game's other buttons
+// (home, the death panel) to hold them against, stills, for the uniform back button pass (BackButton): each
 // page on an island iPhone, two of them on the 2560x1600 desktop window too. Before / after sheets come from these.
 //   SHOWCASE_DIR = output folder
 public static class BackButtonCapture
@@ -11,6 +12,7 @@ public static class BackButtonCapture
     {
         "codex-grid", "codex-detail", "codex-music", "codex-world-detail", "codex-backdrops", "codex-backdrop-viewer",
         "shop", "options-player", "leaderboard", "leaderboard-settings", "credits", "dock", "dock-popup-owned",
+        "coldopen-hold", "home", "game-death",
     };
     static readonly string[] DeskIds = { "codex-grid", "dock" };
 

@@ -493,9 +493,9 @@ public sealed class ScreenFitRig : IDisposable
                 Fail("BACK", back.name, "is " + off.ToString("F1") + "px off the shared spot " + Describe(want) + ": " + Describe(back.rect), back.rect);
             if (back.rect.width < minTap - .5f || back.rect.height < minTap - .5f)
                 Fail("BACK", back.name, "is " + back.rect.width.ToString("F0") + "x" + back.rect.height.ToString("F0") + "px, under the " + minTap.ToString("F0") + "px finger target", back.rect);
-            if (back.button.Label == null || back.button.Label.text != BackButton.Caption || back.button.Label.color != TagPalette.Neutral
-                || back.button.Plate == null || back.button.Plate.color != TagPalette.NeutralPlate)
-                Fail("BACK", back.name, "is not drawn in the shared look (bone BACK on the card plate)", back.rect);
+            if (back.button.Label == null || back.button.Label.text != BackButton.Caption
+                || !ThemedButton.IsThemed(back.button.Plate, back.button.Label) || back.button.Plate.color != ThemedButton.Neutral)
+                Fail("BACK", back.name, "is not drawn in the themed look (bone BACK on the bone-tinted dp_button plate)", back.rect);
         }
         Rect band = backs[0].rect;
         foreach (var tap in taps)

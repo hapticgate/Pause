@@ -120,9 +120,7 @@ public class ForceUpdateCard : MonoBehaviour
         var rt = (RectTransform)b.transform;
         UpgradeOfferCard.Place(rt, UpgradeOfferCard.Centered(0f, -150f, ButtonW, ButtonH));
         var img = b.GetComponent<Image>();
-        img.sprite = UpgradeOfferCard.Load("dp_button");
-        img.type = Image.Type.Sliced;
-        img.color = ButtonTint;
+        ThemedButton.StylePlate(img, ButtonTint);   // the themed cut-corner plate (ThemedButton)
         img.raycastTarget = true;
         UpdateButton = b.GetComponent<Button>();
         UpdateButton.targetGraphic = img;
