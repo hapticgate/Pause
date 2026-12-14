@@ -593,7 +593,6 @@ public partial class ScoreHud : MonoBehaviour
         if (popups == null) BuildPopups();
         int index = nextPopup;
         nextPopup = (nextPopup + 1) % popups.Length;
-        ResetAtomCard(index);
         var p = popups[index];
         if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
         p.text.text = text;
@@ -665,7 +664,6 @@ public partial class ScoreHud : MonoBehaviour
         if (popups == null) BuildPopups();
         int index = nextPopup;
         nextPopup = (nextPopup + 1) % popups.Length;
-        ResetAtomCard(index);
         var p = popups[index];
         if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
         p.text.text = text;
@@ -706,7 +704,6 @@ public partial class ScoreHud : MonoBehaviour
         if (popups == null) BuildPopups();
         int index = nextPopup;
         nextPopup = (nextPopup + 1) % popups.Length;
-        ResetAtomCard(index);
         var p = popups[index];
         if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
         p.text.text = text;
@@ -743,7 +740,6 @@ public partial class ScoreHud : MonoBehaviour
         }
         calloutSlot = index;
         calloutText = text;
-        ResetAtomCard(index);
         var p = popups[index];
         if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
         p.text.text = text;
@@ -761,101 +757,6 @@ public partial class ScoreHud : MonoBehaviour
         return p.text;
     }
 
-    // A shot atom's compact "upgrade gained" card (ShotAtoms.UpgradeTitle / UpgradeHint), centred
-    // on `screenAnchor` (screen px, its TOP: the point just under the shot-atom HUD row; NaN = under the score board's middle), held
-    // ShotAtoms.UpgradeSeconds, in the popups' pool, pop and fade. One slot: a second catch while it shows replaces it in place.
-    int atomSlot = -1;
-    string atomText;
-
-    // Pickups that come while a popup is still up wait here (a short queue, oldest first) and play as the one before leaves; the one
-    // showing is cut short (to AtomQueueMinSeconds) so a run of coins reads as a quick stack, and none is lost (past the queue's
-    // size the oldest waiting one is dropped).
-    public const int AtomQueueSize = 4;
-    public const float AtomQueueMinSeconds = .7f;
-    struct AtomPopup { public string title, hint, level; public Color colour; public Vector2 anchor; }
-    readonly AtomPopup[] atomQueue = new AtomPopup[AtomQueueSize];
-    int atomQueued;
-    public int AtomQueued => atomQueued;
-
-    public Text ShowAtomUpgrade(string title, string hint, Color colour, Vector2 screenAnchor, string levelLine = null)
-    {
-        if (canvasRect == null || string.IsNullOrEmpty(title)) return null;
-        if (popups == null) BuildPopups();
-        if (AtomUpgradeShowing)
-        {
-            if (atomQueued == AtomQueueSize)
-            {
-                for (int i = 1; i < AtomQueueSize; i++) atomQueue[i - 1] = atomQueue[i];
-                atomQueued--;
-            }
-            atomQueue[atomQueued++] = new AtomPopup { title = title, hint = hint, level = levelLine, colour = colour, anchor = screenAnchor };
-            var cur = popups[atomSlot];
-            cur.seconds = Mathf.Min(cur.seconds, Mathf.Max(cur.age + .25f, AtomQueueMinSeconds));
-            popups[atomSlot] = cur;
-            return popups[atomSlot].text;
-        }
-        return PlayAtomUpgrade(title, hint, colour, screenAnchor, levelLine);
-    }
-
-    // A popup just ended: the next waiting one takes the slot.
-    void PlayNextAtomUpgrade()
-    {
-        if (atomQueued == 0) return;
-        var n = atomQueue[0];
-        for (int i = 1; i < AtomQueueSize; i++) atomQueue[i - 1] = atomQueue[i];
-        atomQueued--;
-        PlayAtomUpgrade(n.title, n.hint, n.colour, n.anchor, n.level);
-    }
-
-    Text PlayAtomUpgrade(string title, string hint, Color colour, Vector2 screenAnchor, string levelLine)
-    {
-        int index = nextPopup;
-        nextPopup = (nextPopup + 1) % popups.Length;
-        atomSlot = index;
-        ResetAtomCard(index);
-        var p = popups[index];
-        if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
-        ConfigureAtomCard(index, title, levelLine);
-        p.text.supportRichText = true;
-        p.text.fontSize = PopupSize(UpgradeBenefitSize);
-        p.text.text = EmphasizeBenefit(hint);
-        upgradeBenefit = hint;
-        atomText = p.text.text;
-        p.text.color = Color.white;
-        p.text.rectTransform.sizeDelta = new Vector2(UpgradeCardWidth - 20f, 36f);
-        if (p.text.preferredWidth > UpgradeCardWidth - 24f)
-            p.text.fontSize = Mathf.Max(12, Mathf.FloorToInt(p.text.fontSize * (UpgradeCardWidth - 24f) / p.text.preferredWidth));
-        p.seconds = ShotAtoms.UpgradeSeconds;
-        p.rise = 0f;
-        Vector2 size2 = canvasRect.rect.size;
-        Vector2 at;
-        if (float.IsNaN(screenAnchor.x) || float.IsNaN(screenAnchor.y))
-            at = new Vector2(0f, size2.y * .5f - size2.y * .2f);
-        else
-        {
-            Camera uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenAnchor, uiCam, out at)) at = Vector2.zero;
-        }
-        // The input anchor is the card's top, directly below the scoreboard.
-        Rect safe = SafeUnits();
-        float halfWidth = UpgradeCardWidth * .5f + 8f;
-        at.x = safe.width >= halfWidth * 2f ? Mathf.Clamp(at.x, safe.xMin + halfWidth, safe.xMax - halfWidth) : safe.center.x;
-        at.y = Mathf.Clamp(at.y - UpgradeCardHeight * .5f - 10f, safe.yMin + UpgradeCardHeight * .5f, safe.yMax - UpgradeCardHeight * .5f - 10f);
-        p.from = at;
-        p.age = 0f;
-        p.text.gameObject.SetActive(true);
-        p.text.transform.SetAsLastSibling();
-        p.text.rectTransform.anchoredPosition = p.from;
-        p.text.rectTransform.localScale = Vector3.zero;
-        popups[index] = p;
-        SyncAtomCards();
-        return p.text;
-    }
-
-    // Is the upgrade popup on screen (tests)?
-    public bool AtomUpgradeShowing => atomSlot >= 0 && popups != null && atomSlot < popups.Length && popups[atomSlot].age >= 0f &&
-                                      ReferenceEquals(popups[atomSlot].text.text, atomText);
-    public Text AtomUpgradeText => AtomUpgradeShowing ? popups[atomSlot].text : null;
     public int PopupPoolSize => popups != null ? popups.Length : 0;
 
     // A fusion's callout (AtomFusions): ShowCallout plus the fusion's own
@@ -945,7 +846,6 @@ public partial class ScoreHud : MonoBehaviour
 
         int index = nextPopup;
         nextPopup = (nextPopup + 1) % popups.Length;
-        ResetAtomCard(index);
         var p = popups[index];
         if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
         var style = StyleFor(source, source == RunScore.Source.Kill && RunScore.Multiplier > 1);
@@ -978,7 +878,6 @@ public partial class ScoreHud : MonoBehaviour
     {
         BuildFusionPopup();
         popups = new Popup[PopupPool];
-        BuildUpgradeCards();
         for (int i = 0; i < popups.Length; i++)
         {
             var go = new GameObject("ScorePopup", typeof(RectTransform), typeof(Text));
@@ -1112,12 +1011,10 @@ public partial class ScoreHud : MonoBehaviour
     {
         StepFusionPopup(dt);
         if (popups == null) return;
-        if (dt < 0f) atomQueued = 0;
-        int fresh = -1;   // a queued popup that took over a slot this step: it starts at age 0, the step that ended its predecessor is not its own
         for (int i = 0; i < popups.Length; i++)
         {
             var p = popups[i];
-            if (p.age < 0f || i == fresh) continue;
+            if (p.age < 0f) continue;
             if (dt < 0f) p.age = p.seconds;
             else p.age += dt;
             if (p.age >= p.seconds)
@@ -1126,7 +1023,6 @@ public partial class ScoreHud : MonoBehaviour
                 if (p.glow != null && p.glow.enabled) p.glow.enabled = false;
                 p.age = -1f;
                 popups[i] = p;
-                if (i == atomSlot) { PlayNextAtomUpgrade(); fresh = atomSlot; }
                 continue;
             }
             popups[i] = p;
@@ -1137,14 +1033,12 @@ public partial class ScoreHud : MonoBehaviour
             float ease = 1f - (1f - Mathf.Min(1f, q * 1.6f)) * (1f - Mathf.Min(1f, q * 1.6f));
             rt.anchoredPosition = p.from + new Vector2(0f, p.rise * ease);
             // Pop: big on the first drawing, a squash, then settled.
-            bool upgrade = i == atomSlot && AtomUpgradeShowing;
-            float s = upgrade ? (t < 1f / 12f ? 1.04f : 1f) : t < 1f / 12f ? 1.6f : t < 2f / 12f ? .9f : 1f;
+            float s = t < 1f / 12f ? 1.6f : t < 2f / 12f ? .9f : 1f;
             if (!Mathf.Approximately(rt.localScale.x, s)) rt.localScale = new Vector3(s, s, 1f);
             var c = p.text.color;
             float a = q < .65f ? 1f : q < .82f ? .6f : .3f;
             if (!Mathf.Approximately(c.a, a)) { c.a = a; p.text.color = c; }
         }
-        SyncAtomCards();
     }
 
     public int LivePopups

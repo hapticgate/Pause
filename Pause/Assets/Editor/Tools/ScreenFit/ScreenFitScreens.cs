@@ -1736,8 +1736,8 @@ public static class ScreenFitScreens
         VetLayers(rig, styler, world);
     }
 
-    // The shot-atom row on its first visible frame: the run's HUD as the game builds it, then the first atom is caught and the row
-    // is built lazily (the ShotAtomHud host's own Update), with no layout pass in between. The row must hang one gap under the
+    // The drone strip on its first visible frame: the run's HUD as the game builds it, then the first atom is caught and the strip
+    // is built lazily (the ShotAtomHud host's own Update), with no layout pass in between. Its first line must hang one gap under the
     // board frame's VISIBLE bottom, measured on the frame image as it is drawn (not through the layout maths the row uses).
     public const float ShotRowTolerancePx = 3f;
 
@@ -1770,18 +1770,18 @@ public static class ScreenFitScreens
         row.SendMessage("Update");               // the first atom: Build + Place in this one Update
         rig.Sync();                              // only so world corners exist; the row is not re-placed
         var frameT = styler.HudRoot.Find("SkinFrame") as RectTransform;
-        var slot = host.transform.Find("ShotAtomHudCanvas/ShotAtomSlot0") as RectTransform;
+        var slot = host.transform.Find("ShotAtomHudCanvas/DroneLine0") as RectTransform;
         if (frameT == null || slot == null) { rig.Fail("SHOTROW", "row", "no board frame / no first slot"); return; }
         Rect frame = rig.PixelRect(frameT), hudRect = rig.PixelRect(styler.HudRoot), s0 = rig.PixelRect(slot);
         float k = hudRect.height / Mathf.Max(1f, styler.HudRoot.rect.size.y);   // screen px per HUD canvas unit, as drawn
         float visibleBottom = frame.yMin + HudSkin.BoardVisibleBottomClear(world) * k;
         float gap = Mathf.Max(1f, Mathf.Round(ShotAtomHud.GapUnits * PauseQuickActions.CanvasScaleFor(new Vector2(rig.W, rig.H))));
-        var geo = row.CurrentGeometry;
-        float visibleTop = s0.yMax - geo.icon * (10f / 196f);
-        float want = visibleBottom - geo.originalVisibleGap * .5f;
-        string detail = "visible icon top " + visibleTop.ToString("F1") + " vs halfway toward board " + visibleBottom.ToString("F1") + " = " + want.ToString("F1") +
+        // the strip's first line hangs one gap under the board's visible frame
+        float visibleTop = s0.yMax;
+        float want = visibleBottom - gap;
+        string detail = "strip top " + visibleTop.ToString("F1") + " vs a gap under the board " + visibleBottom.ToString("F1") + " = " + want.ToString("F1") +
                         " (frame " + frame + ", read-out " + hudRect + ", geometry top " + row.CurrentGeometry.top.ToString("F1") + ", live hud " + row.CurrentHud + ")";
-        if (Mathf.Abs(visibleTop - want) > ShotRowTolerancePx) rig.Fail("SHOTROW", "ShotAtomSlot0", detail, s0);
+        if (Mathf.Abs(visibleTop - want) > ShotRowTolerancePx) rig.Fail("SHOTROW", "DroneLine0", detail, s0);
         else Debug.Log("[SHOTROW] ok " + rig.device.id + " world " + world + ": " + detail);
         UnityEngine.Object.DestroyImmediate(host);
     }

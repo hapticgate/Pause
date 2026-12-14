@@ -66,7 +66,7 @@ public static class EnemyThreatTest
         DroneSquad.BeginRun(3);
         DroneSquad.SetSlots(12);
         Check("an unbroken squad of 12 clamps to 6 slots", DroneSquad.Slots == 6);
-        Check("the HUD and loadout sizes follow the capacity", ShotAtomHud.MaxSlots == ShotAtomHud.Columns + 10 && ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10);
+        Check("the HUD and loadout sizes follow the capacity", ShotAtomHud.MaxLines == 10 + 1 && ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10);
         Check("no recruit past six: a full squad offers none and keeps its size", DroneSquad.AddBossDrone() == -1 && DroneSquad.Slots == 6);
         DroneSquad.BeginRun(1);
     }

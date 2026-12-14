@@ -203,15 +203,6 @@ public class collisionDetection : MonoBehaviour {
         if (hud != null) hud.ShowWord(word, at + Vector3.up * PickupWordLift, colour, 28);
     }
 
-    // A shot atom's "upgrade gained" popup, under the score board next to the HUD row (ScoreHud.ShowAtomUpgrade).
-    static void AtomUpgradePopup(string title, string hint, Color colour, string levelLine = null)
-    {
-        var hud = ScoreHud.Current;
-        if (hud == null) return;
-        Vector2 anchor;
-        if (!ShotAtomHud.PopupAnchor(out anchor)) anchor = new Vector2(float.NaN, float.NaN);
-        hud.ShowAtomUpgrade(title, hint, colour, anchor, levelLine);
-    }
 
     static void AtomCharged(Color colour)
     {
@@ -590,33 +581,25 @@ public class collisionDetection : MonoBehaviour {
                 if (!coreCoin.TryClaim()) return;
                 Codex.Discover(hit.gameObject);
                 var got = DroneSquad.CollectCore(coreCoin.mode);
-                var colour = DroneSquad.Colour(coreCoin.mode);
-                if (got.maxed)
-                {
-                    awardDust(ShotAtomTuning.MaxedDust);
-                    AtomUpgradePopup(DroneSquad.Name(coreCoin.mode) + " CORE MAXED", "+2 DUST", colour);
-                }
+                if (got.maxed) awardDust(ShotAtomTuning.MaxedDust);
                 else
                 {
                     var battery = FloatieBattery.Current;
                     if (battery != null) { battery.Refresh(); battery.NotifyUpgrade(got.slot); }
-                    string title = "DRONE " + (got.slot + 1) + (got.activated ? " ONLINE" : " " + DroneSquad.Name(got.mode));
-                    string hint = got.beforeMode != got.mode ? DroneSquad.Name(got.beforeMode) + " → " + DroneSquad.Name(got.mode) :
-                        "+" + ((got.beforeLevel - 1) * 25) + "% → +" + ((got.level - 1) * 25) + "% FIRE RATE";
-                    AtomUpgradePopup(title, hint, colour, "CORE LV " + got.level);
                 }
+                DroneCatchFx.Core(got, hit.transform.position);   // the core flies into its drone, which flashes; the line over it
                 coreCoin.Consume();
             }
             else if (hit.gameObject.TryGetComponent(out DroneRewardPickup droneReward))
             {
                 int slot = DroneSquad.AddBossDrone();
-                if (slot < 0) { awardDust(DroneRewardPickup.MaxedDust); AtomUpgradePopup("SQUAD COMPLETE", "+5 DUST", Color.yellow); }
+                if (slot < 0) awardDust(DroneRewardPickup.MaxedDust);
                 else
                 {
                     var battery = FloatieBattery.Current;
                     if (battery != null) battery.JoinDrone(slot, hit.transform.position);
-                    AtomUpgradePopup("DRONE " + (slot + 1) + " JOINED", DroneSquad.Name(DroneSquad.Mode(slot)) + " • " + DroneSquad.ActiveCount + " ACTIVE", Color.yellow);
                 }
+                DroneCatchFx.Join(slot, hit.transform.position);
                 droneReward.Consume();
             }
             else if (hit.gameObject.TryGetComponent(out ShotAtomPickup shotCoin))
@@ -624,12 +607,10 @@ public class collisionDetection : MonoBehaviour {
                 // A shot atom (ShotAtoms): a permanent level of one gun upgrade, or dust once that atom is at the world's cap.
                 shotAtomPickups++;
                 var got = ShotAtoms.Collect(shotCoin.atom);
-                Color coinColour = ShotAtoms.Colour(got.atom);
                 if (got.maxed)
                 {
                     awardDust(ShotAtomTuning.MaxedDust);
                     if (hypeText != null) hypeText.text = ShotAtoms.MaxedWord;
-                    AtomUpgradePopup(ShotAtoms.MaxedTitle(got.atom), ShotAtoms.MaxedHint(), coinColour);
                 }
                 else
                 {
@@ -643,21 +624,16 @@ public class collisionDetection : MonoBehaviour {
                         else for (int slot = 0; slot < DroneSquad.Slots; slot++)
                             if (DroneSquad.IsActive(slot)) battery.NotifyUpgrade(slot);
                     }
-                    string droneName = got.drone >= 0 ? "DRONE " + (got.drone + 1) + (got.activated ? " ONLINE" : "") : null;
-                    AtomUpgradePopup(ShotAtoms.UpgradeTitle(got.atom, got.drone, droneName), ShotAtoms.BenefitChange(got.atom, got.beforeLevel, got.level), coinColour,
-                                     ShotAtoms.UpgradeLevel(got.level));
-                    // LIMIT BREAK overcharge: the bonus level is its own (electric) card, queued after the catch's, and the
+                    // LIMIT BREAK overcharge: the bonus level flies to its own drone with its own (electric) line, and the
                     // ship's pulse fires with it.
                     if (got.overcharged)
                     {
                         if (battery != null && got.bonusDrone >= 0) { battery.Refresh(); battery.NotifyUpgrade(got.bonusDrone); }
-                        string bonusName = got.bonusDrone >= 0 ? "DRONE " + (got.bonusDrone + 1) + (got.bonusActivated ? " ONLINE" : "") : null;
-                        AtomUpgradePopup(ShipLimitBreak.OverchargePrefix + ShotAtoms.UpgradeTitle(got.atom, got.bonusDrone, bonusName),
-                                         ShotAtoms.BenefitChange(got.atom, got.bonusBefore, got.bonusLevel), ShipLimitBreak.Electric,
-                                         ShotAtoms.UpgradeLevel(got.bonusLevel));
                         LimitBreakPulse.Kick(gameObject);
                     }
                 }
+                // the coin flies into the drone that got it, which flashes; "DRONE 2 · TWIN 3→4 (+1 BULLET)" floats over it
+                DroneCatchFx.Atom(got, hit.transform.position);
                 Pooled.Destroy(hit.gameObject);
             }
             else if(PrefabName.Is(hit.gameObject, "atom3a"))

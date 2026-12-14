@@ -169,10 +169,10 @@ public static class LimitBreakTest
         DroneSquad.SetSlots(12);
         Check("a forced 12 clamps to the run cap of 10", DroneSquad.Slots == 10);
         Check("one bought drone: 4 + 4 (RunCapFor)", DroneSquad.RunCapFor(4) == 8 && DroneSquad.RunCapFor(3) == 6 && DroneSquad.RunCapFor(1) == 6);
-        Check("the HUD sizes follow the capacity, the pip row the run cap", ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10 &&
-              ShotAtomHud.MaxSlots == ShotAtomHud.Columns + 10 && ShotAtomHud.PipSlots == 10);
+        Check("the HUD sizes follow the capacity: the drone strip has a line for each of the ten slots (and RAPID's)", ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10 &&
+              ShotAtomHud.MaxLines == 10 + 1 && ShotAtomHud.LiveLines == 10 + (ShotAtoms.Level(ShotAtom.Rapid) > 0 ? 1 : 0));
         ShotAtoms.BeginRun(3);
-        Check("an explicit 3-slot run (tests, tools) keeps the six cap and pip share", DroneSquad.RunCap == 6 && ShotAtomHud.PipSlots == 6);
+        Check("an explicit 3-slot run (tests, tools) keeps the six cap and three strip lines", DroneSquad.RunCap == 6 && ShotAtomHud.LiveLines == 3);
         Clear();
     }
 

@@ -61,25 +61,24 @@ public static class RunUiPresentationTest
 
     static void CheckCoinGap()
     {
-        bool clear = true, closer = true, half = false, controlsClear = true;
+        bool clear = true, snug = true, controlsClear = true;
         foreach (var screen in new[] { new Vector2(480, 854), new Vector2(1080, 1920), new Vector2(800, 600) })
         {
             Rect safe = new Rect(Vector2.zero, screen);
             var band = TopBand.FrameFor(safe, screen, 0f, new Rect[0]);
             float scale = HudStyler.ScaleWithScreenSize(screen, new Vector2(800, 600), CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, 0f);
-            Rect hud = HudStyler.HudScreenRect(band, screen, scale, new Vector2(351, 131));
+            Rect hud = HudStyler.HudScreenRect(band, screen, scale, new Vector2(351, HudStyler.GameReadoutHeight));
             for (int world = 0; world < 7; world++)
             {
                 var g = ShotAtomHud.Compute(band, safe, screen, hud, world, 6);
-                float visibleGap = hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world) - ShotAtomHud.VisibleIconTop(g);
+                float visibleGap = hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world) - g.top;
                 clear &= visibleGap >= 0f;
-                closer &= visibleGap <= g.originalVisibleGap + .01f;
-                half |= Mathf.Abs(visibleGap - g.originalVisibleGap * .5f) < .01f;
+                snug &= visibleGap <= g.gap + .01f;
                 controlsClear &= !ShotAtomHud.BlockRect(g).Overlaps(PauseQuickActions.ScreenRectFor(band, screen));
             }
         }
-        Check("visible coin art stays below the visible scoreboard frame", clear);
-        Check("coin art moves closer and halves the original visible gap where space permits", closer && half);
-        Check("reserved coin rows stay clear of Replay and Home", controlsClear);
+        Check("the drone strip stays below the visible scoreboard frame", clear);
+        Check("... hanging one gap under it", snug);
+        Check("six drone lines stay clear of Replay and Home", controlsClear);
     }
 }

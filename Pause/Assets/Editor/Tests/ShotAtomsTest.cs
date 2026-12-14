@@ -813,13 +813,7 @@ public static class ShotAtomsTest
         FreshScene();
         ShotAtoms.BeginRun(3);
         var rig = SpawnShip();
-        var canvasGo = new GameObject("~AtomPopupCanvas", typeof(Canvas));
-        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        var speedGo = new GameObject("SpeedText", typeof(RectTransform), typeof(Text));
-        speedGo.transform.SetParent(canvasGo.transform, false);
-        var popupHud = ScoreHud.AttachPopupsOnly(canvasGo, speedGo.GetComponent<Text>());
-        if (popupHud != null) popupHud.SendMessage("OnEnable");   // edit mode: subscribe by hand
-        int pool0 = popupHud != null ? popupHud.PopupPoolSize : -1;
+        var fx = DroneCatchFx.Ensure(); fx.Clear();
         var coin = ShotAtomPickup.Build(ShotAtom.Rapid, Vector3.zero);
         var coinCollider = coin.GetComponent<Collider2D>();
         Check("the coin is a pickUp with the atom's name and the shot art (196 px, 700 px/unit like every atom)",
@@ -832,57 +826,30 @@ public static class ShotAtomsTest
               ShotAtoms.Level(ShotAtom.Rapid) == 1 && collisionDetection.shotAtomPickups == caught + 1 && rig.cd.hypeText.text == "RAPID I");
         Check("... with its own pickup burst (the shot_rapid_burst flipbook)", PickupBurst.LastPlayed != null &&
               PickupArt.BurstName(PickupKind.ShotRapid) == "shot_rapid_burst" && PickupArt.Frames("shot_rapid_burst", 6)[0] != null);
-        {
-            var shown = popupHud != null ? popupHud.AtomUpgradeText : null;
-            Check("a compact RAPID card names all drones and LV 1, with the benefit emphasized",
-                  shown != null && popupHud.AtomUpgradeHeader.Contains("ALL DRONES") && popupHud.AtomUpgradeHeader.Contains("RAPID · LV 1") && popupHud.AtomUpgradeBenefit.Contains("+25% FIRE RATE") && popupHud.AtomUpgradeIcon.sprite != null && shown.fontSize <= ScoreHud.UpgradeBenefitSize);
-        }
+        Check("the catch's line names ALL DRONES and says what RAPID did in plain words (no card)",
+              fx.LabelFor(-1) == "ALL DRONES · RAPID 0→1 (+25% FIRE RATE)");
         var third = ShotAtomPickup.Build(ShotAtom.Arc, Vector3.zero);
-        var firstPopup = popupHud != null ? popupHud.AtomUpgradeText : null;
         rig.trigger(third.GetComponent<Collider2D>());
         Check("an ARC coin in the same world is ARC I (any atom, any world) and the HUD order is catch order (RAPID, ARC)", ShotAtoms.Level(ShotAtom.Arc) == 1 && rig.cd.hypeText.text == "ARC I" &&
               ShotAtoms.OrderCount == 2 && ShotAtoms.OrderAt(0) == ShotAtom.Rapid && ShotAtoms.OrderAt(1) == ShotAtom.Arc);
         {
-            var shown = popupHud != null ? popupHud.AtomUpgradeText : null;
-            Check("a second catch while a popup shows WAITS in the queue (the first stays, nothing lost, no new popup object)",
-                  shown != null && ReferenceEquals(shown, firstPopup) && popupHud.AtomUpgradeHeader.Contains("RAPID") && popupHud.AtomQueued == 1 && popupHud.PopupPoolSize == pool0);
-            popupHud.StepPopups(ShotAtoms.UpgradeSeconds);
-            shown = popupHud.AtomUpgradeText;
-            Check("... and plays the moment the first leaves (ARC SHOT, LV 1)",
-                  shown != null && popupHud.AtomQueued == 0 && popupHud.AtomUpgradeHeader.Contains("ARC · LV 1") && popupHud.AtomUpgradeHeader.Contains("DRONE") && popupHud.AtomUpgradeBenefit.Contains("0 → 1 CHAIN JUMPS"));
-            Check("the new value is highlighted separately from the previous value", shown != null && shown.text.Contains("<color=#FFB43C> 1 CHAIN JUMPS</color>"));
-            popupHud.StepPopups(ShotAtoms.UpgradeSeconds);
+            string arc = fx.LabelFor(0) ?? fx.LabelFor(1) ?? fx.LabelFor(2);
+            Check("... the ARC line floats over its own drone, alongside RAPID's (\"" + arc + "\")",
+                  arc != null && arc.StartsWith("DRONE ") && arc.Contains("ARC 0→1 (+1 CHAIN JUMP)") && fx.LiveLabels == 2);
+            fx.Step(DroneCatchFx.LabelSeconds + DroneCatchFx.FlySeconds);
+            Check("... and both are gone after their " + DroneCatchFx.LabelSeconds + " s", fx.LiveLabels == 0);
         }
         ShotAtoms.SetLevel(ShotAtom.Arc, ShotAtomTuning.MaxLevel);
         var again = ShotAtomPickup.Build(ShotAtom.Arc, Vector3.zero);
         rig.trigger(again.GetComponent<Collider2D>());
         if (PickupBurst.LastPlayed != null) PickupBurst.LastPlayed.Finish();
-        {
-            var shown = popupHud != null ? popupHud.AtomUpgradeText : null;
-            Check("at the cap the popup says 'ARC MAXED  +2 DUST'", shown != null && popupHud.AtomUpgradeHeader.Contains("ARC MAXED") && popupHud.AtomUpgradeBenefit.Contains("maxed on every drone"));
-            popupHud.StepPopups(ShotAtoms.UpgradeSeconds * .5f);
-            bool half = popupHud.AtomUpgradeShowing;
-            popupHud.StepPopups(ShotAtoms.UpgradeSeconds);
-            Check("the compact popup holds about one second, then it is gone and back in the pool (no object made or destroyed)",
-                  ShotAtoms.UpgradeSeconds >= 1f && ShotAtoms.UpgradeSeconds <= 1.2f && half && !popupHud.AtomUpgradeShowing && popupHud.PopupPoolSize == pool0);
-            bool texts = true;
-            foreach (ShotAtom a in System.Enum.GetValues(typeof(ShotAtom)))
-                for (int lv = 1; lv <= ShotAtomTuning.MaxLevel; lv++)
-                    texts &= ShotAtoms.UpgradeLevel(lv) == "LV " + lv && ShotAtoms.UpgradeHint(a, lv).Length > 4 &&
-                             ShotAtoms.UpgradeTitle(a, 0, "LEFT DRONE") == (a == ShotAtom.Rapid ? "RAPID FIRE  ALL DRONES" : ShotAtoms.Name(a) + " SHOT -> LEFT DRONE");
-            Check("every atom and level has a title and a hint; the twin hints read '2 shots at once' / '3 shots in a fan'",
-                  texts && ShotAtoms.UpgradeTitle(ShotAtom.Twin, 0, "LEFT DRONE") == "TWIN SHOT -> LEFT DRONE" && ShotAtoms.UpgradeHint(ShotAtom.Twin, 1) == "2 shots at once" &&
-                  ShotAtoms.UpgradeHint(ShotAtom.Twin, 2) == "3 shots in a fan" && ShotAtoms.MaxedTitle(ShotAtom.Twin) == "TWIN MAXED  +2 DUST");
-            Check("the popup reads 'LV 10' at the top, with MAXED on the hint line (two digits, the title stays short)",
-                  ShotAtoms.UpgradeLevel(10) == "LV 10" && ShotAtoms.UpgradeTitle(ShotAtom.Ricochet, 0, "RIGHT LOW DRONE") == "RICOCHET SHOT -> RIGHT LOW DRONE" &&
-                  ShotAtoms.UpgradeHint(ShotAtom.Twin, 10) == "MAXED  7 shots in a fan" && ShotAtoms.UpgradeHint(ShotAtom.Rapid, 10) == "MAXED  +250% fire rate" &&
-                  !ShotAtoms.UpgradeHint(ShotAtom.Twin, 9).StartsWith("MAXED") && ShotAtoms.UpgradeLevel(1) == "LV 1");
-        }
+        Check("at the cap the line over the ship says 'ARC MAXED · +2 DUST'", fx.LabelFor(-1) == "ARC MAXED · +2 DUST");
+        fx.Clear();
         Check("an ARC past level 10 pays dust (\"" + rig.cd.hypeText.text + "\") and the level stays 10",
               ShotAtoms.Level(ShotAtom.Arc) == ShotAtomTuning.MaxLevel && rig.cd.hypeText.text == ShotAtoms.MaxedWord && ShotAtoms.MaxedCatches == 1);
         Check("a pickup collected once is spent (its collider is off or it is gone)", coinCollider == null || !coinCollider.enabled);
         foreach (var go in new[] { coin, again, third }) if (go != null) Object.DestroyImmediate(go);
-        Object.DestroyImmediate(canvasGo);
+        Object.DestroyImmediate(fx.gameObject);
         Object.DestroyImmediate(rig.ship);
         Object.DestroyImmediate(rig.cd.explosionAnimation);
         collisionDetection.atomCheck = false;
@@ -892,15 +859,16 @@ public static class ShotAtomsTest
 
     // ---- the HUD row ---------------------------------------------------------------------
 
-    static Rect AuthoredHud(TopBand.Frame band, Vector2 screen)
+    // The read-out as authored in gameS1 with the STATUS row (HudStyler.GameReadoutHeight: the 171-unit panel).
+    internal static Rect AuthoredHud(TopBand.Frame band, Vector2 screen)
     {
         float hudScale = HudStyler.ScaleWithScreenSize(screen, new Vector2(800f, 600f), CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, 0f);
-        return HudStyler.HudScreenRect(band, screen, hudScale, new Vector2(351f, 131f));
+        return HudStyler.HudScreenRect(band, screen, hudScale, new Vector2(351f, HudStyler.GameReadoutHeight));
     }
 
     static void HudLayout()
     {
-        bool fit = true, clear = true, apart = true, under = true, high = true, whole = true, inBoard = true, snug = true, railsClear = true;
+        bool fit = true, clear = true, apart = true, under = true, high = true, parts = true, inBoard = true, snug = true, railsClear = true, tall = true;
         string firstBad = null;
         int checkedRects = 0;
         foreach (var d in FitDevice.All)
@@ -911,8 +879,9 @@ public static class ShotAtomsTest
             {
                 var band = TopBand.FrameFor(safe, screen, rail, d.Cutouts);
                 Rect hud = AuthoredHud(band, screen);
+                Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
                 for (int world = 0; world < HudSkin.WorldCount; world++)
-                foreach (int rows in new[] { 1, 3, 6 })
+                foreach (int rows in new[] { 1, 3, 7, ShotAtomHud.MaxLines })
                 {
                 var geo = ShotAtomHud.Compute(band, safe, screen, hud, world, rows);
                 var basic = ShotAtomHud.Obstacles(band, safe, screen, hud);
@@ -920,52 +889,62 @@ public static class ShotAtomsTest
                 basic.CopyTo(obstacles, 0);
                 for (int b = 0; b < BoosterHud.MaxSlots; b++) obstacles[basic.Length + b] = BoosterHud.SlotRect(band, safe, screen, hud, b);
                 obstacles[obstacles.Length - 1] = hud;
-                var rects = new Rect[rows * ShotAtomHud.Columns];
-                float gapPx = Mathf.Max(1f, Mathf.Round(ShotAtomHud.GapUnits * PauseQuickActions.CanvasScaleFor(screen)));
                 float frameBottom = hud.yMin - HudStyler.BoardVisibleBottomPx(hud, world);
-                for (int i = 0; i < rects.Length; i++)
+                Rect block = ShotAtomHud.BlockRect(geo);
+                tall &= block.height <= screen.y * ShotAtomHud.MaxHeightShare + .5f;
+                // with nothing in the way the strip hangs one gap under the board's visible frame; dropped under Replay / Home otherwise
+                snug &= hud.height <= 0f || Mathf.Abs(frameBottom - geo.gap - geo.top) <= 2f || geo.top <= actions.yMin - geo.gap + .5f;
+                var rects = new Rect[rows];
+                for (int i = 0; i < rows; i++)
                 {
-                    Rect r = rects[i] = ShotAtomHud.SlotRect(geo, i);
-                    Rect icon = ShotAtomHud.IconRect(geo, r);
+                    Rect r = rects[i] = ShotAtomHud.LineRect(geo, i);
                     bool inside = r.xMin >= safe.xMin - .5f && r.xMax <= safe.xMax + .5f && r.yMin >= safe.yMin && r.yMax <= safe.yMax && r.xMin >= band.left - .5f && r.xMax <= band.right + .5f;
                     bool clash = false;
                     foreach (var o in obstacles) if (o.width > 0f && o.height > 0f && r.Overlaps(o)) clash = true;
                     bool below = hud.height <= 0f || r.yMax <= hud.yMin + .5f;
                     bool low = r.yMin >= screen.y * BoosterHud.LowestShare - .5f;
                     for (int j = 0; j < i; j++) apart &= !r.Overlaps(rects[j]);
+                    // every part of the line inside it
+                    bool within = Inside(ShotAtomHud.PictureRect(geo, r), r) && Inside(ShotAtomHud.MoreRect(geo, r), r);
+                    for (int p = 0; p < ShotAtomHud.Pips; p++) within &= Inside(ShotAtomHud.PipRect(geo, r, p), r);
+                    for (int c = 0; c < DroneUpgradeView.StripChips; c++)
+                    {
+                        Rect coin = ShotAtomHud.CoinRect(geo, r, c);
+                        within &= Inside(coin, r) && Inside(ShotAtomHud.ChipLabelRect(geo, r, c), r) && coin.width == coin.height && coin.x == Mathf.Round(coin.x);
+                    }
                     fit &= inside;
                     clear &= !clash;
                     under &= below;
                     high &= low;
-                    whole &= icon.width == icon.height && icon.x == Mathf.Round(icon.x) && icon.y == Mathf.Round(icon.y) && icon.xMin >= r.xMin - .5f && icon.xMax <= r.xMax + .5f && icon.yMin >= r.yMin - .5f;
+                    parts &= within;
                     checkedRects++;
                     inBoard &= hud.height <= 0f || (r.xMin >= hud.xMin - .5f && r.xMax <= hud.xMax + .5f);
                     railsClear &= r.xMin >= band.left - .5f && r.xMax <= band.right + .5f;
-                    // with nothing else under the board the row sits right under the board's bottom frame (a gap, no more)
-                    if (i == 0) snug &= hud.height <= 0f || Mathf.Abs(frameBottom - ShotAtomHud.VisibleIconTop(geo) - geo.originalVisibleGap * .5f) <= 2f;
-                    if ((!inside || clash || !below || !low) && firstBad == null) firstBad = d.id + " rail " + rail + " world " + world + " rows " + rows + " slot " + i + " " + r + " hud " + hud;
+                    if ((!inside || clash || !below || !low || !within) && firstBad == null) firstBad = d.id + " rail " + rail + " world " + world + " rows " + rows + " line " + i + " " + r + " hud " + hud;
                 }
                 }
             }
         }
         string bad = firstBad != null ? " (first bad: " + firstBad + ")" : "";
-        Check("the shot-atom block (one row per drone: 1, 3 and 6) sits inside the safe area and the top band on every ScreenFit device, with and without rails (" + checkedRects + " slots)" + bad, fit);
-        Check("... clear of the score board, the Replay/Home pair, the boss chip and banner, PORTAL DANGER's chip and the booster column" + bad, clear);
+        Check("the drone strip (1, 3, 7 and " + ShotAtomHud.MaxLines + " lines) sits inside the safe area and the top band on every ScreenFit device, with and without rails (" + checkedRects + " lines)" + bad, fit);
+        Check("... clear of the score board, the Replay/Home pair and the booster column" + bad, clear);
         Check("... under the score board" + bad, under);
         Check("... horizontally inside the score board's width (so never beside the rails)" + bad, inBoard && railsClear);
-        Check("... the visible coin art is halfway closer to the board (+-2 px) for every world's frame on every ScreenFit device" + bad, snug);
-        Check("... never in the bottom " + BoosterHud.LowestShare.ToString("0%") + " of the screen" + bad, high);
-        Check("... with 1, 3 and 6 drones (one row each) no slot overlaps another, and all stay in the safe area" + bad, apart);
-        Check("... coins are whole-pixel squares inside their slots", whole);
+        Check("... one gap under every world's visible board frame (or dropped under Replay / Home)", snug);
+        Check("... never in the bottom " + BoosterHud.LowestShare.ToString("0%") + " of the screen, never taller than " + ShotAtomHud.MaxHeightShare.ToString("0%") + bad, high && tall);
+        Check("... no line overlaps another" + bad, apart);
+        Check("... the picture, pips, coins and levels all inside their line; coins whole-pixel squares" + bad, parts);
         string src = File.ReadAllText("Assets/Scripts/UI/ShotAtomHud.cs");
-        Check("the row never moves for the boss banner / chip or PORTAL DANGER's chip (it reads neither) and is drawn above both canvases",
+        Check("the strip never moves for the boss banner / chip or PORTAL DANGER's chip (it reads neither) and is drawn above both canvases",
               !src.Contains("BossWarningHud.") && !src.Contains("PortalPressureHud.") && ShotAtomHud.SortOrder > BossWarningHud.SortingOrder && ShotAtomHud.SortOrder > PortalPressureHud.SortingOrder);
         BoardFrameArt();
-        Check("the row is not interactive (no Button, no GraphicRaycaster, nothing blocks a press) and runs on the run scene only",
-              !src.Contains("typeof(Button)") && !src.Contains("typeof(GraphicRaycaster)") && src.Contains("slot.icon.raycastTarget = false") &&
+        Check("the strip is not interactive (no Button, no GraphicRaycaster, nothing blocks a press) and runs on the run scene only",
+              !src.Contains("typeof(Button)") && !src.Contains("typeof(GraphicRaycaster)") && src.Contains("raycastTarget = false") &&
               src.Contains("group.blocksRaycasts = false") && src.Contains("scene.name != \"gameS1\""));
-        Check("the row reads the shot atoms only (never the boosters' or the timed atoms' state)", !src.Contains("Boosters.") && !src.Contains("MagnetPull") && !src.Contains("atomCheck"));
-        Check("the labels read x1 / x2 / x3 ... x10", ShotAtomHud.LevelLabel(1) == "x1" && ShotAtomHud.LevelLabel(2) == "x2" && ShotAtomHud.LevelLabel(3) == "x3" && ShotAtomHud.LevelLabel(10) == "x10" && ShotAtomHud.LevelLabel(11) == "x10");
+        Check("the strip reads the drones and shot atoms only (never the boosters' or the timed atoms' state)", !src.Contains("Boosters.") && !src.Contains("MagnetPull") && !src.Contains("atomCheck"));
+        Check("the labels read x1 / x2 / x3 ... x10, +N past the chips, ALL DRONES for RAPID",
+              ShotAtomHud.LevelLabel(1) == "x1" && ShotAtomHud.LevelLabel(10) == "x10" && ShotAtomHud.LevelLabel(11) == "x10" &&
+              ShotAtomHud.MoreLabel(3) == "" && ShotAtomHud.MoreLabel(5) == "+2" && ShotAtomHud.RapidLabel(3) == "ALL DRONES x3");
         bool labelFits = true;
         foreach (var d in FitDevice.All)
         {
@@ -973,14 +952,15 @@ public static class ShotAtomsTest
             foreach (float rail in new[] { 0f, 2.2f })
             {
                 var band = TopBand.FrameFor(d.Safe, screen, rail, d.Cutouts);
-                var g = ShotAtomHud.Compute(band, d.Safe, screen, AuthoredHud(band, screen));
-                int baseSize = Mathf.Max(9, Mathf.RoundToInt(ShotAtomHud.LabelUnits * PauseQuickActions.CanvasScaleFor(screen)));
-                int size = ShotAtomHud.LabelFontSize(baseSize, g.slotWidth, 3);
-                labelFits &= size >= 6 && size <= baseSize && (size == 6 || size * 3 * ShotAtomHud.LabelCharWidth <= g.slotWidth + .01f);
+                var g = ShotAtomHud.Compute(band, d.Safe, screen, AuthoredHud(band, screen), -1, 7);
+                int size = ShotAtomHud.LabelFontSize(g);
+                labelFits &= size >= 6 && (size == 6 || size * 3 * ShotAtomHud.LabelCharWidth <= ShotAtomHud.ChipLabelUnits * g.unit + .01f);
             }
         }
-        Check("... the two-digit label 'x10' fits its slot on every ScreenFit device (the font shrinks on a narrow board, never under 6)", labelFits);
+        Check("... the two-digit label 'x10' fits beside its coin on every ScreenFit device (the font shrinks on a narrow board, never under 6)", labelFits);
     }
+
+    static bool Inside(Rect a, Rect outer) { return a.xMin >= outer.xMin - .5f && a.xMax <= outer.xMax + .5f && a.yMin >= outer.yMin - .5f && a.yMax <= outer.yMax + .5f; }
 
     // The visible bottom comes from the art: the table of transparent bottom rows matches every world's hud_board.png, and
     // the anchor follows the frame when the world changes.
@@ -1021,21 +1001,46 @@ public static class ShotAtomsTest
         ShotAtoms.BeginRun(3); ShotFeelTest.ArmSquad(); DroneSquad.Select(0);
         ShotAtoms.SetLevel(0, ShotAtom.Arc, 1); ShotAtoms.SetLevel(0, ShotAtom.Twin, 2);
         ShotAtoms.SetLevel(1, ShotAtom.Pierce, 4); ShotAtoms.SetLevel(ShotAtom.Rapid, 1);
+        ShotAtoms.SetLevel(2, ShotAtom.Twin, 3); ShotAtoms.SetLevel(2, ShotAtom.Pierce, 2); ShotAtoms.SetLevel(2, ShotAtom.Split, 1); ShotAtoms.SetLevel(2, ShotAtom.Ricochet, 5);
         var host = new GameObject(ShotAtomHud.HostName);
         var hud = host.AddComponent<ShotAtomHud>(); hud.SendMessage("OnEnable"); hud.SendMessage("Update");
-        int twin = ShotAtomHud.SelectedAtomSlot(ShotAtom.Twin), arc = ShotAtomHud.SelectedAtomSlot(ShotAtom.Arc),
-            pierce = ShotAtomHud.SelectedAtomSlot(ShotAtom.Pierce), rapid = ShotAtomHud.SelectedAtomSlot(ShotAtom.Rapid);
-        Check("compact HUD shows the selected drone's modifiers and all three mode pips", hud.VisibleCount == 3 && hud.LabelAt(twin) == "x2" && hud.LabelAt(arc) == "x1" && hud.LabelAt(rapid) == "x1" && hud.ActiveAt(ShotAtomHud.PipSlot(0)) && hud.ActiveAt(ShotAtomHud.PipSlot(2)));
-        Check("modifier icons retain their idle art and the selected mode is shown", hud.IconAt(twin).name.StartsWith("shot_twin_idle") && hud.IconAt(0).name.StartsWith("core_"));
+        Check("the strip shows one line per drone and RAPID's (" + hud.LineCount + ")", hud.LineCount == 4 && hud.IsRapidLine(3) && hud.RapidText(3) == "ALL DRONES x1");
+        Check("each line starts with the drone's own picture (its drawing in the ship's skin) and its number",
+              hud.PictureAt(0) != null && SameDrawing(hud.PictureAt(0), UltimateGun.CompanionSprite(ShipId.Equipped(), 0)) && hud.NumberAt(0) == "1" && hud.NumberAt(2) == "3" &&
+              SameDrawing(hud.PictureAt(1), UltimateGun.CompanionSprite(ShipId.Equipped(), 1)));
+        Check("... its core pips lit in its mode's colour (STRAIGHT, SWEEP, AIMED), the rest dim",
+              hud.PipsLit(0) == 1 && hud.PipColour(0, 0) == DroneSquad.Colour(DroneMode.Straight) && hud.PipColour(0, 1) == ShotAtomHud.PipOff &&
+              hud.PipColour(1, 0) == DroneSquad.Colour(DroneMode.Alternating) && hud.PipColour(2, 0) == DroneSquad.Colour(DroneMode.Aimed));
+        Check("... its own upgrades biggest first with levels (drone 1: TWIN x2, ARC x1; RAPID never a chip)",
+              hud.ChipsAt(0) == 2 && hud.ChipAtom(0, 0) == ShotAtom.Twin && hud.ChipLabel(0, 0) == "x2" && hud.ChipAtom(0, 1) == ShotAtom.Arc && hud.ChipLabel(0, 1) == "x1" &&
+              hud.ChipSprite(0, 0) != null && hud.ChipSprite(0, 0).name.StartsWith("shot_twin_idle"));
+        Check("... three chips at most, then +N (drone 3: RICOCHET x5, TWIN x3, PIERCE x2, +1)",
+              hud.ChipsAt(2) == 3 && hud.ChipAtom(2, 0) == ShotAtom.Ricochet && hud.ChipLabel(2, 0) == "x5" && hud.ChipAtom(2, 1) == ShotAtom.Twin && hud.ChipAtom(2, 2) == ShotAtom.Pierce && hud.MoreAt(2) == "+1");
         var next = ShotAtoms.Collect(ShotAtom.Twin, 0f); hud.SendMessage("Update");
-        Check("a pickup switches the detail row to its predictable recipient", next.drone == 1 && DroneSquad.Selected == 1 && hud.LabelAt(twin) == "x1" && hud.LabelAt(pierce) == "x4" && hud.VisibleCount == 3);
-        var split = ShotAtoms.Collect(ShotAtom.Split, .99f); hud.SendMessage("Update");
-        Check("switching recipients keeps the collected modifiers and shows their levels", split.drone == 0 && hud.LabelAt(ShotAtomHud.SelectedAtomSlot(ShotAtom.Split)) == "x1" && hud.LabelAt(twin) == "x2" && hud.VisibleCount == 4);
-        Check("compact row has four modifiers, one selected glyph, three mode pips", host.GetComponentsInChildren<Image>(false).Length == 8);
-        Check("read-only drone HUD never intercepts flight input", host.GetComponentsInChildren<GraphicRaycaster>(true).Length == 0 && host.GetComponentsInChildren<Button>(true).Length == 0);
+        Check("a catch updates its drone's line: the new chip swells and the line pulses (only that line)",
+              next.drone == 1 && hud.ChipsAt(1) == 2 && hud.ChipAtom(1, 1) == ShotAtom.Twin && hud.ChipSwell(1, 1) > .9f && hud.LinePulse(1) > .9f && hud.LinePulse(0) == 0f && hud.LinePulse(2) == 0f);
+        DroneSquad.CollectCore(DroneMode.Straight); hud.SendMessage("Update");
+        Check("a core lights one more pip on its drone's line", hud.PipsLit(0) == 2 && hud.LinePulse(0) > .9f);
+        hud.Tick(ShotAtomHud.PulseSeconds);
+        Check("... the pulse and swell settle after " + ShotAtomHud.PulseSeconds + " s", hud.LinePulse(0) == 0f && hud.ChipSwell(1, 1) == 0f);
+        bool inert = true;
+        foreach (var graphic in host.GetComponentsInChildren<Graphic>(true)) inert &= !graphic.raycastTarget;
+        foreach (var g in host.GetComponentsInChildren<CanvasGroup>(true)) inert &= !g.blocksRaycasts;
+        Check("read-only drone strip never intercepts flight input (no raycast target, no raycaster, no button)",
+              inert && host.GetComponentsInChildren<GraphicRaycaster>(true).Length == 0 && host.GetComponentsInChildren<Button>(true).Length == 0);
         ShotAtoms.BeginRun(3); hud.SendMessage("Update");
-        Check("new run clears modifiers while showing its dormant slots", hud.VisibleCount == 0 && hud.ActiveAt(ShotAtomHud.PipSlot(0)) && hud.ActiveAt(ShotAtomHud.PipSlot(2)));
+        Check("a new run shows its three dormant drones greyed with no pips, no chips and no RAPID line",
+              hud.LineCount == 3 && hud.PictureColour(0) == ShotAtomHud.Greyed && hud.PipsLit(0) == 0 && hud.ChipsAt(0) == 0 && !hud.IsRapidLine(3));
         Object.DestroyImmediate(host);
+    }
+
+    // The same drone drawing whatever its idle-pulse frame ("<sheet>_t2_3" vs "<sheet>_t2_0").
+    internal static bool SameDrawing(Sprite a, Sprite b)
+    {
+        if (a == null || b == null) return false;
+        string na = a.name, nb = b.name;
+        int ia = na.LastIndexOf('_'), ib = nb.LastIndexOf('_');
+        return a.texture == b.texture && (ia > 0 && ib > 0 ? na.Substring(0, ia) == nb.Substring(0, ib) : na == nb);
     }
 
     static void Spin()
@@ -1066,20 +1071,22 @@ public static class ShotAtomsTest
         Check("... still not turned after an AtomSpin frame", coin.transform.rotation == rot0);
         Object.DestroyImmediate(coin);
 
-        // the HUD row's coins spin too
+        // the strip's coins spin too
         ShotAtoms.BeginRun(3);
         ShotAtoms.Collect(ShotAtom.Rapid);
+        ShotAtoms.SetLevel(0, ShotAtom.Twin, 1);
         var host = new GameObject(ShotAtomHud.HostName);
         var hud = host.AddComponent<ShotAtomHud>();
         hud.SendMessage("Update");
         int f0 = hud.FrameIndex;
-        int rapidSlot = ShotAtomHud.RapidColumn;   // row 0's last column: the shared RAPID coin (column 0 is the drone glyph)
-        Sprite s0 = hud.IconAt(rapidSlot);
+        int rapidRow = DroneSquad.Slots;   // RAPID's line, after the drones'
+        Sprite s0 = hud.PictureAt(rapidRow), c0 = hud.ChipSprite(0, 0);
         hud.Advance(PickupArt.ShotFrameSeconds * 1.01f);
         hud.SendMessage("Update");
-        bool moved = hud.FrameIndex != f0 && hud.IconAt(rapidSlot) != s0;
-        var icon = host.GetComponentInChildren<Image>(false);
-        Check("the HUD coin's border advances over time (frame " + f0 + " -> " + hud.FrameIndex + ") while its icon is never rotated", moved && icon != null && icon.rectTransform.localRotation == Quaternion.identity);
+        bool moved = hud.FrameIndex != f0 && hud.PictureAt(rapidRow) != s0 && hud.ChipSprite(0, 0) != c0;
+        bool upright = true;
+        foreach (var image in host.GetComponentsInChildren<Image>(false)) upright &= image.rectTransform.localRotation == Quaternion.identity;
+        Check("the strip's coins' borders advance over time (frame " + f0 + " -> " + hud.FrameIndex + ") while nothing is ever rotated", moved && upright);
         Object.DestroyImmediate(host);
         ShotAtoms.BeginRun(3);
 

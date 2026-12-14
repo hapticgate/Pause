@@ -55,26 +55,16 @@ public static class DockProgressionReview
         HealBank.Reset(); HealBank.OnCatch(false, false); HealBank.OnCatch(false, false);
         HealBankIcon.Attach(ship).Refresh();
         score.pauseCounter = 3; TouchInput.PressedOverride = () => false;
-        var hud = new GameObject(ShotAtomHud.HostName).AddComponent<ShotAtomHud>(); hud.SendMessage("OnEnable"); hud.SendMessage("Update"); hud.AdvancePausedReview(2f);
-        if (slots == 3 && !upgradeCard)
-        {
-            var scoreHud = UnityEngine.Object.FindFirstObjectByType<ScoreHud>();
-            scoreHud.ShowAtomUpgrade("TWIN SHOT -> DRONE 1", "2 SHOTS → 3 SHOTS", ShotAtoms.Colour(ShotAtom.Twin), new Vector2(float.NaN, float.NaN), "LV 2");
-            scoreHud.StepPopups(.2f);
-            if (scoreHud.AtomUpgradeText.enabled || scoreHud.AtomUpgradeCard.gameObject.activeSelf) throw new Exception("Upgrade card obscures paused review");
-            score.pauseCounter = 0; TouchInput.PressedOverride = () => true; hud.SendMessage("Update"); scoreHud.StepPopups(0f);
-            if (!scoreHud.AtomUpgradeText.enabled || !scoreHud.AtomUpgradeCard.gameObject.activeSelf) throw new Exception("Upgrade card did not return after resume");
-            score.pauseCounter = 3; TouchInput.PressedOverride = () => false; hud.SendMessage("Update"); hud.AdvancePausedReview(2f); scoreHud.StepPopups(0f);
-        }
+        var hud = new GameObject(ShotAtomHud.HostName).AddComponent<ShotAtomHud>(); hud.SendMessage("OnEnable"); hud.SendMessage("Update");
         if (upgradeCard)
         {
+            // the catch moment: a TWIN coin into drone 1, its line over it (DroneCatchFx; the old card is retired)
             score.pauseCounter = 0; TouchInput.PressedOverride = () => true; hud.SendMessage("Update");
-            hud.SendMessage("OnEnable"); rig.Sync();
-            if (!ShotAtomHud.PopupAnchor(out Vector2 at)) throw new Exception("Missing upgrade anchor");
-            var scoreHud = ScoreHud.Current ?? UnityEngine.Object.FindFirstObjectByType<ScoreHud>();
-            if (scoreHud == null) throw new Exception("Missing score HUD");
-            scoreHud.ShowAtomUpgrade("TWIN SHOT -> DRONE 1", "2 SHOTS → 3 SHOTS", ShotAtoms.Colour(ShotAtom.Twin), at, "LV 2");
-            scoreHud.StepPopups(.2f);
+            var got = ShotAtoms.Collect(ShotAtom.Twin);
+            battery.Refresh(); battery.SendMessage("LateUpdate"); hud.SendMessage("Update");
+            var fx = DroneCatchFx.Ensure(); fx.Clear();
+            DroneCatchFx.Atom(got, ship.transform.position + Vector3.up * 2.5f);
+            fx.Step(DroneCatchFx.FlySeconds + .2f);
         }
         rig.Sync();
     }

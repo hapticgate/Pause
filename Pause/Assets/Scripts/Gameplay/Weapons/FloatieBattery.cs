@@ -172,6 +172,7 @@ public class FloatieCompanion : MonoBehaviour
         }
         // the flow's depth: smaller and under the hull round the back, a touch larger over the front (off the flow: 1, over the hull)
         float depthScale = orbit ? DroneOrbit.DepthScaleOf(slot + 1) : 1f;
+        depthScale *= DroneUpgradeView.GrowthScale(DroneSquad.CoreLevel(slot + 1));   // a little bigger per core level
         if (sr != null)
         {
             int order = hullOrder + (orbit && DroneOrbit.Behind(slot + 1) ? BackOrderUnderHull : FrontOrderOverHull);
@@ -268,6 +269,7 @@ public class FloatieBattery : MonoBehaviour
         FloatieBullets.Prebuild(FloatieTuning.PoolSize);
         FloatieFx.Prebuild();
         GunImpactFeedback.Prewarm();   // the three hit clips and their voices, built now, not on the first hit of a fight
+        DroneUpgradeMarks.Attach(this);   // each drone's core notches and upgrade badges, round it in the world
         Refresh();
     }
 
@@ -487,6 +489,10 @@ public class FloatieBattery : MonoBehaviour
     }
 
     public Vector3 MuzzleFor(int index) => MuzzleOf(index);
+    // Drone `index`'s drawing (0: the UltimateGun's barrel, the main drone); null when it has none.
+    public SpriteRenderer DroneRenderer(int index) => index == 0 ? (gun != null ? gun.BarrelRenderer : null) : index > 0 && index - 1 < extras.Length && extras[index - 1] != null ? extras[index - 1].Renderer : null;
+    // The main drone is the ultimate's barrel: sliding out to fire it, it is not a drone for a moment (its marks step aside).
+    public bool MainDroneBusy => gun != null && gun.Busy;
     // Where drone `index`'s body is now (a hunter's bolt tests against it).
     public Vector3 BodyAt(int index) => index > 0 && index - 1 < extras.Length && extras[index - 1] != null ? extras[index - 1].transform.position : (gun != null && gun.BarrelRenderer != null ? gun.BarrelRenderer.transform.position : transform.position);
     public void PreviewDrone(int index) { previewSlot = index; previewUntil = Time.unscaledTime + .15f; }

@@ -103,13 +103,12 @@ public static class LimitBreakPreview
         else if (look == 3) { pulse.StartPulse(); pulse.Step(LimitBreakPulse.FlickerEvery * 1.2f); }
         TouchInput.PressedOverride = () => true;
         rig.Sync();
-        var hud = UnityEngine.Object.FindFirstObjectByType<ScoreHud>();
-        if (hud != null && got.overcharged)
+        if (got.overcharged)
         {
-            if (!ShotAtomHud.PopupAnchor(out Vector2 at)) at = new Vector2(float.NaN, float.NaN);
-            hud.ShowAtomUpgrade(ShipLimitBreak.OverchargePrefix + ShotAtoms.UpgradeTitle(got.atom, got.bonusDrone, "DRONE " + (got.bonusDrone + 1) + " ONLINE"),
-                                ShotAtoms.BenefitChange(got.atom, got.bonusBefore, got.bonusLevel), ShipLimitBreak.Electric, at, ShotAtoms.UpgradeLevel(got.bonusLevel));
-            hud.StepPopups(.2f);
+            // the catch: the bonus level's electric OVERCHARGE line over its drone (DroneCatchFx)
+            var fx = DroneCatchFx.Ensure(); fx.Clear();
+            DroneCatchFx.Atom(got, ship.transform.position + Vector3.up * 2f);
+            fx.Step(DroneCatchFx.FlySeconds + .2f);
         }
         rig.Sync();
     }
