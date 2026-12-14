@@ -259,6 +259,38 @@ public static class HostileShots
         return n;
     }
 
+    // The Ion Lancer's ultimate, the moment it fires: clears `share` of the light and heavy hostile shots inside `view`
+    // (rounded up, so a lone shot goes), the ones nearest `from` first, so the pilot's own airspace opens. No score;
+    // a landed pool (Fixed) stays. No allocation: the buffers are reused.
+    static readonly List<IHostileShot> shareBuf = new List<IHostileShot>(128);
+    static readonly List<float> shareKey = new List<float>(128);
+    public static int ClearNearestShare(Vector2 from, Rect view, float share)
+    {
+        shareBuf.Clear();
+        shareKey.Clear();
+        for (int i = 0; i < shots.Count; i++)
+        {
+            var s = shots[i];
+            if (Dead(s) || !s.ShotCollidable || s.ShotMass == Fixed) continue;
+            Vector2 p = s.ShotPosition;
+            if (!view.Contains(p)) continue;
+            float k = (p - from).sqrMagnitude;
+            int at = shareKey.Count;
+            while (at > 0 && shareKey[at - 1] > k) at--;   // insertion sort: a few dozen shots at most
+            shareKey.Insert(at, k);
+            shareBuf.Insert(at, s);
+        }
+        int take = Mathf.Min(shareBuf.Count, Mathf.CeilToInt(shareBuf.Count * Mathf.Clamp01(share) - 1e-4f));
+        for (int i = 0; i < take; i++)
+        {
+            PowerCleared++;
+            Pop(shareBuf[i], shareBuf[i].ShotPosition);
+        }
+        shareBuf.Clear();
+        shareKey.Clear();
+        return take;
+    }
+
     public static float SegmentDistanceSq(Vector2 a, Vector2 b, Vector2 p)
     {
         Vector2 ab = b - a;
