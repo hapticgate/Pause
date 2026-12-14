@@ -8,7 +8,7 @@ using UnityEngine;
 //     run after it (a replay, PLAY from the menu) is not eased;
 //   - the curve: spawn rate x0.4 and one threat on the board at the first second, both below normal at 10 / 30 / 60 s
 //     and exactly normal from 75 s, smooth and never falling;
-//   - held back: the asteroid field and world hazards until 40 s, rail mines until 50 s, elites until 85 s, through
+//   - held back: the asteroid field and world hazards until 25 s, rail mines until 50 s, elites until 85 s, through
 //     the directors' own gates;
 //   - the calm arrival is untouched and comes first: a starter ship (also one arriving from the cold open's hand-off)
 //     gets its full 8 s with nothing spawning, the opening heavy still leads, and the ramp's clock starts where the
@@ -98,8 +98,8 @@ public static class FirstFlightRampTest
         }
         Check("smooth: it never falls and never steps (largest change in a frame " + biggest.ToString("F5") + ")", smooth && biggest < .001f);
         Check("a ceiling already at or under one threat is left alone", FirstFlightRamp.ThreatsAt(5f, .5f) == .5f);
-        Check("held back in the order the hints come: hazards 40 s, mines 50 s, elites 85 s after the calm window, all before the boss warning (130 s)",
-              FirstFlightRamp.HazardAt == 40f && FirstFlightRamp.MineAt == 50f && FirstFlightRamp.EliteAt == 85f &&
+        Check("held back in the order the hints come: hazards 25 s, mines 50 s, elites 85 s after the calm window, all before the boss warning (130 s)",
+              FirstFlightRamp.HazardAt == 25f && FirstFlightRamp.MineAt == 50f && FirstFlightRamp.EliteAt == 85f &&
               FirstFlightRamp.HazardAt < FirstFlightRamp.MineAt && FirstFlightRamp.MineAt < FirstFlightRamp.EliteAt &&
               FirstFlightRamp.EliteAt + enmiesOnBoard.CalmArrivalSeconds + 30f < 130f && FirstFlightRamp.EliteAt >= EliteDirector.FirstSeconds);
     }
@@ -163,13 +163,13 @@ public static class FirstFlightRampTest
         Check("the elite director: \"first flight\" until 85 s in the eased run (normally " + (normal ?? "open") + " at 60 s), then its own rules (" + (open ?? "open") + ")",
               eased == "first flight" && late == "first flight" && open != "first flight" && normal != "first flight" && open == normal);
 
-        Ease(30f);
-        string field = SpaceAsteroidFieldDirector.Blocked(0, 30f);
+        Ease(20f);
+        string field = SpaceAsteroidFieldDirector.Blocked(0, 20f);
         bool hazardsHeld = WorldHazards.Read().tutorial;
-        rampClock = 40f;
-        string fieldOpen = SpaceAsteroidFieldDirector.Blocked(0, 40f);
+        rampClock = 25f;
+        string fieldOpen = SpaceAsteroidFieldDirector.Blocked(0, 25f);
         bool hazardsOpen = !WorldHazards.Read().tutorial;
-        Check("the asteroid field and the world hazards wait until 40 s", field == "first flight" && hazardsHeld && fieldOpen != "first flight" && hazardsOpen);
+        Check("the asteroid field and the world hazards wait until 25 s (no star dust or shot atom chip to wait for since 2026-12-14)", field == "first flight" && hazardsHeld && fieldOpen != "first flight" && hazardsOpen);
 
         rampClock = 10f;
         float capped = EnemyDensity.MaxThreats(15f);

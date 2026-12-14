@@ -1,7 +1,7 @@
 # The tutorial: THE FIRST PAUSE, then FIRST FLIGHT
 
 There is no tutorial level. A first launch plays a ten-second playable cold open on top of the home intro, and the
-first real runs name everything else once, the first time it appears. Approved mock: "Pause Tutorial Concepts"
+first real runs name the few things a pilot cannot work out alone, once per save, the first time each appears. Approved mock: "Pause Tutorial Concepts"
 (directions C and B). The old `tutorialS5` scene, the robot and the LIFT OFF hop are gone.
 
 ## 1. The cold open (`ColdOpen`, `ColdOpenSim`, `ColdOpenAudio`)
@@ -99,33 +99,41 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
 
 `FirstTimeHints.Table` is the whole design: id, save key, trigger, icon, line, self-pause seconds.
 
-| Hint | Fires when | Self-pause |
-|---|---|---|
-| Blink | the first enemy closes on the ship (within 27 % of the view's height, in its column) | 3.5 s, ring on the enemy |
-| StarDust | the first star dust is on screen | |
-| ShotAtom | the first shot atom is on screen | |
-| PauseLimit | pauses first fall to 2 | |
-| OutOfPauses | pauses first reach 0 | |
-| FirstHit | the first heart is lost | |
-| Shield | the first blue atom is on screen ("*Shield*: ram them. Anything you touch breaks") | |
-| MineLaser | a rail mine's warning line is first drawn on screen, mine and line in view, with at least half its warning still to come ("*Rail mine*: get off the line") | 3.5 s, on the drawn line |
-| Elite | the first elite joins the fight | 3.5 s, ring on the elite |
-| BossWarning | the first BOSS INCOMING (0.9 s after the banner) | |
-| Codex | the first codex entry | |
-| PullBack (1.3.0) | an ultimate is charged and held, for a pilot on PULL BACK: charges 1, 3, 6 and 11, never after three pulls (`PullBackHint`) | |
-| PullBackOffer (1.3.0) | an existing pilot's ultimate fires itself (AUTO), once ("New: pull back to fire. Options > ULTIMATE") | |
+| Hint | Fires when | Line | Self-pause |
+|---|---|---|---|
+| Blink | the first enemy closes on the ship (within 27 % of the view's height, in its column) | "*Let go* to stop time. *Tap* to blink" | 2.5 s, ring on the enemy |
+| OutOfPauses | pauses first reach 0 | "*Out of pauses*. *Red atoms* give one back" | |
+| MineLaser | a rail mine's warning line is first drawn on screen, mine and line in view, with at least half its warning still to come | "*Rail mine*: get off the line" | 2.5 s, on the drawn line |
+| Elite | the first elite joins the fight | "*Elite*: a blink hits for 2 hearts, not a kill" | 2.5 s, ring on the elite |
+| PullBack (1.3.0) | an ultimate is first charged and held, for a pilot on PULL BACK who has never fired one by pulling (the cold open's pull counts) | "*PULL BACK* TO FIRE" | |
+| PullBackOffer (1.3.0) | an existing pilot's ultimate fires itself (AUTO), once | "New: *pull back* to fire. *Options* > ULTIMATE" | |
 
-- One PlayerPrefs bit each (`hint_seen_<key>`), device-local. A hint is marked seen when its chip actually shows.
-  The two pull-back hints are each for one kind of pilot (`FirstTimeHints.Applies`); to anyone else they count as seen.
-  PullBack repeats: its bit is set only when its backoff is spent.
+Retired (user, 2026-12-14: "tone back some of the more intuitive tutorial points"; `FirstTimeHints.Retired`). They never
+fire and count as seen; their rows and keys stay so a key is never reused, and one comes back by leaving the list:
+
+| Hint | Was | Why it went |
+|---|---|---|
+| StarDust | "*Star dust*: cash for ships and boosters" | a pickup, picked up and spent on sight |
+| ShotAtom | "Kills drop *shot atoms*: they upgrade your drones" | a pickup; the drones show their upgrades (#638) |
+| PauseLimit | "*5 pauses* a run. Red atoms give one back" | the cold open teaches "5 A RUN · TOP LEFT"; the refill moved into OutOfPauses |
+| FirstHit | "A hit costs a *heart* and *5 speed*" | the HUD's hearts row shows it |
+| Shield | "*Shield*: ram them. Anything you touch breaks" | the shield shows itself on the first ram |
+| BossWarning | "A *boss* is coming. Dodge its fire" | BOSS INCOMING is its own banner |
+| Codex | "Your *codex* lives on the home screen" | NEW CODEX ENTRY is its own toast |
+
+- ONCE PER SAVE, EVER. One PlayerPrefs bit each (`hint_seen_<key>`). A hint is marked seen when its chip actually
+  shows, and the bit is written to disk at once (`PrefsSaver.SaveNow`, not the 10 s batch). The bits, and
+  `PullBackHint`'s counters, ride the cloud save (`ProgressSnapshot.CounterKeys`, merged by max), so a restored save or
+  a second device does not teach them again. Replay after a death, the next run and Options > Tutorial never clear
+  them. The two pull-back hints are each for one kind of pilot (`FirstTimeHints.Applies`); to anyone else they count as
+  seen.
 - The runner rides along in `gameS1` until every hint is seen, then deletes itself. It watches the run (the elite
-  and rail mine lists, the pause count, hearts lost, `BossWarning.Beat`, `Codex.Discovered`, a 5 Hz scan of pickups
-  and enemies) instead of being called by it.
+  and rail mine lists, the pause count, the ultimate's bank, a 5 Hz scan of enemies) instead of being called by it.
 - The chip is the CodexToast strip (same plate, width, type floor). Top band under the HUD; the bottom strip while
   the finger is high. Hides after its reading time (`DwellSeconds`: its fade-in, 1.2 s and .06 s a character, at
   least 3 s). A tap on it puts it out and is nothing else: the world is held, no pause is
   spent, the ship is not steered.
-- Time stopped: a chip shown while a self-pause holds the world, and the Blink chip ("Time stops when you let go"),
+- Time stopped: a chip shown while a self-pause holds the world, and the Blink chip ("Let go to stop time"),
   wear the PAUSED look around a line that stays readable (`FirstTimeHintsRunner.PausedStyleFor`): a "TIME STOPPED"
   tab above it in `PausedLabel.Letter`'s logo lettering, the in-run icon's red-glow `PauseGlow` bars with
   `PausedOverlayAnim`'s pop-in and glint in the icon slot, `PausedLabel`'s red halo and a red accent along the foot,
@@ -140,8 +148,8 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
   explains to be read first.
 - Reading time: a chip's time (and a queued chip's wait) count only while the game is running. Pause and the chip
   stays at full strength until the game resumes, then finishes its remaining time. Its fade-in runs on real time.
-- A self-pause only starts when the world is running and no scripted moment owns it. Every one lasts the same 3.5 s
-  (`FirstTimeHints.SelfPauseSeconds`). It is free, a blink ends it early, and there are at most 6 a run.
+- A self-pause only starts when the world is running and no scripted moment owns it. Every one lasts the same 2.5 s
+  (`FirstTimeHints.SelfPauseSeconds`; 3.5 s until 2026-12-14). It is free, a blink ends it early, and there are at most 6 a run.
 - The rail mine's freeze waits for the warning: a mine's windup draws its blinking aim line only for its last
   `RailMineLaser.AimSeconds` (0.5 to 0.7 s), so the hint fires on the line's first drawn frame
   (`FirstTimeHintsRunner.MineWarningShown`: drawn, and still drawn for at least 0.05 s, and at least half the warning
@@ -164,8 +172,8 @@ a "first flight" reason to the directors' own gates. At 75 s every factor is exa
 |---|---|---|---|
 | 0 | 40 % | 1 | |
 | 10 | 43 % | 1.5 | |
+| 25 | | | the asteroid field, world hazards (40 s until the star dust and shot atom chips were retired) |
 | 30 | 61 % | 4.5 | |
-| 40 | | | the asteroid field, world hazards |
 | 50 | | | rail mines (and their lasers) |
 | 60 | 94 % | 10 | |
 | 75 | 100 % | 11 | (the ramp ends) |
@@ -180,10 +188,10 @@ already opens at the starter ship's speed 0 and ramps on the normal curve, so sp
 
 ## 3. Replay and reset
 
-- Options > Tutorial (`leaderboard.playTut`): clears every hint bit and replays the cold open. Progress and the
-  tutorial flag are untouched.
-- The Season 2 restart (`Season2Migration`): clears the tutorial flag in the save (`ResetTutorial`) and the hint
-  bits on the device (`WipeLocalTutorial`, and `AfterReconcile` for a merge that migrated). A Season 1 save's flag
+- Options > Tutorial (`leaderboard.playTut`): replays the cold open only. Progress, the tutorial flag and every hint
+  bit are untouched: a hint already seen never shows again (until 2026-12-14 the replay cleared them all).
+- The Season 2 restart (`Season2Migration`): clears the tutorial flag and the hint bits in the save (`ResetTutorial`)
+  and the hint bits on the device (`WipeLocalTutorial`, and `AfterReconcile` for a merge that migrated). A Season 1 save's flag
   never comes back through a cloud merge. First Flight stays unlocked.
 
 ## Tests

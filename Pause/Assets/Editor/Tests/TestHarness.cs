@@ -585,8 +585,8 @@ public static class TestHarness
         keys.AddRange(Boosters.AllKeys);
         keys.AddRange(UltimateSettings.AllKeys);
         keys.AddRange(PullBackHint.AllKeys);
-        keys.Add(FirstTimeHints.KeyOf(HintId.PullBack));
-        keys.Add(FirstTimeHints.KeyOf(HintId.PullBackOffer));
+        keys.AddRange(FirstTimeHints.AllKeys());   // every first-time hint's bit (MarkSeen writes the file at once)
+        keys.Add(FirstFlightRamp.PrefsKey);
         keys.Add(TriggerLesson.DoneKey);   // the update's pull-back lesson (synced)
         // Leaderboard season stamp and the scoring-format reset (its flag and the route bests it clears).
         keys.Add(LeaderboardService.SeasonKey);

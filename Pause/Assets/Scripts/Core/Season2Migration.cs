@@ -210,10 +210,14 @@ public static class Season2Migration
 
     // The tutorial is not done: the next TAP TO START plays the cold open again (ColdOpen.Due). In a cross-season merge
     // the Season 1 side goes through this first, so its flag (merged by OR) never comes back. The first-time hint bits
-    // live on the device only (FirstTimeHints): RunAtBoot and AfterReconcile clear them.
+    // ride the save since 2026-12-14 (merged by max): they go too, and RunAtBoot and AfterReconcile clear the device's.
     public static void ResetTutorial(ProgressSnapshot s)
     {
         s.hasDoneTut = false;
+        if (s.counters == null) return;
+        var hints = new HashSet<string>(FirstTimeHints.AllKeys());
+        hints.UnionWith(PullBackHint.AllKeys);
+        s.counters = Array.FindAll(s.counters, c => c.key == null || !hints.Contains(c.key));
     }
 
     // Reset to stock and add the refund (65% of everything spent, rounded down). Returns the refund.

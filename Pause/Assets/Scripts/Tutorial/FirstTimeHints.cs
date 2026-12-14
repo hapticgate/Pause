@@ -4,13 +4,21 @@ using UnityEngine;
 // FIRST FLIGHT: the one-time hints of the first real runs (docs/tutorial.md).
 //
 // There is no tutorial level. The cold open (ColdOpen) teaches the one thing that is Pause -- let go and time
-// stops, tap and you blink -- and everything else is named here, once per install, the first time it shows up in a
-// real run: a one-line chip in the CodexToast strip look (FirstTimeHintsRunner draws it), and, for the three things a
-// pilot has to READ before they can react (the first enemy closing in, a rail mine's warning line, the first elite), a
-// SELF-PAUSE (SelfPauseSeconds): the world freezes by itself for a moment, for free.
+// stops, tap and you blink -- and the few things a pilot cannot work out alone are named here, once per save, the first
+// time they show up in a real run: a one-line chip in the CodexToast strip look (FirstTimeHintsRunner draws it), and,
+// for the three things a pilot has to READ before they can react (the first enemy closing in, a rail mine's warning
+// line, the first elite), a SELF-PAUSE (SelfPauseSeconds): the world freezes by itself for a moment, for free.
 //
-// This class is the table and the save bits (pure: no scene, no clock). One PlayerPrefs key per hint. Options >
-// Tutorial (leaderboard.playTut) and the Season 2 restart (Season2Migration) clear them all.
+// ONCE PER SAVE, EVER (user, 2026-12-14: "the replay replays tutorials that were already done"): a hint's bit is set,
+// and written to disk at once, the moment its chip shows; the bits ride the cloud save (ProgressSnapshot.CounterKeys,
+// merged by max), so a restored or second-device save does not teach them again; Options > Tutorial replays the cold
+// open only, never the hints. Only the Season 2 restart (Season2Migration), a new save, clears them.
+//
+// TRIMMED (user, 2026-12-14: "tone back some of the more intuitive tutorial points"): the rows in Retired never fire
+// (Applies is false: they count as seen). Their rows and keys stay, so a key is never reused and one can come back by
+// leaving this list.
+//
+// This class is the table and the save bits (pure: no scene, no clock). One PlayerPrefs key per hint.
 public enum HintId
 {
     Blink, StarDust, ShotAtom, PauseLimit, OutOfPauses, FirstHit, Shield, MineLaser, Elite, BossWarning, Codex,
@@ -49,15 +57,15 @@ public static class FirstTimeHints
     // Breathing room: after a chip goes by itself, the next one waits this long (real time) before it shows.
     public const float GapSeconds = .8f;
     public const int SelfPauseCap = 6;            // per run: a free freeze is a gift, never a habit
-    // Every self-pause holds the same 3.5 s (the first enemy, a rail mine's warning line, the first elite): long enough to
-    // read the line and look at the thing; a blink still ends it early.
-    public const float SelfPauseSeconds = 3.5f;
+    // Every self-pause holds the same 2.5 s (the first enemy, a rail mine's warning line, the first elite): long enough to
+    // read the short line and look at the thing; a blink still ends it early. (3.5 s until 2026-12-14: less freezing.)
+    public const float SelfPauseSeconds = 2.5f;
 
     // The table, in the order a first run usually meets them (B-first-flight's beat list).
     public static readonly HintDef[] Table =
     {
         new HintDef(HintId.Blink,       "blink",       "the first enemy closes on the ship",  HintIcon.PauseBars,
-                    "Time stops when you *let go*. Tap to *blink*.", SelfPauseSeconds, true),
+                    "*Let go* to stop time. *Tap* to blink", SelfPauseSeconds, true),
         new HintDef(HintId.StarDust,    "stardust",    "the first star dust is on screen",    HintIcon.Thing,
                     "*Star dust*: cash for ships and boosters"),
         new HintDef(HintId.ShotAtom,    "shotatom",    "the first shot atom is on screen",     HintIcon.Thing,
@@ -65,7 +73,7 @@ public static class FirstTimeHints
         new HintDef(HintId.PauseLimit,  "pauselimit",  "pauses first fall to 2",               HintIcon.PauseBars,
                     "*5 pauses* a run. Red atoms give one back"),
         new HintDef(HintId.OutOfPauses, "nopauses",    "pauses first reach 0",                 HintIcon.PauseBars,
-                    "*No pauses*: time keeps running, blinks every 1 s"),
+                    "*Out of pauses*. *Red atoms* give one back"),
         new HintDef(HintId.FirstHit,    "firsthit",    "the first heart is lost",              HintIcon.None,
                     "A hit costs a *heart* and *5 speed*"),
         new HintDef(HintId.Shield,      "shield",      "the first blue atom is on screen",     HintIcon.Thing,
@@ -85,6 +93,15 @@ public static class FirstTimeHints
     };
 
     public static int Count { get { return Table.Length; } }
+
+    // Toned back (2026-12-14): things a pilot works out alone. Star dust and shot atoms are picked up and spent on sight;
+    // the pause count was taught by the cold open ("5 A RUN"; its refill moved into the OutOfPauses line); the heart lost
+    // shows on the HUD; the shield shows itself; BOSS INCOMING is its own banner; NEW CODEX ENTRY is its own toast.
+    public static readonly HintId[] Retired =
+    {
+        HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.FirstHit, HintId.Shield, HintId.BossWarning, HintId.Codex,
+    };
+    public static bool IsRetired(HintId id) { return Array.IndexOf(Retired, id) >= 0; }
 
     // How long a line needs to be read (pure): ReadBase + ReadPerChar per character of its plain text.
     public static float ReadSeconds(string line) { return ReadBase + ReadPerChar * Plain(line).Length; }
@@ -117,21 +134,24 @@ public static class FirstTimeHints
 
     // Is hint `id` for this pilot at all? The two pull-back hints are each for one kind of pilot (the feature on, and
     // the ultimate fired by a pull / an existing pilot on AUTO who has not been offered it); every other hint is for
-    // everyone. A hint that does not apply counts as seen: it never fires and never keeps the runner alive.
+    // everyone but the Retired ones. A hint that does not apply counts as seen: it never fires and never keeps the runner
+    // alive.
     public static bool Applies(HintId id)
     {
         if (id == HintId.PullBack) return UltimateSettings.PullBack;
         if (id == HintId.PullBackOffer) return UltimateSettings.Available && UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
-        return true;
+        return !IsRetired(id);
     }
     // Shown again and again (PullBackHint decides when, and when it has been shown enough).
     public static bool Repeats(HintId id) { return id == HintId.PullBack; }
 
+    // Seen: written to disk now, not at the next batched save (a quit or a crash in the next 10 s would show it again).
+    // A handful of writes per save, ever.
     public static void MarkSeen(HintId id)
     {
         if (Seen(id)) return;
         PlayerPrefs.SetInt(KeyOf(id), 1);
-        PrefsSaver.MarkDirty();
+        PrefsSaver.SaveNow();
     }
 
     public static bool AllSeen
@@ -144,7 +164,7 @@ public static class FirstTimeHints
         }
     }
 
-    // Every hint fires again (Options > Tutorial, the Season 2 restart).
+    // Every hint fires again: a new save (the Season 2 restart). Options > Tutorial does not (it replays the cold open only).
     public static void ResetAll()
     {
         foreach (string k in AllKeys()) PlayerPrefs.DeleteKey(k);
@@ -189,19 +209,19 @@ public static class FirstTimeHints
     public static bool MaySelfPause(int used, float seconds) { return seconds > 0f && used < SelfPauseCap; }
 }
 
-// "PULL BACK TO FIRE", with backoff (FirstTimeHints' PullBack chip; FirstTimeHintsRunner watches the bank).
+// "PULL BACK TO FIRE" (FirstTimeHints' PullBack chip; FirstTimeHintsRunner watches the bank).
 //
-// The chip shows the FIRST time an ultimate is charged and held, and then a few times more, each further apart: after
-// a show, the next Gaps[shows] charges pass without one. It stops for good after MaxShows shows, or as soon as the
-// pilot has fired MasteredPulls ultimates by pulling (they have it). Counted in charges, not seconds or runs, so a
-// pilot who rarely charges is not nagged and one who never pulls is reminded on charges 1, 3, 6 and 11.
+// ONCE PER SAVE (2026-12-14; it was a backoff that showed on charges 1, 3, 6 and 11, and so came back run after run):
+// the chip shows the first time an ultimate is charged and held, and never again. It never shows at all to a pilot who
+// has already fired one by pulling (MasteredPulls) -- the cold open's own pull counts (UltimateSettings.OnTutorialPull),
+// so a pilot who just passed lesson two is not taught it again. The backoff (Gaps) stays for a MaxShows above 1.
 //
-// Three small PlayerPrefs counters, device-local like every hint bit; Options > Tutorial clears them (ResetAll).
+// Three small PlayerPrefs counters, synced with the save like every hint bit (ProgressSnapshot.CounterKeys).
 public static class PullBackHint
 {
     public const string ShowsKey = "hint_pullback_shows", SkippedKey = "hint_pullback_skipped", PullsKey = "hint_pullback_pulls";
-    public const int MaxShows = 4, MasteredPulls = 3;
-    // Charges that pass without the chip after show number i + 1 (so the shows land on charges 1, 3, 6, 11).
+    public const int MaxShows = 1, MasteredPulls = 1;
+    // Charges that pass without the chip after show number i + 1 (with MaxShows 4 the shows landed on charges 1, 3, 6, 11).
     public static readonly int[] Gaps = { 1, 2, 4 };
 
     public static readonly string[] AllKeys = { ShowsKey, SkippedKey, PullsKey };

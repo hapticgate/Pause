@@ -7,7 +7,9 @@ using UnityEngine.UI;
 // FIRST FLIGHT: the one-time hints of the first real runs (FirstTimeHints, FirstTimeHintsRunner; docs/tutorial.md).
 //   - the table: the eleven hints of the approved mock, one save bit each, short lines that agree with the game's
 //     own numbers, a self-pause only where the mock has one;
-//   - the save bits: seen once, forever; Options > Tutorial clears them all (and asks for the cold open again);
+//   - the save bits: seen once per save, forever, written at once, carried by the cloud save; a replay (Replay after a
+//     death, the next run, Options > Tutorial) never shows a seen hint again; a fresh save still shows every one;
+//   - the trim: the retired lines never fire (they count as seen), the kept ones are the ones a pilot cannot work out;
 //   - the live chip on a fake clock: fires once, stays up for its reading time (1.2 s + .06 s a character, at least
 //     3 s), queues behind another chip with air between them, an urgent hint takes the chip (and the one it cut off
 //     comes back), a flood is dropped without being marked seen, nothing shows while a banner or a scripted moment owns
@@ -51,6 +53,8 @@ public static class FirstTimeHintsTest
             ChipFits();
             Store();
             OptionsReplay();
+            OncePerSave();
+            Trimmed();
             ChipLife();
             PausedReading();
             Queue();
@@ -102,6 +106,7 @@ public static class FirstTimeHintsTest
         ClearBits();
         var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
         runner.SendMessage("Awake");
+        Unretire(runner);
         now = 100f; worldRunning = true; scripted = false; gamePaused = false; covered = false;
         runner.Now = () => now;
         runner.Paused = () => gamePaused;
@@ -114,6 +119,13 @@ public static class FirstTimeHintsTest
     }
 
     static readonly Vector2 Low = new Vector2(100f, 10f);
+
+    // The retired lines never fire in a run (Trimmed checks that), but they are still ordinary chips: the chip's own
+    // mechanics (queue, reading time, banner, urgent cut-off) are checked on them. Unseen here unless their bit is set.
+    static void Unretire(FirstTimeHintsRunner runner)
+    {
+        foreach (var id in FirstTimeHints.Retired) runner.SeenForTests(id, FirstTimeHints.Seen(id));
+    }
 
     // Advance the fake clock by `seconds` in 1/30 s frames, finger `pressed` at `at`.
     static void Step(FirstTimeHintsRunner runner, float seconds, bool pressed, Vector2 at)
@@ -169,7 +181,7 @@ public static class FirstTimeHintsTest
         Check("every line is one short line (longest " + longest + " characters, at most 48) with something emphasised, and a stated trigger", lines && marks && triggers);
 
         Check("a self-pause only where the mock has one, all one length (" + FirstTimeHints.SelfPauseSeconds + " s): the first enemy, a mine's warning line, the first elite",
-              FirstTimeHints.SelfPauseSeconds == 3.5f && FirstTimeHints.Def(HintId.Blink).selfPause == FirstTimeHints.SelfPauseSeconds &&
+              FirstTimeHints.SelfPauseSeconds == 2.5f && FirstTimeHints.Def(HintId.Blink).selfPause == FirstTimeHints.SelfPauseSeconds &&
               FirstTimeHints.Def(HintId.MineLaser).selfPause == FirstTimeHints.SelfPauseSeconds &&
               FirstTimeHints.Def(HintId.Elite).selfPause == FirstTimeHints.SelfPauseSeconds && SelfPauseCount() == 3);
         Check("a ring marks the enemy and the elite while it holds", FirstTimeHints.Def(HintId.Blink).ring && FirstTimeHints.Def(HintId.Elite).ring && !FirstTimeHints.Def(HintId.MineLaser).ring);
@@ -189,7 +201,10 @@ public static class FirstTimeHintsTest
         // the lines say what the game does
         var probe = new GameObject("~probe").AddComponent<movePlayer>();
         Check("\"5 pauses a run\" is the run's allotment", FirstTimeHints.Def(HintId.PauseLimit).line.Contains("*" + score.RealRunPauses + " pauses*"));
-        Check("\"blinks every 1 s\" is the no-pause blink cooldown", FirstTimeHints.Def(HintId.OutOfPauses).line.Contains("every " + probe.teleportCooldown.ToString("0") + " s"));
+        Check("out of pauses, the line says how to get one back (the refill the retired 2-pauses line used to name)",
+              FirstTimeHints.Def(HintId.OutOfPauses).line == "*Out of pauses*. *Red atoms* give one back" &&
+              FirstTimeHints.Def(HintId.PauseLimit).line.Contains("Red atoms give one back"));
+        Check("the blink line names the two moves, short", FirstTimeHints.Def(HintId.Blink).line == "*Let go* to stop time. *Tap* to blink");
         Check("\"a heart and 5 speed\" is the hit slowdown", FirstTimeHints.Def(HintId.FirstHit).line.Contains("*" + HitSlowdown.HitLossHud + " speed*"));
         Check("\"a blink hits for 2 hearts\" is what a pause jump costs an elite", FirstTimeHints.Def(HintId.Elite).line.Contains("for " + EliteShip.TeleportHearts + " hearts"));
         Check("no hint names pink: only Space may, and a hint can fire in any world", NoPink());
@@ -302,13 +317,105 @@ public static class FirstTimeHintsTest
         ColdOpen.LoadHome = loads.Add;
         Check("before: the tutorial is done, nothing is due", ColdOpen.Done && !ColdOpen.Due && FirstTimeHints.AllSeen);
         leaderboard.ReplayTutorial();
-        Check("Options > Tutorial: every hint fires again, and the home screen is asked to play the cold open",
-              !FirstTimeHints.AllSeen && !FirstTimeHints.Seen(HintId.StarDust) && loads.Count == 1 && loads[0] == IntroLaunch.HomeScene &&
+        Check("Options > Tutorial: the home screen is asked to play the cold open, and no hint already seen fires again",
+              FirstTimeHints.AllSeen && FirstTimeHints.Seen(HintId.Blink) && FirstTimeHints.Seen(HintId.Elite) && loads.Count == 1 && loads[0] == IntroLaunch.HomeScene &&
               IntroLaunch.Replay && IntroLaunch.Holding && ColdOpen.Due);
         Check("... without touching progress: the tutorial flag stays set", ColdOpen.Done && PlayerPrefs.GetString(ColdOpen.DoneKey) == "true");
         Check("that home load plays the intro once (on its lit sign), and any later one does not",
               IntroLaunch.SceneLoaded(IntroLaunch.HomeScene) && !IntroLaunch.SceneLoaded(IntroLaunch.HomeScene) && !IntroLaunch.Replay && !ColdOpen.Due);
         IntroLaunch.Reset();
+        ClearBits();
+    }
+
+    // ONCE PER SAVE (user, 2026-12-14: "the replay replays tutorials that were already done"): a fresh save meets each
+    // kept hint once; Replay after a death, the next run, the cloud save and Options > Tutorial never bring one back.
+    static void OncePerSave()
+    {
+        ClearBits();
+        PlayerPrefs.SetString(ColdOpen.DoneKey, "true");
+        var first = NewRunner();
+        first.Tick(now, true, Low);
+        int saves = PrefsSaver.SaveCount;
+        Check("a fresh save: the first enemy's hint shows, its bit is set and written to disk at once (not at the next batched save)",
+              first.Fire(HintId.Blink) && first.Showing && FirstTimeHints.Seen(HintId.Blink) && PrefsSaver.SaveCount == saves + 1 && !PrefsSaver.Dirty);
+        first.Clear();   // the pilot dies: the run is over
+
+        // Replay (the death screen): the run state is cleared and gameS1 loads again, with a new runner from the bits
+        buttonClicks.PrepareReplay();
+        var replay = NewRunnerKeepingBits();
+        replay.Tick(now, true, Low);
+        Check("Replay after a death: the hint already seen never fires again, nor holds the world",
+              !replay.Fire(HintId.Blink) && !replay.Showing && !replay.HoldsWorld && replay.SelfPausesUsed == 0);
+        Check("... while one not yet met still does", replay.Fire(HintId.Elite) && replay.Shown == HintId.Elite);
+        replay.Clear();
+
+        // the cloud save carries the bits (merged by max): a save restored on this or another device teaches nothing twice
+        var snap = ProgressSnapshot.Capture(1000);
+        ClearBits();
+        Check("the device lost its bits (a reinstall): nothing seen", !FirstTimeHints.Seen(HintId.Blink) && !FirstTimeHints.Seen(HintId.Elite));
+        snap.Apply();
+        Check("the save comes back from the cloud: its hints are seen again, the rest are not",
+              FirstTimeHints.Seen(HintId.Blink) && FirstTimeHints.Seen(HintId.Elite) && !FirstTimeHints.Seen(HintId.OutOfPauses) &&
+              ProgressSnapshot.CounterKeys().Contains(FirstTimeHints.KeyOf(HintId.Blink)) && ProgressSnapshot.CounterKeys().Contains(PullBackHint.PullsKey));
+        var merged = ProgressMerge.Merge(ProgressSnapshot.Capture(1000), ProgressSnapshot.Fresh(2000));
+        Check("... and a merge with a save that has not seen them keeps them seen", merged.counters != null &&
+              System.Array.Exists(merged.counters, c => c.key == FirstTimeHints.KeyOf(HintId.Blink) && c.value == 1));
+        var s1 = Season2Migration.Clone(snap);
+        Season2Migration.ResetTutorial(s1);
+        Check("a season restart (a new save) takes them out of the save with the tutorial flag",
+              !s1.hasDoneTut && !System.Array.Exists(s1.counters, c => c.key == FirstTimeHints.KeyOf(HintId.Blink)));
+
+        // Options > Tutorial: the cold open again, never the hints
+        foreach (var h in FirstTimeHints.Table) FirstTimeHints.MarkSeen(h.id);
+        IntroLaunch.Reset();
+        var loads = new List<string>();
+        ColdOpen.LoadHome = loads.Add;
+        leaderboard.ReplayTutorial();
+        var after = NewRunnerKeepingBits();
+        after.Tick(now, true, Low);
+        bool none = true;
+        foreach (var h in FirstTimeHints.Table) none &= !after.Fire(h.id);
+        Check("Options > Tutorial, then the run it ends in: not one hint shows again", none && !after.Showing && after.Queued == 0 && FirstTimeHints.AllSeen);
+        IntroLaunch.Reset();
+        Object.DestroyImmediate(after.gameObject);
+
+        // a fresh save (the Season 2 restart's ResetAll) still shows everything kept
+        FirstTimeHints.ResetAll();
+        var fresh = NewRunnerKeepingBits();
+        bool all = true;
+        foreach (var h in FirstTimeHints.Table)
+            if (!FirstTimeHints.IsRetired(h.id) && FirstTimeHints.Applies(h.id)) { fresh.SeenForTests(h.id, false); all &= !FirstTimeHints.Seen(h.id); }
+        fresh.Tick(now, true, Low);
+        Check("a fresh save: every kept hint is unseen, and the first one fires", all && !FirstTimeHints.AllSeen && fresh.Fire(HintId.Blink) && fresh.Showing);
+        Object.DestroyImmediate(fresh.gameObject);
+        PlayerPrefs.DeleteKey(ColdOpen.DoneKey);
+        ClearBits();
+    }
+
+    // THE TRIM (user, 2026-12-14: "tone back some of the more intuitive tutorial points"): what a pilot works out alone
+    // never fires; the let-go / blink mechanic and the real threats stay, with a shorter freeze.
+    static void Trimmed()
+    {
+        var retired = new[] { HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.FirstHit, HintId.Shield, HintId.BossWarning, HintId.Codex };
+        bool same = FirstTimeHints.Retired.Length == retired.Length;
+        foreach (var id in retired) same &= FirstTimeHints.IsRetired(id) && !FirstTimeHints.Applies(id);
+        Check("retired: star dust, shot atoms, the 2-pauses warning, the first hit, the shield, BOSS INCOMING, the codex", same);
+        Check("kept: the blink (first enemy), out of pauses, the rail mine, the elite",
+              FirstTimeHints.Applies(HintId.Blink) && FirstTimeHints.Applies(HintId.OutOfPauses) && FirstTimeHints.Applies(HintId.MineLaser) &&
+              FirstTimeHints.Applies(HintId.Elite) && !FirstTimeHints.IsRetired(HintId.PullBack) && !FirstTimeHints.IsRetired(HintId.PullBackOffer));
+
+        ClearBits();
+        if (FirstTimeHints.Runner != null) Object.DestroyImmediate(FirstTimeHints.Runner.gameObject);
+        var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
+        runner.SendMessage("Awake");
+        runner.Now = () => now; runner.Paused = () => false; runner.WorldRunning = () => true; runner.Scripted = () => false; runner.Covered = () => false;
+        bool silent = true;
+        foreach (var id in retired) silent &= !runner.Fire(id);
+        Check("a fresh save's run: a retired line never fires, nothing shows, and its bit stays unset",
+              silent && !runner.Showing && runner.Queued == 0 && !FirstTimeHints.Seen(HintId.StarDust));
+        foreach (var h in FirstTimeHints.Table) if (FirstTimeHints.Applies(h.id)) FirstTimeHints.MarkSeen(h.id);
+        Check("the kept ones seen: nothing left to teach (no runner rides the next run)", FirstTimeHints.AllSeen);
+        Object.DestroyImmediate(runner.gameObject);
         ClearBits();
     }
 
@@ -405,6 +512,7 @@ public static class FirstTimeHintsTest
         var runner = new GameObject(FirstTimeHintsRunner.ObjectName).AddComponent<FirstTimeHintsRunner>();
         foreach (var kv in bits) if (kv.Value != 0) PlayerPrefs.SetInt(kv.Key, kv.Value);
         runner.SendMessage("Awake");
+        Unretire(runner);
         runner.Now = () => now;
         runner.Paused = () => gamePaused;
         runner.WorldRunning = () => worldRunning;
@@ -552,10 +660,10 @@ public static class FirstTimeHintsTest
               runner.Fire(HintId.MineLaser) && runner.SelfPausing && runner.HoldsWorld && runner.FreePress && FirstTimeHints.HoldsWorld && FirstTimeHints.FreePress &&
               runner.SelfPausesUsed == 1 && ColdOpenAudio.Plays(ColdOpenAudio.Sound.Catch) == 1 && !runner.PressOnChip);
         gamePaused = true;   // the held world is a frozen clock (timeScale 0): the chip's reading time waits, as in a run
-        Step(runner, 3.4f, true, Low);
-        Check("still held at 3.4 s (finger down the whole time: the ship may still be moved, nothing is spent)", runner.HoldsWorld && runner.FreePress);
+        Step(runner, FirstTimeHints.SelfPauseSeconds - .1f, true, Low);
+        Check("still held just before " + FirstTimeHints.SelfPauseSeconds + " s (finger down the whole time: the ship may still be moved, nothing is spent)", runner.HoldsWorld && runner.FreePress);
         Step(runner, .2f, true, Low);
-        Check("released by itself after 3.5 s; the chip stays to be read", !runner.HoldsWorld && !runner.SelfPausing && !runner.FreePress && runner.Showing);
+        Check("released by itself after " + FirstTimeHints.SelfPauseSeconds + " s; the chip stays to be read", !runner.HoldsWorld && !runner.SelfPausing && !runner.FreePress && runner.Showing);
         gamePaused = false;
 
         var paused = NewRunner();
@@ -712,7 +820,7 @@ public static class FirstTimeHintsTest
         runner.Tick(now, true, Low);
         runner.Fire(HintId.Blink, null, enemy);
         Step(runner, .4f, true, Low);
-        Check("the first enemy closes in: the world holds (up to 3.5 s), the PAUSED glow bars are the chip's icon, the ring is on the enemy",
+        Check("the first enemy closes in: the world holds (up to 2.5 s), the PAUSED glow bars are the chip's icon, the ring is on the enemy",
               runner.HoldsWorld && runner.Ring.enabled && runner.Glyph.gameObject.activeInHierarchy && !runner.Box.Find("BarA").GetComponent<Image>().enabled &&
               !runner.Box.Find("Icon").GetComponent<Image>().enabled);
         Step(runner, .2f, false, Low);
