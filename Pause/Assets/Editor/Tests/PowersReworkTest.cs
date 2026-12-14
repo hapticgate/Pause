@@ -50,6 +50,7 @@ public static class PowersReworkTest
         CapacitorDumpFiresTheRail();
         IonBatteryAddsPauses();
         IonLaserSweeps();
+        IonLaserClearsHalfTheShots();
         PhaseCloakGhostsTheHull();
         FrostNovaFreezesAndShatters();
         GoldMagnetDoublesDust();
@@ -377,6 +378,34 @@ public static class PowersReworkTest
         Check("and no slow-time on the world", Mathf.Approximately(Time.timeScale, 1f));
         Teardown(ion);
         score.pauseCounter = 0;
+    }
+
+    // The user: "the ion lancers attack should clear about 50% of projectiles when the ultimate is triggered".
+    static void IonLaserClearsHalfTheShots()
+    {
+        FreshScene();
+        var ion = Ship(5);
+        // six shots at rising distance from the nose (the ship sits at y -3), and a landed pool right by it
+        var shots = new[] { Shot(0f, -1.5f), Shot(1f, -1f), Shot(-1.2f, -.5f), Shot(2f, 1f), Shot(-2f, 2f), Shot(1f, 3f) };
+        var pool = Shot(.3f, -2f, HostileShots.Fixed);
+        Check("the clear share is one half", Mathf.Approximately(ShipAttackRunner.IonShotClearShare, .5f));
+        ion.Runner.Fire();
+        int gone = 0;
+        foreach (var x in shots) if (!x.live) gone++;
+        Check("firing the ion laser clears half the shots on screen (" + gone + " of 6)", gone == 3);
+        Check("the three nearest the ship go first", !shots[0].live && !shots[1].live && !shots[2].live);
+        Check("the far half is left for the pilot to dodge", shots[3].live && shots[4].live && shots[5].live);
+        Check("a landed pool is not a shot and stays", pool.live);
+        Unreg(shots);
+        Unreg(pool);
+        Teardown(ion);
+        var lone = Shot(0f, 0f);
+        int n = HostileShots.ClearNearestShare(Vector2.zero, new Rect(-5f, -5f, 10f, 10f), ShipAttackRunner.IonShotClearShare);
+        Check("a lone shot on screen is cleared (half rounds up)", n == 1 && !lone.live);
+        var outside = Shot(20f, 0f);
+        n = HostileShots.ClearNearestShare(Vector2.zero, new Rect(-5f, -5f, 10f, 10f), ShipAttackRunner.IonShotClearShare);
+        Check("a shot off screen is not counted or cleared", n == 0 && outside.live);
+        Unreg(lone, outside);
     }
 
     static void IonLaserSweeps()

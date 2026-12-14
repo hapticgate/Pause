@@ -4,7 +4,8 @@ using UnityEngine;
 // The attack roster v3 verbs of the three top-price hulls and the premium Paragon (the rest of the
 // runner is ShipAttacks.cs):
 //
-//   Ion Lancer   ION LASER      a thin laser leaves the nose and sweeps the screen, burning what it crosses
+//   Ion Lancer   ION LASER      a thin laser leaves the nose and sweeps the screen, burning what it crosses;
+//                               firing it clears half the enemy shots on screen, nearest the ship first
 //   Jade Phantom FROST NOVA     a frost ring grows over the screen; what it reaches freezes, then shatters
 //   Gold Warden  WARDEN SENTRIES sentry pods launch from the ship, deploy across the screen and shoot
 //   Paragon      NUKE           a warhead drops in onto the impact point, blinks and detonates: a red shockwave kills
@@ -152,8 +153,12 @@ public partial class ShipAttackRunner
         return -dir * half + dir * 2f * half * Mathf.Clamp01(prog);
     }
 
+    // The share of the enemy shots on screen the ion laser clears the moment it fires, nearest the ship first.
+    public const float IonShotClearShare = .5f;
+
     void StartIon(AttackRun run, Vector3 nose)
     {
+        HostileShots.ClearNearestShare(nose, ShipTargets.View(), IonShotClearShare);
         // the side with more targets goes first
         ShipTargets.Collect(targets);
         int left = 0, right = 0;
