@@ -218,7 +218,7 @@ public static class WorldPaceTest
 
     static void TimeToBoss()
     {
-        Check("each baseline level reaches its boss after 160 seconds (120 + a minute, then 20 s less: user 2026-11-28)", WorldManager.BaselineWorldSeconds == 160f);
+        Check("each baseline level reaches its boss after 190 seconds (160, then about 30 s longer: user 2026-12-13)", WorldManager.BaselineWorldSeconds == 190f);
         int[] starts = { 0, 5, 10, 20, 30 };
         for (int w = 0; w < WorldManager.LiveWorldCount; w++)
         {

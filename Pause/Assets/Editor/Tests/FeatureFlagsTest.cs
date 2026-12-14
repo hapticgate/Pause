@@ -402,7 +402,7 @@ public static class FeatureFlagsTest
         FeatureFlags.ResetAll();
         AltitudeTuning.Enabled = true;
         AltitudeSpeed.Enabled = false;
-        AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = Mathf.Max(0f, 160f - clock) };
+        AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock) };
         AltitudeChange.BannerOverride = s => { };
         DevActions.ClockOverride = c => clock = c;
         try
@@ -528,7 +528,7 @@ public static class FeatureFlagsTest
         const float dt = 1f / 60f;
         AltitudeTuning.Enabled = true;
         AltitudeSpeed.Enabled = false;
-        AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = Mathf.Max(0f, 160f - clock) };
+        AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock) };
         AltitudeChange.BannerOverride = s => { };
         DevActions.ClockOverride = c => clock = c;
         try

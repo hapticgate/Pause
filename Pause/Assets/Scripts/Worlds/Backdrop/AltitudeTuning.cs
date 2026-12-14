@@ -6,7 +6,7 @@ using UnityEngine;
 //
 //   Enabled         the global switch: false ships the feature dark (nothing dives, nothing changes, every hook reads 1).
 //   Plan(world)     per world: the low altitude (LowZoom, the GroundZoom the ground is drawn at down there) and when, on the
-//                   level clock (WorldManager.LevelClockSeconds: 0 on arrival, 160 at the boss for every ship), the dive
+//                   level clock (WorldManager.LevelClockSeconds: 0 on arrival, 190 at the boss for every ship), the dive
 //                   starts and the climb starts. Space has no ground: no plan (no dive).
 //   MaxScale        ART QUALITY: the dive never draws the ground more than this many times larger than at cruise. The ground
 //                   tiles are 896 px for two columns; at cruise a texel is ~1.2 phone pixels, at 1.5x ~1.8, still under the
@@ -48,8 +48,8 @@ public static class AltitudeTuning
 
     // ---- gameplay down low ----
     // THE STAR DUST SHOWER: star dust is released x this while the low pass runs (PickupRules.StarDustRate). A light bonus
-    // (user, playtest 2026-11-30: x4 was "too much"): 40 s at x1.71 is 28 extra "dust seconds" on a world worth ~280 (160 s of
-    // level + ~40 s of boss at x3), about +10% star dust a planet; +14% on a low boss world, whose 15 s of warning down low
+    // (user, playtest 2026-11-30: x4 was "too much"): 40 s at x1.71 is 28 extra "dust seconds" on a world worth ~310 (190 s of
+    // level + ~40 s of boss at x3), about +9% star dust a planet; +13% on a low boss world, whose 15 s of warning down low
     // count too. A visible lift, not a windfall. (x1.65 over the first cut's 45 s: the same dust in the shorter pass.)
     public const float LowDustRate = 1.71f;
     // THE DENIED CLIMB AS A HIT (AltitudeDenied; user, playtest 2026-11-30: "doesnt feel as scary as it should"). Seconds
@@ -121,9 +121,9 @@ public static class AltitudeTuning
         return lockLine != null && lockLine.StartsWith("ASCENT DENIED") ? LockKicker : DangerCard.Kicker("WARNING", "ALTITUDE");
     }
     // A low boss world dives LATER, so its pass before the denied climb is as long as everyone's (40 s of threat), and the
-    // 15 s of warning down low come on top: 99.1 the dive, 101.5 low, 141.5 "ASCENDING", 143.5-144.7 the denied climb,
-    // 145 the warning, 160 the boss.
-    public const float LowBossDiveAt = 160f - LowBossAttemptLead - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 99.1
+    // 15 s of warning down low come on top: 129.1 the dive, 131.5 low, 171.5 "ASCENDING", 173.5-174.7 the denied climb,
+    // 175 the warning, 190 the boss. (Anchored to the boss: a longer level adds its time before the dive.)
+    public const float LowBossDiveAt = WorldManager.BaselineWorldSeconds - LowBossAttemptLead - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 129.1
     // Two lines (WorldBanner sets the second smaller), shown in WorldBanner.Style.Alarm.
     public static string LockBanner(string world)
     {
@@ -196,23 +196,24 @@ public static class AltitudeTuning
         public bool Valid => lowZoom > 0f && climbAt > diveAt;
     }
 
-    // The level clock runs 0..160 (WorldManager.BaselineWorldSeconds) for every ship; the boss warning comes up 30 s before the
-    // boss, at 130. THE PASS IS THE LAST STRETCH BEFORE THE BOSS: 40 s of threat (user, 2026-11-30: first "about 1min long",
+    // The level clock runs 0..190 (WorldManager.BaselineWorldSeconds) for every ship; the boss warning comes up 30 s before the
+    // boss, at 160. The pass is anchored to the boss, so a longer level (160 -> 190, user 2026-12-13) adds cruise before the dive.
+    // THE PASS IS THE LAST STRETCH BEFORE THE BOSS: 40 s of threat (user, 2026-11-30: first "about 1min long",
     // then "dont make level longer instead make the 1 min decent to last about 45 seconds" with the ship slowed to 20, which
     // makes it feel longer: AltitudeSpeed; then "maybe going down 40 seconds instad of 45 is good"). Its end is where it
     // always was -- "we raise up and see the boss incoming":
-    //     79.6  "DESCENDING"             81.6  the dive (2.4 s, barrel roll; the speed eases down to 20)
-    //     84.0  low: cannons, elites, the shower, x1.5
-    //    124.0  wind-down, "ASCENDING"  126.0  the climb (2.6 s, barrel roll, the dust vacuum; the speed eases back)
-    //    128.6  cruise: the tally (1.3 s); the boss warning comes up at 130
+    //    109.6  "DESCENDING"            111.6  the dive (2.4 s, barrel roll; the speed eases down to 20)
+    //    114.0  low: cannons, elites, the shower, x1.5
+    //    154.0  wind-down, "ASCENDING"  156.0  the climb (2.6 s, barrel roll, the dust vacuum; the speed eases back)
+    //    158.6  cruise: the tally (1.3 s); the boss warning comes up at 160
     // 40 s of threat down low (42 with the wind-down), 47 s from the dive to cruise. The same on every world, so the shower
     // and the x1.5 are worth the same everywhere; only the height differs.
     public const float ThreatSeconds = 40f;
     // THE PASS FLIES SLOW (AltitudeSpeed): the ship's speed is brought down to this over the dive (HUD 20, a boss fight's 20),
     // held there, and brought back to exactly what it was on the climb.
     public const float LowSpeed = .20f;
-    public const float PassClimbAt = 160f - ClimbLeadSeconds;   // 126
-    public const float PassDiveAt = PassClimbAt - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 81.6
+    public const float PassClimbAt = WorldManager.BaselineWorldSeconds - ClimbLeadSeconds;   // 156
+    public const float PassDiveAt = PassClimbAt - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 111.6
     public static readonly Plan[] Plans =
     {
         new Plan { world = "Frost",   lowZoom = .70f, diveAt = PassDiveAt, climbAt = PassClimbAt,
@@ -221,11 +222,11 @@ public static class AltitudeTuning
                    story = "dives into the canopy gap over the river and the swallowed city" },
         new Plan { world = "Ember",   lowZoom = .70f, diveAt = PassDiveAt, climbAt = PassClimbAt,
                    story = "drops through the ash deck over the lava fields" },
-        new Plan { world = "Tide",    lowZoom = .72f, diveAt = LowBossDiveAt, climbAt = 160f - LowBossAttemptLead,
+        new Plan { world = "Tide",    lowZoom = .72f, diveAt = LowBossDiveAt, climbAt = WorldManager.BaselineWorldSeconds - LowBossAttemptLead,
                    story = "comes down to wave-top height over the drowned city, and stays there: the Iron Kraken rises from the sea" },
         new Plan { world = "Storm",   lowZoom = .68f, diveAt = PassDiveAt, climbAt = PassClimbAt,
                    story = "sinks beneath the thunderhead deck: the shallowest pass (turbulence)" },
-        new Plan { world = "Desert",  lowZoom = .72f, diveAt = LowBossDiveAt, climbAt = 160f - LowBossAttemptLead,
+        new Plan { world = "Desert",  lowZoom = .72f, diveAt = LowBossDiveAt, climbAt = WorldManager.BaselineWorldSeconds - LowBossAttemptLead,
                    story = "drops out of the dust haze to skim the dunes, and stays there: the Dune-Eater erupts from the sand" },
     };
 

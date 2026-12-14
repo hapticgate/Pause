@@ -119,7 +119,7 @@ public static class GravityRunTest
         return wb;
     }
 
-    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, 160f - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
+    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
 
     static void StepLive(WorldBackdrop wb, float seconds, System.Action each = null)
     {
@@ -127,7 +127,7 @@ public static class GravityRunTest
         {
             wb.Step(Dt);
             clock += Dt * Time.timeScale;
-            secondsLeft = Mathf.Max(0f, 160f - clock);
+            secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             each?.Invoke();
         }
     }
@@ -272,7 +272,7 @@ public static class GravityRunTest
         {
             StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + .3f, each);
             float hostileFor = plan.climbAt - AltitudeTuning.WindDownSeconds - clock - .1f;
-            if (AltitudeTuning.LowBoss(world)) hostileFor = 160f - AltitudeTuning.LowBossAttemptLead - AltitudeTuning.WindDownSeconds - clock - .1f;
+            if (AltitudeTuning.LowBoss(world)) hostileFor = WorldManager.BaselineWorldSeconds - AltitudeTuning.LowBossAttemptLead - AltitudeTuning.WindDownSeconds - clock - .1f;
             StepLive(wb, hostileFor + AltitudeTuning.WindDownSeconds + .5f, each);
         }
         finally { EliteShip.Died = prevDied; }
@@ -384,7 +384,7 @@ public static class GravityRunTest
         };
         StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + .3f, each);
         float heldFor = plan.climbAt - AltitudeTuning.WindDownSeconds - clock - .1f;
-        if (AltitudeTuning.LowBoss(world)) heldFor = 160f - AltitudeTuning.LowBossAttemptLead - AltitudeTuning.WindDownSeconds - clock - .1f;
+        if (AltitudeTuning.LowBoss(world)) heldFor = WorldManager.BaselineWorldSeconds - AltitudeTuning.LowBossAttemptLead - AltitudeTuning.WindDownSeconds - clock - .1f;
         StepLive(wb, heldFor, each);
         float dripBound = GravityRunTuning.EliteDripSeconds.y + .5f;
         Check(world + ": THE DRIP -- shot down as they come, the pass's " + EliteDogfight.MaxPerPass + " are spent and still they come: " + EliteDogfight.Entered +
@@ -434,7 +434,7 @@ public static class GravityRunTest
         {
             frames++;
             wb.Step(Dt);
-            clock += Dt; secondsLeft = Mathf.Max(0f, 160f - clock);
+            clock += Dt; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             director.Tick(Dt);
             EliteSystem.Step(Dt);
             if (e == null || e.State == EliteState.Dead) break;
@@ -526,7 +526,7 @@ public static class GravityRunTest
         {
             frames++;
             wb.Step(Dt);
-            clock += Dt; secondsLeft = Mathf.Max(0f, 160f - clock);
+            clock += Dt; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             t += Dt;
             float c = Cover(AltitudeChange.Clouds, view);
             if (AltitudeSwallow.Swallowed > 0) { swallowAt = t; coverAtSwallow = c; break; }
@@ -566,12 +566,12 @@ public static class GravityRunTest
         int frames = 0, inWindow = 0, after = 0, wrong = 0, before = 0;
         string firstWrong = "";
         bool approached = false;
-        float end = AltitudeTuning.LowBoss(world) ? 160f - AltitudeTuning.LowBossAttemptLead + 1f : plan.climbAt + 3f;
+        float end = AltitudeTuning.LowBoss(world) ? WorldManager.BaselineWorldSeconds - AltitudeTuning.LowBossAttemptLead + 1f : plan.climbAt + 3f;
         while (clock < end && frames < 60 * 120)
         {
             frames++;
             wb.Step(Dt);
-            clock += Dt; secondsLeft = Mathf.Max(0f, 160f - clock);
+            clock += Dt; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             var pass = AltitudeChange.Pass;
             approached |= pass.WindDowns > 0;
             bool expected = !approached && (pass.Phase == AltitudePhase.Dive || pass.Phase == AltitudePhase.Low);

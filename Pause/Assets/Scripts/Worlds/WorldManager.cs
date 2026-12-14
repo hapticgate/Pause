@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 // A world is a fixed DISTANCE (speed x seconds of running flight), sized so
 // the baseline flight -- a regular ship in its stock colour, starting at
 // gameS1's speed 0 on the world's normal ramp -- reaches the boss after
-// BaselineWorldSeconds (160s). Faster flight gets there sooner: a high-end
+// BaselineWorldSeconds (190s). Faster flight gets there sooner: a high-end
 // ship or a pricier colour starts faster (ShipStartSpeed), a blue atom's
 // boost covers extra distance, and later loops arrive faster. Speed is capped
 // at SpeedRamp.Cap in every world, so the start speed is the lasting
@@ -59,7 +59,7 @@ public class WorldManager : MonoBehaviour
 
     // Seconds of unpaused flight a world takes at the baseline pace (see
     // above); each world's distance is what that flight covers.
-    public const float BaselineWorldSeconds = 160f;   // 2026-11-28 user: 20 s less to the boss (was 180: 120 + a minute)
+    public const float BaselineWorldSeconds = 190f;   // 2026-12-13 user: every level ~30 s longer (was 160; 180 before 2026-11-28)
 
     [Tooltip("On: a run begins at the furthest planet reached, so a planet you " +
              "have unlocked stays unlocked. Off: every run starts at Space and " +
@@ -311,7 +311,7 @@ public class WorldManager : MonoBehaviour
     public bool PortalIsOpen { get { return portalOpen; } }
 
     // How far through this visit's level the flight is, on the baseline
-    // world's clock: 0 on arrival, BaselineWorldSeconds (160) at the boss.
+    // world's clock: 0 on arrival, BaselineWorldSeconds (190) at the boss.
     // It is the share of this visit's flight time already flown (flown /
     // (flown + SecondsLeftInWorld)), so a stock start reads its real seconds
     // and a faster start (ShipStartSpeed, loops) runs through the same
@@ -899,7 +899,7 @@ public class WorldManager : MonoBehaviour
 
     // ---- developer ----------------------------------------------------------
 
-    // DESCENT RUSH (DescentDev): the level is moved to `clock` on the level clock (0..160) -- forward to just before the
+    // DESCENT RUSH (DescentDev): the level is moved to `clock` on the level clock (0..190) -- forward to just before the
     // altitude change's pass, or back to it for a replay. The flight time of the visit is kept (what was flown plus what is
     // left), only its split moves, so every system that paces itself on the level clock or on the seconds to the boss just
     // finds itself there. Nothing happens outside a level in flight.

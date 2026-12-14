@@ -24,8 +24,8 @@ public static class FirstFlightRamp
 {
     // ---- tuning (everything in one place; seconds are seconds of spawning in World 1: from the calm window's end) ----
     //
-    // RampSeconds 75: the normal Space level reaches its "Asteroid field" phase at ~60 s and its boss warning at
-    // 130 s (boss at 160 s), so by 75 s the run is on the normal curve with 55 s of ordinary play before the warning.
+    // RampSeconds 75: the normal Space level reaches its "Asteroid field" phase at ~70 s and its boss warning at
+    // 160 s (boss at 190 s), so by 75 s the run is on the normal curve with 85 s of ordinary play before the warning.
     public const float RampSeconds = 75f;
     // The spawn rate against normal at the first second: 40 %. With the warm-up phase's 2.4 - 3.4 s enemy interval
     // that is one enemy every ~7 s at the start (the blink hint's enemy), ~4.7 s at 30 s, normal from 75 s.
@@ -37,7 +37,7 @@ public static class FirstFlightRamp
     // 3 - 4.2 s, then .8 s of air before the next: FirstTimeHints.DwellSeconds, GapSeconds):
     public const float HazardAt = 40f;   // the asteroid field and world hazards: after star dust and the first shot atom
     public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
-    public const float EliteAt = 85f;    // elites: last, on the normal curve, 45 s before the boss warning (normal: from 20 s)
+    public const float EliteAt = 85f;    // elites: last, on the normal curve, 75 s before the boss warning (normal: from 20 s)
 
     public const string PrefsKey = "first_flight_ramp_due";
     public enum Held { Hazard, Mine, Elite }

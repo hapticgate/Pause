@@ -25,18 +25,20 @@ Tests: `AltitudeChangeTest`, `AltitudeLowPassTest`, `LowBossTest`.
 
 ## The pass
 
-All times are on the **level clock** (`WorldManager.LevelClockSeconds`, 0 to 160 for every ship; a fast ship goes through
-the same shape proportionally sooner). The boss warning is 30 s, so it comes up at 130.
+All times are on the **level clock** (`WorldManager.LevelClockSeconds`, 0 to 190 for every ship; a fast ship goes through
+the same shape proportionally sooner). The boss warning is 30 s, so it comes up at 160. The pass is anchored to the boss
+(`AltitudeTuning` reads `WorldManager.BaselineWorldSeconds`), so when the level grew from 160 to 190 s (user, 2026-12-13:
+"make each level about 30 seconds longer") the 30 s went into cruise before the dive and the pass itself is unchanged.
 
 | Clock | What happens |
 |-------|--------------|
-| 79.6  | "DESCENDING" (2 s) |
-| 81.6  | the **dive**, 2.4 s, safe from its first frame to the bottom: the board swallowed by the cloud, the grab (.3 s), the sway and shake building to the punch, two barrel rolls, the nose-down pitch and engine flare, three layers of cloud rushing past, the punch (whiteout, whoosh, kick) at 82.8, wisps; the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
-| 84.0  | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
-| 124.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
-| 126.0 | the **climb**, 2.6 s: barrel roll (safe), the clouds run back (lighter), the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
-| 128.6 | **cruise**: the x1.5 ends, the tally banner (two lines: "LOW PASS" / "+2,340  85 DUST", 1.3 s) |
-| 130.0 | the boss warning. No ordinary wave comes in between |
+| 109.6 | "DESCENDING" (2 s) |
+| 111.6 | the **dive**, 2.4 s, safe from its first frame to the bottom: the board swallowed by the cloud, the grab (.3 s), the sway and shake building to the punch, two barrel rolls, the nose-down pitch and engine flare, three layers of cloud rushing past, the punch (whiteout, whoosh, kick) at 112.8, wisps; the music sweep, the rumble; **the speed eases down to 20**. Ordinary spawning stops here |
+| 114.0 | **low**: the cannon barrage, dogfighting elites, the dust shower, x1.5, at speed 20 |
+| 154.0 | **wind-down**, 2 s: "ASCENDING"; the cannons stop, shells in flight finish, the elites break off for good |
+| 156.0 | the **climb**, 2.6 s: barrel roll (safe), the clouds run back (lighter), the shadow fades, the sweep, the rumble; the **dust vacuum**; **the speed eases back to exactly what it was** |
+| 158.6 | **cruise**: the x1.5 ends, the tally banner (two lines: "LOW PASS" / "+2,340  85 DUST", 1.3 s) |
+| 160.0 | the boss warning. No ordinary wave comes in between |
 
 - **Length: 40 s of threat (`AltitudeTuning.ThreatSeconds`), 42 s down low, 47 s from the dive to cruise.** The first cut
   was 21.6 s; the playtest of 2026-11-30 asked for "about 1min", then for "about 45 seconds" with the ship slowed, so the
@@ -93,13 +95,13 @@ boss warning:
 
 | Clock | What happens |
 |-------|--------------|
-| 97.1  | "DESCENDING"; 99.1 the dive; 101.5 low: 40 s of threat, like every world |
-| 141.5 | the wind-down; the bombardment and the elites **keep coming** (user, 2026-11-30: "continue to get bombarded and elites showing up") |
-| 142.5 | "ASCENDING" on a climb's card: the lie (the player believes the climb is on) |
-| 143.5 | the climb is **tried**: the pull-up starts, a stalled half-roll (safe); the hull noses up, judders, its thrusters sputter; the card is **hacked** |
-| 144.3 | **denied**, as a hit (below), and on that frame the line slams in, alarm style: "ASCENT DENIED" over "THE SAND HAS US" (Desert) or "HULL SNAGGED" (Tide); the dogfight gets a fresh wave |
-| 145.0 | the boss warning, **15 s instead of 30**, with the ship still low and the **pass still on**: cannons, elites, the shower and x1.5 all continue |
-| 160.0 | the boss **comes out of the ground**. The cannons stop, shells finish, the elites break off, the bonus ends, the tally shows, the leftover dust is vacuumed in. The fight runs normally, at ground level |
+| 127.1 | "DESCENDING"; 129.1 the dive; 131.5 low: 40 s of threat, like every world |
+| 171.5 | the wind-down; the bombardment and the elites **keep coming** (user, 2026-11-30: "continue to get bombarded and elites showing up") |
+| 172.5 | "ASCENDING" on a climb's card: the lie (the player believes the climb is on) |
+| 173.5 | the climb is **tried**: the pull-up starts, a stalled half-roll (safe); the hull noses up, judders, its thrusters sputter; the card is **hacked** |
+| 174.3 | **denied**, as a hit (below), and on that frame the line slams in, alarm style: "ASCENT DENIED" over "THE SAND HAS US" (Desert) or "HULL SNAGGED" (Tide); the dogfight gets a fresh wave |
+| 175.0 | the boss warning, **15 s instead of 30**, with the ship still low and the **pass still on**: cannons, elites, the shower and x1.5 all continue |
+| 190.0 | the boss **comes out of the ground**. The cannons stop, shells finish, the elites break off, the bonus ends, the tally shows, the leftover dust is vacuumed in. The fight runs normally, at ground level |
 | after the win | "ALTITUDE RESTORED": a barrel roll and the climb, then the normal lift-off |
 
 - **The denied climb is a hit** (`AltitudeDenied`; the playtest: "doesnt feel as scary as it should"). On the world's
@@ -214,9 +216,14 @@ cannon while smoking and cause cannons to disable". The first cut only steered a
 it would have fallen on its own (.95 s), and the cannons are few and far apart, so most kills fell on open ground
 (`AltitudeLowPassTest` WreckOdds logs the old rule's rate over the real pass next to the new one's: `[LOWPASS] ODDS`).
 
-Now **every** elite the pilot shoots down (`EliteShip.Died`, the pilot's own kills; a shell's, a rail's or a crash's kill
-never counts) while a live cannon is on screen -- in the low pass, or in the dive once the cannons are seeded -- goes
-down onto one: the **nearest on screen** to where it was shot down, one ahead of the ship counting 1.6 nearer, one
+Every elite the pilot shoots down (`EliteShip.Died`, the pilot's own kills; a shell's, a rail's or a crash's kill
+never counts) while a live cannon is on screen -- in the low pass, or in the dive once the cannons are seeded -- falls as a
+wreck, and **about 40% of them** go down onto a cannon (user, 2026-12-13: "killing elites on low rides gives about 30 - 50 %
+chance to kill a connon on the floor vs garenteed like it is right now"). The chance is
+`GroundCannonTuning.EliteCannonKillChance` (.4; tune within .30 - .50), rolled per kill on the wrecks' own seeded stream
+(`GroundCannons.SeedWreckRoll`; the placement rng is untouched). A **miss** still falls the same way (burning, smoking, its
+death small) but crashes on open ground where it would have come down on its own (a medium blast), and the cannon fights
+on. A **hit** goes down onto one: the **nearest on screen** to where it was shot down, one ahead of the ship counting 1.6 nearer, one
 another wreck is already falling onto only when there is no other (a wreck whose cannon is wrecked under it steers for
 another). Only with no live cannon on screen does it crash on open ground (a medium blast).
 
@@ -230,7 +237,8 @@ the cannon is **dead for the rest of the pass** -- charred, knocked askew (-11 d
 round it, smoking steadily; it never turns, glints or fires again, its shells already in the air carry on, the ones
 still in its tubes never leave. Every piece is existing art; everything is pooled (4 wrecks, their fire, 112 smoke
 puffs): a kill, a fall and a crash allocate nothing, and nothing has a collider, so the pilot's weapons never touch a
-cannon. `AltitudeLowPassTest` (WreckCrash, WreckOdds) holds it; `EliteCrashPreview` renders it (Ember v2, Tide v3).
+cannon. `AltitudeLowPassTest` (WreckCrash, WreckOdds, WreckChance: the band, the seeded rate, a miss leaves the cannon
+alive, a hit disables it as before) holds it; `EliteCrashPreview` renders it (Ember v2, Tide v3).
 
 ### The warnings are subtle
 
@@ -353,8 +361,8 @@ board: its own silhouette, dark, running in along the path it will fly. A beat i
 
 - **Star dust shower: x1.71** while low (the first cut's x4 was "too much"; a boss fight is x3; x1.65 over the 45 s
   pass, raised so the 40 s pass pays the same). Over the 42 s down low that is about 30 extra "dust seconds": **about
-  +11% star dust a planet** on a world worth about 280 (the 160 s level plus 40 s of boss at x3). A low boss world's
-  pass runs 15 s longer (its warning), about +14% there.
+  +10% star dust a planet** on a world worth about 310 (the 190 s level plus 40 s of boss at x3; +11% on the old 160 s
+  level). A low boss world's pass runs 15 s longer (its warning), about +13% there.
 - **Score x1.5** on what the pilot earns down low: distance, kills, elites, star dust, atoms, blinks. It **adds** to a x2
   streak carried into the dive (user, 2026-11-30: "make 2+1.5 = 3.5x"): **x3.5** with the x2, x1.5 without it (they used to
   multiply, x3). One combined factor (`ScoreMultiplier.FactorFor`), applied once inside `RunScore`, after the chain and speed

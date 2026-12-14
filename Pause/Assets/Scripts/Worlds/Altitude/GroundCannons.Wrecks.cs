@@ -5,10 +5,11 @@ using UnityEngine;
 // while smoking and cause cannons to disable as part of the process"). GroundCannonTuning has the knobs.
 //
 // WHO FALLS. Every elite the PILOT shoots down (PilotKill: a shell's, a rail's or a crash's kill does not count) while
-// the cannons are up -- the low pass, or the dive once they have been seeded -- falls as a wreck. It goes for a cannon
-// whenever a live one is on screen: the nearest to where it was shot down, one ahead of the ship preferred, one that
+// the cannons are up -- the low pass, or the dive once they have been seeded -- falls as a wreck. With a live cannon on
+// screen it rolls GroundCannonTuning.EliteCannonKillChance (about 40%, user 2026-12-13; it was a sure thing before) on the
+// wrecks' own seeded stream (SeedWreckRoll): a hit goes for a cannon -- the nearest to where it was shot down, one ahead of the ship preferred, one that
 // another wreck is already falling onto only when there is no other. It falls to open ground only when no live cannon is
-// on screen. (It was rare before: a wreck only went for a cannon within 1.7 u of where it would have fallen on its own,
+// on screen, or when its roll missed (the cannon fights on). (It was rare before: a wreck only went for a cannon within 1.7 u of where it would have fallen on its own,
 // and the cannons are few and far apart -- AltitudeLowPassTest.WreckOdds measures it.)
 //
 // HOW IT READS. Its own hull, darkened, over WreckSeconds: shrinking away from the camera, spinning, a fire flickering on
@@ -53,6 +54,25 @@ public static partial class GroundCannons
     public static int WreckGroundCrashes { get; private set; }   // wrecks that came down on open ground
     public static int WrecksStarted { get; private set; }        // wrecks that began to fall
     public static int LastWreckTarget { get; private set; } = -1;
+    public static int WreckRolls { get; private set; }           // pilot kills that rolled for a cannon (one was on screen)
+    public static int WreckRollMisses { get; private set; }      // ... and missed: they crashed on open ground, the cannon lives
+    // THE ROLL: the share of pilot kills with a live cannon on screen that go down onto it (EliteCannonKillChance); tests may
+    // override it (1: the old sure thing, for the tests of where a wreck lands). Its own stream, seeded: placement's rng is untouched.
+    public static System.Func<float> CannonKillChanceOverride;
+    public static float CannonKillChance { get { return CannonKillChanceOverride != null ? CannonKillChanceOverride() : GroundCannonTuning.EliteCannonKillChance; } }
+    static System.Random wreckRng = new System.Random(System.Environment.TickCount);
+    public static void SeedWreckRoll(int seed) { wreckRng = new System.Random(seed); }
+    public static void ResetWreckRollCounters() { WreckRolls = 0; WreckRollMisses = 0; }
+    // Tests: the roll a pilot's kill with a cannon on screen makes (the same stream and counters), with nothing falling.
+    public static bool RollCannonKillForTests() { return RollCannonKill(); }
+    // One roll: true = the wreck goes down onto its cannon.
+    static bool RollCannonKill()
+    {
+        WreckRolls++;
+        bool hit = wreckRng.NextDouble() < CannonKillChance;
+        if (!hit) WreckRollMisses++;
+        return hit;
+    }
     public static int TrailLive { get { int n = 0; for (int i = 0; i < trail.Length; i++) if (trail[i].on) n++; return n; } }
     // Previews: the blasts and the sound in the editor too (TargetExplosion's flipbooks are ticked by the preview).
     public static bool PreviewFx;
@@ -102,24 +122,26 @@ public static partial class GroundCannons
         float size = ship.Def != null ? ship.Def.cellWorldSize : 1.5f;
         float deg = hull != null ? hull.transform.eulerAngles.z : 0f;
         int slot;
-        Crash(ship.Position, ship.Velocity, sprite, size, deg, ship.Def != null ? ship.Def.world : null, out slot);
+        Crash(ship.Position, ship.Velocity, sprite, size, deg, ship.Def != null ? ship.Def.world : null, true, out slot);
         if (slot >= 0) fallingFrom = ship;
     }
 
-    // Tests / previews: a wreck shot down at `at` moving `vel`. Returns the cannon it falls onto (-1: none).
-    public static int CrashForTests(Vector2 at, Vector2 vel, float size = 1.5f)
+    // Tests / previews: a wreck shot down at `at` moving `vel`. Returns the cannon it falls onto (-1: none). No roll unless
+    // `roll` (then it is the real kill's: the chance decides whether it goes for the cannon).
+    public static int CrashForTests(Vector2 at, Vector2 vel, float size = 1.5f, bool roll = false)
     {
         int slot;
-        return Crash(at, vel, null, size, 0f, null, out slot);
+        return Crash(at, vel, null, size, 0f, null, roll, out slot);
     }
 
-    static int Crash(Vector2 at, Vector2 vel, Sprite sprite, float size, float deg, string world, out int slot)
+    static int Crash(Vector2 at, Vector2 vel, Sprite sprite, float size, float deg, string world, bool roll, out int slot)
     {
         slot = -1;
         for (int i = 0; i < wrecks.Length; i++) if (!wrecks[i].on) { slot = i; break; }
         if (slot < 0) return -1;
         Vector2 fall = at + vel * GroundCannonTuning.WreckDrift + new Vector2(0f, -GroundCannonTuning.WreckDrop);
         int target = WreckTarget(at, true);
+        if (target >= 0 && roll && !RollCannonKill()) target = -1;   // missed: it comes down on open ground, the cannon lives
         Vector2 end = target >= 0 ? (Vector2)cannons[target].root.position : fall;
         // the bow: to the side its momentum carries it (no momentum: outward, away from the gun), then in
         Vector2 d = end - at, n = new Vector2(-d.y, d.x);

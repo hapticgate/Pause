@@ -44,12 +44,14 @@ public static class EliteCrashPreview
                 AltitudeChange.InputOverride = () => new AltitudeInput { live = live, levelClock = clock, secondsLeft = secondsLeft };
                 AltitudeChange.BannerOverride = s => { };
                 GroundCannons.PreviewFx = true;
+                GroundCannons.CannonKillChanceOverride = () => 1f;   // (every kill goes onto a gun: the crash is the subject, not the odds)
                 foreach (var s in Shots) failures += Render(dir, s.world, s.variant);
             }
             catch (System.Exception e) { Debug.LogException(e); failures++; }
             finally
             {
                 GroundCannons.PreviewFx = false;
+                GroundCannons.CannonKillChanceOverride = null;
                 GroundCannons.AllowOverride = null;
                 AltitudeChange.InputOverride = null;
                 AltitudeChange.BannerOverride = null;
@@ -117,7 +119,7 @@ public static class EliteCrashPreview
         GroundCannons.AllowOverride = () => false;   // (the guns hold: the crashes are the subject)
         var plan = AltitudeTuning.For(world);
         clock = plan.diveAt - AltitudeTuning.WarnSeconds - .1f;
-        secondsLeft = Mathf.Max(0f, 160f - clock);
+        secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
         live = true;
         // the pass: down to low altitude, the cannons in (not captured)
         for (float t = 0f; t < AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 2.2f; t += Dt) Step(wb, false);
@@ -202,7 +204,7 @@ public static class EliteCrashPreview
     {
         wb.Step(Dt);
         clock += Dt;
-        secondsLeft = Mathf.Max(0f, 160f - clock);
+        secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
         foreach (var fx in Object.FindObjectsByType<FlipbookFx>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) fx.Tick(Dt);
         foreach (var fx in Object.FindObjectsByType<LegacyExplosionFx>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) fx.Tick(Dt);
         if (capture && frame++ % 2 == 0) Capture(Path.Combine(frames, "f" + (shot++).ToString("000") + ".png"));

@@ -213,7 +213,8 @@ public static class GroundCannonTuning
     // ELITES CRASH INTO THE CANNONS (user: "when we kill elites elites should crash down into the cannons to disable them";
     // again 2026-11-30: "when elites are shot down they shrink in size and fly down into the cannon and crash into the cannon
     // while smoking and cause cannons to disable"). EVERY elite the pilot shoots down while a live cannon is on screen --
-    // in the low pass, or in the dive once the cannons are up -- falls as a burning, spinning wreck onto one: the NEAREST
+    // in the low pass, or in the dive once the cannons are up -- falls as a burning, spinning wreck, and with
+    // EliteCannonKillChance (below; it was every one until 2026-12-13) it falls onto one: the NEAREST
     // live one on screen to where it was shot down, one ahead of the ship (up the screen from it) counting WreckAhead nearer,
     // one another wreck is already falling onto only when there is no other (WreckReach covers the whole view: no cannon on
     // screen is out of reach). Over WreckSeconds it shrinks away from the camera (to WreckFarScale: perspective), spins
@@ -225,6 +226,12 @@ public static class GroundCannonTuning
     // already has in the air carry on, the ones still in its tubes never leave). No cannon on screen: it crashes on open
     // ground where it falls (WreckDrift of its momentum, WreckDrop down the screen).
     public const float WreckSeconds = 1.6f, WreckReach = 30f, WreckAhead = 1.6f, WreckDrift = .35f, WreckDrop = .7f, WreckBow = .32f;
+    // THE WRECK'S ODDS (user, 2026-12-13: "killing elites on low rides gives about 30 - 50 % chance to kill a cannon on the
+    // floor vs guaranteed"). A pilot's kill with a live cannon on screen rolls this chance (GroundCannons' own seeded stream,
+    // GroundCannons.SeedWreckRoll): a hit goes down onto the cannon exactly as above and disables it; a miss still falls,
+    // burning and smoking, but onto open ground where it would have come down on its own, and the cannon fights on.
+    // Tune within .30 - .50 (AltitudeLowPassTest.WreckChance holds the band and the measured rate).
+    public const float EliteCannonKillChance = .4f;
     public const float WreckFarScale = .3f, WreckSpin = 300f, WreckSmokeEvery = .03f, TrailSeconds = .85f, SmoulderEvery = .14f;
     public const float WreckKick = .05f, WreckTilt = -11f, WreckSlump = 23f, ScorchScale = 1.7f, ScorchAlpha = .72f;
     public const int Wrecks = 4;                    // wrecks falling at once (pooled)

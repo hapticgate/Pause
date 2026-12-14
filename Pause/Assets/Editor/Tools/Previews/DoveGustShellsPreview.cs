@@ -152,7 +152,7 @@ public static class DoveGustShellsPreview
     static void Sim(WorldBackdrop wb, ShipPowerController dove, float t, bool weave)
     {
         clock += Dt;
-        secondsLeft = Mathf.Max(30f, 160f - clock);
+        secondsLeft = Mathf.Max(30f, WorldManager.BaselineWorldSeconds - clock);
         if (weave) dove.transform.position = new Vector3(Mathf.Sin(t * .7f) * 1.3f, -3.2f, 0f);
         collisionDetection.lifeCounter = 0;
         buttonClicks.playerDied = false;

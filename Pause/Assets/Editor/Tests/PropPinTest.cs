@@ -233,7 +233,7 @@ public static class PropPinTest
                 wb.Step(dt);
                 if (!first) { CoverBoulders.SpawnAtSites(idx); CoverBoulders.Step(dt * Time.timeScale); }
                 clock += dt * Time.timeScale;
-                secondsLeft = Mathf.Max(0f, 160f - clock);
+                secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
                 t += dt;
                 peakScale = Mathf.Max(peakScale, set.GroundScale);
 

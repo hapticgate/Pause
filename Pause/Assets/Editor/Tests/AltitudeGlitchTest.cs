@@ -358,7 +358,7 @@ public static class AltitudeGlitchTest
                 if (AltitudeFeel.Pulses != lastPulses && AltitudeDenied.Active) { deniedOverlap = true; pulsesWhileDenied += AltitudeFeel.Pulses - lastPulses; }
                 lastPulses = AltitudeFeel.Pulses;
             };
-            StepLive(wb, 160f - clock + 3f, each);
+            StepLive(wb, WorldManager.BaselineWorldSeconds - clock + 3f, each);
             bool low = AltitudeTuning.LowBoss(world);
             string tag = world + (vibration ? "" : " (VIBRATION off)") + ": ";
             if (low)
@@ -436,7 +436,7 @@ public static class AltitudeGlitchTest
                 var plan = AltitudeTuning.For(world);
                 Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
                 bool low = Until(wb, () => AltitudeChange.Phase == AltitudePhase.Low, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 1f);
-                float attempt = 160f - AltitudeTuning.LowBossAttemptLead;
+                float attempt = WorldManager.BaselineWorldSeconds - AltitudeTuning.LowBossAttemptLead;
                 Level(attempt - AltitudeGlitchText.AscendLead + .1f);
                 bool asc = Until(wb, () => AltitudeGlitchText.Current == AltitudeGlitchText.Stage.Ascend, 1f);
                 bool hack = Until(wb, () => AltitudeGlitchText.Glitching, AltitudeGlitchText.AscendLead + .5f);
@@ -554,7 +554,7 @@ public static class AltitudeGlitchTest
     {
         wb.Step(dt);
         clock += dt * Time.timeScale;
-        secondsLeft = Mathf.Max(0f, 160f - clock);
+        secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
     }
 
     static Rect PixelRect(RectTransform rt, Vector2 half, float s)
@@ -615,7 +615,7 @@ public static class AltitudeGlitchTest
         return wb;
     }
 
-    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, 160f - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
+    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
 
     static void StepLive(WorldBackdrop wb, float seconds, System.Action each = null)
     {
@@ -624,11 +624,11 @@ public static class AltitudeGlitchTest
             if (autoBoss)
             {
                 if (!bossNear && secondsLeft <= BossWarningConfig.Lead) bossNear = true;
-                if (clock >= 160f) { bossRunning = true; bossNear = true; }
+                if (clock >= WorldManager.BaselineWorldSeconds) { bossRunning = true; bossNear = true; }
             }
             wb.Step(Dt);
             clock += Dt * Time.timeScale;
-            secondsLeft = Mathf.Max(0f, 160f - clock);
+            secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             each?.Invoke();
         }
     }

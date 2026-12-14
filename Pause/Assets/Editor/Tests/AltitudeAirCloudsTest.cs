@@ -83,7 +83,7 @@ public static class AltitudeAirCloudsTest
         return fails;
     }
 
-    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, 160f - at); live = true; forceClimb = blocked = bossNear = bossRunning = cardUp = false; }
+    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - at); live = true; forceClimb = blocked = bossNear = bossRunning = cardUp = false; }
 
     static WorldBackdrop Fresh(string world, int variant = 1)
     {
@@ -116,7 +116,7 @@ public static class AltitudeAirCloudsTest
         {
             wb.Step(Dt);
             clock += Dt;
-            secondsLeft = Mathf.Max(0f, 160f - clock);
+            secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             each?.Invoke();
         }
     }
@@ -375,7 +375,7 @@ public static class AltitudeAirCloudsTest
               AltitudeTuning.RushWispAlpha + " (" + planeAlpha.ToString("0.00") + ", " + plane + " frames), and they are not cruise groups (" + cruise + ")",
               foreign == 0 && overGuns == 0 && planeAlpha <= AltitudeTuning.RushWispAlpha + 1e-4f && cruise == 0 && c.Groups == 0);
         // the run ends: the wind-down (or the boss coming out of the ground): what is left goes, nothing new comes
-        if (AltitudeTuning.LowBoss(world)) { bossNear = true; clock = 160f - AltitudeTuning.LowBossWarnSeconds; }
+        if (AltitudeTuning.LowBoss(world)) { bossNear = true; clock = WorldManager.BaselineWorldSeconds - AltitudeTuning.LowBossWarnSeconds; }
         else clock = plan.climbAt - AltitudeTuning.WindDownSeconds;
         StepLive(wb, AltitudeTuning.CruiseOutSeconds + .2f);
         int after = 0;
@@ -388,7 +388,7 @@ public static class AltitudeAirCloudsTest
         var wb = Fresh("Space", 0);
         Level(0f);
         bool none = true;
-        for (clock = 0f; clock < 160f; clock += .25f) { secondsLeft = 160f - clock; wb.Step(.25f); none &= AltitudeChange.Clouds == null; }
+        for (clock = 0f; clock < WorldManager.BaselineWorldSeconds; clock += .25f) { secondsLeft = WorldManager.BaselineWorldSeconds - clock; wb.Step(.25f); none &= AltitudeChange.Clouds == null; }
         Check("Space has no clouds at the ship's height (no linger, no cruise bank)", none && AltitudeClouds.For("Space") == null);
     }
 
@@ -455,7 +455,7 @@ public static class AltitudeAirCloudsTest
         // the cruise: a first group warms every path, then the next ones are measured
         var calm = new AltitudePass();
         calm.Begin(world);
-        for (float t = 0f; t < 160f; t += Dt)
+        for (float t = 0f; t < WorldManager.BaselineWorldSeconds; t += Dt)
         {
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             c.Step(Dt, calm, Vector3.zero, 2.7f, 6f, air);
