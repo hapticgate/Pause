@@ -45,6 +45,7 @@ public static class TitleScreenTrafficTest
 
         DepthLayersAreOrdered();
         OpeningShipsFlyIn();
+        OpeningShipsTrickleInFromAllOver();
         EntriesCruiseInGently();
         NoDuplicateHullsInTheAir();
         BoostsUseTheShipsOwnBoostFlame();
@@ -80,7 +81,19 @@ public static class TitleScreenTrafficTest
     {
         t.Shutdown();
         Object.DestroyImmediate(t.gameObject);
+        RunOutFx();
         TestHarness.FlushGpu();
+    }
+
+    // Shutdown hands the explosions still going back to their own Update, which runs them out in play; edit mode has
+    // no Update, so they'd stay Active in the static WeaponFx pool for good and inflate a later test's pool count
+    // (the long run's "pool stays small" check). Stop them here, as their own clock would.
+    static void RunOutFx()
+    {
+        var root = GameObject.Find("~WeaponFx");
+        if (root == null) return;
+        foreach (var book in root.GetComponentsInChildren<FlipbookFx>(true))
+            if (book.Active) book.Stop();
     }
 
     // The elite's snipe run clears the sky on purpose; population checks
@@ -99,9 +112,9 @@ public static class TitleScreenTrafficTest
     // ------------------------------------------------------------------
 
     // The home screen opens with its ships cruising in from off-screen (no pop-in, no yank): each starts fully beyond
-    // a side edge and drifts in on a soft arc at its own cruise speed, a touch quicker at first (never past ArriveLead x
+    // an edge and drifts in on a soft arc at its own cruise speed, a touch quicker at first (never past ArriveLead x
     // cruise) and easing to exactly cruise speed as it reaches the resting spot it used to pop in at, nose along the
-    // path, staggered, all home by ArriveTotalSeconds; at every screen shape (foldables too). Measured frame by frame:
+    // path, one after another, all home by ArriveTotalSeconds; at every screen shape (foldables too). Measured frame by frame:
     // the speed and the acceleration stay bounded and the hand-over to Cruise is seamless. A touch mid-way lets each
     // ship cruise on from where it is (no jump).
     static void OpeningShipsFlyIn()
@@ -142,7 +155,8 @@ public static class TitleScreenTrafficTest
             var prevPos = new Dictionary<TitleScreenTraffic.Flyer, Vector2>();
             var prevVel = new Dictionary<TitleScreenTraffic.Flyer, Vector2>();
             var prevState = new Dictionary<TitleScreenTraffic.Flyer, TitleScreenTraffic.State>();
-            foreach (var f in arriving) { prevPos[f] = f.pos; prevState[f] = f.state; }
+            var born = new Dictionary<TitleScreenTraffic.Flyer, float>();
+            foreach (var f in arriving) { prevPos[f] = f.pos; prevState[f] = f.state; born[f] = f.born; }
             float worstRatio = 0f, worstAccel = 0f, worstHandOff = 0f, worstNose = 0f, worstGrow = 0f;
             int landed = 0;
             float clock = 0f;
@@ -152,7 +166,8 @@ public static class TitleScreenTrafficTest
                 clock += Dt;
                 foreach (var f in arriving)
                 {
-                    if (!f.active) continue;
+                    // (one shot down on its way in and later relaunched from the pool is another flight)
+                    if (!f.active || f.born != born[f]) continue;
                     Vector2 vel = (f.pos - prevPos[f]) / Dt;
                     bool was = prevState[f] == TitleScreenTraffic.State.Arrive, now = f.state == TitleScreenTraffic.State.Arrive;
                     if (was && vel.sqrMagnitude > 1e-8f)
@@ -200,6 +215,145 @@ public static class TitleScreenTrafficTest
         foreach (var kv in where) stay &= kv.Key.state != TitleScreenTraffic.State.Arrive && kv.Key.pos == kv.Value;
         Check("a touch during the fly-in hands every ship to its cruise where it is (no jump)", u.Arriving == 0 && stay);
         Done(u);
+    }
+
+    // The opening ships don't come as one wave from the left and right: they set off one after another at irregular,
+    // random moments (the first within ArriveFirstBy, the last by ArriveWindow, never two within ArriveMinGap) from a
+    // mix of edges (the sides, the top corners, now and then the top or from below), each starting fully off-screen
+    // and staying there until its turn. Deterministic for a seed; different from seed to seed.
+    static void OpeningShipsTrickleInFromAllOver()
+    {
+        // the schedule on its own
+        var times = new float[TitleScreenTraffic.PoolSize];
+        bool ordered = true, gapped = true, windowed = true, spread = true, uneven = true;
+        float widest = 0f;
+        foreach (int count in new[] { 1, 2, 5, 16, 17 })
+            for (int seed = 0; seed < 200; seed++)
+            {
+                TitleScreenTraffic.ArrivalTimes(count, new System.Random(seed), times);
+                windowed &= times[0] >= 0f && times[0] <= TitleScreenTraffic.ArriveFirstBy &&
+                            times[count - 1] <= TitleScreenTraffic.ArriveWindow + 1e-4f;
+                float lo = float.MaxValue, hi = 0f, sum = 0f;
+                for (int i = 1; i < count; i++)
+                {
+                    float gap = times[i] - times[i - 1];
+                    ordered &= gap > 0f;
+                    gapped &= gap >= TitleScreenTraffic.ArriveMinGap - 1e-4f;
+                    lo = Mathf.Min(lo, gap); hi = Mathf.Max(hi, gap); sum += gap;
+                    if (count >= 16) widest = Mathf.Max(widest, gap);
+                }
+                if (count >= 16)
+                {
+                    spread &= times[count - 1] - times[0] >= 3f;
+                    uneven &= hi > 1.5f * lo;   // not a metronome
+                }
+            }
+        Check("start times ascend, never two within " + TitleScreenTraffic.ArriveMinGap + " s", ordered && gapped);
+        Check("the first goes within " + TitleScreenTraffic.ArriveFirstBy + " s, the last by " + TitleScreenTraffic.ArriveWindow + " s", windowed);
+        Check("a full sky's worth spreads over at least 3 s, at irregular intervals (widest gap " + widest.ToString("0.00") + " s)", spread && uneven && widest < 1.5f);
+        var a = new float[17];
+        var b = new float[17];
+        TitleScreenTraffic.ArrivalTimes(17, new System.Random(7), a);
+        TitleScreenTraffic.ArrivalTimes(17, new System.Random(7), b);
+        bool same = true;
+        for (int i = 0; i < 17; i++) same &= a[i] == b[i];
+        TitleScreenTraffic.ArrivalTimes(17, new System.Random(8), b);
+        bool differs = false;
+        for (int i = 0; i < 17; i++) differs |= a[i] != b[i];
+        Check("a seed always gives the same schedule; another seed another one", same && differs);
+
+        // the whole opening, over a set of seeds and screen shapes
+        var edges = new int[8];
+        int ships = 0, sides = 0;
+        bool startsOff = true, waitsOff = true, homeInTime = true, schedOk = true, trickle = true, repeat = true;
+        float slowest = 0f, worstBurst = 0f, closest = float.MaxValue, firstSeen = 0f;
+        bool gapsOk = true;
+        foreach (var shape in new[] { 9f / 16f, 968f / 2376f, 3f / 4f })
+        {
+            float halfH = 5f, halfW = halfH * shape;
+            if (halfW < 2.85f) { halfW = 2.85f; halfH = halfW / shape; }
+            var view = new Rect(-halfW, -halfH, 2f * halfW, 2f * halfH);
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var t = Make("~TT_trickle", seed, x => x.PinGeometry(view, view));
+                t.NextEliteAt = 1e9f;
+                t.NextCrashAt = 1e9f;
+                t.NextZoomAt = 1e9f;
+                var arriving = new List<TitleScreenTraffic.Flyer>();
+                var delays = new List<float>();
+                foreach (var f in t.Pool)
+                {
+                    if (!f.active || f.state != TitleScreenTraffic.State.Arrive) continue;
+                    arriving.Add(f);
+                    delays.Add(f.arriveDelay);
+                    startsOff &= t.FullyOffscreen(f) && view.Contains(f.arriveRest);
+                    edges[(int)f.arriveEdge]++;
+                    if (f.arriveEdge == TitleScreenTraffic.ArriveEdge.Left || f.arriveEdge == TitleScreenTraffic.ArriveEdge.Right) sides++;
+                    ships++;
+                }
+                foreach (float d in delays) schedOk &= d >= 0f && d <= TitleScreenTraffic.ArriveWindow + 1e-4f;
+                slowest = Mathf.Max(slowest, t.OpeningSeconds);
+                homeInTime &= t.OpeningSeconds <= TitleScreenTraffic.ArriveTotalSeconds;
+
+                if (seed == 1)
+                {
+                    // the same seed lays out the same opening
+                    var u = Make("~TT_trickle2", seed, x => x.PinGeometry(view, view));
+                    for (int i = 0; i < t.Pool.Length; i++)
+                        repeat &= t.Pool[i].active == u.Pool[i].active &&
+                                  (!t.Pool[i].active || (t.Pool[i].arriveDelay == u.Pool[i].arriveDelay && t.Pool[i].arriveFrom == u.Pool[i].arriveFrom));
+                    Done(u);
+                }
+
+                // until its turn each stays fully off-screen; they show up one after another, not in a wave
+                var shown = new List<float>();
+                var seen = new HashSet<TitleScreenTraffic.Flyer>();
+                var born = new Dictionary<TitleScreenTraffic.Flyer, float>();
+                foreach (var f in arriving) born[f] = f.born;
+                float clock = 0f;
+                while (t.Arriving > 0 && clock < TitleScreenTraffic.ArriveTotalSeconds + 1f)
+                {
+                    t.Step(Dt);
+                    clock += Dt;
+                    foreach (var f in arriving)
+                    {
+                        if (!f.active || f.born != born[f] || seen.Contains(f)) continue;
+                        if (f.state == TitleScreenTraffic.State.Arrive && f.stateT < f.arriveDelay) waitsOff &= t.FullyOffscreen(f);
+                        if (!t.FullyOffscreen(f)) { seen.Add(f); shown.Add(clock); }
+                    }
+                }
+                shown.Sort();
+                // seen frame by frame, so a frame or two of slack on the schedule's gaps
+                for (int i = 1; i < shown.Count; i++) { closest = Mathf.Min(closest, shown[i] - shown[i - 1]); gapsOk &= shown[i] - shown[i - 1] >= TitleScreenTraffic.ArriveMinGap - 2.5f * Dt; }
+                if (shown.Count > 0) firstSeen = Mathf.Max(firstSeen, shown[0]);
+                // the most that come into view within any half second
+                for (int i = 0; i < shown.Count; i++)
+                {
+                    int n = 0;
+                    for (int j = i; j < shown.Count && shown[j] - shown[i] < .5f; j++) n++;
+                    worstBurst = Mathf.Max(worstBurst, n);
+                }
+                trickle &= shown.Count >= arriving.Count * 3 / 4 && shown.Count > 1 && shown[shown.Count - 1] - shown[0] >= 2.5f;
+                Done(t);
+            }
+        }
+        int used = 0;
+        for (int e = 0; e < edges.Length; e++) if (edges[e] > 0) used++;
+        string mix = "";
+        for (int e = 0; e < edges.Length; e++) mix += (e > 0 ? " " : "") + (TitleScreenTraffic.ArriveEdge)e + " " + edges[e];
+        Debug.Log("[TT] opening edges over " + ships + " ships: " + mix);
+        Check("every opening ship starts fully off-screen (" + ships + " ships, 24 openings)", ships > 0 && startsOff);
+        Check("... and stays off-screen, already on its way, until its turn", waitsOff);
+        Check("every arc starts within the " + TitleScreenTraffic.ArriveWindow + " s window", schedOk);
+        Check("they come into view one by one, never two within ~" + TitleScreenTraffic.ArriveMinGap + " s (closest " + closest.ToString("0.00") +
+              " s, first one by " + firstSeen.ToString("0.00") + " s at worst)", gapsOk && firstSeen < 2f);
+        Check("over seconds, not in a wave (at most " + worstBurst + " within any half second)", trickle && worstBurst <= 4);
+        Check("they come from all over (" + used + " of 8 edges), not only the left and right (" + sides + " of " + ships + ")",
+              used >= 6 && sides < ships * 3 / 4 && edges[(int)TitleScreenTraffic.ArriveEdge.Top] + edges[(int)TitleScreenTraffic.ArriveEdge.Bottom] +
+              edges[(int)TitleScreenTraffic.ArriveEdge.BottomLeft] + edges[(int)TitleScreenTraffic.ArriveEdge.BottomRight] > 0);
+        Check("the slowest opening ship is home within " + TitleScreenTraffic.ArriveTotalSeconds + " s (" + slowest.ToString("0.0") + " s at worst)",
+              homeInTime && slowest > 1f);
+        Check("the same seed gives the same opening", repeat);
     }
 
     // Every way into the sky starts fully off-screen and cruises in: regular respawns (constant cruise speed),
@@ -1003,6 +1157,7 @@ public static class TitleScreenTrafficTest
         bool capped = true, pools = true;
         int minPop = int.MaxValue; long popSum = 0; int steps = 0;
         int flipbookPeak = 0;
+        int leftOver = WeaponFx.ActiveFlipbooks;   // none: every earlier test's explosions were run out (Done)
         const float Seconds = 600f;
         int frames = 0;
         for (float s = 0f; s < Seconds; s += Dt)
@@ -1021,7 +1176,8 @@ public static class TitleScreenTrafficTest
         Check("population stays steady (avg " + avgPop.ToString("0.0") + ", min " + minPop + ")", avgPop >= 12f && minPop >= 8);   // x1.4 sky (was avg >= 8, min >= 5)
         Check("ship pool is fixed (roster + twins)", t.Pool.Length == TitleScreenTraffic.PoolSize);
         Check("trail / fx tracking pools stay bounded", pools && t.Trails.Length == TitleScreenTraffic.TrailPool);
-        Check("WeaponFx flipbook pool stays small (peak " + flipbookPeak + ")", flipbookPeak <= 24 && flipbookPeak <= WeaponFx.MaxFlipbooks);   // (was 16 before the 16th ship joined the sky)
+        Check("WeaponFx flipbook pool stays small (peak " + flipbookPeak + ", " + leftOver + " left over from earlier tests)",
+              leftOver == 0 && flipbookPeak <= 24 && flipbookPeak <= WeaponFx.MaxFlipbooks);   // (was 16 before the 16th ship joined the sky)
 
         Check("crashes happened (" + t.Crashes + " in " + Seconds + " s)", t.Crashes >= 30);
         Check("never across layers", t.CrossLayerCrashes == 0);

@@ -386,10 +386,12 @@ public static class TitleScreenEliteTest
         var t = Make("~TE_frozen", 16);
         t.NextEliteAt = 1e9f;
         Run(t, 6f);
-        bool started = t.TryStartElite();
+        // (a dive or an ultimate in progress holds a run back a moment, as anywhere)
+        bool started = RunUntil(t, () => t.TryStartElite(), 8f);
         bool ok = RunUntil(t, () => !t.EliteBusy, 16f);
         Time.timeScale = ts;
-        Check("with timeScale frozen the run still plays out on the traffic's own clock", started && ok && t.EliteSnipes > 0);
+        Check("with timeScale frozen the run still plays out on the traffic's own clock (started " + started + ", done " + ok + ", " + t.EliteSnipes + " sniped)",
+              started && ok && t.EliteSnipes > 0);
         Done(t);
     }
 

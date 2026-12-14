@@ -9,33 +9,33 @@ public partial class TitleScreenTraffic
 
     // ------------------------------------------------------------- opening fly-in
 
-    // The opening ships set off ArriveStagger apart and each cruises in at its own speed (Entry.cs); the slowest,
-    // a far back-layer ship, is home well inside ArriveTotalSeconds.
-    public const float ArriveStagger = .12f, ArriveTotalSeconds = 16f;
+    // The opening ships come into view one after another at irregular, random moments (ArrivalTimes: the first
+    // within ArriveFirstBy, the last by ArriveWindow, never two within ArriveMinGap; StartArrivals), from a random mix
+    // of edges (LayArrivalPath), and each cruises in at its own speed (Entry.cs); the slowest is home inside
+    // ArriveTotalSeconds.
+    public const float ArriveFirstBy = .3f, ArriveWindow = 4f, ArriveMinGap = .14f, ArriveTotalSeconds = 16f;
     readonly Flyer[] arrivals = new Flyer[PoolSize];
+    readonly float[] arrivalTimes = new float[PoolSize];
     public int Arriving { get { int n = 0; for (int i = 0; i < pool.Length; i++) if (pool[i].active && pool[i].state == State.Arrive) n++; return n; } }
 
-    // The resting spot it was launched at stays its goal; it starts beyond the nearer side edge, a little lower, and
-    // cruises in on a gentle curve (a quadratic Bezier), banking with the curve (speed profile: PlanArrival).
-    void BeginArrival(Flyer f, float delay)
+    // The resting spot it was launched at stays its goal; it starts beyond an edge (LayArrivalPath) and cruises in on
+    // a gentle curve (a quadratic Bezier), banking with the curve (speed profile: PlanArrival).
+    void BeginArrival(Flyer f, float delay, System.Random rng)
     {
         if (f == null || !f.active || f.state != State.Cruise) return;
-        Vector2 rest = f.pos;
-        float m = ReferenceHull * f.scale + .5f;
-        bool left = rest.x < view.center.x;
-        Vector2 from = new Vector2(left ? view.xMin - m : view.xMax + m, rest.y - Mathf.Min(1.2f, view.height * .08f));
-        Vector2 mid = (from + rest) * .5f;
-        Vector2 d = rest - from;
-        Vector2 perp = new Vector2(-d.y, d.x).normalized;
-        f.arriveFrom = from;
-        f.arriveRest = rest;
-        f.arriveBend = mid + perp * (left ? 1f : -1f) * d.magnitude * .18f;   // a soft arc, bowing upward
-        f.arriveDelay = delay;
+        LayArrivalPath(f, rng);
         f.state = State.Arrive;
         f.stateT = 0f;
-        f.pos = from;
+        f.pos = f.arriveFrom;
         f.heading = ArriveHeadingAt(f, 0f);
         PlanArrival(f);
+        DelayArrival(f, delay);
+    }
+
+    // Its turn comes `delay` seconds in; until then it is already on its way, further back along its opening line.
+    void DelayArrival(Flyer f, float delay)
+    {
+        f.arriveDelay = delay;
         f.pos = ArrivePreroll(f, -delay);
         Draw(f, 0f);   // drawn off-screen from the first frame (Launch drew it at its spot)
     }
