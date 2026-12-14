@@ -223,6 +223,7 @@ public class FloatieBattery : MonoBehaviour
 
     // Counters and the last shot's numbers (tests, previews).
     public readonly int[] Shots = new int[FloatieTuning.MaxFloaties];
+    public static int Crits;   // DUST LEVEL-UPS: crit bullets fired this session (tests)
     public readonly float[] LastAngle = new float[FloatieTuning.MaxFloaties];   // degrees off straight up (+ left)
     public bool LastSeekerLocked { get; private set; }
     public Hold CurrentHold { get; private set; }
@@ -369,6 +370,8 @@ public class FloatieBattery : MonoBehaviour
         var hold = ComputeHold(dt);
         CurrentHold = hold;
         if (level < 0 || squadVersion != DroneSquad.Version) Refresh();
+        // DUST LEVEL-UPS: OVERCLOCK's clock runs while the finger flies and starts over on every pause
+        if (RunLevel.Active) DroneBuild.TickHold(hold == Hold.None ? dt : 0f, hold == Hold.Frozen);
 
         bool gone = hold == Hold.Dead || hold == Hold.Transition;
         for (int slot = 0; slot < extras.Length; slot++)
@@ -570,12 +573,22 @@ public class FloatieBattery : MonoBehaviour
         for (int d = 0; d < count; d++) if (d != index && DroneSquad.IsActive(d) && LiveBy(d) == 0) waiting++;
         n = Mathf.Min(n, Mathf.Max(1, roomLeft - waiting));
         int fired = 0;
+        // DUST LEVEL-UPS (DroneBuild): BIG SHOT scales this drone's damage, CRIT triples a share of its bullets, a DEADEYE's
+        // first shot at each new target always crits. All 1 / 0 / false with the flag off.
+        bool build = RunLevel.Active;
+        float bigShot = build ? DroneBuild.DamageScale(index) : 1f, critChance = build ? DroneBuild.CritChance(index) : 0f;
+        bool deadeye = build && DroneBuild.DeadeyeFirstShot(index, pick.lockOn);
         for (int k = 0; k < n; k++)
         {
             var bullet = FloatieBullets.Take(true);
             if (bullet == null) break;   // at the bullet cap: the rest of the volley is not fired
             var mods = FloatieBullet.Mods.Plain;
             mods.damage = ShotAtomTuning.TwinDamage[twin];
+            if (build)
+            {
+                mods.damage *= bigShot;
+                if (deadeye || (critChance > 0f && Random.value < critChance)) { mods.damage *= DroneTypes.CritDamage; mods.celebrated = true; Crits++; }
+            }
             mods.pierce = ShotAtomTuning.PierceThrough[pierce];
             mods.bounces = ShotAtomTuning.Bounces[ricochet];
             mods.life = ShotAtomTuning.RicochetLife[ricochet];   // 0: the plain lifetime
@@ -583,7 +596,7 @@ public class FloatieBattery : MonoBehaviour
             mods.arc = arc;
             mods.source = index;
             mods.tier = GunBoltArt.Tier(index);
-            mods.celebrated = celebrationShots[index] > 0;
+            mods.celebrated |= celebrationShots[index] > 0;
             mods.rapid = ShotAtoms.Level(index, ShotAtom.Rapid) > 0;
             Vector3 h = Quaternion.Euler(0f, 0f, angles[k] + lean) * heading;
             bullet.Launch(this, ship, from + side * offsets[k], h, tint, pick, mods);

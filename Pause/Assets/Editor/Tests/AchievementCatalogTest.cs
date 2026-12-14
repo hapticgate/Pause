@@ -37,16 +37,16 @@ public static class AchievementCatalogTest
     static void Catalogue()
     {
         var all = AchievementCatalog.All;
-        Check("74 achievements", all.Length == 74 && AchievementCatalog.Count == 74);
-        Check("unique ids", all.Select(d => d.id).Distinct().Count() == 74);
+        Check("98 achievements: the 74 every player has + the 24 dust level-up ones (hidden while their flag is off)", all.Length == 98 && AchievementCatalog.Count == 98 && AchievementCatalog.BaseCount == 74 && LevelUpAchievements.Ids.Length == 24);
+        Check("unique ids", all.Select(d => d.id).Distinct().Count() == 98);
         Check("ids are snake_case", all.All(d => d.id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')));
-        Check("titles <= 24 chars and unique", all.All(d => d.title.Length > 0 && d.title.Length <= 24) && all.Select(d => d.title).Distinct().Count() == 74);
+        Check("titles <= 24 chars and unique", all.All(d => d.title.Length > 0 && d.title.Length <= 24) && all.Select(d => d.title).Distinct().Count() == 98);
         Check("descriptions <= 100 chars", all.All(d => d.description.Length > 0 && d.description.Length <= 100));
         Check("points are multiples of 5 within 5..40", all.All(d => d.points % 5 == 0 && d.points >= 5 && d.points <= 40));
         var store = AchievementCatalog.StoreDefs;
         Check("store points total exactly " + AchievementCatalog.TotalPoints + " and never above the Play Games cap of 1000 (" + store.Sum(d => d.points) + ")", store.Sum(d => d.points) == AchievementCatalog.TotalPoints && AchievementCatalog.TotalPoints <= 1000);
-        Check("in game only: exactly Target Practice, the three low-pass ones and Slingshot; the stores have the other 69",
-              AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", "skip_slingshot" }) && store.Length == AchievementCatalog.StoreCount && store.Length == 69
+        Check("in game only: exactly Target Practice, the three low-pass ones, Slingshot and the 24 dust level-up ones; the stores have the other 69",
+              AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", "skip_slingshot" }.Concat(LevelUpAchievements.Ids)) && store.Length == AchievementCatalog.StoreCount && store.Length == 69
               && !AchievementCatalog.InStores(AchievementCatalog.Find("meta_target_practice")) && !AchievementCatalog.InStores(AchievementCatalog.Find("low_into_the_maw")) && all.Count(AchievementCatalog.InStores) == 69 && !AchievementCatalog.InStores(AchievementCatalog.Find("skip_slingshot")));
         // Reward curve (1.3.0): 10 .. 50 star dust over store points (AchievementCatalog.RewardFor), never less than the old
         // 5 / 25 + 5 (Bronze / Silver at least 10, Gold / Platinum at least 30).
@@ -107,8 +107,8 @@ public static class AchievementCatalogTest
 
     static void AllLive()
     {
-        Check("all 74 achievements are live and listed in the Codex tab (Tide, Storm and Desert included)",
-              AchievementCatalog.All.Length == 74 && AchievementCatalog.ActiveCount == 74 &&
+        Check("all 74 achievements are live and listed in the Codex tab (Tide, Storm and Desert included); the 24 dust level-up ones are not (their flag is off)",
+              AchievementCatalog.All.Length == 98 && AchievementCatalog.ActiveCount == 74 && !RunLevel.On &&
               CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 74);
         AchievementStore.ResetAll();
         var tideWorld = AchievementCatalog.Find("world_tide_reached");
@@ -142,7 +142,7 @@ public static class AchievementCatalogTest
                 imp.mipmapEnabled || !imp.alphaIsTransparency || imp.textureCompression != UnityEditor.TextureImporterCompression.Uncompressed)
                 badImport.Add(id);
         }
-        Check("every one of the 74 ids has an icon (missing: " + string.Join(",", missing) + ")", missing.Count == 0 && ids.Count == 74);
+        Check("every one of the 98 ids has an icon (missing: " + string.Join(",", missing) + ")", missing.Count == 0 && ids.Count == 98);
         Check("all icons are 128 x 128 (bad: " + string.Join(",", badSize) + ")", badSize.Count == 0);
         Check("all icons have a transparent corner area and an opaque body (bad: " + string.Join(",", noAlpha) + ")", noAlpha.Count == 0);
         Check("all icons import as point-filtered, uncompressed, mip-less sprites (bad: " + string.Join(",", badImport) + ")", badImport.Count == 0);

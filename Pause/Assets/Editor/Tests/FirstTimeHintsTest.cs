@@ -159,10 +159,11 @@ public static class FirstTimeHintsTest
             HintId.Blink, HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.OutOfPauses, HintId.FirstHit, HintId.Shield,
             HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.Codex,
             HintId.PullBack, HintId.PullBackOffer,   // (1.3.0, the pull-back ultimate: PullBackUltimateTest)
+            HintId.LevelUp,                          // (the dust level-ups flag, off by default: DustLevelUpTest; counts as seen with it off)
         };
         bool order = FirstTimeHints.Count == want.Length;
         for (int i = 0; order && i < want.Length; i++) order = FirstTimeHints.Table[i].id == want[i];
-        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints", order && FirstTimeHints.Count == 13);
+        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints and the (flagged-off) level-up one", order && FirstTimeHints.Count == 14 && !FirstTimeHints.Applies(HintId.LevelUp));
 
         var keys = new HashSet<string>();
         bool unique = true, lines = true, marks = true, triggers = true;
@@ -177,7 +178,7 @@ public static class FirstTimeHintsTest
             marks &= stars >= 2 && stars % 2 == 0;
             triggers &= !string.IsNullOrEmpty(h.trigger);
         }
-        Check("one save bit each: thirteen different PlayerPrefs keys under hint_seen_", unique && keys.Count == 13 && FirstTimeHints.AllKeys().Length == 13);
+        Check("one save bit each: fourteen different PlayerPrefs keys under hint_seen_", unique && keys.Count == 14 && FirstTimeHints.AllKeys().Length == 14);
         Check("every line is one short line (longest " + longest + " characters, at most 48) with something emphasised, and a stated trigger", lines && marks && triggers);
 
         Check("a self-pause only where the mock has one, all one length (" + FirstTimeHints.SelfPauseSeconds + " s): the first enemy, a mine's warning line, the first elite",

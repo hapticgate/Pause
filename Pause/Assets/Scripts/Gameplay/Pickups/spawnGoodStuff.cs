@@ -73,6 +73,8 @@ public class spawnGoodStuff : MonoBehaviour {
     void Update() {
         // nothing new arrives during a planetfall's descent (Planetfall) or
         // a lift-off and its interlude (Liftoff)
+        // (DUST LEVEL-UPS: pieces a burst held back so it would not build a pile of objects in one frame)
+        if (RunLevel.Active) DustDrops.Pump();
         if (Planetfall.SuspendsSpawning || Liftoff.SuspendsSpawning || PortalArrival.SuspendsSpawning || OrbitSling.SuspendsSpawning) return;
         if (TouchInput.IsPressed && !buttonClicks.playerDied)
         {
@@ -145,7 +147,9 @@ public class spawnGoodStuff : MonoBehaviour {
         // A coin earned by a killed elite or boss that was waiting for the spacing gap (ShotAtomDrops).
         DroneSquad.OfferStarter();
         ShotAtomDrops.Pump();
-        if (smStarTimer <= 0)
+        // DUST LEVEL-UPS: no dust trails, star dust drops only from enemy deaths (DustDrops)
+        bool trails = !RunLevel.Active;
+        if (trails && smStarTimer <= 0)
         {
             smStarTimer = Random.Range(5f, 7f);
             Vector3 randomStarPos = new Vector3(Random.Range(-RailInset.PickupLaneHalf, RailInset.PickupLaneHalf), transform.position.y, transform.rotation.z);
@@ -158,7 +162,7 @@ public class spawnGoodStuff : MonoBehaviour {
            
             
         }
-        if(midStarTimer <= 0)
+        if(trails && midStarTimer <= 0)
         {
 
             midStarTimer = Random.Range(10f, 14f);
@@ -260,6 +264,64 @@ public class spawnGoodStuff : MonoBehaviour {
     public void DropDust(Vector3 at)
     {
         if (midStar != null) Place(midStar, at);
+    }
+
+    // DUST LEVEL-UPS (DustDrops): one piece of an enemy's dust, where it died. The same pooled pickups as the trails.
+    // EXACTLY at `at` (the spot the body died on): never through Place / SpawnSpace.PickupSpot, which moves a pickup that
+    // overlaps an enemy's footprint to a random x of the lane -- and the dying enemy's own footprint is still there, so the
+    // dust used to appear somewhere else on the screen. The piece pours out from here (DustPour).
+    public GameObject DropStar(DustSize size, Vector3 at)
+    {
+        GameObject prefab = DustPrefab(size);
+        return prefab != null ? PrefabPool.Get(prefab, at, transform.rotation, SpecFor(prefab).dress) : null;
+    }
+
+    GameObject DustPrefab(DustSize size) { return size == DustSize.Large ? midStar : size == DustSize.Medium && medStar != null ? medStar : smStar; }
+
+    // A fraction (1 / 2 / 3 quarters: DustBitPickup), exactly at `at`: a code-built pickup out of its own pool.
+    public GameObject DropBit(int quarters, Vector3 at)
+    {
+        int q = quarters;
+        return PrefabPool.Get(DustBitPickup.Key(q), () => BuildBit(q), at, transform.rotation);
+    }
+
+    // (drawn at the small star's own scale and sorting, so one art pixel of a bit is one art pixel of a 1)
+    GameObject BuildBit(int quarters)
+    {
+        Vector3 scale = smStar != null ? smStar.transform.localScale * PickupArt.InGameScale(smStar) : Vector3.one;
+        return DustBitPickup.Build(quarters, scale, smStar != null ? smStar.GetComponent<SpriteRenderer>() : null);
+    }
+
+    // Is an idle pooled piece of this worth waiting (so dropping one builds nothing)? (1 / 2 / 3 quarters: a fraction;
+    // 4 / 12 / 20: the 1 / 3 / 5.)
+    public bool DustPooled(int quarters)
+    {
+        if (!PrefabPool.Enabled) return true;
+        return DustDrops.IsBit(quarters) ? PrefabPool.FreeCount(DustBitPickup.Key(quarters)) > 0 : PrefabPool.FreeCount(DustPrefab(DustDrops.SizeOf(quarters))) > 0;
+    }
+
+    // DUST LEVEL-UPS: THE DUST POOLS ARE FILLED AT RUN START, deep enough that the biggest burst builds nothing. A boss
+    // burst at its cap is 44 of each fraction, 80 ones, 28 threes and 8 fives, on top of the ordinary shower (the sim's
+    // ~3 pieces a second living a few seconds each, an elite's 20): the pools start at DustPrewarm* idle pieces and keep
+    // up to DustCap* (the surplus of a rare overlap is kept, not destroyed). Called once from Start (the scene's load),
+    // never mid-run.
+    public const int DustPrewarmBit = 90, DustPrewarmSmall = 130, DustPrewarmMedium = 48, DustPrewarmLarge = 20;
+    public const int DustCapBit = 180, DustCapSmall = 260, DustCapMedium = 96, DustCapLarge = 48;
+    public void PrewarmDust()
+    {
+        if (!PrefabPool.Enabled) return;
+        PrefabPool.SetCap(smStar, DustCapSmall);
+        if (medStar != null) PrefabPool.SetCap(medStar, DustCapMedium);
+        PrefabPool.SetCap(midStar, DustCapLarge);
+        PrefabPool.Prewarm(smStar, DustPrewarmSmall, SpecFor(smStar).dress);
+        if (medStar != null) PrefabPool.Prewarm(medStar, DustPrewarmMedium, SpecFor(medStar).dress);
+        PrefabPool.Prewarm(midStar, DustPrewarmLarge, SpecFor(midStar).dress);
+        for (int q = 1; q <= DustBitPickup.Kinds; q++)
+        {
+            int kind = q;
+            PrefabPool.SetCap(DustBitPickup.Key(kind), DustCapBit);
+            PrefabPool.Prewarm(DustBitPickup.Key(kind), () => BuildBit(kind), DustPrewarmBit);
+        }
     }
 
     // One atom of the dev fusion test's combo (no allowance, no boss limits).
@@ -472,6 +534,8 @@ public class spawnGoodStuff : MonoBehaviour {
             PickupArt.ApplyInGameScale(go, prefab);
             PickupGlow.Dress(go);   // star dust's soft halo (atoms: AtomSpin.AddTo)
             SpawnFootprint.Attach(go, half, SpawnLayer.Pickup);
+            // (DUST LEVEL-UPS: a star's pour and its trail ghost are made with it, at prewarm, never mid-run)
+            if (RunLevel.Active && PickupArt.IsStarDust(go)) DustPourPiece.Ensure(go);
             PickupKind kind;
             if (PickupArt.TryKindOf(go, out kind) && PickupGlow.IsAtom(kind)) AtomSpin.AddTo(go);   // (the callers add it too: a no-op then)
         };
@@ -484,7 +548,8 @@ public class spawnGoodStuff : MonoBehaviour {
     void Prewarm()
     {
         if (!PrefabPool.Enabled) return;
-        PrefabPool.Prewarm(smStar, 12, SpecFor(smStar).dress);
+        if (RunLevel.Active) { PrewarmDust(); }
+        else PrefabPool.Prewarm(smStar, 12, SpecFor(smStar).dress);
         PrefabPool.Prewarm(midStar, 6, SpecFor(midStar).dress);
         if (medStar != null) PrefabPool.Prewarm(medStar, 4, SpecFor(medStar).dress);
         PrefabPool.Prewarm(Atom, 1, SpecFor(Atom).dress);

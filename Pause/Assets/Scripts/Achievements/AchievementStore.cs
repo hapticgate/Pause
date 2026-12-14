@@ -245,6 +245,7 @@ public static class AchievementStore
         SetCounterAtLeast(AchievementCatalog.CBosses, BossesDestroyed());
         for (int w = 0; w < AchievementCatalog.EliteWorlds; w++)
             SetCounterAtLeast(AchievementCatalog.EliteCounter(w), ElitesDestroyedIn(w));
+        LevelUpAchievements.RecountDerived();
     }
 
     // ---- cloud sync & housekeeping ----
@@ -259,6 +260,7 @@ public static class AchievementStore
             if (d.counter != null && counters.Add(d.counter)) keys.Add(CounterKey(d.counter));
         for (int w = 0; w < WorldManager.Worlds.Length; w++) keys.Add(BossFlagKey(w));
         foreach (var e in EliteCatalog.All) keys.Add(EliteFlagKey(e.codexId));
+        keys.AddRange(LevelUpAchievements.FlagKeys());   // which fusions and Masteries were done (dust level-ups)
         return keys;
     }
 

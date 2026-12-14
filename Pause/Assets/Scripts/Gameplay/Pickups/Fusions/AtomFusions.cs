@@ -231,7 +231,7 @@ public static class AtomFusions
                 }
                 break;
             case FusionId.Overheal:
-                score.AwardStarDust(FusionTuning.OverhealDust);
+                if (!RunLevel.Active) score.AwardStarDust(FusionTuning.OverhealDust);   // (DUST LEVEL-UPS: dust only from enemy deaths)
                 break;
             case FusionId.Aftershock:
                 aftershockArmed = ShieldUp;

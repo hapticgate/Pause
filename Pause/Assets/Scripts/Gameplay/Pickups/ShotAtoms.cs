@@ -131,6 +131,13 @@ public static class ShotAtoms
         OverchargeEvery = startMenu.youAreInTutorial ? 0 : ShipLimitBreak.OverchargeEveryFor(ShipId.Equipped());
         ShotAtomDrops.Clear();
         ShotAtomDrops.NewRun();
+        // DUST LEVEL-UPS (RunLevel; reset whatever the flag says, so a flag flipped between runs starts clean)
+        RunLevel.BeginRun();
+        DroneBuild.BeginRun();
+        DronePicks.BeginRun();
+        DustDrops.BeginRun();
+        DustStreak.Reset();
+        DroneChestPickup.BeginRun();
         Version++;
     }
 
@@ -325,6 +332,8 @@ public static class ShotAtoms
             int sum = 0;
             for (int d = 0; d < droneCount; d++)
                 for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) sum += droneLevels[DL(d, a)];
+            // (DUST LEVEL-UPS: the build's levels that are not shot atoms -- form cores, Big Shot, Crit, the perks, fusions)
+            if (RunLevel.Active) sum += DroneBuild.HiddenPowerAtoms + DroneBuild.FormCoreLevels;
             return Mathf.Min(MaxPower, rapidLevel + Mathf.RoundToInt(sum / (float)DroneSquad.StartingSlots) + 4 * Mathf.Max(0, DroneSquad.ActiveCount - 1));
         }
     }
@@ -397,6 +406,8 @@ public static class ShotAtomDrops
 
     static bool Counts()
     {
+        // DUST LEVEL-UPS: no random upgrade coin drops at all (upgrades come from level-ups, chests and vaults: DronePicks)
+        if (RunLevel.Active) return false;
         if (startMenu.youAreInTutorial) return false;
         if (buttonClicks.playerDied) return false;
         return true;

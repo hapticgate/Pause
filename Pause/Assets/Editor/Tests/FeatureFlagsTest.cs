@@ -122,7 +122,9 @@ public static class FeatureFlagsTest
         Check("... and the scoring rules and the ads: kill_chain, speed_multiplier, ads, admob",
               FeatureFlags.Find("kill_chain") != null && FeatureFlags.Find("speed_multiplier") != null && FeatureFlags.Find("ads") != null && FeatureFlags.Find("admob") != null);
         int live = FeatureFlags.All.Count;
-        Check("small and trustworthy: " + live + " flags, at most 10", live <= 10);
+        Check("small and trustworthy: " + live + " flags, at most 11 (the ten kill-switches + the one in-progress feature, dust_levelup)", live <= 11);
+        Check("the in-progress feature is OFF by default: dust_levelup (1.5.0 ships without it)",
+              FeatureFlags.DustLevelUp == FeatureFlags.Find("dust_levelup") && !FeatureFlags.DustLevelUp.Default && !FeatureFlags.DustLevelUp.Pushed && !RunLevel.On);
         bool retiredGone = true;
         foreach (string id in new[] { "limit_break_smash", "limit_break_cue", "limit_break_storm", "drone_upgrade_ping", "dust_offer_bonus",
                                       "upgrade_card_short", "cannon_4", "cloud_buildup", "dock_shop_link", "gravity_elite_drip", "kill_cam",
@@ -190,6 +192,7 @@ public static class FeatureFlagsTest
             return admob;
         }
         if (f == FeatureFlags.GravityRun) return null;   // (needs a live pass: GravityPull checks it frame by frame)
+        if (f == FeatureFlags.DustLevelUp) return RunLevel.On;
         if (f == FeatureFlags.PullbackUltimate)
         {
             // a pilot set to PULL BACK: the flag alone decides whether the ultimate waits for the pull

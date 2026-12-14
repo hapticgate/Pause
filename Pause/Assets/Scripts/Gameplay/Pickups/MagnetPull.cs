@@ -50,7 +50,7 @@ public class MagnetPull : MonoBehaviour
         return Mathf.Lerp(DustSpeedStart, DustSpeedEnd, Mathf.Clamp01(elapsed / DustRampSeconds));
     }
 
-    public static bool IsDust(GameObject go) { return PickupArt.IsStarDust(go); }
+    public static bool IsDust(GameObject go) { return PickupArt.IsStarDust(go) || DustBitPickup.Is(go); }   // (the fractional pieces are dust too)
 
     // What the magnet sees in `t` (MagnetCombo.Classify over its tags and parts).
     public static MagnetCombo.Kind KindOf(ClearTarget t)

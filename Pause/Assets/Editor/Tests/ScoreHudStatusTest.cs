@@ -102,7 +102,7 @@ public static class ScoreHudStatusTest
 
             Check("the icons: the hull hearts' heart, the pause pickup's drawing, a drone drawing",
                   hud.HeartsIcon != null && hud.HeartsIcon.sprite != null && hud.HeartsIcon.sprite == Resources.Load<Sprite>(ScoreHud.HeartIconPath) &&
-                  hud.PausesIcon != null && hud.PausesIcon.sprite != null && hud.PausesIcon.sprite == Resources.Load<Sprite>(ScoreHud.PauseIconPath) &&
+                  hud.PausesIcon != null && hud.PausesIcon.sprite != null && hud.PausesIcon.sprite == ScoreHud.PauseIcon() && hud.PausesIcon.sprite.name.StartsWith("pausedGlow") &&
                   hud.DronesIcon != null && hud.DronesIcon.sprite != null);
             Check("the icons are bigger than the rows' type (" + ScoreHud.IconUnits + " / " + ScoreHud.PauseIconUnits + " units vs size " + ScoreHud.FontSize +
                   "), the counts bold at " + ScoreHud.CountFontSize,

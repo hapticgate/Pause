@@ -172,7 +172,9 @@ public static class DroneSquad
         lost = false;
         if (!IsActive(slot)) return false;
         KnockOuts++;
-        if (coreLevels[slot] > 1) { coreLevels[slot]--; Version++; return true; }
+        // (DUST LEVEL-UPS: a drone's level is its build's, DroneBuild: a hit never takes one, it always sits out the timer)
+        if (RunLevel.Active) DroneBuild.Sync();
+        else if (coreLevels[slot] > 1) { coreLevels[slot]--; Version++; return true; }
         modes[slot] = DroneMode.Dormant; coreLevels[slot] = 0;
         returnIn[slot] = KnockOutSeconds; lost = true; Version++;
         return true;
@@ -188,8 +190,33 @@ public static class DroneSquad
             returnIn[i] -= dt;
             if (returnIn[i] > 0f) continue;
             returnIn[i] = 0f;
-            if (i < Slots && !IsActive(i)) Activate(i);
+            if (i < Slots && !IsActive(i))
+            {
+                Activate(i);
+                if (RunLevel.Active) DroneBuild.OnReturned(i);
+            }
         }
+    }
+
+    // DUST LEVEL-UPS (DroneBuild): the build writes a slot's firing mode and core level straight in (an empty slot lights up).
+    public static void SetBuild(int slot, DroneMode mode, int coreLevel)
+    {
+        if (slot < 0 || slot >= Slots || mode == DroneMode.Dormant) return;
+        coreLevel = Mathf.Max(1, coreLevel);
+        if (modes[slot] == mode && coreLevels[slot] == coreLevel) return;
+        modes[slot] = mode; lastMode[slot] = mode; coreLevels[slot] = coreLevel; Version++;
+    }
+
+    // DUST LEVEL-UPS (the RECRUIT card): one more drone with no upgrades, a plain STRAIGHT gun. -1 at the run cap.
+    public static int AddPlainDrone()
+    {
+        if (Slots >= RunCap) return -1;
+        int added = Slots;
+        for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) ShotAtoms.SetLevel(added, (ShotAtom)a, 0);
+        Slots++; ShotAtoms.SetDroneCount(Slots);
+        modes[added] = DroneMode.Straight; lastMode[added] = DroneMode.Straight; coreLevels[added] = 1; returnIn[added] = 0f;
+        Selected = added; Version++;
+        return added;
     }
 
     public static int AddBossDrone()

@@ -106,7 +106,33 @@ public class collisionDetection : MonoBehaviour {
     void awardDust(float amount)
     {
         // Gold Magnet: dust is worth double while it pulls
+        // (DUST LEVEL-UPS: the shower is thicker, so each caught piece is worth WalletShare of its usual value to the wallet)
+        if (RunLevel.Active) amount *= DustDropTuning.WalletShare;
         score.AwardStarDust(amount * SecretPowerController.DustMultiplier);
+    }
+
+    // DUST LEVEL-UPS (RunLevel.Active): a caught piece of star dust is also experience toward the run's next level, at its
+    // face value (1 / 3 / 5), and ticks the catch streak. The wallet got the pickup's own value just before, as ever.
+    void starCaught(DustSize size, GameObject piece)
+    {
+        if (!RunLevel.Active) return;
+        RunLevel.OnDustCaught(size);
+        DustStreak.OnCatch(size);
+        LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
+        DustDrops.OnPieceCaught(piece);
+    }
+
+    // DUST LEVEL-UPS: a FRACTION was caught (0.25 / 0.5 / 0.75, DustBitPickup). The level gets its face value in quarters;
+    // the wallet is paid through the quarter bank: every four quarters pay exactly what a caught 1 pays (the same call),
+    // so fractions never drift (what is left at the run's end is paid by score.Settle).
+    void bitCaught(DustBitPickup bit)
+    {
+        RunLevel.OnQuartersCaught(bit.quarters);
+        for (int whole = DustDrops.BankQuarters(bit.quarters); whole > 0; whole--) awardDust(smallStarValue);
+        DustStreak.OnCatch(DustSize.Small);
+        LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
+        DustDrops.OnPieceCaught(bit.gameObject);
+        Pooled.Destroy(bit.gameObject);
     }
 
     // A kill's crumb of dust is a reward, not a pickup: scaled (DustRewardScale).
@@ -137,7 +163,9 @@ public class collisionDetection : MonoBehaviour {
         // Cached: a death combo or shockwave pays several kills in one frame.
         if (killPayer == null) killPayer = Object.FindFirstObjectByType<collisionDetection>();
         var player = killPayer;
-        if (player != null) player.awardKillDust(player.enemyDustValue);
+        // (DUST LEVEL-UPS: no crumb paid to the balance; an enemy's dust drops where it died and has to be caught)
+        if (RunLevel.Active) DustDrops.OnEnemyKilled(target);
+        else if (player != null) player.awardKillDust(player.enemyDustValue);
         // ...and sometimes it sets off a DEATH COMBO (a chain victim never
         // rolls again: DeathCombo.Resolving).
         DeathCombo.OnPlayerKill(target);
@@ -483,9 +511,12 @@ public class collisionDetection : MonoBehaviour {
             }
 
                 // calculate different scores for each items.
-                if (PrefabName.Is(hit.gameObject, "smStar1"))
+                // (DUST LEVEL-UPS: a fractional piece of star dust, 0.25 / 0.5 / 0.75: DustBitPickup)
+                if (hit.gameObject.TryGetComponent(out DustBitPickup bit)) bitCaught(bit);
+                else if (PrefabName.Is(hit.gameObject, "smStar1"))
             {
                 awardDust(smallStarValue);
+                starCaught(DustSize.Small, hit.gameObject);
                 RunScore.OnDust(DustSize.Small, hit.transform.position);
                 BoostUltimate(dust: true);
                 SecretPowerController.OnDust(large: false);
@@ -494,6 +525,7 @@ public class collisionDetection : MonoBehaviour {
             else if (PrefabName.Is(hit.gameObject, PickupArt.MediumStar))
             {
                 awardDust(mediumStarValue);
+                starCaught(DustSize.Medium, hit.gameObject);
                 RunScore.OnDust(DustSize.Medium, hit.transform.position);
                 BoostUltimate(dust: true);
                 SecretPowerController.OnDust(DustSize.Medium);
@@ -502,6 +534,7 @@ public class collisionDetection : MonoBehaviour {
             else if(PrefabName.Is(hit.gameObject, "LargeStar1"))
             {
                 awardDust(largeStarValue);
+                starCaught(DustSize.Large, hit.gameObject);
                 RunScore.OnDust(true, hit.transform.position);
                 BoostUltimate(dust: true, bright: true);
                 SecretPowerController.OnDust(large: true);
@@ -575,6 +608,11 @@ public class collisionDetection : MonoBehaviour {
                 // (after the vacuum's own sync above, which reports itself: AtomFusions.OnExternal)
                 AtomFusions.OnAtom(AtomKind.Magnet, hit.transform.position);
                 Pooled.Destroy(hit.gameObject);   // (pooled pickups go back to their pool: PrefabPool)
+            }
+            else if (hit.gameObject.TryGetComponent(out DroneChestPickup chest))
+            {
+                // DUST LEVEL-UPS: an elite's chest or a boss's vault opens its pick(s) (DronePicks)
+                chest.Open();
             }
             else if (hit.gameObject.TryGetComponent(out DroneCorePickup coreCoin))
             {
@@ -653,7 +691,7 @@ public class collisionDetection : MonoBehaviour {
                 ShipShield.For(gameObject).Show();
                 RunScore.OnShieldRaised();   // a fresh shield: its absorb allowance starts again
                 PowerUpRefund.OnShieldRaised(refund != null);
-                awardDust(blueAtomValue);
+                if (!RunLevel.Active) awardDust(blueAtomValue);   // (DUST LEVEL-UPS: dust only from enemy deaths)
                 boostText.text = "Boost!";
                 Pooled.Destroy(hit.gameObject);   // (pooled pickups go back to their pool: PrefabPool)
 

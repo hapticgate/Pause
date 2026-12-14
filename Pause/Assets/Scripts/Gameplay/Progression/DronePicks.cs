@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// THE PICK'S FLOW (RunLevel.Active; docs/dust-levelup.md). A pick is QUEUED by a level-up (RunLevel), an elite chest or a
+// boss vault (DroneChestPickup: a vault queues 1, 3 or 5, one after another). The runner opens the next one as soon as
+// the run is in ordinary flight (never over a scripted entrance, a transition, a hint's self-pause or a death):
+//
+//   OPEN     the world freezes exactly as on a pause, but FOR FREE (HoldsWorld: moveBackGround; FreePress: no pause is
+//            spent on any press while it is up); three cards land one after another (the reel)
+//   TAP      a card: it is applied to the squad (DronePickDeck.Apply) and the drone that changed flashes
+//   REROLL   costs ONE PAUSE and star dust collected THIS RUN (15, 30, 60, 120 ... doubling with no ceiling: RerollCostFor)
+//            and deals the same three rarities again; greyed out with no pause left or too little dust collected
+//   BANISH   swipe a NEW-type card sideways: that type is out for the rest of the run (3 a run) and the card is redrawn
+//   FLY      the last card taken: the world is back in the pilot's hands. The finger is up, so it stays frozen as on a
+//            pause; the press that flies on is free too.
+//
+// Nothing here is ever sold: rerolls cost a pause and the run's own dust, chests and vaults come from kills.
+public static class DronePicks
+{
+    struct Pending { public PickSource source; public int index, of; }
+    static readonly List<Pending> queue = new List<Pending>();
+
+    public static bool IsOpen { get; private set; }
+    public static PickSource Source { get; private set; }
+    public static PickCard[] Cards { get; private set; }
+    public static PickRarity[] Rarities { get; private set; }
+    public static int VaultIndex { get; private set; }   // 1-based, of VaultOf (0: not a vault)
+    public static int VaultOf { get; private set; }
+    public static int PendingCount { get { return queue.Count; } }
+    public static int Version { get; private set; }      // bumped when the cards on show change
+
+    // ---- counters (tests) ----
+    public static int Opened { get; private set; }
+    public static int Taken { get; private set; }
+    public static int Rerolls { get; private set; }
+    public static int Banishes { get; private set; }
+    public static PickCard LastTaken { get; private set; }
+    public static DronePickDeck.Result LastResult { get; private set; }
+    public static float OpenedAt { get; private set; }
+
+    // Tests: the rolls (0..1); null = UnityEngine.Random.
+    public static System.Func<float> Roll;
+    static float R() { return Roll != null ? Roll() : Random.value; }
+
+    public static void BeginRun()
+    {
+        queue.Clear();
+        IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
+        lastClosedAt = -1f;
+        Opened = Taken = Rerolls = Banishes = 0;
+        RerollDustSpent = 0f; RerollPausesSpent = 0;
+        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false;
+        DroneChestOpening.ResetForRun();
+        Version++;
+    }
+
+    public static void Queue(PickSource source)
+    {
+        if (!RunLevel.Active) return;
+        queue.Add(new Pending { source = source });
+        DronePickRunner.Ensure();
+    }
+
+    // A boss vault: 1, 3 or 5 picks (70 / 25 / 5 %), each on the Boss odds. Returns how many.
+    public static int QueueVault(float roll = -1f)
+    {
+        if (!RunLevel.Active) return 0;
+        int n = DronePickDeck.RollVaultPicks(roll >= 0f ? roll : R());
+        for (int i = 0; i < n; i++) queue.Add(new Pending { source = PickSource.BossVault, index = i + 1, of = n });
+        DronePickRunner.Ensure();
+        return n;
+    }
+
+    // The run is in ordinary flight: a pick may take the screen.
+    public static bool CanOpen
+    {
+        get
+        {
+            return RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !WorldTransition.InProgress &&
+                   !BossEncounter.ScriptedEntrance && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
+                   !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 && !HeldForOnboarding;
+        }
+    }
+
+    // LEVEL-UPS NEVER INTERRUPT THE FIRST FLIGHT'S TEACHING (user, 2026-12-14: "make sure the tutoral is not intrupted by
+    // level ups for the first time else its jaring"). The picks are BANKED (they stay queued; dust still drops and the
+    // bar still fills) while the game's own onboarding state says it is teaching -- no flag of this feature's own:
+    //   * a flagged practice run (startMenu.youAreInTutorial): RunLevel.Active is false, nothing levels at all;
+    //   * the first real run after the cold open, while it is still eased (FirstFlightRamp.Easing: its 75 s in World 1,
+    //     the stretch the blink, star dust, shot atom and mine hints are spread over) -- and dust counts for less there, so
+    //     at most one level-up is banked (RunLevel.FirstFlightXpShare / FirstFlightLevelUps);
+    //   * for the rest of that first run, FirstRunPickGap after the last pick closed (FirstRunGapHolds);
+    //   * any first-time hint chip on screen, waiting its turn, or holding the world (FirstTimeHints.Runner: Showing,
+    //     Queued, SelfPausing) -- in every run, so a pick never stacks on a hint.
+    // When none of that holds they open one after another, none lost.
+    public static bool HeldForOnboarding
+    {
+        get
+        {
+            if (FirstFlightRamp.Easing) return true;
+            if (FirstRunGapHolds) return true;
+            var hints = FirstTimeHints.Runner;
+            return hints != null && (hints.Showing || hints.Queued > 0 || hints.SelfPausing);
+        }
+    }
+
+    // ON THE FIRST-EVER RUN, NEVER TWO PICK SCREENS IN A ROW (user: "dont hit the player with 3 upgrade offer the first time
+    // they are playing back to back"). For the whole of that run (FirstFlightRamp.Active: the first real run after the cold
+    // open, the game's own mark) a pick opens only FirstRunPickGap seconds of flight after the one before it closed --
+    // banked level-ups, a chest's and a vault's picks alike. Flight time (Time.time): a pause does not run it down.
+    // Every later run: picks open as soon as the run is in ordinary flight.
+    public const float FirstRunPickGap = 20f;
+    public static System.Func<float> ClockOverride;   // tests (null: Time.time)
+    static float Clock { get { return ClockOverride != null ? ClockOverride() : Time.time; } }
+    static float lastClosedAt = -1f;
+    public static bool FirstRunGapHolds { get { return FirstFlightRamp.Active && lastClosedAt >= 0f && Clock - lastClosedAt < FirstRunPickGap; } }
+
+    // THE FIRST PICK EVER IS INTRODUCED: one first-time hint chip (HintId.LevelUp, "Level up! Pick one upgrade", the
+    // standard chip), shown once per install just before it; the pick waits for the chip like for any other.
+    public static bool IntroDue { get { return RunLevel.Active && !FirstTimeHints.Seen(HintId.LevelUp); } }
+
+    // One step of opening (DronePickRunner, every frame): the intro chip first if it is owed, else the next queued pick.
+    // True when a pick opened.
+    public static bool TryOpen()
+    {
+        if (IsOpen || queue.Count == 0 || !CanOpen) return false;
+        if (IntroDue)
+        {
+            var hints = FirstTimeHints.Runner;
+            if (hints != null && hints.Fire(HintId.LevelUp)) return false;   // (the chip is up or queued: HeldForOnboarding now)
+            FirstTimeHints.MarkSeen(HintId.LevelUp);                        // (no chip can be shown: never hold the pick for it)
+        }
+        return OpenNext();
+    }
+
+    // Deals the next queued pick. False: nothing queued, or one is already up.
+    public static bool OpenNext()
+    {
+        if (IsOpen || queue.Count == 0) return false;
+        var p = queue[0];
+        queue.RemoveAt(0);
+        Source = p.source; VaultIndex = p.index; VaultOf = p.of;
+        Rarities = DronePickDeck.RollRarities(p.source, R);
+        Cards = DronePickDeck.Fill(Rarities, R);
+        IsOpen = true; Opened++; OpenedAt = Time.unscaledTime;
+        cardPress = TouchInput.IsPressed;   // the finger that was flying is not a tap on a card, and never steers under it
+        Version++;
+        return true;
+    }
+
+    // The player took card `i`.
+    public static DronePickDeck.Result Choose(int i)
+    {
+        if (!IsOpen || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
+        var card = Cards[i];
+        var result = DronePickDeck.Apply(card);
+        if (!result.ok) return result;
+        LastTaken = card; LastResult = result; Taken++;
+        LevelUpAchievements.OnCardTaken(card, Source);
+        IsOpen = false; Cards = null;
+        lastClosedAt = Clock;
+        awaitingResume = true;
+        Version++;
+        Celebrate(card, result);
+        return result;
+    }
+
+    // REROLL COSTS ONE PAUSE AND THE RUN'S OWN STAR DUST (user, 2026-12-14: "reroll should cost a pause + stardust and the
+    // cost for star dust should go be higher and higher"):
+    //   the pause   one of the run's pauses, through the pause's own spend path (score.SpendPauseForPick: the HUD count, the
+    //               out-of-pauses flash, the pause achievements). The last one may be spent, as a resume may.
+    //   the dust    RerollBaseCost for the run's first reroll, x RerollCostGrowth for every one after, WITH NO CEILING:
+    //               15, 30, 60, 120, 240, 480, 960 ... (only clamped short of an int overflow). Paid out of what THIS
+    //               RUN has collected (score.SpendRunDust), so the end-of-run total shows less; never the saved wallet,
+    //               never below zero.
+    // Both are needed: with no pause left, or less dust collected than the cost, the reroll is refused and the button is
+    // greyed out. Neither is taken unless both can be.
+    public const int RerollBaseCost = 15, RerollCostGrowth = 2, RerollPauseCost = 1;
+    public const int RerollCostMax = int.MaxValue / RerollCostGrowth;   // (the overflow guard only: about a billion)
+    public static int RerollCostFor(int rerollsSoFar)
+    {
+        long cost = RerollBaseCost;
+        for (int i = 0; i < rerollsSoFar && cost < RerollCostMax; i++) cost *= RerollCostGrowth;
+        return (int)System.Math.Min(cost, (long)RerollCostMax);
+    }
+    public static int RerollCost { get { return RerollCostFor(Rerolls); } }
+    public static float RerollDustSpent { get; private set; }   // this run
+    public static int RerollPausesSpent { get; private set; }   // this run
+
+    public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
+    public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
+    public static bool CanReroll { get { return IsOpen && RerollHasPause && RerollHasDust; } }
+
+    // Spend a pause and the dust, deal the same rarities again.
+    public static bool Reroll()
+    {
+        if (!CanReroll) return false;
+        int cost = RerollCost;
+        if (!score.SpendPauseForPick()) return false;
+        if (!score.SpendRunDust(cost)) { score.pauseCounter += RerollPauseCost; return false; }   // (CanReroll checked both: not reached)
+        RerollDustSpent += cost;
+        RerollPausesSpent += RerollPauseCost;
+        Rerolls++;
+        LevelUpAchievements.OnReroll();
+        Cards = DronePickDeck.Fill(Rarities, R);
+        OpenedAt = Time.unscaledTime;
+        Version++;
+        return true;
+    }
+
+    // Banish card `i`'s type for the run; the card is dealt again at the same rarity.
+    public static bool Banish(int i)
+    {
+        if (!IsOpen || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
+        if (!DroneBuild.Banish(Cards[i].type)) return false;
+        Banishes++;
+        LevelUpAchievements.OnBanish();
+        Cards[i] = DronePickDeck.Redraw(Rarities[i], Cards, i, R);
+        Version++;
+        return true;
+    }
+
+    // The drone that changed flashes and fires its three bright volleys; a recruit flies in.
+    static void Celebrate(PickCard card, DronePickDeck.Result r)
+    {
+        var battery = FloatieBattery.Current;
+        if (battery == null) return;
+        battery.Refresh();
+        if (card.kind == PickKind.Recruit && r.slot >= 0) battery.JoinDrone(r.slot, battery.transform.position + Vector3.up * 2f);
+        else if (r.slot >= 0) battery.NotifyUpgrade(r.slot);
+        if (r.otherSlot >= 0) battery.NotifyUpgrade(r.otherSlot);
+        if (r.overcharged && r.bonusSlot >= 0) { battery.NotifyUpgrade(r.bonusSlot); LimitBreakPulse.Kick(battery.gameObject); }
+    }
+
+    // ---- what the run asks (beside FirstTimeHints' own three, at the same six places) ----
+
+    static bool awaitingResume, cardPress, resumeHeld, fingerWasDown;
+
+    // The world is held frozen: a pick is on screen.
+    // (... or a chest / vault is splitting open, just before its pick: DroneChestOpening)
+    public static bool HoldsWorld { get { return IsOpen || (DroneChestOpening.Playing > 0 && RunLevel.Active); } }
+    // A press right now never spends a pause: any press while a pick is up, and the one that flies on after it.
+    public static bool FreePress { get { return HoldsWorld || cardPress || awaitingResume; } }
+    // The press that is down belongs to the pick (it began while it was up): the ship stays where it is.
+    public static bool PressOnCard { get { return cardPress || (IsOpen && TouchInput.IsPressed); } }
+
+    // One frame of the finger (DronePickRunner; tests call it too).
+    public static void TickFinger(bool pressed)
+    {
+        bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
+        fingerWasDown = pressed;
+        if (IsOpen && began) cardPress = true;
+        else if (!IsOpen && began && awaitingResume && !cardPress) resumeHeld = true;
+        if (ended)
+        {
+            if (cardPress) cardPress = false;
+            else if (resumeHeld) { resumeHeld = false; awaitingResume = false; }
+        }
+        // no pause left: time runs without the finger, so there is no resume press to wait for
+        if (awaitingResume && !IsOpen && !pressed && !cardPress && score.pauseCounter <= 0) awaitingResume = false;
+    }
+}

@@ -115,6 +115,8 @@ public class score : MonoBehaviour {
         if (OrbitSling.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and a first-time hint's self-pause, or a tap on its chip (FirstTimeHints).
         if (FirstTimeHints.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
+        // ... and a drone pick (DronePicks): any press while it is up, and the one that flies on after it.
+        if (DronePicks.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
 
         if (TouchInput.IsPressed && !buttonClicks.playerDied)
         {
@@ -178,6 +180,8 @@ public class score : MonoBehaviour {
     {
         if (scoreToken <= 0 || scoreToken != RunScore.RunId) return 0f;
         RunScore.EndRun(scoreToken);
+        // (DUST LEVEL-UPS: the fractions still in the quarter bank are paid now, as their share of a 1)
+        if (RunLevel.Active) { float owed = DustDrops.TakeBankedWallet(); if (owed > 0f) AwardStarDust(owed); }
         float amount = RunScore.PaysScoreBonus ? ScoreRules.ScoreDustBonus(RunScore.Total) : 0f;
         float paid = StarDustLedger.PayScoreBonus(ledgerToken, amount);
         if (paid > 0f && paysRealDust) totalCurrency += paid;
@@ -211,6 +215,8 @@ public class score : MonoBehaviour {
         // dependent, paying out twice as fast at 120Hz as at 60Hz.
         // (nothing while a portal is kept waiting past its grace: PortalPressure)
         float earned = PortalPressure.EarningsClosed ? 0f : ScoreRules.FlightDust(moveBackGround.speed, Time.deltaTime);
+        // (DUST LEVEL-UPS: star dust comes only from enemy deaths, DustDrops: no flight trickle)
+        if (RunLevel.Active) earned = 0f;
         earned = Boosters.ApplyToAward(earned);   // the dust booster (1x when none / in a practice run)
         tc += earned;
         // Rebuilt only when the count changes (a string per frame otherwise).
@@ -301,6 +307,38 @@ public class score : MonoBehaviour {
         }
         else tutorialCurrency += amount;
     }
+    // DUST LEVEL-UPS (a pick's reroll): the star dust THIS RUN has collected so far, and paying out of it. Only the run's
+    // own take-home moves (StarDustLedger.SpendEarned): the saved wallet, purchases and claims are never touched, and it
+    // never goes below zero (a cost the run cannot cover is refused).
+    public static float RunDust { get { return paysRealDust ? StarDustLedger.Earned : tutorialCurrency; } }
+    public static bool SpendRunDust(float amount)
+    {
+        if (amount <= 0f) return true;
+        if (RunDust + 1e-4f < amount) return false;
+        if (paysRealDust)
+        {
+            float took = StarDustLedger.SpendEarned(amount);
+            totalCurrency -= took;
+        }
+        else tutorialCurrency = Mathf.Max(0f, tutorialCurrency - amount);
+        return true;
+    }
+
+    // DUST LEVEL-UPS (a pick's reroll): one of the run's pauses, spent the way a resume spends one -- the same counter the
+    // HUD shows, the out-of-pauses flash, the pause achievements and the power-up refund meter -- but it is not a blink, so
+    // it opens no kill-points window (RunScore.OnPauseUsed) and takes no STASIS free pause. False with none left. The last
+    // pause may be spent, as on a resume: the run then flies on without pausing.
+    public static bool SpendPauseForPick()
+    {
+        if (pauseCounter <= 0) return false;
+        int before = pauseCounter;
+        pauseCounter = pauseCounter - 1;
+        OutOfPausesFlash.OnPauseSpent(before, pauseCounter);
+        AchievementTracker.OnPauseSpent();
+        PowerUpRefund.OnPauseSpent();
+        return true;
+    }
+
     public static void incromentPause()
     {
         pauseCounter += 2;

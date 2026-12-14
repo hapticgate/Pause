@@ -82,6 +82,29 @@ public static class TagPaletteTest
             }
         }
         Check("scanned the scripts (" + files + " files)", files > 300);
+        // THE DUST LEVEL-UP SCREENS (Gameplay/Progression: the level bar, the pick's cards, the chest opening) take every
+        // colour from the palettes -- no colour literal of their own, so a rarity or a button can never drift off the
+        // game's tag colours -- and their buttons and titles go through the shared ThemedButton look.
+        var rawColour = new Regex(@"new\s+Color(32)?\s*\(|\bHex\s*\(|ColorUtility\.TryParseHtmlString");
+        var literals = new List<string>();
+        int progression = 0;
+        foreach (var path in Directory.GetFiles(Path.Combine(root, "Gameplay/Progression"), "*.cs", SearchOption.AllDirectories))
+        {
+            progression++;
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = lines[i];
+                int comment = code.IndexOf("//");
+                if (comment >= 0) code = code.Substring(0, comment);
+                if (rawColour.IsMatch(code)) literals.Add(Path.GetFileName(path) + ":" + (i + 1));
+            }
+        }
+        Check("the dust level-up screens (" + progression + " files) use palette colours only: no colour literal" + (literals.Count > 0 ? " (" + string.Join(", ", literals) + ")" : ""),
+              progression >= 10 && literals.Count == 0);
+        string pick = File.ReadAllText(Path.Combine(root, "Gameplay/Progression/DronePickView.cs"));
+        Check("... and the pick's cards, REROLL button and titles are the themed plate and label (ThemedButton)",
+              pick.Contains("ThemedButton.NewPlate(\"Plate\", rows[i]") && pick.Contains("ThemedButton.NewPlate(\"Plate\", rerollBox") && pick.Contains("ThemedButton.StyleLabel(t, ink)"));
         Check("no script names AkiraPalette's / the codex's reds outside the palettes: every tag picks a TagPalette role" +
               (oldRed.Count > 0 ? " (" + string.Join(", ", oldRed) + ")" : ""), oldRed.Count == 0);
         Check("danger red is only named by the scripts that draw real danger" +

@@ -38,6 +38,12 @@ public interface IPoolReset
 public static class PrefabPool
 {
     public const int MaxFreePerKey = 48;       // a bigger pool destroys the surplus
+    // A key that needs a deeper pool than that (the dust level-ups' star pickups: a boss burst is up to 180 pieces) says so:
+    // its surplus is kept up to this many idle instances, and it may be prewarmed that deep. Every other key keeps MaxFreePerKey.
+    static readonly Dictionary<object, int> caps = new Dictionary<object, int>();
+    public const int MaxCap = 512;
+    public static void SetCap(object key, int cap) { if (key != null) caps[key] = Mathf.Clamp(cap, MaxFreePerKey, MaxCap); }
+    public static int CapOf(object key) { int cap; return key != null && caps.TryGetValue(key, out cap) ? cap : MaxFreePerKey; }
     static readonly Vector3 Parked = new Vector3(0f, -1000f, 0f);
 
     // Tests: run the pool in edit mode.
@@ -194,7 +200,7 @@ public static class PrefabPool
 
     static void Prewarm(Pool pool, int count)
     {
-        count = Mathf.Min(count, MaxFreePerKey);
+        count = Mathf.Min(count, CapOf(pool.key));
         while (pool.free.Count + pool.cooling.Count < count)
         {
             var go = Build(pool, Parked, Quaternion.identity);
@@ -228,7 +234,7 @@ public static class PrefabPool
     internal static void Push(Pool pool, PooledObject po)
     {
         live--;
-        if (pool.free.Count + pool.cooling.Count >= MaxFreePerKey) { Discarded++; Destroy(po.gameObject); return; }
+        if (pool.free.Count + pool.cooling.Count >= CapOf(pool.key)) { Discarded++; Destroy(po.gameObject); return; }
         float cooldown;
         if (!prewarming && (Application.isPlaying || CooldownClock != null) && cooldowns.TryGetValue(pool.key, out cooldown) && cooldown > 0f)
         {
@@ -254,6 +260,7 @@ public static class PrefabPool
     public static void Clear()
     {
         pools.Clear();
+        caps.Clear();
         pending.Clear();
         Created = Reused = Released = DoubleReleases = Discarded = 0;
         live = 0;

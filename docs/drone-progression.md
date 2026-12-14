@@ -1,5 +1,7 @@
 # Drone progression
 
+> The off-by-default flag `dust_levelup` replaces coin drops with level-up picks, one upgrade type per drone: see [dust-levelup.md](dust-levelup.md).
+
 Every ship begins with its dock-unlocked dormant slots: stock / upgrade 1 / upgrade 2 / upgrade 3 / final = **1 / 1 / 1 / 2 / 3**. A STRAIGHT core (`DroneSquad.StarterMode`; AIMED before 1.3.0) is released above the camera as soon as flight is playable and drifts into view. AIMED chooses a target when firing; its bullets keep that heading afterward. STRAIGHT fires forward and SWEEP alternates 25 degrees left/right.
 
 The directional starter core is the only free opening coin. Enemy kills earn the opening modifier sequence TWIN, TWIN, ARC, one per kill, with the shared four-second pickup spacing. Elite-earned coins consume the same opening slots. Time alone never releases a modifier; earned coins wait in the queue when spacing is blocked. After the opening sequence, ordinary enemy drops use the normal chance and cooldown. TWIN pickups activate any remaining dock-unlocked dormant slots, then upgrade existing drones. They never grant locked slots. ARC upgrades the weakest eligible drone.
