@@ -16,6 +16,9 @@ using UnityEngine.UI;
 //     moment, free (no pause spent), ended early by a blink, capped per run;
 //   - a tap on the chip puts it out and is nothing else: world held, press free, ship not steered;
 //   - the chip moves to the bottom strip while the finger is high and back to the top band when it is low;
+//   - the time-stopped chip (a self-pause, or the Blink hint) wears the PAUSED look around a readable line: PauseGlow
+//     bars with PausedOverlayAnim's pop and glint, a TIME STOPPED tab in PausedLabel's lettering, its halo, a red
+//     accent, PausedLabel's pop, the emphasis in a legible PAUSED red; every other chip is plain;
 //   - the run's three hooks are wired (moveBackGround, score, movePlayer, PauseSlam).
 public static class FirstTimeHintsTest
 {
@@ -57,6 +60,7 @@ public static class FirstTimeHintsTest
             SelfPause();
             MineFreeze();
             BlinkEndsIt();
+            PausedLook();
             Cap();
             ChipTap();
             Side();
@@ -708,8 +712,9 @@ public static class FirstTimeHintsTest
         runner.Tick(now, true, Low);
         runner.Fire(HintId.Blink, null, enemy);
         Step(runner, .4f, true, Low);
-        Check("the first enemy closes in: the world holds (up to 3.5 s), the pause bars are the chip's icon, the ring is on the enemy",
-              runner.HoldsWorld && runner.Ring.enabled && runner.Box.Find("BarA").GetComponent<Image>().enabled && !runner.Box.Find("Icon").GetComponent<Image>().enabled);
+        Check("the first enemy closes in: the world holds (up to 3.5 s), the PAUSED glow bars are the chip's icon, the ring is on the enemy",
+              runner.HoldsWorld && runner.Ring.enabled && runner.Glyph.gameObject.activeInHierarchy && !runner.Box.Find("BarA").GetComponent<Image>().enabled &&
+              !runner.Box.Find("Icon").GetComponent<Image>().enabled);
         Step(runner, .2f, false, Low);
         Check("the finger lifts: still held, still free", runner.HoldsWorld && runner.FreePress);
         runner.Tick(now += 1f / 30f, true, new Vector2(5f, 5f));
@@ -721,6 +726,104 @@ public static class FirstTimeHintsTest
         Check("... and the next press is an ordinary one", !runner.FreePress);
         Object.DestroyImmediate(enemy.gameObject);
     }
+
+    // ---- the time-stopped chip: the PAUSED look ----------------------------------------------------------------------
+
+    static void PausedLook()
+    {
+        Check("the PAUSED look is for a chip that holds the world, and for the Blink hint (its line is time stopping)",
+              FirstTimeHintsRunner.PausedStyleFor(HintId.Blink, false) && FirstTimeHintsRunner.PausedStyleFor(HintId.MineLaser, true) &&
+              FirstTimeHintsRunner.PausedStyleFor(HintId.Elite, true) && !FirstTimeHintsRunner.PausedStyleFor(HintId.MineLaser, false) &&
+              !FirstTimeHintsRunner.PausedStyleFor(HintId.StarDust, false) && !FirstTimeHintsRunner.PausedStyleFor(HintId.OutOfPauses, false));
+
+        var runner = NewRunner();
+        runner.Tick(now, true, Low);
+        runner.Fire(HintId.Blink);
+        var def = FirstTimeHints.Def(HintId.Blink);
+        Check("time stops for the Blink chip: it wears the PAUSED look", runner.Showing && runner.HoldsWorld && runner.PausedStyle);
+        var glyph = runner.Glyph;
+        var anim = runner.GlyphAnim;
+        anim.Advance(0f);   // (edit mode runs no OnEnable: this starts its flipbook as showing it does in a run)
+        Check("... its icon is the in-run PAUSED icon's own red-glow drawing (a Resources/PauseGlow variant), not the drawn bars",
+              glyph.gameObject.activeInHierarchy && glyph.sprite != null && glyph.sprite.name.StartsWith("pausedGlow_") &&
+              System.Array.IndexOf(PausedOverlayAnim.Glows(), anim.Rest) >= 0 &&
+              !runner.Box.Find("BarA").GetComponent<Image>().enabled && !runner.Box.Find("BarB").GetComponent<Image>().enabled);
+        Check("... with the icon's pop-in and glint flipbook (PausedOverlayAnim, its PauseGlowFx frames)",
+              anim != null && anim.isActiveAndEnabled && PausedOverlayAnim.FramesFor(anim.Rest.name) != null &&
+              anim.Shown == PausedOverlayAnim.FramesFor(anim.Rest.name)[0]);
+        anim.Advance(PausedOverlayAnim.Tick * 1.01f);
+        Sprite stretch = anim.Shown;
+        anim.Advance(PausedOverlayAnim.Tick * 1.01f);
+        Check("... squash, stretch, then the drawing at rest", stretch == PausedOverlayAnim.FramesFor(anim.Rest.name)[1] && anim.Shown == anim.Rest && anim.PopStep == 2);
+        anim.Advance(1.6f + PausedOverlayAnim.Tick * .5f);
+        Check("... and the idle glint sweeps it", anim.Shown != anim.Rest && anim.Shown.name.StartsWith(anim.Rest.name + "_"));
+
+        var line = runner.Line;
+        var tag = runner.Tag;
+        var tagFill = tag.GetComponent<PausedLabelGradient>();
+        Shadow tagContour = null, tagDrop = null;
+        foreach (var e in tag.GetComponents<Shadow>()) { if (e is Outline) tagContour = e; else tagDrop = e; }
+        Check("... a TIME STOPPED tab over it in PausedLabel's lettering: the logo face, the red fill (lighter on top), the white contour, the muted-red drop shadow",
+              tag.gameObject.activeInHierarchy && tag.text == FirstTimeHintsRunner.TagCaption && tag.font == WorldBanner.OrbitronOrBuiltin() &&
+              tagFill != null && tagFill.top == PausedLabel.FillTop && tagFill.bottom == PausedLabel.FillBottom &&
+              tagContour != null && tagContour.effectColor == PausedLabel.Contour && tagDrop != null && tagDrop.effectColor == PausedLabel.DropShadow &&
+              tag.fontSize >= CodexToast.MinType && tag.rectTransform.anchorMin.y == 1f);
+        Shadow lineOutline = null, lineShadow = null;
+        foreach (var e in line.GetComponents<Shadow>()) { if (e is Outline) lineOutline = e; else lineShadow = e; }
+        Check("... its line stays readable: the chip's own face, sentence case, white with the ink outline and an ink shadow, no logo lettering",
+              line.GetComponent<PausedLabelGradient>() == null && line.color == Color.white && line.fontSize >= CodexToast.MinType &&
+              lineOutline != null && lineOutline.enabled && lineOutline.effectColor == CodexUi.Ink && lineShadow != null && lineShadow.enabled && lineShadow.effectColor == CodexUi.Ink &&
+              line.text == FirstTimeHints.Rich(def.line, FirstTimeHintsRunner.Emphasis));
+        Check("... its emphasis in the PAUSED red, lifted so it reads (over 5:1 on the chip's ink)",
+              Contrast(FirstTimeHintsRunner.Emphasis, CodexUi.Ink) >= 5f && FirstTimeHintsRunner.Emphasis.r > FirstTimeHintsRunner.Emphasis.g + .2f);
+        Check("... a red accent along its foot", runner.Accent.enabled && runner.Accent.color == PausedLabel.FillTop);
+        Check("... over PausedLabel's soft red halo", runner.Halo.enabled && runner.Halo.color == PausedLabel.Halo && runner.Halo.sprite != null &&
+              runner.Halo.transform.GetSiblingIndex() < runner.Box.Find("Background").GetSiblingIndex());
+
+        // the chip pops on PausedLabel's own ticks
+        var popper = NewRunner();
+        popper.Tick(now, true, Low);
+        popper.Fire(HintId.MineLaser);
+        popper.Tick(now, true, Low);
+        Vector3 s0 = popper.Box.localScale;
+        popper.Tick(now + PausedOverlayAnim.Tick * 1.5f, true, Low);
+        Vector3 s1 = popper.Box.localScale;
+        popper.Tick(now + PausedOverlayAnim.Tick * 2.5f, true, Low);
+        Vector3 s2 = popper.Box.localScale;
+        Check("a self-pause chip (the rail mine) pops in like the PAUSED caption: squash, stretch, rest",
+              popper.PausedStyle && (Vector2)s0 == PausedLabel.SquashPose && (Vector2)s1 == PausedLabel.StretchPose && s2 == Vector3.one);
+        popper.Dismiss();
+        popper.Fire(HintId.StarDust);
+        popper.Tick(now + 3f, true, Low);
+        Check("a plain chip after it is plain again: no glow, no halo, no tab, no accent, no pop, its own words and type",
+              popper.Showing && !popper.PausedStyle && !popper.Glyph.gameObject.activeSelf && !popper.Halo.enabled && !popper.Accent.enabled &&
+              !popper.Tag.gameObject.activeSelf && popper.Box.localScale == Vector3.one &&
+              popper.Line.text == FirstTimeHints.Rich(FirstTimeHints.Def(HintId.StarDust).line, TagPalette.Info));
+
+        var already = NewRunner();
+        worldRunning = false;
+        already.Fire(HintId.Elite);
+        Check("the elite chip with the pilot already paused (nothing held by the chip): plain", already.Showing && !already.HoldsWorld && !already.PausedStyle);
+
+        string label = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/PausedLabel.cs"));
+        string slam = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/PauseSlam.cs"));
+        string chip = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Tutorial/FirstTimeHintsRunner.cs"));
+        string stars = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/moveStarsBackground.cs"));
+        Check("one PAUSED family: the caption, the slam and the chip's tab all letter with PausedLabel.Letter; the icon and the chip roll PausedOverlayAnim's glows",
+              label.Contains("Letter(text,") && slam.Contains("PausedLabel.Letter(") && chip.Contains("PausedLabel.Letter(") &&
+              chip.Contains("PausedOverlayAnim.PickGlow()") && chip.Contains("AddComponent<PausedOverlayAnim>()") && stars.Contains("PausedOverlayAnim.Glows()") &&
+              !slam.Contains("new Vector2(2.2f") && !chip.Contains("new Vector2(2.2f"));
+        ClearBits();
+    }
+
+    // WCAG contrast ratio of two colours.
+    static float Contrast(Color a, Color b)
+    {
+        float la = Lum(a), lb = Lum(b);
+        return (Mathf.Max(la, lb) + .05f) / (Mathf.Min(la, lb) + .05f);
+    }
+
+    static float Lum(Color c) { return .2126f * c.linear.r + .7152f * c.linear.g + .0722f * c.linear.b; }
 
     static void Cap()
     {

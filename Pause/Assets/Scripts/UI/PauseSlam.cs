@@ -275,13 +275,8 @@ public sealed class PauseSlam : MonoBehaviour
         body = NewRect("Body", typeof(Text));
         bodyText = StyleText(body.GetComponent<Text>());
         bodyText.color = Color.white;
-        // same effect order as PausedLabel: fill, contour, then the shadow of the contoured glyph
-        gradient = body.gameObject.AddComponent<PausedLabelGradient>();
-        gradient.Set(PausedLabel.FillTop, PausedLabel.FillBottom);
-        contour = body.gameObject.AddComponent<Outline>();
-        contour.effectColor = PausedLabel.Contour;
-        shadow = body.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = PausedLabel.DropShadow;
+        // PausedLabel's lettering: fill, contour, then the shadow of the contoured glyph
+        PausedLabel.Letter(bodyText, PausedLabel.LetterPx, out gradient, out contour, out shadow);
 
         rootGroup.alpha = 0f;
     }
@@ -318,9 +313,8 @@ public sealed class PauseSlam : MonoBehaviour
         fontPx = px;
         int f = Mathf.RoundToInt(px);
         bodyText.fontSize = ghostText.fontSize = f;
-        float k = px / 64f;
-        contour.effectDistance = new Vector2(2.2f, 2.2f) * k;
-        shadow.effectDistance = new Vector2(4f, -5f) * k;
+        float k = px / PausedLabel.LetterPx;
+        PausedLabel.ScaleLettering(contour, shadow, px);
         float w = bodyText.preferredWidth + 10f * k;
         float h = px * 0.72f + 14f * k;
         h = Mathf.Max(h, px * 1.1f);

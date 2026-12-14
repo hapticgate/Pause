@@ -50,8 +50,40 @@ public class PausedLabel : MonoBehaviour
     }
 
     // Pop-in poses (x, y scale) for the squash and stretch ticks.
-    static readonly Vector2 SquashPose = new Vector2(1.18f, 0.78f);
-    static readonly Vector2 StretchPose = new Vector2(0.9f, 1.16f);
+    public static readonly Vector2 SquashPose = new Vector2(1.18f, 0.78f);
+    public static readonly Vector2 StretchPose = new Vector2(0.9f, 1.16f);
+
+    // The pose of pop step 0 (squash), 1 (stretch) or 2+ (rest).
+    public static Vector2 PopPose(int step) { return step <= 0 ? SquashPose : step == 1 ? StretchPose : Vector2.one; }
+    // The pop step `seconds` after the pop began (one PausedOverlayAnim.Tick each).
+    public static int PopStepAt(float seconds) { return seconds < PausedOverlayAnim.Tick ? 0 : seconds < 2f * PausedOverlayAnim.Tick ? 1 : 2; }
+
+    // The logo's contour and drop shadow, for type LetterPx big (scaled with the type: Letter, ScaleLettering).
+    public const float LetterPx = FontSize;
+    public static readonly Vector2 ContourAt = new Vector2(2.2f, 2.2f);
+    public static readonly Vector2 ShadowAt = new Vector2(4f, -5f);
+
+    // The logo lettering on `text` (the "PAUSED" family: this caption, PauseSlam's "PAUSED!!", the time-stopped hint
+    // chip): the red fill, lighter at the top; the thin white contour; the muted-red drop shadow knocked down-right.
+    // Effect order matters: tint the fill, contour it, then shadow the contoured glyph (the logo's shadow sits behind
+    // the white line). Sized for type `px` big.
+    public static void Letter(Text text, float px, out PausedLabelGradient fill, out Outline contour, out Shadow shadow)
+    {
+        fill = text.gameObject.AddComponent<PausedLabelGradient>();
+        fill.Set(FillTop, FillBottom);
+        contour = text.gameObject.AddComponent<Outline>();
+        contour.effectColor = Contour;
+        shadow = text.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = DropShadow;
+        ScaleLettering(contour, shadow, px);
+    }
+
+    public static void ScaleLettering(Outline contour, Shadow shadow, float px)
+    {
+        float k = px / LetterPx;
+        if (contour != null) contour.effectDistance = ContourAt * k;
+        if (shadow != null) shadow.effectDistance = ShadowAt * k;
+    }
 
     RectTransform box;
     int step;
@@ -126,15 +158,8 @@ public class PausedLabel : MonoBehaviour
         text.color = Color.white;
         text.text = Caption;
 
-        // Effect order matters: tint the fill, contour it, then shadow the
-        // contoured glyph (the logo's shadow sits behind the white line).
-        textGo.AddComponent<PausedLabelGradient>().Set(FillTop, FillBottom);
-        var contour = textGo.AddComponent<Outline>();
-        contour.effectColor = Contour;
-        contour.effectDistance = new Vector2(2.2f, 2.2f);
-        var shadow = textGo.AddComponent<Shadow>();
-        shadow.effectColor = DropShadow;
-        shadow.effectDistance = new Vector2(4f, -5f);
+        PausedLabelGradient fill; Outline contour; Shadow shadow;
+        Letter(text, FontSize, out fill, out contour, out shadow);
 
         // The box hugs the lettering (plus contour and shadow); pivot at its
         // foot so the pop squashes onto the icon rather than away from it.
@@ -219,7 +244,7 @@ public class PausedLabel : MonoBehaviour
     void Pose()
     {
         if (box == null) return;
-        Vector2 p = step == 0 ? SquashPose : step == 1 ? StretchPose : Vector2.one;
+        Vector2 p = PopPose(step);
         foreach (Transform child in box) child.localScale = new Vector3(p.x, p.y, 1f);
         // Children are centred; keep the foot planted on the icon.
         foreach (Transform child in box)
