@@ -1,0 +1,422 @@
+using UnityEngine;
+
+// THE DRONE BUILD of a dust level-up run (RunLevel.Active; docs/dust-levelup.md): EACH DRONE HOLDS EXACTLY ONE UPGRADE
+// TYPE, up to level 5 (a Legendary's Mastery is a sixth), so the squad's size is how varied a build can be.
+//
+//   FORM drones    how the drone fires: GUNNER (straight), SWEEPER (25 degrees left / right), HUNTER (aimed)
+//   SHOT drones    a straight gun whose bullets carry the effect: TWIN, PIERCE, SPLIT, RICOCHET, ARC, BIG SHOT, CRIT;
+//                  RAPID's drone speeds the whole squad
+//   PERK drones    a straight gun that gives the squad its perk while it flies: OVERCLOCK, STARDUST SIPHON, LUCKY STAR
+//   COMBO drones   two drones fused (DronePickDeck): DEADEYE (Hunter + Crit), HYPERDRIVE (Overclock + Rapid)
+//
+// A slot is EMPTY (a dock slot not lit yet), OPEN (a fresh Gunner: the starter, a recruit, the drone a fusion freed) or
+// TYPED. A new type can only land on an empty or open slot; with none left the squad is FULL and every card is a
+// level-up. Room comes back only through Recruit (a new open Gunner, up to DroneSquad.RunCap) or a fusion (two drones
+// become one combo drone; the other is a fresh open Gunner).
+//
+// This class owns the build and WRITES IT THROUGH to the systems that already fly the drones (DroneSquad's firing mode and
+// core level, ShotAtoms' per-drone levels and the shared Rapid level), so the guns, the HUD strip, the marks on the
+// drones, enemy scaling (ShotAtoms.PowerLevel) and the knock-out all read it without a second code path. Nothing here
+// runs with the flag off.
+public enum DroneType
+{
+    None = 0,
+    Gunner, Sweeper, Hunter,
+    Twin, Pierce, Split, Ricochet, Arc, Rapid, BigShot, Crit,
+    Overclock, Siphon, LuckyStar,
+    Deadeye, Hyperdrive,
+}
+
+public enum DroneClass { Form, Shot, Perk, Combo }
+
+public static class DroneTypes
+{
+    public const int Count = 17;
+    public const int MaxLevel = 5, MasteryLevel = 6;
+    public const int ComboPartLevel = 3;   // both parts at this level: the next Epic or Legendary pick offers the fusion
+
+    // Every type a card can deal (the combos come only from a fusion).
+    public static readonly DroneType[] Pool =
+    {
+        DroneType.Gunner, DroneType.Sweeper, DroneType.Hunter,
+        DroneType.Twin, DroneType.Pierce, DroneType.Split, DroneType.Ricochet, DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Crit,
+        DroneType.Overclock, DroneType.Siphon, DroneType.LuckyStar,
+    };
+
+    public struct Combo { public DroneType type, a, b; }
+    public static readonly Combo[] Combos =
+    {
+        new Combo { type = DroneType.Deadeye, a = DroneType.Hunter, b = DroneType.Crit },
+        new Combo { type = DroneType.Hyperdrive, a = DroneType.Overclock, b = DroneType.Rapid },
+    };
+
+    static readonly string[] names =
+    {
+        "", "GUNNER", "SWEEPER", "HUNTER", "TWIN", "PIERCE", "SPLIT", "RICOCHET", "ARC", "RAPID", "BIG SHOT", "CRIT",
+        "OVERCLOCK", "STARDUST SIPHON", "LUCKY STAR", "DEADEYE", "HYPERDRIVE",
+    };
+    // Resources/DronePicks/<key>
+    static readonly string[] keys =
+    {
+        "", "gunner", "sweeper", "hunter", "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit",
+        "overclock", "siphon", "lucky_star", "deadeye", "hyperdrive",
+    };
+
+    public static string Name(DroneType t) { return names[(int)t]; }
+    public static string Key(DroneType t) { return keys[(int)t]; }
+    public const string IconRoot = "DronePicks/";
+    public static Sprite Icon(DroneType t) { return t == DroneType.None ? null : Resources.Load<Sprite>(IconRoot + keys[(int)t]); }
+
+    public static DroneClass ClassOf(DroneType t)
+    {
+        if (t >= DroneType.Deadeye) return DroneClass.Combo;
+        if (t >= DroneType.Overclock) return DroneClass.Perk;
+        if (t >= DroneType.Twin) return DroneClass.Shot;
+        return DroneClass.Form;
+    }
+    public static bool IsCombo(DroneType t) { return t >= DroneType.Deadeye; }
+    public static string ClassWord(DroneType t)
+    {
+        switch (ClassOf(t)) { case DroneClass.Form: return "FORM"; case DroneClass.Shot: return "SHOT"; case DroneClass.Perk: return "PERK"; default: return "COMBO"; }
+    }
+
+    // The existing shot atom a SHOT type writes through to (false: the type has its own effect).
+    public static bool AtomOf(DroneType t, out ShotAtom atom)
+    {
+        atom = ShotAtom.Twin;
+        switch (t)
+        {
+            case DroneType.Twin: atom = ShotAtom.Twin; return true;
+            case DroneType.Pierce: atom = ShotAtom.Pierce; return true;
+            case DroneType.Split: atom = ShotAtom.Split; return true;
+            case DroneType.Ricochet: atom = ShotAtom.Ricochet; return true;
+            case DroneType.Arc: atom = ShotAtom.Arc; return true;
+            case DroneType.Rapid: atom = ShotAtom.Rapid; return true;
+        }
+        return false;
+    }
+
+    public static DroneMode ModeOf(DroneType t)
+    {
+        return t == DroneType.Sweeper ? DroneMode.Alternating : t == DroneType.Hunter || t == DroneType.Deadeye ? DroneMode.Aimed : DroneMode.Straight;
+    }
+
+    // ---- the ladders, by level 0..6 (6 = the Mastery) ----
+    public static readonly float[] BigShotDamage = { 1f, 1.3f, 1.45f, 1.6f, 1.8f, 2f, 2.3f };
+    public static readonly float[] CritChance = { 0f, .10f, .15f, .20f, .25f, .30f, .36f };
+    public const float CritDamage = 3f;
+    public static readonly float[] OverclockMax = { 1f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f };
+    public const float OverclockRampSeconds = 6f, OverclockFastRampSeconds = 4f, HyperdriveMax = 3f;
+    public static readonly float[] SiphonBonus = { 0f, .25f, .40f, .55f, .75f, 1f, 1.25f };
+    public static readonly float[] LuckyChance = { 0f, .10f, .18f, .26f, .34f, .42f, .50f };
+
+    static int L(int level) { return Mathf.Clamp(level, 0, MasteryLevel); }
+    static string Pct(float f) { return Mathf.RoundToInt(f * 100f).ToString(); }
+
+    // What the type does at `level`, in one line (the card, the catch line).
+    public static string Line(DroneType t, int level)
+    {
+        int l = L(level);
+        switch (t)
+        {
+            case DroneType.Gunner: return l <= 1 ? "STRAIGHT SHOTS UP ITS LANE" : "STRAIGHT SHOTS, FIRE RATE +" + Pct(DroneSquad.RateBonusAt(l)) + "%";
+            case DroneType.Sweeper: return l <= 1 ? "SHOTS FAN 25 DEG LEFT AND RIGHT" : "FANNED SHOTS, FIRE RATE +" + Pct(DroneSquad.RateBonusAt(l)) + "%";
+            case DroneType.Hunter: return l <= 1 ? "AIMS AT THE NEAREST ENEMY" : "AIMED SHOTS, FIRE RATE +" + Pct(DroneSquad.RateBonusAt(l)) + "%";
+            case DroneType.Twin: return ShotAtomTuning.TwinShots[l] + " BULLETS A VOLLEY";
+            case DroneType.Pierce: return "SHOTS PASS THROUGH " + ShotAtomTuning.PierceThrough[l] + (l == 1 ? " ENEMY" : " ENEMIES");
+            case DroneType.Split: return "HITS BURST INTO " + ShotAtomTuning.SplitShards[l] + " SHARDS";
+            case DroneType.Ricochet: return "SHOTS BOUNCE " + ShotAtomTuning.Bounces[l] + (l == 1 ? " TIME" : " TIMES");
+            case DroneType.Arc: return "HITS ARC TO " + ShotAtomTuning.ArcJumps[l] + " MORE, REACH " + ShotAtomTuning.ArcRange[l].ToString("0.##");
+            case DroneType.Rapid: return "WHOLE SQUAD FIRES +" + Pct(ShotAtomTuning.RapidBonus[l]) + "% FASTER";
+            case DroneType.BigShot: return "ITS SHOTS HIT +" + Pct(BigShotDamage[l] - 1f) + "% HARDER";
+            case DroneType.Crit: return Pct(CritChance[l]) + "% OF ITS HITS DO TRIPLE DAMAGE";
+            case DroneType.Overclock: return "HOLD: SQUAD FIRE RAMPS TO x" + OverclockMax[l].ToString("0.##");
+            case DroneType.Siphon: return "DRONE KILLS DROP +" + Pct(SiphonBonus[l]) + "% STAR DUST";
+            case DroneType.LuckyStar: return Pct(LuckyChance[l]) + "% OF DROPPED 1s ARE 3s";
+            case DroneType.Deadeye: return "FIRST SHOT AT EACH NEW TARGET CRITS";
+            case DroneType.Hyperdrive: return "HOLD: SQUAD FIRE RAMPS TO x" + HyperdriveMax.ToString("0.##");
+        }
+        return "";
+    }
+
+    public static string LevelWord(int level) { return level >= MasteryLevel ? "MASTERY" : "L" + level; }
+}
+
+public static class DroneBuild
+{
+    static readonly DroneType[] types = new DroneType[DroneSquad.Capacity];
+    static readonly int[] levels = new int[DroneSquad.Capacity];
+    static readonly bool[] open = new bool[DroneSquad.Capacity];
+    // A combo drone keeps its two parts' levels as they were at the fusion.
+    static readonly int[] partA = new int[DroneSquad.Capacity], partB = new int[DroneSquad.Capacity];
+    static readonly bool[] banished = new bool[DroneTypes.Count];
+
+    public const int BanishesPerRun = 3;
+    public static int BanishesLeft { get; private set; } = BanishesPerRun;
+    public static int Picks { get; private set; }        // cards taken this run
+    public static int Version { get; private set; }
+
+    public static void BeginRun()
+    {
+        for (int i = 0; i < DroneSquad.Capacity; i++) { types[i] = DroneType.None; levels[i] = 0; open[i] = false; partA[i] = partB[i] = 0; }
+        for (int i = 0; i < banished.Length; i++) banished[i] = false;
+        BanishesLeft = BanishesPerRun;
+        Picks = 0; heldSeconds = 0f;
+        for (int i = 0; i < lastTarget.Length; i++) lastTarget[i] = null;
+        Version++;
+    }
+
+    // A drone that lit up outside a pick (the starter core, a returning knock-out): a fresh, OPEN Gunner.
+    public static void Sync()
+    {
+        for (int i = 0; i < DroneSquad.Slots; i++)
+            if (types[i] == DroneType.None && DroneSquad.IsActive(i)) { types[i] = DroneType.Gunner; levels[i] = 1; open[i] = true; Version++; }
+    }
+
+    // ---- reading ----
+    public static DroneType TypeOf(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? types[slot] : DroneType.None; }
+    public static int LevelOf(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? levels[slot] : 0; }
+    // No drone yet (a dock slot waiting), or a knocked-out one's place does not count: it is coming back with its type.
+    public static bool IsEmpty(int slot) { return slot >= 0 && slot < DroneSquad.Slots && types[slot] == DroneType.None && !DroneSquad.IsKnockedOut(slot); }
+    public static bool IsOpen(int slot) { return slot >= 0 && slot < DroneSquad.Slots && (IsEmpty(slot) || open[slot]); }
+    public static bool IsTyped(int slot) { return slot >= 0 && slot < DroneSquad.Slots && types[slot] != DroneType.None && !open[slot]; }
+
+    // The slot a NEW type would land on: an empty dock slot first, then a fresh Gunner; -1 = the squad is full.
+    public static int OpenSlot()
+    {
+        for (int i = 0; i < DroneSquad.Slots; i++) if (IsEmpty(i)) return i;
+        for (int i = 0; i < DroneSquad.Slots; i++) if (open[i]) return i;
+        return -1;
+    }
+    public static bool HasRoom { get { return OpenSlot() >= 0; } }
+    public static bool Full { get { return !HasRoom; } }
+    public static bool CanRecruit { get { return DroneSquad.Slots < DroneSquad.RunCap; } }
+
+    // The typed drone of this type (-1: none). A type is never held twice.
+    public static int SlotOf(DroneType t)
+    {
+        if (t == DroneType.None) return -1;
+        for (int i = 0; i < DroneSquad.Slots; i++) if (types[i] == t && !open[i]) return i;
+        return -1;
+    }
+    public static bool Owns(DroneType t) { return SlotOf(t) >= 0; }
+    public static bool IsBanished(DroneType t) { return banished[(int)t]; }
+
+    // Every typed drone is at level 5 or more (a combo drone counts) and there is no room: picks pay star dust.
+    public static bool AllMaxed
+    {
+        get
+        {
+            if (HasRoom) return false;
+            for (int i = 0; i < DroneSquad.Slots; i++)
+                if (IsTyped(i) && !DroneTypes.IsCombo(types[i]) && levels[i] < DroneTypes.MaxLevel) return false;
+            return true;
+        }
+    }
+
+    // The type's level while its drone is flying (0: not held, or knocked out).
+    public static int ActiveLevel(DroneType t)
+    {
+        int s = SlotOf(t);
+        return s >= 0 && DroneSquad.IsActive(s) ? levels[s] : 0;
+    }
+
+    // ---- writing ----
+
+    // A new type lands on `slot` (empty or open) at `level`.
+    public static bool SetType(int slot, DroneType t, int level)
+    {
+        if (slot < 0 || slot >= DroneSquad.Slots || t == DroneType.None || !IsOpen(slot) || Owns(t)) return false;
+        types[slot] = t; levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel); open[slot] = false; partA[slot] = partB[slot] = 0;
+        Apply(slot);
+        DroneSquad.Select(slot);
+        Version++;
+        return true;
+    }
+
+    public static bool SetLevel(int slot, int level)
+    {
+        if (!IsTyped(slot) || DroneTypes.IsCombo(types[slot])) return false;
+        levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel);
+        Apply(slot);
+        DroneSquad.Select(slot);
+        Version++;
+        return true;
+    }
+
+    // RECRUIT: one more drone, a fresh open Gunner. -1 at the run cap.
+    public static int Recruit()
+    {
+        int slot = DroneSquad.AddPlainDrone();
+        if (slot < 0) return -1;
+        types[slot] = DroneType.Gunner; levels[slot] = 1; open[slot] = true; partA[slot] = partB[slot] = 0;
+        Apply(slot);
+        Version++;
+        return slot;
+    }
+
+    public static bool CanFuse(DroneTypes.Combo c, bool early)
+    {
+        if (Owns(c.type)) return false;
+        int a = SlotOf(c.a), b = SlotOf(c.b);
+        if (a < 0 || b < 0) return false;
+        return early || (levels[a] >= DroneTypes.ComboPartLevel && levels[b] >= DroneTypes.ComboPartLevel);
+    }
+
+    // The two drones become one combo drone (on the first part's slot); the other goes back to a fresh open Gunner.
+    public static bool Fuse(DroneTypes.Combo c, out int comboSlot, out int freedSlot)
+    {
+        comboSlot = SlotOf(c.a); freedSlot = SlotOf(c.b);
+        if (comboSlot < 0 || freedSlot < 0 || Owns(c.type)) return false;
+        partA[comboSlot] = levels[comboSlot]; partB[comboSlot] = levels[freedSlot];
+        types[comboSlot] = c.type; levels[comboSlot] = DroneTypes.MaxLevel; open[comboSlot] = false;
+        types[freedSlot] = DroneType.Gunner; levels[freedSlot] = 1; open[freedSlot] = true; partA[freedSlot] = partB[freedSlot] = 0;
+        Apply(comboSlot); Apply(freedSlot);
+        DroneSquad.Select(comboSlot);
+        Version++;
+        return true;
+    }
+
+    public static bool Banish(DroneType t)
+    {
+        if (BanishesLeft <= 0 || t == DroneType.None || DroneTypes.IsCombo(t) || Owns(t) || banished[(int)t]) return false;
+        banished[(int)t] = true; BanishesLeft--; Version++;
+        return true;
+    }
+
+    public static void NotePick() { Picks++; }
+
+    // ---- write-through ----
+
+    // Slot `slot`'s type and level into the squad: its firing mode and core level, its own shot atom, the shared Rapid.
+    public static void Apply(int slot)
+    {
+        if (slot < 0 || slot >= DroneSquad.Slots) return;
+        var t = types[slot];
+        if (t != DroneType.None && !DroneSquad.IsKnockedOut(slot))
+        {
+            int core = DroneTypes.ClassOf(t) == DroneClass.Form ? levels[slot] : t == DroneType.Deadeye ? Mathf.Max(1, partA[slot]) : 1;
+            DroneSquad.SetBuild(slot, DroneTypes.ModeOf(t), core);
+        }
+        for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++)
+        {
+            ShotAtom own;
+            int want = DroneTypes.AtomOf(t, out own) && (int)own == a ? levels[slot] : 0;
+            if (ShotAtoms.Level(slot, (ShotAtom)a) != want) ShotAtoms.SetLevel(slot, (ShotAtom)a, want);
+        }
+        int rapid = 0;
+        for (int i = 0; i < DroneSquad.Slots; i++)
+        {
+            if (open[i]) continue;
+            if (types[i] == DroneType.Rapid) rapid = Mathf.Max(rapid, levels[i]);
+            else if (types[i] == DroneType.Hyperdrive) rapid = Mathf.Max(rapid, partB[i]);
+        }
+        if (ShotAtoms.Level(ShotAtom.Rapid) != rapid) ShotAtoms.SetLevel(ShotAtom.Rapid, rapid);
+    }
+
+    // A knocked-out drone is back (DroneSquad.TickKnockOuts): it keeps its type and level.
+    public static void OnReturned(int slot) { Apply(slot); }
+
+    // ---- what the guns and the drops read ----
+
+    // x a drone's bullet damage: BIG SHOT.
+    public static float DamageScale(int slot)
+    {
+        return TypeOf(slot) == DroneType.BigShot && !open[slot] ? DroneTypes.BigShotDamage[Mathf.Clamp(levels[slot], 0, DroneTypes.MasteryLevel)] : 1f;
+    }
+
+    // The chance one of this drone's bullets is a crit: CRIT (a DEADEYE keeps its Crit part's chance).
+    public static float CritChance(int slot)
+    {
+        var t = TypeOf(slot);
+        if (open[Mathf.Clamp(slot, 0, DroneSquad.Capacity - 1)]) return 0f;
+        if (t == DroneType.Crit) return DroneTypes.CritChance[Mathf.Clamp(levels[slot], 0, DroneTypes.MasteryLevel)];
+        if (t == DroneType.Deadeye) return DroneTypes.CritChance[Mathf.Clamp(partB[slot], 0, DroneTypes.MasteryLevel)];
+        return 0f;
+    }
+
+    // DEADEYE: is this lock a NEW target for the drone (its first shot at it is a crit)? Remembers the target.
+    static readonly Object[] lastTarget = new Object[DroneSquad.Capacity];
+    public static bool DeadeyeFirstShot(int slot, Object target)
+    {
+        if (TypeOf(slot) != DroneType.Deadeye || target == null) return false;
+        bool first = lastTarget[slot] != target;
+        lastTarget[slot] = target;
+        return first;
+    }
+
+    // OVERCLOCK / HYPERDRIVE: the squad fires faster the longer the finger has been down since the last pause.
+    static float heldSeconds;
+    public static float HeldSeconds { get { return heldSeconds; } }
+    public static void TickHold(float dt, bool frozen)
+    {
+        if (frozen) heldSeconds = 0f;
+        else if (dt > 0f) heldSeconds += dt;
+    }
+    public static void SetHeldForTests(float seconds) { heldSeconds = seconds; }
+
+    public static float FireRate
+    {
+        get
+        {
+            if (!RunLevel.Active) return 1f;
+            int hyper = ActiveLevel(DroneType.Hyperdrive), over = ActiveLevel(DroneType.Overclock);
+            if (hyper <= 0 && over <= 0) return 1f;
+            float max = hyper > 0 ? DroneTypes.HyperdriveMax : DroneTypes.OverclockMax[Mathf.Clamp(over, 0, DroneTypes.MasteryLevel)];
+            float ramp = hyper > 0 || over >= 4 ? DroneTypes.OverclockFastRampSeconds : DroneTypes.OverclockRampSeconds;
+            return 1f + (max - 1f) * Mathf.Clamp01(heldSeconds / ramp);
+        }
+    }
+
+    public static float SiphonBonus { get { return DroneTypes.SiphonBonus[Mathf.Clamp(ActiveLevel(DroneType.Siphon), 0, DroneTypes.MasteryLevel)]; } }
+    public static float LuckyChance { get { return DroneTypes.LuckyChance[Mathf.Clamp(ActiveLevel(DroneType.LuckyStar), 0, DroneTypes.MasteryLevel)]; } }
+
+    // ---- ENEMIES GET TOUGHER WITH THE SQUAD (HeartTiers' PlayerPower.Levels, PowerCreep's ShotAtoms.PowerLevel) ----
+    // Both already read what the build writes through: the active drones, a form drone's core level, a shot drone's own
+    // atom level and the shared Rapid level. What they cannot see is counted here, in SHOT-ATOM LEVELS (the unit both
+    // use): a level of BIG SHOT, CRIT or OVERCLOCK is one atom level (firepower, like a level of Twin); a level of
+    // STARDUST SIPHON or LUCKY STAR is half (PerkPowerShare: economy, not firepower); a fusion counts the part it does
+    // not already show (DEADEYE's Crit levels, HYPERDRIVE's Overclock levels) plus FusionPowerBonus. A Mastery is its
+    // sixth level, counted like any other.
+    public const float PerkPowerShare = .5f;
+    public const int FusionPowerBonus = 2;
+    // A form drone's core levels past the first, which ShotAtoms.PowerLevel never counted (PlayerPower counts cores itself).
+    public static int FormCoreLevels
+    {
+        get
+        {
+            int sum = 0;
+            for (int i = 0; i < DroneSquad.Slots; i++)
+                if (IsTyped(i) && DroneSquad.IsActive(i) && DroneSquad.CoreLevel(i) > 1) sum += DroneSquad.CoreLevel(i) - 1;
+            return sum;
+        }
+    }
+    public static int HiddenPowerAtoms
+    {
+        get
+        {
+            float sum = 0f;
+            for (int i = 0; i < DroneSquad.Slots; i++)
+            {
+                if (!IsTyped(i) || !DroneSquad.IsActive(i)) continue;
+                switch (types[i])
+                {
+                    case DroneType.BigShot: case DroneType.Crit: case DroneType.Overclock: sum += levels[i]; break;
+                    case DroneType.Siphon: case DroneType.LuckyStar: sum += levels[i] * PerkPowerShare; break;
+                    case DroneType.Deadeye: sum += partB[i] + FusionPowerBonus; break;
+                    case DroneType.Hyperdrive: sum += partA[i] + FusionPowerBonus; break;
+                }
+            }
+            return Mathf.FloorToInt(sum);
+        }
+    }
+
+    // "DRONE 2  CRIT L3" (the HUD strip, the catch line).
+    public static string Label(int slot)
+    {
+        var t = TypeOf(slot);
+        if (t == DroneType.None) return "EMPTY";
+        if (open[slot]) return "GUNNER (OPEN)";
+        return DroneTypes.Name(t) + (DroneTypes.IsCombo(t) ? "" : " " + DroneTypes.LevelWord(levels[slot]));
+    }
+}

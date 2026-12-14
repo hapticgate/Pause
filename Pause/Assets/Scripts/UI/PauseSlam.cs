@@ -201,7 +201,7 @@ public sealed class PauseSlam : MonoBehaviour
             return;
         }
         var s = Ensure();
-        bool scripted = BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress || OrbitSling.FreePress || FirstTimeHints.FreePress;
+        bool scripted = BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress || OrbitSling.FreePress || FirstTimeHints.FreePress || DronePicks.FreePress;
         bool spend = WillSpend(score.RunHasStarted, scripted || TestForceFree, AtomFusions.StasisFreeLeft > 0);
         s.Begin(icon, left, spend);
     }

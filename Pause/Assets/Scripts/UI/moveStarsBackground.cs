@@ -110,6 +110,8 @@ public class moveStarsBackground : MonoBehaviour {
     void showPaused(bool show)
     {
         if (buttonClicks.playerDied || pauseText == null) return;
+        // a drone pick or a chest opening holds the world for free: that is not a pause, so no PAUSED slam or icon
+        if (DronePicks.HoldsWorld) show = false;
 
         // Roll a new glow only on the hidden -> shown transition, not every
         // frame the finger stays lifted.

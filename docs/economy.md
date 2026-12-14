@@ -1,5 +1,7 @@
 # Star dust economy
 
+> The off-by-default flag `dust_levelup` replaces the in-run sources below with enemy drops: see [dust-levelup.md](dust-levelup.md).
+
 Star dust is a float (`StarDustLedger`, saved as `PlayerCurrecny`). Shop prices (ships 300-29,250, Volt Viper 300 and Lightning 1,200 being the entry ships, as pinned by `ShipPriceTest`; skins from the `ShipSkins.RowPrices` base of 350-1,700 per colour and 850-4,300 per Special by dock row, scaled up for ships 03-15 by `shopingShips.UpgradePriceFor`)
 and saved balances are unchanged.
 

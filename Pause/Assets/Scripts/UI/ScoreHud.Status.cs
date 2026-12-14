@@ -11,7 +11,8 @@ using UnityEngine.UI;
 //   heart  the hearts left (ShipLives.Left): the hull hearts' own heart (Vfx/lifeHeart). MAGENTA; it punches as a heart
 //          is lost or comes back, and on the last heart it strobes danger-red / bone.
 //   pause  the pauses left, exactly as the PAUSES row counted them (PauseSlam.ShownPauses: a charged lift reads one less):
-//          the pause pickup's own drawing (Pickups/Atoms/pause_idle_0). The count wears the PAUSES row's own colour
+//          the PAUSED icon's slanted red bars (PauseIcon: Resources/PauseGlow; user, 2026-12-14: "for the bar also dont
+//          use the atom for pause" -- the red atom stays the in-world PICKUP's drawing only). The count wears the PAUSES row's own colour
 //          (HudStyler: bone, the danger strobe when nearly out) and punches with it.
 //   drone  the drones flying (DroneSquad.ActiveCount): the flown ship's own drone drawing (DroneArt, the picture the
 //          drone HUD strip shows), else the dock's drone mark (DockLoadoutArt.Drone; never the ship's roster tile, which
@@ -48,7 +49,14 @@ public partial class ScoreHud
     public const string UltimateLampName = "UltimateReady";
     public const string UltimateLampLabel = "ULT";
     public const string HeartIconPath = "Vfx/lifeHeart";
-    public const string PauseIconPath = "Pickups/Atoms/pause_idle_0";
+    public const string PauseIconPath = "Pickups/Atoms/pause_idle_0";   // (the pause PICKUP's drawing: only the fallback here)
+    // The pause count's icon: the PAUSED icon's red bars (the first Resources/PauseGlow variant: the drawing the in-run
+    // PAUSED icon and the time-stopped hint chip use); the pickup's drawing only if that art were ever missing.
+    public static Sprite PauseIcon()
+    {
+        var glows = PausedOverlayAnim.Glows();
+        return glows != null && glows.Length > 0 && glows[0] != null ? glows[0] : Resources.Load<Sprite>(PauseIconPath);
+    }
     // The icons' DRAWN height (the art's own padding trimmed: SizeIcon), bigger than the rows' type (19): about the SCORE
     // row's full height. The counts in bold at 21.
     // At most: smaller when the band (the row inside the frame's clear area) is shorter (PauseIconFor / IconFor).
@@ -162,7 +170,7 @@ public partial class ScoreHud
         }
         hud.heartsIcon = Icon(existing, HeartsIconName, Resources.Load<Sprite>(HeartIconPath), IconUnits);
         hud.heartsText = Count(existing, HeartsCountName, hud.font, HeartsColour);
-        hud.pausesIcon = Icon(existing, PausesIconName, Resources.Load<Sprite>(PauseIconPath), PauseIconUnits);
+        hud.pausesIcon = Icon(existing, PausesIconName, PauseIcon(), PauseIconUnits);
         hud.pausesText = Count(existing, PausesCountName, hud.font, Color.white);
         hud.dronesIcon = Icon(existing, DronesIconName, DroneIconSprite(), IconUnits);
         hud.dronesText = Count(existing, DronesCountName, hud.font, DronesColour);

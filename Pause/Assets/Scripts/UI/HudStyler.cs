@@ -184,6 +184,8 @@ public class HudStyler : MonoBehaviour
         {
             ScoreHud.Attach(gameObject, speedText);
             statusHud = ScoreHud.AttachStatusRow(gameObject, speedText);   // the icon strip (hearts, pauses, drones, ULT) drawn on the PAUSES row: no row added
+            // DUST LEVEL-UPS (flag, off by default): the level bar and LV plate on the SPEED row; no row added either
+            if (RunLevel.Active) LevelBarHud.Attach(speedText, statusHud);
         }
 
         Style(speedText, Speed, ScoreHud.FontSize);

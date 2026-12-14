@@ -26,6 +26,9 @@ public enum HintId
     // fires by pulling; PullBackOffer shows once to an existing pilot still on AUTO. Each applies to one kind of pilot
     // only (FirstTimeHints.Applies): to everyone else it counts as seen.
     PullBack, PullBackOffer,
+    // DUST LEVEL-UPS (flag, off by default): shown once, just before the first pick-1-of-3 screen ever (DronePicks). Only for a
+    // pilot with the feature on (Applies): to everyone else it counts as seen.
+    LevelUp,
 }
 
 // The chip's icon: none, the two pause bars (drawn), or the sprite of the thing itself (the pickup that set it off).
@@ -90,6 +93,8 @@ public static class FirstTimeHints
                     "*PULL BACK* TO FIRE"),
         new HintDef(HintId.PullBackOffer, "pullbackoffer", "an existing pilot's ultimate fires itself (AUTO)", HintIcon.None,
                     "New: *pull back* to fire. *Options* > ULTIMATE"),
+        new HintDef(HintId.LevelUp,     "levelup",     "the first level-up pick is about to open (dust level-ups)", HintIcon.None,
+                    "Level up! *Pick* one upgrade"),
     };
 
     public static int Count { get { return Table.Length; } }
@@ -138,6 +143,7 @@ public static class FirstTimeHints
     // alive.
     public static bool Applies(HintId id)
     {
+        if (id == HintId.LevelUp) return RunLevel.On;
         if (id == HintId.PullBack) return UltimateSettings.PullBack;
         if (id == HintId.PullBackOffer) return UltimateSettings.Available && UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
         return !IsRetired(id);

@@ -370,7 +370,13 @@ public static class EliteRewards
         // (times the running kill chain, except an elite the death crash's domino broke: its DOMINO multiplier is its own)
         bool chained = EliteShip.LastKillCause != EliteDamage.Domino && !DeathCrash.Running;
         LastPoints = RunScore.OnElite(ship.Position, def.Score, chained);
-        LastDust = score.AwardRewardDust(def.Dust);
+        // (DUST LEVEL-UPS: nothing paid straight to the balance; the elite drops its 5s, and now and then a chest)
+        if (RunLevel.Active)
+        {
+            LastDust = 0f;
+            if (!DeathCrash.Running) { DustDrops.OnEliteKilled(ship.Position); DroneChestPickup.OnEliteKilled(ship.Position); }
+        }
+        else LastDust = score.AwardRewardDust(def.Dust);
         Codex.Discover(ship.gameObject);
         SecretPowerController.OnKill();
         // A killed elite drops a shot atom half the time (ShotAtomDrops); not while the death crash is breaking the board.

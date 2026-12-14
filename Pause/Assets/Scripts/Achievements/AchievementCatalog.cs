@@ -44,7 +44,8 @@ public static class AchievementCatalog
             return n;
         }
     }
-    public const int Count = 74;
+    public const int Count = 98;        // 74 + the 24 dust level-up ones (LevelUpAchievements), hidden while their flag is off
+    public const int BaseCount = 74;    // live for every player
     public const int TotalPoints = 1000;
 
     // Single-run score thresholds. The design table had 10k / 50k / 150k, but a
@@ -158,13 +159,44 @@ public static class AchievementCatalog
         // the altitude change's low pass (in game only, like Target Practice)
         D("low_treetop_flyer", "Treetop Flyer", "Fly a whole low pass without losing a heart.", 5, S, Skill, "AltitudeChange.Tally -> AchievementTracker.OnLowPass (clean)"),
         D("low_dust_skimmer", "Dust Skimmer", "Collect 500 star dust during low passes.", 5, B, Dust, "AltitudeChange.Tally -> AchievementTracker.OnLowPass (dust)", CLowDust, LowDustTarget, steps: LowDustTarget),
+        // DUST LEVEL-UPS (LevelUpAchievements; docs/dust-levelup.md): in game only, and hidden / inactive while the flag is off
+        D("lvl_run_5", "Warming Up", "Reach run level 5.", 5, B, Skill, "RunLevel.AddXp -> LevelUpAchievements.OnLevel", LevelUpAchievements.CBestLevel, 5),
+        D("lvl_run_10", "Double Digits", "Reach run level 10.", 15, S, Skill, "RunLevel.AddXp -> LevelUpAchievements.OnLevel", LevelUpAchievements.CBestLevel, 10),
+        D("lvl_run_15", "Long Haul", "Reach run level 15.", 35, P, Skill, "RunLevel.AddXp -> LevelUpAchievements.OnLevel", LevelUpAchievements.CBestLevel, 15),
+        D("dust_pieces_500", "Dust Catcher", "Catch 500 pieces of dropped star dust.", 5, B, Dust, "collisionDetection.starCaught -> LevelUpAchievements.OnPieceCaught", LevelUpAchievements.CPieces, 500),
+        D("dust_pieces_5000", "Dust Devil", "Catch 5,000 pieces of dropped star dust.", 15, S, Dust, "collisionDetection.starCaught -> LevelUpAchievements.OnPieceCaught", LevelUpAchievements.CPieces, 5000),
+        D("dust_pieces_50000", "Star Vacuum", "Catch 50,000 pieces of dropped star dust.", 40, P, Dust, "collisionDetection.starCaught -> LevelUpAchievements.OnPieceCaught", LevelUpAchievements.CPieces, 50000),
+        D(LevelUpAchievements.Streak, "Perfect Pitch", "Catch 15 pieces of star dust in one unbroken streak.", 10, S, Skill, "collisionDetection.starCaught -> LevelUpAchievements.OnPieceCaught (DustStreak)"),
+        D(LevelUpAchievements.BossSweep, "Clean Sweep", "Catch every piece of a boss's star dust burst.", 25, G, Dust, "DustDrops.OnBurstPieceCaught -> LevelUpAchievements.OnBossBurstCleared"),
+        D(LevelUpAchievements.ChestFirst, "Salvage Rights", "Open an elite chest.", 5, B, Coll, "DroneChestPickup.Open -> LevelUpAchievements.OnEliteChestOpened"),
+        D(LevelUpAchievements.ChestEpic, "Purple Haul", "Take an Epic card from an elite chest.", 10, S, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D(LevelUpAchievements.CardRare, "Blue Ribbon", "Take a Rare upgrade card.", 5, B, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D(LevelUpAchievements.CardEpic, "Epic Find", "Take an Epic upgrade card.", 10, S, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D(LevelUpAchievements.CardLegendary, "Gold Standard", "Take a Legendary upgrade card.", 25, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D(LevelUpAchievements.FusionFirst, "Better Together", "Fuse two drones into one.", 15, S, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D("lvl_fusion_all", "Fusion Reactor", "Perform every drone fusion.", 25, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken", LevelUpAchievements.CFusions, dyn: () => DroneTypes.Combos.Length),
+        D(LevelUpAchievements.DroneL5, "Top of the Class", "Level a drone to L5.", 10, S, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D(LevelUpAchievements.SquadL5, "Dream Team", "Fly a full squad with every drone at L5.", 35, P, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D(LevelUpAchievements.MasteryFirst, "Mastered", "Give a drone its Mastery.", 20, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D("lvl_mastery_all", "Grand Master", "Earn the Mastery of every drone type.", 40, P, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken", LevelUpAchievements.CMasteries, dyn: () => DroneTypes.Pool.Length),
+        D(LevelUpAchievements.RecruitFull, "Full House", "Recruit until the squad is at its cap.", 20, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D("lvl_reroll_10", "Second Opinion", "Reroll 10 picks.", 5, B, Coll, "DronePicks.Reroll -> LevelUpAchievements.OnReroll", LevelUpAchievements.CRerolls, 10),
+        D("lvl_banish_10", "Not In My Squad", "Banish 10 upgrades.", 5, B, Coll, "DronePicks.Banish -> LevelUpAchievements.OnBanish", LevelUpAchievements.CBanishes, 10),
+        D(LevelUpAchievements.MaxedDustFirst, "Overflow", "Take a star dust card with a maxed squad.", 15, S, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
+        D("lvl_maxed_dust_10", "Dust Dividend", "Take 10 star dust cards with a maxed squad.", 25, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken", LevelUpAchievements.CMaxedDust, 10),
         D("low_into_the_maw", "Into the Maw", "Destroy the Dune-Eater or the Iron Kraken down low.", 10, G, Boss, "BossEncounter.BeginOutro -> AchievementTracker.OnBossOutro (AltitudeChange.LowBossFight)"),
     };
     public const int LowDustTarget = 500;
 
     // In-game only (user, 2026-11-29): unlocked, shown in the Codex tab and paid like any other, but never a Play Games
     // or Game Center achievement (no store row, no id, never reported: AchievementSync / AchievementIds check InStores).
-    public static readonly HashSet<string> InGameOnly = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", PlanetSkip.AchievementId };
+    public static readonly HashSet<string> InGameOnly = MakeInGameOnly();
+    static HashSet<string> MakeInGameOnly()
+    {
+        var set = new HashSet<string> { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", PlanetSkip.AchievementId };
+        foreach (string id in LevelUpAchievements.Ids) set.Add(id);   // the dust level-up ones: never a store achievement
+        return set;
+    }
     public static bool InStores(AchievementDef d) { return d != null && !InGameOnly.Contains(d.id); }
     // The achievements the stores have (the CSV exports, the store ids, the 1000-point cap).
     public static readonly AchievementDef[] StoreDefs = Array.FindAll(All, d => !InGameOnly.Contains(d.id));
@@ -210,9 +242,10 @@ public static class AchievementCatalog
     static readonly AchievementDef[] NoDefs = new AchievementDef[0];
 
     // Live now (every achievement in the catalogue).
+    // (The dust level-up achievements are live only while their flag is: hidden, uncounted and unearnable otherwise.)
     public static bool IsActive(AchievementDef def)
     {
-        return def != null;
+        return def != null && (RunLevel.On || !LevelUpAchievements.Owns(def.id));
     }
 
     // The achievements the player can see and earn right now.

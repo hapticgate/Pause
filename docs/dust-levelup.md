@@ -1,0 +1,260 @@
+# Dust level-ups and drone picks (flag `dust_levelup`, off by default)
+
+Everything on this page runs only with the developer flag **DUST LEVEL-UPS + DRONE PICKS** on
+(`FeatureFlags.DustLevelUp`, Options > developer > FEATURE FLAGS; `RunLevel.Active`). With it off (the default, and
+always for players) the game is exactly as described in [economy.md](economy.md) and
+[drone-progression.md](drone-progression.md). A flagged practice run keeps the old rules too.
+
+## Star dust: only from enemy deaths
+
+| Source in a run | Flag off (today) | Flag on |
+|---|---|---|
+| Small / medium star trails (`spawnGoodStuff`, every 5-7 s) | 0.5 / 0.75 a star | **removed** |
+| Bright Star trails (every 10-14 s; x3 in a boss fight) | 1 a star | **removed** |
+| Low-pass dust shower, gravity-run x3 (`AltitudeChange.DustRate`) | faster trails | no trails; the rate adds pieces to enemy clusters instead |
+| Flight trickle (`ScoreRules.FlightDust`) | 0.05 per unit flown | **removed** |
+| Kill crumb, any kill incl. rocks and mines | 0.072 | **removed**; enemies and destroyed hazards drop dust instead |
+| Elite down (`EliteRewards.Pay`) | 9, straight to the balance | **removed**; the elite drops three 5s |
+| Blue shield atom | 2 on catch | **0** (it still shields) |
+| OVERHEAL fusion | 3 | **0** |
+| Maxed coin / core / recruit (2 / 2 / 5) | paid on catch | gone with the coins; a maxed squad's pick pays 6 / 12 / 25 / 60 by rarity (not a pickup) |
+| **Ordinary enemy killed** | - | a cluster of 8-16 pieces (11.8 on average), mostly fractions: **0.25** (36%), **0.5** (28%), **0.75** (16%), **1** (16.5%), **3** (3.5%); worth 7.3 a kill |
+| **Hazard destroyed by the pilot** (rocks / asteroids, rail mines, any hazard-flagged body that goes through `AwardDestroyedTarget`) | - | 3-6 pieces (4.05 on average), 95% fractions, worth 1.7; never when it leaves the screen or expires |
+| **Elite killed** | - | 20 pieces: four **5**s and four **1**s among twelve fractions (30) |
+| **Boss destroyed** | - | a burst of 124 pieces at a run's first boss (4 **5**s, 14 **3**s, 40 **1**s, 66 fractions; 135), growing with every boss (below); nothing is paid until it is caught |
+| End-of-run score bonus (max 0.90) | paid | kept (not a pickup) |
+
+Kept unchanged, none of them a pickup: purchases (dust packs), rewarded ads and the double-dust ad, the first-death /
+short-on-dust offers, achievement and Codex claims, the pre-registration reward, the first orbit-slingshot grant, the
+DUST x2 booster's multiplier and the Gold Magnet's doubling (both multiply what is caught), developer tools.
+
+The 1, 3 and 5 are the same pickups as before (small / medium / Bright star prefab). The **fractions** (0.25 / 0.5 /
+0.75, `DustBitPickup`) are small code-built pickups drawn from the small star's own pixels and palette, cut down (a
+5 px diamond, a 7 px and a 9 px cross against the 1's 11 px star), so they read as lesser at a glance. They are most of
+every pour: more dust on screen, no more paid. An enemy shot by another enemy, and anything killed after the ship is
+dead, drops nothing. Ground cannons are not included (they are not destroyed through the kill funnel). Tuning lives in
+`DustDropTuning`.
+
+**Two values, on purpose.** A caught piece pays the run's **level** its face value, counted in quarters (four 0.25s are
+exactly a 1). It pays the **wallet** that pickup's usual value x `DustDropTuning.WalletShare` (0.60): 0.30 / 0.45 /
+0.60 for a 1 / 3 / 5. Fractions reach the wallet through a quarter bank (`DustDrops.BankQuarters`): every four
+quarters caught pay exactly what one caught 1 pays, and what is left when the run settles is paid as its share of a 1,
+so nothing drifts.
+
+| | Pieces a kill | Worth a kill |
+|---|---|---|
+| First version | 3.9 | 4.7 |
+| Denser drops | 5.75 | 7.24 |
+| With fractions | 11.76 | 7.28 |
+
+Each catch ticks (`DustStreak`): a short blip whose pitch climbs a semitone a piece while pieces keep coming within
+0.7 s, up to 14 steps.
+
+**Economy check** (`DustLevelUpTest`, `[DUSTLEVEL] ECONOMY`): 400 seeded runs of four 190 s levels
+(`WorldManager.BaselineWorldSeconds`), on `DustEconomyTest`'s rates (per 120 s of play: 25-55 kills, 0-1 elites, 45-80
+small and 8-18 large stars caught) scaled to the level length. The new side assumes a pilot reaches 55% of enemy and
+hazard pieces, 70% of an elite's, 80% of a boss's, destroys the boss 70% of the time, and destroys 0.4 hazards for
+every enemy killed. Take-home per run: 362 before the feature, 394 with it (x1.09). About 2,200 pieces caught a run
+(2.9 a second) against about 480 stars and atoms before the feature. Both sides are models, not logged play.
+
+### The boss burst grows through the run
+
+`DustDropTuning.BossScale`: x(1 + `BossGrowthPerBoss` 0.15 for every boss destroyed earlier in the run), capped at
+`BossGrowthCap` x2. It counts bosses destroyed, so it grows world by world and carries on through the loops.
+
+| Boss of the run | Scale | Pieces (fractions / 1s / 3s / 5s) | Experience |
+|---|---|---|---|
+| 1st (loop 1, world 1) | x1.00 | 124 (66 / 40 / 14 / 4) | 135 |
+| 2nd | x1.15 | 142 (75 / 46 / 16 / 5) | 156.5 |
+| 3rd | x1.30 | 162 (87 / 52 / 18 / 5) | 174.5 |
+| 4th | x1.45 | 180 (96 / 58 / 20 / 6) | 196 |
+| 5th | x1.60 | 197 (105 / 64 / 22 / 6) | 212.5 |
+| 6th | x1.75 | 215 (114 / 70 / 24 / 7) | 234 |
+| 7th (loop 1, world 7) | x1.90 | 237 (126 / 76 / 27 / 8) | 260 |
+| 8th and on (loop 2) | x2.00 | 248 (132 / 80 / 28 / 8) | 270 |
+
+## The level bar
+
+Every caught piece is experience, at face value (`RunLevel`). The bar sits on the score board's SPEED row
+(`LevelBarHud`): a slim gold strip along the row's top and an `LV n` plate between the speed figure and the SPD badge.
+No row is added, so the board keeps its size. The bar creeps up to each catch. A full bar levels up: the bar flashes, the overflow carries, and a pick
+opens. The level resets every run.
+
+Experience needed for the next level (`RunLevel.Need`; constants `FirstNeed` 10, `EarlyStep` 11, `EarlyCurve` 2,
+`SteepFrom` 7, `LateGrowth` 1.35): `10 + 11k + 2k^2` (k = level - 1) up to level 7, then x1.35 a level.
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Need | 10 | 23 | 40 | 61 | 86 | 115 | 148 | 200 | 270 | 364 | 492 | 664 | 896 | 1209 | 1633 |
+
+Simulated arrival (mean, same model): LV2 9 s, LV3 25 s, LV4 53 s, LV5 94 s, LV6 149 s, LV7 202 s, LV8 273 s,
+LV9 384 s, LV10 520 s, LV11 674 s; about 10 level-ups in a four-level run. There is no level cap.
+
+### The first-ever run is slow and never stacks picks
+
+All from the game's own onboarding state (no flag of this feature's own):
+
+- **A flagged practice run** (`startMenu.youAreInTutorial`) levels nothing at all.
+- **The first real run after the cold open, while it is eased** (`FirstFlightRamp.Easing`: its 75 s in World 1): a
+  caught piece counts `RunLevel.FirstFlightXpShare` (0.3) of its experience and at most `FirstFlightLevelUps` (1)
+  level-up can be earned; past that the bar waits a point short of full. The pick is banked, not opened
+  (`DronePicks.HeldForOnboarding`). The wallet is untouched.
+- **The rest of that first run** (`FirstFlightRamp.Active`): picks open one at a time, at least
+  `DronePicks.FirstRunPickGap` (20 s of flight) after the one before closed. Never two in a row.
+- **Every run**: no pick opens while a first-time hint chip is up, queued or holding the world.
+- The first pick ever is introduced by a one-time hint chip, "Level up! Pick one upgrade" (`HintId.LevelUp`).
+
+Simulated first-ever run: 0.98 level-ups banked in the ramp, the first pick at about 79 s, 8.7 level-up picks in a
+four-level run (a later run: 9.9, the first at about 9 s).
+
+### The pour
+
+Every piece starts **exactly on the spot the body died on** and pours out of it (`DustPour`, `DustPourPiece`): a quick
+ticking stream (a few pieces a frame; an elite in two waves, a boss in three, a beat apart), a spray up and out, an arc
+down onto its place in a loose ring round the spot, one soft bounce with a glint, then an ordinary drifting pickup. Fractions
+fly lower and quicker and land first; 3s and 5s fly higher and slower and land last. A ghost trails each piece in the air, and the guns' kill spark pops on the
+spot. The motion is a closed formula of the time (no physics body, nothing allocated), applied as a difference each
+frame so the scroll and the magnet keep acting.
+
+(Before this, a piece went through `SpawnSpace.PickupSpot`, which moves a pickup overlapping an enemy's footprint to a
+random x of the lane; the dying enemy's own footprint was still there, so the dust appeared somewhere else on screen.
+`spawnGoodStuff.DropStar` now places it directly.)
+
+### Pooling
+
+The dust pieces are the pooled star pickups. With the flag on the pools are filled at run start
+(`spawnGoodStuff.PrewarmDust`: 90 of each fraction, 130 ones, 48 threes, 20 fives) and keep up to 180 / 260 / 96 / 48
+idle (`PrefabPool.SetCap`), so a capped 248-piece boss burst builds no object and its pieces are kept afterwards. Should a
+pool run dry anyway, at most `DustDrops.MaxBuildsPerFrame` (6) pieces are built a frame and the rest follow on the next
+frames. With the flag off the pools are as before (12 trail stars, a cap of 48).
+
+## Enemies get tougher with the squad
+
+Unchanged machinery: `PlayerPower.Levels` (enemy hearts, `HeartTiers`) and `ShotAtoms.PowerLevel` (spawn pressure,
+`PowerCreep`). The build writes through, so both already see the active drones, a form's core level, a shot drone's
+atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the rest in shot-atom levels: Big Shot, Crit
+and Overclock 1 a level; Stardust Siphon and Lucky Star half a level; a fusion its hidden part's levels plus 2. A
+form's fifth level and a Mastery count as core levels (the old cap of 4 does not apply with the flag on).
+
+## The pick: one of three
+
+A level-up, an elite chest or a boss vault opens a pick (`DronePicks`, `DronePickDeck`, `DronePickView`). The world
+freezes as on a pause, for free; three cards land one after another; the player taps exactly one.
+
+| Rarity | The one pick |
+|---|---|
+| Common | +1 level, or a new type at L1 |
+| Rare | +2 levels, or a new type at L2; Recruit (a new drone) appears from Rare up |
+| Epic | +3 levels, or a new type at L3; a ready fusion is always one of the cards |
+| Legendary | a Mastery (a sixth level) for a type at L5; with nothing at L5, straight to L5; a fusion early |
+
+Each card rolls its own rarity; nothing in the run changes the odds.
+
+| Source | Common | Rare | Epic | Legendary |
+|---|---|---|---|---|
+| Level-up (the Enemy odds) | 72 | 23.5 | 4 | 0.5 |
+| Elite chest (the Elite odds) | 0 | 70 | 27 | 3 |
+| Boss vault (the Boss odds) | 0 | 0 | 90 | 10 |
+
+- **Reroll** costs **one pause and star dust collected this run**, and deals the same three rarities again. The pause
+  goes through the pause's own bookkeeping (`score.SpendPauseForPick`: the HUD count, the out-of-pauses flash, the pause
+  achievements); the last one may be spent. The dust is 15 for the run's first reroll and doubles every time with no
+  ceiling: 15, 30, 60, 120, 240, 480 ... (`DronePicks.RerollBaseCost`, `RerollCostGrowth`). It comes off the run's
+  take-home only (`score.SpendRunDust`, `StarDustLedger.SpendEarned`): never the saved wallet or anything bought, never
+  below zero. The button shows both costs with their icons and is greyed out with no pause left or too little dust.
+- **Banish**: swipe a new-type card sideways; that type is out for the run (3 a run) and the card is redrawn.
+- Nothing here is sold.
+
+### One type per drone
+
+`DroneBuild`: each drone holds exactly one type, to L5. A slot is empty (a dock slot not lit), open (a fresh Gunner:
+the starter, a recruit, a drone a fusion freed) or typed. A new type needs an empty or open slot and a type the squad
+does not hold. A full squad only gets level-ups. Room comes back through **Recruit** (to `DroneSquad.RunCap`) or a
+**fusion**. With everything at L5 and no room, cards pay star dust and a Legendary offers a Mastery. A knocked-out drone
+sits out its 14 s and returns with its type and level.
+
+Built so far (14 types, 2 fusions); the build writes through to `DroneSquad` and `ShotAtoms`, so the guns, the HUD
+strip and enemy scaling read it unchanged:
+
+| Type | Class | Per level |
+|---|---|---|
+| Gunner / Sweeper / Hunter | form | straight / 25 degree fan / aimed; +25% fire rate a level |
+| Twin, Pierce, Split, Ricochet, Arc | shot | today's atom tables at levels 1-5 (Mastery: 6) |
+| Rapid | shot | the squad's shared fire rate, +25% a level |
+| Big Shot | shot | its bullets +30 / 45 / 60 / 80 / 100% damage |
+| Crit | shot | 10 / 15 / 20 / 25 / 30% of its bullets do triple damage |
+| Overclock | perk | after a pause the squad's fire ramps to x1.5 ... x2.5 while the finger holds |
+| Stardust Siphon | perk | drone kills drop +25 / 40 / 55 / 75 / 100% pieces |
+| Lucky Star | perk | 10 / 18 / 26 / 34 / 42% of dropped 1s are 3s |
+| Deadeye (Hunter L3 + Crit L3) | fusion | first shot at each new target crits |
+| Hyperdrive (Overclock L3 + Rapid L3) | fusion | the ramp reaches x3 |
+
+**Lucky Star** used to mean "coins drop more often". There are no coin drops now, so it makes the dust itself richer:
+a share of every dropped 1 becomes a 3. It never changes how often anything drops, or any rarity.
+
+Not built yet from the 30-upgrade plan: Orbit Blade, Sentry, Nova Pulse, Shield Warden, Missile Pod, Lance, Tesla
+Coil, Mine Layer, Magnet, Medic, Frost Rounds, Burn, Gravity, Time Shard, Echo, the other eight fusions, the
+per-type Mastery twists (a Mastery is one more step on the ladder for now) and the ships' favourite upgrades.
+
+## Elite chest and boss vault
+
+`DroneChestPickup`, both in the Bastion vault art (`Resources/DronePicks/chest`, `vault`).
+
+- **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (12%) of the time. Catching it opens one
+  pick on the Elite odds in which at least one of the three cards is Epic or better.
+- **Boss vault**: every destroyed boss drops one. It holds 1, 3 or 5 picks (70 / 25 / 5%), opened one after another on
+  the Boss odds.
+
+**The opening** (`DroneChestOpening`): about 1.2 s (chest) / 1.4 s (vault), the world held for free with no PAUSED
+overlay; a new tap skips to the cards. Charge (the box shakes, lightning arcs along the seam, three quickening
+pulses), crack (the doors kick apart, overshoot and settle 14 px each), burst (ring, screen tint, bolts to the frame's
+corners, sparks), hold (the light breathes, forks skitter), hand-off (one last pulse). The light is drawn behind the
+doors with a one-pixel rim light on each inner edge. The lightning, ring and sparks are procedural pixel art in one
+texture on the sprite's pixel grid.
+
+The light stays inside the **inner opening**: the rows of the door panels' facing edges, inside the frame's bars
+(`ChestGap.Chest` rows 24-98, `ChestGap.Vault` rows 25-100, seam at x 64; a table `DustLevelUpTest` re-measures from
+both PNGs), and never wider than the dark space between the slid-apart doors.
+
+**Text and buttons** follow the offer cards: themed cut-corner plates (`ThemedButton`) for every card and REROLL, the
+HUD font in caps, bone titles with an ink stroke, palette colours only (rarity: bone, cyan, violet, gold).
+`TagPaletteTest` keeps colour literals out of `Gameplay/Progression`.
+
+## Achievements (in game only)
+
+24 achievements (`LevelUpAchievements`, in `AchievementCatalog.All`). All are in `AchievementCatalog.InGameOnly`: no
+Play Games or Game Center row, no store id, never reported (`AchievementSync` and `AchievementIds` check `InStores`).
+They are hidden, uncounted and unearnable while the flag is off (`AchievementCatalog.IsActive`). Rewards follow the
+usual curve (`RewardFor`: 10-50 star dust by points). As with every achievement, a developer-mode or practice run
+earns none, so they cannot be earned while the feature is only reachable through the developer flag. The badges are
+placeholders built from the drone-plan icons.
+
+| Id | Title | How | Tier | Reward |
+|---|---|---|---|---|
+| `lvl_run_5` | Warming Up | Reach run level 5 | Bronze | 10 |
+| `lvl_run_10` | Double Digits | Reach run level 10 | Silver | 25 |
+| `lvl_run_15` | Long Haul | Reach run level 15 | Platinum | 45 |
+| `dust_pieces_500` | Dust Catcher | Catch 500 pieces of dropped star dust (lifetime) | Bronze | 10 |
+| `dust_pieces_5000` | Dust Devil | Catch 5,000 pieces | Silver | 25 |
+| `dust_pieces_50000` | Star Vacuum | Catch 50,000 pieces | Platinum | 50 |
+| `lvl_streak` | Perfect Pitch | Catch 15 pieces in one unbroken streak (the tick's 14 steps) | Silver | 20 |
+| `lvl_boss_sweep` | Clean Sweep | Catch every piece of a boss's burst | Gold | 35 |
+| `lvl_chest_first` | Salvage Rights | Open an elite chest | Bronze | 10 |
+| `lvl_chest_epic` | Purple Haul | Take an Epic card from an elite chest | Silver | 20 |
+| `lvl_card_rare` | Blue Ribbon | Take a Rare card | Bronze | 10 |
+| `lvl_card_epic` | Epic Find | Take an Epic card | Silver | 20 |
+| `lvl_card_legendary` | Gold Standard | Take a Legendary card | Gold | 35 |
+| `lvl_fusion_first` | Better Together | Fuse two drones | Silver | 25 |
+| `lvl_fusion_all` | Fusion Reactor | Perform every fusion (lifetime) | Gold | 35 |
+| `lvl_drone_l5` | Top of the Class | Level a drone to L5 | Silver | 20 |
+| `lvl_squad_l5` | Dream Team | A full squad (at the run cap), every drone at L5 | Platinum | 45 |
+| `lvl_mastery_first` | Mastered | Give a drone its Mastery | Gold | 30 |
+| `lvl_mastery_all` | Grand Master | The Mastery of every drone type (lifetime) | Platinum | 50 |
+| `lvl_recruit_full` | Full House | Recruit until the squad is at its cap | Gold | 30 |
+| `lvl_reroll_10` | Second Opinion | Reroll 10 picks (lifetime) | Bronze | 10 |
+| `lvl_banish_10` | Not In My Squad | Banish 10 upgrades (lifetime) | Bronze | 10 |
+| `lvl_maxed_dust_first` | Overflow | Take a star dust card with a maxed squad | Silver | 25 |
+| `lvl_maxed_dust_10` | Dust Dividend | Take 10 star dust cards with a maxed squad (lifetime) | Gold | 35 |
+
+Tests: `DustLevelUpTest` (drop table, curve, odds, chest, squad rules, flow, economy sim, the board and the cards on
+every device; `PAUSE_DUSTLEVEL_STILLS=<dir>` writes stills).

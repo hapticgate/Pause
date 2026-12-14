@@ -54,7 +54,8 @@ public static class FloatieTuning
     {
         float seconds = bossActive ? BossCooldown : NormalCooldown * (IsFinal(level) ? 1f - FinalLevelCut : 1f);
         // (THE GRAVITY RUN: x GravityRunTuning.FireRateMultiplier as fast, from the pull to the boss approach)
-        return Mathf.Max(ShotAtomTuning.MinCooldown, ShotAtoms.Rapid(seconds) / (1f + DroneSquad.RateBonus(index)) / GravityRun.FireRate);
+        // (DUST LEVEL-UPS: x DroneBuild.FireRate, the OVERCLOCK / HYPERDRIVE ramp; 1 with the flag off)
+        return Mathf.Max(ShotAtomTuning.MinCooldown, ShotAtoms.Rapid(seconds) / (1f + DroneSquad.RateBonus(index)) / GravityRun.FireRate / DroneBuild.FireRate);
     }
 
     // Floatie #2's angle off straight up (degrees, + is to the left): `side01` < .5 left, otherwise right; `spread01` 0..1 picks the size.

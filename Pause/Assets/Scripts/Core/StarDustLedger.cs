@@ -89,6 +89,16 @@ public static class StarDustLedger
     // Records dust spent outside the ledger (the death-screen upgrade offer,
     // which writes the new balance to PlayerPrefs itself): lowers the baseline
     // so the next absolute commit keeps the purchase instead of undoing it.
+    // Takes `amount` out of what THIS RUN has earned (a drone pick's reroll: DronePicks). Never the baseline -- the saved
+    // wallet and anything bought or claimed are untouched -- and never below zero. Returns what was taken.
+    public static float SpendEarned(float amount)
+    {
+        if (!active || amount <= 0f) return 0f;
+        float take = Mathf.Min(earned, amount);
+        earned -= take;
+        return take;
+    }
+
     public static void Spend(float amount)
     {
         if (active && amount > 0f) baseline -= amount;
