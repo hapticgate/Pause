@@ -125,6 +125,13 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
   the finger is high. Hides after its reading time (`DwellSeconds`: its fade-in, 1.2 s and .06 s a character, at
   least 3 s). A tap on it puts it out and is nothing else: the world is held, no pause is
   spent, the ship is not steered.
+- Time stopped: a chip shown while a self-pause holds the world, and the Blink chip ("Time stops when you let go"),
+  wear the PAUSED look around a line that stays readable (`FirstTimeHintsRunner.PausedStyleFor`): a "TIME STOPPED"
+  tab above it in `PausedLabel.Letter`'s logo lettering, the in-run icon's red-glow `PauseGlow` bars with
+  `PausedOverlayAnim`'s pop-in and glint in the icon slot, `PausedLabel`'s red halo and a red accent along the foot,
+  and the chip pops on `PausedLabel`'s squash and stretch ticks. The line keeps the chip's face, size and sentence
+  case (white, ink outline and shadow); its emphasis is the PAUSED red lifted toward white (over 5:1 on the ink).
+  Words, place, timing and tap are the same as any chip.
 - One at a time, with air: the next queued chip waits 0.8 s (`GapSeconds`) after the last one went by itself; an
   urgent chip that cuts one off before it was read brings it back after. No chip shows while something else owns the
   screen (`Covered`: a banner or danger card, BOSS INCOMING's banner, a boss entrance, the run's entry): the others

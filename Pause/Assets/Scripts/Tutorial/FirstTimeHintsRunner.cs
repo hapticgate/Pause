@@ -31,6 +31,13 @@ using UnityEngine.UI;
 // stays up at full strength for as long as the pause lasts, then finishes what was left of its time; a self-pause
 // holds it the same way. Only its fade-in and the self-pause itself run on real time.
 //
+// TIME STOPPED: a chip shown while time is stopped for it (a self-pause holds the world, or the Blink hint, "Time stops
+// when you let go") wears the PAUSED family's look around its line (PausedStyleFor): a "TIME STOPPED" tab above it in
+// PausedLabel's logo lettering, the red-glow PauseGlow bars in the icon slot with PausedOverlayAnim's pop-in and idle
+// glint, PausedLabel's soft red halo and a red accent along its foot, and the whole chip pops in on PausedLabel's squash
+// and stretch ticks. The line itself stays the chip's readable type (same face, size and case, white with an ink outline
+// and shadow), only its emphasis in a light PAUSED red. Same words, place, timing and tap as every other chip.
+//
 // Unscaled time throughout otherwise; nothing allocated per frame except the 5 Hz scan while a hint it feeds is still unseen.
 [DefaultExecutionOrder(-500)]
 public class FirstTimeHintsRunner : MonoBehaviour
@@ -51,6 +58,10 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public const float TapReach = 22f;                   // extra reach of the chip's tap, canvas units (56 + 2 x 22 >= 96)
     public const float BottomLift = TapReach - CodexToast.BottomMargin + 2f;   // the bottom strip, lifted so the tap reach clears the home indicator
     public const int ChipType = 20;                      // the line's largest size, canvas units
+    // The PAUSED look: the glow bars' slot (the drawing carries a wide margin, so its slot is bigger than
+    // the drawn bars' 32-unit one, ending short of the line), and how far PausedLabel's halo spreads past the chip.
+    public const float GlyphX = 2f, GlyphSize = 50f;
+    public static readonly Vector2 HaloPad = new Vector2(40f, 30f);
 
     // Seams (tests): the clock, whether the world is running right now, whether a scripted moment owns it.
     public System.Func<float> Now = () => Time.unscaledTime;
@@ -98,6 +109,15 @@ public class FirstTimeHintsRunner : MonoBehaviour
     CanvasGroup group;
     Image icon, barA, barB;
     Text line, close;
+    // the PAUSED look (time stopped)
+    bool pausedStyle;
+    Image halo, glyph;
+    PausedOverlayAnim glyphAnim;
+    Shadow inkShadow;
+    Image accent;
+    Text tag;
+    Texture2D haloTex;
+    Sprite haloSprite;
     BossWarningHud warning;
     SpriteRenderer ring;
     Texture2D ringTex;
@@ -113,6 +133,24 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public Canvas Ui { get { return canvas; } }
     public Text Line { get { return line; } }
     public Text CloseMark { get { return close; } }
+    // The chip now up wears the PAUSED look (time is stopped for it), its glyph and halo (tests, the preview rig).
+    public bool PausedStyle { get { return showing && pausedStyle; } }
+    public Image Glyph { get { return glyph; } }
+    public PausedOverlayAnim GlyphAnim { get { return glyphAnim; } }
+    public Image Halo { get { return halo; } }
+    public Image Accent { get { return accent; } }
+    public Text Tag { get { return tag; } }
+
+    // The tab over a time-stopped chip, in the PAUSED wordmark's lettering.
+    public const string TagCaption = "TIME STOPPED";
+    public const int TagType = 18;   // canvas units (CodexUi.TextUnits is the floor)
+    // The emphasis of a time-stopped line: the PAUSED logo's red, lifted toward white so it reads on the chip's plate
+    // over the brightest backdrops (over 5:1 on the chip's ink, where the logo's own red is under 4.5:1).
+    public static readonly Color Emphasis = Color.Lerp(PausedLabel.FillTop, Color.white, .35f);
+
+    // Which chips wear the PAUSED look: one shown while a self-pause holds the world, and the Blink hint, whose line
+    // is about time stopping (pure).
+    public static bool PausedStyleFor(HintId id, bool held) { return held || id == HintId.Blink; }
     public SpriteRenderer Ring { get { return ring; } }
     public bool SelfPausing { get { return selfPauseUntil >= 0f && Now() < selfPauseUntil; } }
     // Reading time the chip now up has been read for, and the reading time it is owed in all (tests).
@@ -169,6 +207,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
         Subscribe(false);
         if (FirstTimeHints.Runner == this) FirstTimeHints.Runner = null;
         BackdropAtlas.Kill(ringSprite); BackdropAtlas.Kill(ringTex);
+        BackdropAtlas.Kill(haloSprite); BackdropAtlas.Kill(haloTex);
         if (canvas != null) BackdropAtlas.Kill(canvas.gameObject);
         if (ring != null) BackdropAtlas.Kill(ring.gameObject);
     }
@@ -425,15 +464,26 @@ public class FirstTimeHintsRunner : MonoBehaviour
             Haptics.Play(Haptics.Pulse.Light);
         }
 
-        line.text = FirstTimeHints.Rich(def.line, TagPalette.Info);   // emphasis is information (TagPalette)
+        // time stopped for this chip: the PAUSED look
+        pausedStyle = PausedStyleFor(p.id, held);
+        Restyle(pausedStyle);
+        // emphasis is information (TagPalette); time stopped, it is the PAUSED red (lifted so it reads)
+        line.text = FirstTimeHints.Rich(def.line, pausedStyle ? Emphasis : TagPalette.Info);
         // the pause bars also mark a chip that is holding the world: time has stopped, and this is why
         bool bars = def.icon == HintIcon.PauseBars || held;
         bool thing = !bars && def.icon == HintIcon.Thing && p.icon != null;
-        barA.enabled = barB.enabled = bars;
+        // time stopped: the in-run PAUSED icon's own drawing in place of the drawn bars, a variant rolled for this chip,
+        // popping in and glinting as the icon does (off and on again, so its pop starts over)
+        Sprite glow = bars && pausedStyle ? PausedOverlayAnim.PickGlow() : null;
+        bool glyphOn = glow != null;
+        glyph.gameObject.SetActive(false);
+        if (glyphOn) glyph.sprite = glow;
+        barA.enabled = barB.enabled = bars && !glyphOn;
         icon.enabled = thing;
         if (thing) icon.sprite = p.icon;
         LayoutLine(bars || thing);
         if (!canvas.gameObject.activeSelf) canvas.gameObject.SetActive(true);
+        if (glyphOn) glyph.gameObject.SetActive(true);
         IntroAudio.PlayTick();
         ApplyChip(now);
     }
@@ -522,6 +572,17 @@ public class FirstTimeHintsRunner : MonoBehaviour
         group.blocksRaycasts = false;
         group.alpha = 0f;
 
+        // PausedLabel's soft red halo, under the plate: on only while time is stopped for the chip (the PAUSED look).
+        haloTex = PausedLabel.BuildHaloTexture();
+        haloSprite = Sprite.Create(haloTex, new Rect(0, 0, haloTex.width, haloTex.height), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+        haloSprite.hideFlags = HideFlags.HideAndDontSave;
+        halo = CodexUi.NewImage("Halo", box, haloSprite, PausedLabel.Halo);
+        halo.raycastTarget = false;
+        CodexUi.Stretch(halo.rectTransform);
+        halo.rectTransform.offsetMin = new Vector2(-HaloPad.x, -HaloPad.y);
+        halo.rectTransform.offsetMax = HaloPad;
+        halo.enabled = false;
+
         // CodexToast's own plate, drawn the same way.
         var bg = CodexUi.NewImage("Background", box, CodexUi.CodexSprite("cx_toast"), new Color(1f, 1f, 1f, CodexToast.PlateAlpha), true);
         bg.pixelsPerUnitMultiplier = 1.5f;
@@ -537,6 +598,13 @@ public class FirstTimeHintsRunner : MonoBehaviour
         barB = CodexUi.NewImage("BarB", box, null, HomeIntro.SeamRed); barB.raycastTarget = false;
         Left(barA.rectTransform, 19f, 7f, 26f);
         Left(barB.rectTransform, 30f, 7f, 26f);
+        // ... or, while time is stopped, the PAUSED icon's red-glow bars with its pop and glint (PausedOverlayAnim)
+        glyph = CodexUi.NewImage("PausedGlyph", box, null, Color.white);
+        glyph.preserveAspect = true;
+        glyph.raycastTarget = false;
+        Left(glyph.rectTransform, GlyphX, GlyphSize, GlyphSize);
+        glyph.gameObject.SetActive(false);
+        glyphAnim = glyph.gameObject.AddComponent<PausedOverlayAnim>();
 
         line = CodexUi.NewText("Line", box, font, "", ChipType, CodexUi.Title, TextAnchor.MiddleLeft, true);
         line.supportRichText = true;
@@ -546,6 +614,32 @@ public class FirstTimeHintsRunner : MonoBehaviour
         OneSizeText.Apply(line, CodexToast.MinType, ChipType);
         line.raycastTarget = false;
         CodexUi.AddOutline(line.gameObject, CodexUi.Ink, 1.5f);
+        // time stopped: a solid ink drop shadow under the outline as well, for the busiest backdrops behind the plate
+        inkShadow = line.gameObject.AddComponent<Shadow>();
+        inkShadow.effectColor = CodexUi.Ink;
+        inkShadow.effectDistance = new Vector2(1.5f, -2f);
+
+        // time stopped: a red accent along the chip's foot (PausedLabel's red, its halo's glow around it) ...
+        accent = CodexUi.NewImage("PausedAccent", box, null, PausedLabel.FillTop);
+        accent.raycastTarget = false;
+        var art = accent.rectTransform;
+        art.anchorMin = new Vector2(0f, 0f); art.anchorMax = new Vector2(1f, 0f);
+        art.pivot = new Vector2(.5f, 0f);
+        art.offsetMin = new Vector2(10f, 0f); art.offsetMax = new Vector2(-10f, 2f);
+        // ... and the "TIME STOPPED" tab sitting on its top edge, in the PAUSED wordmark's lettering
+        tag = CodexUi.NewText("PausedTag", box, WorldBanner.OrbitronOrBuiltin(), TagCaption, TagType, Color.white, TextAnchor.LowerLeft);
+        tag.supportRichText = false;
+        tag.raycastTarget = false;
+        tag.horizontalOverflow = HorizontalWrapMode.Overflow;
+        tag.verticalOverflow = VerticalWrapMode.Overflow;
+        PausedLabelGradient tagFill; Outline tagContour; Shadow tagShadow;
+        PausedLabel.Letter(tag, TagType, out tagFill, out tagContour, out tagShadow);
+        var trt = tag.rectTransform;
+        trt.anchorMin = trt.anchorMax = new Vector2(0f, 1f);
+        trt.pivot = new Vector2(0f, 0f);
+        trt.anchoredPosition = new Vector2(54f, -3f);
+        trt.sizeDelta = new Vector2(220f, TagType * 1.3f);
+        Restyle(false);
 
         close = CodexUi.NewText("Close", box, font, "X", CodexToast.MinType, AkiraPalette.Muted, TextAnchor.MiddleCenter);
         close.resizeTextForBestFit = false;
@@ -579,6 +673,15 @@ public class FirstTimeHintsRunner : MonoBehaviour
         ring.enabled = false;
     }
 
+    // The PAUSED look on (time stopped) or off. The line keeps the chip's own type either way.
+    void Restyle(bool paused)
+    {
+        inkShadow.enabled = paused;
+        halo.enabled = accent.enabled = paused;
+        tag.gameObject.SetActive(paused);
+        if (!paused && glyph.gameObject.activeSelf) glyph.gameObject.SetActive(false);
+    }
+
     static void Left(RectTransform rt, float x, float w, float h)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0f, .5f);
@@ -602,6 +705,9 @@ public class FirstTimeHintsRunner : MonoBehaviour
         float t = now - shownAt;
         float a = t < InDuration ? CodexUi.EaseOutCubic(t / InDuration) : paused || read <= hideAt ? 1f : 1f - Mathf.Clamp01((read - hideAt) / OutDuration);
         group.alpha = a * CodexToast.PeakAlpha;
+        // time stopped: the whole chip pops in on the PAUSED caption's own squash and stretch ticks
+        Vector2 pose = pausedStyle ? PausedLabel.PopPose(PausedLabel.PopStepAt(t)) : Vector2.one;
+        box.localScale = new Vector3(pose.x, pose.y, 1f);
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
         float ease = CodexUi.EaseOutCubic(Mathf.Clamp01(t / InDuration));
         float width = Mathf.Min(CodexToast.Width, Mathf.Max(0f, ScreenInfo.SafeArea.width / sf - 2f * CodexToast.SideMargin));

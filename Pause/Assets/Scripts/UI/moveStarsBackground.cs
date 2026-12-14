@@ -33,7 +33,7 @@ public class moveStarsBackground : MonoBehaviour {
         mainMenuB = menuGo != null ? menuGo.GetComponent<Button>() : null;
         pauseText = SceneUtil.FindAny("paused");
         pauseRenderer = pauseText != null ? pauseText.GetComponent<SpriteRenderer>() : null;
-        pauseGlowSprites = Resources.LoadAll<Sprite>("PauseGlow");
+        pauseGlowSprites = PausedOverlayAnim.Glows();
         // Pop-in and idle glint flipbook for whichever variant is picked.
         if (pauseRenderer != null) PausedOverlayAnim.AddTo(pauseText);
         // Tiny logo-style "PAUSED" caption above it; a child, so it shows,
