@@ -309,13 +309,33 @@ public static class ShopTest
         PlayerPrefs.SetString("boughtship3", "True");
         PlayerPrefs.SetFloat("PlayerCurrecny", 100f);
         dock.Select(poor);
-        dock.popup.Press();
+        // Since 2026-12-08 a ship the player can't afford opens straight on GET STAR DUST, never a greyed BUY
+        // (SpaceDock.ShowPopup -> OfferShortLink, no tap guard): the card's first tap goes to the Shop, not to Buy.
+        Check("an unaffordable ship's card opens on GET STAR DUST, not a greyed BUY",
+              dock.popup.CurrentMode == DockPopup.Mode.Buy && dock.popup.ShortLinkShown &&
+              dock.popup.ButtonLabel.text == DockShopLink.ButtonText && dock.ShortPrice == Mathf.CeilToInt(shopingShips.CostFor(poor)));
+        // BUY itself (the legacy shopingShips.yes_no() entry, or a card that turned short while open) still refuses
+        // and says by how much.
+        dock.Buy(poor);
         Check("an unaffordable ship is not bought", PlayerPrefs.GetString("boughtship" + poor) != "True");
         Check("an unaffordable purchase takes no star dust", Mathf.Approximately(PlayerPrefs.GetFloat("PlayerCurrecny"), 100f));
         Check("an unaffordable ship keeps offering BUY", dock.popup.CurrentMode == DockPopup.Mode.Buy);
         var message = dock.popup.transform.Find("Panel/Body/Message").GetComponent<Text>();
-        Check("the player is told they can't afford it",
-              message.enabled && message.text.Contains("NEED") && message.text.Contains((shopingShips.CostFor(poor) - 100f).ToString("N0")));
+        string need = (shopingShips.CostFor(poor) - 100f).ToString("N0");
+        Check("the player is told they can't afford it (\"" + message.text + "\", expected NEED " + need + " MORE)",
+              message.enabled && message.text.Contains("NEED") && message.text.Contains(need));
+        // ... and the card's tap then opens the Shop over the dock, still buying nothing.
+        dock.popup.SkipShortLinkGuard();
+        dock.popup.Press();
+        Check("GET STAR DUST opens the Shop over the dock and buys nothing",
+              ShopPanel.IsOpen && dock.InShop && PlayerPrefs.GetString("boughtship" + poor) != "True" &&
+              Mathf.Approximately(PlayerPrefs.GetFloat("PlayerCurrecny"), 100f));
+        if (ShopPanel.Current != null)
+        {
+            ShopPanel.Current.Close();
+            Object.DestroyImmediate(ShopPanel.Current.gameObject);
+        }
+        DockShopLink.ResetForTests();
     }
 
     // Paragon (PremiumShips) is a real-money ship bought in the Shop screen: the dock shows its berth (SHOP tag),

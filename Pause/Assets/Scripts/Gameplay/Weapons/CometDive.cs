@@ -6,7 +6,7 @@ using UnityEngine;
 // Each comet (ShipLoadout shots: 2, more with upgrades, StreakAngle's lanes, Stagger apart) is a huge blazing comet with
 // a roaring crimson tail (PixelLab, Resources/Weapons/CometDive.png: Frames drawings of one comet, cycled on 2s so the
 // tail flickers like fire). It leaves the nose angled ArcDegrees out to its side, swings back into its lane at
-// TurnDegrees a second and DIVES: it starts at StartSpeed of the loadout's speed and accelerates to TopSpeed of it. It
+// TurnDegrees a second and DIVES: it starts at StartSpeed of the loadout's speed and accelerates to DiveSpeed of it. It
 // crashes through Pierce ordinary enemies in its line (plus the ship's signature pierce, ShipSignatures.CometPierce),
 // sheds a burning trail of embers as it goes, and ends in a crash burst. Boss and elite damage are unchanged: a comet
 // stops at the first one and delivers its share (1 / shots), as the streak did.
@@ -17,8 +17,8 @@ public static class CometDive
     public const float Stagger = .16f;          // seconds between comets (the streak's)
     public const float ArcDegrees = 12f;        // launched this far out to its side, then swings into its lane
     public const float TurnDegrees = 70f;       // ... at this rate
-    public const float StartSpeed = .6f, TopSpeed = 1.25f;   // of the loadout's speed
-    public const float Accel = 34f;             // world units / s^2 toward the top speed
+    public const float StartSpeed = .6f, DiveSpeed = 1.25f;   // of the loadout's speed
+    public const float Accel = 34f;             // world units / s^2 toward DiveSpeed
     public const int Pierce = 2;                // ordinary enemies a comet crashes through before the next stops it
     public const float WorldHeight = 2.1f;      // the drawing, head to tail tip
     public const float HeadAt = .8f;            // the head's centre, up the drawing (its pivot: the comet IS its head)
@@ -26,7 +26,7 @@ public static class CometDive
     public const float CrashSize = 1.1f;
     public const float Kick = .05f;             // the camera, as the first comet leaves
     public static readonly Color EmberHot = new Color(1f, .55f, .22f, 1f);
-    public static readonly Color EmberDeep = AkiraPalette.Red;
+    public static readonly Color EmberDeep = AkiraPalette.Hex(0xD8232C);   // fire, not a tag: its own colour (TagPaletteTest)
 
     public const int Frames = 3;
     public static readonly int[] FrameTicks = { 2, 2, 2 };
