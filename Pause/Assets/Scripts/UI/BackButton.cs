@@ -12,8 +12,9 @@ using UnityEngine.UI;
 //           UiScale (points on iOS, dp on Android, the desktop unit on a Mac / PC window), not from the page's own
 //           canvas, so it lands on the same pixels whatever canvas, scaler or reference the page uses.
 //   SIZE    WidthDp x HeightDp: over the 44 pt / 48 dp minimum touch target.
-//   LOOK    NEUTRAL (TagPalette): the codex's bone back chevron and BACK in bone Orbitron with an ink stroke, on the
-//           card (#151B30) plate with an ink outline.
+//   LOOK    the game's themed button (ThemedButton, user 2026-12-14): the cut-corner dp_button plate of REPLAY / MENU /
+//           the offers' NO THANKS, in the NEUTRAL (bone) accent, with the codex's bone back chevron and BACK in bold bone
+//           Orbitron with an ink stroke.
 //   PRESS   the cel squash (CelPress), one soft click on the effects bus and a light haptic, the same on every page.
 //   DOES    BackNavigator.Back(): exactly what Android Back / Escape does on that page (each page's back layer).
 //
@@ -27,7 +28,6 @@ public class BackButton : MonoBehaviour
     // All in UI units of UiScale.UnitPx (pt / dp / the desktop unit).
     public const float InsetDp = 12f, WidthDp = 140f, HeightDp = 52f;
     public const float GapDp = 10f;                 // the button's foot -> the page's content
-    public const float InkDp = 3f;                  // the plate's ink outline
     public const float IconDp = 26f, IconGapDp = 6f, LabelDp = 20f, PadDp = 14f;
 
     // Raised on every press of any BackButton (or popup X), after its feedback and before its action (tests, previews).
@@ -35,7 +35,7 @@ public class BackButton : MonoBehaviour
 
     Button button;
     CanvasGroup group;
-    Image plate, ink, icon;
+    Image plate, icon;
     Text label;
     RectTransform face;
     UnityAction action;
@@ -146,12 +146,11 @@ public class BackButton : MonoBehaviour
 
         face = CodexUi.NewRect("Face", rt);
         CodexUi.Stretch(face);
-        ink = CodexUi.NewImage("Ink", face, null, TagPalette.Ink);
-        CodexUi.Stretch(ink.rectTransform);
-        plate = CodexUi.NewImage("Plate", face, null, TagPalette.NeutralPlate);
+        plate = ThemedButton.NewPlate("Plate", face, ThemedButton.Neutral);
         icon = CodexUi.NewImage("Icon", face, CodexUi.CodexSprite("cx_back"), Color.white);
         icon.preserveAspect = true;
         label = CodexUi.NewText("Label", face, font, Caption, 20, TagPalette.Neutral, TextAnchor.MiddleLeft);
+        ThemedButton.StyleLabel(label);
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;
 
@@ -259,14 +258,10 @@ public class BackButton : MonoBehaviour
 
         // the face, in this rect's units: k units per UI unit
         float k = r.height * ratio / HeightDp;
-        float inkW = InkDp * k;
-        Inset(plate.rectTransform, inkW);
+        ThemedButton.FitBorder(plate, rt.sizeDelta.y);
         int size = Mathf.Max(1, Mathf.RoundToInt(LabelDp * k));
         label.fontSize = size;
-        var outline = label.GetComponent<Outline>();
-        if (outline == null) outline = label.gameObject.AddComponent<Outline>();
-        outline.effectColor = TagPalette.Ink;
-        outline.effectDistance = new Vector2(Mathf.Max(1f, 1.5f * k), -Mathf.Max(1f, 1.5f * k));
+        ThemedButton.StyleLabel(label, Mathf.Max(1f, ThemedButton.LabelInk * k));
         float w = rt.sizeDelta.x;
         float iconW = IconDp * k, gap = IconGapDp * k;
         float textW = Mathf.Ceil(label.preferredWidth) + 2f;
@@ -275,24 +270,15 @@ public class BackButton : MonoBehaviour
         CodexUi.Place(label.rectTransform, new Rect(x + iconW + gap, -rt.sizeDelta.y * .5f, textW, rt.sizeDelta.y));
     }
 
-    static void Inset(RectTransform rt, float by)
-    {
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(by, by);
-        rt.offsetMax = new Vector2(-by, -by);
-    }
+    // ---- the popup X: the same themed plate, label and press, drawn into `rt` (the popup's own units) ----
 
-    // ---- the popup X: the same plate, ink and press, drawn into `rt` (the popup's own units) ----
-
-    public static void StyleClose(RectTransform rt, Font font, float inkWidth, int labelSize)
+    public static void StyleClose(RectTransform rt, Font font, int labelSize)
     {
-        var inkImg = CodexUi.NewImage("Ink", rt, null, TagPalette.Ink);
-        CodexUi.Stretch(inkImg.rectTransform);
-        var plateImg = CodexUi.NewImage("Plate", rt, null, TagPalette.NeutralPlate);
-        Inset(plateImg.rectTransform, inkWidth);
+        var plateImg = ThemedButton.NewPlate("Plate", rt, ThemedButton.Neutral);
+        ThemedButton.FitBorder(plateImg, rt.rect.height > 0f ? rt.rect.height : rt.sizeDelta.y);
         var x = CodexUi.NewText("X", rt, font, "X", labelSize, TagPalette.Neutral, TextAnchor.MiddleCenter);
         CodexUi.Stretch(x.rectTransform);
-        CodexUi.AddOutline(x.gameObject, TagPalette.Ink, 1.5f);
+        ThemedButton.StyleLabel(x);
         CelPress.AddTo(rt.gameObject);
     }
 

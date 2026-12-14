@@ -223,9 +223,7 @@ public class ShipOfferCard : MonoBehaviour
         var rt = (RectTransform)go.transform;
         UpgradeOfferCard.Place(rt, rect);
         var img = go.GetComponent<Image>();
-        img.sprite = UpgradeOfferCard.Load("dp_button");
-        img.type = Image.Type.Sliced;
-        img.color = accent;
+        ThemedButton.StylePlate(img, accent);   // the themed cut-corner plate (ThemedButton)
         img.raycastTarget = true;
         var button = go.GetComponent<Button>();
         button.targetGraphic = img;

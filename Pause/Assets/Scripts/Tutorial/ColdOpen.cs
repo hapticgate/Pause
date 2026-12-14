@@ -144,7 +144,6 @@ public class ColdOpen : MonoBehaviour
     public const float SkipW = 132f, SkipH = 56f, SkipPad = 22f;            // the pill, and the extra reach of its tap
     // From the safe area's top and right: the whole tap area stays clear of a rounded corner and of a corner camera hole.
     public const float SkipMargin = SkipPad + 30f;
-    public const float SkipInkUnits = 3f;                                       // the plate's ink outline (BackButton.InkDp)
 
     public static readonly Color Red = HomeIntro.SeamRed;
     public static readonly Color Ink = new Color32(0xf4, 0xee, 0xf8, 0xff);
@@ -214,11 +213,10 @@ public class ColdOpen : MonoBehaviour
     Canvas canvas;
     RectTransform signRect, skipRect;
     Text sign, sub, skipLabel;
-    Image skipPlate, skipInk;
+    Image skipPlate;
     CelPress skipPress;
     bool skipHeld, skipOver;
     public Image SkipPlate { get { return skipPlate; } }
-    public Image SkipInk { get { return skipInk; } }
     public bool SkipHeld { get { return skipHeld; } }
     Image signGlow;
     CanvasGroup signGroup;
@@ -449,8 +447,8 @@ public class ColdOpen : MonoBehaviour
         brt.pivot = new Vector2(.5f, 0f);
         brt.offsetMin = Vector2.zero; brt.offsetMax = new Vector2(0f, SubUnits + 8f);
 
-        // SKIP in the game's NEUTRAL button style, drawn as the shared BACK is (BackButton; user, 2026-12-01): BONE Orbitron at one
-        // fitted size (OneSizeText) with an ink stroke, on the CARD plate (#151B30) inside an INK outline (SkipInkUnits wide), the same
+        // SKIP is the game's themed button (ThemedButton; user, 2026-12-14), drawn as the shared BACK is: the cut-corner dp_button
+        // plate in the NEUTRAL (bone) accent, BOLD BONE Orbitron at one fitted size (OneSizeText) with an ink stroke, the same
         // cartoon press (CelPress), click and light haptic (BackButton.Feedback). Its tap area (the plate and SkipPad round it) is
         // over 44 pt; it sits top right inside the safe area (Layout).
         var skip = new GameObject("Skip", typeof(RectTransform));
@@ -458,25 +456,16 @@ public class ColdOpen : MonoBehaviour
         skipRect = (RectTransform)skip.transform;
         skipRect.anchorMin = skipRect.anchorMax = skipRect.pivot = new Vector2(1f, 1f);
         skipRect.sizeDelta = new Vector2(SkipW, SkipH);
-        skipInk = CodexUi.NewImage("Ink", skipRect, white, TagPalette.Ink);
-        skipInk.raycastTarget = false;
-        CodexUi.Stretch(skipInk.rectTransform);
-        skipPlate = CodexUi.NewImage("Plate", skipRect, white, TagPalette.NeutralPlate);
-        skipPlate.raycastTarget = false;
-        CodexUi.Stretch(skipPlate.rectTransform);
-        skipPlate.rectTransform.offsetMin = new Vector2(SkipInkUnits, SkipInkUnits);
-        skipPlate.rectTransform.offsetMax = new Vector2(-SkipInkUnits, -SkipInkUnits);
+        skipPlate = ThemedButton.NewPlate("Plate", skipRect, ThemedButton.Neutral);
+        ThemedButton.FitBorder(skipPlate, SkipH);
         Font ui = font != null && font.name.StartsWith("Orbitron") ? font : CodexUi.FindFont();   // (the game's UI face)
         skipLabel = CodexUi.NewText("Label", skipRect, ui, "SKIP", Mathf.RoundToInt(SkipUnits), TagPalette.Neutral, TextAnchor.MiddleCenter);
-        skipLabel.fontStyle = FontStyle.Bold;
+        ThemedButton.StyleLabel(skipLabel);
         skipLabel.raycastTarget = false;
         OneSizeText.Apply(skipLabel, Mathf.CeilToInt(CodexUi.TextUnits), Mathf.RoundToInt(SkipUnits));
         CodexUi.Stretch(skipLabel.rectTransform);
         skipLabel.rectTransform.offsetMin = new Vector2(10f, 4f);
         skipLabel.rectTransform.offsetMax = new Vector2(-10f, -4f);
-        var ink = skipLabel.gameObject.AddComponent<Outline>();
-        ink.effectColor = TagPalette.Ink;
-        ink.effectDistance = new Vector2(1.5f, -1.5f);
         skipPress = CelPress.AddTo(skip, skipRect);
     }
 

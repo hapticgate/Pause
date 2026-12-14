@@ -6,7 +6,8 @@ using UnityEngine.UI;
 // One BACK, everywhere (BackButton; user, 2026-12-01: "in every page the back button is in a different spot and also
 // looks different"). Every page with a back control, staged by the screen-fit rig on phones, tall phones, tablets and the
 // 2560x1600 desktop window:
-//   * its back control is a BackButton (no other BACK), drawn in the shared look
+//   * its back control is a BackButton (no other BACK), drawn in the game's themed button look (ThemedButton: the
+//     cut-corner dp_button plate in the bone accent, bold bone label with an ink stroke), as is a popup's corner X
 //   * it sits on the same pixels on every page of a device (within 1 px), at the safe area's top-left corner
 //   * it is a full finger target (44 pt / 48 dp)
 //   * nothing of the page sits under it (no tap target, no text: the rig's BACK / BACKBAND checks)
@@ -79,9 +80,12 @@ public static class BackButtonTest
                 Rect want = default(Rect);
                 float minTap = 0f;
                 int otherBacks = 0;
+                bool themed = true, closeThemed = true;
                 ScreenFitRunner.Inspect = (rig, s) =>
                 {
                     found.AddRange(rig.backs);
+                    foreach (var b in rig.backs) themed &= Themed(b.button);
+                    closeThemed = CloseThemed();
                     want = BackButton.PixelRect();
                     minTap = rig.device.MinTapPx;
                     otherBacks = OtherBacks(rig);
@@ -93,6 +97,8 @@ public static class BackButtonTest
                 Check(tag + "staged (" + shot.error + ")", string.IsNullOrEmpty(shot.error));
                 Check(tag + "shows the shared BackButton", found.Count > 0);
                 Check(tag + "and no other BACK control (" + otherBacks + ")", otherBacks == 0);
+                Check(tag + "drawn as the game's themed buttons (dp_button plate, bone accent, bold bone label, ink stroke)", themed);
+                Check(tag + "a popup's corner X is drawn the same way", closeThemed);
                 bool backFindings = false;
                 foreach (var f in shot.findings)
                     if (!f.waived && (f.kind == "BACK" || f.kind == "BACKBAND"))
@@ -110,6 +116,27 @@ public static class BackButtonTest
                 else Check(tag + "the very same pixels as on " + firstPage + " (within 1 px)", Near(r, first.Value, 1f));
             }
         }
+    }
+
+    // The BACK wears ThemedButton's look: the dp_button plate tinted bone, BOLD BONE label with an ink stroke.
+    static bool Themed(BackButton b)
+    {
+        return b != null && b.Label != null && b.Label.text == BackButton.Caption &&
+               ThemedButton.IsThemed(b.Plate, b.Label) && b.Plate.color == ThemedButton.Neutral;
+    }
+
+    // Every open dock card's corner X (BackButton.StyleClose) wears the same look.
+    static bool CloseThemed()
+    {
+        foreach (var p in UnityEngine.Object.FindObjectsByType<DockPopup>(FindObjectsSortMode.None))
+        {
+            if (p.CloseButton == null || !p.CloseButton.gameObject.activeInHierarchy) continue;
+            var rt = p.CloseButton.transform;
+            var plate = rt.Find("Plate") != null ? rt.Find("Plate").GetComponent<Image>() : null;
+            var x = rt.Find("X") != null ? rt.Find("X").GetComponent<Text>() : null;
+            if (!ThemedButton.IsThemed(plate, x) || plate.color != ThemedButton.Neutral) return false;
+        }
+        return true;
     }
 
     // A button that reads BACK / CLOSE and is not the shared one.
