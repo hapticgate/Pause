@@ -184,6 +184,30 @@ public static class DroneUpgradeVisibilityTest
               marks.Badge(1, 0).transform.localPosition.x > 0f && marks.Badge(1, 1).transform.localPosition.x < 0f &&
               marks.Badge(1, 0).transform.localPosition.y > 0f && marks.Badge(1, 1).transform.localPosition.y > 0f);
 
+        // STEADY STATE ALLOCATES NOTHING: the badges' art is looked up once per atom and the choice redone only when the build
+        // changes (each badge used to build its art's name, a string, every frame); the positions still follow every frame
+        {
+            long control;
+            if (TestHarness.AllocMeterWorks(out control))
+            {
+                marks.Step(.016f);
+                long bytes = TestHarness.AllocatedBytes(() => { for (int f = 0; f < 60; f++) marks.Step(.016f); });
+                Check("60 steady frames of six drones' marks allocate nothing (" + bytes + " B)", bytes == 0);
+            }
+            else Check("the allocation meter sees allocations", false);
+            Vector3 drone = rig.battery.DroneRenderer(1).transform.position;
+            rig.battery.DroneRenderer(1).transform.position = drone + new Vector3(.37f, .21f, 0f);
+            marks.Step(.016f);
+            bool followed = Vector2.Distance(marks.Ring(1).transform.position, rig.battery.DroneRenderer(1).bounds.center) < .001f;
+            rig.battery.DroneRenderer(1).transform.position = drone;
+            ShotAtoms.SetLevel(1, ShotAtom.Pierce, 9);
+            marks.Step(.016f);
+            Check("... the marks still follow their drone every frame, and a new upgrade re-picks the badges (PIERCE 9 now leads)",
+                  followed && marks.Badge(1, 0).sprite == DroneUpgradeMarks.BadgeSprite(ShotAtom.Pierce) && marks.Badge(1, 1).sprite == DroneUpgradeMarks.BadgeSprite(ShotAtom.Ricochet));
+            ShotAtoms.SetLevel(1, ShotAtom.Pierce, 0);
+            marks.Step(.016f);
+        }
+
         // a core level grows the drone (same moment in the flow, so only the level differs)
         var extra = rig.battery.Extra(0);
         float before = extra.transform.localScale.x;

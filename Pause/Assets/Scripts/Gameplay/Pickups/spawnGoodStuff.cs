@@ -71,6 +71,8 @@ public class spawnGoodStuff : MonoBehaviour {
 
     // Update is called once per frame
     void Update() {
+        // DUST LEVEL-UPS: the dust pools fill a little every frame from the scene's load (PrewarmDust)
+        if (DustWarming) StepDustWarm();
         // nothing new arrives during a planetfall's descent (Planetfall) or
         // a lift-off and its interlude (Liftoff)
         // (DUST LEVEL-UPS: pieces a burst held back so it would not build a pile of objects in one frame)
@@ -281,8 +283,20 @@ public class spawnGoodStuff : MonoBehaviour {
     // A fraction (1 / 2 / 3 quarters: DustBitPickup), exactly at `at`: a code-built pickup out of its own pool.
     public GameObject DropBit(int quarters, Vector3 at)
     {
-        int q = quarters;
-        return PrefabPool.Get(DustBitPickup.Key(q), () => BuildBit(q), at, transform.rotation);
+        return PrefabPool.Get(DustBitPickup.Key(quarters), BitFactory(quarters), at, transform.rotation);
+    }
+
+    // The three fractions' factories, made once per spawner (a lambda per call allocated a closure for every piece, even
+    // when the pool already had one waiting and never called it).
+    System.Func<GameObject>[] bitFactories;
+    System.Func<GameObject> BitFactory(int quarters)
+    {
+        if (bitFactories == null)
+        {
+            bitFactories = new System.Func<GameObject>[DustBitPickup.Kinds + 1];
+            for (int q = 1; q <= DustBitPickup.Kinds; q++) { int kind = q; bitFactories[q] = () => BuildBit(kind); }
+        }
+        return bitFactories[Mathf.Clamp(quarters, 1, DustBitPickup.Kinds)];
     }
 
     // (drawn at the small star's own scale and sorting, so one art pixel of a bit is one art pixel of a 1)
@@ -300,28 +314,80 @@ public class spawnGoodStuff : MonoBehaviour {
         return DustDrops.IsBit(quarters) ? PrefabPool.FreeCount(DustBitPickup.Key(quarters)) > 0 : PrefabPool.FreeCount(DustPrefab(DustDrops.SizeOf(quarters))) > 0;
     }
 
-    // DUST LEVEL-UPS: THE DUST POOLS ARE FILLED AT RUN START, deep enough that the biggest burst builds nothing. A boss
-    // burst at its cap is 44 of each fraction, 80 ones, 28 threes and 8 fives, on top of the ordinary shower (the sim's
-    // ~3 pieces a second living a few seconds each, an elite's 20): the pools start at DustPrewarm* idle pieces and keep
-    // up to DustCap* (the surplus of a rare overlap is kept, not destroyed). Called once from Start (the scene's load),
-    // never mid-run.
+    // DUST LEVEL-UPS: THE DUST POOLS ARE FILLED FROM THE SCENE'S LOAD, deep enough that the biggest burst builds nothing. A
+    // boss burst at its cap is 44 of each fraction, 80 ones, 28 threes and 8 fives, on top of the ordinary shower (the sim's
+    // ~3 pieces a second living a few seconds each, an elite's 20): the pools fill to DustPrewarm* idle pieces and keep up
+    // to DustCap* (the surplus of a rare overlap is kept, not destroyed).
+    //
+    // INCREMENTALLY (about 470 pickups and their trail children were built in one go in Start, a hitch on every run
+    // start): Start only sets the caps; every frame from then on builds pieces until DustWarmBudgetMs is spent (at least
+    // one a frame), one pool after another so every size fills together, until every pool is full. A burst that comes
+    // before it is done holds back what the pool cannot serve and builds at most DustDrops.MaxBuildsPerFrame a frame
+    // (DustDrops.Pump); once it is done a burst builds nothing.
+    //
+    // The pools are not kept across replays: the pieces live in the scene (a load takes them, PrefabPool.OnSceneLoaded),
+    // and how they are dressed depends on the run (DustPourPiece is only added while RunLevel.Active, read again every run),
+    // so a pool kept from a run with the flag off would hand out pieces with no pour. The warm-up is spread instead.
     public const int DustPrewarmBit = 90, DustPrewarmSmall = 130, DustPrewarmMedium = 48, DustPrewarmLarge = 20;
     public const int DustCapBit = 180, DustCapSmall = 260, DustCapMedium = 96, DustCapLarge = 48;
+    public const float DustWarmBudgetMs = 2f;
+    public bool DustWarming { get; private set; }
+    public int DustWarmedPieces { get; private set; }   // built by the warm-up so far (tests)
+    static readonly System.Diagnostics.Stopwatch warmClock = new System.Diagnostics.Stopwatch();
+
+    // Starts the warm-up: the caps now, the pieces over the frames that follow (StepDustWarm).
     public void PrewarmDust()
     {
         if (!PrefabPool.Enabled) return;
         PrefabPool.SetCap(smStar, DustCapSmall);
         if (medStar != null) PrefabPool.SetCap(medStar, DustCapMedium);
         PrefabPool.SetCap(midStar, DustCapLarge);
-        PrefabPool.Prewarm(smStar, DustPrewarmSmall, SpecFor(smStar).dress);
-        if (medStar != null) PrefabPool.Prewarm(medStar, DustPrewarmMedium, SpecFor(medStar).dress);
-        PrefabPool.Prewarm(midStar, DustPrewarmLarge, SpecFor(midStar).dress);
-        for (int q = 1; q <= DustBitPickup.Kinds; q++)
+        for (int q = 1; q <= DustBitPickup.Kinds; q++) PrefabPool.SetCap(DustBitPickup.Key(q), DustCapBit);
+        DustWarming = true;
+        DustWarmedPieces = 0;
+    }
+
+    // One frame of the warm-up: builds idle pieces until `budgetMs` is spent (at least one), round-robin over the pools so
+    // every size fills together. False once every pool is full (and from then on).
+    public bool StepDustWarm(float budgetMs = DustWarmBudgetMs)
+    {
+        if (!DustWarming) return false;
+        if (!PrefabPool.Enabled) { DustWarming = false; return false; }
+        warmClock.Reset();
+        warmClock.Start();
+        do
         {
-            int kind = q;
-            PrefabPool.SetCap(DustBitPickup.Key(kind), DustCapBit);
-            PrefabPool.Prewarm(DustBitPickup.Key(kind), () => BuildBit(kind), DustPrewarmBit);
+            if (!WarmNext()) { DustWarming = false; break; }
+            DustWarmedPieces++;
         }
+        while (warmClock.Elapsed.TotalMilliseconds < budgetMs);
+        warmClock.Stop();
+        return DustWarming;
+    }
+
+    // Finishes the warm-up now (tests, tools).
+    public void CompleteDustWarm() { while (StepDustWarm(float.MaxValue)) { } }
+
+    // Builds ONE idle piece, in the next pool (round-robin) still short of its prewarm depth. False when every pool is full.
+    const int WarmPools = DustBitPickup.Kinds + 3;
+    int warmCursor;
+    bool WarmNext()
+    {
+        for (int tried = 0; tried < WarmPools; tried++)
+        {
+            int k = warmCursor;
+            warmCursor = (warmCursor + 1) % WarmPools;
+            if (WarmPool(k)) return true;
+        }
+        return false;
+    }
+
+    bool WarmPool(int k)
+    {
+        if (k < DustBitPickup.Kinds) return PrefabPool.WarmOne(DustBitPickup.Key(k + 1), BitFactory(k + 1), DustPrewarmBit);
+        if (k == DustBitPickup.Kinds) return PrefabPool.WarmOne(smStar, DustPrewarmSmall, SpecFor(smStar).dress);
+        if (k == DustBitPickup.Kinds + 1) return medStar != null && PrefabPool.WarmOne(medStar, DustPrewarmMedium, SpecFor(medStar).dress);
+        return PrefabPool.WarmOne(midStar, DustPrewarmLarge, SpecFor(midStar).dress);
     }
 
     // One atom of the dev fusion test's combo (no allowance, no boss limits).

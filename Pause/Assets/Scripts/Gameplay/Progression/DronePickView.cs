@@ -55,6 +55,11 @@ public sealed class DronePickView : MonoBehaviour
     readonly Color[] rarityColours = new Color[DronePickDeck.Cards];
     readonly Vector2[] rest = new Vector2[DronePickDeck.Cards];
     int shownVersion = -1;
+    // what the footer and the layout last showed: words and layout are redone only when these change, not every frame
+    int shownBanishes = -1, shownCost = -1, shownPauses = -1, shownDust = -1, shownCanReroll = -1;
+    Rect laidOutSafe;
+    float laidOutScale = -1f;
+    bool layoutDirty = true;
     float rowHeight = RowMax, rowWidth = RowWidthMax;
 
     public Canvas Ui { get { return canvas; } }
@@ -179,6 +184,7 @@ public sealed class DronePickView : MonoBehaviour
         if (version != shownVersion)
         {
             shownVersion = version;
+            layoutDirty = true;
             head.text = HeadFor(source, vaultIndex, vaultOf, level);
             for (int i = 0; i < rows.Length && i < cards.Length; i++)
             {
@@ -196,28 +202,45 @@ public sealed class DronePickView : MonoBehaviour
                 metas[i].color = rc;
             }
         }
-        banishLine.text = BanishNote(DroneBuild.BanishesLeft);
-        rerollCost.text = rerollCostNow.ToString();
-        rerollNote.text = RerollNote(pauses, rerollCostNow, runDust);
-        // greyed out when this run has not collected enough
-        rerollPlate.color = canReroll ? TagPalette.Info : TagPalette.Muted;
-        float a = canReroll ? 1f : .45f;
-        CodexUi.SetAlpha(rerollLabel, a); CodexUi.SetAlpha(rerollCost, a); CodexUi.SetAlpha(rerollIcon, a);
-        CodexUi.SetAlpha(rerollPauses, a); CodexUi.SetAlpha(rerollPauseIcon, a);
-        Layout();
+        // the footer's words, only when what they say changed (they used to be formatted every frame the pick was open)
+        int banishes = DroneBuild.BanishesLeft, have = Mathf.FloorToInt(Mathf.Max(0f, runDust));
+        if (banishes != shownBanishes) { shownBanishes = banishes; banishLine.text = BanishNote(banishes); }
+        if (rerollCostNow != shownCost || pauses != shownPauses || have != shownDust)
+        {
+            if (rerollCostNow != shownCost) { rerollCost.text = rerollCostNow.ToString(); layoutDirty = true; }   // (the button's pieces are sized to it)
+            shownCost = rerollCostNow; shownPauses = pauses; shownDust = have;
+            rerollNote.text = RerollNote(pauses, rerollCostNow, runDust);
+        }
+        int can = canReroll ? 1 : 0;
+        if (can != shownCanReroll)
+        {
+            shownCanReroll = can;
+            // greyed out when this run has not collected enough
+            rerollPlate.color = canReroll ? TagPalette.Info : TagPalette.Muted;
+            float a = canReroll ? 1f : .45f;
+            CodexUi.SetAlpha(rerollLabel, a); CodexUi.SetAlpha(rerollCost, a); CodexUi.SetAlpha(rerollIcon, a);
+            CodexUi.SetAlpha(rerollPauses, a); CodexUi.SetAlpha(rerollPauseIcon, a);
+        }
+        // the layout, only when its geometry changed (the safe area, the canvas's scale, the cost's width)
+        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
     }
 
     public void Hide()
     {
         if (canvas != null && canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
         shownVersion = -1;
+        shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = -1;
+        layoutDirty = true;
     }
 
     // Inside the safe area, centred; the rows take what height is left between the heading and the footer.
     public void Layout()
     {
         Rect safe = CodexUi.SafeAreaUnits(canvas);
+        laidOutSafe = safe; laidOutScale = canvas.scaleFactor;
         if (safe.width < 1f || safe.height < 1f) return;
+        layoutDirty = false;
         rowWidth = Mathf.Min(RowWidthMax, safe.width - 2f * SideMargin);
         float room = safe.height - HeadHeight - FootHeight - 2f * SideMargin - RowGap * (rows.Length - 1);
         rowHeight = Mathf.Clamp(room / rows.Length, RowMin, RowMax);
@@ -283,10 +306,14 @@ public sealed class DronePickView : MonoBehaviour
         {
             float t = (since - i * LandGap) / LandSeconds;
             float k = CodexUi.EaseOutCubic(t);
-            groups[i].alpha = t <= 0f ? 0f : Mathf.Clamp01(k * 1.4f);
-            rows[i].anchoredPosition = rest[i] + new Vector2((1f - k) * 60f, 0f);
+            // (each compared first: a landed card is left alone, frame after frame)
+            float alpha = t <= 0f ? 0f : Mathf.Clamp01(k * 1.4f);
+            if (groups[i].alpha != alpha) groups[i].alpha = alpha;
+            Vector2 at = rest[i] + new Vector2((1f - k) * 60f, 0f);
+            if (rows[i].anchoredPosition != at) rows[i].anchoredPosition = at;
             float flash = 1f - Mathf.Clamp01((since - i * LandGap - LandSeconds * .5f) / FlashSeconds);
-            plates[i].color = Color.Lerp(rarityColours[i], AkiraPalette.Bone, t <= 0f ? 0f : flash);
+            Color plate = Color.Lerp(rarityColours[i], AkiraPalette.Bone, t <= 0f ? 0f : flash);
+            if (plates[i].color != plate) plates[i].color = plate;
         }
     }
 

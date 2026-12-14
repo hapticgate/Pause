@@ -91,10 +91,21 @@ public class MagnetPull : MonoBehaviour
     public int AtomsLast { get; private set; }
     public int EnemiesLocked => enemyCount;
 
-    const int MaxGoodies = 96, MaxEnemies = 96;
-    readonly Behaviour[] goodies = new Behaviour[MaxGoodies];
-    readonly Behaviour[] enemies = new Behaviour[MaxEnemies];
+    // The switched-off movers, kept to turn back on. Sized for the whole goodie population a boss's dust pour can put on
+    // screen (DustDrops: up to 248 pieces, plus the ordinary shower and atoms) so a burst never overflows it; should a
+    // pull ever see more, the list doubles (once, at that moment -- never an allocation per frame). Each pickup is locked
+    // once (ClearTarget.PullLocked) and only when its mover really was switched off; the dead slots (collected,
+    // destroyed, back in their pool) are compacted at most once a frame, when the list is full.
+    public const int StartGoodies = 512, StartEnemies = 96;
+    Behaviour[] goodies = new Behaviour[StartGoodies];
+    Behaviour[] enemies = new Behaviour[StartEnemies];
     int goodyCount, enemyCount;
+    bool compactedGoodies, compactedEnemies;   // this frame (Step)
+    public int GoodiesLocked => goodyCount;
+    public int GoodyCapacity => goodies.Length;
+    // Tests: how many times a tracking list was compacted (ever), and grown.
+    public static int Compactions { get; private set; }
+    public static int Growths { get; private set; }
 
     // Starts (or re-arms) the pull on `ship`. Whether enemies come too is
     // read live each frame (MagnetCombo), not decided here.
@@ -184,6 +195,7 @@ public class MagnetPull : MonoBehaviour
         float speed = DustSpeed(Elapsed);
         Elapsed += dt;
         DraggedLast = DustLast = AtomsLast = 0;
+        compactedGoodies = compactedEnemies = false;
 
         bool shield = ShieldUp, tutorial = Tutorial;
         if (Synced)
@@ -232,7 +244,7 @@ public class MagnetPull : MonoBehaviour
                 // every frame (no name read, no component lookups while it flies in)
                 if (t.DustCache < 0) t.DustCache = (sbyte)(IsDust(go) ? 1 : 0);
                 if (t.DustCache == 0) continue;
-                if (!t.PullLocked) { Lock(go, goodies, ref goodyCount); t.PullLocked = true; }
+                if (!t.PullLocked) t.PullLocked = LockGoody(go);
                 go.transform.position = Vector3.MoveTowards(p, at, speed * dt);
                 DustLast++;
                 continue;
@@ -244,13 +256,13 @@ public class MagnetPull : MonoBehaviour
                 if (!inField) continue;
                 Vector2 d = at - p;
                 if (d.sqrMagnitude <= StopDistance * StopDistance) continue;
-                LockHazard(go, enemies, ref enemyCount);
+                LockHazard(go);
                 go.transform.position = Vector3.MoveTowards(p, at, enemySpeed * dt);
                 DraggedLast++;
                 continue;
             }
             if (DustOnly && kind != MagnetCombo.Kind.Dust) continue;
-            Lock(go, goodies, ref goodyCount);
+            if (!t.PullLocked) t.PullLocked = LockGoody(go);   // (once per pickup: a locked one skips the lookups)
             go.transform.position = Vector3.MoveTowards(p, at, speed * dt);
             if (kind == MagnetCombo.Kind.Dust) DustLast++; else AtomsLast++;
         }
@@ -258,21 +270,39 @@ public class MagnetPull : MonoBehaviour
         if (!Running) { Shielded = false; Synced = false; Chain = 0; ComboSeconds = 0f; ReleaseAll(); }
     }
 
-    static void Lock(GameObject go, Behaviour[] into, ref int count)
+    const int PerLock = 4;   // the most movers one body has switched off (HazardMovers.DisableRock)
+
+    // Room in `list` for one more body's movers: a full list is compacted at most once a frame, and grown (doubled) only
+    // when that freed too little.
+    static void Room(ref Behaviour[] list, ref int count, ref bool compactedThisFrame)
     {
-        if (count >= into.Length) count = Compact(into, count);   // collected / destroyed bodies free their slots
-        if (count < into.Length) count = HazardMovers.Disable(go, into, count);
+        if (count + PerLock <= list.Length) return;
+        if (!compactedThisFrame) { compactedThisFrame = true; count = Compact(list, count); }
+        if (count + PerLock <= list.Length) return;
+        System.Array.Resize(ref list, list.Length * 2);
+        Growths++;
+    }
+
+    // Switches off a goodie's mover and keeps it. True only when a mover really was switched off (one whose mover is
+    // already off -- held by something else -- is tried again next frame).
+    bool LockGoody(GameObject go)
+    {
+        Room(ref goodies, ref goodyCount, ref compactedGoodies);
+        int before = goodyCount;
+        goodyCount = HazardMovers.Disable(go, goodies, goodyCount);
+        return goodyCount > before;
     }
 
     // A pulled hazard: its own mover is switched off (a Space field rock drives itself, FieldAsteroid).
-    static void LockHazard(GameObject go, Behaviour[] into, ref int count)
+    void LockHazard(GameObject go)
     {
-        if (count >= into.Length) count = Compact(into, count);
-        if (count < into.Length) count = HazardMovers.DisableRock(go, into, count);
+        Room(ref enemies, ref enemyCount, ref compactedEnemies);
+        enemyCount = HazardMovers.DisableRock(go, enemies, enemyCount);
     }
 
     static int Compact(Behaviour[] list, int count)
     {
+        Compactions++;
         int n = 0;
         for (int i = 0; i < count; i++)
         {

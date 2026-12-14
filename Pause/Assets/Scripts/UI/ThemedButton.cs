@@ -55,7 +55,11 @@ public static class ThemedButton
         float native = borderPx / ppu;                                        // the border here at multiplier 1, units
         // the border on the offer cards' 96-unit buttons (a 100-ppu reference canvas, multiplier 1), scaled to this height
         float want = borderPx / (img.sprite.pixelsPerUnit / 100f) * heightUnits / ReferenceHeight;
-        if (want > 0f) img.pixelsPerUnitMultiplier = Mathf.Max(.01f, native / want);
+        if (want <= 0f) return;
+        // (compared first: uGUI's setter dirties the mesh even when the value is unchanged, and a screen that lays out on
+        // every frame would rebuild its plates every frame)
+        float multiplier = Mathf.Max(.01f, native / want);
+        if (img.pixelsPerUnitMultiplier != multiplier) img.pixelsPerUnitMultiplier = multiplier;
     }
 
     // The themed label: BOLD BONE with an INK stroke `ink` units wide.

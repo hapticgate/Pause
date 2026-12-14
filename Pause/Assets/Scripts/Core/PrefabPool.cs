@@ -198,6 +198,42 @@ public static class PrefabPool
         Prewarm(pool, count);
     }
 
+    // ONE more idle instance, if the pool holds fewer than `count` (capped) idle: a warm-up spread over frames
+    // (spawnGoodStuff.StepDustWarm). True when one was built.
+    public static bool WarmOne(GameObject prefab, int count, Action<GameObject> decorate = null)
+    {
+        if (!Enabled || prefab == null) return false;
+        Pool pool;
+        if (!pools.TryGetValue(prefab, out pool))
+        {
+            pool = new Pool { key = prefab, prefab = prefab, decorate = decorate };
+            pools[prefab] = pool;
+        }
+        return WarmOne(pool, count);
+    }
+
+    public static bool WarmOne(string key, Func<GameObject> build, int count, Action<GameObject> decorate = null)
+    {
+        if (!Enabled || build == null) return false;
+        Pool pool;
+        if (!pools.TryGetValue(key, out pool))
+        {
+            pool = new Pool { key = key, build = build, decorate = decorate };
+            pools[key] = pool;
+        }
+        return WarmOne(pool, count);
+    }
+
+    static bool WarmOne(Pool pool, int count)
+    {
+        if (pool.free.Count + pool.cooling.Count >= Mathf.Min(count, CapOf(pool.key))) return false;
+        var go = Build(pool, Parked, Quaternion.identity);
+        prewarming = true;
+        try { go.GetComponent<PooledObject>().ReleaseNow(); }
+        finally { prewarming = false; }
+        return true;
+    }
+
     static void Prewarm(Pool pool, int count)
     {
         count = Mathf.Min(count, CapOf(pool.key));
