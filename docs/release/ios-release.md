@@ -64,7 +64,7 @@ App Check: `FirebaseCore` registers `AppAttestProviderFactory` on iOS release bu
 
 1. Android bump PR merged to master (`AndroidBundleVersionCode`; also change `bundleVersion` for a new marketing version). The build number follows it.
 2. Fresh workspace on master: `make worktree NAME=ios-rel` (never the main checkout).
-3. `cd ../Pause-worktrees/ios-rel && IOS_TEAM_ID=... make ios-release` (add `IOS_UPLOAD=1 ASC_KEY_ID=... ASC_ISSUER_ID=...` to upload in the same run), or `make ios-release` then `make ios-upload`.
+3. `cd /Volumes/DeveloperStorage/workspaces/Pause/ios-rel && IOS_TEAM_ID=... make ios-release` (add `IOS_UPLOAD=1 ASC_KEY_ID=... ASC_ISSUER_ID=...` to upload in the same run), or `make ios-release` then `make ios-upload`.
 4. App Store Connect > TestFlight: the build appears after processing (usually 5-30 min), then answers the encryption question automatically (key present).
 5. `make worktree-done NAME=ios-rel` when finished.
 
