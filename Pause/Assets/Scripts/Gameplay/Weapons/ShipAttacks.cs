@@ -335,7 +335,7 @@ public partial class ShipAttackRunner : MonoBehaviour
                     if (comet != null)
                     {
                         comet.SetPierce(CometDive.PierceFor(l, i));   // crashes through a line of enemies (signature: later comets further)
-                        comet.SetDive(CometDive.Heading(CometDive.LaneDegrees(i)), l.speed * CometDive.TopSpeed);
+                        comet.SetDive(CometDive.Heading(CometDive.LaneDegrees(i)), l.speed * CometDive.DiveSpeed);
                     }
                     UltimateAudio.Shot(ship, "shot");   // one punchy shot a comet
                     if (i == 0 && HitFeedback.Enabled) CameraKick.Kick(CometDive.Kick);
@@ -1099,12 +1099,12 @@ public class AttackProjectile : MonoBehaviour
     // larger while it still can, so a piercing streak reads at a glance.
     public void SetPierce(int n) { pierceLeft = Mathf.Max(0, n); Draw(0f); }
 
-    // A Comet Dive comet: it swings from its launch heading into `lane` and accelerates to `topSpeed` (CometDive).
-    public void SetDive(Vector3 lane, float topSpeed)
+    // A Comet Dive comet: it swings from its launch heading into `lane` and accelerates to `diveSpeed` (CometDive).
+    public void SetDive(Vector3 lane, float diveSpeed)
     {
         dive = true;
         diveLane = lane.sqrMagnitude > 1e-6f ? lane.normalized : Vector3.up;
-        diveTop = topSpeed;
+        diveTop = diveSpeed;
         emberIn = 0f;
         Draw(0f);
     }
