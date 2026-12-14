@@ -207,7 +207,7 @@ public class MarketingRunner : MonoBehaviour
         Action noop = () => { };
         ParagonPurchase.SetPrice("$4.99"); ParagonPurchase.LaunchFlow = noop;
         RemoveAdsPurchase.SetPrice("$3.99"); RemoveAdsPurchase.LaunchFlow = noop;
-        string[] packPrices = { "$3.99", "$9.99", "$19.99" };
+        string[] packPrices = { "$3.99", "$9.99", "$19.99", "$99.99" };
         for (int i = 0; i < SupportPurchase.Packs.Length; i++)
         {
             SupportPurchase.Packs[i].SetPrice(packPrices[i]);
@@ -220,8 +220,8 @@ public class MarketingRunner : MonoBehaviour
         yield return Frames(90);
         shop.Layout();
         yield return Frames(10);
-        string[] names = { "me.hapticgate.pause.remove_ads", "me.hapticgate.pause.ship_paragon", "support_developer_850", "support_developer_2500", "stardust_6000" };
-        int[] rowIdx = { 0, 1, 2, 3, 4 };
+        string[] names = { "me.hapticgate.pause.remove_ads", "me.hapticgate.pause.ship_paragon", "support_developer_850", "support_developer_2500", "stardust_6000", "stardust_60000" };
+        int[] rowIdx = { 0, 1, 2, 3, 4, 5 };
         for (int k = 0; k < names.Length; k++)
         {
             ScrollRowToTop(shop, rowIdx[k], k >= 2 ? 2 : 0);

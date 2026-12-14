@@ -7,6 +7,10 @@ using UnityEngine.UI;
 // player has and how short they are, ONE recommended star dust pack with the store's own price, the +25% bonus as its
 // own number, what is left after the upgrade, and BUY / NOT NOW at the same size. Back = NOT NOW.
 //
+// Two ways in: the paced offer after a short BUY on the next upgrade (DustOffer.TryOffer), and the dock's GET STAR DUST
+// (DockShopLink.Tap -> ShowRequested), where the player asked: the card names what they tapped ("ENOUGH FOR ..."), its
+// NOT NOW is not counted as a decline and its BUY leaves the paced offer's pacing alone. Same copy rules, same BUY.
+//
 // Same look as Season2Popup and the offer cards: the DeathPanel frame, title slab and button sprites over a Night scrim,
 // AkiraPalette type, DeathPanelPress feedback, PopupFit to the safe area. Animation runs on unscaled time.
 public class DustOfferCard : MonoBehaviour
@@ -38,6 +42,9 @@ public class DustOfferCard : MonoBehaviour
     }
     public static string ResultLine(DustOffer.Offer o)
     {
+        // the dock's GET STAR DUST: what the pack gets them ("ENOUGH FOR CRIMSON COLOUR"); one line, as short as the paced one
+        string what = !string.IsNullOrEmpty(o.upgrade) ? o.upgrade : o.item;
+        if (o.requested && !string.IsNullOrEmpty(what)) return "YOU GET " + N(o.Total) + "  /  ENOUGH FOR " + what;
         return "YOU GET " + N(o.Total) + "  /  " + N(Math.Max(0, o.Left)) + " LEFT AFTER THE UPGRADE";
     }
     public static string BuyLabel(DustOffer.Offer o)
@@ -50,6 +57,7 @@ public class DustOfferCard : MonoBehaviour
 
     DustOffer.Offer offer;
     Action onClosed;
+    Action onBought;   // ShowRequested: BUY opened the store sheet
     Font font;
     CanvasGroup group;
     RectTransform panel;
@@ -64,6 +72,16 @@ public class DustOfferCard : MonoBehaviour
     public Text BonusText { get; private set; }
     public Text ResultText { get; private set; }
     public OfferShipShadow Shadow { get; private set; }
+
+    // The dock's GET STAR DUST: the same card for what the player tapped (offer.requested). `bought` runs once BUY has opened
+    // the store's sheet (the bonus armed); `closed` whenever the card goes (BUY, NOT NOW, Back).
+    public static DustOfferCard ShowRequested(DustOffer.Offer offer, Action bought, Action closed = null)
+    {
+        offer.requested = true;
+        var card = Show(offer, closed);
+        card.onBought = bought;
+        return card;
+    }
 
     public static DustOfferCard Show(DustOffer.Offer offer, Action onClosed = null)
     {
@@ -106,10 +124,19 @@ public class DustOfferCard : MonoBehaviour
         UpgradeOfferCard.Place(heading.rectTransform, UpgradeOfferCard.Centered(0f, top - 51f, 560f, 56f));
         UpgradeOfferCard.Outline(heading.gameObject, AkiraPalette.Ink, 2f);
 
-        var next = UpgradeOfferStore.NextUpgrade(offer.shipId);
-        if (next.price <= 0f) next = new UpgradeOfferRules.Candidate { shipId = offer.shipId, skin = 0, price = offer.price };
-        Shadow = OfferShipShadow.Build(panel, font, offer.shipId, UpgradeOfferCard.ShadowSkin(next), new Vector2(0f, top - 186f),
-                                       BerthW, BerthH, HullSize, UpgradeOfferCard.BadgeFor(next));
+        if (offer.requested)
+        {
+            // what the player tapped: that colour, the ship itself, or the hull flown now with its limit step's badge
+            Shadow = OfferShipShadow.Build(panel, font, offer.shipId, offer.shadowSkin, new Vector2(0f, top - 186f),
+                                           BerthW, BerthH, HullSize, offer.shadowBadge ?? "");
+        }
+        else
+        {
+            var next = UpgradeOfferStore.NextUpgrade(offer.shipId);
+            if (next.price <= 0f) next = new UpgradeOfferRules.Candidate { shipId = offer.shipId, skin = 0, price = offer.price };
+            Shadow = OfferShipShadow.Build(panel, font, offer.shipId, UpgradeOfferCard.ShadowSkin(next), new Vector2(0f, top - 186f),
+                                           BerthW, BerthH, HullSize, UpgradeOfferCard.BadgeFor(next));
+        }
         top -= Drop;
 
         var item = NewText("Item", offer.item ?? "", 30, AkiraPalette.Cyan);
@@ -187,14 +214,18 @@ public class DustOfferCard : MonoBehaviour
     public void Buy()
     {
         if (finished) return;
-        if (!DustOffer.Buy(offer)) AccountHintToast.Show(SupportPurchase.ErrorMessage);
+        bool opened = DustOffer.Buy(offer, !offer.requested);
+        if (!opened) AccountHintToast.Show(SupportPurchase.ErrorMessage);
+        var bought = onBought;
+        onBought = null;
+        if (opened && bought != null) bought();   // (before closing: the closed callback then knows it was a buy)
         Close();
     }
 
     public void Decline()
     {
         if (finished) return;
-        DustOffer.Declined();
+        if (!offer.requested) DustOffer.Declined();   // (asked for: never counts against the paced offer)
         Close();
     }
 

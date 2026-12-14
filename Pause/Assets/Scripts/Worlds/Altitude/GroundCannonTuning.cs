@@ -126,6 +126,7 @@ public static class GroundCannonTuning
     // sees glint is the barrel that fires -- the shell is laid along it (where its line crosses the led point's row), never a
     // snap to somewhere else. Only a barrel still more than LayMaxSlack off (an aim point that jumped) is laid onto it.
     public const float LayMaxSlack = 25f;
+    public const float LayHoldMax = .5f;            // s: the longest a run-out glint holds its fire for its barrel to come back on (GroundCannons.HoldLay)
     public const float BreatherSeconds = .5f;       // after an elite's attack (or its last shot) before a cannon may fire
 
     public static float ShotGap(float intensity) { return Mathf.Lerp(ShotGapStart, ShotGapEnd, Mathf.Clamp01(intensity)); }

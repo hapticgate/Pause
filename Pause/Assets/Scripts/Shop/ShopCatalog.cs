@@ -35,6 +35,10 @@ public sealed class ShopRow
     // Pack rows only: the pack the dock's GET STAR DUST highlights (DockShopLink): bought here it pays the offer's bonus.
     public bool focus;
     public int bonus;
+    // Pack rows only: the pack's tag ("BEST VALUE"), and whether the row is left out of the screen (a pack whose store product
+    // has no price yet: SupportPurchase.Pack.Hidden). A hidden row keeps its place in the list (the panel just skips it).
+    public string tag;
+    public bool hidden;
     public bool Tappable { get { return state == ShopRowState.Buyable; } }
 }
 
@@ -139,7 +143,7 @@ public static class ShopCatalog
 
     public static ShopRow PackRow(SupportPurchase.Pack pack)
     {
-        var row = new ShopRow { kind = ShopRowKind.Pack, pack = pack, title = pack.label };
+        var row = new ShopRow { kind = ShopRowKind.Pack, pack = pack, title = pack.label, tag = pack.tag, hidden = pack.Hidden };
         if (DockShopLink.IsFocus(pack))
         {
             row.focus = true;

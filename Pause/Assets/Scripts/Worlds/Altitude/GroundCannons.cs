@@ -859,6 +859,21 @@ public static partial class GroundCannons
         at.x = Mathf.Clamp(at.x, -laneHalf, laneHalf);
         return at;
     }
+    // THE TELL IS THE SHOT, also when the led point jumped (the ship reversed under a glint): a glint run out with the barrel
+    // still more than LayMaxSlack off the led point holds its fire, glinting, while the barrel turns back on at TurretTurnRate
+    // (a few frames), rather than snap the shot onto a point the pilot never saw it glint at. After LayHoldMax it fires anyway
+    // (AlongBarrel lays it onto the led point), so a lead that keeps outrunning the turret cannot hold a cannon forever.
+    static float layHeld;
+    public static int LayHolds { get; private set; }   // tests: glints held so
+    static bool HoldLay(Cannon c, Vector2 lead, float dt)
+    {
+        float off = Mathf.Abs(Mathf.DeltaAngle(c.deg, Heading(lead - (Vector2)c.root.position, c.deg)));
+        if (off <= GroundCannonTuning.LayMaxSlack || layHeld >= GroundCannonTuning.LayHoldMax) { layHeld = 0f; return false; }
+        if (layHeld == 0f) LayHolds++;
+        layHeld += dt;
+        return true;
+    }
+
     // Tests: the glinting barrel's heading this frame, and as its glint ran out (the tell the pilot saw last).
     public static float GlintHeading { get; private set; }
     public static float GlintHeadingAtFire { get; private set; }
@@ -972,7 +987,7 @@ public static partial class GroundCannons
         {
             // a glint under way runs out and fires (the tell is never cut short), unless the threat stood down
             if (!hostile || !firing.on || firing.wrecked) { firing.aim.End(); firing = null; }
-            else if (Lay(firing, CannonAim.Lead(ship, shipVel, lane.x), dt))
+            else if (Lay(firing, CannonAim.Lead(ship, shipVel, lane.x), dt) && !HoldLay(firing, CannonAim.Lead(ship, shipVel, lane.x), dt))
             {
                 var c = firing;
                 firing = null;
@@ -1039,6 +1054,7 @@ public static partial class GroundCannons
             EliteDogfight.OnVolley();
         }
         firing = best;
+        layHeld = 0f;
         best.shots++;
         best.turn = Charges;
         best.aim.Begin(best.def.Glint);   // (the Rail's long tell: CannonDef.Glint)
@@ -1515,6 +1531,7 @@ public static partial class GroundCannons
         needSync = false;
         volley.Clear();
         firing = null;
+        layHeld = 0f;
         for (int i = 0; i < booms.Length; i++) booms[i] = default(PendingBoom);
         AltitudeSfx.Rumble(0f);
         hostileFor = spellLeft = 0f; inSpell = false; shipKnown = false; shipVel = Vector2.zero; volleyLive = false;

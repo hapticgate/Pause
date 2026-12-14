@@ -54,10 +54,11 @@ public static class AppleStoreTest
 
             // ---- the id table ----
             var ids = AppleProducts.Ids();
-            Check("table: five products", ids.Count == 5);
-            Check("table: ids identical to Google Play's",
+            Check("table: six products", ids.Count == 6);
+            Check("table: ids identical to Google Play's (with the $99.99 60,000 pack)",
                   ids.Contains("me.hapticgate.pause.ship_paragon") && ids.Contains("me.hapticgate.pause.remove_ads") &&
-                  ids.Contains("support_developer_850") && ids.Contains("support_developer_2500") && ids.Contains("stardust_6000"));
+                  ids.Contains("support_developer_850") && ids.Contains("support_developer_2500") && ids.Contains("stardust_6000") &&
+                  ids.Contains("stardust_60000"));
             Check("table: the pre-registration reward is not sold on iOS", !ids.Contains(PreRegistrationReward.ProductId));
             AppleProducts.Entry e;
             Check("table: Paragon and Remove Ads are non-consumable, packs are consumable",

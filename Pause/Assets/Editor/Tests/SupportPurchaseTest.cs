@@ -141,7 +141,7 @@ public static class SupportPurchaseTest
             var huge = SupportPurchase.Huge;
             Check("huge pack: id (old name kept), amount, message, sold in the Shop",
                   huge.productId == "stardust_6000" && huge.dust == 10000 && huge.grantedMessage == "+10,000 star dust" &&
-                  SupportPurchase.Packs.Length == 3 && SupportPurchase.Packs[2] == huge &&
+                  SupportPurchase.Packs.Length == 4 && SupportPurchase.Packs[2] == huge &&
                   SupportPurchase.ForProduct("stardust_6000") == huge);
             Check("no player text says support the developer",
                   !huge.grantedMessage.ToLower().Contains("support") && !SupportPurchase.PendingMessage.ToLower().Contains("support") &&
@@ -160,6 +160,34 @@ public static class SupportPurchaseTest
             Check("huge repeats with a new token", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 2 * H));
             r = SupportPurchase.Handle(Buy("huge-p", PlayPurchaseState.Pending, "stardust_6000"), autoOk);
             Check("huge pending pays nothing", r == SupportPurchase.Result.Pending && Mathf.Approximately(Dust, before + 2 * H));
+
+            // The 60,000 pack ($99.99, the best value): one more row after the 10,000 one, same rules (repeatable, consumed, never
+            // twice), real-money dust in the IAP ledger; with no store price it is hidden and not available.
+            var mega = SupportPurchase.Mega;
+            Check("60,000 pack: id, amount, message, after the 10,000 pack, tagged BEST VALUE",
+                  mega.productId == "stardust_60000" && mega.dust == 60000 && mega.label == "+60,000 STAR DUST" &&
+                  mega.grantedMessage == "+60,000 star dust" && SupportPurchase.Packs[3] == mega &&
+                  SupportPurchase.ForProduct("stardust_60000") == mega && mega.tag == SupportPurchase.BestValueTag &&
+                  SupportPurchase.Huge.tag == null && mega.hideWithoutPrice && !SupportPurchase.Huge.hideWithoutPrice);
+            Check("60,000 pack: 600 dust per dollar, the best value of the four ($3.99 / $9.99 / $19.99 / $99.99)",
+                  Mathf.Abs(mega.dust / 100f - 600f) < .01f && mega.dust / 99.99f > SupportPurchase.Huge.dust / 19.99f &&
+                  mega.dust / 99.99f > SupportPurchase.Large.dust / 9.99f && mega.dust / 99.99f > SupportPurchase.Small.dust / 3.99f);
+            Check("60,000 pack without a store price (its product not created yet): hidden, not available, not buyable",
+                  mega.Hidden && !mega.Available && !mega.RequestBuy() && !SupportPurchase.Huge.Hidden);
+            consumes = 0; rewarded = 0;
+            before = Dust;
+            long iapBefore = IapDustLedger.LifetimeDust;
+            r = SupportPurchase.Handle(Buy("mega-1", PlayPurchaseState.Purchased, "stardust_60000"), autoOk);
+            Check("60,000 pays once, is consumed, counts as real-money dust",
+                  r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 60000f) && rewarded == 60000 && consumes == 1 &&
+                  IapDustLedger.LifetimeDust == iapBefore + 60000 && SupportPurchase.GrantedTokens().Count == 0);
+            r = SupportPurchase.Handle(Buy("mega-1", PlayPurchaseState.Purchased, "stardust_60000"), autoOk);
+            Check("60,000 replayed: nothing more", r == SupportPurchase.Result.AlreadyGranted && Mathf.Approximately(Dust, before + 60000f));
+            r = SupportPurchase.Handle(Buy("mega-2", PlayPurchaseState.Purchased, "stardust_60000"), autoOk);
+            Check("60,000 repeats with a new token", r == SupportPurchase.Result.Granted && Mathf.Approximately(Dust, before + 120000f));
+            mega.SetPrice("$99.99");
+            Check("60,000 with a price: shown", !mega.Hidden);
+            mega.SetPrice(null);
 
             // A pack needs a price and a launcher; buying is one at a time, per pack.
             var big = SupportPurchase.Large; var small = SupportPurchase.Small;

@@ -72,7 +72,9 @@ public class PlayBilling : MonoBehaviour
 
     static bool AnySupportPriceMissing()
     {
-        foreach (var p in SupportPurchase.Packs) if (string.IsNullOrEmpty(p.Price)) return true;
+        // (a pack that hides without a price may not exist in the Play Console yet: it never forces a re-query on every
+        // focus; it is picked up by the next query, at the latest on the next launch)
+        foreach (var p in SupportPurchase.Packs) if (!p.hideWithoutPrice && string.IsNullOrEmpty(p.Price)) return true;
         return false;
     }
 

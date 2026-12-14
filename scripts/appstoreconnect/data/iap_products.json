@@ -6,7 +6,7 @@
      "displayName": "Paragon Ship", "description": "Unlock the Paragon premium ship.", "usdPrice": "4.99",
      "reviewNote": "Unlocks the Paragon ship (Ship dock). Restore Purchases re-grants it."},
     {"productId": "me.hapticgate.pause.remove_ads", "referenceName": "Remove Ads", "type": "NON_CONSUMABLE", "familySharable": false,
-     "displayName": "Remove Ads", "description": "Remove all forced ads, permanently.", "usdPrice": "3.99",
+     "displayName": "Remove Ads", "description": "Remove all forced ads, permanently.", "usdPrice": "9.99",
      "reviewNote": "Permanently removes forced ads."},
     {"productId": "support_developer_850", "referenceName": "850 Star Dust", "type": "CONSUMABLE", "familySharable": false,
      "displayName": "850 Star Dust", "description": "850 star dust to spend in the game.", "usdPrice": "3.99",
@@ -16,6 +16,9 @@
      "reviewNote": "Grants 2500 star dust."},
     {"productId": "stardust_6000", "referenceName": "6,000 Star Dust", "type": "CONSUMABLE", "familySharable": false,
      "displayName": "6,000 Star Dust", "description": "6,000 star dust to spend in the game.", "usdPrice": "19.99",
-     "reviewNote": "Grants 6000 star dust."}
+     "reviewNote": "Grants 6000 star dust."},
+    {"productId": "stardust_60000", "referenceName": "60,000 Star Dust", "type": "CONSUMABLE", "familySharable": false,
+     "displayName": "60,000 Star Dust", "description": "60,000 star dust to spend in the game.", "usdPrice": "99.99",
+     "reviewNote": "Grants 60000 star dust. Shop > STAR DUST, the BEST VALUE row."}
   ]
 }

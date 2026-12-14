@@ -15,6 +15,10 @@ using UnityEngine;
 //   the next-upgrade seam (DustOffer.NextUpgradePrice) drives the offer; the card shows honest numbers
 //   refund: purchased 100% (capped at spent), earned 60% rounded down, premium ships not in the spend, Season 2 keeps 65%
 //
+//   the dock's GET STAR DUST (DockShopLink.Tap): the card for the covering pack (not the Shop), the Shop when no single
+//     pack covers it or offers are off, STORE UNAVAILABLE without prices; no pacing; never two cards at once
+//   the $99.99 60,000 pack: offered like any pack once priced (bonus 15,000), hidden and never offered without a price
+//
 //   make test-fast SUITES=DustOfferTest
 public static class DustOfferTest
 {
@@ -74,6 +78,7 @@ public static class DustOfferTest
             SimulateOnce();
             BonusNotPurchasedDust();
             OfferFromSeam();
+            DockTap();
             RefundLines();
             RefundPopup();
         }
@@ -89,15 +94,17 @@ public static class DustOfferTest
 
     static void PackChoice()
     {
-        var dust = new List<int> { SupportPurchase.Small.dust, SupportPurchase.Large.dust, SupportPurchase.Huge.dust };
-        var all = new List<bool> { true, true, true };
-        Check("bonus: 25% rounded up (1,000 -> 250, 3,000 -> 750, 10,000 -> 2,500, 850 -> 213), none for nothing",
+        var dust = new List<int> { SupportPurchase.Small.dust, SupportPurchase.Large.dust, SupportPurchase.Huge.dust, SupportPurchase.Mega.dust };
+        var all = new List<bool> { true, true, true, true };
+        Check("bonus: 25% rounded up (1,000 -> 250, 3,000 -> 750, 10,000 -> 2,500, 60,000 -> 15,000, 850 -> 213), none for nothing",
               DustOfferRules.BonusFor(1000) == 250 && DustOfferRules.BonusFor(3000) == 750 && DustOfferRules.BonusFor(10000) == 2500
+              && DustOfferRules.BonusFor(60000) == 15000 && DustOfferRules.TotalFor(60000) == 75000
               && DustOfferRules.BonusFor(850) == 213 && DustOfferRules.BonusFor(0) == 0 && DustOfferRules.TotalFor(1000) == 1250);
-        Check("the shipped packs are 1,000 / 3,000 / 10,000 on the existing products (no new products)",
-              SupportPurchase.Packs.Length == 3 && SupportPurchase.Small.dust == 1000 && SupportPurchase.Large.dust == 3000
-              && SupportPurchase.Huge.dust == 10000 && SupportPurchase.Small.productId == "support_developer_850"
-              && SupportPurchase.Large.productId == "support_developer_2500" && SupportPurchase.Huge.productId == "stardust_6000");
+        Check("the shipped packs are 1,000 / 3,000 / 10,000 / 60,000 (stardust_60000, the one new product)",
+              SupportPurchase.Packs.Length == 4 && SupportPurchase.Small.dust == 1000 && SupportPurchase.Large.dust == 3000
+              && SupportPurchase.Huge.dust == 10000 && SupportPurchase.Mega.dust == 60000 && SupportPurchase.Small.productId == "support_developer_850"
+              && SupportPurchase.Large.productId == "support_developer_2500" && SupportPurchase.Huge.productId == "stardust_6000"
+              && SupportPurchase.Mega.productId == "stardust_60000" && SupportPurchase.Packs[3] == SupportPurchase.Mega);
         Check("shortfall: whole dust, a fraction never hides a missing unit, affordable = 0",
               DustOfferRules.Shortfall(3200f, 2600f) == 600 && DustOfferRules.Shortfall(3200f, 2600.9f) == 600
               && DustOfferRules.Shortfall(3200f, 3200f) == 0 && DustOfferRules.Shortfall(3200f, 9000f) == 0
@@ -106,18 +113,22 @@ public static class DustOfferTest
         var cases = new[]
         {
             new[] { 0, -1 }, new[] { -5, -1 }, new[] { 1, 0 }, new[] { 600, 0 }, new[] { 1000, 0 }, new[] { 1250, 0 },
-            new[] { 1251, 1 }, new[] { 3000, 1 }, new[] { 3750, 1 }, new[] { 3751, 2 }, new[] { 12500, 2 }, new[] { 12501, -1 },
+            new[] { 1251, 1 }, new[] { 3000, 1 }, new[] { 3750, 1 }, new[] { 3751, 2 }, new[] { 12500, 2 }, new[] { 12501, 3 },
+            new[] { 40000, 3 }, new[] { 75000, 3 }, new[] { 75001, -1 },
         };
         foreach (var c in cases)
             Check("shortfall " + c[0] + " -> " + (c[1] < 0 ? "no offer" : dust[c[1]] + " pack"),
                   DustOfferRules.ChoosePack(c[0], dust, all) == c[1]);
 
         Check("the small pack unpriced: the next one that covers",
-              DustOfferRules.ChoosePack(600, dust, new List<bool> { false, true, true }) == 1);
+              DustOfferRules.ChoosePack(600, dust, new List<bool> { false, true, true, true }) == 1);
         Check("only an uncovering pack priced: no offer",
-              DustOfferRules.ChoosePack(3000, dust, new List<bool> { true, false, false }) == -1);
+              DustOfferRules.ChoosePack(3000, dust, new List<bool> { true, false, false, false }) == -1);
         Check("no store prices (iOS without products, editor): no offer",
-              DustOfferRules.ChoosePack(600, dust, new List<bool> { false, false, false }) == -1);
+              DustOfferRules.ChoosePack(600, dust, new List<bool> { false, false, false, false }) == -1);
+        Check("the 60,000 pack not created yet (no price): 12,501 short has no pack, 12,500 still the 10,000 one",
+              DustOfferRules.ChoosePack(12501, dust, new List<bool> { true, true, true, false }) == -1
+              && DustOfferRules.ChoosePack(12500, dust, new List<bool> { true, true, true, false }) == 2);
         Check("pack order does not matter: smallest covering wins",
               DustOfferRules.ChoosePack(900, new List<int> { 10000, 3000, 1000 }, all) == 2
               && DustOfferRules.ChoosePack(1300, new List<int> { 10000, 3000, 1000 }, all) == 1);
@@ -340,7 +351,17 @@ public static class DustOfferTest
         Check("seam: 12,000 short -> the 10,000 pack (10,000 + 2,500 covers it)",
               DustOffer.TryBuild(5, 0f, out o) && o.pack == SupportPurchase.Huge && o.Left == 500);
         DustOffer.NextUpgradePrice = id => 13000;
-        Check("seam: 13,000 short -> no pack covers it -> no offer", !DustOffer.TryBuild(5, 0f, out o));
+        Check("seam: 13,000 short, the 60,000 pack unpriced -> no pack covers it -> no offer", !DustOffer.TryBuild(5, 0f, out o));
+        Check("the 60,000 pack is hidden and never recommended without a price", SupportPurchase.Mega.Hidden && ShopCatalog.PackRow(SupportPurchase.Mega).hidden);
+        Price(SupportPurchase.Mega, "$99.99");
+        Check("seam: 13,000 short, the 60,000 pack priced -> only it covers (60,000 + 15,000)",
+              DustOffer.TryBuild(5, 0f, out o) && o.pack == SupportPurchase.Mega && o.bonus == 15000 && o.Total == 75000 && o.Left == 62000);
+        Check("any price: 70,000 short -> the 60,000 pack; 75,001 short -> nothing covers it",
+              DustOffer.TryBuildFor(6, 70000, 0f, out o) && o.pack == SupportPurchase.Mega && !DustOffer.TryBuildFor(6, 75001, 0f, out o));
+        Check("any price: 12,000 short still the 10,000 pack (smallest that covers), not the 60,000 one",
+              DustOffer.TryBuildFor(6, 12000, 0f, out o) && o.pack == SupportPurchase.Huge);
+        Check("priced, the 60,000 pack is shown", !SupportPurchase.Mega.Hidden && !ShopCatalog.PackRow(SupportPurchase.Mega).hidden);
+        SupportPurchase.Mega.SetPrice(null);
         DustOffer.NextUpgradePrice = id => id == 5 ? 3200 : (int?)null;
 
         // The dock's GET STAR DUST (DockShopLink): the same pack choice for ANY price the player was short on.
@@ -382,6 +403,116 @@ public static class DustOfferTest
         }
         Check("declined: counted, the card is gone", DustOffer.Load().declines == 1 && DustOfferCard.Current == null);
         Check("paced: not again right away", DustOffer.TryOffer(5) == null);
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
+    }
+
+    // ---------------------------------------------------------------- the dock's GET STAR DUST
+
+    static void DockTap()
+    {
+        Clear();
+        DockShopLink.ResetForTests();
+        DustOffer.InRun = () => false;
+        PlayerPrefs.DeleteKey(UpgradeOfferStore.EnabledKey);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+
+        // the decision, every branch
+        var R = DockShopLink.Route.Card;
+        Check("route: prices + a covering pack -> the card",
+              DockShopLink.Choose(false, true, true, true) == R);
+        Check("route: prices, no single pack covers -> the Shop (today's fallback)",
+              DockShopLink.Choose(false, true, false, true) == DockShopLink.Route.Shop);
+        Check("route: offers off (a run, developer mode) -> the Shop, even when a pack covers",
+              DockShopLink.Choose(false, true, true, false) == DockShopLink.Route.Shop);
+        Check("route: no store prices -> STORE UNAVAILABLE (whatever else)",
+              DockShopLink.Choose(false, false, false, true) == DockShopLink.Route.Unavailable &&
+              DockShopLink.Choose(false, false, false, false) == DockShopLink.Route.Unavailable);
+        Check("route: a card already up -> nothing (never two cards)",
+              DockShopLink.Choose(true, true, true, true) == DockShopLink.Route.None &&
+              DockShopLink.Choose(true, false, false, true) == DockShopLink.Route.None);
+
+        var t = new DockShopLink.Target { shipId = 5, price = 3200, what = "JADE PHANTOM  +1 HEART", upgrade = "+1 HEART", shadowSkin = 1, badge = "+1 HEART" };
+        int returns = 0;
+        // no prices: nothing opens, the caller says STORE UNAVAILABLE
+        Check("tap, no prices: STORE UNAVAILABLE, no card, nothing armed",
+              DockShopLink.Tap(t, 2600f, () => returns++) == DockShopLink.Route.Unavailable && DustOfferCard.Current == null &&
+              !DockShopLink.CardOpen && !ShopPanel.IsOpen && DockShopLink.UnavailableText == "STORE UNAVAILABLE");
+
+        int sheets = 0; bool armedAtSheet = false;
+        foreach (var p in SupportPurchase.Packs) Price(p, "$1.00");
+        Price(SupportPurchase.Small, "$3.99", () => { sheets++; armedAtSheet = DustOfferBonus.ArmedFor(SupportPurchase.Small); });
+        PlayerPrefs.SetString(DustOffer.LastShownKey, "0");
+        var route = DockShopLink.Tap(t, 2600f, () => returns++);
+        var card = DustOfferCard.Current;
+        Check("tap: the card opens (not the Shop) for the smallest covering pack", route == DockShopLink.Route.Card && card != null &&
+              !ShopPanel.IsOpen && DockShopLink.CardOpen && card.Offer.requested && card.Offer.pack == SupportPurchase.Small);
+        if (card == null) return;
+        Check("tap card copy: what was tapped, pack + bonus apart, ENOUGH FOR it, the store's price on BUY, NOT NOW as big",
+              card.NeedText.text == "COSTS 3,200  /  YOU HAVE 2,600  /  600 SHORT" && card.PackText.text == "1,000 STARDUST" &&
+              card.BonusText.text == "+250 BONUS (+25%)" &&
+              card.ResultText.text == "YOU GET 1,250  /  ENOUGH FOR +1 HEART" &&
+              card.BuyButton.GetComponentInChildren<UnityEngine.UI.Text>().text == "BUY  $3.99" &&
+              card.DeclineButton.GetComponentInChildren<UnityEngine.UI.Text>().text == "NOT NOW" &&
+              ((RectTransform)card.BuyButton.transform).sizeDelta == ((RectTransform)card.DeclineButton.transform).sizeDelta &&
+              card.Shadow != null && card.Shadow.ShipIndex == 5);
+        Check("tap card: no pacing written", PlayerPrefs.GetString(DustOffer.LastShownKey) == "0" && DustOffer.Load().declines == 0);
+        DustOffer.NextUpgradePrice = id => id == 5 ? 3200 : (int?)null;
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 2600f);
+        Check("the paced offer (due now) does not stack on the tap card", DustOffer.TryOffer(5) == null && DustOfferCard.Current == card);
+        Check("a second tap while it is up opens nothing", DockShopLink.Tap(t, 2600f, () => returns++) == DockShopLink.Route.None && DustOfferCard.Current == card);
+        card.Buy();
+        Check("tap card BUY: the bonus armed before the sheet, the sheet opened once, the card closed, waiting for the dust",
+              sheets == 1 && armedAtSheet && DustOfferBonus.ArmedFor(SupportPurchase.Small) && DustOfferCard.Current == null &&
+              DockShopLink.AwaitingDust && DustOffer.Load().declines == 0 && PlayerPrefs.GetString(DustOffer.LastShownKey) == "0");
+        SupportPurchase.Handle(Buy("GPA.tap-1", SupportPurchase.Small), Ok);
+        SupportPurchase.Small.EndBuy();
+        Check("the dust lands: 1,000 + 250 once, back to the dock (returned once), the link done",
+              Mathf.Approximately(Dust, 2600f + 1250f) && DustOfferBonus.WasPaid("GPA.tap-1") && returns == 1 && !DockShopLink.AwaitingDust);
+        SupportPurchase.Handle(Buy("GPA.tap-2", SupportPurchase.Small), Ok);
+        Check("a later pack bought elsewhere: no bonus, no second return", returns == 1 && !DustOfferBonus.WasPaid("GPA.tap-2"));
+
+        // the paced card up: a tap does nothing
+        PlayerPrefs.SetString(DustOffer.LastShownKey, "0");
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 2600f);
+        var paced = DustOffer.TryOffer(5);
+        Check("the paced card up: GET STAR DUST opens nothing on top of it",
+              paced != null && DockShopLink.Tap(t, 2600f, () => returns++) == DockShopLink.Route.None && DustOfferCard.Current == paced && !paced.Offer.requested);
+        if (paced != null) paced.Decline();
+
+        // NOT NOW on the tap card: not a decline, nothing armed, no return
+        int declines = DustOffer.Load().declines;
+        DockShopLink.Tap(t, 2600f, () => returns++);
+        card = DustOfferCard.Current;
+        bool shown = card != null;   // (the card is destroyed on close: test it before)
+        if (shown) card.Decline();
+        Check("tap card NOT NOW: closed (shown " + shown + ", current " + (DustOfferCard.Current != null) + ", open " + DockShopLink.CardOpen + ")",
+              shown && DustOfferCard.Current == null && !DockShopLink.CardOpen);
+        Check("tap card NOT NOW: not counted as a decline (" + declines + " -> " + DustOffer.Load().declines + ")", DustOffer.Load().declines == declines);
+        Check("tap card NOT NOW: nothing armed, no return (armed " + DustOfferBonus.ArmedFor(SupportPurchase.Small) + ", returns " + returns + ")",
+              !DustOfferBonus.ArmedFor(SupportPurchase.Small) && returns == 1);
+
+        // only the 60,000 pack covers it
+        var big = new DockShopLink.Target { shipId = 5, price = 70000, what = "JADE PHANTOM", shadowSkin = 0, badge = "" };
+        Check("tap: 70,000 short -> the 60,000 pack's card (60,000 + 15,000)",
+              DockShopLink.Tap(big, 0f, () => returns++) == DockShopLink.Route.Card && DustOfferCard.Current != null &&
+              DustOfferCard.Current.Offer.pack == SupportPurchase.Mega && DustOfferCard.Current.Offer.bonus == 15000 &&
+              DustOfferCard.Current.PackText.text == "60,000 STARDUST" && DustOfferCard.Current.BonusText.text == "+15,000 BONUS (+25%)" &&
+              DustOfferCard.Current.ResultText.text == "YOU GET 75,000  /  ENOUGH FOR JADE PHANTOM");
+        if (DustOfferCard.Current != null) DustOfferCard.Current.Decline();
+
+        // in a run / developer mode: never the card (the Shop path, checked with the dock in ShopScreenTest)
+        DustOffer.InRun = () => true;
+        Check("offers off in a run", !DockShopLink.OffersAllowed);
+        DustOffer.InRun = () => false;
+        DeveloperUnlocks.TestAvailableOverride = true;
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        Check("offers off in developer mode", !DockShopLink.OffersAllowed);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        DeveloperUnlocks.TestAvailableOverride = null;
+        Check("offers on otherwise", DockShopLink.OffersAllowed);
+
+        DockShopLink.ResetForTests();
+        foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
     }
 

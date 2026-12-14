@@ -484,7 +484,7 @@ public static class ScreenFitScreens
             foreach (var p in SupportPurchase.Packs) p.LaunchFlow = () => { };
             // a long localized price on purpose: the buttons must still fit it
             RemoveAdsPurchase.SetPrice("Rp 59.000"); ParagonPurchase.SetPrice("Rp 79.000");
-            SupportPurchase.Small.SetPrice("$3.99"); SupportPurchase.Large.SetPrice("$9.99"); SupportPurchase.Huge.SetPrice("$19.99");
+            SupportPurchase.Small.SetPrice("$3.99"); SupportPurchase.Large.SetPrice("$9.99"); SupportPurchase.Huge.SetPrice("$19.99"); SupportPurchase.Mega.SetPrice("$99.99");
             if (variant == 0) for (int id = 2; id <= 5; id++) PlayerPrefs.SetString(ShipId.OwnedKey(id), "True");
             else { PlayerPrefs.SetInt(AdFree.Key, 1); PlayerPrefs.SetString(ShipId.OwnedKey(2), "True"); }
         }

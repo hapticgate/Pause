@@ -66,6 +66,13 @@ public static class DustOffer
         public int shortfall;      // price - balance
         public SupportPurchase.Pack pack;
         public int bonus;          // DustOfferRules.BonusFor(pack.dust)
+        // The dock's GET STAR DUST (DockShopLink.Tap): the player asked for this card. No pacing is read or written, and it
+        // names what was tapped (item: "JADE PHANTOM  CRIMSON COLOUR", "JADE PHANTOM  +1 HEART", "JADE PHANTOM") with its
+        // own shadow (shadowSkin, shadowBadge) instead of the ship's next upgrade.
+        public bool requested;
+        public string upgrade;     // the short name on the result line ("CRIMSON COLOUR", "+1 HEART", "JADE PHANTOM")
+        public int shadowSkin;
+        public string shadowBadge;
         public int Total { get { return pack != null ? pack.dust + bonus : 0; } }
         public int Left { get { return balance + Total - price; } }   // what remains after the upgrade
     }
@@ -132,6 +139,7 @@ public static class DustOffer
         bool inRun = InRun != null && InRun();
         if (!DustOfferRules.MayShow(UpgradeOfferStore.Enabled, inRun, DeveloperUnlocks.Enabled, Load(), DateTime.UtcNow.Ticks))
             return false;
+        if (DustOfferCard.Current != null) return false;   // one card at a time (the dock's GET STAR DUST card may be up)
         if (SupportPurchase.Buying != null || ShopCatalog.AnyBuying) return false;   // a store sheet is already open
         return TryBuild(id, balance, out offer);
     }
@@ -147,12 +155,15 @@ public static class DustOffer
     }
 
     // The card's BUY: arm the bonus, open the store's sheet for the pack. False (and disarmed) when the store can't.
-    public static bool Buy(Offer offer)
+    // `paced`: the paced card's buy also resets its decline count; the dock's GET STAR DUST card leaves pacing alone.
+    public static bool Buy(Offer offer) { return Buy(offer, true); }
+
+    public static bool Buy(Offer offer, bool paced)
     {
         if (offer.pack == null) return false;
         DustOfferBonus.Arm(offer.pack);
         if (!offer.pack.RequestBuy()) { DustOfferBonus.Disarm(); return false; }
-        Save(DustOfferRules.OnBought(Load()));
+        if (paced) Save(DustOfferRules.OnBought(Load()));
         return true;
     }
 

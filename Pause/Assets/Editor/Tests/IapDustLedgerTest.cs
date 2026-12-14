@@ -120,6 +120,12 @@ public static class IapDustLedgerTest
 
         r = SupportPurchase.Handle(new PlayPurchase { productId = "support_developer_850", token = "tok-p", state = PlayPurchaseState.Pending }, ok);
         Check("pending: nothing recorded", r == SupportPurchase.Result.Pending && IapDustLedger.LifetimeDust == L + S + H);
+
+        int M = SupportPurchase.Mega.dust;
+        SupportPurchase.Handle(Buy("tok-m", "stardust_60000"), ok);
+        Check("the $99.99 60,000 pack is real-money dust like the others: recorded in full, since reset too (100% back on a reset)",
+              M == 60000 && IapDustLedger.LifetimeDust == L + S + H + M && IapDustLedger.SinceResetDust == L + S + H + M &&
+              IapDustLedger.Load().Length == 4);
     }
 
     static void AppleCountsOnce()
