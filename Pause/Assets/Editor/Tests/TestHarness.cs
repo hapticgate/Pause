@@ -287,6 +287,12 @@ public static class TestHarness
             ColdOpen.PullLessonOverride = false;
             ColdOpen.SkipOverride = true;     // (SKIP on, as before; ColdOpenTest checks the first launch's no-skip itself)
             TriggerLesson.Override = false;   // (the update's pull-only lesson: PullBackUltimateTest / ColdOpen*Test set their own)
+            // Dust level-ups (1.5.0, ON by default): the suites written for the economy before it -- star trails, the flight
+            // trickle, random upgrade coins and drone drops, no level bar, no pick screen, the 74 achievements, the level-up
+            // hint counted as seen -- run on the old rules whatever the default says. DustLevelUpTest, FeatureFlagsTest,
+            // AchievementCatalogTest and FirstTimeHintsTest check the default (on) themselves; RunLevel.ForceForTests wins
+            // over this pin. Put back on Dispose like every other static.
+            RunLevel.ForceOffForTests = true;
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin

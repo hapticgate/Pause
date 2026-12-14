@@ -26,7 +26,7 @@ public enum HintId
     // fires by pulling; PullBackOffer shows once to an existing pilot still on AUTO. Each applies to one kind of pilot
     // only (FirstTimeHints.Applies): to everyone else it counts as seen.
     PullBack, PullBackOffer,
-    // DUST LEVEL-UPS (flag, off by default): shown once, just before the first pick-1-of-3 screen ever (DronePicks). Only for a
+    // DUST LEVEL-UPS (flag, on by default since 1.5.0): shown once, just before the first pick-1-of-3 screen ever (DronePicks). Only for a
     // pilot with the feature on (Applies): to everyone else it counts as seen.
     LevelUp,
 }

@@ -1,6 +1,6 @@
 # Drone progression
 
-> The off-by-default flag `dust_levelup` replaces coin drops with level-up picks, one upgrade type per drone: see [dust-levelup.md](dust-levelup.md).
+> Since 1.5.0 the flag `dust_levelup` is on by default and replaces coin drops with level-up picks, one upgrade type per drone: see [dust-levelup.md](dust-levelup.md). This page describes the old rules, which a developer's OFF override still brings back.
 
 Every ship begins with its dock-unlocked dormant slots: stock / upgrade 1 / upgrade 2 / upgrade 3 / final = **1 / 1 / 1 / 2 / 3**. A STRAIGHT core (`DroneSquad.StarterMode`; AIMED before 1.3.0) is released above the camera as soon as flight is playable and drifts into view. AIMED chooses a target when firing; its bullets keep that heading afterward. STRAIGHT fires forward and SWEEP alternates 25 degrees left/right.
 

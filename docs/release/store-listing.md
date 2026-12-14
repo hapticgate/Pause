@@ -157,3 +157,50 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 - Category: Games > Arcade (entered). Tags: arcade, survival, pixel art, space.
 - Contact email: dev@hapticgategames.com. Privacy policy URL: https://hapticgategames.com/privacy/ (the hosted text needs the replacement paragraph from `privacy-policy.md`).
 - Price: USD 1.99, set per country in Pricing. Contains ads: No. In-app purchases: No.
+
+## What's New (release notes)
+
+The text for each release's "What's New" (Google Play: release notes, max 500 characters per language; App Store:
+"What's New in This Version", max 4000). Newest first. Only what is true in the shipping build.
+
+### 1.5.0 (Android version code 10042)
+
+Dust level-ups ship ON by default in 1.5.0 (`FeatureFlags.DustLevelUp`, [dust-levelup.md](../dust-levelup.md)). The
+other items are the player-facing changes merged since 1.4.0 (10041): #631-#645.
+
+Google Play (460 of 500 characters):
+
+```
+NEW IN 1.5.0
+• Star dust now pours from every kill. Catch it to fill your level bar.
+• Level up mid-run and pick 1 of 3 drone upgrades. Bad hand? Reroll for a pause and some star dust.
+• Elites can drop a chest. Bosses leave a vault.
+• Longer levels: more fight before every boss.
+• A lighter tutorial: fewer hints, shorter freezes.
+• Leaderboards show rounds played, with a full View all.
+• Earn 50+ star dust and go down? Your first death can offer +1 heart.
+```
+
+App Store (1021 of 4000 characters):
+
+```
+NEW IN 1.5.0
+
+LEVEL UP MID-RUN
+• Star dust now pours from every kill. Catch it to fill the level bar on your board.
+• Every level-up stops time: pick 1 of 3 drone upgrades. Bad hand? Reroll for a pause and some star dust.
+• Elites can drop a chest, and every boss leaves a vault packed with picks.
+• 24 new achievements for leveling, fusing and mastering your drones.
+
+ALSO NEW
+• Longer levels: about 30 seconds more fight before every boss.
+• A lighter tutorial: hints show once, the obvious ones are gone, and freezes are shorter.
+• Your drones show their upgrades, on the ship and in a bigger HUD strip.
+• Every hit costs exactly one heart.
+• Earn 50+ star dust and go down? Your first death can offer your ship's next color for +1 heart.
+• Leaderboards show lifetime rounds played, with a full-screen View all.
+• Ion Lancer's ultimate now clears half the enemy shots on screen.
+• Planets turn for real as you enter and leave a world.
+• Ships fly in at random on the home screen.
+• A 60,000 star dust pack in the Dock.
+```

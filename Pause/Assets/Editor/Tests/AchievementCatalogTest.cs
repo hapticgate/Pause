@@ -37,7 +37,7 @@ public static class AchievementCatalogTest
     static void Catalogue()
     {
         var all = AchievementCatalog.All;
-        Check("98 achievements: the 74 every player has + the 24 dust level-up ones (hidden while their flag is off)", all.Length == 98 && AchievementCatalog.Count == 98 && AchievementCatalog.BaseCount == 74 && LevelUpAchievements.Ids.Length == 24);
+        Check("98 achievements: the 74 base ones + the 24 dust level-up ones (hidden only while their flag is off)", all.Length == 98 && AchievementCatalog.Count == 98 && AchievementCatalog.BaseCount == 74 && LevelUpAchievements.Ids.Length == 24);
         Check("unique ids", all.Select(d => d.id).Distinct().Count() == 98);
         Check("ids are snake_case", all.All(d => d.id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')));
         Check("titles <= 24 chars and unique", all.All(d => d.title.Length > 0 && d.title.Length <= 24) && all.Select(d => d.title).Distinct().Count() == 98);
@@ -107,7 +107,14 @@ public static class AchievementCatalogTest
 
     static void AllLive()
     {
-        Check("all 74 achievements are live and listed in the Codex tab (Tide, Storm and Desert included); the 24 dust level-up ones are not (their flag is off)",
+        // the dust level-ups flag is ON by default (1.5.0): all 98 are live for players. The sandbox pins the old rules
+        // (RunLevel.ForceOffForTests), which hides the 24 level-up ones; both are checked here explicitly.
+        RunLevel.ForceOffForTests = false;
+        bool defaultAll = RunLevel.On && AchievementCatalog.ActiveCount == 98 && CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 98;
+        RunLevel.ForceOffForTests = true;
+        Check("with the dust level-ups flag at its default (on): all 98 achievements are live and listed in the Codex tab, the 24 level-up ones included",
+              AchievementCatalog.All.Length == 98 && defaultAll);
+        Check("with the flag off: the 74 (Tide, Storm and Desert included) are live and listed; the 24 dust level-up ones are not",
               AchievementCatalog.All.Length == 98 && AchievementCatalog.ActiveCount == 74 && !RunLevel.On &&
               CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 74);
         AchievementStore.ResetAll();

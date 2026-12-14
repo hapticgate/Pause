@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// DUST LEVEL-UPS (FeatureFlags.DustLevelUp, OFF by default; docs/dust-levelup.md).
+// DUST LEVEL-UPS (FeatureFlags.DustLevelUp, ON by default since 1.5.0; docs/dust-levelup.md).
 //
 // With the flag on, a run has a LEVEL. Star dust drops only from enemy deaths (DustDrops); every piece caught is worth its
 // face value in experience (1 / 3 / 5; the wallet gets the pickup's usual value), and the experience fills the level bar on the score board
@@ -17,9 +17,13 @@ using UnityEngine;
 public static class RunLevel
 {
     // The flag itself (the dev page, tests).
-    public static bool On { get { return ForceForTests || FeatureFlags.On(FeatureFlags.DustLevelUp); } }
+    public static bool On { get { return ForceForTests || (!ForceOffForTests && FeatureFlags.On(FeatureFlags.DustLevelUp)); } }
     // Editor tests and still captures only (ScreenFit switches developer mode, and with it every flag override, off).
     public static bool ForceForTests;
+    // Editor tests only: the OLD rules (the flag's off path) whatever the default. The test sandbox sets it for every suite,
+    // so the suites written for the economy before 1.5.0 (trails, the trickle, random coins and drone drops) never depend
+    // on the default; DustLevelUpTest and the suites about the new rules turn ForceForTests on (it wins) or clear this.
+    public static bool ForceOffForTests;
     // The new economy and levelling run: the flag on, in a real or developer run (a flagged practice run keeps the old rules).
     public static bool Active { get { return On && !startMenu.youAreInTutorial; } }
 

@@ -1,5 +1,7 @@
 # Next release backlog (after 1.1.0)
 
+> Release notes ("What's New") for each release, 1.5.0 first, live in [store-listing.md](store-listing.md#whats-new-release-notes).
+
 Written down on 2026-11-08, while 1.1.0 (version code 10013) was waiting to be
 sent for review. Version code 10014 is taken by the new Top Score leaderboard
 (Season 2) rebuild of 1.1.0, so these go into the following release unless

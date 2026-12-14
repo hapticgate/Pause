@@ -1,13 +1,20 @@
-# Dust level-ups and drone picks (flag `dust_levelup`, off by default)
+# Dust level-ups and drone picks (flag `dust_levelup`, on by default since 1.5.0)
 
-Everything on this page runs only with the developer flag **DUST LEVEL-UPS + DRONE PICKS** on
-(`FeatureFlags.DustLevelUp`, Options > developer > FEATURE FLAGS; `RunLevel.Active`). With it off (the default, and
-always for players) the game is exactly as described in [economy.md](economy.md) and
-[drone-progression.md](drone-progression.md). A flagged practice run keeps the old rules too.
+**Shipped on in 1.5.0.** Everything on this page runs while the flag **DUST LEVEL-UPS + DRONE PICKS** is on
+(`FeatureFlags.DustLevelUp`, Options > developer > FEATURE FLAGS; `RunLevel.Active`), which is its default: every
+player gets it. The flag stays as a developer kill-switch. A developer's OFF override (it applies only in developer
+mode; release players always get the default) brings back the game exactly as described in [economy.md](economy.md)
+and [drone-progression.md](drone-progression.md); that old path is kept, not deleted. A flagged practice run keeps the
+old rules too.
+
+Tests: every suite starts on the old rules (`TestHarness.Sandbox` and `AllTests` pin `RunLevel.ForceOffForTests`), so
+no suite depends on the default. `DustLevelUpTest`, `FeatureFlagsTest`, `AchievementCatalogTest` and
+`FirstTimeHintsTest` check the default (on) explicitly; the suites about the new rules turn them on with
+`RunLevel.ForceForTests`, which wins over the pin.
 
 ## Star dust: only from enemy deaths
 
-| Source in a run | Flag off (today) | Flag on |
+| Source in a run | Flag off (before 1.5.0) | Flag on (1.5.0 default) |
 |---|---|---|
 | Small / medium star trails (`spawnGoodStuff`, every 5-7 s) | 0.5 / 0.75 a star | **removed** |
 | Bright Star trails (every 10-14 s; x3 in a boss fight) | 1 a star | **removed** |
@@ -226,7 +233,7 @@ HUD font in caps, bone titles with an ink stroke, palette colours only (rarity: 
 Play Games or Game Center row, no store id, never reported (`AchievementSync` and `AchievementIds` check `InStores`).
 They are hidden, uncounted and unearnable while the flag is off (`AchievementCatalog.IsActive`). Rewards follow the
 usual curve (`RewardFor`: 10-50 star dust by points). As with every achievement, a developer-mode or practice run
-earns none, so they cannot be earned while the feature is only reachable through the developer flag. The badges are
+earns none. With the flag on by default (1.5.0) every player can earn them in a real run. The badges are
 placeholders built from the drone-plan icons.
 
 | Id | Title | How | Tier | Reward |
