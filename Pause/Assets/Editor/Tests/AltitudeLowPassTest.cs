@@ -95,6 +95,7 @@ public static class AltitudeLowPassTest
             KeepsFiring("Tide", 1);
             if (TestHarness.FullLane) { KeepsFiring("Tide", 4); KeepsFiring("Frost", 1); }
             WreckCrash("Tide");
+            WreckChance("Tide"); WreckChance("Ember");
             WreckOdds("Ember"); WreckOdds("Tide");
             if (TestHarness.FullLane) { WreckCrash("Ember"); WreckOdds("Frost"); WreckOdds("Verdant"); WreckOdds("Storm"); WreckOdds("Desert"); }
             if (TestHarness.FullLane) { TurretTracking("Ember"); TurretTracking("Verdant"); }
@@ -110,6 +111,7 @@ public static class AltitudeLowPassTest
         }
         finally
         {
+            GroundCannons.CannonKillChanceOverride = null;
             AltitudeChange.InputOverride = null;
             AltitudeSpeed.Enabled = true;
             AltitudeChange.PlayOverride = false;
@@ -699,9 +701,9 @@ public static class AltitudeLowPassTest
                     bool near = false, running = false;
                     for (float t = 0f; t < 96f; t += Dt)   // (a low boss world's pass runs 84 s from the jump to its boss)
                     {
-                        float left = Mathf.Max(0f, 160f - level);
+                        float left = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - level);
                         float lead = AltitudeTuning.LowBoss(w) && pass.Phase != AltitudePhase.Cruise && pass.Phase != AltitudePhase.Done ? AltitudeTuning.LowBossWarnSeconds : AltitudeTuning.BossWarnSeconds;
-                        near = left <= lead; running = level >= 160f;
+                        near = left <= lead; running = level >= WorldManager.BaselineWorldSeconds;
                         var input = new AltitudeInput { live = true, levelClock = level, secondsLeft = left, bossNear = near, bossRunning = running, forceClimb = near && !AltitudeTuning.LowBoss(w) };
                         DescentDev.Tick(pass, w, input, Dt);
                         if (skippedTo >= 0f) { level = skippedTo; skippedTo = -1f; jumpedAfter = t; continue; }
@@ -724,7 +726,7 @@ public static class AltitudeLowPassTest
                 DescentDev.SetRushMode(DescentDev.RushLoop);
                 var wb = Fresh("Ember", 1);
                 DescentDev.Reset(); DescentDev.ResetCounters();
-                DescentDev.SkipOverride = c => { clock = c; secondsLeft = 160f - c; };
+                DescentDev.SkipOverride = c => { clock = c; secondsLeft = WorldManager.BaselineWorldSeconds - c; };
                 Level(5f);
                 int divesSeen = 0; var lastPhase = AltitudePhase.Cruise;
                 StepLive(wb, 150f, () =>
@@ -733,7 +735,7 @@ public static class AltitudeLowPassTest
                     lastPhase = AltitudeChange.Phase;
                 });
                 Check("LOOP: the descent segment replays (" + divesSeen + " dives in 150 s, " + DescentDev.Replays + " replays, " + DescentDev.Skips + " jumps), never reaching the boss warning",
-                      DescentDev.LoopEnabled && divesSeen >= 2 && DescentDev.Replays >= 1 && DescentDev.Skips == DescentDev.Replays + 1 && clock < 130f);
+                      DescentDev.LoopEnabled && divesSeen >= 2 && DescentDev.Replays >= 1 && DescentDev.Skips == DescentDev.Replays + 1 && clock < WorldManager.BaselineWorldSeconds - 30f);
             }
             Check("a developer-mode run never saves a best, posts to a board or unlocks an achievement -- the same rule BOSS RUSH runs under",
                   TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Achievements/Achievements.cs")).Contains("DeveloperUnlocks.Enabled"));
@@ -1067,7 +1069,7 @@ public static class AltitudeLowPassTest
         return wb;
     }
 
-    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, 160f - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
+    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
 
     static void StepLive(WorldBackdrop wb, float seconds, System.Action each = null)
     {
@@ -1075,7 +1077,7 @@ public static class AltitudeLowPassTest
         {
             wb.Step(Dt);
             clock += Dt * Time.timeScale;
-            secondsLeft = Mathf.Max(0f, 160f - clock);
+            secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             each?.Invoke();
         }
     }
@@ -1704,6 +1706,7 @@ public static class AltitudeLowPassTest
     {
         var wb = Fresh(world, 1);
         GroundCannons.ResetCounters();
+        GroundCannons.CannonKillChanceOverride = () => 1f;   // (where a wreck goes and how it lands; the odds: WreckChance)
         bool allow = true;
         GroundCannons.AllowOverride = () => allow;
         var plan = AltitudeTuning.For(world);
@@ -1832,6 +1835,91 @@ public static class AltitudeLowPassTest
 
         EliteSystem.Clear();
         GroundCannons.AllowOverride = null;
+        GroundCannons.CannonKillChanceOverride = null;
+    }
+
+    // THE WRECK'S ODDS (user, 2026-12-13: "killing elites on low rides gives about 30 - 50 % chance to kill a cannon on the floor
+    // vs guaranteed"). The chance is a named knob inside 30-50%; over many seeded rolls the rate falls inside the band; and in the
+    // real low pass, real pilot kills with a cannon on screen: a hit still goes down onto the nearest and disables it exactly as
+    // before, a miss still falls (small death, burning) but onto open ground, and its cannon lives on, untouched.
+    static void WreckChance(string world)
+    {
+        float chance = GroundCannonTuning.EliteCannonKillChance;
+        Check("the elite-onto-cannon chance is a named knob between 30% and 50% (" + chance + ")", chance >= .30f && chance <= .50f);
+        Check("with no override the live chance is the knob", GroundCannons.CannonKillChanceOverride == null && Mathf.Approximately(GroundCannons.CannonKillChance, chance));
+        // the rate over many seeded rolls, several seeds (the same stream and roll the real kill uses)
+        int[] seeds = { 1, 7, 42, 2026, 90210 };
+        const int Rolls = 400;
+        bool inBand = true; string rates = "";
+        foreach (int seed in seeds)
+        {
+            GroundCannons.SeedWreckRoll(seed);
+            GroundCannons.ResetWreckRollCounters();
+            int hits = 0;
+            for (int i = 0; i < Rolls; i++) if (GroundCannons.RollCannonKillForTests()) hits++;
+            float rate = hits / (float)Rolls;
+            rates += " " + seed + ":" + (rate * 100f).ToString("0.0") + "%";
+            inBand &= rate >= .30f && rate <= .50f && GroundCannons.WreckRolls == Rolls && GroundCannons.WreckRollMisses == Rolls - hits;
+        }
+        Check(world + ": over " + Rolls + " seeded kills a seed, the cannon-kill rate stays inside 30-50% (" + rates.Trim() + ")", inBand);
+        GroundCannons.SeedWreckRoll(5);
+        bool first = GroundCannons.RollCannonKillForTests(), second = GroundCannons.RollCannonKillForTests();
+        GroundCannons.SeedWreckRoll(5);
+        Check("the roll is deterministic under a seed", GroundCannons.RollCannonKillForTests() == first && GroundCannons.RollCannonKillForTests() == second);
+
+        // the real low pass, real kills
+        var wb = Fresh(world, 1);
+        GroundCannons.ResetCounters();
+        GroundCannons.AllowOverride = () => false;   // (the guns hold: the wrecks are the subject)
+        var plan = AltitudeTuning.For(world);
+        Level(plan.diveAt - AltitudeTuning.WarnSeconds - .1f);
+        pilot.position = new Vector2(0f, -3.2f);
+        StepLive(wb, AltitudeTuning.WarnSeconds + AltitudeTuning.DiveSeconds + 3f);
+        GroundCannons.SeedWreckRoll(1234);
+        GroundCannons.ResetWreckRollCounters();
+        var spots = new[] { new Vector2(-1.9f, 3.4f), new Vector2(1.8f, 1.2f), new Vector2(0f, -1.6f), new Vector2(-1.5f, .2f), new Vector2(1.2f, 2.6f) };
+        int kills = 0, hit = 0, miss = 0, hitOk = 0, missOk = 0, fellAll = 0, small = 0;
+        string detail = "";
+        float until = plan.climbAt - AltitudeTuning.WindDownSeconds - 1f;
+        for (int k = 0; kills < 16 && clock < until; k++)
+        {
+            Vector2 at = (Vector2)Camera.main.transform.position + spots[k % spots.Length];
+            int want = GroundCannons.WreckTargetFor(at);
+            if (want < 0) { StepLive(wb, .5f); continue; }   // (no live cannon on screen: fly on until one comes)
+            float tilt0 = GroundCannons.CannonTilt(want);
+            int wrecked0 = GroundCannons.CannonsWrecked, ground0 = GroundCannons.WreckGroundCrashes, flying0 = GroundCannons.WrecksFlying, rolls0 = GroundCannons.WreckRolls;
+            var e = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), at);
+            e.AttackCooldown = 99f;
+            e.ForceDie(EliteDamage.PlayerWeapon);
+            kills++;
+            int got = GroundCannons.LastWreckTarget;
+            bool fell = GroundCannons.WrecksFlying == flying0 + 1 && GroundCannons.WreckRolls == rolls0 + 1;
+            if (fell) fellAll++;
+            if (GroundCannons.Falls(e)) small++;
+            StepLive(wb, GroundCannonTuning.WreckSeconds + .15f);
+            if (got >= 0)
+            {
+                hit++;
+                // as before: onto the nearest, disabled -- charred, knocked askew
+                if (got == want && GroundCannons.IsWrecked(got) && GroundCannons.CannonsWrecked == wrecked0 + 1 &&
+                    Mathf.Abs(GroundCannons.CannonTilt(got) - GroundCannonTuning.WreckTilt) < .5f) hitOk++;
+                detail += " H" + got;
+            }
+            else
+            {
+                miss++;
+                // missed: down on open ground, nothing wrecked, the cannon as it was
+                if (!GroundCannons.IsWrecked(want) && GroundCannons.CannonsWrecked == wrecked0 && GroundCannons.WreckGroundCrashes == ground0 + 1 &&
+                    Mathf.Abs(Mathf.DeltaAngle(GroundCannons.CannonTilt(want), tilt0)) < .5f) missOk++;
+                detail += " M" + want;
+            }
+        }
+        Check(world + ": REAL KILLS ON THE LOW PASS -- " + kills + " pilot kills with a cannon on screen, every one rolled and fell (" + fellAll + "), died small (" + small + "); " + hit + " hits (" + hitOk + " onto the nearest and disabled it, as before), " +
+              miss + " misses (" + missOk + " crashed on open ground, the cannon alive and untouched):" + detail,
+              kills >= 8 && fellAll == kills && small == kills && hit >= 1 && miss >= 1 && hitOk == hit && missOk == miss && hit + miss == kills &&
+              GroundCannons.WreckRolls == kills && GroundCannons.WreckRollMisses == miss);
+        EliteSystem.Clear();
+        GroundCannons.AllowOverride = null;
     }
 
     // HOW OFTEN: the real low pass with its dogfight, the pilot shooting each elite down once it has been on the board a
@@ -1847,6 +1935,7 @@ public static class AltitudeLowPassTest
         EliteDogfight.ResetCounters();
         GroundCannons.ResetCounters();
         GroundCannons.AllowOverride = () => true;
+        GroundCannons.CannonKillChanceOverride = () => 1f;   // (how often a cannon is on screen to go for; the roll itself: WreckChance)
         RunScore.EndRun(RunScore.RunId);
         RunScore.BeginRun(true, false);
         Random.InitState(4242);
@@ -1899,6 +1988,7 @@ public static class AltitudeLowPassTest
         EliteDirector.WorldOverride = -1;
         EliteDogfight.EligibleOverride = null;
         GroundCannons.AllowOverride = null;
+        GroundCannons.CannonKillChanceOverride = null;
         Object.DestroyImmediate(director.gameObject);
         EliteSystem.Clear();
     }
@@ -1909,7 +1999,7 @@ public static class AltitudeLowPassTest
     {
         wb.Step(Dt);
         clock += Dt * Time.timeScale;
-        secondsLeft = Mathf.Max(0f, 160f - clock);
+        secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
     }
 
     // The live cannons whose muzzle flash is drawn right now.
@@ -2018,7 +2108,7 @@ public static class AltitudeLowPassTest
         return wm;
     }
 
-    // The level `at` seconds in, the rest of the baseline 160 still to fly at the current speed (DevSetLevelClock's own
+    // The level `at` seconds in, the rest of the baseline (190) still to fly at the current speed (DevSetLevelClock's own
     // arithmetic, without its developer-mode gate): the level clock then runs one second a second.
     static void SetLevelClock(WorldManager wm, float at)
     {
@@ -2319,10 +2409,10 @@ public static class AltitudeLowPassTest
 
     static void DustShower()
     {
-        // a planet's star dust (AltitudeChangeTest's model): 160 s of level at x1 and a boss fight of about 40 s at the boss's x3;
+        // a planet's star dust (AltitudeChangeTest's model): the level's seconds (190) at x1 and a boss fight of about 40 s at the boss's x3;
         // the shower adds (rate - 1) x the seconds it runs. Those seconds are flown here on the real pass (AltitudePass, the
         // level clock and the boss's arrival as the game gives them) under AltitudeChange.DustRate's own rule: rewards on, Low.
-        float planetDust = 160f + 40f * PickupRules.BossStarDustMultiplier;
+        float planetDust = WorldManager.BaselineWorldSeconds + 40f * PickupRules.BossStarDustMultiplier;
         Check("the shower is a light one: x" + AltitudeTuning.LowDustRate + " (under the boss's x" + PickupRules.BossStarDustMultiplier + ")",
               AltitudeTuning.LowDustRate > 1.3f && AltitudeTuning.LowDustRate <= 1.8f && AltitudeTuning.LowDustRate < PickupRules.BossStarDustMultiplier);
         foreach (string w in Planets)
@@ -2331,12 +2421,12 @@ public static class AltitudeLowPassTest
             var pass = new AltitudePass();
             pass.Begin(w);
             float level = 0f, shower = 0f, run = 0f;
-            for (float t = 0f; t < 200f; t += Dt)   // (the level, then 40 s of the boss: a low boss world's fight is down low)
+            for (float t = 0f; t < WorldManager.BaselineWorldSeconds + 40f; t += Dt)   // (the level, then 40 s of the boss: a low boss world's fight is down low)
             {
-                float left = Mathf.Max(0f, 160f - level);
+                float left = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - level);
                 float lead = lowBoss && pass.Phase != AltitudePhase.Cruise && pass.Phase != AltitudePhase.Done ? AltitudeTuning.LowBossWarnSeconds : AltitudeTuning.BossWarnSeconds;
-                bool near = left <= lead, running = level >= 160f;
-                pass.Step(Dt, new AltitudeInput { live = true, levelClock = Mathf.Min(level, 160f), secondsLeft = left, bossNear = near, bossRunning = running, forceClimb = near && !lowBoss });
+                bool near = left <= lead, running = level >= WorldManager.BaselineWorldSeconds;
+                pass.Step(Dt, new AltitudeInput { live = true, levelClock = Mathf.Min(level, WorldManager.BaselineWorldSeconds), secondsLeft = left, bossNear = near, bossRunning = running, forceClimb = near && !lowBoss });
                 if (pass.Rewarding && pass.Phase == AltitudePhase.Low) shower += Dt;
                 // (the gravity run, 1.3.0: GravityRun.Active's window -- the pull, then down low to the boss approach -- at x3)
                 if (pass.Phase == AltitudePhase.Dive || (pass.Phase == AltitudePhase.Low && pass.ReachedLow && !pass.WindDown && !pass.Beat && !pass.Locked && !pass.PassOver)) run += Dt;
@@ -2353,7 +2443,7 @@ public static class AltitudeLowPassTest
                 Check(w + " (low boss): the shower runs " + shower.ToString("0.0") + " s (the pass, then its " + AltitudeTuning.LowBossWarnSeconds + " s warning down low) and adds +" + (100f * extra).ToString("0.0") +
                       "% to the planet's star dust (under 20%)", extra < .2f);
             else
-                Check(w + ": the shower runs " + shower.ToString("0.0") + " s (the minute of threat and the wind-down) and adds +" + (100f * extra).ToString("0.0") + "% to the planet's star dust (10..15%)",
+                Check(w + ": the shower runs " + shower.ToString("0.0") + " s (the minute of threat and the wind-down) and adds +" + (100f * extra).ToString("0.0") + "% to the planet's star dust (at most 15%)",
                       extra <= .15f);
         }
     }

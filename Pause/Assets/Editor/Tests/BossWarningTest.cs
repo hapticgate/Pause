@@ -377,7 +377,7 @@ public static class BossWarningTest
                 else never &= !rig.hud.Visible && !rig.hud.ChipVisible && !rig.hud.BannerVisible;
             }
             float bossAt = rig.flown;
-            Check(name + ": boss after the 160 s baseline flight (" + bossAt.ToString("F1") + ")", BossEncounter.Running && Mathf.Abs(bossAt - WorldManager.BaselineWorldSeconds) < 1f);
+            Check(name + ": boss after the " + WorldManager.BaselineWorldSeconds + " s baseline flight (" + bossAt.ToString("F1") + ")", BossEncounter.Running && Mathf.Abs(bossAt - WorldManager.BaselineWorldSeconds) < 1f);
             Check(name + ": nothing on screen for the first " + firedAt.ToString("F1") + " s", never && firedAt > 60f);
             Check(name + ": the warning starts 30 s of flight before the boss (" + (bossAt - firedAt).ToString("F2") + " s), once",
                   Mathf.Abs(bossAt - firedAt - 30f) < .25f && c.Triggers == 1);

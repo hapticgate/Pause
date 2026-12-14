@@ -167,7 +167,7 @@ public static class CruiseCloudsPreview
         {
             wb.Step(Dt);
             if (advance) clock += Dt;
-            secondsLeft = Mathf.Max(0f, 160f - clock);
+            secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
         }
     }
 

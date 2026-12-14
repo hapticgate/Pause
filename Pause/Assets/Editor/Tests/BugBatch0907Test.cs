@@ -169,8 +169,8 @@ public static class BugBatch0907Test
     {
         var go = new GameObject("~WorldManagerTest");
         var wm = go.AddComponent<WorldManager>();
-        Check("a planet runs 160s at the baseline pace (3 minutes, then 20 s less: user 2026-11-28)",
-              Mathf.Approximately(WorldManager.BaselineWorldSeconds, 160f) && Mathf.Approximately(wm.WorldLength, 160f));
+        Check("a planet runs 190s at the baseline pace (3 minutes, 20 s less on 2026-11-28, then 30 s more: user 2026-12-13)",
+              Mathf.Approximately(WorldManager.BaselineWorldSeconds, 190f) && Mathf.Approximately(wm.WorldLength, 190f));
         Object.DestroyImmediate(go);
     }
 }

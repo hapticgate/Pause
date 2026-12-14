@@ -223,7 +223,7 @@ public static class Release130VerifyTest
         FeatureFlags.Apply();
         AltitudeTuning.Enabled = true;
         AltitudeSpeed.Enabled = false;
-        AltitudeChange.InputOverride = () => new AltitudeInput { live = true, levelClock = clock, secondsLeft = Mathf.Max(0f, 160f - clock) };
+        AltitudeChange.InputOverride = () => new AltitudeInput { live = true, levelClock = clock, secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock) };
         AltitudeChange.BannerOverride = s => { };
         DevActions.ClockOverride = c => clock = c;
         try

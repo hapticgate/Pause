@@ -84,7 +84,7 @@ While the blue atom's shield is up the ship boosts, as today: +5 HUD per blue at
 ### Ship start speed is the advantage
 
 Unchanged table (`ShipStartSpeed`): regular ships 0 / 5 / 10 / 15 / 20 by colour, high-end 10 - 30. A
-world is a distance (what a start of 0 covers in 180 s on the world's curve), so a faster start meets the
+world is a distance (what a start of 0 covers in `WorldManager.BaselineWorldSeconds` on the world's curve: 190 s since 2026-12-13), so a faster start meets the
 boss sooner, and arrives in every later world at its start speed again. **Every new world resets the speed**
 (`WorldManager.Advance`: portal, planetfall and the final world's lift-off into Space) to exactly what a
 fresh run starts at (`WorldManager.RunStartSpeed`: the selected ship and colour's START SPD), a limit-break
@@ -92,18 +92,19 @@ boost in progress included; the ramp then climbs again at the new world's rate. 
 faster (`LoopRules.ArrivalSpeed` is not used any more): their difficulty is the ramp rate, density and
 enemies. Score, distance, hearts and charge carry over; nothing resets mid-world or mid-boss
 (`WorldSpeedResetTest`). With the cap at 35 nobody can out-ramp a fast start: time to the boss by start
-speed. The baseline flight is now **180 seconds**, one minute longer before the boss warning.
-Faster ships still arrive sooner. `WorldPaceTest` measured these flight times at HUD starts 0 / 5 / 10 / 20 / 30:
+speed. The baseline flight was **180 seconds** here, then 160 (2026-11-28), and is now **190 seconds** (2026-12-13: every level about 30 s longer).
+Faster ships still arrive sooner. `WorldPaceTest` measured these flight times at HUD starts 0 / 5 / 10 / 20 / 30
+(190 s baseline, 2026-12-13; every start is exactly 30 s longer than on the 160 s level, since the added distance is flown at the cap):
 
 | World | 0 | 5 | 10 | 20 | 30 |
 |---|---|---|---|---|---|
-| Space | 180.0 | 165.3 | 152.8 | 134.7 | 125.1 |
-| Frost | 180.0 | 165.9 | 154.0 | 136.7 | 127.6 |
-| Verdant | 180.0 | 166.6 | 155.2 | 138.6 | 129.9 |
-| Ember | 180.0 | 167.3 | 156.5 | 140.9 | 132.6 |
-| Tide | 180.0 | 168.0 | 157.7 | 142.9 | 135.1 |
-| Storm | 180.0 | 168.5 | 158.8 | 144.7 | 137.3 |
-| Desert | 180.0 | 169.1 | 159.8 | 146.4 | 139.3 |
+| Space | 190.0 | 175.3 | 162.8 | 144.7 | 135.1 |
+| Frost | 190.0 | 175.9 | 164.0 | 146.7 | 137.6 |
+| Verdant | 190.0 | 176.6 | 165.2 | 148.6 | 139.9 |
+| Ember | 190.0 | 177.3 | 166.5 | 150.9 | 142.6 |
+| Tide | 190.0 | 178.0 | 167.8 | 152.9 | 145.1 |
+| Storm | 190.0 | 178.5 | 168.8 | 154.7 | 147.3 |
+| Desert | 190.0 | 179.1 | 169.8 | 156.4 | 149.3 |
 
 Enemy phases and density ramping keep their authored 120-second clock, stretched over the longer flight;
 Chaos still arrives near the end instead of filling the added minute. Flight dust remains proportional to distance.

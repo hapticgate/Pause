@@ -109,7 +109,7 @@ public static class LowBossTest
         return wb;
     }
 
-    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, 160f - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
+    static void Level(float at) { clock = at; secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - at); live = true; forceClimb = false; bossNear = bossRunning = false; }
 
     // Steps the live backdrop and the fake level; with autoBoss the warning and the boss come when the level says so.
     static void StepLive(WorldBackdrop wb, float seconds, System.Action each = null)
@@ -120,11 +120,11 @@ public static class LowBossTest
             {
                 // (the warning's own lead: 15 s with the ship down for a low boss, else 30 -- read from the game)
                 if (!bossNear && secondsLeft <= BossWarningConfig.Lead) bossNear = true;
-                if (clock >= 160f) { bossRunning = true; bossNear = true; }
+                if (clock >= WorldManager.BaselineWorldSeconds) { bossRunning = true; bossNear = true; }
             }
             wb.Step(Dt);
             clock += Dt * Time.timeScale;
-            secondsLeft = Mathf.Max(0f, 160f - clock);
+            secondsLeft = Mathf.Max(0f, WorldManager.BaselineWorldSeconds - clock);
             each?.Invoke();
         }
     }
@@ -163,7 +163,7 @@ public static class LowBossTest
                 if (moveBackGround.speed > AltitudeTuning.LowSpeed + 1e-5f) slowLow = false;
                 sawStall |= pass.Phase == AltitudePhase.Stall; sawWarn |= bossNear && !bossRunning; sawBoss |= bossRunning;
             };
-            StepLive(wb, 160f - clock + 4f, each);
+            StepLive(wb, WorldManager.BaselineWorldSeconds - clock + 4f, each);
             Check(world + ": 20 from the dive on -- through the denied climb, its warning and into the fight (never over " + (most * 100f).ToString("0.0") + "), the stored speed kept (" + AltitudeSpeed.Stored + ")",
                   slowLow && sawStall && sawWarn && sawBoss && AltitudeSpeed.Held && AltitudeSpeed.Stored == before && AltitudeSpeed.Restores == 0);
             // the win: the lock breaks, and the climb brings back exactly what the ship came down with
@@ -251,7 +251,7 @@ public static class LowBossTest
             }
             if (bossRunning && bossAt < 0f) { bossAt = clock; lowAtBoss = AltitudeChange.Low && set.GroundScale == low && AltitudeChange.LowBossFight; chargesAtBoss = GroundCannons.Charges; }
         };
-        StepLive(wb, 160f - clock + 6f, each);
+        StepLive(wb, WorldManager.BaselineWorldSeconds - clock + 6f, each);
         int chargesAfterBoss = GroundCannons.Charges;
         string said = string.Join(" | ", banners);
         int iDesc = banners.IndexOf(AltitudeTuning.WarnBanner), iAsc = banners.IndexOf(AltitudeTuning.AscendBanner), iLock = banners.IndexOf(AltitudeTuning.LockBanner(world));
@@ -301,7 +301,7 @@ public static class LowBossTest
         Level(plan.diveAt - AltitudeTuning.WarnSeconds - .2f);
         autoBoss = true;
         float warnAt = -1f, cruiseAt = -1f; bool cruiseAtWarn = false, cruiseAtBoss = false, lead30 = true;
-        StepLive(wb, 160f - clock + 2f, () =>
+        StepLive(wb, WorldManager.BaselineWorldSeconds - clock + 2f, () =>
         {
             if (cruiseAt < 0f && AltitudeChange.Phase == AltitudePhase.Done) cruiseAt = clock;
             if (!Mathf.Approximately(BossWarningConfig.Lead, BossWarningConfig.LeadSeconds)) lead30 = false;
@@ -309,7 +309,7 @@ public static class LowBossTest
             if (bossRunning) cruiseAtBoss = wb.Current.GroundScale == 1f && !AltitudeChange.LowBossFight;
         });
         Check(world + " (every other boss): the pass climbs -- cruise at " + cruiseAt.ToString("0.0") + ", its 30 s warning at " + warnAt.ToString("0.0") + " with the ship at cruise, the boss at cruise",
-              cruiseAt > 0f && cruiseAt <= warnAt && warnAt - cruiseAt < 3f && cruiseAtWarn && cruiseAtBoss && lead30 && Mathf.Abs(warnAt - 130f) < .3f);
+              cruiseAt > 0f && cruiseAt <= warnAt && warnAt - cruiseAt < 3f && cruiseAtWarn && cruiseAtBoss && lead30 && Mathf.Abs(warnAt - (WorldManager.BaselineWorldSeconds - 30f)) < .3f);
         Check(world + ": no stall, no lock line (" + string.Join(" | ", banners) + ")", AltitudeChange.Pass.Stalls == 0 && !banners.Exists(b => b.StartsWith("ASCENT")) && !banners.Contains(AltitudeTuning.RestoredBanner) &&
               banners.Contains(AltitudeTuning.AscendBanner));
     }
