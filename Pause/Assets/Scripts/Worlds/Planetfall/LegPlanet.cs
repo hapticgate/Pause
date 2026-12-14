@@ -4,14 +4,18 @@ using UnityEngine;
 // (LiftoffTimeline.FlyFrom) the next world's planet peeks in at the TOP edge and the ship closes on it at a constant speed, so it
 // grows as 1 / distance -- slow at first, swelling at the end -- and comes down to its station (Planetfall.StationRadius at
 // Planetfall.StationHeight, its home x) at LiftoffTimeline.ArriveAt, the gateway. There the planetfall's approach takes over in the
-// very same pose (Planetfall.Spawn with a station x: already on station, the same rotation frame), with its reticle and its
+// very same pose (Planetfall.Spawn with a station x: already on station, the same turn), with its reticle and its
 // pressure -- landing is the pilot's choice, never automatic. On the last world's way round there is no planetfall: the planet
 // (Frost's, the Space level's own destination) holds on station behind the portal and lets go once the loop has begun.
+//
+// It is the world's one planet (PlanetFlipbooks' sheet) and turns the one way every world planet turns (PlanetSpin: a continuous
+// rotation, never frames swapping), on the same clock the planetfall then carries on.
 //
 // CRISP AT EVERY SIZE. The rotation sheets (Worlds/Dock/<world>_rot_bare, 1024 px frames) are point-filtered pixel art with no
 // mipmaps: right from about half size up (the station, the descent's swell), but at first sight the disc is ~1/20 of its source,
 // where point sampling sparkles and crawls as it turns. So the far end draws the FAR sheet (<world>_rot_far: the same frames
-// area-averaged to 256 px, mipmapped, trilinear) and cross-fades to the full sheet between FarBelow -/+ FarBlend of radius.
+// area-averaged to 256 px, mipmapped, trilinear) and cross-fades to the full sheet between FarBelow -/+ FarBlend of radius;
+// both are turned by PlanetSpin on the same clock, so they always show the same pose.
 //
 // Clock: Liftoff poses it every running frame from its own clock (Pose); holding on station it steps itself on running frames
 // only (WorldManager.Flying). Everything is built once; a frame allocates nothing.
@@ -52,7 +56,9 @@ public class LegPlanet : MonoBehaviour
     float holdSeconds, alpha = 1f;
     Sprite[] near, far;
     Texture2D farTex;
-    SpriteRenderer farA, farB, nearA, nearB, rim;
+    SpriteRenderer farR, nearR, rim;
+    // (made in Build: Unity refuses a MaterialPropertyBlock in a MonoBehaviour's field initializer)
+    MaterialPropertyBlock farBlock, nearBlock;
 
     public int World { get { return world; } }
     public float HomeX { get { return homeX; } }
@@ -62,14 +68,14 @@ public class LegPlanet : MonoBehaviour
     public bool Shown { get { return shown; } }
     // Which sheet carries the disc now (tests): the far one's share, 0..1.
     public float FarShare { get; private set; }
-    public SpriteRenderer FarRenderer { get { return farA; } }
-    public SpriteRenderer NearRenderer { get { return nearA; } }
+    public SpriteRenderer FarRenderer { get { return farR; } }
+    public SpriteRenderer NearRenderer { get { return nearR; } }
 
     // Liftoff.Spawn: the flight's planet for `world` (WorldManager index >= 1), hidden until the break. Null when it has no art.
     public static LegPlanet Begin(int world, Sprite ring)
     {
         End();
-        if (world < 1 || PlanetFlipbooks.PathOf(world) == null || PlanetFlipbooks.Missing(world)) return null;
+        if (world < 1 || PlanetFlipbooks.PathOf(world) == null || PlanetFlipbooks.Missing(world) || PlanetSpin.Material == null) return null;
         var go = new GameObject("~LegPlanet");
         var p = go.AddComponent<LegPlanet>();
         p.world = world;
@@ -102,10 +108,11 @@ public class LegPlanet : MonoBehaviour
             var l = FlipbookGrid.Find(farTex.width, farTex.height, PlanetFlipbooks.FrameCount);
             if (l.Valid) far = FlipbookGrid.Cut(farTex, l, "leg_far");
         }
-        farA = Part("Far", FarOrder);
-        farB = Part("FarNext", FarOrder + 1);
-        nearA = Part("Near", NearOrder);
-        nearB = Part("NearNext", NearOrder + 1);
+        farBlock = new MaterialPropertyBlock();
+        nearBlock = new MaterialPropertyBlock();
+        farR = Part("Far", FarOrder);
+        nearR = Part("Near", NearOrder);
+        farR.sharedMaterial = nearR.sharedMaterial = PlanetSpin.Material;
         rim = Part("Rim", RimOrder);
         rim.sprite = ring;
     }
@@ -198,7 +205,7 @@ public class LegPlanet : MonoBehaviour
     void Hide()
     {
         shown = false;
-        farA.enabled = farB.enabled = nearA.enabled = nearB.enabled = rim.enabled = false;
+        farR.enabled = nearR.enabled = rim.enabled = false;
     }
 
     // The disc centred on `at`, `r` world units, at `a`, its turn at `seconds` (the planetfall's clock at the hand-off).
@@ -209,14 +216,12 @@ public class LegPlanet : MonoBehaviour
         if (near == null && nearRequested) near = PlanetFlipbooks.Frames(world);
         if (a <= .002f || (near == null && far == null)) { Hide(); return; }
         shown = true;
-        int next; float blend;
-        int i = PlanetFlipbooks.FrameAt(seconds, out next, out blend);
         // far below FarBelow, the full sheet above, cross-faded (the near one drawn over the far one, so the disc never thins)
         float farShare = far == null ? 0f : near == null ? 1f : 1f - LiftoffTimeline.Ramp(r, FarBelow - FarBlend, FarBelow + FarBlend);
         FarShare = farShare;
         float w = 2f * r / PlanetFlipbooks.DiscShare;
-        Disc(farA, farB, far, i, next, blend, at, w, farShare > .002f ? a : 0f);
-        Disc(nearA, nearB, near, i, next, blend, at, w, a * (1f - farShare));
+        Disc(farR, farBlock, far, seconds, at, w, farShare > .002f ? a : 0f);
+        Disc(nearR, nearBlock, near, seconds, at, w, a * (1f - farShare));
         rim.transform.position = at;
         rim.transform.localScale = Vector3.one * (2f * r * 1.015f / PlanetfallArt.RingRadius);
         Color c = cue;
@@ -225,17 +230,16 @@ public class LegPlanet : MonoBehaviour
         rim.enabled = rim.sprite != null && c.a > .002f;
     }
 
-    static void Disc(SpriteRenderer sa, SpriteRenderer sb, Sprite[] frames, int i, int next, float blend, Vector3 at, float w, float a)
+    // One cell of the sheet, never swapped; PlanetSpin turns it to `seconds`.
+    static void Disc(SpriteRenderer sr, MaterialPropertyBlock block, Sprite[] frames, float seconds, Vector3 at, float w, float a)
     {
-        if (frames == null || a <= .002f) { sa.enabled = sb.enabled = false; return; }
-        sa.sprite = frames[i];
-        sb.sprite = frames[next];
-        sa.transform.position = sb.transform.position = at;
-        sa.transform.localScale = sb.transform.localScale = Vector3.one * w;
-        sa.color = new Color(1f, 1f, 1f, a);
-        sb.color = new Color(1f, 1f, 1f, a * blend);
-        sa.enabled = true;
-        sb.enabled = a * blend > .002f;
+        if (frames == null || a <= .002f) { sr.enabled = false; return; }
+        if (sr.sprite != frames[0]) sr.sprite = frames[0];
+        sr.transform.position = at;
+        sr.transform.localScale = Vector3.one * w;
+        sr.color = new Color(1f, 1f, 1f, a);
+        PlanetSpin.Apply(sr, block, seconds);
+        sr.enabled = true;
     }
 
     void OnDestroy()

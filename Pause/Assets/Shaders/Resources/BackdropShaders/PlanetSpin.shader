@@ -1,6 +1,17 @@
-// Reproject adjacent baked sphere views onto the SAME moving surface point. A whole-frame dissolve
-// gives two stationary copies of a landmark; reprojection moves that landmark around the sphere.
-Shader "Pause/DockSphereMotion"
+// A world planet's turn (PlanetSpin, PlanetFlipbooks): the one way every world planet rotates -- the Space Dock's
+// destination, the Space sky's next-world planet, the lift-off flight's planet ahead (LegPlanet), the planetfall's
+// approach and descent and the lift-off's planet left below.
+//
+// The art is the world's 16-view rotation sheet (a 4x4 atlas, one full turn). The views are NOT shown one after
+// another (a flipbook, even cross-faded, reads as frames swapping: two stationary copies of a landmark, one fading
+// out, one fading in). Each pixel is instead turned into latitude / longitude on the sphere and both neighbouring
+// views are REPROJECTED onto the same moving surface point, so a landmark slides continuously across the disc and
+// over the limb while the light stays put (each sample's baked light is divided out and the fixed light applied).
+//
+// The sprite drawn is any one cell of the sheet (frac(uv * 4) is the cell's own uv); _Frame and _Phase pick the
+// views. _Clip (world x, y, radius, softness) cuts everything outside a circle (the planetfall clips the disc to its
+// horizon as the limb takes over); radius 0 is off. Output is premultiplied (Blend One OneMinusSrcAlpha).
+Shader "Pause/PlanetSpin"
 {
     Properties
     {
@@ -10,12 +21,13 @@ Shader "Pause/DockSphereMotion"
         _Phase ("Fraction of view step", Range(0,1)) = 0
         _DiscShare ("Disc diameter within frame", Float) = 0.91
         _Relight ("Keep illumination stationary", Float) = 1
+        _Clip ("Clip circle: world xy, radius, softness", Vector) = (0, 0, 0, .02)
     }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "CanUseSpriteAtlas"="False" }
         Cull Off ZWrite Off Lighting Off
-        Blend SrcAlpha OneMinusSrcAlpha
+        Blend One OneMinusSrcAlpha
         Pass
         {
             CGPROGRAM
@@ -24,13 +36,19 @@ Shader "Pause/DockSphereMotion"
             #pragma fragment frag
             #include "UnityCG.cginc"
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
-            struct v2f { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
+            struct v2f { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; float2 world:TEXCOORD1; };
             sampler2D _MainTex;
             fixed4 _Color;
             float _Frame, _Phase, _DiscShare, _Relight;
+            float4 _Clip;
             v2f vert(appdata v)
             {
-                v2f o; o.vertex=UnityObjectToClipPos(v.vertex); o.uv=v.uv; o.color=v.color*_Color; return o;
+                v2f o;
+                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.uv = v.uv;
+                o.color = v.color * _Color;
+                o.world = mul(unity_ObjectToWorld, v.vertex).xy;
+                return o;
             }
             float2 atlasUV(float frame, float2 uv)
             {
@@ -67,7 +85,10 @@ Shader "Pause/DockSphereMotion"
                 float wb=max(.0001,_Phase)*b.a;
                 float w=wa+wb;
                 float3 rgb=(a.rgb*wa+b.rgb*wb)/max(.00001,w);
-                return fixed4(rgb*i.color.rgb,step(.00001,w)*i.color.a);
+                float alpha=step(.00001,w)*i.color.a;
+                if (_Clip.z > 0)
+                    alpha *= saturate((_Clip.z - distance(i.world, _Clip.xy)) / max(_Clip.w, 1e-4));
+                return fixed4(rgb*i.color.rgb*alpha,alpha);   // premultiplied (as the kill cam's bake expects)
             }
             ENDCG
         }

@@ -93,7 +93,8 @@ public static class WorldFlagsTest
             Check("Storm art in the build: " + k + " flight + death strips",
                   Exists("Assets/Art/Resources/Elites/Storm/" + k + ".png") && Exists("Assets/Art/Resources/Elites/Storm/" + k + "_death.png") &&
                   Exists("Assets/Art/Resources/Elites/Defs/" + k + ".json"));
-        Check("Storm art in the build: planetfall + lift-off set", Exists("Assets/Art/Backgrounds/Resources/Worlds/Storm/Planetfall/storm_planet.png"));
+        Check("Storm art in the build: planetfall + lift-off set", Exists("Assets/Art/Backgrounds/Resources/Worlds/Storm/Planetfall/storm_planet_limb.png") &&
+              Exists("Assets/Art/Backgrounds/Resources/Worlds/Dock/storm_rot_bare.png"));
         foreach (string k in DesertRoster)
             Check("Desert art in the build: " + k + " strip + death flipbook",
                   Exists("Assets/Art/Resources/Enemies/" + k + ".png") && Exists("Assets/Art/Resources/Enemies/Death/" + k + ".png"));
@@ -107,7 +108,7 @@ public static class WorldFlagsTest
             Check("Desert elite in the build: " + k + " flight + death strips and def (stand-in art, see Art/Enemies/Elite/Desert/STAND_IN.md)",
                   Exists("Assets/Art/Resources/Elites/Desert/" + k + ".png") && Exists("Assets/Art/Resources/Elites/Desert/" + k + "_death.png") &&
                   Exists("Assets/Art/Resources/Elites/Defs/" + k + ".json"));
-        foreach (string f in new[] { "desert_planet", "desert_planet_limb", "desert_cloud_deck", "desert_cloud_deck_dark", "desert_entry_fx", "desert_entry_streaks", "desert_breakthrough" })
+        foreach (string f in new[] { "desert_planet_limb", "desert_cloud_deck", "desert_cloud_deck_dark", "desert_entry_fx", "desert_entry_streaks", "desert_breakthrough" })
             Check("Desert art in the build: planetfall " + f, Exists("Assets/Art/Backgrounds/Resources/Worlds/Desert/Planetfall/" + f + ".png"));
         Check("Tide art in the build: roster, rail, boss",
               Exists("Assets/Art/Resources/Enemies/tide_big.png") && Exists("Assets/Art/Resources/Worlds/Tide/rail_tide_wide_v1.png") && Exists("Assets/Art/Resources/Bosses/Tide.png"));

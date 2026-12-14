@@ -31,6 +31,9 @@ public static class LimitBreakFxArt
         {
             get
             {
+                // A cut sprite is a runtime object, not an asset: the editor destroys it with the scene it was made under (and an
+                // unload sweep may too), while this static cache would hand out the dead sprite. Cut again when that happened.
+                if (frames != null && frames[0] == null) frames = null;
                 if (frames != null || missing) return frames;
                 var tex = Resources.Load<Texture2D>(Path);
                 if (tex == null || tex.width < Cell * Columns || tex.height < Cell * ((Count + Columns - 1) / Columns)) { missing = true; return null; }

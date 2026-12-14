@@ -31,14 +31,14 @@ public sealed class DockSpaceArt
 
 }
 
-// One destination on show: a turning planet, or empty Space. Background asteroids live in
+// One destination on show: a turning planet (PlanetFlipbooks' art turned by PlanetSpin), or empty Space. Background asteroids live in
 // DockAsteroids, independently of these bodies, so changing worlds never removes or scales the drift field.
 public sealed class DockBody
 {
     static readonly float PlanetScale = 1f / PlanetFlipbooks.DiscShare;
 
     public readonly Transform root;
-    readonly SpriteRenderer pa, pb;            // the planet: this frame and the next, faded in over it
+    readonly SpriteRenderer pa;                // the planet: one cell of its sheet, turned by PlanetSpin
     readonly MaterialPropertyBlock sphereBlock = new MaterialPropertyBlock();
     readonly DockSpaceArt art;
     readonly int order;
@@ -58,8 +58,7 @@ public sealed class DockBody
         root = new GameObject(name).transform;
         root.SetParent(parent, false);
         pa = NewRenderer("A", order);
-        pb = NewRenderer("B", order + 1);
-        pa.transform.localScale = pb.transform.localScale = new Vector3(PlanetScale, PlanetScale, 1f);
+        pa.transform.localScale = new Vector3(PlanetScale, PlanetScale, 1f);
         root.gameObject.SetActive(false);
     }
 
@@ -80,7 +79,6 @@ public sealed class DockBody
     public bool Showing { get { return root.gameObject.activeSelf; } }
     public float Alpha { get { return alpha; } }
     public float ScaleMul { get { return scaleMul; } }
-    public SpriteRenderer Pb { get { return pb; } }
 
     // Empties the body, giving its planet reference back.
     public void Clear()
@@ -90,7 +88,7 @@ public sealed class DockBody
         frames = null;
         World = -1;
         lastA = -1;
-        pa.enabled = pb.enabled = false;
+        pa.enabled = false;
         root.gameObject.SetActive(false);
     }
 
@@ -100,7 +98,7 @@ public sealed class DockBody
         Clear();
         if (art == null || !art.Ready) return false;
         World = 0;
-        pa.enabled = pb.enabled = false;
+        pa.enabled = false;
         root.gameObject.SetActive(true);
         Apply();
         return true;
@@ -131,7 +129,6 @@ public sealed class DockBody
         if (f == null) return false;
         frames = f;
         pa.enabled = true;
-        pb.enabled = false;
         root.gameObject.SetActive(true);
         lastA = -1;
         Apply();
@@ -147,7 +144,6 @@ public sealed class DockBody
         HeldWorld = world;
         frames = f;
         pa.enabled = true;
-        pb.enabled = false;
         root.gameObject.SetActive(true);
         lastA = -1;
         Apply();
@@ -169,13 +165,11 @@ public sealed class DockBody
         float a = alpha;
         if (World >= 1 && frames != null)
         {
-            int next; float b;
-            int i = PlanetFlipbooks.FrameAt(clock, out next, out b);
-            if (i != lastA) { pa.sprite = frames[i]; pb.sprite = frames[next]; lastA = i; }
+            // one cell, never swapped: the turn is PlanetSpin's (the world's one rotation, as in a planetfall)
+            if (lastA != 0) { pa.sprite = frames[0]; lastA = 0; }
             float d = DockPlanet.Dim;
             pa.color = new Color(d, d, d, a);
-            DockSphereMotion.Apply(pa, sphereBlock, i, b);
-            pb.enabled = false;
+            PlanetSpin.Apply(pa, sphereBlock, clock);
         }
 
     }
@@ -264,31 +258,5 @@ public sealed class DockAsteroids
                                                 Mathf.Lerp(view.yMin - pad, view.yMax + pad, y), 0f);
             r.transform.localRotation = Quaternion.Euler(0f, 0f, 360f * (clock / rock.tumble + rock.start));
         }
-    }
-}
-
-// Shared shader/material; each destination supplies its clock through a reused property block.
-public static class DockSphereMotion
-{
-    static Material material;
-    static readonly int FrameId = Shader.PropertyToID("_Frame"), PhaseId = Shader.PropertyToID("_Phase");
-    public static Material Material
-    {
-        get
-        {
-            if (material == null)
-            {
-                var shader = Resources.Load<Shader>("Dock/DockSphereMotion");
-                if (shader != null) material = new Material(shader) { name = "DockSphereMotion" };
-            }
-            return material;
-        }
-    }
-    public static void Apply(SpriteRenderer renderer, MaterialPropertyBlock block, int frame, float phase)
-    {
-        renderer.sharedMaterial = Material;
-        block.SetFloat(FrameId, frame);
-        block.SetFloat(PhaseId, phase);
-        renderer.SetPropertyBlock(block);
     }
 }

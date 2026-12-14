@@ -59,17 +59,17 @@ public static class PlanetfallTest
             NoAllocations(0);
             NoAllocations(1);
             NoAllocations(2);
-            ArtLoads(PlanetfallCatalog.Frost, 1024f - 536f, 1612f);
-            ArtLoads(PlanetfallCatalog.Verdant, 1024f - 512.5f, 1612f);
-            ArtLoads(PlanetfallCatalog.Ember, 1024f - 513f, 1619f);
-            ArtLoads(PlanetfallCatalog.Tide, 1024f - 514.5f, 1619f);
+            ArtLoads(PlanetfallCatalog.Frost, 1612f);
+            ArtLoads(PlanetfallCatalog.Verdant, 1612f);
+            ArtLoads(PlanetfallCatalog.Ember, 1619f);
+            ArtLoads(PlanetfallCatalog.Tide, 1619f);
             // Tide's planetfall (Ember -> Tide)
             TideTransitions();
             DescentFlow(3);
             ShroudFits(3);
             NoAllocations(3);
             // Storm's likewise (Tide -> Storm)
-            ArtLoads(PlanetfallCatalog.Storm, 1024f - 483f, 1619f);
+            ArtLoads(PlanetfallCatalog.Storm, 1619f);
             StormTransitions();
             DescentFlow(4);
             ShroudFits(4);
@@ -313,14 +313,14 @@ public static class PlanetfallTest
     static void TideTransitions()
     {
         var tide = PlanetfallCatalog.Tide;
-        Check("Tide's def: world 4, its folder and seven files, the measured numbers and the words",
-              tide.world == 4 && tide.folder == "Worlds/Tide/Planetfall/" && tide.planet == "tide_planet" && tide.limb == "tide_planet_limb" &&
+        Check("Tide's def: world 4, its folder and six files, the measured numbers and the words",
+              tide.world == 4 && tide.folder == "Worlds/Tide/Planetfall/" && tide.limb == "tide_planet_limb" &&
               tide.deck == "tide_cloud_deck" && tide.deckDark == "tide_cloud_deck_dark" && tide.entryFx == "tide_entry_fx" &&
               tide.burst == "tide_breakthrough" && tide.streaks == "tide_entry_streaks" && tide.entryFrames == 12 && tide.burstFrames == 5 &&
               tide.entryHoleX == null && tide.openBanner == "LAND ON TIDE" && tide.urgeBanner == "DIVE INTO TIDE" &&
               Mathf.Abs(tide.entryHolePx - 147f) < 3f && Mathf.Abs(tide.entryShipPx.y - 338f) < 1f);
-        Check("Tide's art is installed in Resources (not left staged): all seven files, the staging copies gone",
-              System.Array.TrueForAll(new[] { tide.planet, tide.limb, tide.deck, tide.deckDark, tide.entryFx, tide.burst, tide.streaks },
+        Check("Tide's art is installed in Resources (not left staged): all six files, the staging copies gone",
+              System.Array.TrueForAll(new[] { tide.limb, tide.deck, tide.deckDark, tide.entryFx, tide.burst, tide.streaks },
                   f => File.Exists("Assets/Art/Backgrounds/Resources/" + tide.folder + f + ".png") && !File.Exists("Assets/Art/Worlds/Tide/descent~/" + f + ".png")));
         Check("the catalogue: Verdant -> Ember and Ember -> Tide are planetfalls; a loop back to Space or Frost is not",
               PlanetfallCatalog.For(2, 3, false) == PlanetfallCatalog.Ember && PlanetfallCatalog.For(3, 4, false) == tide &&
@@ -342,14 +342,14 @@ public static class PlanetfallTest
     static void StormTransitions()
     {
         var storm = PlanetfallCatalog.Storm;
-        Check("Storm's def: world 5, its folder and seven files, the measured numbers and the words",
-              storm.world == 5 && storm.folder == "Worlds/Storm/Planetfall/" && storm.planet == "storm_planet" && storm.limb == "storm_planet_limb" &&
+        Check("Storm's def: world 5, its folder and six files, the measured numbers and the words",
+              storm.world == 5 && storm.folder == "Worlds/Storm/Planetfall/" && storm.limb == "storm_planet_limb" &&
               storm.deck == "storm_cloud_deck" && storm.deckDark == "storm_cloud_deck_dark" && storm.entryFx == "storm_entry_fx" &&
               storm.burst == "storm_breakthrough" && storm.streaks == "storm_entry_streaks" && storm.entryFrames == 12 && storm.burstFrames == 5 &&
               storm.entryHoleX == null && storm.openBanner == "LAND ON STORM" && storm.urgeBanner == "DIVE INTO STORM" &&
               Mathf.Abs(storm.entryHolePx - 147f) < 3f && Mathf.Abs(storm.entryShipPx.y - 338f) < 1f);
-        Check("Storm's art is installed in Resources (not left staged): all seven files, the staging copies gone",
-              System.Array.TrueForAll(new[] { storm.planet, storm.limb, storm.deck, storm.deckDark, storm.entryFx, storm.burst, storm.streaks },
+        Check("Storm's art is installed in Resources (not left staged): all six files, the staging copies gone",
+              System.Array.TrueForAll(new[] { storm.limb, storm.deck, storm.deckDark, storm.entryFx, storm.burst, storm.streaks },
                   f => File.Exists("Assets/Art/Backgrounds/Resources/" + storm.folder + f + ".png") && !File.Exists("Assets/Art/Worlds/Storm/descent~/" + f + ".png")));
         Check("the catalogue: Ember -> Tide, Tide -> Storm and Storm -> Desert are planetfalls",
               PlanetfallCatalog.For(3, 4, false) == PlanetfallCatalog.Tide && PlanetfallCatalog.For(4, 5, false) == storm &&
@@ -373,7 +373,7 @@ public static class PlanetfallTest
         var desert = PlanetfallCatalog.Desert;
         Check("Desert's def: world 6, its folder, art files and words",
               desert.world == 6 && desert.folder == "Worlds/Desert/Planetfall/" && desert.openBanner == "LAND ON DESERT" && desert.urgeBanner == "DIVE INTO DESERT" &&
-              System.Array.TrueForAll(new[] { desert.planet, desert.limb, desert.deck, desert.deckDark, desert.entryFx, desert.burst, desert.streaks },
+              System.Array.TrueForAll(new[] { desert.limb, desert.deck, desert.deckDark, desert.entryFx, desert.burst, desert.streaks },
                   f => File.Exists("Assets/Art/Backgrounds/Resources/" + desert.folder + f + ".png")));
         LiftoffCatalog.Enabled = false;
         FreshScene(5);
@@ -666,7 +666,6 @@ public static class PlanetfallTest
         LiftoffCatalog.Enabled = true;
     }
 
-    // `planetPivotY`: the globe's centre, texture rows up from the bottom.
     // `limbArc`: the horizon circle's radius from the measured apex / edges.
     // Mean alpha (0..255) of a w x h box at image column x, image row y (y down).
     static float MeanAlpha(Color32[] px, int width, int height, int x, int y, int w, int h)
@@ -677,21 +676,21 @@ public static class PlanetfallTest
         return n > 0 ? (float)(sum / n) : 0f;
     }
 
-    static void ArtLoads(PlanetfallDef def, float planetPivotY, float limbArc)
+    static void ArtLoads(PlanetfallDef def, float limbArc)
     {
         string name = WorldManager.Worlds[def.world].displayName;
         var art = PlanetfallArt.Load(def);
         Check(name + "'s planetfall art loads complete", art.Complete);
         if (!art.Complete) return;
-        bool sizes = Size(art.PlanetTex, 1024, 1024) & Size(art.LimbTex, 2048, 1024) & Size(art.DeckTex, 2048, 1024) &
+        bool sizes = Size(art.LimbTex, 2048, 1024) & Size(art.DeckTex, 2048, 1024) &
                      Size(art.DeckDarkTex, 2048, 1024) & Size(art.EntryTex, 6144, 1024) & Size(art.BurstTex, 5120, 1024) &
                      Size(art.StreaksTex, 1024, 2048);
         Check("... every texture at its full size, no mipmaps", sizes);
-        Check("... the globe's pivot on its measured centre (" + art.Planet.pivot + ")",
-              Mathf.Abs(art.Planet.pivot.x - def.planetCentrePx.x) < .5f && Mathf.Abs(art.Planet.pivot.y - planetPivotY) < .5f);
+        Check("... the globe is the world's rotation sheet (frame 1, centred)",
+              art.Globe != null && art.Globe.name.StartsWith(WorldPlanetTest.Stem(def.world) + "_rot") && art.Globe.pivot == art.Globe.rect.size * .5f);
         Check("wrap: Repeat for the decks and streaks, Clamp for the rest",
               art.DeckTex.wrapMode == TextureWrapMode.Repeat && art.DeckDarkTex.wrapMode == TextureWrapMode.Repeat &&
-              art.StreaksTex.wrapMode == TextureWrapMode.Repeat && art.PlanetTex.wrapMode == TextureWrapMode.Clamp &&
+              art.StreaksTex.wrapMode == TextureWrapMode.Repeat &&
               art.LimbTex.wrapMode == TextureWrapMode.Clamp && art.EntryTex.wrapMode == TextureWrapMode.Clamp &&
               art.BurstTex.wrapMode == TextureWrapMode.Clamp);
         Check("the strips cut into cells: " + art.Entry.Length + " entry (512x1024), " + art.Burst.Length + " burst (1024x1024)",
@@ -728,7 +727,7 @@ public static class PlanetfallTest
         Check("the limb's horizon circle: radius " + def.LimbArcPx(2048f).ToString("F0") + " px (apex " + def.limbApexPx + ", edges " +
               def.limbEdgePx + ")", Mathf.Abs(def.LimbArcPx(2048f) - limbArc) < 2f);
         bool importer = true;
-        foreach (string f in new[] { def.planet, def.limb, def.deck, def.deckDark, def.entryFx, def.burst, def.streaks })
+        foreach (string f in new[] { def.limb, def.deck, def.deckDark, def.entryFx, def.burst, def.streaks })
         {
             var ti = AssetImporter.GetAtPath("Assets/Art/Backgrounds/Resources/" + def.folder + f + ".png") as TextureImporter;
             importer &= ti != null && !ti.mipmapEnabled && ti.npotScale == TextureImporterNPOTScale.None &&
@@ -745,7 +744,7 @@ public static class PlanetfallTest
               Directory.GetFiles(descent, "*.png").Length == 0);
         art.Release();
         Check("... and released after: no textures or sprites held, no longer complete",
-              !art.Complete && art.PlanetTex == null && art.EntryTex == null && art.Entry == null && art.Planet == null);
+              !art.Complete && art.Rotation == null && art.EntryTex == null && art.Entry == null && art.Globe == null);
     }
 
     static bool Size(Texture2D t, int w, int h)

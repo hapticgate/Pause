@@ -16,8 +16,8 @@ using UnityEngine;
 public class PlanetfallArt
 {
     public readonly PlanetfallDef Def;
-    public Texture2D PlanetTex, LimbTex, DeckTex, DeckDarkTex, EntryTex, BurstTex, StreaksTex;
-    public Sprite Planet, Limb, Deck, DeckDark, Streaks;
+    public Texture2D LimbTex, DeckTex, DeckDarkTex, EntryTex, BurstTex, StreaksTex;
+    public Sprite Limb, Deck, DeckDark, Streaks;
     public Sprite[] Entry, Burst;
     public Sprite White, Ring, Reticle, Vignette, Plume;
     // Where the ring and reticle textures draw their circle, as a share of
@@ -27,39 +27,28 @@ public class PlanetfallArt
     // Every file loaded at the expected layout.
     public bool Complete { get; private set; }
 
-    // The planet's ROTATION (PlanetFlipbooks: 16 frames of one turn, the same art the Space dock and the Space
-    // backdrop's next-world planet show), in place of the static `Planet` sprite: only a planetfall approach attaches
-    // it (AttachRotation), so a lift-off keeps drawing the planet it leaves. Frames are one world unit wide with
-    // the disc centred, DiscShare of the width across.
+    // The PLANET: the world's one planet art and rotation (PlanetFlipbooks' sheet, turned by PlanetSpin), the same
+    // planet the Space dock, the Space sky after a boss and the lift-off flight show. The planetfall's approach and
+    // descent AND the lift-off off that world both draw it: entering and leaving a world show one planet. There is no
+    // other planet art. The renderer draws Rotation[0] (one cell, never swapped); PlanetSpin turns it. Frames are one
+    // world unit wide with the disc centred, DiscShare of the width across.
     public Sprite[] Rotation;
     int rotationWorld;
+    public Sprite Globe { get { return Rotation != null ? Rotation[0] : null; } }
     public bool Rotating { get { return Rotation != null; } }
 
-    public void AttachRotation()
-    {
-        int w = Def != null ? Def.world : 0;
-        if (!Complete || Rotation != null || w < 1 || w >= PlanetFlipbooks.PlanetfallRotates.Length || !PlanetFlipbooks.PlanetfallRotates[w]) return;
-        Rotation = PlanetFlipbooks.Acquire(w);
-        rotationWorld = Rotation != null ? w : 0;
-    }
-
-    // The scale a planet sprite needs so its disc is `radius` world units: the classic art by its measured disc, the
-    // rotation's frames by DiscShare.
+    // The scale the planet sprite needs so its disc is `radius` world units.
     public float PlanetScale(float radius)
     {
-        return Rotating ? radius / (PlanetFlipbooks.DiscShare * .5f) : radius / Def.planetDiscPx * (PlanetTex != null ? PlanetTex.width : 1024f);
+        return radius / (PlanetFlipbooks.DiscShare * .5f);
     }
-
-    bool skipPlanet;
 
     PlanetfallArt(PlanetfallDef def) { Def = def; }
 
-    // `rotating`: a planetfall approach, which draws the world's rotation sheet (AttachRotation) and never the old
-    // static planet art, so that texture is not even loaded. A lift-off loads it (it draws the planet it leaves).
-    public static PlanetfallArt Load(PlanetfallDef def, bool rotating = false)
+    // A planetfall (Planetfall) or a lift-off (Liftoff): both draw the world's planet from its rotation sheet.
+    public static PlanetfallArt Load(PlanetfallDef def)
     {
         var a = new PlanetfallArt(def);
-        a.skipPlanet = rotating;
         a.LoadAll();
         return a;
     }
@@ -67,19 +56,21 @@ public class PlanetfallArt
     void LoadAll()
     {
         string f = Def.folder;
-        if (!skipPlanet) PlanetTex = WorldArtPreload.Load<Texture2D>(f + Def.planet);
         LimbTex = WorldArtPreload.Load<Texture2D>(f + Def.limb);
         DeckTex = WorldArtPreload.Load<Texture2D>(f + Def.deck);
         DeckDarkTex = WorldArtPreload.Load<Texture2D>(f + Def.deckDark);
         EntryTex = WorldArtPreload.Load<Texture2D>(f + Def.entryFx);
         BurstTex = WorldArtPreload.Load<Texture2D>(f + Def.burst);
         StreaksTex = WorldArtPreload.Load<Texture2D>(f + Def.streaks);
-        Complete = (PlanetTex != null || skipPlanet) && LimbTex != null && DeckTex != null && DeckDarkTex != null &&
+        Complete = LimbTex != null && DeckTex != null && DeckDarkTex != null &&
                    EntryTex != null && BurstTex != null && StreaksTex != null &&
                    Def.entryFrames > 0 && Def.burstFrames > 0;
         if (!Complete) return;
+        int w = Def.world;
+        Rotation = w >= 1 ? PlanetFlipbooks.Acquire(w) : null;
+        rotationWorld = Rotation != null ? w : 0;
+        if (Rotation == null) { Complete = false; return; }
 
-        if (PlanetTex != null) Planet = Whole(PlanetTex, new Vector2(Def.planetCentrePx.x / PlanetTex.width, 1f - Def.planetCentrePx.y / PlanetTex.height));
         Limb = Whole(LimbTex, new Vector2(.5f, 1f - Def.limbApexPx / LimbTex.height));
         Deck = Whole(DeckTex, new Vector2(.5f, .5f));
         DeckDark = Whole(DeckDarkTex, new Vector2(.5f, .5f));
@@ -123,14 +114,14 @@ public class PlanetfallArt
     public void Release()
     {
         if (Rotation != null) { PlanetFlipbooks.Release(rotationWorld); Rotation = null; rotationWorld = 0; }
-        Kill(Planet); Kill(Limb); Kill(Deck); Kill(DeckDark); Kill(Streaks);
+        Kill(Limb); Kill(Deck); Kill(DeckDark); Kill(Streaks);
         if (Entry != null) foreach (var s in Entry) Kill(s);
         if (Burst != null) foreach (var s in Burst) Kill(s);
-        foreach (var t in new[] { PlanetTex, LimbTex, DeckTex, DeckDarkTex, EntryTex, BurstTex, StreaksTex })
+        foreach (var t in new[] { LimbTex, DeckTex, DeckDarkTex, EntryTex, BurstTex, StreaksTex })
             if (t != null) Resources.UnloadAsset(t);
         Entry = Burst = null;
-        Planet = Limb = Deck = DeckDark = Streaks = White = Ring = Reticle = Vignette = Plume = null;
-        PlanetTex = LimbTex = DeckTex = DeckDarkTex = EntryTex = BurstTex = StreaksTex = null;
+        Limb = Deck = DeckDark = Streaks = White = Ring = Reticle = Vignette = Plume = null;
+        LimbTex = DeckTex = DeckDarkTex = EntryTex = BurstTex = StreaksTex = null;
         Complete = false;
     }
 

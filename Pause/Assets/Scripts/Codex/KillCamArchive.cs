@@ -322,7 +322,8 @@ public static class KillCamArchive
     // Shaders a sprite is drawn through into the atlas instead of re-made on
     // it. Their look is worked out in the sprite's own texture space: the
     // sky's cross-fade over v 0..1 (BackdropSkyWrap), a planet's disc in its
-    // texture's uv (BackdropPlanet), the planetfall's uv scroll, a plate feather
+    // texture's uv (BackdropPlanet), a world planet's views in its sheet
+    // (PlanetSpin), the planetfall's uv scroll, a plate feather
     // in 256 px cells (BackdropGrade), a lamp hash per texel (BackdropBlink) --
     // re-made on a sprite cut into the clip's own atlas they would sample its
     // neighbours (a planet wrapped in scraps of other sprites); or it lives in
@@ -334,7 +335,7 @@ public static class KillCamArchive
     public static readonly string[] BakedShaders =
     {
         "Pause/BackdropSkyWrap", "Pause/BackdropPlanet", "Pause/PlanetfallLayer", "Pause/BackdropGrade", "Pause/BackdropBlink",
-        ExhaustRemap.ShaderName,
+        ExhaustRemap.ShaderName, PlanetSpin.ShaderName,
     };
 
     public static bool Bakes(Material m)

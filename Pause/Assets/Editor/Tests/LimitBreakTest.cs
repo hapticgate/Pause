@@ -638,6 +638,13 @@ public static class LimitBreakTest
               LimitBreakFxArt.Swirl.Frames.Length == 8 && LimitBreakFxArt.Swirl.Frames[0].texture.filterMode == FilterMode.Point &&
               LimitBreakFxArt.Burst.Frames[3].rect.width == 96f);
         Check("the frames are cut once (the same sprites every time)", LimitBreakFxArt.Swirl.Frames == LimitBreakFxArt.Swirl.Frames);
+        // A cut frame is a runtime sprite the editor's scene swaps (and an unload sweep) can destroy under the static cache:
+        // CI's shard order once handed LimitBreakPulse a dead swirl ("Sprite has been destroyed" in this suite).
+        var stale = LimitBreakFxArt.Swirl.Frames;
+        foreach (var s in stale) Object.DestroyImmediate(s);
+        var recut = LimitBreakFxArt.Swirl.Frames;
+        Check("destroyed frames are cut again, not handed out dead", recut != null && recut != stale && recut.Length == 8 && recut[0] != null &&
+              recut[0].texture != null && LimitBreakFxArt.Swirl.Frames == recut);
         foreach (var cue in new[] { LimitBreakSmashAudio.Cue.Thunder, LimitBreakSmashAudio.Cue.Crackle })
         {
             var clip = Resources.Load<AudioClip>(LimitBreakSmashAudio.Paths[(int)cue] + "0");

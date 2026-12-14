@@ -130,15 +130,22 @@ public static class DockPlanetTest
         }
         Check("each of the six worlds shows its own planet", distinct && names.Count == 6);
         Check("only the shown planet's atlas is loaded", PlanetFlipbooks.LoadedCount == 1);
-        // it turns: a calm full turn in PlanetFlipbooks.TurnSeconds, the next frame faded over this one
+        // it turns: a calm full turn in PlanetFlipbooks.TurnSeconds, PlanetSpin moving the views under ONE cell
         p.Show(1, false);
         p.Tick(0f);
-        string first = p.Front.Main.sprite.name;
+        var spin = new MaterialPropertyBlock();
+        p.Renderer.GetPropertyBlock(spin);
+        float firstView = spin.GetFloat("_Frame");
+        Sprite firstCell = p.Front.Main.sprite;
         for (int i = 0; i < Mathf.RoundToInt(PlanetFlipbooks.TurnSeconds / 16f / Dt) + 5; i++) p.Tick(Dt);
-        Check("the planet turns (a frame every " + (PlanetFlipbooks.TurnSeconds / 16f).ToString("F1") + " s), a full turn in about 20 s", p.Front.Main.sprite.name != first && Mathf.Abs(PlanetFlipbooks.TurnSeconds - 20f) < 2f);
+        p.Renderer.GetPropertyBlock(spin);
+        Check("the planet turns (a view every " + (PlanetFlipbooks.TurnSeconds / 16f).ToString("F1") + " s), a full turn in about 20 s, the cell never swapped",
+              spin.GetFloat("_Frame") != firstView && p.Front.Main.sprite == firstCell && Mathf.Abs(PlanetFlipbooks.TurnSeconds - 20f) < 2f);
         // The renderer must use the surface-motion shader, with no second dissolving picture.
-        Check("planets use continuous sphere reprojection without a second fading layer",
-              p.Renderer.sharedMaterial == DockSphereMotion.Material && !p.Front.Pb.enabled);
+        int planetRenderers = 0;
+        foreach (var r in p.Front.root.GetComponentsInChildren<SpriteRenderer>(true)) planetRenderers++;
+        Check("planets use continuous sphere reprojection (PlanetSpin) without a second fading layer",
+              p.Renderer.sharedMaterial == PlanetSpin.Material && PlanetSpin.Turns(p.Renderer) && planetRenderers == 1);
         p.Dispose();
         Object.DestroyImmediate(p.gameObject);
         Check("a destroyed dock lets every sheet go", PlanetFlipbooks.LoadedCount == 0);
@@ -247,7 +254,7 @@ public static class DockPlanetTest
             float seamCentre = 0f;
             for (int sample = 1; sample <= 11; sample++)
             {
-                DockSphereMotion.Apply(r, block, sample == 10 ? 15 : 0, sample <= 9 ? sample * .1f : sample == 10 ? 1f : 0f);
+                PlanetSpin.Apply(r, block, sample == 10 ? 15 : 0, sample <= 9 ? sample * .1f : sample == 10 ? 1f : 0f);
                 camera.Render(); RenderTexture.active = target;
                 read.ReadPixels(new Rect(0, 0, width, width), 0, 0); read.Apply();
                 int count = 0, islands = 0; float sum = 0f; bool inStripe = false;
@@ -515,7 +522,7 @@ public static class DockPlanetTest
         var set = new BackdropSet("Space", root, 3.72f, 6.6f);
         Check("the Space set is complete", set.Complete && set.Director != null);
         var dir = (SpaceDirector)set.Director;
-        bool allFrost = true;
+        bool allFrost = true, allSpin = true;
         int seen = 0;
         for (int i = 0; i < 1600; i++)
         {
@@ -526,12 +533,15 @@ public static class DockPlanetTest
                 {
                     if (!piece.active || piece.kind != SpaceDirector.Planet || piece.parent != null) continue;
                     seen++;
-                    bool frost = piece.frames != null && piece.frames.Length == 16 && piece.frames[0].name.StartsWith("frost_rot");
+                    bool frost = piece.worldSpin && piece.sr.sprite != null && piece.sr.sprite.name.StartsWith("frost_rot");
                     // (the planets already in the sky when the boss ended may be random: only NEW ones are checked)
                     if (i > 600 && !frost) allFrost = false;
+                    // the world's one rotation: PlanetSpin, never a flipbook (no frames, no second fading picture)
+                    if (frost && (!PlanetSpin.Turns(piece.sr) || piece.frames != null || (piece.blend != null && piece.blend.color.a > .002f))) allSpin = false;
                 }
         }
         Check("after the Space boss the planets the sky spawns are Frost's rotation (" + seen + " seen)", seen > 0 && allFrost);
+        Check("... turned by PlanetSpin (a continuous rotation), never a flipbook or a cross-fade", allSpin);
         Check("... Frost's sheet is held once for the sky", PlanetFlipbooks.Refs(1) == 1 && PlanetFlipbooks.LoadedCount == 1);
         set.Destroy();
         Check("... and let go with the sky", PlanetFlipbooks.LoadedCount == 0);
@@ -544,7 +554,7 @@ public static class DockPlanetTest
         for (int i = 0; i < 400; i++)
         {
             set.Tick(.1f, 6f);
-            foreach (var pool in dir.Bodies) foreach (var piece in pool.items) if (piece.active && piece.kind == SpaceDirector.Planet && piece.frames != null) none = false;
+            foreach (var pool in dir.Bodies) foreach (var piece in pool.items) if (piece.active && piece.kind == SpaceDirector.Planet && (piece.frames != null || piece.worldSpin)) none = false;
         }
         Check("before a boss the sky's planets are the usual giants", none && PlanetFlipbooks.LoadedCount == 0);
         set.Destroy();
@@ -554,27 +564,22 @@ public static class DockPlanetTest
         var def = PlanetfallCatalog.Frost;
         var art = PlanetfallArt.Load(def);
         Check("Frost's planetfall art loads", art.Complete);
-        float classic = art.PlanetScale(1f);
-        art.AttachRotation();
-        Check("the approach planet is the 16-frame rotation (frame 1 first)", art.Rotating && art.Rotation.Length == 16 && art.Rotation[0].name.StartsWith("frost_rot") && PlanetFlipbooks.Refs(1) == 1);
-        // the disc keeps its world size: a radius r world units whatever the art (the classic scale puts the measured disc on r)
+        Check("the approach planet is the 16-frame rotation (frame 1 drawn)", art.Rotating && art.Rotation.Length == 16 && art.Globe == art.Rotation[0] && art.Rotation[0].name.StartsWith("frost_rot") && PlanetFlipbooks.Refs(1) == 1);
+        // the disc keeps its world size: a radius r world units
         float r = 1.55f;
         float s = art.PlanetScale(r);
-        Check("... drawn so its disc has the same radius as before (scale " + s.ToString("F3") + ")", Mathf.Abs(s * PlanetFlipbooks.DiscShare * .5f - r) < .001f && classic > 0f);
+        Check("... drawn so its disc has the asked radius (scale " + s.ToString("F3") + ")", Mathf.Abs(s * PlanetFlipbooks.DiscShare * .5f - r) < .001f);
         art.Release();
-        // EVERY planetfall world lands on its new rotation: the old static planet art is not loaded or drawn
-        bool all = true, noOld = true, cap = true;
+        // EVERY planetfall world lands on its rotation sheet (the only planet art there is: WorldPlanetTest guards it)
+        bool all = true, cap = true;
         foreach (var d in PlanetfallCatalog.All)
         {
-            var a = PlanetfallArt.Load(d, true);
-            a.AttachRotation();
-            all &= PlanetFlipbooks.PlanetfallRotates[d.world] && a.Complete && a.Rotating && a.Rotation[0].name.StartsWith(Stems[d.world] + "_rot");
-            noOld &= a.Planet == null && a.PlanetTex == null;
+            var a = PlanetfallArt.Load(d);
+            all &= a.Complete && a.Rotating && a.Rotation[0].name.StartsWith(Stems[d.world] + "_rot");
             cap &= PlanetFlipbooks.LoadedCount <= PlanetFlipbooks.MaxLoaded && PlanetFlipbooks.Refs(d.world) == 1;
             a.Release();
         }
-        Check("every planetfall world's approach planet (frame 1 of the descent too) is its new rotation sheet", all);
-        Check("... no old planetfall planet sprite or texture is loaded or referenced", noOld);
+        Check("every planetfall world's approach planet (frame 1 of the descent too) is its rotation sheet", all);
         Check("... only the destination's atlas is resident, inside the cap, and all go back", cap && PlanetFlipbooks.LoadedCount == 0);
         Check("releasing the art lets the sheet go", PlanetFlipbooks.LoadedCount == 0);
         // the preload asks for the next world's sheet when the gateway opens

@@ -1,7 +1,9 @@
 using UnityEngine;
 
-// What a planetfall needs to know about the planet it lands on: its art and
-// the art's pixel numbers, its colours and its words. One entry per world
+// What a planetfall needs to know about the planet it lands on: its descent
+// art and the art's pixel numbers, its colours and its words. (The planet
+// itself, seen from orbit, is not here: it is the world's one planet,
+// PlanetFlipbooks' rotation sheet.) One entry per world
 // that is arrived at by planetfall instead of through a portal
 // (PlanetfallCatalog); everything else about the sequence is the same for
 // every planet (Planetfall, PlanetfallTimeline).
@@ -16,7 +18,6 @@ public class PlanetfallDef
     public string folder;           // Resources path of the art, with trailing '/'
 
     // ---- files (inside `folder`) ----
-    public string planet;           // the whole planet, seen from orbit
     public string limb;             // its curved horizon, close up
     public string deck;             // the bright cloud deck (tileable both ways)
     public string deckDark;         // the deep cloud deck (tileable both ways)
@@ -26,8 +27,6 @@ public class PlanetfallDef
 
     // ---- the art's numbers, in its own pixels (y down from the top, as
     // the manifest and the generator measure them) ----
-    public Vector2 planetCentrePx;  // the disc's centre
-    public float planetDiscPx;      // the disc's radius (the surface, not the halo)
     public float limbApexPx;        // the horizon's top, at the image's centre column
     public float limbEdgePx;        // the horizon's height at the image's side edges
     public int entryFrames;         // cells in entryFx, laid out in one row
@@ -42,8 +41,9 @@ public class PlanetfallDef
     public Color cold;              // the deep-cloud tint
     public Color flash;             // the breakthrough flash
     public Color shade;             // the vignette
-    // The painted limb was drawn to match the OLD planet art; the new bare rotation sheets are darker, so the limb is
-    // multiplied by this (new disc colour over old, softened) as it takes over: no brightness pop at the hand-over.
+    // The painted limb was drawn to match the retired static planet art; the world's planet (PlanetFlipbooks' rotation
+    // sheet) is darker, so the limb is multiplied by this (disc colour over the old, softened) as it takes over -- in
+    // the planetfall AND the lift-off: no brightness pop at the hand-over.
     public Color limbTint = Color.white;
 
     // ---- words ----
@@ -74,17 +74,12 @@ public static class PlanetfallCatalog
         limbTint = new Color(0.52f, 0.7f, 0.78f),
         world = 1,
         folder = "Worlds/Frost/Planetfall/",
-        planet = "frost_planet",
         limb = "frost_planet_limb",
         deck = "frost_cloud_deck",
         deckDark = "frost_cloud_deck_dark",
         entryFx = "frost_entry_fx",
         burst = "frost_breakthrough",
         streaks = "frost_entry_streaks",
-        // Measured on the globe itself (a circle fitted to its polar caps):
-        // the manifest's 512,512 / 474 include the ring city and the halo.
-        planetCentrePx = new Vector2(518f, 536f),
-        planetDiscPx = 392f,
         limbApexPx = 355f,
         limbEdgePx = 722f,
         entryFrames = 12,
@@ -116,20 +111,12 @@ public static class PlanetfallCatalog
         limbTint = new Color(0.57f, 0.74f, 0.7f),
         world = 2,
         folder = "Worlds/Verdant/Planetfall/",
-        planet = "verdant_planet",
         limb = "verdant_planet_limb",
         deck = "verdant_cloud_deck",
         deckDark = "verdant_cloud_deck_dark",
         entryFx = "verdant_entry_fx",
         burst = "verdant_breakthrough",
         streaks = "verdant_entry_streaks",
-        // The globe is centred in its square (opaque from y 76 to 949, x 80
-        // to 944); the radius is the middle of its lime atmosphere band (the
-        // surface 424, the band's outer edge 438), where the limb's horizon
-        // line (the middle of its own glow band at y 355) sits too. The vine
-        // ring reaches past it and is clipped away as the limb takes over.
-        planetCentrePx = new Vector2(512f, 512.5f),
-        planetDiscPx = 430f,
         limbApexPx = 355f,
         limbEdgePx = 722f,
         entryFrames = 12,
@@ -160,21 +147,12 @@ public static class PlanetfallCatalog
         limbTint = new Color(0.78f, 0.67f, 0.64f),
         world = 3,
         folder = "Worlds/Ember/Planetfall/",
-        planet = "ember_planet",
         limb = "ember_planet_limb",
         deck = "ember_cloud_deck",
         deckDark = "ember_cloud_deck_dark",
         entryFx = "ember_entry_fx",
         burst = "ember_breakthrough",
         streaks = "ember_entry_streaks",
-        // A circle fitted to the globe's outer edge (360 rays, the brass
-        // ring, the ash plumes and the ring's hanging pods rejected): centre
-        // 505, 513, edge 404. The radius is the middle of its amber rim band
-        // (glow peak ~388, edge 404), where the limb's horizon (the middle of
-        // its own glow band: alpha from y 346, peak 353) sits too. The
-        // manifest's 512, 512 / 376 is the inner basalt, inside the rim.
-        planetCentrePx = new Vector2(505f, 513f),
-        planetDiscPx = 396f,
         limbApexPx = 353f,
         limbEdgePx = 718f,
         entryFrames = 12,
@@ -206,23 +184,12 @@ public static class PlanetfallCatalog
         limbTint = new Color(0.82f, 1f, 1f),
         world = 4,
         folder = "Worlds/Tide/Planetfall/",
-        planet = "tide_planet",
         limb = "tide_planet_limb",
         deck = "tide_cloud_deck",
         deckDark = "tide_cloud_deck_dark",
         entryFx = "tide_entry_fx",
         burst = "tide_breakthrough",
         streaks = "tide_entry_streaks",
-        // 360 rays from the manifest's centre, circle fitted to the globe's
-        // outer edge (tether platforms and plumes rejected, 355 of 360 rays
-        // used): centre 512.3, 515.2, edge 422.2 (the manifest's 423.5). The
-        // radius is 8 px inside the edge, in the glow of the rim band (as
-        // Ember's 396 inside its 404), where the limb's horizon sits too.
-        // The limb's horizon is a hard edge: nothing above row 355 at the
-        // centre column, 720 at both side columns (no soft glow band above it
-        // as Ember's, so apex = the first opaque row).
-        planetCentrePx = new Vector2(512.5f, 514.5f),
-        planetDiscPx = 414f,
         limbApexPx = 355f,
         limbEdgePx = 720f,
         entryFrames = 12,
@@ -259,15 +226,12 @@ public static class PlanetfallCatalog
         limbTint = new Color(0.8f, 0.8f, 0.82f),
         world = 5,
         folder = "Worlds/Storm/Planetfall/",
-        planet = "storm_planet",
         limb = "storm_planet_limb",
         deck = "storm_cloud_deck",
         deckDark = "storm_cloud_deck_dark",
         entryFx = "storm_entry_fx",
         burst = "storm_breakthrough",
         streaks = "storm_entry_streaks",
-        planetCentrePx = new Vector2(512.5f, 483f),
-        planetDiscPx = 414f,
         limbApexPx = 355f,
         limbEdgePx = 720f,
         entryFrames = 12,
@@ -303,15 +267,12 @@ public static class PlanetfallCatalog
         limbTint = new Color(0.83f, 0.76f, 0.74f),
         world = 6,
         folder = "Worlds/Desert/Planetfall/",
-        planet = "desert_planet",
         limb = "desert_planet_limb",
         deck = "desert_cloud_deck",
         deckDark = "desert_cloud_deck_dark",
         entryFx = "desert_entry_fx",
         burst = "desert_breakthrough",
         streaks = "desert_entry_streaks",
-        planetCentrePx = new Vector2(553f, 544.5f),
-        planetDiscPx = 387f,
         limbApexPx = 355f,
         limbEdgePx = 887f,
         entryFrames = 12,

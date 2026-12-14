@@ -397,6 +397,7 @@ public static class AllTests
         ("ShopHealthCarryoverTest", ShopHealthCarryoverTest.Execute),
         ("ShopTest", ShopTest.Execute),
         ("DockPlanetTest", DockPlanetTest.Execute),
+        ("WorldPlanetTest", WorldPlanetTest.Execute),
         ("SpaceEliteTest", SpaceEliteTest.Execute),
         ("SpaceDockTest", SpaceDockTest.Execute),
         ("FrostDockTest", FrostDockTest.Execute),
