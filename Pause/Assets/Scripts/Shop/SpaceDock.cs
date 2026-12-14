@@ -1022,9 +1022,12 @@ public class SpaceDock : MonoBehaviour
     // What the last short BUY cost (dust) and on which ship: GET STAR DUST covers it.
     public int ShortPrice { get; private set; }
     int shortShip;
-    // The Shop is open over the dock from GET STAR DUST, and how many times it came back (tests).
+    // The Shop is open over the dock from GET STAR DUST, and how many times the dock came back to the item's card: the Shop
+    // closed, or the GET STAR DUST card's dust landed (tests).
     public bool InShop { get; private set; }
     public int ShopReturns { get; private set; }
+    // Which way the last GET STAR DUST tap went (DockShopLink.Choose), tests.
+    public DockShopLink.Route LastGetDust { get; private set; }
 
     // A short BUY: the card's action turns into GET STAR DUST.
     // (`guard`: after a BUY tap, so a double tap never lands in the Shop; a card that opens short needs none)
@@ -1036,15 +1039,44 @@ public class SpaceDock : MonoBehaviour
         popup.ShowShortLink(guard);
     }
 
-    // GET STAR DUST: the Shop over the dock, the covering pack highlighted (+25%); back here when it closes.
+    // GET STAR DUST (DockShopLink.Tap): the purchase card for the pack that covers it, right over the dock; the Shop over
+    // the dock when no single pack covers it (or offers are off); STORE UNAVAILABLE on the card when the store has no prices.
+    // Back here (the item's card re-shown) when the dust lands or the Shop closes.
     public void GetDust(int index)
     {
         if (Launching || SmashBlocking || index != shortShip || ShortPrice <= 0) return;
-        if (DockShopLink.Open(index, ShortPrice, StarDustLedger.Saved, () => ReturnFromShop(index))) InShop = true;
+        var route = DockShopLink.Tap(ShortTarget(index), StarDustLedger.Saved, () => ReturnFromShop(index));
+        LastGetDust = route;
+        if (route == DockShopLink.Route.Card) LastDustOffer = DustOfferCard.Current;
+        else if (route == DockShopLink.Route.Shop) InShop = true;
+        else if (route == DockShopLink.Route.Unavailable) popup.ShowMessage(DockShopLink.UnavailableText, DockArt.Warn, 1.6f);
     }
 
-    // The Shop closed: the dust read-out, the berths and the card as they are now -- the item still previewed, its BUY
-    // gold when the pack covered it.
+    // What the short BUY was for, read from the card: the previewed LIMIT step, the previewed colour, or the ship itself.
+    DockShopLink.Target ShortTarget(int index)
+    {
+        string ship = (ShipId.NameOf(index) ?? shopingShips.NameFor(index) ?? "SHIP").ToUpperInvariant();
+        var t = new DockShopLink.Target { shipId = index, price = ShortPrice, what = ship, upgrade = ship, shadowSkin = 0, badge = "" };
+        if (popup == null) return t;
+        if (popup.CurrentMode == DockPopup.Mode.BuyLimit && popup.LimitPreview >= 0)
+        {
+            string step = (ShipLimitBreak.Kind)popup.LimitPreview == ShipLimitBreak.Kind.Heart ? "+1 HEART" : "+1 DRONE";
+            t.what = ship + "  " + step;
+            t.upgrade = step;
+            t.shadowSkin = ShipSkins.Equipped(index);
+            t.badge = step;
+        }
+        else if (popup.CurrentMode == DockPopup.Mode.BuySkin && popup.SkinShown > 0 && ShipSkins.Has(index, popup.SkinShown))
+        {
+            t.upgrade = ShipSkins.Get(index, popup.SkinShown).DisplayName + " COLOUR";
+            t.what = ship + "  " + t.upgrade;
+            t.shadowSkin = popup.SkinShown;
+        }
+        return t;
+    }
+
+    // Back from GET STAR DUST (the Shop closed, or the card's pack paid): the dust read-out, the berths and the card as they
+    // are now -- the item still previewed, its BUY gold when the pack covered it.
     void ReturnFromShop(int index)
     {
         InShop = false;

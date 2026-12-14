@@ -3,7 +3,8 @@ using System.IO;
 using UnityEngine;
 
 // Preview-only stills (no video) for 1.3.0: the dock's GET STAR DUST action (the real SpaceDock.BuySkin path, 600 dust
-// short), the Shop it opens over the dock with the covering pack highlighted (+25%), and the update's pull-back lesson
+// short), the purchase card it opens over the dock for the covering pack (+25%; the Shop when no single pack covers it), and
+// the update's pull-back lesson
 // for an existing pilot (TriggerLesson, the pull-only cold open). One phone (the Flip 7 test device).
 //   DOCK_SHOP_CAPTURE_DIR = output folder (default Builds/DockShop)
 //   scripts/unity-batch.sh -projectPath Pause -executeMethod DockShopCapture.Run   (needs a GPU: no -nographics)
@@ -20,7 +21,7 @@ public static class DockShopCapture
         var screens = new[]
         {
             new FitScreen { id = "dock-get-dust", scene = "shopS6", fullBleed = true, title = "Dock: short -> GET STAR DUST", stage = r => StageDock(r, false) },
-            new FitScreen { id = "dock-shop-focus", scene = "shopS6", fullBleed = true, title = "Shop over the dock: covering pack highlighted", stage = r => StageDock(r, true) },
+            new FitScreen { id = "dock-shop-focus", scene = "shopS6", fullBleed = true, title = "GET STAR DUST: the covering pack's card over the dock", stage = r => StageDock(r, true) },
             new FitScreen { id = "update-lesson", scene = "startS4", fullBleed = true, title = "Update: pull-back lesson", stage = StageLesson },
         };
         foreach (var s in screens)
@@ -36,6 +37,7 @@ public static class DockShopCapture
                 finally
                 {
                     if (ShopPanel.Current != null) ShopPanel.Current.Close();
+                    if (DustOfferCard.Current != null) DustOfferCard.Current.Close();
                     DockShopLink.ResetForTests();
                     foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
                     SupportPurchase.ResetSession();
@@ -60,7 +62,7 @@ public static class DockShopCapture
         DustOfferBonus.ResetAll();
         DockShopLink.ResetForTests();
         PlayerPrefs.SetString(DustOffer.LastShownKey, DateTime.UtcNow.Ticks.ToString());   // the paced card is resting
-        string[] prices = { "$3.99", "$9.99", "$19.99" };
+        string[] prices = { "$3.99", "$9.99", "$19.99", "$99.99" };
         for (int i = 0; i < SupportPurchase.Packs.Length; i++)
         {
             SupportPurchase.Packs[i].SetPrice(prices[i]);
@@ -79,8 +81,9 @@ public static class DockShopCapture
         if (!shop) return;
         popup.SkipShortLinkGuard();
         popup.Press();
+        if (DustOfferCard.Current != null) { rig.Sync(); Canvas.ForceUpdateCanvases(); return; }   // the usual case: the card
         var panel = ShopPanel.Current;
-        if (panel == null) throw new InvalidOperationException("GET STAR DUST did not open the Shop");
+        if (panel == null) throw new InvalidOperationException("GET STAR DUST opened neither the card nor the Shop");
         rig.Sync();
         panel.Refresh();
         panel.Layout();

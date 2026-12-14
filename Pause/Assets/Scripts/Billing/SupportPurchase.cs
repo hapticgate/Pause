@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Star dust packs: repeatable real-money one-time Google Play products (the
-// Packs table below: $3.99 pays 1,000 star dust, $9.99 pays 3,000, $19.99 pays 10,000; 1.3.0 -- the ids keep the old amounts)
+// Packs table below: $3.99 pays 1,000 star dust, $9.99 pays 3,000, $19.99 pays 10,000; 1.3.0 -- the ids keep the old amounts;
+// $99.99 pays 60,000, the best value, on stardust_60000 -- hidden until its store product exists, see Pack.HideWithoutPrice)
 // that each pay their dust every time they are bought. (The class and the
 // support_developer_* product ids keep their old names; the player-visible
 // text no longer says "support the developer".) Adding a pack is one row in Packs.
@@ -21,8 +22,8 @@ using UnityEngine;
 // pays again. Every real-money grant is also recorded in IapDustLedger (the
 // lifetime / since-reset pack dust, synced) in that same save.
 //
-// Android only: iOS and the editor never get a price, so Available stays false
-// and the Shop shows the pack as unavailable (never buyable).
+// Without a store price (the editor, a store that has not answered) Available stays false
+// and the Shop shows the pack as unavailable (never buyable); a HideWithoutPrice pack is not shown at all.
 public static class SupportPurchase
 {
     // One purchasable pack. Its price and buy state are per pack.
@@ -33,6 +34,11 @@ public static class SupportPurchase
         public readonly int dust;
         public readonly string label;       // "+1,000 STAR DUST"
         public readonly string grantedMessage;
+        // A tag on the Shop row ("BEST VALUE"), or null.
+        public readonly string tag;
+        // A pack whose store product may not exist yet: with no store price its Shop row is not shown at all (instead of
+        // reading UNAVAILABLE), so the code can ship before the product is created in the Play Console / App Store Connect.
+        public readonly bool hideWithoutPrice;
 
         // The store's formatted price ("$3.99"), null while unknown or unavailable.
         public string Price { get; private set; }
@@ -41,16 +47,22 @@ public static class SupportPurchase
         // Set by PlayBilling while connected: opens Play's purchase sheet.
         public Action LaunchFlow;
 
-        public Pack(string id, string productId, int dust)
+        public Pack(string id, string productId, int dust, string tag = null, bool hideWithoutPrice = false)
         {
             this.id = id;
             this.productId = productId;
             this.dust = dust;
+            this.tag = tag;
+            this.hideWithoutPrice = hideWithoutPrice;
             label = "+" + dust.ToString("N0") + " STAR DUST";
             grantedMessage = "+" + dust.ToString("N0") + " star dust";
         }
 
         public bool Available { get { return !string.IsNullOrEmpty(Price) && LaunchFlow != null; } }
+
+        // Not shown in the Shop: a HideWithoutPrice pack the store has no price for (its product not created yet, the
+        // editor, a store that has not answered). Never while its sheet is open.
+        public bool Hidden { get { return hideWithoutPrice && string.IsNullOrEmpty(Price) && !Buying; } }
 
         public void SetPrice(string formatted)
         {
@@ -82,7 +94,11 @@ public static class SupportPurchase
     public static readonly Pack Small = new Pack("support850", "support_developer_850", 1000);
     public static readonly Pack Large = new Pack("support2500", "support_developer_2500", 3000);
     public static readonly Pack Huge = new Pack("stardust6000", "stardust_6000", 10000);
-    public static readonly Pack[] Packs = { Small, Large, Huge };
+    // $99.99 -> 60,000 (600 per dollar, the best value). Its store product is created by hand (docs/store-products-and-rewards.md
+    // section 7): until it exists the store returns no price for it and the pack is hidden (Hidden) and never offered.
+    public static readonly Pack Mega = new Pack("stardust60000", "stardust_60000", 60000, BestValueTag, true);
+    public static readonly Pack[] Packs = { Small, Large, Huge, Mega };
+    public const string BestValueTag = "BEST VALUE";
 
     // Purchase tokens already paid whose consume has not been confirmed yet,
     // newline separated. Empty in the normal case.

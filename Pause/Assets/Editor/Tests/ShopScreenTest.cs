@@ -64,6 +64,7 @@ public static class ShopScreenTest
             Taps();
             BoosterRows();
             Panel();
+            FourPacks();
             ScrollHints();
             Dock();
             DockGetDust();
@@ -91,6 +92,7 @@ public static class ShopScreenTest
         foreach (var r in ShopCatalog.Rows())
         {
             if (r.kind == ShopRowKind.Paragon || r.kind == ShopRowKind.QuickAd) continue;   // the quick ad shares the +100 row's icon for now
+            if (r.pack == SupportPurchase.Mega) continue;   // the 60,000 pack shares the 10,000 pack's art for now (checked below)
             count++;
             var sprite = ShopIconArt.For(r);
             if (sprite == null) { allFound = false; continue; }
@@ -107,6 +109,9 @@ public static class ShopScreenTest
         Check("the watch-ad row has its own icon", ShopIconArt.NameFor(ShopCatalog.WatchAdRow()) == "ad_dust");
         Check("the quick-ad row shares it for now", ShopIconArt.NameFor(ShopCatalog.QuickAdRow()) == "ad_dust");
         Check("packs map by size", small == "pack_850" && huge == "pack_6000");
+        Check("the 60,000 pack has an icon (the 10,000 pack's, until it gets its own art)",
+              ShopIconArt.NameFor(new ShopRow { kind = ShopRowKind.Pack, pack = SupportPurchase.Mega }) == "pack_6000" &&
+              ShopIconArt.For(new ShopRow { kind = ShopRowKind.Pack, pack = SupportPurchase.Mega }) != null);
     }
 
     static void Rows()
@@ -116,13 +121,19 @@ public static class ShopScreenTest
               sections.Count == 5 && sections[4].label == "FREE STAR DUST" && sections[4].rows.Count == (ShopCatalog.QuickAdOffered ? 2 : 1) && sections[4].rows[0].kind == ShopRowKind.WatchAd && (!ShopCatalog.QuickAdOffered || sections[4].rows[1].kind == ShopRowKind.QuickAd) && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
               sections[3].label == "BOOSTERS" && sections[3].rows.Count == 4 && sections[3].rows[3].kind == ShopRowKind.AtomRush);
         var rows = ShopCatalog.Rows();
-        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 11 : 10) &&
-              rows[9].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[10].title == ShopCatalog.QuickAdTitle) && rows[8].kind == ShopRowKind.AtomRush && rows[8].IsBooster && rows[8].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
-              rows[5].kind == ShopRowKind.DustBooster && rows[6].kind == ShopRowKind.HazardClear && rows[7].kind == ShopRowKind.HomingAtoms &&
-              rows[7].IsBooster &&
+        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 12 : 11) &&
+              rows[10].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[11].title == ShopCatalog.QuickAdTitle) && rows[9].kind == ShopRowKind.AtomRush && rows[9].IsBooster && rows[9].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
+              rows[6].kind == ShopRowKind.DustBooster && rows[7].kind == ShopRowKind.HazardClear && rows[8].kind == ShopRowKind.HomingAtoms &&
+              rows[8].IsBooster &&
               rows[0].kind == ShopRowKind.RemoveAds && rows[1].kind == ShopRowKind.Paragon &&
               rows[2].pack == SupportPurchase.Small && rows[3].pack == SupportPurchase.Large && rows[4].pack == SupportPurchase.Huge &&
               rows[2].pack.dust == 1000 && rows[3].pack.dust == 3000 && rows[4].pack.dust == 10000);
+        Check("the $99.99 pack is the fourth STAR DUST row, after the 10,000 one: 60,000 on stardust_60000, tagged BEST VALUE",
+              rows[5].kind == ShopRowKind.Pack && rows[5].pack == SupportPurchase.Mega && rows[5].pack.dust == 60000 &&
+              rows[5].pack.productId == "stardust_60000" && rows[5].tag == "BEST VALUE" && rows[5].title == "+60,000 STAR DUST" &&
+              rows[2].tag == null && rows[3].tag == null && rows[4].tag == null);
+        Check("no price for it (its store product not created yet): its row is hidden, the others are not",
+              rows[5].hidden && !rows[2].hidden && !rows[3].hidden && !rows[4].hidden && !rows[5].Tappable);
         Check("QUICK AD is offered only with a short rewarded format", ShopCatalog.QuickAdOffered == AdProviderChoice.HasQuickFormat);
         Check("Remove Ads row says what it does", rows[0].subtitle == "Support the devs by removing the ads");
 
@@ -148,7 +159,9 @@ public static class ShopScreenTest
         SupportPurchase.Small.SetPrice("$4.00");
         SupportPurchase.Large.SetPrice("$10.00");
         SupportPurchase.Huge.SetPrice("$20.00");
+        SupportPurchase.Mega.SetPrice("$99.99");
         rows = ShopCatalog.Rows();
+        Check("priced: the 60,000 pack shows, buyable at its store price", !rows[5].hidden && rows[5].Tappable && rows[5].button == "$99.99");
         Check("priced: every row shows Play's price and is buyable",
               rows[0].button == "$3.99" && rows[1].button == "$4.99" && rows[2].button == "$4.00" &&
               rows[3].button == "$10.00" && rows[4].button == "$20.00" && rows[0].Tappable && rows[1].Tappable && rows[4].Tappable);
@@ -320,13 +333,13 @@ public static class ShopScreenTest
         var defaultGate = ShopPanel.RewardGate;
         ShopPanel.RewardGate = () => true;   // the pre-existing cases: no ad up, app focused
         Check("the panel opens and owns Back", panel != null && ShopPanel.IsOpen && BackNavigator.Top == (object)panel);
-        Check("it has the eleven rows and scrolls vertically only",
-              panel.RowCount == 11 && panel.Scroll.vertical && !panel.Scroll.horizontal);
+        Check("it has the twelve rows and scrolls vertically only",
+              panel.RowCount == 12 && panel.Scroll.vertical && !panel.Scroll.horizontal);
         Check("the star dust balance is shown", panel.DustText.text == "1,234");
         Check("booster rows read their dust price and are live with 1,234 dust",
-              panel.RowButtonText(5).text == "600 DUST" && panel.RowButton(5).interactable &&
-              panel.RowButtonText(6).text == "200 DUST" && panel.RowButton(6).interactable &&
-              panel.RowButtonText(7).text == "1,000 DUST" && panel.RowButton(7).interactable);
+              panel.RowButtonText(6).text == "600 DUST" && panel.RowButton(6).interactable &&
+              panel.RowButtonText(7).text == "200 DUST" && panel.RowButton(7).interactable &&
+              panel.RowButtonText(8).text == "1,000 DUST" && panel.RowButton(8).interactable);
         Check("Remove Ads price on its button", panel.RowButtonText(0).text == "$3.99" && panel.RowButton(0).interactable);
         Check("Paragon's line names no cheat ship and no leaderboard ban",
               panel.RowSubtitle(1).text.IndexOf("cheat", System.StringComparison.OrdinalIgnoreCase) < 0
@@ -334,30 +347,30 @@ public static class ShopScreenTest
 
         // booster rows: held line and the switch
         Check("booster rows show NOT OWNED and no switch while nothing is held",
-              panel.RowStatus(5).text == ShopCatalog.NotOwnedLabel && !panel.RowSwitch(5).gameObject.activeSelf &&
-              panel.RowStatus(6).text == ShopCatalog.NotOwnedLabel && panel.RowStatus(7).text == ShopCatalog.NotOwnedLabel);
-        panel.RowButton(5).onClick.Invoke();   // buy Dust x2 (600 of 1,234)
+              panel.RowStatus(6).text == ShopCatalog.NotOwnedLabel && !panel.RowSwitch(6).gameObject.activeSelf &&
+              panel.RowStatus(7).text == ShopCatalog.NotOwnedLabel && panel.RowStatus(8).text == ShopCatalog.NotOwnedLabel);
+        panel.RowButton(6).onClick.Invoke();   // buy Dust x2 (600 of 1,234)
         Check("after buying Dust x2 the row reads ON 5:00 left and shows its switch, knob to the right",
-              panel.RowStatus(5).text == "ON  5:00 left" && panel.RowSwitch(5).gameObject.activeSelf && panel.RowSwitch(5).interactable &&
-              panel.RowSwitchLabel(5).text == ShopCatalog.OnLabel && panel.RowSwitchKnob(5).anchoredPosition.x > 30f);
-        float knobOn = panel.RowSwitchKnob(5).anchoredPosition.x;
-        panel.RowSwitch(5).onClick.Invoke();
+              panel.RowStatus(6).text == "ON  5:00 left" && panel.RowSwitch(6).gameObject.activeSelf && panel.RowSwitch(6).interactable &&
+              panel.RowSwitchLabel(6).text == ShopCatalog.OnLabel && panel.RowSwitchKnob(6).anchoredPosition.x > 30f);
+        float knobOn = panel.RowSwitchKnob(6).anchoredPosition.x;
+        panel.RowSwitch(6).onClick.Invoke();
         Check("tapping the switch turns it off: OFF, time frozen, knob slides left",
-              !Boosters.IsOn(Boosters.Kind.DustMultiplier) && panel.RowStatus(5).text == "OFF  5:00 left" &&
-              panel.RowSwitchLabel(5).text == ShopCatalog.OffLabel && panel.RowSwitchKnob(5).anchoredPosition.x < knobOn);
-        panel.RowSwitch(5).onClick.Invoke();
-        Check("tapping again turns it back on", Boosters.IsOn(Boosters.Kind.DustMultiplier) && panel.RowStatus(5).text.StartsWith("ON"));
+              !Boosters.IsOn(Boosters.Kind.DustMultiplier) && panel.RowStatus(6).text == "OFF  5:00 left" &&
+              panel.RowSwitchLabel(6).text == ShopCatalog.OffLabel && panel.RowSwitchKnob(6).anchoredPosition.x < knobOn);
+        panel.RowSwitch(6).onClick.Invoke();
+        Check("tapping again turns it back on", Boosters.IsOn(Boosters.Kind.DustMultiplier) && panel.RowStatus(6).text.StartsWith("ON"));
         PlayerPrefs.SetInt(Boosters.DustUsedMsKey, 28000);   // 28 s of play spent elsewhere (a run)
         Boosters.Reload();
-        Check("the open Shop follows a change without a tap (Changed / poll)", panel.RowStatus(5).text == "ON  4:32 left");
-        var sw = (RectTransform)panel.RowSwitch(5).transform;
-        var buy = (RectTransform)panel.RowButton(5).transform;
+        Check("the open Shop follows a change without a tap (Changed / poll)", panel.RowStatus(6).text == "ON  4:32 left");
+        var sw = (RectTransform)panel.RowSwitch(6).transform;
+        var buy = (RectTransform)panel.RowButton(6).transform;
         Check("the switch's tap strip is finger-sized and sits under the buy plate inside the row",
               sw.sizeDelta.y >= ShopPanel.ButtonHeight - .5f && sw.anchoredPosition.y <= buy.anchoredPosition.y - buy.sizeDelta.y + .5f &&
               -sw.anchoredPosition.y + sw.sizeDelta.y <= ShopPanel.BoosterRowHeight + .5f);
         Check("the held line is readable (min size >= 15) and does not overlap the description",
-              panel.RowStatus(5).resizeTextMinSize >= 15 && panel.RowSwitchLabel(5).resizeTextMinSize >= 15 &&
-              panel.RowStatus(5).rectTransform.anchoredPosition.y - panel.RowStatus(5).rectTransform.sizeDelta.y >= panel.RowSubtitle(5).rectTransform.anchoredPosition.y - .5f);
+              panel.RowStatus(6).resizeTextMinSize >= 15 && panel.RowSwitchLabel(6).resizeTextMinSize >= 15 &&
+              panel.RowStatus(6).rectTransform.anchoredPosition.y - panel.RowStatus(6).rectTransform.sizeDelta.y >= panel.RowSubtitle(6).rectTransform.anchoredPosition.y - .5f);
         // (the small pack pays 1,000: 1,084 + 1,000 = 2,084)
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 2084f - SupportPurchase.Small.dust);
         foreach (string k in BoosterKeys) PlayerPrefs.DeleteKey(k);
@@ -487,7 +500,7 @@ public static class ShopScreenTest
         RemoveAdsPurchase.RequestBuy();
         panel.Refresh();
         Check("a store sheet open greys the packs but not the booster rows",
-              ShopCatalog.AnyBuying && !panel.RowButton(2).interactable && panel.RowButton(5).interactable && panel.RowButton(6).interactable);
+              ShopCatalog.AnyBuying && !panel.RowButton(2).interactable && panel.RowButton(6).interactable && panel.RowButton(7).interactable);
         RemoveAdsPurchase.EndBuy();
 
         // owned Remove Ads
@@ -500,10 +513,12 @@ public static class ShopScreenTest
         ParagonPurchase.SetPrice(null);
         foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
         panel.Refresh();
-        Check("no store: the booster rows stay live (dust, not Play billing)", panel.RowButton(5).interactable && panel.RowButton(6).interactable);
+        Check("no store: the booster rows stay live (dust, not Play billing)", panel.RowButton(6).interactable && panel.RowButton(7).interactable);
         Check("no store: no row is interactive and the note shows (not an empty screen)",
               !panel.RowButton(1).interactable && !panel.RowButton(2).interactable && panel.StoreNote.gameObject.activeSelf &&
               panel.RowButtonText(2).text == "UNAVAILABLE");
+        Check("no store: the 60,000 pack is not shown at all (no UNAVAILABLE row for a product that may not exist yet)",
+              panel.RowAt(5).pack == SupportPurchase.Mega && !panel.RowShown(5) && panel.RowShown(4));
 
         // sized for a tall phone and a tablet: content fits the width and the rows do not overlap
         var shapes = new List<(string name, int w, int h, Rect safe, Rect[] cutouts)>
@@ -524,6 +539,7 @@ public static class ShopScreenTest
                 float last = float.MaxValue;
                 for (int i = 0; i < panel.RowCount; i++)
                 {
+                    if (!panel.RowShown(i)) continue;   // (the 60,000 pack without a price)
                     var rt = (RectTransform)panel.RowButton(i).transform.parent;
                     float top = rt.anchoredPosition.y;
                     ordered &= top < last;
@@ -570,6 +586,103 @@ public static class ShopScreenTest
         BackNavigator.Back();
         Check("Back closes the Shop and hands Back on", !ShopPanel.IsOpen && BackNavigator.Top != (object)panel);
         Object.DestroyImmediate(panel.gameObject);
+    }
+
+    // Four packs (the $99.99 one priced): the STAR DUST rows fit every screen shape (a small 480x854 phone first), the list
+    // scrolls to the last one, and the 60,000 pack wears its BEST VALUE tag inside its band, over its headline and clear of its
+    // buy plate. Without a store price the row is not there at all and leaves no gap.
+    static void FourPacks()
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/startS4.unity", OpenSceneMode.Single);
+        BackNavigator.ResetHooks();
+        Reset();
+        Connect();
+        SupportPurchase.Small.SetPrice("$3.99"); SupportPurchase.Large.SetPrice("$9.99");
+        SupportPurchase.Huge.SetPrice("$19.99"); SupportPurchase.Mega.SetPrice("$99.99");
+        var panel = ShopPanel.Open();
+        panel.Refresh();
+        int mega = -1;
+        for (int i = 0; i < panel.RowCount; i++) if (panel.RowAt(i).pack == SupportPurchase.Mega) mega = i;
+        Check("four packs: the 60,000 row is shown right after the 10,000 one, at its store price, tagged BEST VALUE (and only it)",
+              mega == 5 && panel.RowShown(mega) && panel.RowAt(4).pack == SupportPurchase.Huge && panel.RowButtonText(mega).text == "$99.99" &&
+              panel.RowButton(mega).interactable && panel.RowTag(mega) != null && panel.RowTag(mega).gameObject.activeSelf &&
+              panel.RowTagText(mega).text == SupportPurchase.BestValueTag && panel.RowTag(2) == null && panel.RowTag(4) == null);
+        if (mega < 0) { panel.Close(); return; }
+
+        var shapes = new List<FitDevice> { FitDevice.Find("and-480x854") };
+        foreach (var d in FitDevice.All) if (d.id != "and-480x854") shapes.Add(d);
+        foreach (var d in shapes)
+        {
+            using (ScreenInfo.Override(d.w, d.h, d.Safe, d.Cutouts, d.ReportedDpi, d.ios))
+            {
+                panel.Layout();
+                Canvas.ForceUpdateCanvases();
+                var vp = panel.Content.parent as RectTransform;
+                float cw = panel.Content.rect.width;
+                bool ordered = true, inside = true;
+                float last = float.MaxValue;
+                for (int i = 0; i < panel.RowCount; i++)
+                {
+                    if (!panel.RowShown(i)) continue;
+                    var rt = panel.RowRect(i);
+                    ordered &= rt.anchoredPosition.y < last;
+                    last = rt.anchoredPosition.y - rt.sizeDelta.y + .01f;
+                    if (panel.RowAt(i).kind != ShopRowKind.Pack) continue;
+                    var btn = (RectTransform)panel.RowButton(i).transform;
+                    inside &= rt.anchoredPosition.x >= -.5f && rt.anchoredPosition.x + rt.sizeDelta.x <= cw + .5f &&
+                              btn.sizeDelta.y >= ShopPanel.ButtonHeight - .5f && -btn.anchoredPosition.y >= -.5f &&
+                              -btn.anchoredPosition.y + btn.sizeDelta.y <= rt.sizeDelta.y + .5f &&
+                              btn.anchoredPosition.x + btn.sizeDelta.x <= rt.sizeDelta.x + .5f;
+                }
+                Check(d.id + ": four packs, rows stack without overlapping, each pack and its finger-sized buy plate inside the content",
+                      ordered && inside && cw <= vp.rect.width + .5f);
+
+                var row = panel.RowRect(mega);
+                var tag = panel.RowTag(mega);
+                var title = panel.RowTitle(mega).rectTransform;
+                var buy = (RectTransform)panel.RowButton(mega).transform;
+                float tagTop = -tag.anchoredPosition.y, tagBottom = tagTop + tag.sizeDelta.y;
+                float tagRight = tag.anchoredPosition.x + tag.sizeDelta.x;
+                float titleTop = -title.anchoredPosition.y, titleBottom = titleTop + title.sizeDelta.y;
+                var tagText = panel.RowTagText(mega);
+                var tagSettings = tagText.GetGenerationSettings(new Vector2(0f, tag.sizeDelta.y));
+                tagSettings.resizeTextForBestFit = false;
+                tagSettings.fontSize = tagText.resizeTextMinSize;
+                float tagNeed = tagText.cachedTextGeneratorForLayout.GetPreferredWidth(tagText.text, tagSettings) / Mathf.Max(.01f, tagText.pixelsPerUnit);
+                Check(d.id + ": BEST VALUE sits inside the band, over the headline, left of the buy plate, and its label fits (needs " +
+                      tagNeed.ToString("0") + " of " + tag.sizeDelta.x.ToString("0") + " at its smallest)",
+                      tagTop >= -.5f && tagBottom <= row.sizeDelta.y + .5f && tagRight <= buy.anchoredPosition.x - 4f &&
+                      titleTop >= tagBottom - .5f && titleBottom <= row.sizeDelta.y + .5f && title.sizeDelta.y >= 30f &&
+                      title.anchoredPosition.x + title.sizeDelta.x <= buy.anchoredPosition.x + .5f &&
+                      tagText.resizeTextMinSize >= 13 && tagNeed <= tag.sizeDelta.x + .5f);
+
+                panel.Scroll.verticalNormalizedPosition = 1f;
+                panel.ScrollToPack(SupportPurchase.Mega);
+                Canvas.ForceUpdateCanvases();
+                var rowWorld = WorldRect(row);
+                var vpWorld = WorldRect(vp);
+                Check(d.id + ": scrolled to, the 60,000 row is wholly in view",
+                      rowWorld.yMin >= vpWorld.yMin - .5f && rowWorld.yMax <= vpWorld.yMax + .5f);
+                if (d.id == "and-480x854")
+                    Check(d.id + ": the list is longer than the screen and scrolls (content " + panel.Content.rect.height.ToString("0") +
+                          " > view " + vp.rect.height.ToString("0") + ")", panel.Content.rect.height > vp.rect.height && panel.Scroll.vertical);
+            }
+        }
+
+        // no price: gone, and the list closes up (exactly that row and its gap)
+        panel.Layout();
+        float with = panel.Content.sizeDelta.y, megaH = panel.RowRect(mega).sizeDelta.y;
+        SupportPurchase.Mega.SetPrice(null);
+        panel.Refresh();
+        float without = panel.Content.sizeDelta.y;
+        Check("no price for the 60,000 pack: its row is hidden and leaves no gap (" + with.ToString("0") + " -> " + without.ToString("0") + ")",
+              !panel.RowShown(mega) && panel.RowShown(4) && Mathf.Abs(with - without - (megaH + 14f)) < 1f);
+        SupportPurchase.Mega.SetPrice("$99.99");
+        panel.Refresh();
+        Check("its price arriving while the Shop is open brings it back", panel.RowShown(mega) && panel.RowButtonText(mega).text == "$99.99");
+        panel.Close();
+        Object.DestroyImmediate(panel.gameObject);
+        Reset();
     }
 
     // The "more below" hint: the pure show / hide rule, then the open Shop (content below -> visible, bottom -> hidden,
@@ -684,19 +797,23 @@ public static class ShopScreenTest
         Object.DestroyImmediate(dock.gameObject);
     }
 
-    // GET STAR DUST: a short BUY in the dock turns the card's action into GET STAR DUST, which opens the Shop OVER the dock
-    // with the covering pack highlighted (+25%); bought there it pays the bonus, and the Shop returns to the dock by itself.
+    // GET STAR DUST: a short BUY in the dock turns the card's action into GET STAR DUST. Tapped, it opens the purchase card
+    // for the smallest pack that covers the shortfall (+25%) right over the dock -- not the Shop; BUY arms the bonus and opens
+    // the store's sheet, and when the dust lands the dock re-shows the item, now affordable. No single pack covers it (or
+    // offers are off): the Shop over the dock as before. No store prices: STORE UNAVAILABLE on the dock's card.
     static void DockGetDust()
     {
         Reset();
         DustOfferBonus.ResetAll();
         DustOffer.ResetForTests();
         DockShopLink.ResetForTests();
+        DustOffer.InRun = () => false;
         PlayerPrefs.SetString("boughtship1", "True");
         PlayerPrefs.SetString(ShipId.OwnedKey(3), "True");
         PlayerPrefs.SetInt("spawnShip", 3);
         PlayerPrefs.SetInt(ShipSkins.OwnedKey(3, 1), 1);
-        PlayerPrefs.SetString(DustOffer.LastShownKey, System.DateTime.UtcNow.Ticks.ToString());   // the paced card is resting
+        string resting = System.DateTime.UtcNow.Ticks.ToString();
+        PlayerPrefs.SetString(DustOffer.LastShownKey, resting);   // the paced card is resting
         EditorSceneManager.OpenScene("Assets/Scenes/shopS6.unity", OpenSceneMode.Single);
         BackNavigator.ResetHooks();
         Connect();
@@ -720,82 +837,129 @@ public static class ShopScreenTest
         Check("get dust: the action turns into GET STAR DUST (no paced card over it)",
               popup.ShortLinkShown && popup.ButtonLabel.text == DockShopLink.ButtonText && DustOfferCard.Current == null && dock.ShortPrice == price);
         popup.Press();
-        Check("get dust: a second tap at once (double tap on BUY) does not open the Shop", !ShopPanel.IsOpen);
+        Check("get dust: a second tap at once (double tap on BUY) opens nothing", !ShopPanel.IsOpen && DustOfferCard.Current == null);
         popup.SkipShortLinkGuard();
         popup.Press();
+        var card = DustOfferCard.Current;
+        Check("get dust: GET STAR DUST opens the purchase card over the dock, NOT the Shop",
+              card != null && !ShopPanel.IsOpen && !dock.InShop && dock.LastGetDust == DockShopLink.Route.Card && SpaceDock.Instance == dock &&
+              DockShopLink.CardOpen && BackNavigator.Top == (object)card);
+        if (card == null) return;
+        string colour = ShipSkins.Get(3, 4).DisplayName + " COLOUR";
+        string ship = ShipId.NameOf(3).ToUpperInvariant();
+        Check("get dust: the card offers the smallest pack that covers " + shortfall + " (1,000 + 250), for what was tapped",
+              card.Offer.requested && card.Offer.pack == SupportPurchase.Small && card.Offer.shortfall == shortfall && card.Offer.bonus == 250 &&
+              card.Offer.item == ship + "  " + colour);
+        var buyLabel = card.BuyButton.GetComponentInChildren<Text>();
+        var noLabel = card.DeclineButton.GetComponentInChildren<Text>();
+        Check("get dust: honest copy -- the store's price on BUY, pack + bonus apart, ENOUGH FOR the colour, NOT NOW as big as BUY",
+              buyLabel.text == "BUY  $4.00" && noLabel.text == DustOfferCard.DeclineLabel && card.PackText.text == "1,000 STARDUST" &&
+              card.BonusText.text == "+250 BONUS (+25%)" &&
+              card.NeedText.text == "COSTS " + price.ToString("N0") + "  /  YOU HAVE " + Mathf.FloorToInt(balance).ToString("N0") + "  /  600 SHORT" &&
+              card.ResultText.text == "YOU GET 1,250  /  ENOUGH FOR " + colour &&
+              ((RectTransform)card.BuyButton.transform).sizeDelta == ((RectTransform)card.DeclineButton.transform).sizeDelta);
+        Check("get dust: the card's shadow is the tapped colour", card.Shadow != null && card.Shadow.ShipIndex == 3);
+        Check("get dust: no pacing read or written (the paced card's clock and declines untouched)",
+              PlayerPrefs.GetString(DustOffer.LastShownKey) == resting && DustOffer.Load().declines == 0);
+
+        // never two cards: a second tap does nothing, and the paced offer stays away while the card is up (even when due)
+        dock.GetDust(3);
+        Check("get dust: a tap while the card is up opens nothing more", DustOfferCard.Current == card && dock.LastGetDust == DockShopLink.Route.None && !ShopPanel.IsOpen);
+        PlayerPrefs.DeleteKey(DustOffer.LastShownKey);   // the paced card would be due now
+        Check("get dust: the paced offer never stacks on the GET STAR DUST card", DustOffer.TryOffer(3) == null && DustOfferCard.Current == card);
+        PlayerPrefs.SetString(DustOffer.LastShownKey, resting);
+
+        // NOT NOW: just closes; not a decline; the dock's GET STAR DUST stays
+        card.Decline();
+        Check("get dust: NOT NOW closes the card, counts no decline, arms nothing, the dock still offers GET STAR DUST",
+              DustOfferCard.Current == null && DustOffer.Load().declines == 0 && !DustOfferBonus.ArmedFor(SupportPurchase.Small) &&
+              !DockShopLink.CardOpen && !DockShopLink.AwaitingDust && popup.ShortLinkShown && dock.ShopReturns == 0 &&
+              Mathf.Approximately(StarDustLedger.Saved, balance));
+
+        // BUY: arms the bonus, opens the store sheet; the dust lands later; the dock comes back with the colour affordable
+        var pack = SupportPurchase.Small;
+        bool armedAtSheet = false;
+        int sheets = 0;
+        pack.LaunchFlow = () => { sheets++; armedAtSheet = DustOfferBonus.ArmedFor(pack); };
+        dock.GetDust(3);
+        card = DustOfferCard.Current;
+        Check("get dust: tapped again, the card is back", card != null && dock.LastGetDust == DockShopLink.Route.Card);
+        if (card == null) return;
+        card.Buy();
+        Check("get dust: BUY arms the bonus and opens the store's sheet for that pack once; the card closes, waiting for the dust",
+              sheets == 1 && armedAtSheet && pack.Buying && DustOfferCard.Current == null && DockShopLink.AwaitingDust && !ShopPanel.IsOpen &&
+              DustOffer.Load().declines == 0);
+        SupportPurchase.Handle(new PlayPurchase { productId = pack.productId, token = "GPA.dock-card", state = PlayPurchaseState.Purchased }, (t, done) => done(true));
+        pack.EndBuy();
+        Check("get dust: the pack pays 1,000 + 250 once", Mathf.Approximately(StarDustLedger.Saved, balance + 1250f) &&
+              DustOfferBonus.WasPaid("GPA.dock-card") && SupportPurchase.LastGrantedMessage == "+1,000 star dust +250 bonus");
+        Check("get dust: the dust landed -> back on the dock: the same colour previewed, its BUY gold (affordable)",
+              dock.ShopReturns == 1 && !DockShopLink.AwaitingDust && dock.Selected == 3 && popup.Visible &&
+              popup.CurrentMode == DockPopup.Mode.BuySkin && popup.SkinShown == 4 && popup.ButtonLabel.text == "BUY" && !popup.ShortLinkShown &&
+              popup.ButtonFill == DockArt.Gold);
+        popup.Press();
+        Check("get dust: BUY now buys it", PlayerPrefs.GetInt(ShipSkins.OwnedKey(3, 4)) == 1);
+        pack.LaunchFlow = () => { };
+
+        // Offers off (here: a run; developer mode is the same rule): the Shop over the dock, the covering pack highlighted
+        DustOffer.InRun = () => true;
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
+        dock.Select(5);   // an unowned ship the player can't afford: GET STAR DUST straight away
+        int shipCost = Mathf.CeilToInt(shopingShips.CostFor(5));
+        popup.Press();
         var panel = ShopPanel.Current;
-        Check("get dust: GET STAR DUST opens the Shop over the dock (no scene change)",
-              ShopPanel.IsOpen && panel != null && dock.InShop && SpaceDock.Instance == dock && BackNavigator.Top == (object)panel);
+        Check("get dust: offers off -> the Shop over the dock as before (no card)",
+              dock.LastGetDust == DockShopLink.Route.Shop && ShopPanel.IsOpen && panel != null && dock.InShop && DustOfferCard.Current == null &&
+              BackNavigator.Top == (object)panel);
         if (panel == null) return;
         int focused = -1, focusCount = 0;
         for (int i = 0; i < panel.RowCount; i++) if (panel.RowFocused(i)) { focused = i; focusCount++; }
-        Check("get dust: exactly one row highlighted, the smallest pack that covers " + shortfall + " (1,000 + 250)",
-              focusCount == 1 && focused >= 0 && panel.RowAt(focused).pack == SupportPurchase.Small);
-        if (focused < 0) { panel.Close(); return; }
-        Check("get dust: the row says the bonus and the shortfall it covers",
-              panel.RowSubtitle(focused).text == "+250 BONUS (+25%)  /  COVERS YOUR " + shortfall.ToString("N0") + " SHORT" &&
-              panel.RowSubtitle(focused).rectTransform.rect.height > 20f);
+        DustOffer.Offer expect;
+        DustOffer.TryBuildFor(5, shipCost, 0f, out expect);
+        Check("get dust: exactly one row highlighted, the covering pack",
+              focusCount == 1 && focused >= 0 && expect.pack != null && panel.RowAt(focused).pack == expect.pack);
+        if (focused >= 0)
         {
-            // the headline over the bonus line, both whole: the title's box ends above the line's, and the line fits its box
+            Check("get dust: the row says the bonus and the shortfall it covers",
+                  panel.RowSubtitle(focused).text == DockShopLink.FocusLine(expect) && panel.RowSubtitle(focused).rectTransform.rect.height > 20f);
             var tt = panel.RowTitle(focused).rectTransform; var st = panel.RowSubtitle(focused).rectTransform;
             float titleBottom = -tt.anchoredPosition.y + tt.rect.height, subTop = -st.anchoredPosition.y;
-            var sub = panel.RowSubtitle(focused);
-            float need = sub.cachedTextGeneratorForLayout.GetPreferredHeight(sub.text, sub.GetGenerationSettings(new Vector2(st.rect.width, 0f))) / Mathf.Max(.01f, sub.pixelsPerUnit);
-            Check("get dust: the highlighted row lays out its headline, then its bonus line under it (title ends " + titleBottom.ToString("0") + ", line starts " + subTop.ToString("0") +
-                  ", line needs " + need.ToString("0") + " of " + st.rect.height.ToString("0") + ", width " + st.rect.width.ToString("0") + ")",
-                  titleBottom <= subTop + .5f && need <= st.rect.height + 1f && st.rect.width > 150f);
-            Check("get dust: over the dock the Shop's scrim is near-solid (the dock's header never shows through)", panel.ScrimAlpha >= .95f);
+            Check("get dust: the highlighted row lays out its headline, then its bonus line under it", titleBottom <= subTop + .5f && st.rect.width > 150f);
+            Check("get dust: over the dock the Shop's scrim is near-solid", panel.ScrimAlpha >= .95f);
         }
-        Check("get dust: the highlighted band stands out from the other packs (no red)",
-              panel.RowBand(focused) != panel.RowBand(focused + 1) && panel.RowBand(focused).r < panel.RowBand(focused).g);
-        Check("get dust: the rest of the Shop is untouched (Remove Ads, Paragon, the other packs)",
-              panel.RowAt(0).kind == ShopRowKind.RemoveAds && !panel.RowFocused(0) && !panel.RowFocused(focused + 1) &&
-              string.IsNullOrEmpty(panel.RowAt(focused + 1).subtitle));
-        var defaultGate = ShopPanel.RewardGate;
-        ShopPanel.RewardGate = () => true;
-        var pack = SupportPurchase.Small;
-        pack.LaunchFlow = () =>
-        {
-            Check("get dust: the bonus is armed before the store sheet opens", DustOfferBonus.ArmedFor(pack));
-            SupportPurchase.Handle(new PlayPurchase { productId = pack.productId, token = "GPA.dock-link", state = PlayPurchaseState.Purchased }, (t, done) => done(true));
-            pack.EndBuy();
-        };
-        panel.RowButton(focused).onClick.Invoke();
-        Check("get dust: bought there, the pack pays 1,000 + 250 once",
-              Mathf.Approximately(StarDustLedger.Saved, balance + 1250f) && DustOfferBonus.WasPaid("GPA.dock-link") &&
-              SupportPurchase.LastGrantedMessage == "+1,000 star dust +250 bonus");
-        Check("get dust: the Shop waits for the count-up before going back", ShopPanel.IsOpen && panel.ReturnAfterReward);
-        RunFx(panel);
-        panel.StepReturn(100f);
-        Check("get dust: the count-up done, the return is armed", panel.ReturnArmed && ShopPanel.IsOpen);
-        panel.StepReturn(100f + ShopPanel.ReturnSeconds + .01f);
-        Check("get dust: ...and the Shop closes by itself, back on the dock", !ShopPanel.IsOpen && !dock.InShop && dock.ShopReturns == 1);
-        Check("get dust: the same colour is still previewed and its BUY is now gold (affordable)",
-              dock.Selected == 3 && popup.Visible && popup.CurrentMode == DockPopup.Mode.BuySkin && popup.SkinShown == 4 &&
-              popup.ButtonLabel.text == "BUY" && !popup.ShortLinkShown && popup.ButtonFill == DockArt.Gold);
-        popup.Press();
-        Check("get dust: BUY now buys it", PlayerPrefs.GetInt(ShipSkins.OwnedKey(3, 4)) == 1);
-        ShopPanel.RewardGate = defaultGate;
+        BackNavigator.Back();
+        Check("get dust: Back closes the Shop and returns to the dock's card", !ShopPanel.IsOpen && !dock.InShop && dock.ShopReturns == 2 && popup.Visible && dock.Selected == 5);
+        DustOffer.InRun = () => false;
 
-        // No pack covers the shortfall (or no store prices): the Shop still opens, nothing highlighted, no bonus.
-        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 0f);
+        // Prices, but no single priced pack covers it: the Shop (nothing highlighted, nothing armed)
         foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
-        dock.Select(5);
+        SupportPurchase.Small.SetPrice("$4.00");   // only the 1,000 pack: 1,250 never covers the ship
         float shipPrice = shopingShips.CostFor(5);
         Check("get dust: a ship the player can't afford opens on GET STAR DUST, no greyed BUY (gold, the price still shown)",
               popup.CurrentMode == DockPopup.Mode.Buy && popup.ShortLinkShown && popup.ButtonLabel.text == DockShopLink.ButtonText &&
-              popup.ButtonFill == DockArt.Gold && dock.ShortPrice == Mathf.CeilToInt(shipPrice));
+              popup.ButtonFill == DockArt.Gold && dock.ShortPrice == Mathf.CeilToInt(shipPrice) && shipPrice > 1250f);
         popup.Press();
         panel = ShopPanel.Current;
         bool anyFocus = false;
         if (panel != null) for (int i = 0; i < panel.RowCount; i++) anyFocus |= panel.RowFocused(i);
-        Check("get dust: no covering pack: the Shop opens anyway, nothing highlighted, nothing armed",
-              ShopPanel.IsOpen && !anyFocus && !DockShopLink.HasFocus && !DustOfferBonus.ArmedFor(SupportPurchase.Small));
+        Check("get dust: no pack covers it -> the Shop opens (the fallback), nothing highlighted, nothing armed, no card",
+              dock.LastGetDust == DockShopLink.Route.Shop && ShopPanel.IsOpen && !anyFocus && !DockShopLink.HasFocus &&
+              DustOfferCard.Current == null && !DustOfferBonus.ArmedFor(SupportPurchase.Small));
         BackNavigator.Back();
-        Check("get dust: Back closes the Shop and returns to the dock's card", !ShopPanel.IsOpen && dock.ShopReturns == 2 && popup.Visible && dock.Selected == 5);
+        Check("get dust: Back closes it, back on the dock's card", !ShopPanel.IsOpen && dock.ShopReturns == 3 && popup.Visible && dock.Selected == 5);
 
+        // No store prices at all: no card, no Shop -- the dock's card says STORE UNAVAILABLE
+        foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
+        dock.Select(5);
+        popup.Press();
+        Check("get dust: no store prices -> STORE UNAVAILABLE on the dock's card, no Shop, no card",
+              dock.LastGetDust == DockShopLink.Route.Unavailable && !ShopPanel.IsOpen && DustOfferCard.Current == null &&
+              message.enabled && message.text == DockShopLink.UnavailableText && popup.Visible && popup.ShortLinkShown);
+
+        if (DustOfferCard.Current != null) DustOfferCard.Current.Close();
         if (ShopPanel.Current != null) Object.DestroyImmediate(ShopPanel.Current.gameObject);
         Object.DestroyImmediate(dock.gameObject);
+        DustOffer.ResetForTests();
     }
 
     static void Home()

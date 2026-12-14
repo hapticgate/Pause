@@ -56,7 +56,7 @@ public static class DustOfferCapture
         DustOfferBonus.ResetAll();
         PlayerPrefs.DeleteKey(UpgradeOfferStore.EnabledKey);
         // Store prices as Play would localize them (the editor has no store).
-        string[] prices = { "$3.99", "$9.99", "$19.99" };
+        string[] prices = { "$3.99", "$9.99", "$19.99", "$99.99" };
         for (int i = 0; i < SupportPurchase.Packs.Length; i++)
         {
             SupportPurchase.Packs[i].SetPrice(prices[i]);

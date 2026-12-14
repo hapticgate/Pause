@@ -10,7 +10,8 @@ using UnityEngine.UI;
 //     header: SHOP + the star dust balance
 //     ADS          Remove Ads (one-time, owned/not)
 //     SHIP         Paragon (one-time; bought here, then it sits in the Space Dock)
-//     STAR DUST    the 1,000 / 3,000 / 10,000 packs (repeatable)
+//     STAR DUST    the 1,000 / 3,000 / 10,000 / 60,000 packs (repeatable; the 60,000 pack carries a BEST VALUE tag and is
+//                  left out entirely while its store product has no price: ShopRow.hidden)
 //     BOOSTERS     Dust x2, Hazard Clear and Homing Atoms (bought with star dust, no store). Each row has a held line under its
 //                  name (ON 4:32 left / OFF x3 / NOT OWNED) and, while something is held, a small pixel switch under the
 //                  buy button that turns the booster off (time frozen, nothing fires) and on again (Boosters.SetOn).
@@ -37,6 +38,7 @@ public class ShopPanel : MonoBehaviour
     public const float BoosterRowHeight = 216f;  // pad + buy button + switch tap strip (ButtonHeight) + pad
     public const float StatusHeight = 30f;
     public const float FocusPackRowHeight = 168f;   // the dock's highlighted pack: headline + its bonus line (at least)
+    public const float TagHeight = 30f, TagGap = 4f, TagMaxWidth = 170f;   // a pack's BEST VALUE tag, over its headline
     const float MenuScrimAlpha = .86f, DockScrimAlpha = .97f;
     public const float ReturnSeconds = .6f;         // opened from the dock: after a pack's count-up, back to the dock
     public const string ScrollHintLabel = "MORE BELOW";
@@ -61,6 +63,9 @@ public class ShopPanel : MonoBehaviour
         public RectTransform rt;
         public Image band, icon, button, edge;
         public Text title, sub, buttonText, iconText;
+        // pack rows with a tag (BEST VALUE): a gold plate over the headline
+        public Image tagPlate;
+        public Text tagText;
         public Button click;
         // booster rows: the held line and the on/off switch (a transparent finger-sized hit strip holding the pixel track)
         public Text status, switchLabel;
@@ -110,6 +115,11 @@ public class ShopPanel : MonoBehaviour
     public Text RowButtonText(int i) { return rows[i].buttonText; }
     public Text RowSubtitle(int i) { return rows[i].sub; }
     public Text RowTitle(int i) { return rows[i].title; }
+    // A pack's tag (BEST VALUE): its plate (null when the row has none) and whether the row is on the screen at all.
+    public RectTransform RowTag(int i) { return rows[i].tagPlate != null ? rows[i].tagPlate.rectTransform : null; }
+    public Text RowTagText(int i) { return rows[i].tagText; }
+    public bool RowShown(int i) { return rows[i].rt.gameObject.activeSelf; }
+    public RectTransform RowRect(int i) { return rows[i].rt; }
     public float ScrimAlpha { get { return scrim != null ? scrim.color.a : 0f; } }
     public Text RowStatus(int i) { return rows[i].status; }
     public Button RowSwitch(int i) { return rows[i].switchClick; }
@@ -258,6 +268,14 @@ public class ShopPanel : MonoBehaviour
         FitText(v.title, 18, 32);
         v.sub = CodexUi.NewText("Sub", v.rt, font, row.subtitle ?? "", 20, CodexUi.Muted, TextAnchor.UpperLeft, true);
         FitText(v.sub, 15, 20);
+        if (!string.IsNullOrEmpty(row.tag))
+        {
+            v.tagPlate = CodexUi.NewImage("Tag", v.rt, null, DockArt.Gold);
+            v.tagPlate.raycastTarget = false;
+            v.tagText = CodexUi.NewText("Label", v.tagPlate.rectTransform, font, row.tag, 20, AkiraPalette.Night0, TextAnchor.MiddleCenter);
+            FitText(v.tagText, 13, 20);
+            CodexUi.Stretch(v.tagText.rectTransform);
+        }
 
         v.button = CodexUi.NewImage("Buy", v.rt, CodexUi.CodexSprite("cx_button"), Color.white, true);
         v.button.raycastTarget = true;
@@ -327,6 +345,8 @@ public class ShopPanel : MonoBehaviour
     void Paint(RowView v)
     {
         var r = v.row;
+        v.rt.gameObject.SetActive(!r.hidden);
+        if (v.tagText != null) v.tagText.text = r.tag ?? "";
         v.title.text = r.title;
         v.sub.text = r.subtitle ?? "";
         v.buttonText.text = r.button ?? "";
@@ -457,6 +477,7 @@ public class ShopPanel : MonoBehaviour
             for (int k = 0; k < sectionSizes[sec]; k++, rowIndex++)
             {
                 var v = rows[rowIndex];
+                if (v.row.hidden) continue;   // (a pack with no store product yet: no gap either)
                 float h = LayoutRow(v, width);
                 SetTop(v.rt, 0f, y, width, h);
                 y += h + 14f;
@@ -522,14 +543,27 @@ public class ShopPanel : MonoBehaviour
         float textW = Mathf.Max(60f, width - textX - btnW - 2f * RowPad);
         float titleH = 44f;
         float statusH = booster ? StatusHeight : 0f;
+        // a pack's tag (BEST VALUE) sits on its own strip over the headline
+        bool tagged = pack && v.tagPlate != null && !string.IsNullOrEmpty(v.row.tag);
+        float tagH = tagged ? TagHeight + TagGap : 0f;
+        if (v.tagPlate != null)
+        {
+            v.tagPlate.gameObject.SetActive(tagged);
+            if (tagged)
+            {
+                float tagW = Mathf.Min(TagMaxWidth, textW);
+                SetRect(v.tagPlate.rectTransform, textX, RowPad, tagW, TagHeight, v.rt, true);
+            }
+        }
         float subTop = RowPad + titleH + statusH + 2f;
         if (packSub)
         {
             // the dock's highlighted pack: the headline (wrapped as it needs), the bonus line under it, the band grows to fit
             titleH = Mathf.Max(titleH, WrappedHeight(v.title, textW, v.title.fontSize) + 4f);
-            subTop = RowPad + titleH + 2f;
+            subTop = RowPad + tagH + titleH + 2f;
             h = Mathf.Max(h, subTop + WrappedHeight(v.sub, textW, v.sub.fontSize) + 4f + RowPad);
         }
+        else if (tagged) h = Mathf.Max(h, RowPad + tagH + titleH + RowPad);
         if (paragon)
         {
             // the Paragon line shrinks to its floor first, then the band grows (narrow / low-dpi views: a skinny column)
@@ -539,14 +573,14 @@ public class ShopPanel : MonoBehaviour
         float subH = Mathf.Max(24f, h - subTop - RowPad);
         if (!pack || packSub)
         {
-            SetRect(v.title.rectTransform, textX, RowPad, textW, titleH, v.rt, true);
+            SetRect(v.title.rectTransform, textX, RowPad + tagH, textW, titleH, v.rt, true);
             SetRect(v.sub.rectTransform, textX, subTop, textW, subH, v.rt, true);
             v.title.alignment = TextAnchor.LowerLeft;
         }
         if (pack && !packSub)
         {
-            // pack rows have only the headline, centred on the row
-            SetRect(v.title.rectTransform, textX, RowPad, textW, h - 2f * RowPad, v.rt, true);
+            // pack rows have only the headline, centred on the row (under the tag, when there is one)
+            SetRect(v.title.rectTransform, textX, RowPad + tagH, textW, h - 2f * RowPad - tagH, v.rt, true);
             v.title.alignment = TextAnchor.MiddleLeft;
             SetRect(v.sub.rectTransform, textX, h - RowPad, textW, 1f, v.rt, true);
         }
@@ -634,7 +668,7 @@ public class ShopPanel : MonoBehaviour
         Layout();
         for (int i = 0; i < rows.Count; i++)
         {
-            if (rows[i].row.pack != pack) continue;
+            if (rows[i].row.pack != pack || rows[i].row.hidden) continue;
             float rowTop = -rows[i].rt.anchoredPosition.y;
             float range = content.sizeDelta.y - viewport.rect.height;
             if (range > 0f) scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01((rowTop - 60f) / range);
@@ -888,7 +922,7 @@ public class ShopPanel : MonoBehaviour
     {
         var sb = new System.Text.StringBuilder();
         foreach (var r in fresh)
-            sb.Append((int)r.state).Append(r.button).Append(r.title).Append(r.status).Append(r.switchedOn ? '1' : '0').Append('|');
+            sb.Append((int)r.state).Append(r.button).Append(r.title).Append(r.status).Append(r.switchedOn ? '1' : '0').Append(r.hidden ? 'h' : 's').Append('|');
         sb.Append(AppleStoreRouter.Restoring ? 'R' : 'r').Append(Mathf.FloorToInt(StarDustLedger.Saved));
         return sb.ToString();
     }

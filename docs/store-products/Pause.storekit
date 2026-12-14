@@ -18,7 +18,7 @@
       "type": "NonConsumable"
     },
     {
-      "displayPrice": "3.99",
+      "displayPrice": "9.99",
       "familyShareable": false,
       "internalID": "5EFD2E66-45FA-465C-ACD1-86C23D89093D",
       "localizations": [
@@ -75,6 +75,21 @@
       ],
       "productID": "stardust_6000",
       "referenceName": "10,000 Star Dust",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "99.99",
+      "familyShareable": false,
+      "internalID": "6A0B3C1E-60D0-4E4B-9C3A-60000D0571AB",
+      "localizations": [
+        {
+          "description": "60,000 star dust to spend in the game.",
+          "displayName": "60,000 Star Dust",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "stardust_60000",
+      "referenceName": "60,000 Star Dust",
       "type": "Consumable"
     }
   ],

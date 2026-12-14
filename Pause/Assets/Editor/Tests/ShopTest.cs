@@ -324,12 +324,20 @@ public static class ShopTest
         string need = (shopingShips.CostFor(poor) - 100f).ToString("N0");
         Check("the player is told they can't afford it (\"" + message.text + "\", expected NEED " + need + " MORE)",
               message.enabled && message.text.Contains("NEED") && message.text.Contains(need));
-        // ... and the card's tap then opens the Shop over the dock, still buying nothing.
+        // ... and the card's tap then takes the dock's GET STAR DUST route (DockShopLink.Tap: the pack card when a priced pack
+        // covers the shortfall, the Shop when none does, STORE UNAVAILABLE with no store prices -- each route's own checks
+        // are DustOfferTest's and ShopScreenTest's), still buying nothing.
         dock.popup.SkipShortLinkGuard();
         dock.popup.Press();
-        Check("GET STAR DUST opens the Shop over the dock and buys nothing",
-              ShopPanel.IsOpen && dock.InShop && PlayerPrefs.GetString("boughtship" + poor) != "True" &&
+        var route = dock.LastGetDust;
+        bool routed = route == DockShopLink.Route.Card ? DustOfferCard.Current != null && !ShopPanel.IsOpen
+                    : route == DockShopLink.Route.Shop ? ShopPanel.IsOpen && dock.InShop && DustOfferCard.Current == null
+                    : route == DockShopLink.Route.Unavailable && !ShopPanel.IsOpen && DustOfferCard.Current == null &&
+                      message.enabled && message.text == DockShopLink.UnavailableText;
+        Check("GET STAR DUST takes the dock's dust route (" + route + ") and buys nothing",
+              routed && PlayerPrefs.GetString("boughtship" + poor) != "True" &&
               Mathf.Approximately(PlayerPrefs.GetFloat("PlayerCurrecny"), 100f));
+        if (DustOfferCard.Current != null) DustOfferCard.Current.Close();
         if (ShopPanel.Current != null)
         {
             ShopPanel.Current.Close();

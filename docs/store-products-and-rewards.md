@@ -11,13 +11,21 @@ Status of the Apple side: StoreKit 2 code exists (section 5); the App Store Conn
 
 The three star dust packs pay more from 1.3.0 (`SupportPurchase.Small/Large/Huge`): **$3.99 -> 1,000**, **$9.99 -> 3,000**, **$19.99 -> 10,000** (were 850 / 2,500 / 6,000). Product ids and internal pack ids keep their old names (`support_developer_850`, `support_developer_2500`, `stardust_6000`; `support850` etc.), so no store product changes and old purchases still route. In-game labels, toasts and the dust offer read the new amounts from the pack table (offer bonus +25% rounded up: 250 / 750 / 2,500). **Still to do by hand:** rename the store-side display names and descriptions ("850 Star Dust" -> "1,000 Star Dust", "2,500" -> "3,000", "6,000" -> "10,000") in the Play Console and App Store Connect; the section 0 / 1 records below keep the old names as history.
 
+## 0b. The $99.99 60,000 pack, and GET STAR DUST's purchase card (2026-12-13)
+
+A fourth star dust pack: **$99.99 -> 60,000** (600 dust per dollar, the best value; the others are about 250, 300 and 500), product id **`stardust_60000`**, repeatable and consumed exactly like the other packs (`SupportPurchase.Mega`, the last row of `SupportPurchase.Packs`, after the 10,000 pack; Shop order the same). It is real-money dust: every grant goes into `IapDustLedger` in full, so a season reset refunds it at 100% like the other packs. The dust offer may recommend it like any pack; its offer bonus is 25% rounded up, **15,000**. In the Shop it wears a **BEST VALUE** tag (`Pack.tag`, drawn by `ShopPanel` over the row's headline).
+
+**Shipping the code before the store product exists is safe.** The pack is `hideWithoutPrice`: while the store returns no price for `stardust_60000` (the product not created yet; Play leaves an unknown id out of the details answer, StoreKit 2's `Product.products(for:)` leaves it out of its list), `Pack.Hidden` is true, the Shop leaves its row out entirely (no UNAVAILABLE row, no gap), it is not `Available`, so it can never be bought or recommended by the offer or by GET STAR DUST. The other three packs keep today's rule (no price -> an UNAVAILABLE row). A missing price for this pack also does not force Play to re-query product details on every focus return (`PlayBilling.AnySupportPriceMissing` skips it); once the product is live the next query (at the latest the next launch) brings its price and the row appears. Tests: `SupportPurchaseTest`, `IapDustLedgerTest`, `DustOfferTest`, `ShopScreenTest` (four packs on every ScreenFit device, starting with a 480x854 phone), `AppleStoreTest` (six products). The store products were created on 2026-12-13 (section 7: what was done, what is left).
+
+The dock's **GET STAR DUST** (a short BUY in the Space Dock) now opens the "short on stardust" purchase card right over the dock instead of the whole Shop (`Shop/DockShopLink.cs`): the smallest priced pack whose dust + 25% covers the shortfall, its store price, pack dust and bonus as separate numbers, "ENOUGH FOR <what was tapped>", BUY (arms the bonus, opens the Play / App Store sheet) and NOT NOW at the same size. When the dust lands the dock re-shows the item, now affordable. No pacing on that path (the player asked), never in a run or in developer mode (those open the Shop as before), never on top of another card. Store prices but no single pack covers it: the Shop opens as before. No store prices at all: the dock card says STORE UNAVAILABLE.
+
 ## 0. Free-with-ads update (2026-11-02)
 
 Pause is moving to a free game with ads (tracker: `monetization/ads-free-tracker.md`). Product changes, code in PR "feat/iap-remove-ads-and-dust-pack":
 
 | Product ID | Type | Price | Name (Play Console, set by the user) | Grant |
 |---|---|---|---|---|
-| `me.hapticgate.pause.remove_ads` (new) | one-time, permanent | target $4 (shows USD 3.99) | "Support the devs by removing the ads" | permanent ad-free entitlement (`AdFree.IsActive`) |
+| `me.hapticgate.pause.remove_ads` (new) | one-time, permanent | target $4 (shows USD 3.99); USD 9.99 since 2026-12-13 (section 7.1) | "Support the devs by removing the ads" | permanent ad-free entitlement (`AdFree.IsActive`) |
 | `stardust_6000` (new) | repeatable, consumed | USD 20.00 | "6,000 Star Dust" | +6,000 star dust |
 | `support_developer_2500` (id can't change) | repeatable | USD 10.00 | renamed "2,500 Star Dust" | +2,500 star dust |
 | `support_developer_850` (id can't change) | repeatable | target $4 (USD 3.99) | renamed "850 Star Dust" | +850 star dust |
@@ -75,6 +83,7 @@ Paragon is a real-money ship: it ranks on the leaderboards like any other ship, 
 | 1,000 pack ($3.99) | `support_developer_850` (`SupportPurchase.Small`, 1,000 dust since 1.3.0) | `Billing/SupportPurchase.cs` |
 | 3,000 pack ($9.99) | `support_developer_2500` (`SupportPurchase.Large`, 3,000 dust since 1.3.0) | `Billing/SupportPurchase.cs` |
 | 10,000 pack ($19.99) | `stardust_6000` (`SupportPurchase.Huge`, 10,000 dust since 1.3.0) | `Billing/SupportPurchase.cs` |
+| 60,000 pack ($99.99) | `stardust_60000` (`SupportPurchase.Mega`, hidden until the store has a price, section 0b) | `Billing/SupportPurchase.cs` |
 | Remove Ads | `RemoveAdsPurchase.ProductId` = `me.hapticgate.pause.remove_ads` | `Billing/RemoveAdsPurchase.cs` |
 | Pre-reg | `PreRegistrationReward.ProductId` (`Billing/PreRegistrationReward.cs:24`), `DustAmount = 100` | `Billing/PreRegistrationReward.cs` |
 
@@ -113,10 +122,11 @@ Apple product ids are free-form per app, so the Play ids are reused unchanged: o
 | Reference name | Product ID | Type | Suggested price point (USD) | Display name | Description |
 |---|---|---|---|---|---|
 | Paragon Ship | `me.hapticgate.pause.ship_paragon` | Non-Consumable | 4.99 | Paragon Ship | Unlock the premium Paragon ship. |
-| Remove Ads | `me.hapticgate.pause.remove_ads` | Non-Consumable | 3.99 | Remove Ads | Remove all forced ads, forever. |
+| Remove Ads | `me.hapticgate.pause.remove_ads` | Non-Consumable | 9.99 (was 3.99 until 2026-12-13) | Remove Ads | Remove all forced ads, forever. |
 | Star Dust 850 | `support_developer_850` | Consumable | 3.99 | 1,000 Star Dust | 1,000 star dust to spend in the game. |
 | Star Dust 2500 | `support_developer_2500` | Consumable | 9.99 | 3,000 Star Dust | 3,000 star dust to spend in the game. |
 | Star Dust 6000 | `stardust_6000` | Consumable | 19.99 | 10,000 Star Dust | 10,000 star dust to spend in the game. |
+| 60,000 Star Dust | `stardust_60000` | Consumable | 99.99 | 60,000 Star Dust | 60,000 star dust to spend in the game. |
 
 Notes:
 - Apple prices come from its own price points; the nearest US points are used above (Play's 10.00 and 20.00 become 9.99 and 19.99). Keep value per dust consistent across the three packs. Pick the same or comparable points for other territories, or accept Apple's auto-conversion.
@@ -129,7 +139,7 @@ Notes:
 Decision: **skip it on iOS.** Apple has pre-orders, not pre-registration with an item reward, and there is no verified way to detect a pre-order in the app. If an early-adopter gift is wanted later, do it app-side (not tied to Apple) or as an offer-code consumable (TO VERIFY availability); both are out of this change.
 
 ### 5.4 Testing
-1. **Xcode StoreKit configuration file (local, no App Store Connect needed):** [store-products/Pause.storekit](store-products/Pause.storekit) holds the five products above with the same ids, types and prices. Build iOS from Unity, open the generated Xcode project, Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > pick that file (copy it next to the project if Xcode wants it inside). Run on a device or simulator: the Shop prices appear, purchases succeed without payment, and Xcode's Debug > StoreKit > Manage Transactions can approve/decline Ask to Buy, refund (revoke) a transaction, delete a non-consumable (to try Restore) and make a purchase fail. The file's `identifier` is arbitrary; regenerate in Xcode if it complains about the format version.
+1. **Xcode StoreKit configuration file (local, no App Store Connect needed):** [store-products/Pause.storekit](store-products/Pause.storekit) holds the six products above with the same ids, types and prices. Build iOS from Unity, open the generated Xcode project, Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > pick that file (copy it next to the project if Xcode wants it inside). Run on a device or simulator: the Shop prices appear, purchases succeed without payment, and Xcode's Debug > StoreKit > Manage Transactions can approve/decline Ask to Buy, refund (revoke) a transaction, delete a non-consumable (to try Restore) and make a purchase fail. The file's `identifier` is arbitrary; regenerate in Xcode if it complains about the format version.
 2. **Sandbox tester (real App Store Connect products):** App Store Connect > Users and Access > Sandbox > Testers: create a tester with a fresh email. On the device: Settings > Developer (appears after a run from Xcode) > Sandbox Apple Account, or sign in when the purchase sheet asks. Products must exist in App Store Connect first (Ready to Submit is enough) and the Paid Applications Agreement must be active, then run a TestFlight or Xcode build with a distribution/development profile. Sandbox purchases are free; test: buy each pack twice (dust adds up), buy Paragon and Remove Ads, delete and reinstall the app then tap RESTORE PURCHASES, and turn on "Ask to Buy" for the tester family member to see the pending path.
 3. CI covers only the platform-independent half (`AppleStoreTest`, the Shop restore layout in `ShopScreenTest`). The Swift file and `AppStoreBilling` only compile in an iOS build, so the first local iOS build is the compile check.
 
@@ -141,3 +151,17 @@ Decision: **skip it on iOS.** Apple has pre-orders, not pre-registration with an
 5. StoreKit path: Unity IAP package or a small native StoreKit 2 plugin (the Android side deliberately avoids Unity IAP)?
 6. Need a 1024 art variant for the 850 pack and for Apple's promotional images?
 7. Unverified here: the pack 850 art file (not provided), and the state of PR #262 (open, not merged).
+
+## 7. The 60,000 pack in the stores
+
+The code ships first (section 0b): without a store price the pack is simply not shown, so the order of code and store work does not matter.
+
+### 7.1 Done on 2026-12-13 (by the user)
+- **Google Play Console:** one-time product `stardust_60000`, name "60,000 Star Dust", description "60,000 star dust to spend in the game. Can be bought as many times as you like.", purchase option `buy` (Buy type), **Active**, 174 countries/regions, US price **USD 99.99**. Nothing is marked consumable on Play: the game consumes it after the grant (`PlayBilling`), so it can be bought again.
+- **App Store Connect:** consumable `stardust_60000` (Apple ID 6846921241), reference and display name "60,000 Star Dust", description "60,000 star dust to spend in the game.", 175 countries/regions, **USD 99.99**, status **Prepare for Submission**.
+- **Remove Ads** (`me.hapticgate.pause.remove_ads`) price raised from USD 3.99 to **USD 9.99** in the US on both stores (Play: bulk 10 USD, charm-rounded to 9.99; Apple: a global price change, effective now). The game shows the store's localized price, so no code changed.
+
+### 7.2 Still to do
+1. **Apple review screenshot** for `stardust_60000` (required; Apple rejects an IAP without one): an iPhone screenshot of Shop > STAR DUST with the "+60,000 STAR DUST" row and its BEST VALUE tag. The row only appears once the store has a price, so capture it from an Xcode run using the StoreKit configuration file ([store-products/Pause.storekit](store-products/Pause.storekit), which includes `stardust_60000` at 99.99; section 5.4), or from a sandbox/TestFlight build now that the product exists. Upload it under the product's Review Information, with the review note `Grants 60000 star dust. Shop > STAR DUST, the BEST VALUE row.` (also in `scripts/appstoreconnect/data/iap_products.json`).
+2. **Submit it with the 1.4.1 app version:** on the 1.4.1 version page, "In-App Purchases and Subscriptions" > add `stardust_60000`, then submit the version (a first-time IAP is reviewed together with a version).
+3. **Check on devices** once live: Play (the Flip 7, a build from the store or internal testing) and iOS (sandbox tester): the Shop shows the row with BEST VALUE and the store's price; a purchase pays 60,000 and can be repeated. Play caches product details for a while, and the game picks up a new price at the next details query (at the latest the next launch).
