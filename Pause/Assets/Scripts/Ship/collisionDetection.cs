@@ -117,9 +117,19 @@ public class collisionDetection : MonoBehaviour {
     {
         if (!RunLevel.Active) return;
         RunLevel.OnDustCaught(size);
+        DustTally.OnCaught(DustTally.QuartersOf(size), transform.position);   // the "+N" over the ship
         DustStreak.OnCatch(size);
         LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
         DustDrops.OnPieceCaught(piece);
+    }
+
+    // Where a caught 1 / 3 / 5's score "+N" pops: at the piece -- but not with dust level-ups on, where the caught dust's
+    // running total over the ship (DustTally) is its number; a second amber "+N" over the piece would only be clutter.
+    // (The points are paid either way.)
+    static Vector3? DustScorePopupAt(Collider2D hit)
+    {
+        if (RunLevel.Active) return null;
+        return hit.transform.position;
     }
 
     // DUST LEVEL-UPS: a FRACTION was caught (0.25 / 0.5 / 0.75, DustBitPickup). The level gets its face value in quarters;
@@ -128,6 +138,7 @@ public class collisionDetection : MonoBehaviour {
     void bitCaught(DustBitPickup bit)
     {
         RunLevel.OnQuartersCaught(bit.quarters);
+        DustTally.OnCaught(bit.quarters, transform.position);   // the "+0.25" over the ship
         for (int whole = DustDrops.BankQuarters(bit.quarters); whole > 0; whole--) awardDust(smallStarValue);
         DustStreak.OnCatch(DustSize.Small);
         LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
@@ -517,7 +528,7 @@ public class collisionDetection : MonoBehaviour {
             {
                 awardDust(smallStarValue);
                 starCaught(DustSize.Small, hit.gameObject);
-                RunScore.OnDust(DustSize.Small, hit.transform.position);
+                RunScore.OnDust(DustSize.Small, DustScorePopupAt(hit));
                 BoostUltimate(dust: true);
                 SecretPowerController.OnDust(large: false);
                 Pooled.Destroy(hit.gameObject);   // (pooled pickups go back to their pool: PrefabPool)
@@ -526,7 +537,7 @@ public class collisionDetection : MonoBehaviour {
             {
                 awardDust(mediumStarValue);
                 starCaught(DustSize.Medium, hit.gameObject);
-                RunScore.OnDust(DustSize.Medium, hit.transform.position);
+                RunScore.OnDust(DustSize.Medium, DustScorePopupAt(hit));
                 BoostUltimate(dust: true);
                 SecretPowerController.OnDust(DustSize.Medium);
                 Pooled.Destroy(hit.gameObject);
@@ -535,7 +546,7 @@ public class collisionDetection : MonoBehaviour {
             {
                 awardDust(largeStarValue);
                 starCaught(DustSize.Large, hit.gameObject);
-                RunScore.OnDust(true, hit.transform.position);
+                RunScore.OnDust(true, DustScorePopupAt(hit));
                 BoostUltimate(dust: true, bright: true);
                 SecretPowerController.OnDust(large: true);
                 Pooled.Destroy(hit.gameObject);   // (pooled pickups go back to their pool: PrefabPool)
