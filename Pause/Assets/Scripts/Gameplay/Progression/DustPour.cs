@@ -98,19 +98,68 @@ public static class DustPour
     }
 }
 
+// THE LINGER (user, 2026-12-14: "star dust that gets poured out is passing the player too quick for them to catch it and
+// collect, let it linger longer before it goes away"). Before, a piece rode the board's scroll at full world speed from
+// the moment its body died (moveItemEnmInStrightLine: 30 x speed u/s, 7.5-10.5 u/s at cruise) and was gone off the bottom
+// a second or so later. Now:
+//
+//   DRAG     from the moment it pours, a piece's share of the board's scroll eases from 1 down to DriftShare (a strong
+//            drag, time constant DragSeconds): it hovers near where it landed and drifts slowly down with the world.
+//   LIFE     LingerSeconds after it lands it is gone (back to its pool) -- unless the screen's bottom took it first.
+//   BLINK    its last BlinkSeconds it blinks (stepped, quicker at the very end), still catchable: a warning, not a fade.
+//   MAGNET   a piece the magnet holds (its mover switched off) is pulled at the magnet's own speed and does not age.
+//
+// Pure numbers here (tests, the sim); DustPourPiece applies them.
+public static class DustLinger
+{
+    public const float DriftShare = .2f;      // x the board's scroll, once the drag has set in (was 1: full speed)
+    public const float DragSeconds = .3f;     // the drag's time constant: 1 -> DriftShare
+    public const float LingerSeconds = 4.5f;  // s on the board after it lands (was: until the scroll took it off, ~1 s)
+    public const float BlinkSeconds = 1.5f;   // the last part of it: blinking
+    public const float BlinkHz = 6f, BlinkFastHz = 12f, BlinkFastSeconds = .5f;   // on/off cycles a second; quicker at the end
+
+    // The share of the board's scroll a piece rides, `age` s after its pour began.
+    public static float Drift(float age)
+    {
+        if (age <= 0f) return 1f;
+        return DriftShare + (1f - DriftShare) * Mathf.Exp(-age / DragSeconds);
+    }
+
+    // s from the pour's start to gone: the pour, then LingerSeconds.
+    public static float Life(DustPour.Launch l) { return l.Done + LingerSeconds; }
+    public static bool Expired(DustPour.Launch l, float age) { return age >= Life(l); }
+
+    // Is it drawn at `age`? Always, until its last BlinkSeconds; then on and off (stepped, so pixel-crisp: no alpha).
+    public static bool Visible(DustPour.Launch l, float age)
+    {
+        float left = Life(l) - age;
+        if (left > BlinkSeconds) return true;
+        if (left <= 0f) return false;
+        float since = BlinkSeconds - left, hz = left <= BlinkFastSeconds ? BlinkFastHz : BlinkHz;
+        return Mathf.Repeat(since * hz, 1f) < .5f;
+    }
+}
+
 // One pooled piece's pour (added to the star pickups as they are built, with the flag on): moves it by the pour's
-// formula, on the world's clock (a pause freezes it), until it has settled. Transform only; nothing allocated.
+// formula, on the world's clock (a pause freezes it), until it has settled; then it lingers (DustLinger: the drag on the
+// board's scroll, the blink, gone after LingerSeconds). Transform only; nothing allocated.
 public sealed class DustPourPiece : MonoBehaviour, IPoolReset
 {
     DustPour.Launch launch;
     Vector3 baseScale;
     Vector2 applied;
     float age;
-    bool pouring, scaleKnown;
+    bool pouring, lingering, scaleKnown;
     Collider2D body;
     SpriteRenderer art, ghost;
+    Behaviour mover;
 
     public bool Pouring { get { return pouring; } }
+    // Poured, landed, and still on the board (it drags and, near its end, blinks).
+    public bool Lingering { get { return lingering; } }
+    // The share of the board's scroll it rides now (moveItemEnmInStrightLine): 1 unless it was poured.
+    public float DriftShare { get { return pouring || lingering ? DustLinger.Drift(age) : 1f; } }
+    public bool Drawn { get { return art == null || art.enabled; } }
     public float Age { get { return age; } }
     public DustPour.Launch Flight { get { return launch; } }
     public SpriteRenderer Ghost { get { return ghost; } }
@@ -128,6 +177,7 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         if (art != null) return;
         art = GetComponent<SpriteRenderer>();
         body = GetComponent<Collider2D>();
+        mover = GetComponent<moveItemEnmInStrightLine>();
         // the trail: one ghost of the piece, where it was a moment ago (shown only in the air)
         var g = new GameObject("Trail");
         g.transform.SetParent(transform, false);
@@ -142,7 +192,8 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         transform.localRotation = Quaternion.identity;
         if (body != null) body.enabled = true;
         if (ghost != null) ghost.enabled = false;
-        pouring = false;
+        if (art != null) art.enabled = true;
+        pouring = false; lingering = false;
     }
 
     // The piece is on the death point (DustDrops put it there): it pours from here.
@@ -150,7 +201,8 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
     {
         Wire();
         if (!scaleKnown) { baseScale = transform.localScale; scaleKnown = true; }
-        launch = l; age = 0f; applied = Vector2.zero; pouring = true;
+        launch = l; age = 0f; applied = Vector2.zero; pouring = true; lingering = false;
+        if (art != null) art.enabled = true;
         if (art != null && ghost != null)
         {
             ghost.sprite = art.sprite; ghost.sortingLayerID = art.sortingLayerID; ghost.sortingOrder = art.sortingOrder - 1;
@@ -161,18 +213,36 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
 
     void Update()
     {
-        if (!pouring) return;
+        if (!pouring && !lingering) return;
         float dt = Time.deltaTime;
         if (dt > 0f) Step(dt);
     }
 
-    // One frame of the pour (public: tests and headless sims step it).
-    public void Step(float dt)
+    // One frame of the pour, then of the linger (public: tests and headless sims step it). False once it has expired
+    // (and gone back to its pool).
+    public bool Step(float dt)
     {
-        if (!pouring) return;
+        if (pouring)
+        {
+            age += dt;
+            Apply();
+            if (DustPour.Settled(launch, age)) Finish();
+            return true;
+        }
+        if (!lingering) return true;
+        // (held by the magnet, its mover off: it is on its way into the hull and does not age)
+        if (mover != null && !mover.enabled) { if (art != null && !art.enabled) art.enabled = true; return true; }
         age += dt;
-        Apply();
-        if (DustPour.Settled(launch, age)) Finish();
+        if (DustLinger.Expired(launch, age))
+        {
+            lingering = false;
+            if (art != null) art.enabled = true;
+            Pooled.Remove(gameObject);   // (back to its pool)
+            return false;
+        }
+        bool show = DustLinger.Visible(launch, age);
+        if (art != null && art.enabled != show) art.enabled = show;
+        return true;
     }
 
     void Apply()
@@ -199,7 +269,7 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
 
     void Finish()
     {
-        pouring = false;
+        pouring = false; lingering = true;
         transform.localScale = baseScale;
         transform.localRotation = Quaternion.identity;
         if (body != null) body.enabled = true;

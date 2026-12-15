@@ -25,6 +25,9 @@ public class moveItemEnmInStrightLine : MonoBehaviour, IMovementFootprint, IPool
     AtomWander wander;
     AtomHoming homing;
     bool atomChecked;
+    // A poured piece of star dust (DustPourPiece) rides only its share of the scroll: it lingers (DustLinger).
+    DustPourPiece pour;
+    bool pourChecked;
 
     // The enemy's behaviour, when it has one: its envelope widens the sweep.
     [System.NonSerialized] public EnemyBrain brain;
@@ -50,6 +53,8 @@ public class moveItemEnmInStrightLine : MonoBehaviour, IMovementFootprint, IPool
         wander = null;
         homing = null;
         atomChecked = false;
+        pourChecked = false;
+        pour = null;
         station = false;
         brain = null;
     }
@@ -77,7 +82,9 @@ public class moveItemEnmInStrightLine : MonoBehaviour, IMovementFootprint, IPool
         if (station) return true;
         if (wander == null)
         {
-            transform.Translate(new Vector2(0, -1) * worldSpeed * dt * 30);
+            if (!pourChecked) { pourChecked = true; TryGetComponent(out pour); }
+            float share = pour != null ? pour.DriftShare : 1f;
+            transform.Translate(new Vector2(0, -1) * worldSpeed * dt * 30 * share);
             return true;
         }
 

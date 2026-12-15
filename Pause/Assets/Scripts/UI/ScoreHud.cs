@@ -460,6 +460,7 @@ public partial class ScoreHud : MonoBehaviour
     void OnEnable()
     {
         RunScore.Scored += OnScored;
+        DustTally.Caught += OnDustCaught;
         DeathCrash.DominoKill += OnDominoKill;
         DeathCrash.MegaDominoStarted += OnMegaDomino;
         DeathCrash.DeathCombo += OnDeathCombo;
@@ -469,6 +470,7 @@ public partial class ScoreHud : MonoBehaviour
     void OnDisable()
     {
         RunScore.Scored -= OnScored;
+        DustTally.Caught -= OnDustCaught;
         DeathCrash.DominoKill -= OnDominoKill;
         DeathCrash.MegaDominoStarted -= OnMegaDomino;
         DeathCrash.DeathCombo -= OnDeathCombo;
@@ -877,6 +879,7 @@ public partial class ScoreHud : MonoBehaviour
     void BuildPopups()
     {
         BuildFusionPopup();
+        BuildDustTally();
         popups = new Popup[PopupPool];
         for (int i = 0; i < popups.Length; i++)
         {
@@ -1010,6 +1013,7 @@ public partial class ScoreHud : MonoBehaviour
     public void StepPopups(float dt)
     {
         StepFusionPopup(dt);
+        StepDustTally(dt);
         if (popups == null) return;
         for (int i = 0; i < popups.Length; i++)
         {
