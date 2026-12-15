@@ -16,8 +16,8 @@ public class MarketingAutopilot : MonoBehaviour
             enabled_ = value;
             if (value)
             {
-                TouchInput.PressedOverride = () => !frozen;
-                TouchInput.PositionOverride = FingerScreenPos;
+                TouchInput.PressedOverride = FingerPressed;
+                TouchInput.PositionOverride = FingerPosition;
             }
             else
             {
@@ -138,6 +138,7 @@ public class MarketingAutopilot : MonoBehaviour
             return;
         }
         if (!hasPending || BossEncounter.Running || WorldEntry.Active || !shipFound) return;
+        if (DronePicks.HoldsWorld || pickStage != 0 || pullT >= 0f) return;
         pendingWait += dt;
         Move m = pending;
         // approach: red atom or an enemy must be on screen; an Escape waits for something dangerous in the lane
@@ -191,6 +192,8 @@ public class MarketingAutopilot : MonoBehaviour
     {
         if (!enabled_) return;
         PauseMoveStep(Mathf.Min(Time.unscaledDeltaTime, .1f));
+        PickStep(Mathf.Min(Time.unscaledDeltaTime, .1f));
+        PullStep(Mathf.Min(Time.unscaledDeltaTime, .1f));
         // never lose a take to a death: refill hearts when one hit from the end
         if (collisionDetection.MAXLIFE > 1 && collisionDetection.lifeCounter >= collisionDetection.MAXLIFE - 1)
             collisionDetection.lifeCounter = 0;
@@ -237,6 +240,136 @@ public class MarketingAutopilot : MonoBehaviour
         cachedScreen = new Vector2(sp.x, sp.y);
         return cachedScreen;
     }
+
+    // ---- MC_LEVELS12: the pick screen and the pull-back trigger, played by the same virtual finger ----
+
+    public bool HandlePicks;            // tap a card (and REROLL while RerollBudget lasts) when a pick is up
+    public int RerollBudget;
+    public float PickReadSeconds = 2.6f;
+    public bool AutoPull;               // pull back to fire a banked ultimate
+    public bool PreferCombo;            // MC_FUSION: take a FUSION card before anything else
+    public System.Action<string> OnEvent;
+    int pickStage;                      // 0 none, 1 finger up (reading), 2 pressed on the target, 3 released
+    float pickT, pickWait;
+    int pickTarget, seenOpened = -1;
+    bool pickRerolled;
+    DronePickView pickView;
+    float pullT = -1f, pullCooldown, pullOffset;
+    static readonly System.Reflection.FieldInfo pullWantedField =
+        typeof(ShipPowerController).GetField("pullWanted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+    bool FingerPressed()
+    {
+        if (HandlePicks && pickStage != 0) return pickStage == 2;
+        return !frozen;
+    }
+
+    Vector2 FingerPosition()
+    {
+        if (HandlePicks && pickStage != 0) return PickScreenPoint(pickTarget);
+        Vector2 p = FingerScreenPos();
+        if (pullOffset != 0f && Camera.main != null)
+        {
+            float pxPerUnit = Screen.height / (2f * Camera.main.orthographicSize);
+            p.y += pullOffset * pxPerUnit;
+        }
+        return p;
+    }
+
+    Vector2 PickScreenPoint(int target)
+    {
+        if (pickView == null) pickView = Object.FindFirstObjectByType<DronePickView>();
+        if (pickView == null) return new Vector2(Screen.width * .5f, Screen.height * .5f);
+        RectTransform rt = target == DronePickView.RerollIndex ? pickView.RerollBox : pickView.Row(Mathf.Clamp(target, 0, 2));
+        return RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+    }
+
+    int ChooseCard()
+    {
+        var cards = DronePicks.Cards;
+        if (cards == null || cards.Length == 0) return 0;
+        PickKind[] order = { PickKind.Recruit, PickKind.NewType, PickKind.Combo, PickKind.LevelUp, PickKind.Mastery, PickKind.Dust };
+        if (PreferCombo)
+            for (int i = 0; i < cards.Length; i++)
+                if (cards[i].kind == PickKind.Combo) return i;
+        foreach (var k in order)
+            for (int i = 0; i < cards.Length; i++)
+                if (cards[i].kind == k) return i;
+        return 0;
+    }
+
+    void PickStep(float dt)
+    {
+        if (!HandlePicks) return;
+        if (!DronePicks.IsOpen)
+        {
+            if (pickStage != 0) { pickStage = 0; if (OnEvent != null) OnEvent("pick_closed"); }
+            return;
+        }
+        if (DronePicks.Opened != seenOpened)
+        {
+            seenOpened = DronePicks.Opened; pickStage = 1; pickT = 0f; pickWait = PickReadSeconds; pickRerolled = false;
+            pickTarget = ChooseCard();
+            // a little run dust (and a pause) at once, so the REROLL button is live from the first frame of the pick
+            if (RerollBudget > 0)
+            {
+                if (score.pauseCounter < DronePicks.RerollPauseCost) score.pauseCounter = DronePicks.RerollPauseCost + 1;
+                if (!DronePicks.RerollHasDust) StarDustLedger.Earn(DronePicks.RerollCost - score.RunDust + 6f);
+            }
+            if (OnEvent != null) OnEvent("pick_open");
+        }
+        pickT += dt;
+        if (pickStage == 1)
+        {
+            if (pickT < pickWait || !DronePickView.Landed(Time.unscaledTime - DronePicks.OpenedAt)) return;
+            pickTarget = ChooseCard();
+            if (RerollBudget > 0 && !pickRerolled)
+            {
+                if (score.pauseCounter < DronePicks.RerollPauseCost) score.pauseCounter = DronePicks.RerollPauseCost + 1;
+                if (DronePicks.CanReroll) pickTarget = DronePickView.RerollIndex;
+                else Debug.Log("[MarketingCapture] reroll refused: dust " + score.RunDust + " cost " + DronePicks.RerollCost);
+            }
+            pickStage = 2; pickT = 0f;
+        }
+        else if (pickStage == 2)
+        {
+            if (pickT >= .16f) { pickStage = 3; pickT = 0f; }
+        }
+        else if (pickStage == 3 && pickT >= .08f)
+        {
+            if (pickTarget == DronePickView.RerollIndex)
+            {
+                pickRerolled = true; RerollBudget--;
+                if (OnEvent != null) OnEvent("reroll");
+                pickStage = 1; pickT = 0f; pickWait = PickReadSeconds * .85f;
+            }
+            else if (pickT >= .5f) { pickStage = 1; pickT = 0f; pickWait = .4f; }   // (the tap missed: try again)
+        }
+    }
+
+    void PullStep(float dt)
+    {
+        if (pullCooldown > 0f) pullCooldown -= dt;
+        var ctl = ShipPowerController.Instance;
+        if (pullT < 0f)
+        {
+            if (!AutoPull || ctl == null || ctl.Banked <= 0 || pullCooldown > 0f || frozen || hasPending || pickStage != 0 ||
+                DronePicks.HoldsWorld || WorldEntry.Active || !shipFound || Time.timeScale <= 0f) return;
+            pullT = 0f;
+            if (OnEvent != null) OnEvent("pull");
+        }
+        int before = ctl != null ? ctl.PullsFired : 0;
+        pullT += dt;
+        const float down = .11f, back = .45f;
+        if (pullT < down) pullOffset = -1.5f * (pullT / down);
+        else if (pullT < down + back) pullOffset = -1.5f * (1f - (pullT - down) / back);
+        else { pullOffset = 0f; pullT = -1f; pullCooldown = 3f; return; }
+        // the gesture is real; should the editor's millimetre guess miss it, the trigger is set the way a recognised pull sets it
+        if (pullT >= down && pullT - dt < down && ctl != null && ctl.PullsSeen == pullsSeenAtStart && pullWantedField != null && ctl.Banked > 0)
+            pullWantedField.SetValue(ctl, ShipPowerController.PullBufferSeconds);
+        if (pullT - dt <= 0f && ctl != null) pullsSeenAtStart = ctl.PullsSeen;
+    }
+    int pullsSeenAtStart;
 
     float ThreatCost(float x, float shipY)
     {

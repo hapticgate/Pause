@@ -59,20 +59,84 @@ public static class MarketingCapture
         // domain reload while a capture is in flight (entering Play): pick the job back up
         if (SessionState.GetBool(ActiveKey, false) && EditorApplication.isPlayingOrWillChangePlaymode == false &&
             !EditorApplication.isPlaying)
-            EditorApplication.delayCall += ContinueAfterReload;
+            Defer(ContinueAfterReload);
         MarketingRunner.StartVideoHook = StartVideo;
         MarketingRunner.StopVideoHook = StopVideo;
+        if (Environment.GetEnvironmentVariable("MC_HEARTBEAT") == "1")
+        {
+            double next = 0;
+            EditorApplication.update += () =>
+            {
+                if (EditorApplication.timeSinceStartup < next) return;
+                next = EditorApplication.timeSinceStartup + 10;
+                Debug.Log("[MarketingCapture] heartbeat " + EditorApplication.timeSinceStartup.ToString("F0") + " frame " + Time.frameCount + " playing " + EditorApplication.isPlaying + " focused " + UnityEditorInternal.InternalEditorUtility.isApplicationActive);
+            };
+        }
+    }
+
+    // Interaction mode "No Throttling" for the capture (the user's editor setting is put back after; MC_NO_THROTTLE=1)
+    static void SetNoThrottle(bool on)
+    {
+        if (on)
+        {
+            SessionState.SetString("mc.prevMode", EditorPrefs.HasKey("InteractionMode") ? EditorPrefs.GetInt("InteractionMode").ToString() : "");
+            SessionState.SetString("mc.prevIdle", EditorPrefs.HasKey("ApplicationIdleTime") ? EditorPrefs.GetInt("ApplicationIdleTime").ToString() : "");
+            EditorPrefs.SetInt("InteractionMode", 1);
+            EditorPrefs.SetInt("ApplicationIdleTime", 0);
+        }
+        else
+        {
+            string m = SessionState.GetString("mc.prevMode", ""), i = SessionState.GetString("mc.prevIdle", "");
+            if (m == "") EditorPrefs.DeleteKey("InteractionMode"); else EditorPrefs.SetInt("InteractionMode", int.Parse(m));
+            if (i == "") EditorPrefs.DeleteKey("ApplicationIdleTime"); else EditorPrefs.SetInt("ApplicationIdleTime", int.Parse(i));
+        }
+        var mi = typeof(EditorApplication).GetMethod("UpdateInteractionModeSettings", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        if (mi != null) mi.Invoke(null, null);
+        Debug.Log("[MarketingCapture] no-throttle " + on + " (update method " + (mi != null) + ")");
+    }
+
+    // delayCall only runs after an inspector repaint, which never comes with the screen locked: run once on update instead
+    static void Defer(EditorApplication.CallbackFunction f)
+    {
+        EditorApplication.CallbackFunction once = null;
+        once = () => { EditorApplication.update -= once; f(); };
+        EditorApplication.update += once;
     }
 
     [MenuItem("Tools/Marketing/Capture All")]
     public static void CaptureAll()
     {
+        Debug.Log("[MarketingCapture] CaptureAll called");
+        if (Environment.GetEnvironmentVariable("MC_DUMP_THROTTLE") == "1")
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (!asm.GetName().Name.StartsWith("UnityEditor") && !asm.GetName().Name.StartsWith("UnityEngine")) continue;
+                Type[] types;
+                try { types = asm.GetTypes(); } catch (ReflectionTypeLoadException e) { types = e.Types; }
+                foreach (var t in types)
+                {
+                    if (t == null) continue;
+                    foreach (var m in t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                    {
+                        string n = m.Name;
+                        if (n.IndexOf("hrottl", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("InBackground", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            n.IndexOf("IdleTime", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("TargetFrameRate", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("UpdateRate", StringComparison.OrdinalIgnoreCase) >= 0)
+                            Debug.Log("[MCDUMP] " + t.FullName + " :: " + m.MemberType + " " + n);
+                    }
+                }
+            }
+            EditorApplication.Exit(0);
+            return;
+        }
+        if (Environment.GetEnvironmentVariable("MC_NO_THROTTLE") == "1") SetNoThrottle(true);
+        if (Environment.GetEnvironmentVariable("MC_RUN_BG") == "1") { PlayerSettings.runInBackground = true; Debug.Log("[MarketingCapture] PlayerSettings.runInBackground on"); }
         Directory.CreateDirectory(OutRoot);
         SessionState.SetBool(ActiveKey, true);
         SessionState.SetInt(JobKey, 0);
         var jobs = ParseList("MC_JOBS", new[] { 0, 1 });
         SessionState.SetString(JobsKey, string.Join(",", jobs));
-        EditorApplication.delayCall += StartNextJob;
+        Defer(StartNextJob);
     }
 
     static void ContinueAfterReload()
@@ -98,13 +162,14 @@ public static class MarketingCapture
         {
             SessionState.SetBool(ActiveKey, false);
             Debug.Log("[MarketingCapture] ALL DONE");
+            if (Environment.GetEnvironmentVariable("MC_NO_THROTTLE") == "1") SetNoThrottle(false);
             if (Application.isBatchMode || Environment.GetEnvironmentVariable("MC_EXIT") == "1") EditorApplication.Exit(0);
             return;
         }
         var job = AllJobs()[list[n]];
         GameViewSize.Set(job.w, job.h);
         Debug.Log("[MarketingCapture] job " + n + ": " + job.w + "x" + job.h);
-        EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+        Defer(() => EditorApplication.isPlaying = true);
     }
 
     static void OnPlayMode(PlayModeStateChange change)
@@ -121,7 +186,7 @@ public static class MarketingCapture
         else if (change == PlayModeStateChange.EnteredEditMode)
         {
             SessionState.SetInt(JobKey, SessionState.GetInt(JobKey, 0) + 1);
-            EditorApplication.delayCall += StartNextJob;
+            Defer(StartNextJob);
         }
     }
     // ---- Unity Recorder hooks (the Play-mode runner lives in the runtime assembly) ----
