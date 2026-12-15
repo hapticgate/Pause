@@ -632,6 +632,9 @@ public static class AllTests
                 UnityEngine.Random.InitState(TestHarness.SuiteSeed);   // reproducible failures; suites that seed themselves override it
                 // (suites that pin the elites' exact timing run at the old attack cadence; the cadence itself is EliteFightZoneTest's)
                 EliteTuning.AttackRate = TimingPinned.Contains(suite.name) ? 1f : liveAttackRate;
+                // (dust level-ups, ON by default since 1.5.0: every suite starts on the old rules -- TestHarness.Sandbox pins the
+                // same; this covers the few suites without a sandbox. The suites about the new rules turn them on themselves.)
+                RunLevel.ForceOffForTests = true;
                 try { returned = suite.execute(); }
                 catch (Exception e)
                 {

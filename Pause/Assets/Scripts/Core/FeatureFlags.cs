@@ -59,7 +59,7 @@ public static class FeatureFlags
 
     // ---- groups (page order) ----
     public const string Group130 = "1.3.0";
-    public const string Group150 = "1.5.0 (IN PROGRESS)";
+    public const string Group150 = "1.5.0";
     public const string GroupScoring = "SCORING";
     public const string GroupAds = "ADS";
     public static readonly string[] Groups = { Group130, Group150, GroupScoring, GroupAds };
@@ -79,11 +79,13 @@ public static class FeatureFlags
     public static readonly Flag TriggerLessonOnUpdate = Pull("trigger_lesson_on_update", "UPDATE: PULL-BACK LESSON", Group130, "TriggerLesson.Due");
     public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
 
-    // ---- in progress, OFF by default (PULL) ----
+    // ---- 1.5.0, ON by default (PULL) ----
     // DUST LEVEL-UPS (docs/dust-levelup.md; RunLevel.On): star dust drops only from enemy deaths (DustDrops), catching it fills the
     // board's level bar (RunLevel, LevelBarHud), and each level-up opens a pick-1-of-3 drone upgrade (DronePicks). Elites
-    // sometimes drop a chest, bosses a vault. Off: the game is exactly as before (dust trails, the flight trickle, random coins).
-    public static readonly Flag DustLevelUp = Pull("dust_levelup", "DUST LEVEL-UPS + DRONE PICKS", Group150, "RunLevel.On", false);
+    // sometimes drop a chest, bosses a vault. Shipped on in 1.5.0; the flag stays as a kill-switch. Off (a developer
+    // override only: players always get the default): the game is exactly as before (dust trails, the flight trickle,
+    // random coins).
+    public static readonly Flag DustLevelUp = Pull("dust_levelup", "DUST LEVEL-UPS + DRONE PICKS", Group150, "RunLevel.On");
 
     // ---- scoring (PUSH) ----
     public static readonly Flag KillChain = Push("kill_chain", "KILL CHAIN COMBO", GroupScoring, () => ScoreRules.ComboEnabled, v => ScoreRules.ComboEnabled = v);

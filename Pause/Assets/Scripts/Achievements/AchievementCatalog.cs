@@ -45,7 +45,7 @@ public static class AchievementCatalog
         }
     }
     public const int Count = 98;        // 74 + the 24 dust level-up ones (LevelUpAchievements), hidden while their flag is off
-    public const int BaseCount = 74;    // live for every player
+    public const int BaseCount = 74;    // live whatever the dust level-ups flag says
     public const int TotalPoints = 1000;
 
     // Single-run score thresholds. The design table had 10k / 50k / 150k, but a

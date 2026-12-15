@@ -3,10 +3,11 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 
-// DUST LEVEL-UPS (FeatureFlags.DustLevelUp, OFF by default; docs/dust-levelup.md):
+// DUST LEVEL-UPS (FeatureFlags.DustLevelUp, ON by default since 1.5.0; docs/dust-levelup.md):
 //
-//   1  flag off (the default): nothing of it runs -- coins still drop, no dust drops, no chest, no pick, the guns' rate and
-//      the knock-out as before; the flag turns it on (developer mode) and the dev page lists it
+//   1  the flag is ON by default (players always get it; a developer's OFF override turns it off in developer mode only);
+//      with it off (the sandbox's RunLevel.ForceOffForTests pin): nothing of it runs -- coins still drop, no dust drops, no
+//      chest, no pick, the guns' rate and the knock-out as before
 //   2  the dust drop table: an ordinary enemy's cluster is mostly one 1, more rarely a 3, sometimes two or three pieces;
 //      an elite drops its 5s; a boss its own; rocks, mines and hazards drop nothing; no trails, trickle or crumbs
 //   3  the XP curve: 6 for the first level, growing; a full bar levels up, carries the overflow and queues one pick each
@@ -116,10 +117,28 @@ public static class DustLevelUpTest
         ShotFeelTest.FreshScene();
         RunLevel.ForceForTests = false;
         FeatureFlags.ClearForTests();
-        Check("the flag is registered, OFF by default, in the in-progress group",
-              FeatureFlags.DustLevelUp == FeatureFlags.Find("dust_levelup") && !FeatureFlags.DustLevelUp.Default && !FeatureFlags.DustLevelUp.Pushed &&
-              System.Array.IndexOf(FeatureFlags.Groups, FeatureFlags.DustLevelUp.Group) >= 0);
-        Check("default: RunLevel is off", !RunLevel.On && !RunLevel.Active);
+        // the default (1.5.0: ON for every player), without the sandbox's old-rules pin
+        RunLevel.ForceOffForTests = false;
+        startMenu.youAreInTutorial = false;
+        Check("the flag is registered, ON by default, in the 1.5.0 group",
+              FeatureFlags.DustLevelUp == FeatureFlags.Find("dust_levelup") && FeatureFlags.DustLevelUp.Default && !FeatureFlags.DustLevelUp.Pushed &&
+              FeatureFlags.DustLevelUp.Group == FeatureFlags.Group150 && System.Array.IndexOf(FeatureFlags.Groups, FeatureFlags.DustLevelUp.Group) >= 0);
+        Check("default: RunLevel is on, and active in a real run", RunLevel.On && RunLevel.Active);
+        // the developer page's OFF override (players never get it: overrides apply only in developer mode)
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        FeatureFlags.Apply();
+        bool setOff = FeatureFlags.Set(FeatureFlags.DustLevelUp, false);
+        bool devOff = !RunLevel.On && !RunLevel.Active;
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        FeatureFlags.Apply();
+        bool playerOn = RunLevel.On;
+        FeatureFlags.ClearForTests();
+        Check("the page's OFF override turns it off in developer mode; a saved OFF is ignored for players (they get the default, on)",
+              setOff && devOff && playerOn && RunLevel.On);
+
+        // ---- the old path (a developer's OFF override): the same pin the sandbox gives every other suite ----
+        RunLevel.ForceOffForTests = true;
+        Check("pinned off: RunLevel is off", !RunLevel.On && !RunLevel.Active);
         ShotAtoms.BeginRun(3);
         ShotAtomDrops.ResetSeams();
         int pieces = 0;
@@ -149,16 +168,18 @@ public static class DustLevelUpTest
         startMenu.youAreInTutorial = false;
         RunLevel.ForceForTests = false;
 
-        // the real switch: developer mode + the page's override
+        // a saved ON override: with the default on it changes nothing, in or out of developer mode
+        RunLevel.ForceOffForTests = false;
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         FeatureFlags.Apply();
         bool set = FeatureFlags.Set(FeatureFlags.DustLevelUp, true);
         bool on = RunLevel.On;
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         FeatureFlags.Apply();
-        bool ignored = !RunLevel.On;
+        bool still = RunLevel.On;
         FeatureFlags.ClearForTests();
-        Check("the flag turns it on in developer mode; a saved override is ignored for players", set && on && ignored && !RunLevel.On);
+        Check("a saved ON override: on in developer mode and for players alike", set && on && still && RunLevel.On);
+        RunLevel.ForceOffForTests = true;   // (back to the sandbox's pin: the rest of this suite turns the new rules on itself)
 
         // the gates are where the old paths are (source pins, as DustEconomyTest does)
         string col = File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs");

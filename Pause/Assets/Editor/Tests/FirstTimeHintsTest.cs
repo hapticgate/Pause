@@ -159,11 +159,20 @@ public static class FirstTimeHintsTest
             HintId.Blink, HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.OutOfPauses, HintId.FirstHit, HintId.Shield,
             HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.Codex,
             HintId.PullBack, HintId.PullBackOffer,   // (1.3.0, the pull-back ultimate: PullBackUltimateTest)
-            HintId.LevelUp,                          // (the dust level-ups flag, off by default: DustLevelUpTest; counts as seen with it off)
+            HintId.LevelUp,                          // (dust level-ups, on by default since 1.5.0: DustLevelUpTest; counts as seen with the flag off)
         };
         bool order = FirstTimeHints.Count == want.Length;
         for (int i = 0; order && i < want.Length; i++) order = FirstTimeHints.Table[i].id == want[i];
-        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints and the (flagged-off) level-up one", order && FirstTimeHints.Count == 14 && !FirstTimeHints.Applies(HintId.LevelUp));
+        // the level-up hint follows the flag: this suite runs on the sandbox's old-rules pin (RunLevel.ForceOffForTests), so
+        // the rest of it sees the hint counted as seen; the default (on) makes it a real hint
+        bool pinnedOff = !FirstTimeHints.Applies(HintId.LevelUp);
+        RunLevel.ForceOffForTests = false;
+        bool defaultApplies = FirstTimeHints.Applies(HintId.LevelUp);
+        RunLevel.ForceOffForTests = true;
+        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints and the level-up one",
+              order && FirstTimeHints.Count == 14);
+        Check("the level-up hint applies with the flag at its default (on) and counts as seen with it off (the sandbox's pin)",
+              defaultApplies && pinnedOff);
 
         var keys = new HashSet<string>();
         bool unique = true, lines = true, marks = true, triggers = true;
