@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 // Unity Recorder and grabbing screenshots at the Game view's exact size.
 public struct MarketingJob { public int w, h; public bool video; public string shotDir; }
 
-public class MarketingRunner : MonoBehaviour
+public partial class MarketingRunner : MonoBehaviour
 {
     // All seven worlds (MC_WORLDS picks; default all).
     static readonly string[] WorldKey = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
@@ -32,6 +32,7 @@ public class MarketingRunner : MonoBehaviour
     public void Begin(MarketingJob j)
     {
         job = j;
+        Application.runInBackground = true;   // keep the player loop running while the editor is not frontmost
         root = MarketingEnv.OutRoot;
         playSeconds = EnvFloat("MC_PLAY_SECONDS", 40f);
         bossSeconds = EnvFloat("MC_BOSS_SECONDS", 28f);
@@ -113,6 +114,16 @@ public class MarketingRunner : MonoBehaviour
             yield break;
         }
 
+        if (Environment.GetEnvironmentVariable("MC_LEVELS12") == "1")
+        {
+            yield return LevelsReel();
+            if (job.video) File.WriteAllText(Path.Combine(root, "video/raw/levels_moments.jsonl"), levelMoments.ToString());
+            DeveloperUnlocks.SetEnabled(false);
+            PlayerPrefs.Save();
+            Debug.Log("[MarketingCapture] job finished");
+            EditorApplication.isPlaying = false;
+            yield break;
+        }
         if (Environment.GetEnvironmentVariable("MC_INTRO") == "1") yield return IntroRun();
         QuietHints();
         if (Environment.GetEnvironmentVariable("MC_NO_MENUS") != "1") yield return MenuShots();
