@@ -163,7 +163,7 @@ public static class SpaceEliteTest
                   d.hullRadius * d.heartOrbit + d.heartSize * 1.05f < .52f);
             Check(x.key + ": a codex entry", global::Codex.Find(d.codexId) != null);
         }
-        Check("Space is open to elites after the first 20 s", EliteDirector.Blocked(0, 60f) == null && EliteDirector.Blocked(0, 10f) == "too early");
+        Check("Space is open to elites after the first FirstSeconds", EliteDirector.Blocked(0, 60f) == null && EliteDirector.Blocked(0, 10f) == "too early");
     }
 
     // ---- the real Space backdrop: planets, big asteroids ------------------

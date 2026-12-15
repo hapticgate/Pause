@@ -37,7 +37,7 @@ public static class FirstFlightRamp
     // 3 - 4.2 s, then .8 s of air before the next: FirstTimeHints.DwellSeconds, GapSeconds):
     public const float HazardAt = 25f;   // the asteroid field and world hazards (40 s until the star dust and shot atom chips were retired, 2026-12-14)
     public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
-    public const float EliteAt = 85f;    // elites: last, on the normal curve, 75 s before the boss warning (normal: from 20 s)
+    public const float EliteAt = 85f;    // elites: last, on the normal curve, 75 s before the boss warning (normal: from 60 s in the run's first world, 45 s in later ones: EliteDirector)
 
     public const string PrefsKey = "first_flight_ramp_due";
     public enum Held { Hazard, Mine, Elite }

@@ -246,7 +246,7 @@ public static class VerdantEliteTest
         float phoneMb = px * 3.56f / 8f / 1048576f;
         Check("the four new elites' art costs " + phoneMb.ToString("0.0") + " MB on phones (ASTC 6x6 on every strip: " + astc + "; budget 4 MB, shared with EliteHdTest's per-world budget)", px > 0 && astc && phoneMb <= 4f);
         Check("editor memory of the four strips " + (editorBytes / 1048576f).ToString("0.0") + " MB is at most RGBA32 plus the readable copy (" + (px * 8 / 1048576f).ToString("0.0") + " MB, no extra mips or copies)", editorBytes > 0 && editorBytes <= px * 8 * 1.05f);
-        Check("Verdant is open to elites after the first 20 s", EliteDirector.Blocked(2, 60f) == null && EliteDirector.Blocked(2, 10f) == "too early");
+        Check("Verdant is open to elites after the first FirstSeconds", EliteDirector.Blocked(2, 60f) == null && EliteDirector.Blocked(2, 10f) == "too early");
     }
 
     // ---- the director: each from its own pad, and all five in rotation --------------------

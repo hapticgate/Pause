@@ -32,7 +32,12 @@ using UnityEngine.SceneManagement;
 public class EliteDirector : MonoBehaviour
 {
     public const int MaxAlive = 1;   // one elite fight at a time (was 3)
-    public const float FirstSeconds = 20f;
+    // Ease in (2026-12-14 user: "the first elite comes out too early"): none in a world's first 45 s (was 20), so the
+    // pilot meets the world's ordinary enemies and hazards first; the run's FIRST world waits longer still (RunFirstSeconds,
+    // was the same 20 s). Both + up to FirstJitter. A world is ~190 s with the boss warning 30 s before its end.
+    public const float FirstSeconds = 45f;
+    public const float RunFirstSeconds = 60f;
+    public const float FirstJitter = 8f;
     public const float BossLeadSeconds = 12f;
     public static readonly Vector2 GapSeconds = new Vector2(16f, 32f);
     public const float MinGapSeconds = 8f;   // breathing room after the last elite is dead or gone, however much power and loop shorten the gap
@@ -40,6 +45,10 @@ public class EliteDirector : MonoBehaviour
     public static readonly Vector2 ParkSeconds = new Vector2(2.5f, 5f);
     // The next elite's home bodies are asked for this long before it is due, and its launch waits at most this long for them.
     public const float HomeLeadSeconds = 7f, HomeWaitSeconds = 5f;
+
+    // A later world's share of FirstJitter, fixed per world (golden-ratio steps): it draws nothing from Random, so every
+    // seeded run (and test) keeps the same random stream as before the ease-in.
+    public static float WorldJitter(int world) => FirstJitter * Mathf.Repeat(Mathf.Max(0, world) * .618034f, 1f);
 
     public static EliteDirector Instance { get; private set; }
 
@@ -65,7 +74,7 @@ public class EliteDirector : MonoBehaviour
     void Awake()
     {
         Instance = this;
-        untilNext = FirstSeconds + Random.Range(0f, 8f);
+        untilNext = RunFirstSeconds + Random.Range(0f, FirstJitter);   // the run's first world: the longest calm
     }
 
     void OnDestroy()
@@ -116,7 +125,7 @@ public class EliteDirector : MonoBehaviour
         int w = CurrentWorld;
         if (w != world)
         {
-            world = w; worldSeconds = 0f; untilNext = Mathf.Max(untilNext, FirstSeconds); ResetHome();
+            world = w; worldSeconds = 0f; untilNext = Mathf.Max(untilNext, FirstSeconds + WorldJitter(w)); ResetHome();
             // an elite of another world does not stay on (a dev jump, a way on that left it)
             var left = EliteShip.Live;
             for (int i = left.Count - 1; i >= 0; i--)
