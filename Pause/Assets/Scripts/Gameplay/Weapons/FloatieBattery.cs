@@ -206,6 +206,8 @@ public class FloatieBattery : MonoBehaviour
     int ship;
     UltimateGun gun;
     ShipAttackRunner runner;
+    DroneForms forms;
+    public DroneForms Forms => forms;
     readonly FloatieCompanion[] extras = new FloatieCompanion[FloatieTuning.MaxFloaties - 1];
     readonly float[] timer = new float[FloatieTuning.MaxFloaties];
     int level = -1, count, roundRobin, squadVersion = -1;
@@ -271,6 +273,7 @@ public class FloatieBattery : MonoBehaviour
         FloatieFx.Prebuild();
         GunImpactFeedback.Prewarm();   // the three hit clips and their voices, built now, not on the first hit of a fight
         DroneUpgradeMarks.Attach(this);   // each drone's core notches and upgrade badges, round it in the world
+        forms = DroneForms.Attach(this, shipId);   // DRONE PICKS WAVE 2: the blades, plates, novas ... (idle with the flag off)
         Refresh();
     }
 
@@ -372,6 +375,8 @@ public class FloatieBattery : MonoBehaviour
         if (level < 0 || squadVersion != DroneSquad.Version) Refresh();
         // DUST LEVEL-UPS: OVERCLOCK's clock runs while the finger flies and starts over on every pause
         if (RunLevel.Active) DroneBuild.TickHold(hold == Hold.None ? dt : 0f, hold == Hold.Frozen);
+        // DRONE PICKS WAVE 2 (DroneForms): every new type steps here, on the same clock and hold as the guns
+        if (forms != null) forms.Step(dt, hold);
 
         bool gone = hold == Hold.Dead || hold == Hold.Transition;
         for (int slot = 0; slot < extras.Length; slot++)
@@ -406,6 +411,7 @@ public class FloatieBattery : MonoBehaviour
         {
             int i = (roundRobin + j) % count;
             if (!DroneSquad.IsActive(i)) continue;
+            if (!DroneForms.Fires(i)) continue;   // (wave 2: a blade, a plate, a nova ... has no gun and no timer)
             float cd = FloatieTuning.Cooldown(i, level, boss);
             if (timer[i] > cd) timer[i] = cd;   // a boss's 5 s never stretches a wait already running; leaving it never lengthens one
             timer[i] -= dt;
@@ -431,7 +437,7 @@ public class FloatieBattery : MonoBehaviour
     {
         if (!DroneOrbit.Enabled) return;
         int mask = 0;
-        for (int i = 0; i < count; i++) if (i == 0 || !DroneSquad.IsKnockedOut(i)) mask |= 1 << i;
+        for (int i = 0; i < count; i++) if ((i == 0 || !DroneSquad.IsKnockedOut(i)) && !DroneForms.OutOfFlow(i)) mask |= 1 << i;   // (wave 2: a blade, a plate, a dropped sentry leave the flow)
         var hr = GetComponent<SpriteRenderer>();
         Vector2 e = hr != null && hr.sprite != null ? (Vector2)hr.sprite.bounds.extents : new Vector2(.4f, .5f);
         float scale = Mathf.Max(.0001f, Mathf.Abs(transform.lossyScale.x));
@@ -511,14 +517,27 @@ public class FloatieBattery : MonoBehaviour
     }
 
     // One shot from floatie `index` (0-based). False when no bullet was free.
+    // DRONE PICKS WAVE 2: an ECHO's ghost volley is this same Fire, from the ship's nose (echoing)
+    bool echoing;
+    int echoLevel;
+    public static int EchoVolleys;
+
     public bool Fire(int index)
     {
         if (index < 0 || index >= count || !DroneSquad.IsActive(index)) return false;
+        bool w2 = DroneWave2.Active;
+        DroneType w2type = w2 ? DroneBuild.ActiveType(index) : DroneType.None;
+        if (w2 && (w2type == DroneType.MissilePod || w2type == DroneType.ClusterSwarm)) return FirePod(index, w2type);
         Vector3 from = MuzzleOf(index);
+        // a SENTRY fires from its turret; an ECHO from the ship's nose (neither turns the drone's own body)
+        bool detached = false;
+        SentryTurret turret = null;
+        if (w2type == DroneType.Sentry && forms != null && !echoing && forms.SentryMuzzle(index, out var muzzle, out turret)) { from = muzzle; detached = true; }
+        if (echoing) { from = EchoMuzzle; detached = true; }
         Vector3 heading = Vector3.up;
         var pick = default(FloatieAim.Pick);
         float angle = 0f;
-        var companion = index > 0 ? extras[index - 1] : null;
+        var companion = index > 0 && !detached ? extras[index - 1] : null;
         if (DroneSquad.Mode(index) == DroneMode.Alternating)
         {
             angle = sweepLeft[index] ? -25f : 25f;
@@ -526,7 +545,7 @@ public class FloatieBattery : MonoBehaviour
             if (companion != null) { companion.AimAt(angle, true); from = companion.Muzzle; }
             heading = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
         }
-        else if (FloatieTuning.IsSeeker(index))
+        else if (FloatieTuning.IsSeeker(index) || turret != null)
         {
             // the seeker AIMS, then fires straight: its bullet never turns after it leaves
             bool locked = FloatieAim.Nearest(from, FloatieTuning.SeekerRange, out pick);
@@ -540,7 +559,7 @@ public class FloatieBattery : MonoBehaviour
                     angle = Mathf.Atan2(-heading.x, heading.y) * Mathf.Rad2Deg;
                     if (companion == null)
                     {
-                        if (gun != null) { gun.AimDrone(angle); from = gun.DroneMuzzle; }
+                        if (gun != null && !detached) { gun.AimDrone(angle); from = gun.DroneMuzzle; }
                         continue;
                     }
                     companion.AimAt(angle, true);
@@ -598,17 +617,94 @@ public class FloatieBattery : MonoBehaviour
             mods.tier = GunBoltArt.Tier(index);
             mods.celebrated |= celebrationShots[index] > 0;
             mods.rapid = ShotAtoms.Level(index, ShotAtom.Rapid) > 0;
+            Color shotTint = tint;
+            if (w2) Wave2Mods(index, w2type, ref mods, ref shotTint);
             Vector3 h = Quaternion.Euler(0f, 0f, angles[k] + lean) * heading;
-            bullet.Launch(this, ship, from + side * offsets[k], h, tint, pick, mods);
+            bullet.Launch(this, ship, from + side * offsets[k], h, shotTint, pick, mods);
             if (twin > 0 && k < 2) FloatieFx.Spark(FloatieFx.Kind.Muzzle, from + side * offsets[k], h, tint);
             fired++;
         }
         if (fired == 0) return false;
         FloatieFx.Spark(celebrationShots[index] > 0 ? FloatieFx.Kind.UpgradeMuzzle : FloatieFx.Kind.Muzzle, from, heading, tint);
+        if (echoing) return true;
         if (companion != null) companion.Kick();
         LastAngle[index] = angle;
         Shots[index]++;
         if (celebrationShots[index] > 0) celebrationShots[index]--;
+        if (w2) Echo(index);
+        return true;
+    }
+
+    // ---- DRONE PICKS WAVE 2 (DroneWave2; nothing here runs with the flag off) ----
+
+    // The ship's nose: where an ECHO's ghost leaves.
+    Vector3 EchoMuzzle
+    {
+        get
+        {
+            var hr = GetComponent<SpriteRenderer>();
+            float up = hr != null && hr.sprite != null ? hr.bounds.extents.y : .5f;
+            return transform.position + Vector3.up * up;
+        }
+    }
+
+    // ECHO / CHRONO LOOP: every Nth volley of the squad goes again from the ship as a ghost copy.
+    void Echo(int index)
+    {
+        if (forms == null || !forms.NoteVolley()) return;
+        echoLevel = DroneForms.EchoLevel();
+        echoing = true;
+        try { if (Fire(index)) EchoVolleys++; }
+        finally { echoing = false; }
+    }
+
+    // What a wave-2 type does to its own bullets: MAGNET's weak shot, FROST / BURN / GRAVITY's effect, an ECHO's ghost.
+    void Wave2Mods(int index, DroneType t, ref FloatieBullet.Mods mods, ref Color shotTint)
+    {
+        int lv = DroneBuild.LevelOf(index);
+        switch (t)
+        {
+            case DroneType.Magnet: mods.damage *= DroneWave2Tuning.MagnetShotDamage; break;
+            case DroneType.FrostRounds: mods.frost = lv; break;
+            case DroneType.Burn: mods.burn = lv; break;
+            case DroneType.Gravity: mods.gravity = lv; break;
+        }
+        var own = DroneWave2Art.BulletColour(t);
+        if (own.a > 0f) shotTint = own;
+        if (!echoing) return;
+        mods.echo = true;
+        mods.damage *= DroneWave2Tuning.EchoDamage(echoLevel);
+        shotTint = DroneWave2Art.Echo;
+        if (!DroneWave2Tuning.EchoCarriesMods(echoLevel))
+        {
+            mods.pierce = 0; mods.bounces = 0; mods.shards = 0; mods.arc = 0; mods.frost = mods.burn = mods.gravity = 0; mods.life = 0f;
+        }
+    }
+
+    // MISSILE POD / CLUSTER SWARM: a volley of homing micro-missiles fanned out of the pod (DroneMissiles).
+    bool FirePod(int index, DroneType t)
+    {
+        bool cluster = t == DroneType.ClusterSwarm;
+        int lv = cluster ? Mathf.Max(3, DroneBuild.PartALevel(index)) : DroneBuild.LevelOf(index);
+        int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
+        int n = DroneWave2Tuning.PodMissiles[l];
+        Vector3 from = echoing ? EchoMuzzle : MuzzleOf(index);
+        int launched = 0;
+        for (int k = 0; k < n; k++)
+        {
+            float a = n > 1 ? Mathf.Lerp(-38f, 38f, k / (float)(n - 1)) : 0f;
+            Vector2 dir = Quaternion.Euler(0f, 0f, a) * Vector3.up;
+            if (DroneMissiles.Launch(from, dir, ship, index, DroneWave2Tuning.MissileDamage * (echoing ? DroneWave2Tuning.EchoDamage(echoLevel) : 1f),
+                                     DroneWave2Tuning.PodBlast[l], DroneWave2Tuning.PodBreaksShots(l), cluster, false)) launched++;
+        }
+        if (launched == 0) return false;
+        FloatieFx.Spark(FloatieFx.Kind.Muzzle, from, Vector3.up, new Color(1f, .5f, .3f));
+        if (echoing) return true;
+        var companion = index > 0 ? extras[index - 1] : null;
+        if (companion != null) companion.Kick();
+        Shots[index]++;
+        if (celebrationShots[index] > 0) celebrationShots[index]--;
+        Echo(index);
         return true;
     }
 
@@ -635,11 +731,19 @@ public class FloatieBattery : MonoBehaviour
             Color colour = DroneSquad.IsActive(i) ? Color.Lerp(tint, DroneSquad.Colour(DroneSquad.Mode(i)), .35f) : new Color(.24f, .3f, .36f, .45f);
             // the ship's own (skinned, full-colour) drone art takes only a hint of the mode colour, so the skin reads
             if (DroneSquad.IsActive(i) && DroneArt.Has(ship, DroneArt.TierForSlot(i))) colour = Color.Lerp(Color.white, colour, ArtTint);
+            // DRONE PICKS WAVE 2: a new type wears its own colour (no two read alike); a blade, a plate, a dropped sentry is drawn as that instead
+            float shown = 1f;
+            if (DroneWave2.Active)
+            {
+                var w2 = DroneBuild.ActiveType(i);
+                if (DroneTypes.IsWave2(w2)) colour = Color.Lerp(Color.white, DroneWave2Art.BodyColour(w2), .7f);
+                if (DroneForms.OutOfFlow(i)) shown = 0f;
+            }
             float highlight = upgradeGlow[i] > 0f ? .5f + .5f * Mathf.Sin(upgradeGlow[i] * 32f) : (previewSlot == i && Time.unscaledTime < previewUntil ? .35f : 0f);
             Color c = Color.Lerp(colour, Color.white, highlight);
             // round the back of the flow a drone dims, the way a heart does (DroneOrbit.Lit: 1 over the front)
             float lit = Orbiting(i) ? DroneOrbit.Lit(i) : 1f;
-            sr.color = new Color(c.r * lit, c.g * lit, c.b * lit, c.a);
+            sr.color = new Color(c.r * lit, c.g * lit, c.b * lit, c.a * shown);
             if (i == 0 && gun != null) gun.DroneTint = sr.color;
         }
     }
