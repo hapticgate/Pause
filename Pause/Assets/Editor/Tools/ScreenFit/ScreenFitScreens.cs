@@ -224,16 +224,20 @@ public static class ScreenFitScreens
     static void Intro(ScreenFitRig rig, bool ready)
     {
         var intro = IntroStage(rig);
-        IntroRunTo(intro, ready ? IntroSim.OpenAt + IntroSim.BlinkAt + .05f : 1.0f);
+        IntroRunTo(intro, ready ? IntroSim.OpenAt + IntroSim.BlinkAt + .05f : 1.2f);
         rig.Sync();
         if (!ready)
         {
-            // the two door panels together cover the view (art under the cutouts too)
-            Rect a = rig.PixelRect(intro.Door(0)), b = rig.PixelRect(intro.Door(1));
-            rig.AddBleed("intro doors", Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax)));
-            rig.AddImportant("HapticGate wordmark", rig.TightPixelRect(intro.Wordmark));
-            rig.AddImportant("gate, left door", rig.PixelRect(intro.DoorArt(0)));
-            rig.AddImportant("gate, right door", rig.PixelRect(intro.DoorArt(1)));
+            // the black under the mark covers the view; the mark and HAPTICGATE are the content
+            rig.AddBleed("intro black", rig.PixelRect(intro.Curtain));
+            rig.AddImportant("HAPTICGATE", rig.TightPixelRect(intro.Wordmark));
+            Rect mark = intro.MarkBarRect(0);
+            for (int k = 1; k < IntroSim.MarkBars; k++)
+            {
+                Rect b = intro.MarkBarRect(k);
+                mark = Rect.MinMaxRect(Mathf.Min(mark.xMin, b.xMin), Mathf.Min(mark.yMin, b.yMin), Mathf.Max(mark.xMax, b.xMax), Mathf.Max(mark.yMax, b.yMax));
+            }
+            rig.AddImportant("HapticGate mark", rig.PixelRect(mark));
         }
         else
         {

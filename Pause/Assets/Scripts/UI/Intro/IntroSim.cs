@@ -1,57 +1,85 @@
 using System;
 using UnityEngine;
 
-// The home intro ("the seam becomes the bars") as a pure, deterministic
+// The home intro ("the ripple becomes the pause") as a pure, deterministic
 // simulation: no GameObjects, no Time, no scene. HomeIntro feeds it real
 // (unscaled) frame time and the player's taps; the editor tests and the
-// preview stills feed it a fake clock. Every number is the reference mockup's
-// CSS (Pause-N3-SeamBars; N4 adds the hand-off), see docs/intro.md.
+// preview stills feed it a fake clock. See docs/intro.md.
 //
-//   Closed   0 .. OpenAt        the gate stands shut, the seam beats, the wordmark fades in
-//   Open     open = 0 .. 3.7    doors part, the seams travel to the pause bars, the sign lights, the moon lights
+//   Closed   0 .. OpenAt        the HapticGate mark on black: its seven bars arrive with the tap ripple,
+//                               HAPTICGATE types itself in under them, a softer tap ripples them again
+//   Open     open = 0 .. 3.2    the mark folds: a third ripple, the bars line up, the stack turns a quarter as it
+//                               flies to the PAUSE logo's two pause bars, and the bars merge into them (the top four
+//                               the first, the bottom three the second); the black lifts off the world, the sign
+//                               lights, the moon lights
 //   Ready    TAP TO START blinks; a tap begins the hand-off
-//   HandOff  the moon leaves, the rolled world wipes up, the logo docks, the buttons roll in
+//   HandOff  the moon leaves, the logo docks, the buttons roll in
 //   Done     the home screen is itself again
 //
-// A tap on the shut gate opens it at once (N3: "at 1.6 s, or on a tap, the
-// doors part"); taps after that never skip: each one raises the playback speed
-// (Speeds), so everything still plays, only quicker (N4's note). Taps in the
-// first TapLockout real seconds are dropped (a stray tap carried over from the
-// launch). On the first launch (noRush) every tap before TAP TO START is dropped.
+// The mark's ripple is the brand's tap animation (hapticgategames.com, brand README): each bar is pushed sideways,
+// TapStagger after the one above, alternating left and right and hardest in the middle; a spring pulls it back
+// (velocity += -offset * SpringPull, then * SpringKeep, per 60 fps frame, at most SpringCap mark units off line).
+// It is integrated here on a fixed 60 fps step, so it is a pure function of the intro clock.
 //
-// Sound (HomeIntro / IntroAudio play it): the user's HapticGate clip starts at
-// GateSoundAt so its latch hit (GateHit seconds into the clip) lands on the
-// doors; a tap that opens the doors early starts it, or moves it, to the hit.
-// It fades at the surge, where the home music starts.
+// A tap on the mark folds it at once; taps after that never skip: each one raises the playback speed (Speeds),
+// so everything still plays, only quicker. Taps in the first TapLockout real seconds are dropped (a stray tap
+// carried over from the launch). On the first launch (noRush) every tap before TAP TO START is dropped.
+//
+// Sound (HomeIntro / IntroAudio play it): each ripple is a soft synthesised thump; the user's HapticGate clip
+// starts at GateSoundAt so its latch hit (GateHit seconds into the clip) lands on the fold; a tap that folds the
+// mark early starts it, or moves it, to the hit. It fades at the surge, where the home music starts.
 public sealed class IntroSim
 {
     public enum Stage { Closed, Open, Ready, HandOff, Done }
 
     // ---- the timeline (seconds; "open" clock = time - OpenAt) ----------------
-    public const float OpenAt = 1.6f;
+    public const float OpenAt = 1.6f;              // the mark folds
     public const float GateHit = 1.11f;            // the latch hit inside the HapticGate clip (GateAudio.OpenImpactSeconds)
-    public const float GateSoundAt = OpenAt - GateHit;   // 0.49 s: the clip starts here so the hit lands on the doors
+    public const float GateSoundAt = OpenAt - GateHit;   // 0.49 s: the clip starts here so the hit lands on the fold
     public const float TapLockout = 0.15f;
     public static readonly float[] Speeds = { 1f, 2.5f, 4f };
 
-    public const float BeatPeriod = 1.1f;          // the seam's heartbeat
-    public const float BeatPeak = 0.12f;           // share of the period where the beat lands
-    public const float WordInAt = 0.3f, WordInSeconds = 0.5f, WordOutSeconds = 0.5f, WordDropMax = 20f;
+    // ---- the mark (HapticGateMark: the brand's 105 x 105 box, seven 81 x 9 bars, 13 apart, the red set) ----------
+    public const int MarkBars = HapticGateMark.Bars;
+    public const float MarkBox = HapticGateMark.Box, MarkBarW = HapticGateMark.BarW, MarkBarH = HapticGateMark.BarH;
+    public static readonly float[] MarkLeft = HapticGateMark.Left;
+    public static readonly float[] MarkTop = HapticGateMark.Top;
+    public static readonly Color32[] MarkRed = HapticGateMark.Red;
+    // The ripple: the page's spring, per 60 fps frame, in mark units.
+    public const float TapStagger = HapticGateMark.TapStagger, SpringPull = HapticGateMark.SpringPull, SpringKeep = HapticGateMark.SpringKeep;
+    public const float SpringCap = HapticGateMark.SpringCap, SpringFrame = HapticGateMark.SpringFrame;
+    // The mark arrives with the first tap (each bar appears as its push lands); a softer one follows; the fold
+    // is the third, full strength.
+    public const float ArriveAt = .25f, ArriveSeconds = .08f;
+    public static readonly float[] TapAt = { ArriveAt, 1.05f };
+    public static readonly float[] TapStrength = { 1f, .6f };
+    public const float FoldStrength = 1f;
+    // HAPTICGATE types itself in under the mark (one letter per WordTypeStep), and backspaces away on the fold.
+    public const int WordLetters = HapticGateMark.Letters;
+    public const float WordInAt = .5f, WordTypeStep = .04f, WordOutStep = .025f;
+    // The fold (open clock), three overlapping moves:
+    //   straighten  the ripple settles and the bars line up, left edges together, gaps closing to TightGap units
+    //   turn        the stack, as one body, turns a quarter (anticlockwise: the top bar ends on the left) while it
+    //               travels to the pause bars and shrinks until a bar is as long as they are
+    //   merge       bar k (top four onto the first pause bar, bottom three onto the second) slides into its bar,
+    //               MergeStagger after the one above, taking its exact size and the logo's red
+    public const float StraightenAt = .08f, StraightenSeconds = .26f, TightGap = 1f;
+    public const float StackFill = .8f;            // the turned stack's bars fill this much of their seventh of the footprint
+    public const float TurnAt = .14f, TurnSeconds = .5f, MoveAt = .1f, MoveSeconds = .56f;
+    public const float MergeAt = .5f, MergeStagger = .025f, MergeSeconds = .32f;
+    public const int FirstBarShare = 4;            // bars 0..3 make the first (taller) pause bar, 4..6 the second
+    // The black under the mark lifts off the (still dimmed) world.
+    public const float CurtainDelay = .15f, CurtainSeconds = .75f;
 
-    public const float DoorSeconds = 0.9f, DoorJoltShare = 0.1f, DoorJoltPx = 5f, DoorTravelPx = 210f;
     public const float PushDelay = 0.1f, PushSeconds = 1.8f, PushFrom = 1.25f;
 
-    public const float SeamSeconds = 1.7f;         // both seams are gone by then
-    public const float SeamHold = 0.5f;            // shares of SeamSeconds, from the mock's keyframes
-    public const float SeamALands = 0.78f, SeamADip = 0.84f, SeamABack = 0.88f;
-    public const float SeamBIn = 0.53f, SeamBLands = 0.80f, SeamBDip = 0.86f, SeamBBack = 0.90f;
-
-    public const float BarsAt = 1.45f, BarsSeconds = 0.5f;
+    // The sign (open clock). The bars buzz on as the last mark bar has landed.
+    public const float BarsAt = 1f, BarsSeconds = 0.5f;
     public const int Letters = 5;                  // P A U S E
-    public static readonly float[] LetterAt = { 2.0f, 2.2f, 2.35f, 2.55f, 2.7f };
+    public static readonly float[] LetterAt = { 1.5f, 1.7f, 1.85f, 2.05f, 2.2f };
     public static readonly float[] LetterSeconds = { 0.45f, 0.45f, 0.55f, 0.45f, 0.5f };
-    public const float HumAt = 2.0f, HumPeriod = 1.3f, HumGain = 0.15f;
-    public const float SurgeAt = 3.0f, SurgeSeconds = 0.5f, SurgePeak = 1.9f;
+    public const float HumAt = 1.5f, HumPeriod = 1.3f, HumGain = 0.15f;
+    public const float SurgeAt = 2.5f, SurgeSeconds = 0.5f, SurgePeak = 1.9f;
     public const float UnlitBrightness = 0.28f;
 
     public const float MoonSeconds = 0.9f, MoonDarkAlpha = 0.5f, MoonDarkBrightness = 0.12f, MoonPeakBrightness = 1.7f;
@@ -61,7 +89,7 @@ public sealed class IntroSim
     public const float GlowSeconds = 1.4f, GlowRest = 0.6f;
     public const float VeilDark = 0.85f, VeilSeconds = 1.2f;   // the backdrop shows at 15 % until the surge
 
-    public const float PromptAt = 3.7f, PromptInSeconds = 0.3f, BlinkAt = 4.0f, BlinkPeriod = 1.1f, BlinkLow = 0.25f;
+    public const float PromptAt = 3.2f, PromptInSeconds = 0.3f, BlinkAt = 3.5f, BlinkPeriod = 1.1f, BlinkLow = 0.25f;
     public const float ReadyAt = PromptAt;
 
     // hand-off (its own clock, always real time)
@@ -83,16 +111,16 @@ public sealed class IntroSim
     // hand-off never finishes by itself (the cold open ends by loading the run).
     public bool toPlay;
     // The first launch (HomeIntro.FirstLaunch, user 2026-12-13: "folks cannot skip it"): a tap before TAP TO START is
-    // dropped: it neither opens the gate early nor speeds the intro up. TAP TO START itself still starts.
+    // dropped: it neither folds the mark early nor speeds the intro up. TAP TO START itself still starts.
     public bool noRush;
     public float Speed { get { return Speeds[speedIndex]; } }
     public float Open { get { return time - OpenAt; } }
     public bool Running { get { return stage != Stage.Done; } }
 
     // ---- events (haptics / sound hooks) --------------------------------------
-    public Action Beat;            // each seam heartbeat while the gate is shut
+    public Action<int> Beat;       // each ripple of the mark before the fold (0 the arrival, 1 the softer one)
     public Action<float> GateSound; // once: start the HapticGate clip at this many seconds into it
-    public Action DoorsOpened;
+    public Action Folded;          // the mark folds (its third ripple): the bars lift off for the pause bars
     public Action BarsOn;          // the pause bars buzz on
     public Action<int> LetterLit;  // 0..4 = P A U S E
     public Action Surge;
@@ -102,8 +130,10 @@ public sealed class IntroSim
 
     int beats, letters;
     bool barsFired, surgeFired, gateFired;
+    float foldAt = OpenAt;         // the intro clock at the fold (OpenAt; the jump keeps it there too)
     public bool GateSoundStarted { get { return gateFired; } }
     public bool SurgeFired { get { return surgeFired; } }
+    public int BeatsFired { get { return beats; } }
 
     public IntroSim() { Reset(); }
 
@@ -113,6 +143,7 @@ public sealed class IntroSim
         time = real = handOff = 0f;
         speedIndex = 0; tapsTaken = 0; beats = 0; letters = 0;
         barsFired = surgeFired = gateFired = false;
+        foldAt = OpenAt;
     }
 
     // One discrete press (or Android Back). False when it was dropped.
@@ -131,11 +162,12 @@ public sealed class IntroSim
         }
         if (stage == Stage.Closed)
         {
-            // N3: the tap opens the gate now; the clip starts on (or jumps to) its latch hit.
+            // the tap folds the mark now; the clip starts on (or jumps to) its latch hit.
             time = OpenAt;
             stage = Stage.Open;
+            beats = TapAt.Length;      // the ripples it skipped are not played late
             FireGateSound(GateHit);
-            if (DoorsOpened != null) DoorsOpened();
+            if (Folded != null) Folded();
             return true;
         }
         if (speedIndex < Speeds.Length - 1) speedIndex++;
@@ -167,18 +199,18 @@ public sealed class IntroSim
         if (stage == Stage.Ready) { time += dt; return; }
 
         time += dt * Speed;
-        while (stage == Stage.Closed && BeatTime(beats) <= time && BeatTime(beats) < OpenAt)
+        while (stage == Stage.Closed && beats < TapAt.Length && TapAt[beats] <= time && TapAt[beats] < OpenAt)
         {
-            // events in time order even on a long frame: the clip starts before a later beat
-            if (BeatTime(beats) >= GateSoundAt) FireGateSound(Mathf.Min(time - GateSoundAt, GateHit));
-            beats++;
-            if (Beat != null) Beat();
+            // events in time order even on a long frame: the clip starts before a later ripple
+            if (TapAt[beats] >= GateSoundAt) FireGateSound(Mathf.Min(time - GateSoundAt, GateHit));
+            int i = beats++;
+            if (Beat != null) Beat(i);
         }
         if (stage == Stage.Closed && time >= GateSoundAt) FireGateSound(Mathf.Min(time - GateSoundAt, GateHit));
         if (stage == Stage.Closed && time >= OpenAt)
         {
             stage = Stage.Open;
-            if (DoorsOpened != null) DoorsOpened();
+            if (Folded != null) Folded();
         }
         if (stage != Stage.Open) return;
         float o = Open;
@@ -197,8 +229,8 @@ public sealed class IntroSim
         }
     }
 
-    // Straight to the lit sign and TAP TO START, without the gate (a replay of the cold open: IntroLaunch.Replay).
-    // No event fires: nothing opens, buzzes or strikes.
+    // Straight to the lit sign and TAP TO START, without the mark (a replay of the cold open: IntroLaunch.Replay).
+    // No event fires: nothing ripples, buzzes or strikes.
     public void JumpToReady()
     {
         if (stage == Stage.HandOff || stage == Stage.Done) return;
@@ -206,11 +238,10 @@ public sealed class IntroSim
         real = Mathf.Max(real, TapLockout);
         stage = Stage.Ready;
         speedIndex = 0;
+        beats = TapAt.Length;
         letters = Letters;
         barsFired = surgeFired = gateFired = true;
     }
-
-    public static float BeatTime(int n) { return (n + BeatPeak) * BeatPeriod; }
 
     // How long the hand-off takes for `n` rolling rows: the last row lands (the moon and the dock are done by then).
     public static float HandOffSeconds(int n)
@@ -221,68 +252,85 @@ public sealed class IntroSim
 
     // ---- what the view draws (all pure functions of the clocks) ---------------
 
-    // The left door's shift in mock pixels (390 wide): negative = the 5 px jolt inward, up to +210 = off its side.
-    // The right door mirrors it.
-    public float DoorShiftPx { get { return DoorShiftAt(Open); } }
-    public static float DoorShiftAt(float o)
-    {
-        if (o <= 0f) return 0f;
-        float s = Mathf.Clamp01(o / DoorSeconds);
-        if (s < DoorJoltShare) return -DoorJoltPx * Ease.Bezier(.65f, 0f, .3f, 1f, s / DoorJoltShare);
-        return Mathf.LerpUnclamped(-DoorJoltPx, DoorTravelPx, Ease.Bezier(.65f, 0f, .3f, 1f, (s - DoorJoltShare) / (1f - DoorJoltShare)));
-    }
-    public bool DoorsGone { get { return Open >= DoorSeconds; } }
+    // ---- the mark -------------------------------------------------------------
 
-    public float WordAlpha
+    // Bar k's push from a tap of strength 1: alternating left (k even) and right, hardest in the middle.
+    public static float Push(int k) { return HapticGateMark.Push(k); }
+
+    // The intro-clock time bar k gets the push of tap j (0, 1: the ripples on the mark; 2: the fold).
+    public static float KickAt(int j, int k) { return (j < TapAt.Length ? TapAt[j] : OpenAt) + k * TapStagger; }
+    static float KickStrength(int j) { return j < TapStrength.Length ? TapStrength[j] : FoldStrength; }
+
+    // Bar k's sideways offset from its place in the mark, in mark units (+ right), at intro time t: the page's spring
+    // integrated frame by frame from the first push (taps that never came, because a tap folded the mark early, are
+    // the ones before the fold that t has not reached: the fold puts t at OpenAt, so they all have).
+    public static float BarOffsetAt(int k, float t)
+    {
+        float first = KickAt(0, k);
+        if (t <= first) return 0f;
+        float end = OpenAt + StraightenAt + StraightenSeconds;   // straightened: on line for good
+        if (t >= end) return 0f;
+        float x = 0f, v = 0f, prev = 0f, sign = Push(k);
+        int j = 0, kicks = TapAt.Length + 1;
+        // step from the first push's frame
+        int f0 = Mathf.FloorToInt(first / SpringFrame), f1 = Mathf.FloorToInt(t / SpringFrame);
+        for (int f = f0; f <= f1; f++)
+        {
+            float ft = (f + 1) * SpringFrame;
+            while (j < kicks && KickAt(j, k) <= ft - SpringFrame) { v += KickStrength(j) * sign; j++; }
+            prev = x;
+            HapticGateMark.Spring(ref x, ref v);
+        }
+        // between frames: linear, so the bar never snaps from frame to frame of the display
+        float frac = Mathf.Clamp01(t / SpringFrame - f1);
+        return Mathf.Lerp(prev, x, frac);
+    }
+    public float BarOffset(int k) { return BarOffsetAt(k, time); }
+
+    // Bar k's alpha: it appears as its first push lands, and stays (the fold hands it over to the sign, MorphAlpha).
+    public static float MarkAlphaAt(int k, float t) { return Mathf.Clamp01((t - KickAt(0, k)) / ArriveSeconds); }
+    public float MarkAlpha(int k) { return Open < BarsAt ? MarkAlphaAt(k, time) : 0f; }
+
+    // The fold, open clock. Straighten: 0 the rippling mark .. 1 the bars lined up and close together.
+    public float Straighten { get { return StraightenAtO(Open); } }
+    public static float StraightenAtO(float o) { return Ease.InOut((o - StraightenAt) / StraightenSeconds); }
+    // The stack's quarter turn, 0 .. 1.
+    public float GroupTurn { get { return GroupTurnAt(Open); } }
+    public static float GroupTurnAt(float o) { return Ease.Bezier(.55f, 0f, .25f, 1f, (o - TurnAt) / TurnSeconds); }
+    // The stack's travel from the mark to the pause bars (and its shrink), 0 .. 1.
+    public float GroupMove { get { return GroupMoveAt(Open); } }
+    public static float GroupMoveAt(float o) { return Ease.Bezier(.6f, 0f, .2f, 1f, (o - MoveAt) / MoveSeconds); }
+    // Bar k sliding into its pause bar, 0 .. 1.
+    public static float MergeAt0(int k) { return MergeAt + k * MergeStagger; }
+    public float Merge(int k) { return MergeAtO(k, Open); }
+    public static float MergeAtO(int k, float o) { return Ease.Bezier(.45f, 0f, .2f, 1f, (o - MergeAt0(k)) / MergeSeconds); }
+    // 0 .. 1 from its own red to the logo's.
+    public float Recolour(int k) { return Mathf.Clamp01((Open - MergeAt0(k)) / MergeSeconds); }
+    // Which pause bar bar k lands on: the top four the first (taller) one, the bottom three the second.
+    public static int Target(int k) { return k < FirstBarShare ? 0 : 1; }
+    public bool Landed(int k) { return Open >= MergeAt0(k) + MergeSeconds; }
+    public bool AllLanded { get { return Landed(MarkBars - 1); } }
+
+    // HAPTICGATE: how many letters show (typed in left to right, backspaced away on the fold).
+    public int WordShown
     {
         get
         {
-            float a = Mathf.Clamp01((Mathf.Min(time, OpenAt) - WordInAt) / WordInSeconds);
-            return Open <= 0f ? a : a * (1f - Ease.Std(Open / WordOutSeconds));
+            int typed = time < WordInAt ? 0 : Mathf.Min(WordLetters, 1 + Mathf.FloorToInt((Mathf.Min(time, OpenAt) - WordInAt) / WordTypeStep));
+            if (Open <= 0f) return typed;
+            return Mathf.Max(0, typed - Mathf.FloorToInt(Open / WordOutStep) - 1);
         }
     }
-    public float WordDropPx { get { return Open <= 0f ? 0f : WordDropMax * Ease.Std(Open / WordOutSeconds); } }
 
-    // The world behind the doors pushes in from PushFrom to 1.
+    // The black under the mark: whole until just after the fold, then lifting off the (dim) world.
+    public float CurtainAlpha { get { return CurtainAt(Open); } }
+    public static float CurtainAt(float o) { return 1f - Ease.Std((o - CurtainDelay) / CurtainSeconds); }
+    public bool CurtainGone { get { return Open >= CurtainDelay + CurtainSeconds; } }
+
+    // The world behind the mark pushes in from PushFrom to 1.
     public float WorldScale
     {
         get { return Mathf.Lerp(PushFrom, 1f, Ease.Bezier(.2f, .8f, .2f, 1f, (Open - PushDelay) / PushSeconds)); }
-    }
-
-    // The seam's heartbeat while the gate is shut.
-    public static float BeatAlpha(float t)
-    {
-        float p = Mathf.Repeat(t, BeatPeriod) / BeatPeriod;
-        if (p < .12f) return Mathf.Lerp(.55f, 1f, Ease.InOut(p / .12f));
-        if (p < .24f) return Mathf.Lerp(1f, .7f, Ease.InOut((p - .12f) / .12f));
-        if (p < .36f) return Mathf.Lerp(.7f, 1f, Ease.InOut((p - .24f) / .12f));
-        return Mathf.Lerp(1f, .55f, Ease.InOut((p - .36f) / .64f));
-    }
-
-    // Seam 0 is the gate's own (lands on the first bar), seam 1 splits off it (second bar).
-    // Travel: 0 = at the gate, 1 = on its bar.
-    public float SeamTravel(int i) { return SeamTravelAt(i, Open); }
-    public static float SeamTravelAt(int i, float o)
-    {
-        float s = o / SeamSeconds;
-        return i == 0 ? Mathf.Clamp01((s - SeamHold) / (SeamALands - SeamHold))
-                      : Mathf.Clamp01((s - SeamBIn) / (SeamBLands - SeamBIn));
-    }
-    public float SeamAlpha(int i) { return Open <= 0f ? (i == 0 ? BeatAlpha(time) : 0f) : SeamAlphaAt(i, Open); }
-    public static float SeamAlphaAt(int i, float o)
-    {
-        float s = o / SeamSeconds;
-        if (s >= 1f) return 0f;
-        float lands = i == 0 ? SeamALands : SeamBLands, dip = i == 0 ? SeamADip : SeamBDip, back = i == 0 ? SeamABack : SeamBBack;
-        if (i == 1)
-        {
-            if (s < SeamHold) return 0f;
-            if (s < SeamBIn) return (s - SeamHold) / (SeamBIn - SeamHold);
-        }
-        if (s < lands) return 1f;
-        if (s < dip) return Mathf.Lerp(1f, .3f, (s - lands) / (dip - lands));
-        if (s < back) return Mathf.Lerp(.3f, 1f, (s - dip) / (back - dip));
-        return Mathf.Lerp(1f, 0f, (s - back) / (1f - back));
     }
 
     // The lit pause bars: a stepped buzz (steps(1) keyframes), then on.
@@ -436,9 +484,8 @@ public sealed class IntroSim
 
 // Where the intro's pieces sit, from the mock's 390 x 844 frame: sizes scale
 // with the smaller of the two screen ratios (so nothing outgrows a wide
-// screen), centres keep the same fractions of the screen height, and the door
-// panels always cover half the view each. World units, relative to the camera
-// centre (x right, y up). Pure: no scene, no Screen.
+// screen) and centres keep the same fractions of the screen height. World
+// units, relative to the camera centre (x right, y up). Pure: no scene, no Screen.
 public struct IntroLayout
 {
     public const float MockW = 390f, MockH = 844f;
@@ -452,23 +499,15 @@ public struct IntroLayout
     };
     public static readonly float[] Columns = { 0f, 0.221f, 0.29f, 0.4355f, 0.5715f, 0.7105f, 1f };
 
-    // The HapticGate gate frame (HomeIntro.GateFramePath, 512 x 512), as fractions of the image from its top, measured
-    // on its solid pixels (alpha >= 0.5; HomeIntroTest re-measures them): the doors' inner edges (the columns either
-    // side of the cut, where the frame draws its own red seam) run from GateSeamTop to GateSeamBottom, the whole
-    // frame from GateFrameTop to GateFrameBottom. The live seam is that span, its glow stays inside the frame.
-    public const float GateSeamTop = 87f / 512f, GateSeamBottom = 306f / 512f;
-    public const float GateFrameTop = 36f / 512f, GateFrameBottom = 359f / 512f;
-    // The mock's gate image: 320 x 320 px from 220 px down. The seam is 6 px wide; its glow pads it by 56 px.
-    public const float GateTopPx = 220f, GatePx = 320f, SeamWidthPx = 6f, SeamGlowPx = 56f;
+    // The HapticGate mark: its 105-unit box MarkPx mock px wide, centred MarkTopPx down; HAPTICGATE (the wordmark
+    // texture, ten equal Martian Mono cells) WordPx wide, centred WordTopPx down. Together they sit round the
+    // sign's centre (390 px down), the mark a little above it.
+    public const float MarkPx = 132f, MarkTopPx = 368f, WordPx = 214f, WordTopPx = 470f;
 
     public Vector2 view;          // visible world width / height
     public float unit;            // world units per mock pixel
-    public float panelWidth;      // each black door panel
-    public Vector2 gateCentre;    // the seam: where the two gate halves meet (its centre)
-    public Vector2 gateArtCentre; // the centre of the HapticGate gate frame (both halves together)
-    public float gateWidth;       // both halves together (the whole 512 px frame, as the mock's 320 px image)
-    public Vector2 seamSize;      // the seam at the gate: the frame's own seam, between the doors' inner edges
-    public float seamGlowPad;     // its glow reaches this much further (in all), still inside the frame's height
+    public Vector2 markCentre;    // the centre of the mark's 105 x 105 box
+    public float markUnit;        // world units per mark unit (the box is 105 of them)
     public Vector2 wordCentre; public float wordWidth;
     public Vector2 moonCentre; public float moonSize;
     public Vector2 logoCentre; public float logoSize;      // the intro's centre pose (the logo image is square)
@@ -481,17 +520,10 @@ public struct IntroLayout
         if (viewW <= 0f || viewH <= 0f) { viewW = 5.625f; viewH = 10f; }
         l.view = new Vector2(viewW, viewH);
         float u = l.unit = Mathf.Min(viewW / MockW, viewH / MockH);
-        l.panelWidth = viewW * .5f * 1.01f;
-        l.gateArtCentre = new Vector2(0f, Y(GateTopPx + GatePx * .5f, viewH));
-        l.gateWidth = GatePx * u;
-        // The seam is measured on the gate art, so it is placed from the art's centre in the art's own scale (u):
-        // it stays on the frame's seam whatever the screen's shape.
-        float seamPx = GatePx * (GateSeamBottom - GateSeamTop), framePx = GatePx * (GateFrameBottom - GateFrameTop);
-        l.gateCentre = l.gateArtCentre + new Vector2(0f, (.5f - (GateSeamTop + GateSeamBottom) * .5f) * GatePx * u);
-        l.seamSize = new Vector2(SeamWidthPx * u, seamPx * u);
-        l.seamGlowPad = Mathf.Min(SeamGlowPx, framePx - seamPx) * u;
-        l.wordCentre = new Vector2(0f, Y(643.5f, viewH));
-        l.wordWidth = 220f * u;
+        l.markCentre = new Vector2(0f, Y(MarkTopPx, viewH));
+        l.markUnit = MarkPx * u / IntroSim.MarkBox;
+        l.wordCentre = new Vector2(0f, Y(WordTopPx, viewH));
+        l.wordWidth = WordPx * u;
         l.moonCentre = new Vector2(0f, Y(150f, viewH));
         l.moonSize = 220f * u;
         l.logoCentre = new Vector2(0f, Y(390f, viewH));
@@ -503,19 +535,21 @@ public struct IntroLayout
 
     static float Y(float mockTop, float viewH) { return (.5f - mockTop / MockH) * viewH; }
 
+    // Bar k of the mark at rest, relative to the mark's centre (world): its centre. Its size is MarkBarW x MarkBarH
+    // mark units.
+    public Vector2 MarkBarCentre(int k)
+    {
+        float x = IntroSim.MarkLeft[k] + IntroSim.MarkBarW * .5f - IntroSim.MarkBox * .5f;
+        float y = IntroSim.MarkBox * .5f - (IntroSim.MarkTop[k] + IntroSim.MarkBarH * .5f);
+        return new Vector2(x, y) * markUnit;
+    }
+
     // Bar i of a logo drawn with centre `c` and size `s` (world): its rect.
     public static Rect BarRect(int i, Vector2 c, Vector2 s)
     {
         Rect b = Bars[i];
         return Rect.MinMaxRect(c.x + (b.xMin - .5f) * s.x, c.y + (.5f - b.yMax) * s.y,
                                c.x + (b.xMax - .5f) * s.x, c.y + (.5f - b.yMin) * s.y);
-    }
-
-    // How far a door panel slides for a shift in mock pixels: the jolt in mock units, the travel in panel widths
-    // (210 of the mock's 196 px panel), so the panel always clears a wide screen.
-    public float DoorShift(float px)
-    {
-        return px <= 0f ? px * unit : px / IntroSim.DoorTravelPx * panelWidth * (IntroSim.DoorTravelPx / 196f);
     }
 }
 

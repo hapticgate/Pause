@@ -11,6 +11,7 @@ All MB below are decimal. No Android rebuild was performed for this pass.
   The 69-frame, 15 fps timeline and 4.6-second duration are preserved, as are
   image resolution and pixels. The six PNGs and metas are preserved under
   `Art/Resources/HapticGate/GateOpen/archive~`, which Unity excludes from import.
+  (December 2026: the whole flipbook, archive included, went with the gate; see the table below.)
 * `Art/Resources/Vfx/eliteHeart.png` has no code path or serialized GUID consumer.
   `EliteHearts.SpritePath` delegates to `ShipLivesIndicator.HeartSpritePath`,
   which uses `Vfx/lifeHeart`; bosses use the same path. The old image and meta
@@ -47,7 +48,8 @@ numbers and data-driven selection need manual review. The tool never deletes.
 | Boss impact / damaged poses | 25.07 | Runtime-selected attack/damage states; no removal established in this pass. |
 | Bosses | 15.89 | World/pose-derived paths. Retain. |
 | ShipArt | 15.01 | Includes PNG `.bytes` skin sheets selected by ship and skin. Retain. |
-| Splash film | 0 | Removed 2026-11-28 with the splash scene (was 12.44 MB): the home intro (`docs/intro.md`) uses two door sprites instead. |
+| Splash film | 0 | Removed 2026-11-28 with the splash scene (was 12.44 MB). The home intro (`docs/intro.md`) draws the HapticGate mark in code. |
+| Credits gate flipbook | 0 | Removed 2026-12 with the new HapticGate brand (69 frames, about 20 MB of source PNGs): the credits draw the seven-bar mark (`HapticGateLockup`). |
 | Weapons | 10.82 | Includes dynamically named powers; no removal established. |
 | Enemies / elites | 16.62 | World/roster/state-derived paths. No large unused group established. |
 

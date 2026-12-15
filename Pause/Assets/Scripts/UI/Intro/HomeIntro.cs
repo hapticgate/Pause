@@ -4,11 +4,13 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The one-shot intro that plays ON TOP of the home screen at a cold start
-// ("the seam becomes the bars", docs/intro.md): the HapticGate gate stands
-// shut over the home screen's own backdrop -- the world the game would load
-// into (MenuBackdropSelection.ColdStart) -- its red seam beats, the doors
-// part, the seam travels onto the PAUSE logo's pause bars, the sign flickers
-// on like neon and, as it surges, the dark lifts off that world. On Space
+// ("the ripple becomes the pause", docs/intro.md): the HapticGate mark -- its
+// seven red bars -- arrives on black with the brand's tap ripple, HAPTICGATE
+// types itself in under it, a softer tap ripples it again, then it folds:
+// each bar flies, turns a quarter and lands on one of the PAUSE logo's two
+// pause bars while the black lifts off the home screen's own backdrop -- the
+// world the game would load into (MenuBackdropSelection.ColdStart). The sign
+// flickers on like neon and, as it surges, the dark lifts off that world. On Space
 // (and only there) the moon lights over it. TAP TO START blinks, and the tap
 // hands the screen over: the moon (if any) leaves, the logo docks to its
 // authored pose and the buttons roll up into place over the same backdrop.
@@ -25,19 +27,21 @@ using UnityEngine.UI;
 public class HomeIntro : MonoBehaviour
 {
     public const string ShaderPath = "Intro/IntroNeon";
-    // The HapticGate gate itself: the closed frame of the approved gate-opening animation (the credits' flipbook,
-    // 512 x 512, transparent), the mock's "HapticGate gate" image. Each door carries one half of it, cut at runtime.
-    public const string GateFramePath = GateOpenFrames.Folder + "/" + GateOpenFrames.Prefix + "00";
-    public const string WordmarkPath = "HapticGate/HapticGate_title_red";
+    // HAPTICGATE in Martian Mono Bold, ivory (cut from the brand's lockup for dark backgrounds): ten equal letter
+    // cells edge to edge, so the neon shader's column clip types it one letter at a time. The mark itself is drawn
+    // in code (seven bars, IntroSim.MarkLeft / MarkTop / MarkRed), so each bar can move on its own and stay crisp.
+    public const string WordmarkPath = HapticGateMark.WordmarkSlot;
     public const string MoonName = "luna_moon";
     public const string PromptText = "TAP TO START";
 
     // Sound (docs/intro.md). Every cue is also raised on SoundCue (tests).
-    //   GateCue      the user's HapticGate clip (GateAudio.PlayOpen), once, its latch hit on the doors
+    //   MarkTapCue   each ripple of the mark before the fold: a soft synthesised thump (IntroAudio.PlayTap)
+    //   GateCue      the user's HapticGate clip (GateAudio.PlayOpen), once, its latch hit on the fold
     //   GateFadeCue  it fades out under the music at the surge (GateFadeSeconds)
     //   NeonBuzzCue  the bars buzzing on (IntroAudio.PlayBars)
     //   NeonTickCue  each letter striking: a tick and a short buzz (IntroAudio.PlayLetter)
     //   MusicCue     the home music starts (MenuMusic.ReleaseIntro): at the surge, when PAUSE is fully lit
+    public const string MarkTapCue = "intro_mark_tap";
     public const string GateCue = "gate_open";
     public const string GateFadeCue = "gate_open_fade";
     public const string NeonBuzzCue = "intro_neon_buzz";
@@ -59,12 +63,16 @@ public class HomeIntro : MonoBehaviour
     public static System.Func<bool> FirstLaunch = () => !ColdOpen.SkipAllowed;
     static bool LessonOnly { get { return !ColdOpen.Due && TriggerLesson.Due; } }
 
+    // The cold open's red (its dropping pause bars, the hint bars; once the old gate's seam).
     public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
+    // The PAUSE logo's own bar red (pause_title_2.png, the pause bars' fill): the mark's bars take it as they land.
+    public static readonly Color LogoBarRed = new Color32(0xd4, 0x0d, 0x0e, 0xff);
     public static readonly Color GlowRed = new Color32(0xff, 0x28, 0x28, 0xff);
 
     // Sorting: the veil, glow and moon sit just above the backdrop and below the far traffic (-300); the
-    // stand-in logo is where the real one is (0); the doors cover everything in the world.
-    public const int VeilOrder = -350, GlowOrder = -345, MoonOrder = -340, LogoOrder = 0, DoorOrder = 2000;
+    // stand-in logo is where the real one is (0); the black under the mark covers everything in the world, the
+    // wordmark and the mark's bars are over it.
+    public const int VeilOrder = -350, GlowOrder = -345, MoonOrder = -340, LogoOrder = 0, CurtainOrder = 2000, WordOrder = 2005, MarkOrder = 2010;
 
     public static HomeIntro Instance { get; private set; }
 
@@ -75,9 +83,8 @@ public class HomeIntro : MonoBehaviour
     public SpriteRenderer RealLogo { get { return realLogo; } }
     public SpriteRenderer UnlitLogo { get { return unlit; } }
     public SpriteRenderer LitPart(int i) { return lit[i]; }          // 0 bars, 1..5 P A U S E
-    public SpriteRenderer Seam(int i) { return seams[i]; }
-    public SpriteRenderer Door(int i) { return doorPanels[i]; }      // the black panels
-    public SpriteRenderer DoorArt(int i) { return doorArt[i]; }
+    public SpriteRenderer Curtain { get { return curtain; } }        // the black under the mark
+    public SpriteRenderer MarkBar(int k) { return markBars[k]; }     // 0..6, top to bottom
     public SpriteRenderer Moon { get { return moon; } }
     public SpriteRenderer Wordmark { get { return word; } }
     public Text Prompt { get { return prompt; } }
@@ -111,9 +118,8 @@ public class HomeIntro : MonoBehaviour
     Camera cam;
     SpriteRenderer realLogo, unlit, moon, glow, veil, word;
     readonly SpriteRenderer[] lit = new SpriteRenderer[IntroSim.Letters + 1];
-    readonly SpriteRenderer[] seams = new SpriteRenderer[2], seamGlows = new SpriteRenderer[2];
-    readonly SpriteRenderer[] doorPanels = new SpriteRenderer[2], doorArt = new SpriteRenderer[2];
-    readonly Sprite[] gateHalves = new Sprite[2];
+    SpriteRenderer curtain;
+    readonly SpriteRenderer[] markBars = new SpriteRenderer[IntroSim.MarkBars];
     bool musicStarted;
     Material neon, moonMat;   // moonMat: the backdrop's turning-sphere shader (SpaceDirector.PlanetShader), or null
     Vector4 moonDisc;
@@ -238,7 +244,7 @@ public class HomeIntro : MonoBehaviour
     }
 
     // Holds the Season 2 message until TAP TO START is up, and through the cold open (it then shows on the next
-    // home screen): never over the gate, the sign striking, or the first pause.
+    // home screen): never over the mark, the sign striking, or the first pause.
     public static bool HoldsMessages
     {
         get
@@ -274,17 +280,6 @@ public class HomeIntro : MonoBehaviour
         Cue(MusicCue);
     }
 
-    // One half (0 left, 1 right) of the gate frame, as its own sprite; the two meet edge to edge on the seam.
-    static Sprite GateHalf(Sprite frame, int i)
-    {
-        Rect r = frame.rect;
-        float w = r.width * .5f;
-        var half = Sprite.Create(frame.texture, new Rect(r.x + i * w, r.y, w, r.height), new Vector2(.5f, .5f), frame.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-        half.name = i == 0 ? "gate half left" : "gate half right";
-        half.hideFlags = HideFlags.HideAndDontSave;
-        return half;
-    }
-
     // ------------------------------------------------------------------ build
 
     // Idempotent; public so the edit-mode tests and previews can build it without Play. False when the art,
@@ -297,11 +292,10 @@ public class HomeIntro : MonoBehaviour
         var title = GameObject.Find("menuTitle");
         realLogo = title != null ? title.GetComponent<SpriteRenderer>() : null;
         var shader = Resources.Load<Shader>(ShaderPath);
-        var gateFrame = Resources.Load<Sprite>(GateFramePath);
         var wordSprite = Resources.Load<Sprite>(WordmarkPath);
         var moonSprite = Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + MoonName);
         if (cam == null || realLogo == null || realLogo.sprite == null || shader == null || !shader.isSupported ||
-            gateFrame == null || wordSprite == null || moonSprite == null)
+            wordSprite == null || moonSprite == null)
         {
             Debug.LogWarning("[HomeIntro] art, shader or logo missing: the intro is skipped");
             return false;
@@ -309,7 +303,6 @@ public class HomeIntro : MonoBehaviour
         built = true;
 
         MakeUtilitySprites();
-        for (int i = 0; i < 2; i++) gateHalves[i] = GateHalf(gateFrame, i);
         neon = new Material(shader) { name = "IntroNeon", hideFlags = HideFlags.HideAndDontSave };
         block = new MaterialPropertyBlock();
         logoNative = realLogo.sprite.bounds.size;
@@ -328,17 +321,13 @@ public class HomeIntro : MonoBehaviour
         moon = Make("moon", moonSprite, MoonOrder, moonMat != null ? moonMat : neon);
         unlit = Make("logo unlit", realLogo.sprite, LogoOrder, neon);
         for (int i = 0; i < lit.Length; i++) lit[i] = Make("logo lit " + i, realLogo.sprite, LogoOrder + 1, neon);
-        for (int i = 0; i < 2; i++)
+        curtain = Make("black", white, CurtainOrder, null);
+        curtain.color = Color.black;
+        word = Make("HAPTICGATE", wordSprite, WordOrder, neon);
+        for (int k = 0; k < markBars.Length; k++)
         {
-            doorPanels[i] = Make(i == 0 ? "door left" : "door right", white, DoorOrder, null);
-            doorPanels[i].color = Color.black;
-            doorArt[i] = Make(i == 0 ? "gate left" : "gate right", gateHalves[i], DoorOrder + 1, null);
-        }
-        word = Make("wordmark", wordSprite, DoorOrder + 5, null);
-        for (int i = 0; i < 2; i++)
-        {
-            seamGlows[i] = Make("seam glow " + i, soft, DoorOrder + 10, null);
-            seams[i] = Make("seam " + i, white, DoorOrder + 11, null);
+            markBars[k] = Make("mark bar " + k, white, MarkOrder + k, null);
+            markBars[k].color = IntroSim.MarkRed[k];
         }
         BuildPrompt();
         HoldMenu();
@@ -346,9 +335,9 @@ public class HomeIntro : MonoBehaviour
         realLogo.forceRenderingOff = true;
 
         if (!GateAudio.Simulate) IntroAudio.Make();
-        sim.Beat = () => Haptics.Play(Haptics.Pulse.Light);
+        sim.Beat = i => { Haptics.Play(Haptics.Pulse.Light); IntroAudio.PlayTap(IntroSim.TapStrength[i]); Cue(MarkTapCue); };
         sim.GateSound = from => { GateAudio.PlayOpen(from); Cue(GateCue); };
-        sim.DoorsOpened = () => { Haptics.Play(Haptics.Pulse.Firm); GateAudio.AlignOpen(IntroSim.GateHit); };
+        sim.Folded = () => { Haptics.Play(Haptics.Pulse.Firm); GateAudio.AlignOpen(IntroSim.GateHit); };
         sim.BarsOn = () => { IntroAudio.PlayBars(); Cue(NeonBuzzCue); };
         sim.LetterLit = i => { Haptics.Play(Haptics.Pulse.Light); IntroAudio.PlayLetter(); Cue(NeonTickCue); };
         sim.Surge = () => { Haptics.Play(Haptics.Pulse.Medium); GateAudio.StopOpen(GateFadeSeconds); Cue(GateFadeCue); StartMusic(); };
@@ -377,7 +366,7 @@ public class HomeIntro : MonoBehaviour
         whiteTex.SetPixels32(wp); whiteTex.Apply(false, true);
         white = Sprite.Create(whiteTex, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 4f, 0, SpriteMeshType.FullRect);
 
-        // soft: a round falloff (the seam's glow). ring: nothing inside the moon's disc, brightest at its rim
+        // soft: a round falloff (the cold open borrows it). ring: nothing inside the moon's disc, brightest at its rim
         // (0.72 of the half size), fading out to the edge (the lit moon's red glow).
         const int n = 64;
         softTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
@@ -447,7 +436,7 @@ public class HomeIntro : MonoBehaviour
         menuGroup.blocksRaycasts = false;
     }
 
-    // The backdrop behind the gate is the menu's own: on a cold start that is the world the game would load into
+    // The backdrop behind the mark is the menu's own: on a cold start that is the world the game would load into
     // (MenuBackdropSelection.ColdStart). The moon is Space's: on any other world there is none.
     void BuildBackdrop()
     {
@@ -609,49 +598,62 @@ public class HomeIntro : MonoBehaviour
             Neon(lit[i], IntroLayout.Columns[i], IntroLayout.Columns[i + 1], 0f, bright * (i == 0 ? sim.BarsHum : 1f));
         }
 
-        // ---- doors, wordmark, seams ----------------------------------------------
-        bool doors = !sim.DoorsGone;
-        float shift = layout.DoorShift(sim.DoorShiftPx);
-        Vector2 gate = c + layout.gateCentre;
-        for (int i = 0; i < 2; i++)
+        // ---- the black, HAPTICGATE, the mark ----------------------------------------------
+        float black = sim.CurtainAlpha;
+        curtain.enabled = black > 0f;
+        if (curtain.enabled)
         {
-            float side = i == 0 ? -1f : 1f;
-            doorPanels[i].enabled = doors;
-            doorArt[i].enabled = doors;
-            if (!doors) continue;
-            Place(doorPanels[i].transform, new Vector2(c.x + side * (layout.panelWidth * .5f + shift), c.y),
-                  new Vector2(layout.panelWidth, hh * 2f * 1.04f));
-            Vector2 native = doorArt[i].sprite.bounds.size;
-            float s = layout.gateWidth * .5f / Mathf.Max(native.x, 0.0001f);
-            doorArt[i].transform.position = new Vector3(c.x + side * (layout.gateWidth * .25f + shift), c.y + layout.gateArtCentre.y, 0f);
-            doorArt[i].transform.localScale = new Vector3(s, s, 1f);
+            Place(curtain.transform, c, new Vector2(hw * 2f * 1.04f, hh * 2f * 1.04f));
+            SetAlpha(curtain, black);
         }
-        float wordAlpha = sim.WordAlpha;
-        word.enabled = wordAlpha > 0f;
+        int letters = sim.WordShown;
+        word.enabled = letters > 0;
         if (word.enabled)
         {
             Vector2 native = word.sprite.bounds.size;
             float s = layout.wordWidth / Mathf.Max(native.x, 0.0001f);
-            word.transform.position = new Vector3(c.x + layout.wordCentre.x, c.y + layout.wordCentre.y - sim.WordDropPx * u, 0f);
+            word.transform.position = new Vector3(c.x + layout.wordCentre.x, c.y + layout.wordCentre.y, 0f);
             word.transform.localScale = new Vector3(s, s, 1f);
-            SetAlpha(word, wordAlpha);
+            Neon(word, 0f, letters / (float)IntroSim.WordLetters + 1e-4f, 0f, 1f);
         }
+        // The fold: the rippling bars line up and close ranks, the stack turns a quarter as one body while it travels
+        // to the stand-in sign's pause bars as drawn now (pushed in with the world), shrinking until its seven bars
+        // stand side by side in exactly the two pause bars' footprint, then each bar slides into its pause bar (the
+        // top four the first, the bottom three the second) and lands exactly on it in the logo's own red. The lit
+        // bars take over as they buzz on (BarsAt).
         Vector2 drawn = new Vector2(logoNative.x * logoScale.x, logoNative.y * logoScale.y);
-        for (int i = 0; i < 2; i++)
+        Rect bar0 = IntroLayout.BarRect(0, logoPos, drawn), bar1 = IntroLayout.BarRect(1, logoPos, drawn);
+        float straight = sim.Straighten, move = sim.GroupMove;
+        float angle = 90f * sim.GroupTurn;
+        float rad = angle * Mathf.Deg2Rad, cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
+        float gu = Mathf.Lerp(layout.markUnit, (bar0.height + bar1.height) * .5f / IntroSim.MarkBarW, move);
+        float span = bar1.xMax - bar0.xMin;   // the two pause bars' footprint, which the turned stack shrinks into
+        Vector2 group = Vector2.Lerp(c + layout.markCentre, new Vector2((bar0.xMin + bar1.xMax) * .5f, (bar0.center.y + bar1.center.y) * .5f), move);
+        float pitch = Mathf.Lerp(Mathf.Lerp(IntroSim.MarkBarH + 4f, IntroSim.MarkBarH + IntroSim.TightGap, straight) * layout.markUnit,
+                                 span / IntroSim.MarkBars, move);
+        float thick = Mathf.Lerp(IntroSim.MarkBarH * layout.markUnit, span / IntroSim.MarkBars * IntroSim.StackFill, move);
+        for (int k = 0; k < markBars.Length; k++)
         {
-            float a = sim.SeamAlpha(i);
-            seams[i].enabled = seamGlows[i].enabled = a > 0f;
-            if (a <= 0f) continue;
-            float k = sim.SeamTravel(i);
-            Rect bar = IntroLayout.BarRect(i, logoPos, drawn);
-            Vector2 at = Vector2.Lerp(gate, bar.center, k);
-            Vector2 size = Vector2.Lerp(layout.seamSize, bar.size, k);
-            Place(seams[i].transform, at, size);
-            seams[i].color = new Color(SeamRed.r, SeamRed.g, SeamRed.b, a);
-            // the glow tightens as the seam becomes a bar, so nothing glows over the sign once it has landed
-            float pad = Mathf.Lerp(layout.seamGlowPad, 14f * u, k);
-            Place(seamGlows[i].transform, at, size + new Vector2(pad, pad));
-            seamGlows[i].color = new Color(SeamRed.r, SeamRed.g, SeamRed.b, a * Mathf.Lerp(.7f, .35f, k));
+            var bar = markBars[k];
+            float a = sim.MarkAlpha(k);
+            bar.enabled = a > 0f;
+            if (!bar.enabled) continue;
+            Vector2 local = HapticGateMark.BarCentre(k);
+            local.x = (local.x + sim.BarOffset(k)) * (1f - straight) * gu;
+            local.y = ((IntroSim.MarkBars - 1) * .5f - k) * pitch;
+            Vector2 inStack = group + new Vector2(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
+            Rect target = k < IntroSim.FirstBarShare ? bar0 : bar1;
+            float m = sim.Merge(k);
+            Vector2 at = Vector2.LerpUnclamped(inStack, target.center, m);
+            float length = Mathf.LerpUnclamped(IntroSim.MarkBarW * gu, target.height, m);
+            float width = Mathf.LerpUnclamped(thick, target.width, m);
+            var t = bar.transform;
+            t.position = new Vector3(at.x, at.y, 0f);
+            t.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpUnclamped(angle, 90f, m));
+            t.localScale = new Vector3(length, width, 1f);
+            Color col = Color.Lerp(IntroSim.MarkRed[k], LogoBarRed, sim.Recolour(k));
+            col.a = a;
+            bar.color = col;
         }
 
         // ---- TAP TO START ----------------------------------------------------------
@@ -735,7 +737,7 @@ public class HomeIntro : MonoBehaviour
         sr.SetPropertyBlock(block);
     }
 
-    // The stand-in sign's drawn rect right now (world), and seam i's (tests).
+    // The stand-in sign's drawn rect right now (world, tests).
     public Rect SignRect
     {
         get
@@ -744,12 +746,11 @@ public class HomeIntro : MonoBehaviour
             return new Rect(p.x - logoNative.x * s.x * .5f, p.y - logoNative.y * s.y * .5f, logoNative.x * s.x, logoNative.y * s.y);
         }
     }
-    public Rect SeamRect(int i) { return Drawn(seams[i].transform); }
-    public Rect SeamGlowRect(int i) { return Drawn(seamGlows[i].transform); }
-    static Rect Drawn(Transform t)
+    // Mark bar k as drawn right now (world, axis-aligned bounds: exact once it has made its quarter turn).
+    public Rect MarkBarRect(int k)
     {
-        Vector3 p = t.position, s = t.localScale;
-        return new Rect(p.x - s.x * .5f, p.y - s.y * .5f, s.x, s.y);
+        Bounds b = markBars[k].bounds;
+        return Rect.MinMaxRect(b.min.x, b.min.y, b.max.x, b.max.y);
     }
 
     // ------------------------------------------------------------------ end
@@ -771,7 +772,7 @@ public class HomeIntro : MonoBehaviour
 
     void Release()
     {
-        // Ended before the surge (could not build, a test's Finish, the scene going): no gate sound left
+        // Ended before the surge (could not build, a test's Finish, the scene going): no HapticGate clip left
         // ringing, and the home music still starts, once.
         if (!sim.SurgeFired) GateAudio.StopOpen(GateAudio.OpenSmashFade);
         StartMusic();
@@ -788,9 +789,8 @@ public class HomeIntro : MonoBehaviour
         BackdropAtlas.Kill(neon); BackdropAtlas.Kill(moonMat);
         BackdropAtlas.Kill(white); BackdropAtlas.Kill(soft); BackdropAtlas.Kill(ring);
         BackdropAtlas.Kill(whiteTex); BackdropAtlas.Kill(softTex); BackdropAtlas.Kill(ringTex);
-        for (int i = 0; i < 2; i++) { BackdropAtlas.Kill(gateHalves[i]); gateHalves[i] = null; }
         neon = moonMat = null; white = soft = ring = null; whiteTex = softTex = ringTex = null;
-        if (wired) { sim.Beat = null; sim.GateSound = null; sim.DoorsOpened = null; sim.BarsOn = null; sim.LetterLit = null; sim.Surge = null; sim.HandOffBegan = null; sim.Finished = null; }
+        if (wired) { sim.Beat = null; sim.GateSound = null; sim.Folded = null; sim.BarsOn = null; sim.LetterLit = null; sim.Surge = null; sim.HandOffBegan = null; sim.Finished = null; }
     }
 
     // The scene went away under the intro (it cannot normally: nothing is clickable): let go without a hand-over.

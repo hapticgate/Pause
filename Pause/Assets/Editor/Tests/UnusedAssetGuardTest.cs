@@ -59,6 +59,9 @@ public static class UnusedAssetGuardTest
         // 2026-11: the old tutorial level went (ColdOpen + FirstTimeHints replaced it): the robot kit and its sources.
         "Assets/Art/Resources/Tutorial",
         "Assets/Art/UI/Tutorial",
+        // 2026-12, the new HapticGate brand: the credits' gate-opening flipbook (69 frames, 20 MB in every build) went
+        // with the gate; the credits head their roll with the seven-bar mark (HapticGateLockup).
+        "Assets/Art/Resources/HapticGate",
     };
 
     // The deleted prefabs' guids (the scenes and the spawner referenced
@@ -171,6 +174,11 @@ public static class UnusedAssetGuardTest
         "Assets/Resources/HapticGate/gate_steam.png",
         "Assets/Art/UI/Splash/Black.mat",
         "Assets/Art/UI/Splash/HapticGate_title_red.png",   // moved to Resources/HapticGate (same guid)
+        // The new HapticGate brand (2026-12): the home intro draws the seven-bar mark in code and types HAPTICGATE from
+        // Resources/HapticGate/hapticgate_wordmark.png; the old red "HapticGate" title wordmark is gone.
+        "Assets/Resources/HapticGate/HapticGate_title_red.png",
+        "Assets/Resources/HapticGate/hapticgate_lockup.png",
+        "Assets/Scripts/UI/GateOpenPlayer.cs",
         // The intro's first doors (cut from Art/HapticGate~/industrial_gate_v3.png) were not the HapticGate gate: the
         // doors now carry the two halves of the gate-opening animation's closed frame (HomeIntro.GateFramePath).
         "Assets/Resources/HapticGate/gate_door_left.png",
@@ -272,7 +280,7 @@ public static class UnusedAssetGuardTest
             path.EndsWith(".asmdef") || path.Contains("/Editor/"))
             return true;
         // The original HapticGate mark: protected art (ArtRestyleTest pins its bytes), nothing shows it any more
-        // (the home intro uses HapticGate_title_red.png), so nothing ships it; it stays in the repo as the user's original.
+        // (the home intro draws the new seven-bar mark), so nothing ships it; it stays in the repo as the user's original.
         if (path == "Assets/Art/UI/Splash/HapticGate.png") return true;
         if (path == "Assets/link.xml") return true;   // the IL2CPP linker reads it, nothing references it
         if (path.Contains("/Staging/") || path.Contains("/staging/")) return true;

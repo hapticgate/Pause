@@ -4,8 +4,8 @@ using UnityEngine;
 
 // Credits screen at fixed times after it opens, on a 1080x2400 phone (the
 // ScreenFit rig: device-sized render, canvases scaled as on the phone), driven
-// by a fake clock (1/60 s steps through CreditsMove.Step, which also advances
-// the HapticGate gate-opening animation at the head of the roll):
+// by a fake clock (1/60 s steps through CreditsMove.Step, which also ripples
+// the HapticGate mark at the head of the roll):
 //   credits_t0.3.png, credits_t2.0.png, credits_t5.0.png  (+ any -times list)
 // Output dir: -previewDir <path>, else <repo>/CreditsFrames.
 //   scripts/unity-batch.sh -executeMethod CreditsPreview.Render -previewDir /abs/dir
@@ -53,7 +53,7 @@ public static class CreditsPreview
                 var text = mover.GetComponent<UnityEngine.UI.Text>();
                 Rect r = rig.PixelRect(text.rectTransform);
                 Debug.Log("[CREDITS PREVIEW] t=" + t.ToString("F2") + " text top px=" + r.yMax.ToString("F0") +
-                          " frame=" + mover.GateFrame + " wrote " + file);
+                          " ripples=" + mover.LockupTaps + " wrote " + file);
             }
         }
         EditorApplication.Exit(0);

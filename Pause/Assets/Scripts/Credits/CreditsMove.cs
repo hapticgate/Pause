@@ -5,11 +5,11 @@ public class CreditsMove : MonoBehaviour {
 
     // The HapticGate logo heads the roll: a child of the scrolling text that
     // sits just above its top edge, so it rises and leaves with the words. It
-    // plays the gate-opening animation (GateOpenPlayer) once as the screen
-    // opens and then holds the last frame (open gate + wordmark). Without the
-    // animation frames it falls back to the static lockup.
+    // is the brand's mark over HAPTICGATE (HapticGateLockup): the seven bars
+    // ripple as the screen opens, then softly every few seconds, stepped by
+    // this roll's clock. Without the name's art the roll simply has no logo.
     public const string LockupName = "HapticGate lockup";
-    public const float LockupWidth = 360f;   // canvas units (square frames)
+    public const float LockupWidth = 300f;   // canvas units
 
     // The roll is on screen from the first frame (the logo and "Sina Serati"
     // sit in the middle of the screen) and starts rising at once: no lead-in,
@@ -32,15 +32,15 @@ public class CreditsMove : MonoBehaviour {
     bool drifting;
     float time;
     System.Random rng = new System.Random();
-    GateOpenPlayer gate;
+    HapticGateLockup lockup;
 
     public float Elapsed { get { return time; } }
-    public int GateFrame { get { return gate != null ? gate.Frame : -1; } }
+    public int LockupTaps { get { return lockup != null ? lockup.Taps : -1; } }
     public bool Drifting { get { return drifting; } }
     public Vector2 Velocity { get { return velocity; } }
     public void Seed(int seed) { rng = new System.Random(seed); }
 
-    public GateOpenPlayer Gate { get { return gate; } }
+    public HapticGateLockup Lockup { get { return lockup; } }
 
     void Awake()
     {
@@ -74,7 +74,7 @@ public class CreditsMove : MonoBehaviour {
         drifting = false;
         time = 0f;
         velocity = Vector2.zero;
-        if (gate != null) gate.Play();
+        if (lockup != null) lockup.Play();
     }
 
     // How far the roll has risen (canvas units) `t` seconds after the screen opened.
@@ -91,31 +91,15 @@ public class CreditsMove : MonoBehaviour {
         var existing = transform.Find(LockupName);
         if (existing != null)
         {
-            if (gate == null) gate = existing.GetComponent<GateOpenPlayer>();
+            if (lockup == null) lockup = existing.GetComponent<HapticGateLockup>();
             return;
         }
-        bool animated = GateOpenFrames.Load() != null;
-        var sprite = animated ? GateOpenFrames.Load()[0] : HapticGateMark.Lockup();
-        if (sprite == null) return;
-        var go = new GameObject(LockupName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        var rt = (RectTransform)go.transform;
-        rt.SetParent(transform, false);
-        float width = animated ? LockupWidth : 300f;
-        float aspect = sprite.rect.height / sprite.rect.width;
+        lockup = HapticGateLockup.Create(transform, LockupName, LockupWidth);
+        if (lockup == null) return;
+        var rt = (RectTransform)lockup.transform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(width, width * aspect);
-        rt.anchoredPosition = new Vector2(0f, 10f);
-        var image = go.GetComponent<Image>();
-        image.sprite = sprite;
-        image.preserveAspect = true;
-        image.raycastTarget = false;
-        if (animated)
-        {
-            gate = GateOpenPlayer.Attach(image);
-            gate.selfDriven = false;          // stepped by this roll's clock
-            gate.Play();
-        }
+        rt.anchoredPosition = new Vector2(0f, 24f);
     }
 
     // The range of anchoredPosition values that keeps the block (logo + text) inside the
@@ -194,12 +178,12 @@ public class CreditsMove : MonoBehaviour {
             pos.y = Mathf.Clamp(pos.y, lo.y, hi.y);
         }
         rect.anchoredPosition = pos;
-        if (gate != null) gate.Step(dt);
+        if (lockup != null) lockup.Step(dt);
     }
 
     void Update () {
         // Clamped: the first frame after the scene load can carry the load hitch,
-        // which would otherwise skip the start of the gate animation.
+        // which would otherwise skip the logo's arrival ripple.
         Step(Mathf.Min(Time.unscaledDeltaTime, 0.05f));
     }
 }
