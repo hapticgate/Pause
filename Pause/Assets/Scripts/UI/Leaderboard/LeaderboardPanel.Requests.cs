@@ -74,7 +74,8 @@ public partial class LeaderboardPanel
         if (descriptionText != null)
         {
             bool note = main && shared == null && AnyDisabledHeader();
-            descriptionText.text = !main && board != null ? board.description.ToUpperInvariant() : note ? NativeSortNote : "";
+            descriptionText.text = shared != null ? SharedDescription(board, null)
+                                 : !main && board != null ? board.description.ToUpperInvariant() : note ? NativeSortNote : "";
             FitDescription();
         }
         Reload();
@@ -121,15 +122,20 @@ public partial class LeaderboardPanel
             }
             AgeNote = loaded.fromCache && loaded.ageSeconds >= 60 ? AgeText(loaded.ageSeconds) : null;
             var board = LeaderboardBoards.Get(boardId);
-            if (descriptionText != null)
-            {
-                string desc = board != null && board.poweredUpOnly ? board.description.ToUpperInvariant() : "";
-                descriptionText.text = AgeNote ?? desc;
-            }
+            if (descriptionText != null) { descriptionText.text = SharedDescription(board, AgeNote); FitDescription(); }
             bool hasPlayer = page.hasPlayer;
             if (page.entries.Count == 0 && !hasPlayer) { Show(State.Empty); return; }
             Show(State.Populated, board, page, hasPlayer ? page.player : (LeaderboardEntry?)null);
         });
+    }
+
+    // The shared board's line under the tabs: the season it shows (always the live board season here; VIEW ALL has the
+    // archive), then the cache age, else the Power-Ups board's description. "SEASON 3", "SEASON 3 · UPDATED 5 MIN AGO".
+    public static string SharedDescription(LeaderboardBoard board, string ageNote)
+    {
+        string season = SeasonConfig.SeasonLabel(SeasonConfig.BoardSeason);
+        string more = ageNote ?? (board != null && board.poweredUpOnly ? board.description.ToUpperInvariant() : "");
+        return string.IsNullOrEmpty(more) ? season : season + LeaderboardBoards.WorldsSeparator + more;
     }
 
     public static string AgeText(long seconds)

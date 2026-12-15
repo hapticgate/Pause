@@ -16,8 +16,13 @@ using UnityEngine;
 //     (RoundsKey) and rides on the next write; a rounds-only write is sent when the table's server row of this
 //     season is known. The merge adds the unsent runs to the server's count (never lowered, kept across seasons).
 //   - Failure never blocks or throws: the run stays queued, the panel falls back to the native boards.
-//   - Reading uses the caching rule: a (table, sort) page is reused for CacheSeconds, a forced refresh is limited
-//     to once per MinRefreshSeconds, and a failed load serves the last page with its age.
+//   - Reading uses the caching rule: a (table, sort, season) page is reused for CacheSeconds, a forced refresh is
+//     limited to once per MinRefreshSeconds, and a failed load serves the last page with its age.
+//   - Seasons (SeasonConfig.BoardSeason, docs/season-3-board.md): every write says `season: BoardSeason`; the board
+//     reads the live season (the default) or the frozen Season 2 archive. MigrateBoardSeason (at Install) forgets the
+//     device's queue and submitted record from the season before, once, so nothing from Season 2 reaches Season 3.
+//     The backfill (SyncNow, a new uid) offers only runs this device finished in the board's season (SeasonBestKey),
+//     never the native marks or the saved best, which hold earlier seasons' runs.
 public sealed class SharedLeaderboardService
 {
     // Player setting: share scores to the shared board. Default on.
@@ -34,6 +39,11 @@ public sealed class SharedLeaderboardService
     // Device-local, retired 2026-11-29 with the panel's SEASON filter: the stored filter, and the per-season cached
     // pages ("<CacheKey>_s<season>"). Install() forgets them once.
     public const string LegacySeasonFilterKey = "sharedlb_season_filter";
+    // Device-local: the board season this device's shared records belong to (MigrateBoardSeason stamps it).
+    public const string BoardSeasonKey = "sharedlb_board_season";
+    // Device-local JSON: per table, the best runs this device finished in the board's season (any sharing setting).
+    // The backfill's only source: the native marks and the saved best mix in earlier seasons' runs.
+    public const string SeasonBestKey = "sharedlb_season_best";
 
     public const float DebounceSeconds = 2f;
     public const float SendTimeoutSeconds = 30f;
@@ -63,6 +73,7 @@ public sealed class SharedLeaderboardService
     public static void Install()
     {
         ForgetSeasonFilter();
+        MigrateBoardSeason();
         var unused = Instance;
         SocialBridge.SignedIn -= OnSignedInStatic;
         SocialBridge.SignedIn += OnSignedInStatic;
@@ -78,6 +89,35 @@ public sealed class SharedLeaderboardService
             foreach (var c in SharedDoc.Columns)
                 for (int season = 1; season <= SeasonConfig.CurrentSeason; season++)
                     PlayerPrefs.DeleteKey(CacheKey(t, c) + "_s" + season);
+    }
+
+    // Once per board season (SeasonConfig.BoardSeason): the device's queue and its record of the server row are from the
+    // season before, so they go (a queued Season 2 run must not be sent as a Season 3 score, and the Season 2 row is not
+    // this season's). The unsent rounds stay (rounds are lifetime; the server carries its count over the season change),
+    // and so does the uid binding (a bound device does not backfill again). The cached pages go too: they hold the old
+    // one-order board. True when it ran now.
+    public static bool MigrateBoardSeason()
+    {
+        if (PlayerPrefs.GetInt(BoardSeasonKey, 0) >= SeasonConfig.BoardSeason) return false;
+        PlayerPrefs.DeleteKey(PendingKey);
+        PlayerPrefs.DeleteKey(SubmittedKey);
+        PlayerPrefs.DeleteKey(SeasonBestKey);
+        foreach (var t in new[] { SharedTable.Main, SharedTable.Power })
+            foreach (var c in SharedDoc.Columns)
+                foreach (int season in SeasonConfig.BoardSeasons)
+                    PlayerPrefs.DeleteKey(CacheKey(t, c, season));
+        PlayerPrefs.SetInt(BoardSeasonKey, SeasonConfig.BoardSeason);
+        if (instance != null) instance.ForgetMemory();
+        PrefsSaver.SaveNow();
+        Debug.Log("[SharedBoard] board season " + SeasonConfig.BoardSeason + ": the device's Season "
+                  + (SeasonConfig.BoardSeason - 1) + " queue and record are cleared.");
+        return true;
+    }
+
+    void ForgetMemory()
+    {
+        memory.Clear();
+        moreMemory.Clear();
     }
 
     // The player's sharing switch (Leaderboard Settings toggle). Default on.
@@ -196,7 +236,7 @@ public sealed class SharedLeaderboardService
     // this one (SharedBoardMerge), so it beats nothing and the season's first run is always offered.
     static SharedDoc ThisSeason(SharedDoc submitted)
     {
-        return submitted.IsFull && submitted.EffectiveSeason < SeasonConfig.CurrentSeason ? new SharedDoc() : submitted;
+        return submitted.IsFull && submitted.EffectiveSeason < SeasonConfig.BoardSeason ? new SharedDoc() : submitted;
     }
 
     // The best this device knows the player's own row holds in one column: the last server document it saw or
@@ -251,7 +291,7 @@ public sealed class SharedLeaderboardService
     {
         if (UnsentRounds(table) <= 0 || lanes[(int)table].roundsStuck) return false;
         var known = LoadStore(SubmittedKey).Of(table);
-        return known.IsFull && known.EffectiveSeason >= SeasonConfig.CurrentSeason;
+        return known.IsFull && known.EffectiveSeason >= SeasonConfig.BoardSeason;
     }
 
     void CountRound(SharedTable table)
@@ -275,12 +315,36 @@ public sealed class SharedLeaderboardService
     // not finished and counts nothing, so a run is counted once.
     public int OfferRun(LeaderboardRunStats run, bool finished = false)
     {
-        if (!Enabled || deleting) return 0;
+        if (deleting) return 0;
         if (LeaderboardService.SubmissionBlocked()) return 0;
         var table = run.PoweredUp ? SharedTable.Power : SharedTable.Main;
+        RecordSeasonBest(table, SharedRun.From(run));   // kept whatever the sharing switch says (the backfill's source)
+        if (!Enabled) return 0;
         if (finished) CountRound(table);
         return OfferCandidate(table, SharedRun.From(run));
     }
+
+    // The device's own best runs of the board season, per table (SeasonBestKey).
+    static Store LoadSeasonBests()
+    {
+        var s = LoadStore(SeasonBestKey);
+        if (s.main.IsFull && s.main.season != SeasonConfig.BoardSeason) s.main = new SharedDoc();
+        if (s.power.IsFull && s.power.season != SeasonConfig.BoardSeason) s.power = new SharedDoc();
+        return s;
+    }
+
+    static void RecordSeasonBest(SharedTable table, SharedRun run)
+    {
+        if (!SharedBoardLimits.ValidRun(run, table)) return;
+        var store = LoadSeasonBests();
+        var doc = store.Of(table);
+        if (!doc.Offer(run) && doc.season == SeasonConfig.BoardSeason) return;
+        doc.season = SeasonConfig.BoardSeason;
+        SaveStore(SeasonBestKey, store);
+    }
+
+    // What this device finished in the board season, for tests and diagnostics.
+    public SharedDoc SeasonBest(SharedTable table) { return LoadSeasonBests().Of(table).Clone(); }
 
     int OfferCandidate(SharedTable table, SharedRun run)
     {
@@ -369,7 +433,7 @@ public sealed class SharedLeaderboardService
             lane.inFlightSince = clock();
             UploadCount++;
             var sent = overlay.Clone();
-            sent.season = SeasonConfig.CurrentSeason;   // every write says its season (the rules' overwrite rule)
+            sent.season = SeasonConfig.BoardSeason;   // every write says its board season (the rules' overwrite rule)
             sent.newRounds = UnsentRounds(table);        // added to the server's count by the merge
             sent.rounds = LocalRounds(table);            // the device's own view: a floor (never below max(local, server))
             var t = table;
@@ -429,7 +493,7 @@ public sealed class SharedLeaderboardService
                 var pendingStore = LoadStore(PendingKey);
                 var pending = pendingStore.Of(table);
                 var known = LoadStore(SubmittedKey).Of(table);
-                if (known.IsFull && known.EffectiveSeason >= SeasonConfig.CurrentSeason) pending.Prune(known);
+                if (known.IsFull && known.EffectiveSeason >= SeasonConfig.BoardSeason) pending.Prune(known);
                 else foreach (var c in SharedDoc.Columns) if (sent.Has(c) && pending.Has(c) && pending.Metric(c) <= sent.Metric(c)) pending.Clear(c);
                 SaveStore(PendingKey, pendingStore);
                 InvalidateCache(table);
@@ -496,8 +560,8 @@ public sealed class SharedLeaderboardService
 
     // ---- sync now ----
 
-    // Queues this device's bests (the native score marks and the saved best) for the shared board and sends them.
-    // Returns how many columns were queued. Nothing happens while sharing is off or the session is blocked.
+    // Queues this device's bests of the board season for the shared board and sends them. Returns how many columns were
+    // queued. Nothing happens while sharing is off or the session is blocked.
     public int SyncNow()
     {
         if (!Enabled || deleting || LeaderboardService.SubmissionBlocked()) return 0;
@@ -506,27 +570,20 @@ public sealed class SharedLeaderboardService
         return n;
     }
 
-    // The native marks carry the run behind each board value in their tag, so the shared slots can be rebuilt
-    // from them; the normal local best is offered as a score-only run.
+    // The board season's own runs only (SeasonBestKey: every run this device finished in it, shared or not). Until
+    // Season 3 this read the native marks and the saved best; those keep their bests across seasons (the native boards
+    // are not reset), so they would put a Season 2 score on the Season 3 board.
     int QueueDeviceBests()
     {
         int n = 0;
-        foreach (string key in new[] { LeaderboardService.SubmittedKey, LeaderboardService.PendingKey })
+        var bests = LoadSeasonBests();
+        foreach (var table in new[] { SharedTable.Main, SharedTable.Power })
         {
-            var marks = LeaderboardService.ScoreTable.Load(key);
-            foreach (var e in marks.entries)
-            {
-                SharedRun run;
-                if (!SharedRun.TryFromMark(e.board, e.value, e.tag, out run)) continue;
-                n += OfferCandidate(e.board == LeaderboardBoards.BoostedRuns ? SharedTable.Power : SharedTable.Main, run);
-            }
-        }
-        long best = LeaderboardService.LocalBest(false);
-        if (best > 0)
-        {
-            var run = SharedRun.Blank();
-            run.score = Math.Min(best, SharedBoardLimits.MaxScore);
-            n += OfferCandidate(SharedTable.Main, run);
+            var doc = bests.Of(table);
+            if (doc.IsEmpty) continue;
+            var run = doc.run;
+            run.score = doc.score; run.dust = doc.dust; run.worlds = doc.worlds;
+            n += OfferCandidate(table, run);
         }
         return n;
     }
@@ -552,14 +609,21 @@ public sealed class SharedLeaderboardService
 
     readonly Dictionary<string, CachedPage> memory = new Dictionary<string, CachedPage>();
 
+    // The live season keeps the key it always had; the archive adds "_a<season>" (not "_s<season>": those are the retired
+    // filter's keys, which Install forgets).
     public static string CacheKey(SharedTable t, SharedColumn c)
     {
         return CachePrefix + (int)t + "_" + (int)c;
     }
 
-    CachedPage ReadCache(SharedTable t, SharedColumn c)
+    public static string CacheKey(SharedTable t, SharedColumn c, int season)
     {
-        string key = CacheKey(t, c);
+        return CacheKey(t, c) + (SeasonConfig.IsArchive(season) ? "_a" + season : "");
+    }
+
+    CachedPage ReadCache(SharedTable t, SharedColumn c, int season)
+    {
+        string key = CacheKey(t, c, season);
         CachedPage cp;
         if (memory.TryGetValue(key, out cp)) return cp;
         string json = PlayerPrefs.GetString(key, "");
@@ -570,38 +634,39 @@ public sealed class SharedLeaderboardService
         return cp;
     }
 
-    void WriteCache(SharedTable t, SharedColumn c, LeaderboardPage page)
+    void WriteCache(SharedTable t, SharedColumn c, int season, LeaderboardPage page)
     {
         var cp = new CachedPage { savedAt = UnixNow(), fetchedAt = UnixNow(), hasPlayer = page.hasPlayer, player = page.player };
         cp.entries.AddRange(page.entries);
-        memory[CacheKey(t, c)] = cp;
-        DropMore(t, c);   // a fresh first page: the pages behind it are stale
-        PlayerPrefs.SetString(CacheKey(t, c), JsonUtility.ToJson(cp));
+        memory[CacheKey(t, c, season)] = cp;
+        DropMore(t, c, season);   // a fresh first page: the pages behind it are stale
+        PlayerPrefs.SetString(CacheKey(t, c, season), JsonUtility.ToJson(cp));
     }
 
     // Later pages (cursor queries) are kept in memory only, per first-row-after cursor, for CacheSeconds.
     sealed class MorePage { public long fetchedAt; public List<LeaderboardEntry> entries; }
     readonly Dictionary<string, MorePage> moreMemory = new Dictionary<string, MorePage>();
 
-    static string MoreKey(SharedTable t, SharedColumn c, string uid, int count) { return (int)t + "_" + (int)c + "_" + uid + "_" + count; }
+    static string MoreKey(SharedTable t, SharedColumn c, int season, string uid, int count) { return (int)t + "_" + (int)c + "_" + season + "_" + uid + "_" + count; }
 
-    void DropMore(SharedTable t, SharedColumn c)
+    void DropMore(SharedTable t, SharedColumn c, int season)
     {
-        string prefix = (int)t + "_" + (int)c + "_";
+        string prefix = (int)t + "_" + (int)c + "_" + season + "_";
         var stale = new List<string>();
         foreach (var k in moreMemory.Keys) if (k.StartsWith(prefix, StringComparison.Ordinal)) stale.Add(k);
         foreach (var k in stale) moreMemory.Remove(k);
     }
 
-    // Every sort of the table.
+    // Every sort and every season of the table (DELETE MY DATA removes the archive row too).
     void InvalidateCache(SharedTable t)
     {
-        foreach (var c in SharedDoc.Columns)
-        {
-            DropMore(t, c);
-            memory.Remove(CacheKey(t, c));
-            PlayerPrefs.DeleteKey(CacheKey(t, c));
-        }
+        foreach (int season in SeasonConfig.BoardSeasons)
+            foreach (var c in SharedDoc.Columns)
+            {
+                DropMore(t, c, season);
+                memory.Remove(CacheKey(t, c, season));
+                PlayerPrefs.DeleteKey(CacheKey(t, c, season));
+            }
     }
 
     static LeaderboardPage ToPage(CachedPage cp)
@@ -613,8 +678,15 @@ public sealed class SharedLeaderboardService
 
     // Loads one table's board sorted by one column. Reads cost 0 within CacheSeconds. `force` (a retry button)
     // bypasses the cache but not MinRefreshSeconds. A failed read serves the last cached page, with its age.
-    // Every season's rows in one order (an older season's row carries its badge in the panel).
+    // The live board season (SeasonConfig.BoardSeason): only the rows written in it.
     public void LoadBoard(SharedTable table, SharedColumn column, bool force, Action<Loaded> done)
+    {
+        LoadBoard(table, column, SeasonConfig.BoardSeason, force, done);
+    }
+
+    // One season's board: SeasonConfig.BoardSeason (live) or SeasonConfig.ArchiveSeason (the frozen Season 2 archive).
+    // Each season has its own cached page.
+    public void LoadBoard(SharedTable table, SharedColumn column, int season, bool force, Action<Loaded> done)
     {
         if (!Enabled) { done(new Loaded { page = LeaderboardPage.Failed(LeaderboardStatus.Unavailable) }); return; }
         if (!Backend.IsSignedIn)
@@ -624,7 +696,7 @@ public sealed class SharedLeaderboardService
             return;
         }
         long now = UnixNow();
-        var cached = ReadCache(table, column);
+        var cached = ReadCache(table, column, season);
         if (cached != null)
         {
             long age = Math.Max(0, now - cached.fetchedAt);
@@ -635,11 +707,11 @@ public sealed class SharedLeaderboardService
                 return;
             }
         }
-        Backend.LoadTop(table, column, PanelRows, page =>
+        Backend.LoadTop(table, column, season, PanelRows, page =>
         {
             if (page != null && page.Ok)
             {
-                WriteCache(table, column, page);
+                WriteCache(table, column, season, page);
                 done(new Loaded { page = page });
                 return;
             }
@@ -660,11 +732,16 @@ public sealed class SharedLeaderboardService
     // 0 within CacheSeconds of the same page. Never asks for more than PageRows, nor past MaxRows.
     public void LoadMore(SharedTable table, SharedColumn column, SharedCursor after, int startRank, Action<Loaded> done)
     {
+        LoadMore(table, column, SeasonConfig.BoardSeason, after, startRank, done);
+    }
+
+    public void LoadMore(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, Action<Loaded> done)
+    {
         if (!Enabled) { done(new Loaded { page = LeaderboardPage.Failed(LeaderboardStatus.Unavailable) }); return; }
         if (!Backend.IsSignedIn) { done(new Loaded { page = LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn) }); return; }
         int count = Math.Min(PageRows, MaxRows - (startRank - 1));
         if (count <= 0) { done(new Loaded { page = new LeaderboardPage { status = LeaderboardStatus.Ok } }); return; }
-        string key = MoreKey(table, column, after.uid, count);
+        string key = MoreKey(table, column, season, after.uid, count);
         MorePage hit;
         long now = UnixNow();
         if (moreMemory.TryGetValue(key, out hit) && now - hit.fetchedAt < CacheSeconds)
@@ -674,7 +751,7 @@ public sealed class SharedLeaderboardService
             done(new Loaded { page = cached, fromCache = true, ageSeconds = Math.Max(0, now - hit.fetchedAt) });
             return;
         }
-        Backend.LoadAfter(table, column, after, startRank, count, page =>
+        Backend.LoadAfter(table, column, season, after, startRank, count, page =>
         {
             if (page != null && page.Ok)
             {
@@ -694,7 +771,7 @@ public sealed class SharedLeaderboardService
         public bool authDeleted;   // false: the Firebase user was signed out instead
     }
 
-    // Removes the player's documents in both tables and the Firebase user, forgets every local shared record
+    // Removes the player's documents in both tables (live and the Season 2 archive) and the Firebase user, forgets every local shared record
     // and turns sharing off (uploads stay off until the player turns it on again).
     public void DeleteMyScores(Action<DeleteReport> done)
     {

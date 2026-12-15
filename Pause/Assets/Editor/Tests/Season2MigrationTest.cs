@@ -747,10 +747,13 @@ public static class Season2MigrationTest
                 Check("Play Games: nothing is sent to a Season 1 board",
                       !fake.Submissions.Any(x => x.board == s1Top || x.board == s1Boosted));
         }
-        Check("shared board: Season 2 keeps the Season 1 collections (one row per player, tagged by season), no s2_ split",
+        Check("shared board: every season writes the Season 1 collections (one row per player, tagged by season); since Season 3 "
+              + "the s2_ collections are the read-only Season 2 archive, deleted with the rest",
               SharedBoardLimits.Collection(SharedTable.Main) == "main" && SharedBoardLimits.Collection(SharedTable.Power) == "power"
-              && SeasonConfig.AllSharedCollections.Length == 2 && SeasonConfig.AllSharedCollections.Contains("main")
-              && SeasonConfig.AllSharedCollections.Contains("power") && !SeasonConfig.AllSharedCollections.Any(c => c.StartsWith("s2_")));
+              && SeasonConfig.AllSharedCollections.Length == 4 && SeasonConfig.AllSharedCollections.Contains("main")
+              && SeasonConfig.AllSharedCollections.Contains("power") && SeasonConfig.AllSharedCollections.Contains(SeasonConfig.SharedArchiveMain)
+              && SeasonConfig.AllSharedCollections.Contains(SeasonConfig.SharedArchivePower));
+        Check("Season 3 is the scoreboard only: the game season stays 2", SeasonConfig.CurrentSeason == 2 && SeasonConfig.BoardSeason == 3);
         SharedSeasonRows();
         Check("board generation: LeaderboardBoards follows SeasonConfig", LeaderboardBoards.CurrentSeason == SeasonConfig.LeaderboardGeneration);
     }
@@ -784,7 +787,7 @@ public static class Season2MigrationTest
             svc.FlushNow();
             var row = board.Get(SharedTable.Main, board.Uid);
             Check("shared S2: the first Season 2 upload replaces the Season 1 row (lower score), tagged season 2",
-                  row != null && row.score == 1200 && row.dust == 200 && row.worlds == 1 && row.season == SeasonConfig.CurrentSeason && row.run.ship == 1);
+                  row != null && row.score == 1200 && row.dust == 200 && row.worlds == 1 && row.season == SeasonConfig.BoardSeason && row.run.ship == 1);
             clock += 30f; board.Now += 30;
             svc.OfferRun(new LeaderboardRunStats { score = 900, starDust = 1f, worldsCleared = 1, startShip = 2, startHearts = 3 });
             svc.FlushNow();

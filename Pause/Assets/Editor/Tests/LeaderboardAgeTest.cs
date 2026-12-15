@@ -113,7 +113,7 @@ public static class LeaderboardAgeTest
 
     static SharedDoc Doc(string name, long score, long updatedAtMs)
     {
-        var d = new SharedDoc { name = name, platform = SharedBoardLimits.Android, season = SeasonConfig.CurrentSeason };
+        var d = new SharedDoc { name = name, platform = SharedBoardLimits.Android, season = SeasonConfig.BoardSeason };
         var run = SharedRun.Blank();
         run.score = score; run.dust = 100 + score / 10; run.worlds = 3; run.ship = 1 + (int)(score % 9); run.hearts = 3; run.endHearts = 0; run.pauses = 22;
         d.Offer(run);

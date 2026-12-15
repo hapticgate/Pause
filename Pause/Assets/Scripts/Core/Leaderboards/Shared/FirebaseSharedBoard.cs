@@ -222,12 +222,14 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     // ---- read ----
 
-    // One order across seasons (2026-11-29: the panel's season filter, and its `season` equality queries, are gone; the
-    // season composite indexes in firebase/firestore.indexes.json are no longer used).
-    Query Ordered(SharedTable table, SharedColumn column, bool withId)
+    // One season's view (SeasonConfig.BoardSeason / ArchiveSeason). The live season is `main` / `power` filtered to
+    // `season == BoardSeason` (the season composite indexes in firebase/firestore.indexes.json); the archive season is its
+    // own frozen collection (`s2_main` / `s2_power`), read unfiltered (its Season 1 rows carry no `season` field).
+    Query Ordered(SharedTable table, SharedColumn column, int season, bool withId)
     {
         string field = SharedBoardLimits.Field(column);
-        Query q = db.Collection(SharedBoardLimits.Collection(table));
+        Query q = db.Collection(SharedBoardLimits.Collection(table, season));
+        if (!SeasonConfig.IsArchive(season)) q = q.WhereEqualTo("season", (long)season);
         // Every player is in every tab: no other filter, only the order. Ties on dust / worlds fall back to the score,
         // which needs the composite indexes in firebase/firestore.indexes.json.
         q = q.OrderByDescending(field);
@@ -237,11 +239,11 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
     }
 
     // Reads `count` rows in sort order after `after` (none: from the top). `page.entries` is ranked from `rank`.
-    void Collect(SharedTable table, SharedColumn column, SharedCursor? after, int count, int rank,
+    void Collect(SharedTable table, SharedColumn column, int season, SharedCursor? after, int count, int rank,
                  LeaderboardPage page, string uid, Action<LeaderboardPage> done)
     {
         int batch = Math.Min(SharedBoardLimits.MaxListLimit, count);
-        Query q = Ordered(table, column, after.HasValue);
+        Query q = Ordered(table, column, season, after.HasValue);
         if (after.HasValue)
         {
             var c = after.Value;
@@ -261,24 +263,25 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         });
     }
 
-    public void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done)
+    public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
     {
         if (!IsAvailable) { done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable)); return; }
         if (!IsSignedIn) { done(LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn)); return; }
         try
         {
             string uid = UserId;
-            string collection = SharedBoardLimits.Collection(table);
-            Collect(table, column, null, count, 1, new LeaderboardPage { status = LeaderboardStatus.Ok }, uid, page =>
+            string collection = SharedBoardLimits.Collection(table, season);
+            Collect(table, column, season, null, count, 1, new LeaderboardPage { status = LeaderboardStatus.Ok }, uid, page =>
             {
                 if (!page.Ok) { done(page); return; }
                 foreach (var e in page.entries) if (e.isLocalPlayer) { page.player = e; page.hasPlayer = true; }
                 if (page.hasPlayer) { done(page); return; }
-                // The own row outside the page: one read of the own document; no rank (no count query yet).
+                // The own row outside the page: one read of the own document; no rank (no count query yet). Shown only
+                // when it belongs to the season viewed (a player's Season 2 row is not their Season 3 row).
                 db.Collection(collection).Document(uid).GetSnapshotAsync().ContinueWithOnMainThread(own =>
                 {
                     var mine = own.IsFaulted || own.IsCanceled ? null : DocFromSnapshot(own.Result);
-                    if (mine != null) { page.player = SharedBoardRows.ToEntry(0, uid, mine, column, true); page.hasPlayer = true; }
+                    if (mine != null && SharedBoardLimits.InView(mine, season)) { page.player = SharedBoardRows.ToEntry(0, uid, mine, column, true); page.hasPlayer = true; }
                     done(page);
                 });
             });
@@ -288,13 +291,13 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     // The next page: cursor queries (orderBy the tab's number, score, document id; startAfter the last row's values).
     // Each limit <= MaxListLimit so the rules accept it. No own-row read.
-    public void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
+    public void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
     {
         if (!IsAvailable) { done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable)); return; }
         if (!IsSignedIn) { done(LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn)); return; }
         try
         {
-            Collect(table, column, after, Math.Min(count, SharedBoardLimits.MaxListLimit), startRank,
+            Collect(table, column, season, after, Math.Min(count, SharedBoardLimits.MaxListLimit), startRank,
                     new LeaderboardPage { status = LeaderboardStatus.Ok }, UserId, done);
         }
         catch (Exception) { done(LeaderboardPage.Failed(LeaderboardStatus.Error)); }
@@ -314,7 +317,8 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         {
             string uid = UserId;
             var user = auth.CurrentUser;
-            // Every season's rows (Season 1 history included): delete means all of it.
+            // Every season's rows (the live collections and the Season 2 archive): delete means all of it. The rules let the
+            // owner delete their archive row too (firebase/firestore.rules, match /s2_main and /s2_power).
             var tasks = new List<Task>();
             foreach (string collection in SeasonConfig.AllSharedCollections)
                 tasks.Add(db.Collection(collection).Document(uid).DeleteAsync());

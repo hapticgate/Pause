@@ -42,14 +42,16 @@ public interface ISharedBoardBackend
     void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done);
 
     // The top `count` rows by one column, plus the signed-in player's own row (page.player) when known.
-    // A row outside the page has rank 0 (no count query). Every season's rows, in one order.
-    void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done);
+    // A row outside the page has rank 0 (no count query). `season`: SeasonConfig.BoardSeason = the live board (only the
+    // rows that season wrote), SeasonConfig.ArchiveSeason = the frozen Season 2 archive. The own row only when it is in
+    // that view (SharedBoardLimits.InView).
+    void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done);
 
-    // The next `count` rows (at most SharedBoardLimits.MaxListLimit) after `after`, ranked from `startRank`. No own
-    // row (the first page already has it).
-    void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done);
+    // The next `count` rows (at most SharedBoardLimits.MaxListLimit) after `after`, ranked from `startRank`, in the same
+    // season's view. No own row (the first page already has it).
+    void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done);
 
-    // Deletes the player's documents in both tables, then the Firebase user. docsDeleted is false when the
+    // Deletes the player's documents in both tables (live and archive), then the Firebase user. docsDeleted is false when the
     // documents could not be removed (then nothing else happens); authDeleted is false when the user could
     // not be deleted (it is signed out instead).
     void DeleteMine(Action<bool, bool> done);
@@ -78,11 +80,11 @@ public sealed class NullSharedBoard : ISharedBoardBackend
     public void SignIn(Action<bool> done) { if (done != null) done(false); }
     public void SignOut() { }
     public void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done) { if (done != null) done(SharedResult.Error, null); }
-    public void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done)
+    public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
     {
         if (done != null) done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable));
     }
-    public void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
+    public void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
     {
         if (done != null) done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable));
     }

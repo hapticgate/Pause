@@ -1,13 +1,15 @@
 {
   "name": "pause-firebase",
   "private": true,
-  "description": "Firestore rules and their emulator tests for the shared leaderboard (docs/shared-leaderboard.md).",
+  "description": "Firestore rules and their emulator tests for the shared leaderboard (docs/shared-leaderboard.md), and the one-time Season 2 archive copy (docs/season-3-board.md).",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-pause-shared \"node --test\""
+    "test": "firebase emulators:exec --only firestore --project demo-pause-shared \"node --test --test-concurrency=1\"",
+    "copy-season2-archive": "node copy-season2-archive.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
     "firebase": "^13.0.0",
+    "firebase-admin": "^13.10.0",
     "firebase-tools": "^15.0.0"
   }
 }

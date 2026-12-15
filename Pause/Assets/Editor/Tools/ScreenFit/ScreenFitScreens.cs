@@ -709,8 +709,8 @@ public static class ScreenFitScreens
                 {
                     name = i < LongNames.Length ? LongNames[i] : i % 2 == 0 ? "TETSUO" + i : "A_RATHER_LONG_PLAYER_NAME_" + i,
                     platform = i % 2 == 0 ? SharedBoardLimits.Android : SharedBoardLimits.Ios,
-                    // Two in five players never played Season 2: their Season 1 row stays, with its S1 badge.
-                    season = i % 5 == 1 || i % 5 == 3 ? 0 : SeasonConfig.CurrentSeason,
+                    // The live board (Season 3) holds only Season 3 rows; the S1 badges live in the Season 2 archive.
+                    season = SeasonConfig.BoardSeason,
                 };
                 var run = SharedRun.Blank();
                 run.score = 99999999 - i * 137;
@@ -726,7 +726,7 @@ public static class ScreenFitScreens
                 d.updatedAtMs = StagedAge(i);   // age chips: TODAY, 1D, 3D, 12D, 62D, 1Y and one row with no time
                 fakeShared.Seed((SharedTable)table, "p" + i, d);
             }
-            var mine = new SharedDoc { name = "KANEDA_THE_LONG_NAMED_PILOT", platform = SharedBoardLimits.Ios, season = SeasonConfig.CurrentSeason };
+            var mine = new SharedDoc { name = "KANEDA_THE_LONG_NAMED_PILOT", platform = SharedBoardLimits.Ios, season = SeasonConfig.BoardSeason };
             var low = SharedRun.Blank();
             low.score = 100; low.dust = 100; low.worlds = 1; low.ship = 2; low.hearts = 3;
             low.powerUps = table == 1 ? 1 : 0;
@@ -777,7 +777,7 @@ public static class ScreenFitScreens
             AgeChecks(rig, panel);
             // Own row off the page: no rank number.
             if (!panel.PlayerRowShown || panel.PlayerRankText != "#--") rig.Fail("STAGE", "shared board", "own row off the page should show no rank number (" + panel.PlayerRankText + ")");
-            // Seasons: one board, the Season 1 rows badged.
+            // Seasons: the Season 3 board, labelled, no past-season rows.
             SeasonChecks(rig, panel);
             panel.SelectBoard(LeaderboardBoards.TopScore);
             rig.Sync();
@@ -847,9 +847,13 @@ public static class ScreenFitScreens
         if (!room && chips > 0) rig.Fail("STAGE", "age", "age chips drawn in a name column without room for them");
     }
 
-    // No SEASON filter chip (removed 2026-11-29), and the S1 badges: on the Season 1 rows, inside their row, clear of the name.
+    // Season 3 (docs/season-3-board.md): the panel is the live board, so no row carries a past-season badge (those show in
+    // VIEW ALL's S2 archive), and the line under the tabs names the season. A badge, if any, must still sit inside its row.
     static void SeasonChecks(ScreenFitRig rig, LeaderboardPanel panel)
     {
+        var desc = panel.PanelRoot.Find("Description");
+        if (desc == null || !desc.GetComponent<Text>().text.StartsWith(SeasonConfig.SeasonLabel(SeasonConfig.BoardSeason)))
+            rig.Fail("STAGE", "season", "the line under the tabs does not name the season");
         if (panel.PanelRoot.Find("SeasonFilter") != null) rig.Fail("STAGE", "season", "a SEASON filter chip is back");
         int badges = 0;
         foreach (var t in panel.GetComponentsInChildren<Text>())
@@ -871,7 +875,7 @@ public static class ScreenFitScreens
                 && glyphs.yMin < b.yMax && glyphs.yMax > b.yMin)
                 rig.Fail("LEADERBOARD", "season badge " + row.name, "sits on the name", glyphs);
         }
-        if (badges < 3) rig.Fail("STAGE", "season", "the board shows only " + badges + " S1 badges");
+        if (badges > 0) rig.Fail("STAGE", "season", "the Season 3 board shows " + badges + " past-season badges");
     }
 
     // The rows a staged board must have built: the ten it stages, or -- on the shared board, whose list is a pool of row
