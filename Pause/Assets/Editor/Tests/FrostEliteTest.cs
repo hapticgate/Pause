@@ -220,7 +220,7 @@ public static class FrostEliteTest
             Check(x.key + ": Frost's cue colours, never pink (shot " + d.ShotColor + ")", !WorldCue.IsPink(d.ShotColor) && !WorldCue.IsPink(d.ShotCore) && !WorldCue.IsPink(d.HeartColor));
             Check(x.key + ": a codex entry", global::Codex.Find(d.codexId) != null);
         }
-        Check("Frost is open to elites after the first 20 s", EliteDirector.Blocked(1, 60f) == null && EliteDirector.Blocked(1, 10f) == "too early");
+        Check("Frost is open to elites after the first FirstSeconds", EliteDirector.Blocked(1, 60f) == null && EliteDirector.Blocked(1, 10f) == "too early");
     }
 
     // Solid (alpha >= .5) within 2 px of the point, on cell 3, and inside the hull's reach.

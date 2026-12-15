@@ -1205,8 +1205,9 @@ public static class EliteTest
         Check("a world without landing sites spawns nothing", dir.SpawnGroup(3, 2) == 0);
         LandingSites.Override = list => list.AddRange(pads);
 
-        Check("none in the first 20 s of a world", EliteDirector.Blocked(3, 10f) == "too early");
-        Check("allowed after that", EliteDirector.Blocked(3, 25f) == null);
+        Check("none in the first 45 s of a world (ease in)", EliteDirector.FirstSeconds >= 45f && EliteDirector.Blocked(3, 10f) == "too early" && EliteDirector.Blocked(3, EliteDirector.FirstSeconds - .5f) == "too early");
+        Check("the run's first world waits longer, and the first elite still comes well before the boss warning", EliteDirector.RunFirstSeconds > EliteDirector.FirstSeconds && EliteDirector.RunFirstSeconds + EliteDirector.FirstJitter + 30f < WorldManager.BaselineWorldSeconds - 30f);
+        Check("allowed after that", EliteDirector.Blocked(3, EliteDirector.FirstSeconds + 1f) == null);
         Check("none in a world without elites", EliteDirector.Blocked(EnemyRoster.WorldKeys.Length, 60f) == "no elites");
         startMenu.youAreInTutorial = true;
         Check("none in the tutorial", EliteDirector.Blocked(3, 60f) == "tutorial");
@@ -1249,7 +1250,7 @@ public static class EliteTest
             bool background = sites.Count > 0;
             foreach (var st in sites) background &= st.order < 0 && st.scale < .5f && st.Valid && st.Position.y > -CameraFit.ViewTop * .5f;
             Check(world + ": its backdrop reports elite landing sites on its terrain, at background depth (" + sites.Count + ")", background);
-            Check(world + ": elites allowed there now (after 20 s)", EliteDirector.Blocked(w, 60f) == null && EliteDirector.Blocked(w, 10f) == "too early");
+            Check(world + ": elites allowed there now (after FirstSeconds)", EliteDirector.Blocked(w, 60f) == null && EliteDirector.Blocked(w, 10f) == "too early");
             var dir = new GameObject("~Dir").AddComponent<EliteDirector>();
             int made = dir.SpawnGroup(w, 3);
             bool own = made > 0;
