@@ -100,7 +100,6 @@ public static class DustOffer
     public static bool TryBuild(int id, float balance, out Offer offer)
     {
         offer = default(Offer);
-        if (!FeatureFlags.On(FeatureFlags.DustOffer)) return false;   // (developer FEATURE FLAGS)
         int? price = NextUpgradePrice != null ? NextUpgradePrice(id) : null;
         if (!price.HasValue || price.Value <= 0) return false;
         return TryBuildFor(id, price.Value, balance, out offer);
@@ -111,7 +110,7 @@ public static class DustOffer
     public static bool TryBuildFor(int id, int price, float balance, out Offer offer)
     {
         offer = default(Offer);
-        if (!FeatureFlags.On(FeatureFlags.DustOffer) || price <= 0) return false;
+        if (price <= 0) return false;
         int shortfall = DustOfferRules.Shortfall(price, balance);
         var dust = new List<int>();
         var available = new List<bool>();

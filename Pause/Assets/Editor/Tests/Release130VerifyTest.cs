@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// 1.3.0 VERIFICATION: one reproduction per bug found checking the release (the feature flags, the developer tools and
-// the 1.3.0 economy), each failing before its fix.
+// 1.3.0 VERIFICATION: one reproduction per bug found checking the release (the developer tools and the 1.3.0
+// economy), each failing before its fix.
 //
 //   1  WATCH AD limit: a clock set back blocked the ad until the clock caught up with the stored stamps (days), not
 //      one window (ShopAdLimit)
@@ -16,7 +16,6 @@ using UnityEngine;
 //      straight back to Done (DevActions / DescentDev / AltitudeChange.Step)
 //   6  PULL BACK: a pull fired the ultimate into a frozen clock (a first-time hint's self-pause, finger down)
 //      (ShipPowerController)
-//   7  the ULTIMATE Options row with the pull-back flag off: a tap still rewrote the saved mode (UltimateOptions)
 public static class Release130VerifyTest
 {
     static int fails;
@@ -46,7 +45,6 @@ public static class Release130VerifyTest
             screen = ScreenInfo.Override(1080, 2340, new Rect(0, 0, 1080, 2340), null, 420f);
             PullIntoAFrozenClock();
             screen.Dispose(); screen = null;
-            UltimateRowWithTheFlagOff();
         }
         finally
         {
@@ -334,42 +332,6 @@ public static class Release130VerifyTest
             if (c.Secret != null) c.Secret.SendMessage("OnDestroy");
             Object.DestroyImmediate(c.gameObject);
             AttackPool.StopAll();
-            UltimateSettings.Forced = UltimateMode.Auto;
-        }
-    }
-
-    // ---- 7. the ULTIMATE row with the flag off -----------------------------------------------------------------------
-
-    static void UltimateRowWithTheFlagOff()
-    {
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        UltimateSettings.Forced = null;
-        foreach (string k in UltimateSettings.AllKeys) PlayerPrefs.DeleteKey(k);
-        PlayerPrefs.SetInt(UltimateSettings.ModeKey, (int)UltimateMode.Auto);
-        PlayerPrefs.SetInt(UltimateSettings.OfferKey, 1);
-        UltimateSettings.Reload();
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
-        FeatureFlags.Apply();
-        var row = new GameObject("~UltimateOptions").AddComponent<UltimateOptions>();
-        try
-        {
-            FeatureFlags.Set(FeatureFlags.PullbackUltimate, false);
-            row.Toggle();
-            Check("pull-back flag OFF: a tap on a row still on screen does not rewrite the saved mode, the choice mark or the pending offer",
-                  PlayerPrefs.GetInt(UltimateSettings.ModeKey, 0) == (int)UltimateMode.Auto && !UltimateSettings.Chosen &&
-                  PlayerPrefs.GetInt(UltimateSettings.OfferKey, 0) == 1);
-            FeatureFlags.ResetAll();
-            row.Toggle();
-            Check("flag ON again: the row sets PULL BACK as before", UltimateSettings.Mode == UltimateMode.PullBack && UltimateSettings.Chosen);
-        }
-        finally
-        {
-            Object.DestroyImmediate(row.gameObject);
-            FeatureFlags.ResetAll();
-            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-            FeatureFlags.Apply();
-            foreach (string k in UltimateSettings.AllKeys) PlayerPrefs.DeleteKey(k);
-            UltimateSettings.Reload();
             UltimateSettings.Forced = UltimateMode.Auto;
         }
     }

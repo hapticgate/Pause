@@ -63,7 +63,6 @@ public static class ShipLimitBreak
     // The ship has had its final upgrade: every colour owned (developer mode: every ship).
     public static bool AtFinalUpgrade(int id)
     {
-        if (!FeatureFlags.On(FeatureFlags.LimitBreak)) return false;   // (developer FEATURE FLAGS: off = no limit break, bought steps dormant)
         return ShipId.IsValid(id) && ShipWeaponUpgrades.Level(id) >= ShipWeaponUpgrades.MaxLevel;
     }
 

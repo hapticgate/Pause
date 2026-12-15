@@ -348,7 +348,7 @@ public class ColdOpen : MonoBehaviour
         sim.pullOnly = !Due && TriggerLesson.Due;
         skippable = SkipAllowed;
         if (skipRect != null) skipRect.gameObject.SetActive(skippable);   // the first launch has no SKIP at all
-        sim.pullLesson = sim.pullOnly || (PullLessonOverride ?? UltimateSettings.Available);
+        sim.pullLesson = sim.pullOnly || (PullLessonOverride ?? true);
         sim.Raise = OnCue;
         sim.Begin(hw, hh, IntroLayout.Compute(hw * 2f, hh * 2f).unit);
         Apply(0f);

@@ -296,17 +296,6 @@ public static class ScoringTest
         Check("the next kill starts over at x1", Kill(Enemy(rock)) == 5);
         Check("the best chain is recorded", RunScore.Parts.bestChain == 26);
         Check("dust and atoms are never multiplied", RunScore.OnDust(true) == ScoreRules.LargeDust);
-
-        bool was = ScoreRules.ComboEnabled;
-        ScoreRules.ComboEnabled = false;
-        try
-        {
-            BreakChain();
-            long sum = 0;
-            for (int i = 0; i < 12; i++) sum += Kill(Enemy(rock));
-            Check("with the chain switched off every kill is x1", sum == 12 * 5 && RunScore.Multiplier == 1);
-        }
-        finally { ScoreRules.ComboEnabled = was; }
     }
 
     // ---- 3. frozen world ----------------------------------------------------------

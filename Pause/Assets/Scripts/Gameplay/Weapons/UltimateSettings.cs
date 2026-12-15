@@ -6,9 +6,6 @@ using UnityEngine;
 //   PULL BACK  a charged ultimate waits. Up to MaxBank (2) charges bank, and one sudden pull of the finger toward the
 //              bottom of the screen (PullBackDetector) fires one of them, like a trigger.
 //
-// The feature flag (FeatureFlags.PullbackUltimate, default ON) gates all of it: off, the game is AUTO, the Options
-// row is hidden, the cold open has no second lesson and no hint speaks of it.
-//
 // THE DEFAULT, decided once per install (Resolve), the first time anything asks after the update:
 //   an install that has ALREADY finished the tutorial (the real HasDoneTut, under whatever developer mode shows) is
 //   an existing pilot: AUTO, exactly what they know, and OfferKey is set so their next real run offers the pull once
@@ -38,13 +35,10 @@ public static class UltimateSettings
     // has; the pull-back suites set their own). Null in the game.
     public static UltimateMode? Forced;
 
-    // The feature is in this build's game at all.
-    public static bool Available { get { return FeatureFlags.On(FeatureFlags.PullbackUltimate); } }
-
     static bool loaded;
     static UltimateMode mode = UltimateMode.Auto;
 
-    // The saved mode (deciding the install's default the first time). Not the flag: see PullBack.
+    // The saved mode (deciding the install's default the first time).
     public static UltimateMode Mode
     {
         get
@@ -56,7 +50,7 @@ public static class UltimateSettings
     }
 
     // THE QUESTION THE GAME ASKS: is the ultimate fired by a pull right now?
-    public static bool PullBack { get { return Available && Mode == UltimateMode.PullBack; } }
+    public static bool PullBack { get { return Mode == UltimateMode.PullBack; } }
 
     public static bool Chosen { get { return PlayerPrefs.GetInt(ChosenKey, 0) != 0; } }
     // An existing pilot who has not been told about the pull yet (FirstTimeHints' offer chip clears it).
@@ -104,7 +98,7 @@ public static class UltimateSettings
     public static void OnTutorialPull()
     {
         PullBackHint.OnPullFired();
-        if (!Available || Chosen) return;
+        if (Chosen) return;
         Load();
         if (mode != UltimateMode.PullBack) Write(UltimateMode.PullBack);
         PlayerPrefs.DeleteKey(OfferKey);

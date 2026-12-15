@@ -137,15 +137,15 @@ public static class FirstTimeHints
 
     public static bool Seen(HintId id) { return PlayerPrefs.GetInt(KeyOf(id), 0) != 0; }
 
-    // Is hint `id` for this pilot at all? The two pull-back hints are each for one kind of pilot (the feature on, and
-    // the ultimate fired by a pull / an existing pilot on AUTO who has not been offered it); every other hint is for
+    // Is hint `id` for this pilot at all? The two pull-back hints are each for one kind of pilot (the ultimate fired
+    // by a pull / an existing pilot on AUTO who has not been offered it); every other hint is for
     // everyone but the Retired ones. A hint that does not apply counts as seen: it never fires and never keeps the runner
     // alive.
     public static bool Applies(HintId id)
     {
         if (id == HintId.LevelUp) return RunLevel.On;
         if (id == HintId.PullBack) return UltimateSettings.PullBack;
-        if (id == HintId.PullBackOffer) return UltimateSettings.Available && UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
+        if (id == HintId.PullBackOffer) return UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
         return !IsRetired(id);
     }
     // Shown again and again (PullBackHint decides when, and when it has been shown enough).

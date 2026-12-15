@@ -7,9 +7,9 @@ using UnityEngine;
 //
 //   A FLAG    id (the PlayerPrefs key's suffix), label, group, default, and how the game reads it:
 //             PULL  the feature's own entry point asks FeatureFlags.On(flag) -- one line there, nowhere else
-//                   (the 1.3.0 features, the ads switch)
-//             PUSH  the feature already has a static switch (ScoreRules.ComboEnabled, PlanetSkip.Enabled, ...): the flag
-//                   writes it (Apply) and the feature's code is not touched at all
+//                   (the work in progress, the ads switch)
+//             PUSH  the feature already has a static switch: the flag writes it (Apply) and the feature's code is not
+//                   touched at all (none registered since the 1.5.0 trim; the machinery stays for the next one)
 //   OVERRIDE  a flag set on the page is saved as "featureFlag.<id>" (1 / 0); no key = the default. Overrides take
 //             effect ONLY while developer mode is on (DeveloperUnlocks.Enabled: editor, development and PAUSE_DEV builds,
 //             never a release build): with it off -- and always for players -- every flag is its default. Switching
@@ -58,26 +58,14 @@ public static class FeatureFlags
     public static IReadOnlyList<Flag> All { get { return all; } }
 
     // ---- groups (page order) ----
-    public const string Group130 = "1.3.0";
     public const string Group150 = "1.5.0";
-    public const string GroupScoring = "SCORING";
     public const string GroupAds = "ADS";
-    public static readonly string[] Groups = { Group130, Group150, GroupScoring, GroupAds };
+    public static readonly string[] Groups = { Group150, GroupAds };
 
-    // ONLY KILL-SWITCHES (1.3.0 trim, user: "features we've fully launched we can remove the ff"): a flag stays only while
-    // the owner may need to switch its feature off to test or rule it out -- the big new 1.3.0 systems, the scoring rules
-    // the boards compare, the ads. Launched polish, cosmetics and the systems shipped before 1.3.0 are permanently on and
-    // their flags are gone (RetiredIds: their saved overrides are ignored and swept once).
-
-    // ---- 1.3.0 (PULL: one check at each feature's entry point) ----
-    public static readonly Flag LimitBreak = Pull("limit_break", "LIMIT BREAK", Group130, "ShipLimitBreak.AtFinalUpgrade");
-    public static readonly Flag DustOffer = Pull("dust_offer", "SHORT ON STARDUST OFFER", Group130, "DustOffer.TryBuild");
-    public static readonly Flag GravityRun = Pull("gravity_run", "GRAVITY RUN RUSH", Group130, "GravityRun.Active: x3 dust, x2 atoms, x1.5 fire, held elites");
-    // Off: the ultimate fires itself as before 1.3.0 (AUTO), Options has no ULTIMATE row, the cold open has no second lesson.
-    public static readonly Flag PullbackUltimate = Pull("pullback_ultimate", "PULL-BACK ULTIMATE", Group130, "UltimateSettings.PullBack / Available");
-    // Off: existing pilots get no pull-only cold open after the update (AUTO + the one-time chip only, as before).
-    public static readonly Flag TriggerLessonOnUpdate = Pull("trigger_lesson_on_update", "UPDATE: PULL-BACK LESSON", Group130, "TriggerLesson.Due");
-    public static readonly Flag PlanetSkip = Push("planet_skip", "ORBIT SLINGSHOT", Group130, () => global::PlanetSkip.Enabled, v => global::PlanetSkip.Enabled = v);
+    // ONLY KILL-SWITCHES AND WORK IN PROGRESS (1.3.0 trim, user: "features we've fully launched we can remove the ff"; 1.5.0:
+    // the 1.3.0 systems and the scoring rules shipped on in 1.3.0 and 1.4.0, so their flags went too): a flag stays only
+    // while its feature is still being built (off by default) or is risky enough to need a switch (the ads). Everything
+    // else is permanently on and its flag is gone (RetiredIds: their saved overrides are ignored and swept once).
 
     // ---- 1.5.0, ON by default (PULL) ----
     // DUST LEVEL-UPS (docs/dust-levelup.md; RunLevel.On): star dust drops only from enemy deaths (DustDrops), catching it fills the
@@ -86,10 +74,6 @@ public static class FeatureFlags
     // override only: players always get the default): the game is exactly as before (dust trails, the flight trickle,
     // random coins).
     public static readonly Flag DustLevelUp = Pull("dust_levelup", "DUST LEVEL-UPS + DRONE PICKS", Group150, "RunLevel.On");
-
-    // ---- scoring (PUSH) ----
-    public static readonly Flag KillChain = Push("kill_chain", "KILL CHAIN COMBO", GroupScoring, () => ScoreRules.ComboEnabled, v => ScoreRules.ComboEnabled = v);
-    public static readonly Flag SpeedMultiplier = Push("speed_multiplier", "SPEED MULTIPLIER", GroupScoring, () => ScoreRules.SpeedMultiplierEnabled, v => ScoreRules.SpeedMultiplierEnabled = v);
 
     // ---- ads ----
     // (developer mode otherwise forces ads on with test units: AdsConfig.Resolve)
@@ -108,6 +92,9 @@ public static class FeatureFlags
         "pilots", "elite_evasion", "hostile_fire", "hazard_size", "top_guard", "death_combo", "shove_crash", "kill_cam",
         "crash_domino", "hit_feedback",
         "boss_signatures", "boss_specials", "boss_pause_check", "boss_beat", "boss_shot_depth",
+        // 1.5.0: on in 1.3.0 and 1.4.0
+        "limit_break", "dust_offer", "gravity_run", "pullback_ultimate", "trigger_lesson_on_update", "planet_skip",
+        "kill_chain", "speed_multiplier",
     };
 
     static Flag Pull(string id, string label, string group, string note, bool on = true)
