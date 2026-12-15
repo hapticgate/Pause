@@ -88,7 +88,7 @@ public static class DroneSquadReview
         {
             var scoreHud = Object.FindFirstObjectByType<ScoreHud>();
             if (scoreHud == null) throw new System.InvalidOperationException("Missing gameplay score HUD");
-            scoreHud.ShowFusion(AtomFusionTable.Get(state == 6 ? FusionId.Overclock : FusionId.Singularity), ship.ship.transform.position + Vector3.up * .65f);
+            scoreHud.ShowFusion(AtomFusionTable.Get(state == 6 ? FusionId.TimeSurge : FusionId.Singularity), ship.ship.transform.position + Vector3.up * .65f);
             scoreHud.StepPopups(.2f);
         }
         rig.Sync();

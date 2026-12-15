@@ -178,9 +178,16 @@ public class FloatieBullet : MonoBehaviour
         // and an ECHO's ghost copy (drawn faint)
         public int frost, burn, gravity;
         public bool echo;
+        // DUST LEVEL-UPS (DroneLooks): the firing drone's type draws the bolt (None: the legacy bolt in the ship's colour)
+        public DroneType look;
+        public bool mastery;         // a level-6 drone: the bigger, trimmed bolt
+        public bool crit;            // a crit: flies as the gold crit star, lands with the crit flash
+        public bool hot;             // HYPERDRIVE's ramp near the top: the white-hot bolt
+        public float heavy;          // BIG SHOT's damage scale (> 1: a bigger slug and a thump on the hit)
         public static Mods Plain { get { return new Mods { damage = 1f }; } }
     }
     Mods mods;
+    Color fx = Color.white;   // the sparks' colour: the bolt's own (a look's colour, or the tint)
     float speed, maxAge;
     readonly ClearTarget[] passed = new ClearTarget[ShotAtomTuning.MaxPierce + 2];   // the parent a shard ignores + every enemy a PIERCE shot passes
     int passedCount;
@@ -197,7 +204,7 @@ public class FloatieBullet : MonoBehaviour
     public FloatieBattery Owner => owner;
     public int Source => mods.source;
     public Vector3 Velocity => dir * speed;
-    public Color Tint => body != null ? body.color : Color.white;
+    public Color Tint => fx;   // the bolt's colour (a look's own colour with dust level-ups on)
     public SpriteRenderer Renderer => body;
 
     static Sprite pill;
@@ -263,9 +270,17 @@ public class FloatieBullet : MonoBehaviour
         maxAge = mods.life > 0f ? mods.life : MaxAge;
         passedCount = 0;
         if (mods.ignore != null) passed[passedCount++] = mods.ignore;
-        float k = (mods.shard ? ShardScale : 1f) * (1f + .1f * mods.tier) * (mods.celebrated ? 1.15f : 1f);
+        bool looked = mods.look != DroneType.None;
+        float k = (mods.shard ? ShardScale : 1f) * (1f + (looked ? .05f : .1f) * mods.tier) * (mods.celebrated && !looked ? 1.15f : 1f);
         // PIERCE draws a longer streak behind the head, RAPID a slightly longer tail; shards are small
         pierceStreak = mods.pierce > 0 ? 1.7f : mods.rapid ? 1.25f : 1f;
+        if (looked)
+        {
+            // the look's own bolt carries its length (PIERCE's lance is long already): only its size scales
+            var look = DroneLooks.For(mods.look);
+            k *= (mods.crit ? 1.3f : look.scale) * (mods.mastery ? DroneLooks.MasteryScale : 1f) * (mods.heavy > 1f ? 1f + (mods.heavy - 1f) * .55f : 1f);
+            pierceStreak = 1f;
+        }
         transform.localScale = new Vector3(k, k * pierceStreak, 1f);
         owner = by;
         ship = shipId;
@@ -273,10 +288,21 @@ public class FloatieBullet : MonoBehaviour
         age = 0f;
         transform.position = new Vector3(at.x, at.y, 0f);
         Face();
-        body.sprite = GunBoltArt.For(mods.tier);
-        // a little lifted toward white so the core reads on dark and light backdrops alike (the dark edge pixel carries the light ones)
-        float lift = mods.celebrated ? .5f : mods.pierce > 0 ? .3f : .12f;
-        body.color = new Color(Mathf.Lerp(tint.r, 1f, lift), Mathf.Lerp(tint.g, 1f, lift), Mathf.Lerp(tint.b, 1f, lift), mods.echo ? .55f : Alpha);
+        if (looked)
+        {
+            // the colours are baked into the bolt; `tint` is the look's colour (the sparks), or OVERCLOCK's heat over it
+            body.sprite = mods.crit ? DroneLooks.CritBolt(mods.mastery) : DroneLooks.Bolt(mods.look, mods.mastery, mods.hot);
+            body.color = Color.white;
+            fx = tint;
+        }
+        else
+        {
+            body.sprite = GunBoltArt.For(mods.tier);
+            // a little lifted toward white so the core reads on dark and light backdrops alike (the dark edge pixel carries the light ones)
+            float lift = mods.celebrated ? .5f : mods.pierce > 0 ? .3f : .12f;
+            body.color = new Color(Mathf.Lerp(tint.r, 1f, lift), Mathf.Lerp(tint.g, 1f, lift), Mathf.Lerp(tint.b, 1f, lift), mods.echo ? .55f : Alpha);
+            fx = body.color;
+        }
         Active = true;
         FloatieBullets.NoteLive(this);
         Launched++;
@@ -326,8 +352,15 @@ public class FloatieBullet : MonoBehaviour
     void Ricochet(ref Vector3 to)
     {
         Rect v = ShipTargets.View(0f);
-        if (to.x < v.xMin && dir.x < 0f) { to.x = v.xMin + (v.xMin - to.x); dir.x = -dir.x; mods.bounces--; Bounced++; FloatieFx.Spark(FloatieFx.Kind.Bounce, new Vector3(v.xMin, to.y, 0f), dir, body.color); }
-        else if (to.x > v.xMax && dir.x > 0f) { to.x = v.xMax - (to.x - v.xMax); dir.x = -dir.x; mods.bounces--; Bounced++; FloatieFx.Spark(FloatieFx.Kind.Bounce, new Vector3(v.xMax, to.y, 0f), dir, body.color); }
+        if (to.x < v.xMin && dir.x < 0f) { to.x = v.xMin + (v.xMin - to.x); dir.x = -dir.x; mods.bounces--; Bounced++; BounceFx(new Vector3(v.xMin, to.y, 0f)); }
+        else if (to.x > v.xMax && dir.x > 0f) { to.x = v.xMax - (to.x - v.xMax); dir.x = -dir.x; mods.bounces--; Bounced++; BounceFx(new Vector3(v.xMax, to.y, 0f)); }
+    }
+
+    // RICOCHET's turn at the edge: the spark flick, and with a look a bright ring flash so the bounce reads.
+    void BounceFx(Vector3 at)
+    {
+        FloatieFx.Spark(FloatieFx.Kind.Bounce, at, dir, fx);
+        if (mods.look != DroneType.None) DroneLookFx.RingFlash(at, fx, 1.1f);
     }
 
     bool HasPassed(ClearTarget t)
@@ -370,10 +403,11 @@ public class FloatieBullet : MonoBehaviour
 
         if (shot != null && shotAlong <= bestAlong)
         {
-            if (HostileShots.ShootDown(shot)) { ShotDown++; FloatieFx.Spark(FloatieFx.Kind.Hit, transform.position, dir, body.color); Release(); return true; }
+            if (HostileShots.ShootDown(shot)) { ShotDown++; FloatieFx.Spark(FloatieFx.Kind.Hit, transform.position, dir, fx); Release(); return true; }
         }
         if (best == null) return false;
         Vector3 struckAt = best.transform.position;   // read before the hit: a kill destroys the target
+        float struckRadius = best.HasRadius ? best.Radius : .2f;
         Strike(best);
         // PIERCE: it goes on through the next enemy (never twice through the same one)
         if (mods.pierce > 0 && passedCount < passed.Length)
@@ -381,7 +415,14 @@ public class FloatieBullet : MonoBehaviour
             mods.pierce--;
             passed[passedCount++] = best;
             Pierced++;
-            FloatieFx.Spark(FloatieFx.Kind.Pierce, struckAt, dir, body.color);
+            FloatieFx.Spark(FloatieFx.Kind.Pierce, struckAt, dir, fx);
+            if (mods.look != DroneType.None)
+            {
+                // the lance punches out of the far side: a forward cone and a small ring where it leaves
+                Vector3 exit = struckAt + dir * struckRadius;
+                FloatieFx.Spark(FloatieFx.Kind.PierceExit, exit, dir, fx);
+                DroneLookFx.RingFlash(exit, fx, .7f);
+            }
             return false;
         }
         Release();
@@ -401,14 +442,18 @@ public class FloatieBullet : MonoBehaviour
         int after = GunImpactFeedback.Quarters(struck);
         bool fullHeart = HeartDamage.WholeHearts(before) > HeartDamage.WholeHearts(after);
         bool killed = before > 0 && after == 0;
-        FloatieFx.Spark(killed ? FloatieFx.Kind.Kill : fullHeart ? FloatieFx.Kind.HeartBreak : FloatieFx.Kind.Hit, impact, dir, body.color);
+        FloatieFx.Spark(killed ? FloatieFx.Kind.Kill : fullHeart ? FloatieFx.Kind.HeartBreak : FloatieFx.Kind.Hit, impact, dir, fx);
         GunImpactFeedback.Hit(fullHeart, killed);
-        // a normal enemy that took the hit and lives on is pushed a hair along the shot
-        if (nudge && !dead && hit != null && hit.enabled) FloatieFx.Nudge(hit.transform, dir);
+        // the looks' own hit cues: a crit's star and tag, BIG SHOT's thump
+        if (mods.crit) DroneLookFx.Crit(impact, dir, mods.mastery);
+        bool heavy = mods.heavy > 1f && !mods.shard;
+        if (heavy) { FloatieFx.Spark(FloatieFx.Kind.Thump, impact, dir, fx); DroneLookFx.RingFlash(impact, fx, .9f + (mods.heavy - 1f)); }
+        // a normal enemy that took the hit and lives on is pushed a hair along the shot (BIG SHOT and a crit shove harder)
+        if (nudge && !dead && hit != null && hit.enabled) FloatieFx.Nudge(hit.transform, dir, heavy ? 1f + mods.heavy : mods.crit ? 2f : 1f);
         // DRONE PICKS WAVE 2: the shot mods land (a glaciated enemy shatters); nothing with the flag off
         if (DroneWave2.Active) DroneAfflictions.OnBulletHit(hit, mods, impact, killed || dead, ship);
         if (mods.shard) return;
-        if (mods.shards > 0) { FloatieFx.Spark(FloatieFx.Kind.Split, at, dir, body.color); Split(at, hit); }
+        if (mods.shards > 0) { FloatieFx.Spark(FloatieFx.Kind.Split, at, dir, fx); Split(at, hit); }
         if (mods.arc > 0) Zap(at, hit);
     }
 
@@ -432,8 +477,9 @@ public class FloatieBullet : MonoBehaviour
             var b = FloatieBullets.Take(false);
             if (b == null) return;   // at the cap (shards leave the volleys' reserve alone): the rest are not fired
             Vector3 heading = Quaternion.Euler(0f, 0f, angles[i]) * dir;
-            var m = new Mods { damage = ShotAtomTuning.SplitDamage[level], shard = true, speed = ShotAtomTuning.ShardSpeed, life = ShotAtomTuning.ShardLife, tier = mods.tier, ignore = parent, source = mods.source };
-            b.Launch(owner, ship, at, heading, body.color, default(FloatieAim.Pick), m);
+            var m = new Mods { damage = ShotAtomTuning.SplitDamage[level], shard = true, speed = ShotAtomTuning.ShardSpeed, life = ShotAtomTuning.ShardLife, tier = mods.tier, ignore = parent, source = mods.source,
+                               look = mods.look, mastery = mods.mastery, hot = mods.hot };
+            b.Launch(owner, ship, at, heading, fx, default(FloatieAim.Pick), m);
             ShardsLaunched++;
         }
     }

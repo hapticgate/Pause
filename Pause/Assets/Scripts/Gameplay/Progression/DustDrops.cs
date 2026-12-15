@@ -118,6 +118,9 @@ public static class DustDrops
         return RollCluster(roll, DustDropTuning.HazardChance, DustDropTuning.HazardMin, DustDropTuning.HazardMix, siphon, lucky, rate);
     }
 
+    // How many 1s LUCKY STAR turned into 3s in the last roll (its sparkle, DroneLookFx.Lucky).
+    public static int LastLucky { get; private set; }
+
     // `mix`: the chance a piece is a 0.25, 0.5, 0.75, 1, 3.
     static Cluster RollCluster(System.Func<float> roll, float[] chance, int min, float[] mix, float siphon, float lucky, float rate)
     {
@@ -132,6 +135,7 @@ public static class DustDrops
         n = Scaled(n, Mathf.Max(1f, rate), roll);
         n = Mathf.Min(n, DustDropTuning.MaxPieces);
         var c = new Cluster();
+        LastLucky = 0;
         for (int i = 0; i < n; i++)
         {
             float m = roll();
@@ -141,7 +145,7 @@ public static class DustDrops
             else if (m < mix[0] + mix[1] + mix[2] + mix[3])
             {
                 // (LUCKY STAR turns a 1 into a 3)
-                if (lucky > 0f && roll() < lucky) c.threes++; else c.ones++;
+                if (lucky > 0f && roll() < lucky) { c.threes++; LastLucky++; } else c.ones++;
             }
             else c.threes++;
         }
@@ -228,7 +232,14 @@ public static class DustDrops
         float siphon = drone ? DroneBuild.SiphonBonus : 0f;
         var c = enemy ? RollEnemy(R, siphon, DroneBuild.LuckyChance, AltitudeChange.DustRate) : RollHazard(R, siphon, DroneBuild.LuckyChance, AltitudeChange.DustRate);
         if (!enemy) HazardClusters++;
-        Drop(c, target.transform.position, enemy ? DustPour.Body.Enemy : DustPour.Body.Hazard);
+        Vector3 at = target.transform.position;
+        Drop(c, at, enemy ? DustPour.Body.Enemy : DustPour.Body.Hazard);
+        // the perks show where they paid (DroneLooks): SIPHON's motes pour into its drone, LUCKY STAR's 3s sparkle
+        if (Application.isPlaying)
+        {
+            if (siphon > 0f) DroneLookFx.SiphonPour(at);
+            if (LastLucky > 0) DroneLookFx.Lucky(at, LastLucky);
+        }
         return true;
     }
 

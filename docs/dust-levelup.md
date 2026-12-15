@@ -244,6 +244,33 @@ only while another drone in the squad is still a gun.
 
 Card icons are the plan's drafts (`Resources/DronePicks/<key>.png`). The ships' favourite upgrades are still not built.
 
+**Every type looks its own** (`DroneLooks` + `DroneLookFx`, one row per `DroneType`; a new type adds its row with
+`DroneLooks.Set`). The drone wears its card's ring colour (body tint, a soft aura, the notch arc, the card icon as its
+badge), and its bullets are crisp pixel bolts with the colours baked in:
+
+| Type | Bolt | Extra cue |
+|---|---|---|
+| Gunner | blue twin tracers | |
+| Sweeper | lime crescent pellets | three-spark fan muzzle |
+| Hunter | green dart | a lock-on reticle snaps onto its target |
+| Twin | gold shells | |
+| Pierce | long ice lance | exit cone + ring out of the far side of each enemy it passes |
+| Split | lime crystal shard | shard burst on the hit |
+| Ricochet | orange ball, dotted trail | ring flash at every wall bounce |
+| Arc | violet zig-zag spark | the arc zaps (unchanged) |
+| Rapid | red-hot streak | hot flicker muzzle |
+| Big Shot | heavy orange slug, bigger with level | heavy muzzle puff, thump ring + chunks, a harder shove |
+| Crit | orange star | a crit flies as a big gold star: white star flash, gold ring and sparks, a pixel CRIT tag |
+| Overclock | violet double chevron | the squad and its sparks heat to orange as the ramp climbs, embers |
+| Stardust Siphon | violet drop, gold heart | drone kills pour gold motes into the siphon drone |
+| Lucky Star | green clover | green / gold sparkles where a 1 turned into a 3 |
+| Deadeye | big gold dart | gold reticle; the first shot at a new target is the crit star |
+| Hyperdrive | gold comet | white-hot bolts near the top of the ramp |
+
+A Mastery (level 6) bolt is drawn x1.22 with a glowing trim, the drone's aura and notches turn gold under a gold star
+(5 of 5 notches; the strip shows 5 gold pips, the star and "M"). With the flag off none of this is used.
+
+
 ## Elite chest and boss vault
 
 `DroneChestPickup`, both in the Bastion vault art (`Resources/DronePicks/chest`, `vault`).
