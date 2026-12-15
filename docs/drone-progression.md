@@ -22,7 +22,7 @@ Review: `DroneSquadReview.Export` renders dormant/active/random-core/recruit/twe
 
 Spending a pause opens five seconds of double enemy/elite kill points, including the arrival kill. The flight clock holds that window while paused; another pause refreshes it without stacking above ×2. Pickups, passive flight points, boss bonuses and escape penalties keep their normal values. Cooldown-only blinks with no pauses do not grant the bonus.
 
-Fusion notices use the actual contributing atom icons with a small combo name below (for example OVERCLOCK), replacing the large recipe/discovery text. Re-triggering replaces the same compact notice; it freezes with the world and clears on death.
+Fusion notices use the actual contributing atom icons with a small combo name below (for example TIME SURGE), replacing the large recipe/discovery text. Re-triggering replaces the same compact notice; it freezes with the world and clears on death.
 
 The dock badges show current health and starting drone slots on owned berths and ship cards. A previewed colour that crosses a drone threshold shows +1. Printed bay 15 (Turtle) anchors hull pricing at 15,000 dust; ships 03–15 and their colour prices scale proportionally, while ships 01/02 and Paragon prices stay unchanged. See [the complete ultimate audit](ship-ultimate-power-audit.md) for every ship, all five tiers, benchmark limits and proposed next balance steps.
 

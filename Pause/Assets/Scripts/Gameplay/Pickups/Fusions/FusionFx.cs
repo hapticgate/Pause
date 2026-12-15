@@ -29,7 +29,7 @@ public sealed partial class FusionFx : MonoBehaviour
         5.2f,  // Lifeline (the cord rises out of the cell's top)
         3.8f,  // Bloom
         4.6f,  // Nova
-        3.6f,  // Overclock
+        3.6f,  // Time Surge
         3.8f,  // Stasis
         4.0f,  // Dust Storm
         3.4f,  // Singularity
@@ -63,7 +63,7 @@ public sealed partial class FusionFx : MonoBehaviour
             case FusionId.Vacuum: case FusionId.Singularity: case FusionId.DustStorm: case FusionId.Bloom:
             case FusionId.Stasis: case FusionId.Lifeline: case FusionId.Nova: case FusionId.Aftershock:
                 return true;
-            default: return false;   // Overclock, Feather Storm, Shell Burst, Overheal: instant, one play
+            default: return false;   // Time Surge, Feather Storm, Shell Burst, Overheal: instant, one play
         }
     }
     static bool LoopLive(FusionId id)

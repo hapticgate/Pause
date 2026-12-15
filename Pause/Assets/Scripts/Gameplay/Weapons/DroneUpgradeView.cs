@@ -25,11 +25,28 @@ public static class DroneUpgradeView
         return 1f + GrowthPerLevel * (Mathf.Clamp(coreLevel, 1, DroneSquad.MaxCoreLevel) - 1);
     }
 
-    // Lit notches on drone `slot`'s arc: its core level (0 when dormant).
-    public static int Notches(int slot) { return DroneSquad.IsActive(slot) ? Mathf.Clamp(DroneSquad.CoreLevel(slot), 0, DroneSquad.MaxCoreLevel) : 0; }
+    // DUST LEVEL-UPS (RunLevel.Active): a drone wears its BUILD's level instead, 1 .. DroneTypes.MaxLevel (5) notches, and a level-6
+    // MASTERY shows all five lit in gold with a star (it used to clamp at the core's 4 and read "4 / 4").
+    public const int MaxNotches = DroneTypes.MaxLevel;
+    public static int NotchCount => RunLevel.Active ? DroneTypes.MaxLevel : DroneSquad.MaxCoreLevel;
 
-    // Its tint: the firing mode's colour (the dormant grey when off).
-    public static Color Tint(int slot) { return DroneSquad.Colour(DroneSquad.Mode(slot)); }
+    // Lit notches on drone `slot`'s arc: its core level (0 when dormant); its build level with dust level-ups on.
+    public static int Notches(int slot)
+    {
+        if (!DroneSquad.IsActive(slot)) return 0;
+        if (RunLevel.Active) return Mathf.Clamp(DroneBuild.LevelOf(slot), 1, DroneTypes.MaxLevel);
+        return Mathf.Clamp(DroneSquad.CoreLevel(slot), 0, DroneSquad.MaxCoreLevel);
+    }
+
+    // A level-6 drone (dust level-ups): the gold notches and the star.
+    public static bool Mastery(int slot) { return DroneSquad.IsActive(slot) && DroneLooks.IsMastery(slot); }
+
+    // Its tint: the firing mode's colour (the dormant grey when off); with dust level-ups its type's colour (DroneLooks), gold at Mastery.
+    public static Color Tint(int slot)
+    {
+        if (RunLevel.Active && DroneSquad.IsActive(slot)) return Mastery(slot) ? DroneLooks.MasteryGold : DroneLooks.ColourOf(DroneLooks.LookOf(slot));
+        return DroneSquad.Colour(DroneSquad.Mode(slot));
+    }
 
     // Drone `drone`'s own upgrades (TWIN .. ARC, never the shared RAPID) with a level, biggest first; equal levels keep the run's
     // first-catch order, then the atoms' own order. Writes up to `max` into the arrays and returns how many it wrote; `total` is how

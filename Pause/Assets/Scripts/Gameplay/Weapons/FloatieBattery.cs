@@ -270,6 +270,7 @@ public class FloatieBattery : MonoBehaviour
         FloatieBullets.Prebuild(FloatieTuning.PoolSize);
         FloatieFx.Prebuild();
         GunImpactFeedback.Prewarm();   // the three hit clips and their voices, built now, not on the first hit of a fight
+        DroneLooks.Prewarm();          // every type's bolts and the looks' effect sprites, now, not on a drone's first shot
         DroneUpgradeMarks.Attach(this);   // each drone's core notches and upgrade badges, round it in the world
         Refresh();
     }
@@ -372,6 +373,7 @@ public class FloatieBattery : MonoBehaviour
         if (level < 0 || squadVersion != DroneSquad.Version) Refresh();
         // DUST LEVEL-UPS: OVERCLOCK's clock runs while the finger flies and starts over on every pause
         if (RunLevel.Active) DroneBuild.TickHold(hold == Hold.None ? dt : 0f, hold == Hold.Frozen);
+        if (RunLevel.Active && hold == Hold.None) Embers(dt);
 
         bool gone = hold == Hold.Dead || hold == Hold.Transition;
         for (int slot = 0; slot < extras.Length; slot++)
@@ -578,6 +580,12 @@ public class FloatieBattery : MonoBehaviour
         bool build = RunLevel.Active;
         float bigShot = build ? DroneBuild.DamageScale(index) : 1f, critChance = build ? DroneBuild.CritChance(index) : 0f;
         bool deadeye = build && DroneBuild.DeadeyeFirstShot(index, pick.lockOn);
+        // its LOOK (DroneLooks): the type draws the bolt, the muzzle and the hit cues; the sparks take its colour
+        DroneType lookType = build ? DroneLooks.LookOf(index) : DroneType.None;
+        var look = DroneLooks.For(lookType);
+        bool mastery = build && DroneLooks.IsMastery(index);
+        bool hot = build && DroneLooks.HyperHeld && DroneLooks.Heat >= DroneLooks.HotFrom;
+        Color shotTint = build ? ShotColour(look.colour) : tint;
         for (int k = 0; k < n; k++)
         {
             var bullet = FloatieBullets.Take(true);
@@ -587,7 +595,8 @@ public class FloatieBattery : MonoBehaviour
             if (build)
             {
                 mods.damage *= bigShot;
-                if (deadeye || (critChance > 0f && Random.value < critChance)) { mods.damage *= DroneTypes.CritDamage; mods.celebrated = true; Crits++; }
+                if (deadeye || (critChance > 0f && Random.value < critChance)) { mods.damage *= DroneTypes.CritDamage; mods.celebrated = true; mods.crit = true; Crits++; }
+                mods.look = lookType; mods.mastery = mastery; mods.hot = hot; mods.heavy = bigShot;
             }
             mods.pierce = ShotAtomTuning.PierceThrough[pierce];
             mods.bounces = ShotAtomTuning.Bounces[ricochet];
@@ -599,17 +608,37 @@ public class FloatieBattery : MonoBehaviour
             mods.celebrated |= celebrationShots[index] > 0;
             mods.rapid = ShotAtoms.Level(index, ShotAtom.Rapid) > 0;
             Vector3 h = Quaternion.Euler(0f, 0f, angles[k] + lean) * heading;
-            bullet.Launch(this, ship, from + side * offsets[k], h, tint, pick, mods);
-            if (twin > 0 && k < 2) FloatieFx.Spark(FloatieFx.Kind.Muzzle, from + side * offsets[k], h, tint);
+            bullet.Launch(this, ship, from + side * offsets[k], h, shotTint, pick, mods);
+            if (twin > 0 && k < 2) FloatieFx.Spark(FloatieFx.Kind.Muzzle, from + side * offsets[k], h, shotTint);
             fired++;
         }
         if (fired == 0) return false;
-        FloatieFx.Spark(celebrationShots[index] > 0 ? FloatieFx.Kind.UpgradeMuzzle : FloatieFx.Kind.Muzzle, from, heading, tint);
+        FloatieFx.Spark(celebrationShots[index] > 0 ? FloatieFx.Kind.UpgradeMuzzle : build ? MuzzleKind(look.muzzle) : FloatieFx.Kind.Muzzle, from, heading, shotTint);
+        // HUNTER / DEADEYE: the lock-on reticle snaps onto what it fired at
+        if (build && look.reticle && pick.lockOn != null) DroneLookFx.LockOn(pick.lockOn, look.colour, deadeye || lookType == DroneType.Deadeye);
         if (companion != null) companion.Kick();
         LastAngle[index] = angle;
         Shots[index]++;
         if (celebrationShots[index] > 0) celebrationShots[index]--;
         return true;
+    }
+
+    static FloatieFx.Kind MuzzleKind(MuzzleStyle m)
+    {
+        switch (m)
+        {
+            case MuzzleStyle.Fan: return FloatieFx.Kind.Fan;
+            case MuzzleStyle.Flicker: return FloatieFx.Kind.Flicker;
+            case MuzzleStyle.Puff: return FloatieFx.Kind.Puff;
+            default: return FloatieFx.Kind.Muzzle;
+        }
+    }
+
+    // A look's colour under OVERCLOCK / HYPERDRIVE's heat: the squad's sparks run hot orange as the ramp climbs.
+    static Color ShotColour(Color colour)
+    {
+        float heat = DroneLooks.Heat;
+        return heat > 0f ? Color.Lerp(colour, DroneLooks.HyperHeld ? Color.white : DroneLooks.HotOrange, heat * .6f) : colour;
     }
 
     public void JoinDrone(int index, Vector3 from)
@@ -635,7 +664,11 @@ public class FloatieBattery : MonoBehaviour
             Color colour = DroneSquad.IsActive(i) ? Color.Lerp(tint, DroneSquad.Colour(DroneSquad.Mode(i)), .35f) : new Color(.24f, .3f, .36f, .45f);
             // the ship's own (skinned, full-colour) drone art takes only a hint of the mode colour, so the skin reads
             if (DroneSquad.IsActive(i) && DroneArt.Has(ship, DroneArt.TierForSlot(i))) colour = Color.Lerp(Color.white, colour, ArtTint);
+            // DUST LEVEL-UPS: the drone wears its TYPE's colour (its card's), hotter with OVERCLOCK's ramp (DroneLooks)
+            if (RunLevel.Active && DroneSquad.IsActive(i)) colour = LookColour(i);
             float highlight = upgradeGlow[i] > 0f ? .5f + .5f * Mathf.Sin(upgradeGlow[i] * 32f) : (previewSlot == i && Time.unscaledTime < previewUntil ? .35f : 0f);
+            // a MASTERY drone breathes a little light
+            if (highlight <= 0f && RunLevel.Active && DroneLooks.IsMastery(i)) highlight = .12f + .12f * Mathf.Sin(Time.time * 5f + i);
             Color c = Color.Lerp(colour, Color.white, highlight);
             // round the back of the flow a drone dims, the way a heart does (DroneOrbit.Lit: 1 over the front)
             float lit = Orbiting(i) ? DroneOrbit.Lit(i) : 1f;
@@ -643,6 +676,37 @@ public class FloatieBattery : MonoBehaviour
             if (i == 0 && gun != null) gun.DroneTint = sr.color;
         }
     }
+
+    public const float LookTint = .7f, LookArtTint = .5f, HeatTint = .65f;
+    public const float EmberEvery = .09f;
+    float emberClock;
+
+    // Drone `i`'s body colour with dust level-ups on: its type's colour (a plain drawing takes most of it, the ship's own drone art half),
+    // run toward hot orange (HYPERDRIVE: white) by the ramp, the squad-wide perk the whole squad shows.
+    Color LookColour(int i)
+    {
+        Color look = DroneLooks.ColourOf(DroneLooks.LookOf(i));
+        bool art = DroneArt.Has(ship, DroneArt.TierForSlot(i));
+        Color c = art ? Color.Lerp(Color.white, look, LookArtTint) : Color.Lerp(tint, look, LookTint);
+        float heat = DroneLooks.Heat;
+        if (heat > 0f) c = Color.Lerp(c, DroneLooks.HyperHeld ? new Color(1f, .97f, .85f) : DroneLooks.HotOrange, heat * HeatTint);
+        return c;
+    }
+
+    // OVERCLOCK / HYPERDRIVE past half heat: embers lift off the drones (one at a time, round the squad).
+    void Embers(float dt)
+    {
+        float heat = DroneLooks.Heat;
+        if (heat < .4f || dt <= 0f) { emberClock = 0f; return; }
+        emberClock += dt * heat;
+        if (emberClock < EmberEvery) return;
+        emberClock = 0f;
+        int i = roundRobinEmber = (roundRobinEmber + 1) % Mathf.Max(1, count);
+        if (!DroneSquad.IsActive(i)) return;
+        Vector3 at = BodyAt(i) + new Vector3(Random.Range(-.12f, .12f), -.05f, 0f);
+        FloatieFx.Ember(at, DroneLooks.HyperHeld ? Color.white : Color.Lerp(DroneLooks.HotOrange, Color.white, Random.value * .5f));
+    }
+    int roundRobinEmber;
 
     // World boxes of the extra floaties' resting places (HeartOrbit hurries past them like the main floatie's); the count.
     public int ExtraRestBounds(Bounds[] into)

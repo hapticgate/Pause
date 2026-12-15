@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 //   * same-atom pairs (AFTERSHOCK, OVERHEAL only at full hearts);
 //   * discoveries persist (counts, best chain, first day, unknown keys kept);
 //   * spawn multipliers leave the green atom's rate alone; complements are never green;
-//   * the run glue: effects (Stasis, Bloom, Dust Storm, Aftershock, Overclock),
+//   * the run glue: effects (Stasis, Bloom, Dust Storm, Aftershock, Time Surge),
 //     nothing in the tutorial, callout words;
 //   * no allocation in the per-frame paths;
 //   * the dev FUSION TEST selector (Options, developer mode): cycles the combos + OFF, spawns only
@@ -160,7 +160,7 @@ public static class AtomFusionTest
         var s = NewState();
         s.OnAtom(AtomKind.Pause, 0f, m);
         var inside = s.OnAtom(AtomKind.Capacitor, m - .05f, m);
-        Check("instant: a partner just inside the mote's " + m + " s fuses", inside.Fired && inside.fusion.id == FusionId.Overclock);
+        Check("instant: a partner just inside the mote's " + m + " s fuses", inside.Fired && inside.fusion.id == FusionId.TimeSurge);
 
         s = NewState();
         s.OnAtom(AtomKind.Pause, 0f, m);
@@ -205,7 +205,7 @@ public static class AtomFusionTest
         var s = NewState(6f);
         s.OnAtom(AtomKind.Pause, 0f, 6f);
         var f = s.OnAtom(AtomKind.Capacitor, 1f, 6f);
-        Check("OVERCLOCK fires at chain 1, window to 7 s", f.Fired && f.chain == 1 && Mathf.Approximately(s.CurrentUntil, 7f));
+        Check("TIME SURGE fires at chain 1, window to 7 s", f.Fired && f.chain == 1 && Mathf.Approximately(s.CurrentUntil, 7f));
         var c2 = s.OnAtom(AtomKind.Pause, 5f, 6f);
         Check("a qualifying catch inside the window re-triggers it: CHAIN x2, window reset to 5 + 6 (not 7 + 6)",
               c2.outcome == AtomFusionState.Outcome.Chained && c2.chain == 2 && Mathf.Approximately(s.CurrentUntil, 11f));
@@ -466,12 +466,12 @@ public static class AtomFusionTest
         AtomFusions.Tick(.1f);
         Check("... and ends with the magnet", AtomFusions.DustChargeMultiplier == 1f);
 
-        // OVERCLOCK: the pauses refill
+        // TIME SURGE: the pauses refill
         AtomFusions.BeginRun(ship);
         score.pauseCounter = 1;
         AtomFusions.OnAtom(AtomKind.Pause, Vector3.zero);
         var oc = AtomFusions.OnAtom(AtomKind.Capacitor, Vector3.zero);
-        Check("OVERCLOCK: pauses refill to " + FusionTuning.OverclockPausesTo, oc.Fired && score.pauseCounter == FusionTuning.OverclockPausesTo);
+        Check("TIME SURGE: pauses refill to " + FusionTuning.TimeSurgePausesTo, oc.Fired && score.pauseCounter == FusionTuning.TimeSurgePausesTo);
         score.pauseCounter = 0;
 
         // the vacuum, as MagnetCombo reports it, lands in the codex
@@ -576,22 +576,22 @@ public static class AtomFusionTest
         var r = AtomFusions.OnAtom(AtomKind.Capacitor, Vector3.zero);
         int playing = 0;
         for (int i = 0; i < all.Length; i++) if (fx.IsPlaying(all[i].id)) playing++;
-        Check("OVERCLOCK fires: its flipbook plays on the ship, no other",
-              r.Fired && r.fusion.id == FusionId.Overclock && fx.IsPlaying(FusionId.Overclock) && playing == 1);
-        var layer = fx.LayerOf(FusionId.Overclock);
+        Check("TIME SURGE fires: its flipbook plays on the ship, no other",
+              r.Fired && r.fusion.id == FusionId.TimeSurge && fx.IsPlaying(FusionId.TimeSurge) && playing == 1);
+        var layer = fx.LayerOf(FusionId.TimeSurge);
         Check("... centred on the ship, behind the hull, restrained alpha",
               layer.enabled && Vector2.Distance(layer.transform.position, ship.transform.position) < .01f &&
               layer.sortingOrder < ship.GetComponent<SpriteRenderer>().sortingOrder && layer.color.a <= .85f);
         Check("... and small enough to leave the lane readable (<= 5.2 u wide)", layer.bounds.size.x <= 5.25f);
 
         // the world's clock: a frozen world holds the frame, a running one steps it and ends it
-        int f0 = fx.FrameOf(FusionId.Overclock);
+        int f0 = fx.FrameOf(FusionId.TimeSurge);
         AtomFusions.Tick(0f);
-        Check("a paused world (dt 0) holds the frame", fx.FrameOf(FusionId.Overclock) == f0);
+        Check("a paused world (dt 0) holds the frame", fx.FrameOf(FusionId.TimeSurge) == f0);
         AtomFusions.Tick(.3f);
-        Check("a running world steps the flipbook", fx.FrameOf(FusionId.Overclock) > f0);
+        Check("a running world steps the flipbook", fx.FrameOf(FusionId.TimeSurge) > f0);
         AtomFusions.Tick(1f);
-        Check("it ends after one play (" + (FusionFx.FrameCount / FusionFx.Fps).ToString("0.00") + " s) and hides", !fx.IsPlaying(FusionId.Overclock) && !layer.enabled);
+        Check("it ends after one play (" + (FusionFx.FrameCount / FusionFx.Fps).ToString("0.00") + " s) and hides", !fx.IsPlaying(FusionId.TimeSurge) && !layer.enabled);
 
         // every fusion plays its own layer
         bool own = true;
@@ -999,10 +999,10 @@ public static class AtomFusionTest
         var ship = NewShip();
         AtomFusions.EnabledOverride = true;
         AtomFusions.BeginRun(ship);
-        FusionTestMode.SetForTest((int)FusionId.Overclock);
+        FusionTestMode.SetForTest((int)FusionId.TimeSurge);
         AtomFusions.OnAtom(AtomKind.Pause, Vector3.zero);
         var fired = AtomFusions.OnAtom(AtomKind.Capacitor, Vector3.zero);
-        Check("a fusion fired in the dev test is not recorded in the codex", fired.Fired && !FusionDiscoveryStore.IsDiscovered(FusionId.Overclock));
+        Check("a fusion fired in the dev test is not recorded in the codex", fired.Fired && !FusionDiscoveryStore.IsDiscovered(FusionId.TimeSurge));
         AtomFusions.EnabledOverride = null;
         FusionTestMode.Reset();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
