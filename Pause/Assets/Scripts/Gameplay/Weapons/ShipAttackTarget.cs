@@ -167,8 +167,10 @@ public static class ShipAttackHits
         // An ultimate hit skips the hearts: it kills the enemy outright (paid once, in Kill).
         if (kind != HitKind.Ultimate && Toughness.Absorb(target, kind == HitKind.Drone ? weight : 1f)) return false;
         DroneScoring.InProgress = kind == HitKind.Drone;   // (a squad's kill pays less: DroneScoring)
+        Vector3 killedAt = target.transform.position;
         try { Kill(target, ship); }
         finally { DroneScoring.InProgress = false; }
+        if (kind == HitKind.Drone) DroneForms.OnDroneKill(killedAt);   // (DRONE PICKS WAVE 2: the MEDIC counts drone kills; idle with the flag off)
         return true;
     }
 

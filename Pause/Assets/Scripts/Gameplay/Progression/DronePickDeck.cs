@@ -155,7 +155,7 @@ public static class DronePickDeck
 
         // a ready fusion is guaranteed on an Epic or Legendary card (a Legendary takes it early)
         if (!newOnly && rarity >= PickRarity.Epic)
-            foreach (var c in DroneTypes.Combos)
+            foreach (var c in DroneTypes.ActiveCombos)
             {
                 if (used.Contains(c.type) || used.Contains(c.a) || used.Contains(c.b) || !DroneBuild.CanFuse(c, legendary)) continue;
                 used.Add(c.type); used.Add(c.a); used.Add(c.b);
@@ -190,9 +190,10 @@ public static class DronePickDeck
         // a new type: only with room, only a type the squad does not hold
         int room = DroneBuild.OpenSlot();
         if (room >= 0)
-            foreach (var t in DroneTypes.Pool)
+            foreach (var t in DroneTypes.DealPool)
             {
                 if (used.Contains(t) || DroneBuild.Owns(t) || DroneBuild.IsBanished(t)) continue;
+                if (!DroneWave2.CanDeal(t, room)) continue;   // (wave 2: a shot mod only while the squad keeps a gun)
                 int start = Mathf.Min(DroneTypes.MaxLevel, step);
                 // a fresh Gunner is already a level-1 Gunner: keeping it is a level on top
                 if (t == DroneType.Gunner && !DroneBuild.IsEmpty(room)) start = Mathf.Min(DroneTypes.MaxLevel, 1 + step);
@@ -232,7 +233,7 @@ public static class DronePickDeck
             case PickKind.Mastery: r.ok = DroneBuild.SetLevel(card.slot, card.to); r.slot = card.slot; break;
             case PickKind.Recruit: r.slot = DroneBuild.Recruit(); r.ok = r.slot >= 0; break;
             case PickKind.Combo:
-                foreach (var c in DroneTypes.Combos)
+                foreach (var c in DroneTypes.AllCombos)
                     if (c.type == card.type) { r.ok = DroneBuild.Fuse(c, out r.slot, out r.otherSlot); break; }
                 break;
             case PickKind.Dust:

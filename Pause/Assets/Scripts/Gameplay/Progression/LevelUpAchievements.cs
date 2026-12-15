@@ -42,15 +42,15 @@ public static class LevelUpAchievements
     public static List<string> FlagKeys()
     {
         var keys = new List<string>();
-        foreach (var c in DroneTypes.Combos) keys.Add(FusionFlagKey(c.type));
-        foreach (var t in DroneTypes.Pool) keys.Add(MasteryFlagKey(t));
+        foreach (var c in DroneTypes.AllCombos) keys.Add(FusionFlagKey(c.type));
+        foreach (var t in DroneTypes.FullPool) keys.Add(MasteryFlagKey(t));
         return keys;
     }
     static int Flagged(bool fusions)
     {
         int n = 0;
-        if (fusions) { foreach (var c in DroneTypes.Combos) if (PlayerPrefs.GetInt(FusionFlagKey(c.type), 0) == 1) n++; }
-        else foreach (var t in DroneTypes.Pool) if (PlayerPrefs.GetInt(MasteryFlagKey(t), 0) == 1) n++;
+        if (fusions) { foreach (var c in DroneTypes.ActiveCombos) if (PlayerPrefs.GetInt(FusionFlagKey(c.type), 0) == 1) n++; }
+        else foreach (var t in DroneTypes.DealPool) if (PlayerPrefs.GetInt(MasteryFlagKey(t), 0) == 1) n++;
         return n;
     }
     static void Mark(string key)
