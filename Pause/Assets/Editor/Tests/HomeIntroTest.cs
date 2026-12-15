@@ -5,15 +5,16 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The home intro built over the real home scene (startS4) on phone-shaped
-// screens (ScreenFitRig), driven by a fake clock: what is on screen while the
-// gate is shut, the seams landing on the logo's pause bars, the lit sign being
-// the logo itself, the menu held until the hand-off, and the end state: the
-// logo exactly at its authored / laid-out pose, the buttons in place and
-// clickable, the rolled backdrop back, nothing of the intro left. Also the
-// boot scene and the build's scene order, the gate (the HapticGate gate's own
-// art), the sound on the N3 timeline (the user's HapticGate clip exactly once,
-// the neon buzz and ticks, the home music held through the gate and started
-// once at the surge, taps included) and the haptics.
+// screens (ScreenFitRig), driven by a fake clock: the HapticGate mark on black
+// (the brand's geometry and red set, HAPTICGATE under it), its seven bars
+// folding onto the logo's two pause bars (exactly, frame by frame), the lit
+// sign being the logo itself, the menu held until the hand-off, and the end
+// state: the logo exactly at its authored / laid-out pose, the buttons in place
+// and clickable, the rolled backdrop back, nothing of the intro left. Also the
+// boot scene and the build's scene order, the sound (the mark's thumps, the
+// user's HapticGate clip exactly once with its hit on the fold, the neon buzz
+// and ticks, the home music held through the mark and started once at the
+// surge, taps included) and the haptics.
 // Replaces the old splash suites (SplashLayoutTest, SplashViolentGateTest).
 public static class HomeIntroTest
 {
@@ -49,7 +50,7 @@ public static class HomeIntroTest
             FullRun("and-1080x2340-notch", "Space", false);
             foreach (string device in new[] { "and-1080x1920", "and-1080x2340-waterfall", "flip7-1080x2520", "iphone-13", "tab-1600x2560", "flip7-cover-948x1048", "mac-1100x800-dpi144" })
                 FullRun(device, "Ember", false);
-            SeamInsideTheGate();
+            MarkFoldsOntoTheBars();
             FastForwardOnTheScene();
             LoadsIntoTheRunWorld();
             Allocations();
@@ -200,39 +201,42 @@ public static class HomeIntroTest
             Rect view = rig.WorldView;
             bool spaceRolled = world == "Space";
 
-            // ---- the gate shut
-            ScreenFitScreens.IntroRunTo(intro, 1.0f);
+            // ---- the mark on black
+            ScreenFitScreens.IntroRunTo(intro, 1.2f);
             Check(tag + "the real logo is only hidden: enabled, white, its transform where the home layout put it",
                   logo.forceRenderingOff && logo.enabled && logo.color == Color.white && Close(logo.transform.position, want.logoPos) && Close(logo.transform.localScale, want.logoScale));
             Check(tag + "the menu is held: invisible and not clickable", intro.MenuGroup != null && intro.MenuGroup.alpha == 0f && !intro.MenuGroup.blocksRaycasts);
-            Bounds l = intro.Door(0).bounds, r = intro.Door(1).bounds;
-            Check(tag + "the two door panels cover the whole view and meet at its centre",
-                  l.min.x <= view.xMin && r.max.x >= view.xMax && l.min.y <= view.yMin && l.max.y >= view.yMax && r.min.y <= view.yMin && r.max.y >= view.yMax &&
-                  Near(l.max.x, view.center.x, 1e-3f) && Near(r.min.x, view.center.x, 1e-3f));
-            Bounds gl = intro.DoorArt(0).bounds, gr = intro.DoorArt(1).bounds;
-            Check(tag + "the gate's halves meet at the centre, level with each other, inside the view",
-                  Near(gl.max.x, view.center.x, 1e-3f) && Near(gr.min.x, view.center.x, 1e-3f) && Near(gl.center.y, gr.center.y, 1e-4f) &&
-                  gl.min.x >= view.xMin - 1e-3f && gr.max.x <= view.xMax + 1e-3f && Near(gl.size.x + gr.size.x, intro.Layout.gateWidth, 1e-3f));
-            var frame = Resources.Load<Sprite>(HomeIntro.GateFramePath);
-            Check(tag + "the doors carry the HapticGate gate: the two halves of the gate-opening animation's closed frame",
-                  frame != null && intro.DoorArt(0).sprite.texture == frame.texture && intro.DoorArt(1).sprite.texture == frame.texture &&
-                  intro.DoorArt(0).sprite.rect.xMax == intro.DoorArt(1).sprite.rect.xMin && intro.DoorArt(0).sprite.rect.width * 2f == frame.rect.width &&
-                  intro.DoorArt(0).sprite.rect.height == frame.rect.height);
-            Check(tag + "the gate frame sits where the mock's gate image does (320 x 320 mock px, centred 380 px down)",
-                  Near((view.yMax - gl.center.y) / view.height, 380f / 844f, .002f) && Near(gl.size.y, 320f * intro.Layout.unit, 1e-3f));
-            if (detailed)
-                Check(tag + "1.0 s, the gate shut: the HapticGate clip is playing (it began at 0.49 s), the home music is not",
-                      GateAudio.OpenStarts == 1 && GateAudio.OpenActive && musicPlays == 0 && MenuMusic.IntroHeld && Count(heard, HomeIntro.GateCue) == 1);
-            Rect seam = intro.SeamRect(0);
-            Check(tag + "the red seam stands on the join, beating; the second seam is not there yet",
-                  intro.Seam(0).enabled && Near(seam.center.x, view.center.x, 1e-3f) && Near(seam.height, intro.Layout.seamSize.y, 1e-3f) &&
-                  intro.Seam(0).color.a >= .55f && !intro.Seam(1).enabled && seam.yMin >= gl.min.y && seam.yMax <= gl.max.y);
+            Bounds black = intro.Curtain.bounds;
+            Check(tag + "black covers the whole view, over the world and the sign",
+                  intro.Curtain.enabled && intro.Curtain.color == Color.black && black.min.x <= view.xMin && black.max.x >= view.xMax && black.min.y <= view.yMin && black.max.y >= view.yMax &&
+                  intro.Curtain.sortingOrder > intro.UnlitLogo.sortingOrder);
             Rect safe = rig.WorldSafe;
-            Bounds w = intro.Wordmark.bounds;
-            Check(tag + "the HapticGate wordmark is up, under the gate, inside the safe area",
-                  intro.Wordmark.enabled && intro.Wordmark.color.a == 1f && w.max.y < gl.min.y && w.min.x >= safe.xMin && w.max.x <= safe.xMax && w.min.y >= safe.yMin);
+            float mu = intro.Layout.markUnit;
+            Vector2 markAt = new Vector2(view.center.x, view.center.y) + intro.Layout.markCentre;
+            bool geometry = true, colours = true, inside = true;
+            for (int k = 0; k < IntroSim.MarkBars; k++)
+            {
+                var bar = intro.MarkBar(k);
+                Rect r = intro.MarkBarRect(k);
+                float left = markAt.x - IntroSim.MarkBox * .5f * mu + (IntroSim.MarkLeft[k] + intro.Sim.BarOffset(k)) * mu;
+                float top = markAt.y + IntroSim.MarkBox * .5f * mu - IntroSim.MarkTop[k] * mu;
+                geometry &= bar.enabled && bar.transform.localRotation == Quaternion.identity && Near(r.width, IntroSim.MarkBarW * mu, 1e-4f) &&
+                            Near(r.height, IntroSim.MarkBarH * mu, 1e-4f) && Near(r.xMin, left, 1e-4f) && Near(r.yMax, top, 1e-4f) && bar.sortingOrder > intro.Curtain.sortingOrder;
+                colours &= bar.color == (Color)IntroSim.MarkRed[k];
+                inside &= r.xMin >= safe.xMin && r.xMax <= safe.xMax;
+            }
+            Check(tag + "the HapticGate mark: seven 81 x 9 bars at the brand's offsets (plus the ripple), 13 apart, upright, over the black", geometry);
+            Check(tag + "... in Pause's red set, each a step darker", colours);
+            Check(tag + "... centred, inside the safe area (" + intro.MarkBarRect(0).ToString("F3") + ")", inside && Near(markAt.x, view.center.x, 1e-4f));
+            Check(tag + "HAPTICGATE is typed out in full under the mark, inside the safe area",
+                  intro.Wordmark.enabled && intro.Sim.WordShown == IntroSim.WordLetters && intro.Wordmark.bounds.max.y < intro.MarkBarRect(IntroSim.MarkBars - 1).yMin &&
+                  intro.Wordmark.bounds.min.x >= safe.xMin && intro.Wordmark.bounds.max.x <= safe.xMax && intro.Wordmark.sortingOrder > intro.Curtain.sortingOrder);
+            if (detailed)
+                Check(tag + "1.2 s, the mark up: it rippled twice (two thumps), the HapticGate clip is playing (it began at 0.49 s), the home music is not",
+                      Count(heard, HomeIntro.MarkTapCue) == 2 && GateAudio.OpenStarts == 1 && GateAudio.OpenActive && musicPlays == 0 && MenuMusic.IntroHeld && Count(heard, HomeIntro.GateCue) == 1 &&
+                      IntroAudio.Taps == 2);
             Check(tag + "the prompt is hidden", intro.Prompt.canvasRenderer.GetAlpha() == 0f && intro.Prompt.text == "TAP TO START" && !intro.Prompt.raycastTarget);
-            Check(tag + "the backdrop behind the gate is the home screen's own " + world + ": shown, no second set over it, no mask",
+            Check(tag + "the backdrop behind the black is the home screen's own " + world + ": shown, no second set over it, no mask",
                   intro.World == world && mb.Set.Root.gameObject.activeSelf && mb.Pick.world == world &&
                   GameObject.Find("IntroSpace") == null && Object.FindFirstObjectByType<SpriteMask>() == null);
             Check(tag + "the moon belongs to Space: " + (spaceRolled ? "it is here" : "there is none on " + world),
@@ -241,36 +245,36 @@ public static class HomeIntroTest
                 Check(tag + "the moon is a dark silhouette at the top centre",
                       Near(intro.Moon.color.a, .5f, .001f) && Near(intro.Moon.bounds.center.x, view.center.x, 1e-3f) && intro.Moon.bounds.center.y > view.center.y + view.height * .2f);
 
-            // ---- the seams become the bars
-            RunTo(intro, 1.33f);
+            // ---- the ripple becomes the pause
+            RunTo(intro, IntroSim.MergeAt0(IntroSim.MarkBars - 1) + IntroSim.MergeSeconds + .01f);
             Rect sign = intro.SignRect;
             float eps = sign.width * .004f;
-            Check(tag + "at 1.33 s the seam lies exactly on the logo's first pause bar",
-                  RectNear(intro.SeamRect(0), IntroLayout.BarRect(0, sign.center, sign.size), eps) && intro.Seam(0).enabled);
-            RunTo(intro, 1.37f);
-            sign = intro.SignRect;
-            Check(tag + "at 1.36 s the second seam lies on the second bar",
-                  RectNear(intro.SeamRect(1), IntroLayout.BarRect(1, sign.center, sign.size), eps) && intro.Seam(1).enabled);
-            Check(tag + "the doors are off the screen and switched off", !intro.Door(0).enabled && !intro.Door(1).enabled && !intro.DoorArt(0).enabled && !intro.Wordmark.enabled);
-            RunTo(intro, 1.75f);
-            Check(tag + "by 1.7 s both seams are gone and the lit bars have taken over",
-                  !intro.Seam(0).enabled && !intro.Seam(1).enabled && intro.LitPart(0).enabled && intro.LitPart(0).color.a == 1f && !intro.LitPart(1).enabled);
+            bool landed = true;
+            for (int k = 0; k < IntroSim.MarkBars; k++)
+                landed &= intro.MarkBar(k).enabled && RectNear(intro.MarkBarRect(k), IntroLayout.BarRect(IntroSim.Target(k), sign.center, sign.size), eps) && intro.MarkBar(k).color == HomeIntro.LogoBarRed;
+            Check(tag + "every mark bar has landed exactly on its pause bar (the top four the first, the bottom three the second), in the logo's red", landed);
+            Check(tag + "HAPTICGATE has backspaced away; the black is lifting", !intro.Wordmark.enabled && intro.Curtain.color.a < .2f);
+            RunTo(intro, IntroSim.BarsAt + .3f);
+            bool gone = true;
+            for (int k = 0; k < IntroSim.MarkBars; k++) gone &= !intro.MarkBar(k).enabled;
+            Check(tag + "the lit bars have taken over: the mark is gone, the black too, the letters still dark",
+                  gone && !intro.Curtain.enabled && intro.LitPart(0).enabled && intro.LitPart(0).color.a == 1f && !intro.LitPart(1).enabled);
 
             // ---- the sign
-            RunTo(intro, 2.5f);
-            Check(tag + "half lit at 2.5 s: bars and P on, E still dark, the unlit copy under them",
+            RunTo(intro, 2.0f);
+            Check(tag + "half lit at open 2.0 s: bars and P on, E still dark, the unlit copy under them",
                   intro.LitPart(1).enabled && intro.LitPart(1).color.a == 1f && !intro.LitPart(5).enabled && intro.UnlitLogo.enabled && intro.UnlitLogo.color.a == 1f);
             if (detailed)
             {
-                RunTo(intro, 2.95f);
-                Check(tag + "open 2.95 s, PAUSE lit letter by letter: the gate clip still carries it, no music yet",
+                RunTo(intro, 2.45f);
+                Check(tag + "open 2.45 s, PAUSE lit letter by letter: the HapticGate clip still carries it, no music yet",
                       GateAudio.OpenActive && GateAudio.OpenStops == 0 && musicPlays == 0 && MenuMusic.IntroHeld && Count(heard, HomeIntro.NeonTickCue) == 5);
-                RunTo(intro, 3.0f + 1.5f / 60f);
-                Check(tag + "open 3.0 s, the surge: the home music starts (once) and the gate clip fades out under it",
+                RunTo(intro, IntroSim.SurgeAt + 1.5f / 60f);
+                Check(tag + "open 2.5 s, the surge: the home music starts (once) and the HapticGate clip fades out under it",
                       musicPlays == 1 && !MenuMusic.IntroHeld && MenuMusic.IntroReleases == 1 && GateAudio.OpenStops == 1 &&
                       Near(GateAudio.OpenLastFade, HomeIntro.GateFadeSeconds, 1e-4f) && Count(heard, HomeIntro.MusicCue) == 1);
             }
-            RunTo(intro, 3.6f);
+            RunTo(intro, IntroSim.SurgeAt + IntroSim.SurgeSeconds + .1f);
             bool same = !intro.UnlitLogo.enabled;
             for (int i = 0; i <= IntroSim.Letters; i++)
             {
@@ -382,17 +386,19 @@ public static class HomeIntroTest
             if (detailed)
             {
                 string order = string.Join(",", heard);
-                Check("cues in order: the HapticGate clip, the bars' buzz, a tick per letter, the clip fading, the music (" + order + ")",
-                      order == string.Join(",", new[] { HomeIntro.GateCue, HomeIntro.NeonBuzzCue, HomeIntro.NeonTickCue, HomeIntro.NeonTickCue, HomeIntro.NeonTickCue,
+                Check("cues in order: the mark's thump, the HapticGate clip, the second thump, the bars' buzz, a tick per letter, the clip fading, the music (" + order + ")",
+                      order == string.Join(",", new[] { HomeIntro.MarkTapCue, HomeIntro.GateCue, HomeIntro.MarkTapCue, HomeIntro.NeonBuzzCue, HomeIntro.NeonTickCue, HomeIntro.NeonTickCue, HomeIntro.NeonTickCue,
                                                        HomeIntro.NeonTickCue, HomeIntro.NeonTickCue, HomeIntro.GateFadeCue, HomeIntro.MusicCue }));
-                Check("the HapticGate clip played exactly once, from its start, never moved (its hit fell on the doors), no other gate cue",
+                Check("the HapticGate clip played exactly once, from its start, never moved (its hit fell on the fold), no other gate cue",
                       GateAudio.OpenStarts == 1 && GateAudio.Played == 1 && GateAudio.OpenSeeks == 0 && GateAudio.OpenLastFrom < Dt * 1.01f);
                 Check("the neon: one buzz for the bars and one per letter, a tick per letter", IntroAudio.Buzzes == 6 && IntroAudio.Ticks == 5);
                 Check("the home music started once in the whole intro, hand-off included", musicPlays == 1 && MenuMusic.IntroReleases == 1 && music != null);
                 int light = 0, medium = 0, firm = 0;
                 foreach (var p in pulses) { if (p == Haptics.Pulse.Light) light++; else if (p == Haptics.Pulse.Medium) medium++; else firm++; }
-                Check("haptics: a light pulse per heartbeat (2) and per letter (5), a firm thud for the doors, one medium pulse on the surge",
-                      light == 7 && firm == 1 && medium == 1 && pulses[0] == Haptics.Pulse.Light && pulses[2] == Haptics.Pulse.Firm && pulses[pulses.Count - 1] == Haptics.Pulse.Medium);
+                Check("haptics: a light pulse per ripple of the mark (2) and per letter (5), a firm one on the fold, one medium pulse on the surge",
+                      light == 7 && firm == 1 && medium == 1 && pulses[0] == Haptics.Pulse.Light && pulses[1] == Haptics.Pulse.Light && pulses[2] == Haptics.Pulse.Firm &&
+                      pulses[pulses.Count - 1] == Haptics.Pulse.Medium);
+                Check("the mark's thump played twice, the arrival louder than the second", IntroAudio.Taps == 2 && IntroSim.TapStrength[0] > IntroSim.TapStrength[1]);
             }
         }
         finally
@@ -403,50 +409,16 @@ public static class HomeIntroTest
         }
     }
 
-    // ---- the seam fits the gate ------------------------------------------------------------
+    // ---- the fold, frame by frame --------------------------------------------------------------
 
-    // The gate frame's solid pixels (alpha >= 0.5), measured on the PNG itself, as fractions of the image from its
-    // top: the doors' inner edges (the two columns either side of the cut, through the frame's middle row) and the
-    // whole frame's rows and columns.
-    struct GateArt { public float seamTop, seamBottom, frameTop, frameBottom, frameLeft, frameRight; }
-    static GateArt MeasureGate()
+    // Every frame of the fold on four screen shapes: the bars leave the mark as one stack, make their quarter turn
+    // on the way, and each lands exactly on its pause bar of the stand-in sign as drawn that frame (the sign is still
+    // pushing in), and stays exactly on it until the lit bars take over. Nothing leaves the view.
+    static void MarkFoldsOntoTheBars()
     {
-        var frame = Resources.Load<Sprite>(HomeIntro.GateFramePath);
-        var tex = new Texture2D(2, 2);
-        tex.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(frame.texture)));
-        int w = tex.width, h = tex.height;
-        var px = tex.GetPixels32();
-        System.Func<int, int, bool> solid = (x, row) => px[(h - 1 - row) * w + x].a >= 128;   // row from the top
-        int top = h, bottom = -1, left = w, right = -1;
-        for (int row = 0; row < h; row++)
-            for (int x = 0; x < w; x++)
-                if (solid(x, row)) { top = Mathf.Min(top, row); bottom = Mathf.Max(bottom, row); left = Mathf.Min(left, x); right = Mathf.Max(right, x); }
-        int mid = (top + bottom) / 2, seamTop = 0, seamBottom = h;
-        foreach (int x in new[] { w / 2 - 1, w / 2 })
+        foreach (string device in new[] { "iphone-13", "and-1080x1920", "ipad-9", "flip7-cover-948x1048" })   // 9:19.5, 9:16, 3:4, ~1:1
         {
-            int a = mid, b = mid;
-            while (a > 0 && solid(x, a - 1)) a--;
-            while (b < h - 1 && solid(x, b + 1)) b++;
-            seamTop = Mathf.Max(seamTop, a); seamBottom = Mathf.Min(seamBottom, b + 1);
-        }
-        Object.DestroyImmediate(tex);
-        return new GateArt { seamTop = seamTop / (float)h, seamBottom = seamBottom / (float)h, frameTop = top / (float)h,
-                             frameBottom = (bottom + 1) / (float)h, frameLeft = left / (float)w, frameRight = (right + 1) / (float)w };
-    }
-
-    // The red seam (and its glow) is the frame's own seam: from the closed beat through the doors parting it stays
-    // inside the gate -- between the doors' drawn inner edges and inside the frame's drawn height -- and once it
-    // leaves for the bars the doors have already parted past it. It still lands exactly on the bars.
-    static void SeamInsideTheGate()
-    {
-        var art = MeasureGate();
-        Check("the gate art's measured seam and frame are IntroLayout's (seam rows " + art.seamTop * 512f + " - " + art.seamBottom * 512f +
-              ", frame rows " + art.frameTop * 512f + " - " + art.frameBottom * 512f + ")",
-              Near(art.seamTop, IntroLayout.GateSeamTop, 1e-6f) && Near(art.seamBottom, IntroLayout.GateSeamBottom, 1e-6f) &&
-              Near(art.frameTop, IntroLayout.GateFrameTop, 1e-6f) && Near(art.frameBottom, IntroLayout.GateFrameBottom, 1e-6f));
-        foreach (string device in new[] { "iphone-13", "and-1080x1920", "ipad-9" })   // 9:19.5, 9:16, 3:4
-        {
-            string tag = device + " / the seam: ";
+            string tag = device + " / the fold: ";
             EditorSceneLoader.Open("startS4");
             using (var rig = new ScreenFitRig(FitDevice.Find(device), 2.85f))
             {
@@ -454,54 +426,39 @@ public static class HomeIntroTest
                 rig.Sync();
                 var intro = ScreenFitScreens.IntroStage(rig, "Ember");
                 clockIntro = intro;
-                const float e = 1e-4f;
-                int frames = 0, closed = 0, parting = 0, leaving = 0;
+                Rect view = rig.WorldView;
+                ScreenFitScreens.IntroRunTo(intro, IntroSim.OpenAt - .02f);
+                int frames = 0, flying = 0, onBar = 0;
                 string worst = null;
-                for (int f = 0; f < 600 && intro.Sim.Open < IntroSim.DoorSeconds; f++)
+                bool[] lifted = new bool[IntroSim.MarkBars];
+                while (intro.Sim.Open < IntroSim.BarsAt && frames < 600)
                 {
                     intro.Step(Dt);
-                    if (!intro.Door(0).enabled) break;
-                    // the doors' drawn pixels (their sprite rects carry transparent margins)
-                    Bounds l = intro.DoorArt(0).bounds, r = intro.DoorArt(1).bounds;
-                    float H = l.size.y, top = l.max.y;
-                    float innerL = l.max.x, innerR = r.min.x;
-                    float outerL = l.min.x + art.frameLeft * (l.size.x + r.size.x), outerR = r.max.x - (1f - art.frameRight) * (l.size.x + r.size.x);
-                    float seamTop = top - art.seamTop * H, seamBottom = top - art.seamBottom * H;
-                    float frameTop = top - art.frameTop * H, frameBottom = top - art.frameBottom * H;
-                    for (int i = 0; i < 2; i++)
+                    frames++;
+                    Rect sign = intro.SignRect;
+                    float eps = sign.width * .002f;
+                    for (int k = 0; k < IntroSim.MarkBars; k++)
                     {
-                        if (!intro.Seam(i).enabled) continue;
-                        frames++;
-                        Rect s = intro.SeamRect(i), g = intro.SeamGlowRect(i);
-                        bool ok;
-                        if (intro.Sim.SeamTravel(i) == 0f)
+                        if (!intro.MarkBar(k).enabled) continue;
+                        Rect r = intro.MarkBarRect(k), target = IntroLayout.BarRect(IntroSim.Target(k), sign.center, sign.size);
+                        float fly = intro.Sim.GroupMove;
+                        bool ok = r.xMin >= view.xMin - 1e-3f && r.xMax <= view.xMax + 1e-3f && r.yMin >= view.yMin - 1e-3f && r.yMax <= view.yMax + 1e-3f;
+                        if (fly > 0f) lifted[k] = true;
+                        if (intro.Sim.Landed(k))
                         {
-                            if (intro.Sim.Open <= 0f) closed++; else parting++;
-                            ok = s.yMax <= seamTop + e && s.yMin >= seamBottom - e && g.yMax <= frameTop + e && g.yMin >= frameBottom - e &&
-                                 s.xMin >= outerL - e && s.xMax <= outerR + e && g.xMin >= outerL - e && g.xMax <= outerR + e &&
-                                 Near(s.center.x, (innerL + innerR) * .5f, e) && Near(s.center.y, (seamTop + seamBottom) * .5f, e);
+                            onBar++;
+                            float z = intro.MarkBar(k).transform.eulerAngles.z;
+                            ok &= RectNear(r, target, eps) && Mathf.Abs(Mathf.Abs(Mathf.DeltaAngle(0f, z)) - 90f) < 1e-3f;
                         }
-                        else
-                        {
-                            leaving++;
-                            ok = s.xMin >= innerL - e && s.xMax <= innerR + e && g.xMin >= innerL - e && g.xMax <= innerR + e;
-                        }
+                        else if (fly > 0f) flying++;
                         if (!ok && worst == null)
-                            worst = "t " + intro.Sim.time.ToString("F3") + " seam " + i + " " + s.ToString("F3") + " glow " + g.ToString("F3") +
-                                    " inner " + innerL.ToString("F3") + " / " + innerR.ToString("F3") + " seam rows " + seamTop.ToString("F3") + " / " + seamBottom.ToString("F3") +
-                                    " frame " + frameTop.ToString("F3") + " / " + frameBottom.ToString("F3");
+                            worst = "open " + intro.Sim.Open.ToString("F3") + " bar " + k + " at " + r.ToString("F4") + " target " + target.ToString("F4") + " fly " + fly.ToString("F3");
                     }
                 }
-                Check(tag + "the seam and its glow stay inside the gate, shut (" + closed + " frames), parting (" + parting + ") and leaving (" + leaving + ")" +
-                      (worst != null ? ": " + worst : ""),
-                      worst == null && closed > 0 && parting > 0 && leaving > 0 && frames == closed + parting + leaving);
-                RunTo(intro, 1.33f);
-                Rect sign = intro.SignRect;
-                float eps = sign.width * .004f;
-                Check(tag + "the travel still ends on the first pause bar", intro.Seam(0).enabled && RectNear(intro.SeamRect(0), IntroLayout.BarRect(0, sign.center, sign.size), eps));
-                RunTo(intro, 1.37f);
-                sign = intro.SignRect;
-                Check(tag + "... and the second seam on the second", intro.Seam(1).enabled && RectNear(intro.SeamRect(1), IntroLayout.BarRect(1, sign.center, sign.size), eps));
+                bool all = true;
+                foreach (bool b in lifted) all &= b;
+                Check(tag + "every bar flies (" + flying + " bar-frames in flight), lands exactly on its pause bar, upright, and stays on it as the sign pushes in (" + onBar +
+                      " bar-frames), inside the view" + (worst != null ? ": " + worst : ""), worst == null && all && flying > 30 && onBar > 7);
                 intro.Finish();
                 clockIntro = null;
             }
@@ -578,7 +535,7 @@ public static class HomeIntroTest
                     ScreenFitScreens.IntroRunTo(intro, 1.0f);
                     bool dark = Near(intro.Sim.VeilAlpha, IntroSim.VeilDark, 1e-3f);
                     RunTo(intro, IntroSim.SurgeAt + IntroSim.VeilSeconds + .05f);
-                    Check(name + ": dark behind the gate, then at the surge the dark lifts off " + name + " itself (the real backdrop, shown, pushed back to rest)",
+                    Check(name + ": dark behind the mark, then at the surge the dark lifts off " + name + " itself (the real backdrop, shown, pushed back to rest)",
                           dark && intro.Sim.VeilAlpha == 0f && intro.World == name && mb.Set != null && mb.Pick.world == name && mb.Set.Root.gameObject.activeSelf &&
                           Near(mb.transform.localScale.x, 1f, 1e-3f));
                     Check(name + ": " + (w == 0 ? "the moon is lit over Space" : "no moon and no glow"),
@@ -631,8 +588,8 @@ public static class HomeIntroTest
             for (int i = 0; i < 6; i++) intro.Step(Dt);   // 0.1 s
             Check("a tap in the first 0.15 s does nothing", !intro.Tap() && intro.Sim.Speed == 1f && intro.Sim.stage == IntroSim.Stage.Closed);
             for (int i = 0; i < 6; i++) intro.Step(Dt);
-            Check("a tap on the shut gate opens it at once (N3): the doors start to part, the menu stays held",
-                  intro.Tap() && intro.Sim.stage == IntroSim.Stage.Open && intro.Sim.Speed == 1f && intro.MenuGroup.alpha == 0f && intro.Door(0).enabled);
+            Check("a tap on the mark folds it at once: the black is still up, the menu stays held",
+                  intro.Tap() && intro.Sim.stage == IntroSim.Stage.Open && intro.Sim.Speed == 1f && intro.MenuGroup.alpha == 0f && intro.Curtain.enabled);
             Check("... the HapticGate clip starts there, on its latch hit, once; no music",
                   GateAudio.OpenStarts == 1 && GateAudio.OpenLastFrom == IntroSim.GateHit && GateAudio.OpenSeeks == 0 && musicPlays == 0 && music != null);
             intro.Step(Dt);
@@ -681,7 +638,7 @@ public static class HomeIntroTest
             var intro = ScreenFitScreens.IntroStage(rig, "Frost");
             clockIntro = intro;
             ScreenFitScreens.IntroRunTo(intro, 1.0f);
-            Check("a tap at 1.0 s opens the gate; the clip already playing jumps to its hit instead of a second one starting",
+            Check("a tap at 1.0 s folds the mark; the clip already playing jumps to its hit instead of a second one starting",
                   GateAudio.OpenStarts == 1 && intro.Tap() && intro.Sim.stage == IntroSim.Stage.Open && GateAudio.OpenStarts == 1 && GateAudio.OpenSeeks == 1 &&
                   Near(GateAudio.OpenPosition(), IntroSim.GateHit, .01f));
             for (int i = 0; i < 30; i++) intro.Step(Dt);
@@ -707,7 +664,7 @@ public static class HomeIntroTest
             long shut = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 40; i++) intro.Step(Dt); });
             long open = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 260; i++) intro.Step(Dt); });
             Check("the allocation meter works (control " + control + " B)", meter);
-            Check("no allocation per frame with the gate shut (" + shut + " B / 40 frames) or through the ignition (" + open + "B / 260 frames)",
+            Check("no allocation per frame with the mark up (" + shut + " B / 40 frames) or through the ignition (" + open + "B / 260 frames)",
                   meter && shut == 0 && open == 0 && intro.Sim.stage == IntroSim.Stage.Ready);
             intro.Tap();
             for (int i = 0; i < 5; i++) intro.Step(Dt);
@@ -721,22 +678,45 @@ public static class HomeIntroTest
 
     static void Sources()
     {
-        Check("the intro's art is installed: the HapticGate gate frame, the wordmark, the moon, the neon shader",
-              Resources.Load<Sprite>(HomeIntro.GateFramePath) != null && Resources.Load<Sprite>(HomeIntro.WordmarkPath) != null &&
+        Check("the intro's art is installed: HAPTICGATE, the moon, the neon shader",
+              Resources.Load<Sprite>(HomeIntro.WordmarkPath) != null &&
               Resources.Load<Sprite>(BackdropCatalog.Folder("Space") + HomeIntro.MoonName) != null && Resources.Load<Shader>(HomeIntro.ShaderPath) != null);
-        var frame = Resources.Load<Sprite>(HomeIntro.GateFramePath);
-        var frames = GateOpenFrames.Load();
-        Check("the gate is the HapticGate gate: frame 0 (shut) of the approved gate-opening animation, square, whole texture",
-              frame != null && frames != null && frames[0] == frame && frame.rect.width == frame.rect.height && frame.rect.width == frame.texture.width);
-        Check("the first doors (industrial gate halves) are gone",
-              !File.Exists("Assets/Resources/HapticGate/gate_door_left.png") && !File.Exists("Assets/Resources/HapticGate/gate_door_right.png"));
+        var word = Resources.Load<Sprite>(HomeIntro.WordmarkPath);
+        if (word != null)
+        {
+            // the neon shader types it by uv column, so the sprite is the whole texture and each tenth holds one letter
+            var tex = new Texture2D(2, 2);
+            tex.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(word.texture)));
+            int w = tex.width, h = tex.height;
+            var px = tex.GetPixels32();
+            bool cells = true;
+            for (int i = 0; i < IntroSim.WordLetters; i++)
+            {
+                int x0 = i * w / IntroSim.WordLetters, x1 = (i + 1) * w / IntroSim.WordLetters, ink = 0;
+                for (int x = x0; x < x1; x++) for (int y = 0; y < h; y++) if (px[y * w + x].a > 128) ink++;
+                cells &= ink > (x1 - x0) * h / 12;                                  // a letter in every cell
+                for (int y = 0; y < h; y++) cells &= px[y * w + x0].a < 16;          // and nothing on a cell's edge
+            }
+            Check("HAPTICGATE is one whole texture of ten letter cells, nothing across a cell edge (" + w + " x " + h + ")",
+                  word.rect.width == word.texture.width && word.rect.height == word.texture.height && cells);
+            var ivory = px[(h / 2) * w + w / 20];
+            Check("... in the brand's ivory (" + ivory + ")", Mathf.Abs(ivory.r - 0xf3) <= 6 && Mathf.Abs(ivory.g - 0xee) <= 6 && Mathf.Abs(ivory.b - 0xe0) <= 6);
+            Object.DestroyImmediate(tex);
+        }
+        Check("the old gate doors and the old red wordmark are gone",
+              !File.Exists("Assets/Resources/HapticGate/gate_door_left.png") && !File.Exists("Assets/Resources/HapticGate/gate_door_right.png") &&
+              !File.Exists("Assets/Resources/HapticGate/HapticGate_title_red.png"));
+        Check("the mark is the brand's: 105-unit box, 81 x 9 bars 13 apart, left edges 0 20.25 7.5 12 16.5 3.75 24, the red set",
+              IntroSim.MarkBox == 105f && IntroSim.MarkBarW == 81f && IntroSim.MarkBarH == 9f && IntroSim.MarkTop[0] == 9f && IntroSim.MarkTop[6] == 87f &&
+              IntroSim.MarkLeft[1] == 20.25f && IntroSim.MarkLeft[6] == 24f && IntroSim.MarkRed[0].Equals(new Color32(0xff, 0x3b, 0x4d, 0xff)) &&
+              IntroSim.MarkRed[6].Equals(new Color32(0xa3, 0x12, 0x2f, 0xff)));
 
         var clip = GateAudio.OpenClip();
         Check("the user's HapticGate clip is installed (gate_open.wav, 5.6 s) and its hit is the intro's",
               clip != null && Mathf.Abs(clip.length - 5.6f) < .1f && IntroSim.GateHit == GateAudio.OpenImpactSeconds &&
               Mathf.Abs(IntroSim.GateSoundAt - .49f) < 1e-4f && IntroSim.GateSoundAt + clip.length > IntroSim.OpenAt + IntroSim.SurgeAt + HomeIntro.GateFadeSeconds);
         bool neon = true;
-        foreach (var c in new[] { IntroAudio.BarsBuzz, IntroAudio.LetterBuzz, IntroAudio.Tick })
+        foreach (var c in new[] { IntroAudio.BarsBuzz, IntroAudio.LetterBuzz, IntroAudio.Tick, IntroAudio.Tap })
         {
             neon &= c != null && c.channels == 1 && c.frequency == IntroAudio.Rate && c.length <= .5f + 1e-3f;
             if (c == null) continue;
@@ -746,8 +726,8 @@ public static class HomeIntroTest
             foreach (float v in d) peak = Mathf.Max(peak, Mathf.Abs(v));
             neon &= peak > .2f && peak <= 1f && Mathf.Abs(d[0]) < .05f && Mathf.Abs(d[d.Length - 1]) < .05f;
         }
-        Check("the neon buzz and tick are short, mono, not silent, unclipped, start and end at rest (no click)", neon);
-        Check("... and quiet under the HapticGate clip", IntroAudio.BuzzGain <= .25f && IntroAudio.TickGain <= .25f && IntroAudio.BuzzGain < GateAudio.OpenGain);
+        Check("the neon buzz, the tick and the mark's thump are short, mono, not silent, unclipped, start and end at rest (no click)", neon);
+        Check("... and quiet under the HapticGate clip", IntroAudio.BuzzGain <= .25f && IntroAudio.TickGain <= .25f && IntroAudio.BuzzGain < GateAudio.OpenGain && IntroAudio.TapGain < GateAudio.OpenGain);
         string music = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Audio/MenuMusic.cs"));
         Check("the home music is held only while the cold start's intro holds the home screen", music.Contains("if (IntroLaunch.Holding)") && music.Contains("src.Stop();"));
         string intro = TestHarness.StripComments(File.ReadAllText("Assets/Scripts/UI/Intro/HomeIntro.cs"));

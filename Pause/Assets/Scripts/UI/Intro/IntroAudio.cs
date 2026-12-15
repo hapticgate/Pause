@@ -8,6 +8,8 @@ using UnityEngine;
 //               and dies away as they settle (0.5 s)
 //   LetterBuzz  the same hum, shorter, following a letter's flicker (0.45 s)
 //   Tick        a light glassy click as each letter strikes (35 ms)
+//   Tap         the HapticGate mark's ripple: a soft, low thump, felt more than
+//               heard (a sine falling 150 to 55 Hz under a short knock, 0.16 s)
 //
 // The HapticGate clip itself is GateAudio's (PlayOpen / AlignOpen / StopOpen).
 // Same switches as GateAudio: GateAudio.Simulate (tests count, nothing plays),
@@ -18,29 +20,33 @@ public static class IntroAudio
     public const int Rate = 44100;
     public const float BuzzHz = 120f;
     public const float BarsBuzzSeconds = .5f, LetterBuzzSeconds = .45f, TickSeconds = .035f;
-    public const float BuzzGain = .16f, TickGain = .2f;   // kept under the HapticGate clip (0.9)
+    public const float TapSeconds = .16f;
+    public const float BuzzGain = .16f, TickGain = .2f, TapGain = .5f;   // kept under the HapticGate clip (0.9)
     public const int Voices = 3;                          // letters 0.15 - 0.2 s apart overlap a little
 
     public static int Buzzes { get; private set; }
     public static int Ticks { get; private set; }
+    public static int Taps { get; private set; }
 
-    static AudioClip barsBuzz, letterBuzz, tick;
+    static AudioClip barsBuzz, letterBuzz, tick, tap;
     static readonly AudioSource[] voices = new AudioSource[Voices];
-    static AudioSource tickVoice;
+    static AudioSource tickVoice, tapVoice;
     static int next;
     static GameObject host;
 
     public static AudioClip BarsBuzz { get { Make(); return barsBuzz; } }
     public static AudioClip LetterBuzz { get { Make(); return letterBuzz; } }
     public static AudioClip Tick { get { Make(); return tick; } }
+    public static AudioClip Tap { get { Make(); return tap; } }
 
-    // Builds the three clips (once). HomeIntro calls it while building, so the first cue costs nothing.
+    // Builds the four clips (once). HomeIntro calls it while building, so the first cue costs nothing.
     public static void Make()
     {
-        if (barsBuzz != null && letterBuzz != null && tick != null) return;
+        if (barsBuzz != null && letterBuzz != null && tick != null && tap != null) return;
         barsBuzz = Clip("intro_neon_bars", BarsBuzzSeconds, BuzzSamples(BarsBuzzSeconds, true));
         letterBuzz = Clip("intro_neon_letter", LetterBuzzSeconds, BuzzSamples(LetterBuzzSeconds, false));
         tick = Clip("intro_neon_tick", TickSeconds, TickSamples());
+        tap = Clip("intro_mark_tap", TapSeconds, TapSamples());
     }
 
     static AudioClip Clip(string name, float seconds, float[] data)
@@ -115,6 +121,44 @@ public static class IntroAudio
         return d;
     }
 
+    // The mark's thump: a sine sliding from 150 to 55 Hz with a fast exponential decay, and a 4 ms knock of filtered
+    // noise on top so a phone speaker (which cannot play 55 Hz) still hears the touch. Ends at rest.
+    public static float[] TapSamples()
+    {
+        int n = Mathf.RoundToInt(TapSeconds * Rate);
+        var d = new float[n];
+        uint rng = 0x13579bdu;
+        float phase = 0f, knock = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)Rate;
+            float hz = 55f + 95f * Mathf.Exp(-t * 38f);
+            phase += hz / Rate;
+            float body = Mathf.Sin(phase * 2f * Mathf.PI) * Mathf.Exp(-t * 26f);
+            rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+            float noise = (rng & 0xffff) / 32768f - 1f;
+            knock += (noise - knock) * .35f;                       // a soft low-passed knock
+            float click = knock * Mathf.Exp(-t * 900f) * .6f;
+            float attack = Mathf.Clamp01(i / (Rate * .0015f));
+            float release = Mathf.Clamp01((n - 1 - i) / (Rate * .01f));
+            d[i] = Mathf.Clamp((body * .9f + click) * attack * release, -1f, 1f);
+        }
+        return d;
+    }
+
+    // The mark ripples (strength 1 on its arrival, softer after).
+    public static void PlayTap(float strength)
+    {
+        if (!Ready()) return;
+        Taps++;
+        if (GateAudio.Simulate || tap == null) return;
+        if (tapVoice == null) tapVoice = NewSource();
+        tapVoice.Stop();
+        tapVoice.clip = tap;
+        tapVoice.volume = TapGain * Mathf.Clamp01(strength);
+        tapVoice.Play();
+    }
+
     // The bars buzz on.
     public static void PlayBars() { if (Ready()) Buzz(true); }
 
@@ -176,5 +220,5 @@ public static class IntroAudio
     }
 
     // Counters only (tests).
-    public static void Reset() { Buzzes = Ticks = 0; }
+    public static void Reset() { Buzzes = Ticks = Taps = 0; }
 }

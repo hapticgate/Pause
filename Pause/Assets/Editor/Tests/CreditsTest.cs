@@ -52,7 +52,7 @@ public static class CreditsTest
 
         Check("the roll opens with the name under the lockup (no 'Made by' line: the lockup says HapticGate)",
               credits.StartsWith("Sina Serati") && credits.IndexOf("Made by") < 0);
-        Check("HapticGate lockup art is installed (head of the roll)", HapticGateMark.Lockup() != null);
+        Check("HapticGate name art is installed (head of the roll)", HapticGateMark.Wordmark() != null);
         Check("Sina Serati is credited once",
               credits.IndexOf("Sina Serati") >= 0 &&
               credits.IndexOf("Sina Serati") == credits.LastIndexOf("Sina Serati"));
@@ -68,7 +68,7 @@ public static class CreditsTest
         Check("closing line is spelled right", credits.Contains("Thank you for playing.") && !credits.Contains("playting"));
         Check("no runs of 5+ blank lines", !credits.Contains("\n\n\n\n\n\n"));
 
-        GateAnimation(mover, text);
+        MarkLockup(mover, text);
 
         // The text box truncates overflow, so the whole roll must fit in it.
         var rt = text.rectTransform;
@@ -79,34 +79,11 @@ public static class CreditsTest
         return failures;
     }
 
-    // The HapticGate logo at the head of the roll plays the gate-opening animation
-    // (GateOpenPlayer, shared with the splash) once, then holds the last frame; the
-    // roll is on screen at once and starts rising within half a second.
-    static void GateAnimation(CreditsMove mover, Text text)
+    // The HapticGate logo at the head of the roll is the brand's mark over HAPTICGATE (HapticGateLockup): seven bars
+    // in the red set at the brand's offsets, rippling on arrival and softly after; the roll is on screen at once and
+    // starts rising within half a second.
+    static void MarkLockup(CreditsMove mover, Text text)
     {
-        var frames = GateOpenFrames.Load();
-        Check("gate-opening frames are installed (" + (frames == null ? 0 : frames.Length) + ")",
-              frames != null && frames.Length == GateOpenFrames.Count);
-        if (frames == null) return;
-        bool sharedHold = true;
-        for (int i = GateOpenFrames.LastUniqueFrame + 1; i < frames.Length; i++)
-            sharedHold &= frames[i] == frames[GateOpenFrames.LastUniqueFrame];
-        Check("final hold reuses its identical sprite without shortening the animation", sharedHold &&
-              GateOpenFrames.Count == 69 && Mathf.Abs(GateOpenFrames.Duration - 4.6f) < .001f);
-        bool square = true, small = true;
-        for (int i = 0; i < frames.Length; i++)
-        {
-            if (frames[i].texture.width != 512 || frames[i].texture.height != 512) square = false;
-            string path = AssetDatabase.GetAssetPath(frames[i]);
-            if (new System.IO.FileInfo(path).Length >= 1024 * 1024) small = false;
-        }
-        Check("gate frames are 512x512", square);
-        Check("every gate frame file is under 1 MiB", small);
-        Check("frame clock starts at 0 and holds the last frame",
-              GateOpenFrames.FrameAt(0f) == 0 && GateOpenFrames.FrameAt(0.99f / GateOpenFrames.Fps) == 0 &&
-              GateOpenFrames.FrameAt(1f / GateOpenFrames.Fps) == 1 &&
-              GateOpenFrames.FrameAt(GateOpenFrames.Duration + 10f) == GateOpenFrames.Count - 1);
-
         Check("no lead-in before the roll moves (" + CreditsMove.LeadIn + " s)", CreditsMove.LeadIn <= 0.05f);
         Check("roll is moving within 0.5 s", CreditsMove.ScrollDistance(0f) == 0f &&
               CreditsMove.ScrollDistance(0.3f) > 0f && CreditsMove.ScrollDistance(0.5f) > 3f);
@@ -116,10 +93,23 @@ public static class CreditsTest
 
         mover.EnsureLockup();
         var lockup = mover.transform.Find(CreditsMove.LockupName) as RectTransform;
-        var player = lockup != null ? lockup.GetComponent<GateOpenPlayer>() : null;
-        Check("credits logo has the gate-opening player", player != null && mover.Gate == player);
-        if (player == null) return;
-        Check("logo shows frame 0 when the screen opens", player.Frame == 0 && lockup.GetComponent<Image>().sprite == frames[0]);
+        var mark = lockup != null ? lockup.GetComponent<HapticGateLockup>() : null;
+        Check("credits logo is the HapticGate lockup (the mark over HAPTICGATE)", mark != null && mover.Lockup == mark && mark.Word != null && mark.Word.sprite == HapticGateMark.Wordmark());
+        if (mark == null) return;
+        bool geometry = true, colours = true;
+        float unit = mark.Unit;
+        for (int k = 0; k < HapticGateMark.Bars; k++)
+        {
+            var bar = mark.Bar(k).rectTransform;
+            Vector2 c = HapticGateMark.BarCentre(k);
+            geometry &= Mathf.Abs(bar.sizeDelta.x - HapticGateMark.BarW * unit) < .01f && Mathf.Abs(bar.sizeDelta.y - HapticGateMark.BarH * unit) < .01f &&
+                        Mathf.Abs(bar.anchoredPosition.x - c.x * unit) < .01f;
+            colours &= mark.Bar(k).color == (Color)HapticGateMark.Red[k];
+        }
+        Check("the mark is the brand's: seven 81 x 9 bars at their offsets, at rest when the screen opens", geometry && mark.Taps == 0);
+        Check("... in Pause's red set", colours);
+        Check("the name sits under the mark, the lockup's width", mark.Word.rectTransform.sizeDelta.x == lockup.rect.width &&
+              mark.Word.rectTransform.anchoredPosition.y + mark.Word.rectTransform.sizeDelta.y < lockup.rect.height - HapticGateMark.Box * unit);
 
         // On a 9:16 phone (SafeAreaClamp's 800x1422 reference) the logo and the first line are on screen at t = 0.
         var trt = text.rectTransform;
@@ -132,10 +122,13 @@ public static class CreditsTest
         Vector2 at0 = trt.anchoredPosition;
         for (int i = 0; i < 18; i++) mover.Step(1f / 60f);   // 0.3 s
         Check("roll has started rising at 0.3 s", trt.anchoredPosition.y > at0.y);
-        Check("gate animation has advanced at 0.3 s (frame " + player.Frame + ")", player.Frame >= 3 && !player.Finished);
-        for (int i = 0; i < 282; i++) mover.Step(1f / 60f);  // 5 s
-        Check("gate animation finished and holds the last frame by 5 s",
-              player.Finished && player.Frame == GateOpenFrames.Count - 1 && lockup.GetComponent<Image>().sprite == frames[frames.Length - 1]);
+        float swing = 0f;
+        for (int i = 0; i < 24; i++) { mover.Step(1f / 60f); swing = Mathf.Max(swing, Mathf.Abs(mark.Offset(3))); }   // 0.7 s
+        Check("the mark ripples as it arrives (the middle bar swings " + swing.ToString("F2") + " units, never past 9)", mark.Taps == 1 && swing > 3f && swing <= 9f);
+        for (int i = 0; i < 258; i++) mover.Step(1f / 60f);  // 5 s
+        bool rest = true;
+        for (int k = 0; k < HapticGateMark.Bars; k++) rest &= Mathf.Abs(mark.Offset(k)) < 2f;
+        Check("... and softly again every 4 s (" + mark.Taps + " ripples by 5 s)", mark.Taps == 2 && rest);
         Check("logo still on screen at 5 s while it plays out", textTop + (trt.anchoredPosition.y - at0.y) + lockup.anchoredPosition.y + lockup.rect.height * 0.5f < half);
         trt.anchoredPosition = at0;
         Bounce(mover, trt);

@@ -43,7 +43,7 @@ Rules:
 - THE FIRST LAUNCH CANNOT BE SKIPPED (user, 2026-12-13): while the tutorial has never been passed (`ColdOpen.Done`
   false: the first launch, or PLAY before it was ever passed) there is no SKIP button, Android Back in the cold open is
   consumed and does nothing, and the intro before it cannot be hurried (`IntroSim.noRush`: taps before TAP TO START
-  neither open the gate early nor speed it up). A replay of a passed tutorial (Options > Tutorial) and the update's
+  neither fold the HapticGate mark early nor speed it up). A replay of a passed tutorial (Options > Tutorial) and the update's
   pull-only lesson keep SKIP (top right, finger-sized tap area; Android Back is SKIP there) and the intro's tap to
   hurry. The flag is only set by the pass (the pull, or the blink with lesson two off): an app killed mid-way plays
   the cold open again from the logo on its next launch.
@@ -56,7 +56,7 @@ Rules:
 - Sound: the intro's neon buzz and tick for every sign and freeze (`IntroAudio`); the tape-stop, the unpause snap,
   the curtain shatter and the hints' "time catch" are synthesised in `ColdOpenAudio` (no audio files).
 
-The Season 2 message waits for TAP TO START (`HomeIntro.HoldsMessages`) and never shows over the gate or the cold
+The Season 2 message waits for TAP TO START (`HomeIntro.HoldsMessages`) and never shows over the HapticGate mark or the cold
 open; a tap on it is not a tap to start.
 
 ### The hand-off into the run (`ColdOpenHandOff`, `PortalArrival`)
