@@ -25,13 +25,18 @@ public enum DroneType
     Twin, Pierce, Split, Ricochet, Arc, Rapid, BigShot, Crit,
     Overclock, Siphon, LuckyStar,
     Deadeye, Hyperdrive,
+    // WAVE 2 (FeatureFlags.DroneWave2, docs/dust-levelup.md): never dealt with the flag off
+    OrbitBlade, Sentry, NovaPulse, ShieldWarden, MissilePod, Lance, TeslaCoil, MineLayer, Magnet, Medic,
+    FrostRounds, Burn, Gravity,
+    TimeShard, Echo,
+    BuzzsawHalo, GlacierPulse, StormCrown, ClusterSwarm, Aegis, Railgun, NapalmField, ChronoLoop,
 }
 
 public enum DroneClass { Form, Shot, Perk, Combo }
 
 public static class DroneTypes
 {
-    public const int Count = 17;
+    public const int Count = 40;
     public const int MaxLevel = 5, MasteryLevel = 6;
     public const int ComboPartLevel = 3;   // both parts at this level: the next Epic or Legendary pick offers the fusion
 
@@ -42,6 +47,17 @@ public static class DroneTypes
         DroneType.Twin, DroneType.Pierce, DroneType.Split, DroneType.Ricochet, DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Crit,
         DroneType.Overclock, DroneType.Siphon, DroneType.LuckyStar,
     };
+    // WAVE 2: the 15 types the flag adds to the deck (DroneWave2.On), and every type a card can deal with it on.
+    public static readonly DroneType[] Wave2Pool =
+    {
+        DroneType.OrbitBlade, DroneType.Sentry, DroneType.NovaPulse, DroneType.ShieldWarden, DroneType.MissilePod, DroneType.Lance,
+        DroneType.TeslaCoil, DroneType.MineLayer, DroneType.Magnet, DroneType.Medic,
+        DroneType.FrostRounds, DroneType.Burn, DroneType.Gravity,
+        DroneType.TimeShard, DroneType.Echo,
+    };
+    public static readonly DroneType[] FullPool = Join(Pool, Wave2Pool);
+    // What the deck deals now: the first 14 with the flag off (exactly as before), all 29 with it on.
+    public static DroneType[] DealPool { get { return DroneWave2.On ? FullPool : Pool; } }
 
     public struct Combo { public DroneType type, a, b; }
     public static readonly Combo[] Combos =
@@ -49,17 +65,57 @@ public static class DroneTypes
         new Combo { type = DroneType.Deadeye, a = DroneType.Hunter, b = DroneType.Crit },
         new Combo { type = DroneType.Hyperdrive, a = DroneType.Overclock, b = DroneType.Rapid },
     };
+    public static readonly Combo[] Wave2Combos =
+    {
+        new Combo { type = DroneType.BuzzsawHalo, a = DroneType.OrbitBlade, b = DroneType.Ricochet },
+        new Combo { type = DroneType.GlacierPulse, a = DroneType.NovaPulse, b = DroneType.FrostRounds },
+        new Combo { type = DroneType.StormCrown, a = DroneType.TeslaCoil, b = DroneType.Arc },
+        new Combo { type = DroneType.ClusterSwarm, a = DroneType.MissilePod, b = DroneType.Split },
+        new Combo { type = DroneType.Aegis, a = DroneType.ShieldWarden, b = DroneType.Medic },
+        new Combo { type = DroneType.Railgun, a = DroneType.Lance, b = DroneType.Pierce },
+        new Combo { type = DroneType.NapalmField, a = DroneType.MineLayer, b = DroneType.Burn },
+        new Combo { type = DroneType.ChronoLoop, a = DroneType.TimeShard, b = DroneType.Echo },
+    };
+    public static readonly Combo[] AllCombos = Join(Combos, Wave2Combos);
+    // The fusions the deck can offer now (the first two with the flag off).
+    public static Combo[] ActiveCombos { get { return DroneWave2.On ? AllCombos : Combos; } }
+    public static bool IsWave2(DroneType t) { return t >= DroneType.OrbitBlade; }
+
+    static T[] Join<T>(T[] a, T[] b)
+    {
+        var r = new T[a.Length + b.Length];
+        a.CopyTo(r, 0); b.CopyTo(r, a.Length);
+        return r;
+    }
 
     static readonly string[] names =
     {
         "", "GUNNER", "SWEEPER", "HUNTER", "TWIN", "PIERCE", "SPLIT", "RICOCHET", "ARC", "RAPID", "BIG SHOT", "CRIT",
         "OVERCLOCK", "STARDUST SIPHON", "LUCKY STAR", "DEADEYE", "HYPERDRIVE",
+        "ORBIT BLADE", "SENTRY", "NOVA PULSE", "SHIELD WARDEN", "MISSILE POD", "LANCE", "TESLA COIL", "MINE LAYER", "MAGNET", "MEDIC",
+        "FROST ROUNDS", "BURN", "GRAVITY", "TIME SHARD", "ECHO",
+        "BUZZSAW HALO", "GLACIER PULSE", "STORM CROWN", "CLUSTER SWARM", "AEGIS", "RAILGUN", "NAPALM FIELD", "CHRONO LOOP",
     };
     // Resources/DronePicks/<key>
     static readonly string[] keys =
     {
         "", "gunner", "sweeper", "hunter", "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit",
         "overclock", "siphon", "lucky_star", "deadeye", "hyperdrive",
+        "orbit_blade", "sentry", "nova_pulse", "shield_warden", "missile_pod", "lance", "tesla_coil", "mine_layer", "magnet", "medic",
+        "frost_rounds", "burn", "gravity", "time_shard", "echo",
+        "buzzsaw_halo", "glacier_pulse", "storm_crown", "cluster_swarm", "aegis", "railgun", "napalm_field", "chrono_loop",
+    };
+    static readonly DroneClass[] classes =
+    {
+        DroneClass.Form,
+        DroneClass.Form, DroneClass.Form, DroneClass.Form,
+        DroneClass.Shot, DroneClass.Shot, DroneClass.Shot, DroneClass.Shot, DroneClass.Shot, DroneClass.Shot, DroneClass.Shot, DroneClass.Shot,
+        DroneClass.Perk, DroneClass.Perk, DroneClass.Perk,
+        DroneClass.Combo, DroneClass.Combo,
+        DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form, DroneClass.Form,
+        DroneClass.Shot, DroneClass.Shot, DroneClass.Shot,
+        DroneClass.Perk, DroneClass.Perk,
+        DroneClass.Combo, DroneClass.Combo, DroneClass.Combo, DroneClass.Combo, DroneClass.Combo, DroneClass.Combo, DroneClass.Combo, DroneClass.Combo,
     };
 
     public static string Name(DroneType t) { return names[(int)t]; }
@@ -67,14 +123,15 @@ public static class DroneTypes
     public const string IconRoot = "DronePicks/";
     public static Sprite Icon(DroneType t) { return t == DroneType.None ? null : Resources.Load<Sprite>(IconRoot + keys[(int)t]); }
 
-    public static DroneClass ClassOf(DroneType t)
+    public static DroneClass ClassOf(DroneType t) { return classes[Mathf.Clamp((int)t, 0, classes.Length - 1)]; }
+    public static bool IsCombo(DroneType t) { return ClassOf(t) == DroneClass.Combo; }
+    // The fusion a combo type is (false: not a combo).
+    public static bool ComboOf(DroneType t, out Combo combo)
     {
-        if (t >= DroneType.Deadeye) return DroneClass.Combo;
-        if (t >= DroneType.Overclock) return DroneClass.Perk;
-        if (t >= DroneType.Twin) return DroneClass.Shot;
-        return DroneClass.Form;
+        foreach (var c in AllCombos) if (c.type == t) { combo = c; return true; }
+        combo = default(Combo);
+        return false;
     }
-    public static bool IsCombo(DroneType t) { return t >= DroneType.Deadeye; }
     public static string ClassWord(DroneType t)
     {
         switch (ClassOf(t)) { case DroneClass.Form: return "FORM"; case DroneClass.Shot: return "SHOT"; case DroneClass.Perk: return "PERK"; default: return "COMBO"; }
@@ -98,7 +155,24 @@ public static class DroneTypes
 
     public static DroneMode ModeOf(DroneType t)
     {
-        return t == DroneType.Sweeper ? DroneMode.Alternating : t == DroneType.Hunter || t == DroneType.Deadeye ? DroneMode.Aimed : DroneMode.Straight;
+        return t == DroneType.Sweeper ? DroneMode.Alternating : t == DroneType.Hunter || t == DroneType.Deadeye || t == DroneType.Sentry ? DroneMode.Aimed : DroneMode.Straight;
+    }
+
+    // The core level the build writes for a drone (its fire-rate step; PlayerPower counts it). A form's level, except where
+    // the plan's ladder gives the gun fewer rate steps (MISSILE POD: +25% at L2 only; SENTRY: faster at L3 and the Mastery).
+    public static int CoreLevelOf(DroneType t, int level, int partA)
+    {
+        switch (t)
+        {
+            case DroneType.MissilePod: return level >= 2 ? 2 : 1;
+            case DroneType.Sentry: return level >= MasteryLevel ? 3 : level >= 3 ? 2 : 1;
+            case DroneType.Deadeye: return Mathf.Max(1, partA);
+            case DroneType.ClusterSwarm: return 2;
+            case DroneType.ChronoLoop: return 1;
+        }
+        if (ClassOf(t) == DroneClass.Combo && IsWave2(t)) return Mathf.Max(1, partA);   // a wave-2 fusion shows its form part's levels
+        if (ClassOf(t) == DroneClass.Form) return level;
+        return 1;
     }
 
     // ---- the ladders, by level 0..6 (6 = the Mastery) ----
@@ -136,7 +210,7 @@ public static class DroneTypes
             case DroneType.Deadeye: return "FIRST SHOT AT EACH NEW TARGET CRITS";
             case DroneType.Hyperdrive: return "HOLD: SQUAD FIRE RAMPS TO x" + HyperdriveMax.ToString("0.##");
         }
-        return "";
+        return DroneWave2Tuning.Line(t, l);
     }
 
     public static string LevelWord(int level) { return level >= MasteryLevel ? "MASTERY" : "L" + level; }
@@ -176,6 +250,15 @@ public static class DroneBuild
     // ---- reading ----
     public static DroneType TypeOf(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? types[slot] : DroneType.None; }
     public static int LevelOf(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? levels[slot] : 0; }
+    // A combo drone's two parts' levels at the fusion (0: not a combo).
+    public static int PartALevel(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? partA[slot] : 0; }
+    public static int PartBLevel(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? partB[slot] : 0; }
+    // The type flying on `slot` that has a job of its own (typed, active, not knocked out); None for an open Gunner.
+    public static DroneType ActiveType(int slot)
+    {
+        return slot >= 0 && slot < DroneSquad.Slots && !open[slot] && DroneSquad.IsActive(slot) ? types[slot] : DroneType.None;
+    }
+    public static bool IsOpenGunner(int slot) { return slot >= 0 && slot < DroneSquad.Slots && open[slot]; }
     // No drone yet (a dock slot waiting), or a knocked-out one's place does not count: it is coming back with its type.
     public static bool IsEmpty(int slot) { return slot >= 0 && slot < DroneSquad.Slots && types[slot] == DroneType.None && !DroneSquad.IsKnockedOut(slot); }
     public static bool IsOpen(int slot) { return slot >= 0 && slot < DroneSquad.Slots && (IsEmpty(slot) || open[slot]); }
@@ -295,7 +378,7 @@ public static class DroneBuild
         var t = types[slot];
         if (t != DroneType.None && !DroneSquad.IsKnockedOut(slot))
         {
-            int core = DroneTypes.ClassOf(t) == DroneClass.Form ? levels[slot] : t == DroneType.Deadeye ? Mathf.Max(1, partA[slot]) : 1;
+            int core = DroneTypes.CoreLevelOf(t, levels[slot], partA[slot]);
             DroneSquad.SetBuild(slot, DroneTypes.ModeOf(t), core);
         }
         for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++)
@@ -405,6 +488,7 @@ public static class DroneBuild
                     case DroneType.Siphon: case DroneType.LuckyStar: sum += levels[i] * PerkPowerShare; break;
                     case DroneType.Deadeye: sum += partB[i] + FusionPowerBonus; break;
                     case DroneType.Hyperdrive: sum += partA[i] + FusionPowerBonus; break;
+                    default: sum += DroneWave2Tuning.HiddenPower(types[i], levels[i], partA[i], partB[i]); break;
                 }
             }
             return Mathf.FloorToInt(sum);
