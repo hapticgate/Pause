@@ -42,6 +42,9 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         public float flash;          // 1 -> 0 after a catch
         public int notches = -1;
         public bool shown;
+        // the badges' choice, refreshed only when the build changes (ShotAtoms / DroneSquad versions), not every frame
+        public int atomsVersion = -1, squadVersion = -1, badgeCount;
+        public readonly float[] fits = new float[DroneUpgradeView.MarkBadges];
     }
 
     FloatieBattery battery;
@@ -160,17 +163,28 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         m.ring.color = new Color(tint.r * lit, tint.g * lit, tint.b * lit, Mathf.Lerp(RingAlpha, 1f, m.flash));
         m.ring.sortingOrder = sr.sortingOrder - 1;
 
-        int n = DroneUpgradeView.TopUpgrades(slot, topAtoms, topLevels, DroneUpgradeView.MarkBadges);
+        // which badges: only when the build changed (the sprites come from a per-atom cache, BadgeSprite)
+        if (m.atomsVersion != ShotAtoms.Version || m.squadVersion != DroneSquad.Version)
+        {
+            m.atomsVersion = ShotAtoms.Version; m.squadVersion = DroneSquad.Version;
+            m.badgeCount = DroneUpgradeView.TopUpgrades(slot, topAtoms, topLevels, DroneUpgradeView.MarkBadges);
+            for (int i = 0; i < m.badges.Length && i < m.badgeCount; i++)
+            {
+                var sprite = BadgeSprite(topAtoms[i]);
+                m.badges[i].sprite = sprite;
+                m.fits[i] = sprite != null ? Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y) : 1f;
+            }
+        }
+        int n = m.badgeCount;
         for (int i = 0; i < m.badges.Length; i++)
         {
             var b = m.badges[i];
             bool on = i < n;
             if (b.gameObject.activeSelf != on) b.gameObject.SetActive(on);
             if (!on) continue;
-            b.sprite = BadgeSprite(topAtoms[i]);
             float a = BadgeAngles[i] * Mathf.Deg2Rad;
             b.transform.localPosition = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (size * BadgeRadius * swell);
-            float fit = b.sprite != null ? Mathf.Max(b.sprite.bounds.size.x, b.sprite.bounds.size.y) : 1f;
+            float fit = m.fits[i];
             b.transform.localScale = Vector3.one * (size * BadgeShare / Mathf.Max(.0001f, fit));
             b.color = new Color(lit, lit, lit, BadgeAlpha);
             b.sortingOrder = sr.sortingOrder + 1;
@@ -230,8 +244,22 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         return px;
     }
 
-    // An atom's badge: the first drawing of its coin (the strip and the pickups use the same art).
+    // An atom's badge: the first drawing of its coin (the strip and the pickups use the same art). Looked up once per atom
+    // and kept (the lookup builds its art name, a string, every call).
+    static readonly Sprite[] badgeArt = new Sprite[ShotAtomTuning.Count];
+    static readonly bool[] badgeLooked = new bool[ShotAtomTuning.Count];
     public static Sprite BadgeSprite(ShotAtom atom)
+    {
+        int i = (int)atom;
+        if (i < 0 || i >= badgeArt.Length) return LookUpBadge(atom);
+        // (a kept sprite that was unloaded since is looked up again; art that is missing is not asked for every frame)
+        if (badgeLooked[i] && (badgeArt[i] != null || ReferenceEquals(badgeArt[i], null))) return badgeArt[i];
+        badgeArt[i] = LookUpBadge(atom);
+        badgeLooked[i] = true;
+        return badgeArt[i];
+    }
+
+    static Sprite LookUpBadge(ShotAtom atom)
     {
         var frames = PickupArt.Frames(PickupArt.IdleName(ShotAtoms.KindOf(atom)), PickupArt.ShotIdleTicks.Length);
         return frames != null && frames.Length > 0 ? frames[0] : null;

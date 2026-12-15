@@ -134,6 +134,7 @@ public sealed class DroneChestOpening : MonoBehaviour
 
     SpriteRenderer left, right, beam, mid, core, dark, glow, rimLeft, rimRight, fx, flash;
     Texture2D fxTex;
+    Sprite fxSprite;   // the lightning's sprite over fxTex: this opening's own, destroyed with it
     Color32[] fxBuf;
     int fxSize, fxTick = -1;
     ChestGap gap;
@@ -186,9 +187,12 @@ public sealed class DroneChestOpening : MonoBehaviour
         o.beam = Layer(go.transform, "Beam", White(), 17); o.beam.color = BeamColour;
         o.mid = Layer(go.transform, "Mid", White(), 18);
         o.core = Layer(go.transform, "Core", White(), 20); o.core.color = CoreColour;
-        // the two halves, each pivoted on the seam, so a slide of n px is n px of the art
-        o.left = Layer(go.transform, "Left", Sprite.Create(tex, new Rect(r.x, r.y, g.seam, r.height), new Vector2(1f, .5f), o.ppu, 0, SpriteMeshType.FullRect), 21);
-        o.right = Layer(go.transform, "Right", Sprite.Create(tex, new Rect(r.x + g.seam, r.y, r.width - g.seam, r.height), new Vector2(0f, .5f), o.ppu, 0, SpriteMeshType.FullRect), 21);
+        // the two halves, each pivoted on the seam, so a slide of n px is n px of the art (cut once per box and kept: every
+        // opening of the same box shares them)
+        Sprite doorL, doorR;
+        Doors(source, sprite, g, out doorL, out doorR);
+        o.left = Layer(go.transform, "Left", doorL, 21);
+        o.right = Layer(go.transform, "Right", doorR, 21);
         // a one-pixel rim light on each door's inner edge (it rides the door)
         o.rimLeft = Layer(o.left.transform, "Rim", White(), 22);
         o.rimRight = Layer(o.right.transform, "Rim", White(), 22);
@@ -196,10 +200,31 @@ public sealed class DroneChestOpening : MonoBehaviour
         o.fxSize = Mathf.Max(g.width, g.height) + 2 * FxMargin;
         o.fxTex = new Texture2D(o.fxSize, o.fxSize, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
         o.fxBuf = new Color32[o.fxSize * o.fxSize];
-        o.fx = Layer(go.transform, "Lightning", Sprite.Create(o.fxTex, new Rect(0f, 0f, o.fxSize, o.fxSize), new Vector2(.5f, .5f), o.ppu, 0, SpriteMeshType.FullRect), 23);
+        o.fxSprite = Sprite.Create(o.fxTex, new Rect(0f, 0f, o.fxSize, o.fxSize), new Vector2(.5f, .5f), o.ppu, 0, SpriteMeshType.FullRect);
+        o.fx = Layer(go.transform, "Lightning", o.fxSprite, 23);
         o.flash = Layer(go.transform, "Flash", White(), 24);
         o.Pose(0f);
         return o;
+    }
+
+    // The box's two door halves, cut from its art once and kept for the session (per box: the chest's, the vault's). A box
+    // whose art was reloaded since is cut again.
+    static readonly Sprite[] doorLeft = new Sprite[2], doorRight = new Sprite[2];
+    public static int DoorCuts { get; private set; }   // tests: how many times the doors were cut
+    static void Doors(PickSource source, Sprite art, ChestGap g, out Sprite left, out Sprite right)
+    {
+        int k = source == PickSource.BossVault ? 1 : 0;
+        var tex = art.texture;
+        if (doorLeft[k] == null || doorRight[k] == null || doorLeft[k].texture != tex)
+        {
+            Rect r = art.rect;
+            float ppu = art.pixelsPerUnit;
+            doorLeft[k] = Sprite.Create(tex, new Rect(r.x, r.y, g.seam, r.height), new Vector2(1f, .5f), ppu, 0, SpriteMeshType.FullRect);
+            doorRight[k] = Sprite.Create(tex, new Rect(r.x + g.seam, r.y, r.width - g.seam, r.height), new Vector2(0f, .5f), ppu, 0, SpriteMeshType.FullRect);
+            doorLeft[k].hideFlags = doorRight[k].hideFlags = HideFlags.DontSave;
+            DoorCuts++;
+        }
+        left = doorLeft[k]; right = doorRight[k];
     }
 
     static SpriteRenderer Layer(Transform parent, string name, Sprite sprite, int order)
@@ -463,6 +488,8 @@ public sealed class DroneChestOpening : MonoBehaviour
 
     void OnDestroy()
     {
+        // the opening's own lightning sprite and its texture go with it (the door halves are shared, kept)
+        if (fxSprite != null) { if (Application.isPlaying) Destroy(fxSprite); else DestroyImmediate(fxSprite); }
         if (fxTex != null) { if (Application.isPlaying) Destroy(fxTex); else DestroyImmediate(fxTex); }
         if (!counted) return;
         counted = false;

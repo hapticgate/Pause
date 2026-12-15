@@ -35,6 +35,7 @@ public static class MagnetAtomTest
             DustPull();
             ShieldedPullMovesSoftEnemiesOnly();
             ShieldCaughtDuringPull();
+            BossBurstPull();
         }
         finally
         {
@@ -230,6 +231,84 @@ public static class MagnetAtomTest
         Check("synced: the pull ends with the shield, enemies let go", !pull.Shielded && !pull.Running && soft.transform.position == held && pull.EnemiesLocked == 0);
         pull.End();
         Check("End stops the pull", !pull.Running);
+        Object.DestroyImmediate(ship);
+        ClearTarget.Live.Clear();
+    }
+
+    // A boss's dust pour (DustDrops: up to 248 pieces) in range of a running magnet: every piece is pulled with its own
+    // mover switched off, each pickup is locked once (no lookups for it on later frames), and the tracking list is never
+    // compacted more than once a frame -- the old 96-slot list overflowed and compacted on every lock, leaving the
+    // overflow on its own mover.
+    static GameObject Mover(string name, Vector3 at)
+    {
+        var go = Dust(name, at);
+        go.AddComponent<moveItemEnmInStrightLine>();
+        return go;
+    }
+
+    static void BossBurstPull()
+    {
+        var ship = NewShip();
+        collisionDetection.atomCheck = false;
+        startMenu.youAreInTutorial = false;
+        const int Burst = 248;
+        var pieces = new System.Collections.Generic.List<GameObject>();
+        for (int i = 0; i < Burst; i++) pieces.Add(Mover("smStar1", new Vector3(-1.5f + (i % 16) * .2f, -.5f + (i / 16) * .2f, 0f)));
+        var starts = new Vector3[Burst];
+        for (int i = 0; i < Burst; i++) starts[i] = pieces[i].transform.position;
+        int compactions = MagnetPull.Compactions, growths = MagnetPull.Growths;
+        var pull = MagnetPull.Begin(ship);
+        pull.Step(1f / 60f);
+        int movedAll = 0, moversOff = 0, locked = 0;
+        for (int i = 0; i < Burst; i++)
+        {
+            if ((pieces[i].transform.position - ship.transform.position).sqrMagnitude < (starts[i] - ship.transform.position).sqrMagnitude - 1e-6f) movedAll++;
+            if (!pieces[i].GetComponent<moveItemEnmInStrightLine>().enabled) moversOff++;
+            if (pieces[i].GetComponent<ClearTarget>().PullLocked) locked++;
+        }
+        Check("a 248-piece boss burst in range: every piece pulled (" + movedAll + "), every mover off (" + moversOff + "), every piece locked (" + locked + ", " +
+              pull.GoodiesLocked + " tracked of " + pull.GoodyCapacity + ")",
+              movedAll == Burst && moversOff == Burst && locked == Burst && pull.GoodiesLocked == Burst && pull.DustLast == Burst);
+        Check("... with no compaction and no growth: the list is sized for a boss burst (" + (MagnetPull.Compactions - compactions) + " compactions)",
+              MagnetPull.Compactions == compactions && MagnetPull.Growths == growths && MagnetPull.StartGoodies >= Burst + 200);
+        // steady frames: already locked pieces skip the lock entirely (no compaction, the tracked count unchanged)
+        for (int f = 0; f < 30; f++) pull.Step(1f / 60f);
+        Check("30 more frames: no compaction storm (" + (MagnetPull.Compactions - compactions) + "), still " + pull.GoodiesLocked + " tracked",
+              MagnetPull.Compactions == compactions && pull.GoodiesLocked == Burst);
+
+        // three bursts over the list's start size at once: at most one compaction a frame, one growth, every mover still off
+        var more = new System.Collections.Generic.List<GameObject>();
+        for (int i = 0; i < 2 * Burst; i++) more.Add(Mover("smStar1", new Vector3(-1.5f + (i % 16) * .2f, 1f + (i / 16) * .05f, 0f)));
+        compactions = MagnetPull.Compactions;
+        pull.Step(1f / 60f);
+        int off = 0;
+        foreach (var go in more) if (!go.GetComponent<moveItemEnmInStrightLine>().enabled) off++;
+        Check("past the start size (" + (3 * Burst) + " pickups): one compaction (" + (MagnetPull.Compactions - compactions) + ") and the list grew (" + pull.GoodyCapacity +
+              "), every new mover off (" + off + ")",
+              MagnetPull.Compactions - compactions <= 1 && pull.GoodyCapacity > MagnetPull.StartGoodies && off == more.Count && pull.GoodiesLocked == 3 * Burst);
+        compactions = MagnetPull.Compactions;
+        for (int f = 0; f < 10; f++) pull.Step(1f / 60f);
+        Check("... and no compaction on the frames after", MagnetPull.Compactions == compactions);
+        pull.End();
+        int back = 0;
+        foreach (var go in pieces) if (go.GetComponent<moveItemEnmInStrightLine>().enabled && !go.GetComponent<ClearTarget>().PullLocked) back++;
+        Check("End lets every piece go: movers back on, unlocked (" + back + ")", back == Burst);
+        foreach (var go in pieces) Object.DestroyImmediate(go);
+        foreach (var go in more) Object.DestroyImmediate(go);
+
+        // THE DUST VACUUM: a pickup whose mover is off (held by something else) is not counted as locked; it locks once free
+        var held = Mover("smStar1", new Vector3(.5f, .5f, 0f));
+        var mover = held.GetComponent<moveItemEnmInStrightLine>();
+        mover.enabled = false;
+        var vac = MagnetPull.Vacuum(ship, 3f);
+        vac.Step(1f / 60f);
+        bool notLocked = !held.GetComponent<ClearTarget>().PullLocked;
+        mover.enabled = true;
+        vac.Step(1f / 60f);
+        Check("the dust vacuum marks a pickup locked only once its mover really was switched off",
+              notLocked && held.GetComponent<ClearTarget>().PullLocked && !mover.enabled);
+        vac.End();
+        Object.DestroyImmediate(held);
         Object.DestroyImmediate(ship);
         ClearTarget.Live.Clear();
     }

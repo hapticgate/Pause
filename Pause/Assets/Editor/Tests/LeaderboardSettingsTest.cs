@@ -256,8 +256,21 @@ public static class LeaderboardSettingsTest
         for (int i = 0; i < 10 && view.RowCount < 100; i++) view.ScrollTo(view.ContentHeight);
         Check("view: scrolling pages in 25 at a time up to the 100 cap", view.RowCount == 100 && view.FooterText == LeaderboardFullView.FooterCap
               && view.Pager.Count == 100);
+        // ONLY THE ROWS ON SCREEN HAVE VIEWS: 100 rows loaded, a viewport's worth (plus the overscan) built, rebound as it scrolls
+        Check("view: 100 rows loaded leave only the viewport's row views alive (" + view.RowViewCount + " views, budget " + view.RowViewBudget + ": the list's rows plus " +
+              LeaderboardFullView.Overscan + " either side), not one per row",
+              view.RowViewCount > 0 && view.RowViewCount <= view.RowViewBudget && view.RowViewBudget < 20
+              && view.Root.Find("List/Rows").childCount <= view.RowViewBudget + 1);
+        view.ScrollTo(view.ContentHeight);
+        Check("view: scrolled to the bottom, the last row is bound (#100) and the first has no view", view.CellText(99, "Rank") == "#100" && view.CellText(99, "Name") == "G99"
+              && view.CellText(0, "Rank") == null);
+        view.ScrollToRow(59);
         Check("view: the player's row is highlighted in the list and its rank is pinned", view.RowHighlighted(60) && !view.RowHighlighted(59)
-              && view.PlayerRankText == "#61");
+              && view.PlayerRankText == "#61" && view.CellText(60, "Name") == "G60" && view.CellText(59, "Score") == "29,410");
+        view.ScrollTo(0f);
+        Check("view: back at the top the first rows are bound again, with their own words (the rebound views keep nothing of the rows before)",
+              view.CellText(0, "Rank") == "#1" && view.CellText(0, "Name") == "G0" && view.CellText(1, "Rank") == "#2" && !view.RowHighlighted(0) && view.CellText(0, "Rounds") == "1,000"
+              && view.RowViewCount <= view.RowViewBudget && view.Pager.Count == 100);
         view.Sorts[2].onClick.Invoke();
         Check("view: a sort switches in place (worlds) and starts at the top", view.Column == SharedColumn.Worlds && view.RowCount == 10 && view.Table == SharedTable.Main);
         view.Tabs[1].onClick.Invoke();

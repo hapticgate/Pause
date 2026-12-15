@@ -14,6 +14,10 @@ using UnityEngine.UI;
 //   HEARTS       PAUSES       POWER-UPS (the Power-Ups table)
 //   4 / 2        3            DUST x2 + CLEAR
 //
+// ONLY THE ROWS ON SCREEN ARE BUILT: every fetched row's data is kept (Pager.Rows), but the list holds just enough row views
+// for the viewport plus Overscan rows above and below (a page of 25 used to build 25 full rows of 15+ outlined texts each,
+// 100 rows 1,500+ texts), and rebinds them to the rows that scroll into view.
+//
 // The sorted column's number is lit cyan. The player's own row is the teal highlight wherever it is in the list, and is
 // pinned at the bottom with its rank (the rank of the row in the pages held, else the rank the first page knew, else
 // "#--"). MAIN / POWER-UPS tabs and the SCORE / DUST / WORLDS sorts switch the board in place. BACK (the shared
@@ -54,7 +58,12 @@ public sealed class LeaderboardFullView : MonoBehaviour
     public string MessageText { get; private set; }
     public string StatusText { get { return status != null ? status.text : null; } }
     public string FooterText { get { return footer != null ? footer.text : null; } }
-    public int RowCount { get { return rowViews.Count; } }
+    // Rows in the list (all fetched rows, whether a view is bound to them right now or not).
+    public int RowCount { get { return listedRows; } }
+    // Row views alive in the list: the viewport's rows plus the overscan, never one per fetched row.
+    public int RowViewCount { get { return pool.Count; } }
+    public const int Overscan = 2;
+    public int RowViewBudget { get { return list != null ? Mathf.CeilToInt(list.rect.height / RowStep) + 1 + 2 * Overscan : 0; } }
     public string PlayerRankText { get; private set; }
     public RectTransform Root { get { return root; } }
     public float Scale { get; private set; }
@@ -66,7 +75,8 @@ public sealed class LeaderboardFullView : MonoBehaviour
     CanvasScaler scaler;
     RectTransform safeRoot, root, list, rows, body, playerRow;
     Text status, footer;
-    readonly List<RectTransform> rowViews = new List<RectTransform>();
+    readonly List<RowView> pool = new List<RowView>();
+    int listedRows;
     bool screenOverridden;
     Vector2 screenSize;
     Rect safeArea;
@@ -181,7 +191,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
     {
         Tabs.Clear();
         Sorts.Clear();
-        rowViews.Clear();
+        pool.Clear();
         for (int i = root.childCount - 1; i >= 0; i--)
         {
             var child = root.GetChild(i).gameObject;
@@ -363,6 +373,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
     void OnScrolled(Vector2 unused)
     {
         if (CurrentState != State.Populated) return;
+        BindVisible();
         float y = rows.anchoredPosition.y;
         float view = list.rect.height;
         if (y > 1f && y + view >= rows.sizeDelta.y - 2f * RowStep) RequestMore();
@@ -373,6 +384,13 @@ public sealed class LeaderboardFullView : MonoBehaviour
     {
         rows.anchoredPosition = new Vector2(0f, Mathf.Max(0f, y));
         OnScrolled(Vector2.zero);
+    }
+
+    // Tests and tools: scrolls so row `row` is at the top of the list (or as far as the list goes).
+    public void ScrollToRow(int row)
+    {
+        float most = Mathf.Max(0f, rows.sizeDelta.y - list.rect.height);
+        ScrollTo(Mathf.Min(most, Mathf.Max(0, row) * RowStep));
     }
 
     public float ContentHeight { get { return rows != null ? rows.sizeDelta.y : 0f; } }
@@ -403,7 +421,8 @@ public sealed class LeaderboardFullView : MonoBehaviour
         Clear(body);
         Clear(rows);
         Clear(playerRow);
-        rowViews.Clear();
+        pool.Clear();
+        listedRows = 0;
         footer = null;
         RetryButton = null;
         MessageText = null;
@@ -439,16 +458,12 @@ public sealed class LeaderboardFullView : MonoBehaviour
         text.fontStyle = FontStyle.Bold;
     }
 
-    // Builds the rows from `from` on (a new page appends; earlier rows stay), then the footer and the content height.
+    // A new page arrived (or the first): the content height and the footer cover every fetched row; the views on screen
+    // are bound (BindVisible). `from` is kept for the callers' sake: the earlier rows' data stays as it was.
     void AppendRows(int from)
     {
         if (footer != null) { Discard(footer.gameObject); footer = null; }
-        for (int i = from; i < Pager.Count; i++)
-        {
-            var rt = LeaderboardPanel.Place(rows, "Row" + i, 0f, i * RowStep, width, RowHeight);
-            BuildRow(rt, LeaderboardFullRow.From(Pager.Rows[i], Table), false);
-            rowViews.Add(rt);
-        }
+        listedRows = Pager.Count;
         float content = Pager.Count > 0 ? (Pager.Count - 1) * RowStep + RowHeight : 0f;
         string note = FooterNote();
         if (note != null)
@@ -458,7 +473,32 @@ public sealed class LeaderboardFullView : MonoBehaviour
             content = Pager.Count * RowStep + 52f;
         }
         rows.sizeDelta = new Vector2(0f, content);
+        BindVisible();
         BuildPlayerRow();
+    }
+
+    // The rows in view (and Overscan either side) get a view each: views are made only up to RowViewBudget, then the ones
+    // that scrolled out are rebound to the rows that scrolled in (view k always shows a row with index k mod the pool's size).
+    void BindVisible()
+    {
+        int count = listedRows;
+        int want = Mathf.Min(count, RowViewBudget);
+        while (pool.Count < want)
+        {
+            var rt = LeaderboardPanel.Place(rows, "Row", 0f, 0f, width, RowHeight);
+            pool.Add(MakeRow(rt, false));
+        }
+        int n = pool.Count;
+        if (n == 0) return;
+        int first = Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0f, rows.anchoredPosition.y) / RowStep) - Overscan, 0, Mathf.Max(0, count - n));
+        for (int i = first; i < first + n && i < count; i++)
+        {
+            var v = pool[i % n];
+            if (v.index == i) continue;
+            v.index = i;
+            v.rt.anchoredPosition = new Vector2(0f, -i * RowStep - RowHeight * .5f);   // (LeaderboardPanel.Place's top)
+            Bind(v, LeaderboardFullRow.From(Pager.Rows[i], Table));
+        }
     }
 
     void UpdateFooter()
@@ -491,80 +531,132 @@ public sealed class LeaderboardFullView : MonoBehaviour
         var slot = LeaderboardPanel.Child(playerRow, "Row");
         LeaderboardPanel.Stretch(slot);
         slot.offsetMin = slot.offsetMax = Vector2.zero;
-        BuildRow(slot, model, true);
+        Bind(MakeRow(slot, true), model);
     }
 
-    // One row: the identity line (rank, ship in its skin, season badge, platform mark, name, age), then the labelled
-    // numbers in two lines of four cells. `own` is the pinned copy (ink shadow, like the panel's own row).
-    void BuildRow(RectTransform rt, LeaderboardFullRow r, bool own)
+    // ---- one row view: built once with every part a row can have, then bound to any row (Bind) ----
+
+    sealed class RowView
     {
-        bool mine = r.mine;
-        var shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, mine ? TagPalette.InfoDeep : AkiraPalette.Card, own ? 4f : 3f)
-                            .Cuts(false, true, false, true);
-        shape.cut = 12f;
-        if (own) shape.Shadow(AkiraPalette.Ink, new Vector2(6f, -6f));
-        Color accent = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
+        public RectTransform rt, season, platform, name;
+        public CelShape shape;
+        public Text rank, shipDash, seasonLabel, nameText, updated;
+        public Image ship, mark;
+        public readonly List<Text> captions = new List<Text>(), values = new List<Text>();
+        public readonly List<bool> sorted = new List<bool>();
+        public int index = -1;
+        public bool own;
+    }
+
+    // The identity line (rank, ship in its skin, season badge, platform mark, name, age), then the labelled numbers in two
+    // lines of four cells. `own` is the pinned copy (ink shadow, like the panel's own row). The colours and words are Bind's.
+    RowView MakeRow(RectTransform rt, bool own)
+    {
+        var v = new RowView { rt = rt, own = own };
+        v.shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Card, own ? 4f : 3f).Cuts(false, true, false, true);
+        v.shape.cut = 12f;
+        if (own) v.shape.Shadow(AkiraPalette.Ink, new Vector2(6f, -6f));
 
         var rank = Box(rt, "Rank", RankLeft, 0f, RankWidth, TopBand);
-        LeaderboardPanel.LabelWith(font, rank, r.rank, RankSize, accent, TextAnchor.MiddleLeft, 2.5f, ValueMin);
+        v.rank = LeaderboardPanel.LabelWith(font, rank, "", RankSize, AkiraPalette.Amber, TextAnchor.MiddleLeft, 2.5f, ValueMin);
 
+        // the ship in its skin, or a dash when the row does not know it
         var ship = Box(rt, "Ship", ShipLeft, 4f, ShipWidth, TopBand - 8f);
-        if (r.ship != 0)
-        {
-            var image = ship.gameObject.AddComponent<Image>();
-            image.sprite = ShipHullArt.Get(r.ship, r.skin, 0, 0);
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-        }
-        else LeaderboardPanel.LabelWith(font, ship, LeaderboardFullRow.Dash, 22, mine ? AkiraPalette.Bone : AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, ValueMin);
-        if (r.season != null)
-        {
-            var badge = Box(rt, "Season", ShipLeft + ShipWidth - LeaderboardPanel.SeasonBadgeWidth + 8f, TopBand - LeaderboardPanel.SeasonBadgeHeight,
-                            LeaderboardPanel.SeasonBadgeWidth, LeaderboardPanel.SeasonBadgeHeight);
-            LeaderboardPanel.SeasonPlate(font, badge, r.seasonNumber);
-        }
+        v.ship = ship.gameObject.AddComponent<Image>();
+        v.ship.preserveAspect = true;
+        v.ship.raycastTarget = false;
+        var dash = LeaderboardPanel.Child(ship, "Dash");
+        LeaderboardPanel.Stretch(dash);
+        dash.offsetMin = dash.offsetMax = Vector2.zero;
+        v.shipDash = LeaderboardPanel.LabelWith(font, dash, LeaderboardFullRow.Dash, 22, AkiraPalette.Muted, TextAnchor.MiddleCenter, 2f, ValueMin);
+
+        v.season = Box(rt, "Season", ShipLeft + ShipWidth - LeaderboardPanel.SeasonBadgeWidth + 8f, TopBand - LeaderboardPanel.SeasonBadgeHeight,
+                       LeaderboardPanel.SeasonBadgeWidth, LeaderboardPanel.SeasonBadgeHeight);
+        LeaderboardPanel.SeasonPlate(font, v.season, 1);
+        v.seasonLabel = v.season.Find("Label").GetComponent<Text>();
+
+        v.platform = Box(rt, "Platform", NameLeft, (TopBand - PlatformMark.Units) * .5f, PlatformMark.Units, PlatformMark.Units);
+        v.mark = v.platform.gameObject.AddComponent<Image>();
+        v.mark.preserveAspect = true;
+        v.mark.raycastTarget = false;
+
+        v.name = Box(rt, "Name", NameLeft, 0f, width - NameLeft - UpdatedWidth - Inset - 6f, TopBand);
+        v.nameText = LeaderboardPanel.LabelWith(font, v.name, "", LeaderboardPanel.NameSize, AkiraPalette.Bone, TextAnchor.MiddleLeft, 2.5f);
+
+        var updated = Box(rt, "Updated", width - Inset - UpdatedWidth, 0f, UpdatedWidth, TopBand);
+        v.updated = LeaderboardPanel.LabelWith(font, updated, "", 18, AkiraPalette.Muted, TextAnchor.MiddleRight, 2f, ValueMin);
+
+        // The numbers, each under its label. The sorted column's number is lit (cyan), as on the panel. (A view lives only
+        // as long as its table and sort: switching either rebuilds the list.)
+        float cellW = (width - 2f * Inset) / 4f;
+        Cell(v, "Score", 0, 0, 1, cellW, "SCORE", Table == SharedTable.Power || Column == SharedColumn.Score);
+        Cell(v, "Dust", 1, 0, 1, cellW, "DUST", Table == SharedTable.Main && Column == SharedColumn.Dust);
+        Cell(v, "Worlds", 2, 0, 1, cellW, "WORLDS", Table == SharedTable.Main && Column == SharedColumn.Worlds);
+        Cell(v, "Rounds", 3, 0, 1, cellW, "ROUNDS", false);
+        Cell(v, "Hearts", 0, 1, 1, cellW, "HEARTS IN / OUT", false);
+        Cell(v, "Pauses", 1, 1, 1, cellW, "PAUSES", false);
+        if (Table == SharedTable.Power) Cell(v, "PowerUps", 2, 1, 2, cellW, "POWER-UPS", false);
+        return v;
+    }
+
+    void Cell(RowView v, string key, int col, int line, int span, float cellW, string caption, bool sorted)
+    {
+        float left = Inset + col * cellW, y = LineTop + line * LineStep, w = cellW * span - 8f;
+        var label = Box(v.rt, key + "Label", left, y, w, LabelHeight);
+        v.captions.Add(LeaderboardPanel.LabelWith(font, label, caption, LabelSize, AkiraPalette.Muted, TextAnchor.MiddleLeft, 1.5f, ValueMin));
+        var cell = Box(v.rt, key, left, y + LabelHeight, w, ValueHeight);
+        v.values.Add(LeaderboardPanel.LabelWith(font, cell, "", sorted ? ValueSize + 2 : ValueSize, AkiraPalette.Amber, TextAnchor.MiddleLeft, sorted ? 3f : 2f, ValueMin));
+        v.sorted.Add(sorted);
+    }
+
+    // Puts row `r` into a view: words, colours, which parts show, where the name starts.
+    void Bind(RowView v, LeaderboardFullRow r)
+    {
+        bool mine = r.mine;
+        Color plate = mine ? TagPalette.InfoDeep : AkiraPalette.Card;
+        if (v.shape.fill != plate) v.shape.SetFill(plate);
+        Color accent = mine ? AkiraPalette.Bone : AkiraPalette.Amber;
+        Color quiet = mine ? AkiraPalette.Bone : AkiraPalette.Muted;
+        Set(v.rank, r.rank, accent);
+
+        bool hasShip = r.ship != 0;
+        v.ship.sprite = hasShip ? ShipHullArt.Get(r.ship, r.skin, 0, 0) : null;
+        v.ship.enabled = hasShip;
+        Show(v.shipDash.gameObject, !hasShip);
+        if (!hasShip) Set(v.shipDash, LeaderboardFullRow.Dash, quiet);
+
+        Show(v.season.gameObject, r.season != null);
+        if (r.season != null) Set(v.seasonLabel, r.season, AkiraPalette.Bone);
 
         float nameLeft = NameLeft;
         var markSprite = PlatformMark.For(r.platform);
-        if (markSprite != null)
-        {
-            var mark = Box(rt, "Platform", NameLeft, (TopBand - PlatformMark.Units) * .5f, PlatformMark.Units, PlatformMark.Units);
-            var markImage = mark.gameObject.AddComponent<Image>();
-            markImage.sprite = markSprite;
-            markImage.preserveAspect = true;
-            markImage.raycastTarget = false;
-            nameLeft += PlatformMark.Reserve;
-        }
+        Show(v.platform.gameObject, markSprite != null);
+        if (markSprite != null) { v.mark.sprite = markSprite; nameLeft += PlatformMark.Reserve; }
         float nameWidth = width - nameLeft - UpdatedWidth - Inset - 6f;
-        var name = Box(rt, "Name", nameLeft, 0f, nameWidth, TopBand);
-        var nameText = LeaderboardPanel.LabelWith(font, name, r.name, LeaderboardPanel.NameSize, AkiraPalette.Bone, TextAnchor.MiddleLeft, 2.5f);
-        LeaderboardPanel.FitName(nameText, r.name, nameWidth - 4f, Scale);
+        v.name.sizeDelta = new Vector2(nameWidth, TopBand);
+        v.name.anchoredPosition = new Vector2(nameLeft, 0f);
+        Set(v.nameText, r.name, AkiraPalette.Bone);
+        LeaderboardPanel.FitName(v.nameText, r.name, nameWidth - 4f, Scale);
 
-        var updated = Box(rt, "Updated", width - Inset - UpdatedWidth, 0f, UpdatedWidth, TopBand);
-        LeaderboardPanel.LabelWith(font, updated, r.updated, 18, r.updated == LeaderboardAge.Today && !mine ? AkiraPalette.Cyan : mine ? AkiraPalette.Bone : AkiraPalette.Muted,
-                                   TextAnchor.MiddleRight, 2f, ValueMin);
+        Set(v.updated, r.updated, r.updated == LeaderboardAge.Today && !mine ? AkiraPalette.Cyan : quiet);
 
-        // The numbers, each under its label. The sorted column's number is lit (cyan), as on the panel.
-        float cellW = (width - 2f * Inset) / 4f;
-        Cell(rt, "Score", 0, 0, 1, cellW, "SCORE", r.score, Table == SharedTable.Power || Column == SharedColumn.Score, mine);
-        Cell(rt, "Dust", 1, 0, 1, cellW, "DUST", r.dust, Table == SharedTable.Main && Column == SharedColumn.Dust, mine);
-        Cell(rt, "Worlds", 2, 0, 1, cellW, "WORLDS", r.worlds, Table == SharedTable.Main && Column == SharedColumn.Worlds, mine);
-        Cell(rt, "Rounds", 3, 0, 1, cellW, "ROUNDS", r.rounds, false, mine);
-        Cell(rt, "Hearts", 0, 1, 1, cellW, "HEARTS IN / OUT", r.hearts, false, mine);
-        Cell(rt, "Pauses", 1, 1, 1, cellW, "PAUSES", r.pauses, false, mine);
-        if (Table == SharedTable.Power) Cell(rt, "PowerUps", 2, 1, 2, cellW, "POWER-UPS", r.powerText, false, mine);
+        for (int i = 0; i < v.values.Count; i++)
+        {
+            string value = i == 0 ? r.score : i == 1 ? r.dust : i == 2 ? r.worlds : i == 3 ? r.rounds : i == 4 ? r.hearts : i == 5 ? r.pauses : r.powerText;
+            v.captions[i].color = quiet;
+            Color color = value == LeaderboardFullRow.Dash ? quiet : mine ? AkiraPalette.Bone : v.sorted[i] ? AkiraPalette.Cyan : AkiraPalette.Amber;
+            Set(v.values[i], value, color);
+        }
     }
 
-    void Cell(RectTransform row, string key, int col, int line, int span, float cellW, string caption, string value, bool sorted, bool mine)
+    // A label's words (fitted again, as a new label would be) and colour.
+    static void Set(Text t, string s, Color color)
     {
-        float left = Inset + col * cellW, y = LineTop + line * LineStep, w = cellW * span - 8f;
-        var label = Box(row, key + "Label", left, y, w, LabelHeight);
-        LeaderboardPanel.LabelWith(font, label, caption, LabelSize, mine ? AkiraPalette.Bone : AkiraPalette.Muted, TextAnchor.MiddleLeft, 1.5f, ValueMin);
-        var cell = Box(row, key, left, y + LabelHeight, w, ValueHeight);
-        Color color = value == LeaderboardFullRow.Dash ? (mine ? AkiraPalette.Bone : AkiraPalette.Muted)
-                    : mine ? AkiraPalette.Bone : sorted ? AkiraPalette.Cyan : AkiraPalette.Amber;
-        LeaderboardPanel.LabelWith(font, cell, value, sorted ? ValueSize + 2 : ValueSize, color, TextAnchor.MiddleLeft, sorted ? 3f : 2f, ValueMin);
+        if (t.text != s) { t.text = s; OneSizeText.FitNow(t); }
+        t.color = color;
     }
+
+    static void Show(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
 
     // Top-left anchored box inside a row: left and top from the row's top-left corner, panel units.
     static RectTransform Box(RectTransform parent, string name, float left, float top, float w, float h)
@@ -577,20 +669,28 @@ public sealed class LeaderboardFullView : MonoBehaviour
         return rt;
     }
 
-    // The text of one cell of a built row ("Row3", "Rounds"), for tests.
+    // The view bound to row `row` right now (null: the row is off screen, no view shows it).
+    RowView ViewOf(int row)
+    {
+        if (row < 0 || row >= listedRows || pool.Count == 0) return null;
+        var v = pool[row % pool.Count];
+        return v.index == row ? v : null;
+    }
+
+    // The text of one cell of a row on screen (3, "Rounds"), for tests; null when the row has no view bound right now.
     public string CellText(int row, string key)
     {
-        if (row < 0 || row >= rowViews.Count) return null;
-        var t = rowViews[row].Find(key);
+        var v = ViewOf(row);
+        if (v == null) return null;
+        var t = v.rt.Find(key);
         var text = t != null ? t.GetComponent<Text>() : null;
         return text != null ? text.text : null;
     }
 
     public bool RowHighlighted(int row)
     {
-        if (row < 0 || row >= rowViews.Count) return false;
-        var shape = rowViews[row].GetComponent<CelShape>();
-        return shape != null && shape.fill == TagPalette.InfoDeep;
+        var v = ViewOf(row);
+        return v != null && v.shape.fill == TagPalette.InfoDeep;
     }
 
     static void Discard(GameObject go)

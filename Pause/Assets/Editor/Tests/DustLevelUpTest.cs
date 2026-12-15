@@ -47,6 +47,7 @@ public static class DustLevelUpTest
             SquadRules();
             WriteThrough();
             Flow();
+            PickScreenSettles();
             LiveCatch();
             Onboarding();
             LevelAchievements();
@@ -335,6 +336,33 @@ public static class DustLevelUpTest
         spawner.cooldownAtom = StarTemplate("cooldownAtom");
         spawner.magnetAtom = StarTemplate(MagnetPull.ObjectName);
         typeof(spawnGoodStuff).GetMethod("Start", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(spawner, null);
+        // THE WARM-UP IS SPREAD OVER FRAMES: Start builds only the ordinary few (no dust pool deeper than the old ones), then
+        // each frame builds pieces under a ~2 ms budget until the pools are full
+        {
+            int builtInStart = PrefabPool.Created;
+            int startSmall = PrefabPool.FreeCount(spawner.smStar), startBits = PrefabPool.FreeCount(DustBitPickup.Key(1));
+            int warmFrames = 0, warmWorst = 0, firstFrame = 0;
+            double worstMs = 0;
+            var clock = new System.Diagnostics.Stopwatch();
+            while (spawner.DustWarming && warmFrames < 5000)
+            {
+                int before = PrefabPool.Created;
+                clock.Restart();
+                spawner.StepDustWarm();
+                clock.Stop();
+                int built = PrefabPool.Created - before;
+                if (warmFrames == 0) firstFrame = built;
+                warmWorst = Mathf.Max(warmWorst, built);
+                worstMs = System.Math.Max(worstMs, clock.Elapsed.TotalMilliseconds);
+                warmFrames++;
+            }
+            int total = 3 * spawnGoodStuff.DustPrewarmBit + spawnGoodStuff.DustPrewarmSmall + spawnGoodStuff.DustPrewarmMedium + spawnGoodStuff.DustPrewarmLarge;
+            Debug.Log("[DUSTLEVEL] WARM-UP: Start built " + builtInStart + ", then " + spawner.DustWarmedPieces + " pieces over " + warmFrames + " frames, at most " + warmWorst +
+                      " (" + worstMs.ToString("0.0") + " ms) in one");
+            Check("the dust pools warm up over warmFrames, not in Start: Start built " + builtInStart + " objects (" + startSmall + " ones, " + startBits + " fractions idle), then " +
+                  spawner.DustWarmedPieces + " pieces over " + warmFrames + " frames under a " + spawnGoodStuff.DustWarmBudgetMs + " ms budget (the first frame " + firstFrame + ")",
+                  builtInStart < 40 && startSmall <= 12 && startBits == 0 && warmFrames > 1 && firstFrame < total / 4 && !spawner.DustWarming && !spawner.StepDustWarm());
+        }
         int small = PrefabPool.FreeCount(spawner.smStar), medium = PrefabPool.FreeCount(spawner.medStar), large = PrefabPool.FreeCount(spawner.midStar);
         int bits = PrefabPool.FreeCount(DustBitPickup.Key(1)), bits2 = PrefabPool.FreeCount(DustBitPickup.Key(2)), bits3 = PrefabPool.FreeCount(DustBitPickup.Key(3));
         var capped = DustDrops.Boss(99);
@@ -456,6 +484,23 @@ public static class DustLevelUpTest
         Check("A CAPPED BOSS BURST (248 pieces, fractions included) BUILDS NO NEW PICKUP OBJECT: every piece is a pooled one reused (" + (PrefabPool.Reused - reused) + " reused, " + (PrefabPool.Created - created) + " created, " +
               DustDrops.HeldPieces + " held back), with the ordinary shower and an elite's cluster already in the air",
               PrefabPool.Created == created && PrefabPool.Reused - reused == 248 && PrefabPool.InUse - inUse == 248 && objectsAfter == objects && DustDrops.HeldPieces == 0);
+
+        // a fraction off a warm pool allocates nothing (the three factories are made once, not a closure per piece)
+        {
+            long control;
+            if (TestHarness.AllocMeterWorks(out control))
+            {
+                var warm = spawner.DropBit(2, Vector3.zero);
+                Pooled.Destroy(warm);
+                PrefabPool.Flush();
+                GameObject got = null;
+                long bytes = TestHarness.AllocatedBytes(() => { got = spawner.DropBit(2, Vector3.zero); });
+                Check("DropBit on a warm pool allocates nothing (" + bytes + " B; was a closure and a delegate a piece)", bytes == 0 && got != null);
+                Pooled.Destroy(got);
+                PrefabPool.Flush();
+            }
+            else Check("the allocation meter sees allocations", false);
+        }
 
         // every piece caught or gone: all of them go back to the pool, none destroyed
         int discarded = PrefabPool.Discarded;
@@ -713,6 +758,32 @@ public static class DustLevelUpTest
             Check(name + ": it charges (the box shakes, " + litCharge + " lightning pixels along the seam and frame), the doors kick to " + maxSlide + " px and settle at " + DroneChestOpening.SlidePx +
                   ", it bursts (" + litBurst + " pixels of bolts, ring and sparks) and the forks keep skittering through the hold (" + litHold + ")",
                   shook && litCharge > 0 && litBurst > litCharge && litHold > 0 && maxSlide == DroneChestOpening.SlidePx + DroneChestOpening.KickPx);
+        }
+        // NO SPRITE LEFT BEHIND: the door halves are cut once per box and shared; each opening's own lightning sprite and
+        // texture go with it (three sprites a box used to stay behind, never destroyed)
+        {
+            foreach (var source in new[] { PickSource.EliteChest, PickSource.BossVault })
+            {
+                var warm = DroneChestOpening.Build(source, Vector3.zero, 1f);
+                if (warm != null) { warm.SendMessage("OnDestroy"); Object.DestroyImmediate(warm.gameObject); }
+            }
+            int sprites = Resources.FindObjectsOfTypeAll<Sprite>().Length, textures = Resources.FindObjectsOfTypeAll<Texture2D>().Length, cuts = DroneChestOpening.DoorCuts;
+            bool shared = true;
+            Sprite firstLeft = null;
+            for (int n = 0; n < 20; n++)
+            {
+                var o = DroneChestOpening.Build(n % 2 == 0 ? PickSource.EliteChest : PickSource.BossVault, Vector3.zero, 1f);
+                if (o == null) { shared = false; break; }
+                o.Pose(.5f);
+                var left = o.transform.Find("Left").GetComponent<SpriteRenderer>().sprite;
+                if (n == 0) firstLeft = left; else if (n % 2 == 0) shared &= left == firstLeft;
+                o.SendMessage("OnDestroy");   // (edit mode sends no OnDestroy to a plain MonoBehaviour: what play does when the opening ends)
+                Object.DestroyImmediate(o.gameObject);
+            }
+            int spritesAfter = Resources.FindObjectsOfTypeAll<Sprite>().Length, texturesAfter = Resources.FindObjectsOfTypeAll<Texture2D>().Length;
+            Check("20 openings leave no sprite or texture behind (" + sprites + " -> " + spritesAfter + " sprites, " + textures + " -> " + texturesAfter + " textures) and share one cut of each box's doors (" +
+                  (DroneChestOpening.DoorCuts - cuts) + " new cuts)",
+                  shared && spritesAfter == sprites && texturesAfter == textures && DroneChestOpening.DoorCuts == cuts);
         }
         var cs = DroneChestOpening.ChestStyle; var vs = DroneChestOpening.VaultStyle;
         Check("the whole opening takes " + cs.Total.ToString("0.00") + " s (chest) / " + vs.Total.ToString("0.00") + " s (vault): the vault's is the bigger one (a longer charge, more forks and sparks, a wider ring)",
@@ -1777,6 +1848,36 @@ public static class DustLevelUpTest
         devices.AddRange(FitDevice.Desktops);
         devices.AddRange(ResponsiveLayoutTest.Devices);
         return devices;
+    }
+
+    // THE PICK SCREEN SETTLES: DronePickRunner calls Show every frame the pick is open. Once the cards have landed nothing on
+    // it is touched again -- no mesh dirtied (the plates' pixelsPerUnitMultiplier used to be set every frame, which uGUI
+    // dirties even unchanged), no word re-formatted, nothing allocated -- until what it shows changes.
+    static void PickScreenSettles()
+    {
+        var view = DronePickView.Build();
+        var cards = SampleCards();
+        for (int f = 0; f < 3; f++) { view.Show(cards, PickSource.LevelUp, 0, 0, 4, 7, true, 15, 212.4f, 3); view.Snap(); Canvas.ForceUpdateCanvases(); }
+        int dirty = 0;
+        UnityEngine.Events.UnityAction count = () => dirty++;
+        var graphics = view.Ui.GetComponentsInChildren<Graphic>(true);
+        foreach (var g in graphics) g.RegisterDirtyVerticesCallback(count);
+        var words = new List<string>();
+        foreach (var t in view.Texts) words.Add(t.text);
+        long bytes = -1, control;
+        if (TestHarness.AllocMeterWorks(out control))
+            bytes = TestHarness.AllocatedBytes(() => { for (int f = 0; f < 30; f++) { view.Show(cards, PickSource.LevelUp, 0, 0, 4, 7, true, 15, 212.4f, 3); view.Animate(60f); } });
+        else for (int f = 0; f < 30; f++) { view.Show(cards, PickSource.LevelUp, 0, 0, 4, 7, true, 15, 212.4f, 3); view.Animate(60f); }
+        int i = 0, changed = 0;
+        foreach (var t in view.Texts) { if (!ReferenceEquals(t.text, words[i])) changed++; i++; }
+        Check("a settled pick screen, shown again every frame: no mesh dirtied (" + dirty + " of " + graphics.Length + " graphics), no word re-made (" + changed + "), " + bytes + " B allocated",
+              dirty == 0 && changed == 0 && bytes == 0);
+        // what it shows still follows: more dust collected changes the note, a reroll's cost the button
+        view.Show(cards, PickSource.LevelUp, 0, 0, 4, 7, true, 30, 260f, 2);
+        Check("... and a change still lands: the note and the cost follow (" + view.RerollCost.text + ")",
+              view.RerollCost.text == "30" && System.Linq.Enumerable.Contains(System.Linq.Enumerable.Select(view.Texts, t => t.text), DronePickView.RerollNote(2, 30, 260f)) && dirty > 0);
+        foreach (var g in graphics) g.UnregisterDirtyVerticesCallback(count);
+        Object.DestroyImmediate(view.Ui.gameObject);
     }
 
     static PickCard[] SampleCards()
