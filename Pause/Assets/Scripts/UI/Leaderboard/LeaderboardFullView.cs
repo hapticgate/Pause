@@ -20,7 +20,9 @@ using UnityEngine.UI;
 //
 // The sorted column's number is lit cyan. The player's own row is the teal highlight wherever it is in the list, and is
 // pinned at the bottom with its rank (the rank of the row in the pages held, else the rank the first page knew, else
-// "#--"). MAIN / POWER-UPS tabs and the SCORE / DUST / WORLDS sorts switch the board in place. BACK (the shared
+// "#--"). MAIN / POWER-UPS tabs and the SCORE / DUST / WORLDS sorts switch the board in place. The S3 | S2 switch at the
+// end of the tab row picks the season (docs/season-3-board.md): S3, the live board season, is the default every time the
+// view opens; S2 is the frozen Season 2 archive (its Season 1 rows keep their S1 badge). The status line names the season. BACK (the shared
 // BackButton) and the Android back key close it (a BackNavigator layer above the panel's); the panel stays open below.
 // States: loading, empty and error use the panel's own messages (LeaderboardPanel.ErrorTitle ...), error with RETRY.
 //
@@ -53,6 +55,11 @@ public sealed class LeaderboardFullView : MonoBehaviour
     public SharedColumn Column { get; private set; }
     public readonly List<Button> Tabs = new List<Button>();       // MAIN, POWER-UPS
     public readonly List<Button> Sorts = new List<Button>();      // SCORE, DUST, WORLDS (main only)
+    public readonly List<Button> SeasonButtons = new List<Button>();   // S3, S2 (SeasonConfig.BoardSeasons)
+    // The season shown: SeasonConfig.BoardSeason (the default) or SeasonConfig.ArchiveSeason.
+    public int Season { get; private set; }
+    public const float SeasonButtonWidth = 96f, SeasonGap = 8f;
+    public const string ArchiveNote = "FINAL STANDINGS";
     public Button RetryButton { get; private set; }
     public BackButton BackControl { get; private set; }
     public string MessageText { get; private set; }
@@ -106,6 +113,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         view.screenSize = screen;
         view.safeArea = safe;
         view.Table = table;
+        view.Season = SeasonConfig.BoardSeason;
         view.Column = table == SharedTable.Power ? SharedColumn.Score : column;
         if (table == SharedTable.Main) view.mainSort = column;
         view.Build();
@@ -139,7 +147,8 @@ public sealed class LeaderboardFullView : MonoBehaviour
         return true;
     }
 
-    void OnUploaded(SharedTable table) { if (table == Table) Load(); }
+    // An upload changes only the live season (the archive is frozen).
+    void OnUploaded(SharedTable table) { if (table == Table && !SeasonConfig.IsArchive(Season)) Load(); }
 
     void OnDestroy()
     {
@@ -191,6 +200,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
     {
         Tabs.Clear();
         Sorts.Clear();
+        SeasonButtons.Clear();
         pool.Clear();
         for (int i = root.childCount - 1; i >= 0; i--)
         {
@@ -258,10 +268,14 @@ public sealed class LeaderboardFullView : MonoBehaviour
         playerRow = LeaderboardPanel.Place(root, "PlayerRow", 0f, listTop + listH + 28f, width, RowHeight);
     }
 
+    // The width the S3 | S2 switch takes at the end of the tab row (and the gap before it).
+    static float SeasonBlockWidth { get { return SeasonConfig.BoardSeasons.Length * (SeasonButtonWidth + SeasonGap) - SeasonGap + TabGap; } }
+
     void BuildTabs()
     {
         string[] captions = { "MAIN", "POWER-UPS" };
-        float w = (width - TabGap) * .5f;
+        float tabsWidth = width - SeasonBlockWidth;
+        float w = (tabsWidth - TabGap) * .5f;
         for (int i = 0; i < 2; i++)
         {
             var table = i == 0 ? SharedTable.Main : SharedTable.Power;
@@ -279,6 +293,32 @@ public sealed class LeaderboardFullView : MonoBehaviour
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(() => SelectTable(table));
             Tabs.Add(button);
+        }
+        BuildSeasonSwitch(-width * .5f + tabsWidth + TabGap);
+    }
+
+    // S3 | S2: one chamfered plate per season, like the tabs (the same 80 + 2 x 10 touch target), the selected one lit.
+    void BuildSeasonSwitch(float left)
+    {
+        var seasons = SeasonConfig.BoardSeasons;
+        for (int i = 0; i < seasons.Length; i++)
+        {
+            int season = seasons[i];
+            string caption = SeasonConfig.SeasonTag(season);
+            float x = left + SeasonButtonWidth * .5f + i * (SeasonButtonWidth + SeasonGap);
+            var rt = LeaderboardPanel.Place(root, "Season_" + caption, x, top, SeasonButtonWidth, TabHeight);
+            var shape = CelShape.Add(rt.gameObject, CelShape.Kind.Chamfer, AkiraPalette.Card, 3.5f).Cuts(true, false, true, false);
+            shape.cut = 14f;
+            shape.raycastTarget = true;
+            shape.raycastPadding = new Vector4(-SeasonGap * .5f, -LeaderboardPanel.TabTouchMargin, -SeasonGap * .5f, -LeaderboardPanel.TabTouchMargin);
+            var label = LeaderboardPanel.Child(rt, "Label");
+            LeaderboardPanel.Stretch(label, 6f);
+            LeaderboardPanel.LabelWith(font, label, caption, 26, AkiraPalette.Muted, TextAnchor.MiddleCenter, 2.5f, LeaderboardPanel.TabMinSize);
+            var button = rt.gameObject.AddComponent<Button>();
+            button.targetGraphic = shape;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => SelectSeason(season));
+            SeasonButtons.Add(button);
         }
     }
 
@@ -326,6 +366,14 @@ public sealed class LeaderboardFullView : MonoBehaviour
         Load();
     }
 
+    // S3 (live) or S2 (the archive); the table and sort stay.
+    public void SelectSeason(int season)
+    {
+        if (System.Array.IndexOf(SeasonConfig.BoardSeasons, season) < 0 || season == Season) return;
+        Season = season;
+        Load();
+    }
+
     public void Retry()
     {
         forceNext = true;
@@ -340,6 +388,16 @@ public sealed class LeaderboardFullView : MonoBehaviour
             Sorts[i].gameObject.SetActive(Table == SharedTable.Main);
             Mark(Sorts[i], (int)Column == i, 4f);
         }
+        for (int i = 0; i < SeasonButtons.Count; i++) Mark(SeasonButtons[i], SeasonConfig.BoardSeasons[i] == Season, 5f);
+    }
+
+    // The status line's season part: "SEASON 3", "SEASON 3 · BOOSTED RUNS, RANKED BY SCORE", "SEASON 2 · FINAL STANDINGS".
+    public static string SeasonStatus(int season, SharedTable table)
+    {
+        string s = SeasonConfig.SeasonLabel(season);
+        if (SeasonConfig.IsArchive(season)) s += LeaderboardBoards.WorldsSeparator + ArchiveNote;
+        if (table == SharedTable.Power) s += LeaderboardBoards.WorldsSeparator + "BOOSTED RUNS, RANKED BY SCORE";
+        return s;
     }
 
     static void Mark(Button b, bool on, float shadow)
@@ -361,7 +419,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         CurrentState = State.Loading;
         Render();
         var pager = Pager;
-        pager.Start(Table, Column, force, ok =>
+        pager.Start(Table, Column, Season, force, ok =>
         {
             if (this == null || pager != Pager) return;
             CurrentState = !ok ? State.Error : pager.Count == 0 && !pager.HasPlayer ? State.Empty : State.Populated;
@@ -429,7 +487,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         PlayerRankText = null;
         rows.anchoredPosition = Vector2.zero;
         rows.sizeDelta = Vector2.zero;
-        status.text = Table == SharedTable.Power ? "BOOSTED RUNS, RANKED BY SCORE" : "";
+        status.text = SeasonStatus(Season, Table);
         switch (CurrentState)
         {
             case State.Loading: Message(LeaderboardPanel.LoadingTitle, ""); break;
@@ -439,7 +497,8 @@ public sealed class LeaderboardFullView : MonoBehaviour
                 RetryButton = LeaderboardPanel.ButtonWith(font, body, "Retry", 0f, 330f, 420f, 100f, "RETRY", TagPalette.InfoDeep, Retry, true);
                 break;
             case State.Populated:
-                if (Pager.FromCache && Pager.AgeSeconds >= 60) status.text = LeaderboardPanel.AgeText(Pager.AgeSeconds);
+                if (Pager.FromCache && Pager.AgeSeconds >= 60)
+                    status.text = SeasonConfig.SeasonLabel(Season) + LeaderboardBoards.WorldsSeparator + LeaderboardPanel.AgeText(Pager.AgeSeconds);
                 AppendRows(0);
                 break;
         }
@@ -497,7 +556,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
             if (v.index == i) continue;
             v.index = i;
             v.rt.anchoredPosition = new Vector2(0f, -i * RowStep - RowHeight * .5f);   // (LeaderboardPanel.Place's top)
-            Bind(v, LeaderboardFullRow.From(Pager.Rows[i], Table));
+            Bind(v, LeaderboardFullRow.From(Pager.Rows[i], Table, Season));
         }
     }
 
@@ -526,7 +585,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         else if (Pager.HasPlayer) { me = Pager.Player; me.rank = Pager.PlayerRank; }
         else me = new LeaderboardEntry { playerName = "NO SCORE YET", rank = 0, endHearts = -1 };
         me.isLocalPlayer = true;
-        var model = LeaderboardFullRow.From(me, Table);
+        var model = LeaderboardFullRow.From(me, Table, Season);
         PlayerRankText = model.rank;
         var slot = LeaderboardPanel.Child(playerRow, "Row");
         LeaderboardPanel.Stretch(slot);

@@ -31,6 +31,14 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         new Dictionary<string, SharedDoc>(), new Dictionary<string, SharedDoc>(),
     };
 
+    // The frozen Season 2 archive (s2_main / s2_power): read-only to the client, seeded by tests (SeedArchive).
+    public readonly Dictionary<string, SharedDoc>[] Archive =
+    {
+        new Dictionary<string, SharedDoc>(), new Dictionary<string, SharedDoc>(),
+    };
+    // The season of every LoadTop / LoadAfter the client sent.
+    public readonly List<int> LoadSeasons = new List<int>();
+
     readonly List<Action> deferred = new List<Action>();
 
     public string BackendName { get { return "Fake"; } }
@@ -50,6 +58,15 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
 
     // Another player's document, written directly (skips the rules, as a seed).
     public void Seed(SharedTable table, string uid, SharedDoc doc) { Docs[(int)table][uid] = doc.Clone(); }
+
+    // A row in the Season 2 archive, as the copy script would have written it.
+    public void SeedArchive(SharedTable table, string uid, SharedDoc doc) { Archive[(int)table][uid] = doc.Clone(); }
+
+    public SharedDoc GetArchived(SharedTable table, string uid)
+    {
+        SharedDoc d;
+        return Archive[(int)table].TryGetValue(uid, out d) ? d : null;
+    }
 
     public SharedDoc Get(SharedTable table, string uid)
     {
@@ -77,23 +94,25 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         done(SharedResult.Ok, merged.Clone());
     }
 
-    public void LoadTop(SharedTable table, SharedColumn column, int count, Action<LeaderboardPage> done)
+    public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
     {
         LoadCalls++;
-        Action run = () => done(Build(table, column, count));
+        LoadSeasons.Add(season);
+        Action run = () => done(Build(table, column, season, count));
         if (DeferLoads) deferred.Add(run); else run();
     }
 
-    public void LoadAfter(SharedTable table, SharedColumn column, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
+    public void LoadAfter(SharedTable table, SharedColumn column, int season, SharedCursor after, int startRank, int count, Action<LeaderboardPage> done)
     {
         AfterCalls++;
+        LoadSeasons.Add(season);
         AfterLimits.Add(count);
         LastCursor = after;
         Action run = () =>
         {
             if (!IsSignedIn) { done(LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn)); return; }
             if (Fail.HasValue || !SharedBoardLimits.AllowList(count)) { done(LeaderboardPage.Failed(LeaderboardStatus.Error)); return; }
-            var rows = Sorted(table, column);
+            var rows = Sorted(table, column, season);
             var page = new LeaderboardPage { status = LeaderboardStatus.Ok };
             int rank = startRank;
             foreach (var p in rows)
@@ -115,9 +134,12 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         return d != 0 ? d : string.CompareOrdinal(c.uid, row.Key);
     }
 
-    List<KeyValuePair<string, SharedDoc>> Sorted(SharedTable table, SharedColumn column)
+    // One season's view: the live table's rows that season wrote, or the archive's rows (SharedBoardLimits.InView).
+    List<KeyValuePair<string, SharedDoc>> Sorted(SharedTable table, SharedColumn column, int season)
     {
-        var rows = new List<KeyValuePair<string, SharedDoc>>(Docs[(int)table]);
+        var source = SeasonConfig.IsArchive(season) ? Archive[(int)table] : Docs[(int)table];
+        var rows = new List<KeyValuePair<string, SharedDoc>>();
+        foreach (var p in source) if (SharedBoardLimits.InView(p.Value, season)) rows.Add(p);
         rows.Sort((a, b) =>
         {
             int c = b.Value.Metric(column).CompareTo(a.Value.Metric(column));
@@ -134,16 +156,16 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         foreach (var a in list) a();
     }
 
-    LeaderboardPage Build(SharedTable table, SharedColumn column, int count)
+    LeaderboardPage Build(SharedTable table, SharedColumn column, int season, int count)
     {
         if (!IsSignedIn) return LeaderboardPage.Failed(LeaderboardStatus.NotSignedIn);
         if (Fail.HasValue) return LeaderboardPage.Failed(Fail.Value == SharedResult.SignedOut ? LeaderboardStatus.NotSignedIn : LeaderboardStatus.Error);
-        var rows = Sorted(table, column);   // one row per player, in every tab; ties by score, then document id (as the indexes do)
+        var rows = Sorted(table, column, season);   // one row per player, in every tab; ties by score, then document id (as the indexes do)
         var page = new LeaderboardPage { status = LeaderboardStatus.Ok };
         for (int i = 0; i < rows.Count && i < count; i++)
             page.entries.Add(SharedBoardRows.ToEntry(i + 1, rows[i].Key, rows[i].Value, column, rows[i].Key == Uid));
-        SharedDoc mine = Get(table, Uid);
-        if (mine != null)
+        SharedDoc mine = SeasonConfig.IsArchive(season) ? GetArchived(table, Uid) : Get(table, Uid);
+        if (mine != null && SharedBoardLimits.InView(mine, season))
         {
             bool onPage = false;
             foreach (var e in page.entries) if (e.isLocalPlayer) { page.player = e; onPage = true; }
@@ -159,6 +181,8 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         if (!IsSignedIn || DeleteFails || Fail.HasValue) { done(false, false); return; }
         Docs[0].Remove(Uid);
         Docs[1].Remove(Uid);
+        Archive[0].Remove(Uid);   // the rules let the owner delete their archive row (and nothing else there)
+        Archive[1].Remove(Uid);
         bool auth = AuthDeleteSucceeds;
         SignedIn = false;
         done(true, auth);

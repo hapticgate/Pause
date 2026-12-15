@@ -42,6 +42,16 @@ public static class SharedBoardLimits
     // The collections (SeasonConfig: main / power, the same for every season; each row carries its season).
     public static string Collection(SharedTable table) { return SeasonConfig.SharedCollection(table); }
 
+    // The collection one season's view reads (the live one for SeasonConfig.BoardSeason, else the frozen archive).
+    public static string Collection(SharedTable table, int season) { return SeasonConfig.SharedCollection(table, season); }
+
+    // A row belongs to a season's view: the live view holds only the rows its season wrote (the `season == N` query);
+    // the archive holds whatever was copied into it (Season 2 rows and the Season 1 rows that never played Season 2).
+    public static bool InView(SharedDoc d, int season)
+    {
+        return d != null && (SeasonConfig.IsArchive(season) || d.EffectiveSeason == season);
+    }
+
     // The top-level number each tab orders by.
     public static string Field(SharedColumn column)
     {

@@ -9,7 +9,11 @@
     { "collectionGroup": "main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
     { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
     { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
-    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] }
+    { "collectionGroup": "power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "season", "order": "ASCENDING" }, { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "s2_main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "s2_main",  "queryScope": "COLLECTION", "fields": [ { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "s2_power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "dust", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] },
+    { "collectionGroup": "s2_power", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "worlds", "order": "DESCENDING" }, { "fieldPath": "score", "order": "DESCENDING" } ] }
   ],
   "fieldOverrides": []
 }

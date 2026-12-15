@@ -70,18 +70,53 @@ public static class SeasonConfig
     // Season 2 keeps writing to the same collections Season 1 used, one row per player. Each row carries the season
     // that wrote it (`season`; a row without the field is Season 1). A Season 2 client's FIRST Season 2 write replaces
     // the player's Season 1 row (even with a lower score); later writes are best-of within the season; a write from an
-    // older season never replaces a newer row (firebase/firestore.rules enforces both). A player who never plays
-    // Season 2 keeps the Season 1 row, shown with an S1 tag, and the panel can filter ALL / S2 / S1.
+    // older season never replaces a newer row (firebase/firestore.rules enforces both). Since Season 3 the season the
+    // shared board writes and shows is BoardSeason (below), not CurrentSeason.
     public const string SharedMain = "main";
     public const string SharedPower = "power";
 
     public static string SharedCollection(SharedTable table) { return table == SharedTable.Power ? SharedPower : SharedMain; }
 
-    // Every collection a player's row can be in, for DELETE MY DATA.
-    public static readonly string[] AllSharedCollections = { SharedMain, SharedPower };
+    // ---- the SCOREBOARD season (shared board only; docs/season-3-board.md) ----
+    //
+    // BoardSeason is the season the shared board's rows are written in and the season its live view shows. It is NOT
+    // CurrentSeason: Season 3 (1.5.0) is a scoreboard-only season. CurrentSeason stays 2, so the economy, the codex,
+    // the IAP ledger, Season2Migration and the cloud-save markers see no new season. Only the shared board moves:
+    //   * every write from this build carries `season: 3`; the rules (seasonOk) let it replace the player's older row
+    //     once, and never let an older build (1.4.x writes `season: 2`) write over a Season 3 row;
+    //   * the live view (S3) reads `main` / `power` filtered to `season == BoardSeason`, so a player starts Season 3
+    //     with no row on it until their first Season 3 score;
+    //   * Season 2 (and the Season 1 rows still in it) is kept as a FROZEN ARCHIVE: `s2_main` / `s2_power`, copied once
+    //     from `main` / `power` before 1.5.0 goes live (firebase/copy-season2-archive.js). Read-only to every client
+    //     except the owner's DELETE MY DATA.
+    //   * the device forgets its shared-board queue / submitted record once (SharedLeaderboardService.MigrateBoardSeason).
+    // Native Play Games / Game Center boards are untouched (LeaderboardGeneration stays 3).
+    public const int BoardSeason = 3;
+    // The season the archive holds (its rows are Season 2, or Season 1 rows that never played Season 2).
+    public const int ArchiveSeason = 2;
+    public const string SharedArchiveMain = "s2_main";
+    public const string SharedArchivePower = "s2_power";
+
+    // The seasons the board can show, in switch order: the live season first (the default), then the archive.
+    public static readonly int[] BoardSeasons = { BoardSeason, ArchiveSeason };
+
+    public static bool IsArchive(int season) { return season != BoardSeason; }
+
+    // The collection one season's view of a table reads: the live collection for BoardSeason, else the archive.
+    public static string SharedCollection(SharedTable table, int season)
+    {
+        if (!IsArchive(season)) return SharedCollection(table);
+        return table == SharedTable.Power ? SharedArchivePower : SharedArchiveMain;
+    }
+
+    // Every collection a player's row can be in, for DELETE MY DATA (the Season 2 archive included).
+    public static readonly string[] AllSharedCollections = { SharedMain, SharedPower, SharedArchiveMain, SharedArchivePower };
 
     // The short tag of a season ("S1"): the shared board's past-season row badge. A row with no season is Season 1.
     public static string SeasonTag(int season) { return "S" + (season <= 0 ? 1 : season); }
+
+    // The board's season caption ("SEASON 3").
+    public static string SeasonLabel(int season) { return "SEASON " + (season <= 0 ? 1 : season); }
 
     // ---- placeholders and the release gate ----
 

@@ -205,7 +205,7 @@ public static class LeaderboardReadabilityTest
                 {
                     name = Names[i % Names.Length],
                     platform = i % 2 == 0 ? SharedBoardLimits.Android : SharedBoardLimits.Ios,
-                    season = i % 5 == 1 ? 0 : SeasonConfig.CurrentSeason,   // a past-season badge on some rows
+                    season = SeasonConfig.BoardSeason,   // the live board holds only Season 3 rows (the S1 badge shows in the S2 archive)
                 };
                 var run = SharedRun.Blank();
                 run.score = SharedBoardLimits.MaxScore - i * 1000003L;
@@ -221,7 +221,7 @@ public static class LeaderboardReadabilityTest
                 d.updatedAtMs = LeaderboardAge.NowMs - (i % 3 == 0 ? 2L : 400L * 24L) * 3600000L;   // TODAY and 1Y chips
                 fakeShared.Seed((SharedTable)table, "p" + i, d);
             }
-            var mine = new SharedDoc { name = "KANEDA_THE_LONG_NAMED_PIL", platform = SharedBoardLimits.Ios, season = SeasonConfig.CurrentSeason };
+            var mine = new SharedDoc { name = "KANEDA_THE_LONG_NAMED_PIL", platform = SharedBoardLimits.Ios, season = SeasonConfig.BoardSeason };
             var low = SharedRun.Blank();
             low.score = 100; low.dust = 100; low.worlds = 1; low.ship = 2; low.hearts = 3;
             low.powerUps = table == 1 ? 1 : 0;

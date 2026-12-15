@@ -19,6 +19,8 @@ public sealed class SharedBoardPager
 
     public SharedTable Table { get; private set; }
     public SharedColumn Column { get; private set; }
+    // The season viewed: SeasonConfig.BoardSeason (live) or SeasonConfig.ArchiveSeason (the frozen archive).
+    public int Season { get; private set; }
     public IList<LeaderboardEntry> Rows { get { return rows; } }
     public int Count { get { return rows.Count; } }
     // The first page came back (from the server or the cache).
@@ -66,9 +68,15 @@ public sealed class SharedBoardPager
     // (the service still limits a forced refresh to once a minute). `done` gets whether rows (or an empty board) came.
     public void Start(SharedTable table, SharedColumn column, bool force, Action<bool> done = null)
     {
+        Start(table, column, SeasonConfig.BoardSeason, force, done);
+    }
+
+    public void Start(SharedTable table, SharedColumn column, int season, bool force, Action<bool> done = null)
+    {
         int gen = ++generation;
         Table = table;
         Column = column;
+        Season = season;
         rows.Clear();
         ids.Clear();
         Loaded = Failed = FromCache = LoadingMore = MoreFailed = MoreAvailable = HasPlayer = false;
@@ -76,7 +84,7 @@ public sealed class SharedBoardPager
         AgeSeconds = 0;
         Player = default(LeaderboardEntry);
         LoadingFirst = true;
-        service.LoadBoard(table, column, force, loaded =>
+        service.LoadBoard(table, column, season, force, loaded =>
         {
             if (gen != generation) return;   // another board was started since
             LoadingFirst = false;
@@ -108,7 +116,7 @@ public sealed class SharedBoardPager
         int asked = Math.Min(SharedLeaderboardService.PageRows, MaxRows - rows.Count);
         LoadingMore = true;
         MoreFailed = false;
-        service.LoadMore(Table, Column, SharedCursor.From(rows[rows.Count - 1]), rows.Count + 1, loaded =>
+        service.LoadMore(Table, Column, Season, SharedCursor.From(rows[rows.Count - 1]), rows.Count + 1, loaded =>
         {
             if (gen != generation) return;
             LoadingMore = false;

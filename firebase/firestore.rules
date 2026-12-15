@@ -87,7 +87,10 @@ service cloud.firestore {
 
     function ownerOnly(uid) { return signedIn() && request.auth.uid == uid; }
 
-    // Every season writes here (SeasonConfig.SharedMain / SharedPower); each row carries its `season`.
+    // Every season writes here (SeasonConfig.SharedMain / SharedPower); each row carries its `season`. Season 3 (1.5.0,
+    // SeasonConfig.BoardSeason) needs no change here: its first write (`season: 3`) replaces the player's Season 2 row
+    // once, and a 1.4.x client (`season: 2`) can never write over a Season 3 row (seasonOk). The game's S3 view reads
+    // `where season == 3` (the season indexes); the Season 2 view reads the archive below.
     match /main/{uid} {
       // Public read: names and scores only (the website shows the top scores without sign-in).
       allow get: if true;
@@ -109,6 +112,24 @@ service cloud.firestore {
                     && seasonOk(request.resource.data, resource.data)
                     && roundsOk(request.resource.data, resource.data)
                     && request.time > resource.data.updatedAt + duration.value(15, 's');
+      allow delete: if ownerOnly(uid);
+    }
+
+    // The frozen Season 2 archive (docs/season-3-board.md): `main` / `power` as they stood before 1.5.0 (Season 3) went
+    // live, copied once by firebase/copy-season2-archive.js with the Admin SDK (which these rules do not bind). Clients
+    // read it like the live boards (the game's S2 view) and never write it; the owner may only delete their own row
+    // (DELETE MY DATA removes the player's rows everywhere).
+    match /s2_main/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 25;
+      allow create, update: if false;
+      allow delete: if ownerOnly(uid);
+    }
+
+    match /s2_power/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 25;
+      allow create, update: if false;
       allow delete: if ownerOnly(uid);
     }
 

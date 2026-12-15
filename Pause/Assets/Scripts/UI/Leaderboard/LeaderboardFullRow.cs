@@ -21,13 +21,14 @@ public struct LeaderboardFullRow
     public string updated;     // "TODAY", "3D AGO", "1Y AGO", or "-" when the row has no time
     public bool mine;
 
-    public static LeaderboardFullRow From(LeaderboardEntry e, SharedTable table)
+    // `season`: the season viewed (SeasonConfig.BoardSeason, or the archive's); a row from an earlier one is badged.
+    public static LeaderboardFullRow From(LeaderboardEntry e, SharedTable table, int season = SeasonConfig.BoardSeason)
     {
         var r = new LeaderboardFullRow();
         r.rank = LeaderboardPanel.RankForms(e.rank)[0];
         r.name = string.IsNullOrEmpty(e.playerName) ? "PILOT" : e.playerName.ToUpperInvariant();
         r.platform = e.platform ?? "";
-        r.season = LeaderboardPanel.PastSeason(e) ? SeasonConfig.SeasonTag(e.season) : null;
+        r.season = LeaderboardPanel.PastSeason(e, season) ? SeasonConfig.SeasonTag(e.season) : null;
         r.seasonNumber = e.season;
         r.score = e.hasScore && e.runScore > 0 ? LeaderboardBoards.FormatScore(e.runScore) : Dash;
         r.dust = e.hasRunStats && e.starDustHundredths > 0 ? Whole(e.starDustHundredths / 100L) : Dash;

@@ -153,8 +153,9 @@ public partial class LeaderboardPanel
     // The age chip fits the run line of a name column this wide (panel units).
     public static bool AgeFits(float nameWidth) { return nameWidth >= RunLineAgeLeft + RunLineAgeWidth; }
 
-    // A shared row written in an earlier season than this one: it shows the season badge ("S1").
-    public static bool PastSeason(LeaderboardEntry e) { return e.season > 0 && e.season < SeasonConfig.CurrentSeason; }
+    // A shared row written in an earlier season than the one viewed (the live board season by default): it shows the
+    // season badge ("S1"). The live view holds only its own season's rows, so the badge shows in the S2 archive view.
+    public static bool PastSeason(LeaderboardEntry e, int season = SeasonConfig.BoardSeason) { return e.season > 0 && e.season < season; }
 
     // Finds the children of a freshly built row so a later refill needs no lookups.
     void Capture(RowView v, LeaderboardEntry e, int shipsBefore)

@@ -68,7 +68,7 @@ public static class NewBestTest
         // Seed through the real upload path of the fake: a committed upload fills the submitted store.
         var fake = (FakeSharedBoard)s.Backend;
         // A row written this season (a Season 1 row is replaced by the first Season 2 upload, so it judges nothing).
-        var doc = new SharedDoc { season = SeasonConfig.CurrentSeason };
+        var doc = new SharedDoc { season = SeasonConfig.BoardSeason };
         doc.Offer(store);
         fake.Seed(table, "uid-local", doc);
         PlayerPrefs.SetString(SharedLeaderboardService.SubmittedKey, JsonSubmitted(table, doc));
@@ -264,8 +264,9 @@ public static class NewBestTest
         Check("a missing season stamp cannot wipe modern route bests", PlayerPrefs.GetInt(LeaderboardService.NormalBestKey) == 234 && PlayerPrefs.GetInt(LeaderboardService.BoostedBestKey) == 345);
         var old = new ProgressSnapshot { bestScore = 9999 };
         Check("legacy cloud scores cannot replace new-system records", ProgressMerge.Merge(modern, old).bestScore == 123 && ProgressMerge.Merge(old, modern).bestScore == 123);
-        // 7 records plus the shared board's cached pages: 2 tables x 3 sorts (no season filter since 2026-11-29).
-        Check("reset: exactly the expected keys", NewBestReset.Keys().Length == 7 + 6 && NewBestReset.Keys().Length == 13);
+        // 8 records (the shared board's season bests too) plus its cached pages: 2 tables x 3 sorts x 2 seasons (S3, the S2 archive).
+        Check("reset: exactly the expected keys", NewBestReset.Keys().Length == 8 + 12
+              && System.Array.IndexOf(NewBestReset.Keys(), SharedLeaderboardService.SeasonBestKey) >= 0);
         foreach (string k in keep) PlayerPrefs.DeleteKey(k);
     }
 

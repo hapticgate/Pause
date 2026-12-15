@@ -95,10 +95,12 @@ public static class NewBestReset
             LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
             LeaderboardService.PendingKey, LeaderboardService.SubmittedKey,
             SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
+            SharedLeaderboardService.SeasonBestKey,
         };
         foreach (SharedTable t in new[] { SharedTable.Main, SharedTable.Power })
             foreach (SharedColumn c in SharedDoc.Columns)
-                keys.Add(SharedLeaderboardService.CacheKey(t, c));
+                foreach (int season in SeasonConfig.BoardSeasons)
+                    keys.Add(SharedLeaderboardService.CacheKey(t, c, season));
         return keys.ToArray();
     }
 
