@@ -82,8 +82,8 @@ public static class PauseEnhancementsTest
         var root = hud.FusionPopupRoot;
         Vector2 before = root.anchoredPosition; hud.StepPopups(0f);
         Check("combo icons freeze with the world", root.anchoredPosition == before && root.gameObject.activeSelf);
-        hud.ShowFusion(AtomFusionTable.Get(FusionId.Overclock), Vector3.zero, 2);
-        Check("a retrigger reuses one compact popup and keeps the combo name", hud.FusionPopupRoot == root && hud.FusionPopupLabel.text == "OVERCLOCK x2");
+        hud.ShowFusion(AtomFusionTable.Get(FusionId.TimeSurge), Vector3.zero, 2);
+        Check("a retrigger reuses one compact popup and keeps the combo name", hud.FusionPopupRoot == root && hud.FusionPopupLabel.text == "TIME SURGE x2");
         hud.StepPopups(-1f);
         Check("death clears the compact combo popup", !root.gameObject.activeSelf);
     }

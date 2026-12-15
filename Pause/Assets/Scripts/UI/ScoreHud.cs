@@ -77,7 +77,7 @@ public partial class ScoreHud : MonoBehaviour
     int lastMultiplier = 1;
     float chainPunchAt = -1f;
 
-    struct Popup { public Text text; public Outline glow; public float age, seconds, rise; public Vector2 from; }
+    struct Popup { public Text text; public Outline glow; public float age, seconds, rise; public Vector2 from; public bool apart; public int seq; public float halfW, halfH; }
     Popup[] popups;
     int nextPopup;
 
@@ -680,6 +680,7 @@ public partial class ScoreHud : MonoBehaviour
         at.y -= 110f;
         at.x = Mathf.Clamp(at.x - 40f, -size.x * .5f + 120f, size.x * .5f - 120f);
         p.from = KeepInSafeArea(p.text, at, p.rise);
+        p.apart = false;
         p.age = 0f;
         p.text.gameObject.SetActive(true);
         p.text.transform.SetAsLastSibling();
@@ -714,6 +715,7 @@ public partial class ScoreHud : MonoBehaviour
         p.seconds = seconds;
         p.rise = Rise(rise);
         p.from = KeepInSafeArea(p.text, ToCanvas(world), p.rise);
+        KeepApart(ref p);
         p.age = 0f;
         p.text.gameObject.SetActive(true);
         p.text.transform.SetAsLastSibling();
@@ -750,6 +752,7 @@ public partial class ScoreHud : MonoBehaviour
         p.seconds = seconds;
         p.rise = Rise(rise);
         p.from = KeepInSafeArea(p.text, ToCanvas(world), p.rise);
+        KeepApart(ref p);
         p.age = 0f;
         p.text.gameObject.SetActive(true);
         p.text.transform.SetAsLastSibling();
@@ -857,6 +860,7 @@ public partial class ScoreHud : MonoBehaviour
         p.seconds = style.seconds;
         p.rise = Rise(style.rise);
         p.from = KeepInSafeArea(p.text, ToCanvas(at), p.rise);
+        p.apart = false;
         p.age = 0f;
         p.text.gameObject.SetActive(true);
         p.text.transform.SetAsLastSibling();
@@ -1008,6 +1012,60 @@ public partial class ScoreHud : MonoBehaviour
         return at;
     }
 
+    // ---- WORDS NEVER OVERLAP (user, 2026-12-15: "FREE SHOT" was drawn over "+1 PAUSE", "WEAPON CHARGED" over the NOVA notice,
+    // "FRIENDLY FIRE" over SINGULARITY's) ----
+    // A word or callout over a world position (ShowWord / ShowCallout) keeps its box clear of every other live word and of the
+    // fusion notice: the newer one steps up above the older (WordGap between them), every frame, so two that rise together stay
+    // stacked. The "+N" score popups are left where they land.
+    public const float WordGap = 6f;
+    int popupSeq;
+
+    void KeepApart(ref Popup p)
+    {
+        p.apart = true;
+        p.seq = ++popupSeq;
+        p.halfW = Mathf.Max(8f, p.text.preferredWidth * .5f);
+        p.halfH = p.text.fontSize * .6f;
+    }
+
+    static bool Overlaps(Vector2 a, float aw, float ah, Vector2 b, float bw, float bh)
+    {
+        return Mathf.Abs(a.x - b.x) < aw + bw && Mathf.Abs(a.y - b.y) < ah + bh;
+    }
+
+    // Steps the newer of every overlapping pair of words up out of the way (and every word off the fusion notice).
+    void SeparateWords()
+    {
+        bool fusion = fusionAge >= 0f && fusionRoot != null && fusionRoot.gameObject.activeSelf;
+        Vector2 fc = fusion ? fusionRoot.anchoredPosition : Vector2.zero;
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < popups.Length; i++)
+            {
+                var p = popups[i];
+                if (p.age < 0f || !p.apart) continue;
+                var rt = p.text.rectTransform;
+                Vector2 at = rt.anchoredPosition;
+                float lift = 0f;
+                if (fusion && Overlaps(at, p.halfW, p.halfH, fc, fusionHalf.x, fusionHalf.y))
+                    lift = Mathf.Max(lift, fc.y + fusionHalf.y + WordGap - (at.y - p.halfH));
+                for (int j = 0; j < popups.Length; j++)
+                {
+                    if (j == i) continue;
+                    var q = popups[j];
+                    if (q.age < 0f || !q.apart || q.seq > p.seq) continue;   // only an OLDER word holds its place against this one
+                    Vector2 qa = q.text.rectTransform.anchoredPosition;
+                    if (Overlaps(at, p.halfW, p.halfH, qa, q.halfW, q.halfH))
+                        lift = Mathf.Max(lift, qa.y + q.halfH + WordGap - (at.y - p.halfH));
+                }
+                if (lift <= 0f) continue;
+                p.from.y += lift;
+                rt.anchoredPosition = at + new Vector2(0f, lift);
+                popups[i] = p;
+            }
+    }
+
+    public Vector2 PopupPosition(Text t) { return t != null ? t.rectTransform.anchoredPosition : Vector2.zero; }
+
     // Advances every live popup by `dt` of world time (0 while frozen: they
     // hold still). A negative dt (the run is over) clears them all.
     public void StepPopups(float dt)
@@ -1043,6 +1101,7 @@ public partial class ScoreHud : MonoBehaviour
             float a = q < .65f ? 1f : q < .82f ? .6f : .3f;
             if (!Mathf.Approximately(c.a, a)) { c.a = a; p.text.color = c; }
         }
+        SeparateWords();
     }
 
     public int LivePopups
