@@ -59,7 +59,7 @@ public static class RosterAttacks
     struct Ring { public bool on; public Vector2 at; public float r, max, life, total; public Color c; public bool hits; public float dmg; public AtFx fx; public int slot; }
     struct Slot { public DroneType type; public int level; public float acc, angle; public int beat; public bool side; }
     static readonly Slot[] slots = new Slot[Cap];
-    static readonly Ball[,] balls = new Ball[Cap, MaxBalls];
+    static readonly Ball[] balls = new Ball[Cap * MaxBalls];   // (one dimension: the test sandbox snapshots static collections)
     static readonly Shot[] shots = new Shot[MaxShots];
     static readonly Mine[] mines = new Mine[MaxMines];
     static readonly Zone[] zones = new Zone[MaxZones];
@@ -160,7 +160,7 @@ public static class RosterAttacks
     static void Reset(int s)
     {
         slots[s] = default(Slot);
-        for (int k = 0; k < MaxBalls; k++) balls[s, k].on = false;
+        for (int k = 0; k < MaxBalls; k++) balls[s * MaxBalls + k].on = false;
         for (int i = 0; i < MaxShots; i++) if (shots[i].slot == s) shots[i].on = false;
         for (int i = 0; i < MaxMines; i++) if (mines[i].slot == s) mines[i].on = false;
     }
@@ -382,13 +382,13 @@ public static class RosterAttacks
         float speed = L.s.speed > 0f ? L.s.speed : 5f;
         for (int k = 0; k < MaxBalls; k++)
         {
-            if (k >= L.count) { balls[s, k].on = false; continue; }
-            if (!balls[s, k].on)
+            if (k >= L.count) { balls[s * MaxBalls + k].on = false; continue; }
+            if (!balls[s * MaxBalls + k].on)
             {
                 float a = (50f + 40f * k) * Mathf.Deg2Rad;
-                balls[s, k] = new Ball { on = true, at = new Vector2(v.center.x, v.yMin + v.height * .35f), vel = new Vector2(Mathf.Cos(a) * (k % 2 == 0 ? 1f : -1f), Mathf.Sin(a)), speedMul = 1f };
+                balls[s * MaxBalls + k] = new Ball { on = true, at = new Vector2(v.center.x, v.yMin + v.height * .35f), vel = new Vector2(Mathf.Cos(a) * (k % 2 == 0 ? 1f : -1f), Mathf.Sin(a)), speedMul = 1f };
             }
-            ref Ball b = ref balls[s, k];
+            ref Ball b = ref balls[s * MaxBalls + k];
             b.at += b.vel.normalized * (speed * b.speedMul * dt);
             bool bounced = false;
             if (b.at.x < v.xMin) { b.at.x = v.xMin; b.vel.x = Mathf.Abs(b.vel.x); bounced = true; }
@@ -754,7 +754,7 @@ public static class RosterAttacks
         int o = 0;
         for (int s = 0; s < Cap; s++)
             for (int k = 0; k < MaxBalls; k++)
-                if (balls[s, k].on && o < MaxOrbs) DrawOrb(o++, balls[s, k].at, .3f, FxColour(DroneTypes.Row(slots[s].type).spec.fx));
+                if (balls[s * MaxBalls + k].on && o < MaxOrbs) DrawOrb(o++, balls[s * MaxBalls + k].at, .3f, FxColour(DroneTypes.Row(slots[s].type).spec.fx));
         for (int i = 0; i < MaxShots && o < MaxOrbs; i++) if (shots[i].on) DrawOrb(o++, shots[i].at, .16f, FxColour(shots[i].fx));
         for (int i = 0; i < MaxMines && o < MaxOrbs; i++) if (mines[i].on) DrawOrb(o++, mines[i].at, .22f, FxColour(mines[i].fx));
         if (marked != null && marked.isActiveAndEnabled && o < MaxOrbs) DrawOrb(o++, marked.transform.position, .5f, DroneWave2Art.PlateGold);
@@ -792,5 +792,5 @@ public static class RosterAttacks
     public static int LiveShots { get { int n = 0; for (int i = 0; i < MaxShots; i++) if (shots[i].on) n++; return n; } }
     public static int LiveMines { get { int n = 0; for (int i = 0; i < MaxMines; i++) if (mines[i].on) n++; return n; } }
     public static int LiveZones { get { int n = 0; for (int i = 0; i < MaxZones; i++) if (zones[i].on) n++; return n; } }
-    public static int LiveBalls(int slot) { int n = 0; for (int k = 0; k < MaxBalls; k++) if (balls[slot, k].on) n++; return n; }
+    public static int LiveBalls(int slot) { int n = 0; for (int k = 0; k < MaxBalls; k++) if (balls[slot * MaxBalls + k].on) n++; return n; }
 }
