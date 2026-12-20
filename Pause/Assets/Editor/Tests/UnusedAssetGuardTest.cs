@@ -145,6 +145,7 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/DronePicks/napalm_field.png",
         "Assets/Art/Resources/DronePicks/chrono_loop.png",
         "Assets/Art/Resources/DronePicks/recruit.png",
+        "Assets/Art/Resources/DronePicks/hyperdrive.png",
         // 2026-11: the old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
         // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit and wall material are gone, and so is its song
         // (it played under the cold open for a while; the cold open has no song now).

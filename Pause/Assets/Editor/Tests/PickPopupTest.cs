@@ -212,7 +212,7 @@ public static class PickPopupTest
         foreach (string key in new[] { "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit", "overclock", "siphon", "lucky_star", "time_shard", "echo", "frost_rounds", "burn", "gravity" })
             mods &= Resources.Load<Sprite>(DroneTypes.ChipRoot + key) != null && Resources.Load<Sprite>(DroneTypes.ChipRoot + key + "_locked") != null;
         Check("the 16 modules each have their square chip and its greyed (locked) twin", mods);
-        foreach (string key in new[] { "deadeye", "buzzsaw_halo", "storm_crown", "cluster_swarm", "railgun", "glacier_pulse", "napalm_field", "chrono_loop", "recruit" }) evos &= Resources.Load<Sprite>(DronePickView.DroneArt + key) != null;
+        foreach (string key in new[] { "deadeye", "buzzsaw_halo", "storm_crown", "cluster_swarm", "railgun", "glacier_pulse", "napalm_field", "chrono_loop", "hyperdrive", "recruit" }) evos &= Resources.Load<Sprite>(DronePickView.DroneArt + key) != null;
         Check("every fusion that is dealt without the removed drones, and the recruit, has its own sprite (generated in the 1.5 drone style)", evos);
         var sentry = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Sentry, slot = 0, from = 2, to = 4 };
         Check("a levelled drone shows the level's own sprite (the item's max level spread over the seven); a module its chip",
@@ -224,7 +224,7 @@ public static class PickPopupTest
               DroneRoster.All.Exists(e => e.id == "sentry" && e.icon == "PickDrones/sentry_L1") && DroneRoster.All.Exists(e => e.id == "twin" && e.icon == "PickChips/twin"));
         Check("an undiscovered module shows its greyed chip; a drone has none", DroneTypes.LockedIcon(DroneType.Twin) != null && DroneTypes.LockedIcon(DroneType.Gunner) == null);
         // no coin icon is left in DronePicks but the art-less stand-ins (removed drones, fusions without evolution art) and the pickups
-        var allowed = new System.Collections.Generic.HashSet<string> { "chest", "vault", "dustbit_25", "dustbit_50", "dustbit_75", "aegis", "hyperdrive", "medic", "shield_warden" };
+        var allowed = new System.Collections.Generic.HashSet<string> { "chest", "vault", "dustbit_25", "dustbit_50", "dustbit_75", "aegis", "medic", "shield_warden" };
         string stray = null;
         foreach (string f in Directory.GetFiles("Assets/Art/Resources/DronePicks", "*.png")) if (!allowed.Contains(Path.GetFileNameWithoutExtension(f))) stray = f;
         Check("no coin icon is left in DronePicks beyond the pickups and the removed drones' stand-ins" + (stray != null ? " -- " + stray : ""), stray == null);
