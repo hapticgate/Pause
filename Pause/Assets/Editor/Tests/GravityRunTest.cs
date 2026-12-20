@@ -713,7 +713,7 @@ public static class GravityRunTest
             Object.DestroyImmediate(tex);
         }
         Check("ONE CANNON FAMILY: all " + types + " types' turrets are " + GroundCannonTuning.TurretFrames + "-cell strips (idle, hum, aim, charge, glint, fire, cool, wreck), every state its own drawing, the wreck charred (" + bad + " off" + (first != "" ? ": " + first : "") + ")",
-              types == 24 && bad == 0);
+              types == 28 && bad == 0);
     }
 
     // TURRETS TRACK THE SHIP: with the guns held (no salvo), the pilot jumps across the lane and every turret in view turns

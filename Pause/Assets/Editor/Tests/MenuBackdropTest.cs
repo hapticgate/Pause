@@ -51,7 +51,7 @@ public static class MenuBackdropTest
         foreach (var p in space) if (p.world != "Space") onlySpace = false;
         Check("a new player (highestWorld 0) is offered only Space: " + space.Count + " backdrops", onlySpace && space.Count >= 2);
 
-        int last = WorldManager.Worlds.Length - 1;
+        int last = WorldManager.LiveWorldCount - 1;
         for (int h = 0; h <= last; h++)
         {
             var l = List(h);
@@ -59,7 +59,7 @@ public static class MenuBackdropTest
             foreach (var p in l)
             {
                 int idx = -1;
-                for (int i = 0; i < WorldManager.Worlds.Length; i++) if (WorldManager.Worlds[i].displayName == p.world) idx = i;
+                for (int i = 0; i < WorldManager.LiveWorldCount; i++) if (WorldManager.Worlds[i].displayName == p.world) idx = i;
                 if (idx < 0 || idx > h) ok = false;
             }
             Check("highestWorld " + h + " offers only worlds 0.." + h + " (" + l.Count + " backdrops)", ok);
@@ -73,7 +73,7 @@ public static class MenuBackdropTest
         // Tide (world 4) has its own backdrop now: all four ground sets join the pool once the player has reached it
         // (highestWorld 4: a developer unlock, or the release switch flipped), and not before
         int tideAt = -1;
-        for (int i = 0; i < WorldManager.Worlds.Length; i++) if (WorldManager.Worlds[i].displayName == "Tide") tideAt = i;
+        for (int i = 0; i < WorldManager.LiveWorldCount; i++) if (WorldManager.Worlds[i].displayName == "Tide") tideAt = i;
         int tideSets = 0, tideBefore = 0;
         foreach (var p in List(tideAt)) if (p.world == "Tide") tideSets++;
         foreach (var p in List(tideAt - 1)) if (p.world == "Tide") tideBefore++;
@@ -82,7 +82,7 @@ public static class MenuBackdropTest
 
         // Desert (world 6) has its own backdrop: its four sets join the pool once the player has reached it -- and never before
         int desertAt = -1;
-        for (int i = 0; i < WorldManager.Worlds.Length; i++) if (WorldManager.Worlds[i].displayName == "Desert") desertAt = i;
+        for (int i = 0; i < WorldManager.LiveWorldCount; i++) if (WorldManager.Worlds[i].displayName == "Desert") desertAt = i;
         int desertSets = 0, desertBefore = 0;
         foreach (var p in List(desertAt)) if (p.world == "Desert") desertSets++;
         foreach (var p in List(desertAt - 1)) if (p.world == "Desert") desertBefore++;
@@ -101,7 +101,7 @@ public static class MenuBackdropTest
     static void OnlyCodexUnlocked()
     {
         DeveloperUnlocks.SetEnabled(false);
-        int last = WorldManager.Worlds.Length - 1;
+        int last = WorldManager.LiveWorldCount - 1;
         var all = List(last);
         PlayerPrefs.SetString(Codex.PrefsKey, "");
         Codex.Reload();
@@ -156,7 +156,7 @@ public static class MenuBackdropTest
 
     static void NeverRepeats()
     {
-        foreach (int h in new[] { 0, 1, WorldManager.Worlds.Length - 1 })
+        foreach (int h in new[] { 0, 1, WorldManager.LiveWorldCount - 1 })
         {
             var l = List(h);
             var rng = new System.Random(7 + h);
@@ -184,7 +184,7 @@ public static class MenuBackdropTest
     static void Persistence()
     {
         MenuBackdropSelection.ResetForTests();
-        PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);
+        PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.LiveWorldCount - 1);
         TestHarness.SeeAllBackdrops();   // every backdrop flown: the roll may pick any of them
         var rng = new System.Random(3);
         var home = MenuBackdropSelection.Enter("startS4", rng);
@@ -212,7 +212,7 @@ public static class MenuBackdropTest
 
     static void RealAssets()
     {
-        var all = List(WorldManager.Worlds.Length - 1);
+        var all = List(WorldManager.LiveWorldCount - 1);
         int built = 0;
         foreach (var pick in all)
         {
@@ -284,7 +284,7 @@ public static class MenuBackdropTest
 
     static void NoUiObjects()
     {
-        var all = List(WorldManager.Worlds.Length - 1);
+        var all = List(WorldManager.LiveWorldCount - 1);
         var go = new GameObject("~mbdTest3");
         var mb = go.AddComponent<MenuBackdrop>();
         mb.Build(all[0]);
@@ -302,7 +302,7 @@ public static class MenuBackdropTest
 
     static void Allocation()
     {
-        var all = List(WorldManager.Worlds.Length - 1);
+        var all = List(WorldManager.LiveWorldCount - 1);
         var go = new GameObject("~mbdTest4");
         var mb = go.AddComponent<MenuBackdrop>();
         mb.Build(all[all.Count - 1]);

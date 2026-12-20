@@ -21,16 +21,16 @@ using UnityEngine.SceneManagement;
 //           board for as long as the pilot stays (docs/speed-and-loops.md).
 //           A world with a planetfall (PlanetfallCatalog: Space -> Frost,
 //           Frost -> Verdant, Verdant -> Ember, Ember -> Tide,
-//           Tide -> Storm, Storm -> Desert)
+//           Tide -> Storm, Storm -> Desert, Desert -> Spire once SpireLive)
 //           shows its planet instead: the same stage and the same pressure
 //           until the ship touches it, then the descent (Planetfall), which
 //           calls Advance while its clouds hide the view. A world left by
-//           lift-off (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert) climbs to space first (Liftoff):
+//           lift-off (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert, Spire) climbs to space first (Liftoff):
 //           the same stage, no pressure, until its interlude -- the flight
 //           to the next planet, with a skirmish on the way (LegPlanet,
 //           LegSkirmish) -- brings the planet on station and it opens the
-//           gateway (OpenGateway). The last live world's (Desert's, the
-//           final world) flies the same way and opens the portal round to
+//           gateway (OpenGateway). The last live world's (Desert's, or Spire's once SpireLive)
+//           flies the same way and opens the portal round to
 //           Space with the same pressure (OpenGateway flown): the loop is
 //           the pilot's choice too. Never a landing or a loop by itself.
 //
@@ -122,7 +122,7 @@ public class WorldManager : MonoBehaviour
             portalColor = new Color(0.96f, 0.95f, 0.72f),   // storm-white with a pale lightning-yellow edge
             speedRampPerSecond = 0.00405f, enemyRampScale = 1.65f,
         },
-        // World 7, the dune planet (docs/desert-world-plan.md), the final world.
+        // World 7, the dune planet (docs/desert-world-plan.md).
         // (Known stand-ins: see the flags-on report; rails / elites' art may still
         // borrow Storm's until the remaining add-world phases land.)
         new WorldTheme {
@@ -131,12 +131,36 @@ public class WorldManager : MonoBehaviour
             portalColor = new Color(0.96f, 0.90f, 0.72f),   // sun-white / pale bone gold (never amber, never red)
             speedRampPerSecond = 0.00425f, enemyRampScale = 1.80f,
         },
+        // World 8, the tower planet (.claude/spire/brief.md): a CLIMB world (ClimbPass). UNDER CONSTRUCTION behind SpireEnabled: only
+        // its scaffold is real. Backdrop (Desert's tiles under SpireDirector), rails, roster (Desert's cast), boss (a Desert-art
+        // placeholder), planetfall / lift-off art and the explosion / palette are stand-ins until the art and the add-world phases
+        // land (SpireStandIn lists them). Pace: the +.0002 / +.15 pattern over Desert.
+        new WorldTheme {
+            displayName = "Spire", resourceFolder = "Spire",
+            musicResource = "", progressiveMusic = false,   // plays the scene's own track until Spire's song lands
+            portalColor = new Color(0.36f, 0.56f, 1f),   // the tower's cobalt (~220 deg)
+            speedRampPerSecond = 0.00445f, enemyRampScale = 1.95f,
+        },
     };
 
-    // The world count and the last world of the chain: every world in Worlds is
-    // reachable, and past the last the next stop is the loop, not another planet.
-    public static int LiveWorldCount { get { return Worlds.Length; } }
-    public static int LastLiveWorld { get { return Worlds.Length - 1; } }
+    // ======================================================================
+    //  RELEASE SWITCH for World 8, Spire (the climb tower), on the Tide / Storm pattern.
+    //  false (production today): Spire is not in the chain -- Desert stays the last
+    //  world and its lift-off still loops to Space exactly as before. true: Desert's
+    //  lift-off opens Spire's planetfall and Spire's lift-off starts the loop. Off, the
+    //  developer picker (F8) and the tests can still START a run on Spire (it then
+    //  treats itself as the last world). A property so tests can flip it (and must
+    //  restore it). SpireLive is the chain the rest of the code reads: Desert is
+    //  always live, so it is the switch itself.
+    // ======================================================================
+    public static bool SpireEnabled { get; set; } = false;
+    public static bool DesertLive { get { return true; } }
+    public static bool SpireLive { get { return DesertLive && SpireEnabled; } }
+
+    // The world count and the last world of the chain: every live world is reachable, and past
+    // the last the next stop is the loop, not another planet.
+    public static int LiveWorldCount { get { return LastLiveWorld + 1; } }
+    public static int LastLiveWorld { get { return SpireLive ? Worlds.Length - 1 : Worlds.Length - 2; } }
     // Where the loop restarts after the final world: Space, the first world of
     // the chain, whatever world the run itself began in.
     public const int LoopWorld = 0;
@@ -269,6 +293,8 @@ public class WorldManager : MonoBehaviour
     // The ramp last given to the walls (ApplyDifficulty), for turning the
     // distance left into an estimate in seconds.
     static float appliedRate = Worlds[0].speedRampPerSecond;
+    // The ramp the walls fly now (AltitudeSpeed's climb mode advances the natural speed along it).
+    public static float AppliedRate => appliedRate;
 
     // Where this visit to the world stands.
     public enum LevelStage { Level, Boss, Portal }

@@ -57,6 +57,7 @@ public static class CodexBackdrops
         new[] { "Open Sea", "Rig Field", "Drowned City", "Night Currents" },                        // Tide
         new[] { "Banded Deck", "Thunderhead Field", "Night Side", "Gust Front" },                         // Storm (four ground sets, v3 the night side)
         new[] { "Day Dunes", "Canyon and Ruins", "Salt Flat", "Night Dunes" },                      // Desert
+        new[] { "The Roots", "Cloud City", "The Crown" },                                           // Spire (three altitude bands, ClimbTuning)
     };
 
     static List<CodexBackdrop> all;
@@ -76,7 +77,7 @@ public static class CodexBackdrops
     {
         var list = new List<CodexBackdrop>();
         var worlds = WorldManager.Worlds;
-        for (int i = 0; i < worlds.Length; i++)
+        for (int i = 0; i < worlds.Length && i < WorldManager.LiveWorldCount; i++)   // (a world the loop cannot reach is not listed)
         {
             string name = worlds[i].displayName;
             BackdropCatalog.Spec spec = null;

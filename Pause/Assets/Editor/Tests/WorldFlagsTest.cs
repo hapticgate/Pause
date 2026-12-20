@@ -48,7 +48,7 @@ public static class WorldFlagsTest
         try
         {
             DeveloperUnlocks.SetEnabled(false);
-            Chain(); ArtShips();
+            Chain(); SpireOff(); ArtShips();
         }
         finally
         {
@@ -60,9 +60,59 @@ public static class WorldFlagsTest
         return fails;
     }
 
+    // Spire (World 8) is behind WorldManager.SpireEnabled: with it off nothing of it is reachable or listed.
+    static void SpireOff()
+    {
+        bool was = WorldManager.SpireEnabled;
+        try
+        {
+            WorldManager.SpireEnabled = false;
+            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
+            bool turns = true;
+            for (int w = 1; w < WorldManager.Worlds.Length; w++)
+                turns &= PlanetFlipbooks.PathOf(w) != null && Exists("Assets/Art/Backgrounds/Resources/" + PlanetFlipbooks.PathOf(w) + ".png");
+            Check("every world's planet has a rotation flipbook (Spire turns Desert's until its own sheet: PlanetFlipbooks.Names)", turns);
+            Check("Spire is the eighth world, off by default and not live", WorldManager.Worlds.Length == 8 && WorldManager.Worlds[7].displayName == "Spire" && !WorldManager.SpireLive && !was);
+            Check("Desert stays the last live world: 7 live, no next world after it, the portal / loop destination is Space",
+                  WorldManager.LastLiveWorld == Desert && WorldManager.LiveWorldCount == 7 && PortalToSpace());
+            Check("Desert's lift-off and planetfall are unchanged (no Spire planetfall asked for, Desert's lift-off still loops)",
+                  PlanetfallCatalog.For(Desert, 7, false) != null && !HasNextFrom(Desert));
+            Codex.Reload();
+            bool listed = Codex.Find(Codex.WorldId(7)) == null && Codex.Find(BossCatalog.CodexPrefix + "spire") == null;
+            Check("the codex lists no Spire world, boss or backdrop", listed && CodexBackdrops.Find("Spire", 1) == null);
+            Check("no Spire music is listed", !HasTrack(CodexMusic.BossId("Spire")));
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 7);
+            Check("a saved furthest world past Desert is clamped to it while Spire is off (no start choice, no sling target)", PlayerStartWorld.Highest == Desert);
+            WorldManager.SpireEnabled = true;
+            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
+            Codex.Reload();
+            Check("the switch on: Spire is live, the eighth, the last; Desert has a next world", WorldManager.SpireLive && WorldManager.LastLiveWorld == 7 && WorldManager.LiveWorldCount == 8 && HasNextFrom(Desert) && !HasNextFrom(7));
+            Check("... and the codex lists its world and boss", Codex.Find(Codex.WorldId(7)) != null && Codex.Find(BossCatalog.CodexPrefix + "spire") != null);
+        }
+        finally
+        {
+            WorldManager.SpireEnabled = was;
+            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
+        }
+    }
+
+    static bool HasNextFrom(int world) { WorldManager.CurrentIndex = world; return WorldManager.HasNext; }
+
+    static bool HasTrack(string id)
+    {
+        foreach (var t in CodexMusic.All) if (t.id == id) return true;
+        return false;
+    }
+
+    static bool PortalToSpace()
+    {
+        WorldManager.CurrentIndex = Desert;
+        return !WorldManager.HasNext && WorldManager.PortalDestination == WorldManager.LoopWorld;
+    }
+
     static void Chain()
     {
-        Check("seven worlds, Desert is the last", WorldManager.Worlds.Length == 7 && WorldManager.LastLiveWorld == Desert && WorldManager.LiveWorldCount == 7 &&
+        Check("seven live worlds (Spire, the eighth, is behind its switch), Desert is the last", WorldManager.Worlds.Length == 8 && WorldManager.LastLiveWorld == Desert && WorldManager.LiveWorldCount == 7 &&
               WorldManager.Worlds[Tide].displayName == "Tide" && WorldManager.Worlds[Storm].displayName == "Storm" && WorldManager.Worlds[Desert].displayName == "Desert");
         bool loop = true;
         for (int w = 0; w < Desert; w++) { WorldManager.CurrentIndex = w; loop &= WorldManager.HasNext && WorldManager.PortalDestination == w + 1; }

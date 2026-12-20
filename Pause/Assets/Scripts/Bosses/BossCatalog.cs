@@ -196,6 +196,17 @@ public static class BossCatalog
 
     static BossDef[] all;
 
+    // The bosses the loop can reach now (Spire's placeholder is not one until its switch is on).
+    public static BossDef[] LiveBosses
+    {
+        get
+        {
+            var list = new System.Collections.Generic.List<BossDef>();
+            foreach (var b in All) if (b.WorldIndex <= WorldManager.LastLiveWorld) list.Add(b);
+            return list.ToArray();
+        }
+    }
+
     public static BossDef[] All
     {
         get
@@ -225,6 +236,7 @@ public static class BossCatalog
     static readonly Color Ice = new Color(.62f, .91f, .94f);
     static readonly Color BileLight = new Color(.78f, 1f, .23f);
     static readonly Color Mint = new Color(.45f, 1f, .82f);
+    static readonly Color SpireFlash = new Color(.82f, .9f, 1f);   // ice-white (the Crown Warden's flash); its heart is cobalt in the final art
     static readonly Color StormYellow = new Color(1f, .95f, .63f);
     static readonly Color DesertFlash = new Color(.957f, .89f, .69f);   // #F4E3B0, hue 44, S .28
 
@@ -453,26 +465,21 @@ public static class BossCatalog
                 lore = "A refinery-sized sand leviathan, half manta, half armoured sandworm, that dredged the dunes for a lifetime and now dredges the sky on sail-wings and turbines. " +
                        "Its maw opens before the grit fan, its crane lowers before the mines drop, and the crown lens flares white before it cuts the sky in half.",
                 swayX = 1.1f, swayY = .16f, freqX = .27f, freqY = .54f, flash = DesertFlash, heartColor = ShipLivesIndicator.HeartTint,
-                attacks = new[]
-                {
-                    // The maw opens, then a fan of sand-slugs leaves the throat; the fan turns a little between volleys.
-                    new BossAttack { name = "grit fan", kind = BossAttackKind.Fan, tell = 0, tellSeconds = 1f,
-                                     emitters = new[] { "Maw" }, fireFrame = true,
-                                     volleys = 3, volleyGap = .65f, count = 5, spreadDeg = 84f, rotateDeg = 10f,
-                                     speed = 2.5f, style = BossShotStyle.Shard,
-                                     rail = BossRailMode.Bounce, bounces = 1, cooldown = 1.2f },
-                    // The crane boom lowers, then slugs are flung up out of it and rain down on four of five columns.
-                    new BossAttack { name = "dune lob", kind = BossAttackKind.Lob, tell = 1, tellSeconds = .9f,
-                                     emitters = new[] { "Boom" },
-                                     volleys = 2, volleyGap = .55f, count = 4, style = BossShotStyle.Bolt,
-                                     lobUp = 2.2f, gravity = 6f, fallSpeed = 3.3f,
-                                     rail = BossRailMode.Absorb, cooldown = 1.4f },
-                    // The lens dish flares, then one sun-lens beam burns straight down and swings a little outward.
-                    new BossAttack { name = "lens beam", kind = BossAttackKind.Beam, tell = 2, tellSeconds = 1f,
-                                     emitters = new[] { "Lens" },
-                                     aim = BossBeamAim.Down, aimDeg = 8f, sweepDeg = 16f, beamWidth = .3f, hold = .8f,
-                                     cooldown = 1.4f },
-                },
+                attacks = DesertAttacks(),
+            },
+            // ----------------------------------------------------------- Spire
+            // PLACEHOLDER until Spire's own boss (add-world phase 13, art: Resources/Bosses/CrownWarden*.png): the CROWN WARDEN flies the
+            // Dune-Eater's art, emitters and attacks (artKey "Desert": BossEmitters.World reads it, so the Spire row of the emitter table
+            // stays empty). Its own three firing parts (the antenna crown's sweeping lightning beam, the lift cage's counterweight drops, the
+            // beacon eye's aimed cobalt bolts; phase 3 the crown spins and the sky goes dark) come with the art. BossEncounterTest's "one boss per
+            // world" holds meanwhile.
+            new BossDef
+            {
+                id = CodexPrefix + "spire", name = "CROWN WARDEN", title = "THE TOWER'S TOP MACHINE", artKey = "Desert", damageKey = "Desert", deathKey = "Desert", expandedCombat = true,
+                lore = "The machine that crowns the planet-sized tower: an antenna crown, a lift cage and one cobalt eye that has watched every climber. " +
+                       "Its crown sweeps the sky with lightning, its cage drops counterweights down the lanes and its eye never misses.",
+                swayX = 1.1f, swayY = .16f, freqX = .27f, freqY = .54f, flash = SpireFlash, heartColor = SpireFlash,
+                attacks = DesertAttacks(),
             },
         };
 
@@ -492,6 +499,32 @@ public static class BossCatalog
             Resolve(b, b.signatures);
         }
         return bosses;
+    }
+
+    // The Dune-Eater's three attacks (Desert's boss, and Spire's placeholder).
+    static BossAttack[] DesertAttacks()
+    {
+        return new[]
+        {
+
+                // The maw opens, then a fan of sand-slugs leaves the throat; the fan turns a little between volleys.
+                new BossAttack { name = "grit fan", kind = BossAttackKind.Fan, tell = 0, tellSeconds = 1f,
+                                 emitters = new[] { "Maw" }, fireFrame = true,
+                                 volleys = 3, volleyGap = .65f, count = 5, spreadDeg = 84f, rotateDeg = 10f,
+                                 speed = 2.5f, style = BossShotStyle.Shard,
+                                 rail = BossRailMode.Bounce, bounces = 1, cooldown = 1.2f },
+                // The crane boom lowers, then slugs are flung up out of it and rain down on four of five columns.
+                new BossAttack { name = "dune lob", kind = BossAttackKind.Lob, tell = 1, tellSeconds = .9f,
+                                 emitters = new[] { "Boom" },
+                                 volleys = 2, volleyGap = .55f, count = 4, style = BossShotStyle.Bolt,
+                                 lobUp = 2.2f, gravity = 6f, fallSpeed = 3.3f,
+                                 rail = BossRailMode.Absorb, cooldown = 1.4f },
+                // The lens dish flares, then one sun-lens beam burns straight down and swings a little outward.
+                new BossAttack { name = "lens beam", kind = BossAttackKind.Beam, tell = 2, tellSeconds = 1f,
+                                 emitters = new[] { "Lens" },
+                                 aim = BossBeamAim.Down, aimDeg = 8f, sweepDeg = 16f, beamWidth = .3f, hold = .8f,
+                                 cooldown = 1.4f },
+        };
     }
 
     // The Iron Kraken's three attacks.

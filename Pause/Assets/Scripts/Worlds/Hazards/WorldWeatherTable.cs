@@ -2,7 +2,7 @@ using UnityEngine;
 
 // THE ONE DATA PLACE for world weather and hazards (docs/world-weather-hazards.md sections 3 - 8):
 // every world's ambient particles, its hazards, and the rate at which they happen. Worlds are in
-// WorldManager.Worlds order (Space, Frost, Verdant, Ember, Tide, Storm, Desert); colours come from WorldCue,
+// WorldManager.Worlds order (Space, Frost, Verdant, Ember, Tide, Storm, Desert, Spire); colours come from WorldCue,
 // so pink exists only in Space.
 public enum AmbientShape { Dot, Streak, Flake, Leaf, Bubble, Ember, Grain, Edge }   // Edge: a soft gradient bar (glows, wind edges), never an ambient particle
 
@@ -192,6 +192,24 @@ public static class WorldWeatherTable
                 With(H("dust_devil", 6, HazardShape.Swirl, 3.8f, 1.5f, 10f), h => { h.pull = .35f; h.swirl = 1f; h.speed = 1.6f; h.artRow = 1; h.artWarnCol = 2; }),
             },
         };
+        // Spire: Desert's weather until its own (wind gusts of the tower; add-world phase 11)
+        var spire = new WorldWeatherEntry
+        {
+            world = "Spire", first = 22f, gap = new Vector2(44f, 72f), bossFirst = new Vector2(14f, 26f),
+            ambient = new[]
+            {
+                Art(A(AmbientShape.Grain, 20, .06f, .5f, new Color(.98f, .92f, .68f), .9f, -.2f, .1f, .5f, .6f), 0),
+                Art(A(AmbientShape.Streak, 8, .2f, .3f, new Color(.95f, .86f, .6f), 1.2f, -.15f, 0f, 0f, .6f), 1),
+                Art(A(AmbientShape.Dot, 6, .09f, .4f, new Color(.8f, .66f, .42f), .5f, -.3f, .1f, .3f, .5f), 2),
+            },
+            hazards = new[]
+            {
+                // the big wall of sand: the strongest sideways shove, bends bullets
+                With(H("sandstorm_front", 7, HazardShape.Front, 5.0f, 7f, 0f), h => { h.speed = 3f; h.push = new Vector2(1f, .2f); h.hostile = M(1.3f); h.player = M(.6f); h.artRow = 0; h.artWarnCol = 0; }),
+                // a small fast devil
+                With(H("dust_devil", 7, HazardShape.Swirl, 3.8f, 1.5f, 10f), h => { h.pull = .35f; h.swirl = 1f; h.speed = 1.6f; h.artRow = 1; h.artWarnCol = 2; }),
+            },
+        };
         // the always-on wind (WeatherWind): breeze, shear, turbulence and telegraphed gusts. Space has none: its weather is the flares.
         frost.wind = W("Frost gale", bx: .45f, by: 0f, wobble: .6f, gust: 3.4f, gx: 1f, gy: .5f, every: 7f, every2: 12f, shear: .7f, len: 6f, rate: .8f, turb: .15f);
         verdant.wind = W("Pollen drift", bx: .3f, by: .25f, wobble: .5f, gust: 2.6f, gx: 1f, gy: .9f, every: 8f, every2: 13f, shear: .9f, len: 5f, rate: .6f, turb: .1f);
@@ -199,7 +217,8 @@ public static class WorldWeatherTable
         tide.wind = W("Currents", bx: .65f, by: 0f, wobble: .35f, gust: 3.8f, gx: 1f, gy: 0f, every: 8f, every2: 12f, shear: 1.4f, len: 7f, rate: .9f, turb: .1f);
         storm.wind = W("Charged wind", bx: -.5f, by: -.3f, wobble: .5f, gust: 4.4f, gx: 1f, gy: -.6f, every: 6f, every2: 10f, live: 3f, shear: 1.9f, len: 3.8f, rate: 1.8f, turb: .35f);
         desert.wind = W("Crosswind", bx: 1f, by: 0f, wobble: .3f, gust: 4.6f, gx: 1f, gy: .15f, every: 7f, every2: 11f, shear: .5f, len: 8f, rate: .5f, turb: .3f);
-        return new[] { space, frost, verdant, ember, tide, storm, desert };
+        spire.wind = W("Crosswind", bx: 1f, by: 0f, wobble: .3f, gust: 4.6f, gx: 1f, gy: .15f, every: 7f, every2: 11f, shear: .5f, len: 8f, rate: .5f, turb: .3f);
+        return new[] { space, frost, verdant, ember, tide, storm, desert, spire };
     }
 
     static WindProfile W(string name, float bx, float by, float wobble, float gust, float gx, float gy, float every, float every2, float shear, float len, float rate, float turb, float live = 3.4f, bool byX = false)

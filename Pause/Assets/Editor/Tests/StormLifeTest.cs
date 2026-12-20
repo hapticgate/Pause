@@ -139,7 +139,7 @@ public static class StormLifeTest
         Check("the director never spawns it in Storm (blocked: " + why + ")", why != null);
         bool others = true;
         for (int w = 0; w < CoverBoulderTable.Entries.Length; w++)
-            if (w != 5 && w != 0) others &= CoverBoulderTable.Entries[w].enabled;   // (Space's: retired for the belt clump)
+            if (w != 5 && w != 0 && w <= WorldManager.LastLiveWorld) others &= CoverBoulderTable.Entries[w].enabled;   // (Space's: retired for the belt clump)
         Check("every other world but Space keeps its boulder", others);
     }
 }

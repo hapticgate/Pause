@@ -948,15 +948,21 @@ public class enmiesOnBoard : MonoBehaviour {
 
     public static EnemyDef ChooseExtraDef(int world, int phaseIndex)
     {
-        if (phaseIndex >= 2 && Random.value < .25f)
+        // A climb world (Spire) changes the mix with its altitude band: dense cover in the roots, the fighters' band in the cloud city,
+        // clean fast lanes at the crown (ClimbRoster).
+        float rockShare = .25f, heliChance = HelicopterChance;
+        int bandShift = 0;
+        ClimbRoster.Mix mix;
+        if (ClimbRoster.For(world, out mix)) { rockShare = mix.rockShare; heliChance = mix.heliChance; bandShift = mix.tierShift; }
+        if (phaseIndex >= 2 && Random.value < rockShare)
             return EnemyRoster.Pick(world, Random.value < .7f ? EnemyRole.Rock : EnemyRole.Big);
         // The world's helicopters (fighter tier 5+, outside the 1-4 ladder) turn up now and then from phase 3
-        if (phaseIndex >= 3 && Random.value < HelicopterChance)
+        if (phaseIndex >= 3 && Random.value < heliChance)
         {
             var heli = EnemyRoster.Helicopter(world);
             if (heli != null) return heli;
         }
-        int maxTier = Mathf.Clamp(phaseIndex + LoopRules.TierShift(RunLoop.Index), 1, 4);
+        int maxTier = Mathf.Clamp(phaseIndex + LoopRules.TierShift(RunLoop.Index) + bandShift, 1, 4);
         int minTier = Mathf.Max(1, maxTier - 2);
         return EnemyRoster.Fighter(world, Random.Range(minTier, maxTier + 1));
     }

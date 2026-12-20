@@ -83,7 +83,7 @@ public partial class CodexPanel : MonoBehaviour
     public const float SectionHeaderHeight = 56f;
     public const float SectionHeaderGap = 12f; // header -> its first card row
     public const float SectionGap = 28f;       // last card row -> next header
-    public const int MaxSections = 8;          // up to seven worlds + bosses (Tide is the fifth; Storm the sixth; Desert the seventh)
+    public const int MaxSections = 9;          // up to eight worlds + bosses (Tide is the fifth; Storm the sixth; Desert the seventh; Spire the eighth, once live)
 
     // ---- Timing (seconds, unscaled) ----
 
@@ -323,7 +323,7 @@ public partial class CodexPanel : MonoBehaviour
             return sections;
         }
 
-        int worlds = EnemyRoster.WorldKeys.Length;
+        int worlds = Mathf.Min(EnemyRoster.WorldKeys.Length, WorldManager.LiveWorldCount);   // (a world the loop cannot reach has no section)
         var keys = new List<int>[worlds];
         for (int w = 0; w < worlds; w++)
         {

@@ -188,6 +188,7 @@ public sealed class AltitudeClouds
             case "Storm":   p.light = C(0xb9bfe0); p.mid = C(0x7a80b0); p.shadow = C(0x4a4f80); p.deep = C(0x2a2d52); break;   // thunderheads
             case "Frost":   p.light = C(0xf6faff); p.mid = C(0xd6e4f3); p.shadow = C(0xa6bdd9); p.deep = C(0x7690b5); break;   // snow cloud
             case "Desert":  p.light = C(0xf2dcae); p.mid = C(0xdcb880); p.shadow = C(0xb48a58); p.deep = C(0x80603c); break;   // dust haze
+            case "Spire":   p.light = C(0xe6ecfb); p.mid = C(0xb4c2e4); p.shadow = C(0x7d8fbd); p.deep = C(0x4b5b88); break;   // cobalt-white cloud sea over the tower
             case "Tide":    p.light = C(0xeaf5f3); p.mid = C(0xc0dadc); p.shadow = C(0x8db4ba); p.deep = C(0x5e8891); break;   // sea mist
             case "Verdant": p.light = C(0xeff7e6); p.mid = C(0xc8ddc0); p.shadow = C(0x96b696); p.deep = C(0x627f67); break;   // spore cloud
             case "Ember":   p.light = C(0x958a82); p.mid = C(0x645a55); p.shadow = C(0x403736); p.deep = C(0x262120); break;   // ash and smoke

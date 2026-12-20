@@ -295,11 +295,45 @@ public static class PlanetfallCatalog
         chipPrefix = "ORBIT  DANGER ",
     };
 
+    // Spire: after Desert's lift-off (only once WorldManager.SpireLive), the tower planet: a dark industrial crust with a furnace-orange
+    // city grid under warm smog bands, a lilac / peach cloud band, one thin needle tower with a long shadow and a cobalt beacon at its
+    // tip (Art/Backgrounds/Resources/Worlds/Spire/Planetfall/, the art agent's .claude/spire/art/planetfall; the planet itself is
+    // the world's rotation flipbook, PlanetFlipbooks). Numbers measured on the installed art: the horizon's apex row 257 in the
+    // centre column and 449 at both sides; the shroud has 6 cells of 512 with the ship's opening 152 px wide at y 338, centred on x 256.
+    public static readonly PlanetfallDef Spire = new PlanetfallDef
+    {
+        world = 7,
+        folder = SpireStandIn.PlanetfallFolder,
+        limb = "spire_planet_limb",
+        deck = "spire_cloud_deck",
+        deckDark = "spire_cloud_deck_dark",
+        entryFx = "spire_entry_fx",
+        burst = "spire_breakthrough",
+        streaks = "spire_entry_streaks",
+        limbApexPx = 257f,
+        limbEdgePx = 449f,
+        entryFrames = 6,
+        entryShipPx = new Vector2(256f, 338f),
+        entryHolePx = 152f,
+        entryHoleX = null,
+        burstFrames = 5,
+        cue = new Color(0.62f, 0.76f, 1f),          // tower cobalt, pale (hue ~220 deg)
+        heat = new Color(0.78f, 0.86f, 1f),         // ice-white shroud with a cobalt edge
+        cold = new Color(0.36f, 0.30f, 0.42f),      // the warm-grey smog under the plasma
+        flash = new Color(0.85f, 0.92f, 1f),        // ice-white flash
+        shade = new Color(0.05f, 0.05f, 0.11f),     // navy slate black
+        openBanner = "LAND ON SPIRE",
+        urgeBanner = "DIVE INTO SPIRE",
+        chipPrefix = "ORBIT  DANGER ",
+    };
+
     // Every planet arrived at by planetfall (Frost from Space, Verdant after
-    // Frost's lift-off, Ember after Verdant's, Tide after Ember's, Storm after Tide's, Desert after Storm's). A new planet
+    // Frost's lift-off, Ember after Verdant's, Tide after Ember's, Storm after Tide's, Desert after Storm's, Spire
+    // after Desert's -- the last only while WorldManager.SpireLive: until then Desert is the last live world and
+    // PlanetfallCatalog.For never gets asked for Spire). A new planet
     // is one more entry here; the tests swap the list. Space, the loop's way
     // back round, has none: the loop is the final world's lift-off.
-    public static readonly PlanetfallDef[] All = { Frost, Verdant, Ember, Tide, Storm, Desert };
+    public static readonly PlanetfallDef[] All = { Frost, Verdant, Ember, Tide, Storm, Desert, Spire };
     public static PlanetfallDef[] Defs = All;
 
     // The planetfall for leaving `from` for `to`, or null for a portal.

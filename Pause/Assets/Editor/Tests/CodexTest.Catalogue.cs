@@ -72,7 +72,7 @@ public static partial class CodexTest
                 PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, highestWas);
                 Codex.Reload();
                 Check("every world has an entry, plus the portal (" + CountIn(CodexCategory.Worlds) + ")",
-                      CountIn(CodexCategory.Worlds) == WorldManager.Worlds.Length + 1 && WorldManager.Worlds.Length == 7);
+                      CountIn(CodexCategory.Worlds) == WorldManager.LiveWorldCount + 1 && WorldManager.LiveWorldCount == 7);
                 Check("every world entry is listed", Codex.IsListed(Codex.Find(Codex.WorldId(4))) && CapacityWorlds() == CountIn(CodexCategory.Worlds));
             }
             finally { PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, highestWas); Codex.Reload(); }
@@ -323,7 +323,7 @@ public static partial class CodexTest
         }
 
         // ---- bosses: secret until met, attacks by body part ----
-        foreach (var b in BossCatalog.All)
+        foreach (var b in BossCatalog.LiveBosses)
         {
             var e = Codex.Find(b.id);
             Check("inventory: boss " + b.name + " -> " + b.id + " (listed from the start)",
@@ -426,7 +426,7 @@ public static partial class CodexTest
         }
 
         // ---- worlds and the portal ----
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)   // Tide's entry exists too; it only stays unlisted until the world is live
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)   // Tide's entry exists too; it only stays unlisted until the world is live
         {
             Check("inventory: world " + WorldManager.Worlds[w].displayName, Codex.Find(Codex.WorldId(w)) != null);
             accounted.Add(Codex.WorldId(w));
@@ -577,14 +577,14 @@ public static partial class CodexTest
             var portal = new GameObject("~Portal");
             temp.Add(portal);
             Hook(CodexCatalogue.PortalId, "flying through the portal", () => Codex.Discover(portal), toasts);
-            foreach (var b in BossCatalog.All)
+            foreach (var b in BossCatalog.LiveBosses)
             {
                 var e = Codex.Find(b.id);
                 Check(b.id + " is listed before it is met (locked silhouette)", Codex.IsListed(e) && !Codex.IsDiscovered(e));
                 Hook(b.id, "meeting the boss (BossEncounter)", () => Codex.Discover(b.id), toasts);
                 Check(b.id + " is listed once met", Codex.IsListed(e));
             }
-            for (int w = 0; w < WorldManager.Worlds.Length; w++)
+            for (int w = 0; w < WorldManager.LiveWorldCount; w++)
             {
                 int world = w;
                 Hook(Codex.WorldId(w), "entering the world (WorldManager)", () => Codex.Discover(Codex.WorldId(world)), toasts);

@@ -144,9 +144,10 @@ public static class WorldPainter
     }
 
     // Desert has no rails of its own yet (add-world phase 5): it flies between Storm's
-    // (texture, bounds and edge alike; both are the Codex neon rails of one footprint).
+    // (texture, bounds and edge alike; both are the Codex neon rails of one footprint). Spire (World 8) the same until
+    // Resources/Worlds/Spire/rail_spire_wide_v1.png lands (SpireStandIn.OwnRail).
     // Dropped with the real art.
-    public static string RailArtWorld(string world) { return world == "Desert" ? "Storm" : world; }
+    public static string RailArtWorld(string world) { return world == "Desert" || world == "Spire" ? "Storm" : world; }
 
     public static string RailTextureName(string world)
     {

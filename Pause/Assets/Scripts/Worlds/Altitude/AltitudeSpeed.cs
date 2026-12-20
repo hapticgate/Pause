@@ -40,6 +40,7 @@ public static class AltitudeSpeed
     // One frame (AltitudeChange.Step), dt scaled.
     public static void Step(AltitudePass pass, float dt)
     {
+        if (pass.Climb) { StepClimb(pass, dt); return; }
         if (!Held)
         {
             if (!Enabled || pass.Phase != AltitudePhase.Dive || dt <= 0f || BossEncounter.SpeedLocked) return;
@@ -67,6 +68,28 @@ public static class AltitudeSpeed
                 moveBackGround.speed = Low;      // low, and a denied climb
                 break;
         }
+    }
+
+    // A CLIMB visit (Spire; ClimbPass): the whole level is "held", but Stored is not frozen -- it is the NATURAL speed, advanced along the
+    // world's own ramp every frame, and the ship is flown at min(natural, the band's cap) (roots 20, the city 28, then free). The level
+    // goes on at the natural speed (LevelSpeed / LevelNatural read Stored), so the boss comes when it always does whatever the caps are.
+    // At the crown the hold is let go and the ordinary ramp takes over from exactly the natural speed.
+    static void StepClimb(AltitudePass pass, float dt)
+    {
+        if (pass.Standby || !AltitudeTuning.Enabled) { if (Held) RestoreNow(); return; }   // (no live level / the switch off: the ship flies free)
+        if (!Held)
+        {
+            if (!Enabled || dt <= 0f || BossEncounter.SpeedLocked || pass.ClimbAtCrown) return;
+            SpeedRamp.CancelBoost();
+            HitSlowdown.Clear();
+            Stored = moveBackGround.speed;
+            Held = true;
+            Holds++;
+        }
+        if (dt <= 0f || BossEncounter.Running || BossEncounter.SpeedLocked) return;
+        Stored = SpeedRamp.Advance(Stored, WorldManager.AppliedRate, dt);
+        if (pass.ClimbAtCrown) { RestoreNow(); return; }
+        moveBackGround.speed = Mathf.Min(Stored, pass.ClimbSpeedCap);
     }
 
     // Back to exactly the stored speed, now (the climb is over; DESCENT RUSH LOOP plays the pass again).

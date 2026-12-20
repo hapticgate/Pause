@@ -103,13 +103,20 @@ public class BackdropSet
     // A set built a phase a call (StageStep) instead of all in its constructor: WorldBackdrop.Stage builds the next
     // world's set over the frames before a planetfall's switch, so the switch frame itself only publishes it. The
     // phases are the constructor's own steps in the constructor's own order, so a staged set is the same set.
-    public static BackdropSet Staged(string world, Transform parent, float halfWidth, float halfHeight)
+    public static BackdropSet Staged(string world, Transform parent, float halfWidth, float halfHeight, int variant = 0)
     {
-        return new BackdropSet(world, parent, halfWidth, halfHeight, null, true);
+        return new BackdropSet(world, parent, halfWidth, halfHeight, null, true, variant);
     }
 
-    BackdropSet(string world, Transform parent, float halfWidth, float halfHeight, MenuOptions menu, bool staged)
+    // A climb world's set is on the ground set of the band it is built for (ClimbBands: Spire's roots / cloud city / crown); 0 = the
+    // world's own pick (BackdropVariants).
+    readonly int forcedVariant;
+    // The ground set this set was asked for (0: the world's own pick); Variant is only known once its tiles are built.
+    public int ForcedVariant { get { return forcedVariant; } }
+
+    BackdropSet(string world, Transform parent, float halfWidth, float halfHeight, MenuOptions menu, bool staged, int forcedVariant = 0)
     {
+        this.forcedVariant = forcedVariant;
         Spec = BackdropCatalog.For(world);
         Root = new GameObject("Backdrop_" + Spec.world).transform;
         Root.SetParent(parent, false);
@@ -165,7 +172,7 @@ public class BackdropSet
         string tileFolder = folder;
         if (Spec.variantSets > 0)
         {
-            Variant = menu != null ? menu.variant : BackdropVariants.For(Spec.world).Pick(Spec.variantSets);
+            Variant = menu != null ? menu.variant : forcedVariant > 0 ? forcedVariant : ClimbTuning.IsClimbWorld(Spec.world) ? ClimbBands.Variant : BackdropVariants.For(Spec.world).Pick(Spec.variantSets);
             tileFolder = BackdropCatalog.TileFolder(Spec.world, Variant);
         }
 
@@ -286,6 +293,7 @@ public class BackdropSet
             case "Tide": return new TideDirector();
             case "Storm": return new StormDirector();
             case "Desert": return new DesertDirector();
+            case "Spire": return new SpireDirector();
             default: return new SpaceDirector();
         }
     }

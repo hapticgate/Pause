@@ -110,7 +110,7 @@ public static class BossEncounterTest
     {
         Check("one boss per world (Tide's too, while its world switch is off)", BossCatalog.All.Length == WorldManager.Worlds.Length);
         var names = new System.Collections.Generic.HashSet<string>();
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)
         {
             var boss = BossCatalog.ForWorld(w);
             Check(boss.artKey + " belongs to " + WorldManager.Worlds[w].displayName,
@@ -154,7 +154,7 @@ public static class BossEncounterTest
     static void TideBossUsesItsExpandedCells()
     {
         var tide = BossCatalog.Find("boss_tide");
-        Check("the Iron Kraken is the fifth boss", tide != null && BossCatalog.All.Length == 7 && BossCatalog.All[4] == tide && tide.artKey == "Tide");
+        Check("the Iron Kraken is the fifth boss", tide != null && BossCatalog.All.Length == 8 && BossCatalog.All[4] == tide && tide.artKey == "Tide");
         Check("... named IRON KRAKEN, TYRANT OF THE DEEP", tide != null && tide.name == "IRON KRAKEN" && tide.title == "TYRANT OF THE DEEP");
         Check("expandedCombat: Space, Ember (Cinder Drake), Tide and Desert (the flying Dune-Eater) only", BossCatalog.All[0].expandedCombat && tide.expandedCombat &&
               !BossCatalog.All[1].expandedCombat && !BossCatalog.All[2].expandedCombat && BossCatalog.All[3].expandedCombat &&
@@ -197,7 +197,7 @@ public static class BossEncounterTest
     static void StormBossIsWired()
     {
         var storm = BossCatalog.Find("boss_storm");
-        Check("the Tempest Engine is the sixth boss, on the Storm art", storm != null && BossCatalog.All.Length == 7 && BossCatalog.All[5] == storm && storm.artKey == "Storm");
+        Check("the Tempest Engine is the sixth boss, on the Storm art", storm != null && BossCatalog.All.Length == 8 && BossCatalog.All[5] == storm && storm.artKey == "Storm");
         Check("... named TEMPEST ENGINE, STORM-MAKING TURBINE", storm != null && storm.name == "TEMPEST ENGINE" && storm.title == "STORM-MAKING TURBINE");
         Check("its atlas is the 20-cell base one, four idle cells", !storm.expandedCombat && BossArt.BodyFrameCount(storm) == BossArt.BaseBodyFrames &&
               BossArt.IdleStart(storm) == 0 && BossArt.IdleCount(storm) == 4);
@@ -229,7 +229,7 @@ public static class BossEncounterTest
     {
         var d = BossCatalog.Find("boss_desert");
         var storm = BossCatalog.Find("boss_storm");
-        Check("the Dune-Eater is the seventh boss, on the Desert art", d != null && BossCatalog.All.Length == 7 && BossCatalog.All[6] == d && d.artKey == "Desert");
+        Check("the Dune-Eater is the seventh boss, on the Desert art", d != null && BossCatalog.All.Length == 8 && BossCatalog.All[6] == d && d.artKey == "Desert");
         Check("... named DUNE-EATER, " + BossCatalog.DesertTitle + " (the title is a placeholder until chosen)", d != null && d.name == "DUNE-EATER" && d.title == BossCatalog.DesertTitle);
         Check("it is a flying boss on the Kraken's layout: 35 cells, six idle cells at 20..25, tells 26..34", d.expandedCombat &&
               BossArt.BodyFrameCount(d) == BossArt.BodyFrames && BossArt.IdleStart(d) == 20 && BossArt.IdleCount(d) == 6 &&

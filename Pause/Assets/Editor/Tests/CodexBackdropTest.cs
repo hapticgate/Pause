@@ -88,7 +88,7 @@ public static class CodexBackdropTest
             titles &= !string.IsNullOrEmpty(b.title) && b.title != b.world + " " + b.variant;
             aligned &= WorldManager.Worlds[b.worldIndex].displayName == b.world;
         }
-        Check("every world has four backdrops (Space's four skies, each planet's four variant sets): " + all.Count, all.Count == WorldManager.Worlds.Length * 4);
+        Check("every world has four backdrops (Space's four skies, each planet's four variant sets): " + all.Count, all.Count == WorldManager.LiveWorldCount * 4);
         Check("ids are unique and every card thumbnail loads", unique && thumbs);
         Check("each has its own name and sits under its world, in world order", titles && aligned &&
               all.Select(b => b.worldIndex).SequenceEqual(all.Select(b => b.worldIndex).OrderBy(i => i)));

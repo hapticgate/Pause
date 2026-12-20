@@ -25,7 +25,7 @@ public static class DockPlanetTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     const float Dt = 1f / 60f;
-    static readonly string[] Stems = { null, "frost", "verdant", "ember", "tide", "storm", "desert" };
+    static readonly string[] Stems = { null, "frost", "verdant", "ember", "tide", "storm", "desert", "spire" };
 
     public static int Execute()
     {
@@ -121,7 +121,7 @@ public static class DockPlanetTest
         Check("the asteroids are bigger than the old hazard-rock pebbles (>= 10% of the disc)", rockMin >= .1f);
         bool distinct = true;
         var names = new HashSet<string>();
-        for (int w = 1; w < Stems.Length; w++)
+        for (int w = 1; w < WorldManager.LiveWorldCount; w++)
         {
             p.Show(w, false);
             bool own = p.World == w && !p.IsSpace && p.CellName != null && p.CellName.StartsWith(Stems[w] + "_rot") && p.Front.Showing;

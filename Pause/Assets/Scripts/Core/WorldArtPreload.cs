@@ -303,7 +303,8 @@ public static class WorldArtPreload
         int variant = 0;
         if (spec.variantSets > 0)
         {
-            variant = BackdropVariants.For(spec.world).Reserve(spec.variantSets);
+            // (a climb world's first set is its roots' ground set; its other bands are staged by the climb itself: ClimbBands)
+            variant = ClimbTuning.IsClimbWorld(spec.world) ? ClimbBands.Variant : BackdropVariants.For(spec.world).Reserve(spec.variantSets);
             tileFolder = BackdropCatalog.TileFolder(spec.world, variant);
         }
         bool wrap = false;
@@ -322,8 +323,8 @@ public static class WorldArtPreload
         }
         foreach (var atlas in AtlasesOf(spec.world)) RequestAtlas(folder + atlas);
         foreach (var atlas in VariantAtlasesOf(spec.world)) RequestAtlas(tileFolder + atlas);
-        if (spec.world == "Desert") Request<TextAsset>(tileFolder + DesertTuning.GradeFileName);   // the layout's grade (its haze), data
-        if (spec.world == "Desert") Request<TextAsset>(tileFolder + DesertAliveTuning.File);       // a story layout's live loops (DesertAlive.cs; missing elsewhere)
+        if (spec.world == "Desert" || spec.world == "Spire") Request<TextAsset>(tileFolder + DesertTuning.GradeFileName);   // the layout's grade (its haze), data
+        if (spec.world == "Desert" || spec.world == "Spire") Request<TextAsset>(tileFolder + DesertAliveTuning.File);       // a story layout's live loops (DesertAlive.cs; missing elsewhere)
         Request<Shader>(BackdropGrade.ShaderName);
         RequestAtlas(folder + BackdropCatalog.AtlasFx);
         RequestAtlas(folder + BackdropCatalog.AtlasAnimHires, folder + BackdropCatalog.AtlasAnim);
@@ -359,6 +360,7 @@ public static class WorldArtPreload
                 break;
             case "Ember": Request<TextAsset>(folder + EmberAmbientCatalog.PointsFile); break;
             case "Tide": Request<TextAsset>(folder + TideAmbientCatalog.PointsFile); break;
+            case "Spire":
             case "Desert": Request<TextAsset>(folder + DesertAmbientCatalog.PointsFile); break;
             case "Storm":
                 Request<Shader>(SpaceAsteroidDrift.AdditiveShader);                  // the cells' light (StormProps)
@@ -458,6 +460,7 @@ public static class WorldArtPreload
             case "Ember": return new[] { "fires", "sites", "weather", "lights", "smoke", "lavafire", "eruption", "leaks", "docks", EmberPropsTuning.ScarAtlas };
             case "Tide": return SeaLife(new[] { "landmarks", "pipes", "fires", "sites", "weather", "smoke", "smoke_2", "flames", "flames_2", "leaks", "leaks_2", "lights", "lights_2", "surf", "surf_2", "surf_3", "surf_4", "docks", TidePropsTuning.Atlas, TidePropsTuning.DiveAtlas }, TidePropsTuning.SeaLifeAtlas);
             case "Storm": return new[] { "landmarks", "sites", "weather", "lightning", "docks", "rotors", StormPropsTuning.Atlas, StormPropsTuning.AloftAtlas };
+            case "Spire":   // (Desert's atlases until its own)
             case "Desert": return new[] { "sites", "docks", "weather", "smoke", "dust", "dust_2", "shimmer", "worm", "worm_giant" };
             default: return new string[0];
         }
@@ -467,7 +470,7 @@ public static class WorldArtPreload
     // (Ember: a layout holds either a scattered props atlas or its baked props' overlays (v1 - v4 since 2026-11-28, EmberBaked); the other is missing.)
     public static string[] VariantAtlasesOf(string world)
     {
-        return world == "Desert" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
+        return world == "Desert" || world == "Spire" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :
                world == "Tide" ? new[] { TideBaked.Atlas } :     // (Tide: a baked layout's overlays, TideBaked; v3's are its alive pass)
                world == "Storm" ? new[] { StormBaked.Atlas, StormAliveTuning.Atlas } :     // (Storm: its baked sites' overlays, StormBaked; its story life, StormAlive)
                world == "Frost" ? new[] { FrostAlive.Atlas } : new string[0];   // (Frost: a story loop's live overlays, FrostAlive: v1, v2, v3, v4)

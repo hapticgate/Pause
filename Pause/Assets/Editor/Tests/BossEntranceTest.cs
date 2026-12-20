@@ -617,7 +617,7 @@ public static class BossEntranceTest
 
     static void EveryBossHasAnEntrance()
     {
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)
         {
             FreshScene(w);
             var rock = Hazard("rock", "Astr", new Vector2(0f, 0f));

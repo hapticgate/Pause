@@ -117,8 +117,8 @@ public static class HeartsInArtTest
         foreach (var d in EliteCatalog.All) all &= d.HeartColor == ShipLivesIndicator.HeartTint;
         Check("all " + EliteCatalog.All.Length + " elites resolve to the player's heart tint, whatever their json heartColor", all);
         bool bosses = true;
-        foreach (var b in BossCatalog.All) bosses &= b.heartColor == ShipLivesIndicator.HeartTint;
-        Check("... and so do all " + BossCatalog.All.Length + " bosses", bosses);
+        foreach (var b in BossCatalog.LiveBosses) bosses &= b.heartColor == ShipLivesIndicator.HeartTint;
+        Check("... and so do all " + BossCatalog.LiveBosses.Length + " bosses", bosses);
         Check("elite and boss hearts draw the very same sprite as the player's", EliteHearts.SpritePath == ShipLivesIndicator.HeartSpritePath && BossHearts.SpritePath == ShipLivesIndicator.HeartSpritePath);
         Check("a starting boss has 13 hearts, one hit point per heart", BossConfig.HeartsAt(0, 0) == 13 && BossConfig.HitPoints == BossConfig.Hearts);
     }
@@ -233,7 +233,7 @@ public static class HeartsInArtTest
 
     static void BossHeartsClearTheArt()
     {
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             FreshScene();
             var tex = Load("Bosses/" + boss.artKey);

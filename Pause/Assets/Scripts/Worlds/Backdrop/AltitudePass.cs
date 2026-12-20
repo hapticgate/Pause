@@ -54,11 +54,11 @@ public class AltitudePass
     // shower run from reaching Low until this.
     public bool PassOver { get; private set; }
     public bool ReachedLow { get; private set; }
-    public bool Rewarding => ReachedLow && !PassOver;
+    public bool Rewarding => ReachedLow && !PassOver && !Standby;
     // The threats (cannons, dogfighting elites) are live: down low, before the wind-down. On a LOW BOSS world they never stand
     // down before the boss: the bombardment and the elites carry on through "ASCENDING", the hack, the denied climb and the
     // warning (user, 2026-11-30: "continue to get bombarded and elites showing up"), until the boss comes out of the ground.
-    public bool Hostile => !PassOver && (StaysLow ? Phase == AltitudePhase.Low || Phase == AltitudePhase.Stall : Phase == AltitudePhase.Low && !WindDown);
+    public bool Hostile => !PassOver && !Standby && (StaysLow ? Phase == AltitudePhase.Low || Phase == AltitudePhase.Stall : Phase == AltitudePhase.Low && !WindDown);
     // LOW BOSS worlds: the denied climb's beat is on (from "ASCENDING" to the drop back; the threats carry on through it),
     // the climb has been denied (Locked), and the lock has broken after the boss (Restores).
     public bool Beat { get; private set; }
@@ -66,8 +66,22 @@ public class AltitudePass
     public int Restores { get; private set; }
     float climbFrom = 1f;
 
+    // A CLIMB visit (Spire: ClimbPass): the pass starts low and rises through bands; ClimbPass drives these fields (DriveClimb) and
+    // Step is not used. Everything that reads the pass (the cannons, the clouds, the ship's shadow and roll, the speed hold) is unchanged.
+    public bool Climb { get; private set; }
+    // The speed the band holds the ship to (ClimbPass.SpeedCap; AltitudeSpeed).
+    public float ClimbSpeedCap { get; private set; } = float.PositiveInfinity;
+    // The climb is at its crown (the last band, no punch under way): the speed hold is let go there.
+    public bool ClimbAtCrown { get; private set; }
+    // A climb visit with no live level (an entry, a menu, the tutorial): nothing threatens and nothing pays.
+    public bool Standby { get; private set; }
+
     public void Begin(string world)
     {
+        Climb = false;
+        Standby = false;
+        ClimbSpeedCap = float.PositiveInfinity;
+        ClimbAtCrown = false;
         Plan = AltitudeTuning.For(world);
         LowScale = AltitudeTuning.LowScale(world);
         Phase = AltitudePhase.Cruise;
@@ -80,6 +94,41 @@ public class AltitudePass
         WindDown = PassOver = ReachedLow = Beat = Locked = false;
         Restores = 0;
         climbFrom = 1f;
+    }
+
+    // A climb visit's start: the ship is already low (the roots), threats live; the first frame of the level is the first of the pass.
+    public void BeginClimb(string world)
+    {
+        Begin(world);
+        Climb = true;
+        Phase = AltitudePhase.Low;
+        ReachedLow = true;
+        Scale = LowScale;
+        ClimbSpeedCap = ClimbTuning.SpeedCapOf(ClimbTuning.Roots);
+    }
+
+    // Mirrors the climb state machine into the pass. Roots: Low (the cannons while not warned); a punch: Climb (the clouds, the roll, the
+    // whoosh); the city and the crown: Done (cruise-style air: clouds at the ship's height drift by), with the ground at the band's scale.
+    public void DriveClimb(ClimbPass c, bool live)
+    {
+        if (!Climb || c == null) return;
+        Standby = !live;
+        Scale = c.Scale;
+        ClimbSpeedCap = c.SpeedCap;
+        ClimbAtCrown = c.AtCrown;
+        // the cues: every warn counts as a wind-down ("ASCENDING"), every punch as a climb (the roll, the dust vacuum)
+        if (c.Warnings > WindDowns) WindDowns = c.Warnings;
+        WindDown = c.Band > ClimbTuning.Roots || c.Warning || c.Punching;   // the threats stand down at the first warn, for good
+        if (c.Punching)
+        {
+            if (Phase != AltitudePhase.Climb) { Climbs++; Go(AltitudePhase.Climb); }
+            Forced = c.Forced;
+            PhaseTime = c.PunchTime;
+            return;
+        }
+        PassOver = c.Band > ClimbTuning.Roots;   // the low pass is over once the ship is out of the roots (the tally, the end of x1.5)
+        var settled = c.Band == ClimbTuning.Roots ? AltitudePhase.Low : AltitudePhase.Done;
+        if (Phase != settled) Go(settled);
     }
 
     // 0 at cruise .. 1 at low altitude (in log zoom, so it reads as height).

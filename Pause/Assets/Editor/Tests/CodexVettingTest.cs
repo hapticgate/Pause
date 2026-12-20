@@ -53,9 +53,9 @@ public static class CodexVettingTest
     // Every world fields the same cast shape; the gap table is logged.
     static void Cast()
     {
-        int worlds = WorldManager.Worlds.Length;
+        int worlds = WorldManager.LiveWorldCount;
         Check("the codex knows every world: " + worlds + " ids, " + EnemyRoster.WorldKeys.Length + " roster keys, " + BossCatalog.All.Length + " bosses",
-              CodexCatalogue.WorldIds.Length == worlds && EnemyRoster.WorldKeys.Length == worlds && BossCatalog.All.Length == worlds);
+              CodexCatalogue.WorldIds.Length == WorldManager.Worlds.Length && EnemyRoster.WorldKeys.Length == WorldManager.Worlds.Length && BossCatalog.All.Length == WorldManager.Worlds.Length);
         Debug.Log("[CVT] world      enemies hazards mines elites boss  world-entry  music  boss-music  backdrops");
         for (int w = 0; w < worlds; w++)
         {
@@ -125,7 +125,7 @@ public static class CodexVettingTest
         foreach (int ship in ShipId.All) PlayerPrefs.SetString(ShipId.OwnedKey(ship), "True");
         Check("meeting everything once discovers all " + Codex.Total + " entries (" + Codex.DiscoveredCount + ")", Codex.DiscoveredCount == Codex.Total);
         Check("Completionist's target is every entry (" + Codex.ReachableCount + " of " + Codex.Total + ")", Codex.ReachableCount == Codex.Total);
-        Check("every boss is listed once met", BossCatalog.All.All(b => Codex.IsListed(Codex.Find(b.id))));
+        Check("every boss is listed once met", BossCatalog.LiveBosses.All(b => Codex.IsListed(Codex.Find(b.id))));
         var field = AchievementTracker.AnyWorldCatalogued();
         Check("Field Guide sees a fully catalogued world", field);
         PlayerPrefs.SetString(Codex.PrefsKey, "");
@@ -142,8 +142,8 @@ public static class CodexVettingTest
         }
         Codex.HearTrack(CodexMusic.CreditsId);   // MenuMusic does this when Credits starts its song
         Check("every world's song and boss song unlocks through the hooks (" + CodexMusic.UnlockedCount + " / " + CodexMusic.ListedCount + ")",
-              CodexMusic.UnlockedCount == CodexMusic.ListedCount && CodexMusic.ListedCount == 3 + 2 * WorldManager.Worlds.Length);
-        Check("every song has a real name, not just its world's", WorldManager.Worlds.All(w => CodexMusic.Find(CodexMusic.WorldId(w.displayName)).title != w.displayName));
+              CodexMusic.UnlockedCount == CodexMusic.ListedCount && CodexMusic.ListedCount == 3 + 2 * WorldManager.LiveWorldCount);
+        Check("every song has a real name, not just its world's", WorldManager.Worlds.Take(WorldManager.LiveWorldCount).All(w => CodexMusic.Find(CodexMusic.WorldId(w.displayName)).title != w.displayName));
         PlayerPrefs.SetString(Codex.PrefsKey, "");
         Codex.Reload();
     }

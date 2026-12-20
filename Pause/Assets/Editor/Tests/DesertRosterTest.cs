@@ -59,7 +59,7 @@ public static class DesertRosterTest
         Check("exactly one floating rock (the Dune Slab)", EnemyRoster.Find("desert_rock_slab").floating && !EnemyRoster.Find("desert_rock_dune").floating);
         Check("EnemyRoster.For(6, role) serves Desert's own cast, not a stand-in", EnemyRoster.One(Desert, EnemyRole.Fighter).world == Desert && EnemyRoster.For(Desert, EnemyRole.Rock).Count == 4);
         Check("pilot density has a seventh entry, 5.0 low / 4.0 high speed",
-              EnemyDensity.PilotLoadAtLowSpeed.Length == 7 && EnemyDensity.PilotLoadAtHighSpeed.Length == 7 &&
+              EnemyDensity.PilotLoadAtLowSpeed.Length == 8 && EnemyDensity.PilotLoadAtHighSpeed.Length == 8 &&
               Mathf.Approximately(EnemyDensity.PilotLoadAtLowSpeed[6], 5f) && Mathf.Approximately(EnemyDensity.PilotLoadAtHighSpeed[6], 4f));
         Check("difficulty tier .00425 / 1.80, above Storm's", Mathf.Approximately(WorldManager.Worlds[6].speedRampPerSecond, .00425f) &&
               Mathf.Approximately(WorldManager.Worlds[6].enemyRampScale, 1.8f) && WorldManager.Worlds[6].enemyRampScale > WorldManager.Worlds[5].enemyRampScale);

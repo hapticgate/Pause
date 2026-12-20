@@ -80,8 +80,8 @@ public static class WorldLogicTest
         PlayerPrefs.DeleteKey(WorldManager.PrefsCurrentWorld);
         PlayerPrefs.DeleteKey(WorldManager.PrefsHighestWorld);
 
-        Check("seven worlds defined (Space, Frost, Verdant, Ember, Tide, Storm, Desert)", WorldManager.Worlds.Length == 7);
-        Check("every world is live: Desert is the last live world, 7 live", WorldManager.LastLiveWorld == 6 && WorldManager.LiveWorldCount == 7);
+        Check("eight worlds defined (Space, Frost, Verdant, Ember, Tide, Storm, Desert, Spire)", WorldManager.Worlds.Length == 8);
+        Check("Spire is behind its switch: Desert is the last live world, 7 live", !WorldManager.SpireLive && WorldManager.LastLiveWorld == 6 && WorldManager.LiveWorldCount == 7);
         Check("world 0 is Space", WorldManager.Worlds[0].displayName == "Space");
         Check("space keeps authored art", WorldManager.Worlds[0].resourceFolder == "");
         Check("space plays its own song (Space_Main)", WorldManager.Worlds[0].musicResource == WorldMusic.SpaceTrack);
@@ -316,7 +316,7 @@ public static class WorldLogicTest
               AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetFlipbooks.PathOf(Desert) + ".png") != null &&
               AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Backgrounds/Resources/" + PlanetfallCatalog.Desert.folder + PlanetfallCatalog.Desert.limb + ".png") != null);
         DeveloperUnlocks.SelectWorld(99);
-        Check("... a developer run may start on it: the picker clamps to the full list", DeveloperUnlocks.SelectedWorld == Desert);
+        Check("... a developer run may start on it: the picker clamps to the full list", DeveloperUnlocks.SelectedWorld == WorldManager.Worlds.Length - 1);   // (the dev picker reaches Spire, the eighth, behind its switch)
         PlayerPrefs.DeleteKey(DeveloperUnlocks.SelectedWorldKey);
         WorldManager.CurrentIndex = Storm;
         Check("Storm has a next and it is Desert", WorldManager.HasNext && WorldManager.PortalDestination == Desert);

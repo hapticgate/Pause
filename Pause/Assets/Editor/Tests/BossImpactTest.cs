@@ -65,7 +65,7 @@ public static class BossImpactTest
 
     static void EveryBossEveryAttackEveryStageIsDamaged()
     {
-        Check("seven bosses", BossCatalog.All.Length == 7);
+        Check("seven bosses and Spire's placeholder on the Dune-Eater's art", BossCatalog.All.Length == 8 && BossImpact.Keys.Length == 7);
         foreach (var b in BossCatalog.All)
         {
             int missing = 0, undamaged = 0, wrongSize = 0, combos = 0;

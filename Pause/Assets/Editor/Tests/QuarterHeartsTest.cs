@@ -117,17 +117,17 @@ public static class QuarterHeartsTest
     static void Drops()
     {
         bool all = true, actual = true;
-        for (int start = 0; start < WorldManager.Worlds.Length; start++)
+        for (int start = 0; start < WorldManager.LiveWorldCount; start++)
         {
             Scene();
             WorldManager.ClearReplayWorld();
             PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.LiveWorldCount - 1);
             PlayerStartWorld.Select(start);
             var manager = new GameObject("~WorldManager").AddComponent<WorldManager>();
             manager.SendMessage("Awake"); manager.HoldStartWorld();
             actual &= WorldManager.RunStart == start;
-            for (int current = 0; current < WorldManager.Worlds.Length; current++)
+            for (int current = 0; current < WorldManager.LiveWorldCount; current++)
             {
                 WorldManager.CurrentIndex = current;
                 float chance = start == current ? .18f : .08f;

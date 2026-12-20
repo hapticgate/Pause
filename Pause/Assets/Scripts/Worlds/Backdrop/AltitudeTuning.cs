@@ -228,6 +228,9 @@ public static class AltitudeTuning
                    story = "sinks beneath the thunderhead deck: the shallowest pass (turbulence)" },
         new Plan { world = "Desert",  lowZoom = .72f, diveAt = LowBossDiveAt, climbAt = WorldManager.BaselineWorldSeconds - LowBossAttemptLead,
                    story = "drops out of the dust haze to skim the dunes, and stays there: the Dune-Eater erupts from the sand" },
+        // A CLIMB world (ClimbPass; there is no dive): the level starts at this height, the roots, and climbs out at the first gate.
+        new Plan { world = "Spire",   lowZoom = .72f, diveAt = 0f, climbAt = ClimbTuning.Gate1At,
+                   story = "starts low among the tower's roots and climbs through the smog deck and the cloud sea to the crown" },
     };
 
     // The plan for a world (by display name); Valid false for Space or an unknown world.

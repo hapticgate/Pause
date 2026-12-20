@@ -140,7 +140,7 @@ public static class CoverBoulderTest
     {
         string bad = CoverBoulderTable.Validate();
         Check("the table checks out (" + (bad ?? "ok") + ")", bad == null);
-        Check("an entry for each of the " + WorldManager.Worlds.Length + " worlds", CoverBoulderTable.Entries.Length == WorldManager.Worlds.Length && WorldManager.Worlds.Length == 7);
+        Check("an entry for each of the " + WorldManager.Worlds.Length + " worlds", CoverBoulderTable.Entries.Length == WorldManager.Worlds.Length && WorldManager.Worlds.Length == 8);
         bool names = true, three = true;
         for (int w = 0; w < CoverBoulderTable.Entries.Length; w++)
         {

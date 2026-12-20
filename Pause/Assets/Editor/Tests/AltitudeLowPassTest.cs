@@ -232,7 +232,7 @@ public static class AltitudeLowPassTest
 
     static void Catalogue()
     {
-        Check("24 cannon types (18, and the gravity run's six)", GroundCannonTuning.All.Length == 24);
+        Check("24 cannon types (18, and the gravity run's six)", GroundCannonTuning.All.Length == 28);   // (+ Spire's four, Desert's guns in Desert's art)
         var names = new HashSet<string>();
         foreach (string w in Planets)
         {

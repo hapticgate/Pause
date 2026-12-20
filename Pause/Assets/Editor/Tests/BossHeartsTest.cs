@@ -157,7 +157,7 @@ public static class BossHeartsTest
         Check("a boss has " + N + " hearts (BossConfig.Hearts = base " + BossConfig.BaseHearts + " + " + BossConfig.ExtraHearts + "), splitting its " + BossConfig.HitPoints + " hit points (" +
               BossConfig.HeartWeight.ToString("F2") + " hits a heart)",
               BossConfig.Hearts == BossConfig.HeartsForWorld(WorldManager.CurrentIndex) && Mathf.Abs(BossConfig.HeartWeight * BossConfig.Hearts - BossConfig.HitPoints) < 1e-4f && BossConfig.HitPoints == BossConfig.Hearts && BossConfig.HeartsAt(0, 0) == 13);
-        for (int w = 0; w < BossCatalog.All.Length; w++)
+        for (int w = 0; w < BossCatalog.LiveBosses.Length; w++)
         {
             FreshScene(w);
             var e = StartFight(w);
@@ -330,7 +330,7 @@ public static class BossHeartsTest
     // from the source atlas.
     static void SilhouetteMeasuredFromTheArt()
     {
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             var tex = new Texture2D(2, 2);
             bool loaded = tex.LoadImage(File.ReadAllBytes("Assets/Art/Resources/Bosses/" + boss.artKey + ".png"));
@@ -380,7 +380,7 @@ public static class BossHeartsTest
         {
             var d = FitDevice.Find(Screens[sIdx]);
             if (d == null) { Check("device " + Screens[sIdx] + " exists", false); continue; }
-            foreach (var boss in BossCatalog.All)
+            foreach (var boss in BossCatalog.LiveBosses)
             {
                 FreshScene(0);
                 UseDevice(d);
@@ -781,7 +781,7 @@ public static class BossHeartsTest
 
     static void CodexAndDocsMentionTheHearts()
     {
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             string lore = CodexCatalogue.BossAttackLore(boss);
             Check("codex " + boss.id + " says it wears " + BossConfig.Hearts + " hearts",
