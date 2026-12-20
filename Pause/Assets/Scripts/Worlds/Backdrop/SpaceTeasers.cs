@@ -23,7 +23,12 @@ public static class SpaceTeasers
     // The world after Space on the chain: Frost.
     public const int FirstWorld = 1;
     // Per step along the chain beyond the next world, the planet is this much dimmer (down to MinDim).
-    public const float DimPerStep = 0.07f, MinDim = 0.62f;
+    public const float DimPerStep = 0.05f, MinDim = 0.72f;
+    // A far-world teaser every FarEveryMin..Max seconds of sky (the first after FirstFarAt), however busy the sky is: the next ordinary
+    // planet is lifted to the far tier for it.
+    public const float FarEveryMin = 40f, FarEveryMax = 60f, FirstFarAt = 20f;
+    // Teasers stay inside |x| <= LaneHalf (the rails' inner edge is ~2.8, the HUD sits over them): a planet's disc never reaches past it.
+    public const float LaneHalf = 2.6f;
     // Off: the sky keeps its generic giants (tests of the old behaviour).
     public static bool Enabled = true;
 
