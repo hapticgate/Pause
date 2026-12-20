@@ -153,7 +153,20 @@ def derive(name, delivery, aim, shape, cad, special, combo, attack):
   radius = {'Volley': 1.0, 'Beam': .22, 'Blade': 1.9, 'Ball': .26, 'Trap': 1.3, 'Zone': 1.5, 'Chain': 2.2, 'Turret': 1.2, 'Summon': 1.0, 'Support': 0}[kind]
   dur = {'Zone': 4, 'Trap': 8, 'Beam': .18, 'Turret': 0, 'Chain': 0}.get(kind, 0)
   speed = {'Volley': 7, 'Ball': 6, 'Blade': 100, 'Summon': 6}.get(kind, 0)
-  if kind in ('Blade', 'Ball', 'Zone') and every < 1: pass
+  # numbers the fusion's own text gives: "every 4 s", "for 3 s", "up to 5", "(10 s)"
+  tx = attack.lower() + ' ' + special.lower() + ' ' + cad.lower()
+  m = re.search(r'every (\d+(?:\.\d+)?) ?s', tx)
+  if m: every = float(m.group(1))
+  m = re.search(r'for (\d+(?:\.\d+)?) ?s', tx)
+  if m: dur = float(m.group(1))
+  m = re.search(r'up to (\d+)', tx)
+  if m and kind in ('Trap', 'Summon', 'Blade', 'Ball', 'Chain', 'Volley'): count = max(1, min(8, int(m.group(1))))
+  # every fusion is its own row of numbers: a small, fixed spread from its name (not a random roll)
+  h = sum((i + 1) * ord(ch) for i, ch in enumerate(name)) % 997
+  dmg = round(dmg * (1 + ((h % 5) - 2) * .07), 2)
+  radius = round(radius * (1 + (((h // 5) % 5) - 2) * .06), 2)
+  every = round(max(.2, every * (1 + (((h // 25) % 5) - 2) * .06)), 2)
+  speed = round(speed * (1 + (((h // 125) % 5) - 2) * .05), 2)
   return (kind, ai, fx, pattern, every, count, dmg, radius, dur, speed)
 
 def cs(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'

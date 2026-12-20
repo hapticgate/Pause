@@ -297,6 +297,7 @@ public class DroneForms : MonoBehaviour
     {
         for (int s = 0; s < Cap; s++) { HideSlot(s); Hide(badgeSr[s]); Hide(auraSr[s]); }
         for (int i = 0; i < heldSr.Length; i++) Hide(heldSr[i]);
+        RosterAttacks.HideAll();
         DroneMines.Draw(); DroneMissiles.Draw();
     }
 

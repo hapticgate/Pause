@@ -94,7 +94,7 @@ public static class DroneLooksTest
         Check("the hot bolt runs whiter", hs > cs);
         Check("an unknown type falls back to GUNNER's look", DroneLooks.For((DroneType)99).bolt == DroneLooks.For(DroneType.Gunner).bolt && DroneLooks.For(DroneType.None).bolt == BoltShape.Tracer);
         // another agent's new type: a row added at run time, its bolt drawn on demand
-        var extra = (DroneType)40;
+        var extra = (DroneType)(RosterV3Data.Count + 3);
         DroneLooks.Set(extra, new DroneLook { colour = Color.cyan, core = Color.white, accent = Color.white, bolt = BoltShape.Orb, scale = 1f });
         Check("a new type's row can be added (the table grows)", DroneLooks.Has(extra) && DroneLooks.Bolt(extra, false, false) != null && DroneLooks.ColourOf(extra) == Color.cyan);
         Check("the forms' colours are their cards' (GUNNER blue, SWEEPER lime, HUNTER green)",

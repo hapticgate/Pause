@@ -288,7 +288,7 @@ public static class DronePicks
         else
         {
             Rarities = DronePickDeck.RollRarities(p.source, R);
-            Cards = DronePickDeck.Fill(Rarities, R);
+            Cards = DronePickDeck.Fill(Rarities, R, p.source == PickSource.EliteChest || p.source == PickSource.BossVault);
         }
         revealCards = Cards.Length;
         IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
@@ -486,7 +486,7 @@ public static class DronePicks
         RerollPausesSpent += RerollPauseCost;
         Rerolls++;
         LevelUpAchievements.OnReroll();
-        Cards = DronePickDeck.Fill(Rarities, R);
+        Cards = DronePickDeck.Fill(Rarities, R, Source == PickSource.EliteChest || Source == PickSource.BossVault);
         OpenedAt = Time.unscaledTime;
         RevealSkipped = false; revealPress = false;
         Version++;

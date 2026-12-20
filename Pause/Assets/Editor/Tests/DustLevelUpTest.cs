@@ -1029,7 +1029,7 @@ public static class DustLevelUpTest
         DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         DroneBuild.SetType(1, DroneType.BigShot, DroneTypes.MaxLevel); DroneBuild.SetType(2, DroneType.Crit, DroneTypes.MaxLevel); DroneBuild.SetType(0, DroneType.Overclock, 1);
-        Check("BIG SHOT L5 doubles its drone's damage only; CRIT L5 is 30% on its drone only", Mathf.Approximately(DroneBuild.DamageScale(1), 2f) && DroneBuild.DamageScale(2) == 1f && DroneBuild.DamageScale(0) == 1f &&
+        Check("BIG SHOT L5 doubles its drone's SIZE only (no damage: that is AMPLIFIER now); CRIT L5 is 30% on its drone only", Mathf.Approximately(DroneBuild.SizeScale(1), 2f) && DroneBuild.DamageScale(1) == 1f && DroneBuild.SizeScale(2) == 1f && DroneBuild.DamageScale(0) == 1f &&
               Mathf.Approximately(DroneBuild.CritChance(2), .30f) && DroneBuild.CritChance(1) == 0f);
         DroneBuild.SetHeldForTests(0f);
         float cold = DroneBuild.FireRate, coolCold = FloatieTuning.Cooldown(1, 0, false);

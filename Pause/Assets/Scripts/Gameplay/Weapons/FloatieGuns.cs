@@ -373,7 +373,7 @@ public class FloatieBullet : MonoBehaviour
     // The first hostile shot or hazard along the step: one bullet, one hit.
     bool Resolve(Vector3 from, Vector3 to)
     {
-        float r = FloatieTuning.BulletRadius;
+        float r = FloatieTuning.BulletRadius * (mods.heavy > 1f ? 1f + (mods.heavy - 1f) * .5f : 1f);   // BIG SHOT: a bigger slug hits wider
         Vector2 a = from, b = to, ab = b - a;
         float len = ab.sqrMagnitude;
 

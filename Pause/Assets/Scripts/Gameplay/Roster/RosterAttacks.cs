@@ -15,7 +15,7 @@ using UnityEngine;
 // held (the pause rule). DroneForms.Step calls Step every frame. All numbers are STARTING VALUES in RosterV3Data.
 public static class RosterAttacks
 {
-    const int Cap = DroneSquad.Capacity, MaxBalls = 4, MaxShots = 64, MaxMines = 16, MaxZones = 8, MaxLines = 28, MaxOrbs = 40, MaxRings = 20, GateSize = 64;
+    const int Cap = DroneSquad.Capacity, MaxBalls = 4, MaxShots = 64, MaxMines = 16, MaxZones = 16, MaxLines = 28, MaxOrbs = 40, MaxRings = 20, GateSize = 64;
     public const float MarkBonus = .25f, Reach = 9f;
 
     // ---- the ladders: a drone's L1..L7, an evolution's E1..E3, a fusion's one tier ----
@@ -98,7 +98,15 @@ public static class RosterAttacks
         lastHold = hold;
         if (hold == FloatieBattery.Hold.Dead || hold == FloatieBattery.Hold.Transition) { HideAll(); return; }
         if (running) clock += dt;
+        // the squad buff first (every slot reads the finished total, whatever its place)
         SquadBonus = 0f;
+        for (int s = 0; s < DroneSquad.Slots && s < Cap; s++)
+        {
+            var st0 = DroneBuild.ActiveType(s);
+            if (st0 == DroneType.None || !Has(st0) || DroneTypes.Row(st0).spec.kind != AtKind.Support) continue;
+            int lv0 = DroneBuild.LevelOf(s);
+            SquadBonus += DroneTypes.Row(st0).spec.dmg * (DroneTypes.IsEvolution(st0) ? 1f + .35f * (lv0 - 1) : 1f);
+        }
         for (int s = 0; s < Cap; s++)
         {
             var t = s < DroneSquad.Slots ? DroneBuild.ActiveType(s) : DroneType.None;
@@ -110,7 +118,6 @@ public static class RosterAttacks
             var L = Scaled(t, lv);
             if (L.every > 1f) RosterSprites.SetCharge(s, slots[s].acc / L.every);
             Vector2 body = battery != null ? (Vector2)battery.BodyAt(s) : (Vector2)shipAt;
-            if (L.s.kind == AtKind.Support) { SquadBonus += L.s.dmg * (DroneTypes.IsEvolution(t) ? 1f + .35f * (lv - 1) : 1f); }
             if (!running) continue;
             switch (L.s.kind)
             {
@@ -236,7 +243,7 @@ public static class RosterAttacks
     static int Burst(Vector2 at, float r, float dmg, AtFx fx, bool clearShots)
     {
         int n = 0;
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = live.Count - 1; k >= 0; k--)
         {
             if (k >= live.Count) continue;
@@ -266,7 +273,7 @@ public static class RosterAttacks
             case AtAim.Pause: return pauseSet ? pauseAnchor : from + Vector2.up * 1.2f;
             case AtAim.Screen: return new Vector2(Mathf.Lerp(v.xMin, v.xMax, Mathf.Repeat(clock * .37f, 1f)), Mathf.Lerp(v.center.y, v.yMax, Mathf.Repeat(clock * .23f, 1f)));
         }
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         float best = aim == AtAim.Farthest ? -1f : float.MaxValue;
         for (int i = 0; i < live.Count; i++)
         {
@@ -316,7 +323,7 @@ public static class RosterAttacks
             for (int side = 0; side < (L.count >= 2 ? 2 : 1); side++)
             {
                 float sx = (L.count >= 2 ? (side == 0 ? -1f : 1f) : (slots[s].side ? 1f : -1f));
-                var live = ClearTarget.Live;
+                var live = ClearTarget.Hazards;
                 for (int k = live.Count - 1; k >= 0; k--)
                 {
                     if (k >= live.Count) continue;
@@ -353,7 +360,7 @@ public static class RosterAttacks
 
     static void BladeHit(Vector2 from, Vector2 a, Vector2 b, Live L)
     {
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = live.Count - 1; k >= 0; k--)
         {
             if (k >= live.Count) continue;
@@ -394,7 +401,7 @@ public static class RosterAttacks
                 if (L.s.pattern == 1 || DroneTypes.IsEvolution(slots[s].type)) b.speedMul = Mathf.Min(3f, b.speedMul * 1.08f);   // it speeds up per bounce (to x3)
                 if ((L.s.fx & AtFx.Shock) != 0) AddRing(b.at, .6f, .25f, FxColour(L.s.fx), true, L.dmg * .4f, AtFx.None, s);
             }
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 if (i >= live.Count) continue;
@@ -473,7 +480,7 @@ public static class RosterAttacks
             else sh.at += sh.dir * (sh.speed * dt);
             if (!sh.lob)
             {
-                var live = ClearTarget.Live;
+                var live = ClearTarget.Hazards;
                 ClearTarget hit = null;
                 for (int k = 0; k < live.Count && hit == null; k++)
                 {
@@ -532,7 +539,7 @@ public static class RosterAttacks
     static void BeamLine(Vector2 a, Vector2 b, Live L)
     {
         AddLine(a, b, L.s.dur > 0f ? L.s.dur : .18f, .09f, FxColour(L.s.fx));
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = live.Count - 1; k >= 0; k--)
         {
             if (k >= live.Count) continue;
@@ -601,7 +608,7 @@ public static class RosterAttacks
             if (zones[i].life <= 0f) { zones[i].on = false; continue; }
             if (zones[i].tick > 0f) continue;
             zones[i].tick = .5f;
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int k = live.Count - 1; k >= 0; k--)
             {
                 if (k >= live.Count) continue;
@@ -693,7 +700,7 @@ public static class RosterAttacks
             rings[i].r = Mathf.Lerp(.2f, rings[i].max, u);
             if (rings[i].hits)
             {
-                var live = ClearTarget.Live;
+                var live = ClearTarget.Hazards;
                 for (int k = live.Count - 1; k >= 0; k--)
                 {
                     if (k >= live.Count) continue;
@@ -722,7 +729,7 @@ public static class RosterAttacks
 
     // ================= drawing (pooled sprites; the world's clock, so a pause freezes them as they are) =================
 
-    static void HideAll()
+    public static void HideAll()
     {
         if (linePool != null) linePool.HideAll();
         if (orbPool != null) orbPool.HideAll();

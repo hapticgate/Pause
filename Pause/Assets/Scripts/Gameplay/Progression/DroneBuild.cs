@@ -327,7 +327,7 @@ public static class DroneBuild
     }
     public static bool HasRoom { get { return OpenSlot() >= 0; } }
     public static bool Full { get { return !HasRoom; } }
-    public static bool CanRecruit { get { return DroneSquad.Slots < DroneSquad.RunCap; } }
+    public static bool CanRecruit { get { return DroneSquad.Slots < DroneSquad.RecruitCap; } }
 
     // The typed drone of this type (-1: none). A type is never held twice.
     public static int SlotOf(DroneType t)

@@ -11,11 +11,11 @@ public static class RosterTexts
         int l = Mathf.Clamp(level, 0, DroneTypes.MasteryLevel);
         switch (t)
         {
-            case DroneType.Corona: return "A HEAT RING ROUND THE SHIP, RADIUS " + RosterAttacks.Radius(t, l).ToString("0.0") + (l >= DroneTypes.FromOld(3) ? ", PUSHES SHOTS AWAY" : "");
+            case DroneType.Corona: return "A HEAT RING ROUND THE SHIP, RADIUS " + RosterAttacks.Radius(t, l).ToString("0.0") + (l >= DroneTypes.FromOld(3) ? ", DESTROYS SHOTS IN THE RING" : "");
             case DroneType.PrismRing: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " LASER TURNS" : " LASERS TURN") + " ROUND THE SHIP";
             case DroneType.Pinball: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " BALL BOUNCES" : " BALLS BOUNCE") + " OFF THE SCREEN EDGES";
             case DroneType.ArcWelder: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " PLASMA SWIPE" : " PLASMA SWIPES") + " A BEAT, REACH " + RosterAttacks.Radius(t, l).ToString("0.0");
-            case DroneType.Plating: return "TAKE LESS DAMAGE FROM EACH HIT (-" + Pct(Plating(l)) + "%)";
+            case DroneType.Plating: return "+" + Pct(Plating(l)) + "% CHANCE TO SHRUG OFF A HIT";
             case DroneType.Afterburner: return "THE SHIP'S STARTING SPEED IS +" + Pct(Afterburner(l)) + "% HIGHER";
             case DroneType.PhaseCoil: return "+" + PhaseSeconds(l).ToString("0.0") + " S INVULNERABLE AFTER A HIT OR A PAUSE";
             case DroneType.PauseCell: return "THE PAUSE ATTACK HITS ELITES AND BOSSES +" + Pct(PauseCell(l)) + "% HARDER";

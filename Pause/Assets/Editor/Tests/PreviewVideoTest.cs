@@ -164,20 +164,20 @@ public static class PreviewVideoTest
         DroneRoster.Use(null);
         var w1 = DroneClipCatalog.Entries(false);
         var w2 = DroneClipCatalog.Entries(true);
-        Check("Medic, Shield Warden and Aegis are hidden", !Listed(w2, "medic") && !Listed(w2, "shield_warden") && !Listed(w2, "aegis") && DroneRoster.Find("medic") != null && DroneRoster.Find("medic").hidden);
-        Check("wave-2 entries are listed only with the flag", !Listed(w1, "orbit_blade") && Listed(w2, "orbit_blade") && Listed(w1, "gunner") && Listed(w1, "deadeye") && w2.Count > w1.Count);
+        Check("Medic, Shield Warden and Aegis are gone from the roster", DroneRoster.Find("medic") == null && DroneRoster.Find("shield_warden") == null && DroneRoster.Find("aegis") == null && !Listed(w2, "medic"));
+        Check("every drone is listed (nothing is behind the old wave-2 flag)", Listed(w1, "orbit_blade") && Listed(w2, "orbit_blade") && Listed(w1, "gunner") && Listed(w1, "deadeye") && w2.Count == w1.Count);
         var blade = DroneRoster.Find("orbit_blade");
         Check("a weapon has an L1 and a Mastery clip with the drone review names",
               blade.category == DroneCategory.Weapon && blade.steps.Length == 2 && blade.steps[0].clip == "form-orbitblade-l1" && blade.steps[1].clip == "form-orbitblade-mastery");
         Check("a Mastery tab shows the Mastery's numbers, not the first step's",
               DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1).Contains("30%") && DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1) != DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 0) &&
               DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1).Contains("130%"));
-        Check("a fusion's hint states both the Epic and the Legendary rule", DroneRoster.Find("deadeye").howTo.Contains("EPIC") && DroneRoster.Find("deadeye").howTo.Contains("LEGENDARY"));
+        Check("an evolution's hint states its recipe rule (L7 and the module)", DroneRoster.Find("deadeye").howTo.Contains("L7") && DroneRoster.Find("deadeye").howTo.Contains("MODULE"));
         Check("shots and perks are named shot-<type> / perk-<type>",
-              DroneRoster.Find("burn").steps[0].clip == "shot-burn-l1" && DroneRoster.Find("echo").steps[0].clip == "perk-echo-l1" &&
+              DroneRoster.Find("burn").steps[0].clip == "form-burn-l1" && DroneRoster.Find("echo").steps[0].clip == "perk-echo-l1" &&
               DroneRoster.Find("echo").category == DroneCategory.Module && DroneRoster.Find("big_shot").steps[1].clip == "shot-bigshot-mastery");
         var halo = DroneRoster.Find("buzzsaw_halo");
-        Check("an evolution is one clip and shows its recipe", halo.category == DroneCategory.Evolution && halo.steps.Length == 1 && halo.steps[0].clip == "fusion-buzzsawhalo" &&
+        Check("an evolution has its E1 and E3 clips and shows its recipe", halo.category == DroneCategory.Evolution && halo.steps.Length == 2 && halo.steps[0].clip == "fusion-buzzsawhalo" &&
               DroneRoster.RecipeText(halo) == "ORBIT BLADE + RICOCHET");
         Check("atom fusions are listed with atomfusion-<name> clips",
               DroneRoster.Find("atom_bloom") != null && DroneRoster.Find("atom_bloom").steps[0].clip == "atomfusion-bloom" && DroneRoster.Find("atom_bloom").category == DroneCategory.Atom);
@@ -232,7 +232,7 @@ public static class PreviewVideoTest
         DroneDiscoveryStore.MarkSeen();
         Check("the NEW dot clears when the page is seen", !DroneDiscoveryStore.HasUnseen);
         PlayerPrefs.SetInt(LevelUpAchievements.MasteryFlagKey(DroneType.Burn), 1);
-        Check("an older save's Mastery flag counts", DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("burn"), 1) == "shot-burn-mastery");
+        Check("an older save's Mastery flag counts", DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("burn"), 1) == "form-burn-mastery");
         var bloom = DroneRoster.Find("atom_bloom");
         FusionDiscoveryStore.Reload();
         Check("an undiscovered atom fusion is locked and shows its hint", !DroneClipCatalog.IsFound(bloom) && DroneClipCatalog.LockedLine(bloom, 0) == bloom.howTo);
