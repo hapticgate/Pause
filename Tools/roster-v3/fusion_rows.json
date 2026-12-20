@@ -1,0 +1,802 @@
+[
+ {
+  "name": "Cryo Breacher",
+  "delivery": "trap",
+  "aim": "proximity",
+  "shape": "ring of shards",
+  "cadence": "on trigger",
+  "special": "freeze solid, then shatter ring"
+ },
+ {
+  "name": "Frozen Singularity",
+  "delivery": "zone",
+  "aim": "around the drone",
+  "shape": "inward pull",
+  "cadence": "periodic",
+  "special": "pull into a stasis well, frost wave on release"
+ },
+ {
+  "name": "Cold Pulse",
+  "delivery": "zone",
+  "aim": "around the drone",
+  "shape": "standing concentric rings",
+  "cadence": "periodic",
+  "special": "rings freeze in place as barriers; crossing one freezes"
+ },
+ {
+  "name": "Glacier Warhead",
+  "delivery": "projectile",
+  "aim": "ship column",
+  "shape": "straight plough",
+  "cadence": "charge (about 6 s)",
+  "special": "pushes enemies ahead, freezes them into a clump, shatters the clump"
+ },
+ {
+  "name": "Rime Reaper",
+  "delivery": "projectile",
+  "aim": "nearest group",
+  "shape": "out and back",
+  "cadence": "periodic",
+  "special": "outward pass freezes, return pass shatters"
+ },
+ {
+  "name": "Maelstrom Blade",
+  "delivery": "projectile",
+  "aim": "radial from the drone",
+  "shape": "two-arm outward spiral",
+  "cadence": "periodic",
+  "special": "blades flung out along spiral arms, then the well pulls them (and light enemies) back in"
+ },
+ {
+  "name": "Shredder Screen",
+  "delivery": "melee",
+  "aim": "rear line",
+  "shape": "horizontal patrol line",
+  "cadence": "sustained",
+  "special": "saws patrol a line under the ship; shreds enemy shots that cross it from behind"
+ },
+ {
+  "name": "Pinwheel Breaker",
+  "delivery": "body",
+  "aim": "screen border",
+  "shape": "border lap + one cross cut",
+  "cadence": "sustained",
+  "special": "rides the screen edge like a rail; cuts across the densest group once per lap"
+ },
+ {
+  "name": "Molten Chakram",
+  "delivery": "projectile",
+  "aim": "toughest nearby",
+  "shape": "lodges in the target",
+  "cadence": "sustained",
+  "special": "embeds and grinds; bursts out and hops to a new host on death"
+ },
+ {
+  "name": "Resonance Saw",
+  "delivery": "melee",
+  "aim": "healthiest enemy anywhere",
+  "shape": "blink hops",
+  "cadence": "4-beat rhythm",
+  "special": "teleports beat by beat; 4th beat returns and rings once around the drone"
+ },
+ {
+  "name": "Tempest Cutter",
+  "delivery": "chain",
+  "aim": "toughest enemy",
+  "shape": "arc between two hovering blades",
+  "cadence": "sustained",
+  "special": "two blades bracket a target; lightning burns on the line between them"
+ },
+ {
+  "name": "Sunsaw",
+  "delivery": "zone",
+  "aim": "densest group",
+  "shape": "lobbed, then a stationary disc",
+  "cadence": "periodic",
+  "special": "thrown in a high arc, lands and grinds in place, then hops"
+ },
+ {
+  "name": "Breaker Wing",
+  "delivery": "body",
+  "aim": "ship column",
+  "shape": "dash out and back",
+  "cadence": "periodic",
+  "special": "ram that cuts through the whole lane"
+ },
+ {
+  "name": "Hailstorm Swarm",
+  "delivery": "projectile",
+  "aim": "one missile per enemy",
+  "shape": "converge on many targets",
+  "cadence": "burst",
+  "special": "all land on the same frame: mass freeze"
+ },
+ {
+  "name": "Shrapnel Wall",
+  "delivery": "projectile",
+  "aim": "behind the pack",
+  "shape": "overfly, then downward cones",
+  "cadence": "burst",
+  "special": "hits enemies from behind for bonus damage"
+ },
+ {
+  "name": "Bulwark Hive",
+  "delivery": "deployable",
+  "aim": "nearest to its anchor",
+  "shape": "out and return",
+  "cadence": "sustained",
+  "special": "pods are never used up: strike, fly home, rearm"
+ },
+ {
+  "name": "Scrapyard Swarm",
+  "delivery": "projectile",
+  "aim": "homing, and pickups",
+  "shape": "out and fetch",
+  "cadence": "sustained",
+  "special": "a missile that kills tows the drop home; deliveries add missiles"
+ },
+ {
+  "name": "Spearhead Barrage",
+  "delivery": "projectile",
+  "aim": "forward formation",
+  "shape": "V wedge that peels apart",
+  "cadence": "burst",
+  "special": "flies in formation; missiles peel off the back as they pass enemies; lead hits double"
+ },
+ {
+  "name": "Cold Sight",
+  "delivery": "beam",
+  "aim": "toughest enemy",
+  "shape": "single shot",
+  "cadence": "periodic",
+  "special": "target frozen in stopped time; all damage dealt meanwhile is banked and lands at 150%"
+ },
+ {
+  "name": "Curveshot",
+  "delivery": "beam",
+  "aim": "farthest enemy",
+  "shape": "curve",
+  "cadence": "periodic",
+  "special": "bends around what is in the way, pulls along its path"
+ },
+ {
+  "name": "Bullseye Barrage",
+  "delivery": "projectile",
+  "aim": "closest threat, any direction",
+  "shape": "swivelling airburst",
+  "cadence": "sustained",
+  "special": "marks whatever is nearest the ship, front, side or rear, and bursts on it"
+ },
+ {
+  "name": "Pulse Sniper",
+  "delivery": "beam",
+  "aim": "every enemy the ring touched",
+  "shape": "ring tags, then single shots",
+  "cadence": "one shot per beat",
+  "special": "sonar ring tags and numbers enemies; shot in order, each a crit"
+ },
+ {
+  "name": "Sunpiercer",
+  "delivery": "summon",
+  "aim": "high-value targets",
+  "shape": "needle shots; small hanging suns",
+  "cadence": "on crit",
+  "special": "each crit leaves a tiny sun that fires needles"
+ },
+ {
+  "name": "Warhawk",
+  "delivery": "support",
+  "aim": "priority target",
+  "shape": "reticle",
+  "cadence": "sustained",
+  "special": "everything you own crits against the spotted enemy; free crit shot when it dies"
+ },
+ {
+  "name": "Airburst Lattice",
+  "delivery": "trap",
+  "aim": "rising, proximity",
+  "shape": "staggered floating lattice",
+  "cadence": "periodic",
+  "special": "balloon mines hang at heights; one burst pops neighbours"
+ },
+ {
+  "name": "Siege Bastion",
+  "delivery": "trap",
+  "aim": "pause point, proximity",
+  "shape": "radial blast",
+  "cadence": "on trigger, repeating",
+  "special": "one bunker charge that rearms itself up to 5 times"
+ },
+ {
+  "name": "Scrap Trapper",
+  "delivery": "trap",
+  "aim": "enemy aim",
+  "shape": "single decoy",
+  "cadence": "periodic",
+  "special": "homing enemies and aimed shots go for the decoy, then it explodes"
+ },
+ {
+  "name": "Sapper",
+  "delivery": "trap",
+  "aim": "ahead of the ship",
+  "shape": "line of charges",
+  "cadence": "player-triggered",
+  "special": "charges do nothing until one of your shots hits them"
+ },
+ {
+  "name": "Implosion Field",
+  "delivery": "trap",
+  "aim": "proximity",
+  "shape": "inward pull, then blast",
+  "cadence": "on trigger",
+  "special": "mines suck enemies in before imploding"
+ },
+ {
+  "name": "Graviton Wave",
+  "delivery": "zone",
+  "aim": "screen-wide",
+  "shape": "lateral sweep, alternating sides",
+  "cadence": "periodic",
+  "special": "drags every enemy sideways; slams into edges or each other shock"
+ },
+ {
+  "name": "Hoard Singularity",
+  "delivery": "zone",
+  "aim": "every pickup on screen",
+  "shape": "orbiting ring of pickups",
+  "cadence": "build, then payout",
+  "special": "hoarded pickups orbit as a cutting ring; collapse pays out with a bonus and bursts"
+ },
+ {
+  "name": "Event Spear",
+  "delivery": "support",
+  "aim": "ship column",
+  "shape": "your shots converge into its wake",
+  "cadence": "periodic",
+  "special": "while the slug flies, all your shots are drawn to land where it lands"
+ },
+ {
+  "name": "Iron Curtain",
+  "delivery": "zone",
+  "aim": "full-width rows",
+  "shape": "rows that walk up the screen",
+  "cadence": "periodic",
+  "special": "creeping barrage from its anchor row to the top; an echo row follows"
+ },
+ {
+  "name": "Static Flak",
+  "delivery": "projectile",
+  "aim": "airburst near enemies",
+  "shape": "fragments that stick",
+  "cadence": "stack, then pop on the beat",
+  "special": "fragments stick as charges (5 max); the beat discharges all at once"
+ },
+ {
+  "name": "Junkyard Curtain",
+  "delivery": "projectile",
+  "aim": "nearest group",
+  "shape": "airburst sized by the wreck",
+  "cadence": "on kill",
+  "special": "grabs each wreck and fires it as a shell; bigger kill, bigger burst"
+ },
+ {
+  "name": "Detonation Curtain",
+  "delivery": "projectile",
+  "aim": "ship column",
+  "shape": "one big shell",
+  "cadence": "player-timed",
+  "special": "bursts the moment you pause, wherever it is"
+ },
+ {
+  "name": "Phalanx",
+  "delivery": "summon",
+  "aim": "five parallel lanes",
+  "shape": "comb of shots, line abreast",
+  "cadence": "synchronised volleys",
+  "special": "four armoured wingman pods in a wide rank beside the ship; rammers break on them"
+ },
+ {
+  "name": "Siege Engine",
+  "delivery": "deployable",
+  "aim": "ship's current column (you aim)",
+  "shape": "high lob",
+  "cadence": "periodic (4 s)",
+  "special": "anchored gun aimed by where you fly; hit cracks armour: +25% damage taken for 3 s"
+ },
+ {
+  "name": "Permafrost Gatling",
+  "delivery": "projectile",
+  "aim": "forward",
+  "shape": "stream; stored avalanche",
+  "cadence": "sustained + released on un-pause",
+  "special": "keeps firing while paused; rounds hang frozen and release together"
+ },
+ {
+  "name": "Volley Wing",
+  "delivery": "projectile",
+  "aim": "forward, then homing",
+  "shape": "stream, then ripple salvo",
+  "cadence": "build and spend",
+  "special": "hits fill a visible drum; full drum fires 12 micro-missiles"
+ },
+ {
+  "name": "Carpet Bomber",
+  "delivery": "body",
+  "aim": "top row",
+  "shape": "horizontal pass, line of blasts",
+  "cadence": "periodic",
+  "special": "leaves the ship, strafes across the top, bombs go off in sequence"
+ },
+ {
+  "name": "Bastion Wing",
+  "delivery": "projectile",
+  "aim": "forward fan",
+  "shape": "1 to 6 streams",
+  "cadence": "sustained, scaling",
+  "special": "each enemy shot that grazes the ship bolts on a plate and spins up a barrel"
+ },
+ {
+  "name": "Dawn Gatling",
+  "delivery": "projectile",
+  "aim": "farthest row",
+  "shape": "lobbed arc that rains down",
+  "cadence": "sustained",
+  "special": "indirect fire that skips the front line"
+ },
+ {
+  "name": "Rustfire Wing",
+  "delivery": "projectile",
+  "aim": "forward",
+  "shape": "stream",
+  "cadence": "sustained",
+  "special": "rust stacks (10); a fully rusted enemy bursts into dust shrapnel on death; chips dust off bosses"
+ },
+ {
+  "name": "Ordnance Wing",
+  "delivery": "projectile",
+  "aim": "any enemy under 30% health",
+  "shape": "stream + one finishing missile",
+  "cadence": "conditional",
+  "special": "warhead launches at whatever drops below the threshold; a kill reloads it"
+ },
+ {
+  "name": "Glacier Ball",
+  "delivery": "body",
+  "aim": "bouncing",
+  "shape": "ice trail lines",
+  "cadence": "sustained",
+  "special": "path freezes into a track; crossing its own track shatters the whole track"
+ },
+ {
+  "name": "Bumper Swarm",
+  "delivery": "body",
+  "aim": "bouncing",
+  "shape": "splits in two",
+  "cadence": "cycle",
+  "special": "every 5th bounce splits the ball (6 max); they merge again after 6 s"
+ },
+ {
+  "name": "Rolling Thunder",
+  "delivery": "body",
+  "aim": "mines laid at your turns",
+  "shape": "bounces off explosive bumpers",
+  "cadence": "sustained",
+  "special": "the ball detonates your inert mines and is kicked at double speed toward an enemy"
+ },
+ {
+  "name": "Slingshot",
+  "delivery": "body",
+  "aim": "heaviest enemy",
+  "shape": "curved sling",
+  "cadence": "charge, then release",
+  "special": "winds up around the ship, slings around the heaviest enemy dragging small ones in its wake"
+ },
+ {
+  "name": "Rampart Ball",
+  "delivery": "body",
+  "aim": "line between ship and post",
+  "shape": "rally line",
+  "cadence": "sustained, speeding up",
+  "special": "ball rallies between a post dropped at the pause point and the ship; you sweep the line"
+ },
+ {
+  "name": "Whirlwind Reaper",
+  "delivery": "melee",
+  "aim": "around the ship",
+  "shape": "swinging flail",
+  "cadence": "sustained, driven by movement",
+  "special": "scythe-ball on a plasma chain that swings with the ship's motion"
+ },
+ {
+  "name": "Resonance Ball",
+  "delivery": "body",
+  "aim": "bouncing",
+  "shape": "bounces, then pierces with a V wake",
+  "cadence": "build-up cycle",
+  "special": "10 bounces to break resonance; then pierces through enemies for 3 s"
+ },
+ {
+  "name": "Ricochet Rail",
+  "delivery": "beam",
+  "aim": "angle that crosses most enemies",
+  "shape": "zig-zag bank line",
+  "cadence": "charge",
+  "special": "one slug banks off the screen edges three times; the whole line pierces"
+ },
+ {
+  "name": "Greedball",
+  "delivery": "body",
+  "aim": "pickups",
+  "shape": "pickup-to-pickup path",
+  "cadence": "sustained",
+  "special": "bounces from pickup to pickup, collecting them and hitting what is between"
+ },
+ {
+  "name": "Wrecking Ball",
+  "delivery": "body",
+  "aim": "bouncing",
+  "shape": "grows each bounce",
+  "cadence": "5-count",
+  "special": "five pips; grows per bounce; the fifth bounce is one large blast"
+ },
+ {
+  "name": "Napalm Swarm",
+  "delivery": "projectile",
+  "aim": "densest group",
+  "shape": "encircle, then close inward",
+  "cadence": "burst",
+  "special": "missiles ring the group and all turn in at once"
+ },
+ {
+  "name": "Pyre Eye",
+  "delivery": "beam",
+  "aim": "first enemy in line",
+  "shape": "pierces only on a kill",
+  "cadence": "periodic",
+  "special": "leftover damage carries on to the next enemy, hotter each time, until one survives"
+ },
+ {
+  "name": "Napalm Field",
+  "delivery": "trap",
+  "aim": "laid at your turns",
+  "shape": "pools that merge",
+  "cadence": "on trigger",
+  "special": "tripped mines melt into lava; touching pools merge and grow"
+ },
+ {
+  "name": "Accretion Disc",
+  "delivery": "zone",
+  "aim": "aura contact, then the nearest big enemy",
+  "shape": "captured orbit, then thrown",
+  "cadence": "sustained",
+  "special": "small enemies are captured into a burning orbit (4 max) and flung as fireballs"
+ },
+ {
+  "name": "Dragonbreath",
+  "delivery": "zone",
+  "aim": "short forward cone",
+  "shape": "cone",
+  "cadence": "sustained",
+  "special": "damage rises the closer the target is; triple at point-blank"
+ },
+ {
+  "name": "Wildfire Scythe",
+  "delivery": "melee",
+  "aim": "the ship's own path",
+  "shape": "drawn trail",
+  "cadence": "sustained, driven by movement",
+  "special": "the path you just flew becomes a burning cut line for 2 s"
+ },
+ {
+  "name": "Corona Burst",
+  "delivery": "zone",
+  "aim": "around the ship, mid range",
+  "shape": "closed loops",
+  "cadence": "rhythmic",
+  "special": "arcs of fire leave the aura, curve out and return, two at a time, rotating"
+ },
+ {
+  "name": "Thermal Lance",
+  "delivery": "beam",
+  "aim": "short, forward",
+  "shape": "continuous torch",
+  "cadence": "sustained",
+  "special": "damage climbs while it stays on one target; ignores armour"
+ },
+ {
+  "name": "Firestorm",
+  "delivery": "chain",
+  "aim": "burning enemies only",
+  "shape": "bolts from above",
+  "cadence": "sustained",
+  "special": "lightning strikes only what is burning and spreads the fire with each strike"
+ },
+ {
+  "name": "Smelter Fleet",
+  "delivery": "zone",
+  "aim": "the ship's aura",
+  "shape": "aura that grows",
+  "cadence": "on kill",
+  "special": "kills in the aura leave slag; each slag collected is dust and widens the aura for 6 s (x5)"
+ },
+ {
+  "name": "Reaper Swarm",
+  "delivery": "melee",
+  "aim": "melee arc; wisps home",
+  "shape": "arc + seekers",
+  "cadence": "on kill",
+  "special": "each scythe kill releases a homing wisp; a wisp kill releases another (8 max)"
+ },
+ {
+  "name": "Void Scythe",
+  "delivery": "melee",
+  "aim": "near the ship",
+  "shape": "vertical rift",
+  "cadence": "periodic",
+  "special": "small enemies touching the rift are thrown back to the top of the screen"
+ },
+ {
+  "name": "Grim Bulwark",
+  "delivery": "deployable",
+  "aim": "around its anchor",
+  "shape": "rotating arm",
+  "cadence": "sustained",
+  "special": "anchors at the pause point and swings full circles there"
+ },
+ {
+  "name": "Razor Gatling",
+  "delivery": "projectile",
+  "aim": "forward",
+  "shape": "crescents that widen with range",
+  "cadence": "sustained",
+  "special": "thin near the ship, a lane and a half wide at the top"
+ },
+ {
+  "name": "Resonant Reaper",
+  "delivery": "melee",
+  "aim": "all round the ship",
+  "shape": "rotating hand",
+  "cadence": "sustained, rhythmic",
+  "special": "one long thin crescent turns like a radar hand; throws a wave each time it points ahead"
+ },
+ {
+  "name": "Eclipse Scythe",
+  "delivery": "melee",
+  "aim": "upper half, full width",
+  "shape": "one full-width crescent",
+  "cadence": "charge (5 s)",
+  "special": "telegraphed chop; dark centre takes triple, bright rim only ignites"
+ },
+ {
+  "name": "Harvester",
+  "delivery": "melee",
+  "aim": "around the ship",
+  "shape": "wide arc",
+  "cadence": "triggered by pickups",
+  "special": "every 5th pickup swings the scythe; reaped enemies drop pickups that fly home"
+ },
+ {
+  "name": "Singularity Rail",
+  "delivery": "beam",
+  "aim": "its lane",
+  "shape": "line, with a well at the end",
+  "cadence": "charge",
+  "special": "the well pulls enemies sideways into the lane, lining them up for the next shot"
+ },
+ {
+  "name": "Citadel Cannon",
+  "delivery": "deployable",
+  "aim": "a horizontal row",
+  "shape": "full-width sideways line",
+  "cadence": "charge",
+  "special": "fires across the screen from its anchor; an echo ghost at the previous anchor fires too"
+ },
+ {
+  "name": "Coilgun",
+  "delivery": "beam",
+  "aim": "its lane",
+  "shape": "3-slug burst, small rings",
+  "cadence": "burst",
+  "special": "each slug ends in an EMP ring: enemies caught cannot fire for 2 s"
+ },
+ {
+  "name": "Sunlance",
+  "delivery": "zone",
+  "aim": "a new lane each shot",
+  "shape": "lingering column",
+  "cadence": "charge",
+  "special": "the lane stays scorching for 3 s; shots step across the screen"
+ },
+ {
+  "name": "Blizzard Front",
+  "delivery": "zone",
+  "aim": "top band of the screen",
+  "shape": "horizontal band",
+  "cadence": "sustained",
+  "special": "enemies arrive slowed, their shots crawl inside it; lingerers freeze and draw a bolt"
+ },
+ {
+  "name": "Lightning Rod",
+  "delivery": "chain",
+  "aim": "toughest enemy",
+  "shape": "zaps radiating from the host",
+  "cadence": "sustained",
+  "special": "the rodded enemy becomes a tesla coil that shocks its own neighbours"
+ },
+ {
+  "name": "Stormwall",
+  "delivery": "zone",
+  "aim": "behind the ship; enemies that fire",
+  "shape": "trailing cloud",
+  "cadence": "reactive",
+  "special": "a storm cloud trails the tail; every enemy shot through it is answered with a bolt at the shooter"
+ },
+ {
+  "name": "Thunder Gatling",
+  "delivery": "projectile",
+  "aim": "forward",
+  "shape": "branching tree",
+  "cadence": "sustained",
+  "special": "every 4th round forks twice on hit, growing a lightning tree behind the first target"
+ },
+ {
+  "name": "Ball Lightning",
+  "delivery": "summon",
+  "aim": "densest group",
+  "shape": "drifting orb with 3 tethers",
+  "cadence": "sustained",
+  "special": "a slow orb roams on its own and holds shock tethers on the 3 nearest"
+ },
+ {
+  "name": "Thunderblade",
+  "delivery": "melee",
+  "aim": "near the ship",
+  "shape": "arc",
+  "cadence": "sustained",
+  "special": "a slash that hits 3 or more at once stuns every enemy on screen for 0.4 s"
+ },
+ {
+  "name": "Bolt Cannon",
+  "delivery": "beam",
+  "aim": "the column with the most enemies",
+  "shape": "full vertical column",
+  "cadence": "charge",
+  "special": "fires into the storm; the bolt comes down on the best column, marked first"
+ },
+ {
+  "name": "Sunstorm",
+  "delivery": "zone",
+  "aim": "random columns among the enemies",
+  "shape": "falling meteors",
+  "cadence": "5 s window",
+  "special": "a sun lobbed into the cloud makes it drop slow fire-meteors, each with a shadow"
+ },
+ {
+  "name": "Squall Line",
+  "delivery": "chain",
+  "aim": "the row closest to the ship",
+  "shape": "bolts + a shove",
+  "cadence": "periodic (2 s)",
+  "special": "strikes the 3 nearest enemies and pushes that front row back up the screen"
+ },
+ {
+  "name": "Thermal Shatter",
+  "delivery": "projectile",
+  "aim": "aimed",
+  "shape": "alternating shots",
+  "cadence": "sustained",
+  "special": "fire on a frozen enemy shatters it for area damage"
+ },
+ {
+  "name": "Sunburst Flak",
+  "delivery": "zone",
+  "aim": "lobbed high",
+  "shape": "descending cone of light",
+  "cadence": "periodic",
+  "special": "flare bursts high and sinks for 4 s, burning what is under it"
+ },
+ {
+  "name": "Supernova Beacon",
+  "delivery": "zone",
+  "aim": "screen-wide",
+  "shape": "one thin ring",
+  "cadence": "charged by kills",
+  "special": "its star grows with every kill by anything you own; at 20 it goes nova"
+ },
+ {
+  "name": "Sunspear",
+  "delivery": "projectile",
+  "aim": "forward",
+  "shape": "spear shots that lengthen",
+  "cadence": "sustained, streak-based",
+  "special": "each kill within 1.5 s adds a ray (6 max): longer, hotter shots; a dropped streak resets"
+ },
+ {
+  "name": "Glacial Prism",
+  "delivery": "beam",
+  "aim": "first enemy hit, then fans",
+  "shape": "recursive fan",
+  "cadence": "sustained",
+  "special": "a frozen enemy becomes a new prism: the beam splits again from it, twice"
+ },
+ {
+  "name": "Lens Collapse",
+  "delivery": "beam",
+  "aim": "densest group",
+  "shape": "turning wheel of 6 short rays",
+  "cadence": "periodic",
+  "special": "beams are fired into a lens-well placed among enemies and exit from there"
+ },
+ {
+  "name": "Crystal Citadel",
+  "delivery": "support",
+  "aim": "the pause point",
+  "shape": "fan of 3 from the pylon",
+  "cadence": "passive",
+  "special": "any of your shots passing through the pylon split into three"
+ },
+ {
+  "name": "Aurora",
+  "delivery": "zone",
+  "aim": "upper screen",
+  "shape": "3 sweeping discs",
+  "cadence": "sustained",
+  "special": "the ship's burn aura is projected forward as three searchlight discs"
+ },
+ {
+  "name": "Harmonic Lattice",
+  "delivery": "beam",
+  "aim": "a grid across the screen",
+  "shape": "2 vertical + 2 horizontal lines",
+  "cadence": "rhythmic",
+  "special": "lines shown faintly before firing; crossing points deal double"
+ },
+ {
+  "name": "Lightning Prism",
+  "delivery": "chain",
+  "aim": "nearest, then jumps",
+  "shape": "chain",
+  "cadence": "periodic",
+  "special": "each jump is 25% stronger instead of weaker (6 jumps); last target thunderclaps"
+ },
+ {
+  "name": "Heliograph",
+  "delivery": "beam",
+  "aim": "priority target",
+  "shape": "3 converging lines",
+  "cadence": "sustained",
+  "special": "three beams from wide apart meet at a focus: triple there, light damage on the way"
+ },
+ {
+  "name": "Corsair",
+  "delivery": "projectile",
+  "aim": "an enemy gunner",
+  "shape": "grapple line",
+  "cadence": "periodic",
+  "special": "boards an enemy: it fires on its own side for 5 s, then is scuttled for loot"
+ },
+ {
+  "name": "Recycler Bomb",
+  "delivery": "projectile",
+  "aim": "where enemy shots are thickest",
+  "shape": "one big blast",
+  "cadence": "long reload (10 s)",
+  "special": "the blast converts every enemy shot inside it into dust flecks"
+ },
+ {
+  "name": "Drumbeat",
+  "delivery": "support",
+  "aim": "forward",
+  "shape": "4-beat bar",
+  "cadence": "rhythmic",
+  "special": "on each downbeat every drone you own fires one free extra attack"
+ },
+ {
+  "name": "Lancehead",
+  "delivery": "projectile",
+  "aim": "ship column",
+  "shape": "impact, then a forward cone",
+  "cadence": "periodic",
+  "special": "shaped charge: the blast fans upward from the hit point instead of a circle"
+ }
+]
