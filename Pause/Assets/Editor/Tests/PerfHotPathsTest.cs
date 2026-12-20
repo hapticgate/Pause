@@ -84,7 +84,7 @@ public static class PerfHotPathsTest
         var c = DroneLooks.Bolt(DroneType.Gunner, true, true);
         Check("bolts of different types share one texture (one draw call a squad, not one a type)", a.texture == b.texture && b.texture == c.texture);
         Check("... each in its own window of it, not overlapping", !a.rect.Overlaps(b.rect) && !a.rect.Overlaps(c.rect) && !b.rect.Overlaps(c.rect));
-        var px = SpritePacker.PixelsOf(a);
+        var px = PackedPixels.Of(a);
         int opaque = 0;
         foreach (var p in px) if (p.a > 0) opaque++;
         Check("a packed bolt keeps its drawing", px.Length == (int)(a.rect.width * a.rect.height) && opaque > 0);
@@ -127,5 +127,18 @@ public static class PerfHotPathsTest
         PrefsSaver.SaveNow();
         PrefsSaver.MarkDirty();
         Check("the default call (menus, tests) keeps the old timing", PrefsSaver.SaveIfDue(Time.unscaledTime + PrefsSaver.SaveInterval + 1f));
+    }
+}
+
+// A packed sprite's own pixels (a window of its page). Tests only: the game never reads pixels back (PerfHitchTest).
+public static class PackedPixels
+{
+    public static Color32[] Of(Sprite s)
+    {
+        var r = s.rect;
+        var c = s.texture.GetPixels((int)r.x, (int)r.y, (int)r.width, (int)r.height);
+        var o = new Color32[c.Length];
+        for (int i = 0; i < c.Length; i++) o[i] = c[i];
+        return o;
     }
 }

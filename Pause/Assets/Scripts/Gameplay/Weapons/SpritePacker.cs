@@ -49,20 +49,6 @@ public static class SpritePacker
         return s;
     }
 
-    // The sprite's own pixels (a packed sprite is a window of its page).
-    public static Color32[] PixelsOf(Sprite s)
-    {
-        var r = s.rect;
-        return ToColor32(s.texture.GetPixels((int)r.x, (int)r.y, (int)r.width, (int)r.height));
-    }
-
-    static Color32[] ToColor32(Color[] c)
-    {
-        var o = new Color32[c.Length];
-        for (int i = 0; i < c.Length; i++) o[i] = c[i];
-        return o;
-    }
-
     static Page Place(int w, int h, FilterMode filter)
     {
         for (int i = 0; i < pages.Count; i++)

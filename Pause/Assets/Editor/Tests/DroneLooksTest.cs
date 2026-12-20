@@ -48,7 +48,7 @@ public static class DroneLooksTest
 
     static string Mask(Sprite s)
     {
-        var px = SpritePacker.PixelsOf(s);
+        var px = PackedPixels.Of(s);
         var sb = new System.Text.StringBuilder(px.Length + 8);
         sb.Append((int)s.rect.width).Append('x').Append((int)s.rect.height).Append(':');
         foreach (var p in px) sb.Append(p.a > 200 ? (char)('a' + (p.r >> 5) + (p.g >> 5) * 8 % 26) : '.');
@@ -58,7 +58,7 @@ public static class DroneLooksTest
     static int Opaque(Sprite s)
     {
         int n = 0;
-        foreach (var p in SpritePacker.PixelsOf(s)) if (p.a > 0) n++;
+        foreach (var p in PackedPixels.Of(s)) if (p.a > 0) n++;
         return n;
     }
 
@@ -84,11 +84,11 @@ public static class DroneLooksTest
         var mastery = DroneLooks.Bolt(DroneType.Gunner, true, false);
         Check("a mastery bolt is drawn bigger, with a trim round the ink", mastery.rect.width > plain.rect.width && Opaque(mastery) > Opaque(plain));
         bool gold = false;
-        foreach (var px in SpritePacker.PixelsOf(mastery)) if (px.a == 150 && px.r > 240 && px.b < 120) { gold = true; break; }
+        foreach (var px in PackedPixels.Of(mastery)) if (px.a == 150 && px.r > 240 && px.b < 120) { gold = true; break; }
         Check("a mastery bolt's trim is the Mastery gold (not the bolt's own colour)", gold);
         Check("bolts are cached (the same sprite every call)", DroneLooks.Bolt(DroneType.Gunner, false, false) == plain && DroneLooks.CritBolt(false) == DroneLooks.CritBolt(false));
-        var hot = SpritePacker.PixelsOf(DroneLooks.Bolt(DroneType.Hyperdrive, false, true));
-        var cold = SpritePacker.PixelsOf(DroneLooks.Bolt(DroneType.Hyperdrive, false, false));
+        var hot = PackedPixels.Of(DroneLooks.Bolt(DroneType.Hyperdrive, false, true));
+        var cold = PackedPixels.Of(DroneLooks.Bolt(DroneType.Hyperdrive, false, false));
         long hs = 0, cs = 0;
         for (int i = 0; i < hot.Length; i++) { if (hot[i].a == 255) hs += hot[i].b; if (cold[i].a == 255) cs += cold[i].b; }
         Check("the hot bolt runs whiter", hs > cs);
