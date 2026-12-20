@@ -402,6 +402,7 @@ public static class DeveloperMenuTest
             Add<VibrationOptions>("~VibrationOptions");
             Add<PerchOptions>("~PerchOptions");
             Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
+            Add<DamageNumbersOptions>("~DamageNumbersOptions");
             Add<SoundOptions>("~SoundOptions");
             Add<UltimateOptions>("~UltimateOptions");
             Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");

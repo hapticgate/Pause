@@ -764,6 +764,7 @@ public class collisionDetection : MonoBehaviour {
         boostTimer -= Time.deltaTime;
         TickCloak(Time.deltaTime);
         PlayerInvuln.Tick(Time.deltaTime);
+        PlayerInvuln.TickUnscaled(Time.unscaledDeltaTime);   // (the pause-jump window: real time of a running frame)
 
         // Flash / Speedster / Super Sonic: the cap and the limit break of a
         // real run (SpeedMilestones), once each per run.

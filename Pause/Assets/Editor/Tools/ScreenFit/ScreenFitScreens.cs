@@ -599,6 +599,7 @@ public static class ScreenFitScreens
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
+        Add<DamageNumbersOptions>("~DamageNumbersOptions");
         Add<SoundOptions>("~SoundOptions");
         Add<UltimateOptions>("~UltimateOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
@@ -632,6 +633,7 @@ public static class ScreenFitScreens
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
+        Add<DamageNumbersOptions>("~DamageNumbersOptions");
         Add<SoundOptions>("~SoundOptions");
         Add<UltimateOptions>("~UltimateOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");

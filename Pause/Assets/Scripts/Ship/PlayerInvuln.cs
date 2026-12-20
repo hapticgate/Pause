@@ -35,10 +35,30 @@ public static class PlayerInvuln
     public const float GhostAlpha = .18f;
 
     static float remaining;
+    // THE PAUSE-JUMP SAFE WINDOW (PauseAttackTuning.SafeSeconds, flag enemy_hp_bars): the ship is untouchable for a quarter of a second after the
+    // resume, with a faint flicker, so it can get back in position. It runs on UNSCALED time of running frames only (the frozen pause does not
+    // spend it, the resume slow-mo does not stretch it), beside the post-hit clock: the ship is safe while either runs.
+    static float pauseSafe;
 
     // World seconds of post-hit invulnerability left (0 when off).
     public static float Remaining { get { return remaining; } }
-    public static bool Active { get { return remaining > 0f; } }
+    public static bool Active { get { return remaining > 0f || pauseSafe > 0f; } }
+    // Seconds of the pause-jump window left (0 when off).
+    public static float PauseSafeRemaining { get { return pauseSafe; } }
+    public static bool PauseSafeActive { get { return pauseSafe > 0f; } }
+
+    // A pause jump just landed: start the window (never shortens one running). A no-op with the flag off.
+    public static void BeginPauseSafe()
+    {
+        if (!PauseAttackTuning.Active) return;
+        pauseSafe = Mathf.Max(pauseSafe, PauseAttackTuning.SafeSeconds);
+    }
+
+    // Runs the pause window down by real (unscaled) time of a running-world frame; clamps at zero.
+    public static void TickUnscaled(float dt)
+    {
+        if (pauseSafe > 0f && dt > 0f) pauseSafe = Mathf.Max(0f, pauseSafe - dt);
+    }
 
     // A heart was lost (not the last): start, or refresh, the window.
     public static void BeginPostHit() { Begin(PostHitInvulnSeconds); }
@@ -55,7 +75,7 @@ public static class PlayerInvuln
         if (remaining > 0f && dt > 0f) remaining = Mathf.Max(0f, remaining - dt);
     }
 
-    public static void Reset() { remaining = 0f; }
+    public static void Reset() { remaining = 0f; pauseSafe = 0f; }
 
     // The hull's alpha this frame. Solid when off, and while the blue-atom
     // shield is up (the bubble already says "protected").
@@ -64,6 +84,7 @@ public static class PlayerInvuln
         get
         {
             if (!Active || collisionDetection.atomCheck) return 1f;
+            if (remaining <= 0f) return PauseSafeAlpha(PauseAttackTuning.SafeSeconds - pauseSafe);   // only the quiet pause window: a faint flicker
             return Alpha(PostHitInvulnSeconds - remaining);
         }
     }
@@ -87,6 +108,13 @@ public static class PlayerInvuln
         // so the last half-beat is the ghost one and the end snaps solid.
         float phase = elapsed * (StartBlinkHz + (EndBlinkHz - StartBlinkHz) * elapsed / (2f * D));
         return Frac(phase) < .5f ? 1f : GhostAlpha;
+    }
+
+    // The faint flicker of the pause-jump window, `elapsed` seconds in: the hull dips to FlickerLow and back at FlickerHz, never near invisible. Pure (tests).
+    public static float PauseSafeAlpha(float elapsed)
+    {
+        if (elapsed < 0f || elapsed >= PauseAttackTuning.SafeSeconds) return 1f;
+        return Frac(elapsed * PauseAttackTuning.FlickerHz) < .5f ? 1f : PauseAttackTuning.FlickerLow;
     }
 
     // Strobe frequency at `elapsed` (for tests: it slows toward the end).

@@ -24,7 +24,8 @@ public class TeleportFx : MonoBehaviour
     {
         // a nudge is not a jump -- but a pause jump aimed at an elite always
         // connects, however short (EliteShip.TeleportStrike: one heart, PAUSE BLOCKED)
-        if (Vector3.Distance(from, to) < MinimumJump) { StrikeElites(to); return; }
+        if (Vector3.Distance(from, to) < MinimumJump) { if (StrikeElites(to) > 0) PlayerInvuln.BeginPauseSafe(); return; }
+        PlayerInvuln.BeginPauseSafe();   // the safe window after a pause jump (PauseAttackTuning; no-op with enemy_hp_bars off)
 
         Ensure();
         PlaySound();
@@ -146,6 +147,7 @@ public class TeleportFx : MonoBehaviour
         Physics2D.SyncTransforms();
         int n = Physics2D.OverlapCircle(at, BlastRadius, everything, landedOn);
         int kills = 0;
+        bool bossHit = false;
         for (int i = 0; i < n; i++)
         {
             var col = landedOn[i];
@@ -153,7 +155,16 @@ public class TeleportFx : MonoBehaviour
             var go = col.gameObject;
             if (!ClearTarget.IsHazard(go)) continue;
             if (EliteShip.TeleportStrike(go, at)) continue;   // an elite loses a heart; its shot is erased
-            if (go.GetComponent<IShipAttackTarget>() != null) continue;   // the boss body
+            if (go.GetComponent<IShipAttackTarget>() != null)   // the boss body
+            {
+                // the pause rules (enemy_hp_bars): the blink costs the boss PauseAttackTuning.BossShare of its max HP, once per jump
+                if (!bossHit && PauseAttackTuning.Active && go.GetComponentInParent<BossActor>() != null)
+                {
+                    var encounter = BossEncounter.Instance;
+                    if (encounter != null && encounter.PauseHit(at)) bossHit = true;
+                }
+                continue;
+            }
             if (ShipAttackHits.AlreadyHit(go) || SeenBefore(go, i)) continue;
             Erase(go);
             kills++;

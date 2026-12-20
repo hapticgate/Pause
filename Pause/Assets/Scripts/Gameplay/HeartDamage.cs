@@ -9,5 +9,6 @@ public static class HeartDamage
     public static int Units(float hearts) => hearts <= 0f ? 0 : Mathf.CeilToInt(hearts * PerHeart - .0001f);
     public static int WholeHearts(int units) => (Mathf.Max(0, units) + PerHeart - 1) / PerHeart;
     public static float Hearts(int units) => Mathf.Max(0, units) * Quarter;
-    public static float InQuarters(float hearts) => Hearts(Units(hearts));
+    // A shot's damage as it is dealt: rounded UP to a quarter heart, or (enemy health bars: exact HP) as it is, the remainder carried by the target.
+    public static float InQuarters(float hearts) => EnemyHp.Bars ? Mathf.Max(0f, hearts) : Hearts(Units(hearts));
 }

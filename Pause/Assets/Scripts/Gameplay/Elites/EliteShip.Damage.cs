@@ -27,7 +27,7 @@ public partial class EliteShip
         bool pierce = GravityRunTuning.GunsPierceShields && RushHeld && cause == EliteDamage.PlayerWeapon;
         if (Attack != null && !pierce && Attack.Absorbs(cause, at)) return false;
         int before = Hearts;
-        int units = HeartDamage.Units(amount);
+        int units = UnitsFor(amount);
         if (Shell.Any)
         {
             int broken;
@@ -45,6 +45,7 @@ public partial class EliteShip
         Vector2 away = (Vector2)transform.position - (Vector2)at;
         if (away.sqrMagnitude > 1e-6f) velocity += away.normalized * 1.5f;
         if (heartsView != null) heartsView.Refresh();
+        if (Bar != null) Bar.Refresh();   // (health bar: drawn on a hit only)
         EliteSystem.Fx.Sparks(at, Def.HeartColor, 6);
         if (Hearts <= 0) Die(cause);
         else if (Hearts < before) HeartLost(at);
@@ -160,6 +161,7 @@ public partial class EliteShip
         if (footprint != null) footprint.enabled = false;
         if (Attack != null) { Attack.OnDeath(); Attack.End(); }
         EliteRewards.Pay(this);
+        if (barMode) DamageNumbers.EliteOrBossKill(Mathf.Max(lastHitHp, 1f), transform.position);   // (the kill's number: only elites and bosses show one)
         if (Died != null) Died(this, cause, LastHitBy);
         EliteDeath.Play(this, cause);
         // Brought down by the pilot: it may set off a DEATH COMBO.
@@ -212,7 +214,10 @@ public partial class EliteShip
         {
             if (!elite.InPlay) return true;
             if (elite.blinkGuard > 1e-4f) { BlinksGuarded++; return true; }
-            bool hit = elite.TakeHit(EliteDamage.Teleport, at, TeleportHearts);
+            // (the pause rules, enemy_hp_bars: a fixed share of its max HP per hit; else the old two hearts)
+            bool hit = elite.barMode && PauseAttackTuning.Active
+                ? elite.TakeHeartDamage(EliteDamage.Teleport, at, PauseAttackTuning.EliteHpDamage(elite.MaxHp) / EnemyHp.PerHeart)
+                : elite.TakeHit(EliteDamage.Teleport, at, TeleportHearts);
             if (hit) elite.blinkGuard = BlinkGuardSeconds;
             if (elite != null && elite.State != EliteState.Dead)
             {

@@ -449,6 +449,7 @@ public static class AllTests
         ("ThrusterTest", ThrusterTest.Execute),
         ("TallScreenTest", TallScreenTest.Execute),
         ("TeleportKillTest", TeleportKillTest.Execute),
+        ("EnemyHpBarsTest", EnemyHpBarsTest.Execute),
         ("TitleScreenTrafficTest", TitleScreenTrafficTest.Execute),
         ("TitleScreenCombatTest", TitleScreenCombatTest.Execute),
         ("TitleScreenEliteTest", TitleScreenEliteTest.Execute),

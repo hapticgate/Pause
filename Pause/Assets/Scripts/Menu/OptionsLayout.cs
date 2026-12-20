@@ -21,10 +21,11 @@ public static class OptionsLayout
     // Rows are 88 tall plus 6 units of touch padding top and bottom, so they sit 102 apart (tap rects never touch).
     // (1.3.0: the ULTIMATE row joined the switches, so everything from the sound switches up moved one pitch higher)
     public const float RowPitch = 102f;
-    public const float LeaderboardY = 667f + RowPitch;
-    public const float SwitchesHeadingY = 606f + RowPitch;
+    public const float LeaderboardY = 667f + 2f * RowPitch;
+    public const float SwitchesHeadingY = 606f + 2f * RowPitch;
     // The SHIP PERCH block (title + buttons, then the distance slider right under them) sits between the two groups.
-    public const float VibrationY = 539f + RowPitch, UpgradeY = 437f + RowPitch, SoundSwitchY = 335f + RowPitch, UltimateY = 335f;
+    // (the DAMAGE NUMBERS switch joined between UPGRADE OFFERS and the sound switches: everything above it moved one pitch higher)
+    public const float VibrationY = 539f + 2f * RowPitch, UpgradeY = 437f + 2f * RowPitch, DamageNumbersY = 437f + RowPitch, SoundSwitchY = 335f + RowPitch, UltimateY = 335f;
     public const float PerchDirectionY = 215f, PerchSliderY = 104f;
     public const float SlidersHeadingY = 22f;
     public const float SoundSliderY = -47f;
@@ -34,7 +35,7 @@ public static class OptionsLayout
     // The order a player meets the rows in, for the layout tests.
     public static readonly string[] SwitchRows =
     {
-        VibrationOptions.RowName, UpgradeOfferOptions.RowName, SoundOptions.RowName, SoundOptions.MusicRowName,
+        VibrationOptions.RowName, UpgradeOfferOptions.RowName, DamageNumbersOptions.RowName, SoundOptions.RowName, SoundOptions.MusicRowName,
         UltimateOptions.RowName,
     };
     public static readonly string[] SliderRows = { SoundOptions.EffectsSliderName, SoundOptions.MusicSliderName };
