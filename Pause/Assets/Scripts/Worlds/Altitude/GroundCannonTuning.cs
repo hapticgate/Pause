@@ -67,13 +67,16 @@ public sealed class CannonDef
     public float[] tubes = GroundCannonTuning.Single;
     public int Tubes => tubes != null && tubes.Length > 0 ? tubes.Length : 1;
     public float TubeX(int k) { return tubes != null && tubes.Length > 0 ? tubes[((k % tubes.Length) + tubes.Length) % tubes.Length] : 0f; }
-    public string Art => "Altitude/" + world.ToLowerInvariant() + "_cannon_" + index;
+    // The world whose cannon art this one wears (Spire borrows Desert's until its own): null = its own world.
+    public string artWorld;
+    string ArtKey => (artWorld ?? world).ToLowerInvariant();
+    public string Art => "Altitude/" + ArtKey + "_cannon_" + index;
     public string BaseArt => Art + "_base";       // 128 x 128: the mount, no barrel
     public string TurretArt => Art + "_turret";   // TurretFrames x 192 (GroundCannonTuning.Frame*: idle, hum, aim, charge, glint, fire, cool, wreck); pivot at the cell's centre; a long barrel drawn pointing up (it overhangs the base), a battery's tube mouths down (ArtUp)
-    public string PadArt => "Altitude/" + world.ToLowerInvariant() + "_pad";   // 192 x 192: the emplacement footprint, soft-edged, of the ground's own material
+    public string PadArt => "Altitude/" + ArtKey + "_pad";   // 192 x 192: the emplacement footprint, soft-edged, of the ground's own material
     public string AfloatPadArt => PadArt + "_afloat";   // ... and, where the world has one (Tide), the moored floating platform a cannon on water stands on
-    public string ShellArt => "Altitude/" + world.ToLowerInvariant() + "_round_" + index;
-    public string FlashArt => "Altitude/" + world.ToLowerInvariant() + "_flash";
+    public string ShellArt => "Altitude/" + ArtKey + "_round_" + index;
+    public string FlashArt => "Altitude/" + ArtKey + "_flash";
 }
 
 public static class GroundCannonTuning
@@ -263,10 +266,10 @@ public static class GroundCannonTuning
     // the median "house-sized" painted structure, the largest of that kind (a small warehouse, a ruin, a rig), and the cannon's
     // base -- about one house, a small warehouse at most.
     //                                   Frost  Verdant  Ember  Tide  Storm  Desert
-    static readonly float[] HousePx = {  27f,   42f,     60f,   50f,  77f,   50f };
-    static readonly float[] LargePx = {  45f,   62f,     118f,  75f,  95f,   73f };
-    static readonly float[] BasePx =  {  27f,   35f,     44f,   40f,  44f,   40f };   // ("smaller is better": one ordinary house; the user's sizes)
-    static readonly string[] SizedWorlds = { "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
+    static readonly float[] HousePx = {  27f,   42f,     60f,   50f,  77f,   50f,  50f };
+    static readonly float[] LargePx = {  45f,   62f,     118f,  75f,  95f,   73f,  73f };
+    static readonly float[] BasePx =  {  27f,   35f,     44f,   40f,  44f,   40f,  40f };   // ("smaller is better": one ordinary house; the user's sizes)
+    static readonly string[] SizedWorlds = { "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire" };
     static int SizeIndex(string world) { return System.Array.IndexOf(SizedWorlds, world); }
     public const float TileGroundUnits = 7.3f;      // the 896 px ground tile's width in ground units (TileZoom .98 of a 7.44 u view)
     public const float PixelUnits = TileGroundUnits / 896f;
@@ -358,6 +361,11 @@ public static class GroundCannonTuning
         D("Tide",    4, "Harpoon Rail",         CannonPattern.Rail,    4, .4f,  .8f,  0f,   .6f,   Deck,     Water, Sea),
         D("Storm",   4, "Arc Cross",            CannonPattern.Cross,   9, .32f, .75f, 0f,   .72f,  GroundClass.Built, Land, Neon),
         D("Desert",  4, "Dust Bracket",         CannonPattern.Bracket, 5, .38f, .8f,  0f,   .9f,   Dune,     None,  Sand),
+        // Spire's roots: Desert's guns in Desert's art (artWorld) until the tower's own; the same four types
+        D("Spire",   1, "Sand Mortar",          CannonPattern.Heavy,   4, .43f, .85f, 0f,   .8f,   Dune,     None,  Sand),
+        D("Spire",   2, "Glass Flak",           CannonPattern.Flak,    6, .3f,  .85f, 0f,   .86f,  Dune,     None,  Sand),
+        D("Spire",   3, "Dune Battery",         CannonPattern.Walk,    6, .32f, .7f,  0f,   .55f,  Dune,     None,  Sand),
+        D("Spire",   4, "Dust Bracket",         CannonPattern.Bracket, 5, .38f, .8f,  0f,   .9f,   Dune,     None,  Sand),
     };
 
     // Verdant's mask marks roads, rails and bridges Built like its ruins, so nothing stands on Built there (never on a road):
@@ -375,6 +383,8 @@ public static class GroundCannonTuning
         For("Tide", 3).tubes = Four;       // Brine Battery
         For("Storm", 1).tubes = Three;     // Tesla Coil
         For("Desert", 3).tubes = Four;     // Dune Battery
+        foreach (var d in All) if (d.world == "Spire") d.artWorld = "Desert";
+        For("Spire", 3).tubes = Four;
     }
 
     public const int PerWorld = 4;

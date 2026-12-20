@@ -41,7 +41,7 @@ public static class PerfPass2Test
             SceneLookup.CacheOutOfPlay = false;
             SceneLookup.ForgetAll();
             PerfTier.Force(null);
-            for (int w = 0; w < WorldManager.Worlds.Length; w++) BackdropVariants.For(WorldManager.Worlds[w].displayName).Reset();
+            for (int w = 0; w < WorldManager.LiveWorldCount; w++) BackdropVariants.For(WorldManager.Worlds[w].displayName).Reset();
             foreach (var o in made) if (o != null) Object.DestroyImmediate(o);
         }
         Debug.Log("[PERF2] " + (fails == 0 ? "ALL PASS" : fails + " FAILED"));

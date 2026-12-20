@@ -209,7 +209,7 @@ public static class PlanetSkipTest
     static void Roster()
     {
         var names = new List<string>();
-        foreach (var w in WorldManager.Worlds) names.Add(w.displayName);
+        for (int i = 0; i < WorldManager.LiveWorldCount; i++) names.Add(WorldManager.Worlds[i].displayName);
         Check("the roster is Space, Frost, Verdant, Ember, Tide, Storm, Desert (" + string.Join(",", names) + ")",
               string.Join(",", names) == "Space,Frost,Verdant,Ember,Tide,Storm,Desert");
         bool ok = true;
@@ -361,7 +361,7 @@ public static class PlanetSkipTest
 
             // the real thing, through the real sling (the worlds' Codex entries known already: their own discovery dust aside)
             ResetSaves();
-            for (int w = 0; w < WorldManager.Worlds.Length; w++) Codex.Discover(Codex.WorldId(w));
+            for (int w = 0; w < WorldManager.LiveWorldCount; w++) Codex.Discover(Codex.WorldId(w));
             PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 40f);
             FreshScene(1, 1);
             BeginRealRun();

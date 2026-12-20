@@ -64,7 +64,7 @@ public static class PlanetSkip
 
     // ---- the roster (pure) ----
 
-    static int Last { get { return WorldManager.Worlds.Length - 1; } }
+    static int Last { get { return WorldManager.LastLiveWorld; } }
 
     // The world after `world` on the roster: the next planet, or Space past the last (WorldManager.LoopWorld).
     public static int NextOnRoster(int world)

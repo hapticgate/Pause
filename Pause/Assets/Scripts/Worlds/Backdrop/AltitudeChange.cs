@@ -35,6 +35,9 @@ public static class AltitudeChange
     static AltitudeVeil veil;
     static AltitudeClouds clouds;
     static int dives, climbs, windDowns, stalls, locks;
+    // THE CLIMB (Spire; ClimbPass): the state machine, and what has been acted on so far this visit.
+    static readonly ClimbPass climb = new ClimbPass();
+    static int climbSwaps;
     static bool reachedLow, passOver, holdSpawns, ascendDue, cloudless;
     // the tally: the run's score, dust count and hearts when the ship reached low altitude
     static long scoreAtLow;
@@ -74,11 +77,17 @@ public static class AltitudeChange
     // THE DIVE IS SAFE: nothing can hit the ship from the dive's first frame to the bottom (collisionDetection; the roll's
     // shield covers only its first RollSeconds). The cannons are not live yet and nothing new spawns; this covers what was
     // already in the air.
-    public static bool DiveShield => set != null && pass.Phase == AltitudePhase.Dive;
+    public static bool DiveShield => set != null && (pass.Phase == AltitudePhase.Dive || ClimbPunch);
+    // THE CLIMB'S PUNCH (Spire): the ship is going up through the cloud -- nothing hits it and nothing new spawns (it is not pulled:
+    // the pilot keeps the steering).
+    public static bool ClimbPunch => set != null && pass.Climb && pass.Phase == AltitudePhase.Climb;
+    // The Spire climb is under way: the band on screen (ClimbBands) and the climb's own state.
+    public static bool Climbing => set != null && pass.Climb;
+    public static ClimbPass ClimbState => climb;
     // THE PULL: through the dive the pilot only weakly fights gravity (movePlayer steers by PullStep): not at all in the grab
     // (AltitudeShipFx.GrabSeconds), then at PullSteerSpeed at most -- the ship flies 7 u/s when it is free -- and no pause-jump.
     public const float PullSteerSpeed = .9f;
-    public static bool PullsShip => DiveShield;
+    public static bool PullsShip => set != null && pass.Phase == AltitudePhase.Dive;
     public static float PullSteer => !PullsShip ? float.PositiveInfinity : pass.PhaseTime < AltitudeShipFx.GrabSeconds ? 0f : PullSteerSpeed;
     // One frame of steering during the pull: from `pos` toward where the finger would put the ship, at PullSteer at most.
     public static Vector3 PullStep(Vector3 pos, Vector3 target, float dt)
@@ -94,7 +103,7 @@ public static class AltitudeChange
     // THE REWARDS are on: from reaching low altitude until the ship is back at cruise (or, on a low boss world, the denied climb).
     public static bool Rewarding => set != null && pass.Rewarding;
     // Nothing but the pass's own elites comes in: from the dive until the boss warning takes over (enmiesOnBoard, WorldHazards).
-    public static bool SuspendsSpawning => set != null && holdSpawns;
+    public static bool SuspendsSpawning => set != null && (holdSpawns || ClimbPunch);
     // The ship stays down for this world's boss (the Dune-Eater, the Iron Kraken) and it is down there now.
     public static bool LowBossFight => set != null && pass.StaysLow && pass.ReachedLow && (pass.Phase == AltitudePhase.Low || pass.Phase == AltitudePhase.Stall);
     // ... or it is on its way down for it: this world's boss warning is the short one (BossWarningConfig.Lead).
@@ -124,22 +133,23 @@ public static class AltitudeChange
         left = null;
         if (current != set)
         {
-            // a new set: a world change, the run's first, a scene: start this visit at cruise
+            // a new set: a world change, the run's first, a scene: start this visit at cruise (a climb: in the roots)
             Reset();
             set = current;
-            pass.Begin(current != null ? current.Spec.world : null);
+            BeginVisit(current != null ? current.Spec.world : null);
         }
         if (set == null) return;
         string world = set.Spec.world;
         var input = InputOverride != null ? InputOverride() : Read(world);
         if (!AltitudeTuning.Enabled) input.live = false;   // the switch wins over everything (a pass under way climbs back out)
-        if (DescentDev.Tick(pass, world, input, dt))       // (developer: DESCENT RUSH jumps the level to the pass)
+        if (!pass.Climb && DescentDev.Tick(pass, world, input, dt))       // (developer: DESCENT RUSH jumps the level to the pass)
         {
             // ... which moved the level clock: this frame's pass reads the clock it was moved to
             input = InputOverride != null ? InputOverride() : Read(world);
             if (!AltitudeTuning.Enabled) input.live = false;
         }
-        if (pass.Step(dt, input))
+        if (pass.Climb) StepClimb(wb, world, dt, input);
+        else if (pass.Step(dt, input))
         {
             Banner(AltitudeTuning.WarnBanner);
             if (veil == null) veil = AltitudeVeil.For(world);
@@ -185,6 +195,56 @@ public static class AltitudeChange
         // the hold on ordinary spawns ends when the boss warning takes over, or the visit's pass is done without one coming
         if (holdSpawns && ((pass.StaysLow && pass.ReachedLow ? input.bossRunning : input.bossNear) || !input.live || (pass.Phase == AltitudePhase.Done && input.secondsLeft > AltitudeTuning.BossWarnSeconds + 6f)))
             holdSpawns = false;
+    }
+
+    // A new visit's start: a climb world (Spire) begins in its roots, every other world at cruise.
+    static void BeginVisit(string world)
+    {
+        climbSwaps = 0;
+        if (ClimbTuning.IsClimbWorld(world))
+        {
+            pass.BeginClimb(world);
+            climb.Begin(pass.LowScale);
+            ClimbBands.Begin();
+            GroundCannons.Prepare(world);   // (the roots' guns are warmed from the first frame: there is no dive's warning to do it in)
+            GroundCannons.BeginPass();
+        }
+        else pass.Begin(world);
+    }
+
+    // One frame of the climb (Spire): the state machine steps on the level clock, the pass mirrors it, and the band's set is staged
+    // from the warn and swapped inside the punch, under the cloud.
+    static void StepClimb(WorldBackdrop wb, string world, float dt, in AltitudeInput input)
+    {
+        var ci = new ClimbInput { live = input.live, levelClock = input.levelClock, secondsLeft = input.secondsLeft, blocked = input.blocked, forceUp = input.live && input.forceClimb };
+        int warns = climb.Warnings;
+        climb.Step(dt, ci);
+        pass.DriveClimb(climb, input.live);
+        if (climb.Warnings != warns) PrepareClimbArt(world);
+        if (wb != null && climb.Staging) wb.StageBand(world, ClimbTuning.VariantOf(climb.Target));
+        if (climb.Swaps != climbSwaps)
+        {
+            climbSwaps = climb.Swaps;
+            SwapBackdrop(wb, climb.ShownBand);
+        }
+        if (wb != null && wb.OutgoingSet != null) wb.OutgoingSet.SetGroundScale(pass.Scale);   // (the set fading out rides the same ground)
+    }
+
+    // "ASCENDING" is up: the speed lines, the cloud banks and (with the stage) the next band's set start building.
+    static void PrepareClimbArt(string world)
+    {
+        if (veil == null) veil = AltitudeVeil.For(world);
+        if (veil != null) veil.Prepare();
+        if (clouds == null) clouds = AltitudeClouds.For(world);
+        if (clouds != null) clouds.Prepare();
+    }
+
+    // The next band's set takes over, cross-faded in under the punch's cloud. The visit goes on with the new set: nothing is reset.
+    static void SwapBackdrop(WorldBackdrop wb, int band)
+    {
+        ClimbBands.Show(band);
+        if (wb == null) return;
+        if (wb.SwapBand(ClimbTuning.VariantOf(band), true) && wb.Current != null) set = wb.Current;
     }
 
     // What changed this frame in the pass: the cues, the rolls, the rewards.
@@ -432,6 +492,9 @@ public static class AltitudeChange
         left = null;
         dives = climbs = windDowns = stalls = locks = 0;
         reachedLow = passOver = holdSpawns = ascendDue = false;
+        climbSwaps = 0;
+        climb.Begin(1f);
+        ClimbBands.End();
         pass.Begin(null);
         AltitudeSpeed.Drop();
         Safe("ground", () => { if (was != null && was.Root != null) was.SetGroundScale(1f); });

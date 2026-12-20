@@ -90,10 +90,10 @@ public static class PickupArtTest
         int missing = 0;
         foreach (var def in EnemyRoster.All) if (Codex.Find(def.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for roster " + def.key); }
         foreach (var d in EliteCatalog.All) if (Codex.Find(d.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for elite " + d.key); }
-        foreach (var b in BossCatalog.All) if (Codex.Find(b.id) == null) { missing++; Debug.Log("[PICKART] no codex entry for boss " + b.id); }
+        foreach (var b in BossCatalog.All) if (b.WorldIndex <= WorldManager.LastLiveWorld && Codex.Find(b.id) == null) { missing++; Debug.Log("[PICKART] no codex entry for boss " + b.id); }
         foreach (var r in SpaceHazardRockTypes.All) if (Codex.Find(r.CodexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for rock " + r.key); }
         foreach (int ship in ShipId.All) if (Codex.Find(CodexCatalogue.ShipPrefix + ShipId.KeyOf(ship)) == null) { missing++; Debug.Log("[PICKART] no codex entry for ship " + ship); }
-        for (int w = 0; w < WorldManager.Worlds.Length; w++) if (Codex.Find(Codex.WorldId(w)) == null) { missing++; Debug.Log("[PICKART] no codex entry for world " + w); }
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++) if (Codex.Find(Codex.WorldId(w)) == null) { missing++; Debug.Log("[PICKART] no codex entry for world " + w); }
         Check("every roster enemy / hazard, elite, boss, hazard rock, ship and world has a codex entry", missing == 0);
     }
 

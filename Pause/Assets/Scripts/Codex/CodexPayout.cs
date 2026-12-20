@@ -127,7 +127,7 @@ public static class CodexPayout
         get
         {
             BossDef last = null;
-            foreach (var b in BossCatalog.All) if (last == null || b.WorldIndex > last.WorldIndex) last = b;
+            foreach (var b in BossCatalog.All) if (b.WorldIndex <= WorldManager.LastLiveWorld && (last == null || b.WorldIndex > last.WorldIndex)) last = b;   // (the last LIVE world's boss)
             if (last != null) yield return last.id;
             yield return CodexCatalogue.ShipPrefix + "Paragon";
         }

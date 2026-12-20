@@ -43,7 +43,7 @@ public static class HomeIntroTest
             GateAudio.Simulate = true;
             GateAudio.MutedSource = () => false;
             GateAudio.Clock = () => clockIntro != null ? clockIntro.Sim.real : 0.0;
-            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.LastLiveWorld);
             PlayerPrefs.SetString("HasDoneTut", "true");
             BuildAndBoot();
             FullRun("and-1080x2340-notch", "Frost", true);
@@ -474,7 +474,7 @@ public static class HomeIntroTest
     static void LoadsIntoTheRunWorld()
     {
         var dueWas = MenuBackdropSelection.ColdOpenDue;
-        int last = WorldManager.Worlds.Length - 1;
+        int last = WorldManager.LastLiveWorld;
         try
         {
             MenuBackdropSelection.ColdOpenDue = () => false;

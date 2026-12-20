@@ -58,7 +58,7 @@ public static class MenuBackdropSelection
     // The highest world index the player has reached (0 = Space only).
     public static int HighestWorld()
     {
-        return Mathf.Clamp(PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0), 0, WorldManager.Worlds.Length - 1);
+        return Mathf.Clamp(PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0), 0, WorldManager.LastLiveWorld);
     }
 
     static bool SkyInstalled(BackdropCatalog.Spec spec, int variant)
@@ -73,7 +73,7 @@ public static class MenuBackdropSelection
     public static void Candidates(int highest, List<Pick> into)
     {
         into.Clear();
-        highest = Mathf.Clamp(highest, 0, WorldManager.Worlds.Length - 1);
+        highest = Mathf.Clamp(highest, 0, WorldManager.LastLiveWorld);
         for (int i = 0; i <= highest; i++)
         {
             string name = WorldManager.Worlds[i].displayName;

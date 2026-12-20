@@ -156,11 +156,11 @@ public static partial class CodexTest
                   needle.idle[0] == EnemyArt.Frame(def, 0) && needle.idle[3] == EnemyArt.Frame(def, 3) &&
                   Mathf.Abs(needle.idleHold[0] - EnemyRoster.IdleTicks(def.role)[0] * EnemyFlipbook.TickSeconds) < 1e-5f &&
                   needle.HasTell && needle.tells[0][0] == EnemyArt.Frame(def, EnemyRoster.TellFrame));
-            var boss = CodexAnimations.For(Codex.Find(BossCatalog.All[0].id));
+            var boss = CodexAnimations.For(Codex.Find(BossCatalog.LiveBosses[0].id));
             Check("a boss's loop is BossArt's idle on BossArt.IdleTicks, with its three tell poses",
-                  boss.idle.Length == BossArt.IdleCount(BossCatalog.All[0]) &&
-                  boss.idle[1] == BossArt.Body(BossCatalog.All[0], BossArt.IdleStart(BossCatalog.All[0]) + 1) &&
-                  Mathf.Abs(boss.IdleLoopSeconds - BossArt.Seconds(BossArt.IdleTicksFor(BossCatalog.All[0]))) < 1e-4f && boss.tells.Length == 3);
+                  boss.idle.Length == BossArt.IdleCount(BossCatalog.LiveBosses[0]) &&
+                  boss.idle[1] == BossArt.Body(BossCatalog.LiveBosses[0], BossArt.IdleStart(BossCatalog.LiveBosses[0]) + 1) &&
+                  Mathf.Abs(boss.IdleLoopSeconds - BossArt.Seconds(BossArt.IdleTicksFor(BossCatalog.LiveBosses[0]))) < 1e-4f && boss.tells.Length == 3);
             var hull = CodexAnimations.For(Codex.Find(CodexCatalogue.ShipPrefix + ShipId.KeyOf(ShipId.Starter)));
             Check("a ship loops ShipHullArt's idle table (stock skin)",
                   Mathf.Abs(hull.IdleLoopSeconds - ShipHullArt.IdleLoopTicks / ShipHullArt.TicksPerSecond) < 1e-4f &&
@@ -274,7 +274,7 @@ public static partial class CodexTest
             Check("idle parity covered elites (" + elites + ")", elites > 0);
 
             // Bosses: BossArt.IdleFrame, sampled every 60 fps frame (one frame of slack at a change).
-            foreach (var boss in BossCatalog.All)
+            foreach (var boss in BossCatalog.LiveBosses)
             {
                 var a = CodexAnimations.Boss(boss);
                 if (a == null) { Check(boss.id + " has an idle animation", false); continue; }
@@ -358,7 +358,7 @@ public static partial class CodexTest
             (CodexCategory.Hazards, "hazard_mine"), (CodexCategory.Hazards, "hazard_ember_mine"),
             (CodexCategory.Hazards, "hazard_rock_dark"),
         };
-        foreach (var b in BossCatalog.All) probes.Add((CodexCategory.Enemies, b.id));
+        foreach (var b in BossCatalog.LiveBosses) probes.Add((CodexCategory.Enemies, b.id));
         foreach (var e in Codex.Entries)
             if ((e.category == CodexCategory.Atoms || e.category == CodexCategory.Ships || e.category == CodexCategory.Worlds))
                 probes.Add((e.category, e.id));
@@ -410,7 +410,7 @@ public static partial class CodexTest
             else if (told) back = true;
         }
         Check("the detail view plays the attack tell every few seconds and returns to idle", told && back);
-        panel.ShowDetail(Codex.Find(BossCatalog.All[1].id));
+        panel.ShowDetail(Codex.Find(BossCatalog.LiveBosses[1].id));
         panel.SkipAnimations();
         bool bossTold = false;
         for (int k = 0; k < 300; k++) { panel.TickAnimations(1f / 30f); bossTold |= panel.DetailAnimator.Telling; }
@@ -459,7 +459,7 @@ public static partial class CodexTest
         for (int k = 0; k < 600; k++) { panel.SetScrollY((k % 100) * (panel.MaxScroll / 100f)); panel.TickAnimations(1f / 60f); }
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before0;
         Check("animating while scrolling allocates nothing (" + allocated + " bytes)", allocated == 0);
-        panel.ShowDetail(Codex.Find(BossCatalog.All[0].id));
+        panel.ShowDetail(Codex.Find(BossCatalog.LiveBosses[0].id));
         panel.SkipAnimations();
         for (int k = 0; k < 120; k++) panel.TickAnimations(1f / 60f);
         before0 = GC.GetAllocatedBytesForCurrentThread();
@@ -518,7 +518,7 @@ public static partial class CodexTest
         int lockedBossCards = 0;
         for (int i = 0; i < panel.VisibleCards; i++)
             if (BossCatalog.Find(panel.CardEntry(i).id) != null && panel.CardName(i).text == Codex.LockedName) lockedBossCards++;
-        Check("unmet bosses are listed as locked silhouettes", lockedBossCards == BossCatalog.All.Length);
+        Check("unmet bosses are listed as locked silhouettes", lockedBossCards == BossCatalog.LiveBosses.Length);
 
         // The animated art stays inside its box on every screen.
         DeveloperUnlocks.SetEnabled(true);
@@ -539,7 +539,7 @@ public static partial class CodexTest
                 Check(name + " / " + c + ": animated card art fits its box", fits);
             }
             bool detailFits = true;
-            foreach (var id in new[] { CodexCatalogue.ShipPrefix + "Ninja", "hazard_ember_mine", "atom_green", BossCatalog.All[2].id, "world_ember" })
+            foreach (var id in new[] { CodexCatalogue.ShipPrefix + "Ninja", "hazard_ember_mine", "atom_green", BossCatalog.LiveBosses[2].id, "world_ember" })
             {
                 panel.ShowDetail(Codex.Find(id));
                 panel.SkipAnimations();

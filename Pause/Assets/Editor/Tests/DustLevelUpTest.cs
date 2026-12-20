@@ -234,7 +234,7 @@ public static class DustLevelUpTest
               b.Pieces == 124 && b.Bits == 66 && b.Bits > b.ones && Mathf.Abs(b.Quarters * .25f - 134f) < 3f);
         var tableLine = new System.Text.StringBuilder();
         bool growsOk = true;
-        int worldsN = WorldManager.Worlds.Length;
+        int worldsN = WorldManager.LiveWorldCount;
         for (int k = 0; k < worldsN * 2; k++)
         {
             var c = DustDrops.Boss(k);

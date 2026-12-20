@@ -524,7 +524,7 @@ public static partial class WorldBackdropTest
     // Every world resolves to its own complete set; rates rise far -> near.
     static void CheckCatalog()
     {
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)   // Tide has its own backdrop now, whatever its release switch says
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)   // Tide has its own backdrop now, whatever its release switch says
         {
             var theme = WorldManager.Worlds[w];
             var spec = BackdropCatalog.For(theme.displayName);

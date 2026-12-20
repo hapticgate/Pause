@@ -635,7 +635,7 @@ public static class WorldHazardsTest
         var m = NewManager(); WorldHazards.ClearAll();
         var every = new System.Collections.Generic.List<string>();
         foreach (var e0 in WorldWeatherTable.Entries) foreach (var h0 in e0.hazards) every.Add(h0.id);
-        Check("every hazard of every world has its painted body (no staged leftovers)", every.Count == 14 && every.TrueForAll(id => Def(id).artRow >= 0));
+        Check("every hazard of every world has its painted body (no staged leftovers)", every.Count == 16 && every.TrueForAll(id => Def(id).artRow >= 0));
         foreach (var id in every)
         {
             var d = Def(id);

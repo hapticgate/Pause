@@ -143,7 +143,7 @@ public static class EnemyHpBarsTest
         float prev = 0f; bool rising = true;
         for (int w = 0; w <= 28; w++) { float hp = EnemyHp.OrdinaryHp(2, w, 0, 0); rising &= hp > prev; prev = hp; }
         Check("ordinary HP rises every world, across loops (w 0..28)", rising);
-        float prod = 1f; foreach (float step in EnemyHp.WorldStep) prod *= step;
+        float prod = 1f; for (int i = 0; i < WorldManager.LiveWorldCount; i++) prod *= EnemyHp.WorldStep[i];   // (one loop: the live worlds' rows)
         Check("table-driven: each world grows by its WorldStep row, the table repeats every loop (w 7 = " + EnemyHp.OrdinaryHp(2, 7, 0, 0) + ")",
               Mathf.Abs(EnemyHp.OrdinaryHp(2, 7, 0, 0) - 200f * prod) < .1f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 1, 0, 0) - 220f) < .01f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 14, 0, 0) - 200f * prod * prod) < 1f);
         Check("the middle worlds grow steeper than the first", EnemyHp.WorldStep[4] > EnemyHp.WorldStep[0]);

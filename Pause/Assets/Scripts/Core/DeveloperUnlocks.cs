@@ -237,6 +237,7 @@ public class DeveloperUnlockHotkeys : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F5)) DeveloperUnlocks.SelectWorld(4);   // Tide
         if (Input.GetKeyDown(KeyCode.F6)) DeveloperUnlocks.SelectWorld(5);   // Storm
         if (Input.GetKeyDown(KeyCode.F7)) DeveloperUnlocks.SelectWorld(6);   // Desert
+        if (Input.GetKeyDown(KeyCode.F8)) DeveloperUnlocks.SelectWorld(7);   // Spire (dev picker only until WorldManager.SpireEnabled)
 #endif
     }
 }

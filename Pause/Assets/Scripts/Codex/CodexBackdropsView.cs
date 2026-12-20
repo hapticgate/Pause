@@ -128,7 +128,7 @@ public sealed class CodexBackdropsView
         scroll.inertia = true;
         scroll.scrollSensitivity = 30f;
 
-        int worlds = WorldManager.Worlds.Length;
+        int worlds = WorldManager.Worlds.Length;   // (a header per world: CodexBackdrops lists only the live ones' cards)
         headers = new Header[worlds];
         for (int i = 0; i < worlds; i++) headers[i] = BuildHeader(i);
         cards = new Card[CodexBackdrops.All.Count];

@@ -27,7 +27,7 @@ public static class EnemyHp
     // TABLE-DRIVEN (tune here; docs/enemy-hp-bars.md has the assumed player DPS each row is built against). Players now level L1 -> L7 with
     // big jumps at L4 and L7, start with 3 drones and open 1-6 upgrades per box, so they out-scale the old curve faster mid-run: the middle worlds grow
     // steeper. WorldStep[i] is the growth of ordinary HP going from world i to the next one of a loop; the table repeats each loop (w 7 = world 0 again).
-    public static readonly float[] WorldStep = { 1.10f, 1.12f, 1.15f, 1.17f, 1.18f, 1.18f, 1.18f };
+    public static readonly float[] WorldStep = { 1.10f, 1.12f, 1.15f, 1.17f, 1.18f, 1.18f, 1.18f, 1.18f };   // (the eighth, Spire's, counts only once WorldManager.SpireLive: the table repeats every LiveWorldCount worlds)
     public const float OrdinaryPowerBonus = .25f;    // ordinary: x (1 + this x q)
     public const float EliteWorldStep = .06f, ElitePowerStep = .10f, EliteBonusCap = .50f;
     public const float BossPowerBonus = .15f;
@@ -59,7 +59,7 @@ public static class EnemyHp
     public static float Growth(float w, float p)
     {
         int whole = Mathf.Max(0, Mathf.FloorToInt(w));
-        int n = WorldStep.Length;
+        int n = Mathf.Min(WorldStep.Length, WorldManager.LiveWorldCount);
         float g = 1f;
         for (int i = 0; i < whole; i++) g *= WorldStep[i % n];
         return g * Mathf.Pow(WorldStep[whole % n], Mathf.Clamp01(p));

@@ -485,6 +485,27 @@ public static class BackdropCatalog
             Layer.Pieces("gusts", 0.250f, Role.Atmosphere),
             Layer.Pieces("grit", 0.450f, Role.Atmosphere),
         }},
+        // Spire (SpireDirector, docs in SpireBackdrop.cs): a CLIMB world -- one ground set per altitude band (variant 1 the roots, 2 the
+        // cloud city, 3 the crown; ClimbBands), swapped under the cloud punch of each gate (ClimbPass). UNTIL ITS ART LANDS it is Desert's
+        // spec over Desert's tiles (SpireStandIn.BackdropFolder: v1 / v2 / v3 stand in for the three bands), so every layer, rate and
+        // zoom below is Desert's; only the world's name, its folder and its variant count are Spire's.
+        new Spec { world = "Spire", folder = SpireStandIn.BackdropFolder, keyAtlas = "sites",
+                   variantSets = ClimbTuning.Bands, groundZoom = DesertTuning.TileZoom, pieceZoom = DesertTuning.GroundZoom,
+                   brightness = () => DesertTuning.Brightness, saturation = () => 1f,
+                   variantBrightness = DesertTuning.VariantBrightness, variantNight = DesertTuning.Night,
+                   cloudDensity = () => DesertTuning.CloudDensity, ceilingHold = () => DesertTuning.CeilingHold,
+                   ceilingClearSeconds = () => DesertTuning.CeilingClearSeconds, layers = new[] {
+            Layer.Tile("sky", 0.006f * DesertTuning.GroundZoom, W).Graded(.6f),
+            Layer.Tile("far", 0.014f * DesertTuning.GroundZoom, W).WithTexture("sky").Graded(.8f),
+            Layer.Tile("mid", DesertTuning.GroundRate, W).Graded(1f),
+            Layer.Strip("flow", DesertTuning.FlowRate, DesertTuning.FlowDrift, 0.01f, new Color(1f, 1f, 1f, 0.85f)).Graded(1f),
+            Layer.Pieces("ground", DesertTuning.GroundRate, Role.Landmark).PinnedTo("mid", DesertTuning.GroundRate).Graded(1f),
+            Layer.Pieces("mist", 0.060f, Role.Atmosphere).Graded(.6f),
+            Layer.Pieces("wisps", 0.090f, Role.Cloud).Graded(.6f),
+            Layer.Pieces("ceiling", 0.130f, Role.Cloud),
+            Layer.Pieces("gusts", 0.250f, Role.Atmosphere),
+            Layer.Pieces("grit", 0.450f, Role.Atmosphere),
+        }},
     };
 
     public static Spec[] All { get { return specs; } }

@@ -58,14 +58,14 @@ public static class EnemyRosterTest
     }
 
     static readonly EnemyRole[] Roles = (EnemyRole[])Enum.GetValues(typeof(EnemyRole));
-    static int Worlds => WorldManager.Worlds.Length;   // every world incl. Tide: its cast is real and tested whatever the release switch says
+    static int Worlds => WorldManager.LiveWorldCount;   // every world incl. Tide: its cast is real and tested whatever the release switch says
     static string W(int world) => WorldManager.Worlds[world].displayName;
 
     // ---- 1: rosters ------------------------------------------------------------
 
     static void EveryWorldFillsEveryRole()
     {
-        Check("the roster has a key per world", EnemyRoster.WorldKeys.Length == Worlds);
+        Check("the roster has a key per world", EnemyRoster.WorldKeys.Length == WorldManager.Worlds.Length);
         var keys = new HashSet<string>();
         var codex = new HashSet<string>();
         foreach (var d in EnemyRoster.All)

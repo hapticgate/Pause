@@ -2,14 +2,14 @@
 // own planetfall art (the same globe, limb, cloud decks, plasma and burst,
 // flown the other way), the world whose backdrop is the space between
 // planets, and its words. One entry per world that is left by lift-off
-// (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert); everything else about the sequence is the same for
+// (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert, Spire); everything else about the sequence is the same for
 // every planet (Liftoff, LiftoffTimeline).
 //
 // The way on after the interlude is not the lift-off's business: it is
 // WorldManager.OpenGateway, which flies the next planet's planetfall when
 // PlanetfallCatalog has one (Verdant after Frost, Ember after Verdant, Tide
-// after Ember, Storm after Tide, Desert after Storm) and opens the portal otherwise.
-// The final world's lift-off (Desert's) has no gateway: the interlude already
+// after Ember, Storm after Tide, Desert after Storm, Spire after Desert once WorldManager.SpireLive) and opens the portal otherwise.
+// The final world's lift-off (Desert's; Spire's once SpireLive) has no gateway: the interlude already
 // flies Space's sky, so the run simply starts Space again, one loop on
 // (WorldManager.StartLoop).
 public class LiftoffDef
@@ -81,7 +81,17 @@ public static class LiftoffCatalog
         banner = "LIFT OFF",
     };
 
-    public static readonly LiftoffDef[] Defs = { Frost, Verdant, Ember, Tide, Storm, Desert };
+    // Spire: leaving the tower planet after its boss, the final world once WorldManager.SpireLive: its interlude ends in
+    // Space's loop, no portal (as Desert's, while Desert was last: WorldManager.LastLiveWorld decides, there is no per-def flag).
+    public static readonly LiftoffDef Spire = new LiftoffDef
+    {
+        world = 7,
+        planet = PlanetfallCatalog.Spire,
+        interludeWorld = 0,
+        banner = "LIFT OFF",
+    };
+
+    public static readonly LiftoffDef[] Defs = { Frost, Verdant, Ember, Tide, Storm, Desert, Spire };
 
     // The lift-off for leaving `from` for `to` (the next planet, or the
     // loop's way round), or null for the portal straight away.

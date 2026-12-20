@@ -304,6 +304,7 @@ public static class Codex
 
     public static void Reload()
     {
+        byId = null;   // (the catalogue may have been rebuilt: CodexCatalogue.ResetForTests)
         seen = null;
         seenOrder = null;
         unseen = null;

@@ -185,7 +185,7 @@ public static class ShotAtomsTest
     {
         ShotAtoms.BeginRun(3); ShotAtoms.SetDroneCount(1);
         bool every = true, reach = true;
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)
         {
             PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, w);
             // every atom can drop in each world (a fresh run: all six eligible)...
@@ -208,7 +208,7 @@ public static class ShotAtomsTest
             }
         }
         PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, 0);
-        Check("every atom can drop in every one of the " + WorldManager.Worlds.Length + " worlds from the start of a run", every);
+        Check("every atom can drop in every one of the " + WorldManager.LiveWorldCount + " worlds from the start of a run", every);
         Check("every atom reaches level 10 in any world, and a catch past it pays dust", reach);
         string src = File.ReadAllText("Assets/Scripts/Gameplay/Pickups/ShotAtoms.cs");
         Check("no world unlock or level-cap tables are left", !src.Contains("UnlockWorld") && !src.Contains("MaxLevelOfWorld"));

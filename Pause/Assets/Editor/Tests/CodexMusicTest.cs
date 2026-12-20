@@ -90,7 +90,7 @@ public static class CodexMusicTest
             unique &= ids.Add(t.id);
             if (t.resource != null) clips &= Resources.Load<AudioClip>(t.resource) != null;
         }
-        int worlds = WorldManager.Worlds.Length, songs = 0;
+        int worlds = WorldManager.LiveWorldCount, songs = 0;
         foreach (var w in WorldManager.Worlds) if (!string.IsNullOrEmpty(w.musicResource)) songs++;
         Check("the menu theme comes first, then the Credits and Codex songs, a theme per world with a song and a boss track per world", all[0].id == CodexMusic.MenuId && all[1].id == CodexMusic.CreditsId && all.Count == 3 + songs + worlds);
         Check("ids are unique and every world / boss resource loads", unique && clips);

@@ -222,7 +222,7 @@ public static class HeartTiersTest
                 elites &= red > 0 && total >= red && total <= red * HeartTierTuning.EliteMultCap + 1 && s.blueMax <= red && s.DisplayQuarters <= red * 4 && (p > 0f || !s.Any);
             }
         }
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)
         {
             int red = BossConfig.HeartsAt(w, 0);
             bool ok = BossCatalog.ForWorld(w) != null && red >= 5;

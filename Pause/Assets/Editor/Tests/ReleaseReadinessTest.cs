@@ -76,7 +76,7 @@ public static class ReleaseReadinessTest
 
     static void Worlds()
     {
-        Check("seven live worlds: every world in the table is reachable", WorldManager.LiveWorldCount == 7 && WorldManager.Worlds.Length == 7);
+        Check("seven live worlds (Spire, the eighth, is behind SpireEnabled)", WorldManager.LiveWorldCount == 7 && WorldManager.Worlds.Length == 8 && !WorldManager.SpireEnabled);
         for (int i = 0; i < ShippingWorlds.Length; i++)
             Check("world " + i + " is " + ShippingWorlds[i], WorldManager.Worlds.Length > i && WorldManager.Worlds[i].displayName == ShippingWorlds[i]);
         Check("last live world is Desert", WorldManager.Worlds[WorldManager.LastLiveWorld].displayName == "Desert");

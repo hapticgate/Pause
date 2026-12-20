@@ -152,6 +152,22 @@ public static class CoverBoulderTable
                 "v4 night dunes (blue): rock outcrop, tinted blue"
             },
         },
+        // Spire: no boulders until its landforms are vetted (the tower has none in the roots, its islands are the cloud city's scenery): disabled, Desert's numbers.
+        new CoverBoulderEntry {
+            world = "Spire", folder = "Boulders/Spire", enabled = false,
+            notOn = GroundClass.Built | GroundClass.Canopy,
+            concept = "none yet (the tower's own landforms, with its art)",
+            widths = new[] { 2.5f, 2.9f, 2.6f },
+            gap = new Vector2(50f, 90f),
+            shapes = new[] { 0,0,0,0 },
+            tint = new[] { Color.white, Color.white, Color.white, Color.white },
+            notes = new[] {
+                "v1 the roots: none",
+                "v2 the cloud city: none",
+                "v3 the crown: none",
+                "v4 (unused: Spire has three bands)"
+            },
+        },
     };
 
     public static CoverBoulderEntry For(int world)

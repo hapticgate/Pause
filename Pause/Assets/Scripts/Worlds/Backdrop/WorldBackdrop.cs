@@ -90,6 +90,77 @@ public class WorldBackdrop : MonoBehaviour
         if (Instance != null) Instance.DropStagedSet();
     }
 
+    // THE CLIMB'S BANDS (Spire; AltitudeChange / ClimbPass): the same world's set rebuilt on another ground set (variant), built ahead a phase a
+    // frame (StageBand, from the warn) and swapped in under the punch's cloud (SwapBand), cross-faded. The set on its way out is
+    // OutgoingSet (the altitude change keeps it on the same ground scale).
+    public BackdropSet OutgoingSet { get { return outgoing; } }
+
+    // One more build phase of the world's set on ground set `variant`. True once it is ready (or already showing / nothing to stage).
+    public bool StageBand(string world, int variant)
+    {
+        if (Current == null) return true;
+        if (Current.Variant == variant && Current.Spec.world == BackdropCatalog.For(world).world) return true;
+        if (staged != null && (staged.Spec.world != BackdropCatalog.For(world).world || staged.ForcedVariant != variant)) DropStagedSet();
+        if (staged == null)
+        {
+            float hw, hh;
+            ViewExtents(out hw, out hh);
+            staged = BackdropSet.Staged(world, transform, hw, hh, variant);
+            return false;
+        }
+        return staged.StageStep();
+    }
+
+    // The world's set on ground set `variant` takes over (built now if it was not staged: a hitch under the cloud, never a pop).
+    public bool SwapBand(int variant, bool crossfade)
+    {
+        if (Current == null) return false;
+        string world = Current.Spec.world;
+        if (Current.Variant == variant) return true;
+        float hw, hh;
+        ViewExtents(out hw, out hh);
+        BackdropSet next;
+        if (staged != null && staged.Spec.world == world && staged.ForcedVariant == variant)
+        {
+            next = staged;
+            staged = null;
+            while (!next.StageStep(true)) { }
+            next.Layout(hw, hh);
+            TakenStaged++;
+        }
+        else
+        {
+            DropStagedSet();
+            next = BackdropSet.Staged(world, transform, hw, hh, variant);
+            while (!next.StageStep(true)) { }
+            next.Layout(hw, hh);
+            BuiltInShow++;
+        }
+        if (!next.Complete) { next.Destroy(); return false; }
+        if (outgoing != null) { outgoing.Destroy(); AssetSweep.Defer(); }   // (a swap on top of a swap: the older set goes at once, its textures at the next covered moment)
+        outgoing = null;
+        if (crossfade)
+        {
+            outgoing = Current;
+            fade = 0f;
+            next.Alpha = 0f;
+        }
+        else
+        {
+            Current.Destroy();
+            AssetSweep.Defer();
+        }
+        Current = next;
+        LastShown = next;
+        BackdropPieceStock.Learn(next.Spec.world, next);
+        WorldArtPreload.Swapped(next.Spec.world);
+        if (Application.isPlaying) CodexBackdrops.SeenInPlay(next.Spec.world, next.Variant);
+        FixWallQueue();
+        float v0 = ScrollVelocity(moveBackGround.speed);
+        next.Tick(0f, v0);
+        return true;
+    }
+
     bool StageStep(string world)
     {
         string target = BackdropCatalog.For(world).world;

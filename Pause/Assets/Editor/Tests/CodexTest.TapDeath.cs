@@ -294,7 +294,7 @@ public static partial class CodexTest
                 if (anim.Dying) Check("pointer tap: " + e.id + " slow taps must not play it", false);
             }
             Check("pointer tap: every Codex elite plays a death from real taps (" + elites + " elites, " + bursts + " composed)", elites >= 16 && bursts + 0 >= 0);
-            Check("pointer tap: every boss plays its death strip on tap (" + bossStrips + " of " + bosses + ")", bossStrips == System.Array.FindAll(BossCatalog.All, b => BossArt.HasDeathArt(b)).Length && bosses == BossCatalog.All.Length);   // (Desert has no death strip yet: it is not expected to play one)
+            Check("pointer tap: every boss plays its death strip on tap (" + bossStrips + " of " + bosses + ")", bossStrips == System.Array.FindAll(BossCatalog.LiveBosses, b => BossArt.HasDeathArt(b)).Length && bosses == BossCatalog.LiveBosses.Length);   // (Desert has no death strip yet: it is not expected to play one)
 
             // a locked elite stays inert
             PlayerPrefs.DeleteKey(Codex.PrefsKey);

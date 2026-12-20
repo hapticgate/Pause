@@ -113,7 +113,7 @@ public static class BossConfig
     public const int ExtraHearts = 8;
     public static int HeartsAt(int world, int startingWorld, int loop = 0)
     {
-        int count = WorldManager.Worlds.Length;
+        int count = WorldManager.LiveWorldCount;   // (the loop's length: Spire counts once its switch is on)
         world = Mathf.Clamp(world, 0, count - 1);
         startingWorld = Mathf.Clamp(startingWorld, 0, count - 1);
         return BaseHearts + ExtraHearts + (world - startingWorld + count) % count + Mathf.Max(0, loop) * count;

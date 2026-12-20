@@ -12,6 +12,7 @@ public static partial class WorldBackdropTest
     {
         foreach (var spec in BackdropCatalog.All)
         {
+            if (spec.world == "Spire") continue;   // (Desert's art under another name until its own lands: Desert's checks cover it)
             string dir = ArtDir(spec.world);
             long bytes = 0, astc = 0;
             long skyBytes = 0, skyAstc = 0;
@@ -635,7 +636,7 @@ public static partial class WorldBackdropTest
     // and the brightest tone 7:1 against the lane (its median luminance).
     static void CheckReadability()
     {
-        for (int wi = 0; wi < WorldManager.Worlds.Length; wi++)
+        for (int wi = 0; wi < WorldManager.LiveWorldCount; wi++)
         for (int variant = 1; variant <= TestHarness.SweepVariants(Mathf.Max(1, BackdropCatalog.For(WorldManager.Worlds[wi].displayName).variantSets)); variant++)
         {
             var wspec = BackdropCatalog.For(WorldManager.Worlds[wi].displayName);

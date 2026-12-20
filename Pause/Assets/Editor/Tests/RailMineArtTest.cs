@@ -223,7 +223,7 @@ public static class RailMineArtTest
     static void EachWorldUsesItsOwnRow()
     {
         if (!File.Exists(AtlasAsset)) return;
-        Check("one atlas row per world", RailMineArt.Worlds == EnemyRoster.WorldKeys.Length);
+        Check("one atlas row per world", RailMineArt.Worlds == WorldManager.LiveWorldCount);   // (Spire flies Desert's mines)
         for (int w = 0; w < RailMineArt.Worlds; w++)
             for (int c = 0; c < RailMineArt.Columns; c++)
             {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Every enemy the spawner can field, per world, in one table.
 //
-// Each world (WorldManager.Worlds: Space, Frost, Verdant, Ember, Tide, Storm, Desert) fills the
+// Each world (WorldManager.Worlds: Space, Frost, Verdant, Ember, Tide, Storm, Desert, Spire) fills the
 // same gameplay roles, so enmiesOnBoard's phases and difficulty hold whatever
 // planet the player is on -- only the cast changes:
 //
@@ -72,9 +72,12 @@ public static class EnemyRoster
     public const int FrameCount = 7;                  // 0-3 idle, 4-5 tell, 6 hit flash
     public const int TellFrame = 4, HitFrame = 6;
 
-    public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
+    public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert", "spire" };
 
     public const int StormWorld = 5, DesertWorld = 6;
+    // Spire (world 7) has no cast of its own yet (its roster art: Resources/Enemies/spire_*.png, SpireStandIn.OwnEnemyPrefix): its level
+    // flies Desert's roster (def.world stays 6, so strips, mines and palette stay Desert's). Dropped when Spire's own defs land.
+    public const int SpireWorld = 7, SpireStandIn = 6;
 
     // ---- sizes ---------------------------------------------------------------
     // What each role measured before the redraw (world units), so every
@@ -298,9 +301,16 @@ public static class EnemyRoster
     public static List<EnemyDef> For(int world, EnemyRole role)
     {
         world = Mathf.Clamp(world, 0, WorldKeys.Length - 1);
+        if (world == SpireWorld && !HasDefs(SpireWorld)) world = SpireStandIn;
         var list = new List<EnemyDef>();
         foreach (var d in All) if (d.world == world && d.role == role) list.Add(d);
         return list;
+    }
+
+    static bool HasDefs(int world)
+    {
+        foreach (var d in All) if (d.world == world) return true;
+        return false;
     }
 
     public static EnemyDef One(int world, EnemyRole role)

@@ -62,7 +62,7 @@ public class BackdropVariants
     // works, and a missing one is skipped); BackdropVariantsManifestTest (PerfPassTest) fails when this list and the
     // Resources folders disagree in either direction.
     const int AllFour = 0xF;
-    public static readonly string[] ShippedWorlds = { "Frost", "Verdant", "Ember", "Desert", "Tide", "Storm" };
+    public static readonly string[] ShippedWorlds = { "Frost", "Verdant", "Ember", "Desert", "Tide", "Storm", "Spire" };   // (Spire: Desert's four ground sets until its own; its bands use v1..v3)
     public static int ShippedMask(string world)
     {
         for (int i = 0; i < ShippedWorlds.Length; i++) if (ShippedWorlds[i] == world) return AllFour;

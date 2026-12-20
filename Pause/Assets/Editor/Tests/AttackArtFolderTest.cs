@@ -234,7 +234,7 @@ public static class AttackArtFolderTest
 
     static bool AllImpacts()
     {
-        for (int w = 0; w < EnemyRoster.WorldKeys.Length; w++) if (!Size(AttackArt.Atlas(w, AttackArt.ImpactFile), 128, 128) || AttackArt.Impact(w) == null) return false;
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++) if (!Size(AttackArt.Atlas(w, AttackArt.ImpactFile), 128, 128) || AttackArt.Impact(w) == null) return false;
         return true;
     }
 

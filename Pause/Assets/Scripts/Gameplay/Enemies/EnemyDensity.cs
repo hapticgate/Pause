@@ -64,8 +64,8 @@ public static class EnemyDensity
     // (The fifth entry is Tide's own: Ember's numbers on purpose, so the new cast
     // fights at the difficulty the stand-in did; EnemyDensityTest pins one entry per world.
     // The sixth is Storm's: the gas giant holds the busiest air, 4.5 / 3.5; the seventh is Desert's: 5.0 / 4.0.)
-    public static readonly float[] PilotLoadAtLowSpeed = { 3f, 3f, 3.5f, 3.5f, 3.5f, 4.5f, 5f };
-    public static readonly float[] PilotLoadAtHighSpeed = { 2f, 2f, 2.5f, 2.5f, 2.5f, 3.5f, 4f };
+    public static readonly float[] PilotLoadAtLowSpeed = { 3f, 3f, 3.5f, 3.5f, 3.5f, 4.5f, 5f, 5.5f };
+    public static readonly float[] PilotLoadAtHighSpeed = { 2f, 2f, 2.5f, 2.5f, 2.5f, 3.5f, 4f, 4.5f };
     // Chasers hold no column; they have their own cap.
     // (user, 2026-12-08: "enemies need to come from behind a lot more": was 2 / 1)
     public static int ChasersAtLowSpeed = 4, ChasersAtHighSpeed = 3;

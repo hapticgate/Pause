@@ -41,10 +41,13 @@ public static class CodexMusic
     static readonly string[] WorldSongs =
     {
         "Neon Solitude", "Frozen Pulse", "Jungle Night Pulse", "Anvil Arpeggio",
-        "Deep Sonar Ping", "Static Storm", "Dune Circuit",
+        "Deep Sonar Ping", "Static Storm", "Dune Circuit", "Spire",
     };
 
     static List<CodexTrack> all;
+
+    // Tests that flip WorldManager.SpireEnabled: the list is built again.
+    public static void ResetForTests() { all = null; }
 
     public static List<CodexTrack> All
     {
@@ -62,14 +65,15 @@ public static class CodexMusic
             new CodexTrack(ThemeId, "Night Calm", "ATLAS LOG THEME", ThemeResource, -1),
         };
         var worlds = WorldManager.Worlds;
-        for (int i = 0; i < worlds.Length; i++)
+        int listed = WorldManager.LiveWorldCount;   // (a world the loop cannot reach yet is not listed)
+        for (int i = 0; i < worlds.Length && i < listed; i++)
         {
             string name = worlds[i].displayName;
             if (string.IsNullOrEmpty(worlds[i].musicResource)) continue;
             list.Add(new CodexTrack(WorldId(name), i < WorldSongs.Length ? WorldSongs[i] : name,
                                     name.ToUpperInvariant() + " THEME", worlds[i].musicResource, i));
         }
-        for (int i = 0; i < worlds.Length; i++)
+        for (int i = 0; i < worlds.Length && i < listed; i++)
         {
             string name = worlds[i].displayName;
             list.Add(new CodexTrack(BossId(name), name + " Boss", name.ToUpperInvariant() + " BOSS",

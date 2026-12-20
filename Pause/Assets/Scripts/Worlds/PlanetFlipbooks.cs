@@ -72,10 +72,11 @@ public static class PlanetFlipbooks
     public static float TurnSeconds = 20f;
 
     // File stem by WorldManager index (0 = Space has no planet).
-    static readonly string[] Names = { null, "frost", "verdant", "ember", "tide", "storm", "desert" };
+    static readonly string[] Names = { null, "frost", "verdant", "ember", "tide", "storm", "desert", "spire" };
 
-    // The worlds that have a planet (WorldManager indexes; Spire's joins when its art does).
-    public static int PlanetWorldCount { get { return Names.Length; } }
+    // The worlds that have a planet and can be seen (WorldManager indexes; Spire's planet is shown only once its world is live:
+    // Space's teasers and the dock must not give away a world that is not in the game yet).
+    public static int PlanetWorldCount { get { return WorldManager.SpireLive ? Names.Length : Names.Length - 1; } }
 
     public static string PathOf(int world)
     {

@@ -13,7 +13,7 @@ public static class BossEmitterTable
     // The drawings measured for a boss: Frames, or every cell of an expanded atlas (Tide, Ember: 35).
     public static int FrameCount(int world) { return Points[world][0].Length / 2; }
 
-    public static readonly string[] Worlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
+    public static readonly string[] Worlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire" };
 
     // Parts[world][part] = name; Points[world][part] = { x0, y0, x1, y1, ... } per frame.
     public static readonly string[][] Parts =
@@ -25,6 +25,7 @@ public static class BossEmitterTable
         new[] { "Beak", "LeftA", "LeftB", "RightA", "RightB" },
         new[] { "Core", "Rods", "CoilL", "CoilR" },
         new[] { "Maw", "Boom", "Lens" },
+        new string[0],   // Spire (the Crown Warden flies the Dune-Eater's art until its own: BossEmitters.World reads the artKey)
     };
 
     public static readonly short[][][] Points =
@@ -85,5 +86,6 @@ public static class BossEmitterTable
             new short[] { 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297 },   // Boom
             new short[] { 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131 },   // Lens
         },
+        new short[0][],   // Spire
     };
 }

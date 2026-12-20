@@ -108,9 +108,11 @@ public static class CodexCatalogue
     public static string Seconds(float s) { return s.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s"; }
 
     // World ids, index-aligned with WorldManager.Worlds.
-    public static readonly string[] WorldIds = { "world_space", "world_frost", "world_verdant", "world_ember", "world_tide", "world_storm", "world_desert" };
+    public static readonly string[] WorldIds = { "world_space", "world_frost", "world_verdant", "world_ember", "world_tide", "world_storm", "world_desert", "world_spire" };
 
     static CodexEntry[] all;
+    // Tests that flip WorldManager.SpireEnabled: the catalogue lists Spire only while it is live, so it is built again.
+    public static void ResetForTests() { all = null; }
 
     public static CodexEntry[] All
     {
@@ -248,6 +250,12 @@ public static class CodexCatalogue
                 "and rusted crawlers between dry wells. It is very quiet. Something very large is moving under the sand.",
                 null, round: true),
         };
+        // Spire (the tower planet) is listed only once it is live (WorldManager.SpireLive); the catalogue is built on first use.
+        if (WorldManager.SpireLive)
+            list.Add(new CodexEntry(WorldIds[7], "Spire", CodexCategory.Worlds, () => Backdrop("Spire"),
+                "A planet-sized tower that nobody finished building. Its roots are foundries and cable anchors, its middle a ring of tethered " +
+                "floating islands, its crown a machine that watches the sky. There is only one way through: up.",
+                null, round: true));
 
         // ------------------------------------------------------------- Bosses
         // Every boss is listed from the start (like enemies and elites): undiscovered ones show as the
@@ -259,6 +267,7 @@ public static class CodexCatalogue
         foreach (var boss in BossCatalog.All)
         {
             var def = boss;
+            if (def.id == BossCatalog.CodexPrefix + "spire" && !WorldManager.SpireLive) continue;   // (not listed until its world is live)
             bosses.Add(new CodexEntry(def.id, BossDisplayName(def.name), CodexCategory.Enemies,
                 () => BossArt.Body(def, BossArt.Portrait), def.lore + "\n\n" + BossAttackLore(def),
                 null, false));

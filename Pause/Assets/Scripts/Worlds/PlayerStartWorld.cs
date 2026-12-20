@@ -28,7 +28,7 @@ public static class PlayerStartWorld
     {
         get
         {
-            int last = WorldManager.Worlds.Length - 1;
+            int last = WorldManager.LastLiveWorld;   // (a world the loop cannot reach yet is not a choice)
             return Mathf.Clamp(PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0), 0, last);
         }
     }

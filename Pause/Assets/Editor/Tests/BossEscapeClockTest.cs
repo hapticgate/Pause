@@ -49,10 +49,10 @@ public static class BossEscapeClockTest
         Check("the hearts still split the hit points evenly (" + BossConfig.HitPoints + " hits, " + BossConfig.HeartWeight.ToString("F3") + " a heart)",
               Mathf.Abs(BossConfig.HeartWeight * BossConfig.Hearts - BossConfig.HitPoints) < 1e-4f && BossConfig.HitPoints == BossConfig.Hearts && Mathf.Abs(BossConfig.HeartWeight - 1f) < 1e-4f);
         Check("no boss has its own hearts or clock: the catalogue holds neither", typeof(BossDef).GetField("hearts") == null && typeof(BossDef).GetField("fightSeconds") == null);
-        for (int start = 0; start < WorldManager.Worlds.Length; start++)
-        for (int step = 0; step < WorldManager.Worlds.Length; step++)
+        for (int start = 0; start < WorldManager.LiveWorldCount; start++)
+        for (int step = 0; step < WorldManager.LiveWorldCount; step++)
         {
-            int world = (start + step) % WorldManager.Worlds.Length;
+            int world = (start + step) % WorldManager.LiveWorldCount;
             Check("start " + start + ", world " + world + ": health grows from the selected starting level, including wraps",
                 BossConfig.HeartsAt(world, start) == 13 + step && BossConfig.HeartsAt(world, start, 1) == 20 + step);
         }

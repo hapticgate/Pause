@@ -538,7 +538,7 @@ public static partial class AttackFairnessTest
         EliteSystem.Clear();
         // the real switch: a world whose backdrop Spec.Bright is true turns the bold style on by itself
         int bright = -1, dark = -1;
-        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++)
         {
             var spec2 = BackdropCatalog.For(WorldManager.Worlds[w].displayName);
             if (spec2.Bright && bright < 0) bright = w;

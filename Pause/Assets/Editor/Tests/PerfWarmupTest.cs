@@ -42,7 +42,7 @@ public static class PerfWarmupTest
     static void Paths()
     {
         var into = new List<string>();
-        int worlds = WorldManager.Worlds.Length;
+        int worlds = WorldManager.LiveWorldCount;
         for (int w = 0; w < worlds; w++)
         {
             ArtWarm.Paths(w, into);

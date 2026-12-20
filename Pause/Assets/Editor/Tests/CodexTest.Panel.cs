@@ -529,11 +529,11 @@ public static partial class CodexTest
         CheckWorldSections(panel, false);
         {
             var lockedBosses = panel.SectionCount == 8 ? panel.SectionAt(7) : null;
-            bool allSeven = lockedBosses != null && lockedBosses.entries.Count == BossCatalog.All.Length && BossCatalog.All.Length == 7;
-            for (int b = 0; allSeven && b < BossCatalog.All.Length; b++)
+            bool allSeven = lockedBosses != null && lockedBosses.entries.Count == BossCatalog.LiveBosses.Length && BossCatalog.LiveBosses.Length == 7;
+            for (int b = 0; allSeven && b < BossCatalog.LiveBosses.Length; b++)
             {
                 int ci = panel.SectionStart(7) + b;
-                allSeven &= lockedBosses.entries[b].id == BossCatalog.All[b].id && panel.CardName(ci).text == Codex.LockedName && panel.CardArt(ci).color.r < .1f;
+                allSeven &= lockedBosses.entries[b].id == BossCatalog.LiveBosses[b].id && panel.CardName(ci).text == Codex.LockedName && panel.CardArt(ci).color.r < .1f;
             }
             Check("no boss met: all seven bosses are listed as locked ??? silhouettes", allSeven);
             Check("no boss met: BOSSES counter reads 0/7 ('" + (lockedBosses == null ? "" : panel.SectionCounter(7).text) + "')",
@@ -576,7 +576,7 @@ public static partial class CodexTest
         panel.SkipAnimations();
         Check("one boss met: BOSSES is the last section (" + Labels(panel) + ")", Labels(panel) == AllWorldLabels + ",BOSSES");
         var bosses = panel.SectionCount == 8 ? panel.SectionAt(7) : null;
-        int metIdx = System.Array.IndexOf(BossCatalog.All, boss);
+        int metIdx = System.Array.IndexOf(BossCatalog.LiveBosses, boss);
         Check("one boss met: all seven stay listed, only that one is named",
               bosses != null && bosses.entries.Count == 7 && panel.VisibleCards == panel.SectionStart(7) + 7 &&
               panel.CardName(panel.SectionStart(7) + metIdx).text == Codex.Find(boss.id).name &&
@@ -594,13 +594,13 @@ public static partial class CodexTest
         DeveloperUnlocks.SetEnabled(true);
         panel.SkipAnimations();
         // (dev mode discovers everything, so Tide's and Storm's sections are listed too: SPACE..DESERT, then BOSSES)
-        int bi = WorldManager.Worlds.Length;
-        bool allBosses = panel.SectionCount == bi + 1 && panel.SectionAt(bi).entries.Count == BossCatalog.All.Length;
-        for (int b = 0; allBosses && b < BossCatalog.All.Length; b++)
-            allBosses &= panel.SectionAt(bi).entries[b].id == BossCatalog.All[b].id &&
-                         panel.CardName(panel.SectionStart(bi) + b).text == Codex.Find(BossCatalog.All[b].id).name;
-        Check("dev mode: BOSSES shows all seven bosses, named, after Desert's section", allBosses && BossCatalog.All.Length == 7 && panel.ChipLabel(bi - 1).text == "DESERT");
-        Check("dev mode: BOSSES counter reads " + BossCatalog.All.Length, panel.SectionCounter(bi).text == BossCatalog.All.Length + "/" + BossCatalog.All.Length);
+        int bi = WorldManager.LiveWorldCount;
+        bool allBosses = panel.SectionCount == bi + 1 && panel.SectionAt(bi).entries.Count == BossCatalog.LiveBosses.Length;
+        for (int b = 0; allBosses && b < BossCatalog.LiveBosses.Length; b++)
+            allBosses &= panel.SectionAt(bi).entries[b].id == BossCatalog.LiveBosses[b].id &&
+                         panel.CardName(panel.SectionStart(bi) + b).text == Codex.Find(BossCatalog.LiveBosses[b].id).name;
+        Check("dev mode: BOSSES shows all seven bosses, named, after Desert's section", allBosses && BossCatalog.LiveBosses.Length == 7 && panel.ChipLabel(bi - 1).text == "DESERT");
+        Check("dev mode: BOSSES counter reads " + BossCatalog.LiveBosses.Length, panel.SectionCounter(bi).text == BossCatalog.LiveBosses.Length + "/" + BossCatalog.LiveBosses.Length);
         CheckWorldSections(panel, true);
         DeveloperUnlocks.SetEnabled(false);
         panel.SkipAnimations();

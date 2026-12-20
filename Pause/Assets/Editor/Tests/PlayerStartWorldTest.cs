@@ -23,7 +23,7 @@ public static class PlayerStartWorldTest
 
     public static void Run() { TestHarness.Exit(Execute()); }
 
-    static int Last { get { return WorldManager.Worlds.Length - 1; } }
+    static int Last { get { return WorldManager.LiveWorldCount - 1; } }
     static string Name(int w) { return WorldManager.Worlds[w].displayName; }
 
     public static int Execute()
@@ -92,7 +92,7 @@ public static class PlayerStartWorldTest
     // world a script whose Start runs before WorldManager.Start would see.
     static WorldManager StartRun(out int early, bool startAtHighest = true)
     {
-        PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, (PlayerPrefs.GetInt(WorldManager.PrefsCurrentWorld, 0) + 2) % WorldManager.Worlds.Length);
+        PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, (PlayerPrefs.GetInt(WorldManager.PrefsCurrentWorld, 0) + 2) % WorldManager.LiveWorldCount);
         EditorSceneManager.OpenScene("Assets/Scenes/gameS1.unity", OpenSceneMode.Single);
         BossEncounter.ResetRun();
         RunScore.EndRun(RunScore.RunId);

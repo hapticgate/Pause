@@ -122,7 +122,7 @@ public static class AchievementCatalogTest
         PlayerPrefs.SetInt(tideWorld.unlockedKey, 1);   // e.g. restored from the cloud
         Check("a Tide achievement restored from the cloud is claimable and counted",
               AchievementStore.IsClaimable(tideWorld) && AchievementStore.UnlockedCount == 1);
-        Check("boss_all follows the world count", Target("boss_all") == WorldManager.Worlds.Length);
+        Check("boss_all follows the world count", Target("boss_all") == WorldManager.LiveWorldCount);
         AchievementStore.ResetAll();
     }
 
