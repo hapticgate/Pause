@@ -231,9 +231,28 @@ public static class PickPopupTest
         Check("the frame follows the card: rarity (Epic = elite), a gift's own frame, the dust frame",
               DronePickView.FrameFor(common, false).name == "common" && DronePickView.FrameFor(epic, false).name == "elite" && DronePickView.FrameFor(epic, true).name == "gift" && DronePickView.FrameFor(dust, false).name == "dust");
         Check("the generated PAUSED! stamp loads", Resources.Load<Sprite>(DronePickView.CardArt + "paused_stamp") != null);
-        // (the brass loot boxes were set aside: every chest follows the shipped Space boxes, DronePicks/chest and vault; their tiered
-        // replacements come as PickLootbox/<box>_0..8 and play automatically when present -- until then the opening is the drawn one)
-        Check("without PickLootbox frames the opening is the shipped box's own (no frames loaded)", DroneChestOpening.FramesFor("normal") == null);
+        // the tiered crates follow the shipped Space boxes (gunmetal, hazard stripes, strap and core lock neutral, tinted per world by a mask)
+        bool box = true, masks = true;
+        foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" })
+        {
+            var f = DroneChestOpening.FramesFor(n);
+            box &= f != null && f.Length == DroneChestOpening.BoxFrameCount;
+            for (int i = 0; i < DroneChestOpening.BoxFrameCount; i++) masks &= Resources.Load<Sprite>(DroneChestOpening.BoxArt + n + "_" + i + "_mask") != null;
+        }
+        Check("the five tiered crates' 9-frame openings and their tint masks load (normal, rare, elite, legendary, boss)", box && masks);
+        var cyan = TagPalette.Info;
+        var tinted = DroneChestOpening.Baked("normal", cyan);
+        var plain = DroneChestOpening.FramesFor("normal");
+        int changed = 0, magentaLeft = 0;
+        var a = tinted[0].texture.GetPixels32(); var b = plain[0].texture.GetPixels32();
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (a[i].r != b[i].r || a[i].g != b[i].g || a[i].b != b[i].b) changed++;
+            if (a[i].a > 0 && a[i].r > 150 && a[i].b > 120 && a[i].g < 110 && a[i].r > a[i].g * 1.6f) magentaLeft++;
+        }
+        Check("a crate is tinted by its world's colour through the mask (" + changed + " strap / core pixels recoloured, no pink left in a cyan world), cached per colour",
+              changed > 20 && magentaLeft == 0 && ReferenceEquals(tinted, DroneChestOpening.Baked("normal", cyan)) && DroneChestOpening.TintFor(0) == AkiraPalette.Magenta && DroneChestOpening.TintFor(1) != AkiraPalette.Magenta);
+        DroneChestOpening.ClearBaked();
         Check("a chest opens as its tier's art, a vault as the boss box",
               DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Normal) == "normal" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Legendary) == "legendary" &&
               DroneChestOpening.ArtName(PickSource.BossVault, BoxTier.Rare) == "boss" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Elite) == "elite");

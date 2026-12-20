@@ -151,6 +151,51 @@ public sealed class DroneChestOpening : MonoBehaviour
         boxFrames[name] = f;
         return f;
     }
+    // TINTED PER WORLD: the crate's strap and core lock are neutral white, the masks (<box>_<n>_mask) mark them: each frame is baked once
+    // per (box, colour) with the mask's pixels multiplied by the world's cue colour (Space: its magenta, as the shipped box; no pink elsewhere).
+    static readonly System.Collections.Generic.Dictionary<string, Sprite[]> bakedFrames = new System.Collections.Generic.Dictionary<string, Sprite[]>();
+    public static Color TintFor(int world) { return world <= 0 ? AkiraPalette.Magenta : WorldCue.Trace(world); }
+    public static Sprite[] Baked(string name, Color tint)
+    {
+        var raw = FramesFor(name);
+        if (raw == null) return null;
+        string key = name + "|" + ColorUtility.ToHtmlStringRGB(tint);
+        Sprite[] baked;
+        if (bakedFrames.TryGetValue(key, out baked)) return baked;
+        if (bakedFrames.Count > 24) ClearBaked();
+        baked = new Sprite[raw.Length];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            var mask = Resources.Load<Sprite>(BoxArt + name + "_" + i + "_mask");
+            baked[i] = mask != null ? Bake(raw[i], mask, tint) : raw[i];
+        }
+        bakedFrames[key] = baked;
+        return baked;
+    }
+    static Sprite Bake(Sprite frame, Sprite mask, Color tint)
+    {
+        var src = frame.texture.GetPixels32();
+        var m = mask.texture.GetPixels32();
+        var outPx = new Color32[src.Length];
+        for (int i = 0; i < src.Length; i++)
+        {
+            var c = src[i];
+            if (i < m.Length && m[i].a > 0 && m[i].r >= 128)
+                c = new Color32((byte)(c.r * tint.r), (byte)(c.g * tint.g), (byte)(c.b * tint.b), c.a);
+            outPx[i] = c;
+        }
+        var tex = new Texture2D(frame.texture.width, frame.texture.height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = frame.name + "_tint" };
+        tex.SetPixels32(outPx); tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), frame.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+    }
+    public static void ClearBaked()
+    {
+        foreach (var kv in bakedFrames)
+            foreach (var sp in kv.Value)
+                if (sp != null && sp.texture != null && sp.texture.name.EndsWith("_tint")) { var t = sp.texture; Object.DestroyImmediate(sp); Object.DestroyImmediate(t); }
+        bakedFrames.Clear();
+    }
+
     SpriteRenderer frameSr;
     Sprite[] frames;
     public bool PlaysFrames { get { return frameSr != null; } }
@@ -479,7 +524,7 @@ public sealed class DroneChestOpening : MonoBehaviour
     // In a run: plays, then calls `done` (the pick is queued by then; this only ends the wait).
     public static DroneChestOpening Play(PickSource source, Vector3 at, float units, System.Action done = null, BoxTier tier = BoxTier.Normal)
     {
-        var art = FramesFor(ArtName(source, tier));
+        var art = Baked(ArtName(source, tier), TintFor(WorldManager.CurrentIndex));
         var o = art != null ? BuildFrames(source, at, units, art) : Build(source, at, units);
         if (o == null) { if (done != null) done(); return null; }
         o.done = done;
