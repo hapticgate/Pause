@@ -800,9 +800,10 @@ public static class SharedLeaderboardTest
         Check("fresh 1.5.0: no Season 3 best known yet", svc.KnownBest(SharedTable.Main, SharedColumn.Score) == 0);
         Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out var s3);
         Check("fresh 1.5.0: the S3 board (the default) is not empty: the player still shows their Season 2 row, badged S2, until their first Season 3 score",
-              s3.page.Ok && s3.page.entries.Count == 1 && s3.page.hasPlayer && s3.page.entries[0].isLocalPlayer && s3.page.entries[0].runScore == 50000
-              && s3.page.entries[0].season == arch && LeaderboardPanel.PastSeason(s3.page.entries[0])
-              && SeasonConfig.SeasonTag(s3.page.entries[0].season) == "S2" && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == cur);
+              s3.page.Ok && s3.page.entries.Count == 2 && s3.page.hasPlayer && s3.page.player.rank == 2 && s3.page.player.runScore == 50000
+              && s3.page.entries[1].isLocalPlayer && s3.page.entries[1].season == arch && LeaderboardPanel.PastSeason(s3.page.entries[1])
+              && SeasonConfig.SeasonTag(s3.page.entries[1].season) == "S2" && s3.page.entries[0].playerId == "s2-other" && LeaderboardPanel.PastSeason(s3.page.entries[0])
+              && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == cur);
         SharedLeaderboardService.Loaded s2 = null;
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, false, l => s2 = l);
         Check("fresh 1.5.0: the S2 board keeps the Season 2 history, the player's row in it",
@@ -823,9 +824,9 @@ public static class SharedLeaderboardTest
         var archived = fake.GetArchived(SharedTable.Main, fake.Uid);
         Check("first S3 score: the Season 2 archive row is untouched", archived != null && archived.score == 50000 && archived.season == arch && archived.rounds == 40);
         Loaded(svc, SharedTable.Main, SharedColumn.Score, true, out s3);
-        Check("first S3 score: the S3 board lists the player alone, as #1, no badge",
-              s3.page.Ok && s3.page.entries.Count == 1 && s3.page.entries[0].isLocalPlayer && s3.page.entries[0].rank == 1
-              && s3.page.hasPlayer && !LeaderboardPanel.PastSeason(s3.page.entries[0]));
+        Check("first S3 score: the S3 board lists the player's new Season 3 row (#2, below the Season 2 row of another player), no badge on it",
+              s3.page.Ok && s3.page.entries.Count == 2 && s3.page.entries[1].isLocalPlayer && s3.page.entries[1].rank == 2 && s3.page.entries[1].runScore == 1200
+              && s3.page.hasPlayer && !LeaderboardPanel.PastSeason(s3.page.entries[1]) && LeaderboardPanel.PastSeason(s3.page.entries[0]));
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, true, l => s2 = l);
         Check("first S3 score: the S2 board still shows the player's Season 2 best", s2.page.Ok && s2.page.hasPlayer && s2.page.player.runScore == 50000);
 
@@ -852,7 +853,7 @@ public static class SharedLeaderboardTest
               && LeaderboardPanel.PastSeason(live.page.entries[0]) && !LeaderboardPanel.PastSeason(live.page.entries[1]));
         SharedLeaderboardService.Loaded more = null;
         svc.LoadMore(SharedTable.Main, SharedColumn.Score, SharedCursor.From(live.page.entries[live.page.entries.Count - 1]), 11, l => more = l);
-        Check("reads: the next S3 page continues the same ranking", more != null && more.page.Ok && more.page.entries.Count == 20
+        Check("reads: the next S3 page continues the same ranking", more != null && more.page.Ok && more.page.entries.Count == 25
               && more.page.entries[0].rank == 11 && more.page.entries[0].playerId == "r10" && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == cur);
         SharedLeaderboardService.Loaded old = null;
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, false, l => old = l);
@@ -871,7 +872,7 @@ public static class SharedLeaderboardTest
         Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out live);
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, false, l => old = l);
         Check("reads: both pages are served from their caches", fake.LoadCalls == loads && live.fromCache && old.fromCache
-              && live.page.entries[0].playerId == "r01" && old.page.entries[0].playerId == "a00");
+              && live.page.entries[0].playerId == "r00" && old.page.entries[0].playerId == "a00");
 
         // DELETE MY DATA removes the archive row as well.
         svc = Service();
