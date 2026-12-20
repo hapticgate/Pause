@@ -248,7 +248,7 @@ public static class Season2MigrationTest
         json = System.Text.RegularExpressions.Regex.Replace(json, ",\"season\":-?\\d+", "");
         json = System.Text.RegularExpressions.Regex.Replace(json, ",\"lastVersionCode\":-?\\d+", "");
         json = System.Text.RegularExpressions.Regex.Replace(json, ",\"season2Refunded\":(true|false)", "");
-        json = System.Text.RegularExpressions.Regex.Replace(json, ",\"refundedSeason\":-?\d+", "");
+        json = System.Text.RegularExpressions.Regex.Replace(json, ",\"refundedSeason\":-?\\d+", "");
         return json;
     }
 
