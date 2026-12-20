@@ -36,6 +36,7 @@ public static class DustLevelUpTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        DroneChestPickup.BoxesGift = false;   // (these suites test the chests' own pick path; PickPopupTest covers the gifts)
         try
         {
             FlagOff();
@@ -59,6 +60,7 @@ public static class DustLevelUpTest
         }
         finally
         {
+            DroneChestPickup.BoxesGift = true;
             RunLevel.ForceForTests = false;
             DronePicks.ClockOverride = null;
             PrefabPool.ForceInEditMode = false; PrefabPool.ForceDeferred = false;

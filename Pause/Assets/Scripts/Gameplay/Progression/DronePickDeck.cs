@@ -259,6 +259,34 @@ public static class DronePickDeck
         return r;
     }
 
+    // ---- a loot box's gifts (BoxGifts) ----
+    // One upgrade the squad can use: +1 level for an armed drone / module that is not maxed, or a new one while a slot is open;
+    // star dust only when there is nothing left to raise (never a maxed item, never a Mastery or a recruit).
+    public static PickCard GiftUpgrade(System.Func<float> roll)
+    {
+        DroneBuild.Sync();
+        var used = new List<DroneType>();
+        bool recruitUsed = true;
+        return One(PickRarity.Common, roll, used, ref recruitUsed, false);
+    }
+
+    // The fusions that are ready to merge now (a bit per DroneTypes.ActiveCombos entry).
+    public static ulong ReadyEvolutions()
+    {
+        DroneBuild.Sync();
+        ulong mask = 0;
+        var combos = DroneTypes.ActiveCombos;
+        for (int i = 0; i < combos.Length && i < 64; i++) if (DroneBuild.CanFuse(combos[i], false)) mask |= 1UL << i;
+        return mask;
+    }
+
+    // The fusion `index` of DroneTypes.ActiveCombos as the card that offers it.
+    public static PickCard EvolutionCard(int index)
+    {
+        var c = DroneTypes.ActiveCombos[index];
+        return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b), partA = c.a, partB = c.b, from = 0, to = DroneTypes.MaxLevel };
+    }
+
     // ---- what kind of card it is (the popup's DRONE / MODULE label) ----
     // A FORM drone, a fusion and a recruit are DRONES; a SHOT or PERK upgrade is a MODULE that rides on a drone. Star dust is
     // neither. (docs/drone-v3-design.md: the module rack; until it lands a module is written through to its drone's slot.)

@@ -66,6 +66,11 @@ public sealed class DronePickView : MonoBehaviour
     Image dim, kick, stampBars, promptPlate;
     Text stamp, promptLabel;
     readonly Image[] pips = new Image[DronePicks.FortuneCap];
+    RectTransform offerBox, takeBox, skipBox, skipAllBox;
+    CanvasGroup offerGroup, skipAllGroup;
+    Image takePlate, skipPlate, skipAllPlate;
+    Text takeLabel, skipLabel, skipAllLabel;
+    bool offerMode, skipAllShown;
     readonly Image[] bits = new Image[BurstBits * DronePickDeck.Cards];   // BurstBits per flying card
     readonly Vector2[] flyFrom = new Vector2[DronePickDeck.Cards], flyTo = new Vector2[DronePickDeck.Cards];
     readonly bool[] flies = new bool[DronePickDeck.Cards];
@@ -117,6 +122,13 @@ public sealed class DronePickView : MonoBehaviour
     public Image RerollPauseIcon { get { return rerollPauseIcon; } }
     public Text Head { get { return head; } }
     public Text Sub { get { return sub; } }
+    public bool OfferMode { get { return offerMode; } }
+    public Text TakeLabel { get { return takeLabel; } }
+    public Text SkipLabel { get { return skipLabel; } }
+    public Text SkipAllLabel { get { return skipAllLabel; } }
+    public RectTransform TakeBox { get { return takeBox; } }
+    public RectTransform SkipBox { get { return skipBox; } }
+    public RectTransform SkipAllBox { get { return skipAllBox; } }
     public Text Stamp { get { return stamp; } }
     public Image StampBars { get { return stampBars; } }
     public float StampMaxScale { get { return stampMaxScale; } }
@@ -135,7 +147,7 @@ public sealed class DronePickView : MonoBehaviour
     {
         get
         {
-            yield return stamp; yield return promptLabel;
+            yield return stamp; yield return promptLabel; yield return takeLabel; yield return skipLabel; yield return skipAllLabel;
             yield return head; yield return sub; yield return banishLine; yield return rerollLabel; yield return rerollPauses; yield return rerollCost; yield return rerollNote;
             for (int i = 0; i < rows.Length; i++) { yield return names[i]; yield return levelLines[i]; yield return bodies[i]; yield return metas[i]; yield return cats[i]; }
         }
@@ -252,6 +264,24 @@ public sealed class DronePickView : MonoBehaviour
         rerollIcon.preserveAspect = true;
         rerollCost = Line("Cost", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         rerollNote = Line("RerollNote", foot, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
+        // an evolution's TAKE / SKIP, and a box's SKIP ALL: the footer's other faces (one shows at a time)
+        offerBox = CodexUi.NewRect("Offer", chrome);
+        offerBox.anchorMin = offerBox.anchorMax = offerBox.pivot = new Vector2(.5f, .5f);
+        offerBox.anchoredPosition = Vector2.zero; offerBox.sizeDelta = Vector2.zero;
+        offerGroup = offerBox.gameObject.AddComponent<CanvasGroup>(); offerGroup.blocksRaycasts = false; offerGroup.alpha = 0f;
+        takeBox = CodexUi.NewRect("Take", offerBox);
+        takePlate = ThemedButton.NewPlate("Plate", takeBox, TagPalette.Reward);
+        takeLabel = Line("Label", takeBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
+        takeLabel.text = TakeWord;
+        skipBox = CodexUi.NewRect("Skip", offerBox);
+        skipPlate = ThemedButton.NewPlate("Plate", skipBox, TagPalette.Info);
+        skipLabel = Line("Label", skipBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
+        skipLabel.text = SkipWord;
+        skipAllBox = CodexUi.NewRect("SkipAll", chrome);
+        skipAllGroup = skipAllBox.gameObject.AddComponent<CanvasGroup>(); skipAllGroup.blocksRaycasts = false; skipAllGroup.alpha = 0f;
+        skipAllPlate = ThemedButton.NewPlate("Plate", skipAllBox, TagPalette.Info);
+        skipAllLabel = Line("Label", skipAllBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
+        skipAllLabel.text = SkipAllWord;
         // HOLD TO FLY: the last word, under the flown card, until the finger goes down
         promptBox = CodexUi.NewRect("Prompt", canvas.transform);
         promptGroup = promptBox.gameObject.AddComponent<CanvasGroup>();
@@ -263,18 +293,29 @@ public sealed class DronePickView : MonoBehaviour
         canvas.gameObject.SetActive(false);
     }
 
-    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT: NOTHING TO PICK", RerollWord = "REROLL";
+    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT FOR YOUR SQUAD", OfferLine = "EVOLUTION: MERGE THEM NOW?", RerollWord = "REROLL";
+    public const string TakeWord = "TAKE", SkipWord = "SKIP", SkipAllWord = "SKIP ALL";
     public bool GiftMode { get { return giftMode; } }
     public int CardCount { get { return cardCount; } }
-    // A gift (a box that hands items out, DronePicks.OpenGift): no banish, no reroll, `count` rows. Set before Show.
-    public void SetGift(bool on, int count)
+    // A gift (one upgrade card of a loot box, nothing to choose: no banish, no reroll, the card centred) or an evolution offer (TAKE / SKIP).
+    // `skipAll`: a box with more cards behind this one shows SKIP ALL. Set before Show.
+    public void SetGift(bool gift, int count, bool offer = false, bool skipAll = false)
     {
         count = Mathf.Clamp(count, 1, DronePickDeck.Cards);
-        if (giftMode == on && cardCount == count) return;
-        giftMode = on; cardCount = on ? count : DronePickDeck.Cards;
-        shownVersion = -1;   // (words are redone)
-        float a = on ? 0f : 1f;
-        if (footGroup.alpha != a) footGroup.alpha = a;
+        if (!gift && !offer) count = DronePickDeck.Cards;
+        if (giftMode == gift && offerMode == offer && skipAllShown == (gift && skipAll) && cardCount == count) return;
+        giftMode = gift; offerMode = offer; skipAllShown = gift && skipAll; cardCount = count;
+        shownVersion = -1;   // (words and the layout are redone)
+        ApplyModeGroups();
+    }
+
+    // The footer's faces for the mode: the reroll footer, TAKE / SKIP, or SKIP ALL.
+    void ApplyModeGroups()
+    {
+        float foot0 = giftMode || offerMode ? 0f : 1f, offer0 = offerMode ? 1f : 0f, all0 = giftMode && skipAllShown ? 1f : 0f;
+        if (footGroup.alpha != foot0) footGroup.alpha = foot0;
+        if (offerGroup.alpha != offer0) offerGroup.alpha = offer0;
+        if (skipAllGroup.alpha != all0) skipAllGroup.alpha = all0;
     }
 
     // The card's art: a drone's own generated sprite for its level (L1 / L3 / L5) where it has one, else the pick icon.
@@ -284,10 +325,18 @@ public sealed class DronePickView : MonoBehaviour
         if (c.kind == PickKind.Recruit) return Resources.Load<Sprite>(DroneTypes.IconRoot + "recruit");
         if (DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Drone && c.kind != PickKind.Combo)
         {
-            var own = Resources.Load<Sprite>(DroneArt + DroneTypes.Key(c.type) + "_L" + (c.to >= 5 ? 5 : c.to >= 3 ? 3 : 1));
+            var own = Resources.Load<Sprite>(DroneArt + DroneTypes.Key(c.type) + "_L" + ArtLevel(c.to));
             if (own != null) return own;
         }
         return DroneTypes.Icon(c.type);
+    }
+
+    // The generated drone art comes at L1 / L3 / L5: a level maps onto the nearest rung of the item's own ladder (DroneTypes.MaxLevel
+    // may grow past 5; never hardcode it here).
+    public static int ArtLevel(int level)
+    {
+        int max = DroneTypes.MaxLevel;
+        return level >= max ? 5 : level * 5 >= max * 3 ? 3 : 1;
     }
 
     // A module's chip (the generated 64 px chip art), or null: the code-drawn fallback is the tag alone.
@@ -306,7 +355,7 @@ public sealed class DronePickView : MonoBehaviour
 
     public static string HeadFor(PickSource source, int vaultIndex, int vaultOf, int level)
     {
-        if (source == PickSource.EliteChest) return "ELITE CHEST";
+        if (source == PickSource.EliteChest) return vaultOf > 1 ? "ELITE CHEST  " + vaultIndex + " / " + vaultOf : "ELITE CHEST";
         if (source == PickSource.BossVault) return vaultOf > 1 ? "BOSS VAULT  " + vaultIndex + " / " + vaultOf : "BOSS VAULT";
         return "LEVEL " + level;
     }
@@ -329,7 +378,7 @@ public sealed class DronePickView : MonoBehaviour
         if (stampOnly)
         {
             stampOnly = false;   // (the opening is over: the cards take the stamp's place, its slam already played)
-            bodyGroup.alpha = 1f; footGroup.alpha = giftMode ? 0f : 1f;
+            bodyGroup.alpha = 1f; ApplyModeGroups();
             dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true;
         }
         if (version != shownVersion)
@@ -338,7 +387,7 @@ public sealed class DronePickView : MonoBehaviour
             layoutDirty = true;
             if (resolving) ClearResolve();   // (a vault's next pick opens while the last card's flight or prompt is up)
             head.text = HeadFor(source, vaultIndex, vaultOf, level);
-            sub.text = giftMode ? GiftLine : SubLine;
+            sub.text = offerMode ? OfferLine : giftMode ? GiftLine : SubLine;
             for (int i = 0; i < rows.Length && i < cards.Length; i++)
             {
                 var c = cards[i];
@@ -401,8 +450,8 @@ public sealed class DronePickView : MonoBehaviour
     {
         if (canvas != null && canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
         if (resolving) ClearResolve();
-        giftMode = false; cardCount = DronePickDeck.Cards; stampOnly = false;
-        if (footGroup != null) { footGroup.alpha = 1f; bodyGroup.alpha = 1f; dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true; }
+        giftMode = false; offerMode = false; skipAllShown = false; cardCount = DronePickDeck.Cards; stampOnly = false;
+        if (footGroup != null) { ApplyModeGroups(); bodyGroup.alpha = 1f; dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true; }
         shownVersion = -1;
         shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = shownFortune = -1;
         layoutDirty = true;
@@ -440,7 +489,8 @@ public sealed class DronePickView : MonoBehaviour
         float base0 = top - StampHeight;
         CodexUi.Place(head.rectTransform, new Rect(-rowWidth * .5f, base0 - 62f, rowWidth, 58f));
         CodexUi.Place(sub.rectTransform, new Rect(-rowWidth * .5f, base0 - 96f, rowWidth, 30f));
-        float y = top - HeadHeight;
+        // fewer cards (a box's upgrade, an evolution): centred in the room the three would take
+        float y = top - HeadHeight - (rows.Length - cardCount) * (rowHeight + RowGap) * .5f;
         // (a short row keeps two lines of body: tighter padding and title)
         bool tight = rowHeight < 150f;
         float pad = tight ? 13f : 18f, icon = Mathf.Min(rowHeight - 2f * pad, 116f);
@@ -472,6 +522,15 @@ public sealed class DronePickView : MonoBehaviour
         float rw = Mathf.Min(RerollWidth, rowWidth);
         var box = new Rect(-rw * .5f, foot - 40f - RerollHeight, rw, RerollHeight);
         CodexUi.Place(rerollBox, box);
+        // TAKE | SKIP side by side, or SKIP ALL, on the reroll button's footprint (one footer face shows at a time)
+        float half = (rw - 12f) * .5f;
+        CodexUi.Place(takeBox, new Rect(box.x, box.y, half, RerollHeight));
+        CodexUi.Place(skipBox, new Rect(box.x + half + 12f, box.y, half, RerollHeight));
+        CodexUi.Place(skipAllBox, box);
+        ThemedButton.FitBorder(takePlate, RerollHeight); ThemedButton.FitBorder(skipPlate, RerollHeight); ThemedButton.FitBorder(skipAllPlate, RerollHeight);
+        CodexUi.Place(takeLabel.rectTransform, new Rect(-half * .5f + 12f, -RerollHeight * .5f + 10f, half - 24f, RerollHeight - 20f));
+        CodexUi.Place(skipLabel.rectTransform, new Rect(-half * .5f + 12f, -RerollHeight * .5f + 10f, half - 24f, RerollHeight - 20f));
+        CodexUi.Place(skipAllLabel.rectTransform, new Rect(-rw * .5f + 18f, -RerollHeight * .5f + 10f, rw - 36f, RerollHeight - 20f));
         ThemedButton.FitBorder(rerollPlate, RerollHeight);
         // REROLL [pause] 1 [dust] 15, centred as one group, each piece in a box of its own width (so nothing can leave
         // the button); the pieces close up on a narrow button
@@ -572,6 +631,13 @@ public sealed class DronePickView : MonoBehaviour
     }
     public const float GiftFlyGap = .14f;
 
+    // An evolution was skipped: the card fades, the prompt follows.
+    public void BeginDismiss(float now)
+    {
+        StartFly(now);
+        flyDuration = FlySeconds + BurstSeconds;
+    }
+
     void StartFly(float now)
     {
         resolving = true; flyStart = now;
@@ -649,6 +715,8 @@ public sealed class DronePickView : MonoBehaviour
         if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
         if (bodyGroup.alpha != 0f) bodyGroup.alpha = 0f;
         if (footGroup.alpha != 0f) footGroup.alpha = 0f;
+        if (offerGroup.alpha != 0f) offerGroup.alpha = 0f;
+        if (skipAllGroup.alpha != 0f) skipAllGroup.alpha = 0f;
         var clear = AkiraPalette.WithAlpha(AkiraPalette.Night0, 0f);
         if (dim.color != clear) dim.color = clear;
         if (dim.raycastTarget) dim.raycastTarget = false;
@@ -662,12 +730,18 @@ public sealed class DronePickView : MonoBehaviour
     public void Snap() { Animate(60f, 60f); }
 
     // Which card is under this screen point (-1: none; RerollIndex: the reroll button).
-    public const int RerollIndex = -2;
+    public const int RerollIndex = -2, TakeIndex = -3, SkipIndex = -4, SkipAllIndex = -5;
     public int Hit(Vector2 screen)
     {
-        for (int i = 0; i < rows.Length; i++)
+        for (int i = 0; i < cardCount; i++)
             if (RectTransformUtility.RectangleContainsScreenPoint(rows[i], screen, null)) return i;
-        if (RectTransformUtility.RectangleContainsScreenPoint(rerollBox, screen, null)) return RerollIndex;
+        if (offerMode)
+        {
+            if (RectTransformUtility.RectangleContainsScreenPoint(takeBox, screen, null)) return TakeIndex;
+            if (RectTransformUtility.RectangleContainsScreenPoint(skipBox, screen, null)) return SkipIndex;
+        }
+        else if (giftMode) { if (skipAllShown && RectTransformUtility.RectangleContainsScreenPoint(skipAllBox, screen, null)) return SkipAllIndex; }
+        else if (RectTransformUtility.RectangleContainsScreenPoint(rerollBox, screen, null)) return RerollIndex;
         return -1;
     }
 
@@ -705,7 +779,7 @@ public sealed class DronePickRunner : MonoBehaviour
             // the one sound: the PAUSED! stamp's slam (a box's opening already played it over the box)
             if (!DronePicks.StampCarried) { ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch); Haptics.Play(Haptics.Pulse.Medium); }
             else Haptics.Play(Haptics.Pulse.Light);
-            stamping = false;
+            stamping = false; holdStart = -1f;
             landedTicks = 0;
             downOn = -1;
         }
@@ -713,21 +787,28 @@ public sealed class DronePickRunner : MonoBehaviour
         if (DronePicks.IsOpen)
         {
             if (view == null) view = DronePickView.Build();
-            view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length);
+            view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length, DronePicks.IsOffer, DronePicks.VaultOf > 1 && DronePicks.VaultIndex < DronePicks.VaultOf);
             view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter);
             float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
             view.Animate(now - DronePicks.StampedAt, dealt);
             // a tick as each reel stops, left to right (a skipped reveal ticks none: it is already over)
-            int landed = DronePicks.RevealSkipped ? DronePickDeck.Cards : Mathf.Clamp(Mathf.FloorToInt((dealt - DronePicks.DealStart - DronePicks.ReelSeconds) / DronePicks.ReelGap) + 1, 0, DronePickDeck.Cards);
+            int shown = DronePicks.Cards.Length;
+            int landed = DronePicks.RevealSkipped ? shown : Mathf.Clamp(Mathf.FloorToInt((dealt - DronePicks.DealStart - DronePicks.ReelSeconds) / DronePicks.ReelGap) + 1, 0, shown);
             if (DronePicks.RevealSkipped) landedTicks = landed;
             while (landedTicks < landed) { landedTicks++; IntroAudio.PlayTick(); }
             // (taps count once the cards are down; a tap while they deal is the skip, read in DronePicks.TickFinger, and never a pick)
             if (DronePicks.IsGift)
             {
-                // a gift has nothing to choose: once the reveal is over (a tap skips it) the items are handed over and fly home
-                if (dealt >= DronePicks.RevealSeconds + (DronePicks.RevealSkipped ? 0f : DronePicks.GiftHoldSeconds)) HandOverGift();
+                // a box's upgrade card has nothing to choose: it deals in, is HELD for GiftHoldSeconds (a tap moves on at once, SKIP ALL hands over the
+                // rest), then flies into its drone and the next card deals. A tap during the deal only finishes the deal (DronePicks.TickFinger).
+                if (DronePicks.RevealDone(now))
+                {
+                    if (holdStart < 0f) holdStart = now;
+                    Finger(pressed, at);
+                    if (DronePicks.IsGift && now - holdStart >= DronePicks.GiftHoldSeconds) HandOverGift(false);
+                }
             }
-            else if (DronePickView.Landed(dealt)) Finger(pressed, at);
+            else if (dealt >= DronePicks.RevealLength) Finger(pressed, at);
         }
         else if (DroneChestOpening.Playing > 0 && RunLevel.Active && !buttonClicks.playerDied)
         {
@@ -751,9 +832,13 @@ public sealed class DronePickRunner : MonoBehaviour
     bool stamping;
     static readonly Vector2[] giftTargets = new Vector2[DronePickDeck.Cards];
 
-    void HandOverGift()
+    float holdStart = -1f;
+    bool downValid;
+
+    void HandOverGift(bool all)
     {
-        int n = DronePicks.CollectGift();
+        int n = DronePicks.CollectGift(all);
+        holdStart = -1f;
         if (n == 0) return;
         Haptics.Play(Haptics.Pulse.Firm);
         for (int i = 0; i < n; i++) giftTargets[i] = DroneScreenPoint(DronePicks.GiftResults[i].slot);
@@ -762,11 +847,35 @@ public sealed class DronePickRunner : MonoBehaviour
 
     void Finger(bool pressed, Vector2 at)
     {
-        if (pressed && !wasDown) { downOn = view.Hit(at); downAt = at; lastAt = at; return; }
+        if (pressed && !wasDown) { downOn = view.Hit(at); downValid = true; downAt = at; lastAt = at; return; }
         if (pressed || !wasDown) return;
         // released
         int on = downOn;
-        downOn = -1;
+        bool began = downValid;   // (the press began after the cards were down: one that began during the deal is the skip, not a tap)
+        downOn = -1; downValid = false;
+        if (DronePicks.IsGift)
+        {
+            if (!began) return;
+            // a tap on the card (or anywhere but SKIP ALL) moves on to its flight; SKIP ALL hands the rest over
+            if (on == DronePickView.SkipAllIndex) { if (view.Hit(lastAt) == DronePickView.SkipAllIndex) HandOverGift(true); }
+            else HandOverGift(false);
+            return;
+        }
+        if (DronePicks.IsOffer)
+        {
+            // an evolution: the player decides. A tap anywhere else does nothing.
+            if (on == DronePickView.TakeIndex && view.Hit(lastAt) == DronePickView.TakeIndex)
+            {
+                var merged = DronePicks.AcceptOffer();
+                if (merged.ok) { Haptics.Play(Haptics.Pulse.Firm); view.BeginFly(0, DroneScreenPoint(merged.slot), Time.unscaledTime); }
+            }
+            else if (on == DronePickView.SkipIndex && view.Hit(lastAt) == DronePickView.SkipIndex && DronePicks.SkipOffer())
+            {
+                Haptics.Play(Haptics.Pulse.Light);
+                view.BeginDismiss(Time.unscaledTime);
+            }
+            return;
+        }
         if (on == DronePickView.RerollIndex)
         {
             if (view.Hit(lastAt) == DronePickView.RerollIndex && DronePicks.Reroll()) { landedTicks = 0; Haptics.Play(Haptics.Pulse.Light); }
