@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // THE DRONE BUILD of a dust level-up run (RunLevel.Active; docs/dust-levelup.md): EACH DRONE HOLDS EXACTLY ONE UPGRADE
-// TYPE, up to level 5 (a Legendary's Mastery is a sixth), so the squad's size is how varied a build can be.
+// TYPE, up to DroneTypes.MaxLevel (7; a Legendary's Mastery is one more), so the squad's size is how varied a build can be.
 //
 //   FORM drones    how the drone fires: GUNNER (straight), SWEEPER (25 degrees left / right), HUNTER (aimed)
 //   SHOT drones    a straight gun whose bullets carry the effect: TWIN, PIERCE, SPLIT, RICOCHET, ARC, BIG SHOT, CRIT;
@@ -37,8 +37,58 @@ public enum DroneClass { Form, Shot, Perk, Combo }
 public static class DroneTypes
 {
     public const int Count = 40;
-    public const int MaxLevel = 5, MasteryLevel = 6;
-    public const int ComboPartLevel = 3;   // both parts at this level: the next Epic or Legendary pick offers the fusion
+    // THE ONE MAX LEVEL (user, 2026-12-20: drones and modules go L1 -> L7; "start with L7 as max and we'll add more levels if it
+    // doesn't feel right"). EVERYTHING reads these two (the pick deck, the HUD notches, the loot boxes, the codex, the drone art):
+    // never write 5 or 7 for a level anywhere else. The Mastery (a Legendary's one step past the max) is MaxLevel + 1.
+    public const int MaxLevel = 7, MasteryLevel = MaxLevel + 1;
+    // EVOLUTIONS NEED BOTH DRONES AT THE MAX LEVEL: the next pick that can offer the fusion is dealt only then.
+    public const int ComboPartLevel = MaxLevel;
+
+    // ---- THE LEVEL LADDER (table-driven: add levels by raising MaxLevel) ----
+    // The balance tables were written for L1..L5 (+ a Mastery as the sixth). They are STRETCHED over L1..MaxLevel: the first and last
+    // levels, and every power step in between, keep their numbers; the levels between are interpolated (stat steps). So at L7 (the
+    // new max) a drone is exactly what an L5 drone was, L4 is the old L3 (the middle power step: the new behaviours of the old
+    // L3 land here), and the Mastery is the old one. LegacyMax is the length of the old ladder.
+    public const int LegacyMax = 5;
+    // The new level at which the old level `old` (1..LegacyMax) behaviour starts: 1 -> 1, 2 -> 3, 3 -> 4, 4 -> 6, 5 -> 7.
+    // (old Mastery and above: MasteryLevel)
+    public static int FromOld(int old)
+    {
+        if (old <= 0) return 0;
+        if (old > LegacyMax) return MasteryLevel;
+        return 1 + Mathf.CeilToInt((old - 1) * (MaxLevel - 1) / (float)(LegacyMax - 1) - 1e-4f);
+    }
+    // The old level (1..LegacyMax) a new level plays as (floor): the line a card reads, a threshold's step.
+    public static int ToOld(int level)
+    {
+        if (level <= 0) return 0;
+        if (level >= MasteryLevel) return LegacyMax + 1;
+        return 1 + Mathf.FloorToInt((Mathf.Min(level, MaxLevel) - 1) * (LegacyMax - 1) / (float)(MaxLevel - 1) + 1e-4f);
+    }
+    // A legacy ladder (index 0 = none, 1..5 = L1..L5, 6 = the Mastery) as a MaxLevel ladder (index 0..MasteryLevel).
+    public static float[] Spread(float[] old)
+    {
+        var r = new float[MasteryLevel + 1];
+        r[0] = old[0];
+        for (int n = 1; n <= MaxLevel; n++)
+        {
+            float pos = 1f + (n - 1) * (LegacyMax - 1) / (float)(MaxLevel - 1);
+            int i = Mathf.Min(LegacyMax, Mathf.FloorToInt(pos + 1e-4f));
+            r[n] = i >= LegacyMax ? old[LegacyMax] : Mathf.Lerp(old[i], old[i + 1], pos - i);
+        }
+        r[MasteryLevel] = old[LegacyMax + 1];
+        return r;
+    }
+    // ... a whole-number ladder (a count): rounded, so it never steps back.
+    public static int[] SpreadInts(int[] old)
+    {
+        var f = new float[old.Length];
+        for (int i = 0; i < old.Length; i++) f[i] = old[i];
+        var s = Spread(f);
+        var r = new int[s.Length];
+        for (int i = 0; i < s.Length; i++) r[i] = Mathf.RoundToInt(s[i]);
+        return r;
+    }
 
     // Every type a card can deal (the combos come only from a fusion).
     public static readonly DroneType[] Pool =
@@ -195,8 +245,8 @@ public static class DroneTypes
     {
         switch (t)
         {
-            case DroneType.MissilePod: return level >= 2 ? 2 : 1;
-            case DroneType.Sentry: return level >= MasteryLevel ? 3 : level >= 3 ? 2 : 1;
+            case DroneType.MissilePod: return level >= FromOld(2) ? 2 : 1;
+            case DroneType.Sentry: return level >= MasteryLevel ? 3 : level >= FromOld(3) ? 2 : 1;
             case DroneType.Deadeye: return Mathf.Max(1, partA);
             case DroneType.ClusterSwarm: return 2;
             case DroneType.ChronoLoop: return 1;
@@ -206,14 +256,14 @@ public static class DroneTypes
         return 1;
     }
 
-    // ---- the ladders, by level 0..6 (6 = the Mastery) ----
-    public static readonly float[] BigShotDamage = { 1f, 1.3f, 1.45f, 1.6f, 1.8f, 2f, 2.3f };
-    public static readonly float[] CritChance = { 0f, .10f, .15f, .20f, .25f, .30f, .36f };
+    // ---- the ladders, by level 0..MasteryLevel (the last = the Mastery), each stretched over L1..L7 (Spread) ----
+    public static readonly float[] BigShotDamage = Spread(new[] { 1f, 1.3f, 1.45f, 1.6f, 1.8f, 2f, 2.3f });
+    public static readonly float[] CritChance = Spread(new[] { 0f, .10f, .15f, .20f, .25f, .30f, .36f });
     public const float CritDamage = 3f;
-    public static readonly float[] OverclockMax = { 1f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f };
+    public static readonly float[] OverclockMax = Spread(new[] { 1f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f });
     public const float OverclockRampSeconds = 6f, OverclockFastRampSeconds = 4f, HyperdriveMax = 3f;
-    public static readonly float[] SiphonBonus = { 0f, .25f, .40f, .55f, .75f, 1f, 1.25f };
-    public static readonly float[] LuckyChance = { 0f, .10f, .18f, .26f, .34f, .42f, .50f };
+    public static readonly float[] SiphonBonus = Spread(new[] { 0f, .25f, .40f, .55f, .75f, 1f, 1.25f });
+    public static readonly float[] LuckyChance = Spread(new[] { 0f, .10f, .18f, .26f, .34f, .42f, .50f });
 
     static int L(int level) { return Mathf.Clamp(level, 0, MasteryLevel); }
     static string Pct(float f) { return Mathf.RoundToInt(f * 100f).ToString(); }
@@ -316,7 +366,7 @@ public static class DroneBuild
     public static bool Owns(DroneType t) { return SlotOf(t) >= 0; }
     public static bool IsBanished(DroneType t) { return banished[(int)t]; }
 
-    // Every typed drone is at level 5 or more (a combo drone counts) and there is no room: picks pay star dust.
+    // Every typed drone is at the max level or more (a combo drone counts) and there is no room: picks pay star dust.
     public static bool AllMaxed
     {
         get
@@ -374,7 +424,8 @@ public static class DroneBuild
         if (Owns(c.type)) return false;
         int a = SlotOf(c.a), b = SlotOf(c.b);
         if (a < 0 || b < 0) return false;
-        return early || (levels[a] >= DroneTypes.ComboPartLevel && levels[b] >= DroneTypes.ComboPartLevel);
+        // EVOLUTIONS NEED BOTH DRONES AT THE MAX LEVEL (L7), whatever the pick's rarity: `early` (the old Legendary shortcut) no longer lowers it
+        return levels[a] >= DroneTypes.ComboPartLevel && levels[b] >= DroneTypes.ComboPartLevel;
     }
 
     // The two drones become one combo drone (on the first part's slot); the other goes back to a fresh open Gunner.
@@ -477,7 +528,7 @@ public static class DroneBuild
             int hyper = ActiveLevel(DroneType.Hyperdrive), over = ActiveLevel(DroneType.Overclock);
             if (hyper <= 0 && over <= 0) return 1f;
             float max = hyper > 0 ? DroneTypes.HyperdriveMax : DroneTypes.OverclockMax[Mathf.Clamp(over, 0, DroneTypes.MasteryLevel)];
-            float ramp = hyper > 0 || over >= 4 ? DroneTypes.OverclockFastRampSeconds : DroneTypes.OverclockRampSeconds;
+            float ramp = hyper > 0 || over >= DroneTypes.FromOld(4) ? DroneTypes.OverclockFastRampSeconds : DroneTypes.OverclockRampSeconds;
             return 1f + (max - 1f) * Mathf.Clamp01(heldSeconds / ramp);
         }
     }
@@ -491,7 +542,7 @@ public static class DroneBuild
     // use): a level of BIG SHOT, CRIT or OVERCLOCK is one atom level (firepower, like a level of Twin); a level of
     // STARDUST SIPHON or LUCKY STAR is half (PerkPowerShare: economy, not firepower); a fusion counts the part it does
     // not already show (DEADEYE's Crit levels, HYPERDRIVE's Overclock levels) plus FusionPowerBonus. A Mastery is its
-    // sixth level, counted like any other.
+    // Mastery level, counted like any other.
     public const float PerkPowerShare = .5f;
     public const int FusionPowerBonus = 2;
     // A form drone's core levels past the first, which ShotAtoms.PowerLevel never counted (PlayerPower counts cores itself).

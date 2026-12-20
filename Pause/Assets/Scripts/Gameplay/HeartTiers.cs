@@ -25,16 +25,16 @@ public enum HeartTierKind { Enemy = 0, Elite = 1, Boss = 2 }
 public static class HeartTierTuning
 {
     // ---- PlayerPower weights: one power LEVEL per ... (the table; P = 0 for a fresh ship) ----
-    public const float WDrone = 1f;          // each active drone
+    public const float WDrone = 1.35f;       // each active drone (was 1: runs now start with 3 drones, so the opening squad counts for more -- see docs/three-drone-start.md)
     public const float WCore = .125f;        // each core level of an active drone (max 4 each)
     public const float WAtom = .02f;         // each shot-atom level fitted to an active drone (Twin, Split, Ricochet, Pierce, Arc: max 10 each)
     public const float WShip = .15f;         // each weapon-upgrade level of the equipped ship (ShipWeaponUpgrades)
     public const float WRapid = .1f;         // each level of the shared rapid-fire atom (max 10)
     public const int CoreLevelMax = 4;
-    public const float PowerFull = 16f;      // P of a maxed ship: 6 drones (6) + their cores (3) + atoms (6) + ship (~.6) + rapid (1); RunPower.Score01 = P / this
+    public const float PowerFull = 18f;      // P of a maxed ship: 6 drones (8.1) + their cores (3) + atoms (6) + ship (~.6) + rapid (1); RunPower.Score01 = P / this
 
     // ---- toughness: total hearts = red x G^P, per kind (a boss or elite a little steeper), capped at a multiple of red ----
-    public const float GEnemy = 1.14f, GElite = 1.15f, GBoss = 1.16f;     // maxed ship (P ~16.6): enemy x8.8, elite x10.5 -> capped, boss capped
+    public const float GEnemy = 1.125f, GElite = 1.15f, GBoss = 1.16f;     // maxed ship (P ~18.7): enemy x9, elite x10.5 -> capped, boss capped
     public const float EnemyMultCap = 12f, EliteMultCap = 3f, BossMultCap = 2.5f;
 
     // ---- RUN GROWTH (user, 2026-12-08: "enemy health needs to exponentially grow"): every world further into the run multiplies an

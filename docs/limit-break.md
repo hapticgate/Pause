@@ -9,13 +9,15 @@ tuning block). Test: `LimitBreakTest` (`make test-fast SUITES=LimitBreakTest`).
 | | Before the break | Limit broken | Where |
 |---|---|---|---|
 | Hearts | the hull + colours, under the dock-position cap (3 / 3 / 4 / 4, then 10; Paragon 12) | buy one at a time up to **10** on every standard ship, **20** on Paragon (the premium ship: the same 10 -> 12 relationship, doubled) | `ShipLives.Max`, `ShipLimitBreak.MaxHearts` |
-| Dock (starting) drones | 1 / 2 / 3 by colours | buy up to **5** (two buys after the final upgrade's 3) | `DroneSquad.StartingFor` |
-| In-run squad cap | 6 (boss recruits) | **twice the starting drones**: 5 bought + 5 picked up = 10 (4 + 4 = 8 after one buy) | `DroneSquad.RunCap` |
+| Starting drones | **3 on every ship, from the first run** (the signature drone + two picked from PAUSED! cards at the run's start); the colours no longer unlock drones | the first drone step starts runs with **4**, the full ladder with **5** (two buys): the extra drones are picked from PAUSED! cards at the run's start too | `DroneSquad.StartingFor`, `StartPicks` |
+| In-run squad cap | 6 (3 started + 3 boss recruits) | **twice the starting drones**: 4 + 4 = 8 after the first step, 5 + 5 = 10 fully broken | `DroneSquad.RunCap` |
 | In-run drone upgrades | one level per modifier coin | **OVERCHARGE**: every 3rd levelling coin also gives a free level of the same atom to the next drone in line; every 2nd once nothing is left to buy on the ship | `ShotAtoms.Collect`, `ShipLimitBreak.OverchargeEveryFor` |
 
-A bought drone starts **dormant**, like every dock slot: it still needs in-run coins to come online and grow. The overcharge
-bonus is how a limit-broken squad keeps up with its extra slots: it goes to `DroneSquad.ModifierRecipient` (a dormant slot
-first, then the weakest drone), so it often lights a bought drone early. 12 modifier catches give 12 levels unbroken, 16 limit
+A bought drone is a **berth picked at the run's start**: the run opens with one PAUSED! pick per berth after the signature
+drone (2 picks unbroken, 3 after the first drone step, 4 fully broken; `StartPicks`, docs/three-drone-start.md), so a
+limit-broken squad is armed from the first second and the player chooses its mix. (With the dust level-ups off, the legacy
+economy still lights bought slots through coins.) The overcharge bonus is how a limit-broken squad keeps up with its extra
+slots: it goes to `DroneSquad.ModifierRecipient` (a dormant slot first, then the weakest drone). 12 modifier catches give 12 levels unbroken, 16 limit
 broken (+33%), 18 complete (+50%) (`LimitBreakTest` logs it). A catch that is already maxed pays dust as before and never
 overcharges; Rapid's shared level gets the bonus too. Never in the tutorial.
 

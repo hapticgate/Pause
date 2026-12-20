@@ -182,7 +182,7 @@ public static class DroneMines
 
     static void Lay()
     {
-        int n = DroneWave2Tuning.MinesPerTurn[Mathf.Clamp(layerLevel, 1, 6)];
+        int n = DroneWave2Tuning.MinesPerTurn[Mathf.Clamp(layerLevel, 1, DroneTypes.MasteryLevel)];
         for (int k = 0; k < n; k++)
         {
             int i = next; next = (next + 1) % Max;
@@ -203,7 +203,7 @@ public static class DroneMines
             ref Mine m = ref mines[i];
             m.age += dt;
             m.at.y -= DroneWave2Tuning.MineFall * dt;   // the mines are left behind as the ship flies on
-            int l = Mathf.Clamp(m.level, 1, 6);
+            int l = Mathf.Clamp(m.level, 1, DroneTypes.MasteryLevel);
             if (DroneWave2Tuning.MinesDrift(l))
             {
                 var t = DroneForms.NearestEnemy(m.at, 3.5f);
@@ -234,7 +234,7 @@ public static class DroneMines
         m.on = false;
         if (!loud) return;
         DroneForms.MineBursts++;
-        int l = Mathf.Clamp(m.level, 1, 6);
+        int l = Mathf.Clamp(m.level, 1, DroneTypes.MasteryLevel);
         float blast = DroneWave2Tuning.MineBlast[l];
         Color c = m.napalm ? (Color)DroneWave2Art.Flame : (Color)DroneWave2Art.MineRed;
         var live = ClearTarget.Live;
@@ -346,7 +346,7 @@ public static class DroneAfflictions
         if (!DroneForms.Ordinary(t.gameObject, false)) return;
         int i = Find(t, true);
         if (i < 0) return;
-        float cap = DroneWave2Tuning.FrostCap[Mathf.Clamp(level, 1, 6)];
+        float cap = DroneWave2Tuning.FrostCap[Mathf.Clamp(level, 1, DroneTypes.MasteryLevel)];
         es[i].frostCap = cap;
         es[i].freezes = DroneWave2Tuning.FrostFreezes(level);
         es[i].frost.Hit(cap);
@@ -360,7 +360,7 @@ public static class DroneAfflictions
         if (t == null || !t.isActiveAndEnabled) return;
         int i = Find(t, true);
         if (i < 0) return;
-        es[i].burn.Ignite(DroneWave2Tuning.BurnDps[Mathf.Clamp(level, 1, 6)]);
+        es[i].burn.Ignite(DroneWave2Tuning.BurnDps[Mathf.Clamp(level, 1, DroneTypes.MasteryLevel)]);
         es[i].burnLevel = Mathf.Max(es[i].burnLevel, level);
         Ignited++;
     }
@@ -368,7 +368,7 @@ public static class DroneAfflictions
     // GRAVITY: the small enemies near `at` are tugged toward it (L4: medium ones too).
     public static void Tug(Vector3 at, int level, ClearTarget struck)
     {
-        int l = Mathf.Clamp(level, 1, 6);
+        int l = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel);
         float reach = DroneWave2Tuning.GravityReach[l], pull = DroneWave2Tuning.GravityPull[l];
         bool medium = DroneWave2Tuning.GravityMedium(l);
         var live = ClearTarget.Live;
@@ -408,7 +408,7 @@ public static class DroneAfflictions
     public static void Hole(Vector2 at, int level)
     {
         for (int i = 0; i < holes.Length; i++)
-            if (!holes[i].on) { holes[i] = new Spot { on = true, at = at, left = DroneWave2Tuning.HoleSeconds, life = DroneWave2Tuning.HoleSeconds, r = DroneWave2Tuning.HoleRadius * (level >= 6 ? 1.3f : 1f), level = level }; Holes++; return; }
+            if (!holes[i].on) { holes[i] = new Spot { on = true, at = at, left = DroneWave2Tuning.HoleSeconds, life = DroneWave2Tuning.HoleSeconds, r = DroneWave2Tuning.HoleRadius * (level >= DroneTypes.MasteryLevel ? 1.3f : 1f), level = level }; Holes++; return; }
     }
 
     public static void Pool(Vector2 at, int burnLevel)

@@ -84,7 +84,7 @@ public static class DroneRoster
             {
                 id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconPath(c.type), category = DroneCategory.Evolution,
                 effect = DroneTypes.Line(c.type, 1), recipe = new[] { DroneTypes.Key(c.a), DroneTypes.Key(c.b) },
-                howTo = "FUSE " + recipe + ": AN EPIC PICK NEEDS BOTH AT LEVEL " + DroneTypes.ComboPartLevel + "; A LEGENDARY PICK FUSES THEM AT ANY LEVEL.",
+                howTo = "FUSE " + recipe + ": AN EPIC OR LEGENDARY PICK FUSES THEM ONCE BOTH ARE AT LEVEL " + DroneTypes.ComboPartLevel + ".",
                 wave2 = DroneTypes.IsWave2(c.type), hidden = Removed(c.type) || Removed(c.a) || Removed(c.b), legacyType = c.type,
                 steps = new[] { new DroneStep("FUSED", 1, Stem(c.type, "fusion")) },
             });

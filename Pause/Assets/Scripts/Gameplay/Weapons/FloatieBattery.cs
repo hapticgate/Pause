@@ -702,7 +702,7 @@ public class FloatieBattery : MonoBehaviour
     bool FirePod(int index, DroneType t)
     {
         bool cluster = t == DroneType.ClusterSwarm;
-        int lv = cluster ? Mathf.Max(3, DroneBuild.PartALevel(index)) : DroneBuild.LevelOf(index);
+        int lv = cluster ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(index)) : DroneBuild.LevelOf(index);
         int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         int n = DroneWave2Tuning.PodMissiles[l];
         Vector3 from = echoing ? EchoMuzzle : MuzzleOf(index);

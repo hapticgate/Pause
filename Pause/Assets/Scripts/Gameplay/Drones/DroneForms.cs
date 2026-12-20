@@ -235,9 +235,9 @@ public class DroneForms : MonoBehaviour
             {
                 case DroneType.OrbitBlade: StepBlades(s, lv, shipAt, dt, running); break;
                 case DroneType.BuzzsawHalo: StepHalo(s, shipAt, dt, running); break;
-                case DroneType.ShieldWarden: case DroneType.Aegis: StepPlates(s, t == DroneType.Aegis ? Mathf.Max(3, DroneBuild.PartALevel(s)) : lv, shipAt, dt, running, t == DroneType.Aegis); break;
-                case DroneType.NovaPulse: case DroneType.GlacierPulse: StepNova(s, t == DroneType.GlacierPulse ? Mathf.Max(3, DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.GlacierPulse); break;
-                case DroneType.TeslaCoil: case DroneType.StormCrown: StepCoil(s, t == DroneType.StormCrown ? Mathf.Max(3, DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.StormCrown); break;
+                case DroneType.ShieldWarden: case DroneType.Aegis: StepPlates(s, t == DroneType.Aegis ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, shipAt, dt, running, t == DroneType.Aegis); break;
+                case DroneType.NovaPulse: case DroneType.GlacierPulse: StepNova(s, t == DroneType.GlacierPulse ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.GlacierPulse); break;
+                case DroneType.TeslaCoil: case DroneType.StormCrown: StepCoil(s, t == DroneType.StormCrown ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.StormCrown); break;
                 case DroneType.Lance: case DroneType.Railgun: StepLance(s, t == DroneType.Railgun ? 6 : lv, dt, running, t == DroneType.Railgun); break;
                 case DroneType.Sentry: StepSentry(s, lv, dt, running); break;
                 case DroneType.Magnet: StepMagnet(s, lv, shipAt, dt, running); break;
@@ -250,7 +250,7 @@ public class DroneForms : MonoBehaviour
         int mineSlot = DroneBuild.SlotOf(DroneType.MineLayer), napalm = DroneBuild.SlotOf(DroneType.NapalmField);
         int layer = mineSlot >= 0 && DroneSquad.IsActive(mineSlot) ? mineSlot : napalm >= 0 && DroneSquad.IsActive(napalm) ? napalm : -1;
         DroneMines.NoteShip(shipAt);
-        if (layer >= 0) DroneMines.Layer(layer, layer == napalm ? Mathf.Max(3, DroneBuild.PartALevel(layer)) : DroneBuild.LevelOf(layer), layer == napalm, turns.Turns);
+        if (layer >= 0) DroneMines.Layer(layer, layer == napalm ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(layer)) : DroneBuild.LevelOf(layer), layer == napalm, turns.Turns);
         else DroneMines.Layer(-1, 0, false, turns.Turns);
         if (running)
         {
@@ -378,9 +378,9 @@ public class DroneForms : MonoBehaviour
 
     void StepBlades(int s, int lv, Vector3 shipAt, float dt, bool running)
     {
-        int n = DroneWave2Tuning.BladeCount[Mathf.Clamp(lv, 0, 6)];
-        float ring = DroneWave2Tuning.BladeRing[Mathf.Clamp(lv, 0, 6)] * RingScale();
-        float r = DroneWave2Tuning.BladeRadius[Mathf.Clamp(lv, 0, 6)];
+        int n = DroneWave2Tuning.BladeCount[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)];
+        float ring = DroneWave2Tuning.BladeRing[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * RingScale();
+        float r = DroneWave2Tuning.BladeRadius[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)];
         if (running) blades[s].Step(dt, lv, turns.Turns);
         Rect v = ShipTargets.View(0f);
         float edge = Mathf.Min(Mathf.Min(shipAt.x - v.xMin, v.xMax - shipAt.x), v.yMax - shipAt.y) - .2f;
@@ -392,7 +392,7 @@ public class DroneForms : MonoBehaviour
             float ang = BladeRing.BladeAngle(blades[s].Angle, k, n);
             Vector2 at = BladeRing.At(shipAt, ang, reach);
             bladeAt[s, k] = at;
-            if (running) Cut(s, k, at, r, DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, 6)]);
+            if (running) Cut(s, k, at, r, DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)]);
             DrawBlade(s, k, at, r, blades[s].Flinging);
         }
     }
@@ -437,10 +437,10 @@ public class DroneForms : MonoBehaviour
 
     void StepHalo(int s, Vector3 shipAt, float dt, bool running)
     {
-        int lv = Mathf.Max(3, DroneBuild.PartALevel(s));
-        float ring = DroneWave2Tuning.BladeRing[Mathf.Clamp(lv, 0, 6)] * RingScale();
+        int lv = Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s));
+        float ring = DroneWave2Tuning.BladeRing[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * RingScale();
         float r = DroneWave2Tuning.BladeRadius[5];
-        float damage = DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, 6)] + .2f;
+        float damage = DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] + .2f;
         if (running) blades[s].Step(dt, 5, turns.Turns);
         if (bladeTouch[s] == null) bladeTouch[s] = new[] { new EntryTracker(24), new EntryTracker(24) };
         for (int k = 0; k < 2; k++)
@@ -499,7 +499,7 @@ public class DroneForms : MonoBehaviour
 
     void StepPlates(int s, int lv, Vector3 shipAt, float dt, bool running, bool aegis)
     {
-        int l = Mathf.Clamp(lv, 0, 6);
+        int l = Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel);
         int n = DroneWave2Tuning.PlateCount[l];
         float arc = DroneWave2Tuning.PlateArc[l];
         float ring = DroneWave2Tuning.PlateRing * RingScale(), thick = DroneWave2Tuning.PlateThick;
@@ -561,7 +561,7 @@ public class DroneForms : MonoBehaviour
 
     void StepNova(int s, int lv, float dt, bool running, bool glacier)
     {
-        int l = Mathf.Clamp(lv, 1, 6);
+        int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         Vector3 at = Body(s);
         float soak = DroneWave2Tuning.NovaSoak[l];
         if (running)
@@ -639,7 +639,7 @@ public class DroneForms : MonoBehaviour
 
     void StepCoil(int s, int lv, float dt, bool running, bool storm)
     {
-        int l = Mathf.Clamp(lv, 1, 6);
+        int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         Vector3 at = Body(s);
         if (coil[s] == null) coil[s] = new EntryTracker(32);
         float r = DroneWave2Tuning.CoilRing[l] + (storm ? coilGrow[s] : 0f);
@@ -728,7 +728,7 @@ public class DroneForms : MonoBehaviour
 
     void StepLance(int s, int lv, float dt, bool running, bool rail)
     {
-        int l = Mathf.Clamp(lv, 1, 6);
+        int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         Vector3 at = Body(s);
         Rect v = ShipTargets.View(0f);
         float laneHalf = rail ? DroneWave2Tuning.LanceLane[6] : DroneWave2Tuning.LanceLane[l];
@@ -831,7 +831,7 @@ public class DroneForms : MonoBehaviour
             {
                 sentryHits[s] += hits;
                 tr.Hurt(tr.Pivot + Vector3.up);
-                if (sentryHits[s] >= DroneWave2Tuning.SentryHits[Mathf.Clamp(lv, 1, 6)]) { KnockSentry(s, lv); return; }
+                if (sentryHits[s] >= DroneWave2Tuning.SentryHits[Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel)]) { KnockSentry(s, lv); return; }
             }
         }
     }
@@ -859,13 +859,13 @@ public class DroneForms : MonoBehaviour
 
     void DropSentry(int s, int lv, Vector3 spot)
     {
-        int max = DroneWave2Tuning.SentryCount[Mathf.Clamp(lv, 1, 6)];
+        int max = DroneWave2Tuning.SentryCount[Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel)];
         // the newest spot first; at L5 the one before stays as the second turret
         if (max > 1 && sentrySpots[s] >= 1) sentrySpot[s, 1] = sentrySpot[s, 0];
         sentrySpot[s, 0] = spot;
         sentrySpots[s] = Mathf.Min(max, sentrySpots[s] + 1);
         sentryOut[s] = true; sentryHits[s] = 0;
-        float size = lv >= 5 ? .55f : .45f;
+        float size = lv >= DroneTypes.FromOld(5) ? .55f : .45f;
         for (int k = 0; k < 2; k++)
         {
             if (k >= sentrySpots[s]) { if (turrets[s, k] != null) turrets[s, k].Hide(); continue; }
@@ -882,7 +882,7 @@ public class DroneForms : MonoBehaviour
     void StepMagnet(int s, int lv, Vector3 shipAt, float dt, bool running)
     {
         HideSlot(s);
-        int l = Mathf.Clamp(lv, 1, 6);
+        int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         float reach = DroneWave2Tuning.MagnetReach[l];
         Rect v = ShipTargets.View(0f);
         if (running)
@@ -1013,7 +1013,7 @@ public class DroneForms : MonoBehaviour
         // TIME SHARD / CHRONO LOOP: one last burst hangs in the frozen air
         int shard = DroneBuild.ActiveLevel(DroneType.TimeShard);
         int chrono = DroneBuild.SlotOf(DroneType.ChronoLoop);
-        if (chrono >= 0 && DroneSquad.IsActive(chrono)) shard = Mathf.Max(shard, Mathf.Max(3, DroneBuild.PartALevel(chrono)));
+        if (chrono >= 0 && DroneSquad.IsActive(chrono)) shard = Mathf.Max(shard, Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(chrono)));
         if (shard > 0) HangShards(shard);
     }
 
@@ -1038,7 +1038,7 @@ public class DroneForms : MonoBehaviour
 
     void HangShards(int lv)
     {
-        int n = DroneWave2Tuning.ShardBullets[Mathf.Clamp(lv, 1, 6)];
+        int n = DroneWave2Tuning.ShardBullets[Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel)];
         bool fan = DroneWave2Tuning.ShardFan(lv);
         // spread over the guns that are flying (an open Gunner counts)
         int guns = 0;
@@ -1078,7 +1078,7 @@ public class DroneForms : MonoBehaviour
         int s = DroneBuild.SlotOf(DroneType.Medic);
         if (s >= 0 && DroneSquad.IsActive(s))
         {
-            if (f.Medic.Add(DroneWave2Tuning.MedicKills[Mathf.Clamp(DroneBuild.LevelOf(s), 1, 6)])) f.QuarterBanked(at);
+            if (f.Medic.Add(DroneWave2Tuning.MedicKills[Mathf.Clamp(DroneBuild.LevelOf(s), 1, DroneTypes.MasteryLevel)])) f.QuarterBanked(at);
         }
     }
 

@@ -6,13 +6,18 @@ public enum DroneMode { Dormant = 0, Straight = 1, Alternating = 2, Aimed = 3 }
 
 public static class DroneSquad
 {
-    // MaxStartingSlots: the dock drones the colours unlock (1 / 2 / 3). MaxSlots: the squad cap of an UNBROKEN ship (6).
-    // LIMIT BREAK (ShipLimitBreak): up to LimitStartingSlots (5) dock drones, and a run may recruit as many drones as it
-    // started with (RunCap: 5 + 5 = Capacity, 10). Every per-slot array is sized Capacity.
-    public const int MaxStartingSlots = 3, MaxSlots = 6, MaxCoreLevel = 4;
+    // EVERY RUN STARTS ARMED WITH 3 DRONES (user, 2026-12-20: "unlock all 3 drones right at the start"). BaseStartingSlots is every
+    // ship's start: slot 1 is its signature drone (DroneStarters), the other two are picked from PAUSED! cards before the first
+    // enemy (StartPicks). The colours no longer unlock drones. MaxStartingSlots mirrors it (an unbroken ship's start); MaxSlots is
+    // the squad cap of an UNBROKEN ship (6: the 3 start drones + 3 boss recruits).
+    // LIMIT BREAK (ShipLimitBreak): the first step starts the run with 4, the full break with 5 (LimitStartingSlots), and a run may
+    // recruit as many drones as it started with (RunCap: 5 + 5 = Capacity, 10). Every per-slot array is sized Capacity.
+    public const int BaseStartingSlots = 3;
+    public const int MaxStartingSlots = BaseStartingSlots, MaxSlots = 6, MaxCoreLevel = 4;
     public const int LimitStartingSlots = ShipLimitBreak.StartingDroneCap, Capacity = 10;
     public static int StartingSlots { get; private set; } = 1;
-    public static int UnlockedAtLevel(int level) => level >= ShipWeaponUpgrades.MaxLevel ? 3 : level >= 3 ? 2 : 1;
+    // (kept for the callers that still ask: a ship's weapon level no longer unlocks drones, every ship starts with BaseStartingSlots)
+    public static int UnlockedAtLevel(int level) => BaseStartingSlots;
     public static int StartingFor(int ship) => UnlockedAtLevel(ShipWeaponUpgrades.Level(ship)) + ShipLimitBreak.Drones(ship);
     // The most slots this run's squad may reach: the six-drone cap, or (limit broken) twice the starting drones, never past Capacity.
     public static int RunCapFor(int starting) => Mathf.Min(Capacity, Mathf.Max(MaxSlots, 2 * starting));
@@ -33,11 +38,14 @@ public static class DroneSquad
     public static DroneMode Mode(int slot) => slot >= 0 && slot < Slots ? modes[slot] : DroneMode.Dormant;
     public static int CoreLevel(int slot) => slot >= 0 && slot < Slots ? coreLevels[slot] : 0;
     public static float RateBonus(int slot) => RateBonusAt(CoreLevel(slot));
-    public static float RateBonusAt(int coreLevel) => Mathf.Max(0, coreLevel - 1) * .25f;   // +25% fire rate a core level past 1
+    // +25% fire rate a core level past 1; in a dust level-up run (L1..L7) a level is worth a third less (RunRateStep: L7 = +100%, what L5 was)
+    public const float LegacyRateStep = .25f, RunRateStep = LegacyRateStep * 4f / (DroneTypes.MaxLevel - 1);
+    public static float RateBonusAt(int coreLevel) => Mathf.Max(0, coreLevel - 1) * (RunLevel.Active ? RunRateStep : LegacyRateStep);
     public static void BeginRun(int startingSlots = -1)
     {
         // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor
-        StartingSlots = Mathf.Clamp(startingSlots > 0 ? startingSlots : StartingFor(ShipId.Equipped()), 1, LimitStartingSlots);
+        // (the flagged practice run keeps its single drone: it teaches the basics before the squad)
+        StartingSlots = Mathf.Clamp(startingSlots > 0 ? startingSlots : startMenu.youAreInTutorial ? 1 : StartingFor(ShipId.Equipped()), 1, LimitStartingSlots);
         Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterLit = false;
         for (int i = 0; i < Capacity; i++) { modes[i] = DroneMode.Dormant; lastMode[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
         KnockOuts = 0;
@@ -172,7 +180,7 @@ public static class DroneSquad
             int slot = DroneBuild.IsOpen(0) ? 0 : DroneBuild.OpenSlot();
             if (slot >= 0) DroneBuild.SetType(slot, DroneStarters.TypeFor(ship), 1);
         }
-        else if (!IsActive(0)) { SetBuild(0, StarterMode, 1); Select(0); }
+        else if (!IsActive(0)) { SetBuild(0, StarterMode, 1); Select(0); }   // (the legacy flag-off economy: its coins and recruits fill the other berths)
         // The starter used to be the one drone core a dust level-up run could catch, which discovered its Codex entry: still does.
         Codex.Discover(CodexCatalogue.DroneCoreId(StarterMode));
         Version++;

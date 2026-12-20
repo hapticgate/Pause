@@ -922,7 +922,7 @@ public static class DustLevelUpTest
         DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         Check("the starter is an OPEN Gunner; the two dock slots are empty: there is room", DroneBuild.IsOpen(0) && DroneBuild.TypeOf(0) == DroneType.Gunner && DroneBuild.IsEmpty(1) && DroneBuild.IsEmpty(2) && DroneBuild.OpenSlot() == 1);
-        bool a = DroneBuild.SetType(1, DroneType.Hunter, 3), b = DroneBuild.SetType(2, DroneType.Crit, 3), c2 = DroneBuild.SetType(0, DroneType.Twin, 1);
+        bool a = DroneBuild.SetType(1, DroneType.Hunter, DroneTypes.ComboPartLevel), b = DroneBuild.SetType(2, DroneType.Crit, DroneTypes.ComboPartLevel), c2 = DroneBuild.SetType(0, DroneType.Twin, 1);
         Check("three new types land on the three slots; the squad is full", a && b && c2 && DroneBuild.Full && DroneBuild.OpenSlot() < 0 && DroneBuild.SlotOf(DroneType.Twin) == 0);
         Check("a type the squad holds can't be added again, and a typed slot can't take a new type", !DroneBuild.SetType(0, DroneType.Pierce, 1) && !DroneBuild.SetType(1, DroneType.Twin, 1));
         int newCards = 0, levelCards = 0, recruitCards = 0, comboCards = 0, epicDeals = 0, epicWithCombo = 0;
@@ -947,13 +947,13 @@ public static class DustLevelUpTest
         var fr = DronePickDeck.Apply(fuse);
         Check("the fusion: the two drones become one DEADEYE, the other is a fresh OPEN Gunner, so the squad has room again",
               fr.ok && fr.slot == 1 && fr.otherSlot == 2 && DroneBuild.TypeOf(1) == DroneType.Deadeye && DroneBuild.IsOpen(2) && DroneBuild.TypeOf(2) == DroneType.Gunner &&
-              DroneBuild.HasRoom && !DroneBuild.Owns(DroneType.Hunter) && !DroneBuild.Owns(DroneType.Crit) && DroneSquad.Mode(1) == DroneMode.Aimed && DroneSquad.CoreLevel(1) == 3);
+              DroneBuild.HasRoom && !DroneBuild.Owns(DroneType.Hunter) && !DroneBuild.Owns(DroneType.Crit) && DroneSquad.Mode(1) == DroneMode.Aimed && DroneSquad.CoreLevel(1) == DroneTypes.ComboPartLevel);
         var afterFusion = DronePickDeck.Deal(PickSource.LevelUp, Seeded(32));
         bool offersNew = false;
         foreach (var card in afterFusion) offersNew |= card.kind == PickKind.NewType && card.slot == 2;
         Check("... and the next pick offers a new type for the freed drone", offersNew);
-        DroneBuild.SetType(2, DroneType.Pierce, 5);
-        DroneBuild.SetLevel(0, 5);
+        DroneBuild.SetType(2, DroneType.Pierce, DroneTypes.MaxLevel);
+        DroneBuild.SetLevel(0, DroneTypes.MaxLevel);
         Check("full again", DroneBuild.Full);
         int slots = DroneSquad.Slots;
         var rec = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, slot = -1 });
@@ -962,8 +962,8 @@ public static class DustLevelUpTest
         // to the run cap, everything maxed
         var fill = new[] { DroneType.Split, DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Siphon, DroneType.LuckyStar };
         int f = 0;
-        DroneBuild.SetType(DroneBuild.OpenSlot(), fill[f++], 5);
-        while (DroneBuild.CanRecruit) { DroneBuild.Recruit(); DroneBuild.SetType(DroneBuild.OpenSlot(), fill[f++], 5); }
+        DroneBuild.SetType(DroneBuild.OpenSlot(), fill[f++], DroneTypes.MaxLevel);
+        while (DroneBuild.CanRecruit) { DroneBuild.Recruit(); DroneBuild.SetType(DroneBuild.OpenSlot(), fill[f++], DroneTypes.MaxLevel); }
         Check("at the run cap (" + DroneSquad.RunCap + " drones), every drone typed and at L5: no Recruit, no room, ALL MAXED", DroneSquad.Slots == DroneSquad.RunCap && !DroneBuild.CanRecruit && DroneBuild.Full && DroneBuild.AllMaxed);
         var roll3 = Seeded(33);
         int dust = 0, other = 0, mastery = 0, legend = 0;
@@ -977,8 +977,8 @@ public static class DustLevelUpTest
         var paid = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Dust, slot = -1, dust = 18f });
         Check("a dust card pays its star dust (18)", paid.ok && Mathf.Approximately(score.tutorialCurrency, 18f));
         int ms = DroneBuild.SlotOf(DroneType.Pierce);
-        var m = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Pierce, slot = ms, from = 5, to = 6 });
-        Check("the Mastery is a sixth level, past L5", m.ok && DroneBuild.LevelOf(ms) == DroneTypes.MasteryLevel && ShotAtoms.Level(ms, ShotAtom.Pierce) == 6);
+        var m = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Pierce, slot = ms, from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel });
+        Check("the Mastery is a sixth level, past L5", m.ok && DroneBuild.LevelOf(ms) == DroneTypes.MasteryLevel && ShotAtoms.Level(ms, ShotAtom.Pierce) == DroneTypes.MasteryLevel);
 
         // a Legendary with nothing at L5: straight to L5
         On(2);
@@ -986,7 +986,7 @@ public static class DustLevelUpTest
         DroneBuild.Sync();
         DroneBuild.SetType(1, DroneType.Arc, 1); DroneBuild.SetType(0, DroneType.Split, 2);
         var leg = DronePickDeck.Fill(new[] { PickRarity.Legendary, PickRarity.Legendary }, Seeded(34));
-        Check("LEGENDARY with nothing at L5: a jump straight to L5", leg[0].kind == PickKind.LevelUp && leg[0].to == 5 && leg[1].kind == PickKind.LevelUp && leg[1].to == 5 && leg[0].type != leg[1].type);
+        Check("LEGENDARY with nothing at L5: a jump straight to L5", leg[0].kind == PickKind.LevelUp && leg[0].to == DroneTypes.MaxLevel && leg[1].kind == PickKind.LevelUp && leg[1].to == DroneTypes.MaxLevel && leg[0].type != leg[1].type);
 
         // limit break overcharge: every 3rd pick also lifts the lowest drone
         On(3);
@@ -1012,23 +1012,23 @@ public static class DustLevelUpTest
         Check("a TWIN L3 drone: its own TWIN atom at 3, no other atom, a straight gun", ShotAtoms.Level(1, ShotAtom.Twin) == 3 && ShotAtoms.Level(1, ShotAtom.Pierce) == 0 && ShotAtoms.Level(1, ShotAtom.Arc) == 0 &&
               DroneSquad.Mode(1) == DroneMode.Straight && DroneSquad.CoreLevel(1) == 1 && DroneSquad.IsActive(1) && ShotAtoms.Level(0, ShotAtom.Twin) == 0);
         DroneBuild.SetType(2, DroneType.Sweeper, 2);
-        Check("a SWEEPER L2: the SWEEP mode at core level 2 (+25% fire rate)", DroneSquad.Mode(2) == DroneMode.Alternating && DroneSquad.CoreLevel(2) == 2 && Mathf.Approximately(DroneSquad.RateBonus(2), .25f));
+        Check("a SWEEPER L2: the SWEEP mode at core level 2 (+25% fire rate)", DroneSquad.Mode(2) == DroneMode.Alternating && DroneSquad.CoreLevel(2) == 2 && Mathf.Approximately(DroneSquad.RateBonus(2), DroneSquad.RunRateStep));
         DroneBuild.SetType(0, DroneType.Rapid, 2);
         Check("a RAPID L2 drone speeds the whole squad (the shared RAPID level 2)", ShotAtoms.Level(ShotAtom.Rapid) == 2 && Mathf.Approximately(ShotAtoms.RapidBonus(), ShotAtomTuning.RapidBonus[2]));
-        DroneBuild.SetLevel(2, 5);
-        Check("SWEEPER to L5: core level 5 (+100%)", DroneSquad.CoreLevel(2) == 5 && Mathf.Approximately(DroneSquad.RateBonus(2), 1f));
+        DroneBuild.SetLevel(2, DroneTypes.MaxLevel);
+        Check("SWEEPER to L5: core level 5 (+100%)", DroneSquad.CoreLevel(2) == DroneTypes.MaxLevel && Mathf.Approximately(DroneSquad.RateBonus(2), 1f));
         bool lost;
         DroneSquad.KnockOut(2, out lost);
         bool outNow = !DroneSquad.IsActive(2) && DroneSquad.IsKnockedOut(2);
         bool keepsPlace = !DroneBuild.IsOpen(2) && DroneBuild.Full;
         DroneSquad.TickKnockOuts(DroneSquad.KnockOutSeconds + .1f);
         Check("a knocked-out drone sits out its timer and comes back with its type and level (never a level lost); its place is not 'room'",
-              lost && outNow && keepsPlace && DroneSquad.IsActive(2) && DroneSquad.Mode(2) == DroneMode.Alternating && DroneSquad.CoreLevel(2) == 5 && DroneBuild.LevelOf(2) == 5);
+              lost && outNow && keepsPlace && DroneSquad.IsActive(2) && DroneSquad.Mode(2) == DroneMode.Alternating && DroneSquad.CoreLevel(2) == DroneTypes.MaxLevel && DroneBuild.LevelOf(2) == DroneTypes.MaxLevel);
 
         On(3);
         DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
-        DroneBuild.SetType(1, DroneType.BigShot, 5); DroneBuild.SetType(2, DroneType.Crit, 5); DroneBuild.SetType(0, DroneType.Overclock, 1);
+        DroneBuild.SetType(1, DroneType.BigShot, DroneTypes.MaxLevel); DroneBuild.SetType(2, DroneType.Crit, DroneTypes.MaxLevel); DroneBuild.SetType(0, DroneType.Overclock, 1);
         Check("BIG SHOT L5 doubles its drone's damage only; CRIT L5 is 30% on its drone only", Mathf.Approximately(DroneBuild.DamageScale(1), 2f) && DroneBuild.DamageScale(2) == 1f && DroneBuild.DamageScale(0) == 1f &&
               Mathf.Approximately(DroneBuild.CritChance(2), .30f) && DroneBuild.CritChance(1) == 0f);
         DroneBuild.SetHeldForTests(0f);
@@ -1063,7 +1063,7 @@ public static class DustLevelUpTest
         On(2);
         DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
-        DroneBuild.SetType(1, DroneType.Siphon, 2); DroneBuild.SetType(0, DroneType.LuckyStar, 3);
+        DroneBuild.SetType(1, DroneType.Siphon, DroneTypes.FromOld(2)); DroneBuild.SetType(0, DroneType.LuckyStar, DroneTypes.FromOld(3));
         Check("SIPHON L2 +40% drone-kill dust, LUCKY STAR L3 26% of 1s as 3s (Lucky Star no longer touches how often anything drops)",
               Mathf.Approximately(DroneBuild.SiphonBonus, .40f) && Mathf.Approximately(DroneBuild.LuckyChance, .26f));
         // enemies get tougher with the squad: the build feeds PlayerPower (hearts) and ShotAtoms.PowerLevel (spawn pressure)
@@ -1074,22 +1074,22 @@ public static class DustLevelUpTest
         DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         float p0 = PlayerPower.Levels; int c0 = ShotAtoms.PowerLevel;
-        DroneBuild.SetType(1, DroneType.BigShot, 5);
+        DroneBuild.SetType(1, DroneType.BigShot, DroneTypes.MaxLevel);
         float p1 = PlayerPower.Levels; int c1 = ShotAtoms.PowerLevel;
         DroneBuild.SetType(2, DroneType.Siphon, 4);
         float p2 = PlayerPower.Levels;
-        DroneBuild.SetType(0, DroneType.Hunter, 5);
+        DroneBuild.SetType(0, DroneType.Hunter, DroneTypes.MaxLevel);
         float p3 = PlayerPower.Levels; int c3 = ShotAtoms.PowerLevel;
-        DroneBuild.SetLevel(0, 6);
+        DroneBuild.SetLevel(0, DroneTypes.MasteryLevel);
         float p4 = PlayerPower.Levels;
         PlayerPower.Override = overrideWas;
         HeartTierRun.Live = false;
         Debug.Log("[DUSTLEVEL] POWER fresh " + p0.ToString("0.000") + " / creep " + c0 + "; + BIG SHOT L5 drone " + p1.ToString("0.000") + " / " + c1 + "; + SIPHON L4 drone " + p2.ToString("0.000") +
                   "; + HUNTER L5 " + p3.ToString("0.000") + " / " + c3 + "; HUNTER Mastery " + p4.ToString("0.000"));
         Check("a BIG SHOT L5 drone raises PlayerPower by a drone, its core and 5 atom levels, and the spawn pressure too",
-              Mathf.Abs(p1 - p0 - (HeartTierTuning.WDrone + HeartTierTuning.WCore + 5f * HeartTierTuning.WAtom)) < 1e-4f && c1 > c0);
+              Mathf.Abs(p1 - p0 - (HeartTierTuning.WDrone + HeartTierTuning.WCore + DroneTypes.MaxLevel * HeartTierTuning.WAtom)) < 1e-4f && c1 > c0);
         Check("a perk drone counts half its levels (SIPHON L4 = 2 atom levels)", Mathf.Abs(p2 - p1 - (HeartTierTuning.WDrone + HeartTierTuning.WCore + 2f * HeartTierTuning.WAtom)) < 1e-4f);
-        Check("a form's levels are core levels, a fifth and a Mastery included (HUNTER L5, then L6)", Mathf.Abs(p3 - p2 - 4f * HeartTierTuning.WCore) < 1e-4f && Mathf.Abs(p4 - p3 - HeartTierTuning.WCore) < 1e-4f && c3 > c1);
+        Check("a form's levels are core levels, a fifth and a Mastery included (HUNTER L5, then L6)", Mathf.Abs(p3 - p2 - (DroneTypes.MaxLevel - 1) * HeartTierTuning.WCore) < 1e-4f && Mathf.Abs(p4 - p3 - HeartTierTuning.WCore) < 1e-4f && c3 > c1);
         Check("fusions count the part they hide plus " + DroneBuild.FusionPowerBonus, DroneBuild.FusionPowerBonus == 2 && DroneBuild.PerkPowerShare == .5f);
 
         bool everyLine = true;
@@ -1565,7 +1565,7 @@ public static class DustLevelUpTest
         bool rare = Has(LevelUpAchievements.CardRare) && !Has(LevelUpAchievements.CardEpic) && !Has(LevelUpAchievements.ChestEpic);
         take(new PickCard { rarity = PickRarity.Epic, kind = PickKind.NewType, type = DroneType.Crit, slot = 2, to = 3 }, PickSource.EliteChest);
         bool epic = Has(LevelUpAchievements.CardEpic) && Has(LevelUpAchievements.ChestEpic);
-        take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.LevelUp, type = DroneType.Hunter, slot = 1, from = 2, to = 5 }, PickSource.BossVault);
+        take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.LevelUp, type = DroneType.Hunter, slot = 1, from = 2, to = DroneTypes.MaxLevel }, PickSource.BossVault);
         Check("Salvage Rights on the first chest; Blue Ribbon, Epic Find (and Purple Haul, from the chest), Gold Standard; a drone at L5 is Top of the Class",
               opened && rare && epic && Has(LevelUpAchievements.CardLegendary) && Has(LevelUpAchievements.DroneL5));
 
@@ -1574,7 +1574,7 @@ public static class DustLevelUpTest
         bool first = Has(LevelUpAchievements.FusionFirst) && !Has("lvl_fusion_all") && AchievementStore.Counter(LevelUpAchievements.CFusions) == 1;
         take(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 1, otherSlot = 2, partA = DroneType.Hunter, partB = DroneType.Crit, to = 5 }, PickSource.LevelUp);
         bool sameAgain = AchievementStore.Counter(LevelUpAchievements.CFusions) == 1;
-        DroneBuild.SetType(2, DroneType.Overclock, 3); DroneBuild.SetType(0, DroneType.Rapid, 3);
+        DroneBuild.SetType(2, DroneType.Overclock, DroneTypes.ComboPartLevel); DroneBuild.SetType(0, DroneType.Rapid, DroneTypes.ComboPartLevel);
         take(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 2, otherSlot = 0, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 }, PickSource.LevelUp);
         Check("Better Together on the first fusion; Fusion Reactor once every fusion has been done (the same one twice counts once)",
               first && sameAgain && Has("lvl_fusion_all") && AchievementStore.Counter(LevelUpAchievements.CFusions) == DroneTypes.Combos.Length);
@@ -1602,14 +1602,14 @@ public static class DustLevelUpTest
         DroneBuild.Sync();
         var fill = new[] { DroneType.Twin, DroneType.Pierce, DroneType.Split, DroneType.Arc, DroneType.BigShot, DroneType.Siphon };
         int f = 0;
-        take(new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = fill[f++], slot = 0, to = 5 }, PickSource.LevelUp);
+        take(new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = fill[f++], slot = 0, to = DroneTypes.MaxLevel }, PickSource.LevelUp);
         bool fullEarly = Has(LevelUpAchievements.RecruitFull) || Has(LevelUpAchievements.SquadL5);
         while (DroneBuild.CanRecruit)
         {
             take(new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, slot = -1 }, PickSource.LevelUp);
             bool last = !DroneBuild.CanRecruit;
             if (last) fullEarly |= Has(LevelUpAchievements.SquadL5);   // the last recruit is still an open Gunner
-            take(new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = fill[f++], slot = DroneBuild.OpenSlot(), to = 5 }, PickSource.LevelUp);
+            take(new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = fill[f++], slot = DroneBuild.OpenSlot(), to = DroneTypes.MaxLevel }, PickSource.LevelUp);
         }
         Check("Full House when the squad reaches its cap (" + DroneSquad.Slots + "); Dream Team only once every one of them is at L5", !fullEarly && Has(LevelUpAchievements.RecruitFull) && Has(LevelUpAchievements.SquadL5));
         AchievementStore.SetCounter(LevelUpAchievements.CMaxedDust, 8);
@@ -1617,10 +1617,10 @@ public static class DustLevelUpTest
         bool overflow = Has(LevelUpAchievements.MaxedDustFirst) && !Has("lvl_maxed_dust_10");
         take(new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 6f }, PickSource.LevelUp);
         Check("Overflow on the first star dust card of a maxed squad, Dust Dividend on the 10th", overflow && Has("lvl_maxed_dust_10"));
-        take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Twin, slot = DroneBuild.SlotOf(DroneType.Twin), from = 5, to = 6 }, PickSource.BossVault);
+        take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Twin, slot = DroneBuild.SlotOf(DroneType.Twin), from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel }, PickSource.BossVault);
         bool mastered = Has(LevelUpAchievements.MasteryFirst) && !Has("lvl_mastery_all") && AchievementStore.Counter(LevelUpAchievements.CMasteries) == 1;
         foreach (var t in DroneTypes.Pool) PlayerPrefs.SetInt(LevelUpAchievements.MasteryFlagKey(t), t == DroneType.Pierce ? 0 : 1);   // (every other type, over earlier runs)
-        take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Pierce, slot = DroneBuild.SlotOf(DroneType.Pierce), from = 5, to = 6 }, PickSource.BossVault);
+        take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Pierce, slot = DroneBuild.SlotOf(DroneType.Pierce), from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel }, PickSource.BossVault);
         Check("Mastered on the first Mastery; Grand Master once every one of the " + DroneTypes.Pool.Length + " types has had its Mastery, over any number of runs",
               mastered && Has("lvl_mastery_all") && AchievementStore.Counter(LevelUpAchievements.CMasteries) == DroneTypes.Pool.Length);
 
@@ -1961,7 +1961,7 @@ public static class DustLevelUpTest
                 DronePickDeck.Body(new PickCard { kind = PickKind.Combo, type = fusion.type, partA = fusion.a, partB = fusion.b, to = 5 }).Length) fusion = c;
         return new[]
         {
-            new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = longName, slot = 9, from = 5, to = 6 },
+            new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = longName, slot = 9, from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel },
             new PickCard { rarity = PickRarity.Legendary, kind = PickKind.LevelUp, type = longBody, slot = 9, from = 1, to = 5 },
             new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Combo, type = fusion.type, slot = 8, otherSlot = 9, partA = fusion.a, partB = fusion.b, to = 5 },
         };

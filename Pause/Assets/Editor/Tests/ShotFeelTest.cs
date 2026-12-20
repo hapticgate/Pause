@@ -162,9 +162,9 @@ public static class ShotFeelTest
     {
         FreshScene();
         bool pure = true;
-        int[] want = { 1, 1, 1, 2, 3 };
+        int[] want = { 3, 3, 3, 3, 3 };
         for (int level = 0; level <= ShipWeaponUpgrades.MaxLevel; level++) pure &= FloatieTuning.CountAt(Paragon, level) == want[level];
-        Check("Paragon follows the shared one/two/three starting-slot track", pure && ShipWeaponUpgrades.MaxLevel == 4);
+        Check("Paragon starts with the shared three drones at every colour level", pure && ShipWeaponUpgrades.MaxLevel == 4);
 
         bool others = true;
         for (int ship = 1; ship <= 15; ship++)

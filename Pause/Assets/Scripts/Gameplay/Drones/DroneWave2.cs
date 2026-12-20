@@ -68,7 +68,7 @@ public static class DroneWave2
     }
 }
 
-// The ladders, by level 0..6 (6 = the Mastery). Distances in world units, angles in degrees, damage in whole shots (a
+// The ladders, by level 0..MasteryLevel (the last = the Mastery): written for L1..L5 + the Mastery, stretched over L1..MaxLevel (DroneTypes.Spread). Distances in world units, angles in degrees, damage in whole shots (a
 // plain drone bullet is 1).
 public static class DroneWave2Tuning
 {
@@ -76,11 +76,11 @@ public static class DroneWave2Tuning
 
     // ---- ORBIT BLADE: a saw on a ring round the ship. Contact: an enemy is cut once each time a blade reaches it; an
     // enemy shot it sweeps is destroyed. L5: two blades. Mastery: every FlingEveryTurns sharp turns they fling out. ----
-    public static readonly int[] BladeCount = { 0, 1, 1, 1, 1, 2, 2 };
-    public static readonly float[] BladeRadius = { 0f, .16f, .22f, .22f, .24f, .27f, .29f };     // the blade's own hit radius
-    public static readonly float[] BladeSpin = { 0f, 250f, 250f, 340f, 340f, 420f, 460f };       // degrees a second round the ship
-    public static readonly float[] BladeRing = { 0f, .95f, .95f, .95f, 1.15f, 1.15f, 1.2f };     // ring radius from the hull centre
-    public static readonly float[] BladeDamage = { 0f, .5f, .5f, .5f, .8f, .8f, 1f };
+    public static readonly int[] BladeCount = DroneTypes.SpreadInts(new[] { 0, 1, 1, 1, 1, 2, 2 });
+    public static readonly float[] BladeRadius = DroneTypes.Spread(new[] { 0f, .16f, .22f, .22f, .24f, .27f, .29f });     // the blade's own hit radius
+    public static readonly float[] BladeSpin = DroneTypes.Spread(new[] { 0f, 250f, 250f, 340f, 340f, 420f, 460f });       // degrees a second round the ship
+    public static readonly float[] BladeRing = DroneTypes.Spread(new[] { 0f, .95f, .95f, .95f, 1.15f, 1.15f, 1.2f });     // ring radius from the hull centre
+    public static readonly float[] BladeDamage = DroneTypes.Spread(new[] { 0f, .5f, .5f, .5f, .8f, .8f, 1f });
     public const int FlingEveryTurns = 3;
     public const float FlingSeconds = 1f;
     // BUZZSAW HALO (Orbit Blade + Ricochet): a blade flies out at an enemy within HaloReach, bounces between enemies and comes home.
@@ -89,63 +89,63 @@ public static class DroneWave2Tuning
 
     // ---- SHIELD WARDEN: a hex plate on a ring round the ship, turning to face the nearest incoming shot. Blocks what
     // touches it. L4 reflects, L5 a second plate opposite, Mastery: blocked shots home back. ----
-    public static readonly float[] PlateArc = { 0f, 26f, 36f, 36f, 36f, 40f, 44f };       // the plate's half width, degrees of the ring
-    public static readonly float[] PlateTurn = { 0f, 150f, 150f, 260f, 260f, 280f, 320f };   // degrees a second
-    public static readonly int[] PlateCount = { 0, 1, 1, 1, 1, 2, 2 };
+    public static readonly float[] PlateArc = DroneTypes.Spread(new[] { 0f, 26f, 36f, 36f, 36f, 40f, 44f });       // the plate's half width, degrees of the ring
+    public static readonly float[] PlateTurn = DroneTypes.Spread(new[] { 0f, 150f, 150f, 260f, 260f, 280f, 320f });   // degrees a second
+    public static readonly int[] PlateCount = DroneTypes.SpreadInts(new[] { 0, 1, 1, 1, 1, 2, 2 });
     public const float PlateRing = .88f, PlateThick = .2f;   // the plate's distance from the hull centre, and its depth
     public const float PlateSense = 5f;                       // shots this close to the ship are watched
-    public static bool PlateReflects(int level) { return level >= 4; }
+    public static bool PlateReflects(int level) { return level >= DroneTypes.FromOld(4); }
     public static bool PlateHoming(int level) { return level >= DroneTypes.MasteryLevel; }
     public const int AegisBlocksPerQuarter = 8;               // AEGIS (Shield Warden + Medic)
 
     // ---- NOVA PULSE: soaks the shots that touch it, swells, and after BurstAfter bursts in a ring that clears the shots it
     // touches and stuns small enemies (L4: medium too). Mastery: the ring runs on to the screen edge. ----
-    public static readonly float[] NovaSoak = { 0f, .42f, .62f, .62f, .62f, .66f, .72f };
-    public static readonly int[] NovaBurstAfter = { 0, 6, 6, 5, 5, 3, 3 };
-    public static readonly float[] NovaRing = { 0f, 1.6f, 1.6f, 2.1f, 2.1f, 3.2f, 3.2f };
+    public static readonly float[] NovaSoak = DroneTypes.Spread(new[] { 0f, .42f, .62f, .62f, .62f, .66f, .72f });
+    public static readonly int[] NovaBurstAfter = DroneTypes.SpreadInts(new[] { 0, 6, 6, 5, 5, 3, 3 });
+    public static readonly float[] NovaRing = DroneTypes.Spread(new[] { 0f, 1.6f, 1.6f, 2.1f, 2.1f, 3.2f, 3.2f });
     public const float NovaRingSeconds = .45f, NovaStunSeconds = 1.4f, GlacierFreezeSeconds = 2.6f;
-    public static bool NovaStunsMedium(int level) { return level >= 4; }
+    public static bool NovaStunsMedium(int level) { return level >= DroneTypes.FromOld(4); }
     public static bool NovaToEdge(int level) { return level >= DroneTypes.MasteryLevel; }
 
     // ---- TESLA COIL: a crackling ring round the drone. An enemy that crosses into it is zapped, and the zap chains on. ----
-    public static readonly float[] CoilRing = { 0f, .7f, .95f, .95f, .95f, 1.25f, 1.4f };
-    public static readonly int[] CoilChains = { 0, 1, 1, 2, 3, 4, 5 };
-    public static readonly float[] CoilDamage = { 0f, .6f, .6f, .6f, .9f, .9f, 1f };
+    public static readonly float[] CoilRing = DroneTypes.Spread(new[] { 0f, .7f, .95f, .95f, .95f, 1.25f, 1.4f });
+    public static readonly int[] CoilChains = DroneTypes.SpreadInts(new[] { 0, 1, 1, 2, 3, 4, 5 });
+    public static readonly float[] CoilDamage = DroneTypes.Spread(new[] { 0f, .6f, .6f, .6f, .9f, .9f, 1f });
     public const float CoilChainReach = 2f;
     public const int StormChains = 6;                       // STORM CROWN (Tesla Coil + Arc)
     public const float StormGrowPerEnemy = .18f, StormGrowMax = 1.1f;
 
     // ---- LANCE: charges while an enemy sits in its lane above it; fires a piercing beam (a mini Ion Laser) on lock. ----
-    public static readonly float[] LanceLock = { 0f, 1.2f, .9f, .9f, .9f, .6f, .4f };      // seconds of an enemy in the lane
-    public static readonly float[] LanceLane = { 0f, .32f, .32f, .4f, .4f, .45f, .5f };     // the lane's half width
-    public static readonly float[] LanceBeam = { 0f, .07f, .07f, .14f, .14f, .16f, .2f };   // the beam's half width
-    public static readonly float[] LanceDamage = { 0f, 2f, 2f, 2.5f, 2.5f, 3f, 3.5f };
-    public static bool LancePierces(int level) { return level >= 4; }
-    public static bool LanceClears(int level) { return level >= 5; }
+    public static readonly float[] LanceLock = DroneTypes.Spread(new[] { 0f, 1.2f, .9f, .9f, .9f, .6f, .4f });      // seconds of an enemy in the lane
+    public static readonly float[] LanceLane = DroneTypes.Spread(new[] { 0f, .32f, .32f, .4f, .4f, .45f, .5f });     // the lane's half width
+    public static readonly float[] LanceBeam = DroneTypes.Spread(new[] { 0f, .07f, .07f, .14f, .14f, .16f, .2f });   // the beam's half width
+    public static readonly float[] LanceDamage = DroneTypes.Spread(new[] { 0f, 2f, 2f, 2.5f, 2.5f, 3f, 3.5f });
+    public static bool LancePierces(int level) { return level >= DroneTypes.FromOld(4); }
+    public static bool LanceClears(int level) { return level >= DroneTypes.FromOld(5); }
     public const float LanceBeamSeconds = .22f, RailgunLock = .45f, RailgunDamage = 4f;
 
     // ---- MISSILE POD (a gun): homing micro-missiles a volley. ----
-    public static readonly int[] PodMissiles = { 0, 2, 2, 3, 3, 4, 5 };
-    public static readonly float[] PodBlast = { 0f, .55f, .55f, .55f, .88f, .88f, .95f };
+    public static readonly int[] PodMissiles = DroneTypes.SpreadInts(new[] { 0, 2, 2, 3, 3, 4, 5 });
+    public static readonly float[] PodBlast = DroneTypes.Spread(new[] { 0f, .55f, .55f, .55f, .88f, .88f, .95f });
     public const float MissileSpeed = 5.5f, MissileTurn = 300f, MissileLife = 3.2f, MissileDamage = 1f, MissileHit = .14f;
-    public static bool PodBreaksShots(int level) { return level >= 5; }
+    public static bool PodBreaksShots(int level) { return level >= DroneTypes.FromOld(5); }
     public const int ClusterMinis = 4;                     // CLUSTER SWARM (Missile Pod + Split)
     public const float MiniDamage = .45f, MiniBlast = .32f, MiniSpeed = 6.5f, MiniLife = 1.6f;
 
     // ---- SENTRY (a gun): drops off where you lift to pause and fires from there. Enemy shots knock it out. ----
-    public static readonly int[] SentryHits = { 0, 3, 5, 5, 5, 6, 8 };
-    public static readonly int[] SentryCount = { 0, 1, 1, 1, 1, 2, 2 };
+    public static readonly int[] SentryHits = DroneTypes.SpreadInts(new[] { 0, 3, 5, 5, 5, 6, 8 });
+    public static readonly int[] SentryCount = DroneTypes.SpreadInts(new[] { 0, 1, 1, 1, 1, 2, 2 });
     public const float SentryBody = .3f, SentryBurst = 1.4f, SentryFly = 6f;
-    public static bool SentryBursts(int level) { return level >= 4; }
+    public static bool SentryBursts(int level) { return level >= DroneTypes.FromOld(4); }
 
     // ---- MINE LAYER: a mine at every sharp turn of the ship; it bursts on an enemy's touch. ----
-    public static readonly int[] MinesPerTurn = { 0, 1, 1, 1, 2, 2, 3 };
-    public static readonly float[] MineBlast = { 0f, .7f, .95f, .95f, .95f, 1.1f, 1.2f };
-    public static readonly float[] MineTrigger = { 0f, .3f, .3f, .3f, .3f, .55f, .55f };
+    public static readonly int[] MinesPerTurn = DroneTypes.SpreadInts(new[] { 0, 1, 1, 1, 2, 2, 3 });
+    public static readonly float[] MineBlast = DroneTypes.Spread(new[] { 0f, .7f, .95f, .95f, .95f, 1.1f, 1.2f });
+    public static readonly float[] MineTrigger = DroneTypes.Spread(new[] { 0f, .3f, .3f, .3f, .3f, .55f, .55f });
     public const float MineDamage = 1.5f, MineDrift = .9f, MineFall = .35f;
     public const int MaxMines = 12;
-    public static bool MinesDrift(int level) { return level >= 3; }
-    public static bool MinesClear(int level) { return level >= 5; }
+    public static bool MinesDrift(int level) { return level >= DroneTypes.FromOld(3); }
+    public static bool MinesClear(int level) { return level >= DroneTypes.FromOld(5); }
     // NAPALM FIELD (Mine Layer + Burn): a burst leaves a burning pool.
     public const float PoolRadius = .85f, PoolSeconds = 4f, PoolRepel = 1.2f;
 
@@ -153,45 +153,45 @@ public static class DroneWave2Tuning
     public const float TurnDegrees = 70f, TurnMinSpeed = 2.2f, TurnSpacing = .35f;
 
     // ---- MAGNET (a weak gun): pulls dust and pickups in from far; L4 bends near shots away; Mastery catches and throws them. ----
-    public static readonly float[] MagnetReach = { 0f, 1.4f, 2.1f, 2.1f, 2.1f, 99f, 99f };
+    public static readonly float[] MagnetReach = DroneTypes.Spread(new[] { 0f, 1.4f, 2.1f, 2.1f, 2.1f, 99f, 99f });
     public const float MagnetPullSpeed = 7f, MagnetShotDamage = .5f;
-    public static bool MagnetChests(int level) { return level >= 3; }
-    public static bool MagnetBends(int level) { return level >= 4; }
+    public static bool MagnetChests(int level) { return level >= DroneTypes.FromOld(3); }
+    public static bool MagnetBends(int level) { return level >= DroneTypes.FromOld(4); }
     public static bool MagnetCatches(int level) { return level >= DroneTypes.MasteryLevel; }
     public const float BendReach = 1.3f, BendPush = 2.4f, CatchReach = .9f;
     public const int CatchMax = 6;
 
     // ---- MEDIC (a gun): every N drone kills banks a quarter heart (four make a heart: healed, or banked at full). ----
-    public static readonly int[] MedicKills = { 0, 25, 20, 16, 12, 12, 8 };
-    public static bool MedicShimmer(int level) { return level >= 5; }
+    public static readonly int[] MedicKills = DroneTypes.SpreadInts(new[] { 0, 25, 20, 16, 12, 12, 8 });
+    public static bool MedicShimmer(int level) { return level >= DroneTypes.FromOld(5); }
     public const float ShimmerSeconds = 4f;
 
     // ---- FROST ROUNDS: each hit slows a little, up to the cap; L5 a fully slowed small enemy freezes solid. ----
-    public static readonly float[] FrostCap = { 0f, .25f, .30f, .40f, .45f, .50f, .60f };
+    public static readonly float[] FrostCap = DroneTypes.Spread(new[] { 0f, .25f, .30f, .40f, .45f, .50f, .60f });
     public const float FrostPerHit = .1f, FrostSeconds = 1.5f, FrostFreezeSeconds = 1.6f;
-    public static bool FrostFreezes(int level) { return level >= 5; }
+    public static bool FrostFreezes(int level) { return level >= DroneTypes.FromOld(5); }
 
     // ---- BURN: hits set enemies alight for BurnSeconds; L3 the fire spreads to an enemy it touches; L5 a burning kill spreads. ----
-    public static readonly float[] BurnDps = { 0f, .3f, .45f, .45f, .6f, .6f, .75f };
+    public static readonly float[] BurnDps = DroneTypes.Spread(new[] { 0f, .3f, .45f, .45f, .6f, .6f, .75f });
     public const float BurnSeconds = 2f, BurnTick = .25f, BurnTouch = .55f, BurnSpreadReach = 1.3f;
-    public static bool BurnTouchSpreads(int level) { return level >= 3; }
-    public static bool BurnKillSpreads(int level) { return level >= 5; }
+    public static bool BurnTouchSpreads(int level) { return level >= DroneTypes.FromOld(3); }
+    public static bool BurnKillSpreads(int level) { return level >= DroneTypes.FromOld(5); }
 
     // ---- GRAVITY: hits tug nearby small enemies inward (L4 medium too); L5 a kill leaves a small black hole. ----
-    public static readonly float[] GravityReach = { 0f, 1f, 1.4f, 1.4f, 1.4f, 1.6f, 1.8f };
-    public static readonly float[] GravityPull = { 0f, .35f, .35f, .55f, .55f, .6f, .7f };
+    public static readonly float[] GravityReach = DroneTypes.Spread(new[] { 0f, 1f, 1.4f, 1.4f, 1.4f, 1.6f, 1.8f });
+    public static readonly float[] GravityPull = DroneTypes.Spread(new[] { 0f, .35f, .35f, .55f, .55f, .6f, .7f });
     public const float TugSeconds = .3f, HoleSeconds = 1.4f, HoleRadius = .6f;
-    public static bool GravityMedium(int level) { return level >= 4; }
-    public static bool GravityHole(int level) { return level >= 5; }
+    public static bool GravityMedium(int level) { return level >= DroneTypes.FromOld(4); }
+    public static bool GravityHole(int level) { return level >= DroneTypes.FromOld(5); }
 
     // ---- TIME SHARD: as you lift to pause the drones fire one last burst that hangs in the frozen air. ----
-    public static readonly int[] ShardBullets = { 0, 3, 4, 6, 8, 10, 12 };
-    public static bool ShardFan(int level) { return level >= 5; }
+    public static readonly int[] ShardBullets = DroneTypes.SpreadInts(new[] { 0, 3, 4, 6, 8, 10, 12 });
+    public static bool ShardFan(int level) { return level >= DroneTypes.FromOld(5); }
 
     // ---- ECHO: every Nth volley fires again from the ship as a ghost copy. ----
-    public static readonly int[] EchoEvery = { 0, 4, 4, 3, 3, 2, 2 };
-    public static float EchoDamage(int level) { return level >= 2 ? 1f : .5f; }
-    public static bool EchoCarriesMods(int level) { return level >= 4; }
+    public static readonly int[] EchoEvery = DroneTypes.SpreadInts(new[] { 0, 4, 4, 3, 3, 2, 2 });
+    public static float EchoDamage(int level) { return level >= DroneTypes.FromOld(2) ? 1f : .5f; }
+    public static bool EchoCarriesMods(int level) { return level >= DroneTypes.FromOld(4); }
 
     // ---- what each type does at a level (the card, the catch line) ----
     static readonly string[][] lines =
@@ -215,7 +215,8 @@ public static class DroneWave2Tuning
 
     public static string Line(DroneType t, int level)
     {
-        int l = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel) - 1;
+        // (the lines were written for L1..L5 + the Mastery: a level reads the line of the old step it plays as, DroneTypes.ToOld)
+        int l = Mathf.Clamp(DroneTypes.ToOld(level), 1, DroneTypes.LegacyMax + 1) - 1;
         int i = (int)t - (int)DroneType.OrbitBlade;
         if (i >= 0 && i < lines.Length) return lines[i][l];
         switch (t)
@@ -297,7 +298,7 @@ public struct BladeRing
 
     public void Step(float dt, int level, int turnsNow)
     {
-        Angle = Mathf.Repeat(Angle + DroneWave2Tuning.BladeSpin[Mathf.Clamp(level, 0, 6)] * dt, 360f);
+        Angle = Mathf.Repeat(Angle + DroneWave2Tuning.BladeSpin[Mathf.Clamp(level, 0, DroneTypes.MasteryLevel)] * dt, 360f);
         if (level >= DroneTypes.MasteryLevel && !Flinging && turnsNow - TurnsSeen >= DroneWave2Tuning.FlingEveryTurns)
         {
             TurnsSeen = turnsNow;
@@ -356,12 +357,12 @@ public struct NovaCharge
     public bool Soak(int level)
     {
         Soaked++;
-        if (Soaked < DroneWave2Tuning.NovaBurstAfter[Mathf.Clamp(level, 1, 6)]) return false;
+        if (Soaked < DroneWave2Tuning.NovaBurstAfter[Mathf.Clamp(level, 1, DroneTypes.MasteryLevel)]) return false;
         Soaked = 0;
         Bursts++;
         return true;
     }
-    public float Fill(int level) { return Mathf.Clamp01(Soaked / (float)DroneWave2Tuning.NovaBurstAfter[Mathf.Clamp(level, 1, 6)]); }
+    public float Fill(int level) { return Mathf.Clamp01(Soaked / (float)DroneWave2Tuning.NovaBurstAfter[Mathf.Clamp(level, 1, DroneTypes.MasteryLevel)]); }
 }
 
 // LANCE: the lock. It charges only while an enemy sits in the lane, drains when the lane is empty, fires on a full lock and
@@ -411,7 +412,7 @@ public struct EchoCount
     public int Volleys;
     public bool Volley(int level)
     {
-        int every = DroneWave2Tuning.EchoEvery[Mathf.Clamp(level, 0, 6)];
+        int every = DroneWave2Tuning.EchoEvery[Mathf.Clamp(level, 0, DroneTypes.MasteryLevel)];
         if (every <= 0) return false;
         Volleys++;
         if (Volleys < every) return false;

@@ -17,7 +17,7 @@ public static class DockDroneProgressionTest
     {
         fails = 0; using var sandbox = new TestHarness.Sandbox();
         DeveloperUnlocks.SetEnabled(false); startMenu.youAreInTutorial = false;
-        int[] expected = { 1, 1, 1, 2, 3 };
+        int[] expected = { 3, 3, 3, 3, 3 };   // every ship starts with 3 drones whatever its colours (the colours no longer unlock drones)
         foreach (int ship in ShipId.All)
         for (int tier = 0; tier <= 4; tier++)
         {
@@ -89,7 +89,7 @@ public static class DockDroneProgressionTest
         Level(3, 3);
         var root = new GameObject("Dock"); var bay = DockBay.Create(root.transform, 3, CodexUi.FindFont());
         bay.RefreshStatus(true, false, shopingShips.CostFor(3));
-        Check("owned berth shows current health and two unlocked drones", bay.ShowsLoadout && bay.DroneCountText == "2" && bay.HealthCountText == ShipLives.Max(3).ToString());
+        Check("owned berth shows current health and the three starting drones", bay.ShowsLoadout && bay.DroneCountText == "3" && bay.HealthCountText == ShipLives.Max(3).ToString());
         foreach (Facing facing in System.Enum.GetValues(typeof(Facing)))
         {
             bay.SetFacing(facing);
