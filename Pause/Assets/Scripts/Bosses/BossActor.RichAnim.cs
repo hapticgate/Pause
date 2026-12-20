@@ -59,6 +59,11 @@ public partial class BossActor
         var s = rich;
         float fireSec = s.fire[Mathf.Clamp(richFire, 0, s.fire.Length - 1)].Seconds(BossRichAnim.FireTicks);
         bool music = musicRunning && !specialRunning && current != null && musicDirector != null;
+        // a pending enrage starts at once unless shots are leaving; it plays through (once, about a second) over a windup, never over the shots
+        // (a beam or hazard that re-fires every frame keeps animFireAge near zero: only a volley's own first frames hold it off)
+        bool volleyLeaving = animFireAge < fireSec && (phase == AttackPhase.Volleys || phase == AttackPhase.Pattern);
+        if (enragePending && !volleyLeaving) { enragePending = false; enrageAge = 0f; }
+        if (enrageAge < s.enrage.Seconds(BossRichAnim.EnrageTicks) && !volleyLeaving) return s.enrage.Held(enrageAge, BossRichAnim.EnrageTicks);
         if (music)
         {
             var fire = s.fire[richFire];
@@ -71,7 +76,7 @@ public partial class BossActor
                 return s.windup[richFire].Progress(musicDirector.TellProgress);
             }
             var rec = s.recover[richFire];
-            if (animFireAge < fireSec + rec.Seconds(BossRichAnim.RecoverTicks)) return rec.Held(animFireAge - fireSec, BossRichAnim.RecoverTicks);
+            if (!enragePending && animFireAge < fireSec + rec.Seconds(BossRichAnim.RecoverTicks)) return rec.Held(animFireAge - fireSec, BossRichAnim.RecoverTicks);
         }
         else if (current != null && phase != AttackPhase.Cooldown)
         {
@@ -87,7 +92,8 @@ public partial class BossActor
         else
         {
             var rec = s.recover[richFire];
-            if (recoilAge < rec.Seconds(BossRichAnim.RecoverTicks)) return rec.Held(recoilAge, BossRichAnim.RecoverTicks);
+            // (a pending enrage cuts the recover short: later loops cool down for less than a recover takes, and it would never get its turn)
+            if (!enragePending && recoilAge < rec.Seconds(BossRichAnim.RecoverTicks)) return rec.Held(recoilAge, BossRichAnim.RecoverTicks);
         }
         // the enrage waits for a free moment, then plays through once
         if (enragePending) { enragePending = false; enrageAge = 0f; }
@@ -112,6 +118,8 @@ public partial class BossActor
         AnimFrame = -1;
         int f = ChooseRich();
         RichFrame = f;
+        // an enrage cut off by the shots leaving is over (it plays once, never resumes after the volley)
+        if (enrageAge > 0f && enrageAge < 99f && !(f >= rich.enrage.first && f < rich.enrage.first + rich.enrage.count)) enrageAge = 99f;
         if (f != animSpriteFrame || !ReferenceEquals(animSpriteBoss, boss) || animSprite == null)
         {
             animSprite = rich.Sprite(f);

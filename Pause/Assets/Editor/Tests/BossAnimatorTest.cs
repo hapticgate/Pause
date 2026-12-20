@@ -38,6 +38,7 @@ public static class BossAnimatorTest
             for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) HurtDriftAndEnrage(w);
             for (int w = 0; w < BossCatalog.All.Length; w++) MuzzlesLandOnTheFireFrames(BossCatalog.All[w]);
             for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) ShotsLeaveFromTheRichMuzzle(w);
+            for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) EnrageWithTiersAndLoops(w);
             FlagOffDrawsTheOldAtlas();
             ReleaseLetsGo();
         }
@@ -289,6 +290,72 @@ public static class BossAnimatorTest
             if (pass == 0) a.SetHearts(1, Vector3.zero);
         }
         Check(name + ": the enrage played exactly once in the last third (" + entered + ")", a.Enraged && entered == 1);
+    }
+
+    // The enrage is the last third of the RED hearts (hearts left * 3 <= the encounter's hearts): blue / crystal heart tiers in front of
+    // them only delay it, and on loop 2 and later (more hearts per boss) it is still the last third of that loop's hearts and still plays
+    // exactly once, with a fresh fight starting un-enraged.
+    static void EnrageWithTiersAndLoops(int world)
+    {
+        int tierWas = HeartTierRun.ForceTier;
+        try
+        {
+            foreach (int loop in new[] { 0, 2 })
+                foreach (int tier in new[] { 0, 1, 2 })
+                    EnrageOnce(world, loop, tier);
+        }
+        finally { HeartTierRun.ForceTier = tierWas; RunLoop.Reset(); }
+    }
+
+    static readonly int[] baseHearts = new int[32];
+
+    static void EnrageOnce(int world, int loop, int tier)
+    {
+        HeartTierRun.ForceTier = tier;
+        RunLoop.Reset();
+        for (int i = 0; i < loop; i++) RunLoop.Advance();
+        FreshScene(world);
+        BossEncounter.Begin(world, null);
+        var e = BossEncounter.Instance;
+        e.Step(.1f, 1f);
+        for (int i = 0; i < 400 && e.State == BossEncounter.Phase.Intro; i++) e.Step(.1f, 1f);
+        var a = e.Actor;
+        string tag = (a != null ? a.Boss.artKey : "world " + world) + " loop " + (loop + 1) + " tier " + tier + ": ";
+        if (a == null || a.Rich == null || e.State != BossEncounter.Phase.Fight) { Check(tag + "a rich-animated fight", false); return; }
+        var set = a.Rich;
+        int max = e.MaxHearts;
+        if (loop == 0) baseHearts[world] = max;
+        Check(tag + "the boss has the loop's hearts (" + max + "; loop 1 had " + baseHearts[world] + ")",
+              max == BossConfig.HeartsForWorld(world) && baseHearts[world] > 0 && (loop == 0 || max > baseHearts[world]));
+        Check(tag + "a fresh fight starts un-enraged", !a.Enraged && !In(set.enrage, a.RichFrame));
+        a.ForcedAttack = -1;
+        bool earlyEnrage = false, crossed = false;
+        int entered = 0, leftAtCross = -1, hits = 0;
+        bool was = false;
+        for (; hits < 400 && e.State == BossEncounter.Phase.Fight; hits++)
+        {
+            int left = Mathf.RoundToInt(max * (1f - e.HeartProgress01));
+            if (left <= 1) break;   // (never the killing blow)
+            if (left * 3 > max && a.Enraged) earlyEnrage = true;
+            e.TakePlayerHit(1f, a.transform.position);
+            int after = Mathf.RoundToInt(max * (1f - e.HeartProgress01));
+            if (!crossed && after * 3 <= max) { crossed = true; leftAtCross = after; }
+            for (int s = 0; s < 3; s++) e.Step(Dt, 1f);
+            bool now = In(set.enrage, a.RichFrame);
+            if (now && !was) entered++;
+            was = now;
+        }
+        for (int i = 0; i < 1800 && e.State == BossEncounter.Phase.Fight; i++)
+        {
+            e.Step(Dt, 1f);
+            bool now = In(set.enrage, a.RichFrame);
+            if (now && !was) entered++;
+            was = now;
+        }
+        Check(tag + "the fight was still on after the hits (" + hits + ")", e.State == BossEncounter.Phase.Fight && hits < 400);
+        Check(tag + "no enrage before the last third of the red hearts (" + max + " hearts; shells in front: " + tier + ")", !earlyEnrage);
+        Check(tag + "it enraged once the red hearts fell to " + leftAtCross + " (<= " + max + " / 3) and played exactly once (" + entered + "; crossed " + crossed + ", enraged " + a.Enraged + ", frame " + a.RichFrame + ", attack " + (a.CurrentAttack != null ? a.CurrentAttack.name : "-") + ")",
+              crossed && a.Enraged && entered == 1);
     }
 
     static void FlagOffDrawsTheOldAtlas()
