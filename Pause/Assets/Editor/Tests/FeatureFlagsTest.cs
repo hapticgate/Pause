@@ -118,7 +118,10 @@ public static class FeatureFlagsTest
         Check("each flag has its own PlayerPrefs key under " + FeatureFlags.KeyPrefix, FeatureFlags.Ads.Key == "featureFlag.ads");
         Check("the ads kill-switches are there: ads, admob", FeatureFlags.Find("ads") != null && FeatureFlags.Find("admob") != null);
         int live = FeatureFlags.All.Count;
-        Check("small and trustworthy: " + live + " flags, at most 3 (the two ads switches + dust_levelup's kill-switch)", live <= 3);
+        Check("small and trustworthy: " + live + " flags, at most 4 (the two ads switches, dust_levelup's kill-switch, drone_wave2 in progress)", live <= 4);
+        Check("drone_wave2 (work in progress) is registered OFF by default in the 1.5.0 group, a PULL flag",
+              FeatureFlags.DroneWave2 == FeatureFlags.Find("drone_wave2") && !FeatureFlags.DroneWave2.Default && !FeatureFlags.DroneWave2.Pushed &&
+              FeatureFlags.DroneWave2.Group == FeatureFlags.Group150);
         bool pinned = RunLevel.ForceOffForTests;
         RunLevel.ForceOffForTests = false;   // (the sandbox's old-rules pin: off for this one check of the real default)
         bool defaultOn = RunLevel.On;
@@ -186,6 +189,15 @@ public static class FeatureFlagsTest
             bool level = RunLevel.On;
             RunLevel.ForceOffForTests = pinned;
             return level;
+        }
+        if (f == FeatureFlags.DroneWave2)
+        {
+            // (wave 2 rides on the dust level-ups: read with the sandbox's old-rules pin lifted, the dust flag at its default)
+            bool pinned = RunLevel.ForceOffForTests;
+            RunLevel.ForceOffForTests = false;
+            bool wave2 = DroneWave2.On;
+            RunLevel.ForceOffForTests = pinned;
+            return wave2;
         }
         return f.Live;
     }

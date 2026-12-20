@@ -199,9 +199,50 @@ strip and enemy scaling read it unchanged:
 **Lucky Star** used to mean "coins drop more often". There are no coin drops now, so it makes the dust itself richer:
 a share of every dropped 1 becomes a 3. It never changes how often anything drops, or any rarity.
 
-Not built yet from the 30-upgrade plan: Orbit Blade, Sentry, Nova Pulse, Shield Warden, Missile Pod, Lance, Tesla
-Coil, Mine Layer, Magnet, Medic, Frost Rounds, Burn, Gravity, Time Shard, Echo, the other eight fusions, the
-per-type Mastery twists (a Mastery is one more step on the ladder for now) and the ships' favourite upgrades.
+### Wave 2 (flag `drone_wave2`, developer page, 1.5.0 group, default OFF)
+
+The rest of the 30-upgrade plan: 15 more types and 8 more fusions (`DroneType.OrbitBlade` ... `ChronoLoop`). With the
+flag off `DroneTypes.DealPool` / `ActiveCombos` are the first slice above (14 types, 2 fusions), every drone is a gun
+and nothing in `Gameplay/Drones/` runs: the game is exactly as before. With it on the deck deals all 29 types and 10
+fusions. Code: `DroneWave2` (flag, gun rule, every ladder in `DroneWave2Tuning`, the pure models), `DroneForms` (one
+component on the `FloatieBattery`, stepped on its clock and hold), `DroneWave2World` (missiles, mines, frost / burn /
+gravity), `DroneWave2Art` (cached code-drawn sprites). `DroneWave2Test` covers each one.
+
+**No cooldown on a non-gun drone.** Only guns have a fire rate (Missile Pod, Sentry, Magnet, Medic, the shot drones).
+Every other form reacts to the world or the finger: contact, position, soaked shots, sharp turns, pauses. A form that
+is not a gun never fires a bullet. Shot mods and the bullet perks (Frost, Burn, Gravity, Time Shard, Echo) are dealt
+only while another drone in the squad is still a gun.
+
+| Type | Class | What it does (L1 -> L5, Mastery) | Look |
+|---|---|---|---|
+| Orbit Blade | form | leaves the flow and circles the ship; the blade cuts enemies and sweeps shots it touches; L5 two blades, bigger and faster. Mastery: every 3 sharp turns the blades fling out to the screen edge and boomerang home | cyan raked saw |
+| Shield Warden | form | a gold plate on a ring around the ship turns (at a rate, never a snap) toward the nearest incoming shot and blocks it; L4 reflects what it blocks as a drone shot; L5 a second plate opposite. Mastery: reflections home | gold hex plate |
+| Nova Pulse | form | soaks the enemy shots that touch it; the 6th (5th, 3rd) bursts a pink ring that clears shots and stuns small enemies. Mastery: the ring reaches the screen edge | pink orb + filling ring |
+| Tesla Coil | form | an enemy entering its ring is zapped once on the way in, the zap chains to 1-5 more | blue coil ring, arcs |
+| Lance | form | an enemy held in its lane for 1.2 s (down to 0.6 s) locks it on and a beam fires; L4 pierces the lane, L5 clears shots in it | lane + glow, white beam |
+| Mine Layer | form | a mine at every sharp turn of the finger; touching enemies set it off; L3 mines drift to enemies, L5 blasts clear shots | red mines |
+| Missile Pod | gun | volleys of 2-5 homing micro-missiles with a small blast; L5 blasts break shots | orange missiles, pod badge |
+| Sentry | gun | waits in the flow; lifting to pause drops it off as a turret that fires from there; 3 (up to 8) shots knock it home and the next pause drops it again; L5 two turrets at the last two pause spots | Gold Warden turret |
+| Magnet | gun (half damage) | pulls pickups in its reach; L3 chests too, L4 bends enemy shots away; L5 the whole screen. Mastery: catches up to 6 shots and throws them back on the next pause | magnet badge |
+| Medic | gun | every 25 (down to 8) drone kills bank a quarter heart; four heal a heart, else fill the heal bank; L5 a shimmer when both are full | medic cross |
+| Frost Rounds | shot | hits slow the enemy 25% -> 50%; L5 a fully slowed small enemy freezes solid | ice bullets |
+| Burn | shot | hits set enemies alight (damage over 2 s); L3 the fire spreads by touch, L5 on a kill | flame bullets |
+| Gravity | shot | hits tug nearby small enemies in; L4 medium ones too, L5 a kill leaves a black hole that swallows shots | violet bullets, swirl |
+| Time Shard | perk | lifting to pause fires 3-12 shots that hang in frozen time and fly on when you hold; L5 they fan | hourglass |
+| Echo | perk | every 4th (down to 2nd) volley goes again from the ship's nose as a faint ghost; half damage at L1, full from L2, mods from L4 | echo chevrons |
+
+| Fusion | Parts | Twist |
+|---|---|---|
+| Buzzsaw Halo | Orbit Blade + Ricochet | the blades fly out at enemies, bounce between them and come home |
+| Glacier Pulse | Nova Pulse + Frost Rounds | the burst freezes small enemies solid; the next hit shatters them and the shards break shots |
+| Storm Crown | Tesla Coil + Arc | chains to 6 |
+| Cluster Swarm | Missile Pod + Split | each missile bursts into 4 seeking minis |
+| Aegis | Shield Warden + Medic | every 8 blocked shots bank a quarter heart |
+| Railgun | Lance + Pierce | a 0.45 s lock, a full-lane beam at 4x damage |
+| Napalm Field | Mine Layer + Burn | mines leave a burning pool |
+| Chrono Loop | Time Shard + Echo | what hung in frozen time comes back as two |
+
+Card icons are the plan's drafts (`Resources/DronePicks/<key>.png`). The ships' favourite upgrades are still not built.
 
 ## Elite chest and boss vault
 

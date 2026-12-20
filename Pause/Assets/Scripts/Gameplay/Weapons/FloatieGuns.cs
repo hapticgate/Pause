@@ -174,6 +174,10 @@ public class FloatieBullet : MonoBehaviour
         public int tier;
         public bool celebrated;
         public bool rapid;           // RAPID is active: a slightly longer tail
+        // DRONE PICKS WAVE 2 (DroneWave2; DroneAfflictions): FROST ROUNDS / BURN / GRAVITY levels this bullet carries (0: none),
+        // and an ECHO's ghost copy (drawn faint)
+        public int frost, burn, gravity;
+        public bool echo;
         public static Mods Plain { get { return new Mods { damage = 1f }; } }
     }
     Mods mods;
@@ -272,7 +276,7 @@ public class FloatieBullet : MonoBehaviour
         body.sprite = GunBoltArt.For(mods.tier);
         // a little lifted toward white so the core reads on dark and light backdrops alike (the dark edge pixel carries the light ones)
         float lift = mods.celebrated ? .5f : mods.pierce > 0 ? .3f : .12f;
-        body.color = new Color(Mathf.Lerp(tint.r, 1f, lift), Mathf.Lerp(tint.g, 1f, lift), Mathf.Lerp(tint.b, 1f, lift), Alpha);
+        body.color = new Color(Mathf.Lerp(tint.r, 1f, lift), Mathf.Lerp(tint.g, 1f, lift), Mathf.Lerp(tint.b, 1f, lift), mods.echo ? .55f : Alpha);
         Active = true;
         FloatieBullets.NoteLive(this);
         Launched++;
@@ -401,6 +405,8 @@ public class FloatieBullet : MonoBehaviour
         GunImpactFeedback.Hit(fullHeart, killed);
         // a normal enemy that took the hit and lives on is pushed a hair along the shot
         if (nudge && !dead && hit != null && hit.enabled) FloatieFx.Nudge(hit.transform, dir);
+        // DRONE PICKS WAVE 2: the shot mods land (a glaciated enemy shatters); nothing with the flag off
+        if (DroneWave2.Active) DroneAfflictions.OnBulletHit(hit, mods, impact, killed || dead, ship);
         if (mods.shard) return;
         if (mods.shards > 0) { FloatieFx.Spark(FloatieFx.Kind.Split, at, dir, body.color); Split(at, hit); }
         if (mods.arc > 0) Zap(at, hit);

@@ -75,6 +75,12 @@ public static class FeatureFlags
     // random coins).
     public static readonly Flag DustLevelUp = Pull("dust_levelup", "DUST LEVEL-UPS + DRONE PICKS", Group150, "RunLevel.On");
 
+    // ---- work in progress, OFF by default (PULL) ----
+    // DRONE PICKS, WAVE 2 (DroneWave2.On; docs/dust-levelup.md): the rest of the 30-upgrade plan -- Orbit Blade, Sentry, Nova
+    // Pulse, Shield Warden, Missile Pod, Lance, Tesla Coil, Mine Layer, Magnet, Medic, Frost Rounds, Burn, Gravity, Time Shard,
+    // Echo and eight more fusions. Off: the deck deals only the first slice and the game is exactly as before.
+    public static readonly Flag DroneWave2 = Pull("drone_wave2", "DRONE PICKS WAVE 2 (BLADES, NOVAS...)", Group150, "DroneWave2.On", false);
+
     // ---- ads ----
     // (developer mode otherwise forces ads on with test units: AdsConfig.Resolve)
     public static readonly Flag Ads = Pull("ads", "ADS", GroupAds, "AdsConfig.Enabled");
