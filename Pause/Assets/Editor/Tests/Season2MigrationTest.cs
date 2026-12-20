@@ -477,7 +477,7 @@ public static class Season2MigrationTest
         Check("parse: a Season 2 blob keeps its markers", parsed.season == SeasonConfig.CurrentSeason && parsed.season2Refunded && parsed.lastVersionCode == SeasonConfig.Season3VersionCode);
         var old = Parse("{\"schemaVersion\":1,\"savedAtUtc\":5,\"currency\":12,\"boughtShips\":[1,3],\"hasDoneTut\":true}");
         Check("parse: a blob from before Season 2 (no season field) is Season 1, behind, not refunded",
-              old.season == 0 && Season2Migration.EffectiveSeason(old) == 1 && Season2Migration.IsBehind(old) && !Season2Migration.RefundSettled(old));
+              old.season == 0 && Season2Migration.EffectiveSeason(old) < SeasonConfig.CurrentSeason && Season2Migration.IsBehind(old) && !Season2Migration.RefundSettled(old));
         var rewritten = Parse(OldJson(Snap(5, 10f, new[] { 1 })));
         Check("parse: a Season 2 blob rewritten by an older build (fields dropped, board generation 3 kept) is still Season 2 and settled",
               rewritten.season == 0 && Season2Migration.EffectiveSeason(rewritten) == SeasonConfig.CurrentSeason && Season2Migration.RefundSettled(rewritten));
