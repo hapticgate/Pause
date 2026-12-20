@@ -74,6 +74,9 @@ public static class PlanetFlipbooks
     // File stem by WorldManager index (0 = Space has no planet).
     static readonly string[] Names = { null, "frost", "verdant", "ember", "tide", "storm", "desert" };
 
+    // The worlds that have a planet (WorldManager indexes; Spire's joins when its art does).
+    public static int PlanetWorldCount { get { return Names.Length; } }
+
     public static string PathOf(int world)
     {
         return world >= 1 && world < Names.Length ? Folder + Names[world] + "_rot_bare" : null;
@@ -211,6 +214,60 @@ public static class PlanetFlipbooks
         }
     }
 
+    // ---- FAR SHEETS (Space's distant world planets) ----
+    // <world>_rot_far: the same 16 frames area-averaged to 256 px (1024x1024, mipmapped, trilinear, ~0.6 MB on a phone).
+    // The Space sky shows several worlds' planets at once as small distant bodies (SpaceTeasers), so those share these
+    // light sheets instead of the 7.5 MB hi-res ones (at most one hi-res sheet, the next world's, is ever held for them).
+    // Reference-counted per world, loaded on first use (one small synchronous load), unloaded with the last release.
+    sealed class FarEntry { public Texture2D tex; public Sprite[] sprites; public int refs; }
+    static readonly FarEntry[] fars = new FarEntry[Names.Length];
+    static readonly HashSet<int> farMissing = new HashSet<int>();   // a far sheet that failed to load is not retried every spawn
+
+    public static string FarPathOf(int world)
+    {
+        string p = PathOf(world);
+        return p != null ? p.Replace("_rot_bare", LegPlanet.FarSuffix) : null;
+    }
+
+    public static int FarLoadedCount
+    {
+        get { int n = 0; for (int i = 0; i < fars.Length; i++) if (fars[i] != null) n++; return n; }
+    }
+    public static int FarRefs(int world) { return world >= 1 && world < fars.Length && fars[world] != null ? fars[world].refs : 0; }
+
+    // Takes a reference to the world's far frames (null, no reference taken, when the world has no far art).
+    public static Sprite[] AcquireFar(int world)
+    {
+        if (world < 1 || world >= Names.Length || farMissing.Contains(world)) return null;
+        var e = fars[world];
+        if (e == null)
+        {
+            var tex = Resources.Load<Texture2D>(FarPathOf(world));
+            if (tex == null) { farMissing.Add(world); return null; }
+            var l = FlipbookGrid.Find(tex.width, tex.height, FrameCount);
+            if (!l.Valid) { Resources.UnloadAsset(tex); farMissing.Add(world); return null; }
+            e = fars[world] = new FarEntry { tex = tex, sprites = FlipbookGrid.Cut(tex, l, Names[world] + "_far") };
+        }
+        e.refs++;
+        return e.sprites;
+    }
+
+    public static void ReleaseFar(int world)
+    {
+        if (world < 1 || world >= fars.Length) return;
+        var e = fars[world];
+        if (e == null) return;
+        if (--e.refs > 0) return;
+        fars[world] = null;
+        FreeFar(e);
+    }
+
+    static void FreeFar(FarEntry e)
+    {
+        if (e.sprites != null) foreach (var s in e.sprites) if (s != null) BossUtil.Kill(s);
+        if (e.tex != null) Resources.UnloadAsset(e.tex);
+    }
+
     // Where each world's planet was left in its turn (seconds on the PlanetSpin clock): the planetfall records it
     // every frame it draws the planet, and the lift-off off that world picks the turn up from there, so the planet
     // the ship leaves is the planet it landed on, in the same pose, turning the same way at the same pace.
@@ -231,6 +288,14 @@ public static class PlanetFlipbooks
         }
         dropping.Clear();
         missing.Clear();
+        farMissing.Clear();
+        for (int i = 0; i < fars.Length; i++)
+        {
+            if (fars[i] == null) continue;
+            var f = fars[i];
+            fars[i] = null;
+            FreeFar(f);
+        }
     }
 
     // The frame (and the next one, and how far between them) a turn clock `seconds` shows.

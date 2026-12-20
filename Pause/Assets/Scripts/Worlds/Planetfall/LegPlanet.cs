@@ -55,7 +55,7 @@ public class LegPlanet : MonoBehaviour
     bool nearRequested, holding, letGo, shown;
     float holdSeconds, alpha = 1f;
     Sprite[] near, far;
-    Texture2D farTex;
+    bool farAcquired;
     SpriteRenderer farR, nearR, rim;
     // (made in Build: Unity refuses a MaterialPropertyBlock in a MonoBehaviour's field initializer)
     MaterialPropertyBlock farBlock, nearBlock;
@@ -95,19 +95,14 @@ public class LegPlanet : MonoBehaviour
     // The far sheet's Resources path for `world`.
     public static string FarPathOf(int world)
     {
-        string p = PlanetFlipbooks.PathOf(world);
-        return p != null ? p.Replace("_rot_bare", FarSuffix) : null;
+        return PlanetFlipbooks.FarPathOf(world);
     }
 
     void Build(Sprite ring)
     {
         nearRequested = PlanetFlipbooks.Request(world);   // (async while playing: it has the whole climb to arrive)
-        farTex = Resources.Load<Texture2D>(FarPathOf(world));
-        if (farTex != null)
-        {
-            var l = FlipbookGrid.Find(farTex.width, farTex.height, PlanetFlipbooks.FrameCount);
-            if (l.Valid) far = FlipbookGrid.Cut(farTex, l, "leg_far");
-        }
+        far = PlanetFlipbooks.AcquireFar(world);   // (shared with Space's teasers: one reference each, the last unloads it)
+        farAcquired = far != null;
         farBlock = new MaterialPropertyBlock();
         nearBlock = new MaterialPropertyBlock();
         farR = Part("Far", FarOrder);
@@ -245,10 +240,9 @@ public class LegPlanet : MonoBehaviour
     void OnDestroy()
     {
         if (Live == this) Live = null;
-        if (far != null) foreach (var s in far) if (s != null) BossUtil.Kill(s);
+        if (farAcquired) PlanetFlipbooks.ReleaseFar(world);
+        farAcquired = false;
         far = null;
-        if (farTex != null) Resources.UnloadAsset(farTex);
-        farTex = null;
         if (nearRequested) PlanetFlipbooks.Release(world);
         nearRequested = false;
         near = null;
