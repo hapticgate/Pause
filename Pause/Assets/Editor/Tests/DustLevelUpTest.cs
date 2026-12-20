@@ -1574,8 +1574,8 @@ public static class DustLevelUpTest
         bool first = Has(LevelUpAchievements.FusionFirst) && !Has("lvl_fusion_all") && AchievementStore.Counter(LevelUpAchievements.CFusions) == 1;
         take(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 1, otherSlot = 2, partA = DroneType.Hunter, partB = DroneType.Crit, to = 5 }, PickSource.LevelUp);
         bool sameAgain = AchievementStore.Counter(LevelUpAchievements.CFusions) == 1;
-        DroneBuild.SetType(2, DroneType.Overclock, DroneTypes.ComboPartLevel); DroneBuild.SetType(0, DroneType.Rapid, DroneTypes.ComboPartLevel);
-        take(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 2, otherSlot = 0, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 }, PickSource.LevelUp);
+        DroneBuild.SetType(2, DroneType.Hunter, DroneTypes.ComboPartLevel); DroneBuild.SetType(0, DroneType.Crit, DroneTypes.ComboPartLevel);
+        take(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 2, otherSlot = 0, partA = DroneType.Hunter, partB = DroneType.Crit, to = 1 }, PickSource.LevelUp);
         Check("Better Together on the first fusion; Fusion Reactor once every fusion has been done (the same one twice counts once)",
               first && sameAgain && Has("lvl_fusion_all") && AchievementStore.Counter(LevelUpAchievements.CFusions) == DroneTypes.Combos.Length);
 
@@ -1940,7 +1940,7 @@ public static class DustLevelUpTest
         {
             new PickCard { rarity = PickRarity.Rare, kind = PickKind.NewType, type = DroneType.Siphon, slot = 1, from = 0, to = 2 },
             new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 },
-            new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 1, otherSlot = 2, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 },
+            new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 1, otherSlot = 2, partA = DroneType.Hunter, partB = DroneType.Crit, to = 1 },
         };
     }
 

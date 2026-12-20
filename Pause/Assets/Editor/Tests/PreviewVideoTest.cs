@@ -217,7 +217,7 @@ public static class PreviewVideoTest
               DroneClipCatalog.LockedLine(blade, 0) == blade.howTo && DroneClipCatalog.BestStep(blade) == -1);
         Check("a locked evolution still shows its recipe", DroneRoster.RecipeText(halo).Length > 0 && !DroneClipCatalog.IsFound(halo));
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Gunner, from = 0, to = 1 });
-        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Medic, from = 0, to = 1 });
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.None, from = 0, to = 1 });
         Check("the starter Gunner and a hidden drone never raise the NEW dot", !DroneDiscoveryStore.HasUnseen);
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Pierce, from = 0, to = 1 });
         Check("a first pick of a listed drone does", DroneDiscoveryStore.HasUnseen);

@@ -87,8 +87,8 @@ public static class DroneLooksTest
         foreach (var px in PackedPixels.Of(mastery)) if (px.a == 150 && px.r > 240 && px.b < 120) { gold = true; break; }
         Check("a mastery bolt's trim is the Mastery gold (not the bolt's own colour)", gold);
         Check("bolts are cached (the same sprite every call)", DroneLooks.Bolt(DroneType.Gunner, false, false) == plain && DroneLooks.CritBolt(false) == DroneLooks.CritBolt(false));
-        var hot = PackedPixels.Of(DroneLooks.Bolt(DroneType.Hyperdrive, false, true));
-        var cold = PackedPixels.Of(DroneLooks.Bolt(DroneType.Hyperdrive, false, false));
+        var hot = PackedPixels.Of(DroneLooks.Bolt(DroneType.Deadeye, false, true));
+        var cold = PackedPixels.Of(DroneLooks.Bolt(DroneType.Deadeye, false, false));
         long hs = 0, cs = 0;
         for (int i = 0; i < hot.Length; i++) { if (hot[i].a == 255) hs += hot[i].b; if (cold[i].a == 255) cs += cold[i].b; }
         Check("the hot bolt runs whiter", hs > cs);

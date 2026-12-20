@@ -192,7 +192,7 @@ public static class ThreeDroneStartTest
                 {
                     if (flag == 0) wave1 &= !DroneTypes.IsWave2(c.type);
                     else wave2Seen |= DroneTypes.IsWave2(c.type);
-                    never &= c.type != DroneType.Medic && c.type != DroneType.ShieldWarden && !DroneTypes.IsCombo(c.type);
+                    never &= !DroneTypes.IsCombo(c.type);
                     noOwned &= !DroneBuild.Owns(c.type);
                 }
             }

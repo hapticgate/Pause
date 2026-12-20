@@ -25,18 +25,18 @@ public static class DroneStartersTest
         new object[] { "NeonComet", DroneType.Gunner, "picket" },
         new object[] { "VoltViper", DroneType.TeslaCoil, "thunderhead" },
         new object[] { "SolarFang", DroneType.Burn, "solarmortar" },
-        new object[] { "CrimsonHalo", DroneType.Lance, "lancer" },
-        new object[] { "IonLancer", DroneType.Lance, "prismring" },
+        new object[] { "CrimsonHalo", DroneType.Corona, "corona" },
+        new object[] { "IonLancer", DroneType.Lance, "lancer" },
         new object[] { "JadePhantom", DroneType.FrostRounds, "cryocaster" },
         new object[] { "GoldWarden", DroneType.Sentry, "sentry" },
         new object[] { "Lightning", DroneType.Hunter, "falcon" },
-        new object[] { "Ligher", DroneType.NovaPulse, "corona" },
+        new object[] { "Ligher", DroneType.NovaPulse, "beacon" },
         new object[] { "Paranoid", DroneType.Gravity, "singularity" },
         new object[] { "Ninja", DroneType.OrbitBlade, "sawmoon" },
         new object[] { "Saboteur", DroneType.MineLayer, "minelayer" },
         new object[] { "UFO", DroneType.Magnet, "scavenger" },
         new object[] { "Dove", DroneType.Sweeper, "tailgunner" },
-        new object[] { "Turtle", DroneType.Ricochet, "pinball" },
+        new object[] { "Turtle", DroneType.Pinball, "pinball" },
         new object[] { "Paragon", DroneType.MissilePod, "missilepod" },
     };
 
@@ -81,10 +81,10 @@ public static class DroneStartersTest
             if (!ok) why += " " + row[0];
             all &= ok;
             art &= DroneStarters.Icon(ship) != null;
-            words &= e.v3Name.Length > 0 && e.line.Length > 0 && e.fallback != DroneType.None && !DroneTypes.IsWave2(e.fallback) && !DroneTypes.IsCombo(e.fallback);
+            words &= e.v3Name.Length > 0 && e.line.Length > 0 && e.fallback != DroneType.None && !DroneTypes.IsCombo(e.fallback);
         }
         Check("every ship's signature drone is the approved one, with its v3 key" + why, all);
-        Check("every starter has its art (Resources/StarterDrones/<v3 key>)", art);
+        Check("every starter has its art (Resources/PickDrones/<art key>_L1)", art);
         bool shortLines = true;
         foreach (var e in DroneStarters.Table) shortLines &= (e.v3Name.Length + 2 + e.line.Length) <= 30;
         Check("every row has a name, a short flavour and a wave-1 fallback", words);
@@ -144,25 +144,18 @@ public static class DroneStartersTest
 
     static void Flag()
     {
+        // roster v3: nothing is behind the drone_wave2 flag any more: every ship flies its mapped type, flag or no flag
         LevelUps(true);
-        bool on = true, off = true;
+        bool all = true;
         foreach (int ship in ShipId.All)
         {
             var e = DroneStarters.For(ship);
-            DroneWave2.ForceForTests = true; DroneWave2.ForceOffForTests = false;
-            on &= DroneStarters.TypeFor(ship) == e.type;
             DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = true;
-            var got = DroneStarters.TypeFor(ship);
-            off &= got == (DroneTypes.IsWave2(e.type) ? e.fallback : e.type) && !DroneTypes.IsWave2(got);
             ShotAtoms.BeginRun(3);
             DroneSquad.LightStarterNow(ship);
-            off &= DroneBuild.TypeOf(0) == got && DroneSquad.IsActive(0);
+            all &= DroneStarters.TypeFor(ship) == e.type && DroneBuild.TypeOf(0) == e.type && DroneSquad.IsActive(0);
         }
-        Check("with drone_wave2 ON every ship flies its mapped type", on);
-        Check("with drone_wave2 OFF a wave-2 starter flies its wave-1 fallback and the rest are unchanged", off);
-        int wave1 = 0;
-        foreach (var row in Expected) if (!DroneTypes.IsWave2((DroneType)row[1])) wave1++;
-        Check("the wave-1 starters (Neon Comet, Lightning, Dove, Turtle) never depend on the flag", wave1 == 4);
+        Check("every ship flies its mapped signature drone whatever the old drone_wave2 flag says", all);
         DroneWave2.ForceOffForTests = false;
     }
 
