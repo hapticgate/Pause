@@ -172,7 +172,7 @@ public static partial class CodexTest
         entry.Build();
         entry.Build();   // idempotent
         Check("CODEX button is built once", entry.GetComponentsInChildren<Button>(true).Length == 1);
-        Check("button reads Codex, like its neighbours", entry.Label != null && entry.Label.text == "Codex");
+        Check("button reads Codex, like its neighbours", entry.Label != null && entry.Label.text == "Atlas Log");
         var creditsText = uiPanel.Find("LeaderboardButton").GetComponentInChildren<Text>(true);
         Check("label matches the home buttons' font and colour",
               entry.Label.font == creditsText.font && entry.Label.color == creditsText.color);

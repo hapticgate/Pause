@@ -43,7 +43,7 @@ public partial class CodexPanel
         frame.rectTransform.offsetMin = new Vector2(-GlowMargin, -GlowMargin);
         frame.rectTransform.offsetMax = new Vector2(GlowMargin, GlowMargin);
 
-        title = CodexUi.NewText("Title", panel, font, "CODEX", 44, CodexUi.Title, TextAnchor.MiddleLeft);
+        title = CodexUi.NewText("Title", panel, font, "ATLAS LOG", 44, CodexUi.Title, TextAnchor.MiddleLeft);
         CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
         title.fontStyle = FontStyle.BoldAndItalic;   // style guide: headings lean forward
         var markerImage = CodexUi.NewImage("Marker", panel, CodexUi.CodexSprite("cx_marker"), Color.white);

@@ -601,7 +601,7 @@ public partial class CodexPanel : MonoBehaviour
         panel.sizeDelta = layout.panel.size;
 
         var h = layout.header;
-        title.text = "CODEX";
+        title.text = "ATLAS LOG";
         float titleW = Mathf.Ceil(title.preferredWidth) + 4f;
         CodexUi.Place(title.rectTransform, new Rect(h.xMin + 40f, h.yMin, titleW, h.height));
         CodexUi.Place(marker, CodexUi.Centered(h.xMin + 14f, h.center.y, 28f, 28f));

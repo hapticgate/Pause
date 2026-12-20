@@ -187,7 +187,7 @@ public class CodexHomeButton : MonoBehaviour
         button.onClick.AddListener(OpenCodex);
 
         font = templateText != null ? templateText.font : CodexUi.FindFont();
-        label = CodexUi.NewText("CodexText", transform, font, "Codex", 38, Color.white, TextAnchor.MiddleCenter);
+        label = CodexUi.NewText("CodexText", transform, font, "Atlas Log", 38, Color.white, TextAnchor.MiddleCenter);
         if (templateText != null)
         {
             label.fontSize = templateText.fontSize;

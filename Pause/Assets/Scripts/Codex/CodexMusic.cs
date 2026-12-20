@@ -59,7 +59,7 @@ public static class CodexMusic
             // The Credits song; unlocks when the Credits scene starts it (MenuMusic).
             new CodexTrack(CreditsId, "Boom Boom", "CREDITS THEME", MenuMusic.CreditsSong, -1),
             // The codex's own song: plays whenever the codex is open (CodexTheme), so it is always unlocked.
-            new CodexTrack(ThemeId, "Night Calm", "CODEX THEME", ThemeResource, -1),
+            new CodexTrack(ThemeId, "Night Calm", "ATLAS LOG THEME", ThemeResource, -1),
         };
         var worlds = WorldManager.Worlds;
         for (int i = 0; i < worlds.Length; i++)

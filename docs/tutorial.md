@@ -119,7 +119,7 @@ fire and count as seen; their rows and keys stay so a key is never reused, and o
 | FirstHit | "A hit costs a *heart* and *5 speed*" | the HUD's hearts row shows it |
 | Shield | "*Shield*: ram them. Anything you touch breaks" | the shield shows itself on the first ram |
 | BossWarning | "A *boss* is coming. Dodge its fire" | BOSS INCOMING is its own banner |
-| Codex | "Your *codex* lives on the home screen" | NEW CODEX ENTRY is its own toast |
+| Atlas Log | "Your *Atlas Log* lives on the home screen" | NEW ATLAS LOG ENTRY is its own toast |
 
 - ONCE PER SAVE, EVER. One PlayerPrefs bit each (`hint_seen_<key>`). A hint is marked seen when its chip actually
   shows, and the bit is written to disk at once (`PrefsSaver.SaveNow`, not the 10 s batch). The bits, and

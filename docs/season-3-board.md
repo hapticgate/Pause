@@ -209,7 +209,7 @@ no dust and are kept. The `Spent` breakdown and the formula are logged on the de
 The Season 2 popup is reused (`Season2Popup`: shown on the home screen once the cloud has settled, never again once
 dismissed): "SEASON 3", "Welcome to Season 3! Your stardust has been refunded and the scoreboard has been reset for the new
 season.", the amber line "+N STARDUST REFUNDED" with the amount, and the small note (journey restarts from Space, ships,
-colours, upgrades, boosters and codex start fresh, achievements are kept). `Season2Popup.ShowBreakdown` (the line-by-line
+colours, upgrades, boosters and Atlas Log start fresh, achievements are kept). `Season2Popup.ShowBreakdown` (the line-by-line
 view) stays available for previews.
 
 ### Native boards: nothing to create

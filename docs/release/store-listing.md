@@ -25,7 +25,7 @@ FOUR WORLDS, ONE ENDLESS JOURNEY
 Cross Space, Frost, Verdant and Ember. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish Ember the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
 
 BOSSES AND ELITES
-Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Learn them, beat them and add them to your Codex.
+Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Learn them, beat them and add them to your Atlas Log.
 
 ATTACKS YOU CAN READ
 Every enemy, mine and boss attacks in the material of its world: ice, fire, vines and neon. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
@@ -33,8 +33,8 @@ Every enemy, mine and boss attacks in the material of its world: ice, fire, vine
 SHIPS, SKINS AND STAR DUST
 Collect star dust during your runs and spend it in the shop on new ships and hull skins. Each ship flies and fights a little differently.
 
-THE CODEX
-Everything you meet is recorded in the Codex: enemies, elites, bosses and worlds, with their art and notes. Fill it as you discover them.
+THE ATLAS LOG
+Everything you meet is recorded in the Atlas Log: enemies, elites, bosses and worlds, with their art and notes. Fill it as you discover them.
 
 ACHIEVEMENTS AND LEADERBOARDS
 Sign in with Google Play Games to unlock achievements, compete on the Top Score, Star Dust and Worlds leaderboards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
@@ -79,7 +79,7 @@ FOUR WORLDS, ONE ENDLESS JOURNEY
 Cross Space, Frost, Verdant and Ember. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish Ember the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
 
 BOSSES AND ELITES
-Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Learn them, beat them and add them to your Codex.
+Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Learn them, beat them and add them to your Atlas Log.
 
 ATTACKS YOU CAN READ
 Every enemy, mine and boss attacks in the material of its world: ice, fire, vines and neon. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
@@ -87,8 +87,8 @@ Every enemy, mine and boss attacks in the material of its world: ice, fire, vine
 SHIPS, SKINS AND STAR DUST
 Collect star dust during your runs and spend it in the shop on new ships and hull skins. Each ship flies and fights a little differently.
 
-THE CODEX
-Everything you meet is recorded in the Codex: enemies, elites, bosses and worlds, with their art and notes. Fill it as you discover them.
+THE ATLAS LOG
+Everything you meet is recorded in the Atlas Log: enemies, elites, bosses and worlds, with their art and notes. Fill it as you discover them.
 
 ACHIEVEMENTS AND LEADERBOARDS
 Sign in with Google Play Games to unlock achievements, compete on the Top Score, Star Dust and Worlds leaderboards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
@@ -121,7 +121,7 @@ Made by Sina Serati.
 | 4 | Any world | Boss fight (Hoarfrost Leviathan or Bloom Queen) with boss hearts bar | "Boss at the end of every world" |
 | 5 | Ember | Ember backdrop with lava rails, shield shockwave firing | "Shield shockwave pushes danger back" |
 | 6 | Shop | Ship dock with several ships and skins | "Collect ships and skins" |
-| 7 | Codex | Codex page with an elite or boss entry discovered | "Fill the Codex" |
+| 7 | Atlas Log | Atlas Log page with an elite or boss entry discovered | "Fill the Atlas Log" |
 | 8 | Leaderboard / achievements | Leaderboard panel with Top Score, or the achievements tab | "Climb the leaderboards, unlock 60 achievements" |
 
 Ordering note: shot 1 is what appears first on the store page; make it the clearest gameplay frame.
@@ -143,12 +143,12 @@ Setup:
 | 4 | Start world Frost or Verdant, reach the boss | Boss on screen with the boss hearts bar |
 | 5 | Start world Ember, trigger the shield shockwave near enemies | Lava backdrop, shockwave ring visible |
 | 6 | Main menu > Shop (ship dock) | Several ships and skins, owned and locked markers |
-| 7 | Main menu > Codex | A page with an elite or boss entry discovered |
+| 7 | Main menu > Atlas Log | A page with an elite or boss entry discovered |
 | 8 | Release build, signed in: Leaderboards panel (Top Score) or the Achievements list | Real name and scores; hide any personal info |
 
 Shoot 2 to 3 candidates of each, pick the cleanest. Shot 1 appears first on the store page.
 
-Optional tablet shots (7" 1600x2560, 10" 2000x3200) and the 1024x500 feature graphic and 512x512 icon (see Graphics assets) are separate jobs. Editor preview tools (`BossThemedPreview`, `ElitePreview`, `CodexPreview`, `DockPreview`, `EmberBackdropPreview`) and the ScreenFit tool (`docs/tools/screen_fit_sheets.py`) can render the Codex, shop and leaderboard screens headless if a device capture is awkward.
+Optional tablet shots (7" 1600x2560, 10" 2000x3200) and the 1024x500 feature graphic and 512x512 icon (see Graphics assets) are separate jobs. Editor preview tools (`BossThemedPreview`, `ElitePreview`, `CodexPreview`, `DockPreview`, `EmberBackdropPreview`) and the ScreenFit tool (`docs/tools/screen_fit_sheets.py`) can render the Atlas Log, shop and leaderboard screens headless if a device capture is awkward.
 
 Store policy: screenshots must show real gameplay or UI, no device frames implying other products, no misleading text.
 

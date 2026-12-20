@@ -703,7 +703,7 @@ public static class Season2MigrationTest
               && popup.RefundText.text == "+12,445 STARDUST REFUNDED" && popup.MessageText.text == SeasonConfig.PopupMessage);
         Check("message: the note says the journey restarts from Space, the codex started fresh and achievements are kept",
               popup.NoteText.text == SeasonConfig.PopupNote && SeasonConfig.PopupNote.Contains("STARTS AGAIN FROM SPACE")
-              && SeasonConfig.PopupNote.Contains("CODEX") && SeasonConfig.PopupNote.Contains("ACHIEVEMENTS ARE KEPT"));
+              && SeasonConfig.PopupNote.Contains("ATLAS LOG") && SeasonConfig.PopupNote.Contains("ACHIEVEMENTS ARE KEPT"));
         Check("message: the note fits its box whole at its smallest size (nothing truncated)", NoteFits(popup.NoteText));
         Check("message: AkiraPalette styling (amber refund line, bone message)",
               popup.RefundText.color == AkiraPalette.Amber && popup.MessageText.color == AkiraPalette.Bone);
