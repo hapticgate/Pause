@@ -11,6 +11,8 @@ using UnityEngine.UI;
 //   PICTURE  the drone's own drawing in the ship's skin (UltimateGun.CompanionSprite -> DroneArt; the roster tile without art), its slot
 //            number in the corner (the catch label says "DRONE 2"). Dormant / knocked out: greyed.
 //   PIPS     its core level: DroneSquad.MaxCoreLevel (4) upright pips lit in its MODE colour (DroneSquad.Colour), the rest a dim ghost.
+//            With dust level-ups (RunLevel.Active): its BUILD level, five pips in its type's colour (DroneLooks); a level-6 MASTERY lights
+//            all five gold under a gold star (it used to clamp at 4 and read "4 / 4"). Its one chip is then its CARD's icon and level.
 //   CHIPS    its top upgrades with levels (DroneUpgradeView.TopUpgrades: StripChips of them, biggest first): the atom's spinning coin and
 //            "x4" beside it, then "+N" for any more it has.
 //   RAPID    shared by every drone: one more line after the drones, "(RAPID) ALL DRONES x3", once it has a level.
@@ -36,7 +38,7 @@ public partial class ShotAtomHud : MonoBehaviour
     public const float MaxHeightShare = .34f;  // of the screen's height, the most the block may take (it shrinks to fit)
     public const float MinUnitPx = .3f;        // the height share never shrinks it under this many px a unit (a 9 px line); the width always fits
     public const int SortOrder = 88;           // above the boss warning (85) and PORTAL DANGER (84), under the booster column (89)
-    public const int Pips = DroneSquad.MaxCoreLevel;
+    public const int Pips = DroneUpgradeView.MaxNotches > DroneSquad.MaxCoreLevel ? DroneUpgradeView.MaxNotches : DroneSquad.MaxCoreLevel;
     public const int MaxLines = DroneSquad.Capacity + 1;   // every drone a limit-broken run can fly, and the shared RAPID line
 
     // x offsets inside a line, in units
@@ -163,11 +165,20 @@ public partial class ShotAtomHud : MonoBehaviour
         return new Rect(x, r.yMin, Mathf.Round(ChipLabelUnits * g.unit), r.height);
     }
     public static Rect MoreRect(Geometry g, Rect r) { float x = r.xMin + Mathf.Round(MoreX * g.unit); return new Rect(x, r.yMin, Mathf.Max(0f, r.xMax - x), r.height); }
+    // MASTERY's star: a square the pips' height, over the middle of the five pips.
+    public static Rect StarRect(Geometry g, Rect r)
+    {
+        float size = Mathf.Max(4f, Mathf.Round(PipHeightUnits * 1.15f * g.unit));
+        float mid = r.xMin + Mathf.Round((PipsX + PipsWidthUnits * .5f) * g.unit);
+        return new Rect(Mathf.Round(mid - size * .5f), Mathf.Round(r.center.y - size * .5f), size, size);
+    }
     // RAPID's line: its words across the room after the picture.
     public static Rect RapidLabelRect(Geometry g, Rect r) { float x = r.xMin + Mathf.Round(PipsX * g.unit); return new Rect(x, r.yMin, r.xMax - x, r.height); }
 
     // "x2", "x10"
     public static string LevelLabel(int level) { return "x" + Mathf.Clamp(level, 0, ShotAtomTuning.MaxLevel); }
+    // A build drone's card level: "L3"; a Mastery "M" (the gold star says the rest).
+    public static string BuildLevelLabel(int level) { return level >= DroneTypes.MasteryLevel ? "M" : "L" + Mathf.Max(1, level); }
     // "+1": the upgrades a line has past its chips ("" for none)
     public static string MoreLabel(int total) { int more = total - DroneUpgradeView.StripChips; return more > 0 ? "+" + more : ""; }
     public static string RapidLabel(int level) { return "ALL DRONES " + LevelLabel(level); }
@@ -187,7 +198,8 @@ public partial class ShotAtomHud : MonoBehaviour
     sealed class Line
     {
         public RectTransform root;
-        public Image backing, picture;
+        public Image backing, picture, star;
+        public bool mastery;
         public Text number, more, rapid;
         public readonly Image[] pips = new Image[Pips];
         public readonly Image[] coins = new Image[DroneUpgradeView.StripChips];
@@ -210,7 +222,7 @@ public partial class ShotAtomHud : MonoBehaviour
     Canvas canvas;
     CanvasGroup group;
     Font font;
-    int shownVersion = -1, shownSquadVersion = -1, shownLines;
+    int shownVersion = -1, shownSquadVersion = -1, shownBuildVersion = -1, shownLines;
     int frame;
     float clock;
     bool refreshed;
@@ -239,6 +251,8 @@ public partial class ShotAtomHud : MonoBehaviour
     public Sprite PictureAt(int row) => lines[row] != null ? lines[row].picture.sprite : null;
     public Color PictureColour(int row) => lines[row] != null ? lines[row].picture.color : Color.clear;
     public string NumberAt(int row) => lines[row] != null && lines[row].number.gameObject.activeSelf ? lines[row].number.text : null;
+    public bool MasteryShown(int row) => lines[row] != null && lines[row].star != null && lines[row].star.gameObject.activeSelf;
+    public int PipsShown(int row) { int n = 0; if (lines[row] != null) for (int p = 0; p < Pips; p++) if (lines[row].pips[p].gameObject.activeSelf) n++; return n; }
     public int PipsLit(int row) => lines[row] != null && !lines[row].isRapid ? Mathf.Max(0, lines[row].lit) : 0;
     public Color PipColour(int row, int pip) => lines[row].pips[pip].color;
     public int ChipsAt(int row) => lines[row] != null && !lines[row].isRapid ? lines[row].chips : 0;
@@ -283,6 +297,10 @@ public partial class ShotAtomHud : MonoBehaviour
         l.backing = go.GetComponent<Image>(); l.backing.color = Backing; l.backing.raycastTarget = false;
         l.picture = MakeImage("Picture", l.root);
         for (int p = 0; p < Pips; p++) { l.pips[p] = MakeImage("Pip" + p, l.root); l.pips[p].preserveAspect = false; }
+        l.star = MakeImage("Mastery", l.root);
+        l.star.sprite = DroneLookFx.MasteryStar();
+        l.star.color = DroneLooks.MasteryGold;
+        l.star.gameObject.SetActive(false);
         for (int c = 0; c < DroneUpgradeView.StripChips; c++)
         {
             l.coins[c] = MakeImage("Coin" + c, l.root);
@@ -358,16 +376,31 @@ public partial class ShotAtomHud : MonoBehaviour
         l.isRapid = false;
         bool active = DroneSquad.IsActive(drone);
         var mode = DroneSquad.Mode(drone);
-        int lit = DroneUpgradeView.Notches(drone);
-        bool changed = !fresh && (lit != l.lit || mode != l.mode);
-        l.drone = drone; l.mode = mode; l.lit = lit;
+        int lit = DroneUpgradeView.Notches(drone), count = DroneUpgradeView.NotchCount;
+        bool build = RunLevel.Active, mastery = DroneUpgradeView.Mastery(drone);
+        bool changed = !fresh && (lit != l.lit || mode != l.mode || mastery != l.mastery);
+        l.drone = drone; l.mode = mode; l.lit = lit; l.mastery = mastery;
         l.picture.sprite = UltimateGun.CompanionSprite(Ship(), drone);
         l.picture.color = active ? Color.white : Greyed;
         l.number.text = (drone + 1).ToString();
         l.number.gameObject.SetActive(true);
         l.rapid.gameObject.SetActive(false);
-        Color on = DroneSquad.Colour(mode);
-        for (int p = 0; p < Pips; p++) { l.pips[p].color = p < lit ? on : PipOff; l.pips[p].gameObject.SetActive(true); }
+        Color on = build ? DroneUpgradeView.Tint(drone) : DroneSquad.Colour(mode);
+        for (int p = 0; p < Pips; p++) { l.pips[p].color = p < lit ? on : PipOff; l.pips[p].gameObject.SetActive(p < count); }
+        l.star.gameObject.SetActive(mastery);
+        if (build)
+        {
+            // the drone's CARD: its icon and its level (the pick screen's art, so the strip, the drone and the card read as one)
+            var icon = DroneUpgradeMarks.CardSprite(DroneLooks.LookOf(drone));
+            bool show = icon != null && active;
+            l.coins[0].gameObject.SetActive(show); l.levels[0].gameObject.SetActive(show);
+            if (show) { l.coins[0].sprite = icon; l.levels[0].text = BuildLevelLabel(DroneBuild.LevelOf(drone)); }
+            for (int c = 1; c < DroneUpgradeView.StripChips; c++) { l.coins[c].gameObject.SetActive(false); l.levels[c].gameObject.SetActive(false); l.swell[c] = 0f; }
+            l.chips = show ? 1 : 0;
+            l.more.gameObject.SetActive(false);
+            if (changed) l.pulse = 1f;
+            return;
+        }
         int total;
         int n = DroneUpgradeView.TopUpgrades(drone, topAtoms, topLevels, DroneUpgradeView.StripChips, out total);
         for (int c = 0; c < DroneUpgradeView.StripChips; c++)
@@ -401,6 +434,7 @@ public partial class ShotAtomHud : MonoBehaviour
         l.picture.color = Color.white;
         l.number.gameObject.SetActive(false);
         for (int p = 0; p < Pips; p++) l.pips[p].gameObject.SetActive(false);
+        l.star.gameObject.SetActive(false); l.mastery = false;
         for (int c = 0; c < DroneUpgradeView.StripChips; c++) { l.coins[c].gameObject.SetActive(false); l.levels[c].gameObject.SetActive(false); }
         l.more.gameObject.SetActive(false);
         l.rapid.gameObject.SetActive(true);
@@ -417,9 +451,9 @@ public partial class ShotAtomHud : MonoBehaviour
         if (canvas == null) return;
 
         Tick(Time.unscaledDeltaTime);   // (before a refresh: a change seen this frame starts its pulse at full)
-        if (!refreshed || shownVersion != ShotAtoms.Version || shownSquadVersion != DroneSquad.Version)
+        if (!refreshed || shownVersion != ShotAtoms.Version || shownSquadVersion != DroneSquad.Version || shownBuildVersion != DroneBuild.Version)
         {
-            shownVersion = ShotAtoms.Version; shownSquadVersion = DroneSquad.Version;
+            shownVersion = ShotAtoms.Version; shownSquadVersion = DroneSquad.Version; shownBuildVersion = DroneBuild.Version;
             Refresh();
         }
 
@@ -444,6 +478,7 @@ public partial class ShotAtomHud : MonoBehaviour
             var l = lines[row];
             if (l.isRapid) { l.picture.sprite = Frame(ShotAtom.Rapid); continue; }
             l.picture.sprite = UltimateGun.CompanionSprite(ship, l.drone);
+            if (RunLevel.Active) continue;   // a build row's chip is its drone card's icon (set in Refresh), not an atom coin
             for (int c = 0; c < l.chips; c++) l.coins[c].sprite = Frame(l.atoms[c]);
         }
     }
@@ -510,6 +545,7 @@ public partial class ShotAtomHud : MonoBehaviour
             l.number.fontSize = numberSize;
             Set(l.number.rectTransform, r, new Rect(r.xMin + 1f, r.yMin, g.line, g.line));
             for (int p = 0; p < Pips; p++) Set(l.pips[p].rectTransform, r, PipRect(g, r, p));
+            Set(l.star.rectTransform, r, StarRect(g, r));
             for (int c = 0; c < DroneUpgradeView.StripChips; c++)
             {
                 Rect coin = CoinRect(g, r, c);

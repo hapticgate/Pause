@@ -15,7 +15,7 @@ public enum AtomKind { Shield = 0, Heal = 1, Pause = 2, Capacitor = 3, Magnet = 
 
 public enum FusionId
 {
-    Vacuum = 0, Lifeline = 1, Bloom = 2, Nova = 3, Overclock = 4, Stasis = 5, DustStorm = 6,
+    Vacuum = 0, Lifeline = 1, Bloom = 2, Nova = 3, TimeSurge = 4, Stasis = 5, DustStorm = 6,
     Singularity = 7, FeatherStorm = 8, ShellBurst = 9, Overheal = 10, Aftershock = 11,
 }
 
@@ -139,9 +139,9 @@ public static class AtomFusionTable
             "A shield with a charge stored inside.",
             "When the shield lets go, its shockwave wipes out the enemy shots, ships, rocks and mines around you.",
             FusionWindow.WhileShield, 0f, AkiraPalette.Cyan),
-        Row(FusionId.Overclock, "overclock", "OVERCLOCK", new[] { AtomKind.Pause, AtomKind.Capacitor },
+        Row(FusionId.TimeSurge, "overclock" /* save + art key, kept from its old name */, "TIME SURGE", new[] { AtomKind.Pause, AtomKind.Capacitor },
             "Time and power, together.",
-            "Your weapon fires at once and your pauses refill to " + FusionTuning.OverclockPausesTo + ".",
+            "Your weapon fires at once and your pauses refill to " + FusionTuning.TimeSurgePausesTo + ".",
             FusionWindow.Fixed, FusionTuning.ChainWindowSeconds, AkiraPalette.Amber),
         Row(FusionId.Stasis, "stasis", "STASIS", new[] { AtomKind.Pause, AtomKind.Shield },
             "A frozen moment behind a wall.",

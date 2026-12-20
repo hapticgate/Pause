@@ -196,13 +196,13 @@ public static class AtomFusions
             case FusionId.Nova:
                 novaArmed = ShieldUp;
                 break;
-            case FusionId.Overclock:
+            case FusionId.TimeSurge:
                 {
                     var power = ShipPowerController.Instance;
                     if (power != null) power.ReduceTimer(power.SecondsLeft);   // fires on its next running frame
-                    if (score.pauseCounter < FusionTuning.OverclockPausesTo)
+                    if (score.pauseCounter < FusionTuning.TimeSurgePausesTo)
                     {
-                        score.pauseCounter = FusionTuning.OverclockPausesTo;
+                        score.pauseCounter = FusionTuning.TimeSurgePausesTo;
                         AchievementTracker.OnPauseCount(score.pauseCounter);
                     }
                 }

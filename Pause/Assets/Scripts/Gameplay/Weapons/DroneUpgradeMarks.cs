@@ -31,6 +31,12 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
     public static readonly float[] BadgeAngles = { 35f, 145f };   // the biggest upgrade on the right shoulder, the next on the left
     public const float RingAlpha = .8f, EmptyAlpha = .3f, BadgeAlpha = .9f;
     public const float FlashSeconds = .5f, FlashSwell = .35f;
+    // DUST LEVEL-UPS: the drone's CARD icon is its one badge (DroneTypes.Icon: the pick screen's art, so card and drone read as one),
+    // a little bigger than a coin; a MASTERY drone wears a gold star at the bottom of its arc.
+    public const float CardBadgeShare = .5f, StarShare = .42f;
+    // ... and, since a drone can be drawn only a few pixels big (the Neon Comet's), never smaller than these on screen (world units),
+    // with a soft AURA of its type's colour behind it (its card's colour, a mastery drone's gold) so every drone reads at phone size.
+    public const float MinRingUnits = .36f, MinBadgeUnits = .2f, MinStarUnits = .14f, AuraUnits = .42f, AuraAlpha = .5f;
 
     public const string HolderName = "~DroneMarks";
 
@@ -39,11 +45,12 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         public GameObject root;
         public SpriteRenderer ring;
         public SpriteRenderer[] badges;
+        public SpriteRenderer star, aura;
         public float flash;          // 1 -> 0 after a catch
-        public int notches = -1;
+        public int notches = -1, notchCount = -1;
         public bool shown;
         // the badges' choice, refreshed only when the build changes (ShotAtoms / DroneSquad versions), not every frame
-        public int atomsVersion = -1, squadVersion = -1, badgeCount;
+        public int atomsVersion = -1, squadVersion = -1, buildVersion = -1, badgeCount;
         public readonly float[] fits = new float[DroneUpgradeView.MarkBadges];
     }
 
@@ -100,7 +107,8 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         {
             var sr = slot < battery.Count ? battery.DroneRenderer(slot) : null;
             bool want = !gone && sr != null && sr.enabled && sr.gameObject.activeInHierarchy && sr.sprite != null &&
-                        DroneSquad.IsActive(slot) && !(slot == 0 && battery.MainDroneBusy);
+                        DroneSquad.IsActive(slot) && !(slot == 0 && battery.MainDroneBusy) &&
+                        !(DroneWave2.Active && DroneForms.OutOfFlow(slot));   // (a deployed sentry / orbiting blade: its body is hidden, so are its marks)
             if (!want)
             {
                 if (marks[slot] != null && marks[slot].shown) { marks[slot].root.SetActive(false); marks[slot].shown = false; }
@@ -127,6 +135,14 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         m.root.transform.SetParent(holder.transform, false);
         m.ring = new GameObject("Notches", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
         m.ring.transform.SetParent(m.root.transform, false);
+        m.aura = new GameObject("Aura", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+        m.aura.transform.SetParent(m.root.transform, false);
+        m.aura.sprite = AuraSprite();
+        m.aura.gameObject.SetActive(false);
+        m.star = new GameObject("Mastery", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+        m.star.transform.SetParent(m.root.transform, false);
+        m.star.sprite = DroneLookFx.MasteryStar();
+        m.star.gameObject.SetActive(false);
         m.badges = new SpriteRenderer[DroneUpgradeView.MarkBadges];
         for (int i = 0; i < m.badges.Length; i++)
         {
@@ -148,27 +164,61 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
     void Place(Mark m, int slot, SpriteRenderer sr, float dt)
     {
         if (!m.shown) { m.root.SetActive(true); m.shown = true; }
-        float size = DroneSize(sr);
+        float drawn = DroneSize(sr);
+        bool looks = RunLevel.Active;
+        // (with dust level-ups the marks keep a readable size round a tiny drawing; the old rules sized them off the drone alone)
+        float size = looks ? Mathf.Max(drawn, MinRingUnits / RingShare) : drawn;
         Vector3 centre = sr.bounds.center;
         centre.z = sr.transform.position.z;
         m.root.transform.SetPositionAndRotation(centre, Quaternion.identity);
         m.flash = Mathf.Max(0f, m.flash - Mathf.Max(0f, dt) / FlashSeconds);
         float lit = FloatieBattery.Orbiting(slot) ? DroneOrbit.Lit(slot) : 1f;
 
-        int notches = DroneUpgradeView.Notches(slot);
-        if (notches != m.notches) { m.notches = notches; m.ring.sprite = ArcSprite(notches); }
+        int notches = DroneUpgradeView.Notches(slot), count = DroneUpgradeView.NotchCount;
+        if (notches != m.notches || count != m.notchCount) { m.notches = notches; m.notchCount = count; m.ring.sprite = ArcSprite(notches, count); }
+        bool mastery = DroneUpgradeView.Mastery(slot);
+        if (m.aura.gameObject.activeSelf != looks) m.aura.gameObject.SetActive(looks);
+        if (looks)
+        {
+            Color ac = DroneUpgradeView.Tint(slot);
+            float breathe = 1f + .08f * Mathf.Sin(Time.time * 4f + slot * 1.3f);
+            float auraSize = Mathf.Max(drawn * 1.7f, AuraUnits) * breathe * (mastery ? 1.15f : 1f);
+            m.aura.transform.localScale = Vector3.one * (auraSize / Mathf.Max(.0001f, m.aura.sprite.bounds.size.x));
+            m.aura.color = new Color(ac.r * lit, ac.g * lit, ac.b * lit, AuraAlpha * Mathf.Lerp(.7f, 1f, lit));
+            m.aura.sortingOrder = sr.sortingOrder - 2;
+        }
+        if (m.star.gameObject.activeSelf != mastery) m.star.gameObject.SetActive(mastery);
         float swell = 1f + FlashSwell * m.flash * m.flash;
         m.ring.transform.localScale = Vector3.one * (size * RingShare * swell);
         Color tint = Color.Lerp(DroneUpgradeView.Tint(slot), Color.white, m.flash * .7f);
         m.ring.color = new Color(tint.r * lit, tint.g * lit, tint.b * lit, Mathf.Lerp(RingAlpha, 1f, m.flash));
         m.ring.sortingOrder = sr.sortingOrder - 1;
+        if (mastery)
+        {
+            float pulse = 1f + .12f * Mathf.Sin(Time.time * 6f + slot);
+            m.star.transform.localPosition = new Vector3(0f, -size * RingShare * .5f * swell, 0f);
+            float fit = Mathf.Max(.0001f, m.star.sprite.bounds.size.x);
+            m.star.transform.localScale = Vector3.one * (Mathf.Max(size * StarShare, MinStarUnits) * pulse / fit);
+            m.star.color = new Color(DroneLooks.MasteryGold.r * lit, DroneLooks.MasteryGold.g * lit, DroneLooks.MasteryGold.b * lit, 1f);
+            m.star.sortingOrder = sr.sortingOrder + 1;
+        }
 
         // which badges: only when the build changed (the sprites come from a per-atom cache, BadgeSprite)
-        if (m.atomsVersion != ShotAtoms.Version || m.squadVersion != DroneSquad.Version)
+        bool card = RunLevel.Active;
+        if (m.atomsVersion != ShotAtoms.Version || m.squadVersion != DroneSquad.Version || m.buildVersion != (card ? DroneBuild.Version : -1))
         {
-            m.atomsVersion = ShotAtoms.Version; m.squadVersion = DroneSquad.Version;
+            m.atomsVersion = ShotAtoms.Version; m.squadVersion = DroneSquad.Version; m.buildVersion = card ? DroneBuild.Version : -1;
+            if (card)
+            {
+                var cardType = DroneLooks.LookOf(slot);
+                // a wave-2 type with a badge of its own (DroneForms draws it on the drone's chin) keeps that one: never two
+                var icon = DroneWave2.Active && DroneTypes.IsWave2(cardType) && DroneWave2Art.Badge(cardType) != null ? null : CardSprite(cardType);
+                m.badgeCount = icon != null ? 1 : 0;
+                if (icon != null) { m.badges[0].sprite = icon; m.fits[0] = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y); }
+            }
+            else
             m.badgeCount = DroneUpgradeView.TopUpgrades(slot, topAtoms, topLevels, DroneUpgradeView.MarkBadges);
-            for (int i = 0; i < m.badges.Length && i < m.badgeCount; i++)
+            for (int i = 0; !card && i < m.badges.Length && i < m.badgeCount; i++)
             {
                 var sprite = BadgeSprite(topAtoms[i]);
                 m.badges[i].sprite = sprite;
@@ -185,7 +235,7 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
             float a = BadgeAngles[i] * Mathf.Deg2Rad;
             b.transform.localPosition = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (size * BadgeRadius * swell);
             float fit = m.fits[i];
-            b.transform.localScale = Vector3.one * (size * BadgeShare / Mathf.Max(.0001f, fit));
+            b.transform.localScale = Vector3.one * ((card ? Mathf.Max(size * CardBadgeShare, MinBadgeUnits) : size * BadgeShare) / Mathf.Max(.0001f, fit));
             b.color = new Color(lit, lit, lit, BadgeAlpha);
             b.sortingOrder = sr.sortingOrder + 1;
         }
@@ -193,28 +243,35 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
 
     // ---- art ----
 
-    static readonly Sprite[] arcs = new Sprite[DroneSquad.MaxCoreLevel + 1];
+    const int MaxArcNotches = DroneUpgradeView.MaxNotches > DroneSquad.MaxCoreLevel ? DroneUpgradeView.MaxNotches : DroneSquad.MaxCoreLevel;
+    static readonly Sprite[] arcs = new Sprite[(MaxArcNotches + 1) * (MaxArcNotches + 1)];
 
     // The notch arc with `lit` of MaxCoreLevel notches lit (built once per count, kept for the session).
-    public static Sprite ArcSprite(int lit)
+    public static Sprite ArcSprite(int lit) { return ArcSprite(lit, DroneSquad.MaxCoreLevel); }
+
+    // `lit` of `count` notches (dust level-ups: 5).
+    public static Sprite ArcSprite(int lit, int count)
     {
-        lit = Mathf.Clamp(lit, 0, DroneSquad.MaxCoreLevel);
-        if (arcs[lit] != null) return arcs[lit];
-        var px = ArcPixelsFor(lit);
-        var tex = new Texture2D(ArcPixels, ArcPixels, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "drone_notches_" + lit };
+        count = Mathf.Clamp(count, 1, MaxArcNotches);
+        lit = Mathf.Clamp(lit, 0, count);
+        int k = count * (MaxArcNotches + 1) + lit;
+        if (arcs[k] != null) return arcs[k];
+        var px = ArcPixelsFor(lit, count);
+        var tex = new Texture2D(ArcPixels, ArcPixels, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "drone_notches_" + lit + "_of_" + count };
         tex.SetPixels32(px);
         tex.Apply(false, true);
-        arcs[lit] = Sprite.Create(tex, new Rect(0, 0, ArcPixels, ArcPixels), new Vector2(.5f, .5f), ArcPixels, 0, SpriteMeshType.FullRect);
-        arcs[lit].name = tex.name;
-        return arcs[lit];
+        arcs[k] = Sprite.Create(tex, new Rect(0, 0, ArcPixels, ArcPixels), new Vector2(.5f, .5f), ArcPixels, 0, SpriteMeshType.FullRect);
+        arcs[k].name = tex.name;
+        return arcs[k];
     }
 
     // Which notch (0 .. MaxCoreLevel-1) an angle (degrees) falls in, or -1 in a gap / off the arc.
-    public static int NotchAt(float degrees)
+    public static int NotchAt(float degrees) { return NotchAt(degrees, DroneSquad.MaxCoreLevel); }
+
+    public static int NotchAt(float degrees, int count)
     {
         float d = Mathf.Repeat(degrees, 360f);
         if (d < ArcFrom || d > ArcTo) return -1;
-        int count = DroneSquad.MaxCoreLevel;
         float span = (ArcTo - ArcFrom - NotchGap * (count - 1)) / count;
         float u = d - ArcFrom;
         int k = Mathf.Min(count - 1, Mathf.FloorToInt(u / (span + NotchGap)));
@@ -222,7 +279,9 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
     }
 
     // The arc's pixels: lit notches white, unlit ones white at EmptyAlpha, a 1 px INK keyline round each notch.
-    public static Color32[] ArcPixelsFor(int lit)
+    public static Color32[] ArcPixelsFor(int lit) { return ArcPixelsFor(lit, DroneSquad.MaxCoreLevel); }
+
+    public static Color32[] ArcPixelsFor(int lit, int count)
     {
         var px = new Color32[ArcPixels * ArcPixels];
         float c = (ArcPixels - 1) * .5f, outer = ArcPixels * .5f - 1f, inner = outer - ArcThickness;
@@ -231,17 +290,52 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
             for (int x = 0; x < ArcPixels; x++)
             {
                 float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy);
-                int notch = NotchAt(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg);
+                int notch = NotchAt(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, count);
                 Color32 p = new Color32(0, 0, 0, 0);
                 if (r >= inner && r <= outer)
                 {
                     if (notch >= 0) p = notch < lit ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, (byte)Mathf.RoundToInt(EmptyAlpha * 255f));
-                    else if (NotchAt(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 3f) >= 0 || NotchAt(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg - 3f) >= 0) p = ink;   // the notch's ends
+                    else if (NotchAt(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 3f, count) >= 0 || NotchAt(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg - 3f, count) >= 0) p = ink;   // the notch's ends
                 }
                 else if (r >= inner - 1f && r <= outer + 1f && notch >= 0 && notch < lit) p = ink;   // keyline along a lit notch
                 px[y * ArcPixels + x] = p;
             }
         return px;
+    }
+
+    // The aura: a soft pixel disc, white (tinted), brightest in the middle, in hard steps like the game's glows.
+    static Sprite aura;
+    public static Sprite AuraSprite()
+    {
+        if (aura != null) return aura;
+        const int n = 16;
+        var px = new Color32[n * n];
+        float c = (n - 1) * .5f;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float r = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / (n * .5f);
+                byte a = r < .45f ? (byte)150 : r < .7f ? (byte)95 : r < .92f ? (byte)45 : (byte)0;
+                px[y * n + x] = new Color32(255, 255, 255, a);
+            }
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "drone_aura" };
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        aura = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
+        aura.name = tex.name;
+        return aura;
+    }
+
+    // A drone type's card icon (Resources/DronePicks), looked up once per type and kept.
+    static Sprite[] cardArt = new Sprite[DroneTypes.Count];
+    static bool[] cardLooked = new bool[DroneTypes.Count];
+    public static Sprite CardSprite(DroneType t)
+    {
+        int i = (int)t;
+        if (i <= 0) return null;
+        if (i >= cardArt.Length) { System.Array.Resize(ref cardArt, i + 1); System.Array.Resize(ref cardLooked, i + 1); }
+        if (!cardLooked[i]) { cardArt[i] = DroneTypes.Icon(t); cardLooked[i] = true; }
+        return cardArt[i];
     }
 
     // An atom's badge: the first drawing of its coin (the strip and the pickups use the same art). Looked up once per atom

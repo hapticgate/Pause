@@ -19,7 +19,9 @@ public static class FloatieFx
     public const float HitLife = .22f, MuzzleLife = .1f;
     public const float NudgeSpeed = 1.4f, NudgeDrag = 14f, NudgeMaxSeconds = .25f;   // ~0.1 world units in all
 
-    public enum Kind { Hit, Pierce, Split, Bounce, Muzzle, HeartBreak, Kill, UpgradeMuzzle }
+    public enum Kind { Hit, Pierce, Split, Bounce, Muzzle, HeartBreak, Kill, UpgradeMuzzle,
+                      // the drone looks (DroneLooks / DroneLookFx): a fan muzzle, a hot flicker, a heavy puff, BIG SHOT's thump, PIERCE's exit, a crit, LUCKY STAR
+                      Fan, Flicker, Puff, Thump, PierceExit, Crit, Lucky }
 
     struct Particle
     {
@@ -27,6 +29,9 @@ public static class FloatieFx
         public Vector2 pos, vel;
         public float age, life, drag;
         public Color color;
+        public bool seek;          // flies INTO `to` (STARDUST SIPHON's motes), whatever its start velocity
+        public Vector2 to;
+        public Transform chase;    // when set, `to` is re-read from it every tick (a drone that moves while the motes fly)
     }
     struct Push { public Transform t; public Vector2 vel; public float age; }
 
@@ -87,6 +92,28 @@ public static class FloatieFx
         int i = Free();
         if (i < 0 || renderers[i] == null) return;
         parts[i] = new Particle { on = true, pos = at, vel = vel, age = 0f, life = life, drag = drag, color = c };
+        Show(i, at, c);
+    }
+
+    // One pixel that curves from `at` into `to` over `life` (it leaves along `vel`).
+    public static void Seek(Vector3 at, Vector2 vel, Vector3 to, float life, Color c, Transform chase = null)
+    {
+        if (root == null) Prebuild();
+        int i = Free();
+        if (i < 0 || renderers[i] == null) return;
+        parts[i] = new Particle { on = true, pos = at, vel = vel, age = 0f, life = life, drag = 0f, color = c, seek = true, to = to, chase = chase };
+        Show(i, at, c);
+    }
+
+    // A loose ember (OVERCLOCK's heat off a drone): one pixel drifting up.
+    public static void Ember(Vector3 at, Color c)
+    {
+        if (root == null) Prebuild();
+        Emit(at, new Vector2(0f, 1.2f), .35f, 2f, c);
+    }
+
+    static void Show(int i, Vector2 at, Color c)
+    {
         var sr = renderers[i];
         sr.transform.position = new Vector3(at.x, at.y, 0f);
         sr.color = c;
@@ -147,11 +174,54 @@ public static class FloatieFx
                 Emit(at, h * 1.6f + side * .25f, MuzzleLife, 6f, white);
                 Emit(at, h * 1.6f - side * .25f, MuzzleLife, 6f, mid);
                 break;
+            case Kind.Fan:   // SWEEPER: a little fan of three
+                for (int k = 0; k < 3; k++) Emit(at, (h + side * (k - 1) * .7f).normalized * 2.2f, MuzzleLife * 1.3f, 6f, k == 1 ? white : mid);
+                break;
+            case Kind.Flicker:   // RAPID / OVERCLOCK / HYPERDRIVE: hot streaks straight out, fast
+                Emit(at, h * 4.5f, MuzzleLife, 4f, white);
+                Emit(at, h * 3.2f + side * .5f, MuzzleLife * .8f, 5f, tint);
+                Emit(at, h * 3.2f - side * .5f, MuzzleLife * .8f, 5f, tint);
+                break;
+            case Kind.Puff:   // BIG SHOT / DEADEYE: a heavy puff, kicked back and out
+                for (int k = 0; k < 6; k++)
+                {
+                    float a = (k - 2.5f) * .5f;
+                    Emit(at, (h * .6f + side * a).normalized * (1.6f + k % 2), .16f, 7f, k % 2 == 0 ? white : mid);
+                }
+                break;
+            case Kind.Thump:   // BIG SHOT's impact: a heavy ring of chunks
+                for (int k = 0; k < 12; k++)
+                {
+                    float a = k * 30f * Mathf.Deg2Rad;
+                    Emit(at, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (3.2f + k % 3), .3f, 6f, k % 3 == 0 ? white : mid);
+                }
+                break;
+            case Kind.PierceExit:   // PIERCE: a forward cone out of the far side of the enemy
+                for (int k = 0; k < 5; k++)
+                    Emit(at, (h + side * (k - 2) * .22f).normalized * (5f + (k % 2) * 1.5f), .2f, 7f, k == 2 ? white : mid);
+                break;
+            case Kind.Crit:   // gold sparks every way
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = (k * 45f + 22.5f) * Mathf.Deg2Rad;
+                    Emit(at, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (3.6f + k % 2 * 1.4f), .32f, 6f, k % 2 == 0 ? Color.white : tint);
+                }
+                break;
+            case Kind.Lucky:   // green and gold glitter, drifting up
+                for (int k = 0; k < 6; k++)
+                {
+                    float a = (60f + k * 12f) * Mathf.Deg2Rad;
+                    Emit(at, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (1.6f + k % 3 * .6f), .5f, 3f, k % 2 == 0 ? tint : DroneLooks.MasteryGold);
+                }
+                break;
         }
     }
 
     // A normal enemy takes a hair of push along the shot.
-    public static void Nudge(Transform t, Vector3 along)
+    public static void Nudge(Transform t, Vector3 along) { Nudge(t, along, 1f); }
+
+    // `strength` x the usual push (BIG SHOT's heavy slug shoves harder).
+    public static void Nudge(Transform t, Vector3 along, float strength)
     {
         if (t == null) return;
         Vector2 d = along.sqrMagnitude > 1e-6f ? (Vector2)along.normalized : Vector2.up;
@@ -162,7 +232,7 @@ public static class FloatieFx
             if (free < 0 && pushes[i].t == null) free = i;
         }
         if (free < 0) return;
-        pushes[free] = new Push { t = t, vel = d * NudgeSpeed, age = 0f };
+        pushes[free] = new Push { t = t, vel = d * NudgeSpeed * strength, age = 0f };
         Nudged++;
     }
 
@@ -184,9 +254,20 @@ public static class FloatieFx
             var sr = renderers[i];
             if (sr == null) { parts[i].on = false; continue; }
             if (parts[i].age >= parts[i].life) { parts[i].on = false; sr.gameObject.SetActive(false); continue; }
-            parts[i].vel *= Mathf.Max(0f, 1f - parts[i].drag * dt);
-            parts[i].pos += parts[i].vel * dt;
             float k = parts[i].age / parts[i].life;
+            if (parts[i].seek)
+            {
+                // the start velocity fades out as the pull toward the target takes over (lands exactly on it at the end)
+                if (parts[i].chase != null) parts[i].to = parts[i].chase.position;
+                Vector2 drift = parts[i].vel * (1f - k);
+                parts[i].pos += drift * dt;
+                parts[i].pos = Vector2.Lerp(parts[i].pos, parts[i].to, k * k);
+            }
+            else
+            {
+                parts[i].vel *= Mathf.Max(0f, 1f - parts[i].drag * dt);
+                parts[i].pos += parts[i].vel * dt;
+            }
             var c = parts[i].color;
             c.a = 1f - k * k;
             sr.color = c;
@@ -204,6 +285,7 @@ public static class FloatieFx
             pushes[i].vel *= Mathf.Max(0f, 1f - NudgeDrag * dt);
             t.position += (Vector3)(pushes[i].vel * dt);
         }
+        DroneLookFx.Tick(dt);
     }
 
     public static void Clear()
@@ -214,5 +296,6 @@ public static class FloatieFx
             if (renderers[i] != null) renderers[i].gameObject.SetActive(false);
         }
         for (int i = 0; i < pushes.Length; i++) pushes[i].t = null;
+        DroneLookFx.Clear();
     }
 }

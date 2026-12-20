@@ -11,7 +11,7 @@ public static class FusionTuning
 
     // ---- each fusion's chain window: catching one of its atoms again inside
     // it re-triggers the fusion (a reset, never an extension; no chain cap) ----
-    public const float ChainWindowSeconds = 6f;    // the instant fusions (Overclock, Feather Storm, Shell Burst, Overheal)
+    public const float ChainWindowSeconds = 6f;    // the instant fusions (Time Surge, Feather Storm, Shell Burst, Overheal)
     public const float LifelineSeconds = 5f;       // magnet + heal: the magnet's reach grows to the whole screen and above it
     public const float SingularitySeconds = 6f;    // magnet + shield + heal (the vacuum's synced length: MagnetCombo.SyncSeconds)
     public const float ShieldBoundCap = 6f;        // Bloom / Nova / Stasis / Aftershock: while the shield is up, at most this long
@@ -27,8 +27,8 @@ public static class FusionTuning
     public const float NovaClearRadiusScale = 1.6f; // +60%: the parting wipe reaches further
     public const float NovaClearRadius = NovaClearRadiusBase * NovaClearRadiusScale;   // 7.2 u from the ship (the plain shockwave reaches ShieldShockwave.Radius 3.2)
 
-    // ---- OVERCLOCK (pause + capacitor) ----
-    public const int OverclockPausesTo = 5;        // the pause counter is topped up to at least this (a run starts with 5)
+    // ---- TIME SURGE (pause + capacitor; was OVERCLOCK, renamed so it never shares a name with the drone perk) ----
+    public const int TimeSurgePausesTo = 5;        // the pause counter is topped up to at least this (a run starts with 5)
 
     // ---- STASIS (pause + shield): free freezes while shielded ----
     public const int StasisFreePauses = 3;

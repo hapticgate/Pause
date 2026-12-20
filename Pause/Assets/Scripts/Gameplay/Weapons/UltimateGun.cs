@@ -368,7 +368,8 @@ public class UltimateGun : MonoBehaviour
         if (busy) barrelAngle = 0f;
         float angle = barrelAngle + shake + (busy ? 0f : droneAim);
         if (barrel != null) barrel.localRotation = angle != 0f ? Quaternion.Euler(0f, 0f, angle) : Quaternion.identity;
-        if (barrelRenderer != null) barrelRenderer.color = blink ? Alarm : busy || duty > .01f ? Color.white : DroneTint;
+        // (DUST LEVEL-UPS: on duty too it keeps its TYPE's colour, DroneLooks via FloatieBattery: the card's colour must read in a fight)
+        if (barrelRenderer != null) barrelRenderer.color = blink ? Alarm : busy || (duty > .01f && !RunLevel.Active) ? Color.white : DroneTint;
 
         if (nozzleRenderer != null)
         {

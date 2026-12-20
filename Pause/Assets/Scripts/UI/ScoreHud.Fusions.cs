@@ -11,6 +11,7 @@ public partial class ScoreHud
     Text fusionLabel;
     float fusionAge = -1f;
     Vector2 fusionFrom;
+    Vector2 fusionHalf = new Vector2(86f, 40f);   // the notice's half box (icons over the name): words keep clear of it (SeparateWords)
     public RectTransform FusionPopupRoot => fusionRoot;
     public Text FusionPopupLabel => fusionLabel;
     public Image FusionIcon(int index) => fusionIcons != null && index >= 0 && index < fusionIcons.Length ? fusionIcons[index] : null;
@@ -61,6 +62,7 @@ public partial class ScoreHud
         fusionLabel.color = Color.Lerp(fusion.glow, Color.white, .65f);
         Rect safe = SafeUnits(); Vector2 point = ToCanvas(at);
         float halfWidth = Mathf.Max(86f, fusionLabel.preferredWidth * .5f + 8f);
+        fusionHalf = new Vector2(halfWidth, 40f);
         float left = safe.xMin + halfWidth, right = safe.xMax - halfWidth;
         point.x = right >= left ? Mathf.Clamp(point.x, left, right) : safe.center.x;
         float bottom = safe.yMin + 38f, top = safe.yMax - 58f;
@@ -68,6 +70,7 @@ public partial class ScoreHud
         fusionFrom = point; fusionRoot.anchoredPosition = point;
         fusionRoot.localScale = Vector3.one; fusionGroup.alpha = 1f; fusionAge = 0f;
         fusionRoot.gameObject.SetActive(true); fusionRoot.SetAsLastSibling();
+        SeparateWords();   // a word already up moves off the notice at once
     }
 
     void StepFusionPopup(float dt)
