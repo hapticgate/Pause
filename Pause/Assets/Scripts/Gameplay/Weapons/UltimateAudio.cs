@@ -44,9 +44,6 @@ public static class UltimateAudio
         R(5, "tail", Role.Event, .7f),
         R(6, "nova_swell", Role.Start, StartGain),
         R(6, "shatter", Role.Event, EventGain, .1f, 3),                     // a chain of shatters is a ripple, not a wall
-        R(7, "deploy", Role.Event, EventGain, .06f, 3),                     // three pods land .08 s apart
-        R(7, "shot", Role.Event, .55f, .05f, 3),                           // 0.6 shots a second a pod (the Warden nerf)
-        R(7, "fold", Role.Event, .6f, .06f, 3),
         R(8, "launch", Role.Start, StartGain),
         R(8, "strike", Role.Event, EventGain, .06f, 3),                     // one javelin a lane
         R(9, "ignite", Role.Start, StartGain, .07f, 2, null, 4.3f, 0f, .6f),
@@ -202,4 +199,21 @@ public static class UltimateAudio
         }
     }
     static int warmedShip = -1;
+
+    // The Gold Warden's CROWN (ShipAttacksCrown.cs) borrows another ship's ultimate: its takes are decoded ahead of the firing
+    // (picked one firing early), without letting go of the flown ship's own (QueueWarm's release is for the flown ship only).
+    public static void QueueWarmGuest(int ship)
+    {
+        Build();
+        Dictionary<string, int> d;
+        if (!byShip.TryGetValue(ship, out d)) return;
+        foreach (var row in d.Values)
+        {
+            int r = row;
+            string path = Cue(r).path;
+            for (int take = 1; take <= CombatAudio.Takes; take++)
+                FirstUseWarm.Add("ultsfx:" + ship + ":" + table[r].phase + ":v" + take, path + "_v" + take, typeof(AudioClip), null);
+            FirstUseWarm.Add("ultsfx:" + ship + ":" + table[r].phase, () => CombatAudio.Warm(Cue(r)));
+        }
+    }
 }

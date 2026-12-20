@@ -133,7 +133,7 @@ public static class UltimateAudit
     public const float MidCooldownSeconds = 45f;
     public const float AuditScreenEnemies = 8f, ArrivalsPerSecond = 1f;
     public const float WardenLeadMin = 1.10f;   // the Warden's score over the next ship's (Ligher aside): at least 10%
-    public const float WardenBossHeartsMax = 2.1f;   // boss hearts one top-level deployment may take (user, 2026-11-30: about 2)
+    public const float WardenBossHeartsMax = 5.2f;   // boss hearts one top-level Crown firing (5 ultimates) may take: 1.6x the best single (3.0)
     public const int Excluded = 9;   // Ligher: strong on bosses on purpose, left out of the Warden's ranking
     public const float PerFiringBossHeartsLine = 3f;   // the per-firing boss line the caps are proposed at (Dove's gust cap)
     // The boss-damage band every ultimate sits in (user, 2026-12-02: raise the ones "lacking", about Halo / Warden level, ~4 hearts
@@ -148,13 +148,76 @@ public static class UltimateAudit
 
     public static float CooldownSeconds(int ship) { return MidCooldownSeconds * ShipWeaponUpgrades.CooldownScaleAt(ship, Top); }
 
-    // Gold Warden, from its live numbers: every pod's bolts all land.
-    public static int WardenSentries => Mathf.Clamp(Loadout(7).shots, 1, 4);
-    public static int WardenBoltsPerPod => ShipLoadoutTable.WardenBoltsPerSentry(Loadout(7).speed, Loadout(7).duration);
-    public static float WardenDeploymentHits
+    // GOLD WARDEN, CROWN OF WARDENS (user, 2026-12-20: it chains 2 to 5 random ultimates of the ships the pilot owns and is still "the best
+    // ship overall"): a firing of n ultimates takes CrownLead(n) x the best single ultimate off a boss (Ligher's uncapped blowtorch
+    // aside, as ever) -- 1.15x with 2, rising 0.15 an ultimate to 1.6x with the full 5 (the user's "a big payoff" at full upgrade). The n
+    // borrowed ultimates split that between them: each guest's boss hits are scaled by CrownGuestScale(ship, n) (ShipAttackHits.GuestBoost)
+    // so that ANY set of n lands on the same total, whatever the lenders' own strength. Ordinary enemies die to any ultimate hit, so only
+    // boss damage is scaled; the clear model below takes the same lead.
+    public const float CrownLeadBase = 1.15f, CrownLeadPerUltimate = .15f;   // n = 2: 1.15 ... n = 5: 1.6
+    public const float CrownScaleMin = .1f, CrownScaleMax = 2.5f;            // a guest never fades to nothing nor melts a boss alone
+
+    public static float CrownLead(int count)
     {
-        get { var l = Loadout(7); return WardenSentries * WardenBoltsPerPod * ShipLoadoutTable.WardenBoltWeight(l.speed, l.duration); }
+        return CrownLeadBase + CrownLeadPerUltimate * (Mathf.Clamp(count, ShipAttackRunner.CrownMinCount, ShipAttackRunner.CrownMaxCount) - ShipAttackRunner.CrownMinCount);
     }
+    public static int CrownTopCount => ShipAttackRunner.CrownCountAtLevel(Top);
+
+    // The best single ultimate of any ship but the Warden (and Ligher for bosses): boss hearts a FIRING (what the chain is measured
+    // against: the Warden's own cooldown follows its colours like every ship's), enemies cleared a minute.
+    public static float BestSingleBossHeartsPerFiring
+    {
+        get
+        {
+            float best = 0f;
+            foreach (int s in ShipId.All) if (s != 7 && s != Excluded) best = Mathf.Max(best, BossHeartsPerFiring(s));
+            return best;
+        }
+    }
+    public static float BestSingleBossPerMinute
+    {
+        get
+        {
+            float best = 0f;
+            foreach (int s in ShipId.All) if (s != 7 && s != Excluded) best = Mathf.Max(best, BossHeartsPerMinute(s));
+            return best;
+        }
+    }
+    public static float BestSingleClearPerMinute
+    {
+        get
+        {
+            float best = 0f;
+            foreach (int s in ShipId.All) if (s != 7) best = Mathf.Max(best, ClearPerMinute(s));
+            return best;
+        }
+    }
+
+    // Boss hearts a whole chain of `count` takes a firing. (Past BossMelterPerMinute by design at the top: the best single, Dove's
+    // capped gust, already sits at 6.15 of that 6.25.)
+    public static float CrownBossHearts(int count) { return CrownLead(count) * BestSingleBossHeartsPerFiring; }
+
+    static readonly float[][] guestScales = new float[ShipAttackRunner.CrownMaxCount + 1][];
+    // The share of its own boss damage the guest `ship` deals in a chain of `count`: 1/count of the chain's hearts over what it takes alone.
+    public static float CrownGuestScale(int ship, int count)
+    {
+        count = Mathf.Clamp(count, ShipAttackRunner.CrownMinCount, ShipAttackRunner.CrownMaxCount);
+        var scales = guestScales[count];
+        if (scales == null)
+        {
+            scales = new float[ShipId.Last + 1];
+            float share = CrownBossHearts(count) / count;
+            foreach (int s in ShipId.All)
+            {
+                if (s == 7) { scales[s] = 1f; continue; }
+                float own = Mathf.Max(1e-3f, BossHeartsPerFiring(s));
+                scales[s] = Mathf.Clamp(share / own, CrownScaleMin, CrownScaleMax);
+            }
+            guestScales[count] = scales;
+        }
+        return ship >= 1 && ship < scales.Length ? scales[ship] : 1f;
+    }
+    public static void ResetCrownScales() { for (int i = 0; i < guestScales.Length; i++) guestScales[i] = null; }
 
     // Worst-case boss hearts per firing at the top level (see the audit table in the PR for how each was read).
     // (Each ship's hits also carry its ShipAttackHits.UltimateBossBoost: the boss floor's multiplier, 1 for most.)
@@ -174,7 +237,7 @@ public static class UltimateAudit
             case 4: return 2f * S;                                                       // main + one side rail reach a 2.1-wide boss
             case 5: return S;                                                            // once per pass, 1 / passes each
             case 6: return S;                                                            // the ring: one hit
-            case 7: return WardenDeploymentHits * S;
+            case 7: return CrownBossHearts(CrownTopCount);                              // the top level's whole chain, scaled by CrownGuestScale
             case 8: return 3f * SkyJavelinLanes.WeightPerJavelin * S;                    // three lanes span the boss
             case 9: return l.duration * S;                                               // .2 a hit every .2 s while in the cone
             case 10: return (1f + (l.shots - 1) * ShipAttackRunner.EyeSplash) / Mathf.Max(1, l.shots) * S;   // its mark + earlier splashes
@@ -194,11 +257,7 @@ public static class UltimateAudit
         var l = Loadout(ship);
         switch (ship)
         {
-            case 7:
-                {
-                    float shots = WardenSentries * WardenBoltsPerPod * (1 + ShipSignatures2.SentryPierceAt(Top));
-                    return Mathf.Min(shots, AuditScreenEnemies + ArrivalsPerSecond * l.duration);
-                }
+            case 7: return CrownLead(CrownTopCount) * BestSingleClearPerMinute * CooldownSeconds(7) / 60f;   // the chain: the same lead over the best single
             case 1: return 5f;    // four streaks, the later ones piercing
             case 2: return 6f;    // nine hops, limited by reach
             case 3: return 9f;    // two screen-wide waves

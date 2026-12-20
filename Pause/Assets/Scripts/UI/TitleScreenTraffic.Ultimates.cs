@@ -125,16 +125,10 @@ public partial class TitleScreenTraffic
                 u.held = Play(FxSource.Loop, f.id, f.pos, Vector3.one * .3f, 0f, ShipFxArt.LoopTicks, true, NovaSweepSeconds + .2f,
                               null, 0f, f.layer, 0);
                 break;
-            case ShipAttack.WardenSentries:
-                {
-                    // two sentry turrets stand off the wings for a share of their in-game life, shooting the nearest ship
-                    // (the open turret as play draws it once deployed: ShipFxArt.UltimatePart.Turret)
-                    Vector2 fwd = Dir(f.heading), side = new Vector2(-fwd.y, fwd.x);
-                    u.held = Play(FxSource.Loop, f.id, f.pos + fwd * 2.2f * s - side * 1.5f * s, Vector3.one * .8f * s, 0f,
-                                  ShipFxArt.LoopTicks, true, SentrySeconds, null, 0f, f.layer, 1, ShipFxArt.UltimatePart.Turret);
-                    u.disc = Play(FxSource.Loop, f.id, f.pos + fwd * 2.2f * s + side * 1.5f * s, Vector3.one * .8f * s, 0f,
-                                  ShipFxArt.LoopTicks, true, SentrySeconds, null, 0f, f.layer, 1, ShipFxArt.UltimatePart.Turret);
-                }
+            case ShipAttack.CrownOfWardens:
+                // the Crown's gold flare at the nose (its borrowed ultimates are gameplay's: the home screen only shows the crown lighting up)
+                Play(FxSource.Burst, f.id, nose, Vector3.one * 1.1f * s, deg, ShipFxArt.BurstTicks, false, 0f, null, 0f, f.layer, 3);
+                Done(u);
                 break;
             case ShipAttack.Nuke:
                 // a warhead drops onto the impact point, then blows (Step)
@@ -476,16 +470,6 @@ public partial class TitleScreenTraffic
                 }
                 break;
 
-            case ShipAttack.WardenSentries:
-                if (u.held == null || !u.held.on) { Done(u); break; }
-                if (u.t >= u.next)
-                {
-                    u.next = u.t + SentryGap(l);   // each pod's in-game rate (the row's speed: shots a second)
-                    ShootFromSentry(f, u.held);
-                    ShootFromSentry(f, u.disc);
-                }
-                break;
-
             case ShipAttack.Nuke:
                 {
                     if (u.t < NukeFlightSeconds)
@@ -519,23 +503,6 @@ public partial class TitleScreenTraffic
 
     const float NukeShockArtRadius = .39f, NukeMushroomSize = 3.6f;   // ShipAttackRunner's ShockArtRadius / MushroomSize
     const float IonSweepSeconds = 1f, NovaSweepSeconds = .9f, NukeFlightSeconds = .45f;
-
-    // The warden's sentries stand for this share of their in-game life (ShipLoadoutTable.WardenSentryLifetime) and fire
-    // at the row's rate, so a gameplay retune shows here too.
-    public const float TitleSentryShare = .4f;
-    public static float SentrySeconds { get { return ShipLoadoutTable.WardenSentryLifetime * TitleSentryShare; } }
-    public static float SentryGap(ShipLoadout l) { return 1f / Mathf.Max(.1f, l.speed); }
-
-    // A sentry bolt: the nearest ship in reach, shot down.
-    void ShootFromSentry(Flyer f, Fx sentry)
-    {
-        if (sentry == null || !sentry.on) return;
-        Vector2 at = sentry.sr.transform.position;
-        var t = Nearest(f, at, 4.5f * f.scale, false);
-        if (t == null) return;
-        Arc(f, at, t.pos, ShipFxArt.UltimatePart.Shot);   // the sentry's bolt is its attack_shot strip
-        ShootDown(t, (t.pos - at).normalized, f.id, f.layer);
-    }
 
     void Arc(Flyer f, Vector2 a, Vector2 b, ShipFxArt.UltimatePart part = ShipFxArt.UltimatePart.Main)
     {

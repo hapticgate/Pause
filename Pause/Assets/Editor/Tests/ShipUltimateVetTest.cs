@@ -122,7 +122,7 @@ public static class ShipUltimateVetTest
         {
             typeof(ShipPowerController).GetMethod("Fire", Inst).Invoke(rig.power, null);
             var fired = rig.power.Runner.Loadout;
-            if (fired.attack == ShipAttack.WardenSentries) eliteBudget = Mathf.Clamp(fired.shots, 1, 4);
+            if (fired.attack == ShipAttack.CrownOfWardens) eliteBudget = fired.shots;   // a chain of guest ultimates, one elite budget each
             for (float t = 0f; t < 7f; t += Dt)
             {
                 rig.power.Runner.Step(Dt);                EnemyShove.Step(Dt);   // the world clock runs the shoves in the game (ShieldShockwaveFx.Update); a sandbox must step them itself

@@ -306,9 +306,9 @@ public static class AchievementTrackingTest
         bool bought = shopingShips.TryPurchase(2, shopingShips.CostFor(2));
         Check("buying a ship: Hangar Debut, dust spent counted, ships counted (bought " + bought + ", spent " + C("spent") + ", ships " + C("ships") + ")",
               bought && U("ship_first") && C("spent") == 300 && C("ships") == 2 && !U("ship_half"));
-        for (int i = 3; i <= 8; i++) shopingShips.TryPurchase(i, 0f);
+        foreach (int i in new[] { 3, 4, 5, 6, 8, 9 }) shopingShips.TryPurchase(i, 0f);   // (the Gold Warden, 7, opens at 7 other ships owned: bought last)
         Check("8 ships owned: Squadron (" + C("ships") + ")", C("ships") == 8 && U("ship_half") && !U("ship_all"));
-        for (int i = 9; i <= 15; i++) shopingShips.TryPurchase(i, 0f);
+        foreach (int i in new[] { 7, 10, 11, 12, 13, 14, 15 }) shopingShips.TryPurchase(i, 0f);
         Check("every ship owned: Fleet Admiral", C("ships") == PremiumShips.StandardCount && U("ship_all"));
         Check("a failed purchase changes nothing", !shopingShips.TryPurchase(2, 99999f) && C("spent") == 300);
 

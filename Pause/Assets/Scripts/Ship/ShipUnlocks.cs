@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ownership gate on the last three berths of the dock.
+// The ownership gate on the last three berths of the dock (and the Gold Warden's own, longer one).
 //
 // The three dearest roster ships (price ascending, the dock's own order, with
 // the premium Paragon last) cannot be bought until the pilot already owns
@@ -12,6 +12,10 @@ using UnityEngine;
 // the ship being bought is not counted. A ship the player already owns stays
 // owned and usable whatever the count (the gate only guards buying, never
 // ownership, restore or launch). No saved key or format is involved.
+//
+// GOLD WARDEN (user, 2026-12-20): its berth opens only once 7 OTHER ships are owned (WardenRequired, not the
+// 4 / 5 of the two dust gates it used to share): "unlocked 7 other ships before you can unlock golden warden".
+// It keeps its price. The dock shows "UNLOCK 7 SHIPS FIRST (n/7)" while it is shut.
 public static class ShipUnlocks
 {
     public const int GatedCount = 3;
@@ -21,6 +25,9 @@ public static class ShipUnlocks
     // gate (the Shop row, ParagonPurchase.RequestBuy and the dock all follow); the two dust-bought gated ships
     // keep theirs either way (GatedIds is worked out over the whole roster, so their order and counts never shift).
     public static readonly bool GatesParagon = false;
+
+    public const int GoldWarden = 7;
+    public const int WardenRequired = 7;
 
     // Ships owned before each gated berth opens, in dock order.
     static readonly int[] required = { 4, 4, 5 };
@@ -52,6 +59,7 @@ public static class ShipUnlocks
     public static int RequiredOwned(int id)
     {
         if (id == PremiumShips.Paragon && !GatesParagon) return 0;
+        if (id == GoldWarden) return WardenRequired;
         var ids = GatedIds;
         for (int n = 0; n < ids.Length; n++)
             if (ids[n] == id) return required[n];
@@ -80,12 +88,14 @@ public static class ShipUnlocks
     // The popup / button wording while locked: "OWN 4 SHIPS".
     public static string LockedButtonText(int id)
     {
+        if (id == GoldWarden) return "UNLOCK " + WardenRequired + " SHIPS FIRST (" + Mathf.Min(OwnedCount(id), WardenRequired) + "/" + WardenRequired + ")";
         return "OWN " + RequiredOwned(id) + " SHIPS";
     }
 
     // The longer line for messages: "Own 4 ships to unlock".
     public static string LockedMessage(int id)
     {
+        if (id == GoldWarden) return "UNLOCK " + WardenRequired + " SHIPS FIRST (" + Mathf.Min(OwnedCount(id), WardenRequired) + "/" + WardenRequired + ")";
         return "OWN " + RequiredOwned(id) + " SHIPS TO UNLOCK";
     }
 }

@@ -31,6 +31,11 @@ public partial class ShipAttackRunner : MonoBehaviour
 
     public int Ship => ship;
 
+    // CROWN OF WARDENS (ShipAttacksCrown.cs): a GUEST runner flies another ship's ultimate from the Warden's hull. It is a child
+    // object of the host with its own runs / pools / links, but the host drives it (Update does nothing here) and its hull is the host's.
+    ShipAttackRunner host;
+    public bool IsGuest => host != null;
+
     // The thin lines between linked things (Arcane Eye tethers, mine wires, ice cracks): ShipLinkLines.cs.
     ShipLinkLines links;
     // Built at most once per runner: if the first attempt throws it is logged once and an unparented instance stands in,
@@ -75,13 +80,20 @@ public partial class ShipAttackRunner : MonoBehaviour
         return runner;
     }
 
+    // What this runner fires right now: its ship's own level, or (a Crown guest) the host Warden's level.
+    ShipLoadout LoadoutNow()
+    {
+        return host != null ? ShipWeaponUpgrades.LoadoutAt(ship, host.loadout.weaponLevel) : ShipWeaponUpgrades.LoadoutFor(ship);
+    }
+
     public void Setup(int shipId)
     {
         ship = shipId;
-        loadout = ShipWeaponUpgrades.LoadoutFor(shipId);
+        loadout = LoadoutNow();
         hull = GetComponent<SpriteRenderer>();
         noseOffset = -1f;
         for (int i = 0; i < runs.Length; i++) if (runs[i] == null) runs[i] = new AttackRun();
+        PrepareCrown();   // the Gold Warden: its first pair's guests, art and sounds, ready before the first firing
     }
 
     // Front of the hull (top of the sprite's bounds), where shots leave.
@@ -89,6 +101,7 @@ public partial class ShipAttackRunner : MonoBehaviour
     {
         get
         {
+            if (host != null) return host.Nose;
             if (noseOffset < 0f)
             {
                 noseOffset = .3f;
@@ -106,7 +119,7 @@ public partial class ShipAttackRunner : MonoBehaviour
         if (runs[0] == null) Setup(ship);
         // The weapon level can change between firings (a colour bought, dev
         // mode switched): read it as the attack goes out.
-        loadout = ShipWeaponUpgrades.LoadoutFor(ship);
+        loadout = LoadoutNow();
         AttackRun run = null;
         for (int i = 0; i < runs.Length; i++) if (!runs[i].active) { run = runs[i]; break; }
         if (run == null)
@@ -119,6 +132,7 @@ public partial class ShipAttackRunner : MonoBehaviour
         }
         FireCount++;
         run.Begin(loadout, ship, Time.unscaledTime);
+        if (host != null) run.budget *= guestBudget;
         StartRun(run);
         return true;
     }
@@ -150,13 +164,14 @@ public partial class ShipAttackRunner : MonoBehaviour
         AttackRun run = null;
         for (int i = 0; i < runs.Length; i++) if (!runs[i].active) { run = runs[i]; break; }
         if (run == null) return false;
-        loadout = ShipWeaponUpgrades.LoadoutFor(ship);
+        loadout = LoadoutNow();
         FreeFireCount++;
         run.Begin(loadout, ship, Time.unscaledTime);
         run.quick = true;
         // the boss fight hands out only BossFreeShotAtoms.Count of these: each is charged (the
         // allowance only matters to capped targets now; the boss has no per-firing cap)
         if (BossEncounter.Running) run.budget = BossFreeShotAtoms.ChargedBudget;
+        if (host != null) run.budget *= guestBudget;
         StartRun(run);
         return true;
     }
@@ -169,7 +184,7 @@ public partial class ShipAttackRunner : MonoBehaviour
         {
             case ShipAttack.IonLaser:
             case ShipAttack.FrostNova:
-            case ShipAttack.WardenSentries:
+            case ShipAttack.CrownOfWardens:
             case ShipAttack.Nuke:
                 StartTop(run, nose);
                 break;
@@ -204,7 +219,8 @@ public partial class ShipAttackRunner : MonoBehaviour
                     Vector3.zero, 72).Owned(run);
                 break;
         }
-        UltimateAudio.Begin(run);   // its sound: the Start cues and its loop (or the old sting when the clips are missing)
+        if (l.attack != ShipAttack.CrownOfWardens) UltimateAudio.Begin(run);   // (the Crown has no sound of its own: each guest plays its own)
+        // its sound: the Start cues and its loop (or the old sting when the clips are missing)
         // first volley of the timed attacks goes out on this frame
         Step(run, 0f);
     }
@@ -301,16 +317,24 @@ public partial class ShipAttackRunner : MonoBehaviour
 
     void Update()
     {
+        if (host != null) return;   // a Crown guest is stepped by its host (StepGuests)
         Step(ScaledDelta());
     }
 
     public void Step(float dt)
     {
         if (dt <= 0f) return;
+        StepBody(dt, true);
+        StepGuests(dt);
+    }
+
+    // One runner's own frame. VoltArcs is a shared static: only the host ticks it.
+    void StepBody(float dt, bool tickArcs)
+    {
         for (int i = 0; i < runs.Length; i++)
             if (runs[i] != null && runs[i].active) Step(runs[i], dt);
         StepTopObjects(dt);
-        VoltArcs.Tick(dt);
+        if (tickArcs) VoltArcs.Tick(dt);
         var list = AttackPool.Projectiles;
         for (int i = 0; i < list.Count; i++)
         {
@@ -347,7 +371,7 @@ public partial class ShipAttackRunner : MonoBehaviour
 
             case ShipAttack.IonLaser:
             case ShipAttack.FrostNova:
-            case ShipAttack.WardenSentries:
+            case ShipAttack.CrownOfWardens:
             case ShipAttack.Nuke:
                 StepTop(run, dt);
                 break;
@@ -607,6 +631,7 @@ public partial class ShipAttackRunner : MonoBehaviour
         for (int i = 0; i < runs.Length; i++) if (runs[i] != null) runs[i].Stop();
         VoltArcs.StopAll();
         StopTop();
+        StopGuests();
         if (links != null) links.Clear();
         var list = AttackPool.Projectiles;
         for (int i = 0; i < list.Count; i++)
@@ -617,7 +642,6 @@ public partial class ShipAttackRunner : MonoBehaviour
     {
         StopAll();
         if (links != null) { links.Dispose(); links = null; }
-        DestroyTurrets();
         for (int i = 0; i < runs.Length; i++) if (runs[i] != null && runs[i].spark != null) runs[i].DisposeSparks();
         for (int i = 0; i < runs.Length; i++)
             if (runs[i] != null && runs[i].v3 != null)
@@ -663,6 +687,7 @@ public class AttackRun
         if (spark != null) spark.Hide();
         if (extraSparks != null) for (int i = 0; i < extraSparks.Length; i++) if (extraSparks[i] != null) extraSparks[i].Hide();
     }
+    public int[] crown;   // CROWN OF WARDENS (ShipAttacksCrown.cs): the ships this firing chains, in order (hops: how many, fired: how many have gone)
     public AttackV3 v3;   // scratch of the v3 attacks (ShipAttacksV3.cs), allocated once per slot
     public readonly List<GameObject> hit = new List<GameObject>(32);
 

@@ -53,16 +53,17 @@ public class ShipPreviewRunner : MonoBehaviour
     }
 
     // How long a clip records: 6 s for an ultimate, 5 s for a power; a held attack is recorded through its whole burn
-    // (Ligher's blowtorch: 5 s stock, 7.5 s upgraded, plus the 1.6 s lead-in), sentries are cut at 8 s (they live 10-13 s).
+    // (Ligher's blowtorch: 5 s stock, 7.5 s upgraded, plus the 1.6 s lead-in); the Gold Warden's crown plays two other ships' ultimates (a held flame or a nuke among them), so it is recorded for CrownSeconds.
     public static float ClipSeconds(int id, string kind)
     {
         if (kind == "power") return PowerSeconds;
         var l = ShipWeaponUpgrades.LoadoutAt(id, kind == "full" ? ShipWeaponUpgrades.MaxLevel : 0);
         if (l.attack == ShipAttack.Blowtorch) return Mathf.Max(UltSeconds, LeadIn + l.duration + .7f);
-        if (l.attack == ShipAttack.WardenSentries) return 8f;
+        if (l.attack == ShipAttack.CrownOfWardens) return CrownSeconds;
         return UltSeconds;
     }
     public const float LeadIn = 1.6f;
+    public const float CrownSeconds = 8f;
 
     static int ExpectedFrames(float seconds) { return (Mathf.RoundToInt(seconds * CaptureRate) + Every - 1) / Every; }
 

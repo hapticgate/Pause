@@ -54,7 +54,6 @@ public static class UltimateAudioTest
             CometStreakFiresAGunShotAStreak();
             CometStreakShotIsPunchy();
             MinesArmWithOneBeep();
-            AFreezeReplaysNothing();
             EffectsOffAndFallback();
         }
         finally
@@ -170,7 +169,7 @@ public static class UltimateAudioTest
                     { imports++; bad.Add(res + " import"); }
                 }
             }
-        Check("every ship has its own cues (" + cues + ")", cues >= 35);
+        Check("every ship has its own cues (" + cues + ")", cues >= 32);
         Check("every cue has its three takes, 44.1 kHz mono (" + missing + " missing, " + wrong + " wrong: " + string.Join(", ", bad.Take(6)) + ")", missing == 0 && wrong == 0);
         Check("loops import as Vorbis, one-shots as PCM, decompressed on load (" + imports + " off)", imports == 0);
     }
@@ -242,7 +241,6 @@ public static class UltimateAudioTest
         { 2, new[] { "chain_hop" } },
         { 5, new[] { "tail" } },
         { 6, new[] { "shatter" } },
-        { 7, new[] { "deploy", "fold" } },
         { 8, new[] { "strike" } },
         { 9, new[] { "sputter_out" } },
         { 10, new[] { "mark_pop" } },
@@ -260,7 +258,7 @@ public static class UltimateAudioTest
             var foes = Field();
             var c = Ship(ship);
             c.Runner.Fire();
-            Steps(c.Runner, ShipLoadoutTable.For(ship).attack == ShipAttack.WardenSentries ? 9f : 7f);
+            Steps(c.Runner, ShipLoadoutTable.For(ship).attack == ShipAttack.CrownOfWardens ? 9f : 7f);
             int loopsLeft = CombatAudio.ActiveLoops;
             Teardown(c, foes);
             var missed = new List<string>();
@@ -366,26 +364,6 @@ public static class UltimateAudioTest
         Check("four mines landing together arm with one beep (" + arm + ")", arm == 1);
         Check("and the launch was one sound for the four (" + CombatAudio.CountOf(Path(12, "launch")) + ")", CombatAudio.CountOf(Path(12, "launch")) == 1);
         Teardown(c, null);
-    }
-
-    static void AFreezeReplaysNothing()
-    {
-        FreshScene();
-        CombatAudio.Reset();
-        var foes = Field();
-        var c = Ship(7);
-        c.Runner.Fire();
-        Steps(c.Runner, .2f);   // pods in flight, nothing deployed yet
-        int before = CombatAudio.Played;
-        Time.timeScale = 0f;
-        for (int i = 0; i < 150; i++) { clock += 1 / 60.0; c.Runner.SendMessage("Update"); CombatAudio.TickLoops(1 / 60f); }
-        int frozen = CombatAudio.Played - before;
-        Time.timeScale = 1f;
-        Steps(c.Runner, 1.2f);
-        int deploys = CombatAudio.CountOf(Path(7, "deploy"));
-        Check("a 2.5 s freeze plays nothing (" + frozen + ")", frozen == 0);
-        Check("and replays nothing after it: each pod lands once (" + deploys + ")", deploys == 3);
-        Teardown(c, foes);
     }
 
     static void EffectsOffAndFallback()

@@ -6,7 +6,7 @@ using UnityEngine;
 // (ShipPowerController, the ChargeIndicator in front of the hull). Only the
 // top price tier -- the three most expensive hulls in shopingShips.Prices --
 // gets a cinematic attack (ShipPowerController) and each of the three has its own verb (a sweeping
-// laser, a frost nova, deployed sentries); every cheaper ship has a
+// laser, a frost nova, the Warden's crown of borrowed ultimates); every cheaper ship has a
 // directional or limited weapon that plays at normal speed
 // (ShipAttackRunner).
 //
@@ -35,7 +35,7 @@ public enum ShipAttack
     Nuke,           // premium: a warhead climbs from the nose, blinks, detonates; a thin shockwave kills everything it reaches
     IonLaser,       // top tier (cinematic): a thin laser leaves the nose and sweeps the screen, damaging everything it crosses
     FrostNova,      // top tier (cinematic): a frost ring grows over the screen, freezing all it reaches; frozen things shatter
-    WardenSentries, // top tier (cinematic): sentry pods deploy across the lower screen and shoot the nearest targets
+    CrownOfWardens, // top tier (cinematic): chains 2 to 5 random ultimates of the ships you own, back to back, from the Warden's hull (ShipAttacksCrown.cs)
 }
 
 public enum SecretPower
@@ -103,7 +103,7 @@ public struct ShipLoadout
     public float range;
     public float width;
     public float speed;
-    // Hits a deployed piece of the attack takes before enemies shoot it down (the Gold Warden's sentries); 0: untouchable.
+    // (unused since the Warden's sentries were retired; kept so the Row() signature and the saved tracks stay as they were)
     public int hits;
 
     // The top price tier flies a cinematic attack (the world is never slowed).
@@ -112,44 +112,13 @@ public struct ShipLoadout
 
 public static class ShipLoadoutTable
 {
-    // Gold Warden sentries: the original on-screen life was 6 s. They stood twice as long (12 s) for a while; the Warden
-    // nerf (user, 2026-11-29) puts them back to 6 s (they can still be shot down early).
-    // (user, 1.3.0: "make it lifetime 10 seconds ... shoot slightly faster", damage kept: was 6 s at .6 a second, .0855 a second)
-    public const float WardenSentryBaseLifetime = 10f;
-    public const float WardenSentryLifetime = WardenSentryBaseLifetime;
-    // A sentry's damage per second of its firing life, in shares of one full hit (the boss then takes
-    // ShipAttackHits.UltimateBossDamageScale of it). ShipAttackRunner.StartSentries derives every bolt from it:
-    // a pod fires WardenBoltsPerSentry(rate, life) bolts (rate = the row's `speed`, life = its `duration`), each worth
-    // WardenBoltWeight = dps x life / bolts, so a pod deals exactly dps x life over its life whatever the rate, and a
-    // longer life (the LONGER SENTRIES step) adds damage in proportion. (2026-11-29's nerf instead packed a fixed
-    // .7-hit budget into floor(rate x life) bolts: about 1.4x the old damage per second while the total fell, and the
-    // floor dropped part of it.)
-    // Tuned 2026-11-30 against UltimateAudit (user: "we do still want it to be the best ship overall", then about 2 boss
-    // hearts a deployment at the top level): .0855 a second makes a deployment 3 pods x .513 = 1.54 hits at level 0
-    // (1.15 boss hearts), 4 x .513 = 2.05 at level 2 (1.54 hearts) and 4 x .667 = 2.67 at the top level (2.0 hearts,
-    // UltimateAudit.WardenBossHeartsMax 2.1). That keeps the Warden #1 of every ship but Ligher (whose uncapped boss
-    // Blowtorch is intentional) by about 30%, and still just ahead of Ligher too. (Before the nerf, 12 s at 1.5 a
-    // second: 1/12 = .083 a second, a whole hit a pod; after it: about .58 a pod over 6 s.)
-    // 1.3.0: life 6 -> 10 s at the same damage a deployment: .0855 x 6 / 10 = .0513 (3 x .513 = 1.54 hits at level 0, 4 x .667 = 2.67 at the top).
-    public const float WardenSentryDps = .0513f;
-
-    // Bolts one pod fires over `life` at `rate` a second (at least one): the first leaves half a gap after the pod opens,
-    // then one every gap, so the count is exactly round(rate x life) and never loses the last one to frame timing.
-    public static int WardenBoltsPerSentry(float rate, float life) { return Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(.5f, rate) * life)); }
-
-    // What one bolt weighs: the pod's whole share (dps x life) over its bolts.
-    public static float WardenBoltWeight(float rate, float life) { return WardenSentryDps * life / WardenBoltsPerSentry(rate, life); }
-    // Warden nerf: an enemy killed by a sentry bolt scores this share of its kill points (before the multipliers; at
-    // least 1). Star dust, normal gun kills and every other ultimate are unchanged (RunScore.OnKill / OnElite).
-    public const float WardenSentryScoreScale = .5f;
-
     // How many of the priciest hulls get a cinematic attack.
     public const int TopTierCount = 3;
 
     // The cinematic attacks: exactly the top price tier's.
     public static bool IsCinematic(ShipAttack a)
     {
-        return a == ShipAttack.IonLaser || a == ShipAttack.FrostNova || a == ShipAttack.WardenSentries;
+        return a == ShipAttack.IonLaser || a == ShipAttack.FrostNova || a == ShipAttack.CrownOfWardens;
     }
 
     static ShipLoadout Row(int id, ShipAttack attack, string attackName, string attackLine,
@@ -203,10 +172,10 @@ public static class ShipLoadoutTable
             PowerTrigger.ImminentHit, 1, 0f,
             duration: 1.0f, width: 0f),
         // 7 Gold Warden (12000, top tier)
-        Row(7, ShipAttack.WardenSentries, "WARDEN SENTRIES", "Three sentry pods deploy across the screen and shoot the nearest targets for 6 s.",
+        Row(7, ShipAttack.CrownOfWardens, "CROWN OF WARDENS", "Fires 2 to 5 random ultimates from the ships you own, back to back. Every ship you unlock adds its ultimate to the crown.",
             SecretPower.GoldMagnet, "GOLD MAGNET", "Pulls in star dust for 5 s, worth double meanwhile.",
             PowerTrigger.PickupsOnScreen, 4, 0f,
-            shots: 3, duration: WardenSentryLifetime, range: 6f, speed: .7f, hits: 2),   // speed = shots a second per pod (was 3, then 1.5, then .6 after the Warden nerf; .7 in 1.3.0; damage per second is WardenSentryDps, not this); hits = enemy hits that shoot a sentry down
+            shots: 2, duration: 1f),   // shots = how many it chains (2 at level 0, 5 at the top: ShipWeaponUpgrades); the borrowed ultimates' boss damage is scaled by UltimateAudit.CrownGuestScale
         // 8 Lightning (1650)
         Row(8, ShipAttack.SkyJavelins, "SKY JAVELINS", "Rockets climb, then javelins strike down three lanes; colours add lanes up to five.",
             SecretPower.Thunderclap, "THUNDERCLAP", "Lightning strikes everything within 2.6 dead, bosses take half a hit.",

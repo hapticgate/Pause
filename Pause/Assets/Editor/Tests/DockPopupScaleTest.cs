@@ -54,16 +54,15 @@ public static class DockPopupScaleTest
         bool viperOk = viper.Length == 2 && viper[0].suffix == "attack_shot" && viper[0].first == 0 && viper[1].suffix == "attack" && viper[1].first == 8;
         Check("Volt Viper's preview: the spark homes in, then the zaps (not the main strip's old arc loop)", viperOk);
 
-        // Gold Warden: the pod flies, then stands as its open turret (not the main strip's old unfold), then its bolt
+        // Gold Warden's crown: no art of its own, so the card plays three other ships' ultimates in turn (PowerPreview.CrownShowcase)
         var cells = new Sprite[PowerPreview.Cells];
         bool filled = PowerPreview.Fill(7, false, cells);
         var warden = PowerPreview.AttackPlan(7).parts;
-        bool noUnfold = true;
-        foreach (var p in warden) noUnfold &= !(p.suffix == "attack" && p.first >= ShipFxArt.LoopFrames);
-        Check("Gold Warden's preview: pod, open turret, bolt and its hit; never the old unfold cells",
-              filled && noUnfold && warden.Length == 4 && warden[1].suffix == ShipFxArt.TurretStrip &&
-              SentryTurret.Assembled != null && cells[ShipFxArt.LoopFrames] == SentryTurret.Assembled &&
-              cells[ShipFxArt.LoopFrames + 1] == ShipFxArt.Extra(7, "attack_shot", 0) && cells[2 * ShipFxArt.LoopFrames + 1] == ShipFxArt.Extra(7, "attack_shot", 8));
+        bool borrowed = warden.Length == 2 * PowerPreview.CrownShowcase.Length;
+        for (int i = 0; i < warden.Length && borrowed; i++) borrowed &= warden[i].ship == PowerPreview.CrownShowcase[i / 2];
+        Check("Gold Warden's preview: the crown plays the showcase ships' own ultimates, every cell found",
+              filled && borrowed && PowerPreview.CellCount(7, false) <= PowerPreview.Cells &&
+              cells[0] == ShipFxArt.AttackLoop(PowerPreview.CrownShowcase[0], 0));
 
         // Jade Phantom: the ring, the ice crust and its crack, THEN the shatter (as StepFrozen / Shatter play them)
         var nova = PowerPreview.AttackPlan(6).parts;
