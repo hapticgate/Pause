@@ -271,7 +271,7 @@ only while another drone in the squad is still a gun.
 | Napalm Field | Mine Layer + Burn | mines leave a burning pool |
 | Chrono Loop | Time Shard + Echo | what hung in frozen time comes back as two |
 
-Card icons are the plan's drafts (`Resources/DronePicks/<key>.png`). The ships' favourite upgrades are still not built.
+Card icons are ONE art set (`DroneTypes.IconPath`): a drone is its 1.5 sprite (`Resources/PickDrones/<key>_L1..L7`, the level shown by `DroneTypes.ArtLevel`), a fusion its evolution sprite (`PickDrones/<key>`), a module its square chip (`Resources/PickChips/<key>`, `<key>_locked` while undiscovered); `DronePicks/<key>` is only the stand-in for an art-less key. The ships' favourite upgrades are still not built.
 
 **Every type looks its own** (`DroneLooks` + `DroneLookFx`, one row per `DroneType`; a new type adds its row with
 `DroneLooks.Set`). The drone wears its card's ring colour (body tint, a soft aura, the notch arc, the card icon as its

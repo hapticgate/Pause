@@ -334,13 +334,8 @@ public sealed class DronePickView : MonoBehaviour
         return DroneTypes.Icon(c.type);
     }
 
-    // The generated drone art comes at L1 / L3 / L5: a level maps onto the nearest rung of the item's own ladder (DroneTypes.MaxLevel
-    // may grow past 5; never hardcode it here).
-    public static int ArtLevel(int level)
-    {
-        int max = DroneTypes.MaxLevel;
-        return level >= max ? 5 : level * 5 >= max * 3 ? 3 : 1;
-    }
+    // The art ladder (DroneTypes.ArtLevel: the item's own max level spread over the sprite's seven levels).
+    public static int ArtLevel(int level) { return DroneTypes.ArtLevel(level); }
 
     public const float PauseBarsScale = 1.35f;
 

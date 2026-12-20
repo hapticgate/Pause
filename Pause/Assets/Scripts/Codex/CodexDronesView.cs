@@ -458,6 +458,18 @@ public sealed class CodexDronesView
         return s;
     }
 
+    // What an entry shows: its art; an undiscovered MODULE shows its own greyed chip (PickChips/<key>_locked), anything else the silhouette.
+    static Sprite ShownIcon(DroneEntry e, bool found, out bool chipLocked)
+    {
+        chipLocked = false;
+        if (!found && !string.IsNullOrEmpty(e.icon) && e.icon.StartsWith(DroneTypes.ChipRoot))
+        {
+            var grey = Resources.Load<Sprite>(e.icon + "_locked");
+            if (grey != null) { chipLocked = true; return grey; }
+        }
+        return IconOf(e);
+    }
+
     void PaintRows()
     {
         for (int i = 0; i < shown.Count && i < rows.Count; i++)
@@ -465,9 +477,10 @@ public sealed class CodexDronesView
             var r = rows[i];
             var e = shown[i];
             bool found = DroneClipCatalog.IsFound(e);
-            r.icon.sprite = IconOf(e);
+            bool chipLocked;
+            r.icon.sprite = ShownIcon(e, found, out chipLocked);
             r.icon.enabled = r.icon.sprite != null;
-            CodexUi.PaintArt(r.icon, !found);
+            CodexUi.PaintArt(r.icon, !found && !chipLocked);
             r.title.text = found ? e.name : LockedName;
             r.title.color = found ? CodexUi.Title : CodexUi.Muted;
             r.tag.text = CategoryWord(e.category) + (e.recipe.Length > 0 ? "  " + DroneRoster.RecipeText(e) : "");
@@ -495,9 +508,10 @@ public sealed class CodexDronesView
         cardLine.text = clip != null ? DroneClipCatalog.Line(e, step) : DroneClipCatalog.LockedLine(e, step);
         cardLine.color = clip != null ? CodexUi.Body : CodexUi.Muted;
         cardEdge.color = found ? CodexUi.Accent : CodexUi.Locked;
-        still.sprite = IconOf(e);
+        bool stillLocked;
+        still.sprite = ShownIcon(e, found, out stillLocked);
         still.enabled = still.sprite != null;
-        CodexUi.PaintArt(still, !found);
+        CodexUi.PaintArt(still, !found && !stillLocked);
         // a locked step never plays (the silhouette stays); an unlocked one plays its clip if one is shipped
         video.SetClip(clip);
         SetTabs(e);

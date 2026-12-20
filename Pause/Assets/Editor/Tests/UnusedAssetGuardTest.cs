@@ -107,10 +107,40 @@ public static class UnusedAssetGuardTest
     // and the scrollingText behaviour nothing attached.
     public static readonly string[] ReplacedAssets =
     {
-        // 2026-12: a drone with its own installed art (Resources/PickDrones) shows it everywhere (DroneTypes.IconPath); its pick coin is gone.
+        // 2026-12 (one art set): drones are their own sprite (PickDrones), fusions their evolution sprite, modules their chip (PickChips);
+        // the pick coins are gone. Only the art-less stand-ins (removed drones, fusions with no evolution art) and the pickups stay in DronePicks.
+        "Assets/Art/Resources/DronePicks/twin.png",
+        "Assets/Art/Resources/DronePicks/pierce.png",
+        "Assets/Art/Resources/DronePicks/split.png",
+        "Assets/Art/Resources/DronePicks/ricochet.png",
+        "Assets/Art/Resources/DronePicks/arc.png",
+        "Assets/Art/Resources/DronePicks/rapid.png",
+        "Assets/Art/Resources/DronePicks/big_shot.png",
+        "Assets/Art/Resources/DronePicks/crit.png",
+        "Assets/Art/Resources/DronePicks/overclock.png",
+        "Assets/Art/Resources/DronePicks/siphon.png",
+        "Assets/Art/Resources/DronePicks/lucky_star.png",
+        "Assets/Art/Resources/DronePicks/time_shard.png",
+        "Assets/Art/Resources/DronePicks/echo.png",
+        "Assets/Art/Resources/DronePicks/frost_rounds.png",
+        "Assets/Art/Resources/DronePicks/burn.png",
+        "Assets/Art/Resources/DronePicks/gravity.png",
+        "Assets/Art/Resources/DronePicks/gunner.png",
+        "Assets/Art/Resources/DronePicks/sweeper.png",
+        "Assets/Art/Resources/DronePicks/hunter.png",
+        "Assets/Art/Resources/DronePicks/orbit_blade.png",
         "Assets/Art/Resources/DronePicks/sentry.png",
+        "Assets/Art/Resources/DronePicks/nova_pulse.png",
         "Assets/Art/Resources/DronePicks/missile_pod.png",
+        "Assets/Art/Resources/DronePicks/lance.png",
+        "Assets/Art/Resources/DronePicks/tesla_coil.png",
         "Assets/Art/Resources/DronePicks/mine_layer.png",
+        "Assets/Art/Resources/DronePicks/magnet.png",
+        "Assets/Art/Resources/DronePicks/deadeye.png",
+        "Assets/Art/Resources/DronePicks/buzzsaw_halo.png",
+        "Assets/Art/Resources/DronePicks/storm_crown.png",
+        "Assets/Art/Resources/DronePicks/cluster_swarm.png",
+        "Assets/Art/Resources/DronePicks/railgun.png",
         // 2026-11: the old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
         // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit and wall material are gone, and so is its song
         // (it played under the cold open for a while; the cold open has no song now).

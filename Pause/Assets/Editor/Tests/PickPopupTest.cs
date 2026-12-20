@@ -29,7 +29,7 @@ public static class PickPopupTest
         return () => (float)rng.NextDouble();
     }
 
-    static void Open(int seed)
+    static void Open(int seed, System.Func<bool> pressed = null)
     {
         ShotFeelTest.FreshScene();
         RunLevel.ForceForTests = true;
@@ -41,6 +41,7 @@ public static class PickPopupTest
         score.pauseCounter = 3;
         DronePicks.Roll = Seeded(seed);
         DronePicks.Queue(PickSource.LevelUp);
+        if (pressed != null) TouchInput.PressedOverride = pressed;   // (after FreshScene, which clears the override: the finger is down as the pick opens)
         DronePicks.OpenNext();
     }
 
@@ -102,10 +103,9 @@ public static class PickPopupTest
         Check("a lifted finger that began before the pick does not skip the reveal", !DronePicks.RevealSkipped);
         // the flight finger is already DOWN when the pick opens (the runner is made lazily: TickFinger has never seen it)
         bool held = true;
-        TouchInput.PressedOverride = () => held;
         try
         {
-            Open(17);
+            Open(17, () => held);
             DronePicks.TickFinger(true);    // the runner's first frame: the same finger
             held = false;
             DronePicks.TickFinger(false);   // the pilot lifts it
@@ -204,18 +204,30 @@ public static class PickPopupTest
         bool everyType = true;
         foreach (var t in DroneTypes.Pool) everyType &= DronePickDeck.CategoryWord(new PickCard { kind = PickKind.NewType, type = t, to = 1 }).Length > 0;
         Check("every dealt type has a label", everyType);
-        // the generated art is in the project and wired where a type matches
-        bool drones = true;
-        foreach (string key in new[] { "sentry", "missile_pod", "mine_layer" })
-            foreach (int l in new[] { 1, 3, 5 }) drones &= Resources.Load<Sprite>(DronePickView.DroneArt + key + "_L" + l) != null;
-        Check("the generated drone art (L1 / L3 / L5) loads for the types it matches", drones);
+        // ONE ART SET: a drone is its own 1.5 sprite (no coin, no frame), a fusion its evolution sprite, a module its square chip
+        bool drones = true, mods = true, evos = true;
+        foreach (string key in new[] { "gunner", "sweeper", "hunter", "orbit_blade", "sentry", "nova_pulse", "missile_pod", "lance", "tesla_coil", "mine_layer", "magnet" })
+            for (int l = 1; l <= 7; l++) drones &= Resources.Load<Sprite>(DronePickView.DroneArt + key + "_L" + l) != null;
+        Check("the 11 drones each have their sprite at all seven levels", drones);
+        foreach (string key in new[] { "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit", "overclock", "siphon", "lucky_star", "time_shard", "echo", "frost_rounds", "burn", "gravity" })
+            mods &= Resources.Load<Sprite>(DroneTypes.ChipRoot + key) != null && Resources.Load<Sprite>(DroneTypes.ChipRoot + key + "_locked") != null;
+        Check("the 16 modules each have their square chip and its greyed (locked) twin", mods);
+        foreach (string key in new[] { "deadeye", "buzzsaw_halo", "storm_crown", "cluster_swarm", "railgun" }) evos &= Resources.Load<Sprite>(DronePickView.DroneArt + key) != null;
+        Check("the five fusions that have evolution art wear it", evos);
         var sentry = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Sentry, slot = 0, from = 2, to = 4 };
-        Check("a levelled drone shows its own art for the level; a drone without art keeps its pick icon",
-              DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L3" && DronePickView.IconFor(gunner) == DroneTypes.Icon(DroneType.Gunner) && DronePickView.IconFor(twin) != null);
-        Check("a drone with its own installed art shows it everywhere (cards, drone badge, dock, ATLAS LOG: one DroneTypes.IconPath); its coin is gone; a drone without keeps its coin",
-              DroneTypes.IconPath(DroneType.Sentry) == "PickDrones/sentry_L1" && DroneTypes.Icon(DroneType.Sentry).name == "sentry_L1" && DroneTypes.IconPath(DroneType.MissilePod) == "PickDrones/missile_pod_L1" &&
-              DroneTypes.IconPath(DroneType.MineLayer) == "PickDrones/mine_layer_L1" && DroneTypes.IconPath(DroneType.Gunner) == "DronePicks/gunner" &&
-              !File.Exists("Assets/Art/Resources/DronePicks/sentry.png") && DroneRoster.All.Exists(e => e.id == "sentry" && e.icon == "PickDrones/sentry_L1"));
+        Check("a levelled drone shows the level's own sprite (the item's max level spread over the seven); a module its chip",
+              DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L" + DroneTypes.ArtLevel(4) && DroneTypes.ArtLevel(1) == 1 && DroneTypes.ArtLevel(DroneTypes.MaxLevel) == 7 &&
+              DronePickView.IconFor(twin).name == "twin");
+        Check("every place resolves the same art through DroneTypes.IconPath: drones their sprite, fusions their evolution, modules their chip, only the art-less keep a stand-in",
+              DroneTypes.IconPath(DroneType.Sentry) == "PickDrones/sentry_L1" && DroneTypes.IconPath(DroneType.Gunner) == "PickDrones/gunner_L1" && DroneTypes.IconPath(DroneType.Deadeye) == "PickDrones/deadeye" &&
+              DroneTypes.IconPath(DroneType.Twin) == "PickChips/twin" && DroneTypes.IconPath(DroneType.FrostRounds) == "PickChips/frost_rounds" && DroneTypes.IconPath(DroneType.ShieldWarden) == "DronePicks/shield_warden" &&
+              DroneRoster.All.Exists(e => e.id == "sentry" && e.icon == "PickDrones/sentry_L1") && DroneRoster.All.Exists(e => e.id == "twin" && e.icon == "PickChips/twin"));
+        Check("an undiscovered module shows its greyed chip; a drone has none", DroneTypes.LockedIcon(DroneType.Twin) != null && DroneTypes.LockedIcon(DroneType.Gunner) == null);
+        // no coin icon is left in DronePicks but the art-less stand-ins (removed drones, fusions without evolution art) and the pickups
+        var allowed = new System.Collections.Generic.HashSet<string> { "chest", "vault", "recruit", "dustbit_25", "dustbit_50", "dustbit_75", "aegis", "chrono_loop", "glacier_pulse", "hyperdrive", "medic", "napalm_field", "shield_warden" };
+        string stray = null;
+        foreach (string f in Directory.GetFiles("Assets/Art/Resources/DronePicks", "*.png")) if (!allowed.Contains(Path.GetFileNameWithoutExtension(f))) stray = f;
+        Check("no coin icon is left in DronePicks beyond the art-less stand-ins" + (stray != null ? " -- " + stray : ""), stray == null);
         Check("no stray corner badge on a module's icon: the DRONE / MODULE tag is its only mark", !File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs").Contains("\"Chip\""));
     }
 
@@ -226,27 +238,20 @@ public static class PickPopupTest
         Check("the card frames and the stamp art are gone from the project", Resources.Load<Sprite>("PickCards/common") == null && Resources.Load<Sprite>("PickCards/paused_stamp") == null &&
               !File.Exists("Assets/Art/Resources/PickCards/paused_stamp.png"));
         // the tiered crates follow the shipped Space boxes (gunmetal, hazard stripes, strap and core lock neutral, tinted per world by a mask)
-        bool box = true, masks = true;
+        bool box = true, layers = true;
         foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" })
         {
-            var f = DroneChestOpening.FramesFor(n);
+            var f = DroneChestOpening.FramesFor(n); var tl = DroneChestOpening.TintFramesFor(n);
             box &= f != null && f.Length == DroneChestOpening.BoxFrameCount;
-            for (int i = 0; i < DroneChestOpening.BoxFrameCount; i++) masks &= Resources.Load<Sprite>(DroneChestOpening.BoxArt + n + "_" + i + "_mask") != null;
+            layers &= tl != null && tl.Length == DroneChestOpening.BoxFrameCount;
         }
-        Check("the five tiered crates' 9-frame openings and their tint masks load (normal, rare, elite, legendary, boss)", box && masks);
-        var cyan = TagPalette.Info;
-        var tinted = DroneChestOpening.Baked("normal", cyan);
-        var plain = DroneChestOpening.FramesFor("normal");
-        int changed = 0, magentaLeft = 0;
-        var a = tinted[0].texture.GetPixels32(); var b = plain[0].texture.GetPixels32();
-        for (int i = 0; i < a.Length; i++)
-        {
-            if (a[i].r != b[i].r || a[i].g != b[i].g || a[i].b != b[i].b) changed++;
-            if (a[i].a > 0 && a[i].r > 150 && a[i].b > 120 && a[i].g < 110 && a[i].r > a[i].g * 1.6f) magentaLeft++;
-        }
-        Check("a crate is tinted by its world's colour through the mask (" + changed + " strap / core pixels recoloured, no pink left in a cyan world), cached per colour",
-              changed > 20 && magentaLeft == 0 && ReferenceEquals(tinted, DroneChestOpening.Baked("normal", cyan)) && DroneChestOpening.TintFor(0) == AkiraPalette.Magenta && DroneChestOpening.TintFor(1) != AkiraPalette.Magenta);
-        DroneChestOpening.ClearBaked();
+        Check("the five tiered crates' 9-frame openings and their strap / core tint layers load (normal, rare, elite, legendary, boss)", box && layers);
+        // the tint is a second sprite drawn in the world's colour (no pixel is read at run time); Space keeps its magenta, no world but Space pink
+        bool noPink = DroneChestOpening.TintFor(0) == AkiraPalette.Magenta;
+        for (int w = 1; w < 7; w++) { var c = DroneChestOpening.TintFor(w); noPink &= !(c.r > .55f && c.b > .45f && c.g < .4f && c.r > c.g * 1.6f); }
+        Check("a crate's strap is tinted by its world's cue colour (Space magenta, no pink elsewhere)", noPink);
+        string src = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestOpening.cs");
+        Check("no pixel is read at run time for the tint", !src.Contains("GetPixels") && !src.Contains("new Color32((byte)"));
         Check("a chest opens as its tier's art, a vault as the boss box",
               DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Normal) == "normal" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Legendary) == "legendary" &&
               DroneChestOpening.ArtName(PickSource.BossVault, BoxTier.Rare) == "boss" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Elite) == "elite");
@@ -466,7 +471,7 @@ public static class PickPopupTest
         Check("an evolution card: TAKE and SKIP show, side by side, and tell apart",
               view.OfferMode && view.Sub.text == DronePickView.OfferLine && view.TakeBox.GetComponentInParent<CanvasGroup>().alpha == 1f && view.Hit(view.TakeBox.position) == DronePickView.TakeIndex &&
               view.Hit(view.SkipBox.position) == DronePickView.SkipIndex && view.TakeBox.position.x < view.SkipBox.position.x);
-        Check("the art ladder reads the item's own max level, not a 5 written in the view", DronePickView.ArtLevel(DroneTypes.MaxLevel) == 5 && DronePickView.ArtLevel(1) == 1 && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs").Contains("DroneTypes.MaxLevel"));
+        Check("the art ladder reads the item's own max level, not a 5 written in the view", DronePickView.ArtLevel(DroneTypes.MaxLevel) == 7 && DronePickView.ArtLevel(1) == 1 && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs").Contains("DroneTypes.MaxLevel"));
         Object.DestroyImmediate(view.Ui.gameObject);
         DroneChestPickup.BoxesGift = true;
         Check("the boxes gift by default (DroneChestPickup.BoxesGift), the old chest picks only behind that switch", DroneChestPickup.BoxesGift && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestPickup.cs").Contains("BoxGifts.Queue(source"));
@@ -568,11 +573,13 @@ public static class PickPopupTest
         var gift = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
         ScreenFitRunner.Run(StillScreen("crate", (v, rig) =>
         {
-            var frames = DroneChestOpening.Baked("elite", DroneChestOpening.TintFor(0));
-            if (frames != null)
+            var frames = DroneChestOpening.FramesFor("elite"); var tints = DroneChestOpening.TintFramesFor("elite");
+            if (frames != null && tints != null)
             {
                 var go = new GameObject("~stillCrate");
                 var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = frames[5]; sr.sortingOrder = 21;
+                var tr = new GameObject("Tint").AddComponent<SpriteRenderer>(); tr.transform.SetParent(go.transform, false);
+                tr.sprite = tints[5]; tr.color = DroneChestOpening.TintFor(0); tr.sortingOrder = 22;
                 go.transform.position = new Vector3(rig.WorldView.center.x, rig.WorldView.center.y + 1f, 0f);
                 go.transform.localScale = Vector3.one * (1.6f / sr.sprite.bounds.size.x);
             }
