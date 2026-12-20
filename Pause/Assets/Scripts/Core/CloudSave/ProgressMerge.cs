@@ -168,6 +168,7 @@ public static class ProgressMerge
             season = Math.Max(local.season, cloud.season),
             lastVersionCode = Math.Max(local.lastVersionCode, cloud.lastVersionCode),
             season2Refunded = local.season2Refunded || cloud.season2Refunded,
+            refundedSeason = Math.Max(local.refundedSeason, cloud.refundedSeason),
             // Real-money dust: one entry per purchase id, so the union never counts a purchase twice nor drops one.
             iapDustPurchases = IapDustLedger.Union(local.iapDustPurchases, cloud.iapDustPurchases),
             iapResetSeason = Math.Max(local.iapResetSeason, cloud.iapResetSeason),

@@ -230,127 +230,87 @@ public static class CodexPayoutTest
         return fails;
     }
 
-    // SONGS ARE PAID ONCE A SEASON, AND A SONG PAID IN 1.2.0 NEVER PAYS AGAIN.
+    // SONGS ARE PAID ONCE A SEASON (Season 3 re-opens every song).
     //
-    // 1.2.0 marked a collected song with its bare track id, in Season 2 as in Season 1. This build tags the mark with
-    // the season, and must decide what a bare mark means. The first cut said "Season 1 unless this device's Season 1
-    // backup proves otherwise, checked once per device": a player who installed fresh in 1.2.0 and collected songs was
-    // paid for them again, and so was anyone whose paid list came back from the account after the one check. The
-    // decision now lives in the save (CodexPayout: LEGACY MARKS): a bare mark is Season 2's unless the save carries
-    // the song's Season 1 proof. Each case below is one way a 1.2.0 save reaches this build.
+    // A song's paid mark is its track id tagged with the season it was collected in ("music_x@s3"). The season resets
+    // clear the heard set (Season2Migration.ResetCodex), so a song heard again in a new season waits for COLLECT once
+    // more in that season, and its tagged mark (unioned like every paid id in cloud merges) stops it paying twice within
+    // the season. Season 3 (1.5.0) is the first season after the tags: a bare mark (1.2.0 / Season 1) or an "@s2" mark
+    // (collected in Season 2) never blocks Season 3. The Season 2 legacy rule (a bare mark is Season 2's unless it has
+    // an "@s1" proof) stays in CodexPayout.SongPaid for season 2 only, as history.
     static void SongSeasons(string track, string bossTrack)
     {
-        string tagged = CodexPayout.SongPayId(track), proof = CodexPayout.SongPayId(track, 1);
-        Check("a song's paid mark carries the season (" + tagged + ")", tagged == track + CodexPayout.SongSeasonTag + SeasonConfig.CurrentSeason);
-        var marks = new HashSet<string> { track };
-        Check("the rule: a bare mark is Season 2's; with the song's Season 1 proof it is Season 1's; the tagged mark settles it either way",
-              CodexPayout.SongPaid(marks, track, 2) && !CodexPayout.SongPaid(new HashSet<string> { track, proof }, track, 2)
-              && CodexPayout.SongPaid(new HashSet<string> { track, proof, tagged }, track, 2) && !CodexPayout.SongPaid(marks, bossTrack, 2)
-              && !CodexPayout.SongPaid(marks, track, 3) && CodexPayout.SongPaid(new HashSet<string> { CodexPayout.SongPayId(track, 3) }, track, 3));
+        int cur = SeasonConfig.CurrentSeason;
+        string tagged = CodexPayout.SongPayId(track), s2mark = CodexPayout.SongPayId(track, 2), proof = CodexPayout.SongPayId(track, 1);
+        Check("a song's paid mark carries the season (" + tagged + ")", tagged == track + CodexPayout.SongSeasonTag + cur && cur == 3);
+        var bare = new HashSet<string> { track };
+        Check("the rule (Season 3): a bare, @s1 or @s2 mark never pays Season 3's collection; only the @s3 mark does",
+              !CodexPayout.SongPaid(bare, track, cur) && !CodexPayout.SongPaid(new HashSet<string> { track, proof, s2mark }, track, cur)
+              && CodexPayout.SongPaid(new HashSet<string> { tagged }, track, cur) && !CodexPayout.SongPaid(new HashSet<string> { tagged }, bossTrack, cur));
+        Check("the rule (Season 2, history): a bare mark is Season 2's unless it has the Season 1 proof",
+              CodexPayout.SongPaid(bare, track, 2) && !CodexPayout.SongPaid(new HashSet<string> { track, proof }, track, 2)
+              && CodexPayout.SongPaid(new HashSet<string> { s2mark }, track, 2));
 
-        // ---- 1. a fresh 1.2.0 install (Season 2 from the start), songs collected there, upgrading ----
-        Device(track, true, false, null);
-        Check("fresh 1.2.0 install: the song collected in 1.2.0 is not offered again, and pays nothing",
-              !Codex.IsSongPending(track) && Codex.IsRewardCollected(track) && Codex.PendingMusicCount == 0 && Codex.CollectOne(track) == 0
-              && Codex.CollectMusic() == 0 && Dust() == 100f);
-        Codex.HearTrack(track);
-        Check("... hearing it again changes nothing, on this load or the next", !Codex.HearTrack(track) && !Codex.IsSongPending(track) && ReloadPays() == 0 && Dust() == 100f);
-        Check("... its Season 2 mark is written into the save (so the account's copy carries it)", PaidNow().Contains(tagged) && !PaidNow().Contains(proof));
-        Check("... a song it never collected still pays once", Codex.HearTrack(bossTrack) && Codex.IsSongPending(bossTrack) && Codex.CollectMusic() == CodexPayout.BossTrack
-              && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f + CodexPayout.BossTrack);
+        // ---- 1. a Season 2 player's songs, upgrading: every song they heard re-opens once in Season 3 ----
+        Device(track + "," + s2mark + "," + bossTrack, true, true, null);
+        Check("Season 2 marks: nothing is pending until the song is heard again in Season 3", Codex.PendingMusicCount == 0);
+        Check("... hearing the songs again makes both collectable (their Season 2 payment does not block Season 3)",
+              Codex.HearTrack(track) && Codex.HearTrack(bossTrack) && Codex.IsSongPending(track) && Codex.IsSongPending(bossTrack)
+              && Codex.PendingMusicCount == 2);
+        Check("... COLLECT pays each once (5 + 8)", Codex.CollectMusic() == CodexPayout.Track + CodexPayout.BossTrack
+              && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f + CodexPayout.Track + CodexPayout.BossTrack);
+        Check("... the Season 3 marks are in the save (so the account's copy carries them), the old marks stay",
+              PaidNow().Contains(tagged) && PaidNow().Contains(CodexPayout.SongPayId(bossTrack)) && PaidNow().Contains(s2mark) && PaidNow().Contains(track));
+        Check("... hearing them again changes nothing, on this load or the next",
+              !Codex.HearTrack(track) && !Codex.IsSongPending(track) && ReloadPays() == 0);
 
-        // ---- 2. a reinstall: the paid list comes back from the account AFTER the device was first looked at ----
-        // (the old once-per-device flag is long set by then)
+        // ---- 2. a reinstall: the account's paid list (with the Season 3 marks) comes back after the device was first looked at ----
         Device("", true, false, null);
         PlayerPrefs.SetInt(Codex.SongMarksKey, 1);
         Check("reinstall: nothing to collect before the restore", Codex.PendingMusicCount == 0);
-        var account = new ProgressSnapshot { season = 2, season2Refunded = true, hasDoneTut = true, codexPaid = new[] { track, bossTrack }, codexSeen = new[] { track } };
-        var fresh = new ProgressSnapshot { season = 2, codexPaid = new string[0], codexSeen = new string[0] };
+        var account = new ProgressSnapshot { season = cur, season2Refunded = true, refundedSeason = cur, hasDoneTut = true,
+                                             codexPaid = new[] { track, tagged, CodexPayout.SongPayId(bossTrack) }, codexSeen = new[] { track } };
+        var fresh = new ProgressSnapshot { season = cur, codexPaid = new string[0], codexSeen = new string[0] };
         Restore(ProgressMerge.Merge(fresh, account));
-        Check("reinstall + cloud restore: the songs the account already paid are not offered again (heard here " + Codex.HearTrack(bossTrack) + ")",
+        Check("reinstall + cloud restore: the songs the account already paid in Season 3 are not offered again (heard here " + Codex.HearTrack(bossTrack) + ")",
               !Codex.IsSongPending(track) && !Codex.IsSongPending(bossTrack) && Codex.PendingMusicCount == 0 && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f);
         Restore(ProgressMerge.Merge(ProgressSnapshot0(), account));
         Check("... nor after a second merge", Codex.PendingMusicCount == 0 && Codex.CollectMusic() == 0 && Dust() == 100f);
 
-        // ---- 3. a device that still holds its Season 1 backup ----
-        // the backup lists `track` (paid in Season 1); `bossTrack` was collected in Season 2 by 1.2.0
-        Device(track + "," + bossTrack, true, true, new[] { track });
-        Check("Season 1 backup: the Season 1 song is collectable once in Season 2, the song collected in 1.2.0 is not",
-              Codex.HearTrack(track) && Codex.HearTrack(bossTrack) && Codex.IsSongPending(track) && !Codex.IsSongPending(bossTrack)
-              && Codex.PendingMusicCount == 1 && Codex.CollectMusic() == CodexPayout.Track && Codex.CollectMusic() == 0 && Dust() == 100f + CodexPayout.Track);
-        Check("... the proof and the Season 2 mark are in the save; the 1.2.0 song has no Season 1 proof",
-              PaidNow().Contains(proof) && PaidNow().Contains(tagged) && !PaidNow().Contains(CodexPayout.SongPayId(bossTrack, 1)));
-        PlayerPrefs.DeleteKey(Season2Migration.S1BackupKey);
-        Check("... and with the backup gone later, nothing comes back", ReloadPays() == 0 && Codex.PendingMusicCount == 0 && Dust() == 100f + CodexPayout.Track);
-
-        // ---- 4. the backup is used up by a cloud reconcile ----
-        // this build lets go of it only after writing what it proves into the save
-        Device(track + "," + bossTrack, true, true, new[] { track });
-        PlayerPrefs.SetString(Codex.PaidKey, track + "," + bossTrack);   // (as the device had it: nothing settled yet)
-        Season2Migration.ClearS1Backup();
-        Check("backup used by reconcile: its proof was written to the save first",
-              !PlayerPrefs.HasKey(Season2Migration.S1BackupKey) && PaidNow().Contains(proof) && !PaidNow().Contains(CodexPayout.SongPayId(bossTrack, 1)));
-        Codex.Reload();
-        Check("... so the Season 1 song still pays once, and the 1.2.0 song never", Codex.HearTrack(track) && Codex.HearTrack(bossTrack) && Codex.IsSongPending(track)
-              && !Codex.IsSongPending(bossTrack) && Codex.CollectMusic() == CodexPayout.Track && ReloadPays() == 0 && Dust() == 100f + CodexPayout.Track);
-        // 1.2.0 used the backup up before this build could read it: nothing proves which bare mark is Season 1's
-        Device(track + "," + bossTrack, true, true, null);
-        Check("backup already gone (used by 1.2.0): no bare mark can be proven Season 1's, so none pays again",
-              Codex.HearTrack(track) && Codex.HearTrack(bossTrack) && !Codex.IsSongPending(track) && !Codex.IsSongPending(bossTrack)
-              && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f);
-
-        // ---- 5. two devices on one account ----
-        // A kept its backup (it has the proof for `track`); B has the same bare marks and nothing else
-        var devA = new ProgressSnapshot { season = 2, season2Refunded = true, hasDoneTut = true, codexPaid = new[] { track, proof, bossTrack }, codexSeen = new string[0] };
-        var devB = new ProgressSnapshot { season = 2, season2Refunded = true, hasDoneTut = true, codexPaid = new[] { track, bossTrack }, codexSeen = new[] { track, bossTrack } };
+        // ---- 3. two devices on one account: one collection per account ----
+        var devA = new ProgressSnapshot { season = cur, season2Refunded = true, refundedSeason = cur, hasDoneTut = true, codexPaid = new[] { track, tagged }, codexSeen = new string[0] };
+        var devB = new ProgressSnapshot { season = cur, season2Refunded = true, refundedSeason = cur, hasDoneTut = true, codexPaid = new[] { track }, codexSeen = new[] { track } };
         var ab = ProgressMerge.Merge(devB, devA);
         var ba = ProgressMerge.Merge(devA, devB);
-        Check("two devices: the merge is the same either way round and keeps every mark", ab.codexPaid.SequenceEqual(ba.codexPaid) && ab.codexPaid.Contains(proof) && ab.codexPaid.Contains(track));
-        Device(track + "," + bossTrack, true, true, null);
-        Restore(ab);
-        Check("two devices: B, after the merge, collects the Season 1 song once and the 1.2.0 song never",
-              Codex.IsSongPending(track) && !Codex.IsSongPending(bossTrack) && Codex.CollectMusic() == CodexPayout.Track && Dust() == 100f + CodexPayout.Track);
-        // ... and A, merging B's collection back, does not pay it a second time
-        var afterB = new ProgressSnapshot { season = 2, season2Refunded = true, hasDoneTut = true, codexPaid = ProgressSnapshot.IdList(PlayerPrefs.GetString(Codex.PaidKey, "")), codexSeen = new[] { track } };
-        Device(track + "," + proof + "," + bossTrack, true, true, null);
+        Check("two devices: the merge is the same either way round and keeps every mark", ab.codexPaid.SequenceEqual(ba.codexPaid) && ab.codexPaid.Contains(tagged));
+        Device(track, true, true, null);
         Codex.HearTrack(track);
-        Check("two devices: A sees the song waiting until the merge ...", Codex.IsSongPending(track));
-        Restore(ProgressMerge.Merge(devA, afterB));
-        Check("... and after it the song is paid on A too: once for the account", !Codex.IsSongPending(track) && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f);
-        // a device that never had Season 1 progress collected the song in 1.2.0 before it ever met the account, whose
-        // own Season 1 history had paid the same song: the proof from that history must not reopen this collection
-        var never = new ProgressSnapshot { season = 2, season2Refunded = false, hasDoneTut = true, codexPaid = new[] { track }, codexSeen = new[] { track } };
-        var history = new ProgressSnapshot { season = 2, season2Refunded = true, hasDoneTut = true, codexPaid = new[] { track, proof }, codexSeen = new string[0] };
-        var met = ProgressMerge.Merge(never, history);
-        Check("two histories: a Season 2 collection is not reopened by the other history's Season 1 proof",
-              CodexPayout.SongPaid(new HashSet<string>(met.codexPaid), track, 2) && met.codexPaid.Contains(tagged)
-              && CodexPayout.SongPaid(new HashSet<string>(ProgressMerge.Merge(history, never).codexPaid), track, 2));
-        // the same, with the account's save still in Season 1 (the cross-season merge)
-        var s1Cloud = new ProgressSnapshot { season = 0, savedAtUtc = 1, hasDoneTut = true, currency = 10f, codexPaid = new[] { track }, codexSeen = new[] { track } };
-        Season2Migration.MergeOutcome outcome;
-        var crossed = Season2Migration.Merge(never, s1Cloud, null, out outcome);
-        Check("two histories across seasons (" + outcome.rule + "): still paid", crossed != null && CodexPayout.SongPaid(new HashSet<string>(crossed.codexPaid), track, 2));
+        Check("two devices: B sees the song waiting until the merge ...", Codex.IsSongPending(track));
+        Restore(ab);
+        Check("... and after it the song is paid on B too: once for the account", !Codex.IsSongPending(track) && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f);
 
-        // ---- 6. a true Season 1-only song: a Season 1 save migrated by THIS build ----
-        var s1 = new ProgressSnapshot { season = 0, savedAtUtc = 1, hasDoneTut = true, codexPaid = new[] { track, "enemy_x" }, codexSeen = new[] { track } };
-        var migrated = Season2Migration.Clone(s1);
+        // ---- 4. the reset itself: the migration keeps the paid marks and clears the heard set ----
+        var s2Save = new ProgressSnapshot { season = 2, savedAtUtc = 1, hasDoneTut = true, codexPaid = new[] { track, s2mark, "enemy_x" }, codexSeen = new[] { track } };
+        var migrated = Season2Migration.Clone(s2Save);
         Season2Migration.Migrate(migrated);
-        Check("Season 1 save migrated here: the migration writes the song's Season 1 proof into the save (and touches no other mark)",
-              migrated.codexPaid.Contains(track) && migrated.codexPaid.Contains(proof) && migrated.codexPaid.Contains("enemy_x")
-              && !migrated.codexPaid.Contains("enemy_x" + CodexPayout.SongSeasonTag + "1") && migrated.codexPaid.Length == 3 && migrated.codexSeen.Length == 0);
+        Check("a Season 2 save migrated here keeps every paid mark (so nothing but songs can be paid twice) and forgets what was heard",
+              migrated.codexPaid.Contains(track) && migrated.codexPaid.Contains(s2mark) && migrated.codexPaid.Contains("enemy_x") && migrated.codexSeen.Length == 0);
         Device("", true, true, null);
         Restore(migrated);
-        Check("... the song is not waiting until it is heard again in Season 2", !Codex.IsSongPending(track) && Codex.PendingMusicCount == 0);
+        Check("... the song is not waiting until it is heard again in Season 3", !Codex.IsSongPending(track) && Codex.PendingMusicCount == 0);
         Check("... then it pays ONCE", Codex.HearTrack(track) && Codex.IsSongPending(track) && Codex.CollectOne(track) == CodexPayout.Track && Codex.CollectOne(track) == 0
               && Codex.CollectMusic() == 0 && ReloadPays() == 0 && Dust() == 100f + CodexPayout.Track && PaidNow().Contains(tagged));
         // ... on any other device of the account too: restoring the account's save there finds it paid
-        var accountNow = new ProgressSnapshot { season = 2, season2Refunded = true, hasDoneTut = true, codexPaid = ProgressSnapshot.IdList(PlayerPrefs.GetString(Codex.PaidKey, "")), codexSeen = new[] { track } };
+        var accountNow = new ProgressSnapshot { season = cur, season2Refunded = true, refundedSeason = cur, hasDoneTut = true, codexPaid = ProgressSnapshot.IdList(PlayerPrefs.GetString(Codex.PaidKey, "")), codexSeen = new[] { track } };
         Device("", true, false, null);
         Restore(ProgressMerge.Merge(ProgressSnapshot0(), accountNow));
         Check("... and a second device restoring the account finds it paid", !Codex.IsSongPending(track) && Codex.CollectMusic() == 0 && Dust() == 100f);
-        // both sides still Season 1 (a fresh device restoring a Season 1 account): merged as Season 1, migrated once
-        var both = Season2Migration.Merge(Season2Migration.Clone(s1), Season2Migration.Clone(s1), null, out outcome);
-        Check("both sides Season 1 (" + outcome.rule + "): migrated once, the proof is there", both.codexPaid.Contains(proof) && !CodexPayout.SongPaid(new HashSet<string>(both.codexPaid), track, 2));
+        Season2Migration.MergeOutcome outcome;
+        var s2Cloud = new ProgressSnapshot { season = 2, season2Refunded = true, savedAtUtc = 1, hasDoneTut = true, currency = 10f, codexPaid = new[] { track, s2mark }, codexSeen = new[] { track } };
+        var both = Season2Migration.Merge(Season2Migration.Clone(s2Cloud), Season2Migration.Clone(s2Cloud), null, out outcome);
+        Check("both sides Season 2 (" + outcome.rule + "): migrated once, the Season 2 marks kept, no Season 3 mark invented",
+              outcome.migrated && both.codexPaid.Contains(s2mark) && !both.codexPaid.Contains(tagged)
+              && !CodexPayout.SongPaid(new HashSet<string>(both.codexPaid), track, cur));
 
         // developer mode: nothing pending, nothing paid
         Reset(track, 100f);
@@ -379,7 +339,7 @@ public static class CodexPayoutTest
 
     static ProgressSnapshot ProgressSnapshot0()
     {
-        return new ProgressSnapshot { season = 2, season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0,
+        return new ProgressSnapshot { season = SeasonConfig.CurrentSeason, season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0,
                                       codexPaid = ProgressSnapshot.IdList(PlayerPrefs.GetString(Codex.PaidKey, "")),
                                       codexSeen = ProgressSnapshot.IdList(PlayerPrefs.GetString(Codex.PrefsKey, "")) };
     }
