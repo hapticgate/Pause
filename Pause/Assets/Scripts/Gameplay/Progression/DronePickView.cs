@@ -328,9 +328,6 @@ public sealed class DronePickView : MonoBehaviour
         if (c.kind == PickKind.Recruit) return Resources.Load<Sprite>(DroneArt + "recruit");
         if (DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Drone && c.kind != PickKind.Combo)
         {
-            // the generated L1..L7 art (DroneLevelArt) first, then the older L1 / L3 / L5 pick art
-            var generated = DroneLevelArt.Get(c.type, c.to);
-            if (generated != null) return generated;
             var own = Resources.Load<Sprite>(DroneArt + DroneTypes.Key(c.type) + "_L" + ArtLevel(c.to));
             if (own != null) return own;
         }

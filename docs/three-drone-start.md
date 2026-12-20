@@ -2,7 +2,7 @@
 
 User, 2026-12-20: "unlock all 3 drones right at the start for the player, limit break brings one more to 4, full limit break
 brings drones to 5 ... arming the drones with pause cards". Drones and modules now level L1 -> L7. Code: `StartPicks`,
-`DroneSquad`, `DronePicks` (source `RunStart`), `DroneTypes` (the level ladder), `DroneLevelArt`. Test: `ThreeDroneStartTest`.
+`DroneSquad`, `DronePicks` (source `RunStart`), `DroneTypes` (the level ladder). Test: `ThreeDroneStartTest`.
 
 ## The start of every run, step by step
 
@@ -108,10 +108,7 @@ L5 was; `DroneSquad.RunRateStep`).
 **Evolutions need both drones at L7** (`DroneTypes.ComboPartLevel` = `MaxLevel`, was L3; the Legendary "fuse early" shortcut is gone):
 an Epic or Legendary pick offers the fusion once both parts are L7. The deck's Legendary Mastery card needs a drone at L7.
 
-**Art** (generated, never drawn in code): `Resources/DroneLevels/<v3 key>/L1..L7`, 128 px pixel art, point filtered, 18 drones
-(the 16 signature drones + Arcwelder and Beacon). L1 / L4 / L7 are the generated L1 / L3 / L5 (the big looks), the others the
-generated steps between. `DroneLevelArt.Get(key, level)` falls back to the nearest level that has a file and caches the
-sprites (no per-frame allocation); `DroneLevelArt.Look(level)` is which big look a level wears.
+**Art** (generated, never drawn in code): the 18 drones x L1..L7 sprites ship with #662 as `Resources/PickDrones/<key>_L1..L7` (L1 / L4 / L7 are the big looks; `DroneTypes.ArtLevel` maps a level onto them). This PR adds no art of its own.
 
 Note for docs/drone-v3-design.md (when it lands): its level tables are L1..L5; with this PR read them as the L1 / L4 / L7
 power steps above, with the stretch table for the levels between.

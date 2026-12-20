@@ -33,7 +33,6 @@ public static class ThreeDroneStartTest
             Flags();
             AfterStart();
             Levels();
-            Art();
             Rebalance();
             Bars();
         }
@@ -287,22 +286,6 @@ public static class ThreeDroneStartTest
         Check("a form drone's fire rate is +100% at L7 (what L5 was) and the legacy cores keep +25% a level",
               Mathf.Approximately(DroneSquad.RateBonusAt(DroneTypes.MaxLevel), 1f) && DroneSquad.LegacyRateStep == .25f);
         DroneWave2.ForceOffForTests = false;
-    }
-
-    // ---- 6 ----
-    static void Art()
-    {
-        bool all = true, distinct = true; int drones = 0;
-        foreach (var e in DroneStarters.Table)
-        {
-            drones++;
-            for (int l = 1; l <= DroneTypes.MasteryLevel; l++) all &= DroneLevelArt.Get(e.v3Key, l) != null;
-            distinct &= DroneLevelArt.Get(e.v3Key, 1) != DroneLevelArt.Get(e.v3Key, DroneTypes.MaxLevel) && DroneLevelArt.Get(e.v3Key, 4) != DroneLevelArt.Get(e.v3Key, 1);
-        }
-        Check("every signature drone has generated art at every level, the Mastery wearing L7 (" + drones + " drones)", all);
-        Check("L1, L4 and L7 are three different looks", distinct && DroneLevelArt.Look(1) == 0 && DroneLevelArt.Look(4) == 1 && DroneLevelArt.Look(7) == 2 && DroneLevelArt.Look(DroneTypes.MasteryLevel) == 2);
-        Check("a drone with no art gets null, a bad level its nearest", DroneLevelArt.Get("nothing", 3) == null && DroneLevelArt.Get(null, 1) == null && DroneLevelArt.Get("picket", 99) == DroneLevelArt.Get("picket", DroneTypes.MaxLevel) && DroneLevelArt.Get("picket", -4) == DroneLevelArt.Get("picket", 1));
-        Check("art is found by drone type through its signature row", DroneLevelArt.KeyOf(DroneType.Sentry) == "sentry" && DroneLevelArt.Get(DroneType.Sentry, 4) != null);
     }
 
     // ---- 8: health bars on by default, the DAMAGE NUMBERS row ----
