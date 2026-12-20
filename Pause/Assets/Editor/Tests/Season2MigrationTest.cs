@@ -38,7 +38,7 @@ public static class Season2MigrationTest
         var settling = LeaderboardService.CloudSettling;
         try
         {
-            SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season2VersionCode);
+            SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season3VersionCode);
             RefundMath();
             OldSaveMigrates();
             ParagonStaysFlown();
@@ -52,9 +52,15 @@ public static class Season2MigrationTest
             SubmitsToSeason2Boards();
             DeveloperSimulation();
             ReleaseGate();
+            Season3Reset();
+            Season3FreshInstall();
+            Season3CrashMidReset();
+            Season3CloudMerges();
+            Season3Refund();
         }
         finally
         {
+            Season2Migration.TestCrashAfterJournal = null;
             SeasonConfig.OverrideRunningVersionCodeForTests(null);
             if (Season2Popup.Current != null) Season2Popup.Current.Close(false);
             CloudSync.SetInstance(savedSync);
@@ -84,7 +90,7 @@ public static class Season2MigrationTest
             LeaderboardService.SeasonKey, LeaderboardService.BoundPlayerKey, NewBestReset.FlagKey, AccountLink.DisconnectedKey,
             CloudSync.LastAccountKey, CloudSync.LocalSavedAtKey, CloudSync.LocalHashKey, CloudSync.BackupsKey,
             Codex.BackPaidKey, DamageLog.KilledKey, DamageLog.HurtKey, FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey,
-            KillCamArchive.PrefsKey,
+            KillCamArchive.PrefsKey, IapDustLedger.PurchasesKey, IapDustLedger.ResetSeasonKey,
         };
         keys.AddRange(Season2Migration.AllKeys);
         keys.AddRange(NewBestReset.Keys());
@@ -229,7 +235,9 @@ public static class Season2MigrationTest
             ownedSkins = skins ?? new int[0], season = season, season2Refunded = refunded, bestScore = best,
             highestWorld = 1, hasDoneTut = true,
             leaderboardSeason = season >= SeasonConfig.CurrentSeason ? SeasonConfig.LeaderboardGeneration : 2,
-            lastVersionCode = season >= SeasonConfig.CurrentSeason ? SeasonConfig.Season2VersionCode : 0,
+            refundedSeason = refunded ? SeasonConfig.CurrentSeason : 0,
+            iapResetSeason = season >= SeasonConfig.CurrentSeason ? SeasonConfig.CurrentSeason : 0,
+            lastVersionCode = season >= SeasonConfig.CurrentSeason ? SeasonConfig.Season3VersionCode : 0,
         };
     }
 
@@ -240,6 +248,7 @@ public static class Season2MigrationTest
         json = System.Text.RegularExpressions.Regex.Replace(json, ",\"season\":-?\\d+", "");
         json = System.Text.RegularExpressions.Regex.Replace(json, ",\"lastVersionCode\":-?\\d+", "");
         json = System.Text.RegularExpressions.Regex.Replace(json, ",\"season2Refunded\":(true|false)", "");
+        json = System.Text.RegularExpressions.Regex.Replace(json, ",\"refundedSeason\":-?\d+", "");
         return json;
     }
 
@@ -324,14 +333,15 @@ public static class Season2MigrationTest
         Check("codex: a never-paid entry, found, has its reward to COLLECT as usual",
               collected == CodexPayout.For(found[2]) && Mathf.Approximately(Dust(), dust + collected));
         Check("markers: season 2, version code, refund granted, board generation 3",
-              PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 2 && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season2VersionCode
+              PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == SeasonConfig.CurrentSeason && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season3VersionCode
               && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 1 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3);
         Check("message: flagged with the refund", Season2Migration.PopupPending && Season2Migration.PopupAmount == refund);
         Check("message text: \"+N STARDUST REFUNDED\"", SeasonConfig.RefundLine(12345) == "+12,345 STARDUST REFUNDED");
         var snap = ProgressSnapshot.Capture(1);
         Check("cloud save: the snapshot carries season 2, the version code and the refund mark",
-              snap.season == 2 && snap.lastVersionCode == SeasonConfig.Season2VersionCode && snap.season2Refunded
-              && snap.ToJson().Contains("\"season\":2") && snap.ToJson().Contains("\"season2Refunded\":true"));
+              snap.season == SeasonConfig.CurrentSeason && snap.lastVersionCode == SeasonConfig.Season3VersionCode && snap.season2Refunded
+              && snap.refundedSeason == SeasonConfig.CurrentSeason
+              && snap.ToJson().Contains("\"season\":" + SeasonConfig.CurrentSeason) && snap.ToJson().Contains("\"season2Refunded\":true"));
         Check("backup: the pre-migration Season 1 save is kept for the first cloud merge",
               Season2Migration.LoadS1Backup("") != null && Season2Migration.LoadS1Backup("").boughtShips.Contains(5));
         LeaderboardService.MigrateSeason();
@@ -347,7 +357,7 @@ public static class Season2MigrationTest
               boot == Season2Migration.BootResult.AlreadyCurrent && Owns(2) && RunScore.SavedBest == 77 && Dust() == dustNow && !Season2Migration.PopupPending);
         // An old version code on the device (an earlier build stamped one) still migrates.
         SeedOldSave();
-        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season2VersionCode - 1);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode - 1);
         Check("a save whose last version is below the threshold migrates", Season2Migration.RunAtBoot() == Season2Migration.BootResult.Migrated
               && Mathf.Approximately(Dust(), 1000f + refund));
     }
@@ -407,13 +417,13 @@ public static class Season2MigrationTest
         Check("tutorial, cloud: a Season 1 save restored on a new device is migrated with the tutorial not done",
               tutOutcome.migrated && tutS1Cloud.hasDoneTut && !tutRestored.hasDoneTut);
         // Season 2 progress that passed the cold open again, meeting the Season 1 save: still passed, either way round.
-        var tutS2Done = Snap(1000, 800f, new[] { 1, 2 }, null, 2, true);
+        var tutS2Done = Snap(1000, 800f, new[] { 1, 2 }, null, SeasonConfig.CurrentSeason, true);
         var tutS2Local = Season2Migration.Merge(tutS2Done, tutS1Cloud, null, out tutOutcome);
         var tutS2Cloud = Season2Migration.Merge(tutS1Cloud, tutS2Done, null, out tutOutcome);
         Check("tutorial, cloud: a tutorial passed in Season 2 survives the merge with a Season 1 save",
               tutS2Local.hasDoneTut && tutS2Cloud.hasDoneTut);
         // Season 2 progress that has NOT passed it yet (this device migrated at launch): the Season 1 flag never comes back.
-        var tutS2New = Snap(1000, 800f, new[] { 1, 2 }, null, 2, true);
+        var tutS2New = Snap(1000, 800f, new[] { 1, 2 }, null, SeasonConfig.CurrentSeason, true);
         tutS2New.hasDoneTut = false;
         var tutNewLocal = Season2Migration.Merge(tutS2New, tutS1Cloud, null, out tutOutcome);
         var tutNewCloud = Season2Migration.Merge(tutS1Cloud, tutS2New, null, out tutOutcome);
@@ -434,18 +444,18 @@ public static class Season2MigrationTest
 
     static void ThresholdAndAboveUntouched()
     {
-        foreach (int code in new[] { SeasonConfig.Season2VersionCode, SeasonConfig.Season2VersionCode + 7 })
+        foreach (int code in new[] { SeasonConfig.Season3VersionCode, SeasonConfig.Season3VersionCode + 7 })
         {
             SeedOldSave();
             PlayerPrefs.SetInt(Season2Migration.LastVersionKey, code);
             var r = Season2Migration.RunAtBoot();
             Check("version " + code + " (threshold or above): untouched", r == Season2Migration.BootResult.AlreadyCurrent
                   && DustShips.All(Owns) && OwnedSkinCount() == Skins.Length && Dust() == 1000f && RunScore.SavedBest == 5000
-                  && !Season2Migration.PopupPending && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 2);
+                  && !Season2Migration.PopupPending && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == SeasonConfig.CurrentSeason);
         }
         SeedOldSave();
-        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 2);
-        Check("a save already stamped Season 2: untouched", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
+        Check("a save already stamped with the current season: untouched", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent
               && DustShips.All(Owns) && Dust() == 1000f && !Season2Migration.PopupPending);
     }
 
@@ -455,7 +465,7 @@ public static class Season2MigrationTest
         var r = Season2Migration.RunAtBoot();
         Check("fresh install: no migration, no refund, no message, stamped Season 2",
               r == Season2Migration.BootResult.FreshInstall && Dust() == 0f && !Season2Migration.PopupPending
-              && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 2 && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 0);
+              && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == SeasonConfig.CurrentSeason && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 0);
         Check("fresh install: no message is queued on the home screen", Season2Popup.TryQueue(BackNavigator.HomeScene) == null);
         Check("fresh install: the next launch is already current", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent);
     }
@@ -464,13 +474,13 @@ public static class Season2MigrationTest
     {
         var current = Snap(5, 10f, new[] { 1 });
         var parsed = Parse(current.ToJson());
-        Check("parse: a Season 2 blob keeps its markers", parsed.season == 2 && parsed.season2Refunded && parsed.lastVersionCode == SeasonConfig.Season2VersionCode);
+        Check("parse: a Season 2 blob keeps its markers", parsed.season == SeasonConfig.CurrentSeason && parsed.season2Refunded && parsed.lastVersionCode == SeasonConfig.Season3VersionCode);
         var old = Parse("{\"schemaVersion\":1,\"savedAtUtc\":5,\"currency\":12,\"boughtShips\":[1,3],\"hasDoneTut\":true}");
         Check("parse: a blob from before Season 2 (no season field) is Season 1, behind, not refunded",
               old.season == 0 && Season2Migration.EffectiveSeason(old) == 1 && Season2Migration.IsBehind(old) && !Season2Migration.RefundSettled(old));
         var rewritten = Parse(OldJson(Snap(5, 10f, new[] { 1 })));
         Check("parse: a Season 2 blob rewritten by an older build (fields dropped, board generation 3 kept) is still Season 2 and settled",
-              rewritten.season == 0 && Season2Migration.EffectiveSeason(rewritten) == 2 && Season2Migration.RefundSettled(rewritten));
+              rewritten.season == 0 && Season2Migration.EffectiveSeason(rewritten) == SeasonConfig.CurrentSeason && Season2Migration.RefundSettled(rewritten));
         Check("a snapshot made in code is in the current season", new ProgressSnapshot().season == SeasonConfig.CurrentSeason);
     }
 
@@ -489,7 +499,7 @@ public static class Season2MigrationTest
         Check("restore: a Season 1 cloud save on a fresh device is migrated once (balance + refund, stock, Paragon kept, best cleared)",
               o.migrated && o.refund == r1 && Mathf.Approximately(restored.currency, 500f + r1)
               && restored.boughtShips.SequenceEqual(new[] { 1, Paragon }) && restored.ownedSkins.Length == 0 && restored.bestScore == 0
-              && restored.season == 2 && restored.season2Refunded);
+              && restored.season == SeasonConfig.CurrentSeason && restored.season2Refunded);
         var none = Season2Migration.Merge(null, s1, null, out o);
         Check("restore: no local snapshot at all migrates the same way", o.migrated && Mathf.Approximately(none.currency, 500f + r1));
 
@@ -500,7 +510,7 @@ public static class Season2MigrationTest
               && again.boughtShips.SequenceEqual(new[] { 1, Paragon }) && again.bestScore == 0);
 
         // An old device's newer S1 save (more dust, more ships, a better score) cannot overwrite S2 progress.
-        var s2 = Snap(1000, 800f, new[] { 1, 2 }, new[] { 201 }, 2, true, 300);
+        var s2 = Snap(1000, 800f, new[] { 1, 2 }, new[] { 201 }, SeasonConfig.CurrentSeason, true, 300);
         var newerOld = Parse(OldJson(Snap(999999, 99999f, new[] { 1, 3, 4, 5 }, new[] { 301, 401 }, 1, false, 99999)));
         foreach (bool cloudIsOld in new[] { true, false })
         {
@@ -508,13 +518,13 @@ public static class Season2MigrationTest
             Check("S1 into S2 (" + (cloudIsOld ? "cloud" : "local") + " is the old one, and newer): the S2 marker wins",
                   !o.migrated && o.refund == 0 && Mathf.Approximately(m.currency, 800f)
                   && m.boughtShips.SequenceEqual(new[] { 1, 2 }) && m.ownedSkins.SequenceEqual(new[] { 201 })
-                  && m.bestScore == 300 && m.season == 2 && m.season2Refunded);
+                  && m.bestScore == 300 && m.season == SeasonConfig.CurrentSeason && m.season2Refunded);
         }
 
         // Codex across seasons: the Season 2 side wins, a Season 1 save adds nothing back (only its reward marks and
         // achievement acks, which are kept).
         var f = Found();
-        var s2Codex = Snap(2000, 10f, new[] { 1 }, null, 2, true);
+        var s2Codex = Snap(2000, 10f, new[] { 1 }, null, SeasonConfig.CurrentSeason, true);
         s2Codex.codexSeen = new[] { f[2].id };
         var s1Codex = Snap(1999, 10f, new[] { 1 }, null, 1, false);
         s1Codex.codexSeen = new[] { f[0].id, f[1].id, "music_ember" };
@@ -533,7 +543,7 @@ public static class Season2MigrationTest
                   && m.codexKilled == "" && m.codexHurt == "" && m.fusionLog == "" && m.codexPaid.SequenceEqual(new[] { f[0].id }));
         }
         // Worlds across seasons: the Season 2 side wins, Season 1's worlds (merged by max) never come back.
-        var s2Worlds = Snap(3000, 10f, new[] { 1 }, null, 2, true);
+        var s2Worlds = Snap(3000, 10f, new[] { 1 }, null, SeasonConfig.CurrentSeason, true);
         s2Worlds.highestWorld = 1; s2Worlds.currentWorld = 1; s2Worlds.startWorld = 1;
         var s1Worlds = Snap(2999, 10f, new[] { 1 }, null, 1, false);
         s1Worlds.highestWorld = 5; s1Worlds.currentWorld = 4; s1Worlds.startWorld = 4;
@@ -552,14 +562,14 @@ public static class Season2MigrationTest
         Check("codex: a S1 cloud save restored on a fresh device arrives with a fresh codex (reward marks kept)",
               o.migrated && s1Restored.codexSeen.Length == 0 && s1Restored.codexKilled == "" && s1Restored.fusionLog == ""
               && s1Restored.codexPaid.SequenceEqual(new[] { f[0].id }) && s1Restored.codexNewAck.SequenceEqual(new[] { AchAck }));
-        var s2Pair = Snap(2001, 10f, new[] { 1 }, null, 2, true);
+        var s2Pair = Snap(2001, 10f, new[] { 1 }, null, SeasonConfig.CurrentSeason, true);
         s2Pair.codexSeen = new[] { f[0].id };
         Check("codex: two S2 saves still union their discoveries (ordinary merge)",
               Season2Migration.Merge(s2Codex, s2Pair, null, out o).codexSeen.Length == 2);
 
         // Two Season 2 saves merge exactly as before (ProgressMerge), refund mark ORed.
-        var a = Snap(10, 100f, new[] { 1, 2 }, null, 2, true);
-        var b = Snap(20, 200f, new[] { 1, 3 }, null, 2, false);
+        var a = Snap(10, 100f, new[] { 1, 2 }, null, SeasonConfig.CurrentSeason, true);
+        var b = Snap(20, 200f, new[] { 1, 3 }, null, SeasonConfig.CurrentSeason, false);
         var same = Season2Migration.Merge(a, b, null, out o);
         var plain = ProgressMerge.Merge(a, b);
         Check("S2 + S2: the ordinary merge rules, the refund mark kept", !o.migrated && same.ContentKey() == plain.ContentKey() && same.season2Refunded);
@@ -581,7 +591,7 @@ public static class Season2MigrationTest
         Check("replay: done once (the next merge with that S1 save adds nothing)", o.refund == 0 && Mathf.Approximately(replayAgain.currency, replay.currency));
 
         // A new player's S2 progress (no S1 data, never refunded) signs in to an account whose save is S1.
-        var newPlayer = Snap(70, 40f, new[] { 1 }, null, 2, false);
+        var newPlayer = Snap(70, 40f, new[] { 1 }, null, SeasonConfig.CurrentSeason, false);
         newPlayer.highestWorld = 1;
         var account = Parse(OldJson(Snap(65, 300f, new[] { 1, 3 }, null, 1, false)));
         var joined = Season2Migration.Merge(newPlayer, account, null, out o);
@@ -641,7 +651,7 @@ public static class Season2MigrationTest
         Check("device A: the account's matching Season 1 cloud save adds nothing (no double refund)",
               Mathf.Approximately(Dust(), afterBoot) && !DustShips.Any(Owns));
         Check("device A: the uploaded cloud save is Season 2 and refunded", a.writes.Count > 0
-              && Parse(a.cloudJson).season == 2 && Parse(a.cloudJson).season2Refunded);
+              && Parse(a.cloudJson).season == SeasonConfig.CurrentSeason && Parse(a.cloudJson).season2Refunded);
         Check("device A: the backup is cleared after the first merge", Season2Migration.LoadS1Backup(a.id) == null);
         string s2Cloud = a.cloudJson;
 
@@ -699,7 +709,7 @@ public static class Season2MigrationTest
         Check("message: dismissed once, never again", !Season2Migration.PopupPending && Season2Popup.Current == null
               && Season2Popup.TryQueue(BackNavigator.HomeScene) == null);
         Check("message text is exact", SeasonConfig.PopupMessage ==
-              "Welcome to Season 2! Your stardust has been refunded and the scoreboard has been reset for the new season.");
+              "Welcome to Season 3! Your stardust has been refunded and the scoreboard has been reset for the new season.");
     }
 
     // ---------------------------------------------------------------- boards
@@ -753,7 +763,8 @@ public static class Season2MigrationTest
               && SeasonConfig.AllSharedCollections.Length == 4 && SeasonConfig.AllSharedCollections.Contains("main")
               && SeasonConfig.AllSharedCollections.Contains("power") && SeasonConfig.AllSharedCollections.Contains(SeasonConfig.SharedArchiveMain)
               && SeasonConfig.AllSharedCollections.Contains(SeasonConfig.SharedArchivePower));
-        Check("Season 3 is the scoreboard only: the game season stays 2", SeasonConfig.CurrentSeason == 2 && SeasonConfig.BoardSeason == 3);
+        Check("Season 3 (1.5.0): the game season (economy) and the board season are both 3, native boards unchanged (generation 3)",
+              SeasonConfig.CurrentSeason == 3 && SeasonConfig.BoardSeason == 3 && SeasonConfig.LeaderboardGeneration == 3);
         SharedSeasonRows();
         Check("board generation: LeaderboardBoards follows SeasonConfig", LeaderboardBoards.CurrentSeason == SeasonConfig.LeaderboardGeneration);
     }
@@ -832,21 +843,271 @@ public static class Season2MigrationTest
               && fake.highestWorld == 0 && fake.currentWorld == 0);
     }
 
+// ---------------------------------------------------------------- Season 3 (1.5.0): the economy resets again
+
+    const int S2LastVersion = 10041;   // 1.4.0, the last Season 2 release
+
+    // A Season 2 player updating to 1.5.0: SeedOldSave's purchases, stamped Season 2 with the Season 2 refund granted, and
+    // two dust packs in the IAP ledger (2,500 + 850 = 3,350 bought with money, all in Season 2).
+    static void SeedSeason2Save(bool withPacks = true)
+    {
+        SeedOldSave();
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 2);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, S2LastVersion);
+        PlayerPrefs.SetInt(Season2Migration.RefundedKey, 1);
+        if (!withPacks) return;
+        PlayerPrefs.SetInt(IapDustLedger.ResetSeasonKey, 2);
+        IapDustLedger.Store(new[] { IapDustLedger.Entry(IapDustLedger.IdOf("s3-pack-a"), 2500, 2), IapDustLedger.Entry(IapDustLedger.IdOf("s3-pack-b"), 850, 2) });
+    }
+
+    // The documented formula, written out (not SeasonRefund): money dust spent at 100%, the rest at 65%, rounded down.
+    static long Formula(long spent, long packs)
+    {
+        long money = Math.Min(spent, Math.Max(0L, packs));
+        return money + (spent - money) * 65 / 100;
+    }
+
+    static void Season3Reset()
+    {
+        // ---- a Season 2 save with real-money packs ----
+        SeedSeason2Save();
+        long spent = ExpectedSpent();
+        long refund = Formula(spent, 3350);
+        Check("S3 refund: a Season 2 save is behind the current season (so it is reset once)",
+              SeasonConfig.CurrentSeason == 3 && Season2Migration.IsBehind(ProgressSnapshot.Capture(1)));
+        var result = Season2Migration.RunAtBoot();
+        Check("S3: a Season 2 save is reset once", result == Season2Migration.BootResult.Migrated);
+        Check("S3 refund: balance 1000 + 3,350 of pack dust at 100% + 65% of the rest of the " + spent + " spent = " + (1000 + refund) + " (got " + Dust() + ")",
+              spent > 3350 && Mathf.Approximately(Dust(), 1000f + refund));
+        Check("S3: dust ships, colours, boosters back to stock, starter kept, the flown ship is the starter",
+              !DustShips.Any(Owns) && Owns(ShipId.Starter) && OwnedSkinCount() == 0 && PlayerPrefs.GetInt(ShipId.SelectedKey, 0) == ShipId.Starter
+              && Boosters.AllKeys.Where(k => k.Contains("Bought") || k.Contains("Used")).All(k => PlayerPrefs.GetInt(k, 0) == 0));
+        Check("S3: records go like Season 2 (best score, bests, queues, shared cache), the codex is fresh, the worlds are back to Space",
+              RunScore.SavedBest == 0 && LeaderboardService.LocalBest(false) == 0 && LeaderboardService.LocalBest(true) == 0
+              && !PlayerPrefs.HasKey(LeaderboardService.PendingKey) && !PlayerPrefs.HasKey(SharedLeaderboardService.CachePrefix + "0_0")
+              && !PlayerPrefs.HasKey(Codex.PrefsKey) && !PlayerPrefs.HasKey(ProgressSnapshot.HighestWorldKey) && PlayerStartWorld.Highest == 0);
+        Check("S3 kept: the IAP Paragon (owned), Remove Ads, the codex reward marks",
+              Owns(Paragon) && ShipId.IsOwned(Paragon) && AdFree.IsActive && PlayerPrefs.GetString(Codex.PaidKey, "") == Found()[0].id);
+        Check("S3 kept: every dust pack in the IAP ledger (lifetime 3,350), since-reset back to 0, reset season 3",
+              IapDustLedger.LifetimeDust == 3350 && IapDustLedger.SinceResetDust == 0 && IapDustLedger.ResetSeason == 3);
+        Check("S3 markers: season 3, the 1.5.0 version code, refunded for season 3, board generation unchanged (3), journal cleared",
+              PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 3 && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season3VersionCode
+              && PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0) == 3 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3
+              && PlayerPrefs.GetInt(Season2Migration.PendingKey, 0) == 0);
+        var snap = ProgressSnapshot.Capture(1);
+        Check("S3 cloud save: the snapshot carries season 3, refundedSeason 3 and the ledger", snap.season == 3 && snap.refundedSeason == 3
+              && snap.iapResetSeason == 3 && snap.IapDustLifetime == 3350 && snap.ToJson().Contains("\"refundedSeason\":3"));
+        Check("S3 message: flagged with the refund, and it says SEASON 3",
+              Season2Migration.PopupPending && Season2Migration.PopupAmount == refund && SeasonConfig.PopupTitle == "SEASON 3"
+              && SeasonConfig.PopupMessage.StartsWith("Welcome to Season 3!"));
+
+        // Once: the next launch changes nothing, even after new purchases, a new pack and a new best.
+        PlayerPrefs.SetString(ShipId.OwnedKey(2), "True");
+        PlayerPrefs.SetInt(RunScore.BestScoreKey, 77);
+        IapDustLedger.Record("s3-pack-new", 1000);
+        float dustNow = Dust();
+        Season2Migration.PopupShown();
+        for (int launch = 0; launch < 3; launch++)
+        {
+            var again = Season2Migration.RunAtBoot();
+            Check("S3 once: launch " + (launch + 1) + " after the reset changes nothing",
+                  again == Season2Migration.BootResult.AlreadyCurrent && Owns(2) && RunScore.SavedBest == 77 && Dust() == dustNow && !Season2Migration.PopupPending);
+        }
+
+        // ---- no packs: exactly Season 2's formula ----
+        SeedSeason2Save(false);
+        Season2Migration.RunAtBoot();
+        Check("S3 refund (no real-money dust): exactly floor(spent x 65 / 100), like Season 2",
+              Mathf.Approximately(Dust(), 1000f + ExpectedRefund()) && ExpectedRefund() == ExpectedSpent() * 65 / 100);
+        Season2Migration.PopupShown();
+
+        // ---- a Season 1 save that skipped Season 2 goes straight to Season 3, one refund ----
+        SeedOldSave();
+        Season2Migration.RunAtBoot();
+        Check("S3: a Season 1 save (no marker) is reset once, straight to Season 3, one refund",
+              Mathf.Approximately(Dust(), 1000f + ExpectedRefund()) && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 3
+              && Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent && Mathf.Approximately(Dust(), 1000f + ExpectedRefund()));
+        Season2Migration.PopupShown();
+
+        // ---- a Season 3 device (1.5.0 already ran) is untouched ----
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        Check("S3: a save already stamped Season 3 is untouched", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent
+              && DustShips.All(Owns) && Dust() == 1000f && !Season2Migration.PopupPending);
+
+        // ---- the codex songs re-open and the ledger tags purchases with season 3 ----
+        ClearAll();
+        Check("S3: a song's pay id is tagged @s3 and a new dust-pack purchase is recorded in season 3",
+              CodexPayout.SongPayId("music_x") == "music_x@s3" && IapDustLedger.Record("s3-tag", 100) && IapDustLedger.Load()[0].EndsWith(":3"));
+    }
+
+    static void Season3FreshInstall()
+    {
+        ClearAll();
+        var r = Season2Migration.RunAtBoot();
+        Check("S3 fresh install: stamped Season 3, no refund, no popup, nothing journaled",
+              r == Season2Migration.BootResult.FreshInstall && Dust() == 0f && !Season2Migration.PopupPending
+              && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 3 && PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0) == 0
+              && PlayerPrefs.GetInt(Season2Migration.PendingKey, 0) == 0);
+        Check("S3 fresh install: no message on the home screen, and the next launch is current",
+              Season2Popup.TryQueue(BackNavigator.HomeScene) == null && Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent);
+    }
+
+    // The process dies after the journal is on disk (and, in the second case, after the reset was applied but before
+    // the stamp): the next launch replays the reset from the journal and ends in the same state, one refund.
+    static void Season3CrashMidReset()
+    {
+        foreach (bool applied in new[] { false, true })
+        {
+            SeedSeason2Save();
+            long refund = Formula(ExpectedSpent(), 3350);
+            Season2Migration.TestCrashAfterJournal = () => { throw new InvalidOperationException("simulated crash"); };
+            bool crashed = false;
+            try { Season2Migration.RunAtBoot(); }
+            catch (InvalidOperationException) { crashed = true; }
+            Season2Migration.TestCrashAfterJournal = null;
+            Check("S3 crash (" + (applied ? "reset applied, stamp lost" : "journal only") + "): the journal is on disk, nothing else changed",
+                  crashed && PlayerPrefs.GetInt(Season2Migration.PendingKey, 0) == 1 && PlayerPrefs.HasKey(Season2Migration.S1BackupKey)
+                  && Dust() == 1000f && DustShips.All(Owns) && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 2);
+            if (applied)
+            {
+                // what a launch that died after Apply left behind: the reset and the refund applied, no stamp
+                var half = Season2Migration.LoadS1Backup("");
+                Season2Migration.Migrate(half);
+                half.Apply();
+                PlayerPrefs.SetInt(Season2Migration.SeasonKey, 2);
+                PlayerPrefs.SetInt(Season2Migration.LastVersionKey, S2LastVersion);
+                Check("S3 crash: the half-applied state is the reset one", Mathf.Approximately(Dust(), 1000f + refund) && !DustShips.Any(Owns));
+            }
+            var resumed = Season2Migration.RunAtBoot();
+            Check("S3 crash (" + (applied ? "applied" : "journal only") + "): the next launch finishes the reset",
+                  resumed == Season2Migration.BootResult.Migrated && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 3
+                  && PlayerPrefs.GetInt(Season2Migration.PendingKey, 0) == 0 && PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0) == 3);
+            Check("S3 crash (" + (applied ? "applied" : "journal only") + "): exactly ONE refund (balance " + (1000 + refund) + ", got " + Dust() + "), the message shows it once",
+                  Mathf.Approximately(Dust(), 1000f + refund) && !DustShips.Any(Owns) && Owns(Paragon) && AdFree.IsActive
+                  && Season2Migration.PopupPending && Season2Migration.PopupAmount == refund);
+            Check("S3 crash: a third launch changes nothing", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent && Mathf.Approximately(Dust(), 1000f + refund));
+            Season2Migration.PopupShown();
+        }
+    }
+
+    static void Season3CloudMerges()
+    {
+        Season2Migration.MergeOutcome o;
+        string pack = IapDustLedger.Entry(IapDustLedger.IdOf("s3-cloud-pack"), 3000, 2);
+        var s2Cloud = Snap(100, 800f, new[] { 1, 2, 3, Paragon }, new[] { 201, 301 }, 2, false, 5000);
+        s2Cloud.season2Refunded = true;   // Season 2's refund; not this season's
+        s2Cloud.adFree = true;
+        s2Cloud.iapDustPurchases = new[] { pack };
+        s2Cloud.iapResetSeason = 2;
+        long spent = Season2Migration.SpentOf(s2Cloud).Total;
+        long refund = Formula(spent, 3000);
+        Check("S3 cloud: the Season 2 account save is behind, its Season 2 refund mark does not settle Season 3",
+              Season2Migration.IsBehind(s2Cloud) && !Season2Migration.RefundSettled(s2Cloud) && spent > 3000);
+
+        // A reinstall (a fresh device, stamped Season 3 at launch) restores the Season 2 cloud save: reset once.
+        var restored = Season2Migration.Merge(new ProgressSnapshot(), s2Cloud, null, out o);
+        Check("S3 cloud: restoring a Season 2 account on a fresh device resets it once, with the refund",
+              o.migrated && o.refund == refund && Mathf.Approximately(restored.currency, 800f + refund)
+              && restored.boughtShips.SequenceEqual(new[] { 1, Paragon }) && restored.ownedSkins.Length == 0 && restored.bestScore == 0
+              && restored.season == 3 && restored.refundedSeason == 3);
+        Check("S3 cloud: Remove Ads, Paragon and every pack are kept (lifetime 3,000), since-reset is 0",
+              restored.adFree && restored.IapDustLifetime == 3000 && restored.IapDustSinceReset == 0 && restored.iapResetSeason == 3);
+        var none = Season2Migration.Merge(null, s2Cloud, null, out o);
+        Check("S3 cloud: no local save at all resets the same way", o.migrated && Mathf.Approximately(none.currency, 800f + refund));
+
+        // The same account merged again (any device uploading its Season 2 save): never a second refund.
+        var again = Season2Migration.Merge(restored, s2Cloud, null, out o);
+        Check("S3 cloud: the Season 2 save arriving again pays nothing and strips nothing back in",
+              !o.migrated && o.refund == 0 && Mathf.Approximately(again.currency, restored.currency)
+              && again.boughtShips.SequenceEqual(new[] { 1, Paragon }) && again.bestScore == 0);
+        var newerOld = Snap(999999, 99999f, new[] { 1, 3, 4, 5 }, new[] { 301, 401 }, 2, false, 99999);
+        newerOld.season2Refunded = true;
+        foreach (bool cloudIsOld in new[] { true, false })
+        {
+            var m = cloudIsOld ? Season2Migration.Merge(restored, newerOld, null, out o) : Season2Migration.Merge(newerOld, restored, null, out o);
+            Check("S3 cloud: a newer Season 2 save on another device (" + (cloudIsOld ? "cloud" : "local") + " is the old one) cannot overwrite the reset",
+                  !o.migrated && o.refund == 0 && Mathf.Approximately(m.currency, restored.currency) && m.boughtShips.SequenceEqual(new[] { 1, Paragon })
+                  && m.bestScore == 0 && m.season == 3 && m.refundedSeason == 3);
+        }
+
+        // A Season 3 save restored on a fresh device: nothing to reset.
+        var s3Restore = Season2Migration.Merge(new ProgressSnapshot(), restored, null, out o);
+        Check("S3 cloud: a Season 3 account restored on a fresh device is not reset again", !o.migrated && o.refund == 0
+              && Mathf.Approximately(s3Restore.currency, restored.currency));
+        var s3Json = Parse(restored.ToJson());
+        Check("S3 cloud: the markers survive the JSON round trip", s3Json.season == 3 && s3Json.refundedSeason == 3 && s3Json.iapResetSeason == 3);
+        var rewritten = Parse(OldJson(restored));
+        Check("S3 cloud: a Season 3 blob rewritten by an older build (season fields dropped, the ledger's reset season kept) is still Season 3 and settled",
+              rewritten.season == 0 && Season2Migration.EffectiveSeason(rewritten) == 3 && Season2Migration.RefundSettled(rewritten));
+
+        // Reconcile (CloudSync) goes through the same merge, same account and a switch.
+        bool switched;
+        var viaReconcile = CloudSync.Reconcile(new ProgressSnapshot(), s2Cloud, "acc", "acc", new AccountBackups(), 1, out switched);
+        Check("S3 CloudSync.Reconcile resets a Season 2 cloud save once", !switched && Mathf.Approximately(viaReconcile.currency, 800f + refund));
+
+        // End to end through CloudSync: a Season 2 device updates (reset at launch), then meets its own Season 2 cloud save.
+        SeedSeason2Save();
+        var cloudJson = ProgressSnapshot.Capture(10).ToJson();
+        Season2Migration.RunAtBoot();
+        float afterBoot = Dust();
+        var acct = new Account { cloudJson = cloudJson };
+        Launch(acct, 500000);
+        Check("S3 device A: the account's matching Season 2 cloud save adds nothing (no double refund) and nothing comes back",
+              Mathf.Approximately(Dust(), afterBoot) && !DustShips.Any(Owns) && Owns(Paragon));
+        Check("S3 device A: the uploaded cloud save is Season 3 and refunded", acct.writes.Count > 0 && Parse(acct.cloudJson).season == 3 && Parse(acct.cloudJson).refundedSeason == 3);
+        string s3Cloud = acct.cloudJson;
+        ClearAll();
+        Season2Migration.RunAtBoot();
+        Launch(new Account { cloudJson = s3Cloud }, 600000);
+        Check("S3 device B: a fresh install restores the Season 3 cloud save as is (same balance, no refund, no message)",
+              Mathf.Approximately(Dust(), afterBoot) && !Season2Migration.PopupPending && Owns(Paragon) && AdFree.IsActive);
+        ClearAll();
+        Season2Migration.RunAtBoot();
+        Launch(new Account { cloudJson = cloudJson }, 700000);
+        Check("S3 device C: a fresh install restoring the old Season 2 cloud save is reset once, with the message",
+              Mathf.Approximately(Dust(), 1000f + Formula(ExpectedSpent(), 3350)) && !DustShips.Any(Owns) && Owns(Paragon)
+              && Season2Migration.PopupPending && Season2Migration.PopupAmount == Formula(ExpectedSpent(), 3350));
+        Season2Migration.PopupShown();
+    }
+
+    static void Season3Refund()
+    {
+        var s = new ProgressSnapshot { boughtShips = new[] { 1 }, boostClearBought = 1 };
+        Check("S3 refund: no packs, 200 spent -> 65% = 130 (Season 2's rounding)", Season2Migration.RefundFor(s) == 130);
+        s.iapDustPurchases = new[] { IapDustLedger.Entry(IapDustLedger.IdOf("cap"), 5000, 3) };
+        s.iapResetSeason = 3;
+        Check("S3 refund: pack dust at 100%, never more than was spent (200 spent, 5,000 bought -> 200)", Season2Migration.RefundFor(s) == 200);
+        s = new ProgressSnapshot { boughtShips = new[] { 1, 2, 3 }, boostClearBought = 1, boostRushBought = 2 };
+        long spent = Season2Migration.SpentOf(s).Total;
+        s.iapDustPurchases = new[] { IapDustLedger.Entry(IapDustLedger.IdOf("part"), 1000, 2) };
+        s.iapResetSeason = 2;
+        Check("S3 refund: 1,000 of pack dust at 100% + 65% of the other " + (spent - 1000) + ", rounded down",
+              spent > 1000 && Season2Migration.RefundFor(s) == 1000 + (spent - 1000) * 65 / 100);
+        s.iapResetSeason = 3;   // the pack was bought before the last reset: it was already refunded then
+        Check("S3 refund: packs from before the last reset are not counted again", Season2Migration.RefundFor(s) == spent * 65 / 100);
+        s = new ProgressSnapshot { boughtShips = new[] { 1, Paragon } };
+        Check("S3 refund: the IAP Paragon hull is kept and not refunded", Season2Migration.RefundFor(s) == 0);
+        Check("S3 policy constants: 100% of money dust, 65% of the rest, Season 2's 65% kept as history",
+              SeasonRefund.PurchasedPercent == 100 && SeasonConfig.EarnedRefundPercent == 65 && SeasonConfig.RefundPercent == 65);
+    }
+
     // ---------------------------------------------------------------- release gate
 
     static void ReleaseGate()
     {
-        var android = SeasonConfig.ReleaseProblems(false, SeasonConfig.Season2VersionCode);
+        var android = SeasonConfig.ReleaseProblems(false, SeasonConfig.Season3VersionCode);
         Check("release gate (Android): flags exactly the Play Games ids still holding placeholders",
               android.Count == (SeasonConfig.IsPlaceholder(SeasonConfig.PlayGamesBoardIds.TopScore) ? 1 : 0)
                              + (SeasonConfig.IsPlaceholder(SeasonConfig.PlayGamesBoardIds.BoostedRuns) ? 1 : 0));
         Check("release gate: a version code below the threshold is refused",
-              SeasonConfig.ReleaseProblems(false, SeasonConfig.Season2VersionCode - 1).Count == android.Count + 1);
-        var ios = SeasonConfig.ReleaseProblems(true, SeasonConfig.Season2VersionCode);
+              SeasonConfig.ReleaseProblems(false, SeasonConfig.Season3VersionCode - 1).Count == android.Count + 1);
+        var ios = SeasonConfig.ReleaseProblems(true, SeasonConfig.Season3VersionCode);
         Check("release gate (iOS): blocked until the Game Center boards are confirmed created",
               ios.Count == (SeasonConfig.GameCenterBoardsCreated ? 0 : 1));
         Check("release gate: passes on both platforms (new Play Games boards set, Game Center boards exist)",
               android.Count == 0 && ios.Count == 0 && SeasonConfig.GameCenterBoardsCreated);
-        Check("Season 2 is the release after 10034 (the release step confirms it)", SeasonConfig.Season2VersionCode == 10035);
+        Check("Season 3 is 1.5.0, version code 10042 (the release step confirms it); Season 2's code is history", SeasonConfig.Season3VersionCode == 10042 && SeasonConfig.Season2VersionCode == 10035);
     }
 }

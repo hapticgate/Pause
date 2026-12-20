@@ -289,6 +289,7 @@ public sealed class CloudSync
             // same-account merge), so on a switch it is set to exactly the incoming account's, or the previous account's
             // granted refund would be captured into this one and settle (suppress) its own refund.
             PlayerPrefs.SetInt(Season2Migration.RefundedKey, result.season2Refunded ? 1 : 0);
+            PlayerPrefs.SetInt(Season2Migration.RefundedSeasonKey, result.refundedSeason);
         }
         FusionDiscoveryStore.Reload();
         AchievementMigration.AfterCloudApply();   // merged counters / owned state may unlock more

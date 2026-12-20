@@ -221,7 +221,7 @@ public static class IapDustLedgerTest
               IapDustLedger.Union(new[] { b }, new[] { bOdd }).SequenceEqual(IapDustLedger.Union(new[] { bOdd }, new[] { b })) &&
               IapDustLedger.Lifetime(IapDustLedger.Union(new[] { b }, new[] { bOdd })) == 2500);
 
-        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season2VersionCode);
+        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season3VersionCode);
         try
         {
             Season2Migration.MergeOutcome outcome;
@@ -234,7 +234,7 @@ public static class IapDustLedgerTest
 
     static void Season2KeepsLifetime()
     {
-        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season2VersionCode);
+        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season3VersionCode);
         try
         {
             // Purchases recorded before the reset (season-1 tags; a real Season 1 save has none, the ledger is new).
@@ -247,9 +247,13 @@ public static class IapDustLedgerTest
 
             long plainRefund = Season2Migration.Migrate(plain);
             long refund = Season2Migration.Migrate(withIap);
-            Check("Season 2 refund is unchanged by the ledger (65% of spent)",
-                  refund == plainRefund && refund == Season2Migration.SpentOf(Season2Migration.FakeOldSave()).Total * 65 / 100 &&
-                  Mathf.Approximately(withIap.currency, plain.currency));
+            // Season 3 refund policy: the pack dust that was spent comes back at 100%, the rest at 65% (a save with no
+            // ledger entries, every Season 1 save, is exactly Season 2's floor(spent x 65 / 100)).
+            long spentFake = Season2Migration.SpentOf(Season2Migration.FakeOldSave()).Total;
+            Check("no ledger: the refund is 65% of spent, rounded down (Season 2's formula)", plainRefund == spentFake * 65 / 100);
+            Check("ledger: 3,350 of pack dust at 100%, the rest of the spend at 65%",
+                  spentFake > 3350 && refund == 3350 + (spentFake - 3350) * 65 / 100 && refund > plainRefund
+                  && Mathf.Approximately(withIap.currency, plain.currency + (refund - plainRefund)));
             Check("Season 2: lifetime kept, every entry kept", withIap.IapDustLifetime == 3350 && withIap.iapDustPurchases.Length == 2);
             Check("Season 2: since-reset zeroed", withIap.IapDustSinceReset == 0 && withIap.iapResetSeason == SeasonConfig.CurrentSeason);
 
@@ -358,7 +362,7 @@ public static class IapDustLedgerTest
 
     static void Season2MergeRestoresPackDust()
     {
-        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season2VersionCode);
+        SeasonConfig.OverrideRunningVersionCodeForTests(SeasonConfig.Season3VersionCode);
         try
         {
             string x = IapDustLedger.Entry(IapDustLedger.IdOf("s1-x"), 850, 1);
@@ -384,11 +388,13 @@ public static class IapDustLedgerTest
             var c1 = Season2Migration.FakeOldSave(); c1.savedAtUtc = 20;
             var both = Season2Migration.Merge(l1, c1, null, out o);
             long bothRefund = o.refund;
+            long spentBoth = Season2Migration.SpentOf(Season2Migration.FakeOldSave()).Total;
+            long packExtra = SeasonRefund.Lines(spentBoth, 850, 65).Total - spentBoth * 65 / 100;   // 850 at 100% instead of 65%
             var l1b = Season2Migration.FakeOldSave(); l1b.savedAtUtc = 10;
             var c1b = Season2Migration.FakeOldSave(); c1b.savedAtUtc = 20;
             var bothBase = Season2Migration.Merge(l1b, c1b, null, out o);
-            Check("both Season 1: the refund is unchanged and the pack added once",
-                  bothRefund == o.refund && Mathf.Approximately(both.currency, bothBase.currency + 850f));
+            Check("both Season 1: the pack is added once and refunded at 100% (the rest unchanged)",
+                  bothRefund == o.refund + packExtra && Mathf.Approximately(both.currency, bothBase.currency + 850f + packExtra));
 
             // Separate histories: both balances are summed, so the old side's pack is already in it (no top-up).
             var fresh = new ProgressSnapshot { savedAtUtc = 300, currency = 500f, hasDoneTut = true };
@@ -397,7 +403,7 @@ public static class IapDustLedgerTest
             var freshBase = new ProgressSnapshot { savedAtUtc = 300, currency = 500f, hasDoneTut = true };
             var sepBase = Season2Migration.Merge(freshBase, oldBase, null, out o);
             Check("separate histories: rule, and no second payment of the old side's pack",
-                  o.rule == "separate histories" && Mathf.Approximately(sep.currency, sepBase.currency));
+                  o.rule == "separate histories" && Mathf.Approximately(sep.currency, sepBase.currency + packExtra));
 
             // This device's own Season 1 replay: the cloud's pack is added only when its balance did not win.
             var localS1 = Season2Migration.FakeOldSave(); localS1.savedAtUtc = 150;
@@ -406,13 +412,13 @@ public static class IapDustLedgerTest
             var cloudOlderBase = Season2Migration.FakeOldSave(); cloudOlderBase.savedAtUtc = 50;
             var r1 = Season2Migration.Merge(migrated, cloudOlder, localS1, out o);
             var r1Base = Season2Migration.Merge(migrated, cloudOlderBase, localS1, out o);
-            Check("replay, cloud older: its pack is added once", o.usedS1Backup && Mathf.Approximately(r1.currency, r1Base.currency + 850f));
+            Check("replay, cloud older: its pack is added once (and refunded at 100%)", o.usedS1Backup && Mathf.Approximately(r1.currency, r1Base.currency + 850f + packExtra));
             var cloudNewer = Season2Migration.FakeOldSave(); cloudNewer.savedAtUtc = 900; cloudNewer.iapDustPurchases = new[] { x };
             var cloudNewerBase = Season2Migration.FakeOldSave(); cloudNewerBase.savedAtUtc = 900;
             var r2 = Season2Migration.Merge(migrated, cloudNewer, localS1, out o);
             var r2Base = Season2Migration.Merge(migrated, cloudNewerBase, localS1, out o);
-            Check("replay, cloud newer: its balance already holds the pack, nothing added twice",
-                  Mathf.Approximately(r2.currency, r2Base.currency));
+            Check("replay, cloud newer: its balance already holds the pack, nothing added twice (only the refund difference)",
+                  Mathf.Approximately(r2.currency, r2Base.currency + packExtra));
         }
         finally { SeasonConfig.OverrideRunningVersionCodeForTests(null); }
     }

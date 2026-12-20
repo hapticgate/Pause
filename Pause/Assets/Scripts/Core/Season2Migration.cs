@@ -2,10 +2,18 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The one-time Season 2 migration (SeasonConfig, docs/season-2-boards.md).
+// The one-time season reset (SeasonConfig, docs/season-2-boards.md, docs/season-3-board.md). It ran for Season 2 and runs
+// again for Season 3 (1.5.0): the class keeps its Season 2 name, everything below reads "Season 1" as "the season
+// before the current one" (a Season 2 save in 1.5.0) and "Season 2" as the current season (Season 3).
+//
+// SEASON 3. Same rules, one difference in the refund (SeasonRefund): real-money star dust spent (IapDustLedger, the packs
+// bought since the last reset) comes back at 100%, the rest of the spend at 65% rounded down. The reset is journaled
+// (RunAtBoot: the pre-reset save and a pending mark go to disk first) so a crash mid-reset replays it and never pays
+// twice. "Refund granted" is refundedSeason >= CurrentSeason (season2Refunded is Season 2's and stays set). Everything
+// real money bought is kept, exactly as in Season 2.
 //
 // WHO. Only progress that is still in Season 1: a save whose last-run version code is below
-// SeasonConfig.Season2VersionCode, or that has no version marker at all (every existing player: the marker is new)
+// SeasonConfig.Season3VersionCode (Season 2: Season2VersionCode), or that has no version marker at all (every existing player: the marker is new)
 // but does have save data (HasData: real progress, or at least the finished tutorial). A save at or above the
 // threshold, or already stamped Season 2, is untouched. A fresh install (no save data) is only stamped Season 2:
 // no refund, no popup.
@@ -74,15 +82,19 @@ public static class Season2Migration
     public const string SeasonKey = "season_current";
     public const string LastVersionKey = "season_lastVersionCode";
     public const string RefundedKey = "season_s2Refunded";
+    // The season of the last refund this account was paid (max-merged): RefundedKey is Season 2's mark and stays set.
+    public const string RefundedSeasonKey = "season_refundedSeason";
     // Device-local.
     public const string PopupPendingKey = "season_s2PopupPending";
     public const string PopupAmountKey = "season_s2PopupAmount";
     public const string S1BackupKey = "season_s1Backup";
     public const string S1BackupAccountKey = "season_s1BackupAccount";
+    // 1 from the moment the reset's journal is on disk until the reset has finished (RunAtBoot).
+    public const string PendingKey = "season_migrationPending";
 
     public static readonly string[] AllKeys =
     {
-        SeasonKey, LastVersionKey, RefundedKey, PopupPendingKey, PopupAmountKey, S1BackupKey, S1BackupAccountKey,
+        SeasonKey, LastVersionKey, RefundedKey, RefundedSeasonKey, PopupPendingKey, PopupAmountKey, S1BackupKey, S1BackupAccountKey, PendingKey,
     };
 
     // ---------------------------------------------------------------- what the save spent
@@ -123,7 +135,10 @@ public static class Season2Migration
         return spent;
     }
 
-    public static long RefundFor(ProgressSnapshot s) { return SpentOf(s).Refund; }
+    // The refund of a reset: real-money dust spent at 100%, the rest of the spend at SeasonConfig.EarnedRefundPercent (65),
+    // rounded down (SeasonRefund.For). A save with no IAP ledger entries (every Season 1 save) is exactly Season 2's
+    // floor(spent x 65 / 100).
+    public static long RefundFor(ProgressSnapshot s) { return SeasonRefund.For(s).Total; }
 
     // ---------------------------------------------------------------- which season a save is in
 
@@ -135,9 +150,11 @@ public static class Season2Migration
     public static int EffectiveSeason(ProgressSnapshot s)
     {
         if (s == null) return SeasonConfig.CurrentSeason;
-        if (s.season >= SeasonConfig.CurrentSeason || s.lastVersionCode >= SeasonConfig.Season2VersionCode
-            || s.leaderboardSeason >= SeasonConfig.LeaderboardGeneration) return SeasonConfig.CurrentSeason;
-        return 1;
+        // iapResetSeason is the season of the last reset and is max-merged by every build that has the IAP ledger, so it
+        // still marks a save as reset after an older build rewrote the blob and dropped `season`.
+        if (s.season >= SeasonConfig.CurrentSeason || s.lastVersionCode >= SeasonConfig.Season3VersionCode
+            || s.iapResetSeason >= SeasonConfig.CurrentSeason) return SeasonConfig.CurrentSeason;
+        return SeasonConfig.CurrentSeason - 1;
     }
 
     public static bool IsBehind(ProgressSnapshot s) { return HasData(s) && EffectiveSeason(s) < SeasonConfig.CurrentSeason; }
@@ -147,7 +164,9 @@ public static class Season2Migration
     public static bool RefundSettled(ProgressSnapshot s)
     {
         if (s == null) return false;
-        return s.season2Refunded || (s.season < SeasonConfig.CurrentSeason && EffectiveSeason(s) >= SeasonConfig.CurrentSeason);
+        // season2Refunded is Season 2's mark and stays true forever: only refundedSeason says THIS season's refund was paid.
+        return s.refundedSeason >= SeasonConfig.CurrentSeason
+               || (s.season < SeasonConfig.CurrentSeason && EffectiveSeason(s) >= SeasonConfig.CurrentSeason);
     }
 
     // ---------------------------------------------------------------- the migration (pure, on a snapshot)
@@ -226,8 +245,15 @@ public static class Season2Migration
         long refund = RefundFor(s);
         ResetToStock(s);
         s.currency = Mathf.Max(0f, s.currency) + refund;
-        s.season2Refunded = true;
+        MarkRefunded(s);
         return refund;
+    }
+
+    // This season's refund was granted: never cleared, merged by max / OR, so no device and no merge pays it twice.
+    static void MarkRefunded(ProgressSnapshot s)
+    {
+        s.season2Refunded = true;
+        s.refundedSeason = Math.Max(s.refundedSeason, SeasonConfig.CurrentSeason);
     }
 
     static void Stamp(ProgressSnapshot s)
@@ -330,7 +356,7 @@ public static class Season2Migration
             // account whose save is still Season 1: separate histories, so both balances, and the one refund.
             long pay = RefundFor(old);
             m.currency = Mathf.Max(0f, current.currency) + Mathf.Max(0f, old.currency) + pay;
-            m.season2Refunded = true;
+            MarkRefunded(m);
             outcome.refund = pay;
             outcome.migrated = true;
             outcome.rule = "separate histories";
@@ -349,38 +375,61 @@ public static class Season2Migration
     {
         int season = PlayerPrefs.GetInt(SeasonKey, 0);
         int last = PlayerPrefs.GetInt(LastVersionKey, 0);
-        if (season >= SeasonConfig.CurrentSeason || last >= SeasonConfig.Season2VersionCode)
+        bool resumed = PlayerPrefs.GetInt(PendingKey, 0) != 0;
+        if (!resumed && (season >= SeasonConfig.CurrentSeason || last >= SeasonConfig.Season3VersionCode))
         {
             StampDevice();
             return BootResult.AlreadyCurrent;
         }
 
-        var local = ProgressSnapshot.Capture(CloudSync.LocalSavedAt());
-        local.season = 0;   // no marker on the device: Season 1 (Capture defaults a missing key to the current season)
-        if (!HasData(local))
+        // CRASH SAFETY. The reset is journaled: the pre-reset save (the same copy the cloud merge replays later) and a
+        // pending mark are written to disk FIRST. Everything after is computed from that copy and applied as absolute
+        // values, so a launch that dies at any point after the journal runs the same reset again and ends in the same
+        // state (the refund is computed from the journal, never from a half-reset save, so it is neither lost nor paid
+        // twice). The pending mark goes in the same save as the final stamp.
+        ProgressSnapshot before = null;
+        if (resumed && ProgressSnapshot.TryParse(PlayerPrefs.GetString(S1BackupKey, ""), out before) != ProgressSnapshot.ParseResult.Ok)
+            before = null;
+        if (before == null)
         {
-            StampDevice();
+            var local = ProgressSnapshot.Capture(CloudSync.LocalSavedAt());
+            local.season = 0;   // no marker on the device: not in this season (Capture defaults a missing key to the current season)
+            if (!HasData(local))
+            {
+                PlayerPrefs.DeleteKey(PendingKey);
+                StampDevice();
+                PrefsSaver.SaveNow();
+                Debug.Log(Tag + "fresh install: stamped season " + SeasonConfig.CurrentSeason + ", nothing to migrate.");
+                return BootResult.FreshInstall;
+            }
+            before = Clone(local);
+            PlayerPrefs.SetString(S1BackupKey, before.ToJson());
+            PlayerPrefs.SetString(S1BackupAccountKey, PlayerPrefs.GetString(CloudSync.LastAccountKey, ""));
+            PlayerPrefs.SetInt(PendingKey, 1);
             PrefsSaver.SaveNow();
-            Debug.Log(Tag + "fresh install: stamped season " + SeasonConfig.CurrentSeason + ", nothing to migrate.");
-            return BootResult.FreshInstall;
+            if (TestCrashAfterJournal != null) TestCrashAfterJournal();
         }
+        else Debug.Log(Tag + "resuming a reset that was interrupted: replaying it from its journal");
 
-        var before = Clone(local);
-        long refund = Migrate(local);
-        PlayerPrefs.SetString(S1BackupKey, before.ToJson());
-        PlayerPrefs.SetString(S1BackupAccountKey, PlayerPrefs.GetString(CloudSync.LastAccountKey, ""));
-        local.Apply();
+        var after = Clone(before);
+        long refund = Migrate(after);
+        after.Apply();
         WipeLocalScores();
         WipeLocalCodex();
         PlayerPrefs.DeleteKey(PlayerStartWorld.HintKey);   // the START WORLD hint shows again when it unlocks again
         WipeLocalTutorial();
         PlayerPrefs.SetInt(RefundedKey, 1);
+        PlayerPrefs.SetInt(RefundedSeasonKey, SeasonConfig.CurrentSeason);
         StampDevice();
         FlagPopup(refund, false);
+        PlayerPrefs.DeleteKey(PendingKey);
         PrefsSaver.SaveNow();
-        Log("migrated this device (last version " + (last > 0 ? last.ToString() : "unknown") + ")", before, local, refund);
+        Log("migrated this device (last version " + (last > 0 ? last.ToString() : "unknown") + ")", before, after, refund);
         return BootResult.Migrated;
     }
+
+    // Tests: runs right after the journal is on disk, to simulate the process dying there (throw from it).
+    public static Action TestCrashAfterJournal;
 
     static void StampDevice()
     {
@@ -526,7 +575,7 @@ public static class Season2Migration
     {
         var spent = SpentOf(before);
         return "dust " + Mathf.FloorToInt(before.currency) + " -> " + Mathf.FloorToInt(after.currency)
-             + " (+" + refund + " = " + SeasonConfig.RefundPercent + "% of " + spent.Total + " spent: ships " + spent.ships
+             + " (+" + refund + " = 100% of the real-money dust + " + SeasonConfig.EarnedRefundPercent + "% of the rest of " + spent.Total + " spent: ships " + spent.ships
              + ", skins " + spent.skins + ", boosters " + spent.boosters + ", limit break " + spent.limitBreak + ")"
              + "; ships " + Ids(before.boughtShips) + " -> " + Ids(after.boughtShips)
              + "; flown " + before.spawnShip + " -> " + after.spawnShip

@@ -139,13 +139,15 @@ public static class CodexCollectAllTest
         seen.AddRange(new[] { songLegacyProof, songLegacyBare, songTaggedPaid, songFresh, songBoss, CodexMusic.ThemeId, "music_from_a_newer_build" });
         paid.AddRange(new[] { songLegacyProof, CodexPayout.SongPayId(songLegacyProof, 1), songLegacyBare, CodexPayout.SongPayId(songTaggedPaid) });
         var songs = new List<string> { songFresh, songBoss };
-        if (SeasonConfig.CurrentSeason == CodexPayout.LegacySongSeason) songs.Add(songLegacyProof);
+        bool legacySeason = SeasonConfig.CurrentSeason == CodexPayout.LegacySongSeason;
+        if (legacySeason) songs.Add(songLegacyProof);
+        else { songs.Add(songLegacyProof); songs.Add(songLegacyBare); }   // Season 3 re-opens every song: only this season's mark pays
         expected[CodexPanel.MusicTab] = CodexMusic.All.Select(t => t.id).Where(songs.Contains).ToList();
 
         ResetSave(seen, paid, log);
-        Check("seeded: the song with a Season 1 proof waits again, the bare legacy mark and this season's mark do not",
-              Codex.IsSongPending(songLegacyProof) == (SeasonConfig.CurrentSeason == CodexPayout.LegacySongSeason) &&
-              !Codex.IsSongPending(songLegacyBare) && !Codex.IsSongPending(songTaggedPaid) && Codex.IsSongPending(songFresh));
+        Check("seeded: the song with a Season 1 proof waits again, the bare legacy mark waits too unless it is this season's (Season 3 re-opens them), this season's mark never does",
+              Codex.IsSongPending(songLegacyProof) &&
+              Codex.IsSongPending(songLegacyBare) == !legacySeason && !Codex.IsSongPending(songTaggedPaid) && Codex.IsSongPending(songFresh));
         Check("seeded: the codex theme (worth 0) and unknown ids are never pending",
               !Codex.IsSongPending(CodexMusic.ThemeId) && Codex.PendingDustOf(CodexMusic.ThemeId) == 0 && !Codex.PendingIds().Contains(CodexMusic.ThemeId) &&
               !Codex.PendingIds().Any(id => id.Contains("newer_build")));

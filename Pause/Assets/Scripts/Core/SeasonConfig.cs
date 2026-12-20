@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Season 2: the ONE config spot (docs/season-2-boards.md). The one-time migration that uses it is Season2Migration.
+// Seasons: the ONE config spot (docs/season-2-boards.md, docs/season-3-board.md). The one-time reset that uses it is
+// Season2Migration (the class keeps its Season 2 name: it is the generic "season reset" and runs once per season).
 //
 // Two different numbers are called "season" in this project:
-//   CurrentSeason          the GAME season (economy + scoreboard): 1 = everything before this release, 2 = now.
+//   CurrentSeason          the GAME season (economy: purchases, codex song pay ids, IAP ledger, refund markers): 1 =
+//                          before Season 2, 2 = 1.2.0 - 1.4.x, 3 = 1.5.0 (the economy resets again, 65% refund).
 //   LeaderboardGeneration  the set of store boards (LeaderboardBoards.CurrentSeason, docs/leaderboards.md
 //                          "Season reset"). Generation 2 is the board set Season 1 shipped on (the scoring-system
 //                          reset of 2026-11), so game Season 2 is board generation 3: new Play Games boards, and
@@ -12,19 +14,21 @@ using UnityEngine;
 //                          player across seasons, tagged with the season that wrote it (SharedDoc.season).
 public static class SeasonConfig
 {
-    public const int CurrentSeason = 2;
+    public const int CurrentSeason = 3;
 
-    // The version code of the release that ships Season 2. A save whose last-run version code is BELOW this (or that
-    // has no version marker but does have save data: every existing player) is migrated once; a save at or above it
-    // is untouched. 10035 is the AndroidBundleVersionCode (ProjectSettings.asset, version 1.2.0), so the Season 2 release is
-    // 10035. THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the release ends up with another code,
-    // set this to that code in the same version-bump PR. BuildScript refuses a release build whose
-    // bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number (BuildScript.IosReleaseBuildNumber).
+    // The version code of the release that ships Season 3 (1.5.0 = AndroidBundleVersionCode 10042; 10041 shipped as
+    // 1.4.0). A save whose last-run version code is at or above it is already in Season 3; a save below it that has
+    // data is reset once (Season2Migration). THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the
+    // release ends up with another code, set this to that code in the same version-bump PR. BuildScript refuses a
+    // release build whose bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number.
+    public const int Season3VersionCode = 10042;
+
+    // HISTORY: the version code of the release that shipped Season 2 (its reset ran for saves below it).
     public const int Season2VersionCode = 10035;
 
     // Store-board generation for Season 2 (LeaderboardBoards.CurrentSeason follows it): the Season 2 store boards,
     // and the stamp that resets the device's score records once and marks a save as Season 2
-    // (Season2Migration.EffectiveSeason).
+    // (Season2Migration.WipeLocalScores). Season 3 keeps it: no new native boards.
     public const int LeaderboardGeneration = 3;
 
     // SEASON 2 ONLY (history): share of all star dust ever spent that came back, in percent, rounded down. Season 2
@@ -32,9 +36,11 @@ public static class SeasonConfig
     // late, so it must not change.
     public const int RefundPercent = 65;
 
-    // EVERY LATER RESET (SeasonRefund): real-money star dust spent comes back at 100%, the rest of the spend (dust earned
-    // in play, the dust offer's bonus included) at this rate, rounded down. Premium (real-money) ships are kept.
-    public const int EarnedRefundPercent = 60;
+    // EVERY LATER RESET (SeasonRefund; Season 3 is the first): real-money star dust spent comes back at 100%, the rest
+    // of the spend (dust earned in play, the dust offer's bonus included) at this rate, rounded down. A save with no
+    // IAP ledger entries (everyone's Season 1 history) therefore gets exactly floor(spent x 65 / 100), Season 2's
+    // formula. Premium (real-money) ships are kept.
+    public const int EarnedRefundPercent = 65;
 
     // ---- Season 2 store board ids: NEW Play Games boards (platform boards can't be wiped per player) ----
 
@@ -91,6 +97,8 @@ public static class SeasonConfig
     //     except the owner's DELETE MY DATA.
     //   * the device forgets its shared-board queue / submitted record once (SharedLeaderboardService.MigrateBoardSeason).
     // Native Play Games / Game Center boards are untouched (LeaderboardGeneration stays 3).
+    // (Since the Season 3 economy reset the game season, CurrentSeason, is 3 too; the two numbers are still separate:
+    // BoardSeason is the shared board's, CurrentSeason the economy's.)
     public const int BoardSeason = 3;
     // The season the archive holds (its rows are Season 2, or Season 1 rows that never played Season 2).
     public const int ArchiveSeason = 2;
@@ -128,9 +136,9 @@ public static class SeasonConfig
     public static List<string> ReleaseProblems(bool ios, int versionCode)
     {
         var problems = new List<string>();
-        if (versionCode < Season2VersionCode)
-            problems.Add("version code " + versionCode + " is below SeasonConfig.Season2VersionCode " + Season2VersionCode
-                         + ": this build would not count as Season 2 (fix one of the two)");
+        if (versionCode < Season3VersionCode)
+            problems.Add("version code " + versionCode + " is below SeasonConfig.Season3VersionCode " + Season3VersionCode
+                         + ": this build would not count as Season 3 (fix one of the two)");
         if (!ios)
         {
             if (IsPlaceholder(PlayGamesBoardIds.TopScore)) problems.Add("SeasonConfig.PlayGamesBoardIds.TopScore is a placeholder");
@@ -147,14 +155,14 @@ public static class SeasonConfig
     static int? runningVersionCode;
 
     // Android: the installed package's versionCode. Elsewhere (Editor, iOS: Unity has no API for CFBundleVersion)
-    // this build's code is not readable at runtime, so it is Season2VersionCode: this code only ships in Season 2
+    // this build's code is not readable at runtime, so it is Season3VersionCode: this code only ships in Season 3
     // builds, which are at or above it.
     public static int RunningVersionCode
     {
         get
         {
             if (runningVersionCode.HasValue) return runningVersionCode.Value;
-            int code = Season2VersionCode;
+            int code = Season3VersionCode;
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -179,11 +187,11 @@ public static class SeasonConfig
 
     // ---- the message ----
 
-    public const string PopupTitle = "SEASON 2";
-    public const string PopupMessage = "Welcome to Season 2! Your stardust has been refunded and the scoreboard has been reset for the new season.";
+    public const string PopupTitle = "SEASON 3";
+    public const string PopupMessage = "Welcome to Season 3! Your stardust has been refunded and the scoreboard has been reset for the new season.";
     public const string PopupButton = "LET'S GO";
     // The small line under the refund: what else started fresh (Season2Migration.ResetToStock), and what did not.
-    public const string PopupNote = "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, BOOSTERS AND THE CODEX START FRESH. ACHIEVEMENTS ARE KEPT.";
+    public const string PopupNote = "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, UPGRADES, BOOSTERS AND THE CODEX START FRESH. ACHIEVEMENTS ARE KEPT.";
 
     // ---- the line-by-line refund (SeasonRefund.Breakdown; Season2Popup.ShowBreakdown) ----
     public const string BreakdownTitle = "NEW SEASON";

@@ -168,7 +168,7 @@ The panel has **two tabs**: **MAIN** (non-boosted runs) and **POWER-UPS** (the B
 
 ### Shared board seasons (SEASON chip, S1 badge)
 
-**Season 3 (1.5.0): see `docs/season-3-board.md`.** The shared board has its own season number
+**Season 3 (1.5.0): see `docs/season-3-board.md`** (the scoreboard, and since the economy reset also a second one-time reset with a refund; native boards unchanged). The shared board has its own season number
 (`SeasonConfig.BoardSeason = 3`); the panel and VIEW ALL show the Season 3 board by default ("SEASON 3" under the
 tabs), and VIEW ALL's **S3 | S2** switch shows the frozen Season 2 archive, where Season 1 rows keep the S1 badge. The
 paragraphs below are the Season 2 history.

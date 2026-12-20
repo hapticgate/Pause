@@ -1,4 +1,7 @@
-# Season 3: the shared scoreboard starts fresh (1.5.0)
+# Season 3 (1.5.0): a fresh scoreboard and a one-time economy reset with a star dust refund
+
+The first half of this page is the scoreboard (the shared Firestore board). **The second half, "The economy reset", is the
+one-time reset of purchases and records with a refund, exactly like Season 2** (`SeasonConfig.CurrentSeason` is now 3).
 
 Code: `Pause/Assets/Scripts/Core/SeasonConfig.cs` (`BoardSeason`, `ArchiveSeason`, the archive collections),
 `Core/Leaderboards/Shared/SharedLeaderboardService.cs` (`MigrateBoardSeason`, the season-best backfill, per-season
@@ -7,20 +10,22 @@ reads), `FirebaseSharedBoard.cs` (the `season == 3` query and the archive), `UI/
 `firebase/copy-season2-archive.js`. Tests: `SharedLeaderboardTest` (Seasons), `LeaderboardSettingsTest` (Seasons),
 `firebase/rules.test.js`, `firebase/copy-season2-archive.test.js`, `firebase/test-vectors.json`.
 
-**Season 3 is a scoreboard season only.** It resets the in-game (shared, Firestore) leaderboard and nothing else.
+**On the scoreboard side, Season 3 resets the in-game (shared, Firestore) leaderboard.** The economy reset is below.
+(This page first shipped as a scoreboard-only season, with the economy stuck at Season 2; the table's last two rows
+are what changed.)
 
 | What | Season 3 |
 |---|---|
 | Shared board (in-game, Firestore) | fresh: every player starts Season 3 with no score on it |
 | Season 2 scores | kept, frozen, in the S2 view (VIEW ALL's S3 / S2 switch) |
 | Lifetime rounds played | stay lifetime (carried over into the Season 3 row) |
-| Progress, star dust, ships, colours, boosters, codex, worlds, achievements, tutorial | untouched |
-| `SeasonConfig.CurrentSeason` (the game season: economy, codex song pay ids, IAP ledger, cloud-save markers, `Season2Migration`) | stays **2** |
-| Native Play Games / Game Center boards | untouched (`LeaderboardGeneration` stays 3) |
+| Progress, star dust, ships, colours, boosters, codex, worlds | reset once by the economy reset below (refunded) |
+| Achievements, Remove Ads, Paragon, dust packs bought, settings, sign-in | kept (see below) |
+| `SeasonConfig.CurrentSeason` (the game season: economy, codex song pay ids, IAP ledger, cloud-save markers, `Season2Migration`) | **3** |
+| Native Play Games / Game Center boards | untouched (`LeaderboardGeneration` stays 3: no new boards to create) |
 
-`SeasonConfig.CurrentSeason` couples the economy reset with the scoreboard (bumping it would re-open the codex songs'
-star dust, move the IAP ledger's season and the refund markers), so Season 3 has its own number:
-`SeasonConfig.BoardSeason = 3`, read only by the shared board.
+`SeasonConfig.CurrentSeason` (the economy's) and `SeasonConfig.BoardSeason` (the shared board's, read only by it) are
+separate numbers that happen to both be 3 now; a later scoreboard-only season can move `BoardSeason` alone again.
 
 ## How it works
 
@@ -107,4 +112,104 @@ only the owner delete their own archive row.
 ## Next season
 
 Bump `SeasonConfig.BoardSeason`, add the archive of the season it ends (collections, rules block, indexes, copy
-script, `BoardSeasons`), and run the copy before the release. Leave `CurrentSeason` alone unless the economy resets too.
+script, `BoardSeasons`), and run the copy before the release. Leave `CurrentSeason` alone unless the economy resets too
+(then follow "The economy reset" below: bump `CurrentSeason` and `SeasonXVersionCode`, nothing else in the migration).
+
+---
+
+## The economy reset (Season 3 = a second Season 2)
+
+Code: `Core/Season2Migration.cs` (the class keeps its Season 2 name; it is the one-time season reset and runs once per
+season), `Core/SeasonConfig.cs` (`CurrentSeason`, `Season3VersionCode`, `EarnedRefundPercent`, the message),
+`Billing/IapDustLedger.cs` (`SeasonRefund`), `UI/Season2Popup.cs` (the message), `CloudSave/ProgressSnapshot.cs`
+(`refundedSeason`). Tests: `Season2MigrationTest` (the Season 3 cases: `Season3Reset`, `Season3FreshInstall`,
+`Season3CrashMidReset`, `Season3CloudMerges`, `Season3Refund`), `IapDustLedgerTest`, `CodexPayoutTest`
+(songs re-open), `DustOfferTest` (the policy constants). The Season 2 rules, tables and risks in
+`docs/season-2-boards.md` apply unchanged; this section is what differs.
+
+### Who is reset, once
+
+At launch (`LeaderboardRunTracker.Init` -> `Season2Migration.RunAtBoot`, before anything reads progress):
+
+| Device | Result |
+|---|---|
+| stamped season 3, or last version code at or above `SeasonConfig.Season3VersionCode` (10042 = 1.5.0) | untouched |
+| stamped season 2 (or none: Season 1), last version code below 10042, with save data | reset once, refund, message |
+| no save data (a fresh install) | stamped season 3, no refund, no message |
+
+A Season 1 save that skipped Season 2 goes straight to Season 3 with one refund (computed on what it owns). The cloud
+save carries `season`, `lastVersionCode`, `refundedSeason` (new; `season2Refunded` is Season 2's mark and stays set
+forever, so only `refundedSeason >= 3` says Season 3's refund was paid) and `iapResetSeason`. `CloudSync.Reconcile`
+merges through the same `Season2Migration.Merge` as in Season 2 (table in `season-2-boards.md`, read "Season 1" as
+"Season 2" and "Season 2" as "Season 3"): a reinstall that restores a Season 2 cloud save is reset once; a Season 3 save is
+never reset again; an old device uploading its Season 2 save later is stripped to what is kept and gets no second refund.
+
+### What resets, what is kept
+
+Reset (the same list as Season 2, `Season2Migration.ResetToStock` and friends): every dust ship (the starter stays),
+every colour and Special with the weapon level, hearts and drone slots they unlock, **the limit-break steps (extra
+hearts / dock drones)**, the flown ship (back to the starter; an owned Paragon stays flown), the boosters, best score and
+speed and the score records / queues / caches, the codex's discoveries (so **every codex song's star dust re-opens**: its
+pay id is tagged `@s3`, `CodexPayout.SongPayId`), worlds back to Space, the tutorial (the cold open and the
+first-time hints play again, as in Season 2).
+
+Kept (real money and what is not progress): **Paragon, Remove Ads, every dust pack bought** (`IapDustLedger`, lifetime
+unchanged, `iapResetSeason` moves to 3 so the next reset counts packs from zero), the star dust balance (the refund is
+added), achievements and their claims, the codex reward marks (an entry already paid pays nothing twice), settings,
+play time, sign-in, the shared-board name and sharing switch.
+
+Drones and modules in 1.5.0 are run-time (picked in a run, never saved), so nothing was bought with star dust there;
+the dust-bought drone progress that exists is the **limit-break drone slots**, which the reset takes back and
+refunds like the rest. A later 1.5.x feature that sells something for star dust must add it to
+`Season2Migration.SpentOf` and `ResetToStock` before it ships.
+
+### Refund formula
+
+```
+spent    = owned dust ships + owned colours + limit-break steps + boosters bought, at today's price tables (unchanged)
+money    = min(spent, dust bought with real money since the last reset)        (IapDustLedger.SinceResetDust)
+refund   = money x 100%  +  floor((spent - money) x 65 / 100)                  (SeasonRefund.For)
+balance  = balance + refund
+```
+
+A save with no dust packs in the ledger gets exactly Season 2's `floor(spent x 65 / 100)`. Real-money dust that was
+spent comes back in full (the `SeasonRefund` policy the dust offer shipped with); `SeasonConfig.EarnedRefundPercent` was
+60 in that policy and is **65** here, so the rate the user asked for is the one constant. Premium ships (Paragon) cost
+no dust and are kept. The `Spent` breakdown and the formula are logged on the device:
+`[Season2] migrated this device ...: dust A -> B (+R = 100% of the real-money dust + 65% of the rest of S spent ...)`.
+
+### Exactly once, crash safe
+
+* `RunAtBoot` **journals first**: the pre-reset save (`season_s1Backup`, the copy the cloud merge replays later) and
+  `season_migrationPending = 1` are written to disk before anything changes. Everything after is computed from that copy
+  and applied as absolute values, so a launch that dies at any point replays the same reset from the journal and ends in
+  the same state: the refund is never lost and never paid twice. The pending mark is cleared in the same save as the
+  stamp (`season_current = 3`, `season_refundedSeason = 3`).
+* The refund mark merges by max across devices and is never lowered; a device on an account switch takes the incoming
+  account's value (`CloudSync`). Reinstall without a cloud save has nothing to refund (no data).
+* Known limit (as in Season 2): a build older than the IAP ledger (1.3.x and before) that rewrites a Season 3 cloud blob
+  drops `refundedSeason` and `iapResetSeason`; a brand-new device restoring only that blob would reset it once more.
+  Later builds keep both.
+
+### The message
+
+The Season 2 popup is reused (`Season2Popup`: shown on the home screen once the cloud has settled, never again once
+dismissed): "SEASON 3", "Welcome to Season 3! Your stardust has been refunded and the scoreboard has been reset for the new
+season.", the amber line "+N STARDUST REFUNDED" with the amount, and the small note (journey restarts from Space, ships,
+colours, upgrades, boosters and codex start fresh, achievements are kept). `Season2Popup.ShowBreakdown` (the line-by-line
+view) stays available for previews.
+
+### Native boards: nothing to create
+
+Season 3 keeps the Season 2 Play Games boards and the Game Center boards (`LeaderboardGeneration` 3), so there is nothing
+to do in Play Console or App Store Connect. The device's own score records are wiped by the reset like in Season 2; a
+native board keeps its old marks and only a score above them changes it. **If new native boards are wanted later**, create
+"Top Score (Season 3)" / "Power-Ups (Season 3)" in Play Console (and new Game Center boards), put the ids in
+`SeasonConfig.PlayGamesBoardIds` / `GameCenterBoardIds`, bump `SeasonConfig.LeaderboardGeneration` to 4 in the same PR
+(the release gate `SeasonConfig.ReleaseProblems` already refuses placeholder ids).
+
+### Release step
+
+`SeasonConfig.Season3VersionCode` is **10042** (1.5.0, `AndroidBundleVersionCode`). If the release ships with another
+code, set the constant to it in the version-bump PR (`BuildScript` refuses a build below it). The `release-android`
+skill's Season 2 line still says Season2VersionCode: it is Season3VersionCode now.
