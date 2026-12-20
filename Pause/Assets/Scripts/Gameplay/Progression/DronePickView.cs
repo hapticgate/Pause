@@ -389,10 +389,10 @@ public sealed class DronePickView : MonoBehaviour
         root.localScale = new Vector3(fit, fit, 1f);
         float top = total * .5f;
         // the stamp: the pause bars, then the word, centred as one group; the Fortune pips under it
-        float stampH = StampHeight - 12f, barsS = stampH, textW = Mathf.Min(rowWidth - barsS - 10f, 340f), groupW = barsS + 10f + textW;
+        float stampH = StampHeight - 12f, barsS = stampH, stampW = Mathf.Min(rowWidth - barsS - 10f, 340f), groupW = barsS + 10f + stampW;
         CodexUi.Place(stampBox, new Rect(-rowWidth * .5f, top - 2f - stampH, rowWidth, stampH));
         CodexUi.Place(stampBars.rectTransform, new Rect(-groupW * .5f, -barsS * .5f, barsS, barsS));
-        CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f + barsS + 10f, -stampH * .5f, textW, stampH));
+        CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f + barsS + 10f, -stampH * .5f, stampW, stampH));
         const float pip = 8f, pipGap = 6f;
         int pipCount = shownFortune > 0 ? shownFortune / 100 : 0;
         float pipX = -(pipCount * pip + Mathf.Max(0, pipCount - 1) * pipGap) * .5f;
