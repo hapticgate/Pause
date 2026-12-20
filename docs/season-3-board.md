@@ -11,8 +11,6 @@ reads), `FirebaseSharedBoard.cs` (the `season == 3` query and the archive), `UI/
 `firebase/rules.test.js`, `firebase/copy-season2-archive.test.js`, `firebase/test-vectors.json`.
 
 **On the scoreboard side, Season 3 resets the in-game (shared, Firestore) leaderboard.** The economy reset is below.
-(This page first shipped as a scoreboard-only season, with the economy stuck at Season 2; the table's last two rows
-are what changed.)
 
 | What | Season 3 |
 |---|---|
@@ -22,7 +20,8 @@ are what changed.)
 | Progress, star dust, ships, colours, boosters, codex, worlds | reset once by the economy reset below (refunded) |
 | Achievements, Remove Ads, Paragon, dust packs bought, settings, sign-in | kept (see below) |
 | `SeasonConfig.CurrentSeason` (the game season: economy, codex song pay ids, IAP ledger, cloud-save markers, `Season2Migration`) | **3** |
-| Native Play Games / Game Center boards | untouched (`LeaderboardGeneration` stays 3: no new boards to create) |
+| Native Play Games / Game Center boards | NEW boards, empty (`LeaderboardGeneration` 4; the owner creates them: `docs/leaderboards.md`, "Season 3 console checklist"). Season 2's boards stay in the stores as history |
+| Device score records (local bests, queues, submitted marks) | wiped once (`Season2Migration.WipeLocalScores`) |
 
 `SeasonConfig.CurrentSeason` (the economy's) and `SeasonConfig.BoardSeason` (the shared board's, read only by it) are
 separate numbers that happen to both be 3 now; a later scoreboard-only season can move `BoardSeason` alone again.
@@ -212,14 +211,15 @@ season.", the amber line "+N STARDUST REFUNDED" with the amount, and the small n
 colours, upgrades, boosters and Atlas Log start fresh, achievements are kept). `Season2Popup.ShowBreakdown` (the line-by-line
 view) stays available for previews.
 
-### Native boards: nothing to create
+### Native boards: new boards, the owner creates them
 
-Season 3 keeps the Season 2 Play Games boards and the Game Center boards (`LeaderboardGeneration` 3), so there is nothing
-to do in Play Console or App Store Connect. The device's own score records are wiped by the reset like in Season 2; a
-native board keeps its old marks and only a score above them changes it. **If new native boards are wanted later**, create
-"Top Score (Season 3)" / "Power-Ups (Season 3)" in Play Console (and new Game Center boards), put the ids in
-`SeasonConfig.PlayGamesBoardIds` / `GameCenterBoardIds`, bump `SeasonConfig.LeaderboardGeneration` to 4 in the same PR
-(the release gate `SeasonConfig.ReleaseProblems` already refuses placeholder ids).
+Like Season 2, Season 3 resets the store boards with NEW boards (`SeasonConfig.LeaderboardGeneration` 4): Play Games
+"Top Score (Season 3)" / "Power-Ups (Season 3)" and Game Center `me.hapticgate.pause.top_score_s3` / `boosted_runs_s3`
+(iOS is live now, so unlike Season 2 its boards need replacing too). The exact console steps are in
+`docs/leaderboards.md`, "Season 3 console checklist". Until they are done the two Play ids are `PLACEHOLDER_` strings and
+`GameCenterBoardsCreated` is false, and `SeasonConfig.ReleaseProblems` refuses a release build. The device's own score
+records are wiped by the reset like in Season 2 (`WipeLocalScores`, `LeaderboardService.MigrateSeason`), so nothing from
+Season 2 is offered to a Season 3 board. Old boards stay in the stores' own screens; 1.4.x keeps writing to them.
 
 ### Release step
 

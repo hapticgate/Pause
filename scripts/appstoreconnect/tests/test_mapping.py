@@ -46,23 +46,23 @@ class AchievementMapping(unittest.TestCase):
 class Leaderboard(unittest.TestCase):
     def test_top_score(self):
         b = M.top_score_board()
-        self.assertEqual(b["attrs"]["vendorIdentifier"], "me.hapticgate.pause.top_score")
+        self.assertEqual(b["attrs"]["vendorIdentifier"], "me.hapticgate.pause.top_score_s3")
         self.assertEqual(b["attrs"]["scoreSortType"], "DESC")
         self.assertEqual(b["attrs"]["submissionType"], "BEST_SCORE")
         self.assertEqual(b["attrs"]["defaultFormatter"], "INTEGER")
 
     def test_boosted(self):
         b = M.boosted_board()
-        self.assertEqual(b["attrs"]["vendorIdentifier"], "me.hapticgate.pause.boosted_runs")
-        self.assertEqual(b["attrs"]["referenceName"], "Boosted")
+        self.assertEqual(b["attrs"]["vendorIdentifier"], "me.hapticgate.pause.boosted_runs_s3")
+        self.assertEqual(b["attrs"]["referenceName"], "Boosted (Season 3)")
         self.assertEqual(b["attrs"]["scoreSortType"], "DESC")
         self.assertEqual(b["attrs"]["submissionType"], "BEST_SCORE")
         self.assertEqual(b["attrs"]["defaultFormatter"], "INTEGER")
-        self.assertEqual(b["loc"], {"locale": "en-US", "name": "Boosted"})
+        self.assertEqual(b["loc"], {"locale": "en-US", "name": "Boosted (Season 3)"})
 
     def test_boards_both_unique(self):
         ids = [b["attrs"]["vendorIdentifier"] for _, b in M.boards()]
-        self.assertEqual(ids, ["me.hapticgate.pause.top_score", "me.hapticgate.pause.boosted_runs"])
+        self.assertEqual(ids, ["me.hapticgate.pause.top_score_s3", "me.hapticgate.pause.boosted_runs_s3"])
 
 
 class Iap(unittest.TestCase):

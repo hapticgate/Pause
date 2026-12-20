@@ -1,5 +1,8 @@
 # Season 2: boards, version gate and the one-time migration
 
+> History. Season 3 (1.5.0) replaced these native boards with new ones (`LeaderboardGeneration` 4): see `docs/leaderboards.md`,
+> "Season 3 console checklist". The ids below are Season 2's (`SeasonConfig.Season2BoardIds`).
+
 Code: `Pause/Assets/Scripts/Core/SeasonConfig.cs` (the one config spot), `Core/Season2Migration.cs` (the migration),
 `UI/Season2Popup.cs` (the message), test `Editor/Tests/Season2MigrationTest.cs`.
 

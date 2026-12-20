@@ -9,9 +9,9 @@ using UnityEngine;
 //                          before Season 2, 2 = 1.2.0 - 1.4.x, 3 = 1.5.0 (the economy resets again, 65% refund).
 //   LeaderboardGeneration  the set of store boards (LeaderboardBoards.CurrentSeason, docs/leaderboards.md
 //                          "Season reset"). Generation 2 is the board set Season 1 shipped on (the scoring-system
-//                          reset of 2026-11), so game Season 2 is board generation 3: new Play Games boards, and
-//                          Game Center's never-released boards. The shared (Firestore) board keeps one row per
-//                          player across seasons, tagged with the season that wrote it (SharedDoc.season).
+//                          reset of 2026-11), game Season 2 is generation 3 and game Season 3 is generation 4: each
+//                          season gets NEW Play Games and Game Center boards (store boards cannot be wiped). The shared
+//                          (Firestore) board has its own season, BoardSeason, below.
 public static class SeasonConfig
 {
     public const int CurrentSeason = 3;
@@ -26,10 +26,10 @@ public static class SeasonConfig
     // HISTORY: the version code of the release that shipped Season 2 (its reset ran for saves below it).
     public const int Season2VersionCode = 10035;
 
-    // Store-board generation for Season 2 (LeaderboardBoards.CurrentSeason follows it): the Season 2 store boards,
-    // and the stamp that resets the device's score records once and marks a save as Season 2
-    // (Season2Migration.WipeLocalScores). Season 3 keeps it: no new native boards.
-    public const int LeaderboardGeneration = 3;
+    // Store-board generation for Season 3 (LeaderboardBoards.CurrentSeason follows it): the Season 3 store boards
+    // (PlayGamesBoardIds / GameCenterBoardIds), and the stamp that resets the device's score records once
+    // (Season2Migration.WipeLocalScores, LeaderboardService.MigrateSeason). Bumped together with new native board ids.
+    public const int LeaderboardGeneration = 4;
 
     // SEASON 2 ONLY (history): share of all star dust ever spent that came back, in percent, rounded down. Season 2
     // predates the IAP ledger, so it refunded everything at one rate. It still applies to a Season 1 save migrating
@@ -42,9 +42,10 @@ public static class SeasonConfig
     // formula. Premium (real-money) ships are kept.
     public const int EarnedRefundPercent = 65;
 
-    // ---- Season 2 store board ids: NEW Play Games boards (platform boards can't be wiped per player) ----
+    // ---- native store board ids: NEW boards every season (platform boards can't be wiped per player) ----
 
     // Season 1's store boards (history). Old builds keep writing to them; the store's own leaderboard screen still lists them.
+    // (Game Center had only these boards through Season 2: iOS first shipped with 1.2.0, in Season 2.)
     public static class Season1BoardIds
     {
         public const string PlayTopScore = "CgkIopqxqbAPEAIQRA";
@@ -53,22 +54,34 @@ public static class SeasonConfig
         public const string GameCenterBoostedRuns = AchievementIds.IosPrefix + "boosted_runs";
     }
 
-    // Google Play Games: "Top Score (Season 2)" and "Power-Ups (Season 2)", created and published in Play Console.
+    // Season 2's Play Games boards (history): "Top Score (Season 2)" and "Power-Ups (Season 2)". Its Game Center boards are
+    // Season1BoardIds.GameCenter*. 1.4.x writes to these; the store's own screens still list them.
+    public static class Season2BoardIds
+    {
+        public const string PlayTopScore = "CgkIopqxqbAPEAIQRQ";
+        public const string PlayBoostedRuns = "CgkIopqxqbAPEAIQRg";
+        public const string GameCenterTopScore = Season1BoardIds.GameCenterTopScore;
+        public const string GameCenterBoostedRuns = Season1BoardIds.GameCenterBoostedRuns;
+    }
+
+    // Google Play Games, Season 3: "Top Score (Season 3)" and "Power-Ups (Season 3)", created and published in Play Console
+    // on 2026-12-20 (docs/leaderboards.md, "Season 3 console checklist").
     public static class PlayGamesBoardIds
     {
-        public const string TopScore = "CgkIopqxqbAPEAIQRQ";
-        public const string BoostedRuns = "CgkIopqxqbAPEAIQRg";
+        public const string TopScore = "CgkIopqxqbAPEAIQRw";
+        public const string BoostedRuns = "CgkIopqxqbAPEAIQSA";
     }
 
-    // Game Center: the existing boards. The iOS app has never been released (it launches with 1.2.0), so these
-    // boards never went live and hold no Season 1 scores: they already start empty, no new boards needed.
+    // Game Center, Season 3: new boards (the iOS app is live, so Season 2's boards hold scores). The ids are ours to
+    // choose: create them in App Store Connect with EXACTLY these ids (or run scripts/appstoreconnect/asc.py leaderboards
+    // --apply), then set GameCenterBoardsCreated to true. Until then ReleaseProblems refuses an iOS release build.
     public static class GameCenterBoardIds
     {
-        public const string TopScore = Season1BoardIds.GameCenterTopScore;
-        public const string BoostedRuns = Season1BoardIds.GameCenterBoostedRuns;
+        public const string TopScore = AchievementIds.IosPrefix + "top_score_s3";
+        public const string BoostedRuns = AchievementIds.IosPrefix + "boosted_runs_s3";
     }
 
-    // The Game Center boards above exist in App Store Connect.
+    // The Game Center boards above exist in App Store Connect. Flip to true once both are created.
     public static readonly bool GameCenterBoardsCreated = true;
 
     // ---- the shared (Firebase) board: one set of collections for every season ----
@@ -85,9 +98,9 @@ public static class SeasonConfig
 
     // ---- the SCOREBOARD season (shared board only; docs/season-3-board.md) ----
     //
-    // BoardSeason is the season the shared board's rows are written in and the season its live view shows. It is NOT
-    // CurrentSeason: Season 3 (1.5.0) is a scoreboard-only season. CurrentSeason stays 2, so the economy, the codex,
-    // the IAP ledger, Season2Migration and the cloud-save markers see no new season. Only the shared board moves:
+    // BoardSeason is the season the shared board's rows are written in and the season its live view shows. It is a
+    // separate number from CurrentSeason (the economy's), so a later scoreboard-only season could move it alone. In
+    // Season 3 (1.5.0) both are 3. What the shared board does:
     //   * every write from this build carries `season: 3`; the rules (seasonOk) let it replace the player's older row
     //     once, and never let an older build (1.4.x writes `season: 2`) write over a Season 3 row;
     //   * the live view (S3) reads `main` / `power` filtered to `season == BoardSeason`, so a player starts Season 3
@@ -96,9 +109,9 @@ public static class SeasonConfig
     //     from `main` / `power` before 1.5.0 goes live (firebase/copy-season2-archive.js). Read-only to every client
     //     except the owner's DELETE MY DATA.
     //   * the device forgets its shared-board queue / submitted record once (SharedLeaderboardService.MigrateBoardSeason).
-    // Native Play Games / Game Center boards are untouched (LeaderboardGeneration stays 3).
-    // (Since the Season 3 economy reset the game season, CurrentSeason, is 3 too; the two numbers are still separate:
-    // BoardSeason is the shared board's, CurrentSeason the economy's.)
+    // The native Play Games / Game Center boards are new in Season 3 too (LeaderboardGeneration 4, ids above).
+    // (CurrentSeason, the economy's, is 3 as well; the two numbers are still separate: BoardSeason is the shared
+    // board's, CurrentSeason the economy's.)
     public const int BoardSeason = 3;
     // The season the archive holds (its rows are Season 2, or Season 1 rows that never played Season 2).
     public const int ArchiveSeason = 2;
