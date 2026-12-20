@@ -9,7 +9,7 @@ Pause is moving from a paid game to a free game with ads. This page tracks the d
 - 2026-12-03: the AdMob account got a 29-day invalid-traffic suspension. Ads moved to **Unity LevelPlay with Unity Ads**; AdMob stays in the build behind `AdProviderChoice`, off. See [levelplay.md](levelplay.md) (setup checklist, the provider flag, store-form changes).
 
 - First 15 minutes of play is ad-free.
-- $4 one-time Remove Ads, named "Support the devs by removing the ads".
+- One-time Remove Ads (USD 10.00 in the US since 2026-12-19; launched at $4), named "Support the devs by removing the ads".
 - $20 / 6,000 dust pack added.
 - Dust packs no longer say "support the developer".
 - New scrollable Shop screen; the Space Dock stays as the hangar; Paragon is sold in the Shop and appears in the dock once bought.
@@ -44,7 +44,7 @@ What changed, and why: the forced interstitial used to fire when the player tapp
 ## Work phases
 
 - [ ] **1. Products in Play Console and billing code.** Code: PR https://github.com/hapticgate/Pause/pull/427 (Remove Ads entitlement and handler, cloud-save merge, 6,000 pack, dust-pack wording, tests, docs). Not complete until a real test purchase has been made.
-  - [x] Play Console part, done and checked on the product list 2026-11-02: `me.hapticgate.pause.remove_ads` ("Support the devs by removing the ads", USD 3.99 US) and `stardust_6000` ("6,000 Star Dust", US set by hand to USD 20.00 because the 20 USD bulk price rounded to 19.99) are Active in 174 regions; the 2,500 and 850 packs are renamed "2,500 Star Dust" and "850 Star Dust" (prices unchanged).
+  - [x] Play Console part, done and checked on the product list 2026-11-02: `me.hapticgate.pause.remove_ads` ("Support the devs by removing the ads", USD 3.99 US at launch; USD 10.00 US since 2026-12-19) and `stardust_6000` ("6,000 Star Dust", US set by hand to USD 20.00 because the 20 USD bulk price rounded to 19.99) are Active in 174 regions; the 2,500 and 850 packs are renamed "2,500 Star Dust" and "850 Star Dust" (prices unchanged).
   - [x] PR #427 merged.
   - [ ] Real test purchase of Remove Ads and a dust pack (purchase, acknowledge/consume, restore).
   - Still open: the two new products have no icon yet; the 850 and 2,500 icons and in-game tile art still show a pink heart, which reads as a donation; translations under "Manage translations" were not checked for the renamed packs.

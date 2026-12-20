@@ -25,7 +25,7 @@ Pause is moving to a free game with ads (tracker: `monetization/ads-free-tracker
 
 | Product ID | Type | Price | Name (Play Console, set by the user) | Grant |
 |---|---|---|---|---|
-| `me.hapticgate.pause.remove_ads` (new) | one-time, permanent | target $4 (shows USD 3.99); USD 9.99 since 2026-12-13 (section 7.1) | "Support the devs by removing the ads" | permanent ad-free entitlement (`AdFree.IsActive`) |
+| `me.hapticgate.pause.remove_ads` (new) | one-time, permanent | target $4 (shows USD 3.99); USD 9.99 since 2026-12-13, USD 10.00 since 2026-12-19 (section 7.1) | "Support the devs by removing the ads" | permanent ad-free entitlement (`AdFree.IsActive`) |
 | `stardust_6000` (new) | repeatable, consumed | USD 20.00 | "6,000 Star Dust" | +6,000 star dust |
 | `support_developer_2500` (id can't change) | repeatable | USD 10.00 | renamed "2,500 Star Dust" | +2,500 star dust |
 | `support_developer_850` (id can't change) | repeatable | target $4 (USD 3.99) | renamed "850 Star Dust" | +850 star dust |
@@ -122,7 +122,7 @@ Apple product ids are free-form per app, so the Play ids are reused unchanged: o
 | Reference name | Product ID | Type | Suggested price point (USD) | Display name | Description |
 |---|---|---|---|---|---|
 | Paragon Ship | `me.hapticgate.pause.ship_paragon` | Non-Consumable | 4.99 | Paragon Ship | Unlock the premium Paragon ship. |
-| Remove Ads | `me.hapticgate.pause.remove_ads` | Non-Consumable | 9.99 (was 3.99 until 2026-12-13) | Remove Ads | Remove all forced ads, forever. |
+| Remove Ads | `me.hapticgate.pause.remove_ads` | Non-Consumable | 10.00 (was 9.99 until 2026-12-19, 3.99 until 2026-12-13) | Remove Ads | Remove all forced ads, forever. |
 | Star Dust 850 | `support_developer_850` | Consumable | 3.99 | 1,000 Star Dust | 1,000 star dust to spend in the game. |
 | Star Dust 2500 | `support_developer_2500` | Consumable | 9.99 | 3,000 Star Dust | 3,000 star dust to spend in the game. |
 | Star Dust 6000 | `stardust_6000` | Consumable | 19.99 | 10,000 Star Dust | 10,000 star dust to spend in the game. |
@@ -159,7 +159,7 @@ The code ships first (section 0b): without a store price the pack is simply not 
 ### 7.1 Done on 2026-12-13 (by the user)
 - **Google Play Console:** one-time product `stardust_60000`, name "60,000 Star Dust", description "60,000 star dust to spend in the game. Can be bought as many times as you like.", purchase option `buy` (Buy type), **Active**, 174 countries/regions, US price **USD 99.99**. Nothing is marked consumable on Play: the game consumes it after the grant (`PlayBilling`), so it can be bought again.
 - **App Store Connect:** consumable `stardust_60000` (Apple ID 6846921241), reference and display name "60,000 Star Dust", description "60,000 star dust to spend in the game.", 175 countries/regions, **USD 99.99**, status **Prepare for Submission**.
-- **Remove Ads** (`me.hapticgate.pause.remove_ads`) price raised from USD 3.99 to **USD 9.99** in the US on both stores (Play: bulk 10 USD, charm-rounded to 9.99; Apple: a global price change, effective now). The game shows the store's localized price, so no code changed.
+- **Remove Ads** (`me.hapticgate.pause.remove_ads`) price raised from USD 3.99 to USD 9.99 on 2026-12-13 on both stores (Play: bulk 10 USD, charm-rounded to 9.99; Apple: a global price change, effective now). On 2026-12-19 it was set to a round **USD 10.00** in the US: Apple through the API (the 10.00 USA-base price point, other territories auto-equalize, effective immediately); Play by hand in the Console (US USD 10.00, other regions converted from it). The game shows the store's localized price, so no code changed.
 
 ### 7.2 Still to do
 1. **Apple review screenshot** for `stardust_60000` (required; Apple rejects an IAP without one): an iPhone screenshot of Shop > STAR DUST with the "+60,000 STAR DUST" row and its BEST VALUE tag. The row only appears once the store has a price, so capture it from an Xcode run using the StoreKit configuration file ([store-products/Pause.storekit](store-products/Pause.storekit), which includes `stardust_60000` at 99.99; section 5.4), or from a sandbox/TestFlight build now that the product exists. Upload it under the product's Review Information, with the review note `Grants 60000 star dust. Shop > STAR DUST, the BEST VALUE row.` (also in `scripts/appstoreconnect/data/iap_products.json`).
