@@ -89,11 +89,11 @@ public static class FeatureFlags
     // ENEMY HEALTH BARS (EnemyHp, docs/enemy-hp-bars.md): enemies, elites and bosses show a health bar instead of orbiting hearts (the player keeps hearts),
     // damage is exact HP (100 per legacy heart), damage numbers show on crits / evolutions / elite and boss kills, and the PAUSE ATTACK rules apply
     // (ordinary enemies always die, an elite loses 30 % of its max HP, a boss 8 %, and the pilot is invulnerable 0.25 s after the jump).
-    // Off: the game is exactly as before (hearts, quarter rounding, the old blink). STAGE B, enemy_hp_curve, needs it.
-    public static readonly Flag EnemyHpBars = Pull("enemy_hp_bars", "ENEMY HEALTH BARS (+ PAUSE RULES)", Group150, "EnemyHp.Bars", false);
+    // ON BY DEFAULT since the 3-drone start (user-approved for 1.5). Off: the game is exactly as before (hearts, quarter rounding, the old blink). STAGE B, enemy_hp_curve, needs it.
+    public static readonly Flag EnemyHpBars = Pull("enemy_hp_bars", "ENEMY HEALTH BARS (+ PAUSE RULES)", Group150, "EnemyHp.Bars", true);
     // ENEMY HP CURVE (EnemyHp.Curve): spawn HP rises gradually over a run (ordinary: the EnemyHp.WorldStep table, about 1.10 to 1.18 a world, elites and bosses with the squad's power),
     // replacing the loop heart multiplier and the power shell. Off: the legacy hearts (x 100 HP) as before.
-    public static readonly Flag EnemyHpCurve = Pull("enemy_hp_curve", "ENEMY HP CURVE (NEEDS HEALTH BARS)", Group150, "EnemyHp.Curve", false);
+    public static readonly Flag EnemyHpCurve = Pull("enemy_hp_curve", "ENEMY HP CURVE (NEEDS HEALTH BARS)", Group150, "EnemyHp.Curve", true);
 
     // ---- ads ----
     // (developer mode otherwise forces ads on with test units: AdsConfig.Resolve)

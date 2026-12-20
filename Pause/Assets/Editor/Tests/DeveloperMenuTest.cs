@@ -404,6 +404,7 @@ public static class DeveloperMenuTest
             Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
             Add<SoundOptions>("~SoundOptions");
             Add<UltimateOptions>("~UltimateOptions");
+            Add<DamageNumbersOptions>("~DamageNumbersOptions");
             Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
             SafeAreaClamp.AttachAll("leaderboardS3");
             rig.Sync();

@@ -68,6 +68,20 @@ curve joins the old one by the time a run is built. The elite ease-in (first eli
 user-approved one and did not change. Enemy health bars are the parallel PR's; this rebalance only moves the existing knobs.
 `ThreeDroneStartTest` pins these ratios so a later change to the knobs has to be a decision.
 
+## With the enemy health bars on (the default since this PR)
+
+`enemy_hp_bars` and `enemy_hp_curve` (#665) are ON by default. With the curve on, ordinary enemies' HP follows `EnemyHp` (world growth x power bonus) and **replaces** the heart-power shell, so the heart numbers above (WDrone / GEnemy) only matter when the flags are off (the kill-switch path). The opening pressure with bars on comes from the same power factor `q` = `RunPower.Score01` (P / PowerFull), which the armed squad now lifts from the first second (q about 0.25 with 3 drones):
+
+| knob (`EnemyHp`) | before | after |
+|---|---|---|
+| `OrdinaryPowerBonus` (ordinary HP x (1 + this x q)) | .25 | **1.0** |
+| `ElitePowerStep` (elite +this x q, capped +50 % with the world step) | .10 | **.20** |
+| `BossPowerBonus` | .15 | **.25** |
+
+First world, ordinary 2-heart enemy: **200 HP -> about 254 HP** with the armed squad (q .27), up to **400 HP** at full power (was 250); an opening elite 500 -> about 527, up to 600 at q 1 (was 550); a boss 1300 -> 1625 at q 1 (was 1495). The assumed-DPS table in docs/enemy-hp-bars.md was regenerated for the new q-1 column. Test suites that check the legacy hearts (BossHearts, Elite, HostileReach ... 12 suites) pin them with `EnemyHp.ForceLegacyForTests`; every other suite and the shipped game run with the bars on, and `EnemyHpBarsTest` / `ThreeDroneStartTest` check the shipped defaults.
+
+The Options screen has its DAMAGE NUMBERS row back (`DamageNumbersOptions`, ON / OFF, saved as `damageNumbers`): the last switch, a pitch under ULTIMATE, so the rows above moved up one pitch (the column is centred and scrolls on short screens) and the SHIP PERCH slider sits 4 units lower so the hit pads never touch on a scrolled short phone.
+
 ## L1 -> L7
 
 One constant: `DroneTypes.MaxLevel` (7), `MasteryLevel` = MaxLevel + 1 (a Legendary's step past the max). Everything reads them (the

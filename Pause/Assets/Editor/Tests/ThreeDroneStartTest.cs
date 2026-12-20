@@ -35,6 +35,7 @@ public static class ThreeDroneStartTest
             Levels();
             Art();
             Rebalance();
+            Bars();
         }
         finally
         {
@@ -302,6 +303,26 @@ public static class ThreeDroneStartTest
         Check("L1, L4 and L7 are three different looks", distinct && DroneLevelArt.Look(1) == 0 && DroneLevelArt.Look(4) == 1 && DroneLevelArt.Look(7) == 2 && DroneLevelArt.Look(DroneTypes.MasteryLevel) == 2);
         Check("a drone with no art gets null, a bad level its nearest", DroneLevelArt.Get("nothing", 3) == null && DroneLevelArt.Get(null, 1) == null && DroneLevelArt.Get("picket", 99) == DroneLevelArt.Get("picket", DroneTypes.MaxLevel) && DroneLevelArt.Get("picket", -4) == DroneLevelArt.Get("picket", 1));
         Check("art is found by drone type through its signature row", DroneLevelArt.KeyOf(DroneType.Sentry) == "sentry" && DroneLevelArt.Get(DroneType.Sentry, 4) != null);
+    }
+
+    // ---- 8: health bars on by default, the DAMAGE NUMBERS row ----
+    static void Bars()
+    {
+        FeatureFlags.ClearForTests();
+        Check("enemy health bars and the HP curve are ON by default", FeatureFlags.EnemyHpBars.Default && FeatureFlags.EnemyHpCurve.Default && EnemyHp.Bars && EnemyHp.Curve && PauseAttackTuning.Active);
+        // the opening: an ordinary enemy at the start of a run with the squad armed carries about a quarter more than the unarmed 200 HP
+        float q = PlayerPower.LevelsFor(3, 3, 0, 0, 0) / HeartTierTuning.PowerFull;
+        float opening = EnemyHp.OrdinaryHp(2, 0, 0, q);
+        Check("with bars on, the first world's opening ordinary enemy is tougher for an armed squad (" + opening.ToString("0") + " HP at q " + q.ToString("0.00") + ", 200 unarmed), up to double at full power",
+              opening >= 245f && opening <= 270f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 1f) - 400f) < .01f);
+        bool was = DamageNumbers.Enabled;
+        DamageNumbers.Enabled = true;
+        bool on = DamageNumbersOptions.Caption(true) == "DAMAGE NUMBERS  ON" && DamageNumbersOptions.Caption(false) == "DAMAGE NUMBERS  OFF" && DamageNumbers.Enabled;
+        DamageNumbers.Enabled = false;
+        bool off = !DamageNumbers.Enabled && PlayerPrefs.GetInt(DamageNumbers.EnabledKey, 1) == 0;
+        DamageNumbers.Enabled = was;
+        Check("the DAMAGE NUMBERS option: captions ON / OFF, saved, default ON; its row is the last switch, a pitch under ULTIMATE", on && off &&
+              OptionsLayout.SwitchRows[OptionsLayout.SwitchRows.Length - 1] == DamageNumbersOptions.RowName && Mathf.Approximately(OptionsLayout.UltimateY - OptionsLayout.DamageNumbersY, OptionsLayout.RowPitch));
     }
 
     // ---- 7 ----

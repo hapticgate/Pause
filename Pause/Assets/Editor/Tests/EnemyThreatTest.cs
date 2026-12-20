@@ -16,6 +16,7 @@ public static class EnemyThreatTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        EnemyHp.ForceLegacyForTests = true;   // (this suite tests the legacy hearts; the health bars have EnemyHpBarsTest)
         try { Cap(); FireGate(); Tiers(); Loops(); Hunters(); Shots(); Colours(); Knock(); Orbit(); Live(); Beams(); }
         finally
         {
