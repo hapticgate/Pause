@@ -65,9 +65,27 @@ public sealed class EnemyHpBar : MonoBehaviour
         }
     }
 
-    static Visual Take()
+    // Visuals whose owner was disabled or destroyed: they cannot be reparented while the owner is deactivating (Unity refuses), so they wait here
+    // (inactive) and go back under the shared holder the next time a bar is drawn.
+    static readonly System.Collections.Generic.List<Visual> pending = new System.Collections.Generic.List<Visual>(8);
+    public const int OrdinaryCap = MaxBars - 4;   // the last slots are kept for elites and the boss
+
+    static void Flush()
     {
-        if (live >= MaxBars) return null;
+        for (int i = pending.Count - 1; i >= 0; i--)
+        {
+            var v = pending[i];
+            pending.RemoveAt(i);
+            if (v.root == null) continue;   // (its owner's pool took it with it)
+            v.root.SetParent(container, false);
+            free.Add(v);
+        }
+    }
+
+    static Visual Take(bool priority)
+    {
+        Flush();
+        if (live >= (priority ? MaxBars : OrdinaryCap)) return null;
         Visual v = null;
         for (int i = free.Count - 1; i >= 0; i--)
         {
@@ -102,18 +120,19 @@ public sealed class EnemyHpBar : MonoBehaviour
         return v;
     }
 
-    static void Give(Visual v)
+    static void Give(Visual v, bool ownerGoing)
     {
         if (v == null) return;
         live = Mathf.Max(0, live - 1);
         if (v.root == null) return;
-        v.root.SetParent(container, false);   // (back under the shared holder: an owner that is released or destroyed takes nothing with it)
         v.root.gameObject.SetActive(false);
+        if (ownerGoing) { pending.Add(v); return; }   // (reparented later: see pending)
+        v.root.SetParent(container, false);
         free.Add(v);
     }
 
     // Edit-mode tests and a fresh play session: forget every visual (their objects went with the scene).
-    public static void ResetPool() { free.Clear(); live = 0; container = null; }
+    public static void ResetPool() { free.Clear(); pending.Clear(); live = 0; container = null; }
 
     // ---- one bar ----
     IHpBarSource source;
@@ -145,13 +164,13 @@ public sealed class EnemyHpBar : MonoBehaviour
         return bar;
     }
 
-    void OnDisable() { Hide(); }
-    void OnDestroy() { Hide(); }
+    void OnDisable() { Hide(true); }
+    void OnDestroy() { Hide(true); }
 
-    void Hide()
+    void Hide(bool ownerGoing = false)
     {
         if (visual == null) return;
-        Give(visual);
+        Give(visual, ownerGoing);
         visual = null;
     }
 
@@ -169,7 +188,7 @@ public sealed class EnemyHpBar : MonoBehaviour
         if (!show) { Hide(); return; }
         if (visual == null)
         {
-            visual = Take();
+            visual = Take(kind != HpBarKind.Ordinary);
             if (visual == null) return;   // over the cap: the rest are skipped
         }
         Layout(visual, total, max, crystal > 0f ? Crystal : blue > 0f ? Blue : WorldCue.Body(world));
@@ -217,11 +236,11 @@ public sealed class EnemyHpBar : MonoBehaviour
         if (follow)
         {
             if (rt.parent != transform) rt.SetParent(transform, false);
+            // the owner's turn, scale and flip are cancelled: world position and rotation are set directly, the local scale divides its lossy scale (signed)
             Vector3 ls = transform.lossyScale;
-            float sx = Mathf.Abs(ls.x) > 1e-4f ? 1f / Mathf.Abs(ls.x) : 1f, sy = Mathf.Abs(ls.y) > 1e-4f ? 1f / Mathf.Abs(ls.y) : 1f;
+            float sx = Mathf.Abs(ls.x) > 1e-4f ? 1f / ls.x : 1f, sy = Mathf.Abs(ls.y) > 1e-4f ? 1f / ls.y : 1f;
             rt.rotation = Quaternion.identity;
-            Vector3 offset = centre - transform.position;
-            rt.localPosition = new Vector3((offset.x - width * .5f) * sx, offset.y * sy, 0f);
+            rt.position = new Vector3(centre.x - width * .5f, centre.y, 0f);
             rt.localScale = new Vector3(sx * width, sy * height, 1f);
         }
         else

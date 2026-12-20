@@ -168,7 +168,8 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     // ---- health bar (flag enemy_hp_bars, EnemyHp): HP = 100 per heart ----
     public float MaxHp => maxQuarters * EnemyHp.PerQuarter;
     public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - shellBank * EnemyHp.PerQuarter);
-    public bool BarAlive => this != null && state == Phase.Fight && hp > 0;
+    public bool BarAlive => this != null && (state == Phase.Fight || state == Phase.Intro) && hp > 0;   // (shown from the landing)
+    bool killNumbered;
     public void ReadHp(out float red, out float blue, out float crystal, out float max)
     {
         EnemyHp.Read(QuartersLeft, Shell, shellBank * EnemyHp.PerQuarter, maxQuarters, out red, out blue, out crystal, out max);
@@ -259,6 +260,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         Shell = EnemyHp.Curve ? EnemyHp.ShellFor(MaxHearts, EnemyHp.BossHpNow(MaxHearts)) : HeartTierRun.Plan(HeartTierKind.Boss, MaxHearts);
         maxQuarters = MaxHearts * HeartDamage.PerHeart + Shell.QuartersLeft;
         shellBank = 0f;
+        killNumbered = false;
         LayersBroken = 0;
         remaining = BossConfig.FightSeconds;
         fightClock = 0f;
@@ -420,7 +422,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         FinishWarm();   // never an undersized pool in a fight, however short the intro was
         FinishShockwave();
         state = Phase.Fight;
-        if (actor != null) actor.RefreshHpBar();   // (enemy_hp_bars: the boss's bar shows from the first frame of the fight)
+        if (actor != null) actor.RefreshHpBar();   // (enemy_hp_bars: redraw as the fight starts)
         AchievementTracker.OnBossFightStart();   // boss_no_hit: hearts lost from here on count
         moveBackGround.speed = BossConfig.FightSpeed;
         remaining = BossConfig.FightSeconds;
@@ -533,7 +535,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         int was = heartsLeft;
         heartsLeft = HeartsFor(damage, hp, MaxHearts);
         bool heartLost = heartsLeft != was || shellBroken > 0, kill = hp <= 0;
-        if (kill && EnemyHp.Bars) DamageNumbers.EliteOrBossKill(weight * EnemyHp.PerHeart, at);   // (the killing blow's number)
+        if (kill && !killNumbered && EnemyHp.Bars) { killNumbered = true; DamageNumbers.EliteOrBossKill(weight * EnemyHp.PerHeart, at); }   // (the killing blow's number, once)
         if (actor != null)
         {
             actor.SetHearts(heartsLeft, at, ShownQuarters, ShownLayer);

@@ -152,6 +152,7 @@ public partial class EliteShip
     void Die(EliteDamage cause)
     {
         State = EliteState.Dead;
+        if (Bar != null) Bar.Refresh();   // (dead: the health bar goes back to the pool now, not after the death animation)
         Kills++;
         LastKillCause = cause;
         if (cause == EliteDamage.Crash || cause == EliteDamage.Rail || cause == EliteDamage.FriendlyFire) CrashKills++;

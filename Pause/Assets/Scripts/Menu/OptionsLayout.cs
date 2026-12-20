@@ -4,7 +4,7 @@ using UnityEngine.UI;
 // Where the player's Options rows sit (leaderboardS3), top to bottom, grouped by control type:
 //
 //   LEADERBOARD SETTINGS                       (opens a modal)
-//   SWITCHES   VIBRATION, UPGRADE OFFERS, EFFECTS + MUSIC on/off, ULTIMATE (PULL BACK / AUTO: the gameplay switch,
+//   SWITCHES   VIBRATION, UPGRADE OFFERS, DAMAGE NUMBERS, EFFECTS + MUSIC on/off, ULTIMATE (PULL BACK / AUTO: the gameplay switch,
 //              last in the group so it sits right over SHIP PERCH, the other "how the ship handles" setting)
 //   SHIP PERCH its own block between the groups: title, LEFT / TOP / RIGHT buttons, then the DISTANCE slider
 //   SLIDERS    EFFECTS + MUSIC volume

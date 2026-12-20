@@ -86,7 +86,7 @@ public static class FeatureFlags
     // (ordinary enemies always die, an elite loses 30 % of its max HP, a boss 8 %, and the pilot is invulnerable 0.25 s after the jump).
     // Off: the game is exactly as before (hearts, quarter rounding, the old blink). STAGE B, enemy_hp_curve, needs it.
     public static readonly Flag EnemyHpBars = Pull("enemy_hp_bars", "ENEMY HEALTH BARS (+ PAUSE RULES)", Group150, "EnemyHp.Bars", false);
-    // ENEMY HP CURVE (EnemyHp.Curve): spawn HP rises gradually over a run (ordinary 1.12^(world + progress), elites and bosses with the squad's power),
+    // ENEMY HP CURVE (EnemyHp.Curve): spawn HP rises gradually over a run (ordinary: the EnemyHp.WorldStep table, about 1.10 to 1.18 a world, elites and bosses with the squad's power),
     // replacing the loop heart multiplier and the power shell. Off: the legacy hearts (x 100 HP) as before.
     public static readonly Flag EnemyHpCurve = Pull("enemy_hp_curve", "ENEMY HP CURVE (NEEDS HEALTH BARS)", Group150, "EnemyHp.Curve", false);
 
