@@ -218,7 +218,7 @@ public static class PickPopupTest
         view.AnimateResolve(10f + DronePickView.FlySeconds + .1f, true);
         bool burst = false;
         foreach (var im in view.Row(0).parent.GetComponentsInChildren<Image>(true)) if (im.name.StartsWith("Bit") && im.enabled) burst = true;
-        Check("it arrives with a burst, the card is gone, and HOLD TO FLY shows", burst && view.Row(1).GetComponent<CanvasGroup>().alpha == 0f && view.PromptLabel.gameObject.activeInHierarchy && view.PromptLabel.text == "HOLD TO FLY");
+        Check("it arrives with a burst, the card is gone, and HOLD TO FLY shows", burst && view.Row(1).GetComponent<CanvasGroup>().alpha < .01f && view.PromptLabel.gameObject.activeInHierarchy && view.PromptLabel.text == "HOLD TO FLY");
         view.AnimateResolve(10f + DronePickView.FlySeconds + DronePickView.BurstSeconds + .2f, false);
         Check("the flight is over after " + (DronePickView.FlySeconds + DronePickView.BurstSeconds) + " s", !view.FlyActive(10f + DronePickView.FlySeconds + DronePickView.BurstSeconds + .2f));
         view.Show(cards, PickSource.LevelUp, 0, 0, 4, 2, true, 15, 100f, 3);

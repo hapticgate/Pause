@@ -153,7 +153,7 @@ public static class DronePicks
     public static bool TryOpen()
     {
         if (IsOpen || queue.Count == 0 || !CanOpen) return false;
-        if (Time.unscaledTime - closedUnscaled < ResolveGap) return false;   // (the last card is still flying into its drone)
+        if (Application.isPlaying && Time.unscaledTime - closedUnscaled < ResolveGap) return false;   // (the last card is still flying into its drone)
         if (IntroDue)
         {
             var hints = FirstTimeHints.Runner;
