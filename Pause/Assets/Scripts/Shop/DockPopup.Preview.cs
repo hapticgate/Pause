@@ -16,7 +16,9 @@ public partial class DockPopup
     public const float PreviewAutoSeconds = 3f;
     public const float PreviewFrameW = 90f, PreviewFrameH = 124f, PreviewFrameTop = 8f, PreviewColGap = 8f;
     public const float PreviewTabH = 22f, PreviewTabGap = 3f;
-    public const float PreviewHeight = PreviewFrameTop + PreviewFrameH + 8f;
+    // The ship's signature starter drone (DroneStarters; DockPopup.Loadout.cs) is one 16-unit line under the clip frame, full width.
+    public const float StarterRowHeight = 16f, StarterRowTop = PreviewFrameTop + PreviewFrameH + 5f;
+    public const float PreviewHeight = StarterRowTop + StarterRowHeight + 3f;
     public const int PreviewTextSize = 11;   // the card's text floor (SmallSize - 1)
     static readonly string[] previewTabLabels = { "ULT", "ULT MAX", "POWER" };
 
@@ -153,6 +155,7 @@ public partial class DockPopup
         triggerText.verticalOverflow = VerticalWrapMode.Truncate;
         OneSizeText.Apply(triggerText, PreviewTextSize, PreviewTextSize);
         Place(triggerText.rectTransform, new Vector2(0f, 1f), new Vector2(x0, -(top + 15f + 56f)), new Vector2(colW, 26f), new Vector2(0f, 1f));
+        BuildStarterRow();
     }
 
     Text InfoName(string name, float top, Color colour, float w, float x)

@@ -21,7 +21,8 @@ public static class DroneSquad
     static readonly int[] coreLevels = new int[Capacity];
     public static int Slots { get; private set; } = StartingSlots;
     public static int Version { get; private set; }
-    public static bool StarterOffered { get; private set; }
+    // The run's signature drone (DroneStarters) is lit: once a run, the moment it is flying (LightStarter).
+    public static bool StarterLit { get; private set; }
     public static int Selected { get; private set; }
     public static DroneMode PreferredMode { get; private set; } = DroneMode.Aimed;
     public static int ActiveCount
@@ -37,7 +38,7 @@ public static class DroneSquad
     {
         // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor
         StartingSlots = Mathf.Clamp(startingSlots > 0 ? startingSlots : StartingFor(ShipId.Equipped()), 1, LimitStartingSlots);
-        Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterOffered = false;
+        Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterLit = false;
         for (int i = 0; i < Capacity; i++) { modes[i] = DroneMode.Dormant; lastMode[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
         KnockOuts = 0;
         Version++;
@@ -128,7 +129,8 @@ public static class DroneSquad
         return best;
     }
     // THE FIRST DRONE IS STRAIGHT, THE REST RANDOM (user, 1.3.0: "relace the first drone from aimed to straight one and rest
-    // all random"). The run's starter core (OfferStarter) is StarterMode. A drone that lights up any other way -- a TWIN coin
+    // all random"). The run's first drone (LightStarter) is its ship's signature drone (DroneStarters); StarterMode is only the
+    // plain gun it is in a run without the dust level-ups. A drone that lights up any other way -- a TWIN coin
     // waking a dormant slot, a boss's recruit -- rolls its firing mode (RollMode: STRAIGHT / SWEEP / AIMED, a third each). A
     // knocked-out drone that comes back keeps the mode it had (lastMode). A caught core still sets its own mode (CollectCore).
     public const DroneMode StarterMode = DroneMode.Straight;
@@ -146,15 +148,31 @@ public static class DroneSquad
         modes[slot] = mode; lastMode[slot] = mode; coreLevels[slot] = 1; Selected = slot; Version++;
         return true;
     }
-    public static void OfferStarter()
+    // THE SIGNATURE DRONE (DroneStarters): drone 1 lights up on its own once the run is flying, at level 1 -- there is no starter
+    // coin any more. In a dust level-up run it is typed (its ship's own drone, DroneBuild); in a run without them it is the
+    // plain StarterMode gun. Never in the tutorial, which keeps its own lessons.
+    public static void LightStarter()
     {
-        if (StarterOffered || startMenu.youAreInTutorial || buttonClicks.playerDied || !WorldManager.Flying ||
-            WorldEntry.Active || WorldTransition.InProgress || BossEncounter.Running) return;
+        if (StarterLit || startMenu.youAreInTutorial || buttonClicks.playerDied || !WorldManager.Flying) return;
+        if (!LightStarterNow(ShipId.Equipped())) return;
         var battery = FloatieBattery.Current;
-        Vector3 at = new Vector3(battery != null ? battery.transform.position.x : 0f, CameraFit.ViewTop + .6f, 0f);
-        DroneCorePickup.Spawn(StarterMode, at);
-        StarterOffered = true;
-        AtomSpacing.Released();
+        if (battery != null) { battery.Refresh(); battery.NotifyUpgrade(0); }
+    }
+
+    // Lights drone 1 as `ship`'s signature drone (tests and tools call it directly). False when it was lit already.
+    public static bool LightStarterNow(int ship)
+    {
+        if (StarterLit || Slots < 1) return false;
+        StarterLit = true;
+        if (RunLevel.Active)
+        {
+            // (a slot some other path already lit is an open Gunner by now: DroneBuild.Sync, and SetType retypes it)
+            if (!DroneBuild.SetType(0, DroneStarters.TypeFor(ship), 1)) { SetBuild(0, StarterMode, 1); DroneBuild.Sync(); }
+        }
+        else SetBuild(0, StarterMode, 1);
+        Select(0);
+        Version++;
+        return true;
     }
 
     // ---- KNOCK-OUT (a hunter's sniper bolt, DroneHunters). The one drone-loss path: a drone with core level 2+ loses one level and

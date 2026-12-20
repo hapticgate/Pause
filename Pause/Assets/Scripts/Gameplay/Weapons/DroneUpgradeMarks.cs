@@ -119,7 +119,7 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         }
     }
 
-    // The tutorial never offers a core or a coin (DroneSquad.OfferStarter): its drones have no build to wear, the marks stay off there.
+    // The tutorial never offers a core or a coin (DroneSquad.LightStarter): its drones have no build to wear, the marks stay off there.
     public static bool TutorialShows;
 
     void Hide()

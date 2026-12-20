@@ -29,11 +29,10 @@ public static class DroneSquadTest
         Fresh();
         var rig = ShotFeelTest.MakeShip(1, 0, activate: false);
         Check("a fully upgraded ship begins with three visible dormant slots and no bullets", rig.battery.Count == 3 && DroneSquad.ActiveCount == 0 && !rig.battery.Fire(0) && !rig.battery.Fire(1) && !rig.battery.Fire(2));
-        DroneSquad.OfferStarter(); DroneSquad.OfferStarter();
-        var starters = Object.FindObjectsByType<DroneCorePickup>(FindObjectsSortMode.None);
-        Check("the immediate starter is exactly one STRAIGHT coin (user: the first drone is straight)", starters.Length == 1 && starters[0].mode == DroneMode.Straight && DroneSquad.StarterMode == DroneMode.Straight);
-        var core = DroneSquad.CollectCore(starters[0].mode); rig.battery.Refresh();
-        Check("starter activates only drone 1, STRAIGHT", core.slot == 0 && core.activated && DroneSquad.ActiveCount == 1 && DroneSquad.Mode(0) == DroneMode.Straight && !DroneSquad.IsActive(1));
+        DroneSquad.LightStarterNow(1); Check("lighting the starter twice lights it once", !DroneSquad.LightStarterNow(1));
+        Check("no starter coin is ever offered (the signature drone just lights up)", Object.FindObjectsByType<DroneCorePickup>(FindObjectsSortMode.None).Length == 0);
+        rig.battery.Refresh();
+        Check("starter activates only drone 1, STRAIGHT (a run without dust level-ups: the plain gun)", DroneSquad.StarterLit && DroneSquad.ActiveCount == 1 && DroneSquad.Mode(0) == DroneMode.Straight && DroneSquad.CoreLevel(0) == 1 && !DroneSquad.IsActive(1));
         float[] rolls = { .9f, .5f };
         int r = 0;
         DroneSquad.ModeRoll = () => rolls[Mathf.Min(r++, rolls.Length - 1)];
@@ -57,7 +56,7 @@ public static class DroneSquadTest
             DroneUpgradeView.AtomEffect(ShotAtom.Arc, 1, 2) == "STRONGER ZAP");
         ShotFeelTest.Teardown(rig);
         ShotAtoms.BeginRun(3);
-        Check("new run clears activation and restores three dormant slots", DroneSquad.Slots == 3 && DroneSquad.ActiveCount == 0 && !DroneSquad.StarterOffered);
+        Check("new run clears activation and restores three dormant slots", DroneSquad.Slots == 3 && DroneSquad.ActiveCount == 0 && !DroneSquad.StarterLit);
     }
     static void PickupRoute()
     {
@@ -68,7 +67,7 @@ public static class DroneSquadTest
         var sensor = core.GetComponent<Collider2D>();
         Physics2D.SyncTransforms();
         bool overlap = Physics2D.Distance(catcher.ship.GetComponent<Collider2D>(), sensor).isOverlapped;
-        Check("starter core is a real trigger pickup with kinematic physics and hull overlap", sensor.isTrigger && core.GetComponent<Rigidbody2D>().bodyType == RigidbodyType2D.Kinematic && overlap);
+        Check("a drone core is a real trigger pickup with kinematic physics and hull overlap", sensor.isTrigger && core.GetComponent<Rigidbody2D>().bodyType == RigidbodyType2D.Kinematic && overlap);
         catcher.trigger(sensor);
         Check("the normal pickup collision activates a drone and discovers its core", core == null && DroneSquad.ActiveCount == 1 && Codex.IsDiscovered(CodexCatalogue.DroneCoreId(DroneMode.Aimed)));
         var twin = ShotAtomPickup.Build(ShotAtom.Twin, catcher.ship.transform.position);
