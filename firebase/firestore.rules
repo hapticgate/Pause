@@ -90,7 +90,8 @@ service cloud.firestore {
     // Every season writes here (SeasonConfig.SharedMain / SharedPower); each row carries its `season`. Season 3 (1.5.0,
     // SeasonConfig.BoardSeason) needs no change here: its first write (`season: 3`) replaces the player's Season 2 row
     // once, and a 1.4.x client (`season: 2`) can never write over a Season 3 row (seasonOk). The game's S3 view reads
-    // `where season == 3` (the season indexes); the Season 2 view reads the archive below.
+    // every row (a player's Season 2 row stays on it, badged, until their first Season 3 score); the Season 2 view reads
+    // the archive below.
     match /main/{uid} {
       // Public read: names and scores only (the website shows the top scores without sign-in).
       allow get: if true;

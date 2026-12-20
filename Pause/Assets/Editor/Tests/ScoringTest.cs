@@ -782,8 +782,8 @@ public static class ScoringTest
         var all = LeaderboardBoards.All;
         var top = LeaderboardBoards.Get(LeaderboardBoards.TopScore);
         Check("top_score is the first (primary) board", all.Length > 0 && all[0].id == LeaderboardBoards.TopScore);
-        Check("Top Score: iOS id is the Season 2 Game Center id", top != null && top.iosId == SeasonConfig.GameCenterBoardIds.TopScore);
-        Check("Top Score: the Season 2 Play Console id is set, enabled on both platforms", top != null && top.androidId == SeasonConfig.PlayGamesBoardIds.TopScore && top.Enabled &&
+        Check("Top Score: iOS id is the Season 3 Game Center id", top != null && top.iosId == SeasonConfig.GameCenterBoardIds.TopScore);
+        Check("Top Score: the Season 3 Play id is set, enabled on both platforms", top != null && top.androidId == SeasonConfig.PlayGamesBoardIds.TopScore && top.Enabled &&
               top.PlatformId(true) == top.iosId && top.PlatformId(false) == top.androidId);
         Check("Top Score never reuses the retired speed board's ids",
               !top.iosId.EndsWith("highest_speed") && top.androidId != "CgkI3eXNjrQcEAIQAA");

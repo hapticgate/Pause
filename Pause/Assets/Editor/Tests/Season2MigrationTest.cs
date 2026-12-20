@@ -334,9 +334,9 @@ public static class Season2MigrationTest
         int collected = Codex.CollectReward(found[2].id);
         Check("codex: a never-paid entry, found, has its reward to COLLECT as usual",
               collected == CodexPayout.For(found[2]) && Mathf.Approximately(Dust(), dust + collected));
-        Check("markers: season 2, version code, refund granted, board generation 3",
+        Check("markers: season 2, version code, refund granted, board generation 4",
               PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == SeasonConfig.CurrentSeason && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season3VersionCode
-              && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 1 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3);
+              && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 1 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == SeasonConfig.LeaderboardGeneration);
         Check("message: flagged with the refund", Season2Migration.PopupPending && Season2Migration.PopupAmount == refund);
         Check("message text: \"+N STARDUST REFUNDED\"", SeasonConfig.RefundLine(12345) == "+12,345 STARDUST REFUNDED");
         var snap = ProgressSnapshot.Capture(1);
@@ -347,7 +347,7 @@ public static class Season2MigrationTest
         Check("backup: the pre-migration Season 1 save is kept for the first cloud merge",
               Season2Migration.LoadS1Backup("") != null && Season2Migration.LoadS1Backup("").boughtShips.Contains(5));
         LeaderboardService.MigrateSeason();
-        Check("the leaderboard season migration finds nothing left to do", PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3);
+        Check("the leaderboard season migration finds nothing left to do", PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == SeasonConfig.LeaderboardGeneration);
 
         // Once: the next launch changes nothing, even after new Season 2 purchases and a new best.
         PlayerPrefs.SetString(ShipId.OwnedKey(2), "True");
@@ -741,12 +741,17 @@ public static class Season2MigrationTest
             string boosted = ios ? SeasonConfig.GameCenterBoardIds.BoostedRuns : SeasonConfig.PlayGamesBoardIds.BoostedRuns;
             string s1Top = ios ? SeasonConfig.Season1BoardIds.GameCenterTopScore : SeasonConfig.Season1BoardIds.PlayTopScore;
             string s1Boosted = ios ? SeasonConfig.Season1BoardIds.GameCenterBoostedRuns : SeasonConfig.Season1BoardIds.PlayBoostedRuns;
+            string s2Top = ios ? SeasonConfig.Season2BoardIds.GameCenterTopScore : SeasonConfig.Season2BoardIds.PlayTopScore;
+            string s2Boosted = ios ? SeasonConfig.Season2BoardIds.GameCenterBoostedRuns : SeasonConfig.Season2BoardIds.PlayBoostedRuns;
             if (ios)
-                Check("Game Center: Season 2 keeps the existing boards (iOS never released before 1.2.0, so they start empty)",
-                      top == s1Top && boosted == s1Boosted && top == "me.hapticgate.pause.top_score" && boosted == "me.hapticgate.pause.boosted_runs");
+                Check("Game Center: Season 3 has NEW boards (the _s3 ids), not the ones Season 1 and 2 used",
+                      top != s1Top && boosted != s1Boosted && top != s2Top && boosted != s2Boosted
+                      && top == "me.hapticgate.pause.top_score_s3" && boosted == "me.hapticgate.pause.boosted_runs_s3"
+                      && s2Top == "me.hapticgate.pause.top_score" && s2Boosted == "me.hapticgate.pause.boosted_runs");
             else
-                Check("Play Games: Season 2 has NEW boards (Top Score / Power-Ups (Season 2)), not Season 1's",
-                      top != s1Top && boosted != s1Boosted && top == "CgkIopqxqbAPEAIQRQ" && boosted == "CgkIopqxqbAPEAIQRg"
+                Check("Play Games: Season 3 has NEW boards (Top Score / Power-Ups (Season 3)), not Season 1's or 2's",
+                      top != s1Top && boosted != s1Boosted && top != s2Top && boosted != s2Boosted && top != boosted
+                      && s2Top == "CgkIopqxqbAPEAIQRQ" && s2Boosted == "CgkIopqxqbAPEAIQRg"
                       && s1Top == "CgkIopqxqbAPEAIQRA" && s1Boosted == "CgkIopqxqbAPEAIQQg");
             Check((ios ? "Game Center" : "Play Games") + ": the run goes to the Top Score board",
                   fake.Submissions.Any(x => x.board == top && x.score == 4321));
@@ -755,9 +760,8 @@ public static class Season2MigrationTest
             Check((ios ? "Game Center" : "Play Games") + ": each run is sent once, only to those two boards",
                   fake.Submissions.Count(x => x.board == top) == 1 && fake.Submissions.Count(x => x.board == boosted) == 1
                   && fake.Submissions.All(x => x.board == top || x.board == boosted));
-            if (!ios)
-                Check("Play Games: nothing is sent to a Season 1 board",
-                      !fake.Submissions.Any(x => x.board == s1Top || x.board == s1Boosted));
+            Check((ios ? "Game Center" : "Play Games") + ": nothing is sent to a Season 1 or Season 2 board",
+                  !fake.Submissions.Any(x => x.board == s1Top || x.board == s1Boosted || x.board == s2Top || x.board == s2Boosted));
         }
         Check("shared board: every season writes the Season 1 collections (one row per player, tagged by season); since Season 3 "
               + "the s2_ collections are the read-only Season 2 archive, deleted with the rest",
@@ -765,8 +769,8 @@ public static class Season2MigrationTest
               && SeasonConfig.AllSharedCollections.Length == 4 && SeasonConfig.AllSharedCollections.Contains("main")
               && SeasonConfig.AllSharedCollections.Contains("power") && SeasonConfig.AllSharedCollections.Contains(SeasonConfig.SharedArchiveMain)
               && SeasonConfig.AllSharedCollections.Contains(SeasonConfig.SharedArchivePower));
-        Check("Season 3 (1.5.0): the game season (economy) and the board season are both 3, native boards unchanged (generation 3)",
-              SeasonConfig.CurrentSeason == 3 && SeasonConfig.BoardSeason == 3 && SeasonConfig.LeaderboardGeneration == 3);
+        Check("Season 3 (1.5.0): the game season (economy) and the board season are both 3, and the native boards are new (generation 4)",
+              SeasonConfig.CurrentSeason == 3 && SeasonConfig.BoardSeason == 3 && SeasonConfig.LeaderboardGeneration == 4);
         SharedSeasonRows();
         Check("board generation: LeaderboardBoards follows SeasonConfig", LeaderboardBoards.CurrentSeason == SeasonConfig.LeaderboardGeneration);
     }
@@ -892,9 +896,9 @@ public static class Season2MigrationTest
               Owns(Paragon) && ShipId.IsOwned(Paragon) && AdFree.IsActive && PlayerPrefs.GetString(Codex.PaidKey, "") == Found()[0].id);
         Check("S3 kept: every dust pack in the IAP ledger (lifetime 3,350), since-reset back to 0, reset season 3",
               IapDustLedger.LifetimeDust == 3350 && IapDustLedger.SinceResetDust == 0 && IapDustLedger.ResetSeason == 3);
-        Check("S3 markers: season 3, the 1.5.0 version code, refunded for season 3, board generation unchanged (3), journal cleared",
+        Check("S3 markers: season 3, the 1.5.0 version code, refunded for season 3, board generation 4, journal cleared",
               PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == 3 && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season3VersionCode
-              && PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0) == 3 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == 3
+              && PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0) == 3 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == SeasonConfig.LeaderboardGeneration
               && PlayerPrefs.GetInt(Season2Migration.PendingKey, 0) == 0);
         var snap = ProgressSnapshot.Capture(1);
         Check("S3 cloud save: the snapshot carries season 3, refundedSeason 3 and the ledger", snap.season == 3 && snap.refundedSeason == 3
@@ -1198,8 +1202,15 @@ public static class Season2MigrationTest
         var ios = SeasonConfig.ReleaseProblems(true, SeasonConfig.Season3VersionCode);
         Check("release gate (iOS): blocked until the Game Center boards are confirmed created",
               ios.Count == (SeasonConfig.GameCenterBoardsCreated ? 0 : 1));
-        Check("release gate: passes on both platforms (new Play Games boards set, Game Center boards exist)",
-              android.Count == 0 && ios.Count == 0 && SeasonConfig.GameCenterBoardsCreated);
+        Check("release gate: passes on both platforms (the Season 3 Play ids are real CgkI... ids, the Game Center boards exist)",
+              android.Count == 0 && ios.Count == 0 && SeasonConfig.GameCenterBoardsCreated
+              && SeasonConfig.PlayGamesBoardIds.TopScore.StartsWith("CgkI") && SeasonConfig.PlayGamesBoardIds.BoostedRuns.StartsWith("CgkI")
+              && SeasonConfig.PlayGamesBoardIds.TopScore != SeasonConfig.PlayGamesBoardIds.BoostedRuns);
+        Check("release gate: a placeholder Play id or an unconfirmed Game Center board is reported",
+              SeasonConfig.IsPlaceholder(SeasonConfig.PlaceholderPrefix + "X") && !SeasonConfig.IsPlaceholder("CgkIopqxqbAPEAIQRw"));
+        Check("release gate: the Game Center ids are the Season 3 ones the console steps name",
+              SeasonConfig.GameCenterBoardIds.TopScore == "me.hapticgate.pause.top_score_s3"
+              && SeasonConfig.GameCenterBoardIds.BoostedRuns == "me.hapticgate.pause.boosted_runs_s3");
         Check("Season 3 is 1.5.0, version code 10042 (the release step confirms it); Season 2's code is history", SeasonConfig.Season3VersionCode == 10042 && SeasonConfig.Season2VersionCode == 10035);
     }
 }

@@ -2,10 +2,12 @@ using System;
 using System.IO;
 using UnityEngine;
 
-// Season 3 (docs/season-3-board.md): one still sheet of the shared leaderboard on a phone (1080 x 2340): the panel on
-// the S3 board (the default, "SEASON 3" under the tabs), VIEW ALL on S3, and VIEW ALL switched to S2 (the frozen
-// Season 2 archive, its Season 1 rows badged S1).
+// Season 3 (docs/season-3-board.md): one still sheet of the shared leaderboard on a phone (1080 x 2340) or another device: the
+// panel on the S3 board (the default, "SEASON 3" under the tabs; every player ranked together, a player who has not played
+// Season 3 yet keeps their Season 2 row with an S2 badge), VIEW ALL on S3, and VIEW ALL switched to S2 (the frozen Season 2
+// archive, its Season 1 rows badged S1).
 //   SEASON3_SHEET = the sheet's path (else SHOWCASE_DIR / SCREEN_FIT_DIR / Builds/Season3Board + season3_board.png)
+//   SEASON3_DEVICE = the FitDevice id (default and-1080x2340-notch; flip7-cover-948x1048 for the foldable cover)
 //   scripts/unity-batch.sh -executeMethod Season3BoardCapture.Run   (needs a GPU: no -nographics)
 public static class Season3BoardCapture
 {
@@ -21,7 +23,9 @@ public static class Season3BoardCapture
         if (string.IsNullOrEmpty(dir)) dir = Environment.GetEnvironmentVariable("SCREEN_FIT_DIR") ?? "Builds/Season3Board";
         if (string.IsNullOrEmpty(sheet)) sheet = Path.Combine(dir, "season3_board.png");
         Directory.CreateDirectory(dir);
-        var device = FitDevice.Find("and-1080x2340-notch");
+        string deviceId = Environment.GetEnvironmentVariable("SEASON3_DEVICE") ?? "and-1080x2340-notch";
+        var device = FitDevice.Find(deviceId);
+        if (device == null) { Debug.LogError("[SEASON3] unknown device id " + deviceId); UnityEditor.EditorApplication.Exit(1); return; }
         var frames = new[] { "panel_s3", "viewall_s3", "viewall_s2" };
         var files = new string[frames.Length];
         using (new TestHarness.Sandbox())
@@ -53,10 +57,10 @@ public static class Season3BoardCapture
         var fake = new FakeSharedBoard();
         for (int t = 0; t < 2; t++)
         {
-            // Season 3, a few days in: six pilots have a Season 3 score; two more are still on 1.4.x (Season 2 rows,
-            // not on the S3 board).
+            // Season 3, a few days in: five pilots have a Season 3 score; three more are still on 1.4.x (Season 2 rows, kept
+            // on the board with an S2 badge until they play Season 3).
             for (int i = 0; i < 8; i++)
-                fake.Seed((SharedTable)t, "p" + i, Row(Names[(i + 2) % Names.Length], i, 184000 - i * 21350, 4200 - i * 310, 9 - i, i < 6 ? SeasonConfig.BoardSeason : SeasonConfig.ArchiveSeason, t, i % 3 == 0 ? 2 : 30));
+                fake.Seed((SharedTable)t, "p" + i, Row(Names[(i + 2) % Names.Length], i, 184000 - i * 21350, 4200 - i * 310, 9 - i, i % 3 == 1 ? SeasonConfig.ArchiveSeason : SeasonConfig.BoardSeason, t, i % 3 == 0 ? 2 : 30));
             fake.Seed((SharedTable)t, fake.Uid, Row("KANEDA", 3, 97500, 2600, 6, SeasonConfig.BoardSeason, t, 5));
             // The Season 2 archive: the final standings, three players who never played Season 2 (S1 badge).
             for (int i = 0; i < 12; i++)

@@ -6,8 +6,8 @@ using UnityEngine.UI;
 //   1  the home Leaderboard button: shared board only when sharing is on and the backend usable, else the native panel
 //   2  the shared panel: sorts load from the service (never re-sorted here), own row off the page, the cache rule,
 //      platform marks, the error state with the native-board fallback
-//   2c seasons: Season 3 (docs/season-3-board.md): the panel shows the S3 board by default, labelled SEASON 3, with no
-//      past-season rows; VIEW ALL's S3 | S2 switch shows the frozen Season 2 archive (S1 badges there)
+//   2c seasons: Season 3 (docs/season-3-board.md): the panel shows the S3 board by default, labelled SEASON 3, every player ranked together
+//      (a player who has not played Season 3 keeps their Season 2 row, badged S2); VIEW ALL's S3 | S2 switch shows the frozen Season 2 archive (S1 badges there)
 //   3  the Leaderboard Settings modal: sync now results, the sharing switch, delete with its confirm step, privacy link, back
 //   4  VIEW ALL: the full-screen shared board (LeaderboardFullView): the pager (25 per page, 100 cap, no repeats, own
 //      rank), the row model (every number under its label, ROUNDS, dashes), the view (paging on scroll, tabs, sorts,
@@ -467,8 +467,8 @@ public static class LeaderboardSettingsTest
     {
         Setup();
         int cur = SeasonConfig.BoardSeason, arch = SeasonConfig.ArchiveSeason;
-        // Live: 12 players, p0, p3, p6, p9 still on 1.4.x (their rows are Season 2); the rest and the local player have a
-        // Season 3 score. The archive: the Season 2 board as copied (p1, p4, p7, p10 never played Season 2: Season 1 rows).
+        // Live: 12 players, p0, p3, p6, p9 still on 1.4.x (their rows are Season 2, shown badged S2 until they play Season 3); the
+        // rest and the local player have a Season 3 score. The archive: the Season 2 board as copied (p1, p4, p7, p10 never played Season 2: Season 1 rows).
         for (int t = 0; t < 2; t++)
         {
             for (int i = 0; i < 12; i++)
@@ -480,7 +480,7 @@ public static class LeaderboardSettingsTest
                 old.season = i % 3 == 1 ? 0 : arch;
                 sharedFake.SeedArchive((SharedTable)t, "p" + i, old);
             }
-            var mine = Doc("KANEDA", SharedBoardLimits.Ios, 50, 10, 1, 2, t == 1 ? 1 : 0);
+            var mine = Doc("KANEDA", SharedBoardLimits.Ios, 9650, 10, 1, 2, t == 1 ? 1 : 0);   // #5 on the live board, between PILOT3 and PILOT4
             mine.season = cur;
             sharedFake.Seed((SharedTable)t, sharedFake.Uid, mine);
             var mineOld = Doc("KANEDA", SharedBoardLimits.Ios, 99999, 10, 1, 2, t == 1 ? 1 : 0);
@@ -494,13 +494,15 @@ public static class LeaderboardSettingsTest
         Check("seasons: the panel shows the S3 board by default, labelled SEASON 3 under the tabs",
               panel.SharedMode && panel.Tabs.Count == 2 && desc == "SEASON 3" && sharedFake.LoadSeasons.Count > 0
               && sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == cur);
-        Check("seasons: the S3 board holds only Season 3 scores (8 others and the player), none badged",
-              rows == 9 && badges == 0 && RowName(panel, 0).Contains("PILOT1") && RowName(panel, 1).Contains("PILOT2")
+        Check("seasons: the S3 board shows every player ranked together (top 10), the Season 2 rows (PILOT0, 3, 6) badged S2",
+              rows == 10 && badges == 3 && RowName(panel, 0).Contains("PILOT0") && RowName(panel, 1).Contains("PILOT1")
+              && panel.PanelRoot.Find("List/Rows/Row0/Season/Label").GetComponent<Text>().text == "S2"
+              && panel.PanelRoot.Find("List/Rows/Row1/Season") == null
               && panel.PanelRoot.Find("List/Rows/Row0/Rank").GetComponent<Text>().text == "#1");
         panel.SelectBoard(LeaderboardBoards.BoostedRuns);
         badges = Badges(panel, out rows, out allS1);
         desc = panel.PanelRoot.Find("Description").GetComponent<Text>().text;
-        Check("seasons: the Power-Ups tab is the Season 3 board too, its line names the season", rows == 9 && badges == 0 && desc.StartsWith("SEASON 3"));
+        Check("seasons: the Power-Ups tab is the Season 3 board too, its line names the season", rows == 10 && badges == 3 && desc.StartsWith("SEASON 3"));
         Check("seasons: the shared description line: season, then the age or the board's note",
               LeaderboardPanel.SharedDescription(LeaderboardBoards.Get(LeaderboardBoards.TopScore), null) == "SEASON 3"
               && LeaderboardPanel.SharedDescription(LeaderboardBoards.Get(LeaderboardBoards.TopScore), "UPDATED 5 MIN AGO") == "SEASON 3 \u00B7 UPDATED 5 MIN AGO");
@@ -512,9 +514,12 @@ public static class LeaderboardSettingsTest
               view.Season == cur && view.SeasonButtons.Count == 2
               && view.SeasonButtons[0].GetComponentInChildren<Text>().text == "S3" && view.SeasonButtons[1].GetComponentInChildren<Text>().text == "S2"
               && view.SeasonButtons[0].GetComponent<CelShape>().fill == TagPalette.InfoDeep && view.SeasonButtons[1].GetComponent<CelShape>().fill == AkiraPalette.Card);
-        Check("seasons: VIEW ALL S3: Season 3 rows only, the status line says SEASON 3, the player's Season 3 row pinned",
-              view.CurrentState == LeaderboardFullView.State.Populated && view.RowCount == 9 && view.StatusText == "SEASON 3"
-              && view.Pager.Season == cur && view.PlayerRankText == "#9");
+        Check("seasons: VIEW ALL S3: every player ranked together, the status line says SEASON 3, the player's Season 3 row pinned at #5",
+              view.CurrentState == LeaderboardFullView.State.Populated && view.RowCount == 10 && view.StatusText == "SEASON 3"
+              && view.Pager.Season == cur && view.PlayerRankText == "#5");
+        Check("seasons: VIEW ALL S3: a player who has not played Season 3 carries the S2 badge, one who has none",
+              LeaderboardFullRow.From(view.Pager.Rows[0], SharedTable.Main, cur).season == "S2"
+              && LeaderboardFullRow.From(view.Pager.Rows[1], SharedTable.Main, cur).season == null);
         bool touchOk = true;
         foreach (var b in view.SeasonButtons)
         {
@@ -542,10 +547,10 @@ public static class LeaderboardSettingsTest
         Check("seasons: the tabs keep the season: Power-Ups S2 is the Power-Ups archive (" + view.RowCount + ", " + view.StatusText + ")",
               view.Season == arch && view.RowCount == 10 && view.StatusText == "SEASON 2 \u00B7 FINAL STANDINGS \u00B7 BOOSTED RUNS, RANKED BY SCORE");
         view.SeasonButtons[0].onClick.Invoke();
-        Check("seasons: back to S3", view.Season == cur && view.RowCount == 9 && view.StatusText == "SEASON 3 \u00B7 BOOSTED RUNS, RANKED BY SCORE");
+        Check("seasons: back to S3", view.Season == cur && view.RowCount == 10 && view.StatusText == "SEASON 3 \u00B7 BOOSTED RUNS, RANKED BY SCORE");
         LeaderboardFullView.Close();
         view = LeaderboardFullView.Open(SharedLeaderboardService.Instance, SharedTable.Main, SharedColumn.Score, null, Phone, PhoneSafe);
-        Check("seasons: VIEW ALL opens on S3 every time", view.Season == cur && view.RowCount == 9);
+        Check("seasons: VIEW ALL opens on S3 every time", view.Season == cur && view.RowCount == 10);
         LeaderboardFullView.Close();
     }
 

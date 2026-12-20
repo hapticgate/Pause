@@ -76,36 +76,37 @@ def achievement_loc_attrs(row):
 
 
 def top_score_board():
-    """The primary Game Center board (docs/leaderboards.md)."""
+    """The primary Game Center board, Season 3 (docs/leaderboards.md, "Season 3 console checklist").
+    The Season 1/2 board (me.hapticgate.pause.top_score) stays in App Store Connect as history and is not touched."""
     return {
         "attrs": {
-            "referenceName": "Top Score",
-            "vendorIdentifier": BUNDLE_ID + ".top_score",
+            "referenceName": "Top Score (Season 3)",
+            "vendorIdentifier": BUNDLE_ID + ".top_score_s3",
             "defaultFormatter": "INTEGER",
             "submissionType": "BEST_SCORE",
             "scoreSortType": "DESC",
         },
-        "loc": {"locale": LOCALE, "name": "Top Score"},
+        "loc": {"locale": LOCALE, "name": "Top Score (Season 3)"},
     }
 
 
 def boosted_board():
-    """The Power-Ups board (docs/leaderboards.md, "Power-Ups board")."""
+    """The Power-Ups board, Season 3 (docs/leaderboards.md, "Power-Ups board"); Season 1/2's me.hapticgate.pause.boosted_runs is history."""
     return {
         "attrs": {
-            "referenceName": "Boosted",
-            "vendorIdentifier": BUNDLE_ID + ".boosted_runs",
+            "referenceName": "Boosted (Season 3)",
+            "vendorIdentifier": BUNDLE_ID + ".boosted_runs_s3",
             "defaultFormatter": "INTEGER",
             "submissionType": "BEST_SCORE",
             "scoreSortType": "DESC",
         },
-        "loc": {"locale": LOCALE, "name": "Boosted"},
+        "loc": {"locale": LOCALE, "name": "Boosted (Season 3)"},
     }
 
 
 def boards():
     """Every Game Center board, in tab order."""
-    return [("top_score", top_score_board()), ("boosted_runs", boosted_board())]
+    return [("top_score_s3", top_score_board()), ("boosted_runs_s3", boosted_board())]
 
 
 def load_iap(path=None):

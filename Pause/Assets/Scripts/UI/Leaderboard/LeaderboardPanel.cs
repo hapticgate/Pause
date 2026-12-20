@@ -22,9 +22,10 @@ using UnityEngine.UI;
 // re-sorted here) and POWER-UPS tab; the player's own row shows even off the page (rank 0 = no number); each row carries
 // a small robot (Android) or apple (iOS) mark by the name. A failed shared load shows the error state with a
 // "show Play Games / Game Center board" action that switches this panel to the native boards.
-// Seasons (shared mode, docs/season-3-board.md): the panel shows the live board season (SeasonConfig.BoardSeason,
-// "SEASON 3" on the line under the tabs): only the rows written in it. VIEW ALL's S3 | S2 switch shows the frozen Season 2
-// archive, where a row from an earlier season carries a small "S1" badge on its ship cell.
+// Seasons (shared mode, docs/season-3-board.md): the panel shows the live board (SeasonConfig.BoardSeason,
+// "SEASON 3" on the line under the tabs): every player's latest row, ranked together; a player who has not played Season 3
+// yet shows their older row with a small "S2" (or "S1") badge on the ship cell. VIEW ALL's S3 | S2 switch shows the frozen
+// Season 2 archive (final standings, S1 badges for the rows that never played Season 2).
 //
 // Look: docs/art-style.md -- flat cel plates with thick INK contours and one
 // hard offset shadow, chamfered corners, the red title slab, Orbitron type

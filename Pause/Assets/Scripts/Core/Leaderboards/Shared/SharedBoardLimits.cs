@@ -45,11 +45,13 @@ public static class SharedBoardLimits
     // The collection one season's view reads (the live one for SeasonConfig.BoardSeason, else the frozen archive).
     public static string Collection(SharedTable table, int season) { return SeasonConfig.SharedCollection(table, season); }
 
-    // A row belongs to a season's view: the live view holds only the rows its season wrote (the `season == N` query);
-    // the archive holds whatever was copied into it (Season 2 rows and the Season 1 rows that never played Season 2).
+    // A row belongs to a season's view. The live view (BoardSeason) shows EVERY player's latest row: a row the live season
+    // wrote, or the player's older row (Season 2, or Season 1) until their first live-season score replaces it; the
+    // panel badges the older ones (LeaderboardPanel.PastSeason). The archive holds whatever was copied into it. Rows are
+    // never newer than the build's season, so any existing row is in view.
     public static bool InView(SharedDoc d, int season)
     {
-        return d != null && (SeasonConfig.IsArchive(season) || d.EffectiveSeason == season);
+        return d != null;
     }
 
     // The top-level number each tab orders by.

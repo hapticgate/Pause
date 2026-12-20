@@ -189,8 +189,8 @@ public sealed class LeaderboardService
         {
             PlayerPrefs.SetInt(SeasonKey, season); PrefsSaver.SaveNow(); return;
         }
-        // Generation 3 is game Season 2: a device already in Season 2 (Season2Migration stamps it at launch, and wipes
-        // Season 1 saves' records itself) keeps the records it made this season.
+        // The current generation is the current game season: a device already in it (Season2Migration stamps it at launch,
+        // and wipes older saves' records itself) keeps the records it made this season.
         if (season == SeasonConfig.LeaderboardGeneration && PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) >= SeasonConfig.CurrentSeason
             && PlayerPrefs.GetInt(NewBestReset.FlagKey, 0) >= NewBestReset.CurrentScoreSystem)
         {
