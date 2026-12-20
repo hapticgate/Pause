@@ -317,20 +317,20 @@ public static class DroneWave2Test
         ring.Step(.5f, 1, 0);
         float a1 = ring.Angle;
         Check("ORBIT BLADE: the blade turns " + DroneWave2Tuning.BladeSpin[1] + " deg/s (no timer: where it is decides what it blocks); L5 two blades opposite",
-              Mathf.Abs(a1 - DroneWave2Tuning.BladeSpin[1] * .5f) < .01f && DroneWave2Tuning.BladeCount[5] == 2 && Mathf.Abs(BladeRing.BladeAngle(10f, 1, 2) - 190f) < .01f &&
-              DroneWave2Tuning.BladeRadius[5] > DroneWave2Tuning.BladeRadius[1] && DroneWave2Tuning.BladeSpin[5] > DroneWave2Tuning.BladeSpin[1]);
+              Mathf.Abs(a1 - DroneWave2Tuning.BladeSpin[1] * .5f) < .01f && DroneWave2Tuning.BladeCount[DroneTypes.FromOld(5)] == 2 && Mathf.Abs(BladeRing.BladeAngle(10f, 1, 2) - 190f) < .01f &&
+              DroneWave2Tuning.BladeRadius[DroneTypes.FromOld(5)] > DroneWave2Tuning.BladeRadius[1] && DroneWave2Tuning.BladeSpin[DroneTypes.FromOld(5)] > DroneWave2Tuning.BladeSpin[1]);
         ring = new BladeRing();
-        ring.Step(Dt, 6, 2);
+        ring.Step(Dt, DroneTypes.MasteryLevel, 2);
         bool notYet = !ring.Flinging;
-        ring.Step(Dt, 6, 3);
+        ring.Step(Dt, DroneTypes.MasteryLevel, 3);
         bool flung = ring.Flinging;
         float outMid = 0f;
-        for (float t = 0f; t < DroneWave2Tuning.FlingSeconds * .5f; t += Dt) ring.Step(Dt, 6, 3);
+        for (float t = 0f; t < DroneWave2Tuning.FlingSeconds * .5f; t += Dt) ring.Step(Dt, DroneTypes.MasteryLevel, 3);
         outMid = ring.Reach(1f, 3f);
-        for (float t = 0f; t < DroneWave2Tuning.FlingSeconds; t += Dt) ring.Step(Dt, 6, 3);
+        for (float t = 0f; t < DroneWave2Tuning.FlingSeconds; t += Dt) ring.Step(Dt, DroneTypes.MasteryLevel, 3);
         Check("ORBIT BLADE Mastery: every " + DroneWave2Tuning.FlingEveryTurns + " sharp turns the blades fling out (half way: " + outMid.ToString("0.00") + " of an edge at 3) and boomerang home",
               notYet && flung && outMid > 2.8f && !ring.Flinging && Mathf.Approximately(ring.Reach(1f, 3f), 1f));
-        var l4 = new BladeRing(); l4.Step(Dt, 5, 9); l4.Step(Dt, 5, 12);
+        var l4 = new BladeRing(); l4.Step(Dt, DroneTypes.FromOld(5), 9); l4.Step(Dt, DroneTypes.FromOld(5), 12);
         Check("... only the Mastery flings (L5 never does)", !l4.Flinging);
 
         // the plate
@@ -347,9 +347,9 @@ public static class DroneWave2Test
         for (int i = 1; i <= 12; i++) if (nova.Soak(1) && burstAt == 0) burstAt = i;
         var nova5 = new NovaCharge();
         int burst5 = 0;
-        for (int i = 1; i <= 6; i++) if (nova5.Soak(5) && burst5 == 0) burst5 = i;
+        for (int i = 1; i <= 6; i++) if (nova5.Soak(DroneTypes.FromOld(5)) && burst5 == 0) burst5 = i;
         Check("NOVA PULSE: L1 bursts on the 6th soaked shot (" + burstAt + "), twice in 12 (" + nova.Bursts + "); L5 on the 3rd (" + burst5 + ") with twice the ring",
-              burstAt == 6 && nova.Bursts == 2 && burst5 == 3 && Mathf.Approximately(DroneWave2Tuning.NovaRing[5], 2f * DroneWave2Tuning.NovaRing[1]));
+              burstAt == 6 && nova.Bursts == 2 && burst5 == 3 && Mathf.Approximately(DroneWave2Tuning.NovaRing[DroneTypes.FromOld(5)], 2f * DroneWave2Tuning.NovaRing[1]));
 
         // the lance
         var lance = new LanceLock();
@@ -361,7 +361,7 @@ public static class DroneWave2Test
         for (int i = 0; i < 40; i++) drain.Step(Dt, true, 1.2f);
         for (int i = 0; i < 40; i++) drain.Step(Dt, false, 1.2f);
         Check("LANCE: an empty lane never fires (10 s); an enemy held in it locks on in 1.2 s (" + firstAt.ToString("0.00") + ") and fires again only after another lock (" + fired + " in 5 s); an empty lane drains the charge",
-              !emptyFired && Mathf.Abs(firstAt - 1.2f) < .03f && fired == 4 && drain.Charge < .01f && DroneWave2Tuning.LanceLock[5] * 2f <= DroneWave2Tuning.LanceLock[1] + 1e-4f);
+              !emptyFired && Mathf.Abs(firstAt - 1.2f) < .03f && fired == 4 && drain.Charge < .01f && DroneWave2Tuning.LanceLock[DroneTypes.FromOld(5)] * 2f <= DroneWave2Tuning.LanceLock[1] + 1e-4f);
 
         // the quarter banks
         var medic = new QuarterBank();
@@ -369,7 +369,7 @@ public static class DroneWave2Test
         for (int i = 0; i < 100; i++) if (medic.Add(DroneWave2Tuning.MedicKills[1])) quarters++;
         bool heart = medic.TakeHeart();
         Check("MEDIC: every 25 drone kills bank a quarter heart (100 kills: " + quarters + "), four make a heart; L4 every 12, Mastery every 8", quarters == 4 && heart && medic.Quarters == 0 &&
-              DroneWave2Tuning.MedicKills[4] == 12 && DroneWave2Tuning.MedicKills[6] == 8);
+              DroneWave2Tuning.MedicKills[DroneTypes.FromOld(4)] == 12 && DroneWave2Tuning.MedicKills[DroneTypes.MasteryLevel] == 8);
 
         // echo
         var echo = new EchoCount();
@@ -377,9 +377,9 @@ public static class DroneWave2Test
         for (int i = 0; i < 12; i++) if (echo.Volley(1)) echoes++;
         var echo5 = new EchoCount();
         int echoes5 = 0;
-        for (int i = 0; i < 12; i++) if (echo5.Volley(5)) echoes5++;
+        for (int i = 0; i < 12; i++) if (echo5.Volley(DroneTypes.FromOld(5))) echoes5++;
         Check("ECHO: every 4th volley echoes at L1 (" + echoes + " in 12), every 2nd at L5 (" + echoes5 + "); half damage at L1, full from L2; mods from L4",
-              echoes == 3 && echoes5 == 6 && DroneWave2Tuning.EchoDamage(1) == .5f && DroneWave2Tuning.EchoDamage(2) == 1f && !DroneWave2Tuning.EchoCarriesMods(3) && DroneWave2Tuning.EchoCarriesMods(4));
+              echoes == 3 && echoes5 == 6 && DroneWave2Tuning.EchoDamage(1) == .5f && DroneWave2Tuning.EchoDamage(DroneTypes.FromOld(2)) == 1f && !DroneWave2Tuning.EchoCarriesMods(DroneTypes.FromOld(3)) && DroneWave2Tuning.EchoCarriesMods(DroneTypes.FromOld(4)));
 
         // entries
         var tr = new EntryTracker(8);
@@ -394,7 +394,7 @@ public static class DroneWave2Test
         for (int i = 0; i < 10; i++) frost.Hit(DroneWave2Tuning.FrostCap[1]);
         bool capped = Mathf.Approximately(frost.Slow, .25f) && frost.Full(.25f);
         frost.Step(DroneWave2Tuning.FrostSeconds + .01f);
-        Check("FROST ROUNDS: each hit slows more, up to the level's cap (L1 25%, L5 50%), and it wears off after its last hit", capped && frost.Slow == 0f && DroneWave2Tuning.FrostCap[5] == .5f);
+        Check("FROST ROUNDS: each hit slows more, up to the level's cap (L1 25%, L5 50%), and it wears off after its last hit", capped && frost.Slow == 0f && DroneWave2Tuning.FrostCap[DroneTypes.FromOld(5)] == .5f);
 
         // burn
         var burn = new BurnDot();
@@ -433,7 +433,7 @@ public static class DroneWave2Test
         ShotFeelTest.Teardown(r);
 
         // L5: two blades opposite, bigger and faster
-        r = Ship(2, DroneType.OrbitBlade, 5, 1);
+        r = Ship(2, DroneType.OrbitBlade, DroneTypes.FromOld(5), 1);
         f = r.battery.Forms;
         Steps(r, .2f);
         Vector2 b0 = f.BladeAt(1, 0) - (Vector2)r.ship.transform.position, b1 = f.BladeAt(1, 1) - (Vector2)r.ship.transform.position;
@@ -443,8 +443,8 @@ public static class DroneWave2Test
 
     static void Halo()
     {
-        var r = Ship(3, DroneType.OrbitBlade, 3, 1);
-        DroneBuild.SetType(2, DroneType.Ricochet, 3);
+        var r = Ship(3, DroneType.OrbitBlade, DroneTypes.FromOld(3), 1);
+        DroneBuild.SetType(2, DroneType.Ricochet, DroneTypes.FromOld(3));
         int a, b;
         bool fused = DroneBuild.Fuse(Combo(DroneType.BuzzsawHalo), out a, out b);
         r.battery.Refresh();
@@ -489,7 +489,7 @@ public static class DroneWave2Test
         ShotFeelTest.Teardown(r);
 
         // L4 reflects at the enemy; Mastery homes
-        r = Ship(2, DroneType.ShieldWarden, 4, 1);
+        r = Ship(2, DroneType.ShieldWarden, DroneTypes.FromOld(4), 1);
         f = r.battery.Forms;
         c = r.ship.transform.position;
         Enemy(c + new Vector2(0f, 4f));
@@ -499,7 +499,7 @@ public static class DroneWave2Test
         Check("SHIELD WARDEN L4: what it blocks is reflected as a drone shot (" + DroneForms.Reflects + ")", !up.live && DroneForms.Reflects == 1 && FloatieBullet.Launched > launched);
         Unreg(up);
         ShotFeelTest.Teardown(r);
-        r = Ship(2, DroneType.ShieldWarden, 6, 1);
+        r = Ship(2, DroneType.ShieldWarden, DroneTypes.MasteryLevel, 1);
         f = r.battery.Forms;
         c = r.ship.transform.position;
         int missiles = DroneMissiles.Launched;
@@ -561,13 +561,13 @@ public static class DroneWave2Test
         Check("LANCE L1: no enemy in its lane, no beam (3 s); one sits in it: it locks on in " + DroneWave2Tuning.LanceLock[1] + " s and the beam hits the first (not the one behind: no pierce before L4)",
               idle && notYet && DroneForms.LanceBeams == 1 && Gone(a) && !Gone(behind));
         ShotFeelTest.Teardown(r);
-        r = Ship(2, DroneType.Lance, 5, 1);
+        r = Ship(2, DroneType.Lance, DroneTypes.FromOld(5), 1);
         body = r.battery.BodyAt(1);
         var x = Enemy(body + new Vector3(0f, 2f, 0f));
         var y = Enemy(body + new Vector3(.1f, 3.2f, 0f));
         var s = Shot((Vector2)body + new Vector2(0f, 1.2f));
-        Steps(r, DroneWave2Tuning.LanceLock[5] + .1f);
-        Check("LANCE L5: locks on twice as fast (" + DroneWave2Tuning.LanceLock[5] + " s), the beam pierces its whole lane and clears the shots in it", Gone(x) && Gone(y) && !s.live);
+        Steps(r, DroneWave2Tuning.LanceLock[DroneTypes.FromOld(5)] + .1f);
+        Check("LANCE L5: locks on twice as fast (" + DroneWave2Tuning.LanceLock[DroneTypes.FromOld(5)] + " s), the beam pierces its whole lane and clears the shots in it", Gone(x) && Gone(y) && !s.live);
         Unreg(s);
         ShotFeelTest.Teardown(r);
     }
@@ -608,8 +608,8 @@ public static class DroneWave2Test
         Steps(r, 1.5f);
         Check("MISSILE POD L1 (a gun): a volley is 2 homing micro-missiles (" + launched + "); they find the enemy and blast it", fired && launched == 2 && Gone(e) && DroneMissiles.Blasts >= 1);
         ShotFeelTest.Teardown(r);
-        r = Ship(2, DroneType.MissilePod, 3, 1);
-        DroneBuild.SetType(0, DroneType.Split, 3);
+        r = Ship(2, DroneType.MissilePod, DroneTypes.FromOld(3), 1);
+        DroneBuild.SetType(0, DroneType.Split, DroneTypes.FromOld(3));
         int pa, pb;
         DroneBuild.Fuse(Combo(DroneType.ClusterSwarm), out pa, out pb);
         c = r.ship.transform.position;
@@ -662,7 +662,7 @@ public static class DroneWave2Test
         Object.DestroyImmediate(e);
         ShotFeelTest.Teardown(r);
         // L5: two turrets at the last two pauses
-        r = Ship(2, DroneType.Sentry, 5, 1);
+        r = Ship(2, DroneType.Sentry, DroneTypes.FromOld(5), 1);
         f = r.battery.Forms;
         Pause(r); Resume(r);
         r.ship.transform.position += new Vector3(-1.2f, .4f, 0f);
@@ -689,7 +689,7 @@ public static class DroneWave2Test
         Check("MAGNET L1 (a weak gun): a pickup inside its reach (" + DroneWave2Tuning.MagnetReach[1] + ") flies in, one outside does not; its shot does half damage (" + dmg + ")",
               d1 < d0 - .3f && Mathf.Abs(f1 - f0) < 1e-4f && Mathf.Approximately(dmg, .5f));
         ShotFeelTest.Teardown(r);
-        r = Ship(2, DroneType.Magnet, 4, 1);
+        r = Ship(2, DroneType.Magnet, DroneTypes.FromOld(4), 1);
         c = r.ship.transform.position;
         var s = Shot((Vector2)c + new Vector2(.6f, .8f));
         float before = ((Vector2)s.pos - (Vector2)c).magnitude;
@@ -697,7 +697,7 @@ public static class DroneWave2Test
         Check("MAGNET L4: an enemy shot passing close bends away from the ship", ((Vector2)s.pos - (Vector2)c).magnitude > before + .05f && DroneForms.Bent > 0);
         Unreg(s);
         ShotFeelTest.Teardown(r);
-        r = Ship(2, DroneType.Magnet, 6, 1);
+        r = Ship(2, DroneType.Magnet, DroneTypes.MasteryLevel, 1);
         var f = r.battery.Forms;
         c = r.ship.transform.position;
         Enemy(c + new Vector3(0f, 3f, 0f));
@@ -726,8 +726,8 @@ public static class DroneWave2Test
         collisionDetection.lifeCounter = 0;
         ShotFeelTest.Teardown(r);
 
-        r = Ship(3, DroneType.ShieldWarden, 3, 1);
-        DroneBuild.SetType(2, DroneType.Medic, 3);
+        r = Ship(3, DroneType.ShieldWarden, DroneTypes.FromOld(3), 1);
+        DroneBuild.SetType(2, DroneType.Medic, DroneTypes.FromOld(3));
         int a, b;
         DroneBuild.Fuse(Combo(DroneType.Aegis), out a, out b);
         r.battery.Refresh();
@@ -747,15 +747,15 @@ public static class DroneWave2Test
 
     static void ShotMods()
     {
-        var r = Ship(4, DroneType.FrostRounds, 2, 1);
-        DroneBuild.SetType(2, DroneType.Burn, 3);
-        DroneBuild.SetType(3, DroneType.Gravity, 5);
+        var r = Ship(4, DroneType.FrostRounds, DroneTypes.FromOld(2), 1);
+        DroneBuild.SetType(2, DroneType.Burn, DroneTypes.FromOld(3));
+        DroneBuild.SetType(3, DroneType.Gravity, DroneTypes.FromOld(5));
         r.battery.Refresh();
         FloatieBullets.ReleaseAll();
         r.battery.Fire(1); r.battery.Fire(2); r.battery.Fire(3);
         int frost = 0, burn = 0, grav = 0;
         foreach (var b in FloatieBullets.All) if (b.Active) { if (b.Source == 1) frost = b.Applied.frost; if (b.Source == 2) burn = b.Applied.burn; if (b.Source == 3) grav = b.Applied.gravity; }
-        Check("SHOT MODS: each drone's bullets carry its effect (frost L" + frost + ", burn L" + burn + ", gravity L" + grav + ") and fly in its own colour", frost == 2 && burn == 3 && grav == 5);
+        Check("SHOT MODS: each drone's bullets carry its effect (frost L" + frost + ", burn L" + burn + ", gravity L" + grav + ") and fly in its own colour", frost == DroneTypes.FromOld(2) && burn == DroneTypes.FromOld(3) && grav == DroneTypes.FromOld(5));
         FloatieBullets.ReleaseAll();
 
         // frost: the slow holds back what the enemy moves
@@ -771,14 +771,14 @@ public static class DroneWave2Test
               Mathf.Abs(DroneAfflictions.SlowOf(t) - .25f) < 1e-4f && Mathf.Abs(e.transform.position.x - .75f) < .01f);
         // frost L5: a fully slowed small enemy freezes solid
         var e5 = Enemy(new Vector3(-1f, 2f, 0f));
-        var m5 = FloatieBullet.Mods.Plain; m5.frost = 5;
+        var m5 = FloatieBullet.Mods.Plain; m5.frost = DroneTypes.FromOld(5);
         for (int i = 0; i < 5; i++) DroneAfflictions.OnBulletHit(e5.GetComponent<ClearTarget>(), m5, e5.transform.position, false, 1);
         FrozenState fs;
         Check("FROST ROUNDS L5: a fully slowed small enemy freezes solid", e5.TryGetComponent(out fs) && fs.IsFrozen);
         // burn
         var eb = Enemy(new Vector3(1f, 2.5f, 0f));
         var neighbour = Enemy(new Vector3(1.4f, 2.6f, 0f));
-        var mb = FloatieBullet.Mods.Plain; mb.burn = 3;
+        var mb = FloatieBullet.Mods.Plain; mb.burn = DroneTypes.FromOld(3);
         DroneAfflictions.OnBulletHit(eb.GetComponent<ClearTarget>(), mb, eb.transform.position, false, 1);
         bool alight = DroneAfflictions.IsBurning(eb.GetComponent<ClearTarget>());
         bool spread = false;
@@ -793,7 +793,7 @@ public static class DroneWave2Test
         DroneAfflictions.OnBulletHit(hit.GetComponent<ClearTarget>(), mg, Vector3.zero, false, 1);
         for (int i = 0; i < 30; i++) DroneAfflictions.Step(Dt, 1);
         float moved = .9f - pulled.transform.position.x;
-        var mg5 = FloatieBullet.Mods.Plain; mg5.gravity = 5;
+        var mg5 = FloatieBullet.Mods.Plain; mg5.gravity = DroneTypes.FromOld(5);
         var shot = Shot(new Vector2(2f, -1f));
         DroneAfflictions.OnBulletHit(hit.GetComponent<ClearTarget>(), mg5, new Vector3(2f, -1.2f, 0f), true, 1);
         DroneAfflictions.Step(Dt, 1);
@@ -811,8 +811,8 @@ public static class DroneWave2Test
         ShotFeelTest.Teardown(r);
 
         // GLACIER PULSE fused: the nova's burst freezes small enemies solid
-        r = Ship(3, DroneType.NovaPulse, 3, 1);
-        DroneBuild.SetType(2, DroneType.FrostRounds, 3);
+        r = Ship(3, DroneType.NovaPulse, DroneTypes.FromOld(3), 1);
+        DroneBuild.SetType(2, DroneType.FrostRounds, DroneTypes.FromOld(3));
         int a, b2;
         DroneBuild.Fuse(Combo(DroneType.GlacierPulse), out a, out b2);
         r.battery.Refresh();
@@ -861,8 +861,8 @@ public static class DroneWave2Test
         ShotFeelTest.Teardown(r);
 
         // CHRONO LOOP: what hung in frozen time comes back as two
-        r = Ship(3, DroneType.TimeShard, 3, 1);
-        DroneBuild.SetType(2, DroneType.Echo, 3);
+        r = Ship(3, DroneType.TimeShard, DroneTypes.FromOld(3), 1);
+        DroneBuild.SetType(2, DroneType.Echo, DroneTypes.FromOld(3));
         int a, b2;
         DroneBuild.Fuse(Combo(DroneType.ChronoLoop), out a, out b2);
         r.battery.Refresh();
@@ -889,8 +889,8 @@ public static class DroneWave2Test
             On(3);
             for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
             DroneBuild.Sync();
-            DroneBuild.SetType(1, c.a, 3);
-            DroneBuild.SetType(2, c.b, 3);
+            DroneBuild.SetType(1, c.a, DroneTypes.ComboPartLevel);
+            DroneBuild.SetType(2, c.b, DroneTypes.ComboPartLevel);
             int epic = 0, offered = 0;
             var roll = Seeded(40 + (int)c.type);
             for (int i = 0; i < 40; i++)
@@ -905,7 +905,7 @@ public static class DroneWave2Test
             if (!ok && bad == null) bad = c.type + " offered " + offered + "/" + epic;
             all &= ok;
         }
-        Check("every wave-2 fusion (both parts at L3): offered on every Epic pick, fuses two drones into one, and frees the other as a fresh Gunner" + (bad != null ? ": " + bad : ""), all);
+        Check("every wave-2 fusion (both parts at the max level): offered on every Epic pick, fuses two drones into one, and frees the other as a fresh Gunner" + (bad != null ? ": " + bad : ""), all);
         // the fused types' power counts what they hide
         On(3);
         for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
@@ -942,12 +942,12 @@ public static class DroneWave2Test
 
     static void NoAllocation()
     {
-        var r = Ship(6, DroneType.OrbitBlade, 5, 1);
-        DroneBuild.SetType(2, DroneType.ShieldWarden, 5);
-        DroneBuild.SetType(3, DroneType.NovaPulse, 5);
-        DroneBuild.SetType(4, DroneType.TeslaCoil, 5);
-        DroneBuild.SetType(5, DroneType.Lance, 5);
-        DroneBuild.SetType(0, DroneType.Magnet, 4);
+        var r = Ship(6, DroneType.OrbitBlade, DroneTypes.FromOld(5), 1);
+        DroneBuild.SetType(2, DroneType.ShieldWarden, DroneTypes.FromOld(5));
+        DroneBuild.SetType(3, DroneType.NovaPulse, DroneTypes.FromOld(5));
+        DroneBuild.SetType(4, DroneType.TeslaCoil, DroneTypes.FromOld(5));
+        DroneBuild.SetType(5, DroneType.Lance, DroneTypes.FromOld(5));
+        DroneBuild.SetType(0, DroneType.Magnet, DroneTypes.FromOld(4));
         r.battery.Refresh();
         Vector3 c = r.ship.transform.position;
         Enemy(c + new Vector3(2.2f, 4.5f, 0f));

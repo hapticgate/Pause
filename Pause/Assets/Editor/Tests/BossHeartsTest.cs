@@ -37,6 +37,7 @@ public static class BossHeartsTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        EnemyHp.ForceLegacyForTests = true;   // (this suite tests the legacy hearts; the health bars have EnemyHpBarsTest)
         EliteDef.ScaleOverride = 0;   // the real double hearts: the outline contrast is judged with the crowded ring
         try
         {

@@ -17,6 +17,7 @@ public static class HeartTiersTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        EnemyHp.ForceLegacyForTests = true;   // (this suite tests the legacy hearts; the health bars have EnemyHpBarsTest)
         try { Growth(); Stages(); Enemy(); Rosters(); Art(); Hazards(); Shields(); DroneScore(); Heals(); HazardHits(); Loops(); DroneMeters(); LaserMines(); }
         finally
         {
@@ -62,7 +63,7 @@ public static class HeartTiersTest
         float a = PlayerPower.LevelsFor(1, 1, 5, 1, 1);
         Check("every part of the ship raises P", PlayerPower.LevelsFor(2, 1, 5, 1, 1) > a && PlayerPower.LevelsFor(1, 2, 5, 1, 1) > a && PlayerPower.LevelsFor(1, 1, 9, 1, 1) > a &&
               PlayerPower.LevelsFor(1, 1, 5, 2, 1) > a && PlayerPower.LevelsFor(1, 1, 5, 1, 2) > a);
-        Check("a drone is worth one level", Mathf.Approximately(PlayerPower.LevelsFor(1, 0, 0, 0, 0), 1f));
+        Check("a drone is worth WDrone levels (1.35: the squad starts with three)", Mathf.Approximately(PlayerPower.LevelsFor(1, 0, 0, 0, 0), HeartTierTuning.WDrone));
         bool same = true, ratio = true, mono = true;
         int last = 0;
         for (int i = 0; i <= 40; i++)

@@ -21,6 +21,7 @@ public static class CodexHeartsTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        EnemyHp.ForceLegacyForTests = true;   // (this suite tests the legacy hearts; the health bars have EnemyHpBarsTest)
         try { Entries(); Discovery(); Guards(); Season2(); }
         finally
         {

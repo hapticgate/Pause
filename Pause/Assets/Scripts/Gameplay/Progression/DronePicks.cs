@@ -101,11 +101,26 @@ public static class DronePicks
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
         Opened = Taken = Rerolls = Banishes = 0;
+        StartQueued = StartTaken = 0;
         RerollDustSpent = 0f; RerollPausesSpent = 0;
         awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false; revealPress = false;
         RevealSkipped = false; Skips = 0; closedUnscaled = -100f;
         DroneChestOpening.ResetForRun();
         Version++;
+    }
+
+    // THE RUN'S START PICKS (StartPicks): one per berth after the signature drone, ahead of anything already queued. They cost
+    // no pause (HoldsWorld / FreePress as for every pick), cannot be rerolled or banished, and cannot be skipped without choosing.
+    public static int StartQueued { get; private set; }   // this run
+    public static int StartTaken { get; private set; }    // this run
+    public static int StartPending { get { int n = 0; for (int i = 0; i < queue.Count; i++) if (queue[i].source == PickSource.RunStart) n++; return n; } }
+    public static int QueueStart(int count)
+    {
+        if (!RunLevel.Active || count <= 0) return 0;
+        for (int k = 0; k < count; k++) queue.Insert(k, new Pending { source = PickSource.RunStart, index = k + 1, of = count });
+        StartQueued += count;
+        DronePickRunner.Ensure();
+        return count;
     }
 
     public static void Queue(PickSource source)
@@ -155,14 +170,18 @@ public static class DronePicks
     }
 
     // The run is in ordinary flight: a pick may take the screen.
-    public static bool CanOpen
+    public static bool CanOpen { get { return CanOpenNow(false); } }
+    // `start`: the run's own START PICKS (StartPicks) wait only for a hint on screen, never for the first flight's easing or the
+    // first run's gap between picks: the squad is armed before anything else is taught.
+    static bool CanOpenNow(bool start)
     {
-        get
-        {
-            return RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !WorldTransition.InProgress &&
-                   !BossEncounter.ScriptedEntrance && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
-                   !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 && !HeldForOnboarding;
-        }
+        return RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !WorldTransition.InProgress &&
+               !BossEncounter.ScriptedEntrance && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
+               !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 && !(start ? HeldByHints : HeldForOnboarding);
+    }
+    static bool HeldByHints
+    {
+        get { var hints = FirstTimeHints.Runner; return hints != null && (hints.Showing || hints.Queued > 0 || hints.SelfPausing); }
     }
 
     // LEVEL-UPS NEVER INTERRUPT THE FIRST FLIGHT'S TEACHING (user, 2026-12-14: "make sure the tutoral is not intrupted by
@@ -206,9 +225,11 @@ public static class DronePicks
     // True when a pick opened.
     public static bool TryOpen()
     {
-        if (IsOpen || queue.Count == 0 || !CanOpen) return false;
+        if (IsOpen || queue.Count == 0) return false;
+        bool start = queue[0].source == PickSource.RunStart;
+        if (!CanOpenNow(start)) return false;
         if (ResolveHeld) return false;   // (the last card is still flying into its drone)
-        if (IntroDue)
+        if (IntroDue && !start)   // (the run's first pick of all is a start pick: the level-up chip waits for a real level-up)
         {
             var hints = FirstTimeHints.Runner;
             if (hints != null && hints.Fire(HintId.LevelUp)) return false;   // (the chip is up or queued: HeldForOnboarding now)
@@ -238,6 +259,12 @@ public static class DronePicks
             for (int i = 0; i < Cards.Length; i++) Rarities[i] = Cards[i].rarity;
             IsDustPick = true; DustPicksOpened++;
         }
+        else if (p.source == PickSource.RunStart)
+        {
+            // an opening pick: three different NEW drones for the open berth (StartPicks.Deal)
+            Cards = StartPicks.Deal(R);
+            Rarities = new PickRarity[Cards.Length];
+        }
         else
         {
             Rarities = DronePickDeck.RollRarities(p.source, R);
@@ -246,7 +273,7 @@ public static class DronePicks
         revealCards = Cards.Length;
         IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
         // a box's opening already slammed PAUSED! over the box: the cards that come out of it carry that stamp, settled
-        StampCarried = p.source != PickSource.LevelUp && DroneChestOpening.StampAt >= 0f;
+        StampCarried = p.source != PickSource.LevelUp && p.source != PickSource.RunStart && DroneChestOpening.StampAt >= 0f;
         if (StampCarried) StampedAt = DroneChestOpening.StampAt;
         RevealSkipped = false; revealPress = false;
         cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
@@ -259,9 +286,10 @@ public static class DronePicks
     {
         if (!IsOpen || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
         var card = Cards[i];
-        var result = DronePickDeck.Apply(card);
+        var result = DronePickDeck.Apply(card, Source != PickSource.RunStart);   // (a start pick is free: it never counts toward the limit-break overcharge)
         if (!result.ok) return result;
         LastTaken = card; LastResult = result; Taken++;
+        if (Source == PickSource.RunStart) StartTaken++;
         LevelUpAchievements.OnCardTaken(card, Source);
         if (Achievements.Real)   // a developer-mode run never writes the real Codex's discoveries
         {
@@ -362,7 +390,7 @@ public static class DronePicks
 
     public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
     public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
-    public static bool CanReroll { get { return IsOpen && !IsGift && !IsOffer && !IsDustPick && RerollHasPause && RerollHasDust; } }
+    public static bool CanReroll { get { return IsOpen && Source != PickSource.RunStart && !IsGift && !IsOffer && !IsDustPick && RerollHasPause && RerollHasDust; } }
 
     // Spend a pause and the dust, deal the same rarities again.
     public static bool Reroll()
@@ -385,7 +413,7 @@ public static class DronePicks
     // Banish card `i`'s type for the run; the card is dealt again at the same rarity.
     public static bool Banish(int i)
     {
-        if (!IsOpen || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
+        if (!IsOpen || Source == PickSource.RunStart || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
         if (!DroneBuild.Banish(Cards[i].type)) return false;
         Banishes++;
         LevelUpAchievements.OnBanish();
@@ -431,7 +459,8 @@ public static class DronePicks
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
         if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
-        else if (!IsOpen && began && awaitingResume && !cardPress) { resumeHeld = true; awaitingResume = false; }
+        // (the run's START PICKS hold the world until the last one is taken: a press between two of them never resumes the flight)
+        else if (!IsOpen && began && awaitingResume && !cardPress && StartPending == 0) { resumeHeld = true; awaitingResume = false; }
         // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
         if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }
         if (ended)

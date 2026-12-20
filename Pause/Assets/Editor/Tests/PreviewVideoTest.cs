@@ -225,7 +225,7 @@ public static class PreviewVideoTest
         Check("taking its card finds it: the L1 clip unlocks, the Mastery stays locked",
               DroneClipCatalog.IsFound(blade) && DroneClipCatalog.ClipIfUnlocked(blade, 0) == "form-orbitblade-l1" && DroneClipCatalog.ClipIfUnlocked(blade, 1) == null &&
               DroneClipCatalog.LockedLine(blade, 1).Contains("MASTERY") && DroneDiscoveryStore.HasUnseen);
-        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Mastery, type = DroneType.OrbitBlade, from = 5, to = 6 });
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Mastery, type = DroneType.OrbitBlade, from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel });
         Check("its Mastery card unlocks the Mastery clip", DroneClipCatalog.ClipIfUnlocked(blade, 1) == "form-orbitblade-mastery" && DroneClipCatalog.BestStep(blade) == 1);
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Combo, type = DroneType.BuzzsawHalo, partA = DroneType.OrbitBlade, partB = DroneType.Ricochet, to = 1 });
         Check("a fusion card finds the evolution", DroneClipCatalog.ClipIfUnlocked(halo, 0) == "fusion-buzzsawhalo");
@@ -339,7 +339,7 @@ public static class PreviewVideoTest
             if (e.recipe.Length > 0) Check("a locked evolution still shows its recipe", view.CardTag.text.Contains(DroneRoster.RecipeText(e)) && view.RowTag(locked).text.Contains(DroneRoster.RecipeText(e)));
         }
         // an unlocked one: its clip id goes to the view, and the step tabs pick L1 / MASTERY
-        DroneDiscoveryStore.Note("pierce", 6);
+        DroneDiscoveryStore.Note("pierce", DroneTypes.MasteryLevel);
         view.Paint();
         int blade = -1;
         for (int i = 0; i < view.RowCount; i++) if (view.RowEntry(i).id == "pierce") blade = i;

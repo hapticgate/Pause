@@ -198,7 +198,7 @@ public static class FloatieGunTest
         FreshScene();
         var r = MakeShip(1, 0);
         Check("the ship carries a floatie battery", r.battery != null);
-        int[] want = { 1, 1, 1, 2, 3 };
+        int[] want = { 3, 3, 3, 3, 3 };   // every ship starts with 3 drones whatever its colours
         bool ok = true;
         for (int level = 0; level <= ShipWeaponUpgrades.MaxLevel; level++)
         {
@@ -210,7 +210,7 @@ public static class FloatieGunTest
                           (r.battery.Extra(1) != null && r.battery.Extra(1).gameObject.activeSelf) == (want[level] >= 3);
             ok &= pure && live && extras;
         }
-        Check("starting slots unlock at the third and final purchased upgrades", ok);
+        Check("every ship starts with three drone slots at every upgrade level", ok);
 
         // slots: #2 on the other side up by the nose, #3 on the gun's own side low; both registered, none on the hearts' spot list wrongly
         r.battery.SetLevel(4);
@@ -558,7 +558,7 @@ public static class FloatieGunTest
             ok &= !two.Contains("+1 FLOATIE") && two.StartsWith(ShipWeaponUpgrades.Step(ship, 2).label) &&
                   four.Contains("DRONE COOLDOWN") && four.Contains("-25%") && four.StartsWith(ShipWeaponUpgrades.Step(ship, 4).label);
             none &= ShipWeaponUpgrades.StepText(ship, 1) == ShipWeaponUpgrades.Step(ship, 1).label &&
-                    ShipWeaponUpgrades.StepText(ship, 3).StartsWith(ShipWeaponUpgrades.Step(ship, 3).label) && ShipWeaponUpgrades.StepText(ship, 3).Contains("+1 DRONE");
+                    ShipWeaponUpgrades.StepText(ship, 3) == ShipWeaponUpgrades.Step(ship, 3).label && !ShipWeaponUpgrades.StepText(ship, 3).Contains("+1 DRONE");
         }
         Check("colour steps retain their weapon benefits; final colour cuts drone cooldown without granting slots", ok);
         Check("step 1 keeps its weapon benefit and step 3 unlocks a second drone", none);

@@ -119,10 +119,10 @@ public static class EnemyHpBarsTest
     static void FlagsAndDefaults()
     {
         FeatureFlags.ClearForTests();
-        Check("enemy_hp_bars and enemy_hp_curve are registered PULL flags in the 1.5.0 group, OFF by default",
+        Check("enemy_hp_bars and enemy_hp_curve are registered PULL flags in the 1.5.0 group, ON by default (the 3-drone start)",
               FeatureFlags.EnemyHpBars == FeatureFlags.Find("enemy_hp_bars") && FeatureFlags.EnemyHpCurve == FeatureFlags.Find("enemy_hp_curve") &&
-              !FeatureFlags.EnemyHpBars.Default && !FeatureFlags.EnemyHpCurve.Default && !FeatureFlags.EnemyHpBars.Pushed && !FeatureFlags.EnemyHpCurve.Pushed &&
-              FeatureFlags.EnemyHpBars.Group == FeatureFlags.Group150 && !EnemyHp.Bars && !EnemyHp.Curve && !PauseAttackTuning.Active);
+              FeatureFlags.EnemyHpBars.Default && FeatureFlags.EnemyHpCurve.Default && !FeatureFlags.EnemyHpBars.Pushed && !FeatureFlags.EnemyHpCurve.Pushed &&
+              FeatureFlags.EnemyHpBars.Group == FeatureFlags.Group150 && EnemyHp.Bars && EnemyHp.Curve && PauseAttackTuning.Active);
         Flags(false, true);
         Check("the curve needs the bars: curve alone is off", !EnemyHp.Bars && !EnemyHp.Curve);
         Flags(true, false);
@@ -137,7 +137,7 @@ public static class EnemyHpBarsTest
     static void CurveMath()
     {
         Check("ordinary spawn HP: world 0, no power = 200", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 0) - 200f) < .01f);
-        float ex = 200f * Mathf.Sqrt(1.10f) * 1.075f;
+        float ex = 200f * Mathf.Sqrt(1.10f) * 1.3f;
         Check("world 0 half-way at q 0.3 = " + ex.ToString("0.0") + " (" + EnemyHp.OrdinaryHp(2, 0, .5f, .3f) + ")", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, .5f, .3f) - ex) < .5f);
         Check("veterans 300 and armoured 400 at the start", Mathf.Abs(EnemyHp.OrdinaryHp(3, 0, 0, 0) - 300f) < .01f && Mathf.Abs(EnemyHp.OrdinaryHp(4, 0, 0, 0) - 400f) < .01f);
         float prev = 0f; bool rising = true;
@@ -147,11 +147,11 @@ public static class EnemyHpBarsTest
         Check("table-driven: each world grows by its WorldStep row, the table repeats every loop (w 7 = " + EnemyHp.OrdinaryHp(2, 7, 0, 0) + ")",
               Mathf.Abs(EnemyHp.OrdinaryHp(2, 7, 0, 0) - 200f * prod) < .1f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 1, 0, 0) - 220f) < .01f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 14, 0, 0) - 200f * prod * prod) < 1f);
         Check("the middle worlds grow steeper than the first", EnemyHp.WorldStep[4] > EnemyHp.WorldStep[0]);
-        Check("power adds up to +25 % (q 1)", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 1) - 250f) < .01f);
-        Check("elite: 5 hearts = 500 at the start, +6 % a world and +10 % power, capped at +50 %",
-              Mathf.Abs(EnemyHp.EliteHp(5, 0, 0) - 500f) < .01f && Mathf.Abs(EnemyHp.EliteHp(5, 2, 0) - 560f) < .01f && Mathf.Abs(EnemyHp.EliteHp(5, 0, 1) - 550f) < .01f &&
+        Check("power adds up to +100 % (q 1): the squad is armed from the first second", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 1) - 400f) < .01f);
+        Check("elite: 5 hearts = 500 at the start, +6 % a world and +20 % power, capped at +50 %",
+              Mathf.Abs(EnemyHp.EliteHp(5, 0, 0) - 500f) < .01f && Mathf.Abs(EnemyHp.EliteHp(5, 2, 0) - 560f) < .01f && Mathf.Abs(EnemyHp.EliteHp(5, 0, 1) - 600f) < .01f &&
               Mathf.Abs(EnemyHp.EliteHp(5, 50, 1) - 750f) < .01f);
-        Check("boss: 13 hearts = 1,300; +15 % at full power; +100 per world", Mathf.Abs(EnemyHp.BossHp(13, 0) - 1300f) < .01f && Mathf.Abs(EnemyHp.BossHp(13, 1) - 1495f) < .01f &&
+        Check("boss: 13 hearts = 1,300; +25 % at full power; +100 per world", Mathf.Abs(EnemyHp.BossHp(13, 0) - 1300f) < .01f && Mathf.Abs(EnemyHp.BossHp(13, 1) - 1625f) < .01f &&
               Mathf.Abs(EnemyHp.BossHp(14, 0) - 1400f) < .01f);
         var shell = EnemyHp.ShellFor(2, 500f);
         Check("armour above the base: 500 HP on 2 base hearts = blue 200 + crystal 100 (" + shell.blueQ * 25 + " / " + shell.crystalQ * 25 + ")",

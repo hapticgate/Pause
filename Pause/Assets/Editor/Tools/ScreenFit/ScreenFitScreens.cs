@@ -601,6 +601,7 @@ public static class ScreenFitScreens
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
         Add<SoundOptions>("~SoundOptions");
         Add<UltimateOptions>("~UltimateOptions");
+        Add<DamageNumbersOptions>("~DamageNumbersOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();
@@ -634,6 +635,7 @@ public static class ScreenFitScreens
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
         Add<SoundOptions>("~SoundOptions");
         Add<UltimateOptions>("~UltimateOptions");
+        Add<DamageNumbersOptions>("~DamageNumbersOptions");
         Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
         SafeAreaClamp.AttachAll("leaderboardS3");
         rig.Sync();   // it may change the canvas scaler

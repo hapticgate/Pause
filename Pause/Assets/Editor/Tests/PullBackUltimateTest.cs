@@ -1245,10 +1245,10 @@ public static class PullBackUltimateTest
 
     static void OptionsRow()
     {
-        Check("the row has its own slot in the player's column, last of the switches, a pitch under the sound switches and clear of SHIP PERCH",
-              OptionsLayout.SwitchRows[OptionsLayout.SwitchRows.Length - 1] == UltimateOptions.RowName &&
-              Mathf.Approximately(OptionsLayout.SoundSwitchY - OptionsLayout.UltimateY, OptionsLayout.RowPitch) &&
-              OptionsLayout.UltimateY - UltimateOptions.RowH * .5f - UltimateOptions.HitPad >= OptionsLayout.PerchDirectionY + OptionsLayout.PerchDirectionH * .5f);
+        Check("the row has its own slot in the player's column, a pitch under the sound switches, the DAMAGE NUMBERS row last under it, clear of SHIP PERCH",
+              OptionsLayout.SwitchRows[OptionsLayout.SwitchRows.Length - 2] == UltimateOptions.RowName && OptionsLayout.SwitchRows[OptionsLayout.SwitchRows.Length - 1] == DamageNumbersOptions.RowName &&
+              Mathf.Approximately(OptionsLayout.SoundSwitchY - OptionsLayout.UltimateY, OptionsLayout.RowPitch) && Mathf.Approximately(OptionsLayout.UltimateY - OptionsLayout.DamageNumbersY, OptionsLayout.RowPitch) &&
+              OptionsLayout.DamageNumbersY - DamageNumbersOptions.RowH * .5f - DamageNumbersOptions.HitPad >= OptionsLayout.PerchDirectionY + OptionsLayout.PerchDirectionH * .5f);
 
         WipeSetting();
         PlayerPrefs.SetString(ColdOpen.DoneKey, "true");

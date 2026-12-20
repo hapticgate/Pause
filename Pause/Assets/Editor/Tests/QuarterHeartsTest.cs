@@ -15,6 +15,7 @@ public static class QuarterHeartsTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        EnemyHp.ForceLegacyForTests = true;   // (this suite tests the legacy hearts; the health bars have EnemyHpBarsTest)
         try { Tables(); Ordinary(); Boss(); Drops(); }
         finally
         {

@@ -162,9 +162,9 @@ public static class ShotFeelTest
     {
         FreshScene();
         bool pure = true;
-        int[] want = { 1, 1, 1, 2, 3 };
+        int[] want = { 3, 3, 3, 3, 3 };
         for (int level = 0; level <= ShipWeaponUpgrades.MaxLevel; level++) pure &= FloatieTuning.CountAt(Paragon, level) == want[level];
-        Check("Paragon follows the shared one/two/three starting-slot track", pure && ShipWeaponUpgrades.MaxLevel == 4);
+        Check("Paragon starts with the shared three drones at every colour level", pure && ShipWeaponUpgrades.MaxLevel == 4);
 
         bool others = true;
         for (int ship = 1; ship <= 15; ship++)
@@ -213,7 +213,7 @@ public static class ShotFeelTest
         for (int level = 1; level <= 4; level++)
         {
             string t = ShipWeaponUpgrades.StepText(Paragon, level);
-            ok &= (t.Contains("+1 DRONE") == (level >= 3)) && t.StartsWith(ShipWeaponUpgrades.Step(Paragon, level).label);
+            ok &= !t.Contains("+1 DRONE") && t.StartsWith(ShipWeaponUpgrades.Step(Paragon, level).label);
         }
         Check("Paragon colour text preserves weapon benefits and does not sell earned drone slots", ok && ShipWeaponUpgrades.StepText(Paragon, 4).Contains("-25%"));
     }

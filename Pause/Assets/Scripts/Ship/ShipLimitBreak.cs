@@ -6,9 +6,11 @@ using UnityEngine;
 //   HEARTS   bought one at a time up to HeartCap (10) on a standard ship, PremiumHeartCap (20) on Paragon, the premium cheat
 //            ship (its own pre-break cap is ShipLives.PremiumCap, 12, the same 10 -> 12 relationship as before, doubled).
 //            A bought heart adds to what the ship already flies with (ShipLives.Max before the break), never past that cap.
-//   DRONES   the dock's starting drones (DroneSquad.StartingFor: 3 at the final upgrade) go up to StartingDroneCap (5): two buys.
-//            In a run the squad may then recruit as many drones as it started with (DroneSquad.RunCap: 5 bought + 5 picked up,
-//            10 at most; an unbroken ship keeps the six-drone cap).
+//   DRONES   every run starts with 3 drones (DroneSquad.BaseStartingSlots: the ship's signature drone + two picked from the PAUSED! cards
+//            at the run's start, StartPicks). The FIRST drone step starts the run with 4 and the full ladder (two buys) with 5
+//            (StartingDroneCap); the extra drones are picked from PAUSED! cards at the run's start too.
+//            In a run the squad may then recruit as many drones as it started with (DroneSquad.RunCap: 5 started + 5 recruited,
+//            10 at most; an unbroken ship keeps the six-drone cap: 3 + 3 boss recruits).
 //   OVERCHARGE  a limit-broken ship's drones get MORE in-run upgrades: every OverchargeEvery-th modifier coin caught gives a
 //            second, free level of the same atom to the next drone in line (ShotAtoms.Collect); every FullOverchargeEvery-th once
 //            nothing is left to buy. Drones still need those upgrades: a bought drone starts dormant like every other slot.
@@ -32,7 +34,7 @@ public static class ShipLimitBreak
     // ---- caps ----
     public const int HeartCap = 10;           // a standard ship, limit broken (StandardCap is already 10: the starters reach it now)
     public const int PremiumHeartCap = 20;    // Paragon, the cheat ship
-    public const int StartingDroneCap = 5;    // dock (starting) drones after the break: the final upgrade's 3 + two bought
+    public const int StartingDroneCap = 5;    // starting drones after the break: the base 3 + two bought (4 after the first, 5 after the second)
 
     // ---- prices ----
     public const float FirstStepFactor = 1.6f;

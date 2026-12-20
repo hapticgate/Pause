@@ -218,12 +218,12 @@ public static class DroneLooksTest
         DroneBuild.Sync();
         DroneBuild.SetType(0, DroneType.Gunner, DroneTypes.MasteryLevel);
         DroneBuild.SetType(1, DroneType.Twin, 4);
-        Check("a build drone's notches are its level out of 5 (TWIN L4: 4 of 5)", DroneUpgradeView.NotchCount == 5 && DroneUpgradeView.Notches(1) == 4 && !DroneUpgradeView.Mastery(1));
-        Check("a Mastery form shows all 5 lit and the star (not a clamped 4 / 4)", DroneUpgradeView.Notches(0) == 5 && DroneUpgradeView.Mastery(0) && DroneUpgradeView.Tint(0) == DroneLooks.MasteryGold);
+        Check("a build drone's notches are its level out of MaxLevel (TWIN L4: 4 of 7)", DroneUpgradeView.NotchCount == DroneTypes.MaxLevel && DroneUpgradeView.Notches(1) == 4 && !DroneUpgradeView.Mastery(1));
+        Check("a Mastery form shows all of them lit and the star (not a clamped 4 / 4)", DroneUpgradeView.Notches(0) == DroneTypes.MaxLevel && DroneUpgradeView.Mastery(0) && DroneUpgradeView.Tint(0) == DroneLooks.MasteryGold);
         Check("its tint is its type's colour", DroneUpgradeView.Tint(1) == DroneLooks.ColourOf(DroneType.Twin));
-        Check("a five-notch arc has five notches", DroneUpgradeMarks.NotchAt(DroneUpgradeMarks.ArcTo - 1f, 5) == 4 && DroneUpgradeMarks.ArcSprite(5, 5) != DroneUpgradeMarks.ArcSprite(4, 4));
+        Check("a MaxLevel-notch arc has MaxLevel notches", DroneUpgradeMarks.NotchAt(DroneUpgradeMarks.ArcTo - 1f, DroneTypes.MaxLevel) == DroneTypes.MaxLevel - 1 && DroneUpgradeMarks.ArcSprite(DroneTypes.MaxLevel, DroneTypes.MaxLevel) != DroneUpgradeMarks.ArcSprite(4, 4));
         Check("the badge is the type's card icon", DroneUpgradeMarks.CardSprite(DroneType.Twin) != null && DroneUpgradeMarks.CardSprite(DroneType.Twin) == DroneUpgradeMarks.CardSprite(DroneType.Twin));
-        Check("the strip's card level reads L4 / M", ShotAtomHud.BuildLevelLabel(4) == "L4" && ShotAtomHud.BuildLevelLabel(6) == "M");
+        Check("the strip's card level reads L4 / M", ShotAtomHud.BuildLevelLabel(4) == "L4" && ShotAtomHud.BuildLevelLabel(DroneTypes.MasteryLevel) == "M");
         RunLevel.ForceForTests = false;
         Check("flag off: the old 4 core notches", DroneUpgradeView.NotchCount == DroneSquad.MaxCoreLevel);
     }

@@ -5,8 +5,8 @@ using UnityEngine;
 //
 //   COMMON      +1 level, or a new type at L1
 //   RARE        +2 levels, or a new type at L2; RECRUIT (a new drone) appears from Rare up
-//   EPIC        +3 levels, or a new type at L3; a ready fusion (both parts at L3) is ALWAYS one of the cards
-//   LEGENDARY   a MASTERY (a sixth level) for a type at L5; with nothing at L5, a jump straight to L5; a fusion early
+//   EPIC        +3 levels, or a new type at L3; a ready fusion (both parts at the max level, L7) is ALWAYS one of the cards
+//   LEGENDARY   a MASTERY (one past the max) for a type at L7; with nothing at L7, a jump straight to L7
 //               (both parts held, any level)
 //
 // RARITY IS PURELY RANDOM: each card rolls its own, from the odds of where the pick came from, and nothing in the run
@@ -19,10 +19,11 @@ using UnityEngine;
 //
 // ONE TYPE PER DRONE, A FULL SQUAD ONLY LEVELS UP: a new-type card needs an empty or open slot (DroneBuild.HasRoom) and a
 // type the squad does not hold; with no room every card is a level-up for a drone already flying (or Recruit, or a
-// fusion). While there is room, at least one of the three cards is a new type. Everything at L5 and no room: the cards
+// fusion). While there is room, at least one of the three cards is a new type. Everything at the max level and no room: the cards
 // pay star dust, and a Legendary offers a Mastery.
 public enum PickRarity { Common = 0, Rare = 1, Epic = 2, Legendary = 3 }
-public enum PickSource { LevelUp = 0, EliteChest = 1, BossVault = 2 }
+// RunStart: the run's opening picks that arm its starting drones (StartPicks); it has no odds (every card is a Common NEW drone)
+public enum PickSource { LevelUp = 0, EliteChest = 1, BossVault = 2, RunStart = 3 }
 public enum PickKind { NewType, LevelUp, Recruit, Combo, Mastery, Dust }
 
 public struct PickCard
@@ -51,7 +52,7 @@ public static class DronePickDeck
         new[] { 0f, 0f, 90f, 10f },
     };
     // Levels a level-up card adds / the level a new type starts at.
-    public static readonly int[] Step = { 1, 2, 3, 5 };
+    public static readonly int[] Step = { 1, 2, 3, DroneTypes.MaxLevel };   // (a Legendary jumps straight to the max level)
     // (A maxed squad's star dust cards: MaxedReward.)
 
     // THE ELITE CHEST: how often a killed elite drops one (EliteChestPickup), and its promise.
@@ -193,7 +194,7 @@ public static class DronePickDeck
         {
             if (legendary)
             {
-                // a Mastery for anything at L5; nothing there yet: straight to L5
+                // a Mastery for anything at the max level; nothing there yet: straight to it
                 for (int s = 0; s < DroneSquad.Slots; s++)
                     if (Levelable(s, used) && DroneBuild.LevelOf(s) == DroneTypes.MaxLevel)
                         options.Add(new PickCard { rarity = rarity, kind = PickKind.Mastery, type = DroneBuild.TypeOf(s), slot = s, from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel });
@@ -248,7 +249,7 @@ public static class DronePickDeck
     }
 
     // The player took `card`.
-    public static Result Apply(PickCard card)
+    public static Result Apply(PickCard card, bool counts = true)
     {
         var r = new Result { slot = -1, otherSlot = -1, bonusSlot = -1 };
         switch (card.kind)
@@ -266,7 +267,7 @@ public static class DronePickDeck
                 r.ok = true;
                 break;
         }
-        if (!r.ok) return r;
+        if (!r.ok || !counts) return r;   // (counts false: a run's free start pick, no pick counted, no overcharge)
         DroneBuild.NotePick();
         // LIMIT BREAK overcharge (ShipLimitBreak): every OverchargeEvery-th pick also lifts the lowest drone one level
         int every = ShotAtoms.OverchargeEvery;

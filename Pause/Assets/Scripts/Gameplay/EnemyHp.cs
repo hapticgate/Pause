@@ -28,12 +28,16 @@ public static class EnemyHp
     // big jumps at L4 and L7, start with 3 drones and open 1-6 upgrades per box, so they out-scale the old curve faster mid-run: the middle worlds grow
     // steeper. WorldStep[i] is the growth of ordinary HP going from world i to the next one of a loop; the table repeats each loop (w 7 = world 0 again).
     public static readonly float[] WorldStep = { 1.10f, 1.12f, 1.15f, 1.17f, 1.18f, 1.18f, 1.18f, 1.18f };   // (the eighth, Spire's, counts only once WorldManager.SpireLive: the table repeats every LiveWorldCount worlds)
-    public const float OrdinaryPowerBonus = .25f;    // ordinary: x (1 + this x q)
-    public const float EliteWorldStep = .06f, ElitePowerStep = .10f, EliteBonusCap = .50f;
-    public const float BossPowerBonus = .15f;
+    // (1.5.0 3-drone start: the squad is armed from second 1, so q counts for more -- ordinary x1.27 at the start of a run, up to x2 at full power; was x1.07 / x1.25)
+    public const float OrdinaryPowerBonus = 1.0f;    // ordinary: x (1 + this x q)
+    public const float EliteWorldStep = .06f, ElitePowerStep = .20f, EliteBonusCap = .50f;
+    public const float BossPowerBonus = .25f;
 
     // ---- the flags ----
-    public static bool Bars { get { return FeatureFlags.On(FeatureFlags.EnemyHpBars); } }
+    // Tests of the LEGACY hearts system (the kill-switch path: hearts orbit the enemy, a pause jump costs two hearts, the power shell) pin it with
+    // this, set after the suite's TestHarness.Sandbox (which puts it back): EnemyHpBarsTest and every other suite run with the bars as shipped.
+    public static bool ForceLegacyForTests;
+    public static bool Bars { get { return !ForceLegacyForTests && FeatureFlags.On(FeatureFlags.EnemyHpBars); } }
     public static bool Curve { get { return Bars && FeatureFlags.On(FeatureFlags.EnemyHpCurve); } }
 
     // ---- tests: stand in for the run's w, p and q (negative: read the run) ----

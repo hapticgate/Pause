@@ -445,7 +445,7 @@ public static class SkinHeartsTest
         popup.TapSwatch(3);
         popup.Press();
         Check("dock: its third: " + dock.LastPurchaseMessage + ", hearts " + popup.LivesShown,
-              dock.LastPurchaseMessage == "ACQUIRED  +1 HEART +1 DRONE" && popup.LivesShown == 4 && DroneSquad.StartingFor(fang) == 2);
+              dock.LastPurchaseMessage == "ACQUIRED  +1 HEART" && popup.LivesShown == 4 && DroneSquad.StartingFor(fang) == DroneSquad.BaseStartingSlots);
 
         // Everything else owned: Solar Fang's special is the last skin.
         foreach (int id in PremiumShips.StandardIds) if (id != fang) Own(id, ShipSkins.PerShip - 1);
@@ -457,7 +457,7 @@ public static class SkinHeartsTest
         popup.Press();
         var toast = CodexToast.Current;
         Check("dock: the last skin: " + dock.LastPurchaseMessage + ", hearts " + popup.LivesShown,
-              dock.LastPurchaseMessage == "ACQUIRED  +2 HEARTS +1 DRONE" && DroneSquad.StartingFor(fang) == 3 && popup.LivesShown == 6 && SkinHearts.AllSkinsOwned);
+              dock.LastPurchaseMessage == "ACQUIRED  +2 HEARTS" && DroneSquad.StartingFor(fang) == DroneSquad.BaseStartingSlots && popup.LivesShown == 6 && SkinHearts.AllSkinsOwned);
         Check("dock: and the one-time ALL SKINS: +2 HEARTS toast",
               toast != null && toast.Showing && toast.ShowingName == SkinHearts.AllSkinsTitle);
         if (toast != null) Object.DestroyImmediate(toast.gameObject);

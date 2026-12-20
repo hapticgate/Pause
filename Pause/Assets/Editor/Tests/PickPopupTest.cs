@@ -648,6 +648,17 @@ public static class PickPopupTest
                 view.Snap(); view.Layout();
                 Rect all = rig.PixelRect(view.SkipAllBox);
                 if (all.xMin < safe.xMin - 1f || all.xMax > safe.xMax + 1f || all.yMin < safe.yMin - 1f || all.Overlaps(rig.PixelRect(view.Row(0)))) why = device.id + ": SKIP ALL leaves the safe area or touches the card";
+                // the run's START PICK ("ARM YOUR DRONES  1 / 4", three new drones): the heading and the footer fit like a level-up's
+                view.SetGift(false, DronePickDeck.Cards, false, false);
+                view.Show(new[]
+                {
+                    new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 1, to = 1 },
+                    new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Sweeper, slot = 1, to = 1 },
+                    new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Twin, slot = 1, to = 1 },
+                }, PickSource.RunStart, 1, 4, 1, 79, false, 15, 0f, 3);
+                view.Snap(); view.Layout();
+                Rect shead = rig.PixelRect(view.Head.rectTransform);
+                if (shead.xMin < safe.xMin - 1f || shead.xMax > safe.xMax + 1f) why = device.id + ": the start pick's heading leaves the safe area";
                 // a box opening: the stamp alone, mid-slam, inside the screen as well
                 view.ShowStamp(.03f);
                 Rect oword = rig.PixelRect(view.Stamp.rectTransform);
