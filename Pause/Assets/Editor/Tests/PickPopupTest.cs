@@ -389,8 +389,8 @@ public static class PickPopupTest
         foreach (bool take in new[] { true, false })
         {
             Open(37); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3;
-            bool set = DroneBuild.SetType(0, combo.a, DroneBuild.ComboPartLevel - 1) && DroneBuild.SetType(1, combo.b, DroneBuild.ComboPartLevel);
-            var step = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = combo.a, slot = 0, from = DroneBuild.ComboPartLevel - 1, to = DroneBuild.ComboPartLevel };
+            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel - 1) && DroneBuild.SetType(1, combo.b, DroneTypes.ComboPartLevel);
+            var step = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = combo.a, slot = 0, from = DroneTypes.ComboPartLevel - 1, to = DroneTypes.ComboPartLevel };
             DronePicks.QueueGift(PickSource.EliteChest, new[] { step });
             DronePicks.OpenNext();
             DronePicks.CollectGift(true);
