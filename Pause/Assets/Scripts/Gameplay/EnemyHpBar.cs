@@ -58,7 +58,7 @@ public sealed class EnemyHpBar : MonoBehaviour
                 t.hideFlags = HideFlags.HideAndDontSave;
                 t.SetPixels32(new[] { new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255) });
                 t.Apply();
-                white = Sprite.Create(t, new Rect(0, 0, 2, 2), new Vector2(0f, .5f), 2f);   // 1 world unit wide and tall; pivot at the left edge
+                white = Sprite.Create(t, new Rect(0, 0, 2, 2), new Vector2(0f, .5f), 2f, 0, SpriteMeshType.FullRect);   // 1 world unit wide and tall; pivot at the left edge
                 white.hideFlags = HideFlags.HideAndDontSave;
             }
             return white;

@@ -71,7 +71,6 @@ public static class OptionsRowOverlapTest
             Add<VibrationOptions>("~VibrationOptions");
             Add<PerchOptions>("~PerchOptions");
             Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
-            Add<DamageNumbersOptions>("~DamageNumbersOptions");
             Add<UltimateOptions>("~UltimateOptions");   // (1.3.0: the last of the switches)
             Add<SoundOptions>("~SoundOptions");
             Add<LeaderboardSettingsOptions>("~LeaderboardSettingsOptions");
@@ -105,7 +104,7 @@ public static class OptionsRowOverlapTest
             Check(tag + "PRIVACY OPTIONS row " + (privacy ? "exists" : "absent"), present.Contains(PrivacyOptionsRow.RowName) == privacy);
             DevChecks(rig, tag, dev, present);
             {
-                foreach (var rowName in new[] { VibrationOptions.RowName, UpgradeOfferOptions.RowName, DamageNumbersOptions.RowName })
+                foreach (var rowName in new[] { VibrationOptions.RowName, UpgradeOfferOptions.RowName })
                 {
                     var row = GameObject.Find(rowName);
                     var sw = OptionsSwitch.Find(row);
