@@ -96,7 +96,9 @@ public class PowerTrailSprite : MonoBehaviour
     {
         var cam = CameraFit.Main;
         Vector3 w = fallbackFrom;
-        var go = SceneLookup.Active("PauseCounter") ?? SceneLookup.Active("PausesRemainingText");
+        // the visible pause count itself (a child beside the hearts), not the whole status row's pivot
+        var hud = ScoreHud.Current;
+        var go = hud != null && hud.PausesText != null ? hud.PausesText.gameObject : (SceneLookup.Active("PauseCounter") ?? SceneLookup.Active("PausesRemainingText"));
         if (cam != null)
         {
             Vector3 screen = new Vector3(Screen.width * .5f, Screen.height * .94f, 0f);
@@ -104,8 +106,8 @@ public class PowerTrailSprite : MonoBehaviour
             {
                 var rt = go.transform as RectTransform;
                 var canvas = go.GetComponentInParent<Canvas>();
-                if (rt != null && canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) screen = rt.position;
-                else if (rt != null) screen = cam.WorldToScreenPoint(rt.position);
+                if (rt != null && canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) screen = rt.TransformPoint(rt.rect.center);
+                else if (rt != null) screen = cam.WorldToScreenPoint(rt.TransformPoint(rt.rect.center));
             }
             screen.z = Mathf.Abs(cam.transform.position.z);
             w = cam.ScreenToWorldPoint(screen);

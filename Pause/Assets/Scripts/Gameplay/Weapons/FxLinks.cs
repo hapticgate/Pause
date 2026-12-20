@@ -5,7 +5,7 @@ using UnityEngine;
 // Paragon's warheads). One pool of LineRenderers, capped at FxLinks.MaxLines; the oldest is recycled when
 // it is full. Art rules: thin, low contrast against the ship, never a box / ring / bracket, the ship's own
 // colours (WeaponStyleTable), motion (a flicker) instead of bloom.
-public enum LinkKind { JavelinTelegraph, JavelinFlash, MissileTrail, ImpactSpark }
+public enum LinkKind { JavelinTelegraph, JavelinFlash, MissileTrail, ImpactSpark, PowerStreak }
 
 public class LinkLine : MonoBehaviour
 {
@@ -72,6 +72,14 @@ public class LinkLine : MonoBehaviour
     {
         Begin(kind, c, width, 0f);
         a = from; b = to; crackle = amp; flickerHz = hz; jitterOn = true;
+        Layout(0f);
+    }
+
+    // A straight line that fades out over `seconds` (the secret powers' pull streaks and sweeps).
+    public void Streak(Vector3 from, Vector3 to, Color c, float width, float seconds)
+    {
+        Begin(LinkKind.PowerStreak, c, width, seconds);
+        a = from; b = to;
         Layout(0f);
     }
 
@@ -237,6 +245,14 @@ public static class FxLinks
     {
         var e = WeaponStyleTable.For(ship).energy;
         return new Color(Mathf.Lerp(e.r, 1f, .25f), Mathf.Lerp(e.g, 1f, .25f), Mathf.Lerp(e.b, 1f, .25f), alpha);
+    }
+
+    // A short thin streak in the ship's own light that fades out (Gold Magnet pull, Dove feathers, Blink Dash sweep).
+    public static LinkLine Streak(Color color, Vector3 from, Vector3 to, float width, float seconds)
+    {
+        var l = Acquire();
+        l.Streak(from, to, color, width, seconds);
+        return l;
     }
 
     // ---- javelins --------------------------------------------------------

@@ -163,6 +163,8 @@ public class SecretPowerController : MonoBehaviour
             hullRadius = Mathf.Max(.15f, Mathf.Min(e.x * Mathf.Abs(s.x), e.y * Mathf.Abs(s.y)) * .9f);
         }
         if (badge == null) badge = SecretMeter.Attach(this);
+        // the cue pool and its two sprites are built now, not on the frame the power fires
+        if (loadout.power == SecretPower.IonBattery || loadout.power == SecretPower.GoldMagnet || loadout.power == SecretPower.FlareDecoy) PowerCue.Prewarm();
     }
 
     void Awake() { Instance = this; }
@@ -367,6 +369,7 @@ public class SecretPowerController : MonoBehaviour
             case SecretPower.IonBattery:
                 score.incromentPause();
                 PowerTrailSprite.Pack(ship, at);
+                PowerCue.PauseGlyphs(ship, at);   // two pause bars pop off the hull into the HUD pause counter
                 PowerStrip(ShipFxArt.PowerStripName(SecretPower.IonBattery), 8, false, 1.3f, 0f, transform, 73, StripAlpha);
                 break;
 
@@ -377,6 +380,8 @@ public class SecretPowerController : MonoBehaviour
 
             case SecretPower.GoldMagnet:
                 magnetLeft = magnetSeconds;
+                magnetRing = 0f;
+                magnetCueClock = 0f;
                 // the field loops while the magnet pulls (cells 0-7), then folds away
                 magnetFx = PowerStrip(ShipFxArt.PowerStripName(SecretPower.GoldMagnet), 0, true, 1.8f, magnetSeconds, transform, 41, StripAlpha);
                 break;
@@ -394,8 +399,11 @@ public class SecretPowerController : MonoBehaviour
                     decoyLeft = decoySeconds;
                     ShipDecoy.Place(spot);
                     // the flare is thrown from the hull and settles at its spot
-                    decoyFx = PowerStripAt(ship, FlareStrip, at, 0, true, .9f, decoySeconds, null, 66, StripAlpha);
+                    decoyFx = PowerStripAt(ship, FlareStrip, at, 0, true, FlareScale, decoySeconds, null, 66, StripAlpha);
                     decoyFx.Travel(spot, .3f, .5f);
+                    // the throw is drawn: a thin streak from the nose to where it lands, then a lure ring pulses there
+                    FxLinks.Streak(FxLinks.ShipColor(ship, .9f), at + Vector3.up * .5f, spot, CueWidth, .4f);
+                    decoyPulse = .45f;
                 }
                 break;
 
@@ -435,9 +443,16 @@ public class SecretPowerController : MonoBehaviour
             case SecretPower.Mending:
                 if (collisionDetection.lifeCounter > 0) { collisionDetection.lifeCounter--; Mends++; }
                 // a feather burst round the hull, a second one rising off it, and the word
-                PowerStrip(ShipFxArt.PowerStripName(SecretPower.Mending), 8, false, 1.5f, 0f, transform, 73, StripAlpha);
+                PowerStrip(ShipFxArt.PowerStripName(SecretPower.Mending), 8, false, 2.1f, 0f, transform, 73, StripAlpha);
                 // a few feathers lift off the hull and drift up
-                PowerStripAt(ship, FeatherStrip, at, 0, false, 1.2f, 0f, null, 73, StripAlpha).Travel(at + Vector3.up * 1.1f, .5f, 1f);
+                PowerStripAt(ship, FeatherStrip, at, 0, false, 1.9f, 0f, null, 73, StripAlpha).Travel(at + Vector3.up * 1.4f, .6f, 1f);
+                // four hairline feather streaks rise off the hull's shoulders
+                for (int fi = 0; fi < 4; fi++)
+                {
+                    float fsx = (fi - 1.5f) * .34f;
+                    Vector3 froot = at + new Vector3(fsx, .5f, 0f);
+                    FxLinks.Streak(FxLinks.ShipColor(ship, .9f), froot, froot + new Vector3(fsx * .5f, 1.2f + .25f * (fi & 1), 0f), CueWidth, .6f);
+                }
                 var hud = ScoreHud.Current;
                 if (hud != null) hud.ShowWord(collisionDetection.HealWord, at + Vector3.up * collisionDetection.PickupWordLift, PickupGlow.HealGreen, 28);
                 AtomFusions.OnAtom(AtomKind.Mending, at);   // a heal atom soon after: FEATHER STORM
@@ -502,7 +517,12 @@ public class SecretPowerController : MonoBehaviour
     const float StripAlpha = .85f;
     // strips a power draws besides its PowerStripName one (Powers2/<Ship>_<name>.png)
     const string FlareStrip = "flare", StunStrip = "stun", FeatherStrip = "feather";
-    const float HoleScale = 2.2f, DashScale = 1.1f;
+    const float HoleScale = 2.2f, DashScale = 1.7f, FlareScale = 1.4f;
+    public const float MagnetCueEvery = .1f;
+    public const float CueWidth = .055f;   // the thin streaks' width in world units (a few px on a phone)
+    static readonly Color MagnetGold = new Color(1f, .82f, .3f, .85f);
+    float magnetRing, decoyPulse;
+    float magnetCueClock;   // gameplay seconds to the next batch of pull streaks
     const float TractorAlpha = .6f, TractorScale = .9f;   // the heavy tractor disc: fainter and tighter (x the 4 u pull radius)
 
     // A ship's own hand-drawn power strip (Powers2/<Ship>_<name>.png: cells 0-7 the held loop, 8-15 the burst),
@@ -710,7 +730,23 @@ public class SecretPowerController : MonoBehaviour
         dashLeft = dashSeconds;
         collisionDetection.BeginCloak(ShipBalance.DashSeconds);
         PowerStripAt(ship, ShipFxArt.PowerStripName(SecretPower.BlinkDash), at, 8, false, DashScale, 0f, null, 73, StripAlpha);   // the vanish
-        transform.position = new Vector3(ShipReach.ClampX(at.x + DashOffsetX), at.y, at.z);
+        Vector3 landed = new Vector3(ShipReach.ClampX(at.x + DashOffsetX), at.y, at.z);
+        // afterimages of the hull are left along the jump (translucent, fading), and a streak joins the two spots
+        // stopping short of the landing so it never crosses the hull
+        for (int g = 0; g < 3; g++)
+        {
+            transform.position = Vector3.Lerp(at, landed, g / 3f);
+            PowerTrailSprite.Ghost(ghostHull, .5f - .12f * g);
+        }
+        Vector3 along = landed - at;
+        float reach = Mathf.Max(0f, Mathf.Abs(along.x) - .6f);
+        if (reach > .05f)
+        {
+            float sgn = Mathf.Sign(along.x);
+            FxLinks.Streak(FxLinks.ShipColor(ship, .9f), at, at + new Vector3(sgn * reach, 0f, 0f), CueWidth * 1.6f, .35f);
+            FxLinks.Streak(FxLinks.ShipColor(ship, .6f), at + Vector3.up * .22f, at + new Vector3(sgn * reach * .8f, .22f, 0f), CueWidth, .3f);
+        }
+        transform.position = landed;
         PowerStripAt(ship, ShipFxArt.PowerStripName(SecretPower.BlinkDash), transform.position, 0, false, DashScale, 0f, transform, 73, StripAlpha);   // the arrival
     }
 
@@ -808,12 +844,32 @@ public class SecretPowerController : MonoBehaviour
             magnetLeft -= dt;
             Vector3 at = transform.position;
             var live = ClearTarget.Live;
+            // the pull is drawn: a hairline ring closes on the ship, and the dust being drawn in leaves thin streaks
+            if ((magnetRing -= dt) <= 0f)
+            {
+                magnetRing = .6f;
+                PowerCue.RingIn(MagnetGold, transform, at, 3.4f, 1.3f, .55f);
+            }
+            int streaks = 0;
+            bool streakNow = false;
+            if ((magnetCueClock -= dt) <= 0f) { magnetCueClock = MagnetCueEvery; streakNow = true; }
             for (int i = 0; i < live.Count; i++)
             {
                 var t = live[i];
                 if (!ShipTargets.IsPickup(t)) continue;
-                if (ShipTargets.View().Contains(t.transform.position) && lockedCount < MaxLocked) Lock(t.gameObject);
-                t.transform.position = Vector3.MoveTowards(t.transform.position, at, magnetSpeed * dt);
+                Vector3 p = t.transform.position;
+                bool inView = ShipTargets.View().Contains(p);
+                if (inView && lockedCount < MaxLocked) Lock(t.gameObject);
+                t.transform.position = Vector3.MoveTowards(p, at, magnetSpeed * dt);
+                if (streakNow && inView && streaks < 4)
+                {
+                    float dd = ((Vector2)(at - p)).magnitude;
+                    if (dd > 1.2f)
+                    {
+                        streaks++;
+                        FxLinks.Streak(MagnetGold, p, Vector3.MoveTowards(p, at, Mathf.Min(dd - 1f, 1.3f)), CueWidth, .2f);
+                    }
+                }
             }
             if (magnetLeft <= 0f) { magnetLeft = 0f; ReleaseLocked(); }
         }
@@ -825,6 +881,11 @@ public class SecretPowerController : MonoBehaviour
             if (tractorLeft <= 0f) { tractorLeft = 0f; ReleaseLocked(); }
         }
 
+        if (decoyLeft > 0f && (decoyPulse -= dt) <= 0f && decoyLeft - dt > .2f)
+        {
+            decoyPulse = .7f;
+            PowerCue.RingOut(FxLinks.ShipColor(ship, .75f), ShipDecoy.Position, .25f, 1.1f, .6f);
+        }
         if (decoyLeft > 0f && (decoyLeft -= dt) <= 0f)
         {
             decoyLeft = 0f;
