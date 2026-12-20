@@ -29,21 +29,59 @@ using UnityEngine.UI;
 //
 // The rows shrink with the safe area's height (RowMin..RowMax) and never leave it; every line is fitted to its box
 // (best fit, never under MinType) so the longest name and the fusion lines stay inside the card on the narrowest phone.
-// The cards land one after another (the reel: LandGap apart, a bone flash on the plate); taps count once they are down.
+// THE PAUSED! MOMENT (user, 2026-12-19: "when the player levels up enough to get a card, a gamification pop up ... shows
+// paused ... a fun pause mechanic"):
+//   0.00 s  the run is frozen (the pick holds the world for free: no pause is spent, ever); a big PAUSED! stamps in with the
+//           pause bars, the same slam the PAUSE button plays (PauseSlam.BodyScale / Squash / Shake), a short screen kick and ONE
+//           sound (DronePickRunner: ColdOpenAudio.Catch)
+//   0.32 s  the three cards deal as REELS (DronePicks.DealStart / ReelGap / ReelSeconds): each plate shows its rarity colour
+//           first, its icon slot spins through the three cards that were really dealt (nothing invented), then the face lands
+//           from the left: a DRONE or MODULE tag, the icon, the level (NEW or LV 2>4), one line of what changes. One tap while
+//           they deal skips the reveal; it never picks.
+//   pick    the chosen card flies into its drone with a small burst while the rest fade; then HOLD TO FLY pulses. The world
+//           stays frozen until the finger goes down (the press that flies on is free); nothing restarts under a finger.
+//   the Fortune meter (a row of up to 14 pips under the stamp) shows when the deck has one (DronePicks.FortuneMax > 0).
+// Pooled: every Image / Text is made once, nothing is allocated per frame, and a settled screen writes nothing.
 public sealed class DronePickView : MonoBehaviour
 {
     public const string CanvasName = "~DronePick";
     public const int SortingOrder = 640;   // over the HUD and the pause label, under a first-time hint chip (645)
     public const float RowMax = 176f, RowMin = 132f, RowGap = 12f, RowWidthMax = 720f, SideMargin = 16f;
-    public const float HeadHeight = 104f, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
-    public const float LandGap = .14f, LandSeconds = .2f, FlashSeconds = .3f;
+    public const float StampHeight = 68f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
+    public const float FlashSeconds = .3f, FaceInSeconds = .18f, FaceSlide = 36f;
     public const int HeadSize = 44, SubSize = 22, NameSize = 30, LevelSize = 24, BodySize = 20, MetaSize = 18, HintSize = 16, ButtonSize = 28;
+    public const int StampSize = 60, TagSize = 16;
     public const int MinType = 16;
-    public const float HeadInk = 2f;
+    public const float HeadInk = 2f, StampInk = 3f;
+    // the stamp's kick: how far the whole pick jumps on impact (units), the flash over it (alpha)
+    public const float KickUnits = 14f, KickFlash = .2f;
+    // the pick flies: the card into its drone, the burst after it
+    public const float FlySeconds = .4f, BurstSeconds = .38f, BurstRadius = 78f, BurstBit = 9f;
+    public const int BurstBits = 10;
+    public const string StampWord = "PAUSED!", PromptWord = "HOLD TO FLY", ModuleChips = "PickChips/", DroneArt = "PickDrones/";
 
     Canvas canvas;
-    RectTransform root;
-    Image dim;
+    RectTransform root, chrome, stampBox, promptBox;
+    CanvasGroup chromeGroup, stampGroup, promptGroup;
+    Image dim, kick, stampBars, promptPlate;
+    Text stamp, promptLabel;
+    readonly Image[] pips = new Image[DronePicks.FortuneCap];
+    readonly Image[] bits = new Image[BurstBits];
+    readonly RectTransform[] faces = new RectTransform[DronePickDeck.Cards];
+    readonly CanvasGroup[] faceGroups = new CanvasGroup[DronePickDeck.Cards];
+    readonly Image[] catPlates = new Image[DronePickDeck.Cards], chips = new Image[DronePickDeck.Cards];
+    readonly Text[] cats = new Text[DronePickDeck.Cards];
+    readonly Sprite[] faceSprites = new Sprite[DronePickDeck.Cards];
+    readonly Vector2[] iconRest = new Vector2[DronePickDeck.Cards];
+    Vector2 rootCentre;
+    float lastKick = -1f;
+    int shownFortune = -1;
+    // the flight
+    bool resolving;
+    int flyRow = -1;
+    float flyStart;
+    Vector2 flyFrom, flyTo;
+    float dimBase = .86f;
     Text head, sub, banishLine, rerollLabel, rerollCost, rerollPauses, rerollNote;
     Image rerollPlate, rerollIcon, rerollPauseIcon;
     RectTransform rerollBox;
@@ -73,6 +111,13 @@ public sealed class DronePickView : MonoBehaviour
     public Text RerollPauses { get { return rerollPauses; } }
     public Image RerollPauseIcon { get { return rerollPauseIcon; } }
     public Text Head { get { return head; } }
+    public Text Stamp { get { return stamp; } }
+    public Text PromptLabel { get { return promptLabel; } }
+    public Text Cat(int i) { return cats[i]; }
+    public Image Chip(int i) { return chips[i]; }
+    public Sprite FaceSprite(int i) { return faceSprites[i]; }
+    public bool Resolving { get { return resolving; } }
+    public bool FlyActive(float now) { return resolving && now - flyStart < FlySeconds + BurstSeconds; }
     public Text Name(int i) { return names[i]; }
     public Text Body(int i) { return bodies[i]; }
     public float RowHeight { get { return rowHeight; } }
@@ -82,12 +127,13 @@ public sealed class DronePickView : MonoBehaviour
     {
         get
         {
+            yield return stamp; yield return promptLabel;
             yield return head; yield return sub; yield return banishLine; yield return rerollLabel; yield return rerollPauses; yield return rerollCost; yield return rerollNote;
-            for (int i = 0; i < rows.Length; i++) { yield return names[i]; yield return levelLines[i]; yield return bodies[i]; yield return metas[i]; }
+            for (int i = 0; i < rows.Length; i++) { yield return names[i]; yield return levelLines[i]; yield return bodies[i]; yield return metas[i]; yield return cats[i]; }
         }
     }
-    // Every card has landed: taps count.
-    public static bool Landed(float since) { return since >= LandGap * (DronePickDeck.Cards - 1) + LandSeconds; }
+    // Every card has landed: taps count. (`since`: seconds since the cards were dealt.)
+    public static bool Landed(float since) { return since >= DronePicks.RevealSeconds; }
 
     public static DronePickView Build()
     {
@@ -114,9 +160,33 @@ public sealed class DronePickView : MonoBehaviour
         dim = CodexUi.NewImage("Dim", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .86f));
         dim.raycastTarget = true;   // nothing under the pick takes a tap (the pause menu's Home / Replay)
         CodexUi.Stretch(dim.rectTransform);
+        kick = CodexUi.NewImage("Kick", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Bone, 0f));   // the impact's flash: one thin bone wash, a few frames
+        kick.raycastTarget = false;
+        CodexUi.Stretch(kick.rectTransform);
+        kick.enabled = false;
         root = CodexUi.NewRect("Pick", canvas.transform);
-        head = Line("Head", root, HeadSize, TagPalette.Reward, TextAnchor.MiddleCenter, HeadInk);
-        sub = Line("Sub", root, SubSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+        // everything that is not a card (stamp, heading, footer) lives under one centred, point-sized group, so the flight can fade it as one
+        chrome = CodexUi.NewRect("Chrome", root);
+        chrome.anchorMin = chrome.anchorMax = chrome.pivot = new Vector2(.5f, .5f);
+        chrome.anchoredPosition = Vector2.zero; chrome.sizeDelta = Vector2.zero;
+        chromeGroup = chrome.gameObject.AddComponent<CanvasGroup>();
+        chromeGroup.blocksRaycasts = false;
+        stampBox = CodexUi.NewRect("Stamp", chrome);
+        stampGroup = stampBox.gameObject.AddComponent<CanvasGroup>();
+        stampGroup.blocksRaycasts = false;
+        stampBars = CodexUi.NewImage("StampBars", stampBox, PauseBars(), Color.white);   // the game's own pause bars, before the word
+        stampBars.preserveAspect = true;
+        stampBars.raycastTarget = false;
+        stamp = Line("StampWord", stampBox, StampSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, StampInk);
+        stamp.text = StampWord;
+        for (int i = 0; i < pips.Length; i++)
+        {
+            pips[i] = CodexUi.NewImage("Pip" + i, chrome, null, TagPalette.Muted);   // the Fortune meter (a hook until the deck has pity)
+            pips[i].raycastTarget = false;
+            pips[i].gameObject.SetActive(false);
+        }
+        head = Line("Head", chrome, HeadSize, TagPalette.Reward, TextAnchor.MiddleCenter, HeadInk);
+        sub = Line("Sub", chrome, SubSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         sub.text = SubLine;
         for (int i = 0; i < rows.Length; i++)
         {
@@ -126,13 +196,32 @@ public sealed class DronePickView : MonoBehaviour
             plates[i] = ThemedButton.NewPlate("Plate", rows[i], TagPalette.Neutral);
             icons[i] = CodexUi.NewImage("Icon", rows[i], null, Color.white);
             icons[i].preserveAspect = true;
-            names[i] = Line("Name", rows[i], NameSize, AkiraPalette.Bone, TextAnchor.MiddleLeft, ThemedButton.LabelInk);
-            levelLines[i] = Line("Level", rows[i], LevelSize, AkiraPalette.Bone, TextAnchor.MiddleRight, ThemedButton.LabelInk);
-            bodies[i] = Line("Body", rows[i], BodySize, AkiraPalette.Bone, TextAnchor.UpperLeft);
-            metas[i] = Line("Meta", rows[i], MetaSize, AkiraPalette.Bone, TextAnchor.MiddleLeft);
+            // the face (everything but the plate and the icon) lands after the reel stops, sliding in from the left
+            faces[i] = CodexUi.NewRect("Face", rows[i]);
+            faces[i].anchorMin = faces[i].anchorMax = faces[i].pivot = new Vector2(.5f, .5f);
+            faces[i].anchoredPosition = Vector2.zero; faces[i].sizeDelta = Vector2.zero;
+            faceGroups[i] = faces[i].gameObject.AddComponent<CanvasGroup>();
+            faceGroups[i].blocksRaycasts = false;
+            names[i] = Line("Name", faces[i], NameSize, AkiraPalette.Bone, TextAnchor.MiddleLeft, ThemedButton.LabelInk);
+            levelLines[i] = Line("Level", faces[i], LevelSize, AkiraPalette.Bone, TextAnchor.MiddleRight, ThemedButton.LabelInk);
+            bodies[i] = Line("Body", faces[i], BodySize, AkiraPalette.Bone, TextAnchor.UpperLeft);
+            metas[i] = Line("Meta", faces[i], MetaSize, AkiraPalette.Bone, TextAnchor.MiddleLeft);
+            catPlates[i] = CodexUi.NewImage("TagPlate", faces[i], null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .92f));   // DRONE / MODULE, on the icon's foot
+            catPlates[i].raycastTarget = false;
+            cats[i] = Line("Tag", faces[i], TagSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+            chips[i] = CodexUi.NewImage("Chip", faces[i], null, Color.white);   // a module's own chip, on the icon's shoulder
+            chips[i].preserveAspect = true;
+            chips[i].raycastTarget = false;
+            chips[i].enabled = false;
         }
-        banishLine = Line("Banish", root, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
-        rerollBox = CodexUi.NewRect("Reroll", root);
+        for (int i = 0; i < bits.Length; i++)
+        {
+            bits[i] = CodexUi.NewImage("Bit" + i, root, null, Color.white);   // the arrival burst, pooled
+            bits[i].raycastTarget = false;
+            bits[i].enabled = false;
+        }
+        banishLine = Line("Banish", chrome, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
+        rerollBox = CodexUi.NewRect("Reroll", chrome);
         rerollPlate = ThemedButton.NewPlate("Plate", rerollBox, TagPalette.Info);
         rerollLabel = Line("Label", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         rerollLabel.text = RerollWord;
@@ -145,11 +234,38 @@ public sealed class DronePickView : MonoBehaviour
         rerollIcon = CodexUi.NewImage("Dust", rerollBox, StarDustArt.Get(DustSize.Large), Color.white);
         rerollIcon.preserveAspect = true;
         rerollCost = Line("Cost", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
-        rerollNote = Line("RerollNote", root, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
+        rerollNote = Line("RerollNote", chrome, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
+        // HOLD TO FLY: the last word, under the flown card, until the finger goes down
+        promptBox = CodexUi.NewRect("Prompt", canvas.transform);
+        promptGroup = promptBox.gameObject.AddComponent<CanvasGroup>();
+        promptGroup.blocksRaycasts = false;
+        promptPlate = ThemedButton.NewPlate("Plate", promptBox, TagPalette.Reward);
+        promptLabel = Line("Label", promptBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
+        promptLabel.text = PromptWord;
+        promptBox.gameObject.SetActive(false);
         canvas.gameObject.SetActive(false);
     }
 
     public const string SubLine = "PICK ONE UPGRADE", RerollWord = "REROLL";
+
+    // The card's art: a drone's own generated sprite for its level (L1 / L3 / L5) where it has one, else the pick icon.
+    public static Sprite IconFor(PickCard c)
+    {
+        if (c.kind == PickKind.Dust) return StarDustArt.Get(DustSize.Large);
+        if (c.kind == PickKind.Recruit) return Resources.Load<Sprite>(DroneTypes.IconRoot + "recruit");
+        if (DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Drone && c.kind != PickKind.Combo)
+        {
+            var own = Resources.Load<Sprite>(DroneArt + DroneTypes.Key(c.type) + "_L" + (c.to >= 5 ? 5 : c.to >= 3 ? 3 : 1));
+            if (own != null) return own;
+        }
+        return DroneTypes.Icon(c.type);
+    }
+
+    // A module's chip (the generated 64 px chip art), or null: the code-drawn fallback is the tag alone.
+    public static Sprite ChipFor(PickCard c)
+    {
+        return DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Module ? Resources.Load<Sprite>(ModuleChips + DroneTypes.Key(c.type)) : null;
+    }
     public const float PauseBarsScale = 1.35f;
 
     // The pause cost's icon: the PAUSED icon's red bars (Resources/PauseGlow, the first variant: no new art), the pause
@@ -185,6 +301,7 @@ public sealed class DronePickView : MonoBehaviour
         {
             shownVersion = version;
             layoutDirty = true;
+            if (resolving) ClearResolve();   // (a vault's next pick opens while the last card's flight or prompt is up)
             head.text = HeadFor(source, vaultIndex, vaultOf, level);
             for (int i = 0; i < rows.Length && i < cards.Length; i++)
             {
@@ -192,8 +309,13 @@ public sealed class DronePickView : MonoBehaviour
                 Color rc = DronePickDeck.RarityColour(c.rarity);
                 rarityColours[i] = rc;
                 plates[i].color = rc;
-                icons[i].sprite = c.kind == PickKind.Dust ? StarDustArt.Get(DustSize.Large) : c.kind == PickKind.Recruit ? Resources.Load<Sprite>(DroneTypes.IconRoot + "recruit") : DroneTypes.Icon(c.type);
+                faceSprites[i] = IconFor(c);
+                icons[i].sprite = faceSprites[i];
                 icons[i].enabled = icons[i].sprite != null;
+                cats[i].text = DronePickDeck.CategoryWord(c);
+                var chip = ChipFor(c);
+                chips[i].sprite = chip;
+                chips[i].enabled = chip != null;
                 names[i].text = DronePickDeck.Title(c);
                 levelLines[i].text = DronePickDeck.LevelLine(c);
                 levelLines[i].color = rc;
@@ -221,6 +343,19 @@ public sealed class DronePickView : MonoBehaviour
             CodexUi.SetAlpha(rerollLabel, a); CodexUi.SetAlpha(rerollCost, a); CodexUi.SetAlpha(rerollIcon, a);
             CodexUi.SetAlpha(rerollPauses, a); CodexUi.SetAlpha(rerollPauseIcon, a);
         }
+        // the Fortune meter: one pip per count, drawn only when the deck has a meter (a hook until its pity lands)
+        int fortune = DronePicks.FortuneMax > 0 ? Mathf.Min(DronePicks.FortuneMax, DronePicks.FortuneCap) * 100 + Mathf.Clamp(DronePicks.FortunePips, 0, DronePicks.FortuneCap) : 0;
+        if (fortune != shownFortune)
+        {
+            shownFortune = fortune;
+            int max = fortune / 100, lit = fortune % 100;
+            for (int i = 0; i < pips.Length; i++)
+            {
+                pips[i].gameObject.SetActive(i < max);
+                pips[i].color = i < lit ? TagPalette.Reward : AkiraPalette.WithAlpha(AkiraPalette.Bone, .28f);
+            }
+            layoutDirty = true;
+        }
         // the layout, only when its geometry changed (the safe area, the canvas's scale, the cost's width)
         Rect safe = CodexUi.SafeAreaUnits(canvas);
         if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
@@ -229,8 +364,9 @@ public sealed class DronePickView : MonoBehaviour
     public void Hide()
     {
         if (canvas != null && canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
+        if (resolving) ClearResolve();
         shownVersion = -1;
-        shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = -1;
+        shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = shownFortune = -1;
         layoutDirty = true;
     }
 
@@ -246,14 +382,25 @@ public sealed class DronePickView : MonoBehaviour
         rowHeight = Mathf.Clamp(room / rows.Length, RowMin, RowMax);
         float total = HeadHeight + rows.Length * rowHeight + RowGap * (rows.Length - 1) + FootHeight;
         root.anchorMin = root.anchorMax = root.pivot = new Vector2(.5f, .5f);
-        root.anchoredPosition = safe.center;
+        root.anchoredPosition = rootCentre = safe.center;
         root.sizeDelta = new Vector2(rowWidth, total);
         // a window too short for even the smallest rows (a landscape desktop window): the whole pick is drawn smaller
         float fit = Mathf.Min(1f, (safe.height - 2f * SideMargin) / total);
         root.localScale = new Vector3(fit, fit, 1f);
         float top = total * .5f;
-        CodexUi.Place(head.rectTransform, new Rect(-rowWidth * .5f, top - 62f, rowWidth, 58f));
-        CodexUi.Place(sub.rectTransform, new Rect(-rowWidth * .5f, top - 96f, rowWidth, 30f));
+        // the stamp: the pause bars, then the word, centred as one group; the Fortune pips under it
+        float stampH = StampHeight - 12f, barsS = stampH, textW = Mathf.Min(rowWidth - barsS - 10f, 340f), groupW = barsS + 10f + textW;
+        CodexUi.Place(stampBox, new Rect(-rowWidth * .5f, top - 2f - stampH, rowWidth, stampH));
+        CodexUi.Place(stampBars.rectTransform, new Rect(-groupW * .5f, -barsS * .5f, barsS, barsS));
+        CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f + barsS + 10f, -stampH * .5f, textW, stampH));
+        const float pip = 8f, pipGap = 6f;
+        int pipCount = shownFortune > 0 ? shownFortune / 100 : 0;
+        float pipX = -(pipCount * pip + Mathf.Max(0, pipCount - 1) * pipGap) * .5f;
+        for (int i = 0; i < pips.Length; i++)
+            CodexUi.Place(pips[i].rectTransform, new Rect(pipX + i * (pip + pipGap), top - StampHeight + 1f, pip, pip));
+        float base0 = top - StampHeight;
+        CodexUi.Place(head.rectTransform, new Rect(-rowWidth * .5f, base0 - 62f, rowWidth, 58f));
+        CodexUi.Place(sub.rectTransform, new Rect(-rowWidth * .5f, base0 - 96f, rowWidth, 30f));
         float y = top - HeadHeight;
         // (a short row keeps two lines of body: tighter padding and title)
         bool tight = rowHeight < 150f;
@@ -266,6 +413,13 @@ public sealed class DronePickView : MonoBehaviour
             CodexUi.Place(rows[i], new Rect(-rowWidth * .5f, y - rowHeight, rowWidth, rowHeight));
             ThemedButton.FitBorder(plates[i], ThemedButton.ReferenceHeight);
             CodexUi.Place(icons[i].rectTransform, new Rect(-rowWidth * .5f + pad, -icon * .5f, icon, icon));
+            iconRest[i] = icons[i].rectTransform.anchoredPosition;
+            // DRONE / MODULE on the icon's foot; a module's chip on its shoulder
+            const float tagH = 22f;
+            CodexUi.Place(catPlates[i].rectTransform, new Rect(-rowWidth * .5f + pad, -icon * .5f, icon, tagH));
+            CodexUi.Place(cats[i].rectTransform, new Rect(-rowWidth * .5f + pad, -icon * .5f, icon, tagH));
+            float chipS = Mathf.Min(40f, icon * .38f);
+            CodexUi.Place(chips[i].rectTransform, new Rect(-rowWidth * .5f + pad + icon - chipS * .8f, icon * .5f - chipS * .8f, chipS, chipS));
             float h = rowHeight - 2f * pad, nameH = tight ? 34f : 38f, metaH = tight ? 22f : 24f, bodyH = h - nameH - metaH - 4f;
             float ty = rowHeight * .5f - pad;
             CodexUi.Place(names[i].rectTransform, new Rect(textX, ty - nameH, textW - levelW - 8f, nameH));
@@ -297,28 +451,131 @@ public sealed class DronePickView : MonoBehaviour
         CodexUi.Place(rerollIcon.rectTransform, new Rect(x, -iconW * .5f, iconW, iconW)); x += iconW + gap;
         CodexUi.Place(rerollCost.rectTransform, new Rect(x, -lineH * .5f, costW, lineH));
         CodexUi.Place(rerollNote.rectTransform, new Rect(-rowWidth * .5f, -total * .5f, rowWidth, 24f));
+        // HOLD TO FLY: low on the safe area, over the frozen world (the canvas, not the pick: it is not scaled with the cards)
+        float pw = Mathf.Min(420f, safe.width - 2f * SideMargin), ph = RerollHeight;
+        CodexUi.Place(promptBox, new Rect(safe.center.x - pw * .5f, safe.yMin + safe.height * .2f - ph * .5f, pw, ph));
+        CodexUi.Place(promptLabel.rectTransform, new Rect(-pw * .5f + 18f, -ph * .5f + 10f, pw - 36f, ph - 20f));
+        ThemedButton.FitBorder(promptPlate, ph);
     }
 
-    // The reel: card i lands at i x LandGap, sliding in from the right with a bone flash on its plate.
-    public void Animate(float since)
+    // One frame of the popup. `since`: seconds since the pick opened (the stamp's clock); `dealSince`: seconds since the cards were
+    // last dealt (the reels' clock; a skipped reveal passes a large number). Each value is compared before it is written: a
+    // settled screen touches nothing and allocates nothing.
+    public void Animate(float since, float dealSince)
     {
+        // the stamp: PauseSlam's own slam curve, held at its settled pose; the kick shakes the whole pick, then it is still
+        float st = Mathf.Min(since, PauseSlam.Settled);
+        float sc = PauseSlam.BodyScale(st);
+        Vector2 sq = PauseSlam.Squash(st);
+        var scale = new Vector3(sc * sq.x, sc * sq.y, 1f);
+        if (stampBox.localScale != scale) stampBox.localScale = scale;
+        float sa = since <= 0f ? 0f : Mathf.Clamp01(since / .03f);
+        if (stampGroup.alpha != sa) stampGroup.alpha = sa;
+        float shake = PauseSlam.Shake(since);
+        Vector2 at = shake > 0f ? rootCentre + new Vector2(Mathf.Sin(since * 97f), Mathf.Cos(since * 83f)) * (KickUnits * shake) : rootCentre;
+        if (root.anchoredPosition != at) root.anchoredPosition = at;
+        float ka = since >= PauseSlam.SlamIn && since < PauseSlam.SlamIn + .12f ? KickFlash * (1f - (since - PauseSlam.SlamIn) / .12f) : 0f;
+        if (ka != lastKick)
+        {
+            lastKick = ka;
+            kick.enabled = ka > 0f;
+            if (ka > 0f) kick.color = AkiraPalette.WithAlpha(AkiraPalette.Bone, ka);
+        }
         for (int i = 0; i < rows.Length; i++)
         {
-            float t = (since - i * LandGap) / LandSeconds;
-            float k = CodexUi.EaseOutCubic(t);
-            // (each compared first: a landed card is left alone, frame after frame)
-            float alpha = t <= 0f ? 0f : Mathf.Clamp01(k * 1.4f);
+            // the reel: slides in a beat before it spins, spins through the three REAL cards, lands, and the face follows
+            float t = (dealSince - DronePicks.DealStart - i * DronePicks.ReelGap) / DronePicks.ReelSeconds;
+            float k = CodexUi.EaseOutCubic((t + .35f) / .35f);
+            float alpha = t <= -.35f ? 0f : Mathf.Clamp01(k * 1.4f);
             if (groups[i].alpha != alpha) groups[i].alpha = alpha;
-            Vector2 at = rest[i] + new Vector2((1f - k) * 60f, 0f);
-            if (rows[i].anchoredPosition != at) rows[i].anchoredPosition = at;
-            float flash = 1f - Mathf.Clamp01((since - i * LandGap - LandSeconds * .5f) / FlashSeconds);
-            Color plate = Color.Lerp(rarityColours[i], AkiraPalette.Bone, t <= 0f ? 0f : flash);
+            Vector2 slide = rest[i] + new Vector2((1f - k) * 60f, 0f);
+            if (rows[i].anchoredPosition != slide) rows[i].anchoredPosition = slide;
+            bool spinning = t >= 0f && t < 1f;
+            Sprite face = faceSprites[i];
+            Vector2 iconAt = iconRest[i];
+            if (spinning)
+            {
+                float turn = dealSince * 16f;
+                face = faceSprites[(i + (int)turn) % faceSprites.Length] ?? faceSprites[i];
+                iconAt += new Vector2(0f, (turn - Mathf.Floor(turn) - .5f) * 22f);
+            }
+            if (icons[i].sprite != face) { icons[i].sprite = face; icons[i].enabled = face != null; }
+            if (icons[i].rectTransform.anchoredPosition != iconAt) icons[i].rectTransform.anchoredPosition = iconAt;
+            float landed = (t - 1f) * DronePicks.ReelSeconds;   // seconds since this reel stopped
+            float fk = t < 1f ? 0f : CodexUi.EaseOutCubic(landed / FaceInSeconds);
+            if (faceGroups[i].alpha != fk) faceGroups[i].alpha = fk;
+            var fat = new Vector2(-FaceSlide * (1f - fk), 0f);   // left to right
+            if (faces[i].anchoredPosition != fat) faces[i].anchoredPosition = fat;
+            // the rarity colour is on the plate from the start; a bone flash as the reel stops
+            float flash = t < 1f ? 0f : 1f - Mathf.Clamp01(landed / FlashSeconds);
+            Color plate = Color.Lerp(rarityColours[i], AkiraPalette.Bone, flash);
             if (plates[i].color != plate) plates[i].color = plate;
         }
     }
+    public void Animate(float since) { Animate(since, since); }
+
+    // The pick is taken: card `row` flies into `targetScreen` (its drone, in screen pixels), the rest fade, a burst follows.
+    public void BeginFly(int row, Vector2 targetScreen, float now)
+    {
+        if (row < 0 || row >= rows.Length) return;
+        resolving = true; flyRow = row; flyStart = now;
+        flyFrom = rest[row];
+        Vector2 local;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(root, targetScreen, null, out local)) local = flyFrom + new Vector2(0f, -rowHeight);
+        flyTo = local;
+        dim.raycastTarget = false;   // the world under it is the pause's again (its Home / Replay take taps)
+        for (int i = 0; i < bits.Length; i++) bits[i].color = AkiraPalette.WithAlpha(i % 2 == 0 ? rarityColours[row] : AkiraPalette.Bone, 1f);
+    }
+
+    // One frame of the flight and the prompt after it. `prompt`: the world still waits for the finger (HOLD TO FLY).
+    public void AnimateResolve(float now, bool prompt)
+    {
+        if (!resolving) return;
+        float t = now - flyStart, k = Mathf.Clamp01(t / FlySeconds), ease = k * k * (3f - 2f * k);
+        var d = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase * (prompt ? Mathf.Lerp(1f, .25f, k) : 1f - k));
+        if (dim.color != d) dim.color = d;
+        chromeGroup.alpha = 1f - Mathf.Clamp01(k * 3f);
+        if (kick.enabled) kick.enabled = false;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (i != flyRow) { groups[i].alpha = 1f - Mathf.Clamp01(k * 2.5f); continue; }
+            Vector2 p = Vector2.Lerp(flyFrom, flyTo, ease);
+            p.y += Mathf.Sin(k * Mathf.PI) * 70f;   // a short arc, not a straight line
+            rows[i].anchoredPosition = p;
+            float s2 = Mathf.Lerp(1f, .16f, ease);
+            rows[i].localScale = new Vector3(s2, s2, 1f);
+            groups[i].alpha = 1f - Mathf.Clamp01((k - .8f) / .2f);
+        }
+        // the burst: thin bone and rarity-coloured squares, out and gone
+        float bt = (t - FlySeconds) / BurstSeconds;
+        for (int i = 0; i < bits.Length; i++)
+        {
+            bool on = bt >= 0f && bt < 1f;
+            if (bits[i].enabled != on) bits[i].enabled = on;
+            if (!on) continue;
+            float ang = (i + .5f) / bits.Length * Mathf.PI * 2f, r = BurstRadius * CodexUi.EaseOutCubic(bt) * (i % 2 == 0 ? 1f : .62f);
+            CodexUi.Place(bits[i].rectTransform, new Rect(flyTo.x + Mathf.Cos(ang) * r - BurstBit * .5f, flyTo.y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
+            var c = bits[i].color; c.a = 1f - bt; bits[i].color = c;
+        }
+        bool showPrompt = prompt && t > FlySeconds * .6f;
+        if (promptBox.gameObject.activeSelf != showPrompt) promptBox.gameObject.SetActive(showPrompt);
+        if (showPrompt) promptGroup.alpha = .72f + .28f * Mathf.Sin(now * 6f);
+    }
+
+    // Back to a clean pick (the next card of a vault opens; the popup hides).
+    void ClearResolve()
+    {
+        resolving = false; flyRow = -1;
+        dim.raycastTarget = true;
+        dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase);
+        chromeGroup.alpha = 1f;
+        for (int i = 0; i < rows.Length; i++) { rows[i].localScale = Vector3.one; groups[i].alpha = 1f; }
+        for (int i = 0; i < bits.Length; i++) bits[i].enabled = false;
+        if (promptBox.gameObject.activeSelf) promptBox.gameObject.SetActive(false);
+    }
 
     // Everything landed (stills, tests).
-    public void Snap() { Animate(60f); }
+    public void Snap() { Animate(60f, 60f); }
 
     // Which card is under this screen point (-1: none; RerollIndex: the reroll button).
     public const int RerollIndex = -2;
@@ -360,7 +617,7 @@ public sealed class DronePickRunner : MonoBehaviour
         Vector2 at = TouchInput.Position;
         if (DronePicks.TryOpen())
         {
-            ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch);
+            ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch);   // the one sound: the PAUSED! stamp's slam
             Haptics.Play(Haptics.Pulse.Medium);
             landedTicks = 0;
             downOn = -1;
@@ -370,13 +627,22 @@ public sealed class DronePickRunner : MonoBehaviour
         {
             if (view == null) view = DronePickView.Build();
             view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter);
-            float since = Time.unscaledTime - DronePicks.OpenedAt;
-            view.Animate(since);
-            int landed = Mathf.Clamp(Mathf.FloorToInt(since / DronePickView.LandGap) + 1, 0, DronePickDeck.Cards);
+            float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
+            view.Animate(now - DronePicks.StampedAt, dealt);
+            // a tick as each reel stops, left to right (a skipped reveal ticks none: it is already over)
+            int landed = DronePicks.RevealSkipped ? DronePickDeck.Cards : Mathf.Clamp(Mathf.FloorToInt((dealt - DronePicks.DealStart - DronePicks.ReelSeconds) / DronePicks.ReelGap) + 1, 0, DronePickDeck.Cards);
+            if (DronePicks.RevealSkipped) landedTicks = landed;
             while (landedTicks < landed) { landedTicks++; IntroAudio.PlayTick(); }
-            if (DronePickView.Landed(since)) Finger(pressed, at);
+            // (taps count once the cards are down; a tap while they deal is the skip, read in DronePicks.TickFinger, and never a pick)
+            if (DronePickView.Landed(dealt)) Finger(pressed, at);
         }
-        else if (view != null && view.Shown) view.Hide();
+        else if (view != null && view.Shown)
+        {
+            // the picked card is flying into its drone, then HOLD TO FLY waits for the finger
+            float now = Time.unscaledTime;
+            if (view.Resolving && (view.FlyActive(now) || DronePicks.AwaitingResume)) view.AnimateResolve(now, DronePicks.AwaitingResume);
+            else view.Hide();
+        }
         wasDown = pressed;
         if (pressed) lastAt = at;
         DronePicks.TickFinger(pressed);
@@ -402,6 +668,21 @@ public sealed class DronePickRunner : MonoBehaviour
             return;
         }
         if (view.Hit(lastAt) != on) return;
-        if (DronePicks.Choose(on).ok) Haptics.Play(Haptics.Pulse.Firm);
+        var result = DronePicks.Choose(on);
+        if (!result.ok) return;
+        Haptics.Play(Haptics.Pulse.Firm);
+        view.BeginFly(on, DroneScreenPoint(result.slot), Time.unscaledTime);
+    }
+
+    // Where the changed drone is on the screen (the card's flight ends there); low centre when it cannot be found.
+    static Vector2 DroneScreenPoint(int slot)
+    {
+        var cam = Camera.main;
+        var battery = FloatieBattery.Current;
+        if (cam == null || battery == null) return new Vector2(Screen.width * .5f, Screen.height * .25f);
+        Vector3 world = battery.transform.position;
+        var companion = battery.Extra(slot);
+        if (companion != null && companion.Shown) world = companion.transform.position;
+        return cam.WorldToScreenPoint(world);
     }
 }

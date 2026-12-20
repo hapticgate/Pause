@@ -259,6 +259,23 @@ public static class DronePickDeck
         return r;
     }
 
+    // ---- what kind of card it is (the popup's DRONE / MODULE label) ----
+    // A FORM drone, a fusion and a recruit are DRONES; a SHOT or PERK upgrade is a MODULE that rides on a drone. Star dust is
+    // neither. (docs/drone-v3-design.md: the module rack; until it lands a module is written through to its drone's slot.)
+    public enum Category { Drone, Module, Dust }
+    public static Category CategoryOf(PickCard c)
+    {
+        if (c.kind == PickKind.Dust) return Category.Dust;
+        if (c.kind == PickKind.Recruit || c.kind == PickKind.Combo) return Category.Drone;
+        DroneClass k = DroneTypes.ClassOf(c.type);
+        return k == DroneClass.Shot || k == DroneClass.Perk ? Category.Module : Category.Drone;
+    }
+    public static string CategoryWord(PickCard c)
+    {
+        Category k = CategoryOf(c);
+        return k == Category.Module ? "MODULE" : k == Category.Dust ? "STAR DUST" : "DRONE";
+    }
+
     // ---- the card's words ----
     public static string RarityWord(PickRarity r) { return r == PickRarity.Common ? "COMMON" : r == PickRarity.Rare ? "RARE" : r == PickRarity.Epic ? "EPIC" : "LEGENDARY"; }
 

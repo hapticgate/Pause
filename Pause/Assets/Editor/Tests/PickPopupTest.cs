@@ -1,0 +1,327 @@
+using System.IO;
+using UnityEngine;
+using UnityEngine.UI;
+
+// THE PAUSED! POPUP (DronePickView / DronePicks; docs/dust-levelup.md): the level-up pick as a gamified pause.
+//
+//   1  the pick is a free pause: time frozen (HoldsWorld), no press spends a pause, the pause count is the same after the pick
+//   2  the reveal: the cards deal as reels, left to right; a tap during it skips it and never picks; a finger held from before
+//      the pick is not a tap
+//   3  resume: after the pick the world waits; nothing restarts without a press; the press that flies on is free
+//   4  the cards: DRONE or MODULE, its icon and chip, the level, the rarity colour on the plate from the start of the reel
+//   5  the popup's pieces: the stamp slams, the reel shows only the dealt cards, the picked card flies and bursts, HOLD TO FLY
+//   6  the Fortune meter hook
+//   7  nothing allocated per frame, a settled popup writes nothing
+public static class PickPopupTest
+{
+    static int fails;
+    static void Check(string what, bool ok)
+    {
+        Debug.Log((ok ? "[PICKPOPUP] PASS  " : "[PICKPOPUP] FAIL  ") + what);
+        if (!ok) fails++;
+    }
+
+    public static void Run() { TestHarness.Exit(Execute()); }
+
+    static System.Func<float> Seeded(int seed)
+    {
+        var rng = new System.Random(seed);
+        return () => (float)rng.NextDouble();
+    }
+
+    static void Open(int seed)
+    {
+        ShotFeelTest.FreshScene();
+        RunLevel.ForceForTests = true;
+        startMenu.youAreInTutorial = false;
+        buttonClicks.playerDied = false;
+        ShotAtoms.BeginRun(3);
+        DroneSquad.CollectCore(DroneMode.Straight);
+        DronePicks.BeginRun();
+        score.pauseCounter = 3;
+        DronePicks.Roll = Seeded(seed);
+        DronePicks.Queue(PickSource.LevelUp);
+        DronePicks.OpenNext();
+    }
+
+    public static int Execute()
+    {
+        fails = 0;
+        using var sandbox = new TestHarness.Sandbox();
+        try
+        {
+            FreePause();
+            Reveal();
+            Resume();
+            Words();
+            Popup();
+            Fortune();
+            Layout();
+        }
+        finally
+        {
+            RunLevel.ForceForTests = false;
+            DronePicks.Roll = null;
+            DronePicks.FortuneMax = 0; DronePicks.FortunePips = 0;
+        }
+        Debug.Log("[PICKPOPUP] " + (fails == 0 ? "ALL PASS" : fails + " FAILED"));
+        return fails;
+    }
+
+    // ---- 1 ----
+    static void FreePause()
+    {
+        Open(11);
+        Check("the pick opens frozen: it holds the world and any press is free", DronePicks.IsOpen && DronePicks.HoldsWorld && DronePicks.FreePress);
+        Check("... and the world's own freeze reads it (the star field and the pause slam)",
+              File.ReadAllText("Assets/Scripts/Gameplay/moveBackGround.cs").Contains("DronePicks.HoldsWorld") && File.ReadAllText("Assets/Scripts/UI/moveStarsBackground.cs").Contains("if (DronePicks.HoldsWorld) show = false;"));
+        int before = score.pauseCounter;
+        DronePicks.TickFinger(true); DronePicks.TickFinger(false);   // a tap during the reveal
+        bool skipped = DronePicks.RevealSkipped;
+        var result = DronePicks.Choose(0);
+        DronePicks.TickFinger(true); DronePicks.TickFinger(false);   // the press that flies on
+        Check("opening, skipping, picking and resuming spend no pause (" + before + " before, " + score.pauseCounter + " after)", skipped && result.ok && score.pauseCounter == before);
+        Check("the reroll is the only thing that spends one", DronePicks.RerollPausesSpent == 0);
+    }
+
+    // ---- 2 ----
+    static void Reveal()
+    {
+        Check("the reveal runs DealStart " + DronePicks.DealStart + " + 2 x ReelGap + ReelSeconds = " + DronePicks.RevealSeconds + " s, under 1.5 s",
+              Mathf.Abs(DronePicks.RevealSeconds - (DronePicks.DealStart + 2f * DronePicks.ReelGap + DronePicks.ReelSeconds)) < 1e-4f && DronePicks.RevealSeconds < 1.5f &&
+              DronePickView.Landed(DronePicks.RevealSeconds) && !DronePickView.Landed(DronePicks.RevealSeconds - .05f));
+        Open(12);
+        var cards = (PickCard[])DronePicks.Cards.Clone();
+        Check("a fresh pick is revealing: not skipped, not done", !DronePicks.RevealSkipped && !DronePicks.RevealDone(Time.unscaledTime));
+        // a finger held from before the pick opens: lifting it is not a tap
+        DronePicks.TickFinger(false);
+        Check("a lifted finger that began before the pick does not skip the reveal", !DronePicks.RevealSkipped);
+        DronePicks.TickFinger(true);
+        bool pressing = !DronePicks.RevealSkipped;
+        DronePicks.TickFinger(false);
+        Check("a tap during the reveal skips it, and picks NOTHING", pressing && DronePicks.RevealSkipped && DronePicks.IsOpen && DronePicks.Taken == 0 && DronePicks.Skips == 1 &&
+              DronePicks.RevealDone(Time.unscaledTime) && DronePicks.RevealSince(Time.unscaledTime) >= DronePicks.RevealSeconds);
+        bool same = true;
+        for (int i = 0; i < cards.Length; i++) same &= cards[i].type == DronePicks.Cards[i].type && cards[i].rarity == DronePicks.Cards[i].rarity && cards[i].kind == DronePicks.Cards[i].kind;
+        Check("the skip shows what was already rolled: the same three cards", same);
+        Check("a second tap does not skip again", !DronePicks.SkipReveal() && DronePicks.Skips == 1);
+        // a held finger that is still down when the reels stop picks nothing either way (the runner reads a tap only from a press that began after the landing)
+        Open(13);
+        DronePicks.TickFinger(true);
+        Check("a press that began during the reveal is held: nothing is picked yet", DronePicks.IsOpen && DronePicks.Taken == 0 && DronePicks.PressOnCard);
+        DronePicks.TickFinger(false);
+        Check("a tap does not pick (the cards pick on a tap AFTER they landed, in the runner)", DronePicks.IsOpen && DronePicks.Taken == 0);
+        // a reroll deals again: the reels spin again, the stamp does not
+        float stamped = DronePicks.StampedAt;
+        score.paysRealDust = false; score.tutorialCurrency = 500f; score.pauseCounter = 3;
+        bool re = DronePicks.Reroll();
+        Check("a reroll replays the reels (not skipped) and keeps the stamp's clock", re && !DronePicks.RevealSkipped && DronePicks.StampedAt == stamped);
+    }
+
+    // ---- 3 ----
+    static void Resume()
+    {
+        Open(14);
+        score.pauseCounter = 2;
+        var result = DronePicks.Choose(1);
+        Check("a card taken: the pick is closed and the world waits for the pilot (HOLD TO FLY)", result.ok && !DronePicks.IsOpen && DronePicks.AwaitingResume && DronePicks.FreePress);
+        for (int i = 0; i < 5; i++) DronePicks.TickFinger(false);
+        Check("frames with the finger up resume nothing", DronePicks.AwaitingResume && score.pauseCounter == 2);
+        DronePicks.TickFinger(true);
+        bool freeHeld = DronePicks.FreePress && DronePicks.AwaitingResume;
+        DronePicks.TickFinger(false);
+        Check("the press that flies on is free; once it ends the pick is over and presses cost a pause again", freeHeld && !DronePicks.AwaitingResume && !DronePicks.FreePress && score.pauseCounter == 2);
+        Open(15);
+        score.pauseCounter = 0;
+        DronePicks.Choose(0);
+        DronePicks.TickFinger(false);
+        Check("no pause left: time runs without a finger, so there is no hold to wait for", !DronePicks.AwaitingResume);
+        Open(16);
+        Check("a new pick while one is flying clears the old wait", DronePicks.IsOpen && !DronePicks.AwaitingResume);
+        string run = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs");
+        Check("the next pick of a vault waits for the last card's flight (" + DronePicks.ResolveGap + " s)", DronePicks.ResolveGap >= DronePickView.FlySeconds && run.Contains("view.BeginFly(on"));
+    }
+
+    // ---- 4 ----
+    static void Words()
+    {
+        var gunner = new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 };
+        var twin = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
+        var fusion = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 1, otherSlot = 2, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 };
+        var perk = new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Siphon, slot = 1, from = 5, to = 6 };
+        var recruit = new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, slot = -1 };
+        var dust = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, dust = 6f };
+        Check("a form drone, a fusion and a recruit are DRONE cards",
+              DronePickDeck.CategoryWord(gunner) == "DRONE" && DronePickDeck.CategoryWord(fusion) == "DRONE" && DronePickDeck.CategoryWord(recruit) == "DRONE");
+        Check("a shot or perk upgrade is a MODULE card; star dust is its own", DronePickDeck.CategoryWord(twin) == "MODULE" && DronePickDeck.CategoryWord(perk) == "MODULE" && DronePickDeck.CategoryWord(dust) == "STAR DUST");
+        Check("the level reads NEW or LV a -> b", DronePickDeck.LevelLine(gunner).StartsWith("NEW") && DronePickDeck.LevelLine(twin) == "LV 2" + DronePickDeck.Arrow + "3");
+        bool everyType = true;
+        foreach (var t in DroneTypes.Pool) everyType &= DronePickDeck.CategoryWord(new PickCard { kind = PickKind.NewType, type = t, to = 1 }).Length > 0;
+        Check("every dealt type has a label", everyType);
+        // the generated art is in the project and wired where a type matches
+        bool chips = true;
+        foreach (string key in new[] { "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit", "overclock", "siphon", "lucky_star", "time_shard", "echo" })
+            chips &= Resources.Load<Sprite>(DronePickView.ModuleChips + key) != null;
+        Check("the 13 generated module chips load as sprites", chips);
+        bool drones = true;
+        foreach (string key in new[] { "sentry", "missile_pod", "mine_layer" })
+            foreach (int l in new[] { 1, 3, 5 }) drones &= Resources.Load<Sprite>(DronePickView.DroneArt + key + "_L" + l) != null;
+        Check("the generated drone art (L1 / L3 / L5) loads for the types it matches", drones);
+        var sentry = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Sentry, slot = 0, from = 2, to = 4 };
+        Check("a levelled drone shows its own art for the level; a drone without art keeps its pick icon",
+              DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L3" && DronePickView.IconFor(gunner) == DroneTypes.Icon(DroneType.Gunner) && DronePickView.IconFor(twin) != null);
+        Check("a module has its chip; a drone has none (the tag is the fallback)", DronePickView.ChipFor(twin) != null && DronePickView.ChipFor(gunner) == null && DronePickView.ChipFor(dust) == null);
+    }
+
+    // ---- 5 ----
+    static void Popup()
+    {
+        var view = DronePickView.Build();
+        var cards = new[]
+        {
+            new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 },
+            new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 5 },
+            new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Siphon, slot = 1, from = 5, to = 6 },
+        };
+        view.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
+        Check("the stamp says PAUSED! and the pause bars sit beside it", view.Stamp.text == "PAUSED!" && DronePickView.PauseBars() != null);
+        view.Animate(0f, 0f);
+        Check("at the first frame the stamp is not drawn yet, the cards not dealt", view.Row(0).GetComponent<CanvasGroup>().alpha == 0f);
+        view.Animate(PauseSlam.SlamIn + .01f, PauseSlam.SlamIn + .01f);
+        float big = view.Stamp.transform.parent.localScale.x;
+        view.Animate(PauseSlam.Settled + .1f, PauseSlam.Settled + .1f);
+        float settled = view.Stamp.transform.parent.localScale.x;
+        Check("the stamp slams: it crashes in big (x" + big.ToString("0.00") + " > x" + settled.ToString("0.00") + ") and settles at x1", big > settled && Mathf.Abs(settled - 1f) < .01f);
+        Check("... with a screen kick on impact, none once it settles", PauseSlam.Shake(PauseSlam.SlamIn + .02f) > 0f && PauseSlam.Shake(PauseSlam.Settled + .1f) == 0f);
+        // the reels land left to right, rarity colour first
+        float t0 = DronePicks.DealStart + .1f;
+        view.Animate(1f, t0);
+        Color rare0 = DronePickDeck.RarityColour(PickRarity.Common);
+        bool spin0 = view.Row(0).GetComponentsInChildren<CanvasGroup>(true)[1].alpha == 0f;
+        var spriteSet = new System.Collections.Generic.List<Sprite> { view.FaceSprite(0), view.FaceSprite(1), view.FaceSprite(2) };
+        Image icon0 = null;
+        foreach (var im in view.Row(0).GetComponentsInChildren<Image>(true)) if (im.name == "Icon") icon0 = im;
+        Check("the first reel spins: its face is hidden, the plate is already its rarity's colour, the icon is one of the THREE DEALT cards",
+              spin0 && view.RowPlate(0).color == rare0 && icon0 != null && spriteSet.Contains(icon0.sprite));
+        float landed0 = DronePicks.DealStart + DronePicks.ReelSeconds + .06f;
+        view.Animate(2f, landed0);
+        float f0 = FaceAlpha(view, 0), f1 = FaceAlpha(view, 1), f2 = FaceAlpha(view, 2);
+        Check("the first card lands before the second, the second before the third (left to right in time): " + f0.ToString("0.00") + " / " + f1.ToString("0.00") + " / " + f2.ToString("0.00"), f0 > 0f && f1 == 0f && f2 == 0f);
+        view.Animate(2f, DronePicks.RevealSeconds + 1f);
+        Check("every card lands on its own icon at the end", icon0.sprite == view.FaceSprite(0) && FaceAlpha(view, 0) == 1f && FaceAlpha(view, 1) == 1f && FaceAlpha(view, 2) == 1f);
+        Check("each card is tagged DRONE or MODULE with its rarity-coloured plate", view.Cat(0).text == "DRONE" && view.Cat(1).text == "MODULE" && view.Cat(2).text == "MODULE" &&
+              view.Chip(1).enabled && !view.Chip(0).enabled);
+        // pick: the card flies, bursts, then HOLD TO FLY
+        view.BeginFly(1, new Vector2(Screen.width * .5f, Screen.height * .2f), 10f);
+        view.AnimateResolve(10.1f, true);
+        Check("the picked card is flying: the others fade, no prompt yet", view.Resolving && view.Row(1).GetComponent<CanvasGroup>().alpha > 0f && view.Row(0).GetComponent<CanvasGroup>().alpha < 1f && !view.PromptLabel.gameObject.activeInHierarchy);
+        view.AnimateResolve(10f + DronePickView.FlySeconds + .1f, true);
+        bool burst = false;
+        foreach (var im in view.Row(0).parent.GetComponentsInChildren<Image>(true)) if (im.name.StartsWith("Bit") && im.enabled) burst = true;
+        Check("it arrives with a burst, the card is gone, and HOLD TO FLY shows", burst && view.Row(1).GetComponent<CanvasGroup>().alpha == 0f && view.PromptLabel.gameObject.activeInHierarchy && view.PromptLabel.text == "HOLD TO FLY");
+        view.AnimateResolve(10f + DronePickView.FlySeconds + DronePickView.BurstSeconds + .2f, false);
+        Check("the flight is over after " + (DronePickView.FlySeconds + DronePickView.BurstSeconds) + " s", !view.FlyActive(10f + DronePickView.FlySeconds + DronePickView.BurstSeconds + .2f));
+        view.Show(cards, PickSource.LevelUp, 0, 0, 4, 2, true, 15, 100f, 3);
+        Check("a new pick clears the flight: the cards are whole, the prompt is gone", !view.Resolving && view.Row(1).localScale == Vector3.one && !view.PromptLabel.gameObject.activeInHierarchy);
+        // settled: nothing written, nothing allocated
+        view.Snap(); Canvas.ForceUpdateCanvases();
+        long bytes = -1, control;
+        if (TestHarness.AllocMeterWorks(out control)) bytes = TestHarness.AllocatedBytes(() => { for (int f = 0; f < 30; f++) { view.Show(cards, PickSource.LevelUp, 0, 0, 4, 2, true, 15, 100f, 3); view.Animate(60f, 60f); } });
+        Check("a settled popup allocates nothing per frame (" + bytes + " B)", bytes <= 0);
+        Object.DestroyImmediate(view.Ui.gameObject);
+    }
+
+    static float FaceAlpha(DronePickView v, int i) { return v.Row(i).GetComponentsInChildren<CanvasGroup>(true)[1].alpha; }
+
+    // ---- 6 ----
+    static void Fortune()
+    {
+        var view = DronePickView.Build();
+        var cards = new[]
+        {
+            new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 },
+            new PickCard { rarity = PickRarity.Rare, kind = PickKind.NewType, type = DroneType.Twin, slot = 0, to = 2 },
+            new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Siphon, slot = 1, to = 1 },
+        };
+        DronePicks.FortuneMax = 0; DronePicks.FortunePips = 0;
+        view.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
+        int shown = 0;
+        foreach (var im in view.Ui.GetComponentsInChildren<Image>(true)) if (im.name.StartsWith("Pip") && im.gameObject.activeSelf) shown++;
+        Check("no Fortune meter in the deck yet: no pips drawn", shown == 0);
+        DronePicks.FortuneMax = 14; DronePicks.FortunePips = 5;
+        view.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
+        int lit = 0; shown = 0;
+        foreach (var im in view.Ui.GetComponentsInChildren<Image>(true)) if (im.name.StartsWith("Pip") && im.gameObject.activeSelf) { shown++; if (im.color == TagPalette.Reward) lit++; }
+        Check("a deck with a 14-pip meter and 5 lit: 14 pips drawn, 5 gold", shown == 14 && lit == 5);
+        DronePicks.FortuneMax = 0; DronePicks.FortunePips = 0;
+        Object.DestroyImmediate(view.Ui.gameObject);
+    }
+
+    // ---- 7: every device ----
+    static void Layout()
+    {
+        string why = null;
+        int devices = 0;
+        var all = new System.Collections.Generic.List<FitDevice>(FitDevice.All);
+        all.AddRange(FitDevice.Desktops);
+        all.AddRange(ResponsiveLayoutTest.Devices);
+        foreach (var device in all)
+        {
+            devices++;
+            ScreenFitRunner.Inspect = (rig, screen) =>
+            {
+                var view = Object.FindFirstObjectByType<DronePickView>();
+                if (view == null) { why = device.id + ": no popup"; return; }
+                Rect safe = rig.device.Safe;
+                Rect stamp = rig.PixelRect(view.Stamp.rectTransform), head = rig.PixelRect(view.Head.rectTransform), prompt = rig.PixelRect(view.PromptLabel.rectTransform);
+                if (stamp.yMin < head.yMax - 2f && stamp.Overlaps(head)) why = device.id + ": the stamp overlaps the heading";
+                if (stamp.yMax > safe.yMax + 1f || stamp.xMin < safe.xMin - 1f || stamp.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the safe area";
+                if (prompt.yMin < safe.yMin - 1f || prompt.yMax > safe.yMax + 1f || prompt.xMin < safe.xMin - 1f || prompt.xMax > safe.xMax + 1f) why = device.id + ": HOLD TO FLY leaves the safe area";
+                for (int i = 0; i < DronePickDeck.Cards; i++)
+                {
+                    Rect card = rig.PixelRect(view.Row(i)), tag = rig.PixelRect(view.Cat(i).rectTransform), icon = rig.PixelRect(view.Name(i).rectTransform);
+                    if (tag.xMin < card.xMin - 1f || tag.xMax > card.xMax + 1f || tag.yMin < card.yMin - 1f || tag.yMax > card.yMax + 1f) why = device.id + ": card " + i + "'s tag leaves its card";
+                    if (tag.Overlaps(icon)) why = device.id + ": card " + i + "'s tag runs into its title";
+                    if (view.Cat(i).fontSize < DronePickView.MinType) why = device.id + ": the tag is under " + DronePickView.MinType;
+                }
+                if (view.Stamp.fontSize < DronePickView.MinType) why = device.id + ": the stamp type is tiny";
+            };
+            var shot = ScreenFitRunner.Run(PopupScreen(), device, null, 0);
+            ScreenFitRunner.Inspect = null;
+            if (shot.error != null) why = device.id + ": " + shot.error;
+        }
+        Check("the popup's stamp, tags and HOLD TO FLY fit inside the safe area, clear of the heading and the titles, on all " + devices + " test resolutions (phones, foldable covers, wide, short, tablets, desktops)" + (why != null ? " -- " + why : ""), why == null && devices > 10);
+    }
+
+    static FitScreen PopupScreen()
+    {
+        var paused = ScreenFitScreens.Find("game-paused");
+        return new FitScreen
+        {
+            id = "pick-popup", scene = paused.scene, title = "pick-popup", gameplayView = true, fullBleed = true,
+            stage = rig =>
+            {
+                paused.stage(rig);
+                var mark = SceneUtil.FindAny("paused");
+                if (mark != null) mark.SetActive(false);
+                Canvas.ForceUpdateCanvases();
+                var view = DronePickView.Build();
+                rig.Sync();
+                score.pauseCounter = 3;
+                var cards = new[]
+                {
+                    new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Siphon, slot = 1, from = 5, to = 6 },
+                    new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 5 },
+                    new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 },
+                };
+                DronePicks.FortuneMax = 14; DronePicks.FortunePips = 6;
+                view.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
+                view.Snap();
+                rig.Sync();
+                view.Layout();
+                rig.Sync();
+                DronePicks.FortuneMax = 0; DronePicks.FortunePips = 0;
+            },
+        };
+    }
+}

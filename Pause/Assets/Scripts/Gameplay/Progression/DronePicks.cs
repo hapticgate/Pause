@@ -6,13 +6,14 @@ using UnityEngine;
 // the run is in ordinary flight (never over a scripted entrance, a transition, a hint's self-pause or a death):
 //
 //   OPEN     the world freezes exactly as on a pause, but FOR FREE (HoldsWorld: moveBackGround; FreePress: no pause is
-//            spent on any press while it is up); three cards land one after another (the reel)
+//            spent on any press while it is up); PAUSED! is stamped over it and the three cards deal as reels (the reveal:
+//            DealStart / ReelGap / ReelSeconds); one tap during the reveal skips it WITHOUT picking (SkipReveal)
 //   TAP      a card: it is applied to the squad (DronePickDeck.Apply) and the drone that changed flashes
 //   REROLL   costs ONE PAUSE and star dust collected THIS RUN (15, 30, 60, 120 ... doubling with no ceiling: RerollCostFor)
 //            and deals the same three rarities again; greyed out with no pause left or too little dust collected
 //   BANISH   swipe a NEW-type card sideways: that type is out for the rest of the run (3 a run) and the card is redrawn
-//   FLY      the last card taken: the world is back in the pilot's hands. The finger is up, so it stays frozen as on a
-//            pause; the press that flies on is free too.
+//   FLY      the card flies into its drone (DronePickView), HOLD TO FLY shows. The finger is up, so the world stays frozen as
+//            on a pause; the press that flies on is free too (AwaitingResume), and nothing restarts under a finger: it waits for the press.
 //
 // Nothing here is ever sold: rerolls cost a pause and the run's own dust, chests and vaults come from kills.
 public static class DronePicks
@@ -36,7 +37,34 @@ public static class DronePicks
     public static int Banishes { get; private set; }
     public static PickCard LastTaken { get; private set; }
     public static DronePickDeck.Result LastResult { get; private set; }
-    public static float OpenedAt { get; private set; }
+    public static float OpenedAt { get; private set; }      // when the cards were last dealt (open, reroll): the reels run from here
+    public static float StampedAt { get; private set; }     // when the pick opened: the PAUSED! stamp runs from here (a reroll does not slam again)
+
+    // THE REVEAL (the PAUSED! popup): the cards deal as three reels, one after another. The rarity colour is on the plate from the
+    // start, the face lands after; only what was ALREADY rolled is shown (the reel shows the three dealt cards' icons, never an
+    // invented one). One tap during it skips to the end WITHOUT picking (SkipReveal).
+    public const float DealStart = .32f, ReelGap = .2f, ReelSeconds = .38f;
+    public const float RevealSeconds = DealStart + ReelGap * (DronePickDeck.Cards - 1) + ReelSeconds;
+    public static bool RevealSkipped { get; private set; }
+    public static int Skips { get; private set; }
+    // Seconds into the reveal (a skipped one is over).
+    public static float RevealSince(float now) { return RevealSkipped ? 60f : now - OpenedAt; }
+    public static bool RevealDone(float now) { return RevealSince(now) >= RevealSeconds; }
+    public static bool SkipReveal()
+    {
+        if (!IsOpen || RevealSkipped || RevealDone(Time.unscaledTime)) return false;
+        RevealSkipped = true; Skips++;
+        return true;
+    }
+    // After a pick closes, the next one waits this long (unscaled): the card's flight into its drone plays out first.
+    public const float ResolveGap = .6f;
+    static float closedUnscaled = -100f;
+
+    // THE FORTUNE METER (docs/drone-v3-design.md 5.3): the deck has no pity yet, so it reads 0 of 0 and the popup draws nothing.
+    // The deck's pity PR sets FortuneMax (14) and FortunePips; the popup already draws one pip per count.
+    public static int FortuneMax { get; set; }
+    public static int FortunePips { get; set; }
+    public const int FortuneCap = 14;
 
     // Tests: the rolls (0..1); null = UnityEngine.Random.
     public static System.Func<float> Roll;
@@ -49,7 +77,8 @@ public static class DronePicks
         lastClosedAt = -1f;
         Opened = Taken = Rerolls = Banishes = 0;
         RerollDustSpent = 0f; RerollPausesSpent = 0;
-        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false;
+        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false; revealPress = false;
+        RevealSkipped = false; Skips = 0; closedUnscaled = -100f;
         DroneChestOpening.ResetForRun();
         Version++;
     }
@@ -124,6 +153,7 @@ public static class DronePicks
     public static bool TryOpen()
     {
         if (IsOpen || queue.Count == 0 || !CanOpen) return false;
+        if (Time.unscaledTime - closedUnscaled < ResolveGap) return false;   // (the last card is still flying into its drone)
         if (IntroDue)
         {
             var hints = FirstTimeHints.Runner;
@@ -142,7 +172,8 @@ public static class DronePicks
         Source = p.source; VaultIndex = p.index; VaultOf = p.of;
         Rarities = DronePickDeck.RollRarities(p.source, R);
         Cards = DronePickDeck.Fill(Rarities, R);
-        IsOpen = true; Opened++; OpenedAt = Time.unscaledTime;
+        IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
+        RevealSkipped = false; revealPress = false;
         cardPress = TouchInput.IsPressed;   // the finger that was flying is not a tap on a card, and never steers under it
         Version++;
         return true;
@@ -165,6 +196,7 @@ public static class DronePicks
         }
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
+        closedUnscaled = Time.unscaledTime;
         awaitingResume = true;
         Version++;
         Celebrate(card, result);
@@ -210,6 +242,7 @@ public static class DronePicks
         LevelUpAchievements.OnReroll();
         Cards = DronePickDeck.Fill(Rarities, R);
         OpenedAt = Time.unscaledTime;
+        RevealSkipped = false; revealPress = false;
         Version++;
         return true;
     }
@@ -240,7 +273,11 @@ public static class DronePicks
 
     // ---- what the run asks (beside FirstTimeHints' own three, at the same six places) ----
 
-    static bool awaitingResume, cardPress, resumeHeld, fingerWasDown;
+    static bool awaitingResume, cardPress, resumeHeld, fingerWasDown, revealPress;
+
+    // The pick is chosen and the world waits for the pilot's finger: the popup shows HOLD TO FLY. It is a resume exactly like a
+    // pause's -- the press that flies on is free (FreePress) and spends no pause -- and nothing restarts under a finger: it waits for the press.
+    public static bool AwaitingResume { get { return awaitingResume && !IsOpen; } }
 
     // The world is held frozen: a pick is on screen.
     // (... or a chest / vault is splitting open, just before its pick: DroneChestOpening)
@@ -255,8 +292,10 @@ public static class DronePicks
     {
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
-        if (IsOpen && began) cardPress = true;
+        if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
         else if (!IsOpen && began && awaitingResume && !cardPress) resumeHeld = true;
+        // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
+        if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }
         if (ended)
         {
             if (cardPress) cardPress = false;
