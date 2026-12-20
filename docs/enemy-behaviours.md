@@ -4,22 +4,9 @@ Design for giving every roster enemy (`EnemyRoster.cs`, 46 entries over four wor
 written after reading the roster, viewing every strip under `Art/Resources/Enemies` and the rail-mine
 atlas, and reading the spawner, the movers, the flipbook, the chaser, the elites and their shots.
 
-Branch `feature/enemy-intelligence`. This document is committed before the implementation so it can be
-reviewed; the "Progress / next steps" section at the bottom is updated with every commit.
+## Rules that hold
 
-## What exists today (before this branch)
-
-| Role | Mover | What it did |
-|---|---|---|
-| Rock | `moveEnimes` + `AsteroidSpin` | Scroll + a 1 u/s ping-pong weave on the right half of the lane (or a fixed x on the left), tumble or sway. Every rock in every world the same. |
-| Alien | `moveEnimes` | Same weave; lines of 1-4. |
-| Big, Fighter | `moveItemEnmInStrightLine` | Straight down with the board. The tell cells played on a random timer and meant nothing. |
-| Mine | `RailMineMount` on an invisible rail lane | Sat still on its rail; armed (cells 4-5) when the ship was near. |
-| Chaser | `ChaserEnemy` | Climbs from below, hunts 3.5 s, then orbits. Same in every world. |
-
-No roster enemy fired anything. Only elites (`EliteShots`) and bosses (`BossProjectiles`) shoot.
-
-Rules that already hold and must keep holding:
+Rules that must keep holding:
 
 * **Pause.** The board runs only while `!playerDied && (TouchInput.IsPressed || pauseCounter <= 0)`;
   otherwise `Time.timeScale` is 0. Every mover gates on that rule and elite shots are stepped only on
@@ -514,31 +501,6 @@ Listed as found; none of these blocks the feature.
 * No muzzle points are authored for roster strips; shots leave from a per-enemy offset below the
   sprite centre.
 
-## Progress / next steps
-
-* [x] Study (roster, art, spawner, movers, elites, pause, domino)
-* [x] Baseline density measured (`EnemyDensityProbe`)
-* [x] This design
-* [x] Primitives: `EnemyBehaviours`, `EnemyBrain`, envelope hooks in the movers, driven flipbook
-* [x] Shots through the elite pool (`EnemyVolley`), threat budget (`EnemyThreat`)
-* [x] All 46 behaviours wired, four chaser styles, mine rail slides
-* [x] Density tunables (`EnemyDensity`, heavies' own interval)
-* [x] Speed curve + thresholds
-* [x] Shield scoring
-* [x] Tests written: `EnemyBehaviourTest`, `EnemyDensityTest`, `DifficultyRetuneTest`; existing
-      expectations updated in `SpawnSpaceTest`, `DifficultyRebalanceTest`, `LoopTest`, `ScoringTest`
-* [x] Both assemblies compile clean with Unity's Roslyn (run outside the editor)
-* [x] Suites run in the editor (`AllTests.RunAll`): 87 suites, 85 pass (18,696 checks pass); the 5 failing checks are in
-      `WorldBackdropTest` (3 Verdant palette checks) and `HostileProjectileTest` (the Frost wrapper
-      contrast check, and a boss-shot rim check), none of them in code this branch touches
-* [x] After table measured, `EnemyDensity` retuned once (high-speed rate 0.42 -> 0.55)
-* [x] Follow-up: hazards and pilots (presence). Implemented, table re-measured, suites run
-      (`AllTests.RunAll`: 87 suites, 85 pass; the 4 failing checks are the known Verdant palette three
-      and the Frost wrapper contrast one)
-* [x] `integrate/oct05-enemy-intelligence` merged in (the enemy strip re-cell); `EnemyRosterTest` passes
-* [ ] Play it. Nothing here has been played: every number is from headless simulation
-* [ ] Merge `integrate/oct04-batch` (the enemy strip re-cell) and re-run `EnemyRosterTest`
-
 ## Soft avoidance: enemies no longer steer hard round each other
 
 Bug: "the jittery effect is back; it is because enemies try to avoid colliding with each other." Measured
@@ -766,26 +728,6 @@ The allocation check uses the profiler's `GC.Alloc` recorder with a positive con
 and inside the same loop, must be reported). `GC.GetAllocatedBytesForCurrentThread` reads 0 for everything under
 this Unity Mono; `EliteTest`'s two older allocation checks still use it and prove nothing until they are switched.
 
-### Progress
-
-* [x] Study, hazard table, baseline probe (`EliteSurvivalProbe`)
-* [x] Threat sensor, planner, steering limits, rails
-* [x] Safe lift-off (pad wait, join point at lift-off, slide, hover)
-* [x] Attack interplay (jink / break off, dash line, line of fire, safe blinks), roster lunges
-* [x] Spawn shadow
-* [x] Tunables in one place, tests, after table
-* [ ] Play it on a phone: the feel of the swerve (`EvadeAccelScale`, `ReactionSeconds`), whether the hover reads,
-      whether the spawn shadow is noticeable as a clear lane, whether groups now attack too rarely
-* [ ] Decide on `PlayerShotAwareness` (0 today)
-* [ ] Re-measure on the branch that has the roster "pilots" (bodies that hold a station in the world, world-space
-      shots, `PilotAirspace`). The sensor measures every body's velocity instead of assuming the scroll, so a
-      hovering pilot is read as standing still (tested here with a body that does not move), but nothing here was
-      run against real pilots: the before / after table, the spawn shadow against `PilotAirspace`'s reserved
-      columns (both reserve columns; an elite and a pilot may want the same one), and whether the pilots' shots
-      should hurt elites (roster shots do not today, so elites ignore them)
-* [ ] An exact predictor for weaving bodies (ask `EnemyBrain` where its pattern will be instead of extrapolating a
-      straight line) would let elites thread alien lines; today they give weavers extra room instead
-
 ## Space elites
 
 The four Space elites (`SpaceElites.cs`) are mini-boss fights, not followers: none of them closes on the pilot; each keeps its distance
@@ -912,13 +854,6 @@ one icicle per marked lane in sequence, none in the safe lane, exactly one bare 
 it, escalation per heart lost); the backdrop's `BringHome`; zero allocations (profiler meter).
 Capture: `EliteCapture.CaptureFrost` + `scripts/elite-gifs.sh <frames> <out>` (a GIF and an MP4 per elite from its dock).
 
-### Progress
-
-* [x] Brains, attacks, defs (hearts, hurtHide, docks), tests, capture
-* [ ] Codex hull lights and dock art for Frost (a later step on this branch; nothing blocks on it)
-* [ ] Play it on a phone: how long a Rimebreaker pair feels, the skid's speed, the Siren's trail length, Tender mine / fog
-      frequency, the barrage's lane count and the dock arriving in time at real scroll speeds
-
 ## Verdant elites
 
 Branch `feat/elite-verdant` (stacked on `feat/elite-frost`, PR #85). Verdant had five elites that circled or tracked the pilot
@@ -960,13 +895,6 @@ more per heart lost and the corridor open, the Hauler's raft (gap, same directio
 `BringHome` for each pad, zero allocations (profiler meter). `EliteTest`'s Warden test now drives `canopy` / `canopy_mortar`;
 `AttackBudgetScenarios` knows `leaf_swoop` (a ram) and draws the swoop's lane and rows and the wall's rings for the dodge bot.
 Capture: `EliteCapture.CaptureVerdant` + `scripts/elite-gifs.sh <frames> <out>` (a GIF and an MP4 per elite from its pad).
-
-### Progress
-
-* [x] Brains, attacks, defs (hearts, hurtHide, pads), `BringHome`, tests, capture
-* [ ] Codex hull lights and pad art for Verdant (a later step on this branch; nothing blocks on it)
-* [ ] Authored death clips; shot art for the log / pod / crescent / vine (`verdant_attack_*.png` slots)
-* [ ] Play it on a phone: pass pacing, the wall's gap width, the spore cloud lane, the raft, the pad arriving in time
 
 ## Desert elites
 
@@ -1225,15 +1153,6 @@ burst. Elites cannot lift off before 20 s in a world, so they are outside it alr
   60% died to the board with evasion off, 8% with it on (rail deaths 20 -> 2); groups 85% -> 6%; a hunting
   pilot still kills 94 of 96. The probe runs in the authored 10 u view.
 * No elite file was edited.
-
-## Progress / next steps (rails)
-
-* [x] Rail-mine audit, mount on the drawn rail, rail art on the board's scroll
-* [x] Rail edge right from scene start; colliders checked; lane/rail strip documented
-* [x] Pilots and threat ceiling follow the view; table re-measured at both phone shapes
-* [x] Calm arrival per world, staggered
-* [x] `RailsVettingTest`; `AllTests.RunAll` 92 suites, 90 pass (Frost wrapper contrast and Verdant mid value: known)
-* [ ] On a device: rail scroll at speed, mines on the rails, pilots' distance from the ship, calm arrivals
 
 ## Rails roll (follow-up)
 

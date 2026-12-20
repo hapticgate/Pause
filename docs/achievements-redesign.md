@@ -1,6 +1,6 @@
 # Achievements redesign
 
-Replaces the 28 store achievements (see `archive/achievements-audit.md`) with a 60-achievement set built around the game as it is
+Replaces the 28 store achievements with a 60-achievement set built around the game as it is
 now: four live worlds plus dormant Tide, bosses, elites, the Codex, ships and skins, star dust, and the pause mechanic.
 Achievements pay **5 star dust (Bronze / Silver) or 25 (Gold / Platinum)** (reworked, see `docs/codex-and-achievement-rewards.md`; the original design was a flat 25), collected by the player in a new Codex ACHIEVEMENTS tab.
 
@@ -232,34 +232,3 @@ Common style for all badges: rustic goth cyberpunk steampunk, neon HD pixel art,
 ## 5. Reward and claim
 
 Each achievement has two states beyond locked: UNLOCKED (earned, 25 dust waiting) and CLAIMED. The player collects in the Codex. Unlock never pays automatically; this keeps `StarDustLedger` (which overwrites prefs during runs) out of the hot path.
-
-## 6. Migration plan
-
-There is no local unlocked flag in the current build (only counters and the store), so migration derives state from progress that exists locally and, on sign-in, from the store.
-
-| Old | New | How |
-|---|---|---|
-| `tutorial_complete` | `meta_first_flight` | `HasDoneTut == "true"` |
-| `logged_on_successfully` | `meta_logged_on` | unlock on first successful sign-in after update (store flag is imported if present) |
-| `flash`, `speedster`, `super_sonic` | same-named `speed_*` | local flag did not exist: import from the store (`Social.LoadAchievements` on sign-in, `Social.localUser`), else `HighestSpeed` pref (legacy float) as a fallback |
-| `aliens` 5..3500 | `kills_100/1000/5000` | seed the new all-enemies counter from the old Aliens counter (a lower bound); the old Alien tiers are retired |
-| `destroyer*` | `rocks_500` | seed from the Asteroids counter |
-| `first_death`, `death_2..5` | `deaths_10`, `deaths_100` | seed from the Deaths counter |
-| `stars`, `stars_2` | `stars_150`, `stars_1000`, `stars_5000` | seed from the Stars counter (same unit: pickups) |
-| `buy_your_first_ship`, `buy_all_ships` | `ship_first`, `ship_all` | derive from `boughtshipN` keys (never unlocked before) |
-| `paused`, `correct_pause`, `secret_ship` | `pause_first`, `pause_blink_kill`, retired | `secret_ship` had no meaning: dropped; the other two start from zero |
-| world progress | `world_*_reached` | derive from `highestWorld` pref |
-| Codex | `codex_10/50/complete`, `field_guide` | derive from `codexSeen` |
-| Ships/skins | `ship_half`, `skin_*` | derive from owned keys |
-
-Rules:
-
-1. One-time migration at first launch of the new build, stamped by `ach_schema = 1`. It evaluates every derivable achievement and marks it UNLOCKED but **not claimed**, so every already-earned one is claimable for 25 dust (the owner's requirement).
-2. Migration is idempotent and runs again after a cloud restore / account switch (cloud-merged counters can unlock more).
-3. Retired local keys (`achv_count_*`, `achv_progress_*`, `achv_synced_*`) are kept for one release as seed data, then deleted. `AchievementTiers`, `AchievementSync` and the `AchievementCategory` enum are removed; `ProgressSnapshot.CounterKeys()` switches to the new keys.
-4. Store side: unlocked-derived achievements are re-reported once after sign-in (idempotent, both stores ignore a repeat 100%).
-
-What to delete: `AchievementTiers.cs`, `AchievementSync.cs`, the one-shot methods in `achievementAPICalls.cs` (class kept only if `SpeedMilestones` stays; better moved), `StringHolder.cs` achievement consts and the stale leaderboard const, `AchievementIds.All` old entries, `AchievementTiersTest.cs` (replaced), docs mentions in `leaderboards.md` / `speed-and-loops.md` / `enemy-behaviours.md` (update the tables).
-
-Old store entries: if the Play Console game has already been **published**, published achievements generally cannot be deleted (flag: verify in Play Console); in that case leave the 28 legacy ones hidden/unused and add the 60 new ones. If it was never published, delete the 28 and create the 60 from the CSV. iOS has nothing to migrate.
-

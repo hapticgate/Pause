@@ -40,13 +40,6 @@ Lifting and resuming should skip missed volleys and wait for the next scheduled 
 
 Only `BossAttackKind.Pattern` uses this scheduler. Legacy lasers and themed hazards retain their existing timers. Music absent/stopped or beat sync disabled uses the existing timer fallback.
 
-## Faults and fixes
-
-- An overdue volley was allowed to fire up to one whole beat late, so a short pause emitted between beats. A stream that had never emitted bypassed the lateness guard entirely and could dump its backlog. Allow only one rendered frame of lateness, using unscaled frame time, and skip expired events even before a stream's first shot.
-- The actor selected a beat, entered its Pattern phase, then waited another frame before stepping the runner. The runner derived a new origin from that later frame. At 30 FPS this could move the whole pattern to another sixteenth. Pass the chosen beat into the runner and emit on the transition frame.
-- A tell's target could expire while the song continued during a pause or slow motion. Re-select the next beat when the target is more than a frame old. Beat alignment no longer selects a beat before the tell ends.
-- Loop rounding ignored the negative beat position before the first beat. Verdant could move backward at the seam. Round the complete beat span into whole bars, and wrap at the imported clip's actual length.
-
 ## Increased density
 
 Each boss now uses `beatsScale = 0.5`: twice the requested volley cadence before musical subdivision rounding. Streams remain quantized to the beat grid and cannot become faster than a sixteenth. Existing bullet counts per volley, speeds, gaps, and telegraph times continue to define each pattern. Mines still place a single field. The full bounded projectile pool is warmed during the entrance because the older timer-only density measurement understates song-synced demand.
@@ -63,5 +56,3 @@ Run:
 scripts/unity-batch.sh -executeMethod AllTests.RunSuites \
   -suites BossPatternTest,BeatSyncTest,BossLadderTest,SpaceBossMusicTest
 ```
-
-Before the fix, the new runner pause and Verdant seam regressions failed. A pre-existing process-wide allocation check also fluctuated in isolated runs; it passed in the combined validation run.

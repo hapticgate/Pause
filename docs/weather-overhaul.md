@@ -1,47 +1,10 @@
 # Weather overhaul: solar flares, always-on wind, findings
 
-Branch `feat/weather-overhaul-solar-flares`. Builds on `docs/world-weather-hazards.md` (the hazard events and the ambient layer).
+Builds on `docs/world-weather-hazards.md` (the hazard events and the ambient layer).
 Code: `Scripts/Worlds/Hazards/` (`WeatherWind.cs`, `WindVisuals.cs` new; `HazardForce`, `HazardDef`, `HazardVisuals`, `WorldHazards`, `WorldWeatherTable`, `WeatherLayer` changed).
 Tests: `WeatherOverhaulTest` (new), `WorldHazardsTest` (updated). Codex prompts: `docs/weather-codex-prompts/space_flare.md`, `wind_gust.md`, `run_wind.sh`.
 
-## 1. Audit: how weather worked before this branch
-
-Weather was three separate things, and only one of them touched gameplay.
-
-| Layer | What it is | Gameplay effect |
-| --- | --- | --- |
-| Backdrop weather (`*Backdrop.cs`, `weather.png` atlases) | cloud ceilings, snow fields, blizzard / pollen / dust gusts, rain sheets, Storm lightning | none, a picture behind the board |
-| Ambient layer (`WeatherLayer`, `wx_ambient`) | at most 40 small sprites (alpha <= .6) per world, only dragged by a live event | none |
-| Hazard events (`WorldHazards`, `wx_hazard`) | one of two per world, one event at a time, rare | pushes only, never damage |
-
-Per world (before): Space gravity well + ion wind (+ ion motes), Frost blizzard front + whiteout eddy, Verdant spore gust + vine updraft, Ember ash updraft + geyser plume,
-Tide whirlpool + current surge, Storm tornado + gust front, Desert sandstorm front + dust devil.
-
-What an event moved, and how hard (old numbers):
-
-| Target | Rule | Old magnitude |
-| --- | --- | --- |
-| Player ship | finger offset | gain .55, cap .85 u |
-| Enemy bodies | lane-clamped displacement | speed cap 2.4 u/s |
-| Hostile shots (`IHostileShot`: boss and elite projectiles only) | `ShotShove` | cap 4 u/s, and x .6 during a boss fight |
-| Player shots | `AttackProjectile.Shove` | x .5 |
-| Elites | velocity kick | accel 3, max 6 |
-| Beams, jets, waves, strikes, blasts, rail mines, pickups | not moved | none |
-
-Event field strengths were 1.0 - 4.2 u/s at the core, a body takes the field times its mix (usually 1), so most events pushed bodies 1 - 3 u/s and bullets 1 - 4 u/s.
-
-### Why it felt weak and plain
-
-1. **It was rare.** One event per 44 - 110 s lasting 5 - 12 s: the weather acted on the board about 10% of the time. The other 90% nothing in the weather touched a bullet.
-2. **Nothing bent a bullet continuously.** No steady wind, no shear: bullets flew straight except during an event.
-3. **The caps cut the force.** Shot cap 4 u/s and body cap 2.4 u/s are below a normal bullet's own speed (3 - 5 u/s) and a lane crossing; a field with strength 3 could not shove harder than 2.4.
-4. **Most events were small.** Verdant spore gust 1.0, Frost blizzard 1.6, Frost eddy 1.8: weaker than the caps, so the gains never mattered.
-5. **Boss fights got a x .6 scale** on top of that, plus the player's shots x .5.
-6. **Only boss and elite shots were movable.** Ordinary enemy attacks (zones, jets, waves, blasts, lasers) are not `IHostileShot`, so weather could never touch them (still true, see the suggestions).
-7. **The art was plain.** The ambient layer was 40 tiny sprites at <= .6 alpha; hazard bodies were one semi-transparent loop (by design "no hot cores, airy in the middle"), drawn the same way in every world; gusts in the backdrop were bitmap clouds that did not interact with anything. Nothing connected what you saw to what pushed.
-8. **Telegraphs only existed for events**, so the player was never taught to read wind.
-
-## 2. What this branch does
+## 2. What it does
 
 ### 2.1 Space: solar flares (the old gravity well and ion wind are gone)
 
@@ -118,28 +81,7 @@ Follow-up once #30 is on master: make the planner drift-aware (`WeatherWind` exp
 
 All pooled: ambient 72 sprites, wind 56 streaks + 2 edge bars + 20 art sprites, hazard visuals 150 + 14 tiles; no allocation after prewarm (checked in the test at editor-noise level). The wind forces loop over `HostileShots.All`, `AttackProjectile.Flying` and `ClearTarget.Live` once per frame like an event does (no bounds cull, it is everywhere): `WorldHazardsTest.Cost` still holds the 2000-shot loop under 1 ms. A flare draws at most ~80 renderers. NOT measured on a phone.
 
-## 3. Not verified without playing
-
-Feel of the gust strength (the gust numbers are strong on purpose), how the flare reads at speed, whether 1.7 s is enough warning for a wind gust, how the wind reads with the busy Storm backdrop, frame time on the Flip7, that the rigid boss drift is visible enough to feel like weather without hurting, and the painted art in motion.
-
 ## 4. Art status
 
 * Space `wx_hazard.png`: PLACEHOLDER (procedural, `Art/Weather~/SpaceFlare/src~/make_placeholder.py`) until the Codex sheet is vetted (`space_flare.md`, verifier `scripts/verify_flare_art.py`).
 * `wx_gust.png` per world: Codex jobs prepared (`run_wind.sh`); staged under `Art/Weather~/<World>/gust` and wired as `Backdrop3/wx_gust.png` after vetting. Storm's is wired only after `art/storm-backdrops` lands (that branch owns the Storm backdrop art).
-
-## 5. Suggestions, prioritized (what we did, what next, rough cost)
-
-Done in this branch: flares, always-on wind with telegraphed gusts, the shear, stronger caps and events, wind streaks, denser wind-driven ambient, boss-fight drift bound with a proof.
-
-Next, in order of value:
-
-1. **Tune on a device (0.5 day).** Gust strength (2.6 - 4.6 u/s) and frequency; the body gain (.55) pushes most enemies to the rail in a long gust; the player's share (.22). Everything is in `WorldWeatherTable.W(...)` and the constants at the top.
-2. **Drift-aware boss waves (0.5 day, after #30 merges).** Spawn waves offset by the predicted rigid drift and lift the boss-fight cap from .12 to about .8 u/s so weather is felt in boss fights too.
-3. **Weather sound (1 day, user owns ambience).** A rising howl on the gust warning is the best telegraph there is; flare sizzle/boom. Missing today.
-4. **Make ordinary enemy attacks windable (1 - 2 days).** Jets, waves, blasts, strikes and the rail-mine lasers are not `IHostileShot` and ignore weather. Let waves/blasts drift with the wind and lean jets; keep lasers fixed (they are rails).
-5. **Per-world gust signatures (1 day each, art + code).** Frost: icy sheets scouring the ground; Ember: heat-haze distortion rising in columns; Storm: gusts carry lightning that arcs between bullets; Tide: foam lines on the layers; Desert: sand curtains that briefly dim the lower screen (only the backdrop, never the board).
-6. **Layer the backdrop with the wind (1 day).** Drive the backdrop's cloud banks and gust sprites from `WeatherWind.Sample` so the pictures behind the board flow the same way as the force.
-7. **Screen-space heat shimmer / refraction (1 - 2 days, a small shader).** The flare and Ember thermals warp the backdrop; costs fill rate, make it quality-tiered.
-8. **A subtle player-visible wind cue (0.5 day).** A thin wind arrow or streak bias at the ship so the finger offset never feels like a bug.
-9. **Weather-linked pickups and kills (1 day).** Bonus for killing an enemy with a flare-flung collision; atoms drifting in a gust (needs a design decision).
-10. **Accessibility: a reduce-motion toggle** that flips `WeatherLayer.Reduced` and halves wind streaks (0.25 day).

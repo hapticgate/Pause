@@ -1,6 +1,6 @@
 # Ship powers rework: design (Oct 11)
 
-Terms: "ultimate" = ShipAttack, "secondary" = SecretPower (see AUDIT.md). Pink only in Space. Neon pixel art, HD, pale readable outline, Point filter.
+Terms: "ultimate" = ShipAttack, "secondary" = SecretPower. Pink only in Space. Neon pixel art, HD, pale readable outline, Point filter.
 
 ## Mechanics changes (code agents implement; each needs a test)
 | id | Ship | Secondary (new behaviour) | Ultimate change |

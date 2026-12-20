@@ -1,10 +1,5 @@
 # Speed cap, limit break and the open portal
 
-Branch `feature/speed-cap-and-open-portal` (from `integrate/oct05-full-master`). This design is committed
-before the implementation; the checklist at the bottom is updated with each stage. Numbers marked
-*(measured)* are filled in from the tests once they run. Nothing here has been played: it is simulation
-and tests only.
-
 The request: remove "top speed" from scoreboards and stats; cap speed at 35 unless the boost shield
 breaks the limit; make the ramp to 35 slightly slower; let ships that start faster reach the boss sooner
 and loop more; keep the portal open at the end of every level until the player flies through it, with
@@ -308,17 +303,6 @@ Art / audio gaps: no dedicated portal-waiting art, no pressure meter art, no ded
 done; `Ahead` only in Stage Level. The KEEP FLYING / LOOP BACK / encore / missed-portal cases are gone
 with their states. A warning can never run while a portal waits.
 
-### Runtime fix found by the tests
-
-`enmiesOnBoard.RetryDeferred` did not look at the threat ceiling: a spawn deferred for lack of room
-landed later whatever the board held. Under portal pressure (x5 spawn rate) the backlog landed all at
-once, up to 38 bodies in view against a ceiling of 24 (past the absolute cap of 36). While a portal
-waits, deferred spawns now wait for room like new ones; outside the wait the board is untouched (made
-general it shifted other tuned suites, e.g. EliteEvasionTest's control). Measured with the real
-spawner in the authored view, HUD 35 *(OpenPortalTest "BOARD")*: no portal peak 10-11 (ceiling 10);
-30 s peak 16 (13.3); 120 s peak 24 (24); 600 s peak 25 (24). The ceiling is soft by a body or three
-(it is checked as a spawn is placed, above the view); the absolute body cap is never reached.
-
 ## Max-speed streak: 2x score
 
 *"If you maintain max speed for 15 seconds (35 speed) without losing a heart you start getting 2x score."*
@@ -354,39 +338,6 @@ spawner in the authored view, HUD 35 *(OpenPortalTest "BOARD")*: no portal peak 
   width as digits are added and clamped left of the kill-chain badge column;
   when it ends the plate dims to muted grey and sinks for 0.6 s. No sound, no red, no allocation; the bar
   yields to the resume slow-mo spool bar, which uses the same strip.
-
-### Retuning note
-
-A stock ship reaches 35 only 120-140 s into a world (see the ramp table), so on a 3-minute level x2 is on
-for the last ~25-45 s before the boss, roughly +15-25% on a stock run; a fast-start ship holds the cap most of
-the level and can approach +80-90% when it avoids hits. Score achievements were raised to Rookie 5,000 / Ace 20,000 / Legend 80,000 (a full first pass is ~6,600
-before the streak, ~8-12k with it; loop passes scale x1.15 each, so Ace needs about two passes with the
-streak held and Legend four to five). The star-dust score bonus
-(`min(1.5, 0.02 sqrt(score))`, then x0.60) caps at 5,625 points, so it is already flat for the runs that
-double; no change needed.
-
-## Open questions
-
-1. Grace 8 s / Level every 10 s: is the wait punished too early or too late? (Tunables.)
-2. Should the earnings switch also stop the blue atom's own 2 dust and atoms' points? (It does today.)
-3. `MaxBoost` .10 allows HUD 45 with two blue atoms in one shield. Lower it to .05 for a hard 40?
-4. Loop score x1.15 per loop: enough to make loops "worth more" without speed?
-5. The portal holds in view. If it should instead swing past repeatedly, `Portal` has the station
-   numbers in one place.
-
-## Progress
-
-* [x] Study, this design
-* [x] Stage 1: speed cap, curve, limit break (53496ef0)
-* [x] Stage 2: top speed removed (panel, leaderboard, dust, achievement), docs/leaderboards.md
-* [x] Stage 3: loop state machine, open portal, FinalChoicePanel deleted (53496ef0)
-* [x] Stage 4: PortalPressure (escalation, anti-farm), HUD chip, audio hook (53496ef0)
-* [x] Stage 5: per-loop axes, score tiers (53496ef0)
-* [x] Stage 6: tests: SpeedCapTest, OpenPortalTest, existing suites updated (782af8ee and after)
-* [x] Measured tables filled in
-* [x] Merge integrate/oct05-full-master (BoardRoll, TopBand), AllTests.RunAll after it: 95 suites, only
-  the two known base failures ([HOSTILE] Frost wrapper, [WB] Verdant/mid)
-* [ ] Play it (not done: simulation and tests only)
 
 ## What counts as a loop (start world)
 

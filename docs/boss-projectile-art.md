@@ -1,4 +1,4 @@
-# Boss projectile art: inventory and per-attack plan (branch `art/boss-projectiles`)
+# Boss projectile art: inventory and per-attack status
 
 Goal (user, Oct 16): every boss attack gets its own custom art that matches what the attack is; no two attacks (within or across bosses) may read as re-skins. Desert laser first, then Storm electric beam, Verdant vine (no white outline), Ember flamethrower (from the jaw), then the rest. Pink only in Space. Hitboxes, pooling, timings and the dotted telegraph previews (PR #42) do not change.
 
@@ -87,26 +87,9 @@ Status key: TODO = unchanged current art. Art column is the current look.
 | quicksand / maw | Fan/Aimed | same | sand/glass mix | art wired (section 6) |
 
 ### Beam kinds (each must read as a different KIND of attack)
-Priority order: Desert prismatic sunlight lens laser, Storm electric arc, Verdant vine, Ember jaw flamethrower, Frost cryo lance, then Space void/plasma rail, Tide pressure water jet, then the rest. Hitbox/width logic and the dotted telegraph stay unchanged. Codex resumes at 17:42 CDT.
+Priority order: Desert prismatic sunlight lens laser, Storm electric arc, Verdant vine, Ember jaw flamethrower, Frost cryo lance, then Space void/plasma rail, Tide pressure water jet, then the rest. Hitbox/width logic and the dotted telegraph stay unchanged.
 
-## 3. Why the shots look the same
-1. Two shared sprites per boss for every stream (bolt, shard).
-2. Same silhouettes across worlds (vertical spear for bolt, small cluster for shard) with a hue change.
-3. Tide, Storm, Desert beams are the same flat vertical bar; only Space/Frost/Verdant/Ember have painted kits and those kits are all "glowing column + round flare".
-
-## 4. Implementation plan
-* Per-stream art: add an optional `art` slot to `PatternStream` (0 = today's bolt/shard cells) selecting a variant from a new `<Key>_attackshots.png` (rows of 2-frame cells, each declared Bolt-size or Shard-size so hit radii stay as is); rim built per variant by the same `ShotRim` code.
-* Beam kits: extend `AttackArt.LaserBodyOpaque/LaserImpactBase/lasers` and `KeyOf/WorldOfArtKey` from 5 to 7 worlds (Storm, Desert), files `storm_attack_laser*.png`, `desert_attack_laser*.png` in the existing 3-file format; `BossLaserArtTest` gains Kits for Storm and Desert (Tide stays generic until its turn).
-* Ember brow laser becomes a jaw flamethrower: re-map emitter to `Jaw`, pose to the breath cell, update `BossEmitterTable` use and the attack-to-pose test.
-* Tests: no two bosses share identical projectile sprites; per-attack variants distinct; readability (`ReadabilitySweep shots`), `NoPinkOutsideSpaceTest`, `BossLaserArtTest`.
-* Pale-rim audit of all boss attack art (lashes, hazards, jets, waves, rolls, mines, beam tips) with the changes listed in the PR.
-
-## 5. Codex work log
-* Oct 16, 11:54 CDT: first Desert beam-body call failed with `usage_limit_reached`; limit resets 17:42 CDT. Prompt kept in the scratchpad (`bp/desert_body.txt`). No art produced yet.
-
-* Oct 16, 18:00-18:52 CDT: after the limit reset the whole queue (32 sheets) ran clean, one image per `codex exec`, no retries needed. Raws are not committed (staged under `Art/BossProjectiles~/`); `assemble.py` (chroma key, premultiplied resize, loop cross-fade, hue-targeted de-pinking) turned them into the shipped files.
-
-## 6. Status: what shipped on this branch
+## 6. Status: what shipped
 
 Format: `Resources/Bosses/<Key>_attackshots.png` (256 x 128*N, 2 frames per row), stream field `PatternStream.art` (also `BossWaveStyle.art` and `BossMusicVoices.VoiceArt` for the beat-locked waves and voices). Timing, widths, hit radii (style's Bolt / Shard) and the dotted telegraphs are untouched.
 
