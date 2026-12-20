@@ -620,6 +620,10 @@ public partial class SpaceDirector : BackdropDirector
         bool waitForced = false;
         Sprite[] flip = n.kind == Planet ? ForcedFrames(out waitForced) : null;
         if (waitForced) { if (!opening) return false; flip = null; }
+        // before a boss: the planets are the real worlds ahead (SpaceTeasers); the next world's sheet may still be arriving
+        int teaserWorld = -1;
+        Sprite[] teaserFrames = null;
+        if (n.kind == Planet && flip == null && !PlanTeaser(n.tier, opening, out teaserWorld, out teaserFrames)) return false;
         var pool = n.kind == Planet ? planets : planetoids;
         var p = pool.Spawn();
         if (p == null) return false;
@@ -635,6 +639,8 @@ public partial class SpaceDirector : BackdropDirector
         if (n.kind == Planet) selected = RunPlanetCell(art, selected);
         if (n.kind == Planet) { selected = NoRepeat(art, selected, lastPlanetSprite); lastPlanetSprite = selected; }
         else if (n.kind == Planetoid) { selected = NoRepeat(art, selected, lastRockSprite); lastRockSprite = selected; }
+        bool teaser = flip == null && teaserFrames != null && !IsOutpost(selected);   // (the city planets stay)
+        if (teaser) { flip = teaserFrames; teaserBag.Commit(); LastTeaserWorld = teaserWorld; TeaserSpawned[teaserWorld]++; }
         if (flip != null) { selected = flip[0]; lastPlanetSprite = null; }
         Dress(p, selected, n.kind, n.tier, n.size, 0, planetClass);
         if (flip != null && PlanetSpin.Material != null)
@@ -666,6 +672,7 @@ public partial class SpaceDirector : BackdropDirector
         Color body = n.kind == Planet ? Pick(tints) : RockTint;
         if (opening && openingTinted) body = worldArt ? tints[System.Math.Max(0, System.Array.IndexOf(PlanetTints, openingTint))] : openingTint;
         p.color = Lit(body, tier);
+        if (teaser) p.color = TeaserDim(p.color, teaserWorld);
         if (planetClass) planetSide = x < 0f ? -1 : 1;
         else structureSide = x < 0f ? -1 : 1;
 
@@ -775,6 +782,7 @@ public partial class SpaceDirector : BackdropDirector
         BackdropAtlas.Kill(planetMat);
         planetMat = null;
         ReleaseForced();
+        ReleaseTeasers();
     }
 
     // Small on screen, the full-size cells would shimmer (no mipmaps): the

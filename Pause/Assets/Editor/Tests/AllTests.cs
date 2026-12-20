@@ -407,6 +407,7 @@ public static class AllTests
         ("ShopTest", ShopTest.Execute),
         ("DockPlanetTest", DockPlanetTest.Execute),
         ("WorldPlanetTest", WorldPlanetTest.Execute),
+        ("SpaceTeasersTest", SpaceTeasersTest.Execute),
         ("SpaceEliteTest", SpaceEliteTest.Execute),
         ("SpaceDockTest", SpaceDockTest.Execute),
         ("FrostDockTest", FrostDockTest.Execute),
