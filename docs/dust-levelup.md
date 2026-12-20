@@ -362,3 +362,18 @@ placeholders built from the drone-plan icons.
 
 Tests: `DustLevelUpTest` (drop table, curve, odds, chest, squad rules, flow, economy sim, the board and the cards on
 every device; `PAUSE_DUSTLEVEL_STILLS=<dir>` writes stills).
+
+## Loot boxes and the PAUSED! popup
+
+Every pick (level-up, and the cards a box used to deal) opens as a free pause: the run freezes, **PAUSED!** stamps in (the pause slam,
+a screen kick, one sound), the cards deal as reels, one tap skips the reveal, and after the pick **HOLD TO FLY** waits for the finger
+(the world stays frozen until the press, however many pauses are left; no pick ever spends one).
+
+Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): the opening itself slams PAUSED! over
+the box, then each upgrade is its own card, one at a time -- deals in, held 0.8 s (a tap moves on, SKIP ALL hands over the rest), flies
+into its drone. Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
+while a slot is open; star dust only when nothing is left to raise. An upgrade that makes a fusion possible adds the fusion as its own
+card with TAKE / SKIP (never automatic, never skipped by SKIP ALL).
+
+One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
+6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
