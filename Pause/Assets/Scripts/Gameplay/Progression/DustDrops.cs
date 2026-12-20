@@ -308,7 +308,7 @@ public static class DustDrops
             builtThisFrame++;
         }
         // a boss burst is 124-248 pieces: no more than MaxActivationsPerFrame switch on in one frame, the rest follow in order (Pump)
-        if (held.Count > 0 || activatedThisFrame >= MaxActivationsPerFrame)
+        if (held.Count > 0 || (CapActive && ActivationsSpent()))
         {
             if (!spawnGoodStuff.Current.DustPooled(quarters)) builtThisFrame--;   // (it is built later, when it is released)
             held.Add(new Held { quarters = quarters, at = at, burst = burstOpen, launch = launch });
@@ -319,7 +319,16 @@ public static class DustDrops
 
     public const int MaxBuildsPerFrame = 6;
     public const int MaxActivationsPerFrame = 40;
-    static int activatedThisFrame;
+    static int activatedThisFrame, activationFrame = -1;
+    // edit-mode tests drop whole bursts without a frame loop: the cap only applies in play (or when a test asks for it)
+    public static bool CapInEditMode;
+    static bool CapActive { get { return Application.isPlaying || CapInEditMode; } }
+    // (the counter also restarts on a new frame by itself: Pump only runs while a level is active)
+    static bool ActivationsSpent()
+    {
+        if (activationFrame != Time.frameCount) { activationFrame = Time.frameCount; activatedThisFrame = 0; }
+        return activatedThisFrame >= MaxActivationsPerFrame;
+    }
     public static int ActivatedThisFrame { get { return activatedThisFrame; } }
     struct Held { public int quarters; public Vector3 at; public bool burst; public DustPour.Launch launch; }
     static readonly System.Collections.Generic.List<Held> held = new System.Collections.Generic.List<Held>(64);
@@ -343,7 +352,8 @@ public static class DustDrops
         if (held.Count == 0) return;
         if (spawnGoodStuff.Current == null || !Counts()) { held.Clear(); return; }
         int n = 0;
-        while (n < held.Count && activatedThisFrame < MaxActivationsPerFrame)
+        activationFrame = Time.frameCount;
+        while (n < held.Count && (!CapActive || activatedThisFrame < MaxActivationsPerFrame))
         {
             var h = held[n];
             if (!spawnGoodStuff.Current.DustPooled(h.quarters))

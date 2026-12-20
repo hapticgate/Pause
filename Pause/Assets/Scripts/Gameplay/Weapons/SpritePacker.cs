@@ -33,13 +33,14 @@ public static class SpritePacker
         }
         else
         {
+            if (px == null || px.Length != w * h) throw new System.ArgumentException("pixels do not match " + w + "x" + h, nameof(px));
             var page = Place(w + 2, h + 2, filter);
             tex = page.tex;
             ox = page.x + 1; oy = page.y + 1;
-            page.x += w + 2;
-            page.shelf = Mathf.Max(page.shelf, h + 2);
             tex.SetPixels32(ox, oy, w, h, px);
             tex.Apply(false, false);
+            page.x += w + 2;
+            page.shelf = Mathf.Max(page.shelf, h + 2);
         }
         var s = Sprite.Create(tex, new Rect(ox, oy, w, h), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
         s.name = name;

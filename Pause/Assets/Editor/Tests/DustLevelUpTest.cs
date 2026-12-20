@@ -499,12 +499,15 @@ public static class DustLevelUpTest
         DustDrops.Roll = Seeded(61);
         for (int i = 0; i < 6; i++) DustDrops.Drop(DustDrops.RollEnemy(DustDrops.Roll), new Vector3(i - 3f, 2f, 0f), DustDropTuning.Spread);
         DustDrops.Drop(DustDrops.Elite(), Vector3.zero, DustDropTuning.EliteSpread);
+        { int g = 0; while (DustDrops.HeldPieces > 0 && g++ < 50) DustDrops.Pump(); DustDrops.Pump(); }
+        DustDrops.CapInEditMode = true;
         int created = PrefabPool.Created, reused = PrefabPool.Reused, inUse = PrefabPool.InUse, objects = Object.FindObjectsByType<PooledObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
         DustDrops.Drop(capped, new Vector3(0f, 3f, 0f), DustDropTuning.BossSpread);
         // (no more than MaxActivationsPerFrame switch on in one frame: the rest of the burst follows over the next frames)
         int heldAtOnce = DustDrops.HeldPieces, pumps = 0;
         while (DustDrops.HeldPieces > 0 && pumps++ < 50) DustDrops.Pump();
         Check("a capped boss burst activates at most " + DustDrops.MaxActivationsPerFrame + " pieces in its frame (" + heldAtOnce + " held), the rest over " + pumps + " frames", heldAtOnce >= 248 - DustDrops.MaxActivationsPerFrame && pumps <= 8);
+        DustDrops.CapInEditMode = false;
         int objectsAfter = Object.FindObjectsByType<PooledObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
         Check("A CAPPED BOSS BURST (248 pieces, fractions included) BUILDS NO NEW PICKUP OBJECT: every piece is a pooled one reused (" + (PrefabPool.Reused - reused) + " reused, " + (PrefabPool.Created - created) + " created, " +
               DustDrops.HeldPieces + " held back), with the ordinary shower and an elite's cluster already in the air",
