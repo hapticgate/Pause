@@ -51,11 +51,11 @@ The table order is the panel's tab order: **Top Score** is the primary board and
 
 | Logical id | Name | Android id | iOS id | Sort | Format | Status |
 |---|---|---|---|---|---|---|
-| `top_score` | Top Score | "Top Score (Season 3)" (`SeasonConfig.PlayGamesBoardIds`, placeholder until pasted; Season 2 was `CgkIopqxqbAPEAIQRQ`, Season 1 `CgkIopqxqbAPEAIQRA`) | `me.hapticgate.pause.top_score_s3` (Seasons 1-2: `me.hapticgate.pause.top_score`) | higher is better | integer with thousands separators (`RunScore.Total`, see `Scripts/Core/Scoring/ScoreRules.cs`) | enabled on Android and iOS |
+| `top_score` | Top Score | "Top Score (Season 3)" (`CgkIopqxqbAPEAIQRw`, `SeasonConfig.PlayGamesBoardIds`; Season 2 was `CgkIopqxqbAPEAIQRQ`, Season 1 `CgkIopqxqbAPEAIQRA`) | `me.hapticgate.pause.top_score_s3` (Seasons 1-2: `me.hapticgate.pause.top_score`) | higher is better | integer with thousands separators (`RunScore.Total`, see `Scripts/Core/Scoring/ScoreRules.cs`) | enabled on Android and iOS |
 | ~~`top_speed`~~ | ~~Top Speed~~ | (retired) | (retired) | | | **retired** (2026-10, the speed cap): not in the table, `LeaderboardBoards.RetiredSpeedBoard` only names it so old queues drop it |
 | ~~`run_star_dust`~~ | ~~Star Dust~~ | ~~`CgkIopqxqbAPEAIQPw`~~ | (never created) | | | **retired native board** (2026-11-08): not in `All`. The id survives only as the DUST column / shared-board id (`LeaderboardBoards.DustColumn`, no store ids, never enabled) and as the name the device migration drops |
 | ~~`furthest_world`~~ | ~~Worlds~~ | ~~`CgkIopqxqbAPEAIQQA`~~ (console name "Furthest Loop") | (never created) | | | **retired native board** (2026-11-08), same as above (`WorldsColumn`) |
-| `boosted_runs` | **Boosted** (Power-Ups board) | "Power-Ups (Season 3)" (placeholder until pasted; Season 2 was `CgkIopqxqbAPEAIQRg`, Season 1 `CgkIopqxqbAPEAIQQg`) | `me.hapticgate.pause.boosted_runs_s3` (ASC reference name "Boosted (Season 3)", BEST_SCORE, high to low, integer; Seasons 1-2: `me.hapticgate.pause.boosted_runs`) | higher is better | integer with thousands separators (`RunScore.Total`) | enabled on Android and iOS |
+| `boosted_runs` | **Boosted** (Power-Ups board) | "Power-Ups (Season 3)" (`CgkIopqxqbAPEAIQSA`; Season 2 was `CgkIopqxqbAPEAIQRg`, Season 1 `CgkIopqxqbAPEAIQQg`) | `me.hapticgate.pause.boosted_runs_s3` (ASC reference name "Boosted (Season 3)", BEST_SCORE, high to low, integer; Seasons 1-2: `me.hapticgate.pause.boosted_runs`) | higher is better | integer with thousands separators (`RunScore.Total`) | enabled on Android and iOS |
 
 **Worlds cleared (value and label; used for the shared board and the row cells now).** The submitted number is the TOTAL worlds the run cleared, across loops (one loop = the 7-world cycle).
 A world is *cleared* when its portal / planetfall / the last world's lift-off is flown, the same event that pays the world-cleared points
@@ -198,14 +198,16 @@ Shared mode only. The shared board keeps one row per player across seasons, tagg
 Season 3 (1.5.0, version code 10042) resets every board, like Season 2 did. Platform boards cannot be wiped, so Play Games and
 Game Center get NEW boards. The shared Firebase board and the device records reset in code (nothing to click). Old seasons stay
 viewable: Play Games and Game Center list every board of the game in their own screens, and the in-game board has an S3 | S2 switch.
-**The two Play Games ids in `SeasonConfig.PlayGamesBoardIds` are placeholders (`PLACEHOLDER_...`) and `GameCenterBoardsCreated` is `false`,
-so `SeasonConfig.ReleaseProblems` (BuildScript) refuses a release build until you finish this list.**
+**Status (2026-12-20): the store boards are created.** The Play Games ids are in `SeasonConfig.PlayGamesBoardIds`
+(`CgkIopqxqbAPEAIQRw` Top Score, `CgkIopqxqbAPEAIQSA` Power-Ups) and `GameCenterBoardsCreated` is `true`. The steps below are what was done
+and how to redo or verify them; `SeasonConfig.ReleaseProblems` (BuildScript) still refuses a release build if an id turns back into a
+`PLACEHOLDER_...` or the flag into `false`.
 
 | Where it resets | How |
 |---|---|
 | Play Games boards | new boards "Top Score (Season 3)" / "Power-Ups (Season 3)" (`SeasonConfig.PlayGamesBoardIds`) |
 | Game Center boards | new boards `me.hapticgate.pause.top_score_s3` / `boosted_runs_s3` (`SeasonConfig.GameCenterBoardIds`) |
-| Shared Firebase board | `BoardSeason` 3 (writes carry `season: 3`, view filters it; Season 2 is the frozen S2 archive, see `docs/season-3-board.md`) |
+| Shared Firebase board | `BoardSeason` 3 (writes carry `season: 3`; the view shows every player's latest row, a Season 2 row badged S2 until its owner plays Season 3; Season 2 is also the frozen S2 archive, see `docs/season-3-board.md`) |
 | Device score records (local bests, queues, submitted marks) | wiped once at launch: `LeaderboardGeneration` 4 via `Season2Migration.WipeLocalScores` / `LeaderboardService.MigrateSeason` |
 
 ### 1. Play Console: Play Games Services, Leaderboards (account "hapticgate", app Pause)
@@ -218,8 +220,7 @@ Create two leaderboards (**Add leaderboard**), both with: **Score format** Numer
 | 1 | `Top Score (Season 3)` | `SeasonConfig.PlayGamesBoardIds.TopScore` |
 | 2 | `Power-Ups (Season 3)` | `SeasonConfig.PlayGamesBoardIds.BoostedRuns` |
 
-For each: Save, **Get resources**, copy the generated `CgkI...` id into the constant above (replace the `PLACEHOLDER_...` string; the
-ids are the only thing in code to change), then **Publish** the Play Games Services changes. Optionally rename the Season 2 boards
+For each: Save, **Get resources**, copy the generated `CgkI...` id into the constant above (done), then **Publish** the Play Games Services changes. Optionally rename the Season 2 boards
 "Top Score (Season 2)" / "Power-Ups (Season 2)" (`CgkIopqxqbAPEAIQRQ` / `CgkIopqxqbAPEAIQRg`) so players can tell them apart: keep
 them, do not delete or hide them (1.4.x still writes to them, and they are Season 2's standings).
 
@@ -234,14 +235,13 @@ Easiest: `python3 -I scripts/appstoreconnect/asc.py leaderboards --apply` create
 | 2 | Boosted (Season 3) | `me.hapticgate.pause.boosted_runs_s3` | Integer | Best score | High to low | Boosted (Season 3) |
 
 No score range. Leave the existing `me.hapticgate.pause.top_score` and `boosted_runs` boards alone (Season 1/2 history; 1.4.x writes
-to them). The ids are already in code; the board is not usable on iOS until it exists in App Store Connect, so once both are created
-set `SeasonConfig.GameCenterBoardsCreated` to `true`.
+to them). The ids are in code; the board is not usable on iOS until it exists in App Store Connect, hence `SeasonConfig.GameCenterBoardsCreated`.
 
-### 3. Code after the consoles (one tiny PR, or into the version-bump PR)
+### 3. Code after the consoles (done)
 
 * `SeasonConfig.PlayGamesBoardIds.TopScore` / `BoostedRuns`: the two `CgkI...` ids from step 1.
 * `SeasonConfig.GameCenterBoardsCreated = true`.
-* Tests need no edit: they compare against the constants, and `ReleaseReadinessTest` switches from "awaits its Season 3 Play id" to the strict real-id check by itself.
+* Tests need no edit: they compare against the constants, and `ReleaseReadinessTest` runs the strict real-id check.
 
 ### 4. Firebase (shared board): see `docs/season-3-board.md` (rules + indexes, then `copy-season2-archive.js` before the rollout).
 

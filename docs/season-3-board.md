@@ -224,8 +224,8 @@ view) stays available for previews.
 Like Season 2, Season 3 resets the store boards with NEW boards (`SeasonConfig.LeaderboardGeneration` 4): Play Games
 "Top Score (Season 3)" / "Power-Ups (Season 3)" and Game Center `me.hapticgate.pause.top_score_s3` / `boosted_runs_s3`
 (iOS is live now, so unlike Season 2 its boards need replacing too). The exact console steps are in
-`docs/leaderboards.md`, "Season 3 console checklist". Until they are done the two Play ids are `PLACEHOLDER_` strings and
-`GameCenterBoardsCreated` is false, and `SeasonConfig.ReleaseProblems` refuses a release build. The device's own score
+`docs/leaderboards.md`, "Season 3 console checklist". They were created on 2026-12-20 and their ids are in `SeasonConfig`; `SeasonConfig.ReleaseProblems` refuses a release build if
+an id is ever a `PLACEHOLDER_` string again or `GameCenterBoardsCreated` is false. The device's own score
 records are wiped by the reset like in Season 2 (`WipeLocalScores`, `LeaderboardService.MigrateSeason`), so nothing from
 Season 2 is offered to a Season 3 board. Old boards stay in the stores' own screens; 1.4.x keeps writing to them.
 

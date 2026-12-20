@@ -72,16 +72,15 @@ public static class SeasonConfig
         public const string BoostedRuns = "CgkIopqxqbAPEAIQSA";
     }
 
-    // Game Center, Season 3: new boards (the iOS app is live, so Season 2's boards hold scores). The ids are ours to
-    // choose: create them in App Store Connect with EXACTLY these ids (or run scripts/appstoreconnect/asc.py leaderboards
-    // --apply), then set GameCenterBoardsCreated to true. Until then ReleaseProblems refuses an iOS release build.
+    // Game Center, Season 3: new boards (the iOS app is live, so Season 2's boards hold scores), created in App Store Connect with
+    // EXACTLY these ids (scripts/appstoreconnect/asc.py leaderboards --apply makes them).
     public static class GameCenterBoardIds
     {
         public const string TopScore = AchievementIds.IosPrefix + "top_score_s3";
         public const string BoostedRuns = AchievementIds.IosPrefix + "boosted_runs_s3";
     }
 
-    // The Game Center boards above exist in App Store Connect. Flip to true once both are created.
+    // The Game Center boards above exist in App Store Connect. ReleaseProblems refuses an iOS release build while this is false.
     public static readonly bool GameCenterBoardsCreated = true;
 
     // ---- the shared (Firebase) board: one set of collections for every season ----

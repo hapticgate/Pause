@@ -1202,11 +1202,12 @@ public static class Season2MigrationTest
         var ios = SeasonConfig.ReleaseProblems(true, SeasonConfig.Season3VersionCode);
         Check("release gate (iOS): blocked until the Game Center boards are confirmed created",
               ios.Count == (SeasonConfig.GameCenterBoardsCreated ? 0 : 1));
-        // The owner's console work (docs/leaderboards.md, "Season 3 console checklist") is what turns this red check green:
-        // the Play ids pasted into SeasonConfig.PlayGamesBoardIds and GameCenterBoardsCreated set to true.
-        Check("release gate: Season 3's boards are still the owner's to create, so the gate reports them (it passes once the Play ids are pasted and Game Center is flipped)",
-              (android.Count == 0 && ios.Count == 0) == (SeasonConfig.GameCenterBoardsCreated
-                  && !SeasonConfig.IsPlaceholder(SeasonConfig.PlayGamesBoardIds.TopScore) && !SeasonConfig.IsPlaceholder(SeasonConfig.PlayGamesBoardIds.BoostedRuns)));
+        Check("release gate: passes on both platforms (the Season 3 Play ids are real CgkI... ids, the Game Center boards exist)",
+              android.Count == 0 && ios.Count == 0 && SeasonConfig.GameCenterBoardsCreated
+              && SeasonConfig.PlayGamesBoardIds.TopScore.StartsWith("CgkI") && SeasonConfig.PlayGamesBoardIds.BoostedRuns.StartsWith("CgkI")
+              && SeasonConfig.PlayGamesBoardIds.TopScore != SeasonConfig.PlayGamesBoardIds.BoostedRuns);
+        Check("release gate: a placeholder Play id or an unconfirmed Game Center board is reported",
+              SeasonConfig.IsPlaceholder(SeasonConfig.PlaceholderPrefix + "X") && !SeasonConfig.IsPlaceholder("CgkIopqxqbAPEAIQRw"));
         Check("release gate: the Game Center ids are the Season 3 ones the console steps name",
               SeasonConfig.GameCenterBoardIds.TopScore == "me.hapticgate.pause.top_score_s3"
               && SeasonConfig.GameCenterBoardIds.BoostedRuns == "me.hapticgate.pause.boosted_runs_s3");

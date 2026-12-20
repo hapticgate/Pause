@@ -151,7 +151,7 @@ public static partial class LeaderboardTest
         var world = LeaderboardBoards.Get(LeaderboardBoards.FurthestWorld);
         Check("native table: exactly Top Score and Power-Ups",
               LeaderboardBoards.All.Length == 2 && LeaderboardBoards.All[0].id == LeaderboardBoards.TopScore && LeaderboardBoards.All[1].id == LeaderboardBoards.BoostedRuns);
-        Check("Android ids: Top Score and Power-Ups are the NEW Season 3 ids (SeasonConfig; placeholders until pasted from Play Console), not Season 1's or 2's",
+        Check("Android ids: Top Score and Power-Ups are the NEW Season 3 ids (SeasonConfig, created in Play Console on 2026-12-20), not Season 1's or 2's",
               score.androidId == SeasonConfig.PlayGamesBoardIds.TopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId == SeasonConfig.PlayGamesBoardIds.BoostedRuns
               && score.androidId != SeasonConfig.Season1BoardIds.PlayTopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId != SeasonConfig.Season1BoardIds.PlayBoostedRuns
               && score.androidId != SeasonConfig.Season2BoardIds.PlayTopScore && LeaderboardBoards.Get(LeaderboardBoards.BoostedRuns).androidId != SeasonConfig.Season2BoardIds.PlayBoostedRuns);

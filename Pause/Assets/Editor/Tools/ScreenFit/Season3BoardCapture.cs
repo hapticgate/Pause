@@ -23,7 +23,9 @@ public static class Season3BoardCapture
         if (string.IsNullOrEmpty(dir)) dir = Environment.GetEnvironmentVariable("SCREEN_FIT_DIR") ?? "Builds/Season3Board";
         if (string.IsNullOrEmpty(sheet)) sheet = Path.Combine(dir, "season3_board.png");
         Directory.CreateDirectory(dir);
-        var device = FitDevice.Find(Environment.GetEnvironmentVariable("SEASON3_DEVICE") ?? "and-1080x2340-notch");
+        string deviceId = Environment.GetEnvironmentVariable("SEASON3_DEVICE") ?? "and-1080x2340-notch";
+        var device = FitDevice.Find(deviceId);
+        if (device == null) { Debug.LogError("[SEASON3] unknown device id " + deviceId); UnityEditor.EditorApplication.Exit(1); return; }
         var frames = new[] { "panel_s3", "viewall_s3", "viewall_s2" };
         var files = new string[frames.Length];
         using (new TestHarness.Sandbox())
