@@ -131,6 +131,31 @@ public sealed class DroneChestOpening : MonoBehaviour
     static readonly Color32 BoltHot = AkiraPalette.Bone, BoltMagenta = AkiraPalette.Magenta, BoltCyan = AkiraPalette.Cyan;
 
     public static float StampAt { get; private set; } = -1f;   // when the last opening began (its PAUSED! slam; the pick after it carries it)
+    // THE GENERATED OPENING (Resources/PickLootbox/<box>_0..8: a 9-frame animation per box -- normal, rare, elite, legendary, boss): when the
+    // frames are in the project the box plays them across the opening's length instead of drawing the doors and lightning (that drawing
+    // stays as the fallback, and for the stills).
+    public const string BoxArt = "PickLootbox/";
+    public const int BoxFrameCount = 9;
+    static readonly System.Collections.Generic.Dictionary<string, Sprite[]> boxFrames = new System.Collections.Generic.Dictionary<string, Sprite[]>();
+    public static string ArtName(PickSource source, BoxTier tier)
+    {
+        if (source == PickSource.BossVault) return "boss";
+        return tier == BoxTier.Rare ? "rare" : tier == BoxTier.Elite ? "elite" : tier == BoxTier.Legendary ? "legendary" : "normal";
+    }
+    public static Sprite[] FramesFor(string name)
+    {
+        Sprite[] f;
+        if (boxFrames.TryGetValue(name, out f)) return f;
+        f = new Sprite[BoxFrameCount];
+        for (int i = 0; i < f.Length; i++) { f[i] = Resources.Load<Sprite>(BoxArt + name + "_" + i); if (f[i] == null) { f = null; break; } }
+        boxFrames[name] = f;
+        return f;
+    }
+    SpriteRenderer frameSr;
+    Sprite[] frames;
+    public bool PlaysFrames { get { return frameSr != null; } }
+    public int FrameIndex(float t) { return Mathf.Clamp(Mathf.FloorToInt(t / Mathf.Max(.01f, style.Total) * BoxFrameCount), 0, BoxFrameCount - 1); }
+
     public static int Playing { get; private set; }   // openings on screen (DronePicks waits; the world is held)
 
     SpriteRenderer left, right, beam, mid, core, dark, glow, rimLeft, rimRight, fx, flash;
@@ -452,15 +477,34 @@ public sealed class DroneChestOpening : MonoBehaviour
     }
 
     // In a run: plays, then calls `done` (the pick is queued by then; this only ends the wait).
-    public static DroneChestOpening Play(PickSource source, Vector3 at, float units, System.Action done = null)
+    public static DroneChestOpening Play(PickSource source, Vector3 at, float units, System.Action done = null, BoxTier tier = BoxTier.Normal)
     {
-        var o = Build(source, at, units);
+        var art = FramesFor(ArtName(source, tier));
+        var o = art != null ? BuildFrames(source, at, units, art) : Build(source, at, units);
         if (o == null) { if (done != null) done(); return null; }
         o.done = done;
         o.startedAt = StampAt = Time.unscaledTime;
         o.counted = true;
         o.wasDown = TouchInput.IsPressed;
         Playing++;
+        return o;
+    }
+
+    // The box as the generated 9-frame animation (one sprite, stepped through the opening's length).
+    static DroneChestOpening BuildFrames(PickSource source, Vector3 at, float units, Sprite[] art)
+    {
+        var go = new GameObject(source == PickSource.BossVault ? "~VaultOpening" : "~ChestOpening");
+        go.transform.position = at;
+        float native = art[0].bounds.size.x;
+        go.transform.localScale = Vector3.one * (native > 0f ? units / native : 1f);
+        var o = go.AddComponent<DroneChestOpening>();
+        o.source = source; o.style = StyleOf(source); o.home = at;
+        o.gap = ChestGap.For(source);
+        o.ppu = art[0].pixelsPerUnit;
+        o.frames = art;
+        o.frameSr = go.AddComponent<SpriteRenderer>();
+        o.frameSr.sprite = art[0];
+        o.frameSr.sortingOrder = 21;
         return o;
     }
 
@@ -476,7 +520,8 @@ public sealed class DroneChestOpening : MonoBehaviour
             Haptics.Play(Haptics.Pulse.Light);
             collisionDetection.PlayExplosion();
         }
-        Pose(t);
+        if (frameSr != null) { var f = frames[FrameIndex(t)]; if (frameSr.sprite != f) frameSr.sprite = f; }
+        else Pose(t);
         // a tap skips straight to the cards (a NEW press: the finger that caught the box is not one)
         bool down = TouchInput.IsPressed;
         bool skip = down && !wasDown && t > SkipAfter;

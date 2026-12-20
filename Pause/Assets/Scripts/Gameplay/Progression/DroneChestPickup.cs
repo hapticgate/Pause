@@ -72,15 +72,17 @@ public sealed class DroneChestPickup : MonoBehaviour
         claimed = true;
         Opened++;
         int n;
+        var tier = BoxTier.Normal;
         if (BoxesGift)
         {
-            n = BoxGifts.Queue(source, BoxGifts.RollTier(Random.value));
+            tier = BoxGifts.RollTier(Random.value);
+            n = BoxGifts.Queue(source, tier);
             if (source != PickSource.BossVault) LevelUpAchievements.OnEliteChestOpened();
         }
         else if (source == PickSource.BossVault) n = DronePicks.QueueVault();
         else { DronePicks.Queue(PickSource.EliteChest); n = 1; LevelUpAchievements.OnEliteChestOpened(); }
         // in a run the box splits open where it was caught (DroneChestOpening), and its pick waits for that
-        if (Application.isPlaying) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits);
+        if (Application.isPlaying) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
         return n;

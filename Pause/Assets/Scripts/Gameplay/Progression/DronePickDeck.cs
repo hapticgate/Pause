@@ -301,7 +301,7 @@ public static class DronePickDeck
     public static string CategoryWord(PickCard c)
     {
         Category k = CategoryOf(c);
-        return k == Category.Module ? "MODULE" : k == Category.Dust ? "STAR DUST" : "DRONE";
+        return k == Category.Module ? "MODULE" : k == Category.Dust ? "DUST" : "DRONE";
     }
 
     // ---- the card's words ----

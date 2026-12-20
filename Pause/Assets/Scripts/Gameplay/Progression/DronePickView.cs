@@ -47,7 +47,7 @@ public sealed class DronePickView : MonoBehaviour
     public const string CanvasName = "~DronePick";
     public const int SortingOrder = 640;   // over the HUD and the pause label, under a first-time hint chip (645)
     public const float RowMax = 176f, RowMin = 132f, RowGap = 12f, RowWidthMax = 720f, SideMargin = 16f;
-    public const float StampHeight = 68f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
+    public const float StampHeight = 92f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
     public const float FlashSeconds = .3f, FaceInSeconds = DronePicks.FaceInSeconds, FaceSlide = 36f;
     public const int HeadSize = 44, SubSize = 22, NameSize = 30, LevelSize = 24, BodySize = 20, MetaSize = 18, HintSize = 16, ButtonSize = 28;
     public const int StampSize = 60, TagSize = 16;
@@ -58,12 +58,14 @@ public sealed class DronePickView : MonoBehaviour
     // the pick flies: the card into its drone, the burst after it
     public const float FlySeconds = .4f, BurstSeconds = .38f, BurstRadius = 78f, BurstBit = 9f;
     public const int BurstBits = 10;
+    public const string CardArt = "PickCards/";   // generated card frames (common / rare / elite / legendary / gift / dust) and the PAUSED! stamp
     public const string StampWord = "PAUSED!", PromptWord = "HOLD TO FLY", ModuleChips = "PickChips/", DroneArt = "PickDrones/";
 
     Canvas canvas;
     RectTransform root, chrome, body, foot, stampBox, promptBox;
     CanvasGroup chromeGroup, bodyGroup, footGroup, stampGroup, promptGroup;
-    Image dim, kick, stampBars, promptPlate;
+    Image dim, kick, stampBars, stampArt, promptPlate;
+    readonly Image[] frames = new Image[DronePickDeck.Cards];
     Text stamp, promptLabel;
     readonly Image[] pips = new Image[DronePicks.FortuneCap];
     RectTransform offerBox, takeBox, skipBox, skipAllBox;
@@ -131,6 +133,8 @@ public sealed class DronePickView : MonoBehaviour
     public RectTransform SkipAllBox { get { return skipAllBox; } }
     public Text Stamp { get { return stamp; } }
     public Image StampBars { get { return stampBars; } }
+    public Image StampArt { get { return stampArt; } }
+    public Image Frame(int i) { return frames[i]; }
     public float StampMaxScale { get { return stampMaxScale; } }
     public Text PromptLabel { get { return promptLabel; } }
     public Text Cat(int i) { return cats[i]; }
@@ -203,11 +207,17 @@ public sealed class DronePickView : MonoBehaviour
         stampBox = CodexUi.NewRect("Stamp", chrome);
         stampGroup = stampBox.gameObject.AddComponent<CanvasGroup>();
         stampGroup.blocksRaycasts = false;
+        // the generated PAUSED! stamp (cards/paused_stamp); the pause bars and the lettering below are only its fallback
+        stampArt = CodexUi.NewImage("StampArt", stampBox, Resources.Load<Sprite>(CardArt + "paused_stamp"), Color.white);
+        stampArt.preserveAspect = true;
+        stampArt.raycastTarget = false;
+        stampArt.enabled = stampArt.sprite != null;
         stampBars = CodexUi.NewImage("StampBars", stampBox, PauseBars(), Color.white);   // the game's own pause bars, before the word
         stampBars.preserveAspect = true;
         stampBars.raycastTarget = false;
         stamp = Line("StampWord", stampBox, StampSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, StampInk);
         stamp.text = StampWord;
+        if (stampArt.enabled) { stampBars.enabled = false; stamp.enabled = false; }
         for (int i = 0; i < pips.Length; i++)
         {
             pips[i] = CodexUi.NewImage("Pip" + i, body, null, TagPalette.Muted);   // the Fortune meter (a hook until the deck has pity)
@@ -223,6 +233,10 @@ public sealed class DronePickView : MonoBehaviour
             groups[i] = rows[i].gameObject.AddComponent<CanvasGroup>();
             groups[i].blocksRaycasts = false;
             plates[i] = ThemedButton.NewPlate("Plate", rows[i], TagPalette.Neutral);
+            frames[i] = CodexUi.NewImage("Frame", rows[i], null, Color.white);   // the generated card frame round the icon (by rarity; gift; dust)
+            frames[i].preserveAspect = true;
+            frames[i].raycastTarget = false;
+            frames[i].enabled = false;
             icons[i] = CodexUi.NewImage("Icon", rows[i], null, Color.white);
             icons[i].preserveAspect = true;
             // the face (everything but the plate and the icon) lands after the reel stops, sliding in from the left
@@ -318,6 +332,13 @@ public sealed class DronePickView : MonoBehaviour
         if (skipAllGroup.alpha != all0) skipAllGroup.alpha = all0;
     }
 
+    // The card frame for a card: a box's gift, a star dust payout, or its rarity (Epic = elite).
+    public static Sprite FrameFor(PickCard c, bool gift)
+    {
+        string name = gift ? "gift" : c.kind == PickKind.Dust ? "dust" : c.rarity == PickRarity.Common ? "common" : c.rarity == PickRarity.Rare ? "rare" : c.rarity == PickRarity.Epic ? "elite" : "legendary";
+        return Resources.Load<Sprite>(CardArt + name);
+    }
+
     // The card's art: a drone's own generated sprite for its level (L1 / L3 / L5) where it has one, else the pick icon.
     public static Sprite IconFor(PickCard c)
     {
@@ -394,6 +415,8 @@ public sealed class DronePickView : MonoBehaviour
                 Color rc = DronePickDeck.RarityColour(c.rarity);
                 rarityColours[i] = rc;
                 plates[i].color = rc;
+                frames[i].sprite = FrameFor(c, giftMode);
+                frames[i].enabled = frames[i].sprite != null;
                 faceSprites[i] = IconFor(c);
                 icons[i].sprite = faceSprites[i];
                 icons[i].enabled = icons[i].sprite != null;
@@ -477,6 +500,14 @@ public sealed class DronePickView : MonoBehaviour
         float top = total * .5f;
         // the stamp: the pause bars, then the word, centred as one group; the Fortune pips under it
         float stampH = StampHeight - 12f, barsS = stampH, stampW = Mathf.Min(rowWidth - barsS - 10f, 340f), groupW = barsS + 10f + stampW;
+        if (stampArt.enabled)
+        {
+            // the generated stamp (256 x 96): as tall as the stamp's box, never wider than the screen
+            float artW = Mathf.Min(stampH * stampArt.sprite.rect.width / stampArt.sprite.rect.height, rowWidth - 2f * SideMargin);
+            CodexUi.Place(stampArt.rectTransform, new Rect(-artW * .5f, -stampH * .5f, artW, stampH));
+            stampW = Mathf.Max(20f, artW - barsS - 10f);   // (the hidden fallback lettering keeps inside the art's width)
+            groupW = barsS + 10f + stampW;
+        }
         CodexUi.Place(stampBox, new Rect(-rowWidth * .5f, top - 2f - stampH, rowWidth, stampH));
         CodexUi.Place(stampBars.rectTransform, new Rect(-groupW * .5f, -barsS * .5f, barsS, barsS));
         CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f + barsS + 10f, -stampH * .5f, stampW, stampH));
@@ -494,21 +525,29 @@ public sealed class DronePickView : MonoBehaviour
         // (a short row keeps two lines of body: tighter padding and title)
         bool tight = rowHeight < 150f;
         float pad = tight ? 13f : 18f, icon = Mathf.Min(rowHeight - 2f * pad, 116f);
-        float textX = -rowWidth * .5f + pad + icon + 14f, textW = rowWidth - (pad + icon + 14f) - pad;
+        // the generated card frame (portrait) takes the icon's place on the left, the icon sits inside it
+        bool framed = frames[0].enabled && frames[0].sprite != null;
+        float frameH = rowHeight - 2f * pad + 8f, frameW = framed ? frameH * frames[0].sprite.rect.width / frames[0].sprite.rect.height : 0f;
+        if (framed) icon = Mathf.Min(frameW * .62f, 116f);
+        float lead = framed ? frameW : icon;
+        float iconX = -rowWidth * .5f + pad + (lead - icon) * .5f;
+        float textX = -rowWidth * .5f + pad + lead + 14f, textW = rowWidth - (pad + lead + 14f) - pad;
         float levelW = Mathf.Min(150f, textW * .36f);
         for (int i = 0; i < rows.Length; i++)
         {
             rest[i] = new Vector2(0f, y - rowHeight * .5f);
             CodexUi.Place(rows[i], new Rect(-rowWidth * .5f, y - rowHeight, rowWidth, rowHeight));
             ThemedButton.FitBorder(plates[i], ThemedButton.ReferenceHeight);
-            CodexUi.Place(icons[i].rectTransform, new Rect(-rowWidth * .5f + pad, -icon * .5f, icon, icon));
+            if (framed) CodexUi.Place(frames[i].rectTransform, new Rect(-rowWidth * .5f + pad, -frameH * .5f, frameW, frameH));
+            CodexUi.Place(icons[i].rectTransform, new Rect(iconX, -icon * .5f + (framed ? 8f : 0f), icon, icon));
             iconRest[i] = icons[i].rectTransform.anchoredPosition;
-            // DRONE / MODULE on the icon's foot; a module's chip on its shoulder
+            // DRONE / MODULE on the icon's foot (in a frame: on the frame's lower inside, a little wider than the icon); a module's chip on its shoulder
             const float tagH = 22f;
-            CodexUi.Place(catPlates[i].rectTransform, new Rect(-rowWidth * .5f + pad, -icon * .5f, icon, tagH));
-            CodexUi.Place(cats[i].rectTransform, new Rect(-rowWidth * .5f + pad, -icon * .5f, icon, tagH));
+            float tagW = framed ? Mathf.Max(frameW * .95f, 92f) : icon, tagX = framed ? -rowWidth * .5f + pad + (frameW - tagW) * .5f : iconX, tagY = framed ? -icon * .5f - 6f : -icon * .5f;
+            CodexUi.Place(catPlates[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
+            CodexUi.Place(cats[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
             float chipS = Mathf.Min(40f, icon * .38f);
-            CodexUi.Place(chips[i].rectTransform, new Rect(-rowWidth * .5f + pad + icon - chipS * .8f, icon * .5f - chipS * .8f, chipS, chipS));
+            CodexUi.Place(chips[i].rectTransform, new Rect(iconX + icon - chipS * .8f, icon * .5f - chipS * .8f + (framed ? 8f : 0f), chipS, chipS));
             float h = rowHeight - 2f * pad, nameH = tight ? 34f : 38f, metaH = tight ? 22f : 24f, bodyH = h - nameH - metaH - 4f;
             float ty = rowHeight * .5f - pad;
             CodexUi.Place(names[i].rectTransform, new Rect(textX, ty - nameH, textW - levelW - 8f, nameH));

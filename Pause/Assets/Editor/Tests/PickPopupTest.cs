@@ -54,6 +54,7 @@ public static class PickPopupTest
             Reveal();
             Resume();
             Words();
+            Art();
             Popup();
             Fortune();
             Gift();
@@ -198,7 +199,7 @@ public static class PickPopupTest
         var dust = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, dust = 6f };
         Check("a form drone, a fusion and a recruit are DRONE cards",
               DronePickDeck.CategoryWord(gunner) == "DRONE" && DronePickDeck.CategoryWord(fusion) == "DRONE" && DronePickDeck.CategoryWord(recruit) == "DRONE");
-        Check("a shot or perk upgrade is a MODULE card; star dust is its own", DronePickDeck.CategoryWord(twin) == "MODULE" && DronePickDeck.CategoryWord(perk) == "MODULE" && DronePickDeck.CategoryWord(dust) == "STAR DUST");
+        Check("a shot or perk upgrade is a MODULE card; star dust is its own", DronePickDeck.CategoryWord(twin) == "MODULE" && DronePickDeck.CategoryWord(perk) == "MODULE" && DronePickDeck.CategoryWord(dust) == "DUST");
         Check("the level reads NEW or LV a -> b", DronePickDeck.LevelLine(gunner).StartsWith("NEW") && DronePickDeck.LevelLine(twin) == "LV 2" + DronePickDeck.Arrow + "3");
         bool everyType = true;
         foreach (var t in DroneTypes.Pool) everyType &= DronePickDeck.CategoryWord(new PickCard { kind = PickKind.NewType, type = t, to = 1 }).Length > 0;
@@ -216,6 +217,55 @@ public static class PickPopupTest
         Check("a levelled drone shows its own art for the level; a drone without art keeps its pick icon",
               DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L3" && DronePickView.IconFor(gunner) == DroneTypes.Icon(DroneType.Gunner) && DronePickView.IconFor(twin) != null);
         Check("a module has its chip; a drone has none (the tag is the fallback)", DronePickView.ChipFor(twin) != null && DronePickView.ChipFor(gunner) == null && DronePickView.ChipFor(dust) == null);
+    }
+
+    // ---- 4b: the generated art ----
+    static void Art()
+    {
+        bool frames = true;
+        foreach (string n in new[] { "common", "rare", "elite", "legendary", "gift", "dust" }) frames &= Resources.Load<Sprite>(DronePickView.CardArt + n) != null;
+        Check("the six generated card frames (common, rare, elite, legendary, gift, dust) load as sprites", frames);
+        var common = new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 };
+        var epic = new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
+        var dust = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, dust = 6f };
+        Check("the frame follows the card: rarity (Epic = elite), a gift's own frame, the dust frame",
+              DronePickView.FrameFor(common, false).name == "common" && DronePickView.FrameFor(epic, false).name == "elite" && DronePickView.FrameFor(epic, true).name == "gift" && DronePickView.FrameFor(dust, false).name == "dust");
+        Check("the generated PAUSED! stamp loads", Resources.Load<Sprite>(DronePickView.CardArt + "paused_stamp") != null);
+        bool box = true;
+        foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" }) box &= DroneChestOpening.FramesFor(n) != null && DroneChestOpening.FramesFor(n).Length == DroneChestOpening.BoxFrameCount;
+        Check("the five loot boxes' 9-frame opening animations load (normal, rare, elite, legendary, boss)", box);
+        Check("a chest opens as its tier's art, a vault as the boss box",
+              DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Normal) == "normal" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Legendary) == "legendary" &&
+              DroneChestOpening.ArtName(PickSource.BossVault, BoxTier.Rare) == "boss" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Elite) == "elite");
+        var view = DronePickView.Build();
+        view.Show(new[] { common, epic, dust }, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
+        view.Snap();
+        Check("the popup wears the art: the generated stamp replaces the drawn lettering, every card has its frame",
+              view.StampArt.enabled && !view.Stamp.enabled && view.Frame(0).enabled && view.Frame(1).enabled && view.Frame(2).enabled && view.Frame(1).sprite.name == "elite");
+        Object.DestroyImmediate(view.Ui.gameObject);
+        // the art has no pink (pink is the Space world's alone)
+        bool pink = false;
+        foreach (string n in new[] { "common", "rare", "elite", "legendary", "gift", "dust", "paused_stamp" }) pink |= HasPink(Resources.Load<Sprite>(DronePickView.CardArt + n));
+        foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" }) foreach (var f in DroneChestOpening.FramesFor(n)) pink |= HasPink(f);
+        Check("none of the generated card or loot box art has a pink pixel", !pink);
+    }
+
+    static bool HasPink(Sprite sp)
+    {
+        if (sp == null) return false;
+        var tex = sp.texture;
+        // (a fresh readable copy: the imported texture is not readable at runtime)
+        var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32);
+        Graphics.Blit(tex, rt);
+        var prev = RenderTexture.active; RenderTexture.active = rt;
+        var copy = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
+        copy.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0); copy.Apply();
+        RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+        bool found = false;
+        foreach (var c in copy.GetPixels32())
+            if (c.a > 0 && c.r > 150 && c.b > 120 && c.g < 110 && c.r > c.g * 1.6f) { found = true; break; }
+        Object.DestroyImmediate(copy);
+        return found;
     }
 
     // ---- 5 ----
