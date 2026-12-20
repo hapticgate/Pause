@@ -221,6 +221,7 @@ public static class PlanetFlipbooks
     // Reference-counted per world, loaded on first use (one small synchronous load), unloaded with the last release.
     sealed class FarEntry { public Texture2D tex; public Sprite[] sprites; public int refs; }
     static readonly FarEntry[] fars = new FarEntry[Names.Length];
+    static readonly HashSet<int> farMissing = new HashSet<int>();   // a far sheet that failed to load is not retried every spawn
 
     public static string FarPathOf(int world)
     {
@@ -237,14 +238,14 @@ public static class PlanetFlipbooks
     // Takes a reference to the world's far frames (null, no reference taken, when the world has no far art).
     public static Sprite[] AcquireFar(int world)
     {
-        if (world < 1 || world >= Names.Length) return null;
+        if (world < 1 || world >= Names.Length || farMissing.Contains(world)) return null;
         var e = fars[world];
         if (e == null)
         {
             var tex = Resources.Load<Texture2D>(FarPathOf(world));
-            if (tex == null) return null;
+            if (tex == null) { farMissing.Add(world); return null; }
             var l = FlipbookGrid.Find(tex.width, tex.height, FrameCount);
-            if (!l.Valid) { Resources.UnloadAsset(tex); return null; }
+            if (!l.Valid) { Resources.UnloadAsset(tex); farMissing.Add(world); return null; }
             e = fars[world] = new FarEntry { tex = tex, sprites = FlipbookGrid.Cut(tex, l, Names[world] + "_far") };
         }
         e.refs++;
@@ -287,6 +288,7 @@ public static class PlanetFlipbooks
         }
         dropping.Clear();
         missing.Clear();
+        farMissing.Clear();
         for (int i = 0; i < fars.Length; i++)
         {
             if (fars[i] == null) continue;

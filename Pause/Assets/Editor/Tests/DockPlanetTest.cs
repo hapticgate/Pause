@@ -546,9 +546,8 @@ public static class DockPlanetTest
         set.Destroy();
         Check("... and let go with the sky", PlanetFlipbooks.LoadedCount == 0);
 
-        // not forced, teasers off: the usual random giants (with them on, Space shows the worlds ahead: SpaceTeasersTest)
+        // not forced: the usual random giants
         SpaceDirector.ForcedWorldOverride = -1;
-        SpaceTeasers.Enabled = false;
         set = new BackdropSet("Space", root, 3.72f, 6.6f);
         dir = (SpaceDirector)set.Director;
         bool none = true;
@@ -559,7 +558,6 @@ public static class DockPlanetTest
         }
         Check("before a boss the sky's planets are the usual giants", none && PlanetFlipbooks.LoadedCount == 0);
         set.Destroy();
-        SpaceTeasers.Enabled = true;
         SpaceDirector.ForcedWorldOverride = -2;
 
         // Frost's planetfall draws the same planet, same size

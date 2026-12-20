@@ -2,14 +2,18 @@ using UnityEngine;
 
 // The director's side of SpaceTeasers: which world's planet a spawned Space planet is, and the sheets it holds for it.
 // Far field (tiers below SpaceTeasers.NearTier): the 256 px far sheet of a bag-picked reachable world, held until the sky
-// goes (a ~0.6 MB sheet per world). Near field (the mid and the hero): the NEXT world's hi-res sheet, the one planetfall
-// will land on, requested like the after-boss planet (shared, refcounted: at most the two PlanetFlipbooks.MaxLoaded).
+// goes (a ~0.6 MB sheet per world, shared with LegPlanet's far end). Near field (the hero tier only): the NEXT world's hi-res
+// sheet, the one planetfall will land on, requested like the after-boss planet (shared, refcounted, one of the two
+// PlanetFlipbooks.MaxLoaded). Only in a RUN (SpaceDirector.RunOn): the menu's and the Space Dock's Space sky never hold a hi-res
+// sheet (the dock's warp needs both slots) and show the usual giants.
 public partial class SpaceDirector
 {
     readonly SpaceTeasers.Bag teaserBag = new SpaceTeasers.Bag(7719);
     readonly Sprite[][] teaserFar = new Sprite[PlanetFlipbooks.PlanetWorldCount][];   // far frames held, by world
     int teaserNearWorld = -1;
     bool teaserNearRequested;
+    int teaserNearTries;
+    const int TeaserNearTries = 40;   // retries (each 0.5 s) before a hero planet gives up waiting for the sheet
     Sprite[] teaserNearFrames;
     // The world and kind of the last teaser spawned (tests, previews).
     public int LastTeaserWorld { get; private set; } = -1;
@@ -23,19 +27,21 @@ public partial class SpaceDirector
         world = -1;
         frames = null;
         // after a boss every planet is the forced next world's already; disabled: the old giants
-        if (!SpaceTeasers.Enabled || NextWorldPlanet >= 1) return true;
+        if (!SpaceTeasers.Enabled || !RunOn || NextWorldPlanet >= 1) return true;
         int next = SpaceTeasers.Next();
         if (SpaceTeasers.UsesNearSheet(tier))
         {
             frames = TeaserNear(next, opening);
-            if (frames != null) { world = next; return true; }
-            return opening || PlanetFlipbooks.Missing(next);   // still arriving: wait (the opening sky takes a giant instead)
+            if (frames != null) { world = next; teaserNearTries = 0; return true; }
+            // still arriving: wait a while (the opening sky takes a giant instead), then give up on it for a giant
+            return opening || PlanetFlipbooks.Missing(next) || ++teaserNearTries > TeaserNearTries;
         }
         int w = teaserBag.Peek(next);
         if (w < 1) return true;
         if (teaserFar[w] == null) teaserFar[w] = PlanetFlipbooks.AcquireFar(w);
         frames = teaserFar[w];
         if (frames != null) world = w;
+        else teaserBag.Commit();   // no art for it: the bag moves on
         return true;
     }
 

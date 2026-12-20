@@ -13,6 +13,8 @@ using UnityEngine;
 //    the same twice in a row), smaller and drifting slowly, drawn from the 256 px far sheets, a little dimmer the further
 //    along the chain the world is (Dim).
 //  - The bag has its own seeded stream: the director's stream (the seeded sky) is untouched.
+//  - Only in a RUN (SpaceDirector.RunOn): the menu's and the Space Dock's Space sky keep the usual giants, so they never hold a
+//    planet sheet the dock's warp needs (PlanetFlipbooks.MaxLoaded).
 public static class SpaceTeasers
 {
     // The hero tier (Tiers[3], a planet ~half the view wide) is the only one that needs the hi-res sheet; the far sheet's 256 px

@@ -46,6 +46,7 @@ public static class SpaceTeasersTest
         {
             PlanetFlipbooks.ResetForTests();
             SpaceDirector.ForcedWorldOverride = -2;
+            SpaceDirector.RunOnOverride = false;
             SpaceTeasers.Enabled = true;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
@@ -191,6 +192,7 @@ public static class SpaceTeasersTest
                 for (int y = y0; y < y1; y += 2)
                     for (int x = n / 4; x < n * 3 / 4; x += 2)
                     {
+                        if (x - s < 0 || x - s >= n) continue;
                         sad += System.Math.Abs(Lum(frames[i][y * n + x]) - Lum(frames[i + 1][y * n + x - s]));
                         cnt++;
                     }
@@ -267,6 +269,23 @@ public static class SpaceTeasersTest
         var root = new GameObject("~SpaceTeasers").transform;
         SpaceDirector.ForcedWorldOverride = -1;   // before a boss
         SpaceTeasers.Enabled = true;
+
+        // not in a run (the menu's and the dock's Space): the usual giants, nothing held
+        SpaceDirector.RunOnOverride = false;
+        if (WorldManager.Instance == null)
+        {
+            var menu = new BackdropSet("Space", root, 3.72f, 6.6f);
+            var menuDir = (SpaceDirector)menu.Director;
+            bool menuNone = true;
+            for (int i = 0; i < 600; i++)
+            {
+                menu.Tick(.1f, 24f);
+                foreach (var pool in menuDir.Bodies) foreach (var piece in pool.items) if (piece.active && piece.kind == SpaceDirector.Planet && piece.worldSpin) menuNone = false;
+            }
+            Check("outside a run (menu, Space Dock) the sky keeps the usual giants and holds no sheet", menuNone && PlanetFlipbooks.LoadedCount == 0 && PlanetFlipbooks.FarLoadedCount == 0);
+            menu.Destroy();
+        }
+        SpaceDirector.RunOnOverride = true;
 
         var roster = SpaceTeasers.Roster();
         var set = new BackdropSet("Space", root, 3.72f, 6.6f);
@@ -345,6 +364,14 @@ public static class SpaceTeasersTest
         set.Destroy();
         Check("leaving Space lets every teaser sheet go (hi-res " + PlanetFlipbooks.LoadedCount + ", far " + PlanetFlipbooks.FarLoadedCount + ")",
               PlanetFlipbooks.LoadedCount == 0 && PlanetFlipbooks.FarLoadedCount == 0);
+
+        // the far sheet is shared (LegPlanet's far end and the sky each hold a reference): one release leaves it loaded
+        var shared = PlanetFlipbooks.AcquireFar(1);
+        var shared2 = PlanetFlipbooks.AcquireFar(1);
+        PlanetFlipbooks.ReleaseFar(1);
+        bool stillThere = shared != null && shared == shared2 && PlanetFlipbooks.FarLoadedCount == 1 && shared[0] != null && shared[0].texture != null;
+        PlanetFlipbooks.ReleaseFar(1);
+        Check("a far sheet is shared by reference: it stays until the last holder lets go", stillThere && PlanetFlipbooks.FarLoadedCount == 0);
 
         // switched off: the generic giants and nothing held
         SpaceTeasers.Enabled = false;

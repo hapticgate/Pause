@@ -640,7 +640,7 @@ public partial class SpaceDirector : BackdropDirector
         if (n.kind == Planet) { selected = NoRepeat(art, selected, lastPlanetSprite); lastPlanetSprite = selected; }
         else if (n.kind == Planetoid) { selected = NoRepeat(art, selected, lastRockSprite); lastRockSprite = selected; }
         bool teaser = flip == null && teaserFrames != null && !IsOutpost(selected);   // (the city planets stay)
-        if (teaser) { flip = teaserFrames; teaserBag.Commit(); LastTeaserWorld = teaserWorld; TeaserSpawned[teaserWorld]++; }
+        if (teaser) { flip = teaserFrames; if (!SpaceTeasers.UsesNearSheet(n.tier)) teaserBag.Commit(); LastTeaserWorld = teaserWorld; TeaserSpawned[teaserWorld]++; }
         if (flip != null) { selected = flip[0]; lastPlanetSprite = null; }
         Dress(p, selected, n.kind, n.tier, n.size, 0, planetClass);
         if (flip != null && PlanetSpin.Material != null)
