@@ -69,22 +69,22 @@ public static class DroneLooks
         foreach (int v in System.Enum.GetValues(typeof(DroneType))) n = Mathf.Max(n, v + 1);
         table = new DroneLook[n]; has = new bool[n]; bolts = new Sprite[n * Variants];
         //                        colour    core      accent
-        Put(DroneType.Gunner,     L(0x3AA8FF, 0xE6F6FF, 0x9AD8FF, BoltShape.Tracer, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Sweeper,    L(0xC6F04A, 0xFBFFE0, 0xE8FF9A, BoltShape.Crescent, 1f, MuzzleStyle.Fan));
-        Put(DroneType.Hunter,     L(0x3DFF8C, 0xE8FFF0, 0xA8FFC8, BoltShape.Dart, 1f, MuzzleStyle.Pair, reticle: true));
-        Put(DroneType.Twin,       L(0xFFC21A, 0xFFF6C8, 0xFFE27A, BoltShape.Shell, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Pierce,     L(0x6CC8FF, 0xFFFFFF, 0xC8ECFF, BoltShape.Lance, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Split,      L(0x9BE832, 0xF4FFD8, 0xD8FF7A, BoltShape.Shard, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Ricochet,   L(0xFF6A2A, 0xFFF0D8, 0xFFB27A, BoltShape.Orb, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Arc,        L(0xA070FF, 0xF4EEFF, 0xD2BCFF, BoltShape.Zigzag, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Rapid,      L(0xFF3A2E, 0xFFF2D0, 0xFF9A6A, BoltShape.Streak, 1f, MuzzleStyle.Flicker));
-        Put(DroneType.BigShot,    L(0xFF8C1A, 0xFFF0C0, 0xFFC070, BoltShape.Slug, 1.1f, MuzzleStyle.Puff));
-        Put(DroneType.Crit,       L(0xFF9A2A, 0xFFFBE0, 0xFFD23A, BoltShape.Spark, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Overclock,  L(0xA65CFF, 0xFFE860, 0xFFE860, BoltShape.Chevron, 1f, MuzzleStyle.Flicker));
-        Put(DroneType.Siphon,     L(0x9A6CFF, 0xF2ECFF, 0xFFC857, BoltShape.Drop, 1f, MuzzleStyle.Pair));
-        Put(DroneType.LuckyStar,  L(0x5CFF7A, 0xFFF6B0, 0xFFD54A, BoltShape.Clover, 1f, MuzzleStyle.Pair));
-        Put(DroneType.Deadeye,    L(0xFFD23A, 0xFFFFFF, 0xFFF0A0, BoltShape.Dart, 1.25f, MuzzleStyle.Puff, reticle: true));
-        Put(DroneType.Hyperdrive, L(0xFFE36A, 0xFFFFFF, 0xFFF6D0, BoltShape.Comet, 1.1f, MuzzleStyle.Flicker));
+        Put(DroneType.Gunner,     L(0x2E8CFF, 0xE6F6FF, 0x97C6FF, BoltShape.Tracer, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Sweeper,    L(0xC6F04A, 0xFBFFE0, 0xE3F8A5, BoltShape.Crescent, 1f, MuzzleStyle.Fan));
+        Put(DroneType.Hunter,     L(0x2FB84A, 0xE8FFF0, 0x97DCA5, BoltShape.Dart, 1f, MuzzleStyle.Pair, reticle: true));
+        Put(DroneType.Twin,       L(0xFFC21A, 0xFFF6C8, 0xFFE18D, BoltShape.Shell, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Pierce,     L(0x6CF0FF, 0xFFFFFF, 0xB6F8FF, BoltShape.Lance, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Split,      L(0x8AA84D, 0xF4FFD8, 0xC5D4A6, BoltShape.Shard, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Ricochet,   L(0x1EC890, 0xFFF0D8, 0x8FE4C8, BoltShape.Orb, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Arc,        L(0x9C8CFF, 0xF4EEFF, 0xCEC6FF, BoltShape.Zigzag, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Rapid,      L(0xFF4040, 0xFFF2D0, 0xFFA0A0, BoltShape.Streak, 1f, MuzzleStyle.Flicker));
+        Put(DroneType.BigShot,    L(0xC8741C, 0xFFF0C0, 0xE4BA8E, BoltShape.Slug, 1.1f, MuzzleStyle.Puff));
+        Put(DroneType.Crit,       L(0xFFF0A8, 0xFFFBE0, 0xFFD23A, BoltShape.Spark, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Overclock,  L(0xB050F0, 0xFFE860, 0xFFE860, BoltShape.Chevron, 1f, MuzzleStyle.Flicker));
+        Put(DroneType.Siphon,     L(0x7048E8, 0xF2ECFF, 0xFFC857, BoltShape.Drop, 1f, MuzzleStyle.Pair));
+        Put(DroneType.LuckyStar,  L(0x8CFFB4, 0xFFF6B0, 0xFFD54A, BoltShape.Clover, 1f, MuzzleStyle.Pair));
+        Put(DroneType.Deadeye,    L(0xFF8A00, 0xFFFFFF, 0xFFF0A0, BoltShape.Dart, 1.25f, MuzzleStyle.Puff, reticle: true));
+        Put(DroneType.Hyperdrive, L(0xFFF8E8, 0xFFFFFF, 0xFFF6D0, BoltShape.Comet, 1.1f, MuzzleStyle.Flicker));
     }
 
     static void Put(DroneType t, DroneLook look)
@@ -111,8 +111,81 @@ public static class DroneLooks
         return i > 0 && i < has.Length && has[i] ? table[i] : table[(int)DroneType.Gunner];
     }
 
-    // (a wave-2 type is drawn by DroneWave2Art: its card ring takes that colour)
-    public static Color ColourOf(DroneType t) { return DroneTypes.IsWave2(t) && !Has(t) ? DroneWave2Art.BodyColour(t) : For(t).colour; }
+    // (a wave-2 type is drawn by DroneWave2Art, which tints it the family colour below: its card ring takes that colour)
+    public static Color ColourOf(DroneType t) { return DroneTypes.IsWave2(t) && !Has(t) ? FamilyColour(t) : For(t).colour; }
+
+    // ---- THE PALETTE (module-looks PR): every drone FAMILY has its own colour, picked so no two read alike. Pairwise CIE-Lab distance of any two
+    // families is at least MinFamilyDistance (DroneModuleLooksTest checks it), so the squad reads at a glance. A fused combo wears its main
+    // part's family colour (Glacier = Frost, Railgun = Lance ...); DEADEYE and HYPERDRIVE have rows of their own. No pink outside Space. ----
+    public const float MinFamilyDistance = 16f;
+
+    public static DroneType FamilyOf(DroneType t)
+    {
+        switch (t)
+        {
+            case DroneType.BuzzsawHalo: return DroneType.OrbitBlade;
+            case DroneType.GlacierPulse: return DroneType.FrostRounds;
+            case DroneType.StormCrown: return DroneType.TeslaCoil;
+            case DroneType.ClusterSwarm: return DroneType.MissilePod;
+            case DroneType.Aegis: return DroneType.ShieldWarden;
+            case DroneType.Railgun: return DroneType.Lance;
+            case DroneType.NapalmField: return DroneType.MineLayer;
+            case DroneType.ChronoLoop: return DroneType.TimeShard;
+        }
+        return t;
+    }
+
+    // The colour of a type's family (its card's ring: the drone body, its notches and its aura take it).
+    public static Color FamilyColour(DroneType t)
+    {
+        t = FamilyOf(t);
+        if (!DroneTypes.IsWave2(t)) return For(t).colour;
+        switch (t)
+        {
+            case DroneType.OrbitBlade: return Hex(0xB8845A);
+            case DroneType.Sentry: return Hex(0xC89B3C);
+            case DroneType.NovaPulse: return Hex(0xFFC8A0);
+            case DroneType.ShieldWarden: return Hex(0xA8C8A0);
+            case DroneType.MissilePod: return Hex(0xF28B82);
+            case DroneType.Lance: return Hex(0xC8D0DC);
+            case DroneType.TeslaCoil: return Hex(0xF0F060);
+            case DroneType.MineLayer: return Hex(0xC83C48);
+            case DroneType.Magnet: return Hex(0x6E7F95);
+            case DroneType.Medic: return Hex(0x5AFF8C);
+            case DroneType.FrostRounds: return Hex(0x62D0FF);
+            case DroneType.Burn: return Hex(0xFF5A1A);
+            case DroneType.Gravity: return Hex(0xAA58B8);
+            case DroneType.TimeShard: return Hex(0x20A0A0);
+            case DroneType.Echo: return Hex(0xD2C4FF);
+        }
+        return Color.white;
+    }
+
+    // Every family once (the combos that wear a part's colour are not listed): for the palette test.
+    public static void Families(System.Collections.Generic.List<DroneType> into)
+    {
+        into.Clear();
+        foreach (DroneType t in System.Enum.GetValues(typeof(DroneType)))
+            if (t != DroneType.None && FamilyOf(t) == t) into.Add(t);
+    }
+
+    // CIE-Lab distance of two colours (the palette test's measure; D65).
+    public static float LabDistance(Color a, Color b)
+    {
+        Vector3 p = ToLab(a), q = ToLab(b);
+        return (p - q).magnitude;
+    }
+
+    static Vector3 ToLab(Color c)
+    {
+        float r = Lin(c.r), g = Lin(c.g), b = Lin(c.b);
+        float x = (r * .4124f + g * .3576f + b * .1805f) / .95047f, y = r * .2126f + g * .7152f + b * .0722f, z = (r * .0193f + g * .1192f + b * .9505f) / 1.08883f;
+        x = LabF(x); y = LabF(y); z = LabF(z);
+        return new Vector3(116f * y - 16f, 500f * (x - y), 200f * (y - z));
+    }
+    static float Lin(float v) { return v <= .04045f ? v / 12.92f : Mathf.Pow((v + .055f) / 1.055f, 2.4f); }
+    static float LabF(float t) { return t > .008856f ? Mathf.Pow(t, 1f / 3f) : 7.787f * t + 16f / 116f; }
+
 
     // The look a drone flies with: its build's type (an open slot is a Gunner). None when dust level-ups are off.
     public static DroneType LookOf(int slot)

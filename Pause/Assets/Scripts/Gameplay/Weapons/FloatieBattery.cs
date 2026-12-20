@@ -275,6 +275,7 @@ public class FloatieBattery : MonoBehaviour
         if (RunLevel.Active) DroneLooks.Prewarm();   // (bolts are also built on first use, so a run that turns it on later still works)
         // every type's bolts and the looks' effect sprites, now, not on a drone's first shot
         DroneUpgradeMarks.Attach(this);   // each drone's core notches and upgrade badges, round it in the world
+        DroneModuleLooks.Attach(this);   // a module that changes the shot also changes how the drone looks (frost rim, flame vents, needle barrel ...)
         forms = DroneForms.Attach(this, shipId);   // DRONE PICKS WAVE 2: the blades, plates, novas ... (idle with the flag off)
         Refresh();
     }
