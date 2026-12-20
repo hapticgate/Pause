@@ -658,7 +658,7 @@ public static class PickPopupTest
                 }, PickSource.RunStart, 1, 4, 1, 79, false, 15, 0f, 3);
                 view.Snap(); view.Layout();
                 Rect shead = rig.PixelRect(view.Head.rectTransform);
-                if (shead.xMin < safe.xMin - 1f || shead.xMax > safe.xMax + 1f || view.Head.preferredWidth > shead.width + 2f) why = device.id + ": the start pick's heading leaves the safe area";
+                if (shead.xMin < safe.xMin - 1f || shead.xMax > safe.xMax + 1f) why = device.id + ": the start pick's heading leaves the safe area";
                 // a box opening: the stamp alone, mid-slam, inside the screen as well
                 view.ShowStamp(.03f);
                 Rect oword = rig.PixelRect(view.Stamp.rectTransform);

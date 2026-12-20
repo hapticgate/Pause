@@ -198,7 +198,7 @@ public static class FloatieGunTest
         FreshScene();
         var r = MakeShip(1, 0);
         Check("the ship carries a floatie battery", r.battery != null);
-        int[] want = { 1, 1, 1, 2, 3 };
+        int[] want = { 3, 3, 3, 3, 3 };   // every ship starts with 3 drones whatever its colours
         bool ok = true;
         for (int level = 0; level <= ShipWeaponUpgrades.MaxLevel; level++)
         {
@@ -210,7 +210,7 @@ public static class FloatieGunTest
                           (r.battery.Extra(1) != null && r.battery.Extra(1).gameObject.activeSelf) == (want[level] >= 3);
             ok &= pure && live && extras;
         }
-        Check("starting slots unlock at the third and final purchased upgrades", ok);
+        Check("every ship starts with three drone slots at every upgrade level", ok);
 
         // slots: #2 on the other side up by the nose, #3 on the gun's own side low; both registered, none on the hearts' spot list wrongly
         r.battery.SetLevel(4);
