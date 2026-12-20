@@ -27,6 +27,10 @@ public static class DronePicks
     public static bool IsGift { get; private set; }
     // An EVOLUTION is on offer (a gift made a fusion possible): TAKE merges the two drones, SKIP keeps them. The player decides.
     public static bool IsOffer { get; private set; }
+    // A MAXED-OUT LEVEL-UP: the squad has nothing left to raise, so the three cards are star dust (MaxedReward, 5..25 each) and the
+    // player takes one home. No pause is spent, and it cannot be rerolled.
+    public static bool IsDustPick { get; private set; }
+    public static int DustPicksOpened { get; private set; }
     public static int OffersTaken { get; private set; }
     public static int OffersSkipped { get; private set; }
     static int revealCards = DronePickDeck.Cards;
@@ -93,7 +97,7 @@ public static class DronePicks
     public static void BeginRun()
     {
         queue.Clear();
-        IsGift = false; IsOffer = false; Gifts = 0; OffersTaken = OffersSkipped = 0; StampCarried = false; revealCards = DronePickDeck.Cards;
+        IsGift = false; IsOffer = false; IsDustPick = false; DustPicksOpened = 0; Gifts = 0; OffersTaken = OffersSkipped = 0; StampCarried = false; revealCards = DronePickDeck.Cards;
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
         Opened = Taken = Rerolls = Banishes = 0;
@@ -222,9 +226,18 @@ public static class DronePicks
         Source = p.source; VaultIndex = p.index; VaultOf = p.of;
         IsGift = p.lazy || (p.gift != null && !p.offer);
         IsOffer = p.offer;
+        IsDustPick = false;
         if (p.lazy) { Rarities = null; Cards = new[] { DronePickDeck.GiftUpgrade(R) }; Gifts++; }
         else if (p.offer) { Rarities = null; Cards = p.gift; }
         else if (IsGift) { Rarities = null; Cards = p.gift; Gifts++; }
+        else if (p.source == PickSource.LevelUp && DronePickDeck.SquadMaxed)
+        {
+            // maxed out: three star dust cards, their rarities are their tiers' (MaxedReward)
+            Cards = DronePickDeck.DealMaxed(R);
+            Rarities = new PickRarity[Cards.Length];
+            for (int i = 0; i < Cards.Length; i++) Rarities[i] = Cards[i].rarity;
+            IsDustPick = true; DustPicksOpened++;
+        }
         else
         {
             Rarities = DronePickDeck.RollRarities(p.source, R);
@@ -349,7 +362,7 @@ public static class DronePicks
 
     public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
     public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
-    public static bool CanReroll { get { return IsOpen && !IsGift && !IsOffer && RerollHasPause && RerollHasDust; } }
+    public static bool CanReroll { get { return IsOpen && !IsGift && !IsOffer && !IsDustPick && RerollHasPause && RerollHasDust; } }
 
     // Spend a pause and the dust, deal the same rarities again.
     public static bool Reroll()

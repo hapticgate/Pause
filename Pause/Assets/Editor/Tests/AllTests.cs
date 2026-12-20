@@ -375,6 +375,7 @@ public static class AllTests
         ("DroneSquadTest", DroneSquadTest.Execute),
         ("DustLevelUpTest", DustLevelUpTest.Execute),
         ("PickPopupTest", PickPopupTest.Execute),
+        ("StarDustVarietyTest", StarDustVarietyTest.Execute),
         ("DroneWave2Test", DroneWave2Test.Execute),
         ("PreviewVideoTest", PreviewVideoTest.Execute),
         ("DroneStartersTest", DroneStartersTest.Execute),

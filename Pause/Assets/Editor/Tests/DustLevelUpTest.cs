@@ -203,14 +203,14 @@ public static class DustLevelUpTest
         const int N = 200000;
         var roll = Seeded(11);
         var bySize = new int[24];
-        long q1 = 0, q2 = 0, q3 = 0, ones = 0, threes = 0, fives = 0, quarters = 0;
+        long q1 = 0, q2 = 0, q3 = 0, ones = 0, twos = 0, threes = 0, fours = 0, fives = 0, quarters = 0;
         for (int i = 0; i < N; i++)
         {
             var c = DustDrops.RollEnemy(roll);
             bySize[Mathf.Min(23, c.Pieces)]++;
-            q1 += c.q1; q2 += c.q2; q3 += c.q3; ones += c.ones; threes += c.threes; fives += c.fives; quarters += c.Quarters;
+            q1 += c.q1; q2 += c.q2; q3 += c.q3; ones += c.ones; twos += c.twos; threes += c.threes; fours += c.fours; fives += c.fives; quarters += c.Quarters;
         }
-        float all = q1 + q2 + q3 + ones + threes + fives, mean = all / N, value = quarters * .25f / N;
+        float all = q1 + q2 + q3 + ones + twos + threes + fours + fives, mean = all / N, value = quarters * .25f / N;
         bool sizes = true;
         for (int n = 0; n < bySize.Length; n++)
         {
@@ -218,22 +218,22 @@ public static class DustLevelUpTest
             float want = k >= 0 && k < DustDropTuning.ClusterChance.Length ? DustDropTuning.ClusterChance[k] : 0f;
             sizes &= Mathf.Abs(bySize[n] / (float)N - want) < .01f;
         }
-        float[] mix = { q1 / all, q2 / all, q3 / all, ones / all, threes / all };
+        float[] mix = { q1 / all, q2 / all, q3 / all, ones / all, twos / all, threes / all, fours / all };
         bool mixOk = fives == 0;
-        for (int i = 0; i < 5; i++) mixOk &= Mathf.Abs(mix[i] - DustDropTuning.EnemyMix[i]) < .006f;
+        for (int i = 0; i < 7; i++) mixOk &= Mathf.Abs(mix[i] - DustDropTuning.EnemyMix[i]) < .006f;
         Debug.Log("[DUSTLEVEL] ENEMY CLUSTER over " + N + " seeded kills: " + mean.ToString("0.00") + " pieces a kill (it was 5.75, and 3.9 before that), worth " + value.ToString("0.00") +
                   " a kill (it was 7.24); mix 0.25: " + (mix[0] * 100f).ToString("0.0") + "%  0.5: " + (mix[1] * 100f).ToString("0.0") + "%  0.75: " + (mix[2] * 100f).ToString("0.0") +
-                  "%  1: " + (mix[3] * 100f).ToString("0.0") + "%  3: " + (mix[4] * 100f).ToString("0.0") + "%");
+                  "%  1: " + (mix[3] * 100f).ToString("0.0") + "%  2: " + (mix[4] * 100f).ToString("0.0") + "%  3: " + (mix[5] * 100f).ToString("0.0") + "%  4: " + (mix[6] * 100f).ToString("0.0") + "%");
         Check("an ordinary enemy pours a cluster of 8-16 pieces, " + mean.ToString("0.0") + " on average: twice the 5.75 it was", sizes && Mathf.Abs(mean - 11.76f) < .06f && mean > 5.75f * 1.9f);
-        Check("... mostly fractions (0.25 / 0.5 / 0.75 are " + ((mix[0] + mix[1] + mix[2]) * 100f).ToString("0") + "% of the pieces), with the odd 1 and, rarely, a 3; never a 5", mixOk && mix[0] + mix[1] + mix[2] > .75f && mix[0] > mix[1] && mix[1] > mix[2]);
+        Check("... mostly fractions (0.25 / 0.5 / 0.75 are " + ((mix[0] + mix[1] + mix[2]) * 100f).ToString("0") + "% of the pieces), with the odd 1, 2 and 3 and, rarely, a 4; never a 5", mixOk && mix[0] + mix[1] + mix[2] > .75f && mix[0] > mix[1] && mix[1] > mix[2]);
         Check("... and the whole cluster is worth what it was: " + value.ToString("0.00") + " a kill against 7.24 (more dust poured, no more paid)", Mathf.Abs(value - 7.24f) < 7.24f * .04f);
         Check("face values: 0.25 / 0.5 / 0.75 are 1 / 2 / 3 quarters; a 1, a 3 and a 5 are worth 1 / 3 / 5 experience",
               DustBitPickup.Face(1) == .25f && DustBitPickup.Face(2) == .5f && DustBitPickup.Face(3) == .75f && new DustDrops.Cluster { q1 = 4 }.Quarters == 4 && new DustDrops.Cluster { q1 = 1, q2 = 1, q3 = 1, ones = 1, threes = 1, fives = 1 }.Quarters == 42 &&
               RunLevel.PointsOf(DustSize.Small) == 1 && RunLevel.PointsOf(DustSize.Medium) == 3 && RunLevel.PointsOf(DustSize.Large) == 5);
         var e = DustDrops.Elite(); var b = DustDrops.Boss();
-        Check("an elite pours " + e.Pieces + " pieces: " + e.fives + " 5s and " + e.ones + " 1s among " + e.Bits + " fractions (" + (e.Quarters * .25f) + " experience, as before)", e.fives == 4 && e.ones == 4 && e.threes == 0 && e.Bits == 12 && e.Pieces == 20 && e.Quarters == 120);
-        Check("a boss pours a big burst to fly through: " + b.Pieces + " pieces, " + b.fives + " 5s, " + b.threes + " 3s and " + b.ones + " 1s among " + b.Bits + " fractions (" + (b.Quarters * .25f) + " experience; it was 134 in 90 pieces)",
-              b.Pieces == 124 && b.Bits == 66 && b.Bits > b.ones && Mathf.Abs(b.Quarters * .25f - 134f) < 3f);
+        Check("an elite pours " + e.Pieces + " pieces: " + e.fives + " 5s, a 4, a 2 and " + e.Bits + " fractions (" + (e.Quarters * .25f) + " experience, as before)", e.fives == 4 && e.fours == 1 && e.twos == 1 && e.ones == 0 && e.threes == 0 && e.Bits == 11 && e.Pieces == 17 && e.Quarters == 120);
+        Check("a boss pours a big burst to fly through: " + b.Pieces + " pieces, " + b.fives + " 5s, " + b.fours + " 4s, " + b.threes + " 3s, " + b.twos + " 2s and " + b.ones + " 1s among " + b.Bits + " fractions (" + (b.Quarters * .25f) + " experience; it was 134 in 90 pieces)",
+              b.Pieces == 112 && b.Bits == 55 && b.Bits > b.ones && b.Quarters == 540);
         var tableLine = new System.Text.StringBuilder();
         bool growsOk = true;
         int worldsN = WorldManager.LiveWorldCount;
@@ -245,8 +245,8 @@ public static class DustLevelUpTest
             if (k > 0) growsOk &= c.Pieces >= DustDrops.Boss(k - 1).Pieces;
         }
         Debug.Log("[DUSTLEVEL] BOSS DROPS " + tableLine);
-        Check("the boss burst grows 15% for every boss destroyed before it in the run, to x2 at most: 124 pieces, then " + DustDrops.Boss(1).Pieces + ", " + DustDrops.Boss(2).Pieces + " ... " + DustDrops.Boss(20).Pieces,
-              growsOk && DustDrops.Boss(1).Pieces > 124 && Mathf.Approximately(DustDropTuning.BossScale(1), 1.15f) && DustDrops.Boss(20).Pieces == 248 && DustDrops.Boss(7).Pieces == 248 && DustDrops.Boss(6).Pieces < 248);
+        Check("the boss burst grows 15% for every boss destroyed before it in the run, to x2 at most: 112 pieces, then " + DustDrops.Boss(1).Pieces + ", " + DustDrops.Boss(2).Pieces + " ... " + DustDrops.Boss(20).Pieces,
+              growsOk && DustDrops.Boss(1).Pieces > 112 && Mathf.Approximately(DustDropTuning.BossScale(1), 1.15f) && DustDrops.Boss(20).Pieces == 224 && DustDrops.Boss(7).Pieces == 224 && DustDrops.Boss(6).Pieces < 224);
 
         // a destroyed hazard: a small cluster
         {
@@ -273,7 +273,7 @@ public static class DustLevelUpTest
         for (int i = 0; i < N; i++) { var c = DustDrops.RollEnemy(roll, lucky: .42f); lp3 += c.threes; lp1 += c.ones; lpAll += c.Pieces; }
         for (int i = 0; i < N; i++) rp += DustDrops.RollEnemy(roll, rate: AltitudeTuning.LowDustRate).Pieces;
         Check("STARDUST SIPHON L5 doubles a drone kill's pieces (" + (sp / (float)N).ToString("0.00") + " vs " + basePieces.ToString("0.00") + ")", Mathf.Abs(sp / (float)N - 2f * basePieces) < .06f);
-        float lucky3 = lp3 / (float)lpAll, want3 = DustDropTuning.EnemyMix[4] + DustDropTuning.EnemyMix[3] * .42f;
+        float lucky3 = lp3 / (float)lpAll, want3 = DustDropTuning.EnemyMix[DustDropTuning.MixThree] + DustDropTuning.EnemyMix[3] * Mathf.Min(1f, .42f * DustDropTuning.LuckyEnemyScale);
         Check("LUCKY STAR L5 turns 42% of the 1s into 3s (3s " + (lucky3 * 100f).ToString("0.0") + "% of pieces), and adds no piece", Mathf.Abs(lucky3 - want3) < .006f && Mathf.Abs(lpAll / (float)N - basePieces) < .04f);
         Check("the low pass (x" + AltitudeTuning.LowDustRate + ") adds pieces at its rate", Mathf.Abs(rp / (float)N - AltitudeTuning.LowDustRate * basePieces) < .06f);
 
@@ -379,7 +379,7 @@ public static class DustLevelUpTest
                 worstMs = System.Math.Max(worstMs, clock.Elapsed.TotalMilliseconds);
                 warmFrames++;
             }
-            int total = 3 * spawnGoodStuff.DustPrewarmBit + spawnGoodStuff.DustPrewarmSmall + spawnGoodStuff.DustPrewarmMedium + spawnGoodStuff.DustPrewarmLarge;
+            int total = 3 * spawnGoodStuff.DustPrewarmBit + spawnGoodStuff.DustPrewarmTwo + spawnGoodStuff.DustPrewarmFour + spawnGoodStuff.DustPrewarmSmall + spawnGoodStuff.DustPrewarmMedium + spawnGoodStuff.DustPrewarmLarge;
             Debug.Log("[DUSTLEVEL] WARM-UP: Start built " + builtInStart + ", then " + spawner.DustWarmedPieces + " pieces over " + warmFrames + " frames, at most " + warmWorst +
                       " (" + worstMs.ToString("0.0") + " ms) in one");
             Check("the dust pools warm up over warmFrames, not in Start: Start built " + builtInStart + " objects (" + startSmall + " ones, " + startBits + " fractions idle), then " +
@@ -392,7 +392,9 @@ public static class DustLevelUpTest
         Check("run start fills the dust pools: " + bits + " of each fraction, " + small + " ones, " + medium + " threes, " + large + " fives idle -- more than the biggest boss burst (" + capped.q1 + " of each fraction, " +
               capped.ones + " / " + capped.threes + " / " + capped.fives + ") plus the ordinary shower",
               bits == spawnGoodStuff.DustPrewarmBit && bits2 == bits && bits3 == bits && small == spawnGoodStuff.DustPrewarmSmall && medium == spawnGoodStuff.DustPrewarmMedium && large == spawnGoodStuff.DustPrewarmLarge &&
-              capped.Pieces == 248 && bits >= capped.q1 + 40 && small >= capped.ones + 40 && medium >= capped.threes + 16 && large >= capped.fives + 8);
+              PrefabPool.FreeCount(DustBitPickup.Key(8)) == spawnGoodStuff.DustPrewarmTwo && PrefabPool.FreeCount(DustBitPickup.Key(16)) == spawnGoodStuff.DustPrewarmFour &&
+              spawnGoodStuff.DustPrewarmTwo >= capped.twos + 20 && spawnGoodStuff.DustPrewarmFour >= capped.fours + 10 &&
+              capped.Pieces == 224 && bits >= capped.q1 + 40 && small >= capped.ones + 40 && medium >= capped.threes + 16 && large >= capped.fives + 8);
 
         // ---- THE POUR: every piece starts on the death point, then sprays out of it ----
         {
@@ -471,7 +473,8 @@ public static class DustLevelUpTest
                 float lastDelay = -1f, pourFor = 0f, bigDone = 0f, smallDone = 0f, bigApex = 0f, smallApex = 0f, bitDone = 0f, bitApex = 0f, bitFlight = 0f, oneFlight = 0f;
                 for (int k = 0; k < n; k++)
                 {
-                    int worth = k < c.q1 ? 1 : k < c.q1 + c.q2 ? 2 : k < c.Bits ? 3 : k < c.Bits + c.ones ? 4 : k < c.Bits + c.ones + c.threes ? 12 : 20;
+                    int e4 = c.Bits + c.ones, e8 = e4 + c.twos, e12 = e8 + c.threes, e16 = e12 + c.fours;
+                    int worth = k < c.q1 ? 1 : k < c.q1 + c.q2 ? 2 : k < c.Bits ? 3 : k < e4 ? 4 : k < e8 ? 8 : k < e12 ? 12 : k < e16 ? 16 : 20;
                     var size = DustDrops.SizeOf(worth);
                     var l = DustPour.Roll(body, DustDrops.Weight(worth), k, n, pr);
                     if (worth < 4) { bitDone = Mathf.Max(bitDone, l.delay + l.flight); bitApex += l.apex / Mathf.Max(1, c.Bits); bitFlight += l.flight / Mathf.Max(1, c.Bits); }
@@ -508,12 +511,12 @@ public static class DustLevelUpTest
         // (no more than MaxActivationsPerFrame switch on in one frame: the rest of the burst follows over the next frames)
         int heldAtOnce = DustDrops.HeldPieces, pumps = 0;
         while (DustDrops.HeldPieces > 0 && pumps++ < 50) DustDrops.Pump();
-        Check("a capped boss burst activates at most " + DustDrops.MaxActivationsPerFrame + " pieces in its frame (" + heldAtOnce + " held), the rest over " + pumps + " frames", heldAtOnce >= 248 - DustDrops.MaxActivationsPerFrame && pumps <= 8);
+        Check("a capped boss burst activates at most " + DustDrops.MaxActivationsPerFrame + " pieces in its frame (" + heldAtOnce + " held), the rest over " + pumps + " frames", heldAtOnce >= 224 - DustDrops.MaxActivationsPerFrame && pumps <= 8);
         DustDrops.CapInEditMode = false;
         int objectsAfter = Object.FindObjectsByType<PooledObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
-        Check("A CAPPED BOSS BURST (248 pieces, fractions included) BUILDS NO NEW PICKUP OBJECT: every piece is a pooled one reused (" + (PrefabPool.Reused - reused) + " reused, " + (PrefabPool.Created - created) + " created, " +
+        Check("A CAPPED BOSS BURST (224 pieces, fractions and the 2s and 4s included) BUILDS NO NEW PICKUP OBJECT: every piece is a pooled one reused (" + (PrefabPool.Reused - reused) + " reused, " + (PrefabPool.Created - created) + " created, " +
               DustDrops.HeldPieces + " held back), with the ordinary shower and an elite's cluster already in the air",
-              PrefabPool.Created == created && PrefabPool.Reused - reused == 248 && PrefabPool.InUse - inUse == 248 && objectsAfter == objects && DustDrops.HeldPieces == 0);
+              PrefabPool.Created == created && PrefabPool.Reused - reused == 224 && PrefabPool.InUse - inUse == 224 && objectsAfter == objects && DustDrops.HeldPieces == 0);
 
         // a fraction off a warm pool allocates nothing (the three factories are made once, not a closure per piece)
         {
@@ -528,6 +531,16 @@ public static class DustLevelUpTest
                 Check("DropBit on a warm pool allocates nothing (" + bytes + " B; was a closure and a delegate a piece)", bytes == 0 && got != null);
                 Pooled.Destroy(got);
                 PrefabPool.Flush();
+                foreach (int wq in new[] { 8, 16 })
+                {
+                    Pooled.Destroy(spawner.DropBit(wq, Vector3.zero));
+                    PrefabPool.Flush();
+                    GameObject got2 = null;
+                    long bytes2 = TestHarness.AllocatedBytes(() => { got2 = spawner.DropBit(wq, Vector3.zero); });
+                    Check("... and a " + (wq / 4) + " off its own warm pool allocates nothing (" + bytes2 + " B)", bytes2 == 0 && got2 != null);
+                    Pooled.Destroy(got2);
+                    PrefabPool.Flush();
+                }
             }
             else Check("the allocation meter sees allocations", false);
         }
@@ -539,7 +552,8 @@ public static class DustLevelUpTest
         PrefabPool.Flush();
         Check("... and when they are caught or leave the screen the surplus is kept pooled, none destroyed (" + PrefabPool.FreeCount(spawner.smStar) + " ones idle, cap " + spawnGoodStuff.DustCapSmall + ")",
               PrefabPool.Discarded == discarded && PrefabPool.FreeCount(spawner.smStar) == small && PrefabPool.FreeCount(spawner.medStar) == medium && PrefabPool.FreeCount(spawner.midStar) == large &&
-              PrefabPool.FreeCount(DustBitPickup.Key(1)) == bits && PrefabPool.FreeCount(DustBitPickup.Key(2)) == bits && PrefabPool.FreeCount(DustBitPickup.Key(3)) == bits && PrefabPool.CapOf(DustBitPickup.Key(1)) == spawnGoodStuff.DustCapBit &&
+              PrefabPool.FreeCount(DustBitPickup.Key(1)) == bits && PrefabPool.FreeCount(DustBitPickup.Key(2)) == bits && PrefabPool.FreeCount(DustBitPickup.Key(3)) == bits && PrefabPool.FreeCount(DustBitPickup.Key(8)) == spawnGoodStuff.DustPrewarmTwo && PrefabPool.FreeCount(DustBitPickup.Key(16)) == spawnGoodStuff.DustPrewarmFour &&
+              PrefabPool.CapOf(DustBitPickup.Key(1)) == spawnGoodStuff.DustCapBit && PrefabPool.CapOf(DustBitPickup.Key(8)) == spawnGoodStuff.DustCapTwo && PrefabPool.CapOf(DustBitPickup.Key(16)) == spawnGoodStuff.DustCapFour &&
               PrefabPool.CapOf(spawner.smStar) == spawnGoodStuff.DustCapSmall && PrefabPool.CapOf(spawner.Atom) == PrefabPool.MaxFreePerKey);
 
         // should a pool ever run dry (three capped bursts in the air at once): at most a few are built a frame, the rest follow
@@ -556,7 +570,7 @@ public static class DustLevelUpTest
         }
         Check("a dry pool never spikes: three capped bursts at once built " + builtAtOnce + " that frame (at most " + DustDrops.MaxBuildsPerFrame + "), held " + heldNow + " pieces, and released them over " + frames +
               " frames, never more than " + worstFrame + " built in one; no piece lost",
-              builtAtOnce <= DustDrops.MaxBuildsPerFrame && heldNow > 0 && worstFrame <= DustDrops.MaxBuildsPerFrame && DustDrops.HeldPieces == 0 && PrefabPool.InUse == 3 * 248);
+              builtAtOnce <= DustDrops.MaxBuildsPerFrame && heldNow > 0 && worstFrame <= DustDrops.MaxBuildsPerFrame && DustDrops.HeldPieces == 0 && PrefabPool.InUse == 3 * 224);
         Check("flag off: the pools are the old small ones (12 trail stars, the 48 cap)", System.IO.File.ReadAllText("Assets/Scripts/Gameplay/Pickups/spawnGoodStuff.cs").Contains("else PrefabPool.Prewarm(smStar, 12, SpecFor(smStar).dress);") && PrefabPool.MaxFreePerKey == 48);
         DustDrops.Roll = null;
         Object.DestroyImmediate(host);
@@ -960,8 +974,8 @@ public static class DustLevelUpTest
         }
         Check("ALL MAXED: Common, Rare and Epic cards pay star dust (" + dust + " cards), a Legendary offers a Mastery (" + mastery + " of " + legend + ")", dust == 1200 && other == 0 && mastery == legend);
         score.paysRealDust = false; score.tutorialCurrency = 0f;
-        var paid = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Dust, slot = -1, dust = DronePickDeck.MaxedDust[2] });
-        Check("a dust card pays " + DronePickDeck.MaxedDust[2] + " star dust", paid.ok && Mathf.Approximately(score.tutorialCurrency, DronePickDeck.MaxedDust[2]));
+        var paid = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Epic, kind = PickKind.Dust, slot = -1, dust = 18f });
+        Check("a dust card pays its star dust (18)", paid.ok && Mathf.Approximately(score.tutorialCurrency, 18f));
         int ms = DroneBuild.SlotOf(DroneType.Pierce);
         var m = DronePickDeck.Apply(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Pierce, slot = ms, from = 5, to = 6 });
         Check("the Mastery is a sixth level, past L5", m.ok && DroneBuild.LevelOf(ms) == DroneTypes.MasteryLevel && ShotAtoms.Level(ms, ShotAtom.Pierce) == 6);
@@ -1417,6 +1431,14 @@ public static class DustLevelUpTest
                     Check("1,000 mixed fractions add up exactly (" + (RunLevel.TotalQuarters - q0) + " quarters = " + ((RunLevel.TotalQuarters - q0) * .25f) + " experience): no drift", RunLevel.TotalQuarters - q0 == expect && expect == 1999);
                     string st = File.ReadAllText("Assets/Scripts/Core/score.cs");
                     Check("the bank's remainder is paid when the run settles", st.Contains("float owed = DustDrops.TakeBankedWallet(); if (owed > 0f) AwardStarDust(owed);"));
+                    // the whole 2 and 4: the level gets 8 / 16 quarters, the wallet by face value (a 2 is two 1s, a 4 four 1s), the bank untouched
+                    score.tutorialCurrency = 0f; q0 = RunLevel.TotalQuarters;
+                    rig.trigger(DustBitPickup.Build(8, Vector3.one, null).GetComponent<Collider2D>());
+                    bool twoPaid = RunLevel.TotalQuarters - q0 == 8 && Mathf.Approximately(score.tutorialCurrency, oneWallet * 2f) && DustDrops.BankedQuarters == 0;
+                    score.tutorialCurrency = 0f; q0 = RunLevel.TotalQuarters;
+                    rig.trigger(DustBitPickup.Build(16, Vector3.one, null).GetComponent<Collider2D>());
+                    bool fourPaid = RunLevel.TotalQuarters - q0 == 16 && Mathf.Approximately(score.tutorialCurrency, oneWallet * 4f) && DustDrops.BankedQuarters == 0;
+                    Check("a caught 2 pays the level 8 quarters and the wallet two 1s' worth; a 4 pays 16 quarters and four 1s' worth", twoPaid && fourPaid);
                 }
                 DustStreak.Reset();
                 foreach (string n3 in new[] { "smStar1", "smStar1", "smStar1" }) rig.trigger(Star(n3).GetComponent<Collider2D>());
@@ -1672,7 +1694,9 @@ public static class DustLevelUpTest
         for (int i = 0; i < c.q2; i++) if (roll() < rate) { q += 2; wallet += W1 * .5f; pieces++; }
         for (int i = 0; i < c.q3; i++) if (roll() < rate) { q += 3; wallet += W1 * .75f; pieces++; }
         for (int i = 0; i < c.ones; i++) if (roll() < rate) { q += 4; wallet += W1; pieces++; }
+        for (int i = 0; i < c.twos; i++) if (roll() < rate) { q += 8; wallet += W1 * 2f; pieces++; }
         for (int i = 0; i < c.threes; i++) if (roll() < rate) { q += 12; wallet += W3; pieces++; }
+        for (int i = 0; i < c.fours; i++) if (roll() < rate) { q += 16; wallet += W1 * 4f; pieces++; }
         for (int i = 0; i < c.fives; i++) if (roll() < rate) { q += 20; wallet += W5; pieces++; }
         return q;
     }

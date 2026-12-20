@@ -215,6 +215,10 @@ public static class ArtRestyleTest
             var px = Pixels(path);
             if (px == null) { Check(path + " decodes", false); continue; }
             int bad = 0;
+            // the 1.5 generated star dust family (dust_idle / dustmd_idle / dustsm_idle: Retro Diffusion + PixelLab twinkles) has its own
+            // palette: it must still be crisp (alpha 0 or 255), not sit on the old pixel-atom palette
+            bool family = Path.GetFileName(path).StartsWith("dust_idle_") || Path.GetFileName(path).StartsWith("dustmd_idle_") || Path.GetFileName(path).StartsWith("dustsm_idle_") ||
+                      Path.GetFileName(path).StartsWith("dust_burst_") || Path.GetFileName(path).StartsWith("dustmd_burst_");
             // the magnet's burst fades out by uniform whole-frame alpha (colours stay on the palette)
             bool fade = Path.GetFileName(path).StartsWith("magnet_burst");
             foreach (var c in px)
@@ -223,8 +227,8 @@ public static class ArtRestyleTest
                 bool ok = c.a == 255 || fade;
                 if (ok)
                 {
-                    ok = false;
-                    foreach (var p in pal) if (c.r == p.r && c.g == p.g && c.b == p.b) { ok = true; break; }
+                    ok = family;
+                    if (!family) foreach (var p in pal) if (c.r == p.r && c.g == p.g && c.b == p.b) { ok = true; break; }
                 }
                 if (!ok) bad++;
             }

@@ -402,14 +402,15 @@ public static class DustLingerTest
         var mix = DustDropTuning.EnemyMix;
         int bitsAlive = Mathf.CeilToInt(boss.q1 + elite.q1 + shower * mix[0]);
         int onesAlive = Mathf.CeilToInt(boss.ones + elite.ones + shower * mix[3]);
-        int threesAlive = Mathf.CeilToInt(boss.threes + shower * mix[4]);
+        int threesAlive = Mathf.CeilToInt(boss.threes + shower * mix[DustDropTuning.MixThree]);
+        int twosAlive = Mathf.CeilToInt(boss.twos + elite.twos + shower * mix[4]), foursAlive = Mathf.CeilToInt(boss.fours + elite.fours + shower * mix[6]);
         int fivesAlive = boss.fives + elite.fives;
         int total = boss.Pieces + elite.Pieces + Mathf.CeilToInt(shower);
         Debug.Log("[DUSTLINGER] ALIVE at worst: " + Mathf.CeilToInt(shower) + " shower pieces (" + PeakKillsPerSecond + " kills/s x " + mean.ToString("0.00") + " x " + life.ToString("0.0") + " s) + a capped boss burst (" +
                   boss.Pieces + ") + an elite (" + elite.Pieces + ") = " + total + "; 0.25s " + bitsAlive + ", 1s " + onesAlive + ", 3s " + threesAlive + ", 5s " + fivesAlive);
         Check("the prewarmed pools cover the longer-lived dust with no build: " + bitsAlive + " of the commonest fraction (pool " + spawnGoodStuff.DustPrewarmBit + "), " + onesAlive + " ones (" + spawnGoodStuff.DustPrewarmSmall +
               "), " + threesAlive + " threes (" + spawnGoodStuff.DustPrewarmMedium + "), " + fivesAlive + " fives (" + spawnGoodStuff.DustPrewarmLarge + ")",
-              bitsAlive <= spawnGoodStuff.DustPrewarmBit && onesAlive <= spawnGoodStuff.DustPrewarmSmall && threesAlive <= spawnGoodStuff.DustPrewarmMedium && fivesAlive <= spawnGoodStuff.DustPrewarmLarge);
+              twosAlive <= spawnGoodStuff.DustPrewarmTwo && foursAlive <= spawnGoodStuff.DustPrewarmFour && bitsAlive <= spawnGoodStuff.DustPrewarmBit && onesAlive <= spawnGoodStuff.DustPrewarmSmall && threesAlive <= spawnGoodStuff.DustPrewarmMedium && fivesAlive <= spawnGoodStuff.DustPrewarmLarge);
         Check("... the caps keep them all when they come back (" + spawnGoodStuff.DustCapBit + " / " + spawnGoodStuff.DustCapSmall + ")",
               spawnGoodStuff.DustCapBit >= spawnGoodStuff.DustPrewarmBit && spawnGoodStuff.DustCapSmall >= spawnGoodStuff.DustPrewarmSmall && spawnGoodStuff.DustCapBit <= PrefabPool.MaxCap);
         Check("the magnet's tracking list starts big enough for all of it and the atoms (" + total + " + 40 <= " + MagnetPull.StartGoodies + "): no growth, no allocation",

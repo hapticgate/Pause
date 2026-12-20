@@ -24,20 +24,42 @@ no suite depends on the default. `DustLevelUpTest`, `FeatureFlagsTest`, `Achieve
 | Elite down (`EliteRewards.Pay`) | 9, straight to the balance | **removed**; the elite drops three 5s |
 | Blue shield atom | 2 on catch | **0** (it still shields) |
 | OVERHEAL fusion | 3 | **0** |
-| Maxed coin / core / recruit (2 / 2 / 5) | paid on catch | gone with the coins; a maxed squad's pick pays 6 / 12 / 25 / 60 by rarity (not a pickup) |
-| **Ordinary enemy killed** | - | a cluster of 8-16 pieces (11.8 on average), mostly fractions: **0.25** (36%), **0.5** (28%), **0.75** (16%), **1** (16.5%), **3** (3.5%); worth 7.3 a kill |
+| Maxed coin / core / recruit (2 / 2 / 5) | paid on catch | gone with the coins; a maxed squad's level-up pays three 5-25 dust cards (below; not a pickup) |
+| **Ordinary enemy killed** | - | a cluster of 8-16 pieces (11.8 on average), mostly fractions: **0.25** (50%), **0.5** (20%), **0.75** (12%), **1** (10%), **2** (4%), **3** (3.5%), **4** (0.5%); worth 7.3 a kill, as before the 2 and 4 |
 | **Hazard destroyed by the pilot** (rocks / asteroids, rail mines, any hazard-flagged body that goes through `AwardDestroyedTarget`) | - | 3-6 pieces (4.05 on average), 95% fractions, worth 1.7; never when it leaves the screen or expires |
-| **Elite killed** | - | 20 pieces: four **5**s and four **1**s among twelve fractions (30) |
-| **Boss destroyed** | - | a burst of 124 pieces at a run's first boss (4 **5**s, 14 **3**s, 40 **1**s, 66 fractions; 135), growing with every boss (below); nothing is paid until it is caught |
+| **Elite killed** | - | 17 pieces: four **5**s, a **4**, a **2** and eleven fractions (30, as before) |
+| **Boss destroyed** | - | a burst of 112 pieces at a run's first boss (4 **5**s, 3 **4**s, 14 **3**s, 6 **2**s, 30 **1**s, 55 fractions; 135), growing with every boss (below); nothing is paid until it is caught |
 | End-of-run score bonus (max 0.90) | paid | kept (not a pickup) |
 
 Kept unchanged, none of them a pickup: purchases (dust packs), rewarded ads and the double-dust ad, the first-death /
 short-on-dust offers, achievement and Codex claims, the pre-registration reward, the first orbit-slingshot grant, the
 DUST x2 booster's multiplier and the Gold Magnet's doubling (both multiply what is caught), developer tools.
 
+### The eight values
+
+Every drop is a mix of eight pieces, each with its own worth, pool and look (user, 2026-12-20: "a bunch of different versions: 1, 2, 3, 4 and 5 and all the fractional ones"):
+
+| Value | Quarters | Pickup | Wallet (before the 60% share) | Where it falls |
+|---|---|---|---|---|
+| 0.25 | 1 | `DustBitPickup` (code-built, art family) | 0.125 | every drop, half of all pieces |
+| 0.5 | 2 | `DustBitPickup` | 0.25 | every drop |
+| 0.75 | 3 | `DustBitPickup` | 0.375 | every drop |
+| 1 | 4 | small star prefab | 0.5 | enemies, hazards, bosses |
+| **2** | 8 | `DustBitPickup` | 1.0 | enemies (4%), elites, bosses |
+| 3 | 12 | medium star prefab | 0.75 | enemies, bosses |
+| **4** | 16 | `DustBitPickup` | 2.0 | enemies (0.5%), elites, bosses |
+| 5 | 20 | Bright star prefab | 1.0 | elites, bosses |
+
+The 2 and 4 pay the wallet by face value (a 2 is two 1s' worth, a 4 four 1s'; `DustDropTuning.WalletOfWhole`); the 3 and 5 keep
+their old discounted 0.75 / 1. The mixes were re-split so the TOTALS are the old ones: an ordinary kill's mean piece is
+still 0.62 and pays the wallet the same 0.17 (`StarDustVarietyTest` holds both within 1%), an elite is still worth 30
+(wallet 5.4), a boss's first burst 135 (wallet 30.6). An ordinary kill pours the same number of pieces (8-16); an elite is 17 pieces (was 20) and a boss's first burst 112 (was 124, capped 224 instead of 248): the denominations vary, the totals hold. Lucky Star promotes 1s on an ordinary kill at 1.65x the chance (`LuckyEnemyScale`), so its benefit is what it was. A caught 2 or 4 is scored and charges the ultimate like the whole star
+nearest it (a 2 like a 1, a 4 like a 3); the pour flies them between the 1 and the 3 / 5 (`DustDrops.Weight`).
+
 The 1, 3 and 5 are the same pickups as before (small / medium / Bright star prefab). The **fractions** (0.25 / 0.5 /
-0.75, `DustBitPickup`) are small code-built pickups drawn from the small star's own pixels and palette, cut down (a
-5 px diamond, a 7 px and a 9 px cross against the 1's 11 px star), so they read as lesser at a glance. They are most of
+0.75) and the **2** and **4** (`DustBitPickup`) are code-built pickups cut from ONE generated sheet (`Resources/DustFamily/dust_sheet`, point
+filtered: they batch on one texture), each scaled so its body is 5 / 7 / 9 / 14 / 18 of the 1's 11 art pixels wide, so they read by size and
+shape at a glance (a scaled star stands in for a 2 or 4 missing from the sheet). The 1, 3 and 5 pickups' idle frames (`Pickups/Atoms/dustsm_idle_*`, `dustmd_idle_*`, `dust_idle_*`) are the generated v1 / v3 / v5 twinkles (5 frames played as a 10-frame ping-pong, nearest-neighbour to the old 44 / 108 / 180 px so every size, collider and prefab is unchanged), and the five shop dust icons are the generated ones. The pickup burst (`dust_burst_0..5`, `dustmd_burst_0..5`) is the generated 7-frame burst's first six frames (the seventh is empty). The HUD glyph is still the old art. They are most of
 every pour: more dust on screen, no more paid. An enemy shot by another enemy, and anything killed after the ship is
 dead, drops nothing. Ground cannons are not included (they are not destroyed through the kill funnel). Tuning lives in
 `DustDropTuning`.
@@ -69,16 +91,16 @@ every enemy killed. Take-home per run: 362 before the feature, 394 with it (x1.0
 `DustDropTuning.BossScale`: x(1 + `BossGrowthPerBoss` 0.15 for every boss destroyed earlier in the run), capped at
 `BossGrowthCap` x2. It counts bosses destroyed, so it grows world by world and carries on through the loops.
 
-| Boss of the run | Scale | Pieces (fractions / 1s / 3s / 5s) | Experience |
+| Boss of the run | Scale | Pieces (fractions / 1s / 2s / 3s / 4s / 5s) | Experience |
 |---|---|---|---|
-| 1st (loop 1, world 1) | x1.00 | 124 (66 / 40 / 14 / 4) | 135 |
-| 2nd | x1.15 | 142 (75 / 46 / 16 / 5) | 156.5 |
-| 3rd | x1.30 | 162 (87 / 52 / 18 / 5) | 174.5 |
-| 4th | x1.45 | 180 (96 / 58 / 20 / 6) | 196 |
-| 5th | x1.60 | 197 (105 / 64 / 22 / 6) | 212.5 |
-| 6th | x1.75 | 215 (114 / 70 / 24 / 7) | 234 |
-| 7th (loop 1, world 7) | x1.90 | 237 (126 / 76 / 27 / 8) | 260 |
-| 8th and on (loop 2) | x2.00 | 248 (132 / 80 / 28 / 8) | 270 |
+| 1st (loop 1, world 1) | x1.00 | 112 (55 / 30 / 6 / 14 / 3 / 4) | 135 |
+| 2nd | x1.15 | 128 (63 / 34 / 7 / 16 / 3 / 5) | 154.5 |
+| 2nd | x1.30 | 146 (72 / 39 / 8 / 18 / 4 / 5) | 175 |
+| 3rd | x1.45 | 163 (80 / 44 / 9 / 20 / 4 / 6) | 195.5 |
+| 4th | x1.60 | 179 (88 / 48 / 10 / 22 / 5 / 6) | 214.5 |
+| 5th | x1.75 | 194 (96 / 52 / 10 / 24 / 5 / 7) | 232 |
+| 6th | x1.90 | 213 (104 / 57 / 11 / 27 / 6 / 8) | 260 |
+| 8th and on (loop 2) | x2.00 | 224 (110 / 60 / 12 / 28 / 6 / 8) | 270 |
 
 ## The level bar
 
@@ -130,8 +152,8 @@ random x of the lane; the dying enemy's own footprint was still there, so the du
 ### Pooling
 
 The dust pieces are the pooled star pickups. With the flag on the pools are filled at run start
-(`spawnGoodStuff.PrewarmDust`: 90 of each fraction, 130 ones, 48 threes, 20 fives) and keep up to 180 / 260 / 96 / 48
-idle (`PrefabPool.SetCap`), so a capped 248-piece boss burst builds no object and its pieces are kept afterwards. Should a
+(`spawnGoodStuff.PrewarmDust`: 170 of each fraction, 36 twos, 150 ones, 48 threes, 18 fours, 20 fives) and keep up to 260 / 90 / 260 / 96 / 48 / 48
+idle (`PrefabPool.SetCap`), so a capped 224-piece boss burst builds no object and its pieces are kept afterwards. Should a
 pool run dry anyway, at most `DustDrops.MaxBuildsPerFrame` (6) pieces are built a frame and the rest follow on the next
 frames. With the flag off the pools are as before (12 trail stars, a cap of 48).
 
@@ -206,7 +228,7 @@ change the `type` column. The Space Dock card shows the starter (icon, name, lin
 a recruit, a drone a fusion freed) or typed. The run's FIRST drone is never open: it is the ship's signature drone,
 typed from the first frame (below). A new type needs an empty or open slot and a type the squad
 does not hold. A full squad only gets level-ups. Room comes back through **Recruit** (to `DroneSquad.RunCap`) or a
-**fusion**. With everything at L5 and no room, cards pay star dust and a Legendary offers a Mastery. A knocked-out drone
+**fusion**. With everything at max and no room, an old-style card (a chest pick) pays star dust and a Legendary offers a Mastery; a LEVEL-UP of a squad that is truly maxed out pays the three dust cards below. A knocked-out drone
 sits out its 14 s and returns with its type and level.
 
 Built so far (14 types, 2 fusions); the build writes through to `DroneSquad` and `ShotAtoms`, so the guns, the HUD
@@ -309,6 +331,25 @@ flicker fleck, RICOCHET a teal bounce fleck. It reads `MaskOf(slot)` (the per-dr
 order (GRAVITY, FROST, BURN, ECHO, PIERCE, TWIN, SPLIT, CRIT, ARC, RICOCHET), each in its own place, one core spark only, no pink, alpha <= 0.92,
 pooled renderers, no per-frame allocation. The parts are GENERATED pixel art (Assets/Art/Resources/ModuleParts, 64 px, packed at startup into one atlas so they batch; the code-drawn flecks are only a fallback when a sprite is missing). Echo reuses the drone\'s own drawing as its ghosts. `DroneLooks.FamilyColour` is the one palette: every family at least `MinFamilyDistance` (16) apart in
 CIE-Lab (test: `DroneModuleLooksTest`); a fusion wears its main part's colour.
+
+## The maxed-out level-up: three star dust cards
+
+When the squad has nothing left to raise -- every armed drone and module at `DroneTypes.MaxLevel` (never hardcoded), no open
+slot a new type could take, no room for a recruit (`DronePickDeck.SquadMaxed`; a ready fusion is not a level and does not
+count) -- the next level-up opens the PAUSED! popup with THREE star dust cards, 5 to 25 each, and the player takes ONE home
+(`MaxedReward`, `DronePicks.IsDustPick`). Each card is its own roll, weighted toward the low amounts; 25 is the rarest.
+ONE TABLE (`MaxedReward.Tiers`):
+
+| Tier | Amounts | Weight | A card | Plate rarity |
+|---|---|---|---|---|
+| Common | 5-10 | 600 | 60.0% (10% each) | Common |
+| Uncommon | 11-20 | 320 | 32.0% (3.2% each) | Rare |
+| Rare | 21-24 | 68 | 6.8% (1.7% each) | Epic |
+| Very rare | 25 | 12 | 1.2% | Legendary |
+
+About one popup in 28 shows a 25. The dust is banked like any run dust (`score.AwardStarDust`: it counts in the run's
+take-home, the DUST x2 booster applies, and Season 3's rules treat it as every kill's dust). No pause is spent, and the cards
+cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A loot box whose upgrade has nothing left to raise pays one such card for that upgrade (a six-upgrade legendary vault of a maxed squad pays six cards). A squad one level short of maxed gets an ordinary pick. Tests: `StarDustVarietyTest`.
 
 ## Elite chest and boss vault
 
