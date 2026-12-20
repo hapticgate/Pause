@@ -379,6 +379,7 @@ public partial class SpaceDirector : BackdropDirector
 
     protected override void Step(float dt, float v)
     {
+        TickTeasers(dt);
         StepStory(dt, v);
         StepLandmarks(dt, v);
         foreach (var w in wisps.items)
@@ -571,9 +572,11 @@ public partial class SpaceDirector : BackdropDirector
     // Every planet and its moon draws under the story sites (planet_deep..planet_mid, and a near planet sunk NearPlanetSink
     // under planet_near), so it may pass behind one: only the structures and docks keep off them (StoryFit).
     public const int NearPlanetSink = -4;
-    bool Fits(float x, float y, float reach, float rate, bool planetClass)
+    bool Fits(float x, float y, float reach, float rate, bool planetClass, bool tight = false)
     {
-        float spacing = planetClass ? PlanetSpacing : MinSpacing;
+        // (a far teaser that is due only needs clear sky, not the usual wide berth: it is small and dim)
+        // (the hero's own berth still applies through its reach)
+        float spacing = tight ? 0.3f : planetClass ? PlanetSpacing : MinSpacing;
         foreach (var pool in bodies)
             foreach (var e in pool.items)
             {
@@ -593,6 +596,19 @@ public partial class SpaceDirector : BackdropDirector
     // False if the sky has no room for it yet.
     bool Enter(Plan n, float y)
     {
+        // a far-world teaser is due (SpaceTeasers.FarEveryMin..Max): the next ordinary planet becomes it (it may not be a city outpost,
+        // and needs only clear sky: Fits tight). In a run every deep-tier planet is also lifted to the far tier, so a teaser is never
+        // a speck (the deep tier's 0.6-wide discs); that planet then has no moon.
+        bool teasersOn = n.kind == Planet && float.IsNaN(y) && SpaceTeasers.Enabled && RunOn && NextWorldPlanet < 1;
+        bool dueFar = teasersOn && n.tier < SpaceTeasers.NearTier && TeaserFarDue();
+        // (a teaser is never a speck: the deep tier's 0.6-wide planets are lifted to the far tier)
+        if (teasersOn && n.tier < 1)
+        {
+            n.tier = 1;
+            n.size = KindSize[Planet] * Tiers[1].scale * 1.1f;   // (no rng draw: the seeded sky is unchanged)
+            n.companion = -1; n.companionSize = 0f; n.luna = false;
+            n.reach = n.size * 0.55f;
+        }
         Tier tier = Tiers[n.tier];
         bool planetClass = n.kind == Planet;
         float rate = set.Spec.Rate(LayerOf(n.tier, planetClass));
@@ -601,12 +617,14 @@ public partial class SpaceDirector : BackdropDirector
         if (!opening) y = HalfH + n.reach + 0.3f;
         // Bigger bodies sit further out, half behind the walls.
         float lane = Rand(Mathf.Min(0.7f + 0.35f * n.reach, 1.6f), 1.9f);
+        // a teaser planet (any planet but the hero, in a run before the boss) stays wholly inside the lane between the rails and the HUD
+        if (n.kind == Planet && !opening && n.tier < SpaceTeasers.NearTier && SpaceTeasers.Enabled && RunOn && NextWorldPlanet < 1) lane = Mathf.Min(lane, Mathf.Max(0.5f, SpaceTeasers.LaneHalf - n.reach));
         // Alternate sides; take the other one if this lane would overtake.
         float x = -side * lane;
-        if (!opening && !Fits(x, y, n.reach, rate, planetClass))
+        if (!opening && !Fits(x, y, n.reach, rate, planetClass, dueFar))
         {
             x = side * lane;
-            if (!Fits(x, y, n.reach, rate, planetClass)) return false;
+            if (!Fits(x, y, n.reach, rate, planetClass, dueFar)) return false;
         }
         // the opening body is placed, not fitted: a planet may sit behind a story site like any planet; any other opening
         // body keeps off one (the other side, else none)
@@ -624,6 +642,7 @@ public partial class SpaceDirector : BackdropDirector
         int teaserWorld = -1;
         Sprite[] teaserFrames = null;
         if (n.kind == Planet && flip == null && !PlanTeaser(n.tier, opening, out teaserWorld, out teaserFrames)) return false;
+        if (dueFar && teaserFrames == null) TeaserFarBackoff();   // no art for it: the clock starts over, never stuck "due"
         var pool = n.kind == Planet ? planets : planetoids;
         var p = pool.Spawn();
         if (p == null) return false;
@@ -639,8 +658,13 @@ public partial class SpaceDirector : BackdropDirector
         if (n.kind == Planet) selected = RunPlanetCell(art, selected);
         if (n.kind == Planet) { selected = NoRepeat(art, selected, lastPlanetSprite); lastPlanetSprite = selected; }
         else if (n.kind == Planetoid) { selected = NoRepeat(art, selected, lastRockSprite); lastRockSprite = selected; }
-        bool teaser = flip == null && teaserFrames != null && !IsOutpost(selected);   // (the city planets stay)
-        if (teaser) { flip = teaserFrames; if (!SpaceTeasers.UsesNearSheet(n.tier)) teaserBag.Commit(); LastTeaserWorld = teaserWorld; TeaserSpawned[teaserWorld]++; }
+        bool teaser = flip == null && teaserFrames != null && (dueFar || !IsOutpost(selected));   // (the city planets stay)
+        if (teaser)
+        {
+            flip = teaserFrames;
+            if (!SpaceTeasers.UsesNearSheet(n.tier)) { teaserBag.Commit(); TeaserFarSpawned(); }
+            LastTeaserWorld = teaserWorld; TeaserSpawned[teaserWorld]++;
+        }
         if (flip != null) { selected = flip[0]; lastPlanetSprite = null; }
         Dress(p, selected, n.kind, n.tier, n.size, 0, planetClass);
         if (flip != null && PlanetSpin.Material != null)
@@ -672,7 +696,12 @@ public partial class SpaceDirector : BackdropDirector
         Color body = n.kind == Planet ? Pick(tints) : RockTint;
         if (opening && openingTinted) body = worldArt ? tints[System.Math.Max(0, System.Array.IndexOf(PlanetTints, openingTint))] : openingTint;
         p.color = Lit(body, tier);
-        if (teaser) p.color = TeaserDim(p.color, teaserWorld);
+        if (teaser)
+        {
+            // legible but quiet: a far teaser is lit like the mid tier (never darker), then dimmed by its distance along the chain
+            if (n.tier < SpaceTeasers.NearTier && n.tier < 2) p.color = Lit(body, Tiers[2]);
+            p.color = TeaserDim(p.color, teaserWorld);
+        }
         if (planetClass) planetSide = x < 0f ? -1 : 1;
         else structureSide = x < 0f ? -1 : 1;
 

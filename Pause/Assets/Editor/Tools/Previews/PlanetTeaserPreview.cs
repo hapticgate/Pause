@@ -92,7 +92,7 @@ public static class PlanetTeaserPreview
         startMenu.youAreInTutorial = false;
         score.pauseCounter = 0;
         Time.timeScale = 1f;
-        moveBackGround.speed = .25f;
+        moveBackGround.speed = 10f;   // a run's mid speed (HUD ~10)
         Random.InitState(21);
         var paused = SceneUtil.FindAny("paused");
         if (paused != null) paused.SetActive(false);
@@ -103,15 +103,26 @@ public static class PlanetTeaserPreview
         float t = 0f;
         foreach (float at in new[] { 2f, 30f, 90f, 150f, 210f })
         {
-            for (; t < at - 1e-4f; t += 1f / 30f) wb.Step(1f / 30f);
+            for (; t < at - 1e-4f; t += 1f / 30f) { wb.Step(1f / 30f); }
             Capture(Path.Combine(dir, "space_" + ((int)at).ToString("00") + "s.png"), W, H);
+            // ... and the next moment a far-world teaser is in the middle of the view (a 2nd still, up to 25 s on)
+            var d3 = wb.Current.Director as SpaceDirector;
+            for (float k = 0f; d3 != null && k < 25f; k += 1f / 30f)
+            {
+                bool seen = false;
+                foreach (var pool in d3.Bodies)
+                    foreach (var pc in pool.items)
+                        if (pc.active && pc.worldSpin && pc.parent == null && pc.tier < SpaceTeasers.NearTier && Mathf.Abs(pc.y) < 3.5f) seen = true;
+                if (seen) { Capture(Path.Combine(dir, "space_" + ((int)at).ToString("00") + "s_far.png"), W, H); break; }
+                wb.Step(1f / 30f); t += 1f / 30f;
+            }
             Debug.Log("[PLANETPREVIEW] space at " + at + " s: hi-res " + PlanetFlipbooks.LoadedCount + ", far " + PlanetFlipbooks.FarLoadedCount);
             var dir2 = wb.Current.Director as SpaceDirector;
             if (dir2 != null)
             {
                 string spawned = "";
                 for (int w = 1; w < dir2.TeaserSpawned.Length; w++) spawned += w + ":" + dir2.TeaserSpawned[w] + " ";
-                Debug.Log("[PLANETPREVIEW] teasers spawned " + spawned);
+                Debug.Log("[PLANETPREVIEW] teasers spawned " + spawned + "far events " + dir2.FarTeaserCount + " last at " + dir2.LastFarTeaserTime.ToString("0") + " s");
                 foreach (var pool in dir2.Bodies)
                     foreach (var piece in pool.items)
                         if (piece.active && piece.kind == SpaceDirector.Planet && piece.parent == null)

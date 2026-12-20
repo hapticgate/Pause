@@ -291,7 +291,8 @@ public static class SpaceTeasersTest
         var dir = (SpaceDirector)set.Director;
         var worldsSeen = new HashSet<int>();
         bool allReachable = true, nearIsNext = true, farIsFar = true, spins = true, noFlipbook = true;
-        int teasers = 0, maxLoaded = 0, maxFar = 0;
+        int teasers = 0, maxLoaded = 0, maxFar = 0, seenFar = 0;
+        float lastFarAt = 0f, maxGap = 0f, worstEdge = 0f;
         var prefixes = new Dictionary<string, int>();
         foreach (int w in roster) prefixes[Stem(w)] = w;
         for (int i = 0; i < 4800; i++)
@@ -299,6 +300,12 @@ public static class SpaceTeasersTest
             set.Tick(.1f, 24f);   // (a fast run: planets are few and slow, so the sky turns over sooner)
             maxLoaded = Mathf.Max(maxLoaded, PlanetFlipbooks.LoadedCount);
             maxFar = Mathf.Max(maxFar, PlanetFlipbooks.FarLoadedCount);
+            if (dir.FarTeaserCount != seenFar)
+            {
+                seenFar = dir.FarTeaserCount;
+                maxGap = Mathf.Max(maxGap, dir.LastFarTeaserTime - lastFarAt);
+                lastFarAt = dir.LastFarTeaserTime;
+            }
             if (i % 20 != 0) continue;
             foreach (var pool in dir.Bodies)
                 foreach (var piece in pool.items)
@@ -313,7 +320,11 @@ public static class SpaceTeasersTest
                     worldsSeen.Add(world);
                     bool far = name.Contains("_far_");
                     if (piece.tier >= SpaceTeasers.NearTier) nearIsNext &= !far && world == SpaceTeasers.Next();
-                    else farIsFar &= far && world != SpaceTeasers.Next();
+                    else
+                    {
+                        farIsFar &= far && world != SpaceTeasers.Next();
+                        worstEdge = Mathf.Max(worstEdge, Mathf.Abs(piece.x) + piece.size * .5f);   // (the disc's outer edge)
+                    }
                     noFlipbook &= piece.frames == null && PlanetSpin.Turns(piece.sr);
                 }
         }
@@ -326,7 +337,12 @@ public static class SpaceTeasersTest
         for (int w = 0; w < dir.TeaserSpawned.Length; w++) if (!roster.Contains(w)) outside += dir.TeaserSpawned[w];
         Check("the sky spawns teasers (" + teasers + " samples; " + spawned + "seen " + worldsSeen.Count + " of " + roster.Count + ")",
               teasers > 0 && dir.TeaserSpawned[SpaceTeasers.Next()] > 0 && distinct >= 3 && outside == 0);
+        maxGap = Mathf.Max(maxGap, dir.TeaserTime - lastFarAt);
         Check("only reachable worlds appear", allReachable);
+        Check("far-world teasers keep coming, at least one every ~minute (cadence 40-60 s; " + seenFar + " in " + dir.TeaserTime.ToString("0") + " s, longest gap " + maxGap.ToString("0") + " s)",
+              seenFar >= 6 && maxGap <= SpaceTeasers.FarEveryMax + 10f);
+        Check("far teasers stay inside the lane between the rails (outermost edge " + worstEdge.ToString("0.00") + " <= " + SpaceTeasers.LaneHalf + ")",
+              worstEdge > 0f && worstEdge <= SpaceTeasers.LaneHalf + .05f);
         Check("the near planets (the hero tier) are the NEXT world's, from its hi-res sheet", nearIsNext);
         Check("the far field is the other worlds, from the shared far sheets", farIsFar);
         Check("each turns through PlanetSpin, never a flipbook", noFlipbook);
