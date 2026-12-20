@@ -140,10 +140,17 @@ public static class DroneLooks
             case DroneType.OrbitBlade: return Hex(0xB8845A);
             case DroneType.Sentry: return Hex(0xC89B3C);
             case DroneType.NovaPulse: return Hex(0xFFC8A0);
-            case DroneType.Corona: return Hex(0xFF9A3C);
-            case DroneType.PrismRing: return Hex(0x7FE8FF);
-            case DroneType.Pinball: return Hex(0xB0B8C8);
-            case DroneType.ArcWelder: return Hex(0x40D8C0);
+            // the roster v3 drones and modules (picked by Lab distance: every pair of families stays >= MinFamilyDistance apart)
+            case DroneType.Corona: return Hex(0xBAFF8C);
+            case DroneType.PrismRing: return Hex(0x33FFEB);
+            case DroneType.Pinball: return Hex(0x626AB2);
+            case DroneType.ArcWelder: return Hex(0x2B93D9);
+            case DroneType.Plating: return Hex(0x2440B2);
+            case DroneType.Afterburner: return Hex(0x71D92B);
+            case DroneType.PhaseCoil: return Hex(0x3333FF);
+            case DroneType.PauseCell: return Hex(0x33FF85);
+            case DroneType.Tractor: return Hex(0x79B224);
+            case DroneType.Amplifier: return Hex(0x33FF33);
             case DroneType.MissilePod: return Hex(0xF28B82);
             case DroneType.Lance: return Hex(0xC8D0DC);
             case DroneType.TeslaCoil: return Hex(0xF0F060);

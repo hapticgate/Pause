@@ -97,7 +97,18 @@ public static class DroneTypes
     public static readonly Combo[] AllCombos = Combos;
     public static Combo[] ActiveCombos { get { return Combos; } }
     // (every type behind the old flag is just in the roster now: the name stays for the drawing and the forms)
-    public static bool IsWave2(DroneType t) { return t >= DroneType.OrbitBlade; }
+    // (everything but the first slice: the wave-1 forms, the shot atoms and the three perks, and Deadeye)
+    public static bool IsWave2(DroneType t)
+    {
+        switch (t)
+        {
+            case DroneType.None: case DroneType.Gunner: case DroneType.Sweeper: case DroneType.Hunter:
+            case DroneType.Twin: case DroneType.Pierce: case DroneType.Split: case DroneType.Ricochet: case DroneType.Arc: case DroneType.Rapid:
+            case DroneType.BigShot: case DroneType.Crit: case DroneType.Overclock: case DroneType.Siphon: case DroneType.LuckyStar: case DroneType.Deadeye:
+                return false;
+        }
+        return true;
+    }
 
     static DroneType[] BuildPool()
     {

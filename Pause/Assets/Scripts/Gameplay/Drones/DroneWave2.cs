@@ -221,11 +221,23 @@ public static class DroneWave2Tuning
         new[] { "EVERY 4TH VOLLEY FIRES AGAIN AS A GHOST", "EVERY 4TH VOLLEY; ECHOES HIT FULL", "EVERY 3RD VOLLEY ECHOES", "ECHOES CARRY YOUR SHOT MODS", "EVERY 2ND VOLLEY ECHOES", "EVERY 2ND VOLLEY, MODS AND ALL" },
     };
 
+    // the row of a type in `lines` (written in the old wave-2 order: the retired Shield Warden and Medic keep their rows)
+    static int LineIndex(DroneType t)
+    {
+        switch (t)
+        {
+            case DroneType.OrbitBlade: return 0; case DroneType.Sentry: return 1; case DroneType.NovaPulse: return 2; case DroneType.MissilePod: return 4;
+            case DroneType.Lance: return 5; case DroneType.TeslaCoil: return 6; case DroneType.MineLayer: return 7; case DroneType.Magnet: return 8;
+            case DroneType.FrostRounds: return 10; case DroneType.Burn: return 11; case DroneType.Gravity: return 12; case DroneType.TimeShard: return 13; case DroneType.Echo: return 14;
+        }
+        return -1;
+    }
+
     public static string Line(DroneType t, int level)
     {
         // (the lines were written for L1..L5 + the Mastery: a level reads the line of the old step it plays as, DroneTypes.ToOld)
         int l = Mathf.Clamp(DroneTypes.ToOld(level), 1, DroneTypes.LegacyMax + 1) - 1;
-        int i = (int)t - (int)DroneType.OrbitBlade;
+        int i = LineIndex(t);
         if (i >= 0 && i < lines.Length) return lines[i][l];
         switch (t)
         {
