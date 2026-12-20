@@ -213,7 +213,7 @@ public static class ShotFeelTest
         for (int level = 1; level <= 4; level++)
         {
             string t = ShipWeaponUpgrades.StepText(Paragon, level);
-            ok &= (t.Contains("+1 DRONE") == (level >= 3)) && t.StartsWith(ShipWeaponUpgrades.Step(Paragon, level).label);
+            ok &= !t.Contains("+1 DRONE") && t.StartsWith(ShipWeaponUpgrades.Step(Paragon, level).label);
         }
         Check("Paragon colour text preserves weapon benefits and does not sell earned drone slots", ok && ShipWeaponUpgrades.StepText(Paragon, 4).Contains("-25%"));
     }

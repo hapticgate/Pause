@@ -274,9 +274,9 @@ public static class DroneTypes
         int l = L(level);
         switch (t)
         {
-            case DroneType.Gunner: return l <= 1 ? "STRAIGHT SHOTS UP ITS LANE" : "STRAIGHT SHOTS, FIRE RATE +" + Pct(DroneSquad.RateBonusAt(l)) + "%";
-            case DroneType.Sweeper: return l <= 1 ? "SHOTS FAN 25 DEG LEFT AND RIGHT" : "FANNED SHOTS, FIRE RATE +" + Pct(DroneSquad.RateBonusAt(l)) + "%";
-            case DroneType.Hunter: return l <= 1 ? "AIMS AT THE NEAREST ENEMY" : "AIMED SHOTS, FIRE RATE +" + Pct(DroneSquad.RateBonusAt(l)) + "%";
+            case DroneType.Gunner: return l <= 1 ? "STRAIGHT SHOTS UP ITS LANE" : "STRAIGHT SHOTS, FIRE RATE +" + Pct(DroneSquad.RunRateBonusAt(l)) + "%";
+            case DroneType.Sweeper: return l <= 1 ? "SHOTS FAN 25 DEG LEFT AND RIGHT" : "FANNED SHOTS, FIRE RATE +" + Pct(DroneSquad.RunRateBonusAt(l)) + "%";
+            case DroneType.Hunter: return l <= 1 ? "AIMS AT THE NEAREST ENEMY" : "AIMED SHOTS, FIRE RATE +" + Pct(DroneSquad.RunRateBonusAt(l)) + "%";
             case DroneType.Twin: return ShotAtomTuning.TwinShots[l] + " BULLETS A VOLLEY";
             case DroneType.Pierce: return "SHOTS PASS THROUGH " + ShotAtomTuning.PierceThrough[l] + (l == 1 ? " ENEMY" : " ENEMIES");
             case DroneType.Split: return "HITS BURST INTO " + ShotAtomTuning.SplitShards[l] + " SHARDS";

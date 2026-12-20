@@ -40,6 +40,8 @@ public static class DroneSquad
     public static float RateBonus(int slot) => RateBonusAt(CoreLevel(slot));
     // +25% fire rate a core level past 1; in a dust level-up run (L1..L7) a level is worth a third less (RunRateStep: L7 = +100%, what L5 was)
     public const float LegacyRateStep = .25f, RunRateStep = LegacyRateStep * 4f / (DroneTypes.MaxLevel - 1);
+    // The run step regardless of the flag: what the Atlas Log lines and the pick cards say (a real run is always on it)
+    public static float RunRateBonusAt(int level) => Mathf.Max(0, level - 1) * RunRateStep;
     public static float RateBonusAt(int coreLevel) => Mathf.Max(0, coreLevel - 1) * (RunLevel.Active ? RunRateStep : LegacyRateStep);
     public static void BeginRun(int startingSlots = -1)
     {

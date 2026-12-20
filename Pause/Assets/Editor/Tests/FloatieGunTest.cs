@@ -558,7 +558,7 @@ public static class FloatieGunTest
             ok &= !two.Contains("+1 FLOATIE") && two.StartsWith(ShipWeaponUpgrades.Step(ship, 2).label) &&
                   four.Contains("DRONE COOLDOWN") && four.Contains("-25%") && four.StartsWith(ShipWeaponUpgrades.Step(ship, 4).label);
             none &= ShipWeaponUpgrades.StepText(ship, 1) == ShipWeaponUpgrades.Step(ship, 1).label &&
-                    ShipWeaponUpgrades.StepText(ship, 3).StartsWith(ShipWeaponUpgrades.Step(ship, 3).label) && ShipWeaponUpgrades.StepText(ship, 3).Contains("+1 DRONE");
+                    ShipWeaponUpgrades.StepText(ship, 3) == ShipWeaponUpgrades.Step(ship, 3).label && !ShipWeaponUpgrades.StepText(ship, 3).Contains("+1 DRONE");
         }
         Check("colour steps retain their weapon benefits; final colour cuts drone cooldown without granting slots", ok);
         Check("step 1 keeps its weapon benefit and step 3 unlocks a second drone", none);

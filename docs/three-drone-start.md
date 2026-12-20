@@ -123,6 +123,10 @@ bullets (`ShotAtomTuning.MaxBullets`), orbit slots, marks and the HUD strip (`Sh
 the start picks reuse the pick popup's views. `ThreeDroneStartTest` steps a 5-drone squad and asserts no allocation per frame,
 and checks the popup layout at tall, wide, foldable-cover and short aspect ratios.
 
+## The dust level-ups kill-switch
+
+With `dust_levelup` off there are no start picks, so the legacy economy runs as before except that every ship now has 3 dormant slots at the start (the coins and recruits light them); the old 1 / 2 / 3 colour track is gone for everyone. This is a deliberate change of the kill-switch path, not a bug.
+
 ## Save compatibility
 
 Nothing new is saved. `limitDrones<id>` (0..2 bought) keeps its meaning (4 and 5 starting drones); the colours' old drone

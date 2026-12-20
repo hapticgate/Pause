@@ -70,7 +70,8 @@ public static class FloatieTuning
 
     public static string DockNote(int ship, int level)
     {
-        return level >= ShipWeaponUpgrades.MaxLevel ? "+1 DRONE, -25% DRONE CD" : level == 3 ? "+1 DRONE" : null;
+        // (no "+1 DRONE": the colours no longer unlock drones, every ship starts with three)
+        return level >= ShipWeaponUpgrades.MaxLevel ? "-25% DRONE CD" : null;
     }
 
     // The word the dock, the shop's offer and the Codex add to a step: what the floaties gain at that level (null: nothing).
@@ -78,7 +79,7 @@ public static class FloatieTuning
 
     public static string StepNote(int ship, int level)
     {
-        return level >= ShipWeaponUpgrades.MaxLevel ? "+1 DRONE, -25% DRONE COOLDOWN" : level == 3 ? "+1 DRONE" : null;
+        return level >= ShipWeaponUpgrades.MaxLevel ? "-25% DRONE COOLDOWN" : null;
     }
 }
 
