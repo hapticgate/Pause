@@ -217,7 +217,7 @@ public partial class MarketingRunner : MonoBehaviour
         ShopCatalog.ForceRestoreVisible = true;
         Action noop = () => { };
         ParagonPurchase.SetPrice("$4.99"); ParagonPurchase.LaunchFlow = noop;
-        RemoveAdsPurchase.SetPrice("$3.99"); RemoveAdsPurchase.LaunchFlow = noop;
+        RemoveAdsPurchase.SetPrice("$10.00"); RemoveAdsPurchase.LaunchFlow = noop;
         string[] packPrices = { "$3.99", "$9.99", "$19.99", "$99.99" };
         for (int i = 0; i < SupportPurchase.Packs.Length; i++)
         {

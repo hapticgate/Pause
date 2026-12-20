@@ -119,6 +119,6 @@ If ads misbehave after launch: ship a release with `Enabled = false` first (fast
 ## 8. Today's Play reality (2026-11-02)
 
 - The app is still **paid at USD 1.99** with no buyers (11 device acquisitions in 28 days, the only paid order refunded).
-- Already live in Play Console: the two new products (`me.hapticgate.pause.remove_ads`, USD 3.99 US; `stardust_6000`, USD 20.00 US) are Active in 174 regions, and the 2,500 and 850 packs are renamed "2,500 Star Dust" and "850 Star Dust" (prices unchanged). See the [tracker](ads-free-tracker.md) and [store-products-and-rewards.md](../store-products-and-rewards.md).
+- Already live in Play Console: the two new products (`me.hapticgate.pause.remove_ads`, USD 3.99 US at launch, USD 10.00 US since 2026-12-19; `stardust_6000`, USD 20.00 US) are Active in 174 regions, and the 2,500 and 850 packs are renamed "2,500 Star Dust" and "850 Star Dust" (prices unchanged). See the [tracker](ads-free-tracker.md) and [store-products-and-rewards.md](../store-products-and-rewards.md).
 - Outstanding: **real test purchases** of Remove Ads and a dust pack (purchase, acknowledge/consume, restore); product icons; pink-heart art on old packs; translations.
 - Not done and not in this PR: Data safety / ads / advertising ID changes, the AdMob consent message, `app-ads.txt` merge and verification, price change, any release.
