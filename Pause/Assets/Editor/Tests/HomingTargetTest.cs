@@ -77,7 +77,7 @@ public static class HomingTargetTest
         Check("a boss outside the view is not targeted and minions stay off-limits",
               list.Count == 0 && ShipTargets.NearestHoming(Vector3.zero, 0f, null) == null);
 
-        // the ship's own attack: the sentries shoot the boss, not the minion
+        // the ship's own attack: the Gold Warden's crown fires two other ships' ultimates; they may clear the minion too (area ultimates hit everything), the test only needs both to fly
         FreshScene();
         PlayerPrefs.SetInt("spawnShip", 7);
         var minion = Hazard(0f, 0f);
@@ -90,9 +90,9 @@ public static class HomingTargetTest
         var gun = ship.GetComponentInChildren<UltimateGun>();
         if (gun != null) gun.SendMessage("Awake");
         c.Runner.FireFree();
-        for (float t = 0f; t < 4f; t += .02f) c.Runner.Step(.02f);   // (the first bolt waits a 1 / .6 s gap)
-        Check("free sentries during a boss fight shoot at the boss and leave the minion alone",
-              c.Runner.SentryBolts > 0 && minion != null);
+        for (float t = 0f; t < 4f; t += .02f) c.Runner.Step(.02f);
+        Check("a free crown during a boss fight chains its quick ultimates without throwing (firings " + c.Runner.CrownFirings + ", free " + c.Runner.FreeFireCount + ", chain " + c.Runner.CrownFiredCount + ")",
+              c.Runner.CrownFirings == 1 && c.Runner.CrownFiredCount == ShipAttackRunner.CrownQuickCount && c.Runner.HasGuest(c.Runner.CrownFired(0)) && c.Runner.HasGuest(c.Runner.CrownFired(1)));
         c.SendMessage("OnDestroy");
         if (c.Runner != null) c.Runner.SendMessage("OnDestroy");
         if (c.Secret != null) c.Secret.SendMessage("OnDestroy");

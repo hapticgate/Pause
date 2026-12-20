@@ -11,8 +11,8 @@ using UnityEngine;
 //   Jade Phantom   FROST NOVA        level 2 CHILL: a shatter also chills what is just outside its splash (it stops
 //                                    for 1.5 s under a pale ice overlay, then thaws, no damage);
 //                                    level 4 DEEP CHILL: a wider chill that holds for 3 s.
-//   Gold Warden    WARDEN SENTRIES   level 2 PIERCE: a sentry bolt carries on to one more enemy near the one it hit;
-//                                    level 4 DRIFT: the sentries also drift along with the ship, and bolts carry on twice.
+//   (Gold Warden's sentry pierce / drift signatures went with its sentries ultimate, retired 2026-12-20: CROWN OF WARDENS,
+//    ShipAttacksCrown.cs. Its colours now raise the level its guest ultimates fly at.)
 //   Paranoid       ARCANE EYE        level 2 BIG BLAST: the detonation radius 1.2 -> 1.5; level 4 HUGE BLAST: 1.8
 //                                    (the burst drawing is sized to it).
 //   Saboteur       PROXIMITY MINES   level 2 BIG BLAST: the mine blast radius 1.1 -> 1.35;
@@ -44,17 +44,6 @@ public static class ShipSignatures2
     public static float ChillSecondsAt(int level) { return ChillSeconds[At(level)]; }
     public static bool ChillsAt(int level) { return ChillReachAt(level) > 0f; }
     public const float ChillOverlayAlpha = .5f;   // thin and low-glow
-
-    // ---------------------------------------------------------- Gold Warden
-
-    // How many more enemies a sentry bolt carries on to, by level, and how far it looks for the next one.
-    public static readonly int[] SentryPierce = { 0, 0, 1, 1, 2 };
-    public const float SentryPierceReach = 3f;
-    public static int SentryPierceAt(int level) { return SentryPierce[At(level)]; }
-    // From this level the sentries drift along with the ship, at most SentryDriftSpeed units a second.
-    public const int SentryDriftLevel = 4;
-    public const float SentryDriftSpeed = 2.4f;
-    public static bool SentriesDriftAt(int level) { return level >= SentryDriftLevel; }
 
     // ---------------------------------------------------------- Paranoid
 
@@ -195,51 +184,4 @@ public partial class ShipAttackRunner
         chilledCount = 0;
     }
 
-    // ============================================ WARDEN SENTRIES: PIERCE AND DRIFT (Gold Warden)
-
-    // The x of the first sentry still deployed (NaN when none): tests watch it drift.
-    public float FirstSentryX { get { return sentries != null && sentries[0].on ? sentries[0].to.x : float.NaN; } }
-
-    readonly List<GameObject> pierceSkip = new List<GameObject>(2);
-    public int PierceCount { get; private set; }   // bolts carried on to a second enemy (tests)
-
-    // A bolt just killed an ordinary enemy at `at`: if it still has pierce left it carries on to the nearest other
-    // ordinary enemy within reach (never a boss or an elite: their damage is not stacked), same weight.
-    void ContinueBolt(AttackRun run, Vector3 at, GameObject through, int pierceLeft, float weight)
-    {
-        if (pierceLeft <= 0 || bolts == null) return;
-        pierceSkip.Clear();
-        pierceSkip.Add(through);
-        var t = ShipTargets.Nearest(at, ShipSignatures2.SentryPierceReach, pierceSkip, true);
-        if (t == null || t.IsShotHitbox || IsSpecial(t.gameObject) || ShipAttackHits.AlreadyHit(t.gameObject)) return;
-        Bolt b = null;
-        for (int i = 0; i < bolts.Length; i++) if (!bolts[i].on) { b = bolts[i]; break; }
-        if (b == null) return;
-        Vector3 to = t.transform.position;
-        b.on = true;
-        b.run = run;
-        b.target = t.gameObject;
-        b.clear = t;
-        b.from = at;
-        b.t = 0f;
-        b.dur = Mathf.Max(.05f, Vector2.Distance(at, to) / SentryBoltSpeed);
-        b.weight = weight;
-        b.pierce = pierceLeft - 1;
-        b.sprite = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, at, Vector3.one * .7f, BoltAngle(at, to),
-            ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 70).Strip("attack_shot", 0, true);
-        PierceCount++;
-    }
-
-    // A drifting sentry (level 4) keeps its place relative to the ship: it slides toward where it would hover
-    // if the ship's sideways move since the deploy were added, at most SentryDriftSpeed, kept inside the view.
-    void DriftSentry(Sentry s, float dt)
-    {
-        Rect view = ShipTargets.View();
-        float want = Mathf.Clamp(s.home.x + (transform.position.x - s.anchorX), view.xMin + .8f, view.xMax - .8f);
-        float x = Mathf.MoveTowards(s.to.x, want, ShipSignatures2.SentryDriftSpeed * dt);
-        if (Mathf.Approximately(x, s.to.x)) return;
-        s.to.x = x;
-        if (s.sprite != null && s.sprite.Active) s.sprite.Body.position = s.to;
-        if (s.turret != null) s.turret.SetPosition(s.to);
-    }
 }

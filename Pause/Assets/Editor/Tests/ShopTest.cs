@@ -305,8 +305,7 @@ public static class ShopTest
 
         int poor = 7;
         PlayerPrefs.DeleteKey("boughtship" + poor);
-        PlayerPrefs.SetString("boughtship2", "True");   // Gold Warden opens at 4 owned ships (ShipUnlocks)
-        PlayerPrefs.SetString("boughtship3", "True");
+        foreach (int own in new[] { 2, 3, 4, 5, 8, 10 }) PlayerPrefs.SetString("boughtship" + own, "True");   // Gold Warden opens at 7 owned ships (ShipUnlocks): the starter + these six
         PlayerPrefs.SetFloat("PlayerCurrecny", 100f);
         dock.Select(poor);
         // Since 2026-12-08 a ship the player can't afford opens straight on GET STAR DUST, never a greyed BUY

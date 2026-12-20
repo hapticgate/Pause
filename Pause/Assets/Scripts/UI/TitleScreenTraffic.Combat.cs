@@ -11,11 +11,11 @@ using UnityEngine.UI;
 // comet streaks, chain lightning, the fireball, the rail, javelins from
 // above, the blowtorch cone, seeker eyes, the ricochet star, the gatling,
 // the tractor beam, the feather fan, the shell disc, the ion laser's sweep,
-// the frost nova's ring, two warden sentry turrets, the nuke -- no slow motion,
+// the frost nova's ring, the Warden's crown flare, the nuke -- no slow motion,
 // Time.timeScale is never touched). Every drawing is the ship's own (WeaponArt shots,
 // ShipFxArt attack loops and bursts, WeaponStyleTable colours), scaled to
 // the layer; ShipFxArt.UltimateCell is the one table of which strip each part draws (the Arcane Eye's marks,
-// the sentries' and chain spark's shots, the nuke's shockwave and mushroom), shared with gameplay's art. None of gameplay's attack runner, attack pools, target lists
+// the chain spark's shots, the nuke's shockwave and mushroom), shared with gameplay's art. None of gameplay's attack runner, attack pools, target lists
 // or hit routing is used: nothing here scores, unlocks, pays out, buzzes or
 // needs a gameplay object. At most MaxUlts play at once.
 //

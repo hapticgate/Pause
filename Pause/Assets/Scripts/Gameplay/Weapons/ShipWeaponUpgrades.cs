@@ -58,6 +58,12 @@ public static class ShipWeaponUpgrades
         return new WeaponStep { cooldownCut = cut, label = "-" + Mathf.RoundToInt(cut * 100f) + "% COOLDOWN + " + extra };
     }
 
+    // A Gold Warden colour: a cooldown cut, and (usually) one more ultimate in the crown's chain.
+    static WeaponStep Crown(float cut, bool addsUltimate)
+    {
+        return new WeaponStep { cooldownCut = cut, shots = addsUltimate ? 1 : 0, label = "-" + Mathf.RoundToInt(cut * 100f) + "% COOLDOWN" + (addsUltimate ? ", +1 ULTIMATE" : "") };
+    }
+
     static WeaponStep Up(string label, int shots = 0, int maxHits = 0, float duration = 0f,
                          float range = 0f, float width = 0f, float speed = 0f)
     {
@@ -84,7 +90,7 @@ public static class ShipWeaponUpgrades
         /*  4 Crimson Halo */ new[] { Cd(.15f), Up("WIDER RAIL", width: .14f), Cd(.20f, ShipSignatures.HaloPierceNote), Up("+2 SIDE RAILS", shots: 2) },
         /*  5 Ion Lancer   */ new[] { Up("LONGER SWEEP", duration: .3f), Cd(.15f), Up("+1 PASS", shots: 1), Cd(.20f, ShipSignatures.IonCrossNote) },
         /*  6 Jade Phantom */ new[] { Up("SHATTER SPLASH", width: .8f), ShipSignatures2.Tag(Cd(.15f), "CHILL"), Up("BIGGER SPLASH", width: .4f), ShipSignatures2.Tag(Cd(.20f), "DEEP CHILL") },
-        /*  7 Gold Warden  */ new[] { Up("+1 SENTRY", shots: 1), ShipSignatures2.Tag(Cd(.15f), "PIERCE"), Up("LONGER SENTRIES", duration: 3f), ShipSignatures2.Tag(Cd(.20f), "DRIFT") },
+        /*  7 Gold Warden  */ new[] { Crown(.08f, true), Crown(.09f, true), Crown(.09f, false), Crown(.09f, true) },   // CROWN OF WARDENS: 2 -> 3 -> 4 -> 4 -> 5 ultimates a chain (shots; ShipAttacksCrown.cs); the borrowed ultimates also fly at the Warden's level; cuts total .35 as before
         /*  8 Lightning    */ new[] { Up("+1 JAVELIN", shots: 1), Cd(.15f), Up("+1 JAVELIN", shots: 1), Cd(.20f) },   // 3 -> 4 -> 5 lanes (SkyJavelinLanes)
         /*  9 Ligher       */ new[] { Up("LONGER BURN", duration: BlowtorchStepSeconds), Cd(.15f), Up("BIGGER, LONGER FLAME", duration: BlowtorchStepSeconds, range: .6f, width: 6f), Cd(.20f) },
         /* 10 Paranoid     */ new[] { Up("+1 MARK", shots: 1), ShipSignatures2.Tag(Cd(.15f), "BIG BLAST"), Up("+1 MARK", shots: 1), ShipSignatures2.Tag(Cd(.20f), "HUGE BLAST") },
@@ -148,7 +154,7 @@ public static class ShipWeaponUpgrades
     // The starter's ultimate charges 40% faster than the track says, at every level (applied after the track's cuts).
     public const float StarterCooldownScale = .6f;
     // The quick one-moment strikes (Crimson Halo 4, Ion Lancer 5, Lightning 8, Volt Viper 2) charge 25% faster at every level:
-    // a single instant hit feels rare at 30-60 s. Lasting effects (sentries, blowtorch, mines...) keep 1, and Solar Fang and
+    // a single instant hit feels rare at 30-60 s. Lasting effects (blowtorch, mines...) keep 1, and Solar Fang and
     // Paragon stay unchanged for balance.
     public const float QuickStrikeCooldownScale = .75f;
 

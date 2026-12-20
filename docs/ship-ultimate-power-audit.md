@@ -10,7 +10,7 @@ One ultimate cast against a stationary, unlimited-health boss at near (0, -1) an
 | 04 | 10 | Crimson Halo | 11,100 | RAIL GUN | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |
 | 05 | 13 | Ion Lancer | 16,100 | ION LASER | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |
 | 06 | 14 | Jade Phantom | 22,200 | FROST NOVA | 1/1 → 1/1 | 45 → 29.25 s | 1.33 → 2.05 |
-| 07 | 15 | Gold Warden | 29,250 | WARDEN SENTRIES | 3/2 → 3.86/1.93 | 45 → 29.25 s | 4 → 7.93 |
+| 07 | 15 | Gold Warden | 29,250 | CROWN OF WARDENS (sentry-era numbers below) | 3/2 → 3.86/1.93 | 45 → 29.25 s | 4 → 7.93 |
 | 08 | 3 | Lightning | 1,200 | SKY JAVELINS | 0.33/0.33 → 0.33/0.33 | 45 → 29.25 s | 0.44 → 0.68 |
 | 09 | 4 | Ligher | 5,000 | BLOWTORCH | 4.8/0 → 7.4/0 | 45 → 29.25 s | 6.4 → 15.18 |
 | 10 | 5 | Paranoid | 6,100 | ARCANE EYE | 0.25/0.25 → 0.17/0.17 | 45 → 29.25 s | 0.33 → 0.34 |
@@ -38,7 +38,7 @@ Solar Fang's wave is thicker (0.7 → 1.0) and faster (5 → 6 units/second). It
 - **Neon Comet / Volt Viper:** keep their approachable baseline. Extra streaks and jumps improve coverage, but a small per-tier boss-damage floor would make colour purchases affect a single target too.
 - **Solar Fang:** the implemented wave change now supplies clear direct growth. Compare its faster screen sweep and three-heart full volley against actual boss fights before raising it again.
 - **Crimson Halo / Ion Lancer / Jade Phantom:** most single-target growth still comes from cooldown; add explicit damage milestones alongside wider rails, extra passes, and utility rather than quietly dividing the same total.
-- **Gold Warden:** preserve long-lived sentry identity. Its target distance and projectile travel time change how much of a deployment connects. Consider a minimum full-tier cast value so an upgrade does not lose output in a fixed-distance benchmark.
+- **Gold Warden:** (retired sentries note, 2026-12-20: CROWN OF WARDENS replaced them; see UltimateAudit.CrownLead.) Old note: preserve long-lived sentry identity. Its target distance and projectile travel time change how much of a deployment connects. Consider a minimum full-tier cast value so an upgrade does not lose output in a fixed-distance benchmark.
 - **Lightning:** the centre lane still contributes only about one-third heart against a small central target even when more lanes unlock. Keep the wide coverage, but consider raising each javelin to a quarter-based damage schedule and increasing the centre lane at milestones.
 - **Ligher:** it already has high output when close; range is the tradeoff. Avoid a raw buff based on its far-target zero. Give range/uptime upgrades clear visuals and compare risk-adjusted live results.
 - **Paranoid:** additional marks dilute the per-mark share against a lone target. Retain crowd coverage while adding a single-target minimum; this is a strong candidate for a focused correction.

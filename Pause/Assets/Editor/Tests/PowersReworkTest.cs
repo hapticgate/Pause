@@ -10,7 +10,7 @@ using UnityEngine;
 //   4 Crimson Halo  Capacitor Dump: fires the rail gun at once (3+ targets, any charge)
 //   5 Ion Lancer    Ion Battery: +2 pauses at <= 2 pauses; ION LASER (a sweeping beam)
 //   6 Jade Phantom  Phase Cloak: 4 s ghosted hull (passes through hazards, see CloakShieldTest); FROST NOVA
-//   7 Gold Warden   Gold Magnet: 5 s pull and dust x2; WARDEN SENTRIES
+//   7 Gold Warden   Gold Magnet: 5 s pull and dust x2; CROWN OF WARDENS
 //   16 Paragon      NUKE and its mini-warheads
 //
 // Batch 2, ships 8-15:
@@ -54,9 +54,8 @@ public static class PowersReworkTest
         PhaseCloakGhostsTheHull();
         FrostNovaFreezesAndShatters();
         GoldMagnetDoublesDust();
-        SentryDamageFollowsTheTuning();
-        SentriesDeployAndShoot();
-        SentryKillsScoreHalf();
+        CrownSetPicking();
+        CrownChainsUltimates();
         SentriesIgnoreScenery();
         NukeDetonatesWithAShockwave();
         ThunderclapKills();
@@ -576,121 +575,131 @@ public static class PowersReworkTest
         Object.DestroyImmediate(rock);
     }
 
-    // The Warden's bolts follow its tuning: a pod fires round(rate x life) bolts that together deal WardenSentryDps x life, so
-    // its damage per second is WardenSentryDps at any rate or life (the top level's 7.8 s, a free shot's 3 s) -- no fixed
-    // per-pod budget squeezed into fewer, heavier bolts.
-    static void SentryDamageFollowsTheTuning()
+    // CROWN OF WARDENS: the set picker. Distinct, from the pool only, never the previous set, deterministic for a seed, wraps only when the
+    // pool is shorter than the count.
+    static void CrownSetPicking()
     {
-        bool ok = true;
-        string worst = "";
-        float[] rates = { .6f, 1f, 1.5f };
-        float[] lives = { 6f, 7.8f, 3f, 12f };
-        foreach (float r in rates)
-            foreach (float life in lives)
+        var all = new int[32];
+        int nAll = 0;
+        foreach (int id in ShipId.All) if (id != 7) all[nAll++] = id;
+        Check("the full pool is the 15 other ships (never the Gold Warden)", nAll == 15);
+        var ids = new int[ShipAttackRunner.CrownMaxCount];
+        foreach (int count in new[] { 2, 3, 4, 5 })
+        {
+            uint rng = 12345u + (uint)count;
+            int prev = 0;
+            bool distinct = true, noRepeat = true, neverSelf = true, inPool = true;
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 1500; i++)
             {
-                int n = ShipLoadoutTable.WardenBoltsPerSentry(r, life);
-                float total = n * ShipLoadoutTable.WardenBoltWeight(r, life);
-                float dps = total / life;
-                bool good = n == Mathf.RoundToInt(r * life) && Mathf.Abs(total - ShipLoadoutTable.WardenSentryDps * life) < 1e-4f &&
-                            Mathf.Abs(dps - ShipLoadoutTable.WardenSentryDps) < 1e-5f && (n - .5f) / r <= life + 1e-4f;
-                if (!good) { ok = false; worst = r + "/s x " + life + " s: " + n + " bolts, " + total.ToString("0.000"); }
+                ShipAttackRunner.PickCrownSet(ref rng, prev, count, ids, all, nAll);
+                for (int a = 0; a < count; a++)
+                {
+                    neverSelf &= ids[a] != 7;
+                    inPool &= System.Array.IndexOf(all, ids[a], 0, nAll) >= 0;
+                    seen.Add(ids[a]);
+                    for (int b = a + 1; b < count; b++) distinct &= ids[a] != ids[b];
+                }
+                int mask = ShipAttackRunner.CrownMask(ids, count);
+                noRepeat &= mask != prev;
+                prev = mask;
             }
-        Check("a pod's damage per second is WardenSentryDps (" + ShipLoadoutTable.WardenSentryDps + ") and its total dps x life, at every rate and life " + worst, ok);
-        var top = ShipWeaponUpgrades.LoadoutAt(7, ShipWeaponUpgrades.MaxLevel);
-        float topHits = 4 * ShipLoadoutTable.WardenSentryDps * top.duration;
-        Check("the top level's deployment: 4 pods x " + top.duration + " s = " + topHits.ToString("0.00") + " hits (" +
-              (topHits * ShipAttackHits.UltimateBossDamageScale).ToString("0.00") + " boss hearts), about 2 (at most " + UltimateAudit.WardenBossHeartsMax + ")",
-              top.shots == 4 && topHits * ShipAttackHits.UltimateBossDamageScale <= UltimateAudit.WardenBossHeartsMax &&
-              topHits * ShipAttackHits.UltimateBossDamageScale >= 1.9f &&
-              Mathf.Abs(UltimateAudit.WardenDeploymentHits - topHits) < 1e-3f);
+            Check(count + " ultimates, 1500 picks: all different, never the Warden, always from the pool", distinct && neverSelf && inPool);
+            Check(count + " ultimates, 1500 picks: never the same set twice running", noRepeat);
+            Check(count + " ultimates, 1500 picks: every ship turns up (" + seen.Count + ")", seen.Count == 15);
+        }
+        uint r1 = 99u, r2 = 99u;
+        var s1 = new int[5]; var s2 = new int[5];
+        ShipAttackRunner.PickCrownSet(ref r1, 0, 5, s1, all, nAll);
+        ShipAttackRunner.PickCrownSet(ref r2, 0, 5, s2, all, nAll);
+        bool same = true;
+        for (int i = 0; i < 5; i++) same &= s1[i] == s2[i];
+        Check("the same seed rolls the same chain", same);
+        // a short owned pool: only owned ships; a pool smaller than the count wraps and repeats
+        var owned = new[] { 1, 4, 9 };
+        var r3 = 7u;
+        var s3 = new int[5];
+        ShipAttackRunner.PickCrownSet(ref r3, 0, 5, s3, owned, 3);
+        bool onlyOwned = true;
+        var firstThree = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < 5; i++) { onlyOwned &= System.Array.IndexOf(owned, s3[i]) >= 0; if (i < 3) firstThree.Add(s3[i]); }
+        Check("a pool of 3 fires all 3 owned ships first, then wraps (only then can a ship repeat)", onlyOwned && firstThree.Count == 3 && s3[3] == s3[0] && s3[4] == s3[1]);
+        // the pool reads the player's ships
+        using (new TestHarness.Sandbox())
+        {
+            DeveloperUnlocks.SetEnabled(false);
+            for (int id = 1; id < shopingShips.RosterTotal; id++) PlayerPrefs.DeleteKey(ShipId.OwnedKey(id));
+            PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
+            var pool = new int[32];
+            int none = ShipAttackRunner.CrownPoolInto(pool);
+            Check("fewer than 2 ships owned: the crown falls back to every ship (" + none + ")", none == 15);
+            foreach (int id in new[] { 2, 3, 4, 5, 8, 9, 10 }) PlayerPrefs.SetString(ShipId.OwnedKey(id), "True");
+            int seven = ShipAttackRunner.CrownPoolInto(pool);
+            bool ownedOnly = true;
+            for (int i = 0; i < seven; i++) ownedOnly &= ShipId.IsOwned(pool[i]) && pool[i] != 7;
+            Check("8 ships owned: the pool is those 8 (" + seven + "), never the Warden", seven == 8 && ownedOnly);
+            Check("the dock says how many: " + DockPopup.CrownPoolText(), DockPopup.CrownPoolText() == "CROWN POOL: 8 SHIPS");
+            PlayerPrefs.SetString(ShipId.OwnedKey(6), "True");
+            Check("unlocking another ship adds its ultimate", ShipAttackRunner.CrownPoolCount() == 9);
+        }
     }
 
-    static void SentriesDeployAndShoot()
+    // The Gold Warden flies CROWN OF WARDENS: the count follows its colours (2, 3, 4, 4, 5), the chain fires BACK TO BACK, every ultimate
+    // is a different ship's, a fresh set each firing.
+    static void CrownChainsUltimates()
     {
-        FreshScene();
-        var gold = Ship(7);
-        var l = gold.Loadout;
-        Check("Gold Warden flies 3 sentries for 10 s (1.3.0; was 6 after the nerf, 12 before) at .7 shots a second (was .6, 1.5 before)",
-              l.attack == ShipAttack.WardenSentries && l.shots == 3 && Mathf.Approximately(l.duration, ShipLoadoutTable.WardenSentryBaseLifetime) && Mathf.Approximately(l.duration, 10f)
-              && Mathf.Approximately(ShipLoadoutTable.WardenSentryLifetime, 10f) && Mathf.Approximately(l.speed, .7f));
-        Check("its ultimate charges 1 s sooner (1.3.0): a flat " + ShipWeaponUpgrades.CooldownSecondsCut(7) + " s off, no other ship's",
-              ShipWeaponUpgrades.CooldownSecondsCut(7) == 1f && ShipWeaponUpgrades.CooldownSecondsCut(1) == 0f && ShipWeaponUpgrades.CooldownSecondsCut(6) == 0f);
-        var fake = Hazard(0f, 3f).GetComponent<ClearTarget>().gameObject.AddComponent<FakeBoss>();
-        gold.Runner.Fire();
-        Steps(gold.Runner, .1f);
-        Check("they launch from the ship, and the slow motion waits for them", gold.Runner.SentriesNow == 3 && gold.Runner.CinematicHold);
-        Steps(gold.Runner, 1f);
-        Check("once deployed the slow motion no longer needs the attack", !gold.Runner.CinematicHold && gold.Runner.ActiveRuns == 1);
-        Steps(gold.Runner, 13f);
-        // 3 pods x round(.7 a second x 10 s) = 3 x 7 = 21 bolts (1.3.0; was 3 x round(.6 x 6) = 12; before the nerf 3 x 18)
-        int perPod = ShipLoadoutTable.WardenBoltsPerSentry(.7f, 10f);
-        Check("they shoot every bolt of their life, then fold away (" + gold.Runner.SentryBolts + " bolts, " + perPod + " a pod)",
-              gold.Runner.SentriesNow == 0 && gold.Runner.ActiveRuns == 0 && perPod == 7 && gold.Runner.SentryBolts == 3 * perPod);
-        // one deployment's total is its documented share: pods x WardenSentryDps x life (3 x .0513 x 10 = 1.54 hits, as before 1.3.0)
-        float share = 3f * ShipLoadoutTable.WardenSentryDps * 10f;
-        Check("level 0's documented share is 1.54 hits (" + share.ToString("0.000") + ")", Mathf.Abs(share - 1.539f) < .001f);
-        Check("a deployment deals 3 pods x dps x life = " + share.ToString("0.00") + " hits (" + fake.weight.ToString("0.000") + " over " + fake.hits + " bolts)",
-              fake.hits == 3 * perPod && Mathf.Abs(fake.weight - share) < .01f);
-        Object.DestroyImmediate(fake.gameObject);
-
-        // a bolt kills an ordinary target in range
-        var t = Hazard(0f, 3.5f);
-        gold.Runner.Fire();
-        Steps(gold.Runner, 2.9f);   // (the first bolt waits half a gap, .5 / .6 s, once the pods have unfolded)
-        Check("a sentry's bolt kills a target in range", !Alive(t));
-        Steps(gold.Runner, 7f);
-        Check("upgrade: a fourth sentry at the top level", ShipWeaponUpgrades.LoadoutAt(7, 1).shots == 4);
-        Teardown(gold);
-    }
-
-    // The Warden nerf: an enemy a sentry bolt kills scores half its kill points (before the multipliers, at least 1); the
-    // same enemy killed by the gun or by another ultimate (the nuke) pays in full.
-    static int KillPoints(System.Func<GameObject, bool> kill)
-    {
-        RunScore.EndRun(RunScore.RunId);
-        RunScore.BeginRun(true, true);
-        long before = RunScore.Parts.kills;
-        var t = Hazard(0f, 3.5f);
-        bool killed = kill(t);
-        int got = (int)(RunScore.Parts.kills - before);
-        if (t != null) Object.DestroyImmediate(t);
-        RunScore.EndRun(RunScore.RunId);
-        return killed ? got : -1;
-    }
-
-    static void SentryKillsScoreHalf()
-    {
-        Check("the half-score constant is .5", Mathf.Approximately(ShipLoadoutTable.WardenSentryScoreScale, .5f));
-        Check("sentry points: half, rounded, at least 1 (10 -> 5, 7 -> 4, 1 -> 1, 0 -> 0)",
-              RunScore.SentryPoints(10) == 5 && RunScore.SentryPoints(7) == 4 && RunScore.SentryPoints(1) == 1 && RunScore.SentryPoints(0) == 0);
-        try
+        Check("the crown chains 2, 3, 4, 4, 5 ultimates by colour level",
+              ShipAttackRunner.CrownCountAtLevel(0) == 2 && ShipAttackRunner.CrownCountAtLevel(1) == 3 && ShipAttackRunner.CrownCountAtLevel(2) == 4 &&
+              ShipAttackRunner.CrownCountAtLevel(3) == 4 && ShipAttackRunner.CrownCountAtLevel(4) == 5);
+        Check("the steps say +1 ULTIMATE (and the one without says only its cooldown)",
+              ShipWeaponUpgrades.Step(7, 1).label.Contains("+1 ULTIMATE") && ShipWeaponUpgrades.Step(7, 2).label.Contains("+1 ULTIMATE") &&
+              !ShipWeaponUpgrades.Step(7, 3).label.Contains("ULTIMATE") && ShipWeaponUpgrades.Step(7, 4).label.Contains("+1 ULTIMATE"));
+        foreach (int level in new[] { 0, 4 })
         {
             FreshScene();
-            int gun = KillPoints(t => { RunScore.OnKill(t); return true; });   // the same enemy, a normal kill
-            int flagged = KillPoints(t =>
-            {
-                ShipAttackHits.SentryBoltHit = true;
-                try { RunScore.OnKill(t); } finally { ShipAttackHits.SentryBoltHit = false; }
-                return true;
-            });
-            Check("a sentry kill pays half a normal kill of the same enemy (" + flagged + " vs " + gun + ")",
-                  gun > 1 && flagged > 0 && flagged < gun && Mathf.Abs(flagged - gun * .5f) <= Mathf.Max(1f, gun * .05f));
-
-            // the real path: a Warden bolt's kill scores the halved points, the flag is down again afterwards
-            FreshScene();
+            PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, level == 0 ? 0 : 1);   // developer mode: every ship owned and the top level
             var gold = Ship(7);
-            int sentry = KillPoints(t => { gold.Runner.Fire(); Steps(gold.Runner, 2.9f); return !Alive(t); });
-            Check("a Warden sentry's real kill scores half (" + sentry + " vs " + gun + ")", sentry == flagged && !ShipAttackHits.SentryBoltHit);
+            var l = gold.Loadout;
+            int count = ShipAttackRunner.CrownCountAtLevel(level);
+            Check("Gold Warden flies CROWN OF WARDENS, a cinematic top-tier attack", l.attack == ShipAttack.CrownOfWardens && l.IsTopTier && l.attackName == "CROWN OF WARDENS");
+            gold.Runner.SeedCrown(777u);
+            gold.Runner.Fire();
+            Steps(gold.Runner, .1f);
+            int total = gold.Runner.CrownFiredCount;
+            Check("level " + level + ": the chain is " + total + " ultimates", total == count);
+            int started = 0;
+            for (int i = 0; i < total; i++) if (gold.Runner.HasGuest(gold.Runner.CrownFired(i)) && gold.Runner.GuestRunner(gold.Runner.CrownFired(i)).ActiveRuns > 0) started++;
+            Check("BACK TO BACK: only the first ultimate has gone at 0.1 s (" + started + " of " + total + " playing)", started == 1);
+            Check("the cinematic hold is on while the chain is still going", gold.Runner.CinematicHold);
+            Steps(gold.Runner, ShipAttackRunner.CrownGap * (total - 1) + .2f);
+            Check("...and over once the last ultimate has gone (the guests play out on their own)", !gold.Runner.CinematicHold);
+            int later = 0;
+            for (int i = 0; i < total; i++) if (gold.Runner.HasGuest(gold.Runner.CrownFired(i))) later++;
+            Check("by " + (ShipAttackRunner.CrownGap * (total - 1) + .3f).ToString("0.0") + " s every one of the " + total + " has been started (" + later + " guests made)", later == total);
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < total; i++) seen.Add(gold.Runner.CrownFired(i));
+            Check("every ultimate of the chain is a different ship, never the Warden", seen.Count == total && !seen.Contains(7));
+            Check("each guest flies the lender's own attack at the Warden's level",
+                  gold.Runner.GuestRunner(gold.Runner.CrownFired(0)).Loadout.attack == ShipLoadoutTable.AttackFor(gold.Runner.CrownFired(0)));
+            Check("a guest reads the Warden's nose, not an unset offset", gold.Runner.GuestRunner(gold.Runner.CrownFired(0)).NoseOffsetForTests > 0f);
+            Steps(gold.Runner, 10f);
+            Check("it ends once the whole chain has played out", gold.Runner.ActiveRuns == 0 && !gold.Runner.GuestsBusy);
+            int mask1 = 0;
+            for (int i = 0; i < total; i++) mask1 |= 1 << gold.Runner.CrownFired(i);
+            gold.Runner.Fire();
+            Steps(gold.Runner, .1f);
+            int mask2 = 0;
+            for (int i = 0; i < gold.Runner.CrownFiredCount; i++) mask2 |= 1 << gold.Runner.CrownFired(i);
+            Check("the next firing rolls a different set (" + gold.Runner.CrownFirings + " firings)", mask2 != mask1 && gold.Runner.CrownFirings == 2);
+            Steps(gold.Runner, 10f);
+            bool freed = gold.Runner.FireFree();
+            Steps(gold.Runner, 4f);
+            Check("a red atom's free shot chains " + ShipAttackRunner.CrownQuickCount + " (" + gold.Runner.CrownFiredCount + ")", freed && gold.Runner.CrownFiredCount == ShipAttackRunner.CrownQuickCount && gold.Runner.CrownFirings == 3);
+            gold.Runner.StopAll();
+            Check("StopAll stops the guests", !gold.Runner.GuestsBusy && gold.Runner.ActiveRuns == 0);
             Teardown(gold);
-
-            // another ultimate: the nuke's kill pays in full
-            FreshScene();
-            var p = Ship(16);
-            int nuke = KillPoints(t => { t.transform.position = Vector3.zero; p.Runner.Fire(); Steps(p.Runner, 1.4f); return !Alive(t); });
-            Check("another ultimate (the nuke) kills for full points (" + nuke + " vs " + gun + ")", nuke == gun);
-            Teardown(p);
         }
-        finally { ShipAttackHits.SentryBoltHit = false; RunScore.EndRun(RunScore.RunId); }
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
     }
 
     static void NukeDetonatesWithAShockwave()
@@ -959,16 +968,6 @@ public static class PowersReworkTest
         Check("the nuke ring starts at full strength", Mathf.Approximately(ShipAttackRunner.NukeRingAlpha(0f), 1f));
         Check("and is capped thin at the full radius", ShipAttackRunner.NukeRingAlpha(1f) <= .31f && ShipAttackRunner.NukeRingAlpha(1f) > 0f);
         Check("the ion beam is drawn thicker than before", ShipAttackRunner.IonBeamDrawThick > .9f);
-        // sentries deploy closer but acquire from where they used to (reach up the screen unchanged)
-        for (int n = 1; n <= 4; n++)
-            for (int i = 0; i < n; i++)
-            {
-                var near = ShipAttackRunner.SentryPoint(i, n, Vector3.zero, new Rect(-20f, -20f, 40f, 40f));
-                float k = i - (n - 1) * .5f;
-                float edge = 1f - Mathf.Abs(k) / Mathf.Max(1f, (n - 1) * .5f);
-                float old = 3.4f + 1.4f * edge;
-                Check("sentry " + i + "/" + n + " keeps its old acquisition height", Mathf.Abs(near.y + ShipAttackRunner.SentryAcquireLift(i, n) - old) < .001f);
-            }
         // a recycled sprite is told apart by its generation
         var sprite = AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, 1, Vector3.zero, Vector3.one, 0f, ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 1);
         int gen = sprite.Generation;
@@ -1227,7 +1226,7 @@ public static class PowersReworkTest
         Check("Ion Battery fires at 2 pauses", ShipLoadoutTable.TriggerLine(ShipLoadoutTable.For(5)) == "down to 2 pauses");
         Check("the three top-tier attacks are described",
               ShipLoadoutTable.For(5).attackName == "ION LASER" && ShipLoadoutTable.For(6).attackName == "FROST NOVA" &&
-              ShipLoadoutTable.For(7).attackName == "WARDEN SENTRIES" && all.Contains("sweeps") && all.Contains("freezes") && all.Contains("sentry"));
+              ShipLoadoutTable.For(7).attackName == "CROWN OF WARDENS" && all.Contains("sweeps") && all.Contains("freezes") && all.Contains("2 to 5 random ultimates"));
         Check("Gold Magnet says double", all.Contains("worth double"));
         string b2 = "";
         for (int id = 8; id <= 15; id++) b2 += CodexCatalogue.LoadoutLore(id) + "\n";

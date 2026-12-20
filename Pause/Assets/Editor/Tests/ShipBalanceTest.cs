@@ -95,9 +95,35 @@ public static class ShipBalanceTest
               ShipId.NameOf(next) + " " + other.ToString("0.000") + ")", UltimateAudit.RankWithout(warden, UltimateAudit.Excluded) == 1);
         Check("...by a clear margin (" + ((lead - 1f) * 100f).ToString("0") + "%, at least " + ((UltimateAudit.WardenLeadMin - 1f) * 100f).ToString("0") + "%)",
               lead >= UltimateAudit.WardenLeadMin);
-        Check("...but a top-level deployment takes at most " + UltimateAudit.WardenBossHeartsMax + " boss hearts (" +
+        Check("...but a top-level Crown firing takes at most " + UltimateAudit.WardenBossHeartsMax + " boss hearts (" +
               UltimateAudit.BossHeartsPerFiring(warden).ToString("0.00") + ")",
               UltimateAudit.BossHeartsPerFiring(warden) <= UltimateAudit.WardenBossHeartsMax + 1e-4f);
+
+        // CROWN OF WARDENS (user, 2026-12-20): a chain of n takes CrownLead(n) x the best single ultimate off a boss and clears the same
+        // lead: 1.15x with 2 ultimates, 1.6x with the full 5; every lender's guest scale is inside its clamp and puts ANY set of n on the
+        // same total.
+        Check("the crown's lead is 1.15x with 2 ultimates and 1.6x with 5 (1.1 - 1.3x at the base, a big payoff at full)",
+              Mathf.Abs(UltimateAudit.CrownLead(2) - 1.15f) < 1e-3f && Mathf.Abs(UltimateAudit.CrownLead(5) - 1.6f) < 1e-3f &&
+              UltimateAudit.CrownLead(3) > UltimateAudit.CrownLead(2) && UltimateAudit.CrownLead(4) > UltimateAudit.CrownLead(3));
+        float bestBoss = UltimateAudit.BestSingleBossPerMinute, crownBoss = UltimateAudit.BossHeartsPerMinute(warden);
+        float bestClear = UltimateAudit.BestSingleClearPerMinute, crownClear = UltimateAudit.ClearPerMinute(warden);
+        Debug.Log("[SB] Crown (5 ultimates): " + crownBoss.ToString("0.00") + " boss hearts/min vs best single " + bestBoss.ToString("0.00") + " (" + (crownBoss / bestBoss).ToString("0.00") +
+                  "x), clear " + crownClear.ToString("0.0") + " vs " + bestClear.ToString("0.0") + ", chain " + UltimateAudit.CrownBossHearts(5).ToString("0.00") + " hearts a firing");
+        Check("at full upgrade the chain takes ~1.6x the best single ultimate off a boss (" + (crownBoss / bestBoss).ToString("0.00") + "x)",
+              Mathf.Abs(crownBoss / bestBoss - 1.6f) < .05f);
+        Check("...and clears ~1.6x the best single (" + (crownClear / bestClear).ToString("0.00") + "x)", Mathf.Abs(crownClear / bestClear - 1.6f) < .05f);
+        bool scales = true, sums = true;
+        foreach (int count in new[] { 2, 3, 4, 5 })
+            foreach (int id in ShipId.All)
+            {
+                if (id == warden) continue;
+                float s = UltimateAudit.CrownGuestScale(id, count);
+                scales &= s >= UltimateAudit.CrownScaleMin - 1e-4f && s <= UltimateAudit.CrownScaleMax + 1e-4f;
+                bool clamped = s <= UltimateAudit.CrownScaleMin + 1e-4f || s >= UltimateAudit.CrownScaleMax - 1e-4f;
+                if (!clamped) sums &= Mathf.Abs(s * UltimateAudit.BossHeartsPerFiring(id) * count - UltimateAudit.CrownBossHearts(count)) < 1e-3f;
+            }
+        Check("every guest's boss scale sits inside its clamp, at every chain length", scales);
+        Check("every unclamped guest lands 1/n of the chain's boss hearts, so any set of n totals the same", sums);
         Check("the Dove's gust is held to its cap (" + UltimateAudit.BossHeartsPerFiring(14).ToString("0.00") + " hearts)",
               UltimateAudit.BossHeartsPerFiring(14) <= ShipAttackRunner.ReturnBossHeartsPerGust + 1e-4f);
 
@@ -108,7 +134,7 @@ public static class ShipBalanceTest
             float perMinute = UltimateAudit.BossHeartsPerMinute(id);
             Check(id + " " + ShipId.NameOf(id) + ": its ultimate takes at least " + UltimateAudit.BossFloorPerMinute + " boss hearts a minute (" +
                   perMinute.ToString("0.00") + ")", perMinute >= UltimateAudit.BossFloorPerMinute - 1e-3f);
-            if (id != UltimateAudit.Excluded)
+            if (id != UltimateAudit.Excluded && id != warden)   // (the Gold Warden's chain is held to its own 1.15x - 1.6x lead instead)
                 Check(id + " " + ShipId.NameOf(id) + ": ...and is no boss-melter (at most " + UltimateAudit.BossMelterPerMinute + " a minute)",
                       perMinute <= UltimateAudit.BossMelterPerMinute + 1e-3f);
         }

@@ -275,9 +275,8 @@ public static class TitleScreenCombatTest
         Check("every extra strip a home ultimate draws exists" + (bad != null && !extras ? " (" + bad + ")" : ""), extras);
         Check("each extra strip is one the dock's attack preview plays too" + (bad != null && !plan ? " (" + bad + ")" : ""), plan);
         Check("no home ultimate drawing belongs to another ship", foreign);
-        Check("the Arcane Eye marks, the Warden / chain bolts and the nuke's shockwave and mushroom are wired",
+        Check("the Arcane Eye marks, the chain bolts and the nuke's shockwave and mushroom are wired",
               ShipFxArt.UltimateStrip(ShipAttack.ArcaneEye, ShipFxArt.UltimatePart.Mark) == "attack_mark" &&
-              ShipFxArt.UltimateStrip(ShipAttack.WardenSentries, ShipFxArt.UltimatePart.Shot) == "attack_shot" &&
               ShipFxArt.UltimateStrip(ShipAttack.ChainLightning, ShipFxArt.UltimatePart.Shot) == "attack_shot" &&
               ShipFxArt.UltimateStrip(ShipAttack.Nuke, ShipFxArt.UltimatePart.Shockwave) == "attack_shockwave" &&
               ShipFxArt.UltimateStrip(ShipAttack.Nuke, ShipFxArt.UltimatePart.Mushroom) == "attack_mushroom");

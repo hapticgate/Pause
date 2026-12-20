@@ -2,8 +2,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Player attacks that visibly connect to what they affect (branch fx-links-b):
-//   Gold Warden "Warden Sentries": each firing turret draws a thin aim line to its current mark, an idle one a faint
-//   sweeping scan line, and the line jumps (brighter, thicker) when the mark changes.
 //   UFO "Abduct & Hurl": the beam narrows onto the lifted body, which shakes; with no enemy in reach it takes a rock
 //   (then scenery / debris) and hurls that, and the hurled body damages what it hits.
 // No line is ever drawn on an enemy or parented to one (no outlines).
@@ -25,8 +23,6 @@ public static class FxLinksBTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
 
-        WardenAimLinesPickTheRightEnemy();
-        WardenIdleSweeps();
         AbductNarrowsAndShakes();
         AbductFallsBackToRocks();
         AbductFallsBackToScenery();
@@ -96,19 +92,6 @@ public static class FxLinksBTest
         for (float t = 0f; t < seconds; t += dt) { r.Step(dt); EnemyShove.Step(dt); }
     }
 
-    // Steps until all three sentries are firing-stage and have drawn their line (before the first bolt can land).
-    static bool StepUntilLines(ShipAttackRunner r)
-    {
-        for (float t = 0f; t < 3f; t += .02f)
-        {
-            r.Step(.02f);
-            bool all = true;
-            for (int i = 0; i < 3; i++) { var l = r.SentryLine(i); all &= l != null && l.Visible; }
-            if (all) return true;
-        }
-        return false;
-    }
-
     static GameObject NearestTo(Vector3 p, params GameObject[] set)
     {
         GameObject best = null;
@@ -122,50 +105,6 @@ public static class FxLinksBTest
         return best;
     }
 
-    // ---- Warden ------------------------------------------------------------
-
-    static void WardenAimLinesPickTheRightEnemy()
-    {
-        FreshScene();
-        var gold = Ship(7);
-        var a = Hazard(-2.2f, 3f);
-        var b = Hazard(2.2f, 3.4f);
-        gold.Runner.Fire();
-        bool ok = StepUntilLines(gold.Runner);
-        Check("every sentry draws an aim line once it is firing", ok);
-        bool right = ok;
-        for (int i = 0; ok && i < 3; i++)
-        {
-            var line = gold.Runner.SentryLine(i);
-            var want = NearestTo(gold.Runner.SentryTurretOf(i).Pivot + Vector3.up * .35f, a, b);
-            bool end = Vector2.Distance(line.To, want.transform.position) < .01f;
-            bool start = Vector2.Distance(line.From, gold.Runner.SentryMuzzle(i)) < .01f;
-            if (!end || !start) right = false;
-            Check("sentry " + i + " aims at its nearest enemy from its muzzle", end && start);
-        }
-        Check("aim lines are thin (width <= " + ShipAttackRunner.AimJumpWidth + ")", right && gold.Runner.SentryLine(0).Thickness <= ShipAttackRunner.AimJumpWidth + 1e-4f);
-
-        // no outlines: the line roots hang off nothing and nothing is parented under the enemies
-        bool clean = a.transform.childCount == 0 && b.transform.childCount == 0 && a.GetComponent<SpriteRenderer>() == null;
-        for (int i = 0; i < 3; i++) clean &= gold.Runner.SentryLine(i).Root.parent == null;
-        Check("no outline or border on enemies; the lines are free-standing", clean);
-
-        // the mark dies: every line jumps to the other enemy, brighter and thicker for a moment
-        var line0 = gold.Runner.SentryLine(0);
-        var first = NearestTo(gold.Runner.SentryTurretOf(0).Pivot + Vector3.up * .35f, a, b);
-        var other = first == a ? b : a;
-        Object.DestroyImmediate(first);
-        gold.Runner.Step(.02f);
-        Check("the aim line jumps to the new mark", Vector2.Distance(line0.To, other.transform.position) < .01f);
-        Check("and flashes brighter and thicker on the jump", line0.Thickness > ShipAttackRunner.AimLineWidth + 1e-4f && line0.Alpha > ShipAttackRunner.AimLineAlpha + 1e-4f);
-        Steps(gold.Runner, .25f);
-        Check("the flash settles back to a thin line", line0.Thickness <= ShipAttackRunner.AimLineWidth + 1e-4f || other == null);
-        Check("there are never more than 3 line renderers for 3 sentries", CountLinks() <= 3);
-        if (other != null) Object.DestroyImmediate(other);
-        Teardown(gold);
-        Check("the lines are cleaned up with the ship", CountLinks() == 0);
-    }
-
     static int CountLinks()
     {
         int n = 0;
@@ -173,26 +112,6 @@ public static class FxLinksBTest
             if (go.gameObject.name == "~attackLink") n++;
         return n;
     }
-
-    static void WardenIdleSweeps()
-    {
-        FreshScene();
-        var gold = Ship(7);
-        gold.Runner.Fire();
-        bool ok = StepUntilLines(gold.Runner);
-        Check("with no target every sentry still shows a line", ok);
-        var line = gold.Runner.SentryLine(0);
-        Check("it is the faint scan line (no target)", ok && Mathf.Approximately(line.Alpha, ShipAttackRunner.ScanLineAlpha) && Mathf.Approximately(line.Thickness, ShipAttackRunner.ScanLineWidth));
-        float a0 = Mathf.Atan2((line.To - line.From).y, (line.To - line.From).x) * Mathf.Rad2Deg;
-        Steps(gold.Runner, .6f);
-        var d = line.To - line.From;
-        float a1 = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-        Check("the scan line sweeps (" + a0.ToString("0.0") + " -> " + a1.ToString("0.0") + ")", line.Visible && Mathf.Abs(Mathf.DeltaAngle(a0, a1)) > 1f);
-        Check("the scan line starts at the muzzle", Vector2.Distance(line.From, gold.Runner.SentryMuzzle(0)) < .05f);
-        Teardown(gold);
-    }
-
-    // ---- UFO ---------------------------------------------------------------
 
     static void AbductNarrowsAndShakes()
     {

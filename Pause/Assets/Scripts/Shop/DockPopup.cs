@@ -559,6 +559,13 @@ public partial class DockPopup : MonoBehaviour
         status.fontStyle = FontStyle.Bold;
     }
 
+    // "CROWN POOL: 9 SHIPS": the ultimates the Gold Warden's crown can chain right now.
+    public static string CrownPoolText()
+    {
+        int n = ShipAttackRunner.CrownPoolCount();
+        return "CROWN POOL: " + n + (n == 1 ? " SHIP" : " SHIPS");
+    }
+
     void ShowStatus(string text)
     {
         status.text = text;
@@ -719,6 +726,8 @@ public partial class DockPopup : MonoBehaviour
         {
             ShowLockIn(equipped);
             dustIcon.gameObject.SetActive(false);
+            // the Gold Warden's crown borrows the ultimates of the ships you own: say how many are in it (it grows with every unlock)
+            if (index == ShipAttackRunner.WardenShip) ShowStatus(CrownPoolText());
         }
         else if (ShipUnlocks.IsLocked(index) && !PremiumShips.IsPremium(index))
         {
@@ -1026,9 +1035,10 @@ public static class PowerPreview
         public string suffix;
         public int first, count, repeat;
         public int[] ticks;
-        public Part(string suffix, int first, int count, int repeat, int[] ticks)
+        public int ship;   // 0: the card's own ship; else the ship whose strip this part draws (the Gold Warden's crown borrows others')
+        public Part(string suffix, int first, int count, int repeat, int[] ticks, int ship = 0)
         {
-            this.suffix = suffix; this.first = first; this.count = count; this.repeat = repeat; this.ticks = ticks;
+            this.suffix = suffix; this.first = first; this.count = count; this.repeat = repeat; this.ticks = ticks; this.ship = ship;
         }
     }
 
@@ -1086,15 +1096,17 @@ public static class PowerPreview
                     };
                 }
                 break;
-            case ShipAttack.WardenSentries:   // the pod flies out, stands open as its turret, then its bolt flies and hits
+            case ShipAttack.CrownOfWardens:   // the crown borrows: a few of the other ships' own ultimates, one after another (no art of its own)
                 {
-                    string shot = Strip(attack, ShipFxArt.UltimatePart.Shot);
-                    plan.parts = new[]
-                    {
-                        new Part("attack", 0, 8, LoopCycles, ShipFxArt.LoopTicks),
-                        new Part(Strip(attack, ShipFxArt.UltimatePart.Turret), 0, 1, 1, TurretHoldTicks),
-                        new Part(shot, 0, 8, 1, ShipFxArt.LoopTicks), new Part(shot, 8, 8, 1, ShipFxArt.BurstTicks),
-                    };
+                    var list = new System.Collections.Generic.List<Part>(8);
+                    foreach (int guest in CrownShowcase)
+                        foreach (var p in AttackPlan(guest).parts)
+                        {
+                            var borrowed = p;
+                            borrowed.ship = guest;
+                            list.Add(borrowed);
+                        }
+                    plan.parts = list.ToArray();
                 }
                 break;
             case ShipAttack.ArcaneEye:   // the eye gazes, its runes mark, the marks detonate, the eye closes
@@ -1131,8 +1143,8 @@ public static class PowerPreview
         return plan;
     }
 
-    // The deployed turret is one drawing: held about as long as its pop-in.
-    static readonly int[] TurretHoldTicks = { 10 };
+    // The three ultimates the Gold Warden's card shows (Neon Comet, Saboteur, Turtle: each plays its plain loop and burst, 16 cells apiece).
+    public static readonly int[] CrownShowcase = { 1, 12, 15 };
 
     static string Strip(ShipAttack attack, ShipFxArt.UltimatePart part) { return ShipFxArt.UltimateStrip(attack, part); }
 
@@ -1193,14 +1205,13 @@ public static class PowerPreview
     public static int[] Sequence(bool secretPower) { return Sequence(0, secretPower); }
 
     static Sprite Cell(int ship, bool secretPower, string suffix, int cell)
-    {
+    {   // (a part with its own ship draws that ship's strips: Fill passes it)
         if (suffix == "attack")
         {
             bool burst = cell >= ShipFxArt.LoopFrames;
             int i = burst ? cell - ShipFxArt.LoopFrames : cell;
             return burst ? ShipFxArt.AttackBurst(ship, i) : ShipFxArt.AttackLoop(ship, i);
         }
-        if (suffix == ShipFxArt.TurretStrip) return ShipFxArt.UltimateCell(ship, ShipFxArt.UltimatePart.Turret, false, 0);
         return ShipFxArt.Extra(ship, suffix, cell);
     }
 
@@ -1213,7 +1224,7 @@ public static class PowerPreview
         foreach (var part in PlanFor(ship, secretPower).parts)
             for (int i = 0; i < part.count && at < cells.Length; i++)
             {
-                cells[at] = Cell(ship, secretPower, part.suffix, part.first + i);
+                cells[at] = Cell(part.ship != 0 ? part.ship : ship, secretPower, part.suffix, part.first + i);
                 ok &= cells[at] != null;
                 at++;
             }

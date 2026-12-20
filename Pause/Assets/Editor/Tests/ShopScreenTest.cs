@@ -199,7 +199,7 @@ public static class ShopScreenTest
         Reset();
         Check("the other two gated ships stay locked with only the starter owned",
               ShipUnlocks.IsLocked(g[0]) && ShipUnlocks.IsLocked(g[1]) && !ShipUnlocks.IsLocked(g[2]) &&
-              ShipUnlocks.RequiredOwned(g[0]) == 4 && ShipUnlocks.RequiredOwned(g[1]) == 4 && g[2] == PremiumShips.Paragon);
+              ShipUnlocks.RequiredOwned(g[0]) == 4 && ShipUnlocks.RequiredOwned(g[1]) == 7 && g[2] == PremiumShips.Paragon);
         Reset();
     }
 

@@ -185,7 +185,7 @@ public static class RedAtomFreeShotTest
             case ShipAttack.ThrownDisc:
             case ShipAttack.IonLaser:
             case ShipAttack.FrostNova:
-            case ShipAttack.WardenSentries:
+            case ShipAttack.CrownOfWardens:
             case ShipAttack.Nuke:
                 return 0;
             default: return Mathf.Max(1, l.shots);
@@ -194,7 +194,7 @@ public static class RedAtomFreeShotTest
 
     // The v3 verbs: no projectiles, a run that lasts until the verb has played out (quick version).
     static bool Verb(ShipAttack a) =>
-        a == ShipAttack.IonLaser || a == ShipAttack.FrostNova || a == ShipAttack.WardenSentries || a == ShipAttack.Nuke;
+        a == ShipAttack.IonLaser || a == ShipAttack.FrostNova || a == ShipAttack.CrownOfWardens || a == ShipAttack.Nuke;
 
     static bool Held(ShipAttack a) =>
         a == ShipAttack.Blowtorch;
@@ -272,7 +272,8 @@ public static class RedAtomFreeShotTest
                 {
                     bool on = c.Runner.ActiveRuns == 1;
                     Steps(c.Runner, 10f);
-                    count = on && c.Runner.ActiveRuns == 0 && launchedNow == 0 && !ShipPowerController.CinematicClearActive;
+                    // (the crown's guests may launch projectiles of their own: comets, javelins)
+                    count = on && c.Runner.ActiveRuns == 0 && (launchedNow == 0 || l.attack == ShipAttack.CrownOfWardens) && !ShipPowerController.CinematicClearActive;
                 }
                 else if (ShipAttackRunner.IsV3(l.attack))
                 {
@@ -474,9 +475,9 @@ public static class RedAtomFreeShotTest
             SetTimer(c, 20f);
             c.FreeShot();
             Steps(c.Runner, 3f);
-            Check(ShipLoadoutTable.For(id).attackName + " free volley: a capped target takes at most one full hit (" +
+            Check(ShipLoadoutTable.For(id).attackName + " free volley: a capped target takes at most one full hit (two for the crown's pair) (" +
                   boss.weight + " over " + boss.hits + ")",
-                  boss != null && boss.hits >= 1 && boss.weight <= 1f + 1e-4f &&
+                  boss != null && boss.hits >= 1 && boss.weight <= (id == 7 ? ShipAttackRunner.CrownQuickCount : 1f) + 1e-4f &&   // (the crown's two guests: one budget each)
                   !ShipPowerController.CinematicClearActive);
             Teardown(r);
         }

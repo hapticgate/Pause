@@ -7,7 +7,7 @@ using UnityEngine;
 //   Ion Lancer   ION LASER      a thin laser leaves the nose and sweeps the screen, burning what it crosses;
 //                               firing it clears half the enemy shots on screen, nearest the ship first
 //   Jade Phantom FROST NOVA     a frost ring grows over the screen; what it reaches freezes, then shatters
-//   Gold Warden  WARDEN SENTRIES sentry pods launch from the ship, deploy across the screen and shoot
+//   Gold Warden  CROWN OF WARDENS fires two random ultimates of other ships from its hull at once (ShipAttacksCrown.cs)
 //   Paragon      NUKE           a warhead drops in onto the impact point, blinks and detonates: a red shockwave kills
 //                               what it reaches and a mushroom cloud rises behind the action. Its timed mini-warheads (ParagonMissiles) are the small version.
 //
@@ -15,8 +15,8 @@ using UnityEngine;
 // time and the world is never slowed. A red atom's free shot plays the same verb, shortened (AttackRun.quick).
 //
 // Every hit goes through ShipAttackHits like the other attacks. A boss (or an elite) takes a whole attack as
-// roughly one hit: the laser and the nova hit it once per pass / once, the nuke once (but worth NukeBossDamage = 3 health: the one exception), the sentries' bolts
-// carry ShipLoadoutTable.WardenSentryDps x life over a pod's bolts (about .5-.7 of a hit a pod). Everything here is preallocated and pooled; nothing allocates per frame.
+// roughly one hit: the laser and the nova hit it once per pass / once, the nuke once (but worth NukeBossDamage = 3 health: the one exception), the Crown's guest
+// ultimates each take their own share (ShipAttackHits.GuestBoost, UltimateAudit.CrownGuestScale). Everything here is preallocated and pooled; nothing allocates per frame.
 public partial class ShipAttackRunner
 {
     // ---------------------------------------------------------------- shared
@@ -57,7 +57,7 @@ public partial class ShipAttackRunner
         {
             case ShipAttack.IonLaser:       StartIon(run, nose); break;
             case ShipAttack.FrostNova:      StartNova(run); break;
-            case ShipAttack.WardenSentries: StartSentries(run, nose); break;
+            case ShipAttack.CrownOfWardens: StartCrown(run); break;
             case ShipAttack.Nuke:           StartNuke(run, nose); break;
         }
     }
@@ -68,7 +68,7 @@ public partial class ShipAttackRunner
         {
             case ShipAttack.IonLaser:       StepIon(run); break;
             case ShipAttack.FrostNova:      StepNova(run); break;
-            case ShipAttack.WardenSentries: StepSentriesRun(run); break;
+            case ShipAttack.CrownOfWardens: StepCrownRun(run); break;
             case ShipAttack.Nuke:           StepNukeRun(run); break;
         }
     }
@@ -78,8 +78,6 @@ public partial class ShipAttackRunner
     {
         if (frozenCount > 0) StepFrozen(dt);
         if (chilledCount > 0) StepChill(dt);   // Jade Phantom's chill (ShipSignatures2.cs)
-        if (sentries != null) StepSentries(dt);
-        if (bolts != null) StepBolts(dt);
         if (warheads != null) StepWarheads(dt);
     }
 
@@ -103,23 +101,6 @@ public partial class ShipAttackRunner
             for (int i = 0; i < frozen.Length; i++) if (frozen[i].on) ReleaseFrozen(frozen[i], true);
         frozenCount = 0;
         StopChill();
-        if (sentries != null)
-            for (int i = 0; i < sentries.Length; i++)
-            {
-                var s = sentries[i];
-                if (s.sprite != null && s.sprite.Active) s.sprite.Stop();
-                if (s.turret != null) s.turret.Hide();
-                if (s.line != null) s.line.Hide();
-                s.on = false;
-                s.sprite = null;
-            }
-        if (bolts != null)
-            for (int i = 0; i < bolts.Length; i++)
-            {
-                if (bolts[i].sprite != null && bolts[i].sprite.Active) bolts[i].sprite.Stop();
-                bolts[i].on = false;
-                bolts[i].sprite = null;
-            }
         if (warheads != null)
             for (int i = 0; i < warheads.Length; i++)
             {
@@ -509,444 +490,6 @@ public partial class ShipAttackRunner
             if (IsSpecial(t.gameObject)) { HitOnce(run.hit, t.gameObject, ShatterSplashWeight); continue; }
             if (Freeze(run, t, ChainLinkSeconds)) { run.hit.Add(t.gameObject); ChainLinks++; Links.Crack(at, t.transform.position, ChainLinkSeconds); }
         }
-    }
-
-    // ===================================================== WARDEN SENTRIES
-    //
-    // l.shots sentry pods launch from the nose to hover points spread across the lower-middle of the screen,
-    // unfold on arrival (the cinematic slow motion ends once they are deployed), then shoot slim bolts at the
-    // nearest target in range at l.speed shots a second for l.duration of normal time, and fold away. They
-    // hold their screen position. A pod deals ShipLoadoutTable.WardenSentryDps a second of its life: round(rate x life)
-    // bolts of WardenBoltWeight each (.51 of a hit a pod at 6 s, .67 at the top level's 7.8 s).
-    //
-    // ENEMIES CAN SHOOT THEM DOWN (SentryContacts): a deployed sentry (unfolding or firing) takes l.hits hits.
-    // A hit is an enemy, elite or boss shot touching it (the shot is spent, as on the hull), a live area hazard
-    // or boss beam, or an enemy body touching it (the body is not hurt). After a hit it is untouchable for
-    // SentryHitGuard (one contact is one hit); the last hit folds it away quickly with a small burst. The pod in
-    // flight and a folding sentry cannot be hit. Never: the player's own shots, scenery, pickups, terrain, or
-    // anything while the world is frozen (no gameplay time passes).
-
-    public const int MaxSentries = 8, MaxBolts = 16;
-    public const float SentryFlightSeconds = .4f, SentryStagger = .08f, SentryBoltSpeed = 30f, SentrySpacing = 2.6f;
-    public const float SentryQuickShare = .5f;
-    public const float SentryHitRadius = .3f;     // a deployed turret's body, world units
-    public const float SentryHitGuard = .35f;     // seconds a sentry cannot be hit again after a hit
-    public const float SentryDeathFold = .5f;     // a shot-down sentry folds this share of DeploySeconds
-
-    public static float DeploySeconds { get { return 8 * WeaponArt.Tick; } }
-
-    class Sentry
-    {
-        public bool on;
-        public int stage;   // 0 waiting to launch, 1 flying, 2 unfolding, 3 firing, 4 folding
-        public AttackRun run;
-        public AttackSprite sprite;
-        public Vector3 from, to;
-        public float acquireLift;     // how much higher the old deploy point sat: targets are still acquired from there (range unchanged)
-        public float t, delay, fireClock, life, rate, weight, reach;
-        public int boltsLeft;         // bolts it may still fire this deployment (ShipLoadoutTable.WardenBoltsPerSentry)
-        public int pierce;            // enemies a bolt carries on to (ShipSignatures2.SentryPierce)
-        public bool drift;            // drifts along with the ship (ShipSignatures2.SentryDriftLevel)
-        public Vector3 home;          // where it deployed
-        public float anchorX;         // the ship's x at the deploy
-        public SentryTurret turret;   // the open turret: static base + a head that turns toward its mark
-        public ClearTarget aim;       // what the head is turned toward (null: idle sweep, no fire)
-        public int hp;                // hits left before enemies shoot it down (0 at the deploy: untouchable)
-        public bool mortal;           // it can be hit at all (l.hits > 0)
-        public bool downed;           // shot down: folding away early
-        public float guard;           // seconds of no-hit after a hit
-        public AttackLink line;       // the aim line (target) or faint scan line (idle) drawn from the muzzle
-        public ClearTarget lastAim;   // whom the line pointed at last frame (a change makes the line jump)
-        public float jump;            // seconds left of the brighter, thicker flash after a target switch
-    }
-
-    class Bolt
-    {
-        public bool on;
-        public AttackRun run;
-        public AttackSprite sprite;
-        public GameObject target;
-        public ClearTarget clear;
-        public Vector3 from;
-        public float t, dur, weight;
-        public int pierce;   // enemies it can still carry on to after this one
-    }
-
-    Sentry[] sentries;
-    Bolt[] bolts;
-    public int SentriesNow { get { int n = 0; if (sentries != null) for (int i = 0; i < sentries.Length; i++) if (sentries[i].on) n++; return n; } }
-    public int SentryBolts { get; private set; }
-    public int SentryHitsTaken { get; private set; }    // every hit a sentry took (tests)
-    public int SentriesShotDown { get; private set; }   // sentries enemies destroyed (tests)
-    public int SentryHp(int i) { return sentries != null && sentries[i].on ? sentries[i].hp : 0; }
-    public bool SentryDowned(int i) { return sentries != null && sentries[i].on && sentries[i].downed; }
-
-    // Where sentry i of n hovers: spread across the screen, 3-5 u above the ship, centre ones higher.
-    // The pods deploy closer than they used to (2.4 + 1 u above the ship, was 3.4 + 1.4); they keep acquiring targets from
-    // the old point so their reach up the screen is unchanged.
-    public static float SentryAcquireLift(int i, int n)
-    {
-        float k = i - (n - 1) * .5f;
-        float edge = 1f - Mathf.Abs(k) / Mathf.Max(1f, (n - 1) * .5f);
-        return 1f + .4f * edge;
-    }
-
-    public static Vector3 SentryPoint(int i, int n, Vector3 shipPos, Rect view)
-    {
-        float k = i - (n - 1) * .5f;
-        float spacing = Mathf.Min(SentrySpacing, view.width * .3f);
-        float cx = view.width > 1e4f ? shipPos.x : view.center.x;
-        float x = Mathf.Clamp(cx + k * spacing, view.xMin + .8f, view.xMax - .8f);
-        float edge = 1f - Mathf.Abs(k) / Mathf.Max(1f, (n - 1) * .5f);   // 1 centre, 0 outermost
-        float y = Mathf.Min(shipPos.y + 2.4f + 1f * edge, view.yMax - 1.2f);   // close enough to read as the ship's own (was 3.4 + 1.4)
-        return new Vector3(x, y, 0f);
-    }
-
-    void StartSentries(AttackRun run, Vector3 nose)
-    {
-        if (sentries == null)
-        {
-            sentries = new Sentry[MaxSentries];
-            for (int i = 0; i < sentries.Length; i++) sentries[i] = new Sentry();
-            bolts = new Bolt[MaxBolts];
-            for (int i = 0; i < bolts.Length; i++) bolts[i] = new Bolt();
-        }
-        var l = run.loadout;
-        int n = Mathf.Clamp(l.shots, 1, 4);
-        float life = l.duration * (run.quick ? SentryQuickShare : 1f);
-        float rate = Mathf.Max(.5f, l.speed);
-        run.budget = run.quick ? 1f : n;   // an elite takes about one hit from each sentry (a free shot: one in all)
-        Rect view = ShipTargets.View();
-        int made = 0;
-        for (int i = 0; i < sentries.Length && made < n; i++)
-        {
-            var s = sentries[i];
-            if (s.on) continue;
-            s.on = true;
-            s.stage = 0;
-            s.run = run;
-            s.sprite = null;
-            s.from = nose;
-            s.to = SentryPoint(made, n, transform.position, view);
-            s.acquireLift = SentryAcquireLift(made, n);
-            s.t = 0f;
-            s.delay = made * SentryStagger;
-            s.fireClock = .5f / rate;   // the first bolt half a gap after it opens (ShipLoadoutTable.WardenBoltsPerSentry)
-            s.life = life;
-            s.rate = rate;
-            s.boltsLeft = ShipLoadoutTable.WardenBoltsPerSentry(rate, life);
-            // each bolt carries its share of the pod's WardenSentryDps x life (a free shot: 1/n of it, one sentry's worth in all)
-            s.weight = (run.quick ? 1f / n : 1f) * ShipLoadoutTable.WardenBoltWeight(rate, life);
-            s.reach = l.range;
-            s.pierce = ShipSignatures2.SentryPierceAt(l.weaponLevel);
-            s.drift = ShipSignatures2.SentriesDriftAt(l.weaponLevel);
-            s.home = s.to;
-            s.anchorX = transform.position.x;
-            s.hp = Mathf.Max(0, l.hits);
-            s.mortal = s.hp > 0;
-            s.downed = false;
-            s.guard = 0f;
-            s.lastAim = null;
-            s.jump = 0f;
-            made++;
-        }
-        if (made == 0) run.Stop();
-    }
-
-    void StepSentriesRun(AttackRun run)
-    {
-        // the run lives as long as its sentries; the slow motion ends once they are all deployed
-        bool any = false, allDeployed = true;
-        for (int i = 0; i < sentries.Length; i++)
-        {
-            var s = sentries[i];
-            if (!s.on || s.run != run) continue;
-            any = true;
-            if (s.stage < 3) allDeployed = false;
-        }
-        if (allDeployed) run.slowDone = true;
-        if (!any) { run.slowDone = true; run.Stop(); }
-    }
-
-    void StepSentries(float dt)
-    {
-        for (int i = 0; i < sentries.Length; i++)
-        {
-            var s = sentries[i];
-            if (!s.on) continue;
-            s.t += dt;
-            if (s.guard > 0f) s.guard -= dt;
-            if ((s.stage == 2 || s.stage == 3) && s.mortal && s.guard <= 0f && dt > 0f && Time.timeScale > 0f) SentryContacts(s);
-            switch (s.stage)
-            {
-                case 0:
-                    if (s.t < s.delay) break;
-                    s.stage = 1;
-                    s.t = 0f;
-                    s.sprite = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, s.from, Vector3.one * .9f, 0f,
-                        ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 68).Owned(s.run).Travel(s.to, SentryFlightSeconds, .4f);
-                    break;
-                case 1:
-                    if (s.t < SentryFlightSeconds) break;
-                    s.stage = 2;
-                    s.t = 0f;
-                    if (s.sprite != null && s.sprite.Active) s.sprite.Stop();
-                    s.sprite = null;
-                    if (s.turret == null || !s.turret.Alive) s.turret = new SentryTurret();
-                    s.turret.Show(s.to, SentryTurretSize);   // pops in, then turns toward what it shoots
-                    UltimateAudio.Hit(ship, "deploy");
-                    break;
-                case 2:
-                    s.turret.Unfold(s.t / DeploySeconds);
-                    s.turret.Tick(dt);
-                    if (s.t < DeploySeconds) break;
-                    s.turret.Unfold(1f);
-                    s.stage = 3;
-                    s.t = 0f;
-                    break;
-                case 3:
-                    s.turret.Tick(dt);
-                    if (s.drift) DriftSentry(s, dt);
-                    AimSentry(s, dt);
-                    DrawSentryLine(s, dt);
-                    s.fireClock += dt;
-                    float gap = 1f / s.rate;
-                    while (s.fireClock >= gap && s.boltsLeft > 0)
-                    {
-                        // it fires only when the head faces its mark (no mark, or still turning: the shot waits)
-                        if (s.aim == null || s.turret.Error(s.aim.transform.position) > SentryTurret.FireCone) { s.fireClock = gap; break; }
-                        s.fireClock -= gap;
-                        if (FireBolt(s)) s.boltsLeft--;
-                    }
-                    if (s.t < s.life) break;
-                    s.stage = 4;
-                    UltimateAudio.Hit(ship, "fold");
-                    s.t = 0f;
-                    s.aim = null;
-                    if (s.line != null) s.line.Hide();
-                    break;
-                default:
-                    float fold = DeploySeconds * (s.downed ? SentryDeathFold : 1f);
-                    if (s.t < fold) { s.turret.Unfold(1f - s.t / fold); s.turret.Tick(dt); break; }
-                    if (s.turret != null) s.turret.Hide();
-                    if (s.line != null) s.line.Hide();
-                    if (s.sprite != null && s.sprite.Active) s.sprite.Stop();
-                    s.sprite = null;
-                    s.on = false;
-                    break;
-            }
-        }
-    }
-
-    // ---- what can hit a deployed sentry (see the header). No allocation: walks the existing registries.
-    void SentryContacts(Sentry s)
-    {
-        Vector2 p = s.turret != null ? (Vector2)s.turret.Pivot : (Vector2)s.to;
-        float r = SentryHitRadius;
-        // enemy, elite and boss shots: the shot is spent on it (a landed pool is not)
-        var shots = HostileShots.All;
-        for (int i = 0; i < shots.Count; i++)
-        {
-            var h = shots[i];
-            if (h == null || (h is Object o && o == null) || !h.ShotCollidable) continue;
-            Vector2 at = h.ShotPosition;
-            float reach = r + h.ShotRadius;
-            if ((at - p).sqrMagnitude > reach * reach) continue;
-            if (h.ShotMass != HostileShots.Fixed) h.ShotPop(at);
-            HitSentry(s, at);
-            return;
-        }
-        // live area hazards (jets, waves, blast rings, strikes, lashes) and boss beams: not spent
-        var zones = HostileShots.Zones;
-        for (int i = 0; i < zones.Count; i++)
-        {
-            var z = zones[i];
-            if (z == null || (z is Object o && o == null) || !z.ZoneLive || !z.ZoneTouches(p, r)) continue;
-            HitSentry(s, p + Vector2.up * r);
-            return;
-        }
-        var beams = HostileShots.Beams;
-        for (int i = 0; i < beams.Count; i++)
-        {
-            var b = beams[i];
-            if (b == null || !b.Live || !b.Touches(p, r)) continue;
-            HitSentry(s, p + Vector2.up * r);
-            return;
-        }
-        // enemy bodies (fighters, mines, rocks, elites and their drones, a boss's body): they are not hurt by it
-        var live = ClearTarget.Live;
-        for (int i = 0; i < live.Count; i++)
-        {
-            var t = live[i];
-            if (t == null || !ShipTargets.IsThreat(t) || t.IsShotHitbox) continue;
-            Vector2 at = t.transform.position;
-            float reach = r + t.Radius;
-            if ((at - p).sqrMagnitude > reach * reach) continue;
-            HitSentry(s, at);
-            return;
-        }
-    }
-
-    void HitSentry(Sentry s, Vector2 from)
-    {
-        SentryHitsTaken++;
-        s.hp--;
-        s.guard = SentryHitGuard;
-        if (s.turret != null) s.turret.Hurt(from);
-        if (s.hp > 0) return;
-        // shot down: a small burst (the bolt's own impact, faint) and a quick fold-away
-        SentriesShotDown++;
-        UltimateAudio.Hit(ship, "fold");
-        s.downed = true;
-        s.stage = 4;
-        s.t = 0f;
-        s.aim = null;
-        if (s.line != null) s.line.Hide();
-        Vector3 at = s.turret != null ? s.turret.Pivot : s.to;
-        SentryBursts++;
-        AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, at, Vector3.one * SentryDeathBurstSize, 0f,
-            ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71).Strip("attack_shot", 8, false)
-            .Alpha(ShipFxArt.AttackBurstAlpha);   // full strength (the bolt impacts are half): a kill must read
-    }
-
-    public const float SentryDeathBurstSize = .95f;   // the gold bolt-impact burst, about twice a bolt's .45 (a small drone)
-    public int SentryBursts { get; private set; }     // death explosions played (tests); a timed-out sentry plays none
-
-    public const float SentryBurstAlphaK = .5f;   // a sentry bolt's impact burst is half as opaque (they fire all the time)
-
-    public const float SentryTurretSize = 1.25f;   // (.9 -> 1.25 is 1.39x)   // was .9: a small pod far from the ship did not read on a phone
-
-    void DestroyTurrets()
-    {
-        if (sentries == null) return;
-        for (int i = 0; i < sentries.Length; i++)
-        {
-            if (sentries[i].turret != null) sentries[i].turret.Destroy();
-            if (sentries[i].line != null) sentries[i].line.Destroy();
-        }
-    }
-
-    // ---- the aim line: a thin gold line from the muzzle to the mark it is firing at, so the gun visibly
-    // connects to its target. No mark: a faint scan line that sweeps with the idle head. A new mark makes the
-    // line jump to it (a short, brighter, thicker flash). Never drawn on the enemy itself: it runs between objects.
-    public const float AimLineWidth = .03f, AimLineAlpha = .6f, AimJumpWidth = .07f, AimJumpAlpha = .95f, AimJumpSeconds = .14f;
-    public const float ScanLineWidth = .02f, ScanLineAlpha = .16f, ScanLineLength = 2.6f;
-    static readonly Color SentryLineTint = new Color(1f, .84f, .38f, 1f);   // the Warden's own gold
-
-    void DrawSentryLine(Sentry s, float dt)
-    {
-        if (s.turret == null) return;
-        if (s.line == null || !s.line.Alive) s.line = new AttackLink(SentryLineTint, 66);
-        Vector3 muzzle = s.turret.Muzzle;
-        if (s.jump > 0f) s.jump -= dt;
-        if (s.aim != null)
-        {
-            if (s.aim != s.lastAim) s.jump = AimJumpSeconds;
-            bool j = s.jump > 0f;
-            s.line.Set(muzzle, s.aim.transform.position, j ? AimJumpWidth : AimLineWidth, j ? AimJumpAlpha : AimLineAlpha);
-        }
-        else
-        {
-            float r = s.turret.Angle * Mathf.Deg2Rad;
-            Vector3 dir = new Vector3(-Mathf.Sin(r), Mathf.Cos(r), 0f);
-            s.line.Set(muzzle, muzzle + dir * Mathf.Min(ScanLineLength, Mathf.Max(1f, s.reach)), ScanLineWidth, ScanLineAlpha);
-        }
-        s.lastAim = s.aim;
-    }
-
-    // The aim / scan line of sentry i (tests): null until it has been drawn.
-    public AttackLink SentryLine(int i) { return sentries != null && sentries[i].on ? sentries[i].line : null; }
-
-    // The mark: the nearest real body in reach of the sentry (never backdrop rocks); the head turns toward it.
-    void AimSentry(Sentry s, float dt)
-    {
-        s.aim = ShipTargets.NearestHoming(s.to + Vector3.up * (.35f + s.acquireLift), s.reach, null, true);
-        s.turret.Aim(s.aim != null ? s.aim.transform.position : (Vector3?)null, dt);
-    }
-
-    // Where sentry i's muzzle is and which way its head points (tests). NaN / 0 when it is not deployed.
-    public Vector3 SentryMuzzle(int i) { return sentries != null && sentries[i].on && sentries[i].turret != null ? sentries[i].turret.Muzzle : new Vector3(float.NaN, float.NaN, 0f); }
-    public float SentryHeadAngle(int i) { return sentries != null && sentries[i].turret != null ? sentries[i].turret.Angle : 0f; }
-    public SentryTurret SentryTurretOf(int i) { return sentries != null ? sentries[i].turret : null; }
-    public Vector3 LastBoltFrom { get; private set; }
-
-    bool FireBolt(Sentry s)
-    {
-        Vector3 muzzle = s.turret.Muzzle;   // the tip of the head as it points now
-        var t = s.aim;
-        if (t == null || !t.isActiveAndEnabled || t.IsScenery) return false;
-        Bolt b = null;
-        for (int i = 0; i < bolts.Length; i++) if (!bolts[i].on) { b = bolts[i]; break; }
-        if (b == null) return false;
-        Vector3 to = t.transform.position;
-        b.on = true;
-        b.run = s.run;
-        UltimateAudio.Hit(ship, "shot");
-        b.target = t.gameObject;
-        b.clear = t;
-        b.from = muzzle;
-        LastBoltFrom = muzzle;
-        b.t = 0f;
-        b.dur = Mathf.Max(.05f, Vector2.Distance(muzzle, to) / SentryBoltSpeed);
-        b.weight = s.weight;
-        b.pierce = s.pierce;
-        b.sprite = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, muzzle, Vector3.one * .7f, BoltAngle(muzzle, to),
-            ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 70).Strip("attack_shot", 0, true);
-        SentryBolts++;
-        return true;
-    }
-
-    static float BoltAngle(Vector3 from, Vector3 to)
-    {
-        Vector3 d = to - from;
-        return Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;   // the drawing points up
-    }
-
-    void StepBolts(float dt)
-    {
-        for (int i = 0; i < bolts.Length; i++)
-        {
-            var b = bolts[i];
-            if (!b.on) continue;
-            if (b.target == null || b.clear == null || !b.clear.isActiveAndEnabled || b.clear.IsScenery)
-            {
-                // its mark died on the way (or is scenery, which a sentry bolt never touches): the bolt fizzles
-                EndBolt(b);
-                continue;
-            }
-            b.t += dt;
-            Vector3 to = b.target.transform.position;
-            float k = Mathf.Clamp01(b.t / b.dur);
-            if (b.sprite != null && b.sprite.Active)
-            {
-                b.sprite.Body.position = Vector3.Lerp(b.from, to, k);
-                b.sprite.Body.rotation = Quaternion.Euler(0f, 0f, BoltAngle(b.from, to));
-            }
-            if (k < 1f) continue;
-            AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, to, Vector3.one * .45f, 0f,
-                ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71).Strip("attack_shot", 8, false)
-                .Alpha(ShipFxArt.AttackBurstAlpha * SentryBurstAlphaK);
-            var go = b.target;
-            var run = b.run;
-            float w = b.weight;
-            int pierceLeft = b.pierce;
-            bool special = IsSpecial(go);
-            EndBolt(b);
-            // a sentry bolt's kill scores WardenSentryScoreScale of its points (RunScore reads the flag)
-            ShipAttackHits.SentryBoltHit = true;
-            try { ShipAttackHits.Hit(go, ship, w, ref run.budget, HitKind.Ultimate); }
-            finally { ShipAttackHits.SentryBoltHit = false; }
-            if (pierceLeft > 0 && !special) ContinueBolt(run, to, go, pierceLeft, w);
-        }
-    }
-
-    void EndBolt(Bolt b)
-    {
-        if (b.sprite != null && b.sprite.Active) b.sprite.Stop();
-        b.sprite = null;
-        b.target = null;
-        b.clear = null;
-        b.on = false;
     }
 
     // ================================================================ NUKE

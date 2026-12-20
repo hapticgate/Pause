@@ -70,7 +70,7 @@ public static class ShipAttackHits
     // times as much off the boss (a secret power's strike, drones and rams are untouched).
     public static float ScaleFor(HitKind kind, int ship)
     {
-        return kind == HitKind.Ultimate ? UltimateBossDamageScale * UltimateBossBoost(ship) : ScaleFor(kind);
+        return kind == HitKind.Ultimate ? UltimateBossDamageScale * UltimateBossBoost(ship) * GuestBoost : ScaleFor(kind);
     }
 
     // ULTIMATE BOSS FLOOR (user, 2026-12-02: "fix it for all the ships that are lacking like that"). Ultimates whose whole firing
@@ -94,9 +94,10 @@ public static class ShipAttackHits
         return 1f;
     }
 
-    // Set by the Gold Warden's sentry bolts around their hit (ShipAttackRunner.StepBolts): a kill made meanwhile scores
-    // ShipLoadoutTable.WardenSentryScoreScale of its points (RunScore.OnKill / OnElite).
-    public static bool SentryBoltHit;
+    // The Gold Warden's CROWN OF WARDENS (ShipAttacksCrown.cs): while one of its borrowed ultimates fires or steps, every ULTIMATE hit
+    // it lands on a boss takes this share of the damage the lender's own hit would (UltimateAudit.CrownGuestScale: tuned so the whole chain
+    // takes about CrownLead(count) x the best single ultimate). 1 for everything else. Ordinary enemies, elites and rocks are unaffected.
+    public static float GuestBoost = 1f;
 
     // What has really come off a boss (hit points, after BossScale): BossTarget.Strike adds every hit that landed.
     // A firing with a boss cap (AttackRun.bossCap) measures its share by the change in this across its hit.
