@@ -725,8 +725,8 @@ public static class SharedLeaderboardTest
     {
         int cur = SeasonConfig.BoardSeason;
         int arch = SeasonConfig.ArchiveSeason;
-        Check("seasons: Season 3 is the scoreboard only: BoardSeason 3, the game season (economy) stays 2, the archive is Season 2",
-              cur == 3 && SeasonConfig.CurrentSeason == 2 && arch == 2 && SeasonConfig.BoardSeasons.Length == 2
+        Check("seasons: BoardSeason 3 and the game season (economy) 3 since the Season 3 reset, the archive is Season 2",
+              cur == 3 && SeasonConfig.CurrentSeason == 3 && arch == 2 && SeasonConfig.BoardSeasons.Length == 2
               && SeasonConfig.BoardSeasons[0] == cur && SeasonConfig.BoardSeasons[1] == arch);
         Check("seasons: the badge tags read S1 / S2 / S3 (no season: S1); the caption reads SEASON 3",
               SeasonConfig.SeasonTag(0) == "S1" && SeasonConfig.SeasonTag(1) == "S1" && SeasonConfig.SeasonTag(2) == "S2"

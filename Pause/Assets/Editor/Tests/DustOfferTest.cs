@@ -319,7 +319,7 @@ public static class DustOfferTest
         Check("ledger: the pack's 3,000 only, not the 750 bonus",
               IapDustLedger.LifetimeDust == 3000 && IapDustLedger.SinceResetDust == 3000 && Mathf.Approximately(Dust, 3750f));
         // All 3,750 spent, then a reset: 3,000 back at 100%, the 750 bonus at the earned 60% (450).
-        var b = SeasonRefund.Lines(3750, IapDustLedger.SinceResetDust, SeasonConfig.EarnedRefundPercent);
+        var b = SeasonRefund.Lines(3750, IapDustLedger.SinceResetDust, 60);
         Check("reset: the bonus is refunded as earned dust (3,000 + 450)",
               b.purchasedRefund == 3000 && b.earnedSpent == 750 && b.earnedRefund == 450 && b.Total == 3450);
     }
@@ -520,8 +520,8 @@ public static class DustOfferTest
 
     static void RefundLines()
     {
-        Check("policy constants: later resets 60% earned / 100% purchased; Season 2's 65% unchanged",
-              SeasonConfig.EarnedRefundPercent == 60 && SeasonRefund.PurchasedPercent == 100 && SeasonConfig.RefundPercent == 65);
+        Check("policy constants: later resets (Season 3) 65% earned / 100% purchased; Season 2's flat 65% unchanged",
+              SeasonConfig.EarnedRefundPercent == 65 && SeasonRefund.PurchasedPercent == 100 && SeasonConfig.RefundPercent == 65);
         var b = SeasonRefund.Lines(10000, 2500, 60);
         Check("10,000 spent, 2,500 bought: 2,500 x 100% + 7,500 x 60% = 7,000",
               b.purchasedSpent == 2500 && b.purchasedRefund == 2500 && b.earnedSpent == 7500 && b.earnedRefund == 4500 && b.Total == 7000);
@@ -546,8 +546,8 @@ public static class DustOfferTest
         };
         long spent = Season2Migration.SpentOf(s).Total;
         b = SeasonRefund.For(s);
-        Check("For(save): spend from the save, purchased from its since-reset ledger, 60% on the rest",
-              spent > 850 && b.spent == spent && b.purchasedRefund == 850 && b.earnedRefund == (spent - 850) * 60 / 100);
+        Check("For(save): spend from the save, purchased from its since-reset ledger, the earned rate on the rest",
+              spent > 850 && b.spent == spent && b.purchasedRefund == 850 && b.earnedRefund == (spent - 850) * SeasonConfig.EarnedRefundPercent / 100);
         var stocked = new ProgressSnapshot { boughtShips = new[] { ShipId.Starter, PremiumShips.Paragon, 3 }, spawnShip = PremiumShips.Paragon };
         Season2Migration.ResetToStock(stocked);
         Check("reset keeps the premium ship (and keeps it flown)",
@@ -572,7 +572,7 @@ public static class DustOfferTest
     static void RefundPopup()
     {
         Clear();
-        var b = SeasonRefund.Lines(10000, 2500, SeasonConfig.EarnedRefundPercent);
+        var b = SeasonRefund.Lines(10000, 2500, 60);
         Check("lines read: purchased / earned / total",
               SeasonConfig.PurchasedLine(b) == "PURCHASED STARDUST  2,500 x 100%  +2,500"
               && SeasonConfig.EarnedLine(b) == "EARNED STARDUST SPENT  7,500 x 60%  +4,500"

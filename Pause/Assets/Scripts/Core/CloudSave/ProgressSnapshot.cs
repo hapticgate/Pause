@@ -131,6 +131,9 @@ public class ProgressSnapshot
     public int season = SeasonConfig.CurrentSeason;
     public int lastVersionCode;
     public bool season2Refunded;
+    // The season of the last refund the account was paid (Season2Migration.MarkRefunded; max-merged, never lowered).
+    // season2Refunded is Season 2's mark and stays set, so only this one says the CURRENT season's refund was granted.
+    public int refundedSeason;
     // Real-money star dust (IapDustLedger): one "<id>:<dust>:<season>" entry per granted dust-pack purchase, and the
     // season of the last season reset. Additive, no schema bump: an older blob lacks both (= nothing recorded).
     // Merged by set union and max (ProgressMerge), so a purchase is never counted twice nor lost.
@@ -284,6 +287,7 @@ public class ProgressSnapshot
         s.season = PlayerPrefs.GetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
         s.lastVersionCode = PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0);
         s.season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0;
+        s.refundedSeason = PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0);
         s.iapDustPurchases = IapDustLedger.Load();
         s.iapResetSeason = IapDustLedger.ResetSeason;
         s.skippedWorlds = PlayerPrefs.GetInt(PlanetSkip.SkippedKey, 0);
@@ -385,6 +389,7 @@ public class ProgressSnapshot
         if (season > PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0)) PlayerPrefs.SetInt(Season2Migration.SeasonKey, season);
         if (lastVersionCode > PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0)) PlayerPrefs.SetInt(Season2Migration.LastVersionKey, lastVersionCode);
         if (season2Refunded) PlayerPrefs.SetInt(Season2Migration.RefundedKey, 1);
+        if (refundedSeason > PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0)) PlayerPrefs.SetInt(Season2Migration.RefundedSeasonKey, refundedSeason);
         // The account's real-money ledger (already the union on a same-account reconcile; a different account's
         // own ledger on a switch, the previous one is parked with its backup).
         IapDustLedger.Store(iapDustPurchases);
