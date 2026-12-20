@@ -471,7 +471,9 @@ public static class PickPopupTest
         Check("an evolution card: TAKE and SKIP show, side by side, and tell apart",
               view.OfferMode && view.Sub.text == DronePickView.OfferLine && view.TakeBox.GetComponentInParent<CanvasGroup>().alpha == 1f && view.Hit(view.TakeBox.position) == DronePickView.TakeIndex &&
               view.Hit(view.SkipBox.position) == DronePickView.SkipIndex && view.TakeBox.position.x < view.SkipBox.position.x);
-        Check("the art ladder reads the item's own max level, not a 5 written in the view", DronePickView.ArtLevel(DroneTypes.MaxLevel) == 7 && DronePickView.ArtLevel(1) == 1 && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs").Contains("DroneTypes.MaxLevel"));
+        bool rising = true;
+        for (int l = 2; l <= DroneTypes.MaxLevel; l++) rising &= DroneTypes.ArtLevel(l) >= DroneTypes.ArtLevel(l - 1);
+        Check("the art ladder spreads the item's own max level over the sprite's seven levels (first level = L1, max level = L7, never going back)", DronePickView.ArtLevel(1) == 1 && DronePickView.ArtLevel(DroneTypes.MaxLevel) == 7 && rising);
         Object.DestroyImmediate(view.Ui.gameObject);
         DroneChestPickup.BoxesGift = true;
         Check("the boxes gift by default (DroneChestPickup.BoxesGift), the old chest picks only behind that switch", DroneChestPickup.BoxesGift && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestPickup.cs").Contains("BoxGifts.Queue(source"));
