@@ -4,18 +4,19 @@ using UnityEngine;
 // dust appears in a run: no dust trails, no flight trickle, no kill crumbs, no elite reward paid straight to the balance.
 // The feel asked for is a STREAM OF SMALL PIECES: every kill spills a handful, and the pilot vacuums them up.
 //
-//   ordinary enemy   a CLUSTER of 8-16 pieces (11.8 on average), MOSTLY FRACTIONS: 0.25 (36%), 0.5 (28%), 0.75 (16%), with a
-//                    1 (16.5%) or, rarely, a 3 (3.5%) among them -- a bigger shower worth what the old one was
+//   ordinary enemy   a CLUSTER of 8-16 pieces (11.8 on average), MOSTLY FRACTIONS: 0.25 (50%), 0.5 (20%), 0.75 (12%), with a
+//                    1 (10%), a 2 (4%), a 3 (3.5%) or, rarely, a 4 (0.5%) among them -- a shower worth what the old one was
 //   hazard           a rock, a mine or any other hazard the PILOT destroys: 3-6 pieces, nearly all fractions (a 1 one
 //                    time in twenty). Never when it leaves the screen or expires by itself.
-//   elite            EliteFives 5s and EliteOnes 1s among EliteBits of each fraction (20 pieces)
-//   boss             a big burst the pilot flies through: 124 pieces at a run's first boss (5s, 3s and 1s among 66
-//                    fractions), +BossGrowthPerBoss (15%) for every boss destroyed before it in the run -- so it grows
+//   elite            17 pieces worth 30: four 5s, a 4, a 2 and eleven fractions (DustDropTuning.Elite*)
+//   boss             a big burst the pilot flies through: 112 pieces at a run's first boss (4 5s, 3 4s, 14 3s, 6 2s, 30 1s
+//                    and 55 fractions; worth 135), +BossGrowthPerBoss (15%) for every boss destroyed before it in the run -- so it grows
 //                    world by world and on through the loops -- up to BossGrowthCap (x2)
 //   an enemy another enemy shot, a kill while the ship is dead, anything that just despawns: nothing
 //
 // The 1, 3 and 5 are the same pickups as before (the small / medium / Bright star prefabs, so the catch, the magnet, the
-// score popup, the ultimate's charge and the achievements are untouched); the 0.25, 0.5 and 0.75 are DustBitPickup.
+// score popup, the ultimate's charge and the achievements are untouched); the 0.25, 0.5, 0.75, 2 and 4 are DustBitPickup.
+// THE VALUES: 0.25 0.5 0.75 1 2 3 4 5, each with its own look and its own pool.
 //
 // TWO VALUES, ON PURPOSE. A caught piece pays the run's LEVEL its face value (0.25 / 0.5 / 0.75 / 1 / 3 / 5, counted in
 // quarters: RunLevel) and pays the WALLET that pickup's usual value (0.5 / 0.75 / 1 star dust for a 1 / 3 / 5:
@@ -31,18 +32,28 @@ public static class DustDropTuning
     // An ordinary cluster's size: the chance of 8, 9 ... 16 pieces (sums to 1; 11.76 on average).
     public static readonly float[] ClusterChance = { .06f, .10f, .14f, .17f, .17f, .14f, .10f, .07f, .05f };
     public const int ClusterMin = 8;
-    // What each piece of it is: 0.25, 0.5, 0.75, 1, 3 (sums to 1): mostly fractions, 0.62 a piece on average.
-    public static readonly float[] EnemyMix = { .36f, .28f, .16f, .165f, .035f };
-    public const float MediumChance = .035f;                   // (a piece is a 3: EnemyMix's last)
+    // What each piece of it is, in the order of MixValues: 0.25, 0.5, 0.75, 1, 2, 3, 4 (sums to 1): mostly fractions, 0.62 a
+    // piece on average -- the SAME face value a piece as before the 2 and the 4 came (the 2 and the 4 are paid for by more
+    // 0.25s, so a kill pours more pieces for the same dust). The 5 only comes from elites and bosses.
+    public static readonly float[] EnemyMix = { .50f, .20f, .12f, .10f, .04f, .035f, .005f };
+    public static readonly int[] MixValues = { 1, 2, 3, 4, 8, 12, 16 };   // the worth of each entry of a mix, in quarters
+    public const int MixThree = 5;                             // (the index of the 3 in a mix)
+    public const float LuckyEnemyScale = .165f / .10f;          // the old share of 1s over today's: Lucky Star's benefit is held
+    public const float MediumChance = .035f;                   // (a piece is a 3: EnemyMix[MixThree])
     // A destroyed hazard's (a rock, a mine): the chance of 3, 4, 5 and 6 pieces, and what each is.
     public static readonly float[] HazardChance = { .35f, .35f, .20f, .10f };
     public const int HazardMin = 3;
-    public static readonly float[] HazardMix = { .55f, .28f, .12f, .05f, 0f };
-    public const int EliteFives = 4, EliteOnes = 4, EliteBits = 4;           // + EliteBits of each fraction: 20 pieces
-    public const int BossFives = 4, BossThrees = 14, BossOnes = 40, BossBits = 22;   // + BossBits of each fraction: 124 pieces at a run's first boss
+    public static readonly float[] HazardMix = { .55f, .28f, .12f, .05f, 0f, 0f, 0f };
+    // An elite: 120 quarters (30), the same as before the 2 and the 4 -- 17 pieces: four 5s, a 4, a 2 and 11 fractions.
+    public const int EliteFives = 4, EliteFours = 1, EliteTwos = 1, EliteOnes = 0, EliteQ1 = 7, EliteQ2 = 3, EliteQ3 = 1;
+    // A boss's first burst: 540 quarters (135), 112 pieces: 5s, 4s, 3s, 2s, 1s and the fractions.
+    public const int BossFives = 4, BossFours = 3, BossThrees = 14, BossTwos = 6, BossOnes = 30, BossQ1 = 37, BossQ2 = 15, BossQ3 = 3;
     // What a caught piece pays the wallet, as a share of that pickup's usual value (0.5 / 0.75 / 1).
     public const float WalletShare = .60f;
     public const float OneWallet = .5f * WalletShare;          // what a caught 1 pays: a quarter is a fourth of it
+    // The 2 and the 4 pay the wallet by their face value, like the fractions and the 1 (a quarter is a fourth of a 1): 0.60 and
+    // 1.20. (The 3 and the 5 keep their old discounted 0.45 and 0.60, so the totals of a drop are held by the mixes above.)
+    public static float WalletOfWhole(int quarters) { return quarters * OneWallet * .25f; }
     public const float BossGrowthPerBoss = .15f, BossGrowthCap = 2f;         // x (1 + .15 a boss destroyed before it), at most x2
     public static float BossScale(int bossesBefore) { return Mathf.Min(BossGrowthCap, 1f + BossGrowthPerBoss * Mathf.Max(0, bossesBefore)); }
     public const float Spread = .42f, EliteSpread = .7f, BossSpread = 1.8f;   // world units a cluster scatters over
@@ -59,10 +70,11 @@ public static class DustDrops
     {
         public int q1, q2, q3;            // the 0.25s, 0.5s, 0.75s
         public int ones, threes, fives;
+        public int twos, fours;           // the 2s and the 4s
         public int Bits { get { return q1 + q2 + q3; } }
-        public int Pieces { get { return q1 + q2 + q3 + ones + threes + fives; } }
+        public int Pieces { get { return q1 + q2 + q3 + ones + twos + threes + fours + fives; } }
         // Its worth, in quarters of a 1 (exact), and in whole points (rounded down).
-        public int Quarters { get { return q1 + 2 * q2 + 3 * q3 + 4 * ones + 12 * threes + 20 * fives; } }
+        public int Quarters { get { return q1 + 2 * q2 + 3 * q3 + 4 * ones + 8 * twos + 12 * threes + 16 * fours + 20 * fives; } }
         public int Points { get { return Quarters / 4; } }
     }
 
@@ -109,7 +121,9 @@ public static class DustDrops
     // that a 1 is a 3; `rate`: the low pass / gravity run multiplier (1 at cruise). `roll` returns 0..1.
     public static Cluster RollEnemy(System.Func<float> roll, float siphon = 0f, float lucky = 0f, float rate = 1f)
     {
-        return RollCluster(roll, DustDropTuning.ClusterChance, DustDropTuning.ClusterMin, DustDropTuning.EnemyMix, siphon, lucky, rate);
+        // (an ordinary kill has fewer 1s than before the 2 and the 4, so Lucky Star promotes them at LuckyEnemyScale x the chance:
+        // the same share of ALL pieces, 4.2% x 1.65 -> the old 6.9%, as at L5)
+        return RollCluster(roll, DustDropTuning.ClusterChance, DustDropTuning.ClusterMin, DustDropTuning.EnemyMix, siphon, Mathf.Min(1f, lucky * DustDropTuning.LuckyEnemyScale), rate);
     }
 
     // A destroyed hazard's small cluster (the same perks and low-pass rate apply).
@@ -121,7 +135,7 @@ public static class DustDrops
     // How many 1s LUCKY STAR turned into 3s in the last roll (its sparkle, DroneLookFx.Lucky).
     public static int LastLucky { get; private set; }
 
-    // `mix`: the chance a piece is a 0.25, 0.5, 0.75, 1, 3.
+    // `mix`: the chance a piece is each of MixValues (0.25, 0.5, 0.75, 1, 2, 3, 4).
     static Cluster RollCluster(System.Func<float> roll, float[] chance, int min, float[] mix, float siphon, float lucky, float rate)
     {
         float r = roll(), sum = 0f;
@@ -139,15 +153,25 @@ public static class DustDrops
         for (int i = 0; i < n; i++)
         {
             float m = roll();
-            if (m < mix[0]) c.q1++;
-            else if (m < mix[0] + mix[1]) c.q2++;
-            else if (m < mix[0] + mix[1] + mix[2]) c.q3++;
-            else if (m < mix[0] + mix[1] + mix[2] + mix[3])
+            int kind = mix.Length - 1;
+            for (int k = 0; k < mix.Length; k++)
             {
-                // (LUCKY STAR turns a 1 into a 3)
-                if (lucky > 0f && roll() < lucky) { c.threes++; LastLucky++; } else c.ones++;
+                m -= mix[k];
+                if (m < 0f) { kind = k; break; }
             }
-            else c.threes++;
+            switch (kind)
+            {
+                case 0: c.q1++; break;
+                case 1: c.q2++; break;
+                case 2: c.q3++; break;
+                case 3:
+                    // (LUCKY STAR turns a 1 into a 3)
+                    if (lucky > 0f && roll() < lucky) { c.threes++; LastLucky++; } else c.ones++;
+                    break;
+                case 4: c.twos++; break;
+                case 5: c.threes++; break;
+                default: c.fours++; break;
+            }
         }
         return c;
     }
@@ -163,15 +187,16 @@ public static class DustDrops
 
     public static Cluster Elite()
     {
-        return new Cluster { fives = DustDropTuning.EliteFives, ones = DustDropTuning.EliteOnes, q1 = DustDropTuning.EliteBits, q2 = DustDropTuning.EliteBits, q3 = DustDropTuning.EliteBits };
+        return new Cluster { fives = DustDropTuning.EliteFives, fours = DustDropTuning.EliteFours, twos = DustDropTuning.EliteTwos, ones = DustDropTuning.EliteOnes,
+                             q1 = DustDropTuning.EliteQ1, q2 = DustDropTuning.EliteQ2, q3 = DustDropTuning.EliteQ3 };
     }
     // The burst of the boss destroyed after `bossesBefore` others in this run (0: the first).
     public static Cluster Boss(int bossesBefore = 0)
     {
         float k = DustDropTuning.BossScale(bossesBefore);
-        int bits = Mathf.RoundToInt(DustDropTuning.BossBits * k);
-        return new Cluster { fives = Mathf.RoundToInt(DustDropTuning.BossFives * k), threes = Mathf.RoundToInt(DustDropTuning.BossThrees * k), ones = Mathf.RoundToInt(DustDropTuning.BossOnes * k),
-                             q1 = bits, q2 = bits, q3 = bits };
+        return new Cluster { fives = Mathf.RoundToInt(DustDropTuning.BossFives * k), fours = Mathf.RoundToInt(DustDropTuning.BossFours * k), threes = Mathf.RoundToInt(DustDropTuning.BossThrees * k),
+                             twos = Mathf.RoundToInt(DustDropTuning.BossTwos * k), ones = Mathf.RoundToInt(DustDropTuning.BossOnes * k),
+                             q1 = Mathf.RoundToInt(DustDropTuning.BossQ1 * k), q2 = Mathf.RoundToInt(DustDropTuning.BossQ2 * k), q3 = Mathf.RoundToInt(DustDropTuning.BossQ3 * k) };
     }
 
     // ---- THE QUARTER BANK: fractions reach the wallet as whole 1s, so nothing drifts ----
@@ -277,17 +302,23 @@ public static class DustDrops
         for (int i = 0; i < c.q2; i++) Place(2, at, body, n, k++);
         for (int i = 0; i < c.q3; i++) Place(3, at, body, n, k++);
         for (int i = 0; i < c.ones; i++) Place(4, at, body, n, k++);
+        for (int i = 0; i < c.twos; i++) Place(8, at, body, n, k++);
         for (int i = 0; i < c.threes; i++) Place(12, at, body, n, k++);
+        for (int i = 0; i < c.fours; i++) Place(16, at, body, n, k++);
         for (int i = 0; i < c.fives; i++) Place(20, at, body, n, k++);
         // a soft pop on the spot as they emerge (the guns' own kill spark: pooled pixel particles)
         if (Application.isPlaying && SpawnOverride == null && PourOverride == null && BitOverride == null) FloatieFx.Spark(FloatieFx.Kind.Kill, at, Vector3.up, TagPalette.Reward);
     }
 
-    // A piece by its worth in quarters: 1 / 2 / 3 are the fractions, 4 / 12 / 20 the 1 / 3 / 5.
-    public static bool IsBit(int quarters) { return quarters < 4; }
+    // A piece by its worth in quarters: 1 / 2 / 3 are the fractions, 4 / 12 / 20 the 1 / 3 / 5 (the star prefabs), 8 / 16 the 2 / 4.
+    // "Bit" = a code-built pickup (DustBitPickup): the fractions, the 2 and the 4.
+    public static bool IsBit(int quarters) { return quarters != 4 && quarters != 12 && quarters != 20; }
     public static DustSize SizeOf(int quarters) { return quarters >= 20 ? DustSize.Large : quarters >= 12 ? DustSize.Medium : DustSize.Small; }
-    // How big it flies: a fraction low and quick (it lands first), a 3 and a 5 high and slow (they land last).
-    public static float Weight(int quarters) { return quarters >= 20 ? 1f : quarters >= 12 ? .55f : quarters >= 4 ? 0f : -.38f; }
+    // How big it flies: a fraction low and quick (it lands first), the bigger ones higher and slower (they land last).
+    public static float Weight(int quarters)
+    {
+        return quarters >= 20 ? 1f : quarters >= 16 ? .78f : quarters >= 12 ? .55f : quarters >= 8 ? .28f : quarters >= 4 ? 0f : -.38f;
+    }
 
     static void Place(int quarters, Vector3 at, DustPour.Body body, int n, int k)
     {

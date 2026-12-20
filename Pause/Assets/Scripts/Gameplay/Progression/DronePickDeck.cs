@@ -52,8 +52,7 @@ public static class DronePickDeck
     };
     // Levels a level-up card adds / the level a new type starts at.
     public static readonly int[] Step = { 1, 2, 3, 5 };
-    // Star dust a card pays when the whole squad is maxed.
-    public static readonly float[] MaxedDust = { 6f, 12f, 25f, 60f };
+    // (A maxed squad's star dust cards: MaxedReward.)
 
     // THE ELITE CHEST: how often a killed elite drops one (EliteChestPickup), and its promise.
     public const float EliteChestChance = .12f;
@@ -99,6 +98,32 @@ public static class DronePickDeck
     {
         return Fill(RollRarities(source, roll), roll);
     }
+
+    // THE SQUAD IS MAXED OUT: nothing left to raise -- every armed drone and module is at DroneTypes.MaxLevel, no open slot a new
+    // type could take, no room for a recruit. (A ready fusion is not a level and does not count.) A level-up then deals three
+    // star dust cards (MaxedReward) instead of upgrades.
+    public static bool SquadMaxed
+    {
+        get
+        {
+            DroneBuild.Sync();
+            for (int s = 0; s < DroneSquad.Slots; s++)
+                if (DroneBuild.IsTyped(s) && !DroneTypes.IsCombo(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel) return false;
+            if (DroneBuild.CanRecruit) return false;
+            int room = DroneBuild.OpenSlot();
+            if (room >= 0)
+                foreach (var t in DroneTypes.DealPool)
+                {
+                    if (DroneBuild.Owns(t) || DroneBuild.IsBanished(t)) continue;
+                    if (!DroneWave2.CanDeal(t, room)) continue;
+                    return false;
+                }
+            return true;
+        }
+    }
+
+    // The three cards of a maxed-out level-up: star dust, 5..25 each (MaxedReward).
+    public static PickCard[] DealMaxed(System.Func<float> roll) { return MaxedReward.Deal(roll); }
 
     // The cards for these rarities (a reroll keeps the rarities and deals again).
     public static PickCard[] Fill(PickRarity[] rarities, System.Func<float> roll)
@@ -201,7 +226,7 @@ public static class DronePickDeck
             }
 
         if (options.Count == 0)
-            return new PickCard { rarity = rarity, kind = PickKind.Dust, type = DroneType.None, slot = -1, dust = MaxedDust[(int)rarity] };
+            return MaxedReward.RollCardOfRarity(rarity, roll);   // (its own rarity's amount: a reroll keeps the rarities it was dealt)
         var pick = options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))];
         if (pick.kind == PickKind.Recruit) recruitUsed = true; else used.Add(pick.type);
         return pick;
@@ -267,7 +292,9 @@ public static class DronePickDeck
         DroneBuild.Sync();
         var used = new List<DroneType>();
         bool recruitUsed = true;
-        return One(PickRarity.Common, roll, used, ref recruitUsed, false);
+        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false);
+        // nothing left to raise: the box pays the full weighted 5..25 card (MaxedReward), not the Common one
+        return gift.kind == PickKind.Dust ? MaxedReward.RollCard(roll) : gift;
     }
 
     // The fusions that are ready to merge now (a bit per DroneTypes.ActiveCombos entry).

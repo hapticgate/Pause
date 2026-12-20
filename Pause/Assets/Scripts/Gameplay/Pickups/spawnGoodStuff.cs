@@ -293,17 +293,20 @@ public class spawnGoodStuff : MonoBehaviour {
     {
         if (bitFactories == null)
         {
-            bitFactories = new System.Func<GameObject>[DustBitPickup.Kinds + 1];
-            for (int q = 1; q <= DustBitPickup.Kinds; q++) { int kind = q; bitFactories[q] = () => BuildBit(kind); }
+            bitFactories = new System.Func<GameObject>[DustBitPickup.Kinds];
+            for (int i = 0; i < DustBitPickup.Kinds; i++) { int q = DustBitPickup.Values[i]; bitFactories[i] = () => BuildBit(q); }
         }
-        return bitFactories[Mathf.Clamp(quarters, 1, DustBitPickup.Kinds)];
+        return bitFactories[Mathf.Max(0, DustBitPickup.IndexOf(quarters))];
     }
 
     // (drawn at the small star's own scale and sorting, so one art pixel of a bit is one art pixel of a 1)
     GameObject BuildBit(int quarters)
     {
         Vector3 scale = smStar != null ? smStar.transform.localScale * PickupArt.InGameScale(smStar) : Vector3.one;
-        return DustBitPickup.Build(quarters, scale, smStar != null ? smStar.GetComponent<SpriteRenderer>() : null);
+        // (the 2 and the 4 wear the 1's and the 3's star until their own art is in the family sheet: DustBitPickup.Art)
+        GameObject lend = quarters >= 16 && medStar != null ? medStar : smStar;
+        Sprite fallback = lend != null && lend.TryGetComponent(out SpriteRenderer lr) ? lr.sprite : null;
+        return DustBitPickup.Build(quarters, scale, smStar != null ? smStar.GetComponent<SpriteRenderer>() : null, fallback, quarters >= 16 ? 1.1f : 1.3f);
     }
 
     // Is an idle pooled piece of this worth waiting (so dropping one builds nothing)? (1 / 2 / 3 quarters: a fraction;
@@ -332,8 +335,9 @@ public class spawnGoodStuff : MonoBehaviour {
     // THE LINGER (DustLinger) keeps a poured piece on the board up to ~5 s (it used to scroll off in about one), so more are
     // alive at once: the fraction and 1 pools are deeper by the ordinary shower's longer stay (DustLingerTest sizes them
     // against a capped boss burst, an elite's cluster and two kills a second lingering their full life).
-    public const int DustPrewarmBit = 110, DustPrewarmSmall = 150, DustPrewarmMedium = 48, DustPrewarmLarge = 20;
-    public const int DustCapBit = 180, DustCapSmall = 260, DustCapMedium = 96, DustCapLarge = 48;
+    public const int DustPrewarmBit = 170, DustPrewarmSmall = 150, DustPrewarmMedium = 48, DustPrewarmLarge = 20;
+    public const int DustCapBit = 260, DustCapSmall = 260, DustCapMedium = 96, DustCapLarge = 48;
+    public const int DustPrewarmTwo = 36, DustCapTwo = 90, DustPrewarmFour = 18, DustCapFour = 48;   // the 2 and the 4
     public const float DustWarmBudgetMs = 2f;
     public bool DustWarming { get; private set; }
     public int DustWarmedPieces { get; private set; }   // built by the warm-up so far (tests)
@@ -346,7 +350,7 @@ public class spawnGoodStuff : MonoBehaviour {
         PrefabPool.SetCap(smStar, DustCapSmall);
         if (medStar != null) PrefabPool.SetCap(medStar, DustCapMedium);
         PrefabPool.SetCap(midStar, DustCapLarge);
-        for (int q = 1; q <= DustBitPickup.Kinds; q++) PrefabPool.SetCap(DustBitPickup.Key(q), DustCapBit);
+        for (int i = 0; i < DustBitPickup.Kinds; i++) PrefabPool.SetCap(DustBitPickup.Key(DustBitPickup.Values[i]), DustBitCap(DustBitPickup.Values[i]));
         DustWarming = true;
         DustWarmedPieces = 0;
     }
@@ -374,6 +378,9 @@ public class spawnGoodStuff : MonoBehaviour {
 
     // Builds ONE idle piece, in the next pool (round-robin) still short of its prewarm depth. False when every pool is full.
     const int WarmPools = DustBitPickup.Kinds + 3;
+    // The idle depth of a code-built pool: the fractions are the bulk of every pour; the 2 and the 4 are far fewer.
+    static int DustBitCap(int quarters) { return quarters >= 16 ? DustCapFour : quarters >= 8 ? DustCapTwo : DustCapBit; }
+    static int DustBitPrewarm(int quarters) { return quarters >= 16 ? DustPrewarmFour : quarters >= 8 ? DustPrewarmTwo : DustPrewarmBit; }
     int warmCursor;
     bool WarmNext()
     {
@@ -388,7 +395,7 @@ public class spawnGoodStuff : MonoBehaviour {
 
     bool WarmPool(int k)
     {
-        if (k < DustBitPickup.Kinds) return PrefabPool.WarmOne(DustBitPickup.Key(k + 1), BitFactory(k + 1), DustPrewarmBit);
+        if (k < DustBitPickup.Kinds) { int q = DustBitPickup.Values[k]; return PrefabPool.WarmOne(DustBitPickup.Key(q), BitFactory(q), DustBitPrewarm(q)); }
         if (k == DustBitPickup.Kinds) return PrefabPool.WarmOne(smStar, DustPrewarmSmall, SpecFor(smStar).dress);
         if (k == DustBitPickup.Kinds + 1) return medStar != null && PrefabPool.WarmOne(medStar, DustPrewarmMedium, SpecFor(medStar).dress);
         return PrefabPool.WarmOne(midStar, DustPrewarmLarge, SpecFor(midStar).dress);

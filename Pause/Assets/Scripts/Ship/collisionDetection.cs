@@ -139,8 +139,19 @@ public class collisionDetection : MonoBehaviour {
     {
         RunLevel.OnQuartersCaught(bit.quarters);
         DustTally.OnCaught(bit.quarters, transform.position);   // the "+0.25" over the ship
-        for (int whole = DustDrops.BankQuarters(bit.quarters); whole > 0; whole--) awardDust(smallStarValue);
-        DustStreak.OnCatch(DustSize.Small);
+        if (bit.quarters >= 8)
+        {
+            // THE WHOLE 2 AND 4: paid by face value straight to the wallet (DustDropTuning.WalletOfWhole; awardDust applies the
+            // wallet share, so it is handed the base), and scored / charged like the whole star it is nearest: a 2 like a 1, a 4 like a 3
+            awardDust(DustDropTuning.WalletOfWhole(bit.quarters) / DustDropTuning.WalletShare);
+            AchievementTracker.OnStar();   // (a whole 2 / 4 is a star pickup for the Dust Gatherer count, like a 1 / 3 / 5)
+            bool four = bit.quarters >= 16;
+            RunScore.OnDust(four ? DustSize.Medium : DustSize.Small, null);
+            BoostUltimate(dust: true);
+            if (four) SecretPowerController.OnDust(DustSize.Medium); else SecretPowerController.OnDust(large: false);
+        }
+        else for (int whole = DustDrops.BankQuarters(bit.quarters); whole > 0; whole--) awardDust(smallStarValue);
+        DustStreak.OnCatch(bit.quarters >= 16 ? DustSize.Medium : DustSize.Small);
         LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
         DustDrops.OnPieceCaught(bit.gameObject);
         Pooled.Destroy(bit.gameObject);

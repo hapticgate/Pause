@@ -296,7 +296,7 @@ public sealed class DronePickView : MonoBehaviour
         canvas.gameObject.SetActive(false);
     }
 
-    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT FOR YOUR SQUAD", OfferLine = "EVOLUTION: MERGE THEM NOW?", RerollWord = "REROLL";
+    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT FOR YOUR SQUAD", OfferLine = "EVOLUTION: MERGE THEM NOW?", RerollWord = "REROLL", DustLine = "MAXED OUT: TAKE ONE HOME", DustRerollNote = "NO REROLL WHEN MAXED OUT";
     public const string TakeWord = "TAKE", SkipWord = "SKIP", SkipAllWord = "SKIP ALL";
     public bool GiftMode { get { return giftMode; } }
     public int CardCount { get { return cardCount; } }
@@ -381,7 +381,8 @@ public sealed class DronePickView : MonoBehaviour
             layoutDirty = true;
             if (resolving) ClearResolve();   // (a vault's next pick opens while the last card's flight or prompt is up)
             head.text = HeadFor(source, vaultIndex, vaultOf, level);
-            sub.text = offerMode ? OfferLine : giftMode ? GiftLine : SubLine;
+            sub.text = offerMode ? OfferLine : giftMode ? GiftLine : DronePicks.IsDustPick ? DustLine : SubLine;
+            shownCost = -1;   // (the note under REROLL is written again: a maxed-out pick has none)
             for (int i = 0; i < rows.Length && i < cards.Length; i++)
             {
                 var c = cards[i];
@@ -407,7 +408,7 @@ public sealed class DronePickView : MonoBehaviour
         {
             if (rerollCostNow != shownCost) { rerollCost.text = rerollCostNow.ToString(); layoutDirty = true; }   // (the button's pieces are sized to it)
             shownCost = rerollCostNow; shownPauses = pauses; shownDust = have;
-            rerollNote.text = RerollNote(pauses, rerollCostNow, runDust);
+            rerollNote.text = DronePicks.IsDustPick ? DustRerollNote : RerollNote(pauses, rerollCostNow, runDust);
         }
         int can = canReroll ? 1 : 0;
         if (can != shownCanReroll)
