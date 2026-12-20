@@ -72,7 +72,7 @@ public static class DroneRoster
             string how = (cls == DroneClass.Form ? "A FORM" : cls == DroneClass.Shot ? "A SHOT" : "A PERK") + " DRONE. FIND IT ON A LEVEL-UP CARD IN A RUN.";
             list.Add(new DroneEntry
             {
-                id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconRoot + DroneTypes.Key(t), category = cls == DroneClass.Perk ? DroneCategory.Module : DroneCategory.Weapon,
+                id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconPath(t), category = cls == DroneClass.Perk ? DroneCategory.Module : DroneCategory.Weapon,
                 effect = DroneTypes.Line(t, 1), howTo = how, wave2 = DroneTypes.IsWave2(t), hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
                 steps = new[] { new DroneStep("L1", 1, stem + "-l1", DroneTypes.Line(t, 1)), new DroneStep("MASTERY", DroneTypes.MasteryLevel, stem + "-mastery", DroneTypes.Line(t, DroneTypes.MasteryLevel)) },
             });
@@ -82,7 +82,7 @@ public static class DroneRoster
             string recipe = DroneTypes.Name(c.a) + " + " + DroneTypes.Name(c.b);
             list.Add(new DroneEntry
             {
-                id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconRoot + DroneTypes.Key(c.type), category = DroneCategory.Evolution,
+                id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconPath(c.type), category = DroneCategory.Evolution,
                 effect = DroneTypes.Line(c.type, 1), recipe = new[] { DroneTypes.Key(c.a), DroneTypes.Key(c.b) },
                 howTo = "FUSE " + recipe + ": AN EPIC PICK NEEDS BOTH AT LEVEL " + DroneTypes.ComboPartLevel + "; A LEGENDARY PICK FUSES THEM AT ANY LEVEL.",
                 wave2 = DroneTypes.IsWave2(c.type), hidden = Removed(c.type) || Removed(c.a) || Removed(c.b), legacyType = c.type,

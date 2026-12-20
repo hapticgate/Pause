@@ -271,7 +271,7 @@ only while another drone in the squad is still a gun.
 | Napalm Field | Mine Layer + Burn | mines leave a burning pool |
 | Chrono Loop | Time Shard + Echo | what hung in frozen time comes back as two |
 
-Card icons are the plan's drafts (`Resources/DronePicks/<key>.png`). The ships' favourite upgrades are still not built.
+Card icons are ONE art set (`DroneTypes.IconPath`): a drone is its 1.5 sprite (`Resources/PickDrones/<key>_L1..L7`, the level shown by `DroneTypes.ArtLevel`), a fusion its evolution sprite (`PickDrones/<key>`), a module its square chip (`Resources/PickChips/<key>`, `<key>_locked` while undiscovered); `DronePicks/<key>` is only the stand-in for an art-less key. The ships' favourite upgrades are still not built.
 
 **Every type looks its own** (`DroneLooks` + `DroneLookFx`, one row per `DroneType`; a new type adds its row with
 `DroneLooks.Set`). The drone wears its card's ring colour (body tint, a soft aura, the notch arc, the card icon as its
@@ -362,3 +362,18 @@ placeholders built from the drone-plan icons.
 
 Tests: `DustLevelUpTest` (drop table, curve, odds, chest, squad rules, flow, economy sim, the board and the cards on
 every device; `PAUSE_DUSTLEVEL_STILLS=<dir>` writes stills).
+
+## Loot boxes and the PAUSED! popup
+
+Every pick (level-up, and the cards a box used to deal) opens as a free pause: the run freezes, **PAUSED!** stamps in (the pause slam,
+a screen kick, one sound), the cards deal as reels, one tap skips the reveal, and after the pick **HOLD TO FLY** waits for the finger
+(the world stays frozen until the press, however many pauses are left; no pick ever spends one).
+
+Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): the opening itself slams PAUSED! over
+the box, then each upgrade is its own card, one at a time -- deals in, held 0.8 s (a tap moves on, SKIP ALL hands over the rest), flies
+into its drone. Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
+while a slot is open; star dust only when nothing is left to raise. An upgrade that makes a fusion possible adds the fusion as its own
+card with TAKE / SKIP (never automatic, never skipped by SKIP ALL).
+
+One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
+6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).

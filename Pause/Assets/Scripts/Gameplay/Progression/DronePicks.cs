@@ -6,21 +6,38 @@ using UnityEngine;
 // the run is in ordinary flight (never over a scripted entrance, a transition, a hint's self-pause or a death):
 //
 //   OPEN     the world freezes exactly as on a pause, but FOR FREE (HoldsWorld: moveBackGround; FreePress: no pause is
-//            spent on any press while it is up); three cards land one after another (the reel)
+//            spent on any press while it is up); PAUSED! is stamped over it and the three cards deal as reels (the reveal:
+//            DealStart / ReelGap / ReelSeconds); one tap during the reveal skips it WITHOUT picking (SkipReveal)
 //   TAP      a card: it is applied to the squad (DronePickDeck.Apply) and the drone that changed flashes
 //   REROLL   costs ONE PAUSE and star dust collected THIS RUN (15, 30, 60, 120 ... doubling with no ceiling: RerollCostFor)
 //            and deals the same three rarities again; greyed out with no pause left or too little dust collected
 //   BANISH   swipe a NEW-type card sideways: that type is out for the rest of the run (3 a run) and the card is redrawn
-//   FLY      the last card taken: the world is back in the pilot's hands. The finger is up, so it stays frozen as on a
-//            pause; the press that flies on is free too.
+//   FLY      the card flies into its drone (DronePickView), HOLD TO FLY shows. The finger is up, so the world stays frozen as
+//            on a pause; the press that flies on is free too (AwaitingResume), and nothing restarts under a finger: it waits for the press.
 //
 // Nothing here is ever sold: rerolls cost a pause and the run's own dust, chests and vaults come from kills.
 public static class DronePicks
 {
-    struct Pending { public PickSource source; public int index, of; }
+    struct Pending { public PickSource source; public int index, of; public PickCard[] gift; public bool lazy, offer; }
     static readonly List<Pending> queue = new List<Pending>();
 
     public static bool IsOpen { get; private set; }
+    // A GIFT is open (a box that hands items out, nothing to choose): the same frozen PAUSED! popup, the items revealed one after
+    // another and then flown into their drones (CollectGift) by the runner. Where a box gives a CHOICE, it is a pick (cards).
+    public static bool IsGift { get; private set; }
+    // An EVOLUTION is on offer (a gift made a fusion possible): TAKE merges the two drones, SKIP keeps them. The player decides.
+    public static bool IsOffer { get; private set; }
+    public static int OffersTaken { get; private set; }
+    public static int OffersSkipped { get; private set; }
+    static int revealCards = DronePickDeck.Cards;
+    // The reveal's length for the cards on show (a one-card gift or an evolution has one reel).
+    public static float RevealLength { get { return DealStart + ReelGap * (revealCards - 1) + ReelSeconds + FaceInSeconds; } }
+    // The next queued card is a box's upgrade (SKIP ALL hands those over; an evolution offer in front of them stops it).
+    public static bool NextIsGift { get { return queue.Count > 0 && queue[0].lazy; } }
+    public static int Gifts { get; private set; }
+    public static bool StampCarried { get; private set; }   // the box's opening already slammed PAUSED!: the pick that follows does not slam again
+    public const float GiftHoldSeconds = .8f;               // a revealed upgrade card is held this long before it flies (a tap moves on at once)
+    public static readonly DronePickDeck.Result[] GiftResults = new DronePickDeck.Result[DronePickDeck.Cards];
     public static PickSource Source { get; private set; }
     public static PickCard[] Cards { get; private set; }
     public static PickRarity[] Rarities { get; private set; }
@@ -36,7 +53,38 @@ public static class DronePicks
     public static int Banishes { get; private set; }
     public static PickCard LastTaken { get; private set; }
     public static DronePickDeck.Result LastResult { get; private set; }
-    public static float OpenedAt { get; private set; }
+    public static float OpenedAt { get; private set; }      // when the cards were last dealt (open, reroll): the reels run from here
+    public static float StampedAt { get; private set; }     // when the pick opened: the PAUSED! stamp runs from here (a reroll does not slam again)
+
+    // THE REVEAL (the PAUSED! popup): the cards deal as three reels, one after another. The rarity colour is on the plate from the
+    // start, the face lands after; only what was ALREADY rolled is shown (the reel shows the three dealt cards' icons, never an
+    // invented one). One tap during it skips to the end WITHOUT picking (SkipReveal).
+    // (the last face slides in for FaceInSeconds after its reel stops: taps and the skip count only once it is all still)
+    public const float DealStart = .32f, ReelGap = .2f, ReelSeconds = .38f, FaceInSeconds = .18f;
+    public const float RevealSeconds = DealStart + ReelGap * (DronePickDeck.Cards - 1) + ReelSeconds + FaceInSeconds;
+    public static bool RevealSkipped { get; private set; }
+    public static int Skips { get; private set; }
+    // Seconds into the reveal (a skipped one is over).
+    public static float RevealSince(float now) { return RevealSkipped ? 60f : now - OpenedAt; }
+    public static bool RevealDone(float now) { return RevealSince(now) >= RevealLength; }
+    public static bool SkipReveal()
+    {
+        if (!IsOpen || RevealSkipped || RevealDone(Time.unscaledTime)) return false;
+        RevealSkipped = true; Skips++;
+        return true;
+    }
+    // After a pick closes, the next one waits this long (unscaled): the card's flight into its drone plays out first.
+    public const float ResolveGap = .6f;
+    static float closedUnscaled = -100f;
+    // The last pick's card is still flying: the next one waits (in play, or when a test gives the clock).
+    public static bool ResolveHeld { get { return (Application.isPlaying || ResolveClock != null) && (ResolveClock != null ? ResolveClock() : Time.unscaledTime) - closedUnscaled < ResolveGap; } }
+    public static System.Func<float> ResolveClock;   // tests (null: Time.unscaledTime, and only in play: edit-mode time does not advance)
+
+    // THE FORTUNE METER (docs/drone-v3-design.md 5.3): the deck has no pity yet, so it reads 0 of 0 and the popup draws nothing.
+    // The deck's pity PR sets FortuneMax (14) and FortunePips; the popup already draws one pip per count.
+    public static int FortuneMax { get; set; }
+    public static int FortunePips { get; set; }
+    public const int FortuneCap = 14;
 
     // Tests: the rolls (0..1); null = UnityEngine.Random.
     public static System.Func<float> Roll;
@@ -45,11 +93,13 @@ public static class DronePicks
     public static void BeginRun()
     {
         queue.Clear();
+        IsGift = false; IsOffer = false; Gifts = 0; OffersTaken = OffersSkipped = 0; StampCarried = false; revealCards = DronePickDeck.Cards;
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
         Opened = Taken = Rerolls = Banishes = 0;
         RerollDustSpent = 0f; RerollPausesSpent = 0;
-        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false;
+        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false; revealPress = false;
+        RevealSkipped = false; Skips = 0; closedUnscaled = -100f;
         DroneChestOpening.ResetForRun();
         Version++;
     }
@@ -58,6 +108,35 @@ public static class DronePicks
     {
         if (!RunLevel.Active) return;
         queue.Add(new Pending { source = source });
+        DronePickRunner.Ensure();
+    }
+
+    // A loot box was caught: `count` upgrades, each its own card ("UPGRADE 2 / 3"), each rolled when it opens (so the next one sees
+    // the last). Returns count.
+    public static int QueueBox(PickSource source, int count)
+    {
+        if (!RunLevel.Active || count <= 0) return 0;
+        for (int k = 0; k < count; k++) queue.Add(new Pending { source = source, index = k + 1, of = count, lazy = true });
+        DronePickRunner.Ensure();
+        return count;
+    }
+
+    // After a gift: any fusion that was NOT ready before and is now is offered next, ahead of the box's other upgrades.
+    static void QueueNewEvolutions(ulong before, PickSource source)
+    {
+        ulong fresh = DronePickDeck.ReadyEvolutions() & ~before;
+        for (int i = 63; i >= 0; i--)
+            if ((fresh & (1UL << i)) != 0UL)
+                queue.Insert(0, new Pending { source = source, offer = true, gift = new[] { DronePickDeck.EvolutionCard(i) } });
+    }
+
+    // A box that GIFTS `items` (up to three; DronePickDeck cards describe them): nothing to choose. Opens like a pick, in order.
+    public static void QueueGift(PickSource source, PickCard[] items)
+    {
+        if (!RunLevel.Active || items == null || items.Length == 0) return;
+        var gift = new PickCard[Mathf.Min(items.Length, DronePickDeck.Cards)];
+        System.Array.Copy(items, gift, gift.Length);
+        queue.Add(new Pending { source = source, gift = gift });
         DronePickRunner.Ensure();
     }
 
@@ -124,6 +203,7 @@ public static class DronePicks
     public static bool TryOpen()
     {
         if (IsOpen || queue.Count == 0 || !CanOpen) return false;
+        if (ResolveHeld) return false;   // (the last card is still flying into its drone)
         if (IntroDue)
         {
             var hints = FirstTimeHints.Runner;
@@ -140,10 +220,23 @@ public static class DronePicks
         var p = queue[0];
         queue.RemoveAt(0);
         Source = p.source; VaultIndex = p.index; VaultOf = p.of;
-        Rarities = DronePickDeck.RollRarities(p.source, R);
-        Cards = DronePickDeck.Fill(Rarities, R);
-        IsOpen = true; Opened++; OpenedAt = Time.unscaledTime;
-        cardPress = TouchInput.IsPressed;   // the finger that was flying is not a tap on a card, and never steers under it
+        IsGift = p.lazy || (p.gift != null && !p.offer);
+        IsOffer = p.offer;
+        if (p.lazy) { Rarities = null; Cards = new[] { DronePickDeck.GiftUpgrade(R) }; Gifts++; }
+        else if (p.offer) { Rarities = null; Cards = p.gift; }
+        else if (IsGift) { Rarities = null; Cards = p.gift; Gifts++; }
+        else
+        {
+            Rarities = DronePickDeck.RollRarities(p.source, R);
+            Cards = DronePickDeck.Fill(Rarities, R);
+        }
+        revealCards = Cards.Length;
+        IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
+        // a box's opening already slammed PAUSED! over the box: the cards that come out of it carry that stamp, settled
+        StampCarried = p.source != PickSource.LevelUp && DroneChestOpening.StampAt >= 0f;
+        if (StampCarried) StampedAt = DroneChestOpening.StampAt;
+        RevealSkipped = false; revealPress = false;
+        cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
         Version++;
         return true;
     }
@@ -151,7 +244,7 @@ public static class DronePicks
     // The player took card `i`.
     public static DronePickDeck.Result Choose(int i)
     {
-        if (!IsOpen || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
+        if (!IsOpen || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
         var card = Cards[i];
         var result = DronePickDeck.Apply(card);
         if (!result.ok) return result;
@@ -165,10 +258,71 @@ public static class DronePicks
         }
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
         awaitingResume = true;
         Version++;
         Celebrate(card, result);
         return result;
+    }
+
+    // The gift is handed over: every item is applied to the squad (GiftResults, one per item), the popup closes and the world waits for
+    // the pilot's press exactly as after a pick. Returns how many items. A gift never costs a pause.
+    public static int CollectGift(bool all = false)
+    {
+        int n = CollectOne();
+        // SKIP ALL: the rest of the box's upgrades are handed over without the show (an evolution offer stops it: it is the player's call)
+        if (all) while (n > 0 && NextIsGift && !IsOpen && OpenNext()) CollectOne();
+        return n;
+    }
+
+    static int CollectOne()
+    {
+        if (!IsOpen || !IsGift || Cards == null) return 0;
+        int n = Cards.Length;
+        var items = Cards;
+        var src = Source;
+        ulong before = DronePickDeck.ReadyEvolutions();
+        for (int i = 0; i < n; i++)
+        {
+            GiftResults[i] = DronePickDeck.Apply(items[i]);
+            if (GiftResults[i].ok) { Taken++; LevelUpAchievements.OnCardTaken(items[i], Source); }
+        }
+        Close();
+        QueueNewEvolutions(before, src);
+        for (int i = 0; i < n; i++) if (GiftResults[i].ok) Celebrate(items[i], GiftResults[i]);
+        return n;
+    }
+
+    static void Close()
+    {
+        IsOpen = false; IsGift = false; IsOffer = false; Cards = null;
+        lastClosedAt = Clock;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
+        awaitingResume = true;
+        Version++;
+    }
+
+    // TAKE: the two drones merge into the fusion (the squad changes now). Not ok: the offer stays up.
+    public static DronePickDeck.Result AcceptOffer()
+    {
+        if (!IsOpen || !IsOffer || Cards == null || Cards.Length == 0) return default(DronePickDeck.Result);
+        var card = Cards[0];
+        var result = DronePickDeck.Apply(card);
+        if (!result.ok) return result;
+        LastTaken = card; LastResult = result; Taken++; OffersTaken++;
+        LevelUpAchievements.OnCardTaken(card, Source);
+        Close();
+        Celebrate(card, result);
+        return result;
+    }
+
+    // SKIP: nothing changes, the parts stay as they are (a later box or vault can offer the fusion again).
+    public static bool SkipOffer()
+    {
+        if (!IsOpen || !IsOffer) return false;
+        OffersSkipped++;
+        Close();
+        return true;
     }
 
     // REROLL COSTS ONE PAUSE AND THE RUN'S OWN STAR DUST (user, 2026-12-14: "reroll should cost a pause + stardust and the
@@ -195,7 +349,7 @@ public static class DronePicks
 
     public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
     public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
-    public static bool CanReroll { get { return IsOpen && RerollHasPause && RerollHasDust; } }
+    public static bool CanReroll { get { return IsOpen && !IsGift && !IsOffer && RerollHasPause && RerollHasDust; } }
 
     // Spend a pause and the dust, deal the same rarities again.
     public static bool Reroll()
@@ -210,6 +364,7 @@ public static class DronePicks
         LevelUpAchievements.OnReroll();
         Cards = DronePickDeck.Fill(Rarities, R);
         OpenedAt = Time.unscaledTime;
+        RevealSkipped = false; revealPress = false;
         Version++;
         return true;
     }
@@ -217,7 +372,7 @@ public static class DronePicks
     // Banish card `i`'s type for the run; the card is dealt again at the same rarity.
     public static bool Banish(int i)
     {
-        if (!IsOpen || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
+        if (!IsOpen || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
         if (!DroneBuild.Banish(Cards[i].type)) return false;
         Banishes++;
         LevelUpAchievements.OnBanish();
@@ -240,13 +395,20 @@ public static class DronePicks
 
     // ---- what the run asks (beside FirstTimeHints' own three, at the same six places) ----
 
-    static bool awaitingResume, cardPress, resumeHeld, fingerWasDown;
+    static bool awaitingResume, cardPress, resumeHeld, fingerWasDown, revealPress;
+
+    // The pick is chosen and the world waits for the pilot's finger: the popup shows HOLD TO FLY. It is a resume exactly like a
+    // pause's -- the press that flies on is free (FreePress) and spends no pause -- and nothing restarts under a finger: it waits for the press.
+    public static bool AwaitingResume { get { return awaitingResume && !IsOpen; } }   // (false from the press that flies on: the prompt is gone while the pilot flies)
 
     // The world is held frozen: a pick is on screen.
     // (... or a chest / vault is splitting open, just before its pick: DroneChestOpening)
     public static bool HoldsWorld { get { return IsOpen || (DroneChestOpening.Playing > 0 && RunLevel.Active); } }
     // A press right now never spends a pause: any press while a pick is up, and the one that flies on after it.
-    public static bool FreePress { get { return HoldsWorld || cardPress || awaitingResume; } }
+    public static bool FreePress { get { return HoldsWorld || cardPress || awaitingResume || resumeHeld; } }
+    // The pick is taken and the pilot has not pressed yet: the world stays frozen however many pauses are left (with none,
+    // time would otherwise run under the flying card). The press that ends it is the resume.
+    public static bool WaitingForPress { get { return awaitingResume && !IsOpen && !resumeHeld; } }
     // The press that is down belongs to the pick (it began while it was up): the ship stays where it is.
     public static bool PressOnCard { get { return cardPress || (IsOpen && TouchInput.IsPressed); } }
 
@@ -255,14 +417,14 @@ public static class DronePicks
     {
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
-        if (IsOpen && began) cardPress = true;
-        else if (!IsOpen && began && awaitingResume && !cardPress) resumeHeld = true;
+        if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
+        else if (!IsOpen && began && awaitingResume && !cardPress) { resumeHeld = true; awaitingResume = false; }
+        // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
+        if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }
         if (ended)
         {
             if (cardPress) cardPress = false;
-            else if (resumeHeld) { resumeHeld = false; awaitingResume = false; }
+            else if (resumeHeld) resumeHeld = false;   // (the free press ends with the finger)
         }
-        // no pause left: time runs without the finger, so there is no resume press to wait for
-        if (awaitingResume && !IsOpen && !pressed && !cardPress && score.pauseCounter <= 0) awaitingResume = false;
     }
 }

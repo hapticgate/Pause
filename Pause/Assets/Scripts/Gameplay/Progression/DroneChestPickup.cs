@@ -17,6 +17,8 @@ public sealed class DroneChestPickup : MonoBehaviour
 
     public PickSource source;
     bool claimed;
+    // THE BOXES GIFT UPGRADES (BoxGifts): one card each, no choice. False: the old chest picks (three cards, choose one), kept for tests.
+    public static bool BoxesGift = true;
 
     public static int ChestsDropped { get; private set; }
     public static int VaultsDropped { get; private set; }
@@ -70,10 +72,17 @@ public sealed class DroneChestPickup : MonoBehaviour
         claimed = true;
         Opened++;
         int n;
-        if (source == PickSource.BossVault) n = DronePicks.QueueVault();
+        var tier = BoxTier.Normal;
+        if (BoxesGift)
+        {
+            tier = BoxGifts.RollTier(Random.value);
+            n = BoxGifts.Queue(source, tier);
+            if (source != PickSource.BossVault) LevelUpAchievements.OnEliteChestOpened();
+        }
+        else if (source == PickSource.BossVault) n = DronePicks.QueueVault();
         else { DronePicks.Queue(PickSource.EliteChest); n = 1; LevelUpAchievements.OnEliteChestOpened(); }
         // in a run the box splits open where it was caught (DroneChestOpening), and its pick waits for that
-        if (Application.isPlaying) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits);
+        if (Application.isPlaying) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
         return n;

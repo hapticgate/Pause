@@ -121,7 +121,38 @@ public static class DroneTypes
     public static string Name(DroneType t) { return names[(int)t]; }
     public static string Key(DroneType t) { return keys[(int)t]; }
     public const string IconRoot = "DronePicks/";
-    public static Sprite Icon(DroneType t) { return t == DroneType.None ? null : Resources.Load<Sprite>(IconRoot + keys[(int)t]); }
+    // ONE ART SET (user, 2026-12-20, option B): a DRONE is its own 1.5 ship sprite (Resources/PickDrones/<key>_L1..L7, a fusion
+    // PickDrones/<key>), with no coin or frame behind it; a MODULE is its square chip (Resources/PickChips/<key>, and <key>_locked
+    // while it is undiscovered). DronePicks/<key> is only the stand-in for a drone that has no art yet (the removed Shield Warden and
+    // Medic, a few fusions); the chest, vault, recruit and the dust bits live there too.
+    public const string OwnArtRoot = "PickDrones/", ChipRoot = "PickChips/";
+    public static bool IsModule(DroneType t) { var c = ClassOf(t); return c == DroneClass.Shot || c == DroneClass.Perk; }
+    static readonly string[] iconPaths = new string[keys.Length];
+    // The resource path of the type's picture: ONE answer for the cards, the drone's badge, the dock, the ATLAS LOG and the previews.
+    public static string IconPath(DroneType t)
+    {
+        if (t == DroneType.None) return null;
+        int i = (int)t;
+        if (iconPaths[i] == null)
+        {
+            string k = keys[i], p = IsModule(t) ? ChipRoot + k : OwnArtRoot + k + "_L1";
+            if (Resources.Load<Sprite>(p) == null) p = OwnArtRoot + k;      // a fusion's sprite
+            if (Resources.Load<Sprite>(p) == null) p = IconRoot + k;        // no art yet: the stand-in
+            iconPaths[i] = p;
+        }
+        return iconPaths[i];
+    }
+    // A module's greyed chip (undiscovered); null for anything else.
+    public static Sprite LockedIcon(DroneType t) { return t != DroneType.None && IsModule(t) ? Resources.Load<Sprite>(ChipRoot + keys[(int)t] + "_locked") : null; }
+    // The art ladder: a drone's level shown as its sprite (the art has seven, DroneTypes.MaxLevel levels spread across them).
+    public static int ArtLevel(int level)
+    {
+        int max = MaxLevel;
+        if (max <= 1) return 1;
+        float a = 1f + (Mathf.Clamp(level, 1, max) - 1f) * 6f / (max - 1f);
+        return Mathf.Clamp(Mathf.FloorToInt(a + .5f), 1, 7);
+    }
+    public static Sprite Icon(DroneType t) { return t == DroneType.None ? null : Resources.Load<Sprite>(IconPath(t)); }
 
     public static DroneClass ClassOf(DroneType t) { return classes[Mathf.Clamp((int)t, 0, classes.Length - 1)]; }
     public static bool IsCombo(DroneType t) { return ClassOf(t) == DroneClass.Combo; }
