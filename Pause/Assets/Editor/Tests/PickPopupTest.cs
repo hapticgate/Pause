@@ -212,6 +212,10 @@ public static class PickPopupTest
         var sentry = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Sentry, slot = 0, from = 2, to = 4 };
         Check("a levelled drone shows its own art for the level; a drone without art keeps its pick icon",
               DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L3" && DronePickView.IconFor(gunner) == DroneTypes.Icon(DroneType.Gunner) && DronePickView.IconFor(twin) != null);
+        Check("a drone with its own installed art shows it everywhere (cards, drone badge, dock, ATLAS LOG: one DroneTypes.IconPath); its coin is gone; a drone without keeps its coin",
+              DroneTypes.IconPath(DroneType.Sentry) == "PickDrones/sentry_L1" && DroneTypes.Icon(DroneType.Sentry).name == "sentry_L1" && DroneTypes.IconPath(DroneType.MissilePod) == "PickDrones/missile_pod_L1" &&
+              DroneTypes.IconPath(DroneType.MineLayer) == "PickDrones/mine_layer_L1" && DroneTypes.IconPath(DroneType.Gunner) == "DronePicks/gunner" &&
+              !File.Exists("Assets/Art/Resources/DronePicks/sentry.png") && DroneRoster.All.Exists(e => e.id == "sentry" && e.icon == "PickDrones/sentry_L1"));
         Check("no stray corner badge on a module's icon: the DRONE / MODULE tag is its only mark", !File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs").Contains("\"Chip\""));
     }
 
@@ -580,6 +584,8 @@ public static class PickPopupTest
         var evo = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel };
         ScreenFitRunner.Run(StillScreen("evo", (v, rig) => { v.SetGift(false, 1, true, false); v.Show(new[] { evo }, PickSource.BossVault, 2, 3, 4, 1, false, 15, 0f, 3); v.Snap(); }), device,
             System.IO.Path.Combine(dir, "3c-evolution-take-or-skip.png"), 1600);
+        // the ATLAS LOG's drones page (modules wear the same module art; drones their own art where they have it)
+        ScreenFitRunner.Run(ScreenFitScreens.Find("codex-drones"), device, System.IO.Path.Combine(dir, "4-atlas-log-drones-modules-page.png"), 1600);
         Debug.Log("[PICKPOPUP] stills written to " + dir);
     }
 

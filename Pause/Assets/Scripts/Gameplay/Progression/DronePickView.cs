@@ -58,7 +58,7 @@ public sealed class DronePickView : MonoBehaviour
     // the pick flies: the card into its drone, the burst after it
     public const float FlySeconds = .4f, BurstSeconds = .38f, BurstRadius = 78f, BurstBit = 9f;
     public const int BurstBits = 10;
-    public const string StampWord = PauseSlam.Caption, PromptWord = "HOLD TO FLY", DroneArt = "PickDrones/";
+    public const string StampWord = PauseSlam.Caption, PromptWord = "HOLD TO FLY", DroneArt = DroneTypes.OwnArtRoot;
 
     Canvas canvas;
     RectTransform root, chrome, body, foot, stampBox, promptBox;

@@ -121,7 +121,20 @@ public static class DroneTypes
     public static string Name(DroneType t) { return names[(int)t]; }
     public static string Key(DroneType t) { return keys[(int)t]; }
     public const string IconRoot = "DronePicks/";
-    public static Sprite Icon(DroneType t) { return t == DroneType.None ? null : Resources.Load<Sprite>(IconRoot + keys[(int)t]); }
+    // A drone that has its OWN installed art (Resources/PickDrones/<key>_L1 / _L3 / _L5) shows it everywhere; the pick coin
+    // (DronePicks/<key>) is only for a drone that has none yet. Modules wear the module art in the same DronePicks/<key> slot.
+    public const string OwnArtRoot = "PickDrones/";
+    static readonly string[] iconPaths = new string[keys.Length];
+    // The resource path of the type's picture: ONE answer for the cards, the drone's badge, the dock, the ATLAS LOG and the previews.
+    public static string IconPath(DroneType t)
+    {
+        if (t == DroneType.None) return null;
+        int i = (int)t;
+        if (iconPaths[i] == null)
+            iconPaths[i] = Resources.Load<Sprite>(OwnArtRoot + keys[i] + "_L1") != null ? OwnArtRoot + keys[i] + "_L1" : IconRoot + keys[i];
+        return iconPaths[i];
+    }
+    public static Sprite Icon(DroneType t) { return t == DroneType.None ? null : Resources.Load<Sprite>(IconPath(t)); }
 
     public static DroneClass ClassOf(DroneType t) { return classes[Mathf.Clamp((int)t, 0, classes.Length - 1)]; }
     public static bool IsCombo(DroneType t) { return ClassOf(t) == DroneClass.Combo; }

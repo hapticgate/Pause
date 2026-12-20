@@ -107,6 +107,10 @@ public static class UnusedAssetGuardTest
     // and the scrollingText behaviour nothing attached.
     public static readonly string[] ReplacedAssets =
     {
+        // 2026-12: a drone with its own installed art (Resources/PickDrones) shows it everywhere (DroneTypes.IconPath); its pick coin is gone.
+        "Assets/Art/Resources/DronePicks/sentry.png",
+        "Assets/Art/Resources/DronePicks/missile_pod.png",
+        "Assets/Art/Resources/DronePicks/mine_layer.png",
         // 2026-11: the old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
         // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit and wall material are gone, and so is its song
         // (it played under the cold open for a while; the cold open has no song now).
