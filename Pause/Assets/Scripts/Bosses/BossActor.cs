@@ -55,6 +55,12 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     float turnAge = 99f, idleFrom, hitAge = 99f, animFireAge = 99f, recoilAge = 99f;
     int turnDir, moveDir, animPose, recoilPose;
     float lastSwayX;
+    // the rich PixelLab animation (BossRichAnim; BossActor.RichAnim.cs): its set (null: the rig above draws), the animation the
+    // last volley fired from, the clocks of a lunge / enrage, the smoothed sway velocity
+    BossRichAnim.Set rich;
+    int richFire;
+    float lungeAge = 99f, enrageAge = 99f, richVel, richIdleClock;
+    bool enrageDone, enragePending;
     AttackPhase lastPhase = AttackPhase.Cooldown;
     // The BossAnim frame on screen (-1: the legacy body frame is drawn: arrival, death, retreat, or no atlas).
     public int AnimFrame { get; private set; } = -1;
@@ -282,7 +288,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     // A body part's muzzle, in world space, in the drawing `frame`.
     public Vector3 Emitter(int part, int frame)
     {
-        Vector2 local = BossEmitters.Local(boss, part, frame);
+        Vector2 local = PartLocal(part, frame, current);
         Vector3 p = transform.position;
         return new Vector3(p.x + local.x, p.y + local.y, 0f);
     }
@@ -291,7 +297,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     // is the same point relative to the boss, for a hazard that rides it).
     public Vector2 TellMuzzle(BossAttack attack, int part, out Vector2 local)
     {
-        local = BossEmitters.Local(boss, part, BossArt.TellFrame(boss, attack.tell, 1f));
+        local = PartLocal(part, BossArt.TellFrame(boss, attack.tell, 1f), attack);
         Vector3 p = transform.position;
         return new Vector2(p.x + local.x, p.y + local.y);
     }
@@ -462,7 +468,9 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         transform.localScale = Vector3.one;
         if (body != null) { body.sortingOrder = PlayOrder; body.color = Color.white; body.enabled = true; }
         moveClock = 0f;
-        animated = BossAnim.Has(boss);
+        rich = BossRichAnim.Get(boss);   // the PixelLab animation (null: the flag is off or the boss has none -> the rig below)
+        animated = rich != null || BossAnim.Has(boss);
+        BeginRich();
         turnAge = hitAge = animFireAge = recoilAge = 99f; idleFrom = animClock; moveDir = 0; lastSwayX = 0f;
         lastPhase = AttackPhase.Cooldown;
         phase = AttackPhase.Cooldown;
@@ -504,6 +512,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         SetDamage(left);
         // a blow that costs a heart (not the last one: BeginOutro plays the death cue) is heard on the boss's own material
         if (mode == Mode.Fighting && left < before && left > 0 && boss != null) EnemyDeathAudio.PlayBossHurt(boss.artKey);
+        if (mode == Mode.Fighting) CheckEnrage(left);
         if (mode == Mode.Fighting) RefreshFrame();
     }
 
@@ -627,7 +636,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
                 tellAge += dt;
                 if (current.kind == BossAttackKind.Beam)
                 {
-                    if (tellAge >= current.tellSeconds) { phase = AttackPhase.Beams; AnimFire(BossAnim.PoseFor(boss, current)); }
+                    if (tellAge >= current.tellSeconds) { phase = AttackPhase.Beams; AnimFire(BossAnim.PoseFor(boss, current), current); }
                     return;
                 }
                 if (phaseTimer > 0f) return;
@@ -782,7 +791,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     void Fire()
     {
         fireLeft = BossArt.FireTicks * BossArt.Tick;
-        AnimFire(current != null ? BossAnim.PoseFor(boss, current) : 0);
+        AnimFire(current != null ? BossAnim.PoseFor(boss, current) : 0, current);
     }
 
     static Vector2 Heading(float deg)
@@ -898,7 +907,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     {
         // the first part to fire in a frame names the drawing (a wave before an accent on the same sixteenth); a new
         // firing ends the last one's flashes and held drawing
-        if (fireStamp != animClock) { fireStamp = animClock; musicFirePose = BossWaveSources.PoseOf(boss, part); fireLeft = 0f; firedMask = 0; AnimFire(BossAnim.TellPose(boss, musicFirePose)); }
+        if (fireStamp != animClock) { fireStamp = animClock; musicFirePose = BossWaveSources.PoseOf(boss, part); fireLeft = 0f; firedMask = 0; AnimFire(BossAnim.TellPose(boss, musicFirePose), null, musicFirePose); }
         fireLeft = Mathf.Max(fireLeft, Mathf.Max(BossArt.FireTicks * BossArt.Tick, holdSeconds));
         var parts = current != null ? current.parts : null;
         if (parts == null) return;

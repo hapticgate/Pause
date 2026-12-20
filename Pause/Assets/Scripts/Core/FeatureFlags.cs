@@ -75,6 +75,11 @@ public static class FeatureFlags
     // random coins).
     public static readonly Flag DustLevelUp = Pull("dust_levelup", "DUST LEVEL-UPS + DRONE PICKS", Group150, "RunLevel.On");
 
+    // BOSS RICH ANIMATION (BossRichAnim; docs in its header): every boss plays its ~100 PixelLab frames (idle, drift, hurt, enrage, and a
+    // windup / fire / recover of its own per attack) instead of the 20-cell atlas + part rig (BossAnim). Off (a developer
+    // override only): the old drawing exactly as before.
+    public static readonly Flag BossRichAnim = Pull("boss_rich_anim", "BOSS RICH ANIMATION", Group150, "BossRichAnim.On");
+
     // ---- work in progress, OFF by default (PULL) ----
     // DRONE PICKS, WAVE 2 (DroneWave2.On; docs/dust-levelup.md): the rest of the 30-upgrade plan -- Orbit Blade, Sentry, Nova
     // Pulse, Shield Warden, Missile Pod, Lance, Tesla Coil, Mine Layer, Magnet, Medic, Frost Rounds, Burn, Gravity, Time Shard,

@@ -15,6 +15,7 @@ public static class BossWaveTest
     public static int Execute()
     {
         fails = 0;
+        using var legacyRig = new BossRichAnimOff();   // the legacy drawing's muzzle table (BossAnimatorTest: the rich fire frames' own)
         var oldNow = BeatClock.Now;
         bool wasSignatures = BossSignatureTuning.Enabled;
         BossSignatureTuning.Enabled = false;   // legacy specials order (the signature patterns have BossSignatureTest)

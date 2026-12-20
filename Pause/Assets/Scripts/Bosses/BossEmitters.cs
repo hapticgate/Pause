@@ -79,6 +79,25 @@ public static class BossEmitters
         return new Vector2Int(pts[f * 2], pts[f * 2 + 1]);
     }
 
+    // The muzzle of `part` on the rich animation's fire drawing of its attack number `attack` (the packer's order: BossRichAnim.Set.ids),
+    // in the same cell pixels; falls back to the legacy drawing `frame` for a boss the table has no rich points for.
+    public static Vector2Int RichPixel(BossDef boss, int part, int attack, int frame)
+    {
+        int w = World(boss);
+        if (w < 0 || part < 0 || w >= BossEmitterTable.RichPoints.Length || attack < 0) return Pixel(boss, part, frame);
+        var pts = BossEmitterTable.RichPoints[w];
+        if (part >= pts.Length || attack * 2 + 1 >= pts[part].Length) return Pixel(boss, part, frame);
+        return new Vector2Int(pts[part][attack * 2], pts[part][attack * 2 + 1]);
+    }
+
+    public static Vector2 LocalRich(BossDef boss, int part, int attack, int frame)
+    {
+        var px = RichPixel(boss, part, attack, frame);
+        float k = BossConfig.BossWorldSize / BossEmitterTable.CellPixels;
+        float half = BossEmitterTable.CellPixels * .5f;
+        return new Vector2((px.x - half) * k, (half - px.y) * k);
+    }
+
     // The muzzle relative to the boss's centre, in world units at the
     // body's size (BossConfig.BossWorldSize).
     public static Vector2 Local(BossDef boss, int part, int bodyFrame)
